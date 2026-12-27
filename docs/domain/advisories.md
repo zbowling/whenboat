@@ -42,7 +42,9 @@ WhenBoat) shows it as a banner on the affected routes.
   routine heads-up. A `NO_SERVICE` advisory on route `77075` does **not**
   remove sailings: the rider still sees `Leave here in 12 min` with the banner
   above it. Advisories are the owner's words, not operator data, and only
-  realtime data from the operator may cancel or skip a sailing.
+  realtime data from the operator may cancel or skip a sailing. An operator
+  alert that calls a service suspended marks its boats, by separate rules:
+  [suspensions.md](suspensions.md).
 - **Not realtime.** Advisories never appear in the realtime document, in
   boards (`/departures` or the offline board builder), or in
   `sailing.alertIds`. The [board rules](leave-time.md#boards-offline) are
@@ -242,8 +244,9 @@ The existing **Notice** component ([components](../design/components.md),
 - **When:** as the main or timetable view becomes visible (launch,
   foreground, page visible) if the last attempt was ≥ 60 s ago, then every
   5 minutes while it stays visible, with `If-None-Match`. In the apps, also
-  at once when the rider taps a [route alert](route-alerts.md). No background
-  fetches, because no glance surface shows advisories.
+  at once when the rider taps a [route alert](route-alerts.md), and in
+  a background refresh, because widgets and reminders use the list's
+  [suspended boats](suspensions.md). No glance surface shows a banner.
 - **200** with a valid document: replace the cached list and ETag, and set
   `fetchedAt = now`. **304:** set `fetchedAt = now`. **Anything else**
   (offline, any 4xx or 5xx, an invalid document): keep the cache untouched.

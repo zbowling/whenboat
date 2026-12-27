@@ -263,19 +263,21 @@ public actor SyncEngine {
         let region = store.manifest?.region ?? config.region
         let path = store.manifest?.links.alerts ?? "/v1/regions/\(region)/alerts"
         let cached = store.advisoryFeed(region: region)
-        guard let (data, etag, status) = try? await get(path, etag: cached?.etag) else { return .failed }
+        // A list saved before `suspensions` was kept is asked for in full, not confirmed.
+        guard let (data, etag, status) = try? await get(path, etag: cached?.suspensions == nil ? nil : cached?.etag) else { return .failed }
         if status == 304, var feed = cached {
             feed.fetchedAt = now
             try? store.writeAdvisoryFeed(feed)
             return .confirmed
         }
-        guard status == 200, let data, let alerts = AdvisoryFeed.items(of: data, region: region) else { return .failed }
+        guard status == 200, let data, let feed = AdvisoryFeed.read(data, region: region, etag: etag, fetchedAt: now)
+        else { return .failed }
         do {
-            try store.writeAdvisoryFeed(AdvisoryFeed(region: region, alerts: alerts, etag: etag, fetchedAt: now))
+            try store.writeAdvisoryFeed(feed)
         } catch {
             return .failed
         }
-        return .replaced(live: Advisories.liveSourceIds(alerts))
+        return .replaced(live: Advisories.liveSourceIds(feed.alerts))
     }
 
     /// Fetches advisories while a view that shows them is visible: at once

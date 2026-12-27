@@ -4,7 +4,8 @@
 // anywhere: the request carries no route, terminal or identifier, and the
 // list is filtered on the device. Both live in datastore/advisories.json,
 // which backup rules exclude (the list is re-downloadable; dismissals belong
-// to this device). Advisories never change an answer, a row or a reminder.
+// to this device). A WhenBoat advisory never changes an answer, a row or a
+// reminder; the `suspensions` beside the list mark boats (docs/domain/suspensions.md).
 package dev.whenboat.app.data
 
 import androidx.datastore.core.CorruptionException
@@ -12,6 +13,9 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.core.DataStoreFactory
 import androidx.datastore.core.Serializer
 import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
+import dev.whenboat.core.engine.ADVISORY_MAX_AGE
+import dev.whenboat.core.engine.Suspension
+import dev.whenboat.core.engine.readSuspensions
 import dev.whenboat.core.model.Manifest
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
@@ -52,6 +56,8 @@ data class CachedAlerts(
     val etag: String? = null,
     /** Epoch millis of the last 200 or 304; null if never. */
     val fetchedAt: Long? = null,
+    /** The body's `suspensions` as received ([readSuspensions]); null in a list an older build saved. */
+    val suspensions: JsonArray? = null,
 )
 
 @Serializable
@@ -66,6 +72,12 @@ data class AdvisoryState(
 
     fun fetchedAt(region: String): Instant? = lists[region]?.fetchedAt?.let(Instant::ofEpochMilli)
 
+    fun suspensions(): List<JsonArray> = lists.values.mapNotNull { it.suspensions?.takeIf(JsonArray::isNotEmpty) }
+
+    /** What the operator's alerts call suspended, for as long as its banners count (48 h since it was last confirmed). */
+    fun suspended(region: String): SuspendedBoats? =
+        fetchedAt(region)?.let { at -> SuspendedBoats(readSuspensions(list(region)?.suspensions), at.plus(ADVISORY_MAX_AGE)) }
+
     /**
      * Adds [key] at the newest end (moving it there if present) and keeps at most [DISMISSED_MAX].
      * Flow: docs/flows/advisories.md#dismiss-it
@@ -73,14 +85,23 @@ data class AdvisoryState(
     fun dismissing(key: String): AdvisoryState = copy(dismissed = (dismissed.filterNot { it == key } + key).takeLast(DISMISSED_MAX))
 }
 
+/** The [list] a snapshot's boards are marked with, until [end]. */
+data class SuspendedBoats(
+    val list: List<Suspension>,
+    val end: Instant,
+) {
+    fun at(now: Instant): List<Suspension> = if (now < end) list else emptyList()
+}
+
 /** A 200 body is kept only when it's an object for [region] with an `alerts` array. */
 fun alertsDocument(
     body: String,
     region: String,
-): JsonArray? {
-    val doc = runCatching { WireJson.parseToJsonElement(body) }.getOrNull() as? JsonObject ?: return null
-    val sameRegion = (doc["region"] as? JsonPrimitive)?.takeIf { it.isString }?.content == region
-    return (doc["alerts"] as? JsonArray)?.takeIf { sameRegion }
+): CachedAlerts? {
+    val doc = runCatching { WireJson.parseToJsonElement(body) }.getOrNull() as? JsonObject
+    val sameRegion = (doc?.get("region") as? JsonPrimitive)?.takeIf { it.isString }?.content == region
+    val alerts = (doc?.get("alerts") as? JsonArray)?.takeIf { sameRegion } ?: return null
+    return CachedAlerts(alerts, suspensions = doc["suspensions"] as? JsonArray ?: JsonArray(emptyList()))
 }
 
 /** `{source}|{id}` of every item with a string id (no `source` = operator): what dismissal keys are pruned against. */
@@ -186,12 +207,11 @@ class AdvisoryRepository(
             lastAttempt = now
             val cached = current().list(region)
             val path = manifest()?.links?.alerts ?: "/v1/regions/$region/alerts"
-            when (val r = api.get(path, cached?.etag)) {
+            // A list saved before `suspensions` was kept is asked for in full, not confirmed.
+            when (val r = api.get(path, cached?.etag?.takeIf { cached.suspensions != null })) {
                 is Fetch.Ok -> {
-                    val alerts = alertsDocument(r.body, region) ?: return@withLock false
-                    store.updateData { st ->
-                        st.copy(lists = st.lists + (region to CachedAlerts(alerts, r.etag, now.toEpochMilli()))).pruned(region, alerts)
-                    }
+                    val list = alertsDocument(r.body, region)?.copy(etag = r.etag, fetchedAt = now.toEpochMilli()) ?: return@withLock false
+                    store.updateData { st -> st.copy(lists = st.lists + (region to list)).pruned(region, list.alerts) }
                     true
                 }
 

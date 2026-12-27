@@ -28,6 +28,15 @@ export interface Sailing {
   alertIds: string[];
   /** The gate the boat boards at (`G`), where the from-terminal has gates. Display only. */
   gate?: string;
+  /** Set on this device from the operator's alerts (suspension.ts): the boat may not run. */
+  suspension?: BoatSuspension;
+}
+
+export interface BoatSuspension {
+  /** `unconfirmed`: the alert has gone, and nothing says service is back. */
+  state: "suspended" | "unconfirmed";
+  /** What the alert calls the service. */
+  service: "ferry" | "shuttle";
 }
 
 export type DateStatus = "service" | "noService" | "notCovered" | "unknown";
@@ -219,9 +228,13 @@ export type AnswerState =
   | "expired"
   | "unverified"
   /** The rider's time to the terminal isn't known: a countdown to the boat, no leave time (`planNow`). */
-  | "untimed";
+  | "untimed"
+  /** The next boats are suspended (docs/domain/suspensions.md): no countdown, no `primary`. */
+  | "suspended";
 
 export interface AnswerText {
+  /** The small line over the headline, only in state `suspended`: `Shuttle service`. */
+  lead?: string;
   headline: string;
   detail: string;
   next: string | null;

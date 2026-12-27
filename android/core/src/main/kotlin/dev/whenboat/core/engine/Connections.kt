@@ -210,7 +210,7 @@ private fun survives(
     f: Timed,
     t: Duration,
 ): Boolean {
-    if (s.sailing.status != SailingStatus.Scheduled || f.sailing.status != SailingStatus.Scheduled) return false
+    if (listOf(s, f).any { it.sailing.status != SailingStatus.Scheduled || it.sailing.suspension != null }) return false
     return when (kind) {
         ConnectionKind.ToFerry -> gap(s.arr!!.plus(delay(s)), f.dep.minus(early(f))) >= t
         ConnectionKind.FromFerry -> gap(f.arr!!.plus(delay(f)), s.dep.minus(early(s))) >= t

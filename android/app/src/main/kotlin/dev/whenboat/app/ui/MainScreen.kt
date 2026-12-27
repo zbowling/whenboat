@@ -673,6 +673,8 @@ private fun AnswerText(
         Text(cd.lead, style = WB.type.lead, color = WB.colors.lead)
         AnswerNumber(cd.quantities, narrow)
     } else {
+        // `Shuttle service` over `Suspended`.
+        a.text.lead?.let { Text(it, style = WB.type.lead, color = WB.colors.lead) }
         // `Leave now` is the answer itself, so it takes the number's colour; other headlines are ink.
         FittedHeadline(a.text.headline, color = if (a.state == AnswerState.LeaveNow) WB.colors.num else WB.colors.ink)
     }

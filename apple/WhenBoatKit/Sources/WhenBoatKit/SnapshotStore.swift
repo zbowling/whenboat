@@ -143,8 +143,13 @@ public final class SnapshotStore: @unchecked Sendable {
         return first < end ? Coverage(start: first, end: end) : nil
     }
 
-    /// Builds the board for a pair from local files only.
-    public func board(from: String, to: String, windowStart: String, days: Int, now: Date) -> DepartureBoard? {
+    /// Builds the board for a pair from local files only. `marked`: with the
+    /// boats the operator's alerts call suspended marked. Without marks for
+    /// what follows one boat the rider already chose (the Live Activity, the
+    /// watch's countdown), which goes on until the boat leaves.
+    public func board(
+        from: String, to: String, windowStart: String, days: Int, now: Date, marked: Bool = true
+    ) -> DepartureBoard? {
         guard let manifest, let a = terminal(from), let b = terminal(to) else { return nil }
         let st = state
         var files: [String: DayFile] = [:]
@@ -152,12 +157,13 @@ public final class SnapshotStore: @unchecked Sendable {
             let d = WBTime.addDays(windowStart, i)
             if let f = day(d) { files[d] = f }
         }
-        return BoardBuilder.build(
+        let board = BoardBuilder.build(
             .init(
                 region: manifest.region, timeZone: manifest.timeZone, from: BoardBuilder.PairTerminal(a),
                 to: BoardBuilder.PairTerminal(b), feedCoverage: manifest.schedule.coverage,
                 operators: manifest.schedule.operators, cached: st.cached, days: files,
                 windowStart: windowStart, windowDays: days, realtime: realtime, now: now))
+        return marked ? board.marked(suspensions(region: manifest.region, now: now)) : board
     }
 
     // MARK: Writing in place

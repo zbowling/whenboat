@@ -229,7 +229,7 @@ describe("every documented 200 matches the contract", () => {
     assertMatches("/v1/regions/{region}/realtime", "get", 200, later.body);
     const alerts = await get("/v1/regions/sfbay/alerts");
     const alertsBody = alerts.body as AlertsResponse;
-    expect(Object.keys(alertsBody)).toEqual(["apiVersion", "region", "observedAt", "alerts"]);
+    expect(Object.keys(alertsBody)).toEqual(["apiVersion", "region", "observedAt", "alerts", "suspensions"]);
     expect(alertsBody.alerts).toHaveLength(3);
     // No advisories stored: realtime operator alerts only, labelled as such.
     expect(alertsBody.alerts.map((a) => a.source)).toEqual(["operator", "operator", "operator"]);

@@ -4,8 +4,8 @@ import Observation
 /// WhenBoat advisories (and operator alerts) for the pair on screen: one
 /// banner above the answer panel, the rest behind `+N more`
 /// (docs/domain/advisories.md). Selected from the cached `/alerts` list at the
-/// injected instant; fetched only while the main view is visible, never in
-/// the background and never in demo mode. Never on glance surfaces.
+/// injected instant; fetched while the main view is visible and with the
+/// background refresh, never in demo mode. Never on glance surfaces.
 ///
 /// Whenever what it selects from changes outside `update` (a fetch, the full
 /// route ids arriving from the background scan, a dismissal), it calls
@@ -25,6 +25,10 @@ public final class AdvisoryModel {
     /// the pair's full route ids, a dismissal. The app recomputes everything
     /// (and so reschedules its wake-up at the new `nextChange`).
     @ObservationIgnored public var onChange: (() -> Void)?
+    /// Runs after a fetch whose `suspensions` differ from the last one's (and
+    /// after the first): alerts already waiting may need other words.
+    @ObservationIgnored public var onSuspensions: (() -> Void)?
+    @ObservationIgnored private var suspensions: [JSONValue]?
     /// What the last selection was for, to select again when route ids arrive.
     @ObservationIgnored private var shown: (state: ClockState, now: Date)?
     /// The pair's route ids from every cached day (computed off the main
@@ -135,10 +139,14 @@ public final class AdvisoryModel {
         case .replaced(let live):
             // Keys for advisories that are no longer in the list can go.
             dismissals.prune(keeping: live)
-            changed()
-        case .confirmed: changed()
-        case .failed: break
+        case .confirmed: break
+        case .failed: return
         }
+        changed()
+        let list = store.manifest.flatMap { store.advisoryFeed(region: $0.region) }?.suspensions ?? []
+        guard list != suspensions else { return }
+        suspensions = list
+        onSuspensions?()
     }
 
     /// Reset: the dismissals and the cached lists go (the next view fetches again).

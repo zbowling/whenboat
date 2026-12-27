@@ -10,9 +10,10 @@
 // (invariant 3; the clock provider is clock.ts).
 
 import { computeAnswer } from "../../src/lib/engine/answer";
+import { markSuspended, readSuspensions } from "../../src/lib/engine/suspension";
 import { selectAdvisories } from "../../src/lib/engine/advisory";
 import { operatorAlerts } from "../../src/lib/engine/board";
-import type { Lang } from "../../src/lib/engine/i18n";
+import { tr, type Lang } from "../../src/lib/engine/i18n";
 import { dateLine, operatorLine, routeLine } from "../../src/lib/engine/labels";
 import { absoluteDate, addDays, localDate } from "../../src/lib/engine/time";
 import type { Answer, Clock, DepartureBoard, Plan } from "../../src/lib/engine/types";
@@ -324,8 +325,8 @@ export function isCalendarDate(date: string): boolean {
  * them: a long trip to the terminal can leave more missed boats before it
  * than there are rows.
  */
-function answerRows(rows: ReturnType<typeof rowsFor>, answer: Answer, count: number) {
-  const list = upcoming(rows, answer, rows.length);
+function answerRows(rows: ReturnType<typeof rowsFor>, answer: Answer, now: number, count: number) {
+  const list = upcoming(rows, answer, now, rows.length);
   const id = answer.primary?.sailingId;
   const at = id ? list.findIndex((r) => r.sailingId === id) : -1;
   const start = at < count - 1 ? 0 : at - 1;
@@ -338,7 +339,8 @@ export async function whenToLeave(o: AskOptions, count = 4): Promise<LeaveResult
   const clock = o.clock ?? "h12";
   const plan = planOf(o);
   const { a, b } = await pair(o.source, o.from, o.to);
-  const [board, alerts] = await Promise.all([o.source.board(a, b, o.now), o.source.alerts()]);
+  const [plain, alerts] = await Promise.all([o.source.board(a, b, o.now), o.source.alerts()]);
+  const board = markSuspended(plain, readSuspensions(alerts?.suspensions));
   const answer = computeAnswer({
     board,
     now: o.now,
@@ -348,7 +350,10 @@ export async function whenToLeave(o: AskOptions, count = 4): Promise<LeaveResult
     lang,
   });
   const rows = rowsFor(board, o.now, plan, clock, answer, null, lang);
-  const { headline, detail, next, notes, zoneNote } = answer.text;
+  const { lead, detail, next, notes, zoneNote } = answer.text;
+  const headline = lead
+    ? tr(lang, "answer.spoken.halted", { lead, headline: answer.text.headline })
+    : answer.text.headline;
   return {
     ...base(board, o.source, o.now, plan, answer, alerts, clock, lang),
     state: answer.state,
@@ -359,7 +364,7 @@ export async function whenToLeave(o: AskOptions, count = 4): Promise<LeaveResult
     zoneNote,
     spoken: answer.spoken,
     leaveBy: answer.primary ? iso(answer.primary.leaveBy) : null,
-    rows: answerRows(rows, answer, count).map((r) => rowView(r, board)),
+    rows: answerRows(rows, answer, o.now, count).map((r) => rowView(r, board)),
   };
 }
 
@@ -369,7 +374,8 @@ export async function timetable(o: AskOptions & { date?: string }): Promise<Time
   const clock = o.clock ?? "h12";
   const plan = planOf(o);
   const { a, b } = await pair(o.source, o.from, o.to);
-  const [board, alerts] = await Promise.all([o.source.board(a, b, o.now), o.source.alerts()]);
+  const [plain, alerts] = await Promise.all([o.source.board(a, b, o.now), o.source.alerts()]);
+  const board = markSuspended(plain, readSuspensions(alerts?.suspensions));
   const today = localDate(o.now, board.timeZone);
   const date = o.date ?? today;
   // One live request covers yesterday through six days ahead (the API's

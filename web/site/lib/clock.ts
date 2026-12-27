@@ -205,7 +205,7 @@ export function clockView(
     next,
     notes,
     zoneNote,
-    rows: upcoming(all, answer).map((r) => ({
+    rows: upcoming(all, answer, now).map((r) => ({
       id: r.sailingId,
       dep: r.dep,
       day: r.day,
@@ -278,7 +278,7 @@ export function pickPin(tt: Timetable, today: string, s: ClockState = DEFAULT_ST
       const { answer, rows } = compute(tt, s, pin, tz, "en");
       if (
         answer.text.headline === "Leave here in 12 min" &&
-        upcoming(rows, answer).every((r) => r.kind === "catchable")
+        upcoming(rows, answer, pin).every((r) => r.kind === "catchable")
       )
         return pin;
     }

@@ -506,6 +506,11 @@ paths:
 
         Advisories never change predictions, trip status, boards,
         `/departures` or `/realtime`.
+
+        `suspensions` lists the routes the operator's own alerts call
+        suspended (docs/domain/suspensions.md). A sailing on `route` whose
+        timetable departure is in `[start, until)` may not run: clients mark
+        it and don't count down to it. Absent from older servers.
       parameters: [{ $ref: "#/components/parameters/Region" }]
       responses:
         "200":
@@ -515,12 +520,13 @@ paths:
             application/json:
               schema:
                 type: object
-                required: [apiVersion, region, observedAt, alerts]
+                required: [apiVersion, region, observedAt, alerts, suspensions]
                 properties:
                   apiVersion: { const: 1 }
                   region: { type: string }
                   observedAt: { type: [string, "null"], format: date-time }
                   alerts: { type: array, items: { $ref: "#/components/schemas/RealtimeAlert" } }
+                  suspensions: { type: array, items: { $ref: "#/components/schemas/Suspension" } }
               examples:
                 advisoryWithoutRealtime:
                   summary: A WhenBoat advisory while realtime is off
@@ -539,6 +545,7 @@ paths:
                         updatedAt: "2026-12-07T09:12:00-08:00"
                         routes: ["77075"]
                         terminals: []
+                    suspensions: []
                 operatorAndAdvisory:
                   summary: An operator alert and a WhenBoat advisory together
                   value:
@@ -565,6 +572,7 @@ paths:
                         updatedAt: "2026-11-30T16:45:00-08:00"
                         routes: []
                         terminals: []
+                    suspensions: []
         "304": { $ref: "#/components/responses/NotModified" }
         "404": { $ref: "#/components/responses/NotFound" }
         "429": { $ref: "#/components/responses/RateLimited" }
@@ -1142,6 +1150,21 @@ components:
           type: [string, "null"]
           format: date-time
           description: "When this advisory was last edited. Present on `source: whenboat`; operator alerts omit it."
+
+    Suspension:
+      type: object
+      description: A route an operator's alert calls suspended.
+      required: [route, service, start, until, state]
+      properties:
+        route: { type: string }
+        service: { enum: [ferry, shuttle], description: What the alert calls it. }
+        start: { type: [string, "null"], format: date-time, description: "Null: already under way." }
+        until: { type: string, format: date-time, description: The end the alert last stated. }
+        state:
+          enum: [suspended, unconfirmed]
+          description: |
+            `unconfirmed`: the alert left the feed before `until` and no
+            notice says service is back.
 
     RealtimeAlert:
       allOf:

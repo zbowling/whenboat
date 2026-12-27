@@ -34,6 +34,8 @@ public struct RowStatus: Hashable, Sendable {
         /// `leave 5:00` (heard `leave by 5:00 PM`): catchable.
         case leave
         case cancelled, skipsStop, noBoarding, noDropOff
+        /// The operator's alert says service is suspended, or did and has gone (docs/domain/suspensions.md).
+        case suspended, unconfirmed
         /// `leave now · might make it`: the deadline passed, but the band's reach doesn't rule it out.
         case mightMakeIt
         /// `can't walk there in time` / `can't drive there in time`.
@@ -64,7 +66,7 @@ public struct RowStatus: Hashable, Sendable {
 extension Engine {
     /// The main screen's row words, one per sailing still in port
     /// (`retainUntil > now`), in board order: `cancelled`, `skips this stop`,
-    /// `no boarding here`, `no drop-off at {to}`; with location a reach class
+    /// `no boarding here`, `no drop-off at {to}`; `suspended` or `unconfirmed`; with location a reach class
     /// (`leave now · might make it`, `can't walk there in time`); `past leave
     /// time`; else `leave 5:00` (heard `leave by 5:00 PM`). Today's boats use
     /// the from-here basis while near; other days the typed minutes.
@@ -100,6 +102,11 @@ extension Engine {
             }
             if e.sailing.boarding == .none { return row(.noBoarding, words("noBoarding")) }
             if e.sailing.alighting == .none { return row(.noDropOff, words("noDropOff", ["to": board.to.shortName])) }
+            switch e.sailing.suspension?.state {
+            case .suspended?: return row(.suspended, words("suspended"))
+            case .unconfirmed?: return row(.unconfirmed, words("unconfirmed"))
+            case nil: break
+            }
             if plan.untimed {
                 // No time to the terminal: boats say when they arrive, never when to leave.
                 let arrival = Labels.arrival(e.sailing, now: now, timeZone: tz, clock: style, lang: lang)

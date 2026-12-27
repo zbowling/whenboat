@@ -86,6 +86,9 @@ export function inLineWindow(line: Plan["line"], scheduledDeparture: number): bo
   return line.windows.some((w) => w.days.includes(day) && w.from <= hhmm && hhmm <= w.to);
 }
 
+/** In the timetable for this pair and not cancelled. */
+const runs = (s: Sailing) => s.status === "scheduled" && s.boarding !== "none" && s.alighting !== "none";
+
 /** Flow: docs/flows/answer.md#time-each-sailing */
 export function evaluate(s: Sailing, now: number, plan: LeavePlan): Evaluated {
   const scheduled = parseInstant(s.scheduledDeparture);
@@ -99,7 +102,7 @@ export function evaluate(s: Sailing, now: number, plan: LeavePlan): Evaluated {
   const effectiveDeparture = estimate === "fresh" && predicted! < scheduled ? predicted! : scheduled;
   const leaveBy = effectiveDeparture - (plan.accessMinutes + plan.marginMinutes) * 60_000;
   const retainUntil = estimate === "fresh" ? Math.max(scheduled, predicted!) : scheduled;
-  const usable = s.status === "scheduled" && s.boarding !== "none" && s.alighting !== "none";
+  const usable = runs(s) && s.suspension === undefined;
   return {
     sailing: s,
     scheduled,
@@ -243,7 +246,7 @@ export function footnotePlan(
 /**
  * A main-screen row's status words for a sailing still in port (pinned by
  * the scenarios' `rows`): `cancelled`, `skips this stop`, `no boarding
- * here`, `no drop-off at Alameda Seaplane`; with location a reach class
+ * here`, `no drop-off at Alameda Seaplane`; `suspended` or `unconfirmed`; with location a reach class
  * (`leave now · might make it`, `can't walk there in time`); `past leave
  * time`; else `leave 5:00` (heard `leave by 5:00 PM`).
  * Flow: docs/flows/answer.md#list-the-rows
@@ -265,6 +268,7 @@ export function rowStatus(
   if (s.status === "skipped") return same("skips");
   if (s.boarding === "none") return same("noBoarding");
   if (s.alighting === "none") return same("noDropOff", { to: board.to.shortName });
+  if (s.suspension) return same(s.suspension.state);
   if (e.leaveBy >= now)
     return {
       status: tr(lang, "row.leave", { time: clockTime(e.leaveBy, board.timeZone, clock) }),
@@ -626,8 +630,17 @@ export function computeAnswer(args: {
     primary = late;
     second = options[0] ?? null;
   }
+  // Flow: docs/flows/suspensions.md#stop-the-countdown
+  // The suspended boats the rider could still catch today, when the first leaves before the next boat of its route.
+  const stopped = haltedBoats(all, now, options[0] && ofToday(options[0]) ? options[0] : null, ofToday);
+  const halted = pickedAt >= 0 || late ? [] : stopped;
+  if (halted.length > 0) {
+    state = "suspended";
+    primary = null;
+    second = null;
+  }
   /** The rider's pick, when the answer without it would be another one. */
-  const picked = late !== null || pickedAt > 0 || (pickedAt === 0 && !primaryIsToday);
+  const picked = late !== null || pickedAt > 0 || (pickedAt === 0 && (!primaryIsToday || stopped.length > 0));
   // Flow: docs/flows/answer.md#count-to-the-boat-when-there-is-no-time
   if (untimed) {
     // The day's last boat held in port by a later estimate is still the answer until it leaves (the last of several).
@@ -809,6 +822,23 @@ export function computeAnswer(args: {
       }
       return { detail: ahead, next };
     }
+    if (state === "suspended") {
+      const [first, then] = halted;
+      const time = t(first!.scheduled);
+      return {
+        detail: then
+          ? tr(lang, "answer.timetableTwo", { time, then: t(then.scheduled) })
+          : tr(lang, "answer.timetable", { time }),
+        next: tr(
+          lang,
+          first!.sailing.suspension!.state === "unconfirmed"
+            ? "answer.noWordBack"
+            : then
+              ? "answer.boatsMayNotRun"
+              : "answer.boatMayNotRun",
+        ),
+      };
+    }
     if (state === "expired") {
       // The last date was carried forward from a weekly pattern and never in
       // the operator's feed: it isn't called "Verified" (leave-time.md,
@@ -842,13 +872,15 @@ export function computeAnswer(args: {
       ? headlineFor(secondsUntil(primary!.leaveBy, now), primary!.leaveBy, tz, clock, lang)
       : tr(
           lang,
-          state === "noMoreToday"
-            ? "answer.noMoreToday"
-            : state === "noServiceToday"
-              ? "answer.noServiceToday"
-              : state === "expired"
-                ? "answer.expired"
-                : "answer.unverified",
+          state === "suspended"
+            ? `answer.${halted[0]!.sailing.suspension!.state}`
+            : state === "noMoreToday"
+              ? "answer.noMoreToday"
+              : state === "noServiceToday"
+                ? "answer.noServiceToday"
+                : state === "expired"
+                  ? "answer.expired"
+                  : "answer.unverified",
         );
   const lines = linesWith(shown);
   const notes = notesWith(shown);
@@ -879,6 +911,7 @@ export function computeAnswer(args: {
         })
       : null;
   const headline = gate ? gate.headline : headline0;
+  const lead = halted[0] ? tr(lang, `answer.service.${halted[0].sailing.suspension!.service}`) : null;
   const detail = gate ? gate.detail : lines.detail;
   const nextLine = gate ? gate.next : lines.next;
   const zoneNote = deviceTimeZone !== tz ? tr(lang, "answer.zoneNote", { zone: zoneName(tz, now, lang) }) : null;
@@ -916,7 +949,12 @@ export function computeAnswer(args: {
     ];
   } else {
     const h = linesWith(heard);
-    parts = [headline, said(h.detail), ...(h.next ? [said(h.next)] : []), ...spokenNotes];
+    parts = [
+      lead ? tr(lang, "answer.spoken.halted", { lead, headline }) : headline,
+      said(h.detail),
+      ...(h.next ? [said(h.next)] : []),
+      ...spokenNotes,
+    ];
   }
   if (zoneNote) parts.push(zoneNote);
   const spoken = sentences(lang, parts);
@@ -1048,6 +1086,7 @@ export function computeAnswer(args: {
     refreshAt.push(hb.typedPrimary.effectiveDeparture - HERE_HORIZON_MINUTES * 60_000);
   // A boat still in port: the answer changes when it leaves.
   if (state === "untimed" && primary!.leaveBy < now) refreshAt.push(primary!.retainUntil);
+  if (halted[0]) refreshAt.push(halted[0].leaveBy + 1);
   if (chance ?? late) refreshAt.push((chance ?? late)!.retainUntil);
   // Another way named: it stops counting when its band expires, its leave-by passes or the boat leaves.
   for (const w of catchingWays) {
@@ -1083,7 +1122,7 @@ export function computeAnswer(args: {
     next: second ? { sailingId: second.sailing.id, leaveBy: second.leaveBy, sailing: second.sailing } : null,
     missed: missed ? { sailingId: missed.sailing.id, sailing: missed.sailing } : null,
     estimate: primary ? primary.estimate : "none",
-    text: { headline, detail, next: nextLine, notes, zoneNote },
+    text: { ...(lead ? { lead } : {}), headline, detail, next: nextLine, notes, zoneNote },
     spoken,
     footnote,
     rows,
@@ -1092,6 +1131,26 @@ export function computeAnswer(args: {
     ...(travelBasis ? { travelBasis } : {}),
     ...(tooFar ? { tooFar: true } : {}),
   };
+}
+
+/**
+ * The suspended boats the answer is about: today's that could still be
+ * caught, in departure order. None while `next`, today's next boat that isn't
+ * suspended, leaves before the first of them or is another route's.
+ */
+function haltedBoats(
+  all: Evaluated[],
+  now: number,
+  next: Evaluated | null,
+  ofToday: (e: Evaluated) => boolean,
+): Evaluated[] {
+  const marked = all
+    .filter((e) => runs(e.sailing) && e.sailing.suspension !== undefined && e.leaveBy >= now && ofToday(e))
+    .sort(byDeparture);
+  const first = marked[0];
+  if (!first) return [];
+  const goes = next !== null && (byDeparture(next, first) < 0 || next.sailing.routeId !== first.sailing.routeId);
+  return goes ? [] : marked;
 }
 
 /**

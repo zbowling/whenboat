@@ -79,7 +79,7 @@ describe("bundled snapshot", () => {
     const answer = computeAnswer({ board, now, plan: PLAN, deviceTimeZone: TZ, clock: "h12" });
     expect(answer.state).toBe("leave");
     expect(answer.text.headline).toMatch(/^Leave (here in \d|at \d)/);
-    const rows = upcoming(rowsFor(board, now, PLAN, "h12", answer), answer);
+    const rows = upcoming(rowsFor(board, now, PLAN, "h12", answer), answer, now);
     expect(rows.length).toBeGreaterThan(0);
     expect(rows.filter((r) => r.isAnswer)).toHaveLength(1);
   });

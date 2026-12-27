@@ -83,6 +83,8 @@ public struct Sailing: Codable, Hashable, Sendable, Identifiable {
     public var alertIds: [String]
     /// The gate the boat boards at (`G`), where the from-terminal has gates. Display only.
     public var gate: String?
+    /// Set on this device from the operator's alerts (`DepartureBoard.marked`): the boat may not run.
+    public var suspension: BoatSuspension?
 }
 
 public struct Alert: Codable, Hashable, Sendable, Identifiable {

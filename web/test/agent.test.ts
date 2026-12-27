@@ -191,6 +191,17 @@ describe("pairs and ranges", () => {
     const r = await whenToLeave({ source: s, from: sc.board.from.id, to: sc.board.to.id, now: asked });
     expect(r.notices.map((n) => n.header)).toEqual(["Boats run a holiday schedule."]);
   });
+  it("doesn't count down to a boat an operator's alert calls suspended", async () => {
+    const suspensions = [
+      { route: "FX", service: "shuttle", start: null, until: "2026-12-07T17:30:00-08:00", state: "suspended" },
+    ];
+    const s: Source = { ...src, alerts: () => Promise.resolve({ alerts: [], suspensions, fetchedAt: now }) };
+    const r = await whenToLeave({ source: s, from: sc.board.from.id, to: sc.board.to.id, now });
+    expect(r.state).toBe("suspended");
+    expect(r.headline).toBe("Shuttle service: Suspended");
+    expect(r.leaveBy).toBeNull();
+    expect(r.rows.map((x) => x.status).slice(0, 2)).toEqual(["suspended", "leave 5:50"]);
+  });
   it("accepts only real calendar dates", () => {
     expect(isCalendarDate("2028-02-29")).toBe(true);
     expect(isCalendarDate("2027-02-29")).toBe(false);

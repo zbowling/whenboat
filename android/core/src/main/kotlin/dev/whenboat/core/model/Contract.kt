@@ -78,6 +78,33 @@ enum class RealtimeStatus {
     Unavailable,
 }
 
+/** `unconfirmed`: the operator's alert has gone, and nothing says service is back. */
+@Serializable
+enum class SuspensionState {
+    @SerialName("suspended")
+    Suspended,
+
+    @SerialName("unconfirmed")
+    Unconfirmed,
+}
+
+/** What the operator's alert calls the service. */
+@Serializable
+enum class SuspendedService {
+    @SerialName("ferry")
+    Ferry,
+
+    @SerialName("shuttle")
+    Shuttle,
+}
+
+/** What the operator's alert says about a sailing: it may not run (docs/domain/suspensions.md). */
+@Serializable
+data class BoatSuspension(
+    val state: SuspensionState,
+    val service: SuspendedService,
+)
+
 @Serializable
 data class Sailing(
     val id: String,
@@ -94,6 +121,8 @@ data class Sailing(
     val alertIds: List<String>,
     /** The gate the boat boards at (`G`), where the from-terminal has gates. Display only. */
     val gate: String? = null,
+    /** Set on this device from the operator's alerts (`marked`): the boat may not run. */
+    val suspension: BoatSuspension? = null,
 )
 
 /** `[start, end)` service dates. */

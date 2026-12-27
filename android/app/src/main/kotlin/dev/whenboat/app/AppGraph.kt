@@ -805,12 +805,15 @@ class AppGraph(
             ClockPreference.System -> if (DateFormat.is24HourFormat(app)) ClockFormat.H24 else ClockFormat.H12
         }
 
-    fun boardLookup(p: Profile): BoardLookup =
-        { r ->
+    suspend fun boardLookup(p: Profile): BoardLookup {
+        val alerts = p.advisories.current()
+        return { r ->
             // For the reminder's pair as the timetable names it now (a renamed terminal).
             p.timetable.snapshot.value
+                .marked(alerts)
                 .boardFor(r, p.now())
         }
+    }
 
     private val installing = MutableStateFlow(true)
 
@@ -862,6 +865,12 @@ class AppGraph(
     suspend fun liveSync(): SyncOutcome {
         val outcome = liveTimetable.sync()
         if (outcome !is SyncOutcome.Failed) {
+            try {
+                // The boats the operator's alerts call suspended, for the widget and the reminders.
+                live.advisories.refresh()
+            } catch (e: IOException) {
+                Log.w("WhenBoat", "alerts not saved", e)
+            }
             afterDataChange(live)
             routeAlerts.timetableChanged()
             checkContent()

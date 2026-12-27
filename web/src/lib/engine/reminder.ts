@@ -73,7 +73,8 @@ export function alternativesAfter(
 /**
  * The armed alert's words: notification title and body, confirmation, summary.
  * `soon`: the leave time is still ahead when the alert shows, so it says when
- * to leave, not to leave now.
+ * to leave, not to leave now. `mayNotRun`: the boat is suspended, and the body says so.
+ * Flow: docs/flows/suspensions.md#say-it-in-the-reminder
  */
 function alertText(
   board: DepartureBoard,
@@ -83,16 +84,18 @@ function alertText(
   sound: ReminderSound,
   clock: Clock,
   lang: Lang,
+  mayNotRun = false,
 ) {
   const tz = board.timeZone;
   const dep = fullTime(scheduled, tz, clock, lang);
   const fire = fullTime(fireAt, tz, clock, lang);
   const route = { from: board.from.shortName, to: board.to.shortName };
+  const body = soon
+    ? tr(lang, "reminder.soonBody", { leave: fullTime(leaveBy, tz, clock, lang), time: dep, ...route })
+    : tr(lang, "reminder.body", { time: dep, ...route });
   return {
     title: alertTitle(lang, soon),
-    body: soon
-      ? tr(lang, "reminder.soonBody", { leave: fullTime(leaveBy, tz, clock, lang), time: dep, ...route })
-      : tr(lang, "reminder.body", { time: dep, ...route }),
+    body: mayNotRun ? tr(lang, "reminder.mayNotRun", { body }) : body,
     confirmation: tr(lang, sound === "horn" ? "reminder.hornSet" : "reminder.quietSet", { time: fire }),
     summary: tr(lang, "reminder.summary", {
       ...route,
@@ -377,6 +380,7 @@ export function reconcile(args: {
       r.sound,
       clock,
       lang,
+      e.sailing.suspension !== undefined,
     );
     return { action: "fireNow", rekey, fireAt: now, alternatives: [], text: { ...NO_TEXT, title, body } };
   }
@@ -391,6 +395,7 @@ export function reconcile(args: {
       r.sound,
       clock,
       lang,
+      e.sailing.suspension !== undefined,
     );
     return { action: "moveEarlier", rekey, fireAt: alertAt, alternatives: [], text: { ...NO_TEXT, ...words } };
   }
@@ -453,7 +458,7 @@ export function deliver(args: {
   const plan: Minutes = { accessMinutes: r.accessMinutes, marginMinutes: r.marginMinutes };
   const leaveBy = Math.min(savedLeaveBy, sailing ? evaluate(sailing, now, plan).leaveBy : savedLeaveBy);
   const when = { leaveBy, fireAt: rc.fireAt ?? r.fireAt, soon: isSoon(leaveBy) };
-  const words = alertText(board, scheduled, when, plan, r.sound, clock, lang);
+  const words = alertText(board, scheduled, when, plan, r.sound, clock, lang, sailing?.suspension !== undefined);
   return {
     action: "show",
     rekey: rc.rekey,

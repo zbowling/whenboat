@@ -251,7 +251,7 @@ public struct TripScene: Hashable, Sendable {
         let today = WBTime.localDate(now, manifest.timeZone)
         let start = WBTime.addDays(today, -1)
         let boards = pairs.compactMap { p -> TripBoard? in
-            guard let board = store.board(from: p.from, to: p.to, windowStart: start, days: 9, now: now) else { return nil }
+            guard let board = store.board(from: p.from, to: p.to, windowStart: start, days: 9, now: now, marked: false) else { return nil }
             let days = board.dates.map { d -> TripBoardDay in
                 let count = board.sailings.filter { $0.serviceDate == d.date && $0.boarding != .none && $0.alighting != .none }.count
                 var last: Date?

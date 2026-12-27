@@ -93,7 +93,7 @@ enum LiveActivities {
     /// date and the next, so the next boat and tomorrow's first are on it.
     static func board(_ a: CatchActivityAttributes, follow: LiveFollow, store: SnapshotStore, now: Date) -> DepartureBoard? {
         guard let date = SailingAddress(sailingId: follow.picked)?.serviceDate else { return nil }
-        return store.board(from: a.fromId, to: a.toId, windowStart: date, days: 2, now: now)
+        return store.board(from: a.fromId, to: a.toId, windowStart: date, days: 2, now: now, marked: false)
     }
 
     /// The engine's content for an activity without location.
@@ -171,7 +171,8 @@ enum LiveActivities {
         guard available else { return }
         let shown = Set(defaults.stringArray(forKey: shownKey) ?? [])
         for r in LiveActivityPlanner.due(armed, shown: shown, now: m.now) {
-            guard let board = store.board(from: r.from.id, to: r.to.id, windowStart: r.serviceDate, days: 2, now: m.now) else { continue }
+            guard let board = store.board(from: r.from.id, to: r.to.id, windowStart: r.serviceDate, days: 2, now: m.now, marked: false)
+            else { continue }
             let plan = Plan(accessMinutes: r.accessMinutes, marginMinutes: r.marginMinutes, placeLabel: nil)
             await show(
                 key: r.key, board: board, sailingId: r.sailingId, plan: plan, pace: pace, way: way(r), routeLabel: routeLabel(r),

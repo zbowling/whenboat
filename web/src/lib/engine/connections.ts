@@ -131,7 +131,7 @@ function early(s: Sailing, scheduled: number): number {
 }
 
 /**
- * Realtime can only remove: a cancelled or skipped boat breaks the pair, and
+ * Realtime can only remove: a cancelled, skipped or suspended boat breaks the pair, and
  * so does a late feeder or an early onward boat that leaves under T. A late
  * onward boat and an early feeder are ignored, so nothing is ever rescued.
  * Freshness doesn't matter.
@@ -139,6 +139,7 @@ function early(s: Sailing, scheduled: number): number {
  */
 function survives(kind: ConnectionKind, s: Timed, f: Timed, T: number): boolean {
   if (s.sailing.status !== "scheduled" || f.sailing.status !== "scheduled") return false;
+  if (s.sailing.suspension || f.sailing.suspension) return false;
   if (kind === "toFerry") {
     const arrivalEst = s.arr! + delay(s.sailing, s.dep);
     const departEst = f.dep - early(f.sailing, f.dep);

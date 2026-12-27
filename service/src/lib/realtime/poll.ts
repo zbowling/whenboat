@@ -14,8 +14,9 @@ import { readBounded } from "../bytes.ts";
 import { keys } from "../publish/layout.ts";
 import { readPointer } from "../publish/publish.ts";
 import { getJSON, putJSON, type ObjectStore } from "../store/types.ts";
+import { lasting, suspensionsAfter, unconfirmed } from "../suspensions.ts";
 import { addDays, formatInstant, localDate, localMinuteOfDay, parseInstant } from "../time.ts";
-import type { DayFile, RealtimeAlert, RealtimeDoc, RealtimeTrip, TerminalCatalog } from "../types.ts";
+import type { DayFile, RealtimeAlert, RealtimeDoc, RealtimeTrip, Suspension, TerminalCatalog } from "../types.ts";
 import {
   available,
   DEFAULT_MAX_CALLS_PER_HOUR,
@@ -564,12 +565,23 @@ export async function pollRealtime(store: ObjectStore, region: RegionConfig, opt
         alerts === null || stopped.has(alerts) ? [] : (prev?.alerts ?? []).filter(keeps(ownedBy(src.idPrefix ?? ""))),
       );
 
+    /** The suspensions stored for one source's routes that haven't ended. */
+    const suspended = (own: (id: string) => boolean) =>
+      lasting(prev?.suspensions ?? [], clock).filter((s) => own(s.route));
+    /** Without a new alerts feed: as stored, or unconfirmed where 511 refuses the feed. */
+    const keptSuspensions = () =>
+      sources.flatMap(({ src, alerts }) => {
+        const kept = suspended(ownedBy(src.idPrefix ?? ""));
+        return alerts === null || stopped.has(alerts) ? unconfirmed(kept) : kept;
+      });
+
     let next: RealtimeDoc | null = null;
     if ([...effective.values()].some((o) => o.kind === "ok")) {
       const days = await nearbyDays();
       const cat = await readCatalog();
       const trips: RealtimeTrip[] = [];
       const alerts: RealtimeAlert[] = [];
+      const suspensions: Suspension[] = [];
       let observed: number | null = null;
       for (const { src, op, tripUpdates: tuKey, alerts: alKey, regional } of sources) {
         const ns = src.idPrefix ?? "";
@@ -605,10 +617,14 @@ export async function pollRealtime(store: ObjectStore, region: RegionConfig, opt
         if (alKey !== null && al?.kind === "ok") {
           const r = alertsOf(al.feed, ctx);
           alerts.push(...r.alerts);
+          suspensions.push(...suspensionsAfter(suspended(own), r.alerts, clock, region.timeZone));
           if (r.unmatched.length > 0)
             notes.add(`${alKey} ${op}: left out alerts naming nothing in the timetable: ${r.unmatched.join(", ")}`);
           feedHeaders[alKey] = al.feed.timestamp ?? 0;
-        } else if (alKey !== null && !stopped.has(alKey)) alerts.push(...(prev?.alerts ?? []).filter(keeps(own)));
+        } else if (alKey !== null && !stopped.has(alKey)) {
+          alerts.push(...(prev?.alerts ?? []).filter(keeps(own)));
+          suspensions.push(...suspended(own));
+        } else suspensions.push(...unconfirmed(suspended(own)));
       }
       const observedAt = observed === null ? null : formatInstant(observed, region.timeZone);
       next = {
@@ -619,13 +635,20 @@ export async function pollRealtime(store: ObjectStore, region: RegionConfig, opt
         fetchedAt,
         trips,
         alerts,
+        suspensions,
         feedHeaders: canonical(feedHeaders),
       };
       if (!tripUpdatesDown) return next;
     } else if (!down) {
       // Nothing new. Only a refused alerts feed changes anything: its alerts go.
       return prev && stopped.size > 0
-        ? { ...prev, fetchedAt, alerts: keptAlerts(), feedHeaders: canonical(feedHeaders) }
+        ? {
+            ...prev,
+            fetchedAt,
+            alerts: keptAlerts(),
+            suspensions: keptSuspensions(),
+            feedHeaders: canonical(feedHeaders),
+          }
         : null;
     }
     // Upstream down (or refusing trip updates) and what we have is too old to call fresh:
@@ -645,6 +668,7 @@ export async function pollRealtime(store: ObjectStore, region: RegionConfig, opt
       fetchedAt,
       trips: explicitChangesOnly(explicit, days, clock),
       alerts: next ? next.alerts : keptAlerts(),
+      suspensions: next?.suspensions ?? keptSuspensions(),
       feedHeaders: canonical(next?.feedHeaders ?? feedHeaders),
     };
   };

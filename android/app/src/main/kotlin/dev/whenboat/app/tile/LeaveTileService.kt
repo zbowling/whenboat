@@ -125,7 +125,7 @@ class LeaveTileService : TileService() {
                         val gate = AndroidNotificationGate(this@LeaveTileService)
                         tileUiState(
                             UiInputs(
-                                snapshot,
+                                snapshot.marked(p.advisories.current()),
                                 s,
                                 r.armed,
                                 p.now(),

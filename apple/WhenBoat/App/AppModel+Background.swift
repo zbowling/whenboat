@@ -11,6 +11,18 @@ import BackgroundTasks
 // MARK: Background refresh
 
 extension AppModel {
+    /// What a new alerts list changes: the banner, and the suspended boats in
+    /// the reminders' words and the widgets.
+    func followAdvisories() {
+        advisoryModel.onChange = { [weak self] in self?.recompute() }
+        advisoryModel.onSuspensions = { [weak self] in
+            Task {
+                await self?.reconcileReminders()
+                self?.reloadWidgets()
+            }
+        }
+    }
+
     /// The app left the screen: transient views end, the commute comes back.
     func movedToBackground() {
         guard transientRoute != nil else { return }
@@ -24,7 +36,11 @@ extension AppModel {
     /// (from the memory and the clock: it never takes a fix), and widget
     /// timelines.
     func backgroundRefresh() async {
-        if !config.demo { _ = await sync.refresh(now: config.clock.now()) }
+        if !config.demo {
+            _ = await sync.refresh(now: config.clock.now())
+            // The operator's alerts: a suspended boat's reminder says it may not run.
+            await sync.refreshAdvisories(now: config.clock.now())
+        }
         store.invalidate()
         await reconcileReminders()
         writeDecision()

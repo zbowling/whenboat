@@ -6,6 +6,7 @@ import dev.whenboat.core.engine.addDays
 import dev.whenboat.core.engine.buildBoard
 import dev.whenboat.core.engine.cachedRange
 import dev.whenboat.core.engine.localDate
+import dev.whenboat.core.engine.marked
 import dev.whenboat.core.model.Coverage
 import dev.whenboat.core.model.DayFile
 import dev.whenboat.core.model.DepartureBoard
@@ -39,7 +40,15 @@ data class TimetableSnapshot(
     val realtime: RealtimeDoc? = null,
     val lastSyncAt: Instant? = null,
     val lastSyncError: String? = null,
+    /**
+     * What the operator's alerts call suspended: every [board] is marked with it. Set by [marked] where an answer or a
+     * reminder is made; absent for what follows one boat the rider already chose (the live countdown, On my way), which
+     * goes on until the boat leaves.
+     */
+    val suspended: SuspendedBoats? = null,
 ) {
+    fun marked(alerts: AdvisoryState): TimetableSnapshot = copy(suspended = alerts.suspended(region))
+
     val region: String get() = manifest?.region ?: DEFAULT_REGION
     val timeZone: String get() = manifest?.timeZone ?: DEFAULT_TIME_ZONE
     val synthetic: Boolean get() = manifest?.schedule?.synthetic == true
@@ -101,7 +110,7 @@ data class TimetableSnapshot(
                 realtime = realtime,
                 now = now,
             ),
-        )
+        ).marked(suspended?.at(now).orEmpty())
     }
 
     /** The main-screen board: yesterday (for trips past midnight) through a week ahead. */
