@@ -198,7 +198,7 @@ extension BayTests {
     @Test func aBoatStillComingInKeepsClearOfTheDock() {
         // Woodstock 80 m off Bohol Circle's float, then where it really docks: under the float as drawn.
         let off = boat("Woodstock", lat: 37.7931, lon: -122.2787)
-        var near = boat("Woodstock", lat: 37.79226, lon: -122.27845, at: 15)
+        var near = boat("Woodstock", lat: 37.79208, lon: -122.27845, at: 15)
         near.speedKnots = 9
         var s = scene([off])
         s.update(terminals: [], boats: [near], at: 100)

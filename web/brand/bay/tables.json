@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "revision": 16,
+  "revision": 17,
   "land": "bay",
   "layers": { "blocks": 3, "buildings": 5, "trees": 8 },
   "boats": {
@@ -49,16 +49,16 @@
     "woodstock": { "metres": 13.7, "beam": 0.323 }
   },
   "docks": [
-    { "at": "alameda-bohol-circle", "lat": 37.792309, "lon": -122.278663, "way": 99, "half": 0.176, "length": 2.29, "sides": [-1], "rows": [1], "end": false, "reach": 0.4 },
+    { "at": "alameda-bohol-circle", "lat": 37.792041, "lon": -122.278746, "way": 99.2, "half": 0.01, "length": 2.27, "sides": [-1], "rows": [1], "end": false, "reach": 0.25, "fits": "woodstock" },
     { "at": "alameda-seaplane", "lat": 37.777228, "lon": -122.299506, "way": 273, "half": 0.31, "length": 1.54, "sides": [-1,1], "end": true, "reach": 0.7 },
     { "at": "angel-island", "lat": 37.868703, "lon": -122.435511, "way": 337, "half": 0.162, "length": 1.16, "sides": [-1], "end": false, "reach": 0.4 },
     { "at": "angel-island", "lat": 37.868210, "lon": -122.435212, "way": 181.8, "half": 0.189, "length": 1.08, "sides": [1], "rows": [2], "end": false, "reach": 0.4 },
     { "at": "harbor-bay", "lat": 37.736165, "lon": -122.257539, "way": 229.3, "half": 0.283, "length": 1.32, "sides": [-1,1], "end": true, "reach": 0.4 },
-    { "at": "jack-london-water-shuttle", "lat": 37.793768, "lon": -122.277968, "way": 206.5, "half": 0.189, "length": 1.32, "sides": [-1,1], "end": true, "reach": 0.4 },
+    { "at": "jack-london-water-shuttle", "lat": 37.794093, "lon": -122.277866, "way": 205.9, "half": 0.01, "length": 1.07, "sides": [-1], "rows": [1], "end": true, "reach": 0.1, "fits": "woodstock" },
     { "at": "larkspur", "lat": 37.944254, "lon": -122.508294, "way": 133, "half": 0.27, "length": 1.21, "sides": [-1], "end": false, "reach": 0.4 },
     { "at": "main-street-alameda", "lat": 37.791445, "lon": -122.294727, "way": 260, "half": 0.283, "length": 1.38, "sides": [1], "end": false, "reach": 0.7 },
     { "at": "mare-island", "lat": 38.101140, "lon": -122.268809, "way": 141.6, "half": 0.283, "length": 1.38, "sides": [-1], "end": false, "reach": 0.4 },
-    { "at": "oakland", "lat": 37.794217, "lon": -122.280256, "way": 206.5, "half": 0.351, "length": 1.35, "sides": [-1,1], "end": true, "reach": 0.4 },
+    { "at": "oakland", "lat": 37.794376, "lon": -122.280215, "way": 206.5, "half": 0.1, "length": 0.86, "sides": [-1,1], "end": true, "reach": 0.4 },
     { "at": "oracle-park", "lat": 37.778212, "lon": -122.386980, "way": 84.3, "half": 0.216, "length": 0.89, "sides": [1], "end": true, "reach": 0.4 },
     { "at": "oracle-park", "lat": 37.777937, "lon": -122.388101, "way": 247.1, "half": 0.216, "length": 0.89, "sides": [-1], "end": true, "reach": 0.4 },
     { "at": "pier-48", "lat": 37.775017, "lon": -122.386352, "way": 82.6, "half": 0.284, "length": 1.62, "sides": [1], "rows": [2], "end": true, "reach": 0.4 },

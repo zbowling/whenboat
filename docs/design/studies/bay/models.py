@@ -1708,24 +1708,13 @@ def east_bay():
     rod((x,y,10.9),(x,y,12.2),.06,slate)
     shrink(start,x,y,1.5,.375,tall=.306)
     estuary_docks()
+    bohol_circle()
+    jack_london_square()
     seaplane_lagoon()
     maintenance_docks()
 
 
 def estuary_docks():
-    # Oakland: the white lattice pavilion with a dark blue hip roof stands
-    # ashore, and the blue covered walk leads to the float.
-    start=len(verts)
-    block(0,0,1.5,1.7,1.7,.08,"e3c596")
-    for i in (-1,1):
-        for j in (-1,1):
-            block(i*.66,j*.66,1.58,.17,.17,.72,white)
-    block(0,0,2.24,1.5,1.5,.14,white)
-    taper(0,0,2.38,1.86,1.86,.5,.5,.42,"5f97cc")
-    block(0,0,2.8,.42,.42,.24,white)
-    taper(0,0,3.04,.56,.56,.04,.04,.24,"5f97cc")
-    turn(start,171.95,-291,1.108)
-    dock((170.57,-294.94),1.108,1.0,.52,[(171.7,-292),(171.2,-293.05),(170.76,-294.56)],cover="4a86dc",truss=False)
     # Alameda Main Street: a white shelter ashore and the blue covered gangway.
     start=len(verts)
     for x in (-.55,.55):
@@ -1752,10 +1741,630 @@ def estuary_docks():
         block(x,-.14,0,.07,.07,1.44,concrete)
     turn(start,136.4,-306.02,.175)
     grow(first,136.85,-308.95)
-    # The water shuttle's floats. Oakland's is held by square piles with white
-    # caps. Alameda's lies along the wharf, under a gangway beside it.
-    dock((176.17,-296.15),1.108,.98,.28,[(177.35,-292.7),(176.62,-294.9),(176.33,-295.83)],pile=concrete,piles=4,pens=False,truss=False)
-    dock((173.8,-302.86),-.157,1.7,.26,[(173.05,-305.7),(172.95,-303.9),(173.72,-302.93)],piles=0,pens=False)
+
+BANK=1.32  # the ground beside the water shuttle's docks: `dip` in coast.py
+
+@contextmanager
+def metres(x,y,angle=0,k=TALL,z=BANK):
+    # Draw a model in metres about its own origin, then put it on the table, k times the map's scale.
+    start=len(verts)
+    yield
+    for i in range(start,len(verts)): verts[i]=tuple(v*k/36 for v in verts[i])
+    turn(start,x,y,angle)
+    for i in range(start,len(verts)): verts[i]=(*verts[i][:2],verts[i][2]+z*.001)
+
+def beside_shuttle(x,y):
+    # Where a rider of the water shuttle looks from close by. In metres.
+    return min(math.dist((x,y),p) for p in ((.1738,-.3035),(.1750,-.2945))) < .0075
+
+def inside(x,y,ring):
+    return sum((a[1]>y)!=(b[1]>y) and x<(b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0] for a,b in zip(ring,ring[1:]+ring[:1]))%2
+
+def flat(ring,color,lift):
+    # Paving, grass or sand on the bank. Each sheet is at its own height, in metres.
+    poly([(x*.001,y*.001,(BANK+lift/36)*.001) for x,y in ring],color)
+
+def prism(ring,low,high,wall,roof):
+    # A building on its mapped outline, in millimetres, with its foot and top in metres.
+    a,b=[(BANK+v*METRE)*.001 for v in (low,high)]
+    if sum(p[0]*q[1]-q[0]*p[1] for p,q in zip(ring,ring[1:]+ring[:1]))<0: ring=ring[::-1]
+    for p,q in zip(ring,ring[1:]+ring[:1]):
+        poly([(p[0]*.001,p[1]*.001,a),(q[0]*.001,q[1]*.001,a),(q[0]*.001,q[1]*.001,b),(p[0]*.001,p[1]*.001,b)],wall)
+    poly([(x*.001,y*.001,b) for x,y in ring],roof)
+
+def windows(ring,floors,color=None,first=1.1,storey=3.6,wide=2.6,gap=4.2,tall=1.7,foot=BANK):
+    # Panes a hand's width off the walls. Two in three light up after dark. Sizes are in metres.
+    if sum(p[0]*q[1]-q[0]*p[1] for p,q in zip(ring,ring[1:]+ring[:1]))<0: ring=ring[::-1]
+    for p,q in zip(ring,ring[1:]+ring[:1]):
+        long=math.dist(p,q)*36
+        if long<gap: continue
+        ux,uy=(q[0]-p[0])/long,(q[1]-p[1])/long
+        n=int(long/gap)
+        for floor in range(floors):
+            a,b=[(foot+v*METRE)*.001 for v in (first+floor*storey,first+floor*storey+tall)]
+            for j in range(n):
+                at=long*(j+.5)/n
+                u,v=[((p[0]+ux*t+uy*.25)*.001,(p[1]+uy*t-ux*.25)*.001) for t in (at-wide/2,at+wide/2)]
+                lit=(round(p[0]*97+q[1]*61)+floor*5+j*7+j*j)%3
+                poly([(*u,a),(*v,a),(*v,b),(*u,b)],color or (glass if lit else "2c4a5c"))
+
+def along(path,gap,ends=True):
+    # Places at even steps along a path, each with its direction.
+    total=sum(math.dist(a,b) for a,b in zip(path,path[1:]))
+    n=max(1,round(total/gap))
+    for i in range(n+1 if ends else n):
+        left=total*(i if ends else i+.5)/n
+        for a,b in zip(path,path[1:]):
+            d=math.dist(a,b)
+            if left<=d+1e-9 or b==path[-1]:
+                yield a[0]+(b[0]-a[0])*left/d,a[1]+(b[1]-a[1])*left/d,math.atan2(b[1]-a[1],b[0]-a[0])
+                break
+            left-=d
+
+def strip(path,width,low,high,color):
+    # A level band along a path in millimetres. Its heights are on the table.
+    for a,b in zip(path,path[1:]):
+        start=len(verts)
+        long=math.dist(a,b)
+        block(long/2,0,low,long+width*.6,width,high-low,color)
+        turn(start,*a,math.atan2(b[1]-a[1],b[0]-a[0]))
+
+def railing(path,z,color,high=1.1,gap=2.4,k=TALL):
+    # Posts, a top rail and two wires, in metres above z.
+    unit=k/36
+    for x,y,_ in along(path,gap*unit): rod((x,y,z),(x,y,z+high*unit),.05*unit,color,3)
+    for a,b in zip(path,path[1:]):
+        for h in (high,high*.66,high*.33): wire((*a,z+h*unit),(*b,z+h*unit),(.06 if h==high else .03)*unit,color)
+
+def shade_tree(x,y,h,color=leaf):
+    # A trunk under a rounded crown, h metres tall.
+    with metres(x,y,x*7+y*3):
+        rod((0,0,0),(0,0,h*.4),h*.025,"86694c",4,False)
+        rows=[(h*.28,h*.16),(h*.45,h*.3),(h*.72,h*.27),(h*.98,h*.07)]
+        ring=lambda z,r,turned:[(r*math.cos((i+turned)*math.tau/7)*.001,r*math.sin((i+turned)*math.tau/7)*.001,z*.001) for i in range(7)]
+        for i,((z,r),(w,s)) in enumerate(zip(rows,rows[1:])): loft(ring(z,r,0),ring(w,s,0),color,i==2)
+
+def palm(x,y,h):
+    with metres(x,y,x*9):
+        rod((0,0,0),(0,0,h),.22,"a08a6a",5,False)
+        for i in range(9):
+            a=i*math.tau/9
+            c,s=math.cos(a),math.sin(a)
+            tip=lambda r,z,w:[((c*r-k*s*w)*.001,(s*r+k*c*w)*.001,z*.001) for k in (-1,1)]
+            for p,q in ((tip(.1,h,.15),tip(1.5,h+.75,.5)),(tip(1.5,h+.75,.5),tip(2.9,h-.5,.06))):
+                poly([p[0],q[0],q[1],p[1]],"5f8a4a")
+                poly([p[1],q[1],q[0],p[0]],"4c7a42")
+
+def piling(x,y,top,r=.2,color="8a8f90"):
+    # A guide pile with a white cone, in metres.
+    rod((x,y,-3),(x,y,top),r,color,8,False)
+    taper(x,y,top,r*2.3,r*2.3,.04,.04,.45,white,8)
+
+def truss_ramp(a,b,width,color,high=1.35,deck="b4babb",roof=None):
+    # An aluminium gangway from a to b, in metres: a deck between two trusses.
+    start=len(verts)
+    long=math.hypot(b[0]-a[0],b[1]-a[1])
+    at=lambda t:a[2]+(b[2]-a[2])*t/long
+    def cross(t,shape): return [(t*.001,v*.001,(at(t)+h)*.001) for v,h in shape]
+    w=width/2
+    loft(cross(0,[(-w,-.22),(w,-.22),(w,0),(-w,0)]),cross(long,[(-w,-.22),(w,-.22),(w,0),(-w,0)]),deck)
+    n=max(4,round(long/1.6))
+    for k in (-1,1):
+        for h,r in ((high,.075),(high*.5,.035),(.02,.06)): wire((0,k*w,at(0)+h),(long,k*w,at(long)+h),r,color,4)
+        for i in range(n+1):
+            t=long*i/n
+            wire((t,k*w,at(t)-.1),(t,k*w,at(t)+(2.5 if roof else high)),.05,color)
+            if i<n:
+                u=long*(i+1)/n
+                wire((t,k*w,at(t)+high*(i%2)),(u,k*w,at(u)+high*(1-i%2)),.04,color)
+    if roof:
+        r=w+.35
+        shape=[(-r,2.45),(r,2.45),(r,2.6),(0,3.35),(-r,2.6)]
+        loft(cross(-.4,shape),cross(long+.4,shape),roof)
+    string("walk",(0,0,at(0)+2.2),(long,0,at(long)+2.2),9)
+    turn(start,0,0,math.atan2(b[1]-a[1],b[0]-a[0]))
+    for i in range(start,len(verts)):
+        x,y,z=verts[i]
+        verts[i]=(x+a[0]*.001,y+a[1]*.001,z)
+
+FREE=.9  # a shuttle float's deck above the water, in metres: level with the boat's
+WHARF=(BANK-WATER)*36/DOCK_SCALE  # the bank above the water, in a dock's metres
+
+# Mapped docks and buildings that the models below stand in for, by a place on each.
+OWN_FLOATS=[(173.2,-297.8,176.2,-294.2),(170.25,-293.1,171.4,-291.2)]
+OWN_BUILDINGS=[(174.7,-304.5),(174.8,-306.2),(174.3,-304.47),(173.0,-292.5),(174.2,-294.2),(176.4,-294.6),(171.43,-293.17)]
+
+def bohol_circle():
+    # Alameda's float: 60 metres long, wide at the end where the boat lies and
+    # narrow at the other. The gangway runs beside the wharf to its middle.
+    pale,seam="e9ebe8","cfd4d2"
+    with metres(173.863,-302.678,-.162,DOCK_SCALE,WATER):
+        for x,y,w,d in ((13,0,34,7.3),(-17,1.65,26,4)):
+            block(x,y,-.6,w,d,.6+FREE-.18,"7d8688")
+            block(x,y,FREE-.18,w+.1,d+.1,.18,pale)
+        with detail("buildings"):
+            for i in range(11): block(-30+i*5.5,3.65-(3.65 if i>4 else 2),FREE,.07,7.2 if i>4 else 3.9,.012,seam)
+            # Timber along the edge, rubber where the boat lies, and cleats.
+            block(0,3.72,FREE-.42,60,.1,.24,"a38b68")
+            for i in range(16): rod((-26+i*3.6,3.8,-.1),(-26+i*3.6,3.8,FREE-.1),.11,"2b3742",6)
+            for i in range(9):
+                block(-26+i*6.6,3.35,FREE,.5,.09,.16,"4a5358")
+                if i>4: block(-26+i*6.6,-3.35,FREE,.5,.09,.16,"4a5358")
+            for y,u,v in ((-3.55,4,29.5),(-.25,-29.5,-9)):
+                for h in (.55,1.05): wire((u,y,FREE+h),(v,y,FREE+h),.035,"dfe4e4")
+                for i in range(12): rod((u+(v-u)*i/11,y,FREE),(u+(v-u)*i/11,y,FREE+1.05),.035,"dfe4e4",3)
+            block(14,-2.9,FREE,2.4,.5,.45,"8f7a5c")
+            block(20,-2.9,FREE,2.4,.5,.45,"8f7a5c")
+            block(-1.5,-3.3,FREE,.12,.9,2.1,blue)
+        for x,y in ((30.4,-1.5),(12,-4.1),(-30.4,1.6),(-14,-.75)):
+            piling(x,y,4.4)
+        lamp("dock",29.5,-3.2,4)
+        lamp("dock",5,-3.2,4)
+        lamp("dock",-29.5,0,4)
+        # The way down: a landing off the wharf, then one long truss.
+        block(-29.3,-12.6,WHARF-.25,3.2,4.6,.25,"b4babb")
+        for x in (-30.7,-27.9): rod((x,-10.6,-3),(x,-10.6,WHARF-.2),.18,"8a8f90",6,False)
+        truss_ramp((-28.4,-11.6,WHARF),(-3.2,-2.7,FREE+.12),2.1,"c9d1d4")
+        block(-1.9,-2.2,FREE,3.2,2.1,.1,"9aa3a5")
+        with detail("buildings"):
+            for x in (-30.9,-27.7): wire((x,-14.8,WHARF+1.1),(x,-10.4,WHARF+1.1),.05,"c9d1d4",4)
+            wire((-30.9,-10.4,WHARF+1.1),(-28.9,-10.4,WHARF+1.1),.05,"c9d1d4",4)
+            for y in (-14.6,-13.2,-11.8,-10.4): rod((-30.9,y,WHARF),(-30.9,y,WHARF+1.1),.05,"c9d1d4",4)
+            # The gate and the sign at the head of the ramp.
+            for x in (-30.7,-27.9): rod((x,-15.1,WHARF),(x,-15.1,WHARF+2.5),.08,"dfe4e4",4)
+            block(-29.3,-15.1,WHARF+2.1,2.9,.1,.5,"1f5f95")
+    bohol_wharf()
+    bohol_park()
+    mariner_square()
+
+WHARF_EDGE=[(166.2,-302.42),(169.46,-302.42),(174.79,-303.375),(174.67,-304.16)]
+
+def bohol_wharf():
+    # The old Navy wharf: a thick concrete deck on piles, dark underneath.
+    inner=[(166.2,-302.6),(169.44,-302.6),(174.58,-303.52),(174.49,-304.16)]
+    top,face="ded8cb","c9c3b6"
+    for a,b,c,d in zip(WHARF_EDGE,WHARF_EDGE[1:],inner[1:],inner):
+        poly([(x*.001,y*.001,(BANK+.012)*.001) for x,y in (d,c,b,a)],top)
+        poly([(x*.001,y*.001,z*.001) for x,y,z in ((*a,BANK-.034),(*b,BANK-.034),(*b,BANK+.012),(*a,BANK+.012))][::-1],face)
+        poly([(x*.001,y*.001,(BANK-.034)*.001) for x,y in (a,b,c,d)],"4c5558")
+    recess=[(166.2,-302.45),(169.455,-302.45),(174.755,-303.4),(174.64,-304.16)]
+    for a,b in zip(recess,recess[1:]):
+        poly([(x*.001,y*.001,z*.001) for x,y,z in ((*a,1),(*b,1),(*b,BANK-.034),(*a,BANK-.034))][::-1],"39444a")
+    with detail("buildings"):
+        front=[(166.2,-302.432),(169.457,-302.432),(174.776,-303.387),(174.655,-304.16)]
+        for x,y,_ in along(front,.115): rod((x,y,1.05),(x,y,BANK-.03),.011,"8f8a7e",5,False)
+        # A curb in long pieces along the edge, a rail, and the ships' old bollards.
+        for x,y,way in along(front,.13,False):
+            with metres(x,y,way,TALL,BANK+.012): block(0,-.35,0,3.4,.45,.5,"efeae0")
+        back=[(166.2,-302.47),(169.45,-302.47),(174.73,-303.415),(174.61,-304.16)]
+        gap=[p[:2] for p in along(back[1:3],.02) if p[0]<172.62]
+        railing([*back[:2],gap[-1]],BANK+.012,"6f7b80")
+        railing([next(p[:2] for p in along(back[1:3],.02) if p[0]>172.86),*back[2:]],BANK+.012,"6f7b80")
+        for x,y,way in along([(170,-302.6),(174.6,-303.43)],.42):
+            with metres(x,y,way,TALL,BANK+.012):
+                rod((-.5,-1.2,0),(-.5,-1.2,.55),.28,"394349",7)
+                rod((.5,-1.2,0),(.5,-1.2,.55),.28,"394349",7)
+                block(0,-1.2,0,1.9,.8,.15,"394349")
+
+def trellis(path,high=4.2,reach=4):
+    # White steel ribs that rise from the back, lean over the bench and rise and fall along the row like a wave.
+    spots=list(along(path,.052))
+    last=None
+    for i,(x,y,way) in enumerate(spots):
+        wave=.75+.25*math.sin(i*math.tau/len(spots)*1.5+.6)
+        curve=[(0,0),(-.35,high*.55),(.1,high*.92),(reach*.45,high*1.04),(reach,high*.94)]
+        curve=[(v,h*(wave if h else 1)) for v,h in curve]
+        with metres(x,y,way,TALL,BANK):
+            for p,q in zip(curve,curve[1:]): wire((0,*p),(0,*q),.13,"f3f4f1",4)
+        points=[]
+        for v,h in curve[2:]+[(curve[1][0],curve[1][1])]:
+            points.append((x-math.sin(way)*v*TALL/36,y+math.cos(way)*v*TALL/36,BANK+h*TALL/36))
+        if last:
+            for p,q in zip(last,points): wire(p,q,.07*TALL/36,"f3f4f1")
+        last=points
+
+def bohol_park():
+    # Paving, lawns, sand and play around the plaza, on the paths' mapped lines.
+    paving,band,grass_,bed="e4dccb","c9c6bc","7fae62","93a06a"
+    flat([(169.45,-302.6),(174.6,-303.5),(174.5,-304.2),(174.36,-304.9),(173.7,-304.62),(173.05,-304.5),(172.45,-304.68),
+          (171.92,-304.45),(171.92,-303.62),(169.39,-303.17),(166.2,-303.17),(166.2,-302.6)],paving,.35)
+    with detail("buildings"):
+        # Joints in the paving.
+        for i in range(15):
+            x=171.95+i*.185
+            y=-303.05-(x-171.9)*.1805
+            if not 172.95<x<173.45: flat([(x,y),(x+.012,y-.002),(x-.07,y-.5),(x-.082,y-.498)],"cfc7b6",.6)
+    flat([(171.9,-303.05),(174.55,-303.53),(174.54,-303.6),(171.9,-303.12)],band,.7)
+    # The broad walk south between the homes, in long slabs.
+    walk=[(172.52,-303.78),(172.92,-303.98),(172.2,-305.42),(171.9,-305.28)]
+    flat(walk,"d6d2c7",.7)
+    with detail("buildings"):
+        for i in range(1,8):
+            t=i/8
+            a,b=[(p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t) for p,q in ((walk[0],walk[3]),(walk[1],walk[2]))]
+            flat([a,b,(b[0]-.01,b[1]-.02),(a[0]-.01,a[1]-.02)],"b9b6ac",1.05)
+    for ring in ([(172.0,-303.75),(172.42,-303.86),(172.05,-304.6),(171.98,-304.4)],
+                 [(173.4,-304.28),(174.08,-304.42),(174.02,-304.66),(173.72,-304.56),(173.52,-304.4)],
+                 [(171.9,-304.75),(172.0,-304.75),(171.85,-305.1),(171.75,-305.05)]): flat(ring,grass_,.7)
+    for ring in ([(173.2,-304.16),(173.3,-304.12),(173.5,-304.42),(173.38,-304.52)],
+                 [(172.58,-304.95),(172.86,-305.06),(172.7,-305.35),(172.45,-305.2)],
+                 [(174.12,-304.68),(174.38,-304.76),(174.36,-304.84),(174.1,-304.76)]): flat(ring,bed,.7)
+    # Beach sand beside the middle shelter, and a rock mound.
+    flat([(172.88,-304.12),(173.2,-304.18),(173.1,-304.42),(172.74,-304.3)],"e8c98c",.7)
+    with metres(173.24,-304.27): taper(0,0,0,5.4,4.2,3,2.2,1.9,"9b8468",8)
+    # The round stage.
+    with metres(173.2,-303.62):
+        taper(0,0,0,13.4,13.4,13.2,13.2,.55,"8f949a",32)
+        taper(0,0,.55,12,12,11.9,11.9,.06,"efebe2",32)
+    bohol_playground()
+    trellis([(173.4,-303.98),(173.56,-303.84),(173.66,-303.66),(173.7,-303.5)][::-1])
+    trellis([(173.28,-304.02),(173.05,-304.02),(172.87,-303.93)],3.8)
+    trellis([(172.74,-303.84),(172.64,-303.62),(172.58,-303.4)],4)
+    # The way round the old boat hoist, and the hoist.
+    outer=[(173.36,-304.97),(173.41,-304.93),(174.04,-304.94),(174.1,-304.98),(174.1,-305.49),(174.05,-305.54),(173.86,-305.58),(173.43,-305.53),(173.37,-305.49),(173.35,-305.43)]
+    x0,y0=173.73,-305.25
+    ring=lambda k:[(x0+(x-x0)*k,y0+(y-y0)*k) for x,y in outer]
+    flat(ring(1.12),"8d959a",.7)
+    flat(ring(.72),"c9ab82",1.05)
+    with metres(x0,y0,-.17):
+        rust="8c8177"
+        for h in (0,4,8,12):
+            s=lambda z:2.7-z*.055
+            for i,j in ((-1,-1),(1,-1),(1,1),(-1,1)):
+                rod((i*s(h),j*s(h),h),(i*s(h+4),j*s(h+4),h+4),.22,rust,4,False)
+                u,v=(-j,i)
+                wire((i*s(h),j*s(h),h),(u*s(h+4),v*s(h+4),h+4),.11,rust)
+                wire((i*s(h+4),j*s(h+4),h+4),(u*s(h+4),v*s(h+4),h+4),.13,rust)
+        block(0,0,16,4.6,4.6,.4,rust)
+        block(0,0,16.4,3.1,3.1,2.6,"a9a096")
+        block(0,0,19,3.8,3.8,.35,rust)
+        with detail("buildings"):
+            # What is left of its frame on the ground.
+            for i,j in ((-9,-7),(9,-7),(9,7),(-9,7)): rod((i,j,0),(i,j,3.4),.2,white,4)
+            for a,b in (((-9,-7),(9,-7)),((-9,7),(9,7)),((-9,-7),(-9,7)),((9,-7),(9,7))): wire((*a,3.4),(*b,3.4),.16,white,4)
+    # The picnic shelter: a slatted white roof on posts.
+    with metres(172.95,-304.66,-.45):
+        for u in (-5.4,0,5.4):
+            for v in (-2.6,2.6): rod((u,v,0),(u,v,3.1),.12,white,4)
+        for i in range(9): block(-6+i*1.5,0,3.1+.22*(i%2),1.3,7.4,.14,"f1f2ee")
+        for u in (-3.5,1,4.5): block(u,0,0,1.9,.8,.75,"a98f6b")
+    with detail("trees"):
+        for path,gap,h in (([(173.27,-304.86),(173.24,-305.5)],.2,6.5),([(173.5,-304.8),(174.2,-304.86)],.19,6),
+                           ([(173.42,-305.74),(174.02,-305.72)],.2,6.5),([(174.24,-305),(174.12,-305.6)],.2,6),
+                           ([(173.45,-304.2),(174.05,-304.33)],.2,3.6)):
+            for x,y,_ in along(path,gap): shade_tree(x,y,h,"6d9a55" if round(x*50)%2 else leaf)
+        # The dark row along the boat storage.
+        for i in range(9): conifer(174.44-i*.045,-305.2-i*.19,BANK+.1,.34+.05*(i%3))
+        for path in ([(172.42,-303.98),(171.86,-305.1)],[(172.98,-304.02),(172.36,-305.3)]):
+            for x,y,_ in along(path,.23): palm(x,y,8)
+        for x,y in ((172.1,-303.95),(172.15,-304.25),(171.95,-304.95)): shade_tree(x,y,5.5)
+    with detail("buildings"):
+        for x,y,way in [*along([(169.6,-303.0),(171.8,-303.4)],.4)]:
+            with metres(x,y,way): block(0,0,0,2,.55,.5,"a98f6b")
+        for x,y,_ in along([(169.5,-302.86),(172.2,-303.35)],.45): shade_tree(x,y-.16,5)
+        # Lamp posts.
+        for x,y,_ in along([(169.6,-302.75),(174.5,-303.63)],.55):
+            with metres(x,y):
+                rod((0,0,0),(0,0,4.6),.07,"4a5358",4)
+                block(0,0,4.6,.5,.5,.16,"4a5358")
+                lamp("walk",0,0,4.5)
+
+def bohol_playground():
+    ring=[(174.37,-304.32),(174.42,-304.1),(174.35,-303.8),(174.09,-303.72),(173.85,-303.77),(173.72,-303.95),(173.55,-304.11),(173.57,-304.16)]
+    x0,y0=174.08,-304.0
+    flat([(x0+(x-x0)*1.05,y0+(y-y0)*1.05) for x,y in ring],"efebe2",.9)
+    flat(ring,"3f86c9",1.2)
+    # Stripes of a lighter blue, like shallows.
+    for a in ([(173.62,-304.09),(173.74,-303.97),(174.0,-304.2),(173.88,-304.2)],[(173.86,-303.8),(173.98,-303.76),(174.3,-304.02),(174.2,-304.08)],
+              [(174.2,-303.77),(174.32,-303.82),(174.38,-304.02),(174.34,-303.98)]): flat(a,"8cc3e6",1.55)
+    with metres(173.76,-304.08):
+        taper(0,0,0,8.5,7.5,1.4,1.4,2.1,"3fae8e",12)
+        with detail("buildings"): loft([(-.0008,-.0036,.0003),(.0008,-.0036,.0003),(.0008,-.0032,.0003),(-.0008,-.0032,.0003)],
+                                       [(-.0008,-.0009,.0022),(.0008,-.0009,.0022),(.0008,-.0005,.0022),(-.0008,-.0005,.0022)],"e8edf0")
+    # A play ship: a hull, a mast house and slides.
+    with metres(174.12,-303.95,-.3):
+        taper(0,0,0,3.6,3.6,3.2,3.2,3.4,"26547c",8)
+        taper(0,0,3.4,4.2,4.2,.3,.3,1.8,"e8edf0",8)
+        with detail("buildings"):
+            rod((1.4,0,2.6),(5.2,1.2,.3),.4,"8cc3e6",6)
+            rod((-1.2,.8,2.6),(-4.4,2.6,.3),.4,"f0c43c",6)
+            for u,v in ((-5,-2),(-6.6,-.5),(5,-2.6)):
+                rod((u,v,0),(u,v,2.4),.09,white,4)
+                taper(u,v,2.4,1.9,1.9,.1,.1,.6,"26547c",7)
+    # The restrooms: white and blue under a tilted roof.
+    with metres(174.325,-304.475,-.18):
+        block(0,0,0,7,6.2,3,"eef3f4")
+        block(0,0,3,8.4,7.4,.35,"5d97c4")
+        for u in (-2.2,0,2.2): block(u,3.13,0,1.2,.06,2.3,"2f6da3")
+    with detail("buildings"):
+        with metres(174.5,-303.72,-.18): block(0,0,0,4.6,2.6,2.4,"f0f1ec")
+        with metres(173.98,-303.62,-.18): block(0,0,0,3.4,2.4,1.1,"d9d3c5")
+
+def mariner_square():
+    # The dry stack: rows of boats in one tall shed with a teal eave and a door as high as a crane.
+    shed=[(174.52,-305.03),(175.62,-305.31),(175.03,-307.7),(173.92,-307.42)]
+    prism(shed,0,12.5,"949ca1","c9cdc9")
+    middle=(174.77,-306.365)
+    grown=[(middle[0]+(x-middle[0])*1.03,middle[1]+(y-middle[1])*1.015) for x,y in shed]
+    prism(grown,12.5,15,"5f9d92","c9cdc9")
+    with metres(175.07,-305.17,-.25):
+        block(0,.15,0,11,.3,10.2,"1c262c")
+        for u,w in ((-12.8,8.6),(12.8,8.6)):
+            block(u,.2,7.4,w,.25,3.4,"f7f7f3")
+            for h in (8.4,9.7): block(u,.36,h,w*.74,.06,.62,"39434a")
+        with detail("buildings"):
+            for u in range(-19,20,2):
+                if abs(u)>6: block(u,.05,0,.12,.12,12.4,"868f95")
+    # The office, on piles over the water beside it.
+    with metres(174.76,-304.57,-.25):
+        block(0,0,-5,12.6,19.6,5.4,"3f3a36")
+        block(0,0,.4,12.6,19.6,4.4,"77828a")
+        roof=lambda y:[(-.0070,y*.001,.0048),(.0070,y*.001,.0048),(0,y*.001,.0083)]
+        loft(roof(-10.6),roof(10.6),"6aa79b")
+        for u in (-3.6,0,3.6): block(u,9.85,1.6,2.4,.1,1.9,"d9e6ea")
+        with detail("buildings"):
+            block(0,11,.2,12.6,2.6,.25,"8a7a63")
+            for h in (.8,1.3): wire((-6.2,12.2,h),(6.2,12.2,h),.05,white)
+    flat([(174.68,-304.24),(175.82,-304.51),(176.28,-304.7),(176.12,-305.12),(175.7,-305.24),(174.5,-304.98)],"dcd7cb",.35)
+    with detail("buildings"):
+        # Boats ashore on the apron.
+        for x,y,a in ((175.25,-304.62,1.2),(175.5,-304.72,1.1),(175.75,-304.86,1.3),(175.95,-304.95,1)):
+            start=len(verts)
+            yacht(0,0,0,.24,False)
+            turn(start,x,y,a)
+            for i in range(start,len(verts)): verts[i]=(*verts[i][:2],verts[i][2]+(BANK-WATER+.02)*.001)
+
+def jack_london_square():
+    # Oakland's float for the shuttle: 28 metres, end on to the shore, with one steep ramp.
+    way=math.radians(90-205.9)
+    with metres(176.06,-296.377,way,DOCK_SCALE,WATER):
+        # Along local X the float runs from the ramp out to the water.
+        block(0,0,-.6,28.5,4.7,.6+FREE-.2,"6f7a7e")
+        block(0,0,FREE-.2,28.6,4.8,.2,"d9dbd5")
+        with detail("buildings"):
+            for i in range(8): block(-12.5+i*3.57,0,FREE,.07,4.6,.012,"b7bbb5")
+            for k in (-1,1):
+                block(0,k*2.42,FREE-.45,28.4,.1,.26,"a38b68")
+                for i in range(7): block(-12+i*4,k*2.1,FREE,.5,.09,.16,"4a5358")
+            for i in range(8): rod((-12+i*3.4,2.5,-.1),(-12+i*3.4,2.5,FREE-.1),.11,"2b3742",6)
+            for i in range(8): rod((-13.4+i*3,-2.15,FREE),(-13.4+i*3,-2.15,FREE+1.05),.04,"c9d1d4",4)
+            for h in (.55,1.05): wire((-13.4,-2.15,FREE+h),(7.6,-2.15,FREE+h),.04,"c9d1d4")
+            block(4.5,-1.4,FREE,2.2,.5,.45,"8f7a5c")
+            block(11.6,-1.5,FREE,.12,.9,2.1,blue)
+        for x in (-10.5,10.5): piling(x,-2.75,4.6)
+        lamp("dock",13.5,-1.9,4)
+        lamp("dock",-1,-1.9,4)
+        truss_ramp((-25.4,0,WHARF),(-12.4,0,FREE+.12),1.9,"c9d1d4",1.2)
+        block(-11.8,0,FREE,1.6,1.9,.1,"9aa3a5")
+        with detail("buildings"):
+            for k in (-1,1): rod((-25.4,k*1.05,WHARF),(-25.4,k*1.05,WHARF+2.5),.08,"dfe4e4",4)
+            block(-25.4,0,WHARF+2.1,.1,2.2,.5,"1f5f95")
+    jack_london_shore()
+    jack_london_marina()
+    waterfront_hotel()
+    potomac()
+
+def riprap(line,reach):
+    # Loose rock from the walk down into the water, on the left of a line.
+    rng=random.Random(11)
+    def out(i,d):
+        a,b=line[max(0,i-1)],line[min(len(line)-1,i+1)]
+        long=math.dist(a,b)
+        return line[i][0]-(b[1]-a[1])/long*d,line[i][1]+(b[0]-a[0])/long*d
+    for i in range(len(line)-1):
+        a,b,c,d=(*line[i],BANK+.004),(*line[i+1],BANK+.004),(*out(i+1,reach),WATER-.02),(*out(i,reach),WATER-.02)
+        poly([tuple(v*.001 for v in p) for p in (a,b,c,d)],"8a8a82")
+    with detail("buildings"):
+        for x,y,way in along(line,.05):
+            for d in (.2,.5,.8):
+                u=d*reach+rng.uniform(-.02,.02)
+                s=rng.uniform(1.1,2.1)
+                with metres(x-math.sin(way)*u+rng.uniform(-.02,.02),y+math.cos(way)*u,rng.random()*3,1,BANK-(BANK-WATER+.02)*d):
+                    taper(0,0,-.5,s*1.2,s,s*.6,s*.55,s*.62+.4,rng.choice(["9c9c93","86877f","a9a89e","77786f"]),5)
+
+def jack_london_shore():
+    paving,grass_="ddd6c8","7fae62"
+    # The walk along the water, the ferry lawn and the lawns beside the hotel.
+    flat([(171.28,-293.22),(171.6,-292.62),(174.0,-293.72),(173.72,-294.3),(173.52,-294.36)],paving,.35)
+    flat([(173.65,-294.15),(171.62,-293.12),(171.85,-292.67),(173.86,-293.67)],grass_,.7)
+    flat([(176.62,-295.36),(176.98,-294.62),(177.15,-294.3),(177.62,-294.5),(178.25,-294.88),(177.95,-295.66),(177.12,-295.98),(176.68,-295.6)],paving,.35)
+    for ring in ([(177.7,-294.68),(177.4,-295.31),(177.01,-295.13),(177.31,-294.5)],[(177.46,-295.33),(177.67,-295.43),(177.97,-294.81),(177.76,-294.71)]): flat(ring,grass_,.7)
+    riprap([(171.26,-293.25),(172.4,-293.81),(173.5,-294.36)][::-1],.2)
+    riprap([(175.86,-295.12),(176.3,-295.4),(176.5,-295.5),(177.12,-295.82)][::-1],.2)
+    # Seats in steps down to the rocks.
+    with detail("buildings"):
+        for i in range(5):
+            with metres(177.02-i*.045,-295.33-i*.075+.02,-.46): block(0,0,0,15-i*1.2,1,1.5-i*.28,"cfc6b4" if i%2 else "c2a98a")
+        # Two tall beacons mark the way to the dock.
+        for x,y in ((177.31,-295.46),(176.87,-295.24)):
+            with metres(x,y):
+                taper(0,0,0,1.2,1.2,.8,.8,7.5,"5b6469",4)
+                block(0,0,7.5,1.3,1.3,.4,"e8edf0")
+                lamp("walk",0,0,8.2)
+        for x,y,_ in along([(171.45,-293.2),(173.55,-294.2)],.5):
+            with metres(x,y):
+                rod((0,0,0),(0,0,4.6),.07,"4a5358",4)
+                lamp("walk",0,0,4.6)
+    with detail("trees"):
+        for a,b in (((177.02,-295.06),(177.29,-294.5)),((177.4,-295.24),(177.68,-294.66)),((177.68,-295.36),(177.94,-294.82))):
+            for x,y,_ in along([a,b],.155): palm(x,y,11)
+        for x,y in ((174.0,-293.5),(173.92,-293.72),(174.08,-293.62),(173.75,-293.62)): palm(x,y,9)
+        for x,y in ((178.2,-294.5),(178.3,-294.2),(174.35,-293.1),(174.7,-293.15),(175.0,-292.9)): shade_tree(x,y,8)
+    # The restaurant behind the lawn: glass under a broad white roof.
+    hall=[(171.91,-292.57),(172.27,-291.83),(172.44,-291.91),(172.62,-292.0),(173.96,-292.68),(173.68,-293.3)]
+    prism(hall,0,8.6,glass,"f7f7f3")
+    centre=(172.9,-292.56)
+    prism([(centre[0]+(x-centre[0])*1.05,centre[1]+(y-centre[1])*1.05) for x,y in hall],8.6,9.7,"f3f4f1","f7f7f3")
+    with detail("buildings"):
+        front=[(171.93,-292.6),(173.68,-293.33)]
+        for x,y,way in along(front,.17):
+            with metres(x,y,way): rod((0,-.5,0),(0,-.5,8.6),.16,"e8edf0",4)
+        strip([(171.95,-292.61),(173.67,-293.325)],.02,BANK+4.2*METRE,BANK+4.7*METRE,"e8edf0")
+        for i,(x,y,way) in enumerate(along([(172.0,-292.7),(173.7,-293.42)],.115)):
+            with metres(x,y,way):
+                rod((0,0,0),(0,0,2.5),.06,white,3)
+                taper(0,0,2.3,3.2,3.2,.1,.1,.8,["f7f7f3","e2703a","f7f7f3","3f86c9"][i%4],8)
+        for x,y,w in ((172.5,-292.3,6),(173.1,-292.6,9),(173.5,-292.85,4)):
+            with metres(x,y,-.46,TALL,BANK+9.7*METRE): block(0,0,0,w,3,1.3,"b98d7c")
+    # The big ferries' dock: a blue-roofed gate, a covered ramp and a float.
+    with metres(171.44,-293.15,1.108,DOCK_SCALE):
+        for i in (-1,1):
+            for j in (-1,1): block(i*3.6,j*3.6,0,1.1,1.1,4.6,"b9c4cb")
+            block(i*3.6,0,0,.5,6.4,1.1,"b9c4cb")
+        block(0,0,4.6,9,9,.8,"dfe6ec")
+        taper(0,0,5.4,10.4,10.4,3,3,2.6,"6ba3d8")
+        block(0,0,8,2.4,2.4,1.2,"dfe6ec")
+        taper(0,0,9.2,3.4,3.4,.1,.1,1.5,"6ba3d8")
+        lamp("dock",0,0,4.3)
+    dock_way=1.108
+    with metres(170.276,-295.477,dock_way,DOCK_SCALE,WATER):
+        deck=2.1
+        block(0,0,-1,23,10,deck+.8,"6f7a7e")
+        block(0,0,deck-.2,23.2,10.2,.2,"c5cbca")
+        for k in (-1,1):
+            for x in (-9,0,9): piling(x,k*5.5,7,.38)
+            lamp("dock",-10,k*4.6,6)
+            with detail("buildings"):
+                for i in range(6): block(-9.6+i*3.8,k*5.14,.3,.7,.16,1.6,"2b3742")
+                # Raised landings with gray rails, a ramp to each side.
+                block(-2,k*3.1,deck,9,2.6,1,"9aa3a5")
+                loft([(-.0072,k*.0018,.0021),(-.0072,k*.0044,.0021),(-.0070,k*.0044,.0021),(-.0070,k*.0018,.0021)][::k],
+                     [(-.0067,k*.0018,.0031),(-.0067,k*.0044,.0031),(-.0065,k*.0044,.0031),(-.0065,k*.0018,.0031)][::k],"9aa3a5")
+                for y in (1.8,4.4):
+                    for h in (1.5,2.1): wire((-6.5,k*y,deck+h),(2.5,k*y,deck+h),.05,"c9d1d4")
+                    for i in range(6): rod((-6.5+i*1.8,k*y,deck),(-6.5+i*1.8,k*y,deck+2.1),.05,"c9d1d4",3)
+                for h in (.55,1.1): wire((-11.3,k*4.8,deck+h),(-7,k*4.8,deck+h),.05,"c9d1d4")
+        for x in (-6,2): block(x,0,deck,3,1.6,2.6,"b3bcc0")
+        truss_ramp((58.2,0,WHARF),(11.6,0,deck+.1),3.2,"dfe6ec",1.2,roof="4a86cf")
+
+def jack_london_marina():
+    # Two rows of small boats on a dock that turns out from the boardwalk.
+    low,high,plank=WATER-.02,WATER+.034,"cfc3aa"
+    stem=[(173.95,-295.0),(173.33,-296.41)]
+    rows=[([(173.86,-295.25),(175.36,-295.965)],(-1,1)),([(173.33,-296.41),(175.38,-297.385)],(1,))]
+    strip(stem,.085,low,high,plank)
+    n=0
+    for path,sides in rows:
+        strip(path,.07,low,high,plank)
+        spots=list(along(path,.165))
+        for i,(x,y,way) in enumerate(spots):
+            for side in sides:
+                u,v=-math.sin(way)*side,math.cos(way)*side
+                if i>1 or side>0 and i: strip([(x+u*.03,y+v*.03),(x+u*.29,y+v*.29)],.026,low,high-.004,plank)
+                n+=1
+                if i in (0,len(spots)-1) or n%7==3: continue
+                hx,hy=x+u*.19+math.cos(way)*.0825,y+v*.19+math.sin(way)*.0825
+                yacht(hx,hy,math.atan2(-v,-u) if n%3 else math.atan2(v,u),.24+.03*(n%3),n%5 in (1,3))
+    with detail("buildings"):
+        for path,_ in rows:
+            for x,y,_ in along(path,.33): rod((x,y,1.1),(x,y,WATER+.13),.008,"8a7a63",5)
+    # A floating shed at the corner, and the old tug at the end of the outer row.
+    way=math.atan2(-1.08,2.27)
+    with metres(173.72,-296.78,way,TALL,WATER):
+        block(0,0,-.5,19,6.4,1.1,"dfe3e0")
+        block(-1,0,.6,15.5,5.4,3.9,"56636a")
+        block(-1,0,4.5,16.6,6.2,.4,"f3f4f1")
+        with detail("buildings"):
+            for u in range(-7,6,2): block(u,-2.75,1.9,1.4,.08,1.3,"b7ccd6")
+    with metres(174.95,-297.363,way,TALL,WATER):
+        # A white house and red decks on a black hull.
+        plan=[(-15.5,0),(-14.6,2.3),(-11,3.5),(4,3.6),(10.5,2.5),(15.6,0),(10.5,-2.5),(4,-3.6),(-11,-3.5),(-14.6,-2.3)][::-1]
+        rise=lambda x:1.8+max(0,x)*.09+max(0,-x-9)*.04
+        water=[(x*.00095,y*.00088,-.0004) for x,y in plan]
+        deck=[(x*.001,y*.001,rise(x)*.001) for x,y in plan]
+        loft(water,deck,"2a3238")
+        loft(deck,[(x*1.01,y*1.02,z+.0005) for x,y,z in deck],"efeeea",False)
+        poly([(x*.99,y*.98,z+.0002) for x,y,z in deck],"a5543f")
+        block(-1.5,0,2,17,4.6,2.5,"f3f2ee")
+        block(-1.5,0,4.5,18.4,5.6,.25,"b45a45")
+        block(3,0,4.75,8,3.8,2.3,"f3f2ee")
+        block(3,0,7.05,9,4.6,.25,"b45a45")
+        block(5,0,7.3,3.4,2.8,1.9,"f3f2ee")
+        block(5,0,9.2,4,3.4,.2,"b45a45")
+        rod((-2.6,0,4.7),(-2.9,0,9.6),.85,"2a3238",10)
+        rod((-2.7,0,7.6),(-2.8,0,8.6),.9,"c9503a",10)
+        rod((1.2,0,7.2),(1.2,0,14),.11,"b98d5c",4)
+        with detail("buildings"):
+            for k in (-1,1):
+                for i in range(6): block(-8+i*2.6,k*2.33,2.9,1,.06,.9,"3b5270")
+                for i in range(4): block(.4+i*1.8,k*1.93,5.5,1,.06,.9,"3b5270")
+            for i in range(7): rod((-12+i*3.6,-3.75,.9),(-12+i*3.6,-3.75,1.9),.28,"15191c",6)
+
+def waterfront_hotel():
+    # Three wings around a pool terrace, white with blue roofs, over a boardwalk on piles.
+    pale,blue_roof,gray_roof="f5f3ef","86b6de","949a9b"
+    west=[(173.78,-294.49),(174.22,-293.62),(174.39,-293.7),(174.56,-293.37),(174.82,-293.5),(174.63,-293.86),(175.34,-294.23),(175.17,-294.58),(174.44,-294.24),(174.24,-294.94),(173.88,-294.76),(173.97,-294.58)]
+    prism(west,0,10.8,pale,gray_roof)
+    windows(west,3,storey=3.5)
+    east=[(175.17,-294.58),(175.34,-294.23),(175.76,-294.44),(175.88,-294.38),(176.04,-294.46),(176.33,-293.91),(176.94,-294.22),(177.05,-294.5),(176.94,-294.72),(176.78,-294.78),(176.6,-295.13),(176.4,-295.19),(175.58,-294.78),(175.4,-294.7)]
+    prism(east,0,17,pale,"c6c8c4")
+    windows(east,4,first=4.6,storey=3.3)
+    windows(east,1,"6d5546",first=.3,tall=3,wide=3.4)
+    with detail("buildings"):
+        # Blue canopies over the balconies, floor by floor.
+        for a,b in (((175.42,-294.72),(176.4,-295.2)),((176.61,-295.13),(176.79,-294.78))):
+            for x,y,way in along([a,b],.14,False):
+                with metres(x,y,way):
+                    for floor in range(4):
+                        block(0,-.55,4.1+floor*3.3,3.3,1.1,.18,"e2e6e6")
+                        block(0,-.6,6.6+floor*3.3,2.6,.9,.16,"4f7fae")
+        for ring in (west,east):
+            top=10.8 if ring is west else 17
+            for a,b in zip(ring,ring[1:]+ring[:1]):
+                if math.dist(a,b)>.15: strip([a,b],.02,BANK+top*METRE,BANK+(top+.7)*METRE,"e9ecea")
+    with metres(176.72,-294.5,-.46,TALL,BANK+17*METRE):
+        taper(0,0,0,19,19,7,7,3.4,blue_roof,8)
+        taper(0,0,3.4,4.6,4.6,4.6,4.6,3,"f0eeea",8)
+        taper(0,0,6.4,6,6,.2,.2,2.4,blue_roof,8)
+    with metres(174.5,-293.72,-.46,TALL,BANK+10.8*METRE):
+        block(0,0,0,11,10,1.2,"f0eeea")
+        taper(0,0,1.2,14,13,3.4,3.4,3,blue_roof)
+        block(0,0,4.2,2.6,2.6,1.2,"f0eeea")
+        taper(0,0,5.4,3.8,3.8,.1,.1,1.5,blue_roof)
+    with metres(175.42,-294.42,-.46,TALL,BANK+17*METRE): block(0,0,0,9,8,.5,blue_roof)
+    with metres(175.9,-294.75,-.46,TALL,BANK+17*METRE):
+        block(0,0,0,5,3,1.6,"b7bcba")
+        block(6,2,0,3,3,1.1,"d9dcd9")
+    flat([(174.5,-294.42),(175.12,-294.7),(175.05,-294.83),(174.72,-294.9),(174.34,-294.73)],"d9b48c",.7)
+    flat([(174.68,-294.56),(174.94,-294.69),(174.88,-294.79),(174.62,-294.67)],"4fb4d6",1.05)
+    with detail("buildings"):
+        for i,(x,y,_) in enumerate(along([(174.42,-294.72),(174.7,-294.85),(175.02,-294.8)],.09)):
+            with metres(x,y):
+                rod((0,0,0),(0,0,2.4),.06,white,3)
+                taper(0,0,2.2,2.6,2.6,.1,.1,.7,["e2703a","f7f7f3","e9c04a"][i%3],8)
+    # The boardwalk curves around it.
+    walk=[(173.62,-294.42),(173.6,-294.66),(173.98,-294.95),(174.42,-295.13),(175.28,-294.96),(175.86,-295.2),(176.32,-295.4)]
+    strip(walk,.17,BANK-.016,BANK+.014,"a57f5d")
+    strip([(173.68,-294.62),(173.62,-294.68)],.3,BANK-.016,BANK+.0135,"a57f5d")
+    with detail("buildings"):
+        edge=[(173.5,-294.8),(173.9,-295.02),(174.42,-295.22),(175.28,-295.05),(175.83,-295.28),(176.28,-295.48)]
+        for x,y,_ in along(edge,.085): rod((x,y+.02,1.05),(x,y+.02,BANK-.01),.012,"6e5a48",5,False)
+        railing(edge,BANK+.014,"8a7260")
+    # The round deck by the pavilion.
+    with metres(177.0,-296.62,-.46):
+        taper(0,0,-.9,13.5,13.5,13.5,13.5,1.2,"a57f5d",14)
+        for i in range(8): rod((5.6*math.cos(i*.785),5.6*math.sin(i*.785),-7),(5.6*math.cos(i*.785),5.6*math.sin(i*.785),-.8),.25,"6e5a48",5,False)
+
+def potomac():
+    # USS Potomac, 50 metres, white with one buff funnel, and her dock.
+    strip([(170.9,-292.2),(170.62,-292.82)],.11,WATER-.02,WATER+.05,"b9b19f")
+    strip([(171.2,-291.75),(170.92,-292.27)],.06,WATER,WATER+.06,"b9b19f")
+    with metres(170.54,-292.5,math.atan2(-.62,-.31),1.1,WATER):
+        plan=[(-24.5,0),(-23.6,1.7),(-18,3.4),(0,3.75),(12,3),(20,1.3),(25,0),(20,-1.3),(12,-3),(0,-3.75),(-18,-3.4),(-23.6,-1.7)][::-1]
+        sheer=lambda x:2.6+max(0,x)*.055
+        loft([(x*.00093,y*.00085,-.0004) for x,y in plan],[(x*.001,y*.001,sheer(x)*.001) for x,y in plan],"f7f7f3")
+        block(-3,0,2.6,34,5.4,2.4,"f3f4f1")
+        poly([(x*.00098,y*.00096,(sheer(x)+.03)*.001) for x,y in plan],"d8c7a4")
+        block(-3,0,5,35,5.9,.2,"e4e6e3")
+        block(3,0,5.2,17,4,2.2,"f3f4f1")
+        block(3,0,7.4,18.4,4.8,.18,"f7f7f3")
+        block(8.6,0,7.5,4,3.4,1.9,"f3f4f1")
+        rod((-1,0,7.4),(-1.7,0,12.6),1.05,"d9b36c",10)
+        for x,h in ((13.5,17),(-13,14)): rod((x,0,5),(x-.6,0,h),.12,"c9a467",4)
+        with detail("buildings"):
+            for k in (-1,1):
+                for i in range(12): block(-18+i*2.75,k*2.73,3.5,1.3,.06,1,"3b5270")
+                for i in range(6): block(-4+i*2.75,k*2.03,5.9,1.3,.06,.9,"3b5270")
 
 def seaplane_lagoon():
     # A folded white canopy ashore, then a long truss to the float.
@@ -2331,11 +2940,14 @@ def streets_and_buildings(data,ground):
         pave(data["streets"],ground,"ccd3d5")
     for ring,height,look,*pieces in data["buildings"]:
         x,y = ring[0]
+        if any(inside(u*.001,v*.001,ring) for u,v in OWN_BUILDINGS): continue
         length = sum(math.dist(a,b) for a,b in zip(ring,ring[1:]+ring[:1]))
         size = abs(sum(a[0]*b[1]-b[0]*a[1] for a,b in zip(ring,ring[1:]+ring[:1])))/2
         # A round footprint without a height is a storage tank.
         tank = not height and len(ring) >= 7 and size*4*math.pi > .9*length**2
-        h = max(12,height or (15 if tank else 12))*METRE*.001
+        # Beside the shuttle's docks a low building is as low as it is.
+        close = beside_shuttle(x,y)
+        h = max(5 if close else 12,height or (15 if tank else 12))*METRE*.001
         hit = [ground.ray_cast((u,v,.1),(0,0,-1))[0] for u,v in ring]
         zs = [p.z for p in hit if p]
         if not zs: continue
@@ -2350,6 +2962,7 @@ def streets_and_buildings(data,ground):
             # A shade too small to see tells one building from the next: the same floors are lit on all of its walls.
             mark = f"+{pick//len(walls)%7-3}"
             wall = walls[pick%len(walls)]+mark
+            if close and y < -.3: wall = ("43566e","f5f3ef","808b96")[pick//7%3]
         for west,south,east,north,own in PAINTED:
             if west < x*1000 < east and south < y*1000 < north: wall,roof = own
         with detail("blocks" if h>=30*METRE*.001 or size>3e-6 else "buildings"):
@@ -2367,6 +2980,11 @@ def streets_and_buildings(data,ground):
                 for (a,b),(u,v) in zip(outline[-1:]+outline,outline):
                     poly([(a,b,low),(u,v,low),(u,v,band),(a,b,band)],side)
                     if band < high: poly([(a,b,band),(u,v,band),(u,v,high),(a,b,high)],CROWN)
+        if close and not pieces and not tank and size < 3e-6:
+            storeys = max(1,round(h*1000/METRE/3.3))
+            with detail("buildings"):
+                windows([(u*1000,v*1000) for u,v in ring],storeys,
+                        first=1.1,storey=h*1000/METRE/storeys,wide=2.2,gap=4.6,tall=1.6,foot=z*1000)
 
 def pitched(outline,eaves,top,shape,roof,wall):
     # A mapped roof: a ridge along the longer side of four corners, or a point or a dome over the middle.
@@ -2430,10 +3048,13 @@ def waterfront(data):
         with detail("blocks"):
             for ring in pier["sides"]: piles(ring)
     with detail("blocks"):
+        def own(x,y): return any(a < x*1000 < c and b < y*1000 < d for a,b,c,d in OWN_FLOATS)
         for dock in data["floats"]:
-            solid(dock,.00119,.00127,"dfcba6","a39a88")
+            if all(own(*p) for ring in dock["sides"] for p in ring): continue
+            near = beside_shuttle(*dock["sides"][0][0])
+            solid(dock,.00119,.00123 if near else .00127,"dfcba6","a39a88")
         for x,y,angle,size,mast in data["boats"]:
-            boat(x*1000,y*1000,angle,size*1000,mast)
+            if not own(x,y): (yacht if beside_shuttle(x,y) else boat)(x*1000,y*1000,angle,size*1000,mast)
     # Street lamps along the built-up shore, which streak the water.
     for x,y in data["lights"]: lamp("shore",x*1000,y*1000,2.05)
     # Highways on a low deck between shores.
@@ -2453,6 +3074,30 @@ def boat(x,y,angle,length,mast):
         surface([tuple(v*.001 for v in p) for p in [*foot,(a*.1,0,high+length*1.35)]],[[0,1,3],[1,2,3],[2,0,3]],ice)
     else:
         block(-a*.15,0,high,length*.4,b*1.2,.09,steel)
+    turn(start,x,y,angle)
+
+@detail("buildings")
+def yacht(x,y,angle,length,mast):
+    # A boat seen from close by: a flared hull, a cockpit and a cabin with a dark band of glass.
+    start=len(verts)
+    k=length/10
+    plan=[(-5,-1.45),(-2,-1.65),(1.5,-1.5),(3.8,-.75),(5,0),(3.8,.75),(1.5,1.5),(-2,1.65),(-5,1.45)]
+    ring=lambda s,z,rise=0:[(u*k*s*.001,v*k*s*.001,(WATER+z*k+max(0,u)*rise*k)*.001) for u,v in plan]
+    low,rail=ring(.86,-.1),ring(1,1,.09)
+    paint=(white,"e9edf0","2f4d6b","f3efe2")[round(x*37+y*53)%4]
+    loft(low,rail,paint)
+    poly(ring(.9,1.03,.09),"d9cbaa")
+    z=WATER+k*1.05
+    if mast:
+        taper(.6*k,0,z,4.4*k,1.9*k,3.4*k,1.3*k,.7*k,white)
+        rod((1.1*k,0,z),(1.1*k,0,z+length*1.2),.055*k,"dfe4e6",4,False)
+        rod((1.1*k,0,z+1.5*k),(-3.4*k,0,z+1.4*k),.16*k,"33597e",5)
+        wire((5*k,0,z+.4*k),(1.1*k,0,z+length*1.17),.018*k,"b9c2c6")
+        wire((-5*k,0,z),(1.1*k,0,z+length*1.17),.018*k,"b9c2c6")
+    else:
+        taper(.4*k,0,z,5.4*k,2.5*k,4.6*k,2.2*k,.75*k,white)
+        taper(-.1*k,0,z+.75*k,4*k,2.1*k,3*k,1.8*k,.7*k,"2c4354")
+        taper(-.4*k,0,z+1.45*k,3.7*k,2.1*k,3.6*k,2*k,.14*k,white)
     turn(start,x,y,angle)
 
 def plant(spots,ground):

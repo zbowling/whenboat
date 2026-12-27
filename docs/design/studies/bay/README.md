@@ -465,7 +465,16 @@ sets the water's height. Floats, piles and marinas are built from it, and
 the export moves it to 0, where the boats lie. The ring and label heights
 on each platform assume that bank.
 
-It levels the waterfronts and widens the shuttle channel. Every drawn road
+It levels the waterfronts and widens the estuary off Main Street, where the
+ferries turn. Along the water shuttle's run the shore is the real one. Around
+its two docks the banks are lower, 0.12 mm above the water, so that the
+gangways slope as gently as the real ones. `bohol_circle()` and
+`jack_london_square()` in `models.py` draw both waterfronts, from
+OpenStreetMap's outlines and USGS aerial photographs, in place of the mapped
+docks and buildings there. In `tables.json` those two floats have next to no
+`half`, and a place up to 2 m from the drawn float's middle: a hull lies against
+a float with no pilings on that side. `fits` names the one boat that `coast.py`
+keeps water open for. Every drawn road
 keeps the ground it has on the map, so Main Street in Alameda follows its real
 shore inside the wider channel. Where a road crosses open water and no bridge is
 built by hand, it gets a low deck. The build stops if a road runs into the water,
@@ -482,6 +491,7 @@ model without fetching elevation or building tiles.
 [Embarcadero](embarcadero.png) ([before](embarcadero-before.png)) ·
 [Ferry Building](ferry-building.png) · [Oracle Park](oracle-park.png) ·
 [Event docks](event-docks.png), before and after ·
+[Water shuttle docks](shuttle-docks.jpg), before and after ·
 The land rebuilt from the map: [whole bay](land-whole.jpg) and
 [six places](land-places.jpg), before and after
 

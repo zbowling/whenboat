@@ -256,10 +256,12 @@ def towns(buildings, bounds):
     return whole(built.buffer(.0008).buffer(-.0008), .00006, .00006).simplify(.0023)
 
 
-# The estuary along the shuttle's run, wider than the real one.
+# The estuary off Main Street, wider than the real one for the ferries that turn
+# there. East of it, along the shuttle's run, the shore is the real one.
 CHANNEL = sh.LineString([(x*.001, y*.001) for x, y in [
-    (102,-300.5),(123,-302.9),(134,-302.2),(142,-300.3),(160,-298),
-    (170,-298.5),(177,-299.9),(184,-303.2),(196,-313.9)]]).buffer(.00685, quad_segs=5)
+    (102,-300.5),(123,-302.9),(134,-302.2),(142,-300.3)]]).buffer(.00685, quad_segs=5)
+# The water shuttle's docks: around them the banks are low, and every building shows.
+SHUTTLE = sh.MultiPoint([(.1738,-.3035), (.1750,-.2945)])
 
 
 def shoreline_street(found):
@@ -398,6 +400,7 @@ def city_detail(found, land, roads, bay, docks, known):
     close = np.where((x > -.08) & (x < -.03) & (y > -.24) & (y < -.17), .22, close)
     close = np.where((x < -.24) & (y > -.14), .11+.19*near, close)
     close = np.where((x < -.176) & (y < -.24) & (y > -.45), .85+1.4*near, close)
+    close = np.where(sh.distance(sh.points(x, y), SHUTTLE) < .0075, np.minimum(close, .11), close)
     airport = (sh.contains_xy(sh.box(-.115,-.88,-.06,-.82), x, y)) | (sh.contains_xy(sh.box(.29,-.57,.335,-.5), x, y))
     close = np.where(airport, 1.8, close)
     least = np.where((near < 1) | airport, np.minimum(close, np.where(airport, 9, least)), least)
@@ -465,7 +468,7 @@ def solid(p):
 def ashore(piers, land, blocked):
     """Join the docks to the land with gangways, and leave out what can't be.
 
-    The shore is simplified, and set back along the shuttle's channel, and the
+    The shore is simplified, and set back off Main Street, and the
     map draws many gangways as footpaths. So a mapped dock can stop short of it."""
     waiting = sh.get_parts(piers)
     gaps = sh.distance(waiting, land)

@@ -42,7 +42,7 @@ helm in the middle, under a shallow curved roof.
 ## Draw the Bay like a park map
 
 Keep each boat at its reported position. In 3D, give the boats room by
-widening the shuttle channel. Keep the coastline and coordinates on the
+widening the estuary where the ferries turn. Keep the coastline and coordinates on the
 2D map exact.
 
 Use the red towers of the Golden Gate, the Ferry Building clock and the
