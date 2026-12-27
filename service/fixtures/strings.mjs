@@ -160,7 +160,8 @@ function swift({ flat, names }) {
 function kotlin({ flat, names }) {
   const lines = [
     `// ${HEADER}`,
-    '@file:Suppress("MaxLineLength", "ktlint:standard:max-line-length")',
+    // Each language is one object holding only its strings, so it grows with every new line.
+    '@file:Suppress("LargeClass", "MaxLineLength", "ktlint:standard:max-line-length")',
     "",
     "package dev.whenboat.core.engine",
     "",
