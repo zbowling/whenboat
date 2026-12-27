@@ -18,9 +18,9 @@ shipped alongside.
   apps, widgets, watch, Siri and on the web
   ([docs/domain/suspensions.md](docs/domain/suspensions.md)).
 - Share a boat from Live boats, in the apps and on the web: a picture of it,
-  with when it's due or where it is, and a link that opens Live boats on that
-  boat, in the app on iPhone, iPad and Android. The web's picture is the 3D
-  Bay in the light of the hour.
+  with when it's due or where it is, a caption to edit, and a link that opens
+  Live boats on that boat, in the app on iPhone, iPad and Android. The web's
+  picture is the 3D Bay in the light of the hour.
 - A boat picked on the 3D map glides into view and the map follows it.
   Unselecting it glides back to where you were. A pushpin button keeps the view
   on the boat, so that a drag turns the map around it. On the web board.

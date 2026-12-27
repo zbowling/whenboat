@@ -12,7 +12,8 @@ flowchart LR
   K -->|Yes or no| B[Where it is]
   A --> D[Draw the boat on the 3D Bay]
   B --> D
-  D --> H[The device's share sheet]
+  D --> C[Edit the caption]
+  C --> H[The device's share sheet]
   H --> L[Someone opens the link]
   L --> N[Live boats, on that boat now]
   L --> T[What became of the trip]
@@ -57,8 +58,7 @@ Not on: Service.
 
 An arrival says `Due in San Francisco` and the timetable's time, because the
 time is the timetable's and not a forecast. A boat says its name, where it is
-docked if it is, and when it was seen. The message says the same in a
-sentence, and the link follows it. The words are the engine's.
+docked if it is, and when it was seen. The words are the engine's.
 Not on: Service.
 
 <!-- code -->
@@ -67,17 +67,34 @@ Not on: Service.
 - Android: `shareCard` in [BoatShare.kt](../../android/core/src/main/kotlin/dev/whenboat/core/engine/BoatShare.kt)
 <!-- /code -->
 
+### Write a caption
+
+The caption starts as a sentence that says what the card says. The rider can
+change it, and theirs stays when they switch between `When I'll arrive` and
+`Where it is`. The link is shown under it and always follows it. An empty
+caption sends the link alone.
+Not on: Service.
+
+<!-- code -->
+- Web: `shareMessage` in [boat-share.ts](../../web/src/lib/engine/boat-share.ts)
+- Apple: `message` in [BoatShare.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/BoatShare.swift)
+- Android: `shareMessage` in [BoatShare.kt](../../android/core/src/main/kotlin/dev/whenboat/core/engine/BoatShare.kt)
+<!-- /code -->
+
 ### Hand it to the device
 
-The picture, message and link go to the device's share sheet. Where a browser
-can't share a file it shares the words, and where it can't share it copies
-the link. `Copy link` is always there. The web also has `Save picture`; on a
-phone the share sheet does that.
+The picture and the caption with its link go to the device's share sheet, with
+a subject line for the apps that have one, such as Mail. On an iPhone or iPad,
+Instagram is given the picture alone, because it refuses one that comes with
+words. Other apps may leave the caption out too, so `Copy caption` copies it
+with its link, and `Copy link` the link. Where a browser can't share a file it
+shares the words, and where it can't share it copies the link. The web also
+has `Save picture`; on a phone the share sheet does that.
 Not on: Service.
 
 <!-- code -->
 - Web: `hand` in [share-sheet.ts](../../web/src/lib/client/share-sheet.ts)
-- Apple: `share` in [ShareBoatView.swift](../../apple/WhenBoat/Views/ShareBoatView.swift)
+- Apple: `share` in [ShareBoatView.swift](../../apple/WhenBoat/Views/ShareBoatView.swift); `SharedItem` in [ShareCaption.swift](../../apple/WhenBoat/Views/ShareCaption.swift)
 - Android: `handOver` in [ShareBoat.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/share/ShareBoat.kt)
 <!-- /code -->
 

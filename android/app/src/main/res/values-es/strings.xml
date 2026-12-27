@@ -391,6 +391,10 @@
     <string name="share_boat">Dónde está</string>
     <string name="share_copy">Copiar enlace</string>
     <string name="share_copied">Enlace copiado.</string>
+    <string name="share_caption">Texto</string>
+    <string name="share_copy_caption">Copiar texto</string>
+    <string name="share_caption_copied">Texto copiado.</string>
+    <string name="share_picture_only">Algunas apps, como Instagram, solo aceptan la imagen. Copia el texto para pegarlo allí.</string>
     <string name="share_drawing">Dibujando la imagen…</string>
     <string name="share_failed">No se pudo dibujar la imagen. Aún puedes compartir el enlace.</string>
     <string name="live_unavailable">Las posiciones de los barcos no están disponibles ahora.</string>

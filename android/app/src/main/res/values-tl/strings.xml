@@ -387,6 +387,10 @@
     <string name="share_boat">Nasaan ito</string>
     <string name="share_copy">Kopyahin ang link</string>
     <string name="share_copied">Nakopya ang link.</string>
+    <string name="share_caption">Caption</string>
+    <string name="share_copy_caption">Kopyahin ang caption</string>
+    <string name="share_caption_copied">Nakopya ang caption.</string>
+    <string name="share_picture_only">May mga app, gaya ng Instagram, na larawan lang ang tinatanggap. Kopyahin ang caption para i-paste doon.</string>
     <string name="share_drawing">Iginuguhit ang larawan…</string>
     <string name="share_failed">Hindi naiguhit ang larawan. Maibabahagi mo pa rin ang link.</string>
     <string name="live_unavailable">Hindi available ngayon ang posisyon ng mga barko.</string>

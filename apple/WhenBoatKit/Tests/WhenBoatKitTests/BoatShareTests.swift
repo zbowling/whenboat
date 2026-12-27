@@ -32,6 +32,13 @@ struct BoatShareTests {
         #expect(BoatShare.parse(card.url, origins: Self.origins)?.boat == BoatShare.slug(boat.name))
     }
 
+    @Test func messages() {
+        #expect(!Self.cases("messages").isEmpty)
+        for c in Self.cases("messages") {
+            #expect(BoatShare.message(c["caption"] as! String, url: c["url"] as! String) == c["expect"] as? String)
+        }
+    }
+
     @Test func links() {
         #expect(!Self.cases("links").isEmpty)
         for c in Self.cases("links") {

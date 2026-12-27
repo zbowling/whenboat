@@ -50,6 +50,13 @@ import { enText } from "../lib/client/ui-strings";
         </label>
       </div>
     </fieldset>
+    <div class="share-caption">
+      <label for="share-caption" data-i18n="share.caption">
+        {enText("share.caption")}
+      </label>
+      <textarea id="share-caption" rows="2" maxlength="500" aria-describedby="share-link share-note"></textarea>
+      <p id="share-link"></p>
+    </div>
     <div class="sheet-actions">
       <button type="button" class="btn-primary" id="share-send" data-i18n="share.button">
         {enText("share.button")}
@@ -57,9 +64,15 @@ import { enText } from "../lib/client/ui-strings";
       <button type="button" class="textbtn" id="share-copy" data-i18n="share.copy">
         {enText("share.copy")}
       </button>
+      <button type="button" class="textbtn" id="share-copy-caption" data-i18n="share.copyCaption">
+        {enText("share.copyCaption")}
+      </button>
       <a class="textbtn" id="share-save" href="#share-sheet" data-i18n="share.save" hidden>
         {enText("share.save")}
       </a>
     </div>
+    <p class="share-note" id="share-note" data-i18n="share.pictureOnly">
+      {enText("share.pictureOnly")}
+    </p>
   </div>
 </dialog>

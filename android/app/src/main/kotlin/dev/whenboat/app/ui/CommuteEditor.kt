@@ -336,7 +336,7 @@ private fun Problems(problems: List<String>) {
 }
 
 @Composable
-private fun fieldColors() =
+internal fun fieldColors() =
     OutlinedTextFieldDefaults.colors(
         focusedBorderColor = WB.colors.blue,
         // A field's outline is its only edge: `control` (3:1), never the 1.2:1 hairline.

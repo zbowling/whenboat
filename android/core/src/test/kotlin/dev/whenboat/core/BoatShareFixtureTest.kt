@@ -9,6 +9,7 @@ import dev.whenboat.core.engine.boatSlug
 import dev.whenboat.core.engine.parseBoatLink
 import dev.whenboat.core.engine.parseInstant
 import dev.whenboat.core.engine.shareCard
+import dev.whenboat.core.engine.shareMessage
 import dev.whenboat.core.engine.sharedTrip
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonArray
@@ -44,6 +45,11 @@ class BoatShareFixtureTest {
             assertEquals(Fixtures.json.decodeFromJsonElement(ShareCard.serializer(), c.getValue("expect")), card, c["id"].str)
             assertEquals(boatSlug(boat.name), parseBoatLink(card.url, origins)?.boat)
         }
+    }
+
+    @Test
+    fun messages() {
+        for (c in cases("messages")) assertEquals(c["expect"].str, shareMessage(c["caption"].str!!, c["url"].str!!), c["id"].str)
     }
 
     @Test

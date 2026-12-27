@@ -1,7 +1,7 @@
 // boat-share/cases.json: what a rider shares from Live boats (docs/flows/share-a-boat.md).
 import { describe, expect, it } from "vitest";
 import { bestStand, boatShot } from "../src/lib/client/share-shot";
-import { boatSlug, parseBoatLink, shareCard, sharedTrip } from "../src/lib/engine/boat-share";
+import { boatSlug, parseBoatLink, shareCard, sharedTrip, shareMessage } from "../src/lib/engine/boat-share";
 import { loadJSON } from "./fixtures";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- golden fixture JSON is untyped.
@@ -18,6 +18,10 @@ describe("sharing a boat", () => {
       const card = shareCard(c.boat, c.kind, c.timeZone, c.clock, c.origin, c.lang);
       expect(card).toEqual(c.expect);
       expect(parseBoatLink(card.url, doc.origins)?.boat).toBe(boatSlug(c.boat.name));
+    });
+  for (const c of doc.messages as Json[])
+    it(`message ${c.id}`, () => {
+      expect(shareMessage(c.caption, c.url)).toBe(c.expect);
     });
   for (const c of doc.links as Json[])
     it(`link ${c.url}`, () => {

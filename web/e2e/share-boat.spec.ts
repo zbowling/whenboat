@@ -51,7 +51,12 @@ const stubShare = (page: Page) =>
     Object.assign(navigator, {
       canShare: () => true,
       share: (d: ShareData) => {
-        given.push({ text: d.text, url: d.url, files: d.files?.map((f) => [f.name, f.type, f.size > 20_000]) });
+        given.push({
+          title: d.title,
+          text: d.text,
+          url: d.url,
+          files: d.files?.map((f) => [f.name, f.type, f.size > 20_000]),
+        });
         return Promise.resolve();
       },
     });
@@ -91,13 +96,25 @@ test("an arrival is shared as a picture and a link", async ({ page }) => {
   const origin = new URL(page.url()).origin;
   expect(await given(page)).toEqual([
     {
+      title: "Due in San Francisco at 5:05 PM",
       text: `I’m due in San Francisco at 5:05 PM on the Vela. See where it is now: ${origin}/boat/vela?to=sf-ferry-building&due=${MON}T1705`,
       files: [["whenboat-vela.jpg", "image/jpeg", true]],
     },
   ]);
+  const caption = sheet.getByLabel("Caption", { exact: true });
   await sheet.getByLabel("Where it is").check();
+  await expect(caption).toHaveValue("The Vela is out on the Bay. See where it is now:");
   await expect(picture).toHaveAttribute("alt", "Look who’s out on the Bay, Vela, Mon Dec 7 · 4:48 PM", {
     timeout: 20_000,
+  });
+  // The rider's own words go out, and stay when they change what's shared.
+  await caption.fill("Best commute ever");
+  await sheet.getByLabel("When I’ll arrive").check();
+  await expect(picture).toBeVisible({ timeout: 20_000 });
+  await expect(caption).toHaveValue("Best commute ever");
+  await sheet.getByRole("button", { name: "Share", exact: true }).click();
+  expect((await given(page)).at(-1)).toMatchObject({
+    text: `Best commute ever ${origin}/boat/vela?to=sf-ferry-building&due=${MON}T1705`,
   });
   // A report behind the sheet rebuilds the row: closing puts the focus on its new button.
   // A jump, so that the map does not draw every frame of it.

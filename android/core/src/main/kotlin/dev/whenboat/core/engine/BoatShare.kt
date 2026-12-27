@@ -35,7 +35,9 @@ data class ShareCard(
     val value: String,
     val period: String?,
     val detail: String,
-    /** The message, which the link follows. */
+    /** An email's subject line. */
+    val subject: String,
+    /** The caption until the rider edits it; the link follows it. */
     val text: String,
     val url: String,
 )
@@ -87,17 +89,20 @@ fun shareCard(
             value = clockTime(due, timeZone, clock),
             period = if (clock == ClockFormat.H24) null else tr(lang, if (local.hour < NOON) "time.am" else "time.pm"),
             detail = "${boat.name} · ${absoluteDate(date, lang)}",
+            subject = tr(lang, "share.dueAt", "place" to arrival.place, "time" to time),
             text = tr(lang, "share.textArrival", "place" to arrival.place, "time" to time, "boat" to boat.name),
             url = "$link?to=${arrival.id}&due=${date}T${clockTime(due, timeZone, ClockFormat.H24).replace(":", "")}",
         )
     }
     val seen = parseInstant(boat.seen)
     val dock = boat.dock
+    val lead = if (dock != null) tr(lang, "share.docked", "place" to dock) else tr(lang, "share.out")
     return ShareCard(
-        lead = if (dock != null) tr(lang, "share.docked", "place" to dock) else tr(lang, "share.out"),
+        lead = lead,
         value = boat.name,
         period = null,
         detail = "${absoluteDate(localDate(seen, timeZone), lang)} · ${fullTime(seen, timeZone, clock, lang)}",
+        subject = "${boat.name} · $lead",
         text =
             if (dock != null) {
                 tr(lang, "share.textDocked", "boat" to boat.name, "place" to dock)
@@ -107,6 +112,16 @@ fun shareCard(
         url = link,
     )
 }
+
+/**
+ * What another app is given: the rider's caption, then the link.
+ *
+ * Flow: docs/flows/share-a-boat.md#write-a-caption
+ */
+fun shareMessage(
+    caption: String,
+    url: String,
+): String = "${caption.trim()} $url".trim()
 
 /**
  * The boat a link names, read by hand so that every platform reads it alike; null for any other address.
