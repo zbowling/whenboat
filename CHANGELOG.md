@@ -430,6 +430,8 @@ Landing → Jack London Square`.
 
 ### Fixed
 
+- Woodstock's gray foredeck no longer flickers with yellow stripes on the 3D map.
+  On iPhone, iPad, Mac, Android and the web board.
 - The line with your distance and travel time says `You · finding your
   location…` with a spinner while your location comes, so the rows below no
   longer jump. The directions button stays in one place, at the right end of

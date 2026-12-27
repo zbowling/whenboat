@@ -722,8 +722,11 @@ def woodstock():
     L, half = 13.7, 1.95
     b = Boat(L)
     deck = .85
-    b.box((-half, half), (.35, L), (deck - .16, deck), GOLD)
-    b.box((-half + .1, half - .1), (11.1, L - .12), (deck - .04, deck + .015), "4a5560")
+    # The gray foredeck is set into the yellow deck. Laid over it, the two are too close for the depth buffer and flicker.
+    side, fore, bow = half - .1, 11.1, L - .12
+    for x, y, color in (((-half, half), (.35, fore), GOLD), ((-half, -side), (fore, L), GOLD), ((side, half), (fore, L), GOLD),
+                        ((-side, side), (bow, L), GOLD), ((-side, side), (fore, bow), "4a5560")):
+        b.box(x, y, (deck - .16, deck), color)
     for s in (-1, 1):
         # Round pontoons whose noses turn up under the deck.
         x = s * 1.35
