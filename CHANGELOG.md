@@ -21,6 +21,9 @@ shipped alongside.
   with when it's due or where it is, a caption to edit, and a link that opens
   Live boats on that boat, in the app on iPhone, iPad and Android. The web's
   picture is the 3D Bay in the light of the hour.
+- `Light on the 3D map` in Settings keeps the 3D map at dawn, daylight, dusk or
+  night. It follows the time unless you pick one. In WhenBoat and Woodstock, on
+  iPhone, iPad, Mac, Android and the web board.
 - A boat picked on the 3D map glides into view and the map follows it.
   Unselecting it glides back to where you were. A pushpin button keeps the view
   on the boat, so that a drag turns the map around it. On iPhone, iPad, Mac,

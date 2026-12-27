@@ -63,6 +63,7 @@ struct WoodstockSettingsView: View {
                     Section { SiriTipView(intent: NextShuttleIntent(), isVisible: $siriTip) }
                 }
                 Section {
+                    MapLightPicker()
                     WaveMotionToggle()
                 } header: {
                     Text("Display").wbFormNote()

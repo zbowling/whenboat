@@ -3,6 +3,7 @@
 // polls only while the tab is open and the page is visible, and never feeds
 // the answer, rows or reminders: positions are shown, not used.
 
+import { type MapLight } from "./bay-light";
 import { boats as models } from "../../../brand/bay/tables.json";
 import { API_BASE, REGION } from "../config";
 import { afterGate, tr } from "../engine/i18n";
@@ -127,6 +128,7 @@ const SVG_NS = "http://www.w3.org/2000/svg";
 
 export interface LiveBoatsDeps {
   waveMotion: () => boolean;
+  mapLight: () => MapLight;
   clock: () => "h12" | "h24";
   timeZone: () => string;
   now?: () => number;
@@ -639,7 +641,7 @@ export function bootLiveBoats(deps: LiveBoatsDeps): SelectTab {
     if (!button) return false;
     const id = button.closest<HTMLElement>("[data-vessel]")?.dataset.vessel;
     const v = doc?.vessels.find((x) => x.id === id);
-    if (v && doc) sharing.open(v, doc.vessels, doc.terminals, doc.sky?.clouds);
+    if (v && doc) sharing.open(v, doc.vessels, doc.terminals, deps.mapLight(), doc.sky?.clouds);
     return true;
   };
   // A boat picked in the list is centred on the map; its row again, or the row's ✕, unselects it.
@@ -794,6 +796,7 @@ export function bootLiveBoats(deps: LiveBoatsDeps): SelectTab {
           () => picked,
           fallback,
           deps.waveMotion,
+          deps.mapLight,
           now,
           () => doc?.sky?.clouds,
           () => {

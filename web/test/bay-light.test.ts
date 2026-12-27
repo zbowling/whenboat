@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import sun from "../../service/fixtures/live-map/sun.json";
 import { light as steps } from "../brand/bay/look.json";
-import { clouded, lightAt, overcast, rgb, sunAt } from "../src/lib/client/bay-light";
+import { clouded, type MapLight, lightAt, MAP_LIGHTS, overcast, rgb, sunAt, sunFor } from "../src/lib/client/bay-light";
 import { STEEPEST, WAVES, waveTile } from "../src/lib/client/bay-waves";
 
 describe("the light on the 3D Bay", () => {
@@ -11,6 +11,17 @@ describe("the light on the 3D Bay", () => {
     const got = sunAt(Date.parse(at));
     if (height !== undefined) expect(Math.abs(got.height - height)).toBeLessThan(0.25);
     if (way !== undefined) expect(Math.abs(got.way - way)).toBeLessThan(2);
+  });
+
+  it("keeps the light the rider picked at any hour, and follows the hour until they pick one", () => {
+    expect(MAP_LIGHTS).toEqual(["auto", ...sun.lights.map((l) => l.id)]);
+    for (const hour of [0, 9, 20]) {
+      const ms = Date.UTC(2026, 11, 26, hour);
+      for (const { id, ...at } of sun.lights) expect(sunFor(id as MapLight, ms)).toEqual(at);
+      expect(sunFor("auto", ms)).toEqual(sunAt(ms));
+    }
+    expect(lightAt(0, "night").lamps).toBe(1);
+    expect(lightAt(0, "day").lamps).toBe(0);
   });
 
   it("uses the last step's colors under a high sun and the first's deep in the night", () => {

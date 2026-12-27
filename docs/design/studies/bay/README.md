@@ -159,7 +159,8 @@ its zoom in 2D.
 
 ### Light, water and clouds on the web
 
-The web map is lit for the hour over the Bay, wherever the viewer is.
+The web map is lit for the hour over the Bay, wherever the viewer is, or by
+the light picked in Settings, which fixes where the sun stands (`sunFor`).
 `bay-light.ts` works out the sun's height from the board's clock, and
 `service/fixtures/live-map/sun.json` checks it against published rise, set
 and twilight times. `look.json` in `web/brand/bay/` has the colors at six

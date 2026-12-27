@@ -221,6 +221,7 @@ fun SettingsScreen(
                 }
             }
             LanguageSection()
+            if (actions.bay3d) MapLightChoice(settings, actions.update)
             WaveMotionToggle(settings, actions.update)
             val widgets = remember { AppWidgetManager.getInstance(context) }
             if (widgets.isRequestPinAppWidgetSupported) {

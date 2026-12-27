@@ -1,5 +1,27 @@
 {
-  "description": "sunAt(at): the sun's height over the middle of the Bay and its direction from north, in degrees. `height` holds within 0.25 degrees: the published times are whole minutes, in which the sun climbs up to 0.2. `way` holds within 2 degrees, since a high sun swings about a degree a minute.",
+  "description": "sunAt(at): the sun's height over the middle of the Bay and its direction from north, in degrees. `height` holds within 0.25 degrees: the published times are whole minutes, in which the sun climbs up to 0.2. `way` holds within 2 degrees, since a high sun swings about a degree a minute. `lights`: sunFor(id, any instant), exactly; `auto` is sunAt.",
+  "lights": [
+    {
+      "id": "dawn",
+      "height": 3,
+      "way": 95
+    },
+    {
+      "id": "day",
+      "height": 40,
+      "way": 160
+    },
+    {
+      "id": "dusk",
+      "height": -4,
+      "way": 265
+    },
+    {
+      "id": "night",
+      "height": -14,
+      "way": 0
+    }
+  ],
   "cases": [
     {
       "id": "2026-03-20-set",

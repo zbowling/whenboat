@@ -31,7 +31,10 @@ internal interface BayRenderer {
     /** [view] has gone. */
     fun detach(view: SurfaceView)
 
-    /** The hour's light. */
+    /** The light the rider picked. */
+    var picked: MapLight
+
+    /** The hour's light, or the one [picked]. */
     fun light(at: Instant): BayLight
 
     /** [ripple]: seconds the water has been moving. False when the GPU is still busy with the frames before. */

@@ -483,8 +483,8 @@ A platform-native grouped form (SwiftUI `Form` / Material 3 list) with
    (question 20); any other stored value is kept.
 2. **Leave alerts:** Sound (`Boat horn` / `Quiet`), the horn preview, and
    the notification permission state, worded as in WhenBoat.
-3. **Display:** WhenBoat's `Wave motion` switch and the language setting,
-   as in WhenBoat.
+3. **Display:** WhenBoat's `Light on the 3D map`, `Wave motion` switch and
+   the language setting, as in WhenBoat.
 4. **Privacy:** the privacy policy link, worded as in WhenBoat. The
    anonymous route-count switch appears only in a build with telemetry on
    (off in v1, [../privacy/telemetry.md](../privacy/telemetry.md)).

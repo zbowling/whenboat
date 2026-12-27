@@ -34,10 +34,12 @@ import dev.whenboat.app.reminders.AndroidNotificationGate
 import dev.whenboat.app.reminders.ChannelState
 import dev.whenboat.app.reminders.Channels
 import dev.whenboat.app.settings.AppSettings
+import dev.whenboat.app.ui.bay.MapLight
 import dev.whenboat.app.ui.theme.WB
 import dev.whenboat.core.engine.ReminderSound
 import dev.whenboat.core.engine.parseInstant
 import dev.whenboat.core.engine.reminderLine
+import dev.whenboat.core.engine.tr
 import dev.whenboat.core.engine.waveMotionWords
 import java.time.Instant
 
@@ -157,6 +159,22 @@ internal fun WaveMotionToggle(
 ) {
     val words = waveMotionWords(rememberEngineLanguage())
     Toggle(words.label, words.footer, settings.waveMotion) { on -> update { it.copy(waveMotion = on) } }
+}
+
+/** `Light on the 3D map` (Settings → Display): the hour's light, or one the rider picks. The words are the engine's. */
+@Composable
+internal fun MapLightChoice(
+    settings: AppSettings,
+    update: ((AppSettings) -> AppSettings) -> Unit,
+) {
+    val lang = rememberEngineLanguage()
+    val chosen = MapLight.of(settings.mapLight)
+    Subheader(tr(lang, "mapLight"))
+    Column(Modifier.selectableGroup()) {
+        MapLight.entries.forEach { light ->
+            Choice(tr(lang, "mapLight.${light.id}"), light == chosen) { update { it.copy(mapLight = light.id) } }
+        }
+    }
 }
 
 /** What `Reset all data` removes; the route-count choice is named only in a build that offers it. */

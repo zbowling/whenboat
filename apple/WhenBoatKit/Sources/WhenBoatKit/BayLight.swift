@@ -1,5 +1,24 @@
 import Foundation
 
+/// `Light on the 3D map` (Settings → Display): the light of the hour, or one the rider picked.
+public enum MapLight: String, Codable, Sendable, CaseIterable {
+    case auto, dawn, day, dusk, night
+
+    public func label(_ lang: String) -> String { L10n.tr(lang, "mapLight.\(rawValue)") }
+
+    // Flow: docs/flows/live-boats.md#light-the-map
+    /// The sun that lights the map, in degrees: where it stands at `date`, or where the picked light has it.
+    func sun(at date: Date) -> (height: Double, way: Double) {
+        switch self {
+        case .auto: BayLight.sun(at: date)
+        case .dawn: (3, 95)
+        case .day: (40, 160)
+        case .dusk: (-4, 265)
+        case .night: (-14, 0)
+        }
+    }
+}
+
 /// What lights the 3D Bay at an instant: the sun over the Bay, never the
 /// device's own time zone, and the colors between the pack's steps. The same as
 /// the web board's (web/src/lib/client/bay-light.ts). Colors are linear.
@@ -61,9 +80,9 @@ public struct BayLight: Sendable, Equatable {
         return (asin(up) / rad, (way / rad + 360).truncatingRemainder(dividingBy: 360))
     }
 
-    public init(at date: Date, steps: [Step]) {
+    public init(at date: Date, picked: MapLight = .auto, steps: [Step]) {
         let rad = Double.pi / 180
-        let (height, way) = Self.sun(at: date)
+        let (height, way) = picked.sun(at: date)
         let lower = steps.prefix { $0.sun <= height }
         let a = lower.last ?? steps.first ?? .day
         let b = lower.count < steps.count ? steps[lower.count] : a

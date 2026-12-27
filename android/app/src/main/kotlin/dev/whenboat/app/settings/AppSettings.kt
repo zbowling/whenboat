@@ -194,6 +194,8 @@ data class AppSettings(
      * timetable steps and sail-offs still run. Reset turns it back on.
      */
     val waveMotion: Boolean = true,
+    /** `Light on the 3D map` (Settings → Display): a `MapLight` id. One this build doesn't know reads as `auto`. */
+    val mapLight: String = "auto",
     /**
      * The commute model (docs/domain/commute-model.md; since v7): the trip on
      * screen comes from `chooseTrip`, the time to the terminal from the pace,

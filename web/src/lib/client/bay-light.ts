@@ -41,6 +41,20 @@ export function sunAt(ms: number): { height: number; way: number } {
   return { height: Math.asin(up) / RAD, way: (way / RAD + 360) % 360 };
 }
 
+/** `Light on the 3D map` (Settings): the light of the hour, or one the rider picked. */
+export const MAP_LIGHTS = ["auto", "dawn", "day", "dusk", "night"] as const;
+export type MapLight = (typeof MAP_LIGHTS)[number];
+export const isMapLight = (x: unknown): x is MapLight => (MAP_LIGHTS as readonly unknown[]).includes(x);
+const PICKED = {
+  dawn: { height: 3, way: 95 },
+  day: { height: 40, way: 160 },
+  dusk: { height: -4, way: 265 },
+  night: { height: -14, way: 0 },
+};
+/** The sun that lights the map: where it stands now, or where the picked light has it. */
+// Flow: docs/flows/live-boats.md#light-the-map
+export const sunFor = (light: MapLight, ms: number) => (light === "auto" ? sunAt(ms) : PICKED[light]);
+
 const linear = (c: number) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
 /** A color such as `ffcc42`, linear, times a strength. */
 export const rgb = (hex: string, by = 1): Rgb =>
@@ -57,8 +71,8 @@ const colors = (s: Step) => ({
   lamps: s.lamps,
 });
 
-export function lightAt(ms: number): BayLight {
-  const { height, way } = sunAt(ms);
+export function lightAt(ms: number, light: MapLight = "auto"): BayLight {
+  const { height, way } = sunFor(light, ms);
   const lower = steps.filter((s) => s.sun <= height);
   const a = lower.at(-1) ?? steps[0];
   const b = steps[lower.length] ?? a;

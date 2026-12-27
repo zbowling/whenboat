@@ -12,10 +12,11 @@ import AppKit
             words.removeFirst(2)
         }
         guard words.count == 1, let at = given["at"]?.split(separator: ",").compactMap({ Double($0) }), at.count == 2 else {
-            fail("preview --at x,y [--look degrees] [--tilt degrees] [--far mm] [--up mm] [--time ISO8601] [--size w,h] [--models folder] [--photo file] out.png")
+            fail("preview --at x,y [--look degrees] [--tilt degrees] [--far mm] [--up mm] [--time ISO8601] [--light dawn|day|dusk|night] [--size w,h] [--models folder] [--photo file] out.png")
         }
         func number(_ name: String, _ otherwise: Double) -> Double { given[name].flatMap(Double.init) ?? otherwise }
         guard let time = ISO8601DateFormatter().date(from: given["time"] ?? "2026-12-07T20:00:00Z") else { fail("--time needs a form like 2026-12-07T20:00:00Z") }
+        guard let light = MapLight(rawValue: given["light"] ?? "auto") else { fail("--light is dawn, day, dusk or night") }
         let size = (given["size"] ?? "1000,1000").split(separator: ",").compactMap { Int($0) }
         guard size.count == 2 else { fail("--size needs a width and a height") }
 
@@ -38,7 +39,7 @@ import AppKit
         let shot = BayShot(
             boat: boat, eye: target + back * far, right: BayPoint(cos(look), 0, sin(look)),
             up: BayPoint(sin(look) * sin(tilt), cos(tilt), -cos(look) * sin(tilt)), back: back, distance: far)
-        guard let picture = renderer.picture(shot, width: size[0], height: size[1], at: time) else { fail("nothing was drawn") }
+        guard let picture = renderer.picture(shot, width: size[0], height: size[1], at: time, picked: light) else { fail("nothing was drawn") }
         let photo = given["photo"].map { path -> CGImage in
             guard let image = NSImage(contentsOfFile: path)?.cgImage(forProposedRect: nil, context: nil, hints: nil) else { fail("can't read \(path)") }
             return image

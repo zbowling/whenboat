@@ -178,6 +178,7 @@ struct LiveBoatsView: View {
             bay.reset(animated: false)
             leave(closed: true)
         }
+        .onChange(of: model.settings.mapLight, initial: true) { bay.light = model.settings.mapLight }
         // Turning motion off stops what is moving.
         .onChange(of: reduceMotion || !model.settings.waveMotion) { _, still in
             if still { bay.change { $0.calm(camera: reduceMotion) } }

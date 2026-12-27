@@ -1175,3 +1175,47 @@ test("the reported sky is credited, and a report that ends takes its credit with
   await expect(credit).toHaveText("Demo boats.");
   expect(problems).toEqual([]);
 });
+
+test("the light picked in Settings stays on the 3D map, and is remembered", async ({ page }) => {
+  const world = { manifest: twoOperatorManifest(), catalog: twoOperatorCatalog(), day: twoOperatorDay };
+  // Noon: the hour's own light is the day's.
+  const at = MON + "T12:00:00-08:00";
+  const { problems } = await openBoard(page, { at, mock: { world } });
+  const terminals = [{ id: "a", name: "Terminal A", shortName: "Terminal A", lat: 37.8, lon: -122.3 }];
+  await page.route("**/vessels", (route) =>
+    route.fulfill({
+      headers: { "access-control-allow-origin": "*" },
+      json: { status: "live", terminals, vessels: [], observedAt: at, attribution: "Demo boats." },
+    }),
+  );
+  const canvas = page.locator("#live-model canvas[role=img]");
+  /** How bright the middle of the map is, from 0 to 255. */
+  const brightness = async () => {
+    const png = (await canvas.screenshot()).toString("base64");
+    return page.evaluate(async (data) => {
+      const bytes = Uint8Array.from(atob(data), (c) => c.charCodeAt(0));
+      const image = await createImageBitmap(new Blob([bytes]));
+      const paper = new OffscreenCanvas(1, 1).getContext("2d")!;
+      paper.drawImage(image, image.width / 4, image.height / 8, image.width / 2, image.height / 4, 0, 0, 1, 1);
+      const [r = 0, g = 0, b = 0] = paper.getImageData(0, 0, 1, 1).data;
+      return (r + g + b) / 3;
+    }, png);
+  };
+  const choose = async (light: string) => {
+    await page.locator("#open-settings").click();
+    await page.locator("#s-map-light").selectOption(light);
+    await page.keyboard.press("Escape");
+    await page.clock.runFor(1000);
+  };
+  await page.locator('[data-tab="live"]').click();
+  await expect(canvas).toBeVisible();
+  await page.clock.runFor(1000);
+  const noon = await brightness();
+  await choose("night");
+  expect(await brightness()).toBeLessThan(noon * 0.6);
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem("wb:prefs") ?? "{}").mapLight)).toBe("night");
+  await choose("auto");
+  expect(Math.abs((await brightness()) - noon)).toBeLessThan(noon * 0.1);
+  expect(await page.evaluate(() => "mapLight" in JSON.parse(localStorage.getItem("wb:prefs") ?? "{}"))).toBe(false);
+  expect(problems).toEqual([]);
+});

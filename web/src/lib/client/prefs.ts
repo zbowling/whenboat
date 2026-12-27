@@ -21,6 +21,7 @@
 // every terminal the rider drove to, the default walk. Schema 8 (the step
 // that only turned `auto` into walk) was never released.
 
+import { isMapLight, type MapLight } from "./bay-light";
 import {
   gettingThereMigration,
   type LegacyCommuteSettings,
@@ -163,6 +164,8 @@ export interface Prefs extends LegacyPrefs {
    * the page). Anything else reads as absent.
    */
   directionsApp?: WebDirectionsChoice;
+  /** `Light on the 3D map`, only once the rider picks one. */
+  mapLight?: MapLight;
 }
 
 /** `access` bounds typed minutes; `total` bounds typed + parking (what the engine uses). */
@@ -517,6 +520,7 @@ function sanitize(r: Raw): Prefs {
     telemetry: typeof r.telemetry === "boolean" ? r.telemetry : d.telemetry,
     waveMotion: r.waveMotion !== false,
     ...(isDirectionsChoice(r.directionsApp) ? { directionsApp: r.directionsApp } : {}),
+    ...(isMapLight(r.mapLight) && r.mapLight !== "auto" ? { mapLight: r.mapLight } : {}),
     ...sanitizeLegacy(r),
   };
 }

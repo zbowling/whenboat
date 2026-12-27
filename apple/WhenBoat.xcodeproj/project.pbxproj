@@ -13,6 +13,7 @@
 		01A6D2D6878176235E84A615 /* AppModel+LocationOff.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7AD2A89A705EF6E307F21D0F /* AppModel+LocationOff.swift */; };
 		01B2CF9C18FC4C7AA066180D /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F29E87E07CC6618BCA508E85 /* SettingsView.swift */; };
 		022A55C4EC65DAF110099994 /* GettingThereRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 71C98DC5DECD4B231E5D8F58 /* GettingThereRow.swift */; };
+		03D4BEB0EEF88B796070EE1B /* MapLightPicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = F548277274A8435419317B4A /* MapLightPicker.swift */; };
 		04DD490DA78BC67E4BB775DB /* app.json in Resources */ = {isa = PBXBuildFile; fileRef = 4ED1A84EBFE384715A3C2EE4 /* app.json */; };
 		05ECFAC40A2CDD0679B41494 /* AppModel+Pick.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A342117B00DCCD890EDD682 /* AppModel+Pick.swift */; };
 		062B73861B177188CF71EFA4 /* SceneSupport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1167705DCB9BD08173638724 /* SceneSupport.swift */; };
@@ -129,6 +130,7 @@
 		4E8E22F86E5685CBC890D763 /* ShareCaption.swift in Sources */ = {isa = PBXBuildFile; fileRef = B8A5CC1EC9F122E58BCA24BA /* ShareCaption.swift */; };
 		4EC9F3C84981102BF3764D03 /* splash.caf in Resources */ = {isa = PBXBuildFile; fileRef = 2931F917E43CC9B06EE4E5EB /* splash.caf */; };
 		4FF2FABC8225C03160DB3CEA /* LiveBoatsRows.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2585C7BF2BC3BC0DCFC4D873 /* LiveBoatsRows.swift */; };
+		50BF4F5B86379946CF4DE9D0 /* MapLightPicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = F548277274A8435419317B4A /* MapLightPicker.swift */; };
 		51416EEA0B79488DCE468D9B /* BoatCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = DFB9EA02872334D76F44A62D /* BoatCard.swift */; };
 		514D55849E2476E14BBCDF1E /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 50CA8DD551BE5F1CFA80527B /* PrivacyInfo.xcprivacy */; };
 		525B16D82762A6CA4EBE5F31 /* ShareCaption.swift in Sources */ = {isa = PBXBuildFile; fileRef = B8A5CC1EC9F122E58BCA24BA /* ShareCaption.swift */; };
@@ -297,6 +299,7 @@
 		C5FE4D09E28FC293B97375FC /* WhenBoatKit in Frameworks */ = {isa = PBXBuildFile; productRef = 2516230FB50E49E74DBEDBA0 /* WhenBoatKit */; };
 		C7AE5E75E8B3E575C0687D23 /* StoreScreenshots.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8E591A9EA520A5B271F85E65 /* StoreScreenshots.swift */; };
 		C823DF97EB26547ABE13F37A /* SiriTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 63303227333AB24C3082E91C /* SiriTests.swift */; };
+		C84C66D443F72367D41641E7 /* MapLightPicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = F548277274A8435419317B4A /* MapLightPicker.swift */; };
 		C9F2C206809DED17DE78F8B3 /* LeaveTimeline.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1DFD4370DE2DBE3C2104C96B /* LeaveTimeline.swift */; };
 		CAF7B0B400BD201E0B7FAE5E /* WatchBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 840A79C22E378AE0E43A0DCF /* WatchBridge.swift */; };
 		CC6574EF55289418D93113A3 /* ClockScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 947A7F5AEEB1E8ED79170242 /* ClockScreen.swift */; };
@@ -657,6 +660,7 @@
 		F31C655BF0D1F80B19AEBE2C /* WoodstockSettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WoodstockSettingsView.swift; sourceTree = "<group>"; };
 		F44C286C62F645BCB5515097 /* WatchCountdownAlert.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchCountdownAlert.swift; sourceTree = "<group>"; };
 		F4FC3DD5696E98447553B3F8 /* RouteAlertsSection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RouteAlertsSection.swift; sourceTree = "<group>"; };
+		F548277274A8435419317B4A /* MapLightPicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapLightPicker.swift; sourceTree = "<group>"; };
 		FCFF6F169FDA35A9B406A871 /* BayView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BayView.swift; sourceTree = "<group>"; };
 		FFE0AB1A238FEFD6B4D335F4 /* WhenBoatWidgets.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = WhenBoatWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
@@ -1027,6 +1031,7 @@
 				7D2F1EFED7821EF879EDDEAE /* LiveBoatsStatus.swift */,
 				97E71C49450E843FEBF6331D /* LiveBoatsView.swift */,
 				439BA50768925F726504C125 /* LocationSheet.swift */,
+				F548277274A8435419317B4A /* MapLightPicker.swift */,
 				A31A6482B65DA8041A9CEA4A /* NoticesView.swift */,
 				6E9304B26EDA66181DBE3EFB /* ParkingLine.swift */,
 				6F18001B08454F01644970D5 /* ReminderSheet.swift */,
@@ -1672,6 +1677,7 @@
 				ECA991600B0707F68F36BACC /* LiveBoatsStatus.swift in Sources */,
 				4275287CFA5145C6772E3D45 /* LiveBoatsView.swift in Sources */,
 				9545467163707E3BC756715D /* LocationSheet.swift in Sources */,
+				03D4BEB0EEF88B796070EE1B /* MapLightPicker.swift in Sources */,
 				B503A95C7AAC2CECA706A9FB /* NoticesView.swift in Sources */,
 				DDF6EDA40B17A80DB280F0AF /* ReminderScheduler.swift in Sources */,
 				EE37B0B1AE47884C80D24C1D /* ReminderSheet.swift in Sources */,
@@ -1746,6 +1752,7 @@
 				12031411BA29FB5B3B24B902 /* LiveTripIntents.swift in Sources */,
 				9B76162FFDFD2CB07660FF7D /* LocationSheet.swift in Sources */,
 				9AA0296796864539876B14F7 /* MacActivation.swift in Sources */,
+				50BF4F5B86379946CF4DE9D0 /* MapLightPicker.swift in Sources */,
 				2B165E602784ECF8244F4653 /* MenuBar.swift in Sources */,
 				FF26A52C90B23239894E089E /* MenuBarContextMenu.swift in Sources */,
 				72991C4067EF33104BF7ABFE /* NoticesView.swift in Sources */,
@@ -1904,6 +1911,7 @@
 				0FB853246B3C072E8744893B /* LiveTripIntents.swift in Sources */,
 				6FB1627FB173501A335C477F /* LocationSheet.swift in Sources */,
 				F662A6061B3B1A47706D98A0 /* MacActivation.swift in Sources */,
+				C84C66D443F72367D41641E7 /* MapLightPicker.swift in Sources */,
 				169F7F81C90983FECEE5722B /* MenuBar.swift in Sources */,
 				45B33E8AB90A792323CE97EF /* MenuBarContextMenu.swift in Sources */,
 				451228F0E338BDDEC958770D /* NoticesView.swift in Sources */,

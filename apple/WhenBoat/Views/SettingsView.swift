@@ -54,6 +54,7 @@ struct SettingsView: View {
                         Text("12-hour").tag(UserSettings.ClockPreference.h12)
                         Text("24-hour").tag(UserSettings.ClockPreference.h24)
                     }
+                    MapLightPicker()
                     WaveMotionToggle()
                 } header: {
                     Text("Display").wbFormNote()

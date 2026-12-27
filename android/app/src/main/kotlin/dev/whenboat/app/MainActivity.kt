@@ -124,6 +124,7 @@ import dev.whenboat.app.ui.TripSetupScreen
 import dev.whenboat.app.ui.TwoColumns
 import dev.whenboat.app.ui.UiInputs
 import dev.whenboat.app.ui.arrives
+import dev.whenboat.app.ui.bay.MapLight
 import dev.whenboat.app.ui.findBoat
 import dev.whenboat.app.ui.openDirections
 import dev.whenboat.app.ui.pickRow
@@ -471,6 +472,7 @@ private fun Root(vm: AppViewModel) {
                     onLocation = onLocation,
                     onRefreshLocation = { vm.here.refreshAccess() },
                     onTrips = { vm.nav.push(Screen.TripMemory) },
+                    bay3d = vm.liveBay != null,
                     onSharing = vm.sharing::choose.takeIf { sharingOffered },
                     armed = ArmedList(reminders.armed, clock, vm.sheets::remove),
                     routeAlerts = rememberRouteAlerts(profile, snapshot),
@@ -519,6 +521,7 @@ private fun Root(vm: AppViewModel) {
                     // The tabs: the answer (Next boat), where the boats are now (Live boats) and Settings.
                     val mainTab by vm.mainTab.collectAsStateWithLifecycle()
                     BackHandler(enabled = mainTab != TAB_NEXT) { vm.selectTab(TAB_NEXT) }
+                    LaunchedEffect(settings.mapLight) { vm.liveBay?.light = MapLight.of(settings.mapLight) }
                     LaunchedEffect(mainTab) { if (mainTab != TAB_SETTINGS) settingsPlace.removeState(TAB_SETTINGS) }
                     val asking = settings.tripModel && setup != SetupUi.None
                     val liveView by vm.liveView.collectAsStateWithLifecycle()

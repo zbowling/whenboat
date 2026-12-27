@@ -83,6 +83,8 @@ data class SettingsActions(
     val armed: ArmedList = ArmedList(),
     /** Route alerts; null where the build, the phone or the demo has none, and the section isn't shown. */
     val routeAlerts: RouteAlertsUi? = null,
+    /** There is a 3D map to light. */
+    val bay3d: Boolean = true,
 )
 
 /** The reminders still waiting to sound, each with its `Remove`, in Settings' Leave alerts (as on iPhone). */

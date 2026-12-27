@@ -50,6 +50,7 @@ import dev.whenboat.app.ui.LicensesDialog
 import dev.whenboat.app.ui.LocationSection
 import dev.whenboat.app.ui.LocationUi
 import dev.whenboat.app.ui.MakerCard
+import dev.whenboat.app.ui.MapLightChoice
 import dev.whenboat.app.ui.ResetDialog
 import dev.whenboat.app.ui.ReturnFocus
 import dev.whenboat.app.ui.RouteAlertsSection
@@ -154,6 +155,7 @@ fun WoodstockSettingsScreen(
             // 4. Display: the language (as WhenBoat's) and WhenBoat's `Wave motion` switch (the track's drift and bob).
             Section(stringResource(R.string.display))
             LanguageSection()
+            if (actions.bay3d) MapLightChoice(settings, actions.update)
             WaveMotionToggle(settings, actions.update)
 
             // 5. Privacy: the route-count switch (only in a build with the counter, not v1) and the policy.

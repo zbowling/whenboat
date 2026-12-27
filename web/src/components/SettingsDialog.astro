@@ -349,6 +349,29 @@ const credits = bundledOperators()
       <p class="help" id="s-wave-motion-help" data-i18n="engine:track.waveMotionFooter">
         {WAVE_MOTION_FOOTER}
       </p>
+      <!-- The 3D map's light: the hour's, or one the rider picks. It acts and is saved at once. -->
+      <div class="field">
+        <label for="s-map-light" data-i18n="engine:mapLight">
+          {tr("en", "mapLight")}
+        </label>
+        <select id="s-map-light" class="field-select">
+          <option value="auto" data-i18n="engine:mapLight.auto">
+            {tr("en", "mapLight.auto")}
+          </option>
+          <option value="dawn" data-i18n="engine:mapLight.dawn">
+            {tr("en", "mapLight.dawn")}
+          </option>
+          <option value="day" data-i18n="engine:mapLight.day">
+            {tr("en", "mapLight.day")}
+          </option>
+          <option value="dusk" data-i18n="engine:mapLight.dusk">
+            {tr("en", "mapLight.dusk")}
+          </option>
+          <option value="night" data-i18n="engine:mapLight.night">
+            {tr("en", "mapLight.night")}
+          </option>
+        </select>
+      </div>
     </fieldset>
 
     {TELEMETRY_AVAILABLE && (
