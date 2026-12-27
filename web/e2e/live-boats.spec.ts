@@ -1195,10 +1195,14 @@ test("the light picked in Settings stays on the 3D map, and is remembered", asyn
     return page.evaluate(async (data) => {
       const bytes = Uint8Array.from(atob(data), (c) => c.charCodeAt(0));
       const image = await createImageBitmap(new Blob([bytes]));
-      const paper = new OffscreenCanvas(1, 1).getContext("2d")!;
-      paper.drawImage(image, image.width / 4, image.height / 8, image.width / 2, image.height / 4, 0, 0, 1, 1);
-      const [r = 0, g = 0, b = 0] = paper.getImageData(0, 0, 1, 1).data;
-      return (r + g + b) / 3;
+      const paper = new OffscreenCanvas(image.width, image.height).getContext("2d")!;
+      paper.drawImage(image, 0, 0);
+      // Every pixel counts: shrinking the picture to one pixel samples only a few of them.
+      const { width: w, height: h } = image;
+      const { data: px } = paper.getImageData(w >> 2, h >> 3, w >> 1, h >> 2);
+      let sum = 0;
+      for (let i = 0; i < px.length; i += 4) sum += px[i]! + px[i + 1]! + px[i + 2]!;
+      return sum / ((px.length / 4) * 3);
     }, png);
   };
   const choose = async (light: string) => {
