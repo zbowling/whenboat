@@ -1,13 +1,26 @@
-# Store listings for 1.2, in every language
+# Store listings, in every language
 
 Every non-English file is a machine translation that needs a native
 speaker's pass: see [Native review](#native-review). Each store write needs
 the owner's go-ahead.
 
-These files hold the 1.2 listing text for **WhenBoat** (iPhone, iPad, Apple
-Watch and Mac) and **Woodstock by WhenBoat** (iPhone, iPad) on the App
-Store, and for both apps on Google Play. What's New, the Play release notes
-and the descriptions name what 1.2 adds:
+These files hold the listing text for **WhenBoat** (iPhone, iPad, Apple
+Watch and Mac) and **Woodstock by WhenBoat** (iPhone, iPad): 1.3 on the App
+Store, 1.2 on Google Play. Each file's `version` says which.
+
+The App Store text names what 1.3 adds:
+
+- **the 3D map**: dawn, daylight, dusk and night, and a map that follows
+  the picked boat. The Mac copy says it needs Apple silicon;
+- **Live boats** for Golden Gate Ferry as well as San Francisco Bay Ferry,
+  and **sharing a boat** (Woodstock: the shuttle);
+- **route alerts**, turned on per route;
+- **suspended service**: the countdown stops and those boats are marked;
+- **opt-in sharing**: crash reports, usage counts and, in WhenBoat with a
+  location, a rough distance to the terminal. So the copy says "Nothing
+  shared unless you choose to", and no longer "no analytics".
+
+The Google Play text names what 1.2 adds:
 
 - **Live boats**: where San Francisco Bay Ferry's boats are now, on a 3D map
   and in a list (Woodstock: the shuttle and its two docks). The copy says
@@ -20,9 +33,6 @@ and the descriptions name what 1.2 adds:
   copy never says `Walk or drive`: the check rejects it in every language;
 - **leave alerts** that ring 5 minutes before the leave time;
 - the watch countdown, and Settings as a tab.
-
-The likely boat of each sailing isn't in the copy: the column shows only
-once the API answers `/boats`.
 
 Every WhenBoat description's "Which ferries" names all four operators, and
 so does the not-affiliated line. Woodstock's copy names San Francisco Bay
@@ -45,7 +55,7 @@ An Apple file:
 
 ```json
 {
-  "store": "app-store", "app": "whenboat", "locale": "es-MX", "version": "1.2",
+  "store": "app-store", "app": "whenboat", "locale": "es-MX", "version": "1.3",
   "review": { "status": "machine-translated", "nativeReview": "pending", "note": "..." },
   "appInfo": { "name": "WhenBoat", "subtitle": "...", "privacyPolicyUrl": "https://whenboat.com/privacy" },
   "versions": {
@@ -126,9 +136,9 @@ there), a few other bay landings it names by hand, any `Pier <n>`, and any
 `<name> Ferry Terminal` or `Ferry Landing` not in the bundle.
 
 Run the check after every edit. The tightest fields are the long
-descriptions: WhenBoat's iOS description in English, Spanish and
-Vietnamese and its Play description in Spanish, Filipino and Vietnamese
-all sit within about 25 characters of 4000, and the Spanish and Filipino
+descriptions: WhenBoat's iOS description in English and Spanish
+and its Play description in Spanish, Filipino and Vietnamese all sit
+within about 40 characters of 4000, and the Spanish and Filipino
 Play release notes within about 15 of 500. A reviewer who lengthens one of
 those has to cut elsewhere.
 
@@ -154,8 +164,8 @@ plus, for translations:
   Glossary:
   [../../localization.md](../../localization.md#glossary-use-these-words-on-every-surface).
 - **Only what the app does** ([../../state.md](../../state.md)): leave times
-  from the timetable, Live boats for San Francisco Bay Ferry only, no delays
-  or cancellations; the
+  from the timetable, Live boats for San Francisco Bay Ferry and Golden
+  Gate Ferry only, no delays or cancellations; the
   not-affiliated, not-endorsed line in every language; no price words; no
   Android or web board in the App Store copy.
 - **Siri.** The Siri example phrase is quoted only in languages Siri
@@ -164,7 +174,8 @@ plus, for translations:
 - **Every operator.** Text about the ferries as a whole covers all four
   operators, by name where there's room. "SF ferries" is the short form;
   "the SF ferry" reads as San Francisco Bay Ferry alone. Live boats names
-  San Francisco Bay Ferry, the one operator it shows.
+  the operators it shows: San Francisco Bay Ferry and, from 1.3, Golden
+  Gate Ferry.
 - **Search words.** Google Play has no keyword field, so its short
   description holds `when` and `boat` as separate words, for riders who
   type the app's name as two.
@@ -199,7 +210,7 @@ S=.agents/skills/whenboat-release/scripts
 L=docs/release/store-listing
 node $S/listing-check.mjs
 
-# 1. The 1.2 versions (create 1.2.0 in App Store Connect first) and their locales
+# 1. The 1.3 versions (create 1.3.0 in App Store Connect first) and their locales
 node $S/asc.mjs versions com.whenboat.app            # IOS and MAC_OS rows; com.whenboat.woodstock for Woodstock
 node $S/asc.mjs localizations <versionId>            # id and locale of each existing localization
 
