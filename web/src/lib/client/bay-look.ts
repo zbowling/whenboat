@@ -225,6 +225,8 @@ vec3 picture(float which, vec2 p, float t) {
   vec3 c = 0.5 + 0.5 * cos(around + 0.2 * t + 1.6 * p.y + vec3(0.0, 2.1, 4.2));
   return c * c;
 }
+/** Sodium lamps on the pavement. */
+const vec3 STREET = vec3(0.62, 0.2, 0.022);
 const vec2 TOWER = vec2(-0.1145, 0.3097), PYRAMID = vec2(-0.1288, 0.293);
 /** The pictures follow each other, and each fades into the next. */
 vec3 crown() {
@@ -299,27 +301,27 @@ void main() {
   vec3 shine = key * open * nl * fresnel * shade * a2 / (d * d);
   vec3 c = (albedo * light + shine) / 3.14159265;
   int kind = int(glowing + 0.5);
-  // Roofs are nearly black after dark, and warm from the streets around them.
-  if (own < 0.5 && kind == 0 && n.y > 0.995 && at.y > 0.0009) c *= mix(vec3(1), vec3(0.62, 0.4, 0.24), lamps);
+  // Roofs are dark and a little blue after dark, against the orange streets.
+  if (own < 0.5 && kind == 0 && n.y > 0.995 && at.y > 0.0009) c *= mix(vec3(1), vec3(0.42, 0.42, 0.5), lamps);
   if (lamps > 0.0 && kind > 0 && kind != 6) {
     vec3 lit = vec3(0);
     // The pale city ground darkens more than the hills, so its lights stand out. They gather in places.
     float busy = smoothstep(0.25, 0.75, noise(at.xz * 34.0));
     bool tower = distance(at.xz, TOWER) < 0.0009, pyramid = distance(at.xz, PYRAMID) < 0.0012;
-    if (kind == 3 || kind == 5) c *= 1.0 - 0.6 * lamps;
+    if (kind == 3 || kind == 5 || kind == 7) c *= 1.0 - 0.6 * lamps;
     if (kind == 1) lit = vec3(1.0, 0.66, 0.3) * (own > 0.5 ? 0.95 : 0.6);
     else if (kind == 2 && abs(n.y) < 0.3) {
       vec2 out_ = normalize(n.xz);
       // The city lights a wall from the street up, and one side of each building more than the other.
       float side = 0.65 + 0.35 * dot(out_, vec2(0.8, 0.6));
-      lit = albedo * side * (vec3(0.036, 0.03, 0.032) + vec3(0.62, 0.3, 0.09) * exp(-max(at.y - 0.0003, 0.0) / 0.0013));
+      lit = albedo * side * (vec3(0.045, 0.034, 0.032) + vec3(1.0, 0.4, 0.08) * exp(-max(at.y - 0.0003, 0.0) / 0.0013));
       lit += facade(vec2(dot(at.xz, vec2(-out_.y, out_.x)), at.y), floor(dot(at.xz, out_) / 0.0013 + 0.37), tower ? 0.6 : 0.0);
     }
     else if (kind == 3) {
       // Close in, the streets have the lamps, and the ground between them only their glow.
       float afar = smoothstep(0.00025, 0.0007, max(length(dFdx(at.xz)), length(dFdy(at.xz))));
-      lit = scattered(at.xz, 0.0011, 0.25 + 0.55 * busy, true) * 1.6 * afar + vec3(0.1, 0.042, 0.01) * (0.4 + busy);
-    } else if (kind == 7) lit = scattered(at.xz, 0.0006, 0.35 + 0.5 * busy, true) * 1.4 + vec3(0.2, 0.09, 0.02);
+      lit = scattered(at.xz, 0.0011, 0.25 + 0.55 * busy, true) * 1.6 * afar + vec3(0.05, 0.019, 0.004) * (0.4 + busy);
+    } else if (kind == 7) lit = scattered(at.xz, 0.0006, 0.35 + 0.5 * busy, true) * 1.4 + STREET * (0.45 + 0.75 * busy);
     else if (kind == 4 && tower && at.y > 0.019) lit = crown() * 0.95;
     else if (kind == 4 && pyramid) {
       // Lit floors up to the spire, which glows from inside.
@@ -329,7 +331,7 @@ void main() {
       vec3 ribs = vec3(0.95, 0.2, 0.05) * (0.35 + 0.65 * smoothstep(0.25, 0.5, abs(fract(at.y / 0.00042) - 0.5)));
       lit = mix(floors, ribs, spire);
     } else if (kind == 4) lit = albedo * vec3(1.0, 0.78, 0.55) * 0.75;
-    else if (kind == 5) lit = scattered(at.xz, 0.0016, 0.4, true) * 0.8;
+    else if (kind == 5) lit = scattered(at.xz, 0.0016, 0.4, true) * 0.8 + STREET * (0.55 + 0.4 * busy);
     // Street lamps and windows come on once the sun is down, though the boats' and docks' are lit at sunset.
     c += lit * smoothstep(0.3, 1.0, lamps);
   }

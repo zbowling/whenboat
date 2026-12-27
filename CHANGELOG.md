@@ -50,7 +50,8 @@ shipped alongside.
 - Towers on the 3D map have their real steps and setbacks, in every city around
   the Bay, and more buildings have their own colors and roofs.
 - Buildings on the 3D map look like buildings after dark: whole floors glow gold,
-  different ones on each, and the streets light them from below. The top of
+  different ones on each. Streets and highways glow orange between dark roofs,
+  and light the walls from below. The top of
   Salesforce Tower changes its colors and pictures, and the Transamerica
   Pyramid has lit floors, a red spire and a light at its tip.
 - Salesforce Tower and the Transamerica Pyramid on the 3D map have their real
