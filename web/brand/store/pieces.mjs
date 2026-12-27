@@ -149,8 +149,8 @@ export const PIECES = {
   "iphone-5-live-boats": {
     ...phone,
     light: "day",
-    view: VIEWS.goldenGate,
-    words: [title("Live boats\nfor SF Bay\nFerry.")],
+    view: { ...VIEWS.goldenGate, across: 29 },
+    words: [title("See the boats\nlive on a\n3D map.")],
     devices: [inHand("07-live-boats")],
   },
   "iphone-6-everywhere": {
