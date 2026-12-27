@@ -194,13 +194,13 @@ def turn(start,x,y,angle):
         u,v,h=verts[i]
         verts[i]=(x*.001+u*cs-v*sn,y*.001+u*sn+v*cs,h)
 
-def shrink(start,x,y,z,k,angle=0):
-    # Scale a finished model about its base.
+def shrink(start,x,y,z,k,angle=0,tall=None):
+    # Scale a finished model about its base, its height by 'tall' when that differs.
     cs,sn=k*math.cos(angle),k*math.sin(angle)
     for i in range(start,len(verts)):
         u,v,h=verts[i]
         u,v=u-x*.001,v-y*.001
-        verts[i]=(x*.001+u*cs-v*sn,y*.001+u*sn+v*cs,z*.001+(h-z*.001)*k)
+        verts[i]=(x*.001+u*cs-v*sn,y*.001+u*sn+v*cs,z*.001+(h-z*.001)*(tall or k))
 
 def taper(x,y,z,w,d,topw,topd,h,c,n=4):
     def ring(alt,a,b):
@@ -777,6 +777,7 @@ def ballpark():
     block(-2.26,0,2.12,1.09,2.97,.09,white)
     for i in range(9):
         block(-2.53,-1.27+i*.316,1.66,.06,.06,.46,ice)
+    shrink(start,0,0,1.47,.82,tall=1.45)
     turn(start,-91.31,-377.29,.09)
 
 
@@ -824,6 +825,7 @@ def oakland_venues():
     for z,w,v,h,c in [(2.35,4.38,4.38,.16,steel),(2.51,4.36,3.41,.24,cream),
                       (2.75,3.41,1.8,.15,white),(2.9,1.8,1.77,.035,ice)]:
         taper(0,0,z,w,w,v,v,h,c,24)
+    shrink(start,0,0,1.46,.83,tall=1.45)
     turn(start,358.85,-431.76,0)
 
 def oyster_point():
@@ -908,11 +910,11 @@ def coit_tower(ground):
     for i in range(4):
         t=i*math.tau/4
         lamp("walk",x+.55*math.cos(t),y+.55*math.sin(t),z+3.6)
-    shrink(foot,x,y,high,1.35)
+    shrink(foot,x,y,high,.35,tall=.89)
     with detail("trees"):
         for i in range(60):
             t=i*2.4
-            d=1.5+2.3*i/60
+            d=.6+2.9*i/60
             u,v=x+d*math.cos(t),y+d*math.sin(t)
             if clear_of_roofs(u,v,.35): conifer(u,v,lie(u,v),.6+.3*(i%3)/2)
 
@@ -1665,7 +1667,7 @@ def east_bay():
     block(x,y,9.1,1.85,1.85,.35,cream)
     taper(x,y,9.45,1.67,1.67,.86,.86,1.5,teal)
     rod((x,y,10.9),(x,y,12.2),.06,slate)
-    shrink(start,x,y,1.5,.66)
+    shrink(start,x,y,1.5,.3,tall=.575)
     estuary_docks()
     seaplane_lagoon()
     maintenance_docks()
@@ -1931,6 +1933,7 @@ def landmarks(ground):
     # Sutro Tower. Three trussed legs close to a waist, open again and carry
     # a mast each. Five levels of cross-members join them.
     x,y = -250.8,-416.5
+    start = len(verts)
     z = min(base(x+1.5*math.cos(a),y+1.5*math.sin(a)) for a in (0,2.1,4.2))-.1
     def spread(h):
         return 1.45-.9*h/7.8 if h<7.8 else .55+.4*min(1,(h-7.8)/3)
@@ -1956,9 +1959,10 @@ def landmarks(ground):
         for n,(lo,hi) in enumerate([(0,.9),(.9,1.8),(1.8,2.7),(2.7,3.6-.35*i)]):
             rod((u,v,h+lo),(u,v,h+hi),.12-.02*n,white if n%2==0 else terra,6)
     block(x,y,z-.2,.9,.7,.62,cream)
+    shrink(start,x,y,z,.5,tall=1.35)
 
     # Sather Tower, with the open belfry above the clock.
-    x,y = 225,-55
+    x,y = 224.89,-55.44
     z = base(x,y)
     start = len(verts)
     taper(x,y,z-.5,4.7,4.7,3.9,3.9,14,cream)
@@ -1969,11 +1973,11 @@ def landmarks(ground):
         rod((x,y+i*2,z+12),(x,y+i*2.15,z+12),.93,navy,12)
         rod((x,y+i*2.15,z+12),(x,y+i*2.21,z+12),.74,white,12)
     taper(x,y,z+16.3,4.8,4.8,.24,.24,4.3,teal)
-    shrink(start,x,y,z,.38)
+    shrink(start,x,y,z,.066,.28,.297)
 
     with detail("blocks"):
         # Palace of Fine Arts rotunda and colonnade.
-        x,y = -240.9,-269.7
+        x,y = -240.1,-269.1
         z = base(x,y)
         start = len(verts)
         taper(x,y,z-.4,11,11,11,11,.85,cream,12)
@@ -1988,7 +1992,7 @@ def landmarks(ground):
             for j in range(3):
                 block(x+i*(6+j*2.3),y,z-.3,.8,.8,3.7,cream)
             block(x+i*8.35,y,z+3.4,5.9,1.36,.54,"d89059")
-        shrink(start,x,y,z,.32,-.74)
+        shrink(start,x,y,z,.16,-.74,.32)
 
         oakland_venues()
 
@@ -1996,7 +2000,7 @@ def landmarks(ground):
         # Painted Ladies, stepped along Steiner Street and facing the park.
         for i,(c,pale) in enumerate([("e8897b","f6c9bd"),("8fb98a","d3e6c4"),("e3b04f","f6dfa4"),
                                      ("6fa3cf","c3dcf0"),("b586b4","e4cce3"),("5fb0a4","bfe3da")]):
-            x,y = -201.68-.045*i,-352.78+.42*i
+            x,y = -201.8-.034*i,-352.06+.2*i
             z = base(x,y)
             start = len(verts)
             block(0,0,-.55,4.2,2.94,4.9,c)
@@ -2020,11 +2024,11 @@ def landmarks(ground):
             turn(start,0,0,math.pi+.12)
             for j in range(start,len(verts)):
                 u,v,h = verts[j]
-                verts[j] = (x*.001+u*.135,y*.001+v*.135,z*.001+h*.2)
+                verts[j] = (x*.001+u*.085,y*.001+v*.06,z*.001+h*.107)
 
         # The Conservatory of Flowers: a long, low glasshouse with a dome over
         # the middle and a pavilion at each end.
-        x,y = -269,-364.6
+        x,y = -269,-362.7
         z = base(x,y)
         start = len(verts)
         pane = "cfe8e6"
@@ -2066,11 +2070,11 @@ def landmarks(ground):
         for j in range(start,len(verts)):
             u,v,h = verts[j]
             verts[j] = (x*.001+u,y*.001+v,z*.001+h)
-        shrink(start,x,y,z,.4)
+        shrink(start,x,y,z,.134,.12,.2)
         # Flower beds on the lawn, laid on the slope.
         for k in (-1,1):
             for m in range(4):
-                bed = [(x+k*(.6+.4*(m+u)),y-2.3+v) for u,v in [(0,-.25),(1,-.25),(1,.25),(0,.25)]]
+                bed = [(x+k*(.2+.2*(m+u)),y-1+v) for u,v in [(0,-.12),(1,-.12),(1,.12),(0,.12)]]
                 poly([(u*.001,v*.001,(base(u,v)+.05)*.001) for u,v in bed],"d98fa0")
 
         # Lakeside Park pergola and the palms along the west bank.
@@ -2078,7 +2082,7 @@ def landmarks(ground):
         for i in range(6):
             block(221+i*1.1,-257,1.5,.35,.35,1.85,cream)
         block(223.75,-257,3.35,6.65,1.47,.36,white)
-        shrink(start,223.75,-257,1.5,.45)
+        shrink(start,223.75,-257,1.5,.2)
         for x,y in [(211,-259),(213,-264),(214,-269),(213,-273),(212,-277),(214,-281)]:
             tree(x,y)
 
@@ -2134,7 +2138,7 @@ def airports():
         taper(x,y,h+1.22,3.77,3.77,3.54,3.54,.32,ice,8)
         rod((x,y,h+1.54),(x,y,h+2.65),.094,slate)
         block(x,y,h+2.65,.25,.25,.24,terra)
-        shrink(start,x,y,1.5,.48)
+        shrink(start,x,y,1.5,.16,tall=.42 if sfo else .48)
 
 
 @detail("blocks")

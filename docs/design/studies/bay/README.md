@@ -432,9 +432,10 @@ the bridge tunnel. Alcatraz's buildings follow its mapped footprints.
 The bluffs at both ends of the Golden Gate Bridge and Telegraph Hill take
 closer samples too. The bridge follows its mapped line and tower positions,
 and its deck stands at the bluffs' height, so the approaches run onto the
-land. Its towers, Coit Tower, the Palace of Fine Arts, the Painted Ladies,
-Sutro Tower and the Conservatory of Flowers stand at their mapped places,
-drawn larger than scale to be found from across the table.
+land. Its towers are drawn larger than scale to be found from across the
+table. Coit Tower, Sather Tower, the Palace of Fine Arts, the Painted Ladies
+and the Conservatory of Flowers have their mapped place, width and height.
+Like the skyline, their heights are drawn 2.35×.
 
 The other large bridges keep the proportions of their real spans, with
 thicker members and taller towers. The Bay Bridge's west span is two
