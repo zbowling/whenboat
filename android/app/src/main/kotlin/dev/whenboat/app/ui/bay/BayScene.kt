@@ -100,6 +100,9 @@ internal class BayScene(
     /** The berth each boat at a dock lies in. */
     private var berths: Map<String, BayBerth> = emptyMap()
 
+    /** Where each boat lies: its berth, or its report, clear of the docks. */
+    private var spots: Map<String, Pair<Double, Double>> = emptyMap()
+
     /** The reports before the ones on show: a boat with no bearing points the way it moved since. */
     private var previous: Map<String, Vessel> = emptyMap()
 
@@ -192,6 +195,12 @@ internal class BayScene(
             val way = berths[b.id]?.let { docks[it.float].way }
             headings[b.id] = BayCourse.of(b, last[b.id], headings[b.id], terminals, pack?.headings.orEmpty(), way)
         }
+        // Flow: docs/flows/live-boats.md#keep-boats-clear-of-the-docks
+        spots =
+            boats.associate { b ->
+                val berthed = berths[b.id]?.let { BayBerths.place(it, hull(b), docks) }
+                b.id to (berthed ?: BayPilot.clear(b.lat, b.lon, headings[b.id] ?: 90.0, hull(b), docks))
+            }
     }
 
     /** The view is off screen: motion ends at the reports, and the next boats are placed at once. */
@@ -523,15 +532,11 @@ internal class BayScene(
         val t = ((now - origin.start) / GLIDE_TIME).coerceIn(0.0, 1.0)
         // It has turned by a fifth of the way, as a boat follows its bow.
         val bearing = (from.bearing + (end.bearing - from.bearing).IEEErem(360.0) * ease(t * 5) + 360) % 360
-        return Fix(
-            from.lat + (end.lat - from.lat) * t,
-            from.lon + (end.lon - from.lon) * t,
-            bearing,
-            from.symbol + (end.symbol - from.symbol) * t,
-        )
+        val (lat, lon) = BayPilot.pilot(from, end, t, bearing, hull(boat), docks)
+        return Fix(lat, lon, bearing, from.symbol + (end.symbol - from.symbol) * t)
     }
 
-    /** Where a boat's last report puts it: in its berth, or where it reported. */
+    /** Where a boat's last report puts it: in its berth, or where it reported, clear of the docks. */
     private fun end(boat: Vessel): Fix {
         val (lat, lon) = spot(boat)
         return Fix(lat, lon, headings[boat.id] ?: 90.0, if (berthed(boat)) 0.0 else 1.0)
@@ -561,9 +566,8 @@ internal class BayScene(
 
     private fun hull(boat: Vessel) = pack?.hull(boat.name) ?: BayBerths.USUAL
 
-    /** Where a boat lies, as latitude and longitude: its berth, or its report. */
-    private fun spot(boat: Vessel): Pair<Double, Double> =
-        berths[boat.id]?.let { BayBerths.place(it, hull(boat), docks) } ?: Pair(boat.lat, boat.lon)
+    /** Where a boat lies, as latitude and longitude: its berth, or its report, clear of the docks. */
+    private fun spot(boat: Vessel): Pair<Double, Double> = spots[boat.id] ?: Pair(boat.lat, boat.lon)
 
     /** How far the nearest other boat is, in the table's metres. */
     private fun spacing(boat: Vessel): Double {

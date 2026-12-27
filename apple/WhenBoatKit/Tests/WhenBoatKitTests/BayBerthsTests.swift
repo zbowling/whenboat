@@ -9,6 +9,8 @@ import Testing
     nonisolated(unsafe) static let doc = Fixtures.json("live-map/berths.json")
     nonisolated(unsafe) static let placing = doc["place"] as! [String: Any]
     nonisolated(unsafe) static let mooring = doc["moor"] as! [String: Any]
+    nonisolated(unsafe) static let clearing = doc["clear"] as! [String: Any]
+    nonisolated(unsafe) static let piloting = doc["pilot"] as! [String: Any]
 
     static func number(_ any: Any?) -> Double { (any as! NSNumber).doubleValue }
 
@@ -36,6 +38,35 @@ import Testing
         let at = BayBerths.place(
             Self.berth(c), hull: BayBerths.Hull(length: Self.number(c["length"]), beam: Self.number(c["beam"])),
             in: Self.floats(Self.placing["floats"]))
+        #expect(abs(at.lat - Self.number(expect["lat"])) < 5e-6)
+        #expect(abs(at.lon - Self.number(expect["lon"])) < 5e-6)
+    }
+
+    @Test(arguments: Fixtures.ids(clearing["cases"]))
+    func clear(_ id: String) {
+        let c = Fixtures.find(Self.clearing["cases"], id)
+        let expect = c["expect"] as! [String: Any]
+        let at = BayPilot.clear(
+            lat: Self.number(c["lat"]), lon: Self.number(c["lon"]), bearing: Self.number(c["bearing"]),
+            hull: BayBerths.Hull(length: Self.number(c["length"]), beam: Self.number(c["beam"])),
+            of: Self.floats(c["floats"] ?? Self.clearing["floats"]))
+        #expect(abs(at.lat - Self.number(expect["lat"])) < 5e-6)
+        #expect(abs(at.lon - Self.number(expect["lon"])) < 5e-6)
+    }
+
+    static func fix(_ any: Any?) -> BayScene.Fix {
+        let c = any as! [String: Any]
+        return BayScene.Fix(lat: number(c["lat"]), lon: number(c["lon"]), bearing: number(c["bearing"]), symbol: 1)
+    }
+
+    @Test(arguments: Fixtures.ids(piloting["cases"]))
+    func pilot(_ id: String) {
+        let c = Fixtures.find(Self.piloting["cases"], id)
+        let expect = c["expect"] as! [String: Any]
+        let at = BayPilot.pilot(
+            from: Self.fix(c["from"]), to: Self.fix(c["to"]), fraction: Self.number(c["fraction"]), bearing: Self.number(c["bearing"]),
+            hull: BayBerths.Hull(length: Self.number(c["length"]), beam: Self.number(c["beam"])),
+            among: Self.floats(c["floats"] ?? Self.piloting["floats"]))
         #expect(abs(at.lat - Self.number(expect["lat"])) < 5e-6)
         #expect(abs(at.lon - Self.number(expect["lon"])) < 5e-6)
     }
@@ -162,6 +193,25 @@ extension BayTests {
         let ring = s.camera.project(s.instances()[0].position)
         let boat = s.camera.project(BayPoint(s.instances()[1].position.x, 0, s.instances()[1].position.z))
         #expect(close(ring.x, boat.x, 1e-6) && close(ring.y, boat.y, 1e-6))
+    }
+
+    @Test func aBoatStillComingInKeepsClearOfTheDock() {
+        // Woodstock 80 m off Bohol Circle's float, then where it really docks: under the float as drawn.
+        let off = boat("Woodstock", lat: 37.7931, lon: -122.2787)
+        var near = boat("Woodstock", lat: 37.79226, lon: -122.27845, at: 15)
+        near.speedKnots = 9
+        var s = scene([off])
+        s.update(terminals: [], boats: [near], at: 100)
+        let float = Self.pack.docks[0]
+        let hull = Self.pack.hull(of: "Woodstock")
+        for t in stride(from: 100.0, through: 116, by: 0.5) {
+            s.tick(t)
+            let at = s.fix(near)
+            let north = (at.lat - float.lat) * 3090, east = (at.lon - float.lon) * 2440
+            let way = float.way * .pi / 180
+            // North of the float, by half its width and half the boat's beam at least.
+            #expect(-(east * cos(way) - north * sin(way)) > float.half + hull.beam * hull.length / 2)
+        }
     }
 
     @Test func twoBoatsAtOneDockLieApart() {

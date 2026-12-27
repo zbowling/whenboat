@@ -5,6 +5,8 @@ import dev.whenboat.app.ui.bay.BayBerth
 import dev.whenboat.app.ui.bay.BayBerths
 import dev.whenboat.app.ui.bay.BayFloat
 import dev.whenboat.app.ui.bay.BayHull
+import dev.whenboat.app.ui.bay.BayPilot
+import dev.whenboat.app.ui.bay.BayScene
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -60,6 +62,35 @@ class BayBerthsTest {
             val (lat, lon) = BayBerths.place(berth(c), BayHull(c.number("length"), c.number("beam")), floats)
             assertEquals(c.text("id"), want.number("lat"), lat, 5e-6)
             assertEquals(c.text("id"), want.number("lon"), lon, 5e-6)
+        }
+    }
+
+    private fun JsonObject.hull() = BayHull(number("length"), number("beam"))
+
+    private fun JsonObject.expects(at: Pair<Double, Double>) {
+        val want = getValue("expect").jsonObject
+        assertEquals(text("id"), want.number("lat"), at.first, 5e-6)
+        assertEquals(text("id"), want.number("lon"), at.second, 5e-6)
+    }
+
+    @Test
+    fun clear() {
+        val (floats, cases) = cases("clear")
+        for (c in cases) {
+            val among = c["floats"]?.let(::floats) ?: floats
+            c.expects(BayPilot.clear(c.number("lat"), c.number("lon"), c.number("bearing"), c.hull(), among))
+        }
+    }
+
+    @Test
+    fun pilot() {
+        val (floats, cases) = cases("pilot")
+
+        fun fix(o: JsonObject) = BayScene.Fix(o.number("lat"), o.number("lon"), o.number("bearing"))
+        for (c in cases) {
+            val among = c["floats"]?.let(::floats) ?: floats
+            val (from, to) = listOf("from", "to").map { fix(c.getValue(it).jsonObject) }
+            c.expects(BayPilot.pilot(from, to, c.number("fraction"), c.number("bearing"), c.hull(), among))
         }
     }
 

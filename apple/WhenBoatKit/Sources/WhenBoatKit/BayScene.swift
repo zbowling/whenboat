@@ -83,6 +83,8 @@ public struct BayScene: Sendable {
     private(set) var headings: [String: Double] = [:]
     /// The berth each boat at a dock lies in.
     private(set) var berths: [String: BayBerths.Berth] = [:]
+    /// Where each boat lies: its berth, or its report, clear of the docks.
+    private var spots: [String: (lat: Double, lon: Double)] = [:]
     /// The reports before the ones on show: a boat with no bearing points the way it moved since.
     private var previous: [String: Vessel] = [:]
     /// The time the scene was last moved on to.
@@ -164,6 +166,13 @@ public struct BayScene: Sendable {
             headings[b.id] = BayCourse.of(
                 b, last: last[b.id], held: headings[b.id], terminals: terminals, berths: pack?.headings ?? [:], way: way)
         }
+        // Flow: docs/flows/live-boats.md#keep-boats-clear-of-the-docks
+        spots = Dictionary(
+            boats.map { b in
+                let berthed = berths[b.id].map { BayBerths.place($0, hull: hull(b), in: docks) }
+                let bearing = headings[b.id] ?? 90
+                return (b.id, berthed ?? BayPilot.clear(lat: b.lat, lon: b.lon, bearing: bearing, hull: hull(b), of: docks))
+            }, uniquingKeysWith: { a, _ in a })
     }
 
     /// The view is off screen: motion ends at the reports, and the next boats are placed at once.
@@ -474,9 +483,8 @@ public struct BayScene: Sendable {
         // It has turned by a fifth of the way, as a boat follows its bow.
         let turned = (end.bearing - a).remainder(dividingBy: 360) * Self.ease(min(1, t * 5))
         let bearing = (a + turned + 360).truncatingRemainder(dividingBy: 360)
-        return Fix(
-            lat: from.lat + (end.lat - from.lat) * t, lon: from.lon + (end.lon - from.lon) * t, bearing: bearing,
-            symbol: from.symbol + (end.symbol - from.symbol) * t)
+        let place = BayPilot.pilot(from: from, to: end, fraction: t, bearing: bearing, hull: hull(boat), among: docks)
+        return Fix(lat: place.lat, lon: place.lon, bearing: bearing, symbol: from.symbol + (end.symbol - from.symbol) * t)
     }
 
     /// The land model's meshes to draw at this zoom.
@@ -493,10 +501,8 @@ public struct BayScene: Sendable {
 
     private func hull(_ boat: Vessel) -> BayBerths.Hull { pack?.hull(of: boat.name) ?? BayBerths.usual }
 
-    /// Where a boat lies: its berth, or its report.
-    private func spot(_ boat: Vessel) -> (lat: Double, lon: Double) {
-        berths[boat.id].map { BayBerths.place($0, hull: hull(boat), in: docks) } ?? (lat: boat.lat, lon: boat.lon)
-    }
+    /// Where a boat lies: its berth, or its report, clear of the docks.
+    func spot(_ boat: Vessel) -> (lat: Double, lon: Double) { spots[boat.id] ?? (lat: boat.lat, lon: boat.lon) }
 
     /// How far the nearest other boat is, in the table's metres.
     private func spacing(_ boat: Vessel) -> Double {

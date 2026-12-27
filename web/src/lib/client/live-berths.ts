@@ -1,7 +1,8 @@
 // Where a boat lies at each dock on the 3D Bay (service/fixtures/live-map/berths.json;
 // Apple's and Android's `BayBerths` have the same rules, and the floats come with
 // the models: docs/domain/content-packs.md). The docks are drawn larger than scale, and
-// the boats with them, so a boat at one lies beside its float, not at its reported place.
+// the boats with them, so a boat at one lies beside its float, not at its reported place,
+// and one on its way there or back goes around the float.
 import { docks, hulls } from "../../../brand/bay/tables.json";
 import type { Vessel } from "./live-boats";
 
@@ -101,4 +102,189 @@ export function moor(boats: readonly Vessel[], held: ReadonlyMap<string, Berth>,
     }
   }
   return taken;
+}
+
+/** A place on the map. */
+export interface Place {
+  lat: number;
+  lon: number;
+}
+/** A place in table millimetres: seen from a float, `x` is right of its `way` and `y` along it. */
+interface Point {
+  x: number;
+  y: number;
+}
+/** The water a boat's middle keeps out of around a float, seen from the float. */
+interface Zone {
+  float: Float;
+  left: number;
+  right: number;
+  back: number;
+  front: number;
+}
+
+/** How far behind a float its ramp is in the way. */
+const RAMP = 1;
+/** The furthest a float moves a boat aside in one frame of a glide: further would look like a jump. */
+const NUDGE = 0.5;
+const EDGE = 1e-6;
+
+const apart = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
+const onTable = (at: Place): Point => ({ x: at.lon * 2440, y: at.lat * 3090 });
+const onMap = (p: Point): Place => ({ lat: p.y / 3090, lon: p.x / 2440 });
+function seen({ float }: Zone, p: Point): Point {
+  const o = onTable(float),
+    way = (float.way * Math.PI) / 180;
+  const [x, y] = [p.x - o.x, p.y - o.y];
+  return { x: x * Math.cos(way) - y * Math.sin(way), y: x * Math.sin(way) + y * Math.cos(way) };
+}
+function unseen({ float }: Zone, p: Point): Point {
+  const o = onTable(float),
+    way = (float.way * Math.PI) / 180;
+  return {
+    x: o.x + p.x * Math.cos(way) + p.y * Math.sin(way),
+    y: o.y - p.x * Math.sin(way) + p.y * Math.cos(way),
+  };
+}
+
+/** The float, its pilings and its ramp, and as much more as a boat pointing along `bearing` reaches. */
+function zone(float: Float, bearing: number, hull: Hull): Zone {
+  const turn = ((bearing - float.way) * Math.PI) / 180;
+  const [along, across] = [Math.abs(Math.cos(turn)), Math.abs(Math.sin(turn))];
+  const beam = hull.beam * hull.length;
+  const front = float.length / 2 + GAP + (along * hull.length + across * beam) / 2;
+  const right = float.half + GAP + (across * hull.length + along * beam) / 2;
+  if (float.end) return { float, left: -right, right, back: -front - RAMP, front };
+  return float.sides.includes(1)
+    ? { float, left: -right - RAMP, right, back: -front, front }
+    : { float, left: -right, right: right + RAMP, back: -front, front };
+}
+
+function holds(z: Zone, place: Point): boolean {
+  const { x, y } = seen(z, place);
+  return x > z.left + EDGE && x < z.right - EDGE && y > z.back + EDGE && y < z.front - EDGE;
+}
+
+/** The nearest place outside every zone: beside a float where boats lie, or past an end without a ramp. */
+function outside(place: Point, zones: readonly Zone[]): Point {
+  let edge = [place];
+  for (let step = 0; step < 4; step++) {
+    const free = edge.filter((p) => !zones.some((z) => holds(z, p)));
+    if (free.length) return free.reduce((a, b) => (apart(b, place) < apart(a, place) ? b : a));
+    edge = edge.flatMap((p) => {
+      const z = zones.find((z) => holds(z, p));
+      if (!z) return [];
+      const { x, y } = seen(z, p);
+      return [
+        ...z.float.sides.map((side) => ({ x: side > 0 ? z.right : z.left, y })),
+        { x, y: z.front },
+        ...(z.float.end ? [] : [{ x, y: z.back }]),
+      ].map((q) => unseen(z, q));
+    });
+  }
+  return place;
+}
+
+/** Where a boat with no berth is drawn: its reported place, or the nearest that is clear of the floats and their ramps. */
+export const clear = (at: Place, bearing: number, hull: Hull, floats = FLOATS): Place =>
+  onMap(
+    outside(
+      onTable(at),
+      floats.map((f) => zone(f, bearing, hull)),
+    ),
+  );
+
+/** Whether the straight line between two places goes through a zone. */
+function crosses(z: Zone, from: Point, to: Point): boolean {
+  const [a, b] = [seen(z, from), seen(z, to)];
+  let [enter, leave] = [0, 1];
+  for (const [start, end, low, high] of [
+    [a.x, b.x, z.left + EDGE, z.right - EDGE],
+    [a.y, b.y, z.back + EDGE, z.front - EDGE],
+  ] as const) {
+    if (Math.abs(end - start) < 1e-12) {
+      if (start <= low || start >= high) return false;
+      continue;
+    }
+    const [t, u] = [(low - start) / (end - start), (high - start) / (end - start)];
+    enter = Math.max(enter, Math.min(t, u));
+    leave = Math.min(leave, Math.max(t, u));
+  }
+  return leave > enter;
+}
+
+const steps = (path: readonly Point[]) => path.slice(1).map((p, i) => apart(p, path[i] ?? p));
+const total = (path: readonly Point[]) => steps(path).reduce((sum, d) => sum + d, 0);
+
+/**
+ * Where a boat is drawn part of the way from one place to another, pointing along `bearing` by then: on the straight
+ * line, or around the open end of a float that is in the way. A float that holds either place moves nothing: its
+ * neighbor's berth can be that close.
+ */
+export function pilot(
+  from: Place & { bearing: number },
+  to: Place & { bearing: number },
+  fraction: number,
+  bearing: number,
+  hull: Hull,
+  floats = FLOATS,
+): Place {
+  const [start, end] = [onTable(from), onTable(to)];
+  const near = floats.filter((f) => apart(onTable(f), start) < apart(start, end) + 6);
+  let path = [start, end];
+  const open: Float[] = [];
+  for (const float of near) {
+    const [a, b] = [zone(float, from.bearing, hull), zone(float, to.bearing, hull)];
+    if (holds(a, start) || holds(b, end)) continue;
+    open.push(float);
+    // The boat turns on the way: what is in the way at both bearings, and the corners clear of it at either.
+    const core = {
+      float,
+      left: Math.max(a.left, b.left),
+      right: Math.min(a.right, b.right),
+      back: Math.max(a.back, b.back),
+      front: Math.min(a.front, b.front),
+    };
+    const [left, right, back, front] = [
+      Math.min(a.left, b.left),
+      Math.max(a.right, b.right),
+      Math.min(a.back, b.back),
+      Math.max(a.front, b.front),
+    ];
+    const face = float.sides.includes(1) ? right : left;
+    const corners = float.end
+      ? [
+          { x: left, y: front },
+          { x: right, y: front },
+        ]
+      : [
+          { x: face, y: back },
+          { x: face, y: front },
+        ];
+    const [c, d] = corners.map((p) => unseen(core, p)) as [Point, Point];
+    path = path.flatMap((p, i) => {
+      const next = path[i + 1];
+      if (!next || !crosses(core, p, next)) return [p];
+      const around = [[c], [d], [c, d], [d, c]]
+        .map((way) => [p, ...way, next])
+        .filter((way) => way.every((q, j) => !j || !crosses(core, way[j - 1] ?? q, q)))
+        .sort((a, b) => total(a) - total(b))[0];
+      return around ? around.slice(0, -1) : [p];
+    });
+  }
+  let left = total(path) * Math.min(1, Math.max(0, fraction));
+  let at = end;
+  for (const [i, step] of steps(path).entries()) {
+    const [p, q] = [path[i], path[i + 1]];
+    if (p && q && left < step) {
+      at = { x: p.x + ((q.x - p.x) * left) / step, y: p.y + ((q.y - p.y) * left) / step };
+      break;
+    }
+    left -= step;
+  }
+  const aside = outside(
+    at,
+    open.map((f) => zone(f, bearing, hull)),
+  );
+  return onMap(apart(aside, at) < NUDGE ? aside : at);
 }

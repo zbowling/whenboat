@@ -21,6 +21,7 @@ flowchart LR
   G --> L[One line per boat]
   G --> F[Facts of the picked boat]
   F --> C[Follow it on the 3D map]
+  A --> D[Keep boats clear of the docks]
 ```
 
 Response and limits: [api.md, `vessels`](../api.md#endpoints).
@@ -223,6 +224,23 @@ report leaves the map where it is.
 - Web: `focusBoat` in [live-model.ts](../../web/src/lib/client/live-model.ts)
 - Apple: `focus` in [BayScene.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/BayScene.swift)
 - Android: `focus` in [BayScene.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/bay/BayScene.kt)
+<!-- /code -->
+
+### Keep boats clear of the docks
+
+The 3D map draws docks and boats larger than the land, so a boat coming in
+can report a place that is under a dock as drawn. A boat with no berth is
+drawn at the nearest place clear of every float and its ramp. Between two
+reports it goes around the end of a float that is in the way. Its facts and
+its berth still come from the place it reported.
+[Rules](../../service/fixtures/README.md) (`live-map/berths.json`, `clear`
+and `pilot`).
+Not on: Service.
+
+<!-- code -->
+- Web: `update` in [live-model.ts](../../web/src/lib/client/live-model.ts)
+- Apple: `moor` in [BayScene.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/BayScene.swift)
+- Android: `moor` in [BayScene.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/bay/BayScene.kt)
 <!-- /code -->
 
 ### Say how old a boat's report is
