@@ -348,6 +348,8 @@ See [testing](../../../testing.md) for device coverage.
 
 ## Rebuild the assets
 
+To add or fix a landmark, start with [Building models](../../../guides/building-models.md).
+
 `land.json.gz` holds the shorelines, terrain, streets and building
 footprints the model is made from. Run Blender 5.3.1 from the repository
 root. It replaces the contents of its background scene.

@@ -34,6 +34,9 @@ Shuttle: a variant with the same engine, fixtures and API, not a fork.
        case for a new travel mode (bike, scooter): the three mode types,
        the hard-coded walk/drive branches and what older builds do with a
        new value.
+   - [Building models for the 3D Bay](guides/building-models.md): add or fix
+     a landmark: the pipeline, scale, night lights, the photo preview, limits
+     and which landmarks need work.
    - [How agents work here](guides/agent-workflows.md): one worktree per
      branch, the build, review, fix and verify stages, running verify,
      integrating branches, recording decisions and the pitfalls.
