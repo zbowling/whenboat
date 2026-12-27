@@ -1979,7 +1979,9 @@ started with On my way on an iPhone, whose claim the Live Activity shows
   `LocationProvider`: one request per fix, never continuous updates for the
   main screen. It runs `startUpdatingLocation()` until a reading is enough
   (30 m, or 100 m for a drive), or 8 s after the ask with the most accurate
-  reading so far (`FixReadings`), then stops. Rougher readings before that go
+  reading so far (`FixReadings`), then stops. When Core Location brings only
+  its cached reading for 3 s, as on a device that hasn't moved, the ask falls
+  back to `requestLocation()`. Rougher readings before that go
   to `HereController.showEarly`
   ([the first reading](../domain/travel-time.md#the-first-reading);
   `HereEarlyReadingTests`). (A trip's continuous updates are the
