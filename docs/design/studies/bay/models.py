@@ -940,16 +940,17 @@ def san_francisco(ground):
     lamp("flood",x,y,35.5)
     # Its mapped width, height and turn.
     scale_tower(start,x,y,.156,.5,math.radians(9))
-    # Salesforce Tower: a rounded taper, pearl fins and a pale lantern.
+    # Salesforce Tower: a rounded taper, pearl fins and a pale lantern, the
+    # top nine of its 61 stories' height.
     start=len(verts)
     x,y=-114.5,-309.7
-    def diameter(t):return 8.9-1.4*t-2.55*t**4
+    def diameter(t):return 8.9-.4*t-3.2*max(0,(t-.5)/.5)**2
     for i in range(20):
         w,d=diameter(i/20),diameter((i+1)/20)
         z=1.5+i*1.94
-        taper(x,y,z,w,w,d,d,1.94,"619aba" if i<16 else "b2deea",16)
-        taper(x,y,z+1.58,d+.18,d+.18,d+.15,d+.15,.36,ice,16)
-    taper(x,y,40.3,5,5,4.63,4.63,.65,ice,16)
+        taper(x,y,z,w,w,d,d,1.94,"619aba" if i<18 else "b2deea",16)
+        taper(x,y,z+1.58,d+.18,d+.18,d+.15,d+.15,.36,ice if i<18 else "b2deea",16)
+    taper(x,y,40.3,5.3,5.3,4.1,4.1,.65,"b2deea",16)
     scale_tower(start,x,y,.17,.54)
     coit_tower(ground)
     ferry_building()
