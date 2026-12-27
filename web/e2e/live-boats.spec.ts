@@ -653,12 +653,20 @@ test("the next visit opens near the rider, unless the view is kept on a boat", a
   await answerFix(page, NEAR_GATE);
   await page.locator('[data-tab="live"]').click();
   await expect.poll(async () => (await riderDot(page)) !== null).toBe(true);
+  await arrive(page);
   const near = await riderDot(page);
+  // How far the rider's dot is from a place, as a share of the map: under .001 is less than a pixel
+  // on a phone. Out of view both times is the same place.
+  const off = async (from: typeof near) => {
+    const dot = await riderDot(page);
+    if (!dot || !from) return dot === from ? 0 : Infinity;
+    return Math.hypot(dot.x - from.x, dot.y - from.y);
+  };
   const row = page.locator('[data-vessel="Argo"]');
   await row.click();
   await arrive(page);
   const onBoat = await riderDot(page);
-  expect(onBoat).not.toEqual(near);
+  expect(await off(near)).toBeGreaterThan(0.01);
   const visitAgain = async () => {
     await page.locator('[data-tab="next"]').click();
     await queueFixes(page, NEAR_GATE, NEAR_GATE);
@@ -666,17 +674,17 @@ test("the next visit opens near the rider, unless the view is kept on a boat", a
     await arrive(page);
   };
   await visitAgain();
-  await expect.poll(() => riderDot(page)).toEqual(near);
+  await expect.poll(() => off(near)).toBeLessThan(0.001);
   const keep = page.getByRole("button", { name: "Keep the view on this boat" });
   await keep.click();
   await arrive(page);
-  expect(await riderDot(page)).toEqual(onBoat);
+  expect(await off(onBoat)).toBeLessThan(0.001);
   await visitAgain();
-  expect(await riderDot(page)).toEqual(onBoat);
+  expect(await off(onBoat)).toBeLessThan(0.001);
   await expect(keep).toHaveAttribute("aria-pressed", "true");
   await row.getByRole("button", { name: "Unselect boat" }).click();
   await arrive(page);
-  await expect.poll(() => riderDot(page)).toEqual(near);
+  await expect.poll(() => off(near)).toBeLessThan(0.001);
   expect(problems).toEqual([]);
 });
 
