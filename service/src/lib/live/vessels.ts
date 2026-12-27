@@ -4,7 +4,7 @@
 // ingest Worker's poller fetches the feed (poll.ts) and `/vessels` reads it.
 
 import type { DayFile, DayTrip } from "../types.ts";
-import { arrivingOn } from "./arriving.ts";
+import { arrivingOn, extraCrossing } from "./arriving.ts";
 import { factsOf, type BoatFacts, type Sightings } from "./boats.ts";
 import { markEvents, type EventDock, type EventService } from "./events.ts";
 
@@ -351,6 +351,7 @@ export function matchNextSailings(
 /**
  * Flow: docs/flows/live-boats.md#join-each-boat-to-its-sailing
  * Flow: docs/flows/live-boats.md#keep-the-sailing-until-the-boat-docks
+ * Flow: docs/flows/live-boats.md#recognize-a-crossing-the-timetable-doesnt-have
  * Flow: docs/flows/live-boats.md#say-what-the-boat-is
  */
 export function buildVessels(input: BuildInput): VesselsDoc {
@@ -416,6 +417,13 @@ export function buildVessels(input: BuildInput): VesselsDoc {
     if (dayTrip && arriving && !reported.has(arriving.tripId)) {
       const end = arriving.stops.at(-1);
       trip = tripView(arriving, end?.stopId, end?.stopSequence, routes.get(arriving.routeId));
+      upNext.add(dayTrip.tripId);
+    } else if (
+      dayTrip &&
+      atFirst &&
+      extraCrossing({ trip: dayTrip, stop: input.sightings?.stops?.[id], terminals, now, lat, lon })
+    ) {
+      trip = null;
       upNext.add(dayTrip.tripId);
     } else if (dayTrip && trip && atFirst && leftOrigin && dayTrip.stops[1]) {
       const second = dayTrip.stops[1];

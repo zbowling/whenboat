@@ -67,6 +67,20 @@ Not on: Web, Apple, Android. The service sends each boat with its sailing.
 - Service: `recordStops`, `arrivingOn` in [arriving.ts](../../service/src/lib/live/arriving.ts); `buildVessels` in [vessels.ts](../../service/src/lib/live/vessels.ts)
 <!-- /code -->
 
+### Recognize a crossing the timetable doesn't have
+
+The water shuttle sometimes crosses and comes back between two sailings, and
+the feed names the next sailing all along. A boat that last lay at the dock
+that sailing leaves from, is now closer to another of its docks, and has more
+than 5 minutes until it leaves gets no trip: it is `Not on a timetable
+sailing`. On the way back it shows the sailing before
+([above](#keep-the-sailing-until-the-boat-docks)), whose due time has passed.
+Not on: Web, Apple, Android. The service sends no trip.
+
+<!-- code -->
+- Service: `extraCrossing` in [arriving.ts](../../service/src/lib/live/arriving.ts); `buildVessels` in [vessels.ts](../../service/src/lib/live/vessels.ts)
+<!-- /code -->
+
 ### Work out the sailing of a boat that reports none
 
 Golden Gate Ferry's boats broadcast where they are, never which sailing they

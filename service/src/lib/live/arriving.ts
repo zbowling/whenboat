@@ -40,6 +40,27 @@ export function recordStops(prev: Sightings["stops"], feed: VehicleFeed): NonNul
   return changed ? stops : null;
 }
 
+/** How long before a sailing leaves a boat can set out on it. Earlier, it is on a crossing of its own. */
+export const EARLY_MINUTES = 5;
+
+/**
+ * Whether a boat is on a crossing the timetable doesn't have, between two of
+ * its sailings: it last lay at the dock the sailing it reports leaves from, is
+ * already closer to another of that sailing's docks, and the sailing isn't due
+ * to leave for more than EARLY_MINUTES. The water shuttle makes such crossings.
+ * Flow: docs/flows/live-boats.md#recognize-a-crossing-the-timetable-doesnt-have
+ */
+export function extraCrossing(input: Omit<ArrivingInput, "sailings"> & { lat: number; lon: number }): boolean {
+  const { trip, stop, terminals, now, lat, lon } = input;
+  const from = trip.stops[0];
+  const leaves = Date.parse(from?.departure ?? "");
+  if (!from || !stop || Number.isNaN(leaves) || now >= leaves - EARLY_MINUTES * 60_000) return false;
+  const left = nearest(stop.lat, stop.lon, terminals);
+  if (left?.id !== from.terminal || left.m > DOCK_METERS) return false;
+  const docks = terminals.filter((t) => trip.stops.some((s) => s.terminal === t.id));
+  return nearest(lat, lon, docks)?.id !== from.terminal;
+}
+
 export interface ArrivingInput {
   /** The sailing the feed names, for a boat under way that hasn't left its first stop. */
   trip: DayTrip;
