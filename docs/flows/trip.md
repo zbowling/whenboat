@@ -65,6 +65,21 @@ starts the trip before a second fix confirms it.
 - Android: `tripLocated` in [TripController.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/TripController.kt); `near` in [Trip.kt](../../android/core/src/main/kotlin/dev/whenboat/core/engine/Trip.kt)
 <!-- /code -->
 
+### Take up an unfinished first run
+
+The app was closed before its first trip was remembered. Opened again, with
+location on and no trip known, it finds the terminal again before it shows a
+trip, so the rider never sees a pair nobody chose.
+[Rules](../domain/commute-model.md#what-each-answer-does).
+
+Not on: Web. The board has no screen for finding a terminal: it asks for the
+position at each visit and says so under the route.
+
+<!-- code -->
+- Apple: `startTrips` in [AppModel+Trip.swift](../../apple/WhenBoat/App/AppModel+Trip.swift)
+- Android: `takeUpFirstRun` in [TripController.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/TripController.kt)
+<!-- /code -->
+
 ### Guess the destination
 
 With no habit, the guess is the terminal with the most sailings from here on

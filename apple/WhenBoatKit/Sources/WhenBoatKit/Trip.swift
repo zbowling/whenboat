@@ -193,6 +193,8 @@ public enum TripChooser {
         /// Show the ask.
         public var ask: Bool
         public var locationOn: Bool
+        /// Finding the terminal isn't finished: the ask is answered, location is on and no trip is known yet.
+        public var find: Bool
     }
 
     // MARK: Captions
@@ -322,7 +324,9 @@ public enum TripChooser {
     /// Whether to show the ask, and whether location is on. `askedAt` is on
     /// this device only, so a restore asks again, once; the switch shows
     /// what's true, so a restored wish with no grant behaves as location off.
-    public static func setupState(useLocation: Bool, askedAt: Date?, granted: Bool) -> Setup {
-        Setup(ask: askedAt == nil, locationOn: useLocation && granted)
+    /// `find`: with no trip `known`, finding the terminal isn't finished.
+    public static func setupState(useLocation: Bool, askedAt: Date?, granted: Bool, known: Bool) -> Setup {
+        let locationOn = useLocation && granted
+        return Setup(ask: askedAt == nil, locationOn: locationOn, find: askedAt != nil && locationOn && !known)
     }
 }

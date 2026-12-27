@@ -214,10 +214,12 @@ struct TripFixtureTests {
     func setup(_ id: String) {
         let c = Fixtures.find(Self.group("setup"), id)
         let got = TripChooser.setupState(
-            useLocation: c["useLocation"] as! Bool, askedAt: Fixtures.date(c["askedAt"]), granted: c["granted"] as! Bool)
+            useLocation: c["useLocation"] as! Bool, askedAt: Fixtures.date(c["askedAt"]), granted: c["granted"] as! Bool,
+            known: c["known"] as! Bool)
         let e = c["expect"] as! [String: Any]
         #expect(got.ask == e["ask"] as! Bool)
         #expect(got.locationOn == e["locationOn"] as! Bool)
+        #expect(got.find == e["find"] as! Bool)
     }
 
     @Test func locationTypesPrintRedacted() {

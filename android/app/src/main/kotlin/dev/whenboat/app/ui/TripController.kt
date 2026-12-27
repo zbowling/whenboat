@@ -203,7 +203,11 @@ class TripController(
     /** The unpicked entry this visit's automatic look wrote: a pick in the same visit replaces it. */
     private var visitLook: Pair<Int, TripKey>? = null
 
-    /** The first run's setup is under way (the ask answered in this process): only then may Finding or the list stand in. */
+    /**
+     * The first run is under way: the ask was answered in this process, or in
+     * an earlier one that ended before any trip was known ([takeUpFirstRun]).
+     * Only then may Finding or the list stand in.
+     */
     private val firstRun = MutableStateFlow(false)
 
     /** The terminal location holds now, for the picker's `Closest to me` value; null with none. */
@@ -283,7 +287,7 @@ class TripController(
 
                 d == null -> SetupUi.Loading
 
-                setupState(s.useLocation, d.askedAt, located).ask -> SetupUi.Ask
+                d.askedAt == null -> SetupUi.Ask
 
                 own -> SetupUi.Pick(PickReason.Chosen)
 
@@ -301,7 +305,7 @@ class TripController(
     init {
         scope.launch {
             profile.collect { p ->
-                p.trips.load()
+                takeUpFirstRun(p)
                 loaded.value = p
             }
         }
@@ -342,6 +346,31 @@ class TripController(
                     look(pair)
                 }
             }
+        }
+    }
+
+    /**
+     * The app was closed before its first trip was remembered: the first run
+     * goes on, so the trip comes from where the rider is, not the region's
+     * default pair (commute-model.md "What each answer does").
+     * Flow: docs/flows/trip.md#take-up-an-unfinished-first-run
+     */
+    private suspend fun takeUpFirstRun(p: Profile) {
+        val d = p.trips.load()
+        val s = p.settingsNow()
+        if (!s.tripModel || p.kind == ProfileKind.Demo) return
+        val known = d.memory.isNotEmpty() || d.pick != null || tripSeed(p.timetable.snapshot.value, s) != null
+        val granted = g.here.refreshAccess() == LocationAccess.Precise
+        if (setupState(s.useLocation, d.askedAt, granted, known).find) startFinding()
+    }
+
+    /** `Finding your terminal…` may show from now, for [FINDING_MAX_MS] at most. */
+    private fun startFinding() {
+        firstRun.value = true
+        gaveUp.value = false
+        scope.launch {
+            delay(FINDING_MAX_MS)
+            gaveUp.value = true
         }
     }
 
@@ -618,15 +647,8 @@ class TripController(
     fun answerAsk(useLocation: Boolean) {
         scope.launch {
             val p = profile.value
-            firstRun.value = true
-            gaveUp.value = false
             ownList.value = false
-            if (useLocation) {
-                scope.launch {
-                    delay(FINDING_MAX_MS)
-                    gaveUp.value = true
-                }
-            }
+            if (useLocation) startFinding() else firstRun.value = true
             p.settings.update { it.copy(useLocation = useLocation, estimateFromLocation = useLocation) }
             p.trips.update { it.copy(askedAt = it.askedAt ?: p.now()) }
             if (!useLocation) g.here.clear()

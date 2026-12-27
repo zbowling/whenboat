@@ -1246,7 +1246,9 @@ terminal chosen at setup or a migrated commute; a visit that counted it
 keeps it to its end. On a first run the first fix that names a terminal ends
 `Finding your terminal…`, confirmed or not (`tripLocated`, `HereState.likely`);
 `Pick a terminal myself` ends it at any time (`stopFinding`), and it gives up
-55 s after the ask was answered (`FINDING_MAX_MS`, as on Apple).
+55 s after the ask was answered (`FINDING_MAX_MS`, as on Apple). A process that
+ends before the first trip is remembered leaves the first run unfinished: the
+next one takes it up (`takeUpFirstRun`, `setupState`'s `find`).
 
 **The confirming fix.** `HereController.confirm` takes one more one-shot fix
 20 s after a fix that left a terminal waiting in `nearHold` (two terminals

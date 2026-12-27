@@ -15,6 +15,7 @@ import dev.whenboat.app.trips.tripInput
 import dev.whenboat.app.ui.AppViewModel
 import dev.whenboat.app.ui.PickReason
 import dev.whenboat.app.ui.SetupUi
+import dev.whenboat.core.engine.TripEntry
 import dev.whenboat.core.engine.TripSource
 import dev.whenboat.core.engine.defaultDestination
 import kotlinx.coroutines.CoroutineScope
@@ -150,6 +151,56 @@ class FirstRunLocationTest {
         assertNotNull(choice.to)
         assertNull(choice.caption, "not confirmed yet")
         assertNull(vm.trips.closestTerminal())
+    }
+
+    /** Opens the app on a device where the ask was answered and no trip is remembered, as after the process was ended. */
+    private fun openedAgain(memory: List<TripEntry> = emptyList()): AppViewModel {
+        shadowOf(app).grantPermissions(Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION)
+        shadowOf(lm).setLocationEnabled(true)
+        shadowOf(lm).setProviderEnabled(LocationManager.GPS_PROVIDER, true)
+        runBlocking {
+            app.graph.start()
+            app.graph.live.settings
+                .update { it.copy(useLocation = true, estimateFromLocation = true) }
+            app.graph.live.trips
+                .update { it.copy(askedAt = app.graph.live.now(), memory = memory) }
+        }
+        return AppViewModel(app, SavedStateHandle())
+    }
+
+    private fun show(vm: AppViewModel) {
+        scope.launch { vm.trips.onShow(vm.profile.value) }
+        scope.launch { vm.here.whileVisible(vm.profile.value) }
+    }
+
+    /** Closed before the first trip was remembered: it finds the terminal again, and never shows the default pair. */
+    @Test
+    fun aFirstRunClosedEarlyFindsTheTerminalAgain() {
+        val vm = openedAgain()
+        val shown = mutableSetOf<SetupUi>()
+        scope.launch(Dispatchers.Main.immediate) { vm.trips.setup.collect { shown += it } }
+        show(vm)
+        runMainUntil { vm.trips.setup.value == SetupUi.Finding && !nothingAskedFor() }
+        assertTrue(SetupUi.None !in shown, "no trip before a fix")
+        shadowOf(lm).simulateLocation(centralAlameda())
+        runMainUntil { vm.trips.setup.value == SetupUi.None }
+        assertEquals(
+            "alameda-seaplane",
+            vm.trips.choice.value
+                ?.from,
+        )
+    }
+
+    /** A remembered trip ends the first run: the next launch shows the main screen at once. */
+    @Test
+    fun aRememberedTripIsNeverFoundAgain() {
+        val vm =
+            openedAgain(listOf(TripEntry("2026-12-07", null, "oakland", "sf-ferry-building", 480, 480, null, false, false, null, false)))
+        val shown = mutableSetOf<SetupUi>()
+        scope.launch(Dispatchers.Main.immediate) { vm.trips.setup.collect { shown += it } }
+        show(vm)
+        runMainUntil { vm.trips.setup.value == SetupUi.None && !nothingAskedFor() }
+        assertEquals(setOf(SetupUi.Loading, SetupUi.None), shown)
     }
 
     /**

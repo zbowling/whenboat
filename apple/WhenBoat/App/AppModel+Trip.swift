@@ -69,7 +69,10 @@ extension AppModel {
             tripDevice.setup.askedAt = setup == "done" ? tripDevice.setup.askedAt ?? config.clock.now() : nil
         }
         #endif
-        if tripDevice.setup.askedAt == nil { setupStage = firstStage() }
+        // Closed before its first trip was remembered: the first run goes on, so the trip comes from where the
+        // rider is, not the region's default pair.
+        // Flow: docs/flows/trip.md#take-up-an-unfinished-first-run
+        if tripDevice.setup.askedAt == nil { setupStage = firstStage() } else if !config.demo, setupState.find { setupStage = .finding }
     }
 
     #if DEBUG
@@ -124,10 +127,13 @@ extension AppModel {
     /// `setup`'s `granted`): what `Use my location` shows and what the usual
     /// time reads. An approximate grant gives no terminal and no estimate, so
     /// it reads off, with `Precise Location is off` under it (as on Android).
-    var locationOn: Bool {
+    var locationOn: Bool { setupState.locationOn }
+
+    private var setupState: TripChooser.Setup {
         TripChooser.setupState(
-            useLocation: settings.useLocation, askedAt: tripDevice.setup.askedAt, granted: location.permission == .granted(precise: true)
-        ).locationOn && location.available
+            useLocation: settings.useLocation, askedAt: tripDevice.setup.askedAt,
+            granted: location.available && location.permission == .granted(precise: true),
+            known: !tripDevice.trips.isEmpty || tripDevice.pick != nil || settings.seed != nil)
     }
 
     /// The catalog and each pair's days, rebuilt when the timetable or the day changes.

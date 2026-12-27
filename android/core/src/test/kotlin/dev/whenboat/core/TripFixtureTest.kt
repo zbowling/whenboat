@@ -212,9 +212,10 @@ class TripFixtureTest(
     }
 
     private fun setup() {
-        val got = setupState(c["useLocation"].flag, c["askedAt"].instant, c["granted"].flag)
+        val got = setupState(c["useLocation"].flag, c["askedAt"].instant, c["granted"].flag, c["known"].flag)
         val e = c["expect"]!!.jsonObject
         assertEquals(e["ask"].flag to e["locationOn"].flag, got.ask to got.locationOn)
+        assertEquals(e["find"].flag, got.find)
     }
 
     /** The engine hard-codes the tuning; this pins it to the fixture's one table of constants. */
