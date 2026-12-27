@@ -430,6 +430,12 @@ Landing → Jack London Square`.
 
 ### Fixed
 
+- The line with your distance and travel time says `You · finding your
+  location…` with a spinner while your location comes, so the directions
+  button no longer moves. On iPhone, iPad, Android and the web board.
+- Your distance and travel time show sooner after you open the app: a first
+  location within 100 m is used at once, as `about 15 min walk`, until a
+  sharper one comes. On iPhone, iPad and Android.
 - Swiping the Android app away after the 3D map had been open crashed it. The
   apps for iPhone, iPad and Mac had the same fault when they let go of the map.
 - Live boats: a boat coming in keeps its trip until it docks. The water shuttle

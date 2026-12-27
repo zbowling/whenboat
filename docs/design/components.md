@@ -65,7 +65,9 @@ comes after. Spec and states:
   returns a line; otherwise the route is exactly today's. Adds about 33 pt
   (the first-trip hint and `Full timetable` stay on screen at 393 pt).
 - **You dot:** an 8 pt filled `ink2` dot at 60 % opacity, centred on the
-  line column, level with the You line's first baseline.
+  line column, level with the You line's first baseline. While the line reads
+  `You · finding your location…` the platform's small spinner takes its place,
+  still where motion is reduced on Android and the web.
 - **Leg:** a short 2 pt **dotted** (round caps, 1 on / 4 off) `ink2`
   stroke at 60 % opacity from the You dot down into the FROM dot. With no
   leg in the engine's line (far away) there is **no stroke**: the dot

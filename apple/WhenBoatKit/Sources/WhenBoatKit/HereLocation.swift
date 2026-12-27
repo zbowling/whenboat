@@ -34,6 +34,14 @@ public enum LocationAccuracy: String, Hashable, Sendable {
     /// The one retry after a `rough` fix.
     case best
 
+    /// A reading this accurate ends the ask: `precise` for a walk or a bike, as on Android.
+    var enoughMeters: Double {
+        switch self {
+        case .hundredMeters: 100
+        case .nearestTenMeters, .best: TravelConstants.preciseAccuracyMeters
+        }
+    }
+
     /// The first attempt's accuracy for `mode`.
     public static func first(_ mode: TravelMode) -> Self { mode == .drive ? .hundredMeters : .nearestTenMeters }
 }
@@ -56,8 +64,37 @@ public protocol LocationProvider: AnyObject {
     /// One fix, or nil when none came (no accuracy, the timeout, `cancel`, or
     /// an error without a precise grant: `asksAgainAfterError`).
     func fix(accuracy: LocationAccuracy, timeout: Duration) async -> HereFix?
+    /// The same, handing `early` each new reading that isn't the answer yet:
+    /// a rougher one can show the distance while a sharper one comes.
+    func fix(accuracy: LocationAccuracy, timeout: Duration, early: @escaping @MainActor (HereFix) -> Void) async -> HereFix?
     /// Ends a pending fix (the screen went away).
     func cancel()
+}
+
+extension LocationProvider {
+    /// A provider that gives one reading has none to hand over early.
+    public func fix(accuracy: LocationAccuracy, timeout: Duration, early: @escaping @MainActor (HereFix) -> Void) async -> HereFix? {
+        await fix(accuracy: accuracy, timeout: timeout)
+    }
+}
+
+/// The new readings of one ask, and when they are enough
+/// (docs/domain/travel-time.md "Opt-in and permissions"): the first within
+/// `accuracy.enoughMeters`, or, `settleSeconds` after the ask, the most
+/// accurate so far. A phone indoors may never get a precise one.
+public struct FixReadings: Sendable {
+    public static let settleSeconds: TimeInterval = 8
+    let accuracy: LocationAccuracy
+    /// The most accurate reading so far: the answer when the ask ends.
+    public private(set) var best: HereFix?
+
+    public init(accuracy: LocationAccuracy) { self.accuracy = accuracy }
+
+    /// Whether `reading`, `elapsed` seconds after the ask, ends it.
+    public mutating func take(_ reading: HereFix, elapsed: TimeInterval) -> Bool {
+        if best.map({ reading.accuracyMeters <= $0.accuracyMeters }) ?? true { best = reading }
+        return reading.accuracyMeters <= accuracy.enoughMeters || elapsed >= Self.settleSeconds
+    }
 }
 
 extension HereFix {

@@ -1976,9 +1976,15 @@ started with On my way on an iPhone, whose claim the Live Activity shows
   switch turns itself off and never asks again by itself.
 - **Fixes.** `CoreLocationProvider` (`WhenBoat/Services`, `#if os(iOS)`,
   the only file that imports CoreLocation) behind WhenBoatKit's
-  `LocationProvider`: one `requestLocation()` per fix, never continuous
-  updates for the main screen (a trip's continuous updates are the
-  adapter's `TripLocationSource`, WhenBoat only); walk asks `kCLLocationAccuracyNearestTenMeters`, drive
+  `LocationProvider`: one request per fix, never continuous updates for the
+  main screen. It runs `startUpdatingLocation()` until a reading is enough
+  (30 m, or 100 m for a drive), or 8 s after the ask with the most accurate
+  reading so far (`FixReadings`), then stops. Rougher readings before that go
+  to `HereController.showEarly`
+  ([the first reading](../domain/travel-time.md#the-first-reading);
+  `HereEarlyReadingTests`). (A trip's continuous updates are the
+  adapter's `TripLocationSource`, WhenBoat only.) Walk asks
+  `kCLLocationAccuracyNearestTenMeters`, drive
   `kCLLocationAccuracyHundredMeters`, and a `rough` fix gets one retry at
   `kCLLocationAccuracyBest`; 15 s timeout. **Finding the terminal, an
   imprecise fix near close terminals gets that retry too**
@@ -2002,16 +2008,13 @@ started with On my way on an iPhone, whose claim the Live Activity shows
   `farFromCloseTerminalsAnImpreciseFixGetsNoRetry`;
   `notFindingTheTerminalAnImpreciseCloseFixGetsNoRetry`: a typed route's
   band never waits; `aCompanionJudgesCloseByItsOwnTwoEnds`: Woodstock's
-  `nearerEnd` decides `close`). Not checked on a real iPhone: how often
-  `requestLocation()` at ten metres answers over 30 m indoors, and whether
+  `nearerEnd` decides `close`). Not checked on a real iPhone: how soon the
+  first reading within 100 m comes, how often an ask at ten metres answers over 30 m indoors, and whether
   best then gets under it, aren't checked. A fix is a reading taken at or
   after its ask (`HereFix.taken`, as the web's `maximumAge: 0` and
-  Android's provider): if Core Location answers with a reading from before
-  the ask, it is skipped and one more `requestLocation()` follows a second
-  later, until a new reading or the 15 s timeout. Android's platform can
-  answer with its cached first reading; whether `requestLocation()` ever
-  does isn't checked, so this is a guard. An error from Core Location is
-  asked again the same way while the grant is precise
+  Android's provider): Core Location's cached reading, which the updates can
+  hand over first, is skipped. After an error the updates
+  start again a second later while the grant is precise
   (`LocationPermission.asksAgainAfterError`), since the first request after
   the prompt can fail at once; without the grant it ends the ask.
   `CLLocation` never leaves the

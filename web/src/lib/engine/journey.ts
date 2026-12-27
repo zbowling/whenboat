@@ -67,18 +67,21 @@ export function legLabel(
   hereBand: boolean,
   accessTo: "terminal" | "dock",
   lang: Lang = "en",
+  /** YouLineInput's `early`. */
+  early = false,
 ): Said | null {
   const words = (group: string, key: string, n: number, mode?: TravelMode): Said => {
     const params = { n, mode: mode === undefined ? undefined : modeWord(mode, lang) };
     return { text: tr(lang, `${group}.${key}`, params), spoken: tr(lang, `${group}.spoken.${key}`, params) };
   };
+  const band = early ? "bandAbout" : "band";
   const to = accessTo === "dock" ? "Dock" : "Terminal";
   switch (basis.kind) {
     case "band": {
       if (basis.from !== null) return null;
       const percent = pacePercent(basis.pace);
       const n = scaleMinutes(basis.band, percent);
-      return words("leg", floorWon(basis.band, percent) ? "bandAtLeast" : "band", n, basis.mode);
+      return words("leg", floorWon(basis.band, percent) ? "bandAtLeast" : band, n, basis.mode);
     }
     case "driveFloor":
       return words("footnote", `atLeastTo${to}`, basis.minutes);
@@ -88,7 +91,7 @@ export function legLabel(
       // The footnote's own words without `Your usual`: a learned time with a date before today names its way there;
       // one from today's looks alone, a typed or a default one doesn't.
       if (!ownWay && basis.source === "learned" && basis.pastDate && basis.mode !== null)
-        return words("leg", "band", n, basis.mode);
+        return words("leg", band, n, basis.mode);
       return words("footnote", `to${to}`, n);
     }
     case "atTerminal":
@@ -97,7 +100,8 @@ export function legLabel(
 }
 
 /** What the app knows about the fix the leave time used. */
-export type YouLocation = "fresh" | "old" | "approximate" | "off";
+/** `finding`: no fix counts yet and one is on its way. The board passes it; `youLocation` never gives it. */
+export type YouLocation = "fresh" | "finding" | "old" | "approximate" | "off";
 
 /**
  * Whether the fix the leave time used still counts for the line, by the
@@ -135,6 +139,8 @@ export interface YouLineInput {
   ownWay: boolean;
   /** The same fix gave a band to FROM in the answer's mode, used or not (legLabel). */
   hereBand: boolean;
+  /** That fix is a first, rougher reading and a sharper one is on its way: `about 15 min walk`. */
+  early: boolean;
   accessTo: "terminal" | "dock";
   /** FROM's name, for what a screen reader hears. */
   from: string;
@@ -143,6 +149,7 @@ export interface YouLineInput {
 export interface YouLine {
   /** `You · 0.6 mi away · 15 min walk`. */
   text: string;
+  /** `0.6 mi away`; empty while the fix is on its way (`You · finding your location…`). */
   distance: string;
   leg: string | null;
   /** `0.6 miles away in a straight line, 15 minutes' walk`. */
@@ -158,11 +165,18 @@ export interface YouLine {
 export function youLine(input: YouLineInput, lang: Lang = "en"): { line: YouLine | null; spokenFrom: string } {
   const hidden = { line: null, spokenFrom: tr(lang, "you.from", { from: input.from }) };
   const { basis } = input;
+  if (input.location === "finding" && !input.atFrom && !input.atTo && basis.kind !== "atTerminal") {
+    const spoken = tr(lang, "you.spokenFinding", {});
+    return {
+      line: { text: tr(lang, "you.finding", {}), distance: "", leg: null, spoken },
+      spokenFrom: tr(lang, "you.fromSpoken", { from: input.from, spoken }),
+    };
+  }
   if (input.location !== "fresh" || input.atFrom || input.atTo || input.crowMm === null) return hidden;
   if (!Number.isFinite(input.crowMm)) return hidden;
   if (basis.kind === "atTerminal" || (basis.kind === "band" && basis.from !== null)) return hidden;
   const distance = hereDistance(input.crowMm, input.units, lang);
-  const leg = legLabel(basis, input.ownWay, input.hereBand, input.accessTo, lang);
+  const leg = legLabel(basis, input.ownWay, input.hereBand, input.accessTo, lang, input.early);
   const spoken = leg ? tr(lang, "you.spoken", { distance: distance.spoken, leg: leg.spoken }) : distance.spoken;
   return {
     line: {

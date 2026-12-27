@@ -9,6 +9,11 @@
 // motion (Remove animations changes nothing).
 package dev.whenboat.app.ui
 
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Spacer
@@ -23,6 +28,7 @@ import androidx.compose.foundation.text.appendInlineContent
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -30,6 +36,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
@@ -228,6 +235,26 @@ private const val YOU = "You"
 private const val DOT = '·'
 private const val WORD_JOINER = "\u2060"
 
+private val SPINNER_RADIUS = 5.dp
+private val SPINNER_WIDTH = 1.5.dp
+private const val SPINNER_SWEEP = 270f
+private const val SPINNER_MILLIS = 900
+private const val FULL_TURN = 360f
+
+/** The spinner's angle; it stands still with animations off. */
+@Composable
+private fun findingSpin(finding: Boolean): State<Float> =
+    if (finding && LocalMoves.current) {
+        rememberInfiniteTransition(label = "finding").animateFloat(
+            0f,
+            FULL_TURN,
+            infiniteRepeatable(tween(SPINNER_MILLIS, easing = LinearEasing)),
+            label = "finding",
+        )
+    } else {
+        remember { mutableFloatStateOf(0f) }
+    }
+
 /**
  * The rail beside the route's text: fill the block's height (it measures
  * at `IntrinsicSize.Min`). [line] is the engine's journey line: with it the
@@ -243,6 +270,7 @@ fun JourneyRail(
     val sea = WB.colors.sea
     val ferryAlpha = WB.colors.routeAlpha
     val you = WB.colors.ink2.copy(alpha = YOU_ALPHA)
+    val spin = findingSpin(line?.finding == true)
     var top by remember { mutableFloatStateOf(Float.NaN) }
     Canvas(modifier.width(RAIL_WIDTH).fillMaxHeight().onGloballyPositioned { top = it.positionInRoot().y }) {
         val fromY = marks.from.y - top
@@ -264,7 +292,21 @@ fun JourneyRail(
         val youY = marks.you.y - top
         if (line != null && !youY.isNaN()) {
             val yr = YOU_RADIUS.toPx()
-            drawCircle(you, radius = yr, center = Offset(cx, youY))
+            if (line.finding) {
+                // A small spinner in the dot's place while the first fix is on its way.
+                val sr = SPINNER_RADIUS.toPx()
+                drawArc(
+                    color = you,
+                    startAngle = spin.value,
+                    sweepAngle = SPINNER_SWEEP,
+                    useCenter = false,
+                    topLeft = Offset(cx - sr, youY - sr),
+                    size = Size(2 * sr, 2 * sr),
+                    style = Stroke(width = SPINNER_WIDTH.toPx(), cap = StrokeCap.Round),
+                )
+            } else {
+                drawCircle(you, radius = yr, center = Offset(cx, youY))
+            }
             val legTop = youY + yr + gap
             val legBottom = fromY - r - gap
             if (line.leg != null && legBottom > legTop) {

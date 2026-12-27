@@ -36,6 +36,11 @@ const FAR_NORTH = { kind: "fix", latitude: 37.9, longitude: -122.3957, accuracy:
 
 const you = (page: Page) => page.locator("#you");
 const youText = (page: Page) => page.locator("#you-text");
+/** Every one-time animation has ended (the spinner's never does). */
+const still = (page: Page) =>
+  page.waitForFunction(() =>
+    document.getAnimations().every((a) => a.playState !== "running" || a.effect?.getTiming().iterations === Infinity),
+  );
 const from = (page: Page) => page.locator("#from");
 
 /** The board of a rider with location on, the ask answered, on San Francisco → Alameda Seaplane. */
@@ -56,10 +61,22 @@ test("a fresh walk estimate: You, the distance and the walk above FROM, heard on
   await openOn(page);
   // Before the fix: no leave time.
   await expect(detail(page)).toHaveText("5:20 ferry · arrives 5:45");
-  await expectNoLine(page);
+  // The line holds its place and says the fix is on its way, with the directions link already on it.
+  await expect(youText(page)).toHaveText("You · finding your location…");
+  await expect(you(page)).toHaveClass(/finding/);
+  await expect(from(page)).toHaveAccessibleDescription("finding your location");
+  await expect(you(page).locator("#directions")).toBeVisible();
+  await still(page);
+  const [lineBefore, stopsBefore] = await Promise.all(["#you", ".stops"].map((s) => page.locator(s).boundingBox()));
   await answerFix(page, NEAR_GATE); // walk 12–30 min; gate A 1,072,534 mm: ⌊(10,725,340 + 804,672) / 1,609,344⌋ = 7 tenths
   await expect(detail(page)).toHaveText("Leave here by 4:50 · 5:20 ferry");
   await expect(youText(page)).toHaveText("You · 0.7 mi away · 30 min walk");
+  // Nothing moves when the distance arrives.
+  await expect(you(page)).not.toHaveClass(/finding/);
+  await expect(you(page).locator("#directions")).toBeVisible();
+  await still(page);
+  expect((await you(page).boundingBox())!.y).toBeCloseTo(lineBefore!.y, 0);
+  expect((await page.locator(".stops").boundingBox())!.y).toBeCloseTo(stopsBefore!.y, 0);
   // The footnote's own number (30 min walk from here): one number, never a second estimate.
   await expect(page.locator("#foot-shown")).toContainText("30 min walk from here");
   // Decorative: the words, dot and leg are hidden from assistive tech (only the directions link
@@ -159,16 +176,17 @@ test("a coarse fix (3 km: too rough for either lookup): no leave time and no lin
   await expectNoLine(page);
 });
 
-test("the line goes when its fix stops counting, and never counts down in between", async ({ page }) => {
+test("the distance goes when its fix stops counting, and never counts down in between", async ({ page }) => {
   await openOn(page);
   await answerFix(page, NEAR_GATE);
   await expect(youText(page)).toHaveText("You · 0.7 mi away · 30 min walk");
   // A minute on, no new fix: the same distance (no live tracking).
   await page.clock.runFor(60_000);
   await expect(youText(page)).toHaveText("You · 0.7 mi away · 30 min walk");
-  // The re-fix is asked but not answered: past two minutes the fix is old and the line goes.
+  // The re-fix is asked but not answered: past two minutes the fix is old, its distance goes
+  // and the line says a new one is on its way.
   await page.clock.runFor(61_000);
-  await expectNoLine(page);
+  await expect(youText(page)).toHaveText("You · finding your location…");
 });
 
 test("a wrapped line: it breaks between parts, and no line ends or starts with a dot", async ({ page }) => {

@@ -34,6 +34,8 @@ public struct TripHere: Hashable, Sendable, LocationRedacted {
     public var crowMm: Int64?
     public var atTo: Bool
     public var ownWay: Bool
+    /// The fix is an early reading (`HereController.showEarly`): a sharper one is on its way.
+    public var early = false
     /// No band in the rider's way (walk, bike, drive): the straight line from
     /// the fix near departure, which the basis never goes below
     /// (`TripPlan.straightFloor`), and whether FROM is out of reach (`Plan.tooFar`).
@@ -133,7 +135,9 @@ extension HereController {
     /// a fix or a table; `choose` ignores one over 15 min old, out on the
     /// water or faster than a walk. In memory only.
     public var tripFix: TripChooser.Fix? {
-        guard available, enabled, permission == .granted(precise: true), let fix, let table = currentTable() else { return nil }
+        guard available, enabled, permission == .granted(precise: true), let fix = beforeEarly.map(\.fix) ?? fix,
+            let table = currentTable()
+        else { return nil }
         let demo = TravelDemo(table: table.synthetic, location: provider?.injected == true)
         // Worked out once per fix: the main screen recomputes far more often than fixes land.
         if let cached = tripFixCache, cached.fix == fix, cached.value.demo == demo { return cached.value }
@@ -325,11 +329,14 @@ extension HereController {
             return none(.noTable)
         }
         let way = GettingThere(setting: setting)
+        // The first fix, or the next once the last stopped counting, is on its way.
+        let finding = pending || (self.fix == nil && !failed)
         var placing = TripHere.Placing(estimates: TravelMode(way).map { terminal.layer($0) != nil } ?? false, way: way)
         guard let fix else {
             follow(Route(terminal: from, mode: .walk, parking: nil))
             var out = none(.noFix)
             out.placing = placing
+            if finding { out.you = .finding }
             return out
         }
         func find(_ mode: TravelMode) -> (band: TravelBand, pace: PaceBand)? {
@@ -355,9 +362,12 @@ extension HereController {
         atTerminalId = gate
         let at = Pace.atFrom(mode: choice.mode, band: used?.pace, atTerminal: gate, from: from)
         let gateUntil = gate.map { _ in fix.observedAt.addingTimeInterval(Double(NearConstants.maxAgeSeconds) + 0.001) }
+        var held = paceHold
         if let mode = choice.mode {
             let key = PaceHoldKey(terminal: from, mode: mode, usualMinutes: t, pace: settings.pace)
-            paceHold = PaceHold.next(paceHold, .fix(key: key, near: near, band: used?.pace))
+            held = PaceHold.next(held, .fix(key: key, near: near, band: used?.pace))
+            // A hold only rises, so an early reading's rough minutes are never kept.
+            if beforeEarly == nil { paceHold = held }
         }
         // No band in the rider's way: what the fix says in a straight line (travel-time.md "Too far from here").
         let straight = choice.mode == nil ? Self.straight(table: table, from: from, setting: setting, fix: fix, now: now) : nil
@@ -383,15 +393,18 @@ extension HereController {
         if setting == GettingThere.other.rawValue { here.offReason = .notEstimated }
         let you = Self.you(fix, mode: choice.mode, driveFloor: beyond, usual: t, pace: settings.pace, now: now)
         let crow = you.location == .fresh ? Journey.crowMm(table: table, terminal: from, fix: fix) : nil
-        placing.placed = used != nil || (choice.mode != nil && paceHold != nil) || beyond != nil || gate == from
+        placing.placed = used != nil || (choice.mode != nil && held != nil) || beyond != nil || gate == from
         placing.straight = straight != nil
         var out = TripHere(
-            here: here, mode: choice.mode, held: choice.mode == nil ? nil : paceHold, hereBand: used?.pace, driveFloor: beyond,
+            here: here, mode: choice.mode, held: choice.mode == nil ? nil : held, hereBand: used?.pace, driveFloor: beyond,
             atFrom: at.atFrom, suppressReach: at.suppressReach,
-            est: Pace.lookEstimate(atFrom: at.atFrom, mode: choice.mode, band: used?.pace.minutes), gateUntil: gateUntil,
-            you: you.location, youUntil: you.until, crowMm: crow, atTo: gate == to, ownWay: setting == GettingThere.other.rawValue,
+            est: beforeEarly == nil ? Pace.lookEstimate(atFrom: at.atFrom, mode: choice.mode, band: used?.pace.minutes) : nil,
+            gateUntil: gateUntil,
+            you: you.location != .fresh && finding ? .finding : you.location, youUntil: you.until,
+            crowMm: crow, atTo: gate == to, ownWay: setting == GettingThere.other.rawValue,
             straightFloor: near ? straight?.line.minutes : nil, tooFar: tooFar)
         out.placing = placing
+        out.early = beforeEarly != nil
         return out
     }
 }

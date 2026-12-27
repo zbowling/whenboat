@@ -90,7 +90,9 @@ fun journeyUi(
     val applies = locationApplies(route.from.pairTerminal(), route.to.pairTerminal())
     val fix =
         if (located != null && hereRoute != null) {
-            located.state.journey(hereRoute, located.access, inputs.trips.locationOn && applies, basis.mode(travel), inputs.now)
+            val wanted = inputs.trips.locationOn && applies
+            val listed = located.table?.let { hereRoute.from in it.terminals } ?: !located.state.noTable
+            located.state.journey(hereRoute, located.access, wanted, basis.mode(travel), inputs.now, listed)
         } else {
             null
         }
@@ -104,6 +106,7 @@ fun journeyUi(
             basis = basis,
             ownWay = side.ownTime || side.setting == GettingThere.Other,
             hereBand = fix?.hereBand == true,
+            early = fix?.early == true,
             accessTo = route.plan.accessTo,
             from = route.from.name,
         ),

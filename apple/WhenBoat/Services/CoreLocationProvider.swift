@@ -5,16 +5,17 @@ import WhenBoatKit
 
 /// CoreLocation behind `LocationProvider` (docs/domain/travel-time.md, the
 /// Apple row of "Opt-in and permissions"), iPhone and iPad only: When In Use
-/// only; one `requestLocation()` per fix for the main screen; walk and bike
-/// ask ten metres, drive a hundred, and the one retry the best (`HereController`
-/// asks it after a `rough` fix, and, finding the terminal, after one over
-/// 30 m near close terminals).
+/// only; walk and bike ask ten metres, drive a hundred, and the one retry the
+/// best (`HereController` asks it after a `rough` fix, and, finding the
+/// terminal, after one over 30 m near close terminals). One fix reads
+/// `startUpdatingLocation()` until a reading is enough (`FixReadings`) or the
+/// timeout, then stops: `requestLocation()` says nothing until its one final
+/// reading, and the rougher ones before it already give a distance (`early`).
 /// A fix is a reading taken after it was asked for (`HereFix.taken`, as the
-/// web's `maximumAge: 0`): if Core Location answers with a reading from before
-/// the ask, it is skipped and one more `requestLocation()` follows a second
-/// later, until a new reading or the timeout (never continuous updates). An
-/// error is asked again the same way while the precise grant stands: right
-/// after the prompt, Core Location can answer the first request with one.
+/// web's `maximumAge: 0`): Core Location's cached reading, which it hands over
+/// first, is skipped. After an error the updates start again a second later
+/// while the precise grant stands: right after the prompt, Core Location can
+/// answer with one.
 /// No `NSLocationDefaultAccuracyReduced` and no temporary full accuracy:
 /// under Approximate Location there is no estimate.
 ///
@@ -43,7 +44,12 @@ final class CoreLocationProvider: NSObject, LocationProvider, @preconcurrency CL
     private var fixWaiter: CheckedContinuation<HereFix?, Never>?
     /// When the pending fix was asked for, on the real clock: readings from before it are never its answer.
     private var askedAt: Date?
-    /// The next one-shot request after a reading from before the ask, or an error.
+    /// The pending fix's new readings, and who wants the ones before the answer.
+    private var readings: FixReadings?
+    private var early: (@MainActor (HereFix) -> Void)?
+    /// Ends the ask with the best reading so far (`FixReadings.settleSeconds`).
+    private var settle: Task<Void, Never>?
+    /// The updates' next start after an error.
     private var retry: Task<Void, Never>?
     private var timeout: Task<Void, Never>?
     var onPermissionChange: (@MainActor () -> Void)?
@@ -73,6 +79,10 @@ final class CoreLocationProvider: NSObject, LocationProvider, @preconcurrency CL
     }
 
     func fix(accuracy: LocationAccuracy, timeout: Duration) async -> HereFix? {
+        await fix(accuracy: accuracy, timeout: timeout, early: { _ in })
+    }
+
+    func fix(accuracy: LocationAccuracy, timeout: Duration, early: @escaping @MainActor (HereFix) -> Void) async -> HereFix? {
         finish(nil)
         switch accuracy {
         case .nearestTenMeters: manager.desiredAccuracy = kCLLocationAccuracyNearestTenMeters
@@ -82,11 +92,18 @@ final class CoreLocationProvider: NSObject, LocationProvider, @preconcurrency CL
         return await withCheckedContinuation { c in
             fixWaiter = c
             askedAt = WBClock.system.now()
-            manager.requestLocation()
+            readings = FixReadings(accuracy: accuracy)
+            self.early = early
+            manager.startUpdatingLocation()
+            settle = Task { [weak self] in
+                try? await Task.sleep(for: .seconds(FixReadings.settleSeconds))
+                guard !Task.isCancelled, let best = self?.readings?.best else { return }
+                self?.finish(best)
+            }
             self.timeout = Task { [weak self] in
                 try? await Task.sleep(for: timeout)
                 guard !Task.isCancelled else { return }
-                self?.finish(nil)
+                self?.finish(self?.readings?.best)
             }
         }
     }
@@ -97,24 +114,28 @@ final class CoreLocationProvider: NSObject, LocationProvider, @preconcurrency CL
     private func finish(_ fix: HereFix?) {
         timeout?.cancel()
         timeout = nil
+        settle?.cancel()
+        settle = nil
         retry?.cancel()
         retry = nil
+        readings = nil
+        early = nil
         guard let waiter = fixWaiter else { return }
         fixWaiter = nil
         askedAt = nil
-        // Also ends a pending `requestLocation()`.
         manager.stopUpdatingLocation()
         waiter.resume(returning: fix)
     }
 
-    /// One more one-shot request a second later, for the fix asked for at
+    /// The updates started again a second later, for the fix asked for at
     /// `asked`; its timeout keeps running from the ask.
     private func askAgain(_ asked: Date) {
         retry?.cancel()
         retry = Task { [weak self] in
             try? await Task.sleep(for: .seconds(1))
             guard !Task.isCancelled, let self, self.fixWaiter != nil, self.askedAt == asked else { return }
-            self.manager.requestLocation()
+            self.manager.stopUpdatingLocation()
+            self.manager.startUpdatingLocation()
         }
     }
 
@@ -122,16 +143,18 @@ final class CoreLocationProvider: NSObject, LocationProvider, @preconcurrency CL
 
     func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
         guard fixWaiter != nil, let asked = askedAt else { return }
-        guard let l = locations.last(where: { HereFix.taken(at: $0.timestamp, forAskAt: asked) }) else {
-            // Only readings from before the ask (Core Location's cache): one more one-shot request a second later,
-            // until a new reading or the timeout. Never continuous updates.
-            askAgain(asked)
-            return
-        }
-        finish(
-            HereFix.reading(
+        let system = WBClock.system.now()
+        // Readings from before the ask (Core Location's cache), and ones with no accuracy, are skipped: the next one comes.
+        guard let l = locations.last(where: { HereFix.taken(at: $0.timestamp, forAskAt: asked) }),
+            let reading = HereFix.reading(
                 latitude: l.coordinate.latitude, longitude: l.coordinate.longitude, horizontalAccuracy: l.horizontalAccuracy,
-                speed: l.speed, timestamp: l.timestamp, now: clock.now(), system: WBClock.system.now()))
+                speed: l.speed, timestamp: l.timestamp, now: clock.now(), system: system)
+        else { return }
+        if readings?.take(reading, elapsed: system.timeIntervalSince(asked)) == true {
+            finish(readings?.best)
+        } else {
+            early?(reading)
+        }
     }
 
     func locationManager(_ manager: CLLocationManager, didFailWithError error: any Error) {

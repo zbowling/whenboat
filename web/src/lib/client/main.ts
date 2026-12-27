@@ -2513,6 +2513,8 @@ export function boot() {
             basis: o.answer.travelBasis,
             ownWay: o.settingFor === "other",
             hereBand: o.trip.journey.hereBand,
+            // The browser gives one position per request, so none is an early one.
+            early: false,
             accessTo: "terminal",
             from: o.from.name,
           },
@@ -2546,6 +2548,7 @@ export function boot() {
       text.dataset.text = shown?.text ?? "";
     }
     youEl.classList.toggle("legless", shown !== null && shown.leg === null);
+    youEl.classList.toggle("finding", shown?.distance === "");
     show(youEl, shown !== null);
     setText($("you-heard"), shown?.spoken ?? "");
     if (shown) fromSel.setAttribute("aria-describedby", "you-heard");

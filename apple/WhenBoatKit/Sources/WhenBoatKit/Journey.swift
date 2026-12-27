@@ -29,6 +29,8 @@ public enum DistanceUnits: String, Codable, Hashable, Sendable {
 public enum YouLocation: String, Codable, Hashable, Sendable {
     /// A precise grant and a fix the travel lookup still accepts.
     case fresh
+    /// No fix counts yet and one is on its way. The main screen passes it (`TripHere.you`); `Journey.youLocation` never gives it.
+    case finding
     /// Pending, or older than the lookup accepts.
     case old
     /// A reduced-accuracy grant, or a fix too rough for the lookup.
@@ -51,6 +53,8 @@ public struct YouLine: Hashable, Sendable {
     public var text: String
     public var distance: String
     public var leg: String?
+    /// `You · finding your location…`: no distance yet.
+    public var finding: Bool { distance.isEmpty }
     /// `0.6 miles away in a straight line, 15 minutes' walk`.
     public var spoken: String
 
@@ -150,20 +154,23 @@ public enum Journey {
     /// from here, and at the terminal.
     /// Flow: docs/flows/where-you-are.md#draw-the-journey-line
     public static func legLabel(
-        basis: FootnoteBasis, ownWay: Bool, hereBand: Bool, accessTo: AccessTarget, lang: String = "en"
+        basis: FootnoteBasis, ownWay: Bool, hereBand: Bool, accessTo: AccessTarget, early: Bool = false,
+        lang: String = "en"
     ) -> Said? {
         func words(_ group: String, _ key: String, _ n: Int, _ mode: TravelMode? = nil) -> Said {
             var params = ["n": "\(n)"]
             if let mode { params["mode"] = mode.noun(lang) }
             return Said(text: L10n.tr(lang, "\(group).\(key)", params), spoken: L10n.tr(lang, "\(group).spoken.\(key)", params))
         }
+        // `about` until a sharper reading comes (`YouLineInput.early`).
+        let way = early ? "bandAbout" : "band"
         let to = accessTo == .dock ? "Dock" : "Terminal"
         switch basis {
         case .band(let mode, let band, let pace, let from):
             guard from == nil else { return nil }
             let percent = Pace.percent(pace)
             let n = Pace.scaleMinutes(band, percent: percent)
-            return words("leg", Pace.floorWon(band, percent: percent) ? "bandAtLeast" : "band", n, mode)
+            return words("leg", Pace.floorWon(band, percent: percent) ? "bandAtLeast" : way, n, mode)
         case .driveFloor(let minutes):
             return words("footnote", "atLeastTo\(to)", minutes)
         case .usual(let usual):
@@ -171,7 +178,7 @@ public enum Journey {
             let n = usual.minutes
             // The footnote's own words without `Your usual`: a learned time names its way there, a typed one doesn't.
             if !ownWay, usual.source == .learned, usual.pastDate, let mode = usual.mode {
-                return words("leg", "band", n, mode)
+                return words("leg", way, n, mode)
             }
             return words("footnote", "to\(to)", n)
         case .atTerminal:
@@ -185,6 +192,12 @@ public enum Journey {
     /// Flow: docs/flows/where-you-are.md#draw-the-journey-line
     public static func youLine(_ input: YouLineInput, lang: String = "en") -> YouLineResult {
         let hidden = YouLineResult(line: nil, spokenFrom: L10n.tr(lang, "you.from", ["from": input.from]))
+        if input.location == .finding, !input.atFrom, !input.atTo, input.basis != .atTerminal {
+            let spoken = L10n.tr(lang, "you.spokenFinding")
+            return YouLineResult(
+                line: YouLine(text: L10n.tr(lang, "you.finding"), distance: "", leg: nil, spoken: spoken),
+                spokenFrom: L10n.tr(lang, "you.fromSpoken", ["from": input.from, "spoken": spoken]))
+        }
         guard input.location == .fresh, !input.atFrom, !input.atTo, let crowMm = input.crowMm else { return hidden }
         switch input.basis {
         case .atTerminal: return hidden
@@ -192,7 +205,9 @@ public enum Journey {
         default: break
         }
         let distance = hereDistance(crowMm: crowMm, units: input.units, lang: lang)
-        let leg = legLabel(basis: input.basis, ownWay: input.ownWay, hereBand: input.hereBand, accessTo: input.accessTo, lang: lang)
+        let leg = legLabel(
+            basis: input.basis, ownWay: input.ownWay, hereBand: input.hereBand, accessTo: input.accessTo,
+            early: input.early, lang: lang)
         let spoken = leg.map { L10n.tr(lang, "you.spoken", ["distance": distance.spoken, "leg": $0.spoken]) } ?? distance.spoken
         let text =
             leg.map { L10n.tr(lang, "you.lineLeg", ["distance": distance.text, "leg": $0.text]) }
@@ -217,16 +232,18 @@ public struct YouLineInput: Hashable, Sendable {
     public var ownWay: Bool
     /// The same fix gave a band to FROM in the answer's mode, used or not (`legLabel`).
     public var hereBand: Bool
+    /// That fix is a first, rougher reading and a sharper one is on its way: `about 15 min walk`.
+    public var early: Bool
     public var accessTo: AccessTarget
     /// FROM's name, for what a screen reader hears.
     public var from: String
 
     public init(
         location: YouLocation, atFrom: Bool, atTo: Bool, crowMm: Int64?, units: DistanceUnits, basis: FootnoteBasis,
-        ownWay: Bool, hereBand: Bool = false, accessTo: AccessTarget, from: String
+        ownWay: Bool, hereBand: Bool = false, early: Bool = false, accessTo: AccessTarget, from: String
     ) {
         self.location = location; self.atFrom = atFrom; self.atTo = atTo; self.crowMm = crowMm; self.units = units
-        self.basis = basis; self.ownWay = ownWay; self.hereBand = hereBand; self.accessTo = accessTo; self.from = from
+        self.basis = basis; self.ownWay = ownWay; self.hereBand = hereBand; self.early = early; self.accessTo = accessTo; self.from = from
     }
 }
 

@@ -2,9 +2,13 @@ package dev.whenboat.app.here
 
 import dev.whenboat.app.data.DemoTravel
 import dev.whenboat.core.engine.Fix
+import dev.whenboat.core.engine.GettingThere
 import dev.whenboat.core.engine.HereStatus
 import dev.whenboat.core.engine.OffReason
 import dev.whenboat.core.engine.TravelMode
+import dev.whenboat.core.engine.UsualSource
+import dev.whenboat.core.engine.UsualTime
+import dev.whenboat.core.engine.YouLocation
 import dev.whenboat.core.engine.parseInstant
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineStart
@@ -48,6 +52,87 @@ class HereSessionTest {
             return answer
         }
     }
+
+    /** Hands over [first] early, then waits on [gate] for [answer], as a phone whose Wi-Fi reading comes before GPS. */
+    private class EarlySource(
+        val first: Fix,
+        val answer: Fix?,
+        val gate: CompletableDeferred<Unit>,
+    ) : LocationSource {
+        override suspend fun currentFix(
+            mode: TravelMode,
+            now: () -> Instant,
+            timeout: Duration,
+        ): Fix? = answer
+
+        override suspend fun currentFix(
+            mode: TravelMode,
+            now: () -> Instant,
+            timeout: Duration,
+            early: (Fix) -> Unit,
+        ): Fix? {
+            early(first)
+            gate.await()
+            return answer
+        }
+    }
+
+    private val tripRoute = route.copy(trip = TripSide(GettingThere.Walk, UsualTime(10, UsualSource.Default, null), "usual"))
+
+    private fun HereSession.journey() = state.value.journey(tripRoute, access.value, wanted = true, TravelMode.Walk, now)
+
+    private fun HereSession.travel() = state.value.travel(tripRoute, access.value, on = true, now = now)
+
+    /** The distance and the time show at the first usable reading; only the fix itself decides anything that lasts. */
+    @Test
+    fun anEarlyReadingShowsTheDistanceAndKeepsNothing() =
+        runTest {
+            val s = session()
+            assertEquals(YouLocation.Finding, s.journey().location)
+            val gate = CompletableDeferred<Unit>()
+            val source = EarlySource(fix.copy(accuracyMeters = 65.0), fix, gate)
+            val pending = launch(start = CoroutineStart.UNDISPATCHED) { s.locate(source, table, { tripRoute }, { now }, trips = true) }
+            assertEquals(YouLocation.Fresh, s.journey().location)
+            assertNotNull(s.journey().crowMm)
+            assertTrue(s.journey().hereBand)
+            assertTrue(s.state.value.attempting)
+            assertNull(s.state.value.located(), "an early reading names no terminal")
+            assertNull(s.state.value.tripFix(), "nor turns a trip round")
+            assertNull(s.travel().est, "nor is remembered as a look")
+            gate.complete(Unit)
+            pending.join()
+            assertEquals(false, s.state.value.attempting)
+            // The hold is the fix's own, never the rougher reading's, which it could only rise from.
+            val alone = session()
+            alone.locate(FakeSource(fix), table, { tripRoute }, { now }, trips = true)
+            assertEquals(alone.travel().paced, s.travel().paced)
+            assertNotNull(s.state.value.tripFix())
+        }
+
+    @Test
+    fun aCancelledFixTakesItsEarlyReadingWithIt() =
+        runTest {
+            val s = session()
+            val source = EarlySource(fix, fix, CompletableDeferred())
+            val pending = launch(start = CoroutineStart.UNDISPATCHED) { s.locate(source, table, { tripRoute }, { now }, trips = true) }
+            assertEquals(YouLocation.Fresh, s.journey().location)
+            pending.cancel()
+            pending.join()
+            assertNull(s.state.value.fixObservedAt)
+        }
+
+    @Test
+    fun aReadingTooRoughForAWalkIsNotShown() =
+        runTest {
+            val s = session()
+            val gate = CompletableDeferred<Unit>()
+            val source = EarlySource(fix.copy(accuracyMeters = 101.0), null, gate)
+            val pending = launch(start = CoroutineStart.UNDISPATCHED) { s.locate(source, table, { tripRoute }, { now }, trips = true) }
+            assertEquals(YouLocation.Finding, s.journey().location)
+            gate.complete(Unit)
+            pending.join()
+            assertEquals(YouLocation.Old, s.journey().location, "no fix came: nothing is being found any more")
+        }
 
     private fun session(access: LocationAccess = LocationAccess.Precise) = HereSession { access }.also { it.refreshAccess() }
 

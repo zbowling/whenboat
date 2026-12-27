@@ -745,6 +745,10 @@ were not re-rendered.
   Woodstock's iPhone app or Safari, nor the bell under Reduce Motion on
   iPhone.
 
+- **The first location reading.** How soon it comes, and how far the minutes
+  move when the sharper one lands, on a real iPhone and a real Android phone.
+  Tests hand the readings over by hand.
+
 - **Play uploads through the API.** `play-upload.mjs` has run only
   offline: dry runs for both apps and a token request with a throwaway
   key. The bundle upload, mapping, track update (completed and draft) and
