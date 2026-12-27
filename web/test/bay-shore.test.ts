@@ -6,6 +6,8 @@ import { expect, it } from "vitest";
 const DOCKS = ["d8cdb8", "dfcba6"];
 /** The side of a square, in table millimetres: 1.4 m each way. */
 const CELL = 0.04;
+const byShuttle = (x: number, z: number) =>
+  Math.min(Math.hypot(x - 173.8, z - 303.5), Math.hypot(x - 175, z - 294.5)) < 11.5;
 
 /** Triangles as flat runs of x, height, z in table millimetres, split into docks and level land. */
 function triangles() {
@@ -41,7 +43,9 @@ function triangles() {
       const paint = [0, 2, 4].map((k) => file.readUInt16LE(colors.start + ids[0]! * colors.stride! + k) / 65535);
       const dock = paints.some((p) => p.every((c, k) => Math.abs(c - paint[k]!) < 0.004));
       if (dock && Math.max(...heights) < 0.26) docks.push(shape);
-      else if (node.name === "bay" && Math.min(...heights) > 0.28) land.push(shape);
+      // The banks are lower around the water shuttle's two docks.
+      else if (node.name === "bay" && Math.min(...heights) > (byShuttle(shape[0]!, shape[2]!) ? 0.11 : 0.28))
+        land.push(shape);
     }
   }
   return { docks, land };

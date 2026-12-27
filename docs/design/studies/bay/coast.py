@@ -16,7 +16,7 @@ from pmtiles.reader import MmapSource, Reader
 from scipy.ndimage import gaussian_filter, map_coordinates
 from shapely.geometry import shape
 
-from landscape import CHANNEL, LAT, LON, X, Y, city_detail, landscape, looks, point, read_streets, roadbeds
+from landscape import CHANNEL, LAT, LON, SHUTTLE, X, Y, city_detail, landscape, looks, point, read_streets, roadbeds
 
 W, NORTH, SOUTH = .56, .8, -.895
 
@@ -88,12 +88,15 @@ def room(d, longest, widest=.46, gap=.17):
     ahead = max(d["reach"], (longest-d["length"])/2) if d["end"] else d["reach"]
     berths = sh.box(-left, d["reach"]-longest/2-gap, right, ahead+longest/2+gap)
     berths = sh.transform(berths, lambda p: p @ [[math.cos(way), -math.sin(way)], [math.sin(way), math.cos(way)]]/np.float64(1000)+[x, y])
-    return x, y, berths.union(sh.Point(x, y).buffer(.0011+.00075*d["length"]))
+    return x, y, berths.union(sh.Point(x, y).buffer(.0005*d["length"]+.00005 if "fits" in d else .0011+.00075*d["length"]))
 with open(sys.argv[5]) as stream:
     tables = json.load(stream)
-docks = [room(d, max(h["metres"] for h in tables["hulls"].values())*1.35/36) for d in tables["docks"]]
+lengths = {name: h["metres"]*1.35/36 for name, h in tables["hulls"].items()}
+# A dock that `fits` one boat has room for no longer one.
+docks = [room(d, lengths[d["fits"]], tables["hulls"][d["fits"]]["beam"]*lengths[d["fits"]]) if "fits" in d
+         else room(d, max(lengths.values())) for d in tables["docks"]]
 
-# Leave breathing room for the enlarged boats on the narrow shuttle run.
+# Leave breathing room for the enlarged ferries on the narrow estuary.
 # The docks and boat reports stay anchored to their original coordinates.
 land=land.difference(CHANNEL)
 # The wider channel and the simpler shore leave the ground under the roads alone.
@@ -189,6 +192,11 @@ def heights(xy):
     z[corridor & ~over] = np.minimum(z[corridor & ~over], .0030)
     return z
 
+def dip(xy):
+    """How far the ground drops toward the shuttle's docks, so that their gangways slope as gently as the real ones."""
+    t = np.clip((.011-sh.distance(sh.points(xy), SHUTTLE))/.0055, 0, 1)
+    return .00018*t*t*(3-2*t)
+
 # Offset neighboring samples so the slopes have no visible square grid.
 spacing = .011
 ys, xs = np.mgrid[SOUTH+spacing/2:NORTH:spacing, -W+spacing/2:W:spacing]
@@ -206,6 +214,11 @@ for bounds, relief, gap, _ in islands:
         close = np.vstack((close[sh.distance(sh.points(close), sh.union_all(lines)) > .0036],
                            *(np.asarray(row.coords) for row in rows)))
     sites = np.vstack((sites[~sh.contains_xy(sh.box(*bounds), *sites.T)], close))
+around = SHUTTLE.buffer(.0115)
+ys, xs = np.mgrid[around.bounds[1]:around.bounds[3]:.0014, around.bounds[0]:around.bounds[2]:.0014]
+close = np.column_stack((xs.ravel(), ys.ravel()))
+close += np.random.default_rng(7).uniform(-.0004, .0004, close.shape)
+sites = np.vstack((sites[~sh.contains_xy(around, *sites.T)], close[sh.contains_xy(around, *close.T)]))
 # Road outlines share the terrain mesh so they follow every slope without
 # flicker. Keep them off the water and out of the hand-built bridge decks.
 outlines = sh.union_all([area.boundary for area in (roads, city, green)], grid_size=.00001)
@@ -217,6 +230,9 @@ def surface(p):
     # Preserve the shoreline and every hole while adding points inland.
     p = sh.orient_polygons(sh.segmentize(p, spacing))
     rings = [np.asarray(r.coords)[:-1] for r in [p.exterior, *p.interiors]]
+    # Closer together where the banks drop.
+    rings = [np.vstack([np.linspace(a, b, max(1, math.ceil(math.dist(a, b)/.0016)) if near else 1, endpoint=False)
+                        for a, b, near in zip(r, np.roll(r, -1, axis=0), sh.contains_xy(around, *r.T))]) for r in rings]
     segments, edges = [], []
     for ring in rings:
         start = len(segments)
@@ -266,7 +282,7 @@ def surface(p):
             z[indices] = level
             for face in faces[sh.contains_xy(sh.Polygon(hole), *centers)]:
                 lakes.append([[*xy[i], level] for i in face])
-    xyz = np.column_stack((xy, .0015+z))
+    xyz = np.column_stack((xy, .0015+z-dip(xy)))
     mid = xy[top].mean(axis=1).T
     zone = np.select([sh.contains_xy(region, *mid) for region in (roads, green, city)],
                      [3, 1, 2], 0)

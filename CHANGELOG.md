@@ -325,6 +325,12 @@ shipped alongside.
   with booms out over the water, and yards of stacked containers. USS Hornet
   lies on the right side of its pier with its bow to the shore, and has an
   angled flight deck, an island with its mast and radars, and aircraft.
+- The water shuttle's two docks on the 3D map look like the real ones up close.
+  Alameda Landing has its long, low float, its gangway beside the wharf, and
+  the waterfront park with its stage, trellises, palms and playground. Jack
+  London Square has the shuttle's own float, the ferry dock, the marina, the
+  lawn, the hotel, the old tug and USS Potomac. The shuttle lies against its
+  float, and the shore between the docks is the real one.
 - The special event docks at Oracle Park and Pier 48 on the 3D Bay look like
   the real ones: two small floats off the promenade behind the breakwater, and
   a long float in the slip south of the pier, each with a ramp. A boat at one

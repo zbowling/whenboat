@@ -214,7 +214,7 @@ For the web, run `make dev` and open Live boats.
 
 ## Limits and tests
 
-- `bay.glb` is 22.5 MB, 5.0 MB gzipped. Its four layers have about 463,000
+- `bay.glb` is 24.8 MB, 5.5 MB gzipped. Its four layers have about 502,000
   triangles. Phones draw all of it when zoomed in, so keep a landmark to a few
   thousand triangles.
 - `BayTests.swift` and `BaySceneTest.kt` pin the vertex and index counts of the
@@ -292,6 +292,7 @@ Sizes are the real ones, from OpenStreetMap, read on 2026-12-26, unless marked.
 | Conservatory of Flowers | 75 × 36 m | 15 m | To scale |
 | Chase Center | 155 m | 38 m | To scale |
 | Oakland Arena | 131 m | 38 m | To scale |
+| The water shuttle's two docks | Floats 60 m and 28.5 m long (from aerial photographs) | Low | Floats, gangways, tugs and boats on the docks' 1.35 scale; the wharf, park, hotel and other buildings to scale |
 | Tribune Tower | 32 × 28 m | 93 m | To scale |
 | Sutro Tower | About 46 m (estimate) | 298 m (estimate) | Needs a source for its size |
 | Airport control towers | About 20 m (estimate) | Not measured | Need a source for their size |

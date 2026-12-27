@@ -633,8 +633,8 @@ class BaySceneTest {
                     BayMesh.read(it.readBytes())!!
             }
         assertEquals(listOf("bay", "blocks", "buildings", "trees"), read.getValue("bay").map { it.name })
-        assertEquals(192_128 * BayMesh.FLOATS_PER_VERTEX, read.getValue("bay")[0].vertices.size)
-        assertEquals(414_915, read.getValue("bay")[0].indices.size)
+        assertEquals(204_517 * BayMesh.FLOATS_PER_VERTEX, read.getValue("bay")[0].vertices.size)
+        assertEquals(435_285, read.getValue("bay")[0].indices.size)
         // The land's normals and colors are packed. They come back as unit vectors and fractions.
         for (part in read.getValue("bay")) {
             val v = part.vertices
