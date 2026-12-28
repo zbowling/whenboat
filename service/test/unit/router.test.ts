@@ -352,6 +352,14 @@ describe("the router's deployment", () => {
     expect(c.env.production!.observability).toEqual({ enabled: false });
   });
 
+  it("is bound to the staging API only", () => {
+    const api = jsonc("wrangler.api.jsonc");
+    const router = jsonc("wrangler.router.jsonc");
+    expect(api.env.staging!.services).toEqual([{ binding: "ROUTER", service: router.env.staging!.name }]);
+    expect(api.env.production!.services).toBeUndefined();
+    expect((api.env.staging!.previews as Record<string, unknown>).services).toBeUndefined();
+  });
+
   it("builds the image for the box the API covers", () => {
     const [w, s, e, n] = ROUTER_BBOX.sfbay!;
     expect(text("router/Dockerfile")).toContain(`ARG BBOX=${[w, s, e, n].join(",")}\n`);

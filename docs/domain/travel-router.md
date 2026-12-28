@@ -91,4 +91,5 @@ walk. Results: [testing.md](../testing.md#service).
 ## Turning it on
 
 Deploying is the owner's step ([operations.md](../operations.md#the-router)).
-Until the API has its `ROUTER` binding, `/travel` answers `404`.
+Staging's API has the `ROUTER` binding; production's and the pull request
+previews' have none, so `/travel` answers `404` there.

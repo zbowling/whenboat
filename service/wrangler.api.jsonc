@@ -52,6 +52,9 @@
       "durable_objects": {
         "bindings": [{ "name": "VESSELS", "class_name": "VesselPoller", "script_name": "whenboat-ingest-staging" }],
       },
+      // `/travel` asks the router Worker (wrangler.router.jsonc), which must be
+      // deployed first. Without the binding `/travel` answers 404.
+      "services": [{ "binding": "ROUTER", "service": "whenboat-router-staging" }],
       // USAGE: feature counts by day (src/lib/usage.ts), read by the admin API.
       "analytics_engine_datasets": [
         { "binding": "TELEMETRY", "dataset": "whenboat_telemetry_staging" },
