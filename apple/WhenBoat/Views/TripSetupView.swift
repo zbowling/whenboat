@@ -40,6 +40,7 @@ struct TripSetupView: View {
         }
         .wbArrives(model.setupStage)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .fillsTopBand()
         .background(WB.bg.ignoresSafeArea())
         .tint(WB.accent)
     }
@@ -84,7 +85,7 @@ struct TripSetupView: View {
                 if large { pickMyself.padding(.top, 16).padding(.bottom, 8) }
             }
             .padding(.horizontal, WB.Metric.gutter)
-            .padding(.top, 8)
+            .modifier(MastheadTop(otherwise: 8))
             .frame(maxWidth: 520, alignment: .leading)
             .frame(maxWidth: .infinity)
         }
@@ -143,7 +144,7 @@ struct TripSetupView: View {
             Spacer()
         }
         .padding(.horizontal, WB.Metric.gutter)
-        .padding(.top, 8)
+        .modifier(MastheadTop(otherwise: 8))
         .frame(maxWidth: 520, alignment: .leading)
     }
 
@@ -192,7 +193,7 @@ struct TripSetupView: View {
                     .padding(.top, 14)
             }
             .padding(.horizontal, WB.Metric.gutter)
-            .padding(.top, 8)
+            .modifier(MastheadTop(otherwise: 8))
             .padding(.bottom, 24)
             .frame(maxWidth: 520, alignment: .leading)
             .frame(maxWidth: .infinity)
