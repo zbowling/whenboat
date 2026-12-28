@@ -11,7 +11,7 @@ on:
       - "service/**"
       - ".github/workflows/flows.yml"
   push:
-    branches: [main]
+    branches: [main, "release/**"]
     paths:
       - "docs/**"
       - "web/**"
@@ -23,8 +23,9 @@ on:
 permissions:
   contents: read
 
+# As in apple.yml: a newer push replaces only a pull request's run.
 concurrency:
-  group: flows-${{ github.ref }}
+  group: flows-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
   cancel-in-progress: true
 
 jobs:

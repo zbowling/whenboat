@@ -45,7 +45,14 @@ skill. Related pages, not repeated here:
 
 1. Everything for the build is merged to `main`, verified
    ([whenboat-verify](../../.agents/skills/whenboat-verify/SKILL.md)) and
-   pushed.
+   pushed. When `main` holds work for a later version, release from a
+   `release/<version>` branch instead: cut it from the last release's
+   commit and cherry-pick the fixes from `main`. If that commit's
+   workflows lack the `release/**` triggers, also cherry-pick the commit
+   that added them, before the version bump. `apple`, `Android` and
+   `flows` run on its pushes and the scripts accept its commits. `web`,
+   `service` and the deploys run on `main` only, and so does the
+   [tagged release](ci-release.md).
 2. GitHub Actions is green on that exact commit: every workflow that ran,
    `apple` for an Apple build and `Android` for a Play build. The scripts
    check this and refuse to upload otherwise. Both workflows are
@@ -70,13 +77,12 @@ Before picking them, read the Android row of
 `versionCode` Play has seen when `main` is behind it.
 Commit `apple/project.yml`, `apple/WhenBoat.xcodeproj/project.pbxproj` and
 `android/app/build.gradle.kts` together, never the
-`WhenBoatWatch.xcscheme` churn. With the owner's go-ahead, push `main` with
-the bump as the last commit of the push, so `apple` and `Android` run on
-exactly that commit, and wait for CI. A newer push to `main` cancels a
-running `Android`: when the newer run has finished, `gh run rerun <id>` the
-cancelled one. It never cancels a running `apple`. `gh workflow run apple.yml`
-runs on the head of `main`, so if `main` has moved on, rerun the release
-commit's own run instead.
+`WhenBoatWatch.xcscheme` churn. With the owner's go-ahead, push `main` (or
+the release branch) with the bump as the last commit of the push, so `apple`
+and `Android` run on exactly that commit, and wait for CI. A newer push
+doesn't cancel their runs. `gh workflow run apple.yml` runs on the head of
+`main`, so if `main` has moved on, rerun the release commit's own run
+instead (`gh run rerun <id>`).
 
 ## 3. Apple: archive and upload
 
