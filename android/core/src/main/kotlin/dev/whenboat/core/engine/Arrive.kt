@@ -10,6 +10,9 @@ import dev.whenboat.core.model.DepartureBoard
 import dev.whenboat.core.model.TravelTable
 import java.time.Duration
 import java.time.Instant
+import java.time.LocalDate
+import java.time.LocalTime
+import java.time.ZonedDateTime
 
 object ArriveTuning {
     /** Fewer minutes to spare than this is [ArriveKind.Tight]. */
@@ -79,10 +82,12 @@ data class Arrive(
     val thereAt: Instant?,
     /** `There about 8:52 · 8 min early` */
     val there: Spoken?,
-    /** `Miss it and you're there about 9:17`; null when no later boat that day has an arrival time. */
+    /** `Miss it and you're there about 9:17`; null when the very next boat isn't that day's or has no arrival time. */
     val next: Spoken?,
     val problem: ArriveProblem?,
-    /** The boats of that day still in port that the rider can take, in board order. */
+    /** Every boat of that day still in port, in board order: the table. One without an entry in [rows] keeps its usual words. */
+    val listed: List<String>,
+    /** Those the rider can take whose arrival is known. */
     val rows: List<ArriveRow>,
 )
 
@@ -195,7 +200,7 @@ fun arriveByLabel(
 
 /**
  * The next time the terminal's clock reads [hour]:[minute], after [now]: what
- * a rider means by a time with no date.
+ * a rider means by a time with no date. A repeated hour counts both times.
  * Flow: docs/flows/arrive-by.md#set-the-time
  */
 fun nextTimeOfDay(
@@ -205,7 +210,23 @@ fun nextTimeOfDay(
     timeZone: String,
 ): Instant {
     val today = localDate(now, timeZone)
-    return zonedInstant(today, hour, minute, timeZone).takeIf { it > now } ?: zonedInstant(addDays(today, 1), hour, minute, timeZone)
+    return zonedInstant(today, hour, minute, timeZone).takeIf { it > now }
+        ?: repeatedInstant(today, hour, minute, timeZone)?.takeIf { it > now }
+        ?: zonedInstant(addDays(today, 1), hour, minute, timeZone)
+}
+
+/** The same time's second instant where the clocks go back over it (01:30 on that night), else null. */
+private fun repeatedInstant(
+    date: String,
+    hour: Int,
+    minute: Int,
+    timeZone: String,
+): Instant? {
+    val first = ZonedDateTime.of(LocalDate.parse(date), LocalTime.of(hour, minute), zone(timeZone))
+    return first
+        .withLaterOffsetAtOverlap()
+        .toInstant()
+        .takeIf { it > first.toInstant() }
 }
 
 /** The latest boat to leave; of two that leave together, the one that gets there first. */
@@ -302,7 +323,7 @@ private fun whyNot(
     val covered = board.dates.firstOrNull { it.date == day }?.status in setOf(DateStatus.Service, DateStatus.NoService)
     return when {
         boats.all.any { it.e.sailing.suspension != null && it.spare >= 0 && it.e.retainUntil > now } -> ArriveReason.MayNotRun to null
-        last != null && last.e.retainUntil <= now && last.e.scheduled >= arriveBy.setAt -> ArriveReason.Left to last
+        last != null && last.e.retainUntil <= now && last.e.retainUntil > arriveBy.setAt -> ArriveReason.Left to last
         last != null -> ArriveReason.TooLate to null
         boats.chosen == null && !covered -> ArriveReason.NoTimetable to null
         else -> ArriveReason.NoBoat to null
@@ -335,10 +356,10 @@ fun computeArriving(
 
     val tz = board.timeZone
     val day = BoatDay(arriveBy.at, tz)
-    val all = timed(board, now, plan, here, base.atTerminal).filter { it.scheduled in day }.mapNotNull { candidate(it, arriveBy) }
+    val ofDay = timed(board, now, plan, here, base.atTerminal).filter { it.scheduled in day }
     val boats =
         Boats(
-            all,
+            ofDay.mapNotNull { candidate(it, arriveBy) },
             now,
             base.rows
                 .filter { it.kind == RowKind.CantMakeIt }
@@ -363,6 +384,7 @@ fun computeArriving(
             next = subject?.let { s -> boats[shown.next?.sailingId]?.let { words.next(s, it) } },
             problem = why?.let { (reason, gone) -> problemOf(words, reason, gone, boats.soonest, arriveBy.at) },
             // Flow: docs/flows/arrive-by.md#list-when-each-boat-gets-there
+            listed = ofDay.filter { it.retainUntil > now }.map { it.sailing.id },
             rows = boats.shown.map(words::row),
         ),
     )

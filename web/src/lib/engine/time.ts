@@ -112,6 +112,15 @@ export function zonedInstant(date: string, hour: number, minute: number, timeZon
   return early;
 }
 
+/** The same time's second instant in a DST overlap (01:30 on the night clocks go back), else null. */
+export function repeatedInstant(date: string, hour: number, minute: number, timeZone: string): number | null {
+  const DAY = 86_400_000;
+  const first = zonedInstant(date, hour, minute, timeZone);
+  const offset = (ms: number) => wallAsUtc(ms, timeZone) - ms;
+  const second = first + offset(first) - offset(first + DAY);
+  return second > first && wallAsUtc(second, timeZone) === wallAsUtc(first, timeZone) ? second : null;
+}
+
 /** "5:20" / "17:20" — compact, no day period (main screen). */
 export function clockTime(ms: number, timeZone: string, clock: "h12" | "h24"): string {
   const p = localParts(ms, timeZone);

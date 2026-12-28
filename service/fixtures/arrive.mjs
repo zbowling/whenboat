@@ -47,6 +47,10 @@ export function arriveFixtures({ at, MON, TUE, id }) {
   const SET = at(MON, "16:48");
   const evening = (time, extra = {}) => ({ at: at(MON, time), setAt: SET, afterMinutes: 12, ...extra });
 
+  /** The table's boats, in board order. */
+  const listed = (trips, date = MON) => trips.map((trip) => boat(trip, date));
+  const EVENING = ["T1720", "T1805", "T1900", "T2010"];
+
   const cases = [
     {
       id: "the-latest-boat-that-gets-there",
@@ -68,6 +72,7 @@ export function arriveFixtures({ at, MON, TUE, id }) {
           row("T1900", "7:37", "19:37", "37 min late", "37 minutes late", "late"),
           row("T2010", "8:47", "20:47", "1 hr 47 min late", "1 hour 47 minutes late", "late"),
         ],
+        listed: listed(EVENING),
         answer: {
           state: "leave",
           primary: boat("T1805"),
@@ -196,6 +201,30 @@ export function arriveFixtures({ at, MON, TUE, id }) {
       },
     },
     {
+      id: "a-delayed-boat-that-left-since",
+      note: "The 4:35 was still in port, 20 minutes late, when the rider set 5:45 at 4:48. It left at 4:55, so at 5:00 they may be on it.",
+      scenario: "evening-12-min",
+      now: at(MON, "17:00"),
+      sailings: {
+        [boat("T1635")]: { predictedDeparture: at(MON, "16:55"), predictionObservedAt: at(MON, "16:54") },
+      },
+      arriveBy: evening("17:45"),
+      expect: {
+        by: by("5:45", "17:45"),
+        kind: "late",
+        reason: "left",
+        sailingId: boat("T1720"),
+        thereAt: at(MON, "17:57"),
+        there: there("5:57", "17:57", "12 min late", "12 minutes late"),
+        next: then("6:05", "18:05", "6:42", "18:42"),
+        problem: {
+          title: line((t) => `The last boat that gets there by ${t} has left`, "5:45", "17:45"),
+          aboard: line((t) => `If you're on it, you're there about ${t}`, "5:32", "17:32"),
+          soonest: soonest("5:57", "17:57", "12 min late", "12 minutes late"),
+        },
+      },
+    },
+    {
       id: "no-boat-that-early",
       note: "5:05: even the 4:35, the day's first boat here, is there at 5:12.",
       scenario: "evening-12-min",
@@ -235,7 +264,7 @@ export function arriveFixtures({ at, MON, TUE, id }) {
     },
     {
       id: "in-port-but-out-of-reach",
-      note: "The rider can't walk to the 5:20 in time, so it isn't the answer, although it hasn't left.",
+      note: "The rider can't walk to the 5:20 in time, so it isn't the answer, although it hasn't left. The table still lists it, with no arrival.",
       scenario: "here-cannot",
       arriveBy: evening("18:05"),
       expect: {
@@ -251,6 +280,7 @@ export function arriveFixtures({ at, MON, TUE, id }) {
           aboard: null,
           soonest: soonest("6:42", "18:42", "37 min late", "37 minutes late"),
         },
+        listed: listed(EVENING),
         rows: [
           row("T1805", "6:42", "18:42", "37 min late", "37 minutes late", "late"),
           row("T1900", "7:37", "19:37", "1 hr 32 min late", "1 hour 32 minutes late", "late"),
@@ -293,6 +323,7 @@ export function arriveFixtures({ at, MON, TUE, id }) {
         there: there("5:57", "17:57", "1 hr 3 min early", "1 hour 3 minutes early"),
         next: miss("7:37", "19:37"),
         problem: null,
+        listed: listed(EVENING),
         rows: [
           row("T1720", "5:57", "17:57", "1 hr 3 min early", "1 hour 3 minutes early", "early"),
           row("T1900", "7:37", "19:37", "37 min late", "37 minutes late", "late"),
@@ -302,7 +333,7 @@ export function arriveFixtures({ at, MON, TUE, id }) {
     },
     {
       id: "a-suspended-boat-is-not-promised",
-      note: "The operator's alert suspends the 5:20, the only boat left that would make 6:05.",
+      note: "The operator's alert suspends the 5:20, the only boat left that would make 6:05. The table lists it, with no arrival.",
       scenario: "evening-12-min",
       sailings: { [boat("T1720")]: { suspension: { state: "suspended", service: "ferry" } } },
       arriveBy: evening("18:05"),
@@ -319,11 +350,17 @@ export function arriveFixtures({ at, MON, TUE, id }) {
           aboard: null,
           soonest: soonest("6:42", "18:42", "37 min late", "37 minutes late"),
         },
+        listed: listed(EVENING),
+        rows: [
+          row("T1805", "6:42", "18:42", "37 min late", "37 minutes late", "late"),
+          row("T1900", "7:37", "19:37", "1 hr 32 min late", "1 hour 32 minutes late", "late"),
+          row("T2010", "8:47", "20:47", "2 hr 42 min late", "2 hours 42 minutes late", "late"),
+        ],
       },
     },
     {
       id: "no-arrival-time-in-the-timetable",
-      note: "The timetable gives no arrival for the 6:05, so nothing is said about when it gets there.",
+      note: "The timetable gives no arrival for the 6:05, so nothing is said about when it gets there. It is the next boat, so there is no next line, although the 7:00 after it has an arrival. The table lists it, with no arrival.",
       scenario: "evening-12-min",
       sailings: { [boat("T1805")]: { scheduledArrival: null } },
       arriveBy: evening("19:00"),
@@ -336,6 +373,12 @@ export function arriveFixtures({ at, MON, TUE, id }) {
         there: there("5:57", "17:57", "1 hr 3 min early", "1 hour 3 minutes early"),
         next: null,
         problem: null,
+        listed: listed(EVENING),
+        rows: [
+          row("T1720", "5:57", "17:57", "1 hr 3 min early", "1 hour 3 minutes early", "early"),
+          row("T1900", "7:37", "19:37", "37 min late", "37 minutes late", "late"),
+          row("T2010", "8:47", "20:47", "1 hr 47 min late", "1 hour 47 minutes late", "late"),
+        ],
       },
     },
     {
@@ -352,6 +395,7 @@ export function arriveFixtures({ at, MON, TUE, id }) {
         there: there("7:47", "07:47", "13 min early", "13 minutes early", "AM"),
         next: miss("9:17", "09:17", "AM"),
         problem: null,
+        listed: listed(["T0710", "T0840"], TUE),
         rows: [
           row("T0710", "7:47", "07:47", "13 min early", "13 minutes early", "early", "AM", TUE),
           row("T0840", "9:17", "09:17", "1 hr 17 min late", "1 hour 17 minutes late", "late", "AM", TUE),
@@ -398,6 +442,7 @@ export function arriveFixtures({ at, MON, TUE, id }) {
           aboard: null,
           soonest: null,
         },
+        listed: listed(["T0710", "T0840"], TUE),
         rows: [],
         answer: {
           state: "leave",
@@ -426,6 +471,7 @@ export function arriveFixtures({ at, MON, TUE, id }) {
           aboard: null,
           soonest: null,
         },
+        listed: [],
         rows: [],
       },
     },
@@ -568,7 +614,7 @@ export function arriveFixtures({ at, MON, TUE, id }) {
 
   return {
     description:
-      "computeArriving({ …computeAnswer's inputs, arriveBy: { at, setAt, afterMinutes } }) → { answer, arrive } (docs/domain/arrive-by.md). Each case is the scenario's board, plan, here and deviceTimeZone at `now` (the scenario's own when absent); `sailings` patches sailings by id, `drop` removes them, `dates` replaces a date's status, `picked` is a sailing the rider tapped, `lang` the language (en when absent). expect null: arrive is null and the answer is the one without a time. `answer` pins the answer's state, primary and headline where given; when expect.sailingId isn't null the answer's primary is always that sailing. `rows` lists every row in order: absent, unchecked. `minutes`: placeMinutes(table, terminal, mode, point, leg, pace, parking) against travel/cases.json's tables → { minutes } or { off }. `origin`: a scenario's answer with `plan.origin` true (the rider leaves from a place they set).",
+      "computeArriving({ …computeAnswer's inputs, arriveBy: { at, setAt, afterMinutes } }) → { answer, arrive } (docs/domain/arrive-by.md). Each case is the scenario's board, plan, here and deviceTimeZone at `now` (the scenario's own when absent); `sailings` patches sailings by id, `drop` removes them, `dates` replaces a date's status, `picked` is a sailing the rider tapped, `lang` the language (en when absent). expect null: arrive is null and the answer is the one without a time. `answer` pins the answer's state, primary and headline where given; when expect.sailingId isn't null the answer's primary is always that sailing. `listed` is every boat of the time's day still in port, in board order: the table's boats. `rows` lists those the rider can take whose arrival is known, in order. Either absent: unchecked. `minutes`: placeMinutes(table, terminal, mode, point, leg, pace, parking) against travel/cases.json's tables → { minutes } or { off }. `origin`: a scenario's answer with `plan.origin` true (the rider leaves from a place they set).",
     cases,
     minutes: {
       description:
@@ -718,7 +764,7 @@ export function arriveFixtures({ at, MON, TUE, id }) {
     },
     nextTime: {
       description:
-        "nextTimeOfDay(hour, minute, now, timeZone): the next time the terminal's clock reads it, after now. Pacific.",
+        "nextTimeOfDay(hour, minute, now, timeZone): the next time the terminal's clock reads it, after now, whichever of a repeated hour's two that is. Pacific.",
       cases: [
         { id: "later-today", now: SET, time: "19:00", expect: at(MON, "19:00") },
         { id: "tomorrow", now: SET, time: "09:00", expect: at(TUE, "09:00") },
@@ -728,6 +774,25 @@ export function arriveFixtures({ at, MON, TUE, id }) {
           now: "2027-03-13T20:00:00-08:00",
           time: "09:00",
           expect: "2027-03-14T09:00:00-07:00",
+        },
+        {
+          id: "the-repeated-hour-again",
+          now: "2027-11-07T01:45:00-07:00",
+          time: "01:30",
+          expect: "2027-11-07T01:30:00-08:00",
+          note: "Clocks go back at 2:00 AM: 1:30 has passed once and comes again in 45 minutes.",
+        },
+        {
+          id: "the-repeated-hour-first",
+          now: "2027-11-07T00:45:00-07:00",
+          time: "01:30",
+          expect: "2027-11-07T01:30:00-07:00",
+        },
+        {
+          id: "past-both-repeats",
+          now: "2027-11-07T01:30:00-08:00",
+          time: "01:30",
+          expect: "2027-11-08T01:30:00-08:00",
         },
       ],
     },

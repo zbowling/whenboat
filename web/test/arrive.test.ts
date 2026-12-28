@@ -2,6 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { computeAnswer } from "../src/lib/engine/answer";
 import { arriveEnds, computeArriving, nextTimeOfDay, placeMinutes } from "../src/lib/engine/arrive";
+import { arrivingRows, rowsFor } from "../src/lib/client/model";
 import { parseInstant } from "../src/lib/engine/time";
 import type { Here } from "../src/lib/engine/travel";
 import { loadJSON, scenarioPlan } from "./fixtures";
@@ -51,7 +52,7 @@ describe("arrive by a time", () => {
           return;
         }
         const words = (w: Json) => w && w[clock];
-        expect({ ...arrive, rows: null }).toEqual({
+        expect({ ...arrive, rows: null, listed: null }).toEqual({
           by: words(e.by),
           kind: e.kind,
           reason: e.reason,
@@ -65,7 +66,9 @@ describe("arrive by a time", () => {
             soonest: words(e.problem.soonest),
           },
           rows: null,
+          listed: null,
         });
+        if (e.listed) expect(arrive!.listed).toEqual(e.listed);
         if (e.rows)
           expect(arrive!.rows).toEqual(
             e.rows.map((r: Json) => ({ ...r, time: r.time[clock], spoken: r.spoken[clock] })),
@@ -79,6 +82,35 @@ describe("arrive by a time", () => {
       });
     }
   }
+});
+
+describe("the table with a time set", () => {
+  const tableOf = (id: string, answered?: string) => {
+    const c = doc.cases.find((x: Json) => x.id === id);
+    const sc = loadJSON<Json>(`scenarios/${c.scenario}.json`);
+    const now = parseInstant(sc.now);
+    const plan = scenarioPlan(sc);
+    const args = { board: boardOf(c, sc), now, plan, deviceTimeZone: sc.deviceTimeZone, clock: "h12" as const };
+    const { at, setAt, afterMinutes } = c.arriveBy;
+    const { answer, arrive } = computeArriving({
+      ...args,
+      arriveBy: { at: parseInstant(at), setAt: parseInstant(setAt), afterMinutes },
+    });
+    const rows = arrivingRows(rowsFor(args.board, now, plan, "h12", answer), arrive!, answered ?? arrive!.sailingId);
+    return rows.map((r) => ({ dep: r.dep, arrives: r.cells.arrives?.time ?? r.arrival ?? r.spoken.arrival }));
+  };
+  it("keeps a boat with no arrival time", () => {
+    expect(tableOf("no-arrival-time-in-the-timetable").map((r) => r.dep)).toEqual(["5:20", "6:05", "7:00", "8:10"]);
+  });
+  it("starts one boat before a tapped boat with no arrival time", () => {
+    const id = "fx:2026-12-07:T1900:sf-ferry-building:alameda-seaplane";
+    expect(tableOf("no-arrival-time-in-the-timetable", id).map((r) => r.dep)).toEqual(["6:05", "7:00", "8:10"]);
+  });
+  it("shows no arrival for a suspended boat", () => {
+    const rows = tableOf("a-suspended-boat-is-not-promised");
+    expect(rows[0]).toEqual({ dep: "5:20", arrives: null });
+    expect(rows[1]?.arrives).toBe("6:30");
+  });
 });
 
 describe("minutes to and from a place", () => {

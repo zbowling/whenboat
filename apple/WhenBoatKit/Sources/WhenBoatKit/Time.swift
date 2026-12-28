@@ -95,6 +95,16 @@ public enum WBTime {
         return calendar(zone).date(from: comps)!
     }
 
+    /// The same time's second instant where the clocks go back over it (01:30 on that night), else nil.
+    static func repeated(date: String, hour: Int, minute: Int, zone: String) -> Date? {
+        let first = instant(date: date, hour: hour, minute: minute, zone: zone)
+        let tz = calendar(zone).timeZone
+        guard let change = tz.nextDaylightSavingTimeTransition(after: first) else { return nil }
+        let back = tz.secondsFromGMT(for: first) - tz.secondsFromGMT(for: change)
+        let second = first.addingTimeInterval(Double(back))
+        return back > 0 && second >= change ? second : nil
+    }
+
     /// The next terminal-local midnight after `date`: 00:00 on the following local day.
     /// "Today" changes there, so every surface that can't tick refreshes at it.
     public static func nextMidnight(after date: Date, _ zone: String) -> Date {

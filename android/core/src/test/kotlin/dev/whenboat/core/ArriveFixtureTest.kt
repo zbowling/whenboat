@@ -86,6 +86,7 @@ class ArriveFixtureTest {
         assertEquals(words(p?.get("title"), clock), a.problem?.title, "$name title")
         assertEquals(words(p?.get("aboard"), clock), a.problem?.aboard, "$name aboard")
         assertEquals(words(p?.get("soonest"), clock), a.problem?.soonest, "$name soonest")
+        e["listed"]?.jsonArray?.let { listed -> assertEquals(listed.map { it.str }, a.listed, "$name listed") }
         e["rows"]?.jsonArray?.map { it.jsonObject }?.let { rows ->
             assertEquals(
                 rows.map { r ->
