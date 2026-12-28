@@ -115,7 +115,7 @@ function OneRouter({ router, dates }: { router: Router; dates: string[] }) {
           { name: "Starts", counts: container.starts },
           { name: "Failed starts", counts: container.failedStarts },
           { name: "Minutes running", counts: container.runningMs.map((ms) => Math.round(ms / 60_000)) },
-          { name: "Memory, MB", counts: memory.map((bytes) => Math.round(bytes / 1_048_576)) },
+          { name: "Memory, MB", counts: container.peakMemoryBytes.map((b) => b && Math.round(b / 1_048_576)) },
         ]}
       />
     </div>

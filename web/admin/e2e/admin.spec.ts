@@ -106,6 +106,8 @@ test("travel times show what was asked, how fast, and the container", async ({ p
   await expect(page.getByText(/of 1,024 MB/)).toBeVisible();
   await page.getByText("Show the numbers").click();
   await expect(page.getByRole("columnheader", { name: "Minutes running" })).toBeVisible();
+  await expect(page.getByRole("cell", { name: "Not read" }).first()).toBeVisible();
+  await expect(page.getByRole("cell", { name: "0", exact: true }).last()).toBeVisible();
 });
 
 test("someone signed out sees only the way in", async ({ page }) => {

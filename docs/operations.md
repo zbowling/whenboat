@@ -199,7 +199,7 @@ The container is a `basic` instance (a quarter of a vCPU, 1 GiB of memory, 4 GB 
 
 The router and API Workers count its use in the dataset `whenboat_router_<environment>` (`ROUTER_USE`), which the admin API reads for each router in the push Worker's `ROUTER_DATASETS`. After deploying a router to another environment, give its API the `ROUTER_USE` binding and add its dataset to `ROUTER_DATASETS`. Production's admin API reads staging's router this way. Cloudflare creates a dataset on its first count, and until then `GET /admin/v1/router` answers 503: deploy the router and the API, ask one question, then deploy the push Worker.
 
-To take a newer map, set `MAP_DATE` in `router/Dockerfile` to today and deploy the router again: with the date unchanged, Docker can reuse the map it downloaded before. To turn it off, remove the API's binding and deploy the API.
+To take a newer map, set `MAP_DATE` in `router/Dockerfile` to today and deploy the router again: with the date unchanged, Docker can reuse the map it downloaded before. To turn it off, remove the API's `ROUTER` and `ROUTER_USE` bindings and the environment's entry in every `ROUTER_DATASETS`, then deploy the API and the push Worker.
 
 ## Sharing totals
 
