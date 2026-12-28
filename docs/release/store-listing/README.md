@@ -5,10 +5,10 @@ speaker's pass: see [Native review](#native-review). Each store write needs
 the owner's go-ahead.
 
 These files hold the listing text for **WhenBoat** (iPhone, iPad, Apple
-Watch and Mac) and **Woodstock by WhenBoat** (iPhone, iPad): 1.3 on the App
-Store, 1.2 on Google Play. Each file's `version` says which.
+Watch, Mac and Android) and **Woodstock by WhenBoat** (iPhone, iPad and
+Android). Each file's `version` says which release it describes.
 
-The App Store text names what 1.3 adds:
+The text names what 1.3 adds:
 
 - **the 3D map**: dawn, daylight, dusk and night, and a map that follows
   the picked boat. The Mac copy says it needs Apple silicon;
@@ -20,19 +20,11 @@ The App Store text names what 1.3 adds:
   location, a rough distance to the terminal. So the copy says "Nothing
   shared unless you choose to", and no longer "no analytics".
 
-The Google Play text names what 1.2 adds:
+The Google Play text is the App Store text with Android's own surfaces: the
+countdown in notifications, the home screen widget, the Quick Settings tile
+and app shortcuts. Its release notes are shorter, to fit 500 characters.
 
-- **Live boats**: where San Francisco Bay Ferry's boats are now, on a 3D map
-  and in a list (Woodstock: the shuttle and its two docks). The copy says
-  the positions never change a leave time, and that the app doesn't know
-  about delays;
-- **the headline**: `Leave here in 12 min`, in each language's own words;
-- **the timetable as a table**, and a later ferry shown in the main panel;
-- **On my way** under the countdown (WhenBoat on iPhone, iPad and Android);
-- **Custom time** in place of a bus icon in the ways of getting there. The
-  copy never says `Walk or drive`: the check rejects it in every language;
-- **leave alerts** that ring 5 minutes before the leave time;
-- the watch countdown, and Settings as a tab.
+The copy never says `Walk or drive`: the check rejects it in every language.
 
 Every WhenBoat description's "Which ferries" names all four operators, and
 so does the not-affiliated line. Woodstock's copy names San Francisco Bay
