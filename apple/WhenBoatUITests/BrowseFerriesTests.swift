@@ -25,6 +25,7 @@ final class BrowseFerriesTests: XCTestCase {
         row(app, "6:05 PM ferry").tap()
         expect(app, "Leave here in 57 minutes. Leave by 5:45 PM for the 6:05 PM ferry.")
         XCTAssertFalse(app.buttons["Close"].exists, "no reminder sheet")
+        expectWayBack(app, "Show 5:20 PM ferry")
         attach(app, "browse-later-ferry")
 
         // The boat already shown stays there: no reminder sheet.
@@ -93,6 +94,7 @@ final class BrowseFerriesTests: XCTestCase {
             XCTAssertTrue(button.waitForExistence(timeout: 10), "the 5:20 row")
             button.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
             XCTAssertTrue(app.buttons["back-to-next"].waitForExistence(timeout: 5), "the panel shows the 5:20")
+            expectWayBack(app, "Show 6:05 PM ferry")
             XCTAssertTrue(app.buttons["clock-on-my-way"].waitForExistence(timeout: 5), "On my way is for it")
             XCTAssertFalse(app.buttons["remind-me"].exists, "no leave time left to be reminded of")
             XCTAssertFalse(app.buttons["Done"].exists, "the timetable closes")
@@ -101,6 +103,17 @@ final class BrowseFerriesTests: XCTestCase {
             app.buttons["back-to-next"].tap()
             XCTAssertTrue(answer.firstMatch.waitForExistence(timeout: 5), "the 6:05 again")
         }
+    }
+
+    /// 7:55 PM: the 8:10, the day's last boat, is still in port past its leave
+    /// time. With its row tapped, there is no other boat to leave for, so no link.
+    func testTheLastBoatHasNoWayBack() throws {
+        let app = launch(["-WBFixedNow", "2026-12-07T19:55:00-08:00"])
+        row(app, "8:10 PM ferry").tap()
+        expect(app, "Leave now.")
+        XCTAssertTrue(app.buttons["clock-on-my-way"].waitForExistence(timeout: 5), "On my way is for it")
+        XCTAssertFalse(app.buttons["back-to-next"].exists, "no other boat to leave for")
+        attach(app, "last-boat-past-leave-time")
     }
 
     func testOnMyWayFollowsThePickedFerry() throws {
@@ -137,7 +150,7 @@ final class BrowseFerriesTests: XCTestCase {
         XCTAssertFalse(app.buttons["back-to-next"].exists)
         row(app, "6:05 PM ferry").tap()
         expect(app, "Departs in 1 hour 17 minutes.")
-        XCTAssertTrue(app.buttons["back-to-next"].waitForExistence(timeout: 5))
+        expectWayBack(app, "Show 5:20 PM ferry")
         XCTAssertFalse(app.buttons["Close"].exists, "no reminder sheet")
         XCTAssertFalse(app.buttons["Remind me to leave"].exists, "no reminder link")
         attach(app, "browse-at-terminal")
@@ -181,6 +194,12 @@ final class BrowseFerriesTests: XCTestCase {
         let el = app.collectionViews.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", text)).firstMatch
         XCTAssertTrue(el.waitForExistence(timeout: 10), "timetable row \(text)")
         return el
+    }
+
+    private func expectWayBack(_ app: XCUIApplication, _ label: String) {
+        let link = app.buttons["back-to-next"]
+        XCTAssertTrue(link.waitForExistence(timeout: 5), label)
+        XCTAssertEqual(link.label, label)
     }
 
     /// A sheet would be up within two seconds of the tap.
