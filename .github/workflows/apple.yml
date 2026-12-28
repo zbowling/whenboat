@@ -4,14 +4,15 @@ on:
   pull_request:
     paths: ["apple/**", "service/fixtures/**", ".github/workflows/apple.yml"]
   push:
-    branches: [main]
+    # release/**: a release cut from a branch needs its own green run.
+    branches: [main, "release/**"]
     paths: ["apple/**", "service/fixtures/**", ".github/workflows/apple.yml"]
   workflow_dispatch:
   # The release workflow runs this on the tagged commit before it builds.
   workflow_call:
 
-# A newer push replaces a pull request's run. Every commit on main keeps its
-# own: a release waits for the run on exactly its commit.
+# A newer push replaces a pull request's run. Every commit on main or a
+# release branch keeps its own: a release waits for the run on exactly its commit.
 concurrency:
   group: apple-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
   cancel-in-progress: true

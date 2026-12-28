@@ -44,14 +44,18 @@ out_dir() {
 }
 
 # require_clean_pushed <worktree>: no local changes or untracked files (ignored
-# files such as keystore.properties don't count), and HEAD is on origin/main.
+# files such as keystore.properties don't count), and HEAD is on origin/main
+# or on a release branch on origin (release/<version>).
 # ALLOW_UNPUSHED=1 skips the second check (not for store uploads).
 require_clean_pushed() {
   local wt=$1
   [ -z "$(git -C "$wt" status --porcelain)" ] || die "$wt has uncommitted changes or untracked files"
-  git -C "$wt" fetch -q origin main || die "git fetch origin main failed"
+  # --prune: a release branch deleted on origin no longer counts.
+  git -C "$wt" fetch -q --prune origin '+refs/heads/main:refs/remotes/origin/main' \
+    '+refs/heads/release/*:refs/remotes/origin/release/*' || die "git fetch origin failed"
   if [ "${ALLOW_UNPUSHED:-0}" != 1 ]; then
-    git -C "$wt" merge-base --is-ancestor HEAD origin/main || die "HEAD $(git -C "$wt" rev-parse --short HEAD) is not on origin/main: push main first"
+    [ -n "$(git -C "$wt" for-each-ref --contains HEAD refs/remotes/origin/main 'refs/remotes/origin/release/**')" ] \
+      || die "HEAD $(git -C "$wt" rev-parse --short HEAD) is not on origin/main or an origin/release branch: push it first"
   fi
 }
 

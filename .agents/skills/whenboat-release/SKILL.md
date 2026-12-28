@@ -34,7 +34,8 @@ worktree of the repo; `RELEASE_ENV=<file>` overrides. Check with
 ```bash
 S=.agents/skills/whenboat-release/scripts
 # 1. bump CURRENT_PROJECT_VERSION (apple/project.yml, then xcodegen) and versionCode;
-#    commit; with the owner's go-ahead push main with the bump as the head of its push
+#    commit; with the owner's go-ahead push main (or release/<version>, for a release
+#    without main's newer work) with the bump as the head of its push
 git worktree add --detach <scratch>/release-N <bump-sha>       # outside the repo, at the bump
 # 2. Apple: archive and check (CI must be green), then upload with the owner's OK
 $S/apple-upload.sh <scratch>/release-N N <scratch>/apple-N
@@ -110,7 +111,8 @@ issuer id, and the scripts refuse a folder inside a checkout.
 **CI gate.** The `apple` and `Android` workflows are path-filtered and run
 on the head commit of a push only. Push the bump as the last commit of its
 push and cut the release worktree at it, or the scripts stop with "no run
-of apple". A run cancelled by a newer push needs `gh run rerun <id>`.
+of apple". A newer push doesn't cancel these runs. On `main` it can still
+cancel `service` or `web`; rerun a cancelled one with `gh run rerun <id>`.
 
 ## What has been exercised
 
