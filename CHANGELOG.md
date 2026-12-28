@@ -467,7 +467,8 @@ Landing → Jack London Square`.
   iPad, Mac and Android, in WhenBoat and Woodstock.
 - On an iPhone Duo held open and upright, the top of `Next boat`, the map's
   buttons in Live boats and the first run's name sit beside the clock instead
-  of leaving an empty strip across the screen. In WhenBoat and Woodstock.
+  of leaving an empty strip across the screen, and `Next boat` no longer runs
+  past the screen's edges. In WhenBoat and Woodstock.
 - Woodstock's gray foredeck no longer flickers with yellow stripes on the 3D map.
   On iPhone, iPad, Mac, Android and the web board.
 - The line with your distance and travel time says `You · finding your
