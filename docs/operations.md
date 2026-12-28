@@ -187,6 +187,18 @@ The privacy manifests (`PrivacyInfo.xcprivacy`), both stores' privacy answers ([
 - **`held N pushes from one check`** in the log: more than 10 alerts appeared at once, which is usually a feed fault. They go out by themselves once a check finds 10 or fewer.
 - **`InvalidProviderToken`:** the key, its id or the team id is wrong, or the key is for the other APNs environment.
 
+## The router
+
+`whenboat-router` answers `/travel` ([domain/travel-router.md](domain/travel-router.md)): a Worker with no public address, whose Durable Object runs a Valhalla container. Config: `service/wrangler.router.jsonc`. It needs the Workers Paid plan (Containers) and Docker on the machine that deploys.
+
+1. Deploy the router: `npx wrangler deploy -c wrangler.router.jsonc --env staging`. Wrangler builds `router/Dockerfile` (it downloads Geofabrik's Northern California extract and builds the Bay's network) and pushes the image. To build from another extract, set `OSM_URL` in the image's `build_vars`.
+2. Bind it to the API: add `"services": [{ "binding": "ROUTER", "service": "whenboat-router-staging" }]` to the environment in `wrangler.api.jsonc` (and to `previews` for pull request previews), then deploy the API. Without the binding `/travel` answers 404.
+3. Check it: `curl "https://<api host>/v1/regions/sfbay/travel?terminal=sf-ferry-building&direction=to&point=37.7895,-122.3965"`. The first question after a stop waits for the container to start.
+
+The container is a `standard-1` instance (half a vCPU, 4 GiB of memory, 8 GB of disk), set in `src/router/index.ts`. It stops two minutes after its last question and is billed only while it runs. The API's edge cache answers a repeated question without waking it. Before a deploy, run `npm run router:check` against the image on this machine: `docker build -t router service/router && docker run -p 8002:8002 router`.
+
+To take a newer map, deploy the router again. To turn it off, remove the API's binding and deploy the API.
+
 ## Sharing totals
 
 `POST /v1/sharing` ([flows/sharing.md](flows/sharing.md#send-what-was-shared)) adds to monthly totals in the API Worker's `SHARING` database. Apply the migrations before deploying an API that needs them, from `service/`:

@@ -4,10 +4,12 @@
 // SHARING (D1, optional: monthly totals of what riders chose to share),
 // USAGE (Analytics Engine, optional: feature counts by day),
 // API_LIMIT (Workers rate limiting, optional: each client's uncached work,
-// keyed by its IP address, which is never stored or logged). No secrets.
+// keyed by its IP address, which is never stored or logged), ROUTER (the
+// router Worker, optional: `/travel` asks it for routed times). No secrets.
 
 import { R2Store } from "../lib/store/r2.ts";
 import { D1Totals } from "../lib/store/totals.ts";
+import type { RoutedTravel, TravelQuestion } from "../lib/router/query.ts";
 import { handle, type ApiEnv } from "./app.ts";
 import { admission, type Limiter } from "./limit.ts";
 
@@ -17,7 +19,13 @@ interface VesselPollerRpc extends Rpc.DurableObjectBranded {
   glance(region: string): Promise<void>;
 }
 
+/** The router Worker's one method the API calls (src/router/index.ts, not imported: the API stays free of it). */
+interface RouterRpc extends Rpc.WorkerEntrypointBranded {
+  travel(question: TravelQuestion): Promise<RoutedTravel | null>;
+}
+
 export interface Env extends ApiEnv {
+  ROUTER?: Service<RouterRpc>;
   DATA: R2Bucket;
   TELEMETRY?: AnalyticsEngineDataset;
   SHARING?: D1Database;
@@ -33,6 +41,7 @@ export default {
   async fetch(request, env, ctx): Promise<Response> {
     const cf = request.cf;
     const vessels = env.VESSELS;
+    const router = env.ROUTER;
     return handle(request, {
       store: new R2Store(env.DATA),
       cache: caches.default,
@@ -53,6 +62,7 @@ export default {
           console.error(m);
         },
       ),
+      routeTravel: router ? (question) => router.travel(question) : undefined,
       demandVessels: vessels ? (region) => vessels.get(vessels.idFromName(VESSEL_POLLER)).demand(region) : undefined,
       glanceVessels: vessels ? (region) => vessels.get(vessels.idFromName(VESSEL_POLLER)).glance(region) : undefined,
     });

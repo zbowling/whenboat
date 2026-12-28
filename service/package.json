@@ -17,6 +17,7 @@
     "basemap": "node tools/basemap.ts",
     "content": "node tools/content.ts",
     "travel": "node --max-old-space-size=24576 tools/travel-table.ts",
+    "router:check": "node tools/router-check.ts",
     "measure": "node --expose-gc tools/measure-import.ts",
     "test": "vitest run --project unit --project workers --project push",
     "test:feed": "vitest run --project feed --project feed-workerd",

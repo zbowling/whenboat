@@ -160,7 +160,9 @@
   - Fetching the table per tile or per nearby terminal would reveal the
     rider's area, so it is never allowed.
 - No reverse geocoding, maps SDK, MapKit, Geocoder, map tiles or routing
-  API, on the device or off it, for an estimate. The one exception is not
+  API, on the device or off it, for an estimate. The service's router
+  ([travel-router.md](travel-router.md)) answers for a place a rider sets,
+  never for where the rider is, and no client calls it. The one exception is not
   an estimate: the directions button
   ([directions.md](../design/directions.md)) uses MapKit's
   `MKMapItem.openInMaps` on a tap to hand Apple Maps the terminal's public

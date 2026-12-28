@@ -25,6 +25,13 @@ export function strictQuery(url: URL, allowed: readonly string[]): Map<string, s
   return out;
 }
 
+/** A parameter that must be given. */
+export function required(query: Map<string, string>, name: string): string {
+  const v = query.get(name);
+  if (v === undefined) throw badRequest(`parameter "${name}" is required`);
+  return v;
+}
+
 export function slug(value: string, what: string): string {
   const v = value.toLowerCase();
   if (!SLUG_RE.test(v)) throw badRequest(`${what} must be a lowercase slug`);

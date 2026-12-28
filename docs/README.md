@@ -49,6 +49,8 @@ Shuttle: a variant with the same engine, fixtures and API, not a fork.
      direction, reminders, estimates, offline boards.
    - [Travel time from where you are](domain/travel-time.md): the bundled
      travel-time table, the one-shot fix, bands and the hold.
+   - [The router](domain/travel-router.md): routed walk, bike and drive
+     times for a place a rider sets on a map; the service side only.
    - [Advisories](domain/advisories.md): owner-written outage banners per
      route (scope, one banner, dismissal, offline cache, authoring CLI).
      Built in the service, the CLI, the web board and both apps.
