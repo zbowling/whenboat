@@ -617,11 +617,11 @@ test("journey: far away, too far to walk, the distance and no leg", async ({ pag
   await shot(page, "journey-far");
 });
 
-test("journey: location off, today's route with the dots after TO", async ({ page }) => {
+test("journey: location off, their own minutes above FROM", async ({ page }) => {
   await page.setViewportSize(MOBILE);
   await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
   await openBoard(page, { path: LINK });
-  await expect(page.locator("#you")).toBeHidden();
+  await expect(page.locator("#you-text")).toHaveText("10 min to the ferry");
   await page.clock.runFor(2000);
   await shot(page, "journey-off");
 });
@@ -842,3 +842,46 @@ test("track: a mode switch, Walk to Drive: the buoy slides, no boat moves", asyn
   await page.clock.runFor(100);
   await panel(page, "track-switch-reduce-mid");
 });
+
+// Both ends of the trip (docs/design/arrive-by.md), from Work near the Ferry Building to Home in Alameda.
+const WORK = { id: "work", name: "Work", latE6: 37_789_500, lonE6: -122_401_500 };
+const HOME = { id: "home", name: "Home", latE6: 37_771_000, lonE6: -122_262_000 };
+const TRIP = { from: "sf-ferry-building", to: "alameda-seaplane" };
+const evening = (time: string) => ({
+  places: [HOME, WORK],
+  from: { [TRIP.from]: { place: "work", mode: "walk", minutes: null } },
+  to: { [TRIP.to]: { place: "home", mode: "drive", minutes: null } },
+  arriveBy: {
+    at: Date.parse(`2026-12-07T${time}:00-08:00`),
+    setAt: Date.parse("2026-12-07T16:40:00-08:00"),
+    ...TRIP,
+  },
+});
+const ENDS = [
+  { name: "arrive-by-nothing-set", ends: {}, says: "Departs in 32 min" },
+  { name: "arrive-by-light", ends: evening("18:45"), says: "Leave Work in 2 min" },
+  { name: "arrive-by-dark", ends: evening("18:45"), says: "Leave Work in 2 min", scheme: "dark" },
+  { name: "arrive-by-320", ends: evening("18:45"), says: "Leave Work in 2 min", width: 320 },
+  { name: "arrive-by-large-text", ends: evening("18:45"), says: "Leave Work in 2 min", font: 28 },
+  { name: "arrive-by-too-early", ends: evening("17:15"), says: "Leave Work in 2 min" },
+  { name: "arrive-by-from-sheet", ends: evening("18:45"), says: "Leave Work in 2 min", open: "#from-end-open" },
+  { name: "arrive-by-sheet", ends: evening("18:45"), says: "Leave Work in 2 min", open: "#by-end-open" },
+] as const;
+for (const o of ENDS)
+  test(`both ends of the trip: ${o.name}`, async ({ page }) => {
+    await page.setViewportSize({ ...MOBILE, width: "width" in o ? o.width : MOBILE.width });
+    await page.emulateMedia({ colorScheme: "scheme" in o ? o.scheme : "light", reducedMotion: "reduce" });
+    if ("font" in o) {
+      const cdp = await page.context().newCDPSession(page);
+      await cdp.send("Page.setFontSizes", { fontSizes: { standard: o.font, fixed: 22 } });
+    }
+    await stubGeolocation(page, { state: "prompt" });
+    await seedStorage(page, {
+      ...tripStorage({ route: TRIP }),
+      "wb:prefs": { schema: 9, bufferMinutes: 5, ends: o.ends },
+    });
+    await openBoard(page, { path: `/?from=${TRIP.from}&to=${TRIP.to}` });
+    await expect(headline(page)).toHaveText(o.says);
+    if ("open" in o) await page.locator(o.open).click();
+    await shot(page, o.name);
+  });
