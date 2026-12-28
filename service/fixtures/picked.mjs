@@ -17,18 +17,35 @@ export function pickedFixtures({ at, MON, TUE, id }) {
     scenario,
     picked: id(MON, trip),
     like: true,
+    back: null,
   });
+  /** The panel's link to the boat the answer has without the pick (`wayBack`). */
+  const show = (trip, h12, h24, period = "PM", today = "") => ({
+    sailingId: id(MON, trip),
+    h12: { text: `Show ${today}${h12} ferry`, spoken: `Show ${today}${h12} ${period} ferry` },
+    h24: { text: `Show ${today}${h24} ferry`, spoken: `Show ${today}${h24} ferry` },
+  });
+  const show520 = show("T1720", "5:20", "17:20");
+  const show605 = show("T1805", "6:05", "18:05");
   const T0840 = sail("T0840", at(TUE, "08:20"), TUE);
 
   return {
     description:
-      "computeAnswer({ …, picked }): picked is the id of a sailing the rider tapped in the rows, or null. Each case is the scenario's board, plan, here and tooFar with `picked`, at `now` (the scenario's own when absent). A picked sailing that is catchable (usable, leaveBy ≥ now on the minutes the answer uses for it) is the answer's primary, whatever its day: state leave or leaveNow, next the catchable sailing after it, missed null, and none of notes rules 1 and 2 (a cancelled sailing before it, the boat still in port); its own estimate and the coverage note stay. A picked sailing that neither departs today nor is on today's service has the detail `For the 7:10 AM ferry tomorrow` (`… on Mon`, the day as `Next: …` names it), since the headline already says when to leave; when its leave-by is on another date than its departure, `Mon 12:15 AM ferry · leave by tomorrow 11:55 PM`. The spoken answer says the same. expect.picked is true when the answer without the pick would be another one. A picked boat whose leave time has passed is the primary too while it is still in port, unless its reach is `cannot` or the rider is at the terminal: state leaveNow, detail `Might make the 5:20 ferry` when its reach is `tight`, else `Past your usual leave time for the 5:20 ferry` (a fresh estimate adds ` · est. 5:28`), next the first catchable sailing, and only the other-way and coverage notes. A pick that has left, is cancelled or can't be made, isn't on the board, or meets a too-far answer changes nothing (`like`: the scenario's own expectations, picked false). rail: continuum() under that answer: `lit` the primary's id (null when it isn't today's, or when its leave time has passed: it keeps its past-leave look), `next` the boat marked the next option, always one that leaves after the lit one; a lit boat at or beyond W takes the one place there.",
+      "computeAnswer({ …, picked }): picked is the id of a sailing the rider tapped in the rows, or null. Each case is the scenario's board, plan, here and tooFar with `picked`, at `now` (the scenario's own when absent). A picked sailing that is catchable (usable, leaveBy ≥ now on the minutes the answer uses for it) is the answer's primary, whatever its day: state leave or leaveNow, next the catchable sailing after it, missed null, and none of notes rules 1 and 2 (a cancelled sailing before it, the boat still in port); its own estimate and the coverage note stay. A picked sailing that neither departs today nor is on today's service has the detail `For the 7:10 AM ferry tomorrow` (`… on Mon`, the day as `Next: …` names it), since the headline already says when to leave; when its leave-by is on another date than its departure, `Mon 12:15 AM ferry · leave by tomorrow 11:55 PM`. The spoken answer says the same. expect.picked is true when the answer without the pick would be another one. A picked boat whose leave time has passed is the primary too while it is still in port, unless its reach is `cannot` or the rider is at the terminal: state leaveNow, detail `Might make the 5:20 ferry` when its reach is `tight`, else `Past your usual leave time for the 5:20 ferry` (a fresh estimate adds ` · est. 5:28`), next the first catchable sailing, and only the other-way and coverage notes. A pick that has left, is cancelled or can't be made, isn't on the board, or meets a too-far answer changes nothing (`like`: the scenario's own expectations, picked false). rail: continuum() under that answer: `lit` the primary's id (null when it isn't today's, or when its leave time has passed: it keeps its past-leave look), `next` the boat marked the next option, always one that leaves after the lit one; a lit boat at or beyond W takes the one place there. back: wayBack(answer, the answer without the pick), the panel's link: `Show 5:20 ferry` for the boat that answer has, its spoken form with the day period, `Show today's 5:20 ferry` when the panel's own boat leaves on another day; null when that answer has no boat to leave for today or is about the same boat. backIn: the same in 12 h in other languages.",
     cases: [
       {
         id: "a-later-boat-today",
         note: "The 6:05 while the 5:20 can still be caught. The 5:20 stays on the rail, an outline before the lit boat, and is not the next option.",
         scenario: "evening-12-min",
         picked: id(MON, "T1805"),
+        back: show520,
+        backIn: {
+          es: { text: "Ver el ferry de las 5:20", spoken: "Ver el ferry de las 5:20 p. m." },
+          "zh-Hant": { text: "顯示5:20 的渡輪", spoken: "顯示下午5:20 的渡輪" },
+          "zh-Hans": { text: "显示5:20 的渡轮", spoken: "显示下午5:20 的渡轮" },
+          tl: { text: "Ipakita ang 5:20 na ferry", spoken: "Ipakita ang 5:20 PM na ferry" },
+          vi: { text: "Xem chuyến phà 5:20", spoken: "Xem chuyến phà 5:20 CH" },
+        },
         expect: {
           picked: true,
           state: "leave",
@@ -62,6 +79,7 @@ export function pickedFixtures({ at, MON, TUE, id }) {
         note: "8:10, leave by 7:50, 3 h 2 min away: `Leave at`. It is beyond W (120) and takes the one place there, so the 7:00, also beyond, isn't listed.",
         scenario: "evening-12-min",
         picked: id(MON, "T2010"),
+        back: show520,
         expect: {
           picked: true,
           state: "leave",
@@ -83,6 +101,17 @@ export function pickedFixtures({ at, MON, TUE, id }) {
         note: "Another day's boat names its day in the detail. It isn't on today's rail, so nothing is lit.",
         scenario: "evening-12-min",
         picked: id(TUE, "T0710"),
+        back: show("T1720", "5:20", "17:20", "PM", "today's "),
+        backIn: {
+          es: { text: "Ver el ferry de hoy a las 5:20", spoken: "Ver el ferry de hoy a las 5:20 p. m." },
+          "zh-Hant": { text: "顯示今天5:20 的渡輪", spoken: "顯示今天下午5:20 的渡輪" },
+          "zh-Hans": { text: "显示今天5:20 的渡轮", spoken: "显示今天下午5:20 的渡轮" },
+          tl: {
+            text: "Ipakita ang 5:20 na ferry ngayong araw",
+            spoken: "Ipakita ang 5:20 PM na ferry ngayong araw",
+          },
+          vi: { text: "Xem chuyến phà 5:20 hôm nay", spoken: "Xem chuyến phà 5:20 CH hôm nay" },
+        },
         expect: {
           picked: true,
           state: "leave",
@@ -112,6 +141,7 @@ export function pickedFixtures({ at, MON, TUE, id }) {
         note: "Saturday 10:00: Sunday's 24:15 departs 12:15 AM Monday, and its leave time is 11:55 PM Sunday. The detail says both days.",
         scenario: "next-ferry-after-midnight",
         picked: id("2026-12-13", "N2415"),
+        back: null,
         expect: {
           picked: true,
           state: "leave",
@@ -141,6 +171,7 @@ export function pickedFixtures({ at, MON, TUE, id }) {
         note: "The 5:20 is cancelled and the 6:05 is next; the 7:00 is picked. The cancelled boat's row says so, not a note.",
         scenario: "evening-cancelled-selects-next",
         picked: id(MON, "T1900"),
+        back: show605,
         expect: {
           picked: true,
           state: "leave",
@@ -170,6 +201,7 @@ export function pickedFixtures({ at, MON, TUE, id }) {
         scenario: "evening-12-min",
         now: at(MON, "17:10"),
         picked: id(MON, "T1900"),
+        back: show605,
         expect: {
           picked: true,
           state: "leave",
@@ -198,6 +230,7 @@ export function pickedFixtures({ at, MON, TUE, id }) {
         note: "The from-here basis (21 + 5) applies to the picked boat as it does to its row.",
         scenario: "here-browse-farther",
         picked: id(MON, "T1805"),
+        back: show520,
         expect: {
           picked: true,
           state: "leave",
@@ -227,6 +260,7 @@ export function pickedFixtures({ at, MON, TUE, id }) {
         scenario: "evening-12-min",
         now: at(MON, "17:46"),
         picked: id(MON, "T1805"),
+        back: show("T1900", "7:00", "19:00"),
         expect: {
           picked: true,
           state: "leaveNow",
@@ -256,6 +290,7 @@ export function pickedFixtures({ at, MON, TUE, id }) {
         note: "From here the 5:20's leave time (4:54) has passed; a brisk walk still makes it.",
         scenario: "here-tight",
         picked: id(MON, "T1720"),
+        back: show605,
         expect: {
           picked: true,
           state: "leaveNow",
@@ -277,6 +312,7 @@ export function pickedFixtures({ at, MON, TUE, id }) {
         note: "The other way's note stays.",
         scenario: "here-tight-other-way",
         picked: id(MON, "T1720"),
+        back: show605,
         expect: {
           picked: true,
           state: "leaveNow",
@@ -307,6 +343,7 @@ export function pickedFixtures({ at, MON, TUE, id }) {
         note: "The estimate goes after the detail, not in a note.",
         scenario: "here-cannot-delay-reopens",
         picked: id(MON, "T1720"),
+        back: show605,
         expect: {
           picked: true,
           state: "leaveNow",
@@ -332,6 +369,7 @@ export function pickedFixtures({ at, MON, TUE, id }) {
         scenario: "last-boat-of-the-day",
         now: at(MON, "19:55"),
         picked: id(MON, "T2010"),
+        back: null,
         expect: {
           picked: true,
           state: "leaveNow",
@@ -355,6 +393,27 @@ export function pickedFixtures({ at, MON, TUE, id }) {
           },
         },
       },
+      {
+        id: "the-last-boat-you-might-make",
+        note: "Without the pick the answer is about the same 10:35, so there is no other boat to show.",
+        scenario: "here-last-boat-slack",
+        picked: id(MON, "T2235"),
+        back: null,
+        expect: {
+          picked: true,
+          state: "leaveNow",
+          primary: { ...sail("T2235", at(MON, "21:42")), secondsRemaining: -2280 },
+          next: sail("T0710", at(TUE, "06:55"), TUE),
+          text: both(
+            { headline: "Leave now", detail: "Might make the 10:35 ferry", next: "Last boat of the day" },
+            { headline: "Leave now", detail: "Might make the 22:35 ferry", next: "Last boat of the day" },
+          ),
+          spoken: {
+            h12: "Leave now. Might make the 10:35 PM ferry. Last boat of the day.",
+            h24: "Leave now. Might make the 22:35 ferry. Last boat of the day.",
+          },
+        },
+      },
       ignored(
         "a-boat-you-cannot-make",
         "Can't walk there in time: the row does nothing, and a pick of it is dropped.",
@@ -370,6 +429,7 @@ export function pickedFixtures({ at, MON, TUE, id }) {
         note: "No time to the terminal: a picked boat gets the same countdown to its departure.",
         scenario: "untimed-22-min",
         picked: id(MON, "T1805"),
+        back: show520,
         expect: {
           picked: true,
           state: "untimed",
@@ -398,6 +458,7 @@ export function pickedFixtures({ at, MON, TUE, id }) {
         note: "Another day's boat names its day, as with a leave time.",
         scenario: "untimed-22-min",
         picked: id(TUE, "T0710"),
+        back: show("T1720", "5:20", "17:20", "PM", "today's "),
         expect: {
           picked: true,
           state: "untimed",
@@ -426,6 +487,7 @@ export function pickedFixtures({ at, MON, TUE, id }) {
         note: "Too far from here: a picked boat counts down to its departure, as with no time to the terminal.",
         scenario: "too-far-walk",
         picked: id(MON, "R2235"),
+        back: show("R2105", "9:05", "21:05"),
         expect: {
           picked: true,
           state: "untimed",

@@ -94,6 +94,7 @@ import dev.whenboat.core.engine.AnswerState
 import dev.whenboat.core.engine.ArriveProblem
 import dev.whenboat.core.engine.BoatLabel
 import dev.whenboat.core.engine.LiveLine
+import dev.whenboat.core.engine.Spoken
 import dev.whenboat.core.engine.tr
 import kotlinx.coroutines.delay
 
@@ -653,14 +654,13 @@ internal fun AnswerPanel(
                 }
             }
             val remindable = state.remindable()
-            val picked = state.offersWayBack
             // Too far away there is no trip to start (travel-time.md "Too far from here"), nor from a saved place.
             val trip =
                 actions.onStopTrip
                     ?: actions.onMyWay.takeIf { state.leavable() && state.answer?.tooFar != true && state.ends?.from !is FromEnd.Place }
-            val hasActions = remindable || picked || trip != null
+            val hasActions = remindable || state.back != null || trip != null
             Popping(state.boat, makesRoom = false) { PanelBoat(it, actions.onBoat) }
-            if (hasActions) AnswerActions(state.reminderAt, state.reminderDelivery, actions, trip, remindable, picked)
+            if (hasActions) AnswerActions(state.reminderAt, state.reminderDelivery, actions, trip, remindable, state.back)
             // The boat rises BOAT_RISE above the wave's box, so a quiet panel's 30 dp is measured to the wave itself.
             val waveTop =
                 when {
@@ -756,8 +756,8 @@ private fun AnswerText(
  * OS accepted one; `about 5:00 PM` when Android could only promise an inexact
  * alarm, `notifications are off` when it can't be heard at all (as on Apple), and
  * `battery use restricted` when Android holds it until the app is opened.
- * With a [picked] boat, `Next ferry` goes back to the next one, at the far
- * edge of the same line or under it where they don't fit.
+ * With a picked boat, [back] (`Show 5:20 ferry`) goes to the one the answer
+ * would choose, at the far edge of the same line or under it where they don't fit.
  */
 @Composable
 private fun AnswerActions(
@@ -766,7 +766,7 @@ private fun AnswerActions(
     actions: MainActions,
     trip: (() -> Unit)?,
     remindable: Boolean,
-    picked: Boolean,
+    back: Spoken?,
 ) {
     val text =
         when {
@@ -782,7 +782,7 @@ private fun AnswerActions(
     if (actions.onStopTrip != null) actions.tripFerry?.let { TripBoat(it) }
     FlowRow(
         Modifier.fillMaxWidth().padding(start = Space.panelPaddingSides, end = Space.panelPaddingSides, top = 4.dp),
-        horizontalArrangement = if (picked && trip == null) Arrangement.SpaceBetween else Arrangement.spacedBy(12.dp),
+        horizontalArrangement = if (back != null && trip == null) Arrangement.SpaceBetween else Arrangement.spacedBy(12.dp),
     ) {
         Popping(trip, makesRoom = false) { onTrip ->
             val press = remember { MutableInteractionSource() }
@@ -817,14 +817,12 @@ private fun AnswerActions(
                 iconModifier = Modifier.rings(reminderAt != null),
             )
         }
-        Popping(Unit.takeIf { picked }, makesRoom = false) {
-            val back = stringResource(R.string.back_to_next)
+        Popping(back, makesRoom = false) { to ->
             TextLink(
-                stringResource(R.string.next_ferry),
+                to.text.keepNumbersWhole(),
                 actions.onBackToNext,
-                Modifier.semantics { contentDescription = back },
+                Modifier.semantics { contentDescription = to.spoken },
                 style = WB.type.remind,
-                icon = WhenBoatIcons.Undo,
             )
         }
     }

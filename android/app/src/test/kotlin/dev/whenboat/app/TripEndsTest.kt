@@ -439,5 +439,7 @@ class TripEndsTest {
         assertEquals(other, tapped.answer?.primary?.sailingId)
         assertEquals(s.answer, tapped.ends?.untapped)
         assertTrue(tapped.ends!!.picked)
+        assertNull(s.back)
+        assertEquals("Show 6:05 ferry", tapped.back?.text, "the time's boat, not the next one")
     }
 }

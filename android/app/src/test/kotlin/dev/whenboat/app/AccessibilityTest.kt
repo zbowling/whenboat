@@ -138,7 +138,7 @@ class AccessibilityTest {
             WhenBoatTheme(dark = false, highContrast = false) { MainScreen(state, false, true, MainActions(onMyWay = {})) }
         }
         compose.onAllNodes(hasPlainText("On my way")).assertCountEquals(1)
-        compose.onAllNodes(hasPlainText("Next ferry")).assertCountEquals(1)
+        compose.onAllNodes(hasPlainText("Show 6:05 ferry")).assertCountEquals(1)
         compose.onAllNodes(hasPlainText("Remind me to leave")).assertCountEquals(0)
     }
 

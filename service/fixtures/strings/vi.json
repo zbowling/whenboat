@@ -579,6 +579,8 @@
     "tripCheck.payParking": "Nhớ trả tiền đỗ xe",
     "tripCheck.made": "Tôi đã kịp",
     "tripCheck.missed": "Tôi bị lỡ",
+    "answer.show": "Xem chuyến phà {time}",
+    "answer.showToday": "Xem chuyến phà {time} hôm nay",
     "answer.leavePlaceInMin": "Rời {place} sau {n} phút",
     "answer.leavePlaceInHr": "Rời {place} sau {h} giờ",
     "answer.leavePlaceInHrMin": "Rời {place} sau {h} giờ {m} phút",
