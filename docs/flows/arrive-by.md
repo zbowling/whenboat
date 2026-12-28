@@ -27,11 +27,12 @@ Fixtures: `service/fixtures/arrive/`.
 
 ### Set the time
 
-A time with no date is the next time the clock reads it. The label names the
-day when it isn't today. [Rules](../domain/arrive-by.md#what-the-rider-sets).
+A time with no date is the next time the clock reads it, and an hour that
+repeats in autumn has two of them. − and + move the clock's own reading. The
+label names the day when it isn't today. [Rules](../domain/arrive-by.md#what-the-rider-sets).
 
 <!-- code -->
-- Web: `arriveByLabel`, `nextTimeOfDay` in [arrive.ts](../../web/src/lib/engine/arrive.ts)
+- Web: `stepTime` in [ends-ui.ts](../../web/src/lib/client/ends-ui.ts); `arriveByLabel`, `nextTimeOfDay` in [arrive.ts](../../web/src/lib/engine/arrive.ts)
 - Apple: `arriveByLabel`, `nextTimeOfDay` in [Arrive.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/Arrive.swift); `firstTime`, `step` in [TripEnds.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/TripEnds.swift)
 - Android: `firstTime`, `step` in [TripEnds.kt](../../android/app/src/main/kotlin/dev/whenboat/app/trips/TripEnds.kt); `arriveByLabel`, `nextTimeOfDay` in [Arrive.kt](../../android/core/src/main/kotlin/dev/whenboat/core/engine/Arrive.kt)
 <!-- /code -->
@@ -39,11 +40,12 @@ day when it isn't today. [Rules](../domain/arrive-by.md#what-the-rider-sets).
 ### Time a place
 
 The bundled travel table gives the minutes between a point on the map and the
-terminal, in either direction. Without them the rider picks their own.
+terminal, in either direction. Without them, or where the trip's boats use
+other gates, the rider picks their own.
 [Rules](../domain/arrive-by.md#minutes-for-a-place).
 
 <!-- code -->
-- Web: `placeMinutes` in [arrive.ts](../../web/src/lib/engine/arrive.ts)
+- Web: `endMinutes` in [ends.ts](../../web/src/lib/client/ends.ts); `placeMinutes` in [arrive.ts](../../web/src/lib/engine/arrive.ts)
 - Apple: `PinScreen` in [PinScreen.swift](../../apple/WhenBoat/Views/PinScreen.swift); `placeMinutes` in [Arrive.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/Arrive.swift); `minutes` in [ClockState+Ends.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/ClockState+Ends.swift)
 - Android: `placeTime` in [Ends.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/Ends.kt); `PinScreen` in [PinScreen.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/PinScreen.kt); `placeMinutes` in [Arrive.kt](../../android/core/src/main/kotlin/dev/whenboat/core/engine/Arrive.kt)
 <!-- /code -->
@@ -95,11 +97,11 @@ One reason, in a fixed order, and the soonest boat.
 
 ### List when each boat gets there
 
-Each boat still in port that the rider can take gets its arrival and its
-difference. [Rules](../domain/arrive-by.md#the-lines).
+Every boat of the day still in port. One with a known arrival gets it and its
+difference; any other keeps its usual words. [Rules](../domain/arrive-by.md#the-lines).
 
 <!-- code -->
-- Web: `computeArriving` in [arrive.ts](../../web/src/lib/engine/arrive.ts)
+- Web: `arrivingRows` in [model.ts](../../web/src/lib/client/model.ts); `computeArriving` in [arrive.ts](../../web/src/lib/engine/arrive.ts)
 - Apple: `arriving` in [Arrive.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/Arrive.swift); `rows` in [ClockState+Ends.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/ClockState+Ends.swift)
 - Android: `around` in [Ends.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/Ends.kt); `Arrive` in [Arrive.kt](../../android/core/src/main/kotlin/dev/whenboat/core/engine/Arrive.kt)
 <!-- /code -->
