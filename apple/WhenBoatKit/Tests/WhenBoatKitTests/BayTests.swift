@@ -457,7 +457,7 @@ extension BayTests {
     @Test func everyModelReads() throws {
         let land = try #require(BayMesh.read(Data(contentsOf: Self.models.appendingPathComponent("bay.glb"))))
         #expect(land.map(\.name) == ["bay", "blocks", "buildings", "trees"])
-        #expect(land[0].vertices.count == 210_703 * BayMesh.floatsPerVertex && land[0].indices.count == 445_236)
+        #expect(land[0].vertices.count == 226_014 * BayMesh.floatsPerVertex && land[0].indices.count == 471_978)
         // The land's normals and colors are packed. They come back as unit vectors and fractions.
         for part in land {
             for i in stride(from: 0, to: part.vertices.count, by: BayMesh.floatsPerVertex) {

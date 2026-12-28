@@ -7,12 +7,18 @@ type Six = [number, number, number, number, number, number];
 
 /** The side of a lookup square, in table millimetres. */
 const SQUARE = 1;
-/** Where the banks are lower: around the water shuttle's two docks and the Ferry Building's gates. */
+/** Where the banks are lower: around the water shuttle's two docks, the Ferry Building's gates and Alameda's terminals. */
 const LOW_BANKS = [
   [173.8, 303.5],
   [175, 294.5],
   [-104.5, 291],
   [-102.5, 295.2],
+  [125.7, 348.5],
+  [122.5, 354.5],
+  [120.5, 360],
+  [122.5, 364.5],
+  [227.5, 474],
+  [136.5, 307.5],
 ] as const;
 const key = (x: number, z: number) => Math.floor(x / SQUARE) * 10_000 + Math.floor(z / SQUARE);
 

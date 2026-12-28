@@ -338,6 +338,13 @@ shipped alongside.
   plaza on its pier, the Agriculture Building, Pier 14, the Embarcadero's palms
   and the buildings that face the water. On iPhone, iPad, Mac, Android and the
   web board.
+- Alameda's other ferry terminals on the 3D map look like the real ones.
+  Seaplane Lagoon has its white tent, its long ramp and the old boathouse next
+  door. Harbor Bay has its shelter, its blue-roofed ramp, and the homes and
+  field behind it. Main Street stands on its real shore. All three have their
+  parking lots, and the boats lie against their floats. At Alameda Point, USS
+  Hornet has its real length, beside the piers, the crane barges and the
+  breakwaters. On iPhone, iPad, Mac, Android and the web board.
 - The special event docks at Oracle Park and Pier 48 on the 3D Bay look like
   the real ones: two small floats off the promenade behind the breakwater, and
   a long float in the slip south of the pier, each with a ramp. A boat at one
