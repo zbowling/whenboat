@@ -152,6 +152,10 @@ activity for Live boats. Device coverage is in [testing.md](testing.md).
   `sfbay-0e64bb2d`, 2026-12-06 to 2027-03-01, both operators. `main`
   bundles `sfbay-0c9bb157`, 2026-12-23 to 2027-03-01, all four operators,
   with the Ferry Building's gates.
+- **The router** ([domain/travel-router.md](domain/travel-router.md)):
+  the service side is in the repository (`/travel`, the router Worker, the
+  image). Not deployed anywhere, and no client calls it
+  ([testing.md](testing.md#service) lists what has not been run).
 - **Travel-time table** (from where you are): shipped as a beta with the
   owner's ground truth and some landmarks still open (`fieldChecksOpen`);
   rebuilt 2026-12-07 with Golden Gate Ferry's terminals (the Ferry

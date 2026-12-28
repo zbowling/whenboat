@@ -1,0 +1,58 @@
+// whenboat-router: routed travel times between a point and a terminal
+// (docs/domain/travel-router.md). No public address: the API Worker's ROUTER
+// binding is its only caller. Its Durable Object starts a Valhalla container
+// (router/Dockerfile) on the first question and stops it when idle. No secrets.
+// Top level = local development, which needs Docker. Bindings are not
+// inherited by environments, so staging and production repeat them.
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "whenboat-router",
+  "main": "src/router/index.ts",
+  "compatibility_date": "2026-11-30",
+  "workers_dev": false,
+  // Workers Logs: on for local/staging, off in production. The Worker's own lines never hold a question.
+  "observability": { "enabled": true },
+  "containers": [
+    {
+      "class_name": "Valhalla",
+      "scheduling_policy": "durable_object",
+      "images": { "router": { "dockerfile": "./router/Dockerfile" } },
+    },
+  ],
+  "durable_objects": { "bindings": [{ "name": "VALHALLA", "class_name": "Valhalla" }] },
+  "exports": { "Valhalla": { "type": "durable-object", "storage": "sqlite" } },
+  "vars": { "ENVIRONMENT": "development" },
+  "env": {
+    "staging": {
+      "name": "whenboat-router-staging",
+      "workers_dev": false,
+      "preview_urls": false,
+      "containers": [
+        {
+          "class_name": "Valhalla",
+          "scheduling_policy": "durable_object",
+          "images": { "router": { "dockerfile": "./router/Dockerfile" } },
+        },
+      ],
+      "durable_objects": { "bindings": [{ "name": "VALHALLA", "class_name": "Valhalla" }] },
+      "exports": { "Valhalla": { "type": "durable-object", "storage": "sqlite" } },
+      "vars": { "ENVIRONMENT": "staging" },
+    },
+    "production": {
+      "name": "whenboat-router-production",
+      "workers_dev": false,
+      "preview_urls": false,
+      "observability": { "enabled": false },
+      "containers": [
+        {
+          "class_name": "Valhalla",
+          "scheduling_policy": "durable_object",
+          "images": { "router": { "dockerfile": "./router/Dockerfile" } },
+        },
+      ],
+      "durable_objects": { "bindings": [{ "name": "VALHALLA", "class_name": "Valhalla" }] },
+      "exports": { "Valhalla": { "type": "durable-object", "storage": "sqlite" } },
+      "vars": { "ENVIRONMENT": "production" },
+    },
+  },
+}

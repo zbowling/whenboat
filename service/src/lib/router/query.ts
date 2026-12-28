@@ -1,0 +1,168 @@
+// Routed travel between a point and a terminal (docs/domain/travel-router.md):
+// the question the API takes, the route requests the router answers, and how
+// its answers are read. Pure: no clock, no network.
+
+import type { TerminalAccess } from "../../regions/types.ts";
+
+export type TravelMode = "walk" | "bike" | "drive";
+export const TRAVEL_MODES: readonly TravelMode[] = ["walk", "bike", "drive"];
+
+/** `to`: from the point to the terminal. `from`: from the terminal to the point. */
+export type TravelDirection = "to" | "from";
+
+/** [latitude, longitude] in units of 0.0001°. */
+export type PointE4 = [number, number];
+
+/**
+ * Points are multiples of this many 0.0001° (0.0005°, about 55 m north to
+ * south and 44 m east to west on the Bay): a client snaps a place to the grid
+ * before asking, so no request carries a finer position, and neighbours share
+ * a cached answer.
+ */
+export const GRID_E4 = 5;
+
+/** Where the router has a road network, per region: [west, south, east, north] in degrees. */
+export const ROUTER_BBOX: Record<string, readonly [number, number, number, number]> = {
+  sfbay: [-122.75, 37.2, -121.6, 38.5],
+};
+
+/**
+ * Reads `lat,lon` with exactly four decimals each. Returns null for any other
+ * shape, a point off the grid, or one outside the globe.
+ */
+export function parsePoint(text: string): PointE4 | null {
+  const m = /^(-?\d{1,2})\.(\d{4}),(-?\d{1,3})\.(\d{4})$/.exec(text);
+  if (!m) return null;
+  const e4 = (whole = "", frac = "") =>
+    (whole.startsWith("-") ? -1 : 1) * (Math.abs(Number(whole)) * 10000 + Number(frac)) || 0;
+  const lat = e4(m[1], m[2]);
+  const lon = e4(m[3], m[4]);
+  if (lat % GRID_E4 !== 0 || lon % GRID_E4 !== 0) return null;
+  if (Math.abs(lat) > 900000 || Math.abs(lon) > 1800000) return null;
+  return [lat, lon];
+}
+
+/** The canonical text of a point: four decimals, no negative zero. */
+export function formatPoint(p: PointE4): string {
+  const one = (v: number) =>
+    `${v < 0 ? "-" : ""}${String(Math.trunc(Math.abs(v) / 10000))}.${String(Math.abs(v) % 10000).padStart(4, "0")}`;
+  return `${one(p[0])},${one(p[1])}`;
+}
+
+export function inBbox(p: PointE4, bbox: readonly [number, number, number, number]): boolean {
+  const [w, s, e, n] = bbox;
+  return p[0] >= s * 10000 && p[0] <= n * 10000 && p[1] >= w * 10000 && p[1] <= e * 10000;
+}
+
+/** The rider's point is used only where a road or path lies within this many meters of it. */
+export const SNAP_CUTOFF_M = 500;
+
+/** A place the router snaps to its network: never onto a ferry line. */
+interface Location {
+  lat: number;
+  lon: number;
+  search_filter: { exclude_ferry: true };
+  search_cutoff?: number;
+}
+
+/** One `/route` request body: one path between the point and one of the terminal's points. */
+export interface RouteRequest {
+  locations: [Location, Location];
+  costing: "pedestrian" | "bicycle" | "auto";
+  costing_options: Record<string, { use_ferry: number }>;
+  units: "kilometers";
+  directions_type: "none";
+}
+
+const COSTING = { walk: "pedestrian", bike: "bicycle", drive: "auto" } as const;
+
+/**
+ * The terminal's points a mode routes to or from. Walk: every gate. Drive:
+ * the one drive point. Bike: the bike points where the terminal names them;
+ * otherwise the drive point, since gates sit on piers and ramps the router
+ * can't ride and bikes are wheeled from the street; the walk gates only
+ * where no road reaches the terminal. Empty: the mode has no answer there.
+ */
+export function accessPoints(access: TerminalAccess, mode: TravelMode): [number, number][] {
+  if (mode === "drive") return access.drive ? [access.drive.e6] : [];
+  if (mode === "walk") return access.walk.map((p) => p.e6);
+  if (access.bike) return access.bike.map((p) => p.e6);
+  return access.drive ? [access.drive.e6] : access.walk.map((p) => p.e6);
+}
+
+/**
+ * One mode's route requests, one per point of the terminal; empty where it
+ * has no point for the mode. No route uses a ferry.
+ */
+export function routeRequests(
+  access: TerminalAccess,
+  mode: TravelMode,
+  direction: TravelDirection,
+  point: PointE4,
+): RouteRequest[] {
+  const filter = { search_filter: { exclude_ferry: true } } as const;
+  const place = { lat: point[0] / 10000, lon: point[1] / 10000, ...filter, search_cutoff: SNAP_CUTOFF_M };
+  const costing = COSTING[mode];
+  return accessPoints(access, mode).map(([lat, lon]) => {
+    const gate = { lat: lat / 1e6, lon: lon / 1e6, ...filter };
+    return {
+      locations: direction === "to" ? [place, gate] : [gate, place],
+      costing,
+      costing_options: { [costing]: { use_ferry: 0 } },
+      units: "kilometers",
+      directions_type: "none",
+    };
+  });
+}
+
+/**
+ * One mode's routed answer: the quickest and the slowest of the terminal's
+ * points, each with its own distance. Nothing is added: no boarding walk,
+ * drop-off, parking or traffic.
+ */
+export interface TravelLeg {
+  quickest: RoutedPath;
+  slowest: RoutedPath;
+}
+
+export interface RoutedPath {
+  seconds: number;
+  meters: number;
+}
+
+/** Reads a `/route` answer: the path's time and length, or null for any other shape. */
+export function readRoute(answer: unknown): RoutedPath | null {
+  const summary = (answer as { trip?: { summary?: { time?: unknown; length?: unknown } } } | null)?.trip?.summary;
+  const time = summary?.time;
+  const length = summary?.length;
+  if (typeof time !== "number" || typeof length !== "number" || !(time >= 0) || !(length >= 0)) return null;
+  return { seconds: Math.round(time), meters: Math.round(length * 1000) };
+}
+
+/** A mode's leg from the paths to each of the terminal's points: null when none was found. */
+export function legOf(paths: readonly (RoutedPath | null)[]): TravelLeg | null {
+  let quickest: RoutedPath | null = null;
+  let slowest: RoutedPath | null = null;
+  for (const p of paths) {
+    if (!p) continue;
+    if (!quickest || p.seconds < quickest.seconds) quickest = p;
+    if (!slowest || p.seconds > slowest.seconds) slowest = p;
+  }
+  return quickest && slowest ? { quickest, slowest } : null;
+}
+
+/** What the router Worker answers the API. */
+export interface RoutedTravel {
+  walk: TravelLeg | null;
+  bike: TravelLeg | null;
+  drive: TravelLeg | null;
+  /** The router's version and when its road network was built (ISO 8601, UTC). */
+  router: { name: "valhalla"; version: string; builtAt: string };
+}
+
+export interface TravelQuestion {
+  region: string;
+  terminal: string;
+  direction: TravelDirection;
+  point: PointE4;
+}

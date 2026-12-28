@@ -11,6 +11,10 @@ shipped alongside.
 
 ### Added
 
+- For contributors: the service can route walk, bike and drive times between
+  a terminal and a place set on a map (`GET /v1/regions/{region}/travel`),
+  from an OpenStreetMap router that runs only while it is asked. No app
+  calls it ([docs/domain/travel-router.md](docs/domain/travel-router.md)).
 - When the ferry company's alert says a service is suspended, the countdown
   stops: the answer is `Suspended`, and the boats stay in the list, marked.
   If the alert goes before service is back, they read `Unconfirmed`. A
