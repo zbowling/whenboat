@@ -8,6 +8,7 @@ import Ajv2020 from "ajv/dist/2020.js";
 import { describe, expect, it } from "vitest";
 import { parse } from "yaml";
 import { handle, type ApiDeps, type CacheLike } from "../../src/api/app.ts";
+import { countQuestion, DAILY_QUESTIONS, type DayCount } from "../../src/lib/router/cap.ts";
 import {
   accessPoints,
   formatPoint,
@@ -211,6 +212,29 @@ describe("a route answer", () => {
   });
 });
 
+describe("the day's questions", () => {
+  const noon = Date.UTC(2026, 11, 28, 12);
+  const day = noon / 86_400_000 - 0.5;
+
+  it("are counted from one, each day afresh", () => {
+    expect(countQuestion(undefined, noon)).toEqual({ day, asked: 1 });
+    expect(countQuestion({ day, asked: 41 }, noon)).toEqual({ day, asked: 42 });
+    expect(countQuestion({ day: day - 1, asked: DAILY_QUESTIONS }, noon)).toEqual({ day, asked: 1 });
+  });
+
+  it("stop at the allowance until the next UTC day", () => {
+    let kept: DayCount | undefined;
+    for (let i = 0; i < DAILY_QUESTIONS; i++) {
+      const next = countQuestion(kept, noon);
+      if ("retryAfter" in next) throw new Error(`stopped at ${String(i)}`);
+      kept = next;
+    }
+    expect(countQuestion(kept, noon)).toEqual({ retryAfter: 12 * 3600 });
+    expect(countQuestion(kept, noon + 12 * 3_600_000 - 1)).toEqual({ retryAfter: 1 });
+    expect(countQuestion(kept, noon + 12 * 3_600_000)).toEqual({ day: day + 1, asked: 1 });
+  });
+});
+
 class MapCache implements CacheLike {
   readonly entries = new Map<string, Response>();
   match(r: Request): Promise<Response | undefined> {
@@ -318,6 +342,39 @@ describe("/travel", () => {
     expect(r.status).toBe(429);
     assertMatches(TEMPLATE, "get", 429, r.body);
     expect(asked).toHaveLength(1);
+  });
+
+  it("holds the router's questions to a smaller allowance, and leaves cached answers out of it", async () => {
+    let left = 1;
+    const { get, asked } = api({
+      admit: () => Promise.resolve(true),
+      admitTravel: () => Promise.resolve(left-- > 0),
+    });
+    const other = `${TRAVEL}?terminal=oakland&direction=to&point=37.7895,-122.3965`;
+    expect((await get(ASK)).status).toBe(200);
+    const r = await get(other);
+    expect(r.status).toBe(429);
+    assertMatches(TEMPLATE, "get", 429, r.body);
+    expect(r.res.headers.get("Retry-After")).toBe("60");
+    expect((await get(ASK)).status).toBe(200);
+    expect((await get("/v1/regions")).status).toBe(200);
+    expect(asked).toHaveLength(1);
+  });
+
+  it("answers 503 until tomorrow once the day's questions are used up, and still serves cached answers", async () => {
+    let spent = false;
+    const { get, cache } = api({
+      routeTravel: () => Promise.resolve(spent ? { retryAfter: 43_200 } : ROUTED),
+    });
+    await get(ASK);
+    spent = true;
+    const r = await get(`${TRAVEL}?terminal=oakland&direction=to&point=37.7895,-122.3965`);
+    expect(r.status).toBe(503);
+    assertMatches(TEMPLATE, "get", 503, r.body);
+    expect(r.res.headers.get("Retry-After")).toBe("43200");
+    expect(r.res.headers.get("Cache-Control")).toBe("no-store");
+    expect(cache.entries.size).toBe(1);
+    expect((await get(ASK)).status).toBe(200);
   });
 
   it("refuses a question it can't read, before the router is asked", async () => {
@@ -516,6 +573,24 @@ describe("the router's deployment", () => {
     expect(api.env.staging!.services).toEqual([{ binding: "ROUTER", service: router.env.staging!.name }]);
     expect(api.env.production!.services).toBeUndefined();
     expect((api.env.staging!.previews as Record<string, unknown>).services).toBeUndefined();
+  });
+
+  it("has a smaller allowance than the rest of the API, counted apart in each environment", () => {
+    const api = jsonc("wrangler.api.jsonc");
+    interface Limit {
+      name: string;
+      namespace_id: string;
+      simple: { limit: number; period: number };
+    }
+    const spaces: string[] = [];
+    for (const e of [api.env.staging!, api.env.production!]) {
+      const limits = e.ratelimits as Limit[];
+      const find = (name: string) => limits.find((l) => l.name === name)!;
+      expect(find("TRAVEL_LIMIT").simple).toEqual({ limit: 20, period: 60 });
+      expect(find("API_LIMIT").simple.limit).toBeGreaterThan(20);
+      spaces.push(...limits.map((l) => l.namespace_id));
+    }
+    expect(new Set(spaces).size).toBe(4);
   });
 
   it("keeps the question out of the API's logs", () => {

@@ -25,7 +25,8 @@ export class HttpError extends Error {
 
 export const badRequest = (message: string) => new HttpError(400, "bad_request", message);
 export const notFound = (message: string) => new HttpError(404, "not_found", message);
-export const unavailable = (message: string) => new HttpError(503, "unavailable", message, { "Retry-After": "300" });
+export const unavailable = (message: string, retryAfter = 300) =>
+  new HttpError(503, "unavailable", message, { "Retry-After": String(retryAfter) });
 /** One client asked for more uncached work than its allowance (limit.ts). The limiter's window is 60 s. */
 export const rateLimited = () =>
   new HttpError(429, "rate_limited", "too many requests; retry later", { "Retry-After": "60" });

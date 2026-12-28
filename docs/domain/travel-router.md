@@ -69,7 +69,7 @@ client ── GET /travel ──▶ whenboat-api ── ROUTER binding ──▶
   question, answers from the Cache API when it holds the same question, and
   otherwise asks the router Worker through a service binding. An answer is
   cached for a day (`public, max-age=86400`) under the normalized question.
-  Only a cache miss counts against the client's rate limit. Without the
+  Only a cache miss counts against the client's rate limits. Without the
   binding the route answers `404`.
 - **The router Worker** ([`router/index.ts`](../../service/src/router/index.ts))
   has no public address. Its Durable Object starts the container on the
@@ -81,6 +81,26 @@ client ── GET /travel ──▶ whenboat-api ── ROUTER binding ──▶
   network, cut from Geofabrik's Northern California OpenStreetMap extract
   while the image is built. The container has no internet access and
   downloads nothing when it runs. A newer map means building the image again.
+
+## How much it answers
+
+Two limits hold on top of the API's own
+([api.md](../api.md#rate-limit)). Neither counts an answer from the edge
+cache.
+
+- **Per client:** 20 questions a minute (`TRAVEL_LIMIT` in
+  `service/wrangler.api.jsonc`), keyed like the API's limit. Over it:
+  `429` with `Retry-After: 60`.
+- **For everyone:** 5,000 questions per UTC day and region
+  (`DAILY_QUESTIONS` in [`cap.ts`](../../service/src/lib/router/cap.ts)),
+  counted by the router's Durable Object, which keeps only the day and the
+  number. Over it: `503`, with `Retry-After` counting down to midnight UTC,
+  and the container is neither asked nor started. A question that then
+  fails still counts.
+
+A client that meets either falls back on the travel-time table.
+
+## What is kept
 
 The Cache API keeps an answer for a day under its URL, which holds the
 terminal, the direction and the point. Nothing else stores a question, and

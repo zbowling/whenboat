@@ -13,9 +13,13 @@
   "r2_buckets": [{ "binding": "DATA", "bucket_name": "whenboat-data-local" }],
   // Each client's uncached work (src/api/limit.ts), keyed by its IP address,
   // which is never stored or logged. Cache hits don't count. Per Cloudflare
-  // location and approximate. Loose locally, so a test run from one address
-  // isn't limited.
-  "ratelimits": [{ "name": "API_LIMIT", "namespace_id": "1201", "simple": { "limit": 1000, "period": 60 } }],
+  // location and approximate. TRAVEL_LIMIT is the smaller allowance for the
+  // questions `/travel` sends to the router. Both are loose locally, so a test
+  // run from one address isn't limited.
+  "ratelimits": [
+    { "name": "API_LIMIT", "namespace_id": "1201", "simple": { "limit": 1000, "period": 60 } },
+    { "name": "TRAVEL_LIMIT", "namespace_id": "1211", "simple": { "limit": 1000, "period": 60 } },
+  ],
   // Monthly totals of what riders chose to share (src/api/sharing.ts).
   "d1_databases": [
     {
@@ -38,7 +42,10 @@
       "name": "whenboat-api-staging",
       "workers_dev": true,
       "r2_buckets": [{ "binding": "DATA", "bucket_name": "whenboat-data-staging" }],
-      "ratelimits": [{ "name": "API_LIMIT", "namespace_id": "1202", "simple": { "limit": 200, "period": 60 } }],
+      "ratelimits": [
+        { "name": "API_LIMIT", "namespace_id": "1202", "simple": { "limit": 200, "period": 60 } },
+        { "name": "TRAVEL_LIMIT", "namespace_id": "1212", "simple": { "limit": 20, "period": 60 } },
+      ],
       "d1_databases": [
         {
           "binding": "SHARING",
@@ -90,7 +97,10 @@
       "observability": { "enabled": false },
       "routes": [{ "pattern": "api.whenboat.com", "custom_domain": true }],
       "r2_buckets": [{ "binding": "DATA", "bucket_name": "whenboat-data-production" }],
-      "ratelimits": [{ "name": "API_LIMIT", "namespace_id": "1203", "simple": { "limit": 200, "period": 60 } }],
+      "ratelimits": [
+        { "name": "API_LIMIT", "namespace_id": "1203", "simple": { "limit": 200, "period": 60 } },
+        { "name": "TRAVEL_LIMIT", "namespace_id": "1213", "simple": { "limit": 20, "period": 60 } },
+      ],
       "d1_databases": [
         {
           "binding": "SHARING",
