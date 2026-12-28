@@ -55,7 +55,7 @@ export const LIGHT = {
 
 /** `from` and `to` are level: the camera's height, then where it looks (x, z). `across` is the view's width in degrees. */
 const VIEWS = {
-  downtown: { from: [-0.055, 0.007, 0.225], to: [-0.105, 0.315], across: 50, focus: [-0.11, 0.3] },
+  downtown: { from: [-0.055, 0.007, 0.229], to: [-0.105, 0.315], across: 50, focus: [-0.11, 0.3] },
   southBeach: { from: [-0.055, 0.012, 0.43], to: [-0.09, 0.3], across: 50, focus: [-0.1, 0.32] },
   goldenGate: { from: [-0.19, 0.008, 0.18], to: [-0.315, 0.215], across: 36, focus: [-0.3, 0.22] },
   alcatraz: { from: [-0.11, 0.012, 0.19], to: [-0.315, 0.215], across: 26, focus: [-0.3, 0.22] },
@@ -97,14 +97,14 @@ const estuary = (from, to, boat, across = 50) => ({
   boats: [{ model: "woodstock", x: boat[0], y: 0, z: boat[1], turn: boat[2], size: 0.0012 }],
 });
 const ESTUARY = {
-  west: estuary([0.1765, 0.2997], [0.16, 0.2992], [0.1741, 0.29965, 0.4]),
-  westAway: estuary([0.1775, 0.3], [0.16, 0.2985], [0.1748, 0.29945, 0.95]),
+  west: estuary([0.1765, 0.2997], [0.16057, 0.30405], [0.17419, 0.30035, 0.4]),
+  westAway: estuary([0.1775, 0.3], [0.16072, 0.30516], [0.17479, 0.3005, 0.95]),
   east: estuary([0.1725, 0.2997], [0.19, 0.2997], [0.175, 0.2997, 0.4]),
-  westHome: estuary([0.1765, 0.2997], [0.16, 0.2992], [0.174, 0.29975, 2.75]),
-  westFar: estuary([0.1765, 0.2997], [0.16, 0.2992], [0.1723, 0.29955, 0.4]),
+  westHome: estuary([0.1765, 0.2997], [0.16057, 0.30405], [0.17412, 0.30048, 2.75]),
+  westFar: estuary([0.1765, 0.2997], [0.16057, 0.30405], [0.17244, 0.30078, 0.4]),
   westLeft: estuary([0.1765, 0.2997], [0.16, 0.2992], [0.1722, 0.30012, 0.4]),
   westMiddle: estuary([0.1765, 0.2997], [0.16, 0.2992], [0.1732, 0.29965, 0.4]),
-  awayFar: estuary([0.1775, 0.3], [0.16, 0.2985], [0.1735, 0.2994, 2.75]),
+  awayFar: estuary([0.1775, 0.3], [0.16072, 0.30516], [0.17357, 0.30095, 2.75]),
   eastFar: estuary([0.1725, 0.2997], [0.19, 0.2997], [0.1767, 0.2997, 0.4]),
   oakland: estuary([0.1738, 0.3012], [0.1765, 0.2965], [0.1751, 0.2991, 1.25]),
 };
