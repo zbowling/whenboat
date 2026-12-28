@@ -89,9 +89,13 @@ final class LiveTripController {
     /// first, and only then is a countdown already running for that boat with
     /// other minutes replaced (`LiveActivityRun.onMyWayStart`). A refusal
     /// leaves the running countdown untouched.
+    /// From a saved place none starts, whichever button asked: a trip follows
+    /// the rider from where they are.
     @discardableResult
-    func onMyWay(key: String, board: DepartureBoard, sailingId: String, access: Int, margin: Int, panel: Bool = false) async -> Bool {
-        guard !starting else { return false }
+    func onMyWay(
+        key: String, board: DepartureBoard, sailingId: String, access: Int, margin: Int, panel: Bool = false, fromPlace: Bool
+    ) async -> Bool {
+        guard !starting, !fromPlace else { return false }
         starting = true
         defer { starting = false }
         let running = LiveActivities.activity(key).map {

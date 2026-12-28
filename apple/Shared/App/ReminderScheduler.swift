@@ -92,7 +92,8 @@ final class ReminderScheduler {
 
     /// Flow: docs/flows/reminder.md#arm-it-with-the-system
     func arm(
-        plan: ReminderPlan, board: DepartureBoard, sailing: Sailing, access: Int, margin: Int, sound: ReminderSound, now: Date
+        plan: ReminderPlan, board: DepartureBoard, sailing: Sailing, access: Int, margin: Int, sound: ReminderSound, now: Date,
+        fromPlace: Bool = false
     ) async -> Outcome {
         switch plan.result {
         case .tooLate: return .tooLate(plan.text.message ?? String(localized: "Time to leave now"))
@@ -106,7 +107,7 @@ final class ReminderScheduler {
             key: plan.key, region: board.region, sailingId: sailing.id, serviceDate: sailing.serviceDate, tripId: sailing.tripId,
             from: board.from, to: board.to, scheduledDeparture: WBTime.parse(sailing.scheduledDeparture)!, fireAt: fireAt,
             accessMinutes: access, marginMinutes: margin, sound: sound, timeZone: board.timeZone,
-            title: plan.text.title, body: plan.text.body, leadMinutes: plan.leadMinutes)
+            title: plan.text.title, body: plan.text.body, leadMinutes: plan.leadMinutes, fromPlace: fromPlace ? true : nil)
         // Saved, then handed to the OS (`SavedReminders.arm`): a reconcile that
         // places a request for this key meanwhile places this one. A refused
         // request leaves the alert that was armed, armed.
@@ -144,8 +145,8 @@ final class ReminderScheduler {
         content.interruptionLevel = .timeSensitive
         content.threadIdentifier = "leave-alerts"
         #if os(iOS) && !WOODSTOCK
-        // The `On my way` action (`LeaveAlertCategory`, registered by the app).
-        content.categoryIdentifier = "leave-alert"
+        // The `On my way` action (`LeaveAlertCategory`, registered by the app). None for a trip from a saved place.
+        if r.fromPlace != true { content.categoryIdentifier = "leave-alert" }
         #endif
         content.userInfo = userInfo(r)
         content.targetContentIdentifier = r.sailingId

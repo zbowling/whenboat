@@ -264,6 +264,9 @@ struct HereSourceChecks {
         // The leave alert's action reaches the trip through the notification delegate only.
         #expect(support.contains("let action = response.actionIdentifier"))
         #expect(support.contains("if action == LeaveAlertCategory.onMyWay {"))
+        // None starts from a saved place: refused where every button's tap lands, by the alert's own trip for the alert's.
+        #expect(Self.code(try Self.read("WhenBoat/App/LiveTripController.swift")).contains("guard !starting, !fromPlace else"))
+        #expect(Self.code(try Self.read("WhenBoat/App/AppModel+Live.swift")).contains("fromPlace: r.fromPlace == true"))
     }
 
     /// Every presentation (Lock Screen, watch, compact, minimal, expanded)

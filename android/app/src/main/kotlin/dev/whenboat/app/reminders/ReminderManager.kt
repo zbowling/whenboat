@@ -159,6 +159,8 @@ class ReminderManager(
         board: DepartureBoard,
         request: ReminderRequest,
         clockFormat: ClockFormat,
+        /** The trip starts at a saved place ([ArmedReminder.fromPlace]). */
+        fromPlace: Boolean = false,
     ): ArmOutcome =
         lock.withLock {
             // Its words name the terminals as the app does (Woodstock's dock labels); the board as built is what is kept.
@@ -178,7 +180,7 @@ class ReminderManager(
                 }
 
                 ReminderResult.Armed -> {
-                    armLocked(board, request, plan, clockFormat)
+                    armLocked(board, request, plan, clockFormat, fromPlace)
                 }
             }
         }
@@ -188,6 +190,7 @@ class ReminderManager(
         request: ReminderRequest,
         plan: ReminderPlan,
         clockFormat: ClockFormat,
+        fromPlace: Boolean,
     ): ArmOutcome {
         val allowed = gate.notificationsAllowed()
         val channel = gate.channelState(request.sound)
@@ -209,7 +212,7 @@ class ReminderManager(
             else -> {
                 try {
                     record(
-                        storedReminder(board, request, plan, exact = result == ScheduleResult.Exact),
+                        storedReminder(board, request, plan, exact = result == ScheduleResult.Exact).copy(fromPlace = fromPlace),
                         confirmation = plan.text.confirmation.orEmpty(),
                         fireAtText = fullTime(fireAt, board.timeZone, clockFormat, lang()),
                         channel = channel,

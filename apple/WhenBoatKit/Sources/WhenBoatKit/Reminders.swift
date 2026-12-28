@@ -48,6 +48,8 @@ public struct ArmedReminder: Codable, Hashable, Sendable, Identifiable {
     public var leadMinutes: Int?
     /// `body` says the boat may not run (`ReminderPlanner.reworded`); nil when it doesn't.
     public var mayNotRun: Bool?
+    /// Set for a trip from a saved place: On my way, which follows the rider, isn't about it. Nil when it wasn't.
+    public var fromPlace: Bool?
     public var id: String { key }
     /// The leave time the alert is for.
     public var leaveBy: Date { fireAt.addingTimeInterval(Double((leadMinutes ?? 0) * 60)) }
@@ -55,12 +57,12 @@ public struct ArmedReminder: Codable, Hashable, Sendable, Identifiable {
     public init(
         key: String, region: String, sailingId: String, serviceDate: String, tripId: String, from: TerminalRef, to: TerminalRef,
         scheduledDeparture: Date, fireAt: Date, accessMinutes: Int, marginMinutes: Int, sound: ReminderSound, timeZone: String,
-        title: String? = nil, body: String? = nil, leadMinutes: Int? = nil
+        title: String? = nil, body: String? = nil, leadMinutes: Int? = nil, fromPlace: Bool? = nil
     ) {
         self.key = key; self.region = region; self.sailingId = sailingId; self.serviceDate = serviceDate; self.tripId = tripId
         self.from = from; self.to = to; self.scheduledDeparture = scheduledDeparture; self.fireAt = fireAt
         self.accessMinutes = accessMinutes; self.marginMinutes = marginMinutes; self.sound = sound; self.timeZone = timeZone
-        self.title = title; self.body = body; self.leadMinutes = leadMinutes
+        self.title = title; self.body = body; self.leadMinutes = leadMinutes; self.fromPlace = fromPlace
     }
 }
 

@@ -249,7 +249,7 @@ class ReminderSheetController(
                         .dayBoard(st.fromId, st.toId, st.date, p.now())
                 val request = ReminderRequest(st.sailingId, Plan(st.accessMinutes, st.marginMinutes), st.sound)
                 val outcome =
-                    board?.let { p.reminders.arm(it, request, graph.clockFormat(settings.value)) }
+                    board?.let { p.reminders.arm(it, request, graph.clockFormat(settings.value), leavesFromPlace(st.fromId, st.toId)) }
                         ?: ArmOutcome.Unknown(tr(graph.engineLanguage(), "reminder.gone"))
                 sheet.value = sheet.value?.copy(outcome = outcome)
                 if (outcome is ArmOutcome.Armed) {
@@ -357,7 +357,15 @@ class ReminderSheetController(
     }
 
     private fun start(st: SheetState): LiveStart =
-        LiveStart(st.fromId, st.toId, st.sailingId, st.accessMinutes, st.marginMinutes, liveMode(st, settings.value))
+        LiveStart(
+            st.fromId,
+            st.toId,
+            st.sailingId,
+            st.accessMinutes,
+            st.marginMinutes,
+            liveMode(st, settings.value),
+            fromPlace = leavesFromPlace(st.fromId, st.toId),
+        )
 
     /**
      * Resolve the displayed answer as if its sheet had opened, without presenting or editing a sheet.
@@ -422,7 +430,7 @@ class ReminderSheetController(
 
     /** On my way from the sheet, in the visible app: the trip starts (with location when every condition holds). */
     fun onMyWay() {
-        val st = sheet.value?.takeUnless { leavesFromPlace(it.fromId, it.toId) } ?: return
+        val st = sheet.value ?: return
         scope.launch {
             if (graph.onTheWay.start(profile.value, start(st))) {
                 lockScreen.value = null

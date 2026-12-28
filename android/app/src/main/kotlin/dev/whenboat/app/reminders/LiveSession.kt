@@ -87,6 +87,8 @@ data class LiveSession(
     val dismissAt: Long? = null,
     /** The posted face stops being true then (its `staleAt`, epoch millis), when its fallback isn't already up. */
     val staleAt: Long? = null,
+    /** Set from a saved place: it counts down, and offers no trip. */
+    val fromPlace: Boolean = false,
 ) {
     val picked: String get() = follow.picked
 

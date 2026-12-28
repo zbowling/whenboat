@@ -191,7 +191,12 @@ class LiveTrips(
         val session =
             when {
                 start != null && existing?.picked == start.sailingId -> {
-                    existing.copy(accessMinutes = start.accessMinutes, marginMinutes = start.marginMinutes, mode = start.mode.wire)
+                    existing.copy(
+                        accessMinutes = start.accessMinutes,
+                        marginMinutes = start.marginMinutes,
+                        mode = start.mode.wire,
+                        fromPlace = start.fromPlace,
+                    )
                 }
 
                 start != null -> {
@@ -214,6 +219,7 @@ class LiveTrips(
                     existing
                 }
             } ?: return false
+        if (fromPlace(p, start, session)) return false
         val s = p.settingsNow()
         // One rule for every entry point, as on iOS: the settings at the tap (a legacy commute window keeps its own mode).
         val mode =
@@ -250,6 +256,25 @@ class LiveTrips(
         graph.leftFor(p, session.fromId)
         return true
     }
+
+    /**
+     * The trip was set from a saved place: a trip follows the rider from where
+     * they are, so none starts, whichever button asked. An alert or a
+     * countdown set from where they were stays able to start one, whatever the
+     * screen says now.
+     */
+    private suspend fun fromPlace(
+        p: Profile,
+        start: LiveStart?,
+        session: LiveSession,
+    ): Boolean =
+        start?.fromPlace
+            ?: p.reminderStore
+                .current()
+                .reminders
+                .firstOrNull { it.key == session.reminderKey }
+                ?.fromPlace
+            ?: session.fromPlace
 
     /** The engine's `offers.onMyWay` for [session]'s boat now, as the sheet offers it. */
     @Suppress("LongParameterList") // The engine's inputs.
