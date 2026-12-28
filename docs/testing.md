@@ -339,9 +339,18 @@ Settings. Half-open and upright looks the same. `Next boat` was also checked
 in dark mode, at the largest standard and accessibility text sizes, and
 through a launch. `TopBandUITests` passed there. Folded, on its side,
 half-open on its side, on an iPhone 17 and on an iPad Pro 13-inch held
-upright, the layout matched the one without the strip. The first run leaves
-the strip empty. Display Zoom, Split View, an iPad on its side, VoiceOver and
-a physical Duo are not covered.
+upright, the layout matched the one without the strip.
+
+The first run was checked there on 2026-12-28 in both apps: the ask,
+`Finding your terminal…` and the list, in light and dark, at the default and
+the largest standard and accessibility text sizes, scrolled and through a
+launch. Folded and on its side it matched the one without the strip. An
+iPhone 17 was not rerun with it.
+
+The simulator has no Display Zoom setting. `Next boat`, Live boats and the first
+run were laid out at 604 by 859 pt with a 74 pt top inset in a test harness,
+an estimate of its larger-text size. That is not a check of Display Zoom, and
+Split View, an iPad on its side, VoiceOver and a physical Duo are not covered.
 
 Boat facts were checked on 2026-12-24 with a saved copy of the live feed and
 the fleet list added to it, on the 3D map: in WhenBoat on an iPhone 17
