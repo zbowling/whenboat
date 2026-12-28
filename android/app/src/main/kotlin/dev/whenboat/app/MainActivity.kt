@@ -915,9 +915,11 @@ private fun Root(vm: AppViewModel) {
     }
 
     val shownEnds = endsSheet
-    val set = ends
     val under = main?.takeIf { it.ends != null }
-    if (shownEnds != null && set != null && under != null) {
+    val set = under?.route?.let { ends?.on(it) }
+    // A trip with neither end came on screen: a sheet that can't show is closed, not kept for a later trip.
+    LaunchedEffect(main?.noEnds) { if (main?.noEnds == true) endsSheet = null }
+    if (shownEnds != null && set != null) {
         LaunchedEffect(Unit) { vm.ends.opened() }
         val ui =
             EndsSheetUi(
@@ -965,8 +967,7 @@ private fun Root(vm: AppViewModel) {
                 onDismiss = { endsSheet = null },
             ),
         ) { leg, onUse, onBack ->
-            val route = under.route
-            val terminal = if (leg == PlaceLeg.To) route?.from else route?.to
+            val terminal = if (leg == PlaceLeg.To) under.route?.from else under.route?.to
             if (terminal != null) {
                 val pin =
                     PinUi(
@@ -974,10 +975,10 @@ private fun Root(vm: AppViewModel) {
                         terminal.id,
                         terminal.shortName.ifBlank { terminal.name },
                         Directions.point(driver.directions(terminal.id), GettingThere.Walk.wire),
-                        set.table,
+                        set.tableAt(terminal.id),
                         settings.pace,
                     )
-                PinDialog(pin, onUse, onBack) { modifier, at, onMove, onFail -> PinMap(pin, at, onMove, onFail, loadStyle, modifier) }
+                PinDialog(pin, onUse, onBack) { modifier, at, events -> PinMap(pin, at, events, loadStyle, modifier) }
             }
         }
     }

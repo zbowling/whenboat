@@ -302,8 +302,9 @@ class AppViewModel(
                 recordRoute(from, to, TelemetrySource.Reminder)
                 used(SharedFeature.Reminders)
             },
-            hereFor = { from, to -> here.hereFor(from, to) },
+            hereFor = { from, to -> here.hereFor(from, to).takeUnless { main.value?.startsElsewhere(from, to) == true } },
             planOf = { from, to -> main.value?.planShown(from, to) },
+            leavesFromPlace = { from, to -> main.value?.leavesFromPlace(from, to) == true },
             trips = { trips.inputs.value },
             notificationsAllowed = gate::notificationsAllowed,
             canAskNotifications = gate::canAsk,

@@ -33,6 +33,7 @@ import dev.whenboat.core.engine.UsualTime
 import dev.whenboat.core.engine.attributionSegment
 import dev.whenboat.core.engine.computeAnswer
 import dev.whenboat.core.engine.computeArriving
+import dev.whenboat.core.engine.locationApplies
 import dev.whenboat.core.engine.placeMinutes
 import dev.whenboat.core.engine.said
 import dev.whenboat.core.engine.sentences
@@ -103,7 +104,22 @@ sealed interface ToEnd {
 data class EndsInputs(
     val ends: TripEnds = TripEnds(),
     val table: TravelTable? = null,
+    /** The trip's terminals where its boats use other gates than the table's (`locationApplies`): no minutes there. */
+    private val otherGates: Set<String> = emptySet(),
 ) {
+    /** The table for a place's minutes at [terminal]. */
+    fun tableAt(terminal: String): TravelTable? = table.takeUnless { terminal in otherGates }
+
+    /** These for a trip on [route]. */
+    fun on(route: RouteContext): EndsInputs {
+        val from = route.from.pairTerminal()
+        val to = route.to.pairTerminal()
+        return copy(
+            otherGates =
+                setOfNotNull(route.from.id.takeUnless { locationApplies(from, to) }, route.to.id.takeUnless { locationApplies(to, from) }),
+        )
+    }
+
     override fun toString(): String = "EndsInputs(redacted)"
 }
 
@@ -183,6 +199,18 @@ internal fun likelyMode(
     }
 }
 
+/** The longest of a place's minutes to [terminal]: every way the table has, and the ones in use. */
+internal fun FromEnd.Place.slowest(
+    terminal: String,
+    table: TravelTable?,
+    pace: String,
+): Int? =
+    GettingThere.entries
+        .filter { it != GettingThere.Other }
+        .mapNotNull { placeTime(PlaceChoice(place.id, it), place, terminal, PlaceLeg.To, table, pace).minutes }
+        .plus(listOfNotNull(minutes))
+        .maxOrNull()
+
 /** The usual time to [terminal], as the answer without ends uses it. */
 private fun UiInputs.usualTo(terminal: String): UsualTime =
     usualMinutes(terminal, settings.timing(trips.locationOn, listOf(terminal)), trips.memory, settings.pace, now, snapshot.timeZone)
@@ -205,7 +233,7 @@ internal fun UiInputs.fromEnd(
         }
 
         place != null -> {
-            val found = placeTime(choice, place, terminal, PlaceLeg.To, set.table, settings.pace)
+            val found = placeTime(choice, place, terminal, PlaceLeg.To, set.tableAt(terminal), settings.pace)
             FromEnd.Place(place, found.mode, found.minutes)
         }
 
@@ -254,7 +282,7 @@ internal fun EndsInputs.toEnd(
 
         is ToChoice.Place -> {
             ends.place(choice.choice.place)?.let {
-                val found = placeTime(choice.choice, it, terminal, PlaceLeg.After, table, pace)
+                val found = placeTime(choice.choice, it, terminal, PlaceLeg.After, tableAt(terminal), pace)
                 ToEnd.Place(it, found.mode, found.minutes)
             } ?: ToEnd.Terminal
         }
@@ -349,8 +377,26 @@ internal class ThereRows(
     arrive: Arrive,
 ) {
     private val rows: Map<String, ArriveRow> = arrive.rows.associateBy { it.sailingId }
+    private val listed = arrive.listed.toSet()
 
     operator fun get(sailingId: String): ArriveRow? = rows[sailingId]
+
+    /**
+     * The main rows with a time set: the day's boats from the one before
+     * [boat], four at most. A boat the engine gives no arrival keeps its
+     * words, without the timetable's arrival.
+     * Flow: docs/flows/arrive-by.md#list-when-each-boat-gets-there
+     */
+    fun around(
+        all: List<RowStatus>,
+        boat: String?,
+    ): List<RowStatus> {
+        val table = all.filter { it.sailingId in listed }
+        return table
+            .drop((table.indexOfFirst { it.sailingId == boat } - 1).coerceAtLeast(0))
+            .take(ARRIVE_ROWS)
+            .map { if (it.sailingId in rows) it else it.copy(arrival = null, arrivalSpoken = null) }
+    }
 
     companion object {
         fun of(
@@ -359,13 +405,6 @@ internal class ThereRows(
         ): ThereRows? = arrive?.let(::ThereRows)?.takeIf { there -> answer.rows.any { there[it.sailingId] != null } }
     }
 }
-
-/**
- * The main rows with a time set: from the boat before the answer's, four at most.
- * Flow: docs/flows/arrive-by.md#list-when-each-boat-gets-there
- */
-internal fun List<RowStatus>.around(boat: String?): List<RowStatus> =
-    drop((indexOfFirst { it.sailingId == boat } - 1).coerceAtLeast(0)).take(ARRIVE_ROWS)
 
 /** The footnote, with the table's credit when a place's minutes come from it. */
 internal fun Answer.footnoteWith(

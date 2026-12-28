@@ -61,16 +61,15 @@ private fun LatLng.point() = DirectionsPoint((latitude * MICRO).roundToInt(), (l
 fun PinMap(
     ui: PinUi,
     pin: DirectionsPoint,
-    onMove: (DirectionsPoint) -> Unit,
-    onFail: () -> Unit,
+    events: PinMapEvents,
     loadStyle: StyleLoader,
     modifier: Modifier = Modifier,
 ) {
     val dark = WB.colors.dark
-    val style by produceState<String?>(null, dark) { value = loadStyle(dark).also { if (it == null) onFail() } }
+    val style by produceState<String?>(null, dark) { value = loadStyle(dark).also { if (it == null) events.onFail() } }
     Box(modifier.background(WB.colors.panel)) {
         // A new style (a theme change) makes a new map.
-        style?.let { json -> key(json) { MapWithPin(json, ui, pin, onMove, onFail) } }
+        style?.let { json -> key(json) { MapWithPin(json, ui, pin, events) } }
     }
 }
 
@@ -79,15 +78,14 @@ private fun MapWithPin(
     json: String,
     ui: PinUi,
     pin: DirectionsPoint,
-    onMove: (DirectionsPoint) -> Unit,
-    onFail: () -> Unit,
+    events: PinMapEvents,
 ) {
     val context = LocalContext.current
     val colors = mapColors()
     var map by remember { mutableStateOf<MapLibreMap?>(null) }
     // Goes up whenever the camera moves, so the pin follows its place on the map.
     var moved by remember { mutableIntStateOf(0) }
-    val moveNow by rememberUpdatedState(onMove)
+    val moveNow by rememberUpdatedState(events.onMove)
     val pinNow by rememberUpdatedState(pin)
     val view = remember { mapView(context, inDialog = true) }
     val lifecycle = LocalLifecycleOwner.current.lifecycle
@@ -103,7 +101,7 @@ private fun MapWithPin(
                 }
             }
         lifecycle.addObserver(observer)
-        view.addOnDidFailLoadingMapListener { onFail() }
+        view.addOnDidFailLoadingMapListener { events.onFail() }
         view.getMapAsync { m ->
             m.uiSettings.isRotateGesturesEnabled = false
             m.uiSettings.isTiltGesturesEnabled = false
@@ -115,6 +113,7 @@ private fun MapWithPin(
                 addTerminalLayers(s, colors)
                 showTerminals(s, listOfNotNull(ui.ferry?.let { Triple(it.latE6 / MICRO, it.lonE6 / MICRO, ui.terminalName) }))
                 moved++
+                events.onReady()
             }
             m.addOnMapClickListener { at ->
                 moveNow(at.point())

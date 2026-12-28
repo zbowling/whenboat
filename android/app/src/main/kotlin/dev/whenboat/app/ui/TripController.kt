@@ -16,6 +16,7 @@ import dev.whenboat.app.here.grant
 import dev.whenboat.app.settings.AppSettings
 import dev.whenboat.app.settings.TerminalTime
 import dev.whenboat.app.settings.TripSeed
+import dev.whenboat.app.settings.currentId
 import dev.whenboat.app.settings.currentTrips
 import dev.whenboat.app.settings.typedTime
 import dev.whenboat.app.trips.StoredHint
@@ -603,7 +604,7 @@ class TripController(
                     memory = look?.let { recordLook(now.memory, it, p.now(), snap.timeZone) } ?: now.memory,
                     hint = StoredHint(now.hint.visits, done = true),
                     askedAt = now.askedAt ?: p.now(),
-                    ends = if (pair == null) now.ends else now.ends.only(pair.from, pair.to),
+                    ends = if (pair == null) now.ends else now.ends.following(snap::currentId).only(pair.from, pair.to),
                 )
             }
             g.afterDataChange(p)

@@ -82,9 +82,17 @@ data class PinUi(
     val pace: String,
 )
 
-/** The map in the pin screen, given the pin, what moves it and what to call when it can't load. Tests pass a plain one. */
-typealias PinMapSlot =
-    @Composable (modifier: Modifier, pin: DirectionsPoint, onMove: (DirectionsPoint) -> Unit, onFail: () -> Unit) -> Unit
+/** What the pin screen's map calls. */
+class PinMapEvents(
+    val onMove: (DirectionsPoint) -> Unit,
+    /** The map is drawn, so the rider sees where the pin is. */
+    val onReady: () -> Unit,
+    /** It can't load. */
+    val onFail: () -> Unit,
+)
+
+/** The map in the pin screen, given the pin. Tests pass a plain one. */
+typealias PinMapSlot = @Composable (modifier: Modifier, pin: DirectionsPoint, events: PinMapEvents) -> Unit
 
 /** Where the pin starts when the table lacks the terminal: a little inland of the bay's middle. */
 @Suppress("MagicNumber") // Latitude and longitude, in millionths.
@@ -122,6 +130,7 @@ internal fun PinScreen(
     var name by rememberSaveable { mutableStateOf("") }
     // No map, no pin: opening the screen again tries again.
     var failed by remember { mutableStateOf(false) }
+    var ready by remember { mutableStateOf(false) }
     val pin = DirectionsPoint(latE6, lonE6)
     val move = { p: DirectionsPoint ->
         latE6 = p.latE6
@@ -163,7 +172,7 @@ internal fun PinScreen(
                     color = WB.colors.ink2,
                 )
             } else {
-                map(Modifier.fillMaxSize(), pin, move) { failed = true }
+                map(Modifier.fillMaxSize(), pin, PinMapEvents(move, { ready = true }, { failed = true }))
             }
         }
         val spot = SavedPlace("pin", name, latE6, lonE6)
@@ -206,7 +215,7 @@ internal fun PinScreen(
                 tr(lang, "ends.usePin"),
                 { onUse(SavedPlace.of(name, latE6, lonE6), mode) },
                 Modifier.testTag("use-pin"),
-                enabled = !failed,
+                enabled = ready && !failed,
             )
             Text(
                 TravelAttribution.TEXT,

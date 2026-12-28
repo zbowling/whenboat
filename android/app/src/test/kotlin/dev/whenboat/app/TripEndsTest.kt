@@ -14,8 +14,10 @@ import dev.whenboat.app.ui.EndsInputs
 import dev.whenboat.app.ui.EndsText
 import dev.whenboat.app.ui.FromEnd
 import dev.whenboat.app.ui.PickedBoat
+import dev.whenboat.app.ui.ThereRows
 import dev.whenboat.app.ui.ToEnd
 import dev.whenboat.app.ui.fromEnd
+import dev.whenboat.app.ui.slowest
 import dev.whenboat.app.ui.toEnd
 import dev.whenboat.core.engine.AnswerState
 import dev.whenboat.core.engine.ClockFormat
@@ -24,6 +26,7 @@ import dev.whenboat.core.engine.PlaceLeg
 import dev.whenboat.core.engine.clockTime
 import dev.whenboat.core.engine.parseInstant
 import dev.whenboat.core.engine.tr
+import dev.whenboat.core.model.TravelTable
 import kotlinx.coroutines.test.runTest
 import org.junit.Rule
 import org.junit.Test
@@ -32,6 +35,7 @@ import java.io.File
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
+import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -239,7 +243,109 @@ class TripEndsTest {
         assertEquals(parseInstant("2026-12-07T17:15:00-08:00"), TripEnds.step(at, 15, now, zone))
     }
 
+    @Test
+    fun aStepMovesTheTerminalsClockAcrossAClockChange() {
+        fun step(
+            at: String,
+            minutes: Int,
+            now: String,
+        ) = TripEnds.step(parseInstant(at), minutes, parseInstant(now), zone)
+        val autumn = "2027-11-07T00:10:00-07:00"
+        assertEquals(parseInstant("2027-11-07T02:00:00-08:00"), step("2027-11-07T01:45:00-07:00", 15, autumn))
+        assertEquals(parseInstant("2027-11-07T01:45:00-07:00"), step("2027-11-07T02:00:00-08:00", -15, autumn))
+        val spring = "2027-03-14T00:10:00-08:00"
+        assertEquals(parseInstant("2027-03-14T03:00:00-07:00"), step("2027-03-14T01:45:00-08:00", 15, spring))
+        assertEquals(parseInstant("2027-03-14T01:45:00-08:00"), step("2027-03-14T03:00:00-07:00", -15, spring))
+    }
+
+    @Test
+    fun aRenamedTerminalKeepsWhatWasSetUnderTodaysId() {
+        val ends =
+            TripEnds()
+                .leaving("old-a", place("x", minutes = 5))
+                .leaving("old-b", FromChoice.None)
+                .going("new", ToChoice.Terminal)
+                .going("old-a", ToChoice.Usual)
+                .following { if (it.startsWith("old")) "new" else it }
+        assertEquals(mapOf<String, FromChoice>("new" to place("x", minutes = 5)), ends.from)
+        assertEquals(mapOf<String, ToChoice>("new" to ToChoice.Terminal), ends.to)
+        assertEquals(5, ends.ownMinutes("x", "new", PlaceLeg.To))
+    }
+
     // The answer
+
+    /** Located too far away, then a start with no minutes: a reminder begins at the usual ones. */
+    @Test
+    fun withNoMinutesAReminderTakesNothingFromWhereTheyAre() {
+        val far = TripEnds().adding(SavedPlace("x", "Far", 0, 0)).leaving(sf, place("x"))
+        val on = EndsDemo.typed.copy(useLocation = true, terminals = mapOf(sf to TerminalTime(typedMinutes = 15)))
+        for (ends in listOf(TripEnds().leaving(sf, FromChoice.None), far)) {
+            for (spot in listOf(TripDemo.downtown, TripDemo.outOfTown)) {
+                val inputs = EndsDemo.inputs(ends, on, spot)
+                val here = EndsDemo.state(inputs.copy(ends = EndsInputs(TripEnds(), DemoTravel.table)))
+                val plan = assertNotNull(EndsDemo.state(inputs).planShown(sf, alameda))
+                assertEquals(15, plan.accessMinutes)
+                assertNull(plan.tooFar)
+                assertFalse(plan.unplaced)
+                assertNotEquals(here.leavePlan, plan)
+                assertTrue(EndsDemo.state(inputs).startsElsewhere(sf, alameda))
+            }
+        }
+    }
+
+    @Test
+    fun fromAPlaceTheNextBoatAndTheDirectionsAreThePlaces() {
+        val home = EndsDemo.places.leaving(sf, place("home", GettingThere.Other, 40))
+        val s = EndsDemo.state(EndsDemo.inputs(home))
+        assertEquals(s.answer?.primary?.sailingId, s.nextAnswer?.primary?.sailingId)
+        val drive = EndsDemo.places.leaving(sf, place("home", GettingThere.Drive))
+        val map = assertNotNull(EndsDemo.state(EndsDemo.inputs(drive)).directions).googleMaps
+        assertTrue("travelmode=driving" in map, map)
+    }
+
+    @Test
+    fun theLongestWayFromAPlaceCoversEveryWayAndTheMinutesInUse() {
+        fun slowest(
+            inUse: Int?,
+            table: TravelTable?,
+        ) = FromEnd.Place(home, GettingThere.Walk, inUse).slowest(sf, table, "normal")
+        val most = assertNotNull(slowest(null, DemoTravel.table))
+        assertEquals(most, slowest(1, DemoTravel.table))
+        assertEquals(most + 30, slowest(most + 30, DemoTravel.table))
+        assertEquals(20, slowest(20, null))
+        assertNull(slowest(null, null))
+    }
+
+    /** One operator's gates are in the table: where the pair's boats use another's, only the rider's own minutes count. */
+    @Test
+    fun aTerminalTwoOperatorsShareHasNoTableMinutesForTheOther() {
+        val route = assertNotNull(EndsDemo.state(EndsDemo.inputs()).route)
+        val shared =
+            route.copy(
+                from = route.from.copy(operator = "a", operators = listOf("a", "b")),
+                to = route.to.copy(operator = "b", operators = listOf("b")),
+            )
+        val set = EndsInputs(EndsDemo.fromHome, DemoTravel.table).on(shared)
+        assertNull(set.tableAt(sf))
+        assertNotNull(set.tableAt(alameda))
+        assertNull(assertIs<FromEnd.Place>(EndsDemo.inputs().fromEnd(set, sf)).minutes)
+        assertNull(set.toEnd(ToChoice.Place(PlaceChoice("home", GettingThere.Walk)), sf, "normal", null).minutes)
+        assertEquals(9, set.toEnd(ToChoice.Place(PlaceChoice("home", GettingThere.Other, 9)), sf, "normal", null).minutes)
+    }
+
+    @Test
+    fun aBoatWithNoArrivalStaysInTheTableWithoutOne() {
+        val inputs = EndsDemo.inputs(EndsDemo.by("19:00"))
+        val s = EndsDemo.state(inputs)
+        val arrive = assertNotNull(s.ends?.arrive)
+        val answer = assertNotNull(s.answer)
+        val without = arrive.copy(rows = arrive.rows.filter { it.sailingId != s.rows[2].sailingId })
+        val rows = ThereRows(without).around(answer.rows, s.rows[1].sailingId)
+        assertEquals(s.rows.map { it.sailingId }, rows.map { it.sailingId })
+        assertNull(rows[2].arrival)
+        assertNull(rows[2].arrivalSpoken)
+        assertNotNull(rows[1].arrival)
+    }
 
     @Test
     fun leavingFromAPlaceNamesIt() {

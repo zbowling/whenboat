@@ -16,6 +16,7 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasTestTag
@@ -113,12 +114,16 @@ class EndsScreenTest {
     @Composable
     private fun Pin(
         fails: Boolean = false,
+        ready: Boolean = !fails,
         onUse: (SavedPlace, GettingThere) -> Unit = { _, _ -> },
     ) {
         val ferry = DirectionsPoint(37_795_500, -122_393_700)
-        PinScreen(PinUi(PlaceLeg.To, sf, "San Francisco", ferry, DemoTravel.table, "normal"), onUse, {}) { modifier, _, _, onFail ->
+        PinScreen(PinUi(PlaceLeg.To, sf, "San Francisco", ferry, DemoTravel.table, "normal"), onUse, {}) { modifier, _, events ->
             Box(modifier.background(WB.colors.panel))
-            LaunchedEffect(Unit) { if (fails) onFail() }
+            LaunchedEffect(Unit) {
+                if (fails) events.onFail()
+                if (ready) events.onReady()
+            }
         }
     }
 
@@ -352,6 +357,24 @@ class EndsScreenTest {
         show { Pin(fails = true) }
         compose.onNodeWithTag("pin-offline").assertExists()
         compose.onNodeWithTag("use-pin").performScrollTo().assertIsNotEnabled()
+    }
+
+    @Test
+    fun aPinIsUsableOnceTheMapShowsIt() {
+        show { Pin(ready = false) }
+        compose.onNodeWithTag("use-pin").performScrollTo().assertIsNotEnabled()
+    }
+
+    /** Minutes picked in the draft stay the rider's own when another way has none. */
+    @Test
+    fun aDraftKeepsItsMinutesWhenTheWayChanges() {
+        val far = TripEnds().adding(SavedPlace("x", "Far", 0, 0))
+        show { Sheet { ArriveByContent(EndsDemo.sheet(EndsDemo.inputs(far)), EndsSheetActions()) } }
+        compose.onNodeWithTag("place-Far").performScrollTo().performClick()
+        compose.onNodeWithTag("minutes-20").performScrollTo().performClick()
+        compose.onNodeWithContentDescription("Walk").performScrollTo().performClick()
+        compose.onNodeWithTag("minutes-20").assertIsSelected()
+        compose.onNodeWithTag("ends-done").assertIsEnabled()
     }
 
     /** An arrow key moves the pin; the card's text field keeps its own arrows. */
