@@ -189,12 +189,21 @@ internal fun TypedTimeDialog(
     minutes: Int?,
     onChoose: (Int) -> Unit,
     onDismiss: () -> Unit,
+) = MinutesDialog(stringResource(R.string.trip_time_to, name), minutes, onChoose, onDismiss)
+
+/** The same list under a [title] of its own. */
+@Composable
+internal fun MinutesDialog(
+    title: String,
+    minutes: Int?,
+    onChoose: (Int) -> Unit,
+    onDismiss: () -> Unit,
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = WB.colors.bg,
         titleContentColor = WB.colors.ink,
-        title = { Text(stringResource(R.string.trip_time_to, name)) },
+        title = { Text(title) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()).selectableGroup()) {
                 (PaceTuning.TYPED_CHOICES + listOfNotNull(minutes)).distinct().sorted().forEach { m ->

@@ -109,6 +109,34 @@ object WhenBoatIcons {
     /** A round-headed pin, as Apple's `mappin`: centers the map on the rider. */
     val Pin = lineIcon("pin", listOf("M16 7a4 4 0 1 1-8 0a4 4 0 1 1 8 0Z", "M12 11v10"), width = 1.8f)
 
+    /** The same with its head filled: where the rider leaves from, and a saved place. */
+    val PinFilled =
+        lineIcon(
+            "pin-filled",
+            listOf("M16 7a4 4 0 1 1-8 0a4 4 0 1 1 8 0Z", "M12 11v10"),
+            width = 2.2f,
+            filled = "M16 7a4 4 0 1 1-8 0a4 4 0 1 1 8 0Z",
+        )
+
+    /** Where the rider needs to be. */
+    val Flag = lineIcon("flag", listOf("M5 3.5v17", "M5 4.5h14.5v9.5H5Z"), width = 2.2f, filled = "M5 4.5h14.5v9.5H5Z")
+
+    /** Removes a saved place. */
+    val Trash = lineIcon("trash", "M4.5 6.5h15M9.5 6.5V4h5v2.5M6.5 6.5l.8 13.5h9.4l.8-13.5M10 10v6.5M14 10v6.5", width = 1.6f)
+
+    /** The rider's usual time. */
+    val Clock = lineIcon("clock", "M20.5 12a8.5 8.5 0 1 1-17 0a8.5 8.5 0 1 1 17 0Z", "M12 7v5l3.2 2", width = 1.7f)
+
+    /** A ferry terminal: a boat on the water. */
+    val Ferry =
+        lineIcon(
+            "ferry",
+            "M4 13.5h16l-2.2 4.5H6.2Z",
+            "M7 13.5V9h10v4.5M10 9V5.5h4V9",
+            "M3.5 21c1.5-1.2 3-1.2 4.3 0s2.8 1.2 4.2 0s2.8-1.2 4.2 0s2.8 1.2 4.3 0",
+            width = 1.6f,
+        )
+
     /** A pushpin: keeps the 3D map on the picked boat. */
     val Pushpin = lineIcon("pushpin", listOf(PUSHPIN_ENDS, PUSHPIN_HEAD), width = 1.8f)
 

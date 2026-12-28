@@ -44,6 +44,7 @@ import org.maplibre.android.camera.CameraUpdateFactory
 import org.maplibre.android.geometry.LatLng
 import org.maplibre.android.geometry.LatLngBounds
 import org.maplibre.android.maps.MapLibreMap
+import org.maplibre.android.maps.MapLibreMapOptions
 import org.maplibre.android.maps.MapView
 import org.maplibre.android.maps.Style
 import org.maplibre.android.style.expressions.Expression
@@ -263,9 +264,8 @@ private fun MapContent(
                 insets.calculateBottomPadding().roundToPx() + PADDING_PX,
             )
         }
-    val colors = WB.colors
     val marks = rememberMarkPaths()
-    val mapColors = MapColors(colors.ink2.toArgb(), colors.ink.toArgb(), colors.bg.toArgb(), colors.blue.toArgb())
+    val mapColors = mapColors()
     var map by remember { mutableStateOf<MapLibreMap?>(null) }
     var style by remember { mutableStateOf<Style?>(null) }
     // The listeners below outlive the callbacks they were made with: they call the current ones.
@@ -413,7 +413,7 @@ private fun MapContent(
     }
     val s = style
     if (s != null && map != null) {
-        s.getSourceAs<GeoJsonSource>(TERMINALS)?.setGeoJson(terminalFeatures(terminals))
+        showTerminals(s, terminals.map { Triple(it.lat, it.lon, it.shortName) })
         ensureIcons(s, vessels, marks, context.resources.displayMetrics.density, mapColors)
         s.getSourceAs<GeoJsonSource>(BOATS)?.setGeoJson(boatFeatures(vessels))
         val dot = listOfNotNull(me?.let { (lat, lon) -> Feature.fromGeometry(Point.fromLngLat(lon, lat)) })
@@ -430,17 +430,30 @@ private fun LiveOpening?.edges(terminals: List<LiveTerminal>): LatLngBounds =
         LatLngBounds.from(lat + latReach, lon + lonReach, lat - latReach, lon - lonReach)
     }
 
-private fun mapView(context: Context): MapView {
+/** [inDialog]: drawn as part of its window, not under it, so it shows in a dialog and what is over it moves with it. */
+internal fun mapView(
+    context: Context,
+    inDialog: Boolean = false,
+): MapView {
     MapLibre.getInstance(context)
-    return MapView(context).apply { onCreate(null) }
+    val options = MapLibreMapOptions.createFromAttributes(context).textureMode(inDialog)
+    return MapView(context, options).apply { onCreate(null) }
 }
 
-private fun terminalFeatures(terminals: List<LiveTerminal>) =
+private fun terminalFeatures(terminals: List<Triple<Double, Double, String>>) =
     FeatureCollection.fromFeatures(
-        terminals.map { t ->
-            Feature.fromGeometry(Point.fromLngLat(t.lon, t.lat)).apply { addStringProperty("name", t.shortName) }
+        terminals.map { (lat, lon, name) ->
+            Feature.fromGeometry(Point.fromLngLat(lon, lat)).apply { addStringProperty("name", name) }
         },
     )
+
+/** Each terminal's latitude, longitude and name, on the layers of [addTerminalLayers]. */
+internal fun showTerminals(
+    s: Style,
+    terminals: List<Triple<Double, Double, String>>,
+) {
+    s.getSourceAs<GeoJsonSource>(TERMINALS)?.setGeoJson(terminalFeatures(terminals))
+}
 
 /**
  * How far a moving boat is turned to its heading, in degrees clockwise: the mark
@@ -558,15 +571,22 @@ private data class BoatLook(
 )
 
 /** The theme's colors as ARGB, for the map's layers and icons. */
-private data class MapColors(
+internal data class MapColors(
     val ink2: Int,
     val ink: Int,
     val bg: Int,
     val blue: Int,
 )
 
+@Composable
+internal fun mapColors(): MapColors {
+    val colors = WB.colors
+    return MapColors(colors.ink2.toArgb(), colors.ink.toArgb(), colors.bg.toArgb(), colors.blue.toArgb())
+}
+
+/** The terminals: a dot and a name each. */
 @Suppress("MagicNumber") // Sizes and widths from the web map's layers (web/src/lib/client/live-map.ts).
-private fun addLayers(
+internal fun addTerminalLayers(
     s: Style,
     colors: MapColors,
 ) {
@@ -574,8 +594,6 @@ private fun addLayers(
     val ink = colors.ink
     val bg = colors.bg
     s.addSource(GeoJsonSource(TERMINALS))
-    s.addSource(GeoJsonSource(BOATS))
-    s.addSource(GeoJsonSource(RIDER))
     s.addLayer(
         CircleLayer("terminal-dots", TERMINALS).withProperties(
             PropertyFactory.circleRadius(4f),
@@ -596,6 +614,16 @@ private fun addLayers(
             PropertyFactory.textHaloWidth(1.5f),
         ),
     )
+}
+
+@Suppress("MagicNumber") // As the terminals' layers, which go under the boats.
+private fun addLayers(
+    s: Style,
+    colors: MapColors,
+) {
+    addTerminalLayers(s, colors)
+    s.addSource(GeoJsonSource(BOATS))
+    s.addSource(GeoJsonSource(RIDER))
     s.addLayer(
         CircleLayer("rider-halo", RIDER).withProperties(
             PropertyFactory.circleRadius(18f),

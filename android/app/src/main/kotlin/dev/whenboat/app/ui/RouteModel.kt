@@ -108,6 +108,8 @@ data class UiInputs(
     val held: List<PickedBoat> = emptyList(),
     /** The saved parking document (docs/flows/parking.md): the main screen's line only, never the answer. */
     val parking: SavedParking? = null,
+    /** Both ends of the trip (docs/design/arrive-by.md): the main screen only. Null: this product or surface has neither. */
+    val ends: EndsInputs? = null,
 ) {
     /** A plan's `line` for a board from [fromId]: that terminal's windows on the timetable's clock, or null. */
     fun lineFrom(fromId: String): PlanLine? = driver.line(fromId, snapshot.timeZone)

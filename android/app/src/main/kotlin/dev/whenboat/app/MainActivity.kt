@@ -91,6 +91,11 @@ import dev.whenboat.app.ui.AppViewModel
 import dev.whenboat.app.ui.ArmedList
 import dev.whenboat.app.ui.BrowseRoute
 import dev.whenboat.app.ui.CommuteEditor
+import dev.whenboat.app.ui.EndsActions
+import dev.whenboat.app.ui.EndsSheet
+import dev.whenboat.app.ui.EndsSheetActions
+import dev.whenboat.app.ui.EndsSheetHost
+import dev.whenboat.app.ui.EndsSheetUi
 import dev.whenboat.app.ui.Label
 import dev.whenboat.app.ui.LiveBoatsScreen
 import dev.whenboat.app.ui.LiveSheetActions
@@ -101,6 +106,9 @@ import dev.whenboat.app.ui.LocationSheet
 import dev.whenboat.app.ui.LocationSheetActions
 import dev.whenboat.app.ui.MainActions
 import dev.whenboat.app.ui.MainTabBar
+import dev.whenboat.app.ui.PinDialog
+import dev.whenboat.app.ui.PinMap
+import dev.whenboat.app.ui.PinUi
 import dev.whenboat.app.ui.ReminderDelivery
 import dev.whenboat.app.ui.ReminderSheet
 import dev.whenboat.app.ui.Screen
@@ -111,6 +119,7 @@ import dev.whenboat.app.ui.SetupUi
 import dev.whenboat.app.ui.SharingScreen
 import dev.whenboat.app.ui.SheetView
 import dev.whenboat.app.ui.SplashPlayer
+import dev.whenboat.app.ui.StyleLoader
 import dev.whenboat.app.ui.TAB_LIVE
 import dev.whenboat.app.ui.TAB_NEXT
 import dev.whenboat.app.ui.TAB_SETTINGS
@@ -131,6 +140,7 @@ import dev.whenboat.app.ui.pickRow
 import dev.whenboat.app.ui.rememberAnimationsDisabled
 import dev.whenboat.app.ui.rememberChromeWords
 import dev.whenboat.app.ui.rememberEngineLanguage
+import dev.whenboat.app.ui.rememberOnline
 import dev.whenboat.app.ui.rememberPowerSaveMode
 import dev.whenboat.app.ui.rememberRouteAlerts
 import dev.whenboat.app.ui.reminderDelivery
@@ -144,6 +154,9 @@ import dev.whenboat.app.variant.VariantSettingsScreen
 import dev.whenboat.app.variant.variantLiveBoats
 import dev.whenboat.app.variant.variantStopLabel
 import dev.whenboat.app.variant.variantTimetable
+import dev.whenboat.core.engine.Directions
+import dev.whenboat.core.engine.GettingThere
+import dev.whenboat.core.engine.PlaceLeg
 import dev.whenboat.core.engine.Plan
 import dev.whenboat.core.engine.SharedFeature
 import dev.whenboat.core.engine.SharingAsk
@@ -339,6 +352,13 @@ private fun Root(vm: AppViewModel) {
     // The location sheet, and its `Set a custom time` on the way back to the `Getting there` row.
     var locationSheet by rememberSaveable { mutableStateOf<LocationReason?>(null) }
     var customTimeAsked by remember { mutableStateOf(false) }
+    // Where the rider leaves from, and when they need to be there (docs/design/arrive-by.md).
+    var endsSheet by rememberSaveable { mutableStateOf<EndsSheet?>(null) }
+    val ends by vm.ends.inputs.collectAsStateWithLifecycle()
+    val loadStyle: StyleLoader = { dark ->
+        val r = context.graph.api.get("/v1/basemap/style-${if (dark) "dark" else "light"}.json")
+        (r as? Fetch.Ok)?.body?.replace("{api}", BuildConfig.API_BASE.trimEnd('/'))
+    }
     // The commute model (ui/TripController.kt): the ask, its fallbacks, the pick and the memory.
     val setup by vm.trips.setup.collectAsStateWithLifecycle()
     val tripsInputs by vm.trips.inputs.collectAsStateWithLifecycle()
@@ -350,7 +370,7 @@ private fun Root(vm: AppViewModel) {
     // `Now showing … to …, near you.`: once per visit, for TalkBack. It waits while anything covers the main
     // screen (a sheet, the picker, the notices, another screen, setup), then is dropped if it's no longer true.
     val covered =
-        sheet != null || routePicker || advisoryList || stack.lastOrNull() != Screen.Main ||
+        sheet != null || endsSheet != null || routePicker || advisoryList || stack.lastOrNull() != Screen.Main ||
             setup != SetupUi.None
     LaunchedEffect(announcement, covered) {
         val said = announcement ?: return@LaunchedEffect
@@ -554,10 +574,7 @@ private fun Root(vm: AppViewModel) {
                                                 null
                                             }
                                         },
-                                        loadStyle = { dark ->
-                                            val r = context.graph.api.get("/v1/basemap/style-${if (dark) "dark" else "light"}.json")
-                                            (r as? Fetch.Ok)?.body?.replace("{api}", BuildConfig.API_BASE.trimEnd('/'))
-                                        },
+                                        loadStyle = loadStyle,
                                         timeZone = snapshot.timeZone,
                                         clock = clock,
                                         now = {
@@ -702,6 +719,13 @@ private fun Root(vm: AppViewModel) {
                                                             vm.used(SharedFeature.Directions)
                                                             openDirections(context, it)
                                                         },
+                                                        ends =
+                                                            EndsActions(
+                                                                onLeavingFrom = { endsSheet = EndsSheet.LeavingFrom },
+                                                                onArriveBy = { endsSheet = EndsSheet.ArriveBy },
+                                                                onLeave = vm.ends::leave,
+                                                                onClearTime = vm.ends::clearTime,
+                                                            ),
                                                     ),
                                                 returnedFrom = returnedFrom,
                                                 onFocusReturned = vm.nav::focusReturned,
@@ -888,6 +912,74 @@ private fun Root(vm: AppViewModel) {
                 onDismiss = { locationSheet = null },
             ),
         )
+    }
+
+    val shownEnds = endsSheet
+    val set = ends
+    val under = main?.takeIf { it.ends != null }
+    if (shownEnds != null && set != null && under != null) {
+        LaunchedEffect(Unit) { vm.ends.opened() }
+        val ui =
+            EndsSheetUi(
+                under,
+                set,
+                settings.pace,
+                under.usualAfter,
+                remember(profile, clockTick) { profile.now() },
+                clock,
+                java.time.ZoneId
+                    .systemDefault()
+                    .id,
+                canLocate = tripsInputs.canLocate || tripsInputs.locationOn,
+                online = rememberOnline(),
+            )
+        EndsSheetHost(
+            shownEnds,
+            ui,
+            EndsSheetActions(
+                onHere = {
+                    vm.ends.leaveFromHere()
+                    if (tripsInputs.locationOff) {
+                        // Where Android won't ask again, or the whole phone's location is off, the sheet has the steps.
+                        val asks =
+                            !settings.useLocation || location.access == LocationAccess.Precise ||
+                                (
+                                    location.access != LocationAccess.DeviceOff &&
+                                        (context as? Activity)
+                                            ?.shouldShowRequestPermissionRationale(Manifest.permission.ACCESS_FINE_LOCATION) != false
+                                )
+                        if (asks) {
+                            onLocation(true)
+                        } else {
+                            endsSheet = null
+                            locationSheet = LocationReason.Distance
+                        }
+                    }
+                },
+                onLeave = vm.ends::leave,
+                onWay = vm::chooseGettingThere,
+                onOwnTime = vm.ends::leaveInOwnTime,
+                onSave = vm.ends::save,
+                onRemove = vm.ends::remove,
+                onArrive = vm.ends::arrive,
+                onDismiss = { endsSheet = null },
+            ),
+        ) { leg, onUse, onBack ->
+            val route = under.route
+            val terminal = if (leg == PlaceLeg.To) route?.from else route?.to
+            if (terminal != null) {
+                val pin =
+                    PinUi(
+                        leg,
+                        terminal.id,
+                        terminal.shortName.ifBlank { terminal.name },
+                        Directions.point(driver.directions(terminal.id), GettingThere.Walk.wire),
+                        set.table,
+                        settings.pace,
+                    )
+                PinDialog(pin, onUse, onBack) { modifier, at, onMove, onFail -> PinMap(pin, at, onMove, onFail, loadStyle, modifier) }
+            }
+        }
     }
 
     if (routePicker) {

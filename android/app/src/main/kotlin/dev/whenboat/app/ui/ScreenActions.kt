@@ -56,6 +56,8 @@ data class MainActions(
     val onShowOnLockScreen: () -> Unit = {},
     /** The directions button (docs/design/directions.md): the activity's [openDirections]; tests pass a fake. */
     val onDirections: (DirectionsUi) -> Unit = {},
+    /** Where the rider leaves from and when they need to be there (docs/design/arrive-by.md). */
+    val ends: EndsActions = EndsActions(),
 )
 
 /** What an advisory banner or `Notices for this route` can do. */
