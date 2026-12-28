@@ -286,6 +286,26 @@ paths:
                         appVersion: { type: string, description: Empty for a distance. }
                         total: { type: integer, minimum: 1 }
         default: { $ref: "#/components/responses/Error" }
+  /admin/v1/router:
+    get:
+      summary: How the travel time router is used and how its container is doing, by day
+      description: >
+        For each router this deployment is told of. Counts only: no point,
+        terminal or direction is kept. Estimates, because Analytics Engine
+        samples counts that arrive close together. A count shows up within a few
+        minutes. 404 where the router isn't counted, and 503 until its first count.
+      parameters:
+        - name: days
+          in: query
+          description: How many days, today included.
+          schema: { type: integer, minimum: 1, maximum: 90, default: 28 }
+      responses:
+        "200":
+          description: Every list by day has one entry for each date.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/RouterUse" }
+        default: { $ref: "#/components/responses/Error" }
 components:
   securitySchemes:
     token: { type: http, scheme: bearer }
@@ -371,6 +391,65 @@ components:
               name: { type: string }
               builds: { type: array, items: { type: integer } }
               state: { type: string, description: "Google's own word, such as `published` or `in_review`." }
+    PerDay:
+      type: array
+      items: { type: integer, minimum: 0 }
+    RouterUse:
+      type: object
+      additionalProperties: false
+      required: [timeZone, dates, routers]
+      properties:
+        timeZone: { type: string, description: The zone the dates are in. }
+        dates:
+          type: array
+          description: Oldest first. The last one is today so far.
+          items: { type: string, format: date }
+        routers:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [environment, questions, speeds, container]
+            properties:
+              environment: { type: string, description: "Where the router runs, such as `staging`." }
+              questions:
+                type: object
+                additionalProperties: false
+                required: [answered, nothing, cached, failed]
+                properties:
+                  answered: { $ref: "#/components/schemas/PerDay", description: The router found a path. }
+                  nothing: { $ref: "#/components/schemas/PerDay", description: The router found no path in any mode. }
+                  cached: { $ref: "#/components/schemas/PerDay", description: The API answered from its cache. }
+                  failed: { $ref: "#/components/schemas/PerDay", description: The API got no answer from the router. }
+              speeds:
+                type: array
+                description: >
+                  The router's answers by how long each took, waiting for the
+                  container to start included. Each group begins where the one
+                  before it ends.
+                items:
+                  type: object
+                  additionalProperties: false
+                  required: [underMs, answers]
+                  properties:
+                    underMs: { type: [integer, "null"], description: Null for the slowest group. }
+                    answers: { type: integer, minimum: 0 }
+              container:
+                type: object
+                additionalProperties: false
+                required: [starts, failedStarts, averageStartMs, runningMs, peakMemoryBytes, memoryBytes]
+                properties:
+                  starts: { $ref: "#/components/schemas/PerDay" }
+                  failedStarts: { $ref: "#/components/schemas/PerDay" }
+                  averageStartMs: { type: [integer, "null"], description: Until it could answer. Null with no starts. }
+                  runningMs:
+                    $ref: "#/components/schemas/PerDay"
+                    description: About how long it ran, with the wait before it stops.
+                  peakMemoryBytes:
+                    type: array
+                    description: The most memory seen in use, read at most once a minute. Null on a day with no reading.
+                    items: { type: [integer, "null"], minimum: 0 }
+                  memoryBytes: { type: [integer, "null"], description: How much memory it has. }
     RegionStatus:
       type: object
       additionalProperties: false

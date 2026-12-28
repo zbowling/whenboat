@@ -1,6 +1,6 @@
 // The shell: sign-in, the sidebar and the page picked in it. The page is in
 // the address's hash, so a link opens it.
-import { Bell, ChartColumn, Download, Gauge, LogOut, ToggleRight } from "lucide-react";
+import { Bell, ChartColumn, Download, Gauge, LogOut, Route, ToggleRight } from "lucide-react";
 import { useEffect, useState } from "react";
 import mark from "../../public/mark.svg?raw";
 import { Button } from "../../site/components/ui/button";
@@ -11,6 +11,7 @@ import { AlertsPage } from "./AlertsPage";
 import { DownloadsPage } from "./DownloadsPage";
 import { FeaturesPage } from "./FeaturesPage";
 import { OverviewPage } from "./OverviewPage";
+import { TravelPage } from "./TravelPage";
 import { UsagePage } from "./UsagePage";
 import { useLive, useNow } from "./use-live";
 
@@ -19,6 +20,7 @@ const PAGES = [
   { id: "features", label: "Features", icon: ToggleRight },
   { id: "usage", label: "Usage", icon: ChartColumn },
   { id: "downloads", label: "Downloads", icon: Download },
+  { id: "travel", label: "Travel times", icon: Route },
   { id: "alerts", label: "Alerts", icon: Bell },
 ] as const;
 type PageId = (typeof PAGES)[number]["id"];
@@ -145,6 +147,7 @@ function Shell({ me }: { me: Me }) {
           {page === "features" && <FeaturesPage flags={flags} status={status.data} />}
           {page === "usage" && <UsagePage />}
           {page === "downloads" && <DownloadsPage />}
+          {page === "travel" && <TravelPage />}
           {page === "alerts" && <AlertsPage timeZone={status.data?.timeZone ?? "America/Los_Angeles"} now={now} />}
           <div className="mt-12 text-[13px] text-muted-foreground md:hidden">
             <p>{me.email}</p>

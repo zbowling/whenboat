@@ -98,6 +98,16 @@ test("refresh has the stores read again, and says when it can't", async ({ page 
   await expect(refresh).toBeEnabled();
 });
 
+test("travel times show what was asked, how fast, and the container", async ({ page }) => {
+  await page.goto("/#travel");
+  await expect(page.getByText(/questions so far today, 1 not answered\./)).toBeVisible();
+  await expect(page.getByRole("table", { name: "Answers by how long they took" })).toContainText("1 s to 3 s");
+  await expect(page.getByText(/2\.2 s each/)).toBeVisible();
+  await expect(page.getByText(/of 1,024 MB/)).toBeVisible();
+  await page.getByText("Show the numbers").click();
+  await expect(page.getByRole("columnheader", { name: "Minutes running" })).toBeVisible();
+});
+
 test("someone signed out sees only the way in", async ({ page }) => {
   api.signedIn = false;
   await page.goto("/?error=forbidden");
@@ -107,7 +117,7 @@ test("someone signed out sees only the way in", async ({ page }) => {
 });
 
 for (const colorScheme of ["light", "dark"] as const)
-  for (const at of ["", "#features", "#usage", "#downloads", "#alerts"])
+  for (const at of ["", "#features", "#usage", "#downloads", "#travel", "#alerts"])
     test(`is accessible and fits a phone: ${at || "overview"}, ${colorScheme}`, async ({ page }) => {
       const problems: string[] = [];
       page.on("console", (m) => {

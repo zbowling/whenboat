@@ -2,16 +2,45 @@
 import { describe, expect, it } from "vitest";
 import type { Usage } from "../lib/api";
 import { headline, lines } from "../lib/health";
+import { length, speedRows, today, wait } from "../lib/router";
 import { features, sharing } from "../lib/sharing";
 import { downloadsByApp, sharingRate, versionName } from "../lib/stores";
 import { periodToShow } from "../lib/time";
-import { flags, NOW, status, stores } from "../e2e/data";
+import { flags, NOW, routers, status, stores } from "../e2e/data";
 
 const usage = (series: Record<string, number[]>): Usage => ({
   timeZone: "America/Los_Angeles",
   by: "feature",
   dates: ["2026-12-31", "2027-01-01", "2027-01-02"],
   series: Object.entries(series).map(([name, counts]) => ({ name, counts, total: counts.reduce((a, b) => a + b, 0) })),
+});
+
+describe("the travel time router", () => {
+  const router = routers(7).routers[0]!;
+  it("says what today is like", () => {
+    const asked = (answered: number, failed: number) =>
+      today({
+        ...router,
+        questions: { answered: [9, answered], nothing: [0, 0], cached: [5, 0], failed: [3, failed] },
+      });
+    expect(asked(0, 0)).toBe("No questions so far today.");
+    expect(asked(1, 0)).toBe("1 question so far today, all answered.");
+    expect(asked(1200, 34)).toBe("1,234 questions so far today, 34 not answered.");
+  });
+  it("names each speed group by where it begins and ends", () => {
+    expect(speedRows(router.speeds).map((r) => r.name)).toEqual([
+      "Under 250 ms",
+      "250 to 500 ms",
+      "500 ms to 1 s",
+      "1 s to 3 s",
+      "3 s to 10 s",
+      "10 s or more",
+    ]);
+  });
+  it("rounds times to what matters", () => {
+    expect([wait(2240), wait(15_600), wait(80)]).toEqual(["2.2 s", "16 s", "80 ms"]);
+    expect([0, 20_000, 2_520_000, 11_100_000].map(length)).toEqual(["0 min", "under a minute", "42 min", "3 h 5 min"]);
+  });
 });
 
 describe("riders who share", () => {

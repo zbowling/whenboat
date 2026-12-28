@@ -32,6 +32,7 @@ import {
   type TravelDirection,
   type TravelQuestion,
 } from "../lib/router/query.ts";
+import { countRouter, type RouterSink } from "../lib/router/use.ts";
 import { statusAt } from "../lib/realtime/normalize.ts";
 import type { ObjectStore } from "../lib/store/types.ts";
 import { lasting } from "../lib/suspensions.ts";
@@ -107,6 +108,8 @@ export interface ApiDeps {
    * Absent: `/travel` answers 404, as where a deployment has no router.
    */
   routeTravel?: ((question: TravelQuestion) => Promise<RoutedTravel | null>) | undefined;
+  /** Where `/travel` counts answers from the cache, and questions the router failed. Absent: nowhere. */
+  routerUse?: RouterSink | null;
   /**
    * Admits one request that does uncached work (a storage read, the poller, a
    * basemap range, a telemetry or sharing post): false once this client has used its
@@ -623,7 +626,13 @@ async function boats(d: Data, r: RegionConfig): Promise<Payload> {
 const ROUTER_ATTRIBUTION = "© OpenStreetMap contributors";
 
 async function travel(deps: ApiDeps, q: TravelQuestion & { direction: TravelDirection }): Promise<Payload> {
-  const routed = await deps.routeTravel?.(q);
+  let routed: RoutedTravel | null | undefined;
+  try {
+    routed = await deps.routeTravel?.(q);
+  } catch (e) {
+    countRouter(deps.routerUse, "failed", deps.now());
+    throw e;
+  }
   if (!routed) throw notFound(`no travel times for terminal: ${q.terminal}`);
   return json(
     {
@@ -647,6 +656,8 @@ interface Route {
   key: string;
   cacheable: boolean;
   run: () => Promise<Payload>;
+  /** Called when the cache holds the answer. */
+  onHit?: () => void;
 }
 
 function route(url: URL, d: Data): Route | null {
@@ -764,6 +775,9 @@ function route(url: URL, d: Data): Route | null {
       key: `${base}/travel?terminal=${terminal}&direction=${direction}&point=${formatPoint(point)}`,
       cacheable: true,
       run: () => travel(deps, question),
+      onHit: () => {
+        countRouter(deps.routerUse, "cached", deps.now());
+      },
     };
   }
   if (rest.length === 1 && a === "alerts") {
@@ -816,7 +830,10 @@ export async function handle(request: Request, deps: ApiDeps): Promise<Response>
     const cacheKey = new Request(new URL(r.key, url.origin).toString(), { method: "GET" });
     if (r.cacheable && deps.cache) {
       const hit = await deps.cache.match(cacheKey);
-      if (hit) return finalize(request, hit);
+      if (hit) {
+        r.onHit?.();
+        return finalize(request, hit);
+      }
     }
     await admit(deps);
     const res = payloadResponse(await r.run());

@@ -631,6 +631,34 @@ describe("the admin API", () => {
     expect((await getJSON(w.objects, keys.advisories("sfbay")))?.value).toEqual({ schema: 9 });
   });
 
+  it("answers how each router is used, and only that", async () => {
+    const w = await admin();
+    expect((await call(w, "GET", "/admin/v1/router")).status).toBe(404);
+    const asked: AnalyticsSQLQuery[] = [];
+    const query = (q: AnalyticsSQLQuery) => {
+      asked.push(q);
+      const data = [{ day: MONDAY, event: "cached", detail: "", total: "3", amount: 0, most: 0 }];
+      return Promise.resolve({ data, rows: 1, statistics: {} });
+    };
+    w.deps.router = {
+      sql: { query: query as unknown as AnalyticsSQLBinding["query"] },
+      datasets: { staging: "whenboat_router_test" },
+    };
+    const r = await call(w, "GET", "/admin/v1/router?days=2");
+    expect(r.status).toBe(200);
+    expect(await r.json()).toMatchObject({
+      timeZone: "America/Los_Angeles",
+      dates: ["2027-01-10", MONDAY],
+      routers: [{ environment: "staging", questions: { cached: [0, 3], answered: [0, 0] } }],
+    });
+    expect(asked[0]!.query).toContain("events.analyticsEngine.whenboat_router_test");
+    for (const bad of ["days=0", "days=91", "days=2&days=3", "terminal=oakland"])
+      expect((await call(w, "GET", `/admin/v1/router?${bad}`)).status, bad).toBe(400);
+    expect((await call(w, "POST", "/admin/v1/router", {})).status).toBe(405);
+    expect((await call(w, "GET", "/admin/v1/router", undefined, "")).status).toBe(401);
+    expect(asked).toHaveLength(1);
+  });
+
   describe("usage", () => {
     const DATES = ["2027-01-09", "2027-01-10", "2027-01-11"];
     const counting = async (rows: Record<string, unknown>[] = []) => {

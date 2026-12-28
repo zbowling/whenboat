@@ -22,6 +22,7 @@ import { addDays, localDate } from "../lib/time.ts";
 import type { DayFile, Pointer, RealtimeDoc } from "../lib/types.ts";
 import { enabledRegions, type RegionConfig } from "../regions/index.ts";
 import type { PushCounts, PushStore } from "./store.ts";
+import type { RouterSource } from "./admin-router.ts";
 import type { UsageSources } from "./usage.ts";
 
 export interface PushEnv {
@@ -64,6 +65,8 @@ export interface PushDeps {
   store: PushStore;
   /** Only the admin API reads them. */
   usage?: UsageSources;
+  /** Only the admin API reads them. */
+  router?: RouterSource | null;
   /** Only the admin API asks it. */
   stores?: StoreReader;
   env: PushEnv;

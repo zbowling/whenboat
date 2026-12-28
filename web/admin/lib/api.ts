@@ -112,6 +112,26 @@ export interface Stores {
   releases: Release[];
 }
 
+/** One travel time router (service/src/lib/router/use.ts). A list by day has one entry for each date. */
+export interface Router {
+  environment: string;
+  questions: Record<"answered" | "nothing" | "cached" | "failed", number[]>;
+  /** The router's answers by how long each took. Null: the slowest group, with no limit. */
+  speeds: { underMs: number | null; answers: number }[];
+  container: {
+    starts: number[];
+    failedStarts: number[];
+    averageStartMs: number | null;
+    runningMs: number[];
+    peakMemoryBytes: (number | null)[];
+    memoryBytes: number | null;
+  };
+}
+export interface Routers {
+  dates: string[];
+  routers: Router[];
+}
+
 export class ApiError extends Error {
   readonly status: number;
   constructor(status: number, message: string) {

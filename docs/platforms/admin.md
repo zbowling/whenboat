@@ -39,7 +39,10 @@ flowchart LR
 | Features | A switch or a number per [setting](../domain/content-packs.md#the-app-pack), and who changed what | `/flags` |
 | Usage | Devices per day by feature, platform or app version | `/usage` |
 | Downloads | Downloads and updates by store and version, and the releases on Google Play. Refresh reads both stores right away | `/stores` |
+| Travel times | For each [router](../domain/travel-router.md#watching-it): questions, how long answers took, and the container's starts, time running and memory | `/router` |
 | Alerts | Advisories, and what was pushed | `/regions/{region}/advisories`, `/pushes` |
+
+![Travel times, with sample data](../screenshots/admin/travel-times.png)
 
 An open page asks again every 15 seconds, and stops while it is out of view.
 

@@ -11,11 +11,12 @@ import { SERVICE_ROOT } from "./feeds.ts";
 
 interface WranglerEnv {
   observability?: { enabled: boolean };
-  vars?: Record<string, string>;
+  vars?: Record<string, unknown>;
   workers_dev?: boolean;
   routes?: { pattern: string; custom_domain?: boolean; zone_name?: string }[];
   r2_buckets?: { binding: string; bucket_name: string }[];
   d1_databases?: { binding: string; database_id: string }[];
+  services?: { binding: string; service: string }[];
   analytics?: { binding: string };
   analytics_engine_datasets?: { binding: string; dataset: string }[];
   previews?: Omit<WranglerEnv, "previews">;
@@ -59,6 +60,28 @@ describe("usage counts", () => {
       expect(push.vars?.USAGE_DATASET).toBe(dataset);
       expect(push.analytics?.binding).toBe(dataset && "ANALYTICS");
     });
+});
+
+describe("router counts", () => {
+  const dataset = (file: string, name: string) =>
+    wrangler(file).env[name]?.analytics_engine_datasets?.find((d) => d.binding === "ROUTER_USE")?.dataset;
+
+  for (const name of ["staging", "production"])
+    it(`${name}: the admin API reads what the routers write`, () => {
+      const read = Object.entries(wrangler("wrangler.push.jsonc").env[name]!.vars!.ROUTER_DATASETS as object);
+      expect(read.length).toBeGreaterThan(0);
+      for (const [environment, name] of read) expect(name).toBe(dataset("wrangler.router.jsonc", environment));
+    });
+
+  it("an API with a router counts beside it, and production's admin API reads it", () => {
+    const { env } = wrangler("wrangler.api.jsonc");
+    const production = wrangler("wrangler.push.jsonc").env.production!.vars!.ROUTER_DATASETS as object;
+    for (const [name, c] of Object.entries(env)) {
+      const bound = c.services?.some((s) => s.binding === "ROUTER") ?? false;
+      expect(dataset("wrangler.api.jsonc", name)).toBe(bound ? dataset("wrangler.router.jsonc", name) : undefined);
+      expect(name in production, name).toBe(bound);
+    }
+  });
 });
 
 describe("ingest workflow", () => {
