@@ -169,10 +169,11 @@ extension ClockState {
 
 extension Arrive {
     /// The panel as heard: why it can't be done and the soonest boat, then the
-    /// answer, then when it gets the rider there.
+    /// answer, then when it gets the rider there, unless the soonest arrival has said it.
     public func spoken(around answer: String, lang: String) -> String {
         let before = [problem?.title, problem?.aboard, problem?.soonest]
-        return L10n.sentences(lang, before.compactMap { $0?.spoken } + [answer] + [there, next].compactMap { $0?.spoken })
+        return L10n.sentences(
+            lang, before.compactMap { $0?.spoken } + [answer] + [problem == nil ? there : nil, next].compactMap { $0?.spoken })
     }
 }
 

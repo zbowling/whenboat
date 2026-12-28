@@ -258,7 +258,8 @@ public struct AnswerText: View {
                 .lineSpacing(1)
                 .dynamicTypeSize(...Self.supportingTextLimit)
                 .padding(.top, 2)
-            if let there = arrive?.there {
+            // The lines at the top already say the soonest arrival.
+            if let arrive, arrive.problem == nil, let there = arrive.there {
                 DotSeparatedText(there.text, dot: WB.dot)
                     .font(detailFont).foregroundStyle(WB.ink).lineSpacing(1)
                     .dynamicTypeSize(...Self.supportingTextLimit)

@@ -7,6 +7,9 @@ import XCTest
 final class EndsTests: XCTestCase {
     override func setUp() async throws { continueAfterFailure = false }
 
+    /// Location is off, with the typed minutes: the ways that need it are greyed.
+    private static let locationOff = ["-WBFixedLocation", "denied"]
+
     private func launch(_ extra: [String] = []) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments =
@@ -62,7 +65,7 @@ final class EndsTests: XCTestCase {
     /// A time: the latest boat that gets there, when, and the table's third
     /// column; a tapped row and the way back; × ends it.
     func testArriveByATime() {
-        let app = launch()
+        let app = launch(Self.locationOff)
         setTime(app, later: 4)
         attach(app, "ends-sheet-by")
         app.buttons["Done"].tap()
@@ -70,6 +73,7 @@ final class EndsTests: XCTestCase {
         XCTAssertTrue(app.buttons["arrive-by"].label.contains("Arrive by 7:00 PM"))
         expect(app, "for the 6:05 PM ferry")
         expect(app, "There about 6:")
+        XCTAssertTrue(app.descendants(matching: .any)["getting-there"].exists, "their own time keeps the mode row")
         attach(app, "ends-time-set")
 
         let earlier = app.buttons.matching(NSPredicate(format: "label BEGINSWITH '5:20 PM ferry'")).firstMatch
@@ -97,7 +101,7 @@ final class EndsTests: XCTestCase {
 
     /// No boat gets there: why, the soonest one, and `Use …` in the sheet.
     func testTheTimeCannotBeMet() {
-        let app = launch()
+        let app = launch(Self.locationOff)
         setTime(app, later: -2)
         let use = app.buttons["ends-use-time"]
         reveal(app, use)

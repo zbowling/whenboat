@@ -20,6 +20,8 @@ struct GettingThereRow: View {
     @Environment(\.terminalLabels) private var labels
     @Environment(\.dynamicTypeSize) private var typeSize
     let state: ClockState
+    /// `Turn on location` above the greyed ways. Not under `Your own time`, whose minutes sit there.
+    var invites = true
     @State private var asking = false
 
     private var from: String { state.from.id }
@@ -28,14 +30,16 @@ struct GettingThereRow: View {
     var body: some View {
         if model.locationOff {
             VStack(alignment: .leading, spacing: 0) {
-                Button(L10n.tr(model.lang, "location.title")) { model.presentedSheet = .turnOnLocation(.distance) }
-                    .buttonStyle(WBLinkButtonStyle(font: .wbZone))
-                    .padding(.leading, TravelModeRow.capsuleInset)
-                    .accessibilityIdentifier("turn-on-location")
-                    // Its words sit where the `You` line's would: the 44 pt target reaches past them, over
-                    // the greyed ways, which open the same sheet. Larger text fills the target itself.
-                    .padding(.vertical, typeSize.isAccessibilitySize ? 0 : -12)
-                    .zIndex(1)
+                if invites {
+                    Button(L10n.tr(model.lang, "location.title")) { model.presentedSheet = .turnOnLocation(.distance) }
+                        .buttonStyle(WBLinkButtonStyle(font: .wbZone))
+                        .padding(.leading, TravelModeRow.capsuleInset)
+                        .accessibilityIdentifier("turn-on-location")
+                        // Its words sit where the `You` line's would: the 44 pt target reaches past them, over
+                        // the greyed ways, which open the same sheet. Larger text fills the target itself.
+                        .padding(.vertical, typeSize.isAccessibilitySize ? 0 : -12)
+                        .zIndex(1)
+                }
                 row(selected: typed == nil ? nil : .other, needsLocation: L10n.tr(model.lang, "location.needed"))
             }
         } else {

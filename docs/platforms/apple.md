@@ -2183,7 +2183,8 @@ and only the main screen reads `panelPick.ends` (`MainEnds`).
   now`, else it follows FROM's name. `PlaceModeRow` is the mode row for a saved
   place.
 - **The panel:** `AnswerPanel(arrive:)` adds `ArriveProblem` above the answer
-  and `There about 8:52` under it. `ClockRows(arrive:)` lists up to four boats
+  and `There about 8:52` under it, except when the time can't be met: the
+  soonest arrival at the top says it. `ClockRows(arrive:)` lists up to four boats
   with `You're there`; when none of them is left it goes back to the usual
   rows. On iPad and the Mac those rows show under the panel only while a time
   is set, and the full timetable doesn't change.
