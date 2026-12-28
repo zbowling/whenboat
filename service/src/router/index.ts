@@ -26,7 +26,10 @@ export interface Env {
 
 /** The port valhalla_service listens on (router/valhalla.json). */
 const PORT = 8002;
-/** The container stops this long after its last request. */
+/**
+ * The container stops this long after the Durable Object goes idle. A pending
+ * `monitor()` would keep the object from going idle, for up to 15 minutes.
+ */
 const IDLE_MS = 2 * 60 * 1000;
 /** How long a start may take before the question fails. */
 const READY_TRIES = 150;
@@ -47,15 +50,11 @@ export interface Routes {
 export class Valhalla extends DurableObject<Env> {
   private starting: Promise<Status> | undefined;
   private status: Status | undefined;
-  private watching: Promise<void> | undefined;
 
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
     const container = ctx.container;
-    if (container?.running) {
-      void ctx.blockConcurrencyWhile(() => container.setInactivityTimeout(IDLE_MS));
-      this.watch(container);
-    }
+    if (container?.running) void ctx.blockConcurrencyWhile(() => container.setInactivityTimeout(IDLE_MS));
   }
 
   async routes(requests: RouteRequest[]): Promise<Routes> {
@@ -106,7 +105,6 @@ export class Valhalla extends DurableObject<Env> {
       if (!image) throw new Error("the router image is not configured");
       container.start({ image, instance: "basic", enableInternet: false });
     }
-    this.watch(container);
     await container.setInactivityTimeout(IDLE_MS);
     const port = container.getTcpPort(PORT);
     for (let attempt = 0; attempt < READY_TRIES; attempt++) {
@@ -128,20 +126,6 @@ export class Valhalla extends DurableObject<Env> {
       await scheduler.wait(READY_WAIT_MS);
     }
     throw new Error("the router did not start");
-  }
-
-  private watch(container: Container): void {
-    if (this.watching) return;
-    this.watching = container
-      .monitor()
-      .catch((e: unknown) => {
-        console.error(`router stopped: ${e instanceof Error ? e.message : String(e)}`.slice(0, 300));
-      })
-      .finally(() => {
-        this.watching = undefined;
-        this.status = undefined;
-      });
-    this.ctx.waitUntil(this.watching);
   }
 }
 
