@@ -1,0 +1,125 @@
+# Setting both ends of the trip
+
+The home screen starts with the ferry alone. A rider adds where they leave
+from, and then a time to be somewhere, from top to bottom. Each part is
+optional, has its own ×, and reuses the same answer panel and table. The rules
+behind the answer are in
+[domain/arrive-by.md](../domain/arrive-by.md).
+
+This page covers WhenBoat on iPhone, iPad, Mac window, Android and the web
+board. Widgets, the watch, Siri, the tile and the live countdown stay on the
+next boat. Woodstock has neither end: its route is one short hop.
+
+## The route block
+
+```
+  (pin)   Home ⌄                              ×     ← where they leave from
+          14 min drive to the ferry
+          walk  bike (drive)  sliders
+    •
+    •
+    ○     Alameda Seaplane ⌄                 (↕)
+    ┊
+    ●     San Francisco ⌄
+    •
+    •
+  (flag)  Arrive by 9:00 ⌄                    ×     ← where they go, and when
+          Work · 12 min walk from the ferry
+```
+
+| State | Above FROM | Below TO |
+|---|---|---|
+| Nothing set | Blue text `Set where you're leaving from`. No dots, no mode row | Blue text `Set arrive by time`. No dots |
+| Set | Pin icon, name, minutes, ×, the mode row, dots into FROM | Dots out of TO, flag icon, the time, the place and minutes, × |
+
+- The dots mean a part of the trip the app is counting. Without that part
+  there are no dots.
+- A time that can't be met is struck through.
+- Words are the engine's `ends.*` and `arrive.*` keys in
+  `service/fixtures/strings/`. ` · ` between them is layout.
+- Touch targets are at least 44 pt (48 dp). The × buttons are named
+  `Clear where you're leaving from` and `Clear arrive by time`.
+
+## Where they leave from
+
+One choice per FROM terminal, kept on the device:
+
+| Choice | Row | Minutes | Headline |
+|---|---|---|---|
+| Where you are now | `Where you are now`, with the `You` line's distance and directions | The estimate from the fix, as before | `Leave here in` |
+| A saved place | Its name, or `Pinned spot` | `placeMinutes`, `to` | `Leave Home in`, or `Leave in` |
+| Their own minutes | `Your own time` | The terminal's typed time, as in Settings | `Leave here in` |
+| Cleared (×) | The blue text | None: the untimed answer | `Departs in` |
+
+- With location in use and nothing chosen, the row is `Where you are now`.
+  With location off and no typed time, it is the blue text. The greyed mode row
+  is gone: the blue text opens the sheet, and its `Where you are now` row turns
+  location on.
+- × keeps the typed time and the saved places. It only stops using them here.
+- From a saved place, `On my way` is hidden: it follows the rider from where
+  they are.
+- A saved place the table has no minutes for uses minutes the rider picks,
+  remembered for that place and terminal. Until then the answer is untimed.
+
+## Where they go, and when
+
+| Choice | Minutes |
+|---|---|
+| A saved place | `placeMinutes`, `after`, or the rider's own |
+| Your usual time | The learned time to that terminal, when there is one |
+| Their own minutes | As picked |
+| Just the ferry terminal | 0 |
+
+The place is remembered per TO terminal. The first time, it is the place they
+leave from when that terminal is FROM, else their usual time, else the
+terminal. The time belongs to one trip: changing or swapping the terminals, ×,
+or the time itself passing clears it. Swapping lets each terminal bring its own
+place back.
+
+## The panel and the table with a time set
+
+- The detail line, then `There about 8:52 · 8 min early`, then the next line
+  (`Miss it and you're there about 9:17`) in place of `Next option`.
+- When it can't be met: the reason in bold and the soonest line, above the
+  answer, with a rule between. The panel still answers for the soonest boat.
+- The table's third column is `You're there`, with the difference beside it.
+  It starts one boat before the answer's and shows four at most. A boat with no
+  arrival line keeps its usual words.
+- A tap on a row shows that boat, as always.
+
+## The sheets
+
+**Leaving from.** `Drop a pin on the map`, `Where you are now`, the saved
+places, then `Getting to the ferry`: the modes and 5, 10, 15, 20 and 30
+minutes.
+
+**Arrive by.** `Going to`: the pin row, the saved places, `Your usual time`,
+`Just the ferry terminal`. `After the ferry`: the modes and minutes. `Be there
+by`: the time, with − and + by 15 minutes and the platform's time picker on a
+tap. A box under it gives the answer while they choose:
+`Leave by 8:03 · 8:20 ferry` and `There about 8:52 · 8 min early`. When it
+can't be met it says why and offers `Use 7:57`, the soonest arrival.
+
+The first time it opens at the next full hour that is at least an hour away.
+
+A saved place has a remove button (`Remove Home`). A place with no minutes
+asks `How long from the ferry to Work?`.
+
+**The pin.** The Live boats 2D map, the terminal's marker, and a pin the rider
+moves with a tap, a drag or the arrow keys. The card below it says `12 min walk
+from the ferry`, with the modes, a name field and `Use this pin`. It keeps
+`© OpenStreetMap contributors` on screen.
+
+**With no connection** the pin row is replaced by one line that says the map is
+off. Saved places and minutes work.
+
+## Stored on the device
+
+| What | Shape |
+|---|---|
+| Saved places | `id`, `name`, latitude and longitude in millionths. 12 at most |
+| FROM's choice, per terminal | `none`, or a place with a mode and optional minutes |
+| TO's choice, per terminal | A place with a mode and optional minutes, minutes, usual, or the terminal |
+| The time | `at`, `setAt`, FROM and TO |
+
+Nothing here is sent anywhere. Resetting WhenBoat erases it.
