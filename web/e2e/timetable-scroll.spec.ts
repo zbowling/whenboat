@@ -280,7 +280,7 @@ test.describe("two columns", () => {
     await page.keyboard.press("Tab");
     await expect(page.locator("#tt-days .row-btn").first()).toBeFocused();
     await page.keyboard.press("Enter");
-    await expect(page.locator("#back-to-next")).toBeVisible();
+    await expect(page.locator("#answer")).toContainText("For the 5:20 PM ferry on Wed");
   });
 
   for (const scheme of ["light", "dark"] as const)
