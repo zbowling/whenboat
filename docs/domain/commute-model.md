@@ -2321,9 +2321,10 @@ the difference.
   a quiet `Not now`. It is the apps' ask in the board's own layout. It's
   shown once per browser (`wb:asked`) and goes after either button. This is
   the reading that keeps the board usable at once.
-- **With a shared link, or after the card:** no card. One quiet text action
-  under the route, `Use my location`, stays until the rider uses it or
-  dismisses it; Settings keeps the switch.
+- **With a shared link, or after the card:** no card. `Set where you're
+  leaving from` sits above FROM until the rider sets it, and its sheet turns
+  location on ([arrive-by.md](../design/arrive-by.md)); Settings keeps the
+  switch. A page with no trip yet shows `Use my location` instead.
 - **The alternative** (owner question 14): no card at all, only the quiet
   action. It is quieter, but it doesn't ask, which the web version should
   do.
@@ -2333,8 +2334,8 @@ the difference.
   `nearHold`, `chooseTrip`, the pace and the buffer (TypeScript is the
   reference implementation).
 - **Safari reports `prompt` on every visit** (travel-time.md, not checked on
-  real devices). Then the board shows rule 4's trip and the quiet action
-  stays as the one tap; the card isn't shown again, and nothing asks on
+  real devices). Then the board shows rule 4's trip and the line above FROM
+  stays as the way in; the card isn't shown again, and nothing asks on
   its own.
 - **Trip memory** is `localStorage` `wb:trips`; the pick is `wb:pick`; the
   record of having asked is `wb:asked`.

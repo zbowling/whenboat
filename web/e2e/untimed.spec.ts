@@ -1,7 +1,7 @@
 // Location off and no time of the rider's own (docs/domain/leave-time.md "No
-// time to the terminal"): the answer counts to the boat, walk, bike and drive
-// are greyed and say what they need, and Custom time brings the leave time
-// back. The mock's 16:48 Monday, San Francisco → Alameda Seaplane (5:20).
+// time to the terminal"): the answer counts to the boat, one line offers to set
+// where they leave from, and its sheet turns location on or takes the minutes.
+// The mock's 16:48 Monday, San Francisco → Alameda Seaplane (5:20).
 import { expect, type Page, test } from "@playwright/test";
 import { detail, headline, openBoard } from "./support/board";
 import {
@@ -17,11 +17,12 @@ import {
 const LINK = "/?from=sf-ferry-building&to=alameda-seaplane";
 const ROUTE = { from: "sf-ferry-building", to: "alameda-seaplane" };
 
-const seg = (page: Page, name: string) =>
-  page.getByRole("toolbar", { name: "Getting there" }).getByRole("button", { name, exact: true });
+const modes = (page: Page) => page.getByRole("toolbar", { name: "Getting there" });
+const seg = (page: Page, name: string) => modes(page).getByRole("button", { name, exact: true });
+const setFrom = (page: Page) => page.getByRole("button", { name: "Set where you're leaving from" });
+const leaving = (page: Page) => page.locator("#ends-from");
 const sheet = (page: Page) => page.getByRole("dialog", { name: "Turn on location" });
 const foot = (page: Page) => page.locator("#assume");
-const time = (page: Page) => page.locator("#s-time-select");
 
 /** The sheet on a greyed segment. Playwright holds a plain click back from an aria-disabled button; a rider's isn't. */
 const tapGreyed = (page: Page, name: string) => seg(page, name).click({ force: true });
@@ -38,10 +39,48 @@ test("a first visit counts to the boat and never says when to leave", async ({ p
   expect(problems).toEqual([]);
 });
 
-test("walk, bike and drive say what they need; the sheet's button asks, inside the tap", async ({ page }) => {
+test("no modes and no dots until they set an end; `Where you are now` asks, inside the tap", async ({ page }) => {
   await stubGeolocation(page, { state: "prompt" });
   await serveTravelTable(page);
   await openBoard(page, { path: LINK, unset: true });
+  await expect(modes(page)).toBeHidden();
+  await expect(page.locator("#you")).toBeHidden();
+  expect(await geoCalls(page)).toEqual([]);
+  await setFrom(page).click();
+  await leaving(page)
+    .getByRole("button", { name: /^Where you are now/ })
+    .click();
+  await expect.poll(() => geoCalls(page)).toHaveLength(1);
+  expect((await geoCalls(page))[0]!.activation).toBe(true);
+  await answerFix(page, NEAR_GATE);
+  await expect(headline(page)).toHaveText(/^Leave here /);
+  await expect(modes(page).getByRole("button", { name: "Walk", exact: true })).not.toHaveAttribute(
+    "aria-disabled",
+    "true",
+  );
+});
+
+test("refused in the browser: `Where you are now` says how to allow it, and doesn't ask", async ({ page }) => {
+  await stubGeolocation(page, { state: "denied" });
+  await seedStorage(page, tripStorage({ route: ROUTE }));
+  await openBoard(page);
+  await expect(headline(page)).toHaveText("Departs in 32 min");
+  await setFrom(page).click();
+  await leaving(page)
+    .getByRole("button", { name: /^Where you are now/ })
+    .click();
+  await expect(page.locator("#location-how")).toBeVisible();
+  await expect(sheet(page).getByRole("button", { name: "Use my location" })).toBeHidden();
+});
+
+test("their own minutes bring the leave time back, and walk, bike and drive say what they need", async ({ page }) => {
+  await stubGeolocation(page, { state: "denied" });
+  await openBoard(page, { path: LINK, unset: true });
+  await setFrom(page).click();
+  await leaving(page).getByRole("button", { name: "10 min", exact: true }).click();
+  await leaving(page).getByRole("button", { name: "Done" }).click();
+  await expect(headline(page)).toHaveText("Leave here in 17 min");
+  await expect(seg(page, "Custom time")).toHaveAttribute("aria-pressed", "true");
   for (const name of ["Walk", "Bike", "Drive"]) {
     await expect(seg(page, name)).toHaveAttribute("aria-disabled", "true");
     await expect(seg(page, name)).toHaveAccessibleDescription("Needs your location");
@@ -50,38 +89,4 @@ test("walk, bike and drive say what they need; the sheet's button asks, inside t
     await page.keyboard.press("Escape");
     await expect(sheet(page)).toBeHidden();
   }
-  expect(await geoCalls(page)).toEqual([]);
-  await tapGreyed(page, "Walk");
-  await sheet(page).getByRole("button", { name: "Use my location" }).click();
-  await expect.poll(() => geoCalls(page)).toHaveLength(1);
-  expect((await geoCalls(page))[0]!.activation).toBe(true);
-  await answerFix(page, NEAR_GATE);
-  await expect(sheet(page)).toBeHidden();
-  await expect(headline(page)).toHaveText(/^Leave here /);
-  await expect(seg(page, "Walk")).not.toHaveAttribute("aria-disabled", "true");
-});
-
-test("refused in the browser: the sheet says how to allow it, and doesn't ask", async ({ page }) => {
-  await stubGeolocation(page, { state: "denied" });
-  await seedStorage(page, tripStorage({ route: ROUTE }));
-  await openBoard(page);
-  await expect(headline(page)).toHaveText("Departs in 32 min");
-  await tapGreyed(page, "Drive");
-  await expect(page.locator("#location-how")).toBeVisible();
-  await expect(sheet(page).getByRole("button", { name: "Use my location" })).toBeHidden();
-});
-
-test("Custom time brings the leave time back, and the others stay greyed", async ({ page }) => {
-  await stubGeolocation(page, { state: "denied" });
-  await openBoard(page, { path: LINK, unset: true });
-  await expect(seg(page, "Custom time")).toHaveAttribute("aria-pressed", "false");
-  await tapGreyed(page, "Bike");
-  await sheet(page).getByRole("button", { name: "Set a custom time" }).click();
-  await expect(time(page)).toBeFocused();
-  await expect(time(page).locator("option:checked")).toHaveText("Not set");
-  await time(page).selectOption("10");
-  await page.locator("#s-done").click();
-  await expect(headline(page)).toHaveText("Leave here in 17 min");
-  await expect(seg(page, "Custom time")).toHaveAttribute("aria-pressed", "true");
-  await expect(seg(page, "Bike")).toHaveAttribute("aria-disabled", "true");
 });
