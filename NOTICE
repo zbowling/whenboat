@@ -53,14 +53,20 @@ Live boats basemap (Open Database License 1.0), served from /v1/basemap/
   The 3D shoreline, streets, land use and buildings in bay.glb use
   OpenStreetMap data from Protomaps.
 
+The tiles in web/brand/bay/tiles hold data from:
+  OpenStreetMap contributors, https://www.openstreetmap.org/copyright
+  Overture Maps Foundation, https://docs.overturemaps.org/attribution/
+  USGS 3DEP laser scans and The National Map imagery
+
 Elevation in bay.glb comes from the USGS 3D Elevation Program (3DEP).
   https://www.usgs.gov/3d-elevation-program/about-3dep-products-services
 
 Meta Spatial SDK 0.15.0 (Quest debug only)
   https://developer.oculus.com/licenses/oculussdk/
 
-Three.js, including OrbitControls and GLTFLoader (MIT)
+Three.js, including OrbitControls, GLTFLoader and the meshoptimizer decoder (MIT)
   Copyright © 2010-2026 three.js authors
+  Copyright (c) 2016-2026 Arseny Kapoulkine
   web/public/three-license.txt
 
 Fonts (SIL Open Font License 1.1)

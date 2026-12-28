@@ -133,9 +133,16 @@ flat out float glowing;
 /** A number of its own for each paint, which tells buildings apart. */
 flat out float house;
 void main() {
-  vec4 p = modelMatrix * vec4(position, 1);
+  mat4 place = modelMatrix;
+#ifdef USE_INSTANCING
+  place = place * instanceMatrix;
+#endif
+  vec4 p = place * vec4(position, 1);
   at = p.xyz;
-  facing = mat3(modelMatrix) * normal;
+  // Trees are taller than they are wide, so their normals are turned by the inverse.
+  mat3 turned = mat3(place);
+  vec3 size = vec3(dot(turned[0], turned[0]), dot(turned[1], turned[1]), dot(turned[2], turned[2]));
+  facing = turned * (normal / size) * size.x;
   sunlit = vec3(dot(sunX, p), dot(sunY, p), dot(sunZ, p));
   albedo = color;
   glowing = lights;
@@ -303,6 +310,21 @@ void main() {
   int kind = int(glowing + 0.5);
   // Roofs are dark and a little blue after dark, against the orange streets.
   if (own < 0.5 && kind == 0 && n.y > 0.995 && at.y > 0.0005) c *= mix(vec3(1), vec3(0.42, 0.42, 0.5), lamps);
+  // Windows by day, too small to model: wide bands on glass towers and single ones on other walls. From afar they
+  // blend into an even tone. The foot of a wall is a little darker.
+  if (own < 0.5 && kind == 2 && abs(n.y) < 0.3 && lamps < 1.0) {
+    vec2 out_ = normalize(n.xz), p = vec2(dot(at.xz, vec2(-out_.y, out_.x)), at.y);
+    float glass = step(albedo.r * 1.12, albedo.b);
+    vec2 size = mix(vec2(0.000088, 0.000118), vec2(0.00005, 0.000135), glass);
+    vec2 pixel = fwidth(p) / size, f = abs(fract(p / size) - 0.5);
+    vec2 pane = mix(vec2(0.24, 0.27), vec2(0.43, 0.36), glass), soft = clamp(pixel, 0.02, 0.5) * 0.6;
+    vec2 edge = 1.0 - smoothstep(pane - soft, pane + soft, f);
+    float near = 1.0 - smoothstep(0.45, 1.1, max(pixel.x, pixel.y));
+    vec3 mirror = mix(vec3(0.07, 0.1, 0.13), mix(mistThin, high, 0.5) * 0.75, 0.22 + 0.5 * pow(1.0 - nv, 3.0));
+    mirror *= (0.8 + 0.4 * hash(floor(p / size)) * near) * (0.45 + 0.55 * mix(1.0, open, 0.6));
+    c = mix(c * 1.04, mirror, mix(4.0 * pane.x * pane.y, edge.x * edge.y, near) * 0.8 * (1.0 - lamps));
+    c *= 1.0 - 0.28 * exp(-max(at.y - 0.00036, 0.0) / 0.00016);
+  }
   if (lamps > 0.0 && kind > 0 && kind != 6) {
     vec3 lit = vec3(0);
     // The pale city ground darkens more than the hills, so its lights stand out. They gather in places.
@@ -352,7 +374,11 @@ void main() {
 const SHADOW_VERTEX = `
 uniform vec4 sunX, sunY, sunZ;
 void main() {
-  vec4 p = modelMatrix * vec4(position, 1);
+  vec4 p = vec4(position, 1);
+#ifdef USE_INSTANCING
+  p = instanceMatrix * p;
+#endif
+  p = modelMatrix * p;
   gl_Position = vec4(dot(sunX, p) * 2.0 - 1.0, dot(sunY, p) * 2.0 - 1.0, max(dot(sunZ, p) * 2.0 - 1.0, -1.0), 1);
 }
 `;
@@ -424,11 +450,18 @@ function mark(geometry: BufferGeometry) {
   if (geometry.hasAttribute("lights")) return;
   const color = geometry.getAttribute("color");
   const lights = new Uint8Array(color.count);
+  const known = new Map<number, number>();
   for (let i = 0; i < color.count; i++) {
     const r = color.getX(i),
       g = color.getY(i),
       b = color.getZ(i);
-    lights[i] = paints.find(({ paint: p }) => Math.hypot(p[0] - r, p[1] - g, p[2] - b) < 0.004)?.kind ?? 0;
+    const key = (r * 1000 * 1024 + g * 1000) * 1024 + b * 1000;
+    let kind = known.get(key);
+    if (kind === undefined) {
+      kind = paints.find(({ paint: p }) => Math.hypot(p[0] - r, p[1] - g, p[2] - b) < 0.004)?.kind ?? 0;
+      known.set(key, kind);
+    }
+    lights[i] = kind;
   }
   geometry.setAttribute("lights", new BufferAttribute(lights, 1));
 }
@@ -543,9 +576,9 @@ export class BayLook {
     });
   }
 
-  /** Gives a loaded model its paint and its lamps. `name` is the model's file: `bay`, `selection` or a boat's. */
+  /** Gives a loaded model its paint and its lamps. `name` is the model's file: `bay`, `tile`, `selection` or a boat's. */
   dress(name: string, model: Group) {
-    const paint = name === "bay" ? this.land : name === "selection" ? this.ring : this.boat;
+    const paint = name === "bay" || name === "tile" ? this.land : name === "selection" ? this.ring : this.boat;
     model.traverse((node: Object3D) => {
       if (!(node instanceof Mesh)) return;
       node.material = paint;

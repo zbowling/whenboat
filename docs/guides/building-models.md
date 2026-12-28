@@ -20,6 +20,9 @@ does to it, write the model, look at it beside a photo, then run the tests.
 Most landmark work touches only step 2. Go back to step 1 when mapped
 buildings must make room for a landmark or come back around it.
 
+On the web, tiles made from laser scans stand in for the buildings of San Francisco and
+Alameda. Landmarks built by hand stay ([the tiles](../design/studies/bay/tiles/README.md)).
+
 ## Commands
 
 You need Blender 5.3.1 and `mise`, plus a Mac with Xcode for the preview.

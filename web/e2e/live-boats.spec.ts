@@ -1015,6 +1015,34 @@ test("opening the 3D map draws it once", async ({ page }) => {
   await expect(page.locator("html")).toHaveAttribute("data-passes", "2");
 });
 
+test("the city's tiles arrive when the 3D map goes in close", async ({ page }) => {
+  test.slow();
+  const world = { manifest: twoOperatorManifest(), catalog: twoOperatorCatalog(), day: twoOperatorDay };
+  const at = MON + "T16:48:00-08:00";
+  const boat = { id: "Argo", name: "Argo", lat: 37.7955, lon: -122.3895, bearing: 90, state: "stopped" };
+  const vessels = {
+    status: "live" as const,
+    terminals,
+    vessels: [{ ...boat, at: null, trip: null, nextSailing: null, speedKnots: 0, observedAt: at } as Vessel],
+    observedAt: at,
+    attribution: "Demo",
+  };
+  const { problems } = await openBoard(page, { at, mock: { world, vessels } });
+  const tile = /\.(near|far)\.[^/]*glb$/;
+  const asked = new Set<string>();
+  const here = new Set<string>();
+  page.on("request", (r) => tile.test(r.url()) && asked.add(r.url()));
+  page.on("requestfinished", (r) => tile.test(r.url()) && here.add(r.url()));
+  await page.locator('[data-tab="live"]').click();
+  await expect(page.locator("#live-model canvas[role=img]")).toBeVisible();
+  expect(asked.size).toBe(0);
+  await page.locator('[data-vessel="Argo"]').click();
+  await arrive(page);
+  const near = () => [...here].filter((url) => url.includes(".near.")).length;
+  await expect.poll(near).toBeGreaterThan(0);
+  expect(problems).toEqual([]);
+});
+
 for (const offline of [false, true]) {
   test(`a tab open across a deploy gets its map back${offline ? " once the site answers" : ""}`, async ({ page }) => {
     const world = { manifest: twoOperatorManifest(), catalog: twoOperatorCatalog(), day: twoOperatorDay };

@@ -1,0 +1,70 @@
+# The Bay from laser scans
+
+San Francisco's waterfront and Alameda on the web's 3D map are built from public data: 76 tiles, 720 m
+on a side. Each has a far model, with low blocks as single masses, and a near one with every building,
+roof, street and tree. The apps draw `bay.glb` alone.
+
+## Where the shapes come from
+
+| Part | Source |
+|---|---|
+| Building outlines, shores | [Overture Maps](https://docs.overturemaps.org/), release 2026-12-16 |
+| Ground, roofs, building heights, trees, bridge decks | [USGS 3DEP](https://www.usgs.gov/3d-elevation-program) laser scans: San Francisco 2023, Alameda County 2021 |
+| Roof colors | [USGS aerial photos](https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer) |
+| Roads, highways, crossings, parks, piers | [OpenStreetMap](https://www.openstreetmap.org/copyright), through Overpass |
+
+## Build them
+
+Needs Python 3.13 and [gltfpack](https://github.com/zeux/meshoptimizer) 1.x.
+
+```bash
+pip install duckdb==2.0.1 laspy[lazrs]==2.7.0 mapbox_earcut==2.1.0 numpy==2.5.3 pillow==13.0.0.post1 \
+  rasterio==1.5.2 requests==2.34.2 scipy==1.18.1 shapely==2.2.0
+python3 docs/design/studies/bay/tiles/make.py WORK             # everything, into web/brand/bay/tiles
+python3 docs/design/studies/bay/tiles/make.py WORK sf--6-16    # one tile
+```
+
+`WORK` is any folder outside the repository. The maps and scans are downloaded into it once. With them
+there, every tile takes about a minute and a half.
+
+After a change to `bay.glb` or its `revision`, run only the last step:
+
+```bash
+python3 docs/design/studies/bay/tiles/split.py web/brand/bay/bay.glb WORK/out web/brand/bay/tiles
+```
+
+| File | What it does |
+|---|---|
+| `frame.py` | The areas, the tile grid, the way from degrees to the table, and `KEEP` |
+| `maps.py`, `fetch.py` | Download the maps, and one tile's scan and photo |
+| `buildings.py` | One building: its outline straightened, its roof flat, stepped or pitched, its paint |
+| `highways.py` | Raised roads, on the deck heights of the scan, and I-80's join to the Bay Bridge |
+| `shapes.py` | Meshes, paint and the GLB writer |
+| `build.py` | One tile, near and far |
+| `split.py` | Which triangles of `bay.glb` each tile replaces |
+
+## Landmarks stay
+
+`KEEP` in `frame.py` lists the ground of the models built by hand: the Ferry Building and its gates,
+Salesforce Tower, the Transamerica Pyramid, Oracle Park, Chase Center and Alameda's terminals. No tile
+builds there. To replace a generated building with a better one, add its ground to `KEEP` and build
+the model in [models.py](../../../../guides/building-models.md).
+
+Marina docks, the boats at them and the ship at Pier 35 (`SHIPS`) also stay as `bay.glb` has them.
+
+Heights follow the rest of the map: buildings 1.25 times as tall as they are, hills 1.65 times.
+`BRIDGE` is where I-80 meets the map's Bay Bridge, which is wider than the real one. Towers that would
+stand in the widened road are left out.
+
+## On the web
+
+[`bay-tiles.ts`](../../../../../web/src/lib/client/bay-tiles.ts) loads nothing until the map is zoomed
+to 4. From there, far tiles in view replace the map's own land, each once it has loaded. A tile that
+fails leaves the land as it was. Near tiles come in when a pixel covers less than 4 m, at most 14 at a
+time. `split.bin` says which of the map's triangles each tile replaces, with those that cross an edge
+cut in two.
+
+Tiles are packed with meshopt, and the trees are four shapes drawn many times over. The far tiles are
+2.0 MB in all and the near ones 5.8 MB, sent only as they come into view.
+
+`web/test/bay-tiles.test.ts` checks that the split fits `bay.glb`.

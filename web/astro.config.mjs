@@ -50,7 +50,7 @@ function smallModels() {
     hooks: {
       "astro:build:done": ({ dir, logger }) => {
         const root = fileURLToPath(dir);
-        for (const name of globSync("_astro/*.glb", { cwd: root })) {
+        for (const name of globSync("_astro/*.{glb,bin}", { cwd: root })) {
           const file = fileURLToPath(new URL(name, dir));
           writeFileSync(file, gzipSync(readFileSync(file), { level: 9 }));
         }
