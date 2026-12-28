@@ -199,16 +199,17 @@ internal fun likelyMode(
     }
 }
 
-/** The longest of a place's minutes to [terminal]: every way the table has, and the ones in use. */
+/** The longest of a place's minutes to [terminal]: every way the table has, the rider's [own], and the ones in use. */
 internal fun FromEnd.Place.slowest(
     terminal: String,
     table: TravelTable?,
     pace: String,
+    own: Int?,
 ): Int? =
     GettingThere.entries
         .filter { it != GettingThere.Other }
         .mapNotNull { placeTime(PlaceChoice(place.id, it), place, terminal, PlaceLeg.To, table, pace).minutes }
-        .plus(listOfNotNull(minutes))
+        .plus(listOfNotNull(own, minutes))
         .maxOrNull()
 
 /** The usual time to [terminal], as the answer without ends uses it. */
@@ -402,7 +403,7 @@ internal class ThereRows(
         fun of(
             arrive: Arrive?,
             answer: Answer,
-        ): ThereRows? = arrive?.let(::ThereRows)?.takeIf { there -> answer.rows.any { there[it.sailingId] != null } }
+        ): ThereRows? = arrive?.let(::ThereRows)?.takeIf { there -> answer.rows.any { it.sailingId in there.listed } }
     }
 }
 

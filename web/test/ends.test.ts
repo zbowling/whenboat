@@ -131,6 +131,9 @@ describe("the longest way from a place", () => {
       slowestEnd(ends, { place: "home", mode, minutes: own }, T, ctx);
     expect(way("walk")).toBe(way("drive"));
     expect(way("walk", 200)).toBe(200);
+    // The rider's own minutes count while another way is in use.
+    const own = withFrom(ends, T, { place: "home", mode: "drive", minutes: 200 });
+    expect(slowestEnd(own, { place: "home", mode: "walk", minutes: null }, T, ctx)).toBe(200);
     expect(slowestEnd(withPlace(noEnds(), far), { place: "far", mode: "walk", minutes: null }, T, ctx)).toBeNull();
   });
 });

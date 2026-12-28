@@ -94,7 +94,16 @@ struct ArriveBySheet: View {
     private var dismiss = CloseSheet()
     @State private var pinning = false
     @State private var at: Date?
-    @State private var choice: ToChoice = .terminal
+    @State private var draft: ToChoice = .terminal
+
+    /// What the draft goes to. A place removed while it was the draft's leaves the terminal.
+    private var choice: ToChoice {
+        get {
+            if case .place(let c) = draft, !model.ends.places.contains(where: { $0.id == c.place }) { return .terminal }
+            return draft
+        }
+        nonmutating set { draft = newValue }
+    }
 
     private func tr(_ key: String, _ params: [String: String] = [:]) -> String { L10n.tr(model.lang, key, params) }
 
@@ -285,17 +294,22 @@ private struct ArrivePreview: View {
             if let minutes {
                 let found = base.arriving(by: ArriveBy(at: at, setAt: model.now, afterMinutes: minutes), now: model.now)
                 if let problem = found.arrive?.problem {
-                    Text(problem.title.text).font(.wbLink).foregroundStyle(WB.ink)
-                    if let soonest = problem.soonest { Text(soonest.text).font(.wbNext).foregroundStyle(WB.ink2) }
+                    Text(problem.title.text).font(.wbLink).foregroundStyle(WB.ink).accessibilityLabel(problem.title.spoken)
+                    if let soonest = problem.soonest {
+                        Text(soonest.text).font(.wbNext).foregroundStyle(WB.ink2).accessibilityLabel(soonest.spoken)
+                    }
                     if let there = found.arrive?.thereAt {
                         let time = WBTime.clock(there, base.board.timeZone, base.style)
+                        let heard = WBTime.full(there, base.board.timeZone, base.style, lang: model.lang)
                         Button(L10n.tr(model.lang, "ends.useTime", ["time": time])) { use(there) }
+                            .accessibilityLabel(L10n.tr(model.lang, "ends.useTime", ["time": heard]))
                             .buttonStyle(WBLinkButtonStyle(font: .wbAction))
                             .accessibilityIdentifier("ends-use-time")
                     }
                 } else if let there = found.arrive?.there {
                     Text(found.state.answer.text.detail).font(.wbLink).foregroundStyle(WB.ink)
-                    Text(there.text).font(.wbNext).foregroundStyle(WB.ink2)
+                        .accessibilityLabel(found.state.answer.spoken)
+                    Text(there.text).font(.wbNext).foregroundStyle(WB.ink2).accessibilityLabel(there.spoken)
                 }
             } else {
                 Text(L10n.tr(model.lang, "ends.pickMinutes")).font(.wbNext).foregroundStyle(WB.ink)

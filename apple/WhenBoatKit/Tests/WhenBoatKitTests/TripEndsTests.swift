@@ -225,8 +225,10 @@ import Testing
     }
 
     @Test func theLongestWayFromAPlaceCoversEveryWayAndTheMinutesInUse() throws {
+        var ends = TripEnds()
+        ends.add(Self.home)
         func slowest(_ inUse: Int?, _ table: TravelTable?) -> Int? {
-            TripEnds.slowest(from: Self.home, inUse: inUse, terminal: Self.sf, table: table, pace: "normal")
+            ends.slowest(from: Self.home, inUse: inUse, terminal: Self.sf, table: table, pace: "normal")
         }
         let ways = [GettingThere.walk, .bike, .drive].compactMap {
             TripEnds.minutes(
@@ -238,6 +240,11 @@ import Testing
         #expect(slowest(most + 30, table) == most + 30)
         #expect(slowest(20, nil) == 20)
         #expect(slowest(nil, nil) == nil)
+        // The rider's own minutes count while another way is in use.
+        ends.leave(from: Self.sf, .place(PlaceChoice(place: "home", mode: .other, minutes: most + 40)))
+        ends.leave(from: Self.sf, .place(PlaceChoice(place: "home", mode: .walk)))
+        #expect(slowest(ways.min(), table) == most + 40)
+        #expect(slowest(nil, nil) == most + 40)
     }
 
     // MARK: The answer
@@ -290,6 +297,9 @@ import Testing
         #expect(kept.map(\.departure) == shown.map(\.departure))
         #expect(kept[2].cells.arrives == nil && kept[2].arrival == nil && kept[2].spokenArrival == nil)
         #expect(kept[2].statusText == shown[2].statusText)
+        // Not one arrival is known: the boats still show.
+        without.rows = []
+        #expect(ClockState.rows(rows, without, around: out.state.answer.primary?.sailing.id).map(\.departure) == shown.map(\.departure))
         let heard = try #require(out.arrive).spoken(around: "X.", lang: "en")
         #expect(heard.contains("X.") && heard.contains("20 minutes early"))
         #expect(s.arriving(by: by, now: at, deviceTimeZone: DemoData.zone).arrive == nil)

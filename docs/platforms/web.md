@@ -1228,15 +1228,16 @@ only.
   typed for each place, terminal and end, which go when the place is removed. An
   older build ignores it and drops it on its next save.
 - **The pin map** waits 20 s at most for its style. `Use this pin` is off until
-  the map is drawn.
+  the map is drawn. Closing its sheet or changing the trip ends it, also while
+  the travel table still loads.
 - **The mode row** shows once there is a place, their own time, or location.
   Beside a saved place it changes that place's way, and `Custom time` opens
   the sheet.
 - **While the ask card shows**, both blue lines wait: the card asks the same
   question.
 - **The table** takes its boats from `arrive.listed` (`arrivingRows`) and their
-  arrivals from `arrive.rows`; with no arrival
-  left it shows the usual ones. The likely boat gives up its column.
+  arrivals from `arrive.rows`; with no boat left in port it shows the usual
+  table. The likely boat gives up its column.
 - **Back** from a tapped boat reads `Arrive by 6:45` while a time is set.
 - **Tests.** `test/ends.test.ts`, `test/arrive.test.ts`, `e2e/ends.spec.ts`,
   `e2e/untimed.spec.ts`.

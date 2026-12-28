@@ -118,7 +118,20 @@ import {
 } from "./i18n";
 import { ALERTS_CACHE_KEY, boardFromCache, type CacheView, DataCache, DEFAULT_TIME_ZONE, scheduleInUse } from "./cache";
 import type { Manifest, TerminalCatalog } from "./contract";
-import { $, bellIcon, capacityIcon, closeIcon, h, infoIcon, noServiceIcon, one, pieces, setText, show } from "./dom";
+import {
+  $,
+  bellIcon,
+  capacityIcon,
+  closeIcon,
+  drawSaid,
+  h,
+  infoIcon,
+  noServiceIcon,
+  one,
+  pieces,
+  setText,
+  show,
+} from "./dom";
 import { lineFor, usualParking } from "./driver-defaults";
 import { HereSession, type TripHere } from "./here-session";
 import { browserLocation } from "./location";
@@ -182,7 +195,7 @@ import {
   withFrom,
 } from "./ends";
 import { createEnds, endTime } from "./ends-ui";
-import { type Arrive, computeArriving, type Said } from "../engine/arrive";
+import { type Arrive, computeArriving } from "../engine/arrive";
 import { createLocationSheet } from "./location-sheet";
 import { createMoves } from "./moves";
 import { createSettings, locationInUse, locationOff, type SettingsDeps } from "./settings-ui";
@@ -1223,17 +1236,6 @@ export function boot() {
     lastHeadline = key;
   }
 
-  /** An engine line, shown as its text and heard as its spoken form; hidden with none. */
-  function drawSaid(el: HTMLElement, said: Said | null | undefined) {
-    if (el.id !== "next") show(el, said != null);
-    const key = said ? `${said.text}|${said.spoken}` : "";
-    if (el.dataset.key === key && el.childElementCount > 0) return;
-    el.dataset.key = key;
-    el.replaceChildren(
-      ...(said ? [h("span", { "aria-hidden": "true" }, said.text), h("span", { class: "vh" }, said.spoken)] : []),
-    );
-  }
-
   /** Why no boat gets the rider there in time, and the soonest that does. */
   function drawCant(arrive: Arrive | null) {
     const problem = arrive?.problem ?? null;
@@ -2255,11 +2257,11 @@ export function boot() {
       $("rows"),
       // The boat you're on, if any, one quiet row above the upcoming ones. A time's table starts at the boat before the answer's.
       mainRows(
-        arrive?.rows.length
+        arrive?.listed.length
           ? arrivingRows(rows, arrive, answer.primary?.sailingId ?? null)
           : [departedRow(rows, answer), ...upcoming(rows, nextAnswer, now)].filter((r) => r !== null),
         now,
-        arrive?.rows.length ? arrive : null,
+        arrive?.listed.length ? arrive : null,
       ),
     );
     applyEcho();

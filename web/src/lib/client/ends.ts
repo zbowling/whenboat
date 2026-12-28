@@ -270,11 +270,12 @@ export function endMinutes(ends: Ends, end: PlaceEnd, terminal: string, leg: Leg
   return own === null ? { mode: end.mode, minutes: found } : { mode: "other", minutes: own };
 }
 
-/** The longest of a place's minutes to `terminal`: every way the table has, and the ones in use. */
+/** The longest of a place's minutes to `terminal`: every way the table has, the rider's own, and the ones in use. */
 export function slowestEnd(ends: Ends, end: PlaceEnd, terminal: string, ctx: EndContext): number | null {
   const place = ends.places.find((p) => p.id === end.place);
   const all = [
     endMinutes(ends, end, terminal, "to", ctx).minutes,
+    ownMinutes(ends, end.place, "to", terminal),
     ...PLACE_MODES.map((m) => (place ? timeOf(place, terminal, m, "to", ctx) : null)),
   ].filter((n) => n !== null);
   return all.length > 0 ? Math.max(...all) : null;

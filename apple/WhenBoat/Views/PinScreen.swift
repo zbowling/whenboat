@@ -18,22 +18,35 @@ struct PinScreen: View {
     @State private var position: MapCameraPosition = .automatic
     @State private var mode: GettingThere?
     @State private var name = ""
+    @State private var cardHeight: CGFloat = 0
     @FocusState private var mapFocused: Bool
 
     private static let space = "pin-map"
     /// An arrow key's step, about 50 m.
     private static let step = 450
+    /// The card's share of the height at most, so the map is never covered; it scrolls at large text.
+    private static let cardShare = 0.62
 
     private func tr(_ key: String, _ params: [String: String] = [:]) -> String { L10n.tr(model.lang, key, params) }
 
     var body: some View {
-        map
-            .safeAreaInset(edge: .bottom, spacing: 0) { card }
-            .navigationTitle(tr(leg == .to ? "ends.whereFrom" : "ends.whereTo"))
-            #if os(iOS)
+        // The space above the keyboard, while it is up.
+        GeometryReader { space in
+            map.safeAreaInset(edge: .bottom, spacing: 0) {
+                ScrollView {
+                    card.onGeometryChange(for: CGFloat.self, of: { $0.size.height }, action: { cardHeight = $0 })
+                }
+                .scrollBounceBehavior(.basedOnSize)
+                .frame(height: min(cardHeight, space.size.height * Self.cardShare))
+                .background(WB.bg)
+                .accessibilityIdentifier("pin-card")
+            }
+        }
+        .navigationTitle(tr(leg == .to ? "ends.whereFrom" : "ends.whereTo"))
+        #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
-            #endif
-            .onAppear(perform: start)
+        #endif
+        .onAppear(perform: start)
     }
 
     /// The terminal's access point in the travel table.

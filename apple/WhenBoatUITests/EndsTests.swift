@@ -143,6 +143,33 @@ final class EndsTests: XCTestCase {
         expect(app, "Leave Gym")
     }
 
+    /// The largest text with the keyboard up: the pin's card scrolls to its button and leaves the map in view.
+    func testThePinsCardScrollsAtTheLargestText() {
+        let app = launch(["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
+        reveal(app, app.buttons["leaving-from"])
+        app.buttons["leaving-from"].tap()
+        tap(app, app.buttons["ends-drop-pin"])
+        let card = app.scrollViews["pin-card"]
+        XCTAssertTrue(card.waitForExistence(timeout: 10))
+        let name = app.textFields["pin-name"]
+        for _ in 0..<8 where !name.isHittable { card.swipeUp(velocity: .slow) }
+        name.tap()
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5))
+        attach(app, "ends-pin-large-text")
+        XCTAssertGreaterThan(card.frame.minY, app.navigationBars.firstMatch.frame.maxY + 40, "the map stays in view")
+        let use = app.buttons["use-pin"]
+        for _ in 0..<8 where !use.isHittable { card.swipeUp(velocity: .slow) }
+        use.tap()
+        XCTAssertTrue(card.waitForNonExistence(timeout: 5))
+    }
+
+    /// The box in Arrive by is heard with its times in full.
+    func testTheDraftsAnswerIsHeardInFull() {
+        let app = launch(Self.locationOff)
+        setTime(app, later: 4)
+        XCTAssertTrue(element(app, "minutes early").waitForExistence(timeout: 5))
+    }
+
     /// The largest text: every target is whole, and none covers another.
     func testLargestText() {
         let app = launch([

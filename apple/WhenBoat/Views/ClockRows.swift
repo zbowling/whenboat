@@ -27,7 +27,7 @@ struct ClockRows: View {
     private var arrive: Arrive? {
         guard let chosen else { return nil }
         let left = Set(rows(nil).map(\.sailing.id))
-        return chosen.rows.contains { left.contains($0.sailingId) } ? chosen : nil
+        return chosen.listed.contains(where: left.contains) ? chosen : nil
     }
 
     var body: some View {

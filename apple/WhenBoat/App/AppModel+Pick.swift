@@ -46,7 +46,7 @@ extension AppModel {
             // The mode row's ways are the place's, not the fix's.
             slowest = nil
             if case .place(let place, _, let minutes) = from {
-                let most = TripEnds.slowest(
+                let most = ends.slowest(
                     from: place, inUse: minutes, terminal: s.from.id, table: placesTable(at: s.from.id), pace: settings.pace)
                 slowest = most.map { $0 + s.leavePlan.marginMinutes }
             }

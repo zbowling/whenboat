@@ -136,6 +136,9 @@ internal fun PinScreen(
         latE6 = p.latE6
         lonE6 = p.lonE6
     }
+    // The trip changed under it: the map and the pin are the other terminal's.
+    val opened = rememberSaveable { ui.terminal }
+    LaunchedEffect(ui.terminal) { if (ui.terminal != opened) onBack() }
     val keys = remember { FocusRequester() }
     LaunchedEffect(Unit) { runCatching { keys.requestFocus() } }
     val height = LocalConfiguration.current.screenHeightDp.dp

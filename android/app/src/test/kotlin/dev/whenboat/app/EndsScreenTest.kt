@@ -41,6 +41,7 @@ import dev.whenboat.app.settings.AppSettings
 import dev.whenboat.app.trips.ArriveTime
 import dev.whenboat.app.trips.FromChoice
 import dev.whenboat.app.trips.SavedPlace
+import dev.whenboat.app.trips.ToChoice
 import dev.whenboat.app.trips.TripEnds
 import dev.whenboat.app.ui.ArriveByContent
 import dev.whenboat.app.ui.EndsActions
@@ -295,6 +296,29 @@ class EndsScreenTest {
         assertNull(ends.time)
         compose.onNodeWithTag("ends-done").performClick()
         assertEquals(EndsDemo.by("19:00").time, ends.time)
+    }
+
+    @Test
+    fun removingTheDraftsPlaceGoesBackToTheTerminal() {
+        show { Sheet { ArriveByContent(EndsDemo.sheet(EndsDemo.inputs(ends)), sheetActions) } }
+        compose.onNodeWithTag("place-Work").performScrollTo().performClick()
+        compose.onNodeWithContentDescription("Remove Work").performScrollTo().performClick()
+        compose.onNodeWithTag("ends-done").performClick()
+        assertEquals(ToChoice.Terminal, ends.to[alameda])
+        assertNotNull(ends.time)
+    }
+
+    @Test
+    fun theSheetsAnswerIsHeardInFull() {
+        show { Sheet { BySheet("19:00") } }
+        compose.onNodeWithContentDescription("minutes early", substring = true).assertExists()
+    }
+
+    @Test
+    fun theSheetsReasonIsHeardInFull() {
+        show { Sheet { BySheet("17:30") } }
+        compose.onNodeWithContentDescription("by 5:30 PM", substring = true).assertExists()
+        compose.onNodeWithTag("ends-use-time").assertContentDescriptionEquals("Use 6:08 PM")
     }
 
     @Test
