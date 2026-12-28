@@ -2118,11 +2118,6 @@ button.adv-header:hover {
     grid-template-columns: 18px minmax(0, 1fr) 1em;
   }
 
-  .end.by,
-  .end-set.by {
-    grid-row: 6;
-  }
-
   /* The gap is the flip's own: an empty You row adds nothing. */
   .swap {
     grid-column: 2;

@@ -275,6 +275,7 @@ test("a tap shows the caption under the wave, tied to its boat, with the row's w
 test("a pointer resting 300 ms shows the caption; leaving hides it; a click pins it", async ({ page }) => {
   await still(page);
   await openBoard(page, { prefs: COMMUTE_PREFS });
+  await sea(page).scrollIntoViewIfNeeded();
   const box = (await sea(page).boundingBox())!;
   await page.mouse.move(box.x + (await centerOf(page, "A1")), box.y + 8);
   await page.clock.runFor(200);

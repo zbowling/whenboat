@@ -71,6 +71,7 @@ From top to bottom:
 | [motion-accessibility.md](motion-accessibility.md) | The track's motion, the small moves, reduced motion, Dynamic Type and font scale, VoiceOver and TalkBack, contrast, RTL, keyboard |
 | [history.md](history.md) | v1 printed timetable → v2 "Harbor Signal" (rejected as busy) → v3 calm (chosen) |
 | [mode-picker.md](mode-picker.md) | Getting there on the main screen: one row of mode icons between the `You` line and FROM, the same setting as Settings (Apple, Android and the web board) |
+| [arrive-by.md](arrive-by.md) | Setting both ends of the trip: where you leave from above FROM, a time to be somewhere below TO, their sheets and the pin map |
 | [directions.md](directions.md) | Directions to the terminal: a quiet glyph after the journey line or the FROM name that opens the rider's map app (Apple Maps, Google Maps, Waze; Android's maps app; the web's link), the per-app links and modes, the iPhone sheet and Settings row (design spec; built on Apple, Android and the web board) |
 | [track-continuum.md](track-continuum.md) | The track continuum (the stable rail): every boat keeps its time place, a mode switch moves only the buoy, and a tap on any boat or the buoy says why it looks that way (1.1; built in the engines and on every answer panel: Apple, Android and the web board) |
 | [woodstock.md](woodstock.md) | Woodstock by WhenBoat, the water-shuttle variant (study D "Harbor night"): its tokens, masthead, direction switch, dock labels, footer, widgets and icon, and what differs from WhenBoat |

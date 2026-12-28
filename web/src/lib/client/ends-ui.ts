@@ -167,6 +167,8 @@ export function createEnds(deps: EndsDeps) {
     title.classList.toggle("struck", cant);
     setText($("by-end-heard"), said.spoken);
     setText($("by-end-sub"), toWords(v));
+    // Until they say how long it takes there is no boat to pick: the line asks.
+    $("by-end-sub").classList.toggle("ask", v.to.minutes === null);
   }
 
   /** `Work · 12 min walk from the ferry`, `San Francisco`. */

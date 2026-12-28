@@ -16,6 +16,11 @@ shipped alongside.
   from an OpenStreetMap router that runs only while it is asked. Each
   client may ask 20 new questions a minute, and everyone together 5,000 a
   day. No app calls it ([docs/domain/travel-router.md](docs/domain/travel-router.md)).
+- Say where you leave from, and when you need to be somewhere, and WhenBoat
+  picks the boat: `Leave Home in 12 min`, `There about 8:52 · 8 min early`. Drop
+  a pin or pick the minutes. When no boat gets you there in time it says so,
+  with the soonest you can arrive. Places stay in your browser. On the web board
+  ([docs/design/arrive-by.md](docs/design/arrive-by.md)).
 - When the ferry company's alert says a service is suspended, the countdown
   stops: the answer is `Suspended`, and the boats stay in the list, marked.
   If the alert goes before service is back, they read `Unconfirmed`. A
@@ -281,6 +286,8 @@ shipped alongside.
 
 ### Changed
 
+- With location off and no time set, the web board shows `Set where you're
+  leaving from` in place of the greyed walk, bike and drive.
 - The links on a notice say what they open: `Details` for the notice's own page,
   and `1 other notice` for the rest of the list, in place of `More` and
   `+1 more`. In every language, in the apps and on the web board.
