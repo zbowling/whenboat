@@ -41,7 +41,9 @@ extension AppModel {
     /// The answer panel's rail (the track continuum) for `s` at `now`: the
     /// mode row's slowest way, and the route's vehicle in its captions.
     func rail(_ s: ClockState) -> Rail {
-        s.rail(now: now, slowestMinutes: panelPick.ends?.from.countsFromHere == false ? nil : railSlowest, noun: config.fixedPair == nil ? .ferry : .shuttle)
+        // From a saved place the mode row's ways aren't about this trip.
+        let slowest = panelPick.ends?.from.countsFromHere == false ? nil : railSlowest
+        return s.rail(now: now, slowestMinutes: slowest, noun: config.fixedPair == nil ? .ferry : .shuttle)
     }
 
     /// The panel shows `sailingId` of the trip on screen, or the next boat again (nil).

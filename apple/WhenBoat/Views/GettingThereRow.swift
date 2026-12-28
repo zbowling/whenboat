@@ -97,6 +97,7 @@ struct GettingThereRow: View {
 /// mode kept and the time unchanged (the default 10 if there was none, or
 /// none checked with location off).
 struct TypedTimeChoice: View {
+    @Environment(\.dynamicTypeSize) private var typeSize
     let title: String
     let choices: [Int]
     let current: Int?
@@ -108,7 +109,8 @@ struct TypedTimeChoice: View {
             list
             ScrollView { list }
         }
-        .frame(width: 280)
+        // At the largest text sizes it opens beside the row, where 250 pt fit.
+        .frame(width: typeSize.isAccessibilitySize ? 250 : 280)
         .presentationCompactAdaptation(.popover)
     }
 
@@ -119,7 +121,7 @@ struct TypedTimeChoice: View {
                 .foregroundStyle(WB.ink)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityAddTraits(.isHeader)
-                .padding(.horizontal, 20)
+                .padding(.horizontal, typeSize.isAccessibilitySize ? 14 : 20)
                 .padding(.top, 18)
                 .padding(.bottom, 6)
             ForEach(choices, id: \.self) { minutes in
@@ -136,7 +138,7 @@ struct TypedTimeChoice: View {
                         }
                     }
                     .frame(minHeight: WB.Metric.tapTarget)
-                    .padding(.horizontal, 20)
+                    .padding(.horizontal, typeSize.isAccessibilitySize ? 14 : 20)
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)

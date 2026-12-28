@@ -27,7 +27,7 @@ struct LeavingFromSheet: View {
                         .accessibilityIdentifier("ends-here")
                     }
                     ForEach(model.ends.places) { place in
-                        PlaceRow(place: place, selected: placeId(from) == place.id) { choose(place) }
+                        PlaceRow(place: place, detail: time(place, from), selected: placeId(from) == place.id) { choose(place) }
                     }
                 }
                 .listRowBackground(WB.panel)
@@ -62,6 +62,12 @@ struct LeavingFromSheet: View {
 
     private func ways(_ mode: GettingThere, _ choose: @escaping (GettingThere) -> Void) -> some View {
         TravelModeRow(options: Pace.gettingThereChoices(model.lang), selected: mode, label: tr("ends.gettingThere"), onChoose: choose)
+    }
+
+    /// The minutes in use for the place chosen, else the likely ones.
+    private func time(_ place: SavedPlace, _ end: FromEnd) -> String {
+        if case .place(place, let mode, let n?) = end { return EndsText.minutes(n, mode, .to, lang: model.lang) }
+        return model.state.map { model.placeTime(place, $0.from.id, .to) } ?? ""
     }
 
     private func placeId(_ end: FromEnd) -> String? { if case .place(let p, _, _) = end { p.id } else { nil } }
@@ -99,7 +105,7 @@ struct ArriveBySheet: View {
                     let to = ends.state.to
                     let usual = model.learnedMinutes(to.id)
                     let end = model.ends.resolve(choice, to.id, table: model.placesTable, pace: model.settings.pace, usual: usual)
-                    going(usual)
+                    going(usual, end)
                     after(end)
                     time(at, ends.base, end)
                 }
@@ -144,11 +150,11 @@ struct ArriveBySheet: View {
 
     // MARK: Going to
 
-    private func going(_ usual: Int?) -> some View {
+    private func going(_ usual: Int?, _ end: ToEnd) -> some View {
         Section {
             PinRow(places: model.ends) { pinning = true }
             ForEach(model.ends.places) { place in
-                PlaceRow(place: place, selected: chosen?.place == place.id) { choose(place) }
+                PlaceRow(place: place, detail: time(place, end), selected: chosen?.place == place.id) { choose(place) }
             }
             if let usual {
                 EndChoiceRow(
@@ -164,6 +170,12 @@ struct ArriveBySheet: View {
             Text(tr("ends.goingTo")).wbFormNote()
         }
         .listRowBackground(WB.panel)
+    }
+
+    /// The minutes in use for the place chosen, else the likely ones.
+    private func time(_ place: SavedPlace, _ end: ToEnd) -> String {
+        if case .place(place, let mode, let n?) = end { return EndsText.minutes(n, mode, .after, lang: model.lang) }
+        return model.state.map { model.placeTime(place, $0.to.id, .after) } ?? ""
     }
 
     private var chosen: PlaceChoice? { if case .place(let c) = choice { c } else { nil } }
@@ -299,13 +311,13 @@ private struct ArrivePreview: View {
 /// `Drop a pin on the map`, or why it can't be done now. Nothing once every place is taken.
 private struct PinRow: View {
     @Environment(AppModel.self) private var model
-    @State private var connection = Connection()
+    @State private var network = OnlineWatch()
     let places: TripEnds
     let action: () -> Void
 
     var body: some View {
         Group {
-            if !connection.online {
+            if !network.online {
                 Text(L10n.tr(model.lang, "ends.offline")).font(.wbNext).foregroundStyle(WB.ink2)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("ends-offline")
@@ -314,21 +326,22 @@ private struct PinRow: View {
                     .accessibilityIdentifier("ends-drop-pin")
             }
         }
-        .onAppear { connection.start() }
-        .onDisappear { connection.stop() }
+        .onAppear { network.start() }
+        .onDisappear { network.stop() }
     }
 }
 
 private struct PlaceRow: View {
     @Environment(AppModel.self) private var model
     let place: SavedPlace
+    let detail: String
     let selected: Bool
     let action: () -> Void
 
     var body: some View {
         let name = place.label(model.lang)
         HStack(spacing: 4) {
-            EndChoiceRow(title: name, symbol: "mappin", selected: selected, action: action)
+            EndChoiceRow(title: name, detail: detail, symbol: "mappin", selected: selected, action: action)
                 .accessibilityIdentifier("place-\(name)")
             Button {
                 model.removePlace(place.id)
@@ -344,6 +357,7 @@ private struct PlaceRow: View {
 }
 
 private struct EndChoiceRow: View {
+    @Environment(AppModel.self) private var model
     let title: String
     var detail: String?
     let symbol: String
@@ -356,7 +370,10 @@ private struct EndChoiceRow: View {
                 Image(systemName: symbol).foregroundStyle(WB.accent).frame(width: 24).accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(title).foregroundStyle(WB.ink)
-                    if let detail { Text(detail).font(.wbZone).foregroundStyle(WB.ink2) }
+                    if let detail {
+                        Text(detail).font(.wbZone).foregroundStyle(WB.ink2)
+                            .accessibilityLabel(EndsText.heard(detail, lang: model.lang))
+                    }
                 }
                 .fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 8)
@@ -381,14 +398,15 @@ private struct EndQuestion: View {
     }
 }
 
-/// 5, 10, 15, 20 and 30 minutes, and the rider's own number when it is another.
+/// Typical minutes from 5 to 90, and the rider's own number when it is another.
 private struct MinuteChips: View {
+    @Environment(AppModel.self) private var model
     let selected: Int?
     let choose: (Int) -> Void
 
     var body: some View {
         let all = Array(Set(TripEnds.minuteChoices + [selected].compactMap { $0 })).sorted()
-        LazyVGrid(columns: [GridItem(.adaptive(minimum: 54), spacing: 6)], alignment: .leading, spacing: 6) {
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: 66), spacing: 8)], alignment: .leading, spacing: 8) {
             ForEach(all, id: \.self) { n in
                 let on = n == selected
                 Button {
@@ -401,6 +419,7 @@ private struct MinuteChips: View {
                         .contentShape(Capsule())
                 }
                 .buttonStyle(.plain)
+                .accessibilityLabel(L10n.tr(model.lang, "arrive.spoken.min", ["n": "\(n)"]))
                 .accessibilityAddTraits(on ? .isSelected : [])
                 .accessibilityIdentifier("minutes-\(n)")
             }
@@ -417,7 +436,7 @@ extension View {
             .tint(WB.accent)
             .navigationTitle(title)
             #if os(iOS)
-            .navigationBarTitleDisplayMode(.inline)
+        .navigationBarTitleDisplayMode(.inline)
             #endif
     }
 }

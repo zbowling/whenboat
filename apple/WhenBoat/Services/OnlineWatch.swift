@@ -5,7 +5,7 @@ import Observation
 /// Whether the device has a connection, for the map a pin is dropped on.
 /// Watches only while a view holds it.
 @MainActor @Observable
-final class Connection {
+final class OnlineWatch {
     private(set) var online = true
     @ObservationIgnored private var watch: Task<Void, Never>?
 

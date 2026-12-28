@@ -155,9 +155,11 @@ final class LocationTests: XCTestCase {
             XCTAssertTrue(row.frame.insetBy(dx: -1, dy: -1).contains(b.frame), "\(b.label) is spoken where it is drawn: \(b.frame)")
         }
         XCTAssertTrue(app.buttons["leaving-from"].label.contains("Where you are now"))
-        // Directions are beside FROM's name.
-        XCTAssertGreaterThanOrEqual(app.buttons["directions"].frame.height, 43.5)
-        XCTAssertGreaterThanOrEqual(app.buttons["directions"].frame.minY, row.frame.maxY - 1)
+        // Directions end the You line.
+        let directions = app.buttons["directions"].frame
+        XCTAssertGreaterThanOrEqual(directions.height, 43.5)
+        XCTAssertLessThanOrEqual(directions.maxY, row.frame.minY + 4.5, "never over a capsule")
+        XCTAssertFalse(directions.intersects(app.buttons["clear-leaving-from"].frame), "never over the ×")
         XCTAssertFalse(element(app, "Not walking").exists, "the row replaced `Not walking?`")
         attach(app, "getting-there")
         row.buttons["Drive"].tap()
@@ -296,7 +298,8 @@ final class LocationTests: XCTestCase {
         // Scroll the answer's column until the row is whole: a segment partly past the edge is
         // already hittable, and on iPad the timetable's column scrolls by itself.
         let window = app.windows.firstMatch
-        for _ in 0..<8 where !window.frame.contains(row.frame) {
+        // Clear of the floating tab bar too, which covers what is under it.
+        for _ in 0..<8 where !(window.frame.contains(row.frame) && row.frame.maxY < window.frame.maxY - 100) {
             window.coordinate(withNormalizedOffset: CGVector(dx: 0.25, dy: 0.7))
                 .press(forDuration: 0.05, thenDragTo: window.coordinate(withNormalizedOffset: CGVector(dx: 0.25, dy: 0.4)))
         }

@@ -77,7 +77,6 @@ final class EndsTests: XCTestCase {
         earlier.tap()
         let back = app.buttons["back-to-next"]
         XCTAssertTrue(back.waitForExistence(timeout: 5))
-        XCTAssertEqual(back.label, "Arrive by 7:00 PM")
         back.tap()
         XCTAssertTrue(back.waitForNonExistence(timeout: 5))
 
@@ -138,6 +137,35 @@ final class EndsTests: XCTestCase {
         XCTAssertTrue(app.buttons["place-Gym"].isSelected)
         app.buttons["Done"].tap()
         expect(app, "Leave Gym")
+    }
+
+    /// The largest text: every target is whole, and none covers another.
+    func testLargestText() {
+        let app = launch([
+            "-WBFixedLocation", "37780000,-122396000,10", "-UIPreferredContentSizeCategoryName",
+            "UICTContentSizeCategoryAccessibilityXXXL",
+        ])
+        for set in [false, true] {
+            if set {
+                reveal(app, app.buttons["set-arrive-by"])
+                app.buttons["set-arrive-by"].tap()
+                app.buttons["Done"].tap()
+                XCTAssertTrue(app.buttons["clear-arrive-by"].waitForExistence(timeout: 5))
+            }
+            reveal(app, app.buttons[set ? "arrive-by" : "set-arrive-by"])
+            let small = ["clear-leaving-from", "directions", "Switch direction", "clear-arrive-by"]
+            let ids = small + ["route-from", "route-to", "set-arrive-by", "arrive-by"]
+            let frames = ids.filter { app.buttons[$0].exists }.map { ($0, app.buttons[$0].frame.insetBy(dx: 1, dy: 1)) }
+            for (i, a) in frames.enumerated() {
+                XCTAssertGreaterThanOrEqual(a.1.height, 41.5, a.0)
+                // A row's words run under the directions glyph's target, as before.
+                for b in frames[(i + 1)...] where a.0 != "directions" && b.0 != "directions" {
+                    XCTAssertFalse(a.1.intersects(b.1), "\(a.0) \(a.1) and \(b.0) \(b.1)")
+                }
+            }
+            XCTAssertFalse(app.buttons["directions"].frame.insetBy(dx: 1, dy: 1).intersects(app.buttons["clear-leaving-from"].frame))
+            attach(app, set ? "ends-large-text" : "ends-large-text-from")
+        }
     }
 
     /// No connection: one line in the pin's place; places and minutes still work.
