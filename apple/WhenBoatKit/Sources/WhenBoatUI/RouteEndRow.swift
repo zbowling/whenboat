@@ -111,8 +111,7 @@ public struct RouteEndRow<Modes: View>: View {
 
     private func lines(_ c: EndContent) -> some View {
         VStack(alignment: .leading, spacing: 2) {
-            StopChevron.name(c.title).font(.wbStop).foregroundStyle(WB.ink)
-                .strikethrough(c.struck)
+            StopChevron.name(c.title, struck: c.struck).font(.wbStop).foregroundStyle(WB.ink)
                 .fixedSize(horizontal: false, vertical: true)
             if let detail = c.detail {
                 DotSeparatedText(detail).font(.wbZone).foregroundStyle(c.asks ? WB.accent : WB.ink2)

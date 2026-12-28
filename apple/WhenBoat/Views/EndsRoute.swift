@@ -81,7 +81,7 @@ struct EndsRoute: View {
         case .place(let place, let mode, let minutes):
             PlaceModeRow(place: place, mode: mode, minutes: minutes, leg: .to).modeRowPlace(toFrom: 4)
         case .here, .own, .usual:
-            if model.choosesGettingThere { GettingThereRow(state: state).modeRowPlace(toFrom: 4) }
+            if model.choosesGettingThere || model.locationOff { GettingThereRow(state: state, invites: false).modeRowPlace(toFrom: 4) }
         case .unset: EmptyView()
         }
     }
