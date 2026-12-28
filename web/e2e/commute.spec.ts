@@ -186,11 +186,12 @@ test("Not now: the card goes for good and nothing was asked", async ({ page }) =
   await expect(ask(page)).toBeHidden();
 });
 
-test("a shared link: no card, one quiet action, and the link is a pick", async ({ page }) => {
+test("a shared link: no card, one quiet way to set where they leave from, and the link is a pick", async ({ page }) => {
   await stubGeolocation(page, { state: "prompt" });
-  await openBoard(page, { path: "/?from=sf-ferry-building&to=alameda-seaplane" });
+  await openBoard(page, { path: "/?from=sf-ferry-building&to=alameda-seaplane", unset: true });
   await expect(ask(page)).toBeHidden();
-  await expect(page.getByRole("button", { name: "Use my location" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Use my location" })).toBeHidden();
+  await expect(page.getByRole("button", { name: "Set where you're leaving from" })).toBeVisible();
   await expect(caption(page)).toBeEmpty();
   expect(await geoCalls(page)).toEqual([]);
 });

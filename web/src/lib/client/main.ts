@@ -2154,15 +2154,7 @@ export function boot() {
     const origin = originOf(route.from);
     drawModes(route.from, origin);
     // Flow: docs/flows/time-to-terminal.md#know-when-there-is-no-time
-    const noTime =
-      origin.kind === "place"
-        ? origin.minutes === null
-        : origin.kind === "none" ||
-          untimed({
-            canLocate: here.supported,
-            locationOn: !locationOff(settingsLocation),
-            source: usualFor(route.from, now).source,
-          });
+    const noTime = origin.kind === "place" ? origin.minutes === null : origin.kind === "none" || isUntimed(route.from);
     const timed = origin.kind === "place" ? placePlan(origin, trip.plan) : trip.plan;
     const pc = { plan: noTime ? untimedPlan(trip.plan) : timed };
     const located = origin.kind === "place" || origin.kind === "none" ? null : trip.here;
@@ -2278,14 +2270,10 @@ export function boot() {
       usual: learned,
       arriving: arrive && arriving ? { answer: arriving.answer, arrive } : null,
     });
-    drawYou(
-      origin.kind === "here" || origin.kind === "minutes"
-        ? { trip, answer, from, settingFor: settingFor(route.from) }
-        : null,
-      route.from,
-    );
-    const fromTime = fromWords(origin, pc.plan, answer);
-    if ($("you").hidden && fromTime !== null) drawFromTime(fromTime);
+    $("you").classList.remove("fixed");
+    drawYou(origin.kind === "here" ? { trip, answer, from, settingFor: settingFor(route.from) } : null, route.from);
+    const fromTime = fromWords(origin);
+    if (fromTime !== null) drawFromTime(fromTime);
     if (arriveBy) targets.push(arriveBy.at);
     maybeTelemetry(route, board.timeZone, now);
     // The track's own instants too: boarding starts, a boat docks or sails off.
@@ -2616,6 +2604,14 @@ export function boot() {
     parking: () => null,
   });
 
+  /** Nobody knows the time to `from` (leave-time.md "No time to the terminal"). */
+  const isUntimed = (from: string) =>
+    untimed({
+      canLocate: here.supported,
+      locationOn: !locationOff(settingsLocation),
+      source: usualFor(from, Date.now()).source,
+    });
+
   /** Where the rider leaves from for a trip out of `from`: a place, where they are, their own minutes, or nothing. */
   const originOf = (from: string): FromEnd =>
     fromEnd(
@@ -2623,7 +2619,8 @@ export function boot() {
       from,
       {
         here: here.supported && !locationOff(settingsLocation) && settingFor(from) !== "other",
-        typed: timeFor(from)?.typedMinutes ?? null,
+        // Custom time chosen and nothing typed yet stands on the default, as it does in Settings.
+        typed: timeFor(from)?.typedMinutes ?? (isUntimed(from) ? null : usualFor(from, Date.now()).minutes),
       },
       endContext(),
     );
@@ -2640,14 +2637,11 @@ export function boot() {
   });
 
   /** `12 min walk to the ferry`, for an end the journey line has no words for; null when nobody knows the minutes. */
-  function fromWords(origin: FromEnd, plan: Plan, answer: Answer): string | null {
-    if (origin.kind === "place") {
-      const mode = origin.end.minutes === null ? origin.end.mode : "other";
-      return origin.minutes === null ? tr(uiLang(), "ends.setMinutes") : endTime("to", mode, origin.minutes);
-    }
+  function fromWords(origin: FromEnd): string | null {
     if (origin.kind === "minutes") return endTime("to", "other", origin.minutes);
-    if (origin.kind === "none" || plan.untimed || answer.state === "untimed" || answer.atTerminal) return null;
-    return endTime("to", "other", plan.accessMinutes);
+    if (origin.kind !== "place") return null;
+    const mode = origin.end.minutes === null ? origin.end.mode : "other";
+    return origin.minutes === null ? tr(uiLang(), "ends.setMinutes") : endTime("to", mode, origin.minutes);
   }
 
   /** The line under the FROM end when the journey line has nothing to say, with the same dots into FROM. */
@@ -2659,6 +2653,7 @@ export function boot() {
       el.dataset.text = text;
     }
     youEl.classList.remove("legless", "finding");
+    youEl.classList.add("fixed");
     show(youEl, true);
     setText($("you-heard"), text);
     fromSel.setAttribute("aria-describedby", "you-heard");
@@ -2807,9 +2802,9 @@ export function boot() {
             lang: uiLang(),
           })
         : null;
-    // The line above FROM belongs to where the rider leaves from, with its own ×.
+    // On the journey line; after the FROM name when that line is a place's or the rider's own minutes.
     const you = $("you");
-    const home = you.hidden || !$("from-end").hidden ? fromValue : you;
+    const home = you.hidden || you.classList.contains("fixed") ? fromValue : you;
     if (dirLink.parentElement !== home) home.append(dirLink);
     show(dirLink, target !== null);
     if (!target) {

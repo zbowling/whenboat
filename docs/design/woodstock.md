@@ -195,6 +195,7 @@ Top to bottom, as in the study:
    ([mode-picker.md](mode-picker.md#woodstock): the same row as WhenBoat's,
    in Woodstock's roles: the chosen capsule `panel` with an `ink` ring and
    glyph, the others `ink2`; on iPhone, iPad and Android)
+   WhenBoat's [two ends of the trip](arrive-by.md) are left out.
 5. Advisory banner, when there is one (as in
    [components.md](components.md#notices-after-a-cancellation-and-similar), colors from the role table)
 6. Answer panel (identical structure; colors from the role table)

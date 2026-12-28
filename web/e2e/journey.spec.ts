@@ -106,8 +106,8 @@ test("a fresh walk estimate: You, the distance and the walk above FROM, heard on
   for (const words of await you(page).locator(".you-part > span:first-child").all())
     await expect(words).toHaveAttribute("aria-hidden", "true");
   await expect(from(page)).toHaveAccessibleDescription("0.7 miles away in a straight line, 30 minutes' walk");
-  // The You dot and the dotted leg into FROM.
-  await expect(you(page).locator(".you-dot")).toBeVisible();
+  // The pin on the row above, and the dotted leg into FROM.
+  await expect(page.locator("#from-end .end-icon")).toBeVisible();
   await expect(you(page).locator(".you-leg")).toBeVisible();
   // The line sits above FROM's caption, and its words line up with the labels.
   const [line, label, name] = await Promise.all(
@@ -153,7 +153,8 @@ test("far from every grid: counts to the boat, the distance with no leg, no dire
     ).not.toHaveAttribute("aria-disabled", "true");
   await expect(page.locator("#directions")).toBeHidden();
   await expect(youText(page)).toHaveText("You · 7.1 mi away");
-  await expect(you(page).locator(".you-dot")).toBeVisible();
+  // The pin on the row above stands for the rider.
+  await expect(page.locator("#from-end-title")).toHaveText("Where you are now");
   await expect(you(page).locator(".you-leg")).toBeHidden();
   await expect(from(page)).toHaveAccessibleDescription("7.1 miles away in a straight line");
   // The reminder sheet says why too, never `Time to leave now` for a boat out of reach.
@@ -241,12 +242,16 @@ test("a wrapped line: it breaks between parts, and no line ends or starts with a
   expect(lines.size).toBeGreaterThan(1);
 });
 
-test("location off: today's route, and the dots after TO still fade out", async ({ page }) => {
+test("location off, their own minutes: no distance, and no dots after TO until a time is set", async ({ page }) => {
   await openBoard(page, { path: "/?from=sf-ferry-building&to=alameda-seaplane" });
   // A fresh board's 10 min to the terminal and its default 5 min early.
   await expect(detail(page)).toHaveText("Leave by 5:05 · 5:20 ferry");
-  await expectNoLine(page);
+  await expect(youText(page)).toHaveText("10 min to the ferry");
   const dots = page.locator(".route .line .after span");
+  await expect(dots.first()).toBeHidden();
+  await page.locator("#set-by").click();
+  await page.locator("#ends-by").getByRole("button", { name: "Done" }).click();
+  await expect(dots.first()).toBeVisible();
   await expect(dots).toHaveCount(3);
   // Inside the route's aria-hidden line column: never heard.
   await expect(page.locator(".route .line")).toHaveAttribute("aria-hidden", "true");
