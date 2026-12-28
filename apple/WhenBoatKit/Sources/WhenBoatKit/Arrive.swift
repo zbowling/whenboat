@@ -56,10 +56,12 @@ public struct Arrive: Hashable, Sendable {
     public var thereAt: Date?
     /// `There about 8:52 · 8 min early`
     public var there: Said?
-    /// `Miss it and you're there about 9:17`; nil when no later boat that day has an arrival time.
+    /// `Miss it and you're there about 9:17`; nil when the very next boat isn't that day's or has no arrival time.
     public var next: Said?
     public var problem: Problem?
-    /// The boats of that day still in port that the rider can take, in board order.
+    /// Every boat of that day still in port, in board order: the table. One without an entry in `rows` keeps its usual words.
+    public var listed: [String]
+    /// Those the rider can take whose arrival is known.
     public var rows: [Row]
 }
 
@@ -224,12 +226,14 @@ public extension Engine {
     }
 
     /// The next time the terminal's clock reads `hour:minute`, after `now`:
-    /// what a rider means by a time with no date.
+    /// what a rider means by a time with no date. A repeated hour counts both times.
     /// Flow: docs/flows/arrive-by.md#set-the-time
     static func nextTimeOfDay(hour: Int, minute: Int, now: Date, zone: String) -> Date {
         let today = WBTime.localDate(now, zone)
         let at = WBTime.instant(date: today, hour: hour, minute: minute, zone: zone)
-        return at > now ? at : WBTime.instant(date: WBTime.addDays(today, 1), hour: hour, minute: minute, zone: zone)
+        if at > now { return at }
+        if let again = WBTime.repeated(date: today, hour: hour, minute: minute, zone: zone), again > now { return again }
+        return WBTime.instant(date: WBTime.addDays(today, 1), hour: hour, minute: minute, zone: zone)
     }
 
     /// The answer about the boat that gets the rider there by `arriveBy.at`,
@@ -251,9 +255,10 @@ public extension Engine {
         let day = BoatDay(arriveBy.at, tz)
         let timed = planNow(board: board, now: now, plan: plan)
         let ctx = Context(board: board, now: now, plan: timed, here: timed.untimed ? nil : here, style: style, lang: lang)
+        let ofDay = ctx.all.filter { day.contains($0.scheduled) }
         let boats = Boats(
-            ctx.all.compactMap { e in
-                guard day.contains(e.scheduled), let there = thereAt(e, afterMinutes: arriveBy.afterMinutes) else { return nil }
+            ofDay.compactMap { e in
+                guard let there = thereAt(e, afterMinutes: arriveBy.afterMinutes) else { return nil }
                 let spare = (Double(WBTime.millis(arriveBy.at) - WBTime.millis(there)) / 60_000).rounded(.down)
                 return Candidate(e: e, there: there, spare: Int(spare))
             }, now: now, cannot: { ctx.reach($0) == .cannot })
@@ -281,6 +286,7 @@ public extension Engine {
                         soonest: boats.soonest.map { words.about("arrive.soonest", $0) })
                 },
                 // Flow: docs/flows/arrive-by.md#list-when-each-boat-gets-there
+                listed: ofDay.filter { $0.retainUntil > now }.map(\.sailing.id),
                 rows: boats.shown.map(words.row)))
     }
 
@@ -303,7 +309,7 @@ public extension Engine {
             return (.mayNotRun, nil)
         }
         if let last = Boats.latest(boats.usable.filter { $0.spare >= 0 }) {
-            return last.e.retainUntil <= now && last.e.scheduled >= arriveBy.setAt ? (.left, last) : (.tooLate, nil)
+            return last.e.retainUntil <= now && last.e.retainUntil > arriveBy.setAt ? (.left, last) : (.tooLate, nil)
         }
         let status = board.dates.first { $0.date == day }?.status
         let covered = status == .service || status == .noService

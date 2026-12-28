@@ -66,6 +66,7 @@ struct ArriveFixtureTests {
         #expect(a.problem?.title == Self.words(problem?["title"], c.style))
         #expect(a.problem?.aboard == Self.words(problem?["aboard"], c.style))
         #expect(a.problem?.soonest == Self.words(problem?["soonest"], c.style))
+        if let listed = e["listed"] as? [String] { #expect(a.listed == listed) }
         if let rows = e["rows"] as? [[String: Any]] {
             let want = rows.map { r in
                 Arrive.Row(

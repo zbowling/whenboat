@@ -7,7 +7,17 @@
 import { computeAnswer, evaluateBoard, type Evaluated } from "./answer";
 import { type Lang, said, tr, vehicle } from "./i18n";
 import { pacedMinutes } from "./pace";
-import { addDays, clockTime, dayKind, dayLabel, fullTime, localDate, parseInstant, zonedInstant } from "./time";
+import {
+  addDays,
+  clockTime,
+  dayKind,
+  dayLabel,
+  fullTime,
+  localDate,
+  parseInstant,
+  repeatedInstant,
+  zonedInstant,
+} from "./time";
 import { type OffReason, TRAVEL_LIMITS, travelBandDetail, type TravelMode, type TravelTable } from "./travel";
 import type { Answer, Clock } from "./types";
 
@@ -63,11 +73,13 @@ export interface Arrive {
   thereAt: number | null;
   /** `There about 8:52 · 8 min early` */
   there: Said | null;
-  /** `Miss it and you're there about 9:17`; null when no later boat that day has an arrival time. */
+  /** `Miss it and you're there about 9:17`; null when the very next boat isn't that day's or has no arrival time. */
   next: Said | null;
   /** Shown when no boat gets there in time. */
   problem: { title: Said; aboard: Said | null; soonest: Said | null } | null;
-  /** The boats of that day still in port that the rider can take, in board order. */
+  /** Every boat of that day still in port, in board order: the table. One without an entry in `rows` keeps its usual words. */
+  listed: string[];
+  /** Those the rider can take whose arrival is known. */
   rows: ArriveRow[];
 }
 
@@ -142,13 +154,15 @@ export function arriveByLabel(at: number, now: number, timeZone: string, clock: 
 
 /**
  * The next time the terminal's clock reads `hour:minute`, after `now`: what a
- * rider means by a time with no date.
+ * rider means by a time with no date. A repeated hour counts both times.
  * Flow: docs/flows/arrive-by.md#set-the-time
  */
 export function nextTimeOfDay(hour: number, minute: number, now: number, timeZone: string): number {
   const today = localDate(now, timeZone);
   const at = zonedInstant(today, hour, minute, timeZone);
-  return at > now ? at : zonedInstant(addDays(today, 1), hour, minute, timeZone);
+  if (at > now) return at;
+  const again = repeatedInstant(today, hour, minute, timeZone);
+  return again !== null && again > now ? again : zonedInstant(addDays(today, 1), hour, minute, timeZone);
 }
 
 /**
@@ -166,11 +180,12 @@ export function computeArriving(args: AnswerArgs & { arriveBy: ArriveBy }): { an
   if (arriveBy.at <= now) return { answer: rest.picked ? computeAnswer(rest) : base, arrive: null };
 
   const day = boatDay(arriveBy.at, tz);
-  const boats: Candidate[] = evaluateBoard(board, now, plan, rest.here ?? null).flatMap((e) => {
+  const ofDay = evaluateBoard(board, now, plan, rest.here ?? null).filter(
+    (e) => e.scheduled >= day.start && e.scheduled < day.end,
+  );
+  const boats: Candidate[] = ofDay.flatMap((e) => {
     const there = thereAt(e, arriveBy.afterMinutes);
-    return there === null || e.scheduled < day.start || e.scheduled >= day.end
-      ? []
-      : [{ e, there, spare: Math.floor((arriveBy.at - there) / MINUTE) }];
+    return there === null ? [] : [{ e, there, spare: Math.floor((arriveBy.at - there) / MINUTE) }];
   });
   const usable = boats.filter((b) => b.e.usable);
   const cannot = new Set(base.rows.filter((r) => r.reach === "cannot").map((r) => r.sailingId));
@@ -213,7 +228,7 @@ export function computeArriving(args: AnswerArgs & { arriveBy: ArriveBy }): { an
     const last = latest(made);
     const status = board.dates.find((d) => d.date === localDate(day.start, tz))?.status ?? "unknown";
     if (boats.some((b) => b.e.sailing.suspension && b.spare >= 0 && b.e.retainUntil > now)) reason = "mayNotRun";
-    else if (last && last.e.retainUntil <= now && last.e.scheduled >= arriveBy.setAt) {
+    else if (last && last.e.retainUntil <= now && last.e.retainUntil > arriveBy.setAt) {
       reason = "left";
       gone = last;
     } else if (last) reason = "tooLate";
@@ -272,6 +287,7 @@ export function computeArriving(args: AnswerArgs & { arriveBy: ArriveBy }): { an
           ),
       },
       // Flow: docs/flows/arrive-by.md#list-when-each-boat-gets-there
+      listed: ofDay.filter((e) => e.retainUntil > now).map((e) => e.sailing.id),
       rows: usable
         .filter((b) => b.e.retainUntil > now && !cannot.has(b.e.sailing.id))
         .map((b) => ({
