@@ -19,9 +19,24 @@ struct PickedFixtureTests {
         let plan = Fixtures.scenarioPlan(sc)
         let here = Fixtures.here(sc["here"])
         let now = try #require(Fixtures.date(item["now"] ?? sc["now"]))
-        let a = Engine.answer(
-            board: board, now: now, plan: plan, here: here, deviceTimeZone: sc["deviceTimeZone"] as! String, style: c.style,
-            picked: item["picked"] as? String)
+        func answer(_ picked: String?) -> Answer {
+            Engine.answer(
+                board: board, now: now, plan: plan, here: here, deviceTimeZone: sc["deviceTimeZone"] as! String, style: c.style,
+                picked: picked)
+        }
+        let a = answer(item["picked"] as? String)
+        let base = answer(nil)
+        func said(_ o: Any?) -> Said? {
+            (o as? [String: String]).map { Said(text: $0["text"]!, spoken: $0["spoken"]!) }
+        }
+        let back = item["back"] as? [String: Any]
+        #expect(Engine.wayBack(from: a, to: base, now: now, style: c.style) == said(back?[c.style.rawValue]))
+        if back != nil { #expect(base.primary?.sailing.id == back?["sailingId"] as? String) }
+        if c.style == .h12 {
+            for (lang, expected) in item["backIn"] as? [String: Any] ?? [:] {
+                #expect(Engine.wayBack(from: a, to: base, now: now, style: c.style, lang: lang) == said(expected), "\(lang)")
+            }
+        }
         // `like`: the scenario's own answer, as without the pick.
         let e = (item["expect"] ?? sc["expect"]) as! [String: Any]
 

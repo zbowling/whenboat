@@ -579,6 +579,8 @@
     "tripCheck.payParking": "Huwag kalimutang magbayad ng paradahan",
     "tripCheck.made": "Umabot ako",
     "tripCheck.missed": "Hindi umabot",
+    "answer.show": "Ipakita ang {time} na ferry",
+    "answer.showToday": "Ipakita ang {time} na ferry ngayong araw",
     "answer.leavePlaceInMin": "Umalis sa {place} sa loob ng {n} min",
     "answer.leavePlaceInHr": "Umalis sa {place} sa loob ng {h} oras",
     "answer.leavePlaceInHrMin": "Umalis sa {place} sa loob ng {h} oras {m} min",

@@ -215,9 +215,6 @@ object WhenBoatIcons {
     val BellSlash =
         lineIcon("bellSlash", "M6.5 16v-5a5.5 5.5 0 0 1 11 0v5l1.5 2h-14Z", "M10 20.5a2 2 0 0 0 4 0", "M4 4l16 16", width = 1.7f)
 
-    /** Back to where it was, as Apple's `arrow.uturn.backward`. */
-    val Undo = lineIcon("undo", "M8.5 5L4 9.5L8.5 14", "M4 9.5H15a5 5 0 0 1 0 10H10.5", width = 1.8f)
-
     /** A heading arrow, as on the Live boats tab (Apple's `location.north`): the way to a boat there. */
     val Heading = lineIcon("heading", "M12 3L19 20L12 16L5 20Z", width = 1.8f)
 

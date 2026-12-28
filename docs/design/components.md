@@ -148,9 +148,9 @@ Spec, rules and files:
   and `Reminder set · battery use restricted`, with the struck-through
   bell, when the rider has restricted WhenBoat's battery use (Android then
   holds every alarm until the app is opened).
-- **Back from a picked boat:** `Next ferry` with a turned-back arrow, at the
-  far end of the reminder's line, or under it where both don't fit. Screen
-  readers hear `Back to the next ferry`.
+- **Back from a picked boat:** `Show 5:20 ferry`, words only, at the
+  far end of the reminder's line, or under it where both don't fit. Hidden
+  when there is no other boat to leave for.
 - **The track** at the foot (below).
 - **Accessibility:** one element whose label is the engine's spoken
   summary. Trip and reminder actions are separate buttons.

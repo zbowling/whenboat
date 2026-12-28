@@ -25,7 +25,7 @@ import {
   pairRouteIds,
   selectAdvisories,
 } from "../engine/advisory";
-import { computeAnswer, evaluateBoard, nextTextChange, untimedPlan } from "../engine/answer";
+import { computeAnswer, evaluateBoard, nextTextChange, untimedPlan, wayBack } from "../engine/answer";
 import { buoyCaptionWidest, continuum, track } from "../engine/track";
 import { connectionsNote } from "../engine/connections";
 import { commutePlan, tripBoard } from "../engine/commute";
@@ -1259,8 +1259,8 @@ export function boot() {
     boardingSpoken: string | null,
     /** The lines for the time the rider set, or null without one. */
     arrive: Arrive | null,
-    /** The panel shows a boat the rider tapped, or a sounded alert's, not the one it would choose. */
-    held: boolean,
+    /** `Show 5:20 ferry`, while the panel shows a boat the rider tapped, or a sounded alert's, over that one. */
+    back: ReturnType<typeof wayBack>,
   ) {
     drawHeadline(answer.text);
     drawPanelBoat(answer);
@@ -1308,9 +1308,7 @@ export function boot() {
         : null;
     const canRemind = primaryId !== null;
     show(remind, canRemind);
-    show($("back-to-next"), held);
-    setText($("back-text"), arrive ? arrive.by.text : ui("answer.nextFerry"));
-    $("back-to-next").setAttribute("aria-label", arrive ? arrive.by.spoken : ui("answer.backToNext"));
+    drawSaid($("back-to-next"), back);
     const t = (ms: number) => fullTime(ms, board.timeZone, clock(), uiLang());
     // The answer's own button edits an alert on the answer's sailing.
     const onAnswer = canRemind && alert?.state === "armed" && alert.sailingId === primaryId;
@@ -2232,10 +2230,8 @@ export function boot() {
       noun: "ferry",
       slowestMinutes: ways.slowest,
     });
-    const tapped = arrive
-      ? boat !== null && answer.primary?.sailingId !== untapped?.answer.primary?.sailingId
-      : answer.picked === true;
-    drawAnswer(answer, board, extra, progress.boarding?.spoken ?? null, arrive, tapped);
+    const back = wayBack(answer, untapped?.answer ?? nextAnswer, { now, clock: ck, lang: uiLang() });
+    drawAnswer(answer, board, extra, progress.boarding?.spoken ?? null, arrive, back);
     drawCant(arrive);
     foot.update(
       {

@@ -1,6 +1,7 @@
 // A sailing picked from the rows (docs/domain/leave-time.md "A picked sailing"), against picked/cases.json.
 import { describe, expect, it } from "vitest";
-import { computeAnswer, nextTextChange } from "../src/lib/engine/answer";
+import { computeAnswer, nextTextChange, wayBack } from "../src/lib/engine/answer";
+import type { Lang } from "../src/lib/engine/i18n";
 import { parseInstant } from "../src/lib/engine/time";
 import { continuum } from "../src/lib/engine/track";
 import type { Here } from "../src/lib/engine/travel";
@@ -27,15 +28,13 @@ describe("a picked sailing", () => {
         const e = c.like ? { ...sc.expect, picked: false } : c.expect;
         const now = parseInstant(c.now ?? sc.now);
         const [board, plan, here] = [sc.board, scenarioPlan(sc), hereIn(sc.here)];
-        const a = computeAnswer({
-          board,
-          now,
-          plan,
-          deviceTimeZone: sc.deviceTimeZone,
-          clock,
-          here,
-          picked: c.picked,
-        });
+        const inputs = { board, now, plan, deviceTimeZone: sc.deviceTimeZone, clock, here };
+        const a = computeAnswer({ ...inputs, picked: c.picked });
+        const base = computeAnswer({ ...inputs, picked: null });
+        expect(wayBack(a, base, { now, clock })).toEqual(c.back && { sailingId: c.back.sailingId, ...c.back[clock] });
+        if (clock === "h12")
+          for (const [lang, back] of Object.entries<Json>(c.backIn ?? {}))
+            expect(wayBack(a, base, { now, clock, lang: lang as Lang }), lang).toMatchObject(back);
         const at = (p: Json) => p && { ...p, leaveBy: parseInstant(p.leaveBy) };
         expect(a.picked ?? false).toBe(e.picked);
         expect(a.state).toBe(e.state);

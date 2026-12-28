@@ -105,10 +105,12 @@ extension AppModel {
         return usual.source == .learned ? usual.minutes : nil
     }
 
-    /// Whether the panel offers the way back from a boat the rider tapped.
-    func offersWayBack(_ s: ClockState, inPopover: Bool) -> Bool {
-        guard !inPopover, let ends = panelPick.ends else { return s.answer.picked }
-        return ends.picked
+    /// `Show 5:20 ferry`: from a boat the rider picked, or a sounded alert's, to the one the answer would choose:
+    /// the time's boat with a time set, else the next one. Nil when there is no other boat to leave for.
+    func wayBack(_ s: ClockState, inPopover: Bool) -> Said? {
+        let ends = inPopover ? nil : panelPick.ends
+        guard ends?.picked ?? s.answer.picked, let base = ends?.untapped ?? state else { return nil }
+        return Engine.wayBack(from: s.answer, to: base.answer, now: now, style: s.style, lang: s.lang)
     }
 
     /// The rider leaves from a saved place, so nothing follows them from where they are.

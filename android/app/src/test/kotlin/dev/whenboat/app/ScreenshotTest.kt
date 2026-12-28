@@ -137,7 +137,7 @@ class ScreenshotTest {
 
     @Test fun mainPickedBoatDark() = main("main_picked_boat_dark", dark = true, pickRow = 1)
 
-    /** `Remind me to leave` and `Next ferry` on one line. */
+    /** `Remind me to leave` and `Show 5:20 ferry` on one line. */
     @Test fun mainPickedBoatLinks() = main("main_picked_boat_links", pickRow = 1, onMyWay = false)
 
     @Test fun mainBoats() = main("main_boats", boats = true)

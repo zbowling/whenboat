@@ -805,7 +805,7 @@ test("the alert sounds while its own sheet is open: the sheet stops saying it is
   await expect(sheet.locator("#r-cancel")).toBeHidden();
 });
 
-test("the horn's boat stays in the answer past its leave time, until Next ferry or until it leaves", async ({
+test("the horn's boat stays in the answer past its leave time, until the rider goes to the next one or it leaves", async ({
   page,
 }) => {
   await instrument(page);
@@ -823,7 +823,7 @@ test("the horn's boat stays in the answer past its leave time, until Next ferry 
   });
   await expect(headline(page)).toHaveText("Leave now");
   await expect(detail(page)).toContainText("5:20");
-  await expect(next).toBeVisible();
+  await expect(next.locator("[aria-hidden]")).toHaveText("Show 6:05 ferry");
 
   await next.click();
   await expect(headline(page)).toHaveText("Leave here in 43 min"); // the 6:05

@@ -24,6 +24,9 @@ test("a later boat shows in the panel, and the rows stay where they are", async 
   await expect(headline(page)).toHaveText(/^Leave here in \d/);
   await expect(page.locator("#reminder")).toBeHidden();
   await expect(row(page, later)).toHaveClass(/sel/);
+  // The way back names its boat, and is heard with AM or PM.
+  await expect(back(page)).toHaveAccessibleName(`Show ${before[0]!.trim()} PM ferry`);
+  await expect(back(page).locator("[aria-hidden]")).toHaveText(`Show ${before[0]!.trim()} ferry`);
   expect(await times.allInnerTexts()).toEqual(before);
 
   // The reminder is the panel's own, for the boat it shows.
@@ -40,6 +43,15 @@ test("a later boat shows in the panel, and the rows stay where they are", async 
   await row(page, before[0]!.trim()).locator("td.t").click();
   await expect(detail(page)).toHaveText(first);
   expect(problems).toEqual([]);
+});
+
+test("the day's last boat past its leave time has no other boat to show", async ({ page }) => {
+  // 8:50 PM: the 9:05's leave time was 8:45.
+  await openBoard(page, { prefs: COMMUTE_PREFS, at: "2026-12-07T20:50:00-08:00" });
+  await row(page, "9:05").locator("td.t").click();
+  await expect(headline(page)).toHaveText("Leave now");
+  await expect(page.locator("#next")).toHaveText("Last boat of the day");
+  await expect(back(page)).toBeHidden();
 });
 
 test("the ways there switch the boat in the panel, not the panel's boat", async ({ page }) => {

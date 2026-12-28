@@ -997,6 +997,37 @@ internal fun nextDetail(
 }
 
 /**
+ * `Show 5:20 ferry`: the panel's link to the boat [base] (the answer without
+ * the rider's pick) is about, while [shown] is about another one. It says
+ * today's when the shown boat leaves on another day. Null when there is no
+ * other boat to leave for. Pinned by picked/cases.json `back`.
+ * Flow: docs/flows/answer.md#go-back-from-a-picked-boat
+ */
+fun wayBack(
+    shown: Answer,
+    base: Answer,
+    now: Instant,
+    clock: ClockFormat,
+    lang: String = ENGLISH,
+): Spoken? {
+    val from = shown.primary?.sailing ?: return null
+    val to = base.primary?.sailing ?: return null
+    if (from.id == to.id || base.state !in LEAVABLE) return null
+    val timeZone = base.timeZone
+    val today = localDate(now, timeZone)
+    val departure = parseInstant(to.scheduledDeparture)
+    val otherDay = localDate(parseInstant(from.scheduledDeparture), timeZone) != today
+    val key = if (otherDay && localDate(departure, timeZone) == today) "answer.showToday" else "answer.show"
+    return Spoken(
+        tr(lang, key, "time" to clockTime(departure, timeZone, clock)),
+        tr(lang, key, "time" to fullTime(departure, timeZone, clock, lang)),
+    )
+}
+
+/** The states about a boat of today's to leave for. */
+private val LEAVABLE = setOf(AnswerState.Leave, AnswerState.LeaveNow, AnswerState.Untimed)
+
+/**
  * `For the 7:10 AM ferry tomorrow`: a picked sailing of another day. The
  * headline already says when to leave, unless the leave-by is on another date
  * than the departure: `Mon 12:15 AM ferry · leave by tomorrow 11:55 PM`.

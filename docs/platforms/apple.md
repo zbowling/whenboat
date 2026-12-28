@@ -2211,8 +2211,9 @@ and only the main screen reads `panelPick.ends` (`MainEnds`).
   with `You're there`; when none of them is left it goes back to the usual
   rows. On iPad and the Mac those rows show under the panel only while a time
   is set, and the full timetable doesn't change.
-- **The way back:** the panel's back button shows once the tapped boat differs
-  from `MainEnds.untapped`, the answer with no boat tapped.
+- **The way back:** once the tapped boat differs from `MainEnds.untapped`, the
+  answer with no boat tapped, the panel's link names that answer's boat
+  (`AppModel.wayBack`).
 - **The sheets:** `LeavingFromSheet` applies each tap; `ArriveBySheet` is a
   draft until `Done`, with the boat it finds in a box. `PinScreen` is a MapKit
   map in the Live boats 2D style. A tap, a drag or the arrow keys move the pin.

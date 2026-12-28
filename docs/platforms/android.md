@@ -1550,7 +1550,7 @@ tile, the shortcuts or the live countdown, which stay on the next boat: only
   countdown keep `fromPlace`: they have no such action either, and
   `LiveTrips.start` refuses it from any button.
 - **The way back:** `MainEnds.untapped` is the answer with no boat tapped, and
-  `MainUiState.offersWayBack` is true once the tapped boat differs from it.
+  `MainUiState.back` names its boat once the tapped one differs from it.
 - **The sheets:** `Leaving from` applies each tap. `Arrive by` is a draft until
   `Done`, and survives a rotation. `Done` waits until the minutes are known.
 - **The pin map** is the Live boats 2D style in a dialog over the sheet, drawn

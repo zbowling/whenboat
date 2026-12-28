@@ -81,6 +81,8 @@ final class EndsTests: XCTestCase {
         earlier.tap()
         let back = app.buttons["back-to-next"]
         XCTAssertTrue(back.waitForExistence(timeout: 5))
+        XCTAssertEqual(back.label, "Show 6:05 PM ferry", "the time's boat")
+        attach(app, "ends-way-back")
         back.tap()
         XCTAssertTrue(back.waitForNonExistence(timeout: 5))
 

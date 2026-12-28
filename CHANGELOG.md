@@ -287,6 +287,10 @@ shipped alongside.
 
 ### Changed
 
+- From a boat you tapped, the link under the answer names the one it goes to:
+  `Show 5:20 ferry`, in place of `Next ferry` and its back arrow. It is hidden
+  when there is no other boat to leave for, as on the last boat of the day. In
+  WhenBoat and Woodstock, on iPhone, iPad, Mac, Android and the web board.
 - With location off and no time set, iPhone, iPad and the web board show `Set where you're
   leaving from` in place of the greyed walk, bike and drive.
 - The links on a notice say what they open: `Details` for the notice's own page,
