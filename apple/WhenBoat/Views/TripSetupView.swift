@@ -61,9 +61,8 @@ struct TripSetupView: View {
     /// thing in the column.
     private var ask: some View {
         let large = typeSize.isAccessibilitySize
-        return ScrollView {
+        return SetupColumn(name: app) {
             VStack(alignment: .leading, spacing: 0) {
-                Masthead(name: app) { EmptyView() }
                 SkyPanel(showsWave: !large) {
                     VStack(alignment: .leading, spacing: 14) {
                         title(companion ? String(localized: "Which side are you on?") : String(localized: "Where are you leaving from?"))
@@ -84,10 +83,6 @@ struct TripSetupView: View {
                 .padding(.horizontal, -(WB.Metric.gutter - WB.Metric.panelMargin))
                 if large { pickMyself.padding(.top, 16).padding(.bottom, 8) }
             }
-            .padding(.horizontal, WB.Metric.gutter)
-            .modifier(MastheadTop(otherwise: 8))
-            .frame(maxWidth: 520, alignment: .leading)
-            .frame(maxWidth: .infinity)
         }
         .scrollBounceBehavior(.basedOnSize)
         // `Use my location` stays on screen at every text size.
@@ -128,33 +123,30 @@ struct TripSetupView: View {
     // MARK: Finding
 
     private var finding: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Masthead(name: app) { EmptyView() }
-            SkyPanel(showsWave: false) {
-                // The text and the system's own progress indicator, never a moving boat (Reduce Motion or not).
-                HStack(alignment: .firstTextBaseline, spacing: 12) {
-                    title(companion ? String(localized: "Finding your dock…") : String(localized: "Finding your terminal…"))
-                    ProgressView().accessibilityHidden(true)
+        SetupColumn(name: app, scrolls: false) {
+            VStack(alignment: .leading, spacing: 0) {
+                SkyPanel(showsWave: false) {
+                    // The text and the system's own progress indicator, never a moving boat (Reduce Motion or not).
+                    HStack(alignment: .firstTextBaseline, spacing: 12) {
+                        title(companion ? String(localized: "Finding your dock…") : String(localized: "Finding your terminal…"))
+                        ProgressView().accessibilityHidden(true)
+                    }
                 }
+                .padding(.top, WB.Metric.mastheadToRoute)
+                .padding(.horizontal, -(WB.Metric.gutter - WB.Metric.panelMargin))
+                // A slow fix never holds the rider here.
+                pick { model.setupStopFinding() }.padding(.top, 16)
+                Spacer()
             }
-            .padding(.top, WB.Metric.mastheadToRoute)
-            .padding(.horizontal, -(WB.Metric.gutter - WB.Metric.panelMargin))
-            // A slow fix never holds the rider here.
-            pick { model.setupStopFinding() }.padding(.top, 16)
-            Spacer()
         }
-        .padding(.horizontal, WB.Metric.gutter)
-        .modifier(MastheadTop(otherwise: 8))
-        .frame(maxWidth: 520, alignment: .leading)
     }
 
     // MARK: The fallback
 
     private func fallback(_ line: AppModel.FallbackLine?) -> some View {
         let terminals = TerminalChoice.byName((model.store.terminals?.terminals ?? []).filter { !$0.destinations.isEmpty })
-        return ScrollView {
+        return SetupColumn(name: app) {
             VStack(alignment: .leading, spacing: 0) {
-                Masthead(name: app) { EmptyView() }
                 title(String(localized: "Where do you catch the boat?")).padding(.top, WB.Metric.mastheadToRoute)
                 if let line {
                     VStack(alignment: .leading, spacing: 0) {
@@ -192,11 +184,7 @@ struct TripSetupView: View {
                     .font(.wbZone).foregroundStyle(WB.ink2).fixedSize(horizontal: false, vertical: true)
                     .padding(.top, 14)
             }
-            .padding(.horizontal, WB.Metric.gutter)
-            .modifier(MastheadTop(otherwise: 8))
             .padding(.bottom, 24)
-            .frame(maxWidth: 520, alignment: .leading)
-            .frame(maxWidth: .infinity)
         }
     }
 
@@ -207,6 +195,46 @@ struct TripSetupView: View {
         case .noFix: String(localized: "Couldn't find you just now. Pick a terminal and \(app) will try again next time.")
         case .far: String(localized: "You're a long way from the ferry right now. Pick the terminal you'll use.")
         }
+    }
+}
+
+/// A first-run stage under the app's name. Beside the clock the name stays in
+/// the strip and the rest scrolls below it, so nothing passes behind the
+/// clock (docs/platforms/apple.md "The strip beside the clock"). Without a
+/// strip the name scrolls with the rest.
+private struct SetupColumn<Content: View>: View {
+    @Environment(\.topBand) private var band
+    let name: String
+    var scrolls = true
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        VStack(spacing: 0) {
+            if band.isPresent {
+                // In front: a scroll view also draws in the safe area above its frame.
+                width(masthead).frame(height: band.height, alignment: .top).background(WB.bg).zIndex(1)
+            }
+            if scrolls { ScrollView { column } } else { column }
+        }
+    }
+
+    private var column: some View {
+        width(
+            VStack(alignment: .leading, spacing: 0) {
+                if !band.isPresent { masthead }
+                content
+            })
+    }
+
+    private var masthead: some View {
+        Masthead(name: name) { EmptyView() }.modifier(MastheadTop(otherwise: 8))
+    }
+
+    private func width(_ view: some View) -> some View {
+        view
+            .padding(.horizontal, WB.Metric.gutter)
+            .frame(maxWidth: 520, alignment: .leading)
+            .frame(maxWidth: .infinity)
     }
 }
 
