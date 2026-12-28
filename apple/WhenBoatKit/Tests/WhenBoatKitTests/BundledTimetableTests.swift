@@ -140,6 +140,9 @@ struct BundledTimetableTests {
 struct HeadlinePartsTests {
     @Test func splitsCountdownsAndLeaveAtTimes() {
         #expect(HeadlineParts(headline: "Leave here in 12 min")?.lead == "Leave here in")
+        #expect(HeadlineParts(headline: "Leave 5th Ave in 1 hr 15 min")?.lead == "Leave 5th Ave in")
+        #expect(HeadlineParts(headline: "Leave in 12 min")?.lead == "Leave in")
+        #expect(HeadlineParts(headline: "Sal de 5 Palmas en 12 min", lang: "es")?.lead == "Sal de 5 Palmas en")
         #expect(HeadlineParts(headline: "Leave here in 12 min")?.figures == [.init(number: "12", unit: "min")])
         #expect(
             HeadlineParts(headline: "Leave here in 1 hr 15 min")?.figures == [

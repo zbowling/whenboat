@@ -186,17 +186,27 @@ export function headlineFor(seconds: number, leaveBy: number, tz: string, clock:
 /**
  * The headline (`Leave here in 12 min`, `Leave here in 1 hr 15 min`, `Leave now`,
  * `Leave at 6:50`) or, `spoken`, in words (`Leave here in 12 minutes`, `Leave at
- * 6:50 AM`).
+ * 6:50 AM`). For a rider who leaves from a place they set, `Leave Home in 12 min`.
  */
-function headlineWords(seconds: number, leaveBy: number, tz: string, clock: Clock, lang: Lang, spoken: boolean) {
+function headlineWords(
+  seconds: number,
+  leaveBy: number,
+  tz: string,
+  clock: Clock,
+  lang: Lang,
+  spoken: boolean,
+  plan: Pick<Plan, "origin" | "placeLabel"> | null = null,
+) {
   if (seconds < 60) return tr(lang, "answer.leaveNow");
-  const k = spoken ? "answer.spoken." : "answer.";
+  const from = !plan?.origin ? "leave" : plan.placeLabel ? "leavePlace" : "leaveElsewhere";
+  const k = `answer.${spoken ? "spoken." : ""}${from}`;
+  const place = from === "leavePlace" ? { place: plan!.placeLabel! } : {};
   const minutes = Math.floor(seconds / 60);
-  if (minutes < 60) return tr(lang, `${k}leaveInMin`, { n: minutes });
+  if (minutes < 60) return tr(lang, `${k}InMin`, { ...place, n: minutes });
   if (minutes < 180) {
     const h = Math.floor(minutes / 60);
     const m = minutes % 60;
-    return m === 0 ? tr(lang, `${k}leaveInHr`, { h }) : tr(lang, `${k}leaveInHrMin`, { h, m });
+    return m === 0 ? tr(lang, `${k}InHr`, { ...place, h }) : tr(lang, `${k}InHrMin`, { ...place, h, m });
   }
   const time = spoken ? fullTime(leaveBy, tz, clock, lang) : clockTime(leaveBy, tz, clock);
   return tr(lang, "answer.leaveAt", { time });
@@ -869,7 +879,7 @@ export function computeAnswer(args: {
         ? tr(lang, `answer.tooLate.${here.mode}`)
         : tr(lang, "answer.pastLeave")
     : leaving
-      ? headlineFor(secondsUntil(primary!.leaveBy, now), primary!.leaveBy, tz, clock, lang)
+      ? headlineWords(secondsUntil(primary!.leaveBy, now), primary!.leaveBy, tz, clock, lang, false, plan)
       : tr(
           lang,
           state === "suspended"
@@ -927,7 +937,7 @@ export function computeAnswer(args: {
   } else if (leaving) {
     const p = primary!;
     parts = [
-      headlineWords(secondsUntil(p.leaveBy, now), p.leaveBy, tz, clock, lang, true),
+      headlineWords(secondsUntil(p.leaveBy, now), p.leaveBy, tz, clock, lang, true, plan),
       said(
         afterGate(
           late

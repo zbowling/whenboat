@@ -1,0 +1,1797 @@
+{
+  "description": "computeArriving({ …computeAnswer's inputs, arriveBy: { at, setAt, afterMinutes } }) → { answer, arrive } (docs/domain/arrive-by.md). Each case is the scenario's board, plan, here and deviceTimeZone at `now` (the scenario's own when absent); `sailings` patches sailings by id, `drop` removes them, `dates` replaces a date's status, `picked` is a sailing the rider tapped, `lang` the language (en when absent). expect null: arrive is null and the answer is the one without a time. `answer` pins the answer's state, primary and headline where given; when expect.sailingId isn't null the answer's primary is always that sailing. `rows` lists every row in order: absent, unchecked. `minutes`: placeMinutes(table, terminal, mode, point, leg, pace, parking) against travel/cases.json's tables → { minutes } or { off }. `origin`: a scenario's answer with `plan.origin` true (the rider leaves from a place they set).",
+  "cases": [
+    {
+      "id": "the-latest-boat-that-gets-there",
+      "note": "7:00 with a 12-minute walk after the ferry. The 6:05 lands 6:30, so 6:42; the 7:00 boat would be 37 minutes late.",
+      "scenario": "evening-12-min",
+      "arriveBy": {
+        "at": "2026-12-07T19:00:00-08:00",
+        "setAt": "2026-12-07T16:48:00-08:00",
+        "afterMinutes": 12
+      },
+      "expect": {
+        "by": {
+          "h12": {
+            "text": "Arrive by 7:00",
+            "spoken": "Arrive by 7:00 PM"
+          },
+          "h24": {
+            "text": "Arrive by 19:00",
+            "spoken": "Arrive by 19:00"
+          }
+        },
+        "kind": "early",
+        "reason": null,
+        "sailingId": "fx:2026-12-07:T1805:sf-ferry-building:alameda-seaplane",
+        "thereAt": "2026-12-07T18:42:00-08:00",
+        "there": {
+          "h12": {
+            "text": "There about 6:42 · 18 min early",
+            "spoken": "There about 6:42 PM, 18 minutes early"
+          },
+          "h24": {
+            "text": "There about 18:42 · 18 min early",
+            "spoken": "There about 18:42, 18 minutes early"
+          }
+        },
+        "next": {
+          "h12": {
+            "text": "Miss it and you're there about 7:37",
+            "spoken": "Miss it and you're there about 7:37 PM"
+          },
+          "h24": {
+            "text": "Miss it and you're there about 19:37",
+            "spoken": "Miss it and you're there about 19:37"
+          }
+        },
+        "problem": null,
+        "rows": [
+          {
+            "sailingId": "fx:2026-12-07:T1720:sf-ferry-building:alameda-seaplane",
+            "kind": "early",
+            "time": {
+              "h12": "5:57",
+              "h24": "17:57"
+            },
+            "diff": "1 hr 3 min early",
+            "spoken": {
+              "h12": "There about 5:57 PM, 1 hour 3 minutes early",
+              "h24": "There about 17:57, 1 hour 3 minutes early"
+            }
+          },
+          {
+            "sailingId": "fx:2026-12-07:T1805:sf-ferry-building:alameda-seaplane",
+            "kind": "early",
+            "time": {
+              "h12": "6:42",
+              "h24": "18:42"
+            },
+            "diff": "18 min early",
+            "spoken": {
+              "h12": "There about 6:42 PM, 18 minutes early",
+              "h24": "There about 18:42, 18 minutes early"
+            }
+          },
+          {
+            "sailingId": "fx:2026-12-07:T1900:sf-ferry-building:alameda-seaplane",
+            "kind": "late",
+            "time": {
+              "h12": "7:37",
+              "h24": "19:37"
+            },
+            "diff": "37 min late",
+            "spoken": {
+              "h12": "There about 7:37 PM, 37 minutes late",
+              "h24": "There about 19:37, 37 minutes late"
+            }
+          },
+          {
+            "sailingId": "fx:2026-12-07:T2010:sf-ferry-building:alameda-seaplane",
+            "kind": "late",
+            "time": {
+              "h12": "8:47",
+              "h24": "20:47"
+            },
+            "diff": "1 hr 47 min late",
+            "spoken": {
+              "h12": "There about 8:47 PM, 1 hour 47 minutes late",
+              "h24": "There about 20:47, 1 hour 47 minutes late"
+            }
+          }
+        ],
+        "answer": {
+          "state": "leave",
+          "primary": "fx:2026-12-07:T1805:sf-ferry-building:alameda-seaplane",
+          "headline": {
+            "h12": "Leave here in 57 min",
+            "h24": "Leave here in 57 min"
+          }
+        }
+      }
+    },
+    {
+      "id": "five-minutes-to-spare-is-enough",
+      "note": "6:47: the 6:05 leaves exactly 5 minutes spare.",
+      "scenario": "evening-12-min",
+      "arriveBy": {
+        "at": "2026-12-07T18:47:00-08:00",
+        "setAt": "2026-12-07T16:48:00-08:00",
+        "afterMinutes": 12
+      },
+      "expect": {
+        "by": {
+          "h12": {
+            "text": "Arrive by 6:47",
+            "spoken": "Arrive by 6:47 PM"
+          },
+          "h24": {
+            "text": "Arrive by 18:47",
+            "spoken": "Arrive by 18:47"
+          }
+        },
+        "kind": "early",
+        "reason": null,
+        "sailingId": "fx:2026-12-07:T1805:sf-ferry-building:alameda-seaplane",
+        "thereAt": "2026-12-07T18:42:00-08:00",
+        "there": {
+          "h12": {
+            "text": "There about 6:42 · 5 min early",
+            "spoken": "There about 6:42 PM, 5 minutes early"
+          },
+          "h24": {
+            "text": "There about 18:42 · 5 min early",
+            "spoken": "There about 18:42, 5 minutes early"
+          }
+        },
+        "next": {
+          "h12": {
+            "text": "Miss it and you're there about 7:37",
+            "spoken": "Miss it and you're there about 7:37 PM"
+          },
+          "h24": {
+            "text": "Miss it and you're there about 19:37",
+            "spoken": "Miss it and you're there about 19:37"
+          }
+        },
+        "problem": null
+      }
+    },
+    {
+      "id": "four-minutes-to-spare-takes-the-boat-before",
+      "note": "6:46: the 6:05 leaves 4 minutes, so the 5:20 is the answer and the next line says the 6:05 is tight.",
+      "scenario": "evening-12-min",
+      "arriveBy": {
+        "at": "2026-12-07T18:46:00-08:00",
+        "setAt": "2026-12-07T16:48:00-08:00",
+        "afterMinutes": 12
+      },
+      "expect": {
+        "by": {
+          "h12": {
+            "text": "Arrive by 6:46",
+            "spoken": "Arrive by 6:46 PM"
+          },
+          "h24": {
+            "text": "Arrive by 18:46",
+            "spoken": "Arrive by 18:46"
+          }
+        },
+        "kind": "early",
+        "reason": null,
+        "sailingId": "fx:2026-12-07:T1720:sf-ferry-building:alameda-seaplane",
+        "thereAt": "2026-12-07T17:57:00-08:00",
+        "there": {
+          "h12": {
+            "text": "There about 5:57 · 49 min early",
+            "spoken": "There about 5:57 PM, 49 minutes early"
+          },
+          "h24": {
+            "text": "There about 17:57 · 49 min early",
+            "spoken": "There about 17:57, 49 minutes early"
+          }
+        },
+        "next": {
+          "h12": {
+            "text": "The 6:05 ferry is tight: there about 6:42",
+            "spoken": "The 6:05 PM ferry is tight: there about 6:42 PM"
+          },
+          "h24": {
+            "text": "The 18:05 ferry is tight: there about 18:42",
+            "spoken": "The 18:05 ferry is tight: there about 18:42"
+          }
+        },
+        "problem": null,
+        "rows": [
+          {
+            "sailingId": "fx:2026-12-07:T1720:sf-ferry-building:alameda-seaplane",
+            "kind": "early",
+            "time": {
+              "h12": "5:57",
+              "h24": "17:57"
+            },
+            "diff": "49 min early",
+            "spoken": {
+              "h12": "There about 5:57 PM, 49 minutes early",
+              "h24": "There about 17:57, 49 minutes early"
+            }
+          },
+          {
+            "sailingId": "fx:2026-12-07:T1805:sf-ferry-building:alameda-seaplane",
+            "kind": "tight",
+            "time": {
+              "h12": "6:42",
+              "h24": "18:42"
+            },
+            "diff": "4 min early, tight",
+            "spoken": {
+              "h12": "There about 6:42 PM, 4 minutes early, tight",
+              "h24": "There about 18:42, 4 minutes early, tight"
+            }
+          },
+          {
+            "sailingId": "fx:2026-12-07:T1900:sf-ferry-building:alameda-seaplane",
+            "kind": "late",
+            "time": {
+              "h12": "7:37",
+              "h24": "19:37"
+            },
+            "diff": "51 min late",
+            "spoken": {
+              "h12": "There about 7:37 PM, 51 minutes late",
+              "h24": "There about 19:37, 51 minutes late"
+            }
+          },
+          {
+            "sailingId": "fx:2026-12-07:T2010:sf-ferry-building:alameda-seaplane",
+            "kind": "late",
+            "time": {
+              "h12": "8:47",
+              "h24": "20:47"
+            },
+            "diff": "2 hr 1 min late",
+            "spoken": {
+              "h12": "There about 8:47 PM, 2 hours 1 minute late",
+              "h24": "There about 20:47, 2 hours 1 minute late"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "only-a-tight-boat",
+      "note": "6:00: the 5:20 is there at 5:57 and nothing earlier can be caught.",
+      "scenario": "evening-12-min",
+      "arriveBy": {
+        "at": "2026-12-07T18:00:00-08:00",
+        "setAt": "2026-12-07T16:48:00-08:00",
+        "afterMinutes": 12
+      },
+      "expect": {
+        "by": {
+          "h12": {
+            "text": "Arrive by 6:00",
+            "spoken": "Arrive by 6:00 PM"
+          },
+          "h24": {
+            "text": "Arrive by 18:00",
+            "spoken": "Arrive by 18:00"
+          }
+        },
+        "kind": "tight",
+        "reason": null,
+        "sailingId": "fx:2026-12-07:T1720:sf-ferry-building:alameda-seaplane",
+        "thereAt": "2026-12-07T17:57:00-08:00",
+        "there": {
+          "h12": {
+            "text": "There about 5:57 · 3 min early, tight",
+            "spoken": "There about 5:57 PM, 3 minutes early, tight"
+          },
+          "h24": {
+            "text": "There about 17:57 · 3 min early, tight",
+            "spoken": "There about 17:57, 3 minutes early, tight"
+          }
+        },
+        "next": {
+          "h12": {
+            "text": "Miss it and you're there about 6:42",
+            "spoken": "Miss it and you're there about 6:42 PM"
+          },
+          "h24": {
+            "text": "Miss it and you're there about 18:42",
+            "spoken": "Miss it and you're there about 18:42"
+          }
+        },
+        "problem": null
+      }
+    },
+    {
+      "id": "just-on-time",
+      "note": "No minutes to spare still counts as getting there.",
+      "scenario": "evening-12-min",
+      "arriveBy": {
+        "at": "2026-12-07T17:57:00-08:00",
+        "setAt": "2026-12-07T16:48:00-08:00",
+        "afterMinutes": 12
+      },
+      "expect": {
+        "by": {
+          "h12": {
+            "text": "Arrive by 5:57",
+            "spoken": "Arrive by 5:57 PM"
+          },
+          "h24": {
+            "text": "Arrive by 17:57",
+            "spoken": "Arrive by 17:57"
+          }
+        },
+        "kind": "tight",
+        "reason": null,
+        "sailingId": "fx:2026-12-07:T1720:sf-ferry-building:alameda-seaplane",
+        "thereAt": "2026-12-07T17:57:00-08:00",
+        "there": {
+          "h12": {
+            "text": "There about 5:57 · just on time",
+            "spoken": "There about 5:57 PM, just on time"
+          },
+          "h24": {
+            "text": "There about 17:57 · just on time",
+            "spoken": "There about 17:57, just on time"
+          }
+        },
+        "next": {
+          "h12": {
+            "text": "Miss it and you're there about 6:42",
+            "spoken": "Miss it and you're there about 6:42 PM"
+          },
+          "h24": {
+            "text": "Miss it and you're there about 18:42",
+            "spoken": "Miss it and you're there about 18:42"
+          }
+        },
+        "problem": null
+      }
+    },
+    {
+      "id": "too-late",
+      "note": "5:45, set at 4:48. The 4:35 would have made it and had already left. The answer is the soonest boat.",
+      "scenario": "evening-12-min",
+      "arriveBy": {
+        "at": "2026-12-07T17:45:00-08:00",
+        "setAt": "2026-12-07T16:48:00-08:00",
+        "afterMinutes": 12
+      },
+      "expect": {
+        "by": {
+          "h12": {
+            "text": "Arrive by 5:45",
+            "spoken": "Arrive by 5:45 PM"
+          },
+          "h24": {
+            "text": "Arrive by 17:45",
+            "spoken": "Arrive by 17:45"
+          }
+        },
+        "kind": "late",
+        "reason": "tooLate",
+        "sailingId": "fx:2026-12-07:T1720:sf-ferry-building:alameda-seaplane",
+        "thereAt": "2026-12-07T17:57:00-08:00",
+        "there": {
+          "h12": {
+            "text": "There about 5:57 · 12 min late",
+            "spoken": "There about 5:57 PM, 12 minutes late"
+          },
+          "h24": {
+            "text": "There about 17:57 · 12 min late",
+            "spoken": "There about 17:57, 12 minutes late"
+          }
+        },
+        "next": {
+          "h12": {
+            "text": "Then the 6:05 ferry, there about 6:42",
+            "spoken": "Then the 6:05 PM ferry, there about 6:42 PM"
+          },
+          "h24": {
+            "text": "Then the 18:05 ferry, there about 18:42",
+            "spoken": "Then the 18:05 ferry, there about 18:42"
+          }
+        },
+        "problem": {
+          "title": {
+            "h12": {
+              "text": "It's too late to be there by 5:45",
+              "spoken": "It's too late to be there by 5:45 PM"
+            },
+            "h24": {
+              "text": "It's too late to be there by 17:45",
+              "spoken": "It's too late to be there by 17:45"
+            }
+          },
+          "aboard": null,
+          "soonest": {
+            "h12": {
+              "text": "Soonest is about 5:57, 12 min late",
+              "spoken": "Soonest is about 5:57 PM, 12 minutes late"
+            },
+            "h24": {
+              "text": "Soonest is about 17:57, 12 min late",
+              "spoken": "Soonest is about 17:57, 12 minutes late"
+            }
+          }
+        },
+        "answer": {
+          "state": "leave",
+          "primary": "fx:2026-12-07:T1720:sf-ferry-building:alameda-seaplane",
+          "headline": {
+            "h12": "Leave here in 12 min",
+            "h24": "Leave here in 12 min"
+          }
+        }
+      }
+    },
+    {
+      "id": "the-last-boat-has-left",
+      "note": "The same time, set at 4:20, before the 4:35 left. The rider may be on it, so nothing says they missed it.",
+      "scenario": "evening-12-min",
+      "arriveBy": {
+        "at": "2026-12-07T17:45:00-08:00",
+        "setAt": "2026-12-07T16:20:00-08:00",
+        "afterMinutes": 12
+      },
+      "expect": {
+        "by": {
+          "h12": {
+            "text": "Arrive by 5:45",
+            "spoken": "Arrive by 5:45 PM"
+          },
+          "h24": {
+            "text": "Arrive by 17:45",
+            "spoken": "Arrive by 17:45"
+          }
+        },
+        "kind": "late",
+        "reason": "left",
+        "sailingId": "fx:2026-12-07:T1720:sf-ferry-building:alameda-seaplane",
+        "thereAt": "2026-12-07T17:57:00-08:00",
+        "there": {
+          "h12": {
+            "text": "There about 5:57 · 12 min late",
+            "spoken": "There about 5:57 PM, 12 minutes late"
+          },
+          "h24": {
+            "text": "There about 17:57 · 12 min late",
+            "spoken": "There about 17:57, 12 minutes late"
+          }
+        },
+        "next": {
+          "h12": {
+            "text": "Then the 6:05 ferry, there about 6:42",
+            "spoken": "Then the 6:05 PM ferry, there about 6:42 PM"
+          },
+          "h24": {
+            "text": "Then the 18:05 ferry, there about 18:42",
+            "spoken": "Then the 18:05 ferry, there about 18:42"
+          }
+        },
+        "problem": {
+          "title": {
+            "h12": {
+              "text": "The last boat that gets there by 5:45 has left",
+              "spoken": "The last boat that gets there by 5:45 PM has left"
+            },
+            "h24": {
+              "text": "The last boat that gets there by 17:45 has left",
+              "spoken": "The last boat that gets there by 17:45 has left"
+            }
+          },
+          "aboard": {
+            "h12": {
+              "text": "If you're on it, you're there about 5:12",
+              "spoken": "If you're on it, you're there about 5:12 PM"
+            },
+            "h24": {
+              "text": "If you're on it, you're there about 17:12",
+              "spoken": "If you're on it, you're there about 17:12"
+            }
+          },
+          "soonest": {
+            "h12": {
+              "text": "Soonest is about 5:57, 12 min late",
+              "spoken": "Soonest is about 5:57 PM, 12 minutes late"
+            },
+            "h24": {
+              "text": "Soonest is about 17:57, 12 min late",
+              "spoken": "Soonest is about 17:57, 12 minutes late"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "no-boat-that-early",
+      "note": "5:05: even the 4:35, the day's first boat here, is there at 5:12.",
+      "scenario": "evening-12-min",
+      "arriveBy": {
+        "at": "2026-12-07T17:05:00-08:00",
+        "setAt": "2026-12-07T16:48:00-08:00",
+        "afterMinutes": 12
+      },
+      "expect": {
+        "by": {
+          "h12": {
+            "text": "Arrive by 5:05",
+            "spoken": "Arrive by 5:05 PM"
+          },
+          "h24": {
+            "text": "Arrive by 17:05",
+            "spoken": "Arrive by 17:05"
+          }
+        },
+        "kind": "late",
+        "reason": "noBoat",
+        "sailingId": "fx:2026-12-07:T1720:sf-ferry-building:alameda-seaplane",
+        "thereAt": "2026-12-07T17:57:00-08:00",
+        "there": {
+          "h12": {
+            "text": "There about 5:57 · 52 min late",
+            "spoken": "There about 5:57 PM, 52 minutes late"
+          },
+          "h24": {
+            "text": "There about 17:57 · 52 min late",
+            "spoken": "There about 17:57, 52 minutes late"
+          }
+        },
+        "next": {
+          "h12": {
+            "text": "Then the 6:05 ferry, there about 6:42",
+            "spoken": "Then the 6:05 PM ferry, there about 6:42 PM"
+          },
+          "h24": {
+            "text": "Then the 18:05 ferry, there about 18:42",
+            "spoken": "Then the 18:05 ferry, there about 18:42"
+          }
+        },
+        "problem": {
+          "title": {
+            "h12": {
+              "text": "No boat gets there by 5:05",
+              "spoken": "No boat gets there by 5:05 PM"
+            },
+            "h24": {
+              "text": "No boat gets there by 17:05",
+              "spoken": "No boat gets there by 17:05"
+            }
+          },
+          "aboard": null,
+          "soonest": {
+            "h12": {
+              "text": "Soonest is about 5:57, 52 min late",
+              "spoken": "Soonest is about 5:57 PM, 52 minutes late"
+            },
+            "h24": {
+              "text": "Soonest is about 17:57, 52 min late",
+              "spoken": "Soonest is about 17:57, 52 minutes late"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "past-its-leave-time-and-still-in-port",
+      "note": "5:05 PM: the 5:20's leave time was 5:00. It is still the only boat that gets there by 6:05, so the answer stays on it.",
+      "scenario": "evening-12-min",
+      "now": "2026-12-07T17:05:00-08:00",
+      "arriveBy": {
+        "at": "2026-12-07T18:05:00-08:00",
+        "setAt": "2026-12-07T16:48:00-08:00",
+        "afterMinutes": 12
+      },
+      "expect": {
+        "by": {
+          "h12": {
+            "text": "Arrive by 6:05",
+            "spoken": "Arrive by 6:05 PM"
+          },
+          "h24": {
+            "text": "Arrive by 18:05",
+            "spoken": "Arrive by 18:05"
+          }
+        },
+        "kind": "early",
+        "reason": null,
+        "sailingId": "fx:2026-12-07:T1720:sf-ferry-building:alameda-seaplane",
+        "thereAt": "2026-12-07T17:57:00-08:00",
+        "there": {
+          "h12": {
+            "text": "There about 5:57 · 8 min early",
+            "spoken": "There about 5:57 PM, 8 minutes early"
+          },
+          "h24": {
+            "text": "There about 17:57 · 8 min early",
+            "spoken": "There about 17:57, 8 minutes early"
+          }
+        },
+        "next": {
+          "h12": {
+            "text": "Miss it and you're there about 6:42",
+            "spoken": "Miss it and you're there about 6:42 PM"
+          },
+          "h24": {
+            "text": "Miss it and you're there about 18:42",
+            "spoken": "Miss it and you're there about 18:42"
+          }
+        },
+        "problem": null,
+        "answer": {
+          "state": "leaveNow",
+          "primary": "fx:2026-12-07:T1720:sf-ferry-building:alameda-seaplane",
+          "headline": {
+            "h12": "Leave now",
+            "h24": "Leave now"
+          }
+        }
+      }
+    },
+    {
+      "id": "in-port-but-out-of-reach",
+      "note": "The rider can't walk to the 5:20 in time, so it isn't the answer, although it hasn't left.",
+      "scenario": "here-cannot",
+      "arriveBy": {
+        "at": "2026-12-07T18:05:00-08:00",
+        "setAt": "2026-12-07T16:48:00-08:00",
+        "afterMinutes": 12
+      },
+      "expect": {
+        "by": {
+          "h12": {
+            "text": "Arrive by 6:05",
+            "spoken": "Arrive by 6:05 PM"
+          },
+          "h24": {
+            "text": "Arrive by 18:05",
+            "spoken": "Arrive by 18:05"
+          }
+        },
+        "kind": "late",
+        "reason": "tooLate",
+        "sailingId": "fx:2026-12-07:T1805:sf-ferry-building:alameda-seaplane",
+        "thereAt": "2026-12-07T18:42:00-08:00",
+        "there": {
+          "h12": {
+            "text": "There about 6:42 · 37 min late",
+            "spoken": "There about 6:42 PM, 37 minutes late"
+          },
+          "h24": {
+            "text": "There about 18:42 · 37 min late",
+            "spoken": "There about 18:42, 37 minutes late"
+          }
+        },
+        "next": {
+          "h12": {
+            "text": "Then the 7:00 ferry, there about 7:37",
+            "spoken": "Then the 7:00 PM ferry, there about 7:37 PM"
+          },
+          "h24": {
+            "text": "Then the 19:00 ferry, there about 19:37",
+            "spoken": "Then the 19:00 ferry, there about 19:37"
+          }
+        },
+        "problem": {
+          "title": {
+            "h12": {
+              "text": "It's too late to be there by 6:05",
+              "spoken": "It's too late to be there by 6:05 PM"
+            },
+            "h24": {
+              "text": "It's too late to be there by 18:05",
+              "spoken": "It's too late to be there by 18:05"
+            }
+          },
+          "aboard": null,
+          "soonest": {
+            "h12": {
+              "text": "Soonest is about 6:42, 37 min late",
+              "spoken": "Soonest is about 6:42 PM, 37 minutes late"
+            },
+            "h24": {
+              "text": "Soonest is about 18:42, 37 min late",
+              "spoken": "Soonest is about 18:42, 37 minutes late"
+            }
+          }
+        },
+        "rows": [
+          {
+            "sailingId": "fx:2026-12-07:T1805:sf-ferry-building:alameda-seaplane",
+            "kind": "late",
+            "time": {
+              "h12": "6:42",
+              "h24": "18:42"
+            },
+            "diff": "37 min late",
+            "spoken": {
+              "h12": "There about 6:42 PM, 37 minutes late",
+              "h24": "There about 18:42, 37 minutes late"
+            }
+          },
+          {
+            "sailingId": "fx:2026-12-07:T1900:sf-ferry-building:alameda-seaplane",
+            "kind": "late",
+            "time": {
+              "h12": "7:37",
+              "h24": "19:37"
+            },
+            "diff": "1 hr 32 min late",
+            "spoken": {
+              "h12": "There about 7:37 PM, 1 hour 32 minutes late",
+              "h24": "There about 19:37, 1 hour 32 minutes late"
+            }
+          },
+          {
+            "sailingId": "fx:2026-12-07:T2010:sf-ferry-building:alameda-seaplane",
+            "kind": "late",
+            "time": {
+              "h12": "8:47",
+              "h24": "20:47"
+            },
+            "diff": "2 hr 42 min late",
+            "spoken": {
+              "h12": "There about 8:47 PM, 2 hours 42 minutes late",
+              "h24": "There about 20:47, 2 hours 42 minutes late"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "a-delay-counts",
+      "note": "The 5:20 is estimated 8 minutes late, so it is there at 6:05, not 5:57. Its leave time doesn't move.",
+      "scenario": "evening-delay-keeps-leave-time",
+      "arriveBy": {
+        "at": "2026-12-07T18:04:00-08:00",
+        "setAt": "2026-12-07T16:48:00-08:00",
+        "afterMinutes": 12
+      },
+      "expect": {
+        "by": {
+          "h12": {
+            "text": "Arrive by 6:04",
+            "spoken": "Arrive by 6:04 PM"
+          },
+          "h24": {
+            "text": "Arrive by 18:04",
+            "spoken": "Arrive by 18:04"
+          }
+        },
+        "kind": "late",
+        "reason": "tooLate",
+        "sailingId": "fx:2026-12-07:T1720:sf-ferry-building:alameda-seaplane",
+        "thereAt": "2026-12-07T18:05:00-08:00",
+        "there": {
+          "h12": {
+            "text": "There about 6:05 · 1 min late",
+            "spoken": "There about 6:05 PM, 1 minute late"
+          },
+          "h24": {
+            "text": "There about 18:05 · 1 min late",
+            "spoken": "There about 18:05, 1 minute late"
+          }
+        },
+        "next": {
+          "h12": {
+            "text": "Then the 6:05 ferry, there about 6:42",
+            "spoken": "Then the 6:05 PM ferry, there about 6:42 PM"
+          },
+          "h24": {
+            "text": "Then the 18:05 ferry, there about 18:42",
+            "spoken": "Then the 18:05 ferry, there about 18:42"
+          }
+        },
+        "problem": {
+          "title": {
+            "h12": {
+              "text": "It's too late to be there by 6:04",
+              "spoken": "It's too late to be there by 6:04 PM"
+            },
+            "h24": {
+              "text": "It's too late to be there by 18:04",
+              "spoken": "It's too late to be there by 18:04"
+            }
+          },
+          "aboard": null,
+          "soonest": {
+            "h12": {
+              "text": "Soonest is about 6:05, 1 min late",
+              "spoken": "Soonest is about 6:05 PM, 1 minute late"
+            },
+            "h24": {
+              "text": "Soonest is about 18:05, 1 min late",
+              "spoken": "Soonest is about 18:05, 1 minute late"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "a-cancelled-boat-gets-nobody-there",
+      "note": "The 6:05 is cancelled, so the 5:20 is the answer for 7:00.",
+      "scenario": "evening-12-min",
+      "sailings": {
+        "fx:2026-12-07:T1805:sf-ferry-building:alameda-seaplane": {
+          "status": "cancelled"
+        }
+      },
+      "arriveBy": {
+        "at": "2026-12-07T19:00:00-08:00",
+        "setAt": "2026-12-07T16:48:00-08:00",
+        "afterMinutes": 12
+      },
+      "expect": {
+        "by": {
+          "h12": {
+            "text": "Arrive by 7:00",
+            "spoken": "Arrive by 7:00 PM"
+          },
+          "h24": {
+            "text": "Arrive by 19:00",
+            "spoken": "Arrive by 19:00"
+          }
+        },
+        "kind": "early",
+        "reason": null,
+        "sailingId": "fx:2026-12-07:T1720:sf-ferry-building:alameda-seaplane",
+        "thereAt": "2026-12-07T17:57:00-08:00",
+        "there": {
+          "h12": {
+            "text": "There about 5:57 · 1 hr 3 min early",
+            "spoken": "There about 5:57 PM, 1 hour 3 minutes early"
+          },
+          "h24": {
+            "text": "There about 17:57 · 1 hr 3 min early",
+            "spoken": "There about 17:57, 1 hour 3 minutes early"
+          }
+        },
+        "next": {
+          "h12": {
+            "text": "Miss it and you're there about 7:37",
+            "spoken": "Miss it and you're there about 7:37 PM"
+          },
+          "h24": {
+            "text": "Miss it and you're there about 19:37",
+            "spoken": "Miss it and you're there about 19:37"
+          }
+        },
+        "problem": null,
+        "rows": [
+          {
+            "sailingId": "fx:2026-12-07:T1720:sf-ferry-building:alameda-seaplane",
+            "kind": "early",
+            "time": {
+              "h12": "5:57",
+              "h24": "17:57"
+            },
+            "diff": "1 hr 3 min early",
+            "spoken": {
+              "h12": "There about 5:57 PM, 1 hour 3 minutes early",
+              "h24": "There about 17:57, 1 hour 3 minutes early"
+            }
+          },
+          {
+            "sailingId": "fx:2026-12-07:T1900:sf-ferry-building:alameda-seaplane",
+            "kind": "late",
+            "time": {
+              "h12": "7:37",
+              "h24": "19:37"
+            },
+            "diff": "37 min late",
+            "spoken": {
+              "h12": "There about 7:37 PM, 37 minutes late",
+              "h24": "There about 19:37, 37 minutes late"
+            }
+          },
+          {
+            "sailingId": "fx:2026-12-07:T2010:sf-ferry-building:alameda-seaplane",
+            "kind": "late",
+            "time": {
+              "h12": "8:47",
+              "h24": "20:47"
+            },
+            "diff": "1 hr 47 min late",
+            "spoken": {
+              "h12": "There about 8:47 PM, 1 hour 47 minutes late",
+              "h24": "There about 20:47, 1 hour 47 minutes late"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "a-suspended-boat-is-not-promised",
+      "note": "The operator's alert suspends the 5:20, the only boat left that would make 6:05.",
+      "scenario": "evening-12-min",
+      "sailings": {
+        "fx:2026-12-07:T1720:sf-ferry-building:alameda-seaplane": {
+          "suspension": {
+            "state": "suspended",
+            "service": "ferry"
+          }
+        }
+      },
+      "arriveBy": {
+        "at": "2026-12-07T18:05:00-08:00",
+        "setAt": "2026-12-07T16:48:00-08:00",
+        "afterMinutes": 12
+      },
+      "expect": {
+        "by": {
+          "h12": {
+            "text": "Arrive by 6:05",
+            "spoken": "Arrive by 6:05 PM"
+          },
+          "h24": {
+            "text": "Arrive by 18:05",
+            "spoken": "Arrive by 18:05"
+          }
+        },
+        "kind": "late",
+        "reason": "mayNotRun",
+        "sailingId": "fx:2026-12-07:T1805:sf-ferry-building:alameda-seaplane",
+        "thereAt": "2026-12-07T18:42:00-08:00",
+        "there": {
+          "h12": {
+            "text": "There about 6:42 · 37 min late",
+            "spoken": "There about 6:42 PM, 37 minutes late"
+          },
+          "h24": {
+            "text": "There about 18:42 · 37 min late",
+            "spoken": "There about 18:42, 37 minutes late"
+          }
+        },
+        "next": {
+          "h12": {
+            "text": "Then the 7:00 ferry, there about 7:37",
+            "spoken": "Then the 7:00 PM ferry, there about 7:37 PM"
+          },
+          "h24": {
+            "text": "Then the 19:00 ferry, there about 19:37",
+            "spoken": "Then the 19:00 ferry, there about 19:37"
+          }
+        },
+        "problem": {
+          "title": {
+            "h12": {
+              "text": "The boats that get there by 6:05 may not run",
+              "spoken": "The boats that get there by 6:05 PM may not run"
+            },
+            "h24": {
+              "text": "The boats that get there by 18:05 may not run",
+              "spoken": "The boats that get there by 18:05 may not run"
+            }
+          },
+          "aboard": null,
+          "soonest": {
+            "h12": {
+              "text": "Soonest is about 6:42, 37 min late",
+              "spoken": "Soonest is about 6:42 PM, 37 minutes late"
+            },
+            "h24": {
+              "text": "Soonest is about 18:42, 37 min late",
+              "spoken": "Soonest is about 18:42, 37 minutes late"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "no-arrival-time-in-the-timetable",
+      "note": "The timetable gives no arrival for the 6:05, so nothing is said about when it gets there.",
+      "scenario": "evening-12-min",
+      "sailings": {
+        "fx:2026-12-07:T1805:sf-ferry-building:alameda-seaplane": {
+          "scheduledArrival": null
+        }
+      },
+      "arriveBy": {
+        "at": "2026-12-07T19:00:00-08:00",
+        "setAt": "2026-12-07T16:48:00-08:00",
+        "afterMinutes": 12
+      },
+      "expect": {
+        "by": {
+          "h12": {
+            "text": "Arrive by 7:00",
+            "spoken": "Arrive by 7:00 PM"
+          },
+          "h24": {
+            "text": "Arrive by 19:00",
+            "spoken": "Arrive by 19:00"
+          }
+        },
+        "kind": "early",
+        "reason": null,
+        "sailingId": "fx:2026-12-07:T1720:sf-ferry-building:alameda-seaplane",
+        "thereAt": "2026-12-07T17:57:00-08:00",
+        "there": {
+          "h12": {
+            "text": "There about 5:57 · 1 hr 3 min early",
+            "spoken": "There about 5:57 PM, 1 hour 3 minutes early"
+          },
+          "h24": {
+            "text": "There about 17:57 · 1 hr 3 min early",
+            "spoken": "There about 17:57, 1 hour 3 minutes early"
+          }
+        },
+        "next": null,
+        "problem": null
+      }
+    },
+    {
+      "id": "tomorrow-morning",
+      "note": "8:00 tomorrow. Tonight's boats would get there too, a night early: they're outside the day, which starts at 3:00 AM.",
+      "scenario": "evening-12-min",
+      "arriveBy": {
+        "at": "2026-12-08T08:00:00-08:00",
+        "setAt": "2026-12-07T16:48:00-08:00",
+        "afterMinutes": 12
+      },
+      "expect": {
+        "by": {
+          "h12": {
+            "text": "Arrive by 8:00 tomorrow",
+            "spoken": "Arrive by 8:00 AM tomorrow"
+          },
+          "h24": {
+            "text": "Arrive by 08:00 tomorrow",
+            "spoken": "Arrive by 08:00 tomorrow"
+          }
+        },
+        "kind": "early",
+        "reason": null,
+        "sailingId": "fx:2026-12-08:T0710:sf-ferry-building:alameda-seaplane",
+        "thereAt": "2026-12-08T07:47:00-08:00",
+        "there": {
+          "h12": {
+            "text": "There about 7:47 · 13 min early",
+            "spoken": "There about 7:47 AM, 13 minutes early"
+          },
+          "h24": {
+            "text": "There about 07:47 · 13 min early",
+            "spoken": "There about 07:47, 13 minutes early"
+          }
+        },
+        "next": {
+          "h12": {
+            "text": "Miss it and you're there about 9:17",
+            "spoken": "Miss it and you're there about 9:17 AM"
+          },
+          "h24": {
+            "text": "Miss it and you're there about 09:17",
+            "spoken": "Miss it and you're there about 09:17"
+          }
+        },
+        "problem": null,
+        "rows": [
+          {
+            "sailingId": "fx:2026-12-08:T0710:sf-ferry-building:alameda-seaplane",
+            "kind": "early",
+            "time": {
+              "h12": "7:47",
+              "h24": "07:47"
+            },
+            "diff": "13 min early",
+            "spoken": {
+              "h12": "There about 7:47 AM, 13 minutes early",
+              "h24": "There about 07:47, 13 minutes early"
+            }
+          },
+          {
+            "sailingId": "fx:2026-12-08:T0840:sf-ferry-building:alameda-seaplane",
+            "kind": "late",
+            "time": {
+              "h12": "9:17",
+              "h24": "09:17"
+            },
+            "diff": "1 hr 17 min late",
+            "spoken": {
+              "h12": "There about 9:17 AM, 1 hour 17 minutes late",
+              "h24": "There about 09:17, 1 hour 17 minutes late"
+            }
+          }
+        ],
+        "answer": {
+          "state": "leave",
+          "primary": "fx:2026-12-08:T0710:sf-ferry-building:alameda-seaplane",
+          "headline": {
+            "h12": "Leave at 6:50",
+            "h24": "Leave at 06:50"
+          }
+        }
+      }
+    },
+    {
+      "id": "the-days-last-boat",
+      "note": "9:30 tonight: the 8:10 is the last boat of the day, and tomorrow's boats don't follow it here.",
+      "scenario": "evening-12-min",
+      "arriveBy": {
+        "at": "2026-12-07T21:30:00-08:00",
+        "setAt": "2026-12-07T16:48:00-08:00",
+        "afterMinutes": 12
+      },
+      "expect": {
+        "by": {
+          "h12": {
+            "text": "Arrive by 9:30",
+            "spoken": "Arrive by 9:30 PM"
+          },
+          "h24": {
+            "text": "Arrive by 21:30",
+            "spoken": "Arrive by 21:30"
+          }
+        },
+        "kind": "early",
+        "reason": null,
+        "sailingId": "fx:2026-12-07:T2010:sf-ferry-building:alameda-seaplane",
+        "thereAt": "2026-12-07T20:47:00-08:00",
+        "there": {
+          "h12": {
+            "text": "There about 8:47 · 43 min early",
+            "spoken": "There about 8:47 PM, 43 minutes early"
+          },
+          "h24": {
+            "text": "There about 20:47 · 43 min early",
+            "spoken": "There about 20:47, 43 minutes early"
+          }
+        },
+        "next": null,
+        "problem": null
+      }
+    },
+    {
+      "id": "no-boat-that-day",
+      "note": "Every boat tomorrow is cancelled. Nothing gets there, so the answer is the one without a time.",
+      "scenario": "evening-12-min",
+      "sailings": {
+        "fx:2026-12-08:T0710:sf-ferry-building:alameda-seaplane": {
+          "status": "cancelled"
+        },
+        "fx:2026-12-08:T0840:sf-ferry-building:alameda-seaplane": {
+          "status": "cancelled"
+        }
+      },
+      "arriveBy": {
+        "at": "2026-12-08T08:00:00-08:00",
+        "setAt": "2026-12-07T16:48:00-08:00",
+        "afterMinutes": 12
+      },
+      "expect": {
+        "by": {
+          "h12": {
+            "text": "Arrive by 8:00 tomorrow",
+            "spoken": "Arrive by 8:00 AM tomorrow"
+          },
+          "h24": {
+            "text": "Arrive by 08:00 tomorrow",
+            "spoken": "Arrive by 08:00 tomorrow"
+          }
+        },
+        "kind": "none",
+        "reason": "noBoat",
+        "sailingId": null,
+        "thereAt": null,
+        "there": null,
+        "next": null,
+        "problem": {
+          "title": {
+            "h12": {
+              "text": "No boat gets there by 8:00",
+              "spoken": "No boat gets there by 8:00 AM"
+            },
+            "h24": {
+              "text": "No boat gets there by 08:00",
+              "spoken": "No boat gets there by 08:00"
+            }
+          },
+          "aboard": null,
+          "soonest": null
+        },
+        "rows": [],
+        "answer": {
+          "state": "leave",
+          "primary": "fx:2026-12-07:T1720:sf-ferry-building:alameda-seaplane",
+          "headline": {
+            "h12": "Leave here in 12 min",
+            "h24": "Leave here in 12 min"
+          }
+        }
+      }
+    },
+    {
+      "id": "a-day-without-a-timetable",
+      "note": "Tomorrow isn't covered. A missing timetable is never `No boat`.",
+      "scenario": "evening-12-min",
+      "dates": {
+        "2026-12-08": "notCovered"
+      },
+      "drop": [
+        "fx:2026-12-08:T0710:sf-ferry-building:alameda-seaplane",
+        "fx:2026-12-08:T0840:sf-ferry-building:alameda-seaplane"
+      ],
+      "arriveBy": {
+        "at": "2026-12-08T08:00:00-08:00",
+        "setAt": "2026-12-07T16:48:00-08:00",
+        "afterMinutes": 12
+      },
+      "expect": {
+        "by": {
+          "h12": {
+            "text": "Arrive by 8:00 tomorrow",
+            "spoken": "Arrive by 8:00 AM tomorrow"
+          },
+          "h24": {
+            "text": "Arrive by 08:00 tomorrow",
+            "spoken": "Arrive by 08:00 tomorrow"
+          }
+        },
+        "kind": "none",
+        "reason": "noTimetable",
+        "sailingId": null,
+        "thereAt": null,
+        "there": null,
+        "next": null,
+        "problem": {
+          "title": {
+            "h12": {
+              "text": "No timetable yet for 8:00",
+              "spoken": "No timetable yet for 8:00 AM"
+            },
+            "h24": {
+              "text": "No timetable yet for 08:00",
+              "spoken": "No timetable yet for 08:00"
+            }
+          },
+          "aboard": null,
+          "soonest": null
+        },
+        "rows": []
+      }
+    },
+    {
+      "id": "a-boat-the-rider-tapped",
+      "note": "The rider tapped the 5:20 while the time picks the 6:05. The answer and the lines are about the 5:20.",
+      "scenario": "evening-12-min",
+      "picked": "fx:2026-12-07:T1720:sf-ferry-building:alameda-seaplane",
+      "arriveBy": {
+        "at": "2026-12-07T19:00:00-08:00",
+        "setAt": "2026-12-07T16:48:00-08:00",
+        "afterMinutes": 12
+      },
+      "expect": {
+        "by": {
+          "h12": {
+            "text": "Arrive by 7:00",
+            "spoken": "Arrive by 7:00 PM"
+          },
+          "h24": {
+            "text": "Arrive by 19:00",
+            "spoken": "Arrive by 19:00"
+          }
+        },
+        "kind": "early",
+        "reason": null,
+        "sailingId": "fx:2026-12-07:T1720:sf-ferry-building:alameda-seaplane",
+        "thereAt": "2026-12-07T17:57:00-08:00",
+        "there": {
+          "h12": {
+            "text": "There about 5:57 · 1 hr 3 min early",
+            "spoken": "There about 5:57 PM, 1 hour 3 minutes early"
+          },
+          "h24": {
+            "text": "There about 17:57 · 1 hr 3 min early",
+            "spoken": "There about 17:57, 1 hour 3 minutes early"
+          }
+        },
+        "next": {
+          "h12": {
+            "text": "Then the 6:05 ferry, there about 6:42",
+            "spoken": "Then the 6:05 PM ferry, there about 6:42 PM"
+          },
+          "h24": {
+            "text": "Then the 18:05 ferry, there about 18:42",
+            "spoken": "Then the 18:05 ferry, there about 18:42"
+          }
+        },
+        "problem": null,
+        "answer": {
+          "state": "leave",
+          "primary": "fx:2026-12-07:T1720:sf-ferry-building:alameda-seaplane",
+          "headline": {
+            "h12": "Leave here in 12 min",
+            "h24": "Leave here in 12 min"
+          }
+        }
+      }
+    },
+    {
+      "id": "a-late-boat-the-rider-tapped",
+      "note": "The 7:00 is 37 minutes late for 7:00. The line says so, and nothing is called impossible: the 6:05 makes it.",
+      "scenario": "evening-12-min",
+      "picked": "fx:2026-12-07:T1900:sf-ferry-building:alameda-seaplane",
+      "arriveBy": {
+        "at": "2026-12-07T19:00:00-08:00",
+        "setAt": "2026-12-07T16:48:00-08:00",
+        "afterMinutes": 12
+      },
+      "expect": {
+        "by": {
+          "h12": {
+            "text": "Arrive by 7:00",
+            "spoken": "Arrive by 7:00 PM"
+          },
+          "h24": {
+            "text": "Arrive by 19:00",
+            "spoken": "Arrive by 19:00"
+          }
+        },
+        "kind": "late",
+        "reason": null,
+        "sailingId": "fx:2026-12-07:T1900:sf-ferry-building:alameda-seaplane",
+        "thereAt": "2026-12-07T19:37:00-08:00",
+        "there": {
+          "h12": {
+            "text": "There about 7:37 · 37 min late",
+            "spoken": "There about 7:37 PM, 37 minutes late"
+          },
+          "h24": {
+            "text": "There about 19:37 · 37 min late",
+            "spoken": "There about 19:37, 37 minutes late"
+          }
+        },
+        "next": {
+          "h12": {
+            "text": "Then the 8:10 ferry, there about 8:47",
+            "spoken": "Then the 8:10 PM ferry, there about 8:47 PM"
+          },
+          "h24": {
+            "text": "Then the 20:10 ferry, there about 20:47",
+            "spoken": "Then the 20:10 ferry, there about 20:47"
+          }
+        },
+        "problem": null
+      }
+    },
+    {
+      "id": "the-time-has-come",
+      "note": "At the time itself the setting is over, and the answer is the one without it.",
+      "scenario": "evening-12-min",
+      "arriveBy": {
+        "at": "2026-12-07T16:48:00-08:00",
+        "setAt": "2026-12-07T16:00:00-08:00",
+        "afterMinutes": 0
+      },
+      "expect": null
+    },
+    {
+      "id": "straight-off-the-boat",
+      "note": "No minutes after the ferry: 6:30 on the dot, for 6:35.",
+      "scenario": "evening-12-min",
+      "arriveBy": {
+        "at": "2026-12-07T18:35:00-08:00",
+        "setAt": "2026-12-07T16:48:00-08:00",
+        "afterMinutes": 0
+      },
+      "expect": {
+        "by": {
+          "h12": {
+            "text": "Arrive by 6:35",
+            "spoken": "Arrive by 6:35 PM"
+          },
+          "h24": {
+            "text": "Arrive by 18:35",
+            "spoken": "Arrive by 18:35"
+          }
+        },
+        "kind": "early",
+        "reason": null,
+        "sailingId": "fx:2026-12-07:T1805:sf-ferry-building:alameda-seaplane",
+        "thereAt": "2026-12-07T18:30:00-08:00",
+        "there": {
+          "h12": {
+            "text": "There about 6:30 · 5 min early",
+            "spoken": "There about 6:30 PM, 5 minutes early"
+          },
+          "h24": {
+            "text": "There about 18:30 · 5 min early",
+            "spoken": "There about 18:30, 5 minutes early"
+          }
+        },
+        "next": {
+          "h12": {
+            "text": "Miss it and you're there about 7:25",
+            "spoken": "Miss it and you're there about 7:25 PM"
+          },
+          "h24": {
+            "text": "Miss it and you're there about 19:25",
+            "spoken": "Miss it and you're there about 19:25"
+          }
+        },
+        "problem": null
+      }
+    },
+    {
+      "id": "spanish",
+      "lang": "es",
+      "note": "The hour's article (la 1:00, las 6:42) and the day period's own full stop.",
+      "scenario": "evening-12-min",
+      "arriveBy": {
+        "at": "2026-12-07T19:00:00-08:00",
+        "setAt": "2026-12-07T16:48:00-08:00",
+        "afterMinutes": 12
+      },
+      "expect": {
+        "by": {
+          "h12": {
+            "text": "Llegar a más tardar a las 7:00",
+            "spoken": "Llegar a más tardar a las 7:00 p. m."
+          },
+          "h24": {
+            "text": "Llegar a más tardar a las 19:00",
+            "spoken": "Llegar a más tardar a las 19:00"
+          }
+        },
+        "kind": "early",
+        "reason": null,
+        "sailingId": "fx:2026-12-07:T1805:sf-ferry-building:alameda-seaplane",
+        "thereAt": "2026-12-07T18:42:00-08:00",
+        "there": {
+          "h12": {
+            "text": "Llegas alrededor de las 6:42 · 18 min antes",
+            "spoken": "Llegas alrededor de las 6:42 p. m., 18 minutos antes"
+          },
+          "h24": {
+            "text": "Llegas alrededor de las 18:42 · 18 min antes",
+            "spoken": "Llegas alrededor de las 18:42, 18 minutos antes"
+          }
+        },
+        "next": {
+          "h12": {
+            "text": "Si lo pierdes, llegas alrededor de las 7:37",
+            "spoken": "Si lo pierdes, llegas alrededor de las 7:37 p. m."
+          },
+          "h24": {
+            "text": "Si lo pierdes, llegas alrededor de las 19:37",
+            "spoken": "Si lo pierdes, llegas alrededor de las 19:37"
+          }
+        },
+        "problem": null
+      }
+    },
+    {
+      "id": "traditional-chinese",
+      "lang": "zh-Hant",
+      "note": "The heard line joins with a full-width comma.",
+      "scenario": "evening-12-min",
+      "arriveBy": {
+        "at": "2026-12-07T17:45:00-08:00",
+        "setAt": "2026-12-07T16:48:00-08:00",
+        "afterMinutes": 12
+      },
+      "expect": {
+        "by": {
+          "h12": {
+            "text": "5:45 前到達",
+            "spoken": "下午5:45 前到達"
+          },
+          "h24": {
+            "text": "17:45 前到達",
+            "spoken": "17:45 前到達"
+          }
+        },
+        "kind": "late",
+        "reason": "tooLate",
+        "sailingId": "fx:2026-12-07:T1720:sf-ferry-building:alameda-seaplane",
+        "thereAt": "2026-12-07T17:57:00-08:00",
+        "there": {
+          "h12": {
+            "text": "約 5:57 到達 · 晚 12 分鐘",
+            "spoken": "約 下午5:57 到達，晚 12 分鐘"
+          },
+          "h24": {
+            "text": "約 17:57 到達 · 晚 12 分鐘",
+            "spoken": "約 17:57 到達，晚 12 分鐘"
+          }
+        },
+        "next": {
+          "h12": {
+            "text": "接著是6:05 的渡輪，約 6:42 到達",
+            "spoken": "接著是下午6:05 的渡輪，約 下午6:42 到達"
+          },
+          "h24": {
+            "text": "接著是18:05 的渡輪，約 18:42 到達",
+            "spoken": "接著是18:05 的渡輪，約 18:42 到達"
+          }
+        },
+        "problem": {
+          "title": {
+            "h12": {
+              "text": "已來不及在 5:45 前到達",
+              "spoken": "已來不及在 下午5:45 前到達"
+            },
+            "h24": {
+              "text": "已來不及在 17:45 前到達",
+              "spoken": "已來不及在 17:45 前到達"
+            }
+          },
+          "aboard": null,
+          "soonest": {
+            "h12": {
+              "text": "最早約 5:57 到達，晚 12 分鐘",
+              "spoken": "最早約 下午5:57 到達，晚 12 分鐘"
+            },
+            "h24": {
+              "text": "最早約 17:57 到達，晚 12 分鐘",
+              "spoken": "最早約 17:57 到達，晚 12 分鐘"
+            }
+          }
+        }
+      }
+    }
+  ],
+  "minutes": {
+    "description": "A place to or from a terminal, from the same table as a fix (travel-time.md \"Lookup\"), read as a fix accurate to 10 m, taken now, without its 3-minute age pad. leg `to`: walk, bike and drive as the lookup gives them (a drive with parking, the table's or the rider's). leg `after`: a drive has no parking and no approach delay, and 5 minutes to be picked up. Then the rider's pace, and at least 1 minute.",
+    "cases": [
+      {
+        "id": "walk-to",
+        "table": "synthetic",
+        "terminal": "t-dock",
+        "mode": "walk",
+        "point": [
+          37800125,
+          -122392875
+        ],
+        "leg": "to",
+        "pace": "usual",
+        "parking": null,
+        "expect": {
+          "minutes": 11
+        },
+        "note": "Cell (4, 2): hi 12 units. ⌈3·12/4⌉ = 9, plus the 2-minute crossing."
+      },
+      {
+        "id": "walk-after",
+        "table": "synthetic",
+        "terminal": "t-dock",
+        "mode": "walk",
+        "point": [
+          37800125,
+          -122392875
+        ],
+        "leg": "after",
+        "pace": "usual",
+        "parking": null,
+        "expect": {
+          "minutes": 11
+        },
+        "note": "The same on foot in both directions."
+      },
+      {
+        "id": "walk-quick",
+        "table": "synthetic",
+        "terminal": "t-dock",
+        "mode": "walk",
+        "point": [
+          37800125,
+          -122392875
+        ],
+        "leg": "after",
+        "pace": "quick",
+        "parking": null,
+        "expect": {
+          "minutes": 9
+        },
+        "note": "⌈11 × 0.8⌉ = 9."
+      },
+      {
+        "id": "bike-to",
+        "table": "synthetic",
+        "terminal": "t-dock",
+        "mode": "bike",
+        "point": [
+          37800125,
+          -122392875
+        ],
+        "leg": "to",
+        "pace": "usual",
+        "parking": null,
+        "expect": {
+          "minutes": 7
+        },
+        "note": "hi 4, plus 1 to board and the 2-minute crossing."
+      },
+      {
+        "id": "drive-to",
+        "table": "synthetic",
+        "terminal": "t-dock",
+        "mode": "drive",
+        "point": [
+          37799750,
+          -122396750
+        ],
+        "leg": "to",
+        "pace": "usual",
+        "parking": null,
+        "expect": {
+          "minutes": 14
+        },
+        "note": "Cell (3, 2): hi 3, plus the table's 10 to park and walk and 1 of approach."
+      },
+      {
+        "id": "drive-to-own-parking",
+        "table": "synthetic",
+        "terminal": "t-dock",
+        "mode": "drive",
+        "point": [
+          37799750,
+          -122396750
+        ],
+        "leg": "to",
+        "pace": "usual",
+        "parking": 4,
+        "expect": {
+          "minutes": 8
+        }
+      },
+      {
+        "id": "drive-after",
+        "table": "synthetic",
+        "terminal": "t-dock",
+        "mode": "drive",
+        "point": [
+          37799750,
+          -122396750
+        ],
+        "leg": "after",
+        "pace": "usual",
+        "parking": 4,
+        "expect": {
+          "minutes": 8
+        },
+        "note": "hi 3, plus 5 to be picked up. The rider's parking isn't read."
+      },
+      {
+        "id": "off-the-map",
+        "table": "synthetic",
+        "terminal": "t-dock",
+        "mode": "walk",
+        "point": [
+          37700000,
+          -122392875
+        ],
+        "leg": "to",
+        "pace": "usual",
+        "parking": null,
+        "expect": {
+          "off": "outOfArea"
+        }
+      },
+      {
+        "id": "no-way-there",
+        "table": "synthetic",
+        "terminal": "t-dock",
+        "mode": "walk",
+        "point": [
+          37800125,
+          -122381475
+        ],
+        "leg": "after",
+        "pace": "usual",
+        "parking": null,
+        "expect": {
+          "off": "noRoute"
+        },
+        "note": "Cell (4, 6) is 254."
+      },
+      {
+        "id": "in-the-water",
+        "table": "synthetic",
+        "terminal": "t-dock",
+        "mode": "walk",
+        "point": [
+          37793375,
+          -122392875
+        ],
+        "leg": "to",
+        "pace": "usual",
+        "parking": null,
+        "expect": {
+          "off": "noNetwork"
+        },
+        "note": "Cell (1, 2) is 255."
+      },
+      {
+        "id": "no-table",
+        "table": null,
+        "terminal": "t-dock",
+        "mode": "walk",
+        "point": [
+          37800125,
+          -122392875
+        ],
+        "leg": "to",
+        "pace": "usual",
+        "parking": null,
+        "expect": {
+          "off": "noTable"
+        }
+      },
+      {
+        "id": "transit",
+        "table": "synthetic",
+        "terminal": "t-dock",
+        "mode": "transit",
+        "point": [
+          37800125,
+          -122392875
+        ],
+        "leg": "after",
+        "pace": "usual",
+        "parking": null,
+        "expect": {
+          "off": "notEstimated"
+        }
+      }
+    ]
+  },
+  "nextTime": {
+    "description": "nextTimeOfDay(hour, minute, now, timeZone): the next time the terminal's clock reads it, after now. Pacific.",
+    "cases": [
+      {
+        "id": "later-today",
+        "now": "2026-12-07T16:48:00-08:00",
+        "time": "19:00",
+        "expect": "2026-12-07T19:00:00-08:00"
+      },
+      {
+        "id": "tomorrow",
+        "now": "2026-12-07T16:48:00-08:00",
+        "time": "09:00",
+        "expect": "2026-12-08T09:00:00-08:00"
+      },
+      {
+        "id": "this-very-minute-is-tomorrow",
+        "now": "2026-12-07T16:48:00-08:00",
+        "time": "16:48",
+        "expect": "2026-12-08T16:48:00-08:00"
+      },
+      {
+        "id": "across-spring-forward",
+        "now": "2027-03-13T20:00:00-08:00",
+        "time": "09:00",
+        "expect": "2027-03-14T09:00:00-07:00"
+      }
+    ]
+  },
+  "origin": {
+    "description": "The headline never says `here` for a rider who leaves from a place they set. Everything else is the scenario's own.",
+    "cases": [
+      {
+        "id": "a-named-place",
+        "scenario": "evening-12-min",
+        "placeLabel": "Work",
+        "headline": "Leave Work in 12 min",
+        "spoken": "Leave Work in 12 minutes. Leave Work by 5:00 PM for the 5:20 PM ferry. Next option: leave at 5:45 PM."
+      },
+      {
+        "id": "a-place-without-a-name",
+        "scenario": "evening-12-min",
+        "placeLabel": null,
+        "headline": "Leave in 12 min",
+        "spoken": "Leave in 12 minutes. Leave by 5:00 PM for the 5:20 PM ferry. Next option: leave at 5:45 PM."
+      },
+      {
+        "id": "leave-now-names-no-place",
+        "scenario": "leave-now-25-seconds",
+        "placeLabel": "Work",
+        "headline": "Leave now"
+      }
+    ]
+  }
+}

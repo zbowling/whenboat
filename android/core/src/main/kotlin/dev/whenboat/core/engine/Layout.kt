@@ -15,12 +15,16 @@ data class LayoutCountdown(
     val figures: List<LayoutFigure>,
 )
 
-private val COUNTDOWN_KEYS = listOf("answer.leaveInHrMin", "answer.leaveInHr", "answer.leaveInMin")
+private val COUNTDOWN_KEYS =
+    listOf("answer.leaveIn", "answer.leavePlaceIn", "answer.leaveElsewhereIn").flatMap { key -> listOf("HrMin", "Hr", "Min").map { key + it } }
 private val DEPARTS_KEYS = listOf("gate.departsInHrMin", "gate.departsInHr", "gate.departsInMin")
 
 // Both braces escaped: Android's ICU regex rejects a bare `}` (the JVM accepts it), and the app crashed at launch.
 private val PLACEHOLDER = Regex("""^\{\w+\}$""")
 private val NUMBER = Regex("""^\d+$""")
+
+/** A place the rider named (`Leave {place} in {n} min`): one or more words. */
+private const val PLACE = "{place}"
 
 /**
  * `Leave here in 12 min` → lead `Leave here in` + `12` `min` (`Sal de aquí en 1 h 15 min`, `Đi
@@ -41,23 +45,25 @@ private fun matchCountdown(
     template: String,
 ): LayoutCountdown? {
     val shape = template.split(" ")
-    val first = shape.indexOfFirst { PLACEHOLDER.matches(it) }
+    val first = shape.indexOfFirst { it != PLACE && PLACEHOLDER.matches(it) }
     if (first <= 0) return null
     val words = headline.split(" ")
-    val tail = shape.drop(first)
-    val ok =
-        tail.size % 2 == 0 &&
-            words.size == shape.size &&
-            words.take(first) == shape.take(first) &&
-            tail.chunked(2).all { (n, u) -> PLACEHOLDER.matches(n) && !PLACEHOLDER.matches(u) }
-    if (!ok) return null
-    val figures = words.drop(first).chunked(2).map { (n, u) -> LayoutFigure(n, u) }
-    val units = tail.chunked(2).map { it[1] }
-    return if (figures.all { NUMBER.matches(it.number) } && figures.map { it.unit } == units) {
-        LayoutCountdown(words.take(first).joinToString(" "), figures)
-    } else {
-        null
-    }
+    val tail = shape.drop(first).chunked(2)
+    if (words.size < shape.size || tail.any { it.size != 2 || !PLACEHOLDER.matches(it[0]) || PLACEHOLDER.matches(it[1]) }) return null
+    val lead = words.dropLast(shape.size - first)
+    val figures = words.drop(lead.size).chunked(2).map { (n, u) -> LayoutFigure(n, u) }
+    val same = leadMatches(lead, shape.take(first)) && figures.map { it.unit } == tail.map { it[1] }
+    return if (same && figures.all { NUMBER.matches(it.number) }) LayoutCountdown(lead.joinToString(" "), figures) else null
+}
+
+private fun leadMatches(
+    words: List<String>,
+    shape: List<String>,
+): Boolean {
+    val place = shape.indexOf(PLACE)
+    if (place < 0) return words == shape
+    val after = shape.drop(place + 1)
+    return words.size >= shape.size && words.take(place) == shape.take(place) && words.takeLast(after.size) == after
 }
 
 /**

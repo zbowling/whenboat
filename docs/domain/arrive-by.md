@@ -1,0 +1,97 @@
+# Arrive by a time
+
+A rider can set the time they need to be somewhere. The app then answers
+about the boat that gets them there by that time, in place of the next boat.
+It is optional, and clearing it brings the next boat back.
+
+Pinned by
+[`service/fixtures/arrive/cases.json`](../../service/fixtures/arrive/cases.json).
+The hand-written cases are in `service/fixtures/arrive.mjs`. If prose and
+fixtures disagree, the fixtures win. Fix the prose.
+
+## What the rider sets
+
+| Setting | Meaning |
+|---|---|
+| Leaving from | Where they are now, a place they saved, or their own minutes to the ferry |
+| Going to | The far terminal, a place they saved, or their own minutes after the ferry |
+| Be there by | A clock time, in the terminal's time zone |
+
+A time with no date is the next time the clock reads it: `8:00` set at 9 PM is
+tomorrow's. The label names the day when it isn't today (`Arrive by 8:00
+tomorrow`). The setting ends when its time comes, and the answer goes back to
+the next boat.
+
+Leaving from a saved place changes the headline, because `here` would be
+wrong: `Leave Home in 12 min`, or `Leave in 12 min` for typed minutes. The
+engine input is `Plan.origin`.
+
+## When a boat gets the rider there
+
+The timetable's arrival, plus a fresh delay to the departure, plus the minutes
+after the ferry, rounded up to the minute. An early departure never makes the
+arrival earlier. A boat with no arrival time in the timetable is not
+considered.
+
+| Minutes to spare | Kind | Words |
+|---|---|---|
+| 5 or more | early | `8 min early` |
+| 1 to 4 | tight | `3 min early, tight` |
+| 0 | tight | `just on time` |
+| Below 0 | late | `17 min late` |
+
+## Which boat
+
+Only the boats of the day count: those that leave in the 24 hours from
+3:00 AM before the time. Last night's boat is never the answer for 9:00 AM.
+
+The boat is the first of these that exists:
+
+1. The latest boat the rider can still catch that is early.
+2. The latest they can still catch that is tight.
+3. The latest that gets there in time, is past its leave time, is still in
+   port, and is not known to be out of reach.
+4. The boat they can catch that gets there soonest. It is late.
+
+Of two boats that leave together, the one that arrives first wins. With no
+such boat, the answer is the one without a time. A cancelled boat is never
+chosen. A boat the rider taps stays the answer, and the lines describe it.
+
+## The lines
+
+- `There about 8:52 · 8 min early` for the boat in the answer.
+- `Miss it and you're there about 9:17` when the next boat would be late.
+  Otherwise the next line names the next boat: `Then the 6:05 ferry, there
+  about 6:42`, or `The 6:05 ferry is tight: there about 6:42`.
+- Each row of the table gets its own arrival and difference.
+
+## When no boat gets there
+
+The app says why, then `Soonest is about 7:57, 12 min late` when there is a
+boat to take. Checked in this order:
+
+| Reason | When |
+|---|---|
+| `mayNotRun` | A boat that would do is marked suspended by the operator's alert |
+| `left` | The last boat that would do has left since the rider set the time |
+| `tooLate` | A boat would have done, but it is too late to catch it |
+| `noTimetable` | No boat to offer, and the timetable doesn't cover that day |
+| `noBoat` | No boat that day arrives in time |
+
+After `left`, the rider may be on that boat, so a second line says
+`If you're on it, you're there about 8:52`.
+
+## Minutes for a place
+
+A place is a point the rider picked on the map, with an optional name. The
+bundled travel table ([travel-time.md](travel-time.md)) gives the minutes for
+walk, bike and drive. The table is built toward the terminal and is read the
+same way in both directions.
+
+- The rider's pace applies, never below the floor.
+- A point on the map doesn't move, so there is no allowance for an old fix.
+- A drive after the ferry is a ride: 5 minutes to be picked up, no parking,
+  and no allowance for the approach to the terminal.
+- When the table gives no minutes, the rider picks them.
+
+Places, minutes and the time stay on the device.
