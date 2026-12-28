@@ -91,6 +91,7 @@ import dev.whenboat.app.ui.theme.Space
 import dev.whenboat.app.ui.theme.WB
 import dev.whenboat.app.ui.theme.fixedSize
 import dev.whenboat.core.engine.AnswerState
+import dev.whenboat.core.engine.ArriveProblem
 import dev.whenboat.core.engine.BoatLabel
 import dev.whenboat.core.engine.LiveLine
 import dev.whenboat.core.engine.tr
@@ -243,7 +244,7 @@ private fun MainContent(
         val beside = LocalTimetableBeside.current
         if (!beside) {
             Spacer(Modifier.height(Space.panelToRows))
-            Rows(state.rows, gutter, actions.onRow, departed = state.departed, washed = caption.washed)
+            Rows(state.rows, gutter, actions.onRow, departed = state.departed, washed = caption.washed, there = state.there)
         }
         Column(Modifier.padding(horizontal = gutter).padding(top = if (beside) 12.dp else Space.rowsToLink - 12.dp)) {
             if (!beside) {
@@ -356,7 +357,10 @@ private fun Route(
     val caption = if (state.tripModel) state.spokenCaption.orEmpty() else state.caption
     val heardFrom = state.journey?.takeIf { line != null }?.spokenFrom(state.fromName)
     val spoken = spokenRoute(caption, state.fromName, state.toName, heardFrom, rememberChromeWords())
-    val chooseLabel = stringResource(R.string.change_route)
+    if (state.ends != null) {
+        EndsRoute(state, gutter, actions) { marks, spot -> StopsRow(state, marks, spot, spoken, actions) {} }
+        return
+    }
     // The directions button (docs/design/directions.md): ending the journey line, else beside FROM's name.
     val directions = state.directions
     val spot = remember { DirectionsSpot() }
@@ -388,47 +392,73 @@ private fun Route(
                     modes,
                     actions.onTurnOnLocation.takeIf { state.locationOff },
                 )
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(
-                        Modifier
-                            .weight(1f)
-                            .padding(start = RAIL_TO_TEXT, end = 8.dp)
-                            .clickable(role = Role.Button, onClickLabel = chooseLabel, onClick = actions.onRoute)
-                            .clearAndSetSemantics {
-                                contentDescription = spoken
-                                role = Role.Button
-                                // A flip (or the automatic change at a window's end) is spoken; the countdown never is.
-                                liveRegion = LiveRegionMode.Polite
-                                onClick(chooseLabel) {
-                                    actions.onRoute()
-                                    true
-                                }
-                            },
-                    ) {
-                        RouteStops(state, marks, spot.takeIf { directions != null && line == null })
-                        if (state.hint) {
-                            Text(
-                                stringResource(R.string.trip_hint),
-                                Modifier.padding(top = 6.dp),
-                                style = WB.type.zoneNote,
-                                color = WB.colors.ink2,
-                            )
-                        } else {
-                            // Room for the dots after TO, less what may reach into the gap below.
-                            Spacer(Modifier.height((TAIL_BELOW_TO - stopCenter - TAIL_OVERHANG).coerceAtLeast(0.dp)))
-                        }
+                StopsRow(state, marks, spot.takeIf { directions != null && line == null }, spoken, actions) {
+                    if (state.hint) {
+                        TripHint(true)
+                    } else {
+                        // Room for the dots after TO, less what may reach into the gap below.
+                        Spacer(Modifier.height((TAIL_BELOW_TO - stopCenter - TAIL_OVERHANG).coerceAtLeast(0.dp)))
                     }
-                    // The hint names the direction it shows next; the route above then says the new one.
-                    CircleButton(
-                        WhenBoatIcons.Swap,
-                        stringResource(R.string.switch_direction),
-                        actions.onFlip,
-                        clickLabel = stringResource(R.string.flip_to, state.toName, state.fromName),
-                        iconModifier = Modifier.halfTurn(state.fromName to state.toName),
-                    )
                 }
             }
         }
+    }
+}
+
+/** `Not your trip? Tap to change.` */
+@Composable
+internal fun TripHint(
+    shows: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    if (!shows) return
+    Text(
+        stringResource(R.string.trip_hint),
+        modifier.padding(top = 6.dp),
+        style = WB.type.zoneNote,
+        color = WB.colors.ink2,
+    )
+}
+
+/** The two stops, one button that opens the route picker, and the flip button. [below] is in the same button. */
+@Composable
+private fun StopsRow(
+    state: MainUiState,
+    marks: JourneyMarks,
+    spot: DirectionsSpot?,
+    spoken: String,
+    actions: MainActions,
+    below: @Composable () -> Unit,
+) {
+    val chooseLabel = stringResource(R.string.change_route)
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Column(
+            Modifier
+                .weight(1f)
+                .padding(start = RAIL_TO_TEXT, end = 8.dp)
+                .clickable(role = Role.Button, onClickLabel = chooseLabel, onClick = actions.onRoute)
+                .clearAndSetSemantics {
+                    contentDescription = spoken
+                    role = Role.Button
+                    // A flip (or the automatic change at a window's end) is spoken; the countdown never is.
+                    liveRegion = LiveRegionMode.Polite
+                    onClick(chooseLabel) {
+                        actions.onRoute()
+                        true
+                    }
+                },
+        ) {
+            RouteStops(state, marks, spot)
+            below()
+        }
+        // The hint names the direction it shows next; the route above then says the new one.
+        CircleButton(
+            WhenBoatIcons.Swap,
+            stringResource(R.string.switch_direction),
+            actions.onFlip,
+            clickLabel = stringResource(R.string.flip_to, state.toName, state.fromName),
+            iconModifier = Modifier.halfTurn(state.fromName to state.toName),
+        )
     }
 }
 
@@ -623,9 +653,11 @@ internal fun AnswerPanel(
                 }
             }
             val remindable = state.remindable()
-            val picked = state.answer?.picked == true
-            // Too far away there is no trip to start (travel-time.md "Too far from here").
-            val trip = actions.onStopTrip ?: actions.onMyWay.takeIf { state.leavable() && state.answer?.tooFar != true }
+            val picked = state.offersWayBack
+            // Too far away there is no trip to start (travel-time.md "Too far from here"), nor from a saved place.
+            val trip =
+                actions.onStopTrip
+                    ?: actions.onMyWay.takeIf { state.leavable() && state.answer?.tooFar != true && state.ends?.from !is FromEnd.Place }
             val hasActions = remindable || picked || trip != null
             Popping(state.boat, makesRoom = false) { PanelBoat(it, actions.onBoat) }
             if (hasActions) AnswerActions(state.reminderAt, state.reminderDelivery, actions, trip, remindable, picked)
@@ -662,6 +694,22 @@ private fun PanelBoat(
     )
 }
 
+/**
+ * Over the answer when no boat gets the rider there in time: why, the boat
+ * they may be on, and the soonest one, which the answer is about.
+ * Flow: docs/flows/arrive-by.md#say-when-it-cant-be-done
+ */
+@Composable
+private fun ArriveProblemLines(problem: ArriveProblem) {
+    Column(Modifier.padding(bottom = 14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(problem.title.text.forWrapping(), style = WB.type.link, color = WB.colors.ink)
+        listOfNotNull(problem.aboard, problem.soonest).forEach {
+            Text(it.text.forWrapping(), style = WB.type.next, color = WB.colors.ink2)
+        }
+        Box(Modifier.padding(top = 8.dp)) { Hairline() }
+    }
+}
+
 @Composable
 private fun AnswerText(
     s: MainUiState,
@@ -669,6 +717,8 @@ private fun AnswerText(
 ) {
     val a = s.answer ?: return
     val cd = s.countdown
+    val arrive = s.ends?.arrive
+    arrive?.problem?.let { ArriveProblemLines(it) }
     if (cd != null) {
         Text(cd.lead, style = WB.type.lead, color = WB.colors.lead)
         AnswerNumber(cd.quantities, narrow)
@@ -684,7 +734,13 @@ private fun AnswerText(
         style = WB.type.detail,
         color = WB.colors.ink,
     )
-    a.text.next?.let { Text(it.forWrapping(), Modifier.padding(top = 6.dp), style = WB.type.next, color = WB.colors.ink2) }
+    // The lines at the top already say the soonest arrival.
+    arrive?.there?.takeIf { arrive.problem == null }?.let {
+        Text(detailWithDot(it.text, WB.colors.dot), Modifier.padding(top = 2.dp), style = WB.type.detail, color = WB.colors.ink)
+    }
+    // With a time set, what missing this boat means stands in for `Next option`.
+    val next = if (arrive?.there == null) a.text.next else arrive.next?.text
+    next?.let { Text(it.forWrapping(), Modifier.padding(top = 6.dp), style = WB.type.next, color = WB.colors.ink2) }
     if (a.text.notes.isNotEmpty() || a.text.zoneNote != null) {
         Column(Modifier.padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             a.text.notes
@@ -801,6 +857,7 @@ internal fun Rows(
     onRow: (String) -> Unit,
     departed: RowUi? = null,
     washed: String? = null,
+    there: Boolean = false,
 ) {
     val all = listOfNotNull(departed) + rows
     val lines = all.map { it.line() }
@@ -810,7 +867,7 @@ internal fun Rows(
     Column(Modifier.padding(horizontal = gutter)) {
         all.forEachIndexed { i, row ->
             if (i == 0 || all[i - 1].tableDay != row.tableDay) TableDay(row.tableDay, Modifier.padding(top = if (i == 0) 0.dp else 18.dp))
-            if (i == 0) TableHead(table)
+            if (i == 0) TableHead(table, arrives = if (there) "ends.column" else "table.arrives")
             key(row.sailingId) {
                 Box(Modifier.glides(settled(), i)) {
                     UpcomingRow(row, table, timeWidth, row.sailingId == washed) { onRow(row.sailingId) }

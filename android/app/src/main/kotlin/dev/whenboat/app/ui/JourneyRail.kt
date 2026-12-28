@@ -37,6 +37,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -63,17 +64,17 @@ internal val RAIL_TO_TEXT = RAIL_WIDTH + 12.dp
 /** Between the You line and FROM with no mode row: room for the dotted leg (components.md, the journey line). */
 private val YOU_TO_FROM = 13.dp
 
-private val STOP_RADIUS = 6.dp
+internal val STOP_RADIUS = 6.dp
 private val RING_WIDTH = 2.5.dp
 
 /** Between a dot's edge and the line or leg that meets it. */
-private val DOT_GAP = 3.dp
+internal val DOT_GAP = 3.dp
 private val LINE_WIDTH = 2.dp
 private val FERRY_DASH = 4.dp
 
 /** The You dot: 8 dp, `ink2` at 60 %. Its leg: 2 dp round dots, 1 on and 4 off, at the same strength. */
 private val YOU_RADIUS = 4.dp
-private const val YOU_ALPHA = 0.6f
+internal const val YOU_ALPHA = 0.6f
 private val LEG_ON = 1.dp
 private val LEG_OFF = 4.dp
 
@@ -111,12 +112,13 @@ class RailMark {
     }
 }
 
-/** The journey line's marks: FROM's line, TO's last line, and the You line when there is one. */
+/** The journey line's marks: FROM's line, TO's last line, and the You line when there is one; and the row below TO. */
 @Stable
 class JourneyMarks {
     val you = RailMark()
     val from = RailMark()
     val to = RailMark()
+    val by = RailMark()
 }
 
 /**
@@ -206,15 +208,15 @@ internal fun youLineText(
 private const val YOU = "You"
 private const val DOT = '·'
 
-private val SPINNER_RADIUS = 5.dp
-private val SPINNER_WIDTH = 1.5.dp
-private const val SPINNER_SWEEP = 270f
+internal val SPINNER_RADIUS = 5.dp
+internal val SPINNER_WIDTH = 1.5.dp
+internal const val SPINNER_SWEEP = 270f
 private const val SPINNER_MILLIS = 900
 private const val FULL_TURN = 360f
 
 /** The spinner's angle; it stands still with animations off. */
 @Composable
-private fun findingSpin(finding: Boolean): State<Float> =
+internal fun findingSpin(finding: Boolean): State<Float> =
     if (finding && LocalMoves.current) {
         rememberInfiniteTransition(label = "finding").animateFloat(
             0f,
@@ -225,6 +227,28 @@ private fun findingSpin(finding: Boolean): State<Float> =
     } else {
         remember { mutableFloatStateOf(0f) }
     }
+
+/** FROM's ring, TO's dot and the dashed ferry line between them. */
+internal fun DrawScope.drawStops(
+    fromY: Float,
+    toY: Float,
+    sea: Color,
+    ferryAlpha: Float,
+) {
+    val cx = size.width / 2
+    val r = STOP_RADIUS.toPx()
+    val gap = DOT_GAP.toPx()
+    drawLine(
+        color = sea.copy(alpha = ferryAlpha),
+        start = Offset(cx, fromY + r + gap),
+        end = Offset(cx, toY - r - gap),
+        strokeWidth = LINE_WIDTH.toPx(),
+        pathEffect = PathEffect.dashPathEffect(floatArrayOf(FERRY_DASH.toPx(), FERRY_DASH.toPx())),
+    )
+    val ring = RING_WIDTH.toPx()
+    drawCircle(sea, radius = r - ring / 2, center = Offset(cx, fromY), style = Stroke(width = ring))
+    drawCircle(sea, radius = r, center = Offset(cx, toY))
+}
 
 /**
  * The rail beside the route's text: fill the block's height (it measures
@@ -250,16 +274,7 @@ fun JourneyRail(
         val cx = size.width / 2
         val r = STOP_RADIUS.toPx()
         val gap = DOT_GAP.toPx()
-        drawLine(
-            color = sea.copy(alpha = ferryAlpha),
-            start = Offset(cx, fromY + r + gap),
-            end = Offset(cx, toY - r - gap),
-            strokeWidth = LINE_WIDTH.toPx(),
-            pathEffect = PathEffect.dashPathEffect(floatArrayOf(FERRY_DASH.toPx(), FERRY_DASH.toPx())),
-        )
-        val ring = RING_WIDTH.toPx()
-        drawCircle(sea, radius = r - ring / 2, center = Offset(cx, fromY), style = Stroke(width = ring))
-        drawCircle(sea, radius = r, center = Offset(cx, toY))
+        drawStops(fromY, toY, sea, ferryAlpha)
         val youY = marks.you.y - top
         if (line != null && !youY.isNaN()) {
             val yr = YOU_RADIUS.toPx()

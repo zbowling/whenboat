@@ -4,8 +4,10 @@
 // noBackupFilesDir: outside Auto Backup and device transfer (the backup rules
 // include settings.json only), never synced, never sent. They are the only
 // two places anything derived from location is written, and neither ever
-// holds a coordinate, an accuracy, a distance, a speed or a fix's time. The
-// too-far flag (a terminal, a way and a time) has its own file there too.
+// holds a fix's coordinate, accuracy, distance, speed or time. The too-far
+// flag (a terminal, a way and a time) has its own file there too. The places
+// a rider pins on a map (TripEnds.kt) are in the first one: their own choice,
+// not where they are.
 package dev.whenboat.app.trips
 
 import dev.whenboat.app.data.StoreJson
@@ -25,6 +27,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
+import kotlinx.serialization.json.JsonElement
 import java.io.File
 import java.io.IOException
 import java.time.Instant
@@ -81,6 +84,8 @@ data class TripFile(
     val hint: StoredHint = StoredHint(),
     /** The travel table (`tt-…`) the trips' estimates came from; null before one was kept. */
     val estimatesTable: String? = null,
+    /** Both ends of the trip (StoredEnds.kt); null before the rider set one. */
+    val ends: JsonElement? = null,
 )
 
 @Serializable
@@ -120,6 +125,8 @@ data class TripDevice(
     val hint: StoredHint = StoredHint(),
     /** The travel table (`tt-…`) the trips' estimates came from; null before one was kept. */
     val estimatesTable: String? = null,
+    /** The saved places, where the rider leaves from and goes to, and the time they need to be there. */
+    val ends: TripEnds = TripEnds(),
 ) {
     override fun toString(): String = "TripDevice(redacted)"
 
@@ -173,6 +180,7 @@ internal fun TripDevice.file() =
         pick?.let { StoredPick(it.from, it.to, it.setAt.toEpochMilli(), it.lastShownAt.toEpochMilli(), it.at) },
         hint,
         estimatesTable,
+        ends.stored(),
     )
 
 internal fun TripFile.device() =
@@ -182,6 +190,7 @@ internal fun TripFile.device() =
         pick?.let { Pick(it.from, it.to, Instant.ofEpochMilli(it.setAt), Instant.ofEpochMilli(it.lastShownAt), it.at) },
         hint,
         estimatesTable,
+        ends.ends(),
     )
 
 internal fun Decision.stored() =
@@ -273,7 +282,7 @@ class TripStore(
         }
     }
 
-    /** `Forget my trips`: the memory, the pick, the decision and the flag. When setup was shown stays. */
+    /** `Forget my trips`: the memory, the pick, the decision and the flag. When setup was shown and the saved places stay. */
     suspend fun forget() {
         update { it.copy(memory = emptyList(), pick = null) }
         setDecision(null)

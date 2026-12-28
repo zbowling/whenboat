@@ -303,7 +303,7 @@ class AppViewModel(
                 used(SharedFeature.Reminders)
             },
             hereFor = { from, to -> here.hereFor(from, to) },
-            planOf = { from, to -> shownPlan(from, to) },
+            planOf = { from, to -> main.value?.planShown(from, to) },
             trips = { trips.inputs.value },
             notificationsAllowed = gate::notificationsAllowed,
             canAskNotifications = gate::canAsk,
@@ -322,6 +322,10 @@ class AppViewModel(
                 m?.est,
             )
         }
+
+    /** Where the rider leaves from, where they go and when they need to be there (ui/EndsController.kt). */
+    val ends: EndsController =
+        EndsController(g, profile, settings, snapshot, { trips }, scope, { main.value }) { picked.value = null }
 
     /** The answer's rows or the full timetable are on screen: not Live boats, Settings and its pages, or the first run's setup. */
     private val timetableShown =
@@ -342,7 +346,13 @@ class AppViewModel(
             reminders,
             browse,
             combine(clockTick, g.boats.sailings, parking) { _, boats, lots -> boats to lots },
-            combine(advisories.state, hereInputs, driver, trips.inputs, combine(picked, released, ::Pair)) { adv, located, d, t, boat ->
+            combine(
+                advisories.state,
+                hereInputs,
+                driver,
+                trips.inputs,
+                combine(picked, released, ends.inputs, ::Triple),
+            ) { adv, located, d, t, boat ->
                 Triple(adv, located, d) to (t to boat)
             },
         ) { (p, snap, s), r, b, (boats, lots), (rest, shown) ->
@@ -372,6 +382,7 @@ class AppViewModel(
                     picked = boat.first,
                     held = heldBoats(r.reminders, boat.second),
                     parking = lots,
+                    ends = boat.third,
                 )
             mainUiState(inputs, b)
         }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
@@ -905,20 +916,6 @@ class AppViewModel(
             sheets.readLockScreen()
         }
     }
-
-    /**
-     * The main screen's plan for (from, to) while it shows that pair, for the reminder sheet: null with no time to
-     * the terminal, so the sheet starts from the default minutes, never from none.
-     */
-    private fun shownPlan(
-        from: String,
-        to: String,
-    ): dev.whenboat.core.engine.Plan? =
-        main.value
-            ?.route
-            ?.takeIf { it.from.id == from && it.to.id == to }
-            ?.plan
-            ?.takeUnless { it.untimed }
 
     /** Woodstock's `Show on Lock Screen` under the answer: the next shuttle and the one after (decision 13a; built but off). */
     @Suppress("ReturnCount") // No answer, no primary, no route: nothing to show.

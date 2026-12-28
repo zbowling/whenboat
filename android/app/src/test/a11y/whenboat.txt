@@ -5,6 +5,18 @@ advisory-list | dark | ATF DuplicateSpeakableTextCheck | View "Dismiss"  # This 
 advisory-list | dark-200 | ATF DuplicateSpeakableTextCheck | View "Dismiss"  # This clickable item's speakable text: "Dismiss" is identical to that of 1 other item(s). @[999,631,1143,775]px
 advisory-list | light | ATF DuplicateSpeakableTextCheck | View "Dismiss"  # This clickable item's speakable text: "Dismiss" is identical to that of 1 other item(s). @[999,303,1143,447]px
 advisory-list | light-200 | ATF DuplicateSpeakableTextCheck | View "Dismiss"  # This clickable item's speakable text: "Dismiss" is identical to that of 1 other item(s). @[999,631,1143,775]px
+ends-cannot-be-met | dark | PIX Control contrast | "Bike"  # 2.48:1, needs 3:1: #47586E on #08172A, 64x48dp
+ends-cannot-be-met | dark | PIX Control contrast | "Drive"  # 2.48:1, needs 3:1: #47586E on #08172A, 64x48dp
+ends-cannot-be-met | dark | PIX Control contrast | "Walk"  # 2.48:1, needs 3:1: #47586E on #08172A, 64x48dp
+ends-cannot-be-met | dark-200 | PIX Control contrast | "Bike"  # 2.48:1, needs 3:1: #47586E on #08172A, 64x48dp
+ends-cannot-be-met | dark-200 | PIX Control contrast | "Drive"  # 2.48:1, needs 3:1: #47586E on #08172A, 64x48dp
+ends-cannot-be-met | dark-200 | PIX Control contrast | "Walk"  # 2.48:1, needs 3:1: #47586E on #08172A, 64x48dp
+ends-cannot-be-met | light | PIX Control contrast | "Bike"  # 1.91:1, needs 3:1: #B5BCC7 on #FFFFFF, 64x48dp
+ends-cannot-be-met | light | PIX Control contrast | "Drive"  # 1.91:1, needs 3:1: #B5BCC7 on #FFFFFF, 64x48dp
+ends-cannot-be-met | light | PIX Control contrast | "Walk"  # 1.91:1, needs 3:1: #B5BCC7 on #FFFFFF, 64x48dp
+ends-cannot-be-met | light-200 | PIX Control contrast | "Bike"  # 1.91:1, needs 3:1: #B5BCC7 on #FFFFFF, 64x48dp
+ends-cannot-be-met | light-200 | PIX Control contrast | "Drive"  # 1.91:1, needs 3:1: #B5BCC7 on #FFFFFF, 64x48dp
+ends-cannot-be-met | light-200 | PIX Control contrast | "Walk"  # 1.91:1, needs 3:1: #B5BCC7 on #FFFFFF, 64x48dp
 timetable | dark | ATF DuplicateSpeakableTextCheck | Button "4:35 PM ferry, leave by 4:15 PM, arrives at 5:00 PM"  # This clickable item's speakable text: "4:35 PM ferry, leave by 4:15 PM, arrives at 5:00 PM" is identical to that of 5 other item(s). @[72,1843,1107,1990]px
 timetable | dark | ATF DuplicateSpeakableTextCheck | Button "5:20 PM ferry, leave by 5:00 PM, arrives at 5:45 PM"  # This clickable item's speakable text: "5:20 PM ferry, leave by 5:00 PM, arrives at 5:45 PM" is identical to that of 4 other item(s). @[72,1990,1107,2137]px
 timetable | dark | ATF DuplicateSpeakableTextCheck | Button "6:05 PM ferry, leave by 5:45 PM, arrives at 6:30 PM"  # This clickable item's speakable text: "6:05 PM ferry, leave by 5:45 PM, arrives at 6:30 PM" is identical to that of 5 other item(s). @[72,835,1107,982]px

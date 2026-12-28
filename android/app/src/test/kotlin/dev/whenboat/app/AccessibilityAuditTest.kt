@@ -35,10 +35,14 @@ import dev.whenboat.app.reminders.LiveUpdate
 import dev.whenboat.app.settings.AccessMode
 import dev.whenboat.app.settings.AppSettings
 import dev.whenboat.app.settings.TripSeed
+import dev.whenboat.app.trips.TripEnds
 import dev.whenboat.app.ui.AdvisoryActions
 import dev.whenboat.app.ui.AdvisoryListContent
+import dev.whenboat.app.ui.ArriveByContent
 import dev.whenboat.app.ui.BrowseRoute
 import dev.whenboat.app.ui.CommuteEditor
+import dev.whenboat.app.ui.EndsSheetActions
+import dev.whenboat.app.ui.LeavingFromContent
 import dev.whenboat.app.ui.LicensesDialog
 import dev.whenboat.app.ui.LiveOffer
 import dev.whenboat.app.ui.LocationSection
@@ -289,6 +293,42 @@ class AccessibilityAuditTest {
         val located = HereDemo.located(UiInputs(Demo.snapshot(), on, emptyList(), at("17:10:00"), tz, ClockFormat.H12), HereDemo.far)
         audit("main-cant-make-it", mainUiState(located, null))
     }
+
+    // Both ends of the trip (docs/design/arrive-by.md).
+
+    /** Nothing set: the two blue lines. */
+    @Test fun endsNothingSet() = audit("ends-nothing-set", EndsDemo.state(EndsDemo.inputs(TripEnds(), EndsDemo.untimed)))
+
+    /** From a saved place, and a time that can be met. */
+    @Test
+    fun endsBothSet() =
+        audit("ends-both-set", EndsDemo.state(EndsDemo.inputs(EndsDemo.by("19:00", EndsDemo.fromHome.copy(to = EndsDemo.toWork.to)))))
+
+    /** A time no boat meets: the words struck, why, and the soonest. */
+    @Test fun endsCannotBeMet() = audit("ends-cannot-be-met", EndsDemo.state(EndsDemo.inputs(EndsDemo.by("17:30"))))
+
+    @Test
+    fun leavingFromSheet() =
+        baseline.check(
+            "leaving-from",
+            AccessibilityAudit.compose(compose, "leaving-from") {
+                Column(Modifier.background(WB.colors.bg)) {
+                    LeavingFromContent(EndsDemo.sheet(EndsDemo.inputs(EndsDemo.fromHome)), EndsSheetActions())
+                }
+            },
+        )
+
+    @Config(qualifiers = "w393dp-h2600dp-xxhdpi")
+    @Test
+    fun arriveBySheet() =
+        baseline.check(
+            "arrive-by",
+            AccessibilityAudit.compose(compose, "arrive-by") {
+                Column(Modifier.background(WB.colors.bg)) {
+                    ArriveByContent(EndsDemo.sheet(EndsDemo.inputs(EndsDemo.by("17:30"))), EndsSheetActions())
+                }
+            },
+        )
 
     // ---- Trip picker and setup ---------------------------------------------------------------------
 

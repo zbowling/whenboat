@@ -183,6 +183,8 @@ internal fun TableHead(
     table: TableColumns,
     modifier: Modifier = Modifier,
     named: Boolean = true,
+    /** The third column: when the boat arrives, or when the rider is there. */
+    arrives: String = "table.arrives",
 ) {
     if (largeText()) return
     val lang = rememberEngineLanguage()
@@ -193,7 +195,7 @@ internal fun TableHead(
         Columns(table) {
             if (table.leaves) Head("table.leave")
             Head("table.departs")
-            if (table.arrivals) Head("table.arrives")
+            if (table.arrivals) Head(arrives)
             if (table.boats) {
                 if (named) Head("table.boat") else Box(Modifier)
             }

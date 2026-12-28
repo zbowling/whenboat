@@ -510,6 +510,8 @@ class AppGraph(
         val route = main.route
         val answer = main.answer
         if (p.kind != ProfileKind.Live || route == null || answer == null) return
+        // An answer from a saved place, or with no start, says nothing about where the rider is.
+        if (main.ends?.from?.followsRider == false) return
         val s = p.settingsNow()
         val far = route.plan.tooFar.takeIf { answer.tooFar }
         val from = route.from.id

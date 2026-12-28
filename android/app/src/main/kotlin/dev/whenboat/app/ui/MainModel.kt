@@ -11,6 +11,7 @@ import dev.whenboat.app.settings.shownGettingThere
 import dev.whenboat.app.settings.typedTime
 import dev.whenboat.core.engine.Answer
 import dev.whenboat.core.engine.AnswerState
+import dev.whenboat.core.engine.ArrivalCell
 import dev.whenboat.core.engine.BROWSING_CAPTION
 import dev.whenboat.core.engine.BoatLabel
 import dev.whenboat.core.engine.ClockFormat
@@ -26,12 +27,14 @@ import dev.whenboat.core.engine.RailCaption
 import dev.whenboat.core.engine.ReminderSound
 import dev.whenboat.core.engine.RowKind
 import dev.whenboat.core.engine.RowStatus
+import dev.whenboat.core.engine.Spoken
 import dev.whenboat.core.engine.TableCells
 import dev.whenboat.core.engine.Track
 import dev.whenboat.core.engine.TravelMode
 import dev.whenboat.core.engine.TripEstimate
 import dev.whenboat.core.engine.VehicleForm
 import dev.whenboat.core.engine.alternativeLabel
+import dev.whenboat.core.engine.arriveByLabel
 import dev.whenboat.core.engine.buoyCaptionWidest
 import dev.whenboat.core.engine.clockTime
 import dev.whenboat.core.engine.computeAnswer
@@ -257,7 +260,32 @@ data class MainUiState(
     val directions: DirectionsUi? = null,
     /** The parking line under the answer, for a rider who drives to FROM (docs/flows/parking.md). */
     val parking: ParkingText? = null,
-)
+    /** Both ends of the trip (docs/design/arrive-by.md); null: this route has neither. */
+    val ends: MainEnds? = null,
+    /** The plan a leave alert starts from: [route]'s, or the rider's minutes behind an answer that shows no time. */
+    val leavePlan: Plan? = route?.plan,
+    /** The minutes learned from the rider's trips from TO, for `Your usual time` after the ferry. */
+    val usualAfter: Int? = null,
+    /** `Arrive by 9:00`, with the day when it isn't today. */
+    val arriveBy: Spoken? = null,
+    /** The rows' third column says when the rider is there, not when the boat arrives. */
+    val there: Boolean = false,
+) {
+    /**
+     * The plan the answer leaves by for (from, to) while this shows that pair, for the reminder sheet: null with no
+     * time to the terminal, so the sheet starts from the default minutes, never from none.
+     */
+    fun planShown(
+        from: String,
+        to: String,
+    ): Plan? = leavePlan?.takeIf { !it.untimed && route?.from?.id == from && route.to.id == to }
+
+    /** The answer with no boat tapped: the time's boat with a time set, else the next one. */
+    val untapped: Answer? get() = ends?.untapped ?: nextAnswer
+
+    /** The panel shows a boat the rider tapped, so it offers the way back. */
+    val offersWayBack: Boolean get() = ends?.picked ?: (answer?.picked == true)
+}
 
 /**
  * The app's row styling for the engine's row status (`:core` RowStatus.kind).
@@ -360,6 +388,7 @@ private fun rows(
     board: DepartureBoard,
     answer: Answer,
     inputs: UiInputs,
+    there: ThereRows?,
 ): List<RowUi> {
     val tz = board.timeZone
     val clock = inputs.clock
@@ -368,11 +397,14 @@ private fun rows(
     val sailings = board.sailings.associateBy { it.id }
     val leaving = answer.state in setOf(AnswerState.Leave, AnswerState.LeaveNow, AnswerState.Untimed)
     val showable = showable(answer)
-    return answer.rows
-        .take(UPCOMING_ROWS)
+    return (if (there == null) answer.rows.take(UPCOMING_ROWS) else answer.rows.around(answer.primary?.sailingId))
         .mapNotNull { listed ->
             val sailing = sailings[listed.sailingId] ?: return@mapNotNull null
-            val row = listed.withoutArrivalWords(inputs.arrivals)
+            val gets = there?.get(listed.sailingId)
+            val row =
+                listed.withoutArrivalWords(inputs.arrivals).let { r ->
+                    gets?.let { r.copy(arrival = "${it.time}$DOT_SEPARATOR${it.diff}", arrivalSpoken = it.spoken) } ?: r
+                }
             val scheduled = parseInstant(sailing.scheduledDeparture)
             val reminder = armed[row.sailingId]
             // :core rowDay: the day it departs when that isn't today (`tomorrow`, `Mon`), null for today.
@@ -393,7 +425,7 @@ private fun rows(
                 reminderDelivery =
                     reminder?.let { reminderDelivery(it, inputs.silencedSounds, inputs.backgroundRestricted) } ?: ReminderDelivery.OnTime,
                 arrival = row.arrival?.takeIf { inputs.arrivals },
-                cells = inputs.cells(row, sailing, tz),
+                cells = inputs.cells(row, sailing, tz).let { c -> gets?.let { c.copy(arrives = ArrivalCell(it.time, it.diff)) } ?: c },
                 tableDay = tableDay(scheduled, now, tz, inputs.lang),
                 boat = boat,
                 gate = gate,
@@ -611,6 +643,8 @@ private fun offered(
     inputs: UiInputs,
     browse: BrowseRoute?,
     shown: RouteContext,
+    /** The boat the panel shows in place of the next one. */
+    boat: String?,
 ): List<Offered> {
     if (shown.trip == null || !inputs.trips.locationOn || Variant.current == Variant.Woodstock) return emptyList()
     return GettingThere.entries.mapNotNull { g ->
@@ -619,9 +653,8 @@ private fun offered(
         r?.let {
             val here = it.travel?.second?.here
             val plan = it.route.plan
-            val picked = inputs.panelBoat(it.route)
             val a =
-                computeAnswer(it.board, inputs.now, plan, inputs.deviceZone, inputs.clock, here = here, lang = inputs.lang, picked = picked)
+                computeAnswer(it.board, inputs.now, plan, inputs.deviceZone, inputs.clock, here = here, lang = inputs.lang, picked = boat)
             Offered(a, it, here, effectiveMinutes(a, plan, inputs.now))
         }
     }
@@ -719,23 +752,42 @@ fun mainUiState(
     val routed =
         routed(inputs, browse)
             ?: return MainUiState(hasData = false, demo = snapshot.synthetic, hasCommute = inputs.settings.commutes.isNotEmpty())
-    val route = routed.route
     val board = routed.board
     val travel = routed.travel
+    val set = inputs.ends?.takeIf { routed.route.trip != null }
+    val from = set?.let { inputs.fromEnd(it, routed.route.from.id) }
+    val route = from?.let { routed.route.copy(plan = leavingPlan(it, routed.route.plan)) } ?: routed.route
+    // From a saved place, or with nothing set, nothing from where the rider is now is about this trip.
+    val followsRider = from?.followsRider != false
     // Location only with the switch on (and only on this screen): otherwise here = null, the typed answer.
     val located = if (travel != null) travel.first to travel.second?.here else hereOf(inputs, route, board)
-    val here = located.second
-    val nextAnswer = computeAnswer(board, now, route.plan, inputs.deviceZone, inputs.clock, here = here, lang = inputs.lang)
+    val here = located.second.takeIf { followsRider }
+    val nextAnswer =
+        computeAnswer(board, now, routed.route.plan, inputs.deviceZone, inputs.clock, here = located.second, lang = inputs.lang)
+    val both = if (set != null && from != null) endsAnswer(inputs, set, from, route, board, here) else null
+    val arrive = both?.ends?.arrive
     // The rider's pick, or a sounded alert's boat, until it leaves or can't be reached; otherwise the next boat's answer.
     val answer =
-        inputs
+        both?.answer ?: inputs
             .panelBoat(route)
             ?.let { computeAnswer(board, now, route.plan, inputs.deviceZone, inputs.clock, here = here, lang = inputs.lang, picked = it) }
             ?: nextAnswer
-    val (trackUi, boats) = trackUi(answer, board, route, inputs, located.second, offered(inputs, browse, route))
-    val journey = travel?.let { journeyUi(inputs, route, answer, it.first, it.second) }
+    val boat = if (arrive == null) inputs.panelBoat(route) else answer.primary?.sailingId
+    // The ways the row offers from here say nothing about a trip that starts elsewhere.
+    val ways = if (followsRider) offered(inputs, browse, route, boat) else emptyList()
+    val (trackUi, boats) = trackUi(answer, board, route, inputs, here, ways)
+    val journey = travel?.takeIf { followsRider }?.let { journeyUi(inputs, route, answer, it.first, it.second) }
+    val there = ThereRows.of(arrive, answer)
+    val footnote = answer.footnoteWith(both?.ends, inputs.lang)
     val armedForAnswer = answer.primary?.let { p -> inputs.reminders.firstOrNull { it.sailingId == p.sailingId } }
-    val parking = parkingLine(inputs, route, answer)
+    // The parking line is for a rider who drives, from the place they chose too.
+    val way = (from as? FromEnd.Place)?.mode
+    val parking =
+        parkingLine(
+            way?.let { inputs.copy(settings = inputs.settings.choosingGettingThere(it, route.from.id)) } ?: inputs,
+            route,
+            answer,
+        )
     val advisory =
         advisoryPick(snapshot, inputs.advisories, BrowseRoute(route.from.id, route.to.id), now, inputs.clock, inputs.words, inputs.lang)
     return MainUiState(
@@ -755,15 +807,16 @@ fun mainUiState(
         reminderDelivery =
             armedForAnswer?.let { reminderDelivery(it, inputs.silencedSounds, inputs.backgroundRestricted) } ?: ReminderDelivery.OnTime,
         boat = answer.primary?.let { inputs.boat(it.sailing) },
-        answerKey = "${answer.state}|${answer.primary?.sailingId}",
+        answerKey = listOfNotNull(answer.state, answer.primary?.sailingId, arrive?.problem?.title?.text).joinToString("|"),
         spoken = answer.spoken,
-        panelSpoken = boats.panelSpoken,
+        panelSpoken = arrive?.spokenAround(boats.panelSpoken, inputs.lang) ?: boats.panelSpoken,
         track = trackUi,
-        rows = rows(board, answer, inputs),
-        departed = departedRow(board, answer, inputs),
-        footnote = footnoteLine(answer.footnote, operatorFootnote(snapshot, board, answer, now, inputs.lang)),
-        footnoteSpoken = footnoteSpoken(answer.footnote, operatorFootnote(snapshot, board, answer, now, inputs.lang)),
-        footnoteLinks = footnoteLinks(answer.footnote),
+        rows = rows(board, answer, inputs, there),
+        // With a time the list starts one boat before the answer's.
+        departed = departedRow(board, answer, inputs).takeIf { there == null },
+        footnote = footnoteLine(footnote, operatorFootnote(snapshot, board, answer, now, inputs.lang)),
+        footnoteSpoken = footnoteSpoken(footnote, operatorFootnote(snapshot, board, answer, now, inputs.lang)),
+        footnoteLinks = footnoteLinks(footnote),
         notices =
             noticeUi(
                 inputs.notices,
@@ -790,12 +843,14 @@ fun mainUiState(
                 departedChanges(board, answer, route.plan, inputs) +
                     listOfNotNull(
                         journey?.takeIf { it.line != null }?.until,
-                        nextTextChange(nextAnswer, now).takeIf { answer.picked },
+                        nextTextChange(nextAnswer, now).takeIf { answer.picked || !followsRider },
+                        both?.ends?.let { nextTextChange(it.untapped, now) },
+                        both?.ends?.time?.at,
                         parking?.nextChange,
                     ),
             ),
         hereRoute = located.first,
-        here = located.second,
+        here = here,
         tripModel = route.trip != null,
         spokenCaption = route.tripChoice?.spokenCaption,
         hint = route.trip != null && inputs.trips.hint,
@@ -823,5 +878,10 @@ fun mainUiState(
                     directionsUi(inputs.driver, route.from.id, route.from.name, way, inputs.lang)
                 }
             },
+        ends = both?.ends,
+        usualAfter = set?.let { inputs.learnedMinutes(route.to.id) },
+        arriveBy = both?.ends?.time?.let { arriveByLabel(it.at, now, board.timeZone, inputs.clock, inputs.lang) },
+        leavePlan = route.plan.takeUnless { it.untimed } ?: routed.route.plan,
+        there = there != null,
     )
 }
