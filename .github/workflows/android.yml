@@ -6,7 +6,8 @@ name: Android
 
 on:
   push:
-    branches: [main]
+    # release/**: a release cut from a branch needs its own green run.
+    branches: [main, "release/**"]
     paths:
       - "android/**"
       - "service/fixtures/**"
@@ -22,8 +23,9 @@ on:
 permissions:
   contents: read
 
+# As in apple.yml: a newer push replaces only a pull request's run.
 concurrency:
-  group: android-${{ github.ref }}
+  group: android-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
   cancel-in-progress: true
 
 jobs:
