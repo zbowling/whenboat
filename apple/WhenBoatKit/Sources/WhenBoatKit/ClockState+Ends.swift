@@ -185,6 +185,21 @@ public enum EndsText {
 }
 
 extension EndsText {
+    /// A line as VoiceOver hears it: `15 min to the ferry` with `15 minutes`,
+    /// in the engine's words for a length, and `, ` for ` · `.
+    public static func heard(_ text: String, lang: String) -> String {
+        let shown = NSRegularExpression.escapedPattern(for: L10n.tr(lang, "arrive.min", ["n": "#"])).replacingOccurrences(
+            of: "#", with: "(\\d+)")
+        guard let length = try? NSRegularExpression(pattern: shown + "(?!\\p{L})") else { return L10n.said(lang, text) }
+        var out = text
+        let found = length.matches(in: text, range: NSRange(text.startIndex..., in: text))
+        for m in found.reversed() {
+            guard let all = Range(m.range, in: out), let n = Range(m.range(at: 1), in: out) else { continue }
+            out.replaceSubrange(all, with: L10n.tr(lang, "arrive.spoken.min", ["n": String(out[n])]))
+        }
+        return L10n.said(lang, out)
+    }
+
     /// `Work · 12 min walk from the ferry`, `Just the ferry terminal`.
     public static func going(_ end: ToEnd, lang: String) -> String {
         let parts: [String] =

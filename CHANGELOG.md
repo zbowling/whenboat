@@ -14,7 +14,8 @@ shipped alongside.
 - Say where you leave from, and when you need to be somewhere, and WhenBoat
   picks the boat: `Leave Home in 12 min`, `There about 8:52 · 8 min early`. Drop
   a pin or pick the minutes. When no boat gets you there in time it says so,
-  with the soonest you can arrive. Places stay in your browser. On the web board
+  with the soonest you can arrive. Places stay on your device. On iPhone, iPad,
+  Mac and the web board
   ([docs/design/arrive-by.md](docs/design/arrive-by.md)).
 - When the ferry company's alert says a service is suspended, the countdown
   stops: the answer is `Suspended`, and the boats stay in the list, marked.
@@ -278,7 +279,7 @@ shipped alongside.
 
 ### Changed
 
-- With location off and no time set, the web board shows `Set where you're
+- With location off and no time set, iPhone, iPad and the web board show `Set where you're
   leaving from` in place of the greyed walk, bike and drive.
 - The links on a notice say what they open: `Details` for the notice's own page,
   and `1 other notice` for the rest of the list, in place of `More` and

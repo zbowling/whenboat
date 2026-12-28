@@ -74,7 +74,7 @@ public struct TripEnds: Codable, Hashable, Sendable, LocationRedacted {
     public static let redactedName = "TripEnds"
     public static let maxPlaces = 12
     /// The minutes offered beside the modes.
-    public static let minuteChoices = [5, 10, 15, 20, 30]
+    public static let minuteChoices = [5, 10, 15, 20, 30, 45, 60, 90]
 
     public private(set) var places: [SavedPlace]
     /// Per FROM terminal.
@@ -197,7 +197,8 @@ public struct TripEnds: Codable, Hashable, Sendable, LocationRedacted {
                 var parts = key.components(separatedBy: "|")
                 if let last = parts.popLast() { parts.append(now(last)) }
                 return (parts.joined(separator: "|"), value)
-            }) { a, _ in a }
+            }
+        ) { a, _ in a }
         s.time = time.map { ArriveTime(at: $0.at, setAt: $0.setAt, from: now($0.from), to: now($0.to)) }
         return s
     }

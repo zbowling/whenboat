@@ -158,7 +158,13 @@ struct ClockBody: View {
 
     private func route(_ s: ClockState) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            stops(s)
+            Group {
+                #if WOODSTOCK
+                stops(s)
+                #else
+                if showsJourney, let ends = model.panelPick.ends { EndsRoute(state: s, ends: ends, show: show) } else { stops(s) }
+                #endif
+            }
             .background(alignment: .topLeading) { DirectionsOpenedMarker() }
             // One quiet line under a trip the app picked, until the rider's first pick or the third visit
             // (commute-model.md "The one-tap override"). Never a focus stop: the stops' hints already say it.
@@ -183,23 +189,15 @@ struct ClockBody: View {
 }
 
 extension ClockBody {
-    /// The two stops, and on WhenBoat's main screen both ends of the trip.
-    @ViewBuilder private func stops(_ s: ClockState) -> some View {
-        #if WOODSTOCK
-        plainStops(s)
-        #else
-        if showsJourney, let ends = model.panelPick.ends {
-            EndsRoute(state: s, ends: ends, show: show)
-        } else {
-            plainStops(s)
-        }
-        #endif
-    }
-
-    private func plainStops(_ s: ClockState) -> some View {
+    /// The two stops: Woodstock's, and the menu-bar popover's.
+    private func stops(_ s: ClockState) -> some View {
         RouteView(
             caption: s.caption, spokenCaption: s.spokenCaption, from: s.from, to: s.to,
-            onFlip: { model.flipDirection() }, onChooseFrom: { show(.pickFrom) }, onChooseTo: { show(.pickTo) })
+            onFlip: { model.flipDirection() }, onChooseFrom: { show(.pickFrom) }, onChooseTo: { show(.pickTo) },
+            journey: showsJourney ? s.youLine() : nil,
+            // Directions to FROM (docs/design/directions.md): the main screen's, never the menu-bar popover's.
+            directions: showsJourney ? model.directionsControl(s) : nil,
+            modes: showsJourney && (model.choosesGettingThere || model.locationOff) ? AnyView(GettingThereRow(state: s)) : nil)
     }
 }
 
@@ -290,7 +288,8 @@ struct ClockPanel: View {
                     if back { backToNext.padding(.top, 4) }
                 }
             } else {
-                AnswerPanel(answer: s.answer, style: s.style, lang: s.lang, narrow: narrow, footSpacing: waveGap, track: track, arrive: arrive)
+                AnswerPanel(
+                    answer: s.answer, style: s.style, lang: s.lang, narrow: narrow, footSpacing: waveGap, track: track, arrive: arrive)
             }
         }
         .padding(.horizontal, WB.Metric.panelMargin)
@@ -334,22 +333,18 @@ struct ClockPanel: View {
         return TrackMotionContext(waveMotion: model.settings.waveMotion, visible: showing && !covered, still: AppModel.stillTrack)
     }
 
-    /// The time to go back to, when one is set (`Arrive by 9:00`).
-    private var backTo: Said? { inPopover ? nil : model.panelPick.ends?.arrive?.by }
-    private var backLabel: String { backTo?.text ?? String(localized: "Next ferry") }
-
-    /// With a boat picked from the rows: the next boat, or the time's boat, again.
+    /// With a boat picked from the rows: the next boat again.
     private var backToNext: some View {
         Button {
             model.showBoat(nil)
         } label: {
             HStack(alignment: .firstTextBaseline, spacing: 10) {
                 Image(systemName: "arrow.uturn.backward").accessibilityHidden(true)
-                Text(backLabel).fixedSize(horizontal: false, vertical: true)
+                Text("Next ferry").fixedSize(horizontal: false, vertical: true)
             }
         }
         .buttonStyle(WBLinkButtonStyle(font: .wbAction))
-        .accessibilityLabel(backTo?.spoken ?? String(localized: "Back to the next ferry"))
+        .accessibilityLabel("Back to the next ferry")
         .accessibilityIdentifier("back-to-next")
     }
 

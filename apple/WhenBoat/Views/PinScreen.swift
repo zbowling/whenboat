@@ -31,7 +31,7 @@ struct PinScreen: View {
             .safeAreaInset(edge: .bottom, spacing: 0) { card }
             .navigationTitle(tr(leg == .to ? "ends.whereFrom" : "ends.whereTo"))
             #if os(iOS)
-            .navigationBarTitleDisplayMode(.inline)
+        .navigationBarTitleDisplayMode(.inline)
             #endif
             .onAppear(perform: start)
     }
@@ -121,12 +121,14 @@ struct PinScreen: View {
         let way = mode ?? likely
         let found = place.map {
             TripEnds.minutes(
-                PlaceChoice(place: $0.id, mode: way), $0, terminal: terminal.id, leg: leg, table: model.placesTable, pace: model.settings.pace)
+                PlaceChoice(place: $0.id, mode: way), $0, terminal: terminal.id, leg: leg, table: model.placesTable,
+                pace: model.settings.pace)
         }
         return VStack(alignment: .leading, spacing: 8) {
             Text(tr("ends.movePin")).font(.wbZone).foregroundStyle(WB.ink2)
-            Text(found?.minutes.map { EndsText.minutes($0, way, leg, lang: model.lang) } ?? tr("ends.noEstimate"))
-                .font(.wbStop).foregroundStyle(WB.ink)
+            let line = found?.minutes.map { EndsText.minutes($0, way, leg, lang: model.lang) } ?? tr("ends.noEstimate")
+            Text(line).font(.wbStop).foregroundStyle(WB.ink)
+                .accessibilityLabel(EndsText.heard(line, lang: model.lang))
                 .accessibilityIdentifier("pin-minutes")
             TravelModeRow(
                 options: Pace.gettingThereChoices(model.lang), selected: way,

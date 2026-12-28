@@ -2159,6 +2159,50 @@ the menu-bar popover, widgets, the watch, the Live Activity or intents.
   `JourneyWiringTests`, `LocationTests`/`WoodstockLocationTests`
   `testJourneyLine…`. Mac screenshots: not taken.
 
+WhenBoat's main screen shows the same distance and time under `Where you are
+now` instead ([Both ends of the trip](#both-ends-of-the-trip)). `YouRow` stays
+for Woodstock.
+
+### Both ends of the trip
+
+Spec: [docs/design/arrive-by.md](../design/arrive-by.md); rules:
+[docs/domain/arrive-by.md](../domain/arrive-by.md). WhenBoat's main screen on
+iPhone, iPad and the Mac window. Never in Woodstock, widgets, the watch, the
+Live Activity, the menu bar or intents: `AppModel.state` stays the next boat,
+and only the main screen reads `panelPick.ends` (`MainEnds`).
+
+- **Stored:** `TripDevice.ends` (`TripEnds`) in the device file. A file from
+  before, or a damaged value, reads as nothing set, and the rest of the file
+  still loads. The types print without names or coordinates.
+- **The answer:** `TripEnds.fromEnd` and `toEnd` say what is in use;
+  `ClockState.leaving` plans from the place, and `ClockState.arriving` picks
+  the boat for the time (`ClockState+Ends.swift`). `nextChange` includes the
+  time itself, so the screen wakes when it passes.
+- **The route block:** `EndsRoute` puts a `RouteEndRow` above and below
+  `RouteView`. The directions glyph ends the `You` line under `Where you are
+  now`, else it follows FROM's name. `PlaceModeRow` is the mode row for a saved
+  place.
+- **The panel:** `AnswerPanel(arrive:)` adds `ArriveProblem` above the answer
+  and `There about 8:52` under it. `ClockRows(arrive:)` lists up to four boats
+  with `You're there`; when none of them is left it goes back to the usual
+  rows. On iPad and the Mac those rows show under the panel only while a time
+  is set, and the full timetable doesn't change.
+- **The way back:** the panel's back button shows once the tapped boat differs
+  from `MainEnds.untapped`, the answer with no boat tapped.
+- **The sheets:** `LeavingFromSheet` applies each tap; `ArriveBySheet` is a
+  draft until `Done`, with the boat it finds in a box. `PinScreen` is a MapKit
+  map in the Live boats 2D style. A tap, a drag or the arrow keys move the pin.
+- **No connection:** `OnlineWatch` (`NWPathMonitor`) runs while a sheet is
+  open. Offline, one line takes the pin row's place.
+- **`On my way`** is hidden from a saved place, which has no position to follow.
+- **Spoken:** `EndsText.heard` says `15 minutes` for `15 min`.
+- **Tests:** `ArriveFixtureTests`, `TripEndsTests` and the UI tests `EndsTests`
+  (`apple/scripts/ends-screenshots.sh`: a new iPhone and iPad, light and
+  dark). `-WBDemoPlaces YES` saves a demo Home and Work, `-WBOffline YES`
+  stands in for no connection, and `-WBOpen leaving-from|arrive-by` opens a
+  sheet. Not checked: a device, VoiceOver on a device and the Mac's running
+  window (it builds; there is no Mac UI test target).
+
 ### Directions to the terminal
 
 Spec: [docs/design/directions.md](../design/directions.md). Not checked on
@@ -2321,8 +2365,9 @@ only adds the footnote's note.
 and uses a separate settings suite, on the phone and on the watch. In demo
 mode the phone never talks to the paired watch. `-WBFixedNow 2026-12-07T16:48:00-08:00`
 pins the clock. `-WBClock h12|h24` forces the clock format. `-WBOpen
-timetable|reminder|settings|route|route-to|notices` opens a sheet (`route`
-is the `Leaving from` picker, `route-to` is `Going to`), and `-WBOpen live`
+timetable|reminder|settings|route|route-to|leaving-from|arrive-by|notices`
+opens a sheet (`route` is the `Leaving from` picker, `route-to` is `Going to`,
+and `leaving-from` and `arrive-by` are the [two ends](#both-ends-of-the-trip)), and `-WBOpen live`
 the Live boats tab. On the Mac,
 `settings` opens the Settings window instead, and `settings/timing-memory`
 or `settings/settings-privacy` opens it with that page's sheet. Debug:
@@ -2350,6 +2395,8 @@ tap (`NO` ends it; `LeaveAlertTapTests` uses all three), and
 `-WBDemoAdvisory YES|noService` caches two synthetic advisories (every
 header says `Demo`; `noService` makes the first a no-service notice, and
 `suspended` or `unconfirmed` marks the next 90 minutes' boats).
+`-WBDemoPlaces YES` saves a demo Home and Work, and `-WBOffline YES` acts as
+with no connection ([Both ends of the trip](#both-ends-of-the-trip)).
 `-WBDemoBoats YES` gives each of the demo day's sailings a likely boat.
 `-WBDemoParking rules|live|usual` saves an invented lot ([Parking](#parking-the-line-under-the-answer)).
 `-WBOpenURL whenboat://…` opens a deep link at launch (another pair, or a

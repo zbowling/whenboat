@@ -10,16 +10,32 @@ struct ClockRows: View {
     let state: ClockState
     var limit: Int?
     /// With a time set: when each boat gets the rider there.
-    var arrive: Arrive?
+    private let chosen: Arrive?
     @Environment(\.inMenuBarPopover) private var inPopover
+
+    init(state: ClockState, limit: Int? = nil, arrive: Arrive? = nil) {
+        self.state = state
+        self.limit = limit
+        chosen = arrive
+    }
+
+    private func rows(_ limit: Int?) -> [SailingRowData] {
+        state.rows(limit: limit, armed: model.armedKeys, alerts: model.armedAlerts, now: model.now)
+    }
+
+    /// Nil too when none of its boats is left to list: the usual rows, then.
+    private var arrive: Arrive? {
+        guard let chosen else { return nil }
+        let left = Set(rows(nil).map(\.sailing.id))
+        return chosen.rows.contains { left.contains($0.sailingId) } ? chosen : nil
+    }
 
     var body: some View {
         // The boat you're on, one quiet row above the rows until its
         // timetable arrival: no reminder, so not a button.
-        let departed = arrive == nil ? SailingRowData.departed(state, now: model.now) : nil
-        let all = state.rows(limit: arrive == nil ? limit : nil, armed: model.armedKeys, alerts: model.armedAlerts, now: model.now)
-        let rows = arrive == nil ? all : ClockState.rows(all, around: state.answer.primary?.sailing.id)
-        let listed = [departed].compactMap { $0 } + rows
+        let departed = SailingRowData.departed(state, now: model.now)
+        let rows = arrive == nil ? rows(limit) : ClockState.rows(rows(nil), around: state.answer.primary?.sailing.id)
+        let listed = (arrive == nil ? [departed].compactMap { $0 } : []) + rows
         let table = table(listed)
         VStack(spacing: 0) {
             ForEach(Array(listed.enumerated()), id: \.element.id) { i, r in
@@ -141,8 +157,10 @@ struct ClockMoves: ViewModifier {
         all += model.reminderNotices.map(\.id)
         all += model.armedReminders.map(\.key)
         all += model.lockScreenTrips.map(\.sailingId) + model.lockScreenCountdowns.map(\.sailingId)
-        all += [model.panelBoat(s)?.line ?? "", "\(s.answer.picked)", "\(model.panelPick.ends?.arrive?.problem?.title.text ?? "")",
-            "\(model.parking.line != nil)", "\(model.locationOff)"]
+        all += [
+            model.panelBoat(s)?.line ?? "", "\(s.answer.picked)", "\(model.panelPick.ends?.arrive?.problem?.title.text ?? "")",
+            "\(model.parking.line != nil)", "\(model.locationOff)",
+        ]
         return all
     }
 }

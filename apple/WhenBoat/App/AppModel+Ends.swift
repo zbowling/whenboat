@@ -12,6 +12,8 @@ struct MainEnds {
     var state: ClockState
     /// The answer before a time or a pick: what the sheet's live box works from.
     var base: ClockState
+    /// The answer with no boat tapped: the time's boat, else the next one.
+    var untapped: ClockState
     var from: FromEnd
     var to: ToEnd
     /// The time set for this trip.
@@ -59,14 +61,15 @@ extension AppModel {
         let toEnd = ends.toEnd(to, table: table, pace: settings.pace, usual: learnedMinutes(to))
         let base = next.leaving(fromEnd, pace: settings.pace, now: now)
         let time = ends.time(from: from, to: to, now: now)
-        var main = MainEnds(state: base, base: base, from: fromEnd, to: toEnd, time: time, arrive: nil, picked: false)
+        var main = MainEnds(state: base, base: base, untapped: base, from: fromEnd, to: toEnd, time: time, arrive: nil, picked: false)
         if let time, let after = toEnd.minutes {
             let by = ArriveBy(at: time.at, setAt: time.setAt, afterMinutes: after)
             let found = base.arriving(by: by, picked: picked, now: now)
             main.state = found.state
             main.arrive = found.arrive
+            main.untapped = picked == nil ? found.state : base.arriving(by: by, now: now).state
             if let picked, found.state.answer.primary?.sailing.id == picked {
-                main.picked = base.arriving(by: by, now: now).state.answer.primary?.sailing.id != picked
+                main.picked = main.untapped.answer.primary?.sailing.id != picked
             }
         } else if let picked, let state = base.picking(picked, now: now) {
             main.state = state
@@ -160,8 +163,16 @@ extension AppModel {
 
     func removePlace(_ id: String) { updateEnds { $0.remove(id) } }
 
+    /// `12 min walk to the ferry` for a place in a sheet's list, or that it needs the rider's minutes.
+    func placeTime(_ place: SavedPlace, _ terminal: String, _ leg: PlaceLeg) -> String {
+        let way = PlaceChoice(
+            place: place.id, mode: likelyMode(place, terminal, leg), minutes: tripDevice.ends.ownMinutes(place.id, terminal, leg))
+        let found = TripEnds.minutes(way, place, terminal: terminal, leg: leg, table: placesTable, pace: settings.pace)
+        return found.minutes.map { EndsText.minutes($0, found.mode, leg, lang: lang) } ?? L10n.tr(lang, "ends.setMinutes")
+    }
+
     /// The quickest sensible way between a new place and the ferry: a walk of
-    /// up to half an hour, else a drive, else a longer walk, else the rider's own minutes.
+    /// up to 25 minutes, else a drive, else a longer walk, else the rider's own minutes.
     func likelyMode(_ place: SavedPlace, _ terminal: String, _ leg: PlaceLeg) -> GettingThere {
         func minutes(_ way: GettingThere) -> Int? {
             let found = TripEnds.minutes(
@@ -169,7 +180,7 @@ extension AppModel {
             return found.minutes
         }
         let walk = minutes(.walk)
-        if let walk, walk <= 30 { return .walk }
+        if let walk, walk <= 25 { return .walk }
         if minutes(.drive) != nil { return .drive }
         return walk == nil ? .other : .walk
     }

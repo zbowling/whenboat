@@ -15,33 +15,33 @@ struct EndsRoute: View {
     private func tr(_ key: String, _ params: [String: String] = [:]) -> String { L10n.tr(model.lang, key, params) }
 
     var body: some View {
+        let from = from
+        // Directions to FROM: on the You line, else after FROM's name (docs/design/directions.md).
+        let directions = model.directionsControl(state)
+        let onYouLine = ends.from == .here && from?.detail != nil
         VStack(alignment: .leading, spacing: 0) {
             RouteEndRow(
                 .from, content: from, invite: tr("ends.setFrom"), clear: tr("ends.clearFrom"), captioned: state.caption != nil,
-                onOpen: { show(.leavingFrom) }, onClear: { model.leave(FromChoice.none) }
-            ) {
-                modes
-            }
+                directions: onYouLine ? directions : nil,
+                onOpen: { show(.leavingFrom) }, onClear: { model.leave(FromChoice.none) }, modes: { modes }
+            )
             .zIndex(1)
             RouteView(
                 caption: state.caption, spokenCaption: state.spokenCaption, from: state.from, to: state.to,
                 onFlip: { model.flipDirection() }, onChooseFrom: { show(.pickFrom) }, onChooseTo: { show(.pickTo) },
-                // Directions to FROM (docs/design/directions.md).
-                directions: model.directionsControl(state),
+                directions: onYouLine ? nil : directions,
                 spokenFrom: ends.from == .here ? state.youLine().spokenFrom : nil
             )
             RouteEndRow(
                 .to, content: to, invite: tr("ends.setBy"), clear: tr("ends.clearBy"),
-                onOpen: { show(.arriveBy) }, onClear: { model.clearArriveTime() }
-            ) {
-                EmptyView()
-            }
+                onOpen: { show(.arriveBy) }, onClear: { model.clearArriveTime() }, modes: { EmptyView() }
+            )
         }
     }
 
     // MARK: Above FROM
 
-    private var from: RouteEndRow<AnyView>.Content? {
+    private var from: EndContent? {
         let title: String
         var detail: String?
         var heard: String?
@@ -70,28 +70,31 @@ struct EndsRoute: View {
             counted = n != nil
         }
         let spoken = [tr("ends.from"), title, heard ?? detail].compactMap { $0 }.joined(separator: ", ")
-        return .init(title: title, detail: detail, spoken: L10n.said(model.lang, spoken), counted: counted, finding: finding)
+        return .init(
+            title: title, detail: detail, asks: ends.from.isPlace && !counted, spoken: EndsText.heard(spoken, lang: model.lang),
+            counted: counted,
+            finding: finding)
     }
 
-    private var modes: AnyView {
+    @ViewBuilder private var modes: some View {
         switch ends.from {
         case .place(let place, let mode, let minutes):
-            AnyView(PlaceModeRow(place: place, mode: mode, minutes: minutes, leg: .to).modeRowPlace(toFrom: 4))
+            PlaceModeRow(place: place, mode: mode, minutes: minutes, leg: .to).modeRowPlace(toFrom: 4)
         case .here, .own, .usual:
-            model.choosesGettingThere ? AnyView(GettingThereRow(state: state).modeRowPlace(toFrom: 4)) : AnyView(EmptyView())
-        case .unset: AnyView(EmptyView())
+            if model.choosesGettingThere { GettingThereRow(state: state).modeRowPlace(toFrom: 4) }
+        case .unset: EmptyView()
         }
     }
 
     // MARK: Below TO
 
-    private var to: RouteEndRow<EmptyView>.Content? {
+    private var to: EndContent? {
         guard let time = ends.time else { return nil }
         let by = Engine.arriveByLabel(time.at, now: model.now, zone: state.board.timeZone, style: state.style, lang: model.lang)
         let detail = EndsText.going(ends.to, lang: model.lang)
         return .init(
-            title: by.text, struck: ends.arrive?.problem != nil, detail: detail,
-            spoken: L10n.said(model.lang, [by.spoken, detail].joined(separator: ", ")), counted: (ends.to.minutes ?? 0) > 0)
+            title: by.text, struck: ends.arrive?.problem != nil, detail: detail, asks: ends.to.minutes == nil,
+            spoken: EndsText.heard([by.spoken, detail].joined(separator: ", "), lang: model.lang), counted: (ends.to.minutes ?? 0) > 0)
     }
 }
 

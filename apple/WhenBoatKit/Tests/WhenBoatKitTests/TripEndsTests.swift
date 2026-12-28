@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+
 @testable import WhenBoatKit
 
 /// Both ends of the trip: what is stored, what each choice counts, and the
@@ -126,6 +127,20 @@ import Testing
         ends.leave(from: Self.sf, .place(PlaceChoice(place: "home", mode: .walk)))
         #expect(ends.fromEnd(Self.sf, bare) == .place(Self.home, mode: .other, minutes: 25))
         #expect(ends.fromEnd(Self.sf, input(typed)) == .place(Self.home, mode: .walk, minutes: walk))
+    }
+
+    @Test func aLengthIsHeardInFull() {
+        #expect(EndsText.heard("Work · 12 min walk from the ferry", lang: "en") == "Work, 12 minutes walk from the ferry")
+        #expect(EndsText.heard("1 min to the ferry", lang: "en") == "1 minute to the ferry")
+        #expect(EndsText.heard("15 minutes earlier", lang: "en") == "15 minutes earlier")
+        for lang in ["en", "es", "tl", "vi", "zh-Hans", "zh-Hant"] {
+            for mode in [GettingThere.walk, .bike, .drive, .other] {
+                for leg in [PlaceLeg.to, .after] {
+                    let heard = EndsText.heard(EndsText.minutes(15, mode, leg, lang: lang), lang: lang)
+                    #expect(heard.contains(L10n.tr(lang, "arrive.spoken.min", ["n": "15"])), "\(lang) \(heard)")
+                }
+            }
+        }
     }
 
     // MARK: Below TO
