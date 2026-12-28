@@ -45,8 +45,13 @@ path among the terminal's points, in `seconds` and `meters`, or is `null`.
 - No path uses a ferry, and no point snaps onto a ferry line. Tiburon to
   Angel Island is `null` in every mode.
 - A mode is `null` where the terminal has no point for it (driving to Angel
-  Island), where no path exists, or where no road or path lies within 500 m
-  of the point.
+  Island), where no path exists, where no road or path lies within 500 m
+  of the point, or where the terminal is too far: over 10 km in a straight
+  line for a walk, 30 km for a bike (`REACH_M`). Longer ones take seconds to
+  search and nobody goes that way.
+- Walks to Angel Island are searched outward from its dock. A search
+  that can't cross the water then ends at the shore, not after the whole
+  mainland.
 - Toll bridges are not marked. The table reads a drive over one as no
   estimate; the router routes over it.
 - `router` names the software, its version and when its road network was

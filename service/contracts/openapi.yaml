@@ -500,8 +500,9 @@ paths:
         Each mode gives the quickest and the slowest of the terminal's
         boarding points, as routed: no boarding walk, drop-off, parking or
         traffic is added, no route uses a ferry, and toll bridges are not
-        marked. A mode is `null` where the router found no route or the
-        terminal has no point for it. Answers 404 where a deployment has no
+        marked. A mode is `null` where the router found no route, the
+        terminal has no point for it, or the terminal is over 10 km away in a
+        straight line for a walk, or 30 km for a bike. Answers 404 where a deployment has no
         router or the terminal has no boarding points, and `404 not_covered`
         for a point outside the area the router holds.
       parameters:

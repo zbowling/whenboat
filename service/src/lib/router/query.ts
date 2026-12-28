@@ -4,6 +4,7 @@
 
 import type { RegionConfig, TerminalAccess } from "../../regions/types.ts";
 import { operatorAccessKey } from "../travel/format.ts";
+import { haversineM } from "../travel/grid.ts";
 
 export type TravelMode = "walk" | "bike" | "drive";
 export const TRAVEL_MODES: readonly TravelMode[] = ["walk", "bike", "drive"];
@@ -58,6 +59,12 @@ export function inBbox(p: PointE4, bbox: readonly [number, number, number, numbe
 /** The rider's point is used only where a road or path lies within this many meters of it. */
 export const SNAP_CUTOFF_M = 500;
 
+/**
+ * A walk or a ride is asked only this far, in a straight line in meters: past
+ * it nobody goes that way, and the search takes seconds.
+ */
+export const REACH_M: Record<TravelMode, number> = { walk: 10_000, bike: 30_000, drive: Infinity };
+
 /** A place the router snaps to its network: never onto a ferry line. */
 interface Location {
   lat: number;
@@ -109,7 +116,7 @@ export function accessPoints(access: TerminalAccess, mode: TravelMode): [number,
 
 /**
  * One mode's route requests, one per point of the terminal; empty where it
- * has no point for the mode. No route uses a ferry: `use_ferry: 0` alone still
+ * has no point for the mode or all of them are past its reach. No route uses a ferry: `use_ferry: 0` alone still
  * takes one where nothing else gets there, so ferries are excluded outright
  * (the image allows it: router/Dockerfile).
  */
@@ -122,10 +129,17 @@ export function routeRequests(
   const filter = { search_filter: { exclude_ferry: true } } as const;
   const place = { lat: point[0] / 10000, lon: point[1] / 10000, ...filter, search_cutoff: SNAP_CUTOFF_M };
   const costing = COSTING[mode];
-  return accessPoints(access, mode).map(([lat, lon]) => {
+  const points = accessPoints(access, mode);
+  const near = points.some(([lat, lon]) => haversineM(place.lat, place.lon, lat / 1e6, lon / 1e6) <= REACH_M[mode]);
+  if (!near) return [];
+  // No road reaches an island's terminal: the search starts there, so one that
+  // can't cross the water ends at the shore, not after the whole mainland. The
+  // network has no hills, so a walk takes as long either way.
+  const outward = direction === "from" || !access.drive;
+  return points.map(([lat, lon]) => {
     const gate = { lat: lat / 1e6, lon: lon / 1e6, ...filter };
     return {
-      locations: direction === "to" ? [place, gate] : [gate, place],
+      locations: outward ? [gate, place] : [place, gate],
       costing,
       costing_options: { [costing]: { use_ferry: 0, exclude_ferries: true } },
       units: "kilometers",
