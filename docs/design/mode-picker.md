@@ -144,6 +144,10 @@ next estimate and which remembered dates count towards `Your usual`.
 
 ## With location off
 
+> The main screen shows this row only once there is a time to change. With
+> nothing set it shows `Set where you're leaving from` instead
+> ([arrive-by.md](arrive-by.md#where-they-leave-from)).
+
 Riders who turned location off still see what it would give them. On a device
 that can use location:
 

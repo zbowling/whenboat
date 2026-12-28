@@ -260,8 +260,8 @@ test("keyboard: the banner sits between the route and the answer in focus order"
   await openBoard(page, { path: SHUTTLE, mock: BOTH });
   await page.locator("#flip").focus();
   await page.keyboard.press("Tab");
-  // Opened by a link: no card, only the quiet action under the route (commute-model.md, "The web board").
-  await expect(page.locator("#use-location")).toBeFocused();
+  // Opened by a link: no card, only the time they need to be there, under the route.
+  await expect(page.locator("#set-by")).toBeFocused();
   await page.keyboard.press("Tab");
   await expect(bannerHeader(page)).toBeFocused();
   await page.keyboard.press("Tab");

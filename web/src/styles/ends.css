@@ -69,6 +69,11 @@
   color: var(--ink2);
 }
 
+.end-sub.ask {
+  color: var(--blue);
+  font-weight: 600;
+}
+
 .struck {
   text-decoration: line-through;
   color: var(--ink2);
@@ -79,6 +84,17 @@
   color: var(--ink2);
 }
 
+/* The ask card asks the same question: one at a time. */
+.route-block:has(.ask:not([hidden])) .end-set {
+  display: none;
+}
+
+/* The directions link's target reaches up from the line below; the name and × keep theirs. */
+.end:not([hidden]) {
+  position: relative;
+  z-index: 1;
+}
+
 /* The pin stands where the You dot was; its dots still run into FROM. */
 .end:not([hidden]) ~ .you:not(.finding) .you-dot {
   display: none;
@@ -86,6 +102,14 @@
 
 .end:not([hidden]) ~ .you .you-leg {
   top: 0;
+}
+
+/* Very large text: the flip button takes the row under the names (board.css). */
+@media (max-width: 17em) {
+  .end.by,
+  .end-set.by {
+    grid-row: 6;
+  }
 }
 
 /* ---------- the answer with a time ---------- */
@@ -253,7 +277,7 @@
   background: var(--bg);
   color: var(--ink);
   font: inherit;
-  font-size: 1.75rem;
+  font-size: min(1.75rem, 34px);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }

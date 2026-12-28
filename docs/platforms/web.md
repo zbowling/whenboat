@@ -952,11 +952,10 @@ you leaving from?`, the spec's line, `Your location stays in this
 browser.`, `Use my location` and `Not now`. It takes no focus, announces
   nothing and raises no prompt by itself; the board works at once under
   it. Either button records `wb:asked` and the card never returns. A visit
-  from a share link shows no card, only a quiet `Use my location` action
-  after the flip in the tab order (`#use-location`), until the rider has
-  been asked. A migrated rider whose location was off sees the card once.
-- **Fallbacks.** Refused: nothing asks again by itself, and the greyed mode row
-  opens the location sheet
+  from a share link shows no card, only `Set where you're leaving from`
+  above FROM (`#set-from`). `Use my location` (`#use-location`) shows on a page with no trip yet. A migrated rider whose location was off sees the card once.
+- **Fallbacks.** Refused: nothing asks again by itself. `Where you are now` in the
+  `Leaving from` sheet, and the greyed mode row beside a typed time, open the location sheet
   ([mode-picker.md](../design/mode-picker.md#with-location-off)); Settings shows `Location is off for WhenBoat` with the help line.
   A long way from every terminal, or outside the table: after the rider's
   own tap only, one line under the route (`#loc-note`, a status), `You're a
@@ -1212,6 +1211,30 @@ time`: every tap on it, the first one too, opens Settings with focus on `Time to
   light and dark. `e2e/commute.spec.ts` and `e2e/location.spec.ts` check
   the row where they checked `Not walking?`. Screenshots
   `getting-there-{light,dark,320,large-text,desktop,es,zh-hant}.png`.
+
+### Both ends of the trip
+
+Built from [design/arrive-by.md](../design/arrive-by.md); rules in
+[domain/arrive-by.md](../domain/arrive-by.md). Checked in headless Chromium
+only.
+
+- **Code.** `client/ends.ts` (pure: the stored shape, `readEnds`, `fromEnd`,
+  `toEnd`, `arriveByFor`), `client/ends-ui.ts` (the lines on the board and the
+  sheets in `EndsSheets.astro`), `client/pin-map.ts` (loaded on the first tap
+  on `Drop a pin on the map`), `styles/ends.css`. `main.ts` calls
+  `computeArriving` in place of `computeAnswer` while a time is set.
+- **Stored.** `ends` in `wb:prefs`. An older build ignores it and drops it on
+  its next save.
+- **The mode row** shows once there is a place, their own time, or location.
+  Beside a saved place it changes that place's way, and `Custom time` opens
+  the sheet.
+- **While the ask card shows**, both blue lines wait: the card asks the same
+  question.
+- **The table** takes its boats from `arrive.rows` (`arrivingRows`); with none
+  left it shows the usual ones. The likely boat gives up its column.
+- **Back** from a tapped boat reads `Arrive by 6:45` while a time is set.
+- **Tests.** `test/ends.test.ts`, `test/arrive.test.ts`, `e2e/ends.spec.ts`,
+  `e2e/untimed.spec.ts`.
 
 ### Directions to the terminal
 

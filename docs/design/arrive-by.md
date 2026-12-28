@@ -55,6 +55,9 @@ One choice per FROM terminal, kept on the device:
   With location off and no typed time, it is the blue text. The greyed mode row
   is gone: the blue text opens the sheet, and its `Where you are now` row turns
   location on.
+- `Custom time` chosen with nothing typed counts with the default 10 minutes
+  while location is on, as Settings shows it.
+- While the first-visit ask card shows, both blue lines wait.
 - × keeps the typed time and the saved places. It only stops using them here.
 - From a saved place, `On my way` is hidden: it follows the rider from where
   they are.
