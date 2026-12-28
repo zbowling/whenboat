@@ -74,6 +74,17 @@ struct Footnote: View {
             links: links(state.answer.footnote))
     }
 
+    /// With minutes between a saved place and the ferry, the credit for the map they come from.
+    nonisolated static func content(_ state: ClockState, ends: MainEnds?) -> Content {
+        var c = content(state)
+        let credit = TravelConstants.attributionText
+        guard ends?.usesTable == true, !c.text.contains(credit) else { return c }
+        c.text += " · " + credit
+        c.spoken += ". " + credit
+        c.links[credit] = URL(string: TravelConstants.attributionUrl)
+        return c
+    }
+
     /// `live estimates` or `estimates delayed` while the overlay is on.
     nonisolated static func realtime(_ state: ClockState) -> String? {
         switch state.board.realtime.status {

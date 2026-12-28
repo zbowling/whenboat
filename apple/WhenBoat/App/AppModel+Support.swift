@@ -16,6 +16,8 @@ extension AppModel {
         /// The picker sheet on a stop: `Leaving from`, `Going to`.
         case pickFrom, pickTo
         case reminder(sailingId: String)
+        /// Both ends of the trip (docs/design/arrive-by.md): `Leaving from` and `Arrive by`.
+        case leavingFrom, arriveBy
         /// `Turn on location` (`LocationSheet`).
         case turnOnLocation(LocationReason)
         var id: String { "\(self)" }
@@ -150,6 +152,7 @@ extension AppModel {
     /// `-WBOpen`: a sheet, or `live` or `settings` for a tab.
     func applyLaunchOpen() {
         #if DEBUG
+        Diagnostics.addDemoPlacesIfAsked(self)
         applyDebugWay()
         #endif
         if let open = config.openSheet {
@@ -177,6 +180,8 @@ extension AppModel {
         case "route": return .pickFrom
         case "route-to": return .pickTo
         case "notices": return .notices
+        case "leaving-from": return .leavingFrom
+        case "arrive-by": return .arriveBy
         case "location": return .turnOnLocation(.distance)
         case "reminder": return state?.answer.primary.map { .reminder(sailingId: $0.sailing.id) }
         default: return nil

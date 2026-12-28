@@ -317,6 +317,14 @@ enum Diagnostics {
         model.open(url)
     }
 
+    /// `-WBDemoPlaces YES` (demo mode): Home and Work are saved, for the trip's two ends.
+    @MainActor
+    static func addDemoPlacesIfAsked(_ model: AppModel) {
+        guard model.config.demo, UserDefaults.standard.bool(forKey: "WBDemoPlaces"), model.ends.places.isEmpty else { return }
+        model.save(SavedPlace(id: "demo-home", name: "Home", latE6: 37_786_000, lonE6: -122_404_000))
+        model.save(SavedPlace(id: "demo-work", name: "Work", latE6: 37_770_500, lonE6: -122_289_000))
+    }
+
     /// `-WBDemoBoats YES` (demo mode): today's sailings get likely boats, for
     /// the timetable's screenshots and UI tests.
     @MainActor

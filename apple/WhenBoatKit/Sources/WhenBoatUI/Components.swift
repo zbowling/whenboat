@@ -119,6 +119,8 @@ public struct AnswerPanel<Action: View>: View {
     let showsBoat: Bool
     let footSpacing: CGFloat?
     let track: TrackFootInput?
+    /// What a time to be there by adds (docs/design/arrive-by.md "The panel").
+    let arrive: Arrive?
     let action: Action
 
     /// `footSpacing`: the gap between the words and the wave, when the caller
@@ -129,7 +131,7 @@ public struct AnswerPanel<Action: View>: View {
     /// which the headline's layout split reads (`HeadlineParts`).
     public init(
         answer: Answer, style: ClockStyle, lang: String = EngineLanguage.current, narrow: Bool = false, showsBoat: Bool = true,
-        footSpacing: CGFloat? = nil, track: TrackFootInput? = nil, @ViewBuilder action: () -> Action
+        footSpacing: CGFloat? = nil, track: TrackFootInput? = nil, arrive: Arrive? = nil, @ViewBuilder action: () -> Action
     ) {
         self.answer = answer
         self.style = style
@@ -138,6 +140,7 @@ public struct AnswerPanel<Action: View>: View {
         self.showsBoat = showsBoat
         self.footSpacing = footSpacing
         self.track = track
+        self.arrive = arrive
         self.action = action()
     }
 
@@ -145,7 +148,7 @@ public struct AnswerPanel<Action: View>: View {
         // Without an action the text needs the room the action's tap target gave it.
         SkyPanel(showsBoat: showsBoat, footSpacing: footSpacing ?? (Action.self == EmptyView.self ? 32 : 16), track: track) {
             VStack(alignment: .leading, spacing: 0) {
-                AnswerText(answer: answer, style: style, lang: lang, narrow: narrow, spoken: track?.panelSpoken)
+                AnswerText(answer: answer, style: style, lang: lang, narrow: narrow, spoken: track?.panelSpoken, arrive: arrive)
                 // Stops growing where the detail does, so at the largest sizes
                 // the panel still reads number, detail, then the action.
                 action.dynamicTypeSize(...AnswerText.supportingTextLimit)
@@ -157,10 +160,11 @@ public struct AnswerPanel<Action: View>: View {
 public extension AnswerPanel where Action == EmptyView {
     init(
         answer: Answer, style: ClockStyle, lang: String = EngineLanguage.current, narrow: Bool = false, showsBoat: Bool = true,
-        footSpacing: CGFloat? = nil, track: TrackFootInput? = nil
+        footSpacing: CGFloat? = nil, track: TrackFootInput? = nil, arrive: Arrive? = nil
     ) {
         self.init(
-            answer: answer, style: style, lang: lang, narrow: narrow, showsBoat: showsBoat, footSpacing: footSpacing, track: track
+            answer: answer, style: style, lang: lang, narrow: narrow, showsBoat: showsBoat, footSpacing: footSpacing, track: track,
+            arrive: arrive
         ) {
             EmptyView()
         }
@@ -179,6 +183,7 @@ public struct AnswerText: View {
     let narrow: Bool
     let compact: Bool
     let spoken: String
+    let arrive: Arrive?
     let numberBaseSize: CGFloat
     @ScaledMetric(relativeTo: .largeTitle) private var numberScale: CGFloat = 1
     @ScaledMetric(relativeTo: .largeTitle) private var headlineBase: CGFloat = WBType.headline
@@ -192,14 +197,16 @@ public struct AnswerText: View {
     /// which the headline's layout split reads (`HeadlineParts`).
     public init(
         answer: Answer, style: ClockStyle, lang: String = EngineLanguage.current, narrow: Bool = false, numberSize: CGFloat? = nil,
-        compact: Bool = false, spoken: String? = nil
+        compact: Bool = false, spoken: String? = nil, arrive: Arrive? = nil
     ) {
         self.answer = answer
         self.style = style
         self.lang = lang
         self.narrow = narrow
         self.compact = compact
-        self.spoken = spoken ?? answer.spoken
+        let heard = spoken ?? answer.spoken
+        self.spoken = arrive.map { $0.spoken(around: heard, lang: lang) } ?? heard
+        self.arrive = arrive
         self.numberBaseSize = numberSize ?? (narrow ? WBType.numberNarrow : WBType.number)
     }
 
@@ -227,6 +234,7 @@ public struct AnswerText: View {
 
     private var content: some View {
         VStack(alignment: .leading, spacing: 0) {
+            if let problem = arrive?.problem { ArriveProblem(problem: problem).padding(.bottom, 14) }
             if answer.state == .leave || answer.state == .untimed, let parts = answer.headlineParts(lang: lang) {
                 Text(parts.lead, innerTracking: -0.22).font(leadFont).foregroundStyle(WB.lead)
                 figures(parts).padding(.top, -0.06 * numberSize)
@@ -250,7 +258,14 @@ public struct AnswerText: View {
                 .lineSpacing(1)
                 .dynamicTypeSize(...Self.supportingTextLimit)
                 .padding(.top, 2)
-            if let next = answer.text.next {
+            if let there = arrive?.there {
+                DotSeparatedText(there.text, dot: WB.dot)
+                    .font(detailFont).foregroundStyle(WB.ink).lineSpacing(1)
+                    .dynamicTypeSize(...Self.supportingTextLimit)
+                    .padding(.top, 2)
+            }
+            // With a time set, what missing this boat means stands in for `Next option`.
+            if let next = arrive?.there == nil ? answer.text.next : arrive?.next?.text {
                 Text(DotSeparatedText.keepingTogether(next)).font(nextFont).foregroundStyle(WB.ink2).lineSpacing(1.5)
                     .fixedSize(horizontal: false, vertical: true)
                     .dynamicTypeSize(...Self.supportingTextLimit)

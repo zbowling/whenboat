@@ -154,11 +154,10 @@ final class LocationTests: XCTestCase {
         for b in row.buttons.allElementsBoundByIndex {
             XCTAssertTrue(row.frame.insetBy(dx: -1, dy: -1).contains(b.frame), "\(b.label) is spoken where it is drawn: \(b.frame)")
         }
-        // The whole journey line is the directions target, up to the row's capsules.
-        let line = app.buttons["directions"].frame
-        XCTAssertGreaterThanOrEqual(line.height, 43.5)
-        XCTAssertGreaterThan(line.width, row.frame.width, "the whole line")
-        XCTAssertLessThanOrEqual(line.maxY, row.frame.minY + 4.5, "never over a capsule")
+        XCTAssertTrue(app.buttons["leaving-from"].label.contains("Where you are now"))
+        // Directions are beside FROM's name.
+        XCTAssertGreaterThanOrEqual(app.buttons["directions"].frame.height, 43.5)
+        XCTAssertGreaterThanOrEqual(app.buttons["directions"].frame.minY, row.frame.maxY - 1)
         XCTAssertFalse(element(app, "Not walking").exists, "the row replaced `Not walking?`")
         attach(app, "getting-there")
         row.buttons["Drive"].tap()
@@ -391,20 +390,20 @@ final class LocationTests: XCTestCase {
     }
 
     /// Location refused and no time set (docs/design/mode-picker.md "With
-    /// location off"): the answer counts to the boat, the greyed ways and
+    /// location off"): the answer counts to the boat, `Where you are now` and
     /// On my way say what they need, `Open Settings` opens the Settings app,
-    /// and a custom time brings the leave time back.
+    /// and the rider's own minutes bring the leave time back.
     func testLocationOffInvitesAndKeepsCustomTime() throws {
         let app = launch(now: "2026-12-07T16:48:00-08:00", ["-WBFixedLocation", "denied", "-WBNoTypedTime", "YES"])
         expect(app, "Departs in 32 minutes")
         XCTAssertFalse(element(app, "Leave here").exists, "no leave time without a time to the terminal")
         attach(app, "location-off")
 
-        let row = app.otherElements["getting-there"]
-        let walk = row.buttons["Walk"]
-        XCTAssertTrue(walk.waitForExistence(timeout: 5))
-        XCTAssertEqual(walk.value as? String, "Needs your location")
-        walk.tap()
+        app.buttons["set-leaving-from"].tap()
+        let here = app.buttons["ends-here"]
+        XCTAssertTrue(here.waitForExistence(timeout: 5))
+        XCTAssertTrue(here.label.contains("Turns on location"))
+        here.tap()
         let title = app.staticTexts["location-sheet-title"]
         XCTAssertTrue(title.waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["location-open-settings"].exists)
@@ -419,15 +418,16 @@ final class LocationTests: XCTestCase {
         XCTAssertTrue(title.waitForExistence(timeout: 5))
         attach(app, "location-sheet-on-my-way")
         app.buttons["location-custom-time"].tap()
-        let twenty = app.buttons["20 min"]
-        XCTAssertTrue(twenty.waitForExistence(timeout: 5), "the sheet's Set a custom time opens the row's choices")
+        let twenty = app.buttons["minutes-20"]
+        XCTAssertTrue(twenty.waitForExistence(timeout: 5), "the sheet's Set a custom time opens Leaving from")
         attach(app, "location-custom-time")
         twenty.tap()
+        app.buttons["Done"].tap()
         expect(app, "Leave here in 7 minutes")
-        XCTAssertTrue(row.buttons["Custom time"].isSelected)
+        XCTAssertTrue(app.buttons["leaving-from"].label.contains("Your own time"))
         attach(app, "location-off-custom-time")
 
-        row.buttons["Drive"].tap()
+        onMyWay.tap()
         XCTAssertTrue(title.waitForExistence(timeout: 5))
         app.buttons["location-open-settings"].tap()
         let settings = XCUIApplication(bundleIdentifier: "com.apple.Preferences")

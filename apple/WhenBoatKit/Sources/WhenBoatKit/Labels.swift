@@ -191,6 +191,11 @@ public enum Labels {
     public struct ArrivalCell: Hashable, Sendable {
         public var time: String
         public var day: String?
+
+        public init(time: String, day: String? = nil) {
+            self.time = time
+            self.day = day
+        }
     }
 
     /// The same arrival as `arrival`, its time and day apart.

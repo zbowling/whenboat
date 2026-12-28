@@ -9,14 +9,18 @@ struct ClockRows: View {
     @Environment(AppModel.self) private var model
     let state: ClockState
     var limit: Int?
+    /// With a time set: when each boat gets the rider there.
+    var arrive: Arrive?
+    @Environment(\.inMenuBarPopover) private var inPopover
 
     var body: some View {
         // The boat you're on, one quiet row above the rows until its
         // timetable arrival: no reminder, so not a button.
-        let departed = SailingRowData.departed(state, now: model.now)
-        let rows = state.rows(limit: limit, armed: model.armedKeys, alerts: model.armedAlerts, now: model.now)
+        let departed = arrive == nil ? SailingRowData.departed(state, now: model.now) : nil
+        let all = state.rows(limit: arrive == nil ? limit : nil, armed: model.armedKeys, alerts: model.armedAlerts, now: model.now)
+        let rows = arrive == nil ? all : ClockState.rows(all, around: state.answer.primary?.sailing.id)
         let listed = [departed].compactMap { $0 } + rows
-        let table = model.table(listed)
+        let table = table(listed)
         VStack(spacing: 0) {
             ForEach(Array(listed.enumerated()), id: \.element.id) { i, r in
                 if i == 0 || listed[i - 1].tableDay != r.tableDay {
@@ -34,17 +38,29 @@ struct ClockRows: View {
         }
     }
 
+    private func table(_ listed: [SailingRowData]) -> SailingTable {
+        var table = model.table(listed)
+        table.there = arrive != nil
+        return table
+    }
+
     /// The day is over the rows, so none is shown in them; it is still heard.
     private func line(_ r: SailingRowData, _ table: SailingTable) -> SailingTableRow {
         var row = r.model
         row.day = nil
         row.boat = table.boats ? model.boats.boat(r.sailing, lang: state.lang) : nil
-        return SailingTableRow(row, cells: r.cells, table: table)
+        var cells = r.cells
+        if let there = arrive?.rows.first(where: { $0.sailingId == r.sailing.id }) {
+            cells.arrives = Labels.ArrivalCell(time: there.time, day: there.diff)
+            row.arrival = [there.time, there.diff].joined(separator: DotSeparatedText.separator)
+            row.spokenArrival = there.spoken
+        }
+        return SailingTableRow(row, cells: cells, table: table)
     }
 
     private func row(_ r: SailingRowData, _ table: SailingTable) -> some View {
         RowTapTarget(shows: state.canShow(r)) {
-            model.tapBoat(r.sailing.id)
+            model.tapBoat(r.sailing.id, inPopover: inPopover)
         } label: {
             line(r, table)
         }
@@ -125,7 +141,8 @@ struct ClockMoves: ViewModifier {
         all += model.reminderNotices.map(\.id)
         all += model.armedReminders.map(\.key)
         all += model.lockScreenTrips.map(\.sailingId) + model.lockScreenCountdowns.map(\.sailingId)
-        all += [model.panelBoat(s)?.line ?? "", "\(s.answer.picked)", "\(model.parking.line != nil)", "\(model.locationOff)"]
+        all += [model.panelBoat(s)?.line ?? "", "\(s.answer.picked)", "\(model.panelPick.ends?.arrive?.problem?.title.text ?? "")",
+            "\(model.parking.line != nil)", "\(model.locationOff)"]
         return all
     }
 }

@@ -13,6 +13,8 @@ public struct SailingTable: Hashable, Sendable {
     public var arrivals: Bool
     public var boats: Bool
     public var lang: String
+    /// With a time set the arrival column says when the rider is there (`You're there`).
+    public var there = false
 
     public init(leaves: Bool = true, arrivals: Bool, boats: Bool, lang: String) {
         self.leaves = leaves
@@ -141,7 +143,7 @@ public struct SailingTableHead: View {
             TableColumns(table: table, em: em, bottom: true) {
                 if table.leaves { head("table.leave") }
                 head("table.departs")
-                if table.arrivals { head("table.arrives") }
+                if table.arrivals { head(table.there ? "ends.column" : "table.arrives") }
                 if table.boats {
                     // Always one cell: the layout counts them.
                     ZStack { if named { head("table.boat") } }

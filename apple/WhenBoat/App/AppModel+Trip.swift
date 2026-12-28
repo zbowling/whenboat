@@ -377,6 +377,7 @@ extension AppModel {
         tripDevice.pick = picked.pick
         // The rider has used the picker: the hint has done its job and never returns.
         tripDevice.hint.done = true
+        endArriveTime(unless: pair)
         saveDevice()
         watchedPair = pair
         lookTimer?.cancel()

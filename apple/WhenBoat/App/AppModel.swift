@@ -264,10 +264,10 @@ final class AppModel {
         if armed != armedReminders { armedReminders = armed }
         store.invalidate()
         let next = mainState()
-        let picked = pickedState(over: next)
-        withAnimation(Self.panelEase(from: shown, to: picked ?? next)) {
+        let panel = nextPanel(over: next)
+        withAnimation(Self.panelEase(from: shown, to: panel.shown ?? next)) {
             state = next
-            panelPick.state = picked
+            panelPick = panel
         }
         followConnections()
         advisoryModel.update(state: state, now: now)
