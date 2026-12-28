@@ -10,6 +10,7 @@ import {
   legOf,
   readRoute,
   routeRequests,
+  terminalAccess,
   TRAVEL_MODES,
   type RoutedPath,
   type RoutedTravel,
@@ -103,7 +104,7 @@ export class Valhalla extends DurableObject<Env> {
     if (!container.running) {
       const image = container.images.router;
       if (!image) throw new Error("the router image is not configured");
-      container.start({ image, instance: "standard-1", enableInternet: false });
+      container.start({ image, instance: "basic", enableInternet: false });
     }
     this.watch(container);
     await container.setInactivityTimeout(IDLE_MS);
@@ -147,7 +148,8 @@ export class Valhalla extends DurableObject<Env> {
 export default class Router extends WorkerEntrypoint<Env> {
   /** Null: the region or the terminal has no access points. Throws when the router can't answer. */
   async travel(q: TravelQuestion): Promise<RoutedTravel | null> {
-    const access = regionById(q.region, this.env.ENVIRONMENT)?.access?.[q.terminal];
+    const region = regionById(q.region, this.env.ENVIRONMENT);
+    const access = region && terminalAccess(region, q.terminal);
     if (!access) return null;
     const asked = TRAVEL_MODES.map((mode) => ({ mode, requests: routeRequests(access, mode, q.direction, q.point) }));
     const { status, paths } = await this.env.VALHALLA.getByName(q.region).routes(asked.flatMap((a) => a.requests));

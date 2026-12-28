@@ -195,9 +195,9 @@ The privacy manifests (`PrivacyInfo.xcprivacy`), both stores' privacy answers ([
 2. Deploy the API: `npx wrangler deploy -c wrangler.api.jsonc --env staging`. Staging binds the router as `ROUTER`. Another environment, or `previews` for pull request previews, needs the same `services` entry in `wrangler.api.jsonc`, added after its router is deployed. Without the binding `/travel` answers 404.
 3. Check it: `curl "https://<api host>/v1/regions/sfbay/travel?terminal=sf-ferry-building&direction=to&point=37.7895,-122.3965"`. The first question after a stop waits for the container to start.
 
-The container is a `standard-1` instance (half a vCPU, 4 GiB of memory, 8 GB of disk), set in `src/router/index.ts`. It stops two minutes after its last question and is billed only while it runs. The API's edge cache answers a repeated question without waking it. Before a deploy, run `npm run router:check` against the image on this machine: `docker build -t router service/router && docker run -p 8002:8002 router`.
+The container is a `basic` instance (a quarter of a vCPU, 1 GiB of memory, 4 GB of disk), set in `src/router/index.ts`. It stops two minutes after its last question and is billed only while it runs. The API's edge cache answers a repeated question without waking it. Before a deploy, run `npm run router:check` against the image on this machine: `docker build -t router router && docker run -p 8002:8002 router`, from `service/`.
 
-To take a newer map, deploy the router again. To turn it off, remove the API's binding and deploy the API.
+To take a newer map, set `MAP_DATE` in `router/Dockerfile` to today and deploy the router again: with the date unchanged, Docker can reuse the map it downloaded before. To turn it off, remove the API's binding and deploy the API.
 
 ## Sharing totals
 
