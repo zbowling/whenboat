@@ -3,6 +3,7 @@
 // segments included; this file only lays them out with captions and the
 // operator's name around them.
 
+import type { Arrive } from "../engine/arrive";
 import { estimateExpiry, evaluate, evaluateBoard, footnotePlan, nextTextChange, rowStatus } from "../engine/answer";
 import { type ConnectionRule, connections } from "../engine/connections";
 import {
@@ -192,6 +193,18 @@ export function upcoming(rows: ReturnType<typeof rowsFor>, answer: Answer, now: 
   if (start < 0) return [];
   while (start > 0 && live[start - 1]?.kind === "missed") start--;
   return live.slice(start, start + count);
+}
+
+/**
+ * The rows with a time set (docs/design/arrive-by.md): the answer's boat,
+ * the one before it, and up to `count` in all.
+ */
+export function arrivingRows(rows: ReturnType<typeof rowsFor>, arrive: Arrive, count = 4) {
+  const ids = new Set(arrive.rows.map((r) => r.sailingId));
+  const list = rows.filter((r) => ids.has(r.sailingId));
+  const at = list.findIndex((r) => r.sailingId === arrive.sailingId);
+  const start = Math.max(0, at - 1);
+  return list.slice(start, start + count);
 }
 
 /**

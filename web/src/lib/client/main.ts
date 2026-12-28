@@ -135,6 +135,7 @@ import {
   type RowVM,
   departedRow,
   rowsFor,
+  arrivingRows,
   sailingName,
   splitDot,
   keepLetter,
@@ -168,6 +169,9 @@ import {
   shareUrl,
 } from "./route";
 import { createTrackFoot } from "./track-foot";
+import { arriveByFor, type EndContext, type FromEnd, fromEnd, toEnd, withFrom } from "./ends";
+import { createEnds, endTime } from "./ends-ui";
+import { type Arrive, computeArriving, type Said } from "../engine/arrive";
 import { createLocationSheet } from "./location-sheet";
 import { createMoves } from "./moves";
 import { createSettings, locationInUse, locationOff, type SettingsDeps } from "./settings-ui";
@@ -1201,6 +1205,26 @@ export function boot() {
     lastHeadline = key;
   }
 
+  /** An engine line, shown as its text and heard as its spoken form; hidden with none. */
+  function drawSaid(el: HTMLElement, said: Said | null | undefined) {
+    if (el.id !== "next") show(el, said != null);
+    const key = said ? `${said.text}|${said.spoken}` : "";
+    if (el.dataset.key === key && el.childElementCount > 0) return;
+    el.dataset.key = key;
+    el.replaceChildren(
+      ...(said ? [h("span", { "aria-hidden": "true" }, said.text), h("span", { class: "vh" }, said.spoken)] : []),
+    );
+  }
+
+  /** Why no boat gets the rider there in time, and the soonest that does. */
+  function drawCant(arrive: Arrive | null) {
+    const problem = arrive?.problem ?? null;
+    show($("cant"), problem !== null);
+    drawSaid($("cant-title"), problem?.title);
+    drawSaid($("cant-aboard"), problem?.aboard);
+    drawSaid($("cant-soonest"), problem?.soonest);
+  }
+
   /**
    * `boardingSpoken` is the track's boarding sentence (`The 5:20 PM ferry is
    * likely boarding`), or null: the track itself is decorative, so screen
@@ -1208,7 +1232,16 @@ export function boot() {
    * notes and before the zone note, where `track.panelSpoken` puts it. Never
    * in `#live`: nothing is announced when boarding starts.
    */
-  function drawAnswer(answer: Answer, board: DepartureBoard, extraNotes: string[], boardingSpoken: string | null) {
+  function drawAnswer(
+    answer: Answer,
+    board: DepartureBoard,
+    extraNotes: string[],
+    boardingSpoken: string | null,
+    /** The lines for the time the rider set, or null without one. */
+    arrive: Arrive | null,
+    /** The panel shows a boat the rider tapped, or a sounded alert's, not the one it would choose. */
+    held: boolean,
+  ) {
     drawHeadline(answer.text);
     drawPanelBoat(answer);
     const detail = $("detail");
@@ -1220,7 +1253,9 @@ export function boot() {
       );
       detail.dataset.text = answer.text.detail;
     }
-    setText($("next"), answer.text.next ?? "");
+    drawSaid($("there"), arrive && !arrive.problem ? arrive.there : null);
+    if (arrive) drawSaid($("next"), arrive.next);
+    else setText($("next"), answer.text.next ?? "");
 
     const notes = [...answer.text.notes.map((t) => ({ t, c: "" })), ...extraNotes.map((t) => ({ t, c: "notice" }))];
     if (boardingSpoken !== null) notes.push({ t: boardingSpoken, c: "vh" });
@@ -1253,7 +1288,9 @@ export function boot() {
         : null;
     const canRemind = primaryId !== null;
     show(remind, canRemind);
-    show($("back-to-next"), answer.picked === true);
+    show($("back-to-next"), held);
+    setText($("back-text"), arrive ? arrive.by.text : ui("answer.nextFerry"));
+    $("back-to-next").setAttribute("aria-label", arrive ? arrive.by.spoken : ui("answer.backToNext"));
     const t = (ms: number) => fullTime(ms, board.timeZone, clock(), uiLang());
     // The answer's own button edits an alert on the answer's sailing.
     const onAnswer = canRemind && alert?.state === "armed" && alert.sailingId === primaryId;
@@ -1361,14 +1398,14 @@ export function boot() {
    *
    * Flow: docs/flows/likely-boat.md#show-it-as-a-guess
    */
-  function tableHead(boat: boolean, named = boat): HTMLTableRowElement {
+  function tableHead(boat: boolean, named = boat, arrives = "table.arrives"): HTMLTableRowElement {
     const head = (cls: string, key: string) => h("th", { class: cls, scope: "col" }, tr(uiLang(), key));
     return h(
       "tr",
       { class: "heads" },
       head("l", "table.leave"),
       head("t", "table.departs"),
-      head("a", "table.arrives"),
+      head("a", arrives),
       boat ? (named ? head("boat", "table.boat") : h("td", { class: "boat" })) : null,
       h("td", { class: "b" }),
     );
@@ -1414,6 +1451,8 @@ export function boot() {
   function sailingRows(
     r: RowVM,
     opts: {
+      /** When this boat gets the rider there, with a time set. */
+      there?: Arrive["rows"][number] | undefined;
       boat: boolean;
       date?: string;
       connection?: ConnectionLine | null;
@@ -1442,9 +1481,10 @@ export function boot() {
       // `6:05 PM ferry, Gate G, leave by 5:45 PM, arrives at 6:30 PM, likely the Argo. Show this ferry`.
       const ferry = vehicle(uiLang(), "ferry", "time", r.spoken.dep);
       const sailing = r.gate === null ? ferry : `${ferry}${tr(uiLang(), "punct.spokenSeparator")}${r.gate}`;
+      const arrival = opts.there?.spoken ?? r.spoken.arrival;
       const timed =
-        r.spoken.arrival !== null
-          ? ui("row.buttonArrives", { sailing, words: r.spoken.label, arrival: r.spoken.arrival })
+        arrival !== null
+          ? ui("row.buttonArrives", { sailing, words: r.spoken.label, arrival })
           : ui("row.button", { sailing, words: r.spoken.label });
       const said = r.boat ? ui("row.withBoat", { said: timed, boat: r.boat.spoken }) : timed;
       const parked = lot ? ui("row.withConnection", { said, connection: lot.label }) : said;
@@ -1492,7 +1532,9 @@ export function boot() {
         { class: cls || null, "data-sailing-row": r.sailingId },
         timeCell("l", r.cells.leave, own(r.spoken.label)),
         timeCell("t", r.dep, own(r.spoken.dep), day, r.estimate, gate),
-        timeCell("a", r.cells.arrives?.time ?? null, own(r.spoken.arrival), r.cells.arrives?.day ?? null),
+        opts.there
+          ? timeCell(`a there ${opts.there.kind}`, opts.there.time, own(opts.there.spoken), opts.there.diff)
+          : timeCell("a", r.cells.arrives?.time ?? null, own(r.spoken.arrival), r.cells.arrives?.day ?? null),
         opts.boat ? boatCell(r.boat, own(r.boat?.spoken ?? null)) : null,
         tdB,
       ),
@@ -1516,16 +1558,21 @@ export function boot() {
    * The main screen's table: the day over the rows that depart on it
    * (`Today`, `Tomorrow`), once, then the column heads and the sailings.
    */
-  function mainRows(rows: ReturnType<typeof rowsFor>, now: number): HTMLElement[] {
-    const boat = rows.some((r) => r.boat !== null);
+  function mainRows(rows: ReturnType<typeof rowsFor>, now: number, arrive: Arrive | null = null): HTMLElement[] {
+    // With a time set the arrival has its difference beside it, so the likely boat gives up its column.
+    const boat = !arrive && rows.some((r) => r.boat !== null);
+    const there = new Map(arrive?.rows.map((r) => [r.sailingId, r]));
     let day: string | null = null;
+    $("rows").classList.toggle("arriving", arrive !== null);
     const groups = rows.flatMap((r) => {
       const next = tableDay(r.scheduled, now, tz(), uiLang());
-      const row = sailingRows(r, { boat });
+      const row = sailingRows(r, { boat, there: there.get(r.sailingId) });
       if (next === day) return [row];
       const heading = h("tr", { class: "day" }, h("th", { colspan: String(columns(boat)), scope: "colgroup" }, next));
       const group =
-        day === null ? h("thead", {}, heading, tableHead(boat)) : h("tbody", { class: "day-group" }, heading);
+        day === null
+          ? h("thead", {}, heading, tableHead(boat, boat, arrive ? "ends.column" : undefined))
+          : h("tbody", { class: "day-group" }, heading);
       day = next;
       return [group, row];
     });
@@ -2060,6 +2107,8 @@ export function boot() {
       drawLocation();
       drawYou(null, null);
       drawModes(null);
+      ends.draw(null);
+      drawCant(null);
       here.settle();
       schedule(now, targets);
       return;
@@ -2080,6 +2129,8 @@ export function boot() {
       // No answer yet, but the FROM name shows: so does its directions link.
       drawYou(null, route.from);
       drawModes(null);
+      ends.draw(null);
+      drawCant(null);
       here.settle();
       schedule(now, targets);
       return;
@@ -2098,34 +2149,50 @@ export function boot() {
     // terminal the rider reaches their own way.
     const trip = here.forRoute(tripView(route, board, now, from, to));
     if (!trip) return;
-    drawModes(route.from);
+    // Where the rider leaves from (docs/design/arrive-by.md): a place they set has its own minutes, and
+    // where they are now counts for nothing then.
+    const origin = originOf(route.from);
+    drawModes(route.from, origin);
     // Flow: docs/flows/time-to-terminal.md#know-when-there-is-no-time
-    const noTime = untimed({
-      canLocate: here.supported,
-      locationOn: !locationOff(settingsLocation),
-      source: usualFor(route.from, now).source,
-    });
-    const pc = { plan: noTime ? untimedPlan(trip.plan) : trip.plan };
-    const located = trip.here;
+    const noTime =
+      origin.kind === "place"
+        ? origin.minutes === null
+        : origin.kind === "none" ||
+          untimed({
+            canLocate: here.supported,
+            locationOn: !locationOff(settingsLocation),
+            source: usualFor(route.from, now).source,
+          });
+    const timed = origin.kind === "place" ? placePlan(origin, trip.plan) : trip.plan;
+    const pc = { plan: noTime ? untimedPlan(trip.plan) : timed };
+    const located = origin.kind === "place" || origin.kind === "none" ? null : trip.here;
     shownHere = located ? { from: route.from, to: route.to, here: located } : null;
-    shownTrip = { from: route.from, to: route.to, plan: trip.plan, trip };
-    const answering = (picked: string | null) =>
-      computeAnswer({
-        board,
-        now,
-        plan: pc.plan,
-        deviceTimeZone: deviceTz,
-        clock: ck,
-        here: located,
-        lang: uiLang(),
-        picked,
-      });
+    shownTrip = { from: route.from, to: route.to, plan: timed, trip };
+    // Where they go after the ferry, and the time they need to be there.
+    const usualTo = usualFor(route.to, now);
+    const learned = usualTo.source === "learned" ? usualTo.minutes : null;
+    const goingTo = toEnd(prefs.ends, route.to, learned, endContext());
+    const arriveBy = arriveByFor(prefs.ends, route, goingTo.minutes, now);
+    const inputs = {
+      board,
+      now,
+      plan: pc.plan,
+      deviceTimeZone: deviceTz,
+      clock: ck,
+      here: located,
+      lang: uiLang(),
+    };
+    const answering = (picked: string | null) => computeAnswer({ ...inputs, picked });
     // The next boat's answer decides which rows show; the panel answers for the boat the rider tapped, if any.
     const nextAnswer = answering(null);
-    if (browsed && (browsed.route !== `${route.from}|${route.to}` || !nextAnswer.rows.some(isBrowsed))) browsed = null;
+    const untapped = arriveBy ? computeArriving({ ...inputs, arriveBy, picked: null }) : null;
+    const rowIds = [...nextAnswer.rows, ...(untapped?.arrive?.rows ?? [])];
+    if (browsed && (browsed.route !== `${route.from}|${route.to}` || !rowIds.some(isBrowsed))) browsed = null;
     // Without a pick, the boat of a leave alert that has sounded.
     const boat = browsed?.id ?? heldBoat(alert, route, released);
-    const answer = boat ? answering(boat) : nextAnswer;
+    const arriving = arriveBy && boat ? computeArriving({ ...inputs, arriveBy, picked: boat }) : untapped;
+    const arrive = arriving?.arrive ?? null;
+    const answer = arriving ? arriving.answer : boat ? answering(boat) : nextAnswer;
     panelBoat = ["leave", "leaveNow", "untimed"].includes(answer.state) ? (answer.primary?.sailingId ?? null) : null;
     const rows = rowsFor(board, now, pc.plan, ck, answer, located, uiLang(), boats.of);
 
@@ -2136,7 +2203,10 @@ export function boot() {
     // The boarding label and its sentence, from the same answer, board, plan, fix and instant.
     const progress = track({ answer, board, plan: pc.plan, now, clock: ck, here: located, lang: uiLang() });
     // The track, the stable rail: every boat at its own time, sized for every way the mode row offers.
-    const ways = otherWays(route, board, now, from, to);
+    const ways =
+      origin.kind === "place" || origin.kind === "none"
+        ? { slowest: null, buoys: [] }
+        : otherWays(route, board, now, from, to);
     const rail = continuum({
       answer,
       board,
@@ -2148,7 +2218,11 @@ export function boot() {
       noun: "ferry",
       slowestMinutes: ways.slowest,
     });
-    drawAnswer(answer, board, extra, progress.boarding?.spoken ?? null);
+    const elsewhere = arrive
+      ? boat !== null && answer.primary?.sailingId !== untapped?.answer.primary?.sailingId
+      : answer.picked === true;
+    drawAnswer(answer, board, extra, progress.boarding?.spoken ?? null, arrive, elsewhere);
+    drawCant(arrive);
     foot.update(
       {
         rail,
@@ -2169,8 +2243,12 @@ export function boot() {
       $("rows"),
       // The boat you're on, if any, one quiet row above the upcoming ones.
       mainRows(
-        [departedRow(rows, answer), ...upcoming(rows, nextAnswer, now)].filter((r) => r !== null),
+        [
+          departedRow(rows, answer),
+          ...(arrive?.rows.length ? arrivingRows(rows, arrive) : upcoming(rows, nextAnswer, now)),
+        ].filter((r) => r !== null),
         now,
+        arrive?.rows.length ? arrive : null,
       ),
     );
     applyEcho();
@@ -2190,11 +2268,29 @@ export function boot() {
     targets.push(drawParkingLine(answer, pc.plan, route.from, now));
     drawFoot(board, answer, now);
     drawLocation();
-    drawYou({ trip, answer, from, settingFor: settingFor(route.from) }, route.from);
+    ends.draw({
+      route,
+      names: { from: from.shortName, to: to.shortName },
+      now,
+      timeZone: board.timeZone,
+      from: origin,
+      to: goingTo,
+      usual: learned,
+      arriving: arrive && arriving ? { answer: arriving.answer, arrive } : null,
+    });
+    drawYou(
+      origin.kind === "here" || origin.kind === "minutes"
+        ? { trip, answer, from, settingFor: settingFor(route.from) }
+        : null,
+      route.from,
+    );
+    const fromTime = fromWords(origin, pc.plan, answer);
+    if ($("you").hidden && fromTime !== null) drawFromTime(fromTime);
+    if (arriveBy) targets.push(arriveBy.at);
     maybeTelemetry(route, board.timeZone, now);
     // The track's own instants too: boarding starts, a boat docks or sails off.
     targets.push(nextChange(answer, rows, now, board.timeZone), progress.nextChange, rail.nextChange);
-    if (answer.picked) targets.push(nextChange(nextAnswer, rows, now, board.timeZone));
+    if (answer.picked || arrive) targets.push(nextChange(nextAnswer, rows, now, board.timeZone));
     // An at-the-terminal answer from a fix at the gate lasts as long as that fix is fresh.
     targets.push(trip.atTerminalUntil);
     // The journey line goes when the fix it measured from stops counting (never a countdown in between).
@@ -2401,7 +2497,8 @@ export function boot() {
     // One tap from the browser's own question, or by way of the sheet.
     asksAtOnce = !denied && (askedAt === null || prefs.useLocation);
     show(askCard, card);
-    show(useAction, !card && !st.attempting && locationOff(settingsLocation));
+    // The sheet behind `Set where you're leaving from` turns location on; this is for a page with no trip yet.
+    show(useAction, !card && !st.attempting && locationOff(settingsLocation) && !current(Date.now()).route);
     setText(useAction, asksAtOnce ? ui("ask.use") : tr(uiLang(), "location.title"));
     if (asksAtOnce) useAction.removeAttribute("aria-haspopup");
     else useAction.setAttribute("aria-haspopup", "dialog");
@@ -2431,14 +2528,25 @@ export function boot() {
    * the focused segment while focus is in the row, else the pressed one, else
    * `other`.
    */
-  function drawModes(from: string | null) {
-    const off = locationOff(settingsLocation);
-    const on = from !== null && (off || locationInUse(settingsLocation));
+  function drawModes(from: string | null, origin: FromEnd | null = null) {
+    const place = origin?.kind === "place" ? origin : null;
+    // A saved place needs no location: its minutes come from the table.
+    const off = !place && locationOff(settingsLocation);
+    const on =
+      from !== null && origin !== null && origin.kind !== "none" && (!!place || off || locationInUse(settingsLocation));
     show(modesEl, on);
     if (!on) return;
     const setting = settingFor(from);
     const typed = (timeFor(from)?.typedMinutes ?? null) !== null;
-    const chosen = off ? (typed ? "other" : null) : setting;
+    const chosen = place
+      ? place.end.minutes === null
+        ? place.end.mode
+        : "other"
+      : off
+        ? typed
+          ? "other"
+          : null
+        : setting;
     const focused = modeBtns.find((b) => b === document.activeElement);
     const before = modeBtns.find((b) => b.getAttribute("aria-pressed") === "true") ?? null;
     for (const b of modeBtns) {
@@ -2466,6 +2574,15 @@ export function boot() {
   function chooseMode(way: GettingThere) {
     const r = current(Date.now()).route;
     if (!r) return;
+    const origin = originOf(r.from);
+    if (origin.kind === "place") {
+      if (way === "other") ends.open("from");
+      else {
+        const end = { ...origin.end, mode: way, minutes: null };
+        setPrefs({ ends: withFrom(prefs.ends, r.from, end) });
+      }
+      return;
+    }
     if (locationOff(settingsLocation)) {
       if (way === "other") settings.open("time");
       else locationSheet.open();
@@ -2490,6 +2607,95 @@ export function boot() {
       terminals: terminalsWith(from, { gettingThere: way, ...(clearOwn ? { ownTime: false } : {}) }),
     });
   }
+
+  // ---------- both ends of the trip (docs/design/arrive-by.md) ----------
+  const endContext = (): EndContext => ({
+    table: travel,
+    pace: prefs.pace,
+    // The rider's own parking never comes from a terminal's typed time: the table's applies.
+    parking: () => null,
+  });
+
+  /** Where the rider leaves from for a trip out of `from`: a place, where they are, their own minutes, or nothing. */
+  const originOf = (from: string): FromEnd =>
+    fromEnd(
+      prefs.ends,
+      from,
+      {
+        here: here.supported && !locationOff(settingsLocation) && settingFor(from) !== "other",
+        typed: timeFor(from)?.typedMinutes ?? null,
+      },
+      endContext(),
+    );
+
+  /** The plan for a rider who leaves from a place they set: its minutes and the buffer, and nothing from a fix. */
+  const placePlan = (origin: Extract<FromEnd, { kind: "place" }>, plan: Plan): Plan => ({
+    accessMinutes: origin.minutes ?? 0,
+    marginMinutes: prefs.bufferMinutes,
+    placeLabel: origin.place.name || null,
+    origin: true,
+    mode: origin.end.minutes === null ? origin.end.mode : "other",
+    accessTo: "terminal",
+    ...(plan.line && { line: plan.line }),
+  });
+
+  /** `12 min walk to the ferry`, for an end the journey line has no words for; null when nobody knows the minutes. */
+  function fromWords(origin: FromEnd, plan: Plan, answer: Answer): string | null {
+    if (origin.kind === "place") {
+      const mode = origin.end.minutes === null ? origin.end.mode : "other";
+      return origin.minutes === null ? tr(uiLang(), "ends.setMinutes") : endTime("to", mode, origin.minutes);
+    }
+    if (origin.kind === "minutes") return endTime("to", "other", origin.minutes);
+    if (origin.kind === "none" || plan.untimed || answer.state === "untimed" || answer.atTerminal) return null;
+    return endTime("to", "other", plan.accessMinutes);
+  }
+
+  /** The line under the FROM end when the journey line has nothing to say, with the same dots into FROM. */
+  function drawFromTime(text: string) {
+    const youEl = $("you");
+    const el = $("you-text");
+    if (el.dataset.text !== text) {
+      el.replaceChildren(text);
+      el.dataset.text = text;
+    }
+    youEl.classList.remove("legless", "finding");
+    show(youEl, true);
+    setText($("you-heard"), text);
+    fromSel.setAttribute("aria-describedby", "you-heard");
+    drawDirections(dirFrom);
+  }
+
+  const ends = createEnds({
+    ends: () => prefs.ends,
+    save: (next) => {
+      browsed = null;
+      setPrefs({ ends: next });
+    },
+    ctx: endContext,
+    table: loadTravel,
+    clock,
+    now: () => Date.now(),
+    location: { supported: here.supported, on: () => !locationOff(settingsLocation) },
+    useHere: () => {
+      const r = current(Date.now()).route;
+      // Their own time gives way to where they are.
+      if (r && settingFor(r.from) === "other")
+        setWay(r.from, prefs.gettingThere === "other" ? "walk" : prefs.gettingThere, true);
+      if (locationOff(settingsLocation)) {
+        const st = here.status();
+        // The browser won't ask again for this site: the location sheet says how to allow it.
+        if (st.access === "denied" || st.refused) locationSheet.open();
+        else useLocationTap();
+      }
+    },
+    setMinutes: (terminal, minutes) => {
+      const time = {
+        typedMinutes: minutes,
+        ...(locationOff(settingsLocation) ? {} : { gettingThere: "other" as const }),
+      };
+      setPrefs({ terminals: terminalsWith(terminal, time) });
+    },
+  });
 
   /**
    * The journey line above FROM (docs/domain/commute-model.md "The journey
@@ -2601,8 +2807,9 @@ export function boot() {
             lang: uiLang(),
           })
         : null;
+    // The line above FROM belongs to where the rider leaves from, with its own ×.
     const you = $("you");
-    const home = you.hidden ? fromValue : you;
+    const home = you.hidden || !$("from-end").hidden ? fromValue : you;
     if (dirLink.parentElement !== home) home.append(dirLink);
     show(dirLink, target !== null);
     if (!target) {
