@@ -5,17 +5,13 @@
 // boats are markers, arrows along their bearing while underway.
 
 import * as maplibregl from "maplibre-gl";
-import type { GeoJSONSource, Map as MapLibreMap, StyleSpecification } from "maplibre-gl";
-import "maplibre-gl/dist/maplibre-gl.css";
-// The tile worker as a file of our own (same origin, CSP worker-src 'self'), emitted by Vite.
-import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
-import { Protocol } from "pmtiles";
+import type { GeoJSONSource, Map as MapLibreMap } from "maplibre-gl";
 import markSvg from "../../../public/mark.svg?raw";
+import { loadBasemapStyle } from "./basemap";
 import { tilt, type LiveTerminal, type Vessel } from "./live-boats";
 import { type LiveOpening, openingBounds } from "./live-opening";
 import { isDark, THEME_EVENT } from "./theme";
 
-let protocolAdded = false;
 const LOAD_TIMEOUT_MS = 20_000;
 /** More than this many zoom levels in from the whole bay, the rider has zoomed in. */
 const ZOOMED_IN = 0.5;
@@ -157,16 +153,7 @@ export async function createBayMap(
   /** The rider moved the map (their view), or went back to the whole bay (null). */
   onView: (view: MapView | null) => void,
 ): Promise<BayMap> {
-  if (!protocolAdded) {
-    maplibregl.setWorkerUrl(workerUrl);
-    maplibregl.addProtocol("pmtiles", new Protocol().tile);
-    protocolAdded = true;
-  }
-  const loadStyle = async (): Promise<StyleSpecification> => {
-    const res = await fetch(`${apiBase}/v1/basemap/style-${isDark() ? "dark" : "light"}.json`);
-    if (!res.ok) throw new Error(`basemap style: HTTP ${res.status}`);
-    return JSON.parse((await res.text()).replaceAll("{api}", apiBase)) as StyleSpecification;
-  };
+  const loadStyle = () => loadBasemapStyle(apiBase);
   let styleDark = isDark();
   const style = await loadStyle();
 
