@@ -65,16 +65,19 @@ struct ClockScreen: View {
 /// (at most 480 wide), the full timetable on the right.
 struct WideClockScreen: View {
     @Environment(AppModel.self) private var model
+    /// The column is under its usual minimum (`TwoColumns`).
+    @State private var narrow = false
+    private var gutter: CGFloat { narrow ? WB.Metric.narrowGutter : WB.Metric.gutter }
 
     var body: some View {
-        HStack(alignment: .top, spacing: 0) {
+        TwoColumns {
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
                     Masthead {}
-                        .padding(.leading, WB.Metric.gutter)
-                        .padding(.trailing, WB.Metric.gutter - 4)
+                        .padding(.leading, gutter)
+                        .padding(.trailing, gutter - 4)
                         .modifier(MastheadTop())
-                    ClockBody(rowsLimit: nil, showsRows: false, gutter: WB.Metric.gutter, narrow: false)
+                    ClockBody(rowsLimit: nil, showsRows: false, gutter: gutter, narrow: narrow)
                 }
                 .padding(.bottom, 32)
                 .frame(maxWidth: 480, alignment: .leading)
@@ -82,10 +85,9 @@ struct WideClockScreen: View {
             }
             .modifier(ScrollsToPickedBoat())
             .scrollBounceBehavior(.basedOnSize)
-            .frame(minWidth: 360, idealWidth: 460, maxWidth: 480)
-            Rectangle().fill(WB.rule).frame(width: 1).ignoresSafeArea()
+            .onGeometryChange(for: Bool.self, of: { $0.size.width < WB.Metric.narrowWidth }, action: { narrow = $0 })
+            Rectangle().fill(WB.rule).ignoresSafeArea()
             TimetableView(showsClose: false, showsAdvisory: false)
-                .frame(minWidth: 320, maxWidth: .infinity)
         }
         .fillsTopBand()
         .background(WB.bg)
