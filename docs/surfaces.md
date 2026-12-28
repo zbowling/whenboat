@@ -736,6 +736,8 @@ The illustration adds no spoken text and never determines trip status.
 Live boats opens the [miniature Bay](design/studies/bay/README.md) when
 live reports arrive. Choose 2D for MapLibre and exact geography.
 Links with coordinates open in 2D. If the model fails, 2D takes over.
+On the web, San Francisco and Alameda gain [more detail](design/studies/bay/tiles/README.md) as
+you zoom in (`bay-tiles.ts`).
 With location on, both open on the rider and their closest dock
 ([where the map opens](design/studies/bay/README.md#where-the-map-opens);
 `web/test/live-opening.test.ts`, `web/e2e/live-boats.spec.ts`).

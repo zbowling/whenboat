@@ -1,0 +1,87 @@
+// The tiles built from laser scans, against the map they stand in for.
+import { existsSync, readFileSync } from "node:fs";
+import { Box3, BufferAttribute, BufferGeometry, OrthographicCamera, Vector3 } from "three";
+import { describe, expect, it } from "vitest";
+import { inSight, NEAR_MOST, readSplit, sorted, wanted } from "../src/lib/client/bay-tiles";
+import table from "../brand/bay/tiles/tiles.json";
+import tables from "../brand/bay/tables.json";
+
+const file = (name: string) => readFileSync(new URL(`../brand/bay/${name}`, import.meta.url));
+const buffer = (b: Buffer) => b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer;
+
+describe("the split", () => {
+  it("was made from this bay.glb", () => {
+    expect(table.bay, "run docs/design/studies/bay/tiles/split.py").toBe(tables.revision);
+    const glb = file("bay.glb");
+    const doc = JSON.parse(glb.subarray(20, 20 + glb.readUInt32LE(12)).toString()) as {
+      nodes: { name: string; mesh?: number }[];
+      meshes: { primitives: { indices: number }[] }[];
+      accessors: { count: number }[];
+    };
+    const counts = doc.nodes.flatMap(({ name, mesh }) =>
+      mesh === undefined ? [] : [[name, doc.accessors[doc.meshes[mesh]!.primitives[0]!.indices]!.count / 3]],
+    );
+    expect(table.layers).toEqual(counts);
+  });
+
+  it("gives every triangle to the map, a tile or its pieces", () => {
+    const { owners, pieces } = readSplit(
+      buffer(file("tiles/split.bin")),
+      table.layers.map(([, n]) => Number(n)),
+    );
+    const cut = owners.map((o) => new Set([...o.keys()].filter((i) => o[i] === 255)));
+    for (const o of owners) expect(o.every((t) => t < table.tiles.length || t >= 254)).toBe(true);
+    const seen = owners.map(() => new Set<number>());
+    for (const p of pieces) seen[p.layer]!.add(p.triangle);
+    expect(seen).toEqual(cut);
+  });
+
+  it("has a near and a far model for each tile", () => {
+    for (const { name } of table.tiles)
+      for (const detail of ["near", "far"])
+        expect(existsSync(new URL(`../brand/bay/tiles/${name}.${detail}.glb`, import.meta.url))).toBe(true);
+  });
+});
+
+describe("what to show", () => {
+  const spots = Array.from({ length: 40 }, (_, i) => ({ x: i * 0.04, y: 0 }));
+  it("has near models close in, for the tiles nearest the middle", () => {
+    const want = wanted(spots, 0.1, 1 / 36000);
+    expect(want.slice(0, NEAR_MOST).every((w) => w === "near")).toBe(true);
+    expect(want[NEAR_MOST]).toBe("far");
+  });
+  it("has only far ones from farther out, and none out of view", () => {
+    const want = wanted(spots, 0.1, 8 / 36000);
+    expect(want[0]).toBe("far");
+    expect(want).not.toContain("near");
+    expect(want.at(-1)).toBeNull();
+  });
+});
+
+it("sorts triangles by tile, and lays a cut piece in its triangle's plane", () => {
+  const land = new BufferGeometry();
+  // Two triangles: a level one that stays with the map, and a sloping one that is cut.
+  land.setAttribute(
+    "position",
+    new BufferAttribute(new Float32Array([0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 0]), 3),
+  );
+  land.setIndex([0, 1, 2, 3, 4, 5]);
+  const pieces = [{ layer: 0, triangle: 1, tile: 1, corners: new Float32Array([0, 0, 0, 0.5, 0.5, 0]) }];
+  const { geometry, starts, boxes } = sorted(land, new Uint8Array([254, 255]), pieces, 2);
+  expect([...starts.slice(0, 3)]).toEqual([0, 0, 3]);
+  const first = geometry.index!.getX(2);
+  expect(new Vector3().fromBufferAttribute(geometry.getAttribute("position"), first).toArray()).toEqual([0.5, 0.5, 0]);
+  expect(geometry.index!.count).toBe(6);
+  expect(boxes.filter((b) => !b.isEmpty())).toHaveLength(1);
+});
+
+it("leaves out land far from the view", () => {
+  const camera = new OrthographicCamera(-1, 1, 1, -1, 0.1, 10);
+  camera.position.set(0, 5, 0);
+  camera.lookAt(0, 0, 0);
+  camera.updateMatrixWorld();
+  const box = (x: number) => new Box3(new Vector3(x, 0, 0), new Vector3(x + 0.1, 0.1, 0.1));
+  expect(inSight(box(0), camera)).toBe(true);
+  expect(inSight(box(3), camera)).toBe(false);
+  expect(inSight(new Box3(), camera)).toBe(false);
+});

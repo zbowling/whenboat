@@ -1,0 +1,96 @@
+"""Reads a tile's laser scan and aerial photo. Usage: fetch.py CACHE area i j"""
+import io, json, math, sys, warnings
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+import laspy, numpy as np, requests
+from PIL import Image
+from scipy import ndimage as nd
+import frame as f
+
+BUCKET = "https://s3-us-west-2.amazonaws.com/usgs-lidar-public/"
+PHOTO = "https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/export"
+http = requests.Session()
+http.mount("https://", requests.adapters.HTTPAdapter(pool_maxsize=32, max_retries=6))
+
+
+def nodes(scan, box, pool):
+    x0, y0, x1, y1 = box
+    info = http.get(BUCKET + scan + "/ept.json").json()
+    b = info["bounds"]
+    side = b[3] - b[0]
+    # Points about 0.3 m apart where the scan is densest: 10 or more to a square metre.
+    deepest = math.ceil(math.log2(side / info["span"] / .84))
+
+    def near(key):
+        d, x, y, _ = key
+        c = side / 2**d
+        return b[0] + x*c < x1 and b[0] + (x+1)*c > x0 and b[1] + y*c < y1 and b[1] + (y+1)*c > y0
+    todo, found = ["0-0-0-0"], {}
+    while todo:
+        pages = pool.map(lambda k: http.get(f"{BUCKET}{scan}/ept-hierarchy/{k}.json").json(), todo)
+        todo = []
+        for page in list(pages):
+            for k, count in page.items():
+                key = tuple(map(int, k.split("-")))
+                if key[0] <= deepest and near(key):
+                    if count == -1:
+                        todo.append(k)
+                    elif count:
+                        found[k] = count
+    return found
+
+
+def read(cache, area, i, j):
+    out = Path(cache) / f"{area}-{i}-{j}.npz"
+    if out.exists():
+        return
+    box = f.bounds(i, j, f.EDGE)
+    w, s = f.degrees(*box[:2])
+    e, n = f.degrees(*box[2:])
+    west, south = f.mercator(w, s)
+    east, north = f.mercator(e, n)
+    side = round((box[2] - box[0]) / f.CELL)
+    with ThreadPoolExecutor(24) as pool:
+        scans = {name: nodes(name, (west, south, east, north), pool) for name in f.AREAS[area]["scans"]}
+        scan = max(scans, key=lambda k: sum(scans[k].values()))
+
+        def points(key):
+            las = laspy.read(io.BytesIO(http.get(f"{BUCKET}{scan}/ept-data/{key}.laz").content))
+            x, y = np.asarray(las.x), np.asarray(las.y)
+            inside = (x >= west) & (x < east) & (y >= south) & (y < north)
+            col = ((x[inside] - west) / (east - west) * side).astype("i4")
+            row = ((y[inside] - south) / (north - south) * side).astype("i4")
+            last = np.asarray(las.return_number == las.number_of_returns)[inside]
+            return row * side + col, np.asarray(las.z)[inside].astype("f4"), np.asarray(las.classification)[inside].astype("u1"), last
+        read_ = [r for r in pool.map(points, scans[scan]) if len(r[0])]
+    at, z, kind, last = (np.concatenate(c) for c in zip(*read_))
+    fine = ~np.isin(kind, (7, 18)) & (z < 400)
+
+    def top(chosen):
+        a = np.full(side * side, -99, "f4")
+        np.maximum.at(a, at[chosen], z[chosen])
+        return a.reshape(side, side)
+
+    def fill(a, known):
+        return a[tuple(nd.distance_transform_edt(~known, return_distances=False, return_indices=True))]
+    ground = kind == 2
+    count = np.bincount(at[ground], minlength=side*side).reshape(side, side)
+    total = np.bincount(at[ground], z[ground], minlength=side*side).reshape(side, side)
+    known = count > 0
+    level = fill(np.where(known, total / np.maximum(count, 1), 0), known) if known.any() else np.zeros((side, side))
+    level = nd.gaussian_filter(nd.median_filter(level[::2, ::2], 5), 2).repeat(2, 0).repeat(2, 1)[:side, :side]
+    solid, high, deck = top(fine & last), top(fine), top(kind == 17)
+    image = requests.get(PHOTO, params=dict(bbox=f"{w},{s},{e},{n}", bboxSR=4326, imageSR=4326,
+                                           size=f"{side//2},{side//2}", format="jpg", f="image"), timeout=90)
+    try:
+        photo = np.asarray(Image.open(io.BytesIO(image.content)).convert("RGB"))[::-1]
+    except Exception:
+        warnings.warn(f"No photo of {area} {i} {j}")
+        photo = np.full((side//2, side//2, 3), 150, "u1")
+    np.savez_compressed(out, ground=level.astype("f4"), solid=fill(solid, solid > -90), high=np.where(high > -90, high, level),
+                        deck=deck, photo=photo)
+    print(area, i, j, scan, round(len(z) / 1e6, 1), "M points", flush=True)
+
+
+if __name__ == "__main__":
+    read(sys.argv[1], sys.argv[2], *map(int, sys.argv[3:5]))

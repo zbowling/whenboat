@@ -11,6 +11,10 @@ shipped alongside.
 
 ### Added
 
+- On the web's 3D map, San Francisco's waterfront and Alameda have their real
+  buildings, streets, trees and hills, drawn from laser scans, with windows by
+  day. They sharpen as you zoom in
+  ([docs/design/studies/bay/tiles](docs/design/studies/bay/tiles/README.md)).
 - For contributors: the service can route walk, bike and drive times between
   a terminal and a place set on a map (`GET /v1/regions/{region}/travel`),
   from an OpenStreetMap router that runs only while it is asked. Each

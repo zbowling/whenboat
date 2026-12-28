@@ -1,0 +1,138 @@
+"""Gives every triangle of bay.glb to the tile that replaces it, and cuts the ones that cross a tile's edge.
+Usage: split.py bay.glb TILES OUT
+
+OUT/split.bin: for each layer of the map in turn, a byte for each of its triangles, the tile's number, or 254 for one
+that no tile replaces, or 255 for one that is cut. Then the cut pieces, 32 bytes each: the triangle's number in its layer,
+the layer, the tile, two spare bytes, and x and z of three corners."""
+import json, math, struct, sys
+from pathlib import Path
+import mapbox_earcut, numpy as np, shapely as sh
+from scipy.sparse import coo_matrix
+from scipy.sparse.csgraph import connected_components
+import frame
+
+NONE, CUT = 254, 255
+# The water is at 0, and stays.
+WATER = .00004
+
+
+def layers(path):
+    data = path.read_bytes()
+    size = struct.unpack_from("<I", data, 12)[0]
+    doc = json.loads(data[20:20+size])
+
+    def read(index):
+        a = doc["accessors"][index]
+        view = doc["bufferViews"][a["bufferView"]]
+        kind = {5126: "f4", 5125: "u4", 5123: "u2"}[a["componentType"]]
+        start = 28 + size + view.get("byteOffset", 0) + a.get("byteOffset", 0)
+        wide = 3 if a["type"] == "VEC3" else 1
+        return np.frombuffer(data, kind, a["count"] * wide, start).reshape(-1, wide)
+    for node in doc["nodes"]:
+        if "mesh" in node:
+            primitives = doc["meshes"][node["mesh"]]["primitives"]
+            assert len(primitives) == 1 and not {"matrix", "translation", "rotation", "scale"} & node.keys()
+            p = primitives[0]
+            yield node["name"], read(p["attributes"]["POSITION"]).astype("f8")[read(p["indices"]).ravel()].reshape(-1, 3, 3)
+
+
+def afloat(tri, ashore):
+    """Whether each triangle is part of a boat, a marina's dock or a pier that mostly lies off the new shore."""
+    flat = np.round(tri.reshape(-1, 3) * 1e6).astype("i8")
+    corner = np.unique(flat, axis=0, return_inverse=True)[1].reshape(-1, 3)
+    n = corner.max() + 1
+    links = coo_matrix((np.ones(len(corner) * 2), (corner[:, [0, 1]].T.ravel(), corner[:, [1, 2]].T.ravel())), (n, n))
+    thing = connected_components(links, False)[1][corner[:, 0]]
+    foot, top = np.full(thing.max() + 1, 9.), np.zeros(thing.max() + 1)
+    np.minimum.at(foot, thing, tri[..., 1].min(1))
+    np.maximum.at(top, thing, tri[..., 1].max(1))
+    # Hulls and docks stand in the water. Masts, cabins and the decks of piers start just above it, lower than any bank.
+    wet = (foot > -.0005) & (foot < .00002) & (top < .00016) | (foot > .0001) & (foot < .00014)
+    middle = tri.mean(1)
+    dry = sh.contains_xy(ashore, middle[:, 0], -middle[:, 2])
+    return (wet & (np.bincount(thing, dry) < .5 * np.bincount(thing)))[thing]
+
+
+def pieces(q):
+    for part in sh.get_parts(q):
+        if part.geom_type == "Polygon" and part.area > 1e-11:
+            rings = [np.asarray(r.coords)[:-1] for r in (part.exterior, *part.interiors)]
+            v = np.concatenate(rings)
+            i = mapbox_earcut.triangulate_float64(v, np.cumsum([len(r) for r in rings]).astype("u4"))
+            yield from v[i].reshape(-1, 3, 2)
+
+
+def main(model, folder, out):
+    tiles = [json.loads(p.read_text()) for p in sorted(folder.glob("*.json"))]
+    assert len(tiles) < NONE
+    areas = []
+    for t in tiles:
+        a = sh.Polygon()
+        for ring in t["cut"]:
+            a = a.symmetric_difference(sh.Polygon(ring))
+        areas.append(a)
+    ashore = sh.union_all([sh.MultiPolygon([sh.Polygon(r) for r in t["land"]]).buffer(0) for t in tiles])
+    sh.prepare(ashore)
+    # The bridge hangs over the new ground.
+    bridge = sh.LineString(frame.BRIDGE).buffer(frame.BRIDGE_HALF + .0004, cap_style="flat")
+    over = [a.difference(bridge) if a.intersects(bridge) else a for a in areas]
+    body, extra, order = b"", [], []
+    for number, (name, tri) in enumerate(layers(model)):
+        plan = np.stack([tri[..., 0], -tri[..., 2]], -1)
+        owner = np.full(len(tri), NONE, "u1")
+        raised = tri[..., 1].max(1) > WATER
+        if name != "trees":
+            raised &= ~afloat(tri, ashore)
+            for x, y, turn in frame.SHIPS:
+                away = (plan - (x, y)) @ [[math.cos(turn), -math.sin(turn)], [math.sin(turn), math.cos(turn)]]
+                raised &= ~(abs(away) < frame.SHIP).all((1, 2))
+        hangs = (tri[..., 1].max(1) > .0011) & (name == "bay")
+        low, high = plan.min(1), plan.max(1)
+        cut = {}
+        for n, area, high_up in [(n, a, None) for n, a in enumerate(areas) if a is over[n]] + [
+                (n, a, h) for n in range(len(areas)) if areas[n] is not over[n] for a, h in ((areas[n], False), (over[n], True))]:
+            if area.is_empty:
+                continue
+            x0, y0, x1, y1 = area.bounds
+            near = np.flatnonzero((raised if high_up is None else raised & (hangs == high_up)) & (high[:, 0] > x0) & (low[:, 0] < x1) & (high[:, 1] > y0) & (low[:, 1] < y1))
+            sh.prepare(area)
+            corners = sh.contains_xy(area, plan[near].reshape(-1, 2)).reshape(-1, 3)
+            shape = sh.polygons(np.concatenate([plan[near], plan[near][:, :1]], 1))
+            size = sh.area(shape)
+            upright = size < 1e-10
+            middle = sh.contains_xy(area, plan[near].mean(1))
+            whole = np.where(upright, middle, False)
+            flat = ~upright
+            whole[flat] = sh.contains_properly(area, shape[flat])
+            touched = np.zeros(len(near), bool)
+            touched[flat] = ~whole[flat] & sh.intersects(area, shape[flat])
+            owner[near[whole]] = n
+            # A house belongs to one tile whole; only the wide pieces of the ground are cut.
+            small = touched & (size < 4e-7) & (name != "bay")
+            owner[near[small & middle]] = n
+            for k in np.flatnonzero(touched & ~small):
+                cut.setdefault(near[k], []).append((n, area))
+        for k, places in cut.items():
+            whole = left = sh.Polygon(plan[k])
+            made = []
+            for n, area in places:
+                made += [(n, p) for p in pieces(whole.intersection(area))]
+                left = left.difference(area)
+            if not made:
+                continue
+            owner[k] = CUT
+            for n, p in made + [(NONE, p) for p in pieces(left)]:
+                extra.append(struct.pack("<IBBxx6f", k, number, n, *np.column_stack([p[:, 0], -p[:, 1]]).ravel()))
+        order.append([name, len(tri)])
+        body += owner.tobytes()
+        print(name, len(tri), "triangles,", int((owner < NONE).sum()), "replaced,", int((owner == CUT).sum()), "cut")
+    revision = json.loads((model.parent / "tables.json").read_text())["revision"]
+    body += b"\0" * (-len(body) % 4)
+    (out / "split.bin").write_bytes(body + b"".join(extra))
+    manifest = dict(bay=revision, layers=order, tiles=[{k: t[k] for k in ("name", "at", "tall")} for t in tiles])
+    (out / "tiles.json").write_text(json.dumps(manifest) + "\n")
+    print(len(extra), "pieces,", len(tiles), "tiles")
+
+
+if __name__ == "__main__":
+    main(*map(Path, sys.argv[1:4]))

@@ -17,6 +17,7 @@ import type { MapLight } from "./bay-light";
 import { BayLook } from "./bay-look";
 import { groundOf, inView } from "./bay-shade";
 import { loadModel } from "./bay-file";
+import { BayTiles } from "./bay-tiles";
 import { type Berth, clear, FLOATS, moor, pilot, place as beside, type Place, sizeOf } from "./live-berths";
 import { between, boatLength, course, type Fix, GLIDE_MS, glides, PICKED, SAILING } from "./live-motion";
 import { h } from "./dom";
@@ -140,7 +141,17 @@ export async function createModel(
   const ground = groundOf(
     surface instanceof Mesh ? (surface.geometry as BufferGeometry).getAttribute("position").array : [],
   );
-  scene.add(look.backdrop, land, fleet);
+  const tiles = new BayTiles(
+    loader,
+    land,
+    (model) => {
+      look.dress("tile", model);
+    },
+    () => {
+      draw();
+    },
+  );
+  scene.add(look.backdrop, land, tiles.group, fleet);
   const controls = new OrbitControls(camera, canvas);
   controls.listenToKeyEvents(canvas);
   controls.maxPolarAngle = Math.PI * 0.46;
@@ -670,6 +681,7 @@ export async function createModel(
     if (!canvas.clientHeight || renderer.getContext().isContextLost()) return;
     steer();
     for (const { node, minZoom } of details) if (node) node.visible = camera.zoom >= minZoom;
+    tiles.update(camera, 1 / pixels());
     closer.disabled = camera.zoom >= controls.maxZoom;
     farther.disabled = camera.zoom <= controls.minZoom;
     const eye = camera.position.clone().sub(controls.target);

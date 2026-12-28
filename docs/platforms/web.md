@@ -1447,7 +1447,7 @@ this data` open in a new tab: leaving the board would be process death
 ## Security headers
 
 `public/_headers` (copied to `dist/`): CSP `default-src 'none'`, `script-src
-'self'`, `style-src 'self'`, `connect-src 'self' <API origin>` (substituted
+'self' 'wasm-unsafe-eval'` (the 3D map unpacks its tiles with WebAssembly), `style-src 'self'`, `connect-src 'self' <API origin>` (substituted
 from `PUBLIC_API_BASE` at build), `frame-ancestors 'none'`;
 `Referrer-Policy: no-referrer`; `Permissions-Policy` allowing geolocation
 for the board's own origin only (`geolocation=(self)`: the Settings
