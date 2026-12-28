@@ -494,6 +494,12 @@ terminals, and `alameda_point()` the piers, barges and breakwaters south of
 Seaplane Lagoon. `big_float()` is the float all three share. The bank is
 0.12 mm high here as well, and small mapped buildings show: `ALAMEDA` in
 `landscape.py` and `beside_alameda()` in `models.py` hold the same places.
+`larkspur()` draws Golden Gate Ferry's Larkspur terminal: the triangular space
+frame on its three legs, the deck on piles, the service building, the parking
+lots and the marsh. Outlines come from OpenStreetMap, and the frame's design
+from the Golden Gate District's report on the terminal. It has four berths: one
+on each side of the shelter, and two in the basin for two boats each. The bank
+is 0.12 mm high here too: `LARKSPUR` in `landscape.py`.
 The 2D map keeps its original geography. The apps load the finished
 model without fetching elevation or building tiles.
 
@@ -505,6 +511,7 @@ model without fetching elevation or building tiles.
 [Event docks](event-docks.png), before and after ·
 [Water shuttle docks](shuttle-docks.jpg), before and after ·
 [Alameda's terminals](alameda-terminals.jpg), before and after ·
+[Larkspur](larkspur-terminal.jpg), before and after ·
 The land rebuilt from the map: [whole bay](land-whole.jpg) and
 [six places](land-places.jpg), before and after
 

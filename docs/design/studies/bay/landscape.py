@@ -265,8 +265,10 @@ SHUTTLE = sh.MultiPoint([(.1738,-.3035), (.1750,-.2945)])
 # Alameda's terminals: Seaplane Lagoon with the piers south of it, Harbor Bay
 # and Main Street. Every building around the three shows too.
 ALAMEDA = sh.MultiPoint([(.1257,-.3485), (.2275,-.4740), (.1365,-.3075)])
-# The ferry gates of San Francisco and Alameda, where the bank is as low.
-FERRY = sh.MultiPoint([(-.1045,-.2910), (-.1025,-.2952)]).union(ALAMEDA).union(sh.MultiPoint([(.1225,-.3545), (.1205,-.3600), (.1225,-.3645)]))
+# Larkspur's terminal, between its basin and the marsh south of it.
+LARKSPUR = sh.MultiPoint([(-.3875,.1685)])
+# The ferry gates of San Francisco, Alameda and Larkspur, where the bank is as low.
+FERRY = sh.MultiPoint([(-.1045,-.2910), (-.1025,-.2952)]).union(ALAMEDA).union(LARKSPUR).union(sh.MultiPoint([(.1225,-.3545), (.1205,-.3600), (.1225,-.3645)]))
 
 
 def shoreline_street(found):
@@ -357,7 +359,7 @@ BRIDGES = [
 # Hand-built models stand in for the mapped buildings here.
 RESERVED = [
     (.356,-.435,.3615,-.429), (.3605,-.432,.369,-.423),
-    (-.39,.167,-.385,.17), (-.054,-.227,-.049,-.223), (-.046,-.223,-.036,-.215),
+    (-.3945,.1635,-.385,.1725), (-.054,-.227,-.049,-.223), (-.046,-.223,-.036,-.215),
     (-.1298,-.294,-.1278,-.2921), (-.1155,-.3107,-.1135,-.3087),
     (.1926,-.270,.195,-.2675), (-.2023,-.3524,-.2013,-.3507),
     (-.084,-.849,-.081,-.845), (.311,-.529,.314,-.525),
@@ -405,7 +407,7 @@ def city_detail(found, land, roads, bay, docks, known):
     close = np.where((x > -.08) & (x < -.03) & (y > -.24) & (y < -.17), .22, close)
     close = np.where((x < -.24) & (y > -.14), .11+.19*near, close)
     close = np.where((x < -.176) & (y < -.24) & (y > -.45), .85+1.4*near, close)
-    close = np.where(sh.distance(sh.points(x, y), SHUTTLE.union(ALAMEDA)) < .0075, np.minimum(close, .11), close)
+    close = np.where(sh.distance(sh.points(x, y), SHUTTLE.union(ALAMEDA).union(LARKSPUR)) < .0075, np.minimum(close, .11), close)
     airport = (sh.contains_xy(sh.box(-.115,-.88,-.06,-.82), x, y)) | (sh.contains_xy(sh.box(.29,-.57,.335,-.5), x, y))
     close = np.where(airport, 1.8, close)
     least = np.where((near < 1) | airport, np.minimum(close, np.where(airport, 9, least)), least)
