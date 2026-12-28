@@ -2,7 +2,8 @@
 // the question the API takes, the route requests the router answers, and how
 // its answers are read. Pure: no clock, no network.
 
-import type { TerminalAccess } from "../../regions/types.ts";
+import type { RegionConfig, TerminalAccess } from "../../regions/types.ts";
+import { operatorAccessKey } from "../travel/format.ts";
 
 export type TravelMode = "walk" | "bike" | "drive";
 export const TRAVEL_MODES: readonly TravelMode[] = ["walk", "bike", "drive"];
@@ -69,12 +70,28 @@ interface Location {
 export interface RouteRequest {
   locations: [Location, Location];
   costing: "pedestrian" | "bicycle" | "auto";
-  costing_options: Record<string, { use_ferry: number }>;
+  costing_options: Record<string, { use_ferry: 0; exclude_ferries: true }>;
   units: "kilometers";
   directions_type: "none";
 }
 
 const COSTING = { walk: "pedestrian", bike: "bicycle", drive: "auto" } as const;
+
+/**
+ * A terminal's access points: its own entry, with the gates of every other
+ * operator the deployment serves there (`slug@source`) added to its walk, each
+ * gate once. Null: the terminal has no entry.
+ */
+export function terminalAccess(region: Pick<RegionConfig, "access" | "sources">, slug: string): TerminalAccess | null {
+  const entries = region.access ?? {};
+  const own = Object.hasOwn(entries, slug) ? entries[slug] : undefined;
+  if (!own) return null;
+  const gates = new Map(own.walk.map((p) => [p.e6.join(), p]));
+  for (const source of region.sources)
+    for (const p of entries[operatorAccessKey(slug, source.id)]?.walk ?? [])
+      if (!gates.has(p.e6.join())) gates.set(p.e6.join(), p);
+  return { ...own, walk: [...gates.values()] };
+}
 
 /**
  * The terminal's points a mode routes to or from. Walk: every gate. Drive:
@@ -92,7 +109,9 @@ export function accessPoints(access: TerminalAccess, mode: TravelMode): [number,
 
 /**
  * One mode's route requests, one per point of the terminal; empty where it
- * has no point for the mode. No route uses a ferry.
+ * has no point for the mode. No route uses a ferry: `use_ferry: 0` alone still
+ * takes one where nothing else gets there, so ferries are excluded outright
+ * (the image allows it: router/Dockerfile).
  */
 export function routeRequests(
   access: TerminalAccess,
@@ -108,7 +127,7 @@ export function routeRequests(
     return {
       locations: direction === "to" ? [place, gate] : [gate, place],
       costing,
-      costing_options: { [costing]: { use_ferry: 0 } },
+      costing_options: { [costing]: { use_ferry: 0, exclude_ferries: true } },
       units: "kilometers",
       directions_type: "none",
     };
@@ -130,11 +149,12 @@ export interface RoutedPath {
   meters: number;
 }
 
-/** Reads a `/route` answer: the path's time and length, or null for any other shape. */
+/** Reads a `/route` answer: the path's time and length, or null for a path that takes a ferry or any other shape. */
 export function readRoute(answer: unknown): RoutedPath | null {
-  const summary = (answer as { trip?: { summary?: { time?: unknown; length?: unknown } } } | null)?.trip?.summary;
-  const time = summary?.time;
-  const length = summary?.length;
+  const summary = (answer as { trip?: { summary?: { time?: unknown; length?: unknown; has_ferry?: unknown } } } | null)
+    ?.trip?.summary;
+  if (summary?.has_ferry !== false) return null;
+  const { time, length } = summary;
   if (typeof time !== "number" || typeof length !== "number" || !(time >= 0) || !(length >= 0)) return null;
   return { seconds: Math.round(time), meters: Math.round(length * 1000) };
 }

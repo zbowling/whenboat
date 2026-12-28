@@ -15,10 +15,12 @@ import {
   readRoute,
   ROUTER_BBOX,
   routeRequests,
+  terminalAccess,
   type RoutedTravel,
   type TravelQuestion,
 } from "../../src/lib/router/query.ts";
 import { MemoryStore } from "../../src/lib/store/memory.ts";
+import { regionById } from "../../src/regions/index.ts";
 import { sfbay } from "../../src/regions/sfbay.ts";
 import { assertMatches, CONTRACT_CACHE, documentedStatuses } from "./contract.ts";
 import { SERVICE_ROOT } from "./feeds.ts";
@@ -82,7 +84,7 @@ describe("the route requests", () => {
     ]);
     for (const r of requests) {
       expect(r.costing).toBe("pedestrian");
-      expect(r.costing_options).toEqual({ pedestrian: { use_ferry: 0 } });
+      expect(r.costing_options).toEqual({ pedestrian: { use_ferry: 0, exclude_ferries: true } });
       expect(r.units).toBe("kilometers");
       expect(r.directions_type).toBe("none");
     }
@@ -93,7 +95,7 @@ describe("the route requests", () => {
     const [from] = routeRequests(access("oakland"), "drive", "from", point);
     expect(to!.locations).toEqual([place, { lat: 37.795631, lon: -122.279426, ...road }]);
     expect(from!.locations).toEqual([to!.locations[1], to!.locations[0]]);
-    expect(to!.costing_options).toEqual({ auto: { use_ferry: 0 } });
+    expect(to!.costing_options).toEqual({ auto: { use_ferry: 0, exclude_ferries: true } });
   });
 
   it("send bikes to the drive point, to named bike points first, and to the gates where no road arrives", () => {
@@ -115,6 +117,29 @@ describe("the route requests", () => {
   });
 });
 
+describe("a terminal's gates", () => {
+  const names = (slug: string, environment?: string) =>
+    terminalAccess(regionById("sfbay", environment)!, slug)?.walk.map((p) => p.name);
+
+  it("are every operator's there, each gate once", () => {
+    expect(names("sf-ferry-building", "staging")).toEqual(["Gate E", "Gate F", "Gate G", "Gate B", "Gate C"]);
+    const all = terminalAccess(sfbay, "sf-ferry-building")!;
+    expect(all.drive).toEqual(access("sf-ferry-building").drive);
+    expect(access("sf-ferry-building").walk).toHaveLength(3);
+  });
+
+  it("leave out an operator the deployment doesn't serve", () => {
+    const sources = sfbay.sources.filter((s) => s.id !== "goldengateferry");
+    const gates = terminalAccess({ ...sfbay, sources }, "sf-ferry-building")!.walk.map((p) => p.name);
+    expect(gates).toEqual(["Gate E", "Gate F", "Gate G", "Gate B"]);
+  });
+
+  it("are the terminal's own elsewhere, and null where there is no entry", () => {
+    expect(terminalAccess(sfbay, "oakland")).toEqual(access("oakland"));
+    for (const slug of ["nowhere", "constructor", "toString"]) expect(terminalAccess(sfbay, slug)).toBeNull();
+  });
+});
+
 describe("a route answer", () => {
   const trip = (time: unknown, length: unknown) => ({
     trip: { summary: { time, length, has_ferry: false }, status: 0 },
@@ -123,6 +148,12 @@ describe("a route answer", () => {
   it("gives the path's seconds and meters", () => {
     expect(readRoute(trip(577.412, 0.7921))).toEqual({ seconds: 577, meters: 792 });
     expect(readRoute(trip(0, 0))).toEqual({ seconds: 0, meters: 0 });
+  });
+
+  it("is null for a path that takes a ferry, or doesn't say", () => {
+    const summary = { time: 1260, length: 2.1 };
+    expect(readRoute({ trip: { summary: { ...summary, has_ferry: true } } })).toBeNull();
+    expect(readRoute({ trip: { summary } })).toBeNull();
   });
 
   it("is null for an error or any other shape", () => {
@@ -291,6 +322,8 @@ describe("/travel", () => {
     const unknown = await get(`${TRAVEL}?terminal=nowhere&direction=to&point=37.7895,-122.3965`);
     expect(unknown.status).toBe(404);
     expect(unknown.body).toMatchObject({ error: { code: "not_found" } });
+    const inherited = await get(`${TRAVEL}?terminal=constructor&direction=to&point=37.7895,-122.3965`);
+    expect(inherited.status).toBe(404);
     const far = await get(`${TRAVEL}?terminal=oakland&direction=to&point=34.0500,-118.2500`);
     expect(far.status).toBe(404);
     expect(far.body).toMatchObject({ error: { code: "not_covered" } });
@@ -358,6 +391,17 @@ describe("the router's deployment", () => {
     expect(api.env.staging!.services).toEqual([{ binding: "ROUTER", service: router.env.staging!.name }]);
     expect(api.env.production!.services).toBeUndefined();
     expect((api.env.staging!.previews as Record<string, unknown>).services).toBeUndefined();
+  });
+
+  it("keeps the question out of the API's logs", () => {
+    const api = jsonc("wrangler.api.jsonc");
+    expect(api.observability).toEqual({ enabled: true, redact_query_string: true });
+    expect(api.env.staging!.observability).toBeUndefined();
+    expect(api.env.production!.observability).toEqual({ enabled: false });
+  });
+
+  it("lets a request exclude ferries", () => {
+    expect(text("router/Dockerfile")).toContain("--service-limits-allow-hard-exclusions true");
   });
 
   it("builds the image for the box the API covers", () => {

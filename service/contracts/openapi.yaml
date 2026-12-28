@@ -493,8 +493,9 @@ paths:
 
         `point` is `lat,lon` with four decimals each, both on the 0.0005
         degree grid (about 50 m): the client snaps a place to the grid before
-        asking, so no request carries a finer position. Nothing in a request
-        is stored or logged.
+        asking, and a point off the grid is refused. An answer stays in the
+        edge cache for a day under its question. Nothing else keeps a
+        question, and none is logged.
 
         Each mode gives the quickest and the slowest of the terminal's
         boarding points, as routed: no boarding walk, drop-off, parking or

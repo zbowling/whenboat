@@ -18,6 +18,7 @@ import {
   readRoute,
   ROUTER_BBOX,
   routeRequests,
+  terminalAccess,
   TRAVEL_MODES,
   type PointE4,
   type RouteRequest,
@@ -55,7 +56,9 @@ const km = (leg: TravelLeg | null | undefined) =>
 
 const look: string[] = [];
 console.log("km walk/bike/drive to the terminal, then from it, for each point with a walk");
-for (const [slug, access] of Object.entries(region.access)) {
+for (const slug of Object.keys(region.access)) {
+  const access = terminalAccess(region, slug);
+  if (!access || slug.includes("@")) continue;
   const gate = access.walk[0]?.e6;
   if (!gate) continue;
   const cells: string[] = [];

@@ -20,9 +20,9 @@ answer (the band, the allowances, the wording) is not specified.
   the terminal to the point.
 - `point` has exactly four decimals in each number, and both lie on a
   0.0005° grid: about 55 m north to south and 44 m east to west on the Bay.
-  The client snaps the place to the grid before asking, so no request holds
-  a finer position, and nearby places share one cached answer. A point off
-  the grid is a `400`.
+  The client snaps the place to the grid before asking, so a finer position
+  never leaves the device and nearby places share one cached answer. A point
+  off the grid is a `400`.
 - The point must lie inside the area the router holds (`ROUTER_BBOX` in
   [`query.ts`](../../service/src/lib/router/query.ts): the Bay from 37.2° to
   38.5° north and 122.75° to 121.6° west). Outside it the answer is
@@ -35,14 +35,15 @@ path among the terminal's points, in `seconds` and `meters`, or is `null`.
 
 - The terminal's points are the travel table's access points
   (`access` in [`sfbay.ts`](../../service/src/regions/sfbay.ts)). Walks go to
-  every gate. Drives go to the one drive point. Bikes go to the terminal's
+  every gate, of every operator that boards there. Drives go to the one drive point. Bikes go to the terminal's
   bike points where it names them, otherwise to the drive point, and to the
   walk gates only where no road reaches the terminal: gates sit on piers and
   ramps the router can't ride, and a bike is wheeled from the street.
 - The times are the router's own. Nothing is added: no walk from a gate's
   entrance to the boat, no drop-off or parking, no boarding line, no traffic.
   Drives are free-flow.
-- No path uses a ferry, and no point snaps onto a ferry line.
+- No path uses a ferry, and no point snaps onto a ferry line. Tiburon to
+  Angel Island is `null` in every mode.
 - A mode is `null` where the terminal has no point for it (driving to Angel
   Island), where no path exists, or where no road or path lies within 500 m
   of the point.
@@ -76,9 +77,10 @@ client ── GET /travel ──▶ whenboat-api ── ROUTER binding ──▶
   while the image is built. The container has no internet access and
   downloads nothing when it runs. A newer map means building the image again.
 
-Nothing a question holds is stored or logged by either Worker. An error
-logs only its message. The Cache API keeps answers by their URL, as it does
-for every route.
+The Cache API keeps an answer for a day under its URL, which holds the
+terminal, the direction and the point. Nothing else stores a question, and
+neither Worker logs one: an error logs only its message, and Workers Logs
+leave out query strings (`redact_query_string`).
 
 ## Checking the answers
 

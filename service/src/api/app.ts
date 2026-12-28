@@ -27,6 +27,7 @@ import {
   inBbox,
   parsePoint,
   ROUTER_BBOX,
+  terminalAccess,
   type RoutedTravel,
   type TravelDirection,
   type TravelQuestion,
@@ -756,7 +757,7 @@ function route(url: URL, d: Data): Route | null {
       throw badRequest("point must be lat,lon with four decimals each, on the 0.0005 degree grid (37.7955,-122.3935)");
     const bbox = ROUTER_BBOX[r.id];
     if (!deps.routeTravel || !bbox) throw notFound(`no travel times for region: ${r.id}`);
-    if (!r.access?.[terminal]) throw notFound(`no travel times for terminal: ${terminal}`);
+    if (!terminalAccess(r, terminal)) throw notFound(`no travel times for terminal: ${terminal}`);
     if (!inBbox(point, bbox)) throw new HttpError(404, "not_covered", "point is outside the area the router covers");
     const question = { region: r.id, terminal, direction, point } satisfies TravelQuestion;
     return {
