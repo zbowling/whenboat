@@ -1521,6 +1521,43 @@ repointed as picks; the widget's empty-state copy; the wording of
 `Remind me to leave` while standing at the terminal; deleting the
 `heads_up` channel; removing the commute-era path.
 
+## Both ends of the trip
+
+Spec: [docs/design/arrive-by.md](../design/arrive-by.md); rules:
+[docs/domain/arrive-by.md](../domain/arrive-by.md). WhenBoat's main screen on
+phones and tablets (`Variant.bothEnds`). Never in Woodstock, the widget, the
+tile, the shortcuts or the live countdown, which stay on the next boat: only
+`mainUiState` reads `UiInputs.ends`.
+
+| Piece | Where |
+|---|---|
+| What is stored: places, choices per terminal, minutes, the time | `trips/TripEnds.kt`, `trips/StoredEnds.kt`, in `TripStore`'s `trips.json` |
+| What is in use at each end, and the answer with it | `ui/Ends.kt` (`fromEnd`, `toEnd`, `leavingPlan`, `endsAnswer`) |
+| Writes | `ui/EndsController.kt` |
+| The rows above FROM and below TO, and their rail | `ui/EndsRoute.kt` |
+| The two sheets | `ui/EndsSheets.kt` |
+| The pin | `ui/PinScreen.kt` (the card and the keys), `ui/PinMap.kt` (the map) |
+| The connection | `ui/Online.kt` |
+
+- **Stored:** a file from before, or a damaged part, reads as nothing set, and
+  the rest of the file still loads. `Forget my trips` keeps places; Reset
+  erases them. The types print without names or coordinates.
+- **The travel table** loads when a place needs it or a sheet opens.
+- **The way back:** `MainEnds.untapped` is the answer with no boat tapped, and
+  `MainUiState.offersWayBack` is true once the tapped boat differs from it.
+- **The sheets:** `Leaving from` applies each tap. `Arrive by` is a draft until
+  `Done`, and survives a rotation. `Done` waits until the minutes are known.
+- **The pin map** is the Live boats 2D style in a dialog over the sheet, drawn
+  as a texture so it moves with its window. The pin is a Compose element placed
+  by the map's projection. With no connection one line takes the pin row's
+  place; when the map can't load, the same line takes the map's, and `Use this
+  pin` is off.
+- **`Where you are now`** with location off asks for it. Where Android won't ask
+  again, or the phone's location is off, the sheet with the steps opens.
+- **Tests:** `TripEndsTest`, `EndsScreenTest` (with the `ends_*` goldens) and
+  the `ends-*`, `leaving-from` and `arrive-by` scenes of the accessibility
+  audit.
+
 ## Commute setup
 
 The caption above the route comes from `:core directionCaption`:

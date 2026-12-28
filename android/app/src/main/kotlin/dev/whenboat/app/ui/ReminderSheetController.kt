@@ -361,7 +361,9 @@ class ReminderSheetController(
      * Too far from here there is no trip to start: the countdown would be to a boat the rider can't reach.
      */
     fun answerStart(main: MainUiState?): LiveStart? {
-        val primary = main?.answer?.takeUnless { it.atTerminal || it.tooFar }?.primary
+        // On my way follows the rider from where they are, not from a saved place.
+        val answer = main?.takeUnless { it.ends?.from is FromEnd.Place }?.answer
+        val primary = answer?.takeUnless { it.atTerminal || it.tooFar }?.primary
         val route = main?.route
         if (!Variant.onMyWay || primary == null || route == null) return null
         val from = route.from.id

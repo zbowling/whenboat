@@ -152,7 +152,7 @@ fun NameWithDirections(
     onTextLayout: (TextLayoutResult) -> Unit = {},
 ) {
     if (spot == null) {
-        StopName(name, modifier.then(textModifier), style, arrow, onTextLayout)
+        StopName(name, modifier.then(textModifier), style, arrow, onTextLayout = onTextLayout)
         return
     }
     val density = LocalDensity.current

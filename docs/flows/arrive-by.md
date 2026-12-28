@@ -33,7 +33,7 @@ day when it isn't today. [Rules](../domain/arrive-by.md#what-the-rider-sets).
 <!-- code -->
 - Web: `arriveByLabel`, `nextTimeOfDay` in [arrive.ts](../../web/src/lib/engine/arrive.ts)
 - Apple: `arriveByLabel`, `nextTimeOfDay` in [Arrive.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/Arrive.swift); `firstTime`, `step` in [TripEnds.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/TripEnds.swift)
-- Android: `arriveByLabel`, `nextTimeOfDay` in [Arrive.kt](../../android/core/src/main/kotlin/dev/whenboat/core/engine/Arrive.kt)
+- Android: `firstTime`, `step` in [TripEnds.kt](../../android/app/src/main/kotlin/dev/whenboat/app/trips/TripEnds.kt); `arriveByLabel`, `nextTimeOfDay` in [Arrive.kt](../../android/core/src/main/kotlin/dev/whenboat/core/engine/Arrive.kt)
 <!-- /code -->
 
 ### Time a place
@@ -45,7 +45,7 @@ terminal, in either direction. Without them the rider picks their own.
 <!-- code -->
 - Web: `placeMinutes` in [arrive.ts](../../web/src/lib/engine/arrive.ts)
 - Apple: `PinScreen` in [PinScreen.swift](../../apple/WhenBoat/Views/PinScreen.swift); `placeMinutes` in [Arrive.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/Arrive.swift); `minutes` in [ClockState+Ends.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/ClockState+Ends.swift)
-- Android: `placeMinutes` in [Arrive.kt](../../android/core/src/main/kotlin/dev/whenboat/core/engine/Arrive.kt)
+- Android: `placeTime` in [Ends.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/Ends.kt); `PinScreen` in [PinScreen.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/PinScreen.kt); `placeMinutes` in [Arrive.kt](../../android/core/src/main/kotlin/dev/whenboat/core/engine/Arrive.kt)
 <!-- /code -->
 
 ### Work out when each boat gets there
@@ -90,7 +90,7 @@ One reason, in a fixed order, and the soonest boat.
 <!-- code -->
 - Web: `computeArriving` in [arrive.ts](../../web/src/lib/engine/arrive.ts)
 - Apple: `whyNot` in [Arrive.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/Arrive.swift); `ArriveProblem` in [ArriveProblem.swift](../../apple/WhenBoatKit/Sources/WhenBoatUI/ArriveProblem.swift)
-- Android: `whyNot` in [Arrive.kt](../../android/core/src/main/kotlin/dev/whenboat/core/engine/Arrive.kt)
+- Android: `ArriveProblemLines` in [MainScreen.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/MainScreen.kt); `whyNot` in [Arrive.kt](../../android/core/src/main/kotlin/dev/whenboat/core/engine/Arrive.kt)
 <!-- /code -->
 
 ### List when each boat gets there
@@ -101,5 +101,5 @@ difference. [Rules](../domain/arrive-by.md#the-lines).
 <!-- code -->
 - Web: `computeArriving` in [arrive.ts](../../web/src/lib/engine/arrive.ts)
 - Apple: `arriving` in [Arrive.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/Arrive.swift); `rows` in [ClockState+Ends.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/ClockState+Ends.swift)
-- Android: `Arrive` in [Arrive.kt](../../android/core/src/main/kotlin/dev/whenboat/core/engine/Arrive.kt)
+- Android: `around` in [Ends.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/Ends.kt); `Arrive` in [Arrive.kt](../../android/core/src/main/kotlin/dev/whenboat/core/engine/Arrive.kt)
 <!-- /code -->
