@@ -463,6 +463,9 @@ Landing → Jack London Square`.
 
 ### Fixed
 
+- The 3D map could stop drawing and leave plain blue behind the names, until
+  the app was closed. It draws again within about half a second. On iPhone,
+  iPad, Mac and Android, in WhenBoat and Woodstock.
 - Tilting the 3D map until it looks straight down closed the app. On iPhone,
   iPad, Mac and Android, in WhenBoat and Woodstock.
 - On an iPhone Duo held open and upright, the top of `Next boat`, the map's
