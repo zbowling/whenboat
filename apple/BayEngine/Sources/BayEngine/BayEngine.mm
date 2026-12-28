@@ -14,7 +14,8 @@
 - (int)add:(BayShape *)shape ring:(BOOL)ring { return 0; }
 - (void)show:(int)land visible:(BOOL)visible {}
 - (void)place:(const BayCopy *)copies count:(int)count {}
-- (BOOL)draw:(BayFrame)frame { return NO; }
+- (BOOL)draw:(BayFrame)frame anyway:(BOOL)anyway { return NO; }
+- (void)finish {}
 - (NSData *)picture:(BayFrame)frame width:(int)width height:(int)height { return nil; }
 @end
 
@@ -210,7 +211,10 @@ struct Copy {
         if (!data) return nil;
         read[name] = data;
     }
-    Engine* engine = Engine::create(Engine::Backend::METAL);
+    // By default the engine stops the app when it gets no drawable. This drops the frame.
+    Engine::Config config;
+    config.metalDisablePanicOnDrawableFailure = true;
+    Engine* engine = Engine::Builder().backend(Engine::Backend::METAL).config(&config).build();
     return engine ? [[self alloc] initWithEngine:engine materials:read waves:waves side:side] : nil;
 }
 
@@ -467,16 +471,20 @@ struct Copy {
     if (last) _engine->destroy(last);
 }
 
-- (BOOL)draw:(BayFrame)f {
+- (BOOL)draw:(BayFrame)f anyway:(BOOL)anyway {
     if (!_chain) return NO;
     const CGSize size = _layer.drawableSize;
     if (size.width < 1 || size.height < 1) return NO;
     [self aim:f width:size.width height:size.height];
-    if (!_renderer->beginFrame(_chain)) return NO;
+    // False while the GPU is behind, and for good if it never reports an earlier frame as done: drawing drops that frame's fence.
+    const bool ready = _renderer->beginFrame(_chain);
+    if (!ready && !anyway) return NO;
     _renderer->render(_view);
     _renderer->endFrame();
-    return YES;
+    return ready;
 }
+
+- (void)finish { _engine->flushAndWait(1'000'000'000); }
 
 - (NSData *)picture:(BayFrame)f width:(int)width height:(int)height {
     SwapChain* paper = _engine->createSwapChain(uint32_t(width), uint32_t(height), SwapChain::CONFIG_READABLE);

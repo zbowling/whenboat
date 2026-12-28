@@ -19,7 +19,9 @@ import WhenBoatKit
     fileprivate func make(_ coordinator: Coordinator) -> BayLayerView {
         let view = BayLayerView(frame: .zero)
         view.onDraw = { @MainActor [weak coordinator] in coordinator?.draw(in: $0) ?? true }
-        #if os(macOS)
+        #if os(iOS)
+        view.onLeave = { @MainActor [renderer] in renderer.finish() }
+        #else
         view.onScroll = { @MainActor [weak coordinator] in coordinator?.scroll($0, in: $1) }
         #endif
         renderer.layer = view.metal
@@ -92,7 +94,11 @@ final class BayLayerView: UIView {
     override static var layerClass: AnyClass { CAMetalLayer.self }
     /// Draws a frame and returns whether that was the last one needed.
     fileprivate var onDraw: ((BayLayerView) -> Bool)?
+    /// Finishes the frames under way: iOS can refuse GPU work from an app that is off screen.
+    fileprivate var onLeave: (() -> Void)?
     private var link: CADisplayLink?
+    /// The app is off screen, and nothing is drawn until it is back.
+    private var away = false
 
     var metal: CAMetalLayer? { layer as? CAMetalLayer }
     /// Pixels a point.
@@ -105,11 +111,25 @@ final class BayLayerView: UIView {
         }
     }
 
-    fileprivate func redraw() { link?.isPaused = false }
+    fileprivate func redraw() { link?.isPaused = away }
+
+    @objc private func left() {
+        away = true
+        link?.isPaused = true
+        onLeave?()
+    }
+
+    @objc private func back() {
+        away = false
+        redraw()
+    }
 
     fileprivate func stop() {
         link?.invalidate()
         link = nil
+        for name in [UIScene.didEnterBackgroundNotification, UIScene.willEnterForegroundNotification] {
+            NotificationCenter.default.removeObserver(self, name: name, object: nil)
+        }
     }
 
     override func layoutSubviews() {
@@ -124,10 +144,16 @@ final class BayLayerView: UIView {
         stop()
         guard let window else { return }
         contentScaleFactor = window.screen.scale
+        let scene = window.windowScene
+        away = scene?.activationState == .background
+        let center = NotificationCenter.default
+        center.addObserver(self, selector: #selector(left), name: UIScene.didEnterBackgroundNotification, object: scene)
+        center.addObserver(self, selector: #selector(back), name: UIScene.willEnterForegroundNotification, object: scene)
         setNeedsLayout()
         let link = CADisplayLink(target: self, selector: #selector(step))
         link.preferredFrameRateRange = CAFrameRateRange(minimum: min(rate, 30), maximum: rate, preferred: rate)
         link.add(to: .main, forMode: .common)
+        link.isPaused = away
         self.link = link
     }
 

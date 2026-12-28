@@ -327,6 +327,12 @@ picked boat at its dock and a drag were looked at. The iPhone simulator can't co
 depths, so its shadows are a softer kind than a device's. A physical Android phone, an
 iPad, battery use and memory on a phone are not covered.
 
+A 3D map that stops drawing was checked on 2026-12-28 on iPhone 17 Pro Max and iPhone Duo
+simulators (iOS 27.2). A test library left out the GPU signal of one frame: without the
+fix the map stayed blank after a switch to 2D and back, and with it the map drew again.
+The simulator allows GPU work off screen, so what loses the signal on a phone is not
+covered. Android's rule is checked by `BayPatienceTest` only.
+
 On an iPhone Duo simulator (iOS 27.2), closed, half-open and open, the Bay
 fills the screen and is framed clear of the list, the status area and the
 tab bar at the side. Folding it from open to closed kept the picked boat

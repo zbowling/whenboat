@@ -16,6 +16,7 @@ import WhenBoatKit
     /// The land's layers and the boats' models, by their place in the engine's list.
     private var land: [(name: String, id: Int32)] = []
     private var fleet: [String: Int32] = [:]
+    private var patience = BayPatience()
     private var lit: (slot: Double, picked: MapLight, light: BayLight)?
 
     /// Makes the models ready and hands them to the GPU; nil when Filament can't draw here.
@@ -51,6 +52,9 @@ import WhenBoatKit
         set { engine.layer = newValue }
     }
 
+    /// Waits until the GPU has done every frame asked of it, for a second at most.
+    func finish() { engine.finish() }
+
     /// The hour's light, or the one the rider picked.
     func light(at date: Date, picked: MapLight) -> BayLight {
         let slot = (date.timeIntervalSince1970 / Self.hold).rounded(.down)
@@ -78,7 +82,11 @@ import WhenBoatKit
         frame.above = Float(0.75 * min(1, max(0, (6 - c.zoom) / 4)))
         frame.ripple = Float(ripple)
         frame.density = Float(density)
-        return engine.draw(frame)
+        let now = CACurrentMediaTime()
+        let anyway = patience.isOver(at: now)
+        let taken = engine.draw(frame, anyway: anyway)
+        patience.asked(at: now, taken: taken, anyway: anyway)
+        return taken
     }
 
     /// One picture away from the screen, of one boat with all of the land; nil when it can't be drawn.

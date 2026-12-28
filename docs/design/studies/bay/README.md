@@ -250,7 +250,11 @@ behind) repeat the web view's look and are compiled for both apps
 (`make materials`). The land is cut into 10 × 16 tiles when it loads, so only the
 ones in view are drawn. The view draws when something changes and rests
 otherwise: 60 frames a second under a hand or a moving camera, 30 while boats
-glide. Shadows cover a ball around the view that grows in steps, as on the web, so
+glide. While the GPU is behind, frames are skipped. After half a second of that,
+one is drawn anyway, at most twice a second: Filament waits for a fence from an
+earlier frame, and one that never signals would stop the map for good. On iPhone
+and iPad nothing is drawn while the app is off screen, and the frames under way
+finish first (for a second at most). Shadows cover a ball around the view that grows in steps, as on the web, so
 they hold still on the ground while the map turns, pans or zooms. Filament has no
 library for Intel Macs, which have the 2D map only.
 
@@ -265,7 +269,8 @@ library for Intel Macs, which have the 2D map only.
 | Models | `BayMesh` reads `WhenBoat/Resources/Bay/` | `BayMesh` reads `src/phone/assets/bay/` |
 | Drawing | `BayRenderer`, and `BayEngine` in `apple/BayEngine/` | `BayRenderer`, and `FilamentBay` in `src/phone/` |
 | Screen and gestures | `BayView` | `BayTable` |
-| Tests | `BayTests`, `LiveBoatsTests` | `BaySceneTest`, `BayHandsTest` |
+| Skipped frames | `BayPatience` in WhenBoatKit | `BayPatience` in `ui/bay/` |
+| Tests | `BayTests`, `BayPatienceTests`, `LiveBoatsTests` | `BaySceneTest`, `BayPatienceTest`, `BayHandsTest` |
 
 `BayTests` and `BaySceneTest` check the same numbers. A change to a size,
 limit or rule in `live-model.ts` belongs in both apps too.

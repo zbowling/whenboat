@@ -59,8 +59,10 @@ NS_SWIFT_UI_ACTOR @interface BayEngine : NSObject
 
 /// Where frames go from now on; nil for nowhere.
 @property (nonatomic, strong, nullable) CAMetalLayer *layer;
-/// Draws into the layer. False when the GPU is still busy: try again with the next frame.
-- (BOOL)draw:(BayFrame)frame;
+/// Draws into the layer. False when the GPU is still busy, and then the frame is drawn only if `anyway`.
+- (BOOL)draw:(BayFrame)frame anyway:(BOOL)anyway;
+/// Waits until the GPU has done everything asked of it, for a second at most.
+- (void)finish;
 /// One picture off screen, four bytes a pixel, or nil.
 - (nullable NSData *)picture:(BayFrame)frame width:(int)width height:(int)height;
 @end
