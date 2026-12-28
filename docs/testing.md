@@ -332,6 +332,17 @@ fills the screen and is framed clear of the list, the status area and the
 tab bar at the side. Folding it from open to closed kept the picked boat
 centred. Split screen on the Duo is not covered.
 
+The strip beside the clock was checked on 2026-12-27 on an iPhone Duo
+simulator (iOS 27.2), open and upright, in WhenBoat and Woodstock:
+`Next boat`, the 2D and 3D maps over a saved copy of the live feed, and
+Settings. Half-open and upright looks the same. `Next boat` was also checked
+in dark mode, at the largest standard and accessibility text sizes, and
+through a launch. `TopBandUITests` passed there. Folded, on its side,
+half-open on its side, on an iPhone 17 and on an iPad Pro 13-inch held
+upright, the layout matched the one without the strip. The first run leaves
+the strip empty. Display Zoom, Split View, an iPad on its side, VoiceOver and
+a physical Duo are not covered.
+
 Boat facts were checked on 2026-12-24 with a saved copy of the live feed and
 the fleet list added to it, on the 3D map: in WhenBoat on an iPhone 17
 simulator (iOS 27.2) in light, dark and an accessibility text size, and on an

@@ -99,10 +99,10 @@ struct TimetableView: View {
             Spacer()
             if showsClose, !scrollsTitle { done }
         }
-        .padding(.horizontal, WB.Metric.gutter)
-        .padding(.top, scrollsTitle ? 4 : showsClose ? 20 : band.isPresent ? 0 : 28)
+        .padding(.leading, WB.Metric.gutter)
         // Beside the clock, and the full-width lines start under it.
-        .padding(.trailing, scrollsTitle ? 0 : band.trailing)
+        .padding(.trailing, scrollsTitle ? WB.Metric.gutter : max(WB.Metric.gutter, band.trailing))
+        .padding(.top, scrollsTitle ? 4 : showsClose ? 20 : band.isPresent ? 0 : 28)
         .frame(minHeight: scrollsTitle ? 0 : band.height, alignment: .bottom)
         if let s = model.state {
             Text(verbatim: "\(s.from.label(labels, short: true)) → \(s.to.label(labels, short: true))")
