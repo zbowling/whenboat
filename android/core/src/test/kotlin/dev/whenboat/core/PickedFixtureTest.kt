@@ -3,10 +3,12 @@ package dev.whenboat.core
 import dev.whenboat.core.engine.AnswerText
 import dev.whenboat.core.engine.ClockFormat
 import dev.whenboat.core.engine.RailRole
+import dev.whenboat.core.engine.Spoken
 import dev.whenboat.core.engine.computeAnswer
 import dev.whenboat.core.engine.continuum
 import dev.whenboat.core.engine.nextTextChange
 import dev.whenboat.core.engine.parseInstant
+import dev.whenboat.core.engine.wayBack
 import dev.whenboat.core.model.DepartureBoard
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
@@ -43,10 +45,23 @@ class PickedFixtureTest(
         val plan = Fixtures.scenarioPlan(sc)
         val here = Fixtures.here(sc["here"])
         val now = parseInstant((c["now"] ?: sc["now"]).str!!)
-        val a = computeAnswer(board, now, plan, sc["deviceTimeZone"].str!!, clock, here = here, picked = c["picked"].str)
+
+        fun answer(picked: String?) = computeAnswer(board, now, plan, sc["deviceTimeZone"].str!!, clock, here = here, picked = picked)
+        val a = answer(c["picked"].str)
         // `like`: the scenario's own answer, as without the pick.
         val e = (c["expect"] ?: sc["expect"])!!.jsonObject
         val key = Fixtures.clockKey(clock)
+
+        fun said(o: JsonObject) = Spoken(o["text"].str!!, o["spoken"].str!!)
+        val base = answer(null)
+        val back = c["back"] as? JsonObject
+        assertEquals(back?.let { said(it[key]!!.jsonObject) }, wayBack(a, base, now, clock), "back")
+        if (back != null) assertEquals(back["sailingId"].str, base.primary?.sailingId, "back.sailingId")
+        if (clock == ClockFormat.H12) {
+            (c["backIn"] as? JsonObject)?.forEach { (lang, expected) ->
+                assertEquals(said(expected.jsonObject), wayBack(a, base, now, clock, lang), "back in $lang")
+            }
+        }
 
         assertEquals(e["picked"]?.jsonPrimitive?.boolean ?: false, a.picked, "picked")
         assertEquals(e["state"].str, a.state.wire(), "state")

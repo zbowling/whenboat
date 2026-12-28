@@ -1198,6 +1198,33 @@ export function departedRow(board: DepartureBoard, now: number, clock: Clock, la
 }
 
 /**
+ * `Show 5:20 ferry`: the panel's link to the boat `base` (the answer without
+ * the rider's pick) is about, while `shown` is about another one. It says
+ * today's when the shown boat leaves on another day. Null when there is no
+ * other boat to leave for.
+ * Flow: docs/flows/answer.md#go-back-from-a-picked-boat
+ */
+export function wayBack(
+  shown: Answer,
+  base: Answer,
+  { now, clock, lang = "en" }: { now: number; clock: Clock; lang?: Lang },
+): { sailingId: string; text: string; spoken: string } | null {
+  const [from, to] = [shown.primary, base.primary];
+  if (!from || !to || from.sailingId === to.sailingId) return null;
+  if (base.state !== "leave" && base.state !== "leaveNow" && base.state !== "untimed") return null;
+  const tz = base.timeZone;
+  const today = localDate(now, tz);
+  const departure = parseInstant(to.sailing.scheduledDeparture);
+  const otherDay = localDate(parseInstant(from.sailing.scheduledDeparture), tz) !== today;
+  const key = otherDay && localDate(departure, tz) === today ? "answer.showToday" : "answer.show";
+  return {
+    sailingId: to.sailingId,
+    text: tr(lang, key, { time: clockTime(departure, tz, clock) }),
+    spoken: tr(lang, key, { time: fullTime(departure, tz, clock, lang) }),
+  };
+}
+
+/**
  * `Next: Mon 7:00 AM ferry · leave by 6:40 AM` — a sailing on another day.
  * Labelled by the day it departs (not its service date), with the day period
  * in 12-hour time, and the leave-by day when that differs from the departure day.

@@ -81,6 +81,19 @@ row. [Rules](../domain/leave-time.md#a-picked-sailing).
 - Android: `canShow` in [MainModel.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/MainModel.kt)
 <!-- /code -->
 
+### Go back from a picked boat
+
+The panel links to the boat the answer would choose without the pick, by its
+time: `Show 5:20 ferry`. There is no link when that answer has no boat to
+leave for today, or is about the same boat.
+[Rules](../domain/leave-time.md#a-picked-sailing).
+
+<!-- code -->
+- Web: `wayBack` in [answer.ts](../../web/src/lib/engine/answer.ts)
+- Apple: `wayBack` in [WayBack.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/WayBack.swift)
+- Android: `wayBack` in [Answer.kt](../../android/core/src/main/kotlin/dev/whenboat/core/engine/Answer.kt)
+<!-- /code -->
+
 ### The boat of a leave alert
 
 Once a leave alert has sounded, its boat stays in the panel past its leave

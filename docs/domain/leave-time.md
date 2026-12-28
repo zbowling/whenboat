@@ -104,16 +104,20 @@ The screens share these rules:
   one that is cancelled or has left, and every boat when the answer is
   `tooFar`. The row is plain text, never a disabled button.
 - **The boat of a leave alert.** Once a leave alert has sounded, its boat is
-  the panel's as if picked, for its own trip, until the boat leaves. `Next
-  ferry` ends that, and a tap on the alert brings it back on iPhone, iPad, Mac
+  the panel's as if picked, for its own trip, until the boat leaves. `Show
+  6:05 ferry` ends that, and a tap on the alert brings it back on iPhone, iPad, Mac
   and the web board. A pick of another boat goes before it. Time away from the
   app doesn't end it. Where the panel has `On my way`, it is for that boat.
 - A row never opens a reminder. `Remind me to leave` in the panel does. A
   row with a reminder set shows its bell and keeps the same tap. The panel
   edits that reminder, and so does Settings on iPhone, iPad and Mac, or the
   line under the answer on the web board. Android's Settings only removes it.
-- Under a pick the panel offers `Next ferry` (heard `Back to the next
-  ferry`). `Remind me to
+- Under a pick the panel offers the boat the answer would choose without it,
+  by its time: `Show 5:20 ferry`, heard `Show 5:20 PM ferry`. That boat can be
+  earlier or later than the picked one. It is `Show today's 5:20 ferry` when
+  the picked boat leaves on another day. There is no link when the answer
+  without the pick has no boat to leave for today, or is about the same one
+  (`Leave now · Might make the 9:36 ferry` on the last boat). `Remind me to
   leave` is for the picked boat, and goes once its leave time has passed.
 - Changing how you get there keeps the pick. Changing the trip or its
   direction ends it, and so does five minutes away from the app. It is

@@ -31,7 +31,7 @@ data class MainActions(
     /** A tapped row's boat is in the panel, which hasn't been brought into view yet; [onPanelInView] once it has. */
     val panelAsked: Boolean = false,
     val onPanelInView: () -> Unit = {},
-    /** `Back to the next ferry` under a picked boat. */
+    /** `Show 5:20 ferry` under a picked boat. */
     val onBackToNext: () -> Unit = {},
     /** The panel's likely boat ([MainUiState.boat]): Live boats, on that boat. */
     val onBoat: (BoatLabel) -> Unit = {},

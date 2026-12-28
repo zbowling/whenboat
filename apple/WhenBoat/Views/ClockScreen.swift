@@ -235,6 +235,7 @@ struct ClockPanel: View {
     var body: some View {
         let s = state
         let track = trackInput(s)
+        let back = wayBack(s)
         Group {
             // Woodstock (a fixed pair) is quiet on a day with no trips; WhenBoat offers the next boat's every day.
             let remind = s.answer.offersReminder(quiet: model.config.fixedPair != nil)
@@ -242,7 +243,7 @@ struct ClockPanel: View {
                 AnswerPanel(answer: s.answer, style: s.style, lang: s.lang, narrow: narrow, track: track) {
                     PanelBoat(state: s)
                     let links = PanelLinks(
-                        remind: s.answer.isPastLeaveTime ? nil : remindAction(s, p.sailing), back: s.answer.picked ? backToNext : nil)
+                        remind: s.answer.isPastLeaveTime ? nil : remindAction(s, p.sailing), back: back.map(backLink))
                     #if os(iOS) && !WOODSTOCK
                     ClockActions(state: s, reminder: links).padding(.top, 4)
                     #else
@@ -255,7 +256,7 @@ struct ClockPanel: View {
                     }
                     #endif
                 }
-            } else if s.answer.picked || (!inPopover && model.panelBoat(s) != nil) || !model.lockScreenTrips.isEmpty
+            } else if back != nil || (!inPopover && model.panelBoat(s) != nil) || !model.lockScreenTrips.isEmpty
                 || !model.lockScreenCountdowns.isEmpty
             {
                 // No leave time to be reminded of (at the terminal, no more boats), but a boat to find,
@@ -265,7 +266,7 @@ struct ClockPanel: View {
                     #if os(iOS) && !WOODSTOCK
                     ClockActions(state: s, reminder: EmptyView?.none)
                     #endif
-                    if s.answer.picked { backToNext.padding(.top, 4) }
+                    if let back { backLink(back).padding(.top, 4) }
                 }
             } else {
                 AnswerPanel(answer: s.answer, style: s.style, lang: s.lang, narrow: narrow, footSpacing: waveGap, track: track)
@@ -312,18 +313,21 @@ struct ClockPanel: View {
         return TrackMotionContext(waveMotion: model.settings.waveMotion, visible: showing && !covered, still: AppModel.stillTrack)
     }
 
-    /// With a boat picked from the rows: the next boat again.
-    private var backToNext: some View {
+    /// `Show 5:20 ferry`: from a boat the rider picked, or a sounded alert's, to the one the answer would choose.
+    /// None when there is no other boat to leave for.
+    private func wayBack(_ s: ClockState) -> Said? {
+        guard s.answer.picked, let next = model.state else { return nil }
+        return Engine.wayBack(from: s.answer, to: next.answer, now: model.now, style: s.style, lang: s.lang)
+    }
+
+    private func backLink(_ back: Said) -> some View {
         Button {
             model.showBoat(nil)
         } label: {
-            HStack(alignment: .firstTextBaseline, spacing: 10) {
-                Image(systemName: "arrow.uturn.backward").accessibilityHidden(true)
-                Text("Next ferry").fixedSize(horizontal: false, vertical: true)
-            }
+            Text(verbatim: back.text).fixedSize(horizontal: false, vertical: true)
         }
         .buttonStyle(WBLinkButtonStyle(font: .wbAction))
-        .accessibilityLabel("Back to the next ferry")
+        .accessibilityLabel(Text(verbatim: back.spoken))
         .accessibilityIdentifier("back-to-next")
     }
 

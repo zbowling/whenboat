@@ -101,7 +101,7 @@ test("a row still shows its own boat, with when it gets there", async ({ page })
   await rows(page).first().click();
   await expect(detail(page)).toContainText("5:20 ferry");
   await expect(page.locator("#there > [aria-hidden]")).toHaveText("There about 5:55 · 1 hr 5 min early");
-  await page.getByRole("button", { name: "Arrive by 7:00 PM", exact: true }).click();
+  await page.getByRole("button", { name: "Show 6:05 PM ferry" }).click();
   await expect(detail(page)).toContainText("6:05 ferry");
 });
 

@@ -26,6 +26,7 @@ import dev.whenboat.core.engine.RailCaption
 import dev.whenboat.core.engine.ReminderSound
 import dev.whenboat.core.engine.RowKind
 import dev.whenboat.core.engine.RowStatus
+import dev.whenboat.core.engine.Spoken
 import dev.whenboat.core.engine.TableCells
 import dev.whenboat.core.engine.Track
 import dev.whenboat.core.engine.TravelMode
@@ -50,6 +51,7 @@ import dev.whenboat.core.engine.tableDay
 import dev.whenboat.core.engine.tr
 import dev.whenboat.core.engine.track
 import dev.whenboat.core.engine.vehicle
+import dev.whenboat.core.engine.wayBack
 import dev.whenboat.core.model.DepartureBoard
 import dev.whenboat.core.model.Sailing
 import java.time.Duration
@@ -174,6 +176,8 @@ data class MainUiState(
      * countdown read it, so looking at a later boat changes none of them.
      */
     val nextAnswer: Answer? = answer,
+    /** `Show 5:20 ferry`, from a picked boat to [nextAnswer]'s; null when there is no other boat to leave for. */
+    val back: Spoken? = null,
     /** The sailings a tap shows in the panel: every catchable one, the one already there included. */
     val showable: Set<String> = emptySet(),
     /** The answer's headline split into lead + number + unit, or null for a one-line headline. */
@@ -746,6 +750,7 @@ fun mainUiState(
         caption = caption(route, inputs.clock, board.timeZone, inputs.lang),
         answer = answer,
         nextAnswer = nextAnswer,
+        back = if (answer.picked) wayBack(answer, nextAnswer, now, inputs.clock, inputs.lang) else null,
         showable = showable(answer),
         countdown = countdown(answer.text.headline, inputs.lang, departs = answer.state == AnswerState.Untimed),
         reminderAt =
