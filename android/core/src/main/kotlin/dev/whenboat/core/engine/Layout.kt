@@ -16,7 +16,9 @@ data class LayoutCountdown(
 )
 
 private val COUNTDOWN_KEYS =
-    listOf("answer.leaveIn", "answer.leavePlaceIn", "answer.leaveElsewhereIn").flatMap { key -> listOf("HrMin", "Hr", "Min").map { key + it } }
+    listOf("answer.leaveIn", "answer.leavePlaceIn", "answer.leaveElsewhereIn").flatMap { key ->
+        listOf("HrMin", "Hr", "Min").map { key + it }
+    }
 private val DEPARTS_KEYS = listOf("gate.departsInHrMin", "gate.departsInHr", "gate.departsInMin")
 
 // Both braces escaped: Android's ICU regex rejects a bare `}` (the JVM accepts it), and the app crashed at launch.
@@ -49,7 +51,8 @@ private fun matchCountdown(
     if (first <= 0) return null
     val words = headline.split(" ")
     val tail = shape.drop(first).chunked(2)
-    if (words.size < shape.size || tail.any { it.size != 2 || !PLACEHOLDER.matches(it[0]) || PLACEHOLDER.matches(it[1]) }) return null
+    val pairs = tail.all { it.size == 2 && PLACEHOLDER.matches(it[0]) && !PLACEHOLDER.matches(it[1]) }
+    if (words.size < shape.size || !pairs) return null
     val lead = words.dropLast(shape.size - first)
     val figures = words.drop(lead.size).chunked(2).map { (n, u) -> LayoutFigure(n, u) }
     val same = leadMatches(lead, shape.take(first)) && figures.map { it.unit } == tail.map { it[1] }
