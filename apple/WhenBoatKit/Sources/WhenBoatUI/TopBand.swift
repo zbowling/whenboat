@@ -96,14 +96,15 @@ private struct FillsTopBand: ViewModifier {
     }
 }
 
-/// The two-column screen's masthead: level with the clock in the strip, else 16 pt down.
+/// A screen's masthead: level with the clock in the strip, else this far down.
 public struct MastheadTop: ViewModifier {
     @Environment(\.topBand) private var band
+    let otherwise: CGFloat
 
-    public init() {}
+    public init(otherwise: CGFloat = 16) { self.otherwise = otherwise }
 
     public func body(content: Content) -> some View {
-        content.padding(.top, band.isPresent ? band.lineTop : 16)
+        content.padding(.top, band.isPresent ? band.lineTop : otherwise)
     }
 }
 

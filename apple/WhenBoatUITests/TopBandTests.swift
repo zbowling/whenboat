@@ -14,6 +14,13 @@ final class TopBandUITests: XCTestCase {
         try beside(app.staticTexts["Timetable"].firstMatch, window)
     }
 
+    func testTheFirstRunIsBesideTheClock() throws {
+        for stage in ["ask", "fallback"] {
+            let (app, window) = try open(["-WBDemo", "YES", "-WBDemoFresh", "YES"], setup: stage)
+            try beside(app.staticTexts["WhenBoat"].firstMatch, window)
+        }
+    }
+
     /// The map has buttons only with positions to show, so this needs a live feed, as `LiveBoatsTests` does.
     func testTheMapButtonsAreBesideTheClockAndTakeATap() throws {
         guard ProcessInfo.processInfo.environment["WB_LIVE"] == "1" else { throw XCTSkip("needs a live feed") }
@@ -26,9 +33,9 @@ final class TopBandUITests: XCTestCase {
         try beside(flat, window)
     }
 
-    private func open(_ extra: [String]) throws -> (XCUIApplication, XCUIElement) {
+    private func open(_ extra: [String], setup: String = "done") throws -> (XCUIApplication, XCUIElement) {
         let app = XCUIApplication()
-        app.launchArguments = ["-WBSetup", "done"] + extra
+        app.launchArguments = ["-WBSetup", setup] + extra
         app.launch()
         let window = app.windows.firstMatch
         XCTAssertTrue(window.waitForExistence(timeout: 10))

@@ -706,8 +706,8 @@ areas iOS 27.1 reports (`reservedRegions(kind: .occlusion)`) and is `.none`
 unless they leave the leading half of the top edge free. iOS reports them up to
 a second after a launch, and the insets at once. Until then a phone 600 pt wide
 or more with a tall top inset is taken to have the strip, so the first line
-doesn't jump. The two-column screen's masthead and Live boats' map buttons
-sit level with the clock (`lineTop`). `Timetable` ends where the status area
+doesn't jump. The masthead of the two-column screen and of the first run, and
+Live boats' map buttons, sit level with the clock (`lineTop`). `Timetable` ends where the status area
 does, and the full-width lines start under it. At accessibility text sizes the
 timetable starts under the status area. Settings has a system bar.
 
