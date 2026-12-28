@@ -1,5 +1,8 @@
 # Getting there on the main screen (the mode row)
 
+> The row shows once the rider has said where they leave from. With location off
+> and no time set, one blue line takes its place: [arrive-by.md](arrive-by.md).
+
 > **Built on all three platforms** (Apple iPhone and iPad, Android, the
 > web board; WhenBoat and Woodstock; in every language): [platforms/apple.md](../platforms/apple.md),
 > [platforms/android.md](../platforms/android.md),
