@@ -1,0 +1,337 @@
+// The boat that gets a rider somewhere by a time they set
+// (docs/domain/arrive-by.md). Pure: the board, the plan and the time in, the
+// answer about that boat and the lines beside it out. Pinned by
+// service/fixtures/arrive/cases.json; Swift and Kotlin implement the same
+// rules.
+
+import { computeAnswer, evaluateBoard, type Evaluated } from "./answer";
+import { type Lang, said, tr, vehicle } from "./i18n";
+import { pacedMinutes } from "./pace";
+import { addDays, clockTime, dayKind, dayLabel, fullTime, localDate, parseInstant, zonedInstant } from "./time";
+import { type OffReason, TRAVEL_LIMITS, travelBandDetail, type TravelMode, type TravelTable } from "./travel";
+import type { Answer, Clock } from "./types";
+
+export const ARRIVE = {
+  /** Fewer minutes to spare than this is `tight`. */
+  spareMinutes: 5,
+  /** A day of boats starts at this hour, so last night's never count for this morning. */
+  dayStartHour: 3,
+  /** A ride from the ferry: the wait to be picked up. */
+  pickupMinutes: 5,
+  /** How exactly a pin places a door. */
+  pinAccuracyMeters: 10,
+} as const;
+
+/** The time a rider set. In memory and on this device only. */
+export interface ArriveBy {
+  /** Epoch ms: when they want to be there. */
+  at: number;
+  /** Epoch ms: when they set it. */
+  setAt: number;
+  /** From the ferry to where they're going; 0 for the terminal itself. */
+  afterMinutes: number;
+}
+
+export interface Said {
+  text: string;
+  spoken: string;
+}
+
+export type ArriveKind = "early" | "tight" | "late";
+export type ArriveReason = "left" | "tooLate" | "noBoat" | "mayNotRun" | "noTimetable";
+
+export interface ArriveRow {
+  sailingId: string;
+  kind: ArriveKind;
+  /** `6:42` */
+  time: string;
+  /** `18 min early` */
+  diff: string;
+  /** `There about 6:42 PM, 18 minutes early` */
+  spoken: string;
+}
+
+export interface Arrive {
+  /** `Arrive by 9:00` */
+  by: Said;
+  /** `none`: no boat to talk about, so the answer is the one without a time. */
+  kind: ArriveKind | "none";
+  /** Why no boat gets there in time; null when one does. */
+  reason: ArriveReason | null;
+  sailingId: string | null;
+  /** Epoch ms. */
+  thereAt: number | null;
+  /** `There about 8:52 · 8 min early` */
+  there: Said | null;
+  /** `Miss it and you're there about 9:17`; null when no later boat that day has an arrival time. */
+  next: Said | null;
+  /** Shown when no boat gets there in time. */
+  problem: { title: Said; aboard: Said | null; soonest: Said | null } | null;
+  /** The boats of that day still in port that the rider can take, in board order. */
+  rows: ArriveRow[];
+}
+
+type AnswerArgs = Parameters<typeof computeAnswer>[0];
+
+interface Candidate {
+  e: Evaluated;
+  /** Epoch ms, on a whole minute, rounded up. */
+  there: number;
+  /** Whole minutes before (or, negative, after) the time they set. */
+  spare: number;
+}
+
+const MINUTE = 60_000;
+
+/**
+ * When a boat gets the rider there: the timetable's arrival, later by a fresh
+ * delay, plus the minutes after the ferry. Null without a timetable arrival.
+ * Flow: docs/flows/arrive-by.md#work-out-when-each-boat-gets-there
+ */
+function thereAt(e: Evaluated, afterMinutes: number): number | null {
+  if (e.sailing.scheduledArrival === null) return null;
+  const delay = e.estimate === "fresh" ? Math.max(0, e.predicted! - e.scheduled) : 0;
+  const there = parseInstant(e.sailing.scheduledArrival) + delay + afterMinutes * MINUTE;
+  return Math.ceil(there / MINUTE) * MINUTE;
+}
+
+const kindOf = (spare: number): ArriveKind => (spare < 0 ? "late" : spare < ARRIVE.spareMinutes ? "tight" : "early");
+
+/** The boats that count for a time: those leaving in the 24 hours from 3:00 AM before it. */
+function boatDay(at: number, timeZone: string): { start: number; end: number } {
+  const date = localDate(at, timeZone);
+  const first = zonedInstant(date, ARRIVE.dayStartHour, 0, timeZone);
+  const day = first <= at ? date : addDays(date, -1);
+  return {
+    start: zonedInstant(day, ARRIVE.dayStartHour, 0, timeZone),
+    end: zonedInstant(addDays(day, 1), ARRIVE.dayStartHour, 0, timeZone),
+  };
+}
+
+/** `8 min`, `1 hr 3 min`; heard `8 minutes`. */
+function lengthOf(minutes: number, lang: Lang, spoken: boolean): string {
+  const k = spoken ? "arrive.spoken." : "arrive.";
+  const h = Math.floor(minutes / 60);
+  const m = minutes % 60;
+  if (h === 0) return tr(lang, `${k}min`, { n: m });
+  return m === 0 ? tr(lang, `${k}hr`, { h }) : tr(lang, `${k}hrMin`, { h, m });
+}
+
+/** `18 min early`, `3 min early, tight`, `just on time`, `17 min late`. */
+function diffOf(spare: number, lang: Lang, spoken: boolean): string {
+  if (spare === 0) return tr(lang, "arrive.onTime");
+  const length = lengthOf(Math.abs(spare), lang, spoken);
+  if (spare < 0) return tr(lang, "arrive.late", { length });
+  const diff = tr(lang, "arrive.early", { length });
+  return spare < ARRIVE.spareMinutes ? tr(lang, "arrive.tight", { diff }) : diff;
+}
+
+/**
+ * `Arrive by 9:00`, `Arrive by 8:00 tomorrow`.
+ * Flow: docs/flows/arrive-by.md#set-the-time
+ */
+export function arriveByLabel(at: number, now: number, timeZone: string, clock: Clock, lang: Lang = "en"): Said {
+  const today = localDate(now, timeZone);
+  const date = localDate(at, timeZone);
+  const words = (time: string) =>
+    dayKind(date, today) === "today"
+      ? tr(lang, "arrive.by", { time })
+      : tr(lang, "arrive.byDay", { time, day: dayLabel(date, today, lang) });
+  return { text: words(clockTime(at, timeZone, clock)), spoken: words(fullTime(at, timeZone, clock, lang)) };
+}
+
+/**
+ * The next time the terminal's clock reads `hour:minute`, after `now`: what a
+ * rider means by a time with no date.
+ * Flow: docs/flows/arrive-by.md#set-the-time
+ */
+export function nextTimeOfDay(hour: number, minute: number, now: number, timeZone: string): number {
+  const today = localDate(now, timeZone);
+  const at = zonedInstant(today, hour, minute, timeZone);
+  return at > now ? at : zonedInstant(addDays(today, 1), hour, minute, timeZone);
+}
+
+/**
+ * The answer about the boat that gets the rider there by `arriveBy.at`, and
+ * the lines beside it. Once that time comes `arrive` is null and the answer
+ * is computeAnswer's own. `picked` is a boat the rider tapped: the answer
+ * stays about it, and the lines say when it gets them there.
+ */
+export function computeArriving(args: AnswerArgs & { arriveBy: ArriveBy }): { answer: Answer; arrive: Arrive | null } {
+  const { arriveBy, ...rest } = args;
+  const { board, now, plan, clock } = rest;
+  const lang = rest.lang ?? "en";
+  const tz = board.timeZone;
+  const base = computeAnswer({ ...rest, picked: null });
+  if (arriveBy.at <= now) return { answer: rest.picked ? computeAnswer(rest) : base, arrive: null };
+
+  const day = boatDay(arriveBy.at, tz);
+  const boats: Candidate[] = evaluateBoard(board, now, plan, rest.here ?? null).flatMap((e) => {
+    const there = thereAt(e, arriveBy.afterMinutes);
+    return there === null || e.scheduled < day.start || e.scheduled >= day.end
+      ? []
+      : [{ e, there, spare: Math.floor((arriveBy.at - there) / MINUTE) }];
+  });
+  const usable = boats.filter((b) => b.e.usable);
+  const cannot = new Set(base.rows.filter((r) => r.reach === "cannot").map((r) => r.sailingId));
+  const catchable = usable.filter((b) => b.e.leaveBy >= now);
+  // Past its leave time, still in port, and not known to be out of reach.
+  const might = usable.filter((b) => b.e.leaveBy < now && b.e.retainUntil > now && !cannot.has(b.e.sailing.id));
+
+  const latest = (list: Candidate[]): Candidate | null =>
+    list.reduce<Candidate | null>(
+      (best, b) =>
+        best === null ||
+        b.e.effectiveDeparture > best.e.effectiveDeparture ||
+        (b.e.effectiveDeparture === best.e.effectiveDeparture && b.there < best.there)
+          ? b
+          : best,
+      null,
+    );
+  // Flow: docs/flows/arrive-by.md#choose-the-boat-for-the-time
+  const inTime =
+    latest(catchable.filter((b) => b.spare >= ARRIVE.spareMinutes)) ??
+    latest(catchable.filter((b) => b.spare >= 0)) ??
+    latest(might.filter((b) => b.spare >= 0));
+  const soonest = catchable.reduce<Candidate | null>(
+    (best, b) => (best === null || b.there < best.there ? b : best),
+    null,
+  );
+  const chosen = inTime ?? soonest;
+
+  const tapped = rest.picked ? computeAnswer(rest) : null;
+  const keepsTap = tapped !== null && tapped.primary?.sailingId === rest.picked;
+  const answer = keepsTap ? tapped : chosen ? computeAnswer({ ...rest, picked: chosen.e.sailing.id }) : base;
+  const subject = keepsTap ? (boats.find((b) => b.e.sailing.id === rest.picked) ?? null) : chosen;
+
+  // Flow: docs/flows/arrive-by.md#say-when-it-cant-be-done
+  let reason: ArriveReason | null = null;
+  /** The boat that left, which the rider may be on. */
+  let gone: Candidate | null = null;
+  if (!inTime) {
+    const made = usable.filter((b) => b.spare >= 0);
+    const last = latest(made);
+    const status = board.dates.find((d) => d.date === localDate(day.start, tz))?.status ?? "unknown";
+    if (boats.some((b) => b.e.sailing.suspension && b.spare >= 0 && b.e.retainUntil > now)) reason = "mayNotRun";
+    else if (last && last.e.retainUntil <= now && last.e.scheduled >= arriveBy.setAt) {
+      reason = "left";
+      gone = last;
+    } else if (last) reason = "tooLate";
+    else reason = !chosen && (status === "notCovered" || status === "unknown") ? "noTimetable" : "noBoat";
+  }
+
+  // Flow: docs/flows/arrive-by.md#word-the-lines
+  /** A line on screen, and as it is heard: times with their day period, ` · ` as a comma. */
+  const both = (words: (t: (ms: number) => string, spoken: boolean) => string): Said => ({
+    text: words((ms) => clockTime(ms, tz, clock), false),
+    spoken: said(
+      lang,
+      words((ms) => fullTime(ms, tz, clock, lang), true),
+    ),
+  });
+  const there = (b: Candidate) =>
+    both((t, spoken) => tr(lang, "arrive.there", { time: t(b.there), diff: diffOf(b.spare, lang, spoken) }));
+
+  const nextId = answer.next?.sailingId;
+  const after = subject && nextId ? (boats.find((b) => b.e.sailing.id === nextId) ?? null) : null;
+  let next: Said | null = null;
+  if (subject && after) {
+    const kind = kindOf(after.spare);
+    next = both((t) =>
+      subject.spare >= 0 && kind === "late"
+        ? tr(lang, "arrive.miss", { time: t(after.there) })
+        : kind === "tight"
+          ? tr(lang, "arrive.nextTight", {
+              ferry: vehicle(lang, "ferry", "theTimeStart", t(after.e.scheduled)),
+              time: t(after.there),
+            })
+          : tr(lang, "arrive.then", {
+              ferry: vehicle(lang, "ferry", "theTime", t(after.e.scheduled)),
+              time: t(after.there),
+            }),
+    );
+  }
+
+  return {
+    answer,
+    arrive: {
+      by: arriveByLabel(arriveBy.at, now, tz, clock, lang),
+      kind: subject ? kindOf(subject.spare) : "none",
+      reason,
+      sailingId: subject?.e.sailing.id ?? null,
+      thereAt: subject?.there ?? null,
+      there: subject && there(subject),
+      next,
+      problem: reason && {
+        title: both((t) => tr(lang, `arrive.${reason}`, { time: t(arriveBy.at) })),
+        aboard: gone && both((t) => tr(lang, "arrive.aboard", { time: t(gone.there) })),
+        soonest:
+          soonest &&
+          both((t, spoken) =>
+            tr(lang, "arrive.soonest", { time: t(soonest.there), diff: diffOf(soonest.spare, lang, spoken) }),
+          ),
+      },
+      // Flow: docs/flows/arrive-by.md#list-when-each-boat-gets-there
+      rows: usable
+        .filter((b) => b.e.retainUntil > now && !cannot.has(b.e.sailing.id))
+        .map((b) => ({
+          sailingId: b.e.sailing.id,
+          kind: kindOf(b.spare),
+          time: clockTime(b.there, tz, clock),
+          diff: diffOf(b.spare, lang, false),
+          spoken: there(b).spoken,
+        })),
+    },
+  };
+}
+
+/**
+ * Minutes between a place the rider set and a terminal, from the travel table
+ * alone: `to` the ferry, or `after` it. The table is built toward the
+ * terminal and reads the same both ways. A drive after the ferry is a ride,
+ * so it has a wait to be picked up instead of parking.
+ * Flow: docs/flows/arrive-by.md#time-a-place
+ */
+export function placeMinutes(args: {
+  table: TravelTable | null;
+  terminal: string;
+  mode: string;
+  /** `[latE6, lonE6]` */
+  point: readonly [number, number];
+  leg: "to" | "after";
+  pace: string;
+  /** The rider's own parking minutes, or null for the table's. */
+  parking: number | null;
+}): { minutes: number; off: null } | { minutes: null; off: OffReason } {
+  const { table, terminal, mode, point, leg, pace } = args;
+  const ride = leg === "after" && mode === "drive";
+  const { lookup, detail } = travelBandDetail({
+    table,
+    terminal,
+    mode,
+    fix: {
+      latE6: point[0],
+      lonE6: point[1],
+      accuracyMeters: ARRIVE.pinAccuracyMeters,
+      speedMps: null,
+      observedAt: 0,
+      injected: false,
+    },
+    now: 0,
+    parking: ride ? 0 : args.parking,
+    previous: null,
+  });
+  if (!lookup.band || !detail) return { minutes: null, off: lookup.off ?? "noTable" };
+  // A pin doesn't move, so it needs no allowance for an old fix.
+  let change = -TRAVEL_LIMITS[mode as TravelMode].agePadMinutes;
+  if (ride) change += ARRIVE.pickupMinutes - table!.terminals[terminal]!.approachDelayMinutes;
+  const minutes = pacedMinutes(
+    { hiMinutes: lookup.band.hiMinutes + change, floorMinutes: detail.floorMinutes + change },
+    pace,
+  );
+  return { minutes: Math.max(1, minutes), off: null };
+}
+
+/** The instant the setting ends, or null when it isn't ahead: one more time the screen changes at. */
+export const arriveEnds = (arriveBy: ArriveBy | null, now: number): number | null =>
+  arriveBy && arriveBy.at > now ? arriveBy.at : null;

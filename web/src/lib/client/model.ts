@@ -514,7 +514,7 @@ export function statusLine(
 
 /**
  * How the engine's headline is laid out in the answer panel, without changing
- * a word of it: `Leave here in` / `Leave at` (at the terminal, `Departs in` /
+ * a word of it: `Leave here in` / `Leave Home in` / `Leave at` (at the terminal, `Departs in` /
  * `Departs at`) becomes the small blue lead and the
  * rest the big figure ("12 min", "1 hr 15 min", "6:50"); any other headline
  * ("Leave now", "No more boats today", "Timetable expired") is one line.
@@ -523,10 +523,15 @@ export function headlineLayout(
   s: string,
   lang: Lang = "en",
 ): { lead: string | null; figure: string | null; line: string | null } {
-  // English names its leads; another language's lead is the words before the
-  // first number (`Sal de aquí en` / `12 min`), and a headline that starts with its
+  // A countdown ends in its numbers and units, whatever the place before them
+  // is called (`Leave 5th Ave in 12 min`).
+  const countdown = (
+    lang === "en" ? /^(Leave .+? in) (\d+ \D\S*(?: \d+ \D\S*)?)$/ : /^(\D.*?) (\d+ \D\S*(?: \d+ \D\S*)?)$/
+  ).exec(s);
+  // English names its other leads; another language's lead is the words before the
+  // first number (`Sal a las` / `6:50`), and a headline that starts with its
   // number (`12 分鐘後從這裡出發`) is one line.
-  const m = lang === "en" ? /^((?:Leave(?: here)?|Departs) (?:in|at)) (\S.*)$/.exec(s) : /^(\D*\D) (\d.*)$/.exec(s);
+  const m = countdown ?? (lang === "en" ? /^((?:Leave|Departs) (?:in|at)) (\S.*)$/ : /^(\D*\D) (\d.*)$/).exec(s);
   return m ? { lead: m[1] ?? null, figure: m[2] ?? null, line: null } : { lead: null, figure: null, line: s };
 }
 

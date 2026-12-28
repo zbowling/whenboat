@@ -72,6 +72,11 @@ public struct Plan: Codable, Hashable, Sendable {
     public var unplaced = false
     /// Set by `Engine.planNow` on the untimed plan it answers a too-far or unplaced plan with.
     var away: Away?
+    /// The rider leaves from a place they set, not from where they are
+    /// (docs/domain/arrive-by.md): the headline names it (`Leave Home in 12
+    /// min`), or says `Leave in 12 min` when it has no name, never `here`.
+    /// Decided from the current settings, so it is never encoded.
+    public var origin = false
 
     public init(
         accessMinutes: Int, marginMinutes: Int, placeLabel: String?, mode: AccessMode? = nil, parkingMinutes: Int? = nil,
@@ -252,26 +257,40 @@ public enum Engine {
             }
     }
 
-    /// `Leave here in 12 min`, `Leave here in 1 hr 15 min`, `Leave now`, `Leave at 6:50`.
-    static func headline(seconds: Int, leaveBy: Date, zone: String, style: ClockStyle, lang: String = "en") -> String {
-        headlineWords(seconds: seconds, leaveBy: leaveBy, zone: zone, style: style, lang: lang, spoken: false)
+    /// `Leave here in 12 min`, `Leave here in 1 hr 15 min`, `Leave now`, `Leave at 6:50`;
+    /// for a plan that leaves from a place the rider set, `Leave Home in 12 min`.
+    static func headline(seconds: Int, leaveBy: Date, zone: String, style: ClockStyle, lang: String = "en", plan: Plan? = nil)
+        -> String
+    {
+        headlineWords(seconds: seconds, leaveBy: leaveBy, zone: zone, style: style, lang: lang, spoken: false, plan: plan)
     }
 
     /// The headline in words: `Leave here in 12 minutes`, `Leave here in 1 hour 15
     /// minutes`, `Leave now`, `Leave at 6:50 AM`.
-    static func spokenHeadline(seconds: Int, leaveBy: Date, zone: String, style: ClockStyle, lang: String = "en") -> String {
-        headlineWords(seconds: seconds, leaveBy: leaveBy, zone: zone, style: style, lang: lang, spoken: true)
+    static func spokenHeadline(seconds: Int, leaveBy: Date, zone: String, style: ClockStyle, lang: String = "en", plan: Plan? = nil)
+        -> String
+    {
+        headlineWords(seconds: seconds, leaveBy: leaveBy, zone: zone, style: style, lang: lang, spoken: true, plan: plan)
     }
 
-    static func headlineWords(seconds: Int, leaveBy: Date, zone: String, style: ClockStyle, lang: String, spoken: Bool) -> String {
+    static func headlineWords(
+        seconds: Int, leaveBy: Date, zone: String, style: ClockStyle, lang: String, spoken: Bool, plan: Plan? = nil
+    ) -> String {
         if seconds < 60 { return L10n.tr(lang, "answer.leaveNow") }
-        let k = spoken ? "answer.spoken." : "answer."
+        let origin = plan?.origin ?? false
+        let place = origin ? plan?.placeLabel : nil
+        let from = !origin ? "leave" : place == nil ? "leaveElsewhere" : "leavePlace"
+        func words(_ key: String, _ params: [String: String]) -> String {
+            var params = params
+            params["place"] = place
+            return L10n.tr(lang, "answer.\(spoken ? "spoken." : "")\(from)\(key)", params)
+        }
         let minutes = seconds / 60
-        if minutes < 60 { return L10n.tr(lang, "\(k)leaveInMin", ["n": "\(minutes)"]) }
+        if minutes < 60 { return words("InMin", ["n": "\(minutes)"]) }
         if minutes < 180 {
             let h = minutes / 60, m = minutes % 60
             return m == 0
-                ? L10n.tr(lang, "\(k)leaveInHr", ["h": "\(h)"]) : L10n.tr(lang, "\(k)leaveInHrMin", ["h": "\(h)", "m": "\(m)"])
+                ? words("InHr", ["h": "\(h)"]) : words("InHrMin", ["h": "\(h)", "m": "\(m)"])
         }
         let time = spoken ? WBTime.full(leaveBy, zone, style, lang: lang) : WBTime.clock(leaveBy, zone, style)
         return L10n.tr(lang, "answer.leaveAt", ["time": time])
@@ -366,7 +385,7 @@ public enum Engine {
         } else if let p = primary, state == .leave || state == .leaveNow {
             let full = { WBTime.full($0, tz, style, lang: lang) }
             parts = [
-                spokenHeadline(seconds: secondsUntil(p.leaveBy, now: now), leaveBy: p.leaveBy, zone: tz, style: style, lang: lang),
+                spokenHeadline(seconds: secondsUntil(p.leaveBy, now: now), leaveBy: p.leaveBy, zone: tz, style: style, lang: lang, plan: plan),
                 choice.late || (choice.picked && !ctx.ofToday(p))
                     ? said(heard.detail)
                     : spokenLeaveBy(ctx, p, full, fromHere: fromHere),

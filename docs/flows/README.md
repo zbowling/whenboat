@@ -11,6 +11,7 @@ then the fixtures, then the code. Stop when you know enough.
 | Flow | What it covers |
 |---|---|
 | [The answer](answer.md) | Choosing the boat, the state, the words and the rows |
+| [Arrive by](arrive-by.md) | The boat that gets a rider there by a time they set |
 | [The trip](trip.md) | Which two terminals to show, and when that changes |
 | [Where you are](where-you-are.md) | Taking a fix and naming the closest terminal |
 | [Time to the terminal](time-to-terminal.md) | The minutes behind every leave-by, and too far |

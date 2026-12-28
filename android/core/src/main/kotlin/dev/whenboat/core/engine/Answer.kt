@@ -61,6 +61,12 @@ data class Plan(
     val unplaced: Boolean = false,
     /** Set by [planNow] on the untimed plan it answers a too-far or unplaced plan with. */
     val away: Away? = null,
+    /**
+     * The rider leaves from a place they set, not from where they are
+     * (docs/domain/arrive-by.md): the headline names it (`Leave Home in 12
+     * min`), or says `Leave in 12 min` when it has no name, never `here`.
+     */
+    val origin: Boolean = false,
 )
 
 /** Why [planNow] gives no leave time: [tooFar], or with null no estimate from here. */
@@ -340,9 +346,9 @@ fun headlineFor(
 /**
  * The headline (`Leave here in 12 min`, `Leave here in 1 hr 15 min`, `Leave now`,
  * `Leave at 6:50`) or, [spoken], in words (`Leave here in 12 minutes`, `Leave at
- * 6:50 AM`).
+ * 6:50 AM`). For a [plan] that leaves from a place the rider set, `Leave Home in 12 min`.
  */
-@Suppress("LongParameterList") // headlineFor's inputs, and whether it is heard.
+@Suppress("LongParameterList") // headlineFor's inputs, whether it is heard, and the plan's place.
 internal fun headlineWords(
     seconds: Long,
     leaveBy: Instant,
@@ -350,16 +356,29 @@ internal fun headlineWords(
     clock: ClockFormat,
     lang: String,
     spoken: Boolean,
+    plan: Plan? = null,
 ): String {
     if (seconds < LEAVE_NOW_SECONDS) return tr(lang, "answer.leaveNow")
-    val k = if (spoken) "answer.spoken." else "answer."
+    val place = plan?.placeLabel?.takeIf { plan.origin }
+    val from =
+        when {
+            place != null -> "leavePlace"
+            plan?.origin == true -> "leaveElsewhere"
+            else -> "leave"
+        }
+    val k = "answer.${if (spoken) "spoken." else ""}$from"
+
+    fun words(
+        key: String,
+        vararg params: Pair<String, Any>,
+    ) = if (place != null) tr(lang, k + key, *params, "place" to place) else tr(lang, k + key, *params)
     val minutes = seconds / SECONDS_PER_MINUTE
     val h = minutes / MINUTES_PER_HOUR
     val m = minutes % MINUTES_PER_HOUR
     return when {
-        minutes < MINUTES_PER_HOUR -> tr(lang, "${k}leaveInMin", "n" to minutes)
-        minutes < COUNTDOWN_LIMIT_MINUTES && m == 0L -> tr(lang, "${k}leaveInHr", "h" to h)
-        minutes < COUNTDOWN_LIMIT_MINUTES -> tr(lang, "${k}leaveInHrMin", "h" to h, "m" to m)
+        minutes < MINUTES_PER_HOUR -> words("InMin", "n" to minutes)
+        minutes < COUNTDOWN_LIMIT_MINUTES && m == 0L -> words("InHr", "h" to h)
+        minutes < COUNTDOWN_LIMIT_MINUTES -> words("InHrMin", "h" to h, "m" to m)
         spoken -> tr(lang, "answer.leaveAt", "time" to fullTime(leaveBy, timeZone, clock, lang))
         else -> tr(lang, "answer.leaveAt", "time" to clockTime(leaveBy, timeZone, clock))
     }
@@ -709,7 +728,7 @@ internal class AnswerContext(
                 ) +
                 listOfNotNull(tr(lang, "note.coverageUnknown").takeIf { coverage == null })
         return Lines(
-            headlineFor(secondsUntil(p.leaveBy, now), p.leaveBy, tz, clock, lang),
+            headlineWords(secondsUntil(p.leaveBy, now), p.leaveBy, tz, clock, lang, spoken = false, plan = plan),
             leaveLine(p),
             nextLine(p),
             notes,

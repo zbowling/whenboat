@@ -438,6 +438,14 @@ describe("board view model at 16:48 (the design studies)", () => {
     ])
       expect(words(s)).toBe(s);
     expect(headlineLayout("Leave here in 12 min")).toEqual({ lead: "Leave here in", figure: "12 min", line: null });
+    for (const [text, lead, figure, lang] of [
+      ["Leave Home in 1 hr 15 min", "Leave Home in", "1 hr 15 min", "en"],
+      ["Leave 5th Ave in 12 min", "Leave 5th Ave in", "12 min", "en"],
+      ["Leave in 12 min", "Leave in", "12 min", "en"],
+      ["Sal de 5 Palmas en 1 h 15 min", "Sal de 5 Palmas en", "1 h 15 min", "es"],
+      ["Rời nhà sau 2 giờ", "Rời nhà sau", "2 giờ", "vi"],
+    ] as const)
+      expect(headlineLayout(text, lang)).toEqual({ lead, figure, line: null });
     expect(headlineLayout("Leave at 6:50")).toEqual({ lead: "Leave at", figure: "6:50", line: null });
     for (const s of ["Leave now", "No more boats today", "No boats today", "Timetable expired", "Timetable unverified"])
       expect(headlineLayout(s)).toEqual({ lead: null, figure: null, line: s });

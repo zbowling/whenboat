@@ -1,0 +1,428 @@
+// The boat that gets a rider somewhere by a time they set
+// (docs/domain/arrive-by.md). Pure: the board, the plan and the time in, the
+// answer about that boat and the lines beside it out. Pinned by
+// service/fixtures/arrive/cases.json; the web and Apple engines implement the
+// same rules.
+package dev.whenboat.core.engine
+
+import dev.whenboat.core.model.DateStatus
+import dev.whenboat.core.model.DepartureBoard
+import dev.whenboat.core.model.TravelTable
+import java.time.Duration
+import java.time.Instant
+
+object ArriveTuning {
+    /** Fewer minutes to spare than this is [ArriveKind.Tight]. */
+    const val SPARE_MINUTES = 5L
+
+    /** A day of boats starts at this hour, so last night's never count for this morning. */
+    const val DAY_START_HOUR = 3
+
+    /** A ride from the ferry: the wait to be picked up. */
+    const val PICKUP_MINUTES = 5
+
+    /** How exactly a pin places a door. */
+    const val PIN_ACCURACY_METERS = 10.0
+}
+
+/** The time a rider set. On this device only. */
+data class ArriveBy(
+    /** When they want to be there. */
+    val at: Instant,
+    /** When they set it. */
+    val setAt: Instant,
+    /** From the ferry to where they're going; 0 for the terminal itself. */
+    val afterMinutes: Int,
+) {
+    override fun toString(): String = "ArriveBy(redacted)"
+}
+
+enum class ArriveKind { Early, Tight, Late, None }
+
+/** Why no boat gets there in time. */
+enum class ArriveReason(
+    val key: String,
+) {
+    Left("left"),
+    TooLate("tooLate"),
+    NoBoat("noBoat"),
+    MayNotRun("mayNotRun"),
+    NoTimetable("noTimetable"),
+}
+
+data class ArriveRow(
+    val sailingId: String,
+    val kind: ArriveKind,
+    /** `6:42` */
+    val time: String,
+    /** `18 min early` */
+    val diff: String,
+    /** `There about 6:42 PM, 18 minutes early` */
+    val spoken: String,
+)
+
+/** Shown when no boat gets there in time. */
+data class ArriveProblem(
+    val title: Spoken,
+    val aboard: Spoken?,
+    val soonest: Spoken?,
+)
+
+data class Arrive(
+    /** `Arrive by 9:00` */
+    val by: Spoken,
+    /** [ArriveKind.None]: no boat to talk about, so the answer is the one without a time. */
+    val kind: ArriveKind,
+    /** Why no boat gets there in time; null when one does. */
+    val reason: ArriveReason?,
+    val sailingId: String?,
+    val thereAt: Instant?,
+    /** `There about 8:52 · 8 min early` */
+    val there: Spoken?,
+    /** `Miss it and you're there about 9:17`; null when no later boat that day has an arrival time. */
+    val next: Spoken?,
+    val problem: ArriveProblem?,
+    /** The boats of that day still in port that the rider can take, in board order. */
+    val rows: List<ArriveRow>,
+)
+
+/** [computeArriving]'s answer, and the lines beside it ([arrive] is null once the time has come). */
+data class Arriving(
+    val answer: Answer,
+    val arrive: Arrive?,
+)
+
+private data class Candidate(
+    val e: Evaluated,
+    /** On a whole minute, rounded up. */
+    val there: Instant,
+    /** Whole minutes before (or, negative, after) the time they set. */
+    val spare: Long,
+) {
+    val id: String get() = e.sailing.id
+
+    val kind: ArriveKind
+        get() =
+            when {
+                spare < 0 -> ArriveKind.Late
+                spare < ArriveTuning.SPARE_MINUTES -> ArriveKind.Tight
+                else -> ArriveKind.Early
+            }
+}
+
+/**
+ * When a boat gets the rider there: the timetable's arrival, later by a fresh
+ * delay, plus the minutes after the ferry. Null without a timetable arrival.
+ * Flow: docs/flows/arrive-by.md#work-out-when-each-boat-gets-there
+ */
+private fun thereAt(
+    e: Evaluated,
+    afterMinutes: Int,
+): Instant? {
+    val arrival = parseInstant(e.sailing.scheduledArrival ?: return null)
+    val late = e.predicted?.takeIf { e.estimate == EstimateKind.Fresh }?.let { Duration.between(e.scheduled, it) }
+    val there = arrival.plus(late?.takeIf { !it.isNegative } ?: Duration.ZERO).plus(Duration.ofMinutes(afterMinutes.toLong()))
+    return Instant.ofEpochSecond(ceilDiv(there.toEpochMilli(), MILLIS_PER_MINUTE) * SECONDS_PER_MINUTE)
+}
+
+private const val MILLIS_PER_MINUTE = 60_000L
+
+/** The boats that count for a time: those leaving in the 24 hours from 3:00 AM before it. */
+private class BoatDay(
+    at: Instant,
+    timeZone: String,
+) {
+    private val date = localDate(at, timeZone)
+    val day = if (zonedInstant(date, ArriveTuning.DAY_START_HOUR, 0, timeZone) <= at) date else addDays(date, -1)
+    private val start = zonedInstant(day, ArriveTuning.DAY_START_HOUR, 0, timeZone)
+    private val end = zonedInstant(addDays(day, 1), ArriveTuning.DAY_START_HOUR, 0, timeZone)
+
+    operator fun contains(departure: Instant): Boolean = departure >= start && departure < end
+}
+
+/** `8 min`, `1 hr 3 min`; heard `8 minutes`. */
+private fun lengthOf(
+    minutes: Long,
+    lang: String,
+    spoken: Boolean,
+): String {
+    val k = if (spoken) "arrive.spoken." else "arrive."
+    val h = minutes / MINUTES_PER_HOUR
+    val m = minutes % MINUTES_PER_HOUR
+    return when {
+        h == 0L -> tr(lang, "${k}min", "n" to m)
+        m == 0L -> tr(lang, "${k}hr", "h" to h)
+        else -> tr(lang, "${k}hrMin", "h" to h, "m" to m)
+    }
+}
+
+/** `18 min early`, `3 min early, tight`, `just on time`, `17 min late`. */
+private fun diffOf(
+    spare: Long,
+    lang: String,
+    spoken: Boolean,
+): String {
+    if (spare == 0L) return tr(lang, "arrive.onTime")
+    val length = lengthOf(Math.abs(spare), lang, spoken)
+    if (spare < 0) return tr(lang, "arrive.late", "length" to length)
+    val diff = tr(lang, "arrive.early", "length" to length)
+    return if (spare < ArriveTuning.SPARE_MINUTES) tr(lang, "arrive.tight", "diff" to diff) else diff
+}
+
+/**
+ * `Arrive by 9:00`, `Arrive by 8:00 tomorrow`.
+ * Flow: docs/flows/arrive-by.md#set-the-time
+ */
+fun arriveByLabel(
+    at: Instant,
+    now: Instant,
+    timeZone: String,
+    clock: ClockFormat,
+    lang: String = ENGLISH,
+): Spoken {
+    val today = localDate(now, timeZone)
+    val date = localDate(at, timeZone)
+
+    fun words(time: String) =
+        if (date == today) {
+            tr(lang, "arrive.by", "time" to time)
+        } else {
+            tr(lang, "arrive.byDay", "time" to time, "day" to dayLabel(date, today, lang))
+        }
+    return Spoken(words(clockTime(at, timeZone, clock)), words(fullTime(at, timeZone, clock, lang)))
+}
+
+/**
+ * The next time the terminal's clock reads [hour]:[minute], after [now]: what
+ * a rider means by a time with no date.
+ * Flow: docs/flows/arrive-by.md#set-the-time
+ */
+fun nextTimeOfDay(
+    hour: Int,
+    minute: Int,
+    now: Instant,
+    timeZone: String,
+): Instant {
+    val today = localDate(now, timeZone)
+    return zonedInstant(today, hour, minute, timeZone).takeIf { it > now } ?: zonedInstant(addDays(today, 1), hour, minute, timeZone)
+}
+
+/** The latest boat to leave; of two that leave together, the one that gets there first. */
+private fun List<Candidate>.latest(): Candidate? = maxWithOrNull(compareBy<Candidate> { it.e.effectiveDeparture }.thenByDescending { it.there })
+
+/** The boats of the time's day, sorted into what the rider can still do. */
+private class Boats(
+    val all: List<Candidate>,
+    now: Instant,
+    cannot: Set<String>,
+) {
+    val usable = all.filter { it.e.usable }
+    private val catchable = usable.filter { it.e.leaveBy >= now }
+
+    /** Past its leave time, still in port, and not known to be out of reach. */
+    private val might = usable.filter { it.e.leaveBy < now && it.e.retainUntil > now && it.id !in cannot }
+
+    /** Flow: docs/flows/arrive-by.md#choose-the-boat-for-the-time */
+    val inTime =
+        catchable.filter { it.spare >= ArriveTuning.SPARE_MINUTES }.latest()
+            ?: catchable.filter { it.spare >= 0 }.latest()
+            ?: might.filter { it.spare >= 0 }.latest()
+    val soonest = catchable.minByOrNull { it.there }
+    val chosen = inTime ?: soonest
+    val shown = usable.filter { it.e.retainUntil > now && it.id !in cannot }
+
+    operator fun get(id: String?) = all.firstOrNull { it.id == id }
+}
+
+/** Writes the lines, on screen and as heard. */
+private class ArriveWords(
+    private val tz: String,
+    private val clock: ClockFormat,
+    private val lang: String,
+) {
+    /** A line on screen, and as it is heard: times with their day period, ` · ` as a comma. */
+    fun both(words: (t: (Instant) -> String, spoken: Boolean) -> String): Spoken =
+        Spoken(
+            words({ clockTime(it, tz, clock) }, false),
+            said(lang, words({ fullTime(it, tz, clock, lang) }, true)),
+        )
+
+    fun line(
+        key: String,
+        at: Instant,
+    ) = both { t, _ -> tr(lang, key, "time" to t(at)) }
+
+    /** `There about 8:52 · 8 min early`, `Soonest is about 7:57, 12 min late`. */
+    fun about(
+        key: String,
+        b: Candidate,
+    ) = both { t, spoken -> tr(lang, key, "time" to t(b.there), "diff" to diffOf(b.spare, lang, spoken)) }
+
+    /**
+     * What the boat after [subject] means for the time.
+     * Flow: docs/flows/arrive-by.md#word-the-lines
+     */
+    fun next(
+        subject: Candidate,
+        after: Candidate,
+    ): Spoken {
+        fun boat(
+            key: String,
+            form: VehicleForm,
+        ) = both { t, _ -> tr(lang, key, "ferry" to vehicle(lang, Noun.FERRY, form, t(after.e.scheduled)), "time" to t(after.there)) }
+        return when {
+            subject.spare >= 0 && after.kind == ArriveKind.Late -> line("arrive.miss", after.there)
+            after.kind == ArriveKind.Tight -> boat("arrive.nextTight", VehicleForm.THE_TIME_START)
+            else -> boat("arrive.then", VehicleForm.THE_TIME)
+        }
+    }
+
+    fun row(b: Candidate) =
+        ArriveRow(b.id, b.kind, clockTime(b.there, tz, clock), diffOf(b.spare, lang, false), about("arrive.there", b).spoken)
+}
+
+/**
+ * Why no boat gets there in time, and the boat that left which the rider may be on.
+ * Flow: docs/flows/arrive-by.md#say-when-it-cant-be-done
+ */
+private fun whyNot(
+    boats: Boats,
+    board: DepartureBoard,
+    day: String,
+    arriveBy: ArriveBy,
+    now: Instant,
+): Pair<ArriveReason, Candidate?> {
+    val last = boats.usable.filter { it.spare >= 0 }.latest()
+    val covered = board.dates.firstOrNull { it.date == day }?.status in setOf(DateStatus.Service, DateStatus.NoService)
+    return when {
+        boats.all.any { it.e.sailing.suspension != null && it.spare >= 0 && it.e.retainUntil > now } -> ArriveReason.MayNotRun to null
+        last != null && last.e.retainUntil <= now && last.e.scheduled >= arriveBy.setAt -> ArriveReason.Left to last
+        last != null -> ArriveReason.TooLate to null
+        boats.chosen == null && !covered -> ArriveReason.NoTimetable to null
+        else -> ArriveReason.NoBoat to null
+    }
+}
+
+/**
+ * The answer about the boat that gets the rider there by [arriveBy], and the
+ * lines beside it. Once that time comes [Arriving.arrive] is null and the
+ * answer is [computeAnswer]'s own. [picked] is a boat the rider tapped: the
+ * answer stays about it, and the lines say when it gets them there.
+ */
+@Suppress("LongParameterList") // computeAnswer's inputs, and the time.
+fun computeArriving(
+    board: DepartureBoard,
+    now: Instant,
+    plan: Plan,
+    arriveBy: ArriveBy,
+    deviceTimeZone: String,
+    clock: ClockFormat,
+    zoneNamer: ZoneNamer = DefaultZoneNamer,
+    here: Here? = null,
+    lang: String = ENGLISH,
+    picked: String? = null,
+): Arriving {
+    fun answer(id: String?) = computeAnswer(board, now, plan, deviceTimeZone, clock, zoneNamer, here, lang, id)
+    val base = answer(null)
+    val tapped = picked?.let(::answer)
+    if (arriveBy.at <= now) return Arriving(tapped ?: base, null)
+
+    val tz = board.timeZone
+    val day = BoatDay(arriveBy.at, tz)
+    val all =
+        timed(board, now, plan, here, base.atTerminal).filter { it.scheduled in day }.mapNotNull { e ->
+            thereAt(e, arriveBy.afterMinutes)?.let { Candidate(e, it, Duration.between(it, arriveBy.at).toMinutesFloor()) }
+        }
+    val boats = Boats(all, now, base.rows.filter { it.kind == RowKind.CantMakeIt }.map { it.sailingId }.toSet())
+
+    val kept = tapped?.takeIf { it.primary?.sailingId == picked }
+    val shown = kept ?: boats.chosen?.let { answer(it.id) } ?: base
+    val subject = if (kept != null) boats[picked] else boats.chosen
+    val words = ArriveWords(tz, clock, lang)
+    val why = if (boats.inTime == null) whyNot(boats, board, day.day, arriveBy, now) else null
+    return Arriving(
+        shown,
+        Arrive(
+            by = arriveByLabel(arriveBy.at, now, tz, clock, lang),
+            kind = subject?.kind ?: ArriveKind.None,
+            reason = why?.first,
+            sailingId = subject?.id,
+            thereAt = subject?.there,
+            there = subject?.let { words.about("arrive.there", it) },
+            next = subject?.let { s -> boats[shown.next?.sailingId]?.let { words.next(s, it) } },
+            problem =
+                why?.let { (reason, gone) ->
+                    ArriveProblem(
+                        title = words.line("arrive.${reason.key}", arriveBy.at),
+                        aboard = gone?.let { words.line("arrive.aboard", it.there) },
+                        soonest = boats.soonest?.let { words.about("arrive.soonest", it) },
+                    )
+                },
+            // Flow: docs/flows/arrive-by.md#list-when-each-boat-gets-there
+            rows = boats.shown.map(words::row),
+        ),
+    )
+}
+
+/** Every sailing, in board order, with the leave-by the answer uses: at the gate, today's are the departures themselves. */
+private fun timed(
+    board: DepartureBoard,
+    now: Instant,
+    asked: Plan,
+    here: Here?,
+    atGate: Boolean,
+): List<Evaluated> {
+    val plan = planNow(board, now, asked)
+    val loc = HereContext(board, now, plan, here.takeUnless { plan.untimed })
+    val bare = plan.copy(accessMinutes = 0, marginMinutes = 0)
+    return loc.all.map { if (atGate && loc.departsToday(it)) evaluate(it.sailing, now, bare) else it }
+}
+
+private fun Duration.toMinutesFloor(): Long = floorDiv(toMillis(), MILLIS_PER_MINUTE)
+
+/** [placeMinutes]' answer: the minutes, or why the table gives none. */
+sealed interface PlaceMinutes {
+    data class Found(
+        val minutes: Int,
+    ) : PlaceMinutes
+
+    data class Off(
+        val reason: OffReason,
+    ) : PlaceMinutes
+}
+
+/** Which side of the ferry a place is on. */
+enum class PlaceLeg { To, After }
+
+/**
+ * Minutes between a place the rider set and a terminal, from the travel table
+ * alone: [PlaceLeg.To] the ferry, or [PlaceLeg.After] it. The table is built
+ * toward the terminal and reads the same both ways. A drive after the ferry
+ * is a ride, so it has a wait to be picked up instead of parking. [parking]
+ * is the rider's own parking minutes, or null for the table's.
+ * Flow: docs/flows/arrive-by.md#time-a-place
+ */
+@Suppress("LongParameterList") // travelBand's inputs, the side of the ferry and the pace.
+fun placeMinutes(
+    table: TravelTable?,
+    terminal: String,
+    mode: TravelMode,
+    latE6: Long,
+    lonE6: Long,
+    leg: PlaceLeg,
+    pace: String?,
+    parking: Int?,
+): PlaceMinutes {
+    val ride = leg == PlaceLeg.After && mode == TravelMode.Drive
+    val fix = Fix(latE6, lonE6, ArriveTuning.PIN_ACCURACY_METERS, null, Instant.EPOCH)
+    val park = if (ride) 0 else parking
+    val band =
+        when (val found = travelBand(table, terminal, mode, fix, Instant.EPOCH, park, null)) {
+            is TravelLookup.Off -> return PlaceMinutes.Off(found.reason)
+            is TravelLookup.Found -> paceBand(table, terminal, mode, fix, park, null, found.band)
+        } ?: return PlaceMinutes.Off(OffReason.NoTable)
+    // A pin doesn't move, so it needs no allowance for an old fix.
+    val approach = table?.terminals?.get(terminal)?.approachDelayMinutes ?: 0
+    val change = -TravelTuning.AGE_PAD_MINUTES + if (ride) ArriveTuning.PICKUP_MINUTES - approach else 0
+    return PlaceMinutes.Found(maxOf(1, pacedMinutes(PaceEstimate(band.hiMinutes + change, band.floorMinutes + change), pace)))
+}
