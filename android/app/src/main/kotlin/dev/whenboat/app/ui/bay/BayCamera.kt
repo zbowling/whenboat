@@ -220,3 +220,13 @@ internal data class BayCamera(
         val HOME_TILT = atan2(hypot(0.6, 3.2), 4.0)
     }
 }
+
+/**
+ * How deep the water in view is, from the middle to the far edge, up to [most]. Straight down it has no depth,
+ * and Filament stops the app over a box with none.
+ */
+internal fun waterDepth(
+    tall: Double,
+    slope: Double,
+    most: Double,
+) = max(min(tall * slope, most), tall / 100)

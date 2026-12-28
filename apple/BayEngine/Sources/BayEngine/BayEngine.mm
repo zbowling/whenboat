@@ -497,7 +497,8 @@ struct Copy {
 - (void)frame:(const BayFrame &)f away:(double)away near:(double)near far:(double)far {
     const double4 e = double4 { f.edges.x, f.edges.y, f.edges.z, f.edges.w } * SCALE;
     const double x = (e.x + e.y) / 2, y = (e.z + e.w) / 2, wide = (e.y - e.x) / 2, tall = (e.w - e.z) / 2;
-    const double slope = f.up.y / f.back.y, deep = std::min(tall * slope, 1.5 * SCALE);
+    // Straight down the water has no depth, and the engine stops the app over a box with none.
+    const double slope = f.up.y / f.back.y, deep = std::max(std::min(tall * slope, 1.5 * SCALE), tall / 100);
     const double reach = std::sqrt(wide * wide + tall * tall + deep * deep);
     const double grown = std::exp2(std::ceil(std::log2(reach) * 2) / 2) / reach;
     const double middle = away * SCALE + y * slope;
