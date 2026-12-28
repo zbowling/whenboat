@@ -1542,7 +1542,11 @@ tile, the shortcuts or the live countdown, which stay on the next boat: only
 - **Stored:** a file from before, or a damaged part, reads as nothing set, and
   the rest of the file still loads. `Forget my trips` keeps places; Reset
   erases them. The types print without names or coordinates.
-- **The travel table** loads when a place needs it or a sheet opens.
+- **The travel table** loads when a place needs it or a sheet opens. A place's
+  minutes read it through `EndsInputs.tableAt`, null at a terminal where the
+  trip's boats use other gates than the table's.
+- **The reminder sheet** asks `MainUiState.startsElsewhere` before it uses where
+  the rider is, and offers no `On my way` from a saved place.
 - **The way back:** `MainEnds.untapped` is the answer with no boat tapped, and
   `MainUiState.offersWayBack` is true once the tapped boat differs from it.
 - **The sheets:** `Leaving from` applies each tap. `Arrive by` is a draft until
@@ -1550,8 +1554,8 @@ tile, the shortcuts or the live countdown, which stay on the next boat: only
 - **The pin map** is the Live boats 2D style in a dialog over the sheet, drawn
   as a texture so it moves with its window. The pin is a Compose element placed
   by the map's projection. With no connection one line takes the pin row's
-  place; when the map can't load, the same line takes the map's, and `Use this
-  pin` is off.
+  place; when the map can't load, the same line takes the map's. `Use this pin`
+  is off until the map is drawn (`PinMapEvents`).
 - **`Where you are now`** with location off asks for it. Where Android won't ask
   again, or the phone's location is off, the sheet with the steps opens.
 - **Tests:** `TripEndsTest`, `EndsScreenTest` (with the `ends_*` goldens) and

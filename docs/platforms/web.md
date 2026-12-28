@@ -633,7 +633,8 @@ trip id doesn't fade or re-announce the answer.
 
 The board follows the commute model
 ([domain/commute-model.md](../domain/commute-model.md)): no saved commutes,
-no windows, no place names. The engine picks the trip (`chooseTrip`), and
+no windows. A place has a name only when the rider saves one
+([Both ends of the trip](#both-ends-of-the-trip)). The engine picks the trip (`chooseTrip`), and
 Settings holds a pace, a buffer and a time to each terminal. **Not checked
 on a real phone or with a real rider's stored data** (see
 [Not verified](#not-verified)).
@@ -1160,10 +1161,10 @@ Firefox not tried).
   the fork went with `Walk or drive`), the same paths and stroke widths, inline at 20 px and
   `aria-hidden`; `GLYPHS` in `index.astro` is keyed by `GettingThere`, so a
   new choice fails `astro check` until it has one.
-- **When.** Exactly when Settings shows `Getting there`:
-  `locationInUse` in `settings-ui.ts` (the wish, the ask answered, no
-  refusal, the browser's grant), which `showTiming` and `drawModes`
-  (`main.ts`) both call. Only with a trip on screen and a timetable to show
+- **When.** While something above FROM is counted: where the rider is, a saved
+  place or their own time (`drawModes` in `main.ts`). With location off
+  the other ways are greyed, except from a saved place, whose minutes come from
+  the table. Only with a trip on screen and a timetable to show
   it from (hidden in the no-route and first-load states). It stays while
   location is in use whatever the fix says (far, stale, none yet, at the
   terminal), so the answer never jumps under the rider's thumb.
@@ -1223,14 +1224,18 @@ only.
   sheets in `EndsSheets.astro`), `client/pin-map.ts` (loaded on the first tap
   on `Drop a pin on the map`), `styles/ends.css`. `main.ts` calls
   `computeArriving` in place of `computeAnswer` while a time is set.
-- **Stored.** `ends` in `wb:prefs`. An older build ignores it and drops it on
-  its next save.
+- **Stored.** `ends` in `wb:prefs`: places, choices, the time, and the minutes
+  typed for each place, terminal and end, which go when the place is removed. An
+  older build ignores it and drops it on its next save.
+- **The pin map** waits 20 s at most for its style. `Use this pin` is off until
+  the map is drawn.
 - **The mode row** shows once there is a place, their own time, or location.
   Beside a saved place it changes that place's way, and `Custom time` opens
   the sheet.
 - **While the ask card shows**, both blue lines wait: the card asks the same
   question.
-- **The table** takes its boats from `arrive.rows` (`arrivingRows`); with none
+- **The table** takes its boats from `arrive.listed` (`arrivingRows`) and their
+  arrivals from `arrive.rows`; with no arrival
   left it shows the usual ones. The likely boat gives up its column.
 - **Back** from a tapped boat reads `Arrive by 6:45` while a time is set.
 - **Tests.** `test/ends.test.ts`, `test/arrive.test.ts`, `e2e/ends.spec.ts`,

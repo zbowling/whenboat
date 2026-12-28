@@ -59,10 +59,17 @@ One choice per FROM terminal, kept on the device:
   while location is on, as Settings shows it.
 - While the first-visit ask card shows, both blue lines wait.
 - × keeps the typed time and the saved places. It only stops using them here.
-- From a saved place, `On my way` is hidden: it follows the rider from where
-  they are.
+- From a saved place, `On my way` is never offered or started, in the reminder
+  sheet too: it follows the rider from where they are.
+- A reminder starts at the minutes in use. From a place with no minutes, or
+  after ×, it starts at the terminal's usual ones, with nothing taken from where
+  the rider is.
+- From a saved place, directions use the place's way, and the track's window
+  covers every way the table can time from it and the minutes in use.
 - A saved place the table has no minutes for uses minutes the rider picks,
-  remembered for that place and terminal. Until then the answer is untimed.
+  remembered for that place and terminal. Until then the answer is untimed. So
+  does one at a terminal where the trip's boats use another operator's gates
+  than the table's.
 
 ## Where they go, and when
 
@@ -87,7 +94,8 @@ place back.
   answer, with a rule between. The panel still answers for the soonest boat.
 - The table's third column is `You're there`, with the difference beside it.
   It starts one boat before the answer's and shows four at most. A boat with no
-  arrival line keeps its usual words.
+  arrival time stays in it with its usual words, and so does a suspended one:
+  neither shows an arrival.
 - A tap on a row shows that boat, as always.
 
 ## The sheets

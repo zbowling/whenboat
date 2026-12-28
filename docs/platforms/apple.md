@@ -2218,7 +2218,12 @@ and only the main screen reads `panelPick.ends` (`MainEnds`).
   map in the Live boats 2D style. A tap, a drag or the arrow keys move the pin.
 - **No connection:** `OnlineWatch` (`NWPathMonitor`) runs while a sheet is
   open. Offline, one line takes the pin row's place.
-- **`On my way`** is hidden from a saved place, which has no position to follow.
+- **`On my way`** is hidden from a saved place, which has no position to follow,
+  and `AppModel.startTrip` refuses one.
+- **The travel table** for a place is `AppModel.placesTable(at:)`: nil at a
+  terminal where the trip's boats use other gates than the table's.
+- **The timetable** beside the panel centers on `MainEnds.base`, the next boat
+  from where the rider leaves.
 - **Spoken:** `EndsText.heard` says `15 minutes` for `15 min`.
 - **Tests:** `ArriveFixtureTests`, `TripEndsTests` and the UI tests `EndsTests`
   (`apple/scripts/ends-screenshots.sh`: a new iPhone and iPad, light and

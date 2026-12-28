@@ -18,7 +18,10 @@ fixtures disagree, the fixtures win. Fix the prose.
 | Be there by | A clock time, in the terminal's time zone |
 
 A time with no date is the next time the clock reads it: `8:00` set at 9 PM is
-tomorrow's. The label names the day when it isn't today (`Arrive by 8:00
+tomorrow's. When the clocks go back, `1:30` has two instants, and the first one
+still ahead counts. − and + move the clock's reading, so from `1:45` that night
++ goes to `2:00`, and a time the spring change skips is stepped over. The label
+names the day when it isn't today (`Arrive by 8:00
 tomorrow`). The setting ends when its time comes, and the answer goes back to
 the next boat.
 
@@ -30,8 +33,8 @@ engine input is `Plan.origin`.
 
 The timetable's arrival, plus a fresh delay to the departure, plus the minutes
 after the ferry, rounded up to the minute. An early departure never makes the
-arrival earlier. A boat with no arrival time in the timetable is not
-considered.
+arrival earlier. A boat with no arrival time in the timetable is never chosen.
+It stays in the table with its usual words.
 
 | Minutes to spare | Kind | Words |
 |---|---|---|
@@ -62,8 +65,11 @@ chosen. A boat the rider taps stays the answer, and the lines describe it.
 - `There about 8:52 · 8 min early` for the boat in the answer.
 - `Miss it and you're there about 9:17` when the next boat would be late.
   Otherwise the next line names the next boat: `Then the 6:05 ferry, there
-  about 6:42`, or `The 6:05 ferry is tight: there about 6:42`.
-- Each row of the table gets its own arrival and difference.
+  about 6:42`, or `The 6:05 ferry is tight: there about 6:42`. The next boat is
+  the very next one: when it has no arrival time there is no such line.
+- The table is every boat of the time's day still in port (`listed`). Each one
+  with a known arrival (`rows`) gets it and its difference. A suspended boat, or
+  one with no arrival time, shows none.
 
 ## When no boat gets there
 
@@ -77,6 +83,10 @@ boat to take. Checked in this order:
 | `tooLate` | A boat would have done, but it is too late to catch it |
 | `noTimetable` | No boat to offer, and the timetable doesn't cover that day |
 | `noBoat` | No boat that day arrives in time |
+
+A boat has left when its last estimate, not the timetable, is past: one that
+was still in port when the rider set the time counts as `left`, never as
+`tooLate`.
 
 After `left`, the rider may be on that boat, so a second line says
 `If you're on it, you're there about 8:52`.
@@ -93,5 +103,8 @@ same way in both directions.
 - A drive after the ferry is a ride: 5 minutes to be picked up, no parking,
   and no allowance for the approach to the terminal.
 - When the table gives no minutes, the rider picks them.
+- The table reads one operator's gates at a terminal. Where the trip's boats use
+  another's (`locationApplies`, [leave-time.md](leave-time.md)), it gives no
+  minutes for a place at that terminal, at either end.
 
 Places, minutes and the time stay on the device.
