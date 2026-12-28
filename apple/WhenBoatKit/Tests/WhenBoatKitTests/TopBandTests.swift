@@ -16,6 +16,17 @@ import Testing
         #expect((24...27).contains(duo.lineTop))
     }
 
+    /// At launch the insets come first. The guess is what the covered areas then confirm.
+    @Test func theStripIsExpectedBeforeTheCoveredAreasAreReported() {
+        func early(_ width: CGFloat, top: CGFloat, phone: Bool) -> TopBand {
+            TopBand(width: width, insets: EdgeInsets(top: top, leading: 0, bottom: 34, trailing: 0), occlusions: [], phone: phone)
+        }
+        #expect(early(669, top: 82, phone: true) == TopBand(height: 82, trailing: 144))
+        #expect(early(402, top: 62, phone: true) == .none)
+        #expect(early(951, top: 0, phone: true) == .none)
+        #expect(early(1032, top: 82, phone: false) == .none, "an iPad's tab bar makes its inset as tall")
+    }
+
     @Test func aStatusBarAcrossTheTopLeavesNone() {
         #expect(band(402, top: 62, [CGRect(x: 0, y: 0, width: 402, height: 54)]) == .none)
         #expect(band(1032, top: 32, [CGRect(x: 900, y: 0, width: 132, height: 32)]) == .none)
@@ -24,8 +35,10 @@ import Testing
 
     /// Folded, or open on its side: the status area is down the trailing edge.
     @Test func aStatusAreaDownTheSideLeavesNone() {
-        #expect(band(466, top: 0, trailing: 84, [CGRect(x: 382, y: 0, width: 84, height: 174)]) == .none)
-        #expect(band(951, top: 0, trailing: 84, [CGRect(x: 867, y: 0, width: 84, height: 174)]) == .none)
+        #expect(
+            band(466, top: 0, trailing: 84, [CGRect(x: 400, y: 29, width: 37, height: 37), CGRect(x: 382, y: 0, width: 84, height: 174)])
+                == .none)
+        #expect(band(951, top: 0, trailing: 84, [CGRect(x: 867, y: 0, width: 84, height: 124)]) == .none)
     }
 
     /// Something else at the top leading corner needs the whole inset.
