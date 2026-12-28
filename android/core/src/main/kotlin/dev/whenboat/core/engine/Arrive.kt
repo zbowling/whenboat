@@ -157,6 +157,7 @@ private fun lengthOf(
 }
 
 /** `18 min early`, `3 min early, tight`, `just on time`, `17 min late`. */
+@Suppress("ReturnCount") // On time, late, else early.
 private fun diffOf(
     spare: Long,
     lang: String,
@@ -208,7 +209,12 @@ fun nextTimeOfDay(
 }
 
 /** The latest boat to leave; of two that leave together, the one that gets there first. */
-private fun List<Candidate>.latest(): Candidate? = maxWithOrNull(compareBy<Candidate> { it.e.effectiveDeparture }.thenByDescending { it.there })
+private fun List<Candidate>.latest(): Candidate? =
+    maxWithOrNull(
+        compareBy<Candidate> {
+            it.e.effectiveDeparture
+        }.thenByDescending { it.there },
+    )
 
 /** The boats of the time's day, sorted into what the rider can still do. */
 private class Boats(
@@ -329,11 +335,16 @@ fun computeArriving(
 
     val tz = board.timeZone
     val day = BoatDay(arriveBy.at, tz)
-    val all =
-        timed(board, now, plan, here, base.atTerminal).filter { it.scheduled in day }.mapNotNull { e ->
-            thereAt(e, arriveBy.afterMinutes)?.let { Candidate(e, it, Duration.between(it, arriveBy.at).toMinutesFloor()) }
-        }
-    val boats = Boats(all, now, base.rows.filter { it.kind == RowKind.CantMakeIt }.map { it.sailingId }.toSet())
+    val all = timed(board, now, plan, here, base.atTerminal).filter { it.scheduled in day }.mapNotNull { candidate(it, arriveBy) }
+    val boats =
+        Boats(
+            all,
+            now,
+            base.rows
+                .filter { it.kind == RowKind.CantMakeIt }
+                .map { it.sailingId }
+                .toSet(),
+        )
 
     val kept = tapped?.takeIf { it.primary?.sailingId == picked }
     val shown = kept ?: boats.chosen?.let { answer(it.id) } ?: base
@@ -350,19 +361,31 @@ fun computeArriving(
             thereAt = subject?.there,
             there = subject?.let { words.about("arrive.there", it) },
             next = subject?.let { s -> boats[shown.next?.sailingId]?.let { words.next(s, it) } },
-            problem =
-                why?.let { (reason, gone) ->
-                    ArriveProblem(
-                        title = words.line("arrive.${reason.key}", arriveBy.at),
-                        aboard = gone?.let { words.line("arrive.aboard", it.there) },
-                        soonest = boats.soonest?.let { words.about("arrive.soonest", it) },
-                    )
-                },
+            problem = why?.let { (reason, gone) -> problemOf(words, reason, gone, boats.soonest, arriveBy.at) },
             // Flow: docs/flows/arrive-by.md#list-when-each-boat-gets-there
             rows = boats.shown.map(words::row),
         ),
     )
 }
+
+/** A boat with the time it gets the rider there; null when its arrival isn't known. */
+private fun candidate(
+    e: Evaluated,
+    by: ArriveBy,
+): Candidate? = thereAt(e, by.afterMinutes)?.let { Candidate(e, it, Duration.between(it, by.at).toMinutesFloor()) }
+
+/** Why the time can't be met, the boat that would have, and the soonest there is. */
+private fun problemOf(
+    words: ArriveWords,
+    reason: ArriveReason,
+    gone: Candidate?,
+    soonest: Candidate?,
+    at: Instant,
+) = ArriveProblem(
+    title = words.line("arrive.${reason.key}", at),
+    aboard = gone?.let { words.line("arrive.aboard", it.there) },
+    soonest = soonest?.let { words.about("arrive.soonest", it) },
+)
 
 /** Every sailing, in board order, with the leave-by the answer uses: at the gate, today's are the departures themselves. */
 private fun timed(
@@ -402,7 +425,7 @@ enum class PlaceLeg { To, After }
  * is the rider's own parking minutes, or null for the table's.
  * Flow: docs/flows/arrive-by.md#time-a-place
  */
-@Suppress("LongParameterList") // travelBand's inputs, the side of the ferry and the pace.
+@Suppress("LongParameterList", "ReturnCount") // travelBand's inputs, the side of the ferry and the pace; no table, else the minutes.
 fun placeMinutes(
     table: TravelTable?,
     terminal: String,
