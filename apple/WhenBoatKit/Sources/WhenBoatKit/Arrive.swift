@@ -61,7 +61,7 @@ public struct Arrive: Hashable, Sendable {
     public var problem: Problem?
     /// Every boat of that day still in port, in board order: the table. One without an entry in `rows` keeps its usual words.
     public var listed: [String]
-    /// Those the rider can take whose arrival is known.
+    /// Those the answer could be about whose arrival is known.
     public var rows: [Row]
 }
 
@@ -99,6 +99,8 @@ private struct Candidate {
     var spare: Int
 
     var id: String { e.sailing.id }
+    /// The last departure reported, however old the report: whether it was still in port when the rider set the time.
+    var lastReported: Date { max(e.scheduled, e.predicted ?? e.scheduled) }
     var kind: Arrive.Kind { spare < 0 ? .late : spare < ArriveConstants.spareMinutes ? .tight : .early }
 }
 
@@ -129,13 +131,15 @@ private struct Boats {
     var chosen: Candidate? { inTime ?? soonest }
 
     /// Flow: docs/flows/arrive-by.md#choose-the-boat-for-the-time
-    init(_ all: [Candidate], now: Date, cannot: (Evaluated) -> Bool) {
+    init(_ all: [Candidate], now: Date, atFrom: Bool, cannot: (Evaluated) -> Bool) {
         self.all = all
         usable = all.filter(\.e.usable)
         let catchable = usable.filter { $0.e.leaveBy >= now }
-        // Past its leave time, still in port, and not known to be out of reach.
-        let might = usable.filter { $0.e.leaveBy < now && $0.e.retainUntil > now && !cannot($0.e) }
-        shown = usable.filter { $0.e.retainUntil > now && !cannot($0.e) }
+        // Past its leave time, still in port, and not known to be out of reach. None at the terminal: the answer
+        // there is always a boat whose own time is ahead.
+        let might = atFrom ? [] : usable.filter { $0.e.leaveBy < now && $0.e.retainUntil > now && !cannot($0.e) }
+        let could = Set((catchable + might).map(\.id))
+        shown = usable.filter { could.contains($0.id) }
         inTime =
             Self.latest(catchable.filter { $0.spare >= ArriveConstants.spareMinutes })
             ?? Self.latest(catchable.filter { $0.spare >= 0 })
@@ -261,7 +265,7 @@ public extension Engine {
                 guard let there = thereAt(e, afterMinutes: arriveBy.afterMinutes) else { return nil }
                 let spare = (Double(WBTime.millis(arriveBy.at) - WBTime.millis(there)) / 60_000).rounded(.down)
                 return Candidate(e: e, there: there, spare: Int(spare))
-            }, now: now, cannot: { ctx.reach($0) == .cannot })
+            }, now: now, atFrom: ctx.atFrom, cannot: { ctx.reach($0) == .cannot })
 
         let kept = tapped.flatMap { $0.primary?.sailing.id == picked ? $0 : nil }
         let shown = kept ?? answer(boats.chosen?.id)
@@ -309,7 +313,7 @@ public extension Engine {
             return (.mayNotRun, nil)
         }
         if let last = Boats.latest(boats.usable.filter { $0.spare >= 0 }) {
-            return last.e.retainUntil <= now && last.e.retainUntil > arriveBy.setAt ? (.left, last) : (.tooLate, nil)
+            return last.e.retainUntil <= now && last.lastReported > arriveBy.setAt ? (.left, last) : (.tooLate, nil)
         }
         let status = board.dates.first { $0.date == day }?.status
         let covered = status == .service || status == .noService

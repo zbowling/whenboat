@@ -36,7 +36,10 @@ struct ArriveFixtureTests {
         let item = try #require((Self.doc["cases"] as! [[String: Any]]).first { $0["id"] as? String == c.id })
         let sc = Fixtures.json("scenarios/\(item["scenario"] as! String).json")
         let board = Self.board(item, sc)
-        let plan = Fixtures.scenarioPlan(sc)
+        var plan = Fixtures.scenarioPlan(sc)
+        if item["atFrom"] as? Bool == true {
+            plan.trip = TripPlan(usual: UsualTime(minutes: plan.accessMinutes, source: .typed, mode: nil), pace: "usual", atFrom: true)
+        }
         let here = Fixtures.here(sc["here"])
         let now = try #require(Fixtures.date(item["now"] ?? sc["now"]))
         let by = item["arriveBy"] as! [String: Any]
@@ -76,9 +79,12 @@ struct ArriveFixtureTests {
             }
             #expect(a.rows == want)
         }
-        if let id = e["sailingId"] as? String { #expect(got.answer.primary?.sailing.id == id) }
+        // The answer and the lines beside it are always about one boat.
+        if let id = a.sailingId { #expect(got.answer.primary?.sailing.id == id) }
         if let answer = e["answer"] as? [String: Any] {
-            #expect(got.answer.state.rawValue == answer["state"] as? String)
+            // At the terminal is a state of its own here.
+            let state = item["atFrom"] == nil ? answer["state"] as? String : AnswerState.atTerminal.rawValue
+            #expect(got.answer.state.rawValue == state)
             #expect(got.answer.primary?.sailing.id == answer["primary"] as? String)
             #expect(got.answer.text.headline == (answer["headline"] as? [String: String])?[c.style.rawValue])
         }

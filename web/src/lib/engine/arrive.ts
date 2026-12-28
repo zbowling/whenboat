@@ -79,7 +79,7 @@ export interface Arrive {
   problem: { title: Said; aboard: Said | null; soonest: Said | null } | null;
   /** Every boat of that day still in port, in board order: the table. One without an entry in `rows` keeps its usual words. */
   listed: string[];
-  /** Those the rider can take whose arrival is known. */
+  /** Those the answer could be about whose arrival is known. */
   rows: ArriveRow[];
 }
 
@@ -106,6 +106,9 @@ function thereAt(e: Evaluated, afterMinutes: number): number | null {
   const there = parseInstant(e.sailing.scheduledArrival) + delay + afterMinutes * MINUTE;
   return Math.ceil(there / MINUTE) * MINUTE;
 }
+
+/** The last departure reported for a boat, however old the report: whether it was still in port when the rider set the time. */
+const lastReported = (e: Evaluated): number => Math.max(e.scheduled, e.predicted ?? e.scheduled);
 
 const kindOf = (spare: number): ArriveKind => (spare < 0 ? "late" : spare < ARRIVE.spareMinutes ? "tight" : "early");
 
@@ -190,8 +193,12 @@ export function computeArriving(args: AnswerArgs & { arriveBy: ArriveBy }): { an
   const usable = boats.filter((b) => b.e.usable);
   const cannot = new Set(base.rows.filter((r) => r.reach === "cannot").map((r) => r.sailingId));
   const catchable = usable.filter((b) => b.e.leaveBy >= now);
-  // Past its leave time, still in port, and not known to be out of reach.
-  const might = usable.filter((b) => b.e.leaveBy < now && b.e.retainUntil > now && !cannot.has(b.e.sailing.id));
+  // Past its leave time, still in port, and not known to be out of reach. None at the terminal: the answer there is
+  // always a boat whose own time is ahead.
+  const atFrom = plan.commute?.atFrom === true;
+  const might = atFrom
+    ? []
+    : usable.filter((b) => b.e.leaveBy < now && b.e.retainUntil > now && !cannot.has(b.e.sailing.id));
 
   const latest = (list: Candidate[]): Candidate | null =>
     list.reduce<Candidate | null>(
@@ -215,7 +222,8 @@ export function computeArriving(args: AnswerArgs & { arriveBy: ArriveBy }): { an
   const chosen = inTime ?? soonest;
 
   const tapped = rest.picked ? computeAnswer(rest) : null;
-  const keepsTap = tapped !== null && tapped.primary?.sailingId === rest.picked;
+  const keepsTap =
+    tapped !== null && tapped.primary?.sailingId === rest.picked && !(atFrom && tapped.primary!.leaveBy < now);
   const answer = keepsTap ? tapped : chosen ? computeAnswer({ ...rest, picked: chosen.e.sailing.id }) : base;
   const subject = keepsTap ? (boats.find((b) => b.e.sailing.id === rest.picked) ?? null) : chosen;
 
@@ -228,7 +236,7 @@ export function computeArriving(args: AnswerArgs & { arriveBy: ArriveBy }): { an
     const last = latest(made);
     const status = board.dates.find((d) => d.date === localDate(day.start, tz))?.status ?? "unknown";
     if (boats.some((b) => b.e.sailing.suspension && b.spare >= 0 && b.e.retainUntil > now)) reason = "mayNotRun";
-    else if (last && last.e.retainUntil <= now && last.e.retainUntil > arriveBy.setAt) {
+    else if (last && last.e.retainUntil <= now && lastReported(last.e) > arriveBy.setAt) {
       reason = "left";
       gone = last;
     } else if (last) reason = "tooLate";
@@ -289,7 +297,7 @@ export function computeArriving(args: AnswerArgs & { arriveBy: ArriveBy }): { an
       // Flow: docs/flows/arrive-by.md#list-when-each-boat-gets-there
       listed: ofDay.filter((e) => e.retainUntil > now).map((e) => e.sailing.id),
       rows: usable
-        .filter((b) => b.e.retainUntil > now && !cannot.has(b.e.sailing.id))
+        .filter((b) => catchable.includes(b) || might.includes(b))
         .map((b) => ({
           sailingId: b.e.sailing.id,
           kind: kindOf(b.spare),

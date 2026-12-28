@@ -2,6 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { computeAnswer } from "../src/lib/engine/answer";
 import { arriveEnds, computeArriving, nextTimeOfDay, placeMinutes } from "../src/lib/engine/arrive";
+import { commutePlan } from "../src/lib/engine/commute";
 import { arrivingRows, rowsFor } from "../src/lib/client/model";
 import { parseInstant } from "../src/lib/engine/time";
 import type { Here } from "../src/lib/engine/travel";
@@ -25,6 +26,26 @@ function boardOf(c: Json, sc: Json) {
   };
 }
 
+/** The plan of a case, at the from-terminal when it says so. */
+function planOf(c: Json, sc: Json): ReturnType<typeof scenarioPlan> {
+  const plan = scenarioPlan(sc);
+  if (!c.atFrom) return plan;
+  return commutePlan({
+    from: sc.board.from.id,
+    usual: { minutes: plan.accessMinutes, source: "typed", mode: null, pastDate: false },
+    accessTo: "terminal",
+    bufferMinutes: plan.marginMinutes,
+    pace: "usual",
+    line: null,
+    mode: "walk",
+    near: true,
+    held: null,
+    hereBand: null,
+    beyondWalkDrive: null,
+    atTerminal: sc.board.from.id,
+  });
+}
+
 describe("arrive by a time", () => {
   for (const c of doc.cases) {
     for (const clock of ["h12", "h24"] as const) {
@@ -33,7 +54,7 @@ describe("arrive by a time", () => {
         const args = {
           board: boardOf(c, sc),
           now: parseInstant(c.now ?? sc.now),
-          plan: scenarioPlan(sc),
+          plan: planOf(c, sc),
           deviceTimeZone: sc.deviceTimeZone,
           clock,
           here: hereIn(sc.here),
@@ -73,7 +94,8 @@ describe("arrive by a time", () => {
           expect(arrive!.rows).toEqual(
             e.rows.map((r: Json) => ({ ...r, time: r.time[clock], spoken: r.spoken[clock] })),
           );
-        if (e.sailingId) expect(answer.primary?.sailingId).toBe(e.sailingId);
+        // The answer and the lines beside it are always about one boat.
+        if (arrive!.sailingId) expect(answer.primary?.sailingId).toBe(arrive!.sailingId);
         if (e.answer) {
           expect(answer.state).toBe(e.answer.state);
           expect(answer.primary?.sailingId).toBe(e.answer.primary);

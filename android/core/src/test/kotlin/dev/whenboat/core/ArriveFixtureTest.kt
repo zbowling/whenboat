@@ -1,13 +1,19 @@
 package dev.whenboat.core
 
+import dev.whenboat.core.engine.Answer
 import dev.whenboat.core.engine.Arrive
 import dev.whenboat.core.engine.ArriveBy
 import dev.whenboat.core.engine.ArriveKind
 import dev.whenboat.core.engine.ClockFormat
+import dev.whenboat.core.engine.PacedPlan
 import dev.whenboat.core.engine.PlaceLeg
 import dev.whenboat.core.engine.PlaceMinutes
+import dev.whenboat.core.engine.Plan
 import dev.whenboat.core.engine.Spoken
+import dev.whenboat.core.engine.TravelBasis
 import dev.whenboat.core.engine.TravelMode
+import dev.whenboat.core.engine.UsualSource
+import dev.whenboat.core.engine.UsualTime
 import dev.whenboat.core.engine.computeAnswer
 import dev.whenboat.core.engine.computeArriving
 import dev.whenboat.core.engine.nextTimeOfDay
@@ -58,6 +64,16 @@ class ArriveFixtureTest {
         return Fixtures.json.decodeFromJsonElement(DepartureBoard.serializer(), patched)
     }
 
+    /** The scenario's plan, for a rider at the from-terminal where the case says so. */
+    private fun plan(
+        c: JsonObject,
+        plan: Plan,
+    ): Plan {
+        if (c["atFrom"] == null) return plan
+        val usual = UsualTime(plan.accessMinutes, UsualSource.Typed, null)
+        return plan.copy(paced = PacedPlan(plan.accessMinutes, false, TravelBasis.Usual(usual), usual, atFrom = true))
+    }
+
     private fun words(
         e: JsonElement?,
         clock: ClockFormat,
@@ -104,6 +120,21 @@ class ArriveFixtureTest {
         }
     }
 
+    /** The answer and the lines beside it are always about one boat. */
+    private fun matchesAnswer(
+        name: String,
+        e: JsonObject,
+        answer: Answer,
+        arrive: Arrive,
+        clock: ClockFormat,
+    ) {
+        if (arrive.sailingId != null) assertEquals(arrive.sailingId, answer.primary?.sailingId, "$name answer")
+        val a = e["answer"].orNull() ?: return
+        assertEquals(a["state"].str, answer.state.wire(), "$name state")
+        assertEquals(a["primary"].str, answer.primary?.sailingId, "$name primary")
+        assertEquals(a["headline"]!!.jsonObject[Fixtures.clockKey(clock)].str, answer.text.headline, "$name headline")
+    }
+
     @Test
     fun matchesGolden() {
         for (c in doc["cases"]!!.jsonArray.map { it.jsonObject }) {
@@ -111,7 +142,7 @@ class ArriveFixtureTest {
                 val name = "${c["id"].str} [$clock]"
                 val sc = Fixtures.load("scenarios/${c["scenario"].str}.json")
                 val board = board(c, sc)
-                val plan = Fixtures.scenarioPlan(sc)
+                val plan = plan(c, Fixtures.scenarioPlan(sc))
                 val here = Fixtures.here(sc["here"])
                 val now = parseInstant((c["now"] ?: sc["now"]).str!!)
                 val by = c["arriveBy"]!!.jsonObject
@@ -128,12 +159,7 @@ class ArriveFixtureTest {
                     continue
                 }
                 matches(name, e, arrive!!, clock)
-                e["sailingId"].str?.let { assertEquals(it, answer.primary?.sailingId, "$name answer") }
-                e["answer"].orNull()?.let { a ->
-                    assertEquals(a["state"].str, answer.state.wire(), "$name state")
-                    assertEquals(a["primary"].str, answer.primary?.sailingId, "$name primary")
-                    assertEquals(a["headline"]!!.jsonObject[Fixtures.clockKey(clock)].str, answer.text.headline, "$name headline")
-                }
+                matchesAnswer(name, e, answer, arrive, clock)
                 assertEquals(arrive.kind == ArriveKind.None, arrive.sailingId == null, name)
             }
         }

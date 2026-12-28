@@ -64,7 +64,8 @@ rounded up. [Rules](../domain/arrive-by.md#when-a-boat-gets-the-rider-there).
 ### Choose the boat for the time
 
 The latest boat with 5 minutes to spare, then the latest that is tight. If
-none gets there in time, the one that gets there soonest.
+none gets there in time, the one that gets there soonest. It is always the boat
+the answer names, so at the terminal one past its leave time is out.
 [Rules](../domain/arrive-by.md#which-boat).
 
 <!-- code -->
