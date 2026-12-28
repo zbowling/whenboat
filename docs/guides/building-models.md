@@ -81,7 +81,9 @@ All are functions in `models.py`. `table()` near the end calls them.
 | `coit_tower`, `ferry_building` | One each |
 | `ballpark` | Oracle Park, Chase Center |
 | `oakland_venues` | Oakland Arena, the Coliseum |
-| `east_bay` | Tribune Tower |
+| `east_bay` | Seaplane Lagoon, Harbor Bay and Main Street | Floats 41 × 13 m, 31 × 10 m and 34 × 9.5 m | Low | Floats, ramps and boats on the docks' 1.35 scale; the shelters, parking lots and buildings to scale |
+| USS Hornet | 272 m long | 70 m with its mast (estimate) | Length and width to scale, with Piers 1 to 3 and the breakwaters |
+| Tribune Tower |
 | `landmarks` | Sutro Tower, Sather Tower, Palace of Fine Arts, Painted Ladies, Conservatory of Flowers, Lakeside pergola |
 | `airports` | Airport towers and terminals |
 | `sights` | Oakland Temple, Marin Civic Center spire, East Brother light, Hunters Point crane |
@@ -214,7 +216,7 @@ For the web, run `make dev` and open Live boats.
 
 ## Limits and tests
 
-- `bay.glb` is 25.7 MB, 5.6 MB gzipped. Its four layers have about 518,000
+- `bay.glb` is 27.9 MB, 6.0 MB gzipped. Its four layers have about 555,000
   triangles. Phones draw all of it when zoomed in, so keep a landmark to a few
   thousand triangles.
 - `BayTests.swift` and `BaySceneTest.kt` pin the vertex and index counts of the
@@ -299,7 +301,7 @@ Sizes are the real ones, from OpenStreetMap, read on 2026-12-26, unless marked.
 | Airport control towers | About 20 m (estimate) | Not measured | Need a source for their size |
 
 Oracle Park, the Coliseum and the Oakland Temple are close
-to their mapped width. Bridges, container cranes and USS Hornet are larger than
+to their mapped width. Bridges and container cranes are larger than
 scale on purpose. Most of downtown is plain mapped blocks: 555 California, 181
 Fremont and the Millennium Tower are good next models.
 

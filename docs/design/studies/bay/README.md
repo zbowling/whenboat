@@ -457,7 +457,7 @@ then turns away east to its own landing.
 The port's cranes stand on the wharf at the berths where USGS aerial
 photographs show them, about 2.4 times the map's scale. Their booms reach
 out over the water, and a few stand raised. USS Hornet lies along the north
-side of Pier 3 with its bow to the shore, 1.5 times the map's scale. Its
+side of Pier 3 with its bow to the shore, at its real length. Its
 flight deck follows the same photographs.
 
 Level land lies 0.3 mm above the water, a low bank. `WATER` in `models.py`
@@ -465,8 +465,9 @@ sets the water's height. Floats, piles and marinas are built from it, and
 the export moves it to 0, where the boats lie. The ring and label heights
 on each platform assume that bank.
 
-It levels the waterfronts and widens the estuary off Main Street, where the
-ferries turn. Along the water shuttle's run the shore is the real one. Around
+It levels the waterfronts and widens the estuary west of Main Street, where the
+ferries turn. From that terminal to the end of the water shuttle's run the
+shore is the real one. Around
 its two docks the banks are lower, 0.12 mm above the water, so that the
 gangways slope as gently as the real ones. `bohol_circle()` and
 `jack_london_square()` in `models.py` draw both waterfronts, from
@@ -488,6 +489,11 @@ heights come from OpenStreetMap, and the gates' places from USGS aerial
 photographs. The bank is 0.12 mm high here too. The floats of gates B, E, F
 and G keep their real width at 1.35 times their length, so two boats fit
 between them. Gates C and D each have a narrow float with one boat beside it.
+`seaplane_lagoon()`, `harbor_bay()` and `estuary_docks()` draw Alameda's other
+terminals, and `alameda_point()` the piers, barges and breakwaters south of
+Seaplane Lagoon. `big_float()` is the float all three share. The bank is
+0.12 mm high here as well, and small mapped buildings show: `ALAMEDA` in
+`landscape.py` and `beside_alameda()` in `models.py` hold the same places.
 The 2D map keeps its original geography. The apps load the finished
 model without fetching elevation or building tiles.
 
@@ -498,6 +504,7 @@ model without fetching elevation or building tiles.
 [Ferry Building](ferry-building.jpg), before and after · [Oracle Park](oracle-park.png) ·
 [Event docks](event-docks.png), before and after ·
 [Water shuttle docks](shuttle-docks.jpg), before and after ·
+[Alameda's terminals](alameda-terminals.jpg), before and after ·
 The land rebuilt from the map: [whole bay](land-whole.jpg) and
 [six places](land-places.jpg), before and after
 

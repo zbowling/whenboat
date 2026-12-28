@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "revision": 18,
+  "revision": 19,
   "land": "bay",
   "layers": { "blocks": 3, "buildings": 5, "trees": 8 },
   "boats": {
@@ -50,13 +50,13 @@
   },
   "docks": [
     { "at": "alameda-bohol-circle", "lat": 37.792041, "lon": -122.278746, "way": 99.2, "half": 0.01, "length": 2.27, "sides": [-1], "rows": [1], "end": false, "reach": 0.25, "fits": "woodstock" },
-    { "at": "alameda-seaplane", "lat": 37.777228, "lon": -122.299506, "way": 273, "half": 0.31, "length": 1.54, "sides": [-1,1], "end": true, "reach": 0.7 },
+    { "at": "alameda-seaplane", "lat": 37.777217, "lon": -122.299246, "way": 273, "half": 0.097, "length": 1.54, "sides": [-1,1], "end": true, "reach": 0.7 },
     { "at": "angel-island", "lat": 37.868703, "lon": -122.435511, "way": 337, "half": 0.162, "length": 1.16, "sides": [-1], "end": false, "reach": 0.4 },
     { "at": "angel-island", "lat": 37.868210, "lon": -122.435212, "way": 181.8, "half": 0.189, "length": 1.08, "sides": [1], "rows": [2], "end": false, "reach": 0.4 },
-    { "at": "harbor-bay", "lat": 37.736165, "lon": -122.257539, "way": 229.3, "half": 0.283, "length": 1.32, "sides": [-1,1], "end": true, "reach": 0.4 },
+    { "at": "harbor-bay", "lat": 37.736298, "lon": -122.257344, "way": 229.3, "half": 0.045, "length": 1.17, "sides": [-1,1], "end": true, "reach": 0.4 },
     { "at": "jack-london-water-shuttle", "lat": 37.794093, "lon": -122.277866, "way": 205.9, "half": 0.01, "length": 1.07, "sides": [-1], "rows": [1], "end": true, "reach": 0.1, "fits": "woodstock" },
     { "at": "larkspur", "lat": 37.944254, "lon": -122.508294, "way": 133, "half": 0.27, "length": 1.21, "sides": [-1], "end": false, "reach": 0.4 },
-    { "at": "main-street-alameda", "lat": 37.791445, "lon": -122.294727, "way": 260, "half": 0.283, "length": 1.38, "sides": [1], "end": false, "reach": 0.7 },
+    { "at": "main-street-alameda", "lat": 37.791074, "lon": -122.294518, "way": 260, "half": 0.031, "length": 1.26, "sides": [1], "end": false, "reach": 0.35 },
     { "at": "mare-island", "lat": 38.101140, "lon": -122.268809, "way": 141.6, "half": 0.283, "length": 1.38, "sides": [-1], "end": false, "reach": 0.4 },
     { "at": "oakland", "lat": 37.794376, "lon": -122.280215, "way": 206.5, "half": 0.1, "length": 0.86, "sides": [-1,1], "end": true, "reach": 0.4 },
     { "at": "oracle-park", "lat": 37.778212, "lon": -122.386980, "way": 84.3, "half": 0.216, "length": 0.89, "sides": [1], "end": true, "reach": 0.4 },
@@ -80,7 +80,7 @@
     { "at": "weta-alameda", "lat": 37.770675, "lon": -122.299445, "way": 93, "half": 0.14, "length": 1.53, "sides": [-1,1], "rows": [1,1], "end": true, "reach": 0.25 },
     { "at": "weta-alameda", "lat": 37.77121, "lon": -122.30014, "way": 273, "half": 0.14, "length": 1.53, "sides": [-1,1], "rows": [1,1], "end": true, "reach": 0.25 },
     { "at": "weta-alameda", "lat": 37.77118, "lon": -122.2994, "way": 93, "half": 0.14, "length": 1.53, "sides": [-1,1], "rows": [1,1], "end": true, "reach": 0.25 },
-    { "at": "bay-ship-yacht", "lat": 37.791432, "lon": -122.291578, "way": 79.3, "half": 0.19, "length": 1.8, "sides": [1], "rows": [2], "end": false, "reach": 0 }
+    { "at": "bay-ship-yacht", "lat": 37.791432, "lon": -122.291578, "way": 79.3, "half": 0.19, "length": 1.8, "sides": [-1,1], "rows": [1,1], "end": false, "reach": 0 }
   ],
   "headings": {
     "alameda-bohol-circle": 99,
