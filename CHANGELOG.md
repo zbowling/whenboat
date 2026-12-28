@@ -443,6 +443,8 @@ Landing → Jack London Square`.
 
 ### Fixed
 
+- Tilting the 3D map until it looks straight down closed the app. On iPhone,
+  iPad, Mac and Android, in WhenBoat and Woodstock.
 - Woodstock's gray foredeck no longer flickers with yellow stripes on the 3D map.
   On iPhone, iPad, Mac, Android and the web board.
 - The line with your distance and travel time says `You · finding your
