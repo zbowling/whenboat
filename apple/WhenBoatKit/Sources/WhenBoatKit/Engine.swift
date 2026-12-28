@@ -257,45 +257,6 @@ public enum Engine {
             }
     }
 
-    /// `Leave here in 12 min`, `Leave here in 1 hr 15 min`, `Leave now`, `Leave at 6:50`;
-    /// for a plan that leaves from a place the rider set, `Leave Home in 12 min`.
-    static func headline(seconds: Int, leaveBy: Date, zone: String, style: ClockStyle, lang: String = "en", plan: Plan? = nil)
-        -> String
-    {
-        headlineWords(seconds: seconds, leaveBy: leaveBy, zone: zone, style: style, lang: lang, spoken: false, plan: plan)
-    }
-
-    /// The headline in words: `Leave here in 12 minutes`, `Leave here in 1 hour 15
-    /// minutes`, `Leave now`, `Leave at 6:50 AM`.
-    static func spokenHeadline(seconds: Int, leaveBy: Date, zone: String, style: ClockStyle, lang: String = "en", plan: Plan? = nil)
-        -> String
-    {
-        headlineWords(seconds: seconds, leaveBy: leaveBy, zone: zone, style: style, lang: lang, spoken: true, plan: plan)
-    }
-
-    static func headlineWords(
-        seconds: Int, leaveBy: Date, zone: String, style: ClockStyle, lang: String, spoken: Bool, plan: Plan? = nil
-    ) -> String {
-        if seconds < 60 { return L10n.tr(lang, "answer.leaveNow") }
-        let origin = plan?.origin ?? false
-        let place = origin ? plan?.placeLabel : nil
-        let from = !origin ? "leave" : place == nil ? "leaveElsewhere" : "leavePlace"
-        func words(_ key: String, _ params: [String: String]) -> String {
-            var params = params
-            params["place"] = place
-            return L10n.tr(lang, "answer.\(spoken ? "spoken." : "")\(from)\(key)", params)
-        }
-        let minutes = seconds / 60
-        if minutes < 60 { return words("InMin", ["n": "\(minutes)"]) }
-        if minutes < 180 {
-            let h = minutes / 60, m = minutes % 60
-            return m == 0
-                ? words("InHr", ["h": "\(h)"]) : words("InHrMin", ["h": "\(h)", "m": "\(m)"])
-        }
-        let time = spoken ? WBTime.full(leaveBy, zone, style, lang: lang) : WBTime.clock(leaveBy, zone, style)
-        return L10n.tr(lang, "answer.leaveAt", ["time": time])
-    }
-
     /// `lang`: the language of every string (docs/localization.md); `en` by default. `picked`: `Engine.choose`.
     public static func answer(  // swiftlint:disable:this function_body_length
         board: DepartureBoard, now: Date, plan: Plan, here: Here? = nil, deviceTimeZone: String, style: ClockStyle,
@@ -385,7 +346,8 @@ public enum Engine {
         } else if let p = primary, state == .leave || state == .leaveNow {
             let full = { WBTime.full($0, tz, style, lang: lang) }
             parts = [
-                spokenHeadline(seconds: secondsUntil(p.leaveBy, now: now), leaveBy: p.leaveBy, zone: tz, style: style, lang: lang, plan: plan),
+                spokenHeadline(
+                    seconds: secondsUntil(p.leaveBy, now: now), leaveBy: p.leaveBy, zone: tz, style: style, lang: lang, plan: plan),
                 choice.late || (choice.picked && !ctx.ofToday(p))
                     ? said(heard.detail)
                     : spokenLeaveBy(ctx, p, full, fromHere: fromHere),

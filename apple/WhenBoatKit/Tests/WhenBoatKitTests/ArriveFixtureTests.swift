@@ -79,7 +79,7 @@ struct ArriveFixtureTests {
         if let answer = e["answer"] as? [String: Any] {
             #expect(got.answer.state.rawValue == answer["state"] as? String)
             #expect(got.answer.primary?.sailing.id == answer["primary"] as? String)
-            #expect(got.answer.text.headline == (answer["headline"] as! [String: String])[c.style.rawValue])
+            #expect(got.answer.text.headline == (answer["headline"] as? [String: String])?[c.style.rawValue])
         }
     }
 
@@ -112,7 +112,10 @@ struct ArriveFixtureTests {
             let a = Engine.answer(
                 board: Fixtures.decode(DepartureBoard.self, sc["board"]!), now: try #require(Fixtures.date(sc["now"])), plan: plan,
                 deviceTimeZone: sc["deviceTimeZone"] as! String, style: .h12)
-            #expect(a.text.headline == c["headline"] as! String)
+            let headline = try #require(c["headline"] as? String)
+            #expect(a.text.headline == headline)
+            // The panel sets the number apart, and the pieces join back to the engine's words.
+            if headline != "Leave now" { #expect(a.headlineParts(lang: "en")?.joined == headline) }
             if let spoken = c["spoken"] as? String { #expect(a.spoken == spoken) }
         }
     }
