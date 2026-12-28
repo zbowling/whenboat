@@ -191,14 +191,25 @@ data class TripEnds(
         to: String,
     ): TripEnds = if (time == null || (time.from == from && time.to == to)) this else copy(time = null)
 
-    /** Every terminal id as [now] names it (a renamed terminal keeps its choices). */
+    /**
+     * Every terminal id as [now] names it (a renamed terminal keeps its
+     * choices). Where two ids are one terminal now, the entry stored under
+     * today's id counts, else the first old id in alphabetical order.
+     */
     fun following(now: (String) -> String): TripEnds =
         copy(
-            from = from.mapKeys { now(it.key) },
-            to = to.mapKeys { now(it.key) },
-            minutes = minutes.mapKeys { (k, _) -> k.substringBeforeLast('|') + "|" + now(k.substringAfterLast('|')) },
+            from = from.renamed(now),
+            to = to.renamed(now),
+            minutes = minutes.renamed { it.substringBeforeLast('|') + "|" + now(it.substringAfterLast('|')) },
             time = time?.let { it.copy(from = now(it.from), to = now(it.to)) },
         )
+
+    /** The last entry for a key is the one a map keeps. */
+    private fun <T> Map<String, T>.renamed(now: (String) -> String): Map<String, T> =
+        entries
+            .sortedByDescending { it.key }
+            .sortedBy { now(it.key) == it.key }
+            .associate { now(it.key) to it.value }
 
     companion object {
         const val MAX_PLACES = 12
@@ -225,7 +236,8 @@ data class TripEnds(
         }
 
         /**
-         * [minutes] earlier or later on the terminal's clock, as the next time it reads that.
+         * [minutes] earlier or later on the terminal's clock, as the next time it
+         * reads that. A time a clock change skips is stepped over.
          * Flow: docs/flows/arrive-by.md#set-the-time
          */
         fun step(
@@ -234,11 +246,18 @@ data class TripEnds(
             now: Instant,
             timeZone: String,
         ): Instant {
-            val clock = at.plusSeconds(minutes * SECONDS).atZone(ZoneId.of(timeZone))
-            return nextTimeOfDay(clock.hour, clock.minute, now, timeZone)
+            val clock = at.atZone(ZoneId.of(timeZone)).toLocalTime()
+            return (1..STEPS_OVER_A_CHANGE).firstNotNullOfOrNull { i ->
+                val wall = clock.plusMinutes(minutes.toLong() * i)
+                nextTimeOfDay(wall.hour, wall.minute, now, timeZone).takeIf {
+                    val read = it.atZone(ZoneId.of(timeZone))
+                    read.hour == wall.hour && read.minute == wall.minute
+                }
+            } ?: at
         }
 
-        private const val SECONDS = 60L
+        /** Two hours of steps: more than any clock change. */
+        private const val STEPS_OVER_A_CHANGE = 8
     }
 }
 

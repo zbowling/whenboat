@@ -62,7 +62,7 @@ object EndsDemo {
         online: Boolean = true,
     ) = EndsSheetUi(
         state(inputs),
-        checkNotNull(inputs.ends),
+        checkNotNull(inputs.ends).on(checkNotNull(state(inputs).route)),
         inputs.settings.pace,
         inputs.learnedMinutes(ALAMEDA),
         inputs.now,

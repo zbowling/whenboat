@@ -11,6 +11,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import dev.whenboat.app.data.DemoConfig
 import dev.whenboat.app.reminders.Channels
 import dev.whenboat.app.ui.AppViewModel
+import dev.whenboat.app.ui.FromEnd
 import dev.whenboat.app.ui.SheetState
 import dev.whenboat.app.ui.liveCanPost
 import dev.whenboat.core.engine.parseInstant
@@ -90,6 +91,28 @@ class LiveOfferNotificationsTest {
         // Allowed later (in the system's settings): both come back.
         shadowOf(app).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
         assertEquals(true, vm.sheets.liveOffer(st)?.onMyWay)
+    }
+
+    /** On my way follows the rider from where they are: never offered or started for a trip from a saved place. */
+    @Test
+    fun fromASavedPlaceTheSheetHasNoOnMyWay() {
+        shadowOf(app).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        val (vm, st) = sheet()
+        assertTrue(assertNotNull(vm.sheets.liveOffer(st)).onMyWay)
+        runBlocking {
+            app.graph.current.trips
+                .update { it.copy(ends = EndsDemo.fromHome) }
+        }
+        runMainUntil {
+            vm.main.value
+                ?.ends
+                ?.from is FromEnd.Place
+        }
+        assertEquals(false, vm.sheets.liveOffer(st)?.onMyWay)
+        vm.sheets.onMyWay()
+        shadowOf(Looper.getMainLooper()).idle()
+        assertNotNull(vm.sheets.state.value, "the sheet stays as it was")
+        assertFalse(app.graph.onTheWay.active)
     }
 
     @Test

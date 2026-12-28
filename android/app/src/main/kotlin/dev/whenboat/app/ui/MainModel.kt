@@ -280,6 +280,21 @@ data class MainUiState(
         to: String,
     ): Plan? = leavePlan?.takeIf { !it.untimed && route?.from?.id == from && route.to.id == to }
 
+    /** The rider leaves (from, to) from a place they set or says nothing: where they are now isn't about that trip. */
+    fun startsElsewhere(
+        from: String,
+        to: String,
+    ): Boolean = ends?.from?.followsRider == false && route?.from?.id == from && route.to.id == to
+
+    /** From a saved place. */
+    fun leavesFromPlace(
+        from: String,
+        to: String,
+    ): Boolean = ends?.from is FromEnd.Place && startsElsewhere(from, to)
+
+    /** Both ends' sheets have nothing to show: this trip has neither end. */
+    val noEnds: Boolean get() = hasData && ends == null
+
     /** The answer with no boat tapped: the time's boat with a time set, else the next one. */
     val untapped: Answer? get() = ends?.untapped ?: nextAnswer
 
@@ -397,7 +412,7 @@ private fun rows(
     val sailings = board.sailings.associateBy { it.id }
     val leaving = answer.state in setOf(AnswerState.Leave, AnswerState.LeaveNow, AnswerState.Untimed)
     val showable = showable(answer)
-    return (if (there == null) answer.rows.take(UPCOMING_ROWS) else answer.rows.around(answer.primary?.sailingId))
+    return (if (there == null) answer.rows.take(UPCOMING_ROWS) else there.around(answer.rows, answer.primary?.sailingId))
         .mapNotNull { listed ->
             val sailing = sailings[listed.sailingId] ?: return@mapNotNull null
             val gets = there?.get(listed.sailingId)
@@ -688,11 +703,13 @@ private fun trackUi(
     inputs: UiInputs,
     here: Here?,
     modes: List<Offered>,
+    /** From a saved place: its longest way, in place of [modes]. */
+    slowestThere: Int?,
 ): Pair<TrackUi, Track> {
     val now = inputs.now
     val boats = track(answer, board, route.plan, now, inputs.clock, here, inputs.lang)
     val noun = railNoun()
-    val slowest = modes.maxOfOrNull { it.minutes }
+    val slowest = modes.maxOfOrNull { it.minutes } ?: slowestThere
     val rail = continuum(answer, board, route.plan, now, inputs.clock, here, inputs.lang, noun, slowest)
     // Every buoy caption this plan can show (so a line window or a two-digit estimate never grows the lane on a
     // minute step), and the buoy's caption in every offered mode (the shown one's with no row), with the widest time.
@@ -721,6 +738,8 @@ private fun trackUi(
 /** The route, its board, and with the commute model the in-memory state's travel for it. */
 private class Routed(
     val route: RouteContext,
+    /** The plan at the usual time, with nothing from where the rider is. */
+    val usual: Plan,
     val board: DepartureBoard,
     val travel: Pair<HereRoute?, HereTravel?>?,
 )
@@ -739,7 +758,7 @@ private fun routed(
         paced
             ?.let { resolved.copy(plan = resolved.plan.copy(paced = it.paced, tooFar = it.tooFar, unplaced = it.unplaced)) }
             ?: resolved
-    return Routed(route, board, travel)
+    return Routed(route, resolved.plan, board, travel)
 }
 
 @Suppress("CyclomaticComplexMethod", "LongMethod") // One state, field by field; each `?.` is a field that may be absent.
@@ -754,7 +773,7 @@ fun mainUiState(
             ?: return MainUiState(hasData = false, demo = snapshot.synthetic, hasCommute = inputs.settings.commutes.isNotEmpty())
     val board = routed.board
     val travel = routed.travel
-    val set = inputs.ends?.takeIf { routed.route.trip != null }
+    val set = inputs.ends?.takeIf { routed.route.trip != null }?.on(routed.route)
     val from = set?.let { inputs.fromEnd(it, routed.route.from.id) }
     val route = from?.let { routed.route.copy(plan = leavingPlan(it, routed.route.plan)) } ?: routed.route
     // From a saved place, or with nothing set, nothing from where the rider is now is about this trip.
@@ -763,7 +782,7 @@ fun mainUiState(
     val located = if (travel != null) travel.first to travel.second?.here else hereOf(inputs, route, board)
     val here = located.second.takeIf { followsRider }
     val nextAnswer =
-        computeAnswer(board, now, routed.route.plan, inputs.deviceZone, inputs.clock, here = located.second, lang = inputs.lang)
+        computeAnswer(board, now, route.plan, inputs.deviceZone, inputs.clock, here = here, lang = inputs.lang)
     val both = if (set != null && from != null) endsAnswer(inputs, set, from, route, board, here) else null
     val arrive = both?.ends?.arrive
     // The rider's pick, or a sounded alert's boat, until it leaves or can't be reached; otherwise the next boat's answer.
@@ -775,7 +794,8 @@ fun mainUiState(
     val boat = if (arrive == null) inputs.panelBoat(route) else answer.primary?.sailingId
     // The ways the row offers from here say nothing about a trip that starts elsewhere.
     val ways = if (followsRider) offered(inputs, browse, route, boat) else emptyList()
-    val (trackUi, boats) = trackUi(answer, board, route, inputs, here, ways)
+    val slowest = (from as? FromEnd.Place)?.slowest(route.from.id, set.tableAt(route.from.id), inputs.settings.pace)
+    val (trackUi, boats) = trackUi(answer, board, route, inputs, here, ways, slowest?.let { it + routed.usual.marginMinutes })
     val journey = travel?.takeIf { followsRider }?.let { journeyUi(inputs, route, answer, it.first, it.second) }
     val there = ThereRows.of(arrive, answer)
     val footnote = answer.footnoteWith(both?.ends, inputs.lang)
@@ -870,7 +890,7 @@ fun mainUiState(
         // The way of getting to FROM as the mode row shows it (its own, else the default; `other` where the rider
         // reaches it their own way), as every platform reads it for directions.
         directions =
-            inputs.settings.shownGettingThere(route.from.id).wire.let { way ->
+            (way ?: inputs.settings.shownGettingThere(route.from.id)).wire.let { way ->
                 // A fresh fix with no estimate in the rider's way (too far, across the water): no button.
                 if (journey?.hidesDirections(way) == true) {
                     null
@@ -881,7 +901,8 @@ fun mainUiState(
         ends = both?.ends,
         usualAfter = set?.let { inputs.learnedMinutes(route.to.id) },
         arriveBy = both?.ends?.time?.let { arriveByLabel(it.at, now, board.timeZone, inputs.clock, inputs.lang) },
-        leavePlan = route.plan.takeUnless { it.untimed } ?: routed.route.plan,
+        // With no minutes from a place, or no start at all, the usual ones: nothing from where the rider is.
+        leavePlan = route.plan.takeUnless { it.untimed } ?: if (followsRider) routed.route.plan else routed.usual,
         there = there != null,
     )
 }

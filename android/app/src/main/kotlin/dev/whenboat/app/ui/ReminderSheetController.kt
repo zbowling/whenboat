@@ -84,6 +84,8 @@ class ReminderSheetController(
     private val hereFor: (String, String) -> Here? = { _, _ -> null },
     /** The commute model: the main screen's plan for (from, to) while it shows that pair (its paced basis), else null. */
     private val planOf: (String, String) -> Plan? = { _, _ -> null },
+    /** The main screen shows (from, to) from a saved place: On my way follows the rider from where they are. */
+    private val leavesFromPlace: (String, String) -> Boolean = { _, _ -> false },
     /** The commute model's memory and decision, for a pair the main screen isn't showing. */
     private val trips: () -> TripsInputs = { TripsInputs() },
     /** Notifications are allowed now (`AndroidNotificationGate.notificationsAllowed`). */
@@ -349,7 +351,8 @@ class ReminderSheetController(
         return LiveOffer(
             showing = onLockScreen.value == st.sailingId,
             onMyWay =
-                Variant.onMyWay && graph.onTheWay.channelEnabled() && result.content?.face?.onMyWay == true,
+                Variant.onMyWay && !leavesFromPlace(st.fromId, st.toId) && graph.onTheWay.channelEnabled() &&
+                    result.content?.face?.onMyWay == true,
         )
     }
 
@@ -419,7 +422,7 @@ class ReminderSheetController(
 
     /** On my way from the sheet, in the visible app: the trip starts (with location when every condition holds). */
     fun onMyWay() {
-        val st = sheet.value ?: return
+        val st = sheet.value?.takeUnless { leavesFromPlace(it.fromId, it.toId) } ?: return
         scope.launch {
             if (graph.onTheWay.start(profile.value, start(st))) {
                 lockScreen.value = null

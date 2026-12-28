@@ -103,10 +103,12 @@ data class EndsSheetUi(
             ?.id
             .orEmpty()
 
+    fun terminal(leg: PlaceLeg): String = if (leg == PlaceLeg.To) fromId else toId
+
     fun likely(
         place: SavedPlace,
         leg: PlaceLeg,
-    ): GettingThere = likelyMode(place, if (leg == PlaceLeg.To) fromId else toId, leg, set.table, pace)
+    ): GettingThere = likelyMode(place, terminal(leg), leg, set.tableAt(terminal(leg)), pace)
 
     override fun toString(): String = "EndsSheetUi(redacted)"
 }
@@ -285,7 +287,10 @@ internal fun ArriveByContent(
     fun choose(
         place: SavedPlace,
         mode: GettingThere = ui.likely(place, PlaceLeg.After),
-        minutes: Int? = ui.set.ends.ownMinutes(place.id, ui.toId, PlaceLeg.After),
+        // Minutes picked in this draft count before the saved ones.
+        minutes: Int? =
+            (choice as? ToChoice.Place)?.choice?.takeIf { it.place == place.id }?.minutes
+                ?: ui.set.ends.ownMinutes(place.id, ui.toId, PlaceLeg.After),
     ) {
         choice = ToChoice.Place(PlaceChoice(place.id, mode, minutes))
     }
@@ -574,7 +579,7 @@ private fun Places(
     onChoose: (SavedPlace) -> Unit,
 ) {
     val lang = rememberEngineLanguage()
-    val terminal = if (leg == PlaceLeg.To) ui.fromId else ui.toId
+    val terminal = ui.terminal(leg)
     ui.set.ends.places.forEachIndexed { i, place ->
         if (i > 0) RowRule()
         val name = place.label(lang)
@@ -585,7 +590,7 @@ private fun Places(
                     place,
                     terminal,
                     leg,
-                    ui.set.table,
+                    ui.set.tableAt(terminal),
                     ui.pace,
                 )
         Row(verticalAlignment = Alignment.CenterVertically) {
