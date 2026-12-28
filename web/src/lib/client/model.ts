@@ -196,15 +196,28 @@ export function upcoming(rows: ReturnType<typeof rowsFor>, answer: Answer, now: 
 }
 
 /**
- * The rows with a time set (docs/design/arrive-by.md): the answer's boat,
- * the one before it, and up to `count` in all.
+ * The rows with a time set (docs/design/arrive-by.md): the answer's boat
+ * (`answered`), the one before it, and up to `count` in all. A boat the
+ * engine gives no arrival keeps its words, without the timetable's arrival.
+ * Flow: docs/flows/arrive-by.md#list-when-each-boat-gets-there
  */
-export function arrivingRows(rows: ReturnType<typeof rowsFor>, arrive: Arrive, count = 4) {
-  const ids = new Set(arrive.rows.map((r) => r.sailingId));
-  const list = rows.filter((r) => ids.has(r.sailingId));
-  const at = list.findIndex((r) => r.sailingId === arrive.sailingId);
-  const start = Math.max(0, at - 1);
-  return list.slice(start, start + count);
+export function arrivingRows(
+  rows: ReturnType<typeof rowsFor>,
+  arrive: Pick<Arrive, "listed" | "rows">,
+  answered: string | null,
+  count = 4,
+) {
+  const listed = new Set(arrive.listed);
+  const known = new Set(arrive.rows.map((r) => r.sailingId));
+  const list = rows.filter((r) => listed.has(r.sailingId));
+  const start = Math.max(0, list.findIndex((r) => r.sailingId === answered) - 1);
+  return list
+    .slice(start, start + count)
+    .map((r) =>
+      known.has(r.sailingId)
+        ? r
+        : { ...r, arrival: null, cells: { ...r.cells, arrives: null }, spoken: { ...r.spoken, arrival: null } },
+    );
 }
 
 /**
