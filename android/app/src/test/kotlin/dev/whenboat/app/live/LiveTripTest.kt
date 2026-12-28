@@ -318,6 +318,40 @@ class LiveTripTest {
             assertTrue(!g.onTheWay.active)
         }
 
+    /** A countdown for a trip from a saved place offers no trip, and none starts from it, or from the app. */
+    @Test
+    fun fromASavedPlaceNoTripStarts() =
+        runBlocking {
+            val g = demo(locationOn = false)
+            assertTrue(!g.onTheWay.start(g.current, start.copy(fromPlace = true)))
+            g.showOnLockScreen(start.copy(fromPlace = true))
+            assertTrue(
+                shown()
+                    .single()
+                    .notification.actions
+                    .orEmpty()
+                    .none { it.title.toString() == "On my way" },
+            )
+            assertTrue(!g.onTheWay.start(g.current))
+            assertTrue(!g.onTheWay.active)
+            // One for a trip from where the rider is still can.
+            g.showOnLockScreen(start)
+            assertTrue(g.onTheWay.start(g.current))
+        }
+
+    /** The leave alert's action goes by where its own trip starts, not by what the screen says now. */
+    @Test
+    fun theLeaveAlertsActionGoesByItsOwnTrip() =
+        runBlocking {
+            val g = demo(locationOn = false)
+            for (fromPlace in listOf(true, false)) {
+                g.onTheWay.clear()
+                val alert = Demo.reminder.copy(fromPlace = fromPlace)
+                g.current.live.set(LiveUpdate.alertSession(alert))
+                assertEquals(!fromPlace, g.onTheWay.start(g.current))
+            }
+        }
+
     @Test
     fun withLocationTheClaimShowsAndTheDemoIsMarked() =
         runBlocking {

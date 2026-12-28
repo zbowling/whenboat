@@ -52,6 +52,8 @@ data class ArmedReminder(
     val notificationId: Int = key.hashCode(),
     /** How long before the leave time the alert sounds; 0 for a reminder saved before the lead existed. */
     val leadMinutes: Int = 0,
+    /** Set for a trip from a saved place: On my way, which follows the rider, isn't about it. */
+    val fromPlace: Boolean = false,
 ) {
     /** What the engine reconciles: the saved sailing, alert instant, minutes and sound. */
     val saved: SavedReminder

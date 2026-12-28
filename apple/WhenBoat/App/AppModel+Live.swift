@@ -250,7 +250,8 @@ extension AppModel {
         liveActivitiesChanged()
         guard let state = shown, panelTrip(state) == trip, let key = lockScreenKey(trip.sailingId) else { return false }
         return await liveTrips.onMyWay(
-            key: key, board: state.board, sailingId: trip.sailingId, access: trip.access, margin: trip.margin, panel: true)
+            key: key, board: state.board, sailingId: trip.sailingId, access: trip.access, margin: trip.margin, panel: true,
+            fromPlace: leavesFromPlace)
     }
 
     /// On my way can be offered for this sailing with these minutes.
@@ -262,8 +263,9 @@ extension AppModel {
     /// On my way from the reminder sheet: starts or reuses the activity, then the trip.
     @discardableResult
     func startTrip(sailingId: String, access: Int, margin: Int) async -> Bool {
-        guard let s = state, !leavesFromPlace, let key = lockScreenKey(sailingId) else { return false }
-        return await liveTrips.onMyWay(key: key, board: s.board, sailingId: sailingId, access: access, margin: margin)
+        guard let s = state, let key = lockScreenKey(sailingId) else { return false }
+        return await liveTrips.onMyWay(
+            key: key, board: s.board, sailingId: sailingId, access: access, margin: margin, fromPlace: leavesFromPlace)
     }
 
     func stopTrip(_ trip: LiveActivityRun.ActiveTrip) {
@@ -282,7 +284,12 @@ extension AppModel {
         else { return }
         show(from: r.from.id, to: r.to.id)
         holdBoat(r.sailingId)
-        Task { await liveTrips.onMyWay(key: r.key, board: board, sailingId: r.sailingId, access: r.accessMinutes, margin: r.marginMinutes) }
+        // Where the alert's own trip starts, not the one on screen now.
+        Task {
+            await liveTrips.onMyWay(
+                key: r.key, board: board, sailingId: r.sailingId, access: r.accessMinutes, margin: r.marginMinutes,
+                fromPlace: r.fromPlace == true)
+        }
     }
 }
 #endif

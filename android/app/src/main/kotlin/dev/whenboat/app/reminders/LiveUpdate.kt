@@ -71,6 +71,8 @@ data class LiveStart(
     val accessMinutes: Int,
     val marginMinutes: Int,
     val mode: TravelMode = TravelMode.Walk,
+    /** From a saved place: a countdown, but no trip. */
+    val fromPlace: Boolean = false,
 )
 
 @Suppress("TooManyFunctions") // One entry point per event the countdown answers, as the page lists them.
@@ -374,6 +376,7 @@ object LiveUpdate {
             accessMinutes = r.accessMinutes,
             marginMinutes = r.marginMinutes,
             follow = StoredFollow(r.sailingId, r.sailingId),
+            fromPlace = r.fromPlace,
         )
 
     /** `Show on Lock Screen`'s countdown, with the sheet's (or Woodstock's dock) minutes. */
@@ -387,6 +390,7 @@ object LiveUpdate {
             marginMinutes = start.marginMinutes,
             mode = start.mode.wire,
             follow = StoredFollow(start.sailingId, start.sailingId),
+            fromPlace = start.fromPlace,
         )
 
     /** On my way: the countdown's notification goes; the trip posts its own. */
@@ -516,7 +520,7 @@ object LiveUpdate {
         val parts = LiveNotification.parts(post.face, now, final)
         val actions =
             listOfNotNull(
-                onMyWay(context, profile, session).takeIf { Variant.onMyWay && post.face.onMyWay && !final },
+                onMyWay(context, profile, session).takeIf { Variant.onMyWay && post.face.onMyWay && !final && !session.fromPlace },
             )
         Channels.ensure(context)
         val n =

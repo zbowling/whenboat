@@ -470,10 +470,10 @@ final class AppModel {
         // Its words name the terminals as the sheet's rows do (Woodstock's dock labels); the board as built is what is kept.
         let plan = ReminderPlanner.plan(
             board: s.board.named(config.terminalLabels), sailingId: sailingId, now: now, accessMinutes: access, marginMinutes: margin,
-            sound: sound,
-            style: settings.clockStyle, lang: s.lang)
+            sound: sound, style: settings.clockStyle, lang: s.lang)
         let outcome = await scheduler.arm(
-            plan: plan, board: s.board, sailing: sailing, access: access, margin: margin, sound: sound, now: now)
+            plan: plan, board: s.board, sailing: sailing, access: access, margin: margin, sound: sound, now: now,
+            fromPlace: leavesFromPlace)
         if case .armed(let text) = outcome { showArmedConfirmation(text, key: plan.key) }
         if case .armed = outcome { remindersDeliverable = true }
         switch outcome {
