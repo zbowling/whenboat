@@ -18,7 +18,7 @@ export interface Place {
   lonE6: number;
 }
 
-/** A saved place, how the rider gets between it and the ferry, and their own minutes where they set them. */
+/** A saved place, how the rider gets between it and the ferry, and their own minutes while those are in use. */
 export interface PlaceEnd {
   place: string;
   mode: PlaceMode;
@@ -41,14 +41,18 @@ export interface Ends {
   places: Place[];
   from: Record<string, FromChoice>;
   to: Record<string, ToChoice>;
+  /** The rider's own minutes by place, side of the ferry and terminal (`minutesKey`), kept while another choice is used. */
+  minutes: Record<string, number>;
   arriveBy: TripTime | null;
 }
+
+export type Leg = "to" | "after";
 
 export const END_LIMITS = { places: 12, name: 24, minutes: 240, terminals: 64 } as const;
 /** Up to this long, a walk is the first guess for a new place. */
 const WALK_FIRST_MINUTES = 25;
 
-export const noEnds = (): Ends => ({ places: [], from: {}, to: {}, arriveBy: null });
+export const noEnds = (): Ends => ({ places: [], from: {}, to: {}, minutes: {}, arriveBy: null });
 
 // ---------- storage ----------
 
@@ -101,6 +105,28 @@ function readEach<T>(x: unknown, read: (v: unknown) => T | null): Record<string,
   );
 }
 
+const minutesKey = (place: string, leg: Leg, terminal: string) => `${place}|${leg}|${terminal}`;
+
+/** The minutes a stored choice has are remembered too: choices saved before `minutes` was kept have only those. */
+const chosenMinutes = (leg: Leg, each: Record<string, FromChoice | ToChoice>): [string, number][] =>
+  Object.entries(each).flatMap(([terminal, v]) =>
+    typeof v === "object" && "place" in v && v.minutes !== null
+      ? [[minutesKey(v.place, leg, terminal), v.minutes] as [string, number]]
+      : [],
+  );
+
+function readMinutes(x: unknown, places: ReadonlySet<string>): [string, number][] {
+  if (!isRecord(x)) return [];
+  return Object.entries(x)
+    .slice(0, END_LIMITS.places * END_LIMITS.terminals * 2)
+    .flatMap(([key, v]) => {
+      const [place = "", leg, terminal = "", ...rest] = key.split("|");
+      const n = minutesOf(v);
+      const ok = places.has(place) && (leg === "to" || leg === "after") && SLUG.test(terminal) && rest.length === 0;
+      return ok && n !== null ? [[key, n] as [string, number]] : [];
+    });
+}
+
 /** Whatever is stored, field by field: anything unreadable is left out. */
 export function readEnds(x: unknown): Ends {
   if (!isRecord(x)) return noEnds();
@@ -116,10 +142,17 @@ export function readEnds(x: unknown): Ends {
     typeof t.from === "string" && typeof t.to === "string" && SLUG.test(t.from) && SLUG.test(t.to)
       ? { from: t.from, to: t.to }
       : null;
+  const from = readEach(x.from, (v) => (v === "none" ? v : readPlaceEnd(v, ids)));
+  const to = readEach(x.to, (v) => readTo(v, ids));
   return {
     places,
-    from: readEach(x.from, (v) => (v === "none" ? v : readPlaceEnd(v, ids))),
-    to: readEach(x.to, (v) => readTo(v, ids)),
+    from,
+    to,
+    minutes: Object.fromEntries([
+      ...readMinutes(x.minutes, ids),
+      ...chosenMinutes("to", from),
+      ...chosenMinutes("after", to),
+    ]),
     arriveBy: at !== null && setAt !== null && trip ? { at, setAt, ...trip } : null,
   };
 }
@@ -135,56 +168,127 @@ export function withPlace(ends: Ends, place: Place): Ends {
   return { ...room, places: [...room.places, place] };
 }
 
-/** Removes a place, and the ends that used it. */
+/** Removes a place, the ends that used it and the rider's minutes for it. */
 export function withoutPlace(ends: Ends, id: string): Ends {
   const uses = (v: FromChoice | ToChoice) => typeof v === "object" && "place" in v && v.place === id;
   const keep = <T extends FromChoice | ToChoice>(each: Record<string, T>) =>
     Object.fromEntries(Object.entries(each).filter(([, v]) => !uses(v))) as Record<string, T>;
-  return { ...ends, places: ends.places.filter((p) => p.id !== id), from: keep(ends.from), to: keep(ends.to) };
+  return {
+    ...ends,
+    places: ends.places.filter((p) => p.id !== id),
+    from: keep(ends.from),
+    to: keep(ends.to),
+    minutes: Object.fromEntries(Object.entries(ends.minutes).filter(([key]) => !key.startsWith(`${id}|`))),
+  };
 }
+
+const remembering = (ends: Ends, leg: Leg, terminal: string, choice: FromChoice | ToChoice) => ({
+  ...ends.minutes,
+  ...Object.fromEntries(chosenMinutes(leg, { [terminal]: choice })),
+});
 
 export function withFrom(ends: Ends, terminal: string, choice: FromChoice | null): Ends {
   const rest = Object.fromEntries(Object.entries(ends.from).filter(([t]) => t !== terminal));
-  return { ...ends, from: choice === null ? rest : { ...rest, [terminal]: choice } };
+  if (choice === null) return { ...ends, from: rest };
+  return { ...ends, from: { ...rest, [terminal]: choice }, minutes: remembering(ends, "to", terminal, choice) };
 }
 
 export const withTo = (ends: Ends, terminal: string, choice: ToChoice): Ends => ({
   ...ends,
   to: { ...ends.to, [terminal]: choice },
+  minutes: remembering(ends, "after", terminal, choice),
 });
+
+/** The rider's own minutes for a place and terminal, last used or not. */
+export const ownMinutes = (ends: Ends, place: string, leg: Leg, terminal: string): number | null =>
+  ends.minutes[minutesKey(place, leg, terminal)] ?? null;
+
+/**
+ * Every terminal id as `now` names it. Where two ids are one terminal now,
+ * the entry stored under today's id counts, else the first old id in
+ * alphabetical order.
+ */
+export function followingEnds(ends: Ends, now: (id: string) => string): Ends {
+  const follow = <T>(each: Record<string, T>, renamed: (key: string) => string): Record<string, T> => {
+    const old = Object.keys(each)
+      .filter((key) => renamed(key) !== key)
+      .sort();
+    if (old.length === 0) return each;
+    const kept = Object.entries(each).filter(([key]) => renamed(key) === key);
+    const moved = old.flatMap((key) => (each[key] === undefined ? [] : [[renamed(key), each[key]] as const]));
+    // The last entry for a key is the one an object keeps.
+    return Object.fromEntries([...moved.reverse(), ...kept]);
+  };
+  const time = ends.arriveBy;
+  return {
+    ...ends,
+    from: follow(ends.from, now),
+    to: follow(ends.to, now),
+    minutes: follow(ends.minutes, (key) => {
+      const [place = "", leg, terminal = ""] = key.split("|");
+      return minutesKey(place, leg as Leg, now(terminal));
+    }),
+    arriveBy: time && { ...time, from: now(time.from), to: now(time.to) },
+  };
+}
+
+/** A time belongs to one trip: the rider picking another ends it. */
+export const onlyFor = (ends: Ends, route: { from: string; to: string }): Ends =>
+  ends.arriveBy === null || (ends.arriveBy.from === route.from && ends.arriveBy.to === route.to)
+    ? ends
+    : { ...ends, arriveBy: null };
 
 // ---------- what is in use ----------
 
 /** What the page knows beside the stored ends. */
 export interface EndContext {
   table: TravelTable | null;
+  /** False where the trip's boats use other gates at that terminal than the table's (board.ts `locationApplies`). */
+  applies: (terminal: string) => boolean;
   pace: string;
   /** The rider's own parking minutes for a terminal, or null for the table's. */
   parking: (terminal: string) => number | null;
 }
 
-/** Minutes between a place and a terminal: the rider's own, else the table's; null when nobody knows. */
-export function endMinutes(
-  ends: Ends,
-  end: PlaceEnd,
-  terminal: string,
-  leg: "to" | "after",
-  ctx: EndContext,
-): number | null {
-  if (end.minutes !== null) return end.minutes;
+/** `other`: the minutes are the rider's own. */
+export interface EndTime {
+  mode: PlaceMode | "other";
+  /** Null when nobody knows them. */
+  minutes: number | null;
+}
+
+/**
+ * Minutes between a place and a terminal: the rider's own while they use them,
+ * else the table's, else the rider's last ones there.
+ * Flow: docs/flows/arrive-by.md#time-a-place
+ */
+export function endMinutes(ends: Ends, end: PlaceEnd, terminal: string, leg: Leg, ctx: EndContext): EndTime {
+  if (end.minutes !== null) return { mode: "other", minutes: end.minutes };
   const place = ends.places.find((p) => p.id === end.place);
-  return place ? timeOf(place, terminal, end.mode, leg, ctx) : null;
+  const found = place ? timeOf(place, terminal, end.mode, leg, ctx) : null;
+  const own = found === null ? ownMinutes(ends, end.place, leg, terminal) : null;
+  return own === null ? { mode: end.mode, minutes: found } : { mode: "other", minutes: own };
+}
+
+/** The longest of a place's minutes to `terminal`: every way the table has, and the ones in use. */
+export function slowestEnd(ends: Ends, end: PlaceEnd, terminal: string, ctx: EndContext): number | null {
+  const place = ends.places.find((p) => p.id === end.place);
+  const all = [
+    endMinutes(ends, end, terminal, "to", ctx).minutes,
+    ...PLACE_MODES.map((m) => (place ? timeOf(place, terminal, m, "to", ctx) : null)),
+  ].filter((n) => n !== null);
+  return all.length > 0 ? Math.max(...all) : null;
 }
 
 export function timeOf(
   place: Pick<Place, "latE6" | "lonE6">,
   terminal: string,
   mode: PlaceMode,
-  leg: "to" | "after",
+  leg: Leg,
   ctx: EndContext,
 ): number | null {
   return placeMinutes({
-    table: ctx.table,
+    table: ctx.applies(terminal) ? ctx.table : null,
     terminal,
     mode,
     point: [place.latE6, place.lonE6],
@@ -198,7 +302,7 @@ export function timeOf(
 export function firstMode(
   place: Pick<Place, "latE6" | "lonE6">,
   terminal: string,
-  leg: "to" | "after",
+  leg: Leg,
   ctx: EndContext,
 ): PlaceMode {
   const time = (m: PlaceMode) => timeOf(place, terminal, m, leg, ctx);
@@ -213,7 +317,7 @@ export type FromEnd =
   | { kind: "here" }
   /** The terminal's typed time. */
   | { kind: "minutes"; minutes: number }
-  | { kind: "place"; place: Place; end: PlaceEnd; minutes: number | null };
+  | ({ kind: "place"; place: Place; end: PlaceEnd } & EndTime);
 
 /** Where the rider leaves from for a trip out of `terminal`. */
 export function fromEnd(
@@ -230,14 +334,14 @@ export function fromEnd(
   const choice = ends.from[terminal];
   if (choice === "none") return { kind: "none" };
   const place = choice && ends.places.find((p) => p.id === choice.place);
-  if (choice && place)
-    return { kind: "place", place, end: choice, minutes: endMinutes(ends, choice, terminal, "to", ctx) };
+  if (choice && place) return { kind: "place", place, end: choice, ...endMinutes(ends, choice, terminal, "to", ctx) };
   if (now.here) return { kind: "here" };
   return now.typed === null ? { kind: "none" } : { kind: "minutes", minutes: now.typed };
 }
 
 export interface ToEnd {
   choice: ToChoice;
+  mode: EndTime["mode"];
   place: Place | null;
   /** Null: a place with no minutes yet, so there is no answer until the rider sets them. */
   minutes: number | null;
@@ -252,11 +356,11 @@ export function toEnd(ends: Ends, terminal: string, usual: number | null, ctx: E
   const back = ends.from[terminal];
   const stored = ends.to[terminal] ?? (back && back !== "none" ? { ...back, minutes: null } : "usual");
   const choice = stored === "usual" && usual === null ? "terminal" : stored;
-  if (choice === "terminal") return { choice, place: null, minutes: 0 };
-  if (choice === "usual") return { choice, place: null, minutes: usual };
-  if (!("place" in choice)) return { choice, place: null, minutes: choice.minutes };
+  if (choice === "terminal") return { choice, mode: "other", place: null, minutes: 0 };
+  if (choice === "usual") return { choice, mode: "other", place: null, minutes: usual };
+  if (!("place" in choice)) return { choice, mode: "other", place: null, minutes: choice.minutes };
   const place = ends.places.find((p) => p.id === choice.place) ?? null;
-  return { choice, place, minutes: endMinutes(ends, choice, terminal, "after", ctx) };
+  return { choice, place, ...endMinutes(ends, choice, terminal, "after", ctx) };
 }
 
 /** The time as the engine takes it, or null: none set, another trip's, already past, or no minutes yet. */

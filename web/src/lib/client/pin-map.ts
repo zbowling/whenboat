@@ -46,7 +46,7 @@ export async function createPinMap(o: {
   labels: { map: string; pin: string };
   onMove: (p: Point) => void;
 }): Promise<PinMap> {
-  const style = await loadBasemapStyle(o.apiBase);
+  const style = await loadBasemapStyle(o.apiBase, AbortSignal.timeout(LOAD_TIMEOUT_MS));
   const map = new maplibregl.Map({
     container: o.host,
     style,

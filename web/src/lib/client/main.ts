@@ -169,7 +169,18 @@ import {
   shareUrl,
 } from "./route";
 import { createTrackFoot } from "./track-foot";
-import { arriveByFor, type EndContext, type FromEnd, fromEnd, toEnd, withFrom } from "./ends";
+import {
+  arriveByFor,
+  type EndContext,
+  followingEnds,
+  type FromEnd,
+  fromEnd,
+  onlyFor,
+  ownMinutes,
+  slowestEnd,
+  toEnd,
+  withFrom,
+} from "./ends";
 import { createEnds, endTime } from "./ends-ui";
 import { type Arrive, computeArriving, type Said } from "../engine/arrive";
 import { createLocationSheet } from "./location-sheet";
@@ -629,6 +640,11 @@ export function boot() {
     if (!route) return;
     closestTapped = false;
     actNow = { picked: true };
+    const kept = onlyFor(tripEnds(), resolvedPair(route) ?? route);
+    if (kept.arriveBy === null && prefs.ends.arriveBy !== null) {
+      prefs = { ...prefs, ends: kept };
+      savePrefs(kv, prefs);
+    }
     if (persist) saveLastRoute(kv, route);
     // Only a page opened from a share link keeps its URL in step; otherwise
     // the address bar stays "/" so a trip location chose never reaches a URL.
@@ -2153,7 +2169,7 @@ export function boot() {
     if (!trip) return;
     // Where the rider leaves from (docs/design/arrive-by.md): a place they set has its own minutes, and
     // where they are now counts for nothing then.
-    const origin = originOf(route.from);
+    const origin = originOf(route);
     drawModes(route.from, origin);
     // Flow: docs/flows/time-to-terminal.md#know-when-there-is-no-time
     const noTime = origin.kind === "place" ? origin.minutes === null : origin.kind === "none" || isUntimed(route.from);
@@ -2161,12 +2177,14 @@ export function boot() {
     const pc = { plan: noTime ? untimedPlan(trip.plan) : timed };
     const located = origin.kind === "place" || origin.kind === "none" ? null : trip.here;
     shownHere = located ? { from: route.from, to: route.to, here: located } : null;
-    shownTrip = { from: route.from, to: route.to, plan: timed, trip };
+    // A reminder for a start with no minutes begins at the usual ones.
+    const elsewhere = origin.kind === "none" || (origin.kind === "place" && origin.minutes === null);
+    shownTrip = { from: route.from, to: route.to, plan: elsewhere ? usualPlan(route.from) : timed, trip };
     // Where they go after the ferry, and the time they need to be there.
     const usualTo = usualFor(route.to, now);
     const learned = usualTo.source === "learned" ? usualTo.minutes : null;
-    const goingTo = toEnd(prefs.ends, route.to, learned, endContext());
-    const arriveBy = arriveByFor(prefs.ends, route, goingTo.minutes, now);
+    const goingTo = toEnd(tripEnds(), route.to, learned, endContext(route));
+    const arriveBy = arriveByFor(tripEnds(), route, goingTo.minutes, now);
     const inputs = {
       board,
       now,
@@ -2199,7 +2217,7 @@ export function boot() {
     // The track, the stable rail: every boat at its own time, sized for every way the mode row offers.
     const ways =
       origin.kind === "place" || origin.kind === "none"
-        ? { slowest: null, buoys: [] }
+        ? { slowest: slowestFrom(origin, route), buoys: [] }
         : otherWays(route, board, now, from, to);
     const rail = continuum({
       answer,
@@ -2212,10 +2230,10 @@ export function boot() {
       noun: "ferry",
       slowestMinutes: ways.slowest,
     });
-    const elsewhere = arrive
+    const tapped = arrive
       ? boat !== null && answer.primary?.sailingId !== untapped?.answer.primary?.sailingId
       : answer.picked === true;
-    drawAnswer(answer, board, extra, progress.boarding?.spoken ?? null, arrive, elsewhere);
+    drawAnswer(answer, board, extra, progress.boarding?.spoken ?? null, arrive, tapped);
     drawCant(arrive);
     foot.update(
       {
@@ -2235,12 +2253,11 @@ export function boot() {
     );
     replaceRows(
       $("rows"),
-      // The boat you're on, if any, one quiet row above the upcoming ones.
+      // The boat you're on, if any, one quiet row above the upcoming ones. A time's table starts at the boat before the answer's.
       mainRows(
-        [
-          departedRow(rows, answer),
-          ...(arrive?.rows.length ? arrivingRows(rows, arrive) : upcoming(rows, nextAnswer, now)),
-        ].filter((r) => r !== null),
+        arrive?.rows.length
+          ? arrivingRows(rows, arrive, answer.primary?.sailingId ?? null)
+          : [departedRow(rows, answer), ...upcoming(rows, nextAnswer, now)].filter((r) => r !== null),
         now,
         arrive?.rows.length ? arrive : null,
       ),
@@ -2367,7 +2384,7 @@ export function boot() {
     setting: sideFor(route.from, p).setting,
     drove: sideFor(route.from, p).time?.drove === true,
     line: planLine(route.from),
-    applies: locationApplies(terms.get(from.id) ?? from, terms.get(to.id) ?? to),
+    applies: tableApplies(from.id, to.id),
   });
 
   /**
@@ -2528,15 +2545,7 @@ export function boot() {
     if (!on) return;
     const setting = settingFor(from);
     const typed = (timeFor(from)?.typedMinutes ?? null) !== null;
-    const chosen = place
-      ? place.end.minutes === null
-        ? place.end.mode
-        : "other"
-      : off
-        ? typed
-          ? "other"
-          : null
-        : setting;
+    const chosen = place ? place.mode : off ? (typed ? "other" : null) : setting;
     const focused = modeBtns.find((b) => b === document.activeElement);
     const before = modeBtns.find((b) => b.getAttribute("aria-pressed") === "true") ?? null;
     for (const b of modeBtns) {
@@ -2564,13 +2573,14 @@ export function boot() {
   function chooseMode(way: GettingThere) {
     const r = current(Date.now()).route;
     if (!r) return;
-    const origin = originOf(r.from);
+    const origin = originOf(r);
     if (origin.kind === "place") {
+      // Custom time brings the rider's last minutes back, and the sheet to change them.
+      const own = way === "other" ? ownMinutes(tripEnds(), origin.place.id, "to", r.from) : null;
+      const mode = way === "other" ? origin.end.mode : way;
+      if (way !== "other" || own !== null)
+        setPrefs({ ends: withFrom(tripEnds(), r.from, { ...origin.end, mode, minutes: own }) });
       if (way === "other") ends.open("from");
-      else {
-        const end = { ...origin.end, mode: way, minutes: null };
-        setPrefs({ ends: withFrom(prefs.ends, r.from, end) });
-      }
       return;
     }
     if (locationOff(settingsLocation)) {
@@ -2599,8 +2609,14 @@ export function boot() {
   }
 
   // ---------- both ends of the trip (docs/design/arrive-by.md) ----------
-  const endContext = (): EndContext => ({
+  /** What is stored, with every terminal as the catalog names it now. */
+  const tripEnds = () => followingEnds(prefs.ends, (id) => resolveId(id) ?? id);
+  /** Whether the table holds the gates at `terminal` that the boats between it and `other` use. */
+  const tableApplies = (terminal: string, other: string) =>
+    locationApplies(terms.get(terminal) ?? ref(terminal), terms.get(other) ?? ref(other));
+  const endContext = (route: Route): EndContext => ({
     table: travel,
+    applies: (terminal) => tableApplies(terminal, terminal === route.from ? route.to : route.from),
     pace: prefs.pace,
     // The rider's own parking never comes from a terminal's typed time: the table's applies.
     parking: () => null,
@@ -2615,17 +2631,49 @@ export function boot() {
     });
 
   /** Where the rider leaves from for a trip out of `from`: a place, where they are, their own minutes, or nothing. */
-  const originOf = (from: string): FromEnd =>
+  const originOf = ({ from, to }: Route): FromEnd =>
     fromEnd(
-      prefs.ends,
+      tripEnds(),
       from,
       {
         here: here.supported && !locationOff(settingsLocation) && settingFor(from) !== "other",
         // Custom time chosen and nothing typed yet stands on the default, as it does in Settings.
         typed: timeFor(from)?.typedMinutes ?? (isUntimed(from) ? null : usualFor(from, Date.now()).minutes),
       },
-      endContext(),
+      endContext({ from, to }),
     );
+
+  /** `otherWays`' window for a place: its longest way there and the buffer. */
+  function slowestFrom(origin: FromEnd, route: Route): number | null {
+    if (origin.kind !== "place") return null;
+    const most = slowestEnd(tripEnds(), origin.end, route.from, endContext(route));
+    return most === null ? null : most + prefs.bufferMinutes;
+  }
+
+  /** The way of getting to `from` on the trip on screen, as the mode row shows it. */
+  function wayTo(from: string): string {
+    const r = current(Date.now()).route;
+    const origin = r?.from === from ? originOf(r) : null;
+    return origin?.kind === "place" ? origin.mode : settingFor(from);
+  }
+
+  /** The usual time to `from` and the buffer, with nothing from where the rider is. */
+  const usualPlan = (from: string): Plan =>
+    commutePlan({
+      from,
+      usual: usualFor(from, Date.now()),
+      pace: prefs.pace,
+      bufferMinutes: prefs.bufferMinutes,
+      accessTo: "terminal",
+      line: planLine(from),
+      mode: "none",
+      near: false,
+      held: null,
+      hereBand: null,
+      beyondWalkDrive: null,
+      atTerminal: null,
+      drives: drivesFrom(from),
+    });
 
   /** The plan for a rider who leaves from a place they set: its minutes and the buffer, and nothing from a fix. */
   const placePlan = (origin: Extract<FromEnd, { kind: "place" }>, plan: Plan): Plan => ({
@@ -2633,7 +2681,7 @@ export function boot() {
     marginMinutes: prefs.bufferMinutes,
     placeLabel: origin.place.name || null,
     origin: true,
-    mode: origin.end.minutes === null ? origin.end.mode : "other",
+    mode: origin.mode,
     accessTo: "terminal",
     ...(plan.line && { line: plan.line }),
   });
@@ -2642,8 +2690,7 @@ export function boot() {
   function fromWords(origin: FromEnd): string | null {
     if (origin.kind === "minutes") return endTime("to", "other", origin.minutes);
     if (origin.kind !== "place") return null;
-    const mode = origin.end.minutes === null ? origin.end.mode : "other";
-    return origin.minutes === null ? tr(uiLang(), "ends.setMinutes") : endTime("to", mode, origin.minutes);
+    return origin.minutes === null ? tr(uiLang(), "ends.setMinutes") : endTime("to", origin.mode, origin.minutes);
   }
 
   /** The line under the FROM end when the journey line has nothing to say, with the same dots into FROM. */
@@ -2663,7 +2710,7 @@ export function boot() {
   }
 
   const ends = createEnds({
-    ends: () => prefs.ends,
+    ends: tripEnds,
     save: (next) => {
       browsed = null;
       setPrefs({ ends: next });
@@ -2773,9 +2820,9 @@ export function boot() {
   /**
    * Directions to the FROM terminal (docs/design/directions.md, "Web board"):
    * the engine's link to the terminal's access point in the travel table, in
-   * the way of getting to FROM the mode row shows (`settingFor`: its own
-   * way, else the default; `other`, so transit, where the rider reaches it
-   * their own way), for the app Settings names (else Apple
+   * the way of getting to FROM the mode row shows (`wayTo`: a saved place's
+   * way, else the terminal's own, else the default; `other`, so transit,
+   * where the rider reaches it their own way), for the app Settings names (else Apple
    * Maps on Apple devices and Google Maps elsewhere, from the user agent,
    * read here and never sent). At the right end of the journey line while
    * it shows, else after the FROM name. The table is fetched once per page
@@ -2798,7 +2845,7 @@ export function boot() {
             table: travel,
             from,
             name: ref(from).name,
-            gettingThere: settingFor(from),
+            gettingThere: wayTo(from),
             saved: prefs.directionsApp,
             userAgent: navigator.userAgent,
             lang: uiLang(),
@@ -2866,24 +2913,7 @@ export function boot() {
   const sheet = createReminderSheet({
     board: boardFor,
     // The plan as the board drew it for the trip on screen; for any other pair, its usual time and the buffer.
-    plan: (f, t) =>
-      shownTrip?.from === f && shownTrip.to === t
-        ? shownTrip.plan
-        : commutePlan({
-            from: f,
-            usual: usualFor(f, Date.now()),
-            pace: prefs.pace,
-            bufferMinutes: prefs.bufferMinutes,
-            accessTo: "terminal",
-            line: planLine(f),
-            mode: "none",
-            near: false,
-            held: null,
-            hereBand: null,
-            beyondWalkDrive: null,
-            atTerminal: null,
-            drives: drivesFrom(f),
-          }),
+    plan: (f, t) => (shownTrip?.from === f && shownTrip.to === t ? shownTrip.plan : usualPlan(f)),
     resolve: (id) => {
       const now = resolveId(id);
       return now === null ? null : ref(now);

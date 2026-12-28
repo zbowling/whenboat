@@ -13,13 +13,15 @@ import { isDark } from "./theme";
 let protocolAdded = false;
 
 /** The style for the page's theme; rejects when it can't be fetched. */
-export async function loadBasemapStyle(apiBase: string): Promise<StyleSpecification> {
+export async function loadBasemapStyle(apiBase: string, signal?: AbortSignal): Promise<StyleSpecification> {
   if (!protocolAdded) {
     maplibregl.setWorkerUrl(workerUrl);
     maplibregl.addProtocol("pmtiles", new Protocol().tile);
     protocolAdded = true;
   }
-  const res = await fetch(`${apiBase}/v1/basemap/style-${isDark() ? "dark" : "light"}.json`);
+  const res = await fetch(`${apiBase}/v1/basemap/style-${isDark() ? "dark" : "light"}.json`, {
+    signal: signal ?? null,
+  });
   if (!res.ok) throw new Error(`basemap style: HTTP ${res.status}`);
   return JSON.parse((await res.text()).replaceAll("{api}", apiBase)) as StyleSpecification;
 }

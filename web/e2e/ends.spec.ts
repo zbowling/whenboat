@@ -3,8 +3,10 @@
 // Monday, San Francisco to Alameda Seaplane: 5:20 (in 5:45), 6:05 (in 6:30).
 import { expect, type Page, test } from "@playwright/test";
 import { detail, headline, next, openBoard } from "./support/board";
+import { twoOperatorCatalog, twoOperatorDay, twoOperatorManifest } from "./support/two-operators";
 import { seedStorage, serveTravelTable, stubGeolocation, TRAVEL_PATH, tripStorage } from "./support/geo";
 
+const world = { manifest: twoOperatorManifest(), catalog: twoOperatorCatalog(), day: twoOperatorDay };
 const LINK = "/?from=sf-ferry-building&to=alameda-seaplane";
 const ROUTE = { from: "sf-ferry-building", to: "alameda-seaplane" };
 /** On the mock table: 12 to 30 minutes on foot from the Ferry Building. */
@@ -143,11 +145,55 @@ test("a time no boat meets says so, and offers the soonest", async ({ page }) =>
   await expect(by(page).locator("#ends-result-sub")).toHaveText("There about 5:55 · just on time");
 });
 
-test("swapping the direction clears the time", async ({ page }) => {
+test("swapping the direction clears the time, also once it is swapped back", async ({ page }) => {
   await open(page, { arriveBy: { at: at("19:00"), setAt: at("16:40"), ...ROUTE } });
   await expect(page.locator("#by-end")).toBeVisible();
   await page.locator("#flip").click();
   await expect(setBy(page)).toBeVisible();
+  await page.locator("#flip").click();
+  await expect(page.locator("#from-name")).toHaveText("San Francisco");
+  await expect(setBy(page)).toBeVisible();
+});
+
+test("a place with no minutes: a reminder starts at the usual ones", async ({ page }) => {
+  await open(
+    page,
+    { places: [AWAY], from: { [ROUTE.from]: { place: "away", mode: "drive", minutes: null } } },
+    { terminals: { [ROUTE.from]: { typedMinutes: 25 } } },
+  );
+  await expect(headline(page)).toHaveText("Departs in 32 min");
+  await page.locator("#remind-answer").click();
+  await expect(page.locator("#r-access")).toHaveValue("25");
+});
+
+test("a place's minutes come back with it, and its way is the directions' way", async ({ page }) => {
+  await open(page, { places: [HOME, AWAY] }, { directionsApp: "google" });
+  await setFrom(page).click();
+  const pick = (name: RegExp) => from(page).getByRole("button", { name }).click();
+  await pick(/^Class/);
+  await from(page).getByRole("button", { name: "20 min", exact: true }).click();
+  await pick(/^Home/);
+  await from(page).getByRole("button", { name: "Drive", exact: true }).click();
+  await expect(page.locator("#directions")).toHaveAttribute("href", /travelmode=driving/);
+  await pick(/^Class/);
+  await expect(page.locator("#you")).toHaveText("20 min to the ferry");
+  await expect(page.locator("#directions")).toHaveAttribute("href", /travelmode=transit/);
+});
+
+test("where two ferries use other gates, the rider sets a place's minutes", async ({ page }) => {
+  await stubGeolocation(page, { state: "prompt" });
+  await serveTravelTable(page);
+  const place = { place: "home", mode: "walk", minutes: null };
+  await seedStorage(page, {
+    ...tripStorage({ route: { from: "sf-ferry-building", to: "larkspur" } }),
+    "wb:prefs": { schema: 9, ends: { places: [HOME], from: { [ROUTE.from]: place }, to: { [ROUTE.from]: place } } },
+  });
+  await openBoard(page, { path: "/?from=sf-ferry-building&to=larkspur", mock: { world } });
+  await expect(page.locator("#you")).toHaveText("Set the minutes");
+  // The way back lands at the same gates.
+  await page.locator("#flip").click();
+  await setBy(page).click();
+  await expect(by(page).locator("#ends-result-title")).toHaveText("How long from the ferry to Home?");
 });
 
 test("a place out of the table's reach asks for the minutes", async ({ page }) => {
@@ -172,21 +218,45 @@ test("with no connection the map is off and the rest works", async ({ page, cont
   await expect(headline(page)).toHaveText(/^Leave Home /);
 });
 
+test("closing the sheet while the travel table loads opens no map", async ({ page }) => {
+  const place = { place: "home", mode: "drive", minutes: null };
+  await open(page, { places: [HOME], from: { [ROUTE.from]: place } });
+  const held = Promise.withResolvers<undefined>();
+  await page.route(`**${TRAVEL_PATH}`, async (route) => {
+    await held.promise;
+    await route.fallback();
+  });
+  await page.reload();
+  await expect(headline(page)).toHaveText("Departs in 32 min");
+  await page.locator("#from-end-open").click();
+  await from(page).getByRole("button", { name: "Drop a pin on the map" }).click();
+  await from(page).getByRole("button", { name: "Done" }).click();
+  held.resolve(undefined);
+  // The table is here once the place has its minutes.
+  await expect(headline(page)).toHaveText(/^Leave Home /);
+  await expect(page.locator("#pin-sheet")).toBeHidden();
+});
+
 test("a pin on the map becomes a named place", async ({ page }) => {
   await open(page);
-  await page.route("**/basemap/style-*.json", (route) =>
-    route.fulfill({
+  const style = Promise.withResolvers<undefined>();
+  await page.route("**/basemap/style-*.json", async (route) => {
+    await style.promise;
+    await route.fulfill({
       headers: { "access-control-allow-origin": "*" },
       json: {
         version: 8,
         sources: {},
         layers: [{ id: "bg", type: "background", paint: { "background-color": "#eee" } }],
       },
-    }),
-  );
+    });
+  });
   await setFrom(page).click();
   await from(page).getByRole("button", { name: "Drop a pin on the map" }).click();
   const sheet = page.getByRole("dialog", { name: "Where are you leaving from?" });
+  // Nothing to use until the map shows the pin.
+  await expect(sheet.getByRole("button", { name: "Use this pin" })).toBeDisabled();
+  style.resolve(undefined);
   // The map draws on animation frames, which the paused clock holds back.
   await page.clock.resume();
   await expect(sheet.locator(".pin-mark")).toBeVisible();
