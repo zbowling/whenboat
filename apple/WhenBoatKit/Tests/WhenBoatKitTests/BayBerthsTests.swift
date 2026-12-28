@@ -182,7 +182,9 @@ extension BayTests {
         var s = scene([there])
         s.camera.zoom = 96
         let i = s.instances()[0]
-        let berth = BayBerths.place(BayBerths.Berth(float: 8, side: -1, row: 0), hull: Self.pack.hull(of: "Intintoli"), in: Self.pack.docks)
+        let float = Self.pack.docks.firstIndex { $0.at == "mare-island" }!
+        let hull = Self.pack.hull(of: "Intintoli")
+        let berth = BayBerths.place(BayBerths.Berth(float: float, side: -1, row: 0), hull: hull, in: Self.pack.docks)
         let at = BayPoint(lat: berth.lat, lon: berth.lon)
         #expect(close(i.position.x, at.x) && close(i.position.z, at.z))
         #expect(close(i.position.y, i.scale * 0.036))

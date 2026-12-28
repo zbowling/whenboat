@@ -426,7 +426,8 @@ class BaySceneTest {
         val s = scene(there)
         s.camera = s.camera.copy(zoom = 96.0)
         val i = s.instances()[0]
-        val (lat, lon) = BayBerths.place(BayBerth(float = 8, side = -1, row = 0), pack.hull("Intintoli"), pack.docks)
+        val float = pack.docks.indexOfFirst { it.at == "mare-island" }
+        val (lat, lon) = BayBerths.place(BayBerth(float = float, side = -1, row = 0), pack.hull("Intintoli"), pack.docks)
         val at = BayPoint.at(lat, lon)
         assertEquals(at.x, i.position.x, 1e-9)
         assertEquals(at.z, i.position.z, 1e-9)
