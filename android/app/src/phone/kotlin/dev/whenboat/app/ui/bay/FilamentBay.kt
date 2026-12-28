@@ -620,7 +620,7 @@ private class FilamentBay(
         val (x, y) = (e[0] + e[1]) / 2 to (e[2] + e[3]) / 2
         val (wide, tall) = (e[1] - e[0]) / 2 to (e[3] - e[2]) / 2
         val slope = eye.up.y / eye.back.y
-        val deep = minOf(tall * slope, 1.5 * SCALE)
+        val deep = waterDepth(tall, slope, 1.5 * SCALE)
         val reach = sqrt(wide * wide + tall * tall + deep * deep)
         val grown = 2.0.pow(ceil(log2(reach) * 2) / 2) / reach
         val middle = away + y * slope
