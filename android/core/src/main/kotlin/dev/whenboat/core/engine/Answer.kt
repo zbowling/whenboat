@@ -1010,9 +1010,9 @@ fun wayBack(
     clock: ClockFormat,
     lang: String = ENGLISH,
 ): Spoken? {
-    val from = shown.primary?.sailing ?: return null
-    val to = base.primary?.sailing ?: return null
-    if (from.id == to.id || base.state !in LEAVABLE) return null
+    val from = shown.primary?.sailing
+    val to = base.primary?.sailing?.takeIf { base.state in LEAVABLE && it.id != from?.id }
+    if (from == null || to == null) return null
     val timeZone = base.timeZone
     val today = localDate(now, timeZone)
     val departure = parseInstant(to.scheduledDeparture)
