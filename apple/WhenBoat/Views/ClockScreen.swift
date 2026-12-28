@@ -117,7 +117,7 @@ struct ClockBody: View {
     }
 
     var body: some View {
-        if let s = model.shown {
+        if let s = showsJourney ? model.shown : model.glance {
             VStack(alignment: .leading, spacing: 0) {
                 if typeSize.isAccessibilitySize {
                     ClockAdvisory(gutter: gutter, shows: showsAdvisory).padding(.top, 16)
@@ -131,15 +131,21 @@ struct ClockBody: View {
                     ClockPanel(state: s, narrow: narrow).padding(.top, banner == nil ? toPanel : 12)
                     parking
                 }
+                // Beside the full timetable, the boats for a time still get their short table.
+                if !showsRows, let arrive {
+                    ClockRows(state: s, arrive: arrive).padding(.horizontal, gutter).padding(.top, WB.Metric.panelToRows)
+                }
                 ClockFooter(
                     state: s, rowsLimit: rowsLimit, showsRows: showsRows, gutter: gutter,
-                    footnote: Footnote.content(s))
+                    footnote: Footnote.content(s, ends: showsJourney ? model.panelPick.ends : nil), arrive: arrive)
             }
             .modifier(ClockMoves())
         } else {
             EmptyClock().padding(.horizontal, WB.Metric.panelMargin).padding(.top, WB.Metric.mastheadToRoute)
         }
     }
+
+    private var arrive: Arrive? { showsJourney ? model.panelPick.ends?.arrive : nil }
 
     private var banner: AdvisoryItem? { showsAdvisory ? model.advisories.banner : nil }
 
@@ -155,14 +161,7 @@ struct ClockBody: View {
 
     private func route(_ s: ClockState) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            RouteView(
-                caption: s.caption, spokenCaption: s.spokenCaption, from: s.from, to: s.to,
-                onFlip: { model.flipDirection() }, onChooseFrom: { show(.pickFrom) }, onChooseTo: { show(.pickTo) },
-                journey: showsJourney ? s.youLine() : nil,
-                // Directions to FROM (docs/design/directions.md): the main screen's, never the menu-bar popover's.
-                directions: showsJourney ? model.directionsControl(s) : nil,
-                modes: showsJourney && (model.choosesGettingThere || model.locationOff) ? AnyView(GettingThereRow(state: s)) : nil
-            )
+            stops(s)
             .background(alignment: .topLeading) { DirectionsOpenedMarker() }
             // One quiet line under a trip the app picked, until the rider's first pick or the third visit
             // (commute-model.md "The one-tap override"). Never a focus stop: the stops' hints already say it.
@@ -183,6 +182,27 @@ struct ClockBody: View {
         }
         .dynamicTypeSize(...DynamicTypeSize.accessibility2)
         .padding(.horizontal, gutter)
+    }
+}
+
+extension ClockBody {
+    /// The two stops, and on WhenBoat's main screen both ends of the trip.
+    @ViewBuilder private func stops(_ s: ClockState) -> some View {
+        #if WOODSTOCK
+        plainStops(s)
+        #else
+        if showsJourney, let ends = model.panelPick.ends {
+            EndsRoute(state: s, ends: ends, show: show)
+        } else {
+            plainStops(s)
+        }
+        #endif
+    }
+
+    private func plainStops(_ s: ClockState) -> some View {
+        RouteView(
+            caption: s.caption, spokenCaption: s.spokenCaption, from: s.from, to: s.to,
+            onFlip: { model.flipDirection() }, onChooseFrom: { show(.pickFrom) }, onChooseTo: { show(.pickTo) })
     }
 }
 
@@ -238,14 +258,16 @@ struct ClockPanel: View {
     var body: some View {
         let s = state
         let track = trackInput(s)
+        let arrive = inPopover ? nil : model.panelPick.ends?.arrive
+        let back = model.offersWayBack(s, inPopover: inPopover)
         Group {
             // Woodstock (a fixed pair) is quiet on a day with no trips; WhenBoat offers the next boat's every day.
             let remind = s.answer.offersReminder(quiet: model.config.fixedPair != nil)
             if let p = s.answer.primary, remind {
-                AnswerPanel(answer: s.answer, style: s.style, lang: s.lang, narrow: narrow, track: track) {
+                AnswerPanel(answer: s.answer, style: s.style, lang: s.lang, narrow: narrow, track: track, arrive: arrive) {
                     PanelBoat(state: s)
                     let links = PanelLinks(
-                        remind: s.answer.isPastLeaveTime ? nil : remindAction(s, p.sailing), back: s.answer.picked ? backToNext : nil)
+                        remind: s.answer.isPastLeaveTime ? nil : remindAction(s, p.sailing), back: back ? backToNext : nil)
                     #if os(iOS) && !WOODSTOCK
                     ClockActions(state: s, reminder: links).padding(.top, 4)
                     #else
@@ -258,20 +280,20 @@ struct ClockPanel: View {
                     }
                     #endif
                 }
-            } else if s.answer.picked || (!inPopover && model.panelBoat(s) != nil) || !model.lockScreenTrips.isEmpty
+            } else if back || (!inPopover && model.panelBoat(s) != nil) || !model.lockScreenTrips.isEmpty
                 || !model.lockScreenCountdowns.isEmpty
             {
                 // No leave time to be reminded of (at the terminal, no more boats), but a boat to find,
                 // a trip or countdown to stop, or a way back.
-                AnswerPanel(answer: s.answer, style: s.style, lang: s.lang, narrow: narrow, track: track) {
+                AnswerPanel(answer: s.answer, style: s.style, lang: s.lang, narrow: narrow, track: track, arrive: arrive) {
                     PanelBoat(state: s)
                     #if os(iOS) && !WOODSTOCK
                     ClockActions(state: s, reminder: EmptyView?.none)
                     #endif
-                    if s.answer.picked { backToNext.padding(.top, 4) }
+                    if back { backToNext.padding(.top, 4) }
                 }
             } else {
-                AnswerPanel(answer: s.answer, style: s.style, lang: s.lang, narrow: narrow, footSpacing: waveGap, track: track)
+                AnswerPanel(answer: s.answer, style: s.style, lang: s.lang, narrow: narrow, footSpacing: waveGap, track: track, arrive: arrive)
             }
         }
         .padding(.horizontal, WB.Metric.panelMargin)
@@ -315,18 +337,22 @@ struct ClockPanel: View {
         return TrackMotionContext(waveMotion: model.settings.waveMotion, visible: showing && !covered, still: AppModel.stillTrack)
     }
 
-    /// With a boat picked from the rows: the next boat again.
+    /// The time to go back to, when one is set (`Arrive by 9:00`).
+    private var backTo: Said? { inPopover ? nil : model.panelPick.ends?.arrive?.by }
+    private var backLabel: String { backTo?.text ?? String(localized: "Next ferry") }
+
+    /// With a boat picked from the rows: the next boat, or the time's boat, again.
     private var backToNext: some View {
         Button {
             model.showBoat(nil)
         } label: {
             HStack(alignment: .firstTextBaseline, spacing: 10) {
                 Image(systemName: "arrow.uturn.backward").accessibilityHidden(true)
-                Text("Next ferry").fixedSize(horizontal: false, vertical: true)
+                Text(backLabel).fixedSize(horizontal: false, vertical: true)
             }
         }
         .buttonStyle(WBLinkButtonStyle(font: .wbAction))
-        .accessibilityLabel("Back to the next ferry")
+        .accessibilityLabel(backTo?.spoken ?? String(localized: "Back to the next ferry"))
         .accessibilityIdentifier("back-to-next")
     }
 
@@ -378,6 +404,8 @@ struct ClockFooter: View {
     var listsRows = true
     var gutter: CGFloat = WB.Metric.gutter
     let footnote: Footnote.Content?
+    /// With a time set: when each boat gets the rider there.
+    var arrive: Arrive?
     /// `Full timetable ›`: Woodstock's link ends in an `ink2` chevron.
     var linkChevron = false
 
@@ -393,7 +421,7 @@ struct ClockFooter: View {
         notices.padding(.horizontal, gutter)
         if showsRows {
             if listsRows {
-                ClockRows(state: state, limit: rowsLimit).padding(.horizontal, gutter).padding(.top, WB.Metric.panelToRows)
+                ClockRows(state: state, limit: rowsLimit, arrive: arrive).padding(.horizontal, gutter).padding(.top, WB.Metric.panelToRows)
             }
             Button {
                 show(.timetable)

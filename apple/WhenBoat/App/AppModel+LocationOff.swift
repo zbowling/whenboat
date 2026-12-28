@@ -46,6 +46,9 @@ extension AppModel {
 
     /// A sheet over the main screen has closed.
     func sheetClosed() {
-        if customTimeAsk == .afterSheet { customTimeAsk = .now }
+        guard customTimeAsk == .afterSheet else { return }
+        // Woodstock's mode row asks; WhenBoat's minutes are in `Leaving from`.
+        customTimeAsk = config.fixedPair == nil ? .none : .now
+        if config.fixedPair == nil { presentedSheet = .leavingFrom }
     }
 }

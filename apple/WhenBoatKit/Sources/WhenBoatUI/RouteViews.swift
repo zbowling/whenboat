@@ -50,11 +50,13 @@ public struct RouteView: View {
     /// the engine's spoken caption (`Near you. From …`).
     /// `journey`: the main screen's, the engine's `youLine` (the line above
     /// FROM, when there is one, and what FROM is heard as), with the dots
-    /// after TO; nil draws neither (the menu-bar popover).
+    /// after TO; nil draws neither (the menu-bar popover, and WhenBoat's main
+    /// screen, whose `RouteEndRow`s are above and below: FROM is then heard as `spokenFrom`).
     public init(
         caption: String?, spokenCaption: String?, from: TerminalRef, to: TerminalRef, onFlip: (() -> Void)?,
         onChooseFrom: @escaping () -> Void,
-        onChooseTo: @escaping () -> Void, journey: YouLineResult? = nil, directions: DirectionsControl? = nil, modes: AnyView? = nil
+        onChooseTo: @escaping () -> Void, journey: YouLineResult? = nil, directions: DirectionsControl? = nil, modes: AnyView? = nil,
+        spokenFrom: String? = nil
     ) {
         self.init(caption: caption, from: from.name, to: to.name, onFlip: onFlip, onChooseRoute: nil)
         self.shortFrom = from.shortName.isEmpty ? nil : from.shortName
@@ -63,7 +65,7 @@ public struct RouteView: View {
         self.onChooseFrom = onChooseFrom
         self.onChooseTo = onChooseTo
         self.you = journey?.line
-        self.spokenFrom = journey?.spokenFrom
+        self.spokenFrom = journey?.spokenFrom ?? spokenFrom
         self.continues = journey != nil
         self.directions = directions
         self.modes = modes
@@ -124,8 +126,11 @@ public struct RouteView: View {
 
     /// Centre the dots on each stop's name, or on the caption above FROM.
     private var fromDotTop: CGFloat {
-        if caption != nil { return max(0, (WB.Metric.tapTarget - stopLine) / 2 - 6) }
-        return Self.dotInset
+        Self.fromDotTop(captioned: caption != nil, stopLine: stopLine)
+    }
+
+    static func fromDotTop(captioned: Bool, stopLine: CGFloat) -> CGFloat {
+        captioned ? max(0, (WB.Metric.tapTarget - stopLine) / 2 - 6) : dotInset
     }
 
     static let dotInset: CGFloat = (WB.Metric.tapTarget - 12) / 2

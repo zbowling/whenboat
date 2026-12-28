@@ -1,0 +1,194 @@
+import XCTest
+
+/// Both ends of the trip (docs/design/arrive-by.md) in demo mode at Mon
+/// 4:48 PM, San Francisco to Alameda with 15 typed minutes, on iPhone and
+/// iPad. Run by apple/scripts/ends-screenshots.sh, light then dark.
+@MainActor
+final class EndsTests: XCTestCase {
+    override func setUp() async throws { continueAfterFailure = false }
+
+    private func launch(_ extra: [String] = []) -> XCUIApplication {
+        let app = XCUIApplication()
+        app.launchArguments =
+            [
+                "-WBDemo", "YES", "-WBDemoFresh", "YES", "-WBFixedNow", "2026-12-07T16:48:00-08:00", "-WBClock", "h12",
+                "-WBTrackStill", "YES", "-WBDemoPlaces", "YES",
+            ] + extra
+        app.launch()
+        return app
+    }
+
+    /// Nothing set: the two blue lines and an answer that counts to the boat,
+    /// with nothing greyed over FROM.
+    func testNothingSet() {
+        let app = launch(["-WBFixedLocation", "denied", "-WBNoTypedTime", "YES"])
+        expect(app, "Departs in 32 minutes")
+        XCTAssertTrue(app.buttons["set-leaving-from"].exists)
+        XCTAssertTrue(app.buttons["set-arrive-by"].exists)
+        XCTAssertFalse(app.buttons["clear-leaving-from"].exists)
+        XCTAssertFalse(app.descendants(matching: .any)["getting-there"].exists, "no mode row")
+        attach(app, "ends-nothing-set")
+    }
+
+    /// A saved place: its minutes, its name in the headline, its own modes, no On my way; × goes back to the blue text.
+    func testLeavingFromAPlace() {
+        let app = launch()
+        expect(app, "Leave here in 12 minutes")
+        app.buttons["leaving-from"].tap()
+        tap(app, app.buttons["place-Home"])
+        attach(app, "ends-sheet-from")
+        app.buttons["Done"].tap()
+        expect(app, "Leave Home")
+        XCTAssertTrue(app.buttons["leaving-from"].label.contains("Home"))
+        XCTAssertTrue(app.buttons["leaving-from"].label.contains("walk to the ferry"))
+        XCTAssertFalse(app.buttons["clock-on-my-way"].exists, "it follows the rider from where they are")
+        attach(app, "ends-from-set")
+
+        let modes = app.segmentedControls["getting-there"]
+        modes.buttons["Custom time"].tap()
+        tap(app, app.buttons["20 min"])
+        expect(app, "Leave Home in 7 minutes")
+
+        app.buttons["clear-leaving-from"].tap()
+        expect(app, "Departs in 32 minutes")
+        XCTAssertTrue(app.buttons["set-leaving-from"].waitForExistence(timeout: 5))
+        // The typed time comes back with a tap on its minutes.
+        app.buttons["set-leaving-from"].tap()
+        tap(app, app.buttons["minutes-15"])
+        app.buttons["Done"].tap()
+        expect(app, "Leave here in 12 minutes")
+    }
+
+    /// A time: the latest boat that gets there, when, and the table's third
+    /// column; a tapped row and the way back; × ends it.
+    func testArriveByATime() {
+        let app = launch()
+        setTime(app, later: 4)
+        attach(app, "ends-sheet-by")
+        app.buttons["Done"].tap()
+        XCTAssertTrue(app.buttons["arrive-by"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["arrive-by"].label.contains("Arrive by 7:00 PM"))
+        expect(app, "for the 6:05 PM ferry")
+        expect(app, "There about 6:")
+        attach(app, "ends-time-set")
+
+        let earlier = app.buttons.matching(NSPredicate(format: "label BEGINSWITH '5:20 PM ferry'")).firstMatch
+        reveal(app, earlier)
+        earlier.tap()
+        let back = app.buttons["back-to-next"]
+        XCTAssertTrue(back.waitForExistence(timeout: 5))
+        XCTAssertEqual(back.label, "Arrive by 7:00 PM")
+        back.tap()
+        XCTAssertTrue(back.waitForNonExistence(timeout: 5))
+
+        app.buttons["clear-arrive-by"].tap()
+        XCTAssertTrue(app.buttons["set-arrive-by"].waitForExistence(timeout: 5))
+        expect(app, "Leave here in 12 minutes")
+    }
+
+    /// The time goes with its trip.
+    func testSwappingEndsTheTime() {
+        let app = launch()
+        setTime(app, later: 4)
+        app.buttons["Done"].tap()
+        XCTAssertTrue(app.buttons["arrive-by"].waitForExistence(timeout: 5))
+        app.buttons["Switch direction"].tap()
+        XCTAssertTrue(app.buttons["set-arrive-by"].waitForExistence(timeout: 5))
+    }
+
+    /// No boat gets there: why, the soonest one, and `Use …` in the sheet.
+    func testTheTimeCannotBeMet() {
+        let app = launch()
+        setTime(app, later: -2)
+        let use = app.buttons["ends-use-time"]
+        reveal(app, use)
+        attach(app, "ends-sheet-by-problem")
+        app.buttons["Done"].tap()
+        expect(app, "by 5:30 PM")
+        expect(app, "Soonest is about")
+        attach(app, "ends-cannot-be-met")
+
+        app.buttons["arrive-by"].tap()
+        reveal(app, use)
+        use.tap()
+        XCTAssertTrue(use.waitForNonExistence(timeout: 5), "the soonest arrival can be met")
+        app.buttons["Done"].tap()
+        XCTAssertTrue(element(app, "Soonest is about").waitForNonExistence(timeout: 5))
+    }
+
+    /// The pin: a tap moves it, a name, and it is the place they leave from.
+    func testDropAPin() {
+        let app = launch()
+        app.buttons["leaving-from"].tap()
+        tap(app, app.buttons["ends-drop-pin"])
+        let minutes = app.staticTexts["pin-minutes"]
+        XCTAssertTrue(minutes.waitForExistence(timeout: 10))
+        let before = minutes.label
+        app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.35, dy: 0.42)).tap()
+        let moved = expectation(for: NSPredicate(format: "label != %@", before), evaluatedWith: minutes)
+        wait(for: [moved], timeout: 10)
+        XCTAssertTrue(element(app, "© OpenStreetMap contributors").exists)
+        sleep(3)  // the map's tiles
+        attach(app, "ends-pin")
+        let name = app.textFields["pin-name"]
+        name.tap()
+        name.typeText("Gym\n")
+        tap(app, app.buttons["use-pin"])
+        XCTAssertTrue(app.buttons["place-Gym"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["place-Gym"].isSelected)
+        app.buttons["Done"].tap()
+        expect(app, "Leave Gym")
+    }
+
+    /// No connection: one line in the pin's place; places and minutes still work.
+    func testOffline() {
+        let app = launch(["-WBOffline", "YES"])
+        app.buttons["leaving-from"].tap()
+        XCTAssertTrue(app.staticTexts["ends-offline"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["ends-drop-pin"].exists)
+        attach(app, "ends-offline")
+        tap(app, app.buttons["place-Home"])
+        app.buttons["Done"].tap()
+        expect(app, "Leave Home")
+    }
+
+    // MARK: Helpers
+
+    /// Opens `Arrive by` (6:00 PM first), chooses Work and steps the time by quarter hours.
+    private func setTime(_ app: XCUIApplication, later: Int) {
+        tap(app, app.buttons["set-arrive-by"])
+        tap(app, app.buttons["place-Work"])
+        let step = app.buttons[later > 0 ? "ends.later" : "ends.earlier"]
+        reveal(app, step)
+        for _ in 0..<abs(later) { step.tap() }
+    }
+
+    private func tap(_ app: XCUIApplication, _ el: XCUIElement) {
+        if !el.waitForExistence(timeout: 10) { attach(app, "missing") }
+        XCTAssertTrue(el.exists, "missing: \(el)")
+        el.tap()
+    }
+
+    private func reveal(_ app: XCUIApplication, _ el: XCUIElement) {
+        for _ in 0..<6 where !(el.exists && el.isHittable && el.frame.maxY < app.frame.maxY - 90) { app.swipeUp(velocity: .slow) }
+        XCTAssertTrue(el.exists, "missing: \(el)")
+    }
+
+    private func element(_ app: XCUIApplication, _ text: String) -> XCUIElement {
+        app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch
+    }
+
+    private func expect(_ app: XCUIApplication, _ text: String) {
+        let found = element(app, text).waitForExistence(timeout: 10)
+        if !found { attach(app, "missing") }
+        XCTAssertTrue(found, "missing: \(text)")
+    }
+
+    /// `TEST_RUNNER_WB_SHOT_SUFFIX` (e.g. `-dark`) names a second run's screenshots.
+    private func attach(_ app: XCUIApplication, _ name: String) {
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = name + (ProcessInfo.processInfo.environment["WB_SHOT_SUFFIX"] ?? "")
+        shot.lifetime = .keepAlways
+        add(shot)
+    }
+}

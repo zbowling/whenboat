@@ -8,7 +8,10 @@ struct ReminderSheet: View {
     @Environment(AppModel.self) private var model
     private var dismiss = CloseSheet()
     @Environment(\.terminalLabels) private var labels
+    @Environment(\.inMenuBarPopover) private var inPopover
     let sailingId: String
+    /// The screen the sheet is over: its minutes are the ones to start from.
+    private var state: ClockState? { inPopover ? model.glance : model.shown }
     @State private var access = 15
     @State private var margin = 5
     @State private var sound = ReminderSound.horn
@@ -19,7 +22,7 @@ struct ReminderSheet: View {
     var body: some View {
         NavigationStack {
             Form {
-                if let s = model.state, let sailing = s.board.sailings.first(where: { $0.id == sailingId }) {
+                if let s = state, let sailing = s.board.sailings.first(where: { $0.id == sailingId }) {
                     // The alert card names the terminals as the From and To rows do (Woodstock's dock labels).
                     let plan = ReminderPlanner.plan(
                         board: s.board.named(labels), sailingId: sailingId, now: model.now, accessMinutes: access,
@@ -170,12 +173,12 @@ struct ReminderSheet: View {
         }
         // On the sheet itself, never on a section: a form's lower sections appear only once scrolled to.
         .onAppear(perform: start)
-        .onChange(of: model.state == nil) { start() }
+        .onChange(of: state == nil) { start() }
     }
 
     /// The rider's minutes and sound, once, as the sheet opens (or as soon as there is a timetable).
     private func start() {
-        guard !loaded, let s = model.state, let sailing = s.board.sailings.first(where: { $0.id == sailingId }) else { return }
+        guard !loaded, let s = state, let sailing = s.board.sailings.first(where: { $0.id == sailingId }) else { return }
         let key = ReminderPlanner.key(
             region: s.board.region, serviceDate: sailing.serviceDate, tripId: sailing.tripId, originId: s.from.id)
         let armed = model.armedReminders.first { $0.key == key }

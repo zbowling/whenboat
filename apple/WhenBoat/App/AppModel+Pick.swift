@@ -19,22 +19,29 @@ struct PanelPick {
     var boat: BoatPick?
     /// The state with the picked boat's answer; nil while there is no pick, or its boat has left or can't be reached.
     var state: ClockState?
+    /// The main screen with both ends of the trip (`AppModel+Ends.swift`); always nil in Woodstock.
+    var ends: MainEnds?
     /// Sounded leave alerts whose boat the rider left for the next one: the panel no longer holds it.
     var released: Set<String> = []
     /// Taps on rows whose boat the panel shows: each brings the panel into view.
     var taps = 0
     /// When the last surface showing the answer went away.
     var hiddenAt: Date?
+
+    var shown: ClockState? { ends?.state ?? state }
 }
 
 extension AppModel {
-    /// What the main screen shows: the picked boat's state, else the next boat's.
-    var shown: ClockState? { panelPick.state ?? state }
+    /// What the main screen shows: both ends of the trip, the picked boat's state, else the next boat's.
+    var shown: ClockState? { panelPick.shown ?? state }
+
+    /// What the menu-bar popover shows: the picked boat's state, else the next boat's, never the ends.
+    var glance: ClockState? { panelPick.state ?? state }
 
     /// The answer panel's rail (the track continuum) for `s` at `now`: the
     /// mode row's slowest way, and the route's vehicle in its captions.
     func rail(_ s: ClockState) -> Rail {
-        s.rail(now: now, slowestMinutes: railSlowest, noun: config.fixedPair == nil ? .ferry : .shuttle)
+        s.rail(now: now, slowestMinutes: panelPick.ends?.from.countsFromHere == false ? nil : railSlowest, noun: config.fixedPair == nil ? .ferry : .shuttle)
     }
 
     /// The panel shows `sailingId` of the trip on screen, or the next boat again (nil).
@@ -45,8 +52,8 @@ extension AppModel {
     }
 
     /// A tap on a row the panel can show. The boat already there stays, and is no pick of its own.
-    func tapBoat(_ sailingId: String) {
-        if shown?.isShowing(sailingId) != true { showBoat(sailingId) }
+    func tapBoat(_ sailingId: String, inPopover: Bool = false) {
+        if (inPopover ? glance : shown)?.isShowing(sailingId) != true { showBoat(sailingId) }
         panelPick.taps += 1
     }
 
@@ -58,6 +65,9 @@ extension AppModel {
             .filter { $0.fireAt <= now && $0.from.id == next.from.id && $0.to.id == next.to.id && !panelPick.released.contains($0.key) }
             .max { $0.fireAt < $1.fireAt }?.sailingId
     }
+
+    /// The boat the panel holds over the next one, if any.
+    func pickedBoat(over next: ClockState) -> String? { panelPick.boat?.sailingId ?? heldBoat(next) }
 
     /// The rider opened this boat's leave alert: the panel holds it again.
     func holdBoat(_ sailingId: String) {

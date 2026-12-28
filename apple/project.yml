@@ -365,6 +365,8 @@ targets:
       - path: WhenBoat/App/AppModel+Trip.swift
       - path: WhenBoat/App/AppModel+Live.swift
       - path: WhenBoat/App/AppModel+Pick.swift
+      # Always nothing in Woodstock (`mainEnds`).
+      - path: WhenBoat/App/AppModel+Ends.swift
       - path: WhenBoat/App/AppModel+LocationOff.swift
       # Settings → Route alerts (docs/domain/route-alerts.md): the shuttle's one route.
       - path: WhenBoat/App/AppModel+RouteAlerts.swift

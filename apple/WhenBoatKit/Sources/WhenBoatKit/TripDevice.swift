@@ -51,6 +51,8 @@ public struct TripDevice: Codable, Hashable, Sendable, LocationRedacted {
     public var hint: Hint
     /// The travel table (`tt-…`) the trips' estimates came from; nil before one was kept.
     public var estimatesTable: String?
+    /// Where the rider leaves from, where they go and by when (docs/design/arrive-by.md).
+    public var ends = TripEnds()
 
     public init(
         setup: Setup = Setup(), trips: [TripEntry] = [], pick: TripPick? = nil, hint: Hint = Hint(), estimatesTable: String? = nil
@@ -58,7 +60,7 @@ public struct TripDevice: Codable, Hashable, Sendable, LocationRedacted {
         self.setup = setup; self.trips = trips; self.pick = pick; self.hint = hint; self.estimatesTable = estimatesTable
     }
 
-    enum CodingKeys: String, CodingKey { case setup, trips, pick, hint, estimatesTable }
+    enum CodingKeys: String, CodingKey { case setup, trips, pick, hint, estimatesTable, ends }
 
     /// Learned usual times come from the trips' estimates, which are only as
     /// good as the travel table that gave them (travel-time.md "Usual time
@@ -84,6 +86,7 @@ public struct TripDevice: Codable, Hashable, Sendable, LocationRedacted {
         pick = try? c.decodeIfPresent(TripPick.self, forKey: .pick)
         hint = (try? c.decodeIfPresent(Hint.self, forKey: .hint)) ?? Hint()
         estimatesTable = try? c.decodeIfPresent(String.self, forKey: .estimatesTable)
+        ends = (try? c.decodeIfPresent(TripEnds.self, forKey: .ends)) ?? TripEnds()
     }
 }
 

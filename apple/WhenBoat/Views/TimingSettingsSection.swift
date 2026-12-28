@@ -269,8 +269,11 @@ struct TimingSettingsSection: View {
     /// The short list (5, 10, 15, 20, 30, 45, 60), with the rider's own number when it isn't one of them
     /// (here and in the mode row's `Time to {FROM}`).
     static func typedChoices(_ settings: UserSettings, terminal: String) -> [Int] {
-        let current = settings.typedTime(terminal)?.typedMinutes ?? PaceConstants.defaultMinutes
-        return Array(Set(PaceConstants.typedChoices + [current])).sorted()
+        choices(including: settings.typedTime(terminal)?.typedMinutes ?? PaceConstants.defaultMinutes)
+    }
+
+    static func choices(including current: Int?) -> [Int] {
+        Array(Set(PaceConstants.typedChoices + [current].compactMap { $0 })).sorted()
     }
 
     /// The rider's minutes, or with none the default the answer uses; nil
