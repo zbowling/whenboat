@@ -87,7 +87,7 @@ data class Arrive(
     val problem: ArriveProblem?,
     /** Every boat of that day still in port, in board order: the table. One without an entry in [rows] keeps its usual words. */
     val listed: List<String>,
-    /** Those the rider can take whose arrival is known. */
+    /** Those the answer could be about whose arrival is known. */
     val rows: List<ArriveRow>,
 )
 
@@ -105,6 +105,9 @@ private data class Candidate(
     val spare: Long,
 ) {
     val id: String get() = e.sailing.id
+
+    /** The last departure reported, however old the report: whether it was still in port when the rider set the time. */
+    val lastReported: Instant get() = maxOf(e.scheduled, e.predicted ?: e.scheduled)
 
     val kind: ArriveKind
         get() =
@@ -241,13 +244,18 @@ private fun List<Candidate>.latest(): Candidate? =
 private class Boats(
     val all: List<Candidate>,
     now: Instant,
+    atFrom: Boolean,
     cannot: Set<String>,
 ) {
     val usable = all.filter { it.e.usable }
     private val catchable = usable.filter { it.e.leaveBy >= now }
 
-    /** Past its leave time, still in port, and not known to be out of reach. */
-    private val might = usable.filter { it.e.leaveBy < now && it.e.retainUntil > now && it.id !in cannot }
+    /**
+     * Past its leave time, still in port, and not known to be out of reach.
+     * None at the terminal: the answer there is always a boat whose own time
+     * is ahead.
+     */
+    private val might = usable.filter { !atFrom && it.e.leaveBy < now && it.e.retainUntil > now && it.id !in cannot }
 
     /** Flow: docs/flows/arrive-by.md#choose-the-boat-for-the-time */
     val inTime =
@@ -256,7 +264,7 @@ private class Boats(
             ?: might.filter { it.spare >= 0 }.latest()
     val soonest = catchable.minByOrNull { it.there }
     val chosen = inTime ?: soonest
-    val shown = usable.filter { it.e.retainUntil > now && it.id !in cannot }
+    val shown = usable.filter { it in catchable || it in might }
 
     operator fun get(id: String?) = all.firstOrNull { it.id == id }
 }
@@ -323,7 +331,7 @@ private fun whyNot(
     val covered = board.dates.firstOrNull { it.date == day }?.status in setOf(DateStatus.Service, DateStatus.NoService)
     return when {
         boats.all.any { it.e.sailing.suspension != null && it.spare >= 0 && it.e.retainUntil > now } -> ArriveReason.MayNotRun to null
-        last != null && last.e.retainUntil <= now && last.e.retainUntil > arriveBy.setAt -> ArriveReason.Left to last
+        last != null && last.e.retainUntil <= now && last.lastReported > arriveBy.setAt -> ArriveReason.Left to last
         last != null -> ArriveReason.TooLate to null
         boats.chosen == null && !covered -> ArriveReason.NoTimetable to null
         else -> ArriveReason.NoBoat to null
@@ -355,19 +363,18 @@ fun computeArriving(
     if (arriveBy.at <= now) return Arriving(tapped ?: base, null)
 
     val tz = board.timeZone
+    val atFrom = plan.paced?.atFrom == true
     val day = BoatDay(arriveBy.at, tz)
     val ofDay = timed(board, now, plan, here, base.atTerminal).filter { it.scheduled in day }
     val boats =
         Boats(
             ofDay.mapNotNull { candidate(it, arriveBy) },
             now,
-            base.rows
-                .filter { it.kind == RowKind.CantMakeIt }
-                .map { it.sailingId }
-                .toSet(),
+            atFrom,
+            base.outOfReach(),
         )
 
-    val kept = tapped?.takeIf { it.primary?.sailingId == picked }
+    val kept = tapped?.takeIf { it.keeps(picked, atFrom, now) }
     val shown = kept ?: boats.chosen?.let { answer(it.id) } ?: base
     val subject = if (kept != null) boats[picked] else boats.chosen
     val words = ArriveWords(tz, clock, lang)
@@ -389,6 +396,16 @@ fun computeArriving(
         ),
     )
 }
+
+/** The boats the rider can't reach in time. */
+private fun Answer.outOfReach(): Set<String> = rows.filter { it.kind == RowKind.CantMakeIt }.map { it.sailingId }.toSet()
+
+/** The answer is about the tapped boat. At the terminal one past its leave time doesn't come back. */
+private fun Answer.keeps(
+    picked: String,
+    atFrom: Boolean,
+    now: Instant,
+): Boolean = primary?.let { it.sailingId == picked && !(atFrom && it.leaveBy < now) } == true
 
 /** A boat with the time it gets the rider there; null when its arrival isn't known. */
 private fun candidate(

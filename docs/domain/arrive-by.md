@@ -60,6 +60,11 @@ Of two boats that leave together, the one that arrives first wins. With no
 such boat, the answer is the one without a time. A cancelled boat is never
 chosen. A boat the rider taps stays the answer, and the lines describe it.
 
+The lines always describe the boat in the answer. At the terminal, a boat past
+its leave time is never the answer ([leave-time.md](leave-time.md)), so step 3
+doesn't apply there and a tap doesn't bring such a boat back, even while it is
+delayed and still in port. When only that boat would do, the time can't be met.
+
 ## The lines
 
 - `There about 8:52 · 8 min early` for the boat in the answer.
@@ -68,8 +73,9 @@ chosen. A boat the rider taps stays the answer, and the lines describe it.
   about 6:42`, or `The 6:05 ferry is tight: there about 6:42`. The next boat is
   the very next one: when it has no arrival time there is no such line.
 - The table is every boat of the time's day still in port (`listed`). Each one
-  with a known arrival (`rows`) gets it and its difference. A suspended boat, or
-  one with no arrival time, shows none.
+  that could be the answer and has a known arrival (`rows`) gets it and its
+  difference. A suspended boat, one with no arrival time, or one past its leave
+  time while the rider is at the terminal shows none.
 
 ## When no boat gets there
 
@@ -84,9 +90,10 @@ boat to take. Checked in this order:
 | `noTimetable` | No boat to offer, and the timetable doesn't cover that day |
 | `noBoat` | No boat that day arrives in time |
 
-A boat has left when its last estimate, not the timetable, is past: one that
-was still in port when the rider set the time counts as `left`, never as
-`tooLate`.
+A boat has left when its last estimated departure, not the timetable's, is
+past: one that was still in port when the rider set the time counts as `left`,
+never as `tooLate`. For this check an old estimate still counts. It moves no
+arrival, where only a fresh one does.
 
 After `left`, the rider may be on that boat, so a second line says
 `If you're on it, you're there about 8:52`.

@@ -50,6 +50,10 @@ export function arriveFixtures({ at, MON, TUE, id }) {
   /** The table's boats, in board order. */
   const listed = (trips, date = MON) => trips.map((trip) => boat(trip, date));
   const EVENING = ["T1720", "T1805", "T1900", "T2010"];
+  /** The 5:20 held in port: estimated for 5:40, reported at 5:24. */
+  const DELAYED_1720 = {
+    [boat("T1720")]: { predictedDeparture: at(MON, "17:40"), predictionObservedAt: at(MON, "17:24") },
+  };
 
   const cases = [
     {
@@ -221,6 +225,134 @@ export function arriveFixtures({ at, MON, TUE, id }) {
           title: line((t) => `The last boat that gets there by ${t} has left`, "5:45", "17:45"),
           aboard: line((t) => `If you're on it, you're there about ${t}`, "5:32", "17:32"),
           soonest: soonest("5:57", "17:57", "12 min late", "12 minutes late"),
+        },
+      },
+    },
+    {
+      id: "a-delayed-boat-that-left-since-with-an-old-estimate",
+      note: "The same at 5:05, when the 4:35's estimate has gone old. The last departure reported, 4:55, was still after the rider set the time. An old estimate moves no arrival, so aboard is the timetable's 5:12. The 5:20's leave time has passed too.",
+      scenario: "evening-12-min",
+      now: at(MON, "17:05"),
+      sailings: {
+        [boat("T1635")]: { predictedDeparture: at(MON, "16:55"), predictionObservedAt: at(MON, "16:54") },
+      },
+      arriveBy: evening("17:45"),
+      expect: {
+        by: by("5:45", "17:45"),
+        kind: "late",
+        reason: "left",
+        sailingId: boat("T1805"),
+        thereAt: at(MON, "18:42"),
+        there: there("6:42", "18:42", "57 min late", "57 minutes late"),
+        next: then("7:00", "19:00", "7:37", "19:37"),
+        problem: {
+          title: line((t) => `The last boat that gets there by ${t} has left`, "5:45", "17:45"),
+          aboard: line((t) => `If you're on it, you're there about ${t}`, "5:12", "17:12"),
+          soonest: soonest("6:42", "18:42", "57 min late", "57 minutes late"),
+        },
+      },
+    },
+    {
+      id: "at-the-terminal-a-delayed-boat-past-its-time",
+      note: "5:25, at the terminal. The 5:20 is estimated for 5:40 and would be there at 6:17, but the answer at the terminal is the next boat by the timetable, so the time can't be met. The table lists the 5:20, with no arrival.",
+      scenario: "evening-12-min",
+      atFrom: true,
+      now: at(MON, "17:25"),
+      sailings: DELAYED_1720,
+      arriveBy: evening("18:20"),
+      expect: {
+        by: by("6:20", "18:20"),
+        kind: "late",
+        reason: "tooLate",
+        sailingId: boat("T1805"),
+        thereAt: at(MON, "18:42"),
+        there: there("6:42", "18:42", "22 min late", "22 minutes late"),
+        next: then("7:00", "19:00", "7:37", "19:37"),
+        problem: {
+          title: line((t) => `It's too late to be there by ${t}`, "6:20", "18:20"),
+          aboard: null,
+          soonest: soonest("6:42", "18:42", "22 min late", "22 minutes late"),
+        },
+        listed: listed(EVENING),
+        rows: [
+          row("T1805", "6:42", "18:42", "22 min late", "22 minutes late", "late"),
+          row("T1900", "7:37", "19:37", "1 hr 17 min late", "1 hour 17 minutes late", "late"),
+          row("T2010", "8:47", "20:47", "2 hr 27 min late", "2 hours 27 minutes late", "late"),
+        ],
+        answer: {
+          state: "leave",
+          primary: boat("T1805"),
+          headline: { h12: "Departs in 40 min", h24: "Departs in 40 min" },
+        },
+      },
+    },
+    {
+      id: "at-the-terminal-a-tapped-boat-past-its-time",
+      note: "The same boat, tapped, with a time the 6:05 makes. A tap on it doesn't move the answer at the terminal, so the lines are the 6:05's too.",
+      scenario: "evening-12-min",
+      atFrom: true,
+      now: at(MON, "17:25"),
+      sailings: DELAYED_1720,
+      picked: boat("T1720"),
+      arriveBy: evening("19:00"),
+      expect: {
+        by: by("7:00", "19:00"),
+        kind: "early",
+        reason: null,
+        sailingId: boat("T1805"),
+        thereAt: at(MON, "18:42"),
+        there: there("6:42", "18:42", "18 min early", "18 minutes early"),
+        next: miss("7:37", "19:37"),
+        problem: null,
+      },
+    },
+    {
+      id: "at-the-terminal-the-last-boat-past-its-time",
+      note: "8:15, at the terminal. The 8:10, the day's last boat, is estimated for 8:25, and the rider tapped it. No boat has its own time ahead, so none is the answer for the time.",
+      scenario: "evening-12-min",
+      atFrom: true,
+      now: at(MON, "20:15"),
+      sailings: {
+        [boat("T2010")]: { predictedDeparture: at(MON, "20:25"), predictionObservedAt: at(MON, "20:14") },
+      },
+      picked: boat("T2010"),
+      arriveBy: evening("21:30"),
+      expect: {
+        by: by("9:30", "21:30"),
+        kind: "none",
+        reason: "tooLate",
+        sailingId: null,
+        thereAt: null,
+        there: null,
+        next: null,
+        problem: {
+          title: line((t) => `It's too late to be there by ${t}`, "9:30", "21:30"),
+          aboard: null,
+          soonest: null,
+        },
+        listed: listed(["T2010"]),
+        rows: [],
+      },
+    },
+    {
+      id: "at-the-terminal-before-the-boats-time",
+      note: "4:48, at the terminal. The 5:20 leaves there at 5:20, with no minutes to get to it, and is the last boat that makes 6:05.",
+      scenario: "evening-12-min",
+      atFrom: true,
+      arriveBy: evening("18:05"),
+      expect: {
+        by: by("6:05", "18:05"),
+        kind: "early",
+        reason: null,
+        sailingId: boat("T1720"),
+        thereAt: at(MON, "17:57"),
+        there: there("5:57", "17:57", "8 min early", "8 minutes early"),
+        next: miss("6:42", "18:42"),
+        problem: null,
+        answer: {
+          state: "leave",
+          primary: boat("T1720"),
+          headline: { h12: "Departs in 32 min", h24: "Departs in 32 min" },
         },
       },
     },
@@ -614,7 +746,7 @@ export function arriveFixtures({ at, MON, TUE, id }) {
 
   return {
     description:
-      "computeArriving({ …computeAnswer's inputs, arriveBy: { at, setAt, afterMinutes } }) → { answer, arrive } (docs/domain/arrive-by.md). Each case is the scenario's board, plan, here and deviceTimeZone at `now` (the scenario's own when absent); `sailings` patches sailings by id, `drop` removes them, `dates` replaces a date's status, `picked` is a sailing the rider tapped, `lang` the language (en when absent). expect null: arrive is null and the answer is the one without a time. `answer` pins the answer's state, primary and headline where given; when expect.sailingId isn't null the answer's primary is always that sailing. `listed` is every boat of the time's day still in port, in board order: the table's boats. `rows` lists those the rider can take whose arrival is known, in order. Either absent: unchecked. `minutes`: placeMinutes(table, terminal, mode, point, leg, pace, parking) against travel/cases.json's tables → { minutes } or { off }. `origin`: a scenario's answer with `plan.origin` true (the rider leaves from a place they set).",
+      "computeArriving({ …computeAnswer's inputs, arriveBy: { at, setAt, afterMinutes } }) → { answer, arrive } (docs/domain/arrive-by.md). Each case is the scenario's board, plan, here and deviceTimeZone at `now` (the scenario's own when absent); `sailings` patches sailings by id, `drop` removes them, `dates` replaces a date's status, `atFrom` true puts the rider at the from-terminal (the commute plan's own `atFrom`, with the plan's minutes as the usual time), `picked` is a sailing the rider tapped, `lang` the language (en when absent). expect null: arrive is null and the answer is the one without a time. `answer` pins the answer's state, primary and headline where given; when expect.sailingId isn't null the answer's primary is always that sailing. `listed` is every boat of the time's day still in port, in board order: the table's boats. `rows` lists those the answer could be about whose arrival is known, in order. Either absent: unchecked. `minutes`: placeMinutes(table, terminal, mode, point, leg, pace, parking) against travel/cases.json's tables → { minutes } or { off }. `origin`: a scenario's answer with `plan.origin` true (the rider leaves from a place they set).",
     cases,
     minutes: {
       description:
