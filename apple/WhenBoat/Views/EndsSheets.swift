@@ -104,7 +104,8 @@ struct ArriveBySheet: View {
                 if let ends = model.panelPick.ends, let at {
                     let to = ends.state.to
                     let usual = model.learnedMinutes(to.id)
-                    let end = model.ends.resolve(choice, to.id, table: model.placesTable, pace: model.settings.pace, usual: usual)
+                    let end = model.ends.resolve(
+                        choice, to.id, table: model.placesTable(at: to.id), pace: model.settings.pace, usual: usual)
                     going(usual, end)
                     after(end)
                     time(at, ends.base, end)
@@ -144,7 +145,7 @@ struct ArriveBySheet: View {
     private var waitsForMinutes: Bool {
         guard let to = model.state?.to.id else { return true }
         let end = model.ends.resolve(
-            choice, to, table: model.placesTable, pace: model.settings.pace, usual: model.learnedMinutes(to))
+            choice, to, table: model.placesTable(at: to), pace: model.settings.pace, usual: model.learnedMinutes(to))
         return end.minutes == nil
     }
 
@@ -185,7 +186,8 @@ struct ArriveBySheet: View {
         choice = .place(
             PlaceChoice(
                 place: place.id, mode: mode ?? model.likelyMode(place, to, .after),
-                minutes: minutes ?? model.ends.ownMinutes(place.id, to, .after)))
+                // Minutes picked in this draft count before the saved ones.
+                minutes: minutes ?? (chosen?.place == place.id ? chosen?.minutes : nil) ?? model.ends.ownMinutes(place.id, to, .after)))
     }
 
     // MARK: After the ferry

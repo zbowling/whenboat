@@ -38,6 +38,20 @@ extension AppModel {
     /// The travel table, read only once a place needs it.
     var placesTable: TravelTable? { location.tripTable }
 
+    /// The table for a place's minutes at `terminal`, on a trip between it and
+    /// `other`: nil where their boats use other gates there than the table's.
+    private func placesTable(at terminal: String, with other: String) -> TravelTable? {
+        guard let table = placesTable else { return nil }
+        guard let a = store.terminal(terminal), let b = store.terminal(other) else { return table }
+        return BoardBuilder.locationApplies(.init(a), .init(b)) ? table : nil
+    }
+
+    /// The same for the trip on screen.
+    func placesTable(at terminal: String) -> TravelTable? {
+        guard let s = state else { return placesTable }
+        return placesTable(at: terminal, with: terminal == s.from.id ? s.to.id : s.from.id)
+    }
+
     /// The panel for a new state: the boat picked over the next one, and both ends.
     func nextPanel(over next: ClockState?) -> PanelPick {
         let state = pickedState(over: next)
@@ -52,13 +66,14 @@ extension AppModel {
         guard config.fixedPair == nil else { return nil }
         let from = next.from.id, to = next.to.id
         let ends = ends
-        let table = ends.places.isEmpty ? nil : placesTable
+        let places = !ends.places.isEmpty
         let fromEnd = ends.fromEnd(
             from,
             EndsInput(
-                table: table, pace: settings.pace, locationOn: locationOn, way: shownGettingThere(from: from),
-                usual: usualTime(from, zone: next.board.timeZone)))
-        let toEnd = ends.toEnd(to, table: table, pace: settings.pace, usual: learnedMinutes(to))
+                table: places ? placesTable(at: from, with: to) : nil, pace: settings.pace, locationOn: locationOn,
+                way: shownGettingThere(from: from), usual: usualTime(from, zone: next.board.timeZone)))
+        let toEnd = ends.toEnd(
+            to, table: places ? placesTable(at: to, with: from) : nil, pace: settings.pace, usual: learnedMinutes(to))
         let base = next.leaving(fromEnd, pace: settings.pace, now: now)
         let time = ends.time(from: from, to: to, now: now)
         var main = MainEnds(state: base, base: base, untapped: base, from: fromEnd, to: toEnd, time: time, arrive: nil, picked: false)
@@ -155,7 +170,7 @@ extension AppModel {
 
     /// A time belongs to one trip: another pair picked by the rider ends it.
     func endArriveTime(unless pair: TripPair?) {
-        guard let pair, let time = tripDevice.ends.time, time.from != pair.from || time.to != pair.to else { return }
+        guard let pair, let time = ends.time, time.from != pair.from || time.to != pair.to else { return }
         tripDevice.ends.time = nil
     }
 
@@ -166,17 +181,18 @@ extension AppModel {
     /// `12 min walk to the ferry` for a place in a sheet's list, or that it needs the rider's minutes.
     func placeTime(_ place: SavedPlace, _ terminal: String, _ leg: PlaceLeg) -> String {
         let way = PlaceChoice(
-            place: place.id, mode: likelyMode(place, terminal, leg), minutes: tripDevice.ends.ownMinutes(place.id, terminal, leg))
-        let found = TripEnds.minutes(way, place, terminal: terminal, leg: leg, table: placesTable, pace: settings.pace)
+            place: place.id, mode: likelyMode(place, terminal, leg), minutes: ends.ownMinutes(place.id, terminal, leg))
+        let found = TripEnds.minutes(way, place, terminal: terminal, leg: leg, table: placesTable(at: terminal), pace: settings.pace)
         return found.minutes.map { EndsText.minutes($0, found.mode, leg, lang: lang) } ?? L10n.tr(lang, "ends.setMinutes")
     }
 
     /// The quickest sensible way between a new place and the ferry: a walk of
     /// up to 25 minutes, else a drive, else a longer walk, else the rider's own minutes.
     func likelyMode(_ place: SavedPlace, _ terminal: String, _ leg: PlaceLeg) -> GettingThere {
+        let table = placesTable(at: terminal)
         func minutes(_ way: GettingThere) -> Int? {
             let found = TripEnds.minutes(
-                PlaceChoice(place: place.id, mode: way), place, terminal: terminal, leg: leg, table: placesTable, pace: settings.pace)
+                PlaceChoice(place: place.id, mode: way), place, terminal: terminal, leg: leg, table: table, pace: settings.pace)
             return found.minutes
         }
         let walk = minutes(.walk)

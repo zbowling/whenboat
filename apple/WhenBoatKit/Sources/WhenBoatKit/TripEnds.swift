@@ -176,29 +176,42 @@ public struct TripEnds: Codable, Hashable, Sendable, LocationRedacted {
         return Date(timeIntervalSince1970: ((now.timeIntervalSince1970 + hour) / hour).rounded(.up) * hour)
     }
 
-    /// `minutes` earlier or later on the terminal's clock, as the next time it reads that.
+    /// `minutes` earlier or later on the terminal's clock, as the next time it
+    /// reads that. A time a clock change skips is stepped over.
     /// Flow: docs/flows/arrive-by.md#set-the-time
     public static func step(_ at: Date, minutes: Int, now: Date, zone: String) -> Date {
-        let p = WBTime.parts(at.addingTimeInterval(Double(minutes) * 60), zone)
-        return Engine.nextTimeOfDay(hour: p.hour, minute: p.minute, now: now, zone: zone)
+        let clock = WBTime.parts(at, zone), day = 24 * 60
+        // Two hours of steps is more than any clock change.
+        for i in 1...8 {
+            let wall = (((clock.hour * 60 + clock.minute + minutes * i) % day) + day) % day
+            let to = Engine.nextTimeOfDay(hour: wall / 60, minute: wall % 60, now: now, zone: zone)
+            let read = WBTime.parts(to, zone)
+            if read.hour * 60 + read.minute == wall { return to }
+        }
+        return at
     }
 
     // MARK: Renamed terminals
 
-    /// Every terminal id followed through the catalog's retirements.
+    /// Every terminal id followed through the catalog's retirements. Where two
+    /// ids are one terminal now, the entry stored under today's id counts,
+    /// else the first old id in alphabetical order.
     public func following(_ catalog: TerminalCatalog?) -> Self {
         guard let catalog, !catalog.retired.isEmpty else { return self }
         func now(_ id: String) -> String { catalog.resolved(id) ?? id }
+        func follow<T>(_ each: [String: T], _ renamed: (String) -> String) -> [String: T] {
+            var out = each.filter { renamed($0.key) == $0.key }
+            for (key, value) in each.sorted(by: { $0.key < $1.key }) where out[renamed(key)] == nil { out[renamed(key)] = value }
+            return out
+        }
         var s = self
-        s.from = Dictionary(from.map { (now($0.key), $0.value) }) { a, _ in a }
-        s.to = Dictionary(to.map { (now($0.key), $0.value) }) { a, _ in a }
-        s.minutes = Dictionary(
-            minutes.map { key, value in
-                var parts = key.components(separatedBy: "|")
-                if let last = parts.popLast() { parts.append(now(last)) }
-                return (parts.joined(separator: "|"), value)
-            }
-        ) { a, _ in a }
+        s.from = follow(from, now)
+        s.to = follow(to, now)
+        s.minutes = follow(minutes) { key in
+            var parts = key.components(separatedBy: "|")
+            if let last = parts.popLast() { parts.append(now(last)) }
+            return parts.joined(separator: "|")
+        }
         s.time = time.map { ArriveTime(at: $0.at, setAt: $0.setAt, from: now($0.from), to: now($0.to)) }
         return s
     }

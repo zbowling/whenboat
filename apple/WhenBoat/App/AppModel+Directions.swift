@@ -53,7 +53,9 @@ extension AppModel {
     /// The button for `state`'s FROM terminal, or nil: the table has no point for it (or isn't read yet), or a
     /// fresh fix gave no estimate in the rider's way (`ClockState.hidesDirections`).
     func directionsControl(_ state: ClockState) -> DirectionsControl? {
-        let way = shownGettingThere(from: state.from.id).rawValue
+        var way = shownGettingThere(from: state.from.id).rawValue
+        // From a saved place, the way chosen for it.
+        if case .place(_, let mode, _)? = panelPick.ends?.from { way = mode.rawValue }
         guard
             !state.hidesDirections(gettingThere: way),
             let target = DirectionsTarget(

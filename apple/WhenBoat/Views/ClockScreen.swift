@@ -132,8 +132,8 @@ struct ClockBody: View {
                     parking
                 }
                 // Beside the full timetable, the boats for a time still get their short table.
-                if !showsRows, let arrive {
-                    ClockRows(state: s, arrive: arrive).padding(.horizontal, gutter).padding(.top, WB.Metric.panelToRows)
+                if !showsRows, let arrive, !arrive.rows.isEmpty {
+                    ClockRows(state: s, limit: 4, arrive: arrive).padding(.horizontal, gutter).padding(.top, WB.Metric.panelToRows)
                 }
                 ClockFooter(
                     state: s, rowsLimit: rowsLimit, showsRows: showsRows, gutter: gutter,
