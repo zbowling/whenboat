@@ -21,6 +21,19 @@ final class TopBandUITests: XCTestCase {
         }
     }
 
+    /// The list scrolls under the name, never behind the clock.
+    func testTheFirstRunScrollsBelowTheClock() throws {
+        let size = ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
+        let (app, window) = try open(["-WBDemo", "YES", "-WBDemoFresh", "YES"] + size, setup: "fallback")
+        let title = app.staticTexts["Where do you catch the boat?"].firstMatch
+        XCTAssertTrue(title.waitForExistence(timeout: 5))
+        let start = title.frame.minY
+        let from = window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.7))
+        from.press(forDuration: 0.05, thenDragTo: from.withOffset(CGVector(dx: 0, dy: -200)), withVelocity: .slow, thenHoldForDuration: 0.3)
+        XCTAssertLessThan(title.frame.minY, start, "the list scrolls")
+        try beside(app.staticTexts["WhenBoat"].firstMatch, window)
+    }
+
     /// The map has buttons only with positions to show, so this needs a live feed, as `LiveBoatsTests` does.
     func testTheMapButtonsAreBesideTheClockAndTakeATap() throws {
         guard ProcessInfo.processInfo.environment["WB_LIVE"] == "1" else { throw XCTSkip("needs a live feed") }
@@ -47,7 +60,11 @@ final class TopBandUITests: XCTestCase {
 
     private func beside(_ element: XCUIElement, _ window: XCUIElement) throws {
         XCTAssertTrue(element.waitForExistence(timeout: 5))
-        XCTAssertLessThanOrEqual(element.frame.maxY, strip + 1, "\(element)")
-        XCTAssertLessThanOrEqual(element.frame.maxX, window.frame.maxX - clock, "\(element)")
+        let frame = element.frame
+        XCTAssertFalse(frame.isEmpty, "\(element)")
+        XCTAssertGreaterThanOrEqual(frame.minY, window.frame.minY, "\(element)")
+        XCTAssertGreaterThanOrEqual(frame.minX, window.frame.minX, "\(element)")
+        XCTAssertLessThanOrEqual(frame.maxY, window.frame.minY + strip + 1, "\(element)")
+        XCTAssertLessThanOrEqual(frame.maxX, window.frame.maxX - clock, "\(element)")
     }
 }
