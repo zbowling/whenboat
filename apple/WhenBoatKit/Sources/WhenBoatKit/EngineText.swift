@@ -139,6 +139,49 @@ extension Engine {
         return L10n.tr(lang, "answer.noVerifiedAfter", ["date": WBTime.absoluteDate(after[k - 1].date, lang: lang)])
     }
 
+    /// `Leave here in 12 min`, `Leave here in 1 hr 15 min`, `Leave now`, `Leave at 6:50`;
+    /// for a plan that leaves from a place the rider set, `Leave Home in 12 min`.
+    static func headline(
+        seconds: Int, leaveBy: Date, zone: String, style: ClockStyle, lang: String = "en", plan: Plan? = nil
+    )
+        -> String
+    {
+        headlineWords(seconds: seconds, leaveBy: leaveBy, zone: zone, style: style, lang: lang, spoken: false, plan: plan)
+    }
+
+    /// The headline in words: `Leave here in 12 minutes`, `Leave here in 1 hour 15
+    /// minutes`, `Leave now`, `Leave at 6:50 AM`.
+    static func spokenHeadline(
+        seconds: Int, leaveBy: Date, zone: String, style: ClockStyle, lang: String = "en", plan: Plan? = nil
+    )
+        -> String
+    {
+        headlineWords(seconds: seconds, leaveBy: leaveBy, zone: zone, style: style, lang: lang, spoken: true, plan: plan)
+    }
+
+    static func headlineWords(
+        seconds: Int, leaveBy: Date, zone: String, style: ClockStyle, lang: String, spoken: Bool, plan: Plan? = nil
+    ) -> String {
+        if seconds < 60 { return L10n.tr(lang, "answer.leaveNow") }
+        let origin = plan?.origin ?? false
+        let place = origin ? plan?.placeLabel : nil
+        let from = !origin ? "leave" : place == nil ? "leaveElsewhere" : "leavePlace"
+        func words(_ key: String, _ params: [String: String]) -> String {
+            var params = params
+            params["place"] = place
+            return L10n.tr(lang, "answer.\(spoken ? "spoken." : "")\(from)\(key)", params)
+        }
+        let minutes = seconds / 60
+        if minutes < 60 { return words("InMin", ["n": "\(minutes)"]) }
+        if minutes < 180 {
+            let h = minutes / 60, m = minutes % 60
+            return m == 0
+                ? words("InHr", ["h": "\(h)"]) : words("InHrMin", ["h": "\(h)", "m": "\(m)"])
+        }
+        let time = spoken ? WBTime.full(leaveBy, zone, style, lang: lang) : WBTime.clock(leaveBy, zone, style)
+        return L10n.tr(lang, "answer.leaveAt", ["time": time])
+    }
+
     /// Flow: docs/flows/answer.md#word-the-answer
     static func leaveText(
         _ ctx: Context, _ t: (Date) -> String, _ choice: Choice, primary p: Evaluated, missed: Evaluated?, fromHere: Bool
@@ -147,7 +190,8 @@ extension Engine {
     {
         let lang = ctx.lang
         let headline = Self.headline(
-            seconds: secondsUntil(p.leaveBy, now: ctx.now), leaveBy: p.leaveBy, zone: ctx.board.timeZone, style: ctx.style, lang: lang)
+            seconds: secondsUntil(p.leaveBy, now: ctx.now), leaveBy: p.leaveBy, zone: ctx.board.timeZone, style: ctx.style, lang: lang,
+            plan: ctx.plan)
         let detail =
             choice.late
             ? lateDetail(ctx, t, p)
