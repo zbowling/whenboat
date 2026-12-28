@@ -61,7 +61,12 @@ class ArriveFixtureTest {
     private fun words(
         e: JsonElement?,
         clock: ClockFormat,
-    ): Spoken? = e.orNull()?.get(Fixtures.clockKey(clock))?.jsonObject?.let { Spoken(it["text"].str!!, it["spoken"].str!!) }
+    ): Spoken? =
+        e
+            .orNull()
+            ?.get(Fixtures.clockKey(clock))
+            ?.jsonObject
+            ?.let { Spoken(it["text"].str!!, it["spoken"].str!!) }
 
     private fun matches(
         name: String,
@@ -83,7 +88,15 @@ class ArriveFixtureTest {
         assertEquals(words(p?.get("soonest"), clock), a.problem?.soonest, "$name soonest")
         e["rows"]?.jsonArray?.map { it.jsonObject }?.let { rows ->
             assertEquals(
-                rows.map { r -> listOf(r["sailingId"].str, r["kind"].str, r["time"]!!.jsonObject[key].str, r["diff"].str, r["spoken"]!!.jsonObject[key].str) },
+                rows.map { r ->
+                    listOf(
+                        r["sailingId"].str,
+                        r["kind"].str,
+                        r["time"]!!.jsonObject[key].str,
+                        r["diff"].str,
+                        r["spoken"]!!.jsonObject[key].str,
+                    )
+                },
                 a.rows.map { listOf(it.sailingId, it.kind.name.lowercase(), it.time, it.diff, it.spoken) },
                 "$name rows",
             )
@@ -101,7 +114,8 @@ class ArriveFixtureTest {
                 val here = Fixtures.here(sc["here"])
                 val now = parseInstant((c["now"] ?: sc["now"]).str!!)
                 val by = c["arriveBy"]!!.jsonObject
-                val arriveBy = ArriveBy(parseInstant(by["at"].str!!), parseInstant(by["setAt"].str!!), by["afterMinutes"]!!.jsonPrimitive.int)
+                val arriveBy =
+                    ArriveBy(parseInstant(by["at"].str!!), parseInstant(by["setAt"].str!!), by["afterMinutes"]!!.jsonPrimitive.int)
                 val zone = sc["deviceTimeZone"].str!!
                 val lang = c["lang"].str ?: "en"
                 val (answer, arrive) =
@@ -157,7 +171,11 @@ class ArriveFixtureTest {
     fun theTimeARiderMeans() {
         for (c in group("nextTime")) {
             val (h, m) = c["time"].str!!.split(":").map { it.toInt() }
-            assertEquals(parseInstant(c["expect"].str!!), nextTimeOfDay(h, m, parseInstant(c["now"].str!!), "America/Los_Angeles"), c["id"].str)
+            assertEquals(
+                parseInstant(c["expect"].str!!),
+                nextTimeOfDay(h, m, parseInstant(c["now"].str!!), "America/Los_Angeles"),
+                c["id"].str,
+            )
         }
     }
 }
