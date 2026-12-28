@@ -33,6 +33,7 @@ import { accessTotal } from "../engine/estimate";
 import { GETTING_THERE, type GettingThere, gettingThereFor, PACE, PACES, usualTakesLine } from "../engine/pace";
 import type { Clock } from "../engine/types";
 import { isDirectionsChoice, type WebDirectionsChoice } from "./directions-ui";
+import { type Ends, noEnds, readEnds } from "./ends";
 import { clearAll, type KV, keysWithPrefix, NS, readJSON, writeJSON } from "./storage";
 
 export const PREFS_KEY = "wb:prefs";
@@ -166,6 +167,8 @@ export interface Prefs extends LegacyPrefs {
   directionsApp?: WebDirectionsChoice;
   /** `Light on the 3D map`, only once the rider picks one. */
   mapLight?: MapLight;
+  /** Where the rider leaves from, where they go, and the time they set (ends.ts). */
+  ends: Ends;
 }
 
 /** `access` bounds typed minutes; `total` bounds typed + parking (what the engine uses). */
@@ -236,6 +239,7 @@ export function defaultPrefs(): Prefs {
     clock: "auto",
     telemetry: false,
     waveMotion: true,
+    ends: noEnds(),
     commutes: [],
     defaultCommuteId: null,
     browse: { ...LEGACY_BROWSE },
@@ -519,6 +523,7 @@ function sanitize(r: Raw): Prefs {
     clock: r.clock === "h12" || r.clock === "h24" || r.clock === "auto" ? r.clock : d.clock,
     telemetry: typeof r.telemetry === "boolean" ? r.telemetry : d.telemetry,
     waveMotion: r.waveMotion !== false,
+    ends: readEnds(r.ends),
     ...(isDirectionsChoice(r.directionsApp) ? { directionsApp: r.directionsApp } : {}),
     ...(isMapLight(r.mapLight) && r.mapLight !== "auto" ? { mapLight: r.mapLight } : {}),
     ...sanitizeLegacy(r),

@@ -60,7 +60,7 @@
 
 .line {
   grid-column: 1;
-  grid-row: 3;
+  grid-row: 4;
   align-self: stretch;
   position: relative;
 }
@@ -131,7 +131,7 @@
 .you {
   position: relative; /* the directions link's target covers the line */
   grid-column: 1 / -1;
-  grid-row: 1;
+  grid-row: 2;
   display: grid;
   grid-template-columns: 18px minmax(0, 1fr) 44px;
   column-gap: 12px;
@@ -353,7 +353,7 @@
 
 .stops {
   grid-column: 2;
-  grid-row: 3;
+  grid-row: 4;
   min-width: 0;
 }
 
@@ -505,7 +505,7 @@
 
 .swap {
   grid-column: 3;
-  grid-row: 3;
+  grid-row: 4;
   width: 44px;
   height: 44px;
   display: grid;
@@ -597,7 +597,7 @@
    No motion: the capsule moves at once. */
 .modes {
   grid-column: 2 / -1;
-  grid-row: 2;
+  grid-row: 3;
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 64px));
   margin: 0 0 8px -2px;
@@ -2118,10 +2118,15 @@ button.adv-header:hover {
     grid-template-columns: 18px minmax(0, 1fr) 1em;
   }
 
+  .end.by,
+  .end-set.by {
+    grid-row: 6;
+  }
+
   /* The gap is the flip's own: an empty You row adds nothing. */
   .swap {
     grid-column: 2;
-    grid-row: 4;
+    grid-row: 5;
     justify-self: start;
     margin-top: 8px;
     margin-inline-start: -10px;

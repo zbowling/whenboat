@@ -1,0 +1,546 @@
+// Both ends of the trip on the board (docs/design/arrive-by.md): the lines
+// above FROM and below TO, the "Leaving from" and "Arrive by" sheets and the
+// pin. What they set is saved at once, and the board answers behind them.
+
+import { arriveByLabel, nextTimeOfDay } from "../engine/arrive";
+import type { Arrive, Said } from "../engine/arrive";
+import { tr } from "../engine/i18n";
+import { clockTime, fullTime } from "../engine/time";
+import type { TravelTable } from "../engine/travel";
+import type { Answer, Clock } from "../engine/types";
+import { API_BASE } from "../config";
+import { $, h, one, setText, show } from "./dom";
+import {
+  type EndContext,
+  type Ends,
+  firstMode,
+  type FromEnd,
+  type Place,
+  type PlaceEnd,
+  PLACE_MODES,
+  placeName,
+  type PlaceMode,
+  timeOf,
+  type ToChoice,
+  type ToEnd,
+  withFrom,
+  withoutPlace,
+  withPlace,
+  withTo,
+} from "./ends";
+import { uiLang } from "./i18n";
+import type { PinMap, Point } from "./pin-map";
+
+/** One draw of the board, as the ends read it. */
+export interface EndsView {
+  route: { from: string; to: string };
+  names: { from: string; to: string };
+  now: number;
+  timeZone: string;
+  from: FromEnd;
+  to: ToEnd;
+  /** The learned minutes to TO, or null. */
+  usual: number | null;
+  /** Null: no time set for this trip, or no minutes to work with yet. */
+  arriving: { answer: Answer; arrive: Arrive } | null;
+}
+
+export interface EndsDeps {
+  ends(): Ends;
+  save(ends: Ends): void;
+  ctx(): EndContext;
+  table(): Promise<TravelTable | null>;
+  clock(): Clock;
+  now(): number;
+  location: { supported: boolean; on(): boolean };
+  /** `Where you are now`, inside the tap: the browser may ask only now. */
+  useHere(): void;
+  /** The rider's own minutes to FROM: the terminal's typed time. */
+  setMinutes(terminal: string, minutes: number): void;
+}
+
+const MINUTE = 60_000;
+const STEP_MINUTES = 15;
+/** How far ahead the first time is, at least. */
+const FIRST_MINUTES = 60;
+
+type Side = "from" | "by";
+const legOf = (side: Side) => (side === "from" ? "to" : "after");
+
+/** `12 min walk to the ferry`, `12 min walk from the ferry`; `other`: the rider's own minutes. */
+export const endTime = (leg: "to" | "after", mode: PlaceMode | "other", n: number): string =>
+  tr(uiLang(), `ends.${leg}.${mode}`, { n });
+
+export const nameOf = (p: Place): string => p.name || tr(uiLang(), "ends.pinned");
+
+/** The next quarter hour before or after `at`. */
+export function stepTime(at: number, by: -1 | 1): number {
+  const step = STEP_MINUTES * MINUTE;
+  return by < 0 ? Math.ceil(at / step) * step - step : Math.floor(at / step) * step + step;
+}
+
+/** The time a new `Arrive by` starts at: the next full hour that is an hour away or more. */
+export function firstTime(now: number): number {
+  const hour = 60 * MINUTE;
+  return Math.ceil((now + FIRST_MINUTES * MINUTE) / hour) * hour;
+}
+
+const timeZoneTime = (at: number, timeZone: string) => clockTime(at, timeZone, "h24").padStart(5, "0");
+
+export function createEnds(deps: EndsDeps) {
+  const t = (key: string, vars?: Record<string, string | number>) => tr(uiLang(), key, vars);
+  const sheets = { from: $("ends-from", HTMLDialogElement), by: $("ends-by", HTMLDialogElement) };
+  const pinSheet = $("pin-sheet", HTMLDialogElement);
+  const timeInput = $("ends-time", HTMLInputElement);
+  const useBtn = $("ends-use", HTMLButtonElement);
+  let view: EndsView | null = null;
+  let mapFailed = false;
+
+  // ---------- what the rider changes ----------
+  /** The end the sheet changes, as a place with a mode, or null. */
+  const placeEnd = (side: Side): PlaceEnd | null => {
+    if (!view) return null;
+    if (side === "from") return view.from.kind === "place" ? view.from.end : null;
+    return typeof view.to.choice === "object" && "place" in view.to.choice ? view.to.choice : null;
+  };
+  const terminalOf = (side: Side, v: EndsView) => (side === "from" ? v.route.from : v.route.to);
+
+  function setPlace(side: Side, end: PlaceEnd, ends = deps.ends()) {
+    if (!view) return;
+    const terminal = terminalOf(side, view);
+    deps.save(side === "from" ? withFrom(ends, terminal, end) : withTo(ends, terminal, end));
+  }
+  function setTo(choice: ToChoice) {
+    if (view) deps.save(withTo(deps.ends(), view.route.to, choice));
+  }
+  function choosePlace(side: Side, p: Place) {
+    if (!view) return;
+    const mode = firstMode(p, terminalOf(side, view), legOf(side), deps.ctx());
+    setPlace(side, { place: p.id, mode, minutes: null });
+  }
+  function chooseHere() {
+    if (!view) return;
+    deps.save(withFrom(deps.ends(), view.route.from, null));
+    deps.useHere();
+  }
+  function chooseMinutes(side: Side, minutes: number) {
+    if (!view) return;
+    const end = placeEnd(side);
+    if (end) setPlace(side, { ...end, minutes });
+    else if (side === "by") setTo({ minutes });
+    else {
+      const { from } = view.route;
+      deps.save(withFrom(deps.ends(), from, null));
+      deps.setMinutes(from, minutes);
+    }
+  }
+  function setTime(at: number) {
+    if (!view) return;
+    const now = deps.now();
+    if (at <= now) return;
+    deps.save({ ...deps.ends(), arriveBy: { at, setAt: now, ...view.route } });
+  }
+
+  // ---------- the lines on the board ----------
+  function drawFrom(v: EndsView) {
+    const set = v.from.kind !== "none";
+    show($("set-from"), !set);
+    show($("from-end"), set);
+    if (!set) return;
+    setText(
+      $("from-end-title"),
+      v.from.kind === "place" ? nameOf(v.from.place) : t(v.from.kind === "here" ? "ends.here" : "ends.ownTime"),
+    );
+  }
+
+  function drawBy(v: EndsView) {
+    const time = deps.ends().arriveBy;
+    const on = time !== null && time.at > v.now && time.from === v.route.from && time.to === v.route.to;
+    show($("set-by"), !on);
+    show($("by-end"), on);
+    show($("after-to"), on);
+    if (!on) return;
+    const said: Said = arriveByLabel(time.at, v.now, v.timeZone, deps.clock(), uiLang());
+    const title = $("by-end-title");
+    const cant = v.arriving?.arrive.problem != null;
+    setText(title, said.text);
+    title.classList.toggle("struck", cant);
+    setText($("by-end-heard"), said.spoken);
+    setText($("by-end-sub"), toWords(v));
+  }
+
+  /** `Work · 12 min walk from the ferry`, `San Francisco`. */
+  function toWords(v: EndsView): string {
+    const { choice, place, minutes } = v.to;
+    if (choice === "terminal") return v.names.to;
+    if (place && minutes === null) return `${nameOf(place)} · ${t("ends.setMinutes")}`;
+    const n = minutes ?? 0;
+    if (!place) return endTime("after", "other", n);
+    const mode = typeof choice === "object" && "place" in choice && choice.minutes === null ? choice.mode : "other";
+    return `${nameOf(place)} · ${endTime("after", mode, n)}`;
+  }
+
+  // ---------- the sheets ----------
+  interface Option {
+    key: string;
+    name: string;
+    sub: string;
+    on: boolean;
+    pick: () => void;
+    remove?: () => void;
+  }
+
+  function options(side: Side, v: EndsView): Option[] {
+    const end = placeEnd(side);
+    const terminal = terminalOf(side, v);
+    const saved = deps.ends().places.map((p): Option => {
+      const on = end?.place === p.id;
+      const mode = on ? end.mode : firstMode(p, terminal, legOf(side), deps.ctx());
+      const own = on ? end.minutes : null;
+      const n = own ?? timeOf(p, terminal, mode, legOf(side), deps.ctx());
+      return {
+        key: p.id,
+        name: nameOf(p),
+        sub: n === null ? t("ends.setMinutes") : endTime(legOf(side), own === null ? mode : "other", n),
+        on,
+        pick: () => {
+          if (!on) choosePlace(side, p);
+        },
+        remove: () => {
+          deps.save(withoutPlace(deps.ends(), p.id));
+        },
+      };
+    });
+    if (side === "from") {
+      if (!deps.location.supported) return saved;
+      const here: Option = {
+        key: "here",
+        name: t("ends.here"),
+        sub: deps.location.on() ? "" : t("ends.hereTurnsOn"),
+        on: v.from.kind === "here",
+        pick: chooseHere,
+      };
+      return [here, ...saved];
+    }
+    const usual: Option[] =
+      v.usual === null
+        ? []
+        : [
+            {
+              key: "usual",
+              name: t("ends.usual"),
+              sub: t("ends.usualFrom", { n: v.usual }),
+              on: v.to.choice === "usual",
+              pick: () => {
+                setTo("usual");
+              },
+            },
+          ];
+    return [
+      ...saved,
+      ...usual,
+      {
+        key: "terminal",
+        name: t("ends.terminal"),
+        sub: t("ends.noTime"),
+        on: v.to.choice === "terminal",
+        pick: () => {
+          setTo("terminal");
+        },
+      },
+    ];
+  }
+
+  const closeIcon = () => {
+    const box = h("span", { "aria-hidden": "true" });
+    box.innerHTML =
+      '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"></path></svg>';
+    return box;
+  };
+
+  function drawPlaces(side: Side, v: EndsView) {
+    const list = one(sheets[side], "[data-places]", HTMLElement);
+    const focused = (document.activeElement as HTMLElement | null)?.dataset.key;
+    const inList = list.contains(document.activeElement);
+    list.replaceChildren(
+      ...options(side, v).map((o) => {
+        const pick = h(
+          "button",
+          { type: "button", class: "place", "data-key": o.key, "aria-pressed": o.on ? "true" : "false" },
+          h("span", { class: "place-name" }, o.name),
+          o.sub ? h("span", { class: "place-sub" }, o.sub) : null,
+        );
+        pick.addEventListener("click", o.pick);
+        if (!o.remove) return h("li", {}, pick);
+        const remove = h(
+          "button",
+          { type: "button", class: "icon-btn", "aria-label": t("ends.remove", { place: o.name }) },
+          closeIcon(),
+        );
+        remove.addEventListener("click", o.remove);
+        return h("li", {}, pick, remove);
+      }),
+    );
+    if (!inList) return;
+    const again = focused ? list.querySelector<HTMLElement>(`[data-key="${CSS.escape(focused)}"]`) : null;
+    (again ?? list.querySelector<HTMLElement>("button"))?.focus();
+  }
+
+  function drawSheet(side: Side, v: EndsView) {
+    const dlg = sheets[side];
+    const offline = !navigator.onLine || mapFailed;
+    show(one(dlg, "[data-pin]", HTMLElement), !offline);
+    show(one(dlg, "[data-offline]", HTMLElement), offline);
+    drawPlaces(side, v);
+    const end = placeEnd(side);
+    const terminal = terminalOf(side, v);
+    const place = end && deps.ends().places.find((p) => p.id === end.place);
+    show(one(dlg, "[data-modes]", HTMLElement), !!place);
+    for (const b of dlg.querySelectorAll<HTMLButtonElement>("[data-mode]")) {
+      const mode = b.dataset.mode as PlaceMode;
+      b.setAttribute("aria-pressed", String(!!end && end.minutes === null && end.mode === mode));
+      b.disabled = !place || timeOf(place, terminal, mode, legOf(side), deps.ctx()) === null;
+    }
+    const own = end
+      ? end.minutes
+      : side === "from"
+        ? v.from.kind === "minutes"
+          ? v.from.minutes
+          : null
+        : typeof v.to.choice === "object"
+          ? v.to.choice.minutes
+          : null;
+    for (const b of dlg.querySelectorAll<HTMLButtonElement>("[data-n]")) {
+      setText(b, t("arrive.min", { n: Number(b.dataset.n) }));
+      b.setAttribute("aria-pressed", String(Number(b.dataset.n) === own));
+    }
+    if (side === "from") drawFromResult(v);
+    else drawResult(v);
+  }
+
+  function drawFromResult(v: EndsView) {
+    const ask = v.from.kind === "place" && v.from.minutes === null;
+    setText(
+      one(sheets.from, "[data-result]", HTMLElement),
+      ask && v.from.kind === "place" ? t("ends.howLongTo", { place: nameOf(v.from.place) }) : "",
+    );
+  }
+
+  function drawResult(v: EndsView) {
+    const time = deps.ends().arriveBy;
+    // Never while the rider types in it.
+    if (time && document.activeElement !== timeInput) timeInput.value = timeZoneTime(time.at, v.timeZone);
+    $("ends-earlier", HTMLButtonElement).disabled = !time || stepTime(time.at, -1) <= v.now;
+    const title = $("ends-result-title");
+    const sub = $("ends-result-sub");
+    const a = v.arriving;
+    const pending = v.to.place !== null && v.to.minutes === null;
+    const late = a?.arrive.problem ?? null;
+    if (pending && v.to.place) {
+      setText(title, t("ends.howLongAfter", { place: nameOf(v.to.place) }));
+      setText(sub, t("ends.pickMinutes"));
+    } else {
+      setText(title, late ? late.title.text : (a?.answer.text.detail ?? ""));
+      setText(sub, (late ? late.soonest?.text : a?.arrive.there?.text) ?? "");
+    }
+    const at = late?.soonest ? (a?.arrive.thereAt ?? null) : null;
+    show(useBtn, at !== null);
+    if (at === null) return;
+    useBtn.dataset.at = String(at);
+    setText(useBtn, t("ends.useTime", { time: clockTime(at, v.timeZone, deps.clock()) }));
+    useBtn.setAttribute("aria-label", t("ends.useTime", { time: fullTime(at, v.timeZone, deps.clock(), uiLang()) }));
+  }
+
+  function open(side: Side) {
+    if (!view) return;
+    mapFailed = false;
+    // The table may still be on its way: the sheet's minutes follow it.
+    void deps.table().then((table) => {
+      if (table && view && sheets[side].open) drawSheet(side, view);
+    });
+    if (side === "by" && $("by-end").hidden) setTime(firstTime(deps.now()));
+    drawSheet(side, view);
+    sheets[side].showModal();
+  }
+
+  // ---------- the pin ----------
+  let pin: { side: Side; terminal: Point; at: Point; mode: PlaceMode | null; map: PinMap | null; seq: number } | null =
+    null;
+  let pinSeq = 0;
+  const e6 = (p: Point) => ({ latE6: Math.round(p.lat * 1e6), lonE6: Math.round(p.lon * 1e6) });
+
+  function drawPin() {
+    if (!pin || !view) return;
+    const { side } = pin;
+    const terminal = terminalOf(side, view);
+    const point = e6(pin.at);
+    const mode = pin.mode ?? firstMode(point, terminal, legOf(side), deps.ctx());
+    const n = timeOf(point, terminal, mode, legOf(side), deps.ctx());
+    setText($("pin-time"), n === null ? t("ends.noEstimate") : endTime(legOf(side), mode, n));
+    $("pin-time").classList.toggle("none", n === null);
+    for (const b of pinSheet.querySelectorAll<HTMLButtonElement>("[data-mode]")) {
+      const m = b.dataset.mode as PlaceMode;
+      b.setAttribute("aria-pressed", String(n !== null && m === mode));
+      b.disabled = timeOf(point, terminal, m, legOf(side), deps.ctx()) === null;
+    }
+  }
+
+  async function openPin(side: Side) {
+    if (!view) return;
+    const table = await deps.table();
+    const terminal = table?.terminals[terminalOf(side, view)]?.walk.pointsE6[0];
+    if (!terminal) {
+      mapFailed = true;
+      drawSheet(side, view);
+      return;
+    }
+    const dock = { lat: terminal[0] / 1e6, lon: terminal[1] / 1e6 };
+    const had = placeEnd(side);
+    const place = had && deps.ends().places.find((p) => p.id === had.place);
+    const start = place ? { lat: place.latE6 / 1e6, lon: place.lonE6 / 1e6 } : dock;
+    const seq = ++pinSeq;
+    const gone = () => pin?.seq !== seq;
+    pin = { side, terminal: dock, at: start, mode: null, map: null, seq };
+    setText($("pin-title"), t(side === "from" ? "ends.whereFrom" : "ends.whereTo"));
+    $("pin-name", HTMLInputElement).value = "";
+    drawPin();
+    pinSheet.showModal();
+    try {
+      const { createPinMap } = await import("./pin-map");
+      const map = await createPinMap({
+        host: $("pin-map"),
+        apiBase: API_BASE,
+        terminal: { ...dock, name: side === "from" ? view.names.from : view.names.to },
+        start,
+        labels: { map: t("ends.dropPin"), pin: t("ends.movePin") },
+        onMove: (p) => {
+          if (!pin || gone()) return;
+          pin.at = p;
+          drawPin();
+        },
+      });
+      // Closed while it loaded.
+      if (gone()) map.remove();
+      else pin.map = map;
+    } catch {
+      if (gone()) return;
+      mapFailed = true;
+      pinSheet.close();
+      if (sheets[side].open) drawSheet(side, view);
+    }
+  }
+
+  function usePin() {
+    if (!pin || !view) return;
+    const { side, at } = pin;
+    const terminal = terminalOf(side, view);
+    const place: Place = {
+      id: `p${Date.now().toString(36)}`,
+      name: placeName($("pin-name", HTMLInputElement).value),
+      ...e6(at),
+    };
+    const mode = pin.mode ?? firstMode(place, terminal, legOf(side), deps.ctx());
+    // A second pin with the same name moves the place.
+    const same = place.name ? deps.ends().places.find((p) => p.name === place.name) : undefined;
+    const kept = same ? { ...place, id: same.id } : place;
+    setPlace(side, { place: kept.id, mode, minutes: null }, withPlace(deps.ends(), kept));
+  }
+
+  pinSheet.addEventListener("close", () => {
+    pin?.map?.remove();
+    pin = null;
+    $("pin-map").replaceChildren();
+  });
+  $("pin-close").addEventListener("click", () => {
+    pinSheet.close();
+  });
+  $("pin-form", HTMLFormElement).addEventListener("submit", usePin);
+  $("pin-modes").addEventListener("click", (e) => {
+    const mode = PLACE_MODES.find(
+      (m) => m === (e.target as HTMLElement).closest<HTMLElement>("[data-mode]")?.dataset.mode,
+    );
+    if (!mode || !pin) return;
+    pin.mode = mode;
+    drawPin();
+  });
+
+  // ---------- events ----------
+  for (const side of ["from", "by"] as const) {
+    const dlg = sheets[side];
+    one(dlg, "[data-close]", HTMLElement).addEventListener("click", () => {
+      dlg.close();
+    });
+    one(dlg, "[data-pin]", HTMLElement).addEventListener("click", () => {
+      void openPin(side);
+    });
+    one(dlg, "[data-modes]", HTMLElement).addEventListener("click", (e) => {
+      const mode = (e.target as HTMLElement).closest<HTMLElement>("[data-mode]")?.dataset.mode;
+      const end = placeEnd(side);
+      const chosen = PLACE_MODES.find((m) => m === mode);
+      if (end && chosen) setPlace(side, { ...end, mode: chosen, minutes: null });
+    });
+    one(dlg, "[data-minutes]", HTMLElement).addEventListener("click", (e) => {
+      const n = (e.target as HTMLElement).closest<HTMLElement>("[data-n]")?.dataset.n;
+      if (n) chooseMinutes(side, Number(n));
+    });
+  }
+  $("set-from").addEventListener("click", () => {
+    open("from");
+  });
+  $("from-end-open").addEventListener("click", () => {
+    open("from");
+  });
+  $("set-by").addEventListener("click", () => {
+    open("by");
+  });
+  $("by-end-open").addEventListener("click", () => {
+    open("by");
+  });
+  $("from-end-clear").addEventListener("click", () => {
+    if (!view) return;
+    deps.save(withFrom(deps.ends(), view.route.from, "none"));
+    $("set-from").focus();
+  });
+  $("by-end-clear").addEventListener("click", () => {
+    deps.save({ ...deps.ends(), arriveBy: null });
+    $("set-by").focus();
+  });
+  $("ends-earlier").addEventListener("click", () => {
+    const time = deps.ends().arriveBy;
+    if (time) setTime(stepTime(time.at, -1));
+  });
+  $("ends-later").addEventListener("click", () => {
+    const time = deps.ends().arriveBy;
+    if (time) setTime(Math.min(stepTime(time.at, 1), deps.now() + 24 * 60 * MINUTE));
+  });
+  timeInput.addEventListener("change", () => {
+    const [hour, minute] = timeInput.value.split(":").map(Number);
+    if (!view || hour === undefined || minute === undefined || Number.isNaN(hour + minute)) return;
+    setTime(nextTimeOfDay(hour, minute, deps.now(), view.timeZone));
+  });
+  useBtn.addEventListener("click", () => {
+    setTime(Number(useBtn.dataset.at));
+  });
+  for (const event of ["online", "offline"])
+    addEventListener(event, () => {
+      mapFailed = false;
+      for (const side of ["from", "by"] as const) if (view && sheets[side].open) drawSheet(side, view);
+    });
+
+  return {
+    /** Draws both ends, and an open sheet from the same instant; null with no trip on screen. */
+    draw(v: EndsView | null) {
+      view = v;
+      if (!v) {
+        for (const id of ["set-from", "from-end", "set-by", "by-end", "after-to"]) show($(id), false);
+        return;
+      }
+      drawFrom(v);
+      drawBy(v);
+      for (const side of ["from", "by"] as const) if (sheets[side].open) drawSheet(side, v);
+      if (pin) drawPin();
+    },
+    open,
+  };
+}
+export type EndsUi = ReturnType<typeof createEnds>;
