@@ -7,8 +7,8 @@ import Foundation
 /// rephrased.
 ///
 /// The split is read back from the catalog's own templates in the headline's
-/// language (`answer.leaveInMin`, `answer.leaveInHr`, `answer.leaveInHrMin`,
-/// `answer.leaveAt`), as Android's `countdownLayout` and the web board's
+/// language (`answer.leaveIn…`, `answer.leavePlaceIn…`,
+/// `answer.leaveElsewhereIn…`, `answer.leaveAt`), as Android's `countdownLayout` and the web board's
 /// `headlineLayout` do, so `Sal de aquí en 12 min` and `Đi từ đây sau 2 giờ` split like
 /// `Leave here in 12 min`, and a language whose headline starts with its number
 /// (`12 分鐘後從這裡出發`, `18:50 出發`) stays one line.
@@ -27,7 +27,10 @@ public struct HeadlineParts: Hashable, Sendable {
         ([lead] + figures.flatMap { [$0.number, $0.unit].compactMap { $0 } }).joined(separator: " ")
     }
 
-    private static let countdownKeys = ["answer.leaveInHrMin", "answer.leaveInHr", "answer.leaveInMin"]
+    private static let countdownKeys = ["answer.leaveIn", "answer.leavePlaceIn", "answer.leaveElsewhereIn"]
+        .flatMap { key in ["HrMin", "Hr", "Min"].map { key + $0 } }
+    /// A place the rider named (`Leave {place} in {n} min`): one or more words.
+    private static let place = "{place}"
     private static let departsKeys = ["gate.departsInHrMin", "gate.departsInHr", "gate.departsInMin"]
 
     /// Splits `lang`'s countdowns (`Leave here in 12 min`, `Leave here in 1 hr 15 min`,
@@ -58,17 +61,26 @@ public struct HeadlineParts: Hashable, Sendable {
     /// number and each unit the template's own word.
     private static func countdown(_ words: [String], template: String) -> Self? {
         let shape = template.split(separator: " ").map(String.init)
-        guard let first = shape.firstIndex(where: isPlaceholder), first > 0, words.count == shape.count else { return nil }
+        guard let first = shape.firstIndex(where: { $0 != place && isPlaceholder($0) }), first > 0, words.count >= shape.count
+        else { return nil }
         let tail = Array(shape[first...])
-        guard tail.count.isMultiple(of: 2), Array(words[..<first]) == Array(shape[..<first]) else { return nil }
+        let lead = Array(words.dropLast(tail.count)), numbers = Array(words.suffix(tail.count))
+        guard tail.count.isMultiple(of: 2), leadMatches(lead, Array(shape[..<first])) else { return nil }
         var figures: [Figure] = []
-        for i in stride(from: first, to: shape.count, by: 2) {
-            guard isPlaceholder(shape[i]), !isPlaceholder(shape[i + 1]), isNumber(words[i]), words[i + 1] == shape[i + 1] else {
+        for i in stride(from: 0, to: tail.count, by: 2) {
+            guard isPlaceholder(tail[i]), !isPlaceholder(tail[i + 1]), isNumber(numbers[i]), numbers[i + 1] == tail[i + 1] else {
                 return nil
             }
-            figures.append(Figure(number: words[i], unit: words[i + 1]))
+            figures.append(Figure(number: numbers[i], unit: numbers[i + 1]))
         }
-        return Self(lead: Array(words[..<first]), figures: figures)
+        return Self(lead: lead, figures: figures)
+    }
+
+    private static func leadMatches(_ words: [String], _ shape: [String]) -> Bool {
+        guard let at = shape.firstIndex(of: place) else { return words == shape }
+        let after = shape[(at + 1)...]
+        return words.count >= shape.count && words.prefix(at).elementsEqual(shape.prefix(at))
+            && words.suffix(after.count).elementsEqual(after)
     }
 
     /// `Leave at {time}`, `Sal a {time|art} {time}`: the time last, every

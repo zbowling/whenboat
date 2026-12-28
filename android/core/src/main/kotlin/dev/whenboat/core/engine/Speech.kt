@@ -58,7 +58,8 @@ private fun spokenHeadline(
     tz: String,
     clock: ClockFormat,
     lang: String,
-): String = headlineWords(p.secondsRemaining, p.leaveBy, tz, clock, lang, spoken = true)
+    plan: Plan,
+): String = headlineWords(p.secondsRemaining, p.leaveBy, tz, clock, lang, spoken = true, plan = plan)
 
 /**
  * One sentence for screen readers, e.g.
@@ -88,7 +89,7 @@ fun spokenAnswer(
         if (heard.untimed != null) {
             listOf(heard.untimed.spoken.removeSuffix(tr(lang, "punct.sentenceEnd"))) + notes
         } else if (p != null && leaving && leaveLine != null) {
-            listOfNotNull(spokenHeadline(p, board.timeZone, clock, lang), leaveLine, heard.nextLine) + notes
+            listOfNotNull(spokenHeadline(p, board.timeZone, clock, lang, plan), leaveLine, heard.nextLine) + notes
         } else {
             val headline =
                 answer.text.lead?.let { tr(lang, "answer.spoken.halted", "lead" to it, "headline" to answer.text.headline) }

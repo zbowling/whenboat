@@ -1,0 +1,129 @@
+import Foundation
+import Testing
+
+@testable import WhenBoatKit
+
+/// The boat that gets there by a time (docs/domain/arrive-by.md), against arrive/cases.json.
+@Suite("Arrive by a time")
+struct ArriveFixtureTests {
+    nonisolated(unsafe) static let doc = Fixtures.json("arrive/cases.json")
+    static func group(_ name: String) -> [[String: Any]] { (doc[name] as! [String: Any])["cases"] as! [[String: Any]] }
+    static var all: [ScenarioCase] {
+        (doc["cases"] as! [[String: Any]]).map { $0["id"] as! String }
+            .flatMap { id in ClockStyle.allCases.map { ScenarioCase(id: id, style: $0) } }
+    }
+
+    /// The scenario's board with the case's patches.
+    static func board(_ c: [String: Any], _ sc: [String: Any]) -> DepartureBoard {
+        var b = sc["board"] as! [String: Any]
+        let drop = Set(c["drop"] as? [String] ?? [])
+        let patches = c["sailings"] as? [String: [String: Any]] ?? [:]
+        let dates = c["dates"] as? [String: String] ?? [:]
+        b["sailings"] = (b["sailings"] as! [[String: Any]]).filter { !drop.contains($0["id"] as! String) }
+            .map { $0.merging(patches[$0["id"] as! String] ?? [:]) { $1 } }
+        b["dates"] = (b["dates"] as! [[String: Any]]).map { d in
+            dates[d["date"] as! String].map { d.merging(["status": $0]) { $1 } } ?? d
+        }
+        return Fixtures.decode(DepartureBoard.self, b)
+    }
+
+    static func words(_ any: Any?, _ style: ClockStyle) -> Said? {
+        ((any as? [String: Any])?[style.rawValue] as? [String: String]).map { Said(text: $0["text"]!, spoken: $0["spoken"]!) }
+    }
+
+    @Test(arguments: all)
+    func arrive(_ c: ScenarioCase) throws {
+        let item = try #require((Self.doc["cases"] as! [[String: Any]]).first { $0["id"] as? String == c.id })
+        let sc = Fixtures.json("scenarios/\(item["scenario"] as! String).json")
+        let board = Self.board(item, sc)
+        let plan = Fixtures.scenarioPlan(sc)
+        let here = Fixtures.here(sc["here"])
+        let now = try #require(Fixtures.date(item["now"] ?? sc["now"]))
+        let by = item["arriveBy"] as! [String: Any]
+        let arriveBy = ArriveBy(
+            at: try #require(Fixtures.date(by["at"])), setAt: try #require(Fixtures.date(by["setAt"])),
+            afterMinutes: by["afterMinutes"] as! Int)
+        let zone = sc["deviceTimeZone"] as! String
+        let got = Engine.arriving(
+            board: board, now: now, plan: plan, arriveBy: arriveBy, here: here, deviceTimeZone: zone, style: c.style,
+            lang: item["lang"] as? String ?? "en", picked: item["picked"] as? String)
+        guard let e = item["expect"] as? [String: Any] else {
+            let plain = Engine.answer(board: board, now: now, plan: plan, here: here, deviceTimeZone: zone, style: c.style)
+            #expect(got.arrive == nil)
+            #expect(got.answer.text == plain.text)
+            #expect(got.answer.primary?.sailing.id == plain.primary?.sailing.id)
+            return
+        }
+        let a = try #require(got.arrive)
+        #expect(a.by == Self.words(e["by"], c.style))
+        #expect(a.kind.rawValue == e["kind"] as? String)
+        #expect(a.reason?.rawValue == e["reason"] as? String)
+        #expect(a.sailingId == e["sailingId"] as? String)
+        #expect(a.thereAt == Fixtures.date(e["thereAt"]))
+        #expect(a.there == Self.words(e["there"], c.style))
+        #expect(a.next == Self.words(e["next"], c.style))
+        let problem = e["problem"] as? [String: Any]
+        #expect(a.problem?.title == Self.words(problem?["title"], c.style))
+        #expect(a.problem?.aboard == Self.words(problem?["aboard"], c.style))
+        #expect(a.problem?.soonest == Self.words(problem?["soonest"], c.style))
+        if let rows = e["rows"] as? [[String: Any]] {
+            let want = rows.map { r in
+                Arrive.Row(
+                    sailingId: r["sailingId"] as! String, kind: Arrive.Kind(rawValue: r["kind"] as! String)!,
+                    time: (r["time"] as! [String: String])[c.style.rawValue]!, diff: r["diff"] as! String,
+                    spoken: (r["spoken"] as! [String: String])[c.style.rawValue]!)
+            }
+            #expect(a.rows == want)
+        }
+        if let id = e["sailingId"] as? String { #expect(got.answer.primary?.sailing.id == id) }
+        if let answer = e["answer"] as? [String: Any] {
+            #expect(got.answer.state.rawValue == answer["state"] as? String)
+            #expect(got.answer.primary?.sailing.id == answer["primary"] as? String)
+            #expect(got.answer.text.headline == (answer["headline"] as! [String: String])[c.style.rawValue])
+        }
+    }
+
+    @Test("Minutes to and from a place")
+    func minutes() throws {
+        let tables = Fixtures.json("travel/cases.json")["tables"] as! [String: Any]
+        for c in Self.group("minutes") {
+            let table = try (c["table"] as? String).map { name in
+                try #require(TravelTable.decode(json: JSONSerialization.data(withJSONObject: tables[name]!)))
+            }
+            let point = c["point"] as! [Int]
+            let got = Engine.placeMinutes(
+                table: table, terminal: c["terminal"] as! String, mode: AccessMode(rawValue: c["mode"] as! String)!,
+                latE6: point[0], lonE6: point[1], leg: PlaceLeg(rawValue: c["leg"] as! String)!, pace: c["pace"] as! String,
+                parking: c["parking"] as? Int)
+            let e = c["expect"] as! [String: Any]
+            let want: PlaceMinutes =
+                (e["minutes"] as? Int).map { .minutes($0) } ?? .off(TravelOffReason(rawValue: e["off"] as! String)!)
+            #expect(got == want, "\(c["id"] as! String)")
+        }
+    }
+
+    @Test("Leaving from a place the rider set")
+    func origin() throws {
+        for c in Self.group("origin") {
+            let sc = Fixtures.json("scenarios/\(c["scenario"] as! String).json")
+            var plan = Fixtures.scenarioPlan(sc)
+            plan.placeLabel = c["placeLabel"] as? String
+            plan.origin = true
+            let a = Engine.answer(
+                board: Fixtures.decode(DepartureBoard.self, sc["board"]!), now: try #require(Fixtures.date(sc["now"])), plan: plan,
+                deviceTimeZone: sc["deviceTimeZone"] as! String, style: .h12)
+            #expect(a.text.headline == c["headline"] as! String)
+            if let spoken = c["spoken"] as? String { #expect(a.spoken == spoken) }
+        }
+    }
+
+    @Test("The time a rider means")
+    func nextTime() throws {
+        for c in Self.group("nextTime") {
+            let time = (c["time"] as! String).split(separator: ":").map { Int($0)! }
+            let now = try #require(Fixtures.date(c["now"]))
+            let got = Engine.nextTimeOfDay(hour: time[0], minute: time[1], now: now, zone: "America/Los_Angeles")
+            #expect(got == Fixtures.date(c["expect"]), "\(c["id"] as! String)")
+        }
+    }
+}

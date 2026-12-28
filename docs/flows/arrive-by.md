@@ -1,0 +1,105 @@
+# Arrive by: the boat for a time
+
+**The rider's question.** "Which boat gets me there by 9:00?" The rest of the
+app answers for the next boat. This flow starts from the time they need to be
+somewhere and works back to when to leave.
+
+**What goes in.** The board and the plan, as for [the answer](answer.md), plus
+the time, when it was set, and the minutes from the ferry to where they're
+going.
+
+```mermaid
+flowchart TD
+  S[Set the time] --> A[When each boat gets there]
+  P[Minutes for a place] --> A
+  A --> C{A boat in time?}
+  C -->|yes| B[The latest one, 5 min to spare if possible]
+  C -->|no| N[Say why, and offer the soonest]
+  B --> W[The answer for that boat, and the lines]
+  N --> W
+  A --> R[The arrival on each row]
+```
+
+Full rules: [arrive-by.md](../domain/arrive-by.md).
+Fixtures: `service/fixtures/arrive/`.
+
+## Steps
+
+### Set the time
+
+A time with no date is the next time the clock reads it. The label names the
+day when it isn't today. [Rules](../domain/arrive-by.md#what-the-rider-sets).
+
+<!-- code -->
+- Web: `arriveByLabel`, `nextTimeOfDay` in [arrive.ts](../../web/src/lib/engine/arrive.ts)
+- Apple: `arriveByLabel`, `nextTimeOfDay` in [Arrive.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/Arrive.swift)
+- Android: `arriveByLabel`, `nextTimeOfDay` in [Arrive.kt](../../android/core/src/main/kotlin/dev/whenboat/core/engine/Arrive.kt)
+<!-- /code -->
+
+### Time a place
+
+The bundled travel table gives the minutes between a point on the map and the
+terminal, in either direction. Without them the rider picks their own.
+[Rules](../domain/arrive-by.md#minutes-for-a-place).
+
+<!-- code -->
+- Web: `placeMinutes` in [arrive.ts](../../web/src/lib/engine/arrive.ts)
+- Apple: `placeMinutes` in [Arrive.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/Arrive.swift)
+- Android: `placeMinutes` in [Arrive.kt](../../android/core/src/main/kotlin/dev/whenboat/core/engine/Arrive.kt)
+<!-- /code -->
+
+### Work out when each boat gets there
+
+The timetable's arrival, a fresh delay and the minutes after the ferry,
+rounded up. [Rules](../domain/arrive-by.md#when-a-boat-gets-the-rider-there).
+
+<!-- code -->
+- Web: `thereAt` in [arrive.ts](../../web/src/lib/engine/arrive.ts)
+- Apple: `thereAt` in [Arrive.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/Arrive.swift)
+- Android: `thereAt` in [Arrive.kt](../../android/core/src/main/kotlin/dev/whenboat/core/engine/Arrive.kt)
+<!-- /code -->
+
+### Choose the boat for the time
+
+The latest boat with 5 minutes to spare, then the latest that is tight. If
+none gets there in time, the one that gets there soonest.
+[Rules](../domain/arrive-by.md#which-boat).
+
+<!-- code -->
+- Web: `computeArriving` in [arrive.ts](../../web/src/lib/engine/arrive.ts)
+- Apple: `init` in [Arrive.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/Arrive.swift)
+- Android: `inTime` in [Arrive.kt](../../android/core/src/main/kotlin/dev/whenboat/core/engine/Arrive.kt)
+<!-- /code -->
+
+### Word the lines
+
+When the rider gets there, how early or late that is, and what the next boat
+would mean. [Rules](../domain/arrive-by.md#the-lines).
+
+<!-- code -->
+- Web: `computeArriving` in [arrive.ts](../../web/src/lib/engine/arrive.ts)
+- Apple: `next` in [Arrive.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/Arrive.swift)
+- Android: `next` in [Arrive.kt](../../android/core/src/main/kotlin/dev/whenboat/core/engine/Arrive.kt)
+<!-- /code -->
+
+### Say when it can't be done
+
+One reason, in a fixed order, and the soonest boat.
+[Rules](../domain/arrive-by.md#when-no-boat-gets-there).
+
+<!-- code -->
+- Web: `computeArriving` in [arrive.ts](../../web/src/lib/engine/arrive.ts)
+- Apple: `whyNot` in [Arrive.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/Arrive.swift)
+- Android: `whyNot` in [Arrive.kt](../../android/core/src/main/kotlin/dev/whenboat/core/engine/Arrive.kt)
+<!-- /code -->
+
+### List when each boat gets there
+
+Each boat still in port that the rider can take gets its arrival and its
+difference. [Rules](../domain/arrive-by.md#the-lines).
+
+<!-- code -->
+- Web: `computeArriving` in [arrive.ts](../../web/src/lib/engine/arrive.ts)
+- Apple: `arriving` in [Arrive.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/Arrive.swift)
+- Android: `Arrive` in [Arrive.kt](../../android/core/src/main/kotlin/dev/whenboat/core/engine/Arrive.kt)
+<!-- /code -->

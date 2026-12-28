@@ -202,6 +202,12 @@ export interface Plan {
   accessMinutes: number;
   marginMinutes: number;
   placeLabel: string | null;
+  /**
+   * The rider leaves from a place they set, not from where they are
+   * (docs/domain/arrive-by.md): the headline names it (`Leave Home in 12
+   * min`), or says `Leave in 12 min` when it has no name, never `here`.
+   */
+  origin?: boolean;
   /** The commute window's way of getting there; null while browsing and in Woodstock. Footnote only. */
   mode?: AccessMode | null;
   /** The part of a drive's accessMinutes that is parking and the walk to the gate, or null. Footnote only. */
