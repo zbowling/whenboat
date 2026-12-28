@@ -1,5 +1,6 @@
 // The admin API (contracts/admin.yaml): WhenBoat's advisories, the feature
-// flags, what was pushed, how the service is doing and usage counts (usage.ts).
+// flags, what was pushed, how the service is doing, usage counts (usage.ts) and
+// how the router is used (admin-router.ts).
 // A bearer token opens all of it, and each client has its own. Only a token's
 // SHA-256 is stored here, so nothing on the server can be used as one. No CORS:
 // a web page on another site can't call it.
@@ -27,13 +28,14 @@ import { formatInstant } from "../lib/time.ts";
 import { parseWhen } from "../lib/when.ts";
 import { regionById, type RegionConfig } from "../regions/index.ts";
 import { listFlags, putFlag } from "./admin-flags.ts";
+import { routerNumbers } from "./admin-router.ts";
 import { regionStatus } from "./admin-status.ts";
 import { storeNumbers } from "./admin-stores.ts";
 import { onlyFields, readBody, type Body } from "./app.ts";
 import { routeIndex, sendingOn, type PushDeps } from "./run.ts";
 import { handleUsage } from "./usage.ts";
 
-type Deps = Pick<PushDeps, "objects" | "store" | "usage" | "stores" | "env" | "now" | "log">;
+type Deps = Pick<PushDeps, "objects" | "store" | "usage" | "router" | "stores" | "env" | "now" | "log">;
 
 const FIELDS = ["header", "description", "url", "effect", "routes", "terminals", "regionWide", "start", "end"];
 const MAX_PUSHES = 50;
@@ -297,6 +299,11 @@ export async function handleAdmin(request: Request, deps: Deps, admit?: () => Pr
     if (url.pathname === "/admin/v1/stores") {
       allow(request, ["GET", "POST"]);
       return json(await storeNumbers(deps, url, { readFirst: request.method === "POST" }));
+    }
+
+    if (url.pathname === "/admin/v1/router") {
+      allow(request, ["GET"]);
+      return json(await routerNumbers(deps.router, url, deps.now()));
     }
 
     const [, regionId, list, id] = REGION_PATH.exec(url.pathname) ?? [];

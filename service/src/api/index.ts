@@ -5,7 +5,8 @@
 // USAGE (Analytics Engine, optional: feature counts by day),
 // API_LIMIT (Workers rate limiting, optional: each client's uncached work,
 // keyed by its IP address, which is never stored or logged), ROUTER (the
-// router Worker, optional: `/travel` asks it for routed times). No secrets.
+// router Worker, optional: `/travel` asks it for routed times), ROUTER_USE
+// (Analytics Engine, optional: how the router is used). No secrets.
 
 import { R2Store } from "../lib/store/r2.ts";
 import { D1Totals } from "../lib/store/totals.ts";
@@ -26,6 +27,7 @@ interface RouterRpc extends Rpc.WorkerEntrypointBranded {
 
 export interface Env extends ApiEnv {
   ROUTER?: Service<RouterRpc>;
+  ROUTER_USE?: AnalyticsEngineDataset;
   DATA: R2Bucket;
   TELEMETRY?: AnalyticsEngineDataset;
   SHARING?: D1Database;
@@ -63,6 +65,7 @@ export default {
         },
       ),
       routeTravel: router ? (question) => router.travel(question) : undefined,
+      routerUse: env.ROUTER_USE ?? null,
       demandVessels: vessels ? (region) => vessels.get(vessels.idFromName(VESSEL_POLLER)).demand(region) : undefined,
       glanceVessels: vessels ? (region) => vessels.get(vessels.idFromName(VESSEL_POLLER)).glance(region) : undefined,
     });

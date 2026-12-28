@@ -23,6 +23,7 @@ const PASSED: [method: string, path: RegExp][] = [
   ["GET", /^flags$/],
   ["PUT", /^flags\/[A-Za-z0-9]+$/],
   ["GET", /^usage(?:\/months)?$/],
+  ["GET", /^router$/],
   ["GET", /^stores$/],
   // Reads the stores again.
   ["POST", /^stores$/],

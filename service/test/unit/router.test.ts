@@ -1,9 +1,12 @@
 // Routed travel (docs/domain/travel-router.md): the point grammar, the route
 // requests and how answers are read (src/lib/router/query.ts), the API's
-// `/travel` over a fake router, and the router's deployment config.
+// `/travel` over a fake router, the counts of its use (src/lib/router/use.ts),
+// and the router's deployment config.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import Ajv2020 from "ajv/dist/2020.js";
 import { describe, expect, it } from "vitest";
+import { parse } from "yaml";
 import { handle, type ApiDeps, type CacheLike } from "../../src/api/app.ts";
 import {
   accessPoints,
@@ -20,11 +23,14 @@ import {
   type RoutedTravel,
   type TravelQuestion,
 } from "../../src/lib/router/query.ts";
+import { countRouter, readMemory, routerSql, routerUse, type RouterSink } from "../../src/lib/router/use.ts";
 import { MemoryStore } from "../../src/lib/store/memory.ts";
 import { regionById } from "../../src/regions/index.ts";
 import { sfbay } from "../../src/regions/sfbay.ts";
 import { assertMatches, CONTRACT_CACHE, documentedStatuses } from "./contract.ts";
 import { SERVICE_ROOT } from "./feeds.ts";
+
+const text = (file: string) => readFileSync(join(SERVICE_ROOT, file), "utf8");
 
 const access = (slug: string) => {
   const a = sfbay.access?.[slug];
@@ -375,13 +381,116 @@ describe("/travel", () => {
     expect(lines.join()).not.toMatch(/37\.|122\.|ferry-building/);
   });
 
+  it("counts a cached answer and a failed question, with nothing of the question", async () => {
+    const points: unknown[] = [];
+    const routerUse: RouterSink = { writeDataPoint: (p) => void points.push(p) };
+    let up = true;
+    const { get } = api({
+      routerUse,
+      routeTravel: () => (up ? Promise.resolve(ROUTED) : Promise.reject(new Error("the router did not start"))),
+    });
+    await get(ASK);
+    expect(points).toEqual([]); // the router counts what it answers
+    await get(ASK);
+    up = false;
+    expect((await get(`${TRAVEL}?terminal=oakland&direction=to&point=37.7895,-122.3965`)).status).toBe(503);
+    const day = "1969-12-31"; // the clock is at 0, in California
+    expect(points).toEqual([
+      { blobs: [day, "cached", ""], doubles: [0], indexes: ["cached"] },
+      { blobs: [day, "failed", ""], doubles: [0], indexes: ["failed"] },
+    ]);
+  });
+
   it("documents every status it answers", () => {
     expect(documentedStatuses(TEMPLATE, "get").sort()).toEqual(["200", "304", "400", "404", "429", "503"]);
   });
 });
 
+describe("the router's counts", () => {
+  const NOW = Date.parse("2027-01-11T12:00:00-08:00");
+
+  it("group an answer by its speed, a limit belonging to the next group", () => {
+    const speeds: string[] = [];
+    const sink: RouterSink = { writeDataPoint: (p) => void speeds.push(p.blobs[2]!) };
+    for (const ms of [0, 249, 250, 999, 2500, 9999, 10_000]) countRouter(sink, "answered", NOW, ms);
+    expect(speeds).toEqual(["250", "250", "500", "1000", "3000", "10000", ""]);
+  });
+
+  it("read memory as the kernel gives it", () => {
+    const text = "MemTotal:        1000 kB\nMemFree:          100 kB\nMemAvailable:     400 kB\n";
+    expect(readMemory(text)).toEqual({ used: 600 * 1024, total: 1000 * 1024 });
+    expect(readMemory("MemTotal: 1000 kB\n")).toBeNull();
+    expect(readMemory("")).toBeNull();
+  });
+
+  it("add up by day, leaving out other days", () => {
+    const row = (day: string, event: string, detail: string, total: number, amount = 0, most = 0) => ({
+      day: `2027-01-${day}`,
+      event,
+      detail,
+      total,
+      amount,
+      most,
+    });
+    const use = routerUse(
+      [
+        row("08", "answered", "250", 50, 5000),
+        row("10", "answered", "250", 6, 900),
+        row("10", "answered", "3000", 1, 2400),
+        row("11", "answered", "", 1, 15_000),
+        row("11", "nothing", "250", 2, 200),
+        row("11", "cached", "", 9),
+        row("11", "failed", "", 1),
+        row("10", "started", "", 1, 2000),
+        row("11", "started", "", 2, 17_000),
+        row("11", "notStarted", "", 1),
+        row("11", "running", "", 4, 300_000.4),
+        row("11", "memory", "1000", 3, 1500, 600),
+      ],
+      NOW,
+      3,
+    );
+    expect(use).toEqual({
+      questions: { answered: [0, 7, 1], nothing: [0, 0, 2], cached: [0, 0, 9], failed: [0, 0, 1] },
+      speeds: [
+        { underMs: 250, answers: 8 },
+        { underMs: 500, answers: 0 },
+        { underMs: 1000, answers: 0 },
+        { underMs: 3000, answers: 1 },
+        { underMs: 10_000, answers: 0 },
+        { underMs: null, answers: 1 },
+      ],
+      container: {
+        starts: [0, 1, 2],
+        failedStarts: [0, 0, 1],
+        averageStartMs: 6333,
+        runningMs: [0, 0, 300_000],
+        peakMemoryBytes: [null, null, 600],
+        memoryBytes: 1000,
+      },
+    });
+    expect(routerUse([], NOW, 1).container).toMatchObject({ averageStartMs: null, memoryBytes: null });
+  });
+
+  it("are what the admin contract says", () => {
+    const { components } = parse(text("contracts/admin.yaml")) as {
+      components: { schemas: Record<string, Record<string, unknown>> };
+    };
+    const ajv = new Ajv2020({ strict: false, validateFormats: false });
+    ajv.addSchema({ $id: "admin", components });
+    const body = { timeZone: "America/Los_Angeles", dates: ["2027-01-11"], routers: [{ environment: "staging" }] };
+    const check = (router: object) =>
+      ajv.validate({ $ref: "admin#/components/schemas/RouterUse" }, { ...body, routers: [router] });
+    expect(check({ environment: "staging", ...routerUse([], NOW, 1) })).toBe(true);
+    expect(check(body.routers[0]!)).toBe(false);
+  });
+
+  it("refuse a dataset name that isn't one", () => {
+    expect(() => routerSql("a; b", 1, NOW)).toThrow("bad dataset name");
+  });
+});
+
 describe("the router's deployment", () => {
-  const text = (file: string) => readFileSync(join(SERVICE_ROOT, file), "utf8");
   const jsonc = (file: string) =>
     JSON.parse(
       text(file)

@@ -9,12 +9,16 @@ export const nameOf = (name: string) => FEATURE_NAMES[name] ?? name;
 const n = new Intl.NumberFormat("en-US");
 
 /** The total of each name, largest first. */
-export function TotalBars({ usage }: { usage: Usage }) {
-  const rows = [...usage.series].sort((a, b) => b.total - a.total);
+export const TotalBars = ({ usage }: { usage: Usage }) => (
+  <Bars caption="Uses of each feature" rows={[...usage.series].sort((a, b) => b.total - a.total)} />
+);
+
+/** A bar per name, in the order given. */
+export function Bars({ caption, rows }: { caption: string; rows: { name: string; total: number }[] }) {
   const most = Math.max(1, ...rows.map((r) => r.total));
   return (
     <table className="w-full">
-      <caption className="sr-only">Uses of each feature</caption>
+      <caption className="sr-only">{caption}</caption>
       <tbody>
         {rows.map((r) => (
           <tr key={r.name} className="border-b border-border">
@@ -44,12 +48,18 @@ export function DayColumns({
   counts,
   total,
   most,
+  say = (count) => n.format(count),
+  inAll = `${n.format(total)} in all`,
 }: {
   name: string;
   dates: string[];
   counts: number[];
   total: number;
   most: number;
+  /** One day's number in words. */
+  say?: (count: number) => string;
+  /** All the days in words. */
+  inAll?: string;
 }) {
   const [picked, setPicked] = useState<number | null>(null);
   const shown = picked === null ? null : { date: dates[picked] ?? "", count: counts[picked] ?? 0 };
@@ -59,12 +69,12 @@ export function DayColumns({
       <div>
         <h2 className="font-semibold">{nameOf(name)}</h2>
         <p className="text-muted-foreground tabular-nums">
-          {shown ? `${n.format(shown.count)} on ${day(shown.date)}` : `${n.format(total)} in all`}
+          {shown ? `${say(shown.count)} on ${day(shown.date)}` : inAll}
         </p>
       </div>
       <svg
         role="img"
-        aria-label={`${nameOf(name)}: ${n.format(total)} from ${day(dates[0] ?? "")} to ${day(dates.at(-1) ?? "")}`}
+        aria-label={`${nameOf(name)}: ${inAll}, from ${day(dates[0] ?? "")} to ${day(dates.at(-1) ?? "")}`}
         viewBox={`0 0 ${width} ${HEIGHT}`}
         preserveAspectRatio="none"
         className="h-14 w-full"

@@ -5,6 +5,7 @@ import type {
   Flag,
   Flags,
   Pushes,
+  Routers,
   Status,
   StoreNumbers,
   Stores,
@@ -161,6 +162,39 @@ export function stores(days: number): Stores {
       { app: "whenboat", track: "production", name: "1.3.0 (20)", builds: [20], state: "published" },
       { app: "whenboat", track: "alpha", name: "1.3.1 (21)", builds: [21], state: "in_review" },
       { app: "woodstock", track: "production", name: "1.3.0 (20)", builds: [20], state: "published" },
+    ],
+  };
+}
+
+/** A router's days: quiet ones, and today with one question it didn't answer. */
+export function routers(days: number): Routers {
+  const dates = datesTo("2027-01-04", days);
+  const wave = (most: number, k: number) => dates.map((_, i) => Math.round((most * ((i * 5 + k) % 7)) / 6));
+  const starts = wave(9, 3);
+  return {
+    dates,
+    routers: [
+      {
+        environment: "staging",
+        questions: {
+          answered: wave(46, 3),
+          cached: wave(31, 5),
+          nothing: wave(3, 3),
+          failed: dates.map((_, i) => (i === days - 1 ? 1 : 0)),
+        },
+        speeds: [250, 500, 1000, 3000, 10_000, null].map((underMs, i) => ({
+          underMs,
+          answers: [118, 31, 6, 24, 2, 1][i] ?? 0,
+        })),
+        container: {
+          starts,
+          failedStarts: dates.map(() => 0),
+          averageStartMs: 2240,
+          runningMs: starts.map((s) => s * 190_000),
+          peakMemoryBytes: starts.map((s, i) => (s === 0 ? null : (610 + ((i * 23) % 90)) * 1_048_576)),
+          memoryBytes: 1024 * 1_048_576,
+        },
+      },
     ],
   };
 }

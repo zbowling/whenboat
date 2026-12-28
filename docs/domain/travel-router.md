@@ -87,6 +87,26 @@ terminal, the direction and the point. Nothing else stores a question, and
 neither Worker logs one: an error logs only its message, and Workers Logs
 leave out query strings (`redact_query_string`).
 
+## Watching it
+
+Both Workers count how the router is used and how its container is doing, by
+day, in Analytics Engine
+([`use.ts`](../../service/src/lib/router/use.ts)). The admin API reads the
+counts (`GET /admin/v1/router`), and the dashboard's Travel times page shows
+them ([admin.md](../platforms/admin.md)).
+
+| Counted | By | What it is |
+|---|---|---|
+| `answered`, `nothing` | router | An answer with a path, or with none in any mode, and how long it took |
+| `cached` | API | An answer from the Cache API |
+| `failed` | API | A question the router gave no answer to (a `503`) |
+| `started`, `notStarted` | router | The container starting, and how long that took |
+| `running` | router | The container's time, with the two minutes before it stops |
+| `memory` | router | The container's memory in use, read at most once a minute after an answer |
+
+A count holds no part of a question: no point, terminal or direction. The
+Durable Object keeps one time, up to when the container's time is counted.
+
 ## Checking the answers
 
 `npm run router:check` ([`router-check.ts`](../../service/tools/router-check.ts))

@@ -288,7 +288,8 @@ used only to hold back data sharing and route alerts.
   stores anything. See [../../THIRD_PARTY_NOTICES.md](../../THIRD_PARTY_NOTICES.md).
 - **Hosting:** Cloudflare (Workers, R2, Workers Analytics Engine, Workers
   Static Assets; for whenboat.com's beta sign-up only, D1, Workers rate
-  limiting and Email Service). Analytics Engine holds shared feature counts; it
+  limiting and Email Service). Analytics Engine holds shared feature counts and
+  counts of how the travel time router did, with no part of a question; it
   would hold route counts too, which no v1 client sends. Cloudflare processes request metadata as the host.
   Workers Logs is **off by default** in the production configuration; the
   owner may enable it and then states it, with its retention, in the

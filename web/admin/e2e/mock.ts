@@ -27,6 +27,7 @@ export async function mockApi(page: Page): Promise<Mocked> {
     if (path === "flags") return json(flags);
     if (path === "usage")
       return json(sample.usage(Number(url.searchParams.get("days")), url.searchParams.get("by") as UsageBy));
+    if (path === "router") return json(sample.routers(Number(url.searchParams.get("days"))));
     if (path === "stores") {
       if (route.request().method() === "POST") {
         state.writes.push({ path, body: null });

@@ -197,6 +197,8 @@ The privacy manifests (`PrivacyInfo.xcprivacy`), both stores' privacy answers ([
 
 The container is a `basic` instance (a quarter of a vCPU, 1 GiB of memory, 4 GB of disk), set in `src/router/index.ts`. It stops about two minutes after its last question and is billed only while it runs. A question that has to start it takes 2 to 3 s; the first one after a new image can take 15 s. The API's edge cache answers a repeated question without waking it. Before a deploy, run `npm run router:check` against the image on this machine: `docker build -t router router && docker run -p 8002:8002 router`, from `service/`.
 
+The router and API Workers count its use in the dataset `whenboat_router_<environment>` (`ROUTER_USE`), which the admin API reads for each router in the push Worker's `ROUTER_DATASETS`. After deploying a router to another environment, give its API the `ROUTER_USE` binding and add its dataset to `ROUTER_DATASETS`. Production's admin API reads staging's router this way. Cloudflare creates a dataset on its first count, and until then `GET /admin/v1/router` answers 503: deploy the router and the API, ask one question, then deploy the push Worker.
+
 To take a newer map, set `MAP_DATE` in `router/Dockerfile` to today and deploy the router again: with the date unchanged, Docker can reuse the map it downloaded before. To turn it off, remove the API's binding and deploy the API.
 
 ## Sharing totals
@@ -214,7 +216,7 @@ To stop counting, remove the `SHARING` and `USAGE` bindings from the environment
 
 ## Admin API
 
-`whenboat-push` also takes requests from an operator with a private key: post, preview and remove advisories, switch features, see recent pushes and how the service is doing, and read usage counts. The contract is [`service/contracts/admin.yaml`](../service/contracts/admin.yaml). The [dashboard](platforms/admin.md) is one client of it.
+`whenboat-push` also takes requests from an operator with a private key: post, preview and remove advisories, switch features, see recent pushes and how the service is doing, and read usage counts and the router's. The contract is [`service/contracts/admin.yaml`](../service/contracts/admin.yaml). The [dashboard](platforms/admin.md) is one client of it.
 
 | Request, under `/admin/v1/regions/sfbay` | What it does |
 |---|---|
@@ -233,12 +235,13 @@ To stop counting, remove the `SHARING` and `USAGE` bindings from the environment
 | `PUT /flags/{name}?preview=true` | Checks a change and says what the value would be. Changes nothing |
 | `PUT /flags/{name}` | `{"value": false}` switches it in the apps, and `{"value": null}` takes the switch off ([how](domain/content-packs.md#switching-a-setting)) |
 
-Two more are not under a region, because feature counts have none ([flows/sharing.md](flows/sharing.md#read-the-counts)):
+Three more are not under a region ([usage counts](flows/sharing.md#read-the-counts), [the router](domain/travel-router.md#watching-it)):
 
 | Request, under `/admin/v1` | What it does |
 |---|---|
 | `GET /usage?days=28&by=feature` | How often each feature was used on each day, up to 90 days. `by` is `feature`, `platform` or `version`; `feature=live-boats` keeps to one |
 | `GET /usage/months` | Every monthly total, rough distances included |
+| `GET /router?days=28` | How each travel time router was used on each day, how fast it answered, and how its container is doing |
 
 ```sh
 base=https://push.whenboat.com/admin/v1/regions/sfbay

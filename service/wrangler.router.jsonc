@@ -36,6 +36,8 @@
       ],
       "durable_objects": { "bindings": [{ "name": "VALHALLA", "class_name": "Valhalla" }] },
       "exports": { "Valhalla": { "type": "durable-object", "storage": "sqlite" } },
+      // How the router is used (src/lib/router/use.ts), read by the admin API.
+      "analytics_engine_datasets": [{ "binding": "ROUTER_USE", "dataset": "whenboat_router_staging" }],
       "vars": { "ENVIRONMENT": "staging" },
     },
     "production": {
@@ -52,6 +54,7 @@
       ],
       "durable_objects": { "bindings": [{ "name": "VALHALLA", "class_name": "Valhalla" }] },
       "exports": { "Valhalla": { "type": "durable-object", "storage": "sqlite" } },
+      "analytics_engine_datasets": [{ "binding": "ROUTER_USE", "dataset": "whenboat_router_production" }],
       "vars": { "ENVIRONMENT": "production" },
     },
   },

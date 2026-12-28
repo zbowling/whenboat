@@ -39,6 +39,9 @@ shipped alongside.
 - The admin API and the dashboard show downloads and updates by app version
   from the App Store and Google Play, read once a day or on Refresh, and about
   how many downloads share usage counts ([docs/operations.md](docs/operations.md#store-numbers)).
+- The admin API and the dashboard show how the travel time router is used, how
+  fast it answers, and its container's starts, time running and memory
+  ([docs/domain/travel-router.md](docs/domain/travel-router.md#watching-it)).
 - The 3D map has the light of the hour over the Bay: day, sunset, dusk and
   night. Shadows follow the sun, the water ripples and reflects the sky, and
   clouds drift over the whole bay. After dark the bridges, docks, windows and

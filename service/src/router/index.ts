@@ -3,7 +3,8 @@
 // API Worker's ROUTER binding calls `travel`. The answers come from a Valhalla
 // container (router/Dockerfile) holding the region's OpenStreetMap road
 // network, which starts on the first question and stops when idle. Nothing a
-// question holds is stored or logged. No secrets.
+// question holds is stored or logged: the counts say only how the router did
+// (lib/router/use.ts). No secrets.
 
 import { DurableObject, WorkerEntrypoint } from "cloudflare:workers";
 import {
@@ -17,11 +18,14 @@ import {
   type RouteRequest,
   type TravelQuestion,
 } from "../lib/router/query.ts";
+import { countRouter, readMemory } from "../lib/router/use.ts";
 import { regionById } from "../regions/index.ts";
 
 export interface Env {
   ENVIRONMENT?: string;
   VALHALLA: DurableObjectNamespace<Valhalla>;
+  /** Optional: how the router is used. */
+  ROUTER_USE?: AnalyticsEngineDataset;
 }
 
 /** The port valhalla_service listens on (router/valhalla.json). */
@@ -34,6 +38,10 @@ const IDLE_MS = 2 * 60 * 1000;
 /** How long a start may take before the question fails. */
 const READY_TRIES = 150;
 const READY_WAIT_MS = 200;
+/** The container's memory is read at most this often. */
+const MEMORY_MS = 60 * 1000;
+/** Storage key: up to when the container's time is counted. A time, and nothing of a question. */
+const COUNTED_TO = "countedTo";
 
 interface Status {
   version: string;
@@ -50,6 +58,7 @@ export interface Routes {
 export class Valhalla extends DurableObject<Env> {
   private starting: Promise<Status> | undefined;
   private status: Status | undefined;
+  private memoryAt = 0;
 
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
@@ -58,6 +67,17 @@ export class Valhalla extends DurableObject<Env> {
   }
 
   async routes(requests: RouteRequest[]): Promise<Routes> {
+    const asked = Date.now();
+    const answer = await this.ask(requests).finally(() => {
+      this.countRunning();
+    });
+    const now = Date.now();
+    countRouter(this.env.ROUTER_USE, answer.paths.some((p) => p !== null) ? "answered" : "nothing", now, now - asked);
+    this.ctx.waitUntil(this.countMemory());
+    return answer;
+  }
+
+  private async ask(requests: RouteRequest[]): Promise<Routes> {
     const status = await this.ready();
     const port = this.container().getTcpPort(PORT);
     const paths = await Promise.all(
@@ -82,6 +102,35 @@ export class Valhalla extends DurableObject<Env> {
     return { status, paths };
   }
 
+  /** Counts the container's time since it was last counted. */
+  private countRunning(): void {
+    const now = Date.now();
+    const from = this.ctx.storage.kv.get<number>(COUNTED_TO);
+    if (from !== undefined && now > from) countRouter(this.env.ROUTER_USE, "running", now, now - from);
+    this.ctx.storage.kv.put(COUNTED_TO, Math.max(now, from ?? 0));
+  }
+
+  /** Counts the container's memory in use. A failed read is only a missing number. */
+  private async countMemory(): Promise<void> {
+    const now = Date.now();
+    if (!this.env.ROUTER_USE || now - this.memoryAt < MEMORY_MS) return;
+    this.memoryAt = now;
+    // Cleared after the read: aborting a process that has ended is an error of its own.
+    const abort = new AbortController();
+    const timer = setTimeout(() => {
+      abort.abort();
+    }, 5000);
+    try {
+      const read = await this.container().exec(["cat", "/proc/meminfo"], { signal: abort.signal });
+      const memory = readMemory(new TextDecoder().decode((await read.output()).stdout));
+      if (memory) countRouter(this.env.ROUTER_USE, "memory", now, memory.used, String(memory.total));
+    } catch (e) {
+      console.error(`router memory: ${(e instanceof Error ? e.message : String(e)).slice(0, 300)}`);
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
   private container(): Container {
     const container = this.ctx.container;
     if (!container) throw new Error("no container is attached to the router");
@@ -91,10 +140,28 @@ export class Valhalla extends DurableObject<Env> {
   /** Starts the container if it isn't running. Concurrent questions share one start. */
   private ready(): Promise<Status> {
     if (this.status && this.container().running) return Promise.resolve(this.status);
-    this.starting ??= this.start().finally(() => {
+    this.starting ??= this.countedStart().finally(() => {
       this.starting = undefined;
     });
     return this.starting;
+  }
+
+  private async countedStart(): Promise<Status> {
+    const asked = Date.now();
+    // Running already: the Durable Object is new, and the container isn't.
+    if (this.container().running) return this.start();
+    this.ctx.storage.kv.put(COUNTED_TO, asked);
+    try {
+      const status = await this.start();
+      const now = Date.now();
+      countRouter(this.env.ROUTER_USE, "started", now, now - asked);
+      // The wait before it stops, which every start has once, is counted here.
+      countRouter(this.env.ROUTER_USE, "running", now, IDLE_MS);
+      return status;
+    } catch (e) {
+      countRouter(this.env.ROUTER_USE, "notStarted", Date.now());
+      throw e;
+    }
   }
 
   private async start(): Promise<Status> {
