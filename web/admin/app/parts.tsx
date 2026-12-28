@@ -64,8 +64,14 @@ const ReadBefore = ({ readAt }: { readAt: number }) => (
 
 export const Loading = () => <p className="py-4 text-muted-foreground">Loading…</p>;
 
+interface DayTableProps {
+  dates: string[];
+  /** Null on a day with no reading, which isn't a zero. */
+  columns: { name: string; counts: (number | null)[] }[];
+}
+
 /** The numbers behind a page's columns, a row per day, for reading without a pointer. */
-export const DayTable = ({ dates, columns }: { dates: string[]; columns: { name: string; counts: number[] }[] }) => (
+export const DayTable = ({ dates, columns }: DayTableProps) => (
   <details className="mt-6">
     <summary className="cursor-pointer text-primary">Show the numbers</summary>
     <div className="mt-3 max-h-[420px] overflow-auto">
@@ -90,7 +96,7 @@ export const DayTable = ({ dates, columns }: { dates: string[]; columns: { name:
               </th>
               {columns.map((r) => (
                 <td key={r.name} className="px-3">
-                  {r.counts[i]}
+                  {r.counts[i] === null ? "Not read" : r.counts[i]}
                 </td>
               ))}
             </tr>

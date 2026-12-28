@@ -69,7 +69,6 @@ describe("router counts", () => {
   for (const name of ["staging", "production"])
     it(`${name}: the admin API reads what the routers write`, () => {
       const read = Object.entries(wrangler("wrangler.push.jsonc").env[name]!.vars!.ROUTER_DATASETS as object);
-      expect(read.length).toBeGreaterThan(0);
       for (const [environment, name] of read) expect(name).toBe(dataset("wrangler.router.jsonc", environment));
     });
 

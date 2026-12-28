@@ -155,8 +155,6 @@ export class Valhalla extends DurableObject<Env> {
       const status = await this.start();
       const now = Date.now();
       countRouter(this.env.ROUTER_USE, "started", now, now - asked);
-      // The wait before it stops, which every start has once, is counted here.
-      countRouter(this.env.ROUTER_USE, "running", now, IDLE_MS);
       return status;
     } catch (e) {
       countRouter(this.env.ROUTER_USE, "notStarted", Date.now());
@@ -167,12 +165,15 @@ export class Valhalla extends DurableObject<Env> {
   private async start(): Promise<Status> {
     const container = this.container();
     this.status = undefined;
-    if (!container.running) {
+    const launching = !container.running;
+    if (launching) {
       const image = container.images.router;
       if (!image) throw new Error("the router image is not configured");
       container.start({ image, instance: "basic", enableInternet: false });
     }
     await container.setInactivityTimeout(IDLE_MS);
+    // The wait before it stops is counted once for each launch, even if the router in it never answers.
+    if (launching) countRouter(this.env.ROUTER_USE, "running", Date.now(), IDLE_MS);
     const port = container.getTcpPort(PORT);
     for (let attempt = 0; attempt < READY_TRIES; attempt++) {
       try {
