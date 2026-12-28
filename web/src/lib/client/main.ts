@@ -364,6 +364,8 @@ export function boot() {
       // A new table drops the trip memory's old estimates, once (trips.ts `keepEstimates`).
       const kept = t ? keepEstimates(kv, t.version) : null;
       if (kept) trips = kept;
+      // A saved place's minutes come from the table: the answer was drawn without them.
+      if (t && prefs.ends.places.length > 0) render();
       return t;
     });
     return travelLoad;
