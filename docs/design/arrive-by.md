@@ -90,8 +90,8 @@ place back.
 ## The sheets
 
 **Leaving from.** `Drop a pin on the map`, `Where you are now`, the saved
-places, then `Getting to the ferry`: the modes and 5, 10, 15, 20 and 30
-minutes.
+places, then `Getting to the ferry`: the modes and typical
+minutes from 5 to 90.
 
 **Arrive by.** `Going to`: the pin row, the saved places, `Your usual time`,
 `Just the ferry terminal`. `After the ferry`: the modes and minutes. `Be there

@@ -1,0 +1,443 @@
+/* Both ends of the trip (docs/design/arrive-by.md): the lines above FROM and
+   below TO, their two sheets, and the map a pin is dropped on. */
+
+/* ---------- on the board ---------- */
+.end-set {
+  grid-column: 2 / -1;
+  grid-row: 1;
+  justify-self: start;
+  min-height: 44px;
+  font-size: var(--t-remind);
+  font-weight: 600;
+  text-align: start;
+}
+
+.end-set.by {
+  grid-row: 5;
+}
+
+.end {
+  grid-column: 1 / -1;
+  grid-row: 1;
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr) 44px;
+  column-gap: 12px;
+  align-items: center;
+}
+
+.end.by {
+  grid-row: 5;
+  margin-top: 16px;
+}
+
+.end-icon {
+  width: 20px;
+  height: 20px;
+  margin-inline-start: -1px;
+}
+
+.end-open {
+  min-width: 0;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--t-stop);
+  font-weight: 600;
+  line-height: 1.25;
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+
+.end-open .chev {
+  width: 0.7em;
+  height: 0.7em;
+  margin-inline-start: 0.25em;
+  color: var(--ink2);
+}
+
+.end-title,
+.end-sub {
+  display: block;
+}
+
+.end-sub {
+  font-size: min(0.8125rem, 24px);
+  font-weight: 400;
+  color: var(--ink2);
+}
+
+.struck {
+  text-decoration: line-through;
+  color: var(--ink2);
+}
+
+.end-clear {
+  justify-self: center;
+  color: var(--ink2);
+}
+
+/* The pin stands where the You dot was; its dots still run into FROM. */
+.end:not([hidden]) ~ .you:not(.finding) .you-dot {
+  display: none;
+}
+
+.end:not([hidden]) ~ .you .you-leg {
+  top: 0;
+}
+
+/* ---------- the answer with a time ---------- */
+.there {
+  margin-top: 4px;
+  font-size: 1.0625rem;
+  font-weight: 500;
+}
+
+.cant {
+  margin-bottom: 14px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--rule);
+  color: var(--ink2);
+}
+
+.cant-title {
+  color: var(--ink);
+  font-size: var(--t-detail);
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.cant p:empty {
+  display: none;
+}
+
+.rows.arriving td.there .sub {
+  display: inline;
+  margin-inline-start: 0.5em;
+}
+
+/* ---------- the sheets ---------- */
+.ends .pin-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 48px;
+  margin-top: 10px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--panel);
+  color: var(--blue);
+  font: inherit;
+  font-weight: 600;
+  text-align: start;
+}
+
+.ends-offline {
+  margin-top: 10px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--panel);
+  line-height: 1.4;
+}
+
+.places {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.places li {
+  display: flex;
+  align-items: center;
+  border-bottom: 1px solid var(--rule);
+}
+
+.places .icon-btn {
+  margin-inline-end: -11px;
+  color: var(--ink2);
+}
+
+.place {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  min-height: 50px;
+  padding: 6px 28px 6px 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  text-align: start;
+}
+
+.place-name,
+.place-sub {
+  display: block;
+  overflow-wrap: anywhere;
+}
+
+.place-name {
+  font-weight: 500;
+}
+
+.place-sub {
+  color: var(--ink2);
+  font-size: 0.8125rem;
+}
+
+/* The chosen one's check, drawn: the button says it is pressed. */
+.place[aria-pressed="true"]::after {
+  content: "";
+  position: absolute;
+  inset-inline-end: 8px;
+  top: calc(50% - 9px);
+  width: 6px;
+  height: 12px;
+  border: solid var(--blue);
+  border-width: 0 2.5px 2.5px 0;
+  transform: rotate(45deg);
+}
+
+.ends-modes {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 64px));
+  margin-top: 6px;
+}
+
+.ends-modes .mode:disabled {
+  opacity: 0.4;
+}
+
+.ends-minutes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(4.6em, 1fr));
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.minute {
+  min-height: 44px;
+  padding: 4px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--panel);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+.minute[aria-pressed="true"] {
+  background: var(--blue);
+  color: var(--bg);
+}
+
+.ends-time {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 10px;
+}
+
+.ends-time input {
+  min-width: 0;
+  min-height: 52px;
+  padding: 4px 10px;
+  border: 1px solid var(--control);
+  border-radius: 12px;
+  background: var(--bg);
+  color: var(--ink);
+  font: inherit;
+  font-size: 1.75rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.step {
+  flex: none;
+  width: 46px;
+  height: 46px;
+  padding: 0;
+  border: 1px solid var(--control);
+  border-radius: 50%;
+  background: none;
+  color: var(--blue);
+  font: inherit;
+  font-size: 1.5rem;
+  line-height: 1;
+}
+
+.step:disabled {
+  color: var(--ink2);
+}
+
+p.ends-result:empty {
+  display: none;
+}
+
+.ends-result {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+  min-height: 48px;
+  margin-top: 14px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--panel);
+}
+
+.ends-result > p {
+  flex: 1 1 12em;
+}
+
+.ends-result strong,
+.ends-result p > span {
+  display: block;
+}
+
+.ends-result p > span {
+  color: var(--ink2);
+  font-size: 0.875rem;
+}
+
+/* ---------- the pin ---------- */
+.pin-sheet {
+  width: 100vw;
+  max-width: 100vw;
+  height: 100dvh;
+  max-height: 100dvh;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: var(--bg);
+  color: var(--ink);
+}
+
+.pin-sheet[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+.pin-map {
+  position: relative;
+  flex: 1 1 14rem;
+  min-height: 14rem;
+}
+
+.pin-close {
+  position: absolute;
+  top: 16px;
+  inset-inline-start: 16px;
+  z-index: 2;
+  border-radius: 50%;
+  background: var(--bg);
+}
+
+.pin-card {
+  flex: none;
+  width: 100%;
+  max-width: 560px;
+  margin: 0 auto;
+  padding: 16px var(--gutter) 24px;
+}
+
+.pin-ask {
+  color: var(--ink2);
+  font-size: 0.9375rem;
+}
+
+.pin-time {
+  margin-top: 2px;
+  font-size: 1.375rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.pin-time.none {
+  font-size: 1rem;
+}
+
+.pin-name {
+  display: block;
+  margin-top: 8px;
+  font-weight: 500;
+}
+
+.pin-name input {
+  display: block;
+  width: 100%;
+  min-height: 46px;
+  margin-top: 4px;
+  padding: 4px 14px;
+  border: 1px solid var(--control);
+  border-radius: 12px;
+  background: var(--bg);
+  color: var(--ink);
+  font: inherit;
+}
+
+.pin-hint {
+  color: var(--ink2);
+  font-size: 0.8125rem;
+  font-weight: 400;
+}
+
+.pin-card .btn-primary {
+  width: 100%;
+  min-height: 50px;
+  margin-top: 12px;
+}
+
+.pin-mark {
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: grab;
+}
+
+.pin-mark svg {
+  display: block;
+  fill: var(--ink);
+  stroke: var(--bg);
+  stroke-width: 2.5;
+}
+
+.pin-mark circle {
+  fill: var(--bg);
+  stroke: none;
+}
+
+/* A ring on the terminal itself, its name under it. */
+.pin-terminal {
+  width: 18px;
+  height: 18px;
+  border: 4px solid var(--blue);
+  border-radius: 50%;
+  background: var(--bg);
+}
+
+.pin-terminal > span {
+  position: absolute;
+  top: 100%;
+  inset-inline-start: 50%;
+  translate: -50% 2px;
+  padding: 1px 7px;
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--ink);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+@media (forced-colors: active) {
+  .minute[aria-pressed="true"] {
+    outline: 3px solid Highlight;
+  }
+}
