@@ -22,6 +22,7 @@ import { likelyBoats, type BoatsDoc, type Sightings } from "../lib/live/boats.ts
 import { liveParking } from "../lib/parking/records.ts";
 import type { ParkingDoc, StoredParking, StoredUsual } from "../lib/parking/types.ts";
 import { usualLevels } from "../lib/parking/usual.ts";
+import type { Spent } from "../lib/router/cap.ts";
 import {
   formatPoint,
   inBbox,
@@ -105,9 +106,10 @@ export interface ApiDeps {
   /**
    * Asks the router Worker for routed travel between a point and a terminal
    * (docs/domain/travel-router.md). Null: it has no points for the terminal.
+   * `Spent`: it has answered its day's questions, and `/travel` answers 503.
    * Absent: `/travel` answers 404, as where a deployment has no router.
    */
-  routeTravel?: ((question: TravelQuestion) => Promise<RoutedTravel | null>) | undefined;
+  routeTravel?: ((question: TravelQuestion) => Promise<RoutedTravel | Spent | null>) | undefined;
   /** Where `/travel` counts answers from the cache, and questions the router failed. Absent: nowhere. */
   routerUse?: RouterSink | null;
   /**
@@ -117,6 +119,8 @@ export interface ApiDeps {
    * limit (local development, tests, internal callers).
    */
   admit?: (() => Promise<boolean>) | undefined;
+  /** The same for a question the router has to answer, on top of `admit`: a smaller allowance. */
+  admitTravel?: (() => Promise<boolean>) | undefined;
   /** Where internal errors are reported (message only, never the request). Default: console.error. */
   log?: (message: string) => void;
 }
@@ -626,7 +630,8 @@ async function boats(d: Data, r: RegionConfig): Promise<Payload> {
 const ROUTER_ATTRIBUTION = "© OpenStreetMap contributors";
 
 async function travel(deps: ApiDeps, q: TravelQuestion & { direction: TravelDirection }): Promise<Payload> {
-  let routed: RoutedTravel | null | undefined;
+  if (deps.admitTravel && !(await deps.admitTravel())) throw rateLimited();
+  let routed: RoutedTravel | Spent | null | undefined;
   try {
     routed = await deps.routeTravel?.(q);
   } catch (e) {
@@ -634,6 +639,7 @@ async function travel(deps: ApiDeps, q: TravelQuestion & { direction: TravelDire
     throw e;
   }
   if (!routed) throw notFound(`no travel times for terminal: ${q.terminal}`);
+  if ("retryAfter" in routed) throw unavailable("no more travel times today", routed.retryAfter);
   return json(
     {
       apiVersion: 1,

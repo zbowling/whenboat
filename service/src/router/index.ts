@@ -2,11 +2,13 @@
 // and a terminal (docs/domain/travel-router.md). It has no public address: the
 // API Worker's ROUTER binding calls `travel`. The answers come from a Valhalla
 // container (router/Dockerfile) holding the region's OpenStreetMap road
-// network, which starts on the first question and stops when idle. Nothing a
+// network, which starts on the first question and stops when idle, and which
+// answers a set number of questions a day (lib/router/cap.ts). Nothing a
 // question holds is stored or logged: the counts say only how the router did
 // (lib/router/use.ts). No secrets.
 
 import { DurableObject, WorkerEntrypoint } from "cloudflare:workers";
+import { countQuestion, type DayCount, type Spent } from "../lib/router/cap.ts";
 import {
   legOf,
   readRoute,
@@ -42,6 +44,8 @@ const READY_WAIT_MS = 200;
 const MEMORY_MS = 60 * 1000;
 /** Storage key: up to when the container's time is counted. A time, and nothing of a question. */
 const COUNTED_TO = "countedTo";
+/** Storage key: the day's number of questions (`DayCount`). */
+const ASKED = "asked";
 
 interface Status {
   version: string;
@@ -66,7 +70,11 @@ export class Valhalla extends DurableObject<Env> {
     if (container?.running) void ctx.blockConcurrencyWhile(() => container.setInactivityTimeout(IDLE_MS));
   }
 
-  async routes(requests: RouteRequest[]): Promise<Routes> {
+  /** `Spent` once the day's questions are used up: the container isn't asked, or started. */
+  async routes(requests: RouteRequest[]): Promise<Routes | Spent> {
+    const count = countQuestion(this.ctx.storage.kv.get<DayCount>(ASKED), Date.now());
+    if ("retryAfter" in count) return count;
+    this.ctx.storage.kv.put(ASKED, count);
     const asked = Date.now();
     const answer = await this.ask(requests).finally(() => {
       this.countRunning();
@@ -198,13 +206,18 @@ export class Valhalla extends DurableObject<Env> {
 }
 
 export default class Router extends WorkerEntrypoint<Env> {
-  /** Null: the region or the terminal has no access points. Throws when the router can't answer. */
-  async travel(q: TravelQuestion): Promise<RoutedTravel | null> {
+  /**
+   * Null: the region or the terminal has no access points. `Spent`: the day's
+   * questions are used up. Throws when the router can't answer.
+   */
+  async travel(q: TravelQuestion): Promise<RoutedTravel | Spent | null> {
     const region = regionById(q.region, this.env.ENVIRONMENT);
     const access = region && terminalAccess(region, q.terminal);
     if (!access) return null;
     const asked = TRAVEL_MODES.map((mode) => ({ mode, requests: routeRequests(access, mode, q.direction, q.point) }));
-    const { status, paths } = await this.env.VALHALLA.getByName(q.region).routes(asked.flatMap((a) => a.requests));
+    const routes = await this.env.VALHALLA.getByName(q.region).routes(asked.flatMap((a) => a.requests));
+    if ("retryAfter" in routes) return { retryAfter: routes.retryAfter };
+    const { status, paths } = routes;
     const out: RoutedTravel = {
       walk: null,
       bike: null,

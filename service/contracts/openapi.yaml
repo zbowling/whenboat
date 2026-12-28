@@ -505,6 +505,12 @@ paths:
         straight line for a walk, or 30 km for a bike. Answers 404 where a deployment has no
         router or the terminal has no boarding points, and `404 not_covered`
         for a point outside the area the router holds.
+
+        A question the edge cache can't answer also counts against a smaller
+        allowance per client (`429`), and the router answers a set number of
+        questions a day for everyone together. After that it answers `503`
+        with `Retry-After` counting down to midnight UTC. Fall back on the
+        travel-time table in either case.
       parameters:
         - { $ref: "#/components/parameters/Region" }
         - name: terminal

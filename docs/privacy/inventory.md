@@ -380,7 +380,7 @@ the simulator, `http://10.0.2.2:8787` on the emulator); release builds use
   ([../api.md](../api.md#rate-limit)).
 - `whenboat-router` logs no question: an error logs only its message. Its
   container has no internet access and writes no log of requests that
-  leaves it.
+  leaves it. It keeps one count, the number of questions that day.
 - `whenboat-site` (the beta Worker) logs no addresses, bodies or tokens:
   a failed welcome logs only the provider's error code. Its observability
   is off, so nothing is kept.
