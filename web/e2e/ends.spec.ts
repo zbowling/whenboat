@@ -98,12 +98,12 @@ test("a time picks the latest boat that gets there", async ({ page }) => {
   await setBy(page).click();
   // The next full hour an hour or more away.
   await expect(by(page).locator("#ends-time")).toHaveValue("18:00");
-  await expect(by(page).locator("#ends-result-title")).toHaveText("5:20 ferry · arrives 5:45");
-  await expect(by(page).locator("#ends-result-sub")).toHaveText("There about 5:55 · 5 min early");
+  await expect(by(page).locator("#ends-result-title > [aria-hidden]")).toHaveText("5:20 ferry · arrives 5:45");
+  await expect(by(page).locator("#ends-result-sub > [aria-hidden]")).toHaveText("There about 5:55 · 5 min early");
   await by(page).getByRole("button", { name: "15 minutes later" }).click();
   await by(page).locator("#ends-time").fill("19:00");
   await by(page).locator("#ends-time").blur();
-  await expect(by(page).locator("#ends-result-sub")).toHaveText("There about 6:40 · 20 min early");
+  await expect(by(page).locator("#ends-result-sub > [aria-hidden]")).toHaveText("There about 6:40 · 20 min early");
   await by(page).getByRole("button", { name: "Done" }).click();
   await expect(page.locator("#by-end-title")).toHaveText("Arrive by 7:00");
   await expect(page.locator("#by-end-sub")).toHaveText("10 min after the ferry");
@@ -142,7 +142,7 @@ test("a time no boat meets says so, and offers the soonest", async ({ page }) =>
   await page.locator("#by-end-open").click();
   await by(page).getByRole("button", { name: "Use 5:55" }).click();
   await expect(page.locator("#cant")).toBeHidden();
-  await expect(by(page).locator("#ends-result-sub")).toHaveText("There about 5:55 · just on time");
+  await expect(by(page).locator("#ends-result-sub > [aria-hidden]")).toHaveText("There about 5:55 · just on time");
 });
 
 test("swapping the direction clears the time, also once it is swapped back", async ({ page }) => {
@@ -235,6 +235,32 @@ test("closing the sheet while the travel table loads opens no map", async ({ pag
   // The table is here once the place has its minutes.
   await expect(headline(page)).toHaveText(/^Leave Home /);
   await expect(page.locator("#pin-sheet")).toBeHidden();
+});
+
+test("a pin asked for before the sheet was closed doesn't open over it again", async ({ page }) => {
+  await open(page, { places: [HOME], from: { [ROUTE.from]: { place: "home", mode: "drive", minutes: null } } });
+  const held = Promise.withResolvers<undefined>();
+  await page.route(`**${TRAVEL_PATH}`, async (route) => {
+    await held.promise;
+    await route.fallback();
+  });
+  await page.reload();
+  await expect(headline(page)).toHaveText("Departs in 32 min");
+  await page.locator("#from-end-open").click();
+  await from(page).getByRole("button", { name: "Drop a pin on the map" }).click();
+  await from(page).getByRole("button", { name: "Done" }).click();
+  await page.locator("#from-end-open").click();
+  held.resolve(undefined);
+  await expect(headline(page)).toHaveText(/^Leave Home /);
+  await expect(from(page)).toBeVisible();
+  await expect(page.locator("#pin-sheet")).toBeHidden();
+});
+
+test("the sheet's answer is heard in full", async ({ page }) => {
+  await open(page, { arriveBy: { at: at("17:30"), setAt: at("16:40"), ...ROUTE } });
+  await page.locator("#by-end-open").click();
+  await expect(by(page).locator("#ends-result-title .vh")).toHaveText(/by 5:30 PM/);
+  await expect(by(page).locator("#ends-result-title > [aria-hidden]")).toHaveText(/by 5:30$/);
 });
 
 test("a pin on the map becomes a named place", async ({ page }) => {

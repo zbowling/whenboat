@@ -60,12 +60,16 @@ One choice per FROM terminal, kept on the device:
 - While the first-visit ask card shows, both blue lines wait.
 - × keeps the typed time and the saved places. It only stops using them here.
 - From a saved place, `On my way` is never offered or started, in the reminder
-  sheet too: it follows the rider from where they are.
+  sheet too: it follows the rider from where they are. A leave alert or
+  countdown goes by where its own trip starts: one set from a saved place has no
+  `On my way`, and one set from where the rider is keeps it, whatever the row
+  says later.
 - A reminder starts at the minutes in use. From a place with no minutes, or
   after ×, it starts at the terminal's usual ones, with nothing taken from where
   the rider is.
 - From a saved place, directions use the place's way, and the track's window
-  covers every way the table can time from it and the minutes in use.
+  covers every way the table can time from it, the rider's own minutes for it and
+  the minutes in use.
 - A saved place the table has no minutes for uses minutes the rider picks,
   remembered for that place and terminal. Until then the answer is untimed. So
   does one at a terminal where the trip's boats use another operator's gates
@@ -95,7 +99,8 @@ place back.
 - The table's third column is `You're there`, with the difference beside it.
   It starts one boat before the answer's and shows four at most. A boat with no
   arrival time stays in it with its usual words, and so does a suspended one:
-  neither shows an arrival.
+  neither shows an arrival. When no boat has a known arrival they all stay, with
+  the column empty.
 - A tap on a row shows that boat, as always.
 
 ## The sheets
@@ -109,7 +114,8 @@ minutes from 5 to 90.
 by`: the time, with − and + by 15 minutes and the platform's time picker on a
 tap. A box under it gives the answer while they choose:
 `Leave by 8:03 · 8:20 ferry` and `There about 8:52 · 8 min early`. When it
-can't be met it says why and offers `Use 7:57`, the soonest arrival.
+can't be met it says why and offers `Use 7:57`, the soonest arrival. Removing
+the place it goes to brings back the terminal.
 
 The first time it opens at the next full hour that is at least an hour away.
 
@@ -118,8 +124,9 @@ asks `How long from the ferry to Work?`.
 
 **The pin.** The Live boats 2D map, the terminal's marker, and a pin the rider
 moves with a tap, a drag or the arrow keys. The card below it says `12 min walk
-from the ferry`, with the modes, a name field and `Use this pin`. It keeps
-`© OpenStreetMap contributors` on screen.
+from the ferry`, with the modes, a name field and `Use this pin`. It credits
+`© OpenStreetMap contributors`. In the apps it takes 62 % of the height at most
+and scrolls at large text, so the map stays in view.
 
 **With no connection** the pin row is replaced by one line that says the map is
 off. Saved places and minutes work.

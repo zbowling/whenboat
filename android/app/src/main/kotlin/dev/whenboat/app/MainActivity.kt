@@ -607,7 +607,9 @@ private fun Root(vm: AppViewModel) {
                                 // over the main screen. The foot adds its own lifecycle, visibility and answer-validity checks.
                                 val motion =
                                     TrackMotion(
-                                        ambient = settings.waveMotion && !powerSave && sheet == null && !routePicker && !advisoryList,
+                                        ambient =
+                                            settings.waveMotion && !powerSave && sheet == null && endsSheet == null &&
+                                                !routePicker && !advisoryList,
                                         now = { vm.profile.value.now() },
                                         entered = trackEntered,
                                         splash = { splash.play(splashSound.value) },

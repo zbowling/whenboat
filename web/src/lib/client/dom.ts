@@ -254,3 +254,14 @@ export function shareSvg(): SVGSVGElement {
   svg.append(path);
   return svg;
 }
+
+/** An engine line, shown as its text and heard as its spoken form; hidden with none. */
+export function drawSaid(el: HTMLElement, said: { text: string; spoken: string } | null | undefined) {
+  if (el.id !== "next") show(el, said != null);
+  const key = said ? `${said.text}|${said.spoken}` : "";
+  if (el.dataset.key === key && el.childElementCount > 0) return;
+  el.dataset.key = key;
+  el.replaceChildren(
+    ...(said ? [h("span", { "aria-hidden": "true" }, said.text), h("span", { class: "vh" }, said.spoken)] : []),
+  );
+}

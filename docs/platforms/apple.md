@@ -2216,10 +2216,12 @@ and only the main screen reads `panelPick.ends` (`MainEnds`).
 - **The sheets:** `LeavingFromSheet` applies each tap; `ArriveBySheet` is a
   draft until `Done`, with the boat it finds in a box. `PinScreen` is a MapKit
   map in the Live boats 2D style. A tap, a drag or the arrow keys move the pin.
+  Its card scrolls, in 62 % of the space above the keyboard at most.
 - **No connection:** `OnlineWatch` (`NWPathMonitor`) runs while a sheet is
   open. Offline, one line takes the pin row's place.
 - **`On my way`** is hidden from a saved place, which has no position to follow,
-  and `AppModel.startTrip` refuses one.
+  and `LiveTripController.onMyWay` refuses one from any button. A leave alert set
+  from a place is stored with `ArmedReminder.fromPlace` and has no action.
 - **The travel table** for a place is `AppModel.placesTable(at:)`: nil at a
   terminal where the trip's boats use other gates than the table's.
 - **The timetable** beside the panel centers on `MainEnds.base`, the next boat

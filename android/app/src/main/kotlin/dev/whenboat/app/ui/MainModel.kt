@@ -22,6 +22,7 @@ import dev.whenboat.core.engine.Here
 import dev.whenboat.core.engine.Noun
 import dev.whenboat.core.engine.PaceEstimate
 import dev.whenboat.core.engine.ParkingText
+import dev.whenboat.core.engine.PlaceLeg
 import dev.whenboat.core.engine.Plan
 import dev.whenboat.core.engine.RailCaption
 import dev.whenboat.core.engine.ReminderSound
@@ -794,7 +795,11 @@ fun mainUiState(
     val boat = if (arrive == null) inputs.panelBoat(route) else answer.primary?.sailingId
     // The ways the row offers from here say nothing about a trip that starts elsewhere.
     val ways = if (followsRider) offered(inputs, browse, route, boat) else emptyList()
-    val slowest = (from as? FromEnd.Place)?.slowest(route.from.id, set.tableAt(route.from.id), inputs.settings.pace)
+    val slowest =
+        (from as? FromEnd.Place)?.let {
+            val own = set.ends.ownMinutes(it.place.id, route.from.id, PlaceLeg.To)
+            it.slowest(route.from.id, set.tableAt(route.from.id), inputs.settings.pace, own)
+        }
     val (trackUi, boats) = trackUi(answer, board, route, inputs, here, ways, slowest?.let { it + routed.usual.marginMinutes })
     val journey = travel?.takeIf { followsRider }?.let { journeyUi(inputs, route, answer, it.first, it.second) }
     val there = ThereRows.of(arrive, answer)

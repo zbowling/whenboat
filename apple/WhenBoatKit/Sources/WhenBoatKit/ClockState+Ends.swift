@@ -72,12 +72,12 @@ extension TripEnds {
         return c.minutes.map { (.other, $0) } ?? (c.mode, nil)
     }
 
-    /// The longest of a place's minutes to `terminal`: every way the table has, and the `inUse` ones.
-    public static func slowest(from place: SavedPlace, inUse: Int?, terminal: String, table: TravelTable?, pace: String) -> Int? {
+    /// The longest of a place's minutes to `terminal`: every way the table has, the rider's own, and the `inUse` ones.
+    public func slowest(from place: SavedPlace, inUse: Int?, terminal: String, table: TravelTable?, pace: String) -> Int? {
         let ways = [GettingThere.walk, .bike, .drive].map {
-            minutes(PlaceChoice(place: place.id, mode: $0), place, terminal: terminal, leg: .to, table: table, pace: pace).minutes
+            Self.minutes(PlaceChoice(place: place.id, mode: $0), place, terminal: terminal, leg: .to, table: table, pace: pace).minutes
         }
-        return (ways + [inUse]).compactMap { $0 }.max()
+        return (ways + [ownMinutes(place.id, terminal, .to), inUse]).compactMap { $0 }.max()
     }
 
     /// The row above FROM.

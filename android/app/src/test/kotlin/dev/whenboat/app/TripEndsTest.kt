@@ -308,12 +308,16 @@ class TripEndsTest {
         fun slowest(
             inUse: Int?,
             table: TravelTable?,
-        ) = FromEnd.Place(home, GettingThere.Walk, inUse).slowest(sf, table, "normal")
+            own: Int? = null,
+        ) = FromEnd.Place(home, GettingThere.Walk, inUse).slowest(sf, table, "normal", own)
         val most = assertNotNull(slowest(null, DemoTravel.table))
         assertEquals(most, slowest(1, DemoTravel.table))
         assertEquals(most + 30, slowest(most + 30, DemoTravel.table))
         assertEquals(20, slowest(20, null))
         assertNull(slowest(null, null))
+        // The rider's own minutes count while another way is in use.
+        assertEquals(most + 40, slowest(1, DemoTravel.table, own = most + 40))
+        assertEquals(45, slowest(null, null, own = 45))
     }
 
     /** One operator's gates are in the table: where the pair's boats use another's, only the rider's own minutes count. */
@@ -345,6 +349,10 @@ class TripEndsTest {
         assertNull(rows[2].arrival)
         assertNull(rows[2].arrivalSpoken)
         assertNotNull(rows[1].arrival)
+        // Not one arrival is known: the boats still show.
+        val none = assertNotNull(ThereRows.of(arrive.copy(rows = emptyList()), answer))
+        assertTrue(none.around(answer.rows, s.rows[1].sailingId).all { it.arrival == null })
+        assertNull(ThereRows.of(arrive.copy(rows = emptyList(), listed = emptyList()), answer))
     }
 
     @Test

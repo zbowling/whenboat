@@ -270,7 +270,9 @@ internal fun ArriveByContent(
 ) {
     val lang = rememberEngineLanguage()
     var pinning by rememberSaveable { mutableStateOf(false) }
-    var choice by rememberSaveable(stateSaver = ChoiceSaver) { mutableStateOf(ui.set.ends.goingTo(ui.toId, ui.usual)) }
+    var draft by rememberSaveable(stateSaver = ChoiceSaver) { mutableStateOf(ui.set.ends.goingTo(ui.toId, ui.usual)) }
+    // A place removed while it was the draft's leaves the terminal.
+    val choice = draft.takeUnless { it is ToChoice.Place && ui.set.ends.place(it.choice.place) == null } ?: ToChoice.Terminal
     var atMillis by rememberSaveable {
         mutableLongStateOf(
             (
@@ -292,7 +294,7 @@ internal fun ArriveByContent(
             (choice as? ToChoice.Place)?.choice?.takeIf { it.place == place.id }?.minutes
                 ?: ui.set.ends.ownMinutes(place.id, ui.toId, PlaceLeg.After),
     ) {
-        choice = ToChoice.Place(PlaceChoice(place.id, mode, minutes))
+        draft = ToChoice.Place(PlaceChoice(place.id, mode, minutes))
     }
 
     SheetFrame(
@@ -316,7 +318,7 @@ internal fun ArriveByContent(
             }
             ui.usual?.let {
                 ChoiceRow(tr(lang, "ends.usual"), tr(lang, "ends.usualFrom", "n" to it), WhenBoatIcons.Clock, choice == ToChoice.Usual, {
-                    choice = ToChoice.Usual
+                    draft = ToChoice.Usual
                 })
                 RowRule()
             }
@@ -325,7 +327,7 @@ internal fun ArriveByContent(
                 tr(lang, "ends.noTime"),
                 WhenBoatIcons.Ferry,
                 choice == ToChoice.Terminal,
-                { choice = ToChoice.Terminal },
+                { draft = ToChoice.Terminal },
                 Modifier.testTag("ends-terminal"),
             )
         }
@@ -341,7 +343,7 @@ internal fun ArriveByContent(
                     chosen?.mode == GettingThere.Other -> chosen.found
                     else -> null
                 }
-            MinuteChips(own) { n -> if (chosen != null) choose(chosen.place, GettingThere.Other, n) else choice = ToChoice.Minutes(n) }
+            MinuteChips(own) { n -> if (chosen != null) choose(chosen.place, GettingThere.Other, n) else draft = ToChoice.Minutes(n) }
         }
         Header(tr(lang, "ends.thereBy"))
         Card {
@@ -455,20 +457,27 @@ private fun Preview(
         val problem = arrive?.problem
         val there = arrive?.there
         if (problem != null) {
-            Text(problem.title.text.forWrapping(), style = WB.type.link, color = WB.colors.ink)
-            problem.soonest?.let { Text(it.text.forWrapping(), style = WB.type.next, color = WB.colors.ink2) }
+            Text(problem.title.text.forWrapping(), said(problem.title.spoken), style = WB.type.link, color = WB.colors.ink)
+            problem.soonest?.let { Text(it.text.forWrapping(), said(it.spoken), style = WB.type.next, color = WB.colors.ink2) }
             arrive.thereAt?.let { soonest ->
                 val time = clockTime(soonest, board.timeZone, ui.clock)
-                TextLink(tr(lang, "ends.useTime", "time" to time), { onUse(soonest) }, Modifier.testTag("ends-use-time"), WB.type.remind)
+                val heard = tr(lang, "ends.useTime", "time" to fullTime(soonest, board.timeZone, ui.clock, lang))
+                TextLink(
+                    tr(lang, "ends.useTime", "time" to time),
+                    { onUse(soonest) },
+                    Modifier.testTag("ends-use-time").then(said(heard)),
+                    WB.type.remind,
+                )
             }
         } else if (there != null) {
             Text(
                 found.answer.text.detail
                     .forWrapping(),
+                said(found.answer.spoken),
                 style = WB.type.link,
                 color = WB.colors.ink,
             )
-            Text(there.text.forWrapping(), style = WB.type.next, color = WB.colors.ink2)
+            Text(there.text.forWrapping(), said(there.spoken), style = WB.type.next, color = WB.colors.ink2)
         }
     }
 }
@@ -706,3 +715,6 @@ private fun MinuteChips(
         }
     }
 }
+
+/** The words TalkBack reads: times with their day period. */
+private fun said(spoken: String) = Modifier.semantics { contentDescription = spoken }

@@ -9,7 +9,7 @@ import { clockTime, fullTime, localParts } from "../engine/time";
 import type { TravelTable } from "../engine/travel";
 import type { Answer, Clock } from "../engine/types";
 import { API_BASE } from "../config";
-import { $, h, one, setText, show } from "./dom";
+import { $, drawSaid, h, one, setText, show } from "./dom";
 import {
   type EndContext,
   endMinutes,
@@ -364,11 +364,12 @@ export function createEnds(deps: EndsDeps) {
     const pending = v.to.place !== null && v.to.minutes === null;
     const late = a?.arrive.problem ?? null;
     if (pending && v.to.place) {
+      for (const el of [title, sub]) show(el, true);
       setText(title, t("ends.howLongAfter", { place: nameOf(v.to.place) }));
       setText(sub, t("ends.pickMinutes"));
     } else {
-      setText(title, late ? late.title.text : (a?.answer.text.detail ?? ""));
-      setText(sub, (late ? late.soonest?.text : a?.arrive.there?.text) ?? "");
+      drawSaid(title, late ? late.title : a && { text: a.answer.text.detail, spoken: a.answer.spoken });
+      drawSaid(sub, late ? late.soonest : a?.arrive.there);
     }
     const at = late?.soonest ? (a?.arrive.thereAt ?? null) : null;
     show(useBtn, at !== null);
@@ -394,6 +395,8 @@ export function createEnds(deps: EndsDeps) {
   let pin: { side: Side; terminal: Point; at: Point; mode: PlaceMode | null; map: PinMap | null; seq: number } | null =
     null;
   let pinSeq = 0;
+  /** Goes up with each ask for the pin, and when what it was asked for is gone: its sheet closed, or another trip. */
+  let pinAsk = 0;
   const e6 = (p: Point) => ({ latE6: Math.round(p.lat * 1e6), lonE6: Math.round(p.lon * 1e6) });
 
   function drawPin() {
@@ -414,9 +417,10 @@ export function createEnds(deps: EndsDeps) {
 
   async function openPin(side: Side) {
     if (!view) return;
+    const ask = ++pinAsk;
     const table = await deps.table();
-    // Closed while the table loaded.
-    if (!isOpen(side)) return;
+    // Closed while the table loaded, even if it is open again.
+    if (ask !== pinAsk || !isOpen(side)) return;
     const terminal = table?.terminals[terminalOf(side, view)]?.walk.pointsE6[0];
     if (!terminal) {
       mapFailed = true;
@@ -501,6 +505,9 @@ export function createEnds(deps: EndsDeps) {
   // ---------- events ----------
   for (const side of ["from", "by"] as const) {
     const dlg = sheets[side];
+    dlg.addEventListener("close", () => {
+      pinAsk++;
+    });
     one(dlg, "[data-close]", HTMLElement).addEventListener("click", () => {
       dlg.close();
     });
@@ -562,6 +569,12 @@ export function createEnds(deps: EndsDeps) {
   return {
     /** Draws both ends, and an open sheet from the same instant; null with no trip on screen. */
     draw(v: EndsView | null) {
+      const same = v !== null && view?.route.from === v.route.from && view.route.to === v.route.to;
+      if (!same) {
+        // The map shows the other trip's terminal.
+        pinAsk++;
+        if (pin) pinSheet.close();
+      }
       view = v;
       if (!v) {
         for (const id of ["set-from", "from-end", "set-by", "by-end", "after-to"]) show($(id), false);

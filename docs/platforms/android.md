@@ -1546,7 +1546,9 @@ tile, the shortcuts or the live countdown, which stay on the next boat: only
   minutes read it through `EndsInputs.tableAt`, null at a terminal where the
   trip's boats use other gates than the table's.
 - **The reminder sheet** asks `MainUiState.startsElsewhere` before it uses where
-  the rider is, and offers no `On my way` from a saved place.
+  the rider is, and offers no `On my way` from a saved place. The alert and the
+  countdown keep `fromPlace`: they have no such action either, and
+  `LiveTrips.start` refuses it from any button.
 - **The way back:** `MainEnds.untapped` is the answer with no boat tapped, and
   `MainUiState.offersWayBack` is true once the tapped boat differs from it.
 - **The sheets:** `Leaving from` applies each tap. `Arrive by` is a draft until
