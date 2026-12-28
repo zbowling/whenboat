@@ -109,6 +109,7 @@ private class FilamentBay(
     }
 
     private val renderer = engine.createRenderer()
+    private val patience = BayPatience()
     private val scene = engine.createScene()
     private val view = engine.createView()
     private val camera = engine.createCamera(EntityManager.get().create())
@@ -476,8 +477,12 @@ private class FilamentBay(
         // The clouds part as the view comes closer.
         val above = 0.75 * ((6 - c.zoom) / 4).coerceIn(0.0, 1.0)
         aim(eye, width, height, light(at), at, above.toFloat(), ripple.toFloat(), density.toFloat())
-        val free = renderer.beginFrame(to, System.nanoTime())
-        if (free) {
+        val now = System.nanoTime()
+        val anyway = patience.isOver(now)
+        // False while the GPU is behind, and for good if it never reports an earlier frame as done: drawing drops that frame's fence.
+        val free = renderer.beginFrame(to, now)
+        patience.asked(now, free, anyway)
+        if (free || anyway) {
             renderer.render(view)
             renderer.endFrame()
             if (first == null) first = engine.createFence()
