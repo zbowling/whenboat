@@ -26,6 +26,7 @@ struct TimetableView: View {
     @Environment(\.terminalLabels) private var labels
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.topBand) private var band
     let showsClose: Bool
     /// The advisory banner above the list. Off in the right-hand column, where
     /// the banner above the answer beside it serves both.
@@ -60,6 +61,8 @@ struct TimetableView: View {
             }
             if let s = model.shown { list(s) }
         }
+        // The rows never pass behind the clock.
+        .padding(.top, scrollsTitle ? band.height : 0)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(WB.bg)
         // Beside the answer, the column is one labelled region whose reading
@@ -97,7 +100,10 @@ struct TimetableView: View {
             if showsClose, !scrollsTitle { done }
         }
         .padding(.horizontal, WB.Metric.gutter)
-        .padding(.top, scrollsTitle ? 4 : showsClose ? 20 : 28)
+        .padding(.top, scrollsTitle ? 4 : showsClose ? 20 : band.isPresent ? 0 : 28)
+        // Beside the clock, and the full-width lines start under it.
+        .padding(.trailing, scrollsTitle ? 0 : band.trailing)
+        .frame(minHeight: scrollsTitle ? 0 : band.height, alignment: .bottom)
         if let s = model.state {
             Text(verbatim: "\(s.from.label(labels, short: true)) → \(s.to.label(labels, short: true))")
                 .font(.wbSubtitle).foregroundStyle(WB.ink2)

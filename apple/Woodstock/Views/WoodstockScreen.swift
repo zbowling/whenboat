@@ -56,7 +56,7 @@ struct WideWoodstockScreen: View {
                     WoodstockMasthead()
                         .padding(.leading, WB.Metric.gutter)
                         .padding(.trailing, WB.Metric.gutter - 4)
-                        .padding(.top, 16)
+                        .modifier(MastheadTop())
                     WoodstockBody(rowsLimit: nil, showsRows: false, gutter: WB.Metric.gutter, narrow: false)
                         .modifier(ClockMoves())
                     if let s = model.shown {
@@ -74,6 +74,7 @@ struct WideWoodstockScreen: View {
             TimetableView(showsClose: false, showsAdvisory: false)
                 .frame(minWidth: 320, maxWidth: .infinity)
         }
+        .fillsTopBand()
         .background(WB.bg)
     }
 }
