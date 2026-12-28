@@ -3,7 +3,7 @@
 // Monday, San Francisco to Alameda Seaplane: 5:20 (in 5:45), 6:05 (in 6:30).
 import { expect, type Page, test } from "@playwright/test";
 import { detail, headline, next, openBoard } from "./support/board";
-import { seedStorage, serveTravelTable, stubGeolocation, tripStorage } from "./support/geo";
+import { seedStorage, serveTravelTable, stubGeolocation, TRAVEL_PATH, tripStorage } from "./support/geo";
 
 const LINK = "/?from=sf-ferry-building&to=alameda-seaplane";
 const ROUTE = { from: "sf-ferry-building", to: "alameda-seaplane" };
@@ -66,6 +66,29 @@ test("a saved place names itself, takes a way, and can be removed", async ({ pag
   await from(page).getByRole("button", { name: "Remove Home" }).click();
   await from(page).getByRole("button", { name: "Done" }).click();
   await expect(headline(page)).toHaveText("Departs in 32 min");
+});
+
+test("a saved place's minutes show as soon as the travel table arrives", async ({ page }) => {
+  await stubGeolocation(page, { state: "prompt" });
+  await serveTravelTable(page);
+  const held = Promise.withResolvers<undefined>();
+  await page.route(`**${TRAVEL_PATH}`, async (route) => {
+    await held.promise;
+    await route.fallback();
+  });
+  await seedStorage(page, {
+    ...tripStorage({ route: ROUTE }),
+    "wb:prefs": {
+      schema: 9,
+      bufferMinutes: 5,
+      ends: { places: [HOME], from: { [ROUTE.from]: { place: "home", mode: "drive", minutes: null } } },
+    },
+  });
+  await openBoard(page, { path: LINK });
+  await expect(headline(page)).toHaveText("Departs in 32 min");
+  // The clock stands still here, so only the table's arrival can redraw the answer.
+  held.resolve(undefined);
+  await expect(headline(page)).toHaveText(/^Leave Home /);
 });
 
 test("a time picks the latest boat that gets there", async ({ page }) => {
