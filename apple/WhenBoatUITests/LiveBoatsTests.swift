@@ -90,6 +90,22 @@ import XCTest
         XCTAssertTrue(bay.waitForExistence(timeout: 5))
     }
 
+    /// The 3D map draws straight down, and past it, where the tilt stops.
+    func testTheMapTiltsStraightDown() throws {
+        let app = try open()
+        row(app, boat(app) + ",").tap()
+        // With the view kept on the boat, one finger tilts the map.
+        let pin = app.buttons["bay-keep"]
+        XCTAssertTrue(pin.waitForExistence(timeout: 5))
+        if !pin.isSelected { pin.tap() }
+        let from = app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.2))
+        for _ in 0..<3 { from.press(forDuration: 0.05, thenDragTo: from.withOffset(CGVector(dx: 0, dy: 220))) }
+        sleep(1)
+        XCTAssertEqual(app.state, .runningForeground)
+        XCTAssertTrue(app.images["bay-3d"].exists)
+        keep("bay-straight-down")
+    }
+
     /// On both maps a tap on a boat picks it, a tap on open water unselects
     /// it, and so does `Whole bay`.
     func testTapsOnTheMaps() throws {

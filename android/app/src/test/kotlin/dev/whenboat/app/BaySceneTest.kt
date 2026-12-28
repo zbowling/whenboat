@@ -18,6 +18,7 @@ import dev.whenboat.app.ui.bay.BayScene
 import dev.whenboat.app.ui.bay.ScreenPoint
 import dev.whenboat.app.ui.bay.callouts
 import dev.whenboat.app.ui.bay.labels
+import dev.whenboat.app.ui.bay.waterDepth
 import dev.whenboat.core.engine.LiveOpening
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -31,6 +32,7 @@ import kotlin.math.PI
 import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.min
+import kotlin.math.tan
 
 /** The tabletop Bay's rules, with the numbers `BayTests` (Apple) also checks. */
 class BaySceneTest {
@@ -207,6 +209,14 @@ class BaySceneTest {
         val south = view.pan(-100_000.0, -100_000.0).target
         assertEquals(BayPoint(0.56, 0.0, 0.895), south)
         assertFalse(south.onTable)
+    }
+
+    @Test
+    fun theWaterHasDepthStraightDown() {
+        val depth = { by: Double -> view.tiltBy(by).let { waterDepth(200.0, it.up.y / it.back.y, 1500.0) } }
+        assertEquals(2.0, depth(-9.0), 0.0)
+        assertEquals(200 * tan(view.tilt), depth(0.0), 1e-9)
+        assertEquals(1500.0, depth(9.0), 0.0)
     }
 
     @Test
