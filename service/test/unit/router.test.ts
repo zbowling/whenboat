@@ -16,6 +16,7 @@ import {
   ROUTER_BBOX,
   routeRequests,
   terminalAccess,
+  TRAVEL_MODES,
   type RoutedTravel,
   type TravelQuestion,
 } from "../../src/lib/router/query.ts";
@@ -106,6 +107,21 @@ describe("the route requests", () => {
     expect(accessPoints({ ...a, bike: a.walk }, "bike")).toEqual(a.walk.map((p) => p.e6));
     expect(accessPoints({ ...a, drive: null }, "bike")).toEqual(a.walk.map((p) => p.e6));
     expect(accessPoints(access("sf-ferry-building"), "walk")).toHaveLength(3);
+  });
+
+  it("ask no walk past 10 km and no ride past 30 km, in a straight line", () => {
+    const asked = (slug: string, at: string) =>
+      TRAVEL_MODES.filter((mode) => routeRequests(access(slug), mode, "to", parsePoint(at)!).length > 0);
+    expect(asked("oakland", "37.7895,-122.3965")).toEqual(["bike", "drive"]); // 10.3 km
+    expect(asked("oakland", "37.8715,-122.2600")).toEqual(["walk", "bike", "drive"]); // 8.6 km
+    expect(asked("vallejo", "37.7700,-122.4200")).toEqual(["drive"]); // 39 km
+  });
+
+  it("start at the dock both ways where no road reaches the terminal", () => {
+    const at = parsePoint("37.8735,-122.4565")!;
+    const to = routeRequests(access("angel-island"), "walk", "to", at);
+    expect(to).not.toEqual([]);
+    expect(to).toEqual(routeRequests(access("angel-island"), "walk", "from", at));
   });
 
   it("ask nothing for a mode the terminal has no point for", () => {
