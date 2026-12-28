@@ -25,6 +25,8 @@ extension AppModel {
     func followParking() {
         guard config.fixedPair == nil else { return }
         let link = parkingLink
+        var settings = settings
+        if case .place(_, let mode, _)? = panelPick.ends?.from { settings.setGettingThere(mode, from: shown?.from.id) }
         parking.update(state: shown, settings: settings, listed: link != nil, now: now)
         parking.ask(from: mainShowsRows && !config.demo ? link : nil)
     }

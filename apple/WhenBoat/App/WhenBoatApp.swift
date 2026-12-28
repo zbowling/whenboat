@@ -150,6 +150,8 @@ struct RootView: View {
                 case .reminder(let id): ReminderSheet(sailingId: id)
                 case .notices: NoticesView()
                 case .turnOnLocation(let reason): LocationSheet(reason: reason)
+                case .leavingFrom: LeavingFromSheet()
+                case .arriveBy: ArriveBySheet()
                 }
             }
             .environment(model)

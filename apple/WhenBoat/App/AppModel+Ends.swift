@@ -1,0 +1,176 @@
+import Foundation
+import WhenBoatKit
+
+// Both ends of the trip on WhenBoat's main screen (docs/design/arrive-by.md):
+// where the rider leaves from, where they go after the ferry and the time they
+// need to be there. `AppModel.state` stays the next boat: the menu bar,
+// widgets, Live Activities, the watch and Siri never read these. Woodstock has
+// neither end.
+
+/// The main screen's answer with both ends, and what their rows say.
+struct MainEnds {
+    var state: ClockState
+    /// The answer before a time or a pick: what the sheet's live box works from.
+    var base: ClockState
+    var from: FromEnd
+    var to: ToEnd
+    /// The time set for this trip.
+    var time: ArriveTime?
+    /// Nil with no time, and while the minutes after the ferry aren't known.
+    var arrive: Arrive?
+    /// The panel shows a boat the rider tapped, not the one the time chose.
+    var picked: Bool
+
+    /// Minutes in use come from the travel table, for a place at either end.
+    var usesTable: Bool {
+        if case .place(_, let mode, _?) = from, mode != .other { return true }
+        if time != nil, case .place(_, let mode, _?) = to, mode != .other { return true }
+        return false
+    }
+}
+
+extension AppModel {
+    /// What is stored, with every terminal as the timetable names it now.
+    var ends: TripEnds { tripDevice.ends.following(store.terminals) }
+
+    /// The travel table, read only once a place needs it.
+    var placesTable: TravelTable? { location.tripTable }
+
+    /// The panel for a new state: the boat picked over the next one, and both ends.
+    func nextPanel(over next: ClockState?) -> PanelPick {
+        let state = pickedState(over: next)
+        let ends = next.flatMap { mainEnds(over: $0, picked: pickedBoat(over: $0)) }
+        var panel = panelPick
+        panel.state = state
+        panel.ends = ends
+        return panel
+    }
+
+    private func mainEnds(over next: ClockState, picked: String?) -> MainEnds? {
+        guard config.fixedPair == nil else { return nil }
+        let from = next.from.id, to = next.to.id
+        let ends = ends
+        let table = ends.places.isEmpty ? nil : placesTable
+        let fromEnd = ends.fromEnd(
+            from,
+            EndsInput(
+                table: table, pace: settings.pace, locationOn: locationOn, way: shownGettingThere(from: from),
+                usual: usualTime(from, zone: next.board.timeZone)))
+        let toEnd = ends.toEnd(to, table: table, pace: settings.pace, usual: learnedMinutes(to))
+        let base = next.leaving(fromEnd, pace: settings.pace, now: now)
+        let time = ends.time(from: from, to: to, now: now)
+        var main = MainEnds(state: base, base: base, from: fromEnd, to: toEnd, time: time, arrive: nil, picked: false)
+        if let time, let after = toEnd.minutes {
+            let by = ArriveBy(at: time.at, setAt: time.setAt, afterMinutes: after)
+            let found = base.arriving(by: by, picked: picked, now: now)
+            main.state = found.state
+            main.arrive = found.arrive
+            if let picked, found.state.answer.primary?.sailing.id == picked {
+                main.picked = base.arriving(by: by, now: now).state.answer.primary?.sailing.id != picked
+            }
+        } else if let picked, let state = base.picking(picked, now: now) {
+            main.state = state
+            main.picked = true
+        }
+        return main
+    }
+
+    private func usualTime(_ terminal: String, zone: String) -> UsualTime {
+        settings.usualTime(
+            terminal: terminal, memory: tripDevice.trips, locationOn: locationOn, catalog: store.terminals, now: now, timeZone: zone)
+    }
+
+    /// The minutes learned from the rider's trips from `terminal`, for `Your usual time` after the ferry.
+    func learnedMinutes(_ terminal: String) -> Int? {
+        guard let zone = store.manifest?.timeZone else { return nil }
+        let usual = usualTime(terminal, zone: zone)
+        return usual.source == .learned ? usual.minutes : nil
+    }
+
+    /// Whether the panel offers the way back from a boat the rider tapped.
+    func offersWayBack(_ s: ClockState, inPopover: Bool) -> Bool {
+        guard !inPopover, let ends = panelPick.ends else { return s.answer.picked }
+        return ends.picked
+    }
+
+    /// The rider leaves from a saved place, so nothing follows them from where they are.
+    var leavesFromPlace: Bool { panelPick.ends?.from.isPlace == true }
+
+    // MARK: What the rider sets
+
+    private func updateEnds(_ change: (inout TripEnds) -> Void) {
+        var ends = ends
+        change(&ends)
+        guard ends != tripDevice.ends else { return }
+        tripDevice.ends = ends
+        saveDevice()
+        recompute()
+    }
+
+    /// Nil: where they are now, or their own minutes.
+    func leave(_ choice: FromChoice?) {
+        guard let from = state?.from.id else { return }
+        updateEnds { $0.leave(from: from, choice) }
+    }
+
+    /// `Where you are now`: a tap that may turn location on and ask for it.
+    func leaveFromHere() {
+        leave(nil)
+        guard let from = state?.from.id else { return }
+        if shownGettingThere(from: from) == .other {
+            let usual = GettingThere(setting: settings.gettingThere)
+            chooseGettingThere(usual == .other ? .walk : usual)
+        }
+        guard locationOff else { return }
+        if location.refused || location.approximate { presentedSheet = .turnOnLocation(.distance) } else { setUseLocation(true) }
+    }
+
+    /// `Your own time`: the terminal's typed minutes, as in Settings.
+    func leaveInOwnTime(_ minutes: Int) {
+        guard let from = state?.from.id else { return }
+        leave(nil)
+        setTypedMinutes(minutes, terminal: from)
+        // With location on an estimate would win: this is the mode row's `Custom time`.
+        if locationOn { chooseGettingThere(.other) }
+    }
+
+    /// Where they go after the ferry and when they need to be there, for the trip on screen.
+    func arrive(at: Date, going choice: ToChoice) {
+        guard let s = state else { return }
+        // The time chooses the boat again.
+        panelPick.boat = nil
+        updateEnds {
+            $0.go(after: s.to.id, choice)
+            $0.time = ArriveTime(at: at, setAt: config.clock.now(), from: s.from.id, to: s.to.id)
+        }
+    }
+
+    func clearArriveTime() {
+        panelPick.boat = nil
+        updateEnds { $0.time = nil }
+    }
+
+    /// A time belongs to one trip: another pair picked by the rider ends it.
+    func endArriveTime(unless pair: TripPair?) {
+        guard let pair, let time = tripDevice.ends.time, time.from != pair.from || time.to != pair.to else { return }
+        tripDevice.ends.time = nil
+    }
+
+    func save(_ place: SavedPlace) { updateEnds { $0.add(place) } }
+
+    func removePlace(_ id: String) { updateEnds { $0.remove(id) } }
+
+    /// The quickest sensible way between a new place and the ferry: a walk of
+    /// up to half an hour, else a drive, else a longer walk, else the rider's own minutes.
+    func likelyMode(_ place: SavedPlace, _ terminal: String, _ leg: PlaceLeg) -> GettingThere {
+        func minutes(_ way: GettingThere) -> Int? {
+            let found = TripEnds.minutes(
+                PlaceChoice(place: place.id, mode: way), place, terminal: terminal, leg: leg, table: placesTable, pace: settings.pace)
+            return found.minutes
+        }
+        let walk = minutes(.walk)
+        if let walk, walk <= 30 { return .walk }
+        if minutes(.drive) != nil { return .drive }
+        return walk == nil ? .other : .walk
+    }
+}

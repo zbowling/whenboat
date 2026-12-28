@@ -1,0 +1,217 @@
+import Foundation
+import Testing
+@testable import WhenBoatKit
+
+/// Both ends of the trip: what is stored, what each choice counts, and the
+/// main screen's answer with them (docs/design/arrive-by.md).
+@Suite struct TripEndsTests {
+    static let sf = "sf-ferry-building", alameda = "alameda-seaplane"
+    static let home = SavedPlace(id: "home", name: "Home", latE6: 37_786_000, lonE6: -122_404_000)
+    static let work = SavedPlace(id: "work", name: "Work", latE6: 37_770_500, lonE6: -122_289_000)
+    static let now = DemoData.screenshotInstant
+    let table = DemoTravel.table(.bay)
+
+    private func input(on: Bool = false, way: GettingThere = .walk, _ usual: UsualTime) -> EndsInput {
+        EndsInput(table: table, pace: "normal", locationOn: on, way: way, usual: usual)
+    }
+
+    private let typed = UsualTime(minutes: 15, source: .typed, mode: nil)
+    private let standard = UsualTime(minutes: 10, source: .standard, mode: nil)
+
+    private func state() throws -> ClockState {
+        let store = SnapshotStore(directory: FileManager.default.temporaryDirectory.appendingPathComponent("wb-ends-\(UUID().uuidString)"))
+        DemoData.install(into: store, now: Self.now)
+        return try #require(
+            ClockState.make(
+                settings: UserSettings(), store: store, now: Self.now, deviceTimeZone: DemoData.zone,
+                leg: TripLeg(at: Self.now, from: Self.sf, to: Self.alameda, minutes: 15, mode: nil, pastDate: false), usual: typed))
+    }
+
+    // MARK: Stored
+
+    @Test func aFileFromBeforeReadsAsNothingSet() throws {
+        let old = try JSONEncoder().encode(TripDevice(estimatesTable: "t1"))
+        var raw = try #require(JSONSerialization.jsonObject(with: old) as? [String: Any])
+        raw["ends"] = nil
+        let device = try JSONDecoder().decode(TripDevice.self, from: JSONSerialization.data(withJSONObject: raw))
+        #expect(device.ends == TripEnds())
+        #expect(device.estimatesTable == "t1")
+        raw["ends"] = ["places": "damaged", "time": 4]
+        let damaged = try JSONDecoder().decode(TripDevice.self, from: JSONSerialization.data(withJSONObject: raw))
+        #expect(damaged.ends == TripEnds())
+        #expect(damaged.estimatesTable == "t1")
+    }
+
+    @Test func everyChoiceSurvivesTheFile() throws {
+        var ends = TripEnds()
+        ends.add(Self.home)
+        ends.leave(from: Self.sf, .place(PlaceChoice(place: "home", mode: .other, minutes: 20)))
+        ends.leave(from: Self.alameda, FromChoice.none)
+        ends.go(after: Self.alameda, .minutes(10))
+        ends.go(after: Self.sf, .usual)
+        ends.time = ArriveTime(at: Self.now.addingTimeInterval(7200), setAt: Self.now, from: Self.sf, to: Self.alameda)
+        var device = TripDevice()
+        device.ends = ends
+        let back = try JSONDecoder().decode(TripDevice.self, from: JSONEncoder().encode(device))
+        #expect(back.ends == ends)
+    }
+
+    @Test func nothingPrintsAPlace() {
+        var ends = TripEnds()
+        ends.add(Self.home)
+        var device = TripDevice()
+        device.ends = ends
+        for text in ["\(Self.home)", "\(ends)", String(reflecting: ends), String(reflecting: Self.home)] {
+            #expect(!text.contains("Home") && !text.contains("37786000") && !text.contains("37_786_000"))
+        }
+        var dumped = ""
+        dump(ends, to: &dumped)
+        #expect(!dumped.contains("Home"))
+    }
+
+    @Test func twelvePlacesAtMostAndShortNames() {
+        var ends = TripEnds()
+        for i in 0..<12 { ends.add(SavedPlace(id: "\(i)", name: "P\(i)", latE6: 0, lonE6: 0)) }
+        #expect(ends.isFull)
+        let added = ends.add(Self.home)
+        #expect(!added)
+        #expect(ends.places.count == 12)
+        #expect(SavedPlace(name: "  " + String(repeating: "a", count: 60), latE6: 0, lonE6: 0).name.count == SavedPlace.nameLength)
+        #expect(SavedPlace(name: " ", latE6: 0, lonE6: 0).label("en") == "Pinned spot")
+    }
+
+    @Test func removingAPlaceEndsItsChoices() {
+        var ends = TripEnds()
+        ends.add(Self.home)
+        ends.leave(from: Self.sf, .place(PlaceChoice(place: "home", mode: .walk, minutes: 9)))
+        ends.go(after: Self.sf, .place(PlaceChoice(place: "home", mode: .walk)))
+        ends.go(after: Self.alameda, .terminal)
+        ends.remove("home")
+        #expect(ends.from.isEmpty)
+        #expect(ends.to == [Self.alameda: .terminal])
+        #expect(ends.ownMinutes("home", Self.sf, .to) == nil)
+    }
+
+    // MARK: Above FROM
+
+    @Test func aboveFrom() {
+        var ends = TripEnds()
+        #expect(ends.fromEnd(Self.sf, input(standard)) == .unset)
+        #expect(ends.fromEnd(Self.sf, input(typed)) == .own(15))
+        #expect(ends.fromEnd(Self.sf, input(on: true, typed)) == .here)
+        #expect(ends.fromEnd(Self.sf, input(on: true, way: .other, typed)) == .own(15))
+        #expect(ends.fromEnd(Self.sf, input(UsualTime(minutes: 18, source: .learned, mode: .walk))) == .usual(18))
+        // The × stops using the typed time and keeps it.
+        ends.leave(from: Self.sf, FromChoice.none)
+        #expect(ends.fromEnd(Self.sf, input(on: true, typed)) == .unset)
+        ends.leave(from: Self.sf, nil)
+        #expect(ends.fromEnd(Self.sf, input(typed)) == .own(15))
+    }
+
+    @Test func aPlaceCountsTheTablesMinutesElseTheRiders() {
+        var ends = TripEnds()
+        ends.add(Self.home)
+        ends.leave(from: Self.sf, .place(PlaceChoice(place: "home", mode: .walk)))
+        guard case .place(let place, .walk, let walk?) = ends.fromEnd(Self.sf, input(typed)) else {
+            Issue.record("no walk from the table")
+            return
+        }
+        #expect(place == Self.home)
+        #expect(walk > 5 && walk < 60)
+        // Without a table: none, until the rider picks their own, which is remembered for that place and terminal.
+        let bare = EndsInput(table: nil, pace: "normal", locationOn: false, way: .walk, usual: typed)
+        #expect(ends.fromEnd(Self.sf, bare) == .place(Self.home, mode: .walk, minutes: nil))
+        ends.leave(from: Self.sf, .place(PlaceChoice(place: "home", mode: .other, minutes: 25)))
+        #expect(ends.fromEnd(Self.sf, bare) == .place(Self.home, mode: .other, minutes: 25))
+        ends.leave(from: Self.sf, .place(PlaceChoice(place: "home", mode: .walk)))
+        #expect(ends.fromEnd(Self.sf, bare) == .place(Self.home, mode: .other, minutes: 25))
+        #expect(ends.fromEnd(Self.sf, input(typed)) == .place(Self.home, mode: .walk, minutes: walk))
+    }
+
+    // MARK: Below TO
+
+    @Test func theFirstPlaceBelowTo() {
+        var ends = TripEnds()
+        #expect(ends.goingTo(Self.sf, usual: nil) == .terminal)
+        #expect(ends.goingTo(Self.sf, usual: 12) == .usual)
+        ends.add(Self.home)
+        ends.leave(from: Self.sf, .place(PlaceChoice(place: "home", mode: .walk)))
+        #expect(ends.goingTo(Self.sf, usual: 12) == .place(PlaceChoice(place: "home", mode: .walk)))
+        ends.go(after: Self.sf, .terminal)
+        #expect(ends.goingTo(Self.sf, usual: 12) == .terminal)
+    }
+
+    @Test func minutesAfterTheFerry() {
+        var ends = TripEnds()
+        ends.go(after: Self.alameda, .minutes(20))
+        #expect(ends.toEnd(Self.alameda, table: table, pace: "normal", usual: nil).minutes == 20)
+        ends.go(after: Self.alameda, .usual)
+        #expect(ends.toEnd(Self.alameda, table: table, pace: "normal", usual: 14) == .usual(14))
+        #expect(ends.toEnd(Self.alameda, table: table, pace: "normal", usual: nil) == .terminal)
+    }
+
+    // MARK: The time
+
+    @Test func aTimeBelongsToOneTripUntilItPasses() {
+        var ends = TripEnds()
+        ends.time = ArriveTime(at: Self.now.addingTimeInterval(3600), setAt: Self.now, from: Self.sf, to: Self.alameda)
+        #expect(ends.time(from: Self.sf, to: Self.alameda, now: Self.now) != nil)
+        #expect(ends.time(from: Self.alameda, to: Self.sf, now: Self.now) == nil)
+        #expect(ends.time(from: Self.sf, to: Self.alameda, now: Self.now.addingTimeInterval(3600)) == nil)
+    }
+
+    @Test func theFirstTimeIsAFullHourAtLeastAnHourAway() throws {
+        func clock(_ now: String) throws -> String {
+            WBTime.clock(TripEnds.firstTime(now: try #require(WBTime.parse(now))), DemoData.zone, .h24)
+        }
+        #expect(try clock("2026-12-07T16:48:00-08:00") == "18:00")
+        #expect(try clock("2026-12-07T17:00:00-08:00") == "18:00")
+        #expect(try clock("2026-12-07T17:00:01-08:00") == "19:00")
+    }
+
+    @Test func stepsWrapToTheNextTimeTheClockReadsIt() throws {
+        let at = try #require(WBTime.parse("2026-12-07T17:00:00-08:00"))
+        let earlier = TripEnds.step(at, minutes: -15, now: Self.now, zone: DemoData.zone)
+        #expect(WBTime.rfc3339(earlier, DemoData.zone).hasPrefix("2026-12-08T16:45"))
+        let later = TripEnds.step(at, minutes: 15, now: Self.now, zone: DemoData.zone)
+        #expect(WBTime.rfc3339(later, DemoData.zone).hasPrefix("2026-12-07T17:15"))
+    }
+
+    // MARK: The answer
+
+    @Test func leavingFromAPlaceNamesIt() throws {
+        let s = try state()
+        let home = s.leaving(.place(Self.home, mode: .walk, minutes: 20), pace: "normal", now: Self.now, deviceTimeZone: DemoData.zone)
+        #expect(home.answer.text.headline == "Leave Home in 7 min")
+        #expect(home.leavePlan.accessMinutes == 20)
+        let spot = SavedPlace(id: "x", name: "", latE6: 0, lonE6: 0)
+        let pinned = s.leaving(.place(spot, mode: .other, minutes: 20), pace: "normal", now: Self.now, deviceTimeZone: DemoData.zone)
+        #expect(pinned.answer.text.headline == "Leave in 7 min")
+    }
+
+    @Test func withNoMinutesTheAnswerIsUntimed() throws {
+        let s = try state()
+        for end in [FromEnd.unset, .place(Self.home, mode: .walk, minutes: nil)] {
+            let out = s.leaving(end, pace: "normal", now: Self.now, deviceTimeZone: DemoData.zone)
+            #expect(out.answer.state == .untimed)
+            // A reminder still starts from the rider's minutes.
+            #expect(out.leavePlan.accessMinutes == 15)
+        }
+        #expect(s.leaving(.own(15), pace: "normal", now: Self.now).answer.text.headline == s.answer.text.headline)
+    }
+
+    @Test func aTimeChoosesTheBoatAndWakesTheScreenWhenItPasses() throws {
+        let s = try state()
+        let at = try #require(WBTime.parse("2026-12-07T19:00:00-08:00"))
+        let by = ArriveBy(at: at, setAt: Self.now, afterMinutes: 10)
+        let out = s.arriving(by: by, now: Self.now, deviceTimeZone: DemoData.zone)
+        #expect(out.arrive?.there?.text == "There about 6:40 · 20 min early")
+        #expect(out.state.nextChange <= at)
+        let rows = out.state.rows(limit: nil, armed: [], alerts: [:], now: Self.now)
+        let shown = ClockState.rows(rows, around: out.state.answer.primary?.sailing.id)
+        #expect(shown.map(\.departure) == ["5:20", "6:05", "7:00", "8:10"])
+        let heard = try #require(out.arrive).spoken(around: "X.", lang: "en")
+        #expect(heard.contains("X.") && heard.contains("20 minutes early"))
+        #expect(s.arriving(by: by, now: at, deviceTimeZone: DemoData.zone).arrive == nil)
+    }
+}

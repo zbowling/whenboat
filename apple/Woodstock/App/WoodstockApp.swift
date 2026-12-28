@@ -94,8 +94,8 @@ struct WoodstockRootView: View {
                 case .reminder(let id): ReminderSheet(sailingId: id)
                 case .notices: NoticesView()
                 case .turnOnLocation(let reason): LocationSheet(reason: reason)
-                case .route, .pickFrom, .pickTo, .settings:
-                    // WhenBoat's terminal picker (Woodstock has its switch) and the Mac's Settings.
+                case .route, .pickFrom, .pickTo, .settings, .leavingFrom, .arriveBy:
+                    // WhenBoat's terminal picker (Woodstock has its switch), its trip's two ends, and the Mac's Settings.
                     Color.clear.onAppear { model.presentedSheet = nil }
                 }
             }

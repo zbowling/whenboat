@@ -1,0 +1,200 @@
+import Foundation
+
+// The main screen's answer with both ends of the trip set
+// (docs/design/arrive-by.md): the plan from a saved place, or none, and the
+// boat for a time to be there by. Only the app's main screen asks; every
+// other surface stays on the next boat.
+
+/// Where the rider leaves from, as the row above FROM shows it.
+public enum FromEnd: Hashable, Sendable {
+    /// Nothing says how long they take: the blue text, and the untimed answer.
+    case unset
+    case here
+    /// `Your own time`.
+    case own(Int)
+    /// `Your usual time`: learned from their trips.
+    case usual(Int)
+    /// `minutes` is nil where the table has none and the rider picked none.
+    case place(SavedPlace, mode: GettingThere, minutes: Int?)
+
+    /// The headline names it, never `here`.
+    public var isPlace: Bool { if case .place = self { true } else { false } }
+
+    /// The rider leaves from where they are, so the ways the mode row offers are about this trip.
+    public var countsFromHere: Bool { !isPlace && self != .unset }
+}
+
+/// Where the rider goes after the ferry, as the row below TO shows it.
+public enum ToEnd: Hashable, Sendable {
+    case terminal
+    case own(Int)
+    case usual(Int)
+    case place(SavedPlace, mode: GettingThere, minutes: Int?)
+
+    /// From the ferry; nil until the rider picks them.
+    public var minutes: Int? {
+        switch self {
+        case .terminal: 0
+        case .own(let m), .usual(let m): m
+        case .place(_, _, let m): m
+        }
+    }
+}
+
+/// What working out an end needs besides the rider's choice.
+public struct EndsInput: Sendable {
+    public var table: TravelTable?
+    public var pace: String
+    /// Location is in use.
+    public var locationOn: Bool
+    /// The way of getting to FROM, as the mode row shows it.
+    public var way: GettingThere
+    /// The usual time to FROM, as the answer without ends uses it.
+    public var usual: UsualTime
+
+    public init(table: TravelTable?, pace: String, locationOn: Bool, way: GettingThere, usual: UsualTime) {
+        self.table = table; self.pace = pace; self.locationOn = locationOn; self.way = way; self.usual = usual
+    }
+}
+
+extension TripEnds {
+    /// The minutes between a saved place and a terminal: the table's for the
+    /// way chosen, else the rider's own. `mode` is `other` for their own.
+    /// Flow: docs/flows/arrive-by.md#time-a-place
+    public static func minutes(
+        _ c: PlaceChoice, _ place: SavedPlace, terminal: String, leg: PlaceLeg, table: TravelTable?, pace: String
+    ) -> (mode: GettingThere, minutes: Int?) {
+        guard c.mode != .other, let mode = AccessMode(rawValue: c.mode.rawValue) else { return (.other, c.minutes) }
+        let found = Engine.placeMinutes(
+            table: table, terminal: terminal, mode: mode, latE6: place.latE6, lonE6: place.lonE6, leg: leg, pace: pace, parking: nil)
+        if case .minutes(let m) = found { return (c.mode, m) }
+        return c.minutes.map { (.other, $0) } ?? (c.mode, nil)
+    }
+
+    /// The row above FROM.
+    public func fromEnd(_ terminal: String, _ input: EndsInput) -> FromEnd {
+        switch from[terminal] {
+        case FromChoice.none?: return .unset
+        case .place(let c)?:
+            // A place that was removed leaves no choice behind.
+            guard let place = place(c.place) else { break }
+            let found = Self.minutes(c, place, terminal: terminal, leg: .to, table: input.table, pace: input.pace)
+            return .place(place, mode: found.mode, minutes: found.minutes)
+        case nil: break
+        }
+        if input.locationOn, input.way != .other { return .here }
+        switch input.usual.source {
+        case .typed: return .own(input.usual.minutes)
+        case .learned: return .usual(input.usual.minutes)
+        // With location on, `Custom time` before a time is set counts the default.
+        case .standard: return input.locationOn ? .own(input.usual.minutes) : .unset
+        }
+    }
+
+    /// The row below TO. `usual`: the learned time to that terminal, when there is one.
+    public func toEnd(_ terminal: String, table: TravelTable?, pace: String, usual: Int?) -> ToEnd {
+        resolve(goingTo(terminal, usual: usual), terminal, table: table, pace: pace, usual: usual)
+    }
+
+    /// One choice below TO, saved or still being made.
+    public func resolve(_ choice: ToChoice, _ terminal: String, table: TravelTable?, pace: String, usual: Int?) -> ToEnd {
+        switch choice {
+        case .terminal: return .terminal
+        case .minutes(let m): return .own(m)
+        case .usual: return usual.map { .usual($0) } ?? .terminal
+        case .place(let c):
+            guard let place = place(c.place) else { return .terminal }
+            let found = Self.minutes(c, place, terminal: terminal, leg: .after, table: table, pace: pace)
+            return .place(place, mode: found.mode, minutes: found.minutes)
+        }
+    }
+}
+
+extension ClockState {
+    /// The answer for a rider who leaves from `end`: from a saved place, its
+    /// minutes and name; with nothing set, the untimed answer. Where they are
+    /// now and their own time are this state as it is.
+    public func leaving(_ end: FromEnd, pace: String, now: Date, deviceTimeZone: String = TimeZone.current.identifier) -> Self {
+        var minutes: Int?
+        switch end {
+        case .here, .own, .usual: return self
+        case .unset: break
+        case .place(_, _, let m): minutes = m
+        }
+        // The boat the rider would have been told about stays behind an answer with no time, for a reminder's minutes.
+        guard minutes != nil || !plan.untimed else { return self }
+        var s = self
+        if let minutes, case .place(let place, let mode, _) = end {
+            var plan = Plan(
+                accessMinutes: minutes, marginMinutes: leavePlan.marginMinutes, placeLabel: place.name.isEmpty ? nil : place.name,
+                trip: TripPlan(usual: UsualTime(minutes: minutes, source: .typed, mode: nil), pace: pace, line: mode == .drive))
+            plan.line = leavePlan.line
+            plan.origin = true
+            s.plan = plan
+            s.timedPlan = nil
+        } else {
+            s.plan = .untimed(to: plan.accessTo, line: leavePlan.line)
+            s.timedPlan = leavePlan
+        }
+        // Nothing from where they are now is about this start.
+        s.here = nil
+        s.journey = nil
+        s.answer = Engine.answer(board: board, now: now, plan: s.plan, deviceTimeZone: deviceTimeZone, style: style, lang: lang)
+        s.nextChange = min(nextChange, Engine.nextTextChange(s.answer, now: now))
+        return s
+    }
+
+    /// The answer about the boat for a time, and the lines beside it.
+    /// `picked`: a boat the rider tapped, which stays the answer.
+    public func arriving(
+        by arriveBy: ArriveBy, picked: String? = nil, now: Date, deviceTimeZone: String = TimeZone.current.identifier
+    ) -> (state: Self, arrive: Arrive?) {
+        let found = Engine.arriving(
+            board: board, now: now, plan: plan, arriveBy: arriveBy, here: here, deviceTimeZone: deviceTimeZone, style: style, lang: lang,
+            picked: picked)
+        var s = self
+        s.answer = found.answer
+        s.nextChange = min(nextChange, Engine.nextTextChange(found.answer, now: now))
+        if arriveBy.at > now { s.nextChange = min(s.nextChange, arriveBy.at) }
+        return (s, found.arrive)
+    }
+
+    /// The main rows with a time set: from the boat before the answer's, `limit` at most.
+    /// Flow: docs/flows/arrive-by.md#list-when-each-boat-gets-there
+    public static func rows(_ all: [SailingRowData], around answer: String?, limit: Int = 4) -> [SailingRowData] {
+        let at = all.firstIndex { $0.id == answer } ?? 0
+        return Array(all.dropFirst(max(0, at - 1)).prefix(limit))
+    }
+}
+
+extension Arrive {
+    /// The panel as heard: why it can't be done and the soonest boat, then the
+    /// answer, then when it gets the rider there.
+    public func spoken(around answer: String, lang: String) -> String {
+        let before = [problem?.title, problem?.aboard, problem?.soonest]
+        return L10n.sentences(lang, before.compactMap { $0?.spoken } + [answer] + [there, next].compactMap { $0?.spoken })
+    }
+}
+
+/// The rows' words (`ends.*`), the engine's.
+public enum EndsText {
+    /// `14 min drive to the ferry`, `12 min walk from the ferry`.
+    public static func minutes(_ n: Int, _ mode: GettingThere, _ leg: PlaceLeg, lang: String) -> String {
+        L10n.tr(lang, "ends.\(leg.rawValue).\(mode.rawValue)", ["n": "\(n)"])
+    }
+}
+
+extension EndsText {
+    /// `Work · 12 min walk from the ferry`, `Just the ferry terminal`.
+    public static func going(_ end: ToEnd, lang: String) -> String {
+        let parts: [String] =
+            switch end {
+            case .terminal: [L10n.tr(lang, "ends.terminal")]
+            case .own(let n): [L10n.tr(lang, "ends.ownTime"), minutes(n, .other, .after, lang: lang)]
+            case .usual(let n): [L10n.tr(lang, "ends.usual"), minutes(n, .other, .after, lang: lang)]
+            case .place(let place, let mode, let n):
+                [place.label(lang), n.map { minutes($0, mode, .after, lang: lang) } ?? L10n.tr(lang, "ends.setMinutes")]
+            }
+        return parts.joined(separator: " · ")
+    }
+}
