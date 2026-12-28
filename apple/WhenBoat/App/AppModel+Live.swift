@@ -262,7 +262,7 @@ extension AppModel {
     /// On my way from the reminder sheet: starts or reuses the activity, then the trip.
     @discardableResult
     func startTrip(sailingId: String, access: Int, margin: Int) async -> Bool {
-        guard let s = state, let key = lockScreenKey(sailingId) else { return false }
+        guard let s = state, !leavesFromPlace, let key = lockScreenKey(sailingId) else { return false }
         return await liveTrips.onMyWay(key: key, board: s.board, sailingId: sailingId, access: access, margin: margin)
     }
 

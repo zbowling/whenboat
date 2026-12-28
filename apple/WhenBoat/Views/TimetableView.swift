@@ -154,7 +154,8 @@ struct TimetableView: View {
         let dates = Set(rows.map(\.serviceDate) + [departed?.serviceDate].compactMap { $0 }).union(lines.keys).sorted()
         let inset = EdgeInsets(top: 0, leading: WB.Metric.gutter, bottom: 0, trailing: WB.Metric.gutter)
         // The list stays on the next boat: a pick never moves it under the rider's finger.
-        let next = model.state?.answer.primary?.sailing.id
+        // From a saved place the next boat is the next one from there.
+        let next = (model.panelPick.ends?.base ?? model.state)?.answer.primary?.sailing.id
         let center = CenterInput(
             key: .init(from: s.from.id, to: s.to.id, focused: model.focusedSailingId),
             target: TimetableCentering.target(

@@ -34,7 +34,7 @@ struct ClockRows: View {
         // The boat you're on, one quiet row above the rows until its
         // timetable arrival: no reminder, so not a button.
         let departed = SailingRowData.departed(state, now: model.now)
-        let rows = arrive == nil ? rows(limit) : ClockState.rows(rows(nil), around: state.answer.primary?.sailing.id)
+        let rows = arrive.map { ClockState.rows(rows(nil), $0, around: state.answer.primary?.sailing.id) } ?? rows(limit)
         let listed = (arrive == nil ? [departed].compactMap { $0 } : []) + rows
         let table = table(listed)
         VStack(spacing: 0) {

@@ -41,8 +41,16 @@ extension AppModel {
     /// The answer panel's rail (the track continuum) for `s` at `now`: the
     /// mode row's slowest way, and the route's vehicle in its captions.
     func rail(_ s: ClockState) -> Rail {
-        // From a saved place the mode row's ways aren't about this trip.
-        let slowest = panelPick.ends?.from.countsFromHere == false ? nil : railSlowest
+        var slowest = railSlowest
+        if let from = panelPick.ends?.from, !from.countsFromHere {
+            // The mode row's ways are the place's, not the fix's.
+            slowest = nil
+            if case .place(let place, _, let minutes) = from {
+                let most = TripEnds.slowest(
+                    from: place, inUse: minutes, terminal: s.from.id, table: placesTable(at: s.from.id), pace: settings.pace)
+                slowest = most.map { $0 + s.leavePlan.marginMinutes }
+            }
+        }
         return s.rail(now: now, slowestMinutes: slowest, noun: config.fixedPair == nil ? .ferry : .shuttle)
     }
 

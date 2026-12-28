@@ -43,6 +43,7 @@ public enum ToEnd: Hashable, Sendable {
 
 /// What working out an end needs besides the rider's choice.
 public struct EndsInput: Sendable {
+    /// Nil too where the trip's boats leave from other gates than the table's.
     public var table: TravelTable?
     public var pace: String
     /// Location is in use.
@@ -69,6 +70,14 @@ extension TripEnds {
             table: table, terminal: terminal, mode: mode, latE6: place.latE6, lonE6: place.lonE6, leg: leg, pace: pace, parking: nil)
         if case .minutes(let m) = found { return (c.mode, m) }
         return c.minutes.map { (.other, $0) } ?? (c.mode, nil)
+    }
+
+    /// The longest of a place's minutes to `terminal`: every way the table has, and the `inUse` ones.
+    public static func slowest(from place: SavedPlace, inUse: Int?, terminal: String, table: TravelTable?, pace: String) -> Int? {
+        let ways = [GettingThere.walk, .bike, .drive].map {
+            minutes(PlaceChoice(place: place.id, mode: $0), place, terminal: terminal, leg: .to, table: table, pace: pace).minutes
+        }
+        return (ways + [inUse]).compactMap { $0 }.max()
     }
 
     /// The row above FROM.
@@ -134,7 +143,12 @@ extension ClockState {
             s.timedPlan = nil
         } else {
             s.plan = .untimed(to: plan.accessTo, line: leavePlan.line)
-            s.timedPlan = leavePlan
+            // A reminder starts at the rider's usual minutes, with nothing from where they are now.
+            var usual = leavePlan
+            usual.trip = usual.trip.map { TripPlan(usual: $0.usual, pace: $0.pace, line: $0.line) }
+            usual.tooFar = nil
+            usual.unplaced = false
+            s.timedPlan = usual
         }
         // Nothing from where they are now is about this start.
         s.here = nil
@@ -159,11 +173,22 @@ extension ClockState {
         return (s, found.arrive)
     }
 
-    /// The main rows with a time set: from the boat before the answer's, `limit` at most.
+    /// The main rows with a time set: the day's boats from the one before the
+    /// answer's, `limit` at most. A boat the engine gives no arrival keeps its
+    /// words, without the timetable's arrival.
     /// Flow: docs/flows/arrive-by.md#list-when-each-boat-gets-there
-    public static func rows(_ all: [SailingRowData], around answer: String?, limit: Int = 4) -> [SailingRowData] {
-        let at = all.firstIndex { $0.id == answer } ?? 0
-        return Array(all.dropFirst(max(0, at - 1)).prefix(limit))
+    public static func rows(_ all: [SailingRowData], _ arrive: Arrive, around answer: String?, limit: Int = 4) -> [SailingRowData] {
+        let listed = Set(arrive.listed), known = Set(arrive.rows.map(\.sailingId))
+        let table = all.filter { listed.contains($0.sailing.id) }
+        let at = table.firstIndex { $0.sailing.id == answer } ?? 0
+        return table.dropFirst(max(0, at - 1)).prefix(limit).map { row in
+            guard !known.contains(row.sailing.id) else { return row }
+            var row = row
+            row.arrival = nil
+            row.spokenArrival = nil
+            row.cells.arrives = nil
+            return row
+        }
     }
 }
 

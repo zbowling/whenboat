@@ -121,7 +121,7 @@ struct PinScreen: View {
         let way = mode ?? likely
         let found = place.map {
             TripEnds.minutes(
-                PlaceChoice(place: $0.id, mode: way), $0, terminal: terminal.id, leg: leg, table: model.placesTable,
+                PlaceChoice(place: $0.id, mode: way), $0, terminal: terminal.id, leg: leg, table: model.placesTable(at: terminal.id),
                 pace: model.settings.pace)
         }
         return VStack(alignment: .leading, spacing: 8) {

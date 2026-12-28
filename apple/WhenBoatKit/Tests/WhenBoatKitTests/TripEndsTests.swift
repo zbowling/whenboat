@@ -192,6 +192,54 @@ import Testing
         #expect(WBTime.rfc3339(later, DemoData.zone).hasPrefix("2026-12-07T17:15"))
     }
 
+    @Test func aStepMovesTheTerminalsClockAcrossAClockChange() throws {
+        func step(_ at: String, _ minutes: Int, now: String) throws -> Date {
+            TripEnds.step(
+                try #require(WBTime.parse(at)), minutes: minutes, now: try #require(WBTime.parse(now)), zone: DemoData.zone)
+        }
+        let autumn = "2027-11-07T00:10:00-07:00", spring = "2027-03-14T00:10:00-08:00"
+        #expect(try step("2027-11-07T01:45:00-07:00", 15, now: autumn) == WBTime.parse("2027-11-07T02:00:00-08:00"))
+        #expect(try step("2027-11-07T02:00:00-08:00", -15, now: autumn) == WBTime.parse("2027-11-07T01:45:00-07:00"))
+        #expect(try step("2027-03-14T01:45:00-08:00", 15, now: spring) == WBTime.parse("2027-03-14T03:00:00-07:00"))
+        #expect(try step("2027-03-14T03:00:00-07:00", -15, now: spring) == WBTime.parse("2027-03-14T01:45:00-08:00"))
+    }
+
+    @Test func aRenamedTerminalKeepsWhatWasSetUnderTodaysId() throws {
+        let catalog = try JSONDecoder().decode(
+            TerminalCatalog.self,
+            from: Data(
+                """
+                {"apiVersion":1,"region":"sfbay","scheduleVersion":"t","terminals":[
+                {"id":"new","name":"New","shortName":"New","operator":"op","destinations":[]}],
+                "retired":[{"id":"old-a","replacedBy":"new"},{"id":"old-b","replacedBy":"new"}]}
+                """.utf8))
+        var ends = TripEnds()
+        ends.leave(from: "old-b", FromChoice.none)
+        ends.leave(from: "old-a", .place(PlaceChoice(place: "x", mode: .walk, minutes: 5)))
+        ends.go(after: "old-a", .usual)
+        ends.go(after: "new", .terminal)
+        let now = ends.following(catalog)
+        #expect(now.from == ["new": .place(PlaceChoice(place: "x", mode: .walk, minutes: 5))])
+        #expect(now.to == ["new": .terminal])
+        #expect(now.ownMinutes("x", "new", .to) == 5)
+    }
+
+    @Test func theLongestWayFromAPlaceCoversEveryWayAndTheMinutesInUse() throws {
+        func slowest(_ inUse: Int?, _ table: TravelTable?) -> Int? {
+            TripEnds.slowest(from: Self.home, inUse: inUse, terminal: Self.sf, table: table, pace: "normal")
+        }
+        let ways = [GettingThere.walk, .bike, .drive].compactMap {
+            TripEnds.minutes(
+                PlaceChoice(place: "home", mode: $0), Self.home, terminal: Self.sf, leg: .to, table: table, pace: "normal"
+            ).minutes
+        }
+        let most = try #require(ways.max())
+        #expect(slowest(ways.min(), table) == most)
+        #expect(slowest(most + 30, table) == most + 30)
+        #expect(slowest(20, nil) == 20)
+        #expect(slowest(nil, nil) == nil)
+    }
+
     // MARK: The answer
 
     @Test func leavingFromAPlaceNamesIt() throws {
@@ -213,6 +261,14 @@ import Testing
             #expect(out.leavePlan.accessMinutes == 15)
         }
         #expect(s.leaving(.own(15), pace: "normal", now: Self.now).answer.text.headline == s.answer.text.headline)
+        // Nothing from where they are now: neither its minutes nor that it is too far.
+        var located = s
+        located.plan.trip?.mode = .walk
+        located.plan.trip?.straightFloor = 90
+        located.plan.tooFar = TooFar(mode: .walk, until: Self.now.addingTimeInterval(3600))
+        located.plan.unplaced = true
+        let away = located.leaving(.unset, pace: "normal", now: Self.now, deviceTimeZone: DemoData.zone)
+        #expect(away.leavePlan == s.plan)
     }
 
     @Test func aTimeChoosesTheBoatAndWakesTheScreenWhenItPasses() throws {
@@ -223,8 +279,17 @@ import Testing
         #expect(out.arrive?.there?.text == "There about 6:40 · 20 min early")
         #expect(out.state.nextChange <= at)
         let rows = out.state.rows(limit: nil, armed: [], alerts: [:], now: Self.now)
-        let shown = ClockState.rows(rows, around: out.state.answer.primary?.sailing.id)
+        let arrive = try #require(out.arrive)
+        let shown = ClockState.rows(rows, arrive, around: out.state.answer.primary?.sailing.id)
         #expect(shown.map(\.departure) == ["5:20", "6:05", "7:00", "8:10"])
+        #expect(shown.allSatisfy { $0.cells.arrives != nil })
+        // A boat with no arrival stays, with its words and no arrival of the timetable's.
+        var without = arrive
+        without.rows.removeAll { $0.sailingId == shown[2].sailing.id }
+        let kept = ClockState.rows(rows, without, around: out.state.answer.primary?.sailing.id)
+        #expect(kept.map(\.departure) == shown.map(\.departure))
+        #expect(kept[2].cells.arrives == nil && kept[2].arrival == nil && kept[2].spokenArrival == nil)
+        #expect(kept[2].statusText == shown[2].statusText)
         let heard = try #require(out.arrive).spoken(around: "X.", lang: "en")
         #expect(heard.contains("X.") && heard.contains("20 minutes early"))
         #expect(s.arriving(by: by, now: at, deviceTimeZone: DemoData.zone).arrive == nil)
