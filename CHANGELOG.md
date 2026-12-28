@@ -352,6 +352,11 @@ shipped alongside.
   parking lots, and the boats lie against their floats. At Alameda Point, USS
   Hornet has its real length, beside the piers, the crane barges and the
   breakwaters. On iPhone, iPad, Mac, Android and the web board.
+- Larkspur's ferry terminal on the 3D map looks like the real one: its
+  triangular space-frame roof, the deck on piles, the service building, the
+  parking lot and the marsh. It has all four of its berths, so boats that are
+  laid up there lie side by side in the basin. On iPhone, iPad, Mac, Android
+  and the web board.
 - The special event docks at Oracle Park and Pier 48 on the 3D Bay look like
   the real ones: two small floats off the promenade behind the breakwater, and
   a long float in the slip south of the pier, each with a ramp. A boat at one

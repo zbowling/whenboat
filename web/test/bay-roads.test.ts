@@ -19,6 +19,7 @@ const LOW_BANKS = [
   [122.5, 364.5],
   [227.5, 474],
   [136.5, 307.5],
+  [-387.5, -168.5],
 ] as const;
 const key = (x: number, z: number) => Math.floor(x / SQUARE) * 10_000 + Math.floor(z / SQUARE);
 

@@ -81,9 +81,8 @@ All are functions in `models.py`. `table()` near the end calls them.
 | `coit_tower`, `ferry_building` | One each |
 | `ballpark` | Oracle Park, Chase Center |
 | `oakland_venues` | Oakland Arena, the Coliseum |
-| `east_bay` | Seaplane Lagoon, Harbor Bay and Main Street | Floats 41 × 13 m, 31 × 10 m and 34 × 9.5 m | Low | Floats, ramps and boats on the docks' 1.35 scale; the shelters, parking lots and buildings to scale |
-| USS Hornet | 272 m long | 70 m with its mast (estimate) | Length and width to scale, with Piers 1 to 3 and the breakwaters |
-| Tribune Tower |
+| `east_bay` | Tribune Tower; Alameda's terminals; Alameda Point with USS Hornet |
+| `larkspur` | Larkspur's ferry terminal |
 | `landmarks` | Sutro Tower, Sather Tower, Palace of Fine Arts, Painted Ladies, Conservatory of Flowers, Lakeside pergola |
 | `airports` | Airport towers and terminals |
 | `sights` | Oakland Temple, Marin Civic Center spire, East Brother light, Hunters Point crane |
@@ -216,7 +215,7 @@ For the web, run `make dev` and open Live boats.
 
 ## Limits and tests
 
-- `bay.glb` is 27.9 MB, 6.0 MB gzipped. Its four layers have about 555,000
+- `bay.glb` is 28.9 MB, 6.2 MB gzipped. Its four layers have about 573,000
   triangles. Phones draw all of it when zoomed in, so keep a landmark to a few
   thousand triangles.
 - `BayTests.swift` and `BaySceneTest.kt` pin the vertex and index counts of the
@@ -296,6 +295,9 @@ Sizes are the real ones, from OpenStreetMap, read on 2026-12-26, unless marked.
 | Chase Center | 155 m | 38 m | To scale |
 | Oakland Arena | 131 m | 38 m | To scale |
 | The water shuttle's two docks | Floats 60 m and 28.5 m long (from aerial photographs) | Low | Floats, gangways, tugs and boats on the docks' 1.35 scale; the wharf, park, hotel and other buildings to scale |
+| Seaplane Lagoon, Harbor Bay and Main Street | Floats 41 × 13 m, 31 × 10 m and 34 × 9.5 m | Low | Floats, ramps and boats on the docks' 1.35 scale; the shelters, parking lots and buildings to scale |
+| Larkspur's terminal | Frame 58 m a side, floats 30 × 9 m | Frame 12 m (estimate) | Floats, ramps and boats on the docks' 1.35 scale; the frame and buildings to scale |
+| USS Hornet | 272 m long | 70 m with its mast (estimate) | Length and width to scale, with Piers 1 to 3 and the breakwaters |
 | Tribune Tower | 32 × 28 m | 93 m | To scale |
 | Sutro Tower | About 46 m (estimate) | 298 m (estimate) | Needs a source for its size |
 | Airport control towers | About 20 m (estimate) | Not measured | Need a source for their size |

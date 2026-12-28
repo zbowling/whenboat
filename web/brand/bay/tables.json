@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "revision": 19,
+  "revision": 20,
   "land": "bay",
   "layers": { "blocks": 3, "buildings": 5, "trees": 8 },
   "boats": {
@@ -55,7 +55,10 @@
     { "at": "angel-island", "lat": 37.868210, "lon": -122.435212, "way": 181.8, "half": 0.189, "length": 1.08, "sides": [1], "rows": [2], "end": false, "reach": 0.4 },
     { "at": "harbor-bay", "lat": 37.736298, "lon": -122.257344, "way": 229.3, "half": 0.045, "length": 1.17, "sides": [-1,1], "end": true, "reach": 0.4 },
     { "at": "jack-london-water-shuttle", "lat": 37.794093, "lon": -122.277866, "way": 205.9, "half": 0.01, "length": 1.07, "sides": [-1], "rows": [1], "end": true, "reach": 0.1, "fits": "woodstock" },
-    { "at": "larkspur", "lat": 37.944254, "lon": -122.508294, "way": 133, "half": 0.27, "length": 1.21, "sides": [-1], "end": false, "reach": 0.4 },
+    { "at": "larkspur", "lat": 37.944222, "lon": -122.508492, "way": 255.8, "half": 0.015, "length": 1.09, "sides": [-1], "rows": [1], "end": false, "reach": 0.05 },
+    { "at": "larkspur", "lat": 37.944707, "lon": -122.508295, "way": 316.1, "half": 0.015, "length": 1.125, "sides": [1], "rows": [1], "end": false, "reach": 0 },
+    { "at": "larkspur", "lat": 37.945273, "lon": -122.508763, "way": 316.1, "half": 0.015, "length": 1.125, "sides": [1], "rows": [2], "end": false, "reach": 0 },
+    { "at": "larkspur", "lat": 37.945688, "lon": -122.509487, "way": 310.1, "half": 0.015, "length": 1.05, "sides": [1], "rows": [2], "end": false, "reach": 0 },
     { "at": "main-street-alameda", "lat": 37.791074, "lon": -122.294518, "way": 260, "half": 0.031, "length": 1.26, "sides": [1], "end": false, "reach": 0.35 },
     { "at": "mare-island", "lat": 38.101140, "lon": -122.268809, "way": 141.6, "half": 0.283, "length": 1.38, "sides": [-1], "end": false, "reach": 0.4 },
     { "at": "oakland", "lat": 37.794376, "lon": -122.280215, "way": 206.5, "half": 0.1, "length": 0.86, "sides": [-1,1], "end": true, "reach": 0.4 },

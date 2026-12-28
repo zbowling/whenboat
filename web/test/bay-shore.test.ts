@@ -18,6 +18,7 @@ const LOW_BANKS = [
   [122.5, 364.5],
   [227.5, 474],
   [136.5, 307.5],
+  [-387.5, -168.5],
 ] as const;
 const onLowBank = (x: number, z: number) => LOW_BANKS.some(([a, b]) => Math.hypot(x - a, z - b) < 11.5);
 
