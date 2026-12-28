@@ -696,6 +696,19 @@ the window, and on iPhone it fills the sheet.
   further down. The web board lists today's departed rows above the next
   boat, so it centres there.
 
+### The strip beside the clock
+
+An iPhone Duo open and upright shows the time and battery in the top trailing
+corner, and its top safe area is as tall as they are across the whole width.
+A system navigation bar is drawn beside them. The screens that draw their own
+first line do the same through `TopBand` (WhenBoatUI): it reads the covered
+areas iOS 27.1 reports (`reservedRegions(kind: .occlusion)`) and is `.none`
+unless they leave the leading half of the top edge free, so no code asks which
+device it is on. The two-column screen's masthead and Live boats' map buttons
+sit level with the clock (`lineTop`). `Timetable` ends where the status area
+does, and the full-width lines start under it. At accessibility text sizes the
+timetable starts under the status area. Settings has a system bar.
+
 ### Connections (shuttle to ferry)
 
 Built from [../domain/connections.md](../domain/connections.md)

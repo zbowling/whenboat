@@ -120,6 +120,7 @@ struct LiveBoatsView: View {
     @State private var scrolled: CGFloat?
     /// Whether the tab is that wide now.
     @State private var wide = true
+    @State private var band = TopBand.none
 
     /// A sidebar beside the map on a wide screen (iPad, the Mac, an unfolded iPhone on its side); a sheet
     /// along the bottom on a narrower one (iPhone, an unfolded iPhone held upright, a narrow iPad window).
@@ -163,7 +164,7 @@ struct LiveBoatsView: View {
             .overlay(alignment: sidebar ? .topTrailing : .topLeading) { mapButtons }
             .coordinateSpace(.named(Self.space))
         }
-        .background(WB.panel).environment(bay)
+        .background(WB.panel).environment(bay).readsTopBand($band)
         .onGeometryChange(for: Bool.self, of: { $0.size.width >= Self.sidebarFrom }, action: { wide = $0 })
         .onChange(of: dragging) { if !dragging, dragged != nil { withAnimation(settle) { dragged = nil } } }
         .onChange(of: doc) { showBoats() }
@@ -295,6 +296,9 @@ struct LiveBoatsView: View {
         .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .named(Self.space)) }, action: { controls = $0 })
         .padding(sidebar ? 16 : 12)
         .padding(.leading, sidebar ? Self.sidebarWidth + 16 : 0)
+        // Level with the clock where there's room beside it (`TopBand`).
+        .padding(.top, sidebar || !band.isPresent ? 0 : band.lineTop - band.height - 14)
+        .padding(.trailing, sidebar ? 0 : band.trailing)
     }
 
     @ViewBuilder private var mapButtonPair: some View {

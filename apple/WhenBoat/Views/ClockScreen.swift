@@ -73,7 +73,7 @@ struct WideClockScreen: View {
                     Masthead {}
                         .padding(.leading, WB.Metric.gutter)
                         .padding(.trailing, WB.Metric.gutter - 4)
-                        .padding(.top, 16)
+                        .modifier(MastheadTop())
                     ClockBody(rowsLimit: nil, showsRows: false, gutter: WB.Metric.gutter, narrow: false)
                 }
                 .padding(.bottom, 32)
@@ -87,6 +87,7 @@ struct WideClockScreen: View {
             TimetableView(showsClose: false, showsAdvisory: false)
                 .frame(minWidth: 320, maxWidth: .infinity)
         }
+        .fillsTopBand()
         .background(WB.bg)
     }
 }
