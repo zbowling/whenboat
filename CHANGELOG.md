@@ -28,7 +28,7 @@ shipped alongside.
   Buena has its woods and the ramps to the Bay Bridge, the Port of Oakland its
   stacks of containers, and Alameda Point its old runways. The Bay Bridge
   is drawn from its original plans, at its real size close in, and meets its
-  highway
+  highway at both ends
   ([docs/design/studies/bay/tiles](docs/design/studies/bay/tiles/README.md)).
 - For contributors: the service can route walk, bike and drive times between
   a terminal and a place set on a map (`POST /v1/regions/{region}/travel`),

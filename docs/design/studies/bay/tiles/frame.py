@@ -182,6 +182,8 @@ SHIP = .0032, .0006  # half the length and width of the space around a ship
 BRIDGE = (-.0940, -.3150), (-.0410, -.2520)
 SHORE, OLD = (-.1021, -.3231), (-.1095, -.3305)
 BRIDGE_HALF = .0018
+OLD_SHORE = .0500, -.2110, .0760, -.2000  # the map's own land is wider here, north of the highway
+LANDING = .0542  # how far east the bridge reaches the ground in Oakland
 BLOCK, BLOCK_TOP, PIER_TOP = 122, .00178, .00203  # the last is its road's height at the first pier
 # The estuary's bridges, each by the ends of its model, how far the model reaches to its right and left, how much of its width
 # is left at the road's real one, and the road's middle from the foot of one ramp to the other.

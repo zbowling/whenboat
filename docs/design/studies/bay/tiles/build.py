@@ -123,6 +123,15 @@ def split(area, box, height, least=30):
             yield from split(q, b, height, least)
 
 
+def mapped(tags):
+    """A building's height from its tags, or None."""
+    for key, floor in (("height", 1), ("building:levels", 3.2)):
+        try:
+            return float(tags[key].removesuffix("m")) * floor
+        except (KeyError, ValueError):
+            pass
+
+
 def newer(b, q, n, grid, tall):
     """A building the scan missed, or caught half built, at its mapped height."""
     if not tall or (b and (b["kind"] != "flat" or tall < 1.4 * b["top"] + 4)):
@@ -167,7 +176,7 @@ class Area:
         self.keep = sh.union_all([sh.box(*(v * f.SCALE for v in k)) for k in f.KEEP] + [
             sh.LineString(np.array(q) * f.SCALE).buffer(deep * f.SCALE, single_sided=True) for *q, deep in f.QUAYS] + [
             sh.Point(np.array(q) * f.SCALE).buffer(95) for q in f.CRANES])
-        self.way = yerba.BRIDGE
+        self.way = yerba.BRIDGE.union(yerba.LANDING)
         self.near = self.land.buffer(400)
         sh.prepare(self.near)
         self.homes = [(metres(q), n) for n, r in enumerate(rows("building", "NOT coalesce(is_underground, false)"))
@@ -182,6 +191,8 @@ class Area:
             if q.geom_type == "Polygon" and tags.get("location") != "underground":
                 over = sum(self.homes[n][0].buffer(0).intersection(q).area for n in known.query(q, "intersects"))
                 if over < .1 * q.area:
+                    if mapped(tags):
+                        self.tall[len(self.homes)] = mapped(tags)
                     self.homes.append((q, len(self.homes)))
         self.homes = [h for h in self.homes if self.near.contains(h[0].centroid) and not self.keep.contains(h[0].centroid)
                       and self.way.intersection(h[0]).area < .3 * h[0].area]
@@ -615,7 +626,8 @@ def tile(world, high, cache, out, area, i, j):
     # Narrow channels go with the land around them, and so does the old approach to the bridge.
     old = sh.LineString(np.array([f.OLD, f.BRIDGE[0]]) * f.SCALE).buffer((f.BRIDGE_HALF + .0004) * f.SCALE, cap_style="flat")
     cut = square.difference(world.keep).intersection(
-        sh.union_all([world.land.union(piers).buffer(110 if hill else 60).buffer(-35).simplify(1), world.lakes, old, tideline.buffer(200)]))
+        sh.union_all([world.land.union(piers).buffer(110 if hill else 60).buffer(-35).simplify(1), world.lakes, old, tideline.buffer(200),
+                      sh.box(*(v * f.SCALE for v in f.OLD_SHORE))]))
     rings = [[[round(v / f.SCALE, 6) for v in p] for p in r.coords] for q in sh.get_parts(cut) if q.geom_type == "Polygon"
              for r in (q.exterior, *q.interiors)]
     lands = [[[round(v / f.SCALE, 6) for v in p] for p in q.exterior.coords] for q in sh.get_parts(land.union(piers))

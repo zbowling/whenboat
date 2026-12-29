@@ -90,7 +90,9 @@ real while a CSS pixel is under 6 m, and never thinner than about three pixels b
 
 The west span's towers, trusses and middle anchorage have the sizes of the 1930s drawings in the
 [Historic American Engineering Record](https://www.loc.gov/pictures/item/ca1352/). The highway's two roads end at the
-concrete block on the hill (`BLOCK` in `frame.py`), where the model begins. The scan reads the deck over a building as
+concrete block on the hill (`BLOCK` in `frame.py`), where the model begins. In Oakland the model follows
+the mapped roads at the scan's heights (`LOW` in `bridge.py`) down to the highway on the ground, and `highways.py` leaves
+those two roads out. The scan reads the deck over a building as
 its roof, so a roof under a bridge or raised highway goes on from the part the scan does see.
 
 ## From close by

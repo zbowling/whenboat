@@ -26,6 +26,10 @@ PIER, CLIMB, ISLAND = f.PIER_TOP * 1000, .0366, 3.8
 # The east span's middle and its road's height, as in models.py.
 EAST = [(-36.4, -246.94, 3.8), (-31, -241, 3.8), (-26, -236, 3.8), (-10, -223, 3.7), (-5, -220.6, 3.6), (0, -219.1, 3.5), (8, -217.5, 3.3),
         (20, -215.6, 2.9), (32, -213.6, 2.6), (44, -211.6, 2.3), (54, -210, 1.9), (61, -209, .6)]
+# The same at its real size: down to the highway in Oakland, as the map has the two roads' places and the scan their heights.
+LOW = [*EAST[:3], (-20, -230.8, 3.75), (-10, -223, 3.55), (-5, -220.6, 3.35), (0, -219.1, 3.1), (8, -217.5, 2.65), (20, -215.5, 1.97),
+       (32, -213.3, 1.3), (40, -211.99, .88), (47, -210.94, .64), (54, -210.13, .44), (55.3, -210, .42)]
+SHORE, GROUND = 55, .00028  # metres from the end to where the bridge reaches land, and that land's height
 
 
 class Way:
@@ -331,7 +335,7 @@ class East(Span):
     """Two roads side by side: hung from one tower at the island, then on piers to Oakland."""
 
     def __init__(self, big):
-        p = np.array(EAST)
+        p = np.array(EAST if big else LOW)
         # The bends are rounded.
         s = np.r_[0, np.cumsum(np.hypot(*np.diff(p[:, :2], axis=0).T))]
         fine = np.arange(0, s[-1], .3)
@@ -344,13 +348,9 @@ class East(Span):
         tower = np.array([-24, -234.375]) * MM
         self.tower_at = float(self.way.s[np.linalg.norm(self.way.p - tower, axis=1).argmin()])
 
-    def land(self, s):
-        """1 at the shore in Oakland, where the map's roads are as wide as its bridge."""
-        t = np.clip(1 - (self.long - s) / 430, 0, 1)
-        return 1. if self.big else t * t * (3 - 2 * t)
-
     def half(self, s):
-        return 12.5 + (.93 * MM - 12.5) * self.land(s)
+        """Half a road's width: it loses its shoulders before it meets the highway on the ground."""
+        return .93 * MM if self.big else np.interp(self.long - s, [0, 200], [9, 12.5])
 
     def off(self, s):
         """From the middle to each road's: they leave the tunnel side by side, and part before the cables begin."""
@@ -359,7 +359,7 @@ class East(Span):
         return close + (self.apart(s) - close) * t * t * (3 - 2 * t)
 
     def apart(self, s):
-        return 23.4 + (1.32 * MM - 23.4) * self.land(s)
+        return 1.32 * MM if self.big else np.interp(self.long - s, [0, 420, 2000], [19.7, 20.8, 23.4])
 
     def road(self, s):
         return float(np.interp(s, self.way.s, self.high))
@@ -382,7 +382,7 @@ class East(Span):
             v, z = self.off(s) - self.half(s) + 1, self.road(s)
             self.box(s, 0, 10 * self.grow(1, 1.4), 2 * v, z - 5 * K, z - .6 * K, GIRDER)
         # The way for bicycles on the south side.
-        for a, b in zip(stops[8:], stops[9:-6]):
+        for a, b in zip(stops[8:], stops[9:]):
             e = [-(self.off(s) + self.half(s)) for s in (a, b)]
             z = [self.road(s) - .2 * K for s in (a, b)]
             p = [self.spot(a, e[0] - 5, z[0]), self.spot(b, e[1] - 5, z[1]), self.spot(b, e[1] - .4, z[1]), self.spot(a, e[0] - .4, z[0])]
@@ -394,16 +394,15 @@ class East(Span):
         self.cables(self.tower_at)
         s = self.tower_at - 9.67 * MM
         self.pair(s)
-        s = hung
-        while s < self.long - 300:
-            self.pair(s)
-            s += 158
+        real = East(False)
+        for s in np.arange(hung, real.long - SHORE - 40, 158):
+            self.pair(s, real.road(s) < 20 * K)
 
     def deck(self, a, b, k):
         """A box girder: narrower below, with a road on top."""
         def side(s):
             o, w, z = self.off(s), self.half(s), self.road(s)
-            deep = (5.2 * (1 - self.land(s)) + 1.5 * self.land(s) if not self.big else 6) * K
+            deep = self.grow(max(1.7 * K, z - GROUND if s > self.long - SHORE else 5.2 * K if z > 20 * K else 2.6 * K), 6 * K)
             at = [(-w, 0), (w, 0), (w, -1.6 * K), (.55 * w, -deep), (-.55 * w, -deep), (-w, -1.6 * K)]
             return [self.spot(s, k * o + v, z + h + .25 * K) for v, h in at]
         p, q = side(a), side(b)
@@ -411,6 +410,8 @@ class East(Span):
         for i in range(1, 6):
             j = (i + 1) % 6
             self.quad(p[i], q[i], q[j], p[j], GIRDER)
+        if b == self.long:
+            self.quad(q[4], q[3], q[1], q[0], GIRDER)
         for i in (0, 1):
             up = [(*r[i][:2], r[i][2] + 1.05 * K * self.grow(1, 2)) for r in (p, q)]
             c = [p[i], q[i], up[1], up[0]]
@@ -426,11 +427,12 @@ class East(Span):
                 self.quad(*(self.spot(s, k * self.off(s) + v * self.half(s) + d, self.road(s) + .4 * K)
                             for s, d in ((g, -t), (h, -t), (h, t), (g, t))), LINE)
 
-    def pair(self, s):
+    def pair(self, s, short=False):
         big = self.grow(1, 2.2)
         for k in (-1, 1):
             v, top = k * self.off(s), self.road(s) - 4.7 * K
-            if top < 6 * K:
+            if short:
+                self.box(s, v, 4 * big, 14 * big, 0, top + 2.5 * K, STONE)
                 continue
             self.box(s, v, 20 * big, 17 * big, -.0006, 2.6 * K + .0002, STONE)
             self.box(s, v, 6.4 * big, 8 * big, 2 * K, top - 7 * K, STONE, long2=5.4 * big, wide2=7 * big)

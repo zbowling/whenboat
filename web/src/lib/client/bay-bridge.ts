@@ -3,28 +3,27 @@
 // How it is made: docs/design/studies/bay/tiles/bridge.py.
 import { type BufferAttribute, type BufferGeometry, Color, type Group, Mesh, Points } from "three";
 
-/** Its middle, in thousandths of the table's metres, x and z, and its road's height, as `bridges` in models.py has it. */
+/** Its middle, in thousandths of the table's metres, x and z, its road's height, as `bridges` in models.py has it, and its
+ *  real height, as `LOW` in bridge.py has it. */
 const PATH = [
-  [-94, 315, 3.8],
-  [-41, 252, 3.8],
-  [-31, 241, 3.8],
-  [-26, 236, 3.8],
-  [-10, 223, 3.7],
-  [-5, 220.6, 3.6],
-  [0, 219.1, 3.5],
-  [8, 217.5, 3.3],
-  [20, 215.6, 2.9],
-  [32, 213.6, 2.6],
-  [44, 211.6, 2.3],
-  [54, 210, 1.9],
-  [61, 209, 0.6],
+  [-94, 315, 3.8, 3.8],
+  [-41, 252, 3.8, 3.8],
+  [-31, 241, 3.8, 3.8],
+  [-26, 236, 3.8, 3.8],
+  [-10, 223, 3.7, 3.55],
+  [-5, 220.6, 3.6, 3.35],
+  [0, 219.1, 3.5, 3.1],
+  [8, 217.5, 3.3, 2.65],
+  [20, 215.6, 2.9, 1.97],
+  [32, 213.6, 2.6, 1.3],
+  [44, 211.6, 2.3, 0.74],
+  [54, 210, 1.9, 0.44],
+  [61, 209, 0.6, 0.42],
 ] as const;
 /** The stretch through Yerba Buena Island, where only the deck is the bridge's. */
 const ISLAND = 1;
 const HALF = 2.9;
 const DECK = { half: 1.95, low: 3.1, high: 5.4 };
-/** It keeps its full width where it lands in Oakland, whose roads are as wide. */
-const LANDS = 12;
 /** How much of the map's width each span has at its real size, and of what stands above the road. */
 const WEST = { slim: 0.16, above: 0.305 };
 const EAST = { slim: 0.44, above: 0.4545 };
@@ -38,12 +37,11 @@ const LOWER = { was: 1.96, under: 0.35 };
 const REAL = 6 / 36000;
 const LARGE = 30 / 36000;
 
-const legs = PATH.slice(1).map(([x, z, high], i) => {
-  const [u, v, from] = PATH[i] ?? [0, 0, 0];
+const legs = PATH.slice(1).map(([x, z, high, real], i) => {
+  const [u, v, from, start] = PATH[i] ?? [0, 0, 0, 0];
   const long = Math.hypot(x - u, z - v);
-  return { x: u, z: v, from, high, long, dx: (x - u) / long, dz: (z - v) / long };
+  return { x: u, z: v, from, high, start, real, long, dx: (x - u) / long, dz: (z - v) / long };
 });
-const LONG = legs.reduce((sum, { long }) => sum + long, 0);
 
 /** How much of the map's size the bridge has: 0 for its real one, 1 for all of it. */
 export function size(pixel: number): number {
@@ -65,27 +63,28 @@ export function toReal(x: number, y: number, z: number): { x: number; y: number;
   [x, y, z] = [x * 1000, y * 1000, z * 1000];
   // The shore is at 0, and the bridge's foundations reach below it.
   if ((y > -1.1 && y < 0.02) || x < -97 || x > 63 || z < 206 || z > 318) return null;
-  let best: { off: number; leg: number; on: number; walked: number } | null = null;
-  let walked = 0;
+  let best: { off: number; leg: number; on: number } | null = null;
   for (const [leg, { x: u, z: v, long, dx, dz }] of legs.entries()) {
     const t = (x - u) * dx + (z - v) * dz;
     const on = Math.min(Math.max(t, 0), long);
     const off = Math.hypot(x - u - dx * on, z - v - dz * on);
     // The spans reach a little past their ends, into the island.
     const past = leg === ISLAND ? -0.8 : 2;
-    if (off < (best?.off ?? Infinity) && t > -past && t < long + past) best = { off, leg, on, walked };
-    walked += long;
+    if (off < (best?.off ?? Infinity) && t > -past && t < long + past) best = { off, leg, on };
   }
   const leg = legs[best?.leg ?? -1];
   if (!best || !leg || best.off > HALF) return null;
   if (best.leg === ISLAND && (best.off > DECK.half || y < DECK.low || y > DECK.high)) return null;
   const { slim, above } = best.leg > ISLAND ? EAST : WEST;
-  const share = (1 - slim) * Math.min(1, (LONG - best.walked - best.on) / LANDS);
+  const share = 1 - slim;
   const across = (x - leg.x) * -leg.dz + (z - leg.z) * leg.dx;
   const road = leg.from + ((leg.high - leg.from) * best.on) / leg.long;
   let up = 0;
   if (best.leg === 0) up = level(y, best.on, leg.long) - y;
-  else if (best.leg > ISLAND && y > road) up = (road - y) * (1 - above);
+  else if (best.leg > ISLAND) {
+    const real = leg.start + ((leg.real - leg.start) * best.on) / leg.long;
+    up = (y > road ? real + (y - road) * above : (y / road) * real) - y;
+  }
   return { x: (across * share * leg.dz) / 1000, y: up / 1000, z: (across * share * -leg.dx) / 1000 };
 }
 

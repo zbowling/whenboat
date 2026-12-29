@@ -31,6 +31,9 @@ class Highways:
             line = sh.LineString(points)
             if line.length < 3:
                 continue
+            # The Bay Bridge comes down to here as bridge.py draws it.
+            if grid.area == "ok" and tags["highway"] == "motorway" and np.min(points, 0)[0] < f.LANDING * f.SCALE:
+                continue
             fast = tags["highway"].startswith("motorway")
             lanes = max(1, number(tags.get("lanes"), 2))
             n = max(2, math.ceil(line.length / STEP) + 1)
