@@ -48,6 +48,7 @@ python3 docs/design/studies/bay/tiles/split.py web/brand/bay/bay.glb WORK/out we
 | `facts.py` | What people mapped about each building, plus shops, traffic signals and parking lots |
 | `fronts.py` | The fronts of a building: what it is, its windows, shopfronts, awnings, cornices and rooftop units |
 | `close.py` | A tile's four close models: the fronts, lamps, signals, parking lines and fuller trees |
+| [`review/squares.py`](review/squares.md) | Pictures of whole squares beside the aerial photo, to look for mistakes |
 | `highways.py` | Raised roads, on the deck heights of the scan |
 | `bridge.py` | The Bay Bridge |
 | `crossings.py` | The Park Street, Fruitvale and Bay Farm bridges of `bay.glb`, at the real road's width, height and bends |
