@@ -7,15 +7,18 @@ import frame as f
 
 WOOD, GRASS, DRY = "83ad70", "a3c78a", "d8d3a4"
 STEP = 4  # real metres
+STEEP = .55  # how steep a hillside is that no one builds on: it is woods, however dark its shadow in the photo
 LEAST = 500  # square metres of one kind
 
 
-def kinds(photo):
+def kinds(photo, height):
     """The kind of each square of STEP metres: 1 woods, 2 grass, 3 dry grass, 0 the rest."""
     c = nd.gaussian_filter(photo.astype("f4") / 255, (5, 5, 0))[STEP // 2::STEP, STEP // 2::STEP]
     r, g, b = np.moveaxis(c, -1, 0)
     light, green, warm = c.mean(-1), 2 * g - r - b, r - b
     wood = (light < .36) & (green > -.015) & ((green > .025) | (warm > .03))
+    low = nd.gaussian_filter(height[STEP::2 * STEP, STEP::2 * STEP], 1.5)[:len(r), :r.shape[1]]
+    wood |= np.hypot(*np.gradient(low, STEP)) > STEEP
     grass = ~wood & (green > .05)
     dry = ~wood & ~grass & (warm > .13) & (light < .62)
     votes = [nd.gaussian_filter(m.astype("f4"), 1.5) for m in (~(wood | grass | dry), wood, grass, dry)]
@@ -24,7 +27,7 @@ def kinds(photo):
 
 def patches(grid, rough=1):
     """Shapes of each kind of green land, in real metres: color and shape, none over another. `rough` is larger from afar."""
-    kind = kinds(grid.data["photo"])
+    kind = kinds(grid.data["photo"], grid.data["ground"])
     place = Affine(STEP, 0, grid.x, 0, STEP, grid.y)
     out, taken = [], sh.Polygon()
     for n, color in ((1, WOOD), (2, GRASS), (3, DRY)):
