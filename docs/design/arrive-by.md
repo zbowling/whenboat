@@ -113,9 +113,10 @@ from?`: `Where you are now`, the saved places, `Drop a pin on the map`. The way
 sets the words and the minutes of every place in the list, the place chosen next
 and a new pin.
 
-The sheet opens with the way in use. With none it is the likely way for the first
-saved place (a walk of up to 25 minutes, else a drive), then the rider's
-`Getting there` setting, then a walk.
+The sheet opens with the way in use. With none it is a walk if any saved place is
+a walk of up to 25 minutes, else the places' likely way, then the rider's
+`Getting there` setting, then a walk. Until the rider picks a way themselves,
+choosing a place that way has no time for moves the row to the place's likely way.
 
 The minutes from 5 to 90 show only under `Custom time`, and for a chosen place
 that has no estimate. They are headed `How long from Home to the ferry?`, or `How

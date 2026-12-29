@@ -27,6 +27,7 @@ struct LeavingFromSheet: View {
                 if let terminal = model.state?.from {
                     PinScreen(leg: .to, terminal: terminal, way: way == .other ? nil : way) { place, mode in
                         model.save(place)
+                        picked = mode
                         choose(place, by: mode)
                         pinning = false
                     }
@@ -118,7 +119,12 @@ struct LeavingFromSheet: View {
                 .accessibilityIdentifier("ends-here")
             }
             ForEach(model.ends.places) { place in
-                PlaceRow(place: place, detail: time(place), selected: placeId == place.id) { choose(place, by: way) }
+                PlaceRow(place: place, detail: time(place), selected: placeId == place.id) {
+                    guard let id = model.state?.from.id else { return }
+                    // Asked for or in use, their own minutes stay on top; another way follows the place.
+                    if way == .other { picked = way }
+                    choose(place, by: model.way(way, picked: picked != nil, for: place, id, .to))
+                }
             }
             PinRow(places: model.ends) { pinning = true }
         } header: {
@@ -137,7 +143,6 @@ struct LeavingFromSheet: View {
 
     private func choose(_ place: SavedPlace, by way: GettingThere) {
         guard let from = model.state?.from.id else { return }
-        picked = way
         var choice = model.choice(place, by: way, from, .to)
         // The minutes kept for a place are found again when its way has none.
         if choice.mode != .other { choice.minutes = nil }
@@ -206,6 +211,7 @@ struct ArriveBySheet: View {
                 if let terminal = model.state?.to {
                     PinScreen(leg: .after, terminal: terminal, way: way == .other ? nil : way) { place, mode in
                         model.save(place)
+                        picked = mode
                         choose(place, by: mode)
                         pinning = false
                     }
@@ -303,7 +309,12 @@ struct ArriveBySheet: View {
     private func going(_ end: ToEnd) -> some View {
         Section {
             ForEach(model.ends.places) { place in
-                PlaceRow(place: place, detail: time(place, end), selected: chosen?.place == place.id) { choose(place, by: way) }
+                PlaceRow(place: place, detail: time(place, end), selected: chosen?.place == place.id) {
+                    guard let id = model.state?.to.id else { return }
+                    // Asked for or in use, their own minutes stay on top; another way follows the place.
+                    if way == .other { picked = way }
+                    choose(place, by: model.way(way, picked: picked != nil, for: place, id, .after))
+                }
             }
             if let usual {
                 EndChoiceRow(
@@ -332,7 +343,6 @@ struct ArriveBySheet: View {
 
     private func choose(_ place: SavedPlace, by way: GettingThere) {
         guard let to = model.state?.to.id else { return }
-        picked = way
         var next = model.choice(place, by: way, to, .after)
         // Minutes picked in this draft count before the saved ones.
         if chosen?.place == place.id, let drafted = chosen?.minutes { next.minutes = drafted }

@@ -111,11 +111,29 @@ data class EndsSheetUi(
     ): GettingThere =
         likelyMode(place, terminal(leg), leg, set.tableAt(terminal(leg)), pace).takeUnless { it == GettingThere.Other } ?: GettingThere.Walk
 
-    /** The way a sheet opens with when no place, location or minutes are in use: the likely one for a saved place. */
-    fun likely(leg: PlaceLeg): GettingThere? =
-        set.ends.places
-            .firstOrNull()
-            ?.let { likely(it, leg) }
+    /**
+     * The way a sheet opens with when no place, location or minutes are in
+     * use: a walk where a saved place is a short one, else their likely way.
+     */
+    fun likely(leg: PlaceLeg): GettingThere? {
+        val ways =
+            set.ends.places
+                .map { likelyMode(it, terminal(leg), leg, set.tableAt(terminal(leg)), pace) }
+                .filter { it != GettingThere.Other }
+        return ways.find { it == GettingThere.Walk } ?: ways.firstOrNull()
+    }
+
+    /** The way for a place the rider chooses: one they didn't pick themselves gives way where it has no time. */
+    fun wayFor(
+        place: SavedPlace,
+        way: GettingThere,
+        picked: Boolean,
+        leg: PlaceLeg,
+    ): GettingThere {
+        if (picked || way == GettingThere.Other) return way
+        val time = placeTime(PlaceChoice(place.id, way), place, terminal(leg), leg, set.tableAt(terminal(leg)), pace)
+        return if (time.minutes == null) likely(place, leg) else way
+    }
 
     /** A place by the [way] at the top; under `Custom time`, by the rider's minutes for it, else its likely way. */
     fun by(
@@ -201,7 +219,6 @@ internal fun LeavingFromContent(
         place: SavedPlace,
         by: GettingThere,
     ) {
-        picked = by
         val choice = ui.by(by, place, PlaceLeg.To)
         // The minutes kept for a place are found again when its way has none.
         actions.onLeave(FromChoice.Place(if (choice.mode == GettingThere.Other) choice else choice.copy(minutes = null)))
@@ -261,7 +278,11 @@ internal fun LeavingFromContent(
                 )
                 if (places.isNotEmpty()) RowRule()
             }
-            Places(ui, PlaceLeg.To, way, chosen?.place?.id, chosen?.let { it.minutes to it.mode }, actions.onRemove) { choose(it, way) }
+            Places(ui, PlaceLeg.To, way, chosen?.place?.id, chosen?.let { it.minutes to it.mode }, actions.onRemove) {
+                // Asked for or in use, their own minutes stay on top; another way follows the place.
+                if (way == GettingThere.Other) picked = way
+                choose(it, ui.wayFor(it, way, picked != null, PlaceLeg.To))
+            }
             PinRow(ui, divided = ui.canLocate || places.isNotEmpty()) { pinning = true }
         }
     }
@@ -271,6 +292,7 @@ internal fun LeavingFromContent(
             way.takeUnless { it == GettingThere.Other },
             { place, mode ->
                 actions.onSave(place)
+                picked = mode
                 choose(place, mode)
                 pinning = false
             },
@@ -350,7 +372,6 @@ internal fun ArriveByContent(
         place: SavedPlace,
         by: GettingThere,
     ) {
-        picked = by
         val next = ui.by(by, place, PlaceLeg.After)
         // Minutes picked in this draft count before the saved ones.
         val drafted = (choice as? ToChoice.Place)?.choice?.takeIf { it.place == place.id }?.minutes
@@ -410,7 +431,11 @@ internal fun ArriveByContent(
         }
         Header(tr(lang, "ends.whereTo"))
         Card {
-            Places(ui, PlaceLeg.After, way, chosen?.place?.id, chosen?.let { it.found to it.mode }, actions.onRemove) { choose(it, way) }
+            Places(ui, PlaceLeg.After, way, chosen?.place?.id, chosen?.let { it.found to it.mode }, actions.onRemove) {
+                // Asked for or in use, their own minutes stay on top; another way follows the place.
+                if (way == GettingThere.Other) picked = way
+                choose(it, ui.wayFor(it, way, picked != null, PlaceLeg.After))
+            }
             if (ui.set.ends.places
                     .isNotEmpty()
             ) {
@@ -439,6 +464,7 @@ internal fun ArriveByContent(
             way.takeUnless { it == GettingThere.Other },
             { place, mode ->
                 actions.onSave(place)
+                picked = mode
                 choose(place, mode)
                 pinning = false
             },

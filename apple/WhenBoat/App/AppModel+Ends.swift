@@ -220,8 +220,20 @@ extension AppModel {
         return PlaceChoice(place: place.id, mode: likelyWay(place, terminal, leg))
     }
 
-    /// The way a sheet opens with when nothing says one: the likely one for the first saved place.
-    func likelyWay(_ terminal: String, _ leg: PlaceLeg) -> GettingThere? { ends.places.first.map { likelyWay($0, terminal, leg) } }
+    /// The way a sheet opens with when nothing says one: a walk where a saved place is a short one, else their likely way.
+    func likelyWay(_ terminal: String, _ leg: PlaceLeg) -> GettingThere? {
+        let ways = ends.places.map { likelyMode($0, terminal, leg) }.filter { $0 != .other }
+        return ways.contains(.walk) ? .walk : ways.first
+    }
+
+    /// The way for a place the rider chooses: one they didn't pick themselves gives way where it has no time.
+    func way(_ way: GettingThere, picked: Bool, for place: SavedPlace, _ terminal: String, _ leg: PlaceLeg) -> GettingThere {
+        guard !picked, way != .other else { return way }
+        let time = TripEnds.minutes(
+            PlaceChoice(place: place.id, mode: way), place, terminal: terminal, leg: leg, table: placesTable(at: terminal),
+            pace: settings.pace)
+        return time.minutes == nil ? likelyWay(place, terminal, leg) : way
+    }
 
     private func likelyWay(_ place: SavedPlace, _ terminal: String, _ leg: PlaceLeg) -> GettingThere {
         let way = likelyMode(place, terminal, leg)

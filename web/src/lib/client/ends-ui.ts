@@ -126,6 +126,8 @@ export function createEnds(deps: EndsDeps) {
   const ctx = (v: EndsView) => deps.ctx(v.route);
   /** The way picked at the top of each sheet: every place's time and words follow it. */
   const ways: Record<Side, Way> = { from: "walk", by: "walk" };
+  /** The rider picked it. Until then it gives way where it has no time for the place they choose. */
+  const picked: Record<Side, boolean> = { from: false, by: false };
 
   // ---------- what the rider changes ----------
   /** The end the sheet changes, as a place with a mode, or null. */
@@ -147,9 +149,13 @@ export function createEnds(deps: EndsDeps) {
   }
   function choosePlace(side: Side, p: Place) {
     if (!view) return;
+    const terminal = terminalOf(side, view);
+    const way = ways[side];
+    if (!picked[side] && way !== "other" && timeOf(p, terminal, way, legOf(side), ctx(view)) === null)
+      ways[side] = firstMode(p, terminal, legOf(side), ctx(view));
     setPlace(side, endBy(side, p, view));
   }
-  /** The way a sheet opens with: the one in use, else the likely one for a saved place, else the rider's setting. */
+  /** The way a sheet opens with: the one in use, else a walk where a saved place is a short one, else their likely way, else the rider's setting. */
   function firstWay(side: Side, v: EndsView): Way {
     const terminal = terminalOf(side, v);
     const end = placeEnd(side);
@@ -157,8 +163,12 @@ export function createEnds(deps: EndsDeps) {
     if (side === "from" ? v.from.kind === "minutes" : typeof v.to.choice === "object") return "other";
     const usual = PLACE_MODES.find((m) => m === deps.way(v.route.from));
     if (side === "from" && v.from.kind === "here") return usual ?? "walk";
-    const [place] = deps.ends().places;
-    if (place) return firstMode(place, terminal, legOf(side), ctx(v));
+    const likely = deps.ends().places.flatMap((p) => {
+      const mode = firstMode(p, terminal, legOf(side), ctx(v));
+      return timeOf(p, terminal, mode, legOf(side), ctx(v)) === null ? [] : [mode];
+    });
+    const way = likely.find((m) => m === "walk") ?? likely[0];
+    if (way) return way;
     return side === "from" ? (usual ?? "walk") : "walk";
   }
   /** A place by the way at the top; under `other`, by the rider's minutes for it, else its likely way. */
@@ -172,6 +182,7 @@ export function createEnds(deps: EndsDeps) {
   function chooseWay(side: Side, way: Way) {
     if (!view) return;
     ways[side] = way;
+    picked[side] = true;
     const end = placeEnd(side);
     // Their own minutes take over once they pick some.
     if (way === "other") drawSheet(side, view);
@@ -432,11 +443,12 @@ export function createEnds(deps: EndsDeps) {
     // The table may still be on its way: the sheet's minutes follow it.
     void deps.table().then((table) => {
       if (!table || !view || !sheets[side].open) return;
-      if (ways[side] === opened) ways[side] = firstWay(side, view);
+      if (!picked[side] && ways[side] === opened) ways[side] = firstWay(side, view);
       drawSheet(side, view);
     });
     const opened = firstWay(side, view);
     ways[side] = opened;
+    picked[side] = false;
     if (side === "by" && $("by-end").hidden) setTime(firstTime(deps.now()));
     drawSheet(side, view);
     sheets[side].showModal();
@@ -586,6 +598,7 @@ export function createEnds(deps: EndsDeps) {
     };
     const mode = pin.mode ?? firstMode(place, terminal, legOf(side), ctx(view));
     ways[side] = mode;
+    picked[side] = true;
     // A second pin with the same name moves the place.
     const same = place.name ? deps.ends().places.find((p) => p.name === place.name) : undefined;
     const kept = same ? { ...place, id: same.id } : place;
