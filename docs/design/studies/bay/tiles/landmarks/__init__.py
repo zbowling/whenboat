@@ -15,14 +15,19 @@ class Landmark:
         self.name, self.code = name, importlib.import_module(f"landmarks.{name}")
         self.x, self.y = (float(v) for v in f.table(*self.code.PLACE))
         self.turn = getattr(self.code, "TURN", 0)
-        q = affinity.rotate(sh.Polygon(self.code.SITE), self.turn, origin=(0, 0))
-        self.site = affinity.translate(q, self.x, self.y)
+        self.site = self.place(self.code.SITE)
+        # Where the model has a ground of its own, lower than the land around it.
+        self.hole = self.place(self.code.OWN_GROUND) if hasattr(self.code, "OWN_GROUND") else None
+
+    def place(self, ring):
+        return affinity.translate(affinity.rotate(sh.Polygon(ring), self.turn, origin=(0, 0)), self.x, self.y)
 
     def draw(self, mesh, height, plain):
         """`height` is the table's height of the ground at a place."""
         ring = np.asarray(sh.segmentize(self.site.exterior, 5).coords)
         foot = float(np.min(height(*ring.T)))
-        self.code.draw(Model(mesh, self.x, self.y, foot, self.turn), plain)
+        drape = height if getattr(self.code, "DRAPE", False) else None
+        self.code.draw(Model(mesh, self.x, self.y, foot, self.turn, drape), plain)
 
 
 only = None  # the names to load, or all of them

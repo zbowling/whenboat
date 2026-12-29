@@ -28,6 +28,8 @@ ground at the site. Corners run counterclockwise seen from outside; a face the o
 
 - `plain` is the model from afar: at most 900 triangles, only the big shapes. Close up, at most 9,000, and most
   buildings need fewer than 3,000.
+- A place whose floor lies as low as the street, such as a skate park, gives its outline in `OWN_GROUND`: the ground is cut out there, and the model
+  draws all of it. `DRAPE = True` makes a flat model follow the ground instead.
 - Everything stays inside `SITE`, which is also where the generated buildings and trees make way. Widen it if the scan shows the
   building does.
 - Give walls depth where it is seen: a cornice, a porch, buttresses, a stepped top. Paint the rest with `panel`.

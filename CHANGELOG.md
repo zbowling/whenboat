@@ -25,8 +25,9 @@ shipped alongside.
   Harbor Bay. Small homes under tall trees keep their own height.
 - On the web's 3D map, San Francisco from the Marina to the Castro, the
   Mission and Bernal Heights, Treasure Island, Yerba
-  Buena, Alameda, Oakland's side of the Bay with its airport, Bay Farm and
-  San Leandro's shore have their real buildings, streets, trees and hills, drawn
+  Buena, Alameda, Oakland's side of the Bay with its airport, Bay Farm,
+  San Leandro's shore, and Emeryville and Berkeley to Richmond, up to the
+  ridge, have their real buildings, streets, trees and hills, drawn
   from laser scans, with windows by day. They sharpen as you zoom in. City
   Hall, Grace Cathedral, Ghirardelli Square, Pier 39, Alameda Theatre and a
   dozen other places people know have models of their own, and so do the

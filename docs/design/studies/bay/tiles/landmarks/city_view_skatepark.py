@@ -1,6 +1,6 @@
 """Alameda's City View Skatepark: a deep square bowl beside a half-round one, a long curved wall, a pyramid with two rails, banks and
-low walls, and a white shelter. The skating floor is level with the street and the decks are raised around it, so the bowls need no
-hole in the ground. Shapes and heights are from the laser scan. x is east and y is north."""
+low walls, and a white shelter. The skating floor is level with the street and the decks are raised around it. The lawn is cut out
+under it all. Shapes and heights are from the laser scan. x is east and y is north."""
 import math
 import numpy as np, shapely as sh
 import frame as f
@@ -9,7 +9,8 @@ PLACE = (-122.30705, 37.78937)
 TURN = 0
 SITE = [(-17.8, -9), (-16.5, -14.5), (-13.8, -18.5), (-12.6, -23), (18.5, -23), (23.4, -18.5), (23.4, 22), (19.4, 27.5), (11, 32.5), (-15, 32.5), (-17.8, 28)]
 
-RAISE = 1.45  # over the lawn the map draws here
+# The lawn is cut out under the park, up to the foot of its banks.
+OWN_GROUND = [(-12, -22.3), (19.7, -22.3), (22.9, -18.4), (22.9, 21.6), (19.4, 22.4), (18.5, 26.7), (10.8, 31.8), (-14.8, 31.8), (-17.2, 27.6), (-17.2, -8.9), (-16, -14.1), (-13.2, -17.7)]
 FLOOR, BOWL, DECK = .2, .05, 1.6  # the main floor, the square bowl's floor, and the decks
 CEMENT, PALE, PATCH, BLUE, SMOOTH = "cdc8b9", "dcd8cb", "eceae3", "a9bccb", "c3beae"
 COPING, KERB, EARTH, STRAW, POST, SEAT = "5a6470", "e2dfd6", "c8ab84", "d8d3a4", "f0eeea", "3d6ea3"
@@ -150,12 +151,12 @@ def thicket(m, plain):
 
 
 def draw(m, plain):
-    m.foot += RAISE * f.TALL / f.SCALE
     walls, rim = (WALLS, POOL) if plain else ([smooth(q) for q in WALLS], smooth(POOL, True))
     pool = curved(m, rim, 1.6, BOWL, plain, True, {2: PATCH, 3: PATCH, 8: BLUE, 9: BLUE, 12: BLUE, 13: "8fbf9f", 14: PATCH})
     tread(m, sh.Polygon(pool), BOWL, CEMENT)
     paved = sh.Polygon([(-12, -17.6), (-12, -22.6), (19.9, -22.6), (23.2, -18.5), (23.2, 21.8), (18.2, 22.2), (18.2, 20), (4, 20), (1.8, 14), (-1, 11), (-10.4, 11), (-10.4, 5), (-8, 4), (-8, -5), (-12, -5)])
     under = sh.Polygon([q[:2] for q in rim])
+    tread(m, sh.Polygon(OWN_GROUND).buffer(.2, join_style="mitre").difference(sh.Polygon(pool)), 0, CEMENT)  # nothing shows through below
     m.prism(paved.difference(under), -1.6, FLOOR, CEMENT)
     for line, colors in zip(walls, ({4: PATCH, 5: BLUE, 11: PATCH, 12: PATCH, 17: PATCH, 18: PATCH, 21: BLUE, 22: BLUE}, {}, {1: PATCH, 2: PATCH, 3: PATCH})):
         curved(m, line, 1.7 if line is not walls[1] else 1.2, FLOOR, plain, colors=colors)
