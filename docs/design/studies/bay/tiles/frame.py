@@ -88,7 +88,8 @@ AREAS = {
 # Land that is level, whatever heaps of earth stood on it the day it was scanned, on the table: west, south, east, north.
 # Treasure Island, Alameda Point's old airfield, and the airport's south field inside its dike.
 LEVEL = [(-.0720, -.2325, -.0150, -.1600), (.0300, -.3570, .0990, -.2950), (.2400, -.6000, .3400, -.5150),
-         (.1630, -.3083, .1726, -.3020)]  # Alameda Landing's building site
+         (.1630, -.3083, .1726, -.3020),   # Alameda Landing's building site
+         (.0925, -.2420, .1080, -.2330)]  # a warehouse at the Port of Oakland that is newer than the scan
 # Where the scan has a factory that is gone from the map since, whose roofs would be trees: west, south, east, north.
 GONE = [(.2950, -.3745, .3010, -.3630)]  # beside the Fruitvale bridge
 # The inland sides of the tiles, where their ground eases down or up to the map's own, in real metres. make.py finds them.
@@ -326,7 +327,7 @@ KEEP = [
 
 # The port's berths whose cranes and containers models.py draws, by their quay and how far they reach inland, and the cranes of
 # coast.py by themselves.
-QUAYS = [((.0609, -.2820), (.0987, -.2943), .0105), ((.1028, -.2937), (.1232, -.2960), .0059), ((.1232, -.2960), (.1330, -.2954), .0072)]
+QUAYS = [((.0609, -.2820), (.0987, -.2943), .0105), ((.1028, -.2931), (.1232, -.2954), .0053), ((.1232, -.2954), (.1330, -.2948), .0066)]
 CRANES = [(.0331, -.2505), (.0189, -.2602), (.0827, -.2281), (.0895, -.2195), (.0647, -.2475), (.0776, -.2345), (.0546, -.2462),
           (.0268, -.2547), (.1520, -.2933), (.1583, -.2936), (.1615, -.2937)]
 

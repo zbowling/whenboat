@@ -149,6 +149,8 @@ folder if it is here, and from `/tiles/` if not.
   too many slanted sides, stays as mapped.
 - **Streets**: pieces with one name join into one line, which may move 1.8 m to be straight. Its width is the one
   most of its length has. Bends are rounded.
+- **Marshes**: OpenStreetMap's wetland is green, and its mudflats are not. **Raised tracks** (BART's) stand on
+  piers like a highway, 4.8 m wide for each track.
 
 ## On the web
 

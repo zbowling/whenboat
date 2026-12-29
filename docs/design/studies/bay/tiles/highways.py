@@ -39,6 +39,8 @@ class Highways:
             n = max(2, math.ceil(line.length / STEP) + 1)
             at = np.array([line.interpolate(t, normalized=True).coords[0] for t in np.linspace(0, 1, n)])
             wide = lanes * 3.65 + (2.6 if fast else 4.5)
+            if "railway" in tags:
+                lanes, wide = 1, 4.8
             if tags["highway"] in ("footway", "cycleway", "path", "service"):
                 lanes, wide = 1, 5 if tags["highway"] == "service" else 3.4
             self.ways.append(dict(line=line, at=at, lanes=lanes, fast=fast, wide=wide,

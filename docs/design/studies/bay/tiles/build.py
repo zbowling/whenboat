@@ -357,6 +357,8 @@ class Area:
             t = x["tags"]
             if "building" in t or "building:part" in t or len(x.get("geometry", ())) < 2:
                 continue
+            if t.get("railway") == "subway":
+                t = {**t, "highway": "busway"}  # a raised track is drawn like a bus ramp
             p = np.stack(f.table(*np.array([[g["lon"], g["lat"]] for g in x["geometry"]]).T), 1)
             line = sh.LineString(p)
             closed = len(p) > 3 and np.allclose(p[0], p[-1])
@@ -403,7 +405,7 @@ class Area:
                 self.crossings.append(line)
             elif kind in ("cycleway", "path") and t.get("surface") != "sand":
                 self.trails.append(line)
-            elif closed and ("leisure" in t or t.get("landuse")) and t.get("leisure") not in ("marina", "swimming_pool", "fitness_station"):
+            elif closed and ("leisure" in t or t.get("landuse") or t.get("natural") == "wetland") and t.get("leisure") not in ("marina", "swimming_pool", "fitness_station"):
                 self.parks.append(sh.make_valid(sh.Polygon(p)))
         if area == "ti":
             # A ramp may be mapped in several pieces.
