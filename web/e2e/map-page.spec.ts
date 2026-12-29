@@ -75,3 +75,14 @@ test("a twist of two fingers turns the map with them", async ({ page }) => {
   await twoFingers(page, (t) => ({ x, y, reach: 90, angle: 0.2 + 1.4 * t }));
   await expect.poll(async () => (await names()) === before).toBe(false);
 });
+
+test("the trial with a camera that flies draws the Bay", async ({ page }) => {
+  const problems: string[] = [];
+  page.on("pageerror", (e) => problems.push(e.message));
+  await page.goto("/map/try");
+  const map = page.getByRole("img", { name: "3D map of San Francisco Bay" });
+  await expect(map).toBeVisible({ timeout: 25_000 });
+  await expect(page.locator("#bay-status")).toBeHidden();
+  await expect(page.locator(".bay-speed")).toContainText("fps");
+  expect(problems).toEqual([]);
+});

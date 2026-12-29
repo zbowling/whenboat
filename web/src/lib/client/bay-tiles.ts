@@ -30,7 +30,7 @@ const CLOSE_AT = "/tiles";
 /** Close models have a hash of what's in them in their names, so that one can be kept for good. */
 const hashes: Record<string, string> = closes;
 
-const urlOf = (name: string) => {
+export const urlOf = (name: string) => {
   const hash = hashes[name];
   const file = hash ? `${name}.${hash}.glb` : `${name}.glb`;
   return urls[`../../../brand/bay/tiles/${file}`] ?? (hash ? `${CLOSE_AT}/${file}` : undefined);

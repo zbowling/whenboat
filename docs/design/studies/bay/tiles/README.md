@@ -166,6 +166,12 @@ A phone or tablet (`LIGHT`, any touch screen) gets less: blocks to 6 m, at most 
 48 far tiles kept, and a shadow map half as wide. Its shadows wait until the fingers lift, and it is
 drawn at most once per screen frame.
 
+`/map/try` is a trial with a camera that flies. [3D Tiles Renderer](https://github.com/NASA-AMMOS/3DTilesRendererJS) picks
+from the same files, arranged as a tree in [`bay-tree.ts`](../../../../../web/src/lib/client/bay-tree.ts): a block, its far
+tiles, four quarters cut from each near one as it loads, and the close models. Each level has an error in metres, and a
+finer one comes in when that error is larger than 4 pixels on the screen, or 6 on a touch screen. `?at=x,z,metres,tilt,turn`
+opens it on a place.
+
 The map is drawn again after every six tiles, or the last one. The camera draws only as deep as its view
 (`deepen` in [`bay-shade.ts`](../../../../../web/src/lib/client/bay-shade.ts)), so that a lane line and
 the street under it don't flicker.

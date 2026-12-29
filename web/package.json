@@ -85,6 +85,7 @@
     "workerd@1.20261201.1": true
   },
   "dependencies": {
+    "3d-tiles-renderer": "0.5.5",
     "maplibre-gl": "6.23.0",
     "pmtiles": "4.5.0",
     "three": "0.187.0"
