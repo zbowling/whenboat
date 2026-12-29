@@ -23,6 +23,7 @@ class Facts:
         def ring(r):
             return np.stack(f.table(*np.array(r).T), 1)
         self.buildings = [(sh.make_valid(sh.Polygon(ring(b["rings"][0]))), b["tags"]) for b in found["buildings"] if len(b["rings"][0]) > 3]
+        self.ways = [b.get("way", 0) for b in found["buildings"] if len(b["rings"][0]) > 3]
         self.tree = sh.STRtree([q for q, _ in self.buildings])
         self.points = [(p, sh.Point(*f.table(x, y))) for p, x, y in found["points"]]
         self.spots = sh.STRtree([q for _, q in self.points])

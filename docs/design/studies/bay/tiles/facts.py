@@ -29,7 +29,7 @@ def read(path, west, south, east, north, out):
             for r in o.outer_rings():
                 rings = [[(p.lon, p.lat) for p in q] for q in (r, *o.inner_rings(r))]
                 if here(rings[0][0]):
-                    out["buildings" if building else "parking"].append(dict(tags=dict(t), rings=rings))
+                    out["buildings" if building else "parking"].append(dict(tags=dict(t), rings=rings, way=o.orig_id() if o.from_way() else 0))
 
 
 def main(data):

@@ -139,8 +139,75 @@ def mapped(tags):
             pass
 
 
-def newer(b, q, n, grid, tall):
-    """A building the scan missed, or caught half built, at its mapped height."""
+def guess(tags, area):
+    """The height of a new building that is mapped without one, from its kind and size."""
+    kind = tags.get("building")
+    if kind in ("roof", "greenhouse", "bunker", "ship", "construction") or area < 45 or "abandoned" in tags:
+        return None
+    if tags.get("man_made") == "storage_tank":
+        return 4.
+    if kind in ("apartments", "terrace", "residential", "condominium"):
+        return 10.8
+    if kind in ("school", "retail", "commercial"):
+        return 7.
+    if area < 100:
+        return 4.2
+    return 6.4 if area < 170 or kind in ("detached", "house") else 9.6 if area < 900 else 11.
+
+
+def gable(b):
+    """A small new building with a pitched roof along it, when its outline is a rectangle."""
+    q = b["outline"]
+    p = np.asarray(q.minimum_rotated_rectangle.exterior.coords)[:-1]
+    d = np.hypot(*(np.roll(p, -1, 0) - p).T)
+    if q.area > 170 or q.area < .88 * d[0] * d[1] or min(d[:2]) < 5:
+        return b
+    k = int(d[1] > d[0])
+    (x, y), (u, v) = p.mean(0), (p[(k + 1) % 4] - p[k]) / d[k]
+    long, wide = d[k] / 2, d[1 - k] / 2
+    rise = min(2.4, .55 * wide)
+    return dict(b, kind="y", box=(x - long, y - wide, x + long, y + wide), middle=(x, y), turn=math.atan2(v, u), eaves=b["top"] - rise, rise=rise,
+                roof=SLATE[b["seed"] % 3])
+
+
+PALE = "ecebe5", "d9d8d2", "c4c8cc", "e3ded3"
+SLATE = "8d9296", "9a9994", "85898c"
+PANEL = "3c4a60"
+
+
+def light(b):
+    """A building in a new neighborhood, in its colors."""
+    b = dict(b, side=PALE[b["seed"] % 4])
+    if b["kind"] == "flat":
+        return dict(b, parts=[(q, low, high, color if color == PANEL else "f3f2ec") for q, low, high, color in b["parts"]])
+    return dict(b, roof=SLATE[b["seed"] % 3])
+
+
+def solar(b):
+    """A new row of homes: light walls, a white roof, and each home's panels on it."""
+    q = b["outline"]
+    p = np.asarray(q.minimum_rotated_rectangle.exterior.coords)[:-1]
+    d = np.hypot(*(np.roll(p, -1, 0) - p).T)
+    k = int(d[1] > d[0])
+    long, wide = d[k], d[1 - k]
+    if not 14 < long < 80 or not 8 < wide < 26 or q.area < .8 * long * wide:
+        return b
+    u = (p[(k + 1) % 4] - p[k]) / long
+    v = np.array([-u[1], u[0]])
+    homes = round(long / 7)
+    out = []
+    for i in range(homes):
+        at = p.mean(0) + u * long * ((i + .5) / homes - .5) + v * wide * (.14 if i in (0, homes - 1) else -.08)
+        out.append((sh.Polygon([at + a * u * 1.9 + c * v * 1.6 for a, c in ((-1, -1), (1, -1), (1, 1), (-1, 1))]), b["top"], b["top"] + .3, PANEL))
+    area, low, high, _ = b["parts"][0]
+    return dict(b, parts=[(area, low, high, "f3f2ec"), *out], side=PALE[b["seed"] % 4])
+
+
+def newer(b, q, n, grid, tall, new=None):
+    """A building the scan missed, or caught half built, at its mapped height, or at the `new` one's where the ground was bare."""
+    if new and not tall and (not b or b["top"] < (.6 * new[0] if new[1] else 3) or b.get("unseen")):
+        out = newer(None, q, n, grid, new[0])
+        return gable(out) if 4 < new[0] < 10 else solar(out) if new[0] < 15 else out
     if tall and b and b["kind"] != "flat" and b["top"] < .5 * tall:
         b = None  # a heap of earth
     if not tall or (b and not b.get("unseen") and (b["kind"] != "flat" or tall < 1.4 * b["top"] + 4)):
@@ -216,10 +283,20 @@ class Area:
                         self.tall[len(self.homes)] = mapped(tags)
                     self.homes.append((q, len(self.homes)))
         # Built after the scan too, and mapped without a height.
+        self.new = {}
+        absent = sh.multipoints(np.array(f.NONE, "f8"))
         for q, n in self.homes:
-            for *spot, tall in f.NEW:
-                if n not in self.tall and sh.box(*spot).contains(q.centroid):
-                    self.tall[n] = tall
+            if n in self.tall:
+                continue
+            q = q.buffer(0)
+            k = max(self.told.tree.query(q, "intersects"), key=lambda k: self.told.buildings[k][0].intersection(q).area, default=None)
+            if k is None or self.told.ways[k] < f.DRAWN[area] or self.told.buildings[k][0].intersection(q).area < .5 * q.area:
+                continue
+            spot = q.centroid
+            seen = next((h for *spots, h in f.NEW if sh.box(*spots).contains(spot)), None)
+            tall = seen or guess(self.told.buildings[k][1], q.area)
+            if tall and spot.distance(absent) > 8:
+                self.new[n] = tall, bool(seen)
         self.homes = [h for h in self.homes if self.near.contains(h[0].centroid) and not self.keep.contains(h[0].centroid)
                       and self.way.intersection(h[0]).area < .3 * h[0].area]
         self.marks = [k for k in landmarks.load() if k.site.intersects(box)]
@@ -403,7 +480,8 @@ def tile(world, high, cache, out, area, i, j):
         return z
     homes = [world.homes[k] for k in world.home_tree.query(square)]
     homes = [h for h in homes if square.contains(h[0].centroid)]
-    found = [b for b in (newer(buildings.build(q, buildings.seed(q), grid, world.street(q)), q, n, grid, world.tall.get(n)) for q, n in homes) if b]
+    found = [b for b in (newer(buildings.build(q, buildings.seed(q), grid, world.street(q), world.tall.get(n)), q, n, grid, world.tall.get(n), world.new.get(n)) for q, n in homes) if b]
+    found = [light(b) if any(sh.box(*k).contains(b["outline"].centroid) for k in f.LIGHT) else b for b in found]
     if hill:
         # The bridge itself is in the scan above the end of the island, and a wall is no house.
         found = [yerba.white(b) for b in found if not yerba.TIP.contains(b["outline"].centroid) and b["outline"].area > b["outline"].length]

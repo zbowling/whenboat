@@ -83,6 +83,10 @@ tile with one of the two loses half of the buildings on the line. Where they all
 more than a fifth of a building was not scanned, or most of its roof is missing, `buildings.py` draws its whole mapped outline with a flat roof.
 
 A building that went up after the scan gets the height people mapped for it, when there is one (`newer` in `build.py`).
+Without one, OpenStreetMap's own number for an outline tells its age: where the scan has bare ground and the number is from after the scan
+(`DRAWN` in `frame.py`), the building is new. Its height comes from `NEW`, which holds floors counted in aerial photos, or from its kind and
+size (`guess`). `facts.py` writes the numbers, so run it again after changing areas. `LIGHT` names whole new neighborhoods, which get light
+walls and white or gray roofs.
 
 Marina docks, the boats at them and the ship at Pier 35 (`SHIPS`) also stay as `bay.glb` has them.
 
@@ -103,7 +107,10 @@ The west span's towers, trusses and middle anchorage have the sizes of the 1930s
 concrete block on the hill (`BLOCK` in `frame.py`), where the model begins. In Oakland the model follows
 the mapped roads at the scan's heights (`LOW` in `bridge.py`) down to the highway on the ground, and `highways.py` leaves
 those two roads out. The scan reads the deck over a building as
-its roof, so a roof under a bridge or raised highway goes on from the part the scan does see.
+its roof, so a roof under a bridge or raised highway goes on from the part the scan does see. It reads a tall tree over a home the same way.
+A roof is straight and a treetop is not, so where the high part of a small building is rough, `under_trees` in
+`buildings.py` takes the height of the roof that shows between the leaves, or of two floors when too little shows.
+A mapped height close to the scan's keeps a tower.
 
 ## From close by
 
