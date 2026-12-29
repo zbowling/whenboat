@@ -44,12 +44,13 @@ export function twoFingers(controls: OrbitControls, carry: (dx: number, dy: numb
     const at = (k: 0 | 1) => new Vector2().copy(inside._pointerPositions[inside._pointers[k]] ?? new Vector2());
     return [at(0), at(1)];
   };
+  /** Where the fingers were when the map last moved, and where they were at their latest event. */
   let from: Pair;
-  let last: Pair;
+  let seen: Pair;
   let doing: "tilt" | "turn" | null = null;
   const moved = new Set<number>();
   inside._handleTouchStartDollyRotate = () => {
-    from = last = fingers();
+    from = seen = fingers();
     doing = null;
     moved.clear();
   };
@@ -58,21 +59,21 @@ export function twoFingers(controls: OrbitControls, carry: (dx: number, dy: numb
     if (!doing) {
       // Each finger's move is an event of its own. Judge both together, once one of them comes round again.
       if (moved.has(pointerId)) {
-        doing = gesture(from, last);
+        doing = gesture(from, seen);
         moved.clear();
       }
       moved.add(pointerId);
-      last = now;
-      return;
+      seen = now;
+      if (!doing) return;
     }
-    const shift = middle(now).sub(middle(last));
+    const shift = middle(now).sub(middle(from));
     if (doing === "tilt") {
       inside._rotateUp((2 * Math.PI * shift.y) / (canvas?.clientHeight ?? 1));
     } else {
-      inside._rotateLeft(-twist(last, now));
-      inside._dollyOut(apart(now) / apart(last));
+      inside._rotateLeft(-twist(from, now));
+      inside._dollyOut(apart(now) / apart(from));
       carry(shift.x, shift.y);
     }
-    last = now;
+    from = now;
   };
 }
