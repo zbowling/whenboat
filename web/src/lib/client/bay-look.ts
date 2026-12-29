@@ -132,12 +132,15 @@ out vec3 at, facing, albedo, sunlit;
 flat out float glowing;
 /** A number of its own for each paint, which tells buildings apart. */
 flat out float house;
+#include <morphtarget_pars_vertex>
 void main() {
+  vec3 transformed = position;
+#include <morphtarget_vertex>
   mat4 place = modelMatrix;
 #ifdef USE_INSTANCING
   place = place * instanceMatrix;
 #endif
-  vec4 p = place * vec4(position, 1);
+  vec4 p = place * vec4(transformed, 1);
   at = p.xyz;
   // Trees are taller than they are wide, so their normals are turned by the inverse.
   mat3 turned = mat3(place);
@@ -373,8 +376,11 @@ void main() {
 /** The view from the sun: only depth. What stands nearer the sun than the view starts still casts its shadow. */
 const SHADOW_VERTEX = `
 uniform vec4 sunX, sunY, sunZ;
+#include <morphtarget_pars_vertex>
 void main() {
-  vec4 p = vec4(position, 1);
+  vec3 transformed = position;
+#include <morphtarget_vertex>
+  vec4 p = vec4(transformed, 1);
 #ifdef USE_INSTANCING
   p = instanceMatrix * p;
 #endif

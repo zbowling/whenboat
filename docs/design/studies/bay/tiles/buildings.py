@@ -185,7 +185,13 @@ def build(outline, seed, grid, street=None):
     at = (o.x + (x - o.x) * c - (y - o.y) * s, o.y + (x - o.x) * s + (y - o.y) * c)
     base = float(grid.ground(*ring.T).min())
     h = grid.sample("solid", *at, 0) - base
-    h = nd.median_filter(h[tuple(nd.distance_transform_edt(~mask, return_distances=False, return_indices=True))], 5)
+    # Under a bridge or a raised highway the scan has the deck, so the roof there goes on from the part it does see.
+    deck = grid.sample("deck", *at, 0) - base
+    over = nd.binary_dilation((deck > 4) & (abs(h - deck) < 4), np.ones((3, 3)), iterations=round(3 / step)) & mask
+    seen = mask & ~over
+    if seen.sum() < .12 * mask.sum():
+        return None
+    h = nd.median_filter(h[tuple(nd.distance_transform_edt(~seen, return_distances=False, return_indices=True))], 5)
     color = grid.color(*at)
     v = h[mask]
     top = float(np.percentile(v, 95))

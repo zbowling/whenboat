@@ -214,9 +214,9 @@ def tile(world, high, cache, out, area, i, j):
     found = [b for b in (buildings.build(q, n, grid, world.street(q)) for q, n in homes) if b]
     ashore = world.land.union(piers).buffer(4)
     sh.prepare(ashore)
-    # The bridge is wider than the real one, and takes the place of the towers beside its approach.
-    lane = sh.LineString(np.array([f.SHORE, f.BRIDGE[0]]) * f.SCALE).buffer(f.BRIDGE_HALF * f.SCALE, cap_style="flat")
-    found = [b for b in found if b["top"] < 40 or not lane.intersects(b["outline"])]
+    # The map has the Bay Bridge's own towers as buildings.
+    span = sh.LineString(np.array(f.BRIDGE) * f.SCALE).buffer(15, cap_style="flat")
+    found = [b for b in found if b["top"] < 40 or not span.contains(b["outline"].centroid)]
     tower = sh.Point(np.array(f.COIT) * f.SCALE).buffer(14)
     found = [b for b in found if ashore.contains(b["outline"].centroid) and not tower.contains(b["outline"].centroid)]
 

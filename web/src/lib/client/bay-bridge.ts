@@ -1,6 +1,6 @@
-// The Bay Bridge is drawn six times as wide as it is and twice as tall, so that it shows from afar. Close in, where the
-// city is at its real size, it takes its own: a road that rises evenly from the highway's height on the hill, with the
-// second road just under it.
+// The Bay Bridge: a model of its own, at its real size close in. Zoomed out it grows bit by bit, so that it stays a few
+// pixels wide, up to the size the map's own model has. It takes that model's place, and moves that one's lamps along.
+// How it is made: docs/design/studies/bay/tiles/bridge.py.
 import { type BufferAttribute, type BufferGeometry, Color, type Group, Mesh, Points } from "three";
 
 /** Its middle, in thousandths of the table's metres, x and z, and its road's height, as `bridges` in models.py has it. */
@@ -23,20 +23,20 @@ const PATH = [
 const ISLAND = 1;
 const HALF = 2.9;
 const DECK = { half: 1.95, low: 3.1, high: 5.4 };
-/** It eases to its full width where it lands in Oakland, whose roads are as wide. */
+/** It keeps its full width where it lands in Oakland, whose roads are as wide. */
 const LANDS = 12;
-/** How much of its width is left close in: 20 m between the trusses. */
-export const SLIM = 0.16;
-/** The road's height at the first pier close in, and how steeply it leaves it, as the laser scan has it. */
+/** How much of the map's width each span has at its real size, and of what stands above the road. */
+const WEST = { slim: 0.16, above: 0.305 };
+const EAST = { slim: 0.44, above: 0.4545 };
+/** The road's real height at the first pier and how steeply it leaves it, as `PIER` and `CLIMB` in bridge.py. */
 export const PIER = 2.03;
 const CLIMB = 0.0366;
-/** How much is left of what stands above the road, and of the way from the lower road's trusses to the upper road. */
-const ABOVE = 0.43;
+/** From the lower road's trusses to the upper road, on the map and really. */
 const LOWER = { was: 1.96, under: 0.35 };
-/** Where the west span's towers and piers stand along it, how far they reach, and how much of their depth is left. */
-const POSTS = [0, 9.26, 31.9, 41.16, 50.43, 73.07, 82.33];
-const REACH = 1.9;
-const DEPTH = 0.4;
+
+/** A CSS pixel's width in the table's metres up to which the bridge has its real size, and from which it has the map's. */
+const REAL = 6 / 36000;
+const LARGE = 30 / 36000;
 
 const legs = PATH.slice(1).map(([x, z, high], i) => {
   const [u, v, from] = PATH[i] ?? [0, 0, 0];
@@ -45,22 +45,27 @@ const legs = PATH.slice(1).map(([x, z, high], i) => {
 });
 const LONG = legs.reduce((sum, { long }) => sum + long, 0);
 
-/** The height a point of the west span has close in, by how far along the span it is. */
+/** How much of the map's size the bridge has: 0 for its real one, 1 for all of it. */
+export function size(pixel: number): number {
+  return Math.min(1, Math.max(0, (pixel - REAL) / (LARGE - REAL)));
+}
+
+/** The real height of a point of the west span, by how far along the span it is. */
 function level(y: number, along: number, long: number): number {
   const road = 3.8;
   const now = PIER + CLIMB * along + (road - PIER - CLIMB * long) * (along / long) ** 2;
   if (y <= 0) return y;
-  if (y > road) return now + (y - road) * ABOVE;
+  if (y > road) return now + (y - road) * WEST.above;
   const low = now - LOWER.under;
   return y > LOWER.was ? low + ((y - LOWER.was) / (road - LOWER.was)) * LOWER.under : (y / LOWER.was) * low;
 }
 
-/** How far a point of the bridge moves to where it is close in. Null when it is no part of it. */
+/** How far a point of the map's bridge is from its real place. Null when it is no part of the bridge. */
 export function toReal(x: number, y: number, z: number): { x: number; y: number; z: number } | null {
   [x, y, z] = [x * 1000, y * 1000, z * 1000];
   // The shore is at 0, and the bridge's foundations reach below it.
   if ((y > -1.1 && y < 0.02) || x < -97 || x > 63 || z < 206 || z > 318) return null;
-  let best: { off: number; leg: number; t: number; on: number; walked: number } | null = null;
+  let best: { off: number; leg: number; on: number; walked: number } | null = null;
   let walked = 0;
   for (const [leg, { x: u, z: v, long, dx, dz }] of legs.entries()) {
     const t = (x - u) * dx + (z - v) * dz;
@@ -68,95 +73,103 @@ export function toReal(x: number, y: number, z: number): { x: number; y: number;
     const off = Math.hypot(x - u - dx * on, z - v - dz * on);
     // The spans reach a little past their ends, into the island.
     const past = leg === ISLAND ? -0.8 : 2;
-    if (off < (best?.off ?? Infinity) && t > -past && t < long + past) best = { off, leg, t, on, walked };
+    if (off < (best?.off ?? Infinity) && t > -past && t < long + past) best = { off, leg, on, walked };
     walked += long;
   }
   const leg = legs[best?.leg ?? -1];
   if (!best || !leg || best.off > HALF) return null;
   if (best.leg === ISLAND && (best.off > DECK.half || y < DECK.low || y > DECK.high)) return null;
-  const share = (1 - SLIM) * Math.min(1, (LONG - best.walked - best.on) / LANDS);
-  const along = best.t;
+  const { slim, above } = best.leg > ISLAND ? EAST : WEST;
+  const share = (1 - slim) * Math.min(1, (LONG - best.walked - best.on) / LANDS);
   const across = (x - leg.x) * -leg.dz + (z - leg.z) * leg.dx;
-  const to = { x: across * share * leg.dz, y: 0, z: across * share * -leg.dx };
-  if (best.leg === 0) {
-    to.y = level(y, best.on, leg.long) - y;
-    // The trusses keep their length; what stands in the water and above the roads grows as slim as it is wide.
-    const post = y > LOWER.was + 0.1 && y < 4.1 ? undefined : POSTS.find((p) => Math.abs(p - along) < REACH);
-    if (post !== undefined && best.off > 0.2) {
-      const back = (post - along) * (1 - DEPTH);
-      to.x += back * leg.dx;
-      to.z += back * leg.dz;
-    }
-  } else if (best.leg > ISLAND) {
-    const road = leg.from + ((leg.high - leg.from) * best.on) / leg.long;
-    if (y > road + 0.5) to.y = (road + 0.5 - y) * (1 - ABOVE);
-  }
-  return { x: to.x / 1000, y: to.y / 1000, z: to.z / 1000 };
+  const road = leg.from + ((leg.high - leg.from) * best.on) / leg.long;
+  let up = 0;
+  if (best.leg === 0) up = level(y, best.on, leg.long) - y;
+  else if (best.leg > ISLAND && y > road) up = (road - y) * (1 - above);
+  return { x: (across * share * leg.dz) / 1000, y: up / 1000, z: (across * share * -leg.dx) / 1000 };
 }
 
-/** The bridge's pavement on the map, and the highway's, which it takes close in. */
-const PAVED = new Color("#3e6074");
-const HIGHWAY = new Color("#a6b3bb");
-
-interface Part {
-  position: BufferAttribute;
-  /** For each of its points: its number, its place on the map, and how far it moves. */
-  moves: number[];
-  color: BufferAttribute | undefined;
-  /** The points on its pavement. */
-  paved: number[];
+/** The meshes and lamps of the map's own land, each geometry once. */
+function parts(land: Group, lamps: boolean): BufferGeometry[] {
+  const found = new Set<BufferGeometry>();
+  land.traverse((node) => {
+    if (node instanceof Points && lamps) found.add(node.geometry as BufferGeometry);
+    if (node instanceof Mesh && node.name === "bay" && !lamps) found.add(node.geometry as BufferGeometry);
+  });
+  return [...found];
 }
 
-/** The bridge's points in the map's own land and lamps. The land's are found once it is sorted for the tiles. */
-export class BayBridge {
-  private readonly parts: Part[] = [];
-  private real = false;
+/** The stone and the dark of the island's tunnel mouths, the middle between the two, and the shore's rocks. */
+const MOUTHS = [new Color("#c9cdc4"), new Color("#102c48")];
+const ISLE = { x: -0.0379, z: 0.2485, reach: 0.0065, rocks: { from: -0.034, to: -0.018, high: 0.0013 } };
 
-  constructor(land: Group) {
-    const seen = new Set<BufferGeometry>();
-    land.traverse((node) => {
-      if (!(node instanceof Points || (node instanceof Mesh && node.name === "bay"))) return;
-      const geometry = node.geometry as BufferGeometry;
-      if (seen.has(geometry)) return;
-      seen.add(geometry);
-      const position = geometry.getAttribute("position") as BufferAttribute;
-      const color = geometry.getAttribute("color") as BufferAttribute | undefined;
-      const moves: number[] = [];
-      const paved: number[] = [];
-      for (let i = 0; i < position.count; i++) {
-        const [x, y, z] = [position.getX(i), position.getY(i), position.getZ(i)];
-        const to = toReal(x, y, z);
-        if (!to) continue;
-        moves.push(i, x, y, z, to.x, to.y, to.z);
-        if (!color) continue;
-        const { r, g, b } = PAVED;
-        if (Math.abs(color.getX(i) - r) + Math.abs(color.getY(i) - g) + Math.abs(color.getZ(i) - b) < 0.02)
-          paved.push(i);
-      }
-      if (moves.length) this.parts.push({ position, moves, color, paved });
+/** Takes the map's own bridge away, tunnel mouths and all: its triangles shrink to nothing. Hills under it are green, and stay. */
+export function clear(land: Group): number {
+  let gone = 0;
+  for (const geometry of parts(land, false)) {
+    const { index } = geometry;
+    const position = geometry.getAttribute("position");
+    const color = geometry.getAttribute("color");
+    if (!index) continue;
+    const ours = Uint8Array.from({ length: position.count }, (_, i) => {
+      const [x, y, z] = [position.getX(i), position.getY(i), position.getZ(i)];
+      const [r, g, b] = [color.getX(i), color.getY(i), color.getZ(i)];
+      if (Math.hypot(x - ISLE.x, z - ISLE.z) < ISLE.reach)
+        if (MOUTHS.some((m) => Math.abs(m.r - r) + Math.abs(m.g - g) + Math.abs(m.b - b) < 0.02)) return 1;
+      return toReal(x, y, z) && !(g > r * 1.1 && g > b * 1.1) ? 1 : 0;
     });
+    for (let i = 0; i < index.count; i += 3) {
+      const [a, b, c] = [index.getX(i), index.getX(i + 1), index.getX(i + 2)];
+      if (!ours[a] || !ours[b] || !ours[c]) continue;
+      // The island's rocks reach in under the white tower.
+      const { rocks } = ISLE;
+      const near = position.getX(a) > rocks.from && position.getX(a) < rocks.to;
+      if (near && Math.max(position.getY(a), position.getY(b), position.getY(c)) < rocks.high) continue;
+      index.setX(i + 1, a);
+      index.setX(i + 2, a);
+      gone++;
+    }
+    index.needsUpdate = true;
+  }
+  return gone;
+}
+
+export class BayBridge {
+  /** For each of the map's lamps on it: its number, its place on the map, and how far that is from its real one. */
+  private readonly lamps: { position: BufferAttribute; moves: number[] }[] = [];
+  private readonly meshes: Mesh[] = [];
+  private now = 1;
+
+  constructor(model: Group, land: Group) {
+    model.traverse((node) => {
+      if (node instanceof Mesh && node.morphTargetInfluences) this.meshes.push(node as Mesh);
+    });
+    clear(land);
+    for (const geometry of parts(land, true)) {
+      const position = geometry.getAttribute("position") as BufferAttribute;
+      const moves: number[] = [];
+      for (let i = 0; i < position.count; i++) {
+        const at = [position.getX(i), position.getY(i), position.getZ(i)] as const;
+        const to = toReal(...at);
+        if (to) moves.push(i, ...at, to.x, to.y, to.z);
+      }
+      if (moves.length) this.lamps.push({ position, moves });
+    }
+    for (const { morphTargetInfluences } of this.meshes) morphTargetInfluences?.fill(1);
   }
 
-  /** Shows it at its real size or at the map's. */
-  fit(real: boolean) {
-    if (real === this.real) return;
-    this.real = real;
-    const share = real ? 1 : 0;
-    for (const { position, moves, color, paved } of this.parts) {
-      let [first, last] = [Infinity, 0];
+  /** Gives it the size it has where a CSS pixel is this wide on the table. */
+  fit(pixel: number) {
+    const share = size(pixel);
+    if (share === this.now) return;
+    this.now = share;
+    for (const { morphTargetInfluences } of this.meshes) morphTargetInfluences?.fill(share);
+    for (const { position, moves } of this.lamps) {
       for (let k = 0; k < moves.length; k += 7) {
         const [i = 0, x = 0, y = 0, z = 0, dx = 0, dy = 0, dz = 0] = moves.slice(k, k + 7);
-        position.setXYZ(i, x + dx * share, y + dy * share, z + dz * share);
-        first = Math.min(first, i);
-        last = Math.max(last, i);
+        position.setXYZ(i, x + dx * (1 - share), y + dy * (1 - share), z + dz * (1 - share));
       }
-      const { r, g, b } = real ? HIGHWAY : PAVED;
-      for (const i of paved) color?.setXYZ(i, r, g, b);
-      for (const changed of color && paved.length ? [position, color] : [position]) {
-        changed.clearUpdateRanges();
-        changed.addUpdateRange(first * changed.itemSize, (last - first + 1) * changed.itemSize);
-        changed.needsUpdate = true;
-      }
+      position.needsUpdate = true;
     }
   }
 }

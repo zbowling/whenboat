@@ -27,13 +27,14 @@ const urls = import.meta.glob<string>("../../../brand/bay/tiles/*.glb", {
 const NONE = 254;
 const CUT = 255;
 const PIECE = 32;
-/** The far models of the tiles the Bay Bridge lands on in San Francisco. */
-const APPROACH = new Set(["sf--6--17.far", "sf--6--16.far", "sf--5--16.far", "sf--5--17.far"]);
 /** Half a tile, in the table's metres. */
 const HALF = 0.01;
 
 /** From this zoom the tiles stand in for the map's own land. */
 export const TILES_FROM = 4;
+/** From this one the Bay Bridge's own model does, while it is still as large as the map's. */
+const BRIDGE_FROM = 2.1;
+const BRIDGE = "bridge";
 /** Near models show while a CSS pixel is less than this wide, in the table's metres: 4 real ones. */
 const NEAR_PIXEL = 4 / 36000;
 /** At most this many of them, the closest to the middle of the view. */
@@ -207,8 +208,7 @@ export class BayTiles {
   update(camera: OrthographicCamera, pixel: number) {
     if (this.state === "off") return;
     const on = camera.zoom >= TILES_FROM;
-    this.group.visible = on;
-    if (on && this.state === "new") void this.start();
+    if (camera.zoom >= BRIDGE_FROM && this.state === "new") void this.start();
     if (this.state !== "ready") return;
     camera.updateMatrixWorld();
     const spots = table.tiles.map(({ at: [x = 0, z = 0] }) => new Vector3(x, 0, z).project(camera));
@@ -219,14 +219,13 @@ export class BayTiles {
       const other = detail === "near" ? "far" : "near";
       return (detail && (this.has(i, detail) ?? this.has(i, other))) ?? null;
     });
-    // The bridge changes with the tiles it lands on.
-    this.bridge?.fit(on && pixel < NEAR_PIXEL && !show.some((name) => name !== null && APPROACH.has(name)));
+    this.bridge?.fit(pixel);
     const turn = camera.matrixWorld.elements.join() + String(camera.zoom);
     if (turn !== this.turned || show.join() !== this.shown) {
       this.turned = turn;
       this.shown = show.join();
       const names = new Set(show);
-      for (const model of this.group.children) model.visible = names.has(model.name);
+      for (const model of this.group.children) model.visible = names.has(model.name) || model.name === BRIDGE;
       this.draw(
         show.map((s) => s === null),
         camera,
@@ -274,9 +273,9 @@ export class BayTiles {
         mesh.material = [paint];
         this.layers.push({ mesh, starts, boxes, paint });
       });
-      this.bridge = new BayBridge(this.land);
       this.state = "ready";
       this.redraw();
+      void this.span();
     } catch (error) {
       // The map as it was.
       console.warn(error);
@@ -285,6 +284,20 @@ export class BayTiles {
         mesh.geometry.clearGroups();
       }
       this.state = "off";
+    }
+  }
+
+  /** Puts the Bay Bridge's own model in the place of the map's, which stays when it can't be loaded. */
+  private async span() {
+    try {
+      const model = await loadModel(this.loader, urls[`../../../brand/bay/tiles/${BRIDGE}.glb`] ?? "");
+      model.name = BRIDGE;
+      this.dress(model);
+      this.bridge = new BayBridge(model, this.land);
+      this.group.add(model);
+      this.redraw();
+    } catch (error) {
+      console.warn(error);
     }
   }
 
