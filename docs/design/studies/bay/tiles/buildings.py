@@ -14,10 +14,16 @@ HOUSES = ["e3dccf", "f0eeea", "c8bcae", "d6c8b2", "c2a896", "bfc4bc", "f0eeea", 
           "e3dccf", "f0eeea", "c6bba9", "d6c8b2", "bfc4bc", "8fb3a0", "e6c56f", "b5604c", "a4b2b8"]
 
 
+def seed(outline):
+    """A number of the building's own that stays when the maps are downloaded again."""
+    x, y = outline.centroid.coords[0]
+    return (round(x) * 7349 + round(y) * 9151) % 99991
+
+
 def wall(b):
     if "side" in b:
         return b["side"]
-    kinds = TOWERS if b["top"] > 55 else MIDDLE if b["top"] > 25 or b["outline"].area > 1500 else HOUSES
+    kinds = TOWERS if b["top"] > 55 else MIDDLE if b["top"] > 25 or b["outline"].area > 520 else HOUSES
     return kinds[b["seed"] * 7919 % len(kinds)]
 
 

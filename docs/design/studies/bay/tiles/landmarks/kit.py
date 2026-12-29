@@ -114,3 +114,28 @@ class Model:
         else:
             p += [(*(b + n), high), (*(a + n), high)]
         self.face(p, color)
+
+    def hull(self, sections, color, under=None, n=12):
+        """A body along x, front to back: (x, middle z, half as wide, half as tall) for each section. `under` paints its lower side."""
+        def ring(x, z, wide, tall):
+            return [(x, wide * math.sin(2 * math.pi * k / n), z + tall * math.cos(2 * math.pi * k / n)) for k in range(n)]
+        rings = [ring(*s) for s in sections]
+        for a, b in zip(rings, rings[1:]):
+            for k in range(n):
+                j = (k + 1) % n
+                shade = under if under and n / 4 < k + .5 < 3 * n / 4 else color
+                for t in ((a[k], b[k], b[j]), (a[k], b[j], a[j])):
+                    if np.linalg.norm(np.cross(np.subtract(t[1], t[0]), np.subtract(t[2], t[0]))) > 1e-6:
+                        self.face(t[::-1], shade)
+        self.face(rings[0], color)
+        self.face(rings[-1][::-1], color)
+
+    def blade(self, points, thick, color, under=None):
+        """A wing or fin: a flat outline (x, y, z), `thick` metres through, seen from both sides."""
+        p = np.asarray(points, "f8")
+        normal = np.cross(p[1] - p[0], p[2] - p[0])
+        normal *= thick / 2 / np.linalg.norm(normal)
+        top, low = [tuple(q) for q in p + normal], [tuple(q) for q in p - normal]
+        self.face(top, color)
+        self.face(low[::-1], under or color)
+        self.loft(low, top, color)

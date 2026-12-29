@@ -28,6 +28,8 @@ AREAS = {
 LEVEL = [(-.0720, -.2325, -.0150, -.1600), (.0300, -.3570, .0990, -.2950)]  # Treasure Island and Alameda Point's old airfield
 # The inland sides of the tiles, where their ground eases down or up to the map's own, in real metres. make.py finds them.
 INLAND = []
+# Where the sand along the water is a beach, not a bare lot: west, south, east, north.
+BEACHES = [(.1720, -.4460, .2720, -.3680)]  # Alameda's, from Crab Cove to Elsie Roemer
 
 
 def table(lon, lat):

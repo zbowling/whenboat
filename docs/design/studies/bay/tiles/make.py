@@ -2,7 +2,7 @@
 
 WORK/data holds the maps (maps.py) and WORK/scans the laser scans (fetch.py); both are downloaded when missing. Name tiles
 to build only those. The packed files go to web/brand/bay/tiles. Needs gltfpack 1.x on the PATH, or in GLTFPACK."""
-import json, os, subprocess, sys
+import hashlib, json, os, subprocess, sys
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 import numpy as np, shapely as sh
@@ -12,7 +12,7 @@ import build, frame as f
 HERE = Path(__file__).parent
 BAY = HERE.parents[4] / "web/brand/bay"
 PACK = [os.environ.get("GLTFPACK", "gltfpack"), "-cc", "-mi", "-vn", "8", "-vc", "16", "-vp"]
-LEAST = 3000  # square metres of land or pier that make a tile
+LEAST = 200  # square metres of land or pier that make a tile
 
 
 def run(name, *args):
@@ -54,10 +54,26 @@ def inland(data):
     return spots
 
 
+def pack(path, to):
+    """Packs a model. A close one gets a hash of what's in it in its name, which goes in close.json."""
+    close = not path.stem.endswith(("near", "far", "bridge"))
+    made = to / path.name
+    subprocess.run([*PACK, "14" if path.stem.endswith(("near", "far")) else "16", "-i", path, "-o", made], check=True, stdout=subprocess.DEVNULL)
+    if not close:
+        return None
+    mark = hashlib.sha256(made.read_bytes()).hexdigest()[:12]
+    for old in to.glob(f"{path.stem}.*.glb"):
+        old.unlink()
+    made.rename(to / f"{path.stem}.{mark}.glb")
+    return path.stem, mark
+
+
 def main(work, only):
     data, scans, out = work / "data", work / "scans", work / "out"
     if not data.exists():
         run("maps.py", data)
+    if any(not (data / f"facts-{area}.json").exists() for area in f.AREAS):
+        run("facts.py", data)
     scans.mkdir(exist_ok=True)
     out.mkdir(exist_ok=True)
     jobs = []
@@ -74,8 +90,11 @@ def main(work, only):
         list(pool.map(lambda p: run("build.py", data, scans, out, p[0], *p[1]), parts))
         run("bridge.py", out)
         (BAY / "tiles").mkdir(exist_ok=True)
-        files = [out / f"{a}-{i}-{j}.{detail}.glb" for a, i, j in jobs for detail in ("near", "far")] + [out / "bridge.glb"]
-        list(pool.map(lambda p: subprocess.run([*PACK, "16" if p.name == "bridge.glb" else "14", "-i", p, "-o", BAY / "tiles" / p.name], check=True, stdout=subprocess.DEVNULL), files))
+        files = [p for a, i, j in jobs for p in out.glob(f"{a}-{i}-{j}.*.glb")] + [out / "bridge.glb"]
+        marks = dict(filter(None, pool.map(lambda p: pack(p, BAY / "tiles"), files)))
+    index = BAY / "tiles/close.json"
+    marks = {**(json.loads(index.read_text()) if index.exists() else {}), **marks}
+    index.write_text(json.dumps(dict(sorted(marks.items())), indent=0) + "\n")
     run("split.py", BAY / "bay.glb", out, BAY / "tiles")
     print(len(jobs), "tiles,", len(json.loads((BAY / "tiles/tiles.json").read_text())["tiles"]), "in the map")
 
