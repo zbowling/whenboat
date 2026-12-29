@@ -558,6 +558,8 @@ internal class AnswerContext(
     val lang: String = ENGLISH,
     /** The sailing the rider picked from the rows, or null ([computeAnswer]). */
     picked: String? = null,
+    /** The rider is at the from-terminal. */
+    atFrom: Boolean = plan.paced?.atFrom == true,
 ) {
     val loc = HereContext(board, now, plan, here.takeUnless { plan.untimed })
     val tz = board.timeZone
@@ -573,10 +575,13 @@ internal class AnswerContext(
      */
     private val pickedAt = if (picked == null) -1 else options.indexOfFirst { it.sailing.id == picked }
 
-    /** A picked boat whose leave time has passed is still the answer's until it leaves, unless it's out of reach. */
+    /**
+     * A picked boat whose leave time has passed is still the answer's until it leaves, unless it's out of reach or
+     * the rider is at the terminal.
+     */
     val late =
         all.firstOrNull {
-            it.sailing.id == picked && it.usable && it.leaveBy < now && it.retainUntil > now &&
+            !atFrom && it.sailing.id == picked && it.usable && it.leaveBy < now && it.retainUntil > now &&
                 loc.reach(it) != Reach.Cannot
         }
 

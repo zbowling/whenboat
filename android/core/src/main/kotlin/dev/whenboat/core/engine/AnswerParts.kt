@@ -292,7 +292,7 @@ internal fun gateAnswer(
     picked: String? = null,
 ): Answer? {
     val bare = plan.copy(accessMinutes = 0, marginMinutes = 0, line = null, paced = null)
-    val ctx = AnswerContext(board, now, bare, clock, lang = lang, picked = picked)
+    val ctx = AnswerContext(board, now, bare, clock, lang = lang, picked = picked, atFrom = true)
     val p = ctx.primary?.takeIf { ctx.loc.departsToday(it) } ?: return null
     val then = ctx.second?.takeIf { it.sailing.serviceDate == p.sailing.serviceDate }
     val next =

@@ -15,8 +15,8 @@ struct PickedFixtureTests {
     func picked(_ c: ScenarioCase) throws {
         let item = try #require(Self.cases.first { $0["id"] as? String == c.id })
         let sc = Fixtures.json("scenarios/\(item["scenario"] as! String).json")
-        let board = Fixtures.decode(DepartureBoard.self, sc["board"]!)
-        let plan = Fixtures.scenarioPlan(sc)
+        let board = ArriveFixtureTests.board(item, sc)
+        let plan = ArriveFixtureTests.plan(item, sc)
         let here = Fixtures.here(sc["here"])
         let now = try #require(Fixtures.date(item["now"] ?? sc["now"]))
         func answer(_ picked: String?) -> Answer {
@@ -36,6 +36,16 @@ struct PickedFixtureTests {
             for (lang, expected) in item["backIn"] as? [String: Any] ?? [:] {
                 #expect(Engine.wayBack(from: a, to: base, now: now, style: c.style, lang: lang) == said(expected), "\(lang)")
             }
+        }
+        if let answer = item["answer"] as? [String: Any] {
+            // At the terminal is a state of its own here.
+            let state = answer["state"] as? String == "leave" ? AnswerState.atTerminal.rawValue : answer["state"] as? String
+            #expect(!a.picked)
+            #expect(a.state.rawValue == state)
+            #expect(a.primary?.sailing.id == answer["primary"] as? String)
+            #expect(a.text.headline == (answer["headline"] as? [String: String])?[c.style.rawValue])
+            #expect(a.text == base.text)
+            return
         }
         // `like`: the scenario's own answer, as without the pick.
         let e = (item["expect"] ?? sc["expect"]) as! [String: Any]

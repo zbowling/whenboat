@@ -10,13 +10,18 @@ import dev.whenboat.core.engine.HereStatus
 import dev.whenboat.core.engine.HoldKey
 import dev.whenboat.core.engine.OffReason
 import dev.whenboat.core.engine.OtherWay
+import dev.whenboat.core.engine.PacedPlan
 import dev.whenboat.core.engine.Plan
 import dev.whenboat.core.engine.PlanLine
 import dev.whenboat.core.engine.RowStatus
 import dev.whenboat.core.engine.TooFar
+import dev.whenboat.core.engine.TravelBasis
 import dev.whenboat.core.engine.TravelDemo
 import dev.whenboat.core.engine.TravelMode
+import dev.whenboat.core.engine.UsualSource
+import dev.whenboat.core.engine.UsualTime
 import dev.whenboat.core.engine.parseInstant
+import dev.whenboat.core.model.DepartureBoard
 import dev.whenboat.core.model.LineWindow
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -71,6 +76,38 @@ object Fixtures {
                     TravelDemo(demo["table"]!!.jsonPrimitive.boolean, demo["location"]!!.jsonPrimitive.boolean),
                 ),
         )
+    }
+
+    /** The scenario's board with the case's patches. */
+    fun caseBoard(
+        c: JsonObject,
+        sc: JsonObject,
+    ): DepartureBoard {
+        val b = sc["board"]!!.jsonObject
+        val drop = c["drop"]?.jsonArray?.map { it.str }.orEmpty()
+        val patches = c["sailings"] as? JsonObject
+        val dates = c["dates"] as? JsonObject
+        val sailings =
+            b["sailings"]!!.jsonArray.map { it.jsonObject }.filter { it["id"].str !in drop }.map {
+                JsonObject(it + (patches?.get(it["id"].str!!) as? JsonObject).orEmpty())
+            }
+        val days =
+            b["dates"]!!.jsonArray.map { it.jsonObject }.map { d ->
+                dates?.get(d["date"].str!!)?.let { JsonObject(d + ("status" to it)) } ?: d
+            }
+        val patched = JsonObject(b + ("sailings" to JsonArray(sailings)) + ("dates" to JsonArray(days)))
+        return json.decodeFromJsonElement(DepartureBoard.serializer(), patched)
+    }
+
+    /** The scenario's plan, for a rider at the from-terminal where the case says so. */
+    fun casePlan(
+        c: JsonObject,
+        sc: JsonObject,
+    ): Plan {
+        val plan = scenarioPlan(sc)
+        if (c["atFrom"] == null) return plan
+        val usual = UsualTime(plan.accessMinutes, UsualSource.Typed, null)
+        return plan.copy(paced = PacedPlan(plan.accessMinutes, false, TravelBasis.Usual(usual), usual, atFrom = true))
     }
 
     /** A fixture plan's `line`: `{ timeZone, windows: [{ minutes, days, from, to }] }`, or null (absent reads as null). */
