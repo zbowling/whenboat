@@ -19,9 +19,10 @@ struct PinScreen: View {
     @State private var mode: GettingThere?
     @State private var name = ""
     @State private var cardHeight: CGFloat = 0
+    /// From the pointer to the pin's point, while it is dragged.
+    @State private var grab: CGSize?
     @FocusState private var mapFocused: Bool
 
-    private static let space = "pin-map"
     /// An arrow key's step, about 50 m.
     private static let step = 450
     /// The card's share of the height at most, so the map is never covered; it scrolls at large text.
@@ -62,7 +63,7 @@ struct PinScreen: View {
         guard let pin else { return }
         position = .region(
             MKCoordinateRegion(
-                center: CLLocationCoordinate2D(latitude: pin.latitude, longitude: pin.longitude),
+                center: pin.coordinate,
                 span: MKCoordinateSpan(latitudeDelta: ferry == nil ? 0.3 : 0.04, longitudeDelta: ferry == nil ? 0.3 : 0.04)))
     }
 
@@ -71,22 +72,21 @@ struct PinScreen: View {
             Map(position: $position, interactionModes: [.pan, .zoom]) {
                 if let ferry {
                     Annotation(
-                        terminal.shortName, coordinate: CLLocationCoordinate2D(latitude: ferry.latitude, longitude: ferry.longitude),
+                        terminal.shortName, coordinate: ferry.coordinate,
                         anchor: .center
                     ) {
                         Circle().fill(WB.ink2).frame(width: 9, height: 9).overlay(Circle().stroke(WB.bg, lineWidth: 1.5))
                     }
                 }
                 if let pin {
-                    Annotation("", coordinate: CLLocationCoordinate2D(latitude: pin.latitude, longitude: pin.longitude), anchor: .bottom) {
-                        Image(systemName: "mappin")
-                            .font(.system(size: 34, weight: .bold)).foregroundStyle(WB.accent)
-                            .shadow(color: WB.bg, radius: 2)
+                    Annotation("", coordinate: pin.coordinate, anchor: .bottom) {
+                        MapPin()
                             .frame(width: WB.Metric.tapTarget, height: WB.Metric.tapTarget, alignment: .bottom)
                             .contentShape(Rectangle())
                             .highPriorityGesture(
-                                DragGesture(minimumDistance: 2, coordinateSpace: .named(Self.space))
-                                    .onChanged { move(to: $0.location, proxy) }
+                                DragGesture(minimumDistance: 2, coordinateSpace: .global)
+                                    .onChanged { drag($0, proxy) }
+                                    .onEnded { _ in grab = nil }
                             )
                             .accessibilityLabel(tr("ends.pinned"))
                             .accessibilityIdentifier("pin")
@@ -95,8 +95,7 @@ struct PinScreen: View {
             }
             .mapStyle(.standard(elevation: .flat, emphasis: .muted, pointsOfInterest: .excludingAll, showsTraffic: false))
             .mapControlVisibility(.hidden)
-            .coordinateSpace(.named(Self.space))
-            .simultaneousGesture(SpatialTapGesture(coordinateSpace: .named(Self.space)).onEnded { move(to: $0.location, proxy) })
+            .simultaneousGesture(SpatialTapGesture(coordinateSpace: .global).onEnded { move(to: $0.location, proxy) })
         }
         .focusable()
         .focused($mapFocused)
@@ -109,8 +108,19 @@ struct PinScreen: View {
         .accessibilityIdentifier("pin-map")
     }
 
+    /// The point stays as far from the pointer as it was when the drag began.
+    private func drag(_ value: DragGesture.Value, _ proxy: MapProxy) {
+        if grab == nil, let pin, let tip = proxy.convert(pin.coordinate, to: .global) {
+            grab = CGSize(width: tip.x - value.startLocation.x, height: tip.y - value.startLocation.y)
+        }
+        guard let grab else { return }
+        move(to: CGPoint(x: value.location.x + grab.width, y: value.location.y + grab.height), proxy)
+    }
+
+    /// `point` is in the window. The map runs on under the title bar and the card, and the proxy converts a point in a
+    /// space of the map's own as if it didn't: that put the pin a title bar's height too low.
     private func move(to point: CGPoint, _ proxy: MapProxy) {
-        guard let at = proxy.convert(point, from: .named(Self.space)) else { return }
+        guard let at = proxy.convert(point, from: .global) else { return }
         pin = DirectionsPoint(latE6: Int((at.latitude * 1_000_000).rounded()), lonE6: Int((at.longitude * 1_000_000).rounded()))
     }
 
@@ -167,5 +177,38 @@ struct PinScreen: View {
         .padding(.vertical, 14)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(WB.bg)
+    }
+}
+
+extension DirectionsPoint {
+    fileprivate var coordinate: CLLocationCoordinate2D { CLLocationCoordinate2D(latitude: latitude, longitude: longitude) }
+}
+
+/// The pin: a round head that narrows to a point on the lower edge of its box, at the middle.
+struct MapPin: View {
+    var body: some View {
+        // The outline is behind the fill, so half of it shows, around the outside.
+        MapPinShape().fill(WB.accent)
+            .background(MapPinShape().stroke(WB.bg, style: StrokeStyle(lineWidth: 3, lineJoin: .round)))
+            .overlay(alignment: .top) { Circle().fill(WB.bg).frame(width: 11, height: 11).padding(.top, 8.5) }
+            .frame(width: 28, height: 38)
+    }
+}
+
+struct MapPinShape: Shape {
+    func path(in rect: CGRect) -> Path {
+        let r = rect.width / 2
+        // Where the head's side turns toward the point.
+        let turn = rect.minY + r + (rect.height - r) * 0.42
+        let point = CGPoint(x: rect.midX, y: rect.maxY)
+        var p = Path()
+        p.move(to: point)
+        p.addCurve(
+            to: CGPoint(x: rect.maxX, y: rect.minY + r), control1: point, control2: CGPoint(x: rect.maxX, y: turn))
+        // Over the top.
+        p.addArc(center: CGPoint(x: rect.midX, y: rect.minY + r), radius: r, startAngle: .zero, endAngle: .degrees(180), clockwise: true)
+        p.addCurve(to: point, control1: CGPoint(x: rect.minX, y: turn), control2: point)
+        p.closeSubpath()
+        return p
     }
 }

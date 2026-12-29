@@ -289,6 +289,23 @@ test("a pin on the map becomes a named place", async ({ page }) => {
   const before = await sheet.locator(".pin-mark").boundingBox();
   await sheet.locator(".pin-mark").press("ArrowUp");
   await expect.poll(async () => (await sheet.locator(".pin-mark").boundingBox())?.y).toBeLessThan(before!.y);
+  // Its point lands on the spot clicked, close in too.
+  const canvas = (await sheet.locator("canvas").boundingBox())!;
+  for (const [dx, dy] of [
+    [0.3, 0.6],
+    [0.7, 0.4],
+  ] as const) {
+    const spot = { x: Math.round(canvas.x + canvas.width * dx), y: Math.round(canvas.y + canvas.height * dy) };
+    await page.mouse.click(spot.x, spot.y);
+    const off = async () => {
+      const pin = (await sheet.locator(".pin-mark").boundingBox())!;
+      return Math.max(Math.abs(pin.x + pin.width / 2 - spot.x), Math.abs(pin.y + pin.height - spot.y));
+    };
+    await expect.poll(off).toBeLessThanOrEqual(1);
+    await page.mouse.move(canvas.x + canvas.width / 2, canvas.y + canvas.height / 2);
+    await page.mouse.wheel(0, -400);
+    await page.waitForTimeout(700);
+  }
   await sheet.getByLabel("Name this place").fill("  Home ");
   await sheet.getByRole("button", { name: "Use this pin" }).click();
   await expect(sheet).toBeHidden();

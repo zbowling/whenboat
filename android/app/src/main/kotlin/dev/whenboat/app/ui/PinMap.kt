@@ -4,13 +4,13 @@
 package dev.whenboat.app.ui
 
 import android.graphics.PointF
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -23,6 +23,12 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -51,7 +57,9 @@ private const val MICRO = 1e6
 private const val NEAR_ZOOM = 12.8
 private const val BAY_ZOOM = 9.8
 
-private val PIN = 36.dp
+/** The pin's outline; [pinPath] draws it from its point up. */
+private val PIN_WIDTH = 28.dp
+private val PIN_HEIGHT = 38.dp
 
 private fun DirectionsPoint.latLng() = LatLng(latE6 / MICRO, lonE6 / MICRO)
 
@@ -151,7 +159,41 @@ private fun MapWithPin(
             .testTag("pin"),
         contentAlignment = Alignment.BottomCenter,
     ) {
-        // The glyph's point is a little above its box's lower edge.
-        Icon(WhenBoatIcons.PinFilled, contentDescription = null, tint = WB.colors.blue, modifier = Modifier.offset(y = PIN / 8).size(PIN))
+        MapPin()
+    }
+}
+
+/** A round head that narrows to a point on the lower edge of its box, at the middle. */
+internal fun pinPath(size: Size): Path {
+    val r = size.width / 2
+    // Where the head's side turns toward the point.
+    val turn = r + (size.height - r) * PIN_SHOULDER
+    return Path().apply {
+        moveTo(r, size.height)
+        cubicTo(r, size.height, size.width, turn, size.width, r)
+        arcTo(Rect(Offset.Zero, Size(size.width, size.width)), 0f, HALF_TURN, false)
+        cubicTo(0f, turn, r, size.height, r, size.height)
+        close()
+    }
+}
+
+private const val PIN_SHOULDER = 0.42f
+
+/** Over the top, from the right side to the left. */
+private const val HALF_TURN = -180f
+
+/** The hole's radius, as a share of the pin's width. */
+private const val PIN_HOLE = 0.19f
+
+@Composable
+internal fun MapPin(modifier: Modifier = Modifier) {
+    val fill = WB.colors.blue
+    val edge = WB.colors.bg
+    Canvas(modifier.size(PIN_WIDTH, PIN_HEIGHT)) {
+        val path = pinPath(size)
+        // Behind the fill, so half of it shows, around the outside.
+        drawPath(path, edge, style = Stroke(width = 3.dp.toPx(), join = StrokeJoin.Round))
+        drawPath(path, fill)
+        drawCircle(edge, radius = size.width * PIN_HOLE, center = Offset(size.width / 2, size.width / 2))
     }
 }
