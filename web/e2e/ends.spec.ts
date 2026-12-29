@@ -103,6 +103,32 @@ test("the way comes first, and every place's time follows it", async ({ page }) 
   await expect(way("Custom time")).toHaveAttribute("aria-pressed", "true");
 });
 
+test("the first way is a walk where one place is a short one, and gives way to a far place", async ({ page }) => {
+  const paths = (minutes: number) => {
+    const path = { seconds: minutes * 60, meters: 1000 };
+    return { quickest: path, slowest: path };
+  };
+  const routed = (walk: number | null, drive: number) => ({
+    asks: true,
+    routes: { [`to|${ROUTE.from}`]: { walk: walk === null ? null : paths(walk), bike: null, drive: paths(drive) } },
+  });
+  const far = { ...AWAY, ...routed(null, 40) };
+  const near = { ...HOME, ...routed(8, 5) };
+  await open(page, { places: [far, near] });
+  await setFrom(page).click();
+  const way = (name: string) => from(page).getByRole("button", { name, exact: true });
+  await expect(way("Walk")).toHaveAttribute("aria-pressed", "true");
+  await from(page)
+    .getByRole("button", { name: /^Class/ })
+    .click();
+  await expect(way("Drive")).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("#you")).toHaveText(/^\d+ min drive to the ferry$/);
+  // A way they picked stays, and the minutes are theirs to set.
+  await way("Walk").click();
+  await expect(page.locator("#you")).toHaveText("Set the minutes");
+  await expect(way("Walk")).toHaveAttribute("aria-pressed", "true");
+});
+
 test("the way after the ferry is its own, and leaving custom time drops the minutes", async ({ page }) => {
   await open(page, { places: [HOME] });
   await setBy(page).click();
