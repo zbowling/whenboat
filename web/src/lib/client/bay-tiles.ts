@@ -14,6 +14,7 @@ import type { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import split from "../../../brand/bay/tiles/split.bin?url";
 import table from "../../../brand/bay/tiles/tiles.json";
+import { BayBridge } from "./bay-bridge";
 import { loadBytes, loadModel } from "./bay-file";
 
 const urls = import.meta.glob<string>("../../../brand/bay/tiles/*.glb", {
@@ -184,6 +185,7 @@ export class BayTiles {
   /** Tiles that failed are left as the map has them. */
   private readonly failed = new Set<string>();
   private layers: { mesh: Mesh; starts: Uint32Array; boxes: Box3[]; paint: Material }[] = [];
+  private bridge: BayBridge | null = null;
   private state: "new" | "splitting" | "ready" | "off" = "new";
   private shown = "";
   private turned = "";
@@ -206,6 +208,7 @@ export class BayTiles {
     this.group.visible = on;
     if (on && this.state === "new") void this.start();
     if (this.state !== "ready") return;
+    this.bridge?.fit(pixel);
     camera.updateMatrixWorld();
     const spots = table.tiles.map(({ at: [x = 0, z = 0] }) => new Vector3(x, 0, z).project(camera));
     const reach =
@@ -268,6 +271,7 @@ export class BayTiles {
         mesh.material = [paint];
         this.layers.push({ mesh, starts, boxes, paint });
       });
+      this.bridge = new BayBridge(this.land);
       this.state = "ready";
       this.redraw();
     } catch (error) {

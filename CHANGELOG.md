@@ -18,7 +18,7 @@ shipped alongside.
   buildings, streets, trees and hills, drawn from laser scans, with windows by
   day. They sharpen as you zoom in. City Hall, Grace Cathedral, Ghirardelli
   Square, Pier 39, Alameda Theatre and a dozen other places people know have
-  models of their own
+  models of their own. Close in, the Bay Bridge is as wide as its highway
   ([docs/design/studies/bay/tiles](docs/design/studies/bay/tiles/README.md)).
 - For contributors: the service can route walk, bike and drive times between
   a terminal and a place set on a map (`GET /v1/regions/{region}/travel`),
