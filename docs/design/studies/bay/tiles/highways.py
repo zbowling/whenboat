@@ -152,6 +152,41 @@ class Highways:
                 hidden[inside] |= abs(o["z"][nearest] - z[inside]) < 2.5
         return hidden
 
+    def raised(self, tile, slit=7, least=3):
+        """The decks more than `least` metres above the ground, with the gaps up to twice `slit` metres wide between them."""
+        out = [sh.Point()]
+        for w in self.ways:
+            if w["area"].intersects(tile):
+                on = w["high"] - w["low"] > least * f.TALL / f.SCALE
+                for i in np.flatnonzero(on[:-1] & on[1:]):
+                    out.append(sh.LineString(w["at"][i:i+2]).buffer(w["wide"] / 2, cap_style="flat"))
+        return sh.union_all(out).buffer(slit).buffer(-slit)
+
+    def fit(self, b):
+        """A building below a deck, whose height in the scan is the deck's, made to fit under it, or cut off beside it."""
+        q = b["outline"]
+        over = [self.ways[n] for n in self.tree.query(q, "intersects")]
+        over = [w for w in over if not w.get("bay")]
+        if not over:
+            return b
+        share = sh.union_all([w["area"] for w in over]).intersection(q).area / q.area
+        room = []
+        for w in over:
+            on = sh.contains_xy(q.buffer(4), *w["at"].T)
+            room += list((w["high"] - w["low"])[on] * f.SCALE / f.TALL)
+        if share < .05 or not room or b["top"] < min(room) - 1.2:
+            return b
+        if share > .5:
+            top = min(room) - 1.8
+            roof = max(b["parts"], key=lambda p: p[0].area)[3] if b["kind"] == "flat" else b["roof"]
+            return dict(b, kind="flat", parts=[(q, 0., top, roof)], top=top) if top > 2.4 else None
+        if b["kind"] != "flat":
+            return b
+        decks = sh.union_all([w["area"].buffer(1) for w in over])
+        parts = [(c, *p[1:]) for p in b["parts"] for c in sh.get_parts(p[0].difference(decks)) if c.geom_type == "Polygon" and c.area > 12]
+        rest = max(sh.get_parts(q.difference(decks)), key=lambda c: c.area)
+        return dict(b, parts=parts, outline=rest, top=max(p[2] for p in parts)) if parts and rest.area > 12 else None
+
     def ramps(self, tile):
         """The ends of the decks, where they take the place of the ground."""
         out = [sh.Point()]
