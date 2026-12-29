@@ -659,6 +659,7 @@ def tile(world, high, cache, out, area, i, j):
     found = [b for b in found if (ashore.contains(b["outline"].centroid) or ashore.intersection(b["outline"]).area > .5 * b["outline"].area) and not tower.contains(b["outline"].centroid)]
 
     found = [simple.of(b, world.told.of(b)[0]) for b in found]
+    found = [b for b in map(high.fit, found) if b]
     # A statue or a post is no building.
     found = [b for b in found if b["outline"].area > 12 or b["top"] < 6]
     asphalt = sh.union_all([l.buffer(w / 2, quad_segs=3, cap_style="flat" if w < 5 else "round") for l, w, *_ in roads])
@@ -876,7 +877,7 @@ def tile(world, high, cache, out, area, i, j):
         built |= rasterize(decks, (side, side), transform=place).astype(bool)
     # What stands between a highway's lanes is no container, and a smooth top wider than 7 m is an unmapped roof, no tree.
     lanes_ = sh.union_all([w["area"].buffer(12) for w in high.ways if w["area"].intersects(wide)])
-    boxes = [q for q in containers.stacks(grid, world.port.intersection(land).difference(paved).difference(lanes_), built) if square.contains(q[0].centroid)]
+    boxes = [q for q in containers.stacks(grid, world.port.intersection(land).difference(paved).difference(lanes_).difference(high.raised(wide, 24)), built) if square.contains(q[0].centroid)]
     for b in found:
         buildings.draw(near_, b)
     def stack(m):
@@ -956,12 +957,15 @@ def tile(world, high, cache, out, area, i, j):
     x, y = grid.x + (col + .5) * f.CELL, grid.y + (row + .5) * f.CELL
     clear = land.difference(airfield.PAVED).difference(paved.buffer(-3)).difference(tower).difference(world.way).difference(world.port)
     clear = clear.difference(sh.union_all([k.site.buffer(1) for k in world.marks]))
+    clear = clear.difference(high.raised(wide))
     stands = sh.contains_xy(clear, x, y) & ~sh.contains_xy(ponds, x, y)
     red_, green_, blue_ = grid.color(x, y).T
     stands &= (crown[row, col] < 32) | (2 * green_ - red_ - blue_ > .03) & (red_ + green_ + blue_ < 1.3)
     # Lamp posts and trucks stand in works, and few trees.
     red, green, blue = grid.color(x, y).T
     stands &= (2 * green - red - blue > .06) | ~sh.contains_xy(world.works, x, y)
+    # Nor is most of what the scan has between two raised roads.
+    stands &= (2 * green - red - blue > .1) | ~sh.contains_xy(high.raised(wide, 16), x, y)
     for a, b, c, d in np.array(f.GONE) * f.SCALE:
         stands &= (2 * green - red - blue > .06) | (x < a) | (y < b) | (x > c) | (y > d)
     nodes, trees = [{"mesh": 0, "name": "tile"}], []
