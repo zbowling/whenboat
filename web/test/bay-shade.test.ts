@@ -1,6 +1,7 @@
 // Shadows cover all of the 3D Bay in view: src/lib/client/bay-shade.ts.
 import { OrthographicCamera, Vector3 } from "three";
 import { describe, expect, it } from "vitest";
+import { leeway, sunBox } from "../src/lib/client/bay-look";
 import { deepen, groundOf, inView } from "../src/lib/client/bay-shade";
 
 const flat = () => 0;
@@ -92,5 +93,18 @@ describe("the depth of the view", () => {
     deepen(camera);
     // A tenth of a real metre, in steps of a 24-bit depth buffer.
     expect((0.1 / 36000 / (camera.far - camera.near)) * 2 ** 24).toBeGreaterThan(100);
+  });
+});
+
+describe("the shadows", () => {
+  it("are kept of a house close in and of a tower from afar", () => {
+    // How far behind the sun's view flat ground is still lit, in real metres, with the sun at 40 degrees.
+    const lost = (reach: number) => {
+      const box = sunBox(reach);
+      return leeway(box) * 2 * box.deep * (1 + 3.2 / Math.tan((40 * Math.PI) / 180)) * 36000;
+    };
+    expect(lost(0.01)).toBeLessThan(1.5);
+    expect(lost(0.05)).toBeLessThan(8);
+    expect(lost(1)).toBeLessThan(150);
   });
 });
