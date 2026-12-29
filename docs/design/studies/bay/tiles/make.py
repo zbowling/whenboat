@@ -11,7 +11,7 @@ import build, frame as f
 HERE = Path(__file__).parent
 BAY = HERE.parents[4] / "web/brand/bay"
 PACK = [os.environ.get("GLTFPACK", "gltfpack"), "-cc", "-mi", "-vn", "8", "-vc", "16", "-vp"]
-LEAST = 3000  # square metres of land that make a tile
+LEAST = 3000  # square metres of land or pier that make a tile
 
 
 def run(name, *args):
@@ -27,8 +27,11 @@ def main(work, only):
     jobs = []
     for area, spec in f.AREAS.items():
         a, b, c, d = spec["box"]
-        land = build.Area(data, area).land
-        spots = [(i, j) for i in range(a, c) for j in range(b, d) if land.intersection(sh.box(*f.bounds(i, j))).area > LEAST]
+        maps = build.Area(data, area)
+        solid = sh.union_all([maps.land, *maps.piers])
+        inland = spec.get("shore", 99) * f.SIDE * f.SCALE
+        squares = {(i, j): sh.box(*f.bounds(i, j)) for i in range(a, c) for j in range(b, d)}
+        spots = [k for k, q in squares.items() if solid.intersection(q).area > LEAST and q.distance(maps.sea) < inland]
         jobs += [(area, i, j) for i, j in spots if not only or f"{area}-{i}-{j}" in only]
     with ThreadPoolExecutor(3) as pool:
         list(pool.map(lambda t: run("fetch.py", scans, *t), jobs))

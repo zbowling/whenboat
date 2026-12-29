@@ -24,8 +24,8 @@ const urls = import.meta.glob<string>("../../../brand/bay/tiles/*.glb", {
 });
 
 /** Who a triangle of the map's own land belongs to when no tile replaces it, and when it is cut into pieces. */
-const NONE = 254;
-const CUT = 255;
+const NONE = 65534;
+const CUT = 65535;
 const PIECE = 32;
 /** Half a tile, in the table's metres. */
 const HALF = 0.01;
@@ -67,20 +67,20 @@ export function wanted(spots: readonly Spot[], half: number, pixel: number): (De
 
 export interface Split {
   /** For each layer, the tile of each of its triangles. */
-  owners: Uint8Array[];
+  owners: Uint16Array[];
   pieces: { layer: number; triangle: number; tile: number; corners: Float32Array }[];
 }
 
 export function readSplit(file: ArrayBuffer, counts: readonly number[]): Split {
   let at = 0;
-  const owners = counts.map((n) => new Uint8Array(file, (at += n) - n, n));
+  const owners = counts.map((n) => new Uint16Array(file, (at += 2 * n) - 2 * n, n));
   const view = new DataView(file);
   const pieces: Split["pieces"] = [];
   for (at = Math.ceil(at / 4) * 4; at + PIECE <= file.byteLength; at += PIECE)
     pieces.push({
       triangle: view.getUint32(at, true),
-      layer: view.getUint8(at + 4),
-      tile: view.getUint8(at + 5),
+      tile: view.getUint16(at + 4, true),
+      layer: view.getUint8(at + 6),
       corners: new Float32Array(file, at + 8, 6),
     });
   return { owners, pieces };
@@ -95,7 +95,7 @@ const SQUARES = ACROSS * 20;
  * Sorts a layer's triangles by the tile they belong to, then the rest by the square they lie in. `starts[t]` to
  * `starts[t + 1]` are the places of tile t's, or square t - `tiles`'s, in the index. `boxes` hold each square's triangles.
  */
-export function sorted(geometry: BufferGeometry, owners: Uint8Array, pieces: Split["pieces"], tiles: number) {
+export function sorted(geometry: BufferGeometry, owners: Uint16Array, pieces: Split["pieces"], tiles: number) {
   const index = geometry.index;
   if (index?.count !== owners.length * 3) throw Error("The tiles were split from another bay.glb");
   const old = geometry.getAttribute("position").count;
