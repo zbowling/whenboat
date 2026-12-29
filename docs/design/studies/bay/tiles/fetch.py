@@ -9,6 +9,7 @@ import frame as f
 
 BUCKET = "https://s3-us-west-2.amazonaws.com/usgs-lidar-public/"
 PHOTO = "https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/export"
+ELEVATION = "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer/exportImage"
 http = requests.Session()
 http.mount("https://", requests.adapters.HTTPAdapter(pool_maxsize=32, max_retries=6))
 
@@ -31,6 +32,14 @@ def aerial(w, s, e, n, side):
     found = requests.get(PHOTO, params=dict(bbox=f"{w},{s},{e},{n}", bboxSR=4326, imageSR=4326, size=f"{side},{tall}",
                                             format="jpg", f="image"), timeout=90)
     return np.asarray(Image.open(io.BytesIO(found.content)).convert("RGB").resize((side, side), Image.LANCZOS))[::-1]
+
+
+def heights(w, s, e, n, side):
+    """The elevation map of a box in degrees, `side` cells square, its first row in the south."""
+    found = requests.get(ELEVATION, params=dict(bbox=f"{w},{s},{e},{n}", bboxSR=4326, imageSR=4326, size=f"{side},{round(side * (n - s) / (e - w))}",
+                                                format="tiff", pixelType="F32", f="image"), timeout=90)
+    found.raise_for_status()
+    return np.asarray(Image.open(io.BytesIO(found.content)).resize((side, side), Image.BILINEAR))[::-1]
 
 
 def nodes(scan, box, pool):
@@ -70,6 +79,12 @@ def read(cache, area, i, j):
     west, south = f.mercator(w, s)
     east, north = f.mercator(e, n)
     side = round((box[2] - box[0]) / f.CELL)
+    if not f.AREAS[area]["scans"]:
+        # No scan covers it whole: bare ground from the elevation map.
+        level = heights(w, s, e, n, side).astype("f4")
+        np.savez_compressed(out, ground=level, solid=level, high=level, deck=np.full((side, side), -99, "f4"), photo=aerial(w, s, e, n, side // 2))
+        print(area, i, j, "elevation map", flush=True)
+        return
     with ThreadPoolExecutor(24) as pool:
         scans = {name: nodes(name, (west, south, east, north), pool) for name in f.AREAS[area]["scans"]}
 

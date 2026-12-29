@@ -69,9 +69,9 @@ def ways(path):
 
 
 def marshes(path):
-    """Wetlands, but not mud the tide covers. Large ones are mapped as many ways."""
-    for q in osmium.FileProcessor(str(path)).with_areas(osmium.filter.KeyFilter("wetland")).with_filter(osmium.filter.EntityFilter(osmium.osm.AREA)):
-        if q.tags.get("natural") == "wetland" and q.tags.get("wetland") not in ("tidalflat", "mud"):
+    """Wetlands, but not mud the tide covers, and islets. Large ones are mapped as many ways."""
+    for q in osmium.FileProcessor(str(path)).with_areas(osmium.filter.KeyFilter("wetland", "place")).with_filter(osmium.filter.EntityFilter(osmium.osm.AREA)):
+        if q.tags.get("natural") == "wetland" and q.tags.get("wetland") not in ("tidalflat", "mud") or q.tags.get("place") == "islet":
             for n, ring in enumerate(q.outer_rings()):
                 yield dict(type="area", id=f"{q.id}-{n}", tags=dict(q.tags), geometry=[dict(lat=p.lat, lon=p.lon) for p in ring])
 

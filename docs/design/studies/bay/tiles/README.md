@@ -1,7 +1,7 @@
 # The Bay from laser scans
 
 San Francisco from the Presidio to Candlestick Point, Treasure Island, Yerba Buena, Alameda, the west of Oakland, its airport, San Leandro's
-shore, Emeryville and Berkeley to Richmond, Marin from Sausalito to Larkspur, Angel Island, Vallejo and Mare Island on the web's 3D map are built from public data, as tiles 720 m on a side. Each has a far model, with low blocks as single masses, and a near one with every building,
+shore, Emeryville and Berkeley to Richmond, Marin from Sausalito to Larkspur, Angel Island, Alcatraz and the small islands, Vallejo and Mare Island on the web's 3D map are built from public data, as tiles 720 m on a side. Each has a far model, with low blocks as single masses, and a near one with every building,
 roof, street and tree. Four close models, a quarter tile each, add what shows from the street. The apps draw `bay.glb` alone.
 
 ## Where the shapes come from
@@ -95,7 +95,7 @@ Level ground lies about 4 m over the water (`FLAT`), and a web test keeps the sh
 does it rise to the height `bay.glb` has.
 
 A county's scan comes in deliveries that meet along straight lines. `fetch.py` reads every delivery an area names, since a
-tile with one of the two loses half of the buildings on the line. Where they all have a hole, it takes the `older` scan. When
+tile with one of the two loses half of the buildings on the line. Where they all have a hole, it takes the `older` scan. An area with no `scans` (Brooks Island, Red Rock) is bare ground from the elevation map. When
 more than a fifth of a building was not scanned, or most of its roof is missing, `buildings.py` draws its whole mapped outline with a flat roof.
 
 A building that went up after the scan gets the height people mapped for it, when there is one (`newer` in `build.py`).
