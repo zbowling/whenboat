@@ -93,6 +93,20 @@ describe("the camera", () => {
     expect(it.view().turn).toBeCloseTo(0.8, 6);
   });
 
+  it("moves as far up the screen as across it", () => {
+    const it = eye();
+    it.set({ ...view, tilt: 1 });
+    it.pan(0, 4);
+    const spot = it.spot(view.target);
+    expect(spot?.y).toBeCloseTo(354, 0);
+  });
+
+  it("reaches past what it looks at from farthest out, on a tall and narrow map too", () => {
+    const it = eye(320, 1200);
+    it.set({ ...view, zoom: it.minZoom });
+    expect(it.spot(view.target)).not.toBeNull();
+  });
+
   it("stays over the ground", () => {
     const it = new BayCamera(() => 0.01);
     it.size(390, 700, 0, 0);

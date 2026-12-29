@@ -117,6 +117,8 @@ export class BayCamera {
   pan(right: number, up: number) {
     const view = this.view();
     const step = 1 / this.scale(view.zoom);
+    // A low camera sees the ground foreshortened.
+    up /= Math.max(0.25, Math.cos(view.tilt));
     const [sin, cos] = [Math.sin(view.turn), Math.cos(view.turn)];
     view.target.add(new Vector3((right * cos - up * sin) * step, 0, (-right * sin - up * cos) * step));
     this.set(view);
@@ -127,7 +129,7 @@ export class BayCamera {
     camera.updateMatrixWorld();
     const over = Math.max(OVER / 2, camera.position.y - this.ground(camera.position.x, camera.position.z));
     camera.near = Math.max(over * 0.2, 5 * METRE);
-    camera.far = Math.min(8, 0.3 + camera.position.y * 6 + 40 * over);
+    camera.far = Math.min(Math.max(8, camera.position.y * 4), 0.3 + camera.position.y * 6 + 40 * over);
     camera.updateProjectionMatrix();
   }
 

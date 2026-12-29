@@ -68,6 +68,7 @@ if (alone) {
     performance.now() - from < 60000
   ) {
     tiles.update(camera, zoom, 1 / eye.pixels, [w, h]);
+    if (tiles.loading) changed = performance.now();
     await new Promise((done) => setTimeout(done, 16));
   }
   const night = q.get("light") === "night";
