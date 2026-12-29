@@ -260,6 +260,15 @@
   color: var(--bg);
 }
 
+/* The time first, then the place. */
+.ends .sheet-head + .group {
+  margin-top: 0;
+}
+
+.ends .group + .group-h {
+  margin-top: 26px;
+}
+
 .ends-time {
   display: flex;
   align-items: center;

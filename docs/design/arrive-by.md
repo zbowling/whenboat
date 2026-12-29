@@ -109,13 +109,16 @@ place back.
 places, then `Getting to the ferry`: the modes and typical
 minutes from 5 to 90.
 
-**Arrive by.** `Going to`: the pin row, the saved places, `Your usual time`,
-`Just the ferry terminal`. `After the ferry`: the modes and minutes. `Be there
-by`: the time, with − and + by 15 minutes and the platform's time picker on a
-tap. A box under it gives the answer while they choose:
+**Arrive by.** The time comes first: it changes more often than the place.
+`Be there by`: the time, with − and + by 15 minutes and the platform's time
+picker on a tap. A box under it gives the answer while they choose:
 `Leave by 8:03 · 8:20 ferry` and `There about 8:52 · 8 min early`. When it
-can't be met it says why and offers `Use 7:57`, the soonest arrival. Removing
-the place it goes to brings back the terminal.
+can't be met it says why and offers `Use 7:57`, the soonest arrival. While a
+place has no minutes it says to pick them. `Going to` is below it: the pin row,
+the saved places, `Your usual time`, `Just the ferry terminal`. Then `After the
+ferry`: the modes and minutes. With no place set the answer is for the
+terminal, or their usual time. Removing the place it goes to brings back the
+terminal.
 
 The first time it opens at the next full hour that is at least an hour away.
 
@@ -123,7 +126,8 @@ A saved place has a remove button (`Remove Home`). A place with no minutes
 asks `How long from the ferry to Work?`.
 
 **The pin.** The Live boats 2D map, the terminal's marker, and a pin the rider
-moves with a tap, a drag or the arrow keys. The card below it says `12 min walk
+moves with a tap, a drag or the arrow keys. The pin's point stands on the exact
+spot tapped, and that spot is what is saved. The card below it says `12 min walk
 from the ferry`, with the modes, a name field and `Use this pin`. It credits
 `© OpenStreetMap contributors`. In the apps it takes 62 % of the height at most
 and scrolls at large text, so the map stays in view.

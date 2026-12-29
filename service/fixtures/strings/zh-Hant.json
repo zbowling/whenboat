@@ -647,7 +647,7 @@
     "ends.setMinutes": "請設定分鐘數",
     "ends.howLongTo": "從{place}到渡輪要多久？",
     "ends.howLongAfter": "從渡輪到{place}要多久？",
-    "ends.pickMinutes": "請在上方選擇分鐘數，我們會找出你的船班。",
+    "ends.pickMinutes": "請在下方選擇分鐘數，我們會找出你的船班。",
     "ends.whereFrom": "你從哪裡出發？",
     "ends.whereTo": "你要去哪裡？",
     "ends.movePin": "點一下地圖即可移動標記。",

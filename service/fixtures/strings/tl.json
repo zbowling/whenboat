@@ -647,7 +647,7 @@
     "ends.setMinutes": "Itakda ang minuto",
     "ends.howLongTo": "Gaano katagal mula {place} hanggang sa ferry?",
     "ends.howLongAfter": "Gaano katagal mula sa ferry hanggang {place}?",
-    "ends.pickMinutes": "Piliin ang minuto sa itaas, at hahanapin namin ang bangka mo.",
+    "ends.pickMinutes": "Piliin ang minuto sa ibaba, at hahanapin namin ang bangka mo.",
     "ends.whereFrom": "Saan ka manggagaling?",
     "ends.whereTo": "Saan ka pupunta?",
     "ends.movePin": "I-tap ang mapa para ilipat ang pin.",

@@ -317,3 +317,12 @@ test("the next line says what a miss costs", async ({ page }) => {
   await open(page, { arriveBy: { at: at("18:00"), setAt: at("16:40"), ...ROUTE } });
   await expect(next(page).locator("[aria-hidden]")).toHaveText("Miss it and you're there about 6:30");
 });
+
+test("the time comes before the place", async ({ page }) => {
+  await open(page, {});
+  await page.locator("#set-by").click();
+  await expect(by(page).locator("h3")).toHaveText(["Be there by", "Going to", "After the ferry"]);
+  // With no place set there is an answer for the terminal.
+  await expect(by(page).locator("#ends-result-title")).toBeVisible();
+  await expect(by(page).locator("#ends-result-title")).not.toBeEmpty();
+});

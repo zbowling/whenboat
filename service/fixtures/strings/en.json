@@ -647,7 +647,7 @@
     "ends.setMinutes": "Set the minutes",
     "ends.howLongTo": "How long from {place} to the ferry?",
     "ends.howLongAfter": "How long from the ferry to {place}?",
-    "ends.pickMinutes": "Pick the minutes above, and we'll find your boat.",
+    "ends.pickMinutes": "Pick the minutes below, and we'll find your boat.",
     "ends.whereFrom": "Where are you leaving from?",
     "ends.whereTo": "Where are you going?",
     "ends.movePin": "Tap the map to move the pin.",
