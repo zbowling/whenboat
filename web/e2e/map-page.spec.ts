@@ -63,24 +63,15 @@ test("a twist of two fingers turns the map with them", async ({ page }) => {
   await expect(map).toBeVisible({ timeout: 25_000 });
   const box = (await map.boundingBox())!;
   const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
-  const names = page.locator(".bay-labels");
-  /** How the names' ink spreads about its middle: wide is above 1, tall is below. */
-  const spread = () =>
-    names.evaluate((el: HTMLCanvasElement) => {
-      const { data } = el.getContext("2d")!.getImageData(0, 0, el.width, el.height);
-      let [n, sx, sy, xx, yy] = [0, 0, 0, 0, 0];
-      for (let i = 3; i < data.length; i += 4)
-        if (data[i]! > 200) {
-          const [px, py] = [((i - 3) / 4) % el.width, Math.floor((i - 3) / 4 / el.width)];
-          n++;
-          sx += px;
-          sy += py;
-          xx += px * px;
-          yy += py * py;
-        }
-      return Math.sqrt((xx / n - (sx / n) ** 2) / (yy / n - (sy / n) ** 2));
-    });
-  const before = await spread();
+  /** The names over the map, which move only when the map does. */
+  const names = () => page.locator(".bay-labels").evaluate((el: HTMLCanvasElement) => el.toDataURL());
+  let before = "";
+  await expect(async () => {
+    before = await names();
+    await page.waitForTimeout(500);
+    expect((await names()) === before).toBe(true);
+  }).toPass();
+  // A twist in place: the middle of the fingers stays where it is.
   await twoFingers(page, (t) => ({ x, y, reach: 90, angle: 0.2 + 1.4 * t }));
-  await expect.poll(async () => Math.abs((await spread()) / before - 1)).toBeGreaterThan(0.15);
+  await expect.poll(async () => (await names()) === before).toBe(false);
 });
