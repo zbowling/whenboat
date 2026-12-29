@@ -17,17 +17,19 @@ SIDE = .02    # a tile, in metres of the table: 720 real metres
 EDGE = 130    # real metres read around a tile
 CELL = .5
 
-# San Francisco's tiles end at the wall of the Presidio, Presidio Heights' and the Panhandle's Lyon Street, Buena Vista Park, Twin
-# Peaks, Glen Canyon, the highway to the south of Bernal Heights and Islais Creek. In degrees, clockwise from the north-west.
-INSIDE = [(-122.4500, 37.8150), (-122.3600, 37.8150), (-122.3600, 37.7472), (-122.3920, 37.7472), (-122.3943, 37.7446), (-122.3962, 37.7434),
-          (-122.3977, 37.7426), (-122.3992, 37.7397), (-122.4007, 37.7382), (-122.4022, 37.7369), (-122.4037, 37.7360), (-122.4052, 37.7355),
-          (-122.4067, 37.7352), (-122.4082, 37.7344), (-122.4097, 37.7341), (-122.4112, 37.7332), (-122.4127, 37.7326), (-122.4142, 37.7322),
-          (-122.4157, 37.7318), (-122.4187, 37.7318), (-122.4202, 37.7317), (-122.4217, 37.7314), (-122.4247, 37.7313), (-122.4277, 37.7315),
-          (-122.4292, 37.7319), (-122.4322, 37.7318), (-122.4352, 37.7311), (-122.4395, 37.7345), (-122.4416, 37.7367), (-122.4426, 37.7386),
-          (-122.4445, 37.7408), (-122.4466, 37.7425), (-122.4497, 37.7432), (-122.4500, 37.7600), (-122.4465, 37.7610), (-122.4453, 37.7619),
-          (-122.4447, 37.7626), (-122.4430, 37.7636), (-122.4427, 37.7653), (-122.4430, 37.7661), (-122.4437, 37.7670), (-122.4435, 37.7685),
-          (-122.4433, 37.7705), (-122.4420, 37.7706), (-122.4426, 37.7735), (-122.4437, 37.7790), (-122.4447, 37.7837), (-122.4456, 37.7885),
-          (-122.4465, 37.7928), (-122.4469, 37.7956), (-122.4478, 37.8014), (-122.4483, 37.8047)]
+# San Francisco's tiles end at the south wall of the Presidio, Presidio Heights' and the Panhandle's Lyon Street, Buena Vista Park,
+# Twin Peaks, Glen Canyon and the highways south of Bernal Heights and west of Bayview. In degrees, clockwise from the north-west.
+INSIDE = [(-122.4950, 37.8200), (-122.3500, 37.8200), (-122.3500, 37.7081), (-122.3949, 37.7081), (-122.3956, 37.7111),
+          (-122.3965, 37.7131), (-122.3987, 37.7161), (-122.3997, 37.7196), (-122.4012, 37.7237), (-122.4018, 37.7255),
+          (-122.4030, 37.7284), (-122.4045, 37.7313), (-122.4064, 37.7345), (-122.4067, 37.7352), (-122.4082, 37.7344),
+          (-122.4097, 37.7341), (-122.4112, 37.7332), (-122.4127, 37.7326), (-122.4142, 37.7322), (-122.4157, 37.7318),
+          (-122.4187, 37.7318), (-122.4202, 37.7317), (-122.4217, 37.7314), (-122.4247, 37.7313), (-122.4277, 37.7315),
+          (-122.4292, 37.7319), (-122.4322, 37.7318), (-122.4352, 37.7311), (-122.4395, 37.7345), (-122.4416, 37.7367),
+          (-122.4426, 37.7386), (-122.4445, 37.7408), (-122.4466, 37.7425), (-122.4497, 37.7432), (-122.4500, 37.7600),
+          (-122.4465, 37.7610), (-122.4453, 37.7619), (-122.4447, 37.7626), (-122.4430, 37.7636), (-122.4427, 37.7653),
+          (-122.4430, 37.7661), (-122.4437, 37.7670), (-122.4435, 37.7685), (-122.4433, 37.7705), (-122.4420, 37.7706),
+          (-122.4426, 37.7735), (-122.4437, 37.7790), (-122.4447, 37.7837), (-122.4456, 37.7885), (-122.4465, 37.7921),
+          (-122.4745, 37.7868), (-122.4847, 37.7874), (-122.4845, 37.7890), (-122.4876, 37.7893), (-122.4950, 37.7893)]
 # Berkeley's and Richmond's end where the bridge to San Rafael lands, at the highways into Oakland, Richmond and San Pablo, and at the parks along the ridge.
 EAST = [(-122.4500, 37.9282), (-122.4051, 37.9282), (-122.4051, 37.9325), (-122.4013, 37.9320), (-122.3954, 37.9326),
         (-122.3919, 37.9314), (-122.3874, 37.9294), (-122.3839, 37.9285), (-122.3806, 37.9274), (-122.3715, 37.9272), (-122.3654, 37.9265),
@@ -49,7 +51,7 @@ EAST = [(-122.4500, 37.9282), (-122.4051, 37.9282), (-122.4051, 37.9325), (-122.
 # on each piece of land to build, on the table, or it is the largest. `shore` is how many tiles inland it reaches, and
 # `highway` the one it ends at in the east or `within` its outline, so that no street of homes is cut in two.
 AREAS = {
-    "sf": dict(box=(-12, -25, -3, -12), scans=["CA_SanFrancisco_1_B23"], within=INSIDE),
+    "sf": dict(box=(-18, -29, 0, -10), scans=["CA_SanFrancisco_1_B23"], within=INSIDE),
     "al": dict(box=(1, -23, 17, -14), older="ARRA-CA_SanFranCoast_2010", scans=["CA_AlamedaCo_2_2021", "CA_AlamedaCo_3_2021"], land=[(.20, -.36), (.152, -.378)]),
     "ti": dict(box=(-4, -14, 0, -8), scans=["CA_SanFrancisco_1_B23"], land=[(-.045, -.205)]),
     "ok": dict(box=(0, -23, 19, -9), older="ARRA-CA_SanFranCoast_2010", scans=["CA_AlamedaCo_2_2021", "CA_AlamedaCo_3_2021"], land=[(.20, -.26), (.245, -.333), (.271, -.449), (.332, -.449), (.369, -.447)], shore=3),
@@ -228,9 +230,8 @@ def stand(x, y, z, base=None):
     for west, south, east, north in LEVEL:
         inside = (x > west * SCALE) & (x < east * SCALE) & (y > south * SCALE) & (y < north * SCALE)
         z, base = np.where(inside, 0, z), base if base is None else np.where(inside, 0, base)
-    new = ease(x, y)
-    out = FLAT + np.maximum(z - LOW, 0) * RELIEF * new / SCALE
-    old = np.maximum(1 - new, joins(x, y))
+    old = np.maximum(1 - ease(x, y), joins(x, y))
+    out = FLAT + np.maximum(z - LOW, 0) * RELIEF * (1 - old) / SCALE
     if np.any(old > 0):
         out = out + old * np.where(old > 0, before(x, y) - FLAT, 0)
     here = on_hill(x, y)
@@ -281,6 +282,10 @@ KEEP = [
      (.22655, -.4721), (.2272, -.4735), (.2274, -.4733), (.2282, -.47415), (.2278, -.4749), (.2272, -.4768)],
     (.3649, -.4275, .0047), (.3589, -.4317, .0028),  # the Coliseum and its arena
     (-.0620, -.2310, -.0558, -.2262), (-.0558, -.2277, -.0547, -.2267),  # Treasure Island's ferry dock
+    # The Golden Gate Bridge's road onto the bluff, and Fort Point under it
+    [(-.3084, -.2513), (-.3074, -.2533), (-.3059, -.2552), (-.3052, -.2559), (-.3066, -.2574), (-.3075, -.2566), (-.3092, -.2545),
+     (-.3104, -.2521), (-.3111, -.2495), (-.3113, -.2474), (-.3119, -.2474), (-.3119, -.2415), (-.3086, -.2415), (-.3086, -.2474),
+     (-.3092, -.2474), (-.3091, -.2491)],
     # Richmond: the Craneway, the waiting room and the float
     [(-.0240, .0577), (-.0178, .0577), (-.0178, .0606), (-.0183, .0606), (-.0183, .0685), (-.0222, .0685), (-.0222, .0608), (-.0240, .0608)],
     # Larkspur: the space frame, the floats, the parking lot and the marsh beside it

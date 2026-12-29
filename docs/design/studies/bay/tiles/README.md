@@ -1,6 +1,6 @@
 # The Bay from laser scans
 
-San Francisco from the Marina to Bernal Heights, Treasure Island, Yerba Buena, Alameda, the west of Oakland, its airport, San Leandro's
+San Francisco from the Presidio to Candlestick Point, Treasure Island, Yerba Buena, Alameda, the west of Oakland, its airport, San Leandro's
 shore and Emeryville and Berkeley to Richmond on the web's 3D map are built from public data, as tiles 720 m on a side. Each has a far model, with low blocks as single masses, and a near one with every building,
 roof, street and tree. Four close models, a quarter tile each, add what shows from the street. The apps draw `bay.glb` alone.
 

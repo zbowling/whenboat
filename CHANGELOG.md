@@ -23,8 +23,9 @@ shipped alongside.
 - The web's 3D map has the homes built since 2021 at Alameda Landing, with
   the promenade beside Bohol Circle, and newer buildings in Oakland and at
   Harbor Bay. Small homes under tall trees keep their own height.
-- On the web's 3D map, San Francisco from the Marina to the Castro, the
-  Mission and Bernal Heights, Treasure Island, Yerba
+- On the web's 3D map, San Francisco from the Presidio and the
+  Golden Gate Bridge to the Castro, the Mission, Bayview and Candlestick
+  Point, Treasure Island, Yerba
   Buena, Alameda, Oakland's side of the Bay with its airport, Bay Farm,
   San Leandro's shore, and Emeryville and Berkeley to Richmond, up to the
   ridge, have their real buildings, streets, trees and hills, drawn
