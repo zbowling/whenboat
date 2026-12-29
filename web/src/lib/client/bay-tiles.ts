@@ -1,5 +1,5 @@
-// The parts of the 3D Bay built from laser scans. The map keeps its own land there until a tile's model is loaded: the
-// far one first, then the near one closer in, and what only shows from close by over that. How they are made: docs/design/studies/bay/tiles/README.md.
+// The parts of the 3D Bay built from laser scans. The map keeps its own land there until a model is loaded: a block of
+// tiles from farthest out, then each tile's far one, then the near one closer in, and what only shows from close by over that. How they are made: docs/design/studies/bay/tiles/README.md.
 import {
   Box3,
   BufferAttribute,
@@ -47,6 +47,10 @@ export const TILES_FROM = 4;
 /** From this one the Bay Bridge's own model does, while it is still as large as the map's. */
 const BRIDGE_FROM = 2.1;
 const BRIDGE = "bridge";
+/** Blocks, each of up to 16 tiles in one simple model, show while a CSS pixel is wider than this: 9 real metres. */
+const BLOCK_PIXEL = 9 / 36000;
+/** How many far models stay in memory once out of view. */
+export const FAR_KEPT = 96;
 /** Near models show while a CSS pixel is less than this wide, in the table's metres: 4 real ones. */
 const NEAR_PIXEL = 4 / 36000;
 /** At most this many of them, the closest to the middle of the view. */
@@ -86,6 +90,30 @@ export function wanted(spots: readonly Spot[], half: number, pixel: number): (De
   const out: (Detail | null)[] = spots.map(() => null);
   seen.forEach(({ i }, rank) => (out[i] = pixel < NEAR_PIXEL && rank < NEAR_MOST ? "near" : "far"));
   return out;
+}
+
+/**
+ * The blocks to show and to ask for, by their number. From far out, a block stands for its tiles as soon as it is here.
+ * Closer in it stays until all of its tiles in view are, since it can't make way for one alone.
+ */
+export function wantedBlocks(
+  blocks: readonly { tiles: readonly number[] }[],
+  inView: (tile: number) => boolean,
+  tileHere: (tile: number) => boolean,
+  blockHere: (block: number) => boolean,
+  pixel: number,
+): { show: number[]; ask: number[] } {
+  const show: number[] = [];
+  const ask: number[] = [];
+  blocks.forEach(({ tiles }, b) => {
+    const seen = tiles.filter(inView);
+    if (!seen.length) return;
+    const wide = pixel > BLOCK_PIXEL;
+    if (blockHere(b)) {
+      if (wide || !seen.every(tileHere)) show.push(b);
+    } else if (wide) ask.push(b);
+  });
+  return { show, ask };
 }
 
 /** The quarters to show, by their number: those in view that have a model, the closest to its middle first. */
@@ -260,6 +288,18 @@ export class BayTiles {
       const other = detail === "near" ? "far" : "near";
       return (detail && (this.has(i, detail) ?? this.has(i, other))) ?? null;
     });
+    const blocks = wantedBlocks(
+      table.blocks,
+      (i) => want[i] !== null,
+      (i) => show[i] !== null,
+      (b) => this.models.has(table.blocks[b]?.name ?? ""),
+      pixel,
+    );
+    for (const b of blocks.show) for (const i of table.blocks[b]?.tiles ?? []) show[i] = table.blocks[b]?.name ?? null;
+    // Tiles whose block does for now, or is on its way.
+    const covered = new Set(
+      pixel > BLOCK_PIXEL ? table.blocks.flatMap(({ name, tiles }) => (this.failed.has(name) ? [] : tiles)) : [],
+    );
     // Over the near model of its tile, once that is here.
     const near = new Set(show.filter((name) => name?.endsWith(".near")));
     const close = !on
@@ -287,11 +327,14 @@ export class BayTiles {
     // The far ones first: they fill the view soonest.
     const missing = (detail: Detail) =>
       want.flatMap((w, i) =>
-        (detail === "far" ? w : w === "near") && !this.has(i, detail) ? [this.key(i, detail)] : [],
+        !covered.has(i) && (detail === "far" ? w : w === "near") && !this.has(i, detail) ? [this.key(i, detail)] : [],
       );
-    this.asks = [...missing("far"), ...missing("near"), ...close.filter((name) => !this.models.has(name))].filter(
-      (name) => !this.failed.has(name),
-    );
+    this.asks = [
+      ...blocks.ask.map((b) => table.blocks[b]?.name ?? ""),
+      ...missing("far"),
+      ...missing("near"),
+      ...close.filter((name) => !this.models.has(name)),
+    ].filter((name) => !this.failed.has(name));
     this.ask();
     this.forget(new Set(shown));
   }
@@ -384,7 +427,8 @@ export class BayTiles {
     try {
       const model = await loadModel(this.loader, url);
       const quarter = this.quarters.find((q) => q.name === name);
-      const at = table.tiles.find((t) => name.startsWith(`${t.name}.`))?.at ?? [];
+      const at =
+        (table.blocks.find((b) => b.name === name) ?? table.tiles.find((t) => name.startsWith(`${t.name}.`)))?.at ?? [];
       model.position.set(quarter?.x ?? at[0] ?? 0, 0, quarter?.z ?? at[1] ?? 0);
       model.name = name;
       model.visible = false;
@@ -404,7 +448,7 @@ export class BayTiles {
     }
   }
 
-  /** Lets go of near and close models that have been out of view the longest. */
+  /** Lets go of the models that have been out of view the longest. Blocks are few, and stay. */
   private forget(shown: Set<string | null>) {
     for (const name of shown) {
       const model = name === null ? undefined : this.models.get(name);
@@ -416,7 +460,11 @@ export class BayTiles {
       const all = [...this.models].filter(([name]) => kind.test(name));
       return all.slice(0, Math.max(0, all.length - most));
     };
-    for (const [name, model] of [...old(/\.near$/, KEPT), ...old(/\.close.$/, 2 * CLOSE_MOST)]) {
+    for (const [name, model] of [
+      ...old(/\.far$/, FAR_KEPT),
+      ...old(/\.near$/, KEPT),
+      ...old(/\.close.$/, 2 * CLOSE_MOST),
+    ]) {
       if (shown.has(name)) continue;
       this.models.delete(name);
       model.removeFromParent();

@@ -54,6 +54,7 @@ python3 docs/design/studies/bay/tiles/split.py web/brand/bay/bay.glb WORK/out we
 | `shapes.py` | Meshes, paint and the GLB writer |
 | `build.py` | One tile, near, far and close |
 | `split.py` | Which triangles of `bay.glb` each tile replaces |
+| `blocks.py` | The far tiles merged by fours each way and simplified, for the view from farthest out |
 
 ## Landmarks stay
 
@@ -122,13 +123,14 @@ folder if it is here, and from `/tiles/` if not.
 ## On the web
 
 [`bay-tiles.ts`](../../../../../web/src/lib/client/bay-tiles.ts) loads nothing until the map is zoomed
-to 4. From there, far tiles in view replace the map's own land, each once it has loaded. A tile that
-fails leaves the land as it was. Near tiles come in when a pixel covers less than 4 m, at most 14 at a
+to 4. From there, models in view replace the map's own land, each once it has loaded. One that
+fails leaves the land as it was. While a pixel covers more than 9 m, a block stands for up to 16 tiles, with a fifth of their
+triangles. Closer in, a block stays until all of its tiles in view have loaded, and 96 far tiles are kept once out of view. Near tiles come in when a pixel covers less than 4 m, at most 14 at a
 time. Close ones do under 1.2 m, at most 8, once the near model of their tile is there. `split.bin` says which of the map's triangles each tile replaces, with those that cross an edge
 cut in two.
 
-Tiles are packed with meshopt, and the trees are four shapes drawn many times over. The far tiles are
-10.5 MB in all and the near ones 40 MB, sent only as they come into view. Positions are kept to 4.5 cm.
+Tiles are packed with meshopt, and the trees are four shapes drawn many times over. The blocks are 2.5 MB in all, the far tiles
+10.5 MB and the near ones 40 MB, sent only as they come into view. Positions are kept to 4.5 cm.
 gltfpack has one step for all the meshes of a file, a share of the largest, so a tree's shape has to stay
 smaller than the tile.
 
