@@ -1,8 +1,8 @@
 name: web-deploy
 
 # Deploys whenboat.app (Worker whenboat-web) and whenboat.com (Worker
-# whenboat-site) from main once the web workflow has passed on a commit whose
-# web inputs (web.yml's push paths) match main's. Commits outside those paths
+# whenboat-site) from main once the web workflow has passed on a commit, unless
+# it has already passed on a later one. Commits outside web.yml's push paths
 # never start a deploy.
 on:
   workflow_run:
@@ -46,8 +46,9 @@ jobs:
           ref: main
           fetch-depth: 0
 
-      # A web run deploys its commit if main's web inputs still match it; if
-      # they don't, the run for the newer web change deploys. A manual run
+      # A web run deploys its commit, unless web has passed on a later one: that
+      # run deploys, and an older run that ends late never takes the sites back.
+      # So the sites move on while main does. A manual run
       # deploys main if a passing web run tested the same web inputs.
       - name: Pick the commit to deploy
         id: pick
@@ -66,11 +67,18 @@ jobs:
           for p in "${paths[@]}"; do specs+=(":(glob)$p"); done
           same() { git merge-base --is-ancestor "$1" origin/main && git diff --quiet "$1" origin/main -- "${specs[@]}"; }
           if [ -n "$RUN_SHA" ]; then
-            if ! same "$RUN_SHA"; then
-              echo "deploy=false" >> "$GITHUB_OUTPUT"
-              echo "Skipped: main's web inputs no longer match ${RUN_SHA:0:7}. A passing web run on main deploys them; Run workflow deploys main once one has." | tee -a "$GITHUB_STEP_SUMMARY"
-              exit 0
+            if ! git merge-base --is-ancestor "$RUN_SHA" origin/main; then
+              echo "::error::${RUN_SHA:0:7} is not on main."
+              exit 1
             fi
+            passed=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/web.yml/runs?branch=main&event=push&status=success&per_page=100" --jq '.workflow_runs[].head_sha')
+            for sha in $passed; do
+              if [ "$sha" != "$RUN_SHA" ] && git merge-base --is-ancestor "$RUN_SHA" "$sha" 2>/dev/null && git merge-base --is-ancestor "$sha" origin/main; then
+                echo "deploy=false" >> "$GITHUB_OUTPUT"
+                echo "Skipped: web has passed on ${sha:0:7}, which is later than ${RUN_SHA:0:7} and deploys instead." | tee -a "$GITHUB_STEP_SUMMARY"
+                exit 0
+              fi
+            done
             target=$RUN_SHA
           else
             target=$(git rev-parse origin/main)
