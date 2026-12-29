@@ -170,8 +170,33 @@ def home(own, x, y, h, mask, color, back, b):
     return dict(b, kind="flat", parts=flat, top=max(p[2] for p in flat), outline=back(shape))
 
 
-def build(outline, seed, grid, street=None):
-    """`street` is the direction of the nearest street, which a house within a few degrees of it lines up with."""
+def under_trees(outline, h, mask, at, grid, told):
+    """The heights without the trees over a small building, which the scan can take for its roof.
+
+    A roof is straight, flat or pitched, and a treetop never is. A mapped height near the scan's says it is a tower.
+    """
+    top = float(np.percentile(h[mask], 95))
+    narrow = 4 * outline.area / outline.length
+    if top < 11 or outline.area > 700 or top < 1.15 * narrow or (told or 0) > .6 * top:
+        return h
+    x, y = at
+    here = grid.sample("solid", x, y, 0)
+    bend = np.median([abs(grid.sample("solid", x + a, y + b, 0) + grid.sample("solid", x - a, y - b, 0) - 2 * here)
+                      for a, b in ((1, 0), (0, 1), (1, 1), (1, -1))], 0)
+    high = mask & (h > .7 * top)
+    if not high.any() or (bend[high] < .5).mean() > .2:
+        return h
+    # The roof is what shows between the trees, or two floors when too little does.
+    low = mask & (h > 2.3) & (h < min(11, .6 * top))
+    roof = float(np.median(h[low])) if low.sum() > .15 * mask.sum() else 6.5
+    return np.where(h > roof + 2.5, roof, h)
+
+
+def build(outline, seed, grid, street=None, told=None):
+    """`street` is the direction of the nearest street, which a house within a few degrees of it lines up with.
+
+    `told` is the height the maps give, if any.
+    """
     outline = outline.simplify(.35)
     if outline.geom_type != "Polygon" or outline.area < 22:
         return None
@@ -196,6 +221,11 @@ def build(outline, seed, grid, street=None):
     at = (o.x + (x - o.x) * c - (y - o.y) * s, o.y + (x - o.x) * s + (y - o.y) * c)
     base = float(grid.ground(*ring.T).min())
     h = grid.sample("solid", *at, 0) - base
+    h = under_trees(outline, h, mask, at, grid, told)
+    # The maps have some cranes and masts as buildings.
+    tall = np.percentile(h[mask], 95)
+    if outline.area < 150 and tall > max(15, 12 * outline.area / outline.length, 2 * (told or 0)):
+        return None
     # Under a bridge or a raised highway the scan has the deck, so the roof there goes on from the part it does see.
     deck = grid.sample("deck", *at, 0) - base
     over = nd.binary_dilation((deck > 4) & (abs(h - deck) < 4), np.ones((3, 3)), iterations=round(3 / step)) & mask

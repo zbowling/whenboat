@@ -31,7 +31,8 @@ AREAS = {
 }
 # Land that is level, whatever heaps of earth stood on it the day it was scanned, on the table: west, south, east, north.
 # Treasure Island, Alameda Point's old airfield, and the airport's south field inside its dike.
-LEVEL = [(-.0720, -.2325, -.0150, -.1600), (.0300, -.3570, .0990, -.2950), (.2400, -.6000, .3400, -.5150)]
+LEVEL = [(-.0720, -.2325, -.0150, -.1600), (.0300, -.3570, .0990, -.2950), (.2400, -.6000, .3400, -.5150),
+         (.1630, -.3083, .1726, -.3020)]  # Alameda Landing's building site
 # Where the scan has a factory that is gone from the map since, whose roofs would be trees: west, south, east, north.
 GONE = [(.2950, -.3745, .3010, -.3630)]  # beside the Fruitvale bridge
 # The inland sides of the tiles, where their ground eases down or up to the map's own, in real metres. make.py finds them.
@@ -230,12 +231,24 @@ CROSSINGS = {
         (.27772, -.43134), (.27770, -.43261), (.27756, -.43459), (.27748, -.43561), (.27731, -.43806), (.27732, -.43857),
         (.27737, -.43906), (.27748, -.43960), (.27768, -.44015), (.27790, -.44069), (.27816, -.44105))),
 }
-# Buildings that stand in the aerial photos of 2026 but are newer than the scan, where the map gives no height: west, south, east
-# and north in real metres, and their height from their floors.
+# OpenStreetMap numbers its outlines in order. Those from this number on were drawn after an area's scan, so where the scan has bare
+# ground, the building is new. Its height is mapped, or comes from its kind and size.
+DRAWN = dict(sf=1130e6, ti=1130e6, al=930e6, ok=930e6, bf=930e6)
+# Heights from the floors seen in the aerial photos of 2026, for new buildings mapped without one: west, south, east and north in real
+# metres, and the height. The first that holds the building counts.
 NEW = [
-    (5880, -11085, 5970, -10915, 10.5),   # the rows of homes at Alameda Landing
+    (6100, -11150, 6255, -10985, 14.2),   # the flats along 5th Street at Alameda Landing
+    (6105, -10975, 6200, -10955, 4.),     # the small house at its waterfront
+    (5985, -11060, 6025, -11005, 9.),     # its detached homes
+    (6038, -11080, 6085, -11060, 9.), (6035, -11000, 6090, -10975, 9.),
+    (5870, -11085, 6200, -10890, 10.8),   # its rows of homes
     (4900, -12220, 5010, -12080, 13.2),   # two blocks at Alameda Point
+    (6020, -11830, 6130, -11720, 3.8),    # classrooms beside the running track
     (-4010, -13400, -3940, -13320, 16.),  # the school at Mission Bay
     (-6110, -12480, -6070, -12450, 25.),  # the Kelsey Civic Center
 ]
+# Neighborhoods built since 2020, all light walls and white or gray roofs: west, south, east and north in real metres.
+LIGHT = [(5870, -11090, 6275, -10890), (6135, -11170, 6250, -11090)]  # Alameda Landing
+# Mapped as new, but the photos show none.
+NONE = [(8812, -8908), (11670, -11418), (11744, -13699), (-4473, -13436)]
 COIT = (-.1362, -.2707)

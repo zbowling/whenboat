@@ -20,12 +20,16 @@ shipped alongside.
   into the water. The Corsair at Alameda Point and the Skyhawk at Encinal High
   stand on their columns. The Salesforce Transit Center has its roof park and
   its bus ramp's cable bridge, and the Del Monte Warehouse in Alameda is back.
+- The web's 3D map has the homes built since 2021 at Alameda Landing, with
+  the promenade beside Bohol Circle, and newer buildings in Oakland and at
+  Harbor Bay. Small homes under tall trees keep their own height.
 - On the web's 3D map, San Francisco's waterfront, Treasure Island, Yerba
   Buena, Alameda, Oakland's side of the Bay with its airport, Bay Farm and
   San Leandro's shore have their real buildings, streets, trees and hills, drawn
   from laser scans, with windows by day. They sharpen as you zoom in. City
   Hall, Grace Cathedral, Ghirardelli Square, Pier 39, Alameda Theatre and a
-  dozen other places people know have models of their own. Yerba
+  dozen other places people know have models of their own, and so does
+  Alameda Point's skate park. Yerba
   Buena has its woods and the ramps to the Bay Bridge, the Port of Oakland its
   stacks of containers, and Alameda Point its old runways. The Bay Bridge
   is drawn from its original plans, at its real size close in, and meets its
