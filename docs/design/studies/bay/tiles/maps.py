@@ -45,7 +45,7 @@ def places(path):
 
 
 def wanted(t):
-    return "highway" in t or t.get("aeroway") in ("runway", "taxiway") or "building" in t or "leisure" in t or t.get("man_made") in ("pier", "breakwater") or t.get("landuse") in GREEN + WORKS or t.get("industrial") == "port"
+    return "highway" in t or "aeroway" in t or "building" in t or "leisure" in t or t.get("man_made") in ("pier", "breakwater") or t.get("landuse") in GREEN + WORKS or t.get("industrial") == "port"
 
 
 def ways(path):

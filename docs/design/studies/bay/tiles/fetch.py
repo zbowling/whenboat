@@ -72,9 +72,9 @@ def read(cache, area, i, j):
     side = round((box[2] - box[0]) / f.CELL)
     with ThreadPoolExecutor(24) as pool:
         scans = {name: nodes(name, (west, south, east, north), pool) for name in f.AREAS[area]["scans"]}
-        scan = max(scans, key=lambda k: sum(scans[k].values()))
 
-        def points(key):
+        def points(node):
+            scan, key = node
             las = laspy.read(io.BytesIO(get(f"{BUCKET}{scan}/ept-data/{key}.laz").content))
             x, y = np.asarray(las.x), np.asarray(las.y)
             inside = (x >= west) & (x < east) & (y >= south) & (y < north)
@@ -82,7 +82,24 @@ def read(cache, area, i, j):
             row = ((y[inside] - south) / (north - south) * side).astype("i4")
             last = np.asarray(las.return_number == las.number_of_returns)[inside]
             return row * side + col, np.asarray(las.z)[inside].astype("f4"), np.asarray(las.classification)[inside].astype("u1"), last
-        read_ = [r for r in pool.map(points, scans[scan]) if len(r[0])]
+        # A county's scans end along straight lines: a tile on one takes its points from both sides.
+        read_ = [r for r in pool.map(points, [(name, key) for name in scans for key in scans[name]]) if len(r[0])]
+        # Where they have nothing for 15 m around, an older scan fills in.
+        old = f.AREAS[area].get("older")
+        if old:
+            block = round(4 / f.CELL)
+            wide = side // block + 1
+
+            def spot(at):
+                return at // side // block * wide + at % side // block
+            has = np.bincount(spot(np.concatenate([np.zeros(0, int), *(r[0] for r in read_)])), minlength=wide * wide).reshape(wide, wide) > 0
+            hole = ~nd.binary_dilation(has, np.ones((3, 3)), iterations=4).ravel()
+            for at, *rest in pool.map(points, [(old, key) for key in nodes(old, (west, south, east, north), pool)]) if hole.any() else ():
+                here = hole[spot(at)]
+                if here.any():
+                    read_.append((at[here], *(v[here] for v in rest)))
+    if not read_:
+        raise SystemExit(f"No scan of {area} {i} {j}")
     at, z, kind, last = (np.concatenate(c) for c in zip(*read_))
     fine = ~np.isin(kind, (7, 18)) & (z < 400)
 
@@ -107,7 +124,7 @@ def read(cache, area, i, j):
         photo = np.full((side//2, side//2, 3), 150, "u1")
     np.savez_compressed(out, ground=level.astype("f4"), solid=fill(solid, solid > -90), high=np.where(high > -90, high, level),
                         deck=deck, photo=photo)
-    print(area, i, j, scan, round(len(z) / 1e6, 1), "M points", flush=True)
+    print(area, i, j, *(name for name in scans if scans[name]), old or "", round(len(z) / 1e6, 1), "M points", flush=True)
 
 
 if __name__ == "__main__":

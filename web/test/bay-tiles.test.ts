@@ -1,6 +1,8 @@
 // The tiles built from laser scans, against the map they stand in for.
 import { existsSync, readFileSync } from "node:fs";
-import { Box3, BufferAttribute, BufferGeometry, OrthographicCamera, Vector3 } from "three";
+import { Box3, BufferAttribute, BufferGeometry, Mesh, OrthographicCamera, Vector3 } from "three";
+import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { describe, expect, it } from "vitest";
 import {
   CLOSE_MOST,
@@ -18,6 +20,11 @@ import tables from "../brand/bay/tables.json";
 
 const file = (name: string) => readFileSync(new URL(`../brand/bay/${name}`, import.meta.url));
 const buffer = (b: Buffer) => b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer;
+
+// Yerba Buena: west, north, east and south on the map.
+const HILLS = [[-0.054, 0.2325, -0.019, 0.26]] as const;
+// The port's squares whose quays carry the map's own cranes.
+const QUAYS = ["ok-3--12", "ok-4--15"];
 
 describe("the split", () => {
   it("was made from this bay.glb", () => {
@@ -127,6 +134,40 @@ it("has the close models that are named, for tiles in the map", () => {
     expect(existsSync(new URL(`../brand/bay/tiles/${name}.${hash}.glb`, import.meta.url)), name).toBe(true);
   }
 });
+
+// A tile's banks stand in the water: walls that begin below it. Their tops are the shore's height.
+// A road up to a bridge may rise there, so half of a tile's shore has to be low.
+it("keeps the shores low, but where a model of the map's own stands or a hill meets the water", async () => {
+  const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+  const HIGH = 0.0002; // 7 real metres
+  const tall: string[] = [];
+  let shores = 0;
+  for (const { name, at } of table.tiles) {
+    if (QUAYS.includes(name) || HILLS.some(([a, b, c, d]) => at[0]! > a && at[0]! < c && at[1]! > b && at[1]! < d))
+      continue;
+    const { scene } = await loader.parseAsync(buffer(file(`tiles/${name}.far.glb`)), "");
+    scene.updateMatrixWorld(true);
+    let [all, high] = [0, 0];
+    scene.traverse((o) => {
+      if (!(o instanceof Mesh)) return;
+      const p = o.geometry.getAttribute("position") as BufferAttribute;
+      const index = o.geometry.getIndex()!;
+      const v = [new Vector3(), new Vector3(), new Vector3()];
+      for (let i = 0; i < index.count; i += 3) {
+        v.forEach((c, k) => c.fromBufferAttribute(p, index.getX(i + k)).applyMatrix4(o.matrixWorld));
+        const ys = v.map((c) => c.y);
+        if (Math.min(...ys) > -0.0001) continue;
+        const long = Math.max(...v.map((c, k) => Math.hypot(c.x - v[(k + 1) % 3]!.x, c.z - v[(k + 1) % 3]!.z)));
+        all += long;
+        if (Math.max(...ys) > HIGH) high += long;
+      }
+    });
+    if (all) shores++;
+    if (high > 0.5 * all) tall.push(`${name} ${((100 * high) / all).toFixed(0)}%`);
+  }
+  expect(shores).toBeGreaterThan(80);
+  expect(tall).toEqual([]);
+}, 60_000);
 
 describe("what to show", () => {
   const spots = Array.from({ length: 40 }, (_, i) => ({ x: i * 0.04, y: 0 }));

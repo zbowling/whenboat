@@ -6,7 +6,7 @@ from rasterio.features import rasterize, shapes
 from rasterio.transform import Affine
 from scipy import ndimage as nd
 from shapely import wkt
-import airfield, buildings, close, containers, crossings, frame as f, ground, landmarks, maps, streets, yerba
+import airfield, airport, buildings, close, containers, crossings, frame as f, ground, landmarks, maps, streets, yerba
 from highways import Highways, number, raised
 from shapes import CROWN, Mesh, blob, glb, paint
 
@@ -18,7 +18,6 @@ WHITE, YELLOW = "f2f2ee", "e8c95c"
 DOCK, BANK = "c9cbc4", "b9b4a6"
 WIDE = dict(motorway=15, trunk=15, primary=15, secondary=13, tertiary=11, residential=9.5, unclassified=8.5, living_street=6,
             service=4, motorway_link=6, trunk_link=6, primary_link=6, secondary_link=6, busway=7)
-RUNWAYS = dict(runway=45, taxiway=20)
 SEA = "class in ('ocean', 'bay', 'river', 'dock')"
 LAKES = "class in ('lagoon', 'lake', 'pond', 'basin', 'reservoir', 'water')"
 LAKE = 700  # square metres
@@ -39,6 +38,13 @@ class Grid:
         low = nd.minimum_filter(nd.gaussian_filter(self.data["ground"], 2)[4::8, 4::8], 25, mode="nearest")
         low = nd.gaussian_filter(nd.maximum_filter(low, 25, mode="nearest"), 2)
         self.data["base"] = np.minimum(low.repeat(8, 0).repeat(8, 1)[:self.data["ground"].shape[0], :self.data["ground"].shape[1]], 60)
+
+    def unseen(self, x, y):
+        """Where the scan has no points at all, so that fetch.py carried the nearest heights on: they are the same to the bit."""
+        if "unseen" not in self.data:
+            a = self.data["solid"]
+            self.data["unseen"] = nd.binary_opening(nd.maximum_filter(a, 5) == nd.minimum_filter(a, 5), np.ones((5, 5))).astype("f4")
+        return self.sample("unseen", x, y, 0) > 0
 
     def sample(self, name, x, y, order=1):
         a = self.data[name]
@@ -137,7 +143,7 @@ def newer(b, q, n, grid, tall):
     """A building the scan missed, or caught half built, at its mapped height."""
     if tall and b and b["kind"] != "flat" and b["top"] < .5 * tall:
         b = None  # a heap of earth
-    if not tall or (b and (b["kind"] != "flat" or tall < 1.4 * b["top"] + 4)):
+    if not tall or (b and not b.get("unseen") and (b["kind"] != "flat" or tall < 1.4 * b["top"] + 4)):
         return b
     if not b:
         x, y = np.asarray(q.exterior.coords).T
@@ -145,6 +151,17 @@ def newer(b, q, n, grid, tall):
         return dict(b, parts=[(q, 0., tall, "c9cdca")], top=tall)
     area, low, _, color = b["parts"][-1]
     return dict(b, parts=[*b["parts"][:-1], (area, low, tall, color)], top=tall)
+
+
+def beyond(elements, box, highway):
+    """What lies east of the highway that an area ends at, on the far side of its lanes."""
+    lines = [sh.LineString(np.stack(f.table(*np.array([[g["lon"], g["lat"]] for g in x["geometry"]]).T), 1)) for x in elements
+             if highway and x["tags"].get("highway") == "motorway" and highway in x["tags"].get("ref", "") and len(x.get("geometry", ())) > 1]
+    if not lines:
+        return sh.Polygon()
+    lanes = sh.union_all(lines).buffer(60).buffer(-46)
+    parts = [q for q in sh.get_parts(box.difference(lanes)) if q.area > 1e6]
+    return max(parts, key=lambda q: q.centroid.x).buffer(.01)
 
 
 class Area:
@@ -176,9 +193,10 @@ class Area:
                  if q.geom_type == "Polygon" and q.area > LAKE and land.contains(q.centroid)]
         self.lakes = sh.union_all([q for q in lakes if low(q)])
         self.land = ours(sh.get_parts(land.difference(self.lakes)))
-        self.keep = sh.union_all([sh.box(*(v * f.SCALE for v in k)) for k in f.KEEP] + [
-            sh.LineString(np.array(q) * f.SCALE).buffer(deep * f.SCALE, single_sided=True) for *q, deep in f.QUAYS] + [
-            sh.Point(np.array(q) * f.SCALE).buffer(95) for q in f.CRANES])
+        elements = json.load(open(f"{data}/osm-{area}.json"))["elements"]
+        self.beyond = beyond(elements, box, f.AREAS[area].get("highway"))
+        self.whole = self.whole.difference(self.beyond)
+        self.keep = f.kept().union(self.beyond)
         self.way = yerba.BRIDGE.union(yerba.LANDING)
         self.near = self.land.buffer(400)
         sh.prepare(self.near)
@@ -209,8 +227,9 @@ class Area:
         self.homes = [h for h in self.homes if h[0].intersection(sites).area < .4 * h[0].area]
         self.home_tree = sh.STRtree([q for q, _ in self.homes])
         self.roads, self.high, self.crossings, self.parks, self.piers, self.spans, self.port, self.works, self.trails = [], [], [], [], [], [], [], [], []
-        ends = []
-        for x in json.load(open(f"{data}/osm-{area}.json"))["elements"]:
+        self.fields, ends = [], []
+        self.air = airport.Field(elements)
+        for x in elements:
             t = x["tags"]
             if "building" in t or "building:part" in t or len(x.get("geometry", ())) < 2:
                 continue
@@ -230,9 +249,9 @@ class Area:
                 self.piers.append(sh.make_valid(sh.Polygon(p)) if closed else line.buffer(1.2, cap_style="flat"))
             elif not line.intersects(self.near):
                 continue
-            elif t.get("aeroway") in RUNWAYS:
-                if not closed:
-                    self.roads.append((line, number(t.get("width"), RUNWAYS[t["aeroway"]]), t["aeroway"], True, ""))
+            elif "aeroway" in t:
+                if t["aeroway"] == "aerodrome" and closed:
+                    self.fields.append(sh.make_valid(sh.Polygon(p)))
             elif kind and airfield.FIELD.contains(line.centroid):
                 continue
             elif kind == "busway" and number(t.get("layer"), 0) > 0 and t.get("bridge", "no") == "no":
@@ -266,7 +285,8 @@ class Area:
                     self.high.append((dict(highway="motorway_link", lanes="1", joins=joins), p))
                 else:
                     self.roads.append((line, WIDE["motorway_link"], "motorway_link", True, ""))
-        self.port, self.works = sh.union_all(self.port), sh.union_all([*self.works, airfield.FIELD])
+        self.port, self.works = sh.union_all(self.port), sh.union_all([*self.works, airfield.FIELD, *self.fields])
+        self.fields = sh.union_all(self.fields)
         self.roads = streets.even(self.roads)
         self.roads = [(yerba.street(r[0]).difference(yerba.BRIDGE), *r[1:]) if r[2] == "motorway_link" and yerba.HILL.contains(r[0].centroid)
                       else r for r in self.roads]
@@ -307,6 +327,17 @@ def seen(grid, box, kind, step=2.):
     lush = nd.binary_opening(nd.gaussian_filter(lush.astype("f4"), 1) > .5, np.ones((3, 3)))
     found = [sh.geometry.shape(g) for g, v in shapes(lush.astype("u1"), mask=lush, transform=Affine(step, 0, box[0], 0, step, box[1])) if v]
     return sh.union_all([g.simplify(1.6) for g in found if g.area > 60]).buffer(0)
+
+
+def paved_over(grid, area):
+    """Whether the photo shows hardly any green in a park."""
+    x0, y0, x1, y1 = area.bounds
+    x, y = (v.ravel() for v in np.meshgrid(np.arange(x0, x1, 8), np.arange(y0, y1, 8)))
+    here = sh.contains_xy(area, x, y)
+    if here.sum() < 20:
+        return False
+    red, green, blue = np.median(grid.color(x[here], y[here]), 0)
+    return red + green + blue > 1.8 and 2 * green - red - blue < .04
 
 
 def beaches(world, grid, square):
@@ -382,6 +413,8 @@ def tile(world, high, cache, out, area, i, j):
     span = sh.LineString(np.array(f.BRIDGE) * f.SCALE).buffer(15, cap_style="flat")
     found = [b for b in found if b["top"] < 40 or not span.contains(b["outline"].centroid)]
     tower = sh.Point(np.array(f.COIT) * f.SCALE).buffer(14)
+    # The control tower is drawn by hand.
+    found = [b for b in found if b["outline"].area > 500 or b["outline"].distance(sh.Point(np.array(airport.TOWER) * f.SCALE)) > 1]
     # The middle of a shed on two piers is over the water.
     found = [b for b in found if (ashore.contains(b["outline"].centroid) or ashore.intersection(b["outline"]).area > .5 * b["outline"].area) and not tower.contains(b["outline"].centroid)]
 
@@ -390,11 +423,14 @@ def tile(world, high, cache, out, area, i, j):
     lots = [world.told.lots[n] for n in world.told.lot_tree.query(wide)]
     # Streets cross narrow water on a low slab.
     slab = sh.union_all([asphalt.intersection(world.lakes), *near(world.spans)]).difference(world.land).intersection(here).buffer(0)
-    asphalt = asphalt.intersection(land)
-    walk = sh.union_all([l.buffer(w / 2 + 3.6, quad_segs=3) for l, w, kind, _ in roads if w > 5 and not kind.startswith("motorway") and kind not in RUNWAYS])
-    walk = walk.simplify(.3).intersection(land).difference(asphalt)
+    strips = world.air.runway.union(world.air.taxiway).intersection(wide)
+    asphalt = asphalt.intersection(land).difference(strips)
+    walk = sh.union_all([l.buffer(w / 2 + 3.6, quad_segs=3) for l, w, kind, _ in roads if w > 5 and not kind.startswith("motorway")])
+    walk = walk.simplify(.3).intersection(land).difference(asphalt).difference(world.air.paved.intersection(wide))
     lot = sh.union_all(lots).simplify(.5).intersection(land).difference(asphalt).difference(walk)
-    park = sh.union_all(near(world.parks)).intersection(land).difference(asphalt).difference(walk).simplify(.5).difference(lot)
+    # A park still to be built over old pavement looks like the pavement.
+    green = [q for q in near(world.parks) if q.area < 2e4 or not paved_over(grid, q.intersection(wide))]
+    park = sh.union_all(green).intersection(land).difference(asphalt).difference(walk).simplify(.5).difference(lot)
     rest = solid(sh.difference(solid(land, .001), sh.union_all([solid(q, .001) for q in (asphalt, walk, park, lot)], grid_size=.001), grid_size=.001), .001)
     # Yards are small and near houses. Open land has softer, larger shapes.
     yards = sh.union_all([world.homes[n][0].centroid.buffer(22, quad_segs=3) for n in world.home_tree.query(wide)])
@@ -424,6 +460,9 @@ def tile(world, high, cache, out, area, i, j):
         for color, shape in airfield.PARTS if field else ():
             yield color, solid(sh.intersection(left, shape, grid_size=.01))
             left = solid(sh.difference(left, shape, grid_size=.01))
+        for color, shape in world.air.parts if left.intersects(world.air.paved) else ():
+            yield color, solid(sh.intersection(left, shape, grid_size=.01))
+            left = solid(sh.difference(left, shape, grid_size=.01))
         for color, shape in ground.patches(grid, rough):
             shape = solid(shape)
             yield color, solid(sh.intersection(left, shape, grid_size=.01))
@@ -431,6 +470,9 @@ def tile(world, high, cache, out, area, i, j):
         if field:
             yield ground.DRY, solid(sh.intersection(left, airfield.FIELD, grid_size=.01))
             left = solid(sh.difference(left, airfield.FIELD, grid_size=.01))
+        if left.intersects(world.fields):
+            yield ground.DRY, solid(sh.intersection(left, world.fields, grid_size=.01))
+            left = solid(sh.difference(left, world.fields, grid_size=.01))
         yield GROUND, left
     origin = ((box[0] + box[2]) / 2, (box[1] + box[3]) / 2)
     k = f.TALL / f.SCALE
@@ -451,12 +493,12 @@ def tile(world, high, cache, out, area, i, j):
             if q.geom_type != "Polygon" or q.area < (400 if step else 4):
                 continue
             q = q.simplify(max(step, .3))
-            m.walls(q, f.BANK - 1.2 * k, f.BANK, BANK)
-            m.flat(q, f.BANK, DOCK)
+            m.walls(q, f.FLAT - 1.2 * k, f.FLAT, BANK)
+            m.flat(q, f.FLAT, DOCK)
         for q in sh.get_parts(slab):
             if q.geom_type == "Polygon" and q.area > 4:
-                m.walls(q, f.BANK - 1.2 * k, f.BANK, BANK)
-                m.flat(q, f.BANK, STREET)
+                m.walls(q, f.FLAT - 1.2 * k, f.FLAT, BANK)
+                m.flat(q, f.FLAT, STREET)
         for bridge in f.CROSSINGS.values():
             if square.contains(sh.Point(np.array(crossings.middle(bridge)) * f.SCALE)):
                 crossings.draw(m, bridge)
@@ -524,20 +566,24 @@ def tile(world, high, cache, out, area, i, j):
                 a, b = (np.array(line.interpolate(v).coords[0]) for v in (t, t + 3.5))
                 if land.contains(sh.Point(a)):
                     bar(a, b, .15, WHITE if oneway else YELLOW)
-        elif kind == "runway":
-            for t in np.arange(40, line.length - 40, 60):
-                a, b = (np.array(line.interpolate(v).coords[0]) for v in (t, t + 36))
-                if land.contains(sh.Point(a)):
-                    bar(a, b, .6, WHITE)
+    for q, color in world.air.near(square):
+        q = q[[0, 1, 2, 0, 2, 3]]
+        near_.tri(np.column_stack([q, height(*q.T) + .25 * k]), color)
+    for line in world.air.bridges:
+        if square.contains(line.centroid):
+            airport.bridge(near_, line, float(height(*np.array(line.centroid.coords).T)[0]), k)
     # Where the scan has something tall that is a building or a highway.
     side = grid.data["ground"].shape[0]
     place = Affine(f.CELL, 0, grid.x, 0, f.CELL, grid.y)
     around = world.home_tree.query(square.buffer(f.EDGE))
     built = rasterize([world.homes[n][0].buffer(1.5) for n in around] or [sh.Point(0, 0).buffer(.1)], (side, side), transform=place).astype(bool)
-    decks = [w["area"].buffer(4) for w in high.ways if w["area"].intersects(wide)]
+    decks = [w["area"].buffer(4) for w in high.ways if w["area"].intersects(wide)] + [
+        q for q in sh.get_parts(world.air.paved.intersection(wide)) if q.geom_type == "Polygon"]
     if decks:
         built |= rasterize(decks, (side, side), transform=place).astype(bool)
-    boxes = [q for q in containers.stacks(grid, world.port.intersection(land).difference(paved), built) if square.contains(q[0].centroid)]
+    # What stands between a highway's lanes is no container, and a smooth top wider than 7 m is an unmapped roof, no tree.
+    lanes_ = sh.union_all([w["area"].buffer(12) for w in high.ways if w["area"].intersects(wide)])
+    boxes = [q for q in containers.stacks(grid, world.port.intersection(land).difference(paved).difference(lanes_), built) if square.contains(q[0].centroid)]
     for b in found:
         buildings.draw(near_, b)
     def stack(m):
@@ -546,6 +592,9 @@ def tile(world, high, cache, out, area, i, j):
             m.walls(q, foot, foot + tall * k, color)
             m.flat(q, foot + tall * k, color)
     stack(near_)
+    control = sh.Point(np.array(airport.TOWER) * f.SCALE)
+    if square.contains(control):
+        airport.tower(near_, float(height(*np.array(control.coords).T)[0]), k)
     high.draw(near_, here, paved)
     marks = [k for k in world.marks if square.contains(sh.Point(k.x, k.y))]
     for mark in marks:
@@ -585,12 +634,20 @@ def tile(world, high, cache, out, area, i, j):
         if b["top"] > 24:
             buildings.draw(far, b, True)
     stack(far)
+    if square.contains(control):
+        airport.tower(far, float(height(*np.array(control.coords).T)[0]), k)
     high.draw(far, here, paved, True)
     for mark in marks:
         mark.draw(far, height, True)
 
     # Trees stand where the scan has something tall that is no building.
     crown = np.where(built, 0, grid.data["high"] - grid.data["ground"])
+    smooth = nd.maximum_filter(crown, 5) - nd.minimum_filter(crown, 5) < .6
+    crown[nd.binary_dilation(nd.binary_opening(smooth & (crown > 3), np.ones((15, 15))), np.ones((9, 9)))] = 0
+    # Nor is a wide top that isn't green in the photo: a factory taken down since the scan.
+    red, green, blue = np.moveaxis(nd.gaussian_filter(grid.data["photo"].astype("f4") / 255, (3, 3, 0)), -1, 0)
+    gray = nd.binary_opening((crown[::2, ::2] > 4) & (2 * green - red - blue < .03) & (red + green + blue > (.75 if hill else .5)), np.ones((15, 15)))
+    crown[nd.binary_dilation(gray, np.ones((15, 15))).repeat(2, 0).repeat(2, 1)] = 0
     crown = nd.gaussian_filter(nd.grey_opening(crown, 5), 1.5)
     row, col = np.nonzero((crown == nd.maximum_filter(crown, 11 if hill else 15)) & (crown > 3.4) & (crown < 32))
     x, y = grid.x + (col + .5) * f.CELL, grid.y + (row + .5) * f.CELL
@@ -600,6 +657,8 @@ def tile(world, high, cache, out, area, i, j):
     # Lamp posts and trucks stand in works, and few trees.
     red, green, blue = grid.color(x, y).T
     stands &= (2 * green - red - blue > .06) | ~sh.contains_xy(world.works, x, y)
+    for a, b, c, d in np.array(f.GONE) * f.SCALE:
+        stands &= (2 * green - red - blue > .06) | (x < a) | (y < b) | (x > c) | (y > d)
     nodes, trees = [{"mesh": 0, "name": "tile"}], []
     x, y, tops = x[stands], y[stands], crown[row, col][stands]
     rng = np.random.default_rng(abs(i) * 100 + abs(j))

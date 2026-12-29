@@ -310,12 +310,12 @@ class West(Span):
     def hold(self, block):
         """Between the hill and the first pier: the concrete block, and four braced legs."""
         middle, w = (self.hill + block) / 2, 12.5
-        self.box(middle, 0, block - self.hill, 2 * w, .0003, self.road(middle) - .5 * K, STONE)
+        self.box(middle, 0, block - self.hill, 2 * w, f.FLAT, self.road(middle) - .5 * K, STONE)
         for i in range(-2, 3):
             for k in (-1, 1):
-                self.box(middle + i * 7, k * (w + .3), 2.4, 1, .0003, self.road(middle) - 3 * K, LIGHT)
+                self.box(middle + i * 7, k * (w + .3), 2.4, 1, f.FLAT, self.road(middle) - 3 * K, LIGHT)
         at = [block * .56, block * .44]
-        foot = f.BANK + 1.5 * K
+        foot = f.FLAT + 1.5 * K
         feet = {(s, k): self.spot(s, k * self.half(s) * 1.16, foot) for s in at for k in (-1, 1)}
         heads = {(s, k): self.spot(s, k * self.half(s), self.under(s)) for s in at for k in (-1, 1)}
         for (s, k), p in feet.items():

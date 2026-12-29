@@ -2,16 +2,17 @@
 import json, struct
 from functools import cache
 from pathlib import Path
-import numpy as np
+import numpy as np, shapely as sh
 from scipy.sparse import coo_matrix
 from scipy.sparse.csgraph import connected_components
 import frame as f
 
 BAY = Path(__file__).parents[5] / "web/brand/bay/bay.glb"
 LAYER = "blocks"
+DECK = .0003  # how high the decks are
 RAMP = .00095  # how far the ramps reach past a bridge's ends
 # From the model's heights to the new ones: the water, the pavement at the foot of the ramps, and the deck.
-FROM, TO = (-.0012, 0, .0002, .00035, .0008), (-.0004, 0, .0002, .00031, .00048)
+FROM, TO = (-.0012, 0, .0002, .00035, .0008), (-.0004, 0, .00008, f.FLAT + .00001, DECK)
 
 
 def parts(tri):
@@ -58,7 +59,49 @@ def blocks():
     return read(p["attributes"]["POSITION"], "f4", 3, 3).astype("f8")[corners].reshape(-1, 3, 3), color[corners].reshape(-1, 3, 3)
 
 
+def concrete(m, bridge):
+    """A low deck of concrete on bents, along the road's own bends."""
+    way = sh.LineString(np.array(bridge["path"]) * f.SCALE)
+    half, k = bridge["wide"] / 2, f.TALL / f.SCALE
+    s = np.linspace(0, way.length, round(way.length / 6) + 1)
+    p = np.array([way.interpolate(t).coords[0] for t in s])
+    ahead = np.gradient(p, axis=0)
+    ahead /= np.linalg.norm(ahead, axis=1)[:, None]
+    left = np.column_stack([-ahead[:, 1], ahead[:, 0]])
+    # From the ground at each shore up to boats' height within 50 m.
+    t = np.clip(np.minimum(s, way.length - s) / 50, 0, 1)
+    z = f.FLAT + .1 * k + (DECK - f.FLAT) * t * t * (3 - 2 * t)
+
+    def strip(a, b, low, high, color):
+        """A beam along the deck between two distances from its middle and two heights above it, in metres."""
+        ring = [np.column_stack([p + left * u, z + h * k]) for u, h in ((a, high), (b, high), (b, low), (a, low))]
+        for q, r in zip(ring, ring[1:] + ring[:1]):
+            for i in range(len(p) - 1):
+                m.tri([q[i], q[i + 1], r[i + 1]], color)
+                m.tri([q[i], r[i + 1], r[i]], color)
+    strip(half, -half, -.9, 0, "a1b1b8")
+    for side in (-1, 1):
+        a, b = sorted((side * half, side * (half - .35)))
+        strip(b, a, 0, .95, "e9edec")
+        a, b = sorted((side * (half - .35), side * (half - 1.9)))
+        strip(b, a, 0, .18, "cdd4d2")
+    for i in range(1, len(s) - 2):
+        if i % 2 == 0:
+            strip_ = [p[i] + left[i] * u + ahead[i] * v for u, v in ((.07, 0), (-.07, 0), (-.07, 3), (.07, 3))]
+            x = [(*q, z[i] + .06 * k) for q in strip_]
+            m.tri([x[0], x[1], x[2]], "e6c56f")
+            m.tri([x[0], x[2], x[3]], "e6c56f")
+        if i % 3 == 0 and 14 < s[i] < way.length - 14:
+            across = sh.LineString([p[i] - left[i] * (half - .6), p[i] + left[i] * (half - .6)])
+            m.walls(across.buffer(.6, cap_style="flat"), z[i] - 2.1 * k, z[i] - .9 * k, "b7bdb9")
+            for u in (-.68, 0, .68):
+                m.walls(sh.Point(p[i] + left[i] * u * half).buffer(.45, quad_segs=2), -.0004, z[i] - 2 * k, "a9afab")
+
+
 def draw(m, bridge):
+    if "wide" in bridge:
+        concrete(m, bridge)
+        return
     tri, color = blocks()
     chosen = pick(bridge, tri)
     tri, color = tri[chosen], color[chosen]

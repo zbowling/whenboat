@@ -19,6 +19,9 @@ def seed(outline):
     x, y = outline.centroid.coords[0]
     return (round(x) * 7349 + round(y) * 9151) % 99991
 
+# The least share of its mapped outline that a building's roofs cover.
+LEAST = .55
+
 
 def wall(b):
     if "side" in b:
@@ -199,6 +202,19 @@ def build(outline, seed, grid, street=None):
     seen = mask & ~over
     if seen.sum() < .12 * mask.sum():
         return None
+    # Where the scan ends inside a building, its whole outline gets one roof at the height of what was seen.
+    blind = grid.unseen(*at) & mask
+    if blind.sum() > .2 * mask.sum():
+        known = seen & ~blind
+        top = float(np.median(h[known])) if known.sum() > .15 * mask.sum() else 0
+        if top < 2.2:
+            # Nothing of it was seen: a house has two floors.
+            if known.sum() or outline.area > 700:
+                return None
+            top = 6.
+        whole = affinity.rotate(own, turn, origin=o, use_radians=True)
+        return dict(base=base, seed=seed, outline=outline, turn=turn, middle=(o.x, o.y), kind="flat", unseen=True,
+                    parts=[(whole, 0., top, roof(grid.color(*at)[mask]))], top=top)
     h = nd.median_filter(h[tuple(nd.distance_transform_edt(~seen, return_distances=False, return_indices=True))], 5)
     color = grid.color(*at)
     v = h[mask]
@@ -263,7 +279,16 @@ def build(outline, seed, grid, street=None):
             q = nd.binary_opening(nd.binary_closing((label > i) & mask, solid), solid)
             under = areas(q, 16).intersection(under)
             foot = float(level)
-    return dict(b, kind="flat", parts=parts, top=parts[-1][2]) if parts else None
+    if not parts:
+        return None
+    # More than courts are gone when little of the outline is left: it is a site, or was half built that day.
+    stood = sh.union_all([sh.make_valid(p[0]) for p in parts]).area / outline.area
+    if stood < .12:
+        return None
+    if stood < LEAST:
+        main = max(parts, key=lambda p: p[0].area)
+        parts = [(outline, 0., main[2], main[3])]
+    return dict(b, kind="flat", parts=parts, top=parts[-1][2])
 
 
 def draw(m, b, plain=False):
