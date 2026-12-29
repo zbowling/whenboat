@@ -1,9 +1,9 @@
 // Both ends of the trip (docs/design/arrive-by.md): where the rider leaves
 // from, where they go after the ferry, and the time they need to be there.
-// Pure: the stored shapes, what may be stored, and which end is in use. All of
-// it stays in this browser's storage.
+// Pure: the stored shapes, what may be stored, and which end is in use. It is
+// kept in this browser's storage. Only a pin's point is asked about (router.ts).
 
-import { type ArriveBy, placeMinutes } from "../engine/arrive";
+import { type ArriveBy, placeMinutes, routedMinutes, type RoutedPath, type RoutedPaths } from "../engine/arrive";
 import type { TravelTable } from "../engine/travel";
 
 /** The ways the travel table has minutes for. */
@@ -16,7 +16,14 @@ export interface Place {
   name: string;
   latE6: number;
   lonE6: number;
+  /** Set on a map that said the pin is sent to work out the time. Without it the point never leaves this browser. */
+  asks?: true;
+  /** The router's answers by side of the ferry and terminal (`routeKey`). */
+  routes?: Record<string, Routes>;
 }
+
+/** The router's answer for one place, terminal and direction; null where it has no path. */
+export type Routes = Record<PlaceMode, RoutedPaths | null>;
 
 /** A saved place, how the rider gets between it and the ferry, and their own minutes while those are in use. */
 export interface PlaceEnd {
@@ -69,7 +76,37 @@ function readPlace(x: unknown): Place | null {
   const latE6 = whole(x.latE6, -90_000_000, 90_000_000);
   const lonE6 = whole(x.lonE6, -180_000_000, 180_000_000);
   if (latE6 === null || lonE6 === null) return null;
-  return { id: x.id, name: placeName(x.name), latE6, lonE6 };
+  const place: Place = { id: x.id, name: placeName(x.name), latE6, lonE6 };
+  if (x.asks !== true) return place;
+  const routes = isRecord(x.routes) ? Object.entries(x.routes).slice(0, END_LIMITS.terminals * 2) : [];
+  const kept = routes.flatMap(([key, v]) => {
+    const [leg, terminal = "", ...rest] = key.split("|");
+    const ok = (leg === "to" || leg === "after") && SLUG.test(terminal) && rest.length === 0;
+    const read = ok ? readRoutes(v) : null;
+    return read ? [[key, read] as const] : [];
+  });
+  return { ...place, asks: true, ...(kept.length > 0 ? { routes: Object.fromEntries(kept) } : {}) };
+}
+
+function readPath(x: unknown): RoutedPath | null {
+  if (!isRecord(x)) return null;
+  const seconds = whole(x.seconds, 0, 1e6);
+  const meters = whole(x.meters, 0, 1e7);
+  return seconds === null || meters === null ? null : { seconds, meters };
+}
+
+function readPaths(x: unknown): RoutedPaths | null {
+  if (!isRecord(x)) return null;
+  const quickest = readPath(x.quickest);
+  const slowest = readPath(x.slowest);
+  return quickest && slowest ? { quickest, slowest } : null;
+}
+
+/** The router's answer, from the service or storage: null unless every mode is a pair of paths or null. */
+export function readRoutes(x: unknown): Routes | null {
+  if (!isRecord(x)) return null;
+  const read: Routes = { walk: readPaths(x.walk), bike: readPaths(x.bike), drive: readPaths(x.drive) };
+  return PLACE_MODES.every((m) => x[m] === null || read[m] !== null) ? read : null;
 }
 
 /** A name as it is kept: one line, trimmed, at most 24 characters. */
@@ -105,6 +142,7 @@ function readEach<T>(x: unknown, read: (v: unknown) => T | null): Record<string,
   );
 }
 
+export const routeKey = (leg: Leg, terminal: string) => `${leg}|${terminal}`;
 const minutesKey = (place: string, leg: Leg, terminal: string) => `${place}|${leg}|${terminal}`;
 
 /** The minutes a stored choice has are remembered too: choices saved before `minutes` was kept have only those. */
@@ -168,6 +206,26 @@ export function withPlace(ends: Ends, place: Place): Ends {
   return { ...room, places: [...room.places, place] };
 }
 
+/** What the router is asked: a place's point, the terminal and the side of the ferry. */
+export interface Question {
+  latE6: number;
+  lonE6: number;
+  terminal: string;
+  leg: Leg;
+}
+
+/** Keeps the router's answer with every place it is about; one moved or removed meanwhile gets none. */
+export function withRoutes(ends: Ends, q: Question, routes: Routes): Ends {
+  return {
+    ...ends,
+    places: ends.places.map((p) =>
+      p.asks && p.latE6 === q.latE6 && p.lonE6 === q.lonE6
+        ? { ...p, routes: { ...p.routes, [routeKey(q.leg, q.terminal)]: routes } }
+        : p,
+    ),
+  };
+}
+
 /** Removes a place, the ends that used it and the rider's minutes for it. */
 export function withoutPlace(ends: Ends, id: string): Ends {
   const uses = (v: FromChoice | ToChoice) => typeof v === "object" && "place" in v && v.place === id;
@@ -222,6 +280,17 @@ export function followingEnds(ends: Ends, now: (id: string) => string): Ends {
   const time = ends.arriveBy;
   return {
     ...ends,
+    places: ends.places.map((p) =>
+      p.routes
+        ? {
+            ...p,
+            routes: follow(p.routes, (key) => {
+              const [leg, terminal = ""] = key.split("|");
+              return routeKey(leg as Leg, now(terminal));
+            }),
+          }
+        : p,
+    ),
     from: follow(ends.from, now),
     to: follow(ends.to, now),
     minutes: follow(ends.minutes, (key) => {
@@ -259,7 +328,7 @@ export interface EndTime {
 
 /**
  * Minutes between a place and a terminal: the rider's own while they use them,
- * else the table's, else the rider's last ones there.
+ * else the router's, else the table's, else the rider's last ones there.
  * Flow: docs/flows/arrive-by.md#time-a-place
  */
 export function endMinutes(ends: Ends, end: PlaceEnd, terminal: string, leg: Leg, ctx: EndContext): EndTime {
@@ -281,31 +350,21 @@ export function slowestEnd(ends: Ends, end: PlaceEnd, terminal: string, ctx: End
   return all.length > 0 ? Math.max(...all) : null;
 }
 
-export function timeOf(
-  place: Pick<Place, "latE6" | "lonE6">,
-  terminal: string,
-  mode: PlaceMode,
-  leg: Leg,
-  ctx: EndContext,
-): number | null {
-  return placeMinutes({
-    table: ctx.applies(terminal) ? ctx.table : null,
-    terminal,
-    mode,
-    point: [place.latE6, place.lonE6],
-    leg,
-    pace: ctx.pace,
-    parking: ctx.parking(terminal),
-  }).minutes;
+export type Spot = Pick<Place, "latE6" | "lonE6" | "routes">;
+
+/** One way between a place and a terminal: the router's answer when there is one, else the table's. */
+export function timeOf(place: Spot, terminal: string, mode: PlaceMode, leg: Leg, ctx: EndContext): number | null {
+  const args = { terminal, mode, leg, pace: ctx.pace, parking: ctx.parking(terminal) };
+  // The router answers for every operator's gates, the table for one's.
+  const routes = place.routes?.[routeKey(leg, terminal)];
+  const routed = routes ? routedMinutes({ ...args, table: ctx.table, routed: routes[mode] }).minutes : null;
+  if (routed !== null) return routed;
+  const table = ctx.applies(terminal) ? ctx.table : null;
+  return placeMinutes({ ...args, table, point: [place.latE6, place.lonE6] }).minutes;
 }
 
 /** The way a new place starts with: a short walk, else a drive, else whatever has minutes. */
-export function firstMode(
-  place: Pick<Place, "latE6" | "lonE6">,
-  terminal: string,
-  leg: Leg,
-  ctx: EndContext,
-): PlaceMode {
+export function firstMode(place: Spot, terminal: string, leg: Leg, ctx: EndContext): PlaceMode {
   const time = (m: PlaceMode) => timeOf(place, terminal, m, leg, ctx);
   const walk = time("walk");
   if (walk !== null && walk <= WALK_FIRST_MINUTES) return "walk";
@@ -362,6 +421,19 @@ export function toEnd(ends: Ends, terminal: string, usual: number | null, ctx: E
   if (!("place" in choice)) return { choice, mode: "other", place: null, minutes: choice.minutes };
   const place = ends.places.find((p) => p.id === choice.place) ?? null;
   return { choice, place, ...endMinutes(ends, choice, terminal, "after", ctx) };
+}
+
+/**
+ * What to ask the router for the trip on screen: the places in use at either
+ * end that it hasn't answered for, and that the rider set knowing they are sent.
+ * Flow: docs/flows/arrive-by.md#ask-the-router
+ */
+export function openQuestions(route: { from: string; to: string }, from: FromEnd, to: ToEnd): Question[] {
+  const ask = (place: Place | null, terminal: string, leg: Leg): Question[] =>
+    place?.asks && !place.routes?.[routeKey(leg, terminal)]
+      ? [{ latE6: place.latE6, lonE6: place.lonE6, terminal, leg }]
+      : [];
+  return [...ask(from.kind === "place" ? from.place : null, route.from, "to"), ...ask(to.place, route.to, "after")];
 }
 
 /** The time as the engine takes it, or null: none set, another trip's, already past, or no minutes yet. */

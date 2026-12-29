@@ -21,6 +21,8 @@ import {
   PLACE_MODES,
   placeName,
   type PlaceMode,
+  type Routes,
+  routeKey,
   timeOf,
   type ToChoice,
   type ToEnd,
@@ -31,6 +33,7 @@ import {
 } from "./ends";
 import { uiLang } from "./i18n";
 import type { PinMap, Point } from "./pin-map";
+import type { Router } from "./router";
 
 /** One draw of the board, as the ends read it. */
 export interface EndsView {
@@ -47,6 +50,7 @@ export interface EndsView {
 }
 
 export interface EndsDeps {
+  router: Router;
   ends(): Ends;
   save(ends: Ends): void;
   /** For the trip whose terminals the places are timed to. */
@@ -392,22 +396,70 @@ export function createEnds(deps: EndsDeps) {
   }
 
   // ---------- the pin ----------
-  let pin: { side: Side; terminal: Point; at: Point; mode: PlaceMode | null; map: PinMap | null; seq: number } | null =
-    null;
+  interface Pin {
+    side: Side;
+    terminal: Point;
+    at: Point;
+    mode: PlaceMode | null;
+    map: PinMap | null;
+    seq: number;
+    /** The router's answer for where the pin is. */
+    routes: Routes | null;
+    /** Waiting for it. */
+    working: boolean;
+  }
+  let pin: Pin | null = null;
+  /** The pin has to stay put this long before it is asked about, so a drag or a run of arrow keys is one question. */
+  const SETTLE_MS = 700;
+  /** After this long the table's minutes show. The answer still replaces them when it comes. */
+  const WORKING_MS = 4000;
+  let settling: ReturnType<typeof setTimeout> | undefined;
   let pinSeq = 0;
   /** Goes up with each ask for the pin, and when what it was asked for is gone: its sheet closed, or another trip. */
   let pinAsk = 0;
   const e6 = (p: Point) => ({ latE6: Math.round(p.lat * 1e6), lonE6: Math.round(p.lon * 1e6) });
 
+  /** Flow: docs/flows/arrive-by.md#ask-the-router */
+  function pinMoved(at: Point) {
+    if (!pin || !view) return;
+    const { side, seq } = pin;
+    const question = { ...e6(at), terminal: terminalOf(side, view), leg: legOf(side) } as const;
+    const change = (to: Partial<Pin>) => {
+      // Closed, or moved again.
+      if (pin?.seq !== seq || pin.at !== at) return;
+      pin = { ...pin, ...to };
+      drawPin();
+    };
+    pin = { ...pin, at };
+    change({ routes: null, working: navigator.onLine });
+    clearTimeout(settling);
+    settling = setTimeout(() => {
+      setTimeout(() => {
+        change({ working: false });
+      }, WORKING_MS);
+      void deps.router.ask(question).then((routes) => {
+        change({ routes, working: false });
+      });
+    }, SETTLE_MS);
+  }
+
+  /** The pin as a place to time, with what the router said about it. */
+  const spotOf = (p: Pin, terminal: string) => ({
+    ...e6(p.at),
+    ...(p.routes ? { routes: { [routeKey(legOf(p.side), terminal)]: p.routes } } : {}),
+  });
+
   function drawPin() {
     if (!pin || !view) return;
     const { side } = pin;
     const terminal = terminalOf(side, view);
-    const point = e6(pin.at);
+    const point = spotOf(pin, terminal);
     const mode = pin.mode ?? firstMode(point, terminal, legOf(side), ctx(view));
     const n = timeOf(point, terminal, mode, legOf(side), ctx(view));
-    setText($("pin-time"), n === null ? t("ends.noEstimate") : endTime(legOf(side), mode, n));
-    $("pin-time").classList.toggle("none", n === null);
+    const { working } = pin;
+    const time = n === null ? t("ends.noEstimate") : endTime(legOf(side), mode, n);
+    setText($("pin-time"), working ? t("ends.working") : time);
+    $("pin-time").classList.toggle("none", working || n === null);
     for (const b of pinSheet.querySelectorAll<HTMLButtonElement>("[data-mode]")) {
       const m = b.dataset.mode as PlaceMode;
       b.setAttribute("aria-pressed", String(n !== null && m === mode));
@@ -433,7 +485,7 @@ export function createEnds(deps: EndsDeps) {
     const start = place ? { lat: place.latE6 / 1e6, lon: place.lonE6 / 1e6 } : dock;
     const seq = ++pinSeq;
     const gone = () => pin?.seq !== seq;
-    pin = { side, terminal: dock, at: start, mode: null, map: null, seq };
+    pin = { side, terminal: dock, at: start, mode: null, map: null, seq, routes: null, working: false };
     setText($("pin-title"), t(side === "from" ? "ends.whereFrom" : "ends.whereTo"));
     $("pin-name", HTMLInputElement).value = "";
     drawPin();
@@ -449,9 +501,7 @@ export function createEnds(deps: EndsDeps) {
         start,
         labels: { map: t("ends.dropPin"), pin: t("ends.movePin") },
         onMove: (p) => {
-          if (!pin || gone()) return;
-          pin.at = p;
-          drawPin();
+          if (!gone()) pinMoved(p);
         },
       });
       // Closed while it loaded.
@@ -470,12 +520,13 @@ export function createEnds(deps: EndsDeps) {
 
   function usePin() {
     if (!pin || !view) return;
-    const { side, at } = pin;
+    const { side } = pin;
     const terminal = terminalOf(side, view);
     const place: Place = {
       id: `p${Date.now().toString(36)}`,
       name: placeName($("pin-name", HTMLInputElement).value),
-      ...e6(at),
+      ...spotOf(pin, terminal),
+      asks: true,
     };
     const mode = pin.mode ?? firstMode(place, terminal, legOf(side), ctx(view));
     // A second pin with the same name moves the place.
@@ -485,6 +536,7 @@ export function createEnds(deps: EndsDeps) {
   }
 
   pinSheet.addEventListener("close", () => {
+    clearTimeout(settling);
     pin?.map?.remove();
     pin = null;
     $("pin-map").replaceChildren();

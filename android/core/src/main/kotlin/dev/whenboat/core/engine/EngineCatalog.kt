@@ -645,6 +645,7 @@ private object EngineCatalogEn {
             "arrive.noTimetable" to "No timetable yet for {time}",
             "arrive.soonest" to "Soonest is about {time}, {diff}",
             "arrive.aboard" to "If you're on it, you're there about {time}",
+            "ends.pinSent" to "Your pin goes to WhenBoat to work out the time. We don't keep it.",
             "ends.setFrom" to "Set where you're leaving from",
             "ends.setBy" to "Set arrive by time",
             "ends.from" to "Leaving from",
@@ -690,6 +691,7 @@ private object EngineCatalogEn {
             "ends.later" to "15 minutes later",
             "ends.column" to "You're there",
             "ends.done" to "Done",
+            "ends.working" to "Working out the time…",
             "@space.one" to "space",
             "@space.other" to "spaces",
             "@minute.one" to "minute",
@@ -1328,6 +1330,7 @@ private object EngineCatalogEs {
             "arrive.noTimetable" to "Aún no hay horario para {time|art} {time}",
             "arrive.soonest" to "Lo más pronto es alrededor de {time|art} {time}, {diff}",
             "arrive.aboard" to "Si vas a bordo, llegas alrededor de {time|art} {time}",
+            "ends.pinSent" to "Tu punto se envía a WhenBoat para calcular el tiempo. No lo guardamos.",
             "ends.setFrom" to "Indica desde dónde sales",
             "ends.setBy" to "Indica a qué hora llegar",
             "ends.from" to "Sales desde",
@@ -1373,6 +1376,7 @@ private object EngineCatalogEs {
             "ends.later" to "15 minutos después",
             "ends.column" to "Llegas",
             "ends.done" to "Listo",
+            "ends.working" to "Calculando el tiempo…",
             "@free.one" to "libre",
             "@free.other" to "libres",
             "@space.one" to "lugar",
@@ -2015,6 +2019,7 @@ private object EngineCatalogZhHant {
             "arrive.noTimetable" to "尚無 {time} 的時刻表",
             "arrive.soonest" to "最早約 {time} 到達，{diff}",
             "arrive.aboard" to "若你已在船上，約 {time} 到達",
+            "ends.pinSent" to "標記的地點會傳送給 WhenBoat 來計算時間。我們不會保存。",
             "ends.setFrom" to "設定出發地點",
             "ends.setBy" to "設定抵達時間",
             "ends.from" to "出發地點",
@@ -2060,6 +2065,7 @@ private object EngineCatalogZhHant {
             "ends.later" to "延後 15 分鐘",
             "ends.column" to "抵達",
             "ends.done" to "完成",
+            "ends.working" to "正在計算時間…",
         )
 }
 
@@ -2680,6 +2686,7 @@ private object EngineCatalogZhHans {
             "arrive.noTimetable" to "尚无 {time} 的时刻表",
             "arrive.soonest" to "最早约 {time} 到达，{diff}",
             "arrive.aboard" to "若你已在船上，约 {time} 到达",
+            "ends.pinSent" to "标记的地点会发送给 WhenBoat 来计算时间。我们不会保存。",
             "ends.setFrom" to "设置出发地点",
             "ends.setBy" to "设置到达时间",
             "ends.from" to "出发地点",
@@ -2725,6 +2732,7 @@ private object EngineCatalogZhHans {
             "ends.later" to "推后 15 分钟",
             "ends.column" to "到达",
             "ends.done" to "完成",
+            "ends.working" to "正在计算时间…",
         )
 }
 
@@ -3345,6 +3353,7 @@ private object EngineCatalogTl {
             "arrive.noTimetable" to "Wala pang iskedyul para sa {time}",
             "arrive.soonest" to "Ang pinakamaaga ay mga {time}, {diff}",
             "arrive.aboard" to "Kung nakasakay ka, naroon ka nang mga {time}",
+            "ends.pinSent" to "Ipinapadala ang pin mo sa WhenBoat para kalkulahin ang oras. Hindi namin ito itinatago.",
             "ends.setFrom" to "Itakda kung saan ka manggagaling",
             "ends.setBy" to "Itakda ang oras ng pagdating",
             "ends.from" to "Manggagaling sa",
@@ -3390,6 +3399,7 @@ private object EngineCatalogTl {
             "ends.later" to "15 minuto na mas huli",
             "ends.column" to "Naroon ka",
             "ends.done" to "Tapos na",
+            "ends.working" to "Kinakalkula ang oras…",
         )
 }
 
@@ -4010,6 +4020,7 @@ private object EngineCatalogVi {
             "arrive.noTimetable" to "Chưa có lịch phà cho {time}",
             "arrive.soonest" to "Sớm nhất là khoảng {time}, {diff}",
             "arrive.aboard" to "Nếu bạn đang trên phà, bạn đến nơi khoảng {time}",
+            "ends.pinSent" to "Điểm ghim được gửi đến WhenBoat để tính thời gian. Chúng tôi không lưu lại.",
             "ends.setFrom" to "Đặt nơi bạn xuất phát",
             "ends.setBy" to "Đặt giờ cần đến",
             "ends.from" to "Xuất phát từ",
@@ -4055,5 +4066,6 @@ private object EngineCatalogVi {
             "ends.later" to "Muộn hơn 15 phút",
             "ends.column" to "Bạn đến nơi",
             "ends.done" to "Xong",
+            "ends.working" to "Đang tính thời gian…",
         )
 }

@@ -39,16 +39,15 @@ extension AppModel {
     var placesTable: TravelTable? { location.tripTable }
 
     /// The table for a place's minutes at `terminal`, on a trip between it and
-    /// `other`: nil where their boats use other gates there than the table's.
-    private func placesTable(at terminal: String, with other: String) -> TravelTable? {
-        guard let table = placesTable else { return nil }
-        guard let a = store.terminal(terminal), let b = store.terminal(other) else { return table }
-        return BoardBuilder.locationApplies(.init(a), .init(b)) ? table : nil
+    /// `other`: their boats may use other gates there than the table's.
+    private func placesTable(at terminal: String, with other: String) -> PlaceTable {
+        guard let a = store.terminal(terminal), let b = store.terminal(other) else { return PlaceTable(placesTable) }
+        return PlaceTable(placesTable, covers: BoardBuilder.locationApplies(.init(a), .init(b)))
     }
 
     /// The same for the trip on screen.
-    func placesTable(at terminal: String) -> TravelTable? {
-        guard let s = state else { return placesTable }
+    func placesTable(at terminal: String) -> PlaceTable {
+        guard let s = state else { return PlaceTable(placesTable) }
         return placesTable(at: terminal, with: terminal == s.from.id ? s.to.id : s.from.id)
     }
 
@@ -70,10 +69,10 @@ extension AppModel {
         let fromEnd = ends.fromEnd(
             from,
             EndsInput(
-                table: places ? placesTable(at: from, with: to) : nil, pace: settings.pace, locationOn: locationOn,
+                table: places ? placesTable(at: from, with: to) : PlaceTable(nil), pace: settings.pace, locationOn: locationOn,
                 way: shownGettingThere(from: from), usual: usualTime(from, zone: next.board.timeZone)))
         let toEnd = ends.toEnd(
-            to, table: places ? placesTable(at: to, with: from) : nil, pace: settings.pace, usual: learnedMinutes(to))
+            to, table: places ? placesTable(at: to, with: from) : PlaceTable(nil), pace: settings.pace, usual: learnedMinutes(to))
         let base = next.leaving(fromEnd, pace: settings.pace, now: now)
         let time = ends.time(from: from, to: to, now: now)
         var main = MainEnds(state: base, base: base, untapped: base, from: fromEnd, to: toEnd, time: time, arrive: nil, picked: false)
@@ -177,6 +176,32 @@ extension AppModel {
     }
 
     func save(_ place: SavedPlace) { updateEnds { $0.add(place) } }
+
+    // MARK: Travel times for a pin
+
+    static func makeRouter(_ config: AppConfig) -> PlaceRouter {
+        PlaceRouter(base: config.apiBase, region: "sfbay", now: { config.clock.now() })
+    }
+
+    /// Pins are sent to be timed, and the pin screen says so. Not for a child, by the store's age.
+    var asksAboutPins: Bool { age.group.allowsAlerts }
+
+    /// The router's answer for a pin. The demo asks nothing.
+    func ask(_ question: RouteQuestion) async -> PlaceRoutes? {
+        guard asksAboutPins, !config.demo else { return nil }
+        return await router.ask(question)
+    }
+
+    /// Better minutes for the places on screen: the screen draws again when they come.
+    /// Flow: docs/flows/arrive-by.md#ask-the-router
+    func askFor(_ questions: [RouteQuestion]) {
+        for q in questions {
+            Task {
+                guard let answer = await ask(q) else { return }
+                updateEnds { $0.keep(answer, for: q) }
+            }
+        }
+    }
 
     func removePlace(_ id: String) { updateEnds { $0.remove(id) } }
 

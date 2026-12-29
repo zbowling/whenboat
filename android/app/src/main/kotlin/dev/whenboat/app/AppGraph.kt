@@ -25,6 +25,7 @@ import dev.whenboat.app.data.HttpWhenBoatApi
 import dev.whenboat.app.data.LikelyBoats
 import dev.whenboat.app.data.NoAdvisories
 import dev.whenboat.app.data.ParkingStore
+import dev.whenboat.app.data.PlaceRouter
 import dev.whenboat.app.data.RegionContent
 import dev.whenboat.app.data.RegionStore
 import dev.whenboat.app.data.SandboxRules
@@ -250,6 +251,9 @@ class AppGraph(
 
     /** The timetable's Likely boat column, in memory only. */
     val boats = LikelyBoats(::elapsedMillis) { fetchLikelyBoats(api, BuildConfig.REGION) }
+
+    /** Travel times for the places the rider pinned. */
+    val router = PlaceRouter(api, BuildConfig.REGION, scope, ::elapsedMillis)
 
     // Lazy: even looking up filesDir touches the disk, and the graph is built on the main thread.
     private val rootDir by lazy { root ?: app.filesDir }

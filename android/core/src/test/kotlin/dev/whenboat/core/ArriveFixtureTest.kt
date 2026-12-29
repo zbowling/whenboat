@@ -7,6 +7,7 @@ import dev.whenboat.core.engine.ArriveKind
 import dev.whenboat.core.engine.ClockFormat
 import dev.whenboat.core.engine.PlaceLeg
 import dev.whenboat.core.engine.PlaceMinutes
+import dev.whenboat.core.engine.RoutedPaths
 import dev.whenboat.core.engine.Spoken
 import dev.whenboat.core.engine.TravelMode
 import dev.whenboat.core.engine.computeAnswer
@@ -14,6 +15,8 @@ import dev.whenboat.core.engine.computeArriving
 import dev.whenboat.core.engine.nextTimeOfDay
 import dev.whenboat.core.engine.parseInstant
 import dev.whenboat.core.engine.placeMinutes
+import dev.whenboat.core.engine.routedMinutes
+import dev.whenboat.core.engine.routerPoint
 import dev.whenboat.core.model.DepartureBoard
 import dev.whenboat.core.model.TravelTable
 import kotlinx.serialization.json.JsonElement
@@ -137,11 +140,39 @@ class ArriveFixtureTest {
             val leg = if (c["leg"].str == "to") PlaceLeg.To else PlaceLeg.After
             val parking = c["parking"]?.takeIf { it !is JsonNull }?.jsonPrimitive?.int
             val found = placeMinutes(table, c["terminal"].str!!, TravelMode.of(c["mode"].str)!!, lat, lon, leg, c["pace"].str, parking)
-            val e = c["expect"]!!.jsonObject
-            when (found) {
-                is PlaceMinutes.Found -> assertEquals((e["minutes"] as? JsonPrimitive)?.int, found.minutes, c["id"].str)
-                is PlaceMinutes.Off -> assertEquals(e["off"].str, found.reason.name.replaceFirstChar { it.lowercase() }, c["id"].str)
-            }
+            assertPlaceMinutes(c, found)
+        }
+    }
+
+    @Test
+    fun minutesFromTheRoutersAnswer() {
+        val tables = Fixtures.load("travel/cases.json")["tables"]!!.jsonObject
+        for (c in group("routed")) {
+            val table = c["table"].str?.let { Fixtures.json.decodeFromJsonElement(TravelTable.serializer(), tables[it]!!) }
+            val routed = c["routed"].orNull()?.let { Fixtures.json.decodeFromJsonElement(RoutedPaths.serializer(), it) }
+            val leg = if (c["leg"].str == "to") PlaceLeg.To else PlaceLeg.After
+            val parking = c["parking"]?.takeIf { it !is JsonNull }?.jsonPrimitive?.int
+            val found = routedMinutes(table, c["terminal"].str!!, TravelMode.of(c["mode"].str)!!, routed, leg, c["pace"].str, parking)
+            assertPlaceMinutes(c, found)
+        }
+    }
+
+    @Test
+    fun thePointAQuestionCarries() {
+        for (c in group("question")) {
+            val (lat, lon) = c["point"]!!.jsonArray.map { it.jsonPrimitive.int }
+            assertEquals(c["expect"].str, routerPoint(lat, lon), c["id"].str)
+        }
+    }
+
+    private fun assertPlaceMinutes(
+        c: JsonObject,
+        found: PlaceMinutes,
+    ) {
+        val e = c["expect"]!!.jsonObject
+        when (found) {
+            is PlaceMinutes.Found -> assertEquals((e["minutes"] as? JsonPrimitive)?.int, found.minutes, c["id"].str)
+            is PlaceMinutes.Off -> assertEquals(e["off"].str, found.reason.name.replaceFirstChar { it.lowercase() }, c["id"].str)
         }
     }
 

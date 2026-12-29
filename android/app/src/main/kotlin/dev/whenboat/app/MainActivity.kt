@@ -916,6 +916,7 @@ private fun Root(vm: AppViewModel) {
         )
     }
 
+    LaunchedEffect(main, ageGroup) { main?.let(vm.ends::askFor) }
     val shownEnds = endsSheet
     val under = main?.takeIf { it.ends != null }
     val set = under?.route?.let { ends?.on(it) }
@@ -979,6 +980,7 @@ private fun Root(vm: AppViewModel) {
                         Directions.point(driver.directions(terminal.id), GettingThere.Walk.wire),
                         set.tableAt(terminal.id),
                         settings.pace,
+                        vm.ends::ask.takeIf { ageGroup.allowsAlerts },
                     )
                 PinDialog(pin, onUse, onBack) { modifier, at, events -> PinMap(pin, at, events, loadStyle, modifier) }
             }

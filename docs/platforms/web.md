@@ -1231,6 +1231,9 @@ only.
 - **The pin map** waits 20 s at most for its style. `Use this pin` is off until
   the map is drawn. Closing its sheet or changing the trip ends it, also while
   the travel table still loads.
+- **Travel times for a pin:** `router.ts` asks, from the pin's sheet
+  (`pinMoved`) and, for a pin with no answer yet, on each draw of the board
+  (`askRouter`). The answers are in the place's `routes`.
 - **The mode row** shows once there is a place, their own time, or location.
   Beside a saved place it changes that place's way, and `Custom time` opens
   the sheet.
@@ -1240,8 +1243,8 @@ only.
   arrivals from `arrive.rows`; with no boat left in port it shows the usual
   table. The likely boat gives up its column.
 - **Back** from a tapped boat reads `Arrive by 6:45` while a time is set.
-- **Tests.** `test/ends.test.ts`, `test/arrive.test.ts`, `e2e/ends.spec.ts`,
-  `e2e/untimed.spec.ts`.
+- **Tests.** `test/ends.test.ts`, `test/router.test.ts`, `test/arrive.test.ts`,
+  `e2e/ends.spec.ts`,  `e2e/untimed.spec.ts`.
 
 ### Directions to the terminal
 

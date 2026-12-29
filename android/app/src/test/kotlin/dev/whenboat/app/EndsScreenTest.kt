@@ -40,6 +40,8 @@ import dev.whenboat.app.data.DemoTravel
 import dev.whenboat.app.settings.AppSettings
 import dev.whenboat.app.trips.ArriveTime
 import dev.whenboat.app.trips.FromChoice
+import dev.whenboat.app.trips.PlaceRoutes
+import dev.whenboat.app.trips.RouteQuestion
 import dev.whenboat.app.trips.SavedPlace
 import dev.whenboat.app.trips.ToChoice
 import dev.whenboat.app.trips.TripEnds
@@ -51,6 +53,7 @@ import dev.whenboat.app.ui.MainActions
 import dev.whenboat.app.ui.MainScreen
 import dev.whenboat.app.ui.PinScreen
 import dev.whenboat.app.ui.PinUi
+import dev.whenboat.app.ui.PlaceTable
 import dev.whenboat.app.ui.theme.WB
 import dev.whenboat.app.ui.theme.WhenBoatTheme
 import dev.whenboat.core.engine.DirectionsPoint
@@ -116,10 +119,15 @@ class EndsScreenTest {
     private fun Pin(
         fails: Boolean = false,
         ready: Boolean = !fails,
+        ask: (suspend (RouteQuestion) -> PlaceRoutes?)? = { null },
         onUse: (SavedPlace, GettingThere) -> Unit = { _, _ -> },
     ) {
         val ferry = DirectionsPoint(37_795_500, -122_393_700)
-        PinScreen(PinUi(PlaceLeg.To, sf, "San Francisco", ferry, DemoTravel.table, "normal"), onUse, {}) { modifier, _, events ->
+        PinScreen(
+            PinUi(PlaceLeg.To, sf, "San Francisco", ferry, PlaceTable(DemoTravel.table), "normal", ask),
+            onUse,
+            {},
+        ) { modifier, _, events ->
             Box(modifier.background(WB.colors.panel))
             LaunchedEffect(Unit) {
                 if (fails) events.onFail()
@@ -399,6 +407,44 @@ class EndsScreenTest {
         compose.onNodeWithContentDescription("Walk").performScrollTo().performClick()
         compose.onNodeWithTag("minutes-20").assertIsSelected()
         compose.onNodeWithTag("ends-done").assertIsEnabled()
+    }
+
+    /** One question once the pin stays put, and its answer goes with the place. */
+    @OptIn(ExperimentalTestApi::class)
+    @Test
+    fun aPinThatStaysPutIsAskedAboutOnce() {
+        val asked = mutableListOf<RouteQuestion>()
+        val routes = PlaceRoutes(null, null, null)
+        var saved: SavedPlace? = null
+        show {
+            Pin(ask = {
+                asked += it
+                routes
+            }, onUse = { place, _ -> saved = place })
+        }
+        compose.onNodeWithTag("pin-sent").assertExists()
+        compose.mainClock.advanceTimeBy(2_000)
+        assertEquals(0, asked.size)
+        compose.onNodeWithTag("pin-map").performSemanticsAction(SemanticsActions.RequestFocus)
+        compose.onNodeWithTag("pin-map").performKeyInput { repeat(3) { pressKey(Key.DirectionUp) } }
+        // The keys are drawn first, so the wait starts from the last of them.
+        compose.waitForIdle()
+        compose.mainClock.advanceTimeBy(2_000)
+        compose.waitForIdle()
+        assertEquals(listOf(RouteQuestion(37_796_850, -122_393_700, sf, PlaceLeg.To)), asked)
+        compose.onNodeWithTag("use-pin").performScrollTo().performClick()
+        assertEquals(mapOf("to|$sf" to routes), saved?.routes)
+        assertEquals(true, saved?.asks)
+    }
+
+    /** A rider whose pin isn't sent isn't told that it is. */
+    @Test
+    fun aPinThatIsNotSentSaysNothingOfIt() {
+        var saved: SavedPlace? = null
+        show { Pin(ask = null, onUse = { place, _ -> saved = place }) }
+        compose.onAllNodesWithTag("pin-sent").assertCountEquals(0)
+        compose.onNodeWithTag("use-pin").performScrollTo().performClick()
+        assertEquals(false, saved?.asks)
     }
 
     /** An arrow key moves the pin; the card's text field keeps its own arrows. */

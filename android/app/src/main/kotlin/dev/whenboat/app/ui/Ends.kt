@@ -8,10 +8,13 @@ import dev.whenboat.app.settings.shownGettingThere
 import dev.whenboat.app.trips.ArriveTime
 import dev.whenboat.app.trips.FromChoice
 import dev.whenboat.app.trips.PlaceChoice
+import dev.whenboat.app.trips.PlaceRoutes
+import dev.whenboat.app.trips.RouteQuestion
 import dev.whenboat.app.trips.SavedPlace
 import dev.whenboat.app.trips.ToChoice
 import dev.whenboat.app.trips.TripEnds
 import dev.whenboat.app.trips.key
+import dev.whenboat.app.trips.question
 import dev.whenboat.app.trips.timing
 import dev.whenboat.core.engine.Answer
 import dev.whenboat.core.engine.Arrive
@@ -35,6 +38,7 @@ import dev.whenboat.core.engine.computeAnswer
 import dev.whenboat.core.engine.computeArriving
 import dev.whenboat.core.engine.locationApplies
 import dev.whenboat.core.engine.placeMinutes
+import dev.whenboat.core.engine.routedMinutes
 import dev.whenboat.core.engine.said
 import dev.whenboat.core.engine.sentences
 import dev.whenboat.core.engine.tr
@@ -100,15 +104,22 @@ sealed interface ToEnd {
             }
 }
 
+/** The travel table for a place's minutes at one terminal. */
+data class PlaceTable(
+    val table: TravelTable?,
+    /** The trip's boats use the gates the table counts to. The router answers for every operator's. */
+    val covers: Boolean = true,
+)
+
 /** What the rider set, and the travel table once a place needs it. */
 data class EndsInputs(
     val ends: TripEnds = TripEnds(),
     val table: TravelTable? = null,
-    /** The trip's terminals where its boats use other gates than the table's (`locationApplies`): no minutes there. */
+    /** The trip's terminals where its boats use other gates than the table's (`locationApplies`): none of its minutes there. */
     private val otherGates: Set<String> = emptySet(),
 ) {
     /** The table for a place's minutes at [terminal]. */
-    fun tableAt(terminal: String): TravelTable? = table.takeUnless { terminal in otherGates }
+    fun tableAt(terminal: String): PlaceTable = PlaceTable(table, covers = terminal !in otherGates)
 
     /** These for a trip on [route]. */
     fun on(route: RouteContext): EndsInputs {
@@ -138,6 +149,16 @@ data class MainEnds(
 ) {
     override fun toString(): String = "MainEnds(redacted)"
 
+    /** What to ask the router for the trip between [fromId] and [toId]: about the places in use at either end. */
+    fun questions(
+        fromId: String,
+        toId: String,
+    ): List<RouteQuestion> =
+        listOfNotNull(
+            (from as? FromEnd.Place)?.place?.question(fromId, PlaceLeg.To),
+            (to as? ToEnd.Place)?.place?.question(toId, PlaceLeg.After),
+        )
+
     /** Minutes in use come from the travel table, for a place at either end. */
     val usesTable: Boolean
         get() =
@@ -155,8 +176,8 @@ data class PlaceTime(
 private const val LONGEST_LIKELY_WALK = 25
 
 /**
- * The minutes between [place] and [terminal]: the table's for the way chosen,
- * else the rider's own.
+ * The minutes between [place] and [terminal] for the way chosen: the router's
+ * when it has answered, else the table's, else the rider's own.
  * Flow: docs/flows/arrive-by.md#time-a-place
  */
 @Suppress("LongParameterList") // placeMinutes' inputs, and the choice.
@@ -165,12 +186,24 @@ internal fun placeTime(
     place: SavedPlace,
     terminal: String,
     leg: PlaceLeg,
-    table: TravelTable?,
+    table: PlaceTable,
     pace: String,
 ): PlaceTime {
     val way =
         TravelMode.of(choice.mode.wire).takeIf { choice.mode != GettingThere.Other } ?: return PlaceTime(GettingThere.Other, choice.minutes)
-    val found = placeMinutes(table, terminal, way, place.latE6.toLong(), place.lonE6.toLong(), leg, pace, parking = null)
+    val routed = place.routes[PlaceRoutes.key(leg, terminal)]?.paths(way)
+    val found =
+        routedMinutes(table.table, terminal, way, routed, leg, pace, parking = null).takeIf { it is PlaceMinutes.Found }
+            ?: placeMinutes(
+                table.table.takeIf { table.covers },
+                terminal,
+                way,
+                place.latE6.toLong(),
+                place.lonE6.toLong(),
+                leg,
+                pace,
+                parking = null,
+            )
     return when {
         found is PlaceMinutes.Found -> PlaceTime(choice.mode, found.minutes)
         choice.minutes != null -> PlaceTime(GettingThere.Other, choice.minutes)
@@ -186,7 +219,7 @@ internal fun likelyMode(
     place: SavedPlace,
     terminal: String,
     leg: PlaceLeg,
-    table: TravelTable?,
+    table: PlaceTable,
     pace: String,
 ): GettingThere {
     fun minutes(way: GettingThere) = placeTime(PlaceChoice(place.id, way), place, terminal, leg, table, pace).minutes
@@ -202,7 +235,7 @@ internal fun likelyMode(
 /** The longest of a place's minutes to [terminal]: every way the table has, the rider's [own], and the ones in use. */
 internal fun FromEnd.Place.slowest(
     terminal: String,
-    table: TravelTable?,
+    table: PlaceTable,
     pace: String,
     own: Int?,
 ): Int? =

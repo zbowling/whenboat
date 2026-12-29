@@ -189,12 +189,16 @@ import {
   type FromEnd,
   fromEnd,
   onlyFor,
+  openQuestions,
   ownMinutes,
   slowestEnd,
+  type ToEnd,
   toEnd,
   withFrom,
+  withRoutes,
 } from "./ends";
 import { createEnds, endTime } from "./ends-ui";
+import { createRouter } from "./router";
 import { type Arrive, computeArriving } from "../engine/arrive";
 import { createLocationSheet } from "./location-sheet";
 import { createMoves } from "./moves";
@@ -2288,6 +2292,7 @@ export function boot() {
       usual: learned,
       arriving: arrive && arriving ? { answer: arriving.answer, arrive } : null,
     });
+    askRouter(route, origin, goingTo);
     $("you").classList.remove("fixed");
     drawYou(origin.kind === "here" ? { trip, answer, from, settingFor: settingFor(route.from) } : null, route.from);
     const fromTime = fromWords(origin);
@@ -2708,7 +2713,17 @@ export function boot() {
     drawDirections(dirFrom);
   }
 
+  const router = createRouter({ url: apiUrl(API_BASE, `/v1/regions/${REGION}/travel`), now: () => Date.now() });
+  /** Better minutes for the places on screen: the board draws again when they come. */
+  function askRouter(route: Route, origin: FromEnd, goingTo: ToEnd) {
+    for (const q of openQuestions(route, origin, goingTo))
+      void router.ask(q).then((routes) => {
+        if (routes) setPrefs({ ends: withRoutes(tripEnds(), q, routes) });
+      });
+  }
+
   const ends = createEnds({
+    router,
     ends: tripEnds,
     save: (next) => {
       browsed = null;

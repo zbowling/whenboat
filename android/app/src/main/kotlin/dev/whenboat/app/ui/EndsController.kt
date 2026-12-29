@@ -1,9 +1,11 @@
 // What the rider sets at both ends of the trip (docs/design/arrive-by.md):
-// kept in the device file, read by the main screen only. WhenBoat only.
+// kept in the device file, read by the main screen only, and the questions
+// about its pins. WhenBoat only.
 package dev.whenboat.app.ui
 
 import dev.whenboat.app.AppGraph
 import dev.whenboat.app.Profile
+import dev.whenboat.app.ProfileKind
 import dev.whenboat.app.Variant
 import dev.whenboat.app.data.TimetableSnapshot
 import dev.whenboat.app.settings.AppSettings
@@ -11,9 +13,12 @@ import dev.whenboat.app.settings.currentId
 import dev.whenboat.app.settings.shownGettingThere
 import dev.whenboat.app.trips.ArriveTime
 import dev.whenboat.app.trips.FromChoice
+import dev.whenboat.app.trips.PlaceRoutes
+import dev.whenboat.app.trips.RouteQuestion
 import dev.whenboat.app.trips.SavedPlace
 import dev.whenboat.app.trips.ToChoice
 import dev.whenboat.app.trips.TripEnds
+import dev.whenboat.app.trips.answered
 import dev.whenboat.core.engine.GettingThere
 import dev.whenboat.core.model.TravelTable
 import kotlinx.coroutines.CoroutineScope
@@ -124,4 +129,20 @@ class EndsController(
     fun save(place: SavedPlace) = update { it.adding(place) }
 
     fun remove(id: String) = update { it.removing(id) }
+
+    /** The router's answer for a pin. The demo asks nothing. */
+    suspend fun ask(question: RouteQuestion): PlaceRoutes? = if (profile.value.kind == ProfileKind.Demo) null else g.router.ask(question)
+
+    /**
+     * Better minutes for the places on screen: the screen draws again when they come.
+     * Flow: docs/flows/arrive-by.md#ask-the-router
+     */
+    fun askFor(state: MainUiState) {
+        val route = state.route ?: return
+        // The store's age group can arrive after a place was set.
+        if (!g.age.group.value.allowsAlerts) return
+        for (q in state.ends?.questions(route.from.id, route.to.id).orEmpty()) {
+            scope.launch { ask(q)?.let { answer -> update { it.answered(q, answer) } } }
+        }
+    }
 }

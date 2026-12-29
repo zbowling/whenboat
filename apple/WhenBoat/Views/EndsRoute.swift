@@ -19,6 +19,8 @@ struct EndsRoute: View {
         // Directions to FROM: on the You line, else after FROM's name (docs/design/directions.md).
         let directions = model.directionsControl(state)
         let onYouLine = ends.from == .here && from?.detail != nil
+        let asked = Asked(
+            questions: TripEnds.questions(ends.from, state.from.id, ends.to, state.to.id), now: model.now, may: model.asksAboutPins)
         VStack(alignment: .leading, spacing: 0) {
             RouteEndRow(
                 .from, content: from, invite: tr("ends.setFrom"), clear: tr("ends.clearFrom"), captioned: state.caption != nil,
@@ -37,6 +39,14 @@ struct EndsRoute: View {
                 onOpen: { show(.arriveBy) }, onClear: { model.clearArriveTime() }, modes: { EmptyView() }
             )
         }
+        .onChange(of: asked, initial: true) { model.askFor(asked.questions) }
+    }
+
+    /// Asked again as time passes, until the router answers; it keeps quiet as long as the service wants.
+    private struct Asked: Equatable {
+        let questions: [RouteQuestion]
+        let now: Date
+        let may: Bool
     }
 
     // MARK: Above FROM

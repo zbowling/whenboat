@@ -1,7 +1,14 @@
 // The boat that gets there by a time (docs/domain/arrive-by.md), against arrive/cases.json.
 import { describe, expect, it } from "vitest";
 import { computeAnswer } from "../src/lib/engine/answer";
-import { arriveEnds, computeArriving, nextTimeOfDay, placeMinutes } from "../src/lib/engine/arrive";
+import {
+  arriveEnds,
+  computeArriving,
+  nextTimeOfDay,
+  placeMinutes,
+  routedMinutes,
+  routerPoint,
+} from "../src/lib/engine/arrive";
 import { arrivingRows, rowsFor } from "../src/lib/client/model";
 import { parseInstant } from "../src/lib/engine/time";
 import type { Here } from "../src/lib/engine/travel";
@@ -113,6 +120,26 @@ describe("minutes to and from a place", () => {
         off: null,
         ...c.expect,
       });
+    });
+});
+
+describe("minutes from the router's answer", () => {
+  const tables = loadJSON<Json>("travel/cases.json").tables;
+  for (const c of doc.routed.cases)
+    it(c.id, () => {
+      const { table, terminal, mode, routed, leg, pace, parking } = c;
+      expect(routedMinutes({ table: table && tables[table], terminal, mode, routed, leg, pace, parking })).toEqual({
+        minutes: null,
+        off: null,
+        ...c.expect,
+      });
+    });
+});
+
+describe("the point a question carries", () => {
+  for (const c of doc.question.cases)
+    it(c.id, () => {
+      expect(routerPoint(c.point[0], c.point[1])).toBe(c.expect);
     });
 });
 

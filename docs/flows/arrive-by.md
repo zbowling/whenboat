@@ -11,6 +11,7 @@ going.
 ```mermaid
 flowchart TD
   S[Set the time] --> A[When each boat gets there]
+  Q[Ask the router about a pin] --> P
   P[Minutes for a place] --> A
   A --> C{A boat in time?}
   C -->|yes| B[The latest one, 5 min to spare if possible]
@@ -37,17 +38,31 @@ label names the day when it isn't today. [Rules](../domain/arrive-by.md#what-the
 - Android: `firstTime`, `step` in [TripEnds.kt](../../android/app/src/main/kotlin/dev/whenboat/app/trips/TripEnds.kt); `arriveByLabel`, `nextTimeOfDay` in [Arrive.kt](../../android/core/src/main/kotlin/dev/whenboat/core/engine/Arrive.kt)
 <!-- /code -->
 
+### Ask the router
+
+Once a pin stays put, the service is asked how long the way is, by its rounded
+point, the terminal and the direction. The answer is kept with the place. When
+it is slow, busy or can't be reached, the table answers.
+[Rules](../domain/arrive-by.md#what-is-asked-about-a-place).
+
+<!-- code -->
+- Web: `pinMoved` in [ends-ui.ts](../../web/src/lib/client/ends-ui.ts); `openQuestions` in [ends.ts](../../web/src/lib/client/ends.ts); `createRouter` in [router.ts](../../web/src/lib/client/router.ts); `routerPoint` in [arrive.ts](../../web/src/lib/engine/arrive.ts)
+- Apple: `askFor` in [AppModel+Ends.swift](../../apple/WhenBoat/App/AppModel+Ends.swift); `ask` in [PinScreen.swift](../../apple/WhenBoat/Views/PinScreen.swift); `questions` in [ClockState+Ends.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/ClockState+Ends.swift); `ask` in [PlaceRouter.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/PlaceRouter.swift); `routerPoint` in [Routed.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/Routed.swift); `question` in [TripEnds.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/TripEnds.swift)
+- Android: `ask` in [PlaceRouter.kt](../../android/app/src/main/kotlin/dev/whenboat/app/data/PlaceRouter.kt); `question` in [PlaceRoutes.kt](../../android/app/src/main/kotlin/dev/whenboat/app/trips/PlaceRoutes.kt); `askFor` in [EndsController.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/EndsController.kt); `routesFor` in [PinScreen.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/PinScreen.kt); `routerPoint` in [Routed.kt](../../android/core/src/main/kotlin/dev/whenboat/core/engine/Routed.kt)
+<!-- /code -->
+
 ### Time a place
 
-The bundled travel table gives the minutes between a point on the map and the
-terminal, in either direction. Without them, or where the trip's boats use
-other gates, the rider picks their own.
+The router's answer gives the minutes between a point on the map and the
+terminal, in either direction. Until there is one, the bundled travel table
+does, unless the trip's boats use other gates. Without either, the rider picks
+their own.
 [Rules](../domain/arrive-by.md#minutes-for-a-place).
 
 <!-- code -->
-- Web: `endMinutes` in [ends.ts](../../web/src/lib/client/ends.ts); `placeMinutes` in [arrive.ts](../../web/src/lib/engine/arrive.ts)
-- Apple: `PinScreen` in [PinScreen.swift](../../apple/WhenBoat/Views/PinScreen.swift); `placeMinutes` in [Arrive.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/Arrive.swift); `minutes` in [ClockState+Ends.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/ClockState+Ends.swift)
-- Android: `placeTime` in [Ends.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/Ends.kt); `PinScreen` in [PinScreen.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/PinScreen.kt); `placeMinutes` in [Arrive.kt](../../android/core/src/main/kotlin/dev/whenboat/core/engine/Arrive.kt)
+- Web: `endMinutes` in [ends.ts](../../web/src/lib/client/ends.ts); `placeMinutes`, `routedMinutes` in [arrive.ts](../../web/src/lib/engine/arrive.ts)
+- Apple: `PinScreen` in [PinScreen.swift](../../apple/WhenBoat/Views/PinScreen.swift); `placeMinutes` in [Arrive.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/Arrive.swift); `minutes` in [ClockState+Ends.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/ClockState+Ends.swift); `routedMinutes` in [Routed.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/Routed.swift)
+- Android: `placeTime` in [Ends.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/Ends.kt); `PinScreen` in [PinScreen.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/PinScreen.kt); `placeMinutes` in [Arrive.kt](../../android/core/src/main/kotlin/dev/whenboat/core/engine/Arrive.kt); `routedMinutes` in [Routed.kt](../../android/core/src/main/kotlin/dev/whenboat/core/engine/Routed.kt)
 <!-- /code -->
 
 ### Work out when each boat gets there

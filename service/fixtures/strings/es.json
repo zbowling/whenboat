@@ -616,6 +616,7 @@
     "arrive.noTimetable": "Aún no hay horario para {time|art} {time}",
     "arrive.soonest": "Lo más pronto es alrededor de {time|art} {time}, {diff}",
     "arrive.aboard": "Si vas a bordo, llegas alrededor de {time|art} {time}",
+    "ends.pinSent": "Tu punto se envía a WhenBoat para calcular el tiempo. No lo guardamos.",
     "ends.setFrom": "Indica desde dónde sales",
     "ends.setBy": "Indica a qué hora llegar",
     "ends.from": "Sales desde",
@@ -660,7 +661,8 @@
     "ends.earlier": "15 minutos antes",
     "ends.later": "15 minutos después",
     "ends.column": "Llegas",
-    "ends.done": "Listo"
+    "ends.done": "Listo",
+    "ends.working": "Calculando el tiempo…"
   },
   "forms": {
     "free": {

@@ -18,7 +18,15 @@ import {
   repeatedInstant,
   zonedInstant,
 } from "./time";
-import { type OffReason, TRAVEL_LIMITS, travelBandDetail, type TravelMode, type TravelTable } from "./travel";
+import {
+  isTravelMode,
+  type OffReason,
+  TRAVEL_API_VERSION,
+  TRAVEL_LIMITS,
+  travelBandDetail,
+  type TravelMode,
+  type TravelTable,
+} from "./travel";
 import type { Answer, Clock } from "./types";
 
 export const ARRIVE = {
@@ -354,6 +362,94 @@ export function placeMinutes(args: {
     pace,
   );
   return { minutes: Math.max(1, minutes), off: null };
+}
+
+/** One path of the router's answer. */
+export interface RoutedPath {
+  seconds: number;
+  meters: number;
+}
+/** A mode's paths among the terminal's points (docs/domain/travel-router.md). */
+export interface RoutedPaths {
+  quickest: RoutedPath;
+  slowest: RoutedPath;
+}
+
+/** How a routed path becomes minutes (docs/domain/travel-router.md "From an answer to minutes"). */
+export const ROUTED = {
+  /** The point asked about is up to this far from the pin. */
+  roundingMeters: 40,
+  /** The same on a bike, wheeled. */
+  bikeRoundingSeconds: 20,
+  freewayKmh: 55,
+  /** Longer than this is the way around the Bay, which nobody walks or rides to a ferry. */
+  longestMeters: { walk: 15_000, bike: 45_000, drive: Infinity },
+} as const;
+
+/** The upper bound and what a quick rider can't beat, in minutes without the terminal's allowances. */
+function routedBounds(mode: TravelMode, { quickest, slowest }: RoutedPaths): { hi: number; lo: number } {
+  if (mode === "walk")
+    return {
+      hi: Math.ceil(((slowest.meters + ROUTED.roundingMeters) * 3) / 200),
+      lo: Math.floor(quickest.meters / 100),
+    };
+  const lo = Math.floor((quickest.seconds * 7) / 600);
+  const t = slowest.seconds;
+  if (mode === "bike") return { hi: Math.ceil((t * 12 + ROUTED.bikeRoundingSeconds * 10) / 600), lo };
+  // The travel table's traffic factors (travel-time.md "Drive cell"): × 2 on a freeway, else × 1.2 to × 1.6.
+  if (slowest.meters * 36 >= ROUTED.freewayKmh * 10 * t) return { hi: Math.ceil(t / 30), lo };
+  const over = Math.min(Math.max(t - 600, 0), 600);
+  return { hi: Math.ceil((t * (7200 + 4 * over)) / 360_000), lo };
+}
+
+/**
+ * Minutes between a place the rider set and a terminal, from the router's
+ * answer for it. The travel table gives the terminal's allowances.
+ * Flow: docs/flows/arrive-by.md#time-a-place
+ */
+export function routedMinutes(args: {
+  table: TravelTable | null;
+  terminal: string;
+  mode: string;
+  routed: RoutedPaths | null;
+  leg: "to" | "after";
+  pace: string;
+  /** The rider's own parking minutes, or null for the table's. */
+  parking: number | null;
+}): { minutes: number; off: null } | { minutes: null; off: OffReason } {
+  const { mode, routed, leg } = args;
+  if (!isTravelMode(mode)) return { minutes: null, off: "notEstimated" };
+  const t = args.table?.apiVersion === TRAVEL_API_VERSION ? args.table.terminals[args.terminal] : undefined;
+  if (!t) return { minutes: null, off: "noTable" };
+  if (!routed || routed.slowest.meters > ROUTED.longestMeters[mode]) return { minutes: null, off: "noRoute" };
+  const { hi, lo } = routedBounds(mode, routed);
+  const added =
+    mode === "walk"
+      ? t.crossingDelayMinutes
+      : mode === "bike"
+        ? (t.bikeBoardingMinutes ?? 0) + t.crossingDelayMinutes
+        : leg === "after"
+          ? ARRIVE.pickupMinutes
+          : (args.parking ?? t.parkAndWalkMinutes) + t.approachDelayMinutes;
+  const minutes = pacedMinutes({ hiMinutes: hi + added, floorMinutes: Math.min(hi, lo) + added }, args.pace);
+  return { minutes: Math.max(1, minutes), off: null };
+}
+
+/** The router's grid (0.0005°), in millionths. */
+const ROUTER_GRID_E6 = 500;
+
+/**
+ * The point a question about a place carries: on the router's grid, so a
+ * finer position never leaves the device.
+ * Flow: docs/flows/arrive-by.md#ask-the-router
+ */
+export function routerPoint(latE6: number, lonE6: number): string {
+  const one = (e6: number) => {
+    const e4 = Math.floor((e6 + ROUTER_GRID_E6 / 2) / ROUTER_GRID_E6) * (ROUTER_GRID_E6 / 100);
+    const n = Math.abs(e4);
+    return `${e4 < 0 ? "-" : ""}${Math.floor(n / 10_000)}.${String(n % 10_000).padStart(4, "0")}`;
+  };
+  return `${one(latE6)},${one(lonE6)}`;
 }
 
 /** The instant the setting ends, or null when it isn't ahead: one more time the screen changes at. */

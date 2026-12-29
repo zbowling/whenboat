@@ -1558,6 +1558,10 @@ tile, the shortcuts or the live countdown, which stay on the next boat: only
   by the map's projection. With no connection one line takes the pin row's
   place; when the map can't load, the same line takes the map's. `Use this pin`
   is off until the map is drawn (`PinMapEvents`).
+- **Travel times for a pin:** `PlaceRouter` asks, from `PinScreen` (`routesFor`)
+  and, for a pin with no answer yet, from the main screen
+  (`EndsController.askFor`). The answers are in `SavedPlace.routes`. The demo
+  asks nothing.
 - **`Where you are now`** with location off asks for it. Where Android won't ask
   again, or the phone's location is off, the sheet with the steps opens.
 - **Tests:** `TripEndsTest`, `EndsScreenTest` (with the `ends_*` goldens) and
