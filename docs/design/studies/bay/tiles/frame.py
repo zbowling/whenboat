@@ -338,8 +338,8 @@ CRANES = [(.1036, -.2953), (.0832, -.2886), (.0331, -.2505), (.1051, -.2958), (.
           (.1615, -.2937), (.0674, -.2464), (.1391, -.2970), (.0245, -.2563), (-.0744, -.4373), (-.0648, -.4366),
           (-.0694, -.4263), (-.0715, -.4265)]
 
-# Marinas whose docks tiles draw from the map, in place of bay.glb's: the two beside Pier 39.
-MARINAS = [(-.1470, -.2531, -.1403, -.2425), (-.1512, -.2490, -.1478, -.2443)]
+# Where tiles draw the docks from the map, in place of bay.glb's: the two marinas beside Pier 39, and Alcatraz.
+MARINAS = [(-.1470, -.2531, -.1403, -.2425), (-.1512, -.2490, -.1478, -.2443), (-.1760, -.1965, -.1715, -.1935)]
 # Ships of models.py at a generated pier, by their middle and heading. They stay.
 SHIPS = [(-.13873, -.25129, 1.628)]
 SHIP = .0032, .0006  # half the length and width of the space around a ship
