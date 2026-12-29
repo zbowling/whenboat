@@ -29,8 +29,8 @@ describe("the split", () => {
       buffer(file("tiles/split.bin")),
       table.layers.map(([, n]) => Number(n)),
     );
-    const cut = owners.map((o) => new Set([...o.keys()].filter((i) => o[i] === 255)));
-    for (const o of owners) expect(o.every((t) => t < table.tiles.length || t >= 254)).toBe(true);
+    const cut = owners.map((o) => new Set([...o.keys()].filter((i) => o[i] === 65535)));
+    for (const o of owners) expect(o.every((t) => t < table.tiles.length || t >= 65534)).toBe(true);
     const seen = owners.map(() => new Set<number>());
     for (const p of pieces) seen[p.layer]!.add(p.triangle);
     expect(seen).toEqual(cut);
@@ -67,7 +67,7 @@ it("sorts triangles by tile, and lays a cut piece in its triangle's plane", () =
   );
   land.setIndex([0, 1, 2, 3, 4, 5]);
   const pieces = [{ layer: 0, triangle: 1, tile: 1, corners: new Float32Array([0, 0, 0, 0.5, 0.5, 0]) }];
-  const { geometry, starts, boxes } = sorted(land, new Uint8Array([254, 255]), pieces, 2);
+  const { geometry, starts, boxes } = sorted(land, new Uint16Array([65534, 65535]), pieces, 2);
   expect([...starts.slice(0, 3)]).toEqual([0, 0, 3]);
   const first = geometry.index!.getX(2);
   expect(new Vector3().fromBufferAttribute(geometry.getAttribute("position"), first).toArray()).toEqual([0.5, 0.5, 0]);

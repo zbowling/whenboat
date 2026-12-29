@@ -6,7 +6,7 @@ from rasterio.features import rasterize
 from rasterio.transform import Affine
 from scipy import ndimage as nd
 from shapely import wkt
-import buildings, crossings, frame as f, landmarks, streets
+import buildings, crossings, frame as f, ground, landmarks, streets
 from highways import Highways, number, raised
 from shapes import CROWN, Mesh, blob, glb, paint
 
@@ -114,6 +114,18 @@ def split(area, box, height, least=30):
             yield from split(q, b, height, least)
 
 
+def newer(b, q, n, grid, tall):
+    """A building the scan missed, or caught half built, at its mapped height."""
+    if not tall or (b and (b["kind"] != "flat" or tall < 1.4 * b["top"] + 4)):
+        return b
+    if not b:
+        x, y = np.asarray(q.exterior.coords).T
+        b = dict(base=float(grid.ground(x, y).min()), seed=n, outline=q, turn=0, middle=(q.centroid.x, q.centroid.y), kind="flat", parts=[])
+        return dict(b, parts=[(q, 0., tall, "c9cdca")], top=tall)
+    area, low, _, color = b["parts"][-1]
+    return dict(b, parts=[*b["parts"][:-1], (area, low, tall, color)], top=tall)
+
+
 class Area:
     """The maps of an area, in real metres."""
 
@@ -125,8 +137,14 @@ class Area:
         s = f.SIDE * f.SCALE
         box = sh.box(a * s, b * s, c * s, d * s)
         sea = [metres(sh.make_valid(wkt.loads(r[0]))) for r in rows("water", SEA)]
-        land = box.difference(sh.union_all([g for g in sea if g.intersects(box)]))
-        land = max(sh.get_parts(land), key=lambda p: p.area)
+        self.sea = sh.union_all([g for g in sea if g.intersects(box)]).intersection(box)
+        land = sh.get_parts(box.difference(self.sea))
+        # The pieces of land named in frame.py, or the largest.
+        places = [sh.Point(np.array(p) * f.SCALE) for p in f.AREAS[area].get("land", ())]
+
+        def ours(parts):
+            return sh.union_all([q for q in parts if any(q.contains(p) for p in places)] or [max(parts, key=lambda q: q.area)])
+        land = ours(land)
 
         def low(q):
             # A pond on a hill would be a hole down to the sea.
@@ -134,13 +152,18 @@ class Area:
         lakes = [q for r in rows("water", LAKES) for q in sh.get_parts(metres(sh.make_valid(wkt.loads(r[0]))))
                  if q.geom_type == "Polygon" and q.area > LAKE and land.contains(q.centroid)]
         self.lakes = sh.union_all([q for q in lakes if low(q)])
-        self.land = max(sh.get_parts(land.difference(self.lakes)), key=lambda p: p.area)
+        self.land = ours(sh.get_parts(land.difference(self.lakes)))
         self.keep = sh.union_all([sh.box(*(v * f.SCALE for v in k)) for k in f.KEEP])
+        self.way = sh.LineString(np.array(f.ROAD[0]) * f.SCALE).buffer(f.ROAD[1] * f.SCALE, cap_style="flat")
         self.near = self.land.buffer(400)
         sh.prepare(self.near)
         self.homes = [(metres(q), n) for n, r in enumerate(rows("building", "NOT coalesce(is_underground, false)"))
                       for q in sh.get_parts(wkt.loads(r[0])) if q.geom_type == "Polygon"]
-        self.homes = [h for h in self.homes if self.near.contains(h[0].centroid) and not self.keep.contains(h[0].centroid)]
+        # Heights people mapped, for what was built after the scan.
+        self.tall = {r[1]: r[2] for r in rows("building", "tall >= 9", ", tall")}
+        self.tall = {n: self.tall[r[1]] for n, r in enumerate(rows("building", "NOT coalesce(is_underground, false)")) if r[1] in self.tall}
+        self.homes = [h for h in self.homes if self.near.contains(h[0].centroid) and not self.keep.contains(h[0].centroid)
+                      and not self.way.intersects(h[0])]
         self.marks = [k for k in landmarks.load() if k.site.intersects(box)]
         sites = sh.union_all([k.site for k in self.marks])
         self.homes = [h for h in self.homes if h[0].intersection(sites).area < .4 * h[0].area]
@@ -154,6 +177,9 @@ class Area:
             line = sh.LineString(p)
             closed = len(p) > 3 and np.allclose(p[0], p[-1])
             kind = t.get("highway")
+            # The map's own bridge and ramps cross the hill.
+            if f.on_hill(*p.mean(0)) and kind and (raised(t) or kind.startswith("motorway")):
+                continue
             if t.get("man_made") in ("pier", "breakwater"):
                 self.piers.append(sh.make_valid(sh.Polygon(p)) if closed else line.buffer(1.2, cap_style="flat"))
             elif not line.intersects(self.near):
@@ -211,7 +237,7 @@ def tile(world, high, cache, out, area, i, j):
         return f.stand(x, y, grid.ground(x, y), grid.base(x, y))
     homes = [world.homes[k] for k in world.home_tree.query(square)]
     homes = [h for h in homes if square.contains(h[0].centroid)]
-    found = [b for b in (buildings.build(q, n, grid, world.street(q)) for q, n in homes) if b]
+    found = [b for b in (newer(buildings.build(q, n, grid, world.street(q)), q, n, grid, world.tall.get(n)) for q, n in homes) if b]
     ashore = world.land.union(piers).buffer(4)
     sh.prepare(ashore)
     # The map has the Bay Bridge's own towers as buildings.
@@ -233,6 +259,17 @@ def tile(world, high, cache, out, area, i, j):
     ramps = high.ramps(wide)
     paved = asphalt
     asphalt, walk, park, rest = (q.difference(ramps) for q in (asphalt, walk, park, rest))
+
+    def bare(area, rough):
+        """The ground beside the streets and parks, in the colors the photo has."""
+        def solid(q):
+            return sh.union_all([p for p in sh.get_parts(q) if p.geom_type == "Polygon"], grid_size=.01)
+        left = solid(area)
+        for color, shape in ground.patches(grid, rough):
+            shape = solid(shape)
+            yield color, solid(sh.intersection(left, shape, grid_size=.01))
+            left = solid(sh.difference(left, shape, grid_size=.01))
+        yield GROUND, left
     origin = ((box[0] + box[2]) / 2, (box[1] + box[3]) / 2)
     k = f.TALL / f.SCALE
 
@@ -264,11 +301,14 @@ def tile(world, high, cache, out, area, i, j):
 
     def under(m):
         """A sheet just below the ground, which shows through where two of its pieces don't quite meet."""
-        for q in split(land.simplify(1).intersection(square), box, height, 60):
-            m.flat(q, lambda x, y: height(x, y) - 2 * k, GROUND)
+        steep = sh.box(*(v * f.SCALE for v in f.HILL)).intersects(square)
+        for q in split(land.simplify(1).intersection(square), box, height, 20 if steep else 60):
+            m.flat(q, lambda x, y: height(x, y) - (8 if steep else 2) * k, GROUND)
 
     def skirt(m, step=0):
         """Closes the gap to the land around, which may lie lower."""
+        if land.is_empty:
+            return
         for line in sh.get_parts(land.boundary.difference(world.land.boundary.buffer(.5)).simplify(step)):
             if line.length > 1:
                 p = sh.segmentize(line, 30)
@@ -294,7 +334,7 @@ def tile(world, high, cache, out, area, i, j):
             m.walls(post, foot + 54 * k, foot + 60 * k, pale)
 
     near_ = Mesh()
-    for shape, color in ((asphalt, STREET), (walk, PATH), (rest, GROUND), (park, PARK)):
+    for color, shape in ((STREET, asphalt), (PATH, walk), (PARK, park), *bare(rest, 1)):
         drape(near_, shape, color)
     under(near_)
     shore(near_)
@@ -331,8 +371,8 @@ def tile(world, high, cache, out, area, i, j):
     far = Mesh()
     lanes = asphalt.simplify(1.5)
     far_land = land.difference(ramps)
-    for shape, color in ((lanes, STREET), (park.simplify(2).difference(lanes).difference(ramps), PARK),
-                         (far_land.difference(lanes).difference(park.simplify(2)), GROUND)):
+    for color, shape in ((STREET, lanes), (PARK, park.simplify(2).difference(lanes).difference(ramps)),
+                         *bare(far_land.difference(lanes).difference(park.simplify(2)), 4)):
         drape(far, shape, color, 60)
     under(far)
     shore(far, 3)
@@ -375,7 +415,7 @@ def tile(world, high, cache, out, area, i, j):
     crown = nd.gaussian_filter(nd.grey_opening(crown, 5), 1.5)
     row, col = np.nonzero((crown == nd.maximum_filter(crown, 15)) & (crown > 3.4) & (crown < 32))
     x, y = grid.x + (col + .5) * f.CELL, grid.y + (row + .5) * f.CELL
-    clear = land.difference(paved.buffer(-3)).difference(tower)
+    clear = land.difference(paved.buffer(-3)).difference(tower).difference(world.way)
     clear = clear.difference(sh.union_all([k.site.buffer(1) for k in world.marks]))
     stands = sh.contains_xy(clear, x, y)
     nodes = [{"mesh": 0, "name": "tile"}]

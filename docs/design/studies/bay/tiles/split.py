@@ -1,15 +1,15 @@
 """Gives every triangle of bay.glb to the tile that replaces it, and cuts the ones that cross a tile's edge.
 Usage: split.py bay.glb TILES OUT
 
-OUT/split.bin: for each layer of the map in turn, a byte for each of its triangles, the tile's number, or 254 for one
-that no tile replaces, or 255 for one that is cut. Then the cut pieces, 32 bytes each: the triangle's number in its layer,
-the layer, the tile, two spare bytes, and x and z of three corners."""
+OUT/split.bin: for each layer of the map in turn, two bytes for each of its triangles, the tile's number, or 65534 for one
+that no tile replaces, or 65535 for one that is cut. Then the cut pieces, 32 bytes each: the triangle's number in its layer,
+the tile in two bytes, the layer, a spare byte, and x and z of three corners."""
 import json, math, struct, sys
 from pathlib import Path
 import mapbox_earcut, numpy as np, shapely as sh
 import crossings, frame
 
-NONE, CUT = 254, 255
+NONE, CUT = 65534, 65535
 # The water is at 0, and stays.
 WATER = .00004
 
@@ -47,6 +47,17 @@ def afloat(tri, ashore):
     return (wet & (np.bincount(thing, dry) < .5 * np.bincount(thing)))[thing]
 
 
+def island(tri):
+    """Which triangles are the ground of the land that `frame.HILL` is part of, without the bridge and the walls of its tunnel."""
+    plan = np.stack([tri[..., 0], -tri[..., 2]], -1)
+    west, south, east, north = frame.HILL
+    middle = plan.mean(1)
+    here = np.flatnonzero((middle[:, 0] > west) & (middle[:, 0] < east) & (middle[:, 1] > south) & (middle[:, 1] < north))
+    a, b = plan[here, 1] - plan[here, 0], plan[here, 2] - plan[here, 0]
+    thing = crossings.parts(tri)
+    return thing == np.bincount(thing[here], abs(a[:, 0] * b[:, 1] - a[:, 1] * b[:, 0])).argmax()
+
+
 def pieces(q):
     for part in sh.get_parts(q):
         if part.geom_type == "Polygon" and part.area > 1e-11:
@@ -73,7 +84,7 @@ def main(model, folder, out):
     body, extra, order = b"", [], []
     for number, (name, tri) in enumerate(layers(model)):
         plan = np.stack([tri[..., 0], -tri[..., 2]], -1)
-        owner = np.full(len(tri), NONE, "u1")
+        owner = np.full(len(tri), NONE, "<u2")
         raised = tri[..., 1].max(1) > WATER
         if name == crossings.LAYER:
             # A tile draws the whole of a bridge whose middle it holds.
@@ -89,6 +100,8 @@ def main(model, folder, out):
             for x, y, turn in frame.SHIPS:
                 away = (plan - (x, y)) @ [[math.cos(turn), -math.sin(turn)], [math.sin(turn), math.cos(turn)]]
                 raised &= ~(abs(away) < frame.SHIP).all((1, 2))
+        if name == "bay":
+            raised &= ~frame.on_hill(*(plan.mean(1) * frame.SCALE).T) | island(tri)
         hangs = (tri[..., 1].max(1) > .0011) & (name == "bay")
         low, high = plan.min(1), plan.max(1)
         cut = {}
@@ -125,7 +138,7 @@ def main(model, folder, out):
                 continue
             owner[k] = CUT
             for n, p in made + [(NONE, p) for p in pieces(left)]:
-                extra.append(struct.pack("<IBBxx6f", k, number, n, *np.column_stack([p[:, 0], -p[:, 1]]).ravel()))
+                extra.append(struct.pack("<IHBx6f", k, n, number, *np.column_stack([p[:, 0], -p[:, 1]]).ravel()))
         order.append([name, len(tri)])
         body += owner.tobytes()
         print(name, len(tri), "triangles,", int((owner < NONE).sum()), "replaced,", int((owner == CUT).sum()), "cut")
