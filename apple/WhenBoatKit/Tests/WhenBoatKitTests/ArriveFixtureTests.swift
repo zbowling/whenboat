@@ -115,6 +115,32 @@ struct ArriveFixtureTests {
         }
     }
 
+    @Test("Minutes from the router's answer")
+    func routed() throws {
+        let tables = Fixtures.json("travel/cases.json")["tables"] as! [String: Any]
+        for c in Self.group("routed") {
+            let table = try (c["table"] as? String).map { name in
+                try #require(TravelTable.decode(json: JSONSerialization.data(withJSONObject: tables[name]!)))
+            }
+            let paths = (c["routed"] as? [String: Any]).map { Fixtures.decode(RoutedPaths.self, $0) }
+            let got = Engine.routedMinutes(
+                table: table, terminal: c["terminal"] as! String, mode: AccessMode(rawValue: c["mode"] as! String)!, routed: paths,
+                leg: PlaceLeg(rawValue: c["leg"] as! String)!, pace: c["pace"] as! String, parking: c["parking"] as? Int)
+            let e = c["expect"] as! [String: Any]
+            let want: PlaceMinutes =
+                (e["minutes"] as? Int).map { .minutes($0) } ?? .off(TravelOffReason(rawValue: e["off"] as! String)!)
+            #expect(got == want, "\(c["id"] as! String)")
+        }
+    }
+
+    @Test("The point a question carries")
+    func question() {
+        for c in Self.group("question") {
+            let point = c["point"] as! [Int]
+            #expect(Engine.routerPoint(latE6: point[0], lonE6: point[1]) == c["expect"] as? String, "\(c["id"] as! String)")
+        }
+    }
+
     @Test("Leaving from a place the rider set")
     func origin() throws {
         for c in Self.group("origin") {

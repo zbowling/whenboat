@@ -9,6 +9,8 @@ WhenBoat tells you when to leave for the ferry. It does that on your device, fro
 
 This policy is published by Zac Bowling, PO Box 994, 1415 Webster St, Alameda, CA 94501. Contact: [hello@whenboat.com](mailto:hello@whenboat.com).
 
+Want the details of how data is used? WhenBoat is open source, and anyone can [check the code](https://github.com/zbowling/whenboat).
+
 ## The short version
 
 - Your times to the terminal, the trips WhenBoat remembers, your reminders and your preferences stay on your device.
@@ -44,7 +46,7 @@ Share links contain only the two terminals (`/?from=…&to=…`). A link to a bo
 
 ### Places you save (WhenBoat only)
 
-If you mark where you leave from or where you're going with a pin, WhenBoat keeps the pin, the name you give it and the minutes only on your device, until you remove it or reset WhenBoat. The apps leave them out of backups. The map loads pictures of the area you look at. The minutes are worked out on your device.
+When you set a place with a pin, WhenBoat sends its location to our server to work out your travel time. We don't keep it or use it to identify you. Your saved places stay on your device.
 
 ### Notifications
 

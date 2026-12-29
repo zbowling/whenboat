@@ -2330,6 +2330,538 @@
       }
     ]
   },
+  "routed": {
+    "description": "routedMinutes(table, terminal, mode, routed, leg, pace, parking) → { minutes } or { off } (docs/domain/travel-router.md \"From an answer to minutes\"). `routed` is a mode's part of the router's answer: the quickest and the slowest path in seconds and meters, or null. The table gives only the terminal's allowances. Walk: the slowest path plus 40 m for the rounded pin, at 4 km/h; never under the quickest at 6 km/h. Bike: the slowest ride × 1.2 plus 20 s; never under 0.7 × the quickest. Drive: × 2 at 55 km/h or more on average, else × 1.2 up to 10 minutes, × 1.6 from 20, a straight line between; never under 0.7 × the quickest. Each rounds up to a minute, then the allowances and the pace as in `minutes`.",
+    "cases": [
+      {
+        "id": "walk-to",
+        "note": "⌈(1060 + 40) · 3 / 200⌉ = 17, plus the 2-minute crossing.",
+        "table": "synthetic",
+        "terminal": "t-dock",
+        "mode": "walk",
+        "routed": {
+          "quickest": {
+            "seconds": 700,
+            "meters": 1000
+          },
+          "slowest": {
+            "seconds": 740,
+            "meters": 1060
+          }
+        },
+        "leg": "to",
+        "pace": "usual",
+        "parking": null,
+        "expect": {
+          "minutes": 19
+        }
+      },
+      {
+        "id": "walk-to-exact-minute",
+        "note": "200 m is 3 minutes to the second.",
+        "table": "synthetic",
+        "terminal": "t-dock",
+        "mode": "walk",
+        "routed": {
+          "quickest": {
+            "seconds": 100,
+            "meters": 160
+          },
+          "slowest": {
+            "seconds": 100,
+            "meters": 160
+          }
+        },
+        "leg": "to",
+        "pace": "usual",
+        "parking": null,
+        "expect": {
+          "minutes": 5
+        }
+      },
+      {
+        "id": "walk-to-quick",
+        "note": "⌈19 × 0.8⌉ = 16; the floor is 10 + 2.",
+        "table": "synthetic",
+        "terminal": "t-dock",
+        "mode": "walk",
+        "routed": {
+          "quickest": {
+            "seconds": 700,
+            "meters": 1000
+          },
+          "slowest": {
+            "seconds": 740,
+            "meters": 1060
+          }
+        },
+        "leg": "to",
+        "pace": "quick",
+        "parking": null,
+        "expect": {
+          "minutes": 16
+        }
+      },
+      {
+        "id": "walk-to-quick-floor",
+        "note": "The floor never passes the usual time.",
+        "table": "synthetic",
+        "terminal": "t-dock",
+        "mode": "walk",
+        "routed": {
+          "quickest": {
+            "seconds": 1700,
+            "meters": 2400
+          },
+          "slowest": {
+            "seconds": 700,
+            "meters": 1060
+          }
+        },
+        "leg": "to",
+        "pace": "quick",
+        "parking": null,
+        "expect": {
+          "minutes": 19
+        }
+      },
+      {
+        "id": "walk-after",
+        "note": "The same on foot in both directions.",
+        "table": "synthetic",
+        "terminal": "t-dock",
+        "mode": "walk",
+        "routed": {
+          "quickest": {
+            "seconds": 700,
+            "meters": 1000
+          },
+          "slowest": {
+            "seconds": 740,
+            "meters": 1060
+          }
+        },
+        "leg": "after",
+        "pace": "usual",
+        "parking": null,
+        "expect": {
+          "minutes": 19
+        }
+      },
+      {
+        "id": "walk-next-door",
+        "note": "40 m is a minute, plus the crossing.",
+        "table": "synthetic",
+        "terminal": "t-dock",
+        "mode": "walk",
+        "routed": {
+          "quickest": {
+            "seconds": 0,
+            "meters": 0
+          },
+          "slowest": {
+            "seconds": 0,
+            "meters": 0
+          }
+        },
+        "leg": "to",
+        "pace": "usual",
+        "parking": null,
+        "expect": {
+          "minutes": 3
+        }
+      },
+      {
+        "id": "bike-to",
+        "note": "340 · 1.2 + 20 = 428 s, 8 minutes, plus 1 to board and the 2-minute crossing.",
+        "table": "synthetic",
+        "terminal": "t-dock",
+        "mode": "bike",
+        "routed": {
+          "quickest": {
+            "seconds": 300,
+            "meters": 1500
+          },
+          "slowest": {
+            "seconds": 340,
+            "meters": 1700
+          }
+        },
+        "leg": "to",
+        "pace": "usual",
+        "parking": null,
+        "expect": {
+          "minutes": 11
+        }
+      },
+      {
+        "id": "bike-quick",
+        "note": "⌈11 × 0.8⌉ = 9; the floor is 3 + 3.",
+        "table": "synthetic",
+        "terminal": "t-dock",
+        "mode": "bike",
+        "routed": {
+          "quickest": {
+            "seconds": 300,
+            "meters": 1500
+          },
+          "slowest": {
+            "seconds": 340,
+            "meters": 1700
+          }
+        },
+        "leg": "to",
+        "pace": "quick",
+        "parking": null,
+        "expect": {
+          "minutes": 9
+        }
+      },
+      {
+        "id": "drive-to-short",
+        "note": "450 · 1.2 = 540 s, 9 minutes exactly, plus 10 to park and walk and 1 of approach.",
+        "table": "synthetic",
+        "terminal": "t-dock",
+        "mode": "drive",
+        "routed": {
+          "quickest": {
+            "seconds": 400,
+            "meters": 3000
+          },
+          "slowest": {
+            "seconds": 450,
+            "meters": 3300
+          }
+        },
+        "leg": "to",
+        "pace": "usual",
+        "parking": null,
+        "expect": {
+          "minutes": 20
+        }
+      },
+      {
+        "id": "drive-to-on-the-line",
+        "note": "15 minutes free of traffic: × 1.4 is 21, plus 11.",
+        "table": "synthetic",
+        "terminal": "t-dock",
+        "mode": "drive",
+        "routed": {
+          "quickest": {
+            "seconds": 900,
+            "meters": 9000
+          },
+          "slowest": {
+            "seconds": 900,
+            "meters": 9000
+          }
+        },
+        "leg": "to",
+        "pace": "usual",
+        "parking": null,
+        "expect": {
+          "minutes": 32
+        }
+      },
+      {
+        "id": "drive-to-long",
+        "note": "25 minutes at 43 km/h: × 1.6 is 40, plus 11.",
+        "table": "synthetic",
+        "terminal": "t-dock",
+        "mode": "drive",
+        "routed": {
+          "quickest": {
+            "seconds": 1500,
+            "meters": 18000
+          },
+          "slowest": {
+            "seconds": 1500,
+            "meters": 18000
+          }
+        },
+        "leg": "to",
+        "pace": "usual",
+        "parking": null,
+        "expect": {
+          "minutes": 51
+        }
+      },
+      {
+        "id": "drive-to-freeway",
+        "note": "72 km/h: × 2 is 40, plus 11.",
+        "table": "synthetic",
+        "terminal": "t-dock",
+        "mode": "drive",
+        "routed": {
+          "quickest": {
+            "seconds": 1200,
+            "meters": 24000
+          },
+          "slowest": {
+            "seconds": 1200,
+            "meters": 24000
+          }
+        },
+        "leg": "to",
+        "pace": "usual",
+        "parking": null,
+        "expect": {
+          "minutes": 51
+        }
+      },
+      {
+        "id": "drive-to-at-55",
+        "note": "Exactly 55 km/h counts as a freeway: × 2 is 24, plus 11.",
+        "table": "synthetic",
+        "terminal": "t-dock",
+        "mode": "drive",
+        "routed": {
+          "quickest": {
+            "seconds": 720,
+            "meters": 11000
+          },
+          "slowest": {
+            "seconds": 720,
+            "meters": 11000
+          }
+        },
+        "leg": "to",
+        "pace": "usual",
+        "parking": null,
+        "expect": {
+          "minutes": 35
+        }
+      },
+      {
+        "id": "drive-to-own-parking",
+        "note": "9, plus the rider's 4 and 1 of approach.",
+        "table": "synthetic",
+        "terminal": "t-dock",
+        "mode": "drive",
+        "routed": {
+          "quickest": {
+            "seconds": 400,
+            "meters": 3000
+          },
+          "slowest": {
+            "seconds": 450,
+            "meters": 3300
+          }
+        },
+        "leg": "to",
+        "pace": "usual",
+        "parking": 4,
+        "expect": {
+          "minutes": 14
+        }
+      },
+      {
+        "id": "drive-after",
+        "note": "9, plus 5 to be picked up. The rider's parking isn't read.",
+        "table": "synthetic",
+        "terminal": "t-dock",
+        "mode": "drive",
+        "routed": {
+          "quickest": {
+            "seconds": 400,
+            "meters": 3000
+          },
+          "slowest": {
+            "seconds": 450,
+            "meters": 3300
+          }
+        },
+        "leg": "after",
+        "pace": "usual",
+        "parking": 4,
+        "expect": {
+          "minutes": 14
+        }
+      },
+      {
+        "id": "walk-longest",
+        "note": "⌈15,040 m at 4 km/h⌉ = 226, plus 2.",
+        "table": "synthetic",
+        "terminal": "t-dock",
+        "mode": "walk",
+        "routed": {
+          "quickest": {
+            "seconds": 9000,
+            "meters": 15000
+          },
+          "slowest": {
+            "seconds": 9000,
+            "meters": 15000
+          }
+        },
+        "leg": "to",
+        "pace": "usual",
+        "parking": null,
+        "expect": {
+          "minutes": 228
+        }
+      },
+      {
+        "id": "walk-too-long",
+        "note": "Over 15 km, the long way around the water.",
+        "table": "synthetic",
+        "terminal": "t-dock",
+        "mode": "walk",
+        "routed": {
+          "quickest": {
+            "seconds": 9000,
+            "meters": 14000
+          },
+          "slowest": {
+            "seconds": 9001,
+            "meters": 15001
+          }
+        },
+        "leg": "to",
+        "pace": "usual",
+        "parking": null,
+        "expect": {
+          "off": "noRoute"
+        }
+      },
+      {
+        "id": "ride-too-long",
+        "note": "Over 45 km: San Francisco to Oakland by the South Bay.",
+        "table": "synthetic",
+        "terminal": "t-dock",
+        "mode": "bike",
+        "routed": {
+          "quickest": {
+            "seconds": 13800,
+            "meters": 45001
+          },
+          "slowest": {
+            "seconds": 13800,
+            "meters": 45001
+          }
+        },
+        "leg": "to",
+        "pace": "usual",
+        "parking": null,
+        "expect": {
+          "off": "noRoute"
+        }
+      },
+      {
+        "id": "no-path",
+        "note": "The router found none, or it is too far to walk.",
+        "table": "synthetic",
+        "terminal": "t-dock",
+        "mode": "walk",
+        "routed": null,
+        "leg": "to",
+        "pace": "usual",
+        "parking": null,
+        "expect": {
+          "off": "noRoute"
+        }
+      },
+      {
+        "id": "no-table",
+        "note": "No allowances for the terminal.",
+        "table": null,
+        "terminal": "t-dock",
+        "mode": "walk",
+        "routed": {
+          "quickest": {
+            "seconds": 700,
+            "meters": 1000
+          },
+          "slowest": {
+            "seconds": 740,
+            "meters": 1060
+          }
+        },
+        "leg": "to",
+        "pace": "usual",
+        "parking": null,
+        "expect": {
+          "off": "noTable"
+        }
+      },
+      {
+        "id": "transit",
+        "note": "The router has walk, bike and drive.",
+        "table": "synthetic",
+        "terminal": "t-dock",
+        "mode": "transit",
+        "routed": {
+          "quickest": {
+            "seconds": 700,
+            "meters": 1000
+          },
+          "slowest": {
+            "seconds": 740,
+            "meters": 1060
+          }
+        },
+        "leg": "to",
+        "pace": "usual",
+        "parking": null,
+        "expect": {
+          "off": "notEstimated"
+        }
+      }
+    ]
+  },
+  "question": {
+    "description": "routerPoint(latE6, lonE6): the point a question about a place carries, on the 0.0005° grid with four decimals each. Halves go north and east.",
+    "cases": [
+      {
+        "id": "on-the-grid",
+        "point": [
+          37789500,
+          -122396500
+        ],
+        "expect": "37.7895,-122.3965"
+      },
+      {
+        "id": "rounds",
+        "point": [
+          37789749,
+          -122396249
+        ],
+        "expect": "37.7895,-122.3960"
+      },
+      {
+        "id": "rounds-up",
+        "point": [
+          37789750,
+          -122396251
+        ],
+        "expect": "37.7900,-122.3965"
+      },
+      {
+        "id": "a-half-goes-east",
+        "point": [
+          37789500,
+          -122396250
+        ],
+        "expect": "37.7895,-122.3960"
+      },
+      {
+        "id": "keeps-zeros",
+        "point": [
+          38000100,
+          -122000100
+        ],
+        "expect": "38.0000,-122.0000"
+      },
+      {
+        "id": "small-and-south",
+        "point": [
+          -500,
+          300
+        ],
+        "expect": "-0.0005,0.0005"
+      }
+    ]
+  },
   "nextTime": {
     "description": "nextTimeOfDay(hour, minute, now, timeZone): the next time the terminal's clock reads it, after now, whichever of a repeated hour's two that is. Pacific.",
     "cases": [

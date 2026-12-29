@@ -128,7 +128,10 @@ asks `How long from the ferry to Work?`.
 **The pin.** The Live boats 2D map, the terminal's marker, and a pin the rider
 moves with a tap, a drag or the arrow keys. The pin's point stands on the exact
 spot tapped, and that spot is what is saved. The card below it says `12 min walk
-from the ferry`, with the modes, a name field and `Use this pin`. It credits
+from the ferry`, with the modes, a name field, `Your pin goes to WhenBoat to
+work out the time. We don't keep it.` and `Use this pin`. While the router works
+it says `Working out the time…`
+([rules](../domain/arrive-by.md#what-is-asked-about-a-place)). It credits
 `© OpenStreetMap contributors`. In the apps it takes 62 % of the height at most
 and scrolls at large text, so the map stays in view.
 
@@ -139,9 +142,11 @@ off. Saved places and minutes work.
 
 | What | Shape |
 |---|---|
-| Saved places | `id`, `name`, latitude and longitude in millionths. 12 at most |
+| Saved places | `id`, `name`, latitude and longitude in millionths, whether its pin may be asked about, and the router's answers. 12 at most |
 | FROM's choice, per terminal | `none`, or a place with a mode and optional minutes |
 | TO's choice, per terminal | A place with a mode and optional minutes, minutes, usual, or the terminal |
 | The time | `at`, `setAt`, FROM and TO |
 
-Nothing here is sent anywhere. Resetting WhenBoat erases it.
+Only a pin's rounded point is sent, to be timed
+([rules](../domain/arrive-by.md#what-is-asked-about-a-place)). Resetting
+WhenBoat erases all of it.

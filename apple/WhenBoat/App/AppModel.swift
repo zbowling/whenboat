@@ -163,8 +163,8 @@ final class AppModel {
     @ObservationIgnored private(set) lazy var location = makeLocation()  // From where you are (AppModel+Location)
     @ObservationIgnored private(set) lazy var parking = makeParking()  // The parking line (AppModel+Parking)
     @ObservationIgnored private(set) lazy var boats = Self.makeBoats(config)  // The timetable's likely boats (AppModel+Boats)
-    /// The directions button (AppModel+Directions): the tap's flow and the travel table's points.
-    @ObservationIgnored private(set) lazy var directions = makeDirections()
+    @ObservationIgnored private(set) lazy var router = Self.makeRouter(config)  // Travel times for pins (AppModel+Ends)
+    @ObservationIgnored private(set) lazy var directions = makeDirections()  // The directions button (AppModel+Directions)
     @ObservationIgnored private(set) lazy var routeAlerts = makeRouteAlerts()  // AppModel+RouteAlerts
     #if DEBUG
     /// Under `-WBMapApps`: how many links a tap would have opened, and the last (`DirectionsOpenedMarker`).

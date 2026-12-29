@@ -616,6 +616,7 @@
     "arrive.noTimetable": "Wala pang iskedyul para sa {time}",
     "arrive.soonest": "Ang pinakamaaga ay mga {time}, {diff}",
     "arrive.aboard": "Kung nakasakay ka, naroon ka nang mga {time}",
+    "ends.pinSent": "Ipinapadala ang pin mo sa WhenBoat para kalkulahin ang oras. Hindi namin ito itinatago.",
     "ends.setFrom": "Itakda kung saan ka manggagaling",
     "ends.setBy": "Itakda ang oras ng pagdating",
     "ends.from": "Manggagaling sa",
@@ -660,7 +661,8 @@
     "ends.earlier": "15 minuto na mas maaga",
     "ends.later": "15 minuto na mas huli",
     "ends.column": "Naroon ka",
-    "ends.done": "Tapos na"
+    "ends.done": "Tapos na",
+    "ends.working": "Kinakalkula ang oras…"
   },
   "forms": {}
 }

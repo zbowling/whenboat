@@ -2,8 +2,9 @@ import Foundation
 
 // Both ends of the trip (docs/design/arrive-by.md): the places a rider saved,
 // where they leave from, where they go after the ferry and the time they need
-// to be there. In the device file (`TripDevice.ends`): on this device only,
-// out of backups, erased by Reset. `ClockState+Ends.swift` answers with them.
+// to be there. In the device file (`TripDevice.ends`): out of backups, erased
+// by Reset. Only a pin's point is asked about (`PlaceRouter.swift`).
+// `ClockState+Ends.swift` answers with them.
 
 /// A point the rider picked on the map. Redacted when printed.
 public struct SavedPlace: Codable, Hashable, Identifiable, Sendable, LocationRedacted {
@@ -13,12 +14,39 @@ public struct SavedPlace: Codable, Hashable, Identifiable, Sendable, LocationRed
     public var name: String
     public var latE6: Int
     public var lonE6: Int
+    /// Set on a map that said the pin is sent to work out the time. Without it the point never leaves this device.
+    public var asks: Bool
+    /// The router's answers, by `PlaceRoutes.key`.
+    public var routes: [String: PlaceRoutes]
 
-    public init(id: String = UUID().uuidString, name: String, latE6: Int, lonE6: Int) {
+    public init(
+        id: String = UUID().uuidString, name: String, latE6: Int, lonE6: Int, asks: Bool = false, routes: [String: PlaceRoutes] = [:]
+    ) {
         self.id = id
         self.name = String(name.trimmingCharacters(in: .whitespacesAndNewlines).prefix(Self.nameLength))
         self.latE6 = latE6
         self.lonE6 = lonE6
+        self.asks = asks
+        self.routes = routes
+    }
+
+    /// A place from before pins were asked about has neither.
+    public init(from decoder: any Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(String.self, forKey: .id)
+        name = try c.decode(String.self, forKey: .name)
+        latE6 = try c.decode(Int.self, forKey: .latE6)
+        lonE6 = try c.decode(Int.self, forKey: .lonE6)
+        asks = (try? c.decodeIfPresent(Bool.self, forKey: .asks)) ?? false
+        routes = (try? c.decodeIfPresent([String: PlaceRoutes].self, forKey: .routes)) ?? [:]
+    }
+
+    /// What is still to be asked: nothing where the router has answered, or
+    /// for a place the rider set without being told it is sent.
+    /// Flow: docs/flows/arrive-by.md#ask-the-router
+    public func question(_ terminal: String, _ leg: PlaceLeg) -> RouteQuestion? {
+        guard asks, routes[PlaceRoutes.key(leg, terminal)] == nil else { return nil }
+        return RouteQuestion(latE6: latE6, lonE6: lonE6, terminal: terminal, leg: leg)
     }
 
     /// The longest name kept: it has to fit the headline.
@@ -126,6 +154,13 @@ public struct TripEnds: Codable, Hashable, Sendable, LocationRedacted {
         minutes = minutes.filter { !$0.key.hasPrefix("\(id)|") }
     }
 
+    /// Keeps the router's answer with every place it is about; one moved or removed meanwhile gets none.
+    public mutating func keep(_ answer: PlaceRoutes, for q: RouteQuestion) {
+        for i in places.indices where places[i].asks && places[i].latE6 == q.latE6 && places[i].lonE6 == q.lonE6 {
+            places[i].routes[PlaceRoutes.key(q.leg, q.terminal)] = answer
+        }
+    }
+
     // MARK: Choices
 
     /// Nil forgets the choice: where the rider is now, or their typed time.
@@ -207,11 +242,14 @@ public struct TripEnds: Codable, Hashable, Sendable, LocationRedacted {
         var s = self
         s.from = follow(from, now)
         s.to = follow(to, now)
-        s.minutes = follow(minutes) { key in
+        // The terminal is a key's last part.
+        func last(_ key: String) -> String {
             var parts = key.components(separatedBy: "|")
             if let last = parts.popLast() { parts.append(now(last)) }
             return parts.joined(separator: "|")
         }
+        s.minutes = follow(minutes, last)
+        for i in s.places.indices { s.places[i].routes = follow(s.places[i].routes, last) }
         s.time = time.map { ArriveTime(at: $0.at, setAt: $0.setAt, from: now($0.from), to: now($0.to)) }
         return s
     }

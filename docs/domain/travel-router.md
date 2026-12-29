@@ -7,9 +7,8 @@ point and a terminal, in either direction. It is a service, asked once per
 place. The answer is kept on the device, and showing a leave time never asks
 again.
 
-No app or site calls the router. The service side is built: the contract,
-the API route, the router Worker and its image. What a client does with an
-answer (the band, the allowances, the wording) is not specified.
+WhenBoat's apps and the web board ask it about pins
+([flow](../flows/arrive-by.md#ask-the-router)). Woodstock has no pins.
 
 ## The question
 
@@ -62,6 +61,34 @@ path among the terminal's points, in `seconds` and `meters`, or is `null`.
 - `router` names the software, its version and when its road network was
   built. `attribution` is `© OpenStreetMap contributors`, shown wherever an
   answer is shown.
+
+## From an answer to minutes
+
+The clients turn an answer into the one number the leave time counts. The
+travel table still gives the terminal's own allowances. Fixtures: `routed` and
+`question` in `service/fixtures/arrive/cases.json`.
+
+| Way | The most it takes, from `slowest` | What a quick rider can't beat, from `quickest` |
+|---|---|---|
+| `walk` | `meters` + 40, at 4 km/h | `meters` at 6 km/h |
+| `bike` | `seconds` × 1.2, + 20 s | `seconds` × 0.7 |
+| `drive` | `seconds` × 2 when the path averages 55 km/h or more; else × 1.2 up to 10 minutes, rising to × 1.6 at 20 | `seconds` × 0.7 |
+
+- A walk over 15 km or a ride over 45 km counts as no path: it is the way
+  around the Bay.
+- The most is rounded up to a whole minute, the least down.
+- The 40 m and 20 s are for the point's grid: the pin is up to that far from
+  the point asked about.
+- The drive's factors are the travel table's
+  ([travel-time.md](travel-time.md)).
+- To both are added the table's allowances for the terminal: the crossing for a
+  walk, boarding and the crossing for a bike, parking and the approach for a
+  drive. A drive after the ferry is a ride, with 5 minutes to be picked up.
+- The rider's pace moves the result between the two, as for the table
+  ([pace](leave-time.md)). It is never under a minute.
+
+When the pins are asked about, and how long an app waits:
+[arrive-by.md](arrive-by.md#what-is-asked-about-a-place).
 
 ## How it runs
 

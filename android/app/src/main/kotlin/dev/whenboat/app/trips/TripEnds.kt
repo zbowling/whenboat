@@ -1,7 +1,8 @@
 // Both ends of the trip (docs/design/arrive-by.md): the places a rider saved,
 // where they leave from, where they go after the ferry and the time they need
-// to be there. In the device file (TripStore.kt): on this device only, out of
-// backups, erased by Reset. Pure; ui/Ends.kt answers with them.
+// to be there. In the device file (TripStore.kt): out of backups, erased by
+// Reset. Only a pin's point is asked about (data/PlaceRouter.kt). Pure;
+// ui/Ends.kt answers with them.
 package dev.whenboat.app.trips
 
 import dev.whenboat.core.engine.GettingThere
@@ -21,6 +22,10 @@ data class SavedPlace(
     val name: String,
     val latE6: Int,
     val lonE6: Int,
+    /** Set on a map that said the pin is sent to work out the time. Without it the point never leaves this device. */
+    val asks: Boolean = false,
+    /** The router's answers, by [PlaceRoutes.key]. */
+    val routes: Map<String, PlaceRoutes> = emptyMap(),
 ) {
     /** `Home`, or `Pinned spot`. */
     fun label(lang: String): String = name.ifEmpty { tr(lang, "ends.pinned") }
@@ -198,6 +203,10 @@ data class TripEnds(
      */
     fun following(now: (String) -> String): TripEnds =
         copy(
+            places =
+                places.map { p ->
+                    p.copy(routes = p.routes.renamed { it.substringBefore('|') + "|" + now(it.substringAfter('|')) })
+                },
             from = from.renamed(now),
             to = to.renamed(now),
             minutes = minutes.renamed { it.substringBeforeLast('|') + "|" + now(it.substringAfterLast('|')) },

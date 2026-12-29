@@ -10,7 +10,7 @@ import Testing
     static let home = SavedPlace(id: "home", name: "Home", latE6: 37_786_000, lonE6: -122_404_000)
     static let work = SavedPlace(id: "work", name: "Work", latE6: 37_770_500, lonE6: -122_289_000)
     static let now = DemoData.screenshotInstant
-    let table = DemoTravel.table(.bay)
+    let table = PlaceTable(DemoTravel.table(.bay))
 
     private func input(on: Bool = false, way: GettingThere = .walk, _ usual: UsualTime) -> EndsInput {
         EndsInput(table: table, pace: "normal", locationOn: on, way: way, usual: usual)
@@ -120,7 +120,7 @@ import Testing
         #expect(place == Self.home)
         #expect(walk > 5 && walk < 60)
         // Without a table: none, until the rider picks their own, which is remembered for that place and terminal.
-        let bare = EndsInput(table: nil, pace: "normal", locationOn: false, way: .walk, usual: typed)
+        let bare = EndsInput(table: PlaceTable(nil), pace: "normal", locationOn: false, way: .walk, usual: typed)
         #expect(ends.fromEnd(Self.sf, bare) == .place(Self.home, mode: .walk, minutes: nil))
         ends.leave(from: Self.sf, .place(PlaceChoice(place: "home", mode: .other, minutes: 25)))
         #expect(ends.fromEnd(Self.sf, bare) == .place(Self.home, mode: .other, minutes: 25))
@@ -227,7 +227,7 @@ import Testing
     @Test func theLongestWayFromAPlaceCoversEveryWayAndTheMinutesInUse() throws {
         var ends = TripEnds()
         ends.add(Self.home)
-        func slowest(_ inUse: Int?, _ table: TravelTable?) -> Int? {
+        func slowest(_ inUse: Int?, _ table: PlaceTable) -> Int? {
             ends.slowest(from: Self.home, inUse: inUse, terminal: Self.sf, table: table, pace: "normal")
         }
         let ways = [GettingThere.walk, .bike, .drive].compactMap {
@@ -238,13 +238,71 @@ import Testing
         let most = try #require(ways.max())
         #expect(slowest(ways.min(), table) == most)
         #expect(slowest(most + 30, table) == most + 30)
-        #expect(slowest(20, nil) == 20)
-        #expect(slowest(nil, nil) == nil)
+        #expect(slowest(20, PlaceTable(nil)) == 20)
+        #expect(slowest(nil, PlaceTable(nil)) == nil)
         // The rider's own minutes count while another way is in use.
         ends.leave(from: Self.sf, .place(PlaceChoice(place: "home", mode: .other, minutes: most + 40)))
         ends.leave(from: Self.sf, .place(PlaceChoice(place: "home", mode: .walk)))
         #expect(slowest(ways.min(), table) == most + 40)
-        #expect(slowest(nil, nil) == most + 40)
+        #expect(slowest(nil, PlaceTable(nil)) == most + 40)
+    }
+
+    // MARK: The router's answer for a pin
+
+    private static func paths(_ seconds: Int, _ meters: Int) -> RoutedPaths {
+        let path = RoutedPath(seconds: seconds, meters: meters)
+        return RoutedPaths(quickest: path, slowest: path)
+    }
+    /// 1,000 m is 16 minutes at most, plus the terminal's crossing.
+    private static let routes = PlaceRoutes(walk: paths(700, 1000), bike: nil, drive: nil)
+
+    private func pinned() -> TripEnds {
+        var ends = TripEnds(), pin = Self.home
+        pin.asks = true
+        ends.add(pin)
+        ends.leave(from: Self.sf, .place(PlaceChoice(place: "home", mode: .walk)))
+        return ends
+    }
+
+    @Test func aPinIsAskedAboutUntilTheRouterAnswersAndAnOlderPlaceNever() throws {
+        var ends = pinned()
+        func questions(_ ends: TripEnds) -> [RouteQuestion] {
+            TripEnds.questions(
+                ends.fromEnd(Self.sf, input(typed)), Self.sf, ends.toEnd(Self.alameda, table: table, pace: "normal", usual: nil),
+                Self.alameda)
+        }
+        let q = RouteQuestion(latE6: Self.home.latE6, lonE6: Self.home.lonE6, terminal: Self.sf, leg: .to)
+        #expect(questions(ends) == [q])
+        ends.keep(Self.routes, for: q)
+        #expect(questions(ends).isEmpty)
+        var old = TripEnds()
+        old.add(Self.home)
+        old.leave(from: Self.sf, .place(PlaceChoice(place: "home", mode: .walk)))
+        #expect(questions(old).isEmpty)
+        old.keep(Self.routes, for: q)
+        #expect(old.places[0].routes.isEmpty)
+    }
+
+    @Test func theRoutersMinutesComeBeforeTheTablesAlsoAtOtherGates() throws {
+        var ends = pinned()
+        ends.keep(Self.routes, for: RouteQuestion(latE6: Self.home.latE6, lonE6: Self.home.lonE6, terminal: Self.sf, leg: .to))
+        let crossing = try #require(table.table?.terminals[Self.sf]).crossingDelayMinutes
+        for table in [table, PlaceTable(table.table, covers: false)] {
+            let end = ends.fromEnd(Self.sf, EndsInput(table: table, pace: "normal", locationOn: false, way: .walk, usual: typed))
+            guard case .place(_, .walk, let n) = end else {
+                Issue.record("no walk")
+                return
+            }
+            #expect(n == 16 + crossing)
+        }
+    }
+
+    @Test func theRoutersAnswerSurvivesTheFileAndAPlaceFromBeforeReads() throws {
+        var ends = pinned()
+        ends.keep(Self.routes, for: RouteQuestion(latE6: Self.home.latE6, lonE6: Self.home.lonE6, terminal: Self.sf, leg: .to))
+        #expect(try JSONDecoder().decode(TripEnds.self, from: JSONEncoder().encode(ends)) == ends)
+        let old = Data(#"{"id":"home","name":"Home","latE6":37786000,"lonE6":-122404000}"#.utf8)
+        #expect(try JSONDecoder().decode(SavedPlace.self, from: old) == Self.home)
     }
 
     // MARK: The answer

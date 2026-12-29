@@ -263,11 +263,10 @@ test("the sheet's answer is heard in full", async ({ page }) => {
   await expect(by(page).locator("#ends-result-title > [aria-hidden]")).toHaveText(/by 5:30$/);
 });
 
-test("a pin on the map becomes a named place", async ({ page }) => {
-  await open(page);
-  const style = Promise.withResolvers<undefined>();
+/** The pin's map without tiles, once `ready`. */
+async function serveBasemap(page: Page, ready: Promise<unknown> = Promise.resolve()) {
   await page.route("**/basemap/style-*.json", async (route) => {
-    await style.promise;
+    await ready;
     await route.fulfill({
       headers: { "access-control-allow-origin": "*" },
       json: {
@@ -277,9 +276,27 @@ test("a pin on the map becomes a named place", async ({ page }) => {
       },
     });
   });
+}
+
+test("a pin on the map becomes a named place", async ({ page }) => {
+  await open(page);
+  const style = Promise.withResolvers<undefined>();
+  await serveBasemap(page, style.promise);
+  const path = { quickest: { seconds: 700, meters: 1000 }, slowest: { seconds: 740, meters: 1060 } };
+  const asked: string[] = [];
+  const answer = Promise.withResolvers<undefined>();
+  await page.route("**/v1/regions/sfbay/travel", async (route) => {
+    asked.push(route.request().postData() ?? "");
+    await answer.promise;
+    await route.fulfill({
+      headers: { "access-control-allow-origin": "*" },
+      json: { apiVersion: 1, walk: path, bike: null, drive: null },
+    });
+  });
   await setFrom(page).click();
   await from(page).getByRole("button", { name: "Drop a pin on the map" }).click();
   const sheet = page.getByRole("dialog", { name: "Where are you leaving from?" });
+  await expect(sheet.getByText("We don't keep it.")).toBeVisible();
   // Nothing to use until the map shows the pin.
   await expect(sheet.getByRole("button", { name: "Use this pin" })).toBeDisabled();
   style.resolve(undefined);
@@ -289,6 +306,51 @@ test("a pin on the map becomes a named place", async ({ page }) => {
   const before = await sheet.locator(".pin-mark").boundingBox();
   await sheet.locator(".pin-mark").press("ArrowUp");
   await expect.poll(async () => (await sheet.locator(".pin-mark").boundingBox())?.y).toBeLessThan(before!.y);
+  await sheet.locator(".pin-mark").press("ArrowUp");
+  // One question once the pin stays put, and its answer replaces the table's minutes.
+  await expect(sheet.locator("#pin-time")).toHaveText("Working out the time…");
+  await expect.poll(() => asked.length).toBe(1);
+  expect(JSON.parse(asked[0]!)).toEqual({
+    terminal: ROUTE.from,
+    direction: "to",
+    point: expect.stringMatching(/^37\.\d{3}[05],-122\.\d{3}[05]$/),
+  });
+  answer.resolve(undefined);
+  await expect(sheet.locator("#pin-time")).toHaveText(/^\d+ min walk to the ferry$/);
+  const minutes = await sheet.locator("#pin-time").textContent();
+  await sheet.getByLabel("Name this place").fill("  Home ");
+  await sheet.getByRole("button", { name: "Use this pin" }).click();
+  await expect(sheet).toBeHidden();
+  const home = from(page).getByRole("button", { name: /^Home/ });
+  await expect(home).toHaveAttribute("aria-pressed", "true");
+  await expect(home).toContainText(minutes!);
+  // The place keeps the answer: nothing asks again.
+  expect(asked).toHaveLength(1);
+  await expect(headline(page)).toHaveText(/^Leave Home /);
+});
+
+test("the next line says what a miss costs", async ({ page }) => {
+  await open(page, { arriveBy: { at: at("18:00"), setAt: at("16:40"), ...ROUTE } });
+  await expect(next(page).locator("[aria-hidden]")).toHaveText("Miss it and you're there about 6:30");
+});
+
+test("the time comes before the place", async ({ page }) => {
+  await open(page, {});
+  await page.locator("#set-by").click();
+  await expect(by(page).locator("h3")).toHaveText(["Be there by", "Going to", "After the ferry"]);
+  // With no place set there is an answer for the terminal.
+  await expect(by(page).locator("#ends-result-title")).toBeVisible();
+  await expect(by(page).locator("#ends-result-title")).not.toBeEmpty();
+});
+
+test("the pin's point lands on the spot clicked", async ({ page }) => {
+  await open(page);
+  await serveBasemap(page);
+  await setFrom(page).click();
+  await from(page).getByRole("button", { name: "Drop a pin on the map" }).click();
+  await page.clock.resume();
+  const sheet = page.getByRole("dialog", { name: "Where are you leaving from?" });
+  await expect(sheet.locator(".pin-mark")).toBeVisible();
   // Its point lands on the spot clicked, close in too.
   const canvas = (await sheet.locator("canvas").boundingBox())!;
   for (const [dx, dy] of [
@@ -306,23 +368,4 @@ test("a pin on the map becomes a named place", async ({ page }) => {
     await page.mouse.wheel(0, -400);
     await page.waitForTimeout(700);
   }
-  await sheet.getByLabel("Name this place").fill("  Home ");
-  await sheet.getByRole("button", { name: "Use this pin" }).click();
-  await expect(sheet).toBeHidden();
-  await expect(from(page).getByRole("button", { name: /^Home/ })).toHaveAttribute("aria-pressed", "true");
-  await expect(headline(page)).toHaveText(/^Leave Home /);
-});
-
-test("the next line says what a miss costs", async ({ page }) => {
-  await open(page, { arriveBy: { at: at("18:00"), setAt: at("16:40"), ...ROUTE } });
-  await expect(next(page).locator("[aria-hidden]")).toHaveText("Miss it and you're there about 6:30");
-});
-
-test("the time comes before the place", async ({ page }) => {
-  await open(page, {});
-  await page.locator("#set-by").click();
-  await expect(by(page).locator("h3")).toHaveText(["Be there by", "Going to", "After the ferry"]);
-  // With no place set there is an answer for the terminal.
-  await expect(by(page).locator("#ends-result-title")).toBeVisible();
-  await expect(by(page).locator("#ends-result-title")).not.toBeEmpty();
 });

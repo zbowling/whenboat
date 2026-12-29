@@ -5,7 +5,8 @@ import WhenBoatUI
 
 /// A pin on the Live boats 2D map (docs/design/arrive-by.md "The pin"): a tap,
 /// a drag or the arrow keys move it, and the card says how far it is from the
-/// ferry. The point stays on this device; the map service is asked only for
+/// ferry. Once the pin stays put its rounded point is asked about
+/// (`PlaceRouter`), and the card says so; the map service is asked only for
 /// the part of the map on screen.
 /// Flow: docs/flows/arrive-by.md#time-a-place
 struct PinScreen: View {
@@ -18,6 +19,11 @@ struct PinScreen: View {
     @State private var position: MapCameraPosition = .automatic
     @State private var mode: GettingThere?
     @State private var name = ""
+    /// Where the rider put the pin; where it starts isn't asked about.
+    @State private var moved: DirectionsPoint?
+    /// The router's answer for where the pin is.
+    @State private var routes: PlaceRoutes?
+    @State private var working = false
     @State private var cardHeight: CGFloat = 0
     /// From the pointer to the pin's point, while it is dragged.
     @State private var grab: CGSize?
@@ -27,6 +33,11 @@ struct PinScreen: View {
     private static let step = 450
     /// The card's share of the height at most, so the map is never covered; it scrolls at large text.
     private static let cardShare = 0.62
+
+    /// The pin has to stay put this long before it is asked about, so a drag or a run of arrow keys is one question.
+    private static let settle = Duration.milliseconds(700)
+    /// After this long the table's minutes show. The answer still replaces them when it comes.
+    private static let patience = Duration.seconds(4)
 
     private func tr(_ key: String, _ params: [String: String] = [:]) -> String { L10n.tr(model.lang, key, params) }
 
@@ -48,6 +59,8 @@ struct PinScreen: View {
         .navigationBarTitleDisplayMode(.inline)
         #endif
         .onAppear(perform: start)
+        .onChange(of: pin) { old, new in if old != nil { moved = new } }
+        .task(id: moved) { await ask() }
     }
 
     /// The terminal's access point in the travel table.
@@ -65,6 +78,25 @@ struct PinScreen: View {
             MKCoordinateRegion(
                 center: pin.coordinate,
                 span: MKCoordinateSpan(latitudeDelta: ferry == nil ? 0.3 : 0.04, longitudeDelta: ferry == nil ? 0.3 : 0.04)))
+    }
+
+    /// Flow: docs/flows/arrive-by.md#ask-the-router
+    private func ask() async {
+        guard let at = moved, model.asksAboutPins else { return }
+        routes = nil
+        working = true
+        do { try await Task.sleep(for: Self.settle) } catch { return }
+        let patience = Task {
+            try await Task.sleep(for: Self.patience)
+            // A question about an earlier spot may still be out.
+            if at == moved { working = false }
+        }
+        let answer = await model.ask(RouteQuestion(latE6: at.latE6, lonE6: at.lonE6, terminal: terminal.id, leg: leg))
+        patience.cancel()
+        // The pin moved on: this answer is about another spot.
+        guard !Task.isCancelled, at == moved else { return }
+        routes = answer
+        working = false
     }
 
     private var map: some View {
@@ -135,11 +167,18 @@ struct PinScreen: View {
         pin = p
     }
 
-    private var place: SavedPlace? { pin.map { SavedPlace(id: "pin", name: name, latE6: $0.latE6, lonE6: $0.lonE6) } }
+    private func place(id: String) -> SavedPlace? {
+        pin.map {
+            SavedPlace(
+                id: id, name: name, latE6: $0.latE6, lonE6: $0.lonE6, asks: model.asksAboutPins,
+                routes: routes.map { [PlaceRoutes.key(leg, terminal.id): $0] } ?? [:])
+        }
+    }
 
     // MARK: The card
 
     private var card: some View {
+        let place = place(id: "pin")
         let likely = place.map { model.likelyMode($0, terminal.id, leg) } ?? .other
         let way = mode ?? likely
         let found = place.map {
@@ -149,7 +188,8 @@ struct PinScreen: View {
         }
         return VStack(alignment: .leading, spacing: 8) {
             Text(tr("ends.movePin")).font(.wbZone).foregroundStyle(WB.ink2)
-            let line = found?.minutes.map { EndsText.minutes($0, way, leg, lang: model.lang) } ?? tr("ends.noEstimate")
+            let time = found?.minutes.map { EndsText.minutes($0, way, leg, lang: model.lang) } ?? tr("ends.noEstimate")
+            let line = working ? tr("ends.working") : time
             Text(line).font(.wbStop).foregroundStyle(WB.ink)
                 .accessibilityLabel(EndsText.heard(line, lang: model.lang))
                 .accessibilityIdentifier("pin-minutes")
@@ -164,8 +204,11 @@ struct PinScreen: View {
                 .frame(minHeight: WB.Metric.tapTarget)
                 .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(WB.panel))
                 .accessibilityIdentifier("pin-name")
+            if model.asksAboutPins {
+                Text(tr("ends.pinSent")).font(.wbZone).foregroundStyle(WB.ink2).accessibilityIdentifier("pin-sent")
+            }
             Button(tr("ends.usePin")) {
-                if let pin { use(SavedPlace(name: name, latE6: pin.latE6, lonE6: pin.lonE6), way) }
+                if let place = self.place(id: UUID().uuidString) { use(place, way) }
             }
             .buttonStyle(WBPrimaryButtonStyle())
             .accessibilityIdentifier("use-pin")

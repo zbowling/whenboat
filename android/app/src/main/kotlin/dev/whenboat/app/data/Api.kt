@@ -24,6 +24,7 @@ private const val CONNECT_TIMEOUT_MS = 15_000
 private const val READ_TIMEOUT_MS = 20_000
 private const val HTTP_OK = 200
 private const val HTTP_NOT_MODIFIED = 304
+private const val HTTP_BAD_REQUEST = 400
 private const val HTTP_NOT_FOUND = 404
 private const val HTTP_LAST_SUCCESS = 299
 private val HTTP_SUCCESS = HTTP_OK..HTTP_LAST_SUCCESS
@@ -58,6 +59,12 @@ interface WhenBoatApi {
 
     /** One thing the rider chose to share (`/v1/sharing`). */
     suspend fun postShared(body: String): Boolean = false
+
+    /** A question about a place the rider pinned ([PlaceRouter]). */
+    suspend fun travel(
+        path: String,
+        body: String,
+    ): TravelReply = TravelReply.Later()
 }
 
 class HttpWhenBoatApi(
@@ -129,6 +136,34 @@ class HttpWhenBoatApi(
 
     override suspend fun postShared(body: String): Boolean = post("/v1/sharing", body)
 
+    /** The point is in the body, never in the address. */
+    override suspend fun travel(
+        path: String,
+        body: String,
+    ): TravelReply =
+        withContext(Dispatchers.IO) {
+            val conn = open(path)
+            try {
+                conn.send(body)
+                when (conn.responseCode) {
+                    HTTP_OK -> TravelReply.Ok(conn.inputStream.bufferedReader().use { it.readText() })
+                    HTTP_BAD_REQUEST, HTTP_NOT_FOUND -> TravelReply.Refused
+                    else -> TravelReply.Later(conn.getHeaderField("Retry-After")?.toLongOrNull())
+                }
+            } catch (_: IOException) {
+                TravelReply.Later()
+            } finally {
+                conn.disconnect()
+            }
+        }
+
+    private fun HttpURLConnection.send(body: String) {
+        requestMethod = "POST"
+        doOutput = true
+        setRequestProperty("Content-Type", "application/json")
+        outputStream.use { it.write(body.toByteArray()) }
+    }
+
     /** Anonymous counts are best-effort: never retried, never queued. */
     private suspend fun post(
         path: String,
@@ -137,10 +172,7 @@ class HttpWhenBoatApi(
         withContext(Dispatchers.IO) {
             val conn = open(path)
             try {
-                conn.requestMethod = "POST"
-                conn.doOutput = true
-                conn.setRequestProperty("Content-Type", "application/json")
-                conn.outputStream.use { it.write(body.toByteArray()) }
+                conn.send(body)
                 conn.responseCode in HTTP_SUCCESS
             } catch (e: IOException) {
                 Log.d(TAG, "count not sent: ${e.javaClass.simpleName}")

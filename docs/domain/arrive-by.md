@@ -101,17 +101,42 @@ After `left`, the rider may be on that boat, so a second line says
 ## Minutes for a place
 
 A place is a point the rider picked on the map, with an optional name. The
-bundled travel table ([travel-time.md](travel-time.md)) gives the minutes for
-walk, bike and drive. The table is built toward the terminal and is read the
-same way in both directions.
+router ([travel-router.md](travel-router.md#from-an-answer-to-minutes)) gives
+the minutes for walk, bike and drive once it has answered for the place, the
+terminal and the direction. Until then, and for a way it has no path for, the
+bundled travel table ([travel-time.md](travel-time.md)) gives them. The table
+is built toward the terminal and is read the same way in both directions.
 
 - The rider's pace applies, never below the floor.
 - A point on the map doesn't move, so there is no allowance for an old fix.
 - A drive after the ferry is a ride: 5 minutes to be picked up, no parking,
   and no allowance for the approach to the terminal.
-- When the table gives no minutes, the rider picks them.
+- When neither gives minutes, the rider picks them.
 - The table reads one operator's gates at a terminal. Where the trip's boats use
   another's (`locationApplies`, [leave-time.md](leave-time.md)), it gives no
-  minutes for a place at that terminal, at either end.
+  minutes for a place at that terminal, at either end. The router counts every
+  operator's gates, so its answer is used there too.
 
-Places, minutes and the time stay on the device.
+## What is asked about a place
+
+- Only a place set with a pin, on a screen that says the pin is sent. A place
+  saved before the apps said so is never asked about, until it is set again.
+- Never where the rider is now, and nothing for a rider the app store says is
+  under 13 ([age.md](../flows/age.md)): the table answers.
+- The pin's point rounded to the router's grid, the terminal and the direction.
+  No name, no ID, no minutes and no time.
+- Once per place, terminal and direction. On the pin screen that is when the
+  pin has stayed put for 0.7 s, and never where it starts. A place without an
+  answer for the trip on screen is asked about from the main screen.
+- One question at a time.
+- After a `429` or `503` nothing is asked for as long as `Retry-After` says, a
+  day at most, and for a minute after any other failure. A place or terminal
+  the router doesn't cover (`400`, `404`) isn't asked about again until the app
+  restarts.
+
+The pin's card says `Working out the time…` for 4 seconds at most, then shows
+the table's minutes. An answer that comes later still replaces them, and is
+kept with the place.
+
+Places, their names, the answers, minutes and the time are stored only on the
+device.

@@ -41,10 +41,18 @@ public enum ToEnd: Hashable, Sendable {
     }
 }
 
+/// The travel table for a place's minutes at one terminal.
+public struct PlaceTable: Sendable {
+    public var table: TravelTable?
+    /// The trip's boats use the gates the table counts to. The router answers for every operator's.
+    public var covers: Bool
+
+    public init(_ table: TravelTable?, covers: Bool = true) { self.table = table; self.covers = covers }
+}
+
 /// What working out an end needs besides the rider's choice.
 public struct EndsInput: Sendable {
-    /// Nil too where the trip's boats leave from other gates than the table's.
-    public var table: TravelTable?
+    public var table: PlaceTable
     public var pace: String
     /// Location is in use.
     public var locationOn: Bool
@@ -53,27 +61,33 @@ public struct EndsInput: Sendable {
     /// The usual time to FROM, as the answer without ends uses it.
     public var usual: UsualTime
 
-    public init(table: TravelTable?, pace: String, locationOn: Bool, way: GettingThere, usual: UsualTime) {
+    public init(table: PlaceTable, pace: String, locationOn: Bool, way: GettingThere, usual: UsualTime) {
         self.table = table; self.pace = pace; self.locationOn = locationOn; self.way = way; self.usual = usual
     }
 }
 
 extension TripEnds {
-    /// The minutes between a saved place and a terminal: the table's for the
-    /// way chosen, else the rider's own. `mode` is `other` for their own.
+    /// The minutes between a saved place and a terminal for the way chosen: the
+    /// router's when it has answered, else the table's, else the rider's own.
+    /// `mode` is `other` for their own.
     /// Flow: docs/flows/arrive-by.md#time-a-place
     public static func minutes(
-        _ c: PlaceChoice, _ place: SavedPlace, terminal: String, leg: PlaceLeg, table: TravelTable?, pace: String
+        _ c: PlaceChoice, _ place: SavedPlace, terminal: String, leg: PlaceLeg, table: PlaceTable, pace: String
     ) -> (mode: GettingThere, minutes: Int?) {
         guard c.mode != .other, let mode = AccessMode(rawValue: c.mode.rawValue) else { return (.other, c.minutes) }
+        let routed = Engine.routedMinutes(
+            table: table.table, terminal: terminal, mode: mode, routed: place.routes[PlaceRoutes.key(leg, terminal)]?.paths(mode),
+            leg: leg, pace: pace, parking: nil)
+        if case .minutes(let m) = routed { return (c.mode, m) }
         let found = Engine.placeMinutes(
-            table: table, terminal: terminal, mode: mode, latE6: place.latE6, lonE6: place.lonE6, leg: leg, pace: pace, parking: nil)
+            table: table.covers ? table.table : nil, terminal: terminal, mode: mode, latE6: place.latE6, lonE6: place.lonE6, leg: leg,
+            pace: pace, parking: nil)
         if case .minutes(let m) = found { return (c.mode, m) }
         return c.minutes.map { (.other, $0) } ?? (c.mode, nil)
     }
 
     /// The longest of a place's minutes to `terminal`: every way the table has, the rider's own, and the `inUse` ones.
-    public func slowest(from place: SavedPlace, inUse: Int?, terminal: String, table: TravelTable?, pace: String) -> Int? {
+    public func slowest(from place: SavedPlace, inUse: Int?, terminal: String, table: PlaceTable, pace: String) -> Int? {
         let ways = [GettingThere.walk, .bike, .drive].map {
             Self.minutes(PlaceChoice(place: place.id, mode: $0), place, terminal: terminal, leg: .to, table: table, pace: pace).minutes
         }
@@ -101,12 +115,21 @@ extension TripEnds {
     }
 
     /// The row below TO. `usual`: the learned time to that terminal, when there is one.
-    public func toEnd(_ terminal: String, table: TravelTable?, pace: String, usual: Int?) -> ToEnd {
+    public func toEnd(_ terminal: String, table: PlaceTable, pace: String, usual: Int?) -> ToEnd {
         resolve(goingTo(terminal, usual: usual), terminal, table: table, pace: pace, usual: usual)
     }
 
+    /// What to ask the router for the trip on screen: about the places in use at either end.
+    /// Flow: docs/flows/arrive-by.md#ask-the-router
+    public static func questions(_ from: FromEnd, _ fromId: String, _ to: ToEnd, _ toId: String) -> [RouteQuestion] {
+        var out: [RouteQuestion?] = []
+        if case .place(let place, _, _) = from { out.append(place.question(fromId, .to)) }
+        if case .place(let place, _, _) = to { out.append(place.question(toId, .after)) }
+        return out.compactMap { $0 }
+    }
+
     /// One choice below TO, saved or still being made.
-    public func resolve(_ choice: ToChoice, _ terminal: String, table: TravelTable?, pace: String, usual: Int?) -> ToEnd {
+    public func resolve(_ choice: ToChoice, _ terminal: String, table: PlaceTable, pace: String, usual: Int?) -> ToEnd {
         switch choice {
         case .terminal: return .terminal
         case .minutes(let m): return .own(m)

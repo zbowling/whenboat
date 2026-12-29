@@ -616,6 +616,7 @@
     "arrive.noTimetable": "尚无 {time} 的时刻表",
     "arrive.soonest": "最早约 {time} 到达，{diff}",
     "arrive.aboard": "若你已在船上，约 {time} 到达",
+    "ends.pinSent": "标记的地点会发送给 WhenBoat 来计算时间。我们不会保存。",
     "ends.setFrom": "设置出发地点",
     "ends.setBy": "设置到达时间",
     "ends.from": "出发地点",
@@ -660,7 +661,8 @@
     "ends.earlier": "提早 15 分钟",
     "ends.later": "推后 15 分钟",
     "ends.column": "到达",
-    "ends.done": "完成"
+    "ends.done": "完成",
+    "ends.working": "正在计算时间…"
   },
   "forms": {}
 }

@@ -8,14 +8,18 @@ import {
   fromEnd,
   noEnds,
   onlyFor,
+  openQuestions,
   ownMinutes,
   type Place,
   readEnds,
+  readRoutes,
+  type Routes,
   slowestEnd,
   toEnd,
   withFrom,
   withoutPlace,
   withPlace,
+  withRoutes,
   withTo,
 } from "../src/lib/client/ends";
 import { stepTime } from "../src/lib/client/ends-ui";
@@ -232,5 +236,62 @@ describe("what is stored", () => {
     for (let i = 0; i <= END_LIMITS.places; i++) ends = withPlace(ends, place(`p${i}`));
     expect(ends.places).toHaveLength(END_LIMITS.places);
     expect(ends.places[0]?.id).toBe("p1");
+  });
+});
+
+describe("the router's answer for a pin", () => {
+  const paths = (seconds: number, meters: number) => ({
+    quickest: { seconds, meters },
+    slowest: { seconds, meters },
+  });
+  // 1,000 m: 1,040 m at 4 km/h is 16 minutes, plus the terminal's 2-minute crossing.
+  const routes: Routes = { walk: paths(700, 1000), bike: null, drive: null };
+  const home: Place = { ...place("home"), asks: true };
+  const trip = { from: T, to: "other" };
+  const leaving = (p: Place) => withFrom(withPlace(noEnds(), p), T, { place: p.id, mode: "walk", minutes: null });
+  const ask = (p: Place) => {
+    const ends = leaving(p);
+    return openQuestions(trip, fromEnd(ends, T, off, ctx), toEnd(ends, "other", null, ctx));
+  };
+  const question = { latE6: home.latE6, lonE6: home.lonE6, terminal: T, leg: "to" } as const;
+
+  it("is asked for once per place, terminal and direction", () => {
+    expect(ask(home)).toEqual([question]);
+    const answered = withRoutes(leaving(home), question, routes);
+    expect(ask(answered.places[0]!)).toEqual([]);
+    expect(openQuestions({ from: "other", to: T }, { kind: "none" }, toEnd(answered, T, null, ctx))).toEqual([
+      { ...question, leg: "after" },
+    ]);
+  });
+
+  it("is never asked for a place saved without being told", () => {
+    expect(ask(place("old"))).toEqual([]);
+  });
+
+  it("comes before the table's, also where the boats use other gates", () => {
+    const ends = withRoutes(leaving(home), question, routes);
+    const at = (c: EndContext) => fromEnd(ends, T, off, c);
+    expect(at(ctx)).toMatchObject({ mode: "walk", minutes: 18 });
+    expect(at({ ...ctx, applies: () => false })).toMatchObject({ mode: "walk", minutes: 18 });
+    expect(at({ ...ctx, table: null })).toMatchObject({ mode: "walk", minutes: null });
+    const drive = withFrom(ends, T, { place: "home", mode: "drive", minutes: null });
+    const table = fromEnd(withFrom(leaving(home), T, { place: "home", mode: "drive", minutes: null }), T, off, ctx);
+    expect(fromEnd(drive, T, off, ctx)).toMatchObject({ minutes: (table as { minutes: number | null }).minutes });
+  });
+
+  it("isn't kept for a pin that has moved", () => {
+    const moved = withPlace(leaving(home), { ...home, latE6: home.latE6 + 9 });
+    expect(withRoutes(moved, question, routes).places[0]?.routes).toBeUndefined();
+  });
+
+  it("is stored, follows a renamed terminal, and is left out when unreadable", () => {
+    const ends = withRoutes(leaving(home), question, routes);
+    expect(readEnds(JSON.parse(JSON.stringify(ends)))).toEqual(ends);
+    const renamed = followingEnds(ends, (id) => (id === T ? "new" : id));
+    expect(renamed.places[0]?.routes).toEqual({ "to|new": routes });
+    const broken = { ...home, routes: { [`to|${T}`]: { ...routes, walk: { quickest: 1 } }, "x|y": routes } };
+    expect(readEnds({ places: [broken] }).places).toEqual([home]);
+    expect(readRoutes({ walk: null, bike: null })).toBeNull();
+    expect(readRoutes({ ...routes, walk: { ...routes.walk, slowest: { seconds: -1, meters: 2 } } })).toBeNull();
   });
 });

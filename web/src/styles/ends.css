@@ -392,6 +392,12 @@ p.ends-result:empty {
   line-height: 1.25;
 }
 
+.pin-sent {
+  margin-top: 8px;
+  color: var(--ink2);
+  font-size: 0.875rem;
+}
+
 .pin-time.none {
   font-size: 1rem;
 }

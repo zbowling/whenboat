@@ -1,7 +1,8 @@
 // A pin on the Live boats 2D map (docs/design/arrive-by.md "The pin"): a tap,
 // a drag or the arrow keys move it, and the card says how far it is from the
-// ferry. The point stays on this device; the map service is asked only for
-// the part of the map on screen.
+// ferry. Once the pin stays put its rounded point is asked about
+// (data/PlaceRouter.kt), and the card says so; the map service is asked only
+// for the part of the map on screen.
 @file:Suppress("MatchingDeclarationName") // PinUi is the screen's input; the screen is this file's.
 
 package dev.whenboat.app.ui
@@ -61,6 +62,8 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import dev.whenboat.app.R
 import dev.whenboat.app.trips.PlaceChoice
+import dev.whenboat.app.trips.PlaceRoutes
+import dev.whenboat.app.trips.RouteQuestion
 import dev.whenboat.app.trips.SavedPlace
 import dev.whenboat.app.ui.theme.Space
 import dev.whenboat.app.ui.theme.WB
@@ -69,7 +72,8 @@ import dev.whenboat.core.engine.GettingThere
 import dev.whenboat.core.engine.PlaceLeg
 import dev.whenboat.core.engine.TravelAttribution
 import dev.whenboat.core.engine.tr
-import dev.whenboat.core.model.TravelTable
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 /** What the pin is timed against. */
 data class PinUi(
@@ -78,8 +82,10 @@ data class PinUi(
     val terminalName: String,
     /** The terminal's walk access point; null when the travel table lacks it. */
     val ferry: DirectionsPoint?,
-    val table: TravelTable?,
+    val table: PlaceTable,
     val pace: String,
+    /** The router's answer for the pin; null where the pin isn't sent, and nothing says it is. */
+    val ask: (suspend (RouteQuestion) -> PlaceRoutes?)? = null,
 )
 
 /** What the pin screen's map calls. */
@@ -103,6 +109,12 @@ private const val KEY_STEP = 450
 
 /** The card's share of the height at most, so the map is never covered; it scrolls at large text. */
 private const val CARD_SHARE = 0.62f
+
+/** The pin has to stay put this long before it is asked about, so a drag or a run of arrow keys is one question. */
+private const val SETTLE_MS = 700L
+
+/** After this long the table's minutes show. The answer still replaces them when it comes. */
+private const val WORKING_MS = 4_000L
 
 @Composable
 fun PinDialog(
@@ -132,10 +144,14 @@ internal fun PinScreen(
     var failed by remember { mutableStateOf(false) }
     var ready by remember { mutableStateOf(false) }
     val pin = DirectionsPoint(latE6, lonE6)
+    // Where the pin starts isn't asked about.
+    var moved by rememberSaveable { mutableStateOf(false) }
     val move = { p: DirectionsPoint ->
         latE6 = p.latE6
         lonE6 = p.lonE6
+        moved = true
     }
+    val answer = routesFor(ui, pin.takeIf { moved })
     // The trip changed under it: the map and the pin are the other terminal's.
     val opened = rememberSaveable { ui.terminal }
     LaunchedEffect(ui.terminal) { if (ui.terminal != opened) onBack() }
@@ -178,7 +194,8 @@ internal fun PinScreen(
                 map(Modifier.fillMaxSize(), pin, PinMapEvents(move, { ready = true }, { failed = true }))
             }
         }
-        val spot = SavedPlace("pin", name, latE6, lonE6)
+        val routes = answer.routes?.let { mapOf(PlaceRoutes.key(ui.leg, ui.terminal) to it) }.orEmpty()
+        val spot = SavedPlace("pin", name, latE6, lonE6, asks = ui.ask != null, routes = routes)
         val mode = picked ?: likelyMode(spot, ui.terminal, ui.leg, ui.table, ui.pace)
         val found = placeTime(PlaceChoice(spot.id, mode), spot, ui.terminal, ui.leg, ui.table, ui.pace)
         Column(
@@ -191,7 +208,8 @@ internal fun PinScreen(
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Text(tr(lang, "ends.movePin"), style = WB.type.zoneNote, color = WB.colors.ink2)
-            val line = found.minutes?.let { EndsText.minutes(it, mode, ui.leg, lang) } ?: tr(lang, "ends.noEstimate")
+            val time = found.minutes?.let { EndsText.minutes(it, mode, ui.leg, lang) } ?: tr(lang, "ends.noEstimate")
+            val line = if (answer.working) tr(lang, "ends.working") else time
             Text(
                 line,
                 Modifier.testTag("pin-minutes").semantics {
@@ -214,9 +232,12 @@ internal fun PinScreen(
                 modifier = Modifier.fillMaxWidth().testTag("pin-name"),
                 colors = fieldColors(),
             )
+            if (ui.ask != null) {
+                Text(tr(lang, "ends.pinSent"), Modifier.testTag("pin-sent"), style = WB.type.zoneNote, color = WB.colors.ink2)
+            }
             PrimaryButton(
                 tr(lang, "ends.usePin"),
-                { onUse(SavedPlace.of(name, latE6, lonE6), mode) },
+                { onUse(SavedPlace.of(name, latE6, lonE6).copy(asks = spot.asks, routes = routes), mode) },
                 Modifier.testTag("use-pin"),
                 enabled = ready && !failed,
             )
@@ -228,6 +249,35 @@ internal fun PinScreen(
             )
         }
     }
+}
+
+/** The router's answer for where the pin is, or that the card waits for it. */
+private data class PinAnswer(
+    val routes: PlaceRoutes? = null,
+    val working: Boolean = false,
+)
+
+/** Flow: docs/flows/arrive-by.md#ask-the-router */
+@Composable
+private fun routesFor(
+    ui: PinUi,
+    pin: DirectionsPoint?,
+): PinAnswer {
+    val ask = ui.ask
+    var answer by remember(pin) { mutableStateOf(PinAnswer(working = pin != null && ask != null)) }
+    LaunchedEffect(pin) {
+        if (pin == null || ask == null) return@LaunchedEffect
+        delay(SETTLE_MS)
+        val waiting =
+            launch {
+                delay(WORKING_MS)
+                answer = PinAnswer()
+            }
+        val routes = ask(RouteQuestion(pin.latE6, pin.lonE6, ui.terminal, ui.leg))
+        waiting.cancel()
+        answer = PinAnswer(routes)
+    }
+    return answer
 }
 
 /** The pin after an arrow key; null for any other. */

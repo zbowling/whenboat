@@ -616,6 +616,7 @@
     "arrive.noTimetable": "尚無 {time} 的時刻表",
     "arrive.soonest": "最早約 {time} 到達，{diff}",
     "arrive.aboard": "若你已在船上，約 {time} 到達",
+    "ends.pinSent": "標記的地點會傳送給 WhenBoat 來計算時間。我們不會保存。",
     "ends.setFrom": "設定出發地點",
     "ends.setBy": "設定抵達時間",
     "ends.from": "出發地點",
@@ -660,7 +661,8 @@
     "ends.earlier": "提早 15 分鐘",
     "ends.later": "延後 15 分鐘",
     "ends.column": "抵達",
-    "ends.done": "完成"
+    "ends.done": "完成",
+    "ends.working": "正在計算時間…"
   },
   "forms": {}
 }

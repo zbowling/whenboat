@@ -2223,8 +2223,11 @@ and only the main screen reads `panelPick.ends` (`MainEnds`).
 - **`On my way`** is hidden from a saved place, which has no position to follow,
   and `LiveTripController.onMyWay` refuses one from any button. A leave alert set
   from a place is stored with `ArmedReminder.fromPlace` and has no action.
-- **The travel table** for a place is `AppModel.placesTable(at:)`: nil at a
-  terminal where the trip's boats use other gates than the table's.
+- **The travel table** for a place is `AppModel.placesTable(at:)`; `covers` is
+  false at a terminal where the trip's boats use other gates than the table's.
+- **Travel times for a pin:** `PlaceRouter` asks, from `PinScreen` and, for a
+  pin with no answer yet, from the main screen (`AppModel.askFor`). The answers
+  are in `SavedPlace.routes`. The demo asks nothing.
 - **The timetable** beside the panel centers on `MainEnds.base`, the next boat
   from where the rider leaves.
 - **Spoken:** `EndsText.heard` says `15 minutes` for `15 min`.

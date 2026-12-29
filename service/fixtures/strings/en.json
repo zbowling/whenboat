@@ -616,6 +616,7 @@
     "arrive.noTimetable": "No timetable yet for {time}",
     "arrive.soonest": "Soonest is about {time}, {diff}",
     "arrive.aboard": "If you're on it, you're there about {time}",
+    "ends.pinSent": "Your pin goes to WhenBoat to work out the time. We don't keep it.",
     "ends.setFrom": "Set where you're leaving from",
     "ends.setBy": "Set arrive by time",
     "ends.from": "Leaving from",
@@ -660,7 +661,8 @@
     "ends.earlier": "15 minutes earlier",
     "ends.later": "15 minutes later",
     "ends.column": "You're there",
-    "ends.done": "Done"
+    "ends.done": "Done",
+    "ends.working": "Working out the time…"
   },
   "forms": {
     "space": {

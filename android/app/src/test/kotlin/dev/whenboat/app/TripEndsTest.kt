@@ -6,23 +6,30 @@ import dev.whenboat.app.settings.TerminalTime
 import dev.whenboat.app.trips.ArriveTime
 import dev.whenboat.app.trips.FromChoice
 import dev.whenboat.app.trips.PlaceChoice
+import dev.whenboat.app.trips.PlaceRoutes
+import dev.whenboat.app.trips.RouteQuestion
 import dev.whenboat.app.trips.SavedPlace
 import dev.whenboat.app.trips.ToChoice
 import dev.whenboat.app.trips.TripEnds
 import dev.whenboat.app.trips.TripStore
+import dev.whenboat.app.trips.answered
 import dev.whenboat.app.ui.EndsInputs
 import dev.whenboat.app.ui.EndsText
 import dev.whenboat.app.ui.FromEnd
 import dev.whenboat.app.ui.PickedBoat
+import dev.whenboat.app.ui.PlaceTable
 import dev.whenboat.app.ui.ThereRows
 import dev.whenboat.app.ui.ToEnd
 import dev.whenboat.app.ui.fromEnd
+import dev.whenboat.app.ui.placeTime
 import dev.whenboat.app.ui.slowest
 import dev.whenboat.app.ui.toEnd
 import dev.whenboat.core.engine.AnswerState
 import dev.whenboat.core.engine.ClockFormat
 import dev.whenboat.core.engine.GettingThere
 import dev.whenboat.core.engine.PlaceLeg
+import dev.whenboat.core.engine.RoutedPath
+import dev.whenboat.core.engine.RoutedPaths
 import dev.whenboat.core.engine.clockTime
 import dev.whenboat.core.engine.parseInstant
 import dev.whenboat.core.engine.tr
@@ -309,7 +316,7 @@ class TripEndsTest {
             inUse: Int?,
             table: TravelTable?,
             own: Int? = null,
-        ) = FromEnd.Place(home, GettingThere.Walk, inUse).slowest(sf, table, "normal", own)
+        ) = FromEnd.Place(home, GettingThere.Walk, inUse).slowest(sf, PlaceTable(table), "normal", own)
         val most = assertNotNull(slowest(null, DemoTravel.table))
         assertEquals(most, slowest(1, DemoTravel.table))
         assertEquals(most + 30, slowest(most + 30, DemoTravel.table))
@@ -330,12 +337,49 @@ class TripEndsTest {
                 to = route.to.copy(operator = "b", operators = listOf("b")),
             )
         val set = EndsInputs(EndsDemo.fromHome, DemoTravel.table).on(shared)
-        assertNull(set.tableAt(sf))
-        assertNotNull(set.tableAt(alameda))
+        assertFalse(set.tableAt(sf).covers)
+        assertTrue(set.tableAt(alameda).covers)
         assertNull(assertIs<FromEnd.Place>(EndsDemo.inputs().fromEnd(set, sf)).minutes)
         assertNull(set.toEnd(ToChoice.Place(PlaceChoice("home", GettingThere.Walk)), sf, "normal", null).minutes)
         assertEquals(9, set.toEnd(ToChoice.Place(PlaceChoice("home", GettingThere.Other, 9)), sf, "normal", null).minutes)
     }
+
+    /** 1,000 m is 16 minutes at most, plus the terminal's crossing. */
+    private val routes = RoutedPath(700, 1_000).let { PlaceRoutes(RoutedPaths(it, it), null, null) }
+    private val question = RouteQuestion(home.latE6, home.lonE6, sf, PlaceLeg.To)
+    private val pinned = EndsDemo.fromHome.copy(places = listOf(home.copy(asks = true), EndsDemo.work))
+
+    @Test
+    fun aPinIsAskedAboutUntilTheRouterAnswersAndAnOlderPlaceNever() {
+        fun questions(ends: TripEnds) = assertNotNull(EndsDemo.state(EndsDemo.inputs(ends)).ends).questions(sf, alameda)
+        assertEquals(listOf(question), questions(pinned))
+        assertEquals(emptyList(), questions(pinned.answered(question, routes)))
+        assertEquals(emptyList(), questions(EndsDemo.fromHome))
+        assertEquals(EndsDemo.fromHome, EndsDemo.fromHome.answered(question, routes))
+    }
+
+    @Test
+    fun theRoutersMinutesComeBeforeTheTablesAlsoAtOtherGates() {
+        val place = pinned.answered(question, routes).places.first()
+        val crossing = assertNotNull(DemoTravel.table.terminals[sf]).crossingDelayMinutes
+        for (covers in listOf(true, false)) {
+            val walk = PlaceChoice("home", GettingThere.Walk)
+            assertEquals(
+                16 + crossing,
+                placeTime(walk, place, sf, PlaceLeg.To, PlaceTable(DemoTravel.table, covers), "normal").minutes,
+            )
+        }
+    }
+
+    @Test
+    fun theRoutersAnswerSurvivesTheFileAndARenamedTerminal() =
+        runTest {
+            val ends = pinned.answered(question, routes)
+            store().update { it.copy(ends = ends) }
+            assertEquals(ends, store().load().ends)
+            val renamed = ends.following { if (it == sf) "new" else it }
+            assertEquals(mapOf("to|new" to routes), renamed.places.first().routes)
+        }
 
     @Test
     fun aBoatWithNoArrivalStaysInTheTableWithoutOne() {
