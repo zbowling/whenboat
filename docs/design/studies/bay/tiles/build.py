@@ -6,7 +6,7 @@ from rasterio.features import rasterize, shapes
 from rasterio.transform import Affine
 from scipy import ndimage as nd
 from shapely import affinity, wkt
-import airfield, airport, buildings, close, containers, crossings, frame as f, ground, landmarks, maps, streets, yerba
+import airfield, airport, buildings, close, containers, cranes, crossings, frame as f, ground, landmarks, maps, simple, streets, yerba
 from highways import Highways, number, raised
 from shapes import CROWN, Mesh, blob, glb, paint
 
@@ -658,6 +658,9 @@ def tile(world, high, cache, out, area, i, j):
     # The middle of a shed on two piers is over the water.
     found = [b for b in found if (ashore.contains(b["outline"].centroid) or ashore.intersection(b["outline"]).area > .5 * b["outline"].area) and not tower.contains(b["outline"].centroid)]
 
+    found = [simple.of(b, world.told.of(b)[0]) for b in found]
+    # A statue or a post is no building.
+    found = [b for b in found if b["outline"].area > 12 or b["top"] < 6]
     asphalt = sh.union_all([l.buffer(w / 2, quad_segs=3, cap_style="flat" if w < 5 else "round") for l, w, *_ in roads])
     asphalt = asphalt.buffer(1.5, quad_segs=2).buffer(-1.5, quad_segs=2).simplify(.3)
     lots = [world.told.lots[n] for n in world.told.lot_tree.query(wide)]
@@ -886,6 +889,9 @@ def tile(world, high, cache, out, area, i, j):
     if square.contains(control):
         airport.tower(near_, float(height(*np.array(control.coords).T)[0]), k)
     high.draw(near_, here, paved)
+    port = [(at, out, float(height(*np.array([at]).T)[0]), up) for at, out, up in cranes.beside(square, world.land.union(piers).buffer(0), world.sea)]
+    for spot in port:
+        cranes.draw(near_, *spot, False)
     marks = [k for k in world.marks if square.contains(sh.Point(k.x, k.y))]
     for mark in marks:
         mark.draw(near_, height, False)
@@ -928,6 +934,8 @@ def tile(world, high, cache, out, area, i, j):
     if square.contains(control):
         airport.tower(far, float(height(*np.array(control.coords).T)[0]), k)
     high.draw(far, here, paved, True)
+    for spot in port:
+        cranes.draw(far, *spot, True)
     for mark in marks:
         mark.draw(far, height, True)
 
