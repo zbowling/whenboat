@@ -51,12 +51,13 @@ export function orbitAround(controls: OrbitControls, find: () => Vector3 | null)
     ahead.multiplyScalar(around.clone().sub(controls.target).dot(ahead));
     camera.position.add(ahead);
     controls.target.add(ahead);
-    const arm = around.clone().sub(controls.target);
-    const before = camera.quaternion.clone();
+    camera.updateMatrixWorld();
+    const { x, y } = around.clone().project(camera);
     const changed = update(seconds);
-    // The controls turned around their target. The rest of the way makes it a turn around the pivot.
-    const turned = camera.quaternion.clone().multiply(before.invert());
-    const rest = arm.clone().sub(arm.applyQuaternion(turned));
+    // The controls turned around their target, and a pinch zoomed too. Back to where the pivot was on the screen.
+    camera.updateMatrixWorld();
+    const { z } = around.clone().project(camera);
+    const rest = around.clone().sub(new Vector3(x, y, z).unproject(camera));
     camera.position.add(rest);
     controls.target.add(rest);
     camera.updateMatrixWorld();

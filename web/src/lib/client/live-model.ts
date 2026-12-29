@@ -797,6 +797,7 @@ export async function createModel(
     leaveHome();
     orbit.forget();
   });
+  controls.addEventListener("end", orbit.forget);
   canvas.addEventListener("keydown", (e) => {
     if (!e.key.startsWith("Arrow")) return;
     leaveHome();
