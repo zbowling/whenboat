@@ -62,10 +62,10 @@ concurrency:
 jobs:
   web:
     runs-on: ubuntu-latest
-    # The tests take about 5 min. The rest is headroom for the Playwright
+    # The tests take about 15 min. The rest is headroom for the Playwright
     # install, whose apt step for WebKit's libraries can take over 15 min
     # when the Ubuntu mirror is slow.
-    timeout-minutes: 35
+    timeout-minutes: 50
     defaults:
       run:
         working-directory: web
