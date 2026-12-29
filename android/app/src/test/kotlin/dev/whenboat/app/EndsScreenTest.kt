@@ -314,6 +314,21 @@ class EndsScreenTest {
         assertEquals(20, (ends.from[sf] as FromChoice.Place).choice.minutes)
     }
 
+    /** Home is a walk and Work too far to walk: the way gives way to Work until the rider picks one. */
+    @Test
+    fun aFarPlaceMovesAWayTheyDidNotPick() {
+        show { Sheet { LeavingFromContent(EndsDemo.sheet(EndsDemo.inputs(ends, EndsDemo.untimed)), sheetActions) } }
+        compose.onNodeWithContentDescription("Walk").assertIsSelected()
+        compose.onNodeWithTag("place-Work").performScrollTo().performClick()
+        compose.onNodeWithContentDescription("Drive").assertIsSelected()
+        assertEquals(GettingThere.Drive, (ends.from[sf] as FromChoice.Place).choice.mode)
+        compose.onAllNodesWithTag("minutes-20").assertCountEquals(0)
+        // A way they picked stays, and the minutes are theirs to set.
+        compose.onNodeWithContentDescription("Walk").performScrollTo().performClick()
+        compose.onNodeWithContentDescription("Walk").assertIsSelected()
+        compose.onNodeWithTag("minutes-20").assertExists()
+    }
+
     @Test
     fun arriveByIsADraftUntilDone() {
         show { Sheet { ArriveByContent(EndsDemo.sheet(EndsDemo.inputs(ends)), sheetActions) } }

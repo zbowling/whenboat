@@ -82,6 +82,24 @@ final class EndsTests: XCTestCase {
         expect(app, "20 minutes to the ferry")
     }
 
+    /// Home is a walk and Work too far to walk: the way gives way to Work until the rider picks one.
+    func testAFarPlaceMovesAWayTheyDidNotPick() {
+        let app = launch(["-WBFixedLocation", "denied", "-WBNoTypedTime", "YES"])
+        tap(app, app.buttons["set-leaving-from"])
+        let ways = app.segmentedControls["ends-way"]
+        XCTAssertTrue(ways.buttons["Walk"].waitForExistence(timeout: 5))
+        XCTAssertTrue(ways.buttons["Walk"].isSelected, "it opens on Home's way")
+        let work = app.buttons["place-Work"]
+        tap(app, work)
+        XCTAssertTrue(ways.buttons["Drive"].isSelected)
+        XCTAssertTrue(work.label.contains("drive to the ferry"), work.label)
+        XCTAssertFalse(app.buttons["minutes-20"].exists, "Work has a time")
+        tap(app, ways.buttons["Walk"])
+        XCTAssertTrue(ways.buttons["Walk"].isSelected)
+        XCTAssertTrue(app.buttons["minutes-20"].waitForExistence(timeout: 5), "a way they picked stays, and asks")
+        XCTAssertTrue(ways.buttons["Walk"].isSelected)
+    }
+
     /// A time: the latest boat that gets there, when, and the table's third
     /// column; a tapped row and the way back; × ends it.
     func testArriveByATime() {
