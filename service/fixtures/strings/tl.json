@@ -644,6 +644,7 @@
     "ends.usualFrom": "{n} min, mula sa mga biyahe mo pabalik",
     "ends.terminal": "Sa terminal ng ferry lang",
     "ends.noTime": "Walang idinagdag na oras",
+    "ends.tooFar": "Masyadong malayo para maglakad",
     "ends.setMinutes": "Itakda ang minuto",
     "ends.howLongTo": "Gaano katagal mula {place} hanggang sa ferry?",
     "ends.howLongAfter": "Gaano katagal mula sa ferry hanggang {place}?",

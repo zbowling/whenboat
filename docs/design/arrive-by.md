@@ -111,7 +111,8 @@ Each sheet asks in the order a rider decides.
 `Drive` or `Custom time`, each glyph over its label. Then `Where are you leaving
 from?`: `Where you are now`, the saved places, `Drop a pin on the map`. The way
 sets the words and the minutes of every place in the list, the place chosen next
-and a new pin.
+and a new pin. A place with no walking time says `Too far to walk` when another way
+has one, else `Set the minutes`.
 
 The sheet opens with the way in use. With none it is a walk if any saved place is
 a walk of up to 25 minutes, else the places' likely way, then the rider's

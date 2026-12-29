@@ -644,6 +644,7 @@
     "ends.usualFrom": "{n} phút, theo các chuyến về của bạn",
     "ends.terminal": "Chỉ đến bến phà",
     "ends.noTime": "Không cộng thêm thời gian",
+    "ends.tooFar": "Quá xa để đi bộ",
     "ends.setMinutes": "Đặt số phút",
     "ends.howLongTo": "Từ {place} đến phà mất bao lâu?",
     "ends.howLongAfter": "Từ phà đến {place} mất bao lâu?",

@@ -644,6 +644,7 @@
     "ends.usualFrom": "{n} min, según tus viajes de vuelta",
     "ends.terminal": "Solo la terminal del ferry",
     "ends.noTime": "Sin tiempo añadido",
+    "ends.tooFar": "Demasiado lejos para ir a pie",
     "ends.setMinutes": "Indica los minutos",
     "ends.howLongTo": "¿Cuánto tardas de {place} al ferry?",
     "ends.howLongAfter": "¿Cuánto tardas del ferry a {place}?",

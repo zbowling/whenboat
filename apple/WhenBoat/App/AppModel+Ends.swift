@@ -205,12 +205,15 @@ extension AppModel {
 
     func removePlace(_ id: String) { updateEnds { $0.remove(id) } }
 
-    /// `12 min walk to the ferry` for a place in a sheet's list by the way at its top, or that it needs the rider's minutes.
+    /// `12 min walk to the ferry` for a place in a sheet's list by the way at its top. With no time, `Too far to walk`
+    /// where another way has one, else that it needs the rider's minutes.
     func placeTime(_ place: SavedPlace, by way: GettingThere, _ terminal: String, _ leg: PlaceLeg) -> String {
         let found = TripEnds.minutes(
             choice(place, by: way, terminal, leg), place, terminal: terminal, leg: leg, table: placesTable(at: terminal),
             pace: settings.pace)
-        return found.minutes.map { EndsText.minutes($0, found.mode, leg, lang: lang) } ?? L10n.tr(lang, "ends.setMinutes")
+        if let n = found.minutes { return EndsText.minutes(n, found.mode, leg, lang: lang) }
+        let tooFar = found.mode == .walk && [GettingThere.bike, .drive].contains { hasTime(place, by: $0, terminal, leg) }
+        return L10n.tr(lang, tooFar ? "ends.tooFar" : "ends.setMinutes")
     }
 
     /// A place by the way at the top of a sheet; under `Custom time`, by the rider's minutes for it, else its likely way.
@@ -229,10 +232,15 @@ extension AppModel {
     /// The way for a place the rider chooses: one they didn't pick themselves gives way where it has no time.
     func way(_ way: GettingThere, picked: Bool, for place: SavedPlace, _ terminal: String, _ leg: PlaceLeg) -> GettingThere {
         guard !picked, way != .other else { return way }
+        return hasTime(place, by: way, terminal, leg) ? way : likelyWay(place, terminal, leg)
+    }
+
+    /// An estimate, not the rider's own minutes.
+    private func hasTime(_ place: SavedPlace, by way: GettingThere, _ terminal: String, _ leg: PlaceLeg) -> Bool {
         let time = TripEnds.minutes(
             PlaceChoice(place: place.id, mode: way), place, terminal: terminal, leg: leg, table: placesTable(at: terminal),
             pace: settings.pace)
-        return time.minutes == nil ? likelyWay(place, terminal, leg) : way
+        return time.minutes != nil
     }
 
     private func likelyWay(_ place: SavedPlace, _ terminal: String, _ leg: PlaceLeg) -> GettingThere {

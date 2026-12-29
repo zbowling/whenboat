@@ -90,6 +90,7 @@ final class EndsTests: XCTestCase {
         XCTAssertTrue(ways.buttons["Walk"].waitForExistence(timeout: 5))
         XCTAssertTrue(ways.buttons["Walk"].isSelected, "it opens on Home's way")
         let work = app.buttons["place-Work"]
+        XCTAssertTrue(work.label.contains("Too far to walk"), work.label)
         tap(app, work)
         XCTAssertTrue(ways.buttons["Drive"].isSelected)
         XCTAssertTrue(work.label.contains("drive to the ferry"), work.label)
