@@ -79,7 +79,7 @@ time. `split.bin` says which of the map's triangles each tile replaces, with tho
 cut in two.
 
 Tiles are packed with meshopt, and the trees are four shapes drawn many times over. The far tiles are
-2.0 MB in all and the near ones 8.3 MB, sent only as they come into view. Positions are kept to 4.5 cm.
+2.1 MB in all and the near ones 8.4 MB, sent only as they come into view. Positions are kept to 4.5 cm.
 gltfpack has one step for all the meshes of a file, a share of the largest, so a tree's shape has to stay
 smaller than the tile.
 
