@@ -25,8 +25,8 @@ struct PinScreen: View {
     @State private var routes: PlaceRoutes?
     @State private var working = false
     @State private var cardHeight: CGFloat = 0
-    /// From the pointer to the pin's point, while it is dragged.
-    @State private var grab: CGSize?
+    /// Where the drag began, and from there to the pin's point.
+    @State private var grab: (start: CGPoint, offset: CGSize)?
     @FocusState private var mapFocused: Bool
 
     /// An arrow key's step, about 50 m.
@@ -142,11 +142,15 @@ struct PinScreen: View {
 
     /// The point stays as far from the pointer as it was when the drag began.
     private func drag(_ value: DragGesture.Value, _ proxy: MapProxy) {
-        if grab == nil, let pin, let tip = proxy.convert(pin.coordinate, to: .global) {
-            grab = CGSize(width: tip.x - value.startLocation.x, height: tip.y - value.startLocation.y)
+        let start = value.startLocation
+        // A drag the system cancels never ends, so a new start is a new drag.
+        if grab?.start != start {
+            grab = pin.flatMap { proxy.convert($0.coordinate, to: .global) }.map { tip in
+                (start, CGSize(width: tip.x - start.x, height: tip.y - start.y))
+            }
         }
-        guard let grab else { return }
-        move(to: CGPoint(x: value.location.x + grab.width, y: value.location.y + grab.height), proxy)
+        guard let offset = grab?.offset else { return }
+        move(to: CGPoint(x: value.location.x + offset.width, y: value.location.y + offset.height), proxy)
     }
 
     /// `point` is in the window. The map runs on under the title bar and the card, and the proxy converts a point in a
