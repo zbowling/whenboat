@@ -1,7 +1,8 @@
 """Downloads the maps: OpenStreetMap by county for roads, piers and parks, and each area's outlines and shores from Overture.
 Usage: maps.py DATA [area ...]
 
-osm-AREA.json has the roads, piers and parks, and houses-AREA.json the buildings, each with its tags."""
+osm-AREA.json has the roads, piers and parks, houses-AREA.json the buildings, and places-AREA.json the shops,
+parking areas and signals, each with its tags."""
 import json, sys, time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -12,6 +13,7 @@ OVERTURE = "s3://overturemaps-us-west-2/release/2026-12-16.0/"
 OSM = "https://download.openstreetmap.fr/extracts/north-america/us-west/california/"
 COUNTIES = "san_francisco", "alameda", "contra_costa", "marin", "solano", "san_mateo"
 KINDS = ("buildings", "building"), ("base", "water")
+WORKS = "industrial", "railway", "port"
 GREEN = "grass", "recreation_ground", "village_green", "meadow"
 
 
@@ -27,14 +29,29 @@ def county(data, name):
     return path
 
 
+def place(t):
+    """A shop, a parking area or a signal, for what stands at the street."""
+    return "shop" in t or "amenity" in t or "office" in t or t.get("highway") == "traffic_signals"
+
+
+def places(path):
+    for spot in osmium.FileProcessor(str(path), osmium.osm.NODE | osmium.osm.WAY).with_locations().with_filter(
+            osmium.filter.KeyFilter("shop", "amenity", "office", "highway")):
+        if place(spot.tags) and (spot.is_node() or spot.is_way() and "building" not in spot.tags):
+            line = [spot.location] if spot.is_node() else [n.location for n in spot.nodes]
+            line = [dict(lat=q.lat, lon=q.lon) for q in line if q.valid()]
+            if line:
+                yield dict(type="node" if spot.is_node() else "way", id=spot.id, tags=dict(spot.tags), geometry=line)
+
+
 def wanted(t):
-    return "highway" in t or "building" in t or "leisure" in t or t.get("man_made") in ("pier", "breakwater") or t.get("landuse") in GREEN
+    return "highway" in t or t.get("aeroway") in ("runway", "taxiway") or "building" in t or "leisure" in t or t.get("man_made") in ("pier", "breakwater") or t.get("landuse") in GREEN + WORKS or t.get("industrial") == "port"
 
 
 def ways(path):
     """The ways this map draws, as Overpass writes them."""
     for way in osmium.FileProcessor(str(path), osmium.osm.NODE | osmium.osm.WAY).with_locations().with_filter(
-            osmium.filter.KeyFilter("highway", "building", "leisure", "man_made", "landuse")):
+            osmium.filter.KeyFilter("highway", "aeroway", "building", "leisure", "man_made", "landuse", "industrial")):
         if way.is_way() and wanted(way.tags):
             line = [dict(lat=n.lat, lon=n.lon) for n in way.nodes if n.location.valid()]
             if len(line) > 1:
@@ -66,13 +83,16 @@ def main(data, only=()):
         list(pool.map(overture, [(area, kind) for area in boxes for kind in KINDS]))
     # A way on a county's border is in both.
     found = {area: {} for area in boxes}
+    spots = {area: {} for area in boxes}
     for path in files:
-        for way in ways(path):
-            lat, lon = ([p[k] for p in way["geometry"]] for k in ("lat", "lon"))
-            for area, (west, south, east, north) in boxes.items():
-                if min(lon) < east and max(lon) > west and min(lat) < north and max(lat) > south:
-                    found[area][way["id"]] = way
+        for into, things in ((found, ways(path)), (spots, places(path))):
+            for x in things:
+                lat, lon = ([p[k] for p in x["geometry"]] for k in ("lat", "lon"))
+                for area, (west, south, east, north) in boxes.items():
+                    if min(lon) < east and max(lon) > west and min(lat) < north and max(lat) > south:
+                        into[area][x["type"], x["id"]] = x
     for area, some in found.items():
+        (data / f"places-{area}.json").write_text(json.dumps(dict(elements=list(spots[area].values()))))
         houses = {k: w for k, w in some.items() if "building" in w["tags"] and "highway" not in w["tags"]}
         (data / f"houses-{area}.json").write_text(json.dumps(dict(elements=list(houses.values()))))
         (data / f"osm-{area}.json").write_text(json.dumps(dict(elements=[w for k, w in some.items() if k not in houses])))

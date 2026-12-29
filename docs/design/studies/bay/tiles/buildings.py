@@ -15,6 +15,8 @@ HOUSES = ["e3dccf", "f0eeea", "c8bcae", "d6c8b2", "c2a896", "bfc4bc", "f0eeea", 
 
 
 def wall(b):
+    if "side" in b:
+        return b["side"]
     kinds = TOWERS if b["top"] > 55 else MIDDLE if b["top"] > 25 or b["outline"].area > 1500 else HOUSES
     return kinds[b["seed"] * 7919 % len(kinds)]
 

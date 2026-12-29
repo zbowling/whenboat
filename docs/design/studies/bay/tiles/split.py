@@ -103,6 +103,8 @@ def main(model, folder, out):
         if name == "bay":
             raised &= ~frame.on_hill(*(plan.mean(1) * frame.SCALE).T) | island(tri)
         hangs = (tri[..., 1].max(1) > .0011) & (name == "bay")
+        if name == "bay":
+            hangs &= ~island(tri)
         low, high = plan.min(1), plan.max(1)
         cut = {}
         for n, area, high_up in [(n, a, None) for n, a in enumerate(areas) if a is over[n]] + [

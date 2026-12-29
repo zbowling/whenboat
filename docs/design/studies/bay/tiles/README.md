@@ -1,7 +1,7 @@
 # The Bay from laser scans
 
-San Francisco's waterfront, Treasure Island, Yerba Buena and Alameda on the web's 3D map are built from
-public data: 87 tiles, 720 m on a side. Each has a far model, with low blocks as single masses, and a near one with every building,
+San Francisco's waterfront, Treasure Island, Yerba Buena, Alameda and the west of Oakland on the web's 3D map are
+built from public data: 219 tiles, 720 m on a side. Each has a far model, with low blocks as single masses, and a near one with every building,
 roof, street and tree. The apps draw `bay.glb` alone.
 
 ## Where the shapes come from
@@ -38,6 +38,9 @@ python3 docs/design/studies/bay/tiles/split.py web/brand/bay/bay.glb WORK/out we
 | `frame.py` | The areas, the tile grid, the way from degrees to the table, and `KEEP` |
 | `maps.py`, `fetch.py` | Download the maps, and one tile's scan and photo |
 | `ground.py` | Woods, grass and dry grass beside the streets, from the photo |
+| `airfield.py` | Alameda Point's closed airfield, traced from the photo |
+| `yerba.py` | Yerba Buena's woods and yards, and the ramps to the Bay Bridge |
+| `containers.py` | The stacks of containers in the port, from the scan |
 | `buildings.py` | One building: its outline straightened, its roof flat, stepped or pitched, its paint. Homes become rectangles in line with their street |
 | `streets.py` | Joins the mapped pieces of each street, straightens them and gives them one width |
 | [`landmarks/`](landmarks/README.md) | Buildings people know, drawn by hand in place of the generated ones |
@@ -57,8 +60,13 @@ builds there. To replace a generated building with a better one, add its ground 
 the model in [models.py](../../../../guides/building-models.md).
 
 `HILL` is Yerba Buena, whose ground keeps the shape the bridge's tunnel needs. Streets, homes and trees are laid
-on it, and the bridge and its ramps stay as they are. `LEVEL` is land drawn flat, such as Treasure Island, where
+on it, and the bridge stays as it is. The hill was a building site when the photo was taken, so `yerba.py` takes its
+woods from the scan and draws the rest as grass and paved yards. The model of the bridge lies up to 33 m south of the
+real one, so the ramps move with it and end at its edge. `LEVEL` is land drawn flat, such as Treasure Island, where
 heaps of earth stood on the day of the scan.
+
+Oakland's tiles reach about three tiles in from the water. Where land goes on without tiles, the ground eases to the
+height `bay.glb` has there over 350 m. `make.py` writes these sides to `inland.wkt`.
 
 A building that went up after the scan gets the height people mapped for it, when there is one (`newer` in `build.py`).
 
@@ -67,6 +75,7 @@ Marina docks, the boats at them and the ship at Pier 35 (`SHIPS`) also stay as `
 Heights follow the rest of the map: buildings 1.25 times as tall as they are, hills 1.65 times. Ground
 under 8 m is level, but for banks and ramps less than 100 m wide, which lead up to the overpasses.
 Lagoons and ponds are holes down to the sea, so those on a hill are left out.
+
 ## The Bay Bridge
 
 `bridge.py` builds both spans, from the hill in San Francisco to the shore in Oakland, as one model with two sizes: its
@@ -97,7 +106,7 @@ time. `split.bin` says which of the map's triangles each tile replaces, with tho
 cut in two.
 
 Tiles are packed with meshopt, and the trees are four shapes drawn many times over. The far tiles are
-2.2 MB in all and the near ones 8.9 MB, sent only as they come into view. Positions are kept to 4.5 cm.
+5.9 MB in all and the near ones 21 MB, sent only as they come into view. Positions are kept to 4.5 cm.
 gltfpack has one step for all the meshes of a file, a share of the largest, so a tree's shape has to stay
 smaller than the tile.
 

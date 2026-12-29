@@ -15,11 +15,12 @@ shipped alongside.
   [whenboat.app/map/sf](https://whenboat.app/map/sf): always daylight, no
   boats, free to move around in. It draws the same map as Live boats.
 - On the web's 3D map, San Francisco's waterfront, Treasure Island, Yerba
-  Buena and Alameda have their real buildings, streets, trees and hills, drawn
+  Buena, Alameda and Oakland's side of the Bay have their real buildings, streets, trees and hills, drawn
   from laser scans, with windows by day. They sharpen as you zoom in. City
   Hall, Grace Cathedral, Ghirardelli Square, Pier 39, Alameda Theatre and a
-  dozen other places people know have models of their own. On the two islands,
-  open ground has the woods and grass that show from the air. The Bay Bridge
+  dozen other places people know have models of their own. Yerba
+  Buena has its woods and the ramps to the Bay Bridge, the Port of Oakland its
+  stacks of containers, and Alameda Point its old runways. The Bay Bridge
   is drawn from its original plans, at its real size close in, and meets its
   highway
   ([docs/design/studies/bay/tiles](docs/design/studies/bay/tiles/README.md)).

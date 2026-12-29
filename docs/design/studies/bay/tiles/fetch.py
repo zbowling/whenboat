@@ -1,5 +1,5 @@
 """Reads a tile's laser scan and aerial photo. Usage: fetch.py CACHE area i j"""
-import io, json, math, sys, warnings
+import io, json, math, sys, time, warnings
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 import laspy, numpy as np, requests
@@ -13,6 +13,17 @@ http = requests.Session()
 http.mount("https://", requests.adapters.HTTPAdapter(pool_maxsize=32, max_retries=6))
 
 
+def get(url):
+    """A file, asked for again when the connection breaks half way."""
+    for wait in (1, 3, 9, None):
+        try:
+            return http.get(url, timeout=60)
+        except (requests.exceptions.ChunkedEncodingError, requests.exceptions.ConnectionError):
+            if wait is None:
+                raise
+            time.sleep(wait)
+
+
 def aerial(w, s, e, n, side):
     """The aerial photo of a box in degrees, `side` pixels square, its first row in the south."""
     # The server widens the box to fit the picture unless a pixel covers as many degrees both ways.
@@ -24,7 +35,7 @@ def aerial(w, s, e, n, side):
 
 def nodes(scan, box, pool):
     x0, y0, x1, y1 = box
-    info = http.get(BUCKET + scan + "/ept.json").json()
+    info = get(BUCKET + scan + "/ept.json").json()
     b = info["bounds"]
     side = b[3] - b[0]
     # Points about 0.3 m apart where the scan is densest: 10 or more to a square metre.
@@ -36,7 +47,7 @@ def nodes(scan, box, pool):
         return b[0] + x*c < x1 and b[0] + (x+1)*c > x0 and b[1] + y*c < y1 and b[1] + (y+1)*c > y0
     todo, found = ["0-0-0-0"], {}
     while todo:
-        pages = pool.map(lambda k: http.get(f"{BUCKET}{scan}/ept-hierarchy/{k}.json").json(), todo)
+        pages = pool.map(lambda k: get(f"{BUCKET}{scan}/ept-hierarchy/{k}.json").json(), todo)
         todo = []
         for page in list(pages):
             for k, count in page.items():
@@ -64,7 +75,7 @@ def read(cache, area, i, j):
         scan = max(scans, key=lambda k: sum(scans[k].values()))
 
         def points(key):
-            las = laspy.read(io.BytesIO(http.get(f"{BUCKET}{scan}/ept-data/{key}.laz").content))
+            las = laspy.read(io.BytesIO(get(f"{BUCKET}{scan}/ept-data/{key}.laz").content))
             x, y = np.asarray(las.x), np.asarray(las.y)
             inside = (x >= west) & (x < east) & (y >= south) & (y < north)
             col = ((x[inside] - west) / (east - west) * side).astype("i4")
