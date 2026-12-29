@@ -87,7 +87,7 @@ SHIP = .0032, .0006  # half the length and width of the space around a ship
 BRIDGE = (-.0940, -.3150), (-.0410, -.2520)
 SHORE, WIDENS, OLD = (-.1021, -.3231), (-.1060, -.3266), (-.1095, -.3305)
 BRIDGE_HALF, SHORE_TOP, BRIDGE_TOP = .0018, .00207, .0038
-BRIDGE_SLIM = .22  # how much of its width is left close in, as SLIM in web/src/lib/client/bay-bridge.ts
+PIER_TOP = .00203  # the bridge's road at its first pier close in, as PIER in web/src/lib/client/bay-bridge.ts
 # The estuary's bridges, each by the ends of its model, how far the model reaches to its right and left, how much of its width
 # is left at the road's real one, and the road's middle from the foot of one ramp to the other.
 CROSSINGS = {

@@ -27,6 +27,8 @@ const urls = import.meta.glob<string>("../../../brand/bay/tiles/*.glb", {
 const NONE = 254;
 const CUT = 255;
 const PIECE = 32;
+/** The far models of the tiles the Bay Bridge lands on in San Francisco. */
+const APPROACH = new Set(["sf--6--17.far", "sf--6--16.far", "sf--5--16.far", "sf--5--17.far"]);
 /** Half a tile, in the table's metres. */
 const HALF = 0.01;
 
@@ -208,7 +210,6 @@ export class BayTiles {
     this.group.visible = on;
     if (on && this.state === "new") void this.start();
     if (this.state !== "ready") return;
-    this.bridge?.fit(pixel);
     camera.updateMatrixWorld();
     const spots = table.tiles.map(({ at: [x = 0, z = 0] }) => new Vector3(x, 0, z).project(camera));
     const reach =
@@ -218,6 +219,8 @@ export class BayTiles {
       const other = detail === "near" ? "far" : "near";
       return (detail && (this.has(i, detail) ?? this.has(i, other))) ?? null;
     });
+    // The bridge changes with the tiles it lands on.
+    this.bridge?.fit(on && pixel < NEAR_PIXEL && !show.some((name) => name !== null && APPROACH.has(name)));
     const turn = camera.matrixWorld.elements.join() + String(camera.zoom);
     if (turn !== this.turned || show.join() !== this.shown) {
       this.turned = turn;
