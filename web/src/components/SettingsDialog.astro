@@ -372,6 +372,14 @@ const credits = bundledOperators()
           </option>
         </select>
       </div>
+      <!-- Whether the 3D map's clouds follow the airport's report. It acts and is saved at once. -->
+      <label class="choice">
+        <input type="checkbox" role="switch" id="s-map-weather" aria-describedby="s-map-weather-help" />{" "}
+        <span data-i18n="settings.mapWeather">{enText("settings.mapWeather")}</span>
+      </label>
+      <p class="help" id="s-map-weather-help" data-i18n="settings.mapWeatherHelp">
+        {enText("settings.mapWeatherHelp")}
+      </p>
     </fieldset>
 
     {TELEMETRY_AVAILABLE && (

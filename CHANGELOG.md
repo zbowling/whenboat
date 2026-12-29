@@ -63,7 +63,8 @@ shipped alongside.
   [Filament](https://github.com/google/filament).
 - The 3D map shows the Bay's own weather: its clouds and light follow the
   cloud cover reported at San Francisco International Airport, so an overcast
-  day is gray. The boats keep their colors. On the web board.
+  day is gray. The boats keep their colors. Turn off `Real weather on the 3D
+  map` in Settings to keep a few clouds in any weather. On the web board.
 - The 3D map has far more of the Bay: every highway, more streets and
   buildings, above all near the terminals and in Berkeley, Richmond, Marin and
   Vallejo, and marinas full of small boats. Look for the South San Francisco
