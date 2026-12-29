@@ -1,4 +1,4 @@
-import { expect, type Page, type Route, test } from "@playwright/test";
+import { expect, type Locator, type Page, type Route, test } from "@playwright/test";
 import type { Vessel } from "../src/lib/client/live-boats";
 import { openBoard } from "./support/board";
 import {
@@ -1204,6 +1204,70 @@ test("the reported sky is credited, and a report that ends takes its credit with
   expect(problems).toEqual([]);
 });
 
+/** How bright the middle of the map is, and how far its colors are from gray, from 0 to 255. */
+async function shade(page: Page, canvas: Locator) {
+  const png = (await canvas.screenshot()).toString("base64");
+  return page.evaluate(async (data) => {
+    const bytes = Uint8Array.from(atob(data), (c) => c.charCodeAt(0));
+    const image = await createImageBitmap(new Blob([bytes]));
+    const paper = new OffscreenCanvas(image.width, image.height).getContext("2d")!;
+    paper.drawImage(image, 0, 0);
+    // Every pixel counts: shrinking the picture to one pixel samples only a few of them.
+    const { width: w, height: h } = image;
+    const { data: px } = paper.getImageData(w >> 2, h >> 3, w >> 1, h >> 2);
+    let sum = 0,
+      spread = 0;
+    for (let i = 0; i < px.length; i += 4) {
+      const [r, g, b] = [px[i]!, px[i + 1]!, px[i + 2]!];
+      sum += r + g + b;
+      spread += Math.max(r, g, b) - Math.min(r, g, b);
+    }
+    return { bright: (sum * 4) / (px.length * 3), color: (spread * 4) / px.length };
+  }, png);
+}
+
+test("with real weather off, a closed sky neither grays the 3D map nor is credited", async ({ page }) => {
+  const world = { manifest: twoOperatorManifest(), catalog: twoOperatorCatalog(), day: twoOperatorDay };
+  const at = MON + "T12:00:00-08:00";
+  const { problems } = await openBoard(page, { at, mock: { world } });
+  const sky = { clouds: 1, observedAt: at, attribution: "Demo sky." };
+  await page.route("**/vessels", (route) =>
+    route.fulfill({
+      headers: { "access-control-allow-origin": "*" },
+      json: { status: "live", terminals, vessels: [], observedAt: at, attribution: "Demo boats.", sky },
+    }),
+  );
+  const canvas = page.locator("#live-model canvas[role=img]");
+  const credit = page.locator("#live-credit");
+  const weather = page.locator("#s-map-weather");
+  const stored = () =>
+    page.evaluate(() => (JSON.parse(localStorage.getItem("wb:prefs") ?? "{}") as { mapWeather?: boolean }).mapWeather);
+  const turn = async (on: boolean) => {
+    await page.locator("#open-settings").click();
+    await expect(weather).toBeChecked({ checked: !on });
+    await weather.setChecked(on);
+    await page.keyboard.press("Escape");
+    await expect(page.locator("#settings")).toBeHidden();
+    await page.clock.runFor(1000);
+  };
+  await page.locator('[data-tab="live"]').click();
+  await expect(canvas).toBeVisible();
+  await expect(credit).toHaveText("Demo boats. Demo sky.");
+  await page.clock.runFor(1000);
+  const color = async () => (await shade(page, canvas)).color;
+  const gray = await color();
+  // The page's clock stands still while each picture settles, so only the switch can redraw the map.
+  await turn(false);
+  await expect(credit).toHaveText("Demo boats.");
+  await expect.poll(color).toBeGreaterThan(gray * 1.5);
+  expect(await stored()).toBe(false);
+  await turn(true);
+  await expect(credit).toHaveText("Demo boats. Demo sky.");
+  await expect.poll(async () => Math.abs((await color()) - gray)).toBeLessThan(gray * 0.05);
+  expect(await stored()).toBeUndefined();
+  expect(problems).toEqual([]);
+});
+
 test("the light picked in Settings stays on the 3D map, and is remembered", async ({ page }) => {
   const world = { manifest: twoOperatorManifest(), catalog: twoOperatorCatalog(), day: twoOperatorDay };
   // Noon: the hour's own light is the day's.
@@ -1217,22 +1281,7 @@ test("the light picked in Settings stays on the 3D map, and is remembered", asyn
     }),
   );
   const canvas = page.locator("#live-model canvas[role=img]");
-  /** How bright the middle of the map is, from 0 to 255. */
-  const brightness = async () => {
-    const png = (await canvas.screenshot()).toString("base64");
-    return page.evaluate(async (data) => {
-      const bytes = Uint8Array.from(atob(data), (c) => c.charCodeAt(0));
-      const image = await createImageBitmap(new Blob([bytes]));
-      const paper = new OffscreenCanvas(image.width, image.height).getContext("2d")!;
-      paper.drawImage(image, 0, 0);
-      // Every pixel counts: shrinking the picture to one pixel samples only a few of them.
-      const { width: w, height: h } = image;
-      const { data: px } = paper.getImageData(w >> 2, h >> 3, w >> 1, h >> 2);
-      let sum = 0;
-      for (let i = 0; i < px.length; i += 4) sum += px[i]! + px[i + 1]! + px[i + 2]!;
-      return sum / ((px.length / 4) * 3);
-    }, png);
-  };
+  const brightness = async () => (await shade(page, canvas)).bright;
   const choose = async (light: string) => {
     await page.locator("#open-settings").click();
     await page.locator("#s-map-light").selectOption(light);

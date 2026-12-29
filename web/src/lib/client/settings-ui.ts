@@ -176,6 +176,7 @@ export function createSettings(deps: SettingsDeps) {
   const waveMotion = $("s-wave-motion", HTMLInputElement);
   const directions = $("s-directions", HTMLSelectElement);
   const mapLight = $("s-map-light", HTMLSelectElement);
+  const mapWeather = $("s-map-weather", HTMLInputElement);
   const radios = (name: string) => [...form.querySelectorAll<HTMLInputElement>(`input[name="${name}"]`)];
   const name = (id: string) => deps.name(id);
 
@@ -437,6 +438,9 @@ export function createSettings(deps: SettingsDeps) {
     const v = mapLight.value;
     deps.set({ mapLight: isMapLight(v) && v !== "auto" ? v : undefined });
   });
+  mapWeather.addEventListener("change", () => {
+    deps.set({ mapWeather: mapWeather.checked ? undefined : false });
+  });
   shareRoutes?.addEventListener("change", () => {
     deps.set({ telemetry: shareRoutes.checked });
   });
@@ -471,6 +475,7 @@ export function createSettings(deps: SettingsDeps) {
     showLanguage();
     waveMotion.checked = p.waveMotion;
     mapLight.value = p.mapLight ?? "auto";
+    mapWeather.checked = p.mapWeather !== false;
     if (shareRoutes) {
       shareRoutes.checked = p.telemetry;
       show($("s-gpc"), deps.gpc);

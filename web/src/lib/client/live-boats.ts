@@ -129,6 +129,8 @@ const SVG_NS = "http://www.w3.org/2000/svg";
 export interface LiveBoatsDeps {
   waveMotion: () => boolean;
   mapLight: () => MapLight;
+  /** Whether the 3D map follows the reported cloud cover. */
+  mapWeather: () => boolean;
   clock: () => "h12" | "h24";
   timeZone: () => string;
   now?: () => number;
@@ -641,7 +643,7 @@ export function bootLiveBoats(deps: LiveBoatsDeps): SelectTab {
     if (!button) return false;
     const id = button.closest<HTMLElement>("[data-vessel]")?.dataset.vessel;
     const v = doc?.vessels.find((x) => x.id === id);
-    if (v && doc) sharing.open(v, doc.vessels, doc.terminals, deps.mapLight(), doc.sky?.clouds);
+    if (v && doc) sharing.open(v, doc.vessels, doc.terminals, deps.mapLight(), sky()?.clouds);
     return true;
   };
   // A boat picked in the list is centred on the map; its row again, or the row's ✕, unselects it.
@@ -683,6 +685,9 @@ export function bootLiveBoats(deps: LiveBoatsDeps): SelectTab {
   });
 
   let doc: VesselsDoc | null = null;
+  /** The reported sky, unless the rider turned real weather off. */
+  // Flow: docs/flows/live-boats.md#show-the-sky-as-it-is
+  const sky = () => (deps.mapWeather() ? doc?.sky : undefined);
   /** A map's files didn't load and the site couldn't be reached to find out why. */
   let unsure = false;
   let recovering = false;
@@ -798,7 +803,7 @@ export function bootLiveBoats(deps: LiveBoatsDeps): SelectTab {
           deps.waveMotion,
           deps.mapLight,
           now,
-          () => doc?.sky?.clouds,
+          () => sky()?.clouds,
           () => {
             keepOn(false);
           },
@@ -1003,7 +1008,7 @@ export function bootLiveBoats(deps: LiveBoatsDeps): SelectTab {
     drawStatus();
     // A 3D map already open stays, under the reported sky, when the boats stop reporting.
     const live = doc?.status === "live";
-    const credits = [live && doc?.attribution, (live || table) && doc?.sky?.attribution].filter(Boolean).join(" ");
+    const credits = [live && doc?.attribution, (live || table) && sky()?.attribution].filter(Boolean).join(" ");
     setText(credit, credits);
     show(credit, credits !== "");
     if (doc?.status !== "live") {

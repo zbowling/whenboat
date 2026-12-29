@@ -187,12 +187,15 @@ Francisco International Airport. The poller asks the National Weather Service
 at most every 15 minutes, beside the boats and never holding them up. Under a
 closed sky the sun is weak, the water gray and the clouds thin, so the map
 stays readable, and the boats keep their colors. With no report from the last
-2 hours the map draws a few clouds. The sky changes no answer.
+2 hours the map draws a few clouds. `Real weather on the 3D map` in Settings,
+on by default, keeps those few clouds in any weather when it is off, and the
+airport's credit goes with the report. Pictures of a boat to share follow the
+switch too. The sky changes no answer.
 [Rules](../api.md#endpoints).
 Not on: Apple, Android. Their 3D maps draw a few clouds in any weather.
 
 <!-- code -->
-- Web: `drawNow` in [live-model.ts](../../web/src/lib/client/live-model.ts)
+- Web: `bootLiveBoats` in [live-boats.ts](../../web/src/lib/client/live-boats.ts); `drawNow` in [live-model.ts](../../web/src/lib/client/live-model.ts)
 - Service: `pollSky` in [poll.ts](../../service/src/lib/live/poll.ts); `skyNow` in [sky.ts](../../service/src/lib/live/sky.ts)
 <!-- /code -->
 

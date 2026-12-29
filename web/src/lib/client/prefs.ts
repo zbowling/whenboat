@@ -167,6 +167,8 @@ export interface Prefs extends LegacyPrefs {
   directionsApp?: WebDirectionsChoice;
   /** `Light on the 3D map`, only once the rider picks one. */
   mapLight?: MapLight;
+  /** `Real weather on the 3D map`, only once the rider turns it off. */
+  mapWeather?: false;
   /** Where the rider leaves from, where they go, and the time they set (ends.ts). */
   ends: Ends;
 }
@@ -526,6 +528,7 @@ function sanitize(r: Raw): Prefs {
     ends: readEnds(r.ends),
     ...(isDirectionsChoice(r.directionsApp) ? { directionsApp: r.directionsApp } : {}),
     ...(isMapLight(r.mapLight) && r.mapLight !== "auto" ? { mapLight: r.mapLight } : {}),
+    ...(r.mapWeather === false ? { mapWeather: false } : {}),
     ...sanitizeLegacy(r),
   };
 }

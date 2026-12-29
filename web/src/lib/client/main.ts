@@ -313,6 +313,7 @@ export function boot() {
   const selectTab = bootLiveBoats({
     waveMotion: () => prefs.waveMotion,
     mapLight: () => prefs.mapLight ?? "auto",
+    mapWeather: () => prefs.mapWeather !== false,
     clock,
     timeZone: tz,
     place: {
