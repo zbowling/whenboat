@@ -39,6 +39,20 @@ const SHADOW_SIZE = 2048;
 /** The tallest thing on the table and what its shadow needs above and below the view. */
 const TALLEST = 0.04;
 
+/** Half the size of the sun's view, across it and along it, for the ground within `reach`. */
+export function sunBox(reach: number): { half: number; deep: number } {
+  // A step at a time, so shadows hold still while the view zooms or pans.
+  const half = 2 ** (Math.ceil(Math.log2(reach) * 2) / 2);
+  return { half, deep: half + TALLEST * 4 };
+}
+/**
+ * How far a surface may lie behind what the shadow map holds and still be lit, as a share of the sun's depth, on ground
+ * that faces the sun. It is as deep as a texel is wide: with the depth's own share, a house close in had no shadow.
+ */
+export function leeway({ half, deep }: { half: number; deep: number }): number {
+  return (0.5 / SHADOW_SIZE) * (half / deep);
+}
+
 /** The mist, by a place on the water (`at`) and by the direction to the eye. */
 const MIST = `
 uniform vec3 mistDense, mistThin, high, cloudLit;
@@ -161,6 +175,8 @@ uniform float own;
 uniform highp sampler2DShadow shadows;
 /** Half a texel of the shadow map, in its own 0 to 1. */
 uniform float texel;
+/** Half a texel as a depth, in the same 0 to 1. */
+uniform float leeway;
 uniform sampler2D waves;
 /** Which picture Salesforce Tower starts with. */
 uniform float scene;
@@ -250,7 +266,7 @@ float sun(float slope) {
   vec2 out_ = abs(sunlit.xy - 0.5);
   float edge = max(out_.x, out_.y);
   if (edge > 0.5) return 1.0;
-  vec3 p = vec3(sunlit.xy, sunlit.z - texel * (0.8 + 2.6 * slope));
+  vec3 p = vec3(sunlit.xy, sunlit.z - leeway * (1.0 + 3.2 * slope));
   float open = 0.0;
   for (int i = 0; i < 4; i++) {
     vec2 step_ = vec2(i & 1, i >> 1) * 2.0 - 1.0;
@@ -299,7 +315,9 @@ void main() {
   if (dot(n, v) < 0.0) n = -n;
   float hidden = own > 0.5 ? 0.0 : cover(at.xz);
   float nl = clamp(dot(n, toward), 0.0, 1.0), nv = clamp(dot(n, v), 0.0, 1.0), nh = clamp(dot(n, h), 0.0, 1.0);
-  float open = own > 1.5 ? 1.0 : sun(min(sqrt(1.0 - nl * nl) / max(nl, 0.05), 12.0));
+  // Hills and trees are shaded rounder than they are: the steeper of the two slopes keeps stripes off them.
+  float flat_ = min(nl, abs(dot(normalize(cross(dFdx(at), dFdy(at))), toward)));
+  float open = own > 1.5 ? 1.0 : sun(min(sqrt(1.0 - flat_ * flat_) / max(flat_, 0.05), 12.0));
   if (cloudy > 0.0) open *= 1.0 - 0.45 * cloud(at.xz + toward.xz * (CLOUD_HEIGHT - at.y) / toward.y);
   const float a2 = 0.0625;
   float fresnel = 0.04 + 0.96 * pow(1.0 - clamp(dot(v, h), 0.0, 1.0), 5.0);
@@ -517,6 +535,7 @@ export class BayLook {
     sunY: { value: new Vector4() },
     sunZ: { value: new Vector4() },
     texel: { value: 0.5 / SHADOW_SIZE },
+    leeway: { value: 0 },
     tall: { value: 1 },
     least: { value: 3 },
   };
@@ -653,6 +672,7 @@ export class BayLook {
     if (!swung && !moved) return false;
     this.places = places;
     [this.shared.sunX.value, this.shared.sunY.value, this.shared.sunZ.value] = rows;
+    this.shared.leeway.value = leeway(sunBox(reach));
     return true;
   }
 
@@ -675,14 +695,12 @@ export class BayLook {
   private aim({ center, reach }: BayShot, toward: Vector3): [Vector4, Vector4, Vector4] {
     const across = new Vector3(0, 1, 0).cross(toward).normalize();
     const up = toward.clone().cross(across);
-    // A step at a time, so shadows hold still while the view zooms or pans.
-    const half = 2 ** (Math.ceil(Math.log2(reach) * 2) / 2);
+    const { half, deep } = sunBox(reach);
     const texel = (2 * half) / SHADOW_SIZE;
     const row = (axis: Vector3) => {
       const middle = Math.round(axis.dot(center) / texel) * texel;
       return new Vector4(axis.x / (2 * half), axis.y / (2 * half), axis.z / (2 * half), 0.5 - middle / (2 * half));
     };
-    const deep = half + TALLEST * 4;
     const down = new Vector4(
       -toward.x / (2 * deep),
       -toward.y / (2 * deep),
