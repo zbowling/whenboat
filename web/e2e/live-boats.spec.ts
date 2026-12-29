@@ -1,5 +1,6 @@
 import { expect, type Locator, type Page, type Route, test } from "@playwright/test";
 import type { Vessel } from "../src/lib/client/live-boats";
+import { twoFingers } from "./support/fingers";
 import { openBoard } from "./support/board";
 import {
   answerFix,
@@ -246,6 +247,15 @@ test("a pick in 3D goes to the boat and stays on it, and unselecting goes back",
   await page.clock.fastForward(7000);
   await page.clock.runFor(50);
   expect(Math.abs((await badge())![0]! - centred[0]!)).toBeLessThan(4);
+
+  // Two fingers that twist and slide turn the map around the boat and stay on it, there and back.
+  const map = (await page.locator("#live-model canvas[role=img]").boundingBox())!;
+  for (const way of [1, -1]) {
+    await twoFingers(page, (t) => ({ x: map.x + 160 + 60 * t, y: map.y + 140, reach: 70, angle: 1.2 * way * t }));
+    await page.clock.runFor(50);
+    expect(Math.abs((await badge())![0]! - centred[0]!)).toBeLessThan(4);
+  }
+  await expect(keep).toHaveAttribute("aria-pressed", "false");
 
   // Kept on, a drag turns the map around the boat. Otherwise it pans away, and the button comes back to it.
   await keep.click();

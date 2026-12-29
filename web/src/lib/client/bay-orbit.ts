@@ -26,12 +26,13 @@ export function seenAt(at: Vector2, camera: OrthographicCamera, scenes: readonly
 
 /**
  * Keeps what a turn or tilt began on in its place on the screen. `find` says what that is, or null to turn around the
- * controls' own target. It is asked once, until `forget`.
+ * controls' own target. It is asked once, until `forget`. `carry` moves that place, from -1 to 1 across the canvas.
  */
-export function orbitAround(controls: OrbitControls, find: () => Vector3 | null): { forget: () => void } {
+export function orbitAround(controls: OrbitControls, find: () => Vector3 | null) {
   const camera = controls.object;
   let pivot: Vector3 | null | undefined;
   let turning = false;
+  const carried = new Vector2();
   const hands = controls as unknown as Record<"_rotateLeft" | "_rotateUp", (angle: number) => void>;
   for (const way of ["_rotateLeft", "_rotateUp"] as const) {
     const turn = hands[way].bind(controls);
@@ -44,7 +45,9 @@ export function orbitAround(controls: OrbitControls, find: () => Vector3 | null)
   const update = controls.update.bind(controls);
   controls.update = (seconds) => {
     const around = turning ? pivot : null;
+    const { x: right, y: up } = carried;
     turning = false;
+    carried.set(0, 0);
     if (!around) return update(seconds);
     // Level with the pivot first, along the line of sight, which changes nothing on the screen.
     const ahead = camera.getWorldDirection(new Vector3());
@@ -54,18 +57,24 @@ export function orbitAround(controls: OrbitControls, find: () => Vector3 | null)
     camera.updateMatrixWorld();
     const { x, y } = around.clone().project(camera);
     const changed = update(seconds);
-    // The controls turned around their target, and a pinch zoomed too. Back to where the pivot was on the screen.
+    // The controls turned around their target, and a pinch zoomed too. Back to where the pivot belongs on the screen.
     camera.updateMatrixWorld();
     const { z } = around.clone().project(camera);
-    const rest = around.clone().sub(new Vector3(x, y, z).unproject(camera));
+    const rest = around.clone().sub(new Vector3(x + right, y + up, z).unproject(camera));
     camera.position.add(rest);
     controls.target.add(rest);
     camera.updateMatrixWorld();
+    // The controls saw no change of their own when the point only moved.
+    if (!changed && (right || up)) controls.dispatchEvent({ type: "change" });
     return changed;
   };
   return {
-    forget() {
+    forget: () => {
       pivot = undefined;
+    },
+    carry: (right: number, up: number) => {
+      carried.x += right;
+      carried.y += up;
     },
   };
 }

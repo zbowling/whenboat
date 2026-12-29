@@ -515,6 +515,9 @@ Landing → Jack London Square`.
 - Turning or tilting the web's 3D map goes around the building or ground under
   the pointer, which stays in place. Before, close in, the view swung away to
   another part of the Bay.
+- On a phone or tablet, twisting two fingers turns the web's 3D map with them,
+  as in the apps. It used to turn by where the fingers slid, so it stayed put
+  or went the wrong way. Two fingers up or down together tilt it.
 - Houses, trees and other low things on the web's 3D map keep their shadows as
   you zoom in.
 - The 3D map could stop drawing and leave plain blue behind the names, until
