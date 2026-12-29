@@ -58,6 +58,15 @@ NORTH = [(-122.4783, 37.8226), (-122.4786, 37.8285), (-122.4789, 37.8305), (-122
          (-122.5092, 37.9585), (-122.5103, 37.9620), (-122.5082, 37.9616), (-122.5051, 37.9595), (-122.5001, 37.9550),
          (-122.4963, 37.9514), (-122.4908, 37.9462), (-122.4881, 37.9449), (-122.4836, 37.9448), (-122.4797, 37.9436),
          (-122.4797, 37.9330), (-122.4100, 37.9330), (-122.4100, 37.8226)]
+# Vallejo's and Mare Island's end at the highways to the north and east, and at the strait.
+VALLEJO = [(-122.3100, 38.1180), (-122.2989, 38.1174), (-122.2897, 38.1175), (-122.2868, 38.1180), (-122.2774, 38.1215),
+           (-122.2730, 38.1232), (-122.2708, 38.1245), (-122.2610, 38.1333), (-122.2568, 38.1391), (-122.2543, 38.1414),
+           (-122.2501, 38.1425), (-122.2425, 38.1419), (-122.2384, 38.1415), (-122.2331, 38.1414), (-122.2228, 38.1413),
+           (-122.2183, 38.1420), (-122.2203, 38.1388), (-122.2223, 38.1357), (-122.2260, 38.1297), (-122.2284, 38.1262),
+           (-122.2298, 38.1233), (-122.2303, 38.1203), (-122.2302, 38.1169), (-122.2297, 38.1120), (-122.2296, 38.1036),
+           (-122.2299, 38.0957), (-122.2301, 38.0931), (-122.2305, 38.0913), (-122.2323, 38.0873), (-122.2331, 38.0845),
+           (-122.2334, 38.0816), (-122.2328, 38.0784), (-122.2317, 38.0760), (-122.2289, 38.0721), (-122.2269, 38.0692),
+           (-122.2260, 38.0672), (-122.2252, 38.0612), (-122.2254, 38.0570), (-122.3100, 38.0570)]
 # Each area: the tiles from its south-west to its north-east corner, and the laser scans that cover it, with an
 # `older` one for their holes. `land` holds a place
 # on each piece of land to build, on the table, or it is the largest. `shore` is how many tiles inland it reaches, and
@@ -74,6 +83,7 @@ AREAS = {
     "ri": dict(box=(-9, 1, 13, 10), scans=["CA_AlamedaCo_3_2021", "USGS_LPC_CA_NoCAL_Wildfires_B5b_2018"], within=EAST),
     "mn": dict(box=(-21, -11, -8, 12), scans=["USGS_LPC_CA_NoCal_Wildfires_B5b_QL1_2018"], within=NORTH,
                land=[(-.392, .0), (-.29, -.03), (-.20, -.085), (-.3294, -.102), (-.3855, .179), (-.335, .163)]),
+    "va": dict(box=(4, 25, 17, 40), scans=["CA_SolanoCounty_1_A23"], within=VALLEJO, land=[(.23, .64), (.18, .60)]),
 }
 # Land that is level, whatever heaps of earth stood on it the day it was scanned, on the table: west, south, east, north.
 # Treasure Island, Alameda Point's old airfield, and the airport's south field inside its dike.
@@ -310,7 +320,8 @@ KEEP = [
     [(-.2592, -.0550), (-.2563, -.0550), (-.2563, -.0528), (-.25675, -.0528), (-.25675, -.0518), (-.2592, -.0518)],
     (-.2094, -.0680, -.2069, -.0648),  # Angel Island's Ayala Cove
     (-.0674, -.7031, -.0657, -.6986),  # South San Francisco's Oyster Point
-    (.1960, .6518, .1989, .6533), (.2111, .6478, .2138, .6498),  # Mare Island and Vallejo
+    [(.1964, .6533), (.1964, .6527), (.1973, .6518), (.1989, .6518), (.1989, .6533)], (.2111, .6478, .2138, .6498),  # Mare Island and Vallejo
+    (.2993, .5380, .3047, .5451),  # the Carquinez Bridge's road onto the bluff
 ]
 
 # The port's berths whose cranes and containers models.py draws, by their quay and how far they reach inland, and the cranes of
@@ -352,7 +363,7 @@ CROSSINGS = {
 }
 # OpenStreetMap numbers its outlines in order. Those from this number on were drawn after an area's scan, so where the scan has bare
 # ground, the building is new. Its height is mapped, or comes from its kind and size.
-DRAWN = dict(sf=1130e6, ti=1130e6, al=930e6, ok=930e6, bf=930e6, by=930e6, ri=590e6, mn=590e6)
+DRAWN = dict(sf=1130e6, ti=1130e6, al=930e6, ok=930e6, bf=930e6, by=930e6, ri=590e6, mn=590e6, va=1130e6)
 # Heights from the floors seen in the aerial photos of 2026, for new buildings mapped without one: west, south, east and north in real
 # metres, and the height. The first that holds the building counts.
 NEW = [
