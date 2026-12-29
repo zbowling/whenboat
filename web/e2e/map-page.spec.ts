@@ -84,5 +84,17 @@ test("the trial with a camera that flies draws the Bay", async ({ page }) => {
   await expect(map).toBeVisible({ timeout: 25_000 });
   await expect(page.locator("#bay-status")).toBeHidden();
   await expect(page.locator(".bay-speed")).toContainText("fps");
+  /** The names over the map, which move only when the map does. */
+  const names = () => page.locator(".bay-labels").evaluate((el: HTMLCanvasElement) => el.toDataURL());
+  const moves = async (act: () => Promise<void>) => {
+    const before = await names();
+    await act();
+    await expect.poll(async () => (await names()) === before).toBe(false);
+  };
+  await moves(() => page.getByRole("button", { name: "Zoom in" }).click());
+  await expect(page.getByRole("button", { name: "Zoom out" })).toBeEnabled();
+  await map.focus();
+  await moves(() => page.keyboard.press("ArrowRight"));
+  await moves(() => page.getByRole("button", { name: "Whole bay" }).click());
   expect(problems).toEqual([]);
 });
