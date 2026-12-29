@@ -39,6 +39,8 @@ python3 docs/design/studies/bay/tiles/split.py web/brand/bay/bay.glb WORK/out we
 | `maps.py`, `fetch.py` | Download the maps, and one tile's scan and photo |
 | `buildings.py` | One building: its outline straightened, its roof flat, stepped or pitched, its paint. Homes become rectangles in line with their street |
 | `streets.py` | Joins the mapped pieces of each street, straightens them and gives them one width |
+| [`landmarks/`](landmarks/README.md) | Buildings people know, drawn by hand in place of the generated ones |
+| `review/` | `start.py` begins a landmark, and `check.py` measures it against the scan and takes its pictures |
 | `highways.py` | Raised roads, on the deck heights of the scan, and I-80's join to the Bay Bridge |
 | `crossings.py` | The Park Street, Fruitvale and Bay Farm bridges of `bay.glb`, at the real road's width, height and bends |
 | `shapes.py` | Meshes, paint and the GLB writer |

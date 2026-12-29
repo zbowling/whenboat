@@ -13,7 +13,8 @@ shipped alongside.
 
 - On the web's 3D map, San Francisco's waterfront and Alameda have their real
   buildings, streets, trees and hills, drawn from laser scans, with windows by
-  day. They sharpen as you zoom in
+  day. They sharpen as you zoom in. Pier 39, Saints Peter and Paul Church
+  and Alameda City Hall have models of their own
   ([docs/design/studies/bay/tiles](docs/design/studies/bay/tiles/README.md)).
 - For contributors: the service can route walk, bike and drive times between
   a terminal and a place set on a map (`GET /v1/regions/{region}/travel`),
