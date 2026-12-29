@@ -8,7 +8,7 @@
   "compatibility_date": "2026-11-30",
   // Workers Logs: on for local/staging (inherited), off in production unless
   // enabled (it would record request metadata; see docs/privacy/inventory.md).
-  // Query strings are left out: `/travel` holds the place a rider set.
+  // Query strings are left out.
   "observability": { "enabled": true, "redact_query_string": true },
   "r2_buckets": [{ "binding": "DATA", "bucket_name": "whenboat-data-local" }],
   // Each client's uncached work (src/api/limit.ts), keyed by its IP address,

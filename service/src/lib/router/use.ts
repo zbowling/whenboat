@@ -10,7 +10,7 @@ export type RouterEvent =
   | "answered"
   /** It answered, and no way of traveling had a path. `value` as above. */
   | "nothing"
-  /** The API's cache held the answer. */
+  /** The API's cache held the answer. Only in counts from before 2026-12-29: the API keeps no answer. */
   | "cached"
   /** The API got no answer from the router. */
   | "failed"

@@ -4,7 +4,7 @@
 
 import type { RegionConfig, TerminalAccess } from "../../regions/types.ts";
 import { operatorAccessKey } from "../travel/format.ts";
-import { haversineM } from "../travel/grid.ts";
+import { haversineM, segmentHitsBox, type BoxE6, type E6 } from "../travel/grid.ts";
 
 export type TravelMode = "walk" | "bike" | "drive";
 export const TRAVEL_MODES: readonly TravelMode[] = ["walk", "bike", "drive"];
@@ -18,8 +18,7 @@ export type PointE4 = [number, number];
 /**
  * Points are multiples of this many 0.0001° (0.0005°, about 55 m north to
  * south and 44 m east to west on the Bay): a client snaps a place to the grid
- * before asking, so no request carries a finer position, and neighbours share
- * a cached answer.
+ * before asking, so no request carries a finer position.
  */
 export const GRID_E4 = 5;
 
@@ -163,13 +162,49 @@ export interface RoutedPath {
   meters: number;
 }
 
-/** Reads a `/route` answer: the path's time and length, or null for a path that takes a ferry or any other shape. */
-export function readRoute(answer: unknown): RoutedPath | null {
-  const summary = (answer as { trip?: { summary?: { time?: unknown; length?: unknown; has_ferry?: unknown } } } | null)
-    ?.trip?.summary;
+/** The points of an encoded line with six decimals, as Valhalla draws a path: [latitude, longitude] in microdegrees. */
+export function decodeShape(shape: string): E6[] {
+  const points: E6[] = [];
+  let at = 0;
+  const next = (): number => {
+    let value = 0;
+    for (let shift = 0; ; shift += 5) {
+      const bits = shape.charCodeAt(at++) - 63;
+      if (!(bits >= 0 && bits < 64) || shift > 30) throw new Error("a path's line can't be read");
+      value |= (bits & 31) << shift;
+      if (bits < 32) return value & 1 ? ~(value >> 1) : value >> 1;
+    }
+  };
+  let lat = 0;
+  let lon = 0;
+  while (at < shape.length) {
+    lat += next();
+    lon += next();
+    points.push([lat, lon]);
+  }
+  return points;
+}
+
+/**
+ * Reads a `/route` answer: the path's time and length, or null for a path
+ * that takes a ferry, one that crosses any of `boxes`, or any other shape.
+ */
+export function readRoute(answer: unknown, boxes: readonly BoxE6[] = []): RoutedPath | null {
+  const trip = (
+    answer as {
+      trip?: { summary?: { time?: unknown; length?: unknown; has_ferry?: unknown }; legs?: { shape?: unknown }[] };
+    } | null
+  )?.trip;
+  const summary = trip?.summary;
   if (summary?.has_ferry !== false) return null;
   const { time, length } = summary;
   if (typeof time !== "number" || typeof length !== "number" || !(time >= 0) || !(length >= 0)) return null;
+  if (boxes.length > 0) {
+    const shape = trip?.legs?.[0]?.shape;
+    if (typeof shape !== "string") throw new Error("a path came without its line");
+    const line = decodeShape(shape);
+    if (boxes.some((box) => line.some((b, i) => segmentHitsBox(box, line[i - 1] ?? b, b)))) return null;
+  }
   return { seconds: Math.round(time), meters: Math.round(length * 1000) };
 }
 

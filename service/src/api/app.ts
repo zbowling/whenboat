@@ -23,17 +23,8 @@ import { liveParking } from "../lib/parking/records.ts";
 import type { ParkingDoc, StoredParking, StoredUsual } from "../lib/parking/types.ts";
 import { usualLevels } from "../lib/parking/usual.ts";
 import type { Spent } from "../lib/router/cap.ts";
-import {
-  formatPoint,
-  inBbox,
-  parsePoint,
-  ROUTER_BBOX,
-  terminalAccess,
-  type RoutedTravel,
-  type TravelDirection,
-  type TravelQuestion,
-} from "../lib/router/query.ts";
-import { countRouter, type RouterSink } from "../lib/router/use.ts";
+import type { RoutedTravel, TravelQuestion } from "../lib/router/query.ts";
+import type { RouterSink } from "../lib/router/use.ts";
 import { statusAt } from "../lib/realtime/normalize.ts";
 import type { ObjectStore } from "../lib/store/types.ts";
 import { lasting } from "../lib/suspensions.ts";
@@ -67,6 +58,7 @@ import * as P from "./params.ts";
 import type { UsageSink } from "../lib/usage.ts";
 import { handleSharing, type SharedTotals } from "./sharing.ts";
 import { geoPrecision, handleTelemetry, type Geo, type TelemetrySink } from "./telemetry.ts";
+import { handleTravel } from "./travel.ts";
 
 /** Health turns `degraded` when verified coverage ends within this many days. */
 export const COVERAGE_WARNING_DAYS = 7;
@@ -110,7 +102,7 @@ export interface ApiDeps {
    * Absent: `/travel` answers 404, as where a deployment has no router.
    */
   routeTravel?: ((question: TravelQuestion) => Promise<RoutedTravel | Spent | null>) | undefined;
-  /** Where `/travel` counts answers from the cache, and questions the router failed. Absent: nowhere. */
+  /** Where `/travel` counts questions the router failed. Absent: nowhere. */
   routerUse?: RouterSink | null;
   /**
    * Admits one request that does uncached work (a storage read, the poller, a
@@ -626,44 +618,11 @@ async function boats(d: Data, r: RegionConfig): Promise<Payload> {
   return json(body, CACHE.boats);
 }
 
-/** Credit for the road network every routed answer comes from. */
-const ROUTER_ATTRIBUTION = "© OpenStreetMap contributors";
-
-async function travel(deps: ApiDeps, q: TravelQuestion & { direction: TravelDirection }): Promise<Payload> {
-  if (deps.admitTravel && !(await deps.admitTravel())) throw rateLimited();
-  let routed: RoutedTravel | Spent | null | undefined;
-  try {
-    routed = await deps.routeTravel?.(q);
-  } catch (e) {
-    countRouter(deps.routerUse, "failed", deps.now());
-    throw e;
-  }
-  if (!routed) throw notFound(`no travel times for terminal: ${q.terminal}`);
-  if ("retryAfter" in routed) throw unavailable("no more travel times today", routed.retryAfter);
-  return json(
-    {
-      apiVersion: 1,
-      region: q.region,
-      terminal: q.terminal,
-      direction: q.direction,
-      point: formatPoint(q.point),
-      walk: routed.walk,
-      bike: routed.bike,
-      drive: routed.drive,
-      router: routed.router,
-      attribution: ROUTER_ATTRIBUTION,
-    },
-    CACHE.travel,
-  );
-}
-
 interface Route {
   /** Normalized path + query: the cache key and the only input to the handler. */
   key: string;
   cacheable: boolean;
   run: () => Promise<Payload>;
-  /** Called when the cache holds the answer. */
-  onHit?: () => void;
 }
 
 function route(url: URL, d: Data): Route | null {
@@ -764,34 +723,16 @@ function route(url: URL, d: Data): Route | null {
     P.strictQuery(url, []);
     return { key: `${base}/parking`, cacheable: true, run: () => parking(d, r) };
   }
-  if (rest.length === 1 && a === "travel") {
-    const q = P.strictQuery(url, ["terminal", "direction", "point"]);
-    const terminal = P.slug(P.required(q, "terminal"), "terminal");
-    const direction = P.required(q, "direction");
-    if (direction !== "to" && direction !== "from") throw badRequest('direction must be "to" or "from"');
-    const point = parsePoint(P.required(q, "point"));
-    if (!point)
-      throw badRequest("point must be lat,lon with four decimals each, on the 0.0005 degree grid (37.7955,-122.3935)");
-    const bbox = ROUTER_BBOX[r.id];
-    if (!deps.routeTravel || !bbox) throw notFound(`no travel times for region: ${r.id}`);
-    if (!terminalAccess(r, terminal)) throw notFound(`no travel times for terminal: ${terminal}`);
-    if (!inBbox(point, bbox)) throw new HttpError(404, "not_covered", "point is outside the area the router covers");
-    const question = { region: r.id, terminal, direction, point } satisfies TravelQuestion;
-    return {
-      key: `${base}/travel?terminal=${terminal}&direction=${direction}&point=${formatPoint(point)}`,
-      cacheable: true,
-      run: () => travel(deps, question),
-      onHit: () => {
-        countRouter(deps.routerUse, "cached", deps.now());
-      },
-    };
-  }
   if (rest.length === 1 && a === "alerts") {
     P.strictQuery(url, []);
     return { key: `${base}/alerts`, cacheable: true, run: () => alerts(d, r) };
   }
   return null;
 }
+
+/** The routes that read a question or a count from the request's body. */
+const TRAVEL_PATH = /^\/v1\/regions\/([^/]+)\/travel$/;
+const takesPost = (path: string) => path === "/v1/telemetry" || path === "/v1/sharing" || TRAVEL_PATH.test(path);
 
 export async function handle(request: Request, deps: ApiDeps): Promise<Response> {
   const url = new URL(request.url);
@@ -817,6 +758,20 @@ export async function handle(request: Request, deps: ApiDeps): Promise<Response>
         admit: () => admit(deps),
       });
     }
+    const travelIn = TRAVEL_PATH.exec(url.pathname)?.[1];
+    if (travelIn) {
+      if (request.method !== "POST") throw new HttpError(405, "bad_request", "use POST");
+      P.strictQuery(url, []);
+      return await handleTravel(request, region(P.slug(travelIn, "region"), deps), {
+        route: deps.routeTravel,
+        use: deps.routerUse,
+        now: deps.now,
+        admit: async () => {
+          await admit(deps);
+          if (deps.admitTravel && !(await deps.admitTravel())) throw rateLimited();
+        },
+      });
+    }
     const files = fileRoute(url.pathname);
     if (files) {
       if (files.prefix === "content/") P.strictQuery(url, []);
@@ -836,10 +791,7 @@ export async function handle(request: Request, deps: ApiDeps): Promise<Response>
     const cacheKey = new Request(new URL(r.key, url.origin).toString(), { method: "GET" });
     if (r.cacheable && deps.cache) {
       const hit = await deps.cache.match(cacheKey);
-      if (hit) {
-        r.onHit?.();
-        return finalize(request, hit);
-      }
+      if (hit) return finalize(request, hit);
     }
     await admit(deps);
     const res = payloadResponse(await r.run());
@@ -848,11 +800,7 @@ export async function handle(request: Request, deps: ApiDeps): Promise<Response>
   } catch (e) {
     if (e instanceof HttpError) {
       const res = errorResponse(e, await etagFor(e.code + e.message));
-      if (e.status === 405)
-        res.headers.set(
-          "Allow",
-          ["/v1/telemetry", "/v1/sharing"].includes(url.pathname) ? "POST, OPTIONS" : "GET, HEAD, OPTIONS",
-        );
+      if (e.status === 405) res.headers.set("Allow", takesPost(url.pathname) ? "POST, OPTIONS" : "GET, HEAD, OPTIONS");
       return request.method === "HEAD" ? new Response(null, { status: res.status, headers: res.headers }) : res;
     }
     return await internalError(request, url, e, deps);

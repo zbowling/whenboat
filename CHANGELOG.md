@@ -24,10 +24,11 @@ shipped alongside.
   highway
   ([docs/design/studies/bay/tiles](docs/design/studies/bay/tiles/README.md)).
 - For contributors: the service can route walk, bike and drive times between
-  a terminal and a place set on a map (`GET /v1/regions/{region}/travel`),
+  a terminal and a place set on a map (`POST /v1/regions/{region}/travel`),
   from an OpenStreetMap router that runs only while it is asked. Each
-  client may ask 20 new questions a minute, and everyone together 5,000 a
-  day. No app calls it ([docs/domain/travel-router.md](docs/domain/travel-router.md)).
+  client may ask 20 questions a minute, and everyone together 5,000 a
+  day. The service keeps neither the place nor the answer, and gives no drive
+  time over a toll bridge. No app calls it ([docs/domain/travel-router.md](docs/domain/travel-router.md)).
 - Say where you leave from, and when you need to be somewhere, and WhenBoat
   picks the boat: `Leave Home in 12 min`, `There about 8:52 · 8 min early`. Drop
   a pin or pick the minutes. When no boat gets you there in time it says so,

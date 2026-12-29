@@ -41,7 +41,6 @@ export const CACHE = {
   vessels: "public, max-age=10",
   boats: "public, max-age=30",
   parking: "public, max-age=60",
-  travel: "public, max-age=86400",
   regions: "public, max-age=3600",
   none: "no-store",
 } as const;
