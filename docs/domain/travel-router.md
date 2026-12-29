@@ -90,7 +90,9 @@ cache.
 
 - **Per client:** 20 questions a minute (`TRAVEL_LIMIT` in
   `service/wrangler.api.jsonc`), keyed like the API's limit. Over it:
-  `429` with `Retry-After: 60`.
+  `429` with `Retry-After: 60`. Cloudflare's count is approximate and lags,
+  so a quick burst gets well past 20: it slows heavy use, and the daily
+  number is the cap.
 - **For everyone:** 5,000 questions per UTC day and region
   (`DAILY_QUESTIONS` in [`cap.ts`](../../service/src/lib/router/cap.ts)),
   counted by the router's Durable Object, which keeps only the day and the
@@ -138,5 +140,6 @@ walk. Results: [testing.md](../testing.md#service).
 ## Turning it on
 
 Deploying is the owner's step ([operations.md](../operations.md#the-router)).
-Staging's API has the `ROUTER` binding; production's and the pull request
-previews' have none, so `/travel` answers `404` there.
+Staging's and production's APIs each have the `ROUTER` binding to their own
+router. The pull request previews' have none, so `/travel` answers `404`
+there.

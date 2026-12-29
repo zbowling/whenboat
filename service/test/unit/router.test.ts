@@ -567,11 +567,11 @@ describe("the router's deployment", () => {
     expect(c.env.production!.observability).toEqual({ enabled: false });
   });
 
-  it("is bound to the staging API only", () => {
+  it("is bound to each environment's own API, and to no pull request preview", () => {
     const api = jsonc("wrangler.api.jsonc");
     const router = jsonc("wrangler.router.jsonc");
-    expect(api.env.staging!.services).toEqual([{ binding: "ROUTER", service: router.env.staging!.name }]);
-    expect(api.env.production!.services).toBeUndefined();
+    for (const name of ["staging", "production"])
+      expect(api.env[name]!.services).toEqual([{ binding: "ROUTER", service: router.env[name]!.name }]);
     expect((api.env.staging!.previews as Record<string, unknown>).services).toBeUndefined();
   });
 

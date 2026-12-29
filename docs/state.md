@@ -153,8 +153,8 @@ activity for Live boats. Device coverage is in [testing.md](testing.md).
   bundles `sfbay-0c9bb157`, 2026-12-23 to 2027-03-01, all four operators,
   with the Ferry Building's gates.
 - **The router** ([domain/travel-router.md](domain/travel-router.md)):
-  the service side is in the repository (`/travel`, the router Worker, the
-  image) and runs on staging, not in production. No client calls it
+  the service side (`/travel`, the router Worker, the image) runs on
+  staging and in production. No client calls it
   ([testing.md](testing.md#service) lists what has not been run).
 - **Travel-time table** (from where you are): shipped as a beta with the
   owner's ground truth and some landmarks still open (`fieldChecksOpen`);

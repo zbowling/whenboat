@@ -112,9 +112,12 @@
       "durable_objects": {
         "bindings": [{ "name": "VESSELS", "class_name": "VesselPoller", "script_name": "whenboat-ingest-production" }],
       },
+      // As on staging: deploy whenboat-router-production first.
+      "services": [{ "binding": "ROUTER", "service": "whenboat-router-production" }],
       "analytics_engine_datasets": [
         { "binding": "TELEMETRY", "dataset": "whenboat_telemetry_production" },
         { "binding": "USAGE", "dataset": "whenboat_usage_production" },
+        { "binding": "ROUTER_USE", "dataset": "whenboat_router_production" },
       ],
       // Service alerts only: live delays and cancellations stay out of the answers.
       "vars": {
