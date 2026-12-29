@@ -72,9 +72,7 @@ describe("two fingers on the 3D Bay", () => {
         total += step;
         last = now;
       }
-      // Eight radians, less what it took to tell a twist from a tilt.
-      expect(total * way).toBeGreaterThan(7.7);
-      expect(total * way).toBeLessThan(8);
+      expect(total * way).toBeCloseTo(8, 6);
     }
   });
 
@@ -92,11 +90,18 @@ describe("two fingers on the 3D Bay", () => {
     const turned = controls.getAzimuthalAngle();
     down(pair(0.5, 60));
     for (let i = 1; i <= 30; i++) to(pair(0.5, 60 + 4 * i, 400 + 3 * i, 400 - 2 * i));
-    expect(camera.zoom).toBeGreaterThan(2.3);
-    expect(camera.zoom).toBeLessThanOrEqual(3);
-    expect(Math.abs(controls.getAzimuthalAngle() - turned)).toBeLessThan(0.03);
+    expect(camera.zoom).toBeCloseTo(3, 6);
+    expect(controls.getAzimuthalAngle()).toBeCloseTo(turned, 6);
     expect(seen(pivot).x).toBeGreaterThan(470);
     expect(seen(pivot).y).toBeLessThan(355);
+  });
+
+  it("lose nothing of a quick pinch", () => {
+    const { camera, down, to } = table();
+    down(pair(0, 60));
+    to(pair(0, 120));
+    to(pair(0, 180));
+    expect(camera.zoom).toBeCloseTo(3, 6);
   });
 
   it("draw every step of a slide", () => {
