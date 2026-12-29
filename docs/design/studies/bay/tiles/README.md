@@ -59,8 +59,10 @@ Marina docks, the boats at them and the ship at Pier 35 (`SHIPS`) also stay as `
 Heights follow the rest of the map: buildings 1.25 times as tall as they are, hills 1.65 times. Ground
 under 8 m is level, but for banks and ramps less than 100 m wide, which lead up to the overpasses.
 Lagoons and ponds are holes down to the sea, so those on a hill are left out.
-`BRIDGE` is where I-80 meets the map's Bay Bridge, which is wider than the real one. Towers that would
-stand in the widened road are left out.
+`BRIDGE` is where I-80 meets the map's Bay Bridge, which is six times as wide as the real one so that it
+shows from afar. The far tiles widen the highway to it. Close in, the web narrows the bridge to the highway
+([`bay-bridge.ts`](../../../../../web/src/lib/client/bay-bridge.ts)). Towers that would stand in the widened
+road are left out.
 
 ## What gets evened out
 

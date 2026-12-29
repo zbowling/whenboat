@@ -100,10 +100,13 @@ class Highways:
                     out.append(sh.LineString(w["at"][i:i+2]).buffer(w["wide"] / 2, cap_style="flat"))
         return sh.union_all(out).buffer(.3, join_style="mitre").buffer(-.3, join_style="mitre")
 
-    def widen(self, m, tile, ahead):
-        """The last stretch of I-80, as wide as the bridge at its end."""
+    def widen(self, m, tile, ahead, plain):
+        """The last stretch of I-80, as wide as the bridge at its end, which is slim close in and wide from afar."""
         start, shore, far = (np.array(p) * f.SCALE for p in (f.WIDENS, f.SHORE, f.BRIDGE[0]))
         if not tile.contains(sh.Point(start)):
+            return
+        if not plain:
+            self.join(m, shore, far, ahead)
             return
         near = [(np.linalg.norm(w["at"] - start, axis=1), w) for w in self.ways if w["fast"]]
         near = max((w["high"][d.argmin()] for d, w in near if d.min() < 20), default=f.SHORE_TOP)
@@ -121,12 +124,38 @@ class Highways:
         for edge in (left, right):
             m.fence(edge, z - 5 * k, z + 2 * k, SIDE)
 
+    def join(self, m, shore, far, ahead):
+        """From where I-80's upper deck ends at the shore to the bridge at its slim width."""
+        n, k = np.array([-ahead[1], ahead[0]]), f.TALL / f.SCALE
+        ends = []
+        for w in self.ways:
+            t = (w["at"] - shore) @ ahead
+            for i in np.flatnonzero((t[:-1] <= 0) != (t[1:] <= 0)):
+                if w["fast"] and np.linalg.norm(w["at"][i] - shore) < 80:
+                    ends.append((w["high"][i], (w["at"][i] - shore) @ n, w["wide"] / 2))
+        top, off, half = max(ends)
+        t = np.linspace(0, 1, 25)
+        soft = t * t * (3 - 2 * t)
+        middle = shore - ahead * 8 + (far - shore + ahead * 8) * t[:, None] + n * (off * (1 - soft))[:, None]
+        half = half + (f.BRIDGE_HALF * f.SCALE * f.BRIDGE_SLIM - half) * soft
+        z = top + .3 * k + (f.BRIDGE_TOP - top - .3 * k) * t
+        left, right = middle + n * half[:, None], middle - n * half[:, None]
+        a, b = np.column_stack([left, z]), np.column_stack([right, z])
+        m.tri(np.stack([a[:-1], b[:-1], b[1:], a[:-1], b[1:], a[1:]], 1), PAVED)
+        a, b = (np.column_stack([middle + n * v, z + .15 * k]) for v in (.4, -.4))
+        m.tri(np.stack([a[:-1], b[:-1], b[1:], a[:-1], b[1:], a[1:]], 1), "fff0cf")
+        for edge in (left, right):
+            m.fence(edge, z - 5 * k, z + 1.2 * k, SIDE)
+        for i in range(3, 24, 5):
+            for v in (-.55, .55):
+                m.walls(sh.Point(middle[i] + n * half[i] * v).buffer(1.6, quad_segs=2), 0, z[i] - 4 * k, SIDE)
+
     def draw(self, m, tile, streets, plain=False):
         k = f.TALL / f.SCALE
         sh.prepare(streets)
         shore, far = (np.array(p) * f.SCALE for p in (f.SHORE, f.BRIDGE[0]))
         ahead = (far - shore) / np.linalg.norm(far - shore)
-        self.widen(m, tile, ahead)
+        self.widen(m, tile, ahead, plain)
         for w in self.ways:
             if not w["area"].intersects(tile):
                 continue
