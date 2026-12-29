@@ -120,8 +120,8 @@ def draw(m, plain):
     # The far end's walls, their windows a guess
     for a, b, n in (((RIGHT, -29.4), (RIGHT, 11), 8), ((41.9, 19.7), (41.9, 31.5), 2), ((17.8, 19.7), (41.9, 19.7), 5)):
         for k in range(n):
-            high = 14.3 if a[0] == RIGHT else 18.8
-            window(m, a, b, math.dist(a, b) * (k + .5) / n, 2.4, high - 3.6, high, 1, False)
+            head = 14.3 if a[0] == RIGHT else 18.8
+            window(m, a, b, math.dist(a, b) * (k + .5) / n, 2.4, head - 3.6, head, 1, False)
     # Panes under the raised roof
     for y, a, b in ((.1, -35, 6), (10.7, 6, -35)):
         for k in range(12):
