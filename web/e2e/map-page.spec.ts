@@ -79,9 +79,10 @@ test("a twist of two fingers turns the map with them", async ({ page }) => {
 test("the map page opens on a place, and its buttons and keys move it", async ({ page }) => {
   const problems: string[] = [];
   page.on("pageerror", (e) => problems.push(e.message));
-  // Each picture takes a machine without a graphics chip long: jumps, not glides, and Angel Island, not the whole Bay.
+  // Each picture takes a machine without a graphics chip long: jumps, not glides, a small window, and Richmond's pier.
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto("/map/sf?at=-0.2086,0.0658,3000,40,0");
+  await page.setViewportSize({ width: 320, height: 480 });
+  await page.goto("/map/sf?at=-0.0230,-0.0583,900,40,0");
   const map = page.getByRole("img", { name: "3D map of San Francisco Bay" });
   await expect(map).toBeVisible({ timeout: 25_000 });
   await expect(page.locator("#bay-status")).toBeHidden();
