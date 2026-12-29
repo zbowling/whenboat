@@ -36,6 +36,18 @@ describe("the Bay Bridge", () => {
     }
   });
 
+  it("comes down to the highway in Oakland, never uphill", () => {
+    const road = [
+      [-10, 223, 3.7],
+      [8, 217.5, 3.3],
+      [32, 213.6, 2.6],
+      [54, 210, 1.9],
+      [61, 209, 0.6],
+    ].map(([x = 0, z = 0, y = 0]) => y + (toReal(x / 1000, y / 1000, z / 1000)?.y ?? Number.NaN) * 1000);
+    expect(road.at(-1)).toBeCloseTo(0.42);
+    road.slice(1).forEach((up, i) => expect(up).toBeLessThan(road[i] ?? 0));
+  });
+
   it("leaves the shore, the island's hill and all else", () => {
     expect(toReal(...west(30, 1, 0))).toBeNull();
     expect(toReal(...west(30, 4, 3))).toBeNull();

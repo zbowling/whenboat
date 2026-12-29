@@ -3,6 +3,7 @@
 The hill was a building site when the photo was taken, so its colors say little. The laser scan has the woods, and the yards
 are traced from the photo."""
 import numpy as np, shapely as sh
+from shapely import ops
 from rasterio.features import rasterize, shapes
 from rasterio.transform import Affine
 from scipy import ndimage as nd
@@ -29,6 +30,7 @@ def outline():
 
 WEST = sh.LineString(np.array([(-.0480, -.2597), (-.0399, -.2508)]) * f.SCALE)
 BRIDGE = sh.union_all([outline(), WEST.buffer(16, cap_style="flat")])
+LANDING = ops.substring(EAST, EAST.length - 700, EAST.length).buffer(38, cap_style="flat")  # in Oakland
 MERGE = 90  # metres over which a ramp joins the bridge
 
 
