@@ -108,6 +108,7 @@ export function handle(canvas: HTMLCanvasElement, eye: BayCamera, hands: Hands, 
   controls.maxAltitude = LOWEST;
   controls.fallbackPlane.constant = 0;
   controls.addEventListener("start", () => {
+    controls.doubleTapZoomDuration = reduced() ? 0.001 : 0.25;
     hands.start();
     wake();
   });

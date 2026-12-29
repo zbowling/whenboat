@@ -175,7 +175,7 @@ Tiles are packed with meshopt, and the trees are four shapes drawn many times ov
 gltfpack has one step for all the meshes of a file, a share of the largest, so a tree's shape has to stay
 smaller than the tile.
 
-A phone or tablet (any touch screen) gets less: a finer level at an error of 6 pixels, at most 140 MB of models, and a
+A phone or tablet (a coarse primary pointer) gets less: a finer level at an error of 6 pixels, at most 140 MB of models, and a
 shadow map half as wide. Its shadows wait until the fingers lift, and it is drawn at most once per screen frame.
 
 The camera ([`bay-camera.ts`](../../../../../web/src/lib/client/bay-camera.ts)) draws only as deep as its height over the

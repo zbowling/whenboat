@@ -25,6 +25,8 @@ import { BayTree } from "./bay-tree";
 /** Nothing is loaded for a view from farther out than this zoom. */
 const FROM = 2.1;
 const MB = 1024 * 1024;
+/** How far out of view the map's own land is still drawn: its shadow may reach in. */
+const SHADOW = 0.004;
 /** Half a tile and the tallest thing on one, in the table's metres. */
 const [HALF, TALL] = [0.01, 0.04];
 
@@ -34,8 +36,8 @@ export class BayLand {
   private readonly tiles = new TilesRenderer();
   /** How many models stand on each tile. */
   private readonly covered = new Uint8Array(table.tiles.length);
-  private readonly squares = table.tiles.map(
-    ({ at: [x = 0, z = 0] }) => new Box3(new Vector3(x - HALF, 0, z - HALF), new Vector3(x + HALF, TALL, z + HALF)),
+  private readonly squares = table.tiles.map(({ at: [x = 0, z = 0] }) =>
+    new Box3(new Vector3(x - HALF, 0, z - HALF), new Vector3(x + HALF, TALL, z + HALF)).expandByScalar(SHADOW),
   );
   private readonly details: { node: ReturnType<Group["getObjectByName"]>; from: number }[];
   private parts: { mesh: Mesh; starts: Uint32Array; boxes: Box3[] }[] = [];
@@ -93,6 +95,11 @@ export class BayLand {
     this.draw(camera);
   }
 
+  /** Whether something the last view asked for is still on its way. */
+  get loading() {
+    return this.state === "loading" || (this.state === "ready" && this.tiles.loadProgress < 1);
+  }
+
   dispose() {
     this.state = "off";
     this.tiles.dispose();
@@ -100,7 +107,6 @@ export class BayLand {
 
   private async start() {
     this.state = "loading";
-    void this.span();
     try {
       const file = readSplit(
         await loadBytes(split),
@@ -111,7 +117,9 @@ export class BayLand {
         const owners = file.owners[number];
         if (!mesh || !owners) throw Error(`Missing ${String(name)}`);
         const pieces = file.pieces.filter((p) => p.layer === number);
-        return { mesh, ...sorted(mesh.geometry, owners, pieces, table.tiles.length) };
+        const all = sorted(mesh.geometry, owners, pieces, table.tiles.length);
+        for (const box of all.boxes) if (!box.isEmpty()) box.expandByScalar(SHADOW);
+        return { mesh, ...all };
       });
       for (const { mesh, geometry } of parts) {
         mesh.geometry.dispose();
@@ -127,6 +135,8 @@ export class BayLand {
       console.warn(error);
       this.state = "off";
     }
+    // Only now: it takes the old bridge out of the land that was just sorted.
+    void this.span();
   }
 
   /** Puts the Bay Bridge's own model in the place of the map's, which stays when it can't be loaded. */
