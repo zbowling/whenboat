@@ -14,6 +14,7 @@ OSM = "https://download.openstreetmap.fr/extracts/north-america/us-west/californ
 COUNTIES = "san_francisco", "alameda", "contra_costa", "marin", "solano", "san_mateo"
 KINDS = ("buildings", "building"), ("base", "water")
 WORKS = "industrial", "railway", "port"
+TRACKS = "subway", "funicular"
 GREEN = "grass", "recreation_ground", "village_green", "meadow"
 
 
@@ -45,8 +46,8 @@ def places(path):
 
 
 def viaduct(t):
-    """BART's raised tracks."""
-    return t.get("railway") == "subway" and t.get("bridge", "no") != "no"
+    """BART's raised tracks, and its cable-drawn line to the airport."""
+    return t.get("railway") in TRACKS and t.get("bridge", "no") != "no" and "service" not in t
 
 
 def rail(t):

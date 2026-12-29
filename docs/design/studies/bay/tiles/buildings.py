@@ -199,6 +199,16 @@ def under_trees(outline, h, mask, at, grid, told):
     return np.where(h > roof + 2.5, roof, h)
 
 
+def whole(b):
+    """A hangar has one roof, but the scan sees little of a dark one, and has a court there."""
+    tops = [(q.area, top) for q, _, top, *_ in b["parts"]]
+    if b["kind"] != "flat" or sum(a for a, top in tops if top < .75 * b["top"]) < .1 * b["outline"].area:
+        return b
+    _, top = max(tops)
+    color = max(b["parts"], key=lambda p: p[0].area)[3]
+    return dict(b, parts=[(b["outline"], 0., top, color)], top=top)
+
+
 def build(outline, seed, grid, street=None, told=None):
     """`street` is the direction of the nearest street, which a house within a few degrees of it lines up with.
 
