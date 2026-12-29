@@ -67,6 +67,25 @@ describe("turning the 3D Bay", () => {
     }
   });
 
+  it("keeps it in place while a pinch zooms too", () => {
+    const { camera, controls, hands } = over(0.3);
+    const point = new Vector3(0.1 + TALL / 2, TALL, 0.1);
+    const from = point.clone().project(camera);
+    orbitAround(controls, () => point);
+    controls.zoomToCursor = true;
+    const pinch = controls as unknown as { _mouse: Vector2; _performCursorZoom: boolean; _scale: number };
+    for (let i = 0; i < 20; i++) {
+      hands._rotateLeft(0.1);
+      pinch._mouse.set(0.4, -0.3);
+      pinch._performCursorZoom = true;
+      pinch._scale = 0.95;
+      controls.update();
+    }
+    const to = point.clone().project(camera);
+    expect(camera.zoom).toBeGreaterThan(500);
+    expect(Math.hypot(to.x - from.x, to.y - from.y)).toBeLessThan(1e-6);
+  });
+
   it("asks for the point once a turn, and turns around the target without one", () => {
     const { camera, controls, hands } = over(0);
     let asked = 0;
