@@ -520,7 +520,8 @@ test("the 3D map follows the keyboard, language and expanded phone sheet", async
   await expect.poll(sheetShare).toBeCloseTo(0.42, 1);
   // Far enough out for Oracle Park to be in view, once the map has got to the boat.
   await arrive(page);
-  for (let i = 0; i < 4; i++) await page.getByRole("button", { name: "Zoom out", exact: true }).click();
+  for (let i = 0; i < 5; i++) await page.getByRole("button", { name: "Zoom out", exact: true }).click();
+  await arrive(page);
   await labels.evaluate((el: HTMLCanvasElement) => {
     const ctx = el.getContext("2d")!;
     const paint = ctx.fillText.bind(ctx);
@@ -635,6 +636,7 @@ test("both maps open on the rider and their closest dock, and Whole bay stays", 
   };
   await visitAgain();
   await page.locator(".bay-zoom button").first().click();
+  await arrive(page);
   expect(await off3d()).toBeGreaterThan(0.01);
   await visitAgain();
   expect(api.urls.some((url) => /37\.8|122\.39/.test(url))).toBe(false);
@@ -1049,8 +1051,12 @@ test("the city's tiles arrive when the 3D map goes in close", async ({ page }) =
   expect(asked.size).toBe(0);
   await page.locator('[data-vessel="Argo"]').click();
   await arrive(page);
-  const near = () => [...here].filter((url) => url.includes(".near.")).length;
-  await expect.poll(near).toBeGreaterThan(0);
+  const near = async () => {
+    // Tiles are asked for a frame at a time.
+    await page.clock.runFor(50);
+    return [...here].filter((url) => url.includes(".near.")).length;
+  };
+  await expect.poll(near, { timeout: 25_000, intervals: [100] }).toBeGreaterThan(0);
   expect(problems).toEqual([]);
 });
 

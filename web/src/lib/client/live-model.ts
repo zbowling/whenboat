@@ -1,27 +1,14 @@
 // A second view of the existing Live boats report. Render on changes only.
-import {
-  type BufferGeometry,
-  Group,
-  Mesh,
-  MOUSE,
-  OrthographicCamera,
-  Scene,
-  Spherical,
-  TOUCH,
-  Vector2,
-  Vector3,
-  WebGLRenderer,
-} from "three";
-import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { type BufferGeometry, Group, Mesh, type Object3D, Scene, Vector3, WebGLRenderer } from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
-import { layers, places as eventPlaces } from "../../../brand/bay/tables.json";
+import { places as eventPlaces } from "../../../brand/bay/tables.json";
 import type { MapLight } from "./bay-light";
 import { BayLook } from "./bay-look";
-import { twoFingers } from "./bay-fingers";
-import { orbitAround, seenAt } from "./bay-orbit";
-import { deepen, groundOf, inView } from "./bay-shade";
+import { BayCamera, LOWEST, type View } from "./bay-camera";
+import { handle } from "./bay-hands";
+import { BayLand } from "./bay-land";
+import { groundOf, inView } from "./bay-shade";
 import { loadModel } from "./bay-file";
-import { BayTiles, FULL, LIGHT } from "./bay-tiles";
 import { type Berth, clear, FLOATS, moor, pilot, place as beside, type Place, sizeOf } from "./live-berths";
 import { between, boatLength, course, type Fix, GLIDE_MS, glides, PICKED, SAILING } from "./live-motion";
 import { h } from "./dom";
@@ -63,20 +50,17 @@ const CORNERS = [
   [37.85637, -122.4783],
 ].map(([lat = 0, lon = 0]) => onTable(lat, lon));
 
+/** Where the opening view looks from: the south, a little to the east. */
+const HOME = { turn: Math.atan2(0.6, 3.2), tilt: Math.atan2(Math.hypot(0.6, 3.2), 4) };
+
 /** How long the camera takes to get somewhere at the same zoom, more for each doubling of it, and at most. */
 const MOVE_MS = { least: 600, doubling: 90, most: 1200 };
 /** The zoom a pick from farther out never stays below. */
 const PICK_ZOOM = 24;
-/** How far an arrow key turns the map around a boat the view is kept on, in radians. */
-const KEY_TURN = 0.12;
-
-/** Where the camera looks and from where: the turn and the tilt are in radians. */
-interface View {
-  target: Vector3;
-  zoom: number;
-  turn: number;
-  tilt: number;
-}
+/** How far an arrow key turns or tilts the map, in radians, and moves it, in CSS pixels. */
+const [KEY_TURN, KEY_STEP] = [0.12, 48];
+/** How much closer a press of + goes. */
+const CLOSER = 1.6;
 
 const urls = import.meta.glob<string>("../../../brand/bay/*.glb", { eager: true, query: "?url", import: "default" });
 
@@ -97,7 +81,7 @@ export async function createModel(
   freed: () => void,
   /** What the map is called. A `boatless` one doesn't download them. */
   { label = "live.mapLabel", boatless = false }: { label?: UiKey; boatless?: boolean } = {},
-): Promise<BayModel> {
+): Promise<BayModel & { show: (place: number[]) => void }> {
   const canvas = h("canvas", { role: "img", tabindex: "0", "data-i18n-aria-label": label });
   const renderer = new WebGLRenderer({ canvas, alpha: true, antialias: true });
   const loader = new GLTFLoader();
@@ -135,73 +119,28 @@ export async function createModel(
   }
   canvas.setAttribute("aria-label", ui(label));
   const scene = new Scene();
-  const camera = new OrthographicCamera(-1, 1, 1, -1, 0.01, 50);
-  camera.position.set(0.6, 4, 3.2);
-  // A phone's screen shows less of the detail, and its graphics chip can't keep up with all of it.
   const touch = matchMedia("(pointer: coarse)").matches;
   const look = new BayLook(touch ? 1024 : 2048);
   for (const [name, mesh] of meshes) look.dress(name, mesh);
   const fleet = new Group();
-  const details = Object.entries(layers).map(([name, minZoom]) => ({
-    node: land.getObjectByName(name),
-    minZoom,
-  }));
   const surface = land.getObjectByName("bay");
   const ground = groundOf(
     surface instanceof Mesh ? (surface.geometry as BufferGeometry).getAttribute("position").array : [],
   );
-  const tiles = new BayTiles(
+  const eye = new BayCamera(ground);
+  const { camera } = eye;
+  const tiles = new BayLand(
     loader,
     land,
     (model) => {
       look.dress("tile", model);
     },
     () => {
-      draw();
+      soon ||= requestAnimationFrame(drawNow);
     },
-    touch ? LIGHT : FULL,
+    touch,
   );
   scene.add(look.backdrop, land, tiles.group, fleet);
-  const controls = new OrbitControls(camera, canvas);
-  controls.listenToKeyEvents(canvas);
-  controls.maxPolarAngle = Math.PI * 0.46;
-  controls.minZoom = 0.75;
-  controls.maxZoom = 1536;
-  controls.zoomToCursor = true;
-  controls.mouseButtons.LEFT = MOUSE.PAN;
-  controls.mouseButtons.RIGHT = MOUSE.ROTATE;
-  controls.touches.ONE = TOUCH.PAN;
-  controls.touches.TWO = TOUCH.DOLLY_ROTATE;
-  // OrbitControls measures a pan against the whole canvas, but the camera frames what the sheet leaves.
-  const hands = controls as unknown as {
-    _pan: (dx: number, dy: number) => void;
-    _rotateLeft: (angle: number) => void;
-    _rotateUp: (angle: number) => void;
-  };
-  const pan = hands._pan.bind(controls);
-  hands._pan = (dx, dy) => {
-    letGo();
-    orbit.forget();
-    pan(dx, (dy * canvas.clientHeight) / (canvas.clientHeight - footer));
-  };
-  /** The mouse button or fingers down on the map, where they are; a mouse stays where it went down. */
-  const held = new Map<number, [number, number]>();
-  const orbit = orbitAround(controls, () => {
-    // The camera's target is the boat it is on.
-    if (following) return null;
-    const middle = controls.target.clone().project(camera);
-    const centre = new Vector2(middle.x, middle.y);
-    const solid = [land, tiles.group, ...fleet.children.filter((m) => m.name !== "selection")];
-    const r = canvas.getBoundingClientRect();
-    const at = [...held.values()];
-    const sum = (k: 0 | 1) => at.reduce((all, p) => all + p[k], 0) / at.length;
-    const under = new Vector2(((sum(0) - r.left) / r.width) * 2 - 1, 1 - ((sum(1) - r.top) / r.height) * 2);
-    return (at.length ? seenAt(under, camera, solid) : null) ?? seenAt(centre, camera, solid);
-  });
-  twoFingers(controls, (dx, dy) => {
-    orbit.carry((2 * dx) / canvas.clientWidth, (-2 * dy) / canvas.clientHeight);
-  });
-  controls.update();
 
   const credit = h("a", { href: "https://www.openstreetmap.org/copyright", rel: "noreferrer" }, "© OpenStreetMap");
   const labels = h("canvas", { class: "bay-labels", "aria-hidden": "true" });
@@ -228,23 +167,21 @@ export async function createModel(
     // A hand turns and zooms around the boat the camera is on its way to; any other move ends where it is.
     if (!following || !move) move = null;
     else if (!move.free) {
-      const from = view();
+      const from = eye.view();
       move = { from, to: { ...from, target: move.to.target }, start: performance.now(), free: true };
     }
   };
   function zoomBy(factor: number) {
-    leaveHome();
-    orbit.forget();
-    camera.zoom = Math.max(controls.minZoom, Math.min(controls.maxZoom, camera.zoom * factor));
-    camera.updateProjectionMatrix();
-    controls.update();
+    // Presses in a row add up.
+    const from = move && !move.free ? move.to : { ...eye.view(), ...(move && { target: move.to.target }) };
+    go({ ...from, zoom: Math.max(eye.minZoom, Math.min(eye.maxZoom, from.zoom * factor)) });
     draw();
   }
   closer.onclick = () => {
-    zoomBy(1.6);
+    zoomBy(CLOSER);
   };
   farther.onclick = () => {
-    zoomBy(1 / 1.6);
+    zoomBy(1 / CLOSER);
   };
   const stage = h("div", { class: "bay-stage" }, canvas, labels, zoom, credit);
   host.replaceChildren(stage);
@@ -278,20 +215,22 @@ export async function createModel(
     callouts = [];
     const w = canvas.clientWidth,
       height = canvas.clientHeight;
+    /** How long a boat is on the screen. */
+    const long = (marker: Object3D) => marker.scale.x * eye.pixelsAt(marker.position);
     const groups: { x: number; y: number; at: string | null; docked: boolean; dot: boolean; boats: Vessel[] }[] = [];
     for (const marker of fleet.children) {
       const boat = marker.userData.boat as Vessel;
-      if (marker.name === "selection" || boat.id === picked() || marker.scale.x * pixels() > CALLOUT_UNDER) continue;
-      const p = marker.position.clone().project(camera);
-      const x = ((1 + p.x) * w) / 2,
-        y = ((1 - p.y) * height) / 2;
+      if (marker.name === "selection" || boat.id === picked() || long(marker) > CALLOUT_UNDER) continue;
+      const p = eye.spot(marker.position);
+      if (!p) continue;
+      const { x, y } = p;
       if (x < sidebar || x > w || y < 0 || y > height - cover) continue;
       const berth = berths.get(boat.id);
       const docked = berth !== undefined;
       const at = berth ? (FLOATS[berth.float]?.at ?? null) : null;
       const same = docked && groups.find((g) => g.at === at && Math.hypot(g.x - x, g.y - y) < 26);
       if (same) same.boats.push(boat);
-      else groups.push({ x, y, at, docked, dot: marker.scale.x * pixels() < 9, boats: [boat] });
+      else groups.push({ x, y, at, docked, dot: long(marker) < 9, boats: [boat] });
     }
     // Boats under way first: the ones at docks stay put.
     groups.sort((a, b) => Number(a.docked) - Number(b.docked));
@@ -353,20 +292,14 @@ export async function createModel(
     const stops = new Set([selected?.at, route?.to, route?.from, route?.nextStop]);
     // Illustration anchors only. A reporting terminal always takes precedence.
     const eventDocks = eventPlaces.map(({ name, ...p }) => ({ ...p, shortName: EVENT_NAMES[p.id]?.() ?? name }));
-    const places = camera.zoom >= 9 ? [...terminals, ...eventDocks] : terminals;
+    const { zoom, turn } = eye.view();
+    const places = zoom >= 9 ? [...terminals, ...eventDocks] : terminals;
     const priority =
-      camera.zoom > 1.7
-        ? [...stops, ...places.map((t) => t.id)]
-        : ["sf-ferry-building", "vallejo", "oakland", "richmond"];
-    const circles = fleet.children.map((m) => {
-      const p = m.position.clone().project(camera);
-      const x = ((p.x + 1) * w) / 2,
-        y = ((1 - p.y) * height) / 2;
-      const radius = Math.max(
-        10,
-        (m.scale.x * (m.name === "selection" ? 0.028 : 0.5) * (height - footer) * camera.zoom) / (2 * camera.top),
-      );
-      return { x, y, radius };
+      zoom > 1.7 ? [...stops, ...places.map((t) => t.id)] : ["sf-ferry-building", "vallejo", "oakland", "richmond"];
+    const radiusOf = (m: Object3D) => m.scale.x * (m.name === "selection" ? 0.028 : 0.5) * eye.pixelsAt(m.position);
+    const circles = fleet.children.flatMap((m) => {
+      const p = eye.spot(m.position);
+      return p ? [{ ...p, radius: Math.max(10, radiusOf(m)) }] : [];
     });
     const avoid = circles.map(({ x, y, radius }) => ({
       x: x - radius,
@@ -387,10 +320,9 @@ export async function createModel(
         bottom: tools.bottom - bounds.top + 4,
       });
     // The rider's dot, under the names, which keep clear of it.
-    if (me) {
-      const at = me.clone().project(camera);
-      const x = ((1 + at.x) * w) / 2,
-        y = ((1 - at.y) * height) / 2;
+    const mine = me && eye.spot(me);
+    if (mine) {
+      const { x, y } = mine;
       for (const [r, color] of [
         [18, "#0a6ef033"],
         [9, "#ffffff"],
@@ -407,12 +339,11 @@ export async function createModel(
     ctx.font = "600 12px Helvetica, Arial, sans-serif";
     ctx.textBaseline = "middle";
     const ring = fleet.children.find((m) => m.name === "selection");
-    if (ring && selected) {
-      const pos = ring.position.clone().project(camera);
+    const pos = ring && eye.spot(ring.position);
+    if (pos && selected) {
       const width = ctx.measureText(selected.name).width + 18;
-      const center = ((1 + pos.x) * w) / 2,
-        middle = ((1 - pos.y) * height) / 2;
-      const r = (ring.scale.x * 0.028 * (height - footer) * camera.zoom) / (2 * camera.top);
+      const [center, middle] = [pos.x, pos.y];
+      const r = radiusOf(ring);
       const positions: [number, number][] = [
         [center - width / 2, middle - r - 30],
         [center + r + 6, middle - 11],
@@ -428,7 +359,8 @@ export async function createModel(
           !avoid.some((rect) => a < rect.right && a + width > rect.x && b < rect.bottom && b + 22 > rect.y),
       );
       if (spot) {
-        const [x, y] = spot;
+        // On whole pixels: a name that moves by parts of one shimmers.
+        const [x, y] = [Math.round(spot[0]), Math.round(spot[1])];
         paintName = () => {
           ctx.beginPath();
           ctx.roundRect(x, y, width, 22, 9);
@@ -443,18 +375,15 @@ export async function createModel(
     for (const id of new Set(priority)) {
       const t = places.find((t) => t.id === id);
       if (!t) continue;
-      const point = new Vector3((t.lon + 122.35) * 2.44, 0.0008, (37.89 - t.lat) * 3.09).project(camera);
-      const x = ((point.x + 1) * w) / 2,
-        y = ((1 - point.y) * height) / 2;
+      const point = eye.spot(onTable(t.lat, t.lon).setY(0.0008));
+      if (!point) continue;
+      const { x, y } = point;
       if (x < sidebar || x > w || y < 0 || y > height - cover) continue;
       const width = ctx.measureText(t.shortName).width + 14;
       // Keep Alameda and Oakland labels on opposite banks as the table turns.
       const southBank = id === "alameda-bohol-circle" || id === "main-street-alameda";
       const northBank = id === "oakland" || id === "jack-london-water-shuttle";
-      const above =
-        southBank || northBank
-          ? northBank === Math.cos(controls.getAzimuthalAngle()) >= 0
-          : id !== "south-san-francisco";
+      const above = southBank || northBank ? northBank === Math.cos(turn) >= 0 : id !== "south-san-francisco";
       const left = (t.lon < -122.35 && !eventDocks.includes(t)) || id === "oakland";
       const offsets = [left ? -width - 12 : 12, -width / 2, left ? 12 : -width - 12];
       const levels = [16, 40, 68, 96, 124];
@@ -516,8 +445,6 @@ export async function createModel(
   const headings = new Map<string, number>();
   /** The berth each boat at a dock lies in. */
   let berths = new Map<string, Berth>();
-  /** CSS pixels per metre of the table. */
-  const pixels = () => (camera.zoom * (canvas.clientHeight - footer)) / (camera.top - camera.bottom);
   const sizeOfBoat = (b: Vessel) => sizeOf(hull(b.name));
   const ownLength = (b: Vessel) => sizeOfBoat(b).length / 1000;
   /** Where each boat lies: its berth, or its report, clear of the docks. */
@@ -542,7 +469,9 @@ export async function createModel(
     const now = between(from.fix, to, gone);
     return { ...now, ...pilot(from.fix, to, gone, now.bearing, sizeOfBoat(b)) };
   };
-  /** Fingers or a mouse button are down on the map. */
+  /** When the last frame was drawn for a move. */
+  let drawn = 0;
+  /** Fingers or a mouse button are down on the map, or it still glides from them. */
   let handled = false;
   let frame = 0,
     time = 0,
@@ -564,10 +493,10 @@ export async function createModel(
   }
   function animate() {
     if (frame) return;
-    let drawn = 0;
+    drawn = 0;
     const tick = (at: number) => {
       // The glide is slow: 30 frames a second are enough, unless the camera is on its way.
-      if (!move && at - drawn < 30) {
+      if (at - drawn < (move ? 1 : 30)) {
         frame = requestAnimationFrame(tick);
         return;
       }
@@ -593,36 +522,23 @@ export async function createModel(
   /** The view a pick left, for when the boat is unselected; `home` is the opening view, framed again on the way back. */
   let back: { view: View; home: boolean } | null = null;
 
-  const view = (): View => {
-    // The controls' own angles are from their last update, before any move of the camera's own.
-    const { theta, phi } = new Spherical().setFromVector3(camera.position.clone().sub(controls.target));
-    return { target: controls.target.clone(), zoom: camera.zoom, turn: theta, tilt: phi };
-  };
-  function setView({ target, zoom, turn, tilt }: View) {
-    orbit.forget();
-    const away = camera.position.distanceTo(controls.target);
-    controls.target.copy(target);
-    camera.position.setFromSphericalCoords(away, tilt, turn).add(target);
-    camera.lookAt(target);
-    camera.zoom = zoom;
-    camera.updateProjectionMatrix();
-  }
   /** Ends a move where it was going. */
   function arrive() {
     if (!move) return;
     const { to, free } = move;
     move = null;
-    setView(free ? { ...view(), target: to.target } : to);
+    eye.set(free ? { ...eye.view(), target: to.target } : to);
   }
   /** Moves the camera: at once with reduced motion or off screen. */
   function go(to: View) {
     leaveHome();
+    hands.still();
     move = null;
     if (reduced.matches || document.hidden || !canvas.clientHeight) {
-      setView(to);
+      eye.set(to);
       return;
     }
-    move = { from: view(), to, start: performance.now(), free: false };
+    move = { from: eye.view(), to, start: performance.now(), free: false };
     animate();
   }
   /** Where the followed boat is drawn now. */
@@ -636,7 +552,7 @@ export async function createModel(
   function steer() {
     const here = followed();
     if (!move) {
-      if (here && !here.equals(controls.target)) setView({ ...view(), target: here });
+      if (here && !here.equals(eye.view().target)) eye.set({ ...eye.view(), target: here });
       return;
     }
     const { from, to, start, free } = move;
@@ -653,9 +569,9 @@ export async function createModel(
     const done = to.zoom > from.zoom ? 1 - (from.zoom / zoom) * (1 - t) : (to.zoom / zoom) * t;
     const target = from.target.clone().lerp(to.target, free ? t : done);
     const turned = Math.atan2(Math.sin(to.turn - from.turn), Math.cos(to.turn - from.turn));
-    setView(
+    eye.set(
       free
-        ? { ...view(), target }
+        ? { ...eye.view(), target }
         : {
             target,
             zoom,
@@ -664,19 +580,10 @@ export async function createModel(
           },
     );
   }
-  /** Says who has the camera: while it follows a boat, zooming and turning go around the boat. */
-  function handOver() {
-    controls.zoomToCursor = !following;
-    const around = following && pinned;
-    controls.enablePan = !around;
-    controls.mouseButtons.LEFT = around ? MOUSE.ROTATE : MOUSE.PAN;
-    controls.touches.ONE = around ? TOUCH.ROTATE : TOUCH.PAN;
-  }
   /** The camera is the rider's: it stops following, and any move ends where it is. */
   function letGo() {
     move = null;
     following = false;
-    handOver();
   }
   /** The camera goes somewhere of its own: the picked boat stays picked, with no way back. */
   function forget() {
@@ -700,6 +607,8 @@ export async function createModel(
   }
   let due = false,
     next = 0;
+  /** The frame that draws what has loaded since the last one. */
+  let soon = 0;
   /**
    * Draws once for everything that changed in this step: several things often ask at once. Two fingers send several steps
    * for each frame of the screen, so by touch it is once a frame.
@@ -715,25 +624,29 @@ export async function createModel(
   }
   function drawNow() {
     cancelAnimationFrame(next);
+    cancelAnimationFrame(soon);
+    soon = 0;
     due = false;
     if (!canvas.clientHeight || renderer.getContext().isContextLost()) return;
     steer();
-    for (const { node, minZoom } of details) if (node) node.visible = camera.zoom >= minZoom;
-    deepen(camera);
-    tiles.update(camera, 1 / pixels());
-    closer.disabled = camera.zoom >= controls.maxZoom;
-    farther.disabled = camera.zoom <= controls.minZoom;
-    const eye = camera.position.clone().sub(controls.target);
+    const { zoom } = eye.view();
+    tiles.update(camera, zoom, 1 / eye.pixels, [canvas.clientWidth, canvas.clientHeight]);
+    // On the way, by where it is going.
+    const going = move && !move.free ? move.to.zoom : zoom;
+    closer.disabled = going >= eye.maxZoom * 0.999;
+    farther.disabled = going <= eye.minZoom * 1.001;
     for (const marker of fleet.children) {
       const ring = marker.name === "selection";
       const boat = marker.userData.boat as Vessel;
       const pose = fix(boat);
-      const size = boatLength(pixels(), spacing(boat), ownLength(boat), pose.symbol);
-      // The ring stays wide enough to see around a boat that isn't.
-      marker.scale.setScalar(ring ? Math.max(size * 1.32, 30 / pixels()) / 0.056 : size);
       marker.position.copy(onTable(pose.lat, pose.lon));
+      const pixels = eye.pixelsAt(marker.position);
+      const size = boatLength(pixels, spacing(boat), ownLength(boat), pose.symbol);
+      // The ring stays wide enough to see around a boat that isn't.
+      marker.scale.setScalar(ring ? Math.max(size * 1.32, 30 / pixels) / 0.056 : size);
       // The ring goes up toward the eye, so that it circles the boat on screen.
-      if (ring) marker.position.addScaledVector(eye, RING_HEIGHT / eye.y);
+      const up = camera.position.clone().sub(marker.position);
+      if (ring) marker.position.addScaledVector(up, RING_HEIGHT / up.y);
       else marker.position.y = size * 0.036;
       if (!ring) marker.rotation.y = (-pose.bearing * Math.PI) / 180;
     }
@@ -747,7 +660,7 @@ export async function createModel(
       sky: sky(),
       ripple,
       ...inView(camera, ground),
-      above: 0.75 * Math.min(1, Math.max(0, (6 - camera.zoom) / 4)),
+      above: 0.75 * Math.min(1, Math.max(0, (6 - zoom) / 4)),
       passing: touch && (handled || move !== null),
     });
     drawLabels();
@@ -765,12 +678,8 @@ export async function createModel(
     renderer.setSize(w, height, false);
     labels.width = canvas.width;
     labels.height = canvas.height;
-    camera.top = Math.max(0.82, (0.71 * (height - footer)) / Math.max(1, w - sidebar));
-    camera.bottom = -camera.top;
-    camera.right = (camera.top * w) / (height - footer);
-    camera.left = -camera.right;
     // Draw under the floating list while framing picks in the uncovered area.
-    camera.setViewOffset(w, height - footer, -sidebar / 2, 0, w, height);
+    eye.size(w, height, sidebar, footer);
     if (atHome) frameBay();
     // The canvas was cleared: by touch the next frame would be late.
     if (touch) drawNow();
@@ -778,60 +687,57 @@ export async function createModel(
   }
   function frameBay() {
     move = null;
-    setView(homeView());
+    eye.set(homeView());
   }
   /** The opening view: the rider and their dock, or the whole bay as close as every terminal fits (`BayCamera.framed`). */
   function homeView(): View {
-    const back = new Vector3(0.6, 4, 3.2).normalize();
-    const turned = Math.atan2(0.6, 3.2);
-    const right = new Vector3(Math.cos(turned), 0, -Math.sin(turned));
-    const up = back.clone().cross(right);
-    const places = near.length ? near : CORNERS;
-    const us = places.map((c) => c.dot(right)),
-      vs = places.map((c) => c.dot(up));
-    const [left, east, low, high] = [Math.min(...us), Math.max(...us), Math.min(...vs), Math.max(...vs)];
-    const tall = canvas.clientHeight - footer;
     // Clear of the zoom buttons, which would cover the rider or the dock.
-    const side = near.length ? 80 : 28;
-    const scale = tall / (2 * camera.top);
-    const fit = Math.min(
-      (canvas.clientWidth - sidebar - 28 - side) / ((east - left) * scale),
-      (tall - 72 - 24) / ((high - low) * scale),
-    );
-    const zoom = Math.min(near.length ? CLOSEST_OPENING : 1.65, Math.max(1, fit));
-    const across = (left + east) / 2 + (side - 28) / 2 / (scale * zoom);
-    const away = ((low + high) / 2 + 24 / (scale * zoom)) / back.y;
-    return {
-      target: new Vector3(
-        across * Math.cos(turned) - away * Math.sin(turned),
-        0,
-        -across * Math.sin(turned) - away * Math.cos(turned),
-      ),
-      zoom,
-      turn: turned,
-      tilt: Math.acos(back.y),
-    };
+    const clear = { left: 28, right: near.length ? 80 : 28, top: 72, bottom: 24 };
+    const places = near.length ? near : CORNERS;
+    return eye.framing(places, HOME.turn, HOME.tilt, clear, near.length ? CLOSEST_OPENING : 1.65);
   }
-  controls.addEventListener("start", () => {
-    handled = true;
-    leaveHome();
-    orbit.forget();
-  });
-  controls.addEventListener("end", () => {
-    handled = false;
-    orbit.forget();
-    // The shadows waited for the fingers to rest.
-    if (touch) draw();
-  });
+  const hands = handle(
+    canvas,
+    eye,
+    {
+      on: () => (!following ? "free" : pinned ? "kept" : "boat"),
+      start: () => {
+        handled = true;
+        leaveHome();
+      },
+      away: letGo,
+      moved: (at) => {
+        drawn = time = at;
+        drawNow();
+      },
+      rest: () => {
+        handled = false;
+        // The shadows waited for the fingers to rest.
+        if (touch) draw();
+      },
+    },
+    () => reduced.matches,
+  );
+  // Arrows move the map. With Shift, or on a boat the view is kept on, they turn and tilt it. + and - zoom.
   canvas.addEventListener("keydown", (e) => {
-    if (!e.key.startsWith("Arrow")) return;
-    leaveHome();
-    if (!(following && pinned) || e.shiftKey || e.ctrlKey || e.metaKey) return;
-    if (e.key === "ArrowLeft" || e.key === "ArrowRight")
-      hands._rotateLeft(e.key === "ArrowLeft" ? KEY_TURN : -KEY_TURN);
-    else hands._rotateUp(e.key === "ArrowUp" ? KEY_TURN : -KEY_TURN);
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    const closer = e.key === "+" || e.key === "=";
+    const [x = 0, y = 0] = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[e.key] ?? [];
+    if (closer || e.key === "-") zoomBy(closer ? CLOSER : 1 / CLOSER);
+    else if (x || y) {
+      leaveHome();
+      hands.still();
+      if (e.shiftKey || (following && pinned)) {
+        const view = eye.view();
+        const tilt = Math.max(0, Math.min(LOWEST, view.tilt - y * KEY_TURN));
+        eye.set({ ...view, turn: view.turn + x * KEY_TURN, tilt });
+      } else {
+        letGo();
+        eye.pan(x * KEY_STEP, y * KEY_STEP);
+      }
+      draw();
+    } else return;
     e.preventDefault();
-    controls.update();
   });
   const observer = new ResizeObserver(resize);
   observer.observe(canvas);
@@ -839,7 +745,6 @@ export async function createModel(
     if (canvas.clientHeight) drawLabels();
   });
   language.observe(document.documentElement, { attributes: true, attributeFilter: ["lang"] });
-  controls.addEventListener("change", draw);
   canvas.addEventListener(
     "webglcontextlost",
     () => {
@@ -847,7 +752,8 @@ export async function createModel(
       layout.disconnect();
       observer.disconnect();
       language.disconnect();
-      controls.dispose();
+      hands.dispose();
+      tiles.dispose();
       renderer.dispose();
       fallback();
     },
@@ -886,18 +792,17 @@ export async function createModel(
     const boat = marker.userData.boat as Vessel;
     // The opening view near the rider is no zoom of theirs: a pick zooms in from it too.
     const opened = atHome && near.length > 0;
-    const from = move?.to ?? view();
+    const from = move?.to ?? eye.view();
     // Another boat, or the same one again, keeps the way back.
     if (subject === null) back = { view: from, home: atHome };
     subject = boat.id;
     following = true;
-    handOver();
     const to = { ...from };
     if (from.zoom < PICK_ZOOM || opened) {
       // A boat at a dock or beside another fills a good part of the map; one in open water leaves some of the bay in view.
       const close = (marker.userData.spacing as number) < 0.003 || berths.has(boat.id);
-      const filled = (camera.zoom * (close ? PICKED : SAILING)) / (ownLength(boat) * pixels());
-      to.zoom = Math.max(PICK_ZOOM, Math.min(controls.maxZoom, filled));
+      const filled = (eye.view().zoom * (close ? PICKED : SAILING)) / (ownLength(boat) * eye.pixels);
+      to.zoom = Math.max(PICK_ZOOM, Math.min(eye.maxZoom, filled));
     }
     const at = fix(boat);
     to.target = onTable(at.lat, at.lon);
@@ -911,9 +816,9 @@ export async function createModel(
       .map((m) => m.position);
     const middle = places.reduce((sum, p) => sum.add(p), new Vector3()).divideScalar(Math.max(1, places.length));
     middle.y = 0;
-    const from = move?.to ?? view();
+    const from = move?.to ?? eye.view();
     forget();
-    go({ ...from, target: middle, zoom: Math.max(48, Math.min(controls.maxZoom, from.zoom * 2)) });
+    go({ ...from, target: middle, zoom: Math.max(48, Math.min(eye.maxZoom, from.zoom * 2)) });
     draw();
   }
   let start: [number, number] = [0, 0];
@@ -922,16 +827,10 @@ export async function createModel(
   canvas.addEventListener("pointerdown", (e) => {
     start = [e.clientX, e.clientY];
     dragged = false;
-    held.set(e.pointerId, start);
   });
   canvas.addEventListener("pointermove", (e) => {
     if (Math.hypot(e.clientX - start[0], e.clientY - start[1]) > 6) dragged = true;
-    if (e.pointerType === "touch" && held.has(e.pointerId)) held.set(e.pointerId, [e.clientX, e.clientY]);
   });
-  for (const over of ["pointerup", "pointercancel"] as const)
-    canvas.addEventListener(over, (e) => {
-      held.delete(e.pointerId);
-    });
   canvas.addEventListener("click", (e) => {
     if (dragged) return;
     const r = canvas.getBoundingClientRect();
@@ -947,16 +846,14 @@ export async function createModel(
     let best = Infinity;
     let hit = callout?.ids[0];
     for (const marker of fleet.children) {
-      const p = marker.position.clone().project(camera);
-      const d = Math.hypot(
-        r.left + ((1 + p.x) * r.width) / 2 - e.clientX,
-        r.top + ((1 - p.y) * r.height) / 2 - e.clientY,
-      );
+      const p = eye.spot(marker.position);
+      if (!p) continue;
+      const d = Math.hypot(p.x - x, p.y - y);
       if (
         !callout &&
         marker.name !== "selection" &&
         d < best &&
-        d < Math.max(22, (marker.scale.x * (r.height - footer) * camera.zoom) / (4 * camera.top))
+        d < Math.max(22, (marker.scale.x * eye.pixelsAt(marker.position)) / 2)
       ) {
         best = d;
         hit = String(marker.userData.id);
@@ -970,6 +867,12 @@ export async function createModel(
   });
   return {
     refit,
+    show([x = 0, z = 0, metres = 2000, tilt = 45, turn = 0]) {
+      leaveHome();
+      const [a, b] = [tilt, turn].map((v) => (v * Math.PI) / 180) as [number, number];
+      eye.set({ target: new Vector3(x, ground(x, z), z), zoom: eye.zoomFrom(metres), turn: b, tilt: a });
+      draw();
+    },
     pause,
     reset() {
       forget();
@@ -983,7 +886,6 @@ export async function createModel(
       pinned = on;
       // Kept on after a pan away: back to the boat.
       if (on && !following) focusBoat();
-      handOver();
     },
     open(opening, rider) {
       if (!opens) return false;
@@ -1023,7 +925,7 @@ export async function createModel(
       const at = place && onTable(place.lat, place.lon);
       me = at && Math.abs(at.x) <= 0.56 && Math.abs(at.z) <= 0.8 ? at : null;
       if (at && centred) {
-        const from = move?.to ?? view();
+        const from = move?.to ?? eye.view();
         forget();
         // No further out than the table's edge.
         const target = new Vector3(Math.max(-0.56, Math.min(0.56, at.x)), 0, Math.max(-0.8, Math.min(0.895, at.z)));

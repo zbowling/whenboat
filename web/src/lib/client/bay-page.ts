@@ -45,6 +45,9 @@ async function open() {
   );
   map.update(terminals, []);
   map.refit();
+  // `?at=x,z,metres away,degrees from straight down,turn` opens on a place.
+  const at = new URLSearchParams(location.search).get("at")?.split(",").map(Number);
+  if (at?.every(Number.isFinite) && at.length > 1) map.show(at);
   status.hidden = true;
   reset.hidden = false;
   reset.onclick = () => {

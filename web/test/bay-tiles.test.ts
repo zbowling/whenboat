@@ -1,19 +1,10 @@
 // The tiles built from laser scans, against the map they stand in for.
 import { existsSync, readFileSync } from "node:fs";
-import { Box3, BufferAttribute, BufferGeometry, Mesh, OrthographicCamera, Vector3 } from "three";
+import { BufferAttribute, BufferGeometry, Mesh, Vector3 } from "three";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { describe, expect, it } from "vitest";
-import {
-  FULL,
-  inSight,
-  LIGHT,
-  readSplit,
-  sorted,
-  wanted,
-  wantedBlocks,
-  wantedClose,
-} from "../src/lib/client/bay-tiles";
+import { readSplit, sorted } from "../src/lib/client/bay-tiles";
 import closes from "../brand/bay/tiles/close.json";
 import table from "../brand/bay/tiles/tiles.json";
 import tables from "../brand/bay/tables.json";
@@ -186,68 +177,6 @@ it("keeps the shores low, but where a model of the map's own stands or a hill me
   expect(tall).toEqual([]);
 }, 60_000);
 
-describe("what to show", () => {
-  const spots = Array.from({ length: 40 }, (_, i) => ({ x: i * 0.04, y: 0 }));
-  it("has near models close in, for the tiles nearest the middle", () => {
-    const want = wanted(spots, 0.1, 1 / 36000, FULL);
-    expect(want.slice(0, FULL.near).every((w) => w === "near")).toBe(true);
-    expect(want[FULL.near]).toBe("far");
-  });
-  it("has only far ones from farther out, and none out of view", () => {
-    const want = wanted(spots, 0.1, 8 / 36000, FULL);
-    expect(want[0]).toBe("far");
-    expect(want).not.toContain("near");
-    expect(want.at(-1)).toBeNull();
-  });
-  it("has fewer near models on a phone, and only from closer in", () => {
-    const near = (metres: number) => wanted(spots, 0.1, metres / 36000, LIGHT).filter((w) => w === "near").length;
-    expect(near(1)).toBe(LIGHT.near);
-    expect(LIGHT.near).toBeLessThan(FULL.near);
-    expect(near(3)).toBe(0);
-  });
-  describe("from farthest out", () => {
-    const blocks = [{ tiles: [0, 1] }, { tiles: [2, 3] }, { tiles: [4] }];
-    const inView = (i: number) => i < 4;
-    it("has a block for tiles in view, and asks for those that aren't here", () => {
-      const some = wantedBlocks(
-        blocks,
-        inView,
-        () => true,
-        (b) => b === 0,
-        true,
-      );
-      expect(some).toEqual({ show: [0], ask: [1] });
-    });
-    it("keeps a block closer in until each of its tiles in view is here, and asks for none", () => {
-      const some = wantedBlocks(
-        blocks,
-        inView,
-        (i) => i !== 3,
-        () => true,
-        false,
-      );
-      expect(some).toEqual({ show: [1], ask: [] });
-      expect(
-        wantedBlocks(
-          blocks,
-          inView,
-          () => false,
-          () => false,
-          false,
-        ),
-      ).toEqual({ show: [], ask: [] });
-    });
-  });
-  it("adds the closest quarters only from close by", () => {
-    expect(wantedClose(spots, 0.1, 1.3 / 36000, FULL.close)).toEqual([]);
-    expect(wantedClose(spots, 0.1, 0.5 / 36000, LIGHT.close)).toEqual([0, 1, 2, 3]);
-  });
-  it("leaves out quarters whose tile has no near model yet, and those out of view", () => {
-    const some = spots.map((p, i) => (i % 2 || i > 6 ? null : p));
-    expect(wantedClose([...some, { x: 3, y: 0 }], 0.1, 0.5 / 36000, FULL.close)).toEqual([0, 2, 4, 6]);
-  });
-});
-
 it("sorts triangles by tile, and lays a cut piece in its triangle's plane", () => {
   const land = new BufferGeometry();
   // Two triangles: a level one that stays with the map, and a sloping one that is cut.
@@ -263,15 +192,4 @@ it("sorts triangles by tile, and lays a cut piece in its triangle's plane", () =
   expect(new Vector3().fromBufferAttribute(geometry.getAttribute("position"), first).toArray()).toEqual([0.5, 0.5, 0]);
   expect(geometry.index!.count).toBe(6);
   expect(boxes.filter((b) => !b.isEmpty())).toHaveLength(1);
-});
-
-it("leaves out land far from the view", () => {
-  const camera = new OrthographicCamera(-1, 1, 1, -1, 0.1, 10);
-  camera.position.set(0, 5, 0);
-  camera.lookAt(0, 0, 0);
-  camera.updateMatrixWorld();
-  const box = (x: number) => new Box3(new Vector3(x, 0, 0), new Vector3(x + 0.1, 0.1, 0.1));
-  expect(inSight(box(0), camera)).toBe(true);
-  expect(inSight(box(3), camera)).toBe(false);
-  expect(inSight(new Box3(), camera)).toBe(false);
 });
