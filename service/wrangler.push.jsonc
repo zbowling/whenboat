@@ -112,7 +112,7 @@
         "PUSH_ENABLED": "true",
         "USAGE_DATASET": "whenboat_usage_production",
         // The routers that are deployed, and the dataset each one's counts are in.
-        "ROUTER_DATASETS": { "staging": "whenboat_router_staging" },
+        "ROUTER_DATASETS": { "production": "whenboat_router_production", "staging": "whenboat_router_staging" },
       },
     },
   },
