@@ -134,6 +134,8 @@ def mapped(tags):
 
 def newer(b, q, n, grid, tall):
     """A building the scan missed, or caught half built, at its mapped height."""
+    if tall and b and b["kind"] != "flat" and b["top"] < .5 * tall:
+        b = None  # a heap of earth
     if not tall or (b and (b["kind"] != "flat" or tall < 1.4 * b["top"] + 4)):
         return b
     if not b:
@@ -194,6 +196,11 @@ class Area:
                     if mapped(tags):
                         self.tall[len(self.homes)] = mapped(tags)
                     self.homes.append((q, len(self.homes)))
+        # Built after the scan too, and mapped without a height.
+        for q, n in self.homes:
+            for *spot, tall in f.NEW:
+                if n not in self.tall and sh.box(*spot).contains(q.centroid):
+                    self.tall[n] = tall
         self.homes = [h for h in self.homes if self.near.contains(h[0].centroid) and not self.keep.contains(h[0].centroid)
                       and self.way.intersection(h[0]).area < .3 * h[0].area]
         self.marks = [k for k in landmarks.load() if k.site.intersects(box)]
@@ -374,7 +381,8 @@ def tile(world, high, cache, out, area, i, j):
     span = sh.LineString(np.array(f.BRIDGE) * f.SCALE).buffer(15, cap_style="flat")
     found = [b for b in found if b["top"] < 40 or not span.contains(b["outline"].centroid)]
     tower = sh.Point(np.array(f.COIT) * f.SCALE).buffer(14)
-    found = [b for b in found if ashore.contains(b["outline"].centroid) and not tower.contains(b["outline"].centroid)]
+    # The middle of a shed on two piers is over the water.
+    found = [b for b in found if (ashore.contains(b["outline"].centroid) or ashore.intersection(b["outline"]).area > .5 * b["outline"].area) and not tower.contains(b["outline"].centroid)]
 
     asphalt = sh.union_all([l.buffer(w / 2, quad_segs=3, cap_style="flat" if w < 5 else "round") for l, w, *_ in roads])
     asphalt = asphalt.buffer(1.5, quad_segs=2).buffer(-1.5, quad_segs=2).simplify(.3)

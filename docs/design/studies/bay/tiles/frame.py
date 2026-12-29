@@ -196,4 +196,12 @@ CROSSINGS = {
         (.27772, -.43134), (.27770, -.43261), (.27756, -.43459), (.27748, -.43561), (.27731, -.43806), (.27732, -.43857),
         (.27737, -.43906), (.27748, -.43960), (.27768, -.44015), (.27790, -.44069), (.27816, -.44105))),
 }
+# Buildings that stand in the aerial photos of 2026 but are newer than the scan, where the map gives no height: west, south, east
+# and north in real metres, and their height from their floors.
+NEW = [
+    (5880, -11085, 5970, -10915, 10.5),   # the rows of homes at Alameda Landing
+    (4900, -12220, 5010, -12080, 13.2),   # two blocks at Alameda Point
+    (-4010, -13400, -3940, -13320, 16.),  # the school at Mission Bay
+    (-6110, -12480, -6070, -12450, 25.),  # the Kelsey Civic Center
+]
 COIT = (-.1362, -.2707)
