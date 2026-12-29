@@ -1501,6 +1501,13 @@ holds all of them:
   site's Worker, `whenboat-site` (on whenboat.com and www.whenboat.com;
   `wrangler.site.jsonc`). Staging runs on workers.dev; build it with
   `PUBLIC_API_BASE=<staging API> npm run deploy:staging`.
+- **Closest 3D tiles:** `/tiles/<name>.<hash>.glb` is the one path with a
+  Worker behind it (`web/worker/tiles.ts`). It reads the R2 bucket bound as
+  `TILES`: `whenboat-tiles-production`, or `whenboat-tiles-staging` for
+  staging and pull request previews. The hash is of the file's content, so
+  files are cached for good, and old ones stay for pages open across a
+  deploy. The other tiles are part of the build
+  ([tiles](../design/studies/bay/tiles/README.md)).
 - **Deploys:** `.github/workflows/web-deploy.yml` deploys both production
   Workers after the web workflow passes on main
   ([checklist](../release/checklist.md#automatic-deploys)).
