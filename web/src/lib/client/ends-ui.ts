@@ -136,6 +136,11 @@ export function createEnds(deps: EndsDeps) {
     if (side === "from") return view.from.kind === "place" ? view.from.end : null;
     return typeof view.to.choice === "object" && "place" in view.to.choice ? view.to.choice : null;
   };
+  /** `Too far to walk` where another way has a time; else the minutes are the rider's to set. */
+  const noTime = (p: Place, mode: Way, terminal: string, leg: "to" | "after", c: EndContext) =>
+    mode === "walk" && PLACE_MODES.some((m) => timeOf(p, terminal, m, leg, c) !== null)
+      ? t("ends.tooFar")
+      : t("ends.setMinutes");
   const isOpen = (side: Side) => sheets[side].open;
   const terminalOf = (side: Side, v: EndsView) => (side === "from" ? v.route.from : v.route.to);
 
@@ -283,7 +288,7 @@ export function createEnds(deps: EndsDeps) {
       return {
         key: p.id,
         name: nameOf(p),
-        sub: n === null ? t("ends.setMinutes") : endTime(legOf(side), mode, n),
+        sub: n === null ? noTime(p, mode, terminal, legOf(side), ctx(v)) : endTime(legOf(side), mode, n),
         on,
         pick: () => {
           if (!on) choosePlace(side, p);

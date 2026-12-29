@@ -644,6 +644,7 @@
     "ends.usualFrom": "{n} 分鐘，來自你的回程紀錄",
     "ends.terminal": "只到渡輪碼頭",
     "ends.noTime": "不加時間",
+    "ends.tooFar": "步行太遠",
     "ends.setMinutes": "請設定分鐘數",
     "ends.howLongTo": "從{place}到渡輪要多久？",
     "ends.howLongAfter": "從渡輪到{place}要多久？",

@@ -131,8 +131,24 @@ data class EndsSheetUi(
         leg: PlaceLeg,
     ): GettingThere {
         if (picked || way == GettingThere.Other) return way
-        val time = placeTime(PlaceChoice(place.id, way), place, terminal(leg), leg, set.tableAt(terminal(leg)), pace)
-        return if (time.minutes == null) likely(place, leg) else way
+        return if (hasTime(place, way, leg)) way else likely(place, leg)
+    }
+
+    /** An estimate, not the rider's own minutes. */
+    private fun hasTime(
+        place: SavedPlace,
+        way: GettingThere,
+        leg: PlaceLeg,
+    ): Boolean = placeTime(PlaceChoice(place.id, way), place, terminal(leg), leg, set.tableAt(terminal(leg)), pace).minutes != null
+
+    /** The words for a place its [way] has no time for: `Too far to walk` where another way has one. */
+    fun noTime(
+        place: SavedPlace,
+        way: GettingThere,
+        leg: PlaceLeg,
+    ): String {
+        val tooFar = way == GettingThere.Walk && listOf(GettingThere.Bike, GettingThere.Drive).any { hasTime(place, it, leg) }
+        return if (tooFar) "ends.tooFar" else "ends.setMinutes"
     }
 
     /** A place by the [way] at the top; under `Custom time`, by the rider's minutes for it, else its likely way. */
@@ -726,7 +742,7 @@ private fun Places(
         Row(verticalAlignment = Alignment.CenterVertically) {
             ChoiceRow(
                 name,
-                time.minutes?.let { EndsText.minutes(it, time.mode, leg, lang) } ?: tr(lang, "ends.setMinutes"),
+                time.minutes?.let { EndsText.minutes(it, time.mode, leg, lang) } ?: tr(lang, ui.noTime(place, time.mode, leg)),
                 WhenBoatIcons.PinFilled,
                 chosen == place.id,
                 { onChoose(place) },

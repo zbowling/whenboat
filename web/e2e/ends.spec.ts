@@ -126,6 +126,7 @@ test("the first way is a walk where one place is a short one, and gives way to a
   await setFrom(page).click();
   const way = (name: string) => from(page).getByRole("button", { name, exact: true });
   await expect(way("Walk")).toHaveAttribute("aria-pressed", "true");
+  await expect(from(page).getByRole("button", { name: /^Class/ })).toContainText("Too far to walk");
   await from(page)
     .getByRole("button", { name: /^Class/ })
     .click();

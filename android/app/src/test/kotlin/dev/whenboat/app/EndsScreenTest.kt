@@ -319,6 +319,7 @@ class EndsScreenTest {
     fun aFarPlaceMovesAWayTheyDidNotPick() {
         show { Sheet { LeavingFromContent(EndsDemo.sheet(EndsDemo.inputs(ends, EndsDemo.untimed)), sheetActions) } }
         compose.onNodeWithContentDescription("Walk").assertIsSelected()
+        compose.onNodeWithContentDescription("Too far to walk", substring = true).assertExists()
         compose.onNodeWithTag("place-Work").performScrollTo().performClick()
         compose.onNodeWithContentDescription("Drive").assertIsSelected()
         assertEquals(GettingThere.Drive, (ends.from[sf] as FromChoice.Place).choice.mode)
