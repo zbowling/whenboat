@@ -39,6 +39,7 @@ python3 docs/design/studies/bay/tiles/split.py web/brand/bay/bay.glb WORK/out we
 | `maps.py`, `fetch.py` | Download the maps, and one tile's scan and photo |
 | `buildings.py` | One building: its outline straightened, its roof flat, stepped or pitched, its paint |
 | `highways.py` | Raised roads, on the deck heights of the scan, and I-80's join to the Bay Bridge |
+| `crossings.py` | The Park Street, Fruitvale and Bay Farm bridges of `bay.glb`, at the real road's width, height and bends |
 | `shapes.py` | Meshes, paint and the GLB writer |
 | `build.py` | One tile, near and far |
 | `split.py` | Which triangles of `bay.glb` each tile replaces |
@@ -52,7 +53,9 @@ the model in [models.py](../../../../guides/building-models.md).
 
 Marina docks, the boats at them and the ship at Pier 35 (`SHIPS`) also stay as `bay.glb` has them.
 
-Heights follow the rest of the map: buildings 1.25 times as tall as they are, hills 1.65 times.
+Heights follow the rest of the map: buildings 1.25 times as tall as they are, hills 1.65 times. Ground
+under 8 m is level, but for banks and ramps less than 100 m wide, which lead up to the overpasses.
+Lagoons and ponds are holes down to the sea, so those on a hill are left out.
 `BRIDGE` is where I-80 meets the map's Bay Bridge, which is wider than the real one. Towers that would
 stand in the widened road are left out.
 
@@ -65,6 +68,12 @@ time. `split.bin` says which of the map's triangles each tile replaces, with tho
 cut in two.
 
 Tiles are packed with meshopt, and the trees are four shapes drawn many times over. The far tiles are
-2.0 MB in all and the near ones 5.8 MB, sent only as they come into view.
+2.0 MB in all and the near ones 8.3 MB, sent only as they come into view. Positions are kept to 4.5 cm.
+gltfpack has one step for all the meshes of a file, a share of the largest, so a tree's shape has to stay
+smaller than the tile.
+
+The map is drawn again after every six tiles, or the last one. The camera draws only as deep as its view
+(`deepen` in [`bay-shade.ts`](../../../../../web/src/lib/client/bay-shade.ts)), so that a lane line and
+the street under it don't flicker.
 
 `web/test/bay-tiles.test.ts` checks that the split fits `bay.glb`.

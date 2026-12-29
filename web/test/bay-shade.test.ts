@@ -1,7 +1,7 @@
 // Shadows cover all of the 3D Bay in view: src/lib/client/bay-shade.ts.
 import { OrthographicCamera, Vector3 } from "three";
 import { describe, expect, it } from "vitest";
-import { groundOf, inView } from "../src/lib/client/bay-shade";
+import { deepen, groundOf, inView } from "../src/lib/client/bay-shade";
 
 const flat = () => 0;
 
@@ -70,5 +70,27 @@ describe("the ground of a model", () => {
     const ground = groundOf([0.005, 0.02, 0.005, 0.006, 0.01, 0.004, 0.004, -0.046, 0.005]);
     expect(ground(0.005, 0.005)).toBeCloseTo(0.01, 6);
     expect(ground(0.5, 0.5)).toBe(0);
+  });
+});
+
+describe("the depth of the view", () => {
+  const spot = new Vector3(0.14, 0, 0.3);
+  it.each([
+    { zoom: 1, steep: 50, lift: 0 },
+    { zoom: 40, steep: 8, lift: 0 },
+    { zoom: 40, steep: 89, lift: 0.3 },
+    { zoom: 1500, steep: 45, lift: -0.2 },
+  ])("holds the sea and the hills in view at %o", ({ zoom, ...how }) => {
+    const camera = over(spot, zoom, how);
+    const corners = [-1, 1].flatMap((y) => [0, 0.04].map((level) => meets(camera, 0, y, level)));
+    deepen(camera);
+    camera.updateMatrixWorld();
+    for (const p of corners) expect(Math.abs(p.clone().project(camera).z)).toBeLessThanOrEqual(1);
+  });
+  it("tells a lane line from its street close in", () => {
+    const camera = over(spot, 400);
+    deepen(camera);
+    // A tenth of a real metre, in steps of a 24-bit depth buffer.
+    expect((0.1 / 36000 / (camera.far - camera.near)) * 2 ** 24).toBeGreaterThan(100);
   });
 });

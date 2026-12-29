@@ -38,6 +38,8 @@ export const NEAR_MOST = 14;
 /** How many stay in memory once out of view. */
 const KEPT = 28;
 const AT_ONCE = 4;
+/** The map is drawn again after this many have arrived, or the last one asked for. */
+const TOGETHER = 6;
 
 export type Detail = "near" | "far";
 interface Spot {
@@ -177,6 +179,8 @@ export class BayTiles {
   readonly group = new Group();
   private readonly models = new Map<string, Group>();
   private readonly loading = new Set<string>();
+  private asks: string[] = [];
+  private arrived = 0;
   /** Tiles that failed are left as the map has them. */
   private readonly failed = new Set<string>();
   private layers: { mesh: Mesh; starts: Uint32Array; boxes: Box3[]; paint: Material }[] = [];
@@ -227,8 +231,8 @@ export class BayTiles {
       want.flatMap((w, i) =>
         (detail === "far" ? w : w === "near") && !this.has(i, detail) ? [this.key(i, detail)] : [],
       );
-    const asks = [...missing("far"), ...missing("near")];
-    for (const name of asks) if (this.loading.size < AT_ONCE) void this.load(name);
+    this.asks = [...missing("far"), ...missing("near")].filter((name) => !this.failed.has(name));
+    this.ask();
     this.forget(new Set(show));
   }
 
@@ -294,6 +298,10 @@ export class BayTiles {
     }
   }
 
+  private ask() {
+    while (this.asks.length && this.loading.size < AT_ONCE) void this.load(this.asks.shift() ?? "");
+  }
+
   private async load(name: string) {
     const url = urls[`../../../brand/bay/tiles/${name}.glb`];
     if (!url || this.loading.has(name) || this.failed.has(name) || this.models.has(name)) return;
@@ -312,7 +320,11 @@ export class BayTiles {
       this.failed.add(name);
     } finally {
       this.loading.delete(name);
-      this.redraw();
+      this.ask();
+      if (++this.arrived >= TOGETHER || !this.loading.size) {
+        this.arrived = 0;
+        this.redraw();
+      }
     }
   }
 
