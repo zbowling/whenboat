@@ -83,6 +83,11 @@ AREAS = {
     "ri": dict(box=(-9, 1, 13, 10), scans=["CA_AlamedaCo_3_2021", "USGS_LPC_CA_NoCAL_Wildfires_B5b_2018"], within=EAST),
     "mn": dict(box=(-21, -11, -8, 12), scans=["USGS_LPC_CA_NoCal_Wildfires_B5b_QL1_2018"], within=NORTH,
                land=[(-.392, .0), (-.29, -.03), (-.20, -.085), (-.3294, -.102), (-.3855, .179), (-.335, .163)]),
+    # Alcatraz, Brooks Island, Red Rock, and the two Marin Islands off San Rafael.
+    "az": dict(box=(-11, -11, -7, -8), scans=["CA_SanFrancisco_1_B23"], land=[(-.1778, -.1955)]),
+    "bi": dict(box=(-5, -2, 1, 3), scans=[], land=[(-.0189, .0239)]),
+    "rr": dict(box=(-12, 4, -8, 8), scans=[], land=[(-.1976, .1211)]),
+    "mi": dict(box=(-17, 10, -13, 13), scans=["USGS_LPC_CA_NoCal_Wildfires_B5b_QL1_2018"], land=[(-.2996, .2345), (-.2881, .2303)]),
     "va": dict(box=(4, 25, 17, 40), scans=["CA_SolanoCounty_1_A23"], within=VALLEJO, land=[(.23, .64), (.18, .60)]),
 }
 # Land that is level, whatever heaps of earth stood on it the day it was scanned, on the table: west, south, east, north.
@@ -368,7 +373,7 @@ CROSSINGS = {
 }
 # OpenStreetMap numbers its outlines in order. Those from this number on were drawn after an area's scan, so where the scan has bare
 # ground, the building is new. Its height is mapped, or comes from its kind and size.
-DRAWN = dict(sf=1130e6, ti=1130e6, al=930e6, ok=930e6, bf=930e6, by=930e6, ri=590e6, mn=590e6, va=1130e6)
+DRAWN = dict(sf=1130e6, ti=1130e6, al=930e6, ok=930e6, bf=930e6, by=930e6, ri=590e6, mn=590e6, mi=590e6, bi=590e6, rr=590e6, az=1130e6, va=1130e6)
 # Heights from the floors seen in the aerial photos of 2026, for new buildings mapped without one: west, south, east and north in real
 # metres, and the height. The first that holds the building counts.
 NEW = [

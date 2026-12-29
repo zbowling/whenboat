@@ -340,9 +340,9 @@ class Area:
         box = sh.box(a * s, b * s, c * s, d * s)
         sea = [metres(sh.make_valid(wkt.loads(r[0]))) for r in rows("water", SEA)]
         elements = json.load(open(f"{data}/osm-{area}.json"))["elements"]
-        # The tide's marshes are land, though the maps have some of them in the bay.
+        # The tide's marshes and the islets are land, though the maps have some of them in the bay.
         marsh = [sh.make_valid(sh.Polygon(np.stack(f.table(*np.array([[g["lon"], g["lat"]] for g in x["geometry"]]).T), 1)))
-                 for x in elements if x["tags"].get("natural") == "wetland" and len(x["geometry"]) > 3]
+                 for x in elements if (x["tags"].get("natural") == "wetland" or x["tags"].get("place") == "islet") and len(x["geometry"]) > 3]
         marsh = sh.union_all([q for q in marsh if q.area > MARSH and q.intersects(box)]).intersection(box)
         channels = sh.union_all([metres(sh.make_valid(wkt.loads(r[0]))) for r in rows("water", "class in ('river', 'tidal_channel', 'canal', 'dock')")])
         marsh = solid(marsh.difference(channels))
@@ -1038,5 +1038,6 @@ if __name__ == "__main__":
     world = Area(data, area, Survey(cache, area))
     region.under = world.under
     high = Highways(world.high, region)
+    region.grids = {}
     for spot in sys.argv[5:]:
         tile(world, high, cache, out, area, *map(int, spot.split(",")))
