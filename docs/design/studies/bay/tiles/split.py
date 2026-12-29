@@ -244,11 +244,14 @@ def main(model, folder, out):
         # A small thing goes whole to the tile its middle is in, or stays whole.
         thing, first, last = found[number]
         whole = ((last - first)[:, [0, 2]].max(1) < THING) & (np.bincount(thing, owner != NONE) > 0)
-        whole &= np.bincount(thing, ~raised & (tri[..., 1].max(1) > WATER)) == 0
+        whole &= np.bincount(thing, ~raised & ~road & (tri[..., 1].max(1) > WATER)) == 0
         spot = (first + last) / 2
         holder = np.full(len(whole), NONE, "<u2")
         for n, area in enumerate(areas):
             holder[whole & sh.contains_xy(area, spot[:, 0], -spot[:, 2])] = n
+        old = whole & (np.bincount(thing, road) > .5 * np.bincount(thing))
+        for n, area in far:
+            holder[old & (holder == NONE) & sh.contains_xy(area, spot[:, 0], -spot[:, 2])] = n
         chosen = whole[thing]
         owner[chosen] = holder[thing[chosen]]
         extra = [e for e in extra if e[6] != number or not chosen[struct.unpack_from("<I", e)[0]]]

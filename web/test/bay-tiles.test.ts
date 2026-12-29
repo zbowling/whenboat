@@ -37,6 +37,8 @@ const HILLS = [
   [0.08, -0.72, 0.14, -0.66],
   [0.2, -0.76, 0.22, -0.74],
   [0.18, -0.66, 0.2, -0.64],
+  // Red Rock's cliffs.
+  [-0.22, -0.14, -0.18, -0.1],
 ] as const;
 // The port's squares whose quays carry the map's own cranes.
 const QUAYS = ["ok-3--12", "ok-4--15"];

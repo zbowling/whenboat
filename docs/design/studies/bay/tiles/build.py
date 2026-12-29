@@ -347,7 +347,7 @@ class Area:
         channels = sh.union_all([metres(sh.make_valid(wkt.loads(r[0]))) for r in rows("water", "class in ('river', 'tidal_channel', 'canal', 'dock')")])
         marsh = solid(marsh.difference(channels))
         sea = [g.difference(marsh) if g.intersects(marsh) else g for g in sea]
-        self.sea = sh.union_all([g for g in sea if g.intersects(box)]).intersection(box)
+        self.sea = sh.union_all([g for g in sea if g.intersects(box)]).intersection(box).buffer(0)
         # Land as it is past the box too, for its inland sides.
         self.whole = box.buffer(1).difference(sh.union_all([g for g in sea if g.intersects(box)]))
         land = sh.get_parts(box.difference(self.sea))
