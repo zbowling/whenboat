@@ -5,6 +5,7 @@ import {
   BufferAttribute,
   BufferGeometry,
   Group,
+  InstancedMesh,
   type Material,
   Mesh,
   type OrthographicCamera,
@@ -47,16 +48,6 @@ export const TILES_FROM = 4;
 /** From this one the Bay Bridge's own model does, while it is still as large as the map's. */
 const BRIDGE_FROM = 2.1;
 const BRIDGE = "bridge";
-/** Blocks, each of up to 16 tiles in one simple model, show while a CSS pixel is wider than this: 9 real metres. */
-const BLOCK_PIXEL = 9 / 36000;
-/** How many far models stay in memory once out of view. */
-export const FAR_KEPT = 96;
-/** Near models show while a CSS pixel is less than this wide, in the table's metres: 4 real ones. */
-const NEAR_PIXEL = 4 / 36000;
-/** At most this many of them, the closest to the middle of the view. */
-export const NEAR_MOST = 14;
-/** How many stay in memory once out of view. */
-const KEPT = 28;
 /** What is added close in shows while a CSS pixel is less than this wide: 1.2 real metres. */
 const CLOSE_PIXEL = 1.2 / 36000;
 /** A tile's four quarters, each a model of its own: how far their middles are from the tile's, east and south. */
@@ -66,8 +57,24 @@ const QUARTERS = [
   [-HALF / 2, -HALF / 2],
   [HALF / 2, -HALF / 2],
 ] as const;
-/** At most this many quarters show, and twice as many stay in memory. */
-export const CLOSE_MOST = 8;
+/** How much of the detail a device is asked to draw. */
+export interface Budget {
+  /** Blocks, each of up to 16 tiles in one simple model, show while a CSS pixel is wider than this on the table. */
+  block: number;
+  /** Near models show while it is less wide than this. */
+  nearPixel: number;
+  /** At most this many near models show, the closest to the middle of the view. */
+  near: number;
+  /** How many near models stay in memory once out of view. */
+  nearKept: number;
+  /** How many far ones do. */
+  farKept: number;
+  /** At most this many quarters show, and twice as many stay in memory. */
+  close: number;
+}
+export const FULL: Budget = { block: 9 / 36000, nearPixel: 4 / 36000, near: 14, nearKept: 28, farKept: 96, close: 8 };
+/** For a phone or a tablet: a near model has five times the triangles of a far one, and trees besides. */
+export const LIGHT: Budget = { block: 6 / 36000, nearPixel: 2 / 36000, near: 6, nearKept: 9, farKept: 48, close: 4 };
 const AT_ONCE = 4;
 /** The map is drawn again after this many have arrived, or the last one asked for. */
 const TOGETHER = 6;
@@ -82,13 +89,13 @@ interface Spot {
  * What each tile should show. `spots` is where each one's middle is on the screen, from -1 to 1 across it, and `half` how
  * far its corners are from there.
  */
-export function wanted(spots: readonly Spot[], half: number, pixel: number): (Detail | null)[] {
+export function wanted(spots: readonly Spot[], half: number, pixel: number, budget: Budget): (Detail | null)[] {
   const seen = spots
     .map((p, i) => ({ i, away: Math.hypot(p.x, p.y), out: Math.max(Math.abs(p.x), Math.abs(p.y)) - half }))
     .filter(({ out }) => out < 1)
     .sort((a, b) => a.away - b.away);
   const out: (Detail | null)[] = spots.map(() => null);
-  seen.forEach(({ i }, rank) => (out[i] = pixel < NEAR_PIXEL && rank < NEAR_MOST ? "near" : "far"));
+  seen.forEach(({ i }, rank) => (out[i] = pixel < budget.nearPixel && rank < budget.near ? "near" : "far"));
   return out;
 }
 
@@ -101,14 +108,13 @@ export function wantedBlocks(
   inView: (tile: number) => boolean,
   tileHere: (tile: number) => boolean,
   blockHere: (block: number) => boolean,
-  pixel: number,
+  wide: boolean,
 ): { show: number[]; ask: number[] } {
   const show: number[] = [];
   const ask: number[] = [];
   blocks.forEach(({ tiles }, b) => {
     const seen = tiles.filter(inView);
     if (!seen.length) return;
-    const wide = pixel > BLOCK_PIXEL;
     if (blockHere(b)) {
       if (wide || !seen.every(tileHere)) show.push(b);
     } else if (wide) ask.push(b);
@@ -117,14 +123,14 @@ export function wantedBlocks(
 }
 
 /** The quarters to show, by their number: those in view that have a model, the closest to its middle first. */
-export function wantedClose(spots: readonly (Spot | null)[], half: number, pixel: number): number[] {
+export function wantedClose(spots: readonly (Spot | null)[], half: number, pixel: number, most: number): number[] {
   if (pixel >= CLOSE_PIXEL) return [];
   return spots
     .flatMap((p, i) =>
       p && Math.max(Math.abs(p.x), Math.abs(p.y)) - half < 1 ? [{ i, away: Math.hypot(p.x, p.y) }] : [],
     )
     .sort((a, b) => a.away - b.away)
-    .slice(0, CLOSE_MOST)
+    .slice(0, most)
     .map(({ i }) => i);
 }
 
@@ -268,6 +274,7 @@ export class BayTiles {
     private readonly dress: (model: Group) => void,
     /** A model has arrived. */
     private readonly redraw: () => void,
+    private readonly budget: Budget = FULL,
   ) {
     loader.setMeshoptDecoder(MeshoptDecoder);
     this.group.name = "tiles";
@@ -283,22 +290,23 @@ export class BayTiles {
     const spots = table.tiles.map(({ at: [x = 0, z = 0] }) => new Vector3(x, 0, z).project(camera));
     const reach =
       (HALF * Math.SQRT2 * camera.zoom * 2) / Math.min(camera.right - camera.left, camera.top - camera.bottom);
-    const want = on ? wanted(spots, reach * 1.15, pixel) : spots.map(() => null);
+    const want = on ? wanted(spots, reach * 1.15, pixel, this.budget) : spots.map(() => null);
     const show = want.map((detail, i) => {
       const other = detail === "near" ? "far" : "near";
       return (detail && (this.has(i, detail) ?? this.has(i, other))) ?? null;
     });
+    const wide = pixel > this.budget.block;
     const blocks = wantedBlocks(
       table.blocks,
       (i) => want[i] !== null,
       (i) => show[i] !== null,
       (b) => this.models.has(table.blocks[b]?.name ?? ""),
-      pixel,
+      wide,
     );
     for (const b of blocks.show) for (const i of table.blocks[b]?.tiles ?? []) show[i] = table.blocks[b]?.name ?? null;
     // Tiles whose block does for now, or is on its way.
     const covered = new Set(
-      pixel > BLOCK_PIXEL ? table.blocks.flatMap(({ name, tiles }) => (this.failed.has(name) ? [] : tiles)) : [],
+      wide ? table.blocks.flatMap(({ name, tiles }) => (this.failed.has(name) ? [] : tiles)) : [],
     );
     // Over the near model of its tile, once that is here.
     const near = new Set(show.filter((name) => name?.endsWith(".near")));
@@ -310,6 +318,7 @@ export class BayTiles {
           ),
           reach * 0.6,
           pixel,
+          this.budget.close,
         ).map((i) => this.quarters[i]?.name ?? "");
     const shown = [...show, ...close.filter((name) => this.models.has(name))];
     this.bridge?.fit(pixel);
@@ -461,15 +470,17 @@ export class BayTiles {
       return all.slice(0, Math.max(0, all.length - most));
     };
     for (const [name, model] of [
-      ...old(/\.far$/, FAR_KEPT),
-      ...old(/\.near$/, KEPT),
-      ...old(/\.close.$/, 2 * CLOSE_MOST),
+      ...old(/\.far$/, this.budget.farKept),
+      ...old(/\.near$/, this.budget.nearKept),
+      ...old(/\.close.$/, 2 * this.budget.close),
     ]) {
       if (shown.has(name)) continue;
       this.models.delete(name);
       model.removeFromParent();
       model.traverse((o) => {
         if (o instanceof Mesh) (o.geometry as BufferGeometry).dispose();
+        // Where its trees stand is freed apart from their shape.
+        if (o instanceof InstancedMesh) o.dispose();
       });
     }
   }

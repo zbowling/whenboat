@@ -49,8 +49,8 @@ export function sunBox(reach: number): { half: number; deep: number } {
  * How far a surface may lie behind what the shadow map holds and still be lit, as a share of the sun's depth, on ground
  * that faces the sun. It is as deep as a texel is wide: with the depth's own share, a house close in had no shadow.
  */
-export function leeway({ half, deep }: { half: number; deep: number }): number {
-  return (0.5 / SHADOW_SIZE) * (half / deep);
+export function leeway({ half, deep }: { half: number; deep: number }, size = SHADOW_SIZE): number {
+  return (0.5 / size) * (half / deep);
 }
 
 /** The mist, by a place on the water (`at`) and by the direction to the eye. */
@@ -509,6 +509,8 @@ export interface BayShot {
   ripple?: number;
   sky?: number | undefined;
   above?: number;
+  /** The view is on its way somewhere: the shadows may stay as they were drawn until it rests. */
+  passing?: boolean;
 }
 
 export class BayLook {
@@ -536,12 +538,12 @@ export class BayLook {
     sunX: { value: new Vector4() },
     sunY: { value: new Vector4() },
     sunZ: { value: new Vector4() },
-    texel: { value: 0.5 / SHADOW_SIZE },
+    texel: { value: 0 },
     leeway: { value: 0 },
     tall: { value: 1 },
     least: { value: 3 },
   };
-  private readonly shade = new WebGLRenderTarget(SHADOW_SIZE, SHADOW_SIZE);
+  private readonly shade: WebGLRenderTarget;
   /** Where everything stood when the shadows were last drawn. */
   private places: number[] = [];
   private readonly caster = new ShaderMaterial({
@@ -558,11 +560,14 @@ export class BayLook {
   private readonly lit = this.lamp(0);
   private readonly mirrored = this.lamp(1);
 
-  constructor() {
+  /** `size` is how many texels the shadow map has on a side. */
+  constructor(private readonly size = SHADOW_SIZE) {
+    this.shared.texel.value = 0.5 / size;
+    this.shade = new WebGLRenderTarget(size, size);
     // The ring lies over the land and docks, and under every boat: drawn between them, whatever its depth.
     this.ring.side = FrontSide;
     this.ring.depthTest = this.ring.depthWrite = false;
-    this.shade.depthTexture = new DepthTexture(SHADOW_SIZE, SHADOW_SIZE);
+    this.shade.depthTexture = new DepthTexture(size, size);
     this.shade.depthTexture.compareFunction = LessEqualCompare;
     this.shade.depthTexture.magFilter = this.shade.depthTexture.minFilter = LinearFilter;
     for (const m of [this.land, this.boat, this.ring]) m.uniforms.shadows = { value: this.shade.depthTexture };
@@ -647,7 +652,7 @@ export class BayLook {
    */
   render(renderer: WebGLRenderer, scene: Scene, camera: Camera, view: BayShot) {
     this.light(view, renderer);
-    if (this.cast(scene, view)) this.shadow(renderer, scene, camera);
+    if (!(view.passing && this.places.length) && this.cast(scene, view)) this.shadow(renderer, scene, camera);
     renderer.render(scene, camera);
   }
 
@@ -655,7 +660,7 @@ export class BayLook {
   private cast(scene: Scene, view: BayShot): boolean {
     const rows = this.aim(view, this.shared.toward.value);
     const old = [this.shared.sunX.value, this.shared.sunY.value, this.shared.sunZ.value];
-    const texel = 1 / SHADOW_SIZE;
+    const texel = 1 / this.size;
     const { center, reach } = view;
     const swung = rows.some((row, i) => {
       const { x, y, z, w } = row.clone().sub(old[i] ?? row);
@@ -674,7 +679,7 @@ export class BayLook {
     if (!swung && !moved) return false;
     this.places = places;
     [this.shared.sunX.value, this.shared.sunY.value, this.shared.sunZ.value] = rows;
-    this.shared.leeway.value = leeway(sunBox(reach));
+    this.shared.leeway.value = leeway(sunBox(reach), this.size);
     return true;
   }
 
@@ -698,7 +703,7 @@ export class BayLook {
     const across = new Vector3(0, 1, 0).cross(toward).normalize();
     const up = toward.clone().cross(across);
     const { half, deep } = sunBox(reach);
-    const texel = (2 * half) / SHADOW_SIZE;
+    const texel = (2 * half) / this.size;
     const row = (axis: Vector3) => {
       const middle = Math.round(axis.dot(center) / texel) * texel;
       return new Vector4(axis.x / (2 * half), axis.y / (2 * half), axis.z / (2 * half), 0.5 - middle / (2 * half));
