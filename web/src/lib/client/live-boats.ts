@@ -685,7 +685,7 @@ export function bootLiveBoats(deps: LiveBoatsDeps): SelectTab {
   });
 
   let doc: VesselsDoc | null = null;
-  /** The reported sky, unless the rider turned real weather off. */
+  /** The reported sky, once the rider turns real weather on. */
   // Flow: docs/flows/live-boats.md#show-the-sky-as-it-is
   const sky = () => (deps.mapWeather() ? doc?.sky : undefined);
   /** A map's files didn't load and the site couldn't be reached to find out why. */

@@ -224,7 +224,8 @@ const en = {
   "settings.themeLight": "Light",
   "settings.themeDark": "Dark",
   "settings.mapWeather": "Real weather on the 3D map",
-  "settings.mapWeatherHelp": "A cloudy day makes the map gray. Turn this off to keep a few clouds in any weather.",
+  "settings.mapWeatherHelp":
+    "The map follows the clouds over the Bay, so a cloudy day is gray. Off, it has a few clouds in any weather.",
   "settings.about": "About",
   "settings.version": "WhenBoat for the web, version {version}.",
   "settings.fallback": "If the WhenBoat service can’t be reached, the board uses a timetable built into this site.",
@@ -534,7 +535,7 @@ const es: Table = {
   "settings.themeDark": "Oscuro",
   "settings.mapWeather": "Tiempo real en el mapa 3D",
   "settings.mapWeatherHelp":
-    "Un día nublado vuelve gris el mapa. Desactívalo para ver solo unas pocas nubes con cualquier tiempo.",
+    "El mapa sigue las nubes de la bahía, así que un día nublado se ve gris. Si está desactivado, hay unas pocas nubes con cualquier tiempo.",
   "settings.about": "Acerca de",
   "settings.version": "WhenBoat para la web, versión {version}.",
   "settings.fallback":
@@ -830,7 +831,7 @@ const zhHant: Table = {
   "settings.themeLight": "淺色",
   "settings.themeDark": "深色",
   "settings.mapWeather": "3D 地圖顯示實際天氣",
-  "settings.mapWeatherHelp": "陰天時地圖會變灰。關閉後，無論天氣如何，地圖都只有少量雲。",
+  "settings.mapWeatherHelp": "地圖會跟隨灣區上空的雲量，陰天時會變灰。關閉時，無論天氣如何都只有少量雲。",
   "settings.about": "關於",
   "settings.version": "WhenBoat 網頁版，版本 {version}。",
   "settings.fallback": "如果無法連線到 WhenBoat 服務，看板會使用本網站內建的時刻表。",
@@ -1122,7 +1123,7 @@ const zhHans: Table = {
   "settings.themeLight": "浅色",
   "settings.themeDark": "深色",
   "settings.mapWeather": "3D 地图显示实际天气",
-  "settings.mapWeatherHelp": "阴天时地图会变灰。关闭后，无论天气如何，地图都只有少量云。",
+  "settings.mapWeatherHelp": "地图会跟随湾区上空的云量，阴天时会变灰。关闭时，无论天气如何都只有少量云。",
   "settings.about": "关于",
   "settings.version": "WhenBoat 网页版，版本 {version}。",
   "settings.fallback": "如果无法连接 WhenBoat 服务，出发信息板将使用本网站内置的时刻表。",
@@ -1424,7 +1425,7 @@ const tl: Table = {
   "settings.themeDark": "Madilim",
   "settings.mapWeather": "Totoong panahon sa 3D na mapa",
   "settings.mapWeatherHelp":
-    "Nagiging kulay-abo ang mapa kapag maulap. I-off ito para kaunting ulap lang ang makita anuman ang panahon.",
+    "Sinusundan ng mapa ang mga ulap sa Bay, kaya kulay-abo ito kapag maulap. Kapag naka-off, kaunting ulap lang anuman ang panahon.",
   "settings.about": "Tungkol dito",
   "settings.version": "WhenBoat para sa web, bersyon {version}.",
   "settings.fallback":
@@ -1727,7 +1728,7 @@ const vi: Table = {
   "settings.themeDark": "Tối",
   "settings.mapWeather": "Thời tiết thực trên bản đồ 3D",
   "settings.mapWeatherHelp":
-    "Ngày nhiều mây làm bản đồ xám đi. Tắt để bản đồ luôn chỉ có vài đám mây, dù thời tiết thế nào.",
+    "Bản đồ theo mây trên Vịnh, nên ngày nhiều mây sẽ xám. Khi tắt, bản đồ chỉ có vài đám mây dù thời tiết thế nào.",
   "settings.about": "Giới thiệu",
   "settings.version": "WhenBoat bản web, phiên bản {version}.",
   "settings.fallback": "Nếu không kết nối được với dịch vụ WhenBoat, bảng sẽ dùng lịch phà có sẵn trong trang này.",

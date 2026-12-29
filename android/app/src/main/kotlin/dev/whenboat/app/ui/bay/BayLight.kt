@@ -17,17 +17,23 @@ import kotlin.math.tan
 
 private const val RAD = PI / 180
 
-/** `Light on the 3D map` (Settings → Display): the light of the hour, or one the rider picked, with where it has the sun. */
+/**
+ * `Light on the 3D map` (Settings → Display): the light of the hour, or one that stays, with where it has the sun.
+ * Builds before 1.4 stored `auto` for a rider who never chose, so it isn't an id here: it reads as the default.
+ */
 enum class MapLight(
     val id: String,
     private val picked: Pair<Double, Double>? = null,
 ) {
-    Auto("auto"),
+    Hour("hour"),
     Dawn("dawn", 3.0 to 95.0),
     Day("day", 40.0 to 160.0),
     Dusk("dusk", -4.0 to 265.0),
     Night("night", -14.0 to 0.0),
     ;
+
+    /** The engine string that names it. */
+    val label get() = if (this == Hour) "mapLight.auto" else "mapLight.$id"
 
     // Flow: docs/flows/live-boats.md#light-the-map
 
@@ -35,8 +41,8 @@ enum class MapLight(
     internal fun sun(at: Instant) = picked ?: BayLight.sun(at)
 
     companion object {
-        /** A light this build doesn't know reads as the hour's. */
-        fun of(id: String) = entries.firstOrNull { it.id == id } ?: Auto
+        /** A light this build doesn't know reads as daylight. */
+        fun of(id: String) = entries.firstOrNull { it.id == id } ?: Day
     }
 }
 
@@ -48,7 +54,7 @@ enum class MapLight(
 internal class BayLight(
     at: Instant,
     steps: List<Step>,
-    picked: MapLight = MapLight.Auto,
+    picked: MapLight = MapLight.Hour,
 ) {
     /** The light with the sun [sun] degrees up. Colors are such as `ffcc42`. */
     @Serializable

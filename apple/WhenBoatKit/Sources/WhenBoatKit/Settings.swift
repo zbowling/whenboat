@@ -78,8 +78,8 @@ public struct UserSettings: Codable, Hashable, Sendable {
     /// its boat bobs while the times are current. On by default; off gives the
     /// Reduce Motion pose for the ambient only (minute steps and sail-offs stay).
     public var waveMotion: Bool = true
-    /// `Light on the 3D map` (Settings → Display). A light this build doesn't know reads as the hour's.
-    public var mapLight: MapLight = .auto
+    /// `Light on the 3D map` (Settings → Display). A light this build doesn't know reads as daylight.
+    public var mapLight: MapLight = .day
     /// Not a choice: each terminal's usual parking and boarding-line windows,
     /// copied from the travel table by the app (`DriverDefaults`,
     /// travel-time.md "Driver defaults") and kept here so the widgets, the

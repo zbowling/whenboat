@@ -165,10 +165,10 @@ export interface Prefs extends LegacyPrefs {
    * the page). Anything else reads as absent.
    */
   directionsApp?: WebDirectionsChoice;
-  /** `Light on the 3D map`, only once the rider picks one. */
+  /** `Light on the 3D map`, only once the rider picks one. Absent is daylight. */
   mapLight?: MapLight;
-  /** `Real weather on the 3D map`, only once the rider turns it off. */
-  mapWeather?: false;
+  /** `Real weather on the 3D map`, only once the rider turns it on or off. Absent is off. */
+  mapWeather?: boolean;
   /** Where the rider leaves from, where they go, and the time they set (ends.ts). */
   ends: Ends;
 }
@@ -527,8 +527,8 @@ function sanitize(r: Raw): Prefs {
     waveMotion: r.waveMotion !== false,
     ends: readEnds(r.ends),
     ...(isDirectionsChoice(r.directionsApp) ? { directionsApp: r.directionsApp } : {}),
-    ...(isMapLight(r.mapLight) && r.mapLight !== "auto" ? { mapLight: r.mapLight } : {}),
-    ...(r.mapWeather === false ? { mapWeather: false } : {}),
+    ...(isMapLight(r.mapLight) ? { mapLight: r.mapLight } : {}),
+    ...(typeof r.mapWeather === "boolean" ? { mapWeather: r.mapWeather } : {}),
     ...sanitizeLegacy(r),
   };
 }

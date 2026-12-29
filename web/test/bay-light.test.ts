@@ -14,11 +14,11 @@ describe("the light on the 3D Bay", () => {
   });
 
   it("keeps the light the rider picked at any hour, and follows the hour until they pick one", () => {
-    expect(MAP_LIGHTS).toEqual(["auto", ...sun.lights.map((l) => l.id)]);
+    expect(MAP_LIGHTS).toEqual(["hour", ...sun.lights.map((l) => l.id)]);
     for (const hour of [0, 9, 20]) {
       const ms = Date.UTC(2026, 11, 26, hour);
       for (const { id, ...at } of sun.lights) expect(sunFor(id as MapLight, ms)).toEqual(at);
-      expect(sunFor("auto", ms)).toEqual(sunAt(ms));
+      expect(sunFor("hour", ms)).toEqual(sunAt(ms));
     }
     expect(lightAt(0, "night").lamps).toBe(1);
     expect(lightAt(0, "day").lamps).toBe(0);
