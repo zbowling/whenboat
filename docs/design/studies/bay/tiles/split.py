@@ -85,7 +85,7 @@ def redrawn(low, high):
 
 def standing(found, models, ashore):
     """For each layer, whether each triangle is part of a thing that stays whole: a ship, a boat, a marina's dock or a pier
-    that mostly lies off the new shore, with all that stands on it, or a port crane."""
+    that mostly lies off the new shore, with all that stands on it."""
     sizes = [len(low) for _, low, _ in found]
     low, high = (np.concatenate([k[n] for k in found]) for n in (1, 2))
     # The ground, long roads and the bridges that tiles draw are no such thing.
@@ -97,11 +97,8 @@ def standing(found, models, ashore):
                           ((t, (tri.mean(1)[:, 0], -tri.mean(1)[:, 2])) for (t, _, _), tri in zip(found, models))])
     # Hulls and docks stand in the water, and floats and the decks of piers just above it, lower than any bank.
     seed = small & off & (foot > -.0005) & ((foot < .00002) | (foot < .00014) & (top < .0003))
-    berths = sh.union_all([sh.Point(q) for q in frame.CRANES] + [sh.LineString(q) for *q, _ in frame.QUAYS])
-    beside = sh.distance(berths, sh.points(middle[:, 0], -middle[:, 2])) < 100 / frame.SCALE
-    tall = small & beside & (top > .003)
     out = np.zeros(len(low), bool)
-    for start, able in ((seed, small & off), (tall, small & beside & (top > .0006))):
+    for start, able in ((seed, small & off),):
         # All that touches it, one piece on another.
         some = np.flatnonzero(able | start)
         gap = .00003

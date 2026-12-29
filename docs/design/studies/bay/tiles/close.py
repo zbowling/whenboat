@@ -224,7 +224,7 @@ def build(world, grid, box, found, roads, land, lots, height, trees, seed):
     kinds = {}
     for b in found:
         here = cell_of(*b["middle"])
-        if here is None:
+        if here is None or b["kind"] in ("tank", "canopy"):
             continue
         kind = fronts.facts(b, *told.of(b))
         kinds[kind] = kinds.get(kind, 0) + 1

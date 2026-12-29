@@ -127,9 +127,7 @@ def kept():
         if len(k) == 3:
             return sh.Point(k[0] * SCALE, k[1] * SCALE).buffer(k[2] * SCALE)
         return sh.box(*(v * SCALE for v in k)) if len(k) == 4 else sh.Polygon(np.array(k) * SCALE)
-    return sh.union_all([shape(k) for k in KEEP] + [
-        sh.LineString(np.array(q) * SCALE).buffer(deep * SCALE, single_sided=True) for *q, deep in QUAYS] + [
-        sh.Point(np.array(q) * SCALE).buffer(95) for q in CRANES])
+    return sh.union_all([shape(k) for k in KEEP])
 
 
 def joins(x, y):
@@ -167,7 +165,8 @@ def shown(west, south, east, north):
 
 @cache
 def lawns():
-    """The bare level ground of bay.glb in the kept places, one color whatever is there: its shape in real metres and its height."""
+    """The bare level ground of bay.glb in the kept places, one color whatever is there: its shape in real metres and its height.
+    What is higher is the deck of a bridge."""
     tri, land = ours()
     normal = np.cross(tri[:, 1] - tri[:, 0], tri[:, 2] - tri[:, 0])
     level = abs(normal[:, 2]) > .99 * np.linalg.norm(normal, axis=1)
@@ -179,7 +178,7 @@ def lawns():
         t = tri[some][..., :2] * SCALE
         return sh.make_valid(sh.polygons(np.concatenate([t, t[:, :1]], 1)))
     out = []
-    for h in np.unique(high[near & land & (high > .0001)].round(5)):
+    for h in np.unique(high[near & land & (high > .0001) & (high < .001)].round(5)):
         ground = plan(near & land & (abs(high - h) < 6e-6))
         shape = sh.union_all(ground[sh.intersects(ground, kept())]).intersection(kept())
         if shape.area > 1:
@@ -307,9 +306,9 @@ KEEP = [
      (.22655, -.4721), (.2272, -.4735), (.2274, -.4733), (.2282, -.47415), (.2278, -.4749), (.2272, -.4768)],
     (.3649, -.4275, .0047), (.3589, -.4317, .0028),  # the Coliseum and its arena
     (-.0620, -.2310, -.0558, -.2262), (-.0558, -.2277, -.0547, -.2267),  # Treasure Island's ferry dock
-    # The Golden Gate Bridge's road onto the bluff, and Fort Point under it
+    # The Golden Gate Bridge with its road onto the bluff, and Fort Point under it
     [(-.3084, -.2513), (-.3074, -.2533), (-.3059, -.2552), (-.3052, -.2559), (-.3066, -.2574), (-.3075, -.2566), (-.3092, -.2545),
-     (-.3104, -.2521), (-.3111, -.2495), (-.3113, -.2474), (-.3119, -.2474), (-.3119, -.2415), (-.3086, -.2415), (-.3086, -.2474),
+     (-.3104, -.2521), (-.3111, -.2495), (-.3113, -.2474), (-.3119, -.2474), (-.3119, -.2430), (-.3180, -.1892), (-.3146, -.1890), (-.3089, -.2430), (-.3086, -.2474),
      (-.3092, -.2474), (-.3091, -.2491)],
     # Richmond: the Craneway, the waiting room and the float
     [(-.0240, .0577), (-.0178, .0577), (-.0178, .0606), (-.0183, .0606), (-.0183, .0685), (-.0222, .0685), (-.0222, .0608), (-.0240, .0608)],
@@ -325,11 +324,14 @@ KEEP = [
     (.2993, .5380, .3047, .5451),  # the Carquinez Bridge's road onto the bluff
 ]
 
-# The port's berths whose cranes and containers models.py draws, by their quay and how far they reach inland, and the cranes of
-# coast.py by themselves.
-QUAYS = [((.0609, -.2820), (.0987, -.2943), .0105), ((.1028, -.2931), (.1232, -.2954), .0053), ((.1232, -.2954), (.1330, -.2948), .0066)]
-CRANES = [(.0331, -.2505), (.0189, -.2602), (.0827, -.2281), (.0895, -.2195), (.0647, -.2475), (.0776, -.2345), (.0546, -.2462),
-          (.0268, -.2547), (.1520, -.2933), (.1583, -.2936), (.1615, -.2937)]
+# The container cranes of Oakland's port and San Francisco's Pier 80, where OpenStreetMap has them. cranes.py draws them.
+CRANES = [(.1036, -.2953), (.0832, -.2886), (.0331, -.2505), (.1051, -.2958), (.0655, -.2828), (.0827, -.2281),
+          (.0895, -.2195), (.1168, -.2972), (.0637, -.2823), (.0970, -.2931), (.0647, -.2475), (.0776, -.2345),
+          (.0546, -.2462), (.1520, -.2933), (.0189, -.2602), (.1178, -.2972), (.1627, -.2939), (.0789, -.2328),
+          (.0882, -.2903), (.0729, -.2853), (.1025, -.2948), (.0587, -.2467), (.0637, -.2473), (.1583, -.2936),
+          (.0805, -.2307), (.1651, -.2940), (.0268, -.2547), (.1214, -.2974), (.1203, -.2974), (.0258, -.2554),
+          (.1615, -.2937), (.0674, -.2464), (.1391, -.2970), (.0245, -.2563), (-.0744, -.4373), (-.0648, -.4366),
+          (-.0694, -.4263), (-.0715, -.4265)]
 
 # Marinas whose docks tiles draw from the map, in place of bay.glb's: the two beside Pier 39.
 MARINAS = [(-.1470, -.2531, -.1403, -.2425), (-.1512, -.2490, -.1478, -.2443)]

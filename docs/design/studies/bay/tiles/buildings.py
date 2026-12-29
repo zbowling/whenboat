@@ -6,6 +6,7 @@ from rasterio.transform import Affine
 from scipy import ndimage as nd
 from shapely import affinity
 import frame as f
+import simple
 
 # Paints of web/brand/bay/look.json, whose windows are lit after dark.
 TOWERS = ["86a7bc", "7894a6", "a3b7bd", "bdb4a4", "cfc8ba", "99a9a4", "545d68", "3f5a78", "e3dccf"]
@@ -333,6 +334,9 @@ def draw(m, b, plain=False):
 
     def z(h):
         return foot + h * f.TALL / f.SCALE
+    if b["kind"] in ("tank", "canopy"):
+        simple.draw(m, b, z, plain)
+        return
     side = wall(b)
     if b["kind"] == "home":
         if plain:
