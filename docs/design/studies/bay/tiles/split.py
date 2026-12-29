@@ -148,6 +148,10 @@ def main(model, folder, out):
     body += b"\0" * (-len(body) % 4)
     (out / "split.bin").write_bytes(body + b"".join(extra))
     manifest = dict(bay=revision, layers=order, tiles=[{k: t[k] for k in ("name", "at", "tall")} for t in tiles])
+    if (out / "tiles.json").exists():
+        old = json.loads((out / "tiles.json").read_text())
+        if [t["name"] for t in old["tiles"]] == [t["name"] for t in manifest["tiles"]]:
+            manifest["blocks"] = old["blocks"]
     (out / "tiles.json").write_text(json.dumps(manifest) + "\n")
     print(len(extra), "pieces,", len(tiles), "tiles")
 

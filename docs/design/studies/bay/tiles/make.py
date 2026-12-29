@@ -96,6 +96,7 @@ def main(work, only):
     marks = {**(json.loads(index.read_text()) if index.exists() else {}), **marks}
     index.write_text(json.dumps(dict(sorted(marks.items())), indent=0) + "\n")
     run("split.py", BAY / "bay.glb", out, BAY / "tiles")
+    run("blocks.py", out, BAY / "tiles")
     print(len(jobs), "tiles,", len(json.loads((BAY / "tiles/tiles.json").read_text())["tiles"]), "in the map")
 
 

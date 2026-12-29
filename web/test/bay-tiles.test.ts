@@ -2,7 +2,16 @@
 import { existsSync, readFileSync } from "node:fs";
 import { Box3, BufferAttribute, BufferGeometry, OrthographicCamera, Vector3 } from "three";
 import { describe, expect, it } from "vitest";
-import { CLOSE_MOST, inSight, NEAR_MOST, readSplit, sorted, wanted, wantedClose } from "../src/lib/client/bay-tiles";
+import {
+  CLOSE_MOST,
+  inSight,
+  NEAR_MOST,
+  readSplit,
+  sorted,
+  wanted,
+  wantedBlocks,
+  wantedClose,
+} from "../src/lib/client/bay-tiles";
 import closes from "../brand/bay/tiles/close.json";
 import table from "../brand/bay/tiles/tiles.json";
 import tables from "../brand/bay/tables.json";
@@ -37,6 +46,12 @@ describe("the split", () => {
     expect(seen).toEqual(cut);
   });
 
+  it("has a block for every tile, each in one alone", () => {
+    expect(table.blocks.flatMap(({ tiles }) => tiles).toSorted((a, b) => a - b)).toEqual([...table.tiles.keys()]);
+    for (const { name } of table.blocks)
+      expect(existsSync(new URL(`../brand/bay/tiles/${name}.glb`, import.meta.url)), name).toBe(true);
+  });
+
   it("has a near and a far model for each tile", () => {
     for (const { name } of table.tiles)
       for (const detail of ["near", "far"])
@@ -64,6 +79,39 @@ describe("what to show", () => {
     expect(want[0]).toBe("far");
     expect(want).not.toContain("near");
     expect(want.at(-1)).toBeNull();
+  });
+  describe("from farthest out", () => {
+    const blocks = [{ tiles: [0, 1] }, { tiles: [2, 3] }, { tiles: [4] }];
+    const inView = (i: number) => i < 4;
+    it("has a block for tiles in view, and asks for those that aren't here", () => {
+      const some = wantedBlocks(
+        blocks,
+        inView,
+        () => true,
+        (b) => b === 0,
+        12 / 36000,
+      );
+      expect(some).toEqual({ show: [0], ask: [1] });
+    });
+    it("keeps a block closer in until each of its tiles in view is here, and asks for none", () => {
+      const some = wantedBlocks(
+        blocks,
+        inView,
+        (i) => i !== 3,
+        () => true,
+        6 / 36000,
+      );
+      expect(some).toEqual({ show: [1], ask: [] });
+      expect(
+        wantedBlocks(
+          blocks,
+          inView,
+          () => false,
+          () => false,
+          6 / 36000,
+        ),
+      ).toEqual({ show: [], ask: [] });
+    });
   });
   it("adds the closest quarters only from close by", () => {
     expect(wantedClose(spots, 0.1, 1.3 / 36000)).toEqual([]);
