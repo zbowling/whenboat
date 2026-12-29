@@ -20,9 +20,11 @@ interface Props {
   i18n?: { title?: UiKey; description?: UiKey };
   /** The link preview's picture, 1200 × 630, when it isn't the site's own. */
   image?: string;
+  /** The page fills the window (a map): no footer. */
+  full?: boolean;
 }
 
-const { title, description, noscriptCss = false, i18n, image } = Astro.props;
+const { title, description, noscriptCss = false, i18n, image, full = false } = Astro.props;
 /** `data-i18n` only on a localized page. */
 const k = (key: UiKey) => (i18n ? key : undefined);
 const here = Astro.url.pathname.replace(/\.html$/, "");
@@ -98,20 +100,22 @@ const card = new URL(image ?? "/og-card.png", Astro.site);
     <main id="main" tabindex="-1">
       <slot />
     </main>
-    <footer class="site-foot">
-      <nav aria-label={enText("site.nav")} data-i18n-aria-label={k("site.nav")}>
-        <ul>
-          {nav.map((n) => (
-            <li>
-              <a href={n.href} aria-current={here === n.path ? "page" : undefined} data-i18n={k(n.key)}>
-                {enText(n.key)}
-              </a>
-            </li>
-          ))}
-        </ul>
-      </nav>
-      <slot name="footer-note" />
-      <p data-i18n={k("site.independent")}>{enText("site.independent")}</p>
-    </footer>
+    {!full && (
+      <footer class="site-foot">
+        <nav aria-label={enText("site.nav")} data-i18n-aria-label={k("site.nav")}>
+          <ul>
+            {nav.map((n) => (
+              <li>
+                <a href={n.href} aria-current={here === n.path ? "page" : undefined} data-i18n={k(n.key)}>
+                  {enText(n.key)}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </nav>
+        <slot name="footer-note" />
+        <p data-i18n={k("site.independent")}>{enText("site.independent")}</p>
+      </footer>
+    )}
   </body>
 </html>

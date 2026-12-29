@@ -1,0 +1,57 @@
+---
+// The 3D Bay on its own: the map Live boats draws, always by daylight and with no boats.
+import Base from "../../layouts/Base.astro";
+import { enText } from "../../lib/client/ui-strings";
+import "../../styles/live.css";
+import "../../styles/bay-page.css";
+---
+
+<Base
+  title={enText("map.title")}
+  description={enText("map.description")}
+  i18n={{ title: "map.title", description: "map.description" }}
+  noscriptCss
+  full
+>
+  <script is:inline src="/theme.js" slot="head"></script>
+  <h1 class="vh" data-i18n="map.label">
+    {enText("map.label")}
+  </h1>
+  <noscript>
+    <p class="bay-status">The 3D map needs JavaScript.</p>
+  </noscript>
+  <div class="bay-page" id="bay-page">
+    <div class="live-model" id="bay-map"></div>
+    <p class="bay-status" id="bay-status" role="status" data-needs-js data-i18n="map.loading">
+      {enText("map.loading")}
+    </p>
+    <div class="live-controls">
+      <button
+        type="button"
+        class="live-reset"
+        id="bay-reset"
+        aria-label={enText("live.reset")}
+        data-i18n-aria-label="live.reset"
+        hidden
+      >
+        <svg
+          width="24"
+          height="24"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M3.5 6.2L9 4l6 2.4 5.5-2.2v13.6L15 20l-6-2.4-5.5 2.2Z"></path>
+          <path d="M9 4v13.6M15 6.4V20"></path>
+        </svg>
+      </button>
+    </div>
+  </div>
+  <script>
+    import "../../lib/client/bay-page";
+  </script>
+</Base>

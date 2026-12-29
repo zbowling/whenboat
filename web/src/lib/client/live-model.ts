@@ -21,7 +21,7 @@ import { BayTiles } from "./bay-tiles";
 import { type Berth, clear, FLOATS, moor, pilot, place as beside, type Place, sizeOf } from "./live-berths";
 import { between, boatLength, course, type Fix, GLIDE_MS, glides, PICKED, SAILING } from "./live-motion";
 import { h } from "./dom";
-import { ui } from "./i18n";
+import { ui, type UiKey } from "./i18n";
 import type { BayModel } from "./live-map";
 import type { LiveTerminal, Vessel } from "./live-boats";
 
@@ -91,8 +91,10 @@ export async function createModel(
   sky: () => number | undefined,
   /** The view kept on a boat has gone somewhere else. */
   freed: () => void,
+  /** What the map is called. A `boatless` one doesn't download them. */
+  { label = "live.mapLabel", boatless = false }: { label?: UiKey; boatless?: boolean } = {},
 ): Promise<BayModel> {
-  const canvas = h("canvas", { role: "img", tabindex: "0", "data-i18n-aria-label": "live.mapLabel" });
+  const canvas = h("canvas", { role: "img", tabindex: "0", "data-i18n-aria-label": label });
   const renderer = new WebGLRenderer({ canvas, alpha: true, antialias: true });
   const loader = new GLTFLoader();
   const meshes = new Map<string, Group>();
@@ -113,6 +115,7 @@ export async function createModel(
       Promise.all(
         Object.entries(urls).map(async ([file, url]) => {
           const key = file.slice(file.lastIndexOf("/") + 1, -4);
+          if (boatless && key !== "bay") return;
           meshes.set(key, await loadModel(loader, url));
         }),
       ),
@@ -126,7 +129,7 @@ export async function createModel(
   } finally {
     loading.abort();
   }
-  canvas.setAttribute("aria-label", ui("live.mapLabel"));
+  canvas.setAttribute("aria-label", ui(label));
   const scene = new Scene();
   const camera = new OrthographicCamera(-1, 1, 1, -1, 0.01, 50);
   camera.position.set(0.6, 4, 3.2);

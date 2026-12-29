@@ -11,6 +11,9 @@ shipped alongside.
 
 ### Added
 
+- The 3D map of the Bay has a page of its own at
+  [whenboat.app/map/sf](https://whenboat.app/map/sf): always daylight, no
+  boats, free to move around in. It draws the same map as Live boats.
 - On the web's 3D map, San Francisco's waterfront and Alameda have their real
   buildings, streets, trees and hills, drawn from laser scans, with windows by
   day. They sharpen as you zoom in. City Hall, Grace Cathedral, Ghirardelli
