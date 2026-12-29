@@ -6,7 +6,7 @@ from rasterio.features import rasterize
 from rasterio.transform import Affine
 from scipy import ndimage as nd
 from shapely import wkt
-import buildings, crossings, frame as f, streets
+import buildings, crossings, frame as f, landmarks, streets
 from highways import Highways, number, raised
 from shapes import CROWN, Mesh, blob, glb, paint
 
@@ -58,8 +58,8 @@ class Grid:
 class Region:
     """All of an area's tiles together, for highways that cross them."""
 
-    def __init__(self, cache, area):
-        self.area, self.cache, self.grids = area, cache, {}
+    def __init__(self, cache, area, layers=("ground", "deck")):
+        self.area, self.cache, self.grids, self.layers = area, cache, {}, layers
 
     def pick(self, x, y, read):
         out = np.full(len(x), np.nan)
@@ -72,7 +72,7 @@ class Region:
                     data = np.load(path)
                     g = Grid.__new__(Grid)
                     g.x, g.y = f.bounds(i, j, f.EDGE)[:2]
-                    g.data = {k: data[k] for k in ("ground", "deck")}
+                    g.data = {k: data[k] for k in self.layers}
                     g.level()
                     self.grids[i, j] = g
                 here = (tiles == (i, j)).all(1)
@@ -141,6 +141,9 @@ class Area:
         self.homes = [(metres(q), n) for n, r in enumerate(rows("building", "NOT coalesce(is_underground, false)"))
                       for q in sh.get_parts(wkt.loads(r[0])) if q.geom_type == "Polygon"]
         self.homes = [h for h in self.homes if self.near.contains(h[0].centroid) and not self.keep.contains(h[0].centroid)]
+        self.marks = [k for k in landmarks.load() if k.site.intersects(box)]
+        sites = sh.union_all([k.site for k in self.marks])
+        self.homes = [h for h in self.homes if h[0].intersection(sites).area < .4 * h[0].area]
         self.home_tree = sh.STRtree([q for q, _ in self.homes])
         self.roads, self.high, self.crossings, self.parks, self.piers, self.spans = [], [], [], [], [], []
         for x in json.load(open(f"{data}/osm-{area}.json"))["elements"]:
@@ -320,6 +323,9 @@ def tile(world, high, cache, out, area, i, j):
     for b in found:
         buildings.draw(near_, b)
     high.draw(near_, here, paved)
+    marks = [k for k in world.marks if square.contains(sh.Point(k.x, k.y))]
+    for mark in marks:
+        mark.draw(near_, height, False)
 
     # From afar: low blocks as single masses, and each taller building by itself.
     far = Mesh()
@@ -354,6 +360,8 @@ def tile(world, high, cache, out, area, i, j):
         if b["top"] > 24:
             buildings.draw(far, b, True)
     high.draw(far, here, paved, True)
+    for mark in marks:
+        mark.draw(far, height, True)
 
     # Trees stand where the scan has something tall that is no building.
     side = grid.data["ground"].shape[0]
@@ -368,6 +376,7 @@ def tile(world, high, cache, out, area, i, j):
     row, col = np.nonzero((crown == nd.maximum_filter(crown, 15)) & (crown > 3.4) & (crown < 32))
     x, y = grid.x + (col + .5) * f.CELL, grid.y + (row + .5) * f.CELL
     clear = land.difference(paved.buffer(-3)).difference(tower)
+    clear = clear.difference(sh.union_all([k.site.buffer(1) for k in world.marks]))
     stands = sh.contains_xy(clear, x, y)
     nodes = [{"mesh": 0, "name": "tile"}]
     x, y, tops = x[stands], y[stands], crown[row, col][stands]
