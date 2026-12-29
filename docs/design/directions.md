@@ -72,7 +72,7 @@ distance and the time:
 |---|---|---|---|
 | Glyph | SF Symbol `arrow.triangle.turn.up.right.diamond`, the You line's font (13 pt Helvetica, `relativeTo: .footnote`, capped at AX2 like the line), `ink2` | Material Symbols `directions` (outlined), 16 dp, `ink2`, scaled with font scale like the line (`with(LocalDensity)` from the line's sp), drawn as `WhenBoatIcons.Directions` | the same silhouette as inline SVG, `1em` of the line's 13 px font (scales with text), `currentColor` = `--ink2` |
 | Place | a 44 pt column, 12 pt after the words' column | a 48 dp column, 8 dp after | the flip button's 44 px column, 12 px after; `1em` wide where the flip button moves under the names |
-| Target | the whole line, at least 44 pt tall: up over the space above it and down to the mode row's targets; the line's layout height doesn't change | the whole line, at least 48 dp tall, up over the space above and 6 dp down, to the mode row's targets | the whole line, 44 px tall, up over the space above and 2 px down, to the mode row's targets; hover turns the line `--ink` |
+| Target | the whole line, at least 44 pt tall: up over the space above it and down to the mode row's targets; the line's layout height doesn't change | the whole line, at least 48 dp tall, up over the space above and 6 dp down, to the mode row's targets | the whole line, up to 44 px tall: up over the space above and 2 px down, to the mode row's targets. A row for where the rider leaves from ([arrive-by.md](arrive-by.md)) keeps its own taps above it, which leaves the line 24 px; hover turns the line `--ink` |
 | Wrapping | The line breaks only between its ` · ` parts. The glyph stays level with the first line | same | same |
 | Opacity | 100 % (the line's text is already `ink2`) | same | same |
 

@@ -4,7 +4,15 @@
 import { expect, type Page, test } from "@playwright/test";
 import { detail, headline, next, openBoard } from "./support/board";
 import { twoOperatorCatalog, twoOperatorDay, twoOperatorManifest } from "./support/two-operators";
-import { seedStorage, serveTravelTable, stubGeolocation, TRAVEL_PATH, tripStorage } from "./support/geo";
+import {
+  answerFix,
+  NEAR_GATE,
+  seedStorage,
+  serveTravelTable,
+  stubGeolocation,
+  TRAVEL_PATH,
+  tripStorage,
+} from "./support/geo";
 
 const world = { manifest: twoOperatorManifest(), catalog: twoOperatorCatalog(), day: twoOperatorDay };
 const LINK = "/?from=sf-ferry-building&to=alameda-seaplane";
@@ -444,3 +452,44 @@ test("the pin's point lands on the spot clicked", async ({ page }) => {
     await page.waitForTimeout(700);
   }
 });
+
+for (const { width, text } of [
+  { width: 390, text: 16 },
+  { width: 320, text: 16 },
+  { width: 390, text: 24 },
+])
+  test(`every tap on where they leave from opens its sheet, never directions: ${width} px, ${text} px text`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await stubGeolocation(page, { state: "granted" });
+    await serveTravelTable(page);
+    await seedStorage(page, tripStorage({ on: true, route: ROUTE }));
+    await openBoard(page, { path: LINK });
+    await answerFix(page, NEAR_GATE);
+    await page.evaluate((px) => document.documentElement.style.setProperty("font-size", `${px}px`, "important"), text);
+    await expect(page.locator("#from-end")).toContainText("Where you are now");
+    await expect(page.locator("#you > #directions")).toBeVisible();
+    const hits = await page.evaluate(() => {
+      const grid = (id: string, inset: number) => {
+        const el = document.querySelector(id)!;
+        const box = el.getBoundingClientRect();
+        const found = new Set<string>();
+        for (let y = box.top + inset; y < box.bottom - inset; y += 2)
+          for (let x = box.left + inset; x < box.right - inset; x += 4)
+            found.add(document.elementFromPoint(x, y)?.closest("a, button")?.id ?? "nothing");
+        return [...found];
+      };
+      const link = document.querySelector("#directions")!.getBoundingClientRect();
+      let tall = 0;
+      for (let y = link.top; y < link.bottom + 4; y += 1)
+        if (document.elementFromPoint(link.left + link.width / 2, y)?.closest("a")?.id === "directions") tall += 1;
+      return { name: grid("#from-end-open", 1), clear: grid("#from-end-clear", 10), line: grid("#you", 1), tall };
+    });
+    expect(hits).toMatchObject({ name: ["from-end-open"], clear: ["from-end-clear"], line: ["directions"] });
+    expect(hits.tall).toBeGreaterThanOrEqual(23);
+    // Low on the name, where the two meet.
+    const name = (await page.locator("#from-end-open").boundingBox())!;
+    await page.mouse.click(name.x + 20, name.y + name.height - 4);
+    await expect(from(page)).toBeVisible();
+  });
