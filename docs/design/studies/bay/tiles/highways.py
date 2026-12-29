@@ -84,6 +84,10 @@ class Highways:
             base = nd.gaussian_filter1d(w["base"], 3, mode="nearest") if len(w["at"]) > 8 else w["base"]
             w["low"] = f.stand(*w["at"].T, w["ground"], w["base"])
             w["high"] = np.maximum(f.stand(*w["at"].T, base) + (w["z"] - base) * f.TALL / f.SCALE, w["low"])
+            # Hills and what is dug into them are drawn steeper than decks rise, so a deck that ends on the ground is brought to it.
+            off = [(w["low"][i] + rise * f.TALL / f.SCALE - w["high"][i]) * np.clip((4 - rise) / 3, 0, 1)
+                   for i in (0, -1) for rise in (w["z"][i] - w["ground"][i],)]
+            w["high"] = np.maximum(w["high"] + np.linspace(*off, len(w["high"])), w["low"])
             w["area"] = w["line"].buffer(w["wide"] / 2, cap_style="flat")
         self.shore, far = (np.array(p) * f.SCALE for p in (f.SHORE, f.BRIDGE[0]))
         self.long = np.linalg.norm(far - self.shore)
