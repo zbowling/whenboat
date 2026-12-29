@@ -33,7 +33,8 @@ function pinMark(label: string): HTMLElement {
   el.className = "pin-mark";
   el.setAttribute("aria-label", label);
   el.innerHTML =
-    '<svg width="40" height="42" viewBox="0 0 40 42" aria-hidden="true"><path d="M20 39C20 39 33 25 33 15a13 13 0 1 0-26 0C7 25 20 39 20 39Z"></path><circle cx="20" cy="15" r="5"></circle></svg>';
+    // The outline's lower corner is the pin's point, on the box's lower edge: the marker stands on it.
+    '<svg width="40" height="41" viewBox="0 0 40 41" aria-hidden="true"><path d="M20 39C20 39 33 25 33 15a13 13 0 1 0-26 0C7 25 20 39 20 39Z"></path><circle cx="20" cy="15" r="5"></circle></svg>';
   return el;
 }
 
