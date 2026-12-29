@@ -7,11 +7,15 @@ the tile in two bytes, the layer, a spare byte, and x and z of three corners."""
 import json, math, struct, sys
 from pathlib import Path
 import mapbox_earcut, numpy as np, shapely as sh
+from scipy.sparse import coo_matrix
+from scipy.sparse.csgraph import connected_components
 import crossings, frame
 
 NONE, CUT = 65534, 65535
 # The water is at 0, and stays.
 WATER = .00004
+# A ship is no longer than this, and a building or a boat is shorter than THING: one tile replaces it whole, or none does.
+SHIP, THING = .009, .004
 
 
 def layers(path):
@@ -34,17 +38,44 @@ def layers(path):
             yield node["name"], read(p["attributes"]["POSITION"]).astype("f8")[read(p["indices"]).ravel()].reshape(-1, 3, 3)
 
 
-def afloat(tri, ashore):
-    """Whether each triangle is part of a boat, a marina's dock or a pier that mostly lies off the new shore."""
+def pieces_of(tri):
+    """The connected piece each triangle is in, and each piece's box: its lowest and highest corner."""
     thing = crossings.parts(tri)
-    foot, top = np.full(thing.max() + 1, 9.), np.zeros(thing.max() + 1)
-    np.minimum.at(foot, thing, tri[..., 1].min(1))
-    np.maximum.at(top, thing, tri[..., 1].max(1))
-    # Hulls and docks stand in the water. Masts, cabins and the decks of piers start just above it, lower than any bank.
-    wet = (foot > -.0005) & (foot < .00002) & (top < .00016) | (foot > .0001) & (foot < .00014)
-    middle = tri.mean(1)
-    dry = sh.contains_xy(ashore, middle[:, 0], -middle[:, 2])
-    return (wet & (np.bincount(thing, dry) < .5 * np.bincount(thing)))[thing]
+    low = np.full((thing.max() + 1, 3), 9.)
+    high = -low
+    np.minimum.at(low, thing, tri.min(1))
+    np.maximum.at(high, thing, tri.max(1))
+    return thing, low, high
+
+
+def standing(found, models, ashore):
+    """For each layer, whether each triangle is part of a thing that stays whole: a ship, a boat, a marina's dock or a pier
+    that mostly lies off the new shore, with all that stands on it, or a port crane."""
+    sizes = [len(low) for _, low, _ in found]
+    low, high = (np.concatenate([k[n] for k in found]) for n in (1, 2))
+    # The ground, long roads and the bridges that tiles draw are no such thing.
+    small = (high - low)[:, [0, 2]].max(1) < SHIP
+    foot, top, middle = low[:, 1], high[:, 1], (low + high) / 2
+    spans = sh.union_all([sh.LineString(b["ends"]).buffer(.0022) for b in frame.CROSSINGS.values()])
+    small &= ~sh.contains_xy(spans, middle[:, 0], -middle[:, 2])
+    off = np.concatenate([np.bincount(t, sh.contains_xy(ashore, *m)) < .5 * np.bincount(t) for t, m in
+                          ((t, (tri.mean(1)[:, 0], -tri.mean(1)[:, 2])) for (t, _, _), tri in zip(found, models))])
+    # Hulls and docks stand in the water, and floats and the decks of piers just above it, lower than any bank.
+    seed = small & off & (foot > -.0005) & ((foot < .00002) | (foot < .00014) & (top < .0003))
+    berths = sh.union_all([sh.Point(q) for q in frame.CRANES] + [sh.LineString(q) for *q, _ in frame.QUAYS])
+    beside = sh.distance(berths, sh.points(middle[:, 0], -middle[:, 2])) < 100 / frame.SCALE
+    tall = small & beside & (top > .003)
+    out = np.zeros(len(low), bool)
+    for start, able in ((seed, small & off), (tall, small & beside & (top > .0006))):
+        # All that touches it, one piece on another.
+        some = np.flatnonzero(able | start)
+        gap = .00003
+        tree = sh.STRtree(sh.box(low[some, 0] - gap, low[some, 2] - gap, high[some, 0] + gap, high[some, 2] + gap))
+        a, b = tree.query(tree.geometries, "intersects")
+        touch = (low[some[a], 1] < high[some[b], 1] + gap) & (low[some[b], 1] < high[some[a], 1] + gap)
+        group = connected_components(coo_matrix((np.ones(touch.sum()), (a[touch], b[touch])), (len(some),) * 2), False)[1]
+        out[some[np.bincount(group, start[some])[group] > 0]] = True
+    return [k[t] for k, (t, _, _) in zip(np.split(out, np.cumsum(sizes)[:-1]), found)]
 
 
 def island(tri):
@@ -82,7 +113,11 @@ def main(model, folder, out):
     bridge = sh.LineString(frame.BRIDGE).buffer(frame.BRIDGE_HALF + .0004, cap_style="flat")
     over = [a.difference(bridge) if a.intersects(bridge) else a for a in areas]
     body, extra, order = b"", [], []
-    for number, (name, tri) in enumerate(layers(model)):
+    every = list(layers(model))
+    found = [pieces_of(tri) for _, tri in every]
+    solid = [n for n, (name, _) in enumerate(every) if name != "trees"]
+    stays = dict(zip(solid, standing([found[n] for n in solid], [every[n][1] for n in solid], ashore)))
+    for number, (name, tri) in enumerate(every):
         plan = np.stack([tri[..., 0], -tri[..., 2]], -1)
         owner = np.full(len(tri), NONE, "<u2")
         raised = tri[..., 1].max(1) > WATER
@@ -96,7 +131,7 @@ def main(model, folder, out):
                         owner[chosen] = n
                         raised &= ~chosen
         if name != "trees":
-            raised &= ~afloat(tri, ashore)
+            raised &= ~stays[number]
             for x, y, turn in frame.SHIPS:
                 away = (plan - (x, y)) @ [[math.cos(turn), -math.sin(turn)], [math.sin(turn), math.cos(turn)]]
                 raised &= ~(abs(away) < frame.SHIP).all((1, 2))
@@ -141,6 +176,17 @@ def main(model, folder, out):
             owner[k] = CUT
             for n, p in made + [(NONE, p) for p in pieces(left)]:
                 extra.append(struct.pack("<IHBx6f", k, n, number, *np.column_stack([p[:, 0], -p[:, 1]]).ravel()))
+        # A small thing goes whole to the tile its middle is in, or stays whole.
+        thing, first, last = found[number]
+        whole = ((last - first)[:, [0, 2]].max(1) < THING) & (np.bincount(thing, owner != NONE) > 0)
+        whole &= np.bincount(thing, ~raised & (tri[..., 1].max(1) > WATER)) == 0
+        spot = (first + last) / 2
+        holder = np.full(len(whole), NONE, "<u2")
+        for n, area in enumerate(areas):
+            holder[whole & sh.contains_xy(area, spot[:, 0], -spot[:, 2])] = n
+        chosen = whole[thing]
+        owner[chosen] = holder[thing[chosen]]
+        extra = [e for e in extra if e[6] != number or not chosen[struct.unpack_from("<I", e)[0]]]
         order.append([name, len(tri)])
         body += owner.tobytes()
         print(name, len(tri), "triangles,", int((owner < NONE).sum()), "replaced,", int((owner == CUT).sum()), "cut")
