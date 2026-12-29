@@ -199,8 +199,8 @@ async function open(host: HTMLElement, reset: HTMLButtonElement, failed: () => v
   controls.fallbackPlane.constant = 0;
   let held = false;
   let still = 0;
-  /** A move under way: where from, where to, and since when. */
-  let move: { from: Vector3; to: Vector3; turn: [Quaternion, Quaternion]; start: number } | null = null;
+  /** A move under way: where from, where to, what it looks at there, and since when. */
+  let move: { from: Vector3; to: Vector3; aim: Vector3; turn: [Quaternion, Quaternion]; start: number } | null = null;
   controls.addEventListener("start", () => {
     held = true;
     move = null;
@@ -264,11 +264,12 @@ async function open(host: HTMLElement, reset: HTMLButtonElement, failed: () => v
   }
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   /** Moves the camera there, over a moment unless the visitor asked for less motion. */
-  function go(eye: Vector3, turn: Quaternion, start = performance.now()) {
+  function go(eye: Vector3, aim: Vector3, turn: Quaternion, start = performance.now()) {
     controls.resetState();
     move = {
       from: camera.position.clone(),
       to: eye,
+      aim,
       turn: [camera.quaternion.clone(), turn],
       start: reduced.matches ? -Infinity : start,
     };
@@ -295,11 +296,11 @@ async function open(host: HTMLElement, reset: HTMLButtonElement, failed: () => v
   function zoomBy(factor: number) {
     const eye = move?.to ?? camera.position.clone();
     const turn = move?.turn[1] ?? camera.quaternion.clone();
-    const to = middle();
+    const to = move?.aim ?? middle();
     if (!to) return;
     const away = eye.clone().sub(to);
     const long = MathUtils.clamp(away.length() / factor, CLOSEST, FARTHEST);
-    go(to.clone().addScaledVector(away.normalize(), long), turn);
+    go(to.clone().addScaledVector(away.normalize(), long), to, turn);
   }
   const button = (key: "live.zoomIn" | "live.zoomOut", text: string, factor: number) => {
     const b = h("button", { type: "button", "aria-label": ui(key), "data-i18n-aria-label": key }, text);
@@ -380,7 +381,7 @@ async function open(host: HTMLElement, reset: HTMLButtonElement, failed: () => v
   }
   reset.onclick = () => {
     const { eye, to } = home();
-    go(eye, toward(eye, to));
+    go(eye, to, toward(eye, to));
   };
   new MutationObserver(() => {
     places = named(ground);
