@@ -6,7 +6,7 @@ from rasterio.features import rasterize
 from rasterio.transform import Affine
 from scipy import ndimage as nd
 from shapely import wkt
-import buildings, crossings, frame as f
+import buildings, crossings, frame as f, streets
 from highways import Highways, number, raised
 from shapes import CROWN, Mesh, blob, glb, paint
 
@@ -18,6 +18,7 @@ WIDE = dict(motorway=15, trunk=15, primary=15, secondary=13, tertiary=11, reside
 SEA = "class in ('ocean', 'bay', 'river', 'dock')"
 LAKES = "class in ('lagoon', 'lake', 'pond', 'basin', 'reservoir', 'water')"
 LAKE = 700  # square metres
+TRUNK = "7a5f4a"
 TREES = ["6fa05f", "5d9157", "82ad66", "4f8453"]
 
 
@@ -164,14 +165,28 @@ class Area:
                 wide = max(WIDE[kind], lanes * 3.2 + parked) if lanes else WIDE[kind]
                 if t.get("bridge", "no") != "no" and t.get("name") not in f.CROSSINGS:
                     self.spans.append(line.buffer(WIDE[kind] / 2, cap_style="flat"))
-                self.roads.append((line, min(wide, 9) if t.get("oneway") == "yes" and not lanes else wide, kind, t.get("oneway") == "yes"))
+                self.roads.append((line, min(wide, 9) if t.get("oneway") == "yes" and not lanes else wide, kind,
+                                   t.get("oneway") == "yes", t.get("name", "")))
             elif t.get("footway") == "crossing":
                 self.crossings.append(line)
             elif closed and ("leisure" in t or t.get("landuse")) and t.get("leisure") not in ("marina", "swimming_pool", "fitness_station"):
                 self.parks.append(sh.make_valid(sh.Polygon(p)))
+        self.roads = streets.even(self.roads)
+        self.road_tree = sh.STRtree([r[0] for r in self.roads])
         # Piers on the far side of the water stay with their shore.
         ours = self.land.buffer(8)
         self.piers = [q for q in sh.get_parts(sh.union_all(self.piers)) if q.intersects(ours)]
+
+    def street(self, q):
+        """The direction of the street a house stands on, in radians."""
+        at = q.centroid
+        near = [k for k in self.road_tree.query(at.buffer(45)) if self.roads[k][2] != "service"]
+        if not near:
+            return None
+        line = min((self.roads[k][0] for k in near), key=at.distance)
+        t = line.project(at)
+        a, b = line.interpolate(max(0, t - 6)), line.interpolate(min(line.length, t + 6))
+        return math.atan2(b.y - a.y, b.x - a.x)
 
 
 def tile(world, high, cache, out, area, i, j):
@@ -193,7 +208,7 @@ def tile(world, high, cache, out, area, i, j):
         return f.stand(x, y, grid.ground(x, y), grid.base(x, y))
     homes = [world.homes[k] for k in world.home_tree.query(square)]
     homes = [h for h in homes if square.contains(h[0].centroid)]
-    found = [b for b in (buildings.build(q, n, grid) for q, n in homes) if b]
+    found = [b for b in (buildings.build(q, n, grid, world.street(q)) for q, n in homes) if b]
     ashore = world.land.union(piers).buffer(4)
     sh.prepare(ashore)
     # The bridge is wider than the real one, and takes the place of the towers beside its approach.
@@ -308,10 +323,10 @@ def tile(world, high, cache, out, area, i, j):
 
     # From afar: low blocks as single masses, and each taller building by itself.
     far = Mesh()
-    streets = asphalt.simplify(1.5)
+    lanes = asphalt.simplify(1.5)
     far_land = land.difference(ramps)
-    for shape, color in ((streets, STREET), (park.simplify(2).difference(streets).difference(ramps), PARK),
-                         (far_land.difference(streets).difference(park.simplify(2)), GROUND)):
+    for shape, color in ((lanes, STREET), (park.simplify(2).difference(lanes).difference(ramps), PARK),
+                         (far_land.difference(lanes).difference(park.simplify(2)), GROUND)):
         drape(far, shape, color, 60)
     under(far)
     shore(far, 3)
@@ -367,7 +382,9 @@ def tile(world, high, cache, out, area, i, j):
     crowns = []
     for n, color in enumerate(TREES):
         p, normal, index = blob(n)
-        crowns.append((p, normal, np.tile(np.array(paint(color), "f4"), (len(p), 1)), index))
+        tint = np.tile(np.array(paint(color), "f4"), (len(p), 1))
+        tint[-8:] = paint(TRUNK)
+        crowns.append((p, normal, tint, index))
     used = sorted({n["mesh"] for n in nodes[1:]})
     for n in nodes[1:]:
         n["mesh"] = 1 + used.index(n["mesh"])
@@ -386,7 +403,8 @@ def tile(world, high, cache, out, area, i, j):
              if q.geom_type == "Polygon"]
     middle = [origin[0] / f.SCALE, -origin[1] / f.SCALE]
     (out / f"{name}.json").write_text(json.dumps(dict(name=name, at=middle, tall=max([b["top"] for b in found] or [0]) * k, cut=rings, land=solid)))
-    print(name, len(homes), "outlines", len(found), "built", sum(b["kind"] != "flat" for b in found), "pitched", len(nodes) - 1, "trees",
+    print(name, len(homes), "outlines", len(found), "built", sum(b["kind"] != "flat" for b in found), "pitched",
+          sum(b.get("even", False) for b in found), "squared", len(nodes) - 1, "trees",
           sum(map(len, near_.p)) // 3, "near", sum(map(len, far.p)) // 3, "far triangles", flush=True)
 
 

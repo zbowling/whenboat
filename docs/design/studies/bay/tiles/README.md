@@ -37,7 +37,8 @@ python3 docs/design/studies/bay/tiles/split.py web/brand/bay/bay.glb WORK/out we
 |---|---|
 | `frame.py` | The areas, the tile grid, the way from degrees to the table, and `KEEP` |
 | `maps.py`, `fetch.py` | Download the maps, and one tile's scan and photo |
-| `buildings.py` | One building: its outline straightened, its roof flat, stepped or pitched, its paint |
+| `buildings.py` | One building: its outline straightened, its roof flat, stepped or pitched, its paint. Homes become rectangles in line with their street |
+| `streets.py` | Joins the mapped pieces of each street, straightens them and gives them one width |
 | `highways.py` | Raised roads, on the deck heights of the scan, and I-80's join to the Bay Bridge |
 | `crossings.py` | The Park Street, Fruitvale and Bay Farm bridges of `bay.glb`, at the real road's width, height and bends |
 | `shapes.py` | Meshes, paint and the GLB writer |
@@ -58,6 +59,14 @@ under 8 m is level, but for banks and ramps less than 100 m wide, which lead up 
 Lagoons and ponds are holes down to the sea, so those on a hill are left out.
 `BRIDGE` is where I-80 meets the map's Bay Bridge, which is wider than the real one. Towers that would
 stand in the widened road are left out.
+
+## What gets evened out
+
+- **Homes** (under 520 m² and 16 m): the outline becomes up to four rectangles with even roofs, and turns to its
+  street when it is within 6 degrees of it. An outline that would change by more than 14% of its area, or that has
+  too many slanted sides, stays as mapped.
+- **Streets**: pieces with one name join into one line, which may move 1.8 m to be straight. Its width is the one
+  most of its length has. Bends are rounded.
 
 ## On the web
 

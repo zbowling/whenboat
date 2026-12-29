@@ -13,6 +13,15 @@ http = requests.Session()
 http.mount("https://", requests.adapters.HTTPAdapter(pool_maxsize=32, max_retries=6))
 
 
+def aerial(w, s, e, n, side):
+    """The aerial photo of a box in degrees, `side` pixels square, its first row in the south."""
+    # The server widens the box to fit the picture unless a pixel covers as many degrees both ways.
+    tall = round(side * (n - s) / (e - w))
+    found = requests.get(PHOTO, params=dict(bbox=f"{w},{s},{e},{n}", bboxSR=4326, imageSR=4326, size=f"{side},{tall}",
+                                            format="jpg", f="image"), timeout=90)
+    return np.asarray(Image.open(io.BytesIO(found.content)).convert("RGB").resize((side, side), Image.LANCZOS))[::-1]
+
+
 def nodes(scan, box, pool):
     x0, y0, x1, y1 = box
     info = http.get(BUCKET + scan + "/ept.json").json()
@@ -80,10 +89,8 @@ def read(cache, area, i, j):
     level = fill(np.where(known, total / np.maximum(count, 1), 0), known) if known.any() else np.zeros((side, side))
     level = nd.gaussian_filter(nd.median_filter(level[::2, ::2], 5), 2).repeat(2, 0).repeat(2, 1)[:side, :side]
     solid, high, deck = top(fine & last), top(fine), top(kind == 17)
-    image = requests.get(PHOTO, params=dict(bbox=f"{w},{s},{e},{n}", bboxSR=4326, imageSR=4326,
-                                           size=f"{side//2},{side//2}", format="jpg", f="image"), timeout=90)
     try:
-        photo = np.asarray(Image.open(io.BytesIO(image.content)).convert("RGB"))[::-1]
+        photo = aerial(w, s, e, n, side // 2)
     except Exception:
         warnings.warn(f"No photo of {area} {i} {j}")
         photo = np.full((side//2, side//2, 3), 150, "u1")

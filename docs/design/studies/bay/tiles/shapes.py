@@ -91,7 +91,7 @@ def blob(seed):
             a = 2 * math.pi * (k + rng.uniform(-.2, .2)) / around
             q = r * rng.uniform(.85, 1.12)
             p.append((q * math.cos(a), h + rng.uniform(-.04, .04), q * math.sin(a)))
-    p.append((0, .2, 0))
+    p.append((0, .22, 0))
     end = len(p) - 1
     for k in range(around):
         m = (k + 1) % around
@@ -103,6 +103,14 @@ def blob(seed):
     n = p - (0, .5, 0)
     n[:, 1] *= .9
     n /= np.linalg.norm(n, axis=1)[:, None]
+    # The trunk, four sides that reach a little into the ground.
+    foot, n = len(p), list(n)
+    trunk = [(r * math.cos(a), h, r * math.sin(a)) for h, r in ((-.06, .075), (.36, .055)) for a in np.arange(4) * math.pi / 2]
+    p = np.concatenate([p, trunk])
+    n = np.concatenate([n, [(q[0] / math.hypot(q[0], q[2]), 0, q[2] / math.hypot(q[0], q[2])) for q in trunk]])
+    for k in range(4):
+        a, b = foot + k, foot + (k + 1) % 4
+        idx += [(a, b + 4, b), (a, a + 4, b + 4)]
     return (p * CROWN).astype("f4"), n.astype("f4"), np.array(idx, "u4").ravel()
 
 

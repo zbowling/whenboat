@@ -59,13 +59,118 @@ def square(q, least=.8):
     return sh.union_all(parts)
 
 
-def build(outline, seed, grid):
+def upright(q, least=1.7):
+    """The outline with every side along one of the two axes, and none shorter than `least`. None when it isn't that shape."""
+    p = np.asarray(q.exterior.simplify(.6).coords)[:-1]
+    d = np.roll(p, -1, 0) - p
+    size = np.hypot(*d.T)
+    slant = np.minimum(abs(d[:, 0]), abs(d[:, 1])) / np.maximum(size, 1e-9)
+    if size[slant > .35].sum() > .22 * size.sum():
+        return None
+    # Each side: whether it runs along x, where it stands, and its length.
+    sides = [[abs(e[0]) > abs(e[1]), (a + e / 2)[int(abs(e[0]) > abs(e[1]))], n] for a, e, n in zip(p, d, size)]
+
+    def join():
+        k = 0
+        while len(sides) > 4 and k < len(sides):
+            a, b = sides[k], sides[(k + 1) % len(sides)]
+            if a[0] == b[0]:
+                a[1], a[2] = (a[1] * a[2] + b[1] * b[2]) / (a[2] + b[2]), a[2] + b[2]
+                sides.pop((k + 1) % len(sides))
+                k = 0
+            else:
+                k += 1
+    join()
+    while True:
+        if len(sides) < 4 or len(sides) % 2:
+            return None
+        for k, s in enumerate(sides):
+            s[2] = abs(sides[(k + 1) % len(sides)][1] - sides[k - 1][1])
+        k = min(range(len(sides)), key=lambda k: sides[k][2])
+        if len(sides) == 4 or sides[k][2] >= least:
+            break
+        sides.pop(k)
+        join()
+    ring = []
+    for a, b in zip(sides, sides[1:] + sides[:1]):
+        ring.append((b[1], a[1]) if a[0] else (a[1], b[1]))
+    out = sh.Polygon(ring)
+    if not out.is_valid or out.is_empty:
+        return None
+    return out if out.intersection(q).area > .86 * out.union(q).area else None
+
+
+def rooms(q):
+    """An upright outline as its largest rectangle and what is left beside it, largest first."""
+    out = []
+    while not q.is_empty and len(out) < 4:
+        x, y = (np.unique(np.round(np.concatenate([np.asarray(g.exterior.coords)[:, k] for g in sh.get_parts(q)]), 3)) for k in (0, 1))
+        best = max((sh.box(a, c, b, d) for i, a in enumerate(x) for b in x[i+1:] for j, c in enumerate(y) for d in y[j+1:]),
+                   key=lambda r: r.area if q.buffer(.02).contains(r) else 0)
+        if not q.buffer(.02).contains(best) or best.area < 5:
+            break
+        out.append(best.bounds)
+        q = q.difference(best.buffer(.01, join_style="mitre")).buffer(0)
+        q = sh.union_all([g for g in sh.get_parts(q) if g.geom_type == "Polygon" and g.area > 3])
+    return out
+
+
+def home(own, x, y, h, mask, color, back, b):
+    """A house: rectangles with even roofs, all pitched or all flat. None when its outline is no such shape."""
+    shape = upright(own)
+    if shape is None or len(shape.exterior.coords) > 13:
+        return None
+    v = h[mask]
+    # How much higher the middle is than the sides says whether the roof is pitched.
+    deep = nd.distance_transform_edt(mask)
+    inner, outer = deep > .6 * deep.max(), mask & (deep < .3 * deep.max())
+    low, high = np.median(h[outer]) if outer.any() else np.median(v), np.percentile(h[inner], 75)
+    boxes = rooms(shape)
+    if not boxes:
+        return None
+    paint, parts = roof(color[mask]), []
+    rise = float(np.clip((high - low) * 1.35, 0, 4))
+    if rise > .95:
+        eaves = float(max(2.5, low - .15 * rise))
+        for k, (x0, y0, x1, y1) in enumerate(boxes):
+            half = min(x1 - x0, y1 - y0) / 2
+            main = min(boxes[0][2] - boxes[0][0], boxes[0][3] - boxes[0][1]) / 2
+            parts.append(dict(box=(x0, y0, x1, y1), eaves=eaves, rise=min(rise, 1.0 * main) * min(1, half / main),
+                              kind="y" if x1 - x0 >= y1 - y0 else "x"))
+        return dict(b, kind="home", parts=parts, roof=paint, top=eaves + parts[0]["rise"], outline=back(shape))
+    tops = []
+    for x0, y0, x1, y1 in boxes:
+        inside = mask & (x > x0) & (x < x1) & (y > y0) & (y < y1)
+        tops.append(float(np.median(h[inside])) if inside.sum() > 12 else float(np.median(v)))
+    # Rooms less than most of a floor apart are level.
+    tops = [tops[0] if abs(t - tops[0]) < 1.8 else t for t in tops]
+    if min(tops) < 2.2:
+        tops = [max(t, 2.6) for t in tops]
+    flat = [(back(sh.box(*r)), 0., t, paint) for r, t in zip(boxes, tops)]
+    if len(set(tops)) == 1:
+        flat = [(back(shape), 0., tops[0], paint)]
+    # One upper floor, set back, when a good part of the house is that much higher.
+    over = nd.binary_opening((h > max(tops) + 2) & mask, np.ones((5, 5)))
+    if over.sum() > .18 * mask.sum():
+        r = sh.box(np.percentile(x[over], 3), np.percentile(y[over], 3), np.percentile(x[over], 97), np.percentile(y[over], 97))
+        r = r.intersection(shape)
+        if r.geom_type == "Polygon" and over.sum() * abs(x[0, 1] - x[0, 0]) ** 2 > .6 * r.area:
+            flat.append((back(r), max(tops), float(np.median(h[over])), paint))
+    return dict(b, kind="flat", parts=flat, top=max(p[2] for p in flat), outline=back(shape))
+
+
+def build(outline, seed, grid, street=None):
+    """`street` is the direction of the nearest street, which a house within a few degrees of it lines up with."""
     outline = outline.simplify(.35)
     if outline.geom_type != "Polygon" or outline.area < 22:
         return None
     ring = np.asarray(outline.exterior.coords)[:, :2]
     d = np.diff(ring, axis=0)
     turn = np.angle((np.hypot(*d.T) * np.exp(4j * np.arctan2(d[:, 1], d[:, 0]))).sum()) / 4
+    if street is not None:
+        off = (turn - street + math.pi / 4) % (math.pi / 2) - math.pi / 4
+        if abs(off) < math.radians(6):
+            turn -= off
     o = outline.centroid
     own = affinity.rotate(outline, -turn, origin=o, use_radians=True)
     x0, y0, x1, y1 = own.bounds
@@ -90,6 +195,10 @@ def build(outline, seed, grid):
     def back(q):
         return affinity.rotate(q, turn, origin=o, use_radians=True)
     b = dict(base=base, seed=seed, outline=outline, turn=turn, middle=(o.x, o.y))
+    if outline.area < 520 and top < 16:
+        made = home(own, x, y, h, mask, color, back, b)
+        if made:
+            return dict(made, even=True)
     if outline.area < 700 and top < 18:
         half = np.percentile(v, 50)
         clipped = np.clip(v, half - 6, half + 6)
@@ -150,6 +259,14 @@ def draw(m, b, plain=False):
     def z(h):
         return foot + h * f.TALL / f.SCALE
     side = wall(b)
+    if b["kind"] == "home":
+        if plain:
+            m.walls(b["outline"], z(-1.5), z(b["top"] - .4), side)
+            m.flat(b["outline"], z(b["top"] - .4), b["roof"])
+            return
+        for p in b["parts"]:
+            pitched(m, dict(b, **p), z, side)
+        return
     if b["kind"] == "flat":
         parts = b["parts"]
         if plain:
@@ -166,6 +283,10 @@ def draw(m, b, plain=False):
         m.walls(b["outline"].simplify(2), z(-1.5), z(b["eaves"] + b["rise"] / 2), side)
         m.flat(b["outline"].simplify(2), z(b["eaves"] + b["rise"] / 2), b["roof"])
         return
+    pitched(m, b, z, side)
+
+
+def pitched(m, b, z, side):
     x0, y0, x1, y1 = b["box"]
     ox, oy = b["middle"]
     c, s = math.cos(b["turn"]), math.sin(b["turn"])
