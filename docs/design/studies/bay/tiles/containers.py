@@ -42,4 +42,7 @@ def stacks(grid, zone, built):
             high = max(1, round(float(np.median(tall[row[some] + where[0].start, col[some] + where[1].start])) / BOX)) * BOX
             corners = [(q * c - r * s, q * s + r * c) for q, r in ((west, south), (east, south), (east, north), (west, north))]
             middle = np.mean(corners, 0)
+            red, green, blue = grid.color(x[some], y[some]).mean(0)
+            if 2 * green - red - blue > .06 and red + green + blue < 1.2:
+                continue  # trees beside the tracks
             yield sh.Polygon(corners), high, PAINT[int(abs(middle[0] * 7 + middle[1] * 13)) % len(PAINT)]

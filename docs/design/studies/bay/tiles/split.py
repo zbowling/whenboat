@@ -18,6 +18,8 @@ WATER = .00004
 SHIP, THING = .009, .004
 # A marina's floats are one piece, however long, with a top no higher than this.
 FLOATS = .0001
+# The paint of the roads and bridges, as bay.glb has it.
+ROADS = (39572, 42690, 43606), (59287, 59840, 57646), (55500, 57646, 57105), (24990, 29542, 32567), (32567, 39138, 41337)
 
 
 def layers(path):
@@ -38,6 +40,24 @@ def layers(path):
             assert len(primitives) == 1 and not {"matrix", "translation", "rotation", "scale"} & node.keys()
             p = primitives[0]
             yield node["name"], read(p["attributes"]["POSITION"]).astype("f8")[read(p["indices"]).ravel()].reshape(-1, 3, 3)
+
+
+def paved(path, name):
+    """Which triangles of a layer are painted like a road."""
+    data = path.read_bytes()
+    size = struct.unpack_from("<I", data, 12)[0]
+    doc = json.loads(data[20:20+size])
+    p = next(doc["meshes"][n["mesh"]]["primitives"][0] for n in doc["nodes"] if n["name"] == name)
+    color, index = (doc["accessors"][k] for k in (p["attributes"]["COLOR_0"], p["indices"]))
+    assert color["componentType"] == 5123
+    view, other = (doc["bufferViews"][a["bufferView"]] for a in (color, index))
+    wide = 4 if color["type"] == "VEC4" else 3
+    step = view.get("byteStride", 2 * wide)
+    raw = np.frombuffer(data, "u1", color["count"] * step, 28 + size + view.get("byteOffset", 0) + color.get("byteOffset", 0))
+    first = np.frombuffer(data, {5125: "u4", 5123: "u2"}[index["componentType"]], index["count"],
+                          28 + size + other.get("byteOffset", 0) + index.get("byteOffset", 0))[::3]
+    found = raw.reshape(-1, step)[:, :6].copy().view("u2")[first].astype(int)
+    return (abs(found[:, None] - np.array(ROADS)) < 40).all(2).any(1)
 
 
 def pieces_of(tri):
@@ -116,12 +136,13 @@ def pieces(q):
 def main(model, folder, out):
     tiles = [json.loads(p.read_text()) for p in sorted(folder.glob("*.json"))]
     assert len(tiles) < NONE
-    areas = []
-    for t in tiles:
+
+    def region(rings):
         a = sh.Polygon()
-        for ring in t["cut"]:
+        for ring in rings:
             a = a.symmetric_difference(sh.Polygon(ring))
-        areas.append(a)
+        return a
+    areas, roads = ([region(t.get(k, [])) for t in tiles] for k in ("cut", "roads"))
     ashore = sh.union_all([sh.MultiPolygon([sh.Polygon(r) for r in t["land"]]).buffer(0) for t in tiles])
     sh.prepare(ashore)
     # The bridge hangs over the new ground.
@@ -159,17 +180,30 @@ def main(model, folder, out):
             raised &= ~twice[number]
         if name == "bay":
             raised &= ~frame.on_hill(*(plan.mean(1) * frame.SCALE).T) | island(tri)
+        # The old roads and bridges, wherever they are, but not the ground.
+        road = paved(model, name) & ~twice[number] & (tri[..., 1].max(1) > WATER) if name in ("bay", "blocks") else np.zeros(len(tri), bool)
+        if name == crossings.LAYER:
+            road &= owner == NONE
+        if name == "bay":
+            thing = found[number][0]
+            size = np.bincount(thing, sh.area(sh.polygons(np.concatenate([plan, plan[:, :1]], 1))))
+            road &= (size[thing] < 1e-4) & ~frame.on_hill(*(plan.mean(1) * frame.SCALE).T)
         hangs = (tri[..., 1].max(1) > .0011) & (name == "bay")
         if name == "bay":
             hangs &= ~island(tri)
         low, high = plan.min(1), plan.max(1)
         cut = {}
-        for n, area, high_up in [(n, a, None) for n, a in enumerate(areas) if a is over[n]] + [
-                (n, a, h) for n in range(len(areas)) if areas[n] is not over[n] for a, h in ((areas[n], False), (over[n], True))]:
+        jobs = [(n, a, raised) for n, a in enumerate(areas) if a is over[n]] + [
+            (n, a, raised & (hangs == h)) for n in range(len(areas)) if areas[n] is not over[n] for a, h in ((areas[n], False), (over[n], True))]
+        # Where a tile takes old roads from further away, they are cut there and not at its own edge.
+        far = [(n, a) for n, a in enumerate(roads) if not a.is_empty]
+        jobs = [(n, a, some & ~road if not roads[n].is_empty else some) for n, a, some in jobs]
+        jobs += [(n, a.union(over[n]), raised & road) for n, a in far] + [(n, a, road & ~raised) for n, a in far]
+        for n, area, some in jobs:
             if area.is_empty:
                 continue
             x0, y0, x1, y1 = area.bounds
-            near = np.flatnonzero((raised if high_up is None else raised & (hangs == high_up)) & (high[:, 0] > x0) & (low[:, 0] < x1) & (high[:, 1] > y0) & (low[:, 1] < y1))
+            near = np.flatnonzero(some & (high[:, 0] > x0) & (low[:, 0] < x1) & (high[:, 1] > y0) & (low[:, 1] < y1))
             sh.prepare(area)
             corners = sh.contains_xy(area, plan[near].reshape(-1, 2)).reshape(-1, 3)
             shape = sh.polygons(np.concatenate([plan[near], plan[near][:, :1]], 1))

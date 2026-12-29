@@ -11,7 +11,7 @@ roof, street and tree. Four close models, a quarter tile each, add what shows fr
 | Building outlines and the heights of newer ones, shores | [Overture Maps](https://docs.overturemaps.org/), release 2026-12-16 |
 | Ground, roofs, building heights, trees, bridge decks | [USGS 3DEP](https://www.usgs.gov/3d-elevation-program) laser scans: San Francisco 2023, Alameda County 2021, and the coast in 2010 where that one has holes |
 | Roof colors, and the woods and grass of open ground | [USGS aerial photos](https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer) |
-| Roads, highways, crossings, parks, piers | [OpenStreetMap](https://www.openstreetmap.org/copyright), by [county](https://download.openstreetmap.fr/extracts/north-america/us-west/california/) |
+| Roads, highways, railways, crossings, parks, piers | [OpenStreetMap](https://www.openstreetmap.org/copyright), by [county](https://download.openstreetmap.fr/extracts/north-america/us-west/california/) |
 
 ## Build them
 
@@ -76,6 +76,9 @@ Oakland's tiles reach about three tiles in from the water. South of them the til
 `frame.py`), so that no street of homes is cut in two. Where land goes on without tiles, the ground eases to the
 height `bay.glb` has there over 350 m. `make.py` writes these sides to `inland.wkt`.
 
+Where a highway runs along the end of an area, the tiles draw all of its lanes, and each bridge over it with the start of the road beyond
+(`beyond` in `build.py`). There, and beside bridges over water, `split.py` also takes away the roads of `bay.glb`, which are up to 50 m wider.
+
 Some areas end at an outline drawn in degrees (`INSIDE`, `EAST`, `NORTH` and `VALLEJO` in `frame.py`) along highways and parks. Berkeley's and Richmond's follows I-580,
 the ridge and Highway 24. Marin's follows Highway 101 and I-580, and Vallejo's I-80 and Highway 37. Richmond's
 and Marin's scans are from 2018, and Richmond's is thinner than the others.
@@ -103,7 +106,8 @@ Marina docks, the boats at them and the ship at Pier 35 (`SHIPS`) also stay as `
 
 Heights follow the rest of the map: buildings 1.25 times as tall as they are, hills 1.65 times. Ground
 under 8 m is level, but for banks and ramps less than 100 m wide, which lead up to the overpasses.
-Lagoons and ponds are holes down to the sea, so those on a hill are left out.
+Lagoons and ponds are holes down to the sea. Those on a hill, and the creeks that the tide reaches, are painted on the ground.
+A mapped lake whose photo shows mostly grass is left out (`full` in `build.py`), and tidal marshes are land.
 
 ## The Bay Bridge
 

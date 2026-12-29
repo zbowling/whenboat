@@ -79,7 +79,7 @@ float clouds(vec2 p) {
 }
 /** How much of the map the mist hides, from 0 to all of it at the table's edge. */
 float cover(vec2 at) {
-  vec2 q = abs(at - vec2(0, 0.0475)) - vec2(0.56, 0.8475) + 0.1;
+  vec2 q = abs(at - vec2(0, 0.0175)) - vec2(0.56, 0.8775) + 0.1;
   float inside = 0.1 - length(max(q, 0.0)) - min(max(q.x, q.y), 0.0);
   if (inside > 0.2) return 0.0;
   return 1.0 - smoothstep(0.1, 1.0, inside / (0.04 + 0.16 * clouds(at * 13.0)));

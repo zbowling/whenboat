@@ -37,7 +37,9 @@ shipped alongside.
   London Square keeps its hotel, ferry lawn and docks drawn by hand. Yerba
   Buena has its woods and the ramps to the Bay Bridge, the Port of Oakland its
   stacks of containers, and Alameda Point its old runways. Marshes are green,
-  and BART runs on its raised tracks. The Bay Bridge
+  creeks and hillside lakes are blue, railways have their track beds,
+  overpasses reach the road on the far side, and BART runs on its raised
+  tracks. The Bay Bridge
   is drawn from its original plans, at its real size close in, and meets its
   highway at both ends. Homes and a school built after the scans stand where
   the street map has them, and steep hillsides are green and smooth
