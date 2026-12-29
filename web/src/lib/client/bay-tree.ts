@@ -103,7 +103,8 @@ export function tree(): object {
   return {
     asset: { version: "1.1", gltfUpAxis: "Z" },
     geometricError: ERROR.map * METRE * 2,
-    root: { boundingVolume: box(1.5), geometricError: ERROR.map * METRE, refine: "REPLACE", children },
+    // `ADD`: a view asks only for the blocks in it. With `REPLACE` it would wait for all of them.
+    root: { boundingVolume: box(1.5), geometricError: ERROR.map * METRE, refine: "ADD", children },
   };
 }
 
