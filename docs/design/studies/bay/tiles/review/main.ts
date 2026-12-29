@@ -47,7 +47,7 @@ if (alone) {
   deepen(camera);
   const loading = (tiles as unknown as { loading: Set<string> }).loading;
   const from = performance.now();
-  for (let still = 0; still < 40 && performance.now() - from < 60000; still++) {
+  for (let still = q.has("bare") ? 40 : 0; still < 40 && performance.now() - from < 60000; still++) {
     tiles.update(camera, 2 / zoom / h);
     await new Promise((done) => setTimeout(done, 10));
     if (loading.size || (tiles as unknown as { state: string }).state === "splitting") still = 0;

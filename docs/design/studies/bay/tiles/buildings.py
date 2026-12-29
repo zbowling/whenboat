@@ -186,9 +186,9 @@ def under_trees(outline, h, mask, at, grid, told):
     high = mask & (h > .7 * top)
     if not high.any() or (bend[high] < .5).mean() > .2:
         return h
-    # The roof is what shows between the trees, or two floors when too little does.
+    # The roof is at its mapped height, or what shows between the trees, or two floors up when too little does.
     low = mask & (h > 2.3) & (h < min(11, .6 * top))
-    roof = float(np.median(h[low])) if low.sum() > .15 * mask.sum() else 6.5
+    roof = told or (float(np.median(h[low])) if low.sum() > .15 * mask.sum() else 6.5)
     return np.where(h > roof + 2.5, roof, h)
 
 

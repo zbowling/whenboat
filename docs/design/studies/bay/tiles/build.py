@@ -5,7 +5,7 @@ import duckdb, numpy as np, shapely as sh
 from rasterio.features import rasterize, shapes
 from rasterio.transform import Affine
 from scipy import ndimage as nd
-from shapely import wkt
+from shapely import affinity, wkt
 import airfield, airport, buildings, close, containers, crossings, frame as f, ground, landmarks, maps, streets, yerba
 from highways import Highways, number, raised
 from shapes import CROWN, Mesh, blob, glb, paint
@@ -220,8 +220,11 @@ def newer(b, q, n, grid, tall, new=None):
     return dict(b, parts=[*b["parts"][:-1], (area, low, tall, color)], top=tall)
 
 
-def beyond(elements, box, highway):
-    """What lies east of the highway that an area ends at, on the far side of its lanes."""
+def beyond(elements, box, spec):
+    """What lies past an area's outline, or east of the highway that it ends at, on the far side of its lanes."""
+    if "within" in spec:
+        return box.difference(sh.Polygon(np.stack(f.table(*np.array(spec["within"]).T), 1)).buffer(12)).buffer(.01)
+    highway = spec.get("highway")
     lines = [sh.LineString(np.stack(f.table(*np.array([[g["lon"], g["lat"]] for g in x["geometry"]]).T), 1)) for x in elements
              if highway and x["tags"].get("highway") == "motorway" and highway in x["tags"].get("ref", "") and len(x.get("geometry", ())) > 1]
     if not lines:
@@ -261,7 +264,7 @@ class Area:
         self.lakes = sh.union_all([q for q in lakes if low(q)])
         self.land = ours(sh.get_parts(land.difference(self.lakes)))
         elements = json.load(open(f"{data}/osm-{area}.json"))["elements"]
-        self.beyond = beyond(elements, box, f.AREAS[area].get("highway"))
+        self.beyond = beyond(elements, box, f.AREAS[area])
         self.whole = self.whole.difference(self.beyond)
         self.keep = f.kept().union(self.beyond)
         self.way = yerba.BRIDGE.union(yerba.LANDING)
@@ -371,6 +374,10 @@ class Area:
         # Piers on the far side of the water stay with their shore.
         ours = self.land.buffer(8)
         self.piers = [q for q in sh.get_parts(sh.union_all(self.piers)) if q.intersects(ours)]
+        # One that the map already has as a model of its own is not drawn over it.
+        built = affinity.scale(f.docks(), f.SCALE, f.SCALE, origin=(0, 0)).buffer(1.5)
+        self.twice = [q for q in self.piers if q.intersection(built).area > .4 * q.area]
+        self.piers = [q for q in self.piers if q.intersection(built).area <= .4 * q.area]
 
     def street(self, q):
         """The direction of the street a house stands on, in radians."""

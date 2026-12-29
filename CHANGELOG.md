@@ -23,13 +23,15 @@ shipped alongside.
 - The web's 3D map has the homes built since 2021 at Alameda Landing, with
   the promenade beside Bohol Circle, and newer buildings in Oakland and at
   Harbor Bay. Small homes under tall trees keep their own height.
-- On the web's 3D map, San Francisco's waterfront, Treasure Island, Yerba
+- On the web's 3D map, San Francisco from the Marina to the Castro, the
+  Mission and Bernal Heights, Treasure Island, Yerba
   Buena, Alameda, Oakland's side of the Bay with its airport, Bay Farm and
   San Leandro's shore have their real buildings, streets, trees and hills, drawn
   from laser scans, with windows by day. They sharpen as you zoom in. City
   Hall, Grace Cathedral, Ghirardelli Square, Pier 39, Alameda Theatre and a
-  dozen other places people know have models of their own, and so does
-  Alameda Point's skate park. Yerba
+  dozen other places people know have models of their own, and so do the
+  Castro Theatre and Alameda Point's skate park. Jack
+  London Square keeps its hotel, ferry lawn and docks drawn by hand. Yerba
   Buena has its woods and the ramps to the Bay Bridge, the Port of Oakland its
   stacks of containers, and Alameda Point its old runways. The Bay Bridge
   is drawn from its original plans, at its real size close in, and meets its
