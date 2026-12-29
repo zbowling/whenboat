@@ -28,8 +28,8 @@ shipped alongside.
   Point, Treasure Island, Yerba
   Buena, Alameda, Oakland's side of the Bay with its airport, Bay Farm,
   San Leandro's shore, Emeryville and Berkeley to Richmond, up to the
-  ridge, and Marin's shore from Sausalito to Larkspur and San Quentin with
-  Angel Island have their real buildings, streets, trees and hills, drawn
+  ridge, Marin's shore from Sausalito to Larkspur and San Quentin, Angel
+  Island, Vallejo and Mare Island have their real buildings, streets, trees and hills, drawn
   from laser scans, with windows by day. They sharpen as you zoom in. City
   Hall, Grace Cathedral, Ghirardelli Square, Pier 39, Alameda Theatre and a
   dozen other places people know have models of their own, and so do the
