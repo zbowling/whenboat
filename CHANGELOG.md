@@ -492,6 +492,11 @@ Landing → Jack London Square`.
 
 ### Fixed
 
+- Turning or tilting the web's 3D map goes around the building or ground under
+  the pointer, which stays in place. Before, close in, the view swung away to
+  another part of the Bay.
+- Houses, trees and other low things on the web's 3D map keep their shadows as
+  you zoom in.
 - The 3D map could stop drawing and leave plain blue behind the names, until
   the app was closed. It draws again within about half a second. On iPhone,
   iPad, Mac and Android, in WhenBoat and Woodstock.

@@ -46,7 +46,10 @@ list. The closer view labels its reported stops first. Whole bay restores
 the tabletop without changing the 2D map link. Drag to pan, Shift-drag to orbit and
 scroll or use the + and − buttons to zoom up to 1536×. With the map
 focused, arrow keys pan and Shift + arrow keys orbit. Touch supports
-dragging and pinching. The overview keeps bridges, ridges and prominent
+dragging and pinching. An orbit turns around the building or ground that was
+under the pointer, or between two fingers, when it began, and that point stays
+where it is on the screen (`bay-orbit.ts`). Shift + arrow keys turn around what
+is in the middle, and a followed boat is always the middle. The overview keeps bridges, ridges and prominent
 landmarks. City blocks appear at 3×, small buildings and streets at 5×
 and trees at 8×. The fixed Quest table shows all three layers.
 
@@ -171,7 +174,9 @@ heights of the sun, the paints that shine after dark and the kinds of lamp.
   in view, which `bay-shade.ts` finds. The camera's own target drifts off the
   ground as the map pans and zooms. The drawn sun stays higher than the real
   one so that low light still reaches the ground, and after sunset the light
-  comes from one fixed side.
+  comes from one fixed side. A surface counts as lit until it is about a texel
+  of the shadow map behind what the sun sees (`leeway`). That shrinks as the
+  view comes closer, so houses and trees keep their shadows.
 - **Water** reflects the sky and glints toward the sun. Its ripples are a
   small tile made in `bay-waves.ts`, drawn at three sizes that fade through
   each other with the zoom, flatter from afar and under a low sun. After a

@@ -6,7 +6,9 @@ import {
   MOUSE,
   OrthographicCamera,
   Scene,
+  Spherical,
   TOUCH,
+  Vector2,
   Vector3,
   WebGLRenderer,
 } from "three";
@@ -15,6 +17,7 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { layers, places as eventPlaces } from "../../../brand/bay/tables.json";
 import type { MapLight } from "./bay-light";
 import { BayLook } from "./bay-look";
+import { orbitAround, seenAt } from "./bay-orbit";
 import { deepen, groundOf, inView } from "./bay-shade";
 import { loadModel } from "./bay-file";
 import { BayTiles } from "./bay-tiles";
@@ -174,8 +177,23 @@ export async function createModel(
   const pan = hands._pan.bind(controls);
   hands._pan = (dx, dy) => {
     letGo();
+    orbit.forget();
     pan(dx, (dy * canvas.clientHeight) / (canvas.clientHeight - footer));
   };
+  /** The mouse button or fingers down on the map, where they are; a mouse stays where it went down. */
+  const held = new Map<number, [number, number]>();
+  const orbit = orbitAround(controls, () => {
+    // The camera's target is the boat it is on.
+    if (following) return null;
+    const middle = controls.target.clone().project(camera);
+    const centre = new Vector2(middle.x, middle.y);
+    const solid = [land, tiles.group, ...fleet.children.filter((m) => m.name !== "selection")];
+    const r = canvas.getBoundingClientRect();
+    const at = [...held.values()];
+    const sum = (k: 0 | 1) => at.reduce((all, p) => all + p[k], 0) / at.length;
+    const under = new Vector2(((sum(0) - r.left) / r.width) * 2 - 1, 1 - ((sum(1) - r.top) / r.height) * 2);
+    return (at.length ? seenAt(under, camera, solid) : null) ?? seenAt(centre, camera, solid);
+  });
   controls.update();
 
   const credit = h("a", { href: "https://www.openstreetmap.org/copyright", rel: "noreferrer" }, "© OpenStreetMap");
@@ -209,6 +227,7 @@ export async function createModel(
   };
   function zoomBy(factor: number) {
     leaveHome();
+    orbit.forget();
     camera.zoom = Math.max(controls.minZoom, Math.min(controls.maxZoom, camera.zoom * factor));
     camera.updateProjectionMatrix();
     controls.update();
@@ -565,13 +584,13 @@ export async function createModel(
   /** The view a pick left, for when the boat is unselected; `home` is the opening view, framed again on the way back. */
   let back: { view: View; home: boolean } | null = null;
 
-  const view = (): View => ({
-    target: controls.target.clone(),
-    zoom: camera.zoom,
-    turn: controls.getAzimuthalAngle(),
-    tilt: controls.getPolarAngle(),
-  });
+  const view = (): View => {
+    // The controls' own angles are from their last update, before any move of the camera's own.
+    const { theta, phi } = new Spherical().setFromVector3(camera.position.clone().sub(controls.target));
+    return { target: controls.target.clone(), zoom: camera.zoom, turn: theta, tilt: phi };
+  };
   function setView({ target, zoom, turn, tilt }: View) {
+    orbit.forget();
     const away = camera.position.distanceTo(controls.target);
     controls.target.copy(target);
     camera.position.setFromSphericalCoords(away, tilt, turn).add(target);
@@ -774,7 +793,10 @@ export async function createModel(
       tilt: Math.acos(back.y),
     };
   }
-  controls.addEventListener("start", leaveHome);
+  controls.addEventListener("start", () => {
+    leaveHome();
+    orbit.forget();
+  });
   canvas.addEventListener("keydown", (e) => {
     if (!e.key.startsWith("Arrow")) return;
     leaveHome();
@@ -874,10 +896,16 @@ export async function createModel(
   canvas.addEventListener("pointerdown", (e) => {
     start = [e.clientX, e.clientY];
     dragged = false;
+    held.set(e.pointerId, start);
   });
   canvas.addEventListener("pointermove", (e) => {
     if (Math.hypot(e.clientX - start[0], e.clientY - start[1]) > 6) dragged = true;
+    if (e.pointerType === "touch" && held.has(e.pointerId)) held.set(e.pointerId, [e.clientX, e.clientY]);
   });
+  for (const over of ["pointerup", "pointercancel"] as const)
+    canvas.addEventListener(over, (e) => {
+      held.delete(e.pointerId);
+    });
   canvas.addEventListener("click", (e) => {
     if (dragged) return;
     const r = canvas.getBoundingClientRect();
