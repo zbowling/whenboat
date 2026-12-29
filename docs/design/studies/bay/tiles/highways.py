@@ -3,7 +3,7 @@ import math
 from collections import defaultdict
 import numpy as np, shapely as sh
 from scipy import ndimage as nd
-import frame as f
+import frame as f, yerba
 
 GAP = 8.5  # from the Bay Bridge's upper road to the lower one
 DECK, WHITE, SIDE = "a6b3bb", "f2f2ee", "bbcbd0"
@@ -36,7 +36,8 @@ class Highways:
             n = max(2, math.ceil(line.length / STEP) + 1)
             at = np.array([line.interpolate(t, normalized=True).coords[0] for t in np.linspace(0, 1, n)])
             self.ways.append(dict(line=line, at=at, lanes=lanes, fast=fast, wide=lanes * 3.65 + (2.6 if fast else 4.5),
-                                  layer=number(tags.get("layer"), 1), ends=(points[0], points[-1])))
+                                  layer=number(tags.get("layer"), 1), ends=(points[0], points[-1]),
+                                  joins=tags.get("joins", (False, False))))
         tree = sh.STRtree([w["line"] for w in self.ways])
         for w in self.ways:
             above = [self.ways[i] for i in tree.query(w["line"].buffer(8)) if self.ways[i]["layer"] > w["layer"]]
@@ -81,6 +82,9 @@ class Highways:
         self.ahead = (far - self.shore) / self.long
         if grid.area == "sf":
             self.approach(grid)
+        if grid.area == "ti":
+            for w in self.ways:
+                yerba.ramp(w)
         self.tree = sh.STRtree([w["area"] for w in self.ways])
 
     def along(self, points):

@@ -5,7 +5,8 @@ to build only those. The packed files go to web/brand/bay/tiles. Needs gltfpack 
 import json, os, subprocess, sys
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-import shapely as sh
+import numpy as np, shapely as sh
+from scipy import ndimage as nd
 import build, frame as f
 
 HERE = Path(__file__).parent
@@ -18,6 +19,41 @@ def run(name, *args):
     subprocess.run([sys.executable, HERE / name, *map(str, args)], check=True)
 
 
+def tiles(maps, spec):
+    """The tiles of an area that have land or piers, as far inland as it reaches, without gaps or lone corners."""
+    a, b, c, d = spec["box"]
+    solid = sh.union_all([maps.land, *maps.piers])
+    inland = spec.get("shore", 99) * f.SIDE * f.SCALE
+    squares = {(i, j): sh.box(*f.bounds(i, j)) for i in range(a, c) for j in range(b, d)}
+    some = {k for k, q in squares.items() if solid.intersection(q).area > LEAST}
+    near = np.zeros((c - a + 4, d - b + 4), bool)
+    for i, j in some:
+        near[i - a + 2, j - b + 2] = squares[i, j].distance(maps.sea) < inland
+    near = nd.binary_closing(near, np.ones((4, 4)))
+    return [(i, j) for i, j in squares if (i, j) in some and near[i - a + 2, j - b + 2]]
+
+
+def sides(maps, spots, built):
+    """The sides of an area's tiles beyond which the land goes on without tiles."""
+    s = f.SIDE * f.SCALE
+    for i, j in spots:
+        a, b, c, d = i * s, j * s, (i + 1) * s, (j + 1) * s
+        for beside, line in (((i - 1, j), (a, b, a, d)), ((i + 1, j), (c, b, c, d)), ((i, j - 1), (a, b, c, b)), ((i, j + 1), (a, d, c, d))):
+            line = sh.LineString([line[:2], line[2:]])
+            if beside not in built and line.intersection(maps.whole).length > 20:
+                yield line
+
+
+def inland(data):
+    """The tiles of each area, and where the land goes on without any. Writes the second for build.py."""
+    areas = {area: build.Area(data, area) for area in f.AREAS}
+    spots = {area: tiles(areas[area], f.AREAS[area]) for area in areas}
+    built = {k for some in spots.values() for k in some}
+    lines = [line for area in areas for line in sides(areas[area], spots[area], built)]
+    (data / "inland.wkt").write_text(sh.MultiLineString(lines).wkt)
+    return spots
+
+
 def main(work, only):
     data, scans, out = work / "data", work / "scans", work / "out"
     if not data.exists():
@@ -25,13 +61,7 @@ def main(work, only):
     scans.mkdir(exist_ok=True)
     out.mkdir(exist_ok=True)
     jobs = []
-    for area, spec in f.AREAS.items():
-        a, b, c, d = spec["box"]
-        maps = build.Area(data, area)
-        solid = sh.union_all([maps.land, *maps.piers])
-        inland = spec.get("shore", 99) * f.SIDE * f.SCALE
-        squares = {(i, j): sh.box(*f.bounds(i, j)) for i in range(a, c) for j in range(b, d)}
-        spots = [k for k, q in squares.items() if solid.intersection(q).area > LEAST and q.distance(maps.sea) < inland]
+    for area, spots in inland(data).items():
         jobs += [(area, i, j) for i, j in spots if not only or f"{area}-{i}-{j}" in only]
     with ThreadPoolExecutor(3) as pool:
         list(pool.map(lambda t: run("fetch.py", scans, *t), jobs))

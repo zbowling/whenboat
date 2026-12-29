@@ -508,7 +508,7 @@ is 0.12 mm high here too: `LARKSPUR` in `landscape.py`.
 The 2D map keeps its original geography. The apps load the finished
 model without fetching elevation or building tiles.
 
-On the web, San Francisco and Alameda are [tiles made from laser scans](tiles/README.md). After any
+On the web, San Francisco, Alameda and Oakland are [tiles made from laser scans](tiles/README.md). After any
 change to `bay.glb` or its `revision`, run `tiles/split.py` again.
 
 ## Waterfront views

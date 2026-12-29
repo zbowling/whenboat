@@ -2,7 +2,7 @@
 import math
 from functools import cache
 from pathlib import Path
-import numpy as np
+import numpy as np, shapely as sh
 from scipy import ndimage as nd
 
 # The table of landscape.py. Its metres times 36,000 are real ones, x to the east and y to the north, within 0.2%.
@@ -20,13 +20,14 @@ CELL = .5
 # on each piece of land to build, on the table, or it is the largest. `shore` is how many tiles inland it reaches.
 AREAS = {
     "sf": dict(box=(-9, -19, -4, -12), scans=["CA_SanFrancisco_1_B23"]),
-    "al": dict(box=(5, -23, 15, -15), scans=["CA_AlamedaCo_2_2021", "CA_AlamedaCo_3_2021"]),
+    "al": dict(box=(1, -23, 17, -14), scans=["CA_AlamedaCo_2_2021", "CA_AlamedaCo_3_2021"], land=[(.20, -.36)]),
     "ti": dict(box=(-4, -14, 0, -8), scans=["CA_SanFrancisco_1_B23"], land=[(-.045, -.205)]),
+    "ok": dict(box=(0, -23, 19, -9), scans=["CA_AlamedaCo_2_2021", "CA_AlamedaCo_3_2021"], land=[(.20, -.26), (.245, -.333), (.271, -.449), (.332, -.449), (.369, -.447)], shore=3),
 }
 # Land that is level, whatever heaps of earth stood on it the day it was scanned, on the table: west, south, east, north.
-LEVEL = [(-.0720, -.2325, -.0150, -.1600)]  # Treasure Island
-# The inland side of San Francisco, where the hills ease down to the flat ground of the map around them.
-INLAND = [(-.18, -.38), (-.18, -.24)], [(-.18, -.38), (-.08, -.38)]
+LEVEL = [(-.0720, -.2325, -.0150, -.1600), (.0300, -.3570, .0990, -.2950)]  # Treasure Island and Alameda Point's old airfield
+# The inland sides of the tiles, where their ground eases down or up to the map's own, in real metres. make.py finds them.
+INLAND = []
 
 
 def table(lon, lat):
@@ -44,10 +45,11 @@ def bounds(i, j, edge=0):
 
 
 def ease(x, y):
-    """0 at the inland side, 1 from 350 m of it."""
-    d = np.minimum(x + .18 * SCALE, y + .38 * SCALE)
-    t = np.clip(d / 350, 0, 1)
-    return np.where(np.asarray(x) < 0, t * t * (3 - 2 * t), 1)
+    """0 at the inland sides, 1 from 350 m of them."""
+    if not INLAND:
+        return np.ones(np.shape(x))
+    t = np.clip(sh.distance(INLAND[0], sh.points(x, y)) / 350, 0, 1)
+    return t * t * (3 - 2 * t)
 
 
 # The docks seen from close by, where coast.py lowers the bank: each with how far from it the ground is level again, and
@@ -59,29 +61,60 @@ DOCKS = [(.1738, -.3035, .0055), (.1750, -.2945, .0055), (-.1045, -.2910, .004),
 # Where the ground is the hill of coast.py, which holds the bridge's tunnel: Yerba Buena. The map's own bridge and ramps cross it.
 HILL = (-.0540, -.2600, -.0190, -.2325)
 
-ROAD = ((-.0480, -.2597), (-.0225, -.2316)), .0026  # the bridge's way over it, and half its width
+
+STEP = .0002
 
 
 @cache
-def hill():
-    """The height of bay.glb's ground over HILL, and how it is stepped."""
-    import split
+def ours():
+    """The triangles of bay.glb's ground: east, north and up. Bridges, ships and piers are too small to be land."""
+    import crossings, split
     tri = next(t for name, t in split.layers(Path(__file__).parents[5] / "web/brand/bay/bay.glb") if name == "bay")
-    tri = tri[split.island(tri)]
+    thing = crossings.parts(tri)
     tri = np.stack([tri[..., 0], -tri[..., 2], tri[..., 1]], -1)
-    step, (west, south, east, north) = .0002, HILL
-    tri = tri[(tri[..., 0].max(1) > west) & (tri[..., 0].min(1) < east) & (tri[..., 1].max(1) > south) & (tri[..., 1].min(1) < north)]
-    x, y = np.meshgrid(np.arange(west, east, step), np.arange(south, north, step))
-    out = np.zeros(x.shape)
-    for a, b, c in tri:
+    a, b = tri[:, 1, :2] - tri[:, 0, :2], tri[:, 2, :2] - tri[:, 0, :2]
+    return tri, np.bincount(thing, abs(a[:, 0] * b[:, 1] - a[:, 1] * b[:, 0]) / 2)[thing] > 1e-4
+
+
+@cache
+def raster(west, south, east, north, island=False):
+    """The height of bay.glb's ground over a box of the table, every STEP."""
+    tri, land = ours()
+    if island:
+        import split
+        land = split.island(np.stack([tri[..., 0], tri[..., 2], -tri[..., 1]], -1))
+    tri = tri[land & (tri[..., 0].max(1) > west) & (tri[..., 0].min(1) < east) & (tri[..., 1].max(1) > south) & (tri[..., 1].min(1) < north)]
+    out = np.zeros((round((north - south) / STEP) + 1, round((east - west) / STEP) + 1))
+    for t in tri:
+        low = np.maximum(np.floor((t[:, :2].min(0) - (west, south)) / STEP).astype(int), 0)
+        top = np.ceil((t[:, :2].max(0) - (west, south)) / STEP).astype(int) + 1
+        part = out[low[1]:top[1], low[0]:top[0]]
+        y, x = np.mgrid[low[1]:low[1] + part.shape[0], low[0]:low[0] + part.shape[1]] * STEP
+        x, y, (a, b, c) = x + west, y + south, t
         d = (b[1] - c[1]) * (a[0] - c[0]) + (c[0] - b[0]) * (a[1] - c[1])
         if abs(d) < 1e-12:
             continue
         u = ((b[1] - c[1]) * (x - c[0]) + (c[0] - b[0]) * (y - c[1])) / d
         v = ((c[1] - a[1]) * (x - c[0]) + (a[0] - c[0]) * (y - c[1])) / d
-        inside = (u >= 0) & (v >= 0) & (u + v <= 1)
-        out[inside] = np.maximum(out[inside], (u * a[2] + v * b[2] + (1 - u - v) * c[2])[inside])
-    return out, step
+        inside = (u >= -1e-6) & (v >= -1e-6) & (u + v <= 1 + 1e-6)
+        part[inside] = np.maximum(part[inside], (u * a[2] + v * b[2] + (1 - u - v) * c[2])[inside])
+    return out
+
+
+def look(box, x, y, island=False):
+    spot = [(np.asarray(v) / SCALE - low) / STEP for v, low in ((y, box[1]), (x, box[0]))]
+    return nd.map_coordinates(raster(*box, island), np.reshape(spot, (2, -1)), order=1, mode="nearest").reshape(np.shape(x))
+
+
+def before(x, y):
+    """The height of bay.glb's ground, at least the low shore's."""
+    x, y = np.asarray(x, "f8"), np.asarray(y, "f8")
+    out, side = np.full(x.shape, BANK), SIDE * SCALE
+    i, j = np.floor(x / side), np.floor(y / side)
+    for a, b in {*zip(i.ravel().tolist(), j.ravel().tolist())}:
+        here = (i == a) & (j == b)
+        out[here] = np.maximum(look((a * SIDE - .001, b * SIDE - .001, (a + 1) * SIDE + .001, (b + 1) * SIDE + .001), x[here], y[here]), BANK)
+    return out
 
 
 def on_hill(x, y):
@@ -96,12 +129,13 @@ def stand(x, y, z, base=None):
         inside = (x > west * SCALE) & (x < east * SCALE) & (y > south * SCALE) & (y < north * SCALE)
         z, base = np.where(inside, 0, z), base if base is None else np.where(inside, 0, base)
     t = np.max([np.clip((.011 - np.hypot(x / SCALE - a, y / SCALE - b)) / c, 0, 1) for a, b, c in DOCKS], 0)
-    out = BANK - .00018 * t * t * (3 - 2 * t) + np.maximum(z - LOW, 0) * RELIEF * ease(x, y) / SCALE
+    new = ease(x, y)
+    out = BANK - .00018 * t * t * (3 - 2 * t) + np.maximum(z - LOW, 0) * RELIEF * new / SCALE
+    if np.any(new < 1):
+        out = out + (1 - new) * np.where(new < 1, before(x, y) - BANK, 0)
     here = on_hill(x, y)
     if np.any(here):
-        a, step = hill()
-        spot = [(np.asarray(v) / SCALE - low) / step for v, low in ((y, HILL[1]), (x, HILL[0]))]
-        old = nd.map_coordinates(a, np.reshape(spot, (2, -1)), order=1, mode="nearest").reshape(np.shape(x))
+        old = look(HILL, x, y, True)
         t = np.clip((HILL[3] - np.asarray(y) / SCALE) / .003, 0, 1)
         return np.where(here, np.maximum(old * t + BANK * (1 - t), BANK - .00018), out)
     if base is None:
@@ -123,11 +157,19 @@ KEEP = [
     (-.1005, -.3485, -.0920, -.3410),  # Oracle Park
     (-.0940, -.3800, -.0887, -.3750),  # Chase Center
     (.1660, -.3110, .1815, -.2990),    # Bohol Circle
-    (.0900, -.3530, .1040, -.3040),    # Alameda Point's piers
+    (.1000, -.3530, .1040, -.3512),    # Alameda Point's piers
     (.1180, -.3560, .1330, -.3410),    # Seaplane Lagoon
     (.1290, -.3105, .1440, -.2990),    # Main Street
+    (.2230, -.4790, .2330, -.4690),    # Harbor Bay
+    (.3540, -.4375, .3730, -.4190),    # the Coliseum and its arena
     (-.0620, -.2310, -.0558, -.2262), (-.0558, -.2277, -.0547, -.2267),  # Treasure Island's ferry dock
 ]
+
+# The port's berths whose cranes and containers models.py draws, by their quay and how far they reach inland, and the cranes of
+# coast.py by themselves.
+QUAYS = [((.0609, -.2820), (.0987, -.2943), .0105), ((.1028, -.2937), (.1232, -.2960), .0059), ((.1232, -.2960), (.1330, -.2954), .0072)]
+CRANES = [(.0331, -.2505), (.0189, -.2602), (.0827, -.2281), (.0895, -.2195), (.0647, -.2475), (.0776, -.2345), (.0546, -.2462),
+          (.0268, -.2547), (.1520, -.2933), (.1583, -.2936), (.1615, -.2937)]
 
 # Ships of models.py at a generated pier, by their middle and heading. They stay.
 SHIPS = [(-.13873, -.25129, 1.628)]
