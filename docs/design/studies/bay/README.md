@@ -45,8 +45,10 @@ Start with four place names. Select a boat on the map or in the floating
 list. The closer view labels its reported stops first. Whole bay restores
 the tabletop without changing the 2D map link. Drag to pan, Shift-drag to orbit and
 scroll or use the + and − buttons to zoom up to 1536×. With the map
-focused, arrow keys pan and Shift + arrow keys orbit. Touch supports
-dragging and pinching. An orbit turns around the building or ground that was
+focused, arrow keys pan and Shift + arrow keys orbit. One finger
+pans. Two fingers pinch to zoom and twist to turn, and the map moves with
+them; up or down together they tilt it, whichever they do first
+(`bay-fingers.ts`). An orbit turns around the building or ground that was
 under the pointer, or between two fingers, when it began, and that point stays
 where it is on the screen (`bay-orbit.ts`). Shift + arrow keys turn around what
 is in the middle, and a followed boat is always the middle. The overview keeps bridges, ridges and prominent

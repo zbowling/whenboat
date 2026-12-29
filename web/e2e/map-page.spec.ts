@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { twoFingers } from "./support/fingers";
 
 // The 3D Bay's own page (src/pages/map/sf.astro).
 
@@ -54,4 +55,32 @@ test("the map page says so when the map can't load", async ({ page }) => {
   await page.goto("/map/sf");
   await expect(page.locator("#bay-status")).toHaveText("The 3D map didn’t load. Reload the page to try again.");
   await expect(page.getByRole("button", { name: "Whole bay" })).toBeHidden();
+});
+
+test("a twist of two fingers turns the map with them", async ({ page }) => {
+  await page.goto("/map/sf");
+  const map = page.getByRole("img", { name: "3D map of San Francisco Bay" });
+  await expect(map).toBeVisible({ timeout: 25_000 });
+  const box = (await map.boundingBox())!;
+  const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+  const names = page.locator(".bay-labels");
+  /** How the names' ink spreads about its middle: wide is above 1, tall is below. */
+  const spread = () =>
+    names.evaluate((el: HTMLCanvasElement) => {
+      const { data } = el.getContext("2d")!.getImageData(0, 0, el.width, el.height);
+      let [n, sx, sy, xx, yy] = [0, 0, 0, 0, 0];
+      for (let i = 3; i < data.length; i += 4)
+        if (data[i]! > 200) {
+          const [px, py] = [((i - 3) / 4) % el.width, Math.floor((i - 3) / 4 / el.width)];
+          n++;
+          sx += px;
+          sy += py;
+          xx += px * px;
+          yy += py * py;
+        }
+      return Math.sqrt((xx / n - (sx / n) ** 2) / (yy / n - (sy / n) ** 2));
+    });
+  const before = await spread();
+  await twoFingers(page, (t) => ({ x, y, reach: 90, angle: 0.2 + 1.4 * t }));
+  await expect.poll(async () => Math.abs((await spread()) / before - 1)).toBeGreaterThan(0.15);
 });

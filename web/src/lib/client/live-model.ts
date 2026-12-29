@@ -17,6 +17,7 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { layers, places as eventPlaces } from "../../../brand/bay/tables.json";
 import type { MapLight } from "./bay-light";
 import { BayLook } from "./bay-look";
+import { twoFingers } from "./bay-fingers";
 import { orbitAround, seenAt } from "./bay-orbit";
 import { deepen, groundOf, inView } from "./bay-shade";
 import { loadModel } from "./bay-file";
@@ -193,6 +194,9 @@ export async function createModel(
     const sum = (k: 0 | 1) => at.reduce((all, p) => all + p[k], 0) / at.length;
     const under = new Vector2(((sum(0) - r.left) / r.width) * 2 - 1, 1 - ((sum(1) - r.top) / r.height) * 2);
     return (at.length ? seenAt(under, camera, solid) : null) ?? seenAt(centre, camera, solid);
+  });
+  twoFingers(controls, (dx, dy) => {
+    orbit.carry((2 * dx) / canvas.clientWidth, (-2 * dy) / canvas.clientHeight);
   });
   controls.update();
 
