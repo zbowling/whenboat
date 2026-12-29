@@ -157,7 +157,10 @@ folder if it is here, and from `/tiles/` if not.
 - **Streets**: pieces with one name join into one line, which may move 1.8 m to be straight. Its width is the one
   most of its length has. Bends are rounded.
 - **Marshes**: OpenStreetMap's wetland is green, and its mudflats are not. **Raised tracks** (BART's) stand on
-  piers like a highway, 4.8 m wide for each track.
+  piers like a highway, 4.8 m wide for each track, and so does its cable-drawn line to the airport.
+- **Under a raised road** the scan often has the bank on both sides as one piece of ground, so the ground is opened
+  where a street goes through. Decks at one height with a gap of up to 6 m between them are drawn as one.
+- **Hangars** have one roof. A building **under construction** has its mapped height, not that of what stood there.
 
 ## On the web
 

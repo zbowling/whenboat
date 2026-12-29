@@ -8,6 +8,7 @@ import frame as f, yerba
 GAP = 8.5  # from the Bay Bridge's upper road to the lower one
 DECK, WHITE, SIDE = "87929a", "f2f2ee", "bbcbd0"
 STEP = 6
+NEXT = 6  # the widest gap that is closed between two decks side by side
 
 
 def number(text, otherwise):
@@ -83,7 +84,7 @@ class Highways:
             w["side"] = np.column_stack([-along[:, 1], along[:, 0]])
             base = nd.gaussian_filter1d(w["base"], 3, mode="nearest") if len(w["at"]) > 8 else w["base"]
             w["low"] = f.stand(*w["at"].T, w["ground"], w["base"])
-            w["high"] = np.maximum(f.stand(*w["at"].T, base) + (w["z"] - base) * f.TALL / f.SCALE, w["low"])
+            w["high"] = f.stand(*w["at"].T, base) + (w["z"] - base) * f.TALL / f.SCALE
             # Hills and what is dug into them are drawn steeper than decks rise, so a deck that ends on the ground is brought to it.
             off = [(w["low"][i] + rise * f.TALL / f.SCALE - w["high"][i]) * np.clip((4 - rise) / 3, 0, 1)
                    for i in (0, -1) for rise in (w["z"][i] - w["ground"][i],)]
@@ -139,18 +140,20 @@ class Highways:
                 z=np.interp(there, t, z) - low, high=np.interp(there, *rise) - low * f.TALL / f.SCALE, ground=ground, base=base,
                 low=f.stand(*at.T, ground, base), area=line.buffer(10.45, cap_style="flat"), bay=True))
 
-    def covered(self, w, points, z):
-        """Where another deck lies at the same height, which needs no barrier between the two."""
-        hidden = np.zeros(len(points), bool)
-        for i in self.tree.query(w["area"]):
+    def beside(self, w, edge, out):
+        """How far from each point of an edge another deck lies at the same height, up to `NEXT` metres outward. The gap is
+        closed, and there is no barrier between the two."""
+        found = np.full(len(edge), np.inf)
+        for i in self.tree.query(w["area"].buffer(NEXT)):
             o = self.ways[i]
             if o is w:
                 continue
-            inside = sh.contains_xy(o["area"].buffer(-.4), *points.T)
-            if inside.any():
-                nearest = np.linalg.norm(points[inside][:, None] - o["at"][None], axis=2).argmin(1)
-                hidden[inside] |= abs(o["z"][nearest] - z[inside]) < 2.5
-        return hidden
+            nearest = np.linalg.norm(edge[:, None] - o["at"][None], axis=2).argmin(1)
+            level = abs(o["z"][nearest] - w["z"]) < 2.5
+            for off in np.arange(0, NEXT + .1, .75):
+                hit = level & sh.contains_xy(o["area"], *(edge + out * (off + .4)).T)
+                found[hit] = np.minimum(found[hit], off)
+        return found
 
     def raised(self, tile, slit=7, least=3):
         """The decks more than `least` metres above the ground, with the gaps up to twice `slit` metres wide between them."""
@@ -208,13 +211,21 @@ class Highways:
             if not here.any():
                 continue
             left, right = w["at"] + w["side"] * w["wide"] / 2, w["at"] - w["side"] * w["wide"] / 2
+            next_ = [self.beside(w, edge, w["side"] * way) for edge, way in ((left, 1), (right, -1))]
+            gaps = [np.where(np.isfinite(g) & (g > 0), g / 2 + .3, 0)[:, None] for g in next_]
+            left, right = left + w["side"] * gaps[0], right - w["side"] * gaps[1]
             top = w["high"] + .25 * k
+            # The road beside the end of a deck slopes a little, so the deck goes on over the seam.
+            for n, m_ in ((0, 1), (-1, -2)):
+                if w["high"][n] - w["low"][n] < k:
+                    on = (w["at"][n] - w["at"][m_]) / np.linalg.norm(w["at"][n] - w["at"][m_]) * 2.5
+                    left[n], right[n] = left[n] + on, right[n] + on
             a, b = np.column_stack([left, top]), np.column_stack([right, top])
             quads = np.stack([a[:-1], b[:-1], b[1:], a[:-1], b[1:], a[1:]], 1)
             m.tri(quads[here], DECK)
             up = (w["high"] - w["low"]) / k
-            for edge in (left, right):
-                shown = here & ~(self.covered(w, edge, w["z"])[:-1] & self.covered(w, edge, w["z"])[1:])
+            for edge, gap in zip((left, right), next_):
+                shown = here & ~(np.isfinite(gap[:-1]) & np.isfinite(gap[1:]))
                 for i in np.flatnonzero(shown):
                     deep = min(2.0, max(up[i], .3))
                     wall = 0 if plain else min(.9, max(up[i], up[i + 1]))

@@ -135,11 +135,17 @@ class Region:
                 out[here] = read(self.grids[i, j], x[here], y[here])
         return out
 
+    @staticmethod
+    def carried(z):
+        """Past the last scan a road goes on at the last known height."""
+        known = np.flatnonzero(np.isfinite(z))
+        return z[known[abs(np.arange(len(z))[:, None] - known).argmin(1)]] if len(known) else np.full(len(z), 3.)
+
     def ground(self, x, y):
-        return np.nan_to_num(self.pick(x, y, lambda g, x, y: g.ground(x, y)), nan=3.)
+        return self.carried(self.pick(x, y, lambda g, x, y: g.ground(x, y)))
 
     def base(self, x, y):
-        return np.nan_to_num(self.pick(x, y, lambda g, x, y: g.base(x, y)), nan=3.)
+        return self.carried(self.pick(x, y, lambda g, x, y: g.base(x, y)))
 
     def deck(self, x, y):
         around = [(a, b) for a in (-1, 0, 1) for b in (-1, 0, 1)]
@@ -279,13 +285,15 @@ def solar(b):
     return dict(b, parts=[(area, low, high, "f3f2ec"), *out], side=PALE[b["seed"] % 4])
 
 
-def newer(b, q, n, grid, tall, new=None):
+def newer(b, q, n, grid, tall, new=None, rising=False):
     """A building the scan missed, or caught half built, at its mapped height, or at the `new` one's where the ground was bare."""
     if new and not tall and (not b or b["top"] < (.6 * new[0] if new[1] else 3) or b.get("unseen")):
         out = newer(None, q, n, grid, new[0])
         return gable(out) if 4 < new[0] < 10 else solar(out) if new[0] < 15 else out
     if tall and b and b["kind"] != "flat" and b["top"] < .5 * tall:
         b = None  # a heap of earth
+    if tall and b and rising and tall > 1.4 * b["top"] + 4:
+        b = None  # what stood there before
     if not tall or (b and not b.get("unseen") and (b["kind"] != "flat" or tall < 1.4 * b["top"] + 4)):
         return b
     if not b:
@@ -345,7 +353,7 @@ class Area:
                  for x in elements if (x["tags"].get("natural") == "wetland" or x["tags"].get("place") == "islet") and len(x["geometry"]) > 3]
         marsh = sh.union_all([q for q in marsh if q.area > MARSH and q.intersects(box)]).intersection(box)
         channels = sh.union_all([metres(sh.make_valid(wkt.loads(r[0]))) for r in rows("water", "class in ('river', 'tidal_channel', 'canal', 'dock')")])
-        marsh = solid(marsh.difference(channels))
+        marsh = solid(sh.difference(solid(marsh), solid(channels), grid_size=.01))
         sea = [g.difference(marsh) if g.intersects(marsh) else g for g in sea]
         self.sea = sh.union_all([g for g in sea if g.intersects(box)]).intersection(box).buffer(0)
         # Land as it is past the box too, for its inland sides.
@@ -417,6 +425,7 @@ class Area:
                     self.homes.append((q, len(self.homes)))
         # Built after the scan too, and mapped without a height.
         self.new = {}
+        self.rising, self.hangars = (self.mapped_as(kind) for kind in ("construction", "hangar"))
         absent = sh.multipoints(np.array(f.NONE, "f8"))
         for q, n in self.homes:
             if n in self.tall:
@@ -448,12 +457,14 @@ class Area:
             t = x["tags"]
             if "building" in t or "building:part" in t or len(x.get("geometry", ())) < 2:
                 continue
-            if t.get("railway") == "subway":
+            if t.get("railway") in maps.TRACKS:
                 t = {**t, "highway": "busway"}  # a raised track is drawn like a bus ramp
             p = np.stack(f.table(*np.array([[g["lon"], g["lat"]] for g in x["geometry"]]).T), 1)
             line = sh.LineString(p)
             closed = len(p) > 3 and np.allclose(p[0], p[-1])
             kind = t.get("highway")
+            if kind == "service" and any(t.get(f"sidewalk:{side}") == "yes" for side in ("both", "left", "right")):
+                kind = "unclassified"  # the way into a large site, as wide as a street
             # The map has its own bridge over the hill, and only the ramps to it are drawn.
             if area == "ti" and kind == "motorway":
                 ends.append(line)
@@ -522,6 +533,7 @@ class Area:
         self.roads = [(yerba.street(r[0]).difference(yerba.BRIDGE), *r[1:]) if r[2] == "motorway_link" and yerba.HILL.contains(r[0].centroid)
                       else r for r in self.roads]
         self.road_tree = sh.STRtree([r[0] for r in self.roads])
+        self.under += self.below()
         # Piers on the far side of the water stay with their shore.
         ours = self.land.buffer(8)
         self.piers = [q for q in sh.get_parts(sh.union_all(self.piers)) if q.intersects(ours)]
@@ -529,6 +541,24 @@ class Area:
         built = affinity.scale(f.docks(), f.SCALE, f.SCALE, origin=(0, 0)).buffer(1.5)
         self.twice = [q for q in self.piers if q.intersection(built).area > .4 * q.area]
         self.piers = [q for q in self.piers if q.intersection(built).area <= .4 * q.area]
+
+    def mapped_as(self, kind):
+        """The numbers of the buildings that OpenStreetMap has as one kind."""
+        those = sh.STRtree([q.buffer(0) for q, tags in self.told.buildings if tags.get("building") == kind])
+        return {n for q, n in self.homes if any(
+            those.geometries[k].intersection(q.buffer(0)).area > .5 * q.area for k in those.query(q, "intersects"))}
+
+    def below(self):
+        """Where streets go through under a raised road and the scan has the bank on both sides of them instead."""
+        decks = [(line, number(t.get("lanes"), 2) * 1.9 + 7) for t, p in self.high if t.get("highway") != "busway" for line in [sh.LineString(p)]]
+        zones, streets_ = [], []
+        for line, half in decks:
+            for r in (self.roads[n] for n in self.road_tree.query(line, "crosses")):
+                zones.append(r[0].buffer(r[1] / 2 + 3, cap_style="flat").intersection(line.buffer(half, cap_style="flat")))
+                streets_.append(r[0].buffer(r[1] / 2, cap_style="flat"))
+        tree = sh.STRtree(streets_)
+        parts = sh.get_parts(sh.union_all(zones).buffer(9).buffer(-9)) if zones else []
+        return [(q, sh.union_all([streets_[n] for n in tree.query(q, "intersects")])) for q in parts]
 
     def street(self, q):
         """The direction of the street a house stands on, in radians."""
@@ -642,7 +672,9 @@ def tile(world, high, cache, out, area, i, j):
         return z
     homes = [world.homes[k] for k in world.home_tree.query(square)]
     homes = [h for h in homes if square.contains(h[0].centroid)]
-    found = [b for b in (newer(buildings.build(q, buildings.seed(q), grid, world.street(q), world.tall.get(n)), q, n, grid, world.tall.get(n), world.new.get(n)) for q, n in homes) if b]
+    found = [b for b in (newer(buildings.build(q, buildings.seed(q), grid, world.street(q), world.tall.get(n)), q, n, grid, world.tall.get(n), world.new.get(n), n in world.rising) for q, n in homes) if b]
+    halls = [q for q, n in homes if n in world.hangars]
+    found = [buildings.whole(b) if any(q.contains(sh.Point(b["middle"])) for q in halls) else b for b in found]
     found = [light(b) if any(sh.box(*k).contains(b["outline"].centroid) for k in f.LIGHT) else b for b in found]
     if hill:
         # The bridge itself is in the scan above the end of the island, and a wall is no house.

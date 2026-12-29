@@ -26,6 +26,9 @@ shipped alongside.
   longer look like buildings.
 - The Posey and Webster Street tubes have their entrances on the web's 3D
   map, with roads that go down into them, in Alameda and Oakland.
+- On the web's 3D map, Oakland's and Berkeley's streets pass under the
+  freeways, raised roads side by side are one smooth deck, and BART's line to
+  Oakland Airport stands beside Hegenberger Road.
 - The web's 3D map has the homes built since 2021 at Alameda Landing, with
   the promenade beside Bohol Circle, and newer buildings in Oakland and at
   Harbor Bay. Small homes under tall trees keep their own height.
