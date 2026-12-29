@@ -24,22 +24,48 @@ import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { EnvironmentControls, TilesRenderer } from "3d-tiles-renderer/three";
 import bay from "../../../brand/bay/bay.glb?url";
-import { layers } from "../../../brand/bay/tables.json";
+import { docks, layers, places as eventDocks } from "../../../brand/bay/tables.json";
 import split from "../../../brand/bay/tiles/split.bin?url";
 import table from "../../../brand/bay/tiles/tiles.json";
+import catalog from "../../data/sfbay-terminals.json";
 import { BayBridge } from "./bay-bridge";
 import { loadBytes, loadModel } from "./bay-file";
 import { BayLook } from "./bay-look";
+import { drawNames, type Place } from "./bay-names";
 import { type Ground, groundOf } from "./bay-shade";
 import { readSplit, sorted, urlOf } from "./bay-tiles";
 import { BayTree } from "./bay-tree";
 import { $, h } from "./dom";
 import { startPage, ui } from "./i18n";
+import { recoverPage } from "./page-version";
 import { openStorage } from "./storage";
 
 const METRE = 1 / 36000;
 const FOV = 40;
 const MB = 1024 * 1024;
+/** The closest and the farthest the camera goes, and how long a move takes, in milliseconds. */
+const [CLOSEST, FARTHEST, GLIDE] = [70 * METRE, 2.6, 700];
+/** The names shown from afar. */
+const FIRST = ["sf-ferry-building", "vallejo", "oakland", "richmond", "larkspur"];
+const EVENT_NAMES: Partial<Record<string, () => string>> = {
+  "oracle-park": () => ui("live.oracleDock"),
+  "pier-48": () => ui("live.pier48Dock"),
+};
+
+/** The terminals where their docks are drawn, and the special event docks. */
+function named(ground: Ground): Place[] {
+  const all = [
+    ...catalog.terminals.flatMap(({ id, shortName }) => {
+      const dock = docks.find((d) => d.at === id);
+      return dock && !eventDocks.some((p) => p.id === id) ? [{ ...dock, id, name: shortName, close: false }] : [];
+    }),
+    ...eventDocks.map((p) => ({ ...p, name: EVENT_NAMES[p.id]?.() ?? p.name, close: true })),
+  ];
+  return all.map(({ id, name, lat, lon, close }) => {
+    const [x, z] = [(lon + 122.35) * 2.44, (37.89 - lat) * 3.09];
+    return { id, name, close, first: FIRST.includes(id), at: new Vector3(x, Math.max(0.0002, ground(x, z)), z) };
+  });
+}
 
 /** The ground alone, for the controls to hold on to: a ray finds it in a few steps, whatever is drawn. */
 class Floor extends Object3D {
@@ -73,7 +99,7 @@ class Floor extends Object3D {
   }
 }
 
-async function open(host: HTMLElement, reset: HTMLButtonElement) {
+async function open(host: HTMLElement, reset: HTMLButtonElement, failed: () => void) {
   const touch = matchMedia("(pointer: coarse)").matches;
   const canvas = h("canvas", { role: "img", tabindex: "0", "data-i18n-aria-label": "map.label" });
   canvas.setAttribute("aria-label", ui("map.label"));
@@ -167,13 +193,18 @@ async function open(host: HTMLElement, reset: HTMLButtonElement) {
   const controls = new EnvironmentControls(floor, camera, canvas);
   controls.enableDamping = true;
   controls.cameraRadius = 40 * METRE;
-  controls.minDistance = 70 * METRE;
-  controls.maxDistance = 2.6;
+  controls.minDistance = CLOSEST;
+  controls.maxDistance = FARTHEST;
   controls.maxAltitude = 0.46 * Math.PI;
   controls.fallbackPlane.constant = 0;
   let held = false;
   let still = 0;
-  controls.addEventListener("start", () => (held = true));
+  /** A move under way: where from, where to, and since when. */
+  let move: { from: Vector3; to: Vector3; turn: [Quaternion, Quaternion]; start: number } | null = null;
+  controls.addEventListener("start", () => {
+    held = true;
+    move = null;
+  });
   controls.addEventListener("end", () => (held = false));
 
   // The controls pinch, pan and tilt. A twist of two fingers turns the map with them, around the ground between them.
@@ -225,15 +256,91 @@ async function open(host: HTMLElement, reset: HTMLButtonElement) {
     twist = 0;
   }
 
+  /** The whole Bay. */
   function home() {
     const tall = canvas.clientHeight / canvas.clientWidth;
     const away = 0.75 * Math.max(1, tall * 0.8);
-    camera.position.set(-0.02, away * 0.86, 0.27 + away * 0.52);
-    camera.lookAt(-0.02, 0, 0.25);
-    camera.updateMatrixWorld();
+    return { eye: new Vector3(-0.02, away * 0.86, 0.27 + away * 0.52), to: new Vector3(-0.02, 0, 0.25) };
+  }
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+  /** Moves the camera there, over a moment unless the visitor asked for less motion. */
+  function go(eye: Vector3, turn: Quaternion, start = performance.now()) {
     controls.resetState();
+    move = {
+      from: camera.position.clone(),
+      to: eye,
+      turn: [camera.quaternion.clone(), turn],
+      start: reduced.matches ? -Infinity : start,
+    };
     dirty = true;
   }
+  function glide(now: number) {
+    if (!move) return;
+    const t = Math.min(1, Math.max(0, (now - move.start) / GLIDE));
+    const eased = t * t * (3 - 2 * t);
+    camera.position.lerpVectors(move.from, move.to, eased);
+    camera.quaternion.slerpQuaternions(...move.turn, eased);
+    if (t === 1) move = null;
+  }
+  const looking = new Matrix4();
+  const toward = (eye: Vector3, to: Vector3) =>
+    new Quaternion().setFromRotationMatrix(looking.lookAt(eye, to, camera.up));
+
+  /** The ground in the middle of the view. */
+  const eyes = new Raycaster();
+  function middle() {
+    eyes.setFromCamera(new Vector2(0, 0), camera);
+    return eyes.intersectObject(floor)[0]?.point ?? null;
+  }
+  function zoomBy(factor: number) {
+    const eye = move?.to ?? camera.position.clone();
+    const turn = move?.turn[1] ?? camera.quaternion.clone();
+    const to = middle();
+    if (!to) return;
+    const away = eye.clone().sub(to);
+    const long = MathUtils.clamp(away.length() / factor, CLOSEST, FARTHEST);
+    go(to.clone().addScaledVector(away.normalize(), long), turn);
+  }
+  const button = (key: "live.zoomIn" | "live.zoomOut", text: string, factor: number) => {
+    const b = h("button", { type: "button", "aria-label": ui(key), "data-i18n-aria-label": key }, text);
+    b.onclick = () => {
+      zoomBy(factor);
+    };
+    return b;
+  };
+  const [closer, farther] = [button("live.zoomIn", "+", 1.6), button("live.zoomOut", "−", 1 / 1.6)];
+
+  // Arrows move the map. With Shift they turn and tilt it. + and - zoom.
+  canvas.addEventListener("keydown", (e) => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.key === "+" || e.key === "=" || e.key === "-") {
+      zoomBy(e.key === "-" ? 1 / 1.6 : 1.6);
+      e.preventDefault();
+      return;
+    }
+    const [x = 0, y = 0] = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[e.key] ?? [
+      0, 0,
+    ];
+    const to = x || y ? middle() : null;
+    if (!to) return;
+    e.preventDefault();
+    move = null;
+    const away = camera.position.clone().sub(to);
+    const heading = Math.atan2(away.x, away.z);
+    if (e.shiftKey) {
+      const tilt = Math.acos(MathUtils.clamp(away.y / away.length(), -1, 1));
+      const [a, b] = [MathUtils.clamp(tilt + y * 0.08, 0.02, controls.maxAltitude), heading + x * 0.12];
+      away.setFromSphericalCoords(away.length(), a, b);
+      camera.position.copy(to).add(away);
+      camera.quaternion.copy(toward(camera.position, to));
+    } else {
+      const step = away.length() * 0.08;
+      const [sin, cos] = [Math.sin(heading), Math.cos(heading)];
+      camera.position.add(new Vector3((x * cos - y * sin) * step, 0, (-x * sin - y * cos) * step));
+    }
+    controls.resetState();
+    dirty = true;
+  });
   // `?at=x,z,metres away,degrees from straight down,turn` opens on a place.
   const asked = new URLSearchParams(location.search).get("at")?.split(",").map(Number);
   function goTo([x = 0, z = 0, away = 2000, tilt = 45, turn = 0]: number[]) {
@@ -246,12 +353,17 @@ async function open(host: HTMLElement, reset: HTMLButtonElement) {
     dirty = true;
   }
 
+  let places = named(ground);
+  const names = h("canvas", { class: "bay-labels", "aria-hidden": "true" });
+  const zoom = h("div", { class: "bay-zoom" }, closer, farther);
+  const credit = h("a", { href: "https://www.openstreetmap.org/copyright", rel: "noreferrer" }, "© OpenStreetMap");
   const speed = h("output", { class: "bay-speed", "aria-hidden": "true" });
-  host.append(canvas, speed);
+  host.replaceChildren(h("div", { class: "bay-stage" }, canvas, names, zoom, credit), speed);
   const size = () => {
     const [w, tall] = [host.clientWidth, host.clientHeight];
     renderer.setPixelRatio(Math.min(2, devicePixelRatio));
     renderer.setSize(w, tall, false);
+    [names.width, names.height] = [canvas.width, canvas.height];
     camera.aspect = w / tall;
     camera.updateProjectionMatrix();
     tiles.setResolution(camera, w, tall);
@@ -260,8 +372,25 @@ async function open(host: HTMLElement, reset: HTMLButtonElement) {
   new ResizeObserver(size).observe(host);
   size();
   if (asked && asked.length > 1) goTo(asked);
-  else home();
-  reset.onclick = home;
+  else {
+    const { eye, to } = home();
+    camera.position.copy(eye);
+    camera.lookAt(to);
+    camera.updateMatrixWorld();
+  }
+  reset.onclick = () => {
+    const { eye, to } = home();
+    go(eye, toward(eye, to));
+  };
+  new MutationObserver(() => {
+    places = named(ground);
+    dirty = true;
+  }).observe(document.documentElement, { attributes: true, attributeFilter: ["lang"] });
+  let lost = false;
+  canvas.addEventListener("webglcontextlost", () => {
+    lost = true;
+    failed();
+  });
 
   /** The ground in the middle of the lower part of the view, where shadows are sharpest. */
   function focus() {
@@ -277,9 +406,11 @@ async function open(host: HTMLElement, reset: HTMLButtonElement) {
   const times: number[] = [];
   let last = 0;
   function frame(now: number) {
+    if (lost) return;
     requestAnimationFrame(frame);
     turn();
-    controls.update();
+    glide(now);
+    if (!move) controls.update();
     camera.updateMatrixWorld();
     const moving = !was.equals(camera.matrixWorld);
     if (moving) still = now;
@@ -302,8 +433,8 @@ async function open(host: HTMLElement, reset: HTMLButtonElement) {
     const pixel =
       (2 * Math.tan((FOV * MathUtils.DEG2RAD) / 2) * camera.position.distanceTo(center)) / canvas.clientHeight;
     // The flat map's zoom shows 72 real kilometres of the Bay across the shorter side at 1.
-    const zoom = (72000 * METRE) / (pixel * Math.min(canvas.clientWidth, canvas.clientHeight));
-    for (const { node, zoom: from } of details) if (node) node.visible = zoom >= from;
+    const nearness = (72000 * METRE) / (pixel * Math.min(canvas.clientWidth, canvas.clientHeight));
+    for (const { node, zoom: from } of details) if (node) node.visible = nearness >= from;
     bridge?.fit(pixel);
     drawLand();
     renderer.info.reset();
@@ -316,6 +447,10 @@ async function open(host: HTMLElement, reset: HTMLButtonElement) {
       above: 0,
       passing: touch && !rest,
     });
+    drawNames(names, camera, places, pixel / METRE, [zoom, reset]);
+    const away = camera.position.distanceTo(center);
+    closer.disabled = away < CLOSEST * 1.3;
+    farther.disabled = away > FARTHEST * 0.95;
     if (last) times.push(now - last);
     last = now;
     if (times.length > 40) times.shift();
@@ -327,14 +462,24 @@ async function open(host: HTMLElement, reset: HTMLButtonElement) {
 
 startPage(openStorage());
 const status = $("bay-status", HTMLElement);
-open($("bay-map", HTMLElement), $("bay-reset", HTMLButtonElement)).then(
+const reset = $("bay-reset", HTMLButtonElement);
+const host = $("bay-map", HTMLElement);
+function failed() {
+  host.replaceChildren();
+  reset.hidden = true;
+  status.dataset.i18n = "map.failed";
+  status.textContent = ui("map.failed");
+  status.hidden = false;
+}
+open(host, reset, failed).then(
   () => {
     status.hidden = true;
-    $("bay-reset", HTMLButtonElement).hidden = false;
+    reset.hidden = false;
   },
   (error: unknown) => {
     console.warn(error);
-    status.dataset.i18n = "map.failed";
-    status.textContent = ui("map.failed");
+    failed();
+    // After a deploy an open page's files are gone: a reload gets the new ones.
+    void recoverPage(false);
   },
 );
