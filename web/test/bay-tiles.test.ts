@@ -2,7 +2,8 @@
 import { existsSync, readFileSync } from "node:fs";
 import { Box3, BufferAttribute, BufferGeometry, OrthographicCamera, Vector3 } from "three";
 import { describe, expect, it } from "vitest";
-import { inSight, NEAR_MOST, readSplit, sorted, wanted } from "../src/lib/client/bay-tiles";
+import { CLOSE_MOST, inSight, NEAR_MOST, readSplit, sorted, wanted, wantedClose } from "../src/lib/client/bay-tiles";
+import closes from "../brand/bay/tiles/close.json";
 import table from "../brand/bay/tiles/tiles.json";
 import tables from "../brand/bay/tables.json";
 
@@ -43,6 +44,14 @@ describe("the split", () => {
   });
 });
 
+it("has the close models that are named, for tiles in the map", () => {
+  const names = new Set(table.tiles.map(({ name }) => name));
+  for (const [name, hash] of Object.entries(closes)) {
+    expect(names).toContain(name.replace(/\.close[0-3]$/, ""));
+    expect(existsSync(new URL(`../brand/bay/tiles/${name}.${hash}.glb`, import.meta.url)), name).toBe(true);
+  }
+});
+
 describe("what to show", () => {
   const spots = Array.from({ length: 40 }, (_, i) => ({ x: i * 0.04, y: 0 }));
   it("has near models close in, for the tiles nearest the middle", () => {
@@ -55,6 +64,14 @@ describe("what to show", () => {
     expect(want[0]).toBe("far");
     expect(want).not.toContain("near");
     expect(want.at(-1)).toBeNull();
+  });
+  it("adds the closest quarters only from close by", () => {
+    expect(wantedClose(spots, 0.1, 1.3 / 36000)).toEqual([]);
+    expect(wantedClose(spots, 0.1, 0.5 / 36000)).toEqual(Array.from({ length: CLOSE_MOST }, (_, i) => i));
+  });
+  it("leaves out quarters whose tile has no near model yet, and those out of view", () => {
+    const some = spots.map((p, i) => (i % 2 || i > 6 ? null : p));
+    expect(wantedClose([...some, { x: 3, y: 0 }], 0.1, 0.5 / 36000)).toEqual([0, 2, 4, 6]);
   });
 });
 

@@ -14,6 +14,12 @@ shipped alongside.
 - The 3D map of the Bay has a page of its own at
   [whenboat.app/map/sf](https://whenboat.app/map/sf): always daylight, no
   boats, free to move around in. It draws the same map as Live boats.
+- Zoomed all the way in on Alameda's Park Street, the web's 3D map shows
+  shopfronts, windows, awnings, cornices, street lamps and parking lots.
+  Streets are darker, yards are green, and Alameda's beach is sand that slopes
+  into the water. The Corsair at Alameda Point and the Skyhawk at Encinal High
+  stand on their columns. The Salesforce Transit Center has its roof park and
+  its bus ramp's cable bridge, and the Del Monte Warehouse in Alameda is back.
 - On the web's 3D map, San Francisco's waterfront, Treasure Island, Yerba
   Buena, Alameda and Oakland's side of the Bay have their real buildings, streets, trees and hills, drawn
   from laser scans, with windows by day. They sharpen as you zoom in. City

@@ -1,8 +1,8 @@
 # The Bay from laser scans
 
 San Francisco's waterfront, Treasure Island, Yerba Buena, Alameda and the west of Oakland on the web's 3D map are
-built from public data: 219 tiles, 720 m on a side. Each has a far model, with low blocks as single masses, and a near one with every building,
-roof, street and tree. The apps draw `bay.glb` alone.
+built from public data: 223 tiles, 720 m on a side. Each has a far model, with low blocks as single masses, and a near one with every building,
+roof, street and tree. Four close models, a quarter tile each, add what shows from the street. The apps draw `bay.glb` alone.
 
 ## Where the shapes come from
 
@@ -45,11 +45,14 @@ python3 docs/design/studies/bay/tiles/split.py web/brand/bay/bay.glb WORK/out we
 | `streets.py` | Joins the mapped pieces of each street, straightens them and gives them one width |
 | [`landmarks/`](landmarks/README.md) | Buildings people know, drawn by hand in place of the generated ones |
 | `review/` | `start.py` begins a landmark, and `check.py` measures it against the scan and takes its pictures |
+| `facts.py` | What people mapped about each building, plus shops, traffic signals and parking lots |
+| `fronts.py` | The fronts of a building: what it is, its windows, shopfronts, awnings, cornices and rooftop units |
+| `close.py` | A tile's four close models: the fronts, lamps, signals, parking lines and fuller trees |
 | `highways.py` | Raised roads, on the deck heights of the scan |
 | `bridge.py` | The Bay Bridge |
 | `crossings.py` | The Park Street, Fruitvale and Bay Farm bridges of `bay.glb`, at the real road's width, height and bends |
 | `shapes.py` | Meshes, paint and the GLB writer |
-| `build.py` | One tile, near and far |
+| `build.py` | One tile, near, far and close |
 | `split.py` | Which triangles of `bay.glb` each tile replaces |
 
 ## Landmarks stay
@@ -89,6 +92,25 @@ The west span's towers, trusses and middle anchorage have the sizes of the 1930s
 concrete block on the hill (`BLOCK` in `frame.py`), where the model begins. The scan reads the deck over a building as
 its roof, so a roof under a bridge or raised highway goes on from the part the scan does see.
 
+## From close by
+
+A close model is drawn over the near one, so it holds only what that lacks. No one looked at the buildings one by one:
+`facts` in `fronts.py` makes each a shop, a house, flats, an office, a store, a tower or a shed, from its map tags, the shops
+inside it, its size and its height. The rules for that kind draw every wall. A shop has glass, a door and an awning or a
+sign band on its street side, and a house has a porch. Walls that touch a neighbour stay blank, and so do shop signs.
+The choice of colors and parts comes from the building's position, so it is the same in every build.
+
+Windows, lamps, signals, rooftop units and leaves are parts placed many times, which `gltfpack -mi` turns into instances.
+
+Parking lots are painted from the map, with rows of spaces along their longest side. No cars are drawn. `WORK/out/spaces` has
+the middle and direction of each space, and of those along the streets.
+
+Yards and beaches come from the aerial photo (`seen` in `build.py`). A beach slopes from the street down into the water, over 55 m or as
+much as there is (`beaches`), with its path, dry grass beside it and wet sand at the edge.
+
+A close model's name ends in the start of its SHA-256, and `close.json` lists those the map has. The web takes one from this
+folder if it is here, and from `/tiles/` if not.
+
 ## What gets evened out
 
 - **Homes** (under 520 m² and 16 m): the outline becomes up to four rectangles with even roofs, and turns to its
@@ -102,11 +124,11 @@ its roof, so a roof under a bridge or raised highway goes on from the part the s
 [`bay-tiles.ts`](../../../../../web/src/lib/client/bay-tiles.ts) loads nothing until the map is zoomed
 to 4. From there, far tiles in view replace the map's own land, each once it has loaded. A tile that
 fails leaves the land as it was. Near tiles come in when a pixel covers less than 4 m, at most 14 at a
-time. `split.bin` says which of the map's triangles each tile replaces, with those that cross an edge
+time. Close ones do under 1.2 m, at most 8, once the near model of their tile is there. `split.bin` says which of the map's triangles each tile replaces, with those that cross an edge
 cut in two.
 
 Tiles are packed with meshopt, and the trees are four shapes drawn many times over. The far tiles are
-5.9 MB in all and the near ones 21 MB, sent only as they come into view. Positions are kept to 4.5 cm.
+10.5 MB in all and the near ones 40 MB, sent only as they come into view. Positions are kept to 4.5 cm.
 gltfpack has one step for all the meshes of a file, a share of the largest, so a tree's shape has to stay
 smaller than the tile.
 

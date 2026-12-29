@@ -1,5 +1,5 @@
 // The parts of the 3D Bay built from laser scans. The map keeps its own land there until a tile's model is loaded: the
-// far one first, then the near one close in. How they are made: docs/design/studies/bay/tiles/README.md.
+// far one first, then the near one closer in, and what only shows from close by over that. How they are made: docs/design/studies/bay/tiles/README.md.
 import {
   Box3,
   BufferAttribute,
@@ -12,6 +12,7 @@ import {
 } from "three";
 import type { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
+import closes from "../../../brand/bay/tiles/close.json";
 import split from "../../../brand/bay/tiles/split.bin?url";
 import table from "../../../brand/bay/tiles/tiles.json";
 import { BayBridge } from "./bay-bridge";
@@ -22,6 +23,17 @@ const urls = import.meta.glob<string>("../../../brand/bay/tiles/*.glb", {
   query: "?url",
   import: "default",
 });
+
+/** Where the close models are that don't come with the site. */
+const CLOSE_AT = "/tiles";
+/** Close models have a hash of what's in them in their names, so that one can be kept for good. */
+const hashes: Record<string, string> = closes;
+
+const urlOf = (name: string) => {
+  const hash = hashes[name];
+  const file = hash ? `${name}.${hash}.glb` : `${name}.glb`;
+  return urls[`../../../brand/bay/tiles/${file}`] ?? (hash ? `${CLOSE_AT}/${file}` : undefined);
+};
 
 /** Who a triangle of the map's own land belongs to when no tile replaces it, and when it is cut into pieces. */
 const NONE = 65534;
@@ -41,6 +53,17 @@ const NEAR_PIXEL = 4 / 36000;
 export const NEAR_MOST = 14;
 /** How many stay in memory once out of view. */
 const KEPT = 28;
+/** What is added close in shows while a CSS pixel is less than this wide: 1.2 real metres. */
+const CLOSE_PIXEL = 1.2 / 36000;
+/** A tile's four quarters, each a model of its own: how far their middles are from the tile's, east and south. */
+const QUARTERS = [
+  [-HALF / 2, HALF / 2],
+  [HALF / 2, HALF / 2],
+  [-HALF / 2, -HALF / 2],
+  [HALF / 2, -HALF / 2],
+] as const;
+/** At most this many quarters show, and twice as many stay in memory. */
+export const CLOSE_MOST = 8;
 const AT_ONCE = 4;
 /** The map is drawn again after this many have arrived, or the last one asked for. */
 const TOGETHER = 6;
@@ -63,6 +86,18 @@ export function wanted(spots: readonly Spot[], half: number, pixel: number): (De
   const out: (Detail | null)[] = spots.map(() => null);
   seen.forEach(({ i }, rank) => (out[i] = pixel < NEAR_PIXEL && rank < NEAR_MOST ? "near" : "far"));
   return out;
+}
+
+/** The quarters to show, by their number: those in view that have a model, the closest to its middle first. */
+export function wantedClose(spots: readonly (Spot | null)[], half: number, pixel: number): number[] {
+  if (pixel >= CLOSE_PIXEL) return [];
+  return spots
+    .flatMap((p, i) =>
+      p && Math.max(Math.abs(p.x), Math.abs(p.y)) - half < 1 ? [{ i, away: Math.hypot(p.x, p.y) }] : [],
+    )
+    .sort((a, b) => a.away - b.away)
+    .slice(0, CLOSE_MOST)
+    .map(({ i }) => i);
 }
 
 export interface Split {
@@ -189,6 +224,12 @@ export class BayTiles {
   private readonly failed = new Set<string>();
   private layers: { mesh: Mesh; starts: Uint32Array; boxes: Box3[]; paint: Material }[] = [];
   private bridge: BayBridge | null = null;
+  /** Every tile's quarters that have a model. */
+  private readonly quarters = table.tiles.flatMap(({ name, at: [x = 0, z = 0] }) =>
+    QUARTERS.map(([east, south], n) => ({ name: `${name}.close${n}`, x: x + east, z: z + south })).filter(
+      ({ name }) => urlOf(name) !== undefined,
+    ),
+  );
   private state: "new" | "splitting" | "ready" | "off" = "new";
   private shown = "";
   private turned = "";
@@ -219,12 +260,24 @@ export class BayTiles {
       const other = detail === "near" ? "far" : "near";
       return (detail && (this.has(i, detail) ?? this.has(i, other))) ?? null;
     });
+    // Over the near model of its tile, once that is here.
+    const near = new Set(show.filter((name) => name?.endsWith(".near")));
+    const close = !on
+      ? []
+      : wantedClose(
+          this.quarters.map(({ name, x, z }) =>
+            near.has(name.replace(/close.$/, "near")) ? new Vector3(x, 0, z).project(camera) : null,
+          ),
+          reach * 0.6,
+          pixel,
+        ).map((i) => this.quarters[i]?.name ?? "");
+    const shown = [...show, ...close.filter((name) => this.models.has(name))];
     this.bridge?.fit(pixel);
     const turn = camera.matrixWorld.elements.join() + String(camera.zoom);
-    if (turn !== this.turned || show.join() !== this.shown) {
+    if (turn !== this.turned || shown.join() !== this.shown) {
       this.turned = turn;
-      this.shown = show.join();
-      const names = new Set(show);
+      this.shown = shown.join();
+      const names = new Set(shown);
       for (const model of this.group.children) model.visible = names.has(model.name) || model.name === BRIDGE;
       this.draw(
         show.map((s) => s === null),
@@ -236,9 +289,11 @@ export class BayTiles {
       want.flatMap((w, i) =>
         (detail === "far" ? w : w === "near") && !this.has(i, detail) ? [this.key(i, detail)] : [],
       );
-    this.asks = [...missing("far"), ...missing("near")].filter((name) => !this.failed.has(name));
+    this.asks = [...missing("far"), ...missing("near"), ...close.filter((name) => !this.models.has(name))].filter(
+      (name) => !this.failed.has(name),
+    );
     this.ask();
-    this.forget(new Set(show));
+    this.forget(new Set(shown));
   }
 
   private key(i: number, detail: Detail) {
@@ -290,7 +345,7 @@ export class BayTiles {
   /** Puts the Bay Bridge's own model in the place of the map's, which stays when it can't be loaded. */
   private async span() {
     try {
-      const model = await loadModel(this.loader, urls[`../../../brand/bay/tiles/${BRIDGE}.glb`] ?? "");
+      const model = await loadModel(this.loader, urlOf(BRIDGE) ?? "");
       model.name = BRIDGE;
       this.dress(model);
       this.bridge = new BayBridge(model, this.land);
@@ -323,13 +378,14 @@ export class BayTiles {
   }
 
   private async load(name: string) {
-    const url = urls[`../../../brand/bay/tiles/${name}.glb`];
+    const url = urlOf(name);
     if (!url || this.loading.has(name) || this.failed.has(name) || this.models.has(name)) return;
     this.loading.add(name);
     try {
       const model = await loadModel(this.loader, url);
+      const quarter = this.quarters.find((q) => q.name === name);
       const at = table.tiles.find((t) => name.startsWith(`${t.name}.`))?.at ?? [];
-      model.position.set(at[0] ?? 0, 0, at[1] ?? 0);
+      model.position.set(quarter?.x ?? at[0] ?? 0, 0, quarter?.z ?? at[1] ?? 0);
       model.name = name;
       model.visible = false;
       this.dress(model);
@@ -348,7 +404,7 @@ export class BayTiles {
     }
   }
 
-  /** Lets go of near models that have been out of view the longest. */
+  /** Lets go of near and close models that have been out of view the longest. */
   private forget(shown: Set<string | null>) {
     for (const name of shown) {
       const model = name === null ? undefined : this.models.get(name);
@@ -356,8 +412,11 @@ export class BayTiles {
       this.models.delete(name);
       this.models.set(name, model);
     }
-    const near = [...this.models].filter(([name]) => name.endsWith(".near"));
-    for (const [name, model] of near.slice(0, Math.max(0, near.length - KEPT))) {
+    const old = (kind: RegExp, most: number) => {
+      const all = [...this.models].filter(([name]) => kind.test(name));
+      return all.slice(0, Math.max(0, all.length - most));
+    };
+    for (const [name, model] of [...old(/\.near$/, KEPT), ...old(/\.close.$/, 2 * CLOSE_MOST)]) {
       if (shown.has(name)) continue;
       this.models.delete(name);
       model.removeFromParent();

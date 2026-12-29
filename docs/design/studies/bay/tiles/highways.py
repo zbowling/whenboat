@@ -6,7 +6,7 @@ from scipy import ndimage as nd
 import frame as f, yerba
 
 GAP = 8.5  # from the Bay Bridge's upper road to the lower one
-DECK, WHITE, SIDE = "a6b3bb", "f2f2ee", "bbcbd0"
+DECK, WHITE, SIDE = "87929a", "f2f2ee", "bbcbd0"
 STEP = 6
 
 
@@ -20,7 +20,7 @@ def number(text, otherwise):
 def raised(tags):
     if tags.get("name") in f.CROSSINGS:
         return False
-    return tags.get("bridge", "no") != "no" and tags.get("highway", "").startswith(("motorway", "trunk", "primary", "secondary"))
+    return tags.get("bridge", "no") != "no" and tags.get("highway", "").startswith(("motorway", "trunk", "primary", "secondary", "busway"))
 
 
 class Highways:
@@ -36,7 +36,7 @@ class Highways:
             n = max(2, math.ceil(line.length / STEP) + 1)
             at = np.array([line.interpolate(t, normalized=True).coords[0] for t in np.linspace(0, 1, n)])
             self.ways.append(dict(line=line, at=at, lanes=lanes, fast=fast, wide=lanes * 3.65 + (2.6 if fast else 4.5),
-                                  layer=number(tags.get("layer"), 1), ends=(points[0], points[-1]),
+                                  layer=number(tags.get("layer"), 1), ends=(points[0], points[-1]), bus=tags["highway"] == "busway",
                                   joins=tags.get("joins", (False, False))))
         tree = sh.STRtree([w["line"] for w in self.ways])
         for w in self.ways:
@@ -58,8 +58,8 @@ class Highways:
             for end in w["ends"]:
                 found = joints[tuple(np.round(end, 1))]
                 seen = [a for a, _ in found if np.isfinite(a)]
-                # A lone end meets a street on the ground.
-                ends.append(found[0][1] if len(found) == 1 or not seen else float(np.mean(seen)))
+                # A lone end meets a street on the ground, or a bus station's upper floor.
+                ends.append(found[0][1] if len(found) == 1 and not w["bus"] or not seen else float(np.mean(seen)))
             z, t = w["seen"], np.arange(len(w["at"]))
             known = np.isfinite(z)
             known[[0, -1]] = False
