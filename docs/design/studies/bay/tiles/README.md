@@ -162,6 +162,10 @@ Tiles are packed with meshopt, and the trees are four shapes drawn many times ov
 gltfpack has one step for all the meshes of a file, a share of the largest, so a tree's shape has to stay
 smaller than the tile.
 
+A phone or tablet (`LIGHT`, any touch screen) gets less: blocks to 6 m, at most 6 near tiles from 2 m and 4 close ones,
+48 far tiles kept, and a shadow map half as wide. Its shadows wait until the fingers lift, and it is
+drawn at most once per screen frame.
+
 The map is drawn again after every six tiles, or the last one. The camera draws only as deep as its view
 (`deepen` in [`bay-shade.ts`](../../../../../web/src/lib/client/bay-shade.ts)), so that a lane line and
 the street under it don't flicker.

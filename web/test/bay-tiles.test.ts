@@ -5,9 +5,9 @@ import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { describe, expect, it } from "vitest";
 import {
-  CLOSE_MOST,
+  FULL,
   inSight,
-  NEAR_MOST,
+  LIGHT,
   readSplit,
   sorted,
   wanted,
@@ -177,15 +177,21 @@ it("keeps the shores low, but where a model of the map's own stands or a hill me
 describe("what to show", () => {
   const spots = Array.from({ length: 40 }, (_, i) => ({ x: i * 0.04, y: 0 }));
   it("has near models close in, for the tiles nearest the middle", () => {
-    const want = wanted(spots, 0.1, 1 / 36000);
-    expect(want.slice(0, NEAR_MOST).every((w) => w === "near")).toBe(true);
-    expect(want[NEAR_MOST]).toBe("far");
+    const want = wanted(spots, 0.1, 1 / 36000, FULL);
+    expect(want.slice(0, FULL.near).every((w) => w === "near")).toBe(true);
+    expect(want[FULL.near]).toBe("far");
   });
   it("has only far ones from farther out, and none out of view", () => {
-    const want = wanted(spots, 0.1, 8 / 36000);
+    const want = wanted(spots, 0.1, 8 / 36000, FULL);
     expect(want[0]).toBe("far");
     expect(want).not.toContain("near");
     expect(want.at(-1)).toBeNull();
+  });
+  it("has fewer near models on a phone, and only from closer in", () => {
+    const near = (metres: number) => wanted(spots, 0.1, metres / 36000, LIGHT).filter((w) => w === "near").length;
+    expect(near(1)).toBe(LIGHT.near);
+    expect(LIGHT.near).toBeLessThan(FULL.near);
+    expect(near(3)).toBe(0);
   });
   describe("from farthest out", () => {
     const blocks = [{ tiles: [0, 1] }, { tiles: [2, 3] }, { tiles: [4] }];
@@ -196,7 +202,7 @@ describe("what to show", () => {
         inView,
         () => true,
         (b) => b === 0,
-        12 / 36000,
+        true,
       );
       expect(some).toEqual({ show: [0], ask: [1] });
     });
@@ -206,7 +212,7 @@ describe("what to show", () => {
         inView,
         (i) => i !== 3,
         () => true,
-        6 / 36000,
+        false,
       );
       expect(some).toEqual({ show: [1], ask: [] });
       expect(
@@ -215,18 +221,18 @@ describe("what to show", () => {
           inView,
           () => false,
           () => false,
-          6 / 36000,
+          false,
         ),
       ).toEqual({ show: [], ask: [] });
     });
   });
   it("adds the closest quarters only from close by", () => {
-    expect(wantedClose(spots, 0.1, 1.3 / 36000)).toEqual([]);
-    expect(wantedClose(spots, 0.1, 0.5 / 36000)).toEqual(Array.from({ length: CLOSE_MOST }, (_, i) => i));
+    expect(wantedClose(spots, 0.1, 1.3 / 36000, FULL.close)).toEqual([]);
+    expect(wantedClose(spots, 0.1, 0.5 / 36000, LIGHT.close)).toEqual([0, 1, 2, 3]);
   });
   it("leaves out quarters whose tile has no near model yet, and those out of view", () => {
     const some = spots.map((p, i) => (i % 2 || i > 6 ? null : p));
-    expect(wantedClose([...some, { x: 3, y: 0 }], 0.1, 0.5 / 36000)).toEqual([0, 2, 4, 6]);
+    expect(wantedClose([...some, { x: 3, y: 0 }], 0.1, 0.5 / 36000, FULL.close)).toEqual([0, 2, 4, 6]);
   });
 });
 

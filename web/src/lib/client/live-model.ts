@@ -21,7 +21,7 @@ import { twoFingers } from "./bay-fingers";
 import { orbitAround, seenAt } from "./bay-orbit";
 import { deepen, groundOf, inView } from "./bay-shade";
 import { loadModel } from "./bay-file";
-import { BayTiles } from "./bay-tiles";
+import { BayTiles, FULL, LIGHT } from "./bay-tiles";
 import { type Berth, clear, FLOATS, moor, pilot, place as beside, type Place, sizeOf } from "./live-berths";
 import { between, boatLength, course, type Fix, GLIDE_MS, glides, PICKED, SAILING } from "./live-motion";
 import { h } from "./dom";
@@ -137,7 +137,9 @@ export async function createModel(
   const scene = new Scene();
   const camera = new OrthographicCamera(-1, 1, 1, -1, 0.01, 50);
   camera.position.set(0.6, 4, 3.2);
-  const look = new BayLook();
+  // A phone's screen shows less of the detail, and its graphics chip can't keep up with all of it.
+  const touch = matchMedia("(pointer: coarse)").matches;
+  const look = new BayLook(touch ? 1024 : 2048);
   for (const [name, mesh] of meshes) look.dress(name, mesh);
   const fleet = new Group();
   const details = Object.entries(layers).map(([name, minZoom]) => ({
@@ -157,6 +159,7 @@ export async function createModel(
     () => {
       draw();
     },
+    touch ? LIGHT : FULL,
   );
   scene.add(look.backdrop, land, tiles.group, fleet);
   const controls = new OrbitControls(camera, canvas);
@@ -539,6 +542,8 @@ export async function createModel(
     const now = between(from.fix, to, gone);
     return { ...now, ...pilot(from.fix, to, gone, now.bearing, sizeOfBoat(b)) };
   };
+  /** Fingers or a mouse button are down on the map. */
+  let handled = false;
   let frame = 0,
     time = 0,
     paused = true;
@@ -572,7 +577,7 @@ export async function createModel(
       if (off || reduced.matches || !waveMotion()) origins.clear();
       if (off || reduced.matches) arrive();
       frame = origins.size || move ? requestAnimationFrame(tick) : 0;
-      draw();
+      drawNow();
     };
     frame = requestAnimationFrame(tick);
   }
@@ -693,17 +698,24 @@ export async function createModel(
     go(to.home ? homeView() : to.view);
     atHome = to.home;
   }
-  let due = false;
-  /** Draws once for everything that changed in this step: several things often ask at once. */
+  let due = false,
+    next = 0;
+  /**
+   * Draws once for everything that changed in this step: several things often ask at once. Two fingers send several steps
+   * for each frame of the screen, so by touch it is once a frame.
+   */
   function draw() {
     if (due) return;
     due = true;
-    queueMicrotask(() => {
-      due = false;
-      drawNow();
-    });
+    if (touch) next = requestAnimationFrame(drawNow);
+    else
+      queueMicrotask(() => {
+        if (due) drawNow();
+      });
   }
   function drawNow() {
+    cancelAnimationFrame(next);
+    due = false;
     if (!canvas.clientHeight || renderer.getContext().isContextLost()) return;
     steer();
     for (const { node, minZoom } of details) if (node) node.visible = camera.zoom >= minZoom;
@@ -736,6 +748,7 @@ export async function createModel(
       ripple,
       ...inView(camera, ground),
       above: 0.75 * Math.min(1, Math.max(0, (6 - camera.zoom) / 4)),
+      passing: touch && (handled || move !== null),
     });
     drawLabels();
   }
@@ -759,7 +772,8 @@ export async function createModel(
     // Draw under the floating list while framing picks in the uncovered area.
     camera.setViewOffset(w, height - footer, -sidebar / 2, 0, w, height);
     if (atHome) frameBay();
-    draw();
+    // The canvas was cleared: the next frame would be late.
+    drawNow();
   }
   function frameBay() {
     move = null;
@@ -798,10 +812,16 @@ export async function createModel(
     };
   }
   controls.addEventListener("start", () => {
+    handled = true;
     leaveHome();
     orbit.forget();
   });
-  controls.addEventListener("end", orbit.forget);
+  controls.addEventListener("end", () => {
+    handled = false;
+    orbit.forget();
+    // The shadows waited for the fingers to rest.
+    if (touch) draw();
+  });
   canvas.addEventListener("keydown", (e) => {
     if (!e.key.startsWith("Arrow")) return;
     leaveHome();
