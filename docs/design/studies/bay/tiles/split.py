@@ -7,9 +7,7 @@ the layer, the tile, two spare bytes, and x and z of three corners."""
 import json, math, struct, sys
 from pathlib import Path
 import mapbox_earcut, numpy as np, shapely as sh
-from scipy.sparse import coo_matrix
-from scipy.sparse.csgraph import connected_components
-import frame
+import crossings, frame
 
 NONE, CUT = 254, 255
 # The water is at 0, and stays.
@@ -38,11 +36,7 @@ def layers(path):
 
 def afloat(tri, ashore):
     """Whether each triangle is part of a boat, a marina's dock or a pier that mostly lies off the new shore."""
-    flat = np.round(tri.reshape(-1, 3) * 1e6).astype("i8")
-    corner = np.unique(flat, axis=0, return_inverse=True)[1].reshape(-1, 3)
-    n = corner.max() + 1
-    links = coo_matrix((np.ones(len(corner) * 2), (corner[:, [0, 1]].T.ravel(), corner[:, [1, 2]].T.ravel())), (n, n))
-    thing = connected_components(links, False)[1][corner[:, 0]]
+    thing = crossings.parts(tri)
     foot, top = np.full(thing.max() + 1, 9.), np.zeros(thing.max() + 1)
     np.minimum.at(foot, thing, tri[..., 1].min(1))
     np.maximum.at(top, thing, tri[..., 1].max(1))
@@ -81,6 +75,15 @@ def main(model, folder, out):
         plan = np.stack([tri[..., 0], -tri[..., 2]], -1)
         owner = np.full(len(tri), NONE, "u1")
         raised = tri[..., 1].max(1) > WATER
+        if name == crossings.LAYER:
+            # A tile draws the whole of a bridge whose middle it holds.
+            for bridge in frame.CROSSINGS.values():
+                x, y = crossings.middle(bridge)
+                for n, t in enumerate(tiles):
+                    if max(abs(t["at"][0] - x), abs(-t["at"][1] - y)) < frame.SIDE / 2:
+                        chosen = crossings.pick(bridge, tri)
+                        owner[chosen] = n
+                        raised &= ~chosen
         if name != "trees":
             raised &= ~afloat(tri, ashore)
             for x, y, turn in frame.SHIPS:

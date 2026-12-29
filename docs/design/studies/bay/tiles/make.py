@@ -10,7 +10,7 @@ import build, frame as f
 
 HERE = Path(__file__).parent
 BAY = HERE.parents[4] / "web/brand/bay"
-PACK = [os.environ.get("GLTFPACK", "gltfpack"), "-cc", "-mi", "-vp", "15", "-vn", "8", "-vc", "16"]
+PACK = [os.environ.get("GLTFPACK", "gltfpack"), "-cc", "-mi", "-vp", "14", "-vn", "8", "-vc", "16"]
 LEAST = 3000  # square metres of land that make a tile
 
 

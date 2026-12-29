@@ -6,16 +6,18 @@ from rasterio.features import rasterize
 from rasterio.transform import Affine
 from scipy import ndimage as nd
 from shapely import wkt
-import buildings, frame as f
+import buildings, crossings, frame as f
 from highways import Highways, number, raised
-from shapes import Mesh, blob, glb, paint
+from shapes import CROWN, Mesh, blob, glb, paint
 
 STREET, PATH, GROUND, PARK, SAND = "a6b3bb", "ccd3d5", "ebe9e4", "9cc587", "e9dcb8"
 WHITE, YELLOW = "f2f2ee", "e8c95c"
 DOCK, BANK = "c9cbc4", "b9b4a6"
 WIDE = dict(motorway=15, trunk=15, primary=15, secondary=13, tertiary=11, residential=9.5, unclassified=8.5, living_street=6,
             service=4, motorway_link=6, trunk_link=6, primary_link=6, secondary_link=6, busway=7)
-SEA = "class in ('ocean', 'bay', 'river', 'dock', 'lagoon')"
+SEA = "class in ('ocean', 'bay', 'river', 'dock')"
+LAKES = "class in ('lagoon', 'lake', 'pond', 'basin', 'reservoir', 'water')"
+LAKE = 700  # square metres
 TREES = ["6fa05f", "5d9157", "82ad66", "4f8453"]
 
 
@@ -25,6 +27,13 @@ class Grid:
     def __init__(self, path, box):
         self.x, self.y = box[:2]
         self.data = dict(np.load(path))
+        self.level()
+
+    def level(self):
+        """The ground without the banks and ramps on it, which are less than 100 m wide."""
+        low = nd.minimum_filter(nd.gaussian_filter(self.data["ground"], 2)[4::8, 4::8], 25, mode="nearest")
+        low = nd.gaussian_filter(nd.maximum_filter(low, 25, mode="nearest"), 2)
+        self.data["base"] = np.minimum(low.repeat(8, 0).repeat(8, 1)[:self.data["ground"].shape[0], :self.data["ground"].shape[1]], 60)
 
     def sample(self, name, x, y, order=1):
         a = self.data[name]
@@ -34,6 +43,9 @@ class Grid:
 
     def ground(self, x, y):
         return self.sample("ground", x, y)
+
+    def base(self, x, y):
+        return self.sample("base", x, y)
 
     def color(self, x, y):
         k = 2 * f.CELL
@@ -60,6 +72,7 @@ class Region:
                     g = Grid.__new__(Grid)
                     g.x, g.y = f.bounds(i, j, f.EDGE)[:2]
                     g.data = {k: data[k] for k in ("ground", "deck")}
+                    g.level()
                     self.grids[i, j] = g
                 here = (tiles == (i, j)).all(1)
                 out[here] = read(self.grids[i, j], x[here], y[here])
@@ -67,6 +80,9 @@ class Region:
 
     def ground(self, x, y):
         return np.nan_to_num(self.pick(x, y, lambda g, x, y: g.ground(x, y)), nan=3.)
+
+    def base(self, x, y):
+        return np.nan_to_num(self.pick(x, y, lambda g, x, y: g.base(x, y)), nan=3.)
 
     def deck(self, x, y):
         around = [(a, b) for a in (-1, 0, 1) for b in (-1, 0, 1)]
@@ -100,7 +116,7 @@ def split(area, box, height, least=30):
 class Area:
     """The maps of an area, in real metres."""
 
-    def __init__(self, data, area):
+    def __init__(self, data, area, scans=None):
         def rows(kind, where, extra=""):
             found = duckdb.connect().execute(f"SELECT wkt, id{extra} FROM '{data}/{area}-{kind}.parquet' WHERE {where} ORDER BY id")
             return found.fetchall()
@@ -109,7 +125,15 @@ class Area:
         box = sh.box(a * s, b * s, c * s, d * s)
         sea = [metres(sh.make_valid(wkt.loads(r[0]))) for r in rows("water", SEA)]
         land = box.difference(sh.union_all([g for g in sea if g.intersects(box)]))
-        self.land = max(sh.get_parts(land), key=lambda p: p.area)
+        land = max(sh.get_parts(land), key=lambda p: p.area)
+
+        def low(q):
+            # A pond on a hill would be a hole down to the sea.
+            return scans is None or np.median(scans.ground(*np.array(sh.segmentize(q.exterior, 20).coords).T)) < 5
+        lakes = [q for r in rows("water", LAKES) for q in sh.get_parts(metres(sh.make_valid(wkt.loads(r[0]))))
+                 if q.geom_type == "Polygon" and q.area > LAKE and land.contains(q.centroid)]
+        self.lakes = sh.union_all([q for q in lakes if low(q)])
+        self.land = max(sh.get_parts(land.difference(self.lakes)), key=lambda p: p.area)
         self.keep = sh.union_all([sh.box(*(v * f.SCALE for v in k)) for k in f.KEEP])
         self.near = self.land.buffer(400)
         sh.prepare(self.near)
@@ -117,7 +141,7 @@ class Area:
                       for q in sh.get_parts(wkt.loads(r[0])) if q.geom_type == "Polygon"]
         self.homes = [h for h in self.homes if self.near.contains(h[0].centroid) and not self.keep.contains(h[0].centroid)]
         self.home_tree = sh.STRtree([q for q, _ in self.homes])
-        self.roads, self.high, self.crossings, self.parks, self.piers = [], [], [], [], []
+        self.roads, self.high, self.crossings, self.parks, self.piers, self.spans = [], [], [], [], [], []
         for x in json.load(open(f"{data}/osm-{area}.json"))["elements"]:
             t = x["tags"]
             if "building" in t or "building:part" in t or len(x.get("geometry", ())) < 2:
@@ -138,11 +162,16 @@ class Area:
                 lanes = number(t.get("lanes"), 0)
                 parked = 4.2 if kind in ("residential", "tertiary", "secondary") else 1.5
                 wide = max(WIDE[kind], lanes * 3.2 + parked) if lanes else WIDE[kind]
+                if t.get("bridge", "no") != "no" and t.get("name") not in f.CROSSINGS:
+                    self.spans.append(line.buffer(WIDE[kind] / 2, cap_style="flat"))
                 self.roads.append((line, min(wide, 9) if t.get("oneway") == "yes" and not lanes else wide, kind, t.get("oneway") == "yes"))
             elif t.get("footway") == "crossing":
                 self.crossings.append(line)
             elif closed and ("leisure" in t or t.get("landuse")) and t.get("leisure") not in ("marina", "swimming_pool", "fitness_station"):
                 self.parks.append(sh.make_valid(sh.Polygon(p)))
+        # Piers on the far side of the water stay with their shore.
+        ours = self.land.buffer(8)
+        self.piers = [q for q in sh.get_parts(sh.union_all(self.piers)) if q.intersects(ours)]
 
 
 def tile(world, high, cache, out, area, i, j):
@@ -153,14 +182,15 @@ def tile(world, high, cache, out, area, i, j):
 
     def near(items):
         return [r for r in items if (r[0] if isinstance(r, tuple) else r).intersects(wide)]
-    here = square.difference(world.keep)
-    land = world.land.intersection(here)
+    # Neighbours overlap by a hand's width, so that no line shows between them.
+    here = square.buffer(.15, join_style="mitre").difference(world.keep)
+    land = sh.union_all([q for q in sh.get_parts(world.land.intersection(here)) if q.geom_type == "Polygon"])
     # Marinas' floats are narrow. The map has its own, with boats at them.
     piers = sh.union_all(near(world.piers)).intersection(here).difference(world.land).buffer(0)
     piers = sh.union_all([q for q in sh.get_parts(piers) if q.geom_type == "Polygon" and 2 * q.area > 4 * q.length])
 
     def height(x, y):
-        return f.stand(x, y, grid.ground(x, y))
+        return f.stand(x, y, grid.ground(x, y), grid.base(x, y))
     homes = [world.homes[k] for k in world.home_tree.query(square)]
     homes = [h for h in homes if square.contains(h[0].centroid)]
     found = [b for b in (buildings.build(q, n, grid) for q, n in homes) if b]
@@ -174,16 +204,23 @@ def tile(world, high, cache, out, area, i, j):
 
     roads = near(world.roads)
     asphalt = sh.union_all([l.buffer(w / 2, quad_segs=3, cap_style="flat" if w < 5 else "round") for l, w, *_ in roads])
-    asphalt = asphalt.buffer(1.5, quad_segs=2).buffer(-1.5, quad_segs=2).simplify(.3).intersection(land)
+    asphalt = asphalt.buffer(1.5, quad_segs=2).buffer(-1.5, quad_segs=2).simplify(.3)
+    # Streets cross narrow water on a low slab.
+    slab = sh.union_all([asphalt.intersection(world.lakes), *near(world.spans)]).difference(world.land).intersection(here).buffer(0)
+    asphalt = asphalt.intersection(land)
     walk = sh.union_all([l.buffer(w / 2 + 3.6, quad_segs=3) for l, w, kind, _ in roads if w > 5 and not kind.startswith("motorway")])
     walk = walk.simplify(.3).intersection(land).difference(asphalt)
     park = sh.union_all(near(world.parks)).intersection(land).difference(asphalt).difference(walk).simplify(.5)
     rest = land.difference(sh.union_all([asphalt, walk, park]))
+    ramps = high.ramps(wide)
+    paved = asphalt
+    asphalt, walk, park, rest = (q.difference(ramps) for q in (asphalt, walk, park, rest))
     origin = ((box[0] + box[2]) / 2, (box[1] + box[3]) / 2)
     k = f.TALL / f.SCALE
 
     def drape(m, shape, color, least=30):
-        for q in split(shape.intersection(square), box, height, least):
+        x0, y0, x1, y1 = box
+        for q in split(shape, (x0 - .2, y0 - .2, x1 + .2, y1 + .2), height, least):
             m.flat(q, height, color)
 
     def shore(m, step=0):
@@ -199,10 +236,17 @@ def tile(world, high, cache, out, area, i, j):
             q = q.simplify(max(step, .3))
             m.walls(q, f.BANK - 1.2 * k, f.BANK, BANK)
             m.flat(q, f.BANK, DOCK)
+        for q in sh.get_parts(slab):
+            if q.geom_type == "Polygon" and q.area > 4:
+                m.walls(q, f.BANK - 1.2 * k, f.BANK, BANK)
+                m.flat(q, f.BANK, STREET)
+        for bridge in f.CROSSINGS.values():
+            if square.contains(sh.Point(np.array(crossings.middle(bridge)) * f.SCALE)):
+                crossings.draw(m, bridge)
 
     def under(m):
         """A sheet just below the ground, which shows through where two of its pieces don't quite meet."""
-        for q in split(land.simplify(1), box, height, 60):
+        for q in split(land.simplify(1).intersection(square), box, height, 60):
             m.flat(q, lambda x, y: height(x, y) - 2 * k, GROUND)
 
     def skirt(m, step=0):
@@ -211,7 +255,7 @@ def tile(world, high, cache, out, area, i, j):
             if line.length > 1:
                 p = sh.segmentize(line, 30)
                 p = np.asarray(p.coords)
-                m.fence(p, 0, height(*p.T), GROUND)
+                m.fence(p, 0, height(*p.T) - .4 * k, GROUND)
 
     def coit(m):
         x, y = np.array(f.COIT) * f.SCALE
@@ -260,13 +304,14 @@ def tile(world, high, cache, out, area, i, j):
                     bar(a, b, .15, WHITE if oneway else YELLOW)
     for b in found:
         buildings.draw(near_, b)
-    high.draw(near_, here, asphalt)
+    high.draw(near_, here, paved)
 
     # From afar: low blocks as single masses, and each taller building by itself.
     far = Mesh()
     streets = asphalt.simplify(1.5)
-    for shape, color in ((streets, STREET), (park.simplify(2).difference(streets), PARK),
-                         (land.difference(streets).difference(park.simplify(2)), GROUND)):
+    far_land = land.difference(ramps)
+    for shape, color in ((streets, STREET), (park.simplify(2).difference(streets).difference(ramps), PARK),
+                         (far_land.difference(streets).difference(park.simplify(2)), GROUND)):
         drape(far, shape, color, 60)
     under(far)
     shore(far, 3)
@@ -278,7 +323,7 @@ def tile(world, high, cache, out, area, i, j):
         if not group:
             continue
         mass = sh.union_all([b["outline"].buffer(4, join_style="mitre") for b in group]).buffer(-4, join_style="mitre")
-        mass = mass.difference(asphalt).simplify(3)
+        mass = mass.difference(paved).simplify(3)
         tree = sh.STRtree([b["outline"].centroid for b in group])
         for q in sh.get_parts(mass):
             inside = tree.query(q, predicate="contains") if q.area > 150 else ()
@@ -293,7 +338,7 @@ def tile(world, high, cache, out, area, i, j):
     for b in found:
         if b["top"] > 24:
             buildings.draw(far, b, True)
-    high.draw(far, here, asphalt, True)
+    high.draw(far, here, paved, True)
 
     # Trees stand where the scan has something tall that is no building.
     side = grid.data["ground"].shape[0]
@@ -307,7 +352,7 @@ def tile(world, high, cache, out, area, i, j):
     crown = nd.gaussian_filter(nd.grey_opening(crown, 5), 1.5)
     row, col = np.nonzero((crown == nd.maximum_filter(crown, 15)) & (crown > 3.4) & (crown < 32))
     x, y = grid.x + (col + .5) * f.CELL, grid.y + (row + .5) * f.CELL
-    clear = land.difference(asphalt.buffer(-3)).difference(tower)
+    clear = land.difference(paved.buffer(-3)).difference(tower)
     stands = sh.contains_xy(clear, x, y)
     nodes = [{"mesh": 0, "name": "tile"}]
     x, y, tops = x[stands], y[stands], crown[row, col][stands]
@@ -318,7 +363,7 @@ def tile(world, high, cache, out, area, i, j):
         turn = rng.uniform(0, math.pi)
         nodes.append({"mesh": 1 + int(rng.integers(len(TREES))), "rotation": [0, math.sin(turn), 0, math.cos(turn)],
                       "translation": [(x_ - origin[0]) / f.SCALE, float(foot), -(y_ - origin[1]) / f.SCALE],
-                      "scale": [across, t * k, across]})
+                      "scale": [across / CROWN, t * k / CROWN, across / CROWN]})
     crowns = []
     for n, color in enumerate(TREES):
         p, normal, index = blob(n)
@@ -333,7 +378,8 @@ def tile(world, high, cache, out, area, i, j):
     # What the tile replaces on the map: its land and piers, and the water beside them, less what stays.
     # Narrow channels go with the land around them, and so does the old approach to the bridge.
     old = sh.LineString(np.array([f.OLD, f.BRIDGE[0]]) * f.SCALE).buffer((f.BRIDGE_HALF + .0004) * f.SCALE, cap_style="flat")
-    cut = here.intersection(world.land.union(piers).buffer(60).buffer(-35).simplify(1).union(old))
+    cut = square.difference(world.keep).intersection(
+        sh.union_all([world.land.union(piers).buffer(60).buffer(-35).simplify(1), world.lakes, old]))
     rings = [[[round(v / f.SCALE, 6) for v in p] for p in r.coords] for q in sh.get_parts(cut) if q.geom_type == "Polygon"
              for r in (q.exterior, *q.interiors)]
     solid = [[[round(v / f.SCALE, 6) for v in p] for p in q.exterior.coords] for q in sh.get_parts(land.union(piers))
@@ -346,7 +392,8 @@ def tile(world, high, cache, out, area, i, j):
 
 if __name__ == "__main__":
     data, cache, out, area = sys.argv[1:5]
-    world = Area(data, area)
-    high = Highways(world.high, Region(cache, area))
+    region = Region(cache, area)
+    world = Area(data, area, region)
+    high = Highways(world.high, region)
     for spot in sys.argv[5:]:
         tile(world, high, cache, out, area, *map(int, spot.split(",")))

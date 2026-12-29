@@ -4,6 +4,9 @@ import mapbox_earcut, numpy as np, shapely as sh
 import frame as f
 
 
+CROWN = .01
+
+
 def linear(c):
     return c / 12.92 if c <= .04045 else ((c + .055) / 1.055) ** 2.4
 
@@ -77,7 +80,8 @@ class Mesh:
 
 
 def blob(seed):
-    """A tree a metre high and a metre wide: a trunk and a rounded crown with uneven sides."""
+    """A tree CROWN high and wide: a rounded crown with uneven sides. All meshes of a file share one step between
+    positions, so none may be larger than the tile."""
     rng = np.random.default_rng(seed)
     p, idx = [(0, .97, 0)], []
     around = 7
@@ -99,7 +103,7 @@ def blob(seed):
     n = p - (0, .5, 0)
     n[:, 1] *= .9
     n /= np.linalg.norm(n, axis=1)[:, None]
-    return p.astype("f4"), n.astype("f4"), np.array(idx, "u4").ravel()
+    return (p * CROWN).astype("f4"), n.astype("f4"), np.array(idx, "u4").ravel()
 
 
 def glb(path, meshes, nodes):

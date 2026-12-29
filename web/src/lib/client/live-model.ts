@@ -15,7 +15,7 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { layers, places as eventPlaces } from "../../../brand/bay/tables.json";
 import type { MapLight } from "./bay-light";
 import { BayLook } from "./bay-look";
-import { groundOf, inView } from "./bay-shade";
+import { deepen, groundOf, inView } from "./bay-shade";
 import { loadModel } from "./bay-file";
 import { BayTiles } from "./bay-tiles";
 import { type Berth, clear, FLOATS, moor, pilot, place as beside, type Place, sizeOf } from "./live-berths";
@@ -681,6 +681,7 @@ export async function createModel(
     if (!canvas.clientHeight || renderer.getContext().isContextLost()) return;
     steer();
     for (const { node, minZoom } of details) if (node) node.visible = camera.zoom >= minZoom;
+    deepen(camera);
     tiles.update(camera, 1 / pixels());
     closer.disabled = camera.zoom >= controls.maxZoom;
     farther.disabled = camera.zoom <= controls.minZoom;

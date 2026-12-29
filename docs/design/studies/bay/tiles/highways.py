@@ -17,6 +17,8 @@ def number(text, otherwise):
 
 
 def raised(tags):
+    if tags.get("name") in f.CROSSINGS:
+        return False
     return tags.get("bridge", "no") != "no" and tags.get("highway", "").startswith(("motorway", "trunk", "primary", "secondary"))
 
 
@@ -40,9 +42,9 @@ class Highways:
             over = sh.union_all([a["line"].buffer(a["wide"] / 2 + 1) for a in above])
             z = grid.deck(*w["at"].T)
             z[sh.contains_xy(over, *w["at"].T)] = np.nan
-            ground = grid.ground(*w["at"].T)
+            ground, base = grid.ground(*w["at"].T), grid.base(*w["at"].T)
             z[z < ground - 1] = np.nan
-            w["ground"], w["seen"] = ground, z
+            w["ground"], w["base"], w["seen"] = ground, base, z
         joints = defaultdict(list)
         for w in self.ways:
             for end, i in zip(w["ends"], (0, -1)):
@@ -69,10 +71,9 @@ class Highways:
             along = np.gradient(w["at"], axis=0)
             along /= np.linalg.norm(along, axis=1)[:, None] + 1e-9
             w["side"] = np.column_stack([-along[:, 1], along[:, 0]])
-            low = f.stand(*w["at"].T, w["ground"])
-            if len(low) > 8:
-                low = nd.gaussian_filter1d(low, 3, mode="nearest")
-            w["low"], w["high"] = low, low + (w["z"] - w["ground"]) * f.TALL / f.SCALE
+            base = nd.gaussian_filter1d(w["base"], 3, mode="nearest") if len(w["at"]) > 8 else w["base"]
+            w["low"] = f.stand(*w["at"].T, w["ground"], w["base"])
+            w["high"] = np.maximum(f.stand(*w["at"].T, base) + (w["z"] - base) * f.TALL / f.SCALE, w["low"])
             w["area"] = w["line"].buffer(w["wide"] / 2, cap_style="flat")
         self.tree = sh.STRtree([w["area"] for w in self.ways])
 
@@ -88,6 +89,16 @@ class Highways:
                 nearest = np.linalg.norm(points[inside][:, None] - o["at"][None], axis=2).argmin(1)
                 hidden[inside] |= abs(o["z"][nearest] - z[inside]) < 2.5
         return hidden
+
+    def ramps(self, tile):
+        """The ends of the decks, where they take the place of the ground."""
+        out = [sh.Point()]
+        for w in self.ways:
+            if w["area"].intersects(tile):
+                on = w["high"] - w["low"] < 1.6 * f.TALL / f.SCALE
+                for i in np.flatnonzero(on[:-1] & on[1:]):
+                    out.append(sh.LineString(w["at"][i:i+2]).buffer(w["wide"] / 2, cap_style="flat"))
+        return sh.union_all(out).buffer(.3, join_style="mitre").buffer(-.3, join_style="mitre")
 
     def widen(self, m, tile, ahead):
         """The last stretch of I-80, as wide as the bridge at its end."""
@@ -129,12 +140,13 @@ class Highways:
             a, b = np.column_stack([left, top]), np.column_stack([right, top])
             quads = np.stack([a[:-1], b[:-1], b[1:], a[:-1], b[1:], a[1:]], 1)
             m.tri(quads[here], DECK)
-            up = w["z"] - w["ground"]
+            up = (w["high"] - w["low"]) / k
             for edge in (left, right):
                 shown = here & ~(self.covered(w, edge, w["z"])[:-1] & self.covered(w, edge, w["z"])[1:])
                 for i in np.flatnonzero(shown):
                     deep = min(2.0, max(up[i], .3))
-                    m.fence(edge[i:i+2], top[i:i+2] - deep * k, top[i:i+2] + (0 if plain else .9) * k, SIDE)
+                    wall = 0 if plain else min(.9, max(up[i], up[i + 1]))
+                    m.fence(edge[i:i+2], top[i:i+2] - deep * k, top[i:i+2] + wall * k, SIDE)
             if plain:
                 continue
             for lane in range(1, w["lanes"]):

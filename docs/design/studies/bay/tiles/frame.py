@@ -49,10 +49,15 @@ DOCKS = [(.1738, -.3035, .0055), (.1750, -.2945, .0055), (-.1045, -.2910, .004),
          (.1257, -.3485, .004), (.1365, -.3075, .004), (.1225, -.3545, .004), (.1205, -.3600, .004), (.1225, -.3645, .004)]
 
 
-def stand(x, y, z):
-    """The table's height of ground z metres above the sea."""
+def stand(x, y, z, base=None):
+    """The table's height of ground z metres above the sea. Low ground is level, but for the banks and ramps that rise
+    from `base`, the ground around them."""
     t = np.max([np.clip((.011 - np.hypot(x / SCALE - a, y / SCALE - b)) / c, 0, 1) for a, b, c in DOCKS], 0)
-    return BANK - .00018 * t * t * (3 - 2 * t) + np.maximum(z - LOW, 0) * RELIEF * ease(x, y) / SCALE
+    out = BANK - .00018 * t * t * (3 - 2 * t) + np.maximum(z - LOW, 0) * RELIEF * ease(x, y) / SCALE
+    if base is None:
+        return out
+    up = np.minimum(z, LOW) - np.minimum(base, LOW)
+    return out + up * np.clip((up - .6) / .8, 0, 1) * TALL / SCALE
 
 
 def mercator(lon, lat):
@@ -82,4 +87,15 @@ SHIP = .0032, .0006  # half the length and width of the space around a ship
 BRIDGE = (-.0940, -.3150), (-.0410, -.2520)
 SHORE, WIDENS, OLD = (-.1021, -.3231), (-.1060, -.3266), (-.1095, -.3305)
 BRIDGE_HALF, SHORE_TOP, BRIDGE_TOP = .0018, .00207, .0038
+# The estuary's bridges, each by the ends of its model, how far the model reaches to its right and left, how much of its width
+# is left at the road's real one, and the road's middle from the foot of one ramp to the other.
+CROSSINGS = {
+    "Park Street Bridge": dict(ends=((.2755, -.3676), (.2782, -.3635)), reach=(.0017, .0017), across=.58,
+                               path=((.27498, -.36839), (.27872, -.36271))),
+    "Fruitvale Avenue": dict(ends=((.2909, -.37595), (.29345, -.37213)), reach=(.0008, .0021), across=.56,
+                             path=((.29044, -.37661), (.29152, -.37494), (.29283, -.37285), (.29391, -.37120))),
+    "Bay Farm Island Bridge": dict(ends=((.2777, -.43148), (.27732, -.44035)), reach=(.0014, .0025), across=.56, path=(
+        (.27772, -.43134), (.27770, -.43261), (.27756, -.43459), (.27748, -.43561), (.27731, -.43806), (.27732, -.43857),
+        (.27737, -.43906), (.27748, -.43960), (.27768, -.44015), (.27790, -.44069), (.27816, -.44105))),
+}
 COIT = (-.1362, -.2707)

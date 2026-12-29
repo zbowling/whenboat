@@ -1,6 +1,6 @@
 // The part of the 3D Bay a camera sees, which is where shadows must fall. The camera's own target can't say: a pan
 // or a zoom to the cursor moves it up off the water or below it, away from what is in the middle of the view.
-import { type Camera, Vector3 } from "three";
+import { type Camera, type OrthographicCamera, Vector3 } from "three";
 
 /** The highest ground, and the size of the squares its height is kept in. */
 const HIGHEST = 0.04;
@@ -30,6 +30,22 @@ export function groundOf(points: ArrayLike<number>): Ground {
     const row = (b: number) => height(i, b) + (height(i + 1, b) - height(i, b)) * (u - i);
     return row(j) + (row(j + 1) - row(j)) * (v - j);
   };
+}
+
+/**
+ * Sets how near and far the camera draws to what it can see, from the highest ground to the sea at the edges of its view.
+ * The table's own depth is too much: a lane line and the street under it would flicker.
+ */
+export function deepen(camera: OrthographicCamera) {
+  camera.updateMatrixWorld();
+  const [up, back] = [new Vector3(), new Vector3()];
+  camera.matrixWorld.extractBasis(new Vector3(), up, back);
+  // The sheet over the map adds to the view below.
+  const half = (Math.max(camera.top, -camera.bottom) * 2) / camera.zoom;
+  const to = (v: number, level: number) => (camera.position.y + v * up.y - level) / Math.max(back.y, 1e-3);
+  camera.near = Math.max(0.01, to(-half, HIGHEST * 1.5));
+  camera.far = to(half, -0.002);
+  camera.updateProjectionMatrix();
 }
 
 /** The middle of the ground in view, and how far from it the view's corners are. */
