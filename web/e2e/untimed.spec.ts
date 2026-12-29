@@ -77,6 +77,7 @@ test("their own minutes bring the leave time back, and walk, bike and drive say 
   await stubGeolocation(page, { state: "denied" });
   await openBoard(page, { path: LINK, unset: true });
   await setFrom(page).click();
+  await leaving(page).getByRole("button", { name: "Custom time", exact: true }).click();
   await leaving(page).getByRole("button", { name: "10 min", exact: true }).click();
   await leaving(page).getByRole("button", { name: "Done" }).click();
   await expect(headline(page)).toHaveText("Leave here in 17 min");
