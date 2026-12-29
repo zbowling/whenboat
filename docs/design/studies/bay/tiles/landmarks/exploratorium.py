@@ -80,22 +80,21 @@ def shed(m, plain):
 def solar(m, plain):
     """Rows of panels over almost all of the roof, with walkways between."""
     count = 5 if plain else 40
-    for i in range(count):
-        a = -111 + (FAR + 109.5) * i / count
-        b = a + (FAR + 109.5) / count - .7
-        if a < -95.5 < b or a < 100.5 < b:
-            if not plain:
-                continue
+    rows = [(-111 + (FAR + 109.5) * i / count, -111 + (FAR + 109.5) * (i + 1) / count - .7) for i in range(count)]
+    for low, high in ((-95.6, -95.5), (100.4, 100.5)):  # where the roof's width changes
+        split = [((a, low), (high, b)) if plain else () for a, b in rows if a < high < b]
+        rows = [r for r in rows if not r[0] < high < r[1]] + [piece for pair in split for piece in pair]
+    for a, b in rows:
         ca, cb = middle(a), middle(b)
-        rows = [(lambda y: middle(y) - 5, lambda y: middle(y) - .4, True), (lambda y: middle(y) + .4, lambda y: middle(y) + 5, True),
-                (lambda y: middle(y) + HALF + 1.6, lambda y: right(y) - 1, False)]
+        across = [(lambda y: middle(y) - 5, lambda y: middle(y) - .4, True), (lambda y: middle(y) + .4, lambda y: middle(y) + 5, True),
+                  (lambda y: middle(y) + HALF + 1.6, lambda y: right(y) - 1, False)]
         if a > -95 and b < 100:
-            rows += [(lambda y: left(y) + 1, lambda y: middle(y) - 21, False), (lambda y: middle(y) - 19, lambda y: middle(y) - 7.2, False)]
+            across += [(lambda y: left(y) + 1, lambda y: middle(y) - 21, False), (lambda y: middle(y) - 19, lambda y: middle(y) - 7.2, False)]
         elif a > 100:
-            rows += [(lambda y: left(y) + 1, lambda y: middle(y) - 7.2, False)]
+            across += [(lambda y: left(y) + 1, lambda y: middle(y) - 7.2, False)]
         else:
-            rows += [(lambda y: left(y) + 1.4, lambda y: middle(y) - 7.2, False)]
-        for u, v, raised in rows:
+            across += [(lambda y: left(y) + 1.4, lambda y: middle(y) - 7.2, False)]
+        for u, v, raised in across:
             if min(v(a) - u(a), v(b) - u(b)) < 1.5:
                 continue
             corners = (u(a), a), (v(a), a), (v(b), b), (u(b), b)

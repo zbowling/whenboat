@@ -84,7 +84,7 @@ def tower(m, x, plain):
 def front(m, plain):
     y = -44.2
     # The gable over the rose window.
-    m.face([(-HALF, y, EAVES), (HALF, y, EAVES), (0, y, RIDGE)], WALL)
+    m.face([(-HALF * 1.05, y, EAVES), (HALF * 1.05, y, EAVES), (0, y, RIDGE)], WALL)
     n = 12 if plain else 24
 
     def disc(r, out, color, z=31.2):
@@ -186,6 +186,7 @@ def draw(m, plain):
     # The chapel on California Street, and lower rooms to the north.
     m.box(-15.5, 23, 14, 7, -1, 20.4, WALL, ROOF)
     chapel = rounded(m, -17.2, 24, 49.6, 5.8, 20.6, 28)
+    m.face([(-17.2 - 5.8 * 1.05, 24, 20.6), (-17.2 + 5.8 * 1.05, 24, 20.6), (-17.2, 24, 28)], WALL)
     m.box(15.2, 34.8, 13.4, 29.2, -1, 19.6, WALL, ROOF)
     m.hip(15.2, 38, 11.8, 21, 19.6, 21.4, ROOF, 0)
     m.box(26, 43.5, 9, 10, -1, 14.4, WALL, ROOF)  # its walls are a guess
