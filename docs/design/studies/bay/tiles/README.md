@@ -1,7 +1,7 @@
 # The Bay from laser scans
 
-San Francisco's waterfront, Treasure Island, Yerba Buena, Alameda and the west of Oakland on the web's 3D map are
-built from public data: 223 tiles, 720 m on a side. Each has a far model, with low blocks as single masses, and a near one with every building,
+San Francisco's waterfront, Treasure Island, Yerba Buena, Alameda, the west of Oakland, its airport and San Leandro's
+shore on the web's 3D map are built from public data, as tiles 720 m on a side. Each has a far model, with low blocks as single masses, and a near one with every building,
 roof, street and tree. Four close models, a quarter tile each, add what shows from the street. The apps draw `bay.glb` alone.
 
 ## Where the shapes come from
@@ -9,7 +9,7 @@ roof, street and tree. Four close models, a quarter tile each, add what shows fr
 | Part | Source |
 |---|---|
 | Building outlines and the heights of newer ones, shores | [Overture Maps](https://docs.overturemaps.org/), release 2026-12-16 |
-| Ground, roofs, building heights, trees, bridge decks | [USGS 3DEP](https://www.usgs.gov/3d-elevation-program) laser scans: San Francisco 2023, Alameda County 2021 |
+| Ground, roofs, building heights, trees, bridge decks | [USGS 3DEP](https://www.usgs.gov/3d-elevation-program) laser scans: San Francisco 2023, Alameda County 2021, and the coast in 2010 where that one has holes |
 | Roof colors, and the woods and grass of open ground | [USGS aerial photos](https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer) |
 | Roads, highways, crossings, parks, piers | [OpenStreetMap](https://www.openstreetmap.org/copyright), by [county](https://download.openstreetmap.fr/extracts/north-america/us-west/california/) |
 
@@ -37,7 +37,8 @@ python3 docs/design/studies/bay/tiles/split.py web/brand/bay/bay.glb WORK/out we
 |---|---|
 | `frame.py` | The areas, the tile grid, the way from degrees to the table, and `KEEP` |
 | `maps.py`, `fetch.py` | Download the maps, and one tile's scan and photo |
-| `ground.py` | Woods, grass and dry grass beside the streets, from the photo |
+| `ground.py` | Woods, grass, dry grass, asphalt, dirt and concrete beside the streets, from the photo |
+| `airport.py` | An airport's runways with their markings, taxiways, aprons, jet bridges and Oakland's control tower, from the map |
 | `airfield.py` | Alameda Point's closed airfield, traced from the photo |
 | `yerba.py` | Yerba Buena's woods and yards, and the ramps to the Bay Bridge |
 | `containers.py` | The stacks of containers in the port, from the scan |
@@ -51,7 +52,7 @@ python3 docs/design/studies/bay/tiles/split.py web/brand/bay/bay.glb WORK/out we
 | [`review/squares.py`](review/squares.md) | Pictures of whole squares beside the aerial photo, to look for mistakes |
 | `highways.py` | Raised roads, on the deck heights of the scan |
 | `bridge.py` | The Bay Bridge |
-| `crossings.py` | The Park Street, Fruitvale and Bay Farm bridges of `bay.glb`, at the real road's width, height and bends |
+| `crossings.py` | The Park Street, Fruitvale, High Street, Dennison Street and Bay Farm bridges, at the real road's width, height and bends |
 | `shapes.py` | Meshes, paint and the GLB writer |
 | `build.py` | One tile, near, far and close |
 | `split.py` | Which triangles of `bay.glb` each tile replaces |
@@ -61,7 +62,7 @@ python3 docs/design/studies/bay/tiles/split.py web/brand/bay/bay.glb WORK/out we
 
 `KEEP` in `frame.py` lists the ground of the models built by hand: the Ferry Building and its gates,
 Salesforce Tower, the Transamerica Pyramid, Oracle Park, Chase Center and Alameda's terminals. No tile
-builds there. To replace a generated building with a better one, add its ground to `KEEP` and build
+builds there, so each shape holds the model and no more: the streets around it come from the tiles. To replace a generated building with a better one, add its ground to `KEEP` and build
 the model in [models.py](../../../../guides/building-models.md).
 
 `HILL` is Yerba Buena, whose ground keeps the shape the bridge's tunnel needs. Streets, homes and trees are laid
@@ -70,8 +71,16 @@ woods from the scan and draws the rest as grass and paved yards. The model of th
 real one, so the ramps move with it and end at its edge. `LEVEL` is land drawn flat, such as Treasure Island, where
 heaps of earth stood on the day of the scan.
 
-Oakland's tiles reach about three tiles in from the water. Where land goes on without tiles, the ground eases to the
+Oakland's tiles reach about three tiles in from the water. South of them the tiles end at a highway (`highway` in
+`frame.py`), so that no street of homes is cut in two. Where land goes on without tiles, the ground eases to the
 height `bay.glb` has there over 350 m. `make.py` writes these sides to `inland.wkt`.
+
+Level ground lies about 4 m over the water (`FLAT`), and a web test keeps the shores that low. Only within 70 m of a place in `KEEP`
+does it rise to the height `bay.glb` has.
+
+A county's scan comes in deliveries that meet along straight lines. `fetch.py` reads every delivery an area names, since a
+tile with one of the two loses half of the buildings on the line. Where they all have a hole, it takes the `older` scan. When
+more than a fifth of a building was not scanned, or most of its roof is missing, `buildings.py` draws its whole mapped outline with a flat roof.
 
 A building that went up after the scan gets the height people mapped for it, when there is one (`newer` in `build.py`).
 
@@ -132,8 +141,8 @@ triangles. Closer in, a block stays until all of its tiles in view have loaded, 
 time. Close ones do under 1.2 m, at most 8, once the near model of their tile is there. `split.bin` says which of the map's triangles each tile replaces, with those that cross an edge
 cut in two.
 
-Tiles are packed with meshopt, and the trees are four shapes drawn many times over. The blocks are 2.5 MB in all, the far tiles
-10.5 MB and the near ones 40 MB, sent only as they come into view. Positions are kept to 4.5 cm.
+Tiles are packed with meshopt, and the trees are four shapes drawn many times over. The blocks are 3.6 MB in all, the far tiles
+15 MB and the near ones 49 MB, sent only as they come into view. Positions are kept to 4.5 cm.
 gltfpack has one step for all the meshes of a file, a share of the largest, so a tree's shape has to stay
 smaller than the tile.
 

@@ -22,7 +22,7 @@ def run(name, *args):
 def tiles(maps, spec):
     """The tiles of an area that have land or piers, as far inland as it reaches, without gaps or lone corners."""
     a, b, c, d = spec["box"]
-    solid = sh.union_all([maps.land, *maps.piers])
+    solid = sh.union_all([maps.land, *maps.piers]).difference(maps.beyond)
     inland = spec.get("shore", 99) * f.SIDE * f.SCALE
     squares = {(i, j): sh.box(*f.bounds(i, j)) for i in range(a, c) for j in range(b, d)}
     some = {k for k, q in squares.items() if solid.intersection(q).area > LEAST}
@@ -42,6 +42,8 @@ def sides(maps, spots, built):
             line = sh.LineString([line[:2], line[2:]])
             if beside not in built and line.intersection(maps.whole).length > 20:
                 yield line
+    own = sh.union_all([sh.box(*f.bounds(i, j)) for i, j in spots])
+    yield from (q for q in sh.get_parts(maps.beyond.boundary.intersection(own).intersection(maps.land)) if q.length > 20)
 
 
 def inland(data):

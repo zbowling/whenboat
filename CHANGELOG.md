@@ -21,7 +21,8 @@ shipped alongside.
   stand on their columns. The Salesforce Transit Center has its roof park and
   its bus ramp's cable bridge, and the Del Monte Warehouse in Alameda is back.
 - On the web's 3D map, San Francisco's waterfront, Treasure Island, Yerba
-  Buena, Alameda and Oakland's side of the Bay have their real buildings, streets, trees and hills, drawn
+  Buena, Alameda, Oakland's side of the Bay with its airport, Bay Farm and
+  San Leandro's shore have their real buildings, streets, trees and hills, drawn
   from laser scans, with windows by day. They sharpen as you zoom in. City
   Hall, Grace Cathedral, Ghirardelli Square, Pier 39, Alameda Theatre and a
   dozen other places people know have models of their own. Yerba

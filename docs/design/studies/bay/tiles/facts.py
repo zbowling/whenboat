@@ -6,7 +6,7 @@ import osmium, requests
 import frame as f
 
 EXTRACTS = "https://download.openstreetmap.fr/extracts/north-america/us-west/california/"
-COUNTIES = dict(ti=["san_francisco"], sf=["san_francisco"], al=["alameda"], ok=["alameda"])
+COUNTIES = dict(ti=["san_francisco"], sf=["san_francisco"], al=["alameda"], ok=["alameda"], bf=["alameda"])
 PLACES = "shop", "amenity", "office", "tourism", "leisure", "craft", "healthcare"
 
 

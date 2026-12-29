@@ -10,22 +10,30 @@ LON, LAT, X, Y, SCALE = -122.35, 37.89, 2.44, 3.09, 36000
 TALL = 1.25   # buildings, as in models.py
 RELIEF = 1.65  # hills above LOW, as in coast.py
 LOW = 8.0
-BANK = .0003  # the level ground, in metres of the table
+BANK = .0003  # the level ground of bay.glb, in metres of the table
+FLAT = .00012  # the tiles' own: 4 real metres above the water, as high as a ferry dock's shore
 
 SIDE = .02    # a tile, in metres of the table: 720 real metres
 EDGE = 130    # real metres read around a tile
 CELL = .5
 
-# Each area: the tiles from its south-west to its north-east corner, and the laser scans that cover it. `land` holds a place
-# on each piece of land to build, on the table, or it is the largest. `shore` is how many tiles inland it reaches.
+# Each area: the tiles from its south-west to its north-east corner, and the laser scans that cover it, with an
+# `older` one for their holes. `land` holds a place
+# on each piece of land to build, on the table, or it is the largest. `shore` is how many tiles inland it reaches, and
+# `highway` the one it ends at in the east, so that no street of homes is cut in two.
 AREAS = {
     "sf": dict(box=(-9, -19, -4, -12), scans=["CA_SanFrancisco_1_B23"]),
-    "al": dict(box=(1, -23, 17, -14), scans=["CA_AlamedaCo_2_2021", "CA_AlamedaCo_3_2021"], land=[(.20, -.36)]),
+    "al": dict(box=(1, -23, 17, -14), older="ARRA-CA_SanFranCoast_2010", scans=["CA_AlamedaCo_2_2021", "CA_AlamedaCo_3_2021"], land=[(.20, -.36), (.152, -.378)]),
     "ti": dict(box=(-4, -14, 0, -8), scans=["CA_SanFrancisco_1_B23"], land=[(-.045, -.205)]),
-    "ok": dict(box=(0, -23, 19, -9), scans=["CA_AlamedaCo_2_2021", "CA_AlamedaCo_3_2021"], land=[(.20, -.26), (.245, -.333), (.271, -.449), (.332, -.449), (.369, -.447)], shore=3),
+    "ok": dict(box=(0, -23, 19, -9), older="ARRA-CA_SanFranCoast_2010", scans=["CA_AlamedaCo_2_2021", "CA_AlamedaCo_3_2021"], land=[(.20, -.26), (.245, -.333), (.271, -.449), (.332, -.449), (.369, -.447)], shore=3),
+    "bf": dict(box=(8, -33, 23, -23), older="ARRA-CA_SanFranCoast_2010", scans=["CA_AlamedaCo_1_2021", "CA_AlamedaCo_2_2021", "CA_AlamedaCo_3_2021"], land=[(.30, -.52)],
+               highway="I 880"),
 }
 # Land that is level, whatever heaps of earth stood on it the day it was scanned, on the table: west, south, east, north.
-LEVEL = [(-.0720, -.2325, -.0150, -.1600), (.0300, -.3570, .0990, -.2950)]  # Treasure Island and Alameda Point's old airfield
+# Treasure Island, Alameda Point's old airfield, and the airport's south field inside its dike.
+LEVEL = [(-.0720, -.2325, -.0150, -.1600), (.0300, -.3570, .0990, -.2950), (.2400, -.6000, .3400, -.5150)]
+# Where the scan has a factory that is gone from the map since, whose roofs would be trees: west, south, east, north.
+GONE = [(.2950, -.3745, .3010, -.3630)]  # beside the Fruitvale bridge
 # The inland sides of the tiles, where their ground eases down or up to the map's own, in real metres. make.py finds them.
 INLAND = []
 # Where the sand along the water is a beach, not a bare lot: west, south, east, north.
@@ -54,10 +62,22 @@ def ease(x, y):
     return t * t * (3 - 2 * t)
 
 
-# The docks seen from close by, where coast.py lowers the bank: each with how far from it the ground is level again, and
-# over what distance it comes down.
-DOCKS = [(.1738, -.3035, .0055), (.1750, -.2945, .0055), (-.1045, -.2910, .004), (-.1025, -.2952, .004),
-         (.1257, -.3485, .004), (.1365, -.3075, .004), (.1225, -.3545, .004), (.1205, -.3600, .004), (.1225, -.3645, .004)]
+@cache
+def kept():
+    """The places where the map keeps its own ground and models, in real metres."""
+    def shape(k):
+        if len(k) == 3:
+            return sh.Point(k[0] * SCALE, k[1] * SCALE).buffer(k[2] * SCALE)
+        return sh.box(*(v * SCALE for v in k)) if len(k) == 4 else sh.Polygon(np.array(k) * SCALE)
+    return sh.union_all([shape(k) for k in KEEP] + [
+        sh.LineString(np.array(q) * SCALE).buffer(deep * SCALE, single_sided=True) for *q, deep in QUAYS] + [
+        sh.Point(np.array(q) * SCALE).buffer(95) for q in CRANES])
+
+
+def joins(x, y):
+    """1 where the tiles meet the map's own ground around a kept place, 0 from 70 m of it."""
+    t = np.clip(1 - sh.distance(kept(), sh.points(x, y)) / 70, 0, 1)
+    return t * t * (3 - 2 * t)
 
 
 # Where the ground is the hill of coast.py, which holds the bridge's tunnel: Yerba Buena. The map's own bridge and ramps cross it.
@@ -109,13 +129,13 @@ def look(box, x, y, island=False):
 
 
 def before(x, y):
-    """The height of bay.glb's ground, at least the low shore's."""
+    """The height of bay.glb's ground, at least the tiles' own."""
     x, y = np.asarray(x, "f8"), np.asarray(y, "f8")
-    out, side = np.full(x.shape, BANK), SIDE * SCALE
+    out, side = np.full(x.shape, FLAT), SIDE * SCALE
     i, j = np.floor(x / side), np.floor(y / side)
     for a, b in {*zip(i.ravel().tolist(), j.ravel().tolist())}:
         here = (i == a) & (j == b)
-        out[here] = np.maximum(look((a * SIDE - .001, b * SIDE - .001, (a + 1) * SIDE + .001, (b + 1) * SIDE + .001), x[here], y[here]), BANK)
+        out[here] = np.maximum(look((a * SIDE - .001, b * SIDE - .001, (a + 1) * SIDE + .001, (b + 1) * SIDE + .001), x[here], y[here]), FLAT)
     return out
 
 
@@ -130,16 +150,16 @@ def stand(x, y, z, base=None):
     for west, south, east, north in LEVEL:
         inside = (x > west * SCALE) & (x < east * SCALE) & (y > south * SCALE) & (y < north * SCALE)
         z, base = np.where(inside, 0, z), base if base is None else np.where(inside, 0, base)
-    t = np.max([np.clip((.011 - np.hypot(x / SCALE - a, y / SCALE - b)) / c, 0, 1) for a, b, c in DOCKS], 0)
     new = ease(x, y)
-    out = BANK - .00018 * t * t * (3 - 2 * t) + np.maximum(z - LOW, 0) * RELIEF * new / SCALE
-    if np.any(new < 1):
-        out = out + (1 - new) * np.where(new < 1, before(x, y) - BANK, 0)
+    out = FLAT + np.maximum(z - LOW, 0) * RELIEF * new / SCALE
+    old = np.maximum(1 - new, joins(x, y))
+    if np.any(old > 0):
+        out = out + old * np.where(old > 0, before(x, y) - FLAT, 0)
     here = on_hill(x, y)
     if np.any(here):
         old = look(HILL, x, y, True)
         t = np.clip((HILL[3] - np.asarray(y) / SCALE) / .003, 0, 1)
-        return np.where(here, np.maximum(old * t + BANK * (1 - t), BANK - .00018), out)
+        return np.where(here, np.maximum(old * t + FLAT * (1 - t), FLAT), out)
     if base is None:
         return out
     up = np.minimum(z, LOW) - np.minimum(base, LOW)
@@ -154,16 +174,24 @@ def mercator(lon, lat):
 KEEP = [
     (-.1298, -.2940, -.1278, -.2921),  # Transamerica Pyramid
     (-.1155, -.3107, -.1135, -.3087),  # Salesforce Tower
-    (-.1090, -.2980, -.1005, -.2890), (-.1135, -.3032, -.1013, -.2948),  # Ferry Building and the gates
-    (-.1035, -.3075, -.0960, -.2890),  # the piers beside them
-    (-.1005, -.3485, -.0920, -.3410),  # Oracle Park
-    (-.0940, -.3800, -.0887, -.3750),  # Chase Center
-    (.1660, -.3110, .1815, -.2990),    # Bohol Circle
-    (.1000, -.3530, .1040, -.3512),    # Alameda Point's piers
-    (.1180, -.3560, .1330, -.3410),    # Seaplane Lagoon
-    (.1290, -.3105, .1440, -.2990),    # Main Street
-    (.2230, -.4790, .2330, -.4690),    # Harbor Bay
-    (.3540, -.4375, .3730, -.4190),    # the Coliseum and its arena
+    # The Ferry Building, its gates and Pier 14
+    [(-0.1091, -0.2902), (-0.1053, -0.2947), (-0.1032, -0.2978), (-0.1021, -0.2973), (-0.1016, -0.2985), (-0.1012, -0.2985),
+     (-0.0965, -0.2953), (-0.0970, -0.2947), (-0.0988, -0.2946), (-0.1002, -0.2908), (-0.1014, -0.2894), (-0.1048, -0.2871),
+     (-0.1052, -0.2871), (-0.1089, -0.2897)],
+    # Oracle Park and its docks
+    [(-0.0962, -0.3409), (-0.0943, -0.3412), (-0.0928, -0.3432), (-0.0917, -0.3439), (-0.0917, -0.3452), (-0.0893, -0.3453),
+     (-0.0893, -0.3469), (-0.0935, -0.3469), (-0.0937, -0.3464), (-0.0969, -0.3476), (-0.0986, -0.3472), (-0.0998, -0.3461),
+     (-0.1005, -0.3446), (-0.0997, -0.3438), (-0.0974, -0.3414)],
+    (-.0913, -.3773, .0022),           # Chase Center
+    # Bohol Circle, its dock and the promenade
+    [(0.1694, -0.3023), (0.1727, -0.3028), (0.1727, -0.3022), (0.1751, -0.3027), (0.1752, -0.3035), (0.1747, -0.3044),
+     (0.1743, -0.3048), (0.1743, -0.3058), (0.1732, -0.3058), (0.1729, -0.3055), (0.1718, -0.3052), (0.1719, -0.3036),
+     (0.1694, -0.3030)],
+    (.1000, -.3530, .1040, -.3512), (.1180, -.3542, .1226, -.3500),  # Alameda Point's piers
+    (.1228, -.3492, .1263, -.3480),    # Seaplane Lagoon
+    (.1346, -.3073, .1380, -.3052),    # Main Street
+    (.2235, -.4768, .2280, -.4738),    # Harbor Bay
+    (.3649, -.4275, .0047), (.3589, -.4317, .0028),  # the Coliseum and its arena
     (-.0620, -.2310, -.0558, -.2262), (-.0558, -.2277, -.0547, -.2267),  # Treasure Island's ferry dock
 ]
 
@@ -185,13 +213,19 @@ BRIDGE_HALF = .0018
 OLD_SHORE = .0500, -.2110, .0760, -.2000  # the map's own land is wider here, north of the highway
 LANDING = .0542  # how far east the bridge reaches the ground in Oakland
 BLOCK, BLOCK_TOP, PIER_TOP = 122, .00178, .00203  # the last is its road's height at the first pier
-# The estuary's bridges, each by the ends of its model, how far the model reaches to its right and left, how much of its width
-# is left at the road's real one, and the road's middle from the foot of one ramp to the other.
+# The estuary's bridges, by their streets, each by the ends of its model, how far the model reaches to its right and left, how
+# much of its width is left at the road's real one, and the road's middle from the foot of one ramp to the other.
 CROSSINGS = {
     "Park Street Bridge": dict(ends=((.2755, -.3676), (.2782, -.3635)), reach=(.0017, .0017), across=.58,
                                path=((.27498, -.36839), (.27872, -.36271))),
     "Fruitvale Avenue": dict(ends=((.2909, -.37595), (.29345, -.37213)), reach=(.0008, .0021), across=.56,
                              path=((.29044, -.37661), (.29152, -.37494), (.29283, -.37285), (.29391, -.37120))),
+    "High Street": dict(ends=((.30321, -.38973), (.30672, -.38578)), reach=(.0017, .0017), across=.58,
+                        path=((.30285, -.39014), (.30401, -.38884), (.30597, -.38666), (.30697, -.38551))),
+    # The road to Coast Guard Island, which bends too much for its model: a deck this wide in metres, on bents.
+    "Dennison Street": dict(ends=((.25253, -.33914), (.26165, -.3420)), reach=(.0022, .0022), wide=10.5, path=(
+        (.25312, -.33949), (.25359, -.33984), (.25409, -.34019), (.25462, -.34053), (.25520, -.34086), (.25581, -.34116),
+        (.25639, -.34140), (.25704, -.34162), (.25762, -.34178), (.25831, -.34193), (.25891, -.34202), (.25954, -.34209), (.26016, -.34210))),
     "Bay Farm Island Bridge": dict(ends=((.2777, -.43148), (.27732, -.44035)), reach=(.0014, .0025), across=.56, path=(
         (.27772, -.43134), (.27770, -.43261), (.27756, -.43459), (.27748, -.43561), (.27731, -.43806), (.27732, -.43857),
         (.27737, -.43906), (.27748, -.43960), (.27768, -.44015), (.27790, -.44069), (.27816, -.44105))),
