@@ -21,6 +21,7 @@ import {
   type TravelQuestion,
 } from "../lib/router/query.ts";
 import { countRouter, readMemory } from "../lib/router/use.ts";
+import type { BoxE6 } from "../lib/travel/grid.ts";
 import { regionById } from "../regions/index.ts";
 
 export interface Env {
@@ -70,13 +71,16 @@ export class Valhalla extends DurableObject<Env> {
     if (container?.running) void ctx.blockConcurrencyWhile(() => container.setInactivityTimeout(IDLE_MS));
   }
 
-  /** `Spent` once the day's questions are used up: the container isn't asked, or started. */
-  async routes(requests: RouteRequest[]): Promise<Routes | Spent> {
+  /**
+   * `Spent` once the day's questions are used up: the container isn't asked, or
+   * started. A drive through one of `bridges` counts as no path.
+   */
+  async routes(requests: RouteRequest[], bridges: BoxE6[]): Promise<Routes | Spent> {
     const count = countQuestion(this.ctx.storage.kv.get<DayCount>(ASKED), Date.now());
     if ("retryAfter" in count) return count;
     this.ctx.storage.kv.put(ASKED, count);
     const asked = Date.now();
-    const answer = await this.ask(requests).finally(() => {
+    const answer = await this.ask(requests, bridges).finally(() => {
       this.countRunning();
     });
     const now = Date.now();
@@ -85,7 +89,7 @@ export class Valhalla extends DurableObject<Env> {
     return answer;
   }
 
-  private async ask(requests: RouteRequest[]): Promise<Routes> {
+  private async ask(requests: RouteRequest[], bridges: BoxE6[]): Promise<Routes> {
     const status = await this.ready();
     const port = this.container().getTcpPort(PORT);
     const paths = await Promise.all(
@@ -104,7 +108,7 @@ export class Valhalla extends DurableObject<Env> {
           await res.body?.cancel();
           throw new Error(`router answered HTTP ${String(res.status)}`);
         }
-        return readRoute(await res.json());
+        return readRoute(await res.json(), body.costing === "auto" ? bridges : []);
       }),
     );
     return { status, paths };
@@ -215,7 +219,10 @@ export default class Router extends WorkerEntrypoint<Env> {
     const access = region && terminalAccess(region, q.terminal);
     if (!access) return null;
     const asked = TRAVEL_MODES.map((mode) => ({ mode, requests: routeRequests(access, mode, q.direction, q.point) }));
-    const routes = await this.env.VALHALLA.getByName(q.region).routes(asked.flatMap((a) => a.requests));
+    const routes = await this.env.VALHALLA.getByName(q.region).routes(
+      asked.flatMap((a) => a.requests),
+      (region.bridges ?? []).map((b) => b.box),
+    );
     if ("retryAfter" in routes) return { retryAfter: routes.retryAfter };
     const { status, paths } = routes;
     const out: RoutedTravel = {

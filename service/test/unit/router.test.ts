@@ -11,6 +11,7 @@ import { handle, type ApiDeps, type CacheLike } from "../../src/api/app.ts";
 import { countQuestion, DAILY_QUESTIONS, type DayCount } from "../../src/lib/router/cap.ts";
 import {
   accessPoints,
+  decodeShape,
   formatPoint,
   GRID_E4,
   inBbox,
@@ -28,7 +29,7 @@ import { countRouter, readMemory, routerSql, routerUse, type RouterSink } from "
 import { MemoryStore } from "../../src/lib/store/memory.ts";
 import { regionById } from "../../src/regions/index.ts";
 import { sfbay } from "../../src/regions/sfbay.ts";
-import { assertMatches, CONTRACT_CACHE, documentedStatuses } from "./contract.ts";
+import { assertRequest, assertMatches, documentedStatuses } from "./contract.ts";
 import { SERVICE_ROOT } from "./feeds.ts";
 
 const text = (file: string) => readFileSync(join(SERVICE_ROOT, file), "utf8");
@@ -163,6 +164,18 @@ describe("a terminal's gates", () => {
   });
 });
 
+/** A line as Valhalla encodes it: six decimals. */
+const encode = (line: [number, number][]) =>
+  line
+    .flatMap(([lat, lon], i) => [lat - (line[i - 1]?.[0] ?? 0), lon - (line[i - 1]?.[1] ?? 0)])
+    .map((delta) => {
+      let v = delta < 0 ? ~(delta << 1) : delta << 1;
+      let out = "";
+      for (; v >= 32; v >>= 5) out += String.fromCharCode((32 | (v & 31)) + 63);
+      return out + String.fromCharCode(v + 63);
+    })
+    .join("");
+
 describe("a route answer", () => {
   const trip = (time: unknown, length: unknown) => ({
     trip: { summary: { time, length, has_ferry: false }, status: 0 },
@@ -177,6 +190,36 @@ describe("a route answer", () => {
     const summary = { time: 1260, length: 2.1 };
     expect(readRoute({ trip: { summary: { ...summary, has_ferry: true } } })).toBeNull();
     expect(readRoute({ trip: { summary } })).toBeNull();
+  });
+
+  it("reads a path's line", () => {
+    expect(decodeShape("_izlhA~rlgdF_{geC~ywl@_kwzCn`{nI")).toEqual([
+      [38500000, -120200000],
+      [40700000, -120950000],
+      [43252000, -126453000],
+    ]);
+    expect(decodeShape("")).toEqual([]);
+    expect(() => decodeShape("_izlh")).toThrow();
+  });
+
+  it("is null for a drive over a toll bridge, even with no point of its line on it", () => {
+    const boxes = (sfbay.bridges ?? []).map((b) => b.box);
+    const drive = (line: [number, number][]) => ({
+      trip: { ...trip(820.4, 15.762).trip, legs: [{ shape: encode(line) }] },
+    });
+    const bay: [number, number][] = [
+      [37787000, -122393000],
+      [37812000, -122362000],
+    ];
+    const shore: [number, number][] = [
+      [37787000, -122393000],
+      [37795000, -122394000],
+    ];
+    expect(readRoute(drive(bay), boxes)).toBeNull();
+    expect(readRoute(drive([...bay].reverse()), boxes)).toBeNull();
+    expect(readRoute(drive(shore), boxes)).toEqual({ seconds: 820, meters: 15762 });
+    expect(readRoute(drive(bay))).toEqual({ seconds: 820, meters: 15762 });
+    expect(() => readRoute(trip(820.4, 15.762), boxes)).toThrow("without its line");
   });
 
   it("is null for an error or any other shape", () => {
@@ -272,194 +315,197 @@ function api(over: Partial<ApiDeps> = {}) {
     log: () => undefined,
     ...over,
   };
-  const get = async (path: string, headers: Record<string, string> = {}) => {
-    const res = await handle(new Request(`https://api.test${path}`, { headers }), deps);
+  const send = async (path: string, init?: RequestInit) => {
+    const res = await handle(new Request(`https://api.test${path}`, init), deps);
     await Promise.all(pending.splice(0));
     const text = await res.text();
     return { res, status: res.status, body: text ? (JSON.parse(text) as unknown) : null };
   };
-  return { get, asked, cache };
+  const ask = (question: unknown = {}, path = TRAVEL, type = "application/json") =>
+    send(path, {
+      method: "POST",
+      headers: { "Content-Type": type },
+      body: typeof question === "string" ? question : JSON.stringify({ ...QUESTION, ...(question as object) }),
+    });
+  return { send, ask, asked, cache };
 }
 
 const TRAVEL = "/v1/regions/sfbay/travel";
 const TEMPLATE = "/v1/regions/{region}/travel";
-const ASK = `${TRAVEL}?terminal=sf-ferry-building&direction=to&point=37.7895,-122.3965`;
+const QUESTION = { terminal: "sf-ferry-building", direction: "to", point: "37.7895,-122.3965" };
+/** Any part of the question's place. */
+const PLACE = /37\.|122\.|3778|12239/;
 
 describe("/travel", () => {
-  it("answers the contract's body with the router's times, for a day", async () => {
-    const { get, asked } = api();
-    const r = await get(ASK);
+  it("answers the contract's body with the router's times, for the client alone to keep", async () => {
+    const { ask, asked } = api();
+    assertRequest(TEMPLATE, QUESTION);
+    const r = await ask();
     expect(r.status).toBe(200);
-    assertMatches(TEMPLATE, "get", 200, r.body);
+    assertMatches(TEMPLATE, "post", 200, r.body);
     expect(r.body).toEqual({
       apiVersion: 1,
       region: "sfbay",
       terminal: "sf-ferry-building",
       direction: "to",
-      point: "37.7895,-122.3965",
       ...ROUTED,
       attribution: "© OpenStreetMap contributors",
     });
     expect(asked).toEqual([
       { region: "sfbay", terminal: "sf-ferry-building", direction: "to", point: [377895, -1223965] },
     ]);
-    expect(r.res.headers.get("Cache-Control")).toBe("public, max-age=86400");
-    expect(CONTRACT_CACHE.travel).toBe("public, max-age=86400");
+    expect(r.res.headers.get("Cache-Control")).toBe("no-store");
+    expect(r.res.headers.get("Content-Type")).toBe("application/json; charset=utf-8");
     expect(r.res.headers.get("Access-Control-Allow-Origin")).toBe("*");
   });
 
-  it("asks the router once for the same question, however the query is written", async () => {
-    const { get, asked, cache } = api();
-    const first = await get(ASK);
-    const again = await get(`${TRAVEL}?point=37.7895,-122.3965&direction=to&terminal=SF-Ferry-Building`);
-    expect(again.body).toEqual(first.body);
-    expect(asked).toHaveLength(1);
-    expect([...cache.entries.keys()]).toEqual([
-      "https://api.test/v1/regions/sfbay/travel?terminal=sf-ferry-building&direction=to&point=37.7895,-122.3965",
-    ]);
-    await get(`${TRAVEL}?terminal=sf-ferry-building&direction=from&point=37.7895,-122.3965`);
-    await get(`${TRAVEL}?terminal=sf-ferry-building&direction=to&point=37.7900,-122.3965`);
-    expect(asked).toHaveLength(3);
-    const etag = first.res.headers.get("ETag")!;
-    expect((await get(ASK, { "If-None-Match": etag })).status).toBe(304);
+  it("keeps nothing: the same question asks the router again, and no cache holds an answer", async () => {
+    const { ask, asked, cache } = api();
+    await ask();
+    await ask();
+    expect(asked).toHaveLength(2);
+    expect(cache.entries.size).toBe(0);
   });
 
-  it("counts a cache miss against the client's allowance, never a hit or a refused request", async () => {
+  it("takes a question only by POST, and never in the address", async () => {
+    const { ask, send, asked } = api();
+    const query = "?terminal=sf-ferry-building&direction=to&point=37.7895,-122.3965";
+    const get = await send(TRAVEL + query);
+    expect(get.status).toBe(405);
+    expect(get.res.headers.get("Allow")).toBe("POST, OPTIONS");
+    const both = await ask({}, TRAVEL + query);
+    expect(both.status).toBe(400);
+    assertMatches(TEMPLATE, "post", 400, both.body);
+    expect(JSON.stringify([get.body, both.body])).not.toMatch(PLACE);
+    expect(asked).toHaveLength(0);
+  });
+
+  it("counts a question against the client's allowance, never a refused one", async () => {
     let admitted = 0;
     let allow = true;
-    const { get, asked } = api({
+    const { ask, asked } = api({
       admit: () => {
         admitted++;
         return Promise.resolve(allow);
       },
     });
-    await get(ASK);
-    await get(ASK);
-    await get(`${TRAVEL}?terminal=sf-ferry-building&direction=to&point=37.7893,-122.3965`);
+    await ask();
+    await ask({ point: "37.7893,-122.3965" });
     expect(admitted).toBe(1);
     allow = false;
-    const r = await get(`${TRAVEL}?terminal=oakland&direction=to&point=37.7895,-122.3965`);
+    const r = await ask();
     expect(r.status).toBe(429);
-    assertMatches(TEMPLATE, "get", 429, r.body);
+    assertMatches(TEMPLATE, "post", 429, r.body);
     expect(asked).toHaveLength(1);
   });
 
-  it("holds the router's questions to a smaller allowance, and leaves cached answers out of it", async () => {
+  it("holds the router's questions to a smaller allowance", async () => {
     let left = 1;
-    const { get, asked } = api({
+    const { send, ask, asked } = api({
       admit: () => Promise.resolve(true),
       admitTravel: () => Promise.resolve(left-- > 0),
     });
-    const other = `${TRAVEL}?terminal=oakland&direction=to&point=37.7895,-122.3965`;
-    expect((await get(ASK)).status).toBe(200);
-    const r = await get(other);
+    expect((await ask()).status).toBe(200);
+    const r = await ask();
     expect(r.status).toBe(429);
-    assertMatches(TEMPLATE, "get", 429, r.body);
+    assertMatches(TEMPLATE, "post", 429, r.body);
     expect(r.res.headers.get("Retry-After")).toBe("60");
-    expect((await get(ASK)).status).toBe(200);
-    expect((await get("/v1/regions")).status).toBe(200);
+    expect((await send("/v1/regions")).status).toBe(200);
     expect(asked).toHaveLength(1);
   });
 
-  it("answers 503 until tomorrow once the day's questions are used up, and still serves cached answers", async () => {
-    let spent = false;
-    const { get, cache } = api({
-      routeTravel: () => Promise.resolve(spent ? { retryAfter: 43_200 } : ROUTED),
-    });
-    await get(ASK);
-    spent = true;
-    const r = await get(`${TRAVEL}?terminal=oakland&direction=to&point=37.7895,-122.3965`);
+  it("answers 503 until tomorrow once the day's questions are used up", async () => {
+    const { ask } = api({ routeTravel: () => Promise.resolve({ retryAfter: 43_200 }) });
+    const r = await ask();
     expect(r.status).toBe(503);
-    assertMatches(TEMPLATE, "get", 503, r.body);
+    assertMatches(TEMPLATE, "post", 503, r.body);
     expect(r.res.headers.get("Retry-After")).toBe("43200");
     expect(r.res.headers.get("Cache-Control")).toBe("no-store");
-    expect(cache.entries.size).toBe(1);
-    expect((await get(ASK)).status).toBe(200);
   });
 
   it("refuses a question it can't read, before the router is asked", async () => {
-    const { get, asked } = api();
-    for (const query of [
-      "?terminal=oakland&direction=to",
-      "?terminal=oakland&point=37.7895,-122.3965",
-      "?direction=to&point=37.7895,-122.3965",
-      "?terminal=oakland&direction=there&point=37.7895,-122.3965",
-      "?terminal=oakland&direction=to&point=37.78951,-122.3965",
-      "?terminal=oakland&direction=to&point=37.7893,-122.3965",
-      "?terminal=oakland&direction=to&point=37.7895,-122.3965&mode=walk",
-      "?terminal=Oak%20land&direction=to&point=37.7895,-122.3965",
+    const { ask, asked } = api();
+    for (const question of [
+      "{",
+      "[]",
+      "null",
+      '"37.7895,-122.3965"',
+      { point: undefined },
+      { direction: undefined },
+      { terminal: undefined },
+      { direction: "there" },
+      { point: "37.78951,-122.3965" },
+      { point: "37.7893,-122.3965" },
+      { point: [37.7895, -122.3965] },
+      { mode: "walk" },
+      { "37.7895,-122.3965": 1 },
+      { terminal: "Oak land" },
     ]) {
-      const r = await get(TRAVEL + query);
-      expect(r.status, query).toBe(400);
-      assertMatches(TEMPLATE, "get", 400, r.body);
+      const r = await ask(question);
+      expect(r.status, JSON.stringify(question)).toBe(400);
+      assertMatches(TEMPLATE, "post", 400, r.body);
+      // The message's own example is a place too, so look for this one.
+      expect(JSON.stringify(r.body)).not.toMatch(/7895|3965/);
     }
+    expect((await ask({}, TRAVEL, "text/plain")).status).toBe(400);
+    const long = await ask(JSON.stringify({ ...QUESTION, pad: "x".repeat(256) }));
+    expect(long.status).toBe(413);
     expect(asked).toHaveLength(0);
   });
 
   it("is 404 for a terminal with no boarding points and not_covered for a point outside the box", async () => {
-    const { get, asked } = api();
-    const unknown = await get(`${TRAVEL}?terminal=nowhere&direction=to&point=37.7895,-122.3965`);
+    const { ask, asked } = api();
+    const unknown = await ask({ terminal: "nowhere" });
     expect(unknown.status).toBe(404);
     expect(unknown.body).toMatchObject({ error: { code: "not_found" } });
-    const inherited = await get(`${TRAVEL}?terminal=constructor&direction=to&point=37.7895,-122.3965`);
-    expect(inherited.status).toBe(404);
-    const far = await get(`${TRAVEL}?terminal=oakland&direction=to&point=34.0500,-118.2500`);
+    expect((await ask({ terminal: "constructor" })).status).toBe(404);
+    const far = await ask({ point: "34.0500,-118.2500" });
     expect(far.status).toBe(404);
     expect(far.body).toMatchObject({ error: { code: "not_covered" } });
-    assertMatches(TEMPLATE, "get", 404, far.body);
-    expect((await get("/v1/regions/mars/travel?terminal=oakland&direction=to&point=37.7895,-122.3965")).status).toBe(
-      404,
-    );
+    assertMatches(TEMPLATE, "post", 404, far.body);
+    expect((await ask({}, "/v1/regions/mars/travel")).status).toBe(404);
     expect(asked).toHaveLength(0);
   });
 
   it("is 404 where the deployment has no router, and where the router has no points", async () => {
-    const none = await api({ routeTravel: undefined }).get(ASK);
-    expect(none.status).toBe(404);
+    expect((await api({ routeTravel: undefined }).ask()).status).toBe(404);
     const empty = api({ routeTravel: () => Promise.resolve(null) });
-    const r = await empty.get(ASK);
-    expect(r.status).toBe(404);
-    expect(empty.cache.entries.size).toBe(0);
+    expect((await empty.ask()).status).toBe(404);
   });
 
-  it("answers 503 when the router fails, keeps nothing, and logs no part of the question", async () => {
+  it("answers 503 when the router fails, and logs no part of the question", async () => {
     const lines: string[] = [];
-    const { get, cache } = api({
+    const { ask, cache } = api({
       routeTravel: () => Promise.reject(new Error("the router did not start")),
       log: (m) => void lines.push(m),
     });
-    const r = await get(ASK);
+    const r = await ask();
     expect(r.status).toBe(503);
-    assertMatches(TEMPLATE, "get", 503, r.body);
+    assertMatches(TEMPLATE, "post", 503, r.body);
     expect(r.res.headers.get("Retry-After")).toBe("300");
     expect(r.res.headers.get("Cache-Control")).toBe("no-store");
     expect(cache.entries.size).toBe(0);
     expect(lines).toEqual(["internal error: the router did not start"]);
-    expect(lines.join()).not.toMatch(/37\.|122\.|ferry-building/);
   });
 
-  it("counts a cached answer and a failed question, with nothing of the question", async () => {
+  it("counts a question the router failed, with nothing of it", async () => {
     const points: unknown[] = [];
     const routerUse: RouterSink = { writeDataPoint: (p) => void points.push(p) };
     let up = true;
-    const { get } = api({
+    const { ask } = api({
       routerUse,
       routeTravel: () => (up ? Promise.resolve(ROUTED) : Promise.reject(new Error("the router did not start"))),
     });
-    await get(ASK);
+    await ask();
     expect(points).toEqual([]); // the router counts what it answers
-    await get(ASK);
     up = false;
-    expect((await get(`${TRAVEL}?terminal=oakland&direction=to&point=37.7895,-122.3965`)).status).toBe(503);
+    expect((await ask()).status).toBe(503);
     const day = "1969-12-31"; // the clock is at 0, in California
-    expect(points).toEqual([
-      { blobs: [day, "cached", ""], doubles: [0], indexes: ["cached"] },
-      { blobs: [day, "failed", ""], doubles: [0], indexes: ["failed"] },
-    ]);
+    expect(points).toEqual([{ blobs: [day, "failed", ""], doubles: [0], indexes: ["failed"] }]);
   });
 
   it("documents every status it answers", () => {
-    expect(documentedStatuses(TEMPLATE, "get").sort()).toEqual(["200", "304", "400", "404", "429", "503"]);
+    expect(documentedStatuses(TEMPLATE, "post").sort()).toEqual(["200", "400", "404", "413", "429", "503"]);
   });
 });
 

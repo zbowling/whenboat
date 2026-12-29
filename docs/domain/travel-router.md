@@ -13,16 +13,19 @@ answer (the band, the allowances, the wording) is not specified.
 
 ## The question
 
-`GET /v1/regions/{region}/travel?terminal={slug}&direction=to|from&point={lat},{lon}`
-([contract](../../service/contracts/openapi.yaml)).
+`POST /v1/regions/{region}/travel`
+([contract](../../service/contracts/openapi.yaml)), with a JSON body:
+
+```json
+{ "terminal": "sf-ferry-building", "direction": "to", "point": "37.7895,-122.3965" }
+```
 
 - `direction=to` routes from the point to the terminal, `from` routes from
   the terminal to the point.
 - `point` has exactly four decimals in each number, and both lie on a
   0.0005° grid: about 55 m north to south and 44 m east to west on the Bay.
   The client snaps the place to the grid before asking, so a finer position
-  never leaves the device and nearby places share one cached answer. A point
-  off the grid is a `400`.
+  never leaves the device. A point off the grid is a `400`.
 - The point must lie inside the area the router holds (`ROUTER_BBOX` in
   [`query.ts`](../../service/src/lib/router/query.ts): the Bay from 37.2° to
   38.5° north and 122.75° to 121.6° west). Outside it the answer is
@@ -52,8 +55,10 @@ path among the terminal's points, in `seconds` and `meters`, or is `null`.
 - Walks to Angel Island are searched outward from its dock. A search
   that can't cross the water then ends at the shore, not after the whole
   mainland.
-- Toll bridges are not marked. The table reads a drive over one as no
-  estimate; the router routes over it.
+- `drive` is `null` where the path crosses a toll bridge, as in the table: rush
+  hour there can run several times the free-flow time. The boxes are the
+  table's (`bridges` in [`sfbay.ts`](../../service/src/regions/sfbay.ts)), held
+  against the line of the path the router found.
 - `router` names the software, its version and when its road network was
   built. `attribution` is `© OpenStreetMap contributors`, shown wherever an
   answer is shown.
@@ -61,16 +66,14 @@ path among the terminal's points, in `seconds` and `meters`, or is `null`.
 ## How it runs
 
 ```
-client ── GET /travel ──▶ whenboat-api ── ROUTER binding ──▶ whenboat-router ──▶ Valhalla container
-                           (checks, cache, limit)             (Durable Object)     (OpenStreetMap network)
+client ── POST /travel ──▶ whenboat-api ── ROUTER binding ──▶ whenboat-router ──▶ Valhalla container
+                           (checks, limits)                   (Durable Object)     (OpenStreetMap network)
 ```
 
-- **The API** ([`app.ts`](../../service/src/api/app.ts)) checks the
-  question, answers from the Cache API when it holds the same question, and
-  otherwise asks the router Worker through a service binding. An answer is
-  cached for a day (`public, max-age=86400`) under the normalized question.
-  Only a cache miss counts against the client's rate limits. Without the
-  binding the route answers `404`.
+- **The API** ([`travel.ts`](../../service/src/api/travel.ts)) checks the
+  question, counts it against the client's rate limits and asks the router
+  Worker through a service binding. Without the binding the route answers
+  `404`.
 - **The router Worker** ([`router/index.ts`](../../service/src/router/index.ts))
   has no public address. Its Durable Object starts the container on the
   first question, waits for it to answer, and stops it two minutes after the
@@ -85,8 +88,7 @@ client ── GET /travel ──▶ whenboat-api ── ROUTER binding ──▶
 ## How much it answers
 
 Two limits hold on top of the API's own
-([api.md](../api.md#rate-limit)). Neither counts an answer from the edge
-cache.
+([api.md](../api.md#rate-limit)).
 
 - **Per client:** 20 questions a minute (`TRAVEL_LIMIT` in
   `service/wrangler.api.jsonc`), keyed like the API's limit. Over it:
@@ -104,10 +106,19 @@ A client that meets either falls back on the travel-time table.
 
 ## What is kept
 
-The Cache API keeps an answer for a day under its URL, which holds the
-terminal, the direction and the point. Nothing else stores a question, and
-neither Worker logs one: an error logs only its message, and Workers Logs
-leave out query strings (`redact_query_string`).
+Nothing keeps a question or its answer on the service.
+
+- The question comes in the request's body, never in the URL: Cloudflare's
+  request analytics and Workers Logs keep URLs.
+- No cache holds an answer. A key made from the question, hashed or not,
+  would give the place away: the grid has few enough points to try them all.
+  The client keeps the answer and doesn't ask the same question twice.
+- Neither Worker logs a question. An error logs only its message, and an
+  error answer never repeats the point. Production's Workers Logs are off.
+- Valhalla prints a line per request with its path (`POST /route`) and time,
+  and no body.
+- The day's number is one count for everyone. The rate limits use the
+  client's IP address as their key for a minute, and nothing stores or logs it.
 
 ## Watching it
 
@@ -120,7 +131,6 @@ them ([admin.md](../platforms/admin.md)).
 | Counted | By | What it is |
 |---|---|---|
 | `answered`, `nothing` | router | An answer with a path, or with none in any mode, and how long it took |
-| `cached` | API | An answer from the Cache API |
 | `failed` | API | A question the router gave no answer to (a `503`) |
 | `started`, `notStarted` | router | The container starting, and how long that took |
 | `running` | router | The container's time, with the two minutes before it stops |

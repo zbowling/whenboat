@@ -482,7 +482,7 @@ paths:
         "503": { $ref: "#/components/responses/Unavailable" }
 
   /v1/regions/{region}/travel:
-    get:
+    post:
       tags: [travel]
       summary: Routed travel between a point and a terminal
       description: |
@@ -493,51 +493,41 @@ paths:
 
         `point` is `lat,lon` with four decimals each, both on the 0.0005
         degree grid (about 50 m): the client snaps a place to the grid before
-        asking, and a point off the grid is refused. An answer stays in the
-        edge cache for a day under its question. Nothing else keeps a
-        question, and none is logged.
+        asking, and a point off the grid is refused. The question goes in the
+        body, never in the URL, so that no address holds a place. Nothing
+        keeps a question or its answer, and none is logged: the client gets
+        `Cache-Control: no-store` and keeps the answer itself.
 
         Each mode gives the quickest and the slowest of the terminal's
         boarding points, as routed: no boarding walk, drop-off, parking or
-        traffic is added, no route uses a ferry, and toll bridges are not
-        marked. A mode is `null` where the router found no route, the
+        traffic is added, and no route uses a ferry. A mode is `null` where
+        the router found no route, the drive crosses a toll bridge, the
         terminal has no point for it, or the terminal is over 10 km away in a
         straight line for a walk, or 30 km for a bike. Answers 404 where a deployment has no
         router or the terminal has no boarding points, and `404 not_covered`
         for a point outside the area the router holds.
 
-        A question the edge cache can't answer also counts against a smaller
+        A question also counts against a smaller
         allowance per client (`429`), and the router answers a set number of
         questions a day for everyone together. After that it answers `503`
         with `Retry-After` counting down to midnight UTC. Fall back on the
         travel-time table in either case.
       parameters:
         - { $ref: "#/components/parameters/Region" }
-        - name: terminal
-          in: query
-          required: true
-          schema: { $ref: "#/components/schemas/Slug" }
-          example: sf-ferry-building
-        - name: direction
-          in: query
-          required: true
-          description: "`to`: from the point to the terminal. `from`: from the terminal to the point."
-          schema: { enum: [to, from] }
-        - name: point
-          in: query
-          required: true
-          schema: { type: string, pattern: "^-?\\d{1,2}\\.\\d{3}[05],-?\\d{1,3}\\.\\d{3}[05]$" }
-          example: "37.7955,-122.3935"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/TravelQuestion" }
       responses:
         "200":
-          description: OK
-          headers: { ETag: { $ref: "#/components/headers/ETag" }, Cache-Control: { $ref: "#/components/headers/CacheControl" } }
+          description: "OK, with `Cache-Control: no-store`."
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Travel" }
-        "304": { $ref: "#/components/responses/NotModified" }
         "400": { $ref: "#/components/responses/BadRequest" }
         "404": { $ref: "#/components/responses/NotFoundOrNotCovered" }
+        "413": { description: Body larger than 256 bytes. }
         "429": { $ref: "#/components/responses/RateLimited" }
         "503": { $ref: "#/components/responses/Unavailable" }
 
@@ -720,7 +710,6 @@ components:
         day alias: `public, max-age=300`;
         departures: `public, max-age=60`;
         parking: `public, max-age=60`;
-        travel: `public, max-age=86400`;
         realtime / alerts: `public, max-age=30`.
       schema: { type: string }
 
@@ -1366,16 +1355,29 @@ components:
                 description: "`reported`: the boat reported this sailing. `run`: it was the last to report an earlier sailing of the same run. `dock`: it waits alone at the terminal this sailing leaves from next."
               people: { type: [integer, "null"], description: "The most people the boat carries, not free places." }
               bikes: { type: [integer, "null"], description: "The most bikes the boat carries, not free spots." }
+    TravelQuestion:
+      type: object
+      required: [terminal, direction, point]
+      additionalProperties: false
+      properties:
+        terminal: { $ref: "#/components/schemas/Slug" }
+        direction:
+          description: "`to`: from the point to the terminal. `from`: from the terminal to the point."
+          enum: [to, from]
+        point:
+          description: "`lat,lon` with four decimals each, both on the 0.0005 degree grid."
+          type: string
+          pattern: "^-?\\d{1,2}\\.\\d{3}[05],-?\\d{1,3}\\.\\d{3}[05]$"
+          example: "37.7955,-122.3935"
     Travel:
       type: object
-      required: [apiVersion, region, terminal, direction, point, walk, bike, drive, router, attribution]
+      required: [apiVersion, region, terminal, direction, walk, bike, drive, router, attribution]
       additionalProperties: false
       properties:
         apiVersion: { const: 1 }
         region: { type: string }
         terminal: { $ref: "#/components/schemas/Slug" }
         direction: { enum: [to, from] }
-        point: { type: string, description: "The point asked about, as `lat,lon` with four decimals." }
         walk: { oneOf: [{ $ref: "#/components/schemas/TravelLeg" }, { type: "null" }] }
         bike: { oneOf: [{ $ref: "#/components/schemas/TravelLeg" }, { type: "null" }] }
         drive: { oneOf: [{ $ref: "#/components/schemas/TravelLeg" }, { type: "null" }] }

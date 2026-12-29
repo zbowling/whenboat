@@ -419,7 +419,11 @@ components:
                 properties:
                   answered: { $ref: "#/components/schemas/PerDay", description: The router found a path. }
                   nothing: { $ref: "#/components/schemas/PerDay", description: The router found no path in any mode. }
-                  cached: { $ref: "#/components/schemas/PerDay", description: The API answered from its cache. }
+                  cached:
+                    {
+                      $ref: "#/components/schemas/PerDay",
+                      description: "The API answered from its cache. Only in counts from before 2026-12-29: it keeps no answer.",
+                    }
                   failed: { $ref: "#/components/schemas/PerDay", description: The API got no answer from the router. }
               speeds:
                 type: array
