@@ -6,6 +6,6 @@
     "noImplicitReturns": true,
     "types": ["node"]
   },
-  "include": [".astro/types.d.ts", "src/**/*", "test/**/*", "e2e/**/*", "agent/**/*", "*.ts", "*.mjs"],
+  "include": [".astro/types.d.ts", "src/**/*", "test/**/*", "e2e/**/*", "agent/**/*", "worker/**/*", "*.ts", "*.mjs"],
   "exclude": ["dist", "dist-site", "dist-admin", "agent/dist", "node_modules", "brand", "site", "admin"]
 }

@@ -1,5 +1,6 @@
 // Cloudflare Workers Static Assets: the departure board (the built Astro app
-// in ./dist), no Worker script. Security headers come from public/_headers
+// in ./dist), with a Worker for /tiles/* only: the 3D map's closest tiles, from
+// an R2 bucket (worker/tiles.ts). Security headers come from public/_headers
 // (copied to dist/). Production builds default to
 // PUBLIC_API_BASE=https://api.whenboat.com, PUBLIC_SITE_URL=https://whenboat.app
 // and legal links to https://whenboat.com (src/data/domains.json), so
@@ -11,28 +12,33 @@
   "$schema": "./node_modules/wrangler/config-schema.json",
   // Worker name for local dev / the default environment.
   "name": "whenboat-web-dev",
+  "main": "./worker/index.ts",
   "compatibility_date": "2026-11-30",
   "assets": {
     "directory": "./dist",
     "not_found_handling": "404-page",
     "html_handling": "auto-trailing-slash",
+    "run_worker_first": ["/tiles/*"],
   },
+  "r2_buckets": [{ "binding": "TILES", "bucket_name": "whenboat-tiles-local" }],
   "observability": { "enabled": false },
   "env": {
     "staging": {
       // CONFIGURABLE: served on workers.dev until a staging host is chosen.
       "name": "whenboat-web-staging",
       "workers_dev": true,
+      "r2_buckets": [{ "binding": "TILES", "bucket_name": "whenboat-tiles-staging" }],
       // Pull request previews (.github/workflows/preview.yml) are Worker Previews of this
-      // Worker, served at pr-<number>-whenboat-web-staging.<subdomain>.workers.dev. The
-      // board has no bindings, so the block is empty; each preview is built against the
-      // same pull request's API preview (PUBLIC_API_BASE).
+      // Worker, served at pr-<number>-whenboat-web-staging.<subdomain>.workers.dev. They
+      // read staging's tiles; each preview is built against the same pull request's API
+      // preview (PUBLIC_API_BASE).
       "preview_urls": true,
-      "previews": {},
+      "previews": { "r2_buckets": [{ "binding": "TILES", "bucket_name": "whenboat-tiles-staging" }] },
     },
     "production": {
       "name": "whenboat-web",
       "workers_dev": false,
+      "r2_buckets": [{ "binding": "TILES", "bucket_name": "whenboat-tiles-production" }],
       // The board is the whenboat.app apex. The zone must be
       // on the deploying Cloudflare account; wrangler creates the DNS record for
       // a custom domain. whenboat.com belongs to the marketing site.
