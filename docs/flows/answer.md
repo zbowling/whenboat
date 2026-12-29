@@ -57,7 +57,8 @@ departure, then scheduled time, then id. The one after it is the next option.
 
 A tap on a boat's row makes the answer about that boat. A boat past its leave
 time reads `Leave now` until it leaves. A pick that can't be reached, or isn't
-on the board, changes nothing.
+on the board, changes nothing. At the terminal, neither does a boat past its
+own time.
 Only the main screen and the timetable read a pick: widgets, Siri and the
 countdown stay on the next boat.
 [Rules](../domain/leave-time.md#a-picked-sailing).

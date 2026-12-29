@@ -494,6 +494,9 @@ Landing → Jack London Square`.
 
 ### Fixed
 
+- At the terminal, a tap on a delayed boat past its leave time no longer turns
+  the answer to `Leave now`: the countdown stays on the next departure. On
+  Android, and on the web board for the day's last boat.
 - Turning or tilting the web's 3D map goes around the building or ground under
   the pointer, which stays in place. Before, close in, the view swung away to
   another part of the Bay.

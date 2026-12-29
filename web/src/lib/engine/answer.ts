@@ -623,9 +623,10 @@ export function computeAnswer(args: {
   };
 
   // Flow: docs/flows/answer.md#pick-a-later-boat
-  // A picked boat whose leave time has passed is still the answer's until it leaves, unless it's out of reach.
+  // A picked boat whose leave time has passed is still the answer's until it leaves, unless it's out of reach or the
+  // rider is at the terminal.
   const late =
-    hb.atGate || pickedAt >= 0
+    commute?.atFrom || pickedAt >= 0
       ? null
       : (all.find(
           (e) =>

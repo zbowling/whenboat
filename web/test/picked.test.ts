@@ -5,7 +5,7 @@ import type { Lang } from "../src/lib/engine/i18n";
 import { parseInstant } from "../src/lib/engine/time";
 import { continuum } from "../src/lib/engine/track";
 import type { Here } from "../src/lib/engine/travel";
-import { loadJSON, scenarioPlan } from "./fixtures";
+import { boardOf, loadJSON, planOf } from "./fixtures";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- golden fixture JSON is untyped.
 type Json = any;
@@ -27,7 +27,7 @@ describe("a picked sailing", () => {
         const sc = loadJSON<Json>(`scenarios/${c.scenario}.json`);
         const e = c.like ? { ...sc.expect, picked: false } : c.expect;
         const now = parseInstant(c.now ?? sc.now);
-        const [board, plan, here] = [sc.board, scenarioPlan(sc), hereIn(sc.here)];
+        const [board, plan, here] = [boardOf(c, sc), planOf(c, sc), hereIn(sc.here)];
         const inputs = { board, now, plan, deviceTimeZone: sc.deviceTimeZone, clock, here };
         const a = computeAnswer({ ...inputs, picked: c.picked });
         const base = computeAnswer({ ...inputs, picked: null });
@@ -35,6 +35,14 @@ describe("a picked sailing", () => {
         if (clock === "h12")
           for (const [lang, back] of Object.entries<Json>(c.backIn ?? {}))
             expect(wayBack(a, base, { now, clock, lang: lang as Lang }), lang).toMatchObject(back);
+        if (c.answer) {
+          expect(a.picked ?? false).toBe(false);
+          expect(a.state).toBe(c.answer.state);
+          expect(a.primary?.sailingId).toBe(c.answer.primary);
+          expect(a.text.headline).toBe(c.answer.headline[clock]);
+          expect(a.text).toEqual(base.text);
+          return;
+        }
         const at = (p: Json) => p && { ...p, leaveBy: parseInstant(p.leaveBy) };
         expect(a.picked ?? false).toBe(e.picked);
         expect(a.state).toBe(e.state);

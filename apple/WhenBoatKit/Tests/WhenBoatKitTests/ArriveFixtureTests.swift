@@ -27,6 +27,15 @@ struct ArriveFixtureTests {
         return Fixtures.decode(DepartureBoard.self, b)
     }
 
+    /// The scenario's plan, for a rider at the from-terminal where the case says so.
+    static func plan(_ c: [String: Any], _ sc: [String: Any]) -> Plan {
+        var plan = Fixtures.scenarioPlan(sc)
+        if c["atFrom"] as? Bool == true {
+            plan.trip = TripPlan(usual: UsualTime(minutes: plan.accessMinutes, source: .typed, mode: nil), pace: "usual", atFrom: true)
+        }
+        return plan
+    }
+
     static func words(_ any: Any?, _ style: ClockStyle) -> Said? {
         ((any as? [String: Any])?[style.rawValue] as? [String: String]).map { Said(text: $0["text"]!, spoken: $0["spoken"]!) }
     }
@@ -36,10 +45,7 @@ struct ArriveFixtureTests {
         let item = try #require((Self.doc["cases"] as! [[String: Any]]).first { $0["id"] as? String == c.id })
         let sc = Fixtures.json("scenarios/\(item["scenario"] as! String).json")
         let board = Self.board(item, sc)
-        var plan = Fixtures.scenarioPlan(sc)
-        if item["atFrom"] as? Bool == true {
-            plan.trip = TripPlan(usual: UsualTime(minutes: plan.accessMinutes, source: .typed, mode: nil), pace: "usual", atFrom: true)
-        }
+        let plan = Self.plan(item, sc)
         let here = Fixtures.here(sc["here"])
         let now = try #require(Fixtures.date(item["now"] ?? sc["now"]))
         let by = item["arriveBy"] as! [String: Any]

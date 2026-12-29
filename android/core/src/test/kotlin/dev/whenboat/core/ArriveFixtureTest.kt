@@ -5,15 +5,10 @@ import dev.whenboat.core.engine.Arrive
 import dev.whenboat.core.engine.ArriveBy
 import dev.whenboat.core.engine.ArriveKind
 import dev.whenboat.core.engine.ClockFormat
-import dev.whenboat.core.engine.PacedPlan
 import dev.whenboat.core.engine.PlaceLeg
 import dev.whenboat.core.engine.PlaceMinutes
-import dev.whenboat.core.engine.Plan
 import dev.whenboat.core.engine.Spoken
-import dev.whenboat.core.engine.TravelBasis
 import dev.whenboat.core.engine.TravelMode
-import dev.whenboat.core.engine.UsualSource
-import dev.whenboat.core.engine.UsualTime
 import dev.whenboat.core.engine.computeAnswer
 import dev.whenboat.core.engine.computeArriving
 import dev.whenboat.core.engine.nextTimeOfDay
@@ -21,7 +16,6 @@ import dev.whenboat.core.engine.parseInstant
 import dev.whenboat.core.engine.placeMinutes
 import dev.whenboat.core.model.DepartureBoard
 import dev.whenboat.core.model.TravelTable
-import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
@@ -42,37 +36,6 @@ class ArriveFixtureTest {
     private fun group(name: String) = doc[name]!!.jsonObject["cases"]!!.jsonArray.map { it.jsonObject }
 
     private fun JsonElement?.orNull(): JsonObject? = this as? JsonObject
-
-    /** The scenario's board with the case's patches. */
-    private fun board(
-        c: JsonObject,
-        sc: JsonObject,
-    ): DepartureBoard {
-        val b = sc["board"]!!.jsonObject
-        val drop = c["drop"]?.jsonArray?.map { it.str }.orEmpty()
-        val patches = c["sailings"].orNull()
-        val dates = c["dates"].orNull()
-        val sailings =
-            b["sailings"]!!.jsonArray.map { it.jsonObject }.filter { it["id"].str !in drop }.map {
-                JsonObject(it + patches?.get(it["id"].str!!).orNull().orEmpty())
-            }
-        val days =
-            b["dates"]!!.jsonArray.map { it.jsonObject }.map { d ->
-                dates?.get(d["date"].str!!)?.let { JsonObject(d + ("status" to it)) } ?: d
-            }
-        val patched = JsonObject(b + ("sailings" to JsonArray(sailings)) + ("dates" to JsonArray(days)))
-        return Fixtures.json.decodeFromJsonElement(DepartureBoard.serializer(), patched)
-    }
-
-    /** The scenario's plan, for a rider at the from-terminal where the case says so. */
-    private fun plan(
-        c: JsonObject,
-        plan: Plan,
-    ): Plan {
-        if (c["atFrom"] == null) return plan
-        val usual = UsualTime(plan.accessMinutes, UsualSource.Typed, null)
-        return plan.copy(paced = PacedPlan(plan.accessMinutes, false, TravelBasis.Usual(usual), usual, atFrom = true))
-    }
 
     private fun words(
         e: JsonElement?,
@@ -141,8 +104,8 @@ class ArriveFixtureTest {
             for (clock in ClockFormat.entries) {
                 val name = "${c["id"].str} [$clock]"
                 val sc = Fixtures.load("scenarios/${c["scenario"].str}.json")
-                val board = board(c, sc)
-                val plan = plan(c, Fixtures.scenarioPlan(sc))
+                val board = Fixtures.caseBoard(c, sc)
+                val plan = Fixtures.casePlan(c, sc)
                 val here = Fixtures.here(sc["here"])
                 val now = parseInstant((c["now"] ?: sc["now"]).str!!)
                 val by = c["arriveBy"]!!.jsonObject

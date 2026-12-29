@@ -2,11 +2,10 @@
 import { describe, expect, it } from "vitest";
 import { computeAnswer } from "../src/lib/engine/answer";
 import { arriveEnds, computeArriving, nextTimeOfDay, placeMinutes } from "../src/lib/engine/arrive";
-import { commutePlan } from "../src/lib/engine/commute";
 import { arrivingRows, rowsFor } from "../src/lib/client/model";
 import { parseInstant } from "../src/lib/engine/time";
 import type { Here } from "../src/lib/engine/travel";
-import { loadJSON, scenarioPlan } from "./fixtures";
+import { boardOf, loadJSON, planOf, scenarioPlan } from "./fixtures";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- golden fixture JSON is untyped.
 type Json = any;
@@ -14,37 +13,6 @@ const doc = loadJSON<Json>("arrive/cases.json");
 const band = (b: Json) => b && { ...b, observedAt: parseInstant(b.observedAt) };
 const hereIn = (h: Json): Here | null =>
   h && { ...h, band: band(h.band), other: band(h.other), held: h.held && { ...h.held, band: band(h.held.band) } };
-
-function boardOf(c: Json, sc: Json) {
-  const drop = new Set(c.drop ?? []);
-  return {
-    ...sc.board,
-    dates: sc.board.dates.map((d: Json) => ({ ...d, status: c.dates?.[d.date] ?? d.status })),
-    sailings: sc.board.sailings
-      .filter((s: Json) => !drop.has(s.id))
-      .map((s: Json) => ({ ...s, ...(c.sailings?.[s.id] ?? {}) })),
-  };
-}
-
-/** The plan of a case, at the from-terminal when it says so. */
-function planOf(c: Json, sc: Json): ReturnType<typeof scenarioPlan> {
-  const plan = scenarioPlan(sc);
-  if (!c.atFrom) return plan;
-  return commutePlan({
-    from: sc.board.from.id,
-    usual: { minutes: plan.accessMinutes, source: "typed", mode: null, pastDate: false },
-    accessTo: "terminal",
-    bufferMinutes: plan.marginMinutes,
-    pace: "usual",
-    line: null,
-    mode: "walk",
-    near: true,
-    held: null,
-    hereBand: null,
-    beyondWalkDrive: null,
-    atTerminal: sc.board.from.id,
-  });
-}
 
 describe("arrive by a time", () => {
   for (const c of doc.cases) {

@@ -9,7 +9,6 @@ import dev.whenboat.core.engine.continuum
 import dev.whenboat.core.engine.nextTextChange
 import dev.whenboat.core.engine.parseInstant
 import dev.whenboat.core.engine.wayBack
-import dev.whenboat.core.model.DepartureBoard
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.boolean
@@ -41,8 +40,8 @@ class PickedFixtureTest(
     fun matchesGolden() {
         val c = cases.first { it["id"].str == id }
         val sc = Fixtures.load("scenarios/${c["scenario"].str}.json")
-        val board = Fixtures.json.decodeFromJsonElement(DepartureBoard.serializer(), sc["board"]!!)
-        val plan = Fixtures.scenarioPlan(sc)
+        val board = Fixtures.caseBoard(c, sc)
+        val plan = Fixtures.casePlan(c, sc)
         val here = Fixtures.here(sc["here"])
         val now = parseInstant((c["now"] ?: sc["now"]).str!!)
 
@@ -63,6 +62,14 @@ class PickedFixtureTest(
             }
         }
 
+        (c["answer"] as? JsonObject)?.let { pinned ->
+            assertEquals(false, a.picked, "picked")
+            assertEquals(pinned["state"].str, a.state.wire(), "state")
+            assertEquals(pinned["primary"].str, a.primary?.sailingId, "primary.sailingId")
+            assertEquals(pinned["headline"]!!.jsonObject[key].str, a.text.headline, "headline")
+            assertEquals(base.text, a.text, "text")
+            return
+        }
         assertEquals(e["picked"]?.jsonPrimitive?.boolean ?: false, a.picked, "picked")
         assertEquals(e["state"].str, a.state.wire(), "state")
         val ep = e["primary"] as? JsonObject
