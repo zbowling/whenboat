@@ -8,51 +8,26 @@ struct LeavingFromSheet: View {
     @Environment(AppModel.self) private var model
     private var dismiss = CloseSheet()
     @State private var pinning = false
+    /// Nil until they pick one: the way in use, else a likely one.
+    @State private var picked: GettingThere?
 
     private func tr(_ key: String, _ params: [String: String] = [:]) -> String { L10n.tr(model.lang, key, params) }
 
+    private var from: FromEnd { model.panelPick.ends?.from ?? .unset }
+
     var body: some View {
-        let from = model.panelPick.ends?.from ?? .unset
         NavigationStack {
             Form {
-                Section {
-                    PinRow(places: model.ends) { pinning = true }
-                    if model.location.available {
-                        EndChoiceRow(
-                            title: tr("ends.here"), detail: model.locationOn ? nil : tr("ends.hereTurnsOn"), symbol: "location.fill",
-                            selected: from == .here
-                        ) {
-                            model.leaveFromHere()
-                        }
-                        .accessibilityIdentifier("ends-here")
-                    }
-                    ForEach(model.ends.places) { place in
-                        PlaceRow(place: place, detail: time(place, from), selected: placeId(from) == place.id) { choose(place) }
-                    }
-                }
-                .listRowBackground(WB.panel)
-                Section {
-                    if case .place(let place, let mode, let minutes) = from {
-                        ways(mode) { way in choose(place, way) }
-                        if minutes == nil { EndQuestion(tr("ends.howLongTo", ["place": place.label(model.lang)])) }
-                    } else if model.choosesGettingThere, from != .unset {
-                        ways(model.shownGettingThere) { model.chooseGettingThere($0) }
-                    }
-                    MinuteChips(selected: ownMinutes(from)) { n in
-                        if case .place(let place, _, _) = from { choose(place, .other, n) } else { model.leaveInOwnTime(n) }
-                    }
-                } header: {
-                    Text(tr("ends.gettingThere")).wbFormNote()
-                }
-                .listRowBackground(WB.panel)
+                ways
+                places
             }
             .endsForm(title: tr("ends.from"))
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button(tr("ends.done")) { dismiss() } } }
             .navigationDestination(isPresented: $pinning) {
                 if let terminal = model.state?.from {
-                    PinScreen(leg: .to, terminal: terminal) { place, mode in
+                    PinScreen(leg: .to, terminal: terminal, way: way == .other ? nil : way) { place, mode in
                         model.save(place)
-                        choose(place, mode)
+                        choose(place, by: mode)
                         pinning = false
                     }
                 }
@@ -60,30 +35,113 @@ struct LeavingFromSheet: View {
         }
     }
 
-    private func ways(_ mode: GettingThere, _ choose: @escaping (GettingThere) -> Void) -> some View {
-        TravelModeRow(options: Pace.gettingThereChoices(model.lang), selected: mode, label: tr("ends.gettingThere"), onChoose: choose)
+    // MARK: How they get there
+
+    private var way: GettingThere {
+        if let picked { return picked }
+        let shown = model.shownGettingThere
+        let setting = shown == .other ? .walk : shown
+        switch from {
+        case .place(_, let mode, _): return mode
+        case .own: return .other
+        case .here: return setting
+        default: return model.state.flatMap { model.likelyWay($0.from.id, .to) } ?? setting
+        }
     }
 
-    /// The minutes in use for the place chosen, else the likely ones.
-    private func time(_ place: SavedPlace, _ end: FromEnd) -> String {
-        if case .place(place, let mode, let n?) = end { return EndsText.minutes(n, mode, .to, lang: model.lang) }
-        return model.state.map { model.placeTime(place, $0.from.id, .to) } ?? ""
+    private var ways: some View {
+        Section {
+            TravelModeRow(
+                options: Pace.gettingThereChoices(model.lang), selected: way, label: tr("ends.gettingThere"), labelled: true,
+                onChoose: choose
+            )
+            .listRowSeparator(.hidden)
+            if asksForMinutes {
+                OwnMinutes(title: ownTitle, selected: ownMinutes) { n in
+                    if case .place(let place, _, _) = from {
+                        model.leave(.place(PlaceChoice(place: place.id, mode: .other, minutes: n)))
+                    } else {
+                        model.leaveInOwnTime(n)
+                    }
+                }
+            }
+        } header: {
+            Text(tr("ends.wayTo")).wbFormNote()
+        }
+        .listRowBackground(WB.panel)
     }
 
-    private func placeId(_ end: FromEnd) -> String? { if case .place(let p, _, _) = end { p.id } else { nil } }
+    /// Their own minutes: asked for, in use, or the only ones there can be.
+    private var asksForMinutes: Bool {
+        if way == .other { return true }
+        if case .place(_, let mode, let n) = from { return mode == .other || n == nil }
+        return false
+    }
+
+    private var ownTitle: String {
+        if case .place(let place, _, _) = from { return tr("ends.howLongTo", ["place": place.label(model.lang)]) }
+        return tr("ends.ownTo")
+    }
 
     /// The minutes that are the rider's own, which a chip shows as chosen.
-    private func ownMinutes(_ end: FromEnd) -> Int? {
-        switch end {
+    private var ownMinutes: Int? {
+        switch from {
         case .own(let n): n
         case .place(_, .other, let n): n
         default: nil
         }
     }
 
-    private func choose(_ place: SavedPlace, _ mode: GettingThere? = nil, _ minutes: Int? = nil) {
+    private func choose(_ to: GettingThere) {
+        picked = to
+        // Their own minutes take over once they pick some.
+        guard to != .other else { return }
+        if case .place(let place, _, _) = from {
+            choose(place, by: to)
+        } else if from != .unset, model.locationOn {
+            model.chooseGettingThere(to)
+        }
+    }
+
+    // MARK: Where from
+
+    private var places: some View {
+        Section {
+            if model.location.available {
+                EndChoiceRow(
+                    title: tr("ends.here"), detail: model.locationOn ? nil : tr("ends.hereTurnsOn"), symbol: "location.fill",
+                    selected: from == .here
+                ) {
+                    if way == .other { picked = nil } else { model.chooseGettingThere(way) }
+                    model.leaveFromHere()
+                }
+                .accessibilityIdentifier("ends-here")
+            }
+            ForEach(model.ends.places) { place in
+                PlaceRow(place: place, detail: time(place), selected: placeId == place.id) { choose(place, by: way) }
+            }
+            PinRow(places: model.ends) { pinning = true }
+        } header: {
+            Text(tr("ends.whereFrom")).wbFormNote()
+        }
+        .listRowBackground(WB.panel)
+    }
+
+    /// The minutes in use for the place chosen, else the ones for the way at the top.
+    private func time(_ place: SavedPlace) -> String {
+        if case .place(place, let mode, let n?) = from { return EndsText.minutes(n, mode, .to, lang: model.lang) }
+        return model.state.map { model.placeTime(place, by: way, $0.from.id, .to) } ?? ""
+    }
+
+    private var placeId: String? { if case .place(let p, _, _) = from { p.id } else { nil } }
+
+    private func choose(_ place: SavedPlace, by way: GettingThere) {
         guard let from = model.state?.from.id else { return }
-        model.leave(.place(PlaceChoice(place: place.id, mode: mode ?? model.likelyMode(place, from, .to), minutes: minutes)))
+        picked = way
+        var choice = model.choice(place, by: way, from, .to)
+        // The minutes kept for a place are found again when its way has none.
+        if choice.mode != .other { choice.minutes = nil }
+        model.leave(.place(choice))
     }
 }
 
@@ -95,6 +153,9 @@ struct ArriveBySheet: View {
     @State private var pinning = false
     @State private var at: Date?
     @State private var draft: ToChoice = .terminal
+    /// Nil until they pick one: the way in use, else a likely one.
+    @State private var picked: GettingThere?
+    @Environment(\.dynamicTypeSize) private var textSize
 
     /// What the draft goes to. A place removed while it was the draft's leaves the terminal.
     private var choice: ToChoice {
@@ -110,14 +171,24 @@ struct ArriveBySheet: View {
     var body: some View {
         NavigationStack {
             Form {
-                if let ends = model.panelPick.ends, let at {
-                    let to = ends.state.to
-                    let usual = model.learnedMinutes(to.id)
-                    let end = model.ends.resolve(
-                        choice, to.id, table: model.placesTable(at: to.id), pace: model.settings.pace, usual: usual)
-                    time(at, ends.base, end)
-                    going(usual, end)
+                if let ends = model.panelPick.ends, let at, let end {
+                    time(at, ends.base)
                     after(end)
+                    going(end)
+                    // At the largest text the answer would cover the form.
+                    if textSize.isAccessibilitySize {
+                        Section { preview(at, ends.base, end) }.listRowBackground(WB.panel)
+                    }
+                }
+            }
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                if let ends = model.panelPick.ends, let at, let end, !textSize.isAccessibilitySize {
+                    preview(at, ends.base, end)
+                        .padding(14)
+                        .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(WB.panel))
+                        .padding(.horizontal, WB.Metric.narrowGutter)
+                        .padding(.vertical, 10)
+                        .background(WB.bg)
                 }
             }
             .endsForm(title: tr("ends.by"))
@@ -133,9 +204,9 @@ struct ArriveBySheet: View {
             }
             .navigationDestination(isPresented: $pinning) {
                 if let terminal = model.state?.to {
-                    PinScreen(leg: .after, terminal: terminal) { place, mode in
+                    PinScreen(leg: .after, terminal: terminal, way: way == .other ? nil : way) { place, mode in
                         model.save(place)
-                        choice = .place(PlaceChoice(place: place.id, mode: mode))
+                        choose(place, by: mode)
                         pinning = false
                     }
                 }
@@ -150,21 +221,89 @@ struct ArriveBySheet: View {
         choice = model.ends.goingTo(ends.state.to.id, usual: model.learnedMinutes(ends.state.to.id))
     }
 
-    /// A place with no minutes: there is no boat to find yet.
-    private var waitsForMinutes: Bool {
-        guard let to = model.state?.to.id else { return true }
-        let end = model.ends.resolve(
-            choice, to, table: model.placesTable(at: to), pace: model.settings.pace, usual: model.learnedMinutes(to))
-        return end.minutes == nil
+    private var usual: Int? { model.state.flatMap { model.learnedMinutes($0.to.id) } }
+
+    /// The draft's end with its minutes.
+    private var end: ToEnd? {
+        guard let to = model.state?.to.id else { return nil }
+        return model.ends.resolve(choice, to, table: model.placesTable(at: to), pace: model.settings.pace, usual: usual)
     }
 
-    // MARK: Going to
+    /// A place with no minutes: there is no boat to find yet.
+    private var waitsForMinutes: Bool { end?.minutes == nil }
 
-    private func going(_ usual: Int?, _ end: ToEnd) -> some View {
+    private func preview(_ at: Date, _ base: ClockState, _ end: ToEnd) -> some View {
+        ArrivePreview(base: base, at: at, minutes: end.minutes) { self.at = $0 }
+    }
+
+    // MARK: How they get there from the ferry
+
+    private var way: GettingThere {
+        if let picked { return picked }
+        if case .place(_, let mode, _)? = end { return mode }
+        if case .minutes = choice { return .other }
+        return model.state.flatMap { model.likelyWay($0.to.id, .after) } ?? .walk
+    }
+
+    private func after(_ end: ToEnd) -> some View {
         Section {
-            PinRow(places: model.ends) { pinning = true }
+            TravelModeRow(
+                options: Pace.gettingThereChoices(model.lang), selected: way, label: tr("ends.afterFerry"), labelled: true, onChoose: choose
+            )
+            .listRowSeparator(.hidden)
+            if asksForMinutes(end) {
+                OwnMinutes(title: ownTitle(end), selected: ownMinutes(end)) { n in
+                    if case .place(let place, _, _) = end {
+                        choice = .place(PlaceChoice(place: place.id, mode: .other, minutes: n))
+                    } else {
+                        choice = .minutes(n)
+                    }
+                }
+            }
+        } header: {
+            Text(tr("ends.wayAfter")).wbFormNote()
+        }
+        .listRowBackground(WB.panel)
+    }
+
+    /// Their own minutes: asked for, in use, or the only ones there can be.
+    private func asksForMinutes(_ end: ToEnd) -> Bool {
+        if way == .other { return true }
+        if case .place(_, let mode, let n) = end { return mode == .other || n == nil }
+        return false
+    }
+
+    private func ownTitle(_ end: ToEnd) -> String {
+        if case .place(let place, _, _) = end { return tr("ends.howLongAfter", ["place": place.label(model.lang)]) }
+        return tr("ends.ownAfter")
+    }
+
+    private func ownMinutes(_ end: ToEnd) -> Int? {
+        switch end {
+        case .own(let n): n
+        case .place(_, .other, let n): n
+        default: nil
+        }
+    }
+
+    private func choose(_ to: GettingThere) {
+        picked = to
+        // Their own minutes take over once they pick some.
+        guard to != .other else { return }
+        if case .place(let place, _, _)? = end {
+            choose(place, by: to)
+        } else if case .minutes = choice {
+            // Without them the answer is for the usual time, or the terminal.
+            choice = usual == nil ? .terminal : .usual
+        }
+    }
+
+    // MARK: Where to
+
+    private func going(_ end: ToEnd) -> some View {
+        Section {
             ForEach(model.ends.places) { place in
-                PlaceRow(place: place, detail: time(place, end), selected: chosen?.place == place.id) { choose(place) }
+                PlaceRow(place: place, detail: time(place, end), selected: chosen?.place == place.id) { choose(place, by: way) }
             }
             if let usual {
                 EndChoiceRow(
@@ -176,59 +315,33 @@ struct ArriveBySheet: View {
                 choice = .terminal
             }
             .accessibilityIdentifier("ends-terminal")
+            PinRow(places: model.ends) { pinning = true }
         } header: {
-            Text(tr("ends.goingTo")).wbFormNote()
+            Text(tr("ends.whereTo")).wbFormNote()
         }
         .listRowBackground(WB.panel)
     }
 
-    /// The minutes in use for the place chosen, else the likely ones.
+    /// The minutes in use for the place chosen, else the ones for the way at the top.
     private func time(_ place: SavedPlace, _ end: ToEnd) -> String {
         if case .place(place, let mode, let n?) = end { return EndsText.minutes(n, mode, .after, lang: model.lang) }
-        return model.state.map { model.placeTime(place, $0.to.id, .after) } ?? ""
+        return model.state.map { model.placeTime(place, by: way, $0.to.id, .after) } ?? ""
     }
 
     private var chosen: PlaceChoice? { if case .place(let c) = choice { c } else { nil } }
 
-    private func choose(_ place: SavedPlace, _ mode: GettingThere? = nil, _ minutes: Int? = nil) {
+    private func choose(_ place: SavedPlace, by way: GettingThere) {
         guard let to = model.state?.to.id else { return }
-        choice = .place(
-            PlaceChoice(
-                place: place.id, mode: mode ?? model.likelyMode(place, to, .after),
-                // Minutes picked in this draft count before the saved ones.
-                minutes: minutes ?? (chosen?.place == place.id ? chosen?.minutes : nil) ?? model.ends.ownMinutes(place.id, to, .after)))
-    }
-
-    // MARK: After the ferry
-
-    private func after(_ end: ToEnd) -> some View {
-        Section {
-            if case .place(let place, let mode, let minutes) = end {
-                TravelModeRow(options: Pace.gettingThereChoices(model.lang), selected: mode, label: tr("ends.afterFerry")) {
-                    choose(place, $0)
-                }
-                if minutes == nil { EndQuestion(tr("ends.howLongAfter", ["place": place.label(model.lang)])) }
-            }
-            MinuteChips(selected: ownMinutes(end)) { n in
-                if case .place(let place, _, _) = end { choose(place, .other, n) } else { choice = .minutes(n) }
-            }
-        } header: {
-            Text(tr("ends.afterFerry")).wbFormNote()
-        }
-        .listRowBackground(WB.panel)
-    }
-
-    private func ownMinutes(_ end: ToEnd) -> Int? {
-        switch end {
-        case .own(let n): n
-        case .place(_, .other, let n): n
-        default: nil
-        }
+        picked = way
+        var next = model.choice(place, by: way, to, .after)
+        // Minutes picked in this draft count before the saved ones.
+        if chosen?.place == place.id, let drafted = chosen?.minutes { next.minutes = drafted }
+        choice = .place(next)
     }
 
     // MARK: Be there by
 
-    private func time(_ at: Date, _ base: ClockState, _ end: ToEnd) -> some View {
+    private func time(_ at: Date, _ base: ClockState) -> some View {
         let zone = base.board.timeZone
         return Section {
             HStack(spacing: 8) {
@@ -247,7 +360,6 @@ struct ArriveBySheet: View {
                 let by = Engine.arriveByLabel(at, now: model.now, zone: zone, style: base.style, lang: model.lang)
                 Text(by.text).font(.wbZone).foregroundStyle(WB.ink2).accessibilityLabel(by.spoken)
             }
-            ArrivePreview(base: base, at: at, minutes: end.minutes) { self.at = $0 }
         } header: {
             Text(tr("ends.thereBy")).wbFormNote()
         }
@@ -383,7 +495,9 @@ private struct EndChoiceRow: View {
     var body: some View {
         Button(action: action) {
             HStack(spacing: 12) {
-                Image(systemName: symbol).foregroundStyle(WB.accent).frame(width: 24).accessibilityHidden(true)
+                // Stops growing at xxxLarge, as the way's glyphs do, to stay clear of the words.
+                Image(systemName: symbol).foregroundStyle(WB.accent).dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+                    .frame(width: 24).accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(title).foregroundStyle(WB.ink)
                     if let detail {
@@ -404,13 +518,19 @@ private struct EndChoiceRow: View {
     }
 }
 
-/// `How long from the ferry to Work?`
-private struct EndQuestion: View {
-    let text: String
-    init(_ text: String) { self.text = text }
+/// The minutes the rider sets, under what they are for.
+private struct OwnMinutes: View {
+    let title: String
+    let selected: Int?
+    let choose: (Int) -> Void
 
     var body: some View {
-        Text(text).font(.wbBody).foregroundStyle(WB.ink).fixedSize(horizontal: false, vertical: true)
+        VStack(alignment: .leading, spacing: 8) {
+            Text(title).font(.wbLink).foregroundStyle(WB.ink)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityAddTraits(.isHeader)
+            MinuteChips(selected: selected, choose: choose)
+        }
     }
 }
 
@@ -419,10 +539,11 @@ private struct MinuteChips: View {
     @Environment(AppModel.self) private var model
     let selected: Int?
     let choose: (Int) -> Void
+    @ScaledMetric(relativeTo: .footnote) private var chipWidth: CGFloat = 66
 
     var body: some View {
         let all = Array(Set(TripEnds.minuteChoices + [selected].compactMap { $0 })).sorted()
-        LazyVGrid(columns: [GridItem(.adaptive(minimum: 66), spacing: 8)], alignment: .leading, spacing: 8) {
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: chipWidth), spacing: 8)], alignment: .leading, spacing: 8) {
             ForEach(all, id: \.self) { n in
                 let on = n == selected
                 Button {

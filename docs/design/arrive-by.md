@@ -105,31 +105,47 @@ place back.
 
 ## The sheets
 
-**Leaving from.** `Drop a pin on the map`, `Where you are now`, the saved
-places, then `Getting to the ferry`: the modes and typical
-minutes from 5 to 90.
+Each sheet asks in the order a rider decides.
 
-**Arrive by.** The time comes first: it changes more often than the place.
-`Be there by`: the time, with − and + by 15 minutes and the platform's time
-picker on a tap. A box under it gives the answer while they choose:
-`Leave by 8:03 · 8:20 ferry` and `There about 8:52 · 8 min early`. When it
-can't be met it says why and offers `Use 7:57`, the soonest arrival. While a
-place has no minutes it says to pick them. `Going to` is below it: the pin row,
-the saved places, `Your usual time`, `Just the ferry terminal`. Then `After the
-ferry`: the modes and minutes. With no place set the answer is for the
-terminal, or their usual time. Removing the place it goes to brings back the
-terminal.
+**Leaving from.** First `How are you getting to the ferry?`: `Walk`, `Bike`,
+`Drive` or `Custom time`, each glyph over its label. Then `Where are you leaving
+from?`: `Where you are now`, the saved places, `Drop a pin on the map`. The way
+sets the words and the minutes of every place in the list, the place chosen next
+and a new pin.
+
+The sheet opens with the way in use. With none it is the likely way for the first
+saved place (a walk of up to 25 minutes, else a drive), then the rider's
+`Getting there` setting, then a walk.
+
+The minutes from 5 to 90 show only under `Custom time`, and for a chosen place
+that has no estimate. They are headed `How long from Home to the ferry?`, or `How
+long to the ferry?` with no place. `Custom time` changes nothing until the rider
+picks the minutes.
+
+**Arrive by.** `Be there by` comes first: the time, with − and + by 15 minutes
+and the platform's time picker on a tap. It changes more often than the rest. Then
+`How are you getting there from the ferry?`, with the same four ways, kept apart
+from the way to the ferry. Then `Where are you going?`: the saved places, `Your
+usual time`, `Just the ferry terminal`, `Drop a pin on the map`.
+
+The answer comes last, in a box that stays in view at the bottom while the rest
+scrolls: `Leave by 8:03 · 8:20 ferry` and `There about 8:52 · 8 min early`. When
+the time can't be met it says why and offers `Use 7:57`, the soonest arrival.
+While a place has no minutes it says to pick them. At the largest text the box
+scrolls with the form. With no place set the answer is for the terminal, or their
+usual time. Removing the place it goes to, or leaving `Custom time` with no place
+chosen, brings that back.
 
 The first time it opens at the next full hour that is at least an hour away.
 
-A saved place has a remove button (`Remove Home`). A place with no minutes
-asks `How long from the ferry to Work?`.
+A saved place has a remove button (`Remove Home`).
 
 **The pin.** The Live boats 2D map, the terminal's marker, and a pin the rider
 moves with a tap, a drag or the arrow keys. The pin's point stands on the exact
 spot tapped, and that spot is what is saved. The card below it says `12 min walk
 from the ferry`, with the modes, a name field, `Your pin goes to WhenBoat to
-work out the time. We don't keep it.` and `Use this pin`. While the router works
+work out the time. We don't keep it.` and `Use this pin`. The modes start on the way
+picked in the sheet. While the router works
 it says `Working out the time…`
 ([rules](../domain/arrive-by.md#what-is-asked-about-a-place)). It credits
 `© OpenStreetMap contributors`. In the apps it takes 62 % of the height at most

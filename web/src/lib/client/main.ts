@@ -2746,6 +2746,10 @@ export function boot() {
         else useLocationTap();
       }
     },
+    way: settingFor,
+    setWay: (terminal, way) => {
+      setWay(terminal, way, true);
+    },
     setMinutes: (terminal, minutes) => {
       const time = {
         typedMinutes: minutes,

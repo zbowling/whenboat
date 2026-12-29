@@ -18,11 +18,14 @@ import WhenBoatKit
 ///
 /// With location off (`needsLocation`, the engine's `Needs your location`) every
 /// way but `Custom time` is greyed. It still takes taps, and VoiceOver hears why.
+///
+/// `labelled` puts each glyph over its label, and the row fills the width.
 public struct TravelModeRow: View {
     let options: [GettingThereOption]
     let selected: GettingThere?
     let label: String
     let needsLocation: String?
+    let labelled: Bool
     let onChoose: (GettingThere) -> Void
     /// The glyph scales with text up to xxxLarge, while each segment stays a
     /// 44 pt target, so all four fit at 320 with room for a fifth. (A `.dynamicTypeSize` cap on
@@ -30,6 +33,8 @@ public struct TravelModeRow: View {
     @ScaledMetric(relativeTo: .body) private var glyph: CGFloat = 18
     /// 18 pt at xxxLarge: body's 17 → 23 (Apple's Dynamic Type table).
     static let glyphCap: CGFloat = 18 * 23 / 17
+    /// A segment with its label under the glyph.
+    @ScaledMetric(relativeTo: .caption) private var labelledHeight: CGFloat = 62
     /// A segment's widest.
     static let segmentWidth: CGFloat = 64
     /// The capsule's inset from its segment's sides, and from the target's top and bottom.
@@ -40,12 +45,13 @@ public struct TravelModeRow: View {
 
     public init(
         options: [GettingThereOption], selected: GettingThere?, label: String, needsLocation: String? = nil,
-        onChoose: @escaping (GettingThere) -> Void
+        labelled: Bool = false, onChoose: @escaping (GettingThere) -> Void
     ) {
         self.options = options
         self.selected = selected
         self.label = label
         self.needsLocation = needsLocation
+        self.labelled = labelled
         self.onChoose = onChoose
     }
 
@@ -68,10 +74,10 @@ public struct TravelModeRow: View {
         .background {
             WBSlidingCapsule(
                 chosen: options.firstIndex { $0.id == selected }, count: options.count, ring: WB.accent,
-                inset: CGSize(width: Self.capsuleInset, height: Self.capsuleSlack))
+                inset: CGSize(width: Self.capsuleInset, height: labelled ? 0 : Self.capsuleSlack), corner: labelled ? 18 : nil)
         }
         .frame(maxWidth: width)
-        .frame(height: WB.Metric.tapTarget)
+        .frame(height: height)
     }
 
     private var picker: some View {
@@ -83,13 +89,16 @@ public struct TravelModeRow: View {
             .pickerStyle(.segmented)
             // As wide as the drawn row, so VoiceOver's segments sit on the drawn ones.
             .frame(maxWidth: width)
-            .frame(height: WB.Metric.tapTarget)
-            .accessibilityIdentifier("getting-there")
+            .frame(height: height)
+            .accessibilityIdentifier(labelled ? "ends-way" : "getting-there")
         }
     }
 
     /// The row's widest.
-    private var width: CGFloat { Self.segmentWidth * CGFloat(options.count) }
+    private var width: CGFloat { labelled ? .infinity : Self.segmentWidth * CGFloat(options.count) }
+
+    /// The labels stop growing at xxxLarge, as the glyphs do.
+    private var height: CGFloat { labelled ? min(labelledHeight, 92) : WB.Metric.tapTarget }
 
     private func segment(_ option: GettingThereOption) -> some View {
         let on = option.id == selected
@@ -97,12 +106,18 @@ public struct TravelModeRow: View {
         return Button {
             onChoose(option.id)
         } label: {
-            Image(systemName: Self.symbol(option.id))
-                .font(.system(size: min(glyph, Self.glyphCap), weight: .regular))
-                .foregroundStyle(on ? WB.accent : WB.ink2)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .opacity(needs == nil ? 1 : Self.greyed)
-                .contentShape(Rectangle())
+            VStack(spacing: 3) {
+                Image(systemName: Self.symbol(option.id)).font(.system(size: min(glyph, Self.glyphCap), weight: .regular))
+                if labelled {
+                    Text(option.label).font(.wbZone).multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.6)
+                        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+                        .padding(.horizontal, 7)
+                }
+            }
+            .foregroundStyle(on ? WB.accent : WB.ink2)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .opacity(needs == nil ? 1 : Self.greyed)
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityLabel(option.label)

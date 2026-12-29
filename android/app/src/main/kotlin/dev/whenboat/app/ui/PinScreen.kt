@@ -86,6 +86,8 @@ data class PinUi(
     val pace: String,
     /** The router's answer for the pin; null where the pin isn't sent, and nothing says it is. */
     val ask: (suspend (RouteQuestion) -> PlaceRoutes?)? = null,
+    /** The way picked in the sheet; null for the likely one. */
+    val way: GettingThere? = null,
 )
 
 /** What the pin screen's map calls. */
@@ -138,7 +140,7 @@ internal fun PinScreen(
     val start = ui.ferry ?: BAY_MIDDLE
     var latE6 by rememberSaveable { mutableIntStateOf(start.latE6) }
     var lonE6 by rememberSaveable { mutableIntStateOf(start.lonE6) }
-    var picked by rememberSaveable { mutableStateOf<GettingThere?>(null) }
+    var picked by rememberSaveable { mutableStateOf(ui.way) }
     var name by rememberSaveable { mutableStateOf("") }
     // No map, no pin: opening the screen again tries again.
     var failed by remember { mutableStateOf(false) }

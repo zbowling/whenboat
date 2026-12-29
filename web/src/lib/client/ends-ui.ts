@@ -15,6 +15,7 @@ import {
   endMinutes,
   type Ends,
   firstMode,
+  ownMinutes,
   type FromEnd,
   type Place,
   type PlaceEnd,
@@ -61,6 +62,9 @@ export interface EndsDeps {
   location: { supported: boolean; on(): boolean };
   /** `Where you are now`, inside the tap: the browser may ask only now. */
   useHere(): void;
+  /** The rider's setting for getting to a terminal, and a new one. */
+  way(terminal: string): string;
+  setWay(terminal: string, way: PlaceMode): void;
   /** The rider's own minutes to FROM: the terminal's typed time. */
   setMinutes(terminal: string, minutes: number): void;
 }
@@ -71,6 +75,9 @@ const STEP_MINUTES = 15;
 const FIRST_MINUTES = 60;
 
 type Side = "from" | "by";
+/** `other`: the rider sets the minutes. */
+type Way = PlaceMode | "other";
+const WAYS = [...PLACE_MODES, "other"] as const;
 const legOf = (side: Side) => (side === "from" ? "to" : "after");
 
 /** `12 min walk to the ferry`, `12 min walk from the ferry`; `other`: the rider's own minutes. */
@@ -117,6 +124,8 @@ export function createEnds(deps: EndsDeps) {
   let view: EndsView | null = null;
   let mapFailed = false;
   const ctx = (v: EndsView) => deps.ctx(v.route);
+  /** The way picked at the top of each sheet: every place's time and words follow it. */
+  const ways: Record<Side, Way> = { from: "walk", by: "walk" };
 
   // ---------- what the rider changes ----------
   /** The end the sheet changes, as a place with a mode, or null. */
@@ -138,11 +147,45 @@ export function createEnds(deps: EndsDeps) {
   }
   function choosePlace(side: Side, p: Place) {
     if (!view) return;
-    const mode = firstMode(p, terminalOf(side, view), legOf(side), ctx(view));
-    setPlace(side, { place: p.id, mode, minutes: null });
+    setPlace(side, endBy(side, p, view));
+  }
+  /** The way a sheet opens with: the one in use, else the likely one for a saved place, else the rider's setting. */
+  function firstWay(side: Side, v: EndsView): Way {
+    const terminal = terminalOf(side, v);
+    const end = placeEnd(side);
+    if (end) return endMinutes(deps.ends(), end, terminal, legOf(side), ctx(v)).mode;
+    if (side === "from" ? v.from.kind === "minutes" : typeof v.to.choice === "object") return "other";
+    const usual = PLACE_MODES.find((m) => m === deps.way(v.route.from));
+    if (side === "from" && v.from.kind === "here") return usual ?? "walk";
+    const [place] = deps.ends().places;
+    if (place) return firstMode(place, terminal, legOf(side), ctx(v));
+    return side === "from" ? (usual ?? "walk") : "walk";
+  }
+  /** A place by the way at the top; under `other`, by the rider's minutes for it, else its likely way. */
+  function endBy(side: Side, p: Place, v: EndsView): PlaceEnd {
+    const way = ways[side];
+    const terminal = terminalOf(side, v);
+    if (way !== "other") return { place: p.id, mode: way, minutes: null };
+    const mode = firstMode(p, terminal, legOf(side), ctx(v));
+    return { place: p.id, mode, minutes: ownMinutes(deps.ends(), p.id, legOf(side), terminal) };
+  }
+  function chooseWay(side: Side, way: Way) {
+    if (!view) return;
+    ways[side] = way;
+    const end = placeEnd(side);
+    // Their own minutes take over once they pick some.
+    if (way === "other") drawSheet(side, view);
+    else if (end) setPlace(side, { ...end, mode: way, minutes: null });
+    else if (side === "from" && (view.from.kind === "here" || (view.from.kind === "minutes" && deps.location.on())))
+      chooseHere();
+    // Without their own minutes the answer is for the usual time, or the terminal.
+    else if (side === "by" && typeof view.to.choice === "object") setTo("usual");
+    else drawSheet(side, view);
   }
   function chooseHere() {
     if (!view) return;
+    if (ways.from === "other") ways.from = PLACE_MODES.find((m) => m === deps.way(view?.route.from ?? "")) ?? "walk";
+    deps.setWay(view.route.from, ways.from);
     deps.save(withFrom(deps.ends(), view.route.from, null));
     deps.useHere();
   }
@@ -224,7 +267,7 @@ export function createEnds(deps: EndsDeps) {
     const terminal = terminalOf(side, v);
     const saved = deps.ends().places.map((p): Option => {
       const on = end?.place === p.id;
-      const way = on ? end : { place: p.id, mode: firstMode(p, terminal, legOf(side), ctx(v)), minutes: null };
+      const way = on ? end : endBy(side, p, v);
       const { mode, minutes: n } = endMinutes(deps.ends(), way, terminal, legOf(side), ctx(v));
       return {
         key: p.id,
@@ -324,12 +367,21 @@ export function createEnds(deps: EndsDeps) {
     const terminal = terminalOf(side, v);
     const place = end && deps.ends().places.find((p) => p.id === end.place);
     const used = end && endMinutes(deps.ends(), end, terminal, legOf(side), ctx(v));
-    show(one(dlg, "[data-modes]", HTMLElement), !!place);
-    for (const b of dlg.querySelectorAll<HTMLButtonElement>("[data-mode]")) {
-      const mode = b.dataset.mode as PlaceMode;
-      b.setAttribute("aria-pressed", String(used?.mode === mode));
-      b.disabled = !place || timeOf(place, terminal, mode, legOf(side), ctx(v)) === null;
-    }
+    const way = ways[side];
+    for (const b of dlg.querySelectorAll<HTMLButtonElement>("[data-mode]"))
+      b.setAttribute("aria-pressed", String(b.dataset.mode === way));
+    // Their own minutes: asked for, in use, or the only ones there can be.
+    show(
+      one(dlg, "[data-own]", HTMLElement),
+      way === "other" || (used !== null && (used.mode === "other" || used.minutes === null)),
+    );
+    const to = side === "from";
+    setText(
+      one(dlg, "[data-own-h]", HTMLElement),
+      place
+        ? t(to ? "ends.howLongTo" : "ends.howLongAfter", { place: nameOf(place) })
+        : t(to ? "ends.ownTo" : "ends.ownAfter"),
+    );
     const own = used
       ? used.mode === "other"
         ? used.minutes
@@ -345,16 +397,7 @@ export function createEnds(deps: EndsDeps) {
       setText(b, t("arrive.min", { n: Number(b.dataset.n) }));
       b.setAttribute("aria-pressed", String(Number(b.dataset.n) === own));
     }
-    if (side === "from") drawFromResult(v);
-    else drawResult(v);
-  }
-
-  function drawFromResult(v: EndsView) {
-    const ask = v.from.kind === "place" && v.from.minutes === null;
-    setText(
-      one(sheets.from, "[data-result]", HTMLElement),
-      ask && v.from.kind === "place" ? t("ends.howLongTo", { place: nameOf(v.from.place) }) : "",
-    );
+    if (side === "by") drawResult(v);
   }
 
   function drawResult(v: EndsView) {
@@ -367,10 +410,10 @@ export function createEnds(deps: EndsDeps) {
     const a = v.arriving;
     const pending = v.to.place !== null && v.to.minutes === null;
     const late = a?.arrive.problem ?? null;
-    if (pending && v.to.place) {
-      for (const el of [title, sub]) show(el, true);
-      setText(title, t("ends.howLongAfter", { place: nameOf(v.to.place) }));
-      setText(sub, t("ends.pickMinutes"));
+    if (pending) {
+      show(title, true);
+      setText(title, t("ends.pickMinutes"));
+      show(sub, false);
     } else {
       drawSaid(title, late ? late.title : a && { text: a.answer.text.detail, spoken: a.answer.spoken });
       drawSaid(sub, late ? late.soonest : a?.arrive.there);
@@ -388,8 +431,12 @@ export function createEnds(deps: EndsDeps) {
     mapFailed = false;
     // The table may still be on its way: the sheet's minutes follow it.
     void deps.table().then((table) => {
-      if (table && view && sheets[side].open) drawSheet(side, view);
+      if (!table || !view || !sheets[side].open) return;
+      if (ways[side] === opened) ways[side] = firstWay(side, view);
+      drawSheet(side, view);
     });
+    const opened = firstWay(side, view);
+    ways[side] = opened;
     if (side === "by" && $("by-end").hidden) setTime(firstTime(deps.now()));
     drawSheet(side, view);
     sheets[side].showModal();
@@ -485,7 +532,16 @@ export function createEnds(deps: EndsDeps) {
     const start = place ? { lat: place.latE6 / 1e6, lon: place.lonE6 / 1e6 } : dock;
     const seq = ++pinSeq;
     const gone = () => pin?.seq !== seq;
-    pin = { side, terminal: dock, at: start, mode: null, map: null, seq, routes: null, working: false };
+    pin = {
+      side,
+      terminal: dock,
+      at: start,
+      mode: PLACE_MODES.find((m) => m === ways[side]) ?? null,
+      map: null,
+      seq,
+      routes: null,
+      working: false,
+    };
     setText($("pin-title"), t(side === "from" ? "ends.whereFrom" : "ends.whereTo"));
     $("pin-name", HTMLInputElement).value = "";
     drawPin();
@@ -529,6 +585,7 @@ export function createEnds(deps: EndsDeps) {
       asks: true,
     };
     const mode = pin.mode ?? firstMode(place, terminal, legOf(side), ctx(view));
+    ways[side] = mode;
     // A second pin with the same name moves the place.
     const same = place.name ? deps.ends().places.find((p) => p.name === place.name) : undefined;
     const kept = same ? { ...place, id: same.id } : place;
@@ -566,11 +623,10 @@ export function createEnds(deps: EndsDeps) {
     one(dlg, "[data-pin]", HTMLElement).addEventListener("click", () => {
       void openPin(side);
     });
-    one(dlg, "[data-modes]", HTMLElement).addEventListener("click", (e) => {
-      const mode = (e.target as HTMLElement).closest<HTMLElement>("[data-mode]")?.dataset.mode;
-      const end = placeEnd(side);
-      const chosen = PLACE_MODES.find((m) => m === mode);
-      if (end && chosen) setPlace(side, { ...end, mode: chosen, minutes: null });
+    one(dlg, "[data-ways]", HTMLElement).addEventListener("click", (e) => {
+      const picked = (e.target as HTMLElement).closest<HTMLElement>("[data-mode]")?.dataset.mode;
+      const way = WAYS.find((w) => w === picked);
+      if (way) chooseWay(side, way);
     });
     one(dlg, "[data-minutes]", HTMLElement).addEventListener("click", (e) => {
       const n = (e.target as HTMLElement).closest<HTMLElement>("[data-n]")?.dataset.n;

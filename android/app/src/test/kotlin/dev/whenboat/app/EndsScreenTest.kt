@@ -21,6 +21,7 @@ import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -295,6 +296,24 @@ class EndsScreenTest {
         compose.onAllNodesWithTag("place-Home").assertCountEquals(0)
     }
 
+    /** The way is picked first: every place's words follow it, and a place chosen next keeps it. */
+    @Test
+    fun theWayAtTheTopTimesEveryPlace() {
+        show { Sheet { LeavingFromContent(EndsDemo.sheet(EndsDemo.inputs(ends)), sheetActions) } }
+        compose.onNodeWithContentDescription("Drive").performScrollTo().performClick()
+        compose.onAllNodesWithTag("minutes-15").assertCountEquals(0)
+        compose.onAllNodesWithContentDescription("minutes drive to the ferry", substring = true).assertCountEquals(2)
+        compose.onNodeWithTag("place-Home").performScrollTo().performClick()
+        assertEquals(GettingThere.Drive, (ends.from[sf] as FromChoice.Place).choice.mode)
+        compose.onNodeWithContentDescription("Walk").performScrollTo().performClick()
+        assertEquals(GettingThere.Walk, (ends.from[sf] as FromChoice.Place).choice.mode)
+        // Custom time changes nothing until they pick the minutes.
+        compose.onNodeWithContentDescription("Custom time").performScrollTo().performClick()
+        assertEquals(GettingThere.Walk, (ends.from[sf] as FromChoice.Place).choice.mode)
+        compose.onNodeWithTag("minutes-20").performScrollTo().performClick()
+        assertEquals(20, (ends.from[sf] as FromChoice.Place).choice.minutes)
+    }
+
     @Test
     fun arriveByIsADraftUntilDone() {
         show { Sheet { ArriveByContent(EndsDemo.sheet(EndsDemo.inputs(ends)), sheetActions) } }
@@ -333,7 +352,7 @@ class EndsScreenTest {
     fun useTheSoonestTime() {
         ends = EndsDemo.by("17:30")
         show { Sheet { ArriveByContent(EndsDemo.sheet(EndsDemo.inputs(ends)), sheetActions) } }
-        compose.onNodeWithTag("ends-use-time").performScrollTo().performClick()
+        compose.onNodeWithTag("ends-use-time").performClick()
         compose.onAllNodesWithTag("ends-use-time").assertCountEquals(0)
         compose.onNodeWithTag("ends-done").performClick()
         assertNull(
@@ -370,7 +389,7 @@ class EndsScreenTest {
     fun aPinIsSavedAndChosen() {
         show {
             Sheet {
-                LeavingFromContent(EndsDemo.sheet(EndsDemo.inputs(ends)), sheetActions) { _, onUse, _ ->
+                LeavingFromContent(EndsDemo.sheet(EndsDemo.inputs(ends)), sheetActions) { _, _, onUse, _ ->
                     Box(Modifier.background(WB.colors.bg)) { Pin(onUse = onUse) }
                 }
             }

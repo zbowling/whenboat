@@ -108,7 +108,28 @@ data class EndsSheetUi(
     fun likely(
         place: SavedPlace,
         leg: PlaceLeg,
-    ): GettingThere = likelyMode(place, terminal(leg), leg, set.tableAt(terminal(leg)), pace)
+    ): GettingThere =
+        likelyMode(place, terminal(leg), leg, set.tableAt(terminal(leg)), pace).takeUnless { it == GettingThere.Other } ?: GettingThere.Walk
+
+    /** The way a sheet opens with when no place, location or minutes are in use: the likely one for a saved place. */
+    fun likely(leg: PlaceLeg): GettingThere? =
+        set.ends.places
+            .firstOrNull()
+            ?.let { likely(it, leg) }
+
+    /** A place by the [way] at the top; under `Custom time`, by the rider's minutes for it, else its likely way. */
+    fun by(
+        way: GettingThere,
+        place: SavedPlace,
+        leg: PlaceLeg,
+    ): PlaceChoice {
+        val own = set.ends.ownMinutes(place.id, terminal(leg), leg)
+        return when {
+            way != GettingThere.Other -> PlaceChoice(place.id, way, own)
+            own != null -> PlaceChoice(place.id, GettingThere.Other, own)
+            else -> PlaceChoice(place.id, likely(place, leg))
+        }
+    }
 
     override fun toString(): String = "EndsSheetUi(redacted)"
 }
@@ -125,8 +146,9 @@ data class EndsSheetActions(
     val onDismiss: () -> Unit = {},
 )
 
-/** The pin screen, over a sheet: the end it is for, what to do with the place, and how to leave it. */
-typealias PinScreenSlot = @Composable (leg: PlaceLeg, onUse: (SavedPlace, GettingThere) -> Unit, onBack: () -> Unit) -> Unit
+/** The pin screen, over a sheet: the end it is for, the way picked there, what to do with the place, and how to leave it. */
+typealias PinScreenSlot =
+    @Composable (leg: PlaceLeg, way: GettingThere?, onUse: (SavedPlace, GettingThere) -> Unit, onBack: () -> Unit) -> Unit
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -158,66 +180,95 @@ fun EndsSheetHost(
 internal fun LeavingFromContent(
     ui: EndsSheetUi,
     actions: EndsSheetActions,
-    pin: PinScreenSlot = { _, _, _ -> },
+    pin: PinScreenSlot = { _, _, _, _ -> },
 ) {
     val lang = rememberEngineLanguage()
     var pinning by rememberSaveable { mutableStateOf(false) }
     val from = ui.main.ends?.from ?: FromEnd.Unset
     val chosen = from as? FromEnd.Place
+    val setting = ui.main.gettingThere.takeUnless { it == GettingThere.Other } ?: GettingThere.Walk
+    // Null until they pick one: the way in use, else a likely one.
+    var picked by rememberSaveable { mutableStateOf<GettingThere?>(null) }
+    val way =
+        picked ?: when (from) {
+            is FromEnd.Place -> from.mode
+            is FromEnd.Own -> GettingThere.Other
+            FromEnd.Here -> setting
+            FromEnd.Unset, is FromEnd.Usual -> ui.likely(PlaceLeg.To) ?: setting
+        }
 
     fun choose(
         place: SavedPlace,
-        mode: GettingThere = ui.likely(place, PlaceLeg.To),
-        minutes: Int? = null,
-    ) = actions.onLeave(FromChoice.Place(PlaceChoice(place.id, mode, minutes)))
+        by: GettingThere,
+    ) {
+        picked = by
+        val choice = ui.by(by, place, PlaceLeg.To)
+        // The minutes kept for a place are found again when its way has none.
+        actions.onLeave(FromChoice.Place(if (choice.mode == GettingThere.Other) choice else choice.copy(minutes = null)))
+    }
+
+    fun chooseWay(to: GettingThere) {
+        picked = to
+        when {
+            // Their own minutes take over once they pick some.
+            to == GettingThere.Other -> Unit
+
+            chosen != null -> choose(chosen.place, to)
+
+            from != FromEnd.Unset && !ui.main.locationOff -> actions.onWay(to)
+        }
+    }
 
     SheetFrame(tr(lang, "ends.from"), actions.onDismiss) {
+        Header(tr(lang, "ends.wayTo"))
         Card {
-            val here = ui.canLocate
-            PinRow(
-                ui,
-                divided =
-                    here ||
-                        ui.set.ends.places
-                            .isNotEmpty(),
-            ) { pinning = true }
-            if (here) {
+            TravelModeRow(way, ::chooseWay, labelled = true)
+            // Their own minutes: asked for, in use, or the only ones there can be.
+            val timesPlace = chosen != null && (chosen.mode == GettingThere.Other || chosen.minutes == null)
+            if (way == GettingThere.Other || timesPlace) {
+                val own =
+                    when {
+                        from is FromEnd.Own -> from.minutes
+                        chosen?.mode == GettingThere.Other -> chosen.minutes
+                        else -> null
+                    }
+                OwnMinutes(
+                    chosen?.let { tr(lang, "ends.howLongTo", "place" to it.place.label(lang)) } ?: tr(lang, "ends.ownTo"),
+                    own,
+                ) { n ->
+                    if (chosen != null) {
+                        actions.onLeave(FromChoice.Place(PlaceChoice(chosen.place.id, GettingThere.Other, n)))
+                    } else {
+                        actions.onOwnTime(n)
+                    }
+                }
+            }
+        }
+        Header(tr(lang, "ends.whereFrom"))
+        Card {
+            val places = ui.set.ends.places
+            if (ui.canLocate) {
                 ChoiceRow(
                     tr(lang, "ends.here"),
                     tr(lang, "ends.hereTurnsOn").takeIf { ui.main.locationOff },
                     WhenBoatIcons.Heading,
                     from == FromEnd.Here,
-                    actions.onHere,
+                    {
+                        if (way == GettingThere.Other) picked = null else actions.onWay(way)
+                        actions.onHere()
+                    },
                     Modifier.testTag("ends-here"),
                 )
-                if (ui.set.ends.places
-                        .isNotEmpty()
-                ) {
-                    RowRule()
-                }
+                if (places.isNotEmpty()) RowRule()
             }
-            Places(ui, PlaceLeg.To, chosen?.place?.id, chosen?.let { it.minutes to it.mode }, actions.onRemove) { choose(it) }
-        }
-        Header(tr(lang, "ends.gettingThere"))
-        Card {
-            if (chosen != null) {
-                TravelModeRow(chosen.mode, { choose(chosen.place, it) }, Modifier.padding(top = 8.dp))
-                if (chosen.minutes == null) Question(tr(lang, "ends.howLongTo", "place" to chosen.place.label(lang)))
-            } else if (!ui.main.locationOff && ui.main.gettingThere != null && from != FromEnd.Unset) {
-                TravelModeRow(ui.main.gettingThere, actions.onWay, Modifier.padding(top = 8.dp))
-            }
-            val own =
-                when {
-                    from is FromEnd.Own -> from.minutes
-                    chosen?.mode == GettingThere.Other -> chosen.minutes
-                    else -> null
-                }
-            MinuteChips(own) { n -> if (chosen != null) choose(chosen.place, GettingThere.Other, n) else actions.onOwnTime(n) }
+            Places(ui, PlaceLeg.To, way, chosen?.place?.id, chosen?.let { it.minutes to it.mode }, actions.onRemove) { choose(it, way) }
+            PinRow(ui, divided = ui.canLocate || places.isNotEmpty()) { pinning = true }
         }
     }
     if (pinning) {
         pin(
             PlaceLeg.To,
+            way.takeUnless { it == GettingThere.Other },
             { place, mode ->
                 actions.onSave(place)
                 choose(place, mode)
@@ -266,7 +317,7 @@ private val ChoiceSaver =
 internal fun ArriveByContent(
     ui: EndsSheetUi,
     actions: EndsSheetActions,
-    pin: PinScreenSlot = { _, _, _ -> },
+    pin: PinScreenSlot = { _, _, _, _ -> },
 ) {
     val lang = rememberEngineLanguage()
     var pinning by rememberSaveable { mutableStateOf(false) }
@@ -286,15 +337,37 @@ internal fun ArriveByContent(
     val end = ui.set.toEnd(choice, ui.toId, ui.pace, ui.usual)
     val chosen = end as? ToEnd.Place
 
+    // Null until they pick one: the way in use, else a likely one.
+    var picked by rememberSaveable { mutableStateOf<GettingThere?>(null) }
+    val way =
+        picked ?: when {
+            chosen != null -> chosen.mode
+            choice is ToChoice.Minutes -> GettingThere.Other
+            else -> ui.likely(PlaceLeg.After) ?: GettingThere.Walk
+        }
+
     fun choose(
         place: SavedPlace,
-        mode: GettingThere = ui.likely(place, PlaceLeg.After),
-        // Minutes picked in this draft count before the saved ones.
-        minutes: Int? =
-            (choice as? ToChoice.Place)?.choice?.takeIf { it.place == place.id }?.minutes
-                ?: ui.set.ends.ownMinutes(place.id, ui.toId, PlaceLeg.After),
+        by: GettingThere,
     ) {
-        draft = ToChoice.Place(PlaceChoice(place.id, mode, minutes))
+        picked = by
+        val next = ui.by(by, place, PlaceLeg.After)
+        // Minutes picked in this draft count before the saved ones.
+        val drafted = (choice as? ToChoice.Place)?.choice?.takeIf { it.place == place.id }?.minutes
+        draft = ToChoice.Place(next.copy(minutes = drafted ?: next.minutes))
+    }
+
+    fun chooseWay(to: GettingThere) {
+        picked = to
+        when {
+            // Their own minutes take over once they pick some.
+            to == GettingThere.Other -> Unit
+
+            chosen != null -> choose(chosen.place, to)
+
+            // Without them the answer is for the usual time, or the terminal.
+            choice is ToChoice.Minutes -> draft = if (ui.usual != null) ToChoice.Usual else ToChoice.Terminal
+        }
     }
 
     SheetFrame(
@@ -306,17 +379,38 @@ internal fun ArriveByContent(
         // A place with no minutes: there is no boat to find yet.
         canFinish = end.minutes != null,
         onCancel = actions.onDismiss,
+        footer = { Card { Preview(ui, at, end.minutes) { atMillis = it.toEpochMilli() } } },
     ) {
         Header(tr(lang, "ends.thereBy"))
+        Card { BeThereBy(ui, at) { atMillis = it.toEpochMilli() } }
+        Header(tr(lang, "ends.wayAfter"))
         Card {
-            BeThereBy(ui, at) { atMillis = it.toEpochMilli() }
-            RowRule()
-            Preview(ui, at, end.minutes) { atMillis = it.toEpochMilli() }
+            TravelModeRow(way, ::chooseWay, labelled = true)
+            // Their own minutes: asked for, in use, or the only ones there can be.
+            val timesPlace = chosen != null && (chosen.mode == GettingThere.Other || chosen.found == null)
+            if (way == GettingThere.Other || timesPlace) {
+                val own =
+                    when {
+                        end is ToEnd.Own -> end.own
+                        chosen?.mode == GettingThere.Other -> chosen.found
+                        else -> null
+                    }
+                OwnMinutes(
+                    chosen?.let { tr(lang, "ends.howLongAfter", "place" to it.place.label(lang)) } ?: tr(lang, "ends.ownAfter"),
+                    own,
+                ) { n ->
+                    draft =
+                        if (chosen != null) {
+                            ToChoice.Place(PlaceChoice(chosen.place.id, GettingThere.Other, n))
+                        } else {
+                            ToChoice.Minutes(n)
+                        }
+                }
+            }
         }
-        Header(tr(lang, "ends.goingTo"))
+        Header(tr(lang, "ends.whereTo"))
         Card {
-            PinRow(ui, divided = true) { pinning = true }
-            Places(ui, PlaceLeg.After, chosen?.place?.id, chosen?.let { it.found to it.mode }, actions.onRemove) { choose(it) }
+            Places(ui, PlaceLeg.After, way, chosen?.place?.id, chosen?.let { it.found to it.mode }, actions.onRemove) { choose(it, way) }
             if (ui.set.ends.places
                     .isNotEmpty()
             ) {
@@ -336,28 +430,16 @@ internal fun ArriveByContent(
                 { draft = ToChoice.Terminal },
                 Modifier.testTag("ends-terminal"),
             )
-        }
-        Header(tr(lang, "ends.afterFerry"))
-        Card {
-            if (chosen != null) {
-                TravelModeRow(chosen.mode, { choose(chosen.place, it) }, Modifier.padding(top = 8.dp))
-                if (chosen.found == null) Question(tr(lang, "ends.howLongAfter", "place" to chosen.place.label(lang)))
-            }
-            val own =
-                when {
-                    end is ToEnd.Own -> end.own
-                    chosen?.mode == GettingThere.Other -> chosen.found
-                    else -> null
-                }
-            MinuteChips(own) { n -> if (chosen != null) choose(chosen.place, GettingThere.Other, n) else draft = ToChoice.Minutes(n) }
+            PinRow(ui, divided = true) { pinning = true }
         }
     }
     if (pinning) {
         pin(
             PlaceLeg.After,
+            way.takeUnless { it == GettingThere.Other },
             { place, mode ->
                 actions.onSave(place)
-                choose(place, mode, null)
+                choose(place, mode)
                 pinning = false
             },
             { pinning = false },
@@ -488,19 +570,26 @@ private val CARD_SIDES = 16.dp
 private val ROW_ICON = 24.dp
 private val ICON_TO_TEXT = 12.dp
 
-/** The title with its buttons, over the scrolling rest. */
+/** The title with its buttons, over the scrolling rest. [footer] stays in view under it; at the largest text it scrolls too. */
 @Composable
 private fun SheetFrame(
     title: String,
     onDone: () -> Unit,
     canFinish: Boolean = true,
     onCancel: (() -> Unit)? = null,
+    footer: (@Composable () -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val lang = rememberEngineLanguage()
     Column(Modifier.fillMaxWidth().padding(horizontal = Space.gutter)) {
+        // Beside two buttons at the largest text the title has no room for a word.
+        val stacked = onCancel != null && LocalDensity.current.fontScale >= ACCESSIBILITY_FONT_SCALE
+        val heading = @Composable { modifier: Modifier ->
+            Text(title, modifier.semantics { heading() }, style = WB.type.title, color = WB.colors.ink)
+        }
+        if (stacked) heading(Modifier)
         Row(Modifier.fillMaxWidth().padding(bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(title, Modifier.weight(1f).semantics { heading() }, style = WB.type.title, color = WB.colors.ink)
+            if (stacked) Spacer(Modifier.weight(1f)) else heading(Modifier.weight(1f))
             if (onCancel != null) TextLink(stringResource(R.string.cancel), onCancel, color = WB.colors.ink2, inset = 12.dp)
             Box(
                 Modifier
@@ -518,10 +607,18 @@ private fun SheetFrame(
                 )
             }
         }
+        val pinned = footer != null && LocalDensity.current.fontScale < ACCESSIBILITY_FONT_SCALE
         Column(
-            Modifier.verticalScroll(rememberScrollState()).navigationBarsPadding().padding(bottom = 24.dp),
-            content = content,
-        )
+            Modifier
+                .weight(1f, fill = false)
+                .verticalScroll(rememberScrollState())
+                .then(if (pinned) Modifier else Modifier.navigationBarsPadding())
+                .padding(bottom = if (pinned) 12.dp else 24.dp),
+        ) {
+            content()
+            if (footer != null && !pinned) Box(Modifier.padding(top = 20.dp)) { footer() }
+        }
+        if (footer != null && pinned) Box(Modifier.navigationBarsPadding().padding(bottom = 16.dp)) { footer() }
     }
 }
 
@@ -556,6 +653,8 @@ private fun PinRow(
     onPin: () -> Unit,
 ) {
     val lang = rememberEngineLanguage()
+    if (ui.online && ui.set.ends.isFull) return
+    if (divided) RowRule()
     when {
         !ui.online -> {
             Text(
@@ -566,22 +665,18 @@ private fun PinRow(
             )
         }
 
-        ui.set.ends.isFull -> {
-            return
-        }
-
         else -> {
             ChoiceRow(tr(lang, "ends.dropPin"), null, WhenBoatIcons.Map, null, onPin, Modifier.testTag("ends-drop-pin"))
         }
     }
-    if (divided) RowRule()
 }
 
-/** The saved places, each with the minutes in use for it, else the likely ones, and its remove button. */
+/** The saved places, each with the minutes in use for it, else the ones for the [way] at the top, and its remove button. */
 @Composable
 private fun Places(
     ui: EndsSheetUi,
     leg: PlaceLeg,
+    way: GettingThere,
     chosen: String?,
     inUse: Pair<Int?, GettingThere>?,
     onRemove: (String) -> Unit,
@@ -595,7 +690,7 @@ private fun Places(
         val time =
             inUse?.takeIf { chosen == place.id && it.first != null }?.let { PlaceTime(it.second, it.first) }
                 ?: placeTime(
-                    PlaceChoice(place.id, ui.likely(place, leg), ui.set.ends.ownMinutes(place.id, terminal, leg)),
+                    ui.by(way, place, leg),
                     place,
                     terminal,
                     leg,
@@ -668,9 +763,16 @@ private fun ChoiceRow(
     }
 }
 
-/** `How long from the ferry to Work?` */
+/** The minutes the rider sets, under what they are for. */
 @Composable
-private fun Question(text: String) = Text(text, Modifier.padding(top = 12.dp), style = WB.type.body, color = WB.colors.ink)
+private fun OwnMinutes(
+    title: String,
+    selected: Int?,
+    onChoose: (Int) -> Unit,
+) {
+    Text(title, Modifier.padding(top = 12.dp).semantics { heading() }, style = WB.type.link, color = WB.colors.ink)
+    MinuteChips(selected, onChoose)
+}
 
 private const val CHIP_COLUMNS = 4
 private const val CHIP_COLUMNS_LARGE = 2

@@ -13,6 +13,8 @@ struct PinScreen: View {
     @Environment(AppModel.self) private var model
     let leg: PlaceLeg
     let terminal: TerminalRef
+    /// The way picked in the sheet; nil for the likely one.
+    var way: GettingThere?
     let use: (SavedPlace, GettingThere) -> Void
 
     @State private var pin: DirectionsPoint?
@@ -70,6 +72,7 @@ struct PinScreen: View {
 
     private func start() {
         guard pin == nil else { return }
+        mode = way
         let ferry = ferry
         // A little inland of the bay's middle when the table lacks the terminal.
         pin = ferry ?? DirectionsPoint(latE6: 37_800_000, lonE6: -122_270_000)

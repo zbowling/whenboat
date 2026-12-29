@@ -13,8 +13,8 @@ const t = (key: string) => tr("en", key);
 const MINUTES = [5, 10, 15, 20, 30, 45, 60, 90];
 const modes = GETTING_THERE.filter((g) => PLACE_MODES.some((m) => m === g.id));
 const sheets = [
-  { id: "from", title: "ends.from", way: "ends.gettingThere" },
-  { id: "by", title: "ends.by", way: "ends.afterFerry" },
+  { id: "from", title: "ends.from", way: "ends.wayTo", where: "ends.whereFrom" },
+  { id: "by", title: "ends.by", way: "ends.wayAfter", where: "ends.whereTo" },
 ] as const;
 ---
 
@@ -55,20 +55,51 @@ const sheets = [
               +
             </button>
           </div>
-          <div class="ends-result" data-result role="status">
-            <p>
-              <strong id="ends-result-title" />
-              <span id="ends-result-sub" />
-            </p>
-            <button type="button" class="btn-primary" id="ends-use" hidden />
-          </div>
         </div>
       )}
-      {s.id === "by" && (
-        <h3 class="group-h" data-i18n="engine:ends.goingTo">
-          {t("ends.goingTo")}
+      <div class="group">
+        <h3 class="group-h ends-ask" id={`ends-${s.id}-way-h`} data-i18n={`engine:${s.way}`}>
+          {t(s.way)}
         </h3>
-      )}
+        <div class="ends-modes" role="group" aria-labelledby={`ends-${s.id}-way-h`} data-ways>
+          {GETTING_THERE.map((g) => (
+            <button type="button" class="mode" data-mode={g.id} aria-pressed="false">
+              <svg
+                width="22"
+                height="22"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width={GLYPHS[g.id].width}
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                {GLYPHS[g.id].paths.map((d) => (
+                  <path d={d} />
+                ))}
+              </svg>
+              <span class="mode-name" data-i18n={`engine:gettingThere.${g.id}.label`}>
+                {g.label}
+              </span>
+            </button>
+          ))}
+        </div>
+        <div class="ends-own" data-own hidden>
+          <p class="ends-own-h" id={`ends-${s.id}-own-h`} data-own-h />
+          <div class="ends-minutes" role="group" aria-labelledby={`ends-${s.id}-own-h`} data-minutes>
+            {MINUTES.map((n) => (
+              <button type="button" class="minute" data-n={n} aria-pressed="false">
+                {tr("en", "arrive.min", { n })}
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+      <h3 class="group-h ends-ask" data-i18n={`engine:${s.where}`}>
+        {t(s.where)}
+      </h3>
+      <ul class="places" data-places />
       <button type="button" class="pin-row" data-pin>
         <svg
           width="20"
@@ -89,44 +120,15 @@ const sheets = [
       <p class="ends-offline" data-offline data-i18n="engine:ends.offline" hidden>
         {t("ends.offline")}
       </p>
-      <ul class="places" data-places />
-      <div class="group">
-        <h3 class="group-h" id={`ends-${s.id}-way`} data-i18n={`engine:${s.way}`}>
-          {t(s.way)}
-        </h3>
-        <div class="ends-modes" role="group" aria-labelledby={`ends-${s.id}-way`} data-modes>
-          {modes.map((g) => (
-            <button type="button" class="mode" data-mode={g.id} aria-pressed="false">
-              <svg
-                width="22"
-                height="22"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width={GLYPHS[g.id].width}
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                aria-hidden="true"
-              >
-                {GLYPHS[g.id].paths.map((d) => (
-                  <path d={d} />
-                ))}
-              </svg>
-              <span class="vh" data-i18n={`engine:gettingThere.${g.id}.label`}>
-                {g.label}
-              </span>
-            </button>
-          ))}
+      {s.id === "by" && (
+        <div class="ends-result" data-result role="status">
+          <p>
+            <strong id="ends-result-title" />
+            <span id="ends-result-sub" />
+          </p>
+          <button type="button" class="btn-primary" id="ends-use" hidden />
         </div>
-        <div class="ends-minutes" role="group" aria-labelledby={`ends-${s.id}-way`} data-minutes>
-          {MINUTES.map((n) => (
-            <button type="button" class="minute" data-n={n} aria-pressed="false">
-              {tr("en", "arrive.min", { n })}
-            </button>
-          ))}
-        </div>
-        {s.id === "from" && <p class="ends-result" data-result role="status" />}
-      </div>
+      )}
     </div>
   </dialog>
 ))}

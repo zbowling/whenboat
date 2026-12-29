@@ -156,7 +156,8 @@ struct RootView: View {
             }
             .environment(model)
             #if os(macOS)
-            .frame(minWidth: 440, minHeight: 520)
+            // Arrive by has room for the places above its pinned answer.
+            .frame(minWidth: 440, minHeight: sheet == .arriveBy ? 680 : 520)
             #endif
         }
         .wbAllowsMoves(still: AppModel.stillTrack)

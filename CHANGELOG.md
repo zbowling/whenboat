@@ -46,10 +46,11 @@ shipped alongside.
 - Say where you leave from, and when you need to be somewhere, and WhenBoat
   picks the boat: `Leave Home in 12 min`, `There about 8:52 · 8 min early`. Drop
   a pin or pick the minutes. When no boat gets you there in time it says so,
-  with the soonest you can arrive. The time comes first in the form, and the
-  pin stands on the exact spot you tap. WhenBoat works out the travel time for
-  a pin from its location and doesn't keep it; your saved places stay on your
-  device. On iPhone, iPad, Mac, Android and the web board
+  with the soonest you can arrive. The forms ask in the order you decide: when,
+  how you get there, then where, and every place's time follows walk, bike or
+  drive. The pin stands on the exact spot you tap. WhenBoat works out the
+  travel time for a pin from its location and doesn't keep it; your saved
+  places stay on your device. On iPhone, iPad, Mac, Android and the web board
   ([docs/design/arrive-by.md](docs/design/arrive-by.md)).
 - When the ferry company's alert says a service is suspended, the countdown
   stops: the answer is `Suspended`, and the boats stay in the list, marked.
