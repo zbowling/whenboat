@@ -95,6 +95,15 @@
   z-index: 1;
 }
 
+/* What's left to the link is the line itself: tall enough to tap. */
+.end:not([hidden]) ~ .you {
+  padding-top: 5px;
+}
+
+.end:not([hidden]) ~ .you.finding .you-dot {
+  margin-top: 5px;
+}
+
 /* The pin stands where the You dot was; its dots still run into FROM. */
 .end:not([hidden]) ~ .you:not(.finding) .you-dot {
   display: none;

@@ -513,6 +513,8 @@ Landing → Jack London Square`.
 
 ### Fixed
 
+- On the web, a tap on **Where you are now** opens its choices. Most of it
+  opened directions instead.
 - At the terminal, a tap on a delayed boat past its leave time no longer turns
   the answer to `Leave now`: the countdown stays on the next departure. On
   Android, and on the web board for the day's last boat.

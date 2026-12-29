@@ -135,11 +135,11 @@ test("the journey line: the link ends it, the one thing on it focus reaches; Dri
   expect(Math.abs(glyph!.x + glyph!.width / 2 - (flip!.x + flip!.width / 2))).toBeLessThan(1);
   expect(Math.abs(glyph!.y + glyph!.height / 2 - (text!.y + text!.height / 2))).toBeLessThan(2);
   expect(text!.height).toBeLessThan(24);
-  // The whole line is the target, 44 px tall: a tap on `You`, and one just above the words, reach the link.
+  // The whole line is the target; the name above it keeps its own taps (ends.spec.ts).
   const line = (await page.locator("#you").boundingBox())!;
   for (const [x, y] of [
     [text!.x + 8, text!.y + text!.height / 2],
-    [text!.x + 60, line.y + line.height - 36],
+    [text!.x + 60, line.y + 1],
   ] as const)
     expect(await page.evaluate(([x, y]) => document.elementFromPoint(x!, y!)?.closest("a")?.id, [x, y])).toBe(
       "directions",

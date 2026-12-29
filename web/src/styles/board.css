@@ -288,6 +288,7 @@
    up into the space over the route and 2 px down, to the mode row's own targets. */
 .you .dir {
   position: static;
+  z-index: auto; /* a grid item takes one even when static: under the name and × above */
   grid-column: 3;
   grid-row: 1;
   align-self: start;
