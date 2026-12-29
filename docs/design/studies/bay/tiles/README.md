@@ -41,7 +41,8 @@ python3 docs/design/studies/bay/tiles/split.py web/brand/bay/bay.glb WORK/out we
 | `streets.py` | Joins the mapped pieces of each street, straightens them and gives them one width |
 | [`landmarks/`](landmarks/README.md) | Buildings people know, drawn by hand in place of the generated ones |
 | `review/` | `start.py` begins a landmark, and `check.py` measures it against the scan and takes its pictures |
-| `highways.py` | Raised roads, on the deck heights of the scan, and I-80's join to the Bay Bridge |
+| `highways.py` | Raised roads, on the deck heights of the scan |
+| `bridge.py` | The Bay Bridge |
 | `crossings.py` | The Park Street, Fruitvale and Bay Farm bridges of `bay.glb`, at the real road's width, height and bends |
 | `shapes.py` | Meshes, paint and the GLB writer |
 | `build.py` | One tile, near and far |
@@ -59,12 +60,18 @@ Marina docks, the boats at them and the ship at Pier 35 (`SHIPS`) also stay as `
 Heights follow the rest of the map: buildings 1.25 times as tall as they are, hills 1.65 times. Ground
 under 8 m is level, but for banks and ramps less than 100 m wide, which lead up to the overpasses.
 Lagoons and ponds are holes down to the sea, so those on a hill are left out.
-`BRIDGE` is where I-80 meets the map's Bay Bridge, which is six times as wide as the real one and twice as tall so
-that it shows from afar. The far tiles widen the highway to it. Close in, the web gives the bridge its real size
-([`bay-bridge.ts`](../../../../../web/src/lib/client/bay-bridge.ts)), and the near tiles carry the highway's two roads
-to its first pier at the height the scan has: past a concrete block at the hill, along a steel truss with a braced
-support under its middle (`truss` in `highways.py`). Towers that would stand in the widened
-road are left out.
+## The Bay Bridge
+
+`bridge.py` builds both spans, from the hill in San Francisco to the shore in Oakland, as one model with two sizes: its
+real one, and that of `bay.glb`'s bridge, which is six times as wide so that it shows from afar. The web
+([`bay-bridge.ts`](../../../../../web/src/lib/client/bay-bridge.ts)) moves it from one to the other as the map zooms:
+real while a CSS pixel is under 6 m, and never thinner than about three pixels beyond that. It takes the place of
+`bay.glb`'s bridge and tunnel mouths, and moves that bridge's lamps along.
+
+The west span's towers, trusses and middle anchorage have the sizes of the 1930s drawings in the
+[Historic American Engineering Record](https://www.loc.gov/pictures/item/ca1352/). The highway's two roads end at the
+concrete block on the hill (`BLOCK` in `frame.py`), where the model begins. The scan reads the deck over a building as
+its roof, so a roof under a bridge or raised highway goes on from the part the scan does see.
 
 ## What gets evened out
 

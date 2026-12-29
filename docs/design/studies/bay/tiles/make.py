@@ -10,7 +10,7 @@ import build, frame as f
 
 HERE = Path(__file__).parent
 BAY = HERE.parents[4] / "web/brand/bay"
-PACK = [os.environ.get("GLTFPACK", "gltfpack"), "-cc", "-mi", "-vp", "14", "-vn", "8", "-vc", "16"]
+PACK = [os.environ.get("GLTFPACK", "gltfpack"), "-cc", "-mi", "-vn", "8", "-vc", "16", "-vp"]
 LEAST = 3000  # square metres of land that make a tile
 
 
@@ -39,9 +39,10 @@ def main(work, only):
         parts += [(area, spots[k::4]) for k in range(4) if spots[k::4]]
     with ThreadPoolExecutor(os.cpu_count()) as pool:
         list(pool.map(lambda p: run("build.py", data, scans, out, p[0], *p[1]), parts))
+        run("bridge.py", out)
         (BAY / "tiles").mkdir(exist_ok=True)
-        files = [out / f"{a}-{i}-{j}.{detail}.glb" for a, i, j in jobs for detail in ("near", "far")]
-        list(pool.map(lambda p: subprocess.run([*PACK, "-i", p, "-o", BAY / "tiles" / p.name], check=True, stdout=subprocess.DEVNULL), files))
+        files = [out / f"{a}-{i}-{j}.{detail}.glb" for a, i, j in jobs for detail in ("near", "far")] + [out / "bridge.glb"]
+        list(pool.map(lambda p: subprocess.run([*PACK, "16" if p.name == "bridge.glb" else "14", "-i", p, "-o", BAY / "tiles" / p.name], check=True, stdout=subprocess.DEVNULL), files))
     run("split.py", BAY / "bay.glb", out, BAY / "tiles")
     print(len(jobs), "tiles,", len(json.loads((BAY / "tiles/tiles.json").read_text())["tiles"]), "in the map")
 

@@ -44,7 +44,7 @@ test("the map page draws the Bay by day, with no boats and no API request", asyn
   await page.getByRole("button", { name: "Whole bay" }).click();
 
   const models = urls.filter((u) => u.endsWith(".glb")).map((u) => u.slice(u.lastIndexOf("/") + 1));
-  expect(models.filter((m) => !/^(bay\.|al-|sf-)/.test(m))).toEqual([]);
+  expect(models.filter((m) => !/^(bay\.|bridge\.|al-|sf-)/.test(m))).toEqual([]);
   expect(urls.filter((u) => new URL(u).origin !== new URL(page.url()).origin && !u.startsWith("blob:"))).toEqual([]);
   expect(problems).toEqual([]);
 });

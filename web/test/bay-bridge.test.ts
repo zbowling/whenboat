@@ -1,7 +1,7 @@
-// The Bay Bridge takes its real size close in, against the map's own model.
-import { BufferGeometry, Float32BufferAttribute, Group, Mesh } from "three";
+// The Bay Bridge's own model takes the place of the map's, whose lamps move along.
+import { BufferGeometry, Color, Float32BufferAttribute, Group, Mesh, MeshBasicMaterial, Points } from "three";
 import { describe, expect, it } from "vitest";
-import { BayBridge, PIER, SLIM, toReal } from "../src/lib/client/bay-bridge";
+import { BayBridge, clear, PIER, size, toReal } from "../src/lib/client/bay-bridge";
 
 const LONG = Math.hypot(53, 63);
 const [DX, DZ] = [53 / LONG, -63 / LONG];
@@ -28,19 +28,12 @@ describe("the Bay Bridge", () => {
     expect(Math.max(...steps) / (LONG / 20)).toBeLessThan(0.05);
   });
 
-  it("is as wide as the highway, its lower road close under the upper", () => {
-    const [upper, lower] = [real(20, 1.75, 3.8), real(20, -1.75, 1.96)];
-    expect(upper.side).toBeCloseTo(1.75 * SLIM);
-    expect(lower.side).toBeCloseTo(-1.75 * SLIM);
-    expect(upper.up - lower.up).toBeCloseTo(0.35);
-  });
-
-  it("keeps its foundations in the water and its towers over the road", () => {
-    expect(real(9.26, 2.4, -1.2).up).toBeCloseTo(-1.2);
-    const top = real(9.26, 1.75, 11.6).up;
-    // 160 m, with the map's 1.25 for buildings.
-    expect((top * 36) / 1.25).toBeGreaterThan(145);
-    expect((top * 36) / 1.25).toBeLessThan(175);
+  it("has its lamps on cables 66 feet apart, as far along it as before", () => {
+    for (const along of [9.26 - 1.158, 9.26, 9.26 + 1.132, 50.43]) {
+      const lamp = real(along, 1.75, 9);
+      expect(lamp.along).toBeCloseTo(along);
+      expect(lamp.side * 36).toBeCloseTo(10.06, 0);
+    }
   });
 
   it("leaves the shore, the island's hill and all else", () => {
@@ -51,19 +44,47 @@ describe("the Bay Bridge", () => {
     expect(toReal(-0.036, 0.0038, 0.2465)).not.toBeNull();
   });
 
-  it("goes back to where it was", () => {
+  it("has its real size close in and grows evenly from there, without a jump", () => {
+    const sizes = Array.from({ length: 200 }, (_, i) => size((i * 0.2) / 36000));
+    expect(sizes[0]).toBe(0);
+    expect(sizes[199]).toBe(1);
+    sizes.slice(1).forEach((now, i) => {
+      expect(now).toBeGreaterThanOrEqual(sizes[i] ?? 0);
+      expect(now - (sizes[i] ?? 0)).toBeLessThan(0.02);
+    });
+  });
+
+  it("takes the map's own away and leaves the green hill under it", () => {
     const geometry = new BufferGeometry();
-    const at = [...west(30, 1.5, 3.8), 0.5, 0.01, 0.5];
-    geometry.setAttribute("position", new Float32BufferAttribute(at, 3));
+    const deck = [...west(30, 1.5, 3.8), ...west(31, 1.5, 3.8), ...west(31, -1.5, 3.8)];
+    geometry.setAttribute("position", new Float32BufferAttribute([...deck, ...deck], 3));
+    const [paved, green] = [new Color("#3e6074").toArray(), new Color("#9fd3a8").toArray()];
+    geometry.setAttribute("color", new Float32BufferAttribute([paved, paved, paved, green, green, green].flat(), 3));
+    geometry.setIndex([0, 1, 2, 3, 4, 5]);
     const mesh = new Mesh(geometry);
     mesh.name = "bay";
-    const bridge = new BayBridge(new Group().add(mesh));
-    const now = () => [...(geometry.getAttribute("position").array as Float32Array)];
+    expect(clear(new Group().add(mesh))).toBe(1);
+    expect([...(geometry.index?.array ?? [])]).toEqual([0, 0, 0, 3, 4, 5]);
+  });
+
+  it("moves the lamps and its model together", () => {
+    const at = [...west(30, 1.5, 3.8), 0.5, 0.01, 0.5];
+    const lamps = new BufferGeometry();
+    lamps.setAttribute("position", new Float32BufferAttribute(at, 3));
+    const shape = new BufferGeometry();
+    shape.setAttribute("position", new Float32BufferAttribute([0, 0, 0], 3));
+    shape.morphAttributes.position = [new Float32BufferAttribute([1, 1, 1], 3)];
+    const model = new Mesh(shape, new MeshBasicMaterial());
+    const bridge = new BayBridge(new Group().add(model), new Group().add(new Points(lamps)));
+    const now = () => [...lamps.getAttribute("position").array];
     const before = now();
-    bridge.fit(true);
+    expect(model.morphTargetInfluences).toEqual([1]);
+    bridge.fit(1 / 36000);
+    expect(model.morphTargetInfluences).toEqual([0]);
     expect(now().slice(0, 3)).not.toEqual(before.slice(0, 3));
     expect(now().slice(3)).toEqual(before.slice(3));
-    bridge.fit(false);
+    bridge.fit(100 / 36000);
+    expect(model.morphTargetInfluences).toEqual([1]);
     expect(now()).toEqual(before);
   });
 });
