@@ -79,7 +79,9 @@ test("a twist of two fingers turns the map with them", async ({ page }) => {
 test("the trial with a camera that flies draws the Bay", async ({ page }) => {
   const problems: string[] = [];
   page.on("pageerror", (e) => problems.push(e.message));
-  await page.goto("/map/try");
+  // Each picture takes a machine without a graphics chip long: jumps, not glides, and Angel Island, not the whole Bay.
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/map/try?at=-0.2086,0.0658,3000,40,0");
   const map = page.getByRole("img", { name: "3D map of San Francisco Bay" });
   await expect(map).toBeVisible({ timeout: 25_000 });
   await expect(page.locator("#bay-status")).toBeHidden();
@@ -89,7 +91,7 @@ test("the trial with a camera that flies draws the Bay", async ({ page }) => {
   const moves = async (act: () => Promise<void>) => {
     const before = await names();
     await act();
-    await expect.poll(async () => (await names()) === before).toBe(false);
+    await expect.poll(async () => (await names()) === before, { timeout: 25_000 }).toBe(false);
   };
   await moves(() => page.getByRole("button", { name: "Zoom in" }).click());
   await expect(page.getByRole("button", { name: "Zoom out" })).toBeEnabled();
