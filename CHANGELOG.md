@@ -24,6 +24,8 @@ shipped alongside.
   Berkeley's Greek Theatre and the Hunters Point crane have their own shapes,
   the ports' cranes stand at their berths, and tanks and solar canopies no
   longer look like buildings.
+- The Posey and Webster Street tubes have their entrances on the web's 3D
+  map, with roads that go down into them, in Alameda and Oakland.
 - The web's 3D map has the homes built since 2021 at Alameda Landing, with
   the promenade beside Bohol Circle, and newer buildings in Oakland and at
   Harbor Bay. Small homes under tall trees keep their own height.
