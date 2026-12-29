@@ -760,8 +760,9 @@ test("the pin centers either map on the rider while location is on, and the 2D v
   const pin = page.getByRole("button", { name: "My location" });
   await expect(pin).toBeVisible();
   // The board's fresh fix already shows them. The pin puts the dot in the middle.
+  // Each look skips past the whole move, which takes 1.2 s at most: a machine with no graphics card draws few frames.
   const across = async () => {
-    await page.clock.fastForward(300);
+    await page.clock.fastForward(1500);
     const dot = await riderDot(page);
     return dot ? Math.abs(dot.x - 0.5) : 1;
   };
