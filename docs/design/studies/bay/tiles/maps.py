@@ -1,7 +1,7 @@
-"""Downloads the maps: OpenStreetMap by county for roads, piers and parks, and each area's outlines and shores from Overture.
+"""Downloads the maps: OpenStreetMap by county for roads, piers, parks and marshes, and each area's outlines and shores from Overture.
 Usage: maps.py DATA [area ...]
 
-osm-AREA.json has the roads, piers and parks, houses-AREA.json the buildings, and places-AREA.json the shops,
+osm-AREA.json has the roads, raised tracks, piers, parks and marshes, houses-AREA.json the buildings, and places-AREA.json the shops,
 parking areas and signals, each with its tags."""
 import json, sys, time
 from concurrent.futures import ThreadPoolExecutor
@@ -44,18 +44,31 @@ def places(path):
                 yield dict(type="node" if spot.is_node() else "way", id=spot.id, tags=dict(spot.tags), geometry=line)
 
 
+def viaduct(t):
+    """BART's raised tracks."""
+    return t.get("railway") == "subway" and t.get("bridge", "no") != "no"
+
+
 def wanted(t):
-    return "highway" in t or "aeroway" in t or "building" in t or "leisure" in t or t.get("man_made") in ("pier", "breakwater") or t.get("landuse") in GREEN + WORKS or t.get("industrial") == "port"
+    return viaduct(t) or "highway" in t or "aeroway" in t or "building" in t or "leisure" in t or t.get("man_made") in ("pier", "breakwater") or t.get("landuse") in GREEN + WORKS or t.get("industrial") == "port"
 
 
 def ways(path):
     """The ways this map draws, as Overpass writes them."""
     for way in osmium.FileProcessor(str(path), osmium.osm.NODE | osmium.osm.WAY).with_locations().with_filter(
-            osmium.filter.KeyFilter("highway", "aeroway", "building", "leisure", "man_made", "landuse", "industrial")):
+            osmium.filter.KeyFilter("highway", "aeroway", "building", "leisure", "man_made", "landuse", "industrial", "railway")):
         if way.is_way() and wanted(way.tags):
             line = [dict(lat=n.lat, lon=n.lon) for n in way.nodes if n.location.valid()]
             if len(line) > 1:
                 yield dict(type="way", id=way.id, tags=dict(way.tags), geometry=line)
+
+
+def marshes(path):
+    """Wetlands, but not mud the tide covers. Large ones are mapped as many ways."""
+    for q in osmium.FileProcessor(str(path)).with_areas(osmium.filter.KeyFilter("wetland")).with_filter(osmium.filter.EntityFilter(osmium.osm.AREA)):
+        if q.tags.get("natural") == "wetland" and q.tags.get("wetland") not in ("tidalflat", "mud"):
+            for n, ring in enumerate(q.outer_rings()):
+                yield dict(type="area", id=f"{q.id}-{n}", tags=dict(q.tags), geometry=[dict(lat=p.lat, lon=p.lon) for p in ring])
 
 
 def main(data, only=()):
@@ -85,7 +98,7 @@ def main(data, only=()):
     found = {area: {} for area in boxes}
     spots = {area: {} for area in boxes}
     for path in files:
-        for into, things in ((found, ways(path)), (spots, places(path))):
+        for into, things in ((found, ways(path)), (found, marshes(path)), (spots, places(path))):
             for x in things:
                 lat, lon = ([p[k] for p in x["geometry"]] for k in ("lat", "lon"))
                 for area, (west, south, east, north) in boxes.items():
