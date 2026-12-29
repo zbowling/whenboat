@@ -154,6 +154,13 @@ describe("pull request previews", () => {
     expect(api.env.production?.previews).toBeUndefined();
   });
 
+  it("board previews read staging's 3D tiles and nothing else", () => {
+    const board = jsonc(join(REPO, "web/wrangler.jsonc"));
+    const buckets = (board.env.staging?.previews?.r2_buckets ?? []).map((b) => b.bucket_name);
+    expect(buckets).toEqual(["whenboat-tiles-staging"]);
+    expect(board.env.production?.previews).toBeUndefined();
+  });
+
   it("the workflows create and delete previews of staging Workers only", () => {
     const create = wranglerLines(workflow(PREVIEW));
     expect(create.length).toBe(2);
