@@ -1,4 +1,4 @@
-"""Builds one landmark's tile, measures it against the laser scan, and takes its pictures beside the scan's and the aerial photo.
+"""Builds the tiles one landmark stands on, measures it against the laser scan, and takes its pictures beside the scan's and the aerial photo.
 Usage: check.py WORK NAME OUT
 
 OUT/score.json has the measurements, and OUT/sheet.jpg the pictures: the model on the map, the scan in the photo's colors from
@@ -127,7 +127,7 @@ def surface(region, mark, path):
     glb(path, [(p, n.astype("f4"), (np.clip(color * 1.25, 0, 1) ** 2.2).reshape(-1, 3).astype("f4"), index)], [{"mesh": 0, "name": "scan"}])
 
 
-def pictures(mark, name, tile, height, out, tall):
+def pictures(mark, name, built, height, out, tall):
     port = next(s.getsockname()[1] for s in [socket.socket()] if not s.bind(("127.0.0.1", 0)))
     web = HERE.parents[5] / "web"
     env = dict(os.environ, REVIEW_CACHE=str(out / "cache"))
@@ -147,7 +147,7 @@ def pictures(mark, name, tile, height, out, tall):
         w, h = 700, 560
         here = f"x={middle[0]:.6f}&z={-middle[1]:.6f}&w={w}&h={h}"
         there = f"x={middle[0] - mark.x / f.SCALE:.6f}&z={-(middle[1] - mark.y / f.SCALE):.6f}&w={w}&h={h}&glb=/@fs{out / 'scan.glb'}"
-        tiles = {f"{tile}.{d}": str(out / f"{tile}.{d}.glb") for d in ("near", "far")}
+        tiles = {f"{t}.{d}": str(out / f"{t}.{d}.glb") for t in built for d in ("near", "far")}
         jobs, zoom = [], 1 / wide
         for k, look in enumerate(SIDES):
             jobs += [dict(query=f"{here}&y={foot + up:.6f}&zoom={zoom:.1f}&look={look}&tilt=28", out=str(out / f"model-{k}.png"), tiles=tiles),
@@ -200,9 +200,13 @@ def main(work, name, out):
         x, y = np.asarray(x, "f8"), np.asarray(y, "f8")
         return f.stand(x, y, region.ground(x, y), region.base(x, y))
     score = measure(world, region, mark, height)
-    build.tile(world, build.Highways(world.high, region), work / "scans", out, area, i, j)
+    a, b, c, d = (int(v // s) for v in mark.site.bounds)
+    around = [(p, q) for p in range(a, c + 1) for q in range(b, d + 1) if (work / "scans" / f"{area}-{p}-{q}.npz").exists()]
+    high = build.Highways(world.high, region)
+    for p, q in around:
+        build.tile(world, high, work / "scans", out, area, p, q)
     surface(region, mark, out / "scan.glb")
-    pictures(mark, name, f"{area}-{i}-{j}", height, out, max(score["scan_height"], score["height"]))
+    pictures(mark, name, [f"{area}-{p}-{q}" for p, q in around], height, out, max(score["scan_height"], score["height"]))
     (out / "score.json").write_text(json.dumps(score, indent=1))
     print(json.dumps(score, indent=1))
 
