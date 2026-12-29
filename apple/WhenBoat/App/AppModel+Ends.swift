@@ -205,12 +205,27 @@ extension AppModel {
 
     func removePlace(_ id: String) { updateEnds { $0.remove(id) } }
 
-    /// `12 min walk to the ferry` for a place in a sheet's list, or that it needs the rider's minutes.
-    func placeTime(_ place: SavedPlace, _ terminal: String, _ leg: PlaceLeg) -> String {
-        let way = PlaceChoice(
-            place: place.id, mode: likelyMode(place, terminal, leg), minutes: ends.ownMinutes(place.id, terminal, leg))
-        let found = TripEnds.minutes(way, place, terminal: terminal, leg: leg, table: placesTable(at: terminal), pace: settings.pace)
+    /// `12 min walk to the ferry` for a place in a sheet's list by the way at its top, or that it needs the rider's minutes.
+    func placeTime(_ place: SavedPlace, by way: GettingThere, _ terminal: String, _ leg: PlaceLeg) -> String {
+        let found = TripEnds.minutes(
+            choice(place, by: way, terminal, leg), place, terminal: terminal, leg: leg, table: placesTable(at: terminal),
+            pace: settings.pace)
         return found.minutes.map { EndsText.minutes($0, found.mode, leg, lang: lang) } ?? L10n.tr(lang, "ends.setMinutes")
+    }
+
+    /// A place by the way at the top of a sheet; under `Custom time`, by the rider's minutes for it, else its likely way.
+    func choice(_ place: SavedPlace, by way: GettingThere, _ terminal: String, _ leg: PlaceLeg) -> PlaceChoice {
+        let own = ends.ownMinutes(place.id, terminal, leg)
+        if way != .other || own != nil { return PlaceChoice(place: place.id, mode: way, minutes: own) }
+        return PlaceChoice(place: place.id, mode: likelyWay(place, terminal, leg))
+    }
+
+    /// The way a sheet opens with when nothing says one: the likely one for the first saved place.
+    func likelyWay(_ terminal: String, _ leg: PlaceLeg) -> GettingThere? { ends.places.first.map { likelyWay($0, terminal, leg) } }
+
+    private func likelyWay(_ place: SavedPlace, _ terminal: String, _ leg: PlaceLeg) -> GettingThere {
+        let way = likelyMode(place, terminal, leg)
+        return way == .other ? .walk : way
     }
 
     /// The quickest sensible way between a new place and the ferry: a walk of

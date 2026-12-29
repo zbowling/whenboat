@@ -309,10 +309,52 @@
   color: var(--ink2);
 }
 
-p.ends-result:empty {
-  display: none;
+/* A question, not a label. */
+.ends .ends-ask {
+  padding-bottom: 0;
+  border-bottom: 0;
+  font-size: 1.0625rem;
+  line-height: 1.35;
+  letter-spacing: 0;
+  text-transform: none;
 }
 
+/* The way first: its glyph over its name. */
+.ends-modes[data-ways] {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.ends-modes[data-ways] .mode {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  width: auto;
+  height: auto;
+  min-height: 60px;
+  padding: 6px 4px;
+}
+
+.mode-name {
+  position: relative; /* over the capsule */
+  font-size: min(0.8125rem, 20px);
+  font-weight: 600;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.ends-own {
+  margin-top: 14px;
+}
+
+.ends-own-h {
+  font-weight: 600;
+}
+
+/* The answer comes last and stays in view while the rider chooses. */
 .ends-result {
   display: flex;
   flex-wrap: wrap;
@@ -337,6 +379,14 @@ p.ends-result:empty {
 .ends-result p > span {
   color: var(--ink2);
   font-size: 0.875rem;
+}
+
+@media (min-height: 30em) {
+  .ends-result {
+    position: sticky;
+    bottom: 0;
+    z-index: 1;
+  }
 }
 
 /* ---------- the pin ---------- */
@@ -385,7 +435,11 @@ p.ends-result:empty {
   font-size: 0.9375rem;
 }
 
+/* Room for two lines of `.none`, so the map above never moves under the pin. */
 .pin-time {
+  display: flex;
+  align-items: center;
+  min-height: 2.5rem;
   margin-top: 2px;
   font-size: 1.375rem;
   font-weight: 700;

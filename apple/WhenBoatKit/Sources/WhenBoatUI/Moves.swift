@@ -252,20 +252,22 @@ public struct WBSlidingCapsule: View {
     let count: Int
     let ring: Color
     let inset: CGSize
+    /// The corners' radius; nil for a capsule. Words on two lines need the room a capsule's ends take.
+    let corner: CGFloat?
 
-    public init(chosen: Int?, count: Int, ring: Color, inset: CGSize = .zero) {
+    public init(chosen: Int?, count: Int, ring: Color, inset: CGSize = .zero, corner: CGFloat? = nil) {
         self.chosen = chosen
         self.count = count
         self.ring = ring
         self.inset = inset
+        self.corner = corner
     }
 
     public var body: some View {
         GeometryReader { g in
             if let chosen {
                 let segment = g.size.width / CGFloat(max(count, 1))
-                Capsule().fill(WB.panel)
-                    .overlay { Capsule().strokeBorder(ring, lineWidth: 1.5) }
+                shape
                     .padding(.horizontal, inset.width)
                     .padding(.vertical, inset.height)
                     .frame(width: segment)
@@ -274,5 +276,17 @@ public struct WBSlidingCapsule: View {
         }
         .wbGlides(chosen, WBMoves.spring)
         .accessibilityHidden(true)
+    }
+
+    @ViewBuilder private var shape: some View {
+        if let corner {
+            ringed(RoundedRectangle(cornerRadius: corner, style: .continuous))
+        } else {
+            ringed(Capsule())
+        }
+    }
+
+    private func ringed(_ shape: some InsettableShape) -> some View {
+        shape.fill(WB.panel).overlay { shape.strokeBorder(ring, lineWidth: 1.5) }
     }
 }

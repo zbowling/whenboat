@@ -969,7 +969,7 @@ private fun Root(vm: AppViewModel) {
                 onArrive = vm.ends::arrive,
                 onDismiss = { endsSheet = null },
             ),
-        ) { leg, onUse, onBack ->
+        ) { leg, way, onUse, onBack ->
             val terminal = if (leg == PlaceLeg.To) under.route?.from else under.route?.to
             if (terminal != null) {
                 val pin =
@@ -981,6 +981,7 @@ private fun Root(vm: AppViewModel) {
                         set.tableAt(terminal.id),
                         settings.pace,
                         vm.ends::ask.takeIf { ageGroup.allowsAlerts },
+                        way,
                     )
                 PinDialog(pin, onUse, onBack) { modifier, at, events -> PinMap(pin, at, events, loadStyle, modifier) }
             }

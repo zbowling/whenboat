@@ -38,6 +38,7 @@ final class EndsTests: XCTestCase {
         let app = launch()
         expect(app, "Leave here in 12 minutes")
         app.buttons["leaving-from"].tap()
+        tap(app, app.segmentedControls["ends-way"].buttons["Walk"])
         tap(app, app.buttons["place-Home"])
         attach(app, "ends-sheet-from")
         app.buttons["Done"].tap()
@@ -57,9 +58,28 @@ final class EndsTests: XCTestCase {
         XCTAssertTrue(app.buttons["set-leaving-from"].waitForExistence(timeout: 5))
         // The typed time comes back with a tap on its minutes.
         app.buttons["set-leaving-from"].tap()
+        tap(app, app.segmentedControls["ends-way"].buttons["Custom time"])
         tap(app, app.buttons["minutes-15"])
         app.buttons["Done"].tap()
         expect(app, "Leave here in 12 minutes")
+    }
+
+    /// The way is picked first: every place's words follow it, and a place chosen next keeps it.
+    func testTheWayAtTheTopTimesEveryPlace() {
+        let app = launch(["-WBFixedLocation", "denied", "-WBNoTypedTime", "YES"])
+        tap(app, app.buttons["set-leaving-from"])
+        let ways = app.segmentedControls["ends-way"]
+        tap(app, ways.buttons["Drive"])
+        XCTAssertTrue(app.buttons["place-Home"].label.contains("drive to the ferry"), app.buttons["place-Home"].label)
+        tap(app, ways.buttons["Walk"])
+        XCTAssertTrue(app.buttons["place-Home"].label.contains("walk to the ferry"), app.buttons["place-Home"].label)
+        XCTAssertFalse(app.buttons["minutes-20"].exists, "no minutes until they are asked for")
+        tap(app, app.buttons["place-Home"])
+        tap(app, ways.buttons["Custom time"])
+        tap(app, app.buttons["minutes-20"])
+        attach(app, "ends-sheet-own-minutes")
+        app.buttons["Done"].tap()
+        expect(app, "20 minutes to the ferry")
     }
 
     /// A time: the latest boat that gets there, when, and the table's third
@@ -189,6 +209,7 @@ final class EndsTests: XCTestCase {
         let app = launch(["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
         reveal(app, app.buttons["leaving-from"])
         app.buttons["leaving-from"].tap()
+        reveal(app, app.buttons["ends-drop-pin"])
         tap(app, app.buttons["ends-drop-pin"])
         let card = app.scrollViews["pin-card"]
         XCTAssertTrue(card.waitForExistence(timeout: 10))

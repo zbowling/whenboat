@@ -9,6 +9,7 @@ package dev.whenboat.app.ui
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -27,6 +28,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -43,13 +45,20 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import dev.whenboat.app.R
 import dev.whenboat.app.ui.theme.Space
 import dev.whenboat.app.ui.theme.WB
@@ -67,9 +76,20 @@ internal val CAPSULE_SLACK = 5.dp
 private val SEGMENT_WIDTH = 64.dp
 private val RING = 1.5.dp
 
+/** A segment with its label under the glyph, at least. */
+private val LABELLED_HEIGHT = 84.dp
+private val LABELLED_CORNER = 18.dp
+
+/** The labels stop growing here, as the glyphs do not grow at all. */
+private const val LABEL_FONT_SCALE = 1.15f
+
+/** A shrunk label is a little under the fit, so rounding doesn't break its word. */
+private const val FIT_SLACK = 0.97f
+
 /**
  * The quiet `panel` capsule with its [ring] behind the chosen one of [count]
  * equal segments. On another choice it slides there from the one before.
+ * [corner] rounds it less than a capsule, for words on two lines.
  */
 @Composable
 internal fun Modifier.slidingCapsule(
@@ -77,6 +97,7 @@ internal fun Modifier.slidingCapsule(
     count: Int,
     ring: Color,
     inset: PaddingValues = PaddingValues(),
+    corner: Dp? = null,
 ): Modifier {
     val at = remember { Animatable((chosen ?: 0).toFloat()) }
     val was = remember { mutableStateOf(chosen) }
@@ -98,12 +119,12 @@ internal fun Modifier.slidingCapsule(
         val top = inset.calculateTopPadding().toPx()
         val line = RING.toPx()
         val box = Size(segment - 2 * side, size.height - 2 * top)
-        drawRoundRect(panel, Offset(left + side, top), box, CornerRadius(box.height / 2))
+        drawRoundRect(panel, Offset(left + side, top), box, CornerRadius(corner?.toPx() ?: (box.height / 2)))
         drawRoundRect(
             ring,
             Offset(left + side + line / 2, top + line / 2),
             Size(box.width - line, box.height - line),
-            CornerRadius((box.height - line) / 2),
+            CornerRadius(corner?.let { it.toPx() - line / 2 } ?: ((box.height - line) / 2)),
             Stroke(line),
         )
     }
@@ -130,7 +151,8 @@ internal const val GREYED = 0.45f
  * Woodstock's direction switch). Every tap reaches [onChoose], the current
  * segment's too; the caller decides what that means. With [needsLocation]
  * the ways that need an estimate are greyed, but still act: TalkBack hears
- * `Needs your location`.
+ * `Needs your location`. With [labelled] each glyph stands over its label, and
+ * the row fills the width.
  */
 @Composable
 internal fun TravelModeRow(
@@ -138,17 +160,19 @@ internal fun TravelModeRow(
     onChoose: (GettingThere) -> Unit,
     modifier: Modifier = Modifier,
     needsLocation: Boolean = false,
+    labelled: Boolean = false,
 ) {
     val lang = rememberEngineLanguage()
     Row(
         modifier
-            .widthIn(max = SEGMENT_WIDTH * GettingThere.entries.size)
+            .then(if (labelled) Modifier else Modifier.widthIn(max = SEGMENT_WIDTH * GettingThere.entries.size))
             .fillMaxWidth()
             .slidingCapsule(
                 current?.let { GettingThere.entries.indexOf(it) },
                 GettingThere.entries.size,
                 WB.colors.blue,
                 PaddingValues(horizontal = CAPSULE_INSET, vertical = CAPSULE_SLACK),
+                LABELLED_CORNER.takeIf { labelled },
             ).selectableGroup(),
     ) {
         GettingThere.entries.forEach { g ->
@@ -158,8 +182,8 @@ internal fun TravelModeRow(
             Box(
                 Modifier
                     .weight(1f)
-                    .heightIn(min = Space.target)
-                    .clip(CAPSULE)
+                    .heightIn(min = if (labelled) LABELLED_HEIGHT else Space.target)
+                    .clip(if (labelled) RoundedCornerShape(LABELLED_CORNER) else CAPSULE)
                     .selectable(selected = selected, role = Role.RadioButton, onClick = { onChoose(g) })
                     .semantics {
                         contentDescription = label
@@ -167,13 +191,42 @@ internal fun TravelModeRow(
                     },
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(
-                    gettingThereGlyph(g, bold = true),
-                    contentDescription = null,
-                    tint = if (selected) WB.colors.blue else WB.colors.ink2,
-                    modifier = Modifier.size(GLYPH).alpha(if (greyed) GREYED else 1f),
-                )
+                val color = if (selected) WB.colors.blue else WB.colors.ink2
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Icon(
+                        gettingThereGlyph(g, bold = true),
+                        contentDescription = null,
+                        tint = color,
+                        modifier = Modifier.size(GLYPH).alpha(if (greyed) GREYED else 1f),
+                    )
+                    if (labelled) {
+                        WayLabel(label, color)
+                    }
+                }
             }
+        }
+    }
+}
+
+/** A way's name under its glyph, small enough that no word breaks. The segment's own name, already heard. */
+@Composable
+private fun WayLabel(
+    text: String,
+    color: Color,
+) {
+    val density = LocalDensity.current
+    CompositionLocalProvider(LocalDensity provides Density(density.density, minOf(density.fontScale, LABEL_FONT_SCALE))) {
+        val measurer = rememberTextMeasurer()
+        val style = WB.type.zoneNote.copy(lineHeight = 1.2.em)
+        BoxWithConstraints(Modifier.padding(horizontal = 5.dp).clearAndSetSemantics {}, contentAlignment = Alignment.Center) {
+            val widest = text.split(' ').maxOf { measurer.measure(it, style, softWrap = false).size.width }
+            val fit = (constraints.maxWidth.toFloat() / widest).coerceAtMost(1f)
+            Text(
+                text,
+                style = if (fit < 1f) style.copy(fontSize = style.fontSize * (fit * FIT_SLACK)) else style,
+                color = color,
+                textAlign = TextAlign.Center,
+            )
         }
     }
 }

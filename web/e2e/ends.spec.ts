@@ -43,6 +43,7 @@ test("nothing set: the ferry alone, with two blue lines and no dots", async ({ p
 test("their own minutes bring the leave time, and the × takes it away", async ({ page }) => {
   await open(page);
   await setFrom(page).click();
+  await from(page).getByRole("button", { name: "Custom time", exact: true }).click();
   await from(page).getByRole("button", { name: "15 min", exact: true }).click();
   await from(page).getByRole("button", { name: "Done" }).click();
   await expect(page.locator("#from-end")).toContainText("Your own time");
@@ -62,12 +63,55 @@ test("a saved place names itself, takes a way, and can be removed", async ({ pag
   await from(page).getByRole("button", { name: /^Home/ }).click();
   await expect(headline(page)).toHaveText(/^Leave Home /);
   await expect(page.locator("#you")).toHaveText(/^\d+ min (walk|drive) to the ferry$/);
+  await from(page).getByRole("button", { name: "Custom time", exact: true }).click();
   await from(page).getByRole("button", { name: "5 min", exact: true }).click();
   await expect(headline(page)).toHaveText("Leave Home in 22 min");
   await expect(page.locator("#you")).toHaveText("5 min to the ferry");
   await from(page).getByRole("button", { name: "Remove Home" }).click();
   await from(page).getByRole("button", { name: "Done" }).click();
   await expect(headline(page)).toHaveText("Departs in 32 min");
+});
+
+test("the way comes first, and every place's time follows it", async ({ page }) => {
+  await open(page, { places: [HOME, AWAY] });
+  await setFrom(page).click();
+  const way = (name: string) => from(page).getByRole("button", { name, exact: true });
+  const home = from(page).getByRole("button", { name: /^Home/ });
+  const own = from(page).getByRole("group", { name: /^How long/ });
+  await expect(from(page).locator("h3")).toHaveText([
+    "How are you getting to the ferry?",
+    "Where are you leaving from?",
+  ]);
+  await way("Drive").click();
+  await expect(home).toContainText(/\d+ min drive to the ferry/);
+  await way("Walk").click();
+  await expect(home).toContainText(/\d+ min walk to the ferry/);
+  // Choosing a place keeps the way, and nothing asks for minutes.
+  await home.click();
+  await expect(page.locator("#you")).toHaveText(/^\d+ min walk to the ferry$/);
+  await expect(own).toBeHidden();
+  await way("Drive").click();
+  await expect(page.locator("#you")).toHaveText(/^\d+ min drive to the ferry$/);
+  // Custom time changes nothing until they pick the minutes.
+  await way("Custom time").click();
+  await expect(from(page).getByRole("group", { name: "How long from Home to the ferry?" })).toBeVisible();
+  await expect(page.locator("#you")).toHaveText(/^\d+ min drive to the ferry$/);
+  await from(page).getByRole("button", { name: "20 min", exact: true }).click();
+  await expect(page.locator("#you")).toHaveText("20 min to the ferry");
+  await from(page).getByRole("button", { name: "Done" }).click();
+  await page.locator("#from-end-open").click();
+  await expect(way("Custom time")).toHaveAttribute("aria-pressed", "true");
+});
+
+test("the way after the ferry is its own, and leaving custom time drops the minutes", async ({ page }) => {
+  await open(page, { places: [HOME] });
+  await setBy(page).click();
+  const way = (name: string) => by(page).getByRole("button", { name, exact: true });
+  await way("Custom time").click();
+  await by(page).getByRole("button", { name: "30 min", exact: true }).click();
+  await expect(page.locator("#by-end-sub")).toHaveText("30 min after the ferry");
+  await way("Walk").click();
+  await expect(page.locator("#by-end-sub")).toHaveText("Alameda Seaplane");
 });
 
 test("a saved place's minutes show as soon as the travel table arrives", async ({ page }) => {
@@ -193,7 +237,8 @@ test("where two ferries use other gates, the rider sets a place's minutes", asyn
   // The way back lands at the same gates.
   await page.locator("#flip").click();
   await setBy(page).click();
-  await expect(by(page).locator("#ends-result-title")).toHaveText("How long from the ferry to Home?");
+  await expect(by(page).getByRole("group", { name: "How long from the ferry to Home?" })).toBeVisible();
+  await expect(by(page).locator("#ends-result-title")).toHaveText("Pick the minutes, and we'll find your boat.");
 });
 
 test("a place out of the table's reach asks for the minutes", async ({ page }) => {
@@ -202,7 +247,7 @@ test("a place out of the table's reach asks for the minutes", async ({ page }) =
   await by(page)
     .getByRole("button", { name: /^Class/ })
     .click();
-  await expect(by(page).locator("#ends-result-title")).toHaveText("How long from the ferry to Class?");
+  await expect(by(page).getByRole("group", { name: "How long from the ferry to Class?" })).toBeVisible();
   await expect(page.locator("#there")).toBeHidden();
   await by(page).getByRole("button", { name: "20 min", exact: true }).click();
   await expect(page.locator("#by-end-sub")).toHaveText("Class · 20 min after the ferry");
@@ -337,7 +382,11 @@ test("the next line says what a miss costs", async ({ page }) => {
 test("the time comes before the place", async ({ page }) => {
   await open(page, {});
   await page.locator("#set-by").click();
-  await expect(by(page).locator("h3")).toHaveText(["Be there by", "Going to", "After the ferry"]);
+  await expect(by(page).locator("h3")).toHaveText([
+    "Be there by",
+    "How are you getting there from the ferry?",
+    "Where are you going?",
+  ]);
   // With no place set there is an answer for the terminal.
   await expect(by(page).locator("#ends-result-title")).toBeVisible();
   await expect(by(page).locator("#ends-result-title")).not.toBeEmpty();
