@@ -772,8 +772,9 @@ export async function createModel(
     // Draw under the floating list while framing picks in the uncovered area.
     camera.setViewOffset(w, height - footer, -sidebar / 2, 0, w, height);
     if (atHome) frameBay();
-    // The canvas was cleared: the next frame would be late.
-    drawNow();
+    // The canvas was cleared: by touch the next frame would be late.
+    if (touch) drawNow();
+    else draw();
   }
   function frameBay() {
     move = null;
