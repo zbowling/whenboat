@@ -41,9 +41,9 @@ shipped alongside.
 - Share a boat from Live boats, in the apps and on the web: a picture of it,
   with when it's due or where it is, a caption to edit, and a link that opens
   Live boats on that boat, in the app on iPhone, iPad and Android. The web's
-  picture is the 3D Bay in the light of the hour.
+  picture is the 3D Bay in the light the map has.
 - `Light on the 3D map` in Settings keeps the 3D map at dawn, daylight, dusk or
-  night. It follows the time unless you pick one. In WhenBoat and Woodstock, on
+  night, or follows the time. In WhenBoat and Woodstock, on
   iPhone, iPad, Mac, Android and the web board.
 - A boat picked on the 3D map glides into view and the map follows it.
   Unselecting it glides back to where you were. A pushpin button keeps the view
@@ -59,16 +59,16 @@ shipped alongside.
 - The admin API and the dashboard show how the travel time router is used, how
   fast it answers, and its container's starts, time running and memory
   ([docs/domain/travel-router.md](docs/domain/travel-router.md#watching-it)).
-- The 3D map has the light of the hour over the Bay: day, sunset, dusk and
+- The 3D map can have the light of the hour over the Bay: day, sunset, dusk and
   night. Shadows follow the sun, the water ripples and reflects the sky, and
   clouds drift over the whole bay. After dark the bridges, docks, windows and
   boats light up. The map fades into mist instead of ending at an edge. On
   iPhone, iPad, Mac, Android and the web board. The apps draw it with
   [Filament](https://github.com/google/filament).
-- The 3D map shows the Bay's own weather: its clouds and light follow the
-  cloud cover reported at San Francisco International Airport, so an overcast
-  day is gray. The boats keep their colors. Turn off `Real weather on the 3D
-  map` in Settings to keep a few clouds in any weather. On the web board.
+- `Real weather on the 3D map` in Settings shows the Bay's own weather: the
+  map's clouds and light follow the cloud cover reported at San Francisco
+  International Airport, so an overcast day is gray. The boats keep their
+  colors. Off unless you turn it on. On the web board.
 - The 3D map has far more of the Bay: every highway, more streets and
   buildings, above all near the terminals and in Berkeley, Richmond, Marin and
   Vallejo, and marinas full of small boats. Look for the South San Francisco
@@ -298,6 +298,10 @@ shipped alongside.
 
 ### Changed
 
+- The 3D map starts in daylight, at any hour, and pictures of a boat to share
+  do too. Pick `Follow the time` in Settings for the light of the hour; a dawn,
+  daylight, dusk or night you picked stays. In WhenBoat and Woodstock, on
+  iPhone, iPad, Mac, Android and the web board.
 - From a boat you tapped, the link under the answer names the one it goes to:
   `Show 5:20 ferry`, in place of `Next ferry` and its back arrow. It is hidden
   when there is no other boat to leave for, as on the last boat of the day. In

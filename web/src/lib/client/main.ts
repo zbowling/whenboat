@@ -312,8 +312,8 @@ export function boot() {
     (cache.manifest?.body.schedule.synthetic ?? snapshot?.manifest.schedule.synthetic) === false;
   const selectTab = bootLiveBoats({
     waveMotion: () => prefs.waveMotion,
-    mapLight: () => prefs.mapLight ?? "auto",
-    mapWeather: () => prefs.mapWeather !== false,
+    mapLight: () => prefs.mapLight ?? "day",
+    mapWeather: () => prefs.mapWeather === true,
     clock,
     timeZone: tz,
     place: {

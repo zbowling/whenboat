@@ -1,5 +1,6 @@
 package dev.whenboat.app
 
+import dev.whenboat.app.settings.AppSettings
 import dev.whenboat.app.ui.bay.BayLight
 import dev.whenboat.app.ui.bay.MapLight
 import kotlinx.serialization.json.Json
@@ -29,14 +30,17 @@ class BayLightTest {
     @Test
     fun aPickedLightStaysAtAnyHour() {
         val lights = doc.getValue("lights").jsonArray.map { it.jsonObject }
-        assertEquals(listOf("auto") + lights.map { it.getValue("id").jsonPrimitive.content }, MapLight.entries.map { it.id })
+        assertEquals(listOf("hour") + lights.map { it.getValue("id").jsonPrimitive.content }, MapLight.entries.map { it.id })
         for (at in listOf("2026-12-26T00:00:00Z", "2026-12-26T09:00:00Z", "2026-12-26T20:00:00Z").map(Instant::parse)) {
             for (light in lights) {
                 val want = light.getValue("height").jsonPrimitive.double to light.getValue("way").jsonPrimitive.double
                 assertEquals(want, MapLight.of(light.getValue("id").jsonPrimitive.content).sun(at))
             }
-            assertEquals(BayLight.sun(at), MapLight.Auto.sun(at))
+            assertEquals(BayLight.sun(at), MapLight.Hour.sun(at))
         }
-        assertEquals(MapLight.Auto, MapLight.of("eclipse"))
+        assertEquals(MapLight.Day, MapLight.of("eclipse"))
+        // What a build before 1.4 stored for a rider who never chose.
+        assertEquals(MapLight.Day, MapLight.of("auto"))
+        assertEquals(MapLight.Day, MapLight.of(AppSettings().mapLight))
     }
 }

@@ -19,7 +19,7 @@ import Testing
 
     @Test func aPickedLightStaysAtAnyHour() throws {
         let lights = try #require(Self.doc["lights"] as? [[String: Any]])
-        #expect(MapLight.allCases.map(\.rawValue) == ["auto"] + lights.compactMap { $0["id"] as? String })
+        #expect(MapLight.allCases.map(\.rawValue) == ["hour"] + lights.compactMap { $0["id"] as? String })
         for hour in [0.0, 9, 20] {
             let at = Date(timeIntervalSince1970: 1_798_243_200 + hour * 3600)
             for light in lights {
@@ -27,18 +27,21 @@ import Testing
                 #expect(sun.height == (light["height"] as! NSNumber).doubleValue)
                 #expect(sun.way == (light["way"] as! NSNumber).doubleValue)
             }
-            #expect(MapLight.auto.sun(at: at) == BayLight.sun(at: at))
+            #expect(MapLight.hour.sun(at: at) == BayLight.sun(at: at))
         }
     }
 
-    @Test func aLightThisBuildDoesNotKnowIsTheHours() throws {
+    @Test func aLightThisBuildDoesNotKnowIsDaylight() throws {
         var settings = UserSettings()
         settings.mapLight = .dusk
         let stored = try #require(String(bytes: JSONEncoder().encode(settings), encoding: .utf8))
         let read = { try JSONDecoder().decode(UserSettings.self, from: Data(($0 as String).utf8)).mapLight }
         #expect(try read(stored) == .dusk)
-        #expect(try read(stored.replacingOccurrences(of: "\"dusk\"", with: "\"eclipse\"")) == .auto)
-        #expect(try read("{}") == .auto)
+        #expect(try read(stored.replacingOccurrences(of: "\"dusk\"", with: "\"eclipse\"")) == .day)
+        // What a build before 1.4 stored for a rider who never chose.
+        #expect(try read(#"{"mapLight":"auto"}"#) == .day)
+        #expect(try read(#"{"mapLight":"hour"}"#) == .hour)
+        #expect(try read("{}") == .day)
     }
 
     @Test func aHighSunHasTheLastStepsLightAndNightTheFirsts() throws {

@@ -1,8 +1,8 @@
 import SwiftUI
 import WhenBoatKit
 
-/// `Light on the 3D map` (Settings → Display, WhenBoat and Woodstock): the
-/// hour's light, or dawn, daylight, dusk or night. The words are the engine's.
+/// `Light on the 3D map` (Settings → Display, WhenBoat and Woodstock):
+/// daylight unless the rider picks another, or the hour's. The words are the engine's.
 /// Absent where there is only the 2D map.
 struct MapLightPicker: View {
     @Environment(AppModel.self) private var model

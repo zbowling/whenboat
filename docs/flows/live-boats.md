@@ -167,9 +167,9 @@ Not on: Web. The board ships its models with each deploy.
 
 ### Light the map
 
-The 3D map is lit by the sun over the Bay at this moment, wherever the rider
-is. `Light on the 3D map` in Settings keeps dawn, daylight, dusk or night
-instead, at any hour. A picked light places the sun where
+The 3D map is in daylight at any hour, unless the rider picks another light.
+`Light on the 3D map` in Settings keeps dawn, daylight, dusk or night, or
+follows the time: the sun over the Bay at this moment, wherever the rider is. A picked light places the sun where
 `fx/live-map/sun.json` says; the clouds and the weather stay as they are.
 Pictures of a boat to share have the same light. The choice changes no answer
 and stays on the device.
@@ -182,15 +182,14 @@ and stays on the device.
 
 ### Show the sky as it is
 
-The 3D map's clouds and light follow the cloud cover last reported at San
-Francisco International Airport. The poller asks the National Weather Service
+The 3D map draws a few clouds in any weather, unless the rider turns on `Real
+weather on the 3D map` in Settings. Its clouds and light then follow the cloud
+cover last reported at San Francisco International Airport. The poller asks the National Weather Service
 at most every 15 minutes, beside the boats and never holding them up. Under a
 closed sky the sun is weak, the water gray and the clouds thin, so the map
 stays readable, and the boats keep their colors. With no report from the last
-2 hours the map draws a few clouds. `Real weather on the 3D map` in Settings,
-on by default, keeps those few clouds in any weather when it is off, and the
-airport's credit goes with the report. Pictures of a boat to share follow the
-switch too. The sky changes no answer.
+2 hours the map draws a few clouds. The airport is credited only while its
+report is drawn. Pictures of a boat to share follow the switch too. The sky changes no answer.
 [Rules](../api.md#endpoints).
 Not on: Apple, Android. Their 3D maps draw a few clouds in any weather.
 

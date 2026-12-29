@@ -144,7 +144,7 @@ class BayStage internal constructor(
         private set
 
     /** The light the rider picked in Settings. */
-    var light by mutableStateOf(MapLight.Auto)
+    var light by mutableStateOf(MapLight.Day)
 
     /** Seconds the water has been moving. It moves only while the map does anyway. */
     internal var ripple = 0.0

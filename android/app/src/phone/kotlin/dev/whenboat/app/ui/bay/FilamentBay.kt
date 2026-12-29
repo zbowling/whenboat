@@ -146,7 +146,7 @@ private class FilamentBay(
             .build(engine)
     private var ambient: IndirectLight? = null
     private var lit: Pair<Long, BayLight>? = null
-    override var picked = MapLight.Auto
+    override var picked = MapLight.Day
         set(value) {
             if (field != value) lit = null
             field = value

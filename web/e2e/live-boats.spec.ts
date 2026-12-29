@@ -1179,7 +1179,11 @@ test("a boat picked at large text keeps its name in view, from the map or its ro
 test("the reported sky is credited, and a report that ends takes its credit with it", async ({ page }) => {
   const world = { manifest: twoOperatorManifest(), catalog: twoOperatorCatalog(), day: twoOperatorDay };
   const observedAt = MON + "T16:48:00-08:00";
-  const { problems } = await openBoard(page, { at: observedAt, mock: { world } });
+  const { problems } = await openBoard(page, {
+    at: observedAt,
+    mock: { world },
+    prefs: { schema: 9, mapWeather: true },
+  });
   let status = "live";
   let sky: object | undefined = { clouds: 1, observedAt, attribution: "Demo sky." };
   await page.route("**/vessels", (route) =>
@@ -1226,7 +1230,7 @@ async function shade(page: Page, canvas: Locator) {
   }, png);
 }
 
-test("with real weather off, a closed sky neither grays the 3D map nor is credited", async ({ page }) => {
+test("a closed sky grays the 3D map and is credited only with real weather on", async ({ page }) => {
   const world = { manifest: twoOperatorManifest(), catalog: twoOperatorCatalog(), day: twoOperatorDay };
   const at = MON + "T12:00:00-08:00";
   const { problems } = await openBoard(page, { at, mock: { world } });
@@ -1252,26 +1256,26 @@ test("with real weather off, a closed sky neither grays the 3D map nor is credit
   };
   await page.locator('[data-tab="live"]').click();
   await expect(canvas).toBeVisible();
-  await expect(credit).toHaveText("Demo boats. Demo sky.");
+  await expect(credit).toHaveText("Demo boats.");
   await page.clock.runFor(1000);
   const color = async () => (await shade(page, canvas)).color;
-  const gray = await color();
+  const plain = await color();
+  expect(await stored()).toBeUndefined();
   // The page's clock stands still while each picture settles, so only the switch can redraw the map.
-  await turn(false);
-  await expect(credit).toHaveText("Demo boats.");
-  await expect.poll(color).toBeGreaterThan(gray * 1.5);
-  expect(await stored()).toBe(false);
   await turn(true);
   await expect(credit).toHaveText("Demo boats. Demo sky.");
-  await expect.poll(async () => Math.abs((await color()) - gray)).toBeLessThan(gray * 0.05);
-  expect(await stored()).toBeUndefined();
+  await expect.poll(color).toBeLessThan(plain / 1.5);
+  expect(await stored()).toBe(true);
+  await turn(false);
+  await expect(credit).toHaveText("Demo boats.");
+  await expect.poll(async () => Math.abs((await color()) - plain)).toBeLessThan(plain * 0.05);
+  expect(await stored()).toBe(false);
   expect(problems).toEqual([]);
 });
 
-test("the light picked in Settings stays on the 3D map, and is remembered", async ({ page }) => {
+test("the 3D map is in daylight at night, until another light is picked in Settings", async ({ page }) => {
   const world = { manifest: twoOperatorManifest(), catalog: twoOperatorCatalog(), day: twoOperatorDay };
-  // Noon: the hour's own light is the day's.
-  const at = MON + "T12:00:00-08:00";
+  const at = MON + "T21:00:00-08:00";
   const { problems } = await openBoard(page, { at, mock: { world } });
   const terminals = [{ id: "a", name: "Terminal A", shortName: "Terminal A", lat: 37.8, lon: -122.3 }];
   await page.route("**/vessels", (route) =>
@@ -1293,14 +1297,17 @@ test("the light picked in Settings stays on the 3D map, and is remembered", asyn
   await page.locator('[data-tab="live"]').click();
   await expect(canvas).toBeVisible();
   await page.clock.runFor(1000);
-  const noon = await brightness();
-  await choose("night");
+  const day = await brightness();
+  const stored = () =>
+    page.evaluate(() => (JSON.parse(localStorage.getItem("wb:prefs") ?? "{}") as { mapLight?: string }).mapLight);
+  expect(await stored()).toBeUndefined();
+  await choose("hour");
   // A frame drawn in software reaches the screen late. The page's clock stands still
   // meanwhile, so no newer report draws the map: only the setting can.
-  await expect.poll(brightness).toBeLessThan(noon * 0.6);
-  expect(await page.evaluate(() => JSON.parse(localStorage.getItem("wb:prefs") ?? "{}").mapLight)).toBe("night");
-  await choose("auto");
-  await expect.poll(async () => Math.abs((await brightness()) - noon)).toBeLessThan(noon * 0.1);
-  expect(await page.evaluate(() => "mapLight" in JSON.parse(localStorage.getItem("wb:prefs") ?? "{}"))).toBe(false);
+  await expect.poll(brightness).toBeLessThan(day * 0.6);
+  expect(await stored()).toBe("hour");
+  await choose("day");
+  await expect.poll(async () => Math.abs((await brightness()) - day)).toBeLessThan(day * 0.1);
+  expect(await stored()).toBe("day");
   expect(problems).toEqual([]);
 });

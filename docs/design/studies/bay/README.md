@@ -159,8 +159,8 @@ its zoom in 2D.
 
 ### Light, water and clouds on the web
 
-The web map is lit for the hour over the Bay, wherever the viewer is, or by
-the light picked in Settings, which fixes where the sun stands (`sunFor`).
+The web map is in daylight, or in the light picked in Settings, which fixes
+where the sun stands or follows the hour over the Bay (`sunFor`).
 `bay-light.ts` works out the sun's height from the board's clock, and
 `service/fixtures/live-map/sun.json` checks it against published rise, set
 and twilight times. `look.json` in `web/brand/bay/` has the colors at six
@@ -181,7 +181,7 @@ heights of the sun, the paints that shine after dark and the kinds of lamp.
   still.
 - **Clouds** drift with the clock over the whole bay, never over a boat, and
   are gone from 6×. How many there are, and how gray the light is, follows
-  the cloud cover in `/vessels`
+  the cloud cover in `/vessels` where the rider turned real weather on
   ([flow](../../../flows/live-boats.md#show-the-sky-as-it-is)). Where each
   one floats is an illustration.
 - **Mist** hides the edge of the table. A boat near the edge stays clear.

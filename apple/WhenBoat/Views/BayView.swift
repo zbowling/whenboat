@@ -28,7 +28,7 @@ struct RiderPlace: Equatable {
     /// Where the rider is, on either map: in memory only.
     private(set) var me: RiderPlace?
     /// The light the rider picked in Settings.
-    var light = MapLight.auto
+    var light = MapLight.day
     /// The tab is the one on screen.
     var onTab = false
     private var live = false

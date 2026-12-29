@@ -9,8 +9,8 @@ San Francisco`), a large time or boat name, then the boat and the date. The
 WhenBoat mark is at the bottom right, and `© OpenStreetMap` is under the
 words.
 
-The scene has the light of the hour the card is made, as the 3D map
-does. The water behind the words is washed with its own middle color, so
+The scene has the 3D map's light: daylight, or what the rider picked in
+Settings. The water behind the words is washed with its own middle color, so
 ripples and glints don't break them up. The words are navy on light water and
 pale on dark.
 

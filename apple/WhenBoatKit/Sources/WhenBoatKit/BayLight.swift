@@ -1,16 +1,17 @@
 import Foundation
 
-/// `Light on the 3D map` (Settings → Display): the light of the hour, or one the rider picked.
+/// `Light on the 3D map` (Settings → Display): the light of the hour, or one that stays.
+/// Builds before 1.4 stored `auto` for a rider who never chose, so it isn't a value here: it reads as the default.
 public enum MapLight: String, Codable, Sendable, CaseIterable {
-    case auto, dawn, day, dusk, night
+    case hour, dawn, day, dusk, night
 
-    public func label(_ lang: String) -> String { L10n.tr(lang, "mapLight.\(rawValue)") }
+    public func label(_ lang: String) -> String { L10n.tr(lang, "mapLight.\(self == .hour ? "auto" : rawValue)") }
 
     // Flow: docs/flows/live-boats.md#light-the-map
     /// The sun that lights the map, in degrees: where it stands at `date`, or where the picked light has it.
     func sun(at date: Date) -> (height: Double, way: Double) {
         switch self {
-        case .auto: BayLight.sun(at: date)
+        case .hour: BayLight.sun(at: date)
         case .dawn: (3, 95)
         case .day: (40, 160)
         case .dusk: (-4, 265)
@@ -80,7 +81,7 @@ public struct BayLight: Sendable, Equatable {
         return (asin(up) / rad, (way / rad + 360).truncatingRemainder(dividingBy: 360))
     }
 
-    public init(at date: Date, picked: MapLight = .auto, steps: [Step]) {
+    public init(at date: Date, picked: MapLight = .hour, steps: [Step]) {
         let rad = Double.pi / 180
         let (height, way) = picked.sun(at: date)
         let lower = steps.prefix { $0.sun <= height }

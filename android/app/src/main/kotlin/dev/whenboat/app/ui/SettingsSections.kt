@@ -161,7 +161,7 @@ internal fun WaveMotionToggle(
     Toggle(words.label, words.footer, settings.waveMotion) { on -> update { it.copy(waveMotion = on) } }
 }
 
-/** `Light on the 3D map` (Settings → Display): the hour's light, or one the rider picks. The words are the engine's. */
+/** `Light on the 3D map` (Settings → Display): daylight unless the rider picks another. The words are the engine's. */
 @Composable
 internal fun MapLightChoice(
     settings: AppSettings,
@@ -172,7 +172,7 @@ internal fun MapLightChoice(
     Subheader(tr(lang, "mapLight"))
     Column(Modifier.selectableGroup()) {
         MapLight.entries.forEach { light ->
-            Choice(tr(lang, "mapLight.${light.id}"), light == chosen) { update { it.copy(mapLight = light.id) } }
+            Choice(tr(lang, light.label), light == chosen) { update { it.copy(mapLight = light.id) } }
         }
     }
 }

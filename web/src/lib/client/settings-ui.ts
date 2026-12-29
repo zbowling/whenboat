@@ -436,10 +436,10 @@ export function createSettings(deps: SettingsDeps) {
   });
   mapLight.addEventListener("change", () => {
     const v = mapLight.value;
-    deps.set({ mapLight: isMapLight(v) && v !== "auto" ? v : undefined });
+    deps.set({ mapLight: isMapLight(v) ? v : undefined });
   });
   mapWeather.addEventListener("change", () => {
-    deps.set({ mapWeather: mapWeather.checked ? undefined : false });
+    deps.set({ mapWeather: mapWeather.checked });
   });
   shareRoutes?.addEventListener("change", () => {
     deps.set({ telemetry: shareRoutes.checked });
@@ -474,8 +474,8 @@ export function createSettings(deps: SettingsDeps) {
     showClock();
     showLanguage();
     waveMotion.checked = p.waveMotion;
-    mapLight.value = p.mapLight ?? "auto";
-    mapWeather.checked = p.mapWeather !== false;
+    mapLight.value = p.mapLight ?? "day";
+    mapWeather.checked = p.mapWeather === true;
     if (shareRoutes) {
       shareRoutes.checked = p.telemetry;
       show($("s-gpc"), deps.gpc);
