@@ -1,6 +1,6 @@
 # The Bay from laser scans
 
-San Francisco's waterfront, Treasure Island, Yerba Buena, Alameda, the west of Oakland, its airport and San Leandro's
+San Francisco from the Marina to Bernal Heights, Treasure Island, Yerba Buena, Alameda, the west of Oakland, its airport and San Leandro's
 shore on the web's 3D map are built from public data, as tiles 720 m on a side. Each has a far model, with low blocks as single masses, and a near one with every building,
 roof, street and tree. Four close models, a quarter tile each, add what shows from the street. The apps draw `bay.glb` alone.
 
@@ -109,8 +109,8 @@ the mapped roads at the scan's heights (`LOW` in `bridge.py`) down to the highwa
 those two roads out. The scan reads the deck over a building as
 its roof, so a roof under a bridge or raised highway goes on from the part the scan does see. It reads a tall tree over a home the same way.
 A roof is straight and a treetop is not, so where the high part of a small building is rough, `under_trees` in
-`buildings.py` takes the height of the roof that shows between the leaves, or of two floors when too little shows.
-A mapped height close to the scan's keeps a tower.
+`buildings.py` takes the mapped height, or that of the roof that shows between the leaves, or two floors when too
+little shows. A mapped height close to the scan's keeps a tower.
 
 ## From close by
 

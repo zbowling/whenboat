@@ -22,7 +22,12 @@ const file = (name: string) => readFileSync(new URL(`../brand/bay/${name}`, impo
 const buffer = (b: Buffer) => b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer;
 
 // Yerba Buena: west, north, east and south on the map.
-const HILLS = [[-0.054, 0.2325, -0.019, 0.26]] as const;
+const HILLS = [
+  [-0.054, 0.2325, -0.019, 0.26],
+  // Where San Francisco's squares end at the water, their ground rises to the map's own: Islais Creek and the Marina.
+  [-0.13, 0.415, -0.055, 0.465],
+  [-0.245, 0.255, -0.215, 0.285],
+] as const;
 // The port's squares whose quays carry the map's own cranes.
 const QUAYS = ["ok-3--12", "ok-4--15"];
 

@@ -101,7 +101,7 @@ def read(cache, area, i, j):
     if not read_:
         raise SystemExit(f"No scan of {area} {i} {j}")
     at, z, kind, last = (np.concatenate(c) for c in zip(*read_))
-    fine = ~np.isin(kind, (7, 18)) & (z < 400)
+    fine = ~np.isin(kind, (7, 18)) & (z < 600)
 
     def top(chosen):
         a = np.full(side * side, -99, "f4")

@@ -17,12 +17,23 @@ SIDE = .02    # a tile, in metres of the table: 720 real metres
 EDGE = 130    # real metres read around a tile
 CELL = .5
 
+# San Francisco's tiles end at the wall of the Presidio, Presidio Heights' and the Panhandle's Lyon Street, Buena Vista Park, Twin
+# Peaks, Glen Canyon, the highway to the south of Bernal Heights and Islais Creek. In degrees, clockwise from the north-west.
+INSIDE = [(-122.4500, 37.8150), (-122.3600, 37.8150), (-122.3600, 37.7472), (-122.3920, 37.7472), (-122.3943, 37.7446), (-122.3962, 37.7434),
+          (-122.3977, 37.7426), (-122.3992, 37.7397), (-122.4007, 37.7382), (-122.4022, 37.7369), (-122.4037, 37.7360), (-122.4052, 37.7355),
+          (-122.4067, 37.7352), (-122.4082, 37.7344), (-122.4097, 37.7341), (-122.4112, 37.7332), (-122.4127, 37.7326), (-122.4142, 37.7322),
+          (-122.4157, 37.7318), (-122.4187, 37.7318), (-122.4202, 37.7317), (-122.4217, 37.7314), (-122.4247, 37.7313), (-122.4277, 37.7315),
+          (-122.4292, 37.7319), (-122.4322, 37.7318), (-122.4352, 37.7311), (-122.4395, 37.7345), (-122.4416, 37.7367), (-122.4426, 37.7386),
+          (-122.4445, 37.7408), (-122.4466, 37.7425), (-122.4497, 37.7432), (-122.4500, 37.7600), (-122.4465, 37.7610), (-122.4453, 37.7619),
+          (-122.4447, 37.7626), (-122.4430, 37.7636), (-122.4427, 37.7653), (-122.4430, 37.7661), (-122.4437, 37.7670), (-122.4435, 37.7685),
+          (-122.4433, 37.7705), (-122.4420, 37.7706), (-122.4426, 37.7735), (-122.4437, 37.7790), (-122.4447, 37.7837), (-122.4456, 37.7885),
+          (-122.4465, 37.7928), (-122.4469, 37.7956), (-122.4478, 37.8014), (-122.4483, 37.8047)]
 # Each area: the tiles from its south-west to its north-east corner, and the laser scans that cover it, with an
 # `older` one for their holes. `land` holds a place
 # on each piece of land to build, on the table, or it is the largest. `shore` is how many tiles inland it reaches, and
-# `highway` the one it ends at in the east, so that no street of homes is cut in two.
+# `highway` the one it ends at in the east or `within` its outline, so that no street of homes is cut in two.
 AREAS = {
-    "sf": dict(box=(-9, -19, -4, -12), scans=["CA_SanFrancisco_1_B23"]),
+    "sf": dict(box=(-12, -25, -3, -12), scans=["CA_SanFrancisco_1_B23"], within=INSIDE),
     "al": dict(box=(1, -23, 17, -14), older="ARRA-CA_SanFranCoast_2010", scans=["CA_AlamedaCo_2_2021", "CA_AlamedaCo_3_2021"], land=[(.20, -.36), (.152, -.378)]),
     "ti": dict(box=(-4, -14, 0, -8), scans=["CA_SanFrancisco_1_B23"], land=[(-.045, -.205)]),
     "ok": dict(box=(0, -23, 19, -9), older="ARRA-CA_SanFranCoast_2010", scans=["CA_AlamedaCo_2_2021", "CA_AlamedaCo_3_2021"], land=[(.20, -.26), (.245, -.333), (.271, -.449), (.332, -.449), (.369, -.447)], shore=3),
@@ -97,6 +108,22 @@ def ours():
     tri = np.stack([tri[..., 0], -tri[..., 2], tri[..., 1]], -1)
     a, b = tri[:, 1, :2] - tri[:, 0, :2], tri[:, 2, :2] - tri[:, 0, :2]
     return tri, np.bincount(thing, abs(a[:, 0] * b[:, 1] - a[:, 1] * b[:, 0]) / 2)[thing] > 1e-4
+
+
+@cache
+def docks():
+    """The floats and docks of bay.glb that stand low in the water, on the table. Tiles leave them as they are."""
+    import split
+    out = []
+    for name, tri in split.layers(Path(__file__).parents[5] / "web/brand/bay/bay.glb"):
+        if name == "trees":
+            continue
+        thing, low, high = split.pieces_of(tri)
+        some = ((high - low)[:, [0, 2]].max(1) < split.SHIP) & (low[:, 1] < .00014) & (low[:, 1] > -.0005) & (high[:, 1] < .0004)
+        plan = np.stack([tri[..., 0], -tri[..., 2]], -1)[some[thing]]
+        shape = sh.polygons(np.concatenate([plan, plan[:, :1]], 1))
+        out.append(sh.union_all(shape[sh.area(shape) > 1e-11]))
+    return sh.union_all(out)
 
 
 @cache
@@ -188,6 +215,11 @@ KEEP = [
     [(0.1694, -0.3023), (0.1727, -0.3028), (0.1727, -0.3022), (0.1751, -0.3027), (0.1752, -0.3035), (0.1747, -0.3044),
      (0.1743, -0.3048), (0.1743, -0.3058), (0.1732, -0.3058), (0.1729, -0.3055), (0.1718, -0.3052), (0.1719, -0.3036),
      (0.1694, -0.3030)],
+    # Jack London Square: its docks, the ferry lawn with the glass hall, the hotel and the steps to the water
+    [(.1693, -.29155), (.1713, -.29155), (.1717, -.2919), (.17205, -.29165), (.1742, -.29265), (.17405, -.2932), (.1742, -.29345),
+     (.17455, -.2932), (.17498, -.29342), (.17478, -.29385), (.17585, -.2944), (.17615, -.2943), (.1763, -.2937), (.17715, -.2941),
+     (.17735, -.29435), (.17765, -.2943), (.1784, -.2949), (.17805, -.29575), (.17735, -.2960), (.1772, -.2963), (.17725, -.2968),
+     (.1769, -.2970), (.1763, -.2978), (.1750, -.2980), (.1728, -.2968), (.1720, -.2962), (.1705, -.2963), (.1693, -.2957)],
     (.1000, -.3530, .1040, -.3512), (.1180, -.3542, .1226, -.3500),  # Alameda Point's piers
     (.1228, -.3492, .1263, -.3480),    # Seaplane Lagoon
     (.1346, -.3073, .1380, -.3052),    # Main Street

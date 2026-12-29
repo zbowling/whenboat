@@ -107,6 +107,8 @@ class Highways:
                 found.append(np.column_stack([t, off, w["z"], w["high"]])[on])
             if not five or len(w["at"]) < 100 and w["layer"] > 1:
                 kept.append(w)
+        if not found:
+            return
         t, off, z, high = (lambda a: a[a[:, 0].argsort()])(np.concatenate(found)).T
         rise = [0, self.long], [high[0], f.PIER_TOP]
         for w in kept:
