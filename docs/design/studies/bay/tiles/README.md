@@ -161,30 +161,25 @@ folder if it is here, and from `/tiles/` if not.
 
 ## On the web
 
-[`bay-tiles.ts`](../../../../../web/src/lib/client/bay-tiles.ts) loads nothing until the map is zoomed
-to 4. From there, models in view replace the map's own land, each once it has loaded. One that
-fails leaves the land as it was. While a pixel covers more than 9 m, a block stands for up to 16 tiles, with a fifth of their
-triangles. Closer in, a block stays until all of its tiles in view have loaded, and 96 far tiles are kept once out of view. Near tiles come in when a pixel covers less than 4 m, at most 14 at a
-time. Close ones do under 1.2 m, at most 8, once the near model of their tile is there. `split.bin` says which of the map's triangles each tile replaces, with those that cross an edge
-cut in two.
+[`bay-land.ts`](../../../../../web/src/lib/client/bay-land.ts) loads nothing until the map is zoomed
+to 2.1. From there [3D Tiles Renderer](https://github.com/NASA-AMMOS/3DTilesRendererJS) picks the models, arranged as a
+tree in [`bay-tree.ts`](../../../../../web/src/lib/client/bay-tree.ts): a block for up to 16 tiles with a fifth of their
+triangles, its far tiles, four quarters cut from each near one as it loads, and the close models. Each level has an error
+in metres, and a finer one comes in where that error is larger than 4 pixels on the screen, so what is near the camera is
+sharper than what is far. A coarser one stays until all that replace it have loaded, and the map's own land shows
+wherever no tile is here. `split.bin` says which of the map's triangles each tile replaces, with those that cross an edge
+cut in two. Up to 400 MB of models stay in memory.
 
 Tiles are packed with meshopt, and the trees are four shapes drawn many times over. The blocks are 3.6 MB in all, the far tiles
 15 MB and the near ones 49 MB, sent only as they come into view. Positions are kept to 4.5 cm.
 gltfpack has one step for all the meshes of a file, a share of the largest, so a tree's shape has to stay
 smaller than the tile.
 
-A phone or tablet (`LIGHT`, any touch screen) gets less: blocks to 6 m, at most 6 near tiles from 2 m and 4 close ones,
-48 far tiles kept, and a shadow map half as wide. Its shadows wait until the fingers lift, and it is
-drawn at most once per screen frame.
+A phone or tablet (any touch screen) gets less: a finer level at an error of 6 pixels, at most 140 MB of models, and a
+shadow map half as wide. Its shadows wait until the fingers lift, and it is drawn at most once per screen frame.
 
-`/map/try` is a trial with a camera that flies. [3D Tiles Renderer](https://github.com/NASA-AMMOS/3DTilesRendererJS) picks
-from the same files, arranged as a tree in [`bay-tree.ts`](../../../../../web/src/lib/client/bay-tree.ts): a block, its far
-tiles, four quarters cut from each near one as it loads, and the close models. Each level has an error in metres, and a
-finer one comes in when that error is larger than 4 pixels on the screen, or 6 on a touch screen. `?at=x,z,metres,tilt,turn`
-opens it on a place.
-
-The map is drawn again after every six tiles, or the last one. The camera draws only as deep as its view
-(`deepen` in [`bay-shade.ts`](../../../../../web/src/lib/client/bay-shade.ts)), so that a lane line and
-the street under it don't flicker.
+The camera ([`bay-camera.ts`](../../../../../web/src/lib/client/bay-camera.ts)) draws only as deep as its height over the
+ground needs, so that a lane line and the street under it don't flicker. `whenboat.app/map/sf?at=x,z,metres,tilt,turn`
+opens the map on a place, in the table's coordinates.
 
 `web/test/bay-tiles.test.ts` checks that the split fits `bay.glb`.

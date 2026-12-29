@@ -383,7 +383,7 @@ void main() {
   // The clouds pass over the land, but never over a boat. They part as the view comes closer.
   if (own < 0.5 && above > 0.0) {
     float reach = (CLOUD_HEIGHT - at.y) / max(v.y, 0.05);
-    if (reach > 0.0 && isOrthographic) c = mix(c, cloudLit, above * cloud(at.xz + v.xz * reach));
+    if (reach > 0.0) c = mix(c, cloudLit, above * cloud(at.xz + v.xz * reach));
   }
   if (hidden > 0.0) c = mix(c, beyond(at, v), hidden);
   // The boats keep theirs.

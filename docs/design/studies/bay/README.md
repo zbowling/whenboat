@@ -46,12 +46,14 @@ list. The closer view labels its reported stops first. Whole bay restores
 the tabletop without changing the 2D map link. Drag to pan, Shift-drag to orbit and
 scroll or use the + and − buttons to zoom up to 1536×. With the map
 focused, arrow keys pan and Shift + arrow keys orbit. One finger
-pans. Two fingers pinch to zoom and twist to turn, and the map moves with
-them; up or down together they tilt it, whichever they do first
-(`bay-fingers.ts`). An orbit turns around the building or ground that was
-under the pointer, or between two fingers, when it began, and that point stays
-where it is on the screen (`bay-orbit.ts`). Shift + arrow keys turn around what
-is in the middle, and a followed boat is always the middle. The overview keeps bridges, ridges and prominent
+pans. Two fingers pinch to zoom, or tilt and turn as they slide together,
+whichever they do first, and a twist turns the map with them. The camera has
+perspective and really moves: a zoom goes toward the ground under the pointer,
+and an orbit turns around it (`bay-camera.ts`; `bay-hands.ts`, on the controls of
+[3D Tiles Renderer](https://github.com/NASA-AMMOS/3DTilesRendererJS)). A pan and
+an orbit glide on a little after the hand lets go, except with reduced motion.
+Shift + arrow keys turn around what is in the middle, and a followed boat is
+always the middle. The overview keeps bridges, ridges and prominent
 landmarks. City blocks appear at 3×, small buildings and streets at 5×
 and trees at 8×. The fixed Quest table shows all three layers.
 

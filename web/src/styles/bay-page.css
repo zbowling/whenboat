@@ -38,16 +38,3 @@ body:has(.bay-page) main {
   color: var(--ink);
   transform: translate(-50%, -50%);
 }
-
-/* The trial's (src/pages/map/try.astro): how fast it draws, and how much. */
-.bay-speed {
-  position: absolute;
-  bottom: 8px;
-  left: 8px;
-  padding: 2px 8px;
-  border-radius: 8px;
-  background: var(--bg);
-  color: var(--ink);
-  font-size: 12px;
-  font-variant-numeric: tabular-nums;
-}

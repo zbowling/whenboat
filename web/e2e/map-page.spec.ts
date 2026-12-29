@@ -76,16 +76,15 @@ test("a twist of two fingers turns the map with them", async ({ page }) => {
   await expect.poll(async () => (await names()) === before).toBe(false);
 });
 
-test("the trial with a camera that flies draws the Bay", async ({ page }) => {
+test("the map page opens on a place, and its buttons and keys move it", async ({ page }) => {
   const problems: string[] = [];
   page.on("pageerror", (e) => problems.push(e.message));
   // Each picture takes a machine without a graphics chip long: jumps, not glides, and Angel Island, not the whole Bay.
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto("/map/try?at=-0.2086,0.0658,3000,40,0");
+  await page.goto("/map/sf?at=-0.2086,0.0658,3000,40,0");
   const map = page.getByRole("img", { name: "3D map of San Francisco Bay" });
   await expect(map).toBeVisible({ timeout: 25_000 });
   await expect(page.locator("#bay-status")).toBeHidden();
-  await expect(page.locator(".bay-speed")).toContainText("fps");
   /** The names over the map, which move only when the map does. */
   const names = () => page.locator(".bay-labels").evaluate((el: HTMLCanvasElement) => el.toDataURL());
   const moves = async (act: () => Promise<void>) => {

@@ -51,11 +51,6 @@ shipped alongside.
   highway at both ends. Homes and a school built after the scans stand where
   the street map has them, and steep hillsides are green and smooth
   ([docs/design/studies/bay/tiles](docs/design/studies/bay/tiles/README.md)).
-- For contributors: `whenboat.app/map/try` is a trial of the web's 3D map
-  with a perspective camera and
-  [3D Tiles Renderer](https://github.com/NASA-AMMOS/3DTilesRendererJS). It
-  has the terminals' names, zoom buttons and keys, shows its frame rate, and
-  nothing links to it.
 - For contributors: the service can route walk, bike and drive times between
   a terminal and a place set on a map (`POST /v1/regions/{region}/travel`),
   from an OpenStreetMap router that runs only while it is asked. Each
@@ -338,6 +333,11 @@ shipped alongside.
 
 ### Changed
 
+- The web's 3D map has perspective: you move in on a place as a camera would,
+  with the horizon behind it. What is near is drawn sharp and what is far
+  plain, so it runs faster, on a phone most of all. A drag glides on a little, and
+  the zoom buttons and `+` and `-` glide in and out. In Live boats and on the
+  map's own page.
 - The 3D map starts in daylight, at any hour, and pictures of a boat to share
   do too. Pick `Follow the time` in Settings for the light of the hour; a dawn,
   daylight, dusk or night you picked stays. In WhenBoat and Woodstock, on
