@@ -46,6 +46,67 @@ describe("the split", () => {
     expect(seen).toEqual(cut);
   });
 
+  it("leaves every ship, dock and small building whole, or takes it whole", () => {
+    const glb = file("bay.glb");
+    const size = glb.readUInt32LE(12);
+    const doc = JSON.parse(glb.subarray(20, 20 + size).toString());
+    const bytes = buffer(glb);
+    const { owners } = readSplit(
+      buffer(file("tiles/split.bin")),
+      table.layers.map(([, n]) => Number(n)),
+    );
+    const read = (index: number) => {
+      const a = doc.accessors[index];
+      const start = 28 + size + (doc.bufferViews[a.bufferView].byteOffset ?? 0) + (a.byteOffset ?? 0);
+      if (a.type === "VEC3") return new Float32Array(bytes, start, a.count * 3);
+      return new (a.componentType === 5125 ? Uint32Array : Uint16Array)(bytes, start, a.count);
+    };
+    // How many hand-built pieces shorter than 140 real metres are partly gone, and what is left of the cutters.
+    const broken: string[] = [];
+    // The tunnel on Yerba Buena is part of its ground.
+    const hill = ([a, b]: number[]) => a! > -0.054 && a! < -0.019 && b! > 0.2315 && b! < 0.26;
+    let cutters = 0;
+    const meshes = doc.nodes.filter((n: { mesh?: number }) => n.mesh !== undefined);
+    meshes.forEach(({ name, mesh }: { name: string; mesh: number }, layer: number) => {
+      const { attributes, indices } = doc.meshes[mesh].primitives[0];
+      const at = read(attributes.POSITION);
+      const corners = read(indices);
+      const ids = new Map<string, number>();
+      const up: number[] = [];
+      const top = (i: number) => {
+        while (up[i] !== i) i = up[i] = up[up[i]!]!;
+        return i;
+      };
+      const vertex = Array.from({ length: at.length / 3 }, (_, i) => {
+        const key = [0, 1, 2].map((k) => Math.round(at[i * 3 + k]! * 1e6)).join();
+        if (!ids.has(key)) {
+          up.push(ids.size);
+          ids.set(key, ids.size);
+        }
+        return ids.get(key)!;
+      });
+      for (let i = 0; i < corners.length; i += 3)
+        for (const k of [1, 2]) up[top(vertex[corners[i + k]!]!)] = top(vertex[corners[i]!]!);
+      const things = new Map<number, { owners: Set<number>; box: number[] }>();
+      for (let i = 0; i < corners.length; i++) {
+        const root = top(vertex[corners[i]!]!);
+        if (!things.has(root)) things.set(root, { owners: new Set(), box: [9, 9, -9, -9] });
+        const thing = things.get(root)!;
+        const owner = owners[layer]![Math.floor(i / 3)]!;
+        const [x, y, z] = [0, 1, 2].map((k) => at[corners[i]! * 3 + k]!) as [number, number, number];
+        thing.owners.add(owner);
+        const [a, b, c, d] = thing.box as [number, number, number, number];
+        thing.box = [Math.min(a, x), Math.min(b, z), Math.max(c, x), Math.max(d, z)];
+        if (y > 0.0004 && x > 0.2401 && x < 0.2485 && z > 0.3367 && z < 0.343 && owner === 65534) cutters++;
+      }
+      for (const { owners: some, box } of things.values())
+        if (some.size > 1 && Math.max(box[2]! - box[0]!, box[3]! - box[1]!) < 0.0039 && !hill(box))
+          broken.push(`${name} ${box}`);
+    });
+    expect(broken).toEqual([]);
+    expect(cutters).toBeGreaterThan(1000);
+  });
+
   it("has a block for every tile, each in one alone", () => {
     expect(table.blocks.flatMap(({ tiles }) => tiles).toSorted((a, b) => a - b)).toEqual([...table.tiles.keys()]);
     for (const { name } of table.blocks)
