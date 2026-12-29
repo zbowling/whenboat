@@ -53,8 +53,10 @@ on:
 permissions:
   contents: read
 
+# A push to a pull request replaces its earlier run. Every run on main
+# finishes, because each one that passes can deploy (web-deploy.yml).
 concurrency:
-  group: web-${{ github.ref }}
+  group: web-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
   cancel-in-progress: true
 
 jobs:
