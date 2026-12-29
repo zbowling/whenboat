@@ -307,6 +307,12 @@ internal fun ArriveByContent(
         canFinish = end.minutes != null,
         onCancel = actions.onDismiss,
     ) {
+        Header(tr(lang, "ends.thereBy"))
+        Card {
+            BeThereBy(ui, at) { atMillis = it.toEpochMilli() }
+            RowRule()
+            Preview(ui, at, end.minutes) { atMillis = it.toEpochMilli() }
+        }
         Header(tr(lang, "ends.goingTo"))
         Card {
             PinRow(ui, divided = true) { pinning = true }
@@ -344,12 +350,6 @@ internal fun ArriveByContent(
                     else -> null
                 }
             MinuteChips(own) { n -> if (chosen != null) choose(chosen.place, GettingThere.Other, n) else draft = ToChoice.Minutes(n) }
-        }
-        Header(tr(lang, "ends.thereBy"))
-        Card {
-            BeThereBy(ui, at) { atMillis = it.toEpochMilli() }
-            RowRule()
-            Preview(ui, at, end.minutes) { atMillis = it.toEpochMilli() }
         }
     }
     if (pinning) {

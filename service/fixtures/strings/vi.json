@@ -647,7 +647,7 @@
     "ends.setMinutes": "Đặt số phút",
     "ends.howLongTo": "Từ {place} đến phà mất bao lâu?",
     "ends.howLongAfter": "Từ phà đến {place} mất bao lâu?",
-    "ends.pickMinutes": "Chọn số phút ở trên, chúng tôi sẽ tìm chuyến phà cho bạn.",
+    "ends.pickMinutes": "Chọn số phút ở dưới, chúng tôi sẽ tìm chuyến phà cho bạn.",
     "ends.whereFrom": "Bạn xuất phát từ đâu?",
     "ends.whereTo": "Bạn đi đâu?",
     "ends.movePin": "Chạm vào bản đồ để di chuyển ghim.",

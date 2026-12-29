@@ -115,9 +115,9 @@ struct ArriveBySheet: View {
                     let usual = model.learnedMinutes(to.id)
                     let end = model.ends.resolve(
                         choice, to.id, table: model.placesTable(at: to.id), pace: model.settings.pace, usual: usual)
+                    time(at, ends.base, end)
                     going(usual, end)
                     after(end)
-                    time(at, ends.base, end)
                 }
             }
             .endsForm(title: tr("ends.by"))

@@ -106,7 +106,9 @@ final class EndsTests: XCTestCase {
         let app = launch(Self.locationOff)
         setTime(app, later: -2)
         let use = app.buttons["ends-use-time"]
-        reveal(app, use)
+        // The time is above the places.
+        for _ in 0..<6 where !(use.exists && use.isHittable) { app.swipeDown(velocity: .slow) }
+        XCTAssertTrue(use.exists)
         attach(app, "ends-sheet-by-problem")
         app.buttons["Done"].tap()
         expect(app, "by 5:30 PM")
@@ -143,6 +145,43 @@ final class EndsTests: XCTestCase {
         XCTAssertTrue(app.buttons["place-Gym"].isSelected)
         app.buttons["Done"].tap()
         expect(app, "Leave Gym")
+    }
+
+    /// The pin's point stands on the spot tapped, zoomed in too.
+    func testThePinsPointLandsWhereTheMapIsTapped() {
+        let app = launch()
+        app.buttons["leaving-from"].tap()
+        tap(app, app.buttons["ends-drop-pin"])
+        XCTAssertTrue(app.staticTexts["pin-minutes"].waitForExistence(timeout: 10))
+        let pin = app.descendants(matching: .any)["pin"].firstMatch
+        let window = app.windows.firstMatch.frame
+        let map = app.windows.firstMatch.coordinate(withNormalizedOffset: .zero)
+        var zoomed = false
+        for (x, y) in [(0.3, 0.42), (0.62, 0.4)] {
+            let spot = CGVector(dx: window.width * x, dy: window.height * y)
+            if zoomed {
+                app.pinch(withScale: 2, velocity: 2)
+                sleep(2)
+            }
+            zoomed = true
+            map.withOffset(spot).tap()
+            let lands = expectation(
+                for: NSPredicate { _, _ in
+                    MainActor.assumeIsolated {
+                        abs(pin.frame.midX - window.minX - spot.dx) <= 2 && abs(pin.frame.maxY - window.minY - spot.dy) <= 2
+                    }
+                }, evaluatedWith: nil)
+            if XCTWaiter().wait(for: [lands], timeout: 5) != .completed {
+                XCTFail("tapped \(spot), the pin is \(pin.frame)")
+            }
+        }
+        // A drag from the pin's head moves the point as far as the finger, with no jump.
+        let head = pin.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.4))
+        let before = pin.frame
+        head.press(forDuration: 0.1, thenDragTo: head.withOffset(CGVector(dx: -60, dy: 30)), withVelocity: .slow, thenHoldForDuration: 0.3)
+        XCTAssertEqual(pin.frame.midX, before.midX - 60, accuracy: 4, "dragged from \(before) to \(pin.frame)")
+        XCTAssertEqual(pin.frame.maxY, before.maxY + 30, accuracy: 4, "dragged from \(before) to \(pin.frame)")
+        attach(app, "ends-pin-point")
     }
 
     /// The largest text with the keyboard up: the pin's card scrolls to its button and leaves the map in view.
@@ -218,10 +257,12 @@ final class EndsTests: XCTestCase {
     /// Opens `Arrive by` (6:00 PM first), chooses Work and steps the time by quarter hours.
     private func setTime(_ app: XCUIApplication, later: Int) {
         tap(app, app.buttons["set-arrive-by"])
-        tap(app, app.buttons["place-Work"])
         let step = app.buttons[later > 0 ? "ends.later" : "ends.earlier"]
-        reveal(app, step)
+        XCTAssertTrue(step.waitForExistence(timeout: 10))
         for _ in 0..<abs(later) { step.tap() }
+        let work = app.buttons["place-Work"]
+        reveal(app, work)
+        work.tap()
     }
 
     private func tap(_ app: XCUIApplication, _ el: XCUIElement) {

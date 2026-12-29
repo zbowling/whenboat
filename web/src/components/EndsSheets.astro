@@ -30,6 +30,41 @@ const sheets = [
         </button>
       </div>
       {s.id === "by" && (
+        <div class="group">
+          <h3 class="group-h" id="ends-time-h" data-i18n="engine:ends.thereBy">
+            {t("ends.thereBy")}
+          </h3>
+          <div class="ends-time">
+            <button
+              type="button"
+              class="step"
+              id="ends-earlier"
+              aria-label={t("ends.earlier")}
+              data-i18n-aria-label="engine:ends.earlier"
+            >
+              −
+            </button>
+            <input type="time" id="ends-time" aria-labelledby="ends-time-h" required />
+            <button
+              type="button"
+              class="step"
+              id="ends-later"
+              aria-label={t("ends.later")}
+              data-i18n-aria-label="engine:ends.later"
+            >
+              +
+            </button>
+          </div>
+          <div class="ends-result" data-result role="status">
+            <p>
+              <strong id="ends-result-title" />
+              <span id="ends-result-sub" />
+            </p>
+            <button type="button" class="btn-primary" id="ends-use" hidden />
+          </div>
+        </div>
+      )}
+      {s.id === "by" && (
         <h3 class="group-h" data-i18n="engine:ends.goingTo">
           {t("ends.goingTo")}
         </h3>
@@ -92,41 +127,6 @@ const sheets = [
         </div>
         {s.id === "from" && <p class="ends-result" data-result role="status" />}
       </div>
-      {s.id === "by" && (
-        <div class="group">
-          <h3 class="group-h" id="ends-time-h" data-i18n="engine:ends.thereBy">
-            {t("ends.thereBy")}
-          </h3>
-          <div class="ends-time">
-            <button
-              type="button"
-              class="step"
-              id="ends-earlier"
-              aria-label={t("ends.earlier")}
-              data-i18n-aria-label="engine:ends.earlier"
-            >
-              −
-            </button>
-            <input type="time" id="ends-time" aria-labelledby="ends-time-h" required />
-            <button
-              type="button"
-              class="step"
-              id="ends-later"
-              aria-label={t("ends.later")}
-              data-i18n-aria-label="engine:ends.later"
-            >
-              +
-            </button>
-          </div>
-          <div class="ends-result" data-result role="status">
-            <p>
-              <strong id="ends-result-title" />
-              <span id="ends-result-sub" />
-            </p>
-            <button type="button" class="btn-primary" id="ends-use" hidden />
-          </div>
-        </div>
-      )}
     </div>
   </dialog>
 ))}
