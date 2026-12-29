@@ -315,7 +315,7 @@ used only to hold back data sharing and route alerts.
   location on or off. The position is still compared with the travel times on
   the device.
 - **Live boats map:** the board loads the 3D models from its own origin
-  when the live view needs them. Every rider gets the same models. WhenBoat
+  when the live view or the map page (`/map/sf`) needs them. Every rider gets the same models. WhenBoat
   and Woodstock on iPhone, iPad, Mac and Android and the Quest debug build
   bundle them. Except on Quest, the apps also ask WhenBoat's API for newer
   ones (`/v1/content/`) once the 3D map has loaded, and keep them in the

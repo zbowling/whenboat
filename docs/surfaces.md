@@ -754,6 +754,9 @@ row, the row again, a click on open water, Escape and `Whole bay` unselect
 a boat. The 3D map follows the picked boat, and a pushpin keeps it there
 ([flow](flows/live-boats.md#follow-the-picked-boat)).
 
+The same 3D map has a page of its own, `/map/sf`: always daylight, without
+boats (`bay-page.ts`, `web/e2e/map-page.spec.ts`).
+
 The picked row has `Share` beside its ✕: a picture of the boat on the 3D Bay,
 a caption to edit and a link to it ([flow](flows/share-a-boat.md),
 `web/e2e/share-boat.spec.ts`). The apps have it too: `ui/share/` on Android (`ShareBoatTest`), `ShareBoatView.swift`

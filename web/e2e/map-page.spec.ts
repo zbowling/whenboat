@@ -1,0 +1,57 @@
+import { expect, test } from "@playwright/test";
+
+// The 3D Bay's own page (src/pages/map/sf.astro).
+
+test("the map page draws the Bay by day, with no boats and no API request", async ({ page }) => {
+  // Midnight on the Bay: the map is still in daylight.
+  await page.clock.setFixedTime(new Date("2026-12-14T08:00:00Z"));
+  const problems: string[] = [];
+  page.on("pageerror", (e) => problems.push(e.message));
+  page.on("console", (m) => {
+    if (/Content Security Policy|Refused to/i.test(m.text())) problems.push(m.text());
+  });
+  const urls: string[] = [];
+  page.on("request", (r) => urls.push(r.url()));
+  await page.goto("/map/sf/");
+  await expect(page).toHaveURL(/\/map\/sf$/);
+  const map = page.getByRole("img", { name: "3D map of San Francisco Bay" });
+  await expect(map).toBeVisible({ timeout: 25_000 });
+  await expect(page.locator("#bay-status")).toBeHidden();
+
+  // It fills the window below the header.
+  const box = (await map.boundingBox())!;
+  const view = page.viewportSize()!;
+  expect(box.width).toBe(view.width);
+  expect(Math.round(box.y + box.height)).toBe(view.height);
+
+  // Daylight: the picture is bright on average.
+  const shot = await map.screenshot();
+  const bright = await page.evaluate(async (data) => {
+    const bytes = Uint8Array.from(atob(data), (c) => c.charCodeAt(0));
+    const image = await createImageBitmap(new Blob([bytes], { type: "image/png" }));
+    const ctx = new OffscreenCanvas(image.width, image.height).getContext("2d")!;
+    ctx.drawImage(image, 0, 0);
+    const { data: px } = ctx.getImageData(0, 0, image.width, image.height);
+    let sum = 0;
+    for (let i = 0; i < px.length; i += 4) sum += (px[i]! + px[i + 1]! + px[i + 2]!) / 3;
+    return sum / (px.length / 4);
+  }, shot.toString("base64"));
+  expect(bright).toBeGreaterThan(110);
+
+  const zoomOut = page.getByRole("button", { name: "Zoom out" });
+  await page.getByRole("button", { name: "Zoom in" }).click();
+  await expect(zoomOut).toBeEnabled();
+  await page.getByRole("button", { name: "Whole bay" }).click();
+
+  const models = urls.filter((u) => u.endsWith(".glb")).map((u) => u.slice(u.lastIndexOf("/") + 1));
+  expect(models.filter((m) => !/^(bay\.|al-|sf-)/.test(m))).toEqual([]);
+  expect(urls.filter((u) => new URL(u).origin !== new URL(page.url()).origin && !u.startsWith("blob:"))).toEqual([]);
+  expect(problems).toEqual([]);
+});
+
+test("the map page says so when the map can't load", async ({ page }) => {
+  await page.route("**/*.glb", (route) => route.abort());
+  await page.goto("/map/sf");
+  await expect(page.locator("#bay-status")).toHaveText("The 3D map didn’t load. Reload the page to try again.");
+  await expect(page.getByRole("button", { name: "Whole bay" })).toBeHidden();
+});

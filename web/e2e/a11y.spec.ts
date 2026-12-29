@@ -13,7 +13,7 @@ import {
 } from "./support/geo";
 import { COMMUTE_PREFS } from "./support/mock-data";
 
-const PAGES = ["/privacy", "/terms", "/licenses", "/support", "/apps", "/no-such-page"];
+const PAGES = ["/privacy", "/terms", "/licenses", "/support", "/apps", "/map/sf", "/no-such-page"];
 
 async function seriousViolations(page: Page) {
   // axe schedules its work with timers; let a paused fake clock run.
@@ -251,7 +251,7 @@ for (const path of PAGES) {
     await page.goto(path);
     expect(await seriousViolations(page)).toEqual([]);
     // The published pages carry no draft note and no bracketed placeholders.
-    if (path !== "/no-such-page") await expect(page.locator(".page")).not.toContainText(/draft|\[[A-Z]+:|UNVERIFIED:/i);
+    if (path !== "/no-such-page") await expect(page.locator("#main")).not.toContainText(/draft|\[[A-Z]+:|UNVERIFIED:/i);
   });
 }
 

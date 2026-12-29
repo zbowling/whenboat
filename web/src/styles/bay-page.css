@@ -1,0 +1,40 @@
+/* The 3D Bay's own page (src/pages/map/sf.astro): the map fills the window below the header. */
+body:has(.bay-page) {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  overflow: hidden;
+}
+
+body:has(.bay-page) .site-head {
+  max-width: none;
+  padding-bottom: 6px;
+}
+
+body:has(.bay-page) main {
+  position: relative;
+  flex: 1;
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+}
+
+.bay-page {
+  position: absolute;
+  inset: 0;
+}
+
+.bay-status {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: max-content;
+  max-width: calc(100% - 32px);
+  margin: 0;
+  padding: 10px 18px;
+  border-radius: 16px;
+  background: var(--bg);
+  color: var(--ink);
+  transform: translate(-50%, -50%);
+}
