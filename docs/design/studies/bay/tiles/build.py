@@ -113,7 +113,8 @@ def split(area, box, height, least=30):
     x0, y0, x1, y1 = box
     x, y = np.meshgrid(np.linspace(x0, x1, 9), np.linspace(y0, y1, 9))
     h = height(x.ravel(), y.ravel())
-    if x1 - x0 <= least or np.ptp(h) < .6 * f.TALL / f.SCALE:
+    # A cliff takes smaller ones.
+    if x1 - x0 <= least and (x1 - x0 <= .3 * least or np.ptp(h) < 12 * f.TALL / f.SCALE) or np.ptp(h) < .6 * f.TALL / f.SCALE:
         yield area
         return
     xm, ym = (x0 + x1) / 2, (y0 + y1) / 2
