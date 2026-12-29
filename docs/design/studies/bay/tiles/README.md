@@ -43,6 +43,7 @@ python3 docs/design/studies/bay/tiles/split.py web/brand/bay/bay.glb WORK/out we
 | `yerba.py` | Yerba Buena's woods and yards, and the ramps to the Bay Bridge |
 | `containers.py` | The stacks of containers in the port, from the scan |
 | `cranes.py` | The container cranes on the quays, at the places in `CRANES` of `frame.py` |
+| `portals.py` | The parts of the Posey and Webster Street tubes' entrances, which five files in `landmarks/` place |
 | `simple.py` | Round tanks, silos and open canopies, which are not buildings with windows |
 | `buildings.py` | One building: its outline straightened, its roof flat, stepped or pitched, its paint. Homes become rectangles in line with their street |
 | `streets.py` | Joins the mapped pieces of each street, straightens them and gives them one width |

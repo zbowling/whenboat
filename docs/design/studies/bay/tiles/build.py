@@ -847,18 +847,19 @@ def tile(world, high, cache, out, area, i, j):
         n = np.array([-d[1], d[0]]) / (np.hypot(*d) or 1) * half
         v = np.array([a - n, b - n, b + n, a - n, b + n, a + n])
         near_.tri(np.column_stack([v, height(*v.T) + .25 * k]), color)
-    sh.prepare(land)
+    painted = land.difference(holes)
+    sh.prepare(painted)
     for line in near(world.crossings):
         if 5 < line.length < 40 and square.contains(line.centroid):
             for t in np.arange(1, line.length - .8, 1.3):
                 a, b = (np.array(line.interpolate(v).coords[0]) for v in (t, min(line.length, t + .6)))
-                if land.contains(sh.Point(a)):
+                if painted.contains(sh.LineString([a, b])):
                     bar(a, b, 1.5, WHITE)
     for line, _, kind, oneway in roads:
         if kind in ("primary", "secondary", "tertiary", "residential"):
             for t in np.arange(8, line.length - 8, 9):
                 a, b = (np.array(line.interpolate(v).coords[0]) for v in (t, t + 3.5))
-                if land.contains(sh.Point(a)):
+                if painted.contains(sh.LineString([a, b])):
                     bar(a, b, .15, WHITE if oneway else YELLOW)
     for q, color in world.air.near(square):
         q = q[[0, 1, 2, 0, 2, 3]]

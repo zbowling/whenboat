@@ -230,7 +230,8 @@ def build(world, grid, box, found, roads, land, lots, height, trees, seed):
         kinds[kind] = kinds.get(kind, 0) + 1
         for x, y, w, d, h, foot, turn in fronts.dress(here.mesh, here.put, b, kind, grid, level, over, facing, told.shops(b)):
             here.put("unit", x, y, foot, turn, (w, h, d))
-    clear = land.difference(all_built.buffer(1))
+    # Nothing stands or is painted over a landmark's own ground.
+    clear = land.difference(all_built.buffer(1)).difference(sh.union_all([m.hole.buffer(1) for m in world.marks if m.hole]))
     sh.prepare(clear)
     spaces = [q for lot in lots for q in stalls(cell_of, lot, clear, height)]
     main = [r for r in roads if r[1] > 5 and not r[2].startswith("motorway")]
