@@ -169,6 +169,13 @@ def main(model, folder, out):
             for x, y, turn in frame.SHIPS:
                 away = (plan - (x, y)) @ [[math.cos(turn), -math.sin(turn)], [math.sin(turn), math.cos(turn)]]
                 raised &= ~(abs(away) < frame.SHIP).all((1, 2))
+            for x, y, turn, *half in frame.ANEW:
+                away = (plan - (x, y)) @ [[math.cos(turn), -math.sin(turn)], [math.sin(turn), math.cos(turn)]]
+                gone = (abs(away) < half).all((1, 2)) & (tri[..., 1].max(1) > .001)
+                for n, t in enumerate(tiles):
+                    if max(abs(t["at"][0] - x), abs(-t["at"][1] - y)) < frame.SIDE / 2:
+                        owner[gone] = n
+                raised &= ~gone
             # The tile around an old dock takes it away.
             thing, low, high = found[number]
             middle = (low + high)[thing] / 2

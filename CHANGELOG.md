@@ -20,6 +20,10 @@ shipped alongside.
   into the water. The Corsair at Alameda Point and the Skyhawk at Encinal High
   stand on their columns. The Salesforce Transit Center has its roof park and
   its bus ramp's cable bridge, and the Del Monte Warehouse in Alameda is back.
+- On the web's 3D map, Saint Mary's Cathedral, the Palace of Fine Arts,
+  Berkeley's Greek Theatre and the Hunters Point crane have their own shapes,
+  the ports' cranes stand at their berths, and tanks and solar canopies no
+  longer look like buildings.
 - The web's 3D map has the homes built since 2021 at Alameda Landing, with
   the promenade beside Bohol Circle, and newer buildings in Oakland and at
   Harbor Bay. Small homes under tall trees keep their own height.

@@ -338,6 +338,8 @@ MARINAS = [(-.1470, -.2531, -.1403, -.2425), (-.1512, -.2490, -.1478, -.2443)]
 # Ships of models.py at a generated pier, by their middle and heading. They stay.
 SHIPS = [(-.13873, -.25129, 1.628)]
 SHIP = .0032, .0006  # half the length and width of the space around a ship
+# Models of models.py that a landmark draws anew: the middle, heading, and half the length and width.
+ANEW = [(-.0274, -.5254, .62, .0048, .0013)]
 
 # The Bay Bridge of models.py hangs over the shore from the first of these on. The highway on the hill gives
 # way to bridge.py's model BLOCK metres past SHORE, at the height BLOCK_TOP. The map's old approach starts at OLD.
