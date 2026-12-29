@@ -177,6 +177,12 @@ def under_trees(outline, h, mask, at, grid, told):
     """
     top = float(np.percentile(h[mask], 95))
     narrow = 4 * outline.area / outline.length
+    red, green, blue = np.median(grid.color(at[0][mask], at[1][mask]), 0)
+    if top > 14 and outline.area < 2000 and 2 * green - red - blue > .05 and red + green + blue < 1.05:
+        # Leaves all over it, which some mapped heights were measured from too.
+        low = h[mask & (h > 2.3) & (h < 10)]
+        roof = float(np.median(low)) if len(low) > .15 * mask.sum() else 5.
+        return np.where(h > roof + 2.5, roof, h)
     if top < 11 or outline.area > 700 or top < 1.15 * narrow or (told or 0) > .6 * top:
         return h
     x, y = at

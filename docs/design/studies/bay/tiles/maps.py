@@ -1,7 +1,7 @@
 """Downloads the maps: OpenStreetMap by county for roads, piers, parks and marshes, and each area's outlines and shores from Overture.
 Usage: maps.py DATA [area ...]
 
-osm-AREA.json has the roads, raised tracks, piers, parks and marshes, houses-AREA.json the buildings, and places-AREA.json the shops,
+osm-AREA.json has the roads, railways, piers, parks and marshes, houses-AREA.json the buildings, and places-AREA.json the shops,
 parking areas and signals, each with its tags."""
 import json, sys, time
 from concurrent.futures import ThreadPoolExecutor
@@ -49,8 +49,13 @@ def viaduct(t):
     return t.get("railway") == "subway" and t.get("bridge", "no") != "no"
 
 
+def rail(t):
+    """A railway line on the ground, without the tracks of a yard."""
+    return t.get("railway") == "rail" and "service" not in t and t.get("bridge", "no") == t.get("tunnel", "no") == "no"
+
+
 def wanted(t):
-    return viaduct(t) or "highway" in t or "aeroway" in t or "building" in t or "leisure" in t or t.get("man_made") in ("pier", "breakwater") or t.get("landuse") in GREEN + WORKS or t.get("industrial") == "port"
+    return viaduct(t) or rail(t) or "highway" in t or "aeroway" in t or "building" in t or "leisure" in t or t.get("man_made") in ("pier", "breakwater") or t.get("landuse") in GREEN + WORKS or t.get("industrial") == "port"
 
 
 def ways(path):
