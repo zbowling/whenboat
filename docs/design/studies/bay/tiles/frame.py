@@ -30,7 +30,8 @@ INSIDE = [(-122.4950, 37.8200), (-122.3500, 37.8200), (-122.3500, 37.7081), (-12
           (-122.4430, 37.7661), (-122.4437, 37.7670), (-122.4435, 37.7685), (-122.4433, 37.7705), (-122.4420, 37.7706),
           (-122.4426, 37.7735), (-122.4437, 37.7790), (-122.4447, 37.7837), (-122.4456, 37.7885), (-122.4465, 37.7921),
           (-122.4745, 37.7868), (-122.4847, 37.7874), (-122.4845, 37.7890), (-122.4876, 37.7893), (-122.4950, 37.7893)]
-# Berkeley's and Richmond's end where the bridge to San Rafael lands, at the highways into Oakland, Richmond and San Pablo, and at the parks along the ridge.
+# Berkeley's and Richmond's end where the bridge to San Rafael lands, at the highways into Oakland, Richmond and San Pablo,
+# and at the parks along the ridge.
 EAST = [(-122.4500, 37.9282), (-122.4051, 37.9282), (-122.4051, 37.9325), (-122.4013, 37.9320), (-122.3954, 37.9326),
         (-122.3919, 37.9314), (-122.3874, 37.9294), (-122.3839, 37.9285), (-122.3806, 37.9274), (-122.3715, 37.9272), (-122.3654, 37.9265),
         (-122.3628, 37.9254), (-122.3599, 37.9234), (-122.3562, 37.9221), (-122.3537, 37.9218), (-122.3422, 37.9216), (-122.3355, 37.9211),
@@ -46,6 +47,17 @@ EAST = [(-122.4500, 37.9282), (-122.4051, 37.9282), (-122.4051, 37.9325), (-122.
         (-122.2222, 37.8530), (-122.2259, 37.8487), (-122.2305, 37.8489), (-122.2349, 37.8488), (-122.2381, 37.8498), (-122.2415, 37.8495),
         (-122.2468, 37.8467), (-122.2487, 37.8456), (-122.2543, 37.8435), (-122.2582, 37.8425), (-122.2627, 37.8408), (-122.2657, 37.8354),
         (-122.2681, 37.8261), (-122.4500, 37.8261)]
+# Marin's end beside the Golden Gate Bridge, at the highways to San Rafael and where the bridge to Richmond starts.
+NORTH = [(-122.4783, 37.8226), (-122.4786, 37.8285), (-122.4789, 37.8305), (-122.4791, 37.8314), (-122.4798, 37.8323),
+         (-122.4803, 37.8328), (-122.4812, 37.8334), (-122.4829, 37.8335), (-122.4866, 37.8386), (-122.4859, 37.8418),
+         (-122.4868, 37.8468), (-122.4930, 37.8536), (-122.4985, 37.8574), (-122.5048, 37.8618), (-122.5070, 37.8651),
+         (-122.5072, 37.8713), (-122.5082, 37.8738), (-122.5141, 37.8781), (-122.5165, 37.8810), (-122.5168, 37.8874),
+         (-122.5164, 37.8960), (-122.5158, 37.9029), (-122.5153, 37.9057), (-122.5133, 37.9106), (-122.5119, 37.9146),
+         (-122.5113, 37.9180), (-122.5119, 37.9209), (-122.5148, 37.9265), (-122.5155, 37.9286), (-122.5167, 37.9355),
+         (-122.5167, 37.9377), (-122.5158, 37.9411), (-122.5146, 37.9453), (-122.5117, 37.9502), (-122.5086, 37.9534),
+         (-122.5092, 37.9585), (-122.5103, 37.9620), (-122.5082, 37.9616), (-122.5051, 37.9595), (-122.5001, 37.9550),
+         (-122.4963, 37.9514), (-122.4908, 37.9462), (-122.4881, 37.9449), (-122.4836, 37.9448), (-122.4797, 37.9436),
+         (-122.4797, 37.9330), (-122.4100, 37.9330), (-122.4100, 37.8226)]
 # Each area: the tiles from its south-west to its north-east corner, and the laser scans that cover it, with an
 # `older` one for their holes. `land` holds a place
 # on each piece of land to build, on the table, or it is the largest. `shore` is how many tiles inland it reaches, and
@@ -60,6 +72,8 @@ AREAS = {
     "by": dict(box=(2, -9, 16, 1), older="ARRA-CA_SanFranCoast_2010", scans=["CA_AlamedaCo_2_2021", "CA_AlamedaCo_3_2021"], within=EAST,
                land=[(.2, -.05), (.0674, .0184)]),
     "ri": dict(box=(-9, 1, 13, 10), scans=["CA_AlamedaCo_3_2021", "USGS_LPC_CA_NoCAL_Wildfires_B5b_2018"], within=EAST),
+    "mn": dict(box=(-21, -11, -8, 12), scans=["USGS_LPC_CA_NoCal_Wildfires_B5b_QL1_2018"], within=NORTH,
+               land=[(-.392, .0), (-.29, -.03), (-.20, -.085), (-.3294, -.102), (-.3855, .179), (-.335, .163)]),
 }
 # Land that is level, whatever heaps of earth stood on it the day it was scanned, on the table: west, south, east, north.
 # Treasure Island, Alameda Point's old airfield, and the airport's south field inside its dike.
@@ -291,8 +305,9 @@ KEEP = [
     # Larkspur: the space frame, the floats, the parking lot and the marsh beside it
     [(-.3942, .1644), (-.3922, .1633), (-.3887, .1632), (-.3839, .1642), (-.3854, .1665), (-.3859, .1678), (-.3856, .1689),
      (-.3866, .1709), (-.3896, .1727), (-.3906, .1729), (-.3915, .1718), (-.3933, .1716), (-.3942, .1689)],
-    (-.3139, -.1053, -.3100, -.1037),  # Sausalito
-    (-.2592, -.0550, -.2563, -.0518),  # Tiburon
+    (-.3139, -.1053, -.3100, -.1037), (-.3150, -.1045, -.3139, -.10385),  # Sausalito's landing, and its walkway from the street
+    # Tiburon
+    [(-.2592, -.0550), (-.2563, -.0550), (-.2563, -.0528), (-.25675, -.0528), (-.25675, -.0518), (-.2592, -.0518)],
     (-.2094, -.0680, -.2069, -.0648),  # Angel Island's Ayala Cove
     (-.0674, -.7031, -.0657, -.6986),  # South San Francisco's Oyster Point
     (.1960, .6518, .1989, .6533), (.2111, .6478, .2138, .6498),  # Mare Island and Vallejo
@@ -337,7 +352,7 @@ CROSSINGS = {
 }
 # OpenStreetMap numbers its outlines in order. Those from this number on were drawn after an area's scan, so where the scan has bare
 # ground, the building is new. Its height is mapped, or comes from its kind and size.
-DRAWN = dict(sf=1130e6, ti=1130e6, al=930e6, ok=930e6, bf=930e6, by=930e6, ri=590e6)
+DRAWN = dict(sf=1130e6, ti=1130e6, al=930e6, ok=930e6, bf=930e6, by=930e6, ri=590e6, mn=590e6)
 # Heights from the floors seen in the aerial photos of 2026, for new buildings mapped without one: west, south, east and north in real
 # metres, and the height. The first that holds the building counts.
 NEW = [

@@ -1,7 +1,7 @@
 # The Bay from laser scans
 
 San Francisco from the Presidio to Candlestick Point, Treasure Island, Yerba Buena, Alameda, the west of Oakland, its airport, San Leandro's
-shore and Emeryville and Berkeley to Richmond on the web's 3D map are built from public data, as tiles 720 m on a side. Each has a far model, with low blocks as single masses, and a near one with every building,
+shore, Emeryville and Berkeley to Richmond, and Marin from Sausalito to Larkspur with Angel Island on the web's 3D map are built from public data, as tiles 720 m on a side. Each has a far model, with low blocks as single masses, and a near one with every building,
 roof, street and tree. Four close models, a quarter tile each, add what shows from the street. The apps draw `bay.glb` alone.
 
 ## Where the shapes come from
@@ -61,7 +61,8 @@ python3 docs/design/studies/bay/tiles/split.py web/brand/bay/bay.glb WORK/out we
 ## Landmarks stay
 
 `KEEP` in `frame.py` lists the ground of the models built by hand: the Ferry Building and its gates,
-Salesforce Tower, the Transamerica Pyramid, Oracle Park, Chase Center and Alameda's terminals. No tile
+Salesforce Tower, the Transamerica Pyramid, Oracle Park, Chase Center, the road of the Golden Gate Bridge onto the bluff,
+and the terminals in Alameda and Marin. No tile
 builds there, so each shape holds the model and no more: the streets around it come from the tiles. To replace a generated building with a better one, add its ground to `KEEP` and build
 the model in [models.py](../../../../guides/building-models.md).
 
@@ -75,8 +76,9 @@ Oakland's tiles reach about three tiles in from the water. South of them the til
 `frame.py`), so that no street of homes is cut in two. Where land goes on without tiles, the ground eases to the
 height `bay.glb` has there over 350 m. `make.py` writes these sides to `inland.wkt`.
 
-Some areas end at an outline drawn in degrees (`INSIDE` and `EAST` in `frame.py`) along highways and parks. Berkeley's and Richmond's follows I-580,
-the ridge and Highway 24. Richmond's scan is from 2018 and thinner than the others.
+Some areas end at an outline drawn in degrees (`INSIDE`, `EAST` and `NORTH` in `frame.py`) along highways and parks. Berkeley's and Richmond's follows I-580,
+the ridge and Highway 24. Marin's follows Highway 101 and I-580. Richmond's
+and Marin's scans are from 2018, and Richmond's is thinner than the others.
 
 In a place in `KEEP`, the ground is still `bay.glb`'s, and `tint` in `build.py` lays the streets, lots, parks and colors of the land around over it.
 After a change, look at every place in `KEEP`: a model missing from the list disappears under the tiles.
