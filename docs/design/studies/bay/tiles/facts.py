@@ -7,7 +7,8 @@ import frame as f
 
 EXTRACTS = "https://download.openstreetmap.fr/extracts/north-america/us-west/california/"
 COUNTIES = dict(ti=["san_francisco"], sf=["san_francisco"], al=["alameda"], ok=["alameda"], bf=["alameda"],
-                by=["alameda", "contra_costa"], ri=["alameda", "contra_costa"])
+                by=["alameda", "contra_costa"], ri=["alameda", "contra_costa"],
+                mn=["marin"])
 PLACES = "shop", "amenity", "office", "tourism", "leisure", "craft", "healthcare"
 
 
