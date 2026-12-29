@@ -6,15 +6,17 @@ import frame as f
 
 
 class Model:
-    def __init__(self, mesh, x, y, foot, turn):
-        self.mesh, self.x, self.y, self.foot = mesh, x, y, foot
+    def __init__(self, mesh, x, y, foot, turn, ground=None):
+        """`ground`, for a thing that follows the land, is the table's height of the ground at a place."""
+        self.mesh, self.x, self.y, self.foot, self.ground = mesh, x, y, foot, ground
         self.cos, self.sin = math.cos(math.radians(turn)), math.sin(math.radians(turn))
 
     def face(self, points, color):
         """A flat face, its corners counterclockwise as seen from outside."""
         p = np.asarray(points, "f8")
         x, y = self.x + p[:, 0] * self.cos - p[:, 1] * self.sin, self.y + p[:, 0] * self.sin + p[:, 1] * self.cos
-        q = np.column_stack([x, y, self.foot + p[:, 2] * f.TALL / f.SCALE])
+        foot = self.ground(x, y) if self.ground else self.foot
+        q = np.column_stack([x, y, foot + p[:, 2] * f.TALL / f.SCALE])
         self.mesh.tri(np.concatenate([[q[0], q[i], q[i + 1]] for i in range(1, len(q) - 1)]), color)
 
     def loft(self, low, high, color):

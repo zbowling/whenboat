@@ -1,5 +1,5 @@
 """Builds one tile, near and far. Usage: build.py DATA CACHE OUT area i j"""
-import json, math, sys
+import json, math, re, sys
 from pathlib import Path
 import duckdb, numpy as np, shapely as sh
 from rasterio.features import rasterize, shapes
@@ -18,6 +18,8 @@ WHITE, YELLOW = "f2f2ee", "e8c95c"
 DOCK, BANK = "c9cbc4", "b9b4a6"
 WIDE = dict(motorway=15, trunk=15, primary=15, secondary=13, tertiary=11, residential=9.5, unclassified=8.5, living_street=6,
             service=4, motorway_link=6, trunk_link=6, primary_link=6, secondary_link=6, busway=7)
+FAST = re.compile("(motorway|trunk)(_link)?")
+OVER = "tertiary", "residential", "unclassified", "living_street", "service", "tertiary_link", "footway", "cycleway", "path"
 SEA = "class in ('ocean', 'bay', 'river', 'dock')"
 LAKES = "class in ('lagoon', 'lake', 'pond', 'basin', 'reservoir', 'water')"
 LAKE = 700  # square metres
@@ -28,10 +30,46 @@ TREES = ["6fa05f", "5d9157", "82ad66", "4f8453"]
 class Grid:
     """A tile's laser scan and photo, read at any place in real metres."""
 
-    def __init__(self, path, box):
+    def __init__(self, path, box, under=(), roofs=()):
         self.x, self.y = box[:2]
         self.data = dict(np.load(path))
+        self.clear(under)
+        self.uncover(roofs)
         self.level()
+
+    def window(self, area):
+        """The ground over an area's box, and where its cells are."""
+        x0, y0, x1, y1 = area.bounds
+        i0, j0 = (max(0, int((v - low) / f.CELL)) for v, low in ((y0, self.y), (x0, self.x)))
+        i1, j1 = (max(0, math.ceil((v - low) / f.CELL)) for v, low in ((y1, self.y), (x1, self.x)))
+        part = self.data["ground"][i0:i1, j0:j1]
+        return part, *np.meshgrid(self.x + (np.arange(part.shape[1]) + j0 + .5) * f.CELL, self.y + (np.arange(part.shape[0]) + i0 + .5) * f.CELL)
+
+    def uncover(self, roofs):
+        """Some scans have the wide roof of a warehouse as the ground."""
+        for q in roofs:
+            part, x, y = self.window(q.buffer(14))
+            if not part.size:
+                continue
+            inside, beside = sh.contains_xy(q.buffer(4), x, y), sh.contains_xy(q.buffer(14), x, y)
+            beside &= ~inside
+            middle = sh.contains_xy(q.buffer(-3), x, y)
+            if beside.any() and middle.any() and np.median(part[middle]) > np.percentile(part[beside], 75) + 2.5:
+                there = part[tuple(nd.distance_transform_edt(~beside, return_distances=False, return_indices=True))]
+                part[inside] = np.minimum(part, nd.gaussian_filter(there, 12))[inside]
+
+    def clear(self, under):
+        """Carries a highway's ground on below the bridges over it, where the scan has the banks of the streets instead."""
+        for zone, road in under:
+            part, x, y = self.window(zone.buffer(25))
+            if not part.size:
+                continue
+            inside = sh.contains_xy(zone, x, y)
+            known = sh.contains_xy(road, x, y) & ~inside
+            if not inside.any() or not known.any():
+                continue
+            there = part[tuple(nd.distance_transform_edt(~known, return_distances=False, return_indices=True))]
+            part[inside] = np.minimum(part, nd.gaussian_filter(there, 6))[inside]
 
     def level(self):
         """The ground without the banks and ramps on it, which are less than 100 m wide."""
@@ -69,7 +107,7 @@ class Region:
     """All of an area's tiles together, for highways that cross them."""
 
     def __init__(self, cache, area, layers=("ground", "deck")):
-        self.area, self.cache, self.grids, self.layers = area, cache, {}, layers
+        self.area, self.cache, self.grids, self.layers, self.under = area, cache, {}, layers, ()
 
     def pick(self, x, y, read):
         out = np.full(len(x), np.nan)
@@ -83,6 +121,7 @@ class Region:
                     g = Grid.__new__(Grid)
                     g.x, g.y = f.bounds(i, j, f.EDGE)[:2]
                     g.data = {k: data[k] for k in self.layers}
+                    g.clear(self.under)
                     g.level()
                     self.grids[i, j] = g
                 here = (tiles == (i, j)).all(1)
@@ -306,9 +345,14 @@ class Area:
         sites = sh.union_all([k.site for k in self.marks])
         self.homes = [h for h in self.homes if h[0].intersection(sites).area < .4 * h[0].area]
         self.home_tree = sh.STRtree([q for q, _ in self.homes])
-        self.roads, self.high, self.crossings, self.parks, self.piers, self.spans, self.port, self.works, self.trails = [], [], [], [], [], [], [], [], []
+        self.roads, self.high, self.crossings, self.parks, self.piers, self.spans, self.port, self.works, self.trails, self.docks = [], [], [], [], [], [], [], [], [], []
         self.fields, ends = [], []
+        marinas = sh.union_all([sh.box(*(v * f.SCALE for v in q)) for q in f.MARINAS])
         self.air = airport.Field(elements)
+        fast = [x for x in elements if FAST.fullmatch(x["tags"].get("highway", "")) and x["tags"].get("bridge", "no") == "no" and len(x.get("geometry", ())) > 1]
+        below = [sh.LineString(np.stack(f.table(*np.array([[g["lon"], g["lat"]] for g in x["geometry"]]).T), 1)) for x in fast]
+        paved = [q.buffer(number(x["tags"].get("lanes"), 2) * 1.9 + 4, cap_style="flat") for q, x in zip(below, fast)]
+        below, self.under = sh.STRtree(below), []
         for x in elements:
             t = x["tags"]
             if "building" in t or "building:part" in t or len(x.get("geometry", ())) < 2:
@@ -325,6 +369,9 @@ class Area:
                 if closed:
                     yard = t.get("industrial") == "port" or t["landuse"] != "industrial"
                     (self.port if yard else self.works).append(sh.make_valid(sh.Polygon(p)))
+            elif t.get("man_made") == "pier" and (not closed or t.get("floating") == "yes") and marinas.covers(line.centroid):
+                long = closed or "name" in t
+                self.docks.append((sh.make_valid(sh.Polygon(p)) if closed else line.buffer(1.5 if long else .8, cap_style="flat"), long))
             elif t.get("man_made") in ("pier", "breakwater"):
                 self.piers.append(sh.make_valid(sh.Polygon(p)) if closed else line.buffer(1.2, cap_style="flat"))
             elif not line.intersects(self.near):
@@ -336,6 +383,10 @@ class Area:
                 continue
             elif kind == "busway" and number(t.get("layer"), 0) > 0 and t.get("bridge", "no") == "no":
                 continue  # inside a station
+            elif kind and t.get("bridge", "no") != "no" and len(under := below.query(line, "crosses")) and (raised(t) or kind in OVER):
+                self.high.append((t, p))
+                road = sh.union_all([paved[k] for k in under])
+                self.under.append((road.intersection(line.buffer(number(t.get("lanes"), 2) * 1.9 + 9)), road))
             elif kind and raised(t):
                 self.high.append((t, p))
             elif kind in WIDE:
@@ -449,7 +500,8 @@ def tile(world, high, cache, out, area, i, j):
     square = sh.box(*box)
     hill = square.intersects(yerba.HILL)
     wide = square.buffer(40, join_style="mitre")
-    grid = Grid(Path(cache) / f"{area}-{i}-{j}.npz", f.bounds(i, j, f.EDGE))
+    grid = Grid(Path(cache) / f"{area}-{i}-{j}.npz", f.bounds(i, j, f.EDGE), world.under,
+                [q for q, _ in (world.homes[n] for n in world.home_tree.query(wide)) if q.area > 1500])
 
     def near(items):
         return [r for r in items if (r[0] if isinstance(r, tuple) else r).intersects(wide)]
@@ -461,6 +513,9 @@ def tile(world, high, cache, out, area, i, j):
     # Marinas' floats are narrow. The map has its own, with boats at them.
     piers = sh.union_all(near(world.piers)).intersection(here).difference(world.land).buffer(0)
     piers = sh.union_all([q for q in sh.get_parts(piers) if q.geom_type == "Polygon" and 2 * q.area > 4 * q.length])
+    # No strip of water between a sea wall and the land it was mapped a step away from.
+    seam = land.intersection(piers.buffer(8)).union(piers)
+    piers = piers.union(seam.buffer(2.5, join_style="mitre").buffer(-2.5, join_style="mitre").difference(land).difference(world.keep).intersection(here)).buffer(0)
 
     roads = near(world.roads)
     sand, tideline = beaches(world, grid, square)
@@ -508,14 +563,23 @@ def tile(world, high, cache, out, area, i, j):
     lots = [world.told.lots[n] for n in world.told.lot_tree.query(wide)]
     # Streets cross narrow water on a low slab.
     slab = sh.union_all([asphalt.intersection(world.lakes), *near(world.spans)]).difference(world.land).intersection(here).buffer(0)
+    # The map's own ground in a kept place gets the same streets, lots and colors as the land around it.
+    kept_ground = [(solid(q.intersection(square)), h) for q, h in f.lawns() if q.intersects(square)]
+    # Its shore gets a new wall too: the old one is in long pieces, and those that reach past the kept place are gone.
+    inland = sh.union_all([world.keep.boundary.buffer(.6), world.land.difference(world.keep).buffer(.5)])
+    kept_shores = [(sh.intersection(q.buffer(.2).buffer(-.1).boundary, square.buffer(-.3)).difference(inland).difference(
+        sh.union_all([o for o, _ in kept_ground if o is not q]).buffer(.5)), h) for q, h in kept_ground]
+    kept_kinds = ((STREET, asphalt), (LOT, sh.union_all(lots)), (PARK, sh.union_all(near(world.parks))))
     strips = world.air.runway.union(world.air.taxiway).intersection(wide)
     asphalt = asphalt.intersection(land).difference(strips)
     walk = sh.union_all([l.buffer(w / 2 + 3.6, quad_segs=3) for l, w, kind, _ in roads if w > 5 and not kind.startswith("motorway")])
     walk = walk.simplify(.3).intersection(land).difference(asphalt).difference(world.air.paved.intersection(wide))
-    lot = sh.union_all(lots).simplify(.5).intersection(land).difference(asphalt).difference(walk)
+    # A pier that the shore holds is paved too, but for its parks.
+    quays = sh.union_all(near(world.piers + world.twice)).intersection(wide).difference(sh.union_all(near(world.parks)))
+    lot = sh.union_all([*lots, quays]).simplify(.5).intersection(land).difference(asphalt).difference(walk)
     # A park still to be built over old pavement looks like the pavement.
     green = [q for q in near(world.parks) if q.area < 2e4 or not paved_over(grid, q.intersection(wide))]
-    park = sh.union_all(green).intersection(land).difference(asphalt).difference(walk).simplify(.5).difference(lot)
+    park = solid(sh.union_all(green).intersection(land).difference(asphalt).difference(walk).simplify(.5)).difference(solid(lot), grid_size=.01)
     rest = solid(sh.difference(solid(land, .001), sh.union_all([solid(q, .001) for q in (asphalt, walk, park, lot)], grid_size=.001), grid_size=.001), .001)
     # Yards are small and near houses. Open land has softer, larger shapes.
     yards = sh.union_all([world.homes[n][0].centroid.buffer(22, quad_segs=3) for n in world.home_tree.query(wide)])
@@ -523,7 +587,9 @@ def tile(world, high, cache, out, area, i, j):
     open_land = solid(sh.union_all([solid(park), solid(rest)], grid_size=.01).difference(yards))
     beach = solid(sand.intersection(open_land, grid_size=.01))
     park, rest = solid(park).difference(beach, grid_size=.01), solid(rest).difference(sh.union_all([solid(lawn), beach]), grid_size=.01)
-    ramps = high.ramps(wide)
+    # No ground lies under a road in a cutting, or over the floor of a landmark that brings its own.
+    holes = sh.union_all([q.hole for q in world.marks if q.hole])
+    ramps = high.ramps(wide).union(holes)
     paved = asphalt
     asphalt, walk, park, lot, lawn, beach, rest = (q.difference(ramps) for q in (asphalt, walk, park, lot, lawn, beach, rest))
     # A beach's path, the grass between it and the street, and the sand the waves reach.
@@ -567,6 +633,20 @@ def tile(world, high, cache, out, area, i, j):
         for q in split(shape, (x0 - .2, y0 - .2, x1 + .2, y1 + .2), height, least):
             m.flat(q, height, color)
 
+    def tint(m, rough):
+        for left, high_ in kept_ground:
+            for color, shape in kept_kinds:
+                m.flat(solid(sh.intersection(left, solid(shape), grid_size=.01)), high_ + .06 * k, color)
+                left = solid(sh.difference(left, solid(shape), grid_size=.01))
+            for color, shape in bare(left, rough):
+                m.flat(shape, high_ + .06 * k, color)
+
+        for edge, high_ in kept_shores:
+            for line in sh.get_parts(sh.line_merge(edge) if edge.geom_type.startswith("Multi") else edge):
+                if line.geom_type == "LineString" and line.length > 1:
+                    p = np.asarray(line.coords)
+                    m.fence(p, 0, np.full(len(p), high_), BANK)
+
     def shore(m, step=0):
         """The bank down to the water, and the piers with their decks."""
         edge = world.land.boundary.intersection(square.buffer(-.01)).difference(world.keep)
@@ -580,6 +660,12 @@ def tile(world, high, cache, out, area, i, j):
             q = q.simplify(max(step, .3))
             m.walls(q, f.FLAT - 1.2 * k, f.FLAT, BANK)
             m.flat(q, f.FLAT, DOCK)
+        # A marina's docks float. From afar only their long walkways show.
+        docks = sh.union_all([q for q, long in world.docks if long or not step])
+        for q in sh.get_parts(docks.intersection(square).difference(world.land).difference(piers)):
+            if q.geom_type == "Polygon" and q.area > 2:
+                m.walls(q, -.0001, .8 * k, BANK)
+                m.flat(q, .8 * k, DOCK)
         for q in sh.get_parts(slab):
             if q.geom_type == "Polygon" and q.area > 4:
                 m.walls(q, f.FLAT - 1.2 * k, f.FLAT, BANK)
@@ -590,9 +676,16 @@ def tile(world, high, cache, out, area, i, j):
 
     def under(m):
         """A sheet just below the ground, which shows through where two of its pieces don't quite meet."""
+        # Its pieces are up to 60 m wide, so over a cutting or a hollow it lies as low as the ground gets around there.
+        x, y = np.meshgrid(np.arange(box[0] - 10, box[2] + 11, 10), np.arange(box[1] - 10, box[3] + 11, 10))
+        low = nd.minimum_filter(height(x.ravel(), y.ravel()).reshape(x.shape), 11, mode="nearest")
+
+        def deep(x, y):
+            spot = [(np.asarray(y) - box[1]) / 10 + 1, (np.asarray(x) - box[0]) / 10 + 1]
+            return np.minimum(nd.map_coordinates(low, spot, order=1, mode="nearest"), height(x, y))
         steep = sh.box(*(v * f.SCALE for v in f.HILL)).intersects(square)
-        for q in split(land.simplify(1).intersection(square).difference(sand.buffer(1)), box, height, 20 if steep else 60):
-            m.flat(q, lambda x, y: height(x, y) - (8 if steep else 2) * k, ground.GRASS if steep else GROUND)
+        for q in split(land.simplify(1).intersection(square).difference(sand.buffer(1)).difference(holes), box, height, 20 if steep else 60):
+            m.flat(q, lambda x, y: deep(x, y) - (8 if steep else 2) * k, ground.GRASS if steep else GROUND)
         for q in split(sand.intersection(land).intersection(square), box, height, 10):
             m.flat(q, lambda x, y: height(x, y) - k, SAND)
 
@@ -604,7 +697,7 @@ def tile(world, high, cache, out, area, i, j):
             if line.length > 1:
                 p = sh.segmentize(line, 30)
                 p = np.asarray(p.coords)
-                m.fence(p, 0, height(*p.T) - 1.5 * k, GROUND)
+                m.fence(p, 0, height(*p.T) - .1 * k, GROUND)
 
     def coit(m):
         x, y = np.array(f.COIT) * f.SCALE
@@ -630,6 +723,7 @@ def tile(world, high, cache, out, area, i, j):
     under(near_)
     shore(near_)
     skirt(near_)
+    tint(near_, 1)
     if square.contains(tower.centroid):
         coit(near_)
 
@@ -687,15 +781,16 @@ def tile(world, high, cache, out, area, i, j):
 
     # From afar: low blocks as single masses, and each taller building by itself.
     far = Mesh()
-    lanes = sh.union_all([asphalt, lot]).simplify(1.5)
+    lanes = solid(sh.union_all([asphalt, lot]).simplify(1.5))
     far_land = land.difference(ramps)
-    for color, shape in ((STREET, lanes), (PARK, park.simplify(2).difference(lanes).difference(ramps)),
-                         (SAND, beach.simplify(2).difference(lanes)),
-                         *bare(far_land.difference(lanes).difference(sh.union_all([park.simplify(2), beach.simplify(2)])), 4)):
+    for color, shape in ((STREET, lanes), (PARK, minus(park.simplify(2), lanes, ramps)),
+                         (SAND, minus(beach.simplify(2), lanes)),
+                         *bare(minus(far_land, lanes, park.simplify(2), beach.simplify(2)), 4)):
         drape(far, shape, color, 20 if color == SAND else 60)
     under(far)
     shore(far, 3)
     skirt(far, 1)
+    tint(far, 4)
     if square.contains(tower.centroid):
         coit(far)
     for low, top in ((0, 9), (9, 14), (14, 24)):
@@ -703,7 +798,7 @@ def tile(world, high, cache, out, area, i, j):
         if not group:
             continue
         mass = sh.union_all([b["outline"].buffer(4, join_style="mitre") for b in group]).buffer(-4, join_style="mitre")
-        mass = mass.difference(paved).simplify(3)
+        mass = solid(sh.make_valid(mass)).difference(solid(sh.make_valid(paved))).simplify(3)
         tree = sh.STRtree([b["outline"].centroid for b in group])
         for q in sh.get_parts(mass):
             inside = tree.query(q, predicate="contains") if q.area > 150 else ()
@@ -778,8 +873,15 @@ def tile(world, high, cache, out, area, i, j):
     # What the tile replaces on the map: its land and piers, and the water beside them, less what stays.
     # Narrow channels go with the land around them, and so does the old approach to the bridge.
     old = sh.LineString(np.array([f.OLD, f.BRIDGE[0]]) * f.SCALE).buffer((f.BRIDGE_HALF + .0004) * f.SCALE, cap_style="flat")
-    cut = square.difference(world.keep).intersection(
-        sh.union_all([world.land.union(piers).buffer(110 if hill else 60).buffer(-35).simplify(1), world.lakes, old, tideline.buffer(200),
+    # A square beside it with next to no land has no tile, so a strip of the old shore there goes with this one.
+    west, south, east, north = f.AREAS[area]["box"]
+    dry = sh.union_all([world.whole, world.beyond, *world.piers])
+    wide = sh.union_all([square] + [q for q in (sh.box(*f.bounds(m, n)) for m in range(max(west, i - 1), min(east, i + 2))
+                                                for n in range(max(south, j - 1), min(north, j + 2)))
+                                    if dry.intersection(q).area < 200])
+    before = affinity.scale(f.shown(*(v / f.SCALE for v in wide.bounds)), f.SCALE, f.SCALE, origin=(0, 0)).buffer(2)
+    cut = wide.difference(world.keep).intersection(
+        sh.union_all([before, world.land.union(piers).buffer(110 if hill else 60).buffer(-35).simplify(1), world.lakes, old, tideline.buffer(200),
                       sh.box(*(v * f.SCALE for v in f.OLD_SHORE))]))
     rings = [[[round(v / f.SCALE, 6) for v in p] for p in r.coords] for q in sh.get_parts(cut) if q.geom_type == "Polygon"
              for r in (q.exterior, *q.interiors)]
@@ -798,6 +900,7 @@ if __name__ == "__main__":
     f.INLAND.append(wkt.loads((Path(data) / "inland.wkt").read_text()))
     sh.prepare(f.INLAND)
     world = Area(data, area, region)
+    region.under, region.grids = world.under, {}
     high = Highways(world.high, region)
     for spot in sys.argv[5:]:
         tile(world, high, cache, out, area, *map(int, spot.split(",")))

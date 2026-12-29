@@ -1,7 +1,7 @@
 # The Bay from laser scans
 
-San Francisco from the Marina to Bernal Heights, Treasure Island, Yerba Buena, Alameda, the west of Oakland, its airport and San Leandro's
-shore on the web's 3D map are built from public data, as tiles 720 m on a side. Each has a far model, with low blocks as single masses, and a near one with every building,
+San Francisco from the Marina to Bernal Heights, Treasure Island, Yerba Buena, Alameda, the west of Oakland, its airport, San Leandro's
+shore and Emeryville and Berkeley to Richmond on the web's 3D map are built from public data, as tiles 720 m on a side. Each has a far model, with low blocks as single masses, and a near one with every building,
 roof, street and tree. Four close models, a quarter tile each, add what shows from the street. The apps draw `bay.glb` alone.
 
 ## Where the shapes come from
@@ -74,6 +74,15 @@ heaps of earth stood on the day of the scan.
 Oakland's tiles reach about three tiles in from the water. South of them the tiles end at a highway (`highway` in
 `frame.py`), so that no street of homes is cut in two. Where land goes on without tiles, the ground eases to the
 height `bay.glb` has there over 350 m. `make.py` writes these sides to `inland.wkt`.
+
+Some areas end at an outline drawn in degrees (`INSIDE` and `EAST` in `frame.py`) along highways and parks. Berkeley's and Richmond's follows I-580,
+the ridge and Highway 24. Richmond's scan is from 2018 and thinner than the others.
+
+In a place in `KEEP`, the ground is still `bay.glb`'s, and `tint` in `build.py` lays the streets, lots, parks and colors of the land around over it.
+After a change, look at every place in `KEEP`: a model missing from the list disappears under the tiles.
+
+A mapped pier that `bay.glb` already draws is left out, and a pier that the shore holds is paved. In a place in `MARINAS`, tiles draw each mapped
+dock and `split.py` takes the old ones away.
 
 Level ground lies about 4 m over the water (`FLAT`), and a web test keeps the shores that low. Only within 70 m of a place in `KEEP`
 does it rise to the height `bay.glb` has.

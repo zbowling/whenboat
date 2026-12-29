@@ -28,6 +28,22 @@ INSIDE = [(-122.4500, 37.8150), (-122.3600, 37.8150), (-122.3600, 37.7472), (-12
           (-122.4447, 37.7626), (-122.4430, 37.7636), (-122.4427, 37.7653), (-122.4430, 37.7661), (-122.4437, 37.7670), (-122.4435, 37.7685),
           (-122.4433, 37.7705), (-122.4420, 37.7706), (-122.4426, 37.7735), (-122.4437, 37.7790), (-122.4447, 37.7837), (-122.4456, 37.7885),
           (-122.4465, 37.7928), (-122.4469, 37.7956), (-122.4478, 37.8014), (-122.4483, 37.8047)]
+# Berkeley's and Richmond's end where the bridge to San Rafael lands, at the highways into Oakland, Richmond and San Pablo, and at the parks along the ridge.
+EAST = [(-122.4500, 37.9282), (-122.4051, 37.9282), (-122.4051, 37.9325), (-122.4013, 37.9320), (-122.3954, 37.9326),
+        (-122.3919, 37.9314), (-122.3874, 37.9294), (-122.3839, 37.9285), (-122.3806, 37.9274), (-122.3715, 37.9272), (-122.3654, 37.9265),
+        (-122.3628, 37.9254), (-122.3599, 37.9234), (-122.3562, 37.9221), (-122.3537, 37.9218), (-122.3422, 37.9216), (-122.3355, 37.9211),
+        (-122.3327, 37.9200), (-122.3295, 37.9177), (-122.3265, 37.9151), (-122.3235, 37.9117), (-122.3209, 37.9085), (-122.3175, 37.9043),
+        (-122.3141, 37.9000), (-122.3105, 37.8958), (-122.3088, 37.8925), (-122.3086, 37.8961), (-122.3100, 37.8997), (-122.3116, 37.9023),
+        (-122.3135, 37.9048), (-122.3165, 37.9092), (-122.3173, 37.9110), (-122.3175, 37.9186), (-122.3187, 37.9222), (-122.3212, 37.9259),
+        (-122.3233, 37.9292), (-122.3262, 37.9330), (-122.3268, 37.9357), (-122.3239, 37.9417), (-122.3239, 37.9441), (-122.3251, 37.9469),
+        (-122.3272, 37.9511), (-122.3221, 37.9520), (-122.3163, 37.9510), (-122.3125, 37.9468), (-122.3101, 37.9450), (-122.2952, 37.9314),
+        (-122.2906, 37.9292), (-122.2913, 37.9276), (-122.2867, 37.9243), (-122.2811, 37.9187), (-122.2745, 37.9195), (-122.2700, 37.9140),
+        (-122.2682, 37.9060), (-122.2676, 37.9043), (-122.2640, 37.9037), (-122.2613, 37.9014), (-122.2567, 37.8997), (-122.2561, 37.8962),
+        (-122.2527, 37.8952), (-122.2502, 37.8933), (-122.2492, 37.8871), (-122.2452, 37.8840), (-122.2436, 37.8811), (-122.2396, 37.8834),
+        (-122.2385, 37.8790), (-122.2340, 37.8755), (-122.2290, 37.8705), (-122.2245, 37.8640), (-122.2225, 37.8622), (-122.2215, 37.8560),
+        (-122.2222, 37.8530), (-122.2259, 37.8487), (-122.2305, 37.8489), (-122.2349, 37.8488), (-122.2381, 37.8498), (-122.2415, 37.8495),
+        (-122.2468, 37.8467), (-122.2487, 37.8456), (-122.2543, 37.8435), (-122.2582, 37.8425), (-122.2627, 37.8408), (-122.2657, 37.8354),
+        (-122.2681, 37.8261), (-122.4500, 37.8261)]
 # Each area: the tiles from its south-west to its north-east corner, and the laser scans that cover it, with an
 # `older` one for their holes. `land` holds a place
 # on each piece of land to build, on the table, or it is the largest. `shore` is how many tiles inland it reaches, and
@@ -39,6 +55,9 @@ AREAS = {
     "ok": dict(box=(0, -23, 19, -9), older="ARRA-CA_SanFranCoast_2010", scans=["CA_AlamedaCo_2_2021", "CA_AlamedaCo_3_2021"], land=[(.20, -.26), (.245, -.333), (.271, -.449), (.332, -.449), (.369, -.447)], shore=3),
     "bf": dict(box=(8, -33, 23, -23), older="ARRA-CA_SanFranCoast_2010", scans=["CA_AlamedaCo_1_2021", "CA_AlamedaCo_2_2021", "CA_AlamedaCo_3_2021"], land=[(.30, -.52)],
                highway="I 880"),
+    "by": dict(box=(2, -9, 16, 1), older="ARRA-CA_SanFranCoast_2010", scans=["CA_AlamedaCo_2_2021", "CA_AlamedaCo_3_2021"], within=EAST,
+               land=[(.2, -.05), (.0674, .0184)]),
+    "ri": dict(box=(-9, 1, 13, 10), scans=["CA_AlamedaCo_3_2021", "USGS_LPC_CA_NoCAL_Wildfires_B5b_2018"], within=EAST),
 }
 # Land that is level, whatever heaps of earth stood on it the day it was scanned, on the table: west, south, east, north.
 # Treasure Island, Alameda Point's old airfield, and the airport's south field inside its dike.
@@ -110,6 +129,37 @@ def ours():
     return tri, np.bincount(thing, abs(a[:, 0] * b[:, 1] - a[:, 1] * b[:, 0]) / 2)[thing] > 1e-4
 
 
+def shown(west, south, east, north):
+    """The low ground of bay.glb above the water in a box of the table with its banks, without its bridges."""
+    tri, land = ours()
+    here = land & (tri[..., 0].max(1) > west) & (tri[..., 0].min(1) < east) & (tri[..., 1].max(1) > south) & (tri[..., 1].min(1) < north)
+    plan = tri[here & (tri[..., 2].max(1) > .00004) & (tri[..., 2].max(1) < .0005)][..., :2]
+    shape = sh.polygons(np.concatenate([plan, plan[:, :1]], 1)) if len(plan) else np.array([])
+    return sh.union_all(shape[sh.area(shape) > 1e-11], grid_size=1e-7) if len(plan) else sh.Polygon()
+
+
+@cache
+def lawns():
+    """The bare level ground of bay.glb in the kept places, one color whatever is there: its shape in real metres and its height."""
+    tri, land = ours()
+    normal = np.cross(tri[:, 1] - tri[:, 0], tri[:, 2] - tri[:, 0])
+    level = abs(normal[:, 2]) > .99 * np.linalg.norm(normal, axis=1)
+    west, south, east, north = np.array(kept().bounds) / SCALE
+    near = level & (tri[..., 0].max(1) > west) & (tri[..., 0].min(1) < east) & (tri[..., 1].max(1) > south) & (tri[..., 1].min(1) < north)
+    high = tri[..., 2].max(1)
+
+    def plan(some):
+        t = tri[some][..., :2] * SCALE
+        return sh.make_valid(sh.polygons(np.concatenate([t, t[:, :1]], 1)))
+    out = []
+    for h in np.unique(high[near & land & (high > .0001)].round(5)):
+        ground = plan(near & land & (abs(high - h) < 6e-6))
+        shape = sh.union_all(ground[sh.intersects(ground, kept())]).intersection(kept())
+        if shape.area > 1:
+            out.append((shape, h))
+    return out
+
+
 @cache
 def docks():
     """The floats and docks of bay.glb that stand low in the water, on the table. Tiles leave them as they are."""
@@ -119,7 +169,7 @@ def docks():
         if name == "trees":
             continue
         thing, low, high = split.pieces_of(tri)
-        some = ((high - low)[:, [0, 2]].max(1) < split.SHIP) & (low[:, 1] < .00014) & (low[:, 1] > -.0005) & (high[:, 1] < .0004)
+        some = (((high - low)[:, [0, 2]].max(1) < split.SHIP) | split.afloat(low, high)) & (low[:, 1] < .00014) & (low[:, 1] > -.0005) & (high[:, 1] < .0004)
         plan = np.stack([tri[..., 0], -tri[..., 2]], -1)[some[thing]]
         shape = sh.polygons(np.concatenate([plan, plan[:, :1]], 1))
         out.append(sh.union_all(shape[sh.area(shape) > 1e-11]))
@@ -208,7 +258,7 @@ KEEP = [
      (-0.1052, -0.2871), (-0.1089, -0.2897)],
     # Oracle Park and its docks
     [(-0.0962, -0.3409), (-0.0943, -0.3412), (-0.0928, -0.3432), (-0.0917, -0.3439), (-0.0917, -0.3452), (-0.0893, -0.3453),
-     (-0.0893, -0.3469), (-0.0935, -0.3469), (-0.0937, -0.3464), (-0.0969, -0.3476), (-0.0986, -0.3472), (-0.0998, -0.3461),
+     (-0.0893, -0.3469), (-0.0937, -0.3469), (-0.0969, -0.3478), (-0.0986, -0.3472), (-0.0998, -0.3461),
      (-0.1005, -0.3446), (-0.0997, -0.3438), (-0.0974, -0.3414)],
     (-.0913, -.3773, .0022),           # Chase Center
     # Bohol Circle, its dock and the promenade
@@ -218,14 +268,29 @@ KEEP = [
     # Jack London Square: its docks, the ferry lawn with the glass hall, the hotel and the steps to the water
     [(.1693, -.29155), (.1713, -.29155), (.1717, -.2919), (.17205, -.29165), (.1742, -.29265), (.17405, -.2932), (.1742, -.29345),
      (.17455, -.2932), (.17498, -.29342), (.17478, -.29385), (.17585, -.2944), (.17615, -.2943), (.1763, -.2937), (.17715, -.2941),
-     (.17735, -.29435), (.17765, -.2943), (.1784, -.2949), (.17805, -.29575), (.17735, -.2960), (.1772, -.2963), (.17725, -.2968),
+     (.17735, -.29435), (.17765, -.2943), (.1783, -.2949), (.17794, -.29575), (.17735, -.2960), (.1772, -.2963), (.17725, -.2968),
      (.1769, -.2970), (.1763, -.2978), (.1750, -.2980), (.1728, -.2968), (.1720, -.2962), (.1705, -.2963), (.1693, -.2957)],
     (.1000, -.3530, .1040, -.3512), (.1180, -.3542, .1226, -.3500),  # Alameda Point's piers
-    (.1228, -.3492, .1263, -.3480),    # Seaplane Lagoon
+    # Seaplane Lagoon: the float, its ramp and the tent
+    [(.1228, -.3492), (.1228, -.3480), (.12555, -.3480), (.12555, -.34838), (.12625, -.3484), (.12625, -.34892), (.12555, -.34892), (.12555, -.3492)],
+    [(.12193, -.36421), (.12193, -.36382), (.1230, -.36387), (.12358, -.3639), (.12358, -.36434), (.1229, -.3643), (.1229, -.3649),
+     (.12255, -.3649), (.12255, -.36424)],  # the ferries' maintenance yard: its building and the pier to its floats
     (.1346, -.3073, .1380, -.3052),    # Main Street
-    (.2235, -.4768, .2280, -.4738),    # Harbor Bay
+    # Harbor Bay: the float, the shelter, and the shore path with its rocks to the north
+    [(.2235, -.4768), (.2235, -.4735), (.2262, -.4735), (.2253, -.47165), (.2248, -.47065), (.2242, -.4688), (.2247, -.46865), (.2257, -.4704),
+     (.22655, -.4721), (.2272, -.4735), (.2274, -.4733), (.2282, -.47415), (.2278, -.4749), (.2272, -.4768)],
     (.3649, -.4275, .0047), (.3589, -.4317, .0028),  # the Coliseum and its arena
     (-.0620, -.2310, -.0558, -.2262), (-.0558, -.2277, -.0547, -.2267),  # Treasure Island's ferry dock
+    # Richmond: the Craneway, the waiting room and the float
+    [(-.0240, .0577), (-.0178, .0577), (-.0178, .0606), (-.0183, .0606), (-.0183, .0685), (-.0222, .0685), (-.0222, .0608), (-.0240, .0608)],
+    # Larkspur: the space frame, the floats, the parking lot and the marsh beside it
+    [(-.3942, .1644), (-.3922, .1633), (-.3887, .1632), (-.3839, .1642), (-.3854, .1665), (-.3859, .1678), (-.3856, .1689),
+     (-.3866, .1709), (-.3896, .1727), (-.3906, .1729), (-.3915, .1718), (-.3933, .1716), (-.3942, .1689)],
+    (-.3139, -.1053, -.3100, -.1037),  # Sausalito
+    (-.2592, -.0550, -.2563, -.0518),  # Tiburon
+    (-.2094, -.0680, -.2069, -.0648),  # Angel Island's Ayala Cove
+    (-.0674, -.7031, -.0657, -.6986),  # South San Francisco's Oyster Point
+    (.1960, .6518, .1989, .6533), (.2111, .6478, .2138, .6498),  # Mare Island and Vallejo
 ]
 
 # The port's berths whose cranes and containers models.py draws, by their quay and how far they reach inland, and the cranes of
@@ -234,6 +299,8 @@ QUAYS = [((.0609, -.2820), (.0987, -.2943), .0105), ((.1028, -.2937), (.1232, -.
 CRANES = [(.0331, -.2505), (.0189, -.2602), (.0827, -.2281), (.0895, -.2195), (.0647, -.2475), (.0776, -.2345), (.0546, -.2462),
           (.0268, -.2547), (.1520, -.2933), (.1583, -.2936), (.1615, -.2937)]
 
+# Marinas whose docks tiles draw from the map, in place of bay.glb's: the two beside Pier 39.
+MARINAS = [(-.1470, -.2531, -.1403, -.2425), (-.1512, -.2490, -.1478, -.2443)]
 # Ships of models.py at a generated pier, by their middle and heading. They stay.
 SHIPS = [(-.13873, -.25129, 1.628)]
 SHIP = .0032, .0006  # half the length and width of the space around a ship
@@ -265,7 +332,7 @@ CROSSINGS = {
 }
 # OpenStreetMap numbers its outlines in order. Those from this number on were drawn after an area's scan, so where the scan has bare
 # ground, the building is new. Its height is mapped, or comes from its kind and size.
-DRAWN = dict(sf=1130e6, ti=1130e6, al=930e6, ok=930e6, bf=930e6)
+DRAWN = dict(sf=1130e6, ti=1130e6, al=930e6, ok=930e6, bf=930e6, by=930e6, ri=590e6)
 # Heights from the floors seen in the aerial photos of 2026, for new buildings mapped without one: west, south, east and north in real
 # metres, and the height. The first that holds the building counts.
 NEW = [

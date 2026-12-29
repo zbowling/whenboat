@@ -16,6 +16,8 @@ NONE, CUT = 65534, 65535
 WATER = .00004
 # A ship is no longer than this, and a building or a boat is shorter than THING: one tile replaces it whole, or none does.
 SHIP, THING = .009, .004
+# A marina's floats are one piece, however long, with a top no higher than this.
+FLOATS = .0001
 
 
 def layers(path):
@@ -48,14 +50,27 @@ def pieces_of(tri):
     return thing, low, high
 
 
+def afloat(low, high):
+    """Whether each piece is a marina's floats."""
+    return (low[:, 1] > -.0001) & (low[:, 1] < 0) & (high[:, 1] < FLOATS)
+
+
+def redrawn(low, high):
+    """Whether each piece is an old dock of a marina that tiles draw from the map."""
+    middle = (low + high) / 2
+    marinas = sh.union_all([sh.box(*q) for q in frame.MARINAS])
+    pile = (high - low)[:, [0, 2]].max(1) < .0003
+    return ((low[:, 1] > -.0005) | pile) & (high[:, 1] < .0004) & (low[:, 1] < .00014) & sh.contains_xy(marinas, middle[:, 0], -middle[:, 2])
+
+
 def standing(found, models, ashore):
     """For each layer, whether each triangle is part of a thing that stays whole: a ship, a boat, a marina's dock or a pier
     that mostly lies off the new shore, with all that stands on it, or a port crane."""
     sizes = [len(low) for _, low, _ in found]
     low, high = (np.concatenate([k[n] for k in found]) for n in (1, 2))
     # The ground, long roads and the bridges that tiles draw are no such thing.
-    small = (high - low)[:, [0, 2]].max(1) < SHIP
     foot, top, middle = low[:, 1], high[:, 1], (low + high) / 2
+    small = ((high - low)[:, [0, 2]].max(1) < SHIP) | afloat(low, high)
     spans = sh.union_all([sh.LineString(b["ends"]).buffer(.0022) for b in frame.CROSSINGS.values()])
     small &= ~sh.contains_xy(spans, middle[:, 0], -middle[:, 2])
     off = np.concatenate([np.bincount(t, sh.contains_xy(ashore, *m)) < .5 * np.bincount(t) for t, m in
@@ -117,6 +132,7 @@ def main(model, folder, out):
     found = [pieces_of(tri) for _, tri in every]
     solid = [n for n, (name, _) in enumerate(every) if name != "trees"]
     stays = dict(zip(solid, standing([found[n] for n in solid], [every[n][1] for n in solid], ashore)))
+    twice = {n: redrawn(*found[n][1:])[found[n][0]] for n in solid}
     for number, (name, tri) in enumerate(every):
         plan = np.stack([tri[..., 0], -tri[..., 2]], -1)
         owner = np.full(len(tri), NONE, "<u2")
@@ -135,6 +151,12 @@ def main(model, folder, out):
             for x, y, turn in frame.SHIPS:
                 away = (plan - (x, y)) @ [[math.cos(turn), -math.sin(turn)], [math.sin(turn), math.cos(turn)]]
                 raised &= ~(abs(away) < frame.SHIP).all((1, 2))
+            # The tile around an old dock takes it away.
+            thing, low, high = found[number]
+            middle = (low + high)[thing] / 2
+            for n, t in enumerate(tiles):
+                owner[twice[number] & (abs(middle[:, [0, 2]] - t["at"]).max(1) < frame.SIDE / 2)] = n
+            raised &= ~twice[number]
         if name == "bay":
             raised &= ~frame.on_hill(*(plan.mean(1) * frame.SCALE).T) | island(tri)
         hangs = (tri[..., 1].max(1) > .0011) & (name == "bay")
@@ -154,6 +176,8 @@ def main(model, folder, out):
             size = sh.area(shape)
             upright = size < 1e-10
             middle = sh.contains_xy(area, plan[near].mean(1))
+            # The two halves of a wall go together.
+            middle[upright] = sh.contains_xy(area, (low[near][upright] + high[near][upright]) / 2)
             whole = np.where(upright, middle, False)
             flat = ~upright
             whole[flat] = sh.contains_properly(area, shape[flat])
@@ -166,6 +190,9 @@ def main(model, folder, out):
             for k in np.flatnonzero(touched & ~small):
                 cut.setdefault(near[k], []).append((n, area))
         for k, places in cut.items():
+            # The parts that tiles replace can overlap where a square of water lies between them.
+            if owner[k] < NONE:
+                continue
             whole = left = sh.Polygon(plan[k])
             made = []
             for n, area in places:
