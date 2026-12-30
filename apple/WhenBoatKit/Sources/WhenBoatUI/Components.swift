@@ -182,9 +182,10 @@ public struct AnswerText: View {
     let lang: String
     let narrow: Bool
     let compact: Bool
-    let spoken: String
+    let heard: String
     let arrive: Arrive?
     let numberBaseSize: CGFloat
+    @Environment(\.dynamicTypeSize) private var typeSize
     @ScaledMetric(relativeTo: .largeTitle) private var numberScale: CGFloat = 1
     @ScaledMetric(relativeTo: .largeTitle) private var headlineBase: CGFloat = WBType.headline
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -204,8 +205,7 @@ public struct AnswerText: View {
         self.lang = lang
         self.narrow = narrow
         self.compact = compact
-        let heard = spoken ?? answer.spoken
-        self.spoken = arrive.map { $0.spoken(around: heard, lang: lang) } ?? heard
+        heard = spoken ?? answer.spoken
         self.arrive = arrive
         self.numberBaseSize = numberSize ?? (narrow ? WBType.numberNarrow : WBType.number)
     }
@@ -217,6 +217,8 @@ public struct AnswerText: View {
     private var numberSize: CGFloat { min(numberBaseSize * numberScale, WBType.numberCap) }
     private var unitSize: CGFloat { numberSize * WBType.unit / WBType.number }
     private var headlineSize: CGFloat { min(headlineBase * numberBaseSize / WBType.number, WBType.headlineCap) }
+    /// The panel comes before the route at accessibility text sizes (`ClockBody`).
+    private var spoken: String { arrive?.spoken(around: heard, lang: lang, soonest: typeSize.isAccessibilitySize) ?? heard }
     private var key: String { "\(answer.primary?.sailing.id ?? "-")|\(answer.state.rawValue)" }
 
     public var body: some View {

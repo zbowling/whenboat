@@ -864,6 +864,7 @@ const ENDS = [
   { name: "arrive-by-320", ends: evening("18:45"), says: "Leave Work in 2 min", width: 320 },
   { name: "arrive-by-large-text", ends: evening("18:45"), says: "Leave Work in 2 min", font: 28 },
   { name: "arrive-by-too-early", ends: evening("17:15"), says: "Leave Work in 2 min" },
+  { name: "arrive-by-too-early-large-text", ends: evening("17:15"), says: "Leave Work in 2 min", font: 28 },
   { name: "arrive-by-from-sheet", ends: evening("18:45"), says: "Leave Work in 2 min", open: "#from-end-open" },
   { name: "arrive-by-sheet", ends: evening("18:45"), says: "Leave Work in 2 min", open: "#by-end-open" },
 ] as const;

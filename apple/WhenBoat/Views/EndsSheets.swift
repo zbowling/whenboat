@@ -432,11 +432,10 @@ private struct ArrivePreview: View {
                         Text(soonest.text).font(.wbNext).foregroundStyle(WB.ink2).accessibilityLabel(soonest.spoken)
                     }
                     if let other = base.instead(of: by, now: model.now) {
-                        Button(Engine.useLabel(other, now: model.now, zone: base.board.timeZone, style: base.style, lang: model.lang).text) {
-                            use(other)
-                        }
-                        .buttonStyle(WBLinkButtonStyle(font: .wbAction))
-                        .accessibilityIdentifier("ends-use-time")
+                        let label = Engine.useLabel(other, now: model.now, zone: base.board.timeZone, style: base.style, lang: model.lang)
+                        Button(label.text) { use(other) }
+                            .buttonStyle(WBLinkButtonStyle(font: .wbAction))
+                            .accessibilityIdentifier("ends-use-time")
                     }
                 } else if let there = found.arrive?.there {
                     Text(found.state.answer.text.detail).font(.wbLink).foregroundStyle(WB.ink)

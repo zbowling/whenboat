@@ -559,9 +559,14 @@ private fun BeThereBy(
         }
         CircleButton(WhenBoatIcons.Plus, tr(lang, "ends.later"), { step(STEP_MINUTES) }, filled = false, state = time)
     }
+    val day = arriveByLabel(at, ui.now, zone, ui.clock, lang, always = true)
     Text(
-        arriveByLabel(at, ui.now, zone, ui.clock, lang, always = true).text.forWrapping(),
-        Modifier.fillMaxWidth().padding(bottom = 8.dp).testTag("ends-day"),
+        day.text.forWrapping(),
+        Modifier
+            .fillMaxWidth()
+            .padding(bottom = 8.dp)
+            .testTag("ends-day")
+            .then(said(day.spoken)),
         style = WB.type.zoneNote,
         color = WB.colors.ink2,
         textAlign = TextAlign.Center,
@@ -617,10 +622,11 @@ private fun Preview(
             Text(problem.title.text.forWrapping(), said(problem.title.spoken), style = WB.type.link, color = WB.colors.ink)
             problem.soonest?.let { Text(it.text.forWrapping(), said(it.spoken), style = WB.type.next, color = WB.colors.ink2) }
             ui.instead(at, minutes)?.let { other ->
+                val use = useLabel(other, ui.now, board.timeZone, ui.clock, lang)
                 TextLink(
-                    useLabel(other, ui.now, board.timeZone, ui.clock, lang).text.keepNumbersWhole(),
+                    use.text.keepNumbersWhole(),
                     { onUse(other) },
-                    Modifier.testTag("ends-use-time"),
+                    Modifier.testTag("ends-use-time").then(said(use.spoken)),
                     WB.type.remind,
                 )
             }

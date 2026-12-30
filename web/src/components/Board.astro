@@ -484,10 +484,11 @@ const choose = enText("board.chooseTerminal");
 
       <section class="answer" id="answer" aria-labelledby="headline" data-needs-js>
         <div class="answer-text">
-          <!-- Why the time the rider set can't be met; the row above has the soonest there is (docs/domain/arrive-by.md). -->
+          <!-- Why the time the rider set can't be met; the row has the soonest there is, and so does this when it comes first (docs/domain/arrive-by.md). -->
           <div class="cant" id="cant" hidden>
             <p class="cant-title" id="cant-title"></p>
             <p id="cant-aboard"></p>
+            <p id="cant-soonest"></p>
           </div>
           <h1 class="headline" id="headline" tabindex="-1">
             <span class="hl-line">Getting the timetable…</span>

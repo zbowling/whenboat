@@ -149,7 +149,7 @@ class AccessibilityAuditTest {
                 out +=
                     Finding(screen, look.name, "RULE Track words exposed", "\"$it\"", "a stop TalkBack reads")
             }
-            val spoken = state.panelSpoken
+            val spoken = if (look.fontScale >= 2f) state.panelFirstSpoken else state.panelSpoken
             if (spoken.isNotEmpty()) {
                 val panels =
                     nodes.filter { n ->

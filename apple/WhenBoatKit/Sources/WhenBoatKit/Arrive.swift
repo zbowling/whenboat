@@ -272,7 +272,7 @@ public extension Engine {
         return Date(timeIntervalSince1970: (hour + Double(more)) * 3600)
     }
 
-    private static func timeABoatMakes(  // swiftlint:disable:this function_parameter_count
+    private static func timeABoatMakes(
         board: DepartureBoard, now: Date, plan: Plan, afterMinutes: Int, here: Here?, deviceTimeZone: String
     ) -> Date? {
         (0..<24).lazy.map { hourAhead(now, $0) }.first { at in

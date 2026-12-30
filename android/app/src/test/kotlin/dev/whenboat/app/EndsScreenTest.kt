@@ -62,11 +62,13 @@ import dev.whenboat.app.ui.theme.WhenBoatTheme
 import dev.whenboat.core.engine.DirectionsPoint
 import dev.whenboat.core.engine.GettingThere
 import dev.whenboat.core.engine.PlaceLeg
+import dev.whenboat.core.engine.parseInstant
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import java.time.Instant
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
@@ -83,6 +85,7 @@ class EndsScreenTest {
     private val options = RoborazziOptions(compareOptions = RoborazziOptions.CompareOptions(changeThreshold = 0.01f))
     private val sf = EndsDemo.SF
     private val alameda = EndsDemo.ALAMEDA
+    private val evening = parseInstant("2026-12-07T22:12:00-08:00")
 
     private fun show(
         dark: Boolean = false,
@@ -110,8 +113,9 @@ class EndsScreenTest {
         ends: TripEnds = EndsDemo.places,
         settings: AppSettings = EndsDemo.typed,
         actions: EndsActions = EndsActions(),
+        at: Instant = EndsDemo.now,
     ) {
-        val state = EndsDemo.state(EndsDemo.inputs(ends, settings))
+        val state = EndsDemo.state(EndsDemo.inputs(ends, settings, at = at))
         MainScreen(state, syncing = false, reduceMotion = true, actions = MainActions(onMyWay = {}, ends = actions))
     }
 
@@ -366,7 +370,7 @@ class EndsScreenTest {
     @Test
     fun theSheetsReasonIsHeardInFull() {
         show { Sheet { BySheet("17:30") } }
-        compose.onNodeWithContentDescription("by 5:30 PM", substring = true).assertExists()
+        compose.onNodeWithContentDescription("there by 5:30 PM", substring = true).assertExists()
         compose.onNodeWithTag("ends-use-time").assertContentDescriptionEquals("Use 6:08 PM")
     }
 
@@ -390,6 +394,48 @@ class EndsScreenTest {
     fun theRowSaysTheTimeCannotBeMet() {
         show { Main(EndsDemo.by("17:30")) }
         compose.onNodeWithTag("arrive-by").assert(hasContentDescription("Can't make 5:30 PM, Soonest is about", substring = true))
+    }
+
+    /** At the largest text the panel comes before the route, so it has the soonest arrival as well. */
+    @Test
+    fun thePanelSaysTheSoonestWhereItComesFirst() {
+        show(scale = 2f) { Main(EndsDemo.by("17:30")) }
+        compose
+            .onNodeWithContentDescription("It's too late to be there by 5:30 PM", substring = true)
+            .assert(hasContentDescription("Soonest is about", substring = true))
+    }
+
+    @Test
+    fun thePanelLeavesTheSoonestToTheRowAboveIt() {
+        show { Main(EndsDemo.by("17:30")) }
+        compose
+            .onNodeWithContentDescription("It's too late to be there by 5:30 PM", substring = true)
+            .assert(!hasContentDescription("Soonest is about", substring = true))
+    }
+
+    @Test fun eveningCannotBeMet() = capture("ends_evening_cannot_be_met") { Main(EndsDemo.by("23:59", setAt = evening), at = evening) }
+
+    @Config(qualifiers = "w393dp-h1200dp-xxhdpi")
+    @Test
+    fun eveningSheet() =
+        capture("ends_evening_sheet") {
+            Sheet { ArriveByContent(EndsDemo.sheet(EndsDemo.inputs(EndsDemo.by("23:59", setAt = evening), at = evening)), sheetActions) }
+        }
+
+    /** Tonight's time is offered one tomorrow, and with none set the sheet starts there. */
+    @Test
+    fun theEveningBefore() {
+        ends = EndsDemo.by("23:59", setAt = evening)
+        show { Sheet { ArriveByContent(EndsDemo.sheet(EndsDemo.inputs(ends, at = evening)), sheetActions) } }
+        compose.onNodeWithTag("ends-day").assertContentDescriptionEquals("Arrive by 11:59 PM today")
+        compose.onNodeWithTag("ends-use-time").performClick()
+        compose.onNodeWithTag("ends-day").assert(hasContentDescription("AM tomorrow", substring = true))
+    }
+
+    @Test
+    fun inTheEveningTheSheetStartsTomorrow() {
+        show { Sheet { ArriveByContent(EndsDemo.sheet(EndsDemo.inputs(ends, at = evening)), sheetActions) } }
+        compose.onNodeWithTag("ends-day").assert(hasContentDescription("AM tomorrow", substring = true))
     }
 
     /** The time the sheet starts with moves to one a boat makes; the rider's own stays. */

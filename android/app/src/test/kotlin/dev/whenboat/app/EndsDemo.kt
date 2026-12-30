@@ -43,7 +43,8 @@ object EndsDemo {
     fun by(
         clock: String,
         ends: TripEnds = toWork,
-    ) = ends.copy(time = ArriveTime(parseInstant("2026-12-07T$clock:00-08:00"), now, SF, ALAMEDA))
+        setAt: Instant = now,
+    ) = ends.copy(time = ArriveTime(parseInstant("2026-12-07T$clock:00-08:00"), setAt, SF, ALAMEDA))
 
     fun inputs(
         ends: TripEnds = places,

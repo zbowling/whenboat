@@ -14,12 +14,15 @@ import dev.whenboat.app.settings.AppSettings
 import dev.whenboat.app.settings.SettingsSerializer
 import dev.whenboat.app.settings.TerminalTime
 import dev.whenboat.app.settings.TripSeed
+import dev.whenboat.app.trips.ToChoice
 import dev.whenboat.app.ui.AppViewModel
 import dev.whenboat.app.ui.DeepLink
 import dev.whenboat.app.ui.PickReason
 import dev.whenboat.app.ui.SetupUi
 import dev.whenboat.core.engine.GettingThere
 import dev.whenboat.core.engine.PaceTuning
+import dev.whenboat.core.engine.TripPair
+import dev.whenboat.core.engine.parseInstant
 import kotlinx.coroutines.runBlocking
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -254,6 +257,48 @@ class TripAppTest {
         val vm = AppViewModel(app, SavedStateHandle())
         runMainUntil { vm.main.value != null }
         return vm
+    }
+
+    /** Another terminal to leave from, going to the same place: the time stays, and the answer is that terminal's. */
+    @Test
+    fun leavingFromAnotherTerminalKeepsTheTime() {
+        val vm = locatedAt(TripDemo.atSf)
+
+        fun ends() = vm.main.value?.ends
+
+        fun pick(
+            from: String,
+            to: String,
+        ) {
+            vm.trips.pick(TripPair(from, to))
+            runMainUntil {
+                vm.main.value
+                    ?.route
+                    ?.let { it.from.id to it.to.id } == from to to
+            }
+        }
+        val six = parseInstant("2026-12-07T18:00:00-08:00")
+        pick(TripDemo.SEAPLANE, TripDemo.SF)
+        vm.ends.arrive(six, ToChoice.Terminal)
+        runMainUntil { ends()?.time?.at == six }
+        assertNull(ends()?.arrive?.problem)
+
+        // Oakland's last boat today has left.
+        pick("oakland", TripDemo.SF)
+        assertEquals(six, ends()?.time?.at)
+        assertEquals(
+            "Can't make 6:00 PM",
+            ends()
+                ?.arrive
+                ?.problem
+                ?.row
+                ?.text,
+        )
+
+        // Somewhere else to go ends it, also once they go back.
+        pick(TripDemo.SF, TripDemo.SEAPLANE)
+        pick(TripDemo.SEAPLANE, TripDemo.SF)
+        assertNull(ends()?.time)
     }
 
     private fun grantPrecise(vm: AppViewModel) {
