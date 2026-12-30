@@ -214,6 +214,28 @@ export function arriveFixtures({ at, MON, TUE, id }) {
       },
     },
     {
+      id: "the-boat-they-may-be-on-is-there",
+      note: "The same setting at 5:12, when the 4:35 has them there. Nobody is still on it, so no line says so.",
+      scenario: "evening-12-min",
+      now: at(MON, "17:12"),
+      arriveBy: evening("17:45", { setAt: at(MON, "16:20") }),
+      expect: {
+        by: by("5:45", "17:45"),
+        kind: "late",
+        reason: "left",
+        sailingId: boat("T1805"),
+        thereAt: at(MON, "18:42"),
+        there: there("6:42", "18:42", "57 min late", "57 minutes late"),
+        next: then("7:00", "19:00", "7:37", "19:37"),
+        problem: {
+          row: by("5:45", "17:45"),
+          title: full((t) => `The last boat that gets there by ${t} has left`, "5:45", "17:45"),
+          aboard: null,
+          soonest: soonest("6:42", "18:42", "57 min late", "57 minutes late"),
+        },
+      },
+    },
+    {
       id: "a-delayed-boat-that-left-since",
       note: "The 4:35 was still in port, 20 minutes late, when the rider set 5:45 at 4:48. It left at 4:55, so at 5:00 they may be on it.",
       scenario: "evening-12-min",

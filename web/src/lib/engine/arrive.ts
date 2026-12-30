@@ -328,7 +328,7 @@ export function computeArriving(args: AnswerArgs & { arriveBy: ArriveBy }): { an
     const why = tr(lang, `arrive.${reason}`, { time: fullTime(arriveBy.at, tz, clock, lang) });
     problem = {
       title: { text: why, spoken: why },
-      aboard: gone && both((t) => tr(lang, "arrive.aboard", { time: t(gone.there) })),
+      aboard: gone && gone.there > now ? both((t) => tr(lang, "arrive.aboard", { time: t(gone.there) })) : null,
       soonest:
         soonest &&
         both((t, spoken) =>

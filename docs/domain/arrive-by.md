@@ -102,7 +102,7 @@ never as `tooLate`. For this check an old estimate still counts. It moves no
 arrival, where only a fresh one does.
 
 After `left`, the rider may be on that boat, so a second line says
-`If you're on it, you're there about 8:52`.
+`If you're on it, you're there about 8:52`. The line goes at 8:52.
 
 In the sheet, a button offers another time: the soonest arrival, or with no boat
 left to take, the time a new setting would start at. It offers none for a day
