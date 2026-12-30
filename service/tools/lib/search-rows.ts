@@ -107,7 +107,8 @@ export class Cities {
   }
 
   at(lat: number, lon: number): string | null {
-    const key = `${lat.toFixed(4)},${lon.toFixed(4)}`;
+    // About a meter: points on two sides of a boundary are not one.
+    const key = `${lat.toFixed(5)},${lon.toFixed(5)}`;
     let city = this.memo.get(key);
     if (city === undefined) this.memo.set(key, (city = this.find(lat, lon)));
     return city;

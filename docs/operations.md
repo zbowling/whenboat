@@ -217,8 +217,9 @@ To stop counting, remove the `SHARING` and `USAGE` bindings from the environment
 ## The address search index
 
 `/search` answers from two objects in the API's bucket under `search/`
-([domain/address-search.md](domain/address-search.md)). Without them it
-answers 404. To build them, with [`osmium`](https://osmcode.org/osmium-tool/)
+([domain/address-search.md](domain/address-search.md)). Without the
+directory (`search/sfbay.json`) it answers 404, and with a directory whose
+index is missing 503. To build them, with [`osmium`](https://osmcode.org/osmium-tool/)
 and [`duckdb`](https://duckdb.org) on PATH:
 
 1. Download an OpenStreetMap extract that covers the Bay, such as Geofabrik's Northern California (`.osm.pbf`).
@@ -227,8 +228,9 @@ and [`duckdb`](https://duckdb.org) on PATH:
 4. `npm run search -- ask "1355 market st" "sfo"` answers from the files just built.
 5. `npm run search -- upload --env staging`, then `production`. The index goes first, under a name of its own, and the directory that names it last, so a search never reads two builds. The API takes the new one within ten minutes.
 
-To go back, upload the earlier `search/sfbay.json`: old index files stay in
-the bucket. To turn the search off, delete `search/sfbay.json`.
+To be able to go back, keep a copy of `service/.data/search` before `build`,
+which replaces it. To go back, put the copy in its place and `upload`.
+To turn the search off, delete `search/sfbay.json`.
 
 ## Admin API
 
