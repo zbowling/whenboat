@@ -223,7 +223,7 @@ private fun MainContent(
                     Spacer(Modifier.height(16.dp))
                 }
             }
-            AnswerPanel(state, narrow, gutter, reduceMotion, actions, motion = motion, caption = caption)
+            AnswerPanel(state, narrow, gutter, reduceMotion, actions, motion = motion, caption = caption, first = true)
             Popping(state.parking) { ParkingLine(it, gutter) }
             Spacer(Modifier.height(16.dp))
             Route(state, gutter, actions)
@@ -567,6 +567,9 @@ private val ANSWER_RISE = 12.dp
  * panel holds only the words and the wave, 30 dp apart, with no `Remind me to
  * leave` and no tap to remind (woodstock.md, States). WhenBoat leaves it off
  * and offers tomorrow's boat in every state.
+ *
+ * [first]: the panel comes before the route, so it says the soonest arrival
+ * that the row under TO has, when a time can't be met.
  */
 @Composable
 internal fun AnswerPanel(
@@ -578,6 +581,7 @@ internal fun AnswerPanel(
     quietWithoutService: Boolean = false,
     motion: TrackMotion = TrackMotion.Still,
     caption: TrackCaption = rememberTrackCaption(),
+    first: Boolean = false,
 ) {
     fun MainUiState.quiet() = quietWithoutService && noServiceToday
 
@@ -640,7 +644,7 @@ internal fun AnswerPanel(
                         .fillMaxWidth()
                         .then(tap)
                         .clearAndSetSemantics {
-                            contentDescription = s.panelSpoken
+                            contentDescription = if (first) s.panelFirstSpoken else s.panelSpoken
                             if (remindable) {
                                 role = Role.Button
                                 onClick(remindLabel) {
@@ -650,7 +654,7 @@ internal fun AnswerPanel(
                             }
                         }.padding(start = Space.panelPaddingSides, end = Space.panelPaddingSides, top = Space.panelPaddingTop),
                 ) {
-                    if (a != null) AnswerText(s, narrow)
+                    if (a != null) AnswerText(s, narrow, first)
                 }
             }
             val remindable = state.remindable()
@@ -696,14 +700,17 @@ private fun PanelBoat(
 
 /**
  * Over the answer when no boat gets the rider there in time: why, and the boat
- * they may be on. The row under TO has the soonest arrival.
+ * they may be on. The row under TO has the soonest arrival, and so does the panel when it is [first].
  * Flow: docs/flows/arrive-by.md#say-when-it-cant-be-done
  */
 @Composable
-private fun ArriveProblemLines(problem: ArriveProblem) {
+private fun ArriveProblemLines(
+    problem: ArriveProblem,
+    first: Boolean,
+) {
     Column(Modifier.padding(bottom = 14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(problem.title.text.forWrapping(), style = WB.type.link, color = WB.colors.ink)
-        problem.aboard?.let {
+        listOfNotNull(problem.aboard, problem.soonest.takeIf { first }).forEach {
             Text(it.text.forWrapping(), style = WB.type.next, color = WB.colors.ink2)
         }
         Box(Modifier.padding(top = 8.dp)) { Hairline() }
@@ -714,11 +721,12 @@ private fun ArriveProblemLines(problem: ArriveProblem) {
 private fun AnswerText(
     s: MainUiState,
     narrow: Boolean,
+    first: Boolean,
 ) {
     val a = s.answer ?: return
     val cd = s.countdown
     val arrive = s.ends?.arrive
-    arrive?.problem?.let { ArriveProblemLines(it) }
+    arrive?.problem?.let { ArriveProblemLines(it, first) }
     if (cd != null) {
         Text(cd.lead, style = WB.type.lead, color = WB.colors.lead)
         AnswerNumber(cd.quantities, narrow)

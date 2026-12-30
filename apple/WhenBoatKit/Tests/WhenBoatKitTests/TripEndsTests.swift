@@ -354,6 +354,16 @@ import Testing
         #expect(s.arriving(by: by, now: at, deviceTimeZone: DemoData.zone).arrive == nil)
     }
 
+    @Test func thePanelSaysTheSoonestOnlyBeforeTheRoute() throws {
+        let s = try state()
+        let at = try #require(WBTime.parse("2026-12-07T17:30:00-08:00"))
+        let by = ArriveBy(at: at, setAt: Self.now, afterMinutes: 10)
+        let arrive = try #require(s.arriving(by: by, now: Self.now, deviceTimeZone: DemoData.zone).arrive)
+        let soonest = try #require(arrive.problem?.soonest?.spoken)
+        #expect(!arrive.spoken(around: "X.", lang: "en").contains(soonest))
+        #expect(arrive.spoken(around: "X.", lang: "en", soonest: true).contains(soonest))
+    }
+
     @Test func theFirstTimeStaysWhileABoatMakesIt() throws {
         let s = try state()
         let six = try #require(WBTime.parse("2026-12-07T18:00:00-08:00"))

@@ -10,11 +10,11 @@ final class EndsTests: XCTestCase {
     /// Location is off, with the typed minutes: the ways that need it are greyed.
     private static let locationOff = ["-WBFixedLocation", "denied"]
 
-    private func launch(_ extra: [String] = []) -> XCUIApplication {
+    private func launch(_ extra: [String] = [], at now: String = "2026-12-07T16:48:00-08:00") -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments =
             [
-                "-WBDemo", "YES", "-WBDemoFresh", "YES", "-WBFixedNow", "2026-12-07T16:48:00-08:00", "-WBClock", "h12",
+                "-WBDemo", "YES", "-WBDemoFresh", "YES", "-WBFixedNow", now, "-WBClock", "h12",
                 "-WBTrackStill", "YES", "-WBDemoPlaces", "YES",
             ] + extra
         app.launch()
@@ -138,6 +138,73 @@ final class EndsTests: XCTestCase {
         XCTAssertTrue(app.buttons["arrive-by"].waitForExistence(timeout: 5))
         app.buttons["Switch direction"].tap()
         XCTAssertTrue(app.buttons["set-arrive-by"].waitForExistence(timeout: 5))
+    }
+
+    /// Another terminal to leave from, going to the same place: the time stays, and the answer is that terminal's.
+    func testLeavingFromAnotherTerminalKeepsTheTime() {
+        let app = launch(Self.locationOff)
+        app.buttons["Switch direction"].tap()
+        tap(app, app.buttons["set-arrive-by"])
+        app.buttons["Done"].tap()
+        let row = app.buttons["arrive-by"]
+        XCTAssertTrue(row.waitForExistence(timeout: 5))
+        XCTAssertTrue(row.label.contains("Arrive by 6:00 PM"), row.label)
+        expect(app, "for the 5:25 PM ferry")
+
+        // On the name: on iPad the middle of the row is the directions button.
+        app.buttons["route-from"].coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.5)).tap()
+        let oakland = app.buttons["pick-oakland"]
+        XCTAssertTrue(oakland.waitForExistence(timeout: 10))
+        reveal(app, oakland)
+        oakland.tap()
+        // Oakland's last boat today has left.
+        expect(app, "No more boats today")
+        XCTAssertTrue(app.buttons["route-from"].label.contains("Oakland"))
+        XCTAssertTrue(app.buttons["route-to"].label.contains("San Francisco"))
+        XCTAssertTrue(row.label.contains("Can't make 6:00 PM"), row.label)
+    }
+
+    /// Late in the evening the sheet starts on tomorrow's first boats, and a time tonight is offered one tomorrow.
+    func testTheEveningBefore() {
+        let app = launch(Self.locationOff, at: "2026-12-07T22:12:00-08:00")
+        tap(app, app.buttons["set-arrive-by"])
+        let day = app.staticTexts["ends-day"]
+        XCTAssertTrue(day.waitForExistence(timeout: 10))
+        XCTAssertTrue(day.label.contains("AM tomorrow"), day.label)
+        attach(app, "ends-sheet-evening")
+        let earlier = app.buttons["ends.earlier"]
+        for _ in 0..<60 where !day.label.contains("today") { earlier.tap() }
+        XCTAssertEqual(day.label, "Arrive by 11:45 PM today")
+        let use = app.buttons["ends-use-time"]
+        XCTAssertTrue(use.exists)
+        XCTAssertTrue(use.label.contains("AM tomorrow"), use.label)
+        attach(app, "ends-sheet-evening-problem")
+        app.buttons["Done"].tap()
+        let row = app.buttons["arrive-by"]
+        XCTAssertTrue(row.waitForExistence(timeout: 5))
+        XCTAssertTrue(row.label.contains("Can't make 11:45 PM"), row.label)
+        attach(app, "ends-evening-cannot-be-met")
+    }
+
+    /// The largest text puts the panel over the route, so it has the soonest arrival as well.
+    func testTheTimeCannotBeMetAtTheLargestText() {
+        let app = launch(Self.locationOff + ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
+        reveal(app, app.buttons["set-arrive-by"])
+        app.buttons["set-arrive-by"].tap()
+        let earlier = app.buttons["ends.earlier"]
+        reveal(app, earlier)
+        for _ in 0..<4 { earlier.tap() }
+        let use = app.buttons["ends-use-time"]
+        for _ in 0..<12 where !(use.exists && use.isHittable) { app.swipeUp(velocity: .slow) }
+        attach(app, "ends-large-text-sheet-problem")
+        app.buttons["Done"].tap()
+        for _ in 0..<6 { app.swipeDown(velocity: .fast) }
+        let panel = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "label CONTAINS 'be there by 5:00 PM' AND label CONTAINS 'Soonest is about'")).firstMatch
+        XCTAssertTrue(panel.waitForExistence(timeout: 5))
+        attach(app, "ends-large-text-problem")
+        reveal(app, app.buttons["arrive-by"])
+        attach(app, "ends-large-text-problem-row")
     }
 
     /// No boat gets there: why, the soonest one, and `Use …` in the sheet.

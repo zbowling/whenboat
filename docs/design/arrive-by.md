@@ -99,6 +99,8 @@ place back.
   (`Miss it and you're there about 9:17`) in place of `Next option`.
 - When it can't be met: the reason in bold above the answer, with a rule
   between. The row has the soonest arrival. The panel still answers for the soonest boat.
+- Where the panel comes before the route (the largest text, and a short window on
+  Android), it has the soonest arrival under the reason too, shown and heard.
 - The table's third column is `You're there`, with the difference beside it.
   It starts one boat before the answer's and shows four at most. A boat with no
   arrival time stays in it with its usual words, and so does a suspended one:

@@ -205,6 +205,8 @@ data class MainUiState(
      * note while a boat is likely boarding (motion spec §4.6), else [spoken].
      */
     val panelSpoken: String = spoken,
+    /** [panelSpoken] where the panel comes before the route: with the soonest arrival when a time can't be met. */
+    val panelFirstSpoken: String = panelSpoken,
     /** The panel's rail: every boat on the timetable in the window, the buoy, the captions (null: the v3 static foot). */
     val track: TrackUi? = null,
     val rows: List<RowUi> = emptyList(),
@@ -839,6 +841,7 @@ fun mainUiState(
         answerKey = listOfNotNull(answer.state, answer.primary?.sailingId, arrive?.problem?.title?.text).joinToString("|"),
         spoken = answer.spoken,
         panelSpoken = arrive?.spokenAround(boats.panelSpoken, inputs.lang) ?: boats.panelSpoken,
+        panelFirstSpoken = arrive?.spokenAround(boats.panelSpoken, inputs.lang, soonest = true) ?: boats.panelSpoken,
         track = trackUi,
         rows = rows(board, answer, inputs, there),
         // With a time the list starts one boat before the answer's.

@@ -1249,6 +1249,7 @@ export function boot() {
     show($("cant"), problem !== null);
     drawSaid($("cant-title"), problem?.title);
     drawSaid($("cant-aboard"), problem?.aboard);
+    drawSaid($("cant-soonest"), problem?.soonest);
   }
 
   /**

@@ -149,6 +149,13 @@
   display: none;
 }
 
+/* The row under TO has it, unless the panel comes first (board.css, very large text). */
+@media not all and (max-width: 17em) {
+  #cant-soonest {
+    display: none;
+  }
+}
+
 .rows.arriving td.there .sub {
   display: inline;
   margin-inline-start: 0.5em;
