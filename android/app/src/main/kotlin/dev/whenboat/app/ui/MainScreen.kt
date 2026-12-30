@@ -225,6 +225,7 @@ private fun MainContent(
             }
             AnswerPanel(state, narrow, gutter, reduceMotion, actions, motion = motion, caption = caption, first = true)
             Popping(state.parking) { ParkingLine(it, gutter) }
+            Popping(state.busy) { BusySection(it, state.ferry, gutter) }
             Popping(actions.onExact) { ExactAsk(gutter, it) }
             Spacer(Modifier.height(16.dp))
             Route(state, gutter, actions)
@@ -240,6 +241,7 @@ private fun MainContent(
             Spacer(Modifier.height(if (banner != null) Space.bannerToPanel else Space.routeToPanel))
             AnswerPanel(state, narrow, gutter, reduceMotion, actions, motion = motion, caption = caption)
             Popping(state.parking) { ParkingLine(it, gutter) }
+            Popping(state.busy) { BusySection(it, state.ferry, gutter) }
             Popping(actions.onExact) { ExactAsk(gutter, it) }
         }
         PoppingEach(state.notices, { it.key }) { n -> Notice(n, gutter, actions) }
@@ -898,7 +900,7 @@ private fun UpcomingRow(
 ) {
     val words = rememberChromeWords()
     val reminder = row.reminderAt?.let { spokenReminder(it, row.reminderDelivery, words) }
-    val spoken = listOfNotNull(row.spokenDeparture, reminder).joinToString(", ")
+    val spoken = rowSpoken(row.spokenDeparture, null, reminder, row.busy, rememberEngineLanguage())
     // The rail's caption names this sailing: an 8 % `blue` wash, fading with the caption (track-continuum.md §5).
     val wash by animateFloatAsState(if (washed) ROW_ECHO_ALPHA else 0f, tween(CAPTION_FADE_MS, easing = EaseInOut), label = "wash")
     Column(

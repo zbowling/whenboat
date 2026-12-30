@@ -23,6 +23,7 @@ import dev.whenboat.app.variant.variantRoutes
 import dev.whenboat.core.engine.AccessTo
 import dev.whenboat.core.engine.Answer
 import dev.whenboat.core.engine.BoatLabel
+import dev.whenboat.core.engine.BusyText
 import dev.whenboat.core.engine.ClockFormat
 import dev.whenboat.core.engine.ConnectionRule
 import dev.whenboat.core.engine.Direction
@@ -37,6 +38,7 @@ import dev.whenboat.core.engine.TravelMode
 import dev.whenboat.core.engine.TripChoice
 import dev.whenboat.core.engine.boatLabel
 import dev.whenboat.core.engine.browsingCaption
+import dev.whenboat.core.engine.busyText
 import dev.whenboat.core.engine.captionName
 import dev.whenboat.core.engine.chooseDirection
 import dev.whenboat.core.engine.directionCaption
@@ -45,8 +47,11 @@ import dev.whenboat.core.engine.gateLabel
 import dev.whenboat.core.engine.localDate
 import dev.whenboat.core.engine.operatorLine
 import dev.whenboat.core.engine.operatorWords
+import dev.whenboat.core.engine.parseInstant
+import dev.whenboat.core.model.BusyDoc
 import dev.whenboat.core.model.DepartureBoard
 import dev.whenboat.core.model.Sailing
+import dev.whenboat.core.model.SailingStatus
 import dev.whenboat.core.model.TelemetrySource
 import dev.whenboat.core.model.Terminal
 import dev.whenboat.core.model.TravelTable
@@ -108,6 +113,8 @@ data class UiInputs(
     val held: List<PickedBoat> = emptyList(),
     /** The saved parking document (docs/flows/parking.md): the main screen's line only, never the answer. */
     val parking: SavedParking? = null,
+    /** Past passenger counts (docs/flows/how-full.md): the main screen and the full timetable only, never the answer. */
+    val busy: BusyDoc? = null,
     /** Both ends of the trip (docs/design/arrive-by.md): the main screen only. Null: this product or surface has neither. */
     val ends: EndsInputs? = null,
 ) {
@@ -120,6 +127,21 @@ data class UiInputs(
     /** The boat likely to run [sailing], in the timetable's words; null when none is known. */
     fun boat(sailing: Sailing): BoatLabel? =
         boats[likelyBoatKey(sailing.serviceDate, sailing.tripId)]?.let { boatLabel(it.name, it.people, it.bikes, lang) }
+
+    /** How full [sailing]'s boat usually is; null where the counts say nothing, it doesn't run, or the manifest lists none. */
+    fun busy(
+        sailing: Sailing,
+        from: String,
+        to: String,
+    ): BusyText? {
+        val listed =
+            snapshot.manifest
+                ?.links
+                ?.busy != null
+        val doc = busy?.takeIf { listed && sailing.status == SailingStatus.Scheduled && sailing.suspension == null } ?: return null
+        val boat = boats[likelyBoatKey(sailing.serviceDate, sailing.tripId)]
+        return busyText(doc, from, to, parseInstant(sailing.scheduledDeparture), boat?.people, boat?.bikes, lang)
+    }
 
     /** `Gate G` on the row of a boat still to board ([state]); null where the terminal has no gates. */
     fun gate(

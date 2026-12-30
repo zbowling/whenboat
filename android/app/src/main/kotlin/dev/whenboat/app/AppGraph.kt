@@ -16,6 +16,7 @@ import dev.whenboat.app.data.AdvisoryRepository
 import dev.whenboat.app.data.AdvisorySource
 import dev.whenboat.app.data.AppPackStore
 import dev.whenboat.app.data.BundledTimetable
+import dev.whenboat.app.data.BusyStore
 import dev.whenboat.app.data.DemoConfig
 import dev.whenboat.app.data.DemoLocation
 import dev.whenboat.app.data.DemoSupport
@@ -116,6 +117,7 @@ import dev.whenboat.core.engine.nextTooFarFlag
 import dev.whenboat.core.engine.tooFarWay
 import dev.whenboat.core.engine.tripDecision
 import dev.whenboat.core.engine.useWords
+import dev.whenboat.core.model.BusyDoc
 import dev.whenboat.core.model.TelemetrySource
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
@@ -397,6 +399,12 @@ class AppGraph(
 
     /** datastore/parking.json: excluded from backup too. */
     val parking by lazy { ParkingStore(ParkingStore.store(File(storeDir, "parking.json"), scope), api, systemClock, ::elapsedMillis) }
+
+    /** datastore/busy.json: excluded from backup too. */
+    val busy by lazy { BusyStore(BusyStore.store(File(storeDir, "busy.json"), scope), api, systemClock, ::elapsedMillis) }
+
+    /** Demo mode's invented passenger counts, in memory only. */
+    val demoBusy = MutableStateFlow<BusyDoc?>(null)
 
     /** Route alerts follow the live timetable only; the demo has none. */
     val routeAlerts: RouteAlerts by lazy {
@@ -737,6 +745,7 @@ class AppGraph(
         here.clear()
         here.forgetTable()
         boats.show(emptyList())
+        demoBusy.value = null
         state.value = next
         afterDataChange(next)
     }
@@ -990,6 +999,7 @@ class AppGraph(
         liveTimetable.clear()
         liveAdvisories.clear()
         if (Variant.current.parking) parking.clear()
+        if (Variant.current.howFull) busy.clear()
         clearRouteCounts()
         shared?.clear()
         HeadsUp.cancel(app)

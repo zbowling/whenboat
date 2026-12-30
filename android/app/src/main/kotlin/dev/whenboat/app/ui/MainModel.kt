@@ -14,6 +14,8 @@ import dev.whenboat.core.engine.AnswerState
 import dev.whenboat.core.engine.ArrivalCell
 import dev.whenboat.core.engine.BROWSING_CAPTION
 import dev.whenboat.core.engine.BoatLabel
+import dev.whenboat.core.engine.BusyRow
+import dev.whenboat.core.engine.BusyText
 import dev.whenboat.core.engine.ClockFormat
 import dev.whenboat.core.engine.DateWindow
 import dev.whenboat.core.engine.ENGLISH
@@ -132,6 +134,8 @@ data class RowUi(
     val boat: BoatLabel? = null,
     /** The gate it leaves from, `Gate G`; part of [spokenDeparture]. */
     val gate: String? = null,
+    /** How full the boat usually is; heard after [spokenDeparture]. */
+    val busy: BusyRow? = null,
 ) {
     /** `reminder set for 5:00 PM`, `… for about 5:00 PM`, or that it can't sound; null without a reminder. */
     val spokenReminder: String? get() = reminderAt?.let { spokenReminder(it, reminderDelivery) }
@@ -269,6 +273,10 @@ data class MainUiState(
     val directions: DirectionsUi? = null,
     /** The parking line under the answer, for a rider who drives to FROM (docs/flows/parking.md). */
     val parking: ParkingText? = null,
+    /** How full the panel's boat usually is (docs/flows/how-full.md). */
+    val busy: BusyText? = null,
+    /** The panel's boat on this route: another one closes what was opened for it. */
+    val ferry: String = "",
     /** Both ends of the trip (docs/design/arrive-by.md); null: this route has neither. */
     val ends: MainEnds? = null,
     /** The plan a leave alert starts from: [route]'s, or the rider's minutes behind an answer that shows no time. */
@@ -376,6 +384,7 @@ private fun departedRow(
         cells = inputs.cells(row, sailing, board.timeZone),
         tableDay = tableDay(scheduled, inputs.now, board.timeZone, inputs.lang),
         boat = boat,
+        busy = inputs.busy(sailing, board.from.id, board.to.id)?.row,
     )
 }
 
@@ -447,6 +456,7 @@ private fun rows(
                 tableDay = tableDay(scheduled, now, tz, inputs.lang),
                 boat = boat,
                 gate = gate,
+                busy = inputs.busy(sailing, board.from.id, board.to.id)?.row,
             )
         }
 }
@@ -899,6 +909,8 @@ fun mainUiState(
         paceEffect = travel?.second?.effect,
         journey = journey,
         parking = parking,
+        ferry = listOfNotNull(route.from.id, route.to.id, answer.primary?.sailingId).joinToString("|"),
+        busy = answer.primary?.let { inputs.busy(it.sailing, route.from.id, route.to.id) },
         // The way of getting to FROM as the mode row shows it (its own, else the default; `other` where the rider
         // reaches it their own way), as every platform reads it for directions.
         directions =

@@ -144,8 +144,17 @@ fun TimetableScreen(
                             val demo = stringResource(R.string.demo_marker_short)
                             Text(demo, Modifier.padding(bottom = 4.dp), style = WB.type.footnote, color = WB.colors.ink2)
                         }
+                        section.howFull?.let { note ->
+                            val demo = stringResource(R.string.demo_marker_short).takeIf { section.demoBusy }
+                            Text(
+                                listOfNotNull(note, demo).joinToString(" · "),
+                                Modifier.padding(bottom = 4.dp),
+                                style = WB.type.zoneNote,
+                                color = WB.colors.ink2,
+                            )
+                        }
                         if (section.rows.isNotEmpty()) {
-                            TableHead(table, Modifier.padding(top = 4.dp), named = section.rows.any { it.boat != null })
+                            TableHead(table, Modifier.padding(top = 4.dp), day = tableColumns(section.rows.map { it.line() }))
                         }
                     }
                 }

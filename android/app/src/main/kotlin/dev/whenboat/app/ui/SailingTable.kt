@@ -37,20 +37,35 @@ import dev.whenboat.app.Variant
 import dev.whenboat.app.ui.theme.Space
 import dev.whenboat.app.ui.theme.WB
 import dev.whenboat.core.engine.BoatLabel
+import dev.whenboat.core.engine.BusyRow
 import dev.whenboat.core.engine.ParkingRow
 import dev.whenboat.core.engine.TableCells
 import dev.whenboat.core.engine.tr
 
 /** Which columns a table has besides Departs. */
 data class TableColumns(
+    /** A row has a likely boat. */
     val boats: Boolean,
+    /** A row says how full its boat usually is, in the boat's column. */
+    val busy: Boolean = false,
     val leaves: Boolean = true,
     val arrivals: Boolean = Variant.current.arrivals,
-)
+) {
+    val boatColumn: Boolean get() = boats || busy
+
+    /** That column's head: `Likely boat`, or `How full` where no boat is known. */
+    val boatHead: String?
+        get() =
+            when {
+                boats -> "table.boat"
+                busy -> "busy.head"
+                else -> null
+            }
+}
 
 /**
  * The columns for these [rows]: the boat's only when one of them has a likely
- * boat. Without arrivals (Woodstock), Leave only when one of them has a time
+ * boat or says how full it usually is. Without arrivals (Woodstock), Leave only when one of them has a time
  * to leave: at the dock none does.
  */
 internal fun tableColumns(
@@ -58,6 +73,7 @@ internal fun tableColumns(
     arrivals: Boolean = Variant.current.arrivals,
 ) = TableColumns(
     boats = rows.any { it.boat != null },
+    busy = rows.any { it.busy != null },
     leaves = arrivals || rows.any { it.cells.leave != null },
     arrivals = arrivals,
 )
@@ -78,6 +94,8 @@ data class TableLine(
     val bell: ImageVector? = null,
     /** How full the lot usually is for this boat; the full timetable only. */
     val parking: ParkingRow? = null,
+    /** How full the boat usually is, under its name. */
+    val busy: BusyRow? = null,
 )
 
 internal fun RowUi.line() =
@@ -90,6 +108,7 @@ internal fun RowUi.line() =
         arrival = arrival,
         state = state,
         selected = selected,
+        busy = busy,
         bell = reminderIcon(reminderAt != null, reminderDelivery),
     )
 
@@ -104,6 +123,7 @@ internal fun TimetableRowUi.line() =
         state = state,
         connection = connection?.keepPhrasesTogether(connectionPlaces),
         parking = parking,
+        busy = busy,
         bell = reminderIcon(reminderAt != null, reminderDelivery),
     )
 
@@ -136,8 +156,8 @@ private fun Columns(
     Layout(content, Modifier.fillMaxWidth()) { cells, constraints ->
         val width = constraints.maxWidth
         val inner = (width - Space.rowTrailingColumn.roundToPx()).coerceAtLeast(0)
-        val under = table.boats && width < em * BOAT_BESIDE_EMS
-        val time = if (table.boats && !under) (width * TIME_SHARE).toInt() else inner / TIMES_ALONE
+        val under = table.boatColumn && width < em * BOAT_BESIDE_EMS
+        val time = if (table.boatColumn && !under) (width * TIME_SHARE).toInt() else inner / TIMES_ALONE
         val gap = COLUMN_GAP.roundToPx()
 
         fun span(i: Int): IntRange =
@@ -182,7 +202,8 @@ internal fun TableDay(
 internal fun TableHead(
     table: TableColumns,
     modifier: Modifier = Modifier,
-    named: Boolean = true,
+    /** The columns for the rows under these heads alone, which name the boat's; with nothing in it, it is unnamed. */
+    day: TableColumns = table,
     /** The third column: when the boat arrives, or when the rider is there. */
     arrives: String = "table.arrives",
 ) {
@@ -196,9 +217,7 @@ internal fun TableHead(
             if (table.leaves) Head("table.leave")
             Head("table.departs")
             if (table.arrivals) Head(arrives)
-            if (table.boats) {
-                if (named) Head("table.boat") else Box(Modifier)
-            }
+            if (table.boatColumn) day.boatHead?.let { Head(it) } ?: Box(Modifier)
             Box(Modifier)
         }
         Box(Modifier.padding(top = 7.dp)) { Hairline() }
@@ -243,10 +262,10 @@ internal fun TableRow(
                     RowWords(row.status, row.arrival, style = leaveStyle, color = leaveColor, modifier = Modifier.weight(1f))
                     Bell(row.bell, Modifier.width(Space.rowTrailingColumn))
                 }
-                if (row.boat != null) {
+                if (row.boat != null || row.busy != null) {
                     // No column head says it at these sizes.
-                    Under(tr(rememberEngineLanguage(), "table.boat"), WB.type.footnote)
-                    BoatCell(row.boat)
+                    Under(tr(rememberEngineLanguage(), if (row.boat == null) "busy.head" else "table.boat"), WB.type.footnote)
+                    BoatCell(row.boat, row.busy)
                 }
             } else {
                 Columns(table) {
@@ -255,7 +274,7 @@ internal fun TableRow(
                     if (table.arrivals) {
                         Time(row.cells.arrives?.time, WB.type.rowLeave, WB.colors.ink2, listOfNotNull(row.cells.arrives?.day))
                     }
-                    if (table.boats) BoatCell(row.boat)
+                    if (table.boatColumn) BoatCell(row.boat, row.busy)
                     Bell(row.bell)
                 }
                 row.cells.words?.let { Under(it.forWrapping(), WB.type.zoneNote) }
@@ -311,12 +330,24 @@ private fun Bell(
     }
 }
 
-/** The likely boat: its name, then the most people and bikes it carries. Empty on a row with none. */
+/**
+ * The likely boat: its name, then how full it usually is, or the most people
+ * and bikes it carries where the past counts say nothing. Empty on a row with neither.
+ *
+ * Flow: docs/flows/how-full.md#show-it-on-every-row
+ */
 @Composable
-private fun BoatCell(boat: BoatLabel?) {
+private fun BoatCell(
+    boat: BoatLabel?,
+    busy: BusyRow?,
+) {
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        boat?.let { Text(it.name, style = WB.type.note, color = WB.colors.ink) }
+        if (busy != null) {
+            BusyCell(busy)
+            return@Column
+        }
         if (boat == null) return@Column
-        Text(boat.name, style = WB.type.note, color = WB.colors.ink)
         val people = boat.people ?: return@Column
         val bikes = boat.bikes ?: return@Column
         Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
