@@ -23,9 +23,11 @@ OVER = "tertiary", "residential", "unclassified", "living_street", "service", "t
 SEA = "class in ('ocean', 'bay', 'river', 'dock')"
 LAKES = "class in ('lagoon', 'lake', 'pond', 'basin', 'reservoir', 'water')"
 LAKE = 700  # square metres
+BIG = 20000
 NEXT = 50   # metres from an area's outline to a highway that runs along it
 ON = 70     # how far a road goes on past the outline from a bridge over it
 OLD = 48    # how far the wide roads of bay.glb reach from the real one's middle
+WALL = 5     # the least width of a breakwater
 POND, CREEK = "3f9fce", 4.5
 RAILS, TRACK = "a59d92", 2.4  # a railway's gravel, and half the width of one track's
 MARSH = 3000  # square metres
@@ -350,7 +352,8 @@ class Area:
         elements = json.load(open(f"{data}/osm-{area}.json"))["elements"]
         # The tide's marshes and the islets are land, though the maps have some of them in the bay.
         marsh = [sh.make_valid(sh.Polygon(np.stack(f.table(*np.array([[g["lon"], g["lat"]] for g in x["geometry"]]).T), 1)))
-                 for x in elements if (x["tags"].get("natural") == "wetland" or x["tags"].get("place") == "islet") and len(x["geometry"]) > 3]
+                 for x in elements if (x["tags"].get("natural") == "wetland" or x["tags"].get("place") == "islet") and x["tags"].get("wetland") not in maps.MUD
+                 and len(x["geometry"]) > 3]
         marsh = sh.union_all([q for q in marsh if q.area > MARSH and q.intersects(box)]).intersection(box)
         channels = sh.union_all([metres(sh.make_valid(wkt.loads(r[0]))) for r in rows("water", "class in ('river', 'tidal_channel', 'canal', 'dock')")])
         marsh = solid(sh.difference(solid(marsh), solid(channels), grid_size=.01))
@@ -370,22 +373,37 @@ class Area:
         def low(q):
             return scans is None or np.median(scans.ground(*np.array(sh.segmentize(q.exterior, 20).coords).T)) < 5
 
-        def full(q):
-            """Whether the photo shows water in a lake, and not a basin that is dry or overgrown."""
+        def full(q, kind):
+            """The parts of a lake that hold water: none of a basin that is dry or overgrown."""
             if scans is None:
-                return True
+                return [q]
             step = max(3, math.sqrt(q.area / 900))
             x, y = (v.ravel() for v in np.meshgrid(np.arange(q.bounds[0], q.bounds[2], step), np.arange(q.bounds[1], q.bounds[3], step)))
             inside = sh.contains_xy(q.buffer(-2), x, y)
-            color = scans.color(x[inside], y[inside])
-            color = color[np.isfinite(color).all(1)]
-            if len(color) < 8:
-                return True
+            x, y = x[inside], y[inside]
+            color, bed = scans.color(x, y), scans.ground(x, y)
+            known = np.isfinite(color).all(1)
+            color, x, y = color[known], x[known], y[known]
+            if len(color) < 8 or kind == "mud":
+                return [q]
             red, green, blue = color.T
-            return np.mean((color.mean(1) < .36) | (blue > red + .02) & (color.mean(1) < .6)) > .4
-        lakes = [q for r in rows("water", LAKES) for q in sh.get_parts(metres(sh.make_valid(wkt.loads(r[0]))))
-                 if q.geom_type == "Polygon" and q.area > LAKE and land.contains(q.centroid)]
-        lakes = [q for q in lakes if full(q)]
+            wet = (color.mean(1) < .36) | (blue > red + .02) & (color.mean(1) < .6)
+            # A dry dock is deep, and a lagoon green with algae is as level as any.
+            if wet.mean() > .4 or np.median(bed) < -3 or kind == "lagoon" and np.std(bed) < .2:
+                return [q]
+            if q.area < BIG or wet.mean() < .2:
+                return []
+            # A pond in a marsh that is mapped as all of it.
+            pools = sh.union_all(sh.box(x[wet] - step / 2, y[wet] - step / 2, x[wet] + step / 2, y[wet] + step / 2)).buffer(step).buffer(-2 * step).buffer(step)
+            return [p.simplify(step / 2) for p in sh.get_parts(pools.intersection(q)) if p.area > MARSH]
+        waters = [(metres(sh.make_valid(wkt.loads(r[0]))), r[2]) for r in rows("water", LAKES, ", class")]
+        # The tide fills some lagoons through a gap, and those are mapped as mud.
+        waters += [(sh.make_valid(sh.Polygon(np.stack(f.table(*np.array([[g["lon"], g["lat"]] for g in x["geometry"]]).T), 1))), "mud")
+                   for x in elements if x["tags"].get("wetland") in maps.MUD and len(x["geometry"]) > 3]
+        waters = [(q, kind) for q, kind in waters if kind != "mud" or not q.intersects(airfield.FIELD)]  # puddles on the old runways
+        lakes = [(q, kind) for shape, kind in waters for q in sh.get_parts(shape)
+                 if q.geom_type == "Polygon" and LAKE < q.area < (5 * BIG if kind == "mud" else math.inf) and q.intersects(box) and land.intersection(q).area > .5 * box.intersection(q).area]
+        lakes = [p for q, kind in lakes for p in full(q, kind)]
         self.lakes = sh.union_all([q for q in lakes if low(q)])
         # A pond on a hill would be a hole down to the sea, so it is painted on the ground.
         self.ponds = [q for q in lakes if not low(q)]
@@ -446,6 +464,7 @@ class Area:
         self.homes = [h for h in self.homes if h[0].intersection(sites).area < .4 * h[0].area]
         self.home_tree = sh.STRtree([q for q, _ in self.homes])
         self.roads, self.high, self.crossings, self.parks, self.piers, self.spans, self.port, self.works, self.trails, self.docks, self.rails = [], [], [], [], [], [], [], [], [], [], []
+        walls = []
         self.fields, ends = [], []
         marinas = sh.union_all([sh.box(*(v * f.SCALE for v in q)) for q in f.MARINAS])
         self.air = airport.Field(elements)
@@ -482,7 +501,12 @@ class Area:
                 long = closed or "name" in t
                 self.docks.append((sh.make_valid(sh.Polygon(p)) if closed else line.buffer(1.5 if long else .8, cap_style="flat"), long))
             elif t.get("man_made") in ("pier", "breakwater"):
-                self.piers.append(sh.make_valid(sh.Polygon(p)) if closed else line.buffer(1.2, cap_style="flat"))
+                wall = t["man_made"] == "breakwater"
+                q = sh.make_valid(sh.Polygon(p)) if closed else line.buffer(1.2, cap_style="flat")
+                if wall:
+                    q = q.buffer(max(0, WALL / 2 - q.area / q.length), join_style="mitre")
+                    walls.append(q)
+                self.piers.append(q)
             elif not line.intersects(self.near):
                 continue
             elif maps.rail(t):
@@ -514,7 +538,7 @@ class Area:
                 self.crossings.append(line)
             elif kind in ("cycleway", "path") and t.get("surface") != "sand":
                 self.trails.append(line)
-            elif closed and ("leisure" in t or t.get("landuse") or t.get("natural") == "wetland") and t.get("leisure") not in ("marina", "swimming_pool", "fitness_station"):
+            elif closed and ("leisure" in t or t.get("landuse") or t.get("natural") == "wetland") and t.get("wetland") not in maps.MUD and t.get("leisure") not in ("marina", "swimming_pool", "fitness_station"):
                 self.parks.append(sh.make_valid(sh.Polygon(p)))
         if area == "ti":
             # A ramp may be mapped in several pieces.
@@ -536,7 +560,10 @@ class Area:
         self.under += self.below()
         # Piers on the far side of the water stay with their shore.
         ours = self.land.buffer(8)
-        self.piers = [q for q in sh.get_parts(sh.union_all(self.piers)) if q.intersects(ours)]
+        # A breakwater may stand alone, off the nearest shore.
+        others = self.whole.difference(self.land.buffer(1))
+        walls = sh.union_all([q for q in walls if (off := q.distance(self.land)) < 700 and off <= q.distance(others)])
+        self.piers = [q for q in sh.get_parts(sh.union_all(self.piers)) if q.intersects(ours) or q.intersects(walls)]
         # One that the map already has as a model of its own is not drawn over it.
         built = affinity.scale(f.docks(), f.SCALE, f.SCALE, origin=(0, 0)).buffer(1.5)
         self.twice = [q for q in self.piers if q.intersection(built).area > .4 * q.area]

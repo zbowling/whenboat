@@ -29,6 +29,9 @@ shipped alongside.
 - On the web's 3D map, Oakland's and Berkeley's streets pass under the
   freeways, raised roads side by side are one smooth deck, and BART's line to
   Oakland Airport stands beside Hegenberger Road.
+- The web's 3D map has the breakwaters at Pier 39, South Beach and Berkeley,
+  the lagoons at Crissy Field and Bay Farm Island, Mare Island's dry docks,
+  and blocks of homes in Berkeley and Richmond that were missing.
 - The web's 3D map has the homes built since 2021 at Alameda Landing, with
   the promenade beside Bohol Circle, and newer buildings in Oakland and at
   Harbor Bay. Small homes under tall trees keep their own height.

@@ -99,14 +99,14 @@ def read(cache, area, i, j):
             return row * side + col, np.asarray(las.z)[inside].astype("f4"), np.asarray(las.classification)[inside].astype("u1"), last
         # A county's scans end along straight lines: a tile on one takes its points from both sides.
         read_ = [r for r in pool.map(points, [(name, key) for name in scans for key in scans[name]]) if len(r[0])]
-        # Where they have nothing for 15 m around, an older scan fills in.
-        old = f.AREAS[area].get("older")
-        if old:
-            block = round(4 / f.CELL)
-            wide = side // block + 1
+        # Where they have nothing for 15 m around, the older scans fill in, one after the other.
+        block = round(4 / f.CELL)
+        wide = side // block + 1
 
-            def spot(at):
-                return at // side // block * wide + at % side // block
+        def spot(at):
+            return at // side // block * wide + at % side // block
+        older = f.AREAS[area].get("older", ())
+        for old in older:
             has = np.bincount(spot(np.concatenate([np.zeros(0, int), *(r[0] for r in read_)])), minlength=wide * wide).reshape(wide, wide) > 0
             hole = ~nd.binary_dilation(has, np.ones((3, 3)), iterations=4).ravel()
             for at, *rest in pool.map(points, [(old, key) for key in nodes(old, (west, south, east, north), pool)]) if hole.any() else ():
@@ -139,7 +139,7 @@ def read(cache, area, i, j):
         photo = np.full((side//2, side//2, 3), 150, "u1")
     np.savez_compressed(out, ground=level.astype("f4"), solid=fill(solid, solid > -90), high=np.where(high > -90, high, level),
                         deck=deck, photo=photo)
-    print(area, i, j, *(name for name in scans if scans[name]), old or "", round(len(z) / 1e6, 1), "M points", flush=True)
+    print(area, i, j, *(name for name in scans if scans[name]), *older, round(len(z) / 1e6, 1), "M points", flush=True)
 
 
 if __name__ == "__main__":
