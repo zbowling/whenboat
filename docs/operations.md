@@ -214,6 +214,22 @@ Feature counts are also kept by day where the API Worker has a `USAGE` binding (
 
 To stop counting, remove the `SHARING` and `USAGE` bindings from the environment and deploy: the route still answers, and stores nothing more. The totals already there stay until you delete them (`DELETE FROM shared_totals`).
 
+## The address search index
+
+`/search` answers from two objects in the API's bucket under `search/`
+([domain/address-search.md](domain/address-search.md)). Without them it
+answers 404. To build them, with [`osmium`](https://osmcode.org/osmium-tool/)
+and [`duckdb`](https://duckdb.org) on PATH:
+
+1. Download an OpenStreetMap extract that covers the Bay, such as Geofabrik's Northern California (`.osm.pbf`).
+2. `npm run search -- fetch --map <extract> --map-date <its day> --overture <release>` cuts the map and downloads the address lists. Overture's releases are listed at [docs.overturemaps.org](https://docs.overturemaps.org/release-calendar/).
+3. `npm run search -- build` makes the index in `service/.data/search`, in about a minute.
+4. `npm run search -- ask "1355 market st" "sfo"` answers from the files just built.
+5. `npm run search -- upload --env staging`, then `production`. The index goes first, under a name of its own, and the directory that names it last, so a search never reads two builds. The API takes the new one within ten minutes.
+
+To go back, upload the earlier `search/sfbay.json`: old index files stay in
+the bucket. To turn the search off, delete `search/sfbay.json`.
+
 ## Admin API
 
 `whenboat-push` also takes requests from an operator with a private key: post, preview and remove advisories, switch features, see recent pushes and how the service is doing, and read usage counts and the router's. The contract is [`service/contracts/admin.yaml`](../service/contracts/admin.yaml). The [dashboard](platforms/admin.md) is one client of it.

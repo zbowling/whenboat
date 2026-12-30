@@ -62,6 +62,7 @@ tags:
   - name: realtime
   - name: content
   - name: travel
+  - name: search
   - name: telemetry
   - name: sharing
   - name: health
@@ -528,6 +529,44 @@ paths:
         "400": { $ref: "#/components/responses/BadRequest" }
         "404": { $ref: "#/components/responses/NotFoundOrNotCovered" }
         "413": { description: Body larger than 256 bytes. }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        "503": { $ref: "#/components/responses/Unavailable" }
+
+  /v1/regions/{region}/search:
+    post:
+      tags: [search]
+      summary: Addresses, streets and places for a text being typed
+      description: |
+        What the text could mean, best first, at most six: for suggestions
+        while a rider types, and for the place they pick. The last word may be
+        unfinished unless a space or a comma follows it. An apartment, a ZIP
+        code and the state are ignored.
+
+        The text goes in the body, never in the URL. Nothing keeps a text or
+        its answers, and none is logged: the client gets `Cache-Control:
+        no-store`. No other service is asked. Wait for a short pause in the
+        typing (about 200 ms) before asking, and drop an answer that arrives
+        after a newer question.
+
+        Every question counts against the client's allowance (`429`). Answers
+        404 where a deployment has no address index for the region: hide the
+        field.
+      parameters:
+        - { $ref: "#/components/parameters/Region" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SearchQuestion" }
+      responses:
+        "200":
+          description: "OK, with `Cache-Control: no-store`. `results` is empty when nothing fits."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SearchResults" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "413": { description: Body larger than 1024 bytes. }
         "429": { $ref: "#/components/responses/RateLimited" }
         "503": { $ref: "#/components/responses/Unavailable" }
 
@@ -1355,6 +1394,37 @@ components:
                 description: "`reported`: the boat reported this sailing. `run`: it was the last to report an earlier sailing of the same run. `dock`: it waits alone at the terminal this sailing leaves from next."
               people: { type: [integer, "null"], description: "The most people the boat carries, not free places." }
               bikes: { type: [integer, "null"], description: "The most bikes the boat carries, not free spots." }
+    SearchQuestion:
+      type: object
+      required: [text]
+      additionalProperties: false
+      properties:
+        text: { type: string, minLength: 1, maxLength: 120, example: "1355 market st" }
+    SearchResults:
+      type: object
+      required: [apiVersion, region, results, attribution]
+      additionalProperties: false
+      properties:
+        apiVersion: { const: 1 }
+        region: { type: string }
+        results: { type: array, maxItems: 6, items: { $ref: "#/components/schemas/SearchResult" } }
+        attribution: { type: string, description: "Shown wherever results are shown." }
+    SearchResult:
+      type: object
+      required: [kind, name, detail, lat, lon]
+      additionalProperties: false
+      properties:
+        kind:
+          description: |
+            `address`: the house number asked for. `near`: the closest number
+            the index has on that street, which `name` gives; the rider may
+            want to move the pin. `street`: a point on the street. `place`: a
+            named place.
+          enum: [address, near, street, place]
+        name: { type: string, example: "1355 Market Street" }
+        detail: { type: string, description: "The city, after a place's street address. May be empty.", example: San Francisco }
+        lat: { type: number, minimum: -90, maximum: 90 }
+        lon: { type: number, minimum: -180, maximum: 180 }
     TravelQuestion:
       type: object
       required: [terminal, direction, point]

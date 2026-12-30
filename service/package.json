@@ -15,6 +15,7 @@
     "advisory": "node tools/advisory.ts",
     "bundle": "node tools/bundle-snapshot.ts",
     "basemap": "node tools/basemap.ts",
+    "search": "node --max-old-space-size=8192 tools/address-search.ts",
     "content": "node tools/content.ts",
     "travel": "node --max-old-space-size=24576 tools/travel-table.ts",
     "router:check": "node tools/router-check.ts",

@@ -64,6 +64,11 @@ shipped alongside.
   day. The service keeps neither the place nor the answer, and gives no drive
   time over a toll bridge. The apps and the web board ask it about pins
   ([docs/domain/travel-router.md](docs/domain/travel-router.md)).
+- For contributors: the service can find addresses, streets and places while a
+  rider types (`POST /v1/regions/{region}/search`), from an index built from
+  OpenStreetMap and Overture Maps. It asks no other service and keeps nothing
+  that is typed. No app calls it yet
+  ([docs/domain/address-search.md](docs/domain/address-search.md)).
 - Say where you leave from, and when you need to be somewhere, and WhenBoat
   picks the boat: `Leave Home in 12 min`, `There about 8:52 · 8 min early`. Drop
   a pin or pick the minutes. When no boat gets you there in time it says so,

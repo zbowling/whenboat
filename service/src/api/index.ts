@@ -15,6 +15,7 @@ import type { Spent } from "../lib/router/cap.ts";
 import type { RoutedTravel, TravelQuestion } from "../lib/router/query.ts";
 import { handle, type ApiEnv } from "./app.ts";
 import { admission, type Limiter } from "./limit.ts";
+import type { SearchMemory } from "./search.ts";
 
 /** The poller's one method the API calls (src/ingest/vessel-poller.ts, not imported: the API stays free of it). */
 interface VesselPollerRpc extends Rpc.DurableObjectBranded {
@@ -38,6 +39,9 @@ export interface Env extends ApiEnv {
   API_LIMIT?: Limiter;
   TRAVEL_LIMIT?: Limiter;
 }
+
+/** Outlives a request: the address search's directories, plain values with nothing of any question. */
+const searchMemory: SearchMemory = new Map();
 
 /** The poller's one instance (vessel-poller.ts VESSEL_POLLER). */
 const VESSEL_POLLER = "vehicle-positions";
@@ -66,6 +70,7 @@ export default {
       admit: admit(env.API_LIMIT),
       admitTravel: admit(env.TRAVEL_LIMIT),
       routeTravel: router ? (question) => router.travel(question) : undefined,
+      searchMemory,
       routerUse: env.ROUTER_USE ?? null,
       demandVessels: vessels ? (region) => vessels.get(vessels.idFromName(VESSEL_POLLER)).demand(region) : undefined,
       glanceVessels: vessels ? (region) => vessels.get(vessels.idFromName(VESSEL_POLLER)).glance(region) : undefined,
