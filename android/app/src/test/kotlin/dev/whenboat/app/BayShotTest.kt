@@ -48,7 +48,7 @@ class BayShotTest {
                 observedAt = "2026-12-26T11:20:00-08:00",
             )
         scene.update(terminals, listOf(boat), null)
-        return scene.shot("1", land)
+        return scene.shot("1")?.invoke(land.asSequence())
     }
 
     @Test

@@ -15,6 +15,8 @@ import dev.whenboat.app.data.Vessel
 import dev.whenboat.app.data.VesselsDoc
 import dev.whenboat.app.ui.bay.BayCallout
 import dev.whenboat.app.ui.bay.BayCamera
+import dev.whenboat.app.ui.bay.BayGround
+import dev.whenboat.app.ui.bay.BayKept
 import dev.whenboat.app.ui.bay.BayModels
 import dev.whenboat.app.ui.bay.BayPack
 import dev.whenboat.app.ui.bay.BayPoint
@@ -61,7 +63,7 @@ class BayHandsTest {
         val dropped = BayStage { elapsed }
         dropped.show(live, null, animated = false)
         dropped.show(null, null, animated = false)
-        dropped.loaded(BayModels(BayPack(1, "bay", emptyMap()), emptyList(), emptyMap()))
+        dropped.loaded(BayModels(emptyList(), emptyMap(), BayKept(BayPack(1, "bay", emptyMap()), BayGround(emptyList()))))
         assertFalse(dropped.opened)
         dropped.show(live, null, animated = false)
         dropped.show(null, null, animated = false)

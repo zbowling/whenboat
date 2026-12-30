@@ -10,6 +10,8 @@ import dev.whenboat.app.data.LiveTerminal
 import dev.whenboat.app.data.Vessel
 import dev.whenboat.app.data.VesselsDoc
 import dev.whenboat.app.ui.LiveBoatsScreen
+import dev.whenboat.app.ui.bay.BayGround
+import dev.whenboat.app.ui.bay.BayKept
 import dev.whenboat.app.ui.bay.BayModels
 import dev.whenboat.app.ui.bay.BayPack
 import dev.whenboat.app.ui.bay.BayStage
@@ -42,7 +44,7 @@ class KeepOnBoatTest {
     @Test
     fun thePushpinKeepsTheMapOnThePickedBoat() {
         val stage = BayStage { 0L }
-        stage.loaded(BayModels(BayPack(1, "bay", emptyMap()), emptyList(), emptyMap()))
+        stage.loaded(BayModels(emptyList(), emptyMap(), BayKept(BayPack(1, "bay", emptyMap()), BayGround(emptyList()))))
         compose.setContent {
             WhenBoatTheme {
                 LiveBoatsScreen(

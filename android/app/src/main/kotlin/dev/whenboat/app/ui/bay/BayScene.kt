@@ -639,18 +639,16 @@ internal class BayScene(
 
     /**
      * The shared card's view of a boat where it last reported, or at its
-     * berth; null for one off the table or before the models have loaded.
+     * berth, once it is given the land; null for one off the table or before
+     * the models have loaded.
      */
-    fun shot(
-        id: String,
-        land: List<BayMesh>,
-    ): BayShot? = pack?.let { pack -> boats.firstOrNull { it.id == id }?.let { shot(it, pack, land) } }
+    fun shot(id: String): ((Sequence<BayMesh>) -> BayShot)? =
+        pack?.let { pack -> boats.firstOrNull { it.id == id }?.let { shot(it, pack) } }
 
     private fun shot(
         boat: Vessel,
         pack: BayPack,
-        land: List<BayMesh>,
-    ): BayShot {
+    ): (Sequence<BayMesh>) -> BayShot {
         val berth = berths[boat.id]
         val (lat, lon) = spot(boat)
         val spot = BayPoint.at(lat, lon)
@@ -658,7 +656,8 @@ internal class BayScene(
         val length = if (berth == null) BayShot.length(BayShot.shore(spot, terminals)) else hull(boat).length / 1000
         val bearing = headings[boat.id] ?: 90.0
         val drawn = Instance(pack.model(boat.name), spot.copy(y = length * 0.036), length, -bearing * PI / 180)
-        return BayShot.of(drawn, BayShot.stands(lat, lon, bearing), bearing, land)
+        val stands = BayShot.stands(lat, lon, bearing)
+        return { land -> BayShot.of(drawn, stands, bearing, land) }
     }
 
     /** The boat under a tap, or null: the nearest within a fingertip or half its length. */
