@@ -109,7 +109,7 @@ extension BayTests {
         var s = scene([boat("Argo"), boat("Karl", lat: 37.89008), boat("Vela", lat: 37.7)])
         let least = 12 / s.camera.scale
         #expect(close(s.instances()[0].scale, least))
-        #expect(close(s.instances()[2].scale, 18 / s.camera.scale))
+        #expect(close(s.drawn(s.boats[2]).length, 18))
         s.pick("Argo")
         let i = s.instances()
         #expect(i.map(\.model) == ["selection", "hydrus", "karl", "pyxis"])

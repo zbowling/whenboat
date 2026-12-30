@@ -129,7 +129,7 @@ struct RiderPlace: Equatable {
             failed = true
             return
         }
-        scene.use(models.pack)
+        scene.use(models.pack, ground: models.ground)
         self.models = models
         renderer = drawn
         if live { opened = true }
@@ -279,7 +279,7 @@ struct BayView: View {
         let zoom = BayRect(
             x: scene.camera.width - covered.trailing - 68, y: scene.camera.height - cover - 151, width: 68, height: 105)
         let buttons = BayRect(x: controls.minX - 4, y: controls.minY - 4, width: controls.width + 8, height: controls.height + 8)
-        let rider = scene.me.map { scene.camera.project($0) }.map { [BayRect(x: $0.x - 11, y: $0.y - 11, width: 22, height: 22)] } ?? []
+        let rider = scene.rider.map { [BayRect(x: $0.x - 11, y: $0.y - 11, width: 22, height: 22)] } ?? []
         let labels = scene.labels(events: events, controls: [zoom, buttons] + rider) { Self.width($0, 12) }
         return (labels, scene.callouts(around: labels, controls: [zoom, buttons] + rider) { Self.width($0, 11) })
     }
@@ -300,8 +300,7 @@ struct BayView: View {
                 }
             }
             context.stroke(lines, with: .color(dark ? Self.pale : Self.navy), lineWidth: 1)
-            if let me = scene.me, me.onTable {
-                let p = scene.camera.project(me)
+            if let p = scene.rider {
                 let dot = { (r: Double) in Path(ellipseIn: CGRect(x: p.x - r, y: p.y - r, width: 2 * r, height: 2 * r)) }
                 context.fill(dot(18), with: .color(BayMap.you.opacity(0.2)))
                 context.fill(dot(9), with: .color(.white))

@@ -257,14 +257,17 @@ shading, the glow of the lamps, smooth edges, and skipping what is off screen.
 Four materials in `web/brand/bay/materials/` (land, water, lamps and what is
 behind) repeat the web view's look and are compiled for both apps
 (`make materials`). The land is cut into 10 × 16 tiles when it loads, so only the
-ones in view are drawn. The view draws when something changes and rests
+ones in view are drawn. `BayCamera` has the web camera's perspective: a pinch
+goes toward the ground under the fingers, a twist turns around it, and the camera
+stays 25 m over the ground, whose height `BayGround` reads from the land. The view draws when something changes and rests
 otherwise: 60 frames a second under a hand or a moving camera, 30 while boats
 glide. While the GPU is behind, frames are skipped. After half a second of that,
 one is drawn anyway, at most twice a second: Filament waits for a fence from an
 earlier frame, and one that never signals would stop the map for good. On iPhone
 and iPad nothing is drawn while the app is off screen, and the frames under way
-finish first (for a second at most). Shadows cover a ball around the view that grows in steps, as on the web, so
-they hold still on the ground while the map turns, pans or zooms. Filament has no
+finish first (for a second at most). Shadows reach as far as the ground at the
+top of the view, in steps, so they hold still on the ground while the map turns,
+pans or zooms. Filament has no
 library for Intel Macs, which have the 2D map only.
 
 | Alternative | Why it isn't used |
@@ -274,14 +277,15 @@ library for Intel Macs, which have the 2D map only.
 
 | Part | iPhone and iPad | Android |
 |---|---|---|
-| Camera, boats, glide, labels | `BayCamera`, `BayScene` and `BayLabels` in WhenBoatKit | the same names in `ui/bay/` |
+| Camera, boats, glide, labels | `BayCamera`, `BayGround`, `BayScene` and `BayLabels` in WhenBoatKit | the same names in `ui/bay/` |
 | Models | `BayMesh` reads `WhenBoat/Resources/Bay/` | `BayMesh` reads `src/phone/assets/bay/` |
 | Drawing | `BayRenderer`, and `BayEngine` in `apple/BayEngine/` | `BayRenderer`, and `FilamentBay` in `src/phone/` |
 | Screen and gestures | `BayView` | `BayTable` |
 | Skipped frames | `BayPatience` in WhenBoatKit | `BayPatience` in `ui/bay/` |
-| Tests | `BayTests`, `BayPatienceTests`, `LiveBoatsTests` | `BaySceneTest`, `BayPatienceTest`, `BayHandsTest` |
+| Tests | `BayTests`, `BayCameraTests`, `BayPatienceTests`, `LiveBoatsTests` | `BaySceneTest`, `BayCameraTest`, `BayPatienceTest`, `BayHandsTest` |
 
-`BayTests` and `BaySceneTest` check the same numbers. A change to a size,
+`BayTests` and `BaySceneTest` check the same numbers, and so do
+`BayCameraTests` and `BayCameraTest`. A change to a size,
 limit or rule in `live-model.ts` belongs in both apps too.
 
 ## How the scene works

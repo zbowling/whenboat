@@ -74,10 +74,10 @@ import WhenBoatKit
         frame.right = c.right.simd
         frame.up = c.up.simd
         frame.back = c.back.simd
-        frame.target = c.target.simd
-        frame.edges = SIMD4(
-            Float(-c.centerX / c.scale), Float((c.width - c.centerX) / c.scale), Float((c.centerY - c.height) / c.scale),
-            Float(c.centerY / c.scale))
+        frame.eye = c.eye.simd
+        let e = c.edges
+        frame.edges = SIMD4(Float(e.left), Float(e.right), Float(e.bottom), Float(e.top))
+        (frame.away, frame.near, frame.far, frame.shade) = (Float(c.away), Float(c.near), Float(c.far), Float(c.shade))
         // The clouds part as the view comes closer.
         frame.above = Float(0.75 * min(1, max(0, (6 - c.zoom) / 4)))
         frame.ripple = Float(ripple)
@@ -98,8 +98,10 @@ import WhenBoatKit
         frame.right = shot.right.simd
         frame.up = shot.up.simd
         frame.back = shot.back.simd
-        frame.target = shot.eye.simd - shot.back.simd * Float(shot.distance)
-        frame.distance = Float(shot.distance)
+        frame.eye = shot.eye.simd
+        let away = Float(shot.distance)
+        // The shadows reach five times as far as the boat: the smaller, the sharper.
+        (frame.away, frame.near, frame.far, frame.shade, frame.still) = (away, away / 40, 4, away * 5, true)
         frame.edges = SIMD4(-across, across, Float((-1 - BayShot.rise) * up), Float((1 - BayShot.rise) * up))
         // A still: ripples a few seconds in, at a phone's density.
         frame.ripple = 3

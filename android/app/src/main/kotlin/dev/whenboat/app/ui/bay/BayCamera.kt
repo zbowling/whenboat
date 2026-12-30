@@ -5,12 +5,19 @@ package dev.whenboat.app.ui.bay
 import kotlin.math.IEEErem
 import kotlin.math.PI
 import kotlin.math.abs
+import kotlin.math.acos
+import kotlin.math.atan
 import kotlin.math.atan2
+import kotlin.math.ceil
 import kotlin.math.cos
 import kotlin.math.hypot
+import kotlin.math.log2
 import kotlin.math.max
 import kotlin.math.min
+import kotlin.math.pow
 import kotlin.math.sin
+import kotlin.math.sqrt
+import kotlin.math.tan
 
 /** A point on the tabletop Bay, in the models' metres: X east, Y up, Z south. */
 internal data class BayPoint(
@@ -60,9 +67,11 @@ enum class BayHome {
 }
 
 /**
- * The camera over the tabletop Bay: orthographic, looking at [target], with the
- * framing and limits of the web board's (web/src/lib/client/live-model.ts).
+ * The camera over the tabletop Bay: it stands back from [target] and sees with
+ * perspective, with the framing and limits of the web board's
+ * (web/src/lib/client/bay-camera.ts).
  */
+@Suppress("TooManyFunctions") // One for each way to move it or to ask it for a place.
 internal data class BayCamera(
     val target: BayPoint = BayPoint(0.0, 0.0, 0.0),
     /** The turn around the vertical, in radians. */
@@ -78,12 +87,31 @@ internal data class BayCamera(
     val footer: Double = 0.0,
     /** How much of the bottom it covers now: names keep above it. */
     val cover: Double = 0.0,
+    /** The ground, once the models have loaded; until then all of it is as low as the water. */
+    val land: BayGround? = null,
 ) {
     /** Half the height the whole bay is framed in, in metres. */
     private val top get() = max(0.82, 0.71 * (height - footer) / max(1.0, width - sidebar))
 
-    /** dp per metre. */
-    val scale get() = max(1.0, height - footer) * zoom / (2 * top)
+    /** The height left for the map, in dp. */
+    private val open get() = max(1.0, height - footer)
+
+    /** How far the camera is from the target. */
+    val away get() = away(zoom)
+
+    private fun away(zoom: Double) = top / (HALF * zoom)
+
+    val eye get() = target + back * away
+
+    /** dp per metre at the target. */
+    val scale get() = open * zoom / (2 * top)
+
+    /** And at any place. */
+    fun scaleAt(p: BayPoint) = open / (2 * HALF * max(depth(p), near))
+
+    /** How far a place is along the line of sight. */
+    private fun depth(p: BayPoint) = (eye - p).dot(back)
+
     val centerX get() = (width + sidebar) / 2
     val centerY get() = (height - footer) / 2
     val right get() = BayPoint(cos(turn), 0.0, -sin(turn))
@@ -92,50 +120,133 @@ internal data class BayCamera(
     /** Towards the viewer. */
     val back get() = BayPoint(sin(tilt) * sin(turn), cos(tilt), sin(tilt) * cos(turn))
 
+    /** Where the picture's edges are for each metre from the camera: left, right, bottom, top. */
+    val edges get() = listOf(-centerX, width - centerX, centerY - height, centerY).map { it * 2 * HALF / open }
+    private val clearance get() = eye.let { max(OVER / 2, it.y - groundUnder(it)) }
+
+    /** The depths drawn: no more than is in view, or close layers would flicker. */
+    val near get() = max(clearance * 0.2, 5 * METRE)
+    val far get() = min(max(8.0, eye.y * 4), 0.3 + eye.y * 6 + 40 * clearance)
+
+    /** How far shadows reach: to the ground at the top of the picture. It grows in steps, so that their edges hold still. */
+    val shade: Double
+        get() {
+            val angle = tilt + atan(centerY * 2 * HALF / open)
+            val reach = min(3.0, cos(tilt) / max(0.1, cos(min(angle, PI / 2))))
+            return 2.0.pow(ceil(log2(away * reach) * 2) / 2)
+        }
+
+    /** The ground's height under a place. */
+    fun groundUnder(p: BayPoint) = land?.height(p.x, p.z) ?: 0.0
+
+    /** A place at the ground's height. */
+    fun standing(p: BayPoint) = p.copy(y = groundUnder(p))
+
     /** Where a point is on the screen. */
     fun project(p: BayPoint): ScreenPoint {
-        val d = BayPoint(p.x - target.x, p.y - target.y, p.z - target.z)
+        val depth = depth(p)
+        if (depth <= METRE) return NOWHERE
+        val d = p - target
+        val scale = open / (2 * HALF * depth)
         return ScreenPoint(centerX + d.dot(right) * scale, centerY - d.dot(up) * scale)
     }
 
-    /** The point of the table's surface under a screen position. */
+    /** The way from the camera to a screen position, a metre along the line of sight. */
+    private fun way(
+        x: Double,
+        y: Double,
+    ): BayPoint {
+        val step = 2 * HALF / open
+        return right * ((x - centerX) * step) + up * ((centerY - y) * step) - back
+    }
+
+    /** The point under a screen position on a table as high as [level]. */
+    private fun point(
+        x: Double,
+        y: Double,
+        level: Double,
+    ): BayPoint {
+        val eye = eye
+        val way = way(x, y)
+        val most = FARTHEST * away
+        val t = if (way.y < 0) min(most, (level - eye.y) / way.y) else most
+        return (eye + way * t).copy(y = level)
+    }
+
+    /** The point of the ground under a screen position. */
     fun ground(
         x: Double,
         y: Double,
     ): BayPoint {
-        val across = (x - centerX) / scale
-        val away = (centerY - y) / scale / cos(tilt)
-        return BayPoint(target.x + across * cos(turn) - away * sin(turn), 0.0, target.z - across * sin(turn) - away * cos(turn))
+        val t = land?.hit(eye, way(x, y))?.takeIf { it <= FARTHEST * away } ?: return point(x, y, 0.0)
+        return point(x, y, (eye + way(x, y) * t).y)
     }
 
-    /** Moves the table with a finger. */
+    /** Moves the table with a finger that is now at (x, y), so that what was under it still is. */
     fun pan(
         dx: Double,
         dy: Double,
-    ) = lookAt(ground(centerX - dx, centerY - dy))
-
-    /** Zooms, keeping what is under (x, y) there. */
-    fun zoomBy(
-        factor: Double,
         x: Double = centerX,
         y: Double = centerY,
-    ) = holding(x, y, copy(zoom = (zoom * factor).coerceIn(MIN_ZOOM, MAX_ZOOM)))
+    ): BayCamera {
+        val held = ground(x - dx, y - dy)
+        return lookAt(target + held - point(x, y, held.y)).settled()
+    }
+
+    /** Goes toward what is under (x, y), or back from it, which keeps it there. */
+    fun zoomBy(
+        factor: Double,
+        x: Double,
+        y: Double,
+    ): BayCamera {
+        val around = ground(x, y)
+        val to = (zoom * factor).coerceIn(MIN_ZOOM, MAX_ZOOM)
+        return copy(zoom = to).lookAt(around + (target - around) * (zoom / to)).settled()
+    }
+
+    /** Goes toward the target. */
+    fun zoomBy(factor: Double) = copy(zoom = (zoom * factor).coerceIn(MIN_ZOOM, MAX_ZOOM)).risen()
 
     /** Turns the table clockwise by [angle] radians, around what is under (x, y). */
     fun turnBy(
         angle: Double,
         x: Double,
         y: Double,
-    ) = holding(x, y, copy(turn = (turn + angle).IEEErem(2 * PI)))
+    ): BayCamera {
+        val around = ground(x, y)
+        val d = target - around
+        val turned = BayPoint(d.x * cos(angle) + d.z * sin(angle), d.y, d.z * cos(angle) - d.x * sin(angle))
+        return copy(turn = (turn + angle).IEEErem(2 * PI)).lookAt(around + turned).settled()
+    }
 
-    fun tiltBy(angle: Double) = copy(tilt = (tilt + angle).coerceIn(0.0, MAX_TILT))
+    /** Turns the table around the target. */
+    fun turnBy(angle: Double) = copy(turn = (turn + angle).IEEErem(2 * PI)).risen()
+
+    fun tiltBy(angle: Double) = copy(tilt = (tilt + angle).coerceIn(0.0, MAX_TILT)).risen()
+
+    /** Makes the ground in the middle of the view the target. The camera stays where it is. */
+    private fun settled(): BayCamera {
+        val far = land?.takeIf { abs(groundUnder(target) - target.y) > 1e-9 }?.hit(eye, back * -1.0) ?: return risen()
+        val zoom = (top / (HALF * max(far, 1e-9))).coerceIn(MIN_ZOOM, MAX_ZOOM)
+        return copy(zoom = zoom).lookAt(eye - back * far).risen()
+    }
+
+    /** Keeps the camera over the ground: it goes up, and looks down at the same place. */
+    fun risen(): BayCamera {
+        val eye = eye
+        val least = groundUnder(eye) + OVER
+        if (eye.y >= least) return this
+        val from = eye.copy(y = least) - target
+        val far = sqrt(from.dot(from))
+        return copy(zoom = max(MIN_ZOOM, top / (HALF * far)), tilt = acos((from.y / far).coerceIn(-1.0, 1.0)))
+    }
 
     /** The opening view again, in the same viewport: [near] (the rider and their dock) when there are places in it. */
     fun home(
         home: BayHome = BayHome.Bay,
         near: List<BayPoint> = emptyList(),
     ): BayCamera {
-        val bay = BayCamera(width = width, height = height, sidebar = sidebar, footer = footer, cover = cover)
+        val bay = BayCamera(width = width, height = height, sidebar = sidebar, footer = footer, cover = cover, land = land)
         return when {
             near.isNotEmpty() -> bay.framed(near, if (home == BayHome.Estuary) ESTUARY_ZOOM else CLOSEST_OPENING, BUTTONS)
             home == BayHome.Estuary -> bay.copy(zoom = ESTUARY_ZOOM).lookAt(BayPoint.at(37.79306, -122.27809))
@@ -149,45 +260,75 @@ internal data class BayCamera(
         closest: Double,
         side: Double,
     ): BayCamera {
-        val us = places.map { it.dot(right) }
-        val vs = places.map { it.dot(up) }
-        val wide = width - sidebar - SIDE - side
-        val tall = height - footer - ABOVE - BELOW
+        val (wide, tall) = width - sidebar to height - footer
         // No viewport yet.
-        if (wide <= 0 || tall <= 0) return this
-        val fit = min(wide / ((us.max() - us.min()) * scale), tall / ((vs.max() - vs.min()) * scale))
-        val near = copy(zoom = fit.coerceIn(1.0, closest))
-        // The middle of what is left between the margins.
-        val across = (us.min() + us.max()) / 2 + (side - SIDE) / 2 / near.scale
-        val away = ((vs.min() + vs.max()) / 2 + (ABOVE - BELOW) / 2 / near.scale) / cos(tilt)
-        return near.copy(target = BayPoint(across * cos(turn) - away * sin(turn), 0.0, -across * sin(turn) - away * cos(turn)))
+        if (wide <= SIDE + side || tall <= ABOVE + BELOW) return this
+        val step = 2 * HALF / tall
+        val across = Span(places, right, back, (wide / 2 - SIDE) * step, (wide / 2 - side) * step)
+        val down = Span(places, up, back, (tall / 2 - BELOW) * step, (tall / 2 - ABOVE) * step)
+        val least = max(across.away, down.away)
+        var away = least
+        var far = least
+        var eye = target
+        // A few steps until it is as far as it has to be.
+        repeat(40) {
+            eye = right * across.middle(away) + up * down.middle(away) + back * away
+            far = eye.y / back.y
+            away = max(least, away + away(closest) - far)
+        }
+        val fit = top / (HALF * far)
+        return copy(
+            zoom = if (fit > closest - 1e-6) closest else max(MIN_ZOOM, fit),
+            target = (eye - back * far).copy(y = 0.0),
+        )
     }
 
-    /** Centres a point of the surface, no further out than the table's edge. */
+    /**
+     * What it takes to see some places along one [way] of the picture: how far back at least, and where the middle
+     * is from there. [low] and [high]: the room on each side of the middle, for each metre away.
+     */
+    private class Span(
+        places: List<BayPoint>,
+        way: BayPoint,
+        back: BayPoint,
+        private val low: Double,
+        private val high: Double,
+    ) {
+        private val lowest = places.maxOf { it.dot(back) * low - it.dot(way) }
+        private val highest = places.maxOf { it.dot(way) + it.dot(back) * high }
+        val away = (lowest + highest) / (low + high)
+
+        fun middle(d: Double) = (low * d - lowest + highest - high * d) / 2
+    }
+
+    /** Centres a point, no further out than the table's edge. */
     fun lookAt(p: BayPoint) =
         copy(
             target =
                 BayPoint(
                     p.x.coerceIn(-BayPoint.HALF_WIDTH, BayPoint.HALF_WIDTH),
-                    0.0,
+                    p.y,
                     p.z.coerceIn(-BayPoint.HALF_DEPTH, BayPoint.SOUTH_EDGE),
                 ),
         )
-
-    private fun holding(
-        x: Double,
-        y: Double,
-        changed: BayCamera,
-    ): BayCamera {
-        val before = ground(x, y)
-        val after = changed.ground(x, y)
-        return changed.lookAt(BayPoint(target.x + before.x - after.x, 0.0, target.z + before.z - after.z))
-    }
 
     companion object {
         const val MIN_ZOOM = 0.75
         const val MAX_ZOOM = 1536.0
         const val MAX_TILT = PI * 0.46
+
+        /** Half of what the view shows from top to bottom, a metre away: 40 degrees in all. */
+        val HALF = tan(20 * PI / 180)
+        private const val METRE = 1.0 / 36_000
+
+        /** The camera stays this far over the ground. */
+        const val OVER = 25 * METRE
+
+        /** A place is looked for no farther than this many times the distance to the target: toward the horizon there is no end. */
+        private const val FARTHEST = 4.0
+
+        /** Where a place behind the camera goes: off the screen. */
+        private val NOWHERE = ScreenPoint(-1e6, -1e6)
 
         /** The outermost terminals: Vallejo, Mare Island, South San Francisco, Harbor Bay, Larkspur and Sausalito. */
         val CORNERS =
@@ -220,13 +361,3 @@ internal data class BayCamera(
         val HOME_TILT = atan2(hypot(0.6, 3.2), 4.0)
     }
 }
-
-/**
- * How deep the water in view is, from the middle to the far edge, up to [most]. Straight down it has no depth,
- * and Filament stops the app over a box with none.
- */
-internal fun waterDepth(
-    tall: Double,
-    slope: Double,
-    most: Double,
-) = max(min(tall * slope, most), tall / 100)

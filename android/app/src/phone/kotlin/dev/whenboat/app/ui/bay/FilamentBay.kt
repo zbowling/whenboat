@@ -35,13 +35,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.nio.ByteBuffer
 import java.time.Instant
-import kotlin.math.abs
-import kotlin.math.ceil
 import kotlin.math.cos
-import kotlin.math.log2
-import kotlin.math.max
 import kotlin.math.min
-import kotlin.math.pow
 import kotlin.math.sin
 import kotlin.math.sqrt
 
@@ -103,7 +98,6 @@ private class FilamentBay(
         val entities: IntArray,
         val lights: IntArray,
         val lamps: List<MaterialInstance>,
-        val parts: List<BayShape.Part>,
     ) {
         var shown = true
     }
@@ -152,9 +146,6 @@ private class FilamentBay(
             field = value
         }
     private var drawn: BayLight? = null
-
-    /** The way the land's boxes lean. */
-    private var leaning: BayPoint? = null
 
     /** The land's layers, and as many copies of each boat as were ever needed at once. */
     private val layers: Map<String, Copy>
@@ -349,7 +340,7 @@ private class FilamentBay(
                     }
                 }
             }
-        return Copy(entities.toIntArray(), lights.toIntArray(), lamps, s.parts).also {
+        return Copy(entities.toIntArray(), lights.toIntArray(), lamps).also {
             scene.addEntities(it.entities)
             scene.addEntities(it.lights)
         }
@@ -472,8 +463,7 @@ private class FilamentBay(
         val c = frame.camera
         for ((name, layer) in layers) show(layer, name !in frame.hidden)
         place(frame.boats)
-        val edges = doubleArrayOf(-c.centerX, c.width - c.centerX, c.centerY - c.height, c.centerY).map { it / c.scale }.toDoubleArray()
-        val eye = Eye(c.right, c.up, c.back, c.target, edges, null)
+        val eye = Eye(c.right, c.up, c.back, c.eye, c.edges, c.away, c.near..c.far, c.shade, still = false)
         // The clouds part as the view comes closer.
         val above = 0.75 * ((6 - c.zoom) / 4).coerceIn(0.0, 1.0)
         aim(eye, width, height, light(at), at, above.toFloat(), ripple.toFloat(), density.toFloat())
@@ -503,8 +493,10 @@ private class FilamentBay(
             for (layer in layers.values) show(layer, true)
             place(listOf(shot.boat))
             val across = BayShot.LENS * width / height
-            val edges = doubleArrayOf(-across, across, (-1 - BayShot.RISE) * BayShot.LENS, (1 - BayShot.RISE) * BayShot.LENS)
-            val eye = Eye(shot.right, shot.up, shot.back, shot.eye - shot.back * shot.distance, edges, shot.distance)
+            val edges = listOf(-across, across, (-1 - BayShot.RISE) * BayShot.LENS, (1 - BayShot.RISE) * BayShot.LENS)
+            val away = shot.distance
+            // The shadows reach five times as far as the boat: the smaller, the sharper.
+            val eye = Eye(shot.right, shot.up, shot.back, shot.eye, edges, away, away / 40..4.0, away * 5, still = true)
             // A still: ripples a few seconds in, at a phone's density.
             aim(eye, width, height, light(at), at, 0f, 3f, 3f)
             val paper = engine.createSwapChain(width, height, SwapChainFlags.CONFIG_READABLE)
@@ -522,18 +514,23 @@ private class FilamentBay(
             }
         }.getOrNull()
 
-    /**
-     * Where the camera is: [edges] are the view's left, right, bottom and top around
-     * the target, in metres, or for each metre away when it is [deep].
-     */
+    /** Where the camera is, and the ways it sees along: [back] is towards the viewer. */
+    @Suppress("LongParameterList")
     private class Eye(
         val right: BayPoint,
         val up: BayPoint,
         val back: BayPoint,
-        val target: BayPoint,
-        val edges: DoubleArray,
-        /** How far the camera is from the target, with perspective; null for a map with none. */
-        val deep: Double?,
+        val at: BayPoint,
+        /** The view's left, right, bottom and top, in metres for each metre away. */
+        val edges: List<Double>,
+        /** How far away what it looks at is. */
+        val away: Double,
+        /** The nearest and the farthest it draws. */
+        val depth: ClosedFloatingPointRange<Double>,
+        /** How far shadows reach. */
+        val shade: Double,
+        /** One picture of a boat, not the map. */
+        val still: Boolean,
     )
 
     /** Points the camera, and hands the light to the engine and the materials. */
@@ -550,12 +547,14 @@ private class FilamentBay(
     ) {
         sky(l)
         view.viewport = Viewport(0, 0, width, height)
-        val away = eye.deep ?: 3.0
-        val from = eye.target + eye.back * away
-        stand(eye, from, away)
-        sun(l, eye.deep)
-        // Contact shading reaches as far as the map needs: up close that is the whole boat, and it stripes the walls.
-        view.ambientOcclusionOptions = view.ambientOcclusionOptions.apply { enabled = eye.deep == null }
+        stand(eye)
+        sun(l, eye)
+        // Contact shading reaches less far close in, where it would stripe the walls. A still boat has none.
+        view.ambientOcclusionOptions =
+            view.ambientOcclusionOptions.apply {
+                enabled = !eye.still
+                radius = min(1.2, eye.away * SCALE * CONTACT).toFloat()
+            }
         val drift = (at.toEpochMilli() / 1000.0 * 0.00035 % 512).toFloat()
         val cloud = l.key * 0.13 + l.sky * 0.36
         for (m in listOf(land, boat, ring, water, behind)) {
@@ -574,14 +573,14 @@ private class FilamentBay(
         land.setParameter("ripple", ripple)
         // Which picture the top of Salesforce Tower starts with.
         land.setParameter("scene", (at.toEpochMilli() / 600_000 % 5).toFloat())
-        // A pixel's size, or its size a metre from the camera.
+        // A pixel's size a metre from the camera.
         val metres = ((eye.edges[3] - eye.edges[2]) / height).toFloat()
-        val towards = (if (eye.deep == null) eye.back else from).floats()
+        val from = eye.at.floats()
         for (copy in layers.values + boats.values.flatten().filter { it.shown }) {
             for (m in copy.lamps) {
                 m.set("right", eye.right)
                 m.set("up", eye.up)
-                m.setParameter("eye", towards[0], towards[1], towards[2], if (eye.deep == null) 0f else 1f)
+                m.setParameter("eye", from[0], from[1], from[2], 1f)
                 m.setParameter("lamps", l.lamps.toFloat())
                 m.setParameter("ripple", ripple)
                 m.setParameter("metresPerPixel", metres)
@@ -593,97 +592,24 @@ private class FilamentBay(
         }
     }
 
-    private fun stand(
-        eye: Eye,
-        from: BayPoint,
-        away: Double,
-    ) {
+    private fun stand(eye: Eye) {
         val (r, u, b) = listOf(eye.right, eye.up, eye.back).map { it.floats() }
-        val p = (from * SCALE.toDouble()).floats()
+        val p = (eye.at * SCALE.toDouble()).floats()
         camera.setModelMatrix(floatArrayOf(r[0], r[1], r[2], 0f, u[0], u[1], u[2], 0f, b[0], b[1], b[2], 0f, p[0], p[1], p[2], 1f))
-        val deep = eye.deep != null
-        val near = (if (deep) away / 40 else 1.0) * SCALE
-        val far = (if (deep) 4.0 else 2 * away) * SCALE
-        val e = eye.edges.map { it * if (deep) near else SCALE.toDouble() }
-        if (deep) {
-            camera.setProjection(Camera.Projection.PERSPECTIVE, e[0], e[1], e[2], e[3], near, far)
-        } else {
-            frame(eye, e, away * SCALE, near..far)
-        }
-    }
-
-    /**
-     * The map's view. Shadows cover the ball around the box that things are culled with, so that box holds only the
-     * water in view, and grows in steps: the shadows' texels stay where they are on the ground as the map moves.
-     */
-    private fun frame(
-        eye: Eye,
-        e: List<Double>,
-        away: Double,
-        depth: ClosedFloatingPointRange<Double>,
-    ) {
-        val (x, y) = (e[0] + e[1]) / 2 to (e[2] + e[3]) / 2
-        val (wide, tall) = (e[1] - e[0]) / 2 to (e[3] - e[2]) / 2
-        val slope = eye.up.y / eye.back.y
-        val deep = waterDepth(tall, slope, 1.5 * SCALE)
-        val reach = sqrt(wide * wide + tall * tall + deep * deep)
-        val grown = 2.0.pow(ceil(log2(reach) * 2) / 2) / reach
-        val middle = away + y * slope
-        val (near, far) = middle - deep * grown to middle + deep * grown
-        camera.setCustomProjection(
-            box(x, y, wide, tall, depth),
-            box(x, y, wide * grown, tall * grown, near..far),
-            near,
-            far,
-        )
-        lean(eye.back)
-    }
-
-    /** A flat projection of the box around a place on screen. */
-    private fun box(
-        x: Double,
-        y: Double,
-        wide: Double,
-        tall: Double,
-        depth: ClosedFloatingPointRange<Double>,
-    ) = DoubleArray(16).also {
-        val deep = depth.endInclusive - depth.start
-        it[0] = 1 / wide
-        it[5] = 1 / tall
-        it[10] = -2 / deep
-        it[12] = -x / wide
-        it[13] = -y / tall
-        it[14] = -(depth.endInclusive + depth.start) / deep
-        it[15] = 1.0
-    }
-
-    /** Stretches each tile's box to the water behind it, as seen from the eye: a hill or a tower counts as in view when that water is. */
-    private fun lean(back: BayPoint) {
-        if (back == leaning) return
-        leaning = back
-        val all = engine.renderableManager
-        for (copy in layers.values) {
-            copy.parts.forEachIndexed { i, part ->
-                val (c, h) = part.box.center to part.box.halfExtent
-                val high = maxOf(0f, c[1] + h[1])
-                val low = minOf(0f, c[1] - h[1])
-                // Half of how far the box reaches, east and south.
-                val (east, south) = (-back.x / back.y * high / 2).toFloat() to (-back.z / back.y * high / 2).toFloat()
-                val box = Box(c[0] + east, (high + low) / 2, c[2] + south, h[0] + abs(east), (high - low) / 2, h[2] + abs(south))
-                all.setAxisAlignedBoundingBox(all.getInstance(copy.entities[i]), box)
-            }
-        }
+        val (near, far) = eye.depth.start * SCALE to eye.depth.endInclusive * SCALE
+        val e = eye.edges.map { it * near }
+        camera.setProjection(Camera.Projection.PERSPECTIVE, e[0], e[1], e[2], e[3], near, far)
     }
 
     private fun sun(
         l: BayLight,
-        deep: Double?,
+        eye: Eye,
     ) {
         val lights = engine.lightManager
         val at = lights.getInstance(sun)
-        // A close picture's shadows reach five times as far as its boat: the smaller, the sharper.
-        shadows.shadowFar = if (deep == null) 0f else (5 * deep * SCALE).toFloat()
-        shadows.stable = deep == null
+        shadows.shadowFar = (eye.shade * SCALE).toFloat()
+        // The map's shadows keep their texels in place on the ground as the camera moves.
+        shadows.stable = !eye.still
         lights.setShadowOptions(at, shadows)
         val power = maxOf(l.key.x, l.key.y, l.key.z, 1e-4)
         val (x, y, z) = l.toward
@@ -772,6 +698,9 @@ private class FilamentBay(
         /** The sky that surfaces mirror: a cube's side in texels, and its levels, each blurred more. */
         const val SKY = 32
         const val SKY_LEVELS = 6
+
+        /** How far contact shading reaches, as a share of how far away the camera looks. */
+        const val CONTACT = 0.04
 
         /** The light is worked out again after this many seconds: the sun moves a tenth of a degree in 24. */
         const val HOLD = 10

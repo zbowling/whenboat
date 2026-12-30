@@ -5,6 +5,8 @@ public struct BayModels: Sendable {
     public var pack: BayPack
     public var land: [BayMesh]
     public var fleet: [String: BayMesh]
+    /// How high the land is.
+    public var ground: BayGround?
 }
 
 /// The Bay pack on the device (`ContentStore`), read as models.
@@ -39,8 +41,9 @@ public struct BayStore: Sendable {
         for (name, file) in pack.files {
             guard let meshes = data(file).flatMap(BayMesh.read) else { return nil }
             if name == pack.land {
-                guard meshes.contains(where: { $0.name == name }) else { return nil }
+                guard let ground = meshes.first(where: { $0.name == name }) else { return nil }
                 models.land = meshes
+                models.ground = BayGround(ground)
             } else {
                 guard let mesh = meshes.first, meshes.count == 1, mesh.name == name else { return nil }
                 models.fleet[name] = mesh

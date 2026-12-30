@@ -6,12 +6,14 @@ NS_ASSUME_NONNULL_BEGIN
 
 /// One picture's camera and light. Places are in the table's metres and colors are linear.
 typedef struct {
-    /// The camera's axes and the place it looks at. `back` is towards the viewer.
-    simd_float3 right, up, back, target;
-    /// The view's edges around the target: left, right, bottom, top. In metres, or for each metre away with perspective.
+    /// The camera's axes and its place. `back` is towards the viewer.
+    simd_float3 right, up, back, eye;
+    /// The view's left, right, bottom and top, in metres for each metre away.
     simd_float4 edges;
-    /// How far the camera is from `target`, with perspective; 0 for a map with none.
-    float distance;
+    /// How far away what it looks at is, the nearest and the farthest it draws, and how far shadows reach.
+    float away, near, far, shade;
+    /// One picture of a boat, not the map.
+    bool still;
     /// Toward the sun or the moon, and what it, the sky and the ground give.
     simd_float3 toward, key, sky, ground;
     /// The two shades of the mist, and the sky well above the horizon.

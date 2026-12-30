@@ -9,7 +9,10 @@ internal class BayModels(
     val pack: BayPack,
     val land: List<BayMesh>,
     val fleet: Map<String, BayMesh>,
-)
+) {
+    /** How high the land is. */
+    val ground = land.firstOrNull { it.name == pack.land }?.let(::BayGround)
+}
 
 /** The Bay pack on the device ([ContentStore]), read as models. */
 internal class BayStore(

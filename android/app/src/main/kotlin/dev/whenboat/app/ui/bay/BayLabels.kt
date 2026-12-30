@@ -67,7 +67,7 @@ internal fun BayScene.labels(
     val selected = boats.firstOrNull { it.id == picked }
     val circles =
         instances().map {
-            Circle(c.project(it.position), max(10.0, it.scale * (if (it.model == BayPack.RING) 0.028 else 0.5) * c.scale))
+            Circle(c.project(it.position), max(10.0, it.scale * (if (it.model == BayPack.RING) 0.028 else 0.5) * c.scaleAt(it.position)))
         }
     val avoid = (controls + circles.map { it.rect }).toMutableList()
     if (c.sidebar > 0) avoid += BayRect(0.0, 0.0, c.sidebar + 5, c.height)
@@ -177,7 +177,7 @@ private fun BayScene.boatLabel(
 ): BayLabel? {
     val ring = instances().firstOrNull { it.model == BayPack.RING } ?: return null
     val p = camera.project(ring.position)
-    val r = ring.scale * 0.028 * camera.scale
+    val r = ring.scale * 0.028 * camera.scaleAt(ring.position)
     val width = measure(boat.name) + 18
     return listOf(
         p.x - width / 2 to p.y - r - 30,

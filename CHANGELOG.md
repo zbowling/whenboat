@@ -339,6 +339,9 @@ shipped alongside.
 
 ### Changed
 
+- In the iPhone, iPad, Mac and Android apps, the 3D map has perspective, as on
+  the web: a pinch flies toward the place under your fingers, and what is far
+  away is small.
 - The web's 3D map has perspective: you move in on a place as a camera would,
   with the horizon behind it. What is near is drawn sharp and what is far
   plain, so it runs faster, on a phone most of all. A drag glides on a little, and
