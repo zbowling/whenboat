@@ -362,6 +362,8 @@ data class ManifestLinks(
     val alerts: String? = null,
     /** Only where the service has parking (docs/domain/parking.md). */
     val parking: String? = null,
+    /** Only where the service has past passenger counts (docs/flows/how-full.md). */
+    val busy: String? = null,
 )
 
 @Serializable
