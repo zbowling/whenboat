@@ -219,7 +219,7 @@
     "busy.spots": "{n} chỗ xe đạp",
     "busy.trip": "{date}: {people} người trên tàu, {bikes} xe đạp",
     "busy.date": "{day}/{month}",
-    "busy.how": "Tàu có thể thay đổi theo tuần, nên các số này được so với cỡ của tàu dự kiến.",
+    "busy.how": "Tàu có thể thay đổi theo tuần, nên các số này được so với cỡ tàu ghi ở đây.",
     "busy.source": "Số khách của {name} đến {date}/{year}. Không phải số đếm trực tiếp.",
     "busy.day1": "các thứ Hai trước",
     "busy.day2": "các thứ Ba trước",

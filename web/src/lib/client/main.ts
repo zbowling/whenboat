@@ -892,10 +892,10 @@ export function boot() {
   // ---------- how full each boat usually is: GET /busy, where the service serves it ----------
   const busyServed = () => cache.manifest?.body.links.busy !== undefined;
   const busy = createBusy({
-    fetch: async () => {
+    fetch: async (etag) => {
       const link = cache.manifest?.body.links.busy;
       if (!link) return null;
-      const r = await getJSON<unknown>(apiUrl(API_BASE, link), cache.busy?.etag ?? null);
+      const r = await getJSON<unknown>(apiUrl(API_BASE, link), etag);
       if (r.kind === "notModified") return "confirmed";
       if (r.kind === "missing") return "gone";
       return r.kind === "ok" && isBusyDoc(r.body) ? { body: r.body, etag: r.etag } : null;
@@ -905,9 +905,6 @@ export function boot() {
       get: () => cache.busy,
       set: (body, etag, at) => {
         cache.setBusy(body, etag, at);
-      },
-      touch: (at) => {
-        cache.touchBusy(at);
       },
       drop: () => {
         cache.dropBusy();

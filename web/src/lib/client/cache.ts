@@ -177,11 +177,6 @@ export class DataCache {
   setBusy(body: BusyDoc, etag: string | null, now: number) {
     writeJSON(this.kv, K.busy, { body, etag, savedAt: now } satisfies Stored<BusyDoc>);
   }
-  /** A 304: the saved copy is confirmed again. */
-  touchBusy(now: number) {
-    const b = this.busy;
-    if (b) writeJSON(this.kv, K.busy, { ...b, savedAt: now });
-  }
   /** The service no longer serves passenger counts. */
   dropBusy() {
     this.kv.removeItem(K.busy);

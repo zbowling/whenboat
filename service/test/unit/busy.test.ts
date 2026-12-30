@@ -89,6 +89,12 @@ describe("busyFromCounts", () => {
     expect(run([...seven, { "Service Date": eighth }]).stored.trips).toHaveLength(1);
   });
 
+  it("leaves out a trip with a negative count of people", () => {
+    const rows = weekly((i) => ({ "Pax On Board": i === 0 ? "-1" : "100" }), 9);
+    expect(run(rows).stored.trips[0]).toMatchObject({ people: Array(8).fill(100) });
+    expect(run(rows.slice(0, 8)).stored.trips).toEqual([]);
+  });
+
   it("adds bikes up along the boat's day, and lists every later stop", () => {
     const rows = weekly().flatMap((r) => [
       { ...r, "Bikes On": "12", "Bikes Off": "2" },
