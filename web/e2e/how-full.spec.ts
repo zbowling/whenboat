@@ -52,15 +52,28 @@ test("the section under the answer says it is history, and opens to the past tri
   await expect(section.locator('[data-busy="detail"]')).toHaveText("About 240 people. Today’s likely boat holds 400.");
   await expect(section.locator(".crowd .on")).toHaveCount(6);
   await expect(section.locator('[data-busy="bikes"]')).toContainText("Bike parking often runs out");
+  // The past trips are hidden until a tap, and again for the next ferry.
+  await expect(section.locator(".past").first()).toBeHidden();
   await section.locator("summary").click();
   await expect(section.locator(".past").first().locator("> span")).toHaveCount(8);
   await expect(section.locator(".past-source")).toContainText("Not a live count.");
+  await expect(section.locator(".past").first()).toBeVisible();
   // axe schedules its work with timers; let the paused clock run.
   await page.clock.resume();
   expect((await new AxeBuilder({ page }).include("#busy").include("#tt-days").analyze()).violations).toEqual([]);
   // One request for the whole region, with nothing about the trip.
   expect(api.urls.filter((u) => u.includes("/busy")).map((u) => new URL(u).search)).toEqual([""]);
   expect(problems).toEqual([]);
+});
+
+test("another ferry starts with its past trips hidden", async ({ page }) => {
+  await openBoard(page, { at, path, mock: { world, boats, busy: busy() } });
+  const section = page.locator("#busy");
+  await section.locator("summary").click();
+  await expect(section.locator(".past").first()).toBeVisible();
+  await page.clock.runFor(42 * 60_000);
+  await expect(section.locator('[data-busy="title"]')).toHaveText("Usually has room");
+  await expect(section.locator(".past").first()).toBeHidden();
 });
 
 test("people on every row with a history, words only on the busier ones", async ({ page }) => {

@@ -921,15 +921,23 @@ export function boot() {
     return doc && busyText(doc, from, to, scheduled, boat, uiLang());
   }
 
+  /** The ferry the section is about. */
+  let busyShown = "";
+
   /**
-   * How full the panel's ferry usually is, under the answer.
+   * How full the panel's ferry usually is, under the answer. Its past trips
+   * start closed, for each ferry.
    *
    * Flow: docs/flows/how-full.md#show-it-under-the-answer
    */
   function drawBusySection(answer: Answer | null, from: string, to: string) {
     const s = answer?.primary?.sailing;
     const text = s ? busyFor(from, to, parseInstant(s.scheduledDeparture), boats.of(s)) : null;
-    drawBusy($("busy", HTMLDetailsElement), text, ui("about.demo"));
+    const section = $("busy", HTMLDetailsElement);
+    const shown = [from, to, s?.scheduledDeparture].join("|");
+    if (shown !== busyShown) section.open = false;
+    busyShown = shown;
+    drawBusy(section, text, ui("about.demo"));
   }
 
   /** The saved parking document, for a rider who drives to `from`, where the service serves it. */

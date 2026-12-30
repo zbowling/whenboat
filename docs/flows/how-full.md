@@ -108,9 +108,9 @@ Not on: Apple, Android. They have the words and the fixtures, and no screen read
 ### Show it under the answer
 
 The day comes first, so it reads as history: `On past Wednesdays`, `Usually
-busier`, ten people, and `About 175 people. Today's likely boat holds 320.` A
-tap opens the eight trips, with the boat's size as a line across them, and
-whose counts they are.
+busier`, ten people, and `About 175 people. Today's likely boat holds 320.` The
+eight past trips are hidden until a tap: a chart with the boat's size as a line
+across it, and whose counts they are. They are hidden again for the next ferry.
 
 Not on: Apple, Android. They have the words and the fixtures, and no screen reads them yet.
 
