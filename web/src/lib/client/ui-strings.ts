@@ -1403,7 +1403,7 @@ const tl: Table = {
   "settings.locationShort":
     "Nananatili sa browser na ito ang iyong lokasyon maliban kung i-on mo ang Mas eksaktong oras.",
   "settings.locationAbout":
-    "Ginagamit ng WhenBoat ang lokasyon mo sa device na ito habang bukas ito, para mahanap ang pinakamalapit mong terminal at makalkula kung kailan ka dapat umalis. Para hulaan ang susunod mong biyahe, tinatandaan nito kung saang mga terminal ka bumibiyahe, humigit-kumulang kung kailan, aling terminal ang pinakamalapit sa iyo at mga ilang minuto ang layo mo. Hindi ito nag-iimbak ng mga coordinate at hindi nito ipinapadala kahit saan ang lokasyon mo maliban kung i-on mo ang Mas eksaktong oras. Kapag ini-off ito, mananatili ang mga biyaheng naaalala nito. Galing sa data ng OpenStreetMap ang mga oras ng biyahe.",
+    "Ginagamit ng WhenBoat ang lokasyon mo sa device na ito habang bukas ito, para mahanap ang pinakamalapit mong terminal at makalkula kung kailan ka dapat umalis. Para hulaan ang susunod mong biyahe, tinatandaan nito kung saang mga terminal ka bumibiyahe, humigit-kumulang kung kailan, aling terminal ang pinakamalapit sa iyo at mga ilang minuto ang layo mo. Hindi ito nag-iimbak ng mga coordinate at hindi nito ipinapadala kahit saan ang lokasyon mo, maliban kung i-on mo ang Mas eksaktong oras. Kapag ini-off ito, mananatili ang mga biyaheng naaalala nito. Galing sa data ng OpenStreetMap ang mga oras ng biyahe.",
   "settings.aboutData": "Tungkol sa data na ito",
   "settings.trips": "Mga biyaheng naaalala ng WhenBoat",
   "settings.tripsKept":

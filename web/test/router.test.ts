@@ -56,6 +56,17 @@ describe("asking the router", () => {
     expect(fetched).toHaveBeenCalledTimes(1);
   });
 
+  it("never sends a question the rider takes back while it waits its turn", async () => {
+    const r = router();
+    let still = true;
+    const first = r.ask(home);
+    const next = r.ask({ ...home, leg: "after" }, () => still);
+    still = false;
+    expect(await Promise.all([first, next])).toEqual([routes, null]);
+    expect(fetched).toHaveBeenCalledTimes(1);
+    expect(await r.ask({ ...home, leg: "after" })).toEqual(routes);
+  });
+
   it.each([
     [429, "60", 60],
     [503, "7200", 7200],

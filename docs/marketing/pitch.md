@@ -381,7 +381,7 @@ Unchanged.
 > - **Your location is yours.** Location is optional. Turn it on and
 >   WhenBoat finds your closest terminal and works out when you need to
 >   leave, while it's open and during a trip you start with On my way. It
->   keeps no coordinates, and sends your location nowhere unless you turn on
+>   keeps no coordinates and sends your location nowhere, unless you turn on
 >   More exact times.
 > - **Your settings stay on your device.** Your terminals, pace, the trips it
 >   remembers and your alerts are never uploaded.

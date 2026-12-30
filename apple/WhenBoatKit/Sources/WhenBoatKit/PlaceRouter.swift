@@ -143,16 +143,17 @@ public final class PlaceRouter {
     }
 
     /// The answer, or nil: not now, or never. The same question while one is out is one request,
-    /// and it outlives the screen that asked it.
+    /// and it outlives the screen that asked it. `still` is read when its turn comes: a question
+    /// the rider no longer allows isn't sent.
     /// Flow: docs/flows/arrive-by.md#ask-the-router
-    public func ask(_ question: RouteQuestion) async -> PlaceRoutes? {
+    public func ask(_ question: RouteQuestion, still: @escaping @MainActor () -> Bool = { true }) async -> PlaceRoutes? {
         let body = question.body
         if let task = asking[body] { return await task.value }
         guard !refused.contains(body), now() >= quietUntil else { return nil }
         let task = Task<PlaceRoutes?, Never> { [send, last] in
             _ = await last?.value
             // The question before this one may have been told to wait.
-            guard now() >= quietUntil else {
+            guard now() >= quietUntil, still() else {
                 asking[body] = nil
                 return nil
             }

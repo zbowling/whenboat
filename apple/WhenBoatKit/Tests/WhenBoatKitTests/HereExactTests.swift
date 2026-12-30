@@ -13,6 +13,8 @@ struct HereExactTests {
     final class Router {
         var asked: [RouteQuestion] = []
         var reply: PlaceRoutes?
+        /// Whether each question might still be sent by the end of its hold.
+        var still: [Bool] = []
         /// Runs while a question is out.
         var hold: (@MainActor () async -> Void)?
     }
@@ -36,9 +38,10 @@ struct HereExactTests {
         c.confirmDelay = .seconds(3600)
         c.exact.start(
             store: store, now: { [screen] in screen.now },
-            ask: { [router] in
-                router.asked.append($0)
+            ask: { [router] question, still in
+                router.asked.append(question)
                 await router.hold?()
+                router.still.append(still())
                 return router.reply
             })
         c.exact.allowed = allowed
@@ -132,6 +135,7 @@ struct HereExactTests {
         await c.settle(until: { returned })
         await c.settle()
         #expect(router.asked.count == 1 && store.load()?.answers == [] && store.load()?.on == true)
+        #expect(router.still == [false])
     }
 
     @Test func keepsFortyForThirtyDays() throws {

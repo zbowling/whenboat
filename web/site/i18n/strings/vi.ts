@@ -180,7 +180,7 @@ const vi: Strings = {
       },
       {
         q: "WhenBoat biết gì về tôi?",
-        html: 'Hầu như không gì cả. Không có tài khoản. Vị trí là tùy chọn: WhenBoat dùng vị trí trên thiết bị trong lúc ứng dụng đang mở và trong chuyến đi bạn bắt đầu bằng Tôi đang đến. Vị trí ở lại trên thiết bị, trừ khi bạn bật Thời gian chính xác hơn, và WhenBoat không lưu tọa độ. Các chuyến ứng dụng nhớ và lời nhắc cũng ở lại trên thiết bị. Như mọi ứng dụng hay trang web, nhà cung cấp máy chủ của chúng tôi (Cloudflare) thấy địa chỉ IP khi lịch phà được tải về. WhenBoat không gửi dữ liệu sử dụng, kể cả số lượt ẩn danh của các tuyến bạn dùng. <a href="/privacy" class="link" hreflang="en">Chính sách quyền riêng tư (tiếng Anh)</a>.',
+        html: 'Hầu như không gì cả. Không có tài khoản. Vị trí là tùy chọn: WhenBoat dùng vị trí trên thiết bị trong lúc ứng dụng đang mở và trong chuyến đi bạn bắt đầu bằng Tôi đang đến. Vị trí ở lại trên thiết bị, trừ khi bạn bật Thời gian chính xác hơn. Các chuyến ứng dụng nhớ và lời nhắc cũng ở lại trên thiết bị. Như mọi ứng dụng hay trang web, nhà cung cấp máy chủ của chúng tôi (Cloudflare) thấy địa chỉ IP khi lịch phà được tải về. WhenBoat không gửi dữ liệu sử dụng, kể cả số lượt ẩn danh của các tuyến bạn dùng. <a href="/privacy" class="link" hreflang="en">Chính sách quyền riêng tư (tiếng Anh)</a>.',
       },
       {
         q: "Có ứng dụng Android không? Dùng trên web được không?",

@@ -187,9 +187,9 @@ extension AppModel {
     var asksAboutPins: Bool { age.group.allowsAlerts }
 
     /// The router's answer for a pin. The demo asks nothing.
-    func ask(_ question: RouteQuestion) async -> PlaceRoutes? {
+    func ask(_ question: RouteQuestion, still: @escaping @MainActor () -> Bool = { true }) async -> PlaceRoutes? {
         guard asksAboutPins, !config.demo else { return nil }
-        return await router.ask(question)
+        return await router.ask(question, still: still)
     }
 
     /// Better minutes for the places on screen: the screen draws again when they come.

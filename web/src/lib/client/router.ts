@@ -66,13 +66,16 @@ export function createRouter(deps: RouterDeps) {
   }
 
   return {
-    /** The answer, or null: not now, or never. The same question while one is out is one request. */
-    ask(q: Question): Promise<Routes | null> {
+    /**
+     * The answer, or null: not now, or never. The same question while one is out is one request.
+     * `still` is read when its turn comes: a question the rider no longer allows isn't sent.
+     */
+    ask(q: Question, still: () => boolean = () => true): Promise<Routes | null> {
       const name = nameOf(q);
       const out = asking.get(name);
       if (out) return out;
       if (refused.has(name) || quiet()) return Promise.resolve(null);
-      const sent = turn.then(() => (quiet() ? null : send(q))).finally(() => asking.delete(name));
+      const sent = turn.then(() => (quiet() || !still() ? null : send(q))).finally(() => asking.delete(name));
       turn = sent;
       asking.set(name, sent);
       return sent;

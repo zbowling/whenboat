@@ -1162,7 +1162,7 @@ Privacy copy (owner copy; the three places it appears):
   and work out when you need to leave. To guess your next trip it
   remembers which terminals you travel between, roughly when, which
   terminal you were nearest and about how many minutes away you were. It
-  keeps no coordinates, and sends your location nowhere unless you turn on
+  keeps no coordinates and sends your location nowhere, unless you turn on
   More exact times. The trip it picks
   is shown on your widgets and your Apple Watch.` (Android and the web
   board end at `…on your widgets.` and `…nowhere.`)

@@ -15,6 +15,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 import kotlin.test.assertEquals
@@ -80,6 +81,20 @@ class PlaceRouterTest {
             val router = router()
             assertEquals(listOf(null, null), listOf(home, back).map { async { router.ask(it) } }.awaitAll())
             assertEquals(1, asked.size)
+        }
+
+    @Test
+    fun neverSendsAQuestionTheRiderTakesBackWhileItWaitsItsTurn() =
+        runTest {
+            val router = router()
+            var still = true
+            val first = async { router.ask(home) }
+            val next = async { router.ask(back) { still } }
+            runCurrent()
+            still = false
+            assertEquals(listOf(routes, null), listOf(first, next).awaitAll())
+            assertEquals(1, asked.size)
+            assertEquals(routes, router.ask(back))
         }
 
     @Test
