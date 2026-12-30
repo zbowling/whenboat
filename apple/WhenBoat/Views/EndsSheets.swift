@@ -157,6 +157,8 @@ struct ArriveBySheet: View {
     private var dismiss = CloseSheet()
     @State private var pinning = false
     @State private var at: Date?
+    /// The time the sheet started with, until the rider sets one: it moves when no boat makes it.
+    @State private var started = false
     @State private var draft: ToChoice = .terminal
     /// Nil until they pick one: the way in use, else a likely one.
     @State private var picked: GettingThere?
@@ -219,12 +221,25 @@ struct ArriveBySheet: View {
             }
         }
         .onAppear(perform: start)
+        .onChange(of: end?.minutes) { _, minutes in
+            guard started, let at, let minutes, let base = model.panelPick.ends?.base else { return }
+            let by = ArriveBy(at: at, setAt: model.now, afterMinutes: minutes)
+            if base.arriving(by: by, now: model.now).arrive?.problem != nil {
+                self.at = base.firstTime(afterMinutes: minutes, now: model.now)
+            }
+        }
     }
 
     private func start() {
         guard at == nil, let ends = model.panelPick.ends else { return }
-        at = ends.time?.at ?? TripEnds.firstTime(now: model.now)
         choice = model.ends.goingTo(ends.state.to.id, usual: model.learnedMinutes(ends.state.to.id))
+        started = ends.time == nil
+        at = ends.time?.at ?? ends.base.firstTime(afterMinutes: ends.to.minutes ?? 0, now: model.now)
+    }
+
+    private func setTime(_ to: Date) {
+        started = false
+        at = to
     }
 
     private var usual: Int? { model.state.flatMap { model.learnedMinutes($0.to.id) } }
@@ -239,7 +254,7 @@ struct ArriveBySheet: View {
     private var waitsForMinutes: Bool { end?.minutes == nil }
 
     private func preview(_ at: Date, _ base: ClockState, _ end: ToEnd) -> some View {
-        ArrivePreview(base: base, at: at, minutes: end.minutes) { self.at = $0 }
+        ArrivePreview(base: base, at: at, minutes: end.minutes, use: setTime)
     }
 
     // MARK: How they get there from the ferry
@@ -355,7 +370,7 @@ struct ArriveBySheet: View {
         let zone = base.board.timeZone
         return Section {
             HStack(spacing: 8) {
-                step("minus", "ends.earlier") { self.at = TripEnds.step(at, minutes: -15, now: model.now, zone: zone) }
+                step("minus", "ends.earlier") { setTime(TripEnds.step(at, minutes: -15, now: model.now, zone: zone)) }
                 Spacer(minLength: 0)
                 DatePicker(tr("ends.thereBy"), selection: clock(at, zone), displayedComponents: .hourAndMinute)
                     .labelsHidden()
@@ -363,7 +378,7 @@ struct ArriveBySheet: View {
                     .environment(\.locale, pickerLocale)
                     .accessibilityIdentifier("ends-time")
                 Spacer(minLength: 0)
-                step("plus", "ends.later") { self.at = TripEnds.step(at, minutes: 15, now: model.now, zone: zone) }
+                step("plus", "ends.later") { setTime(TripEnds.step(at, minutes: 15, now: model.now, zone: zone)) }
             }
             // The day, when it isn't today.
             if WBTime.localDate(at, zone) != WBTime.localDate(model.now, zone) {
@@ -387,7 +402,7 @@ struct ArriveBySheet: View {
     private func clock(_ at: Date, _ zone: String) -> Binding<Date> {
         Binding(
             get: { at },
-            set: { self.at = TripEnds.step($0, minutes: 0, now: model.now, zone: zone) })
+            set: { setTime(TripEnds.step($0, minutes: 0, now: model.now, zone: zone)) })
     }
 
     private func step(_ symbol: String, _ key: String, _ action: @escaping () -> Void) -> some View {

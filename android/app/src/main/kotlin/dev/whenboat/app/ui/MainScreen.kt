@@ -695,15 +695,15 @@ private fun PanelBoat(
 }
 
 /**
- * Over the answer when no boat gets the rider there in time: why, the boat
- * they may be on, and the soonest one, which the answer is about.
+ * Over the answer when no boat gets the rider there in time: why, and the boat
+ * they may be on. The row under TO has the soonest arrival.
  * Flow: docs/flows/arrive-by.md#say-when-it-cant-be-done
  */
 @Composable
 private fun ArriveProblemLines(problem: ArriveProblem) {
     Column(Modifier.padding(bottom = 14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(problem.title.text.forWrapping(), style = WB.type.link, color = WB.colors.ink)
-        listOfNotNull(problem.aboard, problem.soonest).forEach {
+        problem.aboard?.let {
             Text(it.text.forWrapping(), style = WB.type.next, color = WB.colors.ink2)
         }
         Box(Modifier.padding(top = 8.dp)) { Hairline() }
@@ -734,7 +734,7 @@ private fun AnswerText(
         style = WB.type.detail,
         color = WB.colors.ink,
     )
-    // The lines at the top already say the soonest arrival.
+    // The row under TO already says the soonest arrival.
     arrive?.there?.takeIf { arrive.problem == null }?.let {
         Text(detailWithDot(it.text, WB.colors.dot), Modifier.padding(top = 2.dp), style = WB.type.detail, color = WB.colors.ink)
     }

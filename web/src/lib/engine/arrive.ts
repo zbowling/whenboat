@@ -69,6 +69,16 @@ export interface ArriveRow {
   spoken: string;
 }
 
+export interface ArriveProblem {
+  /** `It's too late to be there by 9:00` */
+  title: Said;
+  aboard: Said | null;
+  /** `Soonest is about 9:12, 12 min late` */
+  soonest: Said | null;
+  /** The row under TO, over `soonest`: `Can't make 9:00`, or the usual words where a boat may still do it. */
+  row: Said;
+}
+
 export interface Arrive {
   /** `Arrive by 9:00` */
   by: Said;
@@ -84,7 +94,7 @@ export interface Arrive {
   /** `Miss it and you're there about 9:17`; null when the very next boat isn't that day's or has no arrival time. */
   next: Said | null;
   /** Shown when no boat gets there in time. */
-  problem: { title: Said; aboard: Said | null; soonest: Said | null } | null;
+  problem: ArriveProblem | null;
   /** Every boat of that day still in port, in board order: the table. One without an entry in `rows` keeps its usual words. */
   listed: string[];
   /** Those the answer could be about whose arrival is known. */
@@ -154,12 +164,24 @@ function diffOf(spare: number, lang: Lang, spoken: boolean): string {
  * Flow: docs/flows/arrive-by.md#set-the-time
  */
 export function arriveByLabel(at: number, now: number, timeZone: string, clock: Clock, lang: Lang = "en"): Said {
+  return timeLabel("arrive.by", at, now, timeZone, clock, lang);
+}
+
+/** `key` with the time, or `keyDay` with its day too when it isn't today. */
+function timeLabel(
+  key: "arrive.by" | "arrive.cant",
+  at: number,
+  now: number,
+  timeZone: string,
+  clock: Clock,
+  lang: Lang,
+): Said {
   const today = localDate(now, timeZone);
   const date = localDate(at, timeZone);
   const words = (time: string) =>
     dayKind(date, today) === "today"
-      ? tr(lang, "arrive.by", { time })
-      : tr(lang, "arrive.byDay", { time, day: dayLabel(date, today, lang) });
+      ? tr(lang, key, { time })
+      : tr(lang, `${key}Day`, { time, day: dayLabel(date, today, lang) });
   return { text: words(clockTime(at, timeZone, clock)), spoken: words(fullTime(at, timeZone, clock, lang)) };
 }
 
@@ -283,25 +305,33 @@ export function computeArriving(args: AnswerArgs & { arriveBy: ArriveBy }): { an
     );
   }
 
+  const by = arriveByLabel(arriveBy.at, now, tz, clock, lang);
+  let problem: ArriveProblem | null = null;
+  if (reason) {
+    problem = {
+      title: both((t) => tr(lang, `arrive.${reason}`, { time: t(arriveBy.at) })),
+      aboard: gone && both((t) => tr(lang, "arrive.aboard", { time: t(gone.there) })),
+      soonest:
+        soonest &&
+        both((t, spoken) =>
+          tr(lang, "arrive.soonest", { time: t(soonest.there), diff: diffOf(soonest.spare, lang, spoken) }),
+        ),
+      row:
+        reason === "tooLate" || reason === "noBoat" ? timeLabel("arrive.cant", arriveBy.at, now, tz, clock, lang) : by,
+    };
+  }
+
   return {
     answer,
     arrive: {
-      by: arriveByLabel(arriveBy.at, now, tz, clock, lang),
+      by,
       kind: subject ? kindOf(subject.spare) : "none",
       reason,
       sailingId: subject?.e.sailing.id ?? null,
       thereAt: subject?.there ?? null,
       there: subject && there(subject),
       next,
-      problem: reason && {
-        title: both((t) => tr(lang, `arrive.${reason}`, { time: t(arriveBy.at) })),
-        aboard: gone && both((t) => tr(lang, "arrive.aboard", { time: t(gone.there) })),
-        soonest:
-          soonest &&
-          both((t, spoken) =>
-            tr(lang, "arrive.soonest", { time: t(soonest.there), diff: diffOf(soonest.spare, lang, spoken) }),
-          ),
-      },
+      problem,
       // Flow: docs/flows/arrive-by.md#list-when-each-boat-gets-there
       listed: ofDay.filter((e) => e.retainUntil > now).map((e) => e.sailing.id),
       rows: usable
@@ -315,6 +345,24 @@ export function computeArriving(args: AnswerArgs & { arriveBy: ArriveBy }): { an
         })),
     },
   };
+}
+
+const HOUR = 60 * MINUTE;
+
+/**
+ * The time a new setting starts at: the first full hour at least an hour away
+ * that a boat gets the rider there by, among the next 24; with none, the
+ * first full hour.
+ * Flow: docs/flows/arrive-by.md#set-the-time
+ */
+export function firstTime(args: Omit<AnswerArgs, "picked"> & { afterMinutes: number }): number {
+  const { afterMinutes, ...rest } = args;
+  const first = Math.ceil((rest.now + HOUR) / HOUR) * HOUR;
+  for (let i = 0; i < 24; i++) {
+    const arriveBy = { at: first + i * HOUR, setAt: rest.now, afterMinutes };
+    if (computeArriving({ ...rest, arriveBy }).arrive?.reason === null) return arriveBy.at;
+  }
+  return first;
 }
 
 /**

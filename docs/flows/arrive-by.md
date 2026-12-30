@@ -29,13 +29,14 @@ Fixtures: `service/fixtures/arrive/`.
 ### Set the time
 
 A time with no date is the next time the clock reads it, and an hour that
-repeats in autumn has two of them. − and + move the clock's own reading. The
+repeats in autumn has two of them. A new setting starts at the first full hour,
+at least an hour away, that a boat makes. − and + move the clock's own reading. The
 label names the day when it isn't today. [Rules](../domain/arrive-by.md#what-the-rider-sets).
 
 <!-- code -->
-- Web: `stepTime` in [ends-ui.ts](../../web/src/lib/client/ends-ui.ts); `arriveByLabel`, `nextTimeOfDay` in [arrive.ts](../../web/src/lib/engine/arrive.ts)
-- Apple: `arriveByLabel`, `nextTimeOfDay` in [Arrive.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/Arrive.swift); `firstTime`, `step` in [TripEnds.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/TripEnds.swift)
-- Android: `firstTime`, `step` in [TripEnds.kt](../../android/app/src/main/kotlin/dev/whenboat/app/trips/TripEnds.kt); `arriveByLabel`, `nextTimeOfDay` in [Arrive.kt](../../android/core/src/main/kotlin/dev/whenboat/core/engine/Arrive.kt)
+- Web: `stepTime`, `startTime` in [ends-ui.ts](../../web/src/lib/client/ends-ui.ts); `arriveByLabel`, `nextTimeOfDay`, `firstTime` in [arrive.ts](../../web/src/lib/engine/arrive.ts)
+- Apple: `arriveByLabel`, `firstTime`, `nextTimeOfDay` in [Arrive.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/Arrive.swift); `step` in [TripEnds.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/TripEnds.swift)
+- Android: `step` in [TripEnds.kt](../../android/app/src/main/kotlin/dev/whenboat/app/trips/TripEnds.kt); `arriveByLabel`, `nextTimeOfDay`, `firstTime` in [Arrive.kt](../../android/core/src/main/kotlin/dev/whenboat/core/engine/Arrive.kt)
 <!-- /code -->
 
 ### Ask the router
@@ -102,7 +103,8 @@ would mean. [Rules](../domain/arrive-by.md#the-lines).
 
 ### Say when it can't be done
 
-One reason, in a fixed order, and the soonest boat.
+One reason, in a fixed order, and the soonest boat. The row with the time says
+`Can't make 9:00` when that is certain.
 [Rules](../domain/arrive-by.md#when-no-boat-gets-there).
 
 <!-- code -->

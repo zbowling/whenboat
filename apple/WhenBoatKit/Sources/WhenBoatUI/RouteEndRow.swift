@@ -7,8 +7,8 @@ public enum RouteEnd { case from, to }
 /// What the row says once something is set.
 public struct EndContent {
     public var title: String
-    /// The time can't be met.
-    public var struck: Bool
+    /// Between the title and the detail: the soonest there is, when the time can't be met.
+    public var soonest: String?
     /// Under the title; ` · ` between its parts is layout.
     public var detail: String?
     /// The detail asks for the minutes, in blue: until then there is nothing to count.
@@ -19,10 +19,10 @@ public struct EndContent {
     public var finding: Bool
 
     public init(
-        title: String, struck: Bool = false, detail: String?, asks: Bool = false, spoken: String, counted: Bool, finding: Bool = false
+        title: String, soonest: String? = nil, detail: String?, asks: Bool = false, spoken: String, counted: Bool, finding: Bool = false
     ) {
         self.title = title
-        self.struck = struck
+        self.soonest = soonest
         self.detail = detail
         self.asks = asks
         self.spoken = spoken
@@ -111,8 +111,12 @@ public struct RouteEndRow<Modes: View>: View {
 
     private func lines(_ c: EndContent) -> some View {
         VStack(alignment: .leading, spacing: 2) {
-            StopChevron.name(c.title, struck: c.struck).font(.wbStop).foregroundStyle(WB.ink)
+            StopChevron.name(c.title).font(.wbStop).foregroundStyle(WB.ink)
                 .fixedSize(horizontal: false, vertical: true)
+            if let soonest = c.soonest {
+                Text(soonest).font(.wbZone.weight(.medium)).foregroundStyle(WB.ink)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
             if let detail = c.detail {
                 DotSeparatedText(detail).font(.wbZone).foregroundStyle(c.asks ? WB.accent : WB.ink2)
                     .fixedSize(horizontal: false, vertical: true)

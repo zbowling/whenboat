@@ -196,6 +196,11 @@ extension ClockState {
         return (s, found.arrive)
     }
 
+    /// The time a sheet starts at before one is set.
+    public func firstTime(afterMinutes: Int, now: Date, deviceTimeZone: String = TimeZone.current.identifier) -> Date {
+        Engine.firstTime(board: board, now: now, plan: plan, afterMinutes: afterMinutes, here: here, deviceTimeZone: deviceTimeZone)
+    }
+
     /// The main rows with a time set: the day's boats from the one before the
     /// answer's, `limit` at most. A boat the engine gives no arrival keeps its
     /// words, without the timetable's arrival.
@@ -216,10 +221,10 @@ extension ClockState {
 }
 
 extension Arrive {
-    /// The panel as heard: why it can't be done and the soonest boat, then the
-    /// answer, then when it gets the rider there, unless the soonest arrival has said it.
+    /// The panel as heard: why it can't be done, then the answer, then when it
+    /// gets the rider there, unless the row under TO has said the soonest arrival.
     public func spoken(around answer: String, lang: String) -> String {
-        let before = [problem?.title, problem?.aboard, problem?.soonest]
+        let before = [problem?.title, problem?.aboard]
         return L10n.sentences(
             lang, before.compactMap { $0?.spoken } + [answer] + [problem == nil ? there : nil, next].compactMap { $0?.spoken })
     }

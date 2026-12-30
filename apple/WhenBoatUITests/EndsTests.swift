@@ -152,6 +152,8 @@ final class EndsTests: XCTestCase {
         app.buttons["Done"].tap()
         expect(app, "by 5:30 PM")
         expect(app, "Soonest is about")
+        let row = app.buttons["arrive-by"].label
+        XCTAssertTrue(row.contains("Can't make 5:30 PM") && row.contains("Soonest is about"), row)
         attach(app, "ends-cannot-be-met")
 
         app.buttons["arrive-by"].tap()

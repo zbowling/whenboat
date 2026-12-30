@@ -15,12 +15,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.Placeholder
 import androidx.compose.ui.text.PlaceholderVerticalAlign
-import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.style.TextDecoration
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.em
 import dev.whenboat.app.ui.theme.WB
 
@@ -39,8 +36,6 @@ internal fun StopName(
     modifier: Modifier,
     style: TextStyle,
     arrow: Boolean,
-    /** A time that can't be met: the words are struck through, never the arrow. */
-    struck: Boolean = false,
     onTextLayout: (TextLayoutResult) -> Unit = {},
 ) {
     if (!arrow) {
@@ -48,7 +43,7 @@ internal fun StopName(
         return
     }
     Text(
-        withArrow(name, struck),
+        withArrow(name),
         modifier,
         style = style,
         color = WB.colors.ink,
@@ -57,12 +52,9 @@ internal fun StopName(
     )
 }
 
-private fun withArrow(
-    name: String,
-    struck: Boolean,
-): AnnotatedString =
+private fun withArrow(name: String): AnnotatedString =
     buildAnnotatedString {
-        if (struck) withStyle(SpanStyle(textDecoration = TextDecoration.LineThrough)) { append(name) } else append(name)
+        append(name)
         append('\u00A0')
         appendInlineContent(ARROW, ARROW_TEXT)
     }

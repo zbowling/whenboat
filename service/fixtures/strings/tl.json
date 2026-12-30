@@ -595,6 +595,8 @@
     "answer.spoken.leaveElsewhereInHrMin": "Umalis sa loob ng {h} oras at {m} minuto",
     "arrive.by": "Dumating bago mag-{time}",
     "arrive.byDay": "Dumating bago mag-{time} {day}",
+    "arrive.cant": "Hindi aabot bago mag-{time}",
+    "arrive.cantDay": "Hindi aabot bago mag-{time} {day}",
     "arrive.min": "{n} min",
     "arrive.hr": "{h} oras",
     "arrive.hrMin": "{h} oras {m} min",

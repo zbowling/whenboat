@@ -100,11 +100,14 @@ struct EndsRoute: View {
 
     private var to: EndContent? {
         guard let time = ends.time else { return nil }
-        let by = Engine.arriveByLabel(time.at, now: model.now, zone: state.board.timeZone, style: state.style, lang: model.lang)
+        let problem = ends.arrive?.problem
+        let usual = Engine.arriveByLabel(time.at, now: model.now, zone: state.board.timeZone, style: state.style, lang: model.lang)
         let detail = EndsText.going(ends.to, lang: model.lang)
+        let title = problem?.row ?? usual
+        let spoken = [title.spoken, problem?.soonest?.spoken, detail].compactMap { $0 }.joined(separator: ", ")
         return .init(
-            title: by.text, struck: ends.arrive?.problem != nil, detail: detail, asks: ends.to.minutes == nil,
-            spoken: EndsText.heard([by.spoken, detail].joined(separator: ", "), lang: model.lang), counted: (ends.to.minutes ?? 0) > 0)
+            title: title.text, soonest: problem?.soonest?.text, detail: detail, asks: ends.to.minutes == nil,
+            spoken: EndsText.heard(spoken, lang: model.lang), counted: (ends.to.minutes ?? 0) > 0)
     }
 }
 

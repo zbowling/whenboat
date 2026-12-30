@@ -34,6 +34,8 @@ public struct Arrive: Hashable, Sendable {
         public var title: Said
         public var aboard: Said?
         public var soonest: Said?
+        /// The row under TO, over `soonest`: `Can't make 9:00`, or the usual words where a boat may still do it.
+        public var row: Said
     }
 
     public struct Row: Hashable, Sendable {
@@ -173,6 +175,25 @@ private struct ArriveWords {
             spoken: L10n.said(lang, words({ WBTime.full($0, zone, style, lang: lang) }, true)))
     }
 
+    /// `key` with the time, or `keyDay` with its day too when it isn't today: `Arrive by 9:00`, `Can't make 8:00 tomorrow`.
+    func label(_ key: String, _ at: Date, now: Date) -> Said {
+        let today = WBTime.localDate(now, zone), date = WBTime.localDate(at, zone)
+        func words(_ time: String) -> String {
+            date == today
+                ? L10n.tr(lang, key, ["time": time])
+                : L10n.tr(lang, "\(key)Day", ["time": time, "day": WBTime.dayLabel(date, today: today, lang: lang)])
+        }
+        return Said(text: words(WBTime.clock(at, zone, style)), spoken: words(WBTime.full(at, zone, style, lang: lang)))
+    }
+
+    /// Why the time can't be met, the boat that would have, and the soonest there is.
+    func problem(_ reason: Arrive.Reason, gone: Candidate?, soonest: Candidate?, at: Date, now: Date) -> Arrive.Problem {
+        Arrive.Problem(
+            title: line("arrive.\(reason.rawValue)", at), aboard: gone.map { line("arrive.aboard", $0.there) },
+            soonest: soonest.map { about("arrive.soonest", $0) },
+            row: label(reason == .tooLate || reason == .noBoat ? "arrive.cant" : "arrive.by", at, now: now))
+    }
+
     func line(_ key: String, _ at: Date) -> Said { both { t, _ in L10n.tr(lang, key, ["time": t(at)]) } }
 
     /// `There about 8:52 · 8 min early`, `Soonest is about 7:57, 12 min late`.
@@ -220,13 +241,24 @@ public extension Engine {
     /// `Arrive by 9:00`, `Arrive by 8:00 tomorrow`.
     /// Flow: docs/flows/arrive-by.md#set-the-time
     static func arriveByLabel(_ at: Date, now: Date, zone: String, style: ClockStyle, lang: String = "en") -> Said {
-        let today = WBTime.localDate(now, zone), date = WBTime.localDate(at, zone)
-        func words(_ time: String) -> String {
-            date == today
-                ? L10n.tr(lang, "arrive.by", ["time": time])
-                : L10n.tr(lang, "arrive.byDay", ["time": time, "day": WBTime.dayLabel(date, today: today, lang: lang)])
-        }
-        return Said(text: words(WBTime.clock(at, zone, style)), spoken: words(WBTime.full(at, zone, style, lang: lang)))
+        ArriveWords(zone: zone, style: style, lang: lang).label("arrive.by", at, now: now)
+    }
+
+    /// The time a new setting starts at: the first full hour at least an hour
+    /// away that a boat gets the rider there by, among the next 24; with none,
+    /// the first full hour.
+    /// Flow: docs/flows/arrive-by.md#set-the-time
+    static func firstTime(
+        board: DepartureBoard, now: Date, plan: Plan, afterMinutes: Int, here: Here? = nil, deviceTimeZone: String
+    ) -> Date {
+        let hour = (Double(WBTime.millis(now)) / 3_600_000).rounded(.up) + 1
+        let hours = (0..<24).map { Date(timeIntervalSince1970: (hour + Double($0)) * 3600) }
+        return hours.first { at in
+            arriving(
+                board: board, now: now, plan: plan, arriveBy: ArriveBy(at: at, setAt: now, afterMinutes: afterMinutes), here: here,
+                deviceTimeZone: deviceTimeZone, style: .h12
+            ).arrive?.reason == nil
+        } ?? hours[0]
     }
 
     /// The next time the terminal's clock reads `hour:minute`, after `now`:
@@ -283,11 +315,8 @@ public extension Engine {
                 thereAt: subject?.there,
                 there: subject.map { words.about("arrive.there", $0) },
                 next: subject.flatMap { s in after.map { words.next(s, $0) } },
-                problem: why.map { why in
-                    Arrive.Problem(
-                        title: words.line("arrive.\(why.reason.rawValue)", arriveBy.at),
-                        aboard: why.gone.map { words.line("arrive.aboard", $0.there) },
-                        soonest: boats.soonest.map { words.about("arrive.soonest", $0) })
+                problem: why.map {
+                    words.problem($0.reason, gone: $0.gone, soonest: boats.soonest, at: arriveBy.at, now: now)
                 },
                 // Flow: docs/flows/arrive-by.md#list-when-each-boat-gets-there
                 listed: ofDay.filter { $0.retainUntil > now }.map(\.sailing.id),

@@ -219,9 +219,8 @@ enum StopChevron {
     static let font = Font.system(.footnote, weight: .bold)
     #endif
 
-    /// `struck` lines through the words alone, never the chevron.
-    static func name(_ name: String, struck: Bool = false) -> Text {
-        Text("\(Text(verbatim: name).strikethrough(struck))\u{00A0}\(Text(Image(systemName: symbol)).font(font).foregroundStyle(WB.blue))")
+    static func name(_ name: String) -> Text {
+        Text("\(Text(verbatim: name))\u{00A0}\(Text(Image(systemName: symbol)).font(font).foregroundStyle(WB.blue))")
     }
 }
 

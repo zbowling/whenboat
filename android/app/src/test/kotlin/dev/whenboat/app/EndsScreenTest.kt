@@ -14,11 +14,13 @@ import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
@@ -378,6 +380,29 @@ class EndsScreenTest {
                 ?.arrive
                 ?.problem,
         )
+    }
+
+    @Test
+    fun theRowSaysTheTimeCannotBeMet() {
+        show { Main(EndsDemo.by("17:30")) }
+        compose.onNodeWithTag("arrive-by").assert(hasContentDescription("Can't make 5:30 PM, Soonest is about", substring = true))
+    }
+
+    /** The time the sheet starts with moves to one a boat makes; the rider's own stays. */
+    @Test
+    fun theFirstTimeIsOneABoatMakes() {
+        ends = TripEnds()
+        show { Sheet { ArriveByContent(EndsDemo.sheet(EndsDemo.inputs(ends)), sheetActions) } }
+
+        fun time(text: String) = compose.onNodeWithTag("ends-time").assert(hasContentDescription(text, substring = true))
+        time("6:00 PM")
+        compose.onNodeWithContentDescription("Custom time").performScrollTo().performClick()
+        compose.onNodeWithTag("minutes-90").performScrollTo().performClick()
+        time("8:00 PM")
+        repeat(4) { compose.onNodeWithContentDescription("15 minutes earlier").performScrollTo().performClick() }
+        compose.onNodeWithTag("minutes-60").performScrollTo().performClick()
+        compose.onNodeWithTag("minutes-90").performScrollTo().performClick()
+        time("7:00 PM")
     }
 
     /** A place the table can't time: minutes first, then a boat. */

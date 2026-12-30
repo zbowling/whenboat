@@ -59,8 +59,16 @@
 }
 
 .end-title,
+.end-why:not([hidden]),
 .end-sub {
   display: block;
+}
+
+/* The soonest there is, when the time can't be met: read before the place. */
+.end-why {
+  font-size: min(0.8125rem, 24px);
+  font-weight: 500;
+  color: var(--ink);
 }
 
 .end-sub {
@@ -72,11 +80,6 @@
 .end-sub.ask {
   color: var(--blue);
   font-weight: 600;
-}
-
-.struck {
-  text-decoration: line-through;
-  color: var(--ink2);
 }
 
 .end-clear {

@@ -12,6 +12,7 @@ import dev.whenboat.core.engine.Spoken
 import dev.whenboat.core.engine.TravelMode
 import dev.whenboat.core.engine.computeAnswer
 import dev.whenboat.core.engine.computeArriving
+import dev.whenboat.core.engine.firstTime
 import dev.whenboat.core.engine.nextTimeOfDay
 import dev.whenboat.core.engine.parseInstant
 import dev.whenboat.core.engine.placeMinutes
@@ -68,6 +69,7 @@ class ArriveFixtureTest {
         assertEquals(words(p?.get("title"), clock), a.problem?.title, "$name title")
         assertEquals(words(p?.get("aboard"), clock), a.problem?.aboard, "$name aboard")
         assertEquals(words(p?.get("soonest"), clock), a.problem?.soonest, "$name soonest")
+        assertEquals(words(p?.get("row"), clock), a.problem?.row, "$name row")
         e["listed"]?.jsonArray?.let { listed -> assertEquals(listed.map { it.str }, a.listed, "$name listed") }
         e["rows"]?.jsonArray?.map { it.jsonObject }?.let { rows ->
             assertEquals(
@@ -185,6 +187,22 @@ class ArriveFixtureTest {
             val a = computeAnswer(board, parseInstant(sc["now"].str!!), plan, sc["deviceTimeZone"].str!!, ClockFormat.H12)
             assertEquals(c["headline"].str, a.text.headline, c["id"].str)
             c["spoken"].str?.let { assertEquals(it, a.spoken, c["id"].str) }
+        }
+    }
+
+    @Test
+    fun theTimeANewSettingStartsAt() {
+        for (c in group("firstTime")) {
+            val sc = Fixtures.load("scenarios/${c["scenario"].str}.json")
+            val got =
+                firstTime(
+                    Fixtures.caseBoard(c, sc),
+                    parseInstant(c["now"].str!!),
+                    Fixtures.casePlan(c, sc),
+                    c["afterMinutes"]!!.jsonPrimitive.int,
+                    sc["deviceTimeZone"].str!!,
+                )
+            assertEquals(parseInstant(c["expect"].str!!), got, c["id"].str)
         }
     }
 

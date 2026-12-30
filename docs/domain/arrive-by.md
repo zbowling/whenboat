@@ -25,6 +25,11 @@ names the day when it isn't today (`Arrive by 8:00
 tomorrow`). The setting ends when its time comes, and the answer goes back to
 the next boat.
 
+A new setting starts at the first full hour, at least an hour away, that a
+boat gets the rider there by, looking 24 hours ahead. With none, it starts at the
+first of those hours. At 8:30 PM, with no more boats that night, that is a time
+tomorrow morning.
+
 Leaving from a saved place changes the headline, because `here` would be
 wrong: `Leave Home in 12 min`, or `Leave in 12 min` for typed minutes. The
 engine input is `Plan.origin`.
@@ -97,6 +102,11 @@ arrival, where only a fresh one does.
 
 After `left`, the rider may be on that boat, so a second line says
 `If you're on it, you're there about 8:52`.
+
+The answer panel says why. The row where the time was set has the soonest arrival,
+under `Can't make 9:00` (`Can't make 8:00 tomorrow`) after `tooLate` and
+`noBoat`. After the others a boat may still do it, so the row keeps
+`Arrive by 9:00`.
 
 ## Minutes for a place
 

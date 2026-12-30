@@ -595,6 +595,8 @@
     "answer.spoken.leaveElsewhereInHrMin": "{h} 小時 {m} 分鐘後出發",
     "arrive.by": "{time} 前到達",
     "arrive.byDay": "{day}{time} 前到達",
+    "arrive.cant": "無法在 {time} 前到達",
+    "arrive.cantDay": "無法在{day}{time} 前到達",
     "arrive.min": "{n} 分鐘",
     "arrive.hr": "{h} 小時",
     "arrive.hrMin": "{h} 小時 {m} 分鐘",

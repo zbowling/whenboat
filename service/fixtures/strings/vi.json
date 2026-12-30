@@ -595,6 +595,8 @@
     "answer.spoken.leaveElsewhereInHrMin": "Đi sau {h} giờ {m} phút",
     "arrive.by": "Đến trước {time}",
     "arrive.byDay": "Đến trước {time} {day}",
+    "arrive.cant": "Không kịp đến trước {time}",
+    "arrive.cantDay": "Không kịp đến trước {time} {day}",
     "arrive.min": "{n} phút",
     "arrive.hr": "{h} giờ",
     "arrive.hrMin": "{h} giờ {m} phút",
