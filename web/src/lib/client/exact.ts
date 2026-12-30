@@ -76,6 +76,8 @@ export function keepAnswer(
   return kept;
 }
 
+/** Written first: with nothing kept, removing the key alone tells the other tabs nothing. */
 export const forgetAnswers = (kv: KV): void => {
+  writeJSON(kv, WAYS_KEY, []);
   kv.removeItem(WAYS_KEY);
 };

@@ -101,8 +101,8 @@ test("turning location off deletes the answers", async ({ page }) => {
   await expect(page.getByRole("switch", { name: "More exact times" })).toBeHidden();
 });
 
-test("Forget my trips drops an answer still on its way", async ({ page }) => {
-  await open(page);
+/** Says yes, with the router's answer held back until the returned function lets it through. */
+async function holdAnswer(page: Page) {
   let answer!: () => void;
   const held = new Promise<void>((done) => (answer = done));
   const path = { quickest: { seconds: 720, meters: 960 }, slowest: { seconds: 750, meters: 1000 } };
@@ -117,16 +117,41 @@ test("Forget my trips drops an answer still on its way", async ({ page }) => {
   });
   await card(page).getByRole("button", { name: "Yes, use it" }).click();
   await expect.poll(() => asked).toEqual(["37.8070,-122.3985"]);
+  return async () => {
+    const came = page.waitForResponse("**/v1/regions/sfbay/travel");
+    answer();
+    await (await came).finished();
+    // The board has read the answer once a later request is done.
+    await page.evaluate(() => fetch("/").then((r) => r.text()));
+  };
+}
+
+async function forgetTrips(page: Page) {
   await page.locator("#open-settings").click();
   await page.locator("#s-trips summary").click();
   await page.getByRole("button", { name: "Forget my trips" }).click();
   // Hidden, so the board doesn't ask again at once.
   await setVisible(page, false);
   await page.getByRole("button", { name: "Forget", exact: true }).click();
-  const came = page.waitForResponse("**/v1/regions/sfbay/travel");
-  answer();
-  await (await came).finished();
-  // The board has read the answer once a later request is done.
-  await page.evaluate(() => fetch("/").then((r) => r.text()));
+}
+
+test("Forget my trips drops an answer still on its way", async ({ page }) => {
+  await open(page);
+  const answer = await holdAnswer(page);
+  await forgetTrips(page);
+  await answer();
+  expect(await stored(page, "wb:ways")).toBeNull();
+});
+
+test("Forget my trips in another tab drops it too", async ({ page, context }) => {
+  await open(page);
+  const other = await context.newPage();
+  await open(other);
+  await setVisible(other, false);
+  const answer = await holdAnswer(page);
+  expect(await stored(page, "wb:ways")).toBeNull();
+  await setVisible(page, false);
+  await forgetTrips(other);
+  await answer();
   expect(await stored(page, "wb:ways")).toBeNull();
 });
