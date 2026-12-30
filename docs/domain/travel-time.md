@@ -1467,7 +1467,8 @@ background asks nothing and reads the table.
 - On the device: the rounded point, the terminal, the paths and when they came.
   40 answers at most, for 30 days, outside backups: `exact-times.json` on
   Apple and Android, `wb:ways` in the browser (the choice is `wb:exact`).
-- Turning the switch or location off, `Forget my trips` and Reset delete them.
+- Turning the switch or location off, `Forget my trips` and Reset delete them,
+  and an answer still on its way then is dropped.
 - The service keeps nothing ([travel-router.md](travel-router.md#what-is-kept)).
 
 ## Too far from here

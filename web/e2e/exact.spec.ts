@@ -100,3 +100,33 @@ test("turning location off deletes the answers", async ({ page }) => {
   expect(await stored(page, "wb:ways")).toBeNull();
   await expect(page.getByRole("switch", { name: "More exact times" })).toBeHidden();
 });
+
+test("Forget my trips drops an answer still on its way", async ({ page }) => {
+  await open(page);
+  let answer!: () => void;
+  const held = new Promise<void>((done) => (answer = done));
+  const path = { quickest: { seconds: 720, meters: 960 }, slowest: { seconds: 750, meters: 1000 } };
+  const asked: string[] = [];
+  await page.route("**/v1/regions/sfbay/travel", async (route) => {
+    asked.push((JSON.parse(route.request().postData()!) as { point: string }).point);
+    await held;
+    await route.fulfill({
+      headers: { "access-control-allow-origin": "*" },
+      json: { apiVersion: 1, walk: path, bike: null, drive: null },
+    });
+  });
+  await card(page).getByRole("button", { name: "Yes, use it" }).click();
+  await expect.poll(() => asked).toEqual(["37.8070,-122.3985"]);
+  await page.locator("#open-settings").click();
+  await page.locator("#s-trips summary").click();
+  await page.getByRole("button", { name: "Forget my trips" }).click();
+  // Hidden, so the board doesn't ask again at once.
+  await setVisible(page, false);
+  await page.getByRole("button", { name: "Forget", exact: true }).click();
+  const came = page.waitForResponse("**/v1/regions/sfbay/travel");
+  answer();
+  await (await came).finished();
+  // The board has read the answer once a later request is done.
+  await page.evaluate(() => fetch("/").then((r) => r.text()));
+  expect(await stored(page, "wb:ways")).toBeNull();
+});
