@@ -457,7 +457,6 @@ final class TripSetupTests: XCTestCase {
         let use = app.buttons["setup-use-location"]
         XCTAssertTrue(use.waitForExistence(timeout: 10))
         XCTAssertTrue(use.isHittable, "pinned on screen")
-        // `this phone.`, or `this iPad.`
         let promise = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Your location stays on this device'")).firstMatch
         let pick = app.buttons["setup-pick-myself"]
         for _ in 0..<6 where !(pick.exists && pick.isHittable) { app.swipeUp() }

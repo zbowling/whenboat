@@ -178,6 +178,7 @@
 		6EDEB7FD135598C7AEF3213A /* sfbay-snapshot.json in Resources */ = {isa = PBXBuildFile; fileRef = 754D6EF753EF65F1FACCF8B7 /* sfbay-snapshot.json */; };
 		6FB1627FB173501A335C477F /* LocationSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 439BA50768925F726504C125 /* LocationSheet.swift */; };
 		703425269DD86846FA9B46FB /* sfbay-travel.json in Resources */ = {isa = PBXBuildFile; fileRef = 2B514E870BAC8ADF29AF2364 /* sfbay-travel.json */; };
+		72042BDB3385B2B60C43FF99 /* ExactAsk.swift in Sources */ = {isa = PBXBuildFile; fileRef = F90A51C89D8CD19C4CA1F47D /* ExactAsk.swift */; };
 		72991C4067EF33104BF7ABFE /* NoticesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A31A6482B65DA8041A9CEA4A /* NoticesView.swift */; };
 		72AE3341FA99739C58560FE6 /* WhenBoatUI in Frameworks */ = {isa = PBXBuildFile; productRef = 194591D945889725650F843C /* WhenBoatUI */; };
 		72EFAF79E67F566AEBC78C8D /* LiveBoatsStatus.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7D2F1EFED7821EF879EDDEAE /* LiveBoatsStatus.swift */; };
@@ -327,6 +328,7 @@
 		DA383AABA7A5A9E336549180 /* LiveActivityScreens.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5C2602CED6B52720D31AA0E4 /* LiveActivityScreens.swift */; };
 		DA4394A246AACF95CC311DFD /* LocationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 527E505196B5942DE4F999DD /* LocationTests.swift */; };
 		DAD8E26D234E72EF6964CF21 /* HornPreview.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9DC85F12DEC2D0123542A2F5 /* HornPreview.swift */; };
+		DBB8F9659E72B1D1EEBCA605 /* ExactAsk.swift in Sources */ = {isa = PBXBuildFile; fileRef = F90A51C89D8CD19C4CA1F47D /* ExactAsk.swift */; };
 		DC3B408D8327B0D80DD6E1C0 /* ClockScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 947A7F5AEEB1E8ED79170242 /* ClockScreen.swift */; };
 		DCACFB68DC18614A6A271A71 /* Author.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = D0F42C052CDF900D62F4D387 /* Author.xcassets */; };
 		DCDCF0B01F67B2D89CB91B1F /* AppConfig.swift in Sources */ = {isa = PBXBuildFile; fileRef = C2BA185594DCDA7940BEA121 /* AppConfig.swift */; };
@@ -362,6 +364,7 @@
 		F027FE592394225F6C578568 /* AppModel+Support.swift in Sources */ = {isa = PBXBuildFile; fileRef = 14484CB6FE11436A2DDA4933 /* AppModel+Support.swift */; };
 		F0B44907A6CFCC014215B0B9 /* EndsRoute.swift in Sources */ = {isa = PBXBuildFile; fileRef = E0A797BB0FD478239B2A3EF1 /* EndsRoute.swift */; };
 		F124FE3186D46D3E54D5E2EE /* WidgetParts.swift in Sources */ = {isa = PBXBuildFile; fileRef = 201D1D45685EBBFBDFD0C267 /* WidgetParts.swift */; };
+		F157C0AB308E7E4C3E439FFF /* ExactAsk.swift in Sources */ = {isa = PBXBuildFile; fileRef = F90A51C89D8CD19C4CA1F47D /* ExactAsk.swift */; };
 		F2EF310D6E2938CE8B7A7CA2 /* Diagnostics.swift in Sources */ = {isa = PBXBuildFile; fileRef = C57D542EDED2A14B7B42461A /* Diagnostics.swift */; };
 		F4D42D60E5F99CC8C3F6790B /* LiveActivityAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 230291302F27FA2E1045BE30 /* LiveActivityAttributes.swift */; };
 		F613366B4815CBD28953444D /* BoatOnWater.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0D9CDFEE512AE8689730761D /* BoatOnWater.swift */; };
@@ -681,6 +684,7 @@
 		F4FC3DD5696E98447553B3F8 /* RouteAlertsSection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RouteAlertsSection.swift; sourceTree = "<group>"; };
 		F548277274A8435419317B4A /* MapLightPicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapLightPicker.swift; sourceTree = "<group>"; };
 		F629097EA5D666023C188206 /* AppModel+Ends.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AppModel+Ends.swift"; sourceTree = "<group>"; };
+		F90A51C89D8CD19C4CA1F47D /* ExactAsk.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExactAsk.swift; sourceTree = "<group>"; };
 		FCFF6F169FDA35A9B406A871 /* BayView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BayView.swift; sourceTree = "<group>"; };
 		FFE0AB1A238FEFD6B4D335F4 /* WhenBoatWidgets.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = WhenBoatWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
@@ -1048,6 +1052,7 @@
 				947A7F5AEEB1E8ED79170242 /* ClockScreen.swift */,
 				E0A797BB0FD478239B2A3EF1 /* EndsRoute.swift */,
 				57E5482C4B027DAB3821AABB /* EndsSheets.swift */,
+				F90A51C89D8CD19C4CA1F47D /* ExactAsk.swift */,
 				EDE909B6260B4AD9821BF4A6 /* Footnote.swift */,
 				71C98DC5DECD4B231E5D8F58 /* GettingThereRow.swift */,
 				C5FDFCF88C7546D893003A0B /* LanguageSection.swift */,
@@ -1695,6 +1700,7 @@
 				F00BB786D736D13E74E9AA31 /* CrashReporter.swift in Sources */,
 				4C00E461A76B7FA98424FE99 /* Diagnostics.swift in Sources */,
 				32C778E723FB5181B4EDEF9E /* DirectionsOpener.swift in Sources */,
+				F157C0AB308E7E4C3E439FFF /* ExactAsk.swift in Sources */,
 				B8CB94E937ADCA1E2767E7D4 /* Footnote.swift in Sources */,
 				022A55C4EC65DAF110099994 /* GettingThereRow.swift in Sources */,
 				3D0715C23ECBCC0A138F67B2 /* HornPreview.swift in Sources */,
@@ -1770,6 +1776,7 @@
 				0C379EE86995ACA5D3E850B7 /* EndsRoute.swift in Sources */,
 				80079C546D6AB99D84E67092 /* EndsSheets.swift in Sources */,
 				4D147EA023F908C2FA7C579E /* Entities.swift in Sources */,
+				DBB8F9659E72B1D1EEBCA605 /* ExactAsk.swift in Sources */,
 				BC80E736ED53CBF07F98CB45 /* Footnote.swift in Sources */,
 				8AE17232D895D3E930F41E8D /* GettingThereRow.swift in Sources */,
 				DAD8E26D234E72EF6964CF21 /* HornPreview.swift in Sources */,
@@ -1934,6 +1941,7 @@
 				F0B44907A6CFCC014215B0B9 /* EndsRoute.swift in Sources */,
 				8F89DFB0105325F0EE4DD263 /* EndsSheets.swift in Sources */,
 				DF81626A39ADF7A24C4125F0 /* Entities.swift in Sources */,
+				72042BDB3385B2B60C43FF99 /* ExactAsk.swift in Sources */,
 				D891AD9578C247F1A0B8F432 /* Footnote.swift in Sources */,
 				954D5CBEB6965CC52FF38752 /* GettingThereRow.swift in Sources */,
 				92988ADA82C834CFDBFD40BA /* HornPreview.swift in Sources */,

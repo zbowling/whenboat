@@ -13,6 +13,8 @@ struct HereExactTests {
     final class Router {
         var asked: [RouteQuestion] = []
         var reply: PlaceRoutes?
+        /// Runs while a question is out.
+        var hold: (@MainActor () async -> Void)?
     }
 
     let screen = DemoScreen()
@@ -32,10 +34,13 @@ struct HereExactTests {
         let c = HereController(provider: provider, clock: .fixed(screen.now), loadTable: { DemoTravel.table(.bay) })
         c.findsTerminal = true
         c.confirmDelay = .seconds(3600)
-        c.exact.start(store: store, now: { [screen] in screen.now }) { [router] in
-            router.asked.append($0)
-            return router.reply
-        }
+        c.exact.start(
+            store: store, now: { [screen] in screen.now },
+            ask: { [router] in
+                router.asked.append($0)
+                await router.hold?()
+                return router.reply
+            })
         c.exact.allowed = allowed
         c.setEnabled(true)
         return c
@@ -52,7 +57,8 @@ struct HereExactTests {
     private func here(_ c: HereController, near: Bool = true) throws -> TripHere {
         try #require(
             c.tripHere(
-                from: "sf-ferry-building", to: "alameda-seaplane", usualMinutes: 10, settings: screen.settings, near: near, now: screen.now))
+                from: "sf-ferry-building", to: "alameda-seaplane", usualMinutes: 10, settings: screen.settings, near: near, now: screen.now)
+        )
     }
 
     private func band(_ c: HereController) throws -> PaceBand { try #require(here(c).hereBand) }
@@ -112,6 +118,20 @@ struct HereExactTests {
         #expect(try here(c).held?.band.exact == false)
         c.reset()
         #expect(store.load() == nil && c.exact.on == nil)
+    }
+
+    @Test func anAnswerThatComesAfterForgettingIsNotKept() async throws {
+        let c = await located()
+        c.exact.choose(true)
+        var returned = false
+        router.hold = {
+            c.exact.forget()
+            returned = true
+        }
+        try here(c)
+        await c.settle(until: { returned })
+        await c.settle()
+        #expect(router.asked.count == 1 && store.load()?.answers == [] && store.load()?.on == true)
     }
 
     @Test func keepsFortyForThirtyDays() throws {
