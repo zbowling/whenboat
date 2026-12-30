@@ -35,10 +35,10 @@ class ExactTimesTest {
         runTest {
             val s = store()
             assertEquals(ExactState(), s.load())
-            s.keep(question(0), routes)
+            s.ask(question(0)) { routes }
             assertEquals(ExactState(), s.load())
             s.choose(false)
-            s.keep(question(0), routes)
+            s.ask(question(0)) { routes }
             assertEquals(ExactState(on = false), store().load())
         }
 
@@ -47,7 +47,7 @@ class ExactTimesTest {
         runTest {
             val s = store()
             s.choose(true)
-            s.keep(question(0), routes)
+            s.ask(question(0)) { routes }
             assertEquals(s.load(), store().load())
             assertEquals(
                 routes,
@@ -64,7 +64,7 @@ class ExactTimesTest {
         runTest {
             val s = store()
             s.choose(true)
-            s.keep(question(0), routes)
+            s.ask(question(0)) { routes }
             assertTrue("37789500" in file.readText())
             s.choose(false)
             assertFalse("37789500" in file.readText())
@@ -76,7 +76,7 @@ class ExactTimesTest {
         runTest {
             val s = store()
             s.choose(true)
-            s.keep(question(0), routes)
+            s.ask(question(0)) { routes }
             s.forget()
             assertEquals(ExactState(on = true), store().load())
             s.clear()
@@ -85,11 +85,26 @@ class ExactTimesTest {
         }
 
     @Test
+    fun anAnswerThatComesAfterADeletionIsDropped() =
+        runTest {
+            val s = store()
+            s.choose(true)
+            s.ask(question(0)) { routes.also { s.forget() } }
+            assertEquals(ExactState(on = true), store().load())
+            s.ask(question(0)) {
+                s.choose(false)
+                s.choose(true)
+                routes
+            }
+            assertEquals(ExactState(on = true), store().load())
+        }
+
+    @Test
     fun keepsFortyAndDropsThemAfterThirtyDays() =
         runTest {
             val s = store()
             s.choose(true)
-            repeat(ExactTimes.MOST + 1) { s.keep(question(it), routes) }
+            repeat(ExactTimes.MOST + 1) { s.ask(question(it)) { routes } }
             assertEquals((1..ExactTimes.MOST).map { question(it).point }, s.load().answers.map { it.point })
             now += ExactTimes.KEPT_FOR
             assertEquals(ExactState(on = true), store().load())
@@ -101,9 +116,9 @@ class ExactTimesTest {
         runTest {
             val s = store()
             s.choose(true)
-            s.keep(question(0), routes)
+            s.ask(question(0)) { routes }
             now += Duration.ofMinutes(5)
-            s.keep(question(0), routes)
+            s.ask(question(0)) { routes }
             assertEquals(listOf(now), s.load().answers.map { it.at })
         }
 

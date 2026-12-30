@@ -54,28 +54,46 @@ class ExactTimes(
     /** Null until the file has been read. */
     val state: StateFlow<ExactState?> = value.asStateFlow()
 
+    /** Goes up whenever the kept answers are deleted, so one still on its way then is dropped. */
+    private var deletions = 0
+
     suspend fun load(): ExactState = lock.withLock { loaded() }
 
     /** The rider's answer, or the switch. Off deletes every kept answer. */
-    suspend fun choose(on: Boolean) = change { ExactState(on, if (on) it.answers else emptyList()) }
+    suspend fun choose(on: Boolean) = change(deletes = !on) { ExactState(on, if (on) it.answers else emptyList()) }
 
-    /** Keeps an answer while it is on: it replaces the one for the same point, then the oldest. */
-    suspend fun keep(
+    /**
+     * Asks and keeps the answer, unless it was turned off or the answers were deleted meanwhile.
+     * It replaces the one for the same point, then the oldest.
+     */
+    suspend fun ask(
         q: HereQuestion,
-        routes: PlaceRoutes,
-    ) = change { s ->
-        val others = s.answers.filterNot { it.terminal == q.terminal && it.point == q.point }
-        if (s.on == true) s.copy(answers = (others + KeptAnswer(q.terminal, q.point, routes, now())).current()) else s
+        router: suspend () -> PlaceRoutes?,
+    ) {
+        val asked = lock.withLock { deletions }
+        val routes = router() ?: return
+        change { s ->
+            val others = s.answers.filterNot { it.terminal == q.terminal && it.point == q.point }
+            if (s.on == true && asked == deletions) {
+                s.copy(answers = (others + KeptAnswer(q.terminal, q.point, routes, now())).current())
+            } else {
+                s
+            }
+        }
     }
 
     /** Location was turned off, or the trips were forgotten: the answers go, the choice stays. */
-    suspend fun forget() = change { it.copy(answers = emptyList()) }
+    suspend fun forget() = change(deletes = true) { it.copy(answers = emptyList()) }
 
     /** Reset: the question comes back. */
-    suspend fun clear() = change { ExactState() }
+    suspend fun clear() = change(deletes = true) { ExactState() }
 
-    private suspend fun change(change: (ExactState) -> ExactState) {
+    private suspend fun change(
+        deletes: Boolean = false,
+        change: (ExactState) -> ExactState,
+    ) {
         lock.withLock {
+            if (deletes) deletions++
             val before = loaded()
             val next = change(before)
             if (next == before) return

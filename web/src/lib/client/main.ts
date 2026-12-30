@@ -423,8 +423,11 @@ export function boot() {
     if (!on) dropAnswers();
     render();
   }
+  /** Goes up whenever the kept answers are deleted, so one still on its way then is dropped. */
+  let deletions = 0;
   function dropAnswers() {
     answers = [];
+    deletions++;
     forgetAnswers(kv);
   }
   const here = new HereSession({
@@ -433,8 +436,9 @@ export function boot() {
       answers: () => answers,
       ask: (q) => {
         const { terminal, point } = q;
+        const asked = deletions;
         void router.ask({ latE6: point[0], lonE6: point[1], terminal, leg: "to" }).then((routes) => {
-          if (!routes || exact !== true || !prefs.useLocation) return;
+          if (!routes || asked !== deletions || exact !== true || !prefs.useLocation) return;
           answers = keepAnswer(kv, answers, q, routes, Date.now());
           render();
         });
@@ -3483,6 +3487,8 @@ export function boot() {
       // Switched off (or Reset) in another tab: drop everything here too.
       if (!prefs.useLocation || askedAt === null) here.clear();
     } else if (e.key === EXACT_KEY || e.key === WAYS_KEY) {
+      // Deleted in another tab.
+      if (e.newValue === null) deletions++;
       exact = loadExact(kv);
       answers = exact ? loadAnswers(kv, Date.now()) : [];
     } else if (e.key === TRIPS_KEY) trips = loadTrips(kv);
