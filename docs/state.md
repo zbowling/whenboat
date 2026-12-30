@@ -89,10 +89,11 @@ activity for Live boats. Device coverage is in [testing.md](testing.md).
   On 2026-12-22, in nine samples of the live positions from 7:30 AM to
   7:30 PM, a run still had the same boat at the next sample 63 of 66 times, and 21
   of 23 runs had one boat in every sample. Other days are UNVERIFIED.
-- **How full each boat usually is** on the web board, from San Francisco Bay
-  Ferry's past passenger counts ([flows/how-full.md](flows/how-full.md)). Off
-  in production: `BusyConfig.enabledIn` lists development and staging, and no
-  bucket holds the counts. The apps have no screen for it.
+- **How full each boat usually is** on the web board and in WhenBoat for iPhone,
+  iPad, Mac and Android, from San Francisco Bay Ferry's past passenger counts
+  ([flows/how-full.md](flows/how-full.md)). Off in production:
+  `BusyConfig.enabledIn` lists development and staging, and no bucket holds the
+  counts. Seen in the apps with invented counts only.
 - **Terminal parking: prices, spaces and how to pay** at the three Alameda
   lots, on the web board and the iPhone, iPad, Mac and Android apps
   ([domain/parking.md](domain/parking.md)). On in every deployment's config

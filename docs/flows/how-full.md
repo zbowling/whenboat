@@ -7,9 +7,11 @@ answer says what boats like this one carried on past days, and the timetable
 shows people on every row it knows. It never changes an answer, a row's words
 or a reminder.
 
-**State:** the service and the web board have it. The service serves it in
-development and staging only, and the manifest names it only there. Apple and
-Android have the strings and the fixtures.
+**State:** the service, the web board and WhenBoat for iPhone, iPad, Mac and
+Android have it. The service serves it in development and staging only, and the
+manifest names it only there, so the released apps show nothing yet. Woodstock,
+the widgets, the watch, the Live Activity, the Mac's menu-bar popover, Siri and
+notifications never have it.
 
 ```mermaid
 flowchart TD
@@ -51,12 +53,14 @@ on each weekday.
 
 One document covers every departure, so the request says nothing about the
 rider's trip. It is asked for only where the manifest lists `busy`, while the
-board is on screen, every 6 hours. A failed request keeps the saved copy.
-
-Not on: Apple, Android. They have the words and the fixtures, and no screen reads them yet.
+answer or the timetable is on screen, every 6 hours. A failed request keeps the
+saved copy and is made again after 5 minutes. A saved copy the engine can't
+read, or in a time zone the device doesn't know, is dropped with its ETag.
 
 <!-- code -->
 - Web: `refresh` in [busy.ts](../../web/src/lib/client/busy.ts)
+- Apple: `follow` in [BusyModel.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/BusyModel.swift)
+- Android: `askWhile` in [BusyStore.kt](../../android/app/src/main/kotlin/dev/whenboat/app/data/BusyStore.kt)
 <!-- /code -->
 
 ### Find the same departure
@@ -65,10 +69,10 @@ The trip with the same terminal, a stop at the destination, and the same local
 time and weekday. There is no answer for a new time, for fewer than eight
 trips, on a holiday, or more than 90 days after the last count.
 
-Not on: Apple, Android. They have the words and the fixtures, and no screen reads them yet.
-
 <!-- code -->
 - Web: `tripOf` in [busy.ts](../../web/src/lib/engine/busy.ts)
+- Apple: `trip` in [Busy.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/Busy.swift)
+- Android: `tripOf` in [Busy.kt](../../android/core/src/main/kotlin/dev/whenboat/core/engine/Busy.kt)
 <!-- /code -->
 
 ### Compare people with the likely boat
@@ -87,10 +91,10 @@ usual boat holds 400.`
 | 50 to 79% | `Usually busier` |
 | 80% or more | `Usually almost full` |
 
-Not on: Apple, Android. They have the words and the fixtures, and no screen reads them yet.
-
 <!-- code -->
 - Web: `busyText` in [busy.ts](../../web/src/lib/engine/busy.ts)
+- Apple: `text` in [Busy.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/Busy.swift)
+- Android: `busyText` in [Busy.kt](../../android/core/src/main/kotlin/dev/whenboat/core/engine/Busy.kt)
 <!-- /code -->
 
 ### Warn about bike spots
@@ -99,10 +103,10 @@ Not on: Apple, Android. They have the words and the fixtures, and no screen read
 many bikes as the likely boat has spots, or more. Boats do carry more bikes
 than their published spots.
 
-Not on: Apple, Android. They have the words and the fixtures, and no screen reads them yet.
-
 <!-- code -->
 - Web: `bikesText` in [busy.ts](../../web/src/lib/engine/busy.ts)
+- Apple: `bikes` in [Busy.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/Busy.swift)
+- Android: `bikesText` in [Busy.kt](../../android/core/src/main/kotlin/dev/whenboat/core/engine/Busy.kt)
 <!-- /code -->
 
 ### Show it under the answer
@@ -112,10 +116,10 @@ busier`, ten people, and `About 175 people. Today's likely boat holds 320.` The
 eight past trips are hidden until a tap: a chart with the boat's size as a line
 across it, and whose counts they are. They are hidden again for the next ferry.
 
-Not on: Apple, Android. They have the words and the fixtures, and no screen reads them yet.
-
 <!-- code -->
 - Web: `drawBusySection` in [main.ts](../../web/src/lib/client/main.ts)
+- Apple: `busyText` in [AppModel+Busy.swift](../../apple/WhenBoat/App/AppModel+Busy.swift)
+- Android: `BusySection` in [BusySection.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/BusySection.kt)
 <!-- /code -->
 
 ### Show it on every row
@@ -126,8 +130,8 @@ half full, and `Bike spots often full`. A line under each date says `How full:
 from past Wednesdays, not live`. On a date with no likely boat, the column is
 headed `How full`. A row with no history keeps the boat's size.
 
-Not on: Apple, Android. They have the words and the fixtures, and no screen reads them yet.
-
 <!-- code -->
 - Web: `boatCell` in [main.ts](../../web/src/lib/client/main.ts)
+- Apple: `busyRows` in [AppModel+Busy.swift](../../apple/WhenBoat/App/AppModel+Busy.swift)
+- Android: `BoatCell` in [SailingTable.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/SailingTable.kt)
 <!-- /code -->
