@@ -466,7 +466,7 @@ private fun problemOf(
     now: Instant,
 ) = ArriveProblem(
     title = words.own("arrive.${reason.key}", at),
-    aboard = gone?.let { words.line("arrive.aboard", it.there) },
+    aboard = gone?.takeIf { it.there > now }?.let { words.line("arrive.aboard", it.there) },
     soonest = soonest?.let { words.about("arrive.soonest", it) },
     row = words.label(if (reason == ArriveReason.TooLate || reason == ArriveReason.NoBoat) "arrive.cant" else "arrive.by", at, now),
 )

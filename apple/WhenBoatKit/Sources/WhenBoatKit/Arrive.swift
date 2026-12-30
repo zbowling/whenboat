@@ -195,7 +195,7 @@ private struct ArriveWords {
     /// Why the time can't be met, the boat that would have, and the soonest there is.
     func problem(_ reason: Arrive.Reason, gone: Candidate?, soonest: Candidate?, at: Date, now: Date) -> Arrive.Problem {
         Arrive.Problem(
-            title: own("arrive.\(reason.rawValue)", at), aboard: gone.map { line("arrive.aboard", $0.there) },
+            title: own("arrive.\(reason.rawValue)", at), aboard: gone.flatMap { $0.there > now ? line("arrive.aboard", $0.there) : nil },
             soonest: soonest.map { about("arrive.soonest", $0) },
             row: label(reason == .tooLate || reason == .noBoat ? "arrive.cant" : "arrive.by", at, now: now))
     }
