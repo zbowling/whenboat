@@ -293,11 +293,11 @@ panel's spoken label.
 | 1.3 (24) | 2026-12-27 (Apple 1.3.0 build 24 and Android `versionCode` 24, from `f81d90dc`) | Since build 23: the terminal is kept when the app closes seconds after its first setup; the water shuttle's two docks rebuilt on the 3D map |
 | 1.3 (25) | 2026-12-27 (Apple 1.3.0 build 25 and Android `versionCode` 25, from `12ce7fc1`) | Since build 24: the San Francisco ferry terminal rebuilt on the 3D map |
 | 1.3 (26) | 2026-12-28 (Apple 1.3.0 build 26 and Android `versionCode` 26, from `10b115f1`) | Since build 25: tilting the 3D map until it looks straight down no longer closes the app; Alameda's other terminals rebuilt on the 3D map. Released on the App Store (iPhone, iPad) and Google Play on 2026-12-28 |
-| 1.3.1 (27) | 2026-12-28 (Apple 1.3.1 build 27, from `release/1.3.1` at `66eda358`) | Build 26 with one fix: the 3D map draws again after the GPU loses a frame |
+| 1.3.1 (27) | 2026-12-28 (Apple 1.3.1 build 27, from `66eda358`) | Build 26 with one fix: the 3D map draws again after the GPU loses a frame |
 | 1.4 (28) | 2026-12-28 (Apple 1.4.0 build 28, from `753fab1f`) | Where the rider leaves from and an arrive-by time ([design/arrive-by.md](design/arrive-by.md)); the 3D map starts in daylight; the link back names its boat; the fix in 27 |
 | 1.4 (29) | 2026-12-28 (Apple 1.4.0 build 29, from `91986ce9`) | Since build 28: a pin's travel times come from the travel time service; the pin stands on the spot tapped |
 | 1.4 (30) | 2026-12-29 (Apple 1.4.0 build 30, from `75231e61`) | Since build 29: the trip forms ask how, then where, with minutes only under `Custom time` |
-| 1.4 (32) | 2026-12-30 (Apple 1.4.0 build 32 and Android `versionCode` 32, from `a238f2b3`) | Since build 30: `Can't make` with the soonest arrival; `Too far to walk`; the scanned city and a camera with perspective on the 3D map. The first 1.4 build on Android. Not run on a real phone before it went out |
+| 1.4 (32) | 2026-12-30 (Apple 1.4.0 build 32 and Android `versionCode` 32, from `a238f2b3`) | Since build 30: `Can't make` with the soonest arrival; `Too far to walk`; the scanned city and a camera with perspective on the 3D map. The first 1.4 build on Android, so there it also brings what builds 28 to 30 added on Apple, and the fix in 27. Not run on a real phone before it went out |
 
 Every TestFlight build ships three products: WhenBoat for iOS (with the
 watch app), WhenBoat for macOS, and Woodstock for iOS.
