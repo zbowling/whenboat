@@ -45,6 +45,8 @@ public final class ExactTimes {
 
     @ObservationIgnored private var answers: [ExactAnswer] = []
     @ObservationIgnored private var asking: Question?
+    /// Goes up whenever the kept answers are deleted, so one still on its way then is dropped.
+    @ObservationIgnored private var deletions = 0
     @ObservationIgnored private var store: TripFileStore<ExactState>?
     @ObservationIgnored private var now: @MainActor () -> Date = { .distantPast }
     @ObservationIgnored private var ask: @MainActor (RouteQuestion) async -> PlaceRoutes? = { _ in nil }
@@ -70,15 +72,16 @@ public final class ExactTimes {
     /// The question's answer, or Settings' switch. Off deletes every kept answer.
     public func choose(_ on: Bool) {
         self.on = on
-        if !on { answers = [] }
+        if !on { drop() }
         save()
         onChange?()
     }
 
     /// Location was turned off, or the trips were forgotten: the answers go, the choice stays.
     public func forget() {
-        guard !answers.isEmpty else { return }
-        answers = []
+        let kept = !answers.isEmpty
+        drop()
+        guard kept else { return }
         save()
         onChange?()
     }
@@ -87,9 +90,15 @@ public final class ExactTimes {
     public func reset() {
         on = nil
         due = false
-        answers = []
+        drop()
         store?.remove()
         onChange?()
+    }
+
+    private func drop() {
+        answers = []
+        asking = nil
+        deletions += 1
     }
 
     /// The answers in use for `terminal`.
@@ -127,12 +136,14 @@ public final class ExactTimes {
         let question = Question(terminal: terminal, point: Engine.routerPointE6(latE6: fix.latE6, lonE6: fix.lonE6))
         guard asking != question else { return }
         asking = question
+        let deletions = deletions
         Task {
             let sent = RouteQuestion(latE6: question.point.latE6, lonE6: question.point.lonE6, terminal: terminal, leg: .to)
             let routes = await ask(sent)
+            // Turned off or forgotten meanwhile: dropped.
+            guard deletions == self.deletions else { return }
             if asking == question { asking = nil }
-            // Turned off meanwhile: dropped.
-            if let routes, on == true { keep(question, routes) }
+            if let routes { keep(question, routes) }
         }
     }
 

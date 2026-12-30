@@ -26,9 +26,9 @@ extension AppModel {
         c.setEnabled(settings.useLocation && tripDevice.setup.askedAt != nil)
         // Before `onChange`: this may already report one.
         if c.available, !config.demo {
-            c.exact.start(store: TripFiles.exactTimes(), now: { config.clock.now() }) { [weak self] in await self?.ask($0) }
-            c.exact.allowed = asksAboutPins
+            c.exact.start(store: TripFiles.exactTimes(), now: { config.clock.now() }, ask: { [weak self] in await self?.ask($0) })
         }
+        allowExactTimes(c)
         c.onChange = { [weak self] in
             self?.recompute()
             self?.locationChanged()
@@ -80,6 +80,9 @@ extension AppModel {
 
     /// `More exact times` has a switch in Settings: with location in use, and never for a child, by the store's age.
     var offersExactTimes: Bool { choosesGettingThere && location.exact.allowed }
+
+    /// Live data on a device with location, and not a child by the store's age.
+    func allowExactTimes(_ c: HereController) { c.exact.allowed = c.available && !config.demo && asksAboutPins }
 
     /// Where fixes come from: the Debug-injected location, demo mode's demo
     /// location (demo mode never calls an OS location API), or CoreLocation on

@@ -34,7 +34,7 @@ struct AgeCheckPrompt: ViewModifier {
         asking(content).onChange(of: model.age.group) { _, group in
             if !group.allowsAlerts, model.routeAlerts?.state.on == true { Task { await model.setRouteAlerts(false) } }
         }
-        .onChange(of: model.age.group) { model.location.exact.allowed = model.location.available && model.asksAboutPins && !model.config.demo }
+        .onChange(of: model.age.group) { model.allowExactTimes(model.location) }
         .onChange(of: model.settings.sharing, initial: true) { model.followCrashReports() }
         .onChange(of: model.age.group) { model.followCrashReports() }
     }

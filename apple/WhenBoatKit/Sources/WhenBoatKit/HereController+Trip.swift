@@ -370,9 +370,7 @@ extension HereController {
         let gate = Travel.atTerminal(table: table, fix: fix, grant: .precise, now: now)
         atTerminalId = gate
         let at = Pace.atFrom(mode: choice.mode, band: used?.pace, atTerminal: gate, from: from)
-        if beforeEarly == nil, visible, gate != from {
-            exact.consider(table: table, terminal: from, fix: fix, near: near, banded: used != nil)
-        }
+        if gate != from { considerExact(table, terminal: from, fix: fix, near: near, banded: used != nil) }
         let gateUntil = gate.map { _ in fix.observedAt.addingTimeInterval(Double(NearConstants.maxAgeSeconds) + 0.001) }
         let held = choice.mode.flatMap {
             holdPace(PaceHoldKey(terminal: from, mode: $0, usualMinutes: t, pace: settings.pace), near: near, band: used?.pace)
@@ -384,9 +382,7 @@ extension HereController {
         // band in the rider's way the fix itself, whether its straight line says too far or sets the floor, or it was
         // too rough, fast or old to say anything.
         tripRefix = TripRefix(
-            setting: setting, walk: walk.map { Pace.RefixBand(observedAt: $0.band.observedAt, hiMinutes: $0.band.hiMinutes) },
-            drive: drive.map { Pace.RefixBand(observedAt: $0.band.observedAt, hiMinutes: $0.band.hiMinutes) },
-            bike: bike.map { Pace.RefixBand(observedAt: $0.band.observedAt, hiMinutes: $0.band.hiMinutes) },
+            setting: setting, walk: Self.refixBand(walk?.band), drive: Self.refixBand(drive?.band), bike: Self.refixBand(bike?.band),
             gateFixAt: gate == from ? fix.observedAt : nil, straightAt: choice.mode == nil ? min(fix.observedAt, now) : nil)
         let beyond = GettingThere(setting: setting) == .walk && walk == nil ? drive?.pace.minutes : nil
         var here: Here
@@ -423,6 +419,12 @@ extension HereController {
         onChange?()
     }
 
+    /// Asks for a more exact time only while the screen shows, and never from an early reading.
+    private func considerExact(_ table: TravelTable, terminal: String, fix: HereFix, near: Bool, banded: Bool) {
+        guard beforeEarly == nil, visible else { return }
+        exact.consider(table: table, terminal: terminal, fix: fix, near: near, banded: banded)
+    }
+
     /// The table's band for `fix` as the nearest kept answer narrows it.
     /// Flow: docs/flows/time-to-terminal.md#narrow-the-estimate
     private func narrowed(
@@ -433,6 +435,10 @@ extension HereController {
         band.loMinutes = pace.loMinutes
         band.hiMinutes = pace.hiMinutes
         return (band, pace)
+    }
+
+    nonisolated private static func refixBand(_ band: TravelBand?) -> Pace.RefixBand? {
+        band.map { Pace.RefixBand(observedAt: $0.observedAt, hiMinutes: $0.hiMinutes) }
     }
 
     /// The estimate in the chosen way; none for no way.
