@@ -1,5 +1,5 @@
 {
-  "description": "computeArriving({ …computeAnswer's inputs, arriveBy: { at, setAt, afterMinutes } }) → { answer, arrive } (docs/domain/arrive-by.md). Each case is the scenario's board, plan, here and deviceTimeZone at `now` (the scenario's own when absent); `sailings` patches sailings by id, `drop` removes them, `dates` replaces a date's status, `atFrom` true puts the rider at the from-terminal (the commute plan's own `atFrom`, with the plan's minutes as the usual time), `picked` is a sailing the rider tapped, `lang` the language (en when absent). expect null: arrive is null and the answer is the one without a time. `answer` pins the answer's state, primary and headline where given; when expect.sailingId isn't null the answer's primary is always that sailing. `listed` is every boat of the time's day still in port, in board order: the table's boats. `rows` lists those the answer could be about whose arrival is known, in order. Either absent: unchecked. `minutes`: placeMinutes(table, terminal, mode, point, leg, pace, parking) against travel/cases.json's tables → { minutes } or { off }. `origin`: a scenario's answer with `plan.origin` true (the rider leaves from a place they set).",
+  "description": "computeArriving({ …computeAnswer's inputs, arriveBy: { at, setAt, afterMinutes } }) → { answer, arrive } (docs/domain/arrive-by.md). Each case is the scenario's board, plan, here and deviceTimeZone at `now` (the scenario's own when absent); `sailings` patches sailings by id, `drop` removes them, `dates` replaces a date's status, `atFrom` true puts the rider at the from-terminal (the commute plan's own `atFrom`, with the plan's minutes as the usual time), `picked` is a sailing the rider tapped, `lang` the language (en when absent). expect null: arrive is null and the answer is the one without a time. `answer` pins the answer's state, primary and headline where given; when expect.sailingId isn't null the answer's primary is always that sailing. `listed` is every boat of the time's day still in port, in board order: the table's boats. `rows` lists those the answer could be about whose arrival is known, in order. Either absent: unchecked. `problem.row` is the title of the row under the to-terminal, with `soonest` under it; `title` and `aboard` are the panel's. `minutes`: placeMinutes(table, terminal, mode, point, leg, pace, parking) against travel/cases.json's tables → { minutes } or { off }. `origin`: a scenario's answer with `plan.origin` true (the rider leaves from a place they set).",
   "cases": [
     {
       "id": "the-latest-boat-that-gets-there",
@@ -403,6 +403,16 @@
           }
         },
         "problem": {
+          "row": {
+            "h12": {
+              "text": "Can't make 5:45",
+              "spoken": "Can't make 5:45 PM"
+            },
+            "h24": {
+              "text": "Can't make 17:45",
+              "spoken": "Can't make 17:45"
+            }
+          },
           "title": {
             "h12": {
               "text": "It's too late to be there by 5:45",
@@ -480,6 +490,16 @@
           }
         },
         "problem": {
+          "row": {
+            "h12": {
+              "text": "Arrive by 5:45",
+              "spoken": "Arrive by 5:45 PM"
+            },
+            "h24": {
+              "text": "Arrive by 17:45",
+              "spoken": "Arrive by 17:45"
+            }
+          },
           "title": {
             "h12": {
               "text": "The last boat that gets there by 5:45 has left",
@@ -565,6 +585,16 @@
           }
         },
         "problem": {
+          "row": {
+            "h12": {
+              "text": "Arrive by 5:45",
+              "spoken": "Arrive by 5:45 PM"
+            },
+            "h24": {
+              "text": "Arrive by 17:45",
+              "spoken": "Arrive by 17:45"
+            }
+          },
           "title": {
             "h12": {
               "text": "The last boat that gets there by 5:45 has left",
@@ -650,6 +680,16 @@
           }
         },
         "problem": {
+          "row": {
+            "h12": {
+              "text": "Arrive by 5:45",
+              "spoken": "Arrive by 5:45 PM"
+            },
+            "h24": {
+              "text": "Arrive by 17:45",
+              "spoken": "Arrive by 17:45"
+            }
+          },
           "title": {
             "h12": {
               "text": "The last boat that gets there by 5:45 has left",
@@ -736,6 +776,16 @@
           }
         },
         "problem": {
+          "row": {
+            "h12": {
+              "text": "Can't make 6:20",
+              "spoken": "Can't make 6:20 PM"
+            },
+            "h24": {
+              "text": "Can't make 18:20",
+              "spoken": "Can't make 18:20"
+            }
+          },
           "title": {
             "h12": {
               "text": "It's too late to be there by 6:20",
@@ -907,6 +957,16 @@
         "there": null,
         "next": null,
         "problem": {
+          "row": {
+            "h12": {
+              "text": "Can't make 9:30",
+              "spoken": "Can't make 9:30 PM"
+            },
+            "h24": {
+              "text": "Can't make 21:30",
+              "spoken": "Can't make 21:30"
+            }
+          },
           "title": {
             "h12": {
               "text": "It's too late to be there by 9:30",
@@ -1027,6 +1087,16 @@
           }
         },
         "problem": {
+          "row": {
+            "h12": {
+              "text": "Can't make 5:05",
+              "spoken": "Can't make 5:05 PM"
+            },
+            "h24": {
+              "text": "Can't make 17:05",
+              "spoken": "Can't make 17:05"
+            }
+          },
           "title": {
             "h12": {
               "text": "No boat gets there by 5:05",
@@ -1152,6 +1222,16 @@
           }
         },
         "problem": {
+          "row": {
+            "h12": {
+              "text": "Can't make 6:05",
+              "spoken": "Can't make 6:05 PM"
+            },
+            "h24": {
+              "text": "Can't make 18:05",
+              "spoken": "Can't make 18:05"
+            }
+          },
           "title": {
             "h12": {
               "text": "It's too late to be there by 6:05",
@@ -1268,6 +1348,16 @@
           }
         },
         "problem": {
+          "row": {
+            "h12": {
+              "text": "Can't make 6:04",
+              "spoken": "Can't make 6:04 PM"
+            },
+            "h24": {
+              "text": "Can't make 18:04",
+              "spoken": "Can't make 18:04"
+            }
+          },
           "title": {
             "h12": {
               "text": "It's too late to be there by 6:04",
@@ -1444,6 +1534,16 @@
           }
         },
         "problem": {
+          "row": {
+            "h12": {
+              "text": "Arrive by 6:05",
+              "spoken": "Arrive by 6:05 PM"
+            },
+            "h24": {
+              "text": "Arrive by 18:05",
+              "spoken": "Arrive by 18:05"
+            }
+          },
           "title": {
             "h12": {
               "text": "The boats that get there by 6:05 may not run",
@@ -1765,6 +1865,16 @@
         "there": null,
         "next": null,
         "problem": {
+          "row": {
+            "h12": {
+              "text": "Can't make 8:00 tomorrow",
+              "spoken": "Can't make 8:00 AM tomorrow"
+            },
+            "h24": {
+              "text": "Can't make 08:00 tomorrow",
+              "spoken": "Can't make 08:00 tomorrow"
+            }
+          },
           "title": {
             "h12": {
               "text": "No boat gets there by 8:00",
@@ -1827,6 +1937,16 @@
         "there": null,
         "next": null,
         "problem": {
+          "row": {
+            "h12": {
+              "text": "Arrive by 8:00 tomorrow",
+              "spoken": "Arrive by 8:00 AM tomorrow"
+            },
+            "h24": {
+              "text": "Arrive by 08:00 tomorrow",
+              "spoken": "Arrive by 08:00 tomorrow"
+            }
+          },
           "title": {
             "h12": {
               "text": "No timetable yet for 8:00",
@@ -2100,6 +2220,16 @@
           }
         },
         "problem": {
+          "row": {
+            "h12": {
+              "text": "無法在 5:45 前到達",
+              "spoken": "無法在 下午5:45 前到達"
+            },
+            "h24": {
+              "text": "無法在 17:45 前到達",
+              "spoken": "無法在 17:45 前到達"
+            }
+          },
           "title": {
             "h12": {
               "text": "已來不及在 5:45 前到達",
@@ -2907,6 +3037,63 @@
         "now": "2027-11-07T01:30:00-08:00",
         "time": "01:30",
         "expect": "2027-11-08T01:30:00-08:00"
+      }
+    ]
+  },
+  "firstTime": {
+    "description": "firstTime({ …computeAnswer's inputs, afterMinutes }): the time a new setting starts at. The first full hour at least an hour away that a boat gets the rider there by, among the next 24; with none, the first full hour. The scenario's board and plan at `now`, patched as in `cases`.",
+    "cases": [
+      {
+        "id": "a-full-hour",
+        "scenario": "evening-12-min",
+        "now": "2026-12-07T16:48:00-08:00",
+        "afterMinutes": 0,
+        "expect": "2026-12-07T18:00:00-08:00"
+      },
+      {
+        "id": "exactly-an-hour-away",
+        "scenario": "evening-12-min",
+        "now": "2026-12-07T17:00:00-08:00",
+        "afterMinutes": 0,
+        "expect": "2026-12-07T18:00:00-08:00"
+      },
+      {
+        "id": "a-second-short-of-an-hour",
+        "scenario": "evening-12-min",
+        "now": "2026-12-07T17:00:01-08:00",
+        "afterMinutes": 0,
+        "expect": "2026-12-07T19:00:00-08:00"
+      },
+      {
+        "id": "no-boat-makes-the-first-hour",
+        "note": "30 minutes after the ferry the 5:20 is there at 6:15, too late for 6:00.",
+        "scenario": "evening-12-min",
+        "now": "2026-12-07T16:48:00-08:00",
+        "afterMinutes": 30,
+        "expect": "2026-12-07T19:00:00-08:00"
+      },
+      {
+        "id": "after-the-last-boat",
+        "note": "8:30 PM. Nothing else leaves tonight, and tomorrow's 7:10 is there at 7:47.",
+        "scenario": "evening-12-min",
+        "now": "2026-12-07T20:30:00-08:00",
+        "afterMinutes": 12,
+        "expect": "2026-12-08T08:00:00-08:00"
+      },
+      {
+        "id": "no-boat-at-all",
+        "scenario": "evening-12-min",
+        "now": "2026-12-07T20:30:00-08:00",
+        "sailings": {
+          "fx:2026-12-08:T0710:sf-ferry-building:alameda-seaplane": {
+            "status": "cancelled"
+          },
+          "fx:2026-12-08:T0840:sf-ferry-building:alameda-seaplane": {
+            "status": "cancelled"
+          }
+        },
+        "afterMinutes": 12,
+        "expect": "2026-12-07T22:00:00-08:00"
       }
     ]
   },

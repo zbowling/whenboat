@@ -59,6 +59,8 @@ export interface EndsDeps {
   table(): Promise<TravelTable | null>;
   clock(): Clock;
   now(): number;
+  /** The time a new `Arrive by` starts at, for the trip on screen; null with none. */
+  firstTime(afterMinutes: number): number | null;
   location: { supported: boolean; on(): boolean };
   /** `Where you are now`, inside the tap: the browser may ask only now. */
   useHere(): void;
@@ -69,10 +71,7 @@ export interface EndsDeps {
   setMinutes(terminal: string, minutes: number): void;
 }
 
-const MINUTE = 60_000;
 const STEP_MINUTES = 15;
-/** How far ahead the first time is, at least. */
-const FIRST_MINUTES = 60;
 
 type Side = "from" | "by";
 /** `other`: the rider sets the minutes. */
@@ -106,12 +105,6 @@ export function stepTime(at: number, by: -1 | 1, now: number, timeZone: string):
   return null;
 }
 
-/** The time a new `Arrive by` starts at: the next full hour that is an hour away or more. */
-export function firstTime(now: number): number {
-  const hour = 60 * MINUTE;
-  return Math.ceil((now + FIRST_MINUTES * MINUTE) / hour) * hour;
-}
-
 const timeZoneTime = (at: number, timeZone: string) => clockTime(at, timeZone, "h24").padStart(5, "0");
 
 export function createEnds(deps: EndsDeps) {
@@ -128,6 +121,8 @@ export function createEnds(deps: EndsDeps) {
   const ways: Record<Side, Way> = { from: "walk", by: "walk" };
   /** The rider picked it. Until then it gives way where it has no time for the place they choose. */
   const picked: Record<Side, boolean> = { from: false, by: false };
+  /** The time in the open sheet is the one it started with: it moves when no boat makes it. */
+  let startedTime = false;
 
   // ---------- what the rider changes ----------
   /** The end the sheet changes, as a place with a mode, or null. */
@@ -222,11 +217,19 @@ export function createEnds(deps: EndsDeps) {
     if (at <= now) return;
     deps.save({ ...deps.ends(), arriveBy: { at, setAt: now, ...view.route } });
   }
+  /** Flow: docs/flows/arrive-by.md#set-the-time */
+  function startTime() {
+    if (!view) return;
+    const at = deps.firstTime(view.to.minutes ?? 0);
+    if (at !== null && at !== deps.ends().arriveBy?.at) setTime(at);
+  }
 
   function step(by: -1 | 1) {
     const time = deps.ends().arriveBy;
     const at = time && view && stepTime(time.at, by, deps.now(), view.timeZone);
-    if (at !== null) setTime(at);
+    if (at === null) return;
+    startedTime = false;
+    setTime(at);
   }
 
   // ---------- the lines on the board ----------
@@ -248,11 +251,10 @@ export function createEnds(deps: EndsDeps) {
     show($("by-end"), on);
     show($("after-to"), on);
     if (!on) return;
-    const said: Said = arriveByLabel(time.at, v.now, v.timeZone, deps.clock(), uiLang());
-    const title = $("by-end-title");
-    const cant = v.arriving?.arrive.problem != null;
-    setText(title, said.text);
-    title.classList.toggle("struck", cant);
+    const problem = v.arriving?.arrive.problem;
+    const said: Said = problem?.row ?? arriveByLabel(time.at, v.now, v.timeZone, deps.clock(), uiLang());
+    setText($("by-end-title"), said.text);
+    drawSaid($("by-end-why"), problem?.soonest);
     setText($("by-end-heard"), said.spoken);
     setText($("by-end-sub"), toWords(v));
     // Until they say how long it takes there is no boat to pick: the line asks.
@@ -454,7 +456,10 @@ export function createEnds(deps: EndsDeps) {
     const opened = firstWay(side, view);
     ways[side] = opened;
     picked[side] = false;
-    if (side === "by" && $("by-end").hidden) setTime(firstTime(deps.now()));
+    if (side === "by") {
+      startedTime = $("by-end").hidden;
+      if (startedTime) startTime();
+    }
     drawSheet(side, view);
     sheets[side].showModal();
   }
@@ -681,9 +686,11 @@ export function createEnds(deps: EndsDeps) {
   timeInput.addEventListener("change", () => {
     const [hour, minute] = timeInput.value.split(":").map(Number);
     if (!view || hour === undefined || minute === undefined || Number.isNaN(hour + minute)) return;
+    startedTime = false;
     setTime(nextTimeOfDay(hour, minute, deps.now(), view.timeZone));
   });
   useBtn.addEventListener("click", () => {
+    startedTime = false;
     setTime(Number(useBtn.dataset.at));
   });
   for (const event of ["online", "offline"])
@@ -710,6 +717,8 @@ export function createEnds(deps: EndsDeps) {
       drawBy(v);
       for (const side of ["from", "by"] as const) if (sheets[side].open) drawSheet(side, v);
       if (pin) drawPin();
+      // Another place, or its minutes, put the time the sheet started with out of reach.
+      if (startedTime && sheets.by.open && v.arriving?.arrive.problem) startTime();
     },
     open,
   };

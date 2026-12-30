@@ -33,6 +33,7 @@ import androidx.compose.material3.TimePicker
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -65,12 +66,14 @@ import dev.whenboat.app.trips.TripEnds
 import dev.whenboat.app.ui.theme.Space
 import dev.whenboat.app.ui.theme.WB
 import dev.whenboat.core.engine.ArriveBy
+import dev.whenboat.core.engine.Arriving
 import dev.whenboat.core.engine.ClockFormat
 import dev.whenboat.core.engine.GettingThere
 import dev.whenboat.core.engine.PlaceLeg
 import dev.whenboat.core.engine.arriveByLabel
 import dev.whenboat.core.engine.clockTime
 import dev.whenboat.core.engine.computeArriving
+import dev.whenboat.core.engine.firstTime
 import dev.whenboat.core.engine.fullTime
 import dev.whenboat.core.engine.tr
 import java.time.Instant
@@ -102,6 +105,24 @@ data class EndsSheetUi(
             ?.to
             ?.id
             .orEmpty()
+
+    /** The answer for a time to be there by; null with no timetable. */
+    fun arriving(
+        at: Instant,
+        minutes: Int,
+        lang: String = "en",
+    ): Arriving? {
+        val board = main.board ?: return null
+        val plan = main.route?.plan ?: return null
+        return computeArriving(board, now, plan, ArriveBy(at, now, minutes), deviceZone, clock, here = main.here, lang = lang)
+    }
+
+    /** The time the sheet starts at before the rider sets one. */
+    fun startTime(minutes: Int?): Instant {
+        val board = main.board ?: return now
+        val plan = main.route?.plan ?: return now
+        return firstTime(board, now, plan, minutes ?: 0, deviceZone, main.here)
+    }
 
     fun terminal(leg: PlaceLeg): String = if (leg == PlaceLeg.To) fromId else toId
 
@@ -362,18 +383,25 @@ internal fun ArriveByContent(
     var draft by rememberSaveable(stateSaver = ChoiceSaver) { mutableStateOf(ui.set.ends.goingTo(ui.toId, ui.usual)) }
     // A place removed while it was the draft's leaves the terminal.
     val choice = draft.takeUnless { it is ToChoice.Place && ui.set.ends.place(it.choice.place) == null } ?: ToChoice.Terminal
-    var atMillis by rememberSaveable {
-        mutableLongStateOf(
-            (
-                ui.main.ends
-                    ?.time
-                    ?.at ?: TripEnds.firstTime(ui.now)
-            ).toEpochMilli(),
-        )
-    }
-    val at = Instant.ofEpochMilli(atMillis)
     val end = ui.set.toEnd(choice, ui.toId, ui.pace, ui.usual)
     val chosen = end as? ToEnd.Place
+    val set =
+        ui.main.ends
+            ?.time
+            ?.at
+    // The time the sheet started with, until the rider sets one: it moves when no boat makes it.
+    var started by rememberSaveable { mutableStateOf(set == null) }
+    var atMillis by rememberSaveable { mutableLongStateOf((set ?: ui.startTime(end.minutes)).toEpochMilli()) }
+    val at = Instant.ofEpochMilli(atMillis)
+
+    fun setTime(to: Instant) {
+        started = false
+        atMillis = to.toEpochMilli()
+    }
+    LaunchedEffect(end.minutes) {
+        val minutes = end.minutes ?: return@LaunchedEffect
+        if (started && ui.arriving(at, minutes)?.arrive?.problem != null) atMillis = ui.startTime(minutes).toEpochMilli()
+    }
 
     // Null until they pick one: the way in use, else a likely one.
     var picked by rememberSaveable { mutableStateOf<GettingThere?>(null) }
@@ -416,10 +444,10 @@ internal fun ArriveByContent(
         // A place with no minutes: there is no boat to find yet.
         canFinish = end.minutes != null,
         onCancel = actions.onDismiss,
-        footer = { Card { Preview(ui, at, end.minutes) { atMillis = it.toEpochMilli() } } },
+        footer = { Card { Preview(ui, at, end.minutes, ::setTime) } },
     ) {
         Header(tr(lang, "ends.thereBy"))
-        Card { BeThereBy(ui, at) { atMillis = it.toEpochMilli() } }
+        Card { BeThereBy(ui, at, ::setTime) }
         Header(tr(lang, "ends.wayAfter"))
         Card {
             TravelModeRow(way, ::chooseWay, labelled = true)
@@ -561,8 +589,7 @@ private fun Preview(
 ) {
     val lang = rememberEngineLanguage()
     val board = ui.main.board
-    val plan = ui.main.route?.plan
-    if (board == null || plan == null) return
+    if (board == null || ui.main.route == null) return
     Column(
         Modifier
             .fillMaxWidth()
@@ -575,8 +602,7 @@ private fun Preview(
             Text(tr(lang, "ends.pickMinutes"), style = WB.type.next, color = WB.colors.ink)
             return@Column
         }
-        val by = ArriveBy(at, ui.now, minutes)
-        val found = computeArriving(board, ui.now, plan, by, ui.deviceZone, ui.clock, here = ui.main.here, lang = lang)
+        val found = ui.arriving(at, minutes, lang) ?: return@Column
         val arrive = found.arrive
         val problem = arrive?.problem
         val there = arrive?.there

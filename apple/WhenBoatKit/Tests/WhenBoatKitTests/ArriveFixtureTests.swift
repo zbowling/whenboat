@@ -75,6 +75,7 @@ struct ArriveFixtureTests {
         #expect(a.problem?.title == Self.words(problem?["title"], c.style))
         #expect(a.problem?.aboard == Self.words(problem?["aboard"], c.style))
         #expect(a.problem?.soonest == Self.words(problem?["soonest"], c.style))
+        #expect(a.problem?.row == Self.words(problem?["row"], c.style))
         if let listed = e["listed"] as? [String] { #expect(a.listed == listed) }
         if let rows = e["rows"] as? [[String: Any]] {
             let want = rows.map { r in
@@ -156,6 +157,17 @@ struct ArriveFixtureTests {
             // The panel sets the number apart, and the pieces join back to the engine's words.
             if headline != "Leave now" { #expect(a.headlineParts(lang: "en")?.joined == headline) }
             if let spoken = c["spoken"] as? String { #expect(a.spoken == spoken) }
+        }
+    }
+
+    @Test("The time a new setting starts at")
+    func firstTime() throws {
+        for c in Self.group("firstTime") {
+            let sc = Fixtures.json("scenarios/\(c["scenario"] as! String).json")
+            let got = Engine.firstTime(
+                board: Self.board(c, sc), now: try #require(Fixtures.date(c["now"])), plan: Self.plan(c, sc),
+                afterMinutes: c["afterMinutes"] as! Int, deviceTimeZone: sc["deviceTimeZone"] as! String)
+            #expect(got == Fixtures.date(c["expect"]), "\(c["id"] as! String)")
         }
     }
 

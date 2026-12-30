@@ -595,6 +595,8 @@
     "answer.spoken.leaveElsewhereInHrMin": "Leave in {h} {h|hour} {m} {m|minute}",
     "arrive.by": "Arrive by {time}",
     "arrive.byDay": "Arrive by {time} {day}",
+    "arrive.cant": "Can't make {time}",
+    "arrive.cantDay": "Can't make {time} {day}",
     "arrive.min": "{n} min",
     "arrive.hr": "{h} hr",
     "arrive.hrMin": "{h} hr {m} min",

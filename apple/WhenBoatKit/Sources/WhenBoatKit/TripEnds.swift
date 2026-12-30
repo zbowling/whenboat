@@ -204,13 +204,6 @@ public struct TripEnds: Codable, Hashable, Sendable, LocationRedacted {
         time.flatMap { $0.from == from && $0.to == to && $0.at > now ? $0 : nil }
     }
 
-    /// The time a sheet opens at before one is set: the next full hour at least an hour away.
-    /// Flow: docs/flows/arrive-by.md#set-the-time
-    public static func firstTime(now: Date) -> Date {
-        let hour = 3600.0
-        return Date(timeIntervalSince1970: ((now.timeIntervalSince1970 + hour) / hour).rounded(.up) * hour)
-    }
-
     /// `minutes` earlier or later on the terminal's clock, as the next time it
     /// reads that. A time a clock change skips is stepped over.
     /// Flow: docs/flows/arrive-by.md#set-the-time

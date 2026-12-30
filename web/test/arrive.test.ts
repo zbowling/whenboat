@@ -4,6 +4,7 @@ import { computeAnswer } from "../src/lib/engine/answer";
 import {
   arriveEnds,
   computeArriving,
+  firstTime,
   nextTimeOfDay,
   placeMinutes,
   routedMinutes,
@@ -60,6 +61,7 @@ describe("arrive by a time", () => {
             title: words(e.problem.title),
             aboard: words(e.problem.aboard),
             soonest: words(e.problem.soonest),
+            row: words(e.problem.row),
           },
           rows: null,
           listed: null,
@@ -172,4 +174,19 @@ describe("the time a rider means", () => {
     expect(arriveEnds({ at: now, setAt: now, afterMinutes: 0 }, now)).toBeNull();
     expect(arriveEnds(null, now)).toBeNull();
   });
+});
+
+describe("the time a new setting starts at", () => {
+  for (const c of doc.firstTime.cases)
+    it(c.id, () => {
+      const sc = loadJSON(`scenarios/${c.scenario}.json`);
+      const args = {
+        board: boardOf(c, sc),
+        now: parseInstant(c.now),
+        plan: planOf(c, sc),
+        deviceTimeZone: sc.deviceTimeZone,
+        clock: "h12" as const,
+      };
+      expect(firstTime({ ...args, afterMinutes: c.afterMinutes })).toBe(parseInstant(c.expect));
+    });
 });

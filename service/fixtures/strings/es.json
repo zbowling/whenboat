@@ -595,6 +595,8 @@
     "answer.spoken.leaveElsewhereInHrMin": "Sal en {h} {h|hora} y {m} {m|minuto}",
     "arrive.by": "Llegar a más tardar a {time|art} {time}",
     "arrive.byDay": "Llegar {day} a más tardar a {time|art} {time}",
+    "arrive.cant": "No llegas a {time|art} {time}",
+    "arrive.cantDay": "No llegas {day} a {time|art} {time}",
     "arrive.min": "{n} min",
     "arrive.hr": "{h} h",
     "arrive.hrMin": "{h} h {m} min",

@@ -45,6 +45,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.whenboat.app.trips.FromChoice
@@ -74,8 +75,8 @@ internal class EndContent(
     val counted: Boolean,
     /** The detail asks for the minutes, in blue. */
     val asks: Boolean = false,
-    /** The time can't be met. */
-    val struck: Boolean = false,
+    /** Between the title and the detail: the soonest there is, when the time can't be met. */
+    val soonest: String? = null,
     val finding: Boolean = false,
 )
 
@@ -142,17 +143,18 @@ internal fun toContent(
 ): EndContent? {
     val ends = state.ends
     val time = ends?.time
-    val by = state.arriveBy
+    val problem = ends?.arrive?.problem
+    val by = problem?.row ?: state.arriveBy
     if (ends == null || time == null || by == null) return null
     val detail = EndsText.going(ends.to, lang)
     val minutes = ends.to.minutes
     return EndContent(
         by.text,
         detail,
-        EndsText.heard("${by.spoken}, $detail", lang),
+        EndsText.heard(listOfNotNull(by.spoken, problem?.soonest?.spoken, detail).joinToString(", "), lang),
         counted = (minutes ?: 0) > 0,
         asks = minutes == null,
-        struck = ends.arrive?.problem != null,
+        soonest = problem?.soonest?.text,
     )
 }
 
@@ -319,8 +321,15 @@ private fun EndRow(
                     WB.type.stopName,
                     arrow = true,
                     onTextLayout = mark.firstLine,
-                    struck = content.struck,
                 )
+                content.soonest?.let {
+                    Text(
+                        it.forWrapping(),
+                        Modifier.padding(top = 2.dp),
+                        style = WB.type.zoneNote.copy(fontWeight = FontWeight.Medium),
+                        color = WB.colors.ink,
+                    )
+                }
                 content.detail?.let {
                     Text(
                         it.forWrapping(),

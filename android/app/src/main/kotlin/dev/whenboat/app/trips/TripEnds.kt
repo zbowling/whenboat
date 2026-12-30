@@ -226,23 +226,11 @@ data class TripEnds(
         /** The minutes offered beside the modes. */
         val MINUTE_CHOICES = listOf(5, 10, 15, 20, 30, 45, 60, 90)
 
-        private const val HOUR_SECONDS = 3_600L
-
         private fun key(
             place: String,
             terminal: String,
             leg: PlaceLeg,
         ) = "$place|${leg.key}|$terminal"
-
-        /**
-         * The time a sheet opens at before one is set: the next full hour at least an hour away.
-         * Flow: docs/flows/arrive-by.md#set-the-time
-         */
-        fun firstTime(now: Instant): Instant {
-            // A part of a second counts as the next one, so the time is never less than an hour away.
-            val seconds = now.epochSecond + (if (now.nano > 0) 1 else 0) + HOUR_SECONDS
-            return Instant.ofEpochSecond(-Math.floorDiv(-seconds, HOUR_SECONDS) * HOUR_SECONDS)
-        }
 
         /**
          * [minutes] earlier or later on the terminal's clock, as the next time it

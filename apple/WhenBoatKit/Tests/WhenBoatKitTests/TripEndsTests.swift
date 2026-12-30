@@ -175,15 +175,6 @@ import Testing
         #expect(ends.time(from: Self.sf, to: Self.alameda, now: Self.now.addingTimeInterval(3600)) == nil)
     }
 
-    @Test func theFirstTimeIsAFullHourAtLeastAnHourAway() throws {
-        func clock(_ now: String) throws -> String {
-            WBTime.clock(TripEnds.firstTime(now: try #require(WBTime.parse(now))), DemoData.zone, .h24)
-        }
-        #expect(try clock("2026-12-07T16:48:00-08:00") == "18:00")
-        #expect(try clock("2026-12-07T17:00:00-08:00") == "18:00")
-        #expect(try clock("2026-12-07T17:00:01-08:00") == "19:00")
-    }
-
     @Test func stepsWrapToTheNextTimeTheClockReadsIt() throws {
         let at = try #require(WBTime.parse("2026-12-07T17:00:00-08:00"))
         let earlier = TripEnds.step(at, minutes: -15, now: Self.now, zone: DemoData.zone)

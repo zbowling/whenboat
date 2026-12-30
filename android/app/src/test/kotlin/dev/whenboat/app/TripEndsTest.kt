@@ -236,14 +236,6 @@ class TripEndsTest {
     }
 
     @Test
-    fun theFirstTimeIsAFullHourAtLeastAnHourAway() {
-        fun clock(t: String) = clockTime(TripEnds.firstTime(parseInstant("2026-12-07T$t-08:00")), zone, ClockFormat.H24)
-        assertEquals("18:00", clock("16:48:00"))
-        assertEquals("18:00", clock("17:00:00"))
-        assertEquals("19:00", clock("17:00:01"))
-    }
-
-    @Test
     fun stepsWrapToTheNextTimeTheClockReadsIt() {
         val at = parseInstant("2026-12-07T17:00:00-08:00")
         assertEquals(parseInstant("2026-12-08T16:45:00-08:00"), TripEnds.step(at, -15, now, zone))
@@ -462,6 +454,7 @@ class TripEndsTest {
         assertEquals("It's too late to be there by 5:30", problem.title.text)
         assertNotNull(problem.soonest)
         assertTrue(problem.title.spoken in s.panelSpoken)
+        assertEquals("Can't make 5:30", problem.row.text)
     }
 
     @Test

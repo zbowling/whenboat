@@ -34,7 +34,9 @@ next boat. Woodstock has neither end: its route is one short hop.
 
 - The dots mean a part of the trip the app is counting. Without that part
   there are no dots.
-- A time that can't be met is struck through.
+- A time that can't be met says so in the row: `Can't make 9:00`, then the
+  soonest arrival, then the place
+  ([the rule](../domain/arrive-by.md#when-no-boat-gets-there)).
 - Words are the engine's `ends.*` and `arrive.*` keys in
   `service/fixtures/strings/`. ` · ` between them is layout.
 - Touch targets are at least 44 pt (48 dp). The × buttons are named
@@ -94,8 +96,8 @@ place back.
 
 - The detail line, then `There about 8:52 · 8 min early`, then the next line
   (`Miss it and you're there about 9:17`) in place of `Next option`.
-- When it can't be met: the reason in bold and the soonest line, above the
-  answer, with a rule between. The panel still answers for the soonest boat.
+- When it can't be met: the reason in bold above the answer, with a rule
+  between. The row has the soonest arrival. The panel still answers for the soonest boat.
 - The table's third column is `You're there`, with the difference beside it.
   It starts one boat before the answer's and shows four at most. A boat with no
   arrival time stays in it with its usual words, and so does a suspended one:
@@ -125,7 +127,11 @@ long to the ferry?` with no place. `Custom time` changes nothing until the rider
 picks the minutes.
 
 **Arrive by.** `Be there by` comes first: the time, with − and + by 15 minutes
-and the platform's time picker on a tap. It changes more often than the rest. Then
+and the platform's time picker on a tap. It changes more often than the rest.
+With no time set, the sheet starts at
+[a full hour a boat makes](../domain/arrive-by.md#what-the-rider-sets). A way or
+a place that puts it out of reach moves it to the next one, until the rider sets
+a time themselves. Then
 `How are you getting there from the ferry?`, with the same four ways, kept apart
 from the way to the ferry. Then `Where are you going?`: the saved places, `Your
 usual time`, `Just the ferry terminal`, `Drop a pin on the map`.
@@ -137,8 +143,6 @@ While a place has no minutes it says to pick them. At the largest text the box
 scrolls with the form. With no place set the answer is for the terminal, or their
 usual time. Removing the place it goes to, or leaving `Custom time` with no place
 chosen, brings that back.
-
-The first time it opens at the next full hour that is at least an hour away.
 
 A saved place has a remove button (`Remove Home`).
 

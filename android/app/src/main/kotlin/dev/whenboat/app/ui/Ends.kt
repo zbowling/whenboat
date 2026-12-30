@@ -451,14 +451,14 @@ internal fun Answer.footnoteWith(
 }
 
 /**
- * The panel as heard: why it can't be done and the soonest boat, then the
- * answer, then when it gets the rider there, unless the soonest has said it.
+ * The panel as heard: why it can't be done, then the answer, then when it
+ * gets the rider there, unless the row under TO has said the soonest arrival.
  */
 internal fun Arrive.spokenAround(
     answer: String,
     lang: String,
 ): String {
-    val before = listOf(problem?.title, problem?.aboard, problem?.soonest)
+    val before = listOf(problem?.title, problem?.aboard)
     val after = listOf(there.takeIf { problem == null }, next)
     return sentences(lang, before.mapNotNull { it?.spoken } + answer + after.mapNotNull { it?.spoken })
 }

@@ -215,13 +215,36 @@ test("a time no boat meets says so, and offers the soonest", async ({ page }) =>
     arriveBy: { at: at("17:30"), setAt: at("16:40"), ...ROUTE },
   });
   await expect(page.locator("#cant-title > [aria-hidden]")).toHaveText(/by 5:30$/);
-  await expect(page.locator("#cant-soonest > [aria-hidden]")).toHaveText("Soonest is about 5:55, 25 min late");
-  await expect(page.locator("#by-end-title")).toHaveCSS("text-decoration-line", "line-through");
+  await expect(page.locator("#by-end-title")).toHaveText("Can't make 5:30");
+  await expect(page.locator("#by-end-why > [aria-hidden]")).toHaveText("Soonest is about 5:55, 25 min late");
+  await expect(page.locator("#by-end-sub")).toHaveText("10 min after the ferry");
+  await expect(page.locator("#by-end-open")).toHaveAccessibleName(
+    /^Can't make 5:30 PM\b.*Soonest is about 5:55 PM, 25 minutes late/,
+  );
   await expect(headline(page)).toHaveText("Departs in 32 min");
   await page.locator("#by-end-open").click();
   await by(page).getByRole("button", { name: "Use 5:55" }).click();
   await expect(page.locator("#cant")).toBeHidden();
   await expect(by(page).locator("#ends-result-sub > [aria-hidden]")).toHaveText("There about 5:55 · just on time");
+  await by(page).getByRole("button", { name: "Done" }).click();
+  await expect(page.locator("#by-end-title")).toHaveText("Arrive by 5:55");
+  await expect(page.locator("#by-end-why")).toBeHidden();
+});
+
+test("the time it starts with is one a boat makes, until the rider sets their own", async ({ page }) => {
+  await open(page, { to: { "alameda-seaplane": { minutes: 30 } } });
+  await setBy(page).click();
+  // The 5:20 is there at 6:15, too late for 6:00.
+  const time = by(page).locator("#ends-time");
+  await expect(time).toHaveValue("19:00");
+  await by(page).getByRole("button", { name: "90 min", exact: true }).click();
+  await expect(time).toHaveValue("20:00");
+  await expect(by(page).locator("#ends-result-sub > [aria-hidden]")).toHaveText("There about 7:15 · 45 min early");
+  for (let i = 0; i < 4; i++) await by(page).getByRole("button", { name: "15 minutes earlier" }).click();
+  await by(page).getByRole("button", { name: "60 min", exact: true }).click();
+  await by(page).getByRole("button", { name: "90 min", exact: true }).click();
+  await expect(time).toHaveValue("19:00");
+  await expect(by(page).getByRole("button", { name: "Use 7:15" })).toBeVisible();
 });
 
 test("swapping the direction clears the time, also once it is swapped back", async ({ page }) => {

@@ -67,7 +67,8 @@ shipped alongside.
 - Say where you leave from, and when you need to be somewhere, and WhenBoat
   picks the boat: `Leave Home in 12 min`, `There about 8:52 · 8 min early`. Drop
   a pin or pick the minutes. When no boat gets you there in time it says so,
-  with the soonest you can arrive. The forms ask in the order you decide: when,
+  `Can't make 9:00`, with the soonest you can arrive, and the form starts on a
+  time a boat makes. The forms ask in the order you decide: when,
   how you get there, then where, and every place's time follows walk, bike or
   drive. The pin stands on the exact spot you tap. WhenBoat works out the
   travel time for a pin from its location and doesn't keep it; your saved

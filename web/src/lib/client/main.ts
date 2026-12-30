@@ -199,7 +199,7 @@ import {
 } from "./ends";
 import { createEnds, endTime } from "./ends-ui";
 import { createRouter } from "./router";
-import { type Arrive, computeArriving } from "../engine/arrive";
+import { type Arrive, computeArriving, firstTime } from "../engine/arrive";
 import { createLocationSheet } from "./location-sheet";
 import { createMoves } from "./moves";
 import { createSettings, locationInUse, locationOff, type SettingsDeps } from "./settings-ui";
@@ -429,6 +429,8 @@ export function boot() {
   let panelBoat: string | null = null;
   /** The trip as last drawn: its plan (the reminder sheet's default for that pair) and what location gave it. */
   let shownTrip: { from: string; to: string; plan: Plan; trip: TripHere } | null = null;
+  /** What the answer on screen was worked out from: a new time to be there by starts from the same. */
+  let shownInputs: Omit<Parameters<typeof firstTime>[0], "afterMinutes"> | null = null;
 
   // ---------- terminals ----------
   const buildTerms: Term[] = [...fromSel.options]
@@ -1247,7 +1249,6 @@ export function boot() {
     show($("cant"), problem !== null);
     drawSaid($("cant-title"), problem?.title);
     drawSaid($("cant-aboard"), problem?.aboard);
-    drawSaid($("cant-soonest"), problem?.soonest);
   }
 
   /**
@@ -2199,6 +2200,7 @@ export function boot() {
       here: located,
       lang: uiLang(),
     };
+    shownInputs = inputs;
     const answering = (picked: string | null) => computeAnswer({ ...inputs, picked });
     // The next boat's answer decides which rows show; the panel answers for the boat the rider tapped, if any.
     const nextAnswer = answering(null);
@@ -2733,6 +2735,7 @@ export function boot() {
     table: loadTravel,
     clock,
     now: () => Date.now(),
+    firstTime: (afterMinutes) => shownInputs && firstTime({ ...shownInputs, now: Date.now(), afterMinutes }),
     location: { supported: here.supported, on: () => !locationOff(settingsLocation) },
     useHere: () => {
       const r = current(Date.now()).route;
