@@ -70,6 +70,7 @@ import dev.whenboat.core.engine.Arriving
 import dev.whenboat.core.engine.ClockFormat
 import dev.whenboat.core.engine.GettingThere
 import dev.whenboat.core.engine.PlaceLeg
+import dev.whenboat.core.engine.Plan
 import dev.whenboat.core.engine.arriveByLabel
 import dev.whenboat.core.engine.computeArriving
 import dev.whenboat.core.engine.firstTime
@@ -77,6 +78,7 @@ import dev.whenboat.core.engine.fullTime
 import dev.whenboat.core.engine.tr
 import dev.whenboat.core.engine.useInstead
 import dev.whenboat.core.engine.useLabel
+import dev.whenboat.core.model.DepartureBoard
 import java.time.Instant
 import java.time.ZoneId
 
@@ -112,27 +114,25 @@ data class EndsSheetUi(
         at: Instant,
         minutes: Int,
         lang: String = "en",
-    ): Arriving? {
-        val board = main.board ?: return null
-        val plan = main.route?.plan ?: return null
-        return computeArriving(board, now, plan, ArriveBy(at, now, minutes), deviceZone, clock, here = main.here, lang = lang)
-    }
+    ): Arriving? =
+        trip { board, plan ->
+            computeArriving(board, now, plan, ArriveBy(at, now, minutes), deviceZone, clock, here = main.here, lang = lang)
+        }
 
     /** The time to offer when [at] can't be met. */
     fun instead(
         at: Instant,
         minutes: Int,
-    ): Instant? {
-        val board = main.board ?: return null
-        val plan = main.route?.plan ?: return null
-        return useInstead(board, now, plan, ArriveBy(at, now, minutes), deviceZone, main.here)
-    }
+    ): Instant? = trip { board, plan -> useInstead(board, now, plan, ArriveBy(at, now, minutes), deviceZone, main.here) }
 
     /** The time the sheet starts at before the rider sets one. */
-    fun startTime(minutes: Int?): Instant {
-        val board = main.board ?: return now
-        val plan = main.route?.plan ?: return now
-        return firstTime(board, now, plan, minutes ?: 0, deviceZone, main.here)
+    fun startTime(minutes: Int?): Instant = trip { board, plan -> firstTime(board, now, plan, minutes ?: 0, deviceZone, main.here) } ?: now
+
+    /** [answer] for the trip on screen; null with no timetable. */
+    private fun <T> trip(answer: (DepartureBoard, Plan) -> T): T? {
+        val board = main.board
+        val plan = main.route?.plan
+        return if (board != null && plan != null) answer(board, plan) else null
     }
 
     fun terminal(leg: PlaceLeg): String = if (leg == PlaceLeg.To) fromId else toId

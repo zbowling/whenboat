@@ -353,4 +353,14 @@ import Testing
         #expect(heard.contains("X.") && heard.contains("20 minutes early"))
         #expect(s.arriving(by: by, now: at, deviceTimeZone: DemoData.zone).arrive == nil)
     }
+
+    @Test func theFirstTimeStaysWhileABoatMakesIt() throws {
+        let s = try state()
+        let six = try #require(WBTime.parse("2026-12-07T18:00:00-08:00"))
+        #expect(s.firstTime(afterMinutes: 0, now: Self.now) == six)
+        #expect(s.firstTime(keeping: six, afterMinutes: 0, now: Self.now) == six)
+        let eight = try #require(WBTime.parse("2026-12-07T20:00:00-08:00"))
+        #expect(s.firstTime(keeping: six, afterMinutes: 90, now: Self.now) == eight)
+        #expect(s.firstTime(keeping: eight, afterMinutes: 0, now: Self.now) == eight, "it never moves back")
+    }
 }

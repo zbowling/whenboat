@@ -206,6 +206,12 @@ extension ClockState {
         Engine.firstTime(board: board, now: now, plan: plan, afterMinutes: afterMinutes, here: here, deviceTimeZone: deviceTimeZone)
     }
 
+    /// `at` while a boat makes it with these minutes after the ferry, else a new first time.
+    public func firstTime(keeping at: Date, afterMinutes: Int, now: Date) -> Date {
+        let by = ArriveBy(at: at, setAt: now, afterMinutes: afterMinutes)
+        return arriving(by: by, now: now).arrive?.problem == nil ? at : firstTime(afterMinutes: afterMinutes, now: now)
+    }
+
     /// The main rows with a time set: the day's boats from the one before the
     /// answer's, `limit` at most. A boat the engine gives no arrival keeps its
     /// words, without the timetable's arrival.

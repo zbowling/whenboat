@@ -161,6 +161,10 @@ class EndsScreenTest {
     @Test
     fun largeText() = capture("ends_large_text", scale = 2f) { Main(EndsDemo.by("19:00", bothEnds)) }
 
+    @Config(qualifiers = "w393dp-h1900dp-xxhdpi")
+    @Test
+    fun cannotBeMetLargeText() = capture("ends_cannot_be_met_large_text", scale = 2f) { Main(EndsDemo.by("17:30")) }
+
     @Config(qualifiers = "w393dp-h1000dp-xxhdpi")
     @Test
     fun fromSheet() = capture("ends_from_sheet") { Sheet { FromSheet() } }
@@ -335,8 +339,8 @@ class EndsScreenTest {
     @Test
     fun arriveByIsADraftUntilDone() {
         show { Sheet { ArriveByContent(EndsDemo.sheet(EndsDemo.inputs(ends)), sheetActions) } }
-        compose.onNodeWithTag("place-Work").performScrollTo().performClick()
         repeat(4) { compose.onNodeWithContentDescription("15 minutes later").performScrollTo().performClick() }
+        compose.onNodeWithTag("place-Work").performScrollTo().performClick()
         compose.onNodeWithTag("ends-time").assertContentDescriptionEquals("Be there by, 7:00 PM")
         assertNull(ends.time)
         compose.onNodeWithTag("ends-done").performClick()

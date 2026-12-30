@@ -222,10 +222,8 @@ struct ArriveBySheet: View {
         }
         .onAppear(perform: start)
         .onChange(of: end?.minutes) { _, minutes in
-            guard started, let at, let minutes, let base = model.panelPick.ends?.base else { return }
-            let by = ArriveBy(at: at, setAt: model.now, afterMinutes: minutes)
-            if base.arriving(by: by, now: model.now).arrive?.problem != nil {
-                self.at = base.firstTime(afterMinutes: minutes, now: model.now)
+            if started, let at, let minutes, let base = model.panelPick.ends?.base {
+                self.at = base.firstTime(keeping: at, afterMinutes: minutes, now: model.now)
             }
         }
     }
@@ -399,9 +397,7 @@ struct ArriveBySheet: View {
 
     /// A picked clock time is the next time the terminal's clock reads it.
     private func clock(_ at: Date, _ zone: String) -> Binding<Date> {
-        Binding(
-            get: { at },
-            set: { setTime(TripEnds.step($0, minutes: 0, now: model.now, zone: zone)) })
+        Binding(get: { at }, set: { setTime(TripEnds.step($0, minutes: 0, now: model.now, zone: zone)) })
     }
 
     private func step(_ symbol: String, _ key: String, _ action: @escaping () -> Void) -> some View {
