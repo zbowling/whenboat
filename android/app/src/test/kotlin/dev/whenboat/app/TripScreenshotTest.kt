@@ -296,6 +296,16 @@ class TripScreenshotTest {
         )
     }
 
+    /** `More exact times`, once it's offered: on, under the location rows. */
+    @Test
+    @Config(qualifiers = "w393dp-h1500dp-xxhdpi")
+    fun settingsMoreExactTimes() =
+        timing(
+            "trip_settings_exact",
+            TripDemo.located,
+            LocationUi(LocationAccess.Precise, trips = TripSettingsUi(terminals = ends), exact = true),
+        )
+
     /** Location off: three rows (one `Time to …` for the terminal on screen), then the row that opens the remembered trips. */
     @Test
     @Config(qualifiers = "w393dp-h1100dp-xxhdpi")

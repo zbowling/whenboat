@@ -951,8 +951,8 @@ built on the web.
 - **The ask.** A first visit with no route in the address shows one card
   under the route (`#ask`, a region named `Use your location`): `Where are
 you leaving from?`, the spec's line, `Your location stays in this
-browser.`, `Use my location` and `Not now`. It takes no focus, announces
-  nothing and raises no prompt by itself; the board works at once under
+browser unless you turn on More exact times.`, `Use my location` and
+  `Not now`. It takes no focus, announces nothing and raises no prompt by itself; the board works at once under
   it. Either button records `wb:asked` and the card never returns. A visit
   from a share link shows no card, only `Set where you're leaving from`
   above FROM (`#set-from`). `Use my location` (`#use-location`) shows on a page with no trip yet. A migrated rider whose location was off sees the card once.
@@ -1234,6 +1234,10 @@ only.
 - **Travel times for a pin:** `router.ts` asks, from the pin's sheet
   (`pinMoved`) and, for a pin with no answer yet, on each draw of the board
   (`askRouter`). The answers are in the place's `routes`.
+- **`More exact times`** ([travel-time.md](../domain/travel-time.md#more-exact-times)):
+  `#exact-ask` comes after the answer, and the switch is in Settings. The
+  board asks in the background while it is in front of the rider. Tests:
+  `test/exact.test.ts`, `e2e/exact.spec.ts`.
 - **The mode row** shows once there is a place, their own time, or location.
   Beside a saved place it changes that place's way, and `Custom time` opens
   the sheet.

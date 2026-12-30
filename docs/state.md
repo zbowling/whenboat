@@ -154,7 +154,8 @@ activity for Live boats. Device coverage is in [testing.md](testing.md).
   with the Ferry Building's gates.
 - **The router** ([domain/travel-router.md](domain/travel-router.md)):
   the service side (`/travel`, the router Worker, the image) runs on
-  staging and in production. No client calls it
+  staging and in production. The apps and the web board ask it about pins,
+  and about where the rider is once they turn on `More exact times`
   ([testing.md](testing.md#service) lists what has not been run).
 - **Address search** ([domain/address-search.md](domain/address-search.md)):
   the service side (`/search`, the index's builder) is built and tested. No

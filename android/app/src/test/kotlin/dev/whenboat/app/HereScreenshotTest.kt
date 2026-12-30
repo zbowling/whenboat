@@ -110,10 +110,17 @@ class HereScreenshotTest {
         name: String,
         inputs: UiInputs,
         dark: Boolean = false,
+        actions: MainActions = MainActions(),
     ) {
         val state = mainUiState(inputs, null)
-        capture(name, dark) { MainScreen(state, syncing = false, reduceMotion = true, actions = MainActions()) }
+        capture(name, dark) { MainScreen(state, syncing = false, reduceMotion = true, actions = actions) }
     }
+
+    /** `Want more exact times?`, under the answer. */
+    @Test fun exactAsk() = main("here_exact_ask", HereDemo.located(inputs(at1636)), actions = MainActions(onExact = {}))
+
+    @Test
+    fun exactAskDark() = main("here_exact_ask_dark", HereDemo.located(inputs(at1636)), dark = true, actions = MainActions(onExact = {}))
 
     /** 4:36 PM, about 1.4 km from the Ferry Building: `Leave here by 4:42`, the band label, the attribution and the demo markers. */
     @Test fun mainFromHere() = main("here_main", HereDemo.located(inputs(at1636)))

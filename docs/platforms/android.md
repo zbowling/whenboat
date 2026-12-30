@@ -2137,6 +2137,11 @@ place the rider).
   receive `here` (`HereTypedSurfacesTest`: with a hold in memory,
   `widgetUiState`, `tileUiState` and Woodstock's widget equal the typed
   ones, and none of their sources names the location code).
+- **`More exact times`** ([travel-time.md](../domain/travel-time.md#more-exact-times)):
+  `data/ExactTimes.kt` keeps the choice and the answers on this device,
+  `HereController` asks while the main screen shows, `here/HereState.kt`
+  narrows the estimate and `ui/ExactAsk.kt` is the question. Tests:
+  `ExactTimesTest`, `HereExactTest`, `HereScreenshotTest.exactAsk`.
 - **The travel table** (`here/TravelTables.kt`): the region pack's `travel`
   file (`data/RegionPack.kt`), either `assets/travel/sfbay-travel.deflate` or a
   newer download. It is raw DEFLATE of UTF-8 JSON, and both flavors read the
