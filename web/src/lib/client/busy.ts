@@ -32,10 +32,20 @@ const isTrip = (t: unknown) =>
   Number(t.usualBoat.people) > 0 &&
   count(t.usualBoat.bikes);
 
+const zone = (x: unknown) => {
+  if (!str(x)) return false;
+  try {
+    new Intl.DateTimeFormat("en-US", { timeZone: x });
+    return true;
+  } catch {
+    return false;
+  }
+};
+
 /** Every field the engine reads, so a malformed copy can't stop the board drawing. */
 export const isBusyDoc = (x: unknown): x is BusyDoc =>
   isRecord(x) &&
-  str(x.timeZone) &&
+  zone(x.timeZone) &&
   typeof x.synthetic === "boolean" &&
   str(x.source) &&
   date(x.from) &&
@@ -44,15 +54,14 @@ export const isBusyDoc = (x: unknown): x is BusyDoc =>
   all(x.trips, isTrip);
 
 export interface BusyDeps {
-  /** One GET of `/busy`: `confirmed` for a 304, `gone` where it isn't served, null when it failed. */
-  fetch: () => Promise<{ body: BusyDoc; etag: string | null } | "confirmed" | "gone" | null>;
+  /** One GET of `/busy`, with the `etag` of the copy in page memory: `confirmed` for a 304, `gone` where it isn't served, null when it failed. */
+  fetch: (etag: string | null) => Promise<{ body: BusyDoc; etag: string | null } | "confirmed" | "gone" | null>;
   /** The board is on screen, and the manifest lists `/busy`. */
   allowed: () => boolean;
   /** The saved copy: read once, then kept in page memory. */
   store: {
-    get: () => { body: BusyDoc; savedAt: number } | null;
+    get: () => { body: BusyDoc; etag: string | null; savedAt: number } | null;
     set: (body: BusyDoc, etag: string | null, now: number) => void;
-    touch: (now: number) => void;
     drop: () => void;
   };
   changed: () => void;
@@ -90,20 +99,23 @@ export function createBusy(deps: BusyDeps) {
     inFlight = true;
     triedAt = now();
     void deps
-      .fetch()
+      .fetch(saved?.etag ?? null)
       .catch(() => null)
       .then((answer) => {
         inFlight = false;
         failed = answer === null;
         if (answer === "confirmed") {
-          deps.store.touch(now());
-          if (saved) saved = { ...saved, savedAt: now() };
+          if (saved) {
+            saved = { ...saved, savedAt: now() };
+            // The whole copy: another tab may have stored a different one.
+            deps.store.set(saved.body, saved.etag, saved.savedAt);
+          }
         } else if (answer === "gone") {
           deps.store.drop();
           saved = null;
         } else if (answer) {
           deps.store.set(answer.body, answer.etag, now());
-          saved = { body: answer.body, savedAt: now() };
+          saved = { ...answer, savedAt: now() };
         }
         if (answer && answer !== "confirmed") deps.changed();
         refresh();

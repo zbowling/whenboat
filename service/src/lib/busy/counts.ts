@@ -94,7 +94,8 @@ export interface CountsResult {
 
 /**
  * `synthetic`: the counts are invented. `fleet`: the boats' published sizes.
- * Trips on `unusualDates`, special event trips and cancelled ones are left out.
+ * Trips on `unusualDates`, special event trips, cancelled ones and negative
+ * counts of people are left out.
  */
 export function busyFromCounts(
   table: { header: string[]; rows: string[][] },
@@ -158,7 +159,8 @@ export function busyFromCounts(
       if (leg.counted) bikes = Math.max(0, bikes + leg.bikesOn);
       const carried = bikes;
       if (leg.counted) bikes = Math.max(0, bikes - leg.bikesOff);
-      if (!leg.counted || leg.at >= 24 * 60 || config.skipRoutes.includes(leg.route)) return;
+      // A negative count is a mistake in the file, not a trip.
+      if (!leg.counted || leg.people < 0 || leg.at >= 24 * 60 || config.skipRoutes.includes(leg.route)) return;
       const origin = slug(leg.origin);
       const later = legs.slice(i).filter((l) => l.trip === leg.trip);
       const stops = [...new Set(later.map((l) => slug(l.destination)))].filter(

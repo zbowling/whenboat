@@ -219,7 +219,7 @@
     "busy.spots": "{n} 個單車位",
     "busy.trip": "{date}：船上 {people} 人，單車 {bikes} 輛",
     "busy.date": "{month}{day}日",
-    "busy.how": "每週的船可能不同，所以這些人數是與可能的船的大小相比。",
+    "busy.how": "每週的船可能不同，所以這些人數是與這裡所示的船的大小相比。",
     "busy.source": "{name} 截至{year}年{date}的乘客統計。非即時資料。",
     "busy.day1": "過去的週一",
     "busy.day2": "過去的週二",

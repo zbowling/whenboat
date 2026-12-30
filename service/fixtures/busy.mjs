@@ -317,7 +317,7 @@ export function busyFixtures() {
           { day: "Dec 9", people: 202, bikes: 54, spoken: "Wed Dec 9: people on board 202, bikes 54" },
           { day: "Dec 16", people: 205, bikes: 46, spoken: "Wed Dec 16: people on board 205, bikes 46" },
         ],
-        how: "The boat can change from week to week, so these counts are compared with the size of the likely boat.",
+        how: "The boat can change from week to week, so these counts are compared with the boat size shown here.",
         source: "Demo Ferry’s passenger counts through Sun Dec 20, 2026. Not a live count.",
       },
     },

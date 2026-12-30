@@ -219,7 +219,7 @@
     "busy.spots": "{n} bike spots",
     "busy.trip": "{date}: people on board {people}, bikes {bikes}",
     "busy.date": "{month} {day}",
-    "busy.how": "The boat can change from week to week, so these counts are compared with the size of the likely boat.",
+    "busy.how": "The boat can change from week to week, so these counts are compared with the boat size shown here.",
     "busy.source": "{name}’s passenger counts through {date}, {year}. Not a live count.",
     "busy.day1": "past Mondays",
     "busy.day2": "past Tuesdays",

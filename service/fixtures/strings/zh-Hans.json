@@ -219,7 +219,7 @@
     "busy.spots": "{n} 个自行车位",
     "busy.trip": "{date}：船上 {people} 人，自行车 {bikes} 辆",
     "busy.date": "{month}{day}日",
-    "busy.how": "每周的船可能不同，所以这些人数是与可能的船的大小相比。",
+    "busy.how": "每周的船可能不同，所以这些人数是与这里所示的船的大小相比。",
     "busy.source": "{name} 截至{year}年{date}的乘客统计。非实时数据。",
     "busy.day1": "过去的周一",
     "busy.day2": "过去的周二",

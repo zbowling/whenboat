@@ -219,7 +219,7 @@
     "busy.spots": "{n} puwesto ng bisikleta",
     "busy.trip": "{date}: taong sakay {people}, bisikleta {bikes}",
     "busy.date": "{month} {day}",
-    "busy.how": "Puwedeng magbago ang barko linggo-linggo, kaya inihahambing ang mga bilang na ito sa laki ng malamang na barko.",
+    "busy.how": "Puwedeng magbago ang barko linggo-linggo, kaya inihahambing ang mga bilang na ito sa laki ng barkong nakasaad dito.",
     "busy.source": "Bilang ng pasahero ng {name} hanggang {date}, {year}. Hindi live na bilang.",
     "busy.day1": "mga nakaraang Lunes",
     "busy.day2": "mga nakaraang Martes",
