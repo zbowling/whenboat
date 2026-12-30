@@ -23,7 +23,7 @@ next boat. Woodstock has neither end: its route is one short hop.
     ●     San Francisco ⌄
     •
     •
-  (flag)  Arrive by 9:00 ⌄                    ×     ← where they go, and when
+  (flag)  Arrive by 9:00 AM ⌄                 ×     ← where they go, and when
           Work · 12 min walk from the ferry
 ```
 
@@ -34,7 +34,7 @@ next boat. Woodstock has neither end: its route is one short hop.
 
 - The dots mean a part of the trip the app is counting. Without that part
   there are no dots.
-- A time that can't be met says so in the row: `Can't make 9:00`, then the
+- A time that can't be met says so in the row: `Can't make 9:00 AM`, then the
   soonest arrival, then the place
   ([the rule](../domain/arrive-by.md#when-no-boat-gets-there)).
 - Words are the engine's `ends.*` and `arrive.*` keys in
@@ -88,8 +88,9 @@ One choice per FROM terminal, kept on the device:
 
 The place is remembered per TO terminal. The first time, it is the place they
 leave from when that terminal is FROM, else their usual time, else the
-terminal. The time belongs to one trip: changing or swapping the terminals, ×,
-or the time itself passing clears it. Swapping lets each terminal bring its own
+terminal. The time belongs to where they go: it stays when only the FROM terminal
+changes, and the answer is worked out again from there. Changing the TO
+terminal, swapping, ×, or the time itself passing clears it. Swapping lets each terminal bring its own
 place back.
 
 ## The panel and the table with a time set
@@ -128,7 +129,7 @@ picks the minutes.
 
 **Arrive by.** `Be there by` comes first: the time, with − and + by 15 minutes
 and the platform's time picker on a tap. It changes more often than the rest.
-With no time set, the sheet starts at
+Under the time is its day: `Arrive by 11:59 PM today`. With no time set, the sheet starts at
 [a full hour a boat makes](../domain/arrive-by.md#what-the-rider-sets). A way or
 a place that puts it out of reach moves it to the next one, until the rider sets
 a time themselves. Then
@@ -138,7 +139,8 @@ usual time`, `Just the ferry terminal`, `Drop a pin on the map`.
 
 The answer comes last, in a box that stays in view at the bottom while the rest
 scrolls: `Leave by 8:03 · 8:20 ferry` and `There about 8:52 · 8 min early`. When
-the time can't be met it says why and offers `Use 7:57`, the soonest arrival.
+the time can't be met it says why and offers `Use 7:57 AM`, the soonest arrival. With
+no boat left tonight it offers a time tomorrow, `Use 8:00 AM tomorrow`.
 While a place has no minutes it says to pick them. At the largest text the box
 scrolls with the form. With no place set the answer is for the terminal, or their
 usual time. Removing the place it goes to, or leaving `Custom time` with no place

@@ -664,6 +664,7 @@
     "ends.usePin": "Usar este punto",
     "ends.remove": "Quitar {place}",
     "ends.useTime": "Usar {time}",
+    "ends.useTimeDay": "Usar {time} {day}",
     "ends.earlier": "15 minutos antes",
     "ends.later": "15 minutos después",
     "ends.column": "Llegas",

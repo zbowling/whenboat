@@ -104,13 +104,13 @@ would mean. [Rules](../domain/arrive-by.md#the-lines).
 ### Say when it can't be done
 
 One reason, in a fixed order, and the soonest boat. The row with the time says
-`Can't make 9:00` when that is certain.
+`Can't make 9:00 AM` when that is certain.
 [Rules](../domain/arrive-by.md#when-no-boat-gets-there).
 
 <!-- code -->
-- Web: `computeArriving` in [arrive.ts](../../web/src/lib/engine/arrive.ts)
-- Apple: `whyNot` in [Arrive.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/Arrive.swift); `ArriveProblem` in [ArriveProblem.swift](../../apple/WhenBoatKit/Sources/WhenBoatUI/ArriveProblem.swift)
-- Android: `ArriveProblemLines` in [MainScreen.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/MainScreen.kt); `whyNot` in [Arrive.kt](../../android/core/src/main/kotlin/dev/whenboat/core/engine/Arrive.kt)
+- Web: `computeArriving`, `useInstead` in [arrive.ts](../../web/src/lib/engine/arrive.ts)
+- Apple: `useInstead`, `whyNot` in [Arrive.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/Arrive.swift); `ArriveProblem` in [ArriveProblem.swift](../../apple/WhenBoatKit/Sources/WhenBoatUI/ArriveProblem.swift)
+- Android: `ArriveProblemLines` in [MainScreen.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/MainScreen.kt); `whyNot`, `useInstead` in [Arrive.kt](../../android/core/src/main/kotlin/dev/whenboat/core/engine/Arrive.kt)
 <!-- /code -->
 
 ### List when each boat gets there

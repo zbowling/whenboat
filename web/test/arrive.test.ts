@@ -4,7 +4,10 @@ import { computeAnswer } from "../src/lib/engine/answer";
 import {
   arriveEnds,
   computeArriving,
+  arriveByLabel,
   firstTime,
+  useInstead,
+  useLabel,
   nextTimeOfDay,
   placeMinutes,
   routedMinutes,
@@ -174,6 +177,40 @@ describe("the time a rider means", () => {
     expect(arriveEnds({ at: now, setAt: now, afterMinutes: 0 }, now)).toBeNull();
     expect(arriveEnds(null, now)).toBeNull();
   });
+});
+
+describe("the sheet's line with the day", () => {
+  for (const c of doc.dayLine.cases)
+    it(c.id, () => {
+      const said = arriveByLabel(
+        parseInstant(c.at),
+        parseInstant(c.now),
+        "America/Los_Angeles",
+        "h12",
+        c.lang ?? "en",
+        true,
+      );
+      expect(said).toEqual({ text: c.expect, spoken: c.expect });
+    });
+});
+
+describe("the time offered instead", () => {
+  for (const c of doc.instead.cases)
+    it(c.id, () => {
+      const sc = loadJSON(`scenarios/${c.scenario}.json`);
+      const now = parseInstant(c.now);
+      const args = {
+        board: boardOf(c, sc),
+        now,
+        plan: planOf(c, sc),
+        deviceTimeZone: sc.deviceTimeZone,
+        clock: "h12" as const,
+      };
+      const arriveBy = { at: parseInstant(c.at), setAt: now, afterMinutes: c.afterMinutes };
+      const at = useInstead({ ...args, arriveBy });
+      expect(at).toBe(c.expect && parseInstant(c.expect));
+      expect(at && useLabel(at, now, sc.board.timeZone, "h12").text).toBe(c.label);
+    });
 });
 
 describe("the time a new setting starts at", () => {

@@ -380,11 +380,10 @@ struct ArriveBySheet: View {
                 Spacer(minLength: 0)
                 step("plus", "ends.later") { setTime(TripEnds.step(at, minutes: 15, now: model.now, zone: zone)) }
             }
-            // The day, when it isn't today.
-            if WBTime.localDate(at, zone) != WBTime.localDate(model.now, zone) {
-                let by = Engine.arriveByLabel(at, now: model.now, zone: zone, style: base.style, lang: model.lang)
-                Text(by.text).font(.wbZone).foregroundStyle(WB.ink2).accessibilityLabel(by.spoken)
-            }
+            Text(Engine.arriveByLabel(at, now: model.now, zone: zone, style: base.style, lang: model.lang, always: true).text)
+                .font(.wbZone).foregroundStyle(WB.ink2)
+                .multilineTextAlignment(.center).frame(maxWidth: .infinity)
+                .accessibilityIdentifier("ends-day")
         } header: {
             Text(tr("ends.thereBy")).wbFormNote()
         }
@@ -429,19 +428,19 @@ private struct ArrivePreview: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             if let minutes {
-                let found = base.arriving(by: ArriveBy(at: at, setAt: model.now, afterMinutes: minutes), now: model.now)
+                let by = ArriveBy(at: at, setAt: model.now, afterMinutes: minutes)
+                let found = base.arriving(by: by, now: model.now)
                 if let problem = found.arrive?.problem {
                     Text(problem.title.text).font(.wbLink).foregroundStyle(WB.ink).accessibilityLabel(problem.title.spoken)
                     if let soonest = problem.soonest {
                         Text(soonest.text).font(.wbNext).foregroundStyle(WB.ink2).accessibilityLabel(soonest.spoken)
                     }
-                    if let there = found.arrive?.thereAt {
-                        let time = WBTime.clock(there, base.board.timeZone, base.style)
-                        let heard = WBTime.full(there, base.board.timeZone, base.style, lang: model.lang)
-                        Button(L10n.tr(model.lang, "ends.useTime", ["time": time])) { use(there) }
-                            .accessibilityLabel(L10n.tr(model.lang, "ends.useTime", ["time": heard]))
-                            .buttonStyle(WBLinkButtonStyle(font: .wbAction))
-                            .accessibilityIdentifier("ends-use-time")
+                    if let other = base.instead(of: by, now: model.now) {
+                        Button(Engine.useLabel(other, now: model.now, zone: base.board.timeZone, style: base.style, lang: model.lang).text) {
+                            use(other)
+                        }
+                        .buttonStyle(WBLinkButtonStyle(font: .wbAction))
+                        .accessibilityIdentifier("ends-use-time")
                     }
                 } else if let there = found.arrive?.there {
                     Text(found.state.answer.text.detail).font(.wbLink).foregroundStyle(WB.ink)

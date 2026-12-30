@@ -2,10 +2,10 @@
 // above FROM and below TO, the "Leaving from" and "Arrive by" sheets and the
 // pin. What they set is saved at once, and the board answers behind them.
 
-import { arriveByLabel, nextTimeOfDay } from "../engine/arrive";
+import { type ArriveBy, arriveByLabel, nextTimeOfDay, useLabel } from "../engine/arrive";
 import type { Arrive, Said } from "../engine/arrive";
 import { tr } from "../engine/i18n";
-import { clockTime, fullTime, localParts } from "../engine/time";
+import { clockTime, localParts } from "../engine/time";
 import type { TravelTable } from "../engine/travel";
 import type { Answer, Clock } from "../engine/types";
 import { API_BASE } from "../config";
@@ -61,6 +61,8 @@ export interface EndsDeps {
   now(): number;
   /** The time a new `Arrive by` starts at, for the trip on screen; null with none. */
   firstTime(afterMinutes: number): number | null;
+  /** The time to offer when the one set can't be met. */
+  instead(arriveBy: ArriveBy): number | null;
   location: { supported: boolean; on(): boolean };
   /** `Where you are now`, inside the tap: the browser may ask only now. */
   useHere(): void;
@@ -246,7 +248,7 @@ export function createEnds(deps: EndsDeps) {
 
   function drawBy(v: EndsView) {
     const time = deps.ends().arriveBy;
-    const on = time !== null && time.at > v.now && time.from === v.route.from && time.to === v.route.to;
+    const on = time !== null && time.at > v.now && time.to === v.route.to;
     show($("set-by"), !on);
     show($("by-end"), on);
     show($("after-to"), on);
@@ -422,6 +424,7 @@ export function createEnds(deps: EndsDeps) {
     const time = deps.ends().arriveBy;
     // Never while the rider types in it.
     if (time && document.activeElement !== timeInput) timeInput.value = timeZoneTime(time.at, v.timeZone);
+    drawSaid($("ends-day"), time && arriveByLabel(time.at, v.now, v.timeZone, deps.clock(), uiLang(), true));
     $("ends-earlier", HTMLButtonElement).disabled = !time || stepTime(time.at, -1, v.now, v.timeZone) === null;
     const title = $("ends-result-title");
     const sub = $("ends-result-sub");
@@ -436,12 +439,14 @@ export function createEnds(deps: EndsDeps) {
       drawSaid(title, late ? late.title : a && { text: a.answer.text.detail, spoken: a.answer.spoken });
       drawSaid(sub, late ? late.soonest : a?.arrive.there);
     }
-    const at = late?.soonest ? (a?.arrive.thereAt ?? null) : null;
+    const at =
+      late && time && v.to.minutes !== null
+        ? deps.instead({ at: time.at, setAt: time.setAt, afterMinutes: v.to.minutes })
+        : null;
     show(useBtn, at !== null);
     if (at === null) return;
     useBtn.dataset.at = String(at);
-    setText(useBtn, t("ends.useTime", { time: clockTime(at, v.timeZone, deps.clock()) }));
-    useBtn.setAttribute("aria-label", t("ends.useTime", { time: fullTime(at, v.timeZone, deps.clock(), uiLang()) }));
+    setText(useBtn, useLabel(at, v.now, v.timeZone, deps.clock(), uiLang()).text);
   }
 
   function open(side: Side) {

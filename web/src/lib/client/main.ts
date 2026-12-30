@@ -199,7 +199,7 @@ import {
 } from "./ends";
 import { createEnds, endTime } from "./ends-ui";
 import { createRouter } from "./router";
-import { type Arrive, computeArriving, firstTime } from "../engine/arrive";
+import { type Arrive, computeArriving, firstTime, useInstead } from "../engine/arrive";
 import { createLocationSheet } from "./location-sheet";
 import { createMoves } from "./moves";
 import { createSettings, locationInUse, locationOff, type SettingsDeps } from "./settings-ui";
@@ -2736,6 +2736,7 @@ export function boot() {
     clock,
     now: () => Date.now(),
     firstTime: (afterMinutes) => shownInputs && firstTime({ ...shownInputs, now: Date.now(), afterMinutes }),
+    instead: (arriveBy) => shownInputs && useInstead({ ...shownInputs, now: Date.now(), arriveBy }),
     location: { supported: here.supported, on: () => !locationOff(settingsLocation) },
     useHere: () => {
       const r = current(Date.now()).route;

@@ -79,7 +79,7 @@ sealed interface ToChoice {
     data object Terminal : ToChoice
 }
 
-/** The time to be there by, for one trip. */
+/** The time to be there by, going [to]. [from], where they left from when they set it, may change. */
 data class ArriveTime(
     val at: Instant,
     val setAt: Instant,
@@ -183,18 +183,14 @@ data class TripEnds(
             ?: if (usual == null) ToChoice.Terminal else ToChoice.Usual
     }
 
-    /** The time set for this trip, while it is still to come. */
+    /** The time set for going [to], from any terminal, while it is still to come. */
     fun time(
-        from: String,
         to: String,
         now: Instant,
-    ): ArriveTime? = time?.takeIf { it.from == from && it.to == to && it.at > now }
+    ): ArriveTime? = time?.takeIf { it.to == to && it.at > now }
 
-    /** A time belongs to one trip: the rider picking another ends it. */
-    fun only(
-        from: String,
-        to: String,
-    ): TripEnds = if (time == null || (time.from == from && time.to == to)) this else copy(time = null)
+    /** A time belongs to where the rider goes: picking another destination, or swapping, ends it. */
+    fun only(to: String): TripEnds = if (time == null || time.to == to) this else copy(time = null)
 
     /**
      * Every terminal id as [now] names it (a renamed terminal keeps its

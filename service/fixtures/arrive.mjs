@@ -20,7 +20,12 @@ export function arriveFixtures({ at, MON, TUE, id }) {
     );
   /** One line with one time in it. */
   const line = (words, t12, t24, period = "PM") => both(words(t12), words(`${t12} ${period}`), words(t24), words(t24));
-  const by = (t12, t24, period = "PM", day = "") => line((t) => `Arrive by ${t}${day}`, t12, t24, period);
+  /** The same with the time the rider set, which always has its day period. */
+  const full = (words, t12, t24, period = "PM") => {
+    const [h12, h24] = [words(`${t12} ${period}`), words(t24)];
+    return both(h12, h12, h24, h24);
+  };
+  const by = (t12, t24, period = "PM", day = "") => full((t) => `Arrive by ${t}${day}`, t12, t24, period);
   const miss = (t12, t24, period = "PM") => line((t) => `Miss it and you're there about ${t}`, t12, t24, period);
   const then = (b12, b24, t12, t24, period = "PM") =>
     both(
@@ -37,7 +42,7 @@ export function arriveFixtures({ at, MON, TUE, id }) {
       `Soonest is about ${t24}, ${said}`,
     );
   /** The title of the row under TO when no boat makes it. */
-  const cannot = (t12, t24, period = "PM", day = "") => line((t) => `Can't make ${t}${day}`, t12, t24, period);
+  const cannot = (t12, t24, period = "PM", day = "") => full((t) => `Can't make ${t}${day}`, t12, t24, period);
   const row = (trip, t12, t24, diff, said, kind, period = "PM", date = MON) => ({
     sailingId: boat(trip, date),
     kind,
@@ -176,7 +181,7 @@ export function arriveFixtures({ at, MON, TUE, id }) {
         next: then("6:05", "18:05", "6:42", "18:42"),
         problem: {
           row: cannot("5:45", "17:45"),
-          title: line((t) => `It's too late to be there by ${t}`, "5:45", "17:45"),
+          title: full((t) => `It's too late to be there by ${t}`, "5:45", "17:45"),
           aboard: null,
           soonest: soonest("5:57", "17:57", "12 min late", "12 minutes late"),
         },
@@ -202,7 +207,7 @@ export function arriveFixtures({ at, MON, TUE, id }) {
         next: then("6:05", "18:05", "6:42", "18:42"),
         problem: {
           row: by("5:45", "17:45"),
-          title: line((t) => `The last boat that gets there by ${t} has left`, "5:45", "17:45"),
+          title: full((t) => `The last boat that gets there by ${t} has left`, "5:45", "17:45"),
           aboard: line((t) => `If you're on it, you're there about ${t}`, "5:12", "17:12"),
           soonest: soonest("5:57", "17:57", "12 min late", "12 minutes late"),
         },
@@ -227,7 +232,7 @@ export function arriveFixtures({ at, MON, TUE, id }) {
         next: then("6:05", "18:05", "6:42", "18:42"),
         problem: {
           row: by("5:45", "17:45"),
-          title: line((t) => `The last boat that gets there by ${t} has left`, "5:45", "17:45"),
+          title: full((t) => `The last boat that gets there by ${t} has left`, "5:45", "17:45"),
           aboard: line((t) => `If you're on it, you're there about ${t}`, "5:32", "17:32"),
           soonest: soonest("5:57", "17:57", "12 min late", "12 minutes late"),
         },
@@ -252,7 +257,7 @@ export function arriveFixtures({ at, MON, TUE, id }) {
         next: then("7:00", "19:00", "7:37", "19:37"),
         problem: {
           row: by("5:45", "17:45"),
-          title: line((t) => `The last boat that gets there by ${t} has left`, "5:45", "17:45"),
+          title: full((t) => `The last boat that gets there by ${t} has left`, "5:45", "17:45"),
           aboard: line((t) => `If you're on it, you're there about ${t}`, "5:12", "17:12"),
           soonest: soonest("6:42", "18:42", "57 min late", "57 minutes late"),
         },
@@ -276,7 +281,7 @@ export function arriveFixtures({ at, MON, TUE, id }) {
         next: then("7:00", "19:00", "7:37", "19:37"),
         problem: {
           row: cannot("6:20", "18:20"),
-          title: line((t) => `It's too late to be there by ${t}`, "6:20", "18:20"),
+          title: full((t) => `It's too late to be there by ${t}`, "6:20", "18:20"),
           aboard: null,
           soonest: soonest("6:42", "18:42", "22 min late", "22 minutes late"),
         },
@@ -334,7 +339,7 @@ export function arriveFixtures({ at, MON, TUE, id }) {
         next: null,
         problem: {
           row: cannot("9:30", "21:30"),
-          title: line((t) => `It's too late to be there by ${t}`, "9:30", "21:30"),
+          title: full((t) => `It's too late to be there by ${t}`, "9:30", "21:30"),
           aboard: null,
           soonest: null,
         },
@@ -379,7 +384,7 @@ export function arriveFixtures({ at, MON, TUE, id }) {
         next: then("6:05", "18:05", "6:42", "18:42"),
         problem: {
           row: cannot("5:05", "17:05"),
-          title: line((t) => `No boat gets there by ${t}`, "5:05", "17:05"),
+          title: full((t) => `No boat gets there by ${t}`, "5:05", "17:05"),
           aboard: null,
           soonest: soonest("5:57", "17:57", "52 min late", "52 minutes late"),
         },
@@ -418,7 +423,7 @@ export function arriveFixtures({ at, MON, TUE, id }) {
         next: then("7:00", "19:00", "7:37", "19:37"),
         problem: {
           row: cannot("6:05", "18:05"),
-          title: line((t) => `It's too late to be there by ${t}`, "6:05", "18:05"),
+          title: full((t) => `It's too late to be there by ${t}`, "6:05", "18:05"),
           aboard: null,
           soonest: soonest("6:42", "18:42", "37 min late", "37 minutes late"),
         },
@@ -445,7 +450,7 @@ export function arriveFixtures({ at, MON, TUE, id }) {
         next: then("6:05", "18:05", "6:42", "18:42"),
         problem: {
           row: cannot("6:04", "18:04"),
-          title: line((t) => `It's too late to be there by ${t}`, "6:04", "18:04"),
+          title: full((t) => `It's too late to be there by ${t}`, "6:04", "18:04"),
           aboard: null,
           soonest: soonest("6:05", "18:05", "1 min late", "1 minute late"),
         },
@@ -490,7 +495,7 @@ export function arriveFixtures({ at, MON, TUE, id }) {
         next: then("7:00", "19:00", "7:37", "19:37"),
         problem: {
           row: by("6:05", "18:05"),
-          title: line((t) => `The boats that get there by ${t} may not run`, "6:05", "18:05"),
+          title: full((t) => `The boats that get there by ${t} may not run`, "6:05", "18:05"),
           aboard: null,
           soonest: soonest("6:42", "18:42", "37 min late", "37 minutes late"),
         },
@@ -583,7 +588,7 @@ export function arriveFixtures({ at, MON, TUE, id }) {
         next: null,
         problem: {
           row: cannot("8:00", "08:00", "AM", " tomorrow"),
-          title: line((t) => `No boat gets there by ${t}`, "8:00", "08:00", "AM"),
+          title: full((t) => `No boat gets there by ${t}`, "8:00", "08:00", "AM"),
           aboard: null,
           soonest: null,
         },
@@ -613,7 +618,7 @@ export function arriveFixtures({ at, MON, TUE, id }) {
         next: null,
         problem: {
           row: by("8:00", "08:00", "AM", " tomorrow"),
-          title: line((t) => `No timetable yet for ${t}`, "8:00", "08:00", "AM"),
+          title: full((t) => `No timetable yet for ${t}`, "8:00", "08:00", "AM"),
           aboard: null,
           soonest: null,
         },
@@ -691,7 +696,7 @@ export function arriveFixtures({ at, MON, TUE, id }) {
       arriveBy: evening("19:00"),
       expect: {
         by: both(
-          "Llegar a más tardar a las 7:00",
+          "Llegar a más tardar a las 7:00 p. m.",
           "Llegar a más tardar a las 7:00 p. m.",
           "Llegar a más tardar a las 19:00",
           "Llegar a más tardar a las 19:00",
@@ -722,7 +727,7 @@ export function arriveFixtures({ at, MON, TUE, id }) {
       scenario: "evening-12-min",
       arriveBy: evening("17:45"),
       expect: {
-        by: both("5:45 前到達", "下午5:45 前到達", "17:45 前到達", "17:45 前到達"),
+        by: both("下午5:45 前到達", "下午5:45 前到達", "17:45 前到達", "17:45 前到達"),
         kind: "late",
         reason: "tooLate",
         sailingId: boat("T1720"),
@@ -740,9 +745,9 @@ export function arriveFixtures({ at, MON, TUE, id }) {
           "接著是18:05 的渡輪，約 18:42 到達",
         ),
         problem: {
-          row: both("無法在 5:45 前到達", "無法在 下午5:45 前到達", "無法在 17:45 前到達", "無法在 17:45 前到達"),
+          row: both("無法在 下午5:45 前到達", "無法在 下午5:45 前到達", "無法在 17:45 前到達", "無法在 17:45 前到達"),
           title: both(
-            "已來不及在 5:45 前到達",
+            "已來不及在 下午5:45 前到達",
             "已來不及在 下午5:45 前到達",
             "已來不及在 17:45 前到達",
             "已來不及在 17:45 前到達",
@@ -1070,6 +1075,76 @@ export function arriveFixtures({ at, MON, TUE, id }) {
         { id: "a-half-goes-east", point: [37789500, -122396250], expect: "37.7895,-122.3960" },
         { id: "keeps-zeros", point: [38000100, -122000100], expect: "38.0000,-122.0000" },
         { id: "small-and-south", point: [-500, 300], expect: "-0.0005,0.0005" },
+      ],
+    },
+    dayLine: {
+      description:
+        "arriveByLabel(at, now, timeZone, clock, lang, always): the time in the sheet, with its day always named. Pacific, h12.",
+      cases: [
+        { id: "tonight", now: SET, at: at(MON, "23:59"), expect: "Arrive by 11:59 PM today" },
+        { id: "tomorrow", now: SET, at: at(TUE, "11:59"), expect: "Arrive by 11:59 AM tomorrow" },
+        {
+          id: "spanish",
+          lang: "es",
+          now: SET,
+          at: at(MON, "19:00"),
+          expect: "Llegar hoy a más tardar a las 7:00 p. m.",
+        },
+      ],
+    },
+    instead: {
+      description:
+        "useInstead(inputs, arriveBy): the time offered when `at`, set at `now`, can't be met. The soonest arrival; with no boat left to take, the time a new setting would start at. Null when it can be met, when no other time can either, and when that day has no timetable. `label`: useLabel's words for it, h12.",
+      cases: [
+        {
+          id: "the-soonest",
+          scenario: "evening-12-min",
+          now: SET,
+          at: at(MON, "17:45"),
+          afterMinutes: 12,
+          expect: at(MON, "17:57"),
+          label: "Use 5:57 PM",
+        },
+        {
+          id: "no-boat-left-tonight",
+          note: "8:30 PM, for 11:59 PM. Tomorrow's 7:10 is there at 7:47.",
+          scenario: "evening-12-min",
+          now: at(MON, "20:30"),
+          at: at(MON, "23:59"),
+          afterMinutes: 12,
+          expect: at(TUE, "08:00"),
+          label: "Use 8:00 AM tomorrow",
+        },
+        {
+          id: "it-can-be-met",
+          scenario: "evening-12-min",
+          now: SET,
+          at: at(MON, "19:00"),
+          afterMinutes: 12,
+          expect: null,
+          label: null,
+        },
+        {
+          id: "no-boat-at-all",
+          scenario: "evening-12-min",
+          now: at(MON, "20:30"),
+          at: at(MON, "23:59"),
+          sailings: { [boat("T0710", TUE)]: { status: "cancelled" }, [boat("T0840", TUE)]: { status: "cancelled" } },
+          afterMinutes: 12,
+          expect: null,
+          label: null,
+        },
+        {
+          id: "a-day-without-a-timetable",
+          scenario: "evening-12-min",
+          now: SET,
+          at: at(TUE, "08:00"),
+          drop: [boat("T0710", TUE), boat("T0840", TUE)],
+          dates: { [TUE]: "notCovered" },
+          afterMinutes: 12,
+          expect: null,
+          label: null,
+        },
       ],
     },
     nextTime: {

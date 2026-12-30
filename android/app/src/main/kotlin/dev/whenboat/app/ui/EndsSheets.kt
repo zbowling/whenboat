@@ -71,11 +71,12 @@ import dev.whenboat.core.engine.ClockFormat
 import dev.whenboat.core.engine.GettingThere
 import dev.whenboat.core.engine.PlaceLeg
 import dev.whenboat.core.engine.arriveByLabel
-import dev.whenboat.core.engine.clockTime
 import dev.whenboat.core.engine.computeArriving
 import dev.whenboat.core.engine.firstTime
 import dev.whenboat.core.engine.fullTime
 import dev.whenboat.core.engine.tr
+import dev.whenboat.core.engine.useInstead
+import dev.whenboat.core.engine.useLabel
 import java.time.Instant
 import java.time.ZoneId
 
@@ -115,6 +116,16 @@ data class EndsSheetUi(
         val board = main.board ?: return null
         val plan = main.route?.plan ?: return null
         return computeArriving(board, now, plan, ArriveBy(at, now, minutes), deviceZone, clock, here = main.here, lang = lang)
+    }
+
+    /** The time to offer when [at] can't be met. */
+    fun instead(
+        at: Instant,
+        minutes: Int,
+    ): Instant? {
+        val board = main.board ?: return null
+        val plan = main.route?.plan ?: return null
+        return useInstead(board, now, plan, ArriveBy(at, now, minutes), deviceZone, main.here)
     }
 
     /** The time the sheet starts at before the rider sets one. */
@@ -548,17 +559,13 @@ private fun BeThereBy(
         }
         CircleButton(WhenBoatIcons.Plus, tr(lang, "ends.later"), { step(STEP_MINUTES) }, filled = false, state = time)
     }
-    // The day, when it isn't today.
-    val day = at.atZone(ZoneId.of(zone)).toLocalDate()
-    if (day != ui.now.atZone(ZoneId.of(zone)).toLocalDate()) {
-        val by = arriveByLabel(at, ui.now, zone, ui.clock, lang)
-        Text(
-            by.text,
-            Modifier.padding(bottom = 8.dp).semantics { contentDescription = by.spoken },
-            style = WB.type.zoneNote,
-            color = WB.colors.ink2,
-        )
-    }
+    Text(
+        arriveByLabel(at, ui.now, zone, ui.clock, lang, always = true).text.forWrapping(),
+        Modifier.fillMaxWidth().padding(bottom = 8.dp).testTag("ends-day"),
+        style = WB.type.zoneNote,
+        color = WB.colors.ink2,
+        textAlign = TextAlign.Center,
+    )
     if (picking) {
         val local = at.atZone(ZoneId.of(zone))
         val state = rememberTimePickerState(local.hour, local.minute, is24Hour = ui.clock == ClockFormat.H24)
@@ -609,13 +616,11 @@ private fun Preview(
         if (problem != null) {
             Text(problem.title.text.forWrapping(), said(problem.title.spoken), style = WB.type.link, color = WB.colors.ink)
             problem.soonest?.let { Text(it.text.forWrapping(), said(it.spoken), style = WB.type.next, color = WB.colors.ink2) }
-            arrive.thereAt?.let { soonest ->
-                val time = clockTime(soonest, board.timeZone, ui.clock)
-                val heard = tr(lang, "ends.useTime", "time" to fullTime(soonest, board.timeZone, ui.clock, lang))
+            ui.instead(at, minutes)?.let { other ->
                 TextLink(
-                    tr(lang, "ends.useTime", "time" to time),
-                    { onUse(soonest) },
-                    Modifier.testTag("ends-use-time").then(said(heard)),
+                    useLabel(other, ui.now, board.timeZone, ui.clock, lang).text.keepNumbersWhole(),
+                    { onUse(other) },
+                    Modifier.testTag("ends-use-time"),
                     WB.type.remind,
                 )
             }

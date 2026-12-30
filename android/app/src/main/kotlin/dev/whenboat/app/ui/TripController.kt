@@ -604,7 +604,7 @@ class TripController(
                     memory = look?.let { recordLook(now.memory, it, p.now(), snap.timeZone) } ?: now.memory,
                     hint = StoredHint(now.hint.visits, done = true),
                     askedAt = now.askedAt ?: p.now(),
-                    ends = if (pair == null) now.ends else now.ends.following(snap::currentId).only(pair.from, pair.to),
+                    ends = if (pair == null) now.ends else now.ends.following(snap::currentId).only(pair.to),
                 )
             }
             g.afterDataChange(p)

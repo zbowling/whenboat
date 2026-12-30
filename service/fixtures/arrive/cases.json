@@ -13,7 +13,7 @@
       "expect": {
         "by": {
           "h12": {
-            "text": "Arrive by 7:00",
+            "text": "Arrive by 7:00 PM",
             "spoken": "Arrive by 7:00 PM"
           },
           "h24": {
@@ -128,7 +128,7 @@
       "expect": {
         "by": {
           "h12": {
-            "text": "Arrive by 6:47",
+            "text": "Arrive by 6:47 PM",
             "spoken": "Arrive by 6:47 PM"
           },
           "h24": {
@@ -175,7 +175,7 @@
       "expect": {
         "by": {
           "h12": {
-            "text": "Arrive by 6:46",
+            "text": "Arrive by 6:46 PM",
             "spoken": "Arrive by 6:46 PM"
           },
           "h24": {
@@ -276,7 +276,7 @@
       "expect": {
         "by": {
           "h12": {
-            "text": "Arrive by 6:00",
+            "text": "Arrive by 6:00 PM",
             "spoken": "Arrive by 6:00 PM"
           },
           "h24": {
@@ -323,7 +323,7 @@
       "expect": {
         "by": {
           "h12": {
-            "text": "Arrive by 5:57",
+            "text": "Arrive by 5:57 PM",
             "spoken": "Arrive by 5:57 PM"
           },
           "h24": {
@@ -370,7 +370,7 @@
       "expect": {
         "by": {
           "h12": {
-            "text": "Arrive by 5:45",
+            "text": "Arrive by 5:45 PM",
             "spoken": "Arrive by 5:45 PM"
           },
           "h24": {
@@ -405,7 +405,7 @@
         "problem": {
           "row": {
             "h12": {
-              "text": "Can't make 5:45",
+              "text": "Can't make 5:45 PM",
               "spoken": "Can't make 5:45 PM"
             },
             "h24": {
@@ -415,7 +415,7 @@
           },
           "title": {
             "h12": {
-              "text": "It's too late to be there by 5:45",
+              "text": "It's too late to be there by 5:45 PM",
               "spoken": "It's too late to be there by 5:45 PM"
             },
             "h24": {
@@ -457,7 +457,7 @@
       "expect": {
         "by": {
           "h12": {
-            "text": "Arrive by 5:45",
+            "text": "Arrive by 5:45 PM",
             "spoken": "Arrive by 5:45 PM"
           },
           "h24": {
@@ -492,7 +492,7 @@
         "problem": {
           "row": {
             "h12": {
-              "text": "Arrive by 5:45",
+              "text": "Arrive by 5:45 PM",
               "spoken": "Arrive by 5:45 PM"
             },
             "h24": {
@@ -502,7 +502,7 @@
           },
           "title": {
             "h12": {
-              "text": "The last boat that gets there by 5:45 has left",
+              "text": "The last boat that gets there by 5:45 PM has left",
               "spoken": "The last boat that gets there by 5:45 PM has left"
             },
             "h24": {
@@ -552,7 +552,7 @@
       "expect": {
         "by": {
           "h12": {
-            "text": "Arrive by 5:45",
+            "text": "Arrive by 5:45 PM",
             "spoken": "Arrive by 5:45 PM"
           },
           "h24": {
@@ -587,7 +587,7 @@
         "problem": {
           "row": {
             "h12": {
-              "text": "Arrive by 5:45",
+              "text": "Arrive by 5:45 PM",
               "spoken": "Arrive by 5:45 PM"
             },
             "h24": {
@@ -597,7 +597,7 @@
           },
           "title": {
             "h12": {
-              "text": "The last boat that gets there by 5:45 has left",
+              "text": "The last boat that gets there by 5:45 PM has left",
               "spoken": "The last boat that gets there by 5:45 PM has left"
             },
             "h24": {
@@ -647,7 +647,7 @@
       "expect": {
         "by": {
           "h12": {
-            "text": "Arrive by 5:45",
+            "text": "Arrive by 5:45 PM",
             "spoken": "Arrive by 5:45 PM"
           },
           "h24": {
@@ -682,7 +682,7 @@
         "problem": {
           "row": {
             "h12": {
-              "text": "Arrive by 5:45",
+              "text": "Arrive by 5:45 PM",
               "spoken": "Arrive by 5:45 PM"
             },
             "h24": {
@@ -692,7 +692,7 @@
           },
           "title": {
             "h12": {
-              "text": "The last boat that gets there by 5:45 has left",
+              "text": "The last boat that gets there by 5:45 PM has left",
               "spoken": "The last boat that gets there by 5:45 PM has left"
             },
             "h24": {
@@ -743,7 +743,7 @@
       "expect": {
         "by": {
           "h12": {
-            "text": "Arrive by 6:20",
+            "text": "Arrive by 6:20 PM",
             "spoken": "Arrive by 6:20 PM"
           },
           "h24": {
@@ -778,7 +778,7 @@
         "problem": {
           "row": {
             "h12": {
-              "text": "Can't make 6:20",
+              "text": "Can't make 6:20 PM",
               "spoken": "Can't make 6:20 PM"
             },
             "h24": {
@@ -788,7 +788,7 @@
           },
           "title": {
             "h12": {
-              "text": "It's too late to be there by 6:20",
+              "text": "It's too late to be there by 6:20 PM",
               "spoken": "It's too late to be there by 6:20 PM"
             },
             "h24": {
@@ -886,7 +886,7 @@
       "expect": {
         "by": {
           "h12": {
-            "text": "Arrive by 7:00",
+            "text": "Arrive by 7:00 PM",
             "spoken": "Arrive by 7:00 PM"
           },
           "h24": {
@@ -942,7 +942,7 @@
       "expect": {
         "by": {
           "h12": {
-            "text": "Arrive by 9:30",
+            "text": "Arrive by 9:30 PM",
             "spoken": "Arrive by 9:30 PM"
           },
           "h24": {
@@ -959,7 +959,7 @@
         "problem": {
           "row": {
             "h12": {
-              "text": "Can't make 9:30",
+              "text": "Can't make 9:30 PM",
               "spoken": "Can't make 9:30 PM"
             },
             "h24": {
@@ -969,7 +969,7 @@
           },
           "title": {
             "h12": {
-              "text": "It's too late to be there by 9:30",
+              "text": "It's too late to be there by 9:30 PM",
               "spoken": "It's too late to be there by 9:30 PM"
             },
             "h24": {
@@ -999,7 +999,7 @@
       "expect": {
         "by": {
           "h12": {
-            "text": "Arrive by 6:05",
+            "text": "Arrive by 6:05 PM",
             "spoken": "Arrive by 6:05 PM"
           },
           "h24": {
@@ -1054,7 +1054,7 @@
       "expect": {
         "by": {
           "h12": {
-            "text": "Arrive by 5:05",
+            "text": "Arrive by 5:05 PM",
             "spoken": "Arrive by 5:05 PM"
           },
           "h24": {
@@ -1089,7 +1089,7 @@
         "problem": {
           "row": {
             "h12": {
-              "text": "Can't make 5:05",
+              "text": "Can't make 5:05 PM",
               "spoken": "Can't make 5:05 PM"
             },
             "h24": {
@@ -1099,7 +1099,7 @@
           },
           "title": {
             "h12": {
-              "text": "No boat gets there by 5:05",
+              "text": "No boat gets there by 5:05 PM",
               "spoken": "No boat gets there by 5:05 PM"
             },
             "h24": {
@@ -1134,7 +1134,7 @@
       "expect": {
         "by": {
           "h12": {
-            "text": "Arrive by 6:05",
+            "text": "Arrive by 6:05 PM",
             "spoken": "Arrive by 6:05 PM"
           },
           "h24": {
@@ -1189,7 +1189,7 @@
       "expect": {
         "by": {
           "h12": {
-            "text": "Arrive by 6:05",
+            "text": "Arrive by 6:05 PM",
             "spoken": "Arrive by 6:05 PM"
           },
           "h24": {
@@ -1224,7 +1224,7 @@
         "problem": {
           "row": {
             "h12": {
-              "text": "Can't make 6:05",
+              "text": "Can't make 6:05 PM",
               "spoken": "Can't make 6:05 PM"
             },
             "h24": {
@@ -1234,7 +1234,7 @@
           },
           "title": {
             "h12": {
-              "text": "It's too late to be there by 6:05",
+              "text": "It's too late to be there by 6:05 PM",
               "spoken": "It's too late to be there by 6:05 PM"
             },
             "h24": {
@@ -1315,7 +1315,7 @@
       "expect": {
         "by": {
           "h12": {
-            "text": "Arrive by 6:04",
+            "text": "Arrive by 6:04 PM",
             "spoken": "Arrive by 6:04 PM"
           },
           "h24": {
@@ -1350,7 +1350,7 @@
         "problem": {
           "row": {
             "h12": {
-              "text": "Can't make 6:04",
+              "text": "Can't make 6:04 PM",
               "spoken": "Can't make 6:04 PM"
             },
             "h24": {
@@ -1360,7 +1360,7 @@
           },
           "title": {
             "h12": {
-              "text": "It's too late to be there by 6:04",
+              "text": "It's too late to be there by 6:04 PM",
               "spoken": "It's too late to be there by 6:04 PM"
             },
             "h24": {
@@ -1399,7 +1399,7 @@
       "expect": {
         "by": {
           "h12": {
-            "text": "Arrive by 7:00",
+            "text": "Arrive by 7:00 PM",
             "spoken": "Arrive by 7:00 PM"
           },
           "h24": {
@@ -1501,7 +1501,7 @@
       "expect": {
         "by": {
           "h12": {
-            "text": "Arrive by 6:05",
+            "text": "Arrive by 6:05 PM",
             "spoken": "Arrive by 6:05 PM"
           },
           "h24": {
@@ -1536,7 +1536,7 @@
         "problem": {
           "row": {
             "h12": {
-              "text": "Arrive by 6:05",
+              "text": "Arrive by 6:05 PM",
               "spoken": "Arrive by 6:05 PM"
             },
             "h24": {
@@ -1546,7 +1546,7 @@
           },
           "title": {
             "h12": {
-              "text": "The boats that get there by 6:05 may not run",
+              "text": "The boats that get there by 6:05 PM may not run",
               "spoken": "The boats that get there by 6:05 PM may not run"
             },
             "h24": {
@@ -1632,7 +1632,7 @@
       "expect": {
         "by": {
           "h12": {
-            "text": "Arrive by 7:00",
+            "text": "Arrive by 7:00 PM",
             "spoken": "Arrive by 7:00 PM"
           },
           "h24": {
@@ -1717,7 +1717,7 @@
       "expect": {
         "by": {
           "h12": {
-            "text": "Arrive by 8:00 tomorrow",
+            "text": "Arrive by 8:00 AM tomorrow",
             "spoken": "Arrive by 8:00 AM tomorrow"
           },
           "h24": {
@@ -1804,7 +1804,7 @@
       "expect": {
         "by": {
           "h12": {
-            "text": "Arrive by 9:30",
+            "text": "Arrive by 9:30 PM",
             "spoken": "Arrive by 9:30 PM"
           },
           "h24": {
@@ -1850,7 +1850,7 @@
       "expect": {
         "by": {
           "h12": {
-            "text": "Arrive by 8:00 tomorrow",
+            "text": "Arrive by 8:00 AM tomorrow",
             "spoken": "Arrive by 8:00 AM tomorrow"
           },
           "h24": {
@@ -1867,7 +1867,7 @@
         "problem": {
           "row": {
             "h12": {
-              "text": "Can't make 8:00 tomorrow",
+              "text": "Can't make 8:00 AM tomorrow",
               "spoken": "Can't make 8:00 AM tomorrow"
             },
             "h24": {
@@ -1877,7 +1877,7 @@
           },
           "title": {
             "h12": {
-              "text": "No boat gets there by 8:00",
+              "text": "No boat gets there by 8:00 AM",
               "spoken": "No boat gets there by 8:00 AM"
             },
             "h24": {
@@ -1922,7 +1922,7 @@
       "expect": {
         "by": {
           "h12": {
-            "text": "Arrive by 8:00 tomorrow",
+            "text": "Arrive by 8:00 AM tomorrow",
             "spoken": "Arrive by 8:00 AM tomorrow"
           },
           "h24": {
@@ -1939,7 +1939,7 @@
         "problem": {
           "row": {
             "h12": {
-              "text": "Arrive by 8:00 tomorrow",
+              "text": "Arrive by 8:00 AM tomorrow",
               "spoken": "Arrive by 8:00 AM tomorrow"
             },
             "h24": {
@@ -1949,7 +1949,7 @@
           },
           "title": {
             "h12": {
-              "text": "No timetable yet for 8:00",
+              "text": "No timetable yet for 8:00 AM",
               "spoken": "No timetable yet for 8:00 AM"
             },
             "h24": {
@@ -1977,7 +1977,7 @@
       "expect": {
         "by": {
           "h12": {
-            "text": "Arrive by 7:00",
+            "text": "Arrive by 7:00 PM",
             "spoken": "Arrive by 7:00 PM"
           },
           "h24": {
@@ -2033,7 +2033,7 @@
       "expect": {
         "by": {
           "h12": {
-            "text": "Arrive by 7:00",
+            "text": "Arrive by 7:00 PM",
             "spoken": "Arrive by 7:00 PM"
           },
           "h24": {
@@ -2091,7 +2091,7 @@
       "expect": {
         "by": {
           "h12": {
-            "text": "Arrive by 6:35",
+            "text": "Arrive by 6:35 PM",
             "spoken": "Arrive by 6:35 PM"
           },
           "h24": {
@@ -2139,7 +2139,7 @@
       "expect": {
         "by": {
           "h12": {
-            "text": "Llegar a más tardar a las 7:00",
+            "text": "Llegar a más tardar a las 7:00 p. m.",
             "spoken": "Llegar a más tardar a las 7:00 p. m."
           },
           "h24": {
@@ -2187,7 +2187,7 @@
       "expect": {
         "by": {
           "h12": {
-            "text": "5:45 前到達",
+            "text": "下午5:45 前到達",
             "spoken": "下午5:45 前到達"
           },
           "h24": {
@@ -2222,7 +2222,7 @@
         "problem": {
           "row": {
             "h12": {
-              "text": "無法在 5:45 前到達",
+              "text": "無法在 下午5:45 前到達",
               "spoken": "無法在 下午5:45 前到達"
             },
             "h24": {
@@ -2232,7 +2232,7 @@
           },
           "title": {
             "h12": {
-              "text": "已來不及在 5:45 前到達",
+              "text": "已來不及在 下午5:45 前到達",
               "spoken": "已來不及在 下午5:45 前到達"
             },
             "h24": {
@@ -2989,6 +2989,96 @@
           300
         ],
         "expect": "-0.0005,0.0005"
+      }
+    ]
+  },
+  "dayLine": {
+    "description": "arriveByLabel(at, now, timeZone, clock, lang, always): the time in the sheet, with its day always named. Pacific, h12.",
+    "cases": [
+      {
+        "id": "tonight",
+        "now": "2026-12-07T16:48:00-08:00",
+        "at": "2026-12-07T23:59:00-08:00",
+        "expect": "Arrive by 11:59 PM today"
+      },
+      {
+        "id": "tomorrow",
+        "now": "2026-12-07T16:48:00-08:00",
+        "at": "2026-12-08T11:59:00-08:00",
+        "expect": "Arrive by 11:59 AM tomorrow"
+      },
+      {
+        "id": "spanish",
+        "lang": "es",
+        "now": "2026-12-07T16:48:00-08:00",
+        "at": "2026-12-07T19:00:00-08:00",
+        "expect": "Llegar hoy a más tardar a las 7:00 p. m."
+      }
+    ]
+  },
+  "instead": {
+    "description": "useInstead(inputs, arriveBy): the time offered when `at`, set at `now`, can't be met. The soonest arrival; with no boat left to take, the time a new setting would start at. Null when it can be met, when no other time can either, and when that day has no timetable. `label`: useLabel's words for it, h12.",
+    "cases": [
+      {
+        "id": "the-soonest",
+        "scenario": "evening-12-min",
+        "now": "2026-12-07T16:48:00-08:00",
+        "at": "2026-12-07T17:45:00-08:00",
+        "afterMinutes": 12,
+        "expect": "2026-12-07T17:57:00-08:00",
+        "label": "Use 5:57 PM"
+      },
+      {
+        "id": "no-boat-left-tonight",
+        "note": "8:30 PM, for 11:59 PM. Tomorrow's 7:10 is there at 7:47.",
+        "scenario": "evening-12-min",
+        "now": "2026-12-07T20:30:00-08:00",
+        "at": "2026-12-07T23:59:00-08:00",
+        "afterMinutes": 12,
+        "expect": "2026-12-08T08:00:00-08:00",
+        "label": "Use 8:00 AM tomorrow"
+      },
+      {
+        "id": "it-can-be-met",
+        "scenario": "evening-12-min",
+        "now": "2026-12-07T16:48:00-08:00",
+        "at": "2026-12-07T19:00:00-08:00",
+        "afterMinutes": 12,
+        "expect": null,
+        "label": null
+      },
+      {
+        "id": "no-boat-at-all",
+        "scenario": "evening-12-min",
+        "now": "2026-12-07T20:30:00-08:00",
+        "at": "2026-12-07T23:59:00-08:00",
+        "sailings": {
+          "fx:2026-12-08:T0710:sf-ferry-building:alameda-seaplane": {
+            "status": "cancelled"
+          },
+          "fx:2026-12-08:T0840:sf-ferry-building:alameda-seaplane": {
+            "status": "cancelled"
+          }
+        },
+        "afterMinutes": 12,
+        "expect": null,
+        "label": null
+      },
+      {
+        "id": "a-day-without-a-timetable",
+        "scenario": "evening-12-min",
+        "now": "2026-12-07T16:48:00-08:00",
+        "at": "2026-12-08T08:00:00-08:00",
+        "drop": [
+          "fx:2026-12-08:T0710:sf-ferry-building:alameda-seaplane",
+          "fx:2026-12-08:T0840:sf-ferry-building:alameda-seaplane"
+        ],
+        "dates": {
+          "2026-12-08": "notCovered"
+        },
+        "afterMinutes": 12,
+        "expect": null,
+        "label": null
       }
     ]
   },

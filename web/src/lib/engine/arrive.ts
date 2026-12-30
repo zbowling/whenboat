@@ -160,29 +160,46 @@ function diffOf(spare: number, lang: Lang, spoken: boolean): string {
 }
 
 /**
- * `Arrive by 9:00`, `Arrive by 8:00 tomorrow`.
+ * `Arrive by 9:00 PM`, `Arrive by 8:00 AM tomorrow`; with `always`, `Arrive by 9:00 PM today` too.
  * Flow: docs/flows/arrive-by.md#set-the-time
  */
-export function arriveByLabel(at: number, now: number, timeZone: string, clock: Clock, lang: Lang = "en"): Said {
-  return timeLabel("arrive.by", at, now, timeZone, clock, lang);
+export function arriveByLabel(
+  at: number,
+  now: number,
+  timeZone: string,
+  clock: Clock,
+  lang: Lang = "en",
+  always = false,
+): Said {
+  return timeLabel("arrive.by", at, now, timeZone, clock, lang, always);
 }
 
-/** `key` with the time, or `keyDay` with its day too when it isn't today. */
+/** `Use 7:57 PM`, `Use 8:00 AM tomorrow`: the button for {@link useInstead}. */
+export function useLabel(at: number, now: number, timeZone: string, clock: Clock, lang: Lang = "en"): Said {
+  return timeLabel("ends.useTime", at, now, timeZone, clock, lang);
+}
+
+/**
+ * `key` with the time, or `keyDay` with its day too when it isn't today. A
+ * time the rider sets always has its day period: 11:59 may be either.
+ */
 function timeLabel(
-  key: "arrive.by" | "arrive.cant",
+  key: "arrive.by" | "arrive.cant" | "ends.useTime",
   at: number,
   now: number,
   timeZone: string,
   clock: Clock,
   lang: Lang,
+  always = false,
 ): Said {
   const today = localDate(now, timeZone);
   const date = localDate(at, timeZone);
-  const words = (time: string) =>
-    dayKind(date, today) === "today"
+  const time = fullTime(at, timeZone, clock, lang);
+  const text =
+    !always && dayKind(date, today) === "today"
       ? tr(lang, key, { time })
       : tr(lang, `${key}Day`, { time, day: dayLabel(date, today, lang) });
-  return { text: words(clockTime(at, timeZone, clock)), spoken: words(fullTime(at, timeZone, clock, lang)) };
+  return { text, spoken: text };
 }
 
 /**
@@ -308,8 +325,9 @@ export function computeArriving(args: AnswerArgs & { arriveBy: ArriveBy }): { an
   const by = arriveByLabel(arriveBy.at, now, tz, clock, lang);
   let problem: ArriveProblem | null = null;
   if (reason) {
+    const why = tr(lang, `arrive.${reason}`, { time: fullTime(arriveBy.at, tz, clock, lang) });
     problem = {
-      title: both((t) => tr(lang, `arrive.${reason}`, { time: t(arriveBy.at) })),
+      title: { text: why, spoken: why },
       aboard: gone && both((t) => tr(lang, "arrive.aboard", { time: t(gone.there) })),
       soonest:
         soonest &&
@@ -355,14 +373,34 @@ const HOUR = 60 * MINUTE;
  * first full hour.
  * Flow: docs/flows/arrive-by.md#set-the-time
  */
-export function firstTime(args: Omit<AnswerArgs, "picked"> & { afterMinutes: number }): number {
-  const { afterMinutes, ...rest } = args;
-  const first = Math.ceil((rest.now + HOUR) / HOUR) * HOUR;
+export function firstTime(args: FirstTimeArgs): number {
+  return timeABoatMakes(args) ?? firstHour(args.now);
+}
+
+type FirstTimeArgs = Omit<AnswerArgs, "picked"> & { afterMinutes: number };
+
+const firstHour = (now: number) => Math.ceil((now + HOUR) / HOUR) * HOUR;
+
+function timeABoatMakes({ afterMinutes, ...rest }: FirstTimeArgs): number | null {
   for (let i = 0; i < 24; i++) {
-    const arriveBy = { at: first + i * HOUR, setAt: rest.now, afterMinutes };
+    const arriveBy = { at: firstHour(rest.now) + i * HOUR, setAt: rest.now, afterMinutes };
     if (computeArriving({ ...rest, arriveBy }).arrive?.reason === null) return arriveBy.at;
   }
-  return first;
+  return null;
+}
+
+/**
+ * The time offered when the rider's can't be met: the soonest arrival, or
+ * with no boat left to take the time a new setting would start at. Null when
+ * it can be met, when no other can either, and when its day has no timetable.
+ * Flow: docs/flows/arrive-by.md#say-when-it-cant-be-done
+ */
+export function useInstead(args: Omit<AnswerArgs, "picked"> & { arriveBy: ArriveBy }): number | null {
+  const { arriveBy, ...rest } = args;
+  const arrive = computeArriving(args).arrive;
+  if (!arrive?.reason) return null;
+  if (arrive.problem?.soonest) return arrive.thereAt;
+  return arrive.reason === "noTimetable" ? null : timeABoatMakes({ ...rest, afterMinutes: arriveBy.afterMinutes });
 }
 
 /**

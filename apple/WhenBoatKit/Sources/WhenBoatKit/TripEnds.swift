@@ -84,7 +84,7 @@ public enum ToChoice: Codable, Hashable, Sendable {
     case terminal
 }
 
-/// The time to be there by, for one trip.
+/// The time to be there by, going `to`. `from`, where they left from when they set it, may change.
 public struct ArriveTime: Codable, Hashable, Sendable, LocationRedacted {
     public static let redactedName = "ArriveTime"
     public var at: Date
@@ -199,9 +199,9 @@ public struct TripEnds: Codable, Hashable, Sendable, LocationRedacted {
 
     // MARK: The time
 
-    /// The time set for this trip, while it is still to come.
-    public func time(from: String, to: String, now: Date) -> ArriveTime? {
-        time.flatMap { $0.from == from && $0.to == to && $0.at > now ? $0 : nil }
+    /// The time set for going `to`, from any terminal, while it is still to come.
+    public func time(to: String, now: Date) -> ArriveTime? {
+        time.flatMap { $0.to == to && $0.at > now ? $0 : nil }
     }
 
     /// `minutes` earlier or later on the terminal's clock, as the next time it

@@ -664,6 +664,7 @@
     "ends.usePin": "Dùng ghim này",
     "ends.remove": "Xóa {place}",
     "ends.useTime": "Dùng {time}",
+    "ends.useTimeDay": "Dùng {time} {day}",
     "ends.earlier": "Sớm hơn 15 phút",
     "ends.later": "Muộn hơn 15 phút",
     "ends.column": "Bạn đến nơi",

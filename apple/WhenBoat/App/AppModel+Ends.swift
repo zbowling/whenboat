@@ -74,7 +74,7 @@ extension AppModel {
         let toEnd = ends.toEnd(
             to, table: places ? placesTable(at: to, with: from) : PlaceTable(nil), pace: settings.pace, usual: learnedMinutes(to))
         let base = next.leaving(fromEnd, pace: settings.pace, now: now)
-        let time = ends.time(from: from, to: to, now: now)
+        let time = ends.time(to: to, now: now)
         var main = MainEnds(state: base, base: base, untapped: base, from: fromEnd, to: toEnd, time: time, arrive: nil, picked: false)
         if let time, let after = toEnd.minutes {
             let by = ArriveBy(at: time.at, setAt: time.setAt, afterMinutes: after)
@@ -169,9 +169,9 @@ extension AppModel {
         updateEnds { $0.time = nil }
     }
 
-    /// A time belongs to one trip: another pair picked by the rider ends it.
+    /// A time belongs to where the rider goes: picking another destination, or swapping, ends it.
     func endArriveTime(unless pair: TripPair?) {
-        guard let pair, let time = ends.time, time.from != pair.from || time.to != pair.to else { return }
+        guard let pair, let time = ends.time, time.to != pair.to else { return }
         tripDevice.ends.time = nil
     }
 

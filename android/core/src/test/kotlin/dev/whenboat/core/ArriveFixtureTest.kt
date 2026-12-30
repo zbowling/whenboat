@@ -10,6 +10,7 @@ import dev.whenboat.core.engine.PlaceMinutes
 import dev.whenboat.core.engine.RoutedPaths
 import dev.whenboat.core.engine.Spoken
 import dev.whenboat.core.engine.TravelMode
+import dev.whenboat.core.engine.arriveByLabel
 import dev.whenboat.core.engine.computeAnswer
 import dev.whenboat.core.engine.computeArriving
 import dev.whenboat.core.engine.firstTime
@@ -18,6 +19,8 @@ import dev.whenboat.core.engine.parseInstant
 import dev.whenboat.core.engine.placeMinutes
 import dev.whenboat.core.engine.routedMinutes
 import dev.whenboat.core.engine.routerPoint
+import dev.whenboat.core.engine.useInstead
+import dev.whenboat.core.engine.useLabel
 import dev.whenboat.core.model.DepartureBoard
 import dev.whenboat.core.model.TravelTable
 import kotlinx.serialization.json.JsonElement
@@ -187,6 +190,28 @@ class ArriveFixtureTest {
             val a = computeAnswer(board, parseInstant(sc["now"].str!!), plan, sc["deviceTimeZone"].str!!, ClockFormat.H12)
             assertEquals(c["headline"].str, a.text.headline, c["id"].str)
             c["spoken"].str?.let { assertEquals(it, a.spoken, c["id"].str) }
+        }
+    }
+
+    @Test
+    fun theSheetsLineNamesTheDay() {
+        for (c in group("dayLine")) {
+            val (at, now) = listOf("at", "now").map { parseInstant(c[it].str!!) }
+            val said = arriveByLabel(at, now, "America/Los_Angeles", ClockFormat.H12, c["lang"].str ?: "en", always = true)
+            assertEquals(Spoken(c["expect"].str!!, c["expect"].str!!), said, c["id"].str)
+        }
+    }
+
+    @Test
+    fun theTimeOfferedInstead() {
+        for (c in group("instead")) {
+            val sc = Fixtures.load("scenarios/${c["scenario"].str}.json")
+            val board = Fixtures.caseBoard(c, sc)
+            val now = parseInstant(c["now"].str!!)
+            val by = ArriveBy(parseInstant(c["at"].str!!), now, c["afterMinutes"]!!.jsonPrimitive.int)
+            val at = useInstead(board, now, Fixtures.casePlan(c, sc), by, sc["deviceTimeZone"].str!!)
+            assertEquals(c["expect"].str?.let(::parseInstant), at, c["id"].str)
+            assertEquals(c["label"].str, at?.let { useLabel(it, now, board.timeZone, ClockFormat.H12).text }, c["id"].str)
         }
     }
 
