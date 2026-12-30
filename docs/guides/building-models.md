@@ -219,10 +219,9 @@ For the web, run `make dev` and open Live boats.
 ## Limits and tests
 
 - `bay.glb` is 28.9 MB, 6.2 MB gzipped. Its four layers have about 573,000
-  triangles. Phones draw all of it when zoomed in, so keep a landmark to a few
-  thousand triangles.
-- `BayTests.swift` and `BaySceneTest.kt` pin the vertex and index counts of the
-  layer that always shows. After a change to that layer, put in the new counts.
+  triangles. Keep a landmark to a few thousand triangles.
+- The apps draw a packed copy of it, 3.1 MB, which
+  `node web/brand/bay/city.mjs` writes. Run it after every change to `bay.glb`.
 - `web/test/bay-walls.test.ts` checks the wall paints, `bay-roads.test.ts` the
   roads and `bay-shore.test.ts` that every dock leads ashore.
 - `bay.glb`, `bay.json` and the revision are never merged by hand. The branch

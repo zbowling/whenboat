@@ -18,7 +18,7 @@ it lists. A client reads the index, then fetches the files it doesn't have.
 
 | Path | What | `Cache-Control` |
 |---|---|---|
-| `GET /v1/content/bay/1.json` | The [Bay pack's index](#bay-pack-index) | `public, max-age=300` |
+| `GET /v1/content/bay/2.json` | The [Bay pack's index](#bay-pack-index) | `public, max-age=300` |
 | `GET /v1/content/regions/{region}/1.json` | A [region pack's index](#region-pack-index), such as `sfbay` | `public, max-age=300` |
 | `GET /v1/content/app/1.json` | The [app pack's index](#app-pack-index) | `public, max-age=300` |
 | `GET /v1/content/files/{sha256}.deflate` | One [file](#files) | `public, max-age=31536000, immutable` |
@@ -69,18 +69,50 @@ The 3D map's models and the tables that must match them.
 | Field | Type | What |
 |---|---|---|
 | `land` | string, required | The file with the Bay's land and docks |
-| `files` | object, required | The models, as binary glTF. The `land` file, `ferry` and `selection` (the ring around the picked boat) must be there |
+| `files` | object, required | The models. The `land` file, `ferry` and `selection` (the ring around the picked boat) must be there. The boats and the ring are binary glTF. The land and the city are [packed meshes](#packed-meshes) |
 | `layers` | object of numbers | The zoom each of the land's details appears at. One not listed is always drawn |
 | `boats` | object of strings | The model each boat is drawn with, by its name in lowercase without `mv`. A boat not listed is drawn as `ferry` |
 | `hulls` | object | Each boat model's real size: `metres` long, and `beam` as a share of that. A model not listed is 41 m long |
 | `docks` | array | Every float a boat can lie at |
 | `headings` | object of numbers | How a boat lies at each terminal when no float fits, in degrees from north |
 | `places` | array | Landings named on the map that the feed doesn't report: `id`, `name`, `lat`, `lon` |
+| `city` | object | The laser-scanned city over the land: `land`, `bridge` and `blocks`. Without it, the `land` file is binary glTF |
+
+In `city`:
+
+| Field | Type | What |
+|---|---|---|
+| `land` | array, required | The parts of the `land` file, in order. Each is a `layer`, or what the layer has `under` a block: that part is left out while the block is drawn |
+| `bridge` | array of numbers, required | How much of its size on the map the Bay Bridge has in each model of the file `bridge` |
+| `blocks` | array, required | Each has a `file`, how many `triangles` its own model has, and its `tiles` |
+
+Each tile has its middle `at` (east and south, in the map's metres), how `tall`
+it is, the place of its model `far` in the block's file, and how many
+`triangles` that has. Tiles near a dock have a finer model `near` too. The first
+model in a file is the block's own.
 
 Each dock has `at`, `lat`, `lon`, `way`, `half`, `length`, `sides` (one or both
 of `-1` and `1`), `end` and `reach`, and may have `rows`: how many boats deep
 each of `sides` can hold, 3 without it. Their types and limits are in the
 contract's `BayPack`.
+
+### Packed meshes
+
+Numbers are little-endian. A file starts with how many meshes it has, where each
+starts, and where the last ends, as 32-bit integers. Each mesh is raw DEFLATE.
+Inflated, it has:
+
+1. How many corners, indices and colors, as 32-bit integers.
+2. The step that places are rounded to, in the map's metres, as a 32-bit float,
+   and the start of x, y and z in steps, as 32-bit integers.
+3. The colors: linear red, green and blue, 16 bits each.
+4. For every corner, x, y and z in 24 bits, the normal's x, y and z in 8, and the
+   color's number in 16. Each field is written for all corners before the next,
+   and the lowest bytes of all of them come before the higher ones. A place or a
+   normal is the difference from the last corner's, doubled, or doubled and less
+   one when negative.
+5. The triangles' indices in 24 bits, split the same way. Each counts back from
+   the first corner that none before it used.
 
 ## Region pack index
 

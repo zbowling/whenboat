@@ -19,7 +19,7 @@ public struct BayPack: ContentPack, Equatable {
         var beam: Double
     }
 
-    static let format = 1
+    static let format = 2
     /// Draws a boat that has no model of its own.
     static let fallback = "ferry"
     /// The ring around the picked boat.
@@ -46,6 +46,8 @@ public struct BayPack: ContentPack, Equatable {
     /// The kinds of lamp, and where each model has them: x, y and z of each in turn.
     var lamps: [String: Lamp] = [:]
     var lit: [String: [String: [Double]]] = [:]
+    /// The scanned city, and the parts its blocks cut the land into. Without it the land's file is one glTF model.
+    public var city: BayCity?
 
     public struct Glow: Decodable, Sendable, Equatable {
         var paint: String
@@ -62,8 +64,8 @@ public struct BayPack: ContentPack, Equatable {
 
     /// A model's lamps, eight numbers each: its place, its color as shown, its power and its size, in the model's own metres.
     public func lights(of model: String) -> [Float] {
-        // The land's are in thousandths of its metres.
-        let by = model == land ? 0.001 : 1
+        // The land's and the bridge's are in thousandths of the table's metres.
+        let by = model == land || model.hasPrefix(BayCity.bridge) ? 0.001 : 1
         return (lit[model] ?? [:]).sorted { $0.key < $1.key }.flatMap { kind, at -> [Float] in
             guard let lamp = lamps[kind], let c = BayLight.shown(lamp.color) else { return [] }
             return stride(from: 0, to: at.count, by: 3).flatMap { i in
@@ -79,7 +81,7 @@ public struct BayPack: ContentPack, Equatable {
         let pack = Self(
             revision: index.revision, land: index.land, files: index.files, layers: index.layers ?? [:], boats: index.boats ?? [:],
             hulls: index.hulls ?? [:], docks: index.docks ?? [], headings: index.headings ?? [:], places: index.places ?? [],
-            light: index.light ?? [], glow: index.glow ?? [], lamps: index.lamps ?? [:], lit: index.lit ?? [:])
+            light: index.light ?? [], glow: index.glow ?? [], lamps: index.lamps ?? [:], lit: index.lit ?? [:], city: index.city)
         return pack.valid ? pack : nil
     }
 
@@ -98,6 +100,7 @@ public struct BayPack: ContentPack, Equatable {
         var glow: [Glow]?
         var lamps: [String: Lamp]?
         var lit: [String: [String: [Double]]]?
+        var city: BayCity?
     }
 
     private var valid: Bool {
@@ -112,6 +115,7 @@ public struct BayPack: ContentPack, Equatable {
             && glow.allSatisfy { BayLight.color($0.paint) != nil }
             && lamps.values.allSatisfy { BayLight.color($0.color) != nil && $0.size > 0 }
             && lit.values.allSatisfy { $0.values.allSatisfy { $0.count.isMultiple(of: 3) } }
+            && city?.valid(files) != false
     }
 
     private static func onEarth(_ lat: Double, _ lon: Double) -> Bool { abs(lat) <= 90 && abs(lon) <= 180 }

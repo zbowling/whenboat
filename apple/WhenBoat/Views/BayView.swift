@@ -82,7 +82,10 @@ struct RiderPlace: Equatable {
         guard let renderer, let models else { return nil }
         let scene = scene
         let shot = await Task.detached(priority: .userInitiated) { scene.shot(of: id, land: models.land) }.value
-        return shot.flatMap { renderer.picture($0, width: Int(size.width), height: Int(size.height), at: date, picked: light) }
+        guard let shot else { return nil }
+        let (width, height) = (Int(size.width), Int(size.height))
+        await renderer.prepare(shot, width: width, height: height)
+        return renderer.picture(shot, width: width, height: height, at: date, picked: light)
     }
 
     /// Shows where the rider is, and centres it if asked.

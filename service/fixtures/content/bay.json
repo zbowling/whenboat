@@ -1,11 +1,11 @@
 {
-  "description": "The Bay pack's index (docs/domain/content-packs.md). read(index) → the pack, or null when any of it is wrong: `expect` lists what a reader must hold. Fields a reader doesn't know are ignored, and a table that isn't there is empty. `suns` are the heights of the light's steps, `glows` how many paints shine, and `lit` how many lamps each model has. model(boat name) → the model that draws it, and hull(boat name) the size it is drawn, 1.35 times the map's scale as the docks are: `length` in the table's millimetres (36 m each) and `beam` as a share of that; 1.54 mm (41 m) long and 0.3 wide when the pack doesn't say. use(bundled, saved) → which copy is drawn. download(current, offered) → whether to fetch the offered pack. need(files, held) → the files to fetch, by hash.",
+  "description": "The Bay pack's index (docs/domain/content-packs.md). read(index) → the pack, or null when any of it is wrong: `expect` lists what a reader must hold. Fields a reader doesn't know are ignored, and a table that isn't there is empty. `suns` are the heights of the light's steps, `glows` how many paints shine, `lit` how many lamps each model has, and `blocks` the files of the scanned city. model(boat name) → the model that draws it, and hull(boat name) the size it is drawn, 1.35 times the map's scale as the docks are: `length` in the table's millimetres (36 m each) and `beam` as a share of that; 1.54 mm (41 m) long and 0.3 wide when the pack doesn't say. use(bundled, saved) → which copy is drawn. download(current, offered) → whether to fetch the offered pack. need(files, held) → the files to fetch, by hash.",
   "read": [
     {
       "id": "whole",
       "note": "",
       "pack": {
-        "format": 1,
+        "format": 2,
         "revision": 7,
         "land": "bay",
         "files": {
@@ -156,14 +156,15 @@
         "lit": {
           "bay": 2,
           "gemini": 1
-        }
+        },
+        "blocks": []
       }
     },
     {
       "id": "newer-fields",
       "note": "A later index says more than this reader knows.",
       "pack": {
-        "format": 1,
+        "format": 2,
         "revision": 7,
         "land": "bay",
         "files": {
@@ -317,14 +318,15 @@
         "lit": {
           "bay": 2,
           "gemini": 1
-        }
+        },
+        "blocks": []
       }
     },
     {
       "id": "no-tables",
       "note": "Models alone are enough.",
       "pack": {
-        "format": 1,
+        "format": 2,
         "revision": 7,
         "land": "bay",
         "files": {
@@ -362,14 +364,15 @@
         "places": [],
         "suns": [],
         "glows": 0,
-        "lit": {}
+        "lit": {},
+        "blocks": []
       }
     },
     {
       "id": "dock-one-boat-deep",
       "note": "One boat fits on its left, and two abreast on its right.",
       "pack": {
-        "format": 1,
+        "format": 2,
         "revision": 7,
         "land": "bay",
         "files": {
@@ -524,14 +527,233 @@
         "lit": {
           "bay": 2,
           "gemini": 1
+        },
+        "blocks": []
+      }
+    },
+    {
+      "id": "city",
+      "note": "Blocks of tiles, some with a near model, over the land they take the place of.",
+      "pack": {
+        "format": 2,
+        "revision": 7,
+        "land": "bay",
+        "files": {
+          "bay": {
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "bytes": 9000
+          },
+          "ferry": {
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "bytes": 700
+          },
+          "selection": {
+            "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "bytes": 80
+          },
+          "gemini": {
+            "sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+            "bytes": 900
+          },
+          "bridge": {
+            "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "bytes": 80
+          },
+          "west": {
+            "sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+            "bytes": 900
+          }
+        },
+        "layers": {
+          "trees": 8
+        },
+        "boats": {
+          "pisces": "gemini"
+        },
+        "hulls": {
+          "gemini": {
+            "metres": 36,
+            "beam": 0.25
+          }
+        },
+        "docks": [
+          {
+            "at": "pier",
+            "lat": 37.9,
+            "lon": -122.4,
+            "way": 90,
+            "half": 0.3,
+            "length": 1.5,
+            "sides": [
+              -1,
+              1
+            ],
+            "end": true,
+            "reach": 0.4
+          }
+        ],
+        "headings": {
+          "pier": 90
+        },
+        "places": [
+          {
+            "id": "oracle-park",
+            "name": "Oracle Park",
+            "lat": 37.7785,
+            "lon": -122.3866
+          }
+        ],
+        "light": [
+          {
+            "sun": -6,
+            "key": "9db8ff",
+            "keyPower": 0.3,
+            "sky": "34508c",
+            "skyPower": 0.8,
+            "ground": "1a2b52",
+            "groundPower": 0.7,
+            "mist": "0b172c",
+            "thin": "1b3050",
+            "high": "070f22",
+            "lamps": 1
+          },
+          {
+            "sun": 9,
+            "key": "9db8ff",
+            "keyPower": 0.3,
+            "sky": "34508c",
+            "skyPower": 0.8,
+            "ground": "1a2b52",
+            "groundPower": 0.7,
+            "mist": "0b172c",
+            "thin": "1b3050",
+            "high": "070f22",
+            "lamps": 0
+          }
+        ],
+        "glow": [
+          {
+            "paint": "19394e",
+            "kind": 1
+          }
+        ],
+        "lamps": {
+          "deck": {
+            "color": "ffc27a",
+            "size": 1.5,
+            "power": 0.75
+          }
+        },
+        "lit": {
+          "bay": {
+            "deck": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6
+            ]
+          },
+          "gemini": {
+            "deck": [
+              0,
+              0.2,
+              0.1
+            ]
+          }
+        },
+        "city": {
+          "land": [
+            {
+              "layer": "bay"
+            },
+            {
+              "layer": "bay",
+              "under": 0
+            }
+          ],
+          "bridge": [
+            0,
+            0.5
+          ],
+          "blocks": [
+            {
+              "file": "west",
+              "triangles": 90,
+              "tiles": [
+                {
+                  "at": [
+                    0.01,
+                    0.03
+                  ],
+                  "far": 1,
+                  "tall": 0.002,
+                  "triangles": [
+                    300
+                  ]
+                },
+                {
+                  "at": [
+                    0.03,
+                    0.03
+                  ],
+                  "far": 1,
+                  "tall": 0.002,
+                  "triangles": [
+                    300,
+                    900
+                  ],
+                  "near": 3
+                }
+              ]
+            }
+          ]
         }
+      },
+      "expect": {
+        "revision": 7,
+        "land": "bay",
+        "models": [
+          "bay",
+          "bridge",
+          "ferry",
+          "gemini",
+          "selection",
+          "west"
+        ],
+        "layers": {
+          "trees": 8
+        },
+        "hulls": [
+          "gemini"
+        ],
+        "docks": 1,
+        "headings": {
+          "pier": 90
+        },
+        "places": [
+          "oracle-park"
+        ],
+        "suns": [
+          -6,
+          9
+        ],
+        "glows": 1,
+        "lit": {
+          "bay": 2,
+          "gemini": 1
+        },
+        "blocks": [
+          "west"
+        ]
       }
     },
     {
       "id": "another-format",
       "note": "A breaking change has a new format number.",
       "pack": {
-        "format": 2,
+        "format": 1,
         "revision": 7,
         "land": "bay",
         "files": {
@@ -784,7 +1006,7 @@
       "id": "no-revision",
       "note": "",
       "pack": {
-        "format": 1,
+        "format": 2,
         "land": "bay",
         "files": {
           "bay": {
@@ -910,7 +1132,7 @@
       "id": "revision-zero",
       "note": "",
       "pack": {
-        "format": 1,
+        "format": 2,
         "revision": 0,
         "land": "bay",
         "files": {
@@ -1037,7 +1259,7 @@
       "id": "revision-text",
       "note": "",
       "pack": {
-        "format": 1,
+        "format": 2,
         "revision": "7",
         "land": "bay",
         "files": {
@@ -1164,7 +1386,7 @@
       "id": "no-files",
       "note": "",
       "pack": {
-        "format": 1,
+        "format": 2,
         "revision": 7,
         "land": "bay",
         "layers": {
@@ -1273,7 +1495,7 @@
       "id": "no-land",
       "note": "The land's file is not listed.",
       "pack": {
-        "format": 1,
+        "format": 2,
         "revision": 7,
         "land": "marin",
         "files": {
@@ -1400,7 +1622,7 @@
       "id": "no-ferry",
       "note": "Every unknown boat is drawn with it.",
       "pack": {
-        "format": 1,
+        "format": 2,
         "revision": 7,
         "land": "bay",
         "files": {
@@ -1523,7 +1745,7 @@
       "id": "no-selection",
       "note": "",
       "pack": {
-        "format": 1,
+        "format": 2,
         "revision": 7,
         "land": "bay",
         "files": {
@@ -1646,7 +1868,7 @@
       "id": "short-hash",
       "note": "",
       "pack": {
-        "format": 1,
+        "format": 2,
         "revision": 7,
         "land": "bay",
         "files": {
@@ -1773,7 +1995,7 @@
       "id": "capital-hash",
       "note": "",
       "pack": {
-        "format": 1,
+        "format": 2,
         "revision": 7,
         "land": "bay",
         "files": {
@@ -1900,7 +2122,7 @@
       "id": "empty-file",
       "note": "",
       "pack": {
-        "format": 1,
+        "format": 2,
         "revision": 7,
         "land": "bay",
         "files": {
@@ -2027,7 +2249,7 @@
       "id": "huge-file",
       "note": "Over 32 MB.",
       "pack": {
-        "format": 1,
+        "format": 2,
         "revision": 7,
         "land": "bay",
         "files": {
@@ -2154,7 +2376,7 @@
       "id": "file-name",
       "note": "A name is lowercase letters, digits and dashes.",
       "pack": {
-        "format": 1,
+        "format": 2,
         "revision": 7,
         "land": "bay",
         "files": {
@@ -2285,7 +2507,7 @@
       "id": "land-that-is-a-boat",
       "note": "",
       "pack": {
-        "format": 1,
+        "format": 2,
         "revision": 7,
         "land": "ferry",
         "files": {
@@ -2412,7 +2634,7 @@
       "id": "land-that-is-the-ring",
       "note": "",
       "pack": {
-        "format": 1,
+        "format": 2,
         "revision": 7,
         "land": "selection",
         "files": {
@@ -2539,7 +2761,7 @@
       "id": "color-that-is-no-color",
       "note": "",
       "pack": {
-        "format": 1,
+        "format": 2,
         "revision": 7,
         "land": "bay",
         "files": {
@@ -2666,7 +2888,7 @@
       "id": "light-out-of-order",
       "note": "Each step has a higher sun than the last.",
       "pack": {
-        "format": 1,
+        "format": 2,
         "revision": 7,
         "land": "bay",
         "files": {
@@ -2793,7 +3015,7 @@
       "id": "lamp-without-a-size",
       "note": "",
       "pack": {
-        "format": 1,
+        "format": 2,
         "revision": 7,
         "land": "bay",
         "files": {
@@ -2920,7 +3142,7 @@
       "id": "lamp-short-of-a-number",
       "note": "Each lamp is an x, a y and a z.",
       "pack": {
-        "format": 1,
+        "format": 2,
         "revision": 7,
         "land": "bay",
         "files": {
@@ -3036,7 +3258,7 @@
       "id": "boat-that-is-the-land",
       "note": "",
       "pack": {
-        "format": 1,
+        "format": 2,
         "revision": 7,
         "land": "bay",
         "files": {
@@ -3163,7 +3385,7 @@
       "id": "boat-that-is-the-ring",
       "note": "",
       "pack": {
-        "format": 1,
+        "format": 2,
         "revision": 7,
         "land": "bay",
         "files": {
@@ -3287,10 +3509,1551 @@
       "expect": null
     },
     {
+      "id": "city-without-a-file",
+      "note": "Each block has a file of its own.",
+      "pack": {
+        "format": 2,
+        "revision": 7,
+        "land": "bay",
+        "files": {
+          "bay": {
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "bytes": 9000
+          },
+          "ferry": {
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "bytes": 700
+          },
+          "selection": {
+            "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "bytes": 80
+          },
+          "gemini": {
+            "sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+            "bytes": 900
+          },
+          "bridge": {
+            "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "bytes": 80
+          }
+        },
+        "layers": {
+          "trees": 8
+        },
+        "boats": {
+          "pisces": "gemini"
+        },
+        "hulls": {
+          "gemini": {
+            "metres": 36,
+            "beam": 0.25
+          }
+        },
+        "docks": [
+          {
+            "at": "pier",
+            "lat": 37.9,
+            "lon": -122.4,
+            "way": 90,
+            "half": 0.3,
+            "length": 1.5,
+            "sides": [
+              -1,
+              1
+            ],
+            "end": true,
+            "reach": 0.4
+          }
+        ],
+        "headings": {
+          "pier": 90
+        },
+        "places": [
+          {
+            "id": "oracle-park",
+            "name": "Oracle Park",
+            "lat": 37.7785,
+            "lon": -122.3866
+          }
+        ],
+        "light": [
+          {
+            "sun": -6,
+            "key": "9db8ff",
+            "keyPower": 0.3,
+            "sky": "34508c",
+            "skyPower": 0.8,
+            "ground": "1a2b52",
+            "groundPower": 0.7,
+            "mist": "0b172c",
+            "thin": "1b3050",
+            "high": "070f22",
+            "lamps": 1
+          },
+          {
+            "sun": 9,
+            "key": "9db8ff",
+            "keyPower": 0.3,
+            "sky": "34508c",
+            "skyPower": 0.8,
+            "ground": "1a2b52",
+            "groundPower": 0.7,
+            "mist": "0b172c",
+            "thin": "1b3050",
+            "high": "070f22",
+            "lamps": 0
+          }
+        ],
+        "glow": [
+          {
+            "paint": "19394e",
+            "kind": 1
+          }
+        ],
+        "lamps": {
+          "deck": {
+            "color": "ffc27a",
+            "size": 1.5,
+            "power": 0.75
+          }
+        },
+        "lit": {
+          "bay": {
+            "deck": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6
+            ]
+          },
+          "gemini": {
+            "deck": [
+              0,
+              0.2,
+              0.1
+            ]
+          }
+        },
+        "city": {
+          "land": [
+            {
+              "layer": "bay"
+            },
+            {
+              "layer": "bay",
+              "under": 0
+            }
+          ],
+          "bridge": [
+            0,
+            0.5
+          ],
+          "blocks": [
+            {
+              "file": "west",
+              "triangles": 90,
+              "tiles": [
+                {
+                  "at": [
+                    0.01,
+                    0.03
+                  ],
+                  "far": 1,
+                  "tall": 0.002,
+                  "triangles": [
+                    300
+                  ]
+                },
+                {
+                  "at": [
+                    0.03,
+                    0.03
+                  ],
+                  "far": 1,
+                  "tall": 0.002,
+                  "triangles": [
+                    300,
+                    900
+                  ],
+                  "near": 3
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "expect": null
+    },
+    {
+      "id": "city-without-its-bridge",
+      "note": "",
+      "pack": {
+        "format": 2,
+        "revision": 7,
+        "land": "bay",
+        "files": {
+          "bay": {
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "bytes": 9000
+          },
+          "ferry": {
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "bytes": 700
+          },
+          "selection": {
+            "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "bytes": 80
+          },
+          "gemini": {
+            "sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+            "bytes": 900
+          },
+          "west": {
+            "sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+            "bytes": 900
+          }
+        },
+        "layers": {
+          "trees": 8
+        },
+        "boats": {
+          "pisces": "gemini"
+        },
+        "hulls": {
+          "gemini": {
+            "metres": 36,
+            "beam": 0.25
+          }
+        },
+        "docks": [
+          {
+            "at": "pier",
+            "lat": 37.9,
+            "lon": -122.4,
+            "way": 90,
+            "half": 0.3,
+            "length": 1.5,
+            "sides": [
+              -1,
+              1
+            ],
+            "end": true,
+            "reach": 0.4
+          }
+        ],
+        "headings": {
+          "pier": 90
+        },
+        "places": [
+          {
+            "id": "oracle-park",
+            "name": "Oracle Park",
+            "lat": 37.7785,
+            "lon": -122.3866
+          }
+        ],
+        "light": [
+          {
+            "sun": -6,
+            "key": "9db8ff",
+            "keyPower": 0.3,
+            "sky": "34508c",
+            "skyPower": 0.8,
+            "ground": "1a2b52",
+            "groundPower": 0.7,
+            "mist": "0b172c",
+            "thin": "1b3050",
+            "high": "070f22",
+            "lamps": 1
+          },
+          {
+            "sun": 9,
+            "key": "9db8ff",
+            "keyPower": 0.3,
+            "sky": "34508c",
+            "skyPower": 0.8,
+            "ground": "1a2b52",
+            "groundPower": 0.7,
+            "mist": "0b172c",
+            "thin": "1b3050",
+            "high": "070f22",
+            "lamps": 0
+          }
+        ],
+        "glow": [
+          {
+            "paint": "19394e",
+            "kind": 1
+          }
+        ],
+        "lamps": {
+          "deck": {
+            "color": "ffc27a",
+            "size": 1.5,
+            "power": 0.75
+          }
+        },
+        "lit": {
+          "bay": {
+            "deck": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6
+            ]
+          },
+          "gemini": {
+            "deck": [
+              0,
+              0.2,
+              0.1
+            ]
+          }
+        },
+        "city": {
+          "land": [
+            {
+              "layer": "bay"
+            },
+            {
+              "layer": "bay",
+              "under": 0
+            }
+          ],
+          "bridge": [
+            0,
+            0.5
+          ],
+          "blocks": [
+            {
+              "file": "west",
+              "triangles": 90,
+              "tiles": [
+                {
+                  "at": [
+                    0.01,
+                    0.03
+                  ],
+                  "far": 1,
+                  "tall": 0.002,
+                  "triangles": [
+                    300
+                  ]
+                },
+                {
+                  "at": [
+                    0.03,
+                    0.03
+                  ],
+                  "far": 1,
+                  "tall": 0.002,
+                  "triangles": [
+                    300,
+                    900
+                  ],
+                  "near": 3
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "expect": null
+    },
+    {
+      "id": "city-without-land",
+      "note": "",
+      "pack": {
+        "format": 2,
+        "revision": 7,
+        "land": "bay",
+        "files": {
+          "bay": {
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "bytes": 9000
+          },
+          "ferry": {
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "bytes": 700
+          },
+          "selection": {
+            "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "bytes": 80
+          },
+          "gemini": {
+            "sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+            "bytes": 900
+          },
+          "bridge": {
+            "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "bytes": 80
+          },
+          "west": {
+            "sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+            "bytes": 900
+          }
+        },
+        "layers": {
+          "trees": 8
+        },
+        "boats": {
+          "pisces": "gemini"
+        },
+        "hulls": {
+          "gemini": {
+            "metres": 36,
+            "beam": 0.25
+          }
+        },
+        "docks": [
+          {
+            "at": "pier",
+            "lat": 37.9,
+            "lon": -122.4,
+            "way": 90,
+            "half": 0.3,
+            "length": 1.5,
+            "sides": [
+              -1,
+              1
+            ],
+            "end": true,
+            "reach": 0.4
+          }
+        ],
+        "headings": {
+          "pier": 90
+        },
+        "places": [
+          {
+            "id": "oracle-park",
+            "name": "Oracle Park",
+            "lat": 37.7785,
+            "lon": -122.3866
+          }
+        ],
+        "light": [
+          {
+            "sun": -6,
+            "key": "9db8ff",
+            "keyPower": 0.3,
+            "sky": "34508c",
+            "skyPower": 0.8,
+            "ground": "1a2b52",
+            "groundPower": 0.7,
+            "mist": "0b172c",
+            "thin": "1b3050",
+            "high": "070f22",
+            "lamps": 1
+          },
+          {
+            "sun": 9,
+            "key": "9db8ff",
+            "keyPower": 0.3,
+            "sky": "34508c",
+            "skyPower": 0.8,
+            "ground": "1a2b52",
+            "groundPower": 0.7,
+            "mist": "0b172c",
+            "thin": "1b3050",
+            "high": "070f22",
+            "lamps": 0
+          }
+        ],
+        "glow": [
+          {
+            "paint": "19394e",
+            "kind": 1
+          }
+        ],
+        "lamps": {
+          "deck": {
+            "color": "ffc27a",
+            "size": 1.5,
+            "power": 0.75
+          }
+        },
+        "lit": {
+          "bay": {
+            "deck": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6
+            ]
+          },
+          "gemini": {
+            "deck": [
+              0,
+              0.2,
+              0.1
+            ]
+          }
+        },
+        "city": {
+          "land": [],
+          "bridge": [
+            0,
+            0.5
+          ],
+          "blocks": [
+            {
+              "file": "west",
+              "triangles": 90,
+              "tiles": [
+                {
+                  "at": [
+                    0.01,
+                    0.03
+                  ],
+                  "far": 1,
+                  "tall": 0.002,
+                  "triangles": [
+                    300
+                  ]
+                },
+                {
+                  "at": [
+                    0.03,
+                    0.03
+                  ],
+                  "far": 1,
+                  "tall": 0.002,
+                  "triangles": [
+                    300,
+                    900
+                  ],
+                  "near": 3
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "expect": null
+    },
+    {
+      "id": "land-under-no-block",
+      "note": "",
+      "pack": {
+        "format": 2,
+        "revision": 7,
+        "land": "bay",
+        "files": {
+          "bay": {
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "bytes": 9000
+          },
+          "ferry": {
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "bytes": 700
+          },
+          "selection": {
+            "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "bytes": 80
+          },
+          "gemini": {
+            "sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+            "bytes": 900
+          },
+          "bridge": {
+            "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "bytes": 80
+          },
+          "west": {
+            "sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+            "bytes": 900
+          }
+        },
+        "layers": {
+          "trees": 8
+        },
+        "boats": {
+          "pisces": "gemini"
+        },
+        "hulls": {
+          "gemini": {
+            "metres": 36,
+            "beam": 0.25
+          }
+        },
+        "docks": [
+          {
+            "at": "pier",
+            "lat": 37.9,
+            "lon": -122.4,
+            "way": 90,
+            "half": 0.3,
+            "length": 1.5,
+            "sides": [
+              -1,
+              1
+            ],
+            "end": true,
+            "reach": 0.4
+          }
+        ],
+        "headings": {
+          "pier": 90
+        },
+        "places": [
+          {
+            "id": "oracle-park",
+            "name": "Oracle Park",
+            "lat": 37.7785,
+            "lon": -122.3866
+          }
+        ],
+        "light": [
+          {
+            "sun": -6,
+            "key": "9db8ff",
+            "keyPower": 0.3,
+            "sky": "34508c",
+            "skyPower": 0.8,
+            "ground": "1a2b52",
+            "groundPower": 0.7,
+            "mist": "0b172c",
+            "thin": "1b3050",
+            "high": "070f22",
+            "lamps": 1
+          },
+          {
+            "sun": 9,
+            "key": "9db8ff",
+            "keyPower": 0.3,
+            "sky": "34508c",
+            "skyPower": 0.8,
+            "ground": "1a2b52",
+            "groundPower": 0.7,
+            "mist": "0b172c",
+            "thin": "1b3050",
+            "high": "070f22",
+            "lamps": 0
+          }
+        ],
+        "glow": [
+          {
+            "paint": "19394e",
+            "kind": 1
+          }
+        ],
+        "lamps": {
+          "deck": {
+            "color": "ffc27a",
+            "size": 1.5,
+            "power": 0.75
+          }
+        },
+        "lit": {
+          "bay": {
+            "deck": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6
+            ]
+          },
+          "gemini": {
+            "deck": [
+              0,
+              0.2,
+              0.1
+            ]
+          }
+        },
+        "city": {
+          "land": [
+            {
+              "layer": "bay",
+              "under": 1
+            }
+          ],
+          "bridge": [
+            0,
+            0.5
+          ],
+          "blocks": [
+            {
+              "file": "west",
+              "triangles": 90,
+              "tiles": [
+                {
+                  "at": [
+                    0.01,
+                    0.03
+                  ],
+                  "far": 1,
+                  "tall": 0.002,
+                  "triangles": [
+                    300
+                  ]
+                },
+                {
+                  "at": [
+                    0.03,
+                    0.03
+                  ],
+                  "far": 1,
+                  "tall": 0.002,
+                  "triangles": [
+                    300,
+                    900
+                  ],
+                  "near": 3
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "expect": null
+    },
+    {
+      "id": "block-without-tiles",
+      "note": "",
+      "pack": {
+        "format": 2,
+        "revision": 7,
+        "land": "bay",
+        "files": {
+          "bay": {
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "bytes": 9000
+          },
+          "ferry": {
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "bytes": 700
+          },
+          "selection": {
+            "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "bytes": 80
+          },
+          "gemini": {
+            "sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+            "bytes": 900
+          },
+          "bridge": {
+            "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "bytes": 80
+          },
+          "west": {
+            "sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+            "bytes": 900
+          }
+        },
+        "layers": {
+          "trees": 8
+        },
+        "boats": {
+          "pisces": "gemini"
+        },
+        "hulls": {
+          "gemini": {
+            "metres": 36,
+            "beam": 0.25
+          }
+        },
+        "docks": [
+          {
+            "at": "pier",
+            "lat": 37.9,
+            "lon": -122.4,
+            "way": 90,
+            "half": 0.3,
+            "length": 1.5,
+            "sides": [
+              -1,
+              1
+            ],
+            "end": true,
+            "reach": 0.4
+          }
+        ],
+        "headings": {
+          "pier": 90
+        },
+        "places": [
+          {
+            "id": "oracle-park",
+            "name": "Oracle Park",
+            "lat": 37.7785,
+            "lon": -122.3866
+          }
+        ],
+        "light": [
+          {
+            "sun": -6,
+            "key": "9db8ff",
+            "keyPower": 0.3,
+            "sky": "34508c",
+            "skyPower": 0.8,
+            "ground": "1a2b52",
+            "groundPower": 0.7,
+            "mist": "0b172c",
+            "thin": "1b3050",
+            "high": "070f22",
+            "lamps": 1
+          },
+          {
+            "sun": 9,
+            "key": "9db8ff",
+            "keyPower": 0.3,
+            "sky": "34508c",
+            "skyPower": 0.8,
+            "ground": "1a2b52",
+            "groundPower": 0.7,
+            "mist": "0b172c",
+            "thin": "1b3050",
+            "high": "070f22",
+            "lamps": 0
+          }
+        ],
+        "glow": [
+          {
+            "paint": "19394e",
+            "kind": 1
+          }
+        ],
+        "lamps": {
+          "deck": {
+            "color": "ffc27a",
+            "size": 1.5,
+            "power": 0.75
+          }
+        },
+        "lit": {
+          "bay": {
+            "deck": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6
+            ]
+          },
+          "gemini": {
+            "deck": [
+              0,
+              0.2,
+              0.1
+            ]
+          }
+        },
+        "city": {
+          "land": [
+            {
+              "layer": "bay"
+            },
+            {
+              "layer": "bay",
+              "under": 0
+            }
+          ],
+          "bridge": [
+            0,
+            0.5
+          ],
+          "blocks": [
+            {
+              "file": "west",
+              "triangles": 90,
+              "tiles": []
+            }
+          ]
+        }
+      },
+      "expect": null
+    },
+    {
+      "id": "tile-without-a-far-model",
+      "note": "",
+      "pack": {
+        "format": 2,
+        "revision": 7,
+        "land": "bay",
+        "files": {
+          "bay": {
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "bytes": 9000
+          },
+          "ferry": {
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "bytes": 700
+          },
+          "selection": {
+            "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "bytes": 80
+          },
+          "gemini": {
+            "sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+            "bytes": 900
+          },
+          "bridge": {
+            "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "bytes": 80
+          },
+          "west": {
+            "sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+            "bytes": 900
+          }
+        },
+        "layers": {
+          "trees": 8
+        },
+        "boats": {
+          "pisces": "gemini"
+        },
+        "hulls": {
+          "gemini": {
+            "metres": 36,
+            "beam": 0.25
+          }
+        },
+        "docks": [
+          {
+            "at": "pier",
+            "lat": 37.9,
+            "lon": -122.4,
+            "way": 90,
+            "half": 0.3,
+            "length": 1.5,
+            "sides": [
+              -1,
+              1
+            ],
+            "end": true,
+            "reach": 0.4
+          }
+        ],
+        "headings": {
+          "pier": 90
+        },
+        "places": [
+          {
+            "id": "oracle-park",
+            "name": "Oracle Park",
+            "lat": 37.7785,
+            "lon": -122.3866
+          }
+        ],
+        "light": [
+          {
+            "sun": -6,
+            "key": "9db8ff",
+            "keyPower": 0.3,
+            "sky": "34508c",
+            "skyPower": 0.8,
+            "ground": "1a2b52",
+            "groundPower": 0.7,
+            "mist": "0b172c",
+            "thin": "1b3050",
+            "high": "070f22",
+            "lamps": 1
+          },
+          {
+            "sun": 9,
+            "key": "9db8ff",
+            "keyPower": 0.3,
+            "sky": "34508c",
+            "skyPower": 0.8,
+            "ground": "1a2b52",
+            "groundPower": 0.7,
+            "mist": "0b172c",
+            "thin": "1b3050",
+            "high": "070f22",
+            "lamps": 0
+          }
+        ],
+        "glow": [
+          {
+            "paint": "19394e",
+            "kind": 1
+          }
+        ],
+        "lamps": {
+          "deck": {
+            "color": "ffc27a",
+            "size": 1.5,
+            "power": 0.75
+          }
+        },
+        "lit": {
+          "bay": {
+            "deck": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6
+            ]
+          },
+          "gemini": {
+            "deck": [
+              0,
+              0.2,
+              0.1
+            ]
+          }
+        },
+        "city": {
+          "land": [
+            {
+              "layer": "bay"
+            },
+            {
+              "layer": "bay",
+              "under": 0
+            }
+          ],
+          "bridge": [
+            0,
+            0.5
+          ],
+          "blocks": [
+            {
+              "file": "west",
+              "triangles": 90,
+              "tiles": [
+                {
+                  "at": [
+                    0.01,
+                    0.03
+                  ],
+                  "tall": 0.002,
+                  "triangles": [
+                    300
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "expect": null
+    },
+    {
+      "id": "tile-in-the-block-models-place",
+      "note": "The first model in a file is the block's.",
+      "pack": {
+        "format": 2,
+        "revision": 7,
+        "land": "bay",
+        "files": {
+          "bay": {
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "bytes": 9000
+          },
+          "ferry": {
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "bytes": 700
+          },
+          "selection": {
+            "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "bytes": 80
+          },
+          "gemini": {
+            "sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+            "bytes": 900
+          },
+          "bridge": {
+            "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "bytes": 80
+          },
+          "west": {
+            "sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+            "bytes": 900
+          }
+        },
+        "layers": {
+          "trees": 8
+        },
+        "boats": {
+          "pisces": "gemini"
+        },
+        "hulls": {
+          "gemini": {
+            "metres": 36,
+            "beam": 0.25
+          }
+        },
+        "docks": [
+          {
+            "at": "pier",
+            "lat": 37.9,
+            "lon": -122.4,
+            "way": 90,
+            "half": 0.3,
+            "length": 1.5,
+            "sides": [
+              -1,
+              1
+            ],
+            "end": true,
+            "reach": 0.4
+          }
+        ],
+        "headings": {
+          "pier": 90
+        },
+        "places": [
+          {
+            "id": "oracle-park",
+            "name": "Oracle Park",
+            "lat": 37.7785,
+            "lon": -122.3866
+          }
+        ],
+        "light": [
+          {
+            "sun": -6,
+            "key": "9db8ff",
+            "keyPower": 0.3,
+            "sky": "34508c",
+            "skyPower": 0.8,
+            "ground": "1a2b52",
+            "groundPower": 0.7,
+            "mist": "0b172c",
+            "thin": "1b3050",
+            "high": "070f22",
+            "lamps": 1
+          },
+          {
+            "sun": 9,
+            "key": "9db8ff",
+            "keyPower": 0.3,
+            "sky": "34508c",
+            "skyPower": 0.8,
+            "ground": "1a2b52",
+            "groundPower": 0.7,
+            "mist": "0b172c",
+            "thin": "1b3050",
+            "high": "070f22",
+            "lamps": 0
+          }
+        ],
+        "glow": [
+          {
+            "paint": "19394e",
+            "kind": 1
+          }
+        ],
+        "lamps": {
+          "deck": {
+            "color": "ffc27a",
+            "size": 1.5,
+            "power": 0.75
+          }
+        },
+        "lit": {
+          "bay": {
+            "deck": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6
+            ]
+          },
+          "gemini": {
+            "deck": [
+              0,
+              0.2,
+              0.1
+            ]
+          }
+        },
+        "city": {
+          "land": [
+            {
+              "layer": "bay"
+            },
+            {
+              "layer": "bay",
+              "under": 0
+            }
+          ],
+          "bridge": [
+            0,
+            0.5
+          ],
+          "blocks": [
+            {
+              "file": "west",
+              "triangles": 90,
+              "tiles": [
+                {
+                  "at": [
+                    0.01,
+                    0.03
+                  ],
+                  "far": 0,
+                  "tall": 0.002,
+                  "triangles": [
+                    300
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "expect": null
+    },
+    {
+      "id": "near-model-of-no-size",
+      "note": "Each model says how many triangles it has.",
+      "pack": {
+        "format": 2,
+        "revision": 7,
+        "land": "bay",
+        "files": {
+          "bay": {
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "bytes": 9000
+          },
+          "ferry": {
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "bytes": 700
+          },
+          "selection": {
+            "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "bytes": 80
+          },
+          "gemini": {
+            "sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+            "bytes": 900
+          },
+          "bridge": {
+            "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "bytes": 80
+          },
+          "west": {
+            "sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+            "bytes": 900
+          }
+        },
+        "layers": {
+          "trees": 8
+        },
+        "boats": {
+          "pisces": "gemini"
+        },
+        "hulls": {
+          "gemini": {
+            "metres": 36,
+            "beam": 0.25
+          }
+        },
+        "docks": [
+          {
+            "at": "pier",
+            "lat": 37.9,
+            "lon": -122.4,
+            "way": 90,
+            "half": 0.3,
+            "length": 1.5,
+            "sides": [
+              -1,
+              1
+            ],
+            "end": true,
+            "reach": 0.4
+          }
+        ],
+        "headings": {
+          "pier": 90
+        },
+        "places": [
+          {
+            "id": "oracle-park",
+            "name": "Oracle Park",
+            "lat": 37.7785,
+            "lon": -122.3866
+          }
+        ],
+        "light": [
+          {
+            "sun": -6,
+            "key": "9db8ff",
+            "keyPower": 0.3,
+            "sky": "34508c",
+            "skyPower": 0.8,
+            "ground": "1a2b52",
+            "groundPower": 0.7,
+            "mist": "0b172c",
+            "thin": "1b3050",
+            "high": "070f22",
+            "lamps": 1
+          },
+          {
+            "sun": 9,
+            "key": "9db8ff",
+            "keyPower": 0.3,
+            "sky": "34508c",
+            "skyPower": 0.8,
+            "ground": "1a2b52",
+            "groundPower": 0.7,
+            "mist": "0b172c",
+            "thin": "1b3050",
+            "high": "070f22",
+            "lamps": 0
+          }
+        ],
+        "glow": [
+          {
+            "paint": "19394e",
+            "kind": 1
+          }
+        ],
+        "lamps": {
+          "deck": {
+            "color": "ffc27a",
+            "size": 1.5,
+            "power": 0.75
+          }
+        },
+        "lit": {
+          "bay": {
+            "deck": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6
+            ]
+          },
+          "gemini": {
+            "deck": [
+              0,
+              0.2,
+              0.1
+            ]
+          }
+        },
+        "city": {
+          "land": [
+            {
+              "layer": "bay"
+            },
+            {
+              "layer": "bay",
+              "under": 0
+            }
+          ],
+          "bridge": [
+            0,
+            0.5
+          ],
+          "blocks": [
+            {
+              "file": "west",
+              "triangles": 90,
+              "tiles": [
+                {
+                  "at": [
+                    0.01,
+                    0.03
+                  ],
+                  "far": 1,
+                  "tall": 0.002,
+                  "triangles": [
+                    300
+                  ],
+                  "near": 2
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "expect": null
+    },
+    {
+      "id": "tile-that-is-nowhere",
+      "note": "",
+      "pack": {
+        "format": 2,
+        "revision": 7,
+        "land": "bay",
+        "files": {
+          "bay": {
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "bytes": 9000
+          },
+          "ferry": {
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "bytes": 700
+          },
+          "selection": {
+            "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "bytes": 80
+          },
+          "gemini": {
+            "sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+            "bytes": 900
+          },
+          "bridge": {
+            "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "bytes": 80
+          },
+          "west": {
+            "sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+            "bytes": 900
+          }
+        },
+        "layers": {
+          "trees": 8
+        },
+        "boats": {
+          "pisces": "gemini"
+        },
+        "hulls": {
+          "gemini": {
+            "metres": 36,
+            "beam": 0.25
+          }
+        },
+        "docks": [
+          {
+            "at": "pier",
+            "lat": 37.9,
+            "lon": -122.4,
+            "way": 90,
+            "half": 0.3,
+            "length": 1.5,
+            "sides": [
+              -1,
+              1
+            ],
+            "end": true,
+            "reach": 0.4
+          }
+        ],
+        "headings": {
+          "pier": 90
+        },
+        "places": [
+          {
+            "id": "oracle-park",
+            "name": "Oracle Park",
+            "lat": 37.7785,
+            "lon": -122.3866
+          }
+        ],
+        "light": [
+          {
+            "sun": -6,
+            "key": "9db8ff",
+            "keyPower": 0.3,
+            "sky": "34508c",
+            "skyPower": 0.8,
+            "ground": "1a2b52",
+            "groundPower": 0.7,
+            "mist": "0b172c",
+            "thin": "1b3050",
+            "high": "070f22",
+            "lamps": 1
+          },
+          {
+            "sun": 9,
+            "key": "9db8ff",
+            "keyPower": 0.3,
+            "sky": "34508c",
+            "skyPower": 0.8,
+            "ground": "1a2b52",
+            "groundPower": 0.7,
+            "mist": "0b172c",
+            "thin": "1b3050",
+            "high": "070f22",
+            "lamps": 0
+          }
+        ],
+        "glow": [
+          {
+            "paint": "19394e",
+            "kind": 1
+          }
+        ],
+        "lamps": {
+          "deck": {
+            "color": "ffc27a",
+            "size": 1.5,
+            "power": 0.75
+          }
+        },
+        "lit": {
+          "bay": {
+            "deck": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6
+            ]
+          },
+          "gemini": {
+            "deck": [
+              0,
+              0.2,
+              0.1
+            ]
+          }
+        },
+        "city": {
+          "land": [
+            {
+              "layer": "bay"
+            },
+            {
+              "layer": "bay",
+              "under": 0
+            }
+          ],
+          "bridge": [
+            0,
+            0.5
+          ],
+          "blocks": [
+            {
+              "file": "west",
+              "triangles": 90,
+              "tiles": [
+                {
+                  "at": [
+                    0.01
+                  ],
+                  "far": 1,
+                  "tall": 0.002,
+                  "triangles": [
+                    300
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "expect": null
+    },
+    {
       "id": "dock-with-a-far-side",
       "note": "",
       "pack": {
-        "format": 1,
+        "format": 2,
         "revision": 7,
         "land": "bay",
         "files": {
@@ -3416,7 +5179,7 @@
       "id": "layer-text",
       "note": "",
       "pack": {
-        "format": 1,
+        "format": 2,
         "revision": 7,
         "land": "bay",
         "files": {
@@ -3543,7 +5306,7 @@
       "id": "boats-list",
       "note": "",
       "pack": {
-        "format": 1,
+        "format": 2,
         "revision": 7,
         "land": "bay",
         "files": {
@@ -3670,7 +5433,7 @@
       "id": "dock-without-a-place",
       "note": "",
       "pack": {
-        "format": 1,
+        "format": 2,
         "revision": 7,
         "land": "bay",
         "files": {
@@ -3796,7 +5559,7 @@
       "id": "dock-off-the-globe",
       "note": "",
       "pack": {
-        "format": 1,
+        "format": 2,
         "revision": 7,
         "land": "bay",
         "files": {
@@ -3923,7 +5686,7 @@
       "id": "dock-without-sides",
       "note": "",
       "pack": {
-        "format": 1,
+        "format": 2,
         "revision": 7,
         "land": "bay",
         "files": {
@@ -4047,7 +5810,7 @@
       "id": "dock-with-a-third-side",
       "note": "",
       "pack": {
-        "format": 1,
+        "format": 2,
         "revision": 7,
         "land": "bay",
         "files": {
@@ -4174,7 +5937,7 @@
       "id": "dock-with-no-width",
       "note": "",
       "pack": {
-        "format": 1,
+        "format": 2,
         "revision": 7,
         "land": "bay",
         "files": {
@@ -4301,7 +6064,7 @@
       "id": "dock-with-no-length",
       "note": "",
       "pack": {
-        "format": 1,
+        "format": 2,
         "revision": 7,
         "land": "bay",
         "files": {
@@ -4428,7 +6191,7 @@
       "id": "dock-with-rows-for-one-side",
       "note": "",
       "pack": {
-        "format": 1,
+        "format": 2,
         "revision": 7,
         "land": "bay",
         "files": {
@@ -4558,7 +6321,7 @@
       "id": "dock-with-no-rows",
       "note": "",
       "pack": {
-        "format": 1,
+        "format": 2,
         "revision": 7,
         "land": "bay",
         "files": {
@@ -4689,7 +6452,7 @@
       "id": "dock-four-deep",
       "note": "",
       "pack": {
-        "format": 1,
+        "format": 2,
         "revision": 7,
         "land": "bay",
         "files": {
@@ -4820,7 +6583,7 @@
       "id": "dock-with-half-a-row",
       "note": "",
       "pack": {
-        "format": 1,
+        "format": 2,
         "revision": 7,
         "land": "bay",
         "files": {
@@ -4951,7 +6714,7 @@
       "id": "hull-without-a-beam",
       "note": "",
       "pack": {
-        "format": 1,
+        "format": 2,
         "revision": 7,
         "land": "bay",
         "files": {
@@ -5077,7 +6840,7 @@
       "id": "hull-with-no-length",
       "note": "",
       "pack": {
-        "format": 1,
+        "format": 2,
         "revision": 7,
         "land": "bay",
         "files": {
@@ -5204,7 +6967,7 @@
       "id": "hull-text",
       "note": "",
       "pack": {
-        "format": 1,
+        "format": 2,
         "revision": 7,
         "land": "bay",
         "files": {
@@ -5328,7 +7091,7 @@
       "id": "heading-text",
       "note": "",
       "pack": {
-        "format": 1,
+        "format": 2,
         "revision": 7,
         "land": "bay",
         "files": {
@@ -5455,7 +7218,7 @@
       "id": "place-without-a-name",
       "note": "",
       "pack": {
-        "format": 1,
+        "format": 2,
         "revision": 7,
         "land": "bay",
         "files": {
@@ -5580,7 +7343,7 @@
   ],
   "model": {
     "pack": {
-      "format": 1,
+      "format": 2,
       "revision": 7,
       "land": "bay",
       "files": {

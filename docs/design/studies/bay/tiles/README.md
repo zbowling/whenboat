@@ -2,7 +2,7 @@
 
 San Francisco from the Presidio to Candlestick Point, Treasure Island, Yerba Buena, Alameda, the west of Oakland, its airport, San Leandro's
 shore, Emeryville and Berkeley to Richmond, Marin from Sausalito to Larkspur, Angel Island, Alcatraz and the small islands, Vallejo and Mare Island on the web's 3D map are built from public data, as tiles 720 m on a side. Each has a far model, with low blocks as single masses, and a near one with every building,
-roof, street and tree. Four close models, a quarter tile each, add what shows from the street. The apps draw `bay.glb` alone.
+roof, street and tree. Four close models, a quarter tile each, add what shows from the street. The apps draw the blocks, the far tiles and the near ones beside the ferry docks.
 
 ## Where the shapes come from
 
@@ -32,6 +32,8 @@ After a change to `bay.glb` or its `revision`, run only the last step:
 ```bash
 python3 docs/design/studies/bay/tiles/split.py web/brand/bay/bay.glb WORK/out web/brand/bay/tiles
 ```
+
+Then pack the tiles for the apps ([how](../../../../domain/content-packs.md#changing-them)).
 
 | File | What it does |
 |---|---|

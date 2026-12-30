@@ -165,6 +165,23 @@ Not on: Web. The board ships its models with each deploy.
 - Android: `read` in [BayPack.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/bay/BayPack.kt); `load` in [BayStore.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/bay/BayStore.kt)
 <!-- /code -->
 
+### Draw the city as finely as it shows
+
+Far out, the 3D map in the apps is the land alone. Closer in, each block of
+the laser-scanned city takes the place of the land's own buildings there. Then
+the block's tiles take its place, and beside a ferry dock a finer model of the
+tile. A model is wanted when the one in use would be off by more than 6 points
+on the screen. The nearest come first, while the picture has triangles left.
+What is drawn stays until all that replaces it is here, so no hole opens. Every
+model is on the device already, in the pack, so none is asked for by place.
+The Bay Bridge has its real size close in and grows on the way out.
+Not on: Web. The board loads the same tiles from its own site.
+
+<!-- code -->
+- Apple: `plan` in [BayCity.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/BayCity.swift)
+- Android: `plan` in [BayCity.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/bay/BayCity.kt)
+<!-- /code -->
+
 ### Light the map
 
 The 3D map is in daylight at any hour, unless the rider picks another light.

@@ -2,6 +2,10 @@ import BayEngine
 import QuartzCore
 import WhenBoatKit
 
+#if os(iOS)
+import UIKit
+#endif
+
 /// Draws a `BayScene` with Filament (apple/BayEngine): the light of the hour,
 /// shadows, water, clouds, and the lamps after dark, as the web board's three.js
 /// view has them (web/src/lib/client/bay-look.ts).
@@ -11,11 +15,26 @@ import WhenBoatKit
     /// The light is worked out again after this many seconds: the sun moves a tenth of a degree in 24.
     private static let hold = 10.0
 
+    /// The most triangles of the city in one picture, and kept on the GPU. A phone's screen shows fewer.
+    private static let most = large ? 3_000_000 : 1_500_000
+    private static let room = large ? 5_000_000 : 2_500_000
+    #if os(macOS)
+    private static let large = true
+    #else
+    private static let large = UIDevice.current.userInterfaceIdiom == .pad
+    #endif
+
     private let engine: BayEngine
     private let pack: BayPack
     /// The land's layers and the boats' models, by their place in the engine's list.
     private var land: [(name: String, id: Int32)] = []
     private var fleet: [String: Int32] = [:]
+    /// The scanned city, whose models are read as the view needs them.
+    private var city: [BayCity.Piece: Int32] = [:]
+    private var shelf = BayShelf(room: BayRenderer.room)
+    private let read: @Sendable (BayCity.Piece) -> BayMesh?
+    /// Something has arrived that the last picture should have had.
+    var onArrival: (() -> Void)?
     private var patience = BayPatience()
     private var lit: (slot: Double, picked: MapLight, light: BayLight)?
 
@@ -23,25 +42,20 @@ import WhenBoatKit
     static func load(_ models: BayModels) async -> BayRenderer? {
         let pack = models.pack
         let ready = await Task.detached(priority: .userInitiated) {
-            let paints = pack.glow.map { SIMD4(Float($0.color.x), Float($0.color.y), Float($0.color.z), Float($0.kind)) }
-            let shape = { (mesh: BayMesh, land: Bool) in
-                BayShape(
-                    vertices: data(mesh.vertices), indices: data(mesh.indices), paints: data(paints),
-                    lamps: data(pack.lights(of: mesh.name)),
-                    land: land)
-            }
             return (
-                land: models.land.map { ($0.name, shape($0, true)) }, fleet: models.fleet.map { ($0.key, shape($0.value, false)) },
+                land: models.land.map { ($0.name, shape($0, pack, land: true)) },
+                fleet: models.fleet.map { ($0.key, shape($0.value, pack, land: false)) },
                 waves: Bundle.main.resourceURL.flatMap { try? Data(contentsOf: $0.appendingPathComponent("Bay/waves.bin")) }
             )
         }.value
         guard let waves = ready.waves, let engine = BayEngine(waves: waves, side: 256) else { return nil }
-        return BayRenderer(engine, pack, land: ready.land, fleet: ready.fleet)
+        return BayRenderer(engine, models, land: ready.land, fleet: ready.fleet)
     }
 
-    private init(_ engine: BayEngine, _ pack: BayPack, land: [(String, BayShape)], fleet: [(String, BayShape)]) {
+    private init(_ engine: BayEngine, _ models: BayModels, land: [(String, BayShape)], fleet: [(String, BayShape)]) {
         self.engine = engine
-        self.pack = pack
+        pack = models.pack
+        read = models.piece
         self.land = land.map { ($0.0, engine.add($0.1, ring: false)) }
         self.fleet = Dictionary(uniqueKeysWithValues: fleet.map { ($0.0, engine.add($0.1, ring: $0.0 == BayPack.ring)) })
     }
@@ -68,7 +82,8 @@ import WhenBoatKit
     func draw(_ scene: BayScene, at date: Date, picked: MapLight, ripple: Double, density: Double) -> Bool {
         let c = scene.camera
         guard c.width > 1, c.height > 1 else { return true }
-        for l in land { engine.show(l.id, visible: scene.shows(land: l.name)) }
+        let hidden = city(BayCity.Look(c))
+        for l in land { engine.show(l.id, visible: scene.shows(land: l.name) && !hidden.contains(l.name)) }
         place(scene.instances())
         var frame = frame(at: date, picked: picked)
         frame.right = c.right.simd
@@ -89,9 +104,59 @@ import WhenBoatKit
         return taken
     }
 
-    /// One picture away from the screen, of one boat with all of the land; nil when it can't be drawn.
+    /// Shows the city's models for a picture and asks for the ones that aren't here. Returns the parts of the land they replace.
+    private func city(_ look: BayCity.Look) -> Set<String> {
+        guard let plan = pack.city?.plan(look, most: Self.most, ready: shelf.holds) else { return [] }
+        let (needed, old) = shelf.take(plan)
+        for piece in old { city.removeValue(forKey: piece).map(engine.remove) }
+        let shown = Set(plan.show)
+        for (piece, id) in city { engine.show(id, visible: shown.contains(piece)) }
+        for piece in needed { Task { await fetch(piece) } }
+        return plan.hide
+    }
+
+    private func fetch(_ piece: BayCity.Piece) async {
+        let (read, pack) = (read, pack)
+        let ready = await Task.detached(priority: .userInitiated) {
+            read(piece).map { (shape: shape($0, pack, land: true), triangles: $0.indices.count / 3) }
+        }.value
+        if let ready {
+            let id = engine.add(ready.shape, ring: false)
+            // The next picture says whether it is needed still.
+            engine.show(id, visible: false)
+            city[piece] = id
+        }
+        shelf.put(piece, triangles: ready?.triangles)
+        onArrival?()
+    }
+
+    /// Reads what a boat's picture shows of the city.
+    func prepare(_ shot: BayShot, width: Int, height: Int) async {
+        guard let city = pack.city else { return }
+        let look = Self.look(shot, width, height)
+        // Finer models follow the coarse ones, and a damaged one is left out.
+        while true {
+            let next = city.plan(look, most: Self.most, ready: shelf.holds)
+            let (needed, old) = shelf.take(next)
+            for piece in old { self.city.removeValue(forKey: piece).map(engine.remove) }
+            if needed.isEmpty, !shelf.busy { return }
+            await withTaskGroup(of: Void.self) { group in
+                for piece in needed { group.addTask { await self.fetch(piece) } }
+            }
+            // The map may be reading some of the same.
+            if needed.isEmpty { try? await Task.sleep(for: .milliseconds(20)) }
+            if Task.isCancelled { return }
+        }
+    }
+
+    private static func look(_ shot: BayShot, _ width: Int, _ height: Int) -> BayCity.Look {
+        BayCity.Look(shot, aspect: Double(width) / Double(height), height: Double(height) / 3)
+    }
+
+    /// One picture away from the screen, of one boat with all of the land; nil when it can't be drawn. `prepare` comes first.
     func picture(_ shot: BayShot, width: Int, height: Int, at date: Date, picked: MapLight) -> CGImage? {
-        for l in land { engine.show(l.id, visible: true) }
+        let hidden = city(Self.look(shot, width, height))
+        for l in land { engine.show(l.id, visible: !hidden.contains(l.name)) }
         place([shot.boat])
         let (across, up) = (Float(BayShot.lens * Double(width) / Double(height)), BayShot.lens)
         var frame = frame(at: date, picked: picked)
@@ -140,6 +205,14 @@ import WhenBoatKit
         f.scene = Float((date.timeIntervalSince1970 / 600).rounded(.down).truncatingRemainder(dividingBy: 5))
         return f
     }
+}
+
+/// A mesh made ready for the GPU.
+private func shape(_ mesh: BayMesh, _ pack: BayPack, land: Bool) -> BayShape {
+    let paints = pack.glow.map { SIMD4(Float($0.color.x), Float($0.color.y), Float($0.color.z), Float($0.kind)) }
+    return BayShape(
+        vertices: data(mesh.vertices), indices: data(mesh.indices), paints: data(paints), lamps: data(pack.lights(of: mesh.name)),
+        land: land)
 }
 
 private func data<T>(_ values: [T]) -> Data { values.withUnsafeBytes { Data($0) } }

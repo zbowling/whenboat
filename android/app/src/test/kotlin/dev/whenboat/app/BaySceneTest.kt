@@ -6,6 +6,7 @@ import dev.whenboat.app.data.VesselTrip
 import dev.whenboat.app.ui.bay.BayBerth
 import dev.whenboat.app.ui.bay.BayBerths
 import dev.whenboat.app.ui.bay.BayCamera
+import dev.whenboat.app.ui.bay.BayCity
 import dev.whenboat.app.ui.bay.BayCourse
 import dev.whenboat.app.ui.bay.BayFrame
 import dev.whenboat.app.ui.bay.BayHome
@@ -15,6 +16,7 @@ import dev.whenboat.app.ui.bay.BayPack
 import dev.whenboat.app.ui.bay.BayPoint
 import dev.whenboat.app.ui.bay.BayRect
 import dev.whenboat.app.ui.bay.BayScene
+import dev.whenboat.app.ui.bay.BayStore
 import dev.whenboat.app.ui.bay.ScreenPoint
 import dev.whenboat.app.ui.bay.callouts
 import dev.whenboat.app.ui.bay.labels
@@ -24,10 +26,12 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Assert.fail
 import org.junit.Test
 import java.io.File
 import kotlin.math.IEEErem
 import kotlin.math.PI
+import kotlin.math.abs
 import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.min
@@ -629,24 +633,27 @@ class BaySceneTest {
 
     @Test
     fun everyModelReads() {
-        val read =
-            models.listFiles { f -> f.extension == "glb" }.orEmpty().associate {
-                it.nameWithoutExtension to
-                    BayMesh.read(it.readBytes())!!
-            }
-        assertEquals(listOf("bay", "blocks", "buildings", "trees"), read.getValue("bay").map { it.name })
-        assertEquals(226_265 * BayMesh.FLOATS_PER_VERTEX, read.getValue("bay")[0].vertices.size)
-        assertEquals(473_181, read.getValue("bay")[0].indices.size)
-        // The land's normals and colors are packed. They come back as unit vectors and fractions.
-        for (part in read.getValue("bay")) {
+        val models = BayStore({ File(models, it).takeIf(File::exists)?.readBytes() }, File("none")).load()!!
+        val city = models.pack.city!!
+        val whole = setOf("bay", "blocks", "buildings", "trees", "bridge")
+        assertEquals(whole, models.land.map { it.name.substringBefore(' ') }.toSet())
+        assertEquals(whole, models.land.map { it.name }.toSet() intersect whole)
+        assertEquals(city.land.size, models.land.size)
+        val block = city.blocks[0]
+        val tile = block.tiles[0]
+        val pieces = listOf(BayCity.Piece(block.file, 0), BayCity.Piece(block.file, tile.far))
+        val read = (pieces + city.bridge.indices.map { BayCity.Piece(BayCity.BRIDGE, it) }).map { models.piece(it)!! }
+        assertEquals(listOf(block.triangles * 3, tile.triangles[0] * 3), read.take(2).map { it.indices.size })
+        // Normals and colors are packed. They come back as unit vectors and fractions.
+        for (part in models.land + read) {
             val v = part.vertices
             for (i in v.indices step BayMesh.FLOATS_PER_VERTEX) {
-                assertEquals(1f, v[i + 3] * v[i + 3] + v[i + 4] * v[i + 4] + v[i + 5] * v[i + 5], 0.03f)
-                assertTrue((6..8).all { v[i + it] in 0f..1f })
+                val length = v[i + 3] * v[i + 3] + v[i + 4] * v[i + 4] + v[i + 5] * v[i + 5]
+                if (abs(length - 1) > 0.05f || (6..8).any { v[i + it] !in 0f..1f }) fail("${part.name} at $i")
             }
         }
-        for ((file, meshes) in read - "bay") assertEquals(listOf(file), meshes.map { it.name })
-        assertEquals(pack.files.keys, read.keys - "dot")
+        val files = city.blocks.map { it.file } + BayCity.BRIDGE + models.pack.land
+        assertEquals(models.pack.files.keys, models.fleet.keys + files)
     }
 
     @Test

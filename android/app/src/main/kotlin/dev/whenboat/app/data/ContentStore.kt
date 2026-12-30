@@ -72,6 +72,9 @@ class ContentStore<P : ContentPack>(
         return newer?.let { open(it) { file -> bytes(file, shipped) } } ?: shipped?.let { open(it) { file -> bytes(file, it) } }
     }
 
+    /** The bytes of a pack's files, for as long as it is in use. */
+    fun reader(): (PackFile) -> ByteArray? = shipped().let { shipped -> { file -> bytes(file, shipped) } }
+
     /** A [pack] that [load] gave, opened again. */
     fun <T> reopen(
         pack: P,

@@ -74,7 +74,11 @@ export const readBayFolder = (dir = BAY_FOLDER): Promise<Release<BayPack>> =>
       raise: 'raise "revision" in web/brand/bay/tables.json above it and run make assets',
     },
     join(dir, "bay.json"),
-    (name) => readFileSync(join(dir, `${name}.glb`)),
+    (name) => {
+      const model = join(dir, `${name}.glb`);
+      const packed = join(dir, `city/${name}.bin`);
+      return readFileSync(existsSync(packed) ? packed : model);
+    },
   );
 
 /** The travel table's JSON, from the copy the board ships. */

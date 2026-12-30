@@ -9,11 +9,11 @@
 // Outputs are committed so contributors on one platform never need this tool.
 
 import { Resvg } from "@resvg/resvg-js";
-import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { copyFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { inFloats } from "./bay/floats.mjs";
-import { packedModels, writePack } from "./bay/pack.mjs";
+import { packedFiles, writePack } from "./bay/pack.mjs";
 
 const brand = dirname(fileURLToPath(import.meta.url));
 const root = join(brand, "..", "..");
@@ -423,13 +423,14 @@ const fleet = ["breeze", "delnorte", "dorado", "ferry", "gemini", "hydrus", "int
 const androidModels = (flavor) => join(root, "android", "app", "src", flavor, "assets", "bay");
 // Bundled for Quest only: the phone and tablet apps draw no dot.
 copy(join(brand, "bay", "dot.glb"), join(androidModels("questDebug"), "dot.glb"));
-for (const file of packedModels()) {
+const bundles = [androidModels("phone"), join(root, "apple", "WhenBoat", "Resources", "Bay")];
+for (const to of bundles) rmSync(to, { recursive: true, force: true });
+for (const from of packedFiles()) for (const to of bundles) copy(from, join(to, basename(from)));
+// Quest draws the land as it was modelled.
+for (const file of ["bay.glb", ...packedFiles().map((f) => basename(f)).filter((f) => f.endsWith(".glb"))])
   writeFileSync(join(androidModels("questDebug"), file), inFloats(readFileSync(join(brand, "bay", file))));
-  copy(join(brand, "bay", file), join(androidModels("phone"), file));
-  copy(join(brand, "bay", file), join(root, "apple", "WhenBoat", "Resources", "Bay", file));
-}
 // The water's wave tile, which the pack leaves out.
-for (const to of [androidModels("phone"), join(root, "apple", "WhenBoat", "Resources", "Bay")]) copy(join(brand, "bay", "waves.bin"), join(to, "waves.bin"));
+for (const to of bundles) copy(join(brand, "bay", "waves.bin"), join(to, "waves.bin"));
 // The index the apps read them by, from bay/tables.json.
 writePack();
 

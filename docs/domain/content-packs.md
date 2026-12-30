@@ -43,6 +43,13 @@ The models of the land, the docks and each boat, with the tables that place
 boats at docks and pick the model for a boat's name. Its index is `bay.json`
 ([fields](../api-downloads.md#bay-pack-index)).
 
+The pack also has the laser-scanned city, about 42 MB in 97 files. Each file is a
+block of up to nine tiles, with one model of the whole block, one of each tile
+and a finer one of the tiles within 500 m of a ferry dock. Every device holds
+all of them, and the app picks what to draw
+([how](../flows/live-boats.md#draw-the-city-as-finely-as-it-shows)). A change to
+one neighborhood is a download of its block alone.
+
 ## The region pack
 
 The [travel table](travel-time.md) and the [shuttle connection](connections.md)
@@ -160,7 +167,10 @@ Steps and code: [live-boats.md](../flows/live-boats.md#use-the-newest-3d-models)
 The Bay pack:
 
 1. Edit the models or `tables.json` in `web/brand/bay`, and raise `revision`.
-2. Run `make assets`. It writes `bay.json` and copies the pack into the apps,
+2. After a change to `bay.glb` or the [tiles](../design/studies/bay/tiles/README.md),
+   run `node web/brand/bay/city.mjs`, which packs the land and the city for the
+   apps in about two minutes.
+3. Run `make assets`. It writes `bay.json` and copies the pack into the apps,
    and fails when the contents changed under the same revision.
 
 The region pack:

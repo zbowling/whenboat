@@ -38,6 +38,8 @@ internal data class BayPack(
     /** The kinds of lamp, and where each model has them: x, y and z of each in turn. */
     val lamps: Map<String, Lamp> = emptyMap(),
     val lit: Map<String, Map<String, List<Double>>> = emptyMap(),
+    /** The scanned city, and the parts its blocks cut the land into. Without it the land's file is one glTF model. */
+    val city: BayCity? = null,
 ) : ContentPack {
     @Serializable
     data class Glow(
@@ -86,12 +88,13 @@ internal data class BayPack(
                 light.zipWithNext().all { (a, b) -> a.sun < b.sun } &&
                 glow.all { BayLight.color(it.paint) != null } &&
                 lamps.values.all { it.valid } &&
-                lit.values.all { model -> model.values.all { it.size % XYZ == 0 } }
+                lit.values.all { model -> model.values.all { it.size % XYZ == 0 } } &&
+                city?.valid(files) != false
 
     /** A model's lamps, eight numbers each: its place, its color as shown, its power and its size, in the model's own metres. */
     fun lights(model: String): FloatArray {
-        // The land's are in thousandths of its metres.
-        val by = if (model == land) MILLI else 1.0
+        // The land's and the bridge's are in thousandths of the table's metres.
+        val by = if (model == land || model.startsWith(BayCity.BRIDGE)) MILLI else 1.0
         return lit[model]
             .orEmpty()
             .toSortedMap()
@@ -113,7 +116,7 @@ internal data class BayPack(
     companion object {
         /** The metres in one of the table's millimetres. */
         private const val TABLE_MM = 36
-        const val FORMAT = 1
+        const val FORMAT = 2
 
         /** Draws a boat that has no model of its own. */
         const val FALLBACK = "ferry"

@@ -36,6 +36,7 @@ interface Expected {
   suns: number[];
   glows: number;
   lit: Record<string, number>;
+  blocks: string[];
 }
 const doc = JSON.parse(readFileSync(join(SERVICE_ROOT, "fixtures/content/bay.json"), "utf8")) as {
   read: { id: string; pack: unknown; expect: Expected | null }[];
@@ -59,6 +60,7 @@ const summary = (p: BayPack): Expected => ({
   lit: Object.fromEntries(
     Object.entries(p.lit).map(([model, kinds]) => [model, Object.values(kinds).flat().length / 3]),
   ),
+  blocks: p.city?.blocks.map((b) => b.file) ?? [],
 });
 
 describe("content/bay.json", () => {
@@ -181,7 +183,7 @@ describe("publishing a pack", () => {
       files.set(sha256, bytes);
       listed[name] = { sha256, bytes: bytes.length };
     }
-    const index = { format: 1, revision, land: "bay", files: listed };
+    const index = { format: 2, revision, land: "bay", files: listed };
     const pack = readBayPack(index);
     if (!pack) throw new Error("the test's pack doesn't read");
     return {

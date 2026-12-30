@@ -7,6 +7,8 @@ public struct BayModels: Sendable {
     public var fleet: [String: BayMesh]
     /// How high the land is.
     public var ground: BayGround?
+    /// Reads one model of the city.
+    public var piece: @Sendable (BayCity.Piece) -> BayMesh? = { _ in nil }
 }
 
 /// The Bay pack on the device (`ContentStore`), read as models.
@@ -18,15 +20,29 @@ public struct BayStore: Sendable {
         let index = "bay.json"
         store = ContentStore(
             index: index, address: "bay/\(BayPack.format).json", read: BayPack.read,
-            bundled: { try? Data(contentsOf: bundle.appendingPathComponent($0 == index ? $0 : "\($0).glb")) }, saved: saved)
+            bundled: { name in
+                // A model is a glTF file, and the land and the city are packed.
+                (name == index ? [name] : ["\(name).glb", "\(name).bin"]).lazy
+                    .compactMap { try? Data(contentsOf: bundle.appendingPathComponent($0), options: .mappedIfSafe) }.first
+            }, saved: saved)
     }
 
     /// The newer of the two copies that is whole; nil when even the app's can't be read.
     /// Flow: docs/flows/live-boats.md#use-the-newest-3d-models
-    public func load() -> BayModels? { store.load(Self.models) }
+    public func load() -> BayModels? { whole(store.load(Self.models)) }
 
     /// The copy in the app: for demo mode, and for when a download can't be drawn.
-    public func loadBundled() -> BayModels? { store.loadBundled(Self.models) }
+    public func loadBundled() -> BayModels? { whole(store.loadBundled(Self.models)) }
+
+    /// The models with a way to read the city's, which stay in their files until they are needed.
+    private func whole(_ models: BayModels?) -> BayModels? {
+        guard var models, models.pack.city != nil else { return models }
+        let (files, read) = (models.pack.files, store.reader())
+        models.piece = { piece in
+            files[piece.file].flatMap(read).flatMap(BayPieces.init)?.mesh(piece.part, name: "\(piece.file)-\(piece.part)")
+        }
+        return models
+    }
 
     /// Downloads the published pack when it is newer than `current`, for the next `load`. Returns whether it did.
     /// Flow: docs/flows/live-boats.md#check-for-newer-3d-models
@@ -39,16 +55,26 @@ public struct BayStore: Sendable {
     private static func models(_ pack: BayPack, _ data: (PackFile) -> Data?) -> BayModels? {
         var models = BayModels(pack: pack, land: [], fleet: [:])
         for (name, file) in pack.files {
-            guard let meshes = data(file).flatMap(BayMesh.read) else { return nil }
+            guard let bytes = data(file) else { return nil }
             if name == pack.land {
-                guard let ground = meshes.first(where: { $0.name == name }) else { return nil }
-                models.land = meshes
-                models.ground = BayGround(ground)
+                guard let land = land(pack, bytes), land.contains(where: { $0.name == name }) else { return nil }
+                models.land = land
+                models.ground = BayGround(land.filter { $0.name == name || $0.name.hasPrefix("\(name) ") })
+            } else if let city = pack.city, name == BayCity.bridge || city.blocks.contains(where: { $0.file == name }) {
+                guard let pieces = BayPieces(bytes), city.fits(pieces, in: name) else { return nil }
             } else {
+                guard let meshes = BayMesh.read(bytes) else { return nil }
                 guard let mesh = meshes.first, meshes.count == 1, mesh.name == name else { return nil }
                 models.fleet[name] = mesh
             }
         }
         return models
+    }
+
+    private static func land(_ pack: BayPack, _ bytes: Data) -> [BayMesh]? {
+        guard let parts = pack.city?.land else { return BayMesh.read(bytes) }
+        guard let pieces = BayPieces(bytes), pieces.count == parts.count else { return nil }
+        let meshes = parts.enumerated().compactMap { n, part in pieces.mesh(n, name: part.name) }
+        return meshes.count == parts.count ? meshes : nil
     }
 }

@@ -31,7 +31,7 @@ const STEP = {
   lamps: 1,
 };
 const PACK = {
-  format: 1,
+  format: 2,
   revision: 7,
   land: "bay",
   files: {
@@ -51,6 +51,20 @@ const PACK = {
   lamps: { deck: { color: "ffc27a", size: 1.5, power: 0.75 } },
   lit: { bay: { deck: [1, 2, 3, 4, 5, 6] }, gemini: { deck: [0, 0.2, 0.1] } },
 };
+const TILE = { at: [0.01, 0.03], far: 1, tall: 0.002, triangles: [300] };
+const CITY = {
+  land: [{ layer: "bay" }, { layer: "bay", under: 0 }],
+  bridge: [0, 0.5],
+  blocks: [
+    { file: "west", triangles: 90, tiles: [TILE, { ...TILE, at: [0.03, 0.03], near: 3, triangles: [300, 900] }] },
+  ],
+};
+const city = (change, files = {}) =>
+  pack({
+    files: { ...PACK.files, bridge: { sha256: C, bytes: 80 }, west: { sha256: D, bytes: 900 }, ...files },
+    city: { ...CITY, ...change },
+  });
+const tile = (change) => city({ blocks: [{ ...CITY.blocks[0], tiles: [{ ...TILE, ...change }] }] });
 const step = (change) => pack({ light: [STEP, { ...STEP, sun: 9, ...change }] });
 /** PACK with some fields changed; `undefined` takes one out. */
 const pack = (change) => JSON.parse(JSON.stringify({ ...PACK, ...change }));
@@ -60,7 +74,7 @@ const dock = (change) => pack({ docks: [{ ...DOCK, ...change }] });
 export function contentFixtures() {
   return {
     description:
-      "The Bay pack's index (docs/domain/content-packs.md). read(index) → the pack, or null when any of it is wrong: `expect` lists what a reader must hold. Fields a reader doesn't know are ignored, and a table that isn't there is empty. `suns` are the heights of the light's steps, `glows` how many paints shine, and `lit` how many lamps each model has. model(boat name) → the model that draws it, and hull(boat name) the size it is drawn, 1.35 times the map's scale as the docks are: `length` in the table's millimetres (36 m each) and `beam` as a share of that; 1.54 mm (41 m) long and 0.3 wide when the pack doesn't say. use(bundled, saved) → which copy is drawn. download(current, offered) → whether to fetch the offered pack. need(files, held) → the files to fetch, by hash.",
+      "The Bay pack's index (docs/domain/content-packs.md). read(index) → the pack, or null when any of it is wrong: `expect` lists what a reader must hold. Fields a reader doesn't know are ignored, and a table that isn't there is empty. `suns` are the heights of the light's steps, `glows` how many paints shine, `lit` how many lamps each model has, and `blocks` the files of the scanned city. model(boat name) → the model that draws it, and hull(boat name) the size it is drawn, 1.35 times the map's scale as the docks are: `length` in the table's millimetres (36 m each) and `beam` as a share of that; 1.54 mm (41 m) long and 0.3 wide when the pack doesn't say. use(bundled, saved) → which copy is drawn. download(current, offered) → whether to fetch the offered pack. need(files, held) → the files to fetch, by hash.",
     read: [
       {
         id: "whole",
@@ -78,6 +92,7 @@ export function contentFixtures() {
           suns: [-6, 9],
           glows: 1,
           lit: { bay: 2, gemini: 1 },
+          blocks: [],
         },
       },
       {
@@ -96,6 +111,7 @@ export function contentFixtures() {
           suns: [-6, 9],
           glows: 1,
           lit: { bay: 2, gemini: 1 },
+          blocks: [],
         },
       },
       {
@@ -117,6 +133,7 @@ export function contentFixtures() {
           suns: [],
           glows: 0,
           lit: {},
+          blocks: [],
         },
       },
       {
@@ -135,10 +152,30 @@ export function contentFixtures() {
           suns: [-6, 9],
           glows: 1,
           lit: { bay: 2, gemini: 1 },
+          blocks: [],
+        },
+      },
+      {
+        id: "city",
+        note: "Blocks of tiles, some with a near model, over the land they take the place of.",
+        pack: city({}),
+        expect: {
+          revision: 7,
+          land: "bay",
+          models: ["bay", "bridge", "ferry", "gemini", "selection", "west"],
+          layers: { trees: 8 },
+          hulls: ["gemini"],
+          docks: 1,
+          headings: { pier: 90 },
+          places: ["oracle-park"],
+          suns: [-6, 9],
+          glows: 1,
+          lit: { bay: 2, gemini: 1 },
+          blocks: ["west"],
         },
       },
       ...[
-        ["another-format", "A breaking change has a new format number.", pack({ format: 2 })],
+        ["another-format", "A breaking change has a new format number.", pack({ format: 1 })],
         ["no-format", "", pack({ format: undefined })],
         ["no-revision", "", pack({ revision: undefined })],
         ["revision-zero", "", pack({ revision: 0 })],
@@ -160,6 +197,15 @@ export function contentFixtures() {
         ["lamp-short-of-a-number", "Each lamp is an x, a y and a z.", pack({ lit: { bay: { deck: [1, 2] } } })],
         ["boat-that-is-the-land", "", pack({ boats: { pisces: "bay" } })],
         ["boat-that-is-the-ring", "", pack({ boats: { pisces: "selection" } })],
+        ["city-without-a-file", "Each block has a file of its own.", city({}, { west: undefined })],
+        ["city-without-its-bridge", "", city({}, { bridge: undefined })],
+        ["city-without-land", "", city({ land: [] })],
+        ["land-under-no-block", "", city({ land: [{ layer: "bay", under: 1 }] })],
+        ["block-without-tiles", "", city({ blocks: [{ ...CITY.blocks[0], tiles: [] }] })],
+        ["tile-without-a-far-model", "", tile({ far: undefined })],
+        ["tile-in-the-block-models-place", "The first model in a file is the block's.", tile({ far: 0 })],
+        ["near-model-of-no-size", "Each model says how many triangles it has.", tile({ near: 2 })],
+        ["tile-that-is-nowhere", "", tile({ at: [0.01] })],
         ["dock-with-a-far-side", "", dock({ sides: [-9223372036854775808] })],
         ["layer-text", "", pack({ layers: { trees: "far" } })],
         ["boats-list", "", pack({ boats: ["pisces"] })],
