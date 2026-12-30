@@ -1,11 +1,10 @@
 # Current state of WhenBoat
 
-> **As of 2026-12-28: `main` is 1.3.0, build 26, since `10b115f1`. On the
-> App Store: WhenBoat 1.2.1 for iPhone and iPad, WhenBoat 1.2.0 for the Mac,
-> and Woodstock 1.2.0.**
-> Source: the App Store's public lookup and the App Store Connect API,
-> 2026-12-26. The TestFlight and Google Play facts below were last checked
-> on 2026-12-26. This page says what is built, shipped and deployed, and what isn't. It is a snapshot: when you ship,
+> **As of 2026-12-30: `main` is 1.4.0, build 32, since `a238f2b3`. On the
+> App Store: WhenBoat and Woodstock 1.3.0 for iPhone and iPad, and WhenBoat
+> 1.2.0 for the Mac. On Google Play: both apps 1.3.0.**
+> Source: App Store Connect and Play Console, 2026-12-28 for the stores and
+> 2026-12-30 for the tests. This page says what is built, shipped and deployed, and what isn't. It is a snapshot: when you ship,
 > deploy or merge something a rider can see, update the row and the date.
 > Facts checked outside the repo name their source and date; the ones
 > nobody could check are marked UNVERIFIED.
@@ -16,10 +15,10 @@
 
 | Product | Platforms | How riders get it | Status |
 |---|---|---|---|
-| **WhenBoat** | iPhone, iPad, Mac (window + menu bar), Apple Watch | The App Store since 2026-12-08 (<https://apps.apple.com/app/whenboat/id6843750387>; on that day the listing showed the iPad app on Mac, "Not verified for macOS"), and the TestFlight public beta ([release/testflight.md](release/testflight.md)) | 1.2.1 on the App Store for iPhone and iPad since 2026-12-25; the native Mac app's 1.2.0 is ready for sale, and its 1.2.1 is waiting for App Review. TestFlight: 1.3.0 (21) for Team on iPhone, iPad and Mac; in the Public beta, 1.3.0 (21) on iPhone and iPad and 1.3.0 (17) on the Mac, with the Mac's 1.3.0 (19) waiting for Beta App Review. Source: the App Store Connect API, 2026-12-26 |
+| **WhenBoat** | iPhone, iPad, Mac (window + menu bar), Apple Watch | The App Store since 2026-12-08 (<https://apps.apple.com/app/whenboat/id6843750387>; on that day the listing showed the iPad app on Mac, "Not verified for macOS"), and the TestFlight public beta ([release/testflight.md](release/testflight.md)) | 1.3.0 (26) on the App Store for iPhone and iPad since 2026-12-28; the native Mac app is at 1.2.0, and its 1.2.1 was waiting for App Review on 2026-12-28. TestFlight: 1.4.0 (32) for Team on iPhone, iPad and Mac; in the Public beta, 1.4.0 (32) on iPhone and iPad and 1.4.0 (30) on the Mac, with the Mac's 1.4.0 (32) waiting for Beta App Review. Source: the App Store Connect API, 2026-12-30 |
 | **WhenBoat for Mac, direct download** | Mac | A notarized DMG from `downloads.whenboat.com`, updated by Sparkle ([release/mac-direct.md](release/mac-direct.md)) | 1.2.0 (11), published 2026-12-21 after 1.2.0 (9) the same day (UTC): <https://downloads.whenboat.com/mac/WhenBoat.dmg> and the GitHub Releases `v1.2.0-11` and `v1.2.0-9`. No update has been installed through Sparkle yet |
-| **Woodstock by WhenBoat** | iPhone, iPad | The App Store since 2026-12-08 (<https://apps.apple.com/app/woodstock-by-whenboat/id6843750368>), and the TestFlight public beta | 1.2.0 on the App Store since 2026-12-23. TestFlight: 1.3.0 (21) for Team and in the Public beta. Source: the App Store Connect API, 2026-12-26 |
-| **WhenBoat** and **Woodstock** for Android | Android 10+ phones | Google Play, and its closed testing | Both apps: 1.3.0 (`versionCode` 21) sent to the closed testing track, 1.2.0 (`versionCode` 15) on the production track. Source: the Play Developer API, 2026-12-26. Bundles with `versionCode` 3 were built on 2026-12-07 from a release branch whose bump never reached `main` |
+| **Woodstock by WhenBoat** | iPhone, iPad | The App Store since 2026-12-08 (<https://apps.apple.com/app/woodstock-by-whenboat/id6843750368>), and the TestFlight public beta | 1.3.0 (26) on the App Store since 2026-12-28. TestFlight: 1.4.0 (32) for Team and in the Public beta. Source: the App Store Connect API, 2026-12-30 |
+| **WhenBoat** and **Woodstock** for Android | Android 10+ phones | Google Play, and its closed testing | Both apps: 1.4.0 (`versionCode` 32) on the closed testing track since 2026-12-30, 1.3.0 (`versionCode` 26) on the production track since 2026-12-28. Source: Play Console, 2026-12-30. Bundles with `versionCode` 3 were built on 2026-12-07 from a release branch whose bump never reached `main` |
 | **WhenBoat** for Meta Horizon OS | Quest headsets, Meta VR Glasses (2D panel) | Not distributed: debug APK from CI or `:app:assembleQuestDebug` | Runs on Meta Spatial Simulator 210 (checked 2026-12-12); not run on a headset or glasses yet ([design/horizon-os.md](design/horizon-os.md)) |
 | Store releases (App Store, Play) | — | — | WhenBoat and Woodstock went live on the App Store on 2026-12-08 (both listings load; the build each one carries isn't recorded here). How: [release/ship-a-build.md](release/ship-a-build.md). Google Play: both listings load (checked 2026-12-12). Store links: whenboat.com's `web/site/lib/stores.ts` (words in `web/site/i18n/strings/<lang>.ts`, `stores`) shows Apple's and Google's badges for both apps ([marketing/site.md](marketing/site.md#store-links)); the board's `web/src/data/store-links.json` has both links |
 | **Departure board** | any browser | <https://whenboat.app> | Live; deploys from `main` after the web workflow passes |
@@ -289,6 +288,16 @@ panel's spoken label.
 | 1.3 (19) | 2026-12-25 (Apple 1.3.0 build 19 and Android `versionCode` 19, from `7d84797f`) | Since build 18: `Route alerts` in Settings; the question `Help improve WhenBoat?`; the app store's age range, asked where the store must share it; white container cranes and stacked containers at the Port of Oakland, and USS Hornet on the right side of its pier, in the 3D Bay |
 | 1.3 (20) | 2026-12-25 (Apple 1.3.0 build 20 and Android `versionCode` 20, from `faf789c1`) | Since build 19: the apps can download newer 3D map models, travel times, shuttle connections, words, settings and the rule for the question after a trip, and use them from the next start ([architecture-downloads.md](architecture-downloads.md)). Production had no pack to download on 2026-12-25 |
 | 1.3 (21) | 2026-12-26 (Apple 1.3.0 build 21 and Android `versionCode` 21, from `919b0ea6`) | Since build 20: the 3D map drawn with Filament, with the light of the hour, water, clouds and shadows; the map follows a picked boat; a boat shared with a caption, and links that open it; suspended service; more streets, buildings, bridges and landings; boats kept clear of the docks. Intel Macs have the flat map only |
+| 1.3 (22) | 2026-12-27 (Apple 1.3.0 build 22 and Android `versionCode` 22, from `d8d8906a`) | Since build 21, on the 3D map: towers with their real shapes, colors and roofs, lit floors and street lamps after dark, heights closer to the real ones, and `Light on the 3D map` in Settings. Fixes a crash when the 3D map closes |
+| 1.3 (23) | 2026-12-27 (Apple 1.3.0 build 23 and Android `versionCode` 23, from `a83bd17e`) | Since build 22: the distance and travel time appear sooner on a first launch, with `about` until the location is sharp; notice links that say what they do |
+| 1.3 (24) | 2026-12-27 (Apple 1.3.0 build 24 and Android `versionCode` 24, from `f81d90dc`) | Since build 23: the terminal is kept when the app closes seconds after its first setup; the water shuttle's two docks rebuilt on the 3D map |
+| 1.3 (25) | 2026-12-27 (Apple 1.3.0 build 25 and Android `versionCode` 25, from `12ce7fc1`) | Since build 24: the San Francisco ferry terminal rebuilt on the 3D map |
+| 1.3 (26) | 2026-12-28 (Apple 1.3.0 build 26 and Android `versionCode` 26, from `10b115f1`) | Since build 25: tilting the 3D map until it looks straight down no longer closes the app; Alameda's other terminals rebuilt on the 3D map. Released on the App Store (iPhone, iPad) and Google Play on 2026-12-28 |
+| 1.3.1 (27) | 2026-12-28 (Apple 1.3.1 build 27, from `release/1.3.1` at `66eda358`) | Build 26 with one fix: the 3D map draws again after the GPU loses a frame |
+| 1.4 (28) | 2026-12-28 (Apple 1.4.0 build 28, from `753fab1f`) | Where the rider leaves from and an arrive-by time ([design/arrive-by.md](design/arrive-by.md)); the 3D map starts in daylight; the link back names its boat; the fix in 27 |
+| 1.4 (29) | 2026-12-28 (Apple 1.4.0 build 29, from `91986ce9`) | Since build 28: a pin's travel times come from the travel time service; the pin stands on the spot tapped |
+| 1.4 (30) | 2026-12-29 (Apple 1.4.0 build 30, from `75231e61`) | Since build 29: the trip forms ask how, then where, with minutes only under `Custom time` |
+| 1.4 (32) | 2026-12-30 (Apple 1.4.0 build 32 and Android `versionCode` 32, from `a238f2b3`) | Since build 30: `Can't make` with the soonest arrival; `Too far to walk`; the scanned city and a camera with perspective on the 3D map. The first 1.4 build on Android. Not run on a real phone before it went out |
 
 Every TestFlight build ships three products: WhenBoat for iOS (with the
 watch app), WhenBoat for macOS, and Woodstock for iOS.
