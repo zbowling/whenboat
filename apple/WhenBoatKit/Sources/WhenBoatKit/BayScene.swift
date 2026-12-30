@@ -150,6 +150,15 @@ public struct BayScene: Sendable {
     public mutating func use(_ pack: BayPack, ground: BayGround? = nil) {
         self.pack = pack
         camera.land = ground
+        // A place gone to before there was any height.
+        if !atHome {
+            camera.target = camera.standing(camera.target)
+            camera.rise()
+        }
+        if var m = move {
+            (m.from.target, m.to.target) = (camera.standing(m.from.target), camera.standing(m.to.target))
+            move = m
+        }
         settle()
         berths = [:]
         // Ways worked out without the docks would turn a boat around at its berth.
@@ -438,7 +447,7 @@ public struct BayScene: Sendable {
         camera.target = BayPoint(
             m.from.target.x + (m.to.target.x - m.from.target.x) * done, m.from.target.y + (m.to.target.y - m.from.target.y) * done,
             m.from.target.z + (m.to.target.z - m.from.target.z) * done)
-        guard !m.free else { return }
+        guard !m.free else { return camera.rise() }
         camera.zoom = zoom
         camera.turn = m.from.turn + (m.to.turn - m.from.turn).remainder(dividingBy: 2 * .pi) * t
         camera.tilt = m.from.tilt + (m.to.tilt - m.from.tilt) * t
@@ -451,6 +460,7 @@ public struct BayScene: Sendable {
         guard let m = move else { return }
         if m.free {
             camera.target = m.to.target
+            camera.rise()
             move = nil
         } else {
             land(m.to)

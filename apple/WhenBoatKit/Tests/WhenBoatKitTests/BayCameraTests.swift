@@ -117,6 +117,35 @@ import Testing
         #expect(c.near > 0 && c.near < c.away && c.far > c.away)
     }
 
+    @Test func aRayThatHardlyGoesDownMeetsTheFirstHill() throws {
+        let land = BayGround(BayMesh(name: "bay", vertices: [0.005, 0.02, -0.005, 0, 1, 0, 0, 0, 0], indices: []))
+        let far = try #require(land.hit(from: BayPoint(0.005, 0.01, 0.02), way: BayPoint(0, -0.0001, -1)))
+        #expect(close(far, 0.02, 1e-4))
+    }
+
+    @Test func theGroundStaysUnderTheFingerWhereTheZoomEnds() {
+        var c = camera()
+        (c.land, c.zoom, c.tilt) = (Self.hill, BayCamera.maxZoom, 0.6)
+        c.look(at: c.standing(BayPoint(0.12, 0, 0.215)))
+        for _ in 0..<8 {
+            let held = c.ground(x: 200, y: 300)
+            c.pan(dx: 30, dy: 40, x: 230, y: 340)
+            let now = c.project(held)
+            #expect(close(now.x, 230, 0.01) && close(now.y, 340, 0.01))
+        }
+    }
+
+    @Test func aPlaceGoneToBeforeTheLandLoadsStaysInTheMiddle() {
+        for time in [nil, 0.0] {
+            var s = BayScene()
+            s.resize { ($0.width, $0.height) = (390, 700) }
+            s.focus(on: BayPoint(0.11, 0, 0.21), at: time)
+            s.use(BayTests.pack, ground: Self.hill)
+            if time != nil { s.tick(10) }
+            #expect(close(s.camera.target, s.camera.standing(BayPoint(0.11, 0, 0.21))) && s.camera.target.y > 0.005)
+        }
+    }
+
     @Test func theGroundIsTheLowestPointUnderWhatIsBuilt() {
         let vertices = [(0.004, 0.002), (0.005, 0.009), (0.006, -0.01)].flatMap { x, y -> [Float] in
             [Float(x), Float(y), 0.005, 0, 1, 0, 0, 0, 0]

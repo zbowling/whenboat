@@ -7,6 +7,8 @@ public final class BayGround: Sendable {
     private static let highest = 0.04
     private static let square = 0.01
     private static let steps = 64
+    /// As far as this many short steps go, there is no more land.
+    private static let most = 800
 
     private struct Square: Hashable {
         var i: Int
@@ -44,11 +46,14 @@ public final class BayGround: Sendable {
         let above = { (t: Double) in from.y + way.y * t > self.height(x: from.x + way.x * t, z: from.z + way.z * t) }
         let first = max(0, (Self.highest - from.y) / way.y)
         let last = -from.y / way.y
-        let step = (last - first) / Double(Self.steps)
-        var end = first
-        while end < last, above(end) { end += step }
-        end = min(end, last)
-        var start = max(first, end - step)
+        // A ray that hardly goes down could step over a hill.
+        let step = min((last - first) / Double(Self.steps), Self.square / 2 / hypot(way.x, way.z))
+        var (start, end, steps) = (first, first, 0)
+        while end < last, above(end) {
+            steps += 1
+            start = end
+            end = steps < Self.most ? min(end + step, last) : last
+        }
         for _ in 0..<24 {
             let middle = (start + end) / 2
             if above(middle) { start = middle } else { end = middle }

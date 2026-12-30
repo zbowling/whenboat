@@ -3,10 +3,13 @@ package dev.whenboat.app
 import dev.whenboat.app.ui.bay.BayCamera
 import dev.whenboat.app.ui.bay.BayGround
 import dev.whenboat.app.ui.bay.BayMesh
+import dev.whenboat.app.ui.bay.BayPack
 import dev.whenboat.app.ui.bay.BayPoint
+import dev.whenboat.app.ui.bay.BayScene
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.File
 import kotlin.math.cos
 import kotlin.math.hypot
 import kotlin.math.max
@@ -154,5 +157,37 @@ class BayCameraTest {
         assertEquals(0.002, ground.height(0.005, 0.005), 1e-8)
         assertEquals(0.001, ground.height(0.01, 0.005), 1e-8)
         assertEquals(0.0, ground.height(0.3, 0.3), 0.0)
+    }
+
+    @Test
+    fun aRayThatHardlyGoesDownMeetsTheFirstHill() {
+        val far = land(listOf(listOf(0.005, 0.02, -0.005))).hit(BayPoint(0.005, 0.01, 0.02), BayPoint(0.0, -0.0001, -1.0))
+        assertEquals(0.02, far!!, 1e-4)
+    }
+
+    @Test
+    fun theGroundStaysUnderTheFingerWhereTheZoomEnds() {
+        var c = camera().copy(land = hill, zoom = BayCamera.MAX_ZOOM, tilt = 0.6)
+        c = c.lookAt(c.standing(BayPoint(0.12, 0.0, 0.215)))
+        repeat(8) {
+            val held = c.ground(200.0, 300.0)
+            c = c.pan(30.0, 40.0, 230.0, 340.0)
+            assertEquals(230.0, c.project(held).x, 0.01)
+            assertEquals(340.0, c.project(held).y, 0.01)
+        }
+    }
+
+    @Test
+    fun aPlaceGoneToBeforeTheLandLoadsStaysInTheMiddle() {
+        val place = BayPoint(0.11, 0.0, 0.21)
+        for (time in listOf(null, 0.0)) {
+            val s = BayScene()
+            s.resize { it.copy(width = 390.0, height = 700.0) }
+            s.focusOn(place, time)
+            s.use(BayPack.read(File("src/phone/assets/bay/bay.json").readText())!!, hill)
+            if (time != null) s.tick(10.0)
+            near(s.camera.standing(place), s.camera.target, 1e-9)
+            assertTrue(s.camera.target.y > 0.005)
+        }
     }
 }

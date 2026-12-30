@@ -205,9 +205,10 @@ public struct BayCamera: Sendable, Equatable {
     /// Makes the ground in the middle of the view the target. The camera stays where it is.
     private mutating func settle() {
         if land != nil, abs(ground(under: target) - target.y) > 1e-9, let far = land?.hit(from: eye, way: back * -1) {
-            let place = eye + back * -far
+            let eye = eye
             zoom = min(Self.maxZoom, max(Self.minZoom, top / (Self.half * max(far, 1e-9))))
-            look(at: place)
+            // Where the zoom ends, the target isn't quite on the ground: the camera would move under the finger.
+            look(at: eye + back * -(top / (Self.half * zoom)))
         }
         rise()
     }

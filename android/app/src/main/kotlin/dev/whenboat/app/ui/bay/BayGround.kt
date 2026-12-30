@@ -3,6 +3,7 @@
 package dev.whenboat.app.ui.bay
 
 import kotlin.math.floor
+import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.min
 
@@ -50,11 +51,15 @@ internal class BayGround(
         fun above(t: Double) = from.y + way.y * t > height(from.x + way.x * t, from.z + way.z * t)
         val first = max(0.0, (HIGHEST - from.y) / way.y)
         val last = -from.y / way.y
-        val step = (last - first) / STEPS
+        // A ray that hardly goes down could step over a hill.
+        val step = min((last - first) / STEPS, SQUARE / 2 / hypot(way.x, way.z))
+        var start = first
         var end = first
-        while (end < last && above(end)) end += step
-        end = min(end, last)
-        var start = max(first, end - step)
+        var steps = 0
+        while (end < last && above(end)) {
+            start = end
+            end = if (++steps < MOST) min(end + step, last) else last
+        }
         repeat(24) {
             val middle = (start + end) / 2
             if (above(middle)) start = middle else end = middle
@@ -67,6 +72,9 @@ internal class BayGround(
         const val HIGHEST = 0.04
         const val SQUARE = 0.01
         const val STEPS = 64
+
+        /** As far as this many short steps go, there is no more land. */
+        const val MOST = 800
 
         fun key(
             i: Int,
