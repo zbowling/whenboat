@@ -49,16 +49,19 @@ public final class ExactTimes {
     @ObservationIgnored private var deletions = 0
     @ObservationIgnored private var store: TripFileStore<ExactState>?
     @ObservationIgnored private var now: @MainActor () -> Date = { .distantPast }
-    @ObservationIgnored private var ask: @MainActor (RouteQuestion) async -> PlaceRoutes? = { _ in nil }
+    @ObservationIgnored private var ask: Ask = { _, _ in nil }
     /// The answer on screen may change.
     @ObservationIgnored var onChange: (() -> Void)?
+
+    /// Asks the router. The check says, when the question's turn comes, whether it may still be sent.
+    public typealias Ask = @MainActor (RouteQuestion, @escaping @MainActor () -> Bool) async -> PlaceRoutes?
 
     init() {}
 
     /// Reads the file. Until this runs nothing is offered, asked or used.
     public func start(
         store: TripFileStore<ExactState>, now: @escaping @MainActor () -> Date,
-        ask: @escaping @MainActor (RouteQuestion) async -> PlaceRoutes?
+        ask: @escaping Ask
     ) {
         self.store = store
         self.now = now
@@ -103,7 +106,7 @@ public final class ExactTimes {
 
     /// The answers in use for `terminal`.
     private func usable(_ terminal: String) -> [ExactAnswer] {
-        allowed && on == true ? answers.filter { $0.terminal == terminal } : []
+        allowed && on == true ? answers.filter { $0.terminal == terminal && isCurrent($0) } : []
     }
 
     /// Whether any answer could still narrow an estimate; without one, a hold an answer narrowed is released.
@@ -125,6 +128,10 @@ public final class ExactTimes {
     /// Nothing waits for it.
     /// Flow: docs/flows/time-to-terminal.md#ask-for-a-more-exact-time
     func consider(table: TravelTable, terminal: String, fix: HereFix, near: Bool, banded: Bool) {
+        if answers.contains(where: { !isCurrent($0) }) {
+            answers = current(answers)
+            save()
+        }
         guard allowed, store != nil, on != false,
             Engine.asksHere(
                 table: table, terminal: terminal, fix: fix, near: near, banded: banded, answered: usable(terminal).map(\.point))
@@ -139,9 +146,10 @@ public final class ExactTimes {
         let deletions = deletions
         Task {
             let sent = RouteQuestion(latE6: question.point.latE6, lonE6: question.point.lonE6, terminal: terminal, leg: .to)
-            let routes = await ask(sent)
-            // Turned off or forgotten meanwhile: dropped.
-            guard deletions == self.deletions else { return }
+            // Turned off or forgotten meanwhile: not sent, or its answer is dropped.
+            let still: @MainActor () -> Bool = { [weak self] in self?.deletions == deletions }
+            let routes = await ask(sent, still)
+            guard still() else { return }
             if asking == question { asking = nil }
             if let routes { keep(question, routes) }
         }
@@ -156,8 +164,12 @@ public final class ExactTimes {
     }
 
     private func current(_ all: [ExactAnswer]) -> [ExactAnswer] {
+        all.filter(isCurrent).suffix(Self.most)
+    }
+
+    private func isCurrent(_ answer: ExactAnswer) -> Bool {
         let now = now()
-        return all.filter { $0.at <= now && now.timeIntervalSince($0.at) < Self.keptFor }.suffix(Self.most)
+        return answer.at <= now && now.timeIntervalSince(answer.at) < Self.keptFor
     }
 
     private func save() {

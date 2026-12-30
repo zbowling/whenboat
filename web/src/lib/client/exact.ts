@@ -40,6 +40,9 @@ function readKept(x: unknown): KeptAnswer | null {
 
 const counts = (a: KeptAnswer, now: number) => a.at <= now && now - a.at < KEPT.days * 86_400_000;
 
+/** Whether any is too old to use: load them again, which also deletes it from storage. */
+export const expired = (kept: readonly KeptAnswer[], now: number): boolean => kept.some((a) => !counts(a, now));
+
 export function loadAnswers(kv: KV, now: number): KeptAnswer[] {
   const raw = readJSON(kv, WAYS_KEY);
   if (!Array.isArray(raw)) return [];

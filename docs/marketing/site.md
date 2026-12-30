@@ -664,7 +664,7 @@ boats today` after the last weekday boat, instead of a `Leave here in`
   words (`site/i18n/strings/en.ts`) say, in "Private by design", `Your location is yours.` / `Location is
 optional. Turn it on and WhenBoat finds your closest terminal and works
 out when you need to leave, while it's open and during a trip you start
-with On my way. It keeps no coordinates, and sends your location nowhere
+with On my way. It keeps no coordinates and sends your location nowhere,
 unless you turn on More exact times.`, with the third item `Your settings stay on your device.` /
   `Your terminals, pace, the trips it remembers and your alerts are never
 uploaded.` ([pitch.md](pitch.md#c-when-the-commute-model-ships) C5) and
@@ -672,7 +672,7 @@ uploaded.` ([pitch.md](pitch.md#c-when-the-commute-model-ships) C5) and
   "What does WhenBoat know about me?", `Almost nothing. There's no
 account. Location is optional: WhenBoat uses it on your device while
 it's open and during a trip you start with On my way. Your location
-stays on your device, and WhenBoat keeps no coordinates. The trips it
+stays on your device unless you turn on More exact times. The trips it
 remembers and your alerts stay on your device too.` Both follow the
   Settings footer in [travel-time.md](../domain/travel-time.md)
   ([pitch.md](pitch.md#b-when-the-location-estimate-ships) B1 and B2).

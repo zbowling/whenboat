@@ -200,6 +200,7 @@ import {
 import { createEnds, endTime } from "./ends-ui";
 import {
   EXACT_KEY,
+  expired,
   forgetAnswers,
   type KeptAnswer,
   keepAnswer,
@@ -433,12 +434,16 @@ export function boot() {
   const here = new HereSession({
     exact: {
       on: () => exact === true,
-      answers: () => answers,
+      answers: () => {
+        if (expired(answers, Date.now())) answers = loadAnswers(kv, Date.now());
+        return answers;
+      },
       ask: (q) => {
         const { terminal, point } = q;
         const asked = deletions;
-        void router.ask({ latE6: point[0], lonE6: point[1], terminal, leg: "to" }).then((routes) => {
-          if (!routes || asked !== deletions || exact !== true || !prefs.useLocation) return;
+        const still = () => asked === deletions && exact === true && prefs.useLocation;
+        void router.ask({ latE6: point[0], lonE6: point[1], terminal, leg: "to" }, still).then((routes) => {
+          if (!routes || !still()) return;
           answers = keepAnswer(kv, answers, q, routes, Date.now());
           render();
         });

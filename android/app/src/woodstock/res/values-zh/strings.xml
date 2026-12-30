@@ -17,7 +17,7 @@
     <string name="not_affiliated">与 San Francisco Bay Ferry 无关。</string>
     <string name="here_mode">前往方式</string>
     <string name="here_location_off">Woodstock 的定位已关闭</string>
-    <string name="here_footer">Woodstock 只在应用打开时在此设备上使用你的位置，估算你到码头需要多久。Woodstock 绝不保存你的位置，只有在你开启“更准确的时间”时才会发送。交通时间来自 OpenStreetMap 数据。</string>
+    <string name="here_footer">Woodstock 只在应用打开时在此设备上使用你的位置，估算你到码头需要多久。Woodstock 不会保存或发送你的位置，除非你开启“更准确的时间”。交通时间来自 OpenStreetMap 数据。</string>
     <string name="trip_ask_headline">你在哪一边？</string>
     <string name="trip_ask_reason">Woodstock 能判断你离哪个码头更近，以及你该何时出发。</string>
     <string name="trip_ask_pick">我自己选</string>
@@ -33,7 +33,7 @@
     <string name="trip_buffer_spoken">提前到达码头</string>
     <string name="trip_buffer_footer">在码头多预留几分钟，以防排队人多。</string>
     <string name="trip_time_to_terminal">到码头的时间</string>
-    <string name="trip_privacy_footer">Woodstock 在应用打开时在此设备上使用你的位置，判断你离哪个码头更近并算出你该何时出发。为了猜测你的下一次行程，它会记住你往返哪些码头、大约什么时间、你离哪个码头最近，以及大约相距几分钟。它不保留任何坐标，而且除非你开启“更准确的时间”，否则不会把你的位置发送到任何地方。它选出的行程会显示在你的小组件上。</string>
+    <string name="trip_privacy_footer">Woodstock 在应用打开时在此设备上使用你的位置，判断你离哪个码头更近并算出你该何时出发。为了猜测你的下一次行程，它会记住你往返哪些码头、大约什么时间、你离哪个码头最近，以及大约相距几分钟。它不保留任何坐标，也不会把你的位置发送到任何地方，除非你开启“更准确的时间”。它选出的行程会显示在你的小组件上。</string>
     <string name="trip_memory">Woodstock 记住的行程</string>
     <string name="trip_memory_footer">在此设备上保留 8 周。不包含在你的备份中。绝不发送给 WhenBoat 或任何人。Woodstock 从中选出的下一次行程会显示在你的小组件上。</string>
     <string name="trip_guess">Woodstock 的猜测</string>

@@ -56,9 +56,13 @@ class PlaceRouter(
 
     /**
      * The answer, or null: not now, or never. The same question while one is out is one request.
+     * [still] is read when its turn comes: a question the rider no longer allows isn't sent.
      * Flow: docs/flows/arrive-by.md#ask-the-router
      */
-    suspend fun ask(question: RouteQuestion): PlaceRoutes? {
+    suspend fun ask(
+        question: RouteQuestion,
+        still: () -> Boolean = { true },
+    ): PlaceRoutes? {
         val q =
             TravelQuestion(
                 question.terminal,
@@ -70,16 +74,19 @@ class PlaceRouter(
                 asking[q] ?: if (q in refused || elapsed() < quietUntil) {
                     null
                 } else {
-                    scope.async { turn.withLock { send(q) } }.also { asking[q] = it }
+                    scope.async { turn.withLock { send(q, still) } }.also { asking[q] = it }
                 }
             }
         return answer?.await()
     }
 
-    private suspend fun send(q: TravelQuestion): PlaceRoutes? {
+    private suspend fun send(
+        q: TravelQuestion,
+        still: () -> Boolean,
+    ): PlaceRoutes? {
         // The question before this one may have been told to wait.
-        val quiet = lock.withLock { (elapsed() < quietUntil).also { if (it) asking -= q } }
-        if (quiet) return null
+        val drop = lock.withLock { (elapsed() < quietUntil || !still()).also { if (it) asking -= q } }
+        if (drop) return null
         val reply = api.travel("/v1/regions/$region/travel", StoreJson.encodeToString(TravelQuestion.serializer(), q))
         val routes = (reply as? TravelReply.Ok)?.let { PlaceRoutes.read(it.body) }
         lock.withLock {

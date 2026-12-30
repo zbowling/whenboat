@@ -138,10 +138,10 @@ class HereController(
         }
     }
 
-    /** One question outlives the screen that asked it; [ExactTimes.ask] drops an answer that comes too late. */
+    /** One question outlives the screen that asked it; [ExactTimes.ask] drops what the rider takes back meanwhile. */
     private fun ask(q: HereQuestion) {
         val question = RouteQuestion(q.point.latE6.toInt(), q.point.lonE6.toInt(), q.terminal, PlaceLeg.To)
-        g.scope.launch { g.exact.ask(q) { g.router.ask(question) } }
+        g.scope.launch { g.exact.ask(q) { still -> g.router.ask(question, still) } }
     }
 
     /**

@@ -75,6 +75,16 @@ import Testing
         #expect(await server.asked.count == 1)
     }
 
+    @Test func neverSendsAQuestionTheRiderTakesBackWhileItWaitsItsTurn() async {
+        let server = Server(.routes(routes)), router = router(server)
+        async let a = router.ask(home)
+        async let b = router.ask(back, still: { false })
+        let both = await [a, b]
+        #expect(both == [routes, nil])
+        #expect(await server.asked == [home.body])
+        #expect(await router.ask(back) == routes)
+    }
+
     @Test(arguments: [(60, 60), (7200, 7200), (9_999_999, 86_400), (nil, 60)] as [(Int?, Int)])
     func waitsAsLongAsTheServiceWants(asked: Int?, waits: Int) async {
         let clock = Clock(), server = Server(.later(seconds: asked)), router = router(server, clock)

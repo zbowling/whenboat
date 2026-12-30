@@ -55,7 +55,7 @@ class ExactTimes(
     val state: StateFlow<ExactState?> = value.asStateFlow()
 
     /** Goes up whenever the kept answers are deleted, so one still on its way then is dropped. */
-    private var deletions = 0
+    @Volatile private var deletions = 0
 
     suspend fun load(): ExactState = lock.withLock { loaded() }
 
@@ -64,17 +64,19 @@ class ExactTimes(
 
     /**
      * Asks and keeps the answer, unless it was turned off or the answers were deleted meanwhile.
-     * It replaces the one for the same point, then the oldest.
+     * It replaces the one for the same point, then the oldest. [router] is handed the same check,
+     * for a question that has to wait its turn.
      */
     suspend fun ask(
         q: HereQuestion,
-        router: suspend () -> PlaceRoutes?,
+        router: suspend (still: () -> Boolean) -> PlaceRoutes?,
     ) {
         val asked = lock.withLock { deletions }
-        val routes = router() ?: return
+        val still = { asked == deletions && value.value?.on == true }
+        val routes = router(still) ?: return
         change { s ->
             val others = s.answers.filterNot { it.terminal == q.terminal && it.point == q.point }
-            if (s.on == true && asked == deletions) {
+            if (still()) {
                 s.copy(answers = (others + KeptAnswer(q.terminal, q.point, routes, now())).current())
             } else {
                 s
@@ -102,7 +104,16 @@ class ExactTimes(
         }
     }
 
-    private suspend fun loaded(): ExactState = value.value ?: withContext(Dispatchers.IO) { read() }.also { value.value = it }
+    /** From memory once read; an answer that got too old meanwhile goes from there and from the file. */
+    private suspend fun loaded(): ExactState {
+        val known = value.value ?: return withContext(Dispatchers.IO) { read() }.also { value.value = it }
+        val current = known.copy(answers = known.answers.current())
+        if (current != known) {
+            value.value = current
+            withContext(Dispatchers.IO) { write(current) }
+        }
+        return current
+    }
 
     private fun List<KeptAnswer>.current(): List<KeptAnswer> {
         val t = now()

@@ -100,6 +100,19 @@ class ExactTimesTest {
         }
 
     @Test
+    fun theRouterIsToldWhenTheRiderTurnsItOff() =
+        runTest {
+            val s = store()
+            s.choose(true)
+            s.ask(question(0)) { still ->
+                assertTrue(still())
+                s.choose(false)
+                assertFalse(still())
+                null
+            }
+        }
+
+    @Test
     fun keepsFortyAndDropsThemAfterThirtyDays() =
         runTest {
             val s = store()
@@ -107,6 +120,7 @@ class ExactTimesTest {
             repeat(ExactTimes.MOST + 1) { s.ask(question(it)) { routes } }
             assertEquals((1..ExactTimes.MOST).map { question(it).point }, s.load().answers.map { it.point })
             now += ExactTimes.KEPT_FOR
+            assertEquals(ExactState(on = true), s.load())
             assertEquals(ExactState(on = true), store().load())
             assertFalse("latE6" in file.readText(), "gone from the file too")
         }

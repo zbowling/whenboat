@@ -26,7 +26,7 @@ extension AppModel {
         c.setEnabled(settings.useLocation && tripDevice.setup.askedAt != nil)
         // Before `onChange`: this may already report one.
         if c.available, !config.demo {
-            c.exact.start(store: TripFiles.exactTimes(), now: { config.clock.now() }, ask: { [weak self] in await self?.ask($0) })
+            c.exact.start(store: TripFiles.exactTimes(), now: { config.clock.now() }, ask: { [weak self] in await self?.ask($0, still: $1) })
         }
         allowExactTimes(c)
         c.onChange = { [weak self] in

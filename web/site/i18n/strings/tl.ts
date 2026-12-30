@@ -119,7 +119,7 @@ const tl: Strings = {
       { b: "Walang account.", rest: "Walang kailangang i-sign up." },
       {
         b: "Sa iyo ang lokasyon mo.",
-        rest: "Opsyonal ang lokasyon. I-on ito at hahanapin ng WhenBoat ang pinakamalapit mong terminal at kukuwentahin kung kailan ka dapat umalis, habang nakabukas ito at habang may biyaheng sinimulan mo gamit ang Papunta na ako. Hindi ito nag-iimbak ng coordinates at hindi nito ipinapadala kahit saan ang lokasyon mo maliban kung i-on mo ang Mas eksaktong oras.",
+        rest: "Opsyonal ang lokasyon. I-on ito at hahanapin ng WhenBoat ang pinakamalapit mong terminal at kukuwentahin kung kailan ka dapat umalis, habang nakabukas ito at habang may biyaheng sinimulan mo gamit ang Papunta na ako. Hindi ito nag-iimbak ng coordinates at hindi nito ipinapadala kahit saan ang lokasyon mo, maliban kung i-on mo ang Mas eksaktong oras.",
       },
       {
         b: "Sa device mo lang ang mga setting mo.",
@@ -183,7 +183,7 @@ const tl: Strings = {
       },
       {
         q: "Ano ang alam ng WhenBoat tungkol sa akin?",
-        html: 'Halos wala. Walang account. Opsyonal ang lokasyon: ginagamit ito ng WhenBoat sa device mo habang nakabukas ito at habang may biyaheng sinimulan mo gamit ang Papunta na ako. Sa device mo lang ang lokasyon mo maliban kung i-on mo ang Mas eksaktong oras, at walang iniimbak na coordinates ang WhenBoat. Nasa device mo rin ang mga biyaheng naaalala nito at ang mga alerto mo. Gaya ng kahit anong app o website, nakikita ng host namin (Cloudflare) ang IP address mo kapag dina-download ang iskedyul. Hindi nagpapadala ang WhenBoat ng usage data, kahit anonymous na bilang ng mga rutang ginagamit mo. <a href="/privacy" class="link" hreflang="en">Privacy policy (Ingles)</a>.',
+        html: 'Halos wala. Walang account. Opsyonal ang lokasyon: ginagamit ito ng WhenBoat sa device mo habang nakabukas ito at habang may biyaheng sinimulan mo gamit ang Papunta na ako. Sa device mo lang ang lokasyon mo maliban kung i-on mo ang Mas eksaktong oras. Nasa device mo rin ang mga biyaheng naaalala nito at ang mga alerto mo. Gaya ng kahit anong app o website, nakikita ng host namin (Cloudflare) ang IP address mo kapag dina-download ang iskedyul. Hindi nagpapadala ang WhenBoat ng usage data, kahit anonymous na bilang ng mga rutang ginagamit mo. <a href="/privacy" class="link" hreflang="en">Privacy policy (Ingles)</a>.',
       },
       {
         q: "May Android app ba? Magagamit ko ba ito sa web?",
