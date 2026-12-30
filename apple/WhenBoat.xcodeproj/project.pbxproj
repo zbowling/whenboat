@@ -336,6 +336,7 @@
 		DEE438F140FC3696856190E0 /* LeaveTimeline.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1DFD4370DE2DBE3C2104C96B /* LeaveTimeline.swift */; };
 		DF81626A39ADF7A24C4125F0 /* Entities.swift in Sources */ = {isa = PBXBuildFile; fileRef = E9B3B218678E1FBB718A69D4 /* Entities.swift */; };
 		DFF3C98D3160B9F2D66B00DD /* WoodstockWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A363E1005D00D15BB024D68 /* WoodstockWidget.swift */; };
+		E0CA6910DC5F4027DE1C887A /* AddressField.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2C671B736EF207DB02B006C6 /* AddressField.swift */; };
 		E1C420EA45412556099893D1 /* FirebaseCrashlytics in Frameworks */ = {isa = PBXBuildFile; productRef = C6116F762CCD1B23DE55AA0A /* FirebaseCrashlytics */; };
 		E1E9AA3B821E71A8DF07483F /* LiveBoatsMap.swift in Sources */ = {isa = PBXBuildFile; fileRef = 96E50FCA35F380CC3BAECE8E /* LiveBoatsMap.swift */; };
 		E2635686B4971993FD8097FD /* Bay in Resources */ = {isa = PBXBuildFile; fileRef = 5E4332BFE651CF3E93EBFF88 /* Bay */; };
@@ -362,6 +363,7 @@
 		F027FE592394225F6C578568 /* AppModel+Support.swift in Sources */ = {isa = PBXBuildFile; fileRef = 14484CB6FE11436A2DDA4933 /* AppModel+Support.swift */; };
 		F0B44907A6CFCC014215B0B9 /* EndsRoute.swift in Sources */ = {isa = PBXBuildFile; fileRef = E0A797BB0FD478239B2A3EF1 /* EndsRoute.swift */; };
 		F124FE3186D46D3E54D5E2EE /* WidgetParts.swift in Sources */ = {isa = PBXBuildFile; fileRef = 201D1D45685EBBFBDFD0C267 /* WidgetParts.swift */; };
+		F1CACCA720B2691C66944358 /* AddressField.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2C671B736EF207DB02B006C6 /* AddressField.swift */; };
 		F2EF310D6E2938CE8B7A7CA2 /* Diagnostics.swift in Sources */ = {isa = PBXBuildFile; fileRef = C57D542EDED2A14B7B42461A /* Diagnostics.swift */; };
 		F4D42D60E5F99CC8C3F6790B /* LiveActivityAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 230291302F27FA2E1045BE30 /* LiveActivityAttributes.swift */; };
 		F613366B4815CBD28953444D /* BoatOnWater.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0D9CDFEE512AE8689730761D /* BoatOnWater.swift */; };
@@ -539,6 +541,7 @@
 		2B514E870BAC8ADF29AF2364 /* sfbay-travel.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = "sfbay-travel.json"; sourceTree = "<group>"; };
 		2B8814AD69DB237C5846EA67 /* AppModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppModel.swift; sourceTree = "<group>"; };
 		2B9F47B055986977B870252E /* RemotePush.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RemotePush.swift; sourceTree = "<group>"; };
+		2C671B736EF207DB02B006C6 /* AddressField.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AddressField.swift; sourceTree = "<group>"; };
 		2D0920A077632FDD1A1432FC /* ReminderScheduler.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReminderScheduler.swift; sourceTree = "<group>"; };
 		2D1FF83EA0B00749C38CA68B /* WoodstockWidgets.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = WoodstockWidgets.entitlements; sourceTree = "<group>"; };
 		2D9AFDF085F5420A89CF3AFE /* WindowVisibility.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WindowVisibility.swift; sourceTree = "<group>"; };
@@ -1037,6 +1040,7 @@
 		9C9C04F5F989CE069F24DA6F /* Views */ = {
 			isa = PBXGroup;
 			children = (
+				2C671B736EF207DB02B006C6 /* AddressField.swift */,
 				DABA131E3868AB2FFDC5A34B /* AuthorSection.swift */,
 				8EFF7B592204DDD225D971B7 /* BayCanvas.swift */,
 				214C55AC0C4D2FD9F6F19A2C /* BayRenderer.swift */,
@@ -1735,6 +1739,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				E0CA6910DC5F4027DE1C887A /* AddressField.swift in Sources */,
 				8AB9F21DECB22D2128505357 /* AgeCheck.swift in Sources */,
 				213C3453268202EFC1CB3F7C /* AppConfig.swift in Sources */,
 				C52BB00ADFC286BB8F44049B /* AppModel+Background.swift in Sources */,
@@ -1899,6 +1904,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				F1CACCA720B2691C66944358 /* AddressField.swift in Sources */,
 				BCF4086193B92716EE51B561 /* AgeCheck.swift in Sources */,
 				07CE5A786B23090C06EC8435 /* AppConfig.swift in Sources */,
 				B1C26F109EB15B65BA5A58FA /* AppModel+Background.swift in Sources */,

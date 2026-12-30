@@ -72,7 +72,7 @@ struct AddressField: View {
                 .submitLabel(.search)
                 .autocorrectionDisabled()
                 #if os(iOS)
-                .textInputAutocapitalization(.words)
+            .textInputAutocapitalization(.words)
                 #endif
                 .onSubmit { if let first = places.first { take(first) } }
                 .onChange(of: text) { _, new in

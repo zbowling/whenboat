@@ -220,7 +220,8 @@ extension AppModel {
             FoundPlace(kind: .place, name: "Pier 39", detail: "San Francisco", latE6: 37_808_700, lonE6: -122_409_800),
         ]
         return .found(
-            all.filter { $0.name.localizedCaseInsensitiveContains(text) }, attribution: "© OpenStreetMap contributors, Overture Maps Foundation")
+            all.filter { $0.name.localizedCaseInsensitiveContains(text) },
+            attribution: "© OpenStreetMap contributors, Overture Maps Foundation")
     }
 
     /// Better minutes for the places on screen: the screen draws again when they come.

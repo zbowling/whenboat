@@ -469,7 +469,8 @@ private struct PinRow: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("ends-offline")
             } else if !places.isFull {
-                EndChoiceRow(title: L10n.tr(model.lang, model.findsPlaces ? "ends.findPlace" : "ends.dropPin"), symbol: "mappin.and.ellipse", selected: false, action: action)
+                let title = L10n.tr(model.lang, model.findsPlaces ? "ends.findPlace" : "ends.dropPin")
+                EndChoiceRow(title: title, symbol: "mappin.and.ellipse", selected: false, action: action)
                     .accessibilityIdentifier("ends-drop-pin")
             }
         }
