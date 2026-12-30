@@ -1960,8 +1960,15 @@ started with On my way on an iPhone, whose claim the Live Activity shows
   walk to the gate` are gone; the permission, in-memory and one-shot rules
   below are unchanged. The purpose string is now `WhenBoat uses your
   location on this device to find your closest terminal and work out when
-  you need to leave. Your location never leaves this device.` (Woodstock:
+  you need to leave. Your location stays on this device unless you turn on
+  More exact times.` (Woodstock:
   `…to tell which dock you're closer to and when you need to leave…`).
+- **`More exact times`** ([travel-time.md](../domain/travel-time.md#more-exact-times)):
+  `ExactTimes` in `WhenBoatKit` keeps the choice and the answers
+  (`exact-times.json`, outside backups) and asks through the pins' router
+  client. `ExactAsk` shows the question under the answer; `ExactSwitch` is the
+  switch under `Use my location`. Not on the Mac, which never reads location.
+  Tests: `HereExactTests`.
 - **Before: opt-in, off by default.** Settings had one section, `From where you
   are`, after `Browsing other routes` (Woodstock: after `Your timing`),
   shared as `HereSettingsSection` (iOS only, so the Mac's Settings window
