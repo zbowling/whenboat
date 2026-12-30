@@ -534,6 +534,86 @@
       }
     },
     {
+      "id": "the-boat-they-may-be-on-is-there",
+      "note": "The same setting at 5:12, when the 4:35 has them there. Nobody is still on it, so no line says so.",
+      "scenario": "evening-12-min",
+      "now": "2026-12-07T17:12:00-08:00",
+      "arriveBy": {
+        "at": "2026-12-07T17:45:00-08:00",
+        "setAt": "2026-12-07T16:20:00-08:00",
+        "afterMinutes": 12
+      },
+      "expect": {
+        "by": {
+          "h12": {
+            "text": "Arrive by 5:45 PM",
+            "spoken": "Arrive by 5:45 PM"
+          },
+          "h24": {
+            "text": "Arrive by 17:45",
+            "spoken": "Arrive by 17:45"
+          }
+        },
+        "kind": "late",
+        "reason": "left",
+        "sailingId": "fx:2026-12-07:T1805:sf-ferry-building:alameda-seaplane",
+        "thereAt": "2026-12-07T18:42:00-08:00",
+        "there": {
+          "h12": {
+            "text": "There about 6:42 · 57 min late",
+            "spoken": "There about 6:42 PM, 57 minutes late"
+          },
+          "h24": {
+            "text": "There about 18:42 · 57 min late",
+            "spoken": "There about 18:42, 57 minutes late"
+          }
+        },
+        "next": {
+          "h12": {
+            "text": "Then the 7:00 ferry, there about 7:37",
+            "spoken": "Then the 7:00 PM ferry, there about 7:37 PM"
+          },
+          "h24": {
+            "text": "Then the 19:00 ferry, there about 19:37",
+            "spoken": "Then the 19:00 ferry, there about 19:37"
+          }
+        },
+        "problem": {
+          "row": {
+            "h12": {
+              "text": "Arrive by 5:45 PM",
+              "spoken": "Arrive by 5:45 PM"
+            },
+            "h24": {
+              "text": "Arrive by 17:45",
+              "spoken": "Arrive by 17:45"
+            }
+          },
+          "title": {
+            "h12": {
+              "text": "The last boat that gets there by 5:45 PM has left",
+              "spoken": "The last boat that gets there by 5:45 PM has left"
+            },
+            "h24": {
+              "text": "The last boat that gets there by 17:45 has left",
+              "spoken": "The last boat that gets there by 17:45 has left"
+            }
+          },
+          "aboard": null,
+          "soonest": {
+            "h12": {
+              "text": "Soonest is about 6:42, 57 min late",
+              "spoken": "Soonest is about 6:42 PM, 57 minutes late"
+            },
+            "h24": {
+              "text": "Soonest is about 18:42, 57 min late",
+              "spoken": "Soonest is about 18:42, 57 minutes late"
+            }
+          }
+        }
+      }
+    },
+    {
       "id": "a-delayed-boat-that-left-since",
       "note": "The 4:35 was still in port, 20 minutes late, when the rider set 5:45 at 4:48. It left at 4:55, so at 5:00 they may be on it.",
       "scenario": "evening-12-min",
