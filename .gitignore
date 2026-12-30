@@ -89,3 +89,6 @@ __pycache__/
 # Fetched by apple/scripts/filament.sh
 /apple/BayEngine/Filament.xcframework/
 apple/BayEngine/.build/
+
+# The near models that city.mjs packs for the API (docs/domain/content-packs.md)
+web/brand/bay/detail/

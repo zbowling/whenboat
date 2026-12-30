@@ -1,5 +1,6 @@
 package dev.whenboat.app
 
+import dev.whenboat.app.data.PackFile
 import dev.whenboat.app.ui.bay.BayCamera
 import dev.whenboat.app.ui.bay.BayCity
 import dev.whenboat.app.ui.bay.BayCity.Piece
@@ -45,9 +46,11 @@ class BayCityTest {
         zoom: Double,
         vararg have: Piece,
         most: Int = 1_000_000,
+        city: BayCity = this.city,
+        has: Set<PackFile> = emptySet(),
     ): Plan {
         val camera = BayCamera(target = BayPoint(0.01, 0.0, 0.01), turn = 0.0, tilt = 0.0, zoom = zoom, width = 700.0, height = 700.0)
-        return city.plan(BayCity.Look(camera), most, have::contains)
+        return city.plan(BayCity.Look(camera), most, have::contains, has::contains)
     }
 
     @Test
@@ -93,6 +96,63 @@ class BayCityTest {
         // Room for the tiles in place of the block, and not for the near one.
         assertEquals(listOf(bridge[0], west[0], west[1], west[2]), plan(40.0, most = 700).load)
         assertEquals(listOf(bridge[0], west[0]), plan(40.0, most = 600).load)
+    }
+
+    /** Near models, and a finer one still, of the tile whose near model is in the app. */
+    private val files = listOf(PackFile("aa", 1), PackFile("bb", 1))
+    private val near = Piece("west", 0, detail = 0)
+    private val close = Piece("west", 0, detail = 1)
+
+    /** `west`'s first tile has its near model in the app, and its second and `east`'s have theirs to download. */
+    private val wide =
+        city.copy(
+            blocks =
+                city.blocks.mapIndexed { n, block ->
+                    val more = listOf(BayCity.More(0, 0, 5.0, if (n == 0) 900 else 800))
+                    val finer = block.tiles.dropLast(1).map { it.copy(more = listOf(BayCity.More(1, 0, 1.0, 5000))) }
+                    block.copy(
+                        tiles = finer + block.tiles.last().copy(more = more),
+                        detail = if (n == 0) files else listOf(PackFile("cc", 1)),
+                    )
+                },
+        )
+
+    private fun wide(
+        zoom: Double,
+        vararg have: Piece,
+        most: Int = 1_000_000,
+        has: List<PackFile> = emptyList(),
+    ) = plan(zoom, have = have, most = most, city = wide, has = has.toSet())
+
+    @Test
+    fun theNearModelsTheAppLacksAreFetchedWhenTheViewIsClose() {
+        assertEquals(emptyList<PackFile>(), wide(2.2).fetch)
+        // The ones here are read, and only the block in view is asked for.
+        assertTrue(files[0] in wide(40.0).fetch)
+        assertEquals(listOf(bridge[0]) + west, wide(40.0).load)
+        val held = wide(40.0, has = files.take(1))
+        assertFalse(files[0] in held.fetch)
+        assertEquals(near, held.load.last())
+        // Triangles that a download would need are left for the ones here, and it isn't asked for without room.
+        assertEquals(emptyList<PackFile>(), wide(40.0, most = 1500).fetch)
+        assertEquals(west[3], wide(40.0, most = 1500).load.last())
+        assertEquals(files.take(1), wide(40.0, most = 1950).fetch)
+    }
+
+    @Test
+    fun eachFinerModelComesInOnceTheOneBeforeItIsTooCoarse() {
+        // Close enough for the near one, and then for the one after it.
+        val steps = listOf(10, 14, 20, 28, 40, 56, 80, 112, 160).map { wide(it.toDouble()).fetch }
+        assertTrue(files.take(1) in steps)
+        assertEquals(files.drop(1), steps.last())
+        // The finest that is on the device is read, and the one before it stays until it is here.
+        val load = wide(160.0, has = files).load
+        assertTrue(close in load && west[3] !in load)
+        assertTrue(west[3] in wide(160.0, *west.toTypedArray(), has = files).show)
+        assertTrue(close in wide(160.0, *west.toTypedArray(), close, has = files).show)
+        // A device with less room has the coarser one.
+        val less = wide(160.0, most = 3000, has = files).load
+        assertTrue(west[3] in less && close !in less)
     }
 
     @Test

@@ -1,6 +1,7 @@
 package dev.whenboat.app.ui.bay
 
 import android.content.Context
+import android.os.SystemClock
 import dev.whenboat.app.data.WhenBoatApi
 import dev.whenboat.app.data.asset
 import dev.whenboat.app.data.savingData
@@ -16,7 +17,14 @@ internal class BaySource(
     /** Outlives the screen, so leaving the tab doesn't end a download. */
     private val scope: CoroutineScope,
 ) {
-    private val store = BayStore({ context.asset("bay/$it") }, File(context.cacheDir, "bay"))
+    private val store by lazy {
+        val main = CoroutineScope(scope.coroutineContext + Dispatchers.Main)
+        val detail =
+            BayDetail(File(context.cacheDir, "bay-detail"), main, SystemClock::elapsedRealtime) {
+                if (context.savingData()) null else api.bytes(it)
+            }
+        BayStore({ context.asset("bay/$it") }, File(context.cacheDir, "bay"), detail)
+    }
 
     fun load(): BayModels? = store.load()
 

@@ -78,6 +78,52 @@ import Testing
         #expect(plan(look(zoom: 40), most: 600).load == [bridge[0], west[0]])
     }
 
+    /// `west`'s first tile has its near model in the app, and its second and `east`'s have theirs to download.
+    static let files = [PackFile(sha256: "aa", bytes: 1), PackFile(sha256: "bb", bytes: 1)]
+    static let wide: BayCity = {
+        var city = Self.city
+        // The first file has near models, and the second a finer one still, of the tile whose near model is in the app.
+        city.blocks[0].tiles[0].more = [.init(file: 1, part: 0, error: 1, triangles: 5000)]
+        city.blocks[0].tiles[1].more = [.init(file: 0, part: 0, error: 5, triangles: 900)]
+        city.blocks[0].detail = files
+        city.blocks[1].tiles[0].more = [.init(file: 0, part: 0, error: 5, triangles: 800)]
+        city.blocks[1].detail = [PackFile(sha256: "cc", bytes: 1)]
+        return city
+    }()
+
+    @Test func theNearModelsTheAppLacksAreFetchedWhenTheViewIsClose() {
+        let near = Piece(file: "west", part: 0, detail: 0)
+        let files = Self.files
+        func plan(_ zoom: Double, most: Int = 1_000_000, has: Set<PackFile> = [], ready: Set<Piece> = []) -> BayCity.Plan {
+            Self.wide.plan(look(zoom: zoom), most: most, ready: ready.contains, has: has.contains)
+        }
+        #expect(plan(2.2).fetch == [])
+        // The ones here are read, and only the block in view is asked for.
+        #expect(plan(40).fetch.contains(files[0]) && plan(40).load == [bridge[0], west[0], west[1], west[2], west[3]])
+        #expect(!plan(40, has: [files[0]]).fetch.contains(files[0]) && plan(40, has: [files[0]]).load.last == near)
+        // Triangles that a download would need are left for the ones here, and it isn't asked for without room.
+        #expect(plan(40, most: 1500).fetch == [] && plan(40, most: 1500).load.last == west[3])
+        #expect(plan(40, most: 1950).fetch == [files[0]])
+    }
+
+    @Test func eachFinerModelComesInOnceTheOneBeforeItIsTooCoarse() {
+        let (near, close) = (west[3], Piece(file: "west", part: 0, detail: 1))
+        let files = Self.files
+        func plan(_ zoom: Double, most: Int = 1_000_000, has: Set<PackFile>, ready: Set<Piece> = []) -> BayCity.Plan {
+            Self.wide.plan(look(zoom: zoom), most: most, ready: ready.contains, has: has.contains)
+        }
+        let (far, all) = (Set(west[0...2]), Set(files))
+        // Close enough for the near one, and then for the one after it.
+        let steps = [10.0, 14, 20, 28, 40, 56, 80, 112, 160].map { plan($0, has: []).fetch }
+        #expect(steps.contains([files[0]]) && steps.last == [files[1]])
+        // The finest that is on the device is read, and the one before it stays until it is here.
+        #expect(plan(160, has: all).load.contains(close) && !plan(160, has: all).load.contains(near))
+        #expect(plan(160, has: all, ready: far.union([near])).show.contains(near))
+        #expect(plan(160, has: all, ready: far.union([near, close])).show.contains(close))
+        // A device with less room has the coarser one.
+        #expect(plan(160, most: 3000, has: all).load.contains(near) && !plan(160, most: 3000, has: all).load.contains(close))
+    }
+
     @Test func theBridgeGrowsOnTheWayOut() {
         // A point is 3, 18 and 37 m wide.
         #expect(plan(look(zoom: 30)).load.first == bridge[0])

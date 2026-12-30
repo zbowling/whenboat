@@ -84,12 +84,15 @@ In `city`:
 |---|---|---|
 | `land` | array, required | The parts of the `land` file, in order. Each is a `layer`, or what the layer has `under` a block: that part is left out while the block is drawn |
 | `bridge` | array of numbers, required | How much of its size on the map the Bay Bridge has in each model of the file `bridge` |
-| `blocks` | array, required | Each has a `file`, how many `triangles` its own model has, and its `tiles` |
+| `blocks` | array, required | Each has a `file`, how many `triangles` its own model has, its `tiles`, and may have `detail`: the `sha256` and `bytes` of each file with [finer models](domain/content-packs.md#finer-models) that aren't in the pack. They are served like the pack's files, and have the same format |
 
 Each tile has its middle `at` (east and south, in the map's metres), how `tall`
 it is, the place of its model `far` in the block's file, and how many
 `triangles` that has. Tiles near a dock have a finer model `near` too. The first
-model in a file is the block's own.
+model in a file is the block's own. A tile may have `more`: models
+in the block's `detail`, each finer than the one before. Each has its `file` there
+and `part` in that file, both from 0, its `triangles`, and its `error`, how far it
+is from the real thing in meters. `near` has 5.
 
 Each dock has `at`, `lat`, `lon`, `way`, `half`, `length`, `sides` (one or both
 of `-1` and `1`), `end` and `reach`, and may have `rows`: how many boats deep

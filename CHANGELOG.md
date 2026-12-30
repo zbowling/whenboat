@@ -359,8 +359,12 @@ shipped alongside.
   away is small.
 - The 3D map in the iPhone, iPad, Mac and Android apps has the web's city from
   laser scans: real buildings, streets, trees and hills around the Bay, finest
-  beside the ferry docks, and the Bay Bridge at its real size close in. All of
-  it is in the app and works offline, which adds about 55 MB to the download.
+  beside the ferry docks, and the Bay Bridge at its real size close in. It is in
+  the app and works offline, which adds about 55 MB to the download.
+- In the iPhone, iPad, Mac and Android apps, the 3D map gets sharper as you come
+  closer, everywhere around the Bay: roofs, streets and trees download for the
+  part you look at and stay on the device for the next time. Not in Low Data
+  Mode or with Data Saver on.
 - The web's 3D map has perspective: you move in on a place as a camera would,
   with the horizon behind it. What is near is drawn sharp and what is far
   plain, so it runs faster, on a phone most of all. A drag glides on a little, and

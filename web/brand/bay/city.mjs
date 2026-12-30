@@ -2,9 +2,13 @@
 // Packs the laser-scanned tiles for the apps (docs/domain/content-packs.md):
 // one file for each block of tiles, which holds the block's model, its far
 // tiles, and the near ones around the ferry docks. Also writes the land the
-// apps draw under them, cut where a block stands in for it.
+// apps draw under them, cut where a block stands in for it. The near models of all
+// other tiles go in detail/, a file for each block and level, which the apps download as the
+// view comes close. That folder isn't committed: its files are named in city.json
+// by their hashes, and are the same each time they are packed with this Node.
 //
 //   node web/brand/bay/city.mjs     needs web's packages; make assets copies what it writes
+import { createHash } from "node:crypto";
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -15,12 +19,15 @@ import { toReal } from "../../src/lib/client/bay-bridge.ts";
 const here = dirname(fileURLToPath(import.meta.url));
 const tiles = join(here, "tiles");
 const out = join(here, "city");
+const detail = join(here, "detail");
 const json = (file) => JSON.parse(readFileSync(file, "utf8"));
 
 /** Real metres in one of the table's. */
 const METRES = 36000;
 /** What a place is rounded to, in real metres. Neighbors share the steps, so no crack opens between them. */
-const STEP = { block: 0.25, far: 0.1, near: 0.05, land: 0.1 };
+const STEP = { block: 0.25, far: 0.1, near: 0.05, land: 0.1, detail: 0.1 };
+/** How far a near model is from the real thing, in real metres. */
+const NEAR = 5;
 /** Near tiles are packed for this far around a dock, in real metres. */
 const DOCKSIDE = 500;
 /** Half a tile, in the table's metres. */
@@ -193,7 +200,7 @@ function pack({ at, normals, colors, indices }, [x, z], step) {
 }
 
 /** A file of packed meshes: how many, where each starts, and where the last ends. */
-function bundle(name, meshes) {
+function bundle(name, meshes, folder = out) {
   const head = Buffer.alloc(8 + 4 * meshes.length);
   head.writeUInt32LE(meshes.length, 0);
   let at = head.length;
@@ -202,7 +209,9 @@ function bundle(name, meshes) {
     at += bytes.length;
   });
   head.writeUInt32LE(at, 4 + meshes.length * 4);
-  writeFileSync(join(out, `${name}.bin`), Buffer.concat([head, ...meshes.map(({ bytes }) => bytes)]));
+  const file = Buffer.concat([head, ...meshes.map(({ bytes }) => bytes)]);
+  writeFileSync(join(folder, `${name}.bin`), file);
+  return { sha256: createHash("sha256").update(file).digest("hex"), bytes: file.length };
 }
 
 const round = (v) => Number(v.toFixed(5));
@@ -218,6 +227,7 @@ function writeBlocks(table, docks) {
   return table.blocks.map(({ name, at, tiles: members }) => {
     const own = pack(flat(name), at, STEP.block);
     const meshes = [own];
+    const finer = [];
     const entries = members.map((i) => {
       const tile = table.tiles[i];
       const far = pack(flat(`${tile.name}.far`), tile.at, STEP.far);
@@ -227,11 +237,16 @@ function writeBlocks(table, docks) {
         entry.near = meshes.push(near) - 1;
         entry.tall = Math.max(entry.tall, near.tall);
         entry.triangles.push(near.triangles);
+      } else {
+        const more = pack(flat(`${tile.name}.near`), tile.at, STEP.detail);
+        entry.more = [{ file: 0, part: finer.push(more) - 1, error: NEAR, triangles: more.triangles }];
+        entry.tall = Math.max(entry.tall, more.tall);
       }
       return { ...entry, tall: round(entry.tall) };
     });
     bundle(name, meshes);
-    return { file: name, triangles: own.triangles, tiles: entries };
+    const more = finer.length ? { detail: [bundle(`${name}.0`, finer, detail)] } : {};
+    return { file: name, triangles: own.triangles, ...more, tiles: entries };
   });
 }
 
@@ -337,8 +352,10 @@ function sortLamps(kinds) {
 await MeshoptDecoder.ready;
 const table = json(join(tiles, "tiles.json"));
 const { docks, places } = json(join(here, "tables.json"));
-rmSync(out, { recursive: true, force: true });
-mkdirSync(out);
+for (const folder of [out, detail]) {
+  rmSync(folder, { recursive: true, force: true });
+  mkdirSync(folder);
+}
 const land = writeLand(table);
 bundle(
   "bridge",

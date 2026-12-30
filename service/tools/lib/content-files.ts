@@ -81,6 +81,26 @@ export const readBayFolder = (dir = BAY_FOLDER): Promise<Release<BayPack>> =>
     },
   );
 
+/**
+ * The city's finer models that no pack has, by hash (web/brand/bay/detail). They aren't committed: city.mjs packs the
+ * same ones again from the committed tiles.
+ */
+export async function readBayDetail(dir = BAY_FOLDER): Promise<Map<string, Uint8Array>> {
+  const { pack } = await readBayFolder(dir);
+  const files = new Map<string, Uint8Array>();
+  for (const { file, detail } of pack.city?.blocks ?? []) {
+    for (const [n, { sha256, bytes: size }] of (detail ?? []).entries()) {
+      const path = join(dir, `detail/${file}.${n}.bin`);
+      const bytes = existsSync(path) ? readFileSync(path) : null;
+      if (bytes?.length !== size || (await sha256Hex(bytes)) !== sha256)
+        throw new Error(`detail/${file}.${n}.bin isn't the one in bay.json: run node web/brand/bay/city.mjs`);
+      files.set(sha256, bytes);
+    }
+  }
+  if (files.size === 0) throw new Error("bay.json names no finer models to download");
+  return files;
+}
+
 /** The travel table's JSON, from the copy the board ships. */
 const travelJson = (region: string) => inflateRawSync(readFileSync(join(TRAVEL_FOLDER, travelFileName(region))));
 
@@ -193,6 +213,19 @@ const sameContents = (live: Fields, next: Fields) =>
   baseOf(live).revision === baseOf(next).revision &&
   stableStringify({ ...live, revision: 0 }) === stableStringify({ ...next, revision: 0 });
 
+/** Publishes the files the bucket doesn't have. Returns their keys. */
+export async function publishFiles(store: ObjectStore, files: Map<string, Uint8Array>, { dry = false } = {}) {
+  const held = new Set<string>();
+  for (const sha256 of files.keys()) if (await store.head(contentFileKey(sha256))) held.add(sha256);
+  const written: string[] = [];
+  for (const sha256 of neededFiles([...files.keys()], held)) {
+    const key = contentFileKey(sha256);
+    if (!dry) await store.put(key, deflateRawSync(files.get(sha256) ?? new Uint8Array(), { level: 9 }));
+    written.push(key);
+  }
+  return written;
+}
+
 /**
  * Publishes a pack: the files the bucket doesn't have, then the index that
  * names them, so a reader never sees an index without its files.
@@ -218,14 +251,7 @@ export async function publishPack(store: ObjectStore, release: Release, { dry = 
       after = Number(next.revision);
     }
   }
-  const held = new Set<string>();
-  for (const sha256 of files.keys()) if (await store.head(contentFileKey(sha256))) held.add(sha256);
-  const written: string[] = [];
-  for (const sha256 of neededFiles([...files.keys()], held)) {
-    const key = contentFileKey(sha256);
-    if (!dry) await store.put(key, deflateRawSync(files.get(sha256) ?? new Uint8Array(), { level: 9 }));
-    written.push(key);
-  }
+  const written = await publishFiles(store, files, { dry });
   if (!dry) {
     // wrangler has no conditional put, so a switch set since the first read is looked for here.
     const now = await store.get(indexKey);
