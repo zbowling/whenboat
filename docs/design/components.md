@@ -279,7 +279,7 @@ A sheet (iPhone) or the right-hand column (iPad, Mac, wide web).
 ## How full the boat usually is
 
 The section under the answer and the timetable's people
-([flows/how-full.md](../flows/how-full.md)). Web only.
+([flows/how-full.md](../flows/how-full.md)).
 
 - **People.** Ten of 16 by 22 under the answer, five of 8 by 11 on a row, at
   least one filled. The filled ones take the [fill gradient](tokens.md#fill)'s
@@ -291,8 +291,10 @@ The section under the answer and the timetable's people
 - **Past trips.** On a tap: a column a trip, 84 high for the larger of the
   boat's size and the fullest trip, with a dashed `ink2` line at the boat's
   size. A trip with no bike spots left is orange. Screen readers hear each trip
-  in words.
-- **Rows.** Words only from half full (`Busier`) and where bike spots often
+  in words. At accessibility text sizes the apps show those words instead of
+  the columns.
+- **Rows.** The people take the place of the boat's size, and words follow them
+  on the same line where they fit. Words only from half full (`Busier`) and where bike spots often
   fill. The row's sentence always ends with the level.
 
 ## Parking

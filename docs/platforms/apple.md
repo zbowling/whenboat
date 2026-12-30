@@ -873,6 +873,21 @@ Francisco; `live` adds a synthetic count and `usual` synthetic
 usual levels for Mondays. With `-WBGettingThere drive` the line
 shows. `docs/screenshots/ios/parking-*.png` are made this way at 16:48.
 
+## How full the boat usually is
+
+Steps: [../flows/how-full.md](../flows/how-full.md).
+
+- `BusyModel` (WhenBoatKit) asks for `/busy` and keeps it (`busy.json` in the
+  timetable's cache directory) by parking's rules, always every 6 hours.
+  `BusyModel.doc` is nil once the manifest stops listing it.
+- `AppModel+Busy.swift` makes the words for the panel's boat and each row that
+  runs. `BusySection` is under the answer panel; `BusyCell` and `BusyTrips`
+  (WhenBoatUI) draw a row's people and the past trips.
+- The menu-bar popover, Woodstock and every other surface show none of it.
+
+`-WBDemoBusy YES` (Debug, demo mode) saves invented counts; every fourth
+departure has none. `-WBDemoBoats YES` adds the likely boats.
+
 ## Live Activity and Dynamic Island (iOS)
 
 Built from [live-activity.md](../domain/live-activity.md) (build
@@ -2440,6 +2455,7 @@ header says `Demo`; `noService` makes the first a no-service notice, and
 `-WBDemoPlaces YES` saves a demo Home and Work, and `-WBOffline YES` acts as
 with no connection ([Both ends of the trip](#both-ends-of-the-trip)).
 `-WBDemoBoats YES` gives each of the demo day's sailings a likely boat.
+`-WBDemoBusy YES` saves invented passenger counts ([How full](#how-full-the-boat-usually-is)).
 `-WBDemoParking rules|live|usual` saves an invented lot ([Parking](#parking-the-line-under-the-answer)).
 `-WBOpenURL whenboat://…` opens a deep link at launch (another pair, or a
 sailing in the timetable), and `-WBOpen notices` opens the advisory list.
@@ -2489,7 +2505,8 @@ later instant (`Diagnostics.startLiveDemoIfAsked`).
   by key). WhenBoat sends neither anywhere, and `GET /alerts` names no
   route, terminal or rider.
 - The parking document (`parking.json`) is in the same excluded directory.
-  `GET /parking` names no route, terminal or rider either.
+  `GET /parking` names no route, terminal or rider either. The past passenger
+  counts (`busy.json`, `GET /busy`) are the same.
 - **No telemetry in v1.** The anonymous route count (`POST /v1/telemetry`) is behind
   one build-time flag, `Telemetry.available` in WhenBoatKit
   (`Telemetry.swift`), which is `false`. Every Apple app (WhenBoat on
