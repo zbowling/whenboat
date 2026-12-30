@@ -554,6 +554,8 @@ Landing → Jack London Square`.
 
 ### Fixed
 
+- On the Mac, a shared boat link opens in the window that is already there.
+  Each link used to open another window with a 3D map of its own.
 - On the web, a tap on **Where you are now** opens its choices. Most of it
   opened directions instead.
 - At the terminal, a tap on a delayed boat past its leave time no longer turns

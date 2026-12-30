@@ -104,7 +104,8 @@ names a boat and, for an arrival, a stop and the timetable's time there. It
 says nothing about who shared it. The board opens Live boats with that boat
 picked. A `to` or `due` that can't be read is left out, and the boat still
 opens. A boat without a page of its own opens Live boats. With WhenBoat
-installed on an iPhone, iPad or Android phone, the link opens the app.
+installed on an iPhone, iPad or Android phone, the link opens the app. On the
+Mac, a window that is already open shows the boat.
 Not on: Service.
 
 <!-- code -->

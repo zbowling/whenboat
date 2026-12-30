@@ -32,6 +32,8 @@ struct WhenBoatApp: App {
                 .environment(model)
                 .onAppear { router.ready(model) }
                 .onOpenURL { model.open($0) }
+                // A window that is already open takes the link. The Mac would open another for each one, with its own map.
+                .handlesExternalEvents(preferring: ["*"], allowing: ["*"])
                 .task { await model.becameActive() }
                 // Realtime is polled only while the answer is on screen.
                 .modifier(AnswerVisibility(model: model, phase: phase))
