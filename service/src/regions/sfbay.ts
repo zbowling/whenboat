@@ -102,6 +102,27 @@ export const sfbay: RegionConfig = {
       pollSeconds: 900,
     },
   },
+  // Past passenger counts, one row for each leg between two stops, from San Francisco Bay Ferry.
+  busy: {
+    enabledIn: ["development", "staging"],
+    source: "San Francisco Bay Ferry",
+    stops: {
+      "SF Ferry Building": "sf-ferry-building",
+      "SF Pier 41": "pier-41",
+      "Pier 48 Ferry": "pier-48",
+      "South SF": "south-san-francisco",
+      "Harbor Bay": "harbor-bay",
+      "Alameda Seaplane Lagoon": "alameda-seaplane",
+      "Main Street Alameda": "main-street-alameda",
+      Oakland: "oakland",
+      Richmond: "richmond",
+      Vallejo: "vallejo",
+      "Mare Island": "mare-island",
+    },
+    // The water shuttle: its trips vary too much from week to week.
+    skipRoutes: ["OAS"],
+    skipBoats: ["Woodstock"],
+  },
   parking: {
     enabledIn: ["development", "staging", "production"],
     lots: [

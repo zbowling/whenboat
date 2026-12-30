@@ -51,8 +51,8 @@ Built (build 4 accessibility audit):
 
 ### Fill
 
-One gradient, for how full a parking lot is ([components.md](components.md)
-"Parking"). It is laid over the whole bar and cut at the level, so a color
+One gradient, for how full a parking lot or a boat is
+([components.md](components.md) "Parking", "How full the boat usually is"). It is laid over the whole bar and cut at the level, so a color
 always means the same level. An hour's column takes the one color at its
 level. It is the same in light and dark, the empty part is `rule`, and the
 engine's words are always beside it, so color never says anything alone.

@@ -28,6 +28,7 @@ then the fixtures, then the code. Stop when you know enough.
 | [Live boats](live-boats.md) | From the operator's feed to one line per boat |
 | [Share a boat](share-a-boat.md) | The picture and link a rider sends from Live boats, and what the link says later |
 | [The likely boat](likely-boat.md) | Guessing which boat runs each sailing in the timetable |
+| [How full the boat usually is](how-full.md) | Past passenger counts beside the likely boat, and the bike spots warning |
 | [Parking](parking.md) | The price or the live count at the terminal's lot |
 | [Voice](voice.md) | What Siri and Shortcuts say |
 | [The store review](store-review.md) | When the apps ask for a rating |

@@ -739,6 +739,7 @@ describe("the API never fetches upstream", () => {
       "/v1/regions/sfbay/vessels",
       "/v1/regions/sfbay/boats",
       "/v1/regions/sfbay/parking",
+      "/v1/regions/sfbay/busy",
       "/v1/regions/sfbay/days/2031-01-01",
     ])
       await get(p);
@@ -1265,6 +1266,7 @@ describe("rate limit on uncached work", () => {
       ["/v1/regions/{region}/vessels", "/v1/regions/sfbay/vessels"],
       ["/v1/regions/{region}/boats", "/v1/regions/sfbay/boats"],
       ["/v1/regions/{region}/parking", "/v1/regions/sfbay/parking"],
+      ["/v1/regions/{region}/busy", "/v1/regions/sfbay/busy"],
       ["/health", "/health"],
     ] as const) {
       const r = await get(path, d);

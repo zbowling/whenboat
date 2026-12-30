@@ -577,6 +577,35 @@ const choose = enText("board.chooseTerminal");
         <dl class="parking-facts" data-parking="facts"></dl>
       </details>
 
+      <!-- How full the panel's ferry usually is (docs/flows/how-full.md), from past
+           counts, its past trips on a tap. The words are the engine's
+           (client/busy.ts); hidden where the counts say nothing. -->
+      <details class="busy" id="busy" hidden data-needs-js>
+        <summary>
+          <span class="busy-main">
+            <span class="busy-eyebrow" data-busy="eyebrow"></span>
+            <span class="busy-title" data-busy="title"></span>
+            <span data-busy="people"></span>
+            <span class="busy-detail" data-busy="detail"></span>
+            <span class="busy-warn" data-busy="bikes" hidden>
+              <strong data-busy="bikes-title"></strong>
+              <span data-busy="bikes-detail"></span>
+            </span>
+          </span>
+          <svg
+            class="parking-chev"
+            viewBox="0 0 12 12"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.6"
+            aria-hidden="true"
+          >
+            <path d="M2.5 4.5 6 8l3.5-3.5"></path>
+          </svg>
+        </summary>
+        <div class="busy-past" data-busy="past"></div>
+      </details>
+
       <noscript>
         <div class="noscript">
           <p>

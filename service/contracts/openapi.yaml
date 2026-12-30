@@ -482,6 +482,29 @@ paths:
         "429": { $ref: "#/components/responses/RateLimited" }
         "503": { $ref: "#/components/responses/Unavailable" }
 
+  /v1/regions/{region}/busy:
+    get:
+      tags: [realtime]
+      summary: How full each boat usually is
+      description: |
+        The last eight counted trips of each departure on each weekday: people
+        and bikes on board. Past counts, never live. The list covers the whole
+        region and clients match it to a sailing on the device. It never
+        changes a leave time. Answers 404 where a deployment doesn't serve
+        counts or has none.
+      parameters: [{ $ref: "#/components/parameters/Region" }]
+      responses:
+        "200":
+          description: OK
+          headers: { ETag: { $ref: "#/components/headers/ETag" }, Cache-Control: { $ref: "#/components/headers/CacheControl" } }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Busy" }
+        "304": { $ref: "#/components/responses/NotModified" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        "503": { $ref: "#/components/responses/Unavailable" }
+
   /v1/regions/{region}/travel:
     post:
       tags: [travel]
@@ -749,6 +772,7 @@ components:
         day alias: `public, max-age=300`;
         departures: `public, max-age=60`;
         parking: `public, max-age=60`;
+        busy: `public, max-age=3600`;
         realtime / alerts: `public, max-age=30`.
       schema: { type: string }
 
@@ -1125,6 +1149,10 @@ components:
               type: string
               description: Parking at the terminals. Omitted where it isn't served; clients then never ask.
               examples: [/v1/regions/sfbay/parking]
+            busy:
+              type: string
+              description: How full each boat usually is. Omitted where it isn't served; clients then never ask.
+              examples: [/v1/regions/sfbay/busy]
 
     Terminal:
       type: object
@@ -1537,6 +1565,40 @@ components:
           properties:
             synthetic: { type: boolean, description: "True for invented levels, which clients mark as Demo. Never true in production." }
             profiles: { type: array, items: { $ref: "#/components/schemas/ParkingUsual" } }
+
+    Busy:
+      type: object
+      required: [apiVersion, region, timeZone, synthetic, source, from, to, notOn, trips]
+      properties:
+        apiVersion: { const: 1 }
+        region: { type: string }
+        timeZone: { type: string }
+        synthetic: { type: boolean, description: "True for invented counts, which clients mark as Demo. Never true in production." }
+        source: { type: string, description: Whose counts they are. }
+        from: { type: string, format: date, description: The first date counted. }
+        to: { type: string, format: date, description: "The last date counted. Clients use the counts for dates up to 90 days after it." }
+        notOn: { type: array, items: { type: string, format: date }, description: Holidays and holiday weeks the counts say nothing about. }
+        trips: { type: array, items: { $ref: "#/components/schemas/BusyTrip" } }
+
+    BusyTrip:
+      type: object
+      description: The last trips of one departure on one weekday, oldest first. `on`, `people` and `bikes` line up. Holidays and special event trips are left out.
+      required: [from, to, departs, day, "on", people, bikes, usualBoat]
+      properties:
+        from: { $ref: "#/components/schemas/Slug" }
+        to: { type: array, minItems: 1, items: { $ref: "#/components/schemas/Slug" }, description: Every later stop. }
+        departs: { type: string, pattern: "^([01][0-9]|2[0-3]):[0-5][0-9]$", description: Region-local scheduled time. }
+        day: { type: integer, minimum: 1, maximum: 7, description: "ISO weekday, Monday = 1." }
+        "on": { type: array, minItems: 8, maxItems: 8, items: { type: string, format: date } }
+        people: { type: array, minItems: 8, maxItems: 8, items: { type: integer, minimum: 0 }, description: On board as the boat left `from`. }
+        bikes: { type: array, minItems: 8, maxItems: 8, items: { type: integer, minimum: 0 } }
+        usualBoat:
+          type: object
+          description: The published size that ran most often on these trips.
+          required: [people, bikes]
+          properties:
+            people: { type: integer, minimum: 1 }
+            bikes: { type: integer, minimum: 0 }
 
     ParkingUsual:
       type: object

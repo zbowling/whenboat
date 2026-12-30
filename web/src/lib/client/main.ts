@@ -101,7 +101,9 @@ import {
   suspensionsFrom,
 } from "./advisories";
 import { apiUrl, getJSON } from "./api";
-import { type BoatsBody, createBoats } from "./boats";
+import { type Boat, type BoatsBody, createBoats } from "./boats";
+import { busyCell, createBusy, drawBusy, isBusyDoc } from "./busy";
+import { busyNote, busyText } from "../engine/busy";
 import { createParking, drawParking, fillBar, isParkingDoc, reachesLotAt } from "./parking";
 import { parkingRows, type ParkingRows, parkingText } from "../engine/parking";
 import {
@@ -349,6 +351,7 @@ export function boot() {
         clearTimeout(pollTimer);
         boats.stop();
         parking.stop();
+        busy.stop();
         return;
       }
       if (document.visibilityState === "visible") showAgain();
@@ -825,6 +828,7 @@ export function boot() {
     else schedulePoll();
     boats.refresh();
     parking.refresh();
+    busy.refresh();
   }
 
   function schedulePoll() {
@@ -884,6 +888,52 @@ export function boot() {
       if (!syncing) render();
     },
   });
+
+  // ---------- how full each boat usually is: GET /busy, where the service serves it ----------
+  const busyServed = () => cache.manifest?.body.links.busy !== undefined;
+  const busy = createBusy({
+    fetch: async () => {
+      const link = cache.manifest?.body.links.busy;
+      if (!link) return null;
+      const r = await getJSON<unknown>(apiUrl(API_BASE, link), cache.busy?.etag ?? null);
+      if (r.kind === "notModified") return "confirmed";
+      if (r.kind === "missing") return "gone";
+      return r.kind === "ok" && isBusyDoc(r.body) ? { body: r.body, etag: r.etag } : null;
+    },
+    allowed: () => document.visibilityState === "visible" && document.body.dataset.tab !== "live" && busyServed(),
+    store: {
+      get: () => cache.busy,
+      set: (body, etag, at) => {
+        cache.setBusy(body, etag, at);
+      },
+      touch: (at) => {
+        cache.touchBusy(at);
+      },
+      drop: () => {
+        cache.dropBusy();
+      },
+    },
+    changed: () => {
+      if (!syncing) render();
+    },
+  });
+
+  /** How full the boat of one departure usually is, or null where the counts say nothing. */
+  function busyFor(from: string, to: string, scheduled: number, boat: Boat | null) {
+    const doc = busyServed() ? busy.doc() : null;
+    return doc && busyText(doc, from, to, scheduled, boat, uiLang());
+  }
+
+  /**
+   * How full the panel's ferry usually is, under the answer.
+   *
+   * Flow: docs/flows/how-full.md#show-it-under-the-answer
+   */
+  function drawBusySection(answer: Answer | null, from: string, to: string) {
+    const s = answer?.primary?.sailing;
+    const text = s ? busyFor(from, to, parseInstant(s.scheduledDeparture), boats.of(s)) : null;
+    drawBusy($("busy", HTMLDetailsElement), text, ui("about.demo"));
+  }
 
   /** The saved parking document, for a rider who drives to `from`, where the service serves it. */
   const parkingFor = (from: string) =>
@@ -1459,6 +1509,11 @@ export function boot() {
   /** The table's columns, the bell's included: the boat's only when a listed row has one. */
   const columns = (boat: boolean) => (boat ? 5 : 4);
 
+  /** What the boat's column is headed for these rows: `Likely boat`, `How full`, or nothing. */
+  type BoatHead = "boat" | "busy" | null;
+  const boatHead = (rows: readonly RowVM[]): BoatHead =>
+    rows.some((r) => r.boat !== null) ? "boat" : rows.some((r) => r.busy !== null) ? "busy" : null;
+
   /** The columns' widths (board.css): the table's layout is fixed, so every row group lines up. */
   const tableCols = (boat: boolean) =>
     h("colgroup", { class: boat ? "with-boat" : null }, ...Array.from({ length: columns(boat) }, () => h("col", {})));
@@ -1466,11 +1521,12 @@ export function boot() {
   /**
    * The column heads, in time order: Leave, Departs, Arrives, and Likely boat
    * when a row has one. The words are the engine's. `named`: whether this
-   * day has a boat to name; without one its column keeps its width, unnamed.
+   * day has a boat to name (`boat`), or only how full its boats usually are
+   * (`busy`); with neither its column keeps its width, unnamed.
    *
    * Flow: docs/flows/likely-boat.md#show-it-as-a-guess
    */
-  function tableHead(boat: boolean, named = boat, arrives = "table.arrives"): HTMLTableRowElement {
+  function tableHead(boat: boolean, named: BoatHead, arrives = "table.arrives"): HTMLTableRowElement {
     const head = (cls: string, key: string) => h("th", { class: cls, scope: "col" }, tr(uiLang(), key));
     return h(
       "tr",
@@ -1478,7 +1534,7 @@ export function boot() {
       head("l", "table.leave"),
       head("t", "table.departs"),
       head("a", arrives),
-      boat ? (named ? head("boat", "table.boat") : h("td", { class: "boat" })) : null,
+      boat ? (named ? head("boat", named === "boat" ? "table.boat" : "busy.head") : h("td", { class: "boat" })) : null,
       h("td", { class: "b" }),
     );
   }
@@ -1494,7 +1550,20 @@ export function boot() {
     );
   }
 
-  function boatCell(b: RowVM["boat"], heard: string | null) {
+  /**
+   * The likely boat's name, then how full it usually is, or its size where the counts say nothing.
+   *
+   * Flow: docs/flows/how-full.md#show-it-on-every-row
+   */
+  function boatCell(b: RowVM["boat"], full: RowVM["busy"], heard: string | null) {
+    if (full)
+      return h(
+        "td",
+        { class: "boat" },
+        b && h("span", { class: "boat-name", "aria-hidden": "true" }, b.name),
+        ...busyCell(full),
+        heard === null ? null : h("span", { class: "vh" }, heard),
+      );
     if (!b) return h("td", { class: "boat" });
     return h(
       "td",
@@ -1558,7 +1627,8 @@ export function boot() {
         arrival !== null
           ? ui("row.buttonArrives", { sailing, words: r.spoken.label, arrival })
           : ui("row.button", { sailing, words: r.spoken.label });
-      const said = r.boat ? ui("row.withBoat", { said: timed, boat: r.boat.spoken }) : timed;
+      const named = r.boat ? ui("row.withBoat", { said: timed, boat: r.boat.spoken }) : timed;
+      const said = r.busy ? ui("row.withConnection", { said: named, connection: r.busy.spoken }) : named;
       const parked = lot ? ui("row.withConnection", { said, connection: lot.label }) : said;
       const full = conn ? ui("row.withConnection", { said: parked, connection: conn.spoken }) : parked;
       const label = set ? ui("row.showReminderSet", { said: full, time: set }) : ui("row.show", { said: full });
@@ -1607,7 +1677,13 @@ export function boot() {
         opts.there
           ? timeCell(`a there ${opts.there.kind}`, opts.there.time, own(opts.there.spoken), opts.there.diff)
           : timeCell("a", r.cells.arrives?.time ?? null, own(r.spoken.arrival), r.cells.arrives?.day ?? null),
-        opts.boat ? boatCell(r.boat, own(r.boat?.spoken ?? null)) : null,
+        opts.boat
+          ? boatCell(
+              r.boat,
+              r.busy,
+              own([r.boat?.spoken, r.busy?.spoken].filter(Boolean).join(tr(uiLang(), "punct.sentenceJoin")) || null),
+            )
+          : null,
         tdB,
       ),
       r.cells.words !== null ? under("words", r.cells.words, r.spoken.label) : null,
@@ -1632,7 +1708,8 @@ export function boot() {
    */
   function mainRows(rows: ReturnType<typeof rowsFor>, now: number, arrive: Arrive | null = null): HTMLElement[] {
     // With a time set the arrival has its difference beside it, so the likely boat gives up its column.
-    const boat = !arrive && rows.some((r) => r.boat !== null);
+    const named = arrive ? null : boatHead(rows);
+    const boat = named !== null;
     const there = new Map(arrive?.rows.map((r) => [r.sailingId, r]));
     let day: string | null = null;
     $("rows").classList.toggle("arriving", arrive !== null);
@@ -1643,7 +1720,7 @@ export function boot() {
       const heading = h("tr", { class: "day" }, h("th", { colspan: String(columns(boat)), scope: "colgroup" }, next));
       const group =
         day === null
-          ? h("thead", {}, heading, tableHead(boat, boat, arrive ? "ends.column" : undefined))
+          ? h("thead", {}, heading, tableHead(boat, named, arrive ? "ends.column" : undefined))
           : h("tbody", { class: "day-group" }, heading);
       day = next;
       return [group, row];
@@ -1787,7 +1864,7 @@ export function boot() {
     const listed = new Set(options.map((o) => o.date));
     drawConnectionsNote(rows.some((r) => listed.has(r.serviceDate) && lines.has(r.sailingId)));
     // One set of columns for every day, so they line up down the list.
-    const boat = rows.some((r) => listed.has(r.serviceDate) && r.boat !== null);
+    const boat = boatHead(rows.filter((r) => listed.has(r.serviceDate))) !== null;
     const sections = options.map((o) => {
       const day = rows.filter((r) => r.serviceDate === o.date);
       const lot = parkingOn(day, marginMinutes, board.from.id, now);
@@ -1798,6 +1875,14 @@ export function boot() {
         "section",
         { class: "tt-day", "aria-labelledby": id, "data-date": o.date },
         h("h3", { class: "tt-h", id, tabindex: "-1" }, o.label),
+        day.some((r) => r.busy !== null)
+          ? h(
+              "p",
+              { class: "tt-note tt-full" },
+              busyNote(o.date, uiLang()),
+              busy.doc()?.synthetic ? ` · ${ui("about.demo")}` : null,
+            )
+          : null,
         day.length
           ? h(
               "table",
@@ -1808,14 +1893,7 @@ export function boot() {
                 ui("tt.caption", { from: board.from.name, to: board.to.name, day: o.label }),
               ),
               tableCols(boat),
-              h(
-                "thead",
-                {},
-                tableHead(
-                  boat,
-                  day.some((r) => r.boat !== null),
-                ),
-              ),
+              h("thead", {}, tableHead(boat, boatHead(day))),
               ...day.flatMap((r, i) => {
                 const row = sailingRows(r, {
                   boat,
@@ -2261,7 +2339,17 @@ export function boot() {
     const arrive = arriving?.arrive ?? null;
     const answer = arriving ? arriving.answer : boat ? answering(boat) : nextAnswer;
     panelBoat = ["leave", "leaveNow", "untimed"].includes(answer.state) ? (answer.primary?.sailingId ?? null) : null;
-    const rows = rowsFor(board, now, pc.plan, ck, answer, located, uiLang(), boats.of);
+    const rows = rowsFor(
+      board,
+      now,
+      pc.plan,
+      ck,
+      answer,
+      located,
+      uiLang(),
+      boats.of,
+      (at, boat) => busyFor(route.from, route.to, at, boat)?.row ?? null,
+    );
 
     const extra: string[] = [];
     const fromT = terms.get(route.from);
@@ -2329,7 +2417,9 @@ export function boot() {
     drawTimetable(board, rows, now, lines, nextAnswer.primary?.sailingId ?? null, pc.plan.marginMinutes);
     boats.refresh();
     parking.refresh();
+    busy.refresh();
     targets.push(drawParkingLine(answer, pc.plan, route.from, now));
+    drawBusySection(answer, route.from, route.to);
     drawFoot(board, answer, now);
     drawLocation();
     ends.draw({
@@ -3459,6 +3549,7 @@ export function boot() {
       clearTimeout(advTimer);
       boats.stop();
       parking.stop();
+      busy.stop();
       here.hidden(); // a pending fix's answer is dropped; no re-fix timer while hidden
     }
     // After the render: the wave resumes beside a fresh answer, and settles while hidden.
