@@ -155,9 +155,9 @@
   the same bytes for everyone.
   - An estimate adds **no network call**, and no request is ever made or
     chosen because of where the rider is. The one request that is, outside
-    estimates: the 2D Live boats map loads the tiles around the rider's
-    closest dock when it opens, and those for their part of the Bay when they
-    tap `My location`
+    estimates: the 2D Live boats map, and the web's 3D one, load the tiles
+    around the rider's closest dock when they open, and those for their part
+    of the Bay after a tap on `My location`
     ([inventory.md](../privacy/inventory.md)). The position is not sent.
   - Fetching the table per tile or per nearby terminal would reveal the
     rider's area, so it is never allowed.
