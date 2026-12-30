@@ -23,10 +23,14 @@ a `kind`:
 wherever results are.
 
 - The last word may be unfinished, unless a space or a comma follows it.
-- An apartment, a floor, a ZIP code and the state are ignored.
+- An apartment, a floor, the state, and a ZIP code starting with 94 or 95 with
+  what follows it are ignored.
 - `St` and `Street`, `N` and `North`, `1st` and `First` are the same word.
 - A longer word may have one slip: a letter wrong, missing, extra, or two
-  swapped. Slips are tried only when nothing fits as typed.
+  swapped. Slips are tried only when nothing fits as typed. The first letters,
+  up to three, have to be right in one of the words: the index is read by them.
+- `10B` finds `10B`. Where the street has `10A` instead, that is the closest
+  number.
 - When a city fits no street of the name, the words after the name are dropped.
 
 ## For a client
@@ -52,7 +56,9 @@ Two objects in the API's bucket:
 - `search/{region}-{hash}.bin`: names in parts, and each street's house
   numbers. A part holds every name with a word that starts with the part's
   letters, best first. A part with over 1,200 names keeps the best of them,
-  and longer prefixes have parts of their own.
+  and longer prefixes have parts of their own, up to seven letters, where a part
+  keeps the best 4,000. Only the commonest words fill one, and a name is found by
+  its other words too.
 - `search/{region}.json`: which file is in use, where its parts are, and the
   dates of the data. The API keeps it in memory for ten minutes.
 

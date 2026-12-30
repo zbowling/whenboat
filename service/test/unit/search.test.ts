@@ -240,6 +240,8 @@ describe("the search", () => {
 
   it("gives the nearest number, and says so, or else the street", async () => {
     expect(await first("2299 santa clara ave")).toBe("near: 2301 Santa Clara Avenue, Alameda");
+    // Another letter after the number is another house.
+    expect(await first("2263b santa clara ave")).toBe("near: 2263 Santa Clara Avenue, Alameda");
     expect(await first("9000 santa clara ave")).toBe("street: Santa Clara Avenue, Alameda");
     expect(await first("20 first st oakland")).toBe("street: First Street, Oakland");
   });
@@ -358,6 +360,11 @@ describe("/search", () => {
   it("takes the longest text in any script", async () => {
     const { ask } = await api();
     expect((await ask({ text: "\u6e2f".repeat(120) })).status).toBe(200);
+    // Two code units each, and twelve bytes once escaped.
+    const rare = "\ud842\udfb7";
+    const escaped = `{"text":"${"\\ud842\\udfb7".repeat(120)}"}`;
+    expect((await ask(undefined, { body: escaped })).status).toBe(200);
+    expect((await ask({ text: rare.repeat(121) })).status).toBe(400);
   });
 
   it("answers 404 where there is no index, or one it can't read", async () => {

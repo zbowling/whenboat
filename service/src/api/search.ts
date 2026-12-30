@@ -10,8 +10,8 @@ import { getJSON, type ObjectStore } from "../lib/store/types.ts";
 import type { RegionConfig } from "../regions/index.ts";
 import { badRequest, CACHE, CORS_HEADERS, HttpError, notFound, unavailable } from "./http.ts";
 
-/** Room for the longest text with every character escaped. */
-const MAX_BODY_BYTES = 1024;
+/** Room for the longest text with every character escaped, at 12 bytes each. */
+const MAX_BODY_BYTES = 1536;
 /** How long an isolate keeps a region's directory before it reads it again. */
 const DIRECTORY_MS = 10 * 60_000;
 
@@ -37,7 +37,7 @@ async function readText(request: Request): Promise<string> {
   if (typeof raw !== "object" || raw === null || Array.isArray(raw)) throw badRequest("body must be a JSON object");
   const { text, ...rest } = raw as Record<string, unknown>;
   if (Object.keys(rest).length > 0) throw badRequest("unexpected field: only text is read");
-  if (typeof text !== "string" || text.length === 0 || text.length > TEXT_MAX)
+  if (typeof text !== "string" || text.length === 0 || Array.from(text).length > TEXT_MAX)
     throw badRequest(`text must be 1 to ${TEXT_MAX} characters`);
   return text;
 }

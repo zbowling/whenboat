@@ -35,8 +35,9 @@ const UNIT =
   /(?:^|[\s,])(?:#\s*[\w-]+|\d+(?:st|nd|rd|th)\s+(?:floor|fl)|(?:apt|apartment|unit|suites?|ste|rm|room|bldg|pmb|floor|fl)(?:\.?\s*#\s*|\.?\s+|\.?(?=\d))[\w-]{1,6})(?=$|[\s,])/gi;
 
 export function readQuestion(text: string): Question {
-  const clean = text
+  const clean = Array.from(text)
     .slice(0, TEXT_MAX)
+    .join("")
     .replace(/(\S.*?)\b(?:usa|united states)\s*$/i, "$1")
     .replace(UNIT, " ");
   const open = !/[\s,]$/.test(text);
@@ -151,7 +152,8 @@ function partsFor(q: Question, parts: Parts, slips: boolean): Span[] {
 /** The house with a number, or the closest number within 200 of it. */
 function house(houses: House[], number: string): { exact: boolean; at: House } | null {
   const want = parseInt(number, 10);
-  const exact = houses.find(([n]) => n === number) ?? houses.find(([n]) => parseInt(n, 10) === want);
+  // 10B isn't 10A: its closest number is.
+  const exact = houses.find(([n]) => n === number);
   if (exact) return { exact: true, at: exact };
   let best: House | null = null;
   let gap = 200;
