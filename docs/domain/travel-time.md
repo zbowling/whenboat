@@ -155,9 +155,9 @@
   the same bytes for everyone.
   - An estimate adds **no network call**, and no request is ever made or
     chosen because of where the rider is. The one request that is, outside
-    estimates: the 2D Live boats map, and the web's 3D one, load the tiles
-    around the rider's closest dock when they open, and those for their part
-    of the Bay after a tap on `My location`
+    estimates: the Live boats maps, 2D and 3D, load the tiles around the
+    rider's closest dock when they open, and those for their part of the Bay
+    after a tap on `My location`
     ([inventory.md](../privacy/inventory.md)). The position is not sent.
   - Fetching the table per tile or per nearby terminal would reveal the
     rider's area, so it is never allowed.
@@ -2617,8 +2617,10 @@ Store labels:
 - **App Store privacy label:** unchanged. Data processed only on the
   device "is not 'collected'" (Apple's privacy details page). This holds
   only while no coordinate, and no request chosen by position, leaves the
-  device. The 2D Live boats map is the one exception: it asks for tiles
+  device. The Live boats maps are the exception. The 2D one asks for tiles
   around the rider's closest dock, and for some 60 km wide on `My location`.
+  The 3D one asks for finer models of the blocks it looks at closely, about
+  3 km each ([rules](content-packs.md#finer-models)).
 - **Privacy manifests** (the six `PrivacyInfo.xcprivacy` files): unchanged.
   No `NSPrivacyCollectedDataTypePreciseLocation` is added, because
   processing is on-device only. The existing

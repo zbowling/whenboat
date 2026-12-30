@@ -2,7 +2,8 @@ import Foundation
 
 /// The laser-scanned city over the 3D Bay's own land (docs/domain/content-packs.md):
 /// blocks of tiles, each block with a model of its own, one for each of its tiles,
-/// and a finer one for tiles near a dock. `BayCity` on Android has the same rules.
+/// and finer ones, in the app for tiles near a dock and downloaded for the rest (`BayDetail`).
+/// `BayCity` on Android has the same rules.
 public struct BayCity: Sendable, Equatable, Decodable {
     /// A part of the land's file: one of its layers, or what the layer has `under` a block.
     struct Part: Sendable, Equatable, Decodable {
@@ -22,12 +23,24 @@ public struct BayCity: Sendable, Equatable, Decodable {
         var tall: Double
         /// How many each model has.
         var triangles: [Int]
+        /// Finer models that the app doesn't come with, each finer than the one before.
+        var more: [More]?
     }
 
-    /// Its own model is the first in its file.
+    struct More: Sendable, Equatable, Decodable {
+        /// Which of the block's `detail` files it is in, and its place there.
+        var file: Int
+        var part: Int
+        /// How far it is from the real thing, in real metres.
+        var error: Double
+        var triangles: Int
+    }
+
+    /// Its own model is the first in its file. `detail` is the files of finer models that the app doesn't come with.
     struct Block: Sendable, Equatable, Decodable {
         var file: String
         var triangles: Int
+        var detail: [PackFile]?
         var tiles: [Tile]
     }
 
@@ -40,6 +53,8 @@ public struct BayCity: Sendable, Equatable, Decodable {
     public struct Piece: Hashable, Sendable {
         public var file: String
         public var part: Int
+        /// Which of the block's `detail` files it is in; nil when it is in the block's own.
+        public var detail: Int?
     }
 
     static let bridge = "bridge"
@@ -48,10 +63,11 @@ public struct BayCity: Sendable, Equatable, Decodable {
         !land.isEmpty && (bridge.isEmpty || files[Self.bridge] != nil)
             && land.allSatisfy { blocks.indices.contains($0.under ?? blocks.startIndex) || blocks.isEmpty && $0.under == nil }
             && blocks.allSatisfy { b in
-                files[b.file] != nil && b.triangles >= 0 && !b.tiles.isEmpty
+                files[b.file] != nil && b.triangles >= 0 && !b.tiles.isEmpty && (b.detail ?? []).allSatisfy { PackFile.valid([b.file: $0]) }
                     && b.tiles.allSatisfy { t in
                         t.at.count == 2 && t.far > 0 && t.near ?? 1 > 0 && t.triangles.count == (t.near == nil ? 1 : 2)
                             && t.triangles.allSatisfy { $0 >= 0 }
+                            && t.finer(in: b.detail?.count ?? 0)
                     }
             }
     }
@@ -61,6 +77,11 @@ public struct BayCity: Sendable, Equatable, Decodable {
         if file == Self.bridge { return pieces.count == bridge.count }
         return blocks.first { $0.file == file }?.tiles.allSatisfy { max($0.far, $0.near ?? 0) < pieces.count } == true
     }
+
+    /// The file that is downloaded for a model; nil when the app comes with it.
+    public func detail(of piece: Piece) -> PackFile? {
+        piece.detail.flatMap { n in blocks.first { $0.file == piece.file }?.detail?[n] }
+    }
 }
 
 extension BayCity {
@@ -68,9 +89,11 @@ extension BayCity {
     private static let half = 0.01
     /// How far out of view a model is still drawn: its shadow may reach in.
     private static let margin = 0.004
-    private static let metre = 1.0 / 36000
+    fileprivate static let metre = 1.0 / 36000
     /// How far the land's own model and each of the city's are from the real thing.
     private static let error = (land: 270 * metre, block: 42 * metre, far: 15 * metre)
+    /// The same of a tile's `near` model.
+    fileprivate static let near = 5 * metre
     /// The error that may show, in points.
     private static let seen = 6.0
     /// Farther out than this zoom there is only the land.
@@ -138,6 +161,8 @@ extension BayCity {
         public var keep: [Piece] = []
         /// The names of the land's parts to leave out.
         public var hide: Set<String> = []
+        /// The `detail` files the picture could use and the device doesn't have, the nearest first.
+        public var fetch: [PackFile] = []
     }
 
     private struct Seen {
@@ -148,10 +173,10 @@ extension BayCity {
         var open: Bool
     }
 
-    /// The models for a picture, of no more than `most` triangles; `ready` tells which of them are here. A model stays
-    /// until every finer one that replaces it is here, so that no hole opens.
+    /// The models for a picture, of no more than `most` triangles; `ready` tells which of them are here, and `has` which
+    /// `detail` files are on the device. A model stays until every finer one that replaces it is here, so that no hole opens.
     /// Flow: docs/flows/live-boats.md#draw-the-city-as-finely-as-it-shows
-    public func plan(_ look: Look, most: Int, ready: (Piece) -> Bool) -> Plan {
+    public func plan(_ look: Look, most: Int, ready: (Piece) -> Bool, has: (PackFile) -> Bool = { _ in false }) -> Plan {
         var plan = Plan()
         span(look, &plan, ready)
         guard !look.high else { return plan }
@@ -175,15 +200,7 @@ extension BayCity {
             blocks[i].open = true
             left -= more
         }
-        var finer: Set<Piece> = []
-        let tiles = blocks.filter(\.open).flatMap { b in b.tiles.map { ($0.tile, $0.distance, self.blocks[b.block].file) } }
-        for (tile, distance, file) in tiles.sorted(by: { $0.1 < $1.1 }) {
-            guard let near = tile.near, shows(Self.error.far, distance) else { continue }
-            let more = tile.triangles[1] - tile.triangles[0]
-            guard more <= left else { break }
-            finer.insert(Piece(file: file, part: near))
-            left -= more
-        }
+        let finer = fine(blocks, look, left, &plan, has)
         var later: (far: [Piece], near: [Piece]) = ([], [])
         for seen in blocks {
             let block = self.blocks[seen.block]
@@ -191,13 +208,13 @@ extension BayCity {
             var tiles: [Piece] = []
             for (tile, _) in seen.tiles {
                 let far = Piece(file: block.file, part: tile.far)
-                let near = tile.near.map { Piece(file: block.file, part: $0) }.flatMap { finer.contains($0) ? $0 : nil }
-                if let here = [near, far].compactMap({ $0 }).first(where: ready) {
+                let chosen = finer[far] ?? []
+                if let here = (chosen + [far]).first(where: ready) {
                     tiles.append(here)
                 } else if seen.open {
                     later.far.append(far)
                 }
-                if let near, !ready(near) { later.near.append(near) }
+                if let near = chosen.first, !ready(near) { later.near.append(near) }
             }
             if ready(whole) { plan.keep.append(whole) } else { plan.load.append(whole) }
             if tiles.count == seen.tiles.count, seen.open || !ready(whole) {
@@ -211,6 +228,35 @@ extension BayCity {
         }
         plan.load += later.far + later.near
         return plan
+    }
+
+    /// The finer models of the nearest tiles by their far one, the finest first, while there are triangles `left`. Those that
+    /// aren't on the device take none from the others: they are for `Plan.fetch`.
+    private func fine(_ blocks: [Seen], _ look: Look, _ left: Int, _ plan: inout Plan, _ has: (PackFile) -> Bool) -> [Piece: [Piece]] {
+        var finer: [Piece: [Piece]] = [:]
+        var (left, wished) = (left, left)
+        let tiles = blocks.filter(\.open).flatMap { b in b.tiles.map { ($0.tile, $0.distance, self.blocks[b.block]) } }
+        for (tile, distance, block) in tiles.sorted(by: { $0.1 < $1.1 }) {
+            var chosen: [Piece] = []
+            var (error, spent, wish, full) = (Self.error.far, 0, 0, false)
+            for level in tile.levels(in: block) where !full && error * look.points > Self.seen * distance {
+                let more = level.triangles - tile.triangles[0]
+                if let file = level.file, !has(file) {
+                    if more <= wished, !plan.fetch.contains(file) { plan.fetch.append(file) }
+                } else if more <= left {
+                    chosen.insert(level.piece, at: 0)
+                    spent = more
+                } else {
+                    full = true
+                }
+                (error, wish) = (level.error, more)
+            }
+            finer[Piece(file: block.file, part: tile.far)] = chosen
+            left -= spent
+            wished -= wish
+            if full { break }
+        }
+        return finer
     }
 
     /// The Bay Bridge, which grows as the view goes out so that it can still be seen.
@@ -227,6 +273,26 @@ extension BayCity {
         guard let shown = here.min(by: { abs(bridge[$0] - share) < abs(bridge[$1] - share) }) else { return }
         plan.show.append(Piece(file: Self.bridge, part: shown))
         plan.hide.insert(Self.bridge)
+    }
+}
+
+extension BayCity.Tile {
+    /// Its models finer than the far one, wherever they are, each finer than the one before. `error` in the table's metres.
+    fileprivate func levels(in block: BayCity.Block) -> [(piece: BayCity.Piece, file: PackFile?, triangles: Int, error: Double)] {
+        let own = near.map { (BayCity.Piece(file: block.file, part: $0), nil as PackFile?, triangles[1], BayCity.near) }
+        return [own].compactMap { $0 }
+            + (more ?? []).map {
+                (.init(file: block.file, part: $0.part, detail: $0.file), block.detail?[$0.file], $0.triangles, $0.error * BayCity.metre)
+            }
+    }
+
+    /// Whether what it has `more` of is in one of `files`, each finer than the one before.
+    fileprivate func finer(in files: Int) -> Bool {
+        var last = near == nil ? .infinity : BayCity.near / BayCity.metre
+        return (more ?? []).allSatisfy { m in
+            defer { last = m.error }
+            return (0..<files).contains(m.file) && m.part >= 0 && m.triangles >= 0 && m.error >= 0 && m.error < last
+        }
     }
 }
 
@@ -271,4 +337,6 @@ public struct BayShelf: Sendable {
         reading.remove(piece)
         if let triangles { held[piece] = (triangles, turn) } else { bad.insert(piece) }
     }
+    /// One that couldn't be read and may come again.
+    public mutating func skip(_ piece: BayCity.Piece) { reading.remove(piece) }
 }

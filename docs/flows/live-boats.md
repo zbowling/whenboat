@@ -169,17 +169,33 @@ Not on: Web. The board ships its models with each deploy.
 
 Far out, the 3D map in the apps is the land alone. Closer in, each block of
 the laser-scanned city takes the place of the land's own buildings there. Then
-the block's tiles take its place, and beside a ferry dock a finer model of the
-tile. A model is wanted when the one in use would be off by more than 6 points
+the block's tiles take its place, and then a finer model of each tile: the app
+has those beside a ferry dock, and
+[downloads the others](#download-the-near-models-of-what-is-close). A model is wanted when the one in use would be off by more than 6 points
 on the screen. The nearest come first, while the picture has triangles left.
-What is drawn stays until all that replaces it is here, so no hole opens. Every
-model is on the device already, in the pack, so none is asked for by place.
+What is drawn stays until all that replaces it is here, so no hole opens.
 The Bay Bridge has its real size close in and grows on the way out.
 Not on: Web. The board loads the same tiles from its own site.
 
 <!-- code -->
 - Apple: `plan` in [BayCity.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/BayCity.swift)
 - Android: `plan` in [BayCity.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/bay/BayCity.kt)
+<!-- /code -->
+
+### Download the near models of what is close
+
+A tile can have any number of models, each finer than the one before. Where a
+finer one would show and the app doesn't have it, it downloads the file of the
+whole block, about 3 km across, and keeps it for the next time. One is
+downloaded at a time, the nearest to the camera first, and only while the
+view still needs it. The request names the file and nothing of the rider. After
+a failure the app waits a minute. Offline, the simpler models stay.
+[Rules](../domain/content-packs.md#finer-models).
+Not on: Web. The board loads its tiles from its own site as the view needs them.
+
+<!-- code -->
+- Apple: `want` in [BayDetail.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/BayDetail.swift)
+- Android: `want` in [BayDetail.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/bay/BayDetail.kt)
 <!-- /code -->
 
 ### Light the map

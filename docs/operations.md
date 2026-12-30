@@ -151,6 +151,17 @@ keeps an index for 5 minutes, and so can an iPhone, iPad or Mac. An app looks fo
 its next timetable sync (the Bay pack: when the 3D map opens) and uses it the
 next time it starts.
 
+The 3D map's [finer models](domain/content-packs.md#finer-models) are published on their own, with no index, since the apps
+have their names. Publish
+them before a build that asks for them reaches riders. Until then its map draws
+the far models. Files of older builds stay in the bucket.
+
+```bash
+node ../web/brand/bay/city.mjs                         # packs them; needs web's packages
+npm run content -- detail --env production --dry
+npm run content -- detail --env production --yes
+```
+
 To go back, restore the old contents, raise `revision` above the published one,
 run `make assets` (Bay pack) or `npm run content -- build` (the others), and
 publish.

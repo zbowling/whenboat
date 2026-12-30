@@ -2,7 +2,7 @@
 // the tables that must match them. The apps' readers follow the same rules
 // (`BayPack` in Swift and Kotlin; service/fixtures/content/bay.json).
 
-import { areFiles, isObject, isRevision, isText, type ContentPack, type Fields } from "./pack.ts";
+import { areFiles, isObject, isRevision, isText, type ContentPack, type Fields, type PackFile } from "./pack.ts";
 
 /** A breaking change to the index has a new number, and so a new address. */
 export const BAY_FORMAT = 2;
@@ -36,7 +36,17 @@ export interface BayCity {
   blocks: {
     file: string;
     triangles: number;
-    tiles: { at: [number, number]; far: number; near?: number; tall: number; triangles: number[] }[];
+    /** Files of finer models that aren't in the pack, which the apps download when the map comes close. */
+    detail?: PackFile[];
+    tiles: {
+      at: [number, number];
+      far: number;
+      near?: number;
+      tall: number;
+      triangles: number[];
+      /** The tile's models in `detail`, each finer than the one before. `error` in real metres. */
+      more?: { file: number; part: number; error: number; triangles: number }[];
+    }[];
   }[];
 }
 
@@ -82,7 +92,19 @@ const isTable = (v: unknown, valid: (v: unknown) => boolean) =>
 const isList = (v: unknown, valid: (v: unknown) => boolean) => v === undefined || (Array.isArray(v) && v.every(valid));
 
 const isCount = (v: unknown): v is number => Number.isInteger(v) && Number(v) >= 0;
-const isTile = (v: unknown) =>
+/** How far a tile's `near` model is from the real thing, in real metres. */
+const NEAR = 5;
+/** Models that are each in one of `files`, and finer than the one before. */
+function areFiner(v: unknown, files: number, from: number): boolean {
+  let last = from;
+  return isList(v, (m) => {
+    if (!isObject(m) || ![m.file, m.part, m.triangles].every(isCount) || Number(m.file) >= files) return false;
+    if (typeof m.error !== "number" || m.error < 0 || m.error >= last) return false;
+    last = m.error;
+    return true;
+  });
+}
+const isTile = (v: unknown, files: number) =>
   isObject(v) &&
   Array.isArray(v.at) &&
   v.at.length === 2 &&
@@ -91,7 +113,8 @@ const isTile = (v: unknown) =>
   [v.far, ...(v.near === undefined ? [] : [v.near])].every((n) => isCount(n) && n > 0) &&
   Array.isArray(v.triangles) &&
   v.triangles.length === (v.near === undefined ? 1 : 2) &&
-  v.triangles.every(isCount);
+  v.triangles.every(isCount) &&
+  areFiner(v.more, files, v.near === undefined ? Infinity : NEAR);
 /** A city whose blocks are all in `files`, and whose land lies under them or under none. */
 function isCity(v: unknown, files: unknown): boolean {
   if (!isObject(v) || !isObject(files)) return false;
@@ -112,7 +135,8 @@ function isCity(v: unknown, files: unknown): boolean {
         isCount(b.triangles) &&
         Array.isArray(b.tiles) &&
         b.tiles.length > 0 &&
-        b.tiles.every(isTile),
+        isList(b.detail, (file) => areFiles({ file }, [])) &&
+        b.tiles.every((t) => isTile(t, Array.isArray(b.detail) ? b.detail.length : 0)),
     )
   );
 }

@@ -10,7 +10,7 @@ public protocol ContentPack: Sendable {
 }
 
 /// One file of a pack, by the hash and size of its bytes.
-public struct PackFile: Sendable, Equatable, Decodable {
+public struct PackFile: Sendable, Hashable, Decodable {
     var sha256: String
     var bytes: Int
 
@@ -25,6 +25,21 @@ public struct PackFile: Sendable, Equatable, Decodable {
 
     func matches(_ data: Data) -> Bool {
         data.count == bytes && SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined() == sha256
+    }
+
+    /// Downloads it; nil unless it is what it should be. `content` is the API's `/v1/content`.
+    func fetch(from content: URL, _ fetch: ContentFetch) async -> Data? {
+        guard let packed = await fetch(Self.request(content.appendingPathComponent("files/\(sha256).deflate"))),
+            let data = try? (packed as NSData).decompressed(using: .zlib) as Data, matches(data)
+        else { return nil }
+        return data
+    }
+
+    /// Low Data Mode and other constrained networks are left alone.
+    static func request(_ url: URL) -> URLRequest {
+        var request = URLRequest(url: url, timeoutInterval: 30)
+        request.allowsConstrainedNetworkAccess = false
+        return request
     }
 }
 
@@ -90,7 +105,7 @@ struct ContentStore<Pack: ContentPack>: Sendable {
         from base: URL, current: Pack, fetch: ContentFetch, usable: (Pack, (PackFile) -> Data?) -> Bool
     ) async -> Bool {
         let content = base.appendingPathComponent("v1/content")
-        guard let body = await fetch(Self.request(content.appendingPathComponent(address))),
+        guard let body = await fetch(PackFile.request(content.appendingPathComponent(address))),
             let pack = read(body), Pack.isNewer(pack.revision, than: max(current.revision, whole()?.revision ?? 0))
         else { return false }
         let shipped = shipped()
@@ -98,10 +113,7 @@ struct ContentStore<Pack: ContentPack>: Sendable {
         do {
             try FileManager.default.createDirectory(at: saved, withIntermediateDirectories: true)
             for (sha256, file) in pack.needed(held: held) {
-                let url = content.appendingPathComponent("files/\(sha256).deflate")
-                guard let packed = await fetch(Self.request(url)),
-                    let bytes = try? (packed as NSData).decompressed(using: .zlib) as Data, file.matches(bytes)
-                else { return false }
+                guard let bytes = await file.fetch(from: content, fetch) else { return false }
                 try bytes.write(to: path(sha256), options: .atomic)
             }
             // The index goes last, once every file is what it should be.
@@ -113,13 +125,6 @@ struct ContentStore<Pack: ContentPack>: Sendable {
                 return true
             }
         } catch { return false }
-    }
-
-    /// Low Data Mode and other constrained networks are left alone.
-    private static func request(_ url: URL) -> URLRequest {
-        var request = URLRequest(url: url, timeoutInterval: 30)
-        request.allowsConstrainedNetworkAccess = false
-        return request
     }
 
     private func shipped() -> Pack? { bundled(index).flatMap(read) }

@@ -22,6 +22,8 @@ internal class BayKept(
     val piece: (BayCity.Piece) -> BayMesh? = { null },
     /** Reads the land again, a part at a time. */
     val land: () -> Sequence<BayMesh> = { emptySequence() },
+    /** Downloads the near models that the app doesn't come with. */
+    val detail: BayDetail? = null,
 )
 
 /** The Bay pack on the device ([ContentStore]), read as models. */
@@ -30,6 +32,7 @@ internal class BayStore(
     bundled: (String) -> ByteArray?,
     /** The folder downloads are kept in. */
     saved: File,
+    private val detail: BayDetail? = null,
 ) {
     private val store =
         ContentStore(
@@ -82,6 +85,7 @@ internal class BayStore(
         BayGround(land.filter { it.name == pack.land || it.name.startsWith("${pack.land} ") }),
         piece(pack),
         again(pack),
+        detail,
     )
 
     private fun meshes(
@@ -113,14 +117,17 @@ internal class BayStore(
     private fun piece(pack: BayPack): (BayCity.Piece) -> BayMesh? {
         val bytes by lazy { store.reader() }
         // The next tile is often in the same block.
-        val last = LinkedHashMap<String, BayPieces>()
-        return { (file, part) ->
+        val last = LinkedHashMap<Pair<String, Int?>, BayPieces>()
+        return { piece ->
+            val (file, part) = piece
+            val key = file to piece.detail
+            val more = pack.city?.detail(piece)
             val pieces =
-                synchronized(last) { last[file] }
-                    ?: pack.files[file]?.let(bytes)?.let(BayPieces::read)?.also {
+                synchronized(last) { last[key] }
+                    ?: (if (more == null) pack.files[file]?.let(bytes) else detail?.read(more))?.let(BayPieces::read)?.also {
                         synchronized(last) {
                             if (last.size == OPEN) last -= last.keys.first()
-                            last[file] = it
+                            last[key] = it
                         }
                     }
             pieces?.mesh(part, "$file-$part")

@@ -14,6 +14,7 @@ import { sha256Hex } from "../../src/lib/hash.ts";
 import { MemoryStore } from "../../src/lib/store/memory.ts";
 import {
   publishPack,
+  publishFiles,
   readBayFolder,
   appIndex,
   readApp,
@@ -170,6 +171,22 @@ describe("the committed pack", () => {
     };
     for (const [model, names] of Object.entries(hulls))
       for (const name of names) expect(modelFor(pack, name), name).toBe(model);
+  });
+});
+
+describe("the near models that no pack has", () => {
+  it("are published by their hash, without an index", async () => {
+    const store = new MemoryStore();
+    const bytes = new TextEncoder().encode("near models");
+    const sha256 = await sha256Hex(bytes);
+    const files = new Map([[sha256, bytes]]);
+    expect(await publishFiles(store, files, { dry: true })).toEqual([contentFileKey(sha256)]);
+    expect(await store.get(contentFileKey(sha256))).toBeNull();
+    expect(await publishFiles(store, files)).toEqual([contentFileKey(sha256)]);
+    const stored = await store.get(contentFileKey(sha256));
+    expect(stored && new Uint8Array(inflateRawSync(stored.body))).toEqual(bytes);
+    // Again: nothing to do.
+    expect(await publishFiles(store, files)).toEqual([]);
   });
 });
 

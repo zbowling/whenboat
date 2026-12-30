@@ -9,8 +9,8 @@ import kotlin.math.sqrt
 
 /**
  * The laser-scanned city over the 3D Bay's own land (docs/domain/content-packs.md): blocks of tiles,
- * each block with a model of its own, one for each of its tiles, and a finer one for tiles near a
- * dock. `BayCity` on Apple has the same rules.
+ * each block with a model of its own, one for each of its tiles, and finer ones, in the app for tiles
+ * near a dock and downloaded for the rest ([BayDetail]). `BayCity` on Apple has the same rules.
  */
 @Serializable
 internal data class BayCity(
@@ -39,31 +39,69 @@ internal data class BayCity(
         val tall: Double,
         /** How many each model has. */
         val triangles: List<Int>,
+        /** Finer models that the app doesn't come with, each finer than the one before. */
+        val more: List<More> = emptyList(),
     ) {
         val valid
             get() =
                 at.size == 2 && far > 0 && (near ?: 1) > 0 && triangles.size == (if (near == null) 1 else 2) && triangles.all { it >= 0 }
+
+        /** Whether what it has [more] of is in one of [files], each finer than the one before. */
+        internal fun finer(files: Int) =
+            more.all { it.file in 0 until files && it.part >= 0 && it.triangles >= 0 && it.error >= 0 } &&
+                (listOf(if (near == null) Double.POSITIVE_INFINITY else NEAR) + more.map { it.error }).zipWithNext().all { (a, b) -> b < a }
+
+        /** Its models finer than the far one, wherever they are, each finer than the one before. */
+        internal fun levels(block: Block): List<Level> =
+            listOfNotNull(near?.let { Level(Piece(block.file, it), null, triangles[1], NEAR * METRE) }) +
+                more.map { Level(Piece(block.file, it.part, it.file), block.detail[it.file], it.triangles, it.error * METRE) }
     }
 
-    /** Its own model is the first in its file. */
+    @Serializable
+    data class More(
+        /** Which of the block's `detail` files it is in, and its place there. */
+        val file: Int,
+        val part: Int,
+        /** How far it is from the real thing, in real metres. */
+        val error: Double,
+        val triangles: Int,
+    )
+
+    /** One of a tile's finer models. [file] is what is downloaded for it, and [error] in the table's metres. */
+    internal class Level(
+        val piece: Piece,
+        val file: PackFile?,
+        val triangles: Int,
+        val error: Double,
+    )
+
+    /** Its own model is the first in its file. [detail] is the files of finer models that the app doesn't come with. */
     @Serializable
     data class Block(
         val file: String,
         val triangles: Int,
         val tiles: List<Tile>,
-    )
+        val detail: List<PackFile> = emptyList(),
+    ) {
+        val valid
+            get() =
+                triangles >= 0 && tiles.isNotEmpty() && tiles.all { it.valid && it.finer(detail.size) } &&
+                    detail.all { PackFile.valid(mapOf(file to it)) }
+    }
 
     /** One model of the city, by its file and its place there. */
     data class Piece(
         val file: String,
         val part: Int,
+        /** Which of the block's `detail` files it is in; null when it is in the block's own. */
+        val detail: Int? = null,
     )
 
     fun valid(files: Map<String, PackFile>) =
         land.isNotEmpty() &&
             (bridge.isEmpty() || BRIDGE in files) &&
             land.all { it.under == null || it.under in blocks.indices } &&
-            blocks.all { b -> b.file in files && b.triangles >= 0 && b.tiles.isNotEmpty() && b.tiles.all { it.valid } }
+            blocks.all { b -> b.file in files && b.valid }
 
     /** Whether a [file] has all the models that are looked for in it. */
     fun fits(
@@ -75,6 +113,9 @@ internal data class BayCity(
         } else {
             blocks.first { it.file == file }.tiles.all { maxOf(it.far, it.near ?: 0) < pieces.count }
         }
+
+    /** The file that is downloaded for a [piece]; null when the app comes with it. */
+    fun detail(piece: Piece): PackFile? = piece.detail?.let { n -> blocks.firstOrNull { it.file == piece.file }?.detail?.getOrNull(n) }
 
     /** What a picture is seen from: the map's camera, or the one behind a shared card. */
     @Suppress("LongParameterList") // A camera, as either of the two gives it.
@@ -138,6 +179,8 @@ internal data class BayCity(
         val keep: List<Piece> = emptyList(),
         /** The names of the land's parts to leave out. */
         val hide: Set<String> = emptySet(),
+        /** The `detail` files the picture could use and the device doesn't have, the nearest first. */
+        val fetch: List<PackFile> = emptyList(),
     )
 
     private class Seen(
@@ -156,13 +199,15 @@ internal data class BayCity(
         val hide = mutableSetOf<String>()
         val far = mutableListOf<Piece>()
         val near = mutableListOf<Piece>()
+        val fetch = mutableSetOf<PackFile>()
 
-        fun plan() = Plan(show, load + far + near, keep, hide)
+        fun plan() = Plan(show, load + far + near, keep, hide, fetch.toList())
     }
 
     /**
-     * The models for a picture, of no more than [most] triangles; [ready] tells which of them are here. A model
-     * stays until every finer one that replaces it is here, so that no hole opens.
+     * The models for a picture, of no more than [most] triangles; [ready] tells which of them are here, and [has]
+     * which `detail` files are on the device. A model stays until every finer one that replaces it is here, so
+     * that no hole opens.
      *
      * Flow: docs/flows/live-boats.md#draw-the-city-as-finely-as-it-shows
      */
@@ -170,12 +215,13 @@ internal data class BayCity(
         look: Look,
         most: Int,
         ready: (Piece) -> Boolean,
+        has: (PackFile) -> Boolean = { false },
     ): Plan {
         val lists = Lists()
         span(look, lists, ready)
         if (look.high) return lists.plan()
         val seen = blocks.indices.mapNotNull { see(look, it) }.sortedWith(compareBy({ it.distance }, { it.block }))
-        val finer = spend(look, seen, most)
+        val finer = fine(look, seen, open(look, seen, most), lists, has)
         for (s in seen) choose(s, finer, lists, ready)
         return lists.plan()
     }
@@ -198,12 +244,12 @@ internal data class BayCity(
         distance: Double,
     ) = error * look.points > SEEN * distance
 
-    /** Opens the nearest blocks, and gives the nearest tiles their finer models, while there are triangles left. */
-    private fun spend(
+    /** Opens the nearest blocks while there are triangles left. Returns how many are. */
+    private fun open(
         look: Look,
         seen: List<Seen>,
         most: Int,
-    ): Set<Piece> {
+    ): Int {
         var left = most - seen.sumOf { blocks[it.block].triangles }
         for (s in seen.filter { shows(look, BLOCK, it.distance) }) {
             val more = s.tiles.sumOf { it.first.triangles[0] } - blocks[s.block].triangles
@@ -211,20 +257,44 @@ internal data class BayCity(
             s.open = true
             left -= more
         }
-        val finer = mutableSetOf<Piece>()
-        val tiles = seen.filter { it.open }.flatMap { s -> s.tiles.map { (t, d) -> Triple(t, d, blocks[s.block].file) } }
-        for ((tile, _, file) in tiles.filter { it.first.near != null && shows(look, FAR, it.second) }.sortedBy { it.second }) {
-            val more = tile.triangles[1] - tile.triangles[0]
-            if (more > left) break
-            tile.near?.let { finer += Piece(file, it) }
-            left -= more
+        return left
+    }
+
+    /**
+     * The finer models of the nearest tiles by their far one, the finest first, while there are triangles left of
+     * [room]. Those that aren't on the device take none from the others: they are for [Plan.fetch].
+     */
+    private fun fine(
+        look: Look,
+        seen: List<Seen>,
+        room: Int,
+        lists: Lists,
+        has: (PackFile) -> Boolean,
+    ): Map<Piece, List<Piece>> {
+        val finer = mutableMapOf<Piece, List<Piece>>()
+        var left = room
+        var wished = room
+        val tiles = seen.filter { it.open }.flatMap { s -> s.tiles.map { (t, d) -> Triple(t, d, blocks[s.block]) } }
+        for ((tile, distance, block) in tiles.sortedBy { it.second }) {
+            val levels = tile.levels(block)
+            // One is too coarse where the error of the one before it shows.
+            val before = listOf(FAR) + levels.map { it.error }
+            val needed = levels.zip(before).takeWhile { (_, error) -> shows(look, error, distance) }.map { it.first }
+            val (here, away) = needed.partition { it.file == null || has(it.file) }
+            val cost = { level: Level -> level.triangles - tile.triangles[0] }
+            lists.fetch += away.filter { cost(it) <= wished }.mapNotNull { it.file }
+            val chosen = here.takeWhile { cost(it) <= left }
+            finer[Piece(block.file, tile.far)] = chosen.map { it.piece }.reversed()
+            left -= chosen.lastOrNull()?.let(cost) ?: 0
+            wished -= needed.lastOrNull()?.let(cost) ?: 0
+            if (chosen.size < here.size) break
         }
         return finer
     }
 
     private fun choose(
         s: Seen,
-        finer: Set<Piece>,
+        finer: Map<Piece, List<Piece>>,
         lists: Lists,
         ready: (Piece) -> Boolean,
     ) {
@@ -233,10 +303,10 @@ internal data class BayCity(
         val tiles =
             s.tiles.mapNotNull { (tile, _) ->
                 val far = Piece(file, tile.far)
-                val near = tile.near?.let { Piece(file, it) }?.takeIf { it in finer }
-                val here = listOfNotNull(near, far).firstOrNull(ready)
+                val chosen = finer[far].orEmpty()
+                val here = (chosen + far).firstOrNull(ready)
                 if (here == null && s.open) lists.far += far
-                if (near != null && !ready(near)) lists.near += near
+                chosen.firstOrNull()?.takeUnless(ready)?.let { lists.near += it }
                 here
             }
         val hasWhole = ready(whole)
@@ -281,6 +351,9 @@ internal data class BayCity(
         private const val LAND = 270 * METRE
         private const val BLOCK = 42 * METRE
         private const val FAR = 15 * METRE
+
+        /** The same of a tile's `near` model, in real metres. */
+        private const val NEAR = 5.0
 
         /** The error that may show, in dp. */
         private const val SEEN = 6.0
@@ -343,6 +416,11 @@ internal class BayShelf(
     ) {
         reading -= piece
         if (triangles != null) held[piece] = Held(triangles, turn) else bad += piece
+    }
+
+    /** One that couldn't be read and may come again. */
+    fun skip(piece: BayCity.Piece) {
+        reading -= piece
     }
 
     private companion object {

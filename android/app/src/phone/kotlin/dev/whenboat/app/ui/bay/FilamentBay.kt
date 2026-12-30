@@ -202,6 +202,7 @@ private class FilamentBay(
         backdrop()
         layers = ready.land.associate { it.name to copy(model(it)) }
         fleet = ready.fleet.associate { it.name to model(it) }
+        models.detail?.onArrival = { changed() }
     }
 
     private fun instance(name: String) = materials.getValue(name).createInstance().also(looks::add)
@@ -512,12 +513,19 @@ private class FilamentBay(
 
     /** Shows the city's models for a picture and asks for the ones that aren't here. Returns the parts of the land they replace. */
     private fun city(look: BayCity.Look): Set<String> {
-        val plan = models.pack.city?.plan(look, MOST, shelf::holds) ?: return emptySet()
+        val blocks = models.pack.city ?: return emptySet()
+        val plan = plan(blocks, look)
+        models.detail?.want(plan.fetch)
         for (piece in stock(plan)) reading.launch { fetch(piece) }
         val shown = plan.show.toSet()
         for ((piece, held) in city) show(held.second, piece in shown)
         return plan.hide
     }
+
+    private fun plan(
+        city: BayCity,
+        look: BayCity.Look,
+    ) = city.plan(look, MOST, shelf::holds) { models.detail?.has(it) == true }
 
     /** Lets go of what is no longer needed. Returns what to read. */
     private fun stock(plan: BayCity.Plan): List<BayCity.Piece> {
@@ -536,7 +544,13 @@ private class FilamentBay(
             // The next picture says whether it is needed still.
             city[piece] = model to copy(model).also { show(it, false) }
         }
-        shelf.put(piece, shape?.let { it.count / 3 })
+        val file = models.pack.city?.detail(piece)
+        if (shape == null && file != null) {
+            models.detail?.lost(file)
+            shelf.skip(piece)
+        } else {
+            shelf.put(piece, shape?.let { it.count / 3 })
+        }
         changed()
     }
 
@@ -562,7 +576,7 @@ private class FilamentBay(
     private suspend fun prepare(look: BayCity.Look) {
         val city = models.pack.city ?: return
         while (true) {
-            val needed = stock(city.plan(look, MOST, shelf::holds))
+            val needed = stock(plan(city, look))
             if (!reading.isActive || (needed.isEmpty() && !shelf.busy)) return
             needed.map { reading.launch { fetch(it) } }.joinAll()
             // The map may be reading some of the same.
@@ -785,6 +799,7 @@ private class FilamentBay(
 
     override fun close() {
         reading.cancel()
+        models.detail?.onArrival = {}
         on?.let(::detach)
         // Frees everything made with it. The engine stops the app if a material still has an instance then, and an
         // instance can go only once nothing is drawn with it.

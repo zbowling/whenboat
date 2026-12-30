@@ -34,8 +34,9 @@ Pinned by `service/fixtures/content/bay.json`, `region.json`, `app.json` and
    table is empty. A change that would break an older reader gets a new format
    number at its own address, and the old address keeps serving the old one.
    No reader looks at app versions.
-6. **A download says nothing about the rider.** Every rider asks for the same
-   files, with no parameters.
+6. **A download says as little as it can.** Every rider asks for the same packs,
+   with no parameters. Only [finer models](#finer-models) are asked for by
+   place, in blocks of about 3 km.
 
 ## The Bay pack
 
@@ -44,11 +45,38 @@ boats at docks and pick the model for a boat's name. Its index is `bay.json`
 ([fields](../api-downloads.md#bay-pack-index)).
 
 The pack also has the laser-scanned city, about 59 MB in 98 files. Each file is a
-block of about nine tiles, with one model of the whole block, one of each tile
+block of about nine tiles, 21 at most, with one model of the whole block, one of each tile
 and a finer one of the tiles within 500 m of a ferry dock. Every device holds
 all of them, and the app picks what to draw
 ([how](../flows/live-boats.md#draw-the-city-as-finely-as-it-shows)). A change to
 one neighborhood is a download of its block alone.
+
+### Finer models
+
+Every device has the pack, so the map works anywhere and offline. Finer models
+come on top of it, as far as a device needs and has room for:
+
+| Level | Off by | Where |
+|---|---|---|
+| Block | 42 m | in the pack |
+| Far tile: every building by itself, on simpler ground | 15 m | in the pack |
+| Near tile: roofs, streets and trees | 5 m | in the pack within 500 m of a ferry dock, downloaded elsewhere |
+| Finer still | less than the one before | downloaded, for any tile that has one |
+
+A block lists its downloads in `detail`, each named by its hash, and a tile lists
+its models in them in `more`, with how far each is from the real thing (`error`, in
+meters) and its triangles. An app draws a finer one where the error of the one
+before it would show, and stops at the most triangles its device can draw
+([how](../flows/live-boats.md#download-the-near-models-of-what-is-close)). So a
+better model of a place needs no app update: publish its file, then a pack
+whose index names it. A phone that can't draw it keeps the level before.
+
+- A request has the file's name and nothing else: no position, no ID. The name
+  says which block of about 3 km the map is close to.
+- The API keeps no record of which files are asked for.
+- A device keeps up to 128 MB of them in the system's cache folder, and lets the
+  longest unused go. A file it has is never asked for again.
+- None is downloaded in Low Data Mode, with Data Saver on, or in demo mode.
 
 ## The region pack
 
@@ -169,7 +197,8 @@ The Bay pack:
 1. Edit the models or `tables.json` in `web/brand/bay`, and raise `revision`.
 2. After a change to `bay.glb` or the [tiles](../design/studies/bay/tiles/README.md),
    run `node web/brand/bay/city.mjs`, which packs the land and the city for the
-   apps in about two minutes.
+   apps in a few minutes. The finer models go in `web/brand/bay/detail`, which isn't
+   committed: the same Node packs the same files again.
 3. Run `make assets`. It writes `bay.json` and copies the pack into the apps,
    and fails when the contents changed under the same revision.
 
@@ -199,5 +228,5 @@ its answers cases in `rules.json`. The apps ask only for rules they know.
 A key can leave the list, and a setting the source, once no app without the
 change is in use.
 
-After the merge, publish them:
+After the merge, publish them, the finer models before an app that asks for them is out:
 [operations.md](../operations.md#publishing-a-content-pack).

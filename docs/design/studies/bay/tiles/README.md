@@ -2,7 +2,7 @@
 
 San Francisco from the Presidio to Candlestick Point, Treasure Island, Yerba Buena, Alameda, the west of Oakland, its airport, San Leandro's
 shore, Emeryville and Berkeley to Richmond, Marin from Sausalito to Larkspur, Angel Island, Alcatraz and the small islands, Vallejo and Mare Island on the web's 3D map are built from public data, as tiles 720 m on a side. Each has a far model, with every building by itself on simpler ground, and a near one with every
-roof, street and tree. Four close models, a quarter tile each, add what shows from the street. The apps draw the blocks, the far tiles and the near ones beside the ferry docks.
+roof, street and tree. Four close models, a quarter tile each, add what shows from the street. The apps come with the blocks, the far tiles and the near ones beside the ferry docks, and download the other near ones by view.
 
 ## Where the shapes come from
 

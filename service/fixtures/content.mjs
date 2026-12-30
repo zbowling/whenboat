@@ -59,6 +59,15 @@ const CITY = {
     { file: "west", triangles: 90, tiles: [TILE, { ...TILE, at: [0.03, 0.03], near: 3, triangles: [300, 900] }] },
   ],
 };
+/** The first tile's finer models are in files of their own, which the pack doesn't list. */
+const DETAIL = [
+  { sha256: A, bytes: 5000 },
+  { sha256: B, bytes: 90000 },
+];
+const NEAR = { file: 0, part: 0, error: 5, triangles: 900 };
+const CLOSE = { file: 1, part: 0, error: 0.5, triangles: 20000 };
+const finer = (more, detail = DETAIL) =>
+  city({ blocks: [{ ...CITY.blocks[0], detail, tiles: [{ ...TILE, more }, CITY.blocks[0].tiles[1]] }] });
 const city = (change, files = {}) =>
   pack({
     files: { ...PACK.files, bridge: { sha256: C, bytes: 80 }, west: { sha256: D, bytes: 900 }, ...files },
@@ -174,6 +183,25 @@ export function contentFixtures() {
           blocks: ["west"],
         },
       },
+      {
+        id: "city-with-more-to-download",
+        note: "Finer models that the app downloads when the map comes close. Their files aren't among the pack's.",
+        pack: finer([NEAR, CLOSE]),
+        expect: {
+          revision: 7,
+          land: "bay",
+          models: ["bay", "bridge", "ferry", "gemini", "selection", "west"],
+          layers: { trees: 8 },
+          hulls: ["gemini"],
+          docks: 1,
+          headings: { pier: 90 },
+          places: ["oracle-park"],
+          suns: [-6, 9],
+          glows: 1,
+          lit: { bay: 2, gemini: 1 },
+          blocks: ["west"],
+        },
+      },
       ...[
         ["another-format", "A breaking change has a new format number.", pack({ format: 1 })],
         ["no-format", "", pack({ format: undefined })],
@@ -205,6 +233,19 @@ export function contentFixtures() {
         ["tile-without-a-far-model", "", tile({ far: undefined })],
         ["tile-in-the-block-models-place", "The first model in a file is the block's.", tile({ far: 0 })],
         ["near-model-of-no-size", "Each model says how many triangles it has.", tile({ near: 2 })],
+        ["more-without-files", "Its block lists the files.", tile({ more: [NEAR] })],
+        ["more-in-a-file-without-a-hash", "", finer([NEAR], [{ sha256: "abc", bytes: 5000 }])],
+        ["more-in-no-file", "", finer([{ ...NEAR, file: 2 }])],
+        ["more-in-no-place", "", finer([{ ...NEAR, part: -1 }])],
+        ["more-of-no-size", "", finer([{ ...NEAR, triangles: undefined }])],
+        ["more-that-gets-no-finer", "Each is finer than the one before.", finer([CLOSE, NEAR])],
+        [
+          "more-no-finer-than-near",
+          "",
+          city({
+            blocks: [{ ...CITY.blocks[0], detail: DETAIL, tiles: [{ ...CITY.blocks[0].tiles[1], more: [NEAR] }] }],
+          }),
+        ],
         ["tile-that-is-nowhere", "", tile({ at: [0.01] })],
         ["dock-with-a-far-side", "", dock({ sides: [-9223372036854775808] })],
         ["layer-text", "", pack({ layers: { trees: "far" } })],

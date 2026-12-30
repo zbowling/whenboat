@@ -33,13 +33,15 @@ import UIKit
     private var city: [BayCity.Piece: Int32] = [:]
     private var shelf = BayShelf(room: BayRenderer.room)
     private let read: @Sendable (BayCity.Piece) -> BayMesh?
+    /// Downloads the near models that the app doesn't come with; nil in demo mode.
+    private let detail: BayDetail?
     /// Something has arrived that the last picture should have had.
     var onArrival: (() -> Void)?
     private var patience = BayPatience()
     private var lit: (slot: Double, picked: MapLight, light: BayLight)?
 
     /// Makes the models ready and hands them to the GPU; nil when Filament can't draw here.
-    static func load(_ models: BayModels) async -> BayRenderer? {
+    static func load(_ models: BayModels, detail: BayDetail?) async -> BayRenderer? {
         let pack = models.pack
         let ready = await Task.detached(priority: .userInitiated) {
             return (
@@ -49,15 +51,19 @@ import UIKit
             )
         }.value
         guard let waves = ready.waves, let engine = BayEngine(waves: waves, side: 256) else { return nil }
-        return BayRenderer(engine, models, land: ready.land, fleet: ready.fleet)
+        return BayRenderer(engine, models, detail, land: ready.land, fleet: ready.fleet)
     }
 
-    private init(_ engine: BayEngine, _ models: BayModels, land: [(String, BayShape)], fleet: [(String, BayShape)]) {
+    private init(
+        _ engine: BayEngine, _ models: BayModels, _ detail: BayDetail?, land: [(String, BayShape)], fleet: [(String, BayShape)]
+    ) {
         self.engine = engine
         pack = models.pack
         read = models.piece
+        self.detail = detail
         self.land = land.map { ($0.0, engine.add($0.1, ring: false)) }
         self.fleet = Dictionary(uniqueKeysWithValues: fleet.map { ($0.0, engine.add($0.1, ring: $0.0 == BayPack.ring)) })
+        detail?.onArrival = { [weak self] in self?.onArrival?() }
     }
 
     /// Where frames go; nil when the view has gone.
@@ -106,13 +112,19 @@ import UIKit
 
     /// Shows the city's models for a picture and asks for the ones that aren't here. Returns the parts of the land they replace.
     private func city(_ look: BayCity.Look) -> Set<String> {
-        guard let plan = pack.city?.plan(look, most: Self.most, ready: shelf.holds) else { return [] }
+        guard let blocks = pack.city else { return [] }
+        let plan = plan(blocks, look)
+        detail?.want(plan.fetch)
         let (needed, old) = shelf.take(plan)
         for piece in old { city.removeValue(forKey: piece).map(engine.remove) }
         let shown = Set(plan.show)
         for (piece, id) in city { engine.show(id, visible: shown.contains(piece)) }
         for piece in needed { Task { await fetch(piece) } }
         return plan.hide
+    }
+
+    private func plan(_ city: BayCity, _ look: BayCity.Look) -> BayCity.Plan {
+        city.plan(look, most: Self.most, ready: shelf.holds) { detail?.has($0) == true }
     }
 
     private func fetch(_ piece: BayCity.Piece) async {
@@ -126,7 +138,12 @@ import UIKit
             engine.show(id, visible: false)
             city[piece] = id
         }
-        shelf.put(piece, triangles: ready?.triangles)
+        if ready == nil, let detail, let file = pack.city?.detail(of: piece) {
+            detail.lost(file)
+            shelf.skip(piece)
+        } else {
+            shelf.put(piece, triangles: ready?.triangles)
+        }
         onArrival?()
     }
 
@@ -136,7 +153,7 @@ import UIKit
         let look = Self.look(shot, width, height)
         // Finer models follow the coarse ones, and a damaged one is left out.
         while true {
-            let next = city.plan(look, most: Self.most, ready: shelf.holds)
+            let next = plan(city, look)
             let (needed, old) = shelf.take(next)
             for piece in old { self.city.removeValue(forKey: piece).map(engine.remove) }
             if needed.isEmpty, !shelf.busy { return }

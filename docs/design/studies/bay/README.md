@@ -147,8 +147,9 @@ the rider and both docks. The cases are in
 [`service/fixtures/live-map`](../../../../service/fixtures/live-map/cases.json).
 
 - **3D** fits the rider and the dock between the buttons, no closer than
-  16× (24× in Woodstock). It loads the same models wherever it looks. A
-  rider or dock off the edge of the table leaves the usual opening.
+  16× (24× in Woodstock). It loads finer
+  models of what it shows closely, in blocks of about 3 km, never the rider's
+  place ([rules](../../../domain/content-packs.md#finer-models)). A rider or dock off the edge of the table leaves the usual opening.
 - **2D** is centered on the dock and reaches 2, 4, 8 or 16 km each way
   (Woodstock from 1 km), the first with the rider in its inner nine tenths.
   Its tiles tell which dock and roughly how far, never the rider's place.

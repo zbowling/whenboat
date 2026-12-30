@@ -14,10 +14,13 @@ public struct BayModels: Sendable {
 /// The Bay pack on the device (`ContentStore`), read as models.
 public struct BayStore: Sendable {
     private let store: ContentStore<BayPack>
+    /// Where the near models that the app doesn't come with are kept (`BayDetail`). An update of the pack empties `saved`.
+    private let detail: URL
 
     /// `bundle` has the app's copy: `bay.json` and its models by name. `saved` is the folder downloads are kept in.
     public init(bundle: URL, saved: URL) {
         let index = "bay.json"
+        detail = saved.deletingLastPathComponent().appendingPathComponent("\(saved.lastPathComponent)-detail")
         store = ContentStore(
             index: index, address: "bay/\(BayPack.format).json", read: BayPack.read,
             bundled: { name in
@@ -26,6 +29,9 @@ public struct BayStore: Sendable {
                     .compactMap { try? Data(contentsOf: bundle.appendingPathComponent($0), options: .mappedIfSafe) }.first
             }, saved: saved)
     }
+
+    /// What downloads the city's near models from the API.
+    @MainActor public func detail(from base: URL) -> BayDetail { BayDetail(folder: detail, base: base) }
 
     /// The newer of the two copies that is whole; nil when even the app's can't be read.
     /// Flow: docs/flows/live-boats.md#use-the-newest-3d-models
@@ -36,10 +42,12 @@ public struct BayStore: Sendable {
 
     /// The models with a way to read the city's, which stay in their files until they are needed.
     private func whole(_ models: BayModels?) -> BayModels? {
-        guard var models, models.pack.city != nil else { return models }
-        let (files, read) = (models.pack.files, store.reader())
+        guard var models, let city = models.pack.city else { return models }
+        let (files, read, folder) = (models.pack.files, store.reader(), detail)
         models.piece = { piece in
-            files[piece.file].flatMap(read).flatMap(BayPieces.init)?.mesh(piece.part, name: "\(piece.file)-\(piece.part)")
+            let more = city.detail(of: piece)
+            let data = more.map { BayDetail.read($0, in: folder) } ?? files[piece.file].flatMap(read)
+            return data.flatMap(BayPieces.init)?.mesh(piece.part, name: "\(piece.file)-\(piece.part)")
         }
         return models
     }

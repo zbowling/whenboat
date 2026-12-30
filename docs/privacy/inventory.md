@@ -320,12 +320,19 @@ used only to hold back data sharing and route alerts.
   location on or off. The position is still compared with the travel times on
   the device.
 - **Live boats map:** the board loads the 3D models from its own origin
-  when the live view or the map page (`/map/sf`) needs them. Every rider gets the same models. WhenBoat
+  when the live view or the map page (`/map/sf`) needs them. WhenBoat
   and Woodstock on iPhone, iPad, Mac and Android and the Quest debug build
   bundle them. Except on Quest, the apps also ask WhenBoat's API for newer
   ones (`/v1/content/`) once the 3D map has loaded, and keep them in the
-  system's cache folder. The request has no parameters and is the same for
-  every rider. For 2D, the board and Android use MapLibre from
+  system's cache folder. That request has no parameters and is the same for
+  every rider. Close to the ground, the apps also download finer models, in
+  files of one block of about 3 km each, and keep up to 128 MB of them
+  ([rules](../domain/content-packs.md#finer-models)). With location on, the
+  3D map opens on the rider and their closest dock, so the files asked for tell
+  which part of the Bay that is; the position itself is never sent, and the
+  API neither keeps nor logs which files were asked for. The board loads its
+  finer models by view in the same way, in squares of 720 m, from its own site.
+  For 2D, the board and Android use MapLibre from
   WhenBoat's own API (`/v1/basemap/`: an OpenStreetMap extract of the Bay,
   its styles and glyphs), fetched only while that tab is open; no third
   party is contacted. The iPhone, iPad and Mac apps draw it with Apple Maps
@@ -340,9 +347,6 @@ used only to hold back data sharing and route alerts.
   The pin map ([design/arrive-by.md](../design/arrive-by.md)) is the same 2D
   map: its tiles are the part of the Bay around the terminal and the pin, and
   neither the pin nor its name is sent with them.
-  The web's 3D map opens on the same place and loads its detail from the
-  board's own origin for the part of the Bay in view, closer up as the rider
-  zooms in. The apps' 3D map is bundled and asks for none.
 - **Upstream data:** San Francisco Bay Ferry GTFS and Golden Gate Ferry GTFS
   (ferry routes only), each fetched from the operator's own feed; Angel
   Island Tiburon Ferry and Treasure Island Ferry schedules, transcribed
