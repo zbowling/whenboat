@@ -5,6 +5,7 @@
 
 import type { Arrive } from "../engine/arrive";
 import { estimateExpiry, evaluate, evaluateBoard, footnotePlan, nextTextChange, rowStatus } from "../engine/answer";
+import type { BusyRow } from "../engine/busy";
 import { type ConnectionRule, connections } from "../engine/connections";
 import {
   arrivalLabel,
@@ -62,6 +63,8 @@ export interface RowVM {
   /** The engine's `cannot`: its leave time has passed and it can't be reached (`can't walk there in time`). */
   outOfReach: boolean;
   isAnswer: boolean;
+  /** How full its boat usually is, or null. */
+  busy: BusyRow | null;
 }
 
 /**
@@ -110,6 +113,7 @@ export function rowsFor(
   here: Here | null = null,
   lang: Lang = "en",
   boatOf: (s: Sailing) => Boat | null = () => null,
+  busyOf: (scheduled: number, boat: Boat | null) => BusyRow | null = () => null,
 ) {
   const tz = board.timeZone;
   const t = (ms: number) => clockTime(ms, tz, clock);
@@ -148,7 +152,8 @@ export function rowsFor(
             : { text: answered.arrival, spoken: answered.arrivalSpoken }
           : arrivalLabel(s, now, tz, clock, "row", lang);
     const label = said?.status ?? tr(lang, "row.departed");
-    const boat = s.status === "scheduled" && !s.suspension ? boatOf(s) : null;
+    const runs = s.status === "scheduled" && !s.suspension;
+    const boat = runs ? boatOf(s) : null;
     return {
       sailingId: s.id,
       serviceDate: s.serviceDate,
@@ -159,6 +164,7 @@ export function rowsFor(
       label,
       cells: tableCells({ status: label, arrival: arrival?.text ?? null }, e.leaveBy, s, now, tz, clock, lang),
       boat: boat && boatLabel(boat, lang),
+      busy: runs ? busyOf(e.scheduled, boat) : null,
       gate: s.gate !== undefined && (kind === "catchable" || kind === "missed") ? gateLabel(s.gate, lang) : null,
       spoken: {
         dep: fullTime(e.scheduled, tz, clock, lang),

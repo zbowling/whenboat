@@ -21,6 +21,8 @@ import {
 import { likelyBoats, type BoatsDoc, type Sightings } from "../lib/live/boats.ts";
 import { liveParking } from "../lib/parking/records.ts";
 import type { ParkingDoc, StoredParking, StoredUsual } from "../lib/parking/types.ts";
+import { busyDoc } from "../lib/busy/counts.ts";
+import type { StoredBusy } from "../lib/busy/types.ts";
 import { usualLevels } from "../lib/parking/usual.ts";
 import type { Spent } from "../lib/router/cap.ts";
 import type { RoutedTravel, TravelQuestion } from "../lib/router/query.ts";
@@ -288,6 +290,7 @@ async function manifest(d: Data, r: RegionConfig): Promise<Payload> {
       realtime: `/v1/regions/${r.id}/realtime`,
       alerts: `/v1/regions/${r.id}/alerts`,
       ...(r.parking ? { parking: `/v1/regions/${r.id}/parking` } : {}),
+      ...(r.busy ? { busy: `/v1/regions/${r.id}/busy` } : {}),
     },
   };
   return json(body, CACHE.manifest);
@@ -362,6 +365,17 @@ async function parking(d: Data, r: RegionConfig): Promise<Payload> {
     usual: usualLevels(await d.json<StoredUsual>(keys.parkingUsual(r.id)), { production }),
   };
   return json(body, CACHE.parking);
+}
+
+/** How full each boat usually is, from past counts; needs no snapshot. */
+async function busy(d: Data, r: RegionConfig): Promise<Payload> {
+  const doc =
+    r.busy &&
+    busyDoc(await d.json<StoredBusy>(keys.busy(r.id)), r, r.busy.source, {
+      production: d.deps.env.ENVIRONMENT === "production",
+    });
+  if (!doc) throw notFound(`no passenger counts for "${r.id}"`);
+  return json(doc, CACHE.busy);
 }
 
 async function terminals(d: Data, r: RegionConfig): Promise<Payload> {
@@ -725,6 +739,10 @@ function route(url: URL, d: Data): Route | null {
   if (rest.length === 1 && a === "parking") {
     P.strictQuery(url, []);
     return { key: `${base}/parking`, cacheable: true, run: () => parking(d, r) };
+  }
+  if (rest.length === 1 && a === "busy") {
+    P.strictQuery(url, []);
+    return { key: `${base}/busy`, cacheable: true, run: () => busy(d, r) };
   }
   if (rest.length === 1 && a === "alerts") {
     P.strictQuery(url, []);

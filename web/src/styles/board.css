@@ -34,6 +34,7 @@
 
 .notice,
 .parking,
+.busy,
 #exact-ask {
   order: 3;
 }
@@ -1484,6 +1485,64 @@ button.adv-header:hover {
   stroke: none;
 }
 
+/* People: one icon each, cut from the bar's gradient at the level (--full), so
+   a color means the same as on a parking bar. */
+.crowd {
+  display: inline-flex;
+  gap: 2px;
+}
+
+.crowd i {
+  width: 8px;
+  height: 11px;
+  background: var(--rule);
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 14'%3E%3Cpath d='M5 0a2.6 2.6 0 1 1 0 5.2A2.6 2.6 0 0 1 5 0zM0 14V9.600C0 7.400 1.700 6.200 5 6.200s5 1.200 5 3.400V14z'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+}
+
+.crowd .on {
+  background: var(--fill) calc(var(--full) * 1%) 0 / 10000% 100%;
+}
+
+.busy-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 5px;
+  margin-top: 3px;
+  font-size: 0.8125rem;
+}
+
+.busy-row strong {
+  color: var(--ink);
+}
+
+/* The warning triangle, beside words that say the same. */
+.busy-bikes,
+.busy-warn {
+  position: relative;
+  display: block;
+  padding-inline-start: 19px;
+}
+
+.busy-bikes {
+  margin-top: 2px;
+  font-size: 0.75rem;
+  line-height: 1.25;
+}
+
+.busy-bikes::before,
+.busy-warn::before {
+  content: "";
+  position: absolute;
+  inset-block-start: 1px;
+  inset-inline-start: 0;
+  width: 14px;
+  height: 13px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 15'%3E%3Cpath d='M8 .8 15.500 14H.5z' fill='%23F0B040' stroke='%23F0B040' stroke-linejoin='round'/%3E%3Cpath d='M8 5v4.500M8 11.300v.9' stroke='%230B2545' stroke-width='1.700' stroke-linecap='round'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+}
+
 /* The row of the boat whose caption shows on the track: a faint wash (8 % blue). */
 .rows tbody:has(tr.echo) td {
   background: color-mix(in srgb, var(--blue) 8%, transparent);
@@ -1866,6 +1925,173 @@ button.adv-header:hover {
   }
 }
 
+/* ---------- how full the boat usually is, its past trips on a tap ---------- */
+.busy {
+  margin-top: 12px;
+  margin-bottom: 4px;
+  border-bottom: 1px solid var(--rule);
+}
+
+.busy > summary {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-block: 8px 12px;
+  list-style: none;
+  cursor: pointer;
+}
+
+.busy > summary::-webkit-details-marker {
+  display: none;
+}
+
+.busy-main {
+  flex: 1;
+  min-width: 0;
+  line-height: 1.35;
+}
+
+.busy-main > span:not([hidden]) {
+  display: block;
+}
+
+.busy-eyebrow {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--ink2);
+}
+
+.busy-title {
+  font-weight: 600;
+}
+
+.busy .crowd {
+  gap: 9px;
+  margin-block: 7px 5px;
+}
+
+.busy .crowd i {
+  width: 16px;
+  height: 22px;
+}
+
+.busy-detail,
+.busy-warn {
+  font-size: var(--t-foot);
+  color: var(--ink2);
+}
+
+.busy-main > .busy-warn {
+  margin-top: 10px;
+  padding-inline-start: 24px;
+}
+
+.busy-warn strong {
+  display: block;
+  color: var(--ink);
+}
+
+.busy[open] .parking-chev {
+  rotate: 180deg;
+}
+
+.busy-past {
+  padding-bottom: 14px;
+  font-size: 0.875rem;
+  line-height: 1.4;
+  color: var(--ink2);
+}
+
+.busy-past p {
+  margin: 0 0 8px;
+}
+
+.past-box {
+  margin-block: 4px 18px;
+}
+
+.busy-past .past-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 2px 12px;
+}
+
+.past-head strong {
+  color: var(--ink);
+}
+
+/* The dashed line is the boat's size. */
+.past {
+  --tall: 84px;
+
+  position: relative;
+  display: flex;
+  gap: 6px;
+  font-variant-numeric: tabular-nums;
+}
+
+.past::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: calc(18px + var(--tall) * (1 - var(--limit) / 100));
+  border-top: 1px dashed var(--ink2);
+  opacity: 0.6;
+}
+
+.past > span {
+  flex: 1;
+  min-width: 0;
+  text-align: center;
+}
+
+.past b {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  height: calc(18px + var(--tall) * (1 - var(--of) / 100));
+  font-size: 0.75rem;
+  font-weight: 400;
+}
+
+/* Over the dashed line, where the two meet. */
+.past b span {
+  background: var(--bg);
+  padding-inline: 1px;
+}
+
+.past i {
+  display: block;
+  height: calc(var(--tall) * var(--of) / 100);
+  min-height: 2px;
+  border-radius: 4px 4px 1px 1px;
+  background: var(--blue);
+}
+
+.past i.over {
+  background: #e8963a;
+}
+
+.past small {
+  display: block;
+  width: min-content;
+  margin-inline: auto;
+  padding-top: 5px;
+  font-size: 0.6875rem;
+  line-height: 1.2;
+  word-break: keep-all;
+}
+
+@media (forced-colors: active) {
+  .crowd i,
+  .past i {
+    forced-color-adjust: none;
+  }
+}
+
 /* ---------- footnote ---------- */
 .foot {
   margin-top: 8px;
@@ -1964,6 +2190,13 @@ button.adv-header:hover {
   border-bottom: 1px solid var(--rule);
   color: var(--ink2);
   font-size: 0.9375rem;
+}
+
+/* Between a day and its column heads: `How full: from past Mondays, not live`. */
+.tt-full {
+  padding: 0 0 6px;
+  border-bottom: 0;
+  font-size: 0.8125rem;
 }
 
 /* ---------- ≥ 720 px: route + panel left (max 480), timetable right ----------

@@ -6,6 +6,7 @@ import type { AisBoat } from "../lib/live/ais.ts";
 import type { BoatFacts } from "../lib/live/boats.ts";
 import type { EventDock } from "../lib/live/events.ts";
 import type { RouteColors } from "../lib/live/vessels.ts";
+import type { BusyConfig } from "../lib/busy/types.ts";
 import type { ParkingConfig } from "../lib/parking/types.ts";
 import type { Transcription } from "../lib/transcription.ts";
 
@@ -245,6 +246,8 @@ export interface RegionConfig {
   };
   /** Parking at the terminals (docs/domain/parking.md). Absent where a deployment doesn't serve it. */
   parking?: ParkingConfig;
+  /** How full each boat usually is (docs/flows/how-full.md). Absent where a deployment doesn't serve it. */
+  busy?: BusyConfig;
   /** Retired terminal slug → slug that replaces it (surfaced as `retired[].replacedBy`). */
   replacements: Record<string, string>;
   /**

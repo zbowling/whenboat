@@ -16,10 +16,12 @@
 // terminal id always means what those day files mean by it.
 
 import { buildBoard, type DayFile, pairOperators, type PairTerminal, type RealtimeDoc } from "../engine/board";
+import type { BusyDoc } from "../engine/busy";
 import type { ParkingDoc } from "../engine/parking";
 import { addDays, localDate, localParts } from "../engine/time";
 import type { DepartureBoard } from "../engine/types";
 import type { AlertsDoc, Coverage, Manifest, TerminalCatalog } from "./contract";
+import { isBusyDoc } from "./busy";
 import { isParkingDoc } from "./parking";
 import { isRecord, type KV, keysWithPrefix, readJSON, writeJSON } from "./storage";
 
@@ -35,6 +37,7 @@ const K = {
   realtime: `${P}realtime`,
   alerts: `${P}alerts`,
   parking: `${P}parking`,
+  busy: `${P}busy`,
   day: (version: string, date: string) => `${P}day:${version}:${date}`,
 };
 /** The cached GET /alerts list; another tab writing it re-renders this one. */
@@ -165,6 +168,23 @@ export class DataCache {
   /** The service no longer serves parking. */
   dropParking() {
     this.kv.removeItem(K.parking);
+  }
+
+  /** The last good GET /busy body, or null; `savedAt`: when a 200 or 304 last confirmed it. */
+  get busy(): Stored<BusyDoc> | null {
+    return stored<BusyDoc>(readJSON(this.kv, K.busy), isBusyDoc);
+  }
+  setBusy(body: BusyDoc, etag: string | null, now: number) {
+    writeJSON(this.kv, K.busy, { body, etag, savedAt: now } satisfies Stored<BusyDoc>);
+  }
+  /** A 304: the saved copy is confirmed again. */
+  touchBusy(now: number) {
+    const b = this.busy;
+    if (b) writeJSON(this.kv, K.busy, { ...b, savedAt: now });
+  }
+  /** The service no longer serves passenger counts. */
+  dropBusy() {
+    this.kv.removeItem(K.busy);
   }
 
   /** version → sorted cached dates. */

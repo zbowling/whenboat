@@ -276,6 +276,25 @@ A sheet (iPhone) or the right-hand column (iPad, Mac, wide web).
   to a sailing never hides it. The pinned day header is opaque `bg` with
   6 pt under its words, so the rows passing under it never touch them.
 
+## How full the boat usually is
+
+The section under the answer and the timetable's people
+([flows/how-full.md](../flows/how-full.md)). Web only.
+
+- **People.** Ten of 16 by 22 under the answer, five of 8 by 11 on a row, at
+  least one filled. The filled ones take the [fill gradient](tokens.md#fill)'s
+  one color at the level, the rest `rule`. People are for boats and bars for
+  parking lots, so the two are never confused.
+- **Order.** The day (`On past Wednesdays`, 12 bold `ink2`), the level, the
+  people, the numbers (`footnote`, `ink2`), then the bike warning beside its
+  triangle.
+- **Past trips.** On a tap: a column a trip, 84 high for the larger of the
+  boat's size and the fullest trip, with a dashed `ink2` line at the boat's
+  size. A trip with no bike spots left is orange. Screen readers hear each trip
+  in words.
+- **Rows.** Words only from half full (`Busier`) and where bike spots often
+  fill. The row's sentence always ends with the level.
+
 ## Parking
 
 The line under the answer, its details and the timetable's lot line
