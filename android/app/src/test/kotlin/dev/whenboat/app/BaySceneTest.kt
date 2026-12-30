@@ -642,8 +642,16 @@ class BaySceneTest {
         val block = city.blocks[0]
         val tile = block.tiles[0]
         val pieces = listOf(BayCity.Piece(block.file, 0), BayCity.Piece(block.file, tile.far))
-        val read = (pieces + city.bridge.indices.map { BayCity.Piece(BayCity.BRIDGE, it) }).map { models.piece(it)!! }
+        val read = (pieces + city.bridge.indices.map { BayCity.Piece(BayCity.BRIDGE, it) }).map { models.kept.piece(it)!! }
         assertEquals(listOf(block.triangles * 3, tile.triangles[0] * 3), read.take(2).map { it.indices.size })
+        // The land can be read again, the same.
+        assertEquals(
+            models.land.map { it.name to it.indices.size },
+            models.kept
+                .land()
+                .map { it.name to it.indices.size }
+                .toList(),
+        )
         // Normals and colors are packed. They come back as unit vectors and fractions.
         for (part in models.land + read) {
             val v = part.vertices

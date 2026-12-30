@@ -164,7 +164,7 @@ internal data class BayShot(
             boat: BayScene.Instance,
             stands: List<Stand>,
             bearing: Double,
-            land: List<BayMesh>,
+            land: Sequence<BayMesh>,
         ): BayShot {
             val near = Triangles.around(boat.position, reach(boat.scale) * 1.5, WATER, land)
             val turn = bearing * PI / 180
@@ -244,9 +244,9 @@ private class Triangles(
             spot: BayPoint,
             reach: Double,
             above: Double,
-            meshes: List<BayMesh>,
+            meshes: Sequence<BayMesh>,
         ) = Triangles(
-            meshes.flatMap { mesh ->
+            meshes.flatMapTo(mutableListOf()) { mesh ->
                 fun corner(i: Int): BayPoint {
                     val at = mesh.indices[i] * BayMesh.FLOATS_PER_VERTEX
                     return BayPoint(mesh.vertices[at].toDouble(), mesh.vertices[at + 1].toDouble(), mesh.vertices[at + 2].toDouble())

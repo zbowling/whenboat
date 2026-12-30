@@ -68,7 +68,7 @@ internal suspend fun bayRenderer(
                     listOf("land", "water", "backdrop", "lamp").associateWith { asset("materials/$it.filamat") },
                 )
             }
-        FilamentBay(Engine.Builder().backend(Engine.Backend.OPENGL).build(), ready, models)
+        FilamentBay(Engine.Builder().backend(Engine.Backend.OPENGL).build(), ready, models.kept)
     }.onFailure {
         // The rider left while the map loaded: the next visit loads it again.
         if (it is CancellationException) throw it
@@ -90,15 +90,26 @@ private class Ready(
 private class FilamentBay(
     private val engine: Engine,
     ready: Ready,
-    private val models: BayModels,
+    private val models: BayKept,
 ) : BayRenderer {
+    /**
+     * A model on the GPU. It keeps nothing of its [BayShape] but the parts: Android counts a direct buffer as the
+     * app's own memory, and the city's would fill it.
+     */
     private class Model(
         val vertices: VertexBuffer,
         val indices: IndexBuffer,
-        val shape: BayShape,
-        val lamps: VertexBuffer?,
-        val lampOrder: IndexBuffer?,
-    )
+        val name: String,
+        val land: Boolean,
+        val parts: List<BayShape.Part>,
+        val lamps: Lamps?,
+    ) {
+        class Lamps(
+            val vertices: VertexBuffer,
+            val indices: IndexBuffer,
+            val count: Int,
+        )
+    }
 
     /** A model on the map: a layer of the land, or a boat. */
     private class Copy(
@@ -295,25 +306,26 @@ private class FilamentBay(
             }
         val lamps =
             s.lamps?.let { l ->
-                buffer(l.vertices, l.at, l.tint, l.corner, l.size) {
-                    attribute(VertexAttribute.POSITION, 0, AttributeType.FLOAT3)
-                    attribute(VertexAttribute.COLOR, 1, AttributeType.UBYTE4).normalized(VertexAttribute.COLOR)
-                    attribute(VertexAttribute.UV0, 2, AttributeType.FLOAT2)
-                    attribute(VertexAttribute.CUSTOM0, 3, AttributeType.FLOAT2)
-                }
+                val squares =
+                    buffer(l.vertices, l.at, l.tint, l.corner, l.size) {
+                        attribute(VertexAttribute.POSITION, 0, AttributeType.FLOAT3)
+                        attribute(VertexAttribute.COLOR, 1, AttributeType.UBYTE4).normalized(VertexAttribute.COLOR)
+                        attribute(VertexAttribute.UV0, 2, AttributeType.FLOAT2)
+                        attribute(VertexAttribute.CUSTOM0, 3, AttributeType.FLOAT2)
+                    }
+                Model.Lamps(squares, indices(l.count, l.order), l.count)
             }
-        return Model(vertices, indices(s.count, s.order), s, lamps, s.lamps?.let { indices(it.count, it.order) })
+        return Model(vertices, indices(s.count, s.order), s.name, s.land, s.parts, lamps)
     }
 
     private fun copy(m: Model): Copy {
-        val s = m.shape
-        val flat = s.name == BayPack.RING
+        val flat = m.name == BayPack.RING
         val entities =
-            s.parts.map { p ->
+            m.parts.map { p ->
                 val paint =
                     when {
                         p.water -> water
-                        s.land -> land
+                        m.land -> land
                         flat -> ring
                         else -> boat
                     }
@@ -322,21 +334,21 @@ private class FilamentBay(
                         .castShadows(!p.water && !flat)
                         .receiveShadows(!flat)
                         .priority(4)
-                        .culling(s.land)
+                        .culling(m.land)
                     channel(
                         if (flat) {
                             RING_CHANNEL
-                        } else if (s.land) {
+                        } else if (m.land) {
                             GROUND_CHANNEL
                         } else {
                             BOAT_CHANNEL
                         },
                     )
-                }.also { if (!s.land) engine.transformManager.create(it) }
+                }.also { if (!m.land) engine.transformManager.create(it) }
             }
         val lamps = mutableListOf<MaterialInstance>()
         val lights =
-            if (m.lamps == null || m.lampOrder == null) {
+            if (m.lamps == null) {
                 emptyList()
             } else {
                 // Each lamp, and its reflection in the water.
@@ -346,7 +358,7 @@ private class FilamentBay(
                     light.setParameter("place", 0f, 0f, 0f, 1f)
                     light.setParameter("turned", 1f, 0f)
                     lamps += light
-                    entity(m.lamps, m.lampOrder, 0, s.lamps?.count ?: 0, light) {
+                    entity(m.lamps.vertices, m.lamps.indices, 0, m.lamps.count, light) {
                         culling(false)
                             .castShadows(false)
                             .receiveShadows(false)
@@ -542,8 +554,8 @@ private class FilamentBay(
             engine.destroyMaterialInstance(m)
             looks -= m
         }
-        listOfNotNull(model.vertices, model.lamps).forEach(engine::destroyVertexBuffer)
-        listOfNotNull(model.indices, model.lampOrder).forEach(engine::destroyIndexBuffer)
+        listOfNotNull(model.vertices, model.lamps?.vertices).forEach(engine::destroyVertexBuffer)
+        listOfNotNull(model.indices, model.lamps?.indices).forEach(engine::destroyIndexBuffer)
     }
 
     /** Reads what a picture shows of the city: finer models follow the coarse ones, and a damaged one is left out. */

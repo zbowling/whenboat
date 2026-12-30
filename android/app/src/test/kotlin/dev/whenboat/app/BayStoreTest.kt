@@ -12,6 +12,7 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.ByteArrayOutputStream
 import java.io.File
+import java.lang.ref.WeakReference
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.security.MessageDigest
@@ -116,6 +117,24 @@ class BayStoreTest {
         // It is up to date now.
         assertFalse(update(server))
         assertEquals(3, server.asked.size)
+    }
+
+    /** The models' memory is free again once they are on the GPU, and the land is read again for a picture. */
+    @Test
+    @Suppress("ExplicitGarbageCollectionCall") // What is still held is what the test is about.
+    fun theMapKeepsNoModel() {
+        var models = store.load()
+        val gone = (models!!.land + models.fleet.values).map(::WeakReference)
+        val kept = models.kept
+        models = null
+        repeat(50) {
+            if (gone.any { it.get() != null }) {
+                System.gc()
+                Thread.sleep(20)
+            }
+        }
+        assertTrue(gone.all { it.get() == null })
+        assertEquals(listOf("bay"), kept.land().map { it.name }.toList())
     }
 
     @Test

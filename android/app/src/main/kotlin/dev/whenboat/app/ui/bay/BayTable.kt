@@ -138,7 +138,7 @@ class BayStage internal constructor(
     /** Changes with every change to [scene], so what draws it follows. */
     internal var frame by mutableStateOf(BayFrame.of(scene), neverEqualPolicy())
         private set
-    internal var models by mutableStateOf<BayModels?>(null)
+    internal var models by mutableStateOf<BayKept?>(null)
         private set
     internal var renderer by mutableStateOf<BayRenderer?>(null)
         private set
@@ -232,7 +232,8 @@ class BayStage internal constructor(
         at: Instant,
     ): Bitmap? =
         renderer?.let { draw ->
-            models?.let { scene.shot(boat, it.land) }?.let {
+            // The land is read again for it, away from the screen's thread.
+            models?.let { kept -> scene.shot(boat)?.let { view -> withContext(Dispatchers.Default) { view(kept.land()) } } }?.let {
                 draw.picked = light
                 draw.picture(it, width, height, at)
             }
@@ -302,8 +303,8 @@ class BayStage internal constructor(
     }
 
     internal fun loaded(read: BayModels) {
-        change { use(read.pack, read.ground) }
-        models = read
+        change { use(read.pack, read.kept.ground) }
+        models = read.kept
         if (live) opened = true
     }
 
