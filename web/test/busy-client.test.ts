@@ -5,7 +5,11 @@ import type { BusyDoc } from "../src/lib/engine/busy";
 import cases from "../../service/fixtures/busy/cases.json";
 
 const doc = cases.cases[0]!.doc as unknown as BusyDoc;
-interface Copy { body: BusyDoc; etag: string | null; savedAt: number }
+interface Copy {
+  body: BusyDoc;
+  etag: string | null;
+  savedAt: number;
+}
 
 describe("isBusyDoc", () => {
   it("takes a document the engine can read", () => {
