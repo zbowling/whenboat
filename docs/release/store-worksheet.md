@@ -545,7 +545,8 @@ same answers for Woodstock by WhenBoat.
   an advisory's operator notice, the OpenStreetMap copyright page) open in
   the system browser. There's no in-app browser.
 - Shared location is No (`sharedLocation` false): location is never shown to
-  other people. The device's position is never sent. A pin a rider sets is
+  other people. The device's position (only with
+  `More exact times` on, rounded to about 50 m) and a pin a rider sets are
   sent to WhenBoat to time the trip, and not kept.
 
 ## Google Play: Data safety
@@ -557,8 +558,9 @@ same answers for Woodstock by WhenBoat.
 | Users can request deletion | Yes. Turning Route alerts off deletes what is kept for them, and riders can write to hello@whenboat.com. |
 | Independent security review | No |
 
-Every row is collected, not shared, and optional. Only the pin's row is
-processed ephemerally: the service keeps neither the place nor the answer
+Every row is collected, not shared, and optional. Only the precise
+location rows are processed ephemerally: the service keeps neither the place
+nor the answer
 ([privacy/inventory.md](../privacy/inventory.md)).
 
 | Comes with | Data type | Purpose | WhenBoat | Woodstock |
@@ -571,6 +573,7 @@ processed ephemerally: the service keeps neither the place nor the answer
 | Feature counts | App activity: App interactions | Analytics | Yes | Yes |
 | Rough distance | Location: Approximate location | Analytics | Yes | No |
 | A place set with a pin (from 1.4.0) | Location: Precise location | App functionality | Yes | No |
+| `More exact times` | Location: Precise location | App functionality | Yes | Yes |
 
 - Permissions to justify:
   - `POST_NOTIFICATIONS`
@@ -587,8 +590,9 @@ processed ephemerally: the service keeps neither the place nor the answer
     default; asked only when the rider taps `Use my location` (at setup, or
     Settings → Your timing), never at launch. A one-shot fix while
     the app is open estimates the walk, bike ride or drive to the terminal from a
-    travel-time table bundled in the app; the position stays in memory on
-    the device and is never sent, saved or logged. No
+    travel-time table bundled in the app. With `More exact times` on, the
+    position is also sent, rounded to about 50 m, and the rounded point is
+    kept on the device; otherwise it stays in memory. No
     `ACCESS_BACKGROUND_LOCATION` and no Play services location API (the
     platform `LocationManager`).
   - `FOREGROUND_SERVICE` and `FOREGROUND_SERVICE_LOCATION` (WhenBoat only;
