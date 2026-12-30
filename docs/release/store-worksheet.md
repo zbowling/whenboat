@@ -544,8 +544,9 @@ same answers for Woodstock by WhenBoat.
 - Unrestricted web access is No: the only links (privacy policy, terms,
   an advisory's operator notice, the OpenStreetMap copyright page) open in
   the system browser. There's no in-app browser.
-- Shared location is No (`sharedLocation` false): location stays on the
-  device and is never shown to other people or sent anywhere.
+- Shared location is No (`sharedLocation` false): location is never shown to
+  other people. The device's position is never sent. A pin a rider sets is
+  sent to WhenBoat to time the trip, and not kept.
 
 ## Google Play: Data safety
 
@@ -556,7 +557,9 @@ same answers for Woodstock by WhenBoat.
 | Users can request deletion | Yes. Turning Route alerts off deletes what is kept for them, and riders can write to hello@whenboat.com. |
 | Independent security review | No |
 
-Every row is collected, not shared, not processed ephemerally, and optional.
+Every row is collected, not shared, and optional. Only the pin's row is
+processed ephemerally: the service keeps neither the place nor the answer
+([privacy/inventory.md](../privacy/inventory.md)).
 
 | Comes with | Data type | Purpose | WhenBoat | Woodstock |
 |---|---|---|---|---|
@@ -567,6 +570,7 @@ Every row is collected, not shared, not processed ephemerally, and optional.
 | Crash reports (install ID) | Device or other IDs | Analytics | Yes | Yes |
 | Feature counts | App activity: App interactions | Analytics | Yes | Yes |
 | Rough distance | Location: Approximate location | Analytics | Yes | No |
+| A place set with a pin (from 1.4.0) | Location: Precise location | App functionality | Yes | No |
 
 - Permissions to justify:
   - `POST_NOTIFICATIONS`
@@ -608,14 +612,13 @@ Every row is collected, not shared, not processed ephemerally, and optional.
   - Background: no background permission. On my way's foreground
     service runs only during a trip the rider starts (above), which
     Android treats as foreground access (check how the form words this).
-  - Data use: on device only, in memory; not collected, not shared (so
-    Data safety stays unchanged: local processing isn't disclosed, per the
-    form's own guidance; the permissions are listed separately on the
-    listing).
+  - Data use: the device's position is used on device only, in memory; not
+    collected, not shared. The Precise location row in Data safety is for
+    places a rider sets with a pin, not for this permission.
   - Alternative considered: `ACCESS_COARSE_LOCATION` only (decision 12 in
     travel-time.md chose coarse + fine), and the location button at
     targetSdk 37 (later).
-- Data safety: unchanged with location (see above). The one
+- Data safety: the location permission adds no row (see above). The one
   location-derived value stored is an armed alert's minutes, on the device
   and excluded from backup.
 - Data safety with directions (1.1, build 6; no change): a tap starts an `ACTION_VIEW` intent that hands the system's maps
