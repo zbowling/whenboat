@@ -18,12 +18,12 @@ public struct SavedParking: Codable, Hashable, Sendable {
     }
 }
 
-/// What one `/parking` request gave.
-public enum ParkingReply: Sendable, Equatable {
+/// What one request for a region-wide document (`/parking`, `/busy`) gave.
+public enum DocumentReply: Sendable, Equatable {
     case document(Data, etag: String?)
     /// A 304: the saved copy still holds.
     case confirmed
-    /// A 404: the service has no parking.
+    /// A 404: the service doesn't serve it.
     case gone
     case failed
 }
@@ -54,13 +54,13 @@ public extension ParkingDoc {
     }
 
     /// A real calendar date, `2026-12-07`.
-    fileprivate static func isDate(_ s: String) -> Bool {
+    internal static func isDate(_ s: String) -> Bool {
         guard s.wholeMatch(of: /\d{4}-\d{2}-\d{2}/) != nil else { return false }
         return WBTime.addDays(s, 0) == s
     }
 
     /// `06:00`.
-    fileprivate static func isTime(_ s: String) -> Bool { s.wholeMatch(of: /([01]\d|2[0-3]):[0-5]\d/) != nil }
+    internal static func isTime(_ s: String) -> Bool { s.wholeMatch(of: /([01]\d|2[0-3]):[0-5]\d/) != nil }
 }
 
 private extension ParkingDoc.UsualLevels {
@@ -110,7 +110,7 @@ public final class ParkingModel {
     /// Elapsed seconds on a clock that only runs forward: it times the retries, and `clock` dates the saved copy.
     @ObservationIgnored private let uptime: @Sendable () -> TimeInterval
     @ObservationIgnored private let sleep: @Sendable (TimeInterval) async throws -> Void
-    @ObservationIgnored private let fetch: @Sendable (_ link: String, _ etag: String?) async -> ParkingReply
+    @ObservationIgnored private let fetch: @Sendable (_ link: String, _ etag: String?) async -> DocumentReply
     @ObservationIgnored private var link: String?
     @ObservationIgnored private var poll: Task<Void, Never>?
     /// No request before this `uptime`.
@@ -119,7 +119,7 @@ public final class ParkingModel {
     public init(
         store: SnapshotStore, clock: WBClock, uptime: @escaping @Sendable () -> TimeInterval = SyncEngine.uptime,
         sleep: @escaping @Sendable (TimeInterval) async throws -> Void = { try await Task.sleep(for: .seconds($0)) },
-        fetch: @escaping @Sendable (_ link: String, _ etag: String?) async -> ParkingReply
+        fetch: @escaping @Sendable (_ link: String, _ etag: String?) async -> DocumentReply
     ) {
         self.store = store
         self.clock = clock

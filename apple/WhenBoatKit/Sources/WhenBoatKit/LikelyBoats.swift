@@ -115,11 +115,14 @@ public final class LikelyBoats {
 
     private static func key(_ date: String, _ trip: String) -> String { "\(date)|\(trip)" }
 
-    /// The boat likely to run a sailing, in the timetable's words; nil when none is known.
+    /// The boat likely to run a sailing; nil when none is known.
+    public func likely(_ sailing: Sailing) -> LikelyBoat? {
+        guard let fetchedAt, now().timeIntervalSince(fetchedAt) <= Self.maxAge else { return nil }
+        return boats[Self.key(sailing.serviceDate, sailing.tripId)]
+    }
+
+    /// The same in the timetable's words.
     public func boat(_ sailing: Sailing, lang: String) -> Labels.Boat? {
-        guard let b = boats[Self.key(sailing.serviceDate, sailing.tripId)], let fetchedAt,
-            now().timeIntervalSince(fetchedAt) <= Self.maxAge
-        else { return nil }
-        return Labels.boat(name: b.name, people: b.people, bikes: b.bikes, lang: lang)
+        likely(sailing).map { Labels.boat(name: $0.name, people: $0.people, bikes: $0.bikes, lang: lang) }
     }
 }

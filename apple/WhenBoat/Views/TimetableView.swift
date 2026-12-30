@@ -161,7 +161,8 @@ struct TimetableView: View {
             target: TimetableCentering.target(
                 ids: rows.map(\.sailing.id), selected: rows.first { $0.id == next }?.sailing.id, focused: model.focusedSailingId))
         // One set of columns for every day, so they line up down the list.
-        let table = model.table(listed)
+        let busy = model.busyRows(listed, s)
+        let table = model.table(listed, busy: busy)
         return ScrollViewReader { proxy in
             List {
                 leadRows(noted: listed.contains(where: { connections[$0.id] != nil }), inset: inset)
@@ -170,7 +171,7 @@ struct TimetableView: View {
                     let lot = model.lot(boats, s)
                     Section {
                         if let d = departed, d.serviceDate == date {
-                            tableRow(d, table, date: date, today: today, connection: connections[d.id])
+                            tableRow(d, table, date: date, today: today, connection: connections[d.id], busy: busy[d.id])
                                 .listRowInsets(inset)
                                 .listRowBackground(WB.bg)
                                 .listRowSeparator(.hidden)
@@ -196,7 +197,9 @@ struct TimetableView: View {
                             RowTapTarget(shows: s.canShow(r)) {
                                 tapped(r)
                             } label: {
-                                tableRow(r, table, date: date, today: today, connection: connections[r.id], parking: lot?.rows[i])
+                                tableRow(
+                                    r, table, date: date, today: today, connection: connections[r.id], busy: busy[r.id],
+                                    parking: lot?.rows[i])
                             }
                             .id(r.sailing.id)
                             .listRowInsets(inset)
@@ -209,7 +212,8 @@ struct TimetableView: View {
                     } header: {
                         let day = listed.filter { $0.serviceDate == date }
                         dayHeader(
-                            header(date, s), day.isEmpty ? nil : table, named: model.table(day).boats, demo: lot?.demo == true)
+                            header(date, s), day.isEmpty ? nil : table, day: model.table(day, busy: busy), demo: lot?.demo == true,
+                            note: day.contains { busy[$0.id] != nil } ? model.busyNote(date) : nil)
                     }
                 }
             }
@@ -225,11 +229,12 @@ struct TimetableView: View {
     /// GTFS 24:30 trip) says which under its time.
     private func tableRow(
         _ r: SailingRowData, _ table: SailingTable, date: String, today: String, connection: ConnectionRow?,
-        parking: ParkingRows.Row? = nil
+        busy: BusyRow?, parking: ParkingRows.Row? = nil
     ) -> SailingTableRow {
         var row = r.model(
             day: r.departureDate == date ? nil : WBTime.dayLabel(r.departureDate, today: today, lang: table.lang), connection: connection)
         row.boat = table.boats ? model.boats.boat(r.sailing, lang: table.lang) : nil
+        row.busy = busy
         row.parking = parking
         return SailingTableRow(row, cells: r.cells, table: table)
     }
@@ -306,8 +311,9 @@ struct TimetableView: View {
     /// page's own ground (opaque), edge to edge, so the rows never show
     /// through its words (A11Y-IOS-05), with room under the words so a row's
     /// clipped glyphs never touch them. With rows under it, the column heads
-    /// are pinned with it. `demo`: a row's usual parking level is invented.
-    private func dayHeader(_ text: String, _ table: SailingTable?, named: Bool, demo: Bool) -> some View {
+    /// are pinned with it. `day`: the table for this day's rows alone. `demo`: a
+    /// row's usual parking level is invented. `note`: whose days say how full the boats are.
+    private func dayHeader(_ text: String, _ table: SailingTable?, day: SailingTable, demo: Bool, note: String?) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             Text(text)
                 .wbLabelStyle()
@@ -317,7 +323,12 @@ struct TimetableView: View {
                 Text("Demo").font(.wbFootnote).foregroundStyle(WB.ink2).padding(.bottom, 4)
                     .accessibilityIdentifier("timetable-parking-demo")
             }
-            if let table { SailingTableHead(table, named: named, above: 2) }
+            if let note {
+                Text(note).font(.wbZone).foregroundStyle(WB.ink2).padding(.bottom, 4)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("timetable-how-full")
+            }
+            if let table { SailingTableHead(table, day: day, above: 2) }
         }
         .padding(.top, 14)
         .padding(.horizontal, WB.Metric.gutter)

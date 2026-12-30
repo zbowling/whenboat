@@ -23,9 +23,9 @@ struct ClockScreen: View {
                     .padding(.leading, gutter)
                     .padding(.trailing, gutter - 4)
                     .padding(.top, inPopover ? 12 : 8)
-                // The menu-bar popover shows no advisories, parking or journey line (advisories.md, design/surfaces.md).
+                // The menu-bar popover shows no advisories, parking, passenger counts or journey line (advisories.md, design/surfaces.md).
                 ClockBody(
-                    rowsLimit: 3, gutter: gutter, narrow: narrow, showsAdvisory: !inPopover, showsParking: !inPopover,
+                    rowsLimit: 3, gutter: gutter, narrow: narrow, showsAdvisory: !inPopover, showsDetails: !inPopover,
                     showsJourney: !inPopover)
             }
             .padding(.bottom, 24)
@@ -102,13 +102,15 @@ struct ClockBody: View {
     @Environment(AppModel.self) private var model
     @Environment(\.presentSheet) private var present
     @Environment(\.dynamicTypeSize) private var typeSize
-    @State private var parkingOpen = false
+    #if !WOODSTOCK
+    @State private var detailsOpen = PanelDetails.Open()
+    #endif
     var rowsLimit: Int?
     var showsRows = true
     var gutter: CGFloat = WB.Metric.gutter
     var narrow = false
     var showsAdvisory = true  // the WhenBoat advisory banner, directly above the answer panel.
-    var showsParking = true  // The parking line under the panel (docs/flows/parking.md): main screen only.
+    var showsDetails = true  // Parking and how full the boat usually is, under the panel: main screen only.
     var showsJourney = true  // The journey line and the dots after TO (commute-model.md): main screen only.
 
     /// Sheets go through the environment's action when there is one (the Mac popover).
@@ -122,7 +124,7 @@ struct ClockBody: View {
                 if typeSize.isAccessibilitySize {
                     ClockAdvisory(gutter: gutter, shows: showsAdvisory).padding(.top, 16)
                     ClockPanel(state: s, narrow: narrow).padding(.top, banner == nil ? 16 : 12)
-                    parking
+                    details(s)
                     if showsJourney { ExactAsk(gutter: gutter) }
                     route(s).padding(.top, WB.Metric.panelMargin)
                 } else {
@@ -130,7 +132,7 @@ struct ClockBody: View {
                     route(s).padding(.top, WB.Metric.panelMargin)
                     ClockAdvisory(gutter: gutter, shows: showsAdvisory).padding(.top, toPanel - 8)
                     ClockPanel(state: s, narrow: narrow).padding(.top, banner == nil ? toPanel : 12)
-                    parking
+                    details(s)
                     if showsJourney { ExactAsk(gutter: gutter) }
                 }
                 // Beside the full timetable, the boats for a time still get their short table.
@@ -151,13 +153,10 @@ struct ClockBody: View {
 
     private var banner: AdvisoryItem? { showsAdvisory ? model.advisories.banner : nil }
 
-    /// What parking costs there, for a rider who drives: WhenBoat's main screen, never the menu-bar popover.
-    @ViewBuilder private var parking: some View {
+    /// WhenBoat's main screen, never the menu-bar popover.
+    @ViewBuilder private func details(_ s: ClockState) -> some View {
         #if !WOODSTOCK
-        if showsParking, let text = model.parking.line {
-            ParkingLine(text: text, lang: model.lang, open: $parkingOpen).padding(.horizontal, gutter).padding(.top, 12)
-                .wbPops()
-        }
+        if showsDetails { PanelDetails(state: s, gutter: gutter, open: $detailsOpen) }
         #endif
     }
 

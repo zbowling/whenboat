@@ -64,10 +64,11 @@ extension AppModel {
     }
 
     /// The columns for these rows: the boat's only when one of them has a
-    /// likely boat, and Woodstock's Leave only when one has a time to leave.
-    func table(_ rows: [SailingRowData]) -> SailingTable {
+    /// likely boat or, in `busy`, how full its boat usually is, and Woodstock's
+    /// Leave only when one has a time to leave.
+    func table(_ rows: [SailingRowData], busy: [String: BusyRow] = [:]) -> SailingTable {
         SailingTable(
             cells: rows.map(\.cells), arrivals: SailingRowData.showsArrivals,
-            boats: rows.contains { boats.boat($0.sailing, lang: lang) != nil }, lang: lang)
+            boats: rows.contains { boats.likely($0.sailing) != nil }, busy: rows.contains { busy[$0.id] != nil }, lang: lang)
     }
 }

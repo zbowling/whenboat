@@ -38,15 +38,15 @@ final class AccessibilityAuditTests: XCTestCase {
 
     /// Opens the parking line's details. A tap on a line still under the tab bar opens nothing: scroll on and tap again.
     @discardableResult
-    private func openParking(_ app: XCUIApplication) -> XCUIElement {
-        let line = app.buttons["parking-line"]
-        wait(line, "the parking line")
+    private func openDetails(_ app: XCUIApplication, _ id: String) -> XCUIElement {
+        let line = app.buttons[id]
+        wait(line, id)
         for _ in 0..<12 {
             if line.isHittable { line.tap() }
             if line.value as? String == "Expanded" { return line }
             app.swipeUp(velocity: .slow)
         }
-        XCTFail("the parking details never opened")
+        XCTFail("\(id) never opened")
         return line
     }
 
@@ -88,10 +88,21 @@ final class AccessibilityAuditTests: XCTestCase {
     func testMainParking() throws {
         for v in variants {
             let app = launch(v, ["-WBGettingThere", "drive", "-WBDemoParking", "live"])
-            let line = openParking(app)
+            let line = openDetails(app, "parking-line")
             XCTAssertTrue(line.label.hasPrefix("Parking: 32 spaces open"), line.label)
             audit(app, "main-parking@\(v.rawValue)", pages: v.largest ? 5 : 1)
             XCTAssertEqual(app.buttons["parking-line"].value as? String, "Expanded", "the audit changes the text size: the details stay open")
+            app.terminate()
+        }
+    }
+
+    /// Invented passenger counts: how full the boat usually is, its past trips open.
+    func testMainHowFull() throws {
+        for v in variants {
+            let app = launch(v, ["-WBDemoBusy", "YES", "-WBDemoBoats", "YES"])
+            let section = openDetails(app, "how-full")
+            XCTAssertTrue(section.label.hasPrefix("On past Mondays, Demo, Usually"), section.label)
+            audit(app, "main-how-full@\(v.rawValue)", pages: v.largest ? 5 : 1)
             app.terminate()
         }
     }
@@ -113,7 +124,7 @@ final class AccessibilityAuditTests: XCTestCase {
         for v in variants {
             let usual = ["-WBGettingThere", "drive", "-WBDemoParking", "usual"]
             let main = launch(v, usual)
-            let line = openParking(main)
+            let line = openDetails(main, "parking-line")
             audit(main, "main-parking-usual@\(v.rawValue)", pages: v.largest ? 5 : 1)
             XCTAssertEqual(main.buttons["parking-line"].value as? String, "Expanded", "the audit changes the text size: the details stay open")
             // The pages above stop short of the chart at the largest size.

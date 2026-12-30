@@ -11,23 +11,32 @@ import WhenBoatKit
 public struct SailingTable: Hashable, Sendable {
     public var leaves: Bool
     public var arrivals: Bool
+    /// A row has a likely boat.
     public var boats: Bool
+    /// A row says how full its boat usually is, in the boat's column.
+    public var busy = false
     public var lang: String
     /// With a time set the arrival column says when the rider is there (`You're there`).
     public var there = false
 
-    public init(leaves: Bool = true, arrivals: Bool, boats: Bool, lang: String) {
+    public init(leaves: Bool = true, arrivals: Bool, boats: Bool, busy: Bool = false, lang: String) {
         self.leaves = leaves
         self.arrivals = arrivals
         self.boats = boats
+        self.busy = busy
         self.lang = lang
     }
 
     /// The table for rows with these cells. Without arrivals (Woodstock),
     /// Leave is there only when a row has a time to leave: at the dock none does.
-    public init(cells: [Labels.TableCells], arrivals: Bool, boats: Bool, lang: String) {
-        self.init(leaves: arrivals || cells.contains { $0.leave != nil }, arrivals: arrivals, boats: boats, lang: lang)
+    public init(cells: [Labels.TableCells], arrivals: Bool, boats: Bool, busy: Bool = false, lang: String) {
+        self.init(leaves: arrivals || cells.contains { $0.leave != nil }, arrivals: arrivals, boats: boats, busy: busy, lang: lang)
     }
+
+    /// Whether there is a boat's column.
+    var boatColumn: Bool { boats || busy }
+    /// What that column is headed: `Likely boat`, or `How full` where no boat is known.
+    var boatHead: String? { boats ? "table.boat" : busy ? "busy.head" : nil }
 
     /// How many time columns: Departs is always one.
     var times: Int { 1 + (leaves ? 1 : 0) + (arrivals ? 1 : 0) }
@@ -53,8 +62,8 @@ struct TableColumns: Layout {
 
     private func arrange(_ width: CGFloat, _ subviews: Subviews) -> Arranged {
         let inner = max(0, width - WB.Metric.rowTrailingColumn)
-        let under = table.boats && width < em * 17.5
-        let beside = table.boats && !under
+        let under = table.boatColumn && width < em * 17.5
+        let beside = table.boatColumn && !under
         let time = beside ? width * 0.205 : inner / 3
         let times = table.times
         var frames: [CGRect] = []
@@ -124,17 +133,17 @@ public struct SailingTableDay: View {
 /// Flow: docs/flows/likely-boat.md#show-it-as-a-guess
 public struct SailingTableHead: View {
     let table: SailingTable
-    let named: Bool
+    let day: SailingTable
     let above: CGFloat
     @ScaledMetric(relativeTo: .body) private var em: CGFloat = 17
     @Environment(\.dynamicTypeSize) private var typeSize
 
-    /// `named`: whether a row under these heads has a boat; without one its
-    /// column keeps its width, unnamed. `above`: room over the heads, taken
-    /// only when they are drawn.
-    public init(_ table: SailingTable, named: Bool = true, above: CGFloat = 0) {
+    /// `day`: the table for the rows under these heads alone, which names the
+    /// boat's column; with nothing in it the column keeps its width, unnamed.
+    /// `above`: room over the heads, taken only when they are drawn.
+    public init(_ table: SailingTable, day: SailingTable? = nil, above: CGFloat = 0) {
         self.table = table
-        self.named = named
+        self.day = day ?? table
         self.above = above
     }
 
@@ -144,9 +153,9 @@ public struct SailingTableHead: View {
                 if table.leaves { head("table.leave") }
                 head("table.departs")
                 if table.arrivals { head(table.there ? "ends.column" : "table.arrives") }
-                if table.boats {
+                if table.boatColumn {
                     // Always one cell: the layout counts them.
-                    ZStack { if named { head("table.boat") } }
+                    ZStack { if let name = day.boatHead { head(name) } }
                 }
                 Color.clear.frame(height: 1)
             }
@@ -205,7 +214,7 @@ public struct SailingTableRow: View {
                 if table.arrivals {
                     time(cells.arrives?.time, notes: [cells.arrives?.day], font: .wbRowLeave(selected: false), color: WB.ink2)
                 }
-                if table.boats { BoatCell(boat: row.boat) }
+                if table.boatColumn { BoatCell(boat: row.boat, busy: row.busy) }
                 // Always one cell, with or without its bell: the layout counts them.
                 ZStack {
                     if row.armed { Image(systemName: "bell.fill").font(.wbNote).foregroundStyle(WB.accent) }
@@ -241,15 +250,18 @@ public struct SailingTableRow: View {
     }
 }
 
-/// The likely boat: its name, then the most people and bikes it carries.
-/// Empty on a row with none.
+/// The likely boat: its name, then how full it usually is, or the most people
+/// and bikes it carries where the past counts say nothing. Empty on a row with neither.
 struct BoatCell: View {
     let boat: Labels.Boat?
+    var busy: BusyRow?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
-            if let boat {
-                Text(boat.name).font(.wbNote).foregroundStyle(WB.ink).fixedSize(horizontal: false, vertical: true)
+            if let boat { Text(boat.name).font(.wbNote).foregroundStyle(WB.ink).fixedSize(horizontal: false, vertical: true) }
+            if let busy {
+                BusyCell(row: busy)
+            } else if let boat {
                 if let people = boat.people, let bikes = boat.bikes {
                     HStack(spacing: 9) {
                         count(people, "person.fill")

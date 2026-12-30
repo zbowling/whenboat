@@ -258,6 +258,8 @@ public struct Manifest: Codable, Hashable, Sendable {
         public var alerts: String?
         /// `GET /parking`: absent where the service has none.
         public var parking: String?
+        /// `GET /busy`: absent where the service has none.
+        public var busy: String?
     }
     public var apiVersion: Int
     public var region: String

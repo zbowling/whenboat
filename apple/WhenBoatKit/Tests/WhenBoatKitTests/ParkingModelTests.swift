@@ -29,7 +29,7 @@ private func body(_ counts: String = off, terminal: String = "sf-ferry-building"
     """#
 }
 
-private func document(_ json: String, etag: String? = "\"p\"") -> ParkingReply { .document(Data(json.utf8), etag: etag) }
+private func document(_ json: String, etag: String? = "\"p\"") -> DocumentReply { .document(Data(json.utf8), etag: etag) }
 
 /// A wall clock and a forward-only one that move together, and a sleep that
 /// ends when the test moves them far enough.
@@ -55,13 +55,13 @@ private final class Time: @unchecked Sendable {
 
 /// Answers every request with `reply`, held back while `held`.
 private actor Server {
-    var reply: ParkingReply
+    var reply: DocumentReply
     private(set) var etags: [String?] = []
     private var held = false
-    init(_ reply: ParkingReply) { self.reply = reply }
-    func answer(_ next: ParkingReply) { reply = next }
+    init(_ reply: DocumentReply) { self.reply = reply }
+    func answer(_ next: DocumentReply) { reply = next }
     func hold(_ on: Bool) { held = on }
-    func get(_ etag: String?) async -> ParkingReply {
+    func get(_ etag: String?) async -> DocumentReply {
         etags.append(etag)
         while held, !Task.isCancelled { try? await Task.sleep(for: .milliseconds(1)) }
         return Task.isCancelled ? .failed : reply
@@ -244,18 +244,18 @@ struct ParkingRequestTests {
     @Test func theServicesAnswers() async throws {
         let service = FakeService()
         let sync = SyncEngine(config: .init(baseURL: service.baseURL), store: store, session: service.session)
-        #expect(await sync.parking(link, etag: nil) == .gone)
+        #expect(await sync.document(link, etag: nil) == .gone)
         service.serveAlerts(Data(body().utf8), at: link)
-        guard case .document(let data, let etag) = await sync.parking(link, etag: nil) else {
+        guard case .document(let data, let etag) = await sync.document(link, etag: nil) else {
             Issue.record("no document")
             return
         }
         #expect(ParkingDoc.read(data) != nil)
-        #expect(await sync.parking(link, etag: try #require(etag)) == .confirmed)
+        #expect(await sync.document(link, etag: try #require(etag)) == .confirmed)
         service.answer(link, status: 503)
-        #expect(await sync.parking(link, etag: etag) == .failed)
+        #expect(await sync.document(link, etag: etag) == .failed)
         service.offline()
-        #expect(await sync.parking(link, etag: etag) == .failed)
+        #expect(await sync.document(link, etag: etag) == .failed)
         #expect(Set(service.log) == [link], "no route, terminal or identifier")
     }
 

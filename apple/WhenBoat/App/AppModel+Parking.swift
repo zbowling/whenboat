@@ -7,7 +7,7 @@ import WhenBoatKit
 
 extension AppModel {
     func makeParking() -> ParkingModel {
-        let model = ParkingModel(store: store, clock: config.clock) { [sync] link, etag in await sync.parking(link, etag: etag) }
+        let model = ParkingModel(store: store, clock: config.clock) { [sync] link, etag in await sync.document(link, etag: etag) }
         model.onChange = { [weak self] in self?.recompute() }
         return model
     }
@@ -29,6 +29,7 @@ extension AppModel {
         if case .place(_, let mode, _)? = panelPick.ends?.from { settings.setGettingThere(mode, from: shown?.from.id) }
         parking.update(state: shown, settings: settings, listed: link != nil, now: now)
         parking.ask(from: mainShowsRows && !config.demo ? link : nil)
+        followBusy()
     }
 
     /// Where the manifest lists parking, unless it is switched off.

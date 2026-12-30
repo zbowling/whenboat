@@ -330,6 +330,7 @@ targets:
       # Woodstock asks for nothing and has no line (`followParking`).
       - path: WhenBoat/App/AppModel+Content.swift
       - path: WhenBoat/App/AppModel+Parking.swift
+      - path: WhenBoat/App/AppModel+Busy.swift
       - path: WhenBoat/App/AppModel+Sharing.swift
       - path: WhenBoat/App/AppModel+Support.swift
       - path: WhenBoat/App/SceneSupport.swift

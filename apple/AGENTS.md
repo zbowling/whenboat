@@ -198,6 +198,9 @@ its flows).
   answer or the timetable. The line (`ParkingLine`) never changes an answer, a
   row or a reminder, and no other surface reads it. `-WBDemoParking
   rules|live` shows an invented lot.
+- How full a boat usually is (`docs/flows/how-full.md`): `BusyModel` follows the
+  same rules, on the main screen and the full timetable alone. `-WBDemoBusy YES`
+  saves invented counts.
 - Route alerts ([docs/domain/route-alerts.md](../docs/domain/route-alerts.md)):
   opt-in, off by default. Only `RouteAlertsModel` asks for a push token or
   calls the push Worker, and only while the switch is on or being undone.
