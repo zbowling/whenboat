@@ -53,6 +53,10 @@ Live boats basemap (Open Database License 1.0), served from /v1/basemap/
   The 3D shoreline, streets, land use and buildings in bay.glb use
   OpenStreetMap data from Protomaps.
 
+Address search index, served from /v1/regions/{region}/search
+  (c) OpenStreetMap contributors, https://www.openstreetmap.org/copyright
+  Overture Maps Foundation, https://docs.overturemaps.org/attribution/
+
 The tiles in web/brand/bay/tiles hold data from:
   OpenStreetMap contributors, https://www.openstreetmap.org/copyright
   Overture Maps Foundation, https://docs.overturemaps.org/attribution/

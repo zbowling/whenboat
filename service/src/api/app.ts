@@ -56,6 +56,7 @@ import {
 } from "./http.ts";
 import * as P from "./params.ts";
 import type { UsageSink } from "../lib/usage.ts";
+import { handleSearch, type SearchMemory } from "./search.ts";
 import { handleSharing, type SharedTotals } from "./sharing.ts";
 import { geoPrecision, handleTelemetry, type Geo, type TelemetrySink } from "./telemetry.ts";
 import { handleTravel } from "./travel.ts";
@@ -113,6 +114,8 @@ export interface ApiDeps {
   admit?: (() => Promise<boolean>) | undefined;
   /** The same for a question the router has to answer, on top of `admit`: a smaller allowance. */
   admitTravel?: (() => Promise<boolean>) | undefined;
+  /** The address search directories this isolate holds. Absent: each question reads its own. */
+  searchMemory?: SearchMemory;
   /** Where internal errors are reported (message only, never the request). Default: console.error. */
   log?: (message: string) => void;
 }
@@ -732,7 +735,9 @@ function route(url: URL, d: Data): Route | null {
 
 /** The routes that read a question or a count from the request's body. */
 const TRAVEL_PATH = /^\/v1\/regions\/([^/]+)\/travel$/;
-const takesPost = (path: string) => path === "/v1/telemetry" || path === "/v1/sharing" || TRAVEL_PATH.test(path);
+const SEARCH_PATH = /^\/v1\/regions\/([^/]+)\/search$/;
+const takesPost = (path: string) =>
+  path === "/v1/telemetry" || path === "/v1/sharing" || TRAVEL_PATH.test(path) || SEARCH_PATH.test(path);
 
 export async function handle(request: Request, deps: ApiDeps): Promise<Response> {
   const url = new URL(request.url);
@@ -770,6 +775,17 @@ export async function handle(request: Request, deps: ApiDeps): Promise<Response>
           await admit(deps);
           if (deps.admitTravel && !(await deps.admitTravel())) throw rateLimited();
         },
+      });
+    }
+    const searchIn = SEARCH_PATH.exec(url.pathname)?.[1];
+    if (searchIn) {
+      if (request.method !== "POST") throw new HttpError(405, "bad_request", "use POST");
+      P.strictQuery(url, []);
+      return await handleSearch(request, region(P.slug(searchIn, "region"), deps), {
+        store: deps.store,
+        memory: deps.searchMemory ?? new Map<string, never>(),
+        now: deps.now,
+        admit: () => admit(deps),
       });
     }
     const files = fileRoute(url.pathname);
