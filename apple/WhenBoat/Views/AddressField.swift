@@ -18,6 +18,8 @@ struct AddressField: View {
 
     /// The suggestions scroll past this height.
     private static let listLimit: CGFloat = 340
+    /// The icons and the credit grow no further than this, so the words the rider reads get the room.
+    private static let fixedLimit = DynamicTypeSize.xxxLarge
 
     private func tr(_ key: String) -> String { L10n.tr(model.lang, key) }
 
@@ -65,7 +67,7 @@ struct AddressField: View {
 
     private var field: some View {
         HStack(spacing: 8) {
-            Image(systemName: "magnifyingglass").foregroundStyle(WB.ink2).accessibilityHidden(true)
+            Image(systemName: "magnifyingglass").foregroundStyle(WB.ink2).dynamicTypeSize(...Self.fixedLimit).accessibilityHidden(true)
             TextField(tr("ends.search"), text: $text, prompt: Text(tr("ends.search")).foregroundStyle(WB.ink2))
                 .textFieldStyle(.plain)
                 .focused($typing)
@@ -84,7 +86,7 @@ struct AddressField: View {
                     text = ""
                     typing = true
                 } label: {
-                    Image(systemName: "xmark.circle.fill").foregroundStyle(WB.ink2)
+                    Image(systemName: "xmark.circle.fill").foregroundStyle(WB.ink2).dynamicTypeSize(...Self.fixedLimit)
                         .frame(width: WB.Metric.tapTarget, height: WB.Metric.tapTarget)
                         .contentShape(Rectangle())
                 }
@@ -135,10 +137,11 @@ struct AddressField: View {
                 .frame(maxHeight: min(listHeight, Self.listLimit))
                 .accessibilityElement(children: .contain)
                 .accessibilityLabel(tr("ends.suggestions"))
-                // The credit under them always shows.
+                // The credit under them always shows, and leaves them the room at large text.
                 if !attribution.isEmpty {
                     Divider().overlay(WB.rule)
                     Text(verbatim: attribution).font(.wbFootnote).foregroundStyle(WB.ink2)
+                        .dynamicTypeSize(...Self.fixedLimit)
                         .fixedSize(horizontal: false, vertical: true)
                         .padding(.horizontal, 14).padding(.vertical, 6)
                 }
