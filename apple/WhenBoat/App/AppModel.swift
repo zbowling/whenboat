@@ -162,6 +162,7 @@ final class AppModel {
     let advisoryModel: AdvisoryModel
     @ObservationIgnored private(set) lazy var location = makeLocation()  // From where you are (AppModel+Location)
     @ObservationIgnored private(set) lazy var parking = makeParking()  // The parking line (AppModel+Parking)
+    @ObservationIgnored private(set) lazy var busy = makeBusy()  // How full each boat usually is (AppModel+Busy)
     @ObservationIgnored private(set) lazy var boats = Self.makeBoats(config)  // The timetable's likely boats (AppModel+Boats)
     @ObservationIgnored private(set) lazy var router = Self.makeRouter(config)  // Travel times for pins (AppModel+Ends)
     @ObservationIgnored private(set) lazy var directions = makeDirections()  // The directions button (AppModel+Directions)
@@ -542,8 +543,7 @@ final class AppModel {
         tripVisit.reset()
         visitSlot = nil
         location.reset()
-        advisoryModel.reset()
-        parking.reset()
+        resetDocuments()
         resetRouteAlerts()
         // Back to the timetable the app ships with, switched in one step: a
         // widget or App Intent reading meanwhile never finds an empty store.

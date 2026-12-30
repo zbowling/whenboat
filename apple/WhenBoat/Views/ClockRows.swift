@@ -36,7 +36,8 @@ struct ClockRows: View {
         let departed = SailingRowData.departed(state, now: model.now)
         let rows = arrive.map { ClockState.rows(rows(nil), $0, around: state.answer.primary?.sailing.id) } ?? rows(limit)
         let listed = (arrive == nil ? [departed].compactMap { $0 } : []) + rows
-        let table = table(listed)
+        let busy = inPopover ? [:] : model.busyRows(listed, state)
+        let table = table(listed, busy)
         VStack(spacing: 0) {
             ForEach(Array(listed.enumerated()), id: \.element.id) { i, r in
                 if i == 0 || listed[i - 1].tableDay != r.tableDay {
@@ -44,9 +45,9 @@ struct ClockRows: View {
                 }
                 Group {
                     if r.id == departed?.id {
-                        line(r, table).accessibilityIdentifier("departed-row")
+                        line(r, table, busy[r.id]).accessibilityIdentifier("departed-row")
                     } else {
-                        row(r, table)
+                        row(r, table, busy[r.id])
                     }
                 }
                 .wbRises(order: i)
@@ -54,17 +55,18 @@ struct ClockRows: View {
         }
     }
 
-    private func table(_ listed: [SailingRowData]) -> SailingTable {
-        var table = model.table(listed)
+    private func table(_ listed: [SailingRowData], _ busy: [String: BusyRow]) -> SailingTable {
+        var table = model.table(listed, busy: busy)
         table.there = arrive != nil
         return table
     }
 
     /// The day is over the rows, so none is shown in them; it is still heard.
-    private func line(_ r: SailingRowData, _ table: SailingTable) -> SailingTableRow {
+    private func line(_ r: SailingRowData, _ table: SailingTable, _ busy: BusyRow?) -> SailingTableRow {
         var row = r.model
         row.day = nil
         row.boat = table.boats ? model.boats.boat(r.sailing, lang: state.lang) : nil
+        row.busy = busy
         var cells = r.cells
         if let there = arrive?.rows.first(where: { $0.sailingId == r.sailing.id }) {
             cells.arrives = Labels.ArrivalCell(time: there.time, day: there.diff)
@@ -74,11 +76,11 @@ struct ClockRows: View {
         return SailingTableRow(row, cells: cells, table: table)
     }
 
-    private func row(_ r: SailingRowData, _ table: SailingTable) -> some View {
+    private func row(_ r: SailingRowData, _ table: SailingTable, _ busy: BusyRow?) -> some View {
         RowTapTarget(shows: state.canShow(r)) {
             model.tapBoat(r.sailing.id, inPopover: inPopover)
         } label: {
-            line(r, table)
+            line(r, table, busy)
         }
         // A track caption for this sailing: an 8 % wash, the row's echo of it (track-continuum.md §5).
         .background {
@@ -159,7 +161,7 @@ struct ClockMoves: ViewModifier {
         all += model.lockScreenTrips.map(\.sailingId) + model.lockScreenCountdowns.map(\.sailingId)
         all += [
             model.panelBoat(s)?.line ?? "", "\(s.answer.picked)", "\(model.panelPick.ends?.arrive?.problem?.title.text ?? "")",
-            "\(model.parking.line != nil)", "\(model.locationOff)",
+            "\(model.parking.line != nil)", "\(model.busyText(s) != nil)", "\(model.locationOff)",
         ]
         return all
     }

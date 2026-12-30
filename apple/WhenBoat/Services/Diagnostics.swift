@@ -376,6 +376,16 @@ enum Diagnostics {
         store.saveParking(SavedParking(doc: doc, etag: nil, fetchedAt: now))
     }
 
+    /// `-WBDemoBusy YES` (demo mode): invented passenger counts, confirmed at
+    /// `now`, for how full each boat usually is. The words mark them Demo.
+    static func injectDemoBusy(into store: SnapshotStore, now: Date) {
+        store.saveBusy(nil)
+        guard UserDefaults.standard.bool(forKey: "WBDemoBusy"), var manifest = store.manifest else { return }
+        manifest.links.busy = "/v1/regions/sfbay/busy"
+        try? store.write(manifest, to: "manifest.json")
+        store.saveBusy(SavedBusy(doc: DemoData.busy(now: now), etag: nil, fetchedAt: now))
+    }
+
     /// `-WBDemoAdvisory YES|noService|suspended|unconfirmed` (demo mode): a synthetic `/alerts` list,
     /// confirmed at `now`, for the advisory banner's screenshots and UI tests.
     /// Every header says `Demo`. `YES` gives a reduced-service notice on the

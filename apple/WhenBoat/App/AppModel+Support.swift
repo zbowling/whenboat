@@ -108,6 +108,7 @@ extension AppModel {
         Diagnostics.injectDemoAdvisories(into: store, now: now, network: config.demoNetwork)
         Diagnostics.renameDemoTrip(in: store, now: now)
         Diagnostics.injectDemoParking(into: store, now: now)
+        Diagnostics.injectDemoBusy(into: store, now: now)
         #endif
         // A Debug-injected location (`-WBFixedLocation`) turns `Use my location` on.
         if Self.debugFixedLocation != nil { s.useLocation = true }

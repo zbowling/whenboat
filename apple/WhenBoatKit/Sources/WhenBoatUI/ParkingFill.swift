@@ -2,7 +2,7 @@ import SwiftUI
 import WhenBoatKit
 
 // How full a lot is, drawn (docs/design/components.md "Parking"): the bar and
-// the hour chart. Always beside the engine's words, so both are hidden from
+// the hour chart. The gradient's color is the boats' too (`BusyPeople.swift`). Always beside the engine's words, so both are hidden from
 // VoiceOver or heard as those words.
 
 /// Empty to full (docs/design/tokens.md "Fill"): the one place with colors beside blue.
@@ -18,7 +18,7 @@ private func components(_ hex: Int) -> [Double] {
 }
 
 /// The gradient's color at `percent`.
-private func fillColor(_ percent: Int) -> Color {
+func fillColor(_ percent: Int) -> Color {
     let at = min(1, max(0, Double(percent) / 100))
     let i = min(fillStops.lastIndex { $0.at <= at } ?? 0, fillStops.count - 2)
     let (from, to) = (fillStops[i], fillStops[i + 1])

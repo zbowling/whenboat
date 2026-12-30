@@ -157,6 +157,31 @@ public enum DemoData {
         }
     }
 
+    /// Invented passenger counts for the demo's departures on every weekday, the
+    /// last eight weeks up to three days before `now`. Every fourth departure has none.
+    public static func busy(now: Date) -> BusyDoc {
+        let last = WBTime.addDays(WBTime.localDate(now, zone), -3)
+        let counts: [(people: [Int], bikes: [Int])] = [
+            ([193, 178, 215, 31, 130, 246, 202, 205], [46, 32, 40, 5, 18, 25, 54, 46]),
+            ([52, 61, 44, 70, 38, 66, 59, 48], [6, 9, 4, 11, 3, 8, 7, 5]),
+            ([371, 388, 352, 400, 290, 365, 379, 340], [22, 31, 27, 35, 12, 30, 28, 24]),
+        ]
+        let trips = (0..<7).flatMap { back -> [BusyDoc.Trip] in
+            let date = WBTime.addDays(last, -back)
+            let day = WBTime.isoWeekday(date)
+            return sailings(.bay, weekday: day).flatMap { _, stops, times, _ in
+                times.enumerated().filter { $0.offset % 4 != 0 }.map { i, time in
+                    BusyDoc.Trip(
+                        from: stops[0], to: Array(stops.dropFirst()), departs: time, day: day,
+                        on: (0..<8).reversed().map { WBTime.addDays(date, -7 * $0) }, people: counts[i % 4 - 1].people,
+                        bikes: counts[i % 4 - 1].bikes, usualBoat: .init(people: 400, bikes: 50))
+                }
+            }
+        }
+        return BusyDoc(
+            timeZone: zone, synthetic: true, source: "Demo operator", from: WBTime.addDays(last, -365), to: last, notOn: [], trips: trips)
+    }
+
     /// Woodstock's demo choices on the water shuttle: the study's
     /// 8 minutes to each dock and a 2 minute margin, Towards Oakland.
     public static func waterShuttleSettings(_ s: UserSettings) -> UserSettings {

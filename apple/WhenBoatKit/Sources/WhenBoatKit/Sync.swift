@@ -300,8 +300,8 @@ public actor SyncEngine {
         }
     }
 
-    /// One GET of `/parking` at the manifest's `link` (`ParkingModel` says when).
-    public func parking(_ link: String, etag: String?) async -> ParkingReply {
+    /// One GET of `/parking` or `/busy` at the manifest's `link` (`ParkingModel` and `BusyModel` say when).
+    public func document(_ link: String, etag: String?) async -> DocumentReply {
         guard let (data, newTag, status) = try? await get(link, etag: etag) else { return .failed }
         switch status {
         case 200: return data.map { .document($0, etag: newTag) } ?? .failed

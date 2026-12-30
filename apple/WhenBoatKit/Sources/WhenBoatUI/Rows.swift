@@ -46,6 +46,8 @@ public struct SailingRowModel: Identifiable, Hashable, Sendable {
     public var gate: String?
     /// How full the lot usually is for this boat; the full timetable only.
     public var parking: ParkingRows.Row?
+    /// How full its boat usually is; the main rows and the timetable only.
+    public var busy: BusyRow?
     /// The engine language the row's words are in (its joins and fallbacks).
     public var lang: String
 
@@ -88,7 +90,8 @@ public struct SailingRowModel: Identifiable, Hashable, Sendable {
     /// departed, arrives at 5:00 PM`). A likely boat is heard after the
     /// arrival (`likely the Argo, up to 400 people and 50 bikes`), then the
     /// parking lot (`Parking: usually almost full`), and a gate after the
-    /// ferry (`5:20 PM ferry, Gate G, leave by 5:00 PM`). With a
+    /// ferry (`5:20 PM ferry, Gate G, leave by 5:00 PM`). How full the boat
+    /// usually is comes next, as a sentence (`Usually busier`). With a
     /// connection, its heard line comes after the time and status and before the reminder, as sentences:
     /// `7:42 AM ferry, leave by 7:32 AM. For the 8:00 AM ferry to San
     /// Francisco and the 8:05 AM to South San Francisco. Reminder set for
@@ -105,8 +108,8 @@ public struct SailingRowModel: Identifiable, Hashable, Sendable {
         // A translation that puts an article before the time says `{time|art}`
         // (Spanish `para la 1:00`, `para las 5:00`): the engine fills it.
         let reminder = armedAt.map { L10n.fill(lang, String(localized: "Reminder set for \($0)", bundle: .module), ["time": $0]) }
-        guard let spokenConnection else { return [head, reminder].compactMap { $0 }.joined(separator: comma) }
-        return [head, spokenConnection, reminder].compactMap { $0 }.joined(separator: L10n.tr(lang, "punct.sentenceJoin"))
+        if busy == nil, spokenConnection == nil { return [head, reminder].compactMap { $0 }.joined(separator: comma) }
+        return [head, busy?.spoken, spokenConnection, reminder].compactMap { $0 }.joined(separator: L10n.tr(lang, "punct.sentenceJoin"))
     }
 }
 
@@ -126,11 +129,11 @@ public struct SailingRow: View {
     public var body: some View {
         VStack(alignment: .leading, spacing: 2) {
             line
-            if let boat = row.boat {
+            if row.boat != nil || row.busy != nil {
                 // No column head says it at these sizes.
-                Text(L10n.tr(row.lang, "table.boat")).font(.wbFootnote).foregroundStyle(WB.ink2)
+                Text(L10n.tr(row.lang, row.boat == nil ? "busy.head" : "table.boat")).font(.wbFootnote).foregroundStyle(WB.ink2)
                     .fixedSize(horizontal: false, vertical: true)
-                BoatCell(boat: boat)
+                BoatCell(boat: row.boat, busy: row.busy)
             }
             if let parking = row.parking { LotCell(row: parking) }
             // The connection line: from the time's leading edge to the bell
