@@ -114,7 +114,7 @@ Each sheet asks in the order a rider decides.
 
 **Leaving from.** First `How are you getting to the ferry?`: `Walk`, `Bike`,
 `Drive` or `Custom time`, each glyph over its label. Then `Where are you leaving
-from?`: `Where you are now`, the saved places, `Drop a pin on the map`. The way
+from?`: `Where you are now`, the saved places, `Find an address or drop a pin`. The way
 sets the words and the minutes of every place in the list, the place chosen next
 and a new pin. A place with no walking time says `Too far to walk` when another way
 has one, else `Set the minutes`.
@@ -137,7 +137,7 @@ a place that puts it out of reach moves it to the next one, until the rider sets
 a time themselves. Then
 `How are you getting there from the ferry?`, with the same four ways, kept apart
 from the way to the ferry. Then `Where are you going?`: the saved places, `Your
-usual time`, `Just the ferry terminal`, `Drop a pin on the map`.
+usual time`, `Just the ferry terminal`, `Find an address or drop a pin`.
 
 The answer comes last, in a box that stays in view at the bottom while the rest
 scrolls: `Leave by 8:03 · 8:20 ferry` and `There about 8:52 · 8 min early`. When
@@ -153,13 +153,32 @@ A saved place has a remove button (`Remove Home`).
 **The pin.** The Live boats 2D map, the terminal's marker, and a pin the rider
 moves with a tap, a drag or the arrow keys. The pin's point stands on the exact
 spot tapped, and that spot is what is saved. The card below it says `12 min walk
-from the ferry`, with the modes, a name field, `Your pin goes to WhenBoat to
-work out the time. We don't keep it.` and `Use this pin`. The modes start on the way
+from the ferry`, with the modes, a name field, `Your search and your pin go to
+WhenBoat to find the place and work out the time. We don't keep them.` and `Use
+this pin`. The modes start on the way
 picked in the sheet. While the router works
 it says `Working out the time…`
 ([rules](../domain/arrive-by.md#what-is-asked-about-a-place)). It credits
 `© OpenStreetMap contributors`. In the apps it takes 62 % of the height at most
 and scrolls at large text, so the map stays in view.
+
+**The address field.** Over the top of the pin's map: `Address or place`. It
+doesn't take the focus by itself, so the map shows first. While the rider types,
+up to six suggestions open under it, each a name over its city, with the credit
+always in view below them ([address-search.md](../domain/address-search.md)). In
+the apps the card makes room while the rider is in the field. The keyboard's
+search key takes the first suggestion.
+
+A pick moves the pin and the map, close in, and from there it is a pin like any
+other: the same rounding, question and name field. The place's name goes into the
+name field unless the rider wrote one. A suggestion that isn't the exact spot says
+so: `Nearest number` before its city, and the card's first line is `Close, but not
+exact. Move the pin to the right spot.` until the pin is moved. When nothing fits:
+`Nothing found. Try the street and city, or tap the map.` When the service can't
+answer: `Search isn't working right now. Tap the map instead.`
+
+The field hides with no connection, where the service has no address search, and
+where a pin isn't sent. There the row in the sheet is `Drop a pin on the map`.
 
 **With no connection** the pin row is replaced by one line that says the map is
 off. Saved places and minutes work.

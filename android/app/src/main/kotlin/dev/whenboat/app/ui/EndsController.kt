@@ -7,6 +7,7 @@ import dev.whenboat.app.AppGraph
 import dev.whenboat.app.Profile
 import dev.whenboat.app.ProfileKind
 import dev.whenboat.app.Variant
+import dev.whenboat.app.data.SearchReply
 import dev.whenboat.app.data.TimetableSnapshot
 import dev.whenboat.app.settings.AppSettings
 import dev.whenboat.app.settings.currentId
@@ -132,6 +133,10 @@ class EndsController(
 
     /** The router's answer for a pin. The demo asks nothing. */
     suspend fun ask(question: RouteQuestion): PlaceRoutes? = if (profile.value.kind == ProfileKind.Demo) null else g.router.ask(question)
+
+    /** The address field's question; null where nothing is sent (the demo, a child by the store's age) or there is no search. */
+    val search: (suspend (String) -> SearchReply)?
+        get() = g.search::ask.takeIf { profile.value.kind != ProfileKind.Demo && g.age.group.value.allowsAlerts && g.search.offered }
 
     /**
      * Better minutes for the places on screen: the screen draws again when they come.

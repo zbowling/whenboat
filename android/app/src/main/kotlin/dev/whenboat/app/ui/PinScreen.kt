@@ -7,6 +7,7 @@
 
 package dev.whenboat.app.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
@@ -61,6 +62,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import dev.whenboat.app.R
+import dev.whenboat.app.data.SearchReply
 import dev.whenboat.app.trips.PlaceChoice
 import dev.whenboat.app.trips.PlaceRoutes
 import dev.whenboat.app.trips.RouteQuestion
@@ -88,6 +90,13 @@ data class PinUi(
     val ask: (suspend (RouteQuestion) -> PlaceRoutes?)? = null,
     /** The way picked in the sheet; null for the likely one. */
     val way: GettingThere? = null,
+    /** What a typed address could mean; null where nothing is asked, and with no connection: no field. */
+    val search: (suspend (String) -> SearchReply)? = null,
+)
+
+/** A found place to show, once each time one is picked. */
+class FoundSpot(
+    val at: DirectionsPoint,
 )
 
 /** What the pin screen's map calls. */
@@ -97,6 +106,8 @@ class PinMapEvents(
     val onReady: () -> Unit,
     /** It can't load. */
     val onFail: () -> Unit,
+    /** Where the map goes, close in. */
+    val show: FoundSpot? = null,
 )
 
 /** The map in the pin screen, given the pin. Tests pass a plain one. */
@@ -153,6 +164,18 @@ internal fun PinScreen(
         lonE6 = p.lonE6
         moved = true
     }
+    var spot by remember { mutableStateOf<FoundSpot?>(null) }
+    // The pin is near the place, not on it.
+    var rough by rememberSaveable { mutableStateOf(false) }
+    // The name the field was given from a found place, which another one may replace: never the rider's own.
+    var given by rememberSaveable { mutableStateOf("") }
+    var typing by remember { mutableStateOf(false) }
+    var offered by remember { mutableStateOf(true) }
+    val search = ui.search.takeIf { offered && !failed }
+    // Without the field nobody types in it: the connection can go meanwhile.
+    val searching = typing && search != null
+    val focus = LocalFocusManager.current
+    BackHandler(searching) { focus.clearFocus() }
     val answer = routesFor(ui, pin.takeIf { moved })
     // The trip changed under it: the map and the pin are the other terminal's.
     val opened = rememberSaveable { ui.terminal }
@@ -178,7 +201,7 @@ internal fun PinScreen(
                 .fillMaxWidth()
                 .focusRequester(keys)
                 // The point as it is at the key press: two can come before the next frame.
-                .onKeyEvent { e -> e.type == KeyEventType.KeyDown && nudged(DirectionsPoint(latE6, lonE6), e.key)?.let(move) != null }
+                .onKeyEvent { e -> e.type == KeyEventType.KeyDown && nudged(DirectionsPoint(latE6, lonE6), e.key)?.also { rough = false }?.let(move) != null }
                 .focusable()
                 .testTag("pin-map"),
         ) {
@@ -193,13 +216,37 @@ internal fun PinScreen(
                     color = WB.colors.ink2,
                 )
             } else {
-                map(Modifier.fillMaxSize(), pin, PinMapEvents(move, { ready = true }, { failed = true }))
+                val moveByHand = { p: DirectionsPoint ->
+                    focus.clearFocus()
+                    rough = false
+                    move(p)
+                }
+                map(Modifier.fillMaxSize(), pin, PinMapEvents(moveByHand, { ready = true }, { failed = true }, spot))
+            }
+            if (search != null) {
+                AddressField(
+                    search,
+                    onTyping = { typing = it },
+                    onPick = { found ->
+                        move(found.at)
+                        spot = FoundSpot(found.at)
+                        rough = found.rough
+                        if (name == given) {
+                            given = found.name.take(SavedPlace.NAME_LENGTH)
+                            name = given
+                        }
+                    },
+                    onNone = { offered = false },
+                    Modifier.align(Alignment.TopCenter).padding(horizontal = Space.gutterNarrow, vertical = 8.dp),
+                )
             }
         }
         val routes = answer.routes?.let { mapOf(PlaceRoutes.key(ui.leg, ui.terminal) to it) }.orEmpty()
-        val spot = SavedPlace("pin", name, latE6, lonE6, asks = ui.ask != null, routes = routes)
-        val mode = picked ?: likelyMode(spot, ui.terminal, ui.leg, ui.table, ui.pace)
-        val found = placeTime(PlaceChoice(spot.id, mode), spot, ui.terminal, ui.leg, ui.table, ui.pace)
+        // The keyboard leaves no room for the card, the map and the suggestions.
+        if (searching) return@Column
+        val place = SavedPlace("pin", name, latE6, lonE6, asks = ui.ask != null, routes = routes)
+        val mode = picked ?: likelyMode(place, ui.terminal, ui.leg, ui.table, ui.pace)
+        val found = placeTime(PlaceChoice(place.id, mode), place, ui.terminal, ui.leg, ui.table, ui.pace)
         Column(
             Modifier
                 .fillMaxWidth()
@@ -209,7 +256,7 @@ internal fun PinScreen(
                 .padding(horizontal = Space.gutterNarrow, vertical = 14.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Text(tr(lang, "ends.movePin"), style = WB.type.zoneNote, color = WB.colors.ink2)
+            Text(tr(lang, if (rough) "ends.checkPin" else "ends.movePin"), Modifier.testTag("pin-move"), style = WB.type.zoneNote, color = WB.colors.ink2)
             val time = found.minutes?.let { EndsText.minutes(it, mode, ui.leg, lang) } ?: tr(lang, "ends.noEstimate")
             val line = if (answer.working) tr(lang, "ends.working") else time
             Text(
@@ -222,7 +269,6 @@ internal fun PinScreen(
                 color = WB.colors.ink,
             )
             TravelModeRow(mode, { picked = it })
-            val focus = LocalFocusManager.current
             OutlinedTextField(
                 value = name,
                 onValueChange = { name = it.take(SavedPlace.NAME_LENGTH) },
@@ -239,7 +285,7 @@ internal fun PinScreen(
             }
             PrimaryButton(
                 tr(lang, "ends.usePin"),
-                { onUse(SavedPlace.of(name, latE6, lonE6).copy(asks = spot.asks, routes = routes), mode) },
+                { onUse(SavedPlace.of(name, latE6, lonE6).copy(asks = place.asks, routes = routes), mode) },
                 Modifier.testTag("use-pin"),
                 enabled = ready && !failed,
             )

@@ -34,6 +34,7 @@ import {
 } from "./ends";
 import { uiLang } from "./i18n";
 import type { PinMap, Point } from "./pin-map";
+import { createPlaceSearch, type FoundPlace } from "./place-search";
 import type { Router } from "./router";
 
 /** One draw of the board, as the ends read it. */
@@ -52,6 +53,8 @@ export interface EndsView {
 
 export interface EndsDeps {
   router: Router;
+  /** `{api}/v1/regions/{region}/search` */
+  searchUrl: string;
   ends(): Ends;
   save(ends: Ends): void;
   /** For the trip whose terminals the places are timed to. */
@@ -481,6 +484,8 @@ export function createEnds(deps: EndsDeps) {
     routes: Routes | null;
     /** Waiting for it. */
     working: boolean;
+    /** The address or place the pin was put on; null once it is a spot of the rider's own. */
+    found: FoundPlace | null;
   }
   let pin: Pin | null = null;
   /** The pin has to stay put this long before it is asked about, so a drag or a run of arrow keys is one question. */
@@ -530,7 +535,11 @@ export function createEnds(deps: EndsDeps) {
     const point = spotOf(pin, terminal);
     const mode = pin.mode ?? firstMode(point, terminal, legOf(side), ctx(view));
     const n = timeOf(point, terminal, mode, legOf(side), ctx(view));
-    const { working } = pin;
+    const { working, found } = pin;
+    setText(
+      $("pin-move"),
+      t(found && (found.kind === "near" || found.kind === "street") ? "ends.checkPin" : "ends.movePin"),
+    );
     const time = n === null ? t("ends.noEstimate") : endTime(legOf(side), mode, n);
     setText($("pin-time"), working ? t("ends.working") : time);
     $("pin-time").classList.toggle("none", working || n === null);
@@ -568,7 +577,10 @@ export function createEnds(deps: EndsDeps) {
       seq,
       routes: null,
       working: false,
+      found: null,
     };
+    placeSearch.clear();
+    foundName = "";
     setText($("pin-title"), t(side === "from" ? "ends.whereFrom" : "ends.whereTo"));
     $("pin-name", HTMLInputElement).value = "";
     drawPin();
@@ -584,13 +596,16 @@ export function createEnds(deps: EndsDeps) {
         start,
         labels: { map: t("ends.dropPin"), pin: t("ends.movePin") },
         onMove: (p) => {
-          if (!gone()) pinMoved(p);
+          if (gone() || !pin) return;
+          if (pin.found && (pin.found.lat !== p.lat || pin.found.lon !== p.lon)) pin.found = null;
+          pinMoved(p);
         },
       });
       // Closed while it loaded.
       if (gone()) map.remove();
       else {
         pin.map = map;
+        if (pin.found) map.moveTo(pin.found);
         pinUse.disabled = false;
       }
     } catch {
@@ -600,6 +615,27 @@ export function createEnds(deps: EndsDeps) {
       if (isOpen(side)) drawSheet(side, view);
     }
   }
+
+  const nameInput = $("pin-name", HTMLInputElement);
+  /** The name the field was given from a found place, which another one may replace: never the rider's own. */
+  let foundName = "";
+  /** Flow: docs/flows/arrive-by.md#find-an-address */
+  const placeSearch = createPlaceSearch({
+    url: deps.searchUrl,
+    field: $("pin-find", HTMLInputElement),
+    box: $("pin-search"),
+    list: $("pin-found"),
+    panel: $("pin-found-panel"),
+    note: $("pin-found-note"),
+    credit: $("pin-found-credit"),
+    onPick: (p) => {
+      if (!pin) return;
+      pin.found = p;
+      if (nameInput.value === foundName) nameInput.value = foundName = placeName(p.name);
+      // Picked while the map loads: the pin goes there once it shows.
+      pin.map?.moveTo(p);
+    },
+  });
 
   function usePin() {
     if (!pin || !view) return;
@@ -624,6 +660,7 @@ export function createEnds(deps: EndsDeps) {
     clearTimeout(settling);
     pin?.map?.remove();
     pin = null;
+    placeSearch.clear();
     $("pin-map").replaceChildren();
   });
   $("pin-close").addEventListener("click", () => {

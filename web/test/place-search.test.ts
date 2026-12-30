@@ -1,0 +1,53 @@
+// The question about a typed address (docs/domain/address-search.md): what it holds, and what is made of the answer.
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { findPlaces } from "../src/lib/client/place-search";
+
+const url = "https://api.test/v1/regions/sfbay/search";
+const place = { kind: "address", name: "1355 Market Street", detail: "San Francisco", lat: 37.777, lon: -122.4166 };
+const ask = (answer: () => Promise<Response>, text = "1355 market", signal = new AbortController().signal) => {
+  const fetched = vi.fn<typeof fetch>(answer);
+  vi.stubGlobal("fetch", fetched);
+  return { fetched, found: findPlaces(url, text, signal) };
+};
+const json =
+  (body: unknown, status = 200) =>
+  () =>
+    Promise.resolve(Response.json(body, { status }));
+
+describe("asking for an address", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("sends the text in the body, with nothing else", async () => {
+    const { fetched, found } = ask(json({ results: [place], attribution: "© them" }));
+    expect(await found).toEqual({ places: [place], attribution: "© them" });
+    const [to, init] = fetched.mock.calls[0]!;
+    expect(to).toBe(url);
+    expect(init).toMatchObject({
+      method: "POST",
+      credentials: "omit",
+      cache: "no-store",
+      referrerPolicy: "no-referrer",
+    });
+    expect(JSON.parse(init!.body as string)).toEqual({ text: "1355 market" });
+  });
+
+  it("cuts a long text to what the service reads", async () => {
+    const { fetched, found } = ask(json({ results: [] }), "a".repeat(500));
+    await found;
+    expect((JSON.parse(fetched.mock.calls[0]![1]!.body as string) as { text: string }).text).toHaveLength(120);
+  });
+
+  it("leaves out what it can't read", async () => {
+    const odd = [null, 5, { ...place, kind: "planet" }, { ...place, lat: "37" }, { ...place, lon: 900 }, { ...place, name: "" }]; // prettier-ignore
+    expect(await ask(json({ results: [...odd, place] })).found).toEqual({ places: [place], attribution: "" });
+  });
+
+  it("tells no search here from not now", async () => {
+    expect(await ask(json({}, 404)).found).toBe("none");
+    for (const status of [400, 429, 503]) expect(await ask(json({}, status)).found, String(status)).toBe("down");
+    expect(await ask(json({})).found).toBe("down");
+    expect(await ask(() => Promise.reject(new TypeError("offline"))).found).toBe("down");
+  });
+});

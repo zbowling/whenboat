@@ -618,7 +618,7 @@
     "arrive.noTimetable": "Wala pang iskedyul para sa {time}",
     "arrive.soonest": "Ang pinakamaaga ay mga {time}, {diff}",
     "arrive.aboard": "Kung nakasakay ka, naroon ka nang mga {time}",
-    "ends.pinSent": "Ipinapadala ang pin mo sa WhenBoat para kalkulahin ang oras. Hindi namin ito itinatago.",
+    "ends.pinSent": "Ipinapadala ang hinahanap at pin mo sa WhenBoat para hanapin ang lugar at kalkulahin ang oras. Hindi namin itinatago ang mga ito.",
     "ends.setFrom": "Itakda kung saan ka manggagaling",
     "ends.setBy": "Itakda ang oras ng pagdating",
     "ends.from": "Manggagaling sa",
@@ -669,7 +669,15 @@
     "ends.later": "15 minuto na mas huli",
     "ends.column": "Naroon ka",
     "ends.done": "Tapos na",
-    "ends.working": "Kinakalkula ang oras…"
+    "ends.working": "Kinakalkula ang oras…",
+    "ends.findPlace": "Maghanap ng address o maglagay ng pin",
+    "ends.search": "Address o lugar",
+    "ends.clearSearch": "Burahin ang hinahanap",
+    "ends.suggestions": "Mga mungkahi",
+    "ends.nearest": "Pinakamalapit na numero",
+    "ends.checkPin": "Malapit, pero hindi eksakto. Ilipat ang pin sa tamang lugar.",
+    "ends.noMatch": "Walang nahanap. Subukan ang kalye at lungsod, o i-tap ang mapa.",
+    "ends.searchDown": "Hindi gumagana ang paghahanap ngayon. I-tap na lang ang mapa."
   },
   "forms": {}
 }

@@ -76,7 +76,7 @@ function lookup(key: string): string | null {
 }
 
 /** Attribute names a static element can name a key for: `data-i18n-aria-label="…"`. */
-const ATTRS = ["aria-label", "aria-description", "label", "content", "title"] as const;
+const ATTRS = ["aria-label", "aria-description", "label", "content", "title", "placeholder"] as const;
 
 /**
  * Applies the current language to the page's static words: `<html lang>`,

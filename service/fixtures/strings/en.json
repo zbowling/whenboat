@@ -618,7 +618,7 @@
     "arrive.noTimetable": "No timetable yet for {time}",
     "arrive.soonest": "Soonest is about {time}, {diff}",
     "arrive.aboard": "If you're on it, you're there about {time}",
-    "ends.pinSent": "Your pin goes to WhenBoat to work out the time. We don't keep it.",
+    "ends.pinSent": "Your search and your pin go to WhenBoat to find the place and work out the time. We don't keep them.",
     "ends.setFrom": "Set where you're leaving from",
     "ends.setBy": "Set arrive by time",
     "ends.from": "Leaving from",
@@ -669,7 +669,15 @@
     "ends.later": "15 minutes later",
     "ends.column": "You're there",
     "ends.done": "Done",
-    "ends.working": "Working out the time…"
+    "ends.working": "Working out the time…",
+    "ends.findPlace": "Find an address or drop a pin",
+    "ends.search": "Address or place",
+    "ends.clearSearch": "Clear the search",
+    "ends.suggestions": "Suggestions",
+    "ends.nearest": "Nearest number",
+    "ends.checkPin": "Close, but not exact. Move the pin to the right spot.",
+    "ends.noMatch": "Nothing found. Try the street and city, or tap the map.",
+    "ends.searchDown": "Search isn't working right now. Tap the map instead."
   },
   "forms": {
     "space": {

@@ -65,6 +65,12 @@ import dev.whenboat.core.engine.PlaceLeg
 import dev.whenboat.core.engine.parseInstant
 import org.junit.Rule
 import org.junit.Test
+import dev.whenboat.app.data.FoundPlace
+import dev.whenboat.app.data.FoundPlace.Kind
+import dev.whenboat.app.data.SearchReply
+import dev.whenboat.app.ui.FoundSpot
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.performTextReplacement
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
@@ -127,14 +133,17 @@ class EndsScreenTest {
         fails: Boolean = false,
         ready: Boolean = !fails,
         ask: (suspend (RouteQuestion) -> PlaceRoutes?)? = { null },
+        search: (suspend (String) -> SearchReply)? = null,
+        shown: (FoundSpot?) -> Unit = {},
         onUse: (SavedPlace, GettingThere) -> Unit = { _, _ -> },
     ) {
         val ferry = DirectionsPoint(37_795_500, -122_393_700)
         PinScreen(
-            PinUi(PlaceLeg.To, sf, "San Francisco", ferry, PlaceTable(DemoTravel.table), "normal", ask),
+            PinUi(PlaceLeg.To, sf, "San Francisco", ferry, PlaceTable(DemoTravel.table), "normal", ask, search = search),
             onUse,
             {},
         ) { modifier, _, events ->
+            shown(events.show)
             Box(modifier.background(WB.colors.panel))
             LaunchedEffect(Unit) {
                 if (fails) events.onFail()
@@ -491,6 +500,98 @@ class EndsScreenTest {
         val gym = ends.places.single { it.name == "Gym" }
         assertEquals(gym.id, (ends.from[sf] as FromChoice.Place).choice.place)
         compose.onNodeWithTag("place-Gym").assertIsSelected()
+    }
+
+    private val typed = mutableListOf<String>()
+    private val found =
+        listOf(
+            FoundPlace(Kind.Address, "2263 Santa Clara Avenue", "Alameda", DirectionsPoint(37_766_500, -122_243_500)),
+            FoundPlace(Kind.Near, "40 Grant Avenue", "San Francisco", DirectionsPoint(37_787_300, -122_404_800)),
+            FoundPlace(Kind.Place, "Pier 39", "San Francisco", DirectionsPoint(37_808_700, -122_409_800)),
+        )
+
+    private suspend fun search(text: String): SearchReply {
+        typed += text
+        val places = found.filter { it.name.contains(text, ignoreCase = true) }
+        return SearchReply.Found(places, "© OpenStreetMap contributors, Overture Maps Foundation")
+    }
+
+    private fun type(text: String) {
+        compose.onNodeWithTag("address").performTextReplacement(text)
+        compose.waitForIdle()
+        compose.mainClock.advanceTimeBy(500)
+        compose.waitForIdle()
+    }
+
+    @Test
+    fun addressSuggestions() {
+        show { Sheet { Pin(search = { SearchReply.Found(found, "© OpenStreetMap contributors, Overture Maps Foundation") }) } }
+        type("san")
+        compose.onRoot().captureRoboImage("src/test/screenshots/ends_address.png", roborazziOptions = options)
+    }
+
+    @Test
+    fun aFoundAddressMovesThePinAndNamesThePlace() {
+        var saved: SavedPlace? = null
+        var shown: FoundSpot? = null
+        show { Pin(search = ::search, shown = { shown = it }, onUse = { place, _ -> saved = place }) }
+        type("sa")
+        assertEquals(emptyList(), typed)
+        type("santa")
+        // The card makes room for the list.
+        compose.onAllNodesWithTag("use-pin").assertCountEquals(0)
+        compose.onNodeWithTag("suggestion-0").performClick()
+        compose.onAllNodesWithTag("suggestions").assertCountEquals(0)
+        assertEquals(DirectionsPoint(37_766_500, -122_243_500), shown?.at)
+        compose.onNodeWithTag("pin-move").assert(hasText("Tap the map to move the pin."))
+        compose.onNodeWithTag("use-pin").performScrollTo().performClick()
+        assertEquals(37_766_500 to -122_243_500, saved?.let { it.latE6 to it.lonE6 })
+        assertEquals("2263 Santa Clara Avenue", saved?.name)
+        assertEquals(listOf("santa"), typed)
+    }
+
+    /** The closest number asks for the pin to be moved, and the rider's own name stays. */
+    @OptIn(ExperimentalTestApi::class)
+    @Test
+    fun theNearestNumberSaysToCheckThePin() {
+        show { Pin(search = ::search) }
+        compose.onNodeWithTag("pin-name").performScrollTo().performTextInput("Work")
+        type("grant")
+        compose.onNodeWithText("Nearest number · San Francisco", useUnmergedTree = true).assertExists()
+        compose.onNodeWithTag("suggestion-0").performClick()
+        compose.onNodeWithTag("pin-move").assert(hasText("Close, but not exact. Move the pin to the right spot."))
+        compose.onNodeWithTag("pin-name").assert(hasText("Work"))
+        compose.onNodeWithTag("pin-map").performSemanticsAction(SemanticsActions.RequestFocus)
+        compose.onNodeWithTag("pin-map").performKeyInput { pressKey(Key.DirectionUp) }
+        compose.onNodeWithTag("pin-move").assert(hasText("Tap the map to move the pin."))
+    }
+
+    @Test
+    fun theSearchSaysWhenItFindsNothingOrIsDown() {
+        var reply: SearchReply = SearchReply.Found(emptyList(), "")
+        show { Pin(search = { reply }) }
+        type("zzyzx")
+        compose.onNodeWithTag("address-note").assert(hasText("Nothing found.", substring = true))
+        reply = SearchReply.Down
+        type("zzyzx road")
+        compose.onNodeWithTag("address-note").assert(hasText("Search isn't working right now.", substring = true))
+        // No search in this region: the field goes and the pin stays.
+        reply = SearchReply.None
+        type("zzyzx")
+        compose.onAllNodesWithTag("address").assertCountEquals(0)
+        compose.onNodeWithTag("use-pin").performScrollTo().assertIsEnabled()
+    }
+
+    /** The connection goes while the rider types: the field goes, and the card comes back. */
+    @Test
+    fun offlineThereIsNoAddressField() {
+        var online by mutableStateOf(true)
+        show { Pin(search = if (online) ::search else null) }
+        type("pier")
+        compose.onAllNodesWithTag("use-pin").assertCountEquals(0)
+        online = false
+        compose.onAllNodesWithTag("address").assertCountEquals(0)
+        compose.onNodeWithTag("use-pin").performScrollTo().assertIsEnabled()
     }
 
     /** Online, but the map can't load: it says so, and there is no pin to use. */

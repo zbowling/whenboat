@@ -11,6 +11,7 @@ going.
 ```mermaid
 flowchart TD
   S[Set the time] --> A[When each boat gets there]
+  F[Find an address] --> Q
   Q[Ask the router about a pin] --> P
   P[Minutes for a place] --> A
   A --> C{A boat in time?}
@@ -37,6 +38,19 @@ label names the day when it isn't today. [Rules](../domain/arrive-by.md#what-the
 - Web: `stepTime`, `startTime` in [ends-ui.ts](../../web/src/lib/client/ends-ui.ts); `arriveByLabel`, `nextTimeOfDay`, `firstTime` in [arrive.ts](../../web/src/lib/engine/arrive.ts)
 - Apple: `arriveByLabel`, `firstTime`, `nextTimeOfDay` in [Arrive.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/Arrive.swift); `step` in [TripEnds.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/TripEnds.swift)
 - Android: `step` in [TripEnds.kt](../../android/app/src/main/kotlin/dev/whenboat/app/trips/TripEnds.kt); `arriveByLabel`, `nextTimeOfDay`, `firstTime` in [Arrive.kt](../../android/core/src/main/kotlin/dev/whenboat/core/engine/Arrive.kt)
+<!-- /code -->
+
+### Find an address
+
+While the rider types, the service is asked what the text could mean. The one
+they pick puts the pin there and names the place; the closest number on a street
+asks them to check the pin. Offline there is no field, and the pin works
+without it. [Rules](../domain/arrive-by.md#what-is-asked-about-a-place).
+
+<!-- code -->
+- Web: `placeSearch` in [ends-ui.ts](../../web/src/lib/client/ends-ui.ts); `findPlaces` in [place-search.ts](../../web/src/lib/client/place-search.ts)
+- Apple: `ask` in [PlaceSearch.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/PlaceSearch.swift)
+- Android: `ask` in [PlaceSearch.kt](../../android/app/src/main/kotlin/dev/whenboat/app/data/PlaceSearch.kt)
 <!-- /code -->
 
 ### Ask the router

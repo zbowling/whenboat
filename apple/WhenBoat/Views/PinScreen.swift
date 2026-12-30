@@ -26,6 +26,12 @@ struct PinScreen: View {
     /// The router's answer for where the pin is.
     @State private var routes: PlaceRoutes?
     @State private var working = false
+    /// The pin is near the found place, not on it.
+    @State private var rough = false
+    /// The name the field was given from a found place, which another one may replace: never the rider's own.
+    @State private var given = ""
+    @State private var network = OnlineWatch()
+    @FocusState private var typing: Bool
     @State private var cardHeight: CGFloat = 0
     /// Where the drag began, and from there to the pin's point.
     @State private var grab: (start: CGPoint, offset: CGSize)?
@@ -33,6 +39,8 @@ struct PinScreen: View {
 
     /// An arrow key's step, about 50 m.
     private static let step = 450
+    /// Close enough to see the block a found address is on.
+    private static let foundSpan: CLLocationDistance = 600
     /// The card's share of the height at most, so the map is never covered; it scrolls at large text.
     private static let cardShare = 0.62
 
@@ -47,22 +55,46 @@ struct PinScreen: View {
         // The space above the keyboard, while it is up.
         GeometryReader { space in
             map.safeAreaInset(edge: .bottom, spacing: 0) {
-                ScrollView {
-                    card.onGeometryChange(for: CGFloat.self, of: { $0.size.height }, action: { cardHeight = $0 })
+                // The keyboard leaves no room for the card, the map and the suggestions.
+                if !searching {
+                    ScrollView {
+                        card.onGeometryChange(for: CGFloat.self, of: { $0.size.height }, action: { cardHeight = $0 })
+                    }
+                    .scrollBounceBehavior(.basedOnSize)
+                    .frame(height: min(cardHeight, space.size.height * Self.cardShare))
+                    .background(WB.bg)
+                    .accessibilityIdentifier("pin-card")
                 }
-                .scrollBounceBehavior(.basedOnSize)
-                .frame(height: min(cardHeight, space.size.height * Self.cardShare))
-                .background(WB.bg)
-                .accessibilityIdentifier("pin-card")
             }
+            .overlay(alignment: .top) { if searches { AddressField(typing: $typing, pick: found) } }
         }
         .navigationTitle(tr(leg == .to ? "ends.whereFrom" : "ends.whereTo"))
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
         #endif
-        .onAppear(perform: start)
+        .onAppear {
+            start()
+            network.start()
+        }
+        .onDisappear { network.stop() }
         .onChange(of: pin) { old, new in if old != nil { moved = new } }
         .task(id: moved) { await ask() }
+    }
+
+    /// With no connection, or nothing to ask, the pin stands alone.
+    private var searches: Bool { network.online && model.findsPlaces }
+    /// The field can go with the connection while the rider is in it.
+    private var searching: Bool { searches && typing }
+
+    private func found(_ place: FoundPlace) {
+        let at = DirectionsPoint(latE6: place.latE6, lonE6: place.lonE6)
+        pin = at
+        rough = place.rough
+        if name == given {
+            given = String(place.name.prefix(SavedPlace.nameLength))
+            name = given
+        }
+        position = .region(MKCoordinateRegion(center: at.coordinate, latitudinalMeters: Self.foundSpan, longitudinalMeters: Self.foundSpan))
     }
 
     /// The terminal's access point in the travel table.
@@ -160,6 +192,8 @@ struct PinScreen: View {
     /// space of the map's own as if it didn't: that put the pin a title bar's height too low.
     private func move(to point: CGPoint, _ proxy: MapProxy) {
         guard let at = proxy.convert(point, from: .global) else { return }
+        typing = false
+        rough = false
         pin = DirectionsPoint(latE6: Int((at.latitude * 1_000_000).rounded()), lonE6: Int((at.longitude * 1_000_000).rounded()))
     }
 
@@ -171,6 +205,7 @@ struct PinScreen: View {
         case .leftArrow: p.lonE6 -= Self.step
         default: p.lonE6 += Self.step
         }
+        rough = false
         pin = p
     }
 
@@ -194,7 +229,8 @@ struct PinScreen: View {
                 pace: model.settings.pace)
         }
         return VStack(alignment: .leading, spacing: 8) {
-            Text(tr("ends.movePin")).font(.wbZone).foregroundStyle(WB.ink2)
+            Text(tr(rough ? "ends.checkPin" : "ends.movePin")).font(.wbZone).foregroundStyle(WB.ink2)
+                .accessibilityIdentifier("pin-move")
             let time = found?.minutes.map { EndsText.minutes($0, way, leg, lang: model.lang) } ?? tr("ends.noEstimate")
             let line = working ? tr("ends.working") : time
             Text(line).font(.wbStop).foregroundStyle(WB.ink)

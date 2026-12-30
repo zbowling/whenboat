@@ -618,7 +618,7 @@
     "arrive.noTimetable": "Chưa có lịch phà cho {time}",
     "arrive.soonest": "Sớm nhất là khoảng {time}, {diff}",
     "arrive.aboard": "Nếu bạn đang trên phà, bạn đến nơi khoảng {time}",
-    "ends.pinSent": "Điểm ghim được gửi đến WhenBoat để tính thời gian. Chúng tôi không lưu lại.",
+    "ends.pinSent": "Nội dung tìm kiếm và điểm ghim được gửi đến WhenBoat để tìm địa điểm và tính thời gian. Chúng tôi không lưu lại.",
     "ends.setFrom": "Đặt nơi bạn xuất phát",
     "ends.setBy": "Đặt giờ cần đến",
     "ends.from": "Xuất phát từ",
@@ -669,7 +669,15 @@
     "ends.later": "Muộn hơn 15 phút",
     "ends.column": "Bạn đến nơi",
     "ends.done": "Xong",
-    "ends.working": "Đang tính thời gian…"
+    "ends.working": "Đang tính thời gian…",
+    "ends.findPlace": "Tìm địa chỉ hoặc ghim một điểm",
+    "ends.search": "Địa chỉ hoặc địa điểm",
+    "ends.clearSearch": "Xóa nội dung tìm",
+    "ends.suggestions": "Gợi ý",
+    "ends.nearest": "Số nhà gần nhất",
+    "ends.checkPin": "Gần đúng nhưng chưa chính xác. Hãy di chuyển ghim đến đúng chỗ.",
+    "ends.noMatch": "Không tìm thấy. Hãy thử tên đường và thành phố, hoặc chạm vào bản đồ.",
+    "ends.searchDown": "Hiện không tìm kiếm được. Hãy chạm vào bản đồ."
   },
   "forms": {}
 }

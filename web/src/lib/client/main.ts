@@ -2727,6 +2727,7 @@ export function boot() {
 
   const ends = createEnds({
     router,
+    searchUrl: apiUrl(API_BASE, `/v1/regions/${REGION}/search`),
     ends: tripEnds,
     save: (next) => {
       browsed = null;

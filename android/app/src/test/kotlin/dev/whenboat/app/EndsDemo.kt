@@ -71,5 +71,6 @@ object EndsDemo {
         inputs.deviceZone,
         canLocate = true,
         online = online,
+        searches = true,
     )
 }

@@ -255,6 +255,57 @@ final class EndsTests: XCTestCase {
         expect(app, "Leave Gym")
     }
 
+    /// An address typed over the map: the card makes room, and a pick moves the pin, names the place and is used.
+    func testFindAnAddress() {
+        let app = launch(["-WBDemoSearch", "YES"])
+        app.buttons["leaving-from"].tap()
+        let row = app.buttons["ends-drop-pin"]
+        tap(app, row)
+        let field = app.textFields["address"]
+        XCTAssertTrue(field.waitForExistence(timeout: 10))
+        let before = app.staticTexts["pin-minutes"].label
+        sleep(3)  // the map's tiles
+        attach(app, "ends-address-open")
+        field.tap()
+        field.typeText("13")
+        XCTAssertFalse(app.buttons["suggestion-0"].waitForExistence(timeout: 1), "two letters aren't asked about")
+        field.typeText("55 mark")
+        let first = app.buttons["suggestion-0"]
+        XCTAssertTrue(first.waitForExistence(timeout: 5))
+        XCTAssertTrue(first.label.contains("1355 Market Street"))
+        XCTAssertTrue(element(app, "Overture Maps Foundation").exists)
+        XCTAssertFalse(app.buttons["use-pin"].exists)
+        attach(app, "ends-address")
+        first.tap()
+        XCTAssertTrue(app.staticTexts["pin-minutes"].waitForExistence(timeout: 5))
+        XCTAssertNotEqual(app.staticTexts["pin-minutes"].label, before)
+        XCTAssertEqual(app.textFields["pin-name"].value as? String, "1355 Market Street")
+        XCTAssertTrue(app.descendants(matching: .any)["pin"].firstMatch.isHittable)
+        sleep(3)
+        attach(app, "ends-address-picked")
+
+        // The nearest number says to check the pin; the place takes its name.
+        field.tap()
+        app.buttons["clear-address"].tap()
+        field.typeText("1323")
+        XCTAssertTrue(first.waitForExistence(timeout: 5))
+        XCTAssertTrue(first.label.contains("Nearest number"))
+        first.tap()
+        XCTAssertTrue(element(app, "Close, but not exact").waitForExistence(timeout: 5))
+        field.tap()
+        app.buttons["clear-address"].tap()
+        field.typeText("zzyzx")
+        XCTAssertTrue(element(app, "Nothing found").waitForExistence(timeout: 5))
+        app.buttons["clear-address"].tap()
+        field.typeText("pier")
+        XCTAssertTrue(first.waitForExistence(timeout: 5))
+        first.tap()
+        tap(app, app.buttons["use-pin"])
+        XCTAssertTrue(app.buttons["place-Pier 39"].waitForExistence(timeout: 5))
+        app.buttons["Done"].tap()
+        expect(app, "Leave Pier 39")
+    }
+
     /// The pin's point stands on the spot tapped, zoomed in too.
     func testThePinsPointLandsWhereTheMapIsTapped() {
         let app = launch()

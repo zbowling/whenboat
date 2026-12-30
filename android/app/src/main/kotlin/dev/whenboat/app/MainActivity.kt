@@ -924,6 +924,7 @@ private fun Root(vm: AppViewModel) {
     LaunchedEffect(main?.noEnds) { if (main?.noEnds == true) endsSheet = null }
     if (shownEnds != null && set != null) {
         LaunchedEffect(Unit) { vm.ends.opened() }
+        val online = rememberOnline()
         val ui =
             EndsSheetUi(
                 under,
@@ -936,7 +937,8 @@ private fun Root(vm: AppViewModel) {
                     .systemDefault()
                     .id,
                 canLocate = tripsInputs.canLocate || tripsInputs.locationOn,
-                online = rememberOnline(),
+                online = online,
+                searches = vm.ends.search != null,
             )
         EndsSheetHost(
             shownEnds,
@@ -982,6 +984,7 @@ private fun Root(vm: AppViewModel) {
                         settings.pace,
                         vm.ends::ask.takeIf { ageGroup.allowsAlerts },
                         way,
+                        vm.ends.search.takeIf { online },
                     )
                 PinDialog(pin, onUse, onBack) { modifier, at, events -> PinMap(pin, at, events, loadStyle, modifier) }
             }

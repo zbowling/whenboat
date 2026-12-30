@@ -158,8 +158,8 @@ activity for Live boats. Device coverage is in [testing.md](testing.md).
   ([testing.md](testing.md#service) lists what has not been run).
 - **Address search** ([domain/address-search.md](domain/address-search.md)):
   the service side (`/search`, the index's builder) is built and tested. No
-  environment holds an index, so `/search` answers 404 there, and no client
-  calls it.
+  environment holds an index, so `/search` answers 404 there, and the address
+  field on the web board, iPhone, iPad, Mac and Android hides itself.
 - **Travel-time table** (from where you are): shipped as a beta with the
   owner's ground truth and some landmarks still open (`fieldChecksOpen`);
   rebuilt 2026-12-07 with Golden Gate Ferry's terminals (the Ferry

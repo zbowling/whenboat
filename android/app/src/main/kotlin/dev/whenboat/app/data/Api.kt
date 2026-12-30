@@ -65,6 +65,12 @@ interface WhenBoatApi {
         path: String,
         body: String,
     ): TravelReply = TravelReply.Later()
+
+    /** What a typed address could mean ([PlaceSearch]). */
+    suspend fun search(
+        path: String,
+        body: String,
+    ): TravelReply = TravelReply.Later()
 }
 
 class HttpWhenBoatApi(
@@ -138,6 +144,17 @@ class HttpWhenBoatApi(
 
     /** The point is in the body, never in the address. */
     override suspend fun travel(
+        path: String,
+        body: String,
+    ): TravelReply = ask(path, body)
+
+    /** The text is in the body, never in the address. */
+    override suspend fun search(
+        path: String,
+        body: String,
+    ): TravelReply = ask(path, body)
+
+    private suspend fun ask(
         path: String,
         body: String,
     ): TravelReply =

@@ -618,7 +618,7 @@
     "arrive.noTimetable": "尚无 {time} 的时刻表",
     "arrive.soonest": "最早约 {time} 到达，{diff}",
     "arrive.aboard": "若你已在船上，约 {time} 到达",
-    "ends.pinSent": "标记的地点会发送给 WhenBoat 来计算时间。我们不会保存。",
+    "ends.pinSent": "你的搜索内容和标记的地点会发送给 WhenBoat 来查找地点并计算时间。我们不会保存。",
     "ends.setFrom": "设置出发地点",
     "ends.setBy": "设置到达时间",
     "ends.from": "出发地点",
@@ -669,7 +669,15 @@
     "ends.later": "推后 15 分钟",
     "ends.column": "到达",
     "ends.done": "完成",
-    "ends.working": "正在计算时间…"
+    "ends.working": "正在计算时间…",
+    "ends.findPlace": "查找地址或标记地点",
+    "ends.search": "地址或地点",
+    "ends.clearSearch": "清除搜索内容",
+    "ends.suggestions": "建议",
+    "ends.nearest": "最近的门牌号",
+    "ends.checkPin": "很接近，但不精确。请把标记移到正确的位置。",
+    "ends.noMatch": "未找到结果。请试试街道和城市，或点一下地图。",
+    "ends.searchDown": "搜索暂时无法使用。请点一下地图。"
   },
   "forms": {}
 }

@@ -362,7 +362,7 @@ test("with no connection the map is off and the rest works", async ({ page, cont
   await context.setOffline(true);
   await setFrom(page).click();
   await expect(from(page)).toContainText("No connection, so the map is off.");
-  await expect(from(page).getByRole("button", { name: "Drop a pin on the map" })).toBeHidden();
+  await expect(from(page).getByRole("button", { name: "Find an address or drop a pin" })).toBeHidden();
   await from(page).getByRole("button", { name: /^Home/ }).click();
   await expect(headline(page)).toHaveText(/^Leave Home /);
 });
@@ -378,7 +378,7 @@ test("closing the sheet while the travel table loads opens no map", async ({ pag
   await page.reload();
   await expect(headline(page)).toHaveText("Departs in 32 min");
   await page.locator("#from-end-open").click();
-  await from(page).getByRole("button", { name: "Drop a pin on the map" }).click();
+  await from(page).getByRole("button", { name: "Find an address or drop a pin" }).click();
   await from(page).getByRole("button", { name: "Done" }).click();
   held.resolve(undefined);
   // The table is here once the place has its minutes.
@@ -396,7 +396,7 @@ test("a pin asked for before the sheet was closed doesn't open over it again", a
   await page.reload();
   await expect(headline(page)).toHaveText("Departs in 32 min");
   await page.locator("#from-end-open").click();
-  await from(page).getByRole("button", { name: "Drop a pin on the map" }).click();
+  await from(page).getByRole("button", { name: "Find an address or drop a pin" }).click();
   await from(page).getByRole("button", { name: "Done" }).click();
   await page.locator("#from-end-open").click();
   held.resolve(undefined);
@@ -443,9 +443,9 @@ test("a pin on the map becomes a named place", async ({ page }) => {
     });
   });
   await setFrom(page).click();
-  await from(page).getByRole("button", { name: "Drop a pin on the map" }).click();
+  await from(page).getByRole("button", { name: "Find an address or drop a pin" }).click();
   const sheet = page.getByRole("dialog", { name: "Where are you leaving from?" });
-  await expect(sheet.getByText("We don't keep it.")).toBeVisible();
+  await expect(sheet.getByText("We don't keep them.")).toBeVisible();
   // Nothing to use until the map shows the pin.
   await expect(sheet.getByRole("button", { name: "Use this pin" })).toBeDisabled();
   style.resolve(undefined);
@@ -478,6 +478,125 @@ test("a pin on the map becomes a named place", async ({ page }) => {
   await expect(headline(page)).toHaveText(/^Leave Home /);
 });
 
+interface Asked {
+  texts: string[];
+  /** The next answers' status; 200 with what the text finds. */
+  status: number;
+}
+/** The service's address search, over two streets and a place. */
+async function serveSearch(page: Page): Promise<Asked> {
+  const asked: Asked = { texts: [], status: 200 };
+  const found = [
+    { kind: "address", name: "2263 Santa Clara Avenue", detail: "Alameda", lat: 37.7665, lon: -122.2435 },
+    { kind: "near", name: "40 Grant Avenue", detail: "San Francisco", lat: 37.7873, lon: -122.4048 },
+    { kind: "place", name: "Pier 39", detail: "San Francisco", lat: 37.8087, lon: -122.4098 },
+  ];
+  await page.route("**/v1/regions/sfbay/search", async (route) => {
+    expect(new URL(route.request().url()).search).toBe("");
+    const { text } = route.request().postDataJSON() as { text: string };
+    asked.texts.push(text);
+    await route.fulfill({
+      status: asked.status,
+      headers: { "access-control-allow-origin": "*" },
+      json: {
+        apiVersion: 1,
+        region: "sfbay",
+        results: found.filter((f) => f.name.toLowerCase().includes(text.trim().toLowerCase())),
+        attribution: "© OpenStreetMap contributors, Overture Maps Foundation",
+      },
+    });
+  });
+  return asked;
+}
+
+async function openPin(page: Page) {
+  await serveBasemap(page);
+  const asked = await serveSearch(page);
+  await setFrom(page).click();
+  await from(page).getByRole("button", { name: "Find an address or drop a pin" }).click();
+  await page.clock.resume();
+  const sheet = page.getByRole("dialog", { name: "Where are you leaving from?" });
+  await expect(sheet.locator(".pin-mark")).toBeVisible();
+  return { asked, sheet, field: sheet.getByRole("combobox", { name: "Address or place" }) };
+}
+
+test("an address typed over the map puts the pin there and names the place", async ({ page }) => {
+  await open(page);
+  const { asked, sheet, field } = await openPin(page);
+  // The map shows first: no keyboard over it until the rider wants one.
+  await expect(field).not.toBeFocused();
+  await field.pressSequentially("santa cl");
+  await expect(sheet.getByRole("option")).toHaveText(["2263 Santa Clara AvenueAlameda"]);
+  await expect(sheet.getByText("Overture Maps Foundation")).toBeVisible();
+  // Not a question a letter, and none for the first two.
+  expect(asked.texts.length).toBeLessThan(6);
+  expect(asked.texts.every((t) => t.length >= 3)).toBe(true);
+  await sheet.getByRole("option").click();
+  await expect(sheet.getByRole("listbox")).toBeHidden();
+  await expect(field).toHaveValue("2263 Santa Clara Avenue");
+  await expect(sheet.getByLabel("Name this place")).toHaveValue("2263 Santa Clara Avenue");
+  await expect(sheet.locator("#pin-move")).toHaveText("Tap the map to move the pin.");
+  // The pin is in the middle of the map, on the spot.
+  const map = (await sheet.locator("canvas").boundingBox())!;
+  const pin = (await sheet.locator(".pin-mark").boundingBox())!;
+  expect(Math.abs(pin.x + pin.width / 2 - (map.x + map.width / 2))).toBeLessThanOrEqual(1);
+  expect(Math.abs(pin.y + pin.height - (map.y + map.height / 2))).toBeLessThanOrEqual(1);
+  await sheet.getByRole("button", { name: "Use this pin" }).click();
+  await expect(from(page).getByRole("button", { name: /^2263 Santa Clara Avenue/ })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  const stored = await page.evaluate(() => localStorage.getItem("wb:prefs"));
+  expect(JSON.parse(stored!)).toMatchObject({ ends: { places: [{ latE6: 37_766_500, lonE6: -122_243_500 }] } });
+  // Nothing typed is kept.
+  expect(stored).not.toContain("santa cl");
+});
+
+test("the nearest number asks for the pin to be moved, and the rider's own name stays", async ({ page }) => {
+  await open(page);
+  const { sheet, field } = await openPin(page);
+  await sheet.getByLabel("Name this place").fill("Work");
+  await field.fill("grant");
+  await expect(sheet.getByRole("option")).toHaveText(["40 Grant AvenueNearest number · San Francisco"]);
+  await field.press("ArrowDown");
+  await expect(sheet.getByRole("option")).toHaveAttribute("aria-selected", "true");
+  await field.press("Enter");
+  await expect(sheet.locator("#pin-move")).toHaveText("Close, but not exact. Move the pin to the right spot.");
+  await expect(sheet.getByLabel("Name this place")).toHaveValue("Work");
+  await sheet.locator(".pin-mark").press("ArrowUp");
+  await expect(sheet.locator("#pin-move")).toHaveText("Tap the map to move the pin.");
+});
+
+test("Escape closes the list first, and a text that finds nothing says so", async ({ page }) => {
+  await open(page);
+  const { asked, sheet, field } = await openPin(page);
+  await field.fill("pier");
+  await expect(sheet.getByRole("option")).toHaveCount(1);
+  await field.press("Escape");
+  await expect(sheet.getByRole("listbox")).toBeHidden();
+  await expect(sheet).toBeVisible();
+  await field.fill("zzyzx");
+  await expect(sheet.getByText("Nothing found.")).toBeVisible();
+  asked.status = 503;
+  await field.fill("grant");
+  await expect(sheet.getByText("Search isn't working right now.")).toBeVisible();
+});
+
+test("the address field goes with the connection, and where there is no search", async ({ page, context }) => {
+  await open(page);
+  const { asked, sheet, field } = await openPin(page);
+  await context.setOffline(true);
+  await expect(field).toBeHidden();
+  // The pin still works.
+  await expect(sheet.locator(".pin-mark")).toBeVisible();
+  await context.setOffline(false);
+  await expect(field).toBeVisible();
+  asked.status = 404;
+  await field.fill("pier");
+  await expect(field).toBeHidden();
+  await expect(sheet.getByRole("button", { name: "Use this pin" })).toBeEnabled();
+});
+
 test("the next line says what a miss costs", async ({ page }) => {
   await open(page, { arriveBy: { at: at("18:00"), setAt: at("16:40"), ...ROUTE } });
   await expect(next(page).locator("[aria-hidden]")).toHaveText("Miss it and you're there about 6:30");
@@ -500,7 +619,7 @@ test("the pin's point lands on the spot clicked", async ({ page }) => {
   await open(page);
   await serveBasemap(page);
   await setFrom(page).click();
-  await from(page).getByRole("button", { name: "Drop a pin on the map" }).click();
+  await from(page).getByRole("button", { name: "Find an address or drop a pin" }).click();
   await page.clock.resume();
   const sheet = page.getByRole("dialog", { name: "Where are you leaving from?" });
   await expect(sheet.locator(".pin-mark")).toBeVisible();
