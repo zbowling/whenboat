@@ -41,7 +41,7 @@ class PlaceSearchTest {
     fun sendsTheTextInTheBodyAndNothingElse() =
         runTest {
             search.ask("1355 \"mark\"")
-            assertEquals(listOf("/v1/regions/sfbay/search" to """{"text":"1355 \\"mark\\""}"""), asked)
+            assertEquals(listOf("/v1/regions/sfbay/search" to """{"text":"1355 \"mark\""}"""), asked)
             search.ask("a".repeat(500))
             assertEquals("""{"text":"${"a".repeat(120)}"}""", asked.last().second)
         }

@@ -201,8 +201,10 @@ internal fun PinScreen(
                 .fillMaxWidth()
                 .focusRequester(keys)
                 // The point as it is at the key press: two can come before the next frame.
-                .onKeyEvent { e -> e.type == KeyEventType.KeyDown && nudged(DirectionsPoint(latE6, lonE6), e.key)?.also { rough = false }?.let(move) != null }
-                .focusable()
+                .onKeyEvent { e ->
+                    e.type == KeyEventType.KeyDown &&
+                        nudged(DirectionsPoint(latE6, lonE6), e.key)?.also { rough = false }?.let(move) != null
+                }.focusable()
                 .testTag("pin-map"),
         ) {
             if (failed) {
@@ -256,7 +258,12 @@ internal fun PinScreen(
                 .padding(horizontal = Space.gutterNarrow, vertical = 14.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Text(tr(lang, if (rough) "ends.checkPin" else "ends.movePin"), Modifier.testTag("pin-move"), style = WB.type.zoneNote, color = WB.colors.ink2)
+            Text(
+                tr(lang, if (rough) "ends.checkPin" else "ends.movePin"),
+                Modifier.testTag("pin-move"),
+                style = WB.type.zoneNote,
+                color = WB.colors.ink2,
+            )
             val time = found.minutes?.let { EndsText.minutes(it, mode, ui.leg, lang) } ?: tr(lang, "ends.noEstimate")
             val line = if (answer.working) tr(lang, "ends.working") else time
             Text(

@@ -106,10 +106,15 @@ class PlaceSearch(
             }
 
         private fun found(r: SearchAnswer.Result): FoundPlace? {
-            val kind = FoundPlace.Kind.entries.firstOrNull { it.name.lowercase() == r.kind } ?: return null
-            if (r.name.isEmpty() || r.latitude.absoluteValue > MAX_LATITUDE || r.longitude.absoluteValue > MAX_LONGITUDE) return null
-            val at = DirectionsPoint((r.latitude * MICRO).roundToInt(), (r.longitude * MICRO).roundToInt())
-            return FoundPlace(kind, r.name, r.detail, at)
+            val kind = FoundPlace.Kind.entries.firstOrNull { it.name.lowercase() == r.kind }
+            val onEarth = r.latitude.absoluteValue <= MAX_LATITUDE && r.longitude.absoluteValue <= MAX_LONGITUDE
+            if (kind == null || r.name.isEmpty() || !onEarth) return null
+            return FoundPlace(
+                kind,
+                r.name,
+                r.detail,
+                DirectionsPoint((r.latitude * MICRO).roundToInt(), (r.longitude * MICRO).roundToInt()),
+            )
         }
     }
 }
