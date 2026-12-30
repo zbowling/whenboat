@@ -176,7 +176,7 @@ struct PrivacySummaryView: View {
             }
             Section {
                 Text(
-                    "No account, no advertising, no third-party analytics, no tracking across apps. WhenBoat keeps no coordinates and sends your location nowhere. The trip it picks is shown on your widgets and your Apple Watch."
+                    "No account, no advertising, no third-party analytics, no tracking across apps. WhenBoat keeps no coordinates, and sends your location nowhere unless you turn on More exact times. The trip it picks is shown on your widgets and your Apple Watch."
                 )
             } header: {
                 Text("Never").wbFormNote()

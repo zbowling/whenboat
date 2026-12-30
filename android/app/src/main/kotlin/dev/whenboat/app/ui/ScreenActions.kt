@@ -56,6 +56,8 @@ data class MainActions(
     val onShowOnLockScreen: () -> Unit = {},
     /** The directions button (docs/design/directions.md): the activity's [openDirections]; tests pass a fake. */
     val onDirections: (DirectionsUi) -> Unit = {},
+    /** `Want more exact times?` is on screen: its answer. Null: it isn't. */
+    val onExact: ((Boolean) -> Unit)? = null,
     /** Where the rider leaves from and when they need to be there (docs/design/arrive-by.md). */
     val ends: EndsActions = EndsActions(),
 )
@@ -78,6 +80,8 @@ data class SettingsActions(
     val onLocation: (Boolean) -> Unit = {},
     /** Reads the location grant again (back from system settings). */
     val onRefreshLocation: () -> Unit = {},
+    /** `More exact times`: a rounded place may be sent to the router. */
+    val onExact: (Boolean) -> Unit = {},
     /** The commute model's `Trips WhenBoat remembers`: opens its page. */
     val onTrips: () -> Unit = {},
     /** `Help improve WhenBoat`: null where the section isn't shown (no such build, or the age range says no). */
@@ -146,6 +150,8 @@ data class LiveSheetActions(
 /** `From where you are` besides the settings: the grant now. Browsing by car takes the table's parking, with no stepper. */
 data class LocationUi(
     val access: LocationAccess = LocationAccess.Denied,
+    /** `More exact times` is on or off; null where it isn't offered. */
+    val exact: Boolean? = null,
     /** The commute model's `Your timing`: the remembered trips and the estimate from here (null: commute-era settings). */
     val trips: TripSettingsUi? = null,
     /** Location could be on and isn't: a `Time to …` nobody set reads `Not set`. */

@@ -162,7 +162,7 @@
     <string name="here_location_off">WhenBoat 的定位已关闭</string>
     <string name="here_precise_off">精确位置已关闭</string>
     <string name="open_settings">打开设置</string>
-    <string name="here_footer">WhenBoat 只在应用打开时或在你用“我在路上”开始的行程中，在此设备上使用你的位置，估算你到码头需要多久。WhenBoat 绝不发送或保存你的位置。通勤使用每个时段各自的前往方式。交通时间来自 OpenStreetMap 数据。</string>
+    <string name="here_footer">WhenBoat 只在应用打开时或在你用“我在路上”开始的行程中，在此设备上使用你的位置，估算你到码头需要多久。WhenBoat 绝不保存你的位置，只有在你开启“更准确的时间”时才会发送。通勤使用每个时段各自的前往方式。交通时间来自 OpenStreetMap 数据。</string>
     <string name="here_about_data">关于这些数据</string>
     <string name="edit_commute">编辑通勤</string>
     <string name="boarding_terminal">家附近的码头</string>
@@ -245,7 +245,7 @@
     </plurals>
     <string name="trip_ask_headline">你从哪里出发？</string>
     <string name="trip_ask_reason">无论你在哪里，WhenBoat 都能找到离你最近的码头，并算出你该何时出发。</string>
-    <string name="trip_ask_promise">你的位置只保留在此设备上。</string>
+    <string name="trip_ask_promise">除非你开启“更准确的时间”，否则你的位置只留在这台设备上。</string>
     <string name="trip_ask_use">使用我的位置</string>
     <string name="trip_ask_use_hint">请求获取你的位置</string>
     <string name="trip_ask_pick">自己选择码头</string>
@@ -274,7 +274,7 @@
     <string name="trip_getting_there">前往方式</string>
     <string name="trip_time_to">到 %1$s 的时间</string>
     <string name="trip_time_to_terminal">到码头的时间</string>
-    <string name="trip_privacy_footer">WhenBoat 在应用打开时以及你用“我在路上”开始的行程中，在此设备上使用你的位置，找出离你最近的码头并算出你该何时出发。为了猜测你的下一次行程，它会记住你往返哪些码头、大约什么时间、你离哪个码头最近，以及大约相距几分钟。它不保留任何坐标，也不会把你的位置发送到任何地方。它选出的行程会显示在你的小组件上。</string>
+    <string name="trip_privacy_footer">WhenBoat 在应用打开时以及你用“我在路上”开始的行程中，在此设备上使用你的位置，找出离你最近的码头并算出你该何时出发。为了猜测你的下一次行程，它会记住你往返哪些码头、大约什么时间、你离哪个码头最近，以及大约相距几分钟。它不保留任何坐标，而且除非你开启“更准确的时间”，否则不会把你的位置发送到任何地方。它选出的行程会显示在你的小组件上。</string>
     <string name="trip_privacy_data">交通时间来自 OpenStreetMap 数据。</string>
     <string name="trip_memory">WhenBoat 记住的行程</string>
     <string name="trip_memory_footer">在此设备上保留 8 周。不包含在你的备份中。绝不发送给 WhenBoat 或任何人。WhenBoat 从中选出的下一次行程会显示在你的小组件上。</string>

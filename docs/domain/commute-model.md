@@ -140,7 +140,7 @@ UI labels are owner copy, not engine strings:
 |---|---|---|
 | Headline | `Where are you leaving from?` | `Which side are you on?` |
 | Reason | `WhenBoat can find your closest terminal and work out when you need to leave, from wherever you are.` | `Woodstock can tell which dock you're closer to and when you need to leave.` |
-| Promise | `Your location stays on this phone.` (`iPad`, `device` on Android) | the same |
+| Promise | `Your location stays on this device unless you turn on More exact times.` | the same |
 | Primary button | `Use my location` | the same |
 | Quiet text button | `Pick a terminal myself` | `I'll pick` |
 
@@ -1154,14 +1154,16 @@ recordLook(memory, look, now) → memory
 
 Privacy copy (owner copy; the three places it appears):
 
-- Setup, the promise line: `Your location stays on this phone.` It's true
+- Setup, the promise line: `Your location stays on this device unless you
+  turn on More exact times.` It's true
   as written: coordinates never leave the phone and are never saved.
 - The Settings footer under `Use my location`: `WhenBoat uses your
   location on this device while it's open, to find your closest terminal
   and work out when you need to leave. To guess your next trip it
   remembers which terminals you travel between, roughly when, which
   terminal you were nearest and about how many minutes away you were. It
-  keeps no coordinates and sends your location nowhere. The trip it picks
+  keeps no coordinates, and sends your location nowhere unless you turn on
+  More exact times. The trip it picks
   is shown on your widgets and your Apple Watch.` (Android and the web
   board end at `…on your widgets.` and `…nowhere.`)
 - The memory list's footer: `Kept on this phone for 8 weeks. Not in your
@@ -1604,6 +1606,7 @@ held = { key, minutes, source: band | T, band }
 
 fix, near departure, band b usable:
   1. none held                                   → { cand(b), b }
+  1b. b.exact AND NOT held.band.exact            → { cand(b), b }      the router's answer narrowed it (travel-time.md)
   2. firm(b) AND b.hi < held.band.lo             → { cand(b), b }      plainly closer than the held band allows
   3. held.source = T AND cand(b).source = band   → { cand(b), b }      the usual time gives way to the first band-based value
   4. held.source = band:

@@ -2,13 +2,15 @@
 
 The travel-time table ([travel-time.md](travel-time.md)) answers on the
 device for where the rider stands. The router answers for a place the rider
-sets on a map: how long the walk, the ride and the drive are between that
+sets on a map, and for where they stand once they turn on
+[`More exact times`](travel-time.md#more-exact-times): how long the walk, the ride and the drive are between that
 point and a terminal, in either direction. It is a service, asked once per
 place. The answer is kept on the device, and showing a leave time never asks
 again.
 
 WhenBoat's apps and the web board ask it about pins
-([flow](../flows/arrive-by.md#ask-the-router)). Woodstock has no pins.
+([flow](../flows/arrive-by.md#ask-the-router)). Woodstock has no pins, and
+asks only about where the rider is.
 
 ## The question
 

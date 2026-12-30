@@ -65,7 +65,9 @@ test("off until the rider says so: the switch is there, and nothing is asked", a
   const section = page.locator("#s-here");
   await expect(page.getByRole("switch", { name: SWITCH })).not.toBeChecked();
   // Off, one line under the switch (Settings with location off is short); the whole of it once it's on.
-  await expect(section.locator("#s-here-short")).toHaveText("Your location stays in this browser.");
+  await expect(section.locator("#s-here-short")).toHaveText(
+    "Your location stays in this browser unless you turn on More exact times.",
+  );
   await expect(section.locator("#s-here-about")).toBeHidden();
   expect(await geoCalls(page)).toEqual([]);
   // The one download is the travel table, once, for the directions link (docs/design/directions.md).
@@ -96,7 +98,9 @@ test("the switch's tap asks, with the spec's options; allowed, the board leaves 
   await expect(section).toContainText(
     "WhenBoat uses your location on this device while it’s open, to find your closest terminal and work out when you need to leave.",
   );
-  await expect(section).toContainText("It keeps no coordinates and sends your location nowhere.");
+  await expect(section).toContainText(
+    "It keeps no coordinates and sends your location nowhere, unless you turn on More exact times.",
+  );
   await expect(section).toContainText("Travel times come from OpenStreetMap data.");
   await expect(section.getByRole("link", { name: "About this data" })).toHaveAttribute("href", /\/licenses#travel$/);
   await expect(page.getByRole("radio", { name: "Walk", exact: true })).toBeChecked();

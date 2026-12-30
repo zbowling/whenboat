@@ -80,7 +80,9 @@ test("with location off, Your timing is three rows: the terminal's time, Arrive 
   await expect(settings.getByRole("switch", { name: "Use my location" })).not.toBeChecked();
   await expect(settings.locator("#s-trips summary")).toHaveText("Trips WhenBoat remembers");
   // Off, the switch has one line under it, not the whole of what location does.
-  await expect(settings.locator("#s-here-short")).toHaveText("Your location stays in this browser.");
+  await expect(settings.locator("#s-here-short")).toHaveText(
+    "Your location stays in this browser unless you turn on More exact times.",
+  );
   await expect(settings.locator("#s-here-about")).toBeHidden();
   // The spec's order with location off: Time to the terminal first, then Arrive early, with a gap between.
   const gap = await page.evaluate(

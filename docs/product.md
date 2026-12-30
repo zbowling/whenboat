@@ -260,7 +260,7 @@ can't make it" only when that's certain, and never present data that has
 run out as "no service".
 
 **On-device, private, offline-first.** No accounts or server-side
-profiles, location never leaves the device, and v1 sends no telemetry
+profiles, location never leaves the device unless the rider turns on `More exact times`, and v1 sends no telemetry
 ([privacy/inventory.md](privacy/inventory.md)). The apps answer from the
 first launch with no signal ([architecture.md](architecture.md)).
 

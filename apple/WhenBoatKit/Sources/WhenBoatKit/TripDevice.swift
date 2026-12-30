@@ -208,6 +208,11 @@ public enum TripFiles {
         TripFileStore(url: device(demo: demo).url.deletingLastPathComponent().appendingPathComponent("route-alerts.json"))
     }
 
+    /// `More exact times` (`ExactTimes`), beside the device file.
+    public static func exactTimes(demo: Bool = false) -> TripFileStore<ExactState> {
+        TripFileStore(url: device(demo: demo).url.deletingLastPathComponent().appendingPathComponent("exact-times.json"))
+    }
+
     /// A pick made outside the app (the widget's flip, Switch Direction),
     /// left for the app, where the memory lives: the App Group container,
     /// outside backups like the decision.

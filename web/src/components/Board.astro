@@ -532,6 +532,24 @@ const choose = enText("board.chooseTerminal");
         <div class="sea" id="sea"></div>
       </section>
 
+      <!-- More exact times: asked once, under the answer so that it doesn't
+           move, with location in
+           use (main.ts `drawExactAsk`). Nothing is announced or focused. -->
+      <section class="ask" id="exact-ask" aria-labelledby="exact-ask-h" hidden>
+        <h2 class="ask-h" id="exact-ask-h" data-i18n="engine:exact.title">
+          {tr("en", "exact.title")}
+        </h2>
+        <p data-i18n="engine:exact.body.terminal">{tr("en", "exact.body.terminal", { app: "WhenBoat" })}</p>
+        <div class="ask-actions">
+          <button type="button" class="btn-primary" id="exact-yes" data-i18n="engine:exact.yes">
+            {tr("en", "exact.yes")}
+          </button>
+          <button type="button" class="textbtn quiet" id="exact-no" data-i18n="engine:exact.no">
+            {tr("en", "exact.no")}
+          </button>
+        </div>
+      </section>
+
       <!-- Parking at the FROM terminal's lot (docs/flows/parking.md): one line
            for a rider who drives there, its details on a tap. The words are
            the engine's (client/parking.ts); hidden where no lot is listed or

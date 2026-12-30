@@ -100,6 +100,8 @@ public struct PaceBand: Hashable, Sendable, LocationRedacted {
     /// An agreeing previous band at least 20 s older.
     public var agrees: Bool
     public var observedAt: Date
+    /// Narrowed by the router's answer (`Engine.exactBand`).
+    public var exact = false
 
     public init(
         loMinutes: Int, hiMinutes: Int, reachMinutes: Int, floorMinutes: Int, precise: Bool, agrees: Bool, observedAt: Date

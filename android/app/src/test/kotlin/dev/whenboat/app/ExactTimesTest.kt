@@ -1,0 +1,117 @@
+package dev.whenboat.app
+
+import dev.whenboat.app.data.ExactState
+import dev.whenboat.app.data.ExactTimes
+import dev.whenboat.app.here.HereQuestion
+import dev.whenboat.app.trips.PlaceRoutes
+import dev.whenboat.core.engine.PointE6
+import dev.whenboat.core.engine.RoutedPath
+import dev.whenboat.core.engine.RoutedPaths
+import kotlinx.coroutines.test.runTest
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import java.io.File
+import java.time.Duration
+import java.time.Instant
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+
+/** What `More exact times` keeps on the device (docs/domain/travel-time.md "More exact times"), and when it goes. */
+class ExactTimesTest {
+    @get:Rule val tmp = TemporaryFolder()
+
+    private var now = Instant.parse("2026-12-08T00:36:00Z")
+    private val file by lazy { File(tmp.root, "no-backup/exact-times.json") }
+    private val routes = PlaceRoutes(RoutedPaths(RoutedPath(900, 1_200), RoutedPath(1_000, 1_300)), null, null)
+
+    private fun store() = ExactTimes(file) { now }
+
+    private fun question(n: Int) = HereQuestion("sf-ferry-building", PointE6(37_789_500L + n * 500, -122_396_500))
+
+    @Test
+    fun nothingIsKeptBeforeTheRiderSaysYes() =
+        runTest {
+            val s = store()
+            assertEquals(ExactState(), s.load())
+            s.keep(question(0), routes)
+            assertEquals(ExactState(), s.load())
+            s.choose(false)
+            s.keep(question(0), routes)
+            assertEquals(ExactState(on = false), store().load())
+        }
+
+    @Test
+    fun anAnswerIsThereAfterTheAppStartsAgain() =
+        runTest {
+            val s = store()
+            s.choose(true)
+            s.keep(question(0), routes)
+            assertEquals(s.load(), store().load())
+            assertEquals(
+                routes,
+                store()
+                    .load()
+                    .answers
+                    .single()
+                    .routes,
+            )
+        }
+
+    @Test
+    fun offDeletesTheAnswersFromTheFile() =
+        runTest {
+            val s = store()
+            s.choose(true)
+            s.keep(question(0), routes)
+            assertTrue("37789500" in file.readText())
+            s.choose(false)
+            assertFalse("37789500" in file.readText())
+            assertEquals(ExactState(on = false), store().load())
+        }
+
+    @Test
+    fun forgettingKeepsTheChoiceAndResetAsksAgain() =
+        runTest {
+            val s = store()
+            s.choose(true)
+            s.keep(question(0), routes)
+            s.forget()
+            assertEquals(ExactState(on = true), store().load())
+            s.clear()
+            assertFalse(file.exists())
+            assertEquals(ExactState(), store().load())
+        }
+
+    @Test
+    fun keepsFortyAndDropsThemAfterThirtyDays() =
+        runTest {
+            val s = store()
+            s.choose(true)
+            repeat(ExactTimes.MOST + 1) { s.keep(question(it), routes) }
+            assertEquals((1..ExactTimes.MOST).map { question(it).point }, s.load().answers.map { it.point })
+            now += ExactTimes.KEPT_FOR
+            assertEquals(ExactState(on = true), store().load())
+            assertFalse("latE6" in file.readText(), "gone from the file too")
+        }
+
+    @Test
+    fun theSamePointIsKeptOnce() =
+        runTest {
+            val s = store()
+            s.choose(true)
+            s.keep(question(0), routes)
+            now += Duration.ofMinutes(5)
+            s.keep(question(0), routes)
+            assertEquals(listOf(now), s.load().answers.map { it.at })
+        }
+
+    @Test
+    fun aDamagedFileAsksAgain() =
+        runTest {
+            file.parentFile!!.mkdirs()
+            file.writeText("{")
+            assertEquals(ExactState(), store().load())
+        }
+}

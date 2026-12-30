@@ -101,7 +101,9 @@
     [commute-model.md](commute-model.md#the-journey-line)),
     computed from the fix the leave time used and rounded for display.
 
-  None of it is ever stored, backed up, restored, logged, sent, or put into
+  With [`More exact times`](#more-exact-times) on, the fix's point rounded to
+  about 50 m is sent to be timed, and kept with its answer. Apart from that,
+  none of it is ever stored, backed up, restored, logged, sent, or put into
   a URL, share link, widget, notification, Live Activity or telemetry. How
   this is enforced: [In memory only](#in-memory-only-how-it-is-enforced).
   The one thing the app derives from it for those surfaces is the
@@ -1408,6 +1410,65 @@ remindTarget(board, plan, here, armed, now) = the first sailing s (in order) wit
   and `deliver` never see location and never move an alert later.
 - Every surface that can't hold the in-memory state is typed-only
   (Interactions).
+
+## More exact times
+
+The table's band covers a whole grid square, so near a terminal its upper
+bound can be several minutes long. With `More exact times` on, the
+[router](travel-router.md) is asked about the spot the rider stands on, and
+its answer narrows the band. The table still answers first, offline and alone
+when there is no answer. Steps:
+[time-to-terminal.md](../flows/time-to-terminal.md#ask-for-a-more-exact-time).
+
+### The rider's choice
+
+- Off until the rider says yes. `Want more exact times?` shows under the
+  answer, on the main screen only, once there is something to ask. It stays
+  until answered and never comes back after `No thanks`.
+- The switch is `More exact times`, under `Use my location` in Settings. It
+  shows only while location is in use.
+- Never offered to a rider the app store says is under 13, in demo mode, or on
+  the Mac and the watch, which never use location. Woodstock offers it like
+  WhenBoat and says "dock".
+- The choice stays on the device, outside backups, so a new phone asks again.
+
+### When it asks (pinned by arrive/cases.json `asks`)
+
+All of these hold:
+
+- the answer's boat departs within 90 minutes;
+- the table gave a band in the rider's way of getting there;
+- the fix is 50 m accurate or better, and not moving faster than 3 m/s;
+- no kept answer for this terminal is within 75 m;
+- the rider isn't at the terminal, and the fix isn't an early reading;
+- the main screen shows.
+
+It asks from the rider to the terminal, with the point rounded to the router's
+0.0005° grid. One question goes out at a time, and a refusal or a busy service
+is left alone as for pins ([arrive-by.md](arrive-by.md#what-is-asked-about-a-place)).
+A rider who walks asks about once a minute. An `On my way` trip in the
+background asks nothing and reads the table.
+
+### What an answer does (pinned by arrive/cases.json `exact`)
+
+- The nearest kept answer counts within 200 m of the fix.
+- Its minutes use the [router's factors](travel-router.md#from-an-answer-to-minutes)
+  and the terminal's allowances. One and a half times the distance from the
+  fix to the point, with the fix's accuracy, is added to the way.
+- `hi` becomes the smaller of the two, `lo` and `floor` the larger. `reach`,
+  the only bound that says a boat can't be made, stays the table's.
+- An answer whose `hi` is under the table's `lo` disagrees with it, and the
+  table stands. The rounded point can lie across the water.
+- A narrowed band replaces a [hold](commute-model.md#the-candidate-the-hold-and-the-basis)
+  that came from the table alone.
+
+### What is kept
+
+- On the device: the rounded point, the terminal, the paths and when they came.
+  40 answers at most, for 30 days, outside backups: `exact-times.json` on
+  Apple and Android, `wb:ways` in the browser (the choice is `wb:exact`).
+- Turning the switch or location off, `Forget my trips` and Reset delete them.
+- The service keeps nothing ([travel-router.md](travel-router.md#what-is-kept)).
 
 ## Too far from here
 

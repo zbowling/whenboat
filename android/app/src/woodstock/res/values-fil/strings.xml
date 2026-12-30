@@ -17,7 +17,7 @@
     <string name="not_affiliated">Hindi kaanib ng San Francisco Bay Ferry.</string>
     <string name="here_mode">Paano ka pupunta</string>
     <string name="here_location_off">Naka-off ang lokasyon para sa Woodstock</string>
-    <string name="here_footer">Ginagamit ng Woodstock ang lokasyon mo sa device na ito, kapag bukas lang ang app, para tantiyahin kung gaano katagal bago ka makarating sa daungan. Hindi kailanman ipinapadala o iniimbak ng Woodstock ang lokasyon mo. Galing sa data ng OpenStreetMap ang mga oras ng biyahe.</string>
+    <string name="here_footer">Ginagamit ng Woodstock ang lokasyon mo sa device na ito, kapag bukas lang ang app, para tantiyahin kung gaano katagal bago ka makarating sa daungan. Hindi kailanman iniimbak ng Woodstock ang lokasyon mo, at ipinapadala lang ito kung i-on mo ang Mas eksaktong oras. Galing sa data ng OpenStreetMap ang mga oras ng biyahe.</string>
     <string name="trip_ask_headline">Saang banda ka?</string>
     <string name="trip_ask_reason">Masasabi ng Woodstock kung aling daungan ang mas malapit sa iyo at kung kailan ka dapat umalis.</string>
     <string name="trip_ask_pick">Ako na ang pipili</string>
@@ -33,7 +33,7 @@
     <string name="trip_buffer_spoken">Dumating nang maaga sa daungan</string>
     <string name="trip_buffer_footer">Dagdag na minuto sa daungan, kung sakaling humaba ang pila.</string>
     <string name="trip_time_to_terminal">Oras papunta sa daungan</string>
-    <string name="trip_privacy_footer">Ginagamit ng Woodstock ang lokasyon mo sa device na ito habang nakabukas ito, para malaman kung aling daungan ang mas malapit sa iyo at makalkula kung kailan ka dapat umalis. Para hulaan ang susunod mong biyahe, tinatandaan nito kung saang mga daungan ka bumibiyahe, humigit-kumulang kung kailan, aling daungan ang pinakamalapit sa iyo at mga ilang minuto ang layo mo. Hindi ito nag-iimbak ng mga coordinate at hindi nito ipinapadala kahit saan ang lokasyon mo. Ipinapakita sa mga widget mo ang biyaheng pinipili nito.</string>
+    <string name="trip_privacy_footer">Ginagamit ng Woodstock ang lokasyon mo sa device na ito habang nakabukas ito, para malaman kung aling daungan ang mas malapit sa iyo at makalkula kung kailan ka dapat umalis. Para hulaan ang susunod mong biyahe, tinatandaan nito kung saang mga daungan ka bumibiyahe, humigit-kumulang kung kailan, aling daungan ang pinakamalapit sa iyo at mga ilang minuto ang layo mo. Hindi ito nag-iimbak ng mga coordinate at hindi nito ipinapadala kahit saan ang lokasyon mo maliban kung i-on mo ang Mas eksaktong oras. Ipinapakita sa mga widget mo ang biyaheng pinipili nito.</string>
     <string name="trip_memory">Mga biyaheng naaalala ng Woodstock</string>
     <string name="trip_memory_footer">Itinatago sa device na ito nang 8 linggo. Wala sa mga backup mo. Hindi kailanman ipinapadala sa WhenBoat o sa iba. Ipinapakita sa mga widget mo ang susunod na biyaheng pinipili ng Woodstock mula rito.</string>
     <string name="trip_guess">Hula ng Woodstock</string>

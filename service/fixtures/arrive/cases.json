@@ -3019,6 +3019,747 @@
       }
     ]
   },
+  "exact": {
+    "description": "exactBand(table, terminal, mode, fix, point, routed, band) → { loMinutes, hiMinutes, reachMinutes, floorMinutes } or null (docs/domain/travel-time.md \"More exact times\"). `band` is the travel table's for the fix; `routed` is a mode's part of the router's answer for `point`. d = the straight line from the fix to the point in meters, rounded up; null over 200 m, and for an accuracy over 50 m. extra = ⌈1.5 × (d + ⌈accuracy⌉)⌉ meters: added to the slowest path, taken off the quickest, and ridden or driven at 4 m/s. Then hi and lo as in `routed`, with the table's allowances and its 3-minute age pad. An answer only narrows: hi = min, lo and floor = max (never over hi), reach unchanged. Null when hi is under the band's lo: the two disagree, and the table stands.",
+    "cases": [
+      {
+        "id": "walk",
+        "note": "extra 15. ⌈1075 · 3 / 200⌉ = 17, plus 3 and the 2-minute crossing. lo ⌊985 / 100⌋ = 9, floor 9 + 5.",
+        "table": "synthetic",
+        "terminal": "t-dock",
+        "mode": "walk",
+        "fix": {
+          "latE6": 37800000,
+          "lonE6": -122393000,
+          "accuracyMeters": 10
+        },
+        "point": [
+          37800000,
+          -122393000
+        ],
+        "routed": {
+          "quickest": {
+            "seconds": 700,
+            "meters": 1000
+          },
+          "slowest": {
+            "seconds": 740,
+            "meters": 1060
+          }
+        },
+        "band": {
+          "loMinutes": 8,
+          "hiMinutes": 30,
+          "reachMinutes": 5,
+          "floorMinutes": 13
+        },
+        "expect": {
+          "loMinutes": 9,
+          "hiMinutes": 22,
+          "reachMinutes": 5,
+          "floorMinutes": 14
+        }
+      },
+      {
+        "id": "walk-100-m-on",
+        "note": "900 µ° is 100.07 m, so d 101 and extra 167: ⌈1227 · 3 / 200⌉ = 19, plus 5. lo ⌊833 / 100⌋ = 8.",
+        "table": "synthetic",
+        "terminal": "t-dock",
+        "mode": "walk",
+        "fix": {
+          "latE6": 37800900,
+          "lonE6": -122393000,
+          "accuracyMeters": 10
+        },
+        "point": [
+          37800000,
+          -122393000
+        ],
+        "routed": {
+          "quickest": {
+            "seconds": 700,
+            "meters": 1000
+          },
+          "slowest": {
+            "seconds": 740,
+            "meters": 1060
+          }
+        },
+        "band": {
+          "loMinutes": 8,
+          "hiMinutes": 30,
+          "reachMinutes": 5,
+          "floorMinutes": 13
+        },
+        "expect": {
+          "loMinutes": 8,
+          "hiMinutes": 24,
+          "reachMinutes": 5,
+          "floorMinutes": 13
+        }
+      },
+      {
+        "id": "walk-200-m-on",
+        "note": "d 200, extra 315: 21, plus 5.",
+        "table": "synthetic",
+        "terminal": "t-dock",
+        "mode": "walk",
+        "fix": {
+          "latE6": 37801798,
+          "lonE6": -122393000,
+          "accuracyMeters": 10
+        },
+        "point": [
+          37800000,
+          -122393000
+        ],
+        "routed": {
+          "quickest": {
+            "seconds": 700,
+            "meters": 1000
+          },
+          "slowest": {
+            "seconds": 740,
+            "meters": 1060
+          }
+        },
+        "band": {
+          "loMinutes": 8,
+          "hiMinutes": 30,
+          "reachMinutes": 5,
+          "floorMinutes": 13
+        },
+        "expect": {
+          "loMinutes": 8,
+          "hiMinutes": 26,
+          "reachMinutes": 5,
+          "floorMinutes": 13
+        }
+      },
+      {
+        "id": "walk-too-far-on",
+        "note": "d 201: the answer is for somewhere else.",
+        "table": "synthetic",
+        "terminal": "t-dock",
+        "mode": "walk",
+        "fix": {
+          "latE6": 37801800,
+          "lonE6": -122393000,
+          "accuracyMeters": 10
+        },
+        "point": [
+          37800000,
+          -122393000
+        ],
+        "routed": {
+          "quickest": {
+            "seconds": 700,
+            "meters": 1000
+          },
+          "slowest": {
+            "seconds": 740,
+            "meters": 1060
+          }
+        },
+        "band": {
+          "loMinutes": 8,
+          "hiMinutes": 30,
+          "reachMinutes": 5,
+          "floorMinutes": 13
+        },
+        "expect": null
+      },
+      {
+        "id": "walk-at-50-m",
+        "note": "extra 75: ⌈1135 · 3 / 200⌉ = 18.",
+        "table": "synthetic",
+        "terminal": "t-dock",
+        "mode": "walk",
+        "fix": {
+          "latE6": 37800000,
+          "lonE6": -122393000,
+          "accuracyMeters": 50
+        },
+        "point": [
+          37800000,
+          -122393000
+        ],
+        "routed": {
+          "quickest": {
+            "seconds": 700,
+            "meters": 1000
+          },
+          "slowest": {
+            "seconds": 740,
+            "meters": 1060
+          }
+        },
+        "band": {
+          "loMinutes": 8,
+          "hiMinutes": 30,
+          "reachMinutes": 5,
+          "floorMinutes": 13
+        },
+        "expect": {
+          "loMinutes": 9,
+          "hiMinutes": 23,
+          "reachMinutes": 5,
+          "floorMinutes": 14
+        }
+      },
+      {
+        "id": "walk-too-rough",
+        "note": "Accurate to 50.5 m.",
+        "table": "synthetic",
+        "terminal": "t-dock",
+        "mode": "walk",
+        "fix": {
+          "latE6": 37800000,
+          "lonE6": -122393000,
+          "accuracyMeters": 50.5
+        },
+        "point": [
+          37800000,
+          -122393000
+        ],
+        "routed": {
+          "quickest": {
+            "seconds": 700,
+            "meters": 1000
+          },
+          "slowest": {
+            "seconds": 740,
+            "meters": 1060
+          }
+        },
+        "band": {
+          "loMinutes": 8,
+          "hiMinutes": 30,
+          "reachMinutes": 5,
+          "floorMinutes": 13
+        },
+        "expect": null
+      },
+      {
+        "id": "never-later-than-the-table",
+        "note": "The table's 20 stays: an answer never makes the estimate longer.",
+        "table": "synthetic",
+        "terminal": "t-dock",
+        "mode": "walk",
+        "fix": {
+          "latE6": 37800000,
+          "lonE6": -122393000,
+          "accuracyMeters": 10
+        },
+        "point": [
+          37800000,
+          -122393000
+        ],
+        "routed": {
+          "quickest": {
+            "seconds": 700,
+            "meters": 1000
+          },
+          "slowest": {
+            "seconds": 740,
+            "meters": 1060
+          }
+        },
+        "band": {
+          "loMinutes": 8,
+          "hiMinutes": 20,
+          "reachMinutes": 5,
+          "floorMinutes": 13
+        },
+        "expect": {
+          "loMinutes": 9,
+          "hiMinutes": 20,
+          "reachMinutes": 5,
+          "floorMinutes": 14
+        }
+      },
+      {
+        "id": "disagrees",
+        "note": "The table says nobody walks it in 22 minutes: the point may be on the other shore.",
+        "table": "synthetic",
+        "terminal": "t-dock",
+        "mode": "walk",
+        "fix": {
+          "latE6": 37800000,
+          "lonE6": -122393000,
+          "accuracyMeters": 10
+        },
+        "point": [
+          37800000,
+          -122393000
+        ],
+        "routed": {
+          "quickest": {
+            "seconds": 700,
+            "meters": 1000
+          },
+          "slowest": {
+            "seconds": 740,
+            "meters": 1060
+          }
+        },
+        "band": {
+          "loMinutes": 23,
+          "hiMinutes": 40,
+          "reachMinutes": 14,
+          "floorMinutes": 28
+        },
+        "expect": null
+      },
+      {
+        "id": "next-door",
+        "note": "15 m is a minute, plus 5.",
+        "table": "synthetic",
+        "terminal": "t-dock",
+        "mode": "walk",
+        "fix": {
+          "latE6": 37800000,
+          "lonE6": -122393000,
+          "accuracyMeters": 10
+        },
+        "point": [
+          37800000,
+          -122393000
+        ],
+        "routed": {
+          "quickest": {
+            "seconds": 0,
+            "meters": 0
+          },
+          "slowest": {
+            "seconds": 0,
+            "meters": 0
+          }
+        },
+        "band": {
+          "loMinutes": 0,
+          "hiMinutes": 11,
+          "reachMinutes": 0,
+          "floorMinutes": 5
+        },
+        "expect": {
+          "loMinutes": 0,
+          "hiMinutes": 6,
+          "reachMinutes": 0,
+          "floorMinutes": 5
+        }
+      },
+      {
+        "id": "bike",
+        "note": "4 s more: 344 · 1.2 = 412.8 s, 7, plus 1 to board and 5. lo ⌊296 · 0.7 / 60⌋ = 3, plus 1.",
+        "table": "synthetic",
+        "terminal": "t-dock",
+        "mode": "bike",
+        "fix": {
+          "latE6": 37800000,
+          "lonE6": -122393000,
+          "accuracyMeters": 10
+        },
+        "point": [
+          37800000,
+          -122393000
+        ],
+        "routed": {
+          "quickest": {
+            "seconds": 300,
+            "meters": 1500
+          },
+          "slowest": {
+            "seconds": 340,
+            "meters": 1700
+          }
+        },
+        "band": {
+          "loMinutes": 2,
+          "hiMinutes": 18,
+          "reachMinutes": 1,
+          "floorMinutes": 7
+        },
+        "expect": {
+          "loMinutes": 4,
+          "hiMinutes": 13,
+          "reachMinutes": 1,
+          "floorMinutes": 9
+        }
+      },
+      {
+        "id": "drive",
+        "note": "454 · 1.2 is 9.08, 10, plus 10 to park, 3 and 1 of approach. lo ⌊396 · 0.7 / 60⌋ = 4, plus 2 to drop off.",
+        "table": "synthetic",
+        "terminal": "t-dock",
+        "mode": "drive",
+        "fix": {
+          "latE6": 37800000,
+          "lonE6": -122393000,
+          "accuracyMeters": 10
+        },
+        "point": [
+          37800000,
+          -122393000
+        ],
+        "routed": {
+          "quickest": {
+            "seconds": 400,
+            "meters": 3000
+          },
+          "slowest": {
+            "seconds": 450,
+            "meters": 3300
+          }
+        },
+        "band": {
+          "loMinutes": 4,
+          "hiMinutes": 30,
+          "reachMinutes": 2,
+          "floorMinutes": 16
+        },
+        "expect": {
+          "loMinutes": 6,
+          "hiMinutes": 24,
+          "reachMinutes": 2,
+          "floorMinutes": 18
+        }
+      },
+      {
+        "id": "drive-freeway",
+        "note": "1204 × 2 is 40.1 minutes, 41, plus 14. lo 13 + 2.",
+        "table": "synthetic",
+        "terminal": "t-dock",
+        "mode": "drive",
+        "fix": {
+          "latE6": 37800000,
+          "lonE6": -122393000,
+          "accuracyMeters": 10
+        },
+        "point": [
+          37800000,
+          -122393000
+        ],
+        "routed": {
+          "quickest": {
+            "seconds": 1200,
+            "meters": 24000
+          },
+          "slowest": {
+            "seconds": 1200,
+            "meters": 24000
+          }
+        },
+        "band": {
+          "loMinutes": 12,
+          "hiMinutes": 70,
+          "reachMinutes": 10,
+          "floorMinutes": 24
+        },
+        "expect": {
+          "loMinutes": 15,
+          "hiMinutes": 55,
+          "reachMinutes": 10,
+          "floorMinutes": 27
+        }
+      },
+      {
+        "id": "no-path",
+        "note": "Over a toll bridge, say.",
+        "table": "synthetic",
+        "terminal": "t-dock",
+        "mode": "drive",
+        "fix": {
+          "latE6": 37800000,
+          "lonE6": -122393000,
+          "accuracyMeters": 10
+        },
+        "point": [
+          37800000,
+          -122393000
+        ],
+        "routed": null,
+        "band": {
+          "loMinutes": 4,
+          "hiMinutes": 30,
+          "reachMinutes": 2,
+          "floorMinutes": 16
+        },
+        "expect": null
+      },
+      {
+        "id": "too-long",
+        "note": "Over 15 km, as in `routed`.",
+        "table": "synthetic",
+        "terminal": "t-dock",
+        "mode": "walk",
+        "fix": {
+          "latE6": 37800000,
+          "lonE6": -122393000,
+          "accuracyMeters": 10
+        },
+        "point": [
+          37800000,
+          -122393000
+        ],
+        "routed": {
+          "quickest": {
+            "seconds": 9000,
+            "meters": 14000
+          },
+          "slowest": {
+            "seconds": 9001,
+            "meters": 15001
+          }
+        },
+        "band": {
+          "loMinutes": 140,
+          "hiMinutes": 260,
+          "reachMinutes": 84,
+          "floorMinutes": 145
+        },
+        "expect": null
+      },
+      {
+        "id": "no-table",
+        "note": "No allowances for the terminal.",
+        "table": null,
+        "terminal": "t-dock",
+        "mode": "walk",
+        "fix": {
+          "latE6": 37800000,
+          "lonE6": -122393000,
+          "accuracyMeters": 10
+        },
+        "point": [
+          37800000,
+          -122393000
+        ],
+        "routed": {
+          "quickest": {
+            "seconds": 700,
+            "meters": 1000
+          },
+          "slowest": {
+            "seconds": 740,
+            "meters": 1060
+          }
+        },
+        "band": {
+          "loMinutes": 8,
+          "hiMinutes": 30,
+          "reachMinutes": 5,
+          "floorMinutes": 13
+        },
+        "expect": null
+      }
+    ]
+  },
+  "asks": {
+    "description": "asksHere(table, terminal, fix, near, banded, answered) → whether the router is asked about where the rider is. `near`: the answer's boat is inside the 90-minute horizon; `banded`: the table gave the rider's way a band; `answered`: the points with a kept answer for the terminal. Not over 50 m of accuracy, not faster than 3 m/s, and not within 75 m of an answered point (meters rounded up).",
+    "cases": [
+      {
+        "id": "first",
+        "note": "Nothing kept yet.",
+        "table": "synthetic",
+        "terminal": "t-dock",
+        "fix": {
+          "latE6": 37800000,
+          "lonE6": -122393000,
+          "accuracyMeters": 10,
+          "speedMps": null
+        },
+        "near": true,
+        "banded": true,
+        "answered": [],
+        "expect": true
+      },
+      {
+        "id": "answered",
+        "note": "The same spot.",
+        "table": "synthetic",
+        "terminal": "t-dock",
+        "fix": {
+          "latE6": 37800000,
+          "lonE6": -122393000,
+          "accuracyMeters": 10,
+          "speedMps": null
+        },
+        "near": true,
+        "banded": true,
+        "answered": [
+          [
+            37800000,
+            -122393000
+          ]
+        ],
+        "expect": false
+      },
+      {
+        "id": "answered-75-m-away",
+        "note": "674 µ° is 74.9 m, so 75.",
+        "table": "synthetic",
+        "terminal": "t-dock",
+        "fix": {
+          "latE6": 37800000,
+          "lonE6": -122393000,
+          "accuracyMeters": 10,
+          "speedMps": null
+        },
+        "near": true,
+        "banded": true,
+        "answered": [
+          [
+            37800674,
+            -122393000
+          ]
+        ],
+        "expect": false
+      },
+      {
+        "id": "answered-76-m-away",
+        "note": "675 µ° is 75.05 m, so 76.",
+        "table": "synthetic",
+        "terminal": "t-dock",
+        "fix": {
+          "latE6": 37800000,
+          "lonE6": -122393000,
+          "accuracyMeters": 10,
+          "speedMps": null
+        },
+        "near": true,
+        "banded": true,
+        "answered": [
+          [
+            37800675,
+            -122393000
+          ]
+        ],
+        "expect": true
+      },
+      {
+        "id": "one-of-two-is-near",
+        "note": "The nearest counts.",
+        "table": "synthetic",
+        "terminal": "t-dock",
+        "fix": {
+          "latE6": 37800000,
+          "lonE6": -122393000,
+          "accuracyMeters": 10,
+          "speedMps": null
+        },
+        "near": true,
+        "banded": true,
+        "answered": [
+          [
+            37809000,
+            -122393000
+          ],
+          [
+            37800100,
+            -122393000
+          ]
+        ],
+        "expect": false
+      },
+      {
+        "id": "not-near-departure",
+        "note": "The boat is hours away: the usual time answers.",
+        "table": "synthetic",
+        "terminal": "t-dock",
+        "fix": {
+          "latE6": 37800000,
+          "lonE6": -122393000,
+          "accuracyMeters": 10,
+          "speedMps": null
+        },
+        "near": false,
+        "banded": true,
+        "answered": [],
+        "expect": false
+      },
+      {
+        "id": "no-band",
+        "note": "Out of the table's area, or the rider's own way: nothing to narrow.",
+        "table": "synthetic",
+        "terminal": "t-dock",
+        "fix": {
+          "latE6": 37800000,
+          "lonE6": -122393000,
+          "accuracyMeters": 10,
+          "speedMps": null
+        },
+        "near": true,
+        "banded": false,
+        "answered": [],
+        "expect": false
+      },
+      {
+        "id": "rough",
+        "note": "Accurate to 51 m.",
+        "table": "synthetic",
+        "terminal": "t-dock",
+        "fix": {
+          "latE6": 37800000,
+          "lonE6": -122393000,
+          "accuracyMeters": 51,
+          "speedMps": null
+        },
+        "near": true,
+        "banded": true,
+        "answered": [],
+        "expect": false
+      },
+      {
+        "id": "at-3-mps",
+        "note": "A walk or a jog.",
+        "table": "synthetic",
+        "terminal": "t-dock",
+        "fix": {
+          "latE6": 37800000,
+          "lonE6": -122393000,
+          "accuracyMeters": 10,
+          "speedMps": 3
+        },
+        "near": true,
+        "banded": true,
+        "answered": [],
+        "expect": true
+      },
+      {
+        "id": "in-a-vehicle",
+        "note": "Somewhere else by the time an answer comes.",
+        "table": "synthetic",
+        "terminal": "t-dock",
+        "fix": {
+          "latE6": 37800000,
+          "lonE6": -122393000,
+          "accuracyMeters": 10,
+          "speedMps": 3.1
+        },
+        "near": true,
+        "banded": true,
+        "answered": [],
+        "expect": false
+      },
+      {
+        "id": "no-table",
+        "note": "Nothing to narrow.",
+        "table": null,
+        "terminal": "t-dock",
+        "fix": {
+          "latE6": 37800000,
+          "lonE6": -122393000,
+          "accuracyMeters": 10,
+          "speedMps": null
+        },
+        "near": true,
+        "banded": true,
+        "answered": [],
+        "expect": false
+      }
+    ]
+  },
   "question": {
     "description": "routerPoint(latE6, lonE6): the point a question about a place carries, on the 0.0005° grid with four decimals each. Halves go north and east.",
     "cases": [

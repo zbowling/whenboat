@@ -108,7 +108,7 @@ targets:
         # From where you are (docs/domain/travel-time.md): When In Use only, asked
         # only from the Settings switch, iPhone and iPad (the Mac never asks).
         # Copy: live-activity.md "Purpose strings".
-        NSLocationWhenInUseUsageDescription: WhenBoat uses your location on this device to find your closest terminal, work out when you need to leave and, after you tap On my way, whether you'll make your boat. Your location never leaves this device.
+        NSLocationWhenInUseUsageDescription: WhenBoat uses your location on this device to find your closest terminal, work out when you need to leave and, after you tap On my way, whether you'll make your boat. Your location stays on this device unless you turn on More exact times.
         # The share sheet's `Save Image` for a boat's picture (docs/flows/share-a-boat.md); it only adds.
         NSPhotoLibraryAddUsageDescription: WhenBoat adds a boat’s picture to your photos when you choose to save it.
         # Directions to the terminal (docs/design/directions.md): only to ask whether Google Maps
@@ -181,7 +181,7 @@ targets:
         CFBundleURLTypes:
           - CFBundleURLName: $(PRODUCT_BUNDLE_IDENTIFIER)
             CFBundleURLSchemes: [whenboat]
-        NSLocationWhenInUseUsageDescription: WhenBoat uses your location on this device to find your closest terminal, work out when you need to leave and, after you tap On my way, whether you'll make your boat. Your location never leaves this device.
+        NSLocationWhenInUseUsageDescription: WhenBoat uses your location on this device to find your closest terminal, work out when you need to leave and, after you tap On my way, whether you'll make your boat. Your location stays on this device unless you turn on More exact times.
         # Sparkle (sparkle-project.org/documentation/customization): the feed,
         # the EdDSA public key that every update must be signed with, a daily
         # check without asking first, and the installer service a sandboxed
@@ -335,6 +335,7 @@ targets:
       - path: WhenBoat/App/SceneSupport.swift
       - path: WhenBoat/Views/ClockRows.swift
       - path: WhenBoat/Views/ClockScreen.swift
+      - path: WhenBoat/Views/ExactAsk.swift
       - path: WhenBoat/Views/GettingThereRow.swift
       - path: WhenBoat/Views/LocationSheet.swift
       - path: WhenBoat/Views/Footnote.swift
@@ -445,7 +446,7 @@ targets:
         BGTaskSchedulerPermittedIdentifiers: [$(PRODUCT_BUNDLE_IDENTIFIER).refresh]
         UIBackgroundModes: [fetch]
         # From where you are (docs/domain/travel-time.md): When In Use only, asked only from the Settings switch.
-        NSLocationWhenInUseUsageDescription: Woodstock uses your location on this device to tell which dock you're closer to and when you need to leave. Your location never leaves this device.
+        NSLocationWhenInUseUsageDescription: Woodstock uses your location on this device to tell which dock you're closer to and when you need to leave. Your location stays on this device unless you turn on More exact times.
         # The share sheet's `Save Image` for a boat's picture (docs/flows/share-a-boat.md); it only adds.
         NSPhotoLibraryAddUsageDescription: Woodstock adds a boat’s picture to your photos when you choose to save it.
         # Directions to the dock (docs/design/directions.md): only to ask whether Google Maps or Waze is installed.

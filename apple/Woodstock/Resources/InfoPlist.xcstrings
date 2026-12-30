@@ -8,43 +8,43 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Woodstock uses your location on this device to tell which dock you're closer to and when you need to leave. Your location never leaves this device."
+            "value" : "Woodstock uses your location on this device to tell which dock you're closer to and when you need to leave. Your location stays on this device unless you turn on More exact times."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Woodstock usa tu ubicación en este dispositivo para saber de qué muelle estás más cerca y calcular cuándo debes salir. Tu ubicación nunca sale de este dispositivo."
+            "value" : "Woodstock usa tu ubicación en este dispositivo para saber de qué muelle estás más cerca y calcular cuándo debes salir. Tu ubicación se queda en este dispositivo, a menos que actives Tiempos más exactos."
           }
         },
         "fil" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ginagamit ng Woodstock ang lokasyon mo sa device na ito para malaman kung aling daungan ang mas malapit sa iyo at kung kailan ka dapat umalis. Hindi kailanman umaalis sa device na ito ang lokasyon mo."
+            "value" : "Ginagamit ng Woodstock ang lokasyon mo sa device na ito para malaman kung aling daungan ang mas malapit sa iyo at kung kailan ka dapat umalis. Nananatili ang lokasyon mo sa device na ito maliban kung i-on mo ang Mas eksaktong oras."
           }
         },
         "tl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ginagamit ng Woodstock ang lokasyon mo sa device na ito para malaman kung aling daungan ang mas malapit sa iyo at kung kailan ka dapat umalis. Hindi kailanman umaalis sa device na ito ang lokasyon mo."
+            "value" : "Ginagamit ng Woodstock ang lokasyon mo sa device na ito para malaman kung aling daungan ang mas malapit sa iyo at kung kailan ka dapat umalis. Nananatili ang lokasyon mo sa device na ito maliban kung i-on mo ang Mas eksaktong oras."
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Woodstock dùng vị trí của bạn trên thiết bị này để biết bạn gần bến nào hơn và khi nào bạn cần đi. Vị trí của bạn không bao giờ rời khỏi thiết bị này."
+            "value" : "Woodstock dùng vị trí của bạn trên thiết bị này để biết bạn gần bến nào hơn và khi nào bạn cần đi. Vị trí của bạn chỉ ở trên thiết bị này, trừ khi bạn bật Thời gian chính xác hơn."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Woodstock 仅在本设备上使用你的位置，以判断你离哪个码头更近并计算何时需要出发。你的位置绝不会离开本设备。"
+            "value" : "Woodstock 仅在本设备上使用你的位置，以判断你离哪个码头更近并计算何时需要出发。除非你开启“更准确的时间”，否则你的位置只留在这台设备上。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Woodstock 會在這部裝置上使用你的位置，判斷你離哪個碼頭比較近，以及你該何時出發。你的位置絕不會離開這部裝置。"
+            "value" : "Woodstock 會在這部裝置上使用你的位置，判斷你離哪個碼頭比較近，以及你該何時出發。除非你開啟「更準確的時間」，否則你的位置只留在這部裝置上。"
           }
         }
       }

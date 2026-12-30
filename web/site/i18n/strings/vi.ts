@@ -115,8 +115,8 @@ const vi: Strings = {
     priv: [
       { b: "Không cần tài khoản.", rest: "Không có gì phải đăng ký." },
       {
-        b: "Vị trí ở lại trên thiết bị.",
-        rest: "Vị trí là tùy chọn. Khi bật, WhenBoat tìm bến phà gần nhất và tính khi nào cần đi, trong lúc ứng dụng đang mở và trong chuyến đi bạn bắt đầu bằng Tôi đang đến. Ứng dụng không lưu tọa độ và không gửi vị trí đi đâu cả.",
+        b: "Vị trí là của bạn.",
+        rest: "Vị trí là tùy chọn. Khi bật, WhenBoat tìm bến phà gần nhất và tính khi nào cần đi, trong lúc ứng dụng đang mở và trong chuyến đi bạn bắt đầu bằng Tôi đang đến. Ứng dụng không lưu tọa độ và không gửi vị trí đi đâu cả, trừ khi bạn bật Thời gian chính xác hơn.",
       },
       {
         b: "Cài đặt ở lại trên thiết bị.",
@@ -180,7 +180,7 @@ const vi: Strings = {
       },
       {
         q: "WhenBoat biết gì về tôi?",
-        html: 'Hầu như không gì cả. Không có tài khoản. Vị trí là tùy chọn: WhenBoat dùng vị trí trên thiết bị trong lúc ứng dụng đang mở và trong chuyến đi bạn bắt đầu bằng Tôi đang đến. Vị trí ở lại trên thiết bị, và WhenBoat không lưu tọa độ. Các chuyến ứng dụng nhớ và lời nhắc cũng ở lại trên thiết bị. Như mọi ứng dụng hay trang web, nhà cung cấp máy chủ của chúng tôi (Cloudflare) thấy địa chỉ IP khi lịch phà được tải về. WhenBoat không gửi dữ liệu sử dụng, kể cả số lượt ẩn danh của các tuyến bạn dùng. <a href="/privacy" class="link" hreflang="en">Chính sách quyền riêng tư (tiếng Anh)</a>.',
+        html: 'Hầu như không gì cả. Không có tài khoản. Vị trí là tùy chọn: WhenBoat dùng vị trí trên thiết bị trong lúc ứng dụng đang mở và trong chuyến đi bạn bắt đầu bằng Tôi đang đến. Vị trí ở lại trên thiết bị, trừ khi bạn bật Thời gian chính xác hơn, và WhenBoat không lưu tọa độ. Các chuyến ứng dụng nhớ và lời nhắc cũng ở lại trên thiết bị. Như mọi ứng dụng hay trang web, nhà cung cấp máy chủ của chúng tôi (Cloudflare) thấy địa chỉ IP khi lịch phà được tải về. WhenBoat không gửi dữ liệu sử dụng, kể cả số lượt ẩn danh của các tuyến bạn dùng. <a href="/privacy" class="link" hreflang="en">Chính sách quyền riêng tư (tiếng Anh)</a>.',
       },
       {
         q: "Có ứng dụng Android không? Dùng trên web được không?",

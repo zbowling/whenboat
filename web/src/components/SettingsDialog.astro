@@ -210,6 +210,16 @@ const credits = bundledOperators()
               {enText("settings.useLocation")}
             </button>
           </div>
+          <!-- More exact times (docs/domain/travel-time.md): only with location in use. -->
+          <div id="s-exact" hidden>
+            <label class="choice">
+              <input type="checkbox" role="switch" id="s-exact-on" aria-describedby="s-exact-help" />{" "}
+              <span data-i18n="engine:exact.switch">{tr("en", "exact.switch")}</span>
+            </label>
+            <p class="help" id="s-exact-help" data-i18n="engine:exact.body.terminal">
+              {tr("en", "exact.body.terminal", { app: "WhenBoat" })}
+            </p>
+          </div>
           <!-- With location off, one line (Settings is three rows then); the
              whole of what location does shows once it is in use. -->
           <p class="help" id="s-here-short" data-i18n="settings.locationShort">

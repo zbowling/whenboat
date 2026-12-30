@@ -90,6 +90,8 @@ public struct PaceHold: Hashable, Sendable, LocationRedacted {
             let fresh = Self(key: key, minutes: c.minutes, source: c.source, band: band)
             // 1. Nothing held.
             guard let current else { return fresh }
+            // 1b. The router's answer narrowed what the table alone gave.
+            if band.exact, !current.band.exact { return fresh }
             // 2. Plainly closer than the held band allows.
             if band.firm, band.hiMinutes < current.band.loMinutes { return fresh }
             // 3. The usual time gives way to the first band-based value.

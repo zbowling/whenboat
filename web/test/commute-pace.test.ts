@@ -210,7 +210,7 @@ describe("pace fixtures: every case ran", () => {
       "atFrom",
       "atTerminalText",
     ];
-    expect(groups.map((g) => doc[g].cases.length)).toEqual([13, 9, 8, 7, 14, 4, 61, 9, 8, 27, 9, 6, 12, 46, 19, 15]);
+    expect(groups.map((g) => doc[g].cases.length)).toEqual([13, 9, 8, 7, 14, 4, 61, 9, 8, 29, 9, 6, 12, 46, 19, 15]);
   });
 });
 

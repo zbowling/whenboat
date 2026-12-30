@@ -33,6 +33,8 @@ public final class HereController {
     /// The switch's own OS prompt is up.
     public private(set) var asking = false
 
+    /// `More exact times`: the router's answers for where the rider is.
+    @ObservationIgnored public let exact = ExactTimes()
     @ObservationIgnored let provider: (any LocationProvider)?
     @ObservationIgnored let clock: WBClock
     @ObservationIgnored let loadTable: () -> TravelTable?
@@ -138,6 +140,7 @@ public final class HereController {
             permission = provider.permission
             if case .granted = permission { sawGrant = true }
         }
+        exact.onChange = { [weak self] in self?.exactChanged() }
         provider?.onPermissionChange = { [weak self] in self?.permissionChanged() }
     }
 
@@ -261,6 +264,7 @@ public final class HereController {
     /// Reset: the switch is off and nothing is remembered.
     public func reset() {
         enabled = false
+        exact.reset()
         forget()
     }
 

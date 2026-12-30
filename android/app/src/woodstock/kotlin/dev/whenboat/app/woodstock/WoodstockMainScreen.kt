@@ -78,6 +78,7 @@ import dev.whenboat.app.ui.AnswerPanel
 import dev.whenboat.app.ui.DirectionsSpot
 import dev.whenboat.app.ui.DotSeparatedText
 import dev.whenboat.app.ui.EmptyPanel
+import dev.whenboat.app.ui.ExactAsk
 import dev.whenboat.app.ui.GettingThereRow
 import dev.whenboat.app.ui.JourneyLead
 import dev.whenboat.app.ui.JourneyMarks
@@ -229,6 +230,7 @@ fun WoodstockMainScreen(
                             caption = caption,
                         )
                         LockScreenLink(state, gutter, actions.onShowOnLockScreen)
+                        Popping(actions.onExact) { ExactAsk(gutter, it) }
                         Spacer(Modifier.height(ROUTE_TO_PANEL))
                         RouteBlock(ui, gutter, actions)
                     } else {
@@ -252,6 +254,7 @@ fun WoodstockMainScreen(
                             caption = caption,
                         )
                         LockScreenLink(state, gutter, actions.onShowOnLockScreen)
+                        Popping(actions.onExact) { ExactAsk(gutter, it) }
                     }
                     PoppingEach(state.notices, { it.key }) { n -> Notice(n, gutter, actions) }
                     // A day with no boats shows no rows (the study's Monday):

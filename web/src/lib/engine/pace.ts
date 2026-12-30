@@ -98,6 +98,8 @@ export interface PaceBand extends PaceBandMinutes {
   precise: boolean;
   /** An agreeing previous band at least 20 s older. */
   agrees: boolean;
+  /** Narrowed by the router's answer (exact.ts); absent: false. */
+  exact?: boolean;
   /** Epoch ms. */
   observedAt: number;
 }
@@ -406,6 +408,8 @@ export function paceHold(held: PaceHeld | null, call: PaceHoldCall): PaceHeld | 
   const candidate: PaceHeld = { key: call.key, ...holdCandidate(band, call.key.T, call.key.pace), band };
   // 1. Nothing held.
   if (!current) return candidate;
+  // 1b. The router's answer narrowed what the table alone gave.
+  if (band.exact && !current.band.exact) return candidate;
   // 2. Plainly closer than the held band allows.
   if (firm(band) && band.hiMinutes < current.band.loMinutes) return candidate;
   // 3. The usual time gives way to the first band-based value.

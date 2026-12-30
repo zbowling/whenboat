@@ -335,6 +335,8 @@ private fun Root(vm: AppViewModel) {
         if (needs) notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS) else vm.sheets.arm()
     }
     val clock = vm.let { (context.applicationContext as WhenBoatApplication).graph.clockFormat(settings) }
+    val exact by vm.here.exact.collectAsStateWithLifecycle()
+    val exactAsk by vm.here.exactAsk.collectAsStateWithLifecycle()
     val location by vm.here.location.collectAsStateWithLifecycle()
     val driver by vm.driver.collectAsStateWithLifecycle()
     val region by produceState<RegionContent?>(null) { value = context.graph.region() }
@@ -491,6 +493,7 @@ private fun Root(vm: AppViewModel) {
                     onDemo = vm.editor::setDemo,
                     onLocation = onLocation,
                     onRefreshLocation = { vm.here.refreshAccess() },
+                    onExact = vm.here::chooseExact,
                     onTrips = { vm.nav.push(Screen.TripMemory) },
                     bay3d = vm.liveBay != null,
                     onSharing = vm.sharing::choose.takeIf { sharingOffered },
@@ -502,6 +505,7 @@ private fun Root(vm: AppViewModel) {
             location =
                 if (settings.tripModel) {
                     location.copy(
+                        exact = exact,
                         unset = tripsInputs.locationOff,
                         trips =
                             TripSettingsUi(
@@ -721,6 +725,7 @@ private fun Root(vm: AppViewModel) {
                                                             vm.used(SharedFeature.Directions)
                                                             openDirections(context, it)
                                                         },
+                                                        onExact = vm.here::chooseExact.takeIf { exactAsk },
                                                         ends =
                                                             EndsActions(
                                                                 onLeavingFrom = { endsSheet = EndsSheet.LeavingFrom },

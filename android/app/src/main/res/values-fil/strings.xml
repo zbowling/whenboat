@@ -162,7 +162,7 @@
     <string name="here_location_off">Naka-off ang lokasyon para sa WhenBoat</string>
     <string name="here_precise_off">Naka-off ang Eksaktong Lokasyon</string>
     <string name="open_settings">Buksan ang Mga Setting</string>
-    <string name="here_footer">Ginagamit ng WhenBoat ang lokasyon mo sa device na ito, kapag bukas lang ang app o habang may biyaheng sinimulan mo gamit ang Papunta na ako, para tantiyahin kung gaano katagal bago ka makarating sa terminal. Hindi kailanman ipinapadala o iniimbak ng WhenBoat ang lokasyon mo. Gumagamit ang mga commute ng sariling paraan ng pagpunta ng bawat itinakdang oras. Galing sa data ng OpenStreetMap ang mga oras ng biyahe.</string>
+    <string name="here_footer">Ginagamit ng WhenBoat ang lokasyon mo sa device na ito, kapag bukas lang ang app o habang may biyaheng sinimulan mo gamit ang Papunta na ako, para tantiyahin kung gaano katagal bago ka makarating sa terminal. Hindi kailanman iniimbak ng WhenBoat ang lokasyon mo, at ipinapadala lang ito kung i-on mo ang Mas eksaktong oras. Gumagamit ang mga commute ng sariling paraan ng pagpunta ng bawat itinakdang oras. Galing sa data ng OpenStreetMap ang mga oras ng biyahe.</string>
     <string name="here_about_data">Tungkol sa data na ito</string>
     <string name="edit_commute">I-edit ang commute</string>
     <string name="boarding_terminal">Terminal sa bahay</string>
@@ -247,7 +247,7 @@
     </plurals>
     <string name="trip_ask_headline">Saan ka manggagaling?</string>
     <string name="trip_ask_reason">Mahahanap ng WhenBoat ang pinakamalapit mong terminal at makakalkula kung kailan ka dapat umalis, nasaan ka man.</string>
-    <string name="trip_ask_promise">Nananatili sa device na ito ang lokasyon mo.</string>
+    <string name="trip_ask_promise">Nananatili ang lokasyon mo sa device na ito maliban kung i-on mo ang Mas eksaktong oras.</string>
     <string name="trip_ask_use">Gamitin ang lokasyon ko</string>
     <string name="trip_ask_use_hint">hingin ang iyong lokasyon</string>
     <string name="trip_ask_pick">Ako na ang pipili ng terminal</string>
@@ -276,7 +276,7 @@
     <string name="trip_getting_there">Paano ka pupunta</string>
     <string name="trip_time_to">Oras papunta sa %1$s</string>
     <string name="trip_time_to_terminal">Oras papunta sa terminal</string>
-    <string name="trip_privacy_footer">Ginagamit ng WhenBoat ang lokasyon mo sa device na ito habang nakabukas ito at habang may biyaheng sinimulan mo gamit ang Papunta na ako, para mahanap ang pinakamalapit mong terminal at makalkula kung kailan ka dapat umalis. Para hulaan ang susunod mong biyahe, tinatandaan nito kung saang mga terminal ka bumibiyahe, humigit-kumulang kung kailan, aling terminal ang pinakamalapit sa iyo at mga ilang minuto ang layo mo. Hindi ito nag-iimbak ng mga coordinate at hindi nito ipinapadala kahit saan ang lokasyon mo. Ipinapakita sa mga widget mo ang biyaheng pinipili nito.</string>
+    <string name="trip_privacy_footer">Ginagamit ng WhenBoat ang lokasyon mo sa device na ito habang nakabukas ito at habang may biyaheng sinimulan mo gamit ang Papunta na ako, para mahanap ang pinakamalapit mong terminal at makalkula kung kailan ka dapat umalis. Para hulaan ang susunod mong biyahe, tinatandaan nito kung saang mga terminal ka bumibiyahe, humigit-kumulang kung kailan, aling terminal ang pinakamalapit sa iyo at mga ilang minuto ang layo mo. Hindi ito nag-iimbak ng mga coordinate at hindi nito ipinapadala kahit saan ang lokasyon mo maliban kung i-on mo ang Mas eksaktong oras. Ipinapakita sa mga widget mo ang biyaheng pinipili nito.</string>
     <string name="trip_privacy_data">Galing sa data ng OpenStreetMap ang mga oras ng biyahe.</string>
     <string name="trip_memory">Mga biyaheng naaalala ng WhenBoat</string>
     <string name="trip_memory_footer">Itinatago sa device na ito nang 8 linggo. Wala sa mga backup mo. Hindi kailanman ipinapadala sa WhenBoat o sa iba. Ipinapakita sa mga widget mo ang susunod na biyaheng pinipili ng WhenBoat mula rito.</string>

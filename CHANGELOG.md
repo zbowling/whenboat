@@ -11,6 +11,11 @@ shipped alongside.
 
 ### Added
 
+- `More exact times`: WhenBoat asks once whether it may send your location,
+  rounded to about 50 meters, to time your way to the ferry. With a yes, the
+  time to the terminal tightens a moment after it shows. Off until you say
+  yes, with a switch under `Use my location`. On the web board and in the
+  iPhone, iPad and Android apps, Woodstock included.
 - The 3D map of the Bay has a page of its own at
   [whenboat.app/map/sf](https://whenboat.app/map/sf): always daylight, no
   boats, free to move around in. It draws the same map as Live boats.

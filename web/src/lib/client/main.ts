@@ -198,6 +198,16 @@ import {
   withRoutes,
 } from "./ends";
 import { createEnds, endTime } from "./ends-ui";
+import {
+  EXACT_KEY,
+  forgetAnswers,
+  type KeptAnswer,
+  keepAnswer,
+  loadAnswers,
+  loadExact,
+  saveExact,
+  WAYS_KEY,
+} from "./exact";
 import { createRouter } from "./router";
 import { type Arrive, computeArriving, firstTime, useInstead } from "../engine/arrive";
 import { createLocationSheet } from "./location-sheet";
@@ -401,7 +411,35 @@ export function boot() {
   };
 
   // ---------- location (page memory only; docs/domain/travel-time.md) ----------
+  const router = createRouter({ url: apiUrl(API_BASE, `/v1/regions/${REGION}/travel`), now: () => Date.now() });
+  /** `More exact times`: the rider's answer (null before one), and what the router said. */
+  let exact = loadExact(kv);
+  let answers: readonly KeptAnswer[] = exact ? loadAnswers(kv, Date.now()) : [];
+  /** The question was on screen this visit: it stays until it is answered. */
+  let exactAsked = false;
+  function setExact(on: boolean) {
+    exact = on;
+    saveExact(kv, on);
+    if (!on) dropAnswers();
+    render();
+  }
+  function dropAnswers() {
+    answers = [];
+    forgetAnswers(kv);
+  }
   const here = new HereSession({
+    exact: {
+      on: () => exact === true,
+      answers: () => answers,
+      ask: (q) => {
+        const { terminal, point } = q;
+        void router.ask({ latE6: point[0], lonE6: point[1], terminal, leg: "to" }).then((routes) => {
+          if (!routes || exact !== true || !prefs.useLocation) return;
+          answers = keepAnswer(kv, answers, q, routes, Date.now());
+          render();
+        });
+      },
+    },
     provider: mapLocation,
     loadTable: loadTravel,
     now: () => Date.now(),
@@ -2528,6 +2566,18 @@ export function boot() {
     }
     setText(locNote, note);
     show(movedNote, prefs.moved !== null && !card);
+    drawExactAsk();
+  }
+
+  /**
+   * `Want more exact times?`, until either button answers it: with location in
+   * use, once there is something the router would be asked.
+   * Flow: docs/flows/time-to-terminal.md#ask-for-a-more-exact-time
+   */
+  function drawExactAsk() {
+    const may = exact === null && locationInUse(settingsLocation);
+    exactAsked = may && (exactAsked || (navigator.onLine && here.question() !== null));
+    show($("exact-ask"), exactAsked);
   }
 
   const modesEl = $("modes");
@@ -2716,7 +2766,6 @@ export function boot() {
     drawDirections(dirFrom);
   }
 
-  const router = createRouter({ url: apiUrl(API_BASE, `/v1/regions/${REGION}/travel`), now: () => Date.now() });
   /** Better minutes for the places on screen: the board draws again when they come. */
   function askRouter(route: Route, origin: FromEnd, goingTo: ToEnd) {
     for (const q of openQuestions(route, origin, goingTo))
@@ -3027,6 +3076,7 @@ export function boot() {
       }
       tapped = false;
       here.toggle(false);
+      dropAnswers();
       prefs = { ...prefs, useLocation: false };
       savePrefs(kv, prefs);
       tapSeq++;
@@ -3035,6 +3085,8 @@ export function boot() {
     useMyLocation: useLocationTap,
     status: () => here.status(),
     granted: () => here.granted(),
+    exact: () => exact === true,
+    setExact,
   };
 
   const settings = createSettings({
@@ -3107,6 +3159,7 @@ export function boot() {
       pick = null;
       visitAuto = null;
       forgetDevice(kv);
+      dropAnswers();
       tapSeq++;
       render();
     },
@@ -3188,6 +3241,14 @@ export function boot() {
     render();
     fromSel.focus();
   });
+  for (const [id, on] of [
+    ["exact-yes", true],
+    ["exact-no", false],
+  ] as const)
+    $(id).addEventListener("click", () => {
+      setExact(on);
+      fromSel.focus();
+    });
   useAction.addEventListener("click", () => {
     if (!asksAtOnce) {
       locationSheet.open();
@@ -3421,6 +3482,9 @@ export function boot() {
       askedAt = loadAsked(kv);
       // Switched off (or Reset) in another tab: drop everything here too.
       if (!prefs.useLocation || askedAt === null) here.clear();
+    } else if (e.key === EXACT_KEY || e.key === WAYS_KEY) {
+      exact = loadExact(kv);
+      answers = exact ? loadAnswers(kv, Date.now()) : [];
     } else if (e.key === TRIPS_KEY) trips = loadTrips(kv);
     else if (e.key === PICK_KEY) pick = loadPick(kv);
     else if (e.key === HINT_KEY) hint = loadHint(kv);

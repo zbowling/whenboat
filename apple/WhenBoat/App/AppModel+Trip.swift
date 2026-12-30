@@ -355,6 +355,7 @@ extension AppModel {
     /// `Forget my trips`: the memory, the pick, the decision and the too-far flag, on the watch too.
     func forgetTrips() {
         tripDevice.trips = TripMemory.forgotten
+        location.exact.forget()
         tripDevice.pick = nil
         saveDevice()
         visitSlot = nil
@@ -520,6 +521,7 @@ extension AppModel {
         }
         settings.useLocation = on
         location.setEnabled(on)
+        if !on { location.exact.forget() }
         if on {
             Task {
                 await location.turnedOn()

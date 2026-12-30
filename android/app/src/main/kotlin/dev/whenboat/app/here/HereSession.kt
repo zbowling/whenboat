@@ -189,7 +189,15 @@ class HereSession(
     /** Switch off, Reset, another profile: everything goes (the table may stay loaded; it is the same for everyone). */
     fun clear() {
         generation++
-        mutable.value = HereState.Empty
+        mutable.value = HereState.Empty.withAnswers(answers)
+    }
+
+    /** The router's kept answers the live screen may use; empty with `More exact times` off. */
+    @Volatile private var answers: List<KeptAnswer> = emptyList()
+
+    fun answers(kept: List<KeptAnswer>) {
+        answers = kept
+        mutable.update { it.withAnswers(kept) }
     }
 
     private val moveCount = MutableStateFlow(0)

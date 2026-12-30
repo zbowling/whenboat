@@ -125,11 +125,13 @@ struct WoodstockBody: View {
             if typeSize.isAccessibilitySize {
                 ClockAdvisory(gutter: gutter).padding(.top, 16)
                 ClockPanel(state: s, narrow: narrow, waveGap: waveGap).padding(.top, hasBanner ? 12 : 16)
+                ExactAsk(gutter: gutter)
                 DockRoute(state: s).padding(.horizontal, gutter).padding(.top, WB.Metric.routeToPanel)
             } else {
                 DockRoute(state: s).padding(.horizontal, gutter).padding(.top, Self.switchToRoute)
                 ClockAdvisory(gutter: gutter).padding(.top, Self.routeToPanel - 8)
                 ClockPanel(state: s, narrow: narrow, waveGap: waveGap).padding(.top, hasBanner ? 12 : Self.routeToPanel)
+                ExactAsk(gutter: gutter)
             }
             ClockFooter(
                 state: s, rowsLimit: rowsLimit, showsRows: showsRows, listsRows: !Self.isQuiet(s), gutter: gutter, footnote: nil,

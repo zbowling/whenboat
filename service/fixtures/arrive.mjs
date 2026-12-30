@@ -804,6 +804,42 @@ export function arriveFixtures({ at, MON, TUE, id }) {
     expect: typeof minutes === "number" ? { minutes } : minutes,
   });
 
+  /** exactBand's inputs: the rider at the point asked about, accurate to 10 m, unless `given` says otherwise. */
+  const exact = (caseId, mode, answer, band, expect, note, given = {}) => ({
+    id: caseId,
+    note,
+    table: "synthetic",
+    terminal: "t-dock",
+    mode,
+    fix: { latE6: 37800000, lonE6: -122393000, accuracyMeters: 10 },
+    point: [37800000, -122393000],
+    routed: answer,
+    band,
+    ...given,
+    expect,
+  });
+  const minutes = (loMinutes, hiMinutes, reachMinutes, floorMinutes) => ({
+    loMinutes,
+    hiMinutes,
+    reachMinutes,
+    floorMinutes,
+  });
+  const asks = (caseId, expect, note, { fix = {}, ...given } = {}) => ({
+    id: caseId,
+    note,
+    table: "synthetic",
+    terminal: "t-dock",
+    fix: { latE6: 37800000, lonE6: -122393000, accuracyMeters: 10, speedMps: null, ...fix },
+    near: true,
+    banded: true,
+    answered: [],
+    ...given,
+    expect,
+  });
+  const WALK = path(700, 1000, 740, 1060);
+  const WALK_BAND = minutes(8, 30, 5, 13);
+  const at100 = { latE6: 37800900, lonE6: -122393000, accuracyMeters: 10 };
+
   return {
     description:
       "computeArriving({ …computeAnswer's inputs, arriveBy: { at, setAt, afterMinutes } }) → { answer, arrive } (docs/domain/arrive-by.md). Each case is the scenario's board, plan, here and deviceTimeZone at `now` (the scenario's own when absent); `sailings` patches sailings by id, `drop` removes them, `dates` replaces a date's status, `atFrom` true puts the rider at the from-terminal (the commute plan's own `atFrom`, with the plan's minutes as the usual time), `picked` is a sailing the rider tapped, `lang` the language (en when absent). expect null: arrive is null and the answer is the one without a time. `answer` pins the answer's state, primary and headline where given; when expect.sailingId isn't null the answer's primary is always that sailing. `listed` is every boat of the time's day still in port, in board order: the table's boats. `rows` lists those the answer could be about whose arrival is known, in order. Either absent: unchecked. `problem.row` is the title of the row under the to-terminal, with `soonest` under it; `title` and `aboard` are the panel's. `minutes`: placeMinutes(table, terminal, mode, point, leg, pace, parking) against travel/cases.json's tables → { minutes } or { off }. `origin`: a scenario's answer with `plan.origin` true (the rider leaves from a place they set).",
@@ -1085,6 +1121,121 @@ export function arriveFixtures({ at, MON, TUE, id }) {
           { off: "notEstimated" },
           "The router has walk, bike and drive.",
         ),
+      ],
+    },
+    exact: {
+      description:
+        "exactBand(table, terminal, mode, fix, point, routed, band) → { loMinutes, hiMinutes, reachMinutes, floorMinutes } or null (docs/domain/travel-time.md \"More exact times\"). `band` is the travel table's for the fix; `routed` is a mode's part of the router's answer for `point`. d = the straight line from the fix to the point in meters, rounded up; null over 200 m, and for an accuracy over 50 m. extra = ⌈1.5 × (d + ⌈accuracy⌉)⌉ meters: added to the slowest path, taken off the quickest, and ridden or driven at 4 m/s. Then hi and lo as in `routed`, with the table's allowances and its 3-minute age pad. An answer only narrows: hi = min, lo and floor = max (never over hi), reach unchanged. Null when hi is under the band's lo: the two disagree, and the table stands.",
+      cases: [
+        exact(
+          "walk",
+          "walk",
+          WALK,
+          WALK_BAND,
+          minutes(9, 22, 5, 14),
+          "extra 15. ⌈1075 · 3 / 200⌉ = 17, plus 3 and the 2-minute crossing. lo ⌊985 / 100⌋ = 9, floor 9 + 5.",
+        ),
+        exact(
+          "walk-100-m-on",
+          "walk",
+          WALK,
+          WALK_BAND,
+          minutes(8, 24, 5, 13),
+          "900 µ° is 100.07 m, so d 101 and extra 167: ⌈1227 · 3 / 200⌉ = 19, plus 5. lo ⌊833 / 100⌋ = 8.",
+          { fix: at100 },
+        ),
+        exact("walk-200-m-on", "walk", WALK, WALK_BAND, minutes(8, 26, 5, 13), "d 200, extra 315: 21, plus 5.", {
+          fix: { ...at100, latE6: 37801798 },
+        }),
+        exact("walk-too-far-on", "walk", WALK, WALK_BAND, null, "d 201: the answer is for somewhere else.", {
+          fix: { ...at100, latE6: 37801800 },
+        }),
+        exact("walk-at-50-m", "walk", WALK, WALK_BAND, minutes(9, 23, 5, 14), "extra 75: ⌈1135 · 3 / 200⌉ = 18.", {
+          fix: { latE6: 37800000, lonE6: -122393000, accuracyMeters: 50 },
+        }),
+        exact("walk-too-rough", "walk", WALK, WALK_BAND, null, "Accurate to 50.5 m.", {
+          fix: { latE6: 37800000, lonE6: -122393000, accuracyMeters: 50.5 },
+        }),
+        exact(
+          "never-later-than-the-table",
+          "walk",
+          WALK,
+          minutes(8, 20, 5, 13),
+          minutes(9, 20, 5, 14),
+          "The table's 20 stays: an answer never makes the estimate longer.",
+        ),
+        exact(
+          "disagrees",
+          "walk",
+          WALK,
+          minutes(23, 40, 14, 28),
+          null,
+          "The table says nobody walks it in 22 minutes: the point may be on the other shore.",
+        ),
+        exact(
+          "next-door",
+          "walk",
+          path(0, 0, 0, 0),
+          minutes(0, 11, 0, 5),
+          minutes(0, 6, 0, 5),
+          "15 m is a minute, plus 5.",
+        ),
+        exact(
+          "bike",
+          "bike",
+          path(300, 1500, 340, 1700),
+          minutes(2, 18, 1, 7),
+          minutes(4, 13, 1, 9),
+          "4 s more: 344 · 1.2 = 412.8 s, 7, plus 1 to board and 5. lo ⌊296 · 0.7 / 60⌋ = 3, plus 1.",
+        ),
+        exact(
+          "drive",
+          "drive",
+          path(400, 3000, 450, 3300),
+          minutes(4, 30, 2, 16),
+          minutes(6, 24, 2, 18),
+          "454 · 1.2 is 9.08, 10, plus 10 to park, 3 and 1 of approach. lo ⌊396 · 0.7 / 60⌋ = 4, plus 2 to drop off.",
+        ),
+        exact(
+          "drive-freeway",
+          "drive",
+          path(1200, 24000, 1200, 24000),
+          minutes(12, 70, 10, 24),
+          minutes(15, 55, 10, 27),
+          "1204 × 2 is 40.1 minutes, 41, plus 14. lo 13 + 2.",
+        ),
+        exact("no-path", "drive", null, minutes(4, 30, 2, 16), null, "Over a toll bridge, say."),
+        exact(
+          "too-long",
+          "walk",
+          path(9000, 14000, 9001, 15001),
+          minutes(140, 260, 84, 145),
+          null,
+          "Over 15 km, as in `routed`.",
+        ),
+        exact("no-table", "walk", WALK, WALK_BAND, null, "No allowances for the terminal.", { table: null }),
+      ],
+    },
+    asks: {
+      description:
+        "asksHere(table, terminal, fix, near, banded, answered) → whether the router is asked about where the rider is. `near`: the answer's boat is inside the 90-minute horizon; `banded`: the table gave the rider's way a band; `answered`: the points with a kept answer for the terminal. Not over 50 m of accuracy, not faster than 3 m/s, and not within 75 m of an answered point (meters rounded up).",
+      cases: [
+        asks("first", true, "Nothing kept yet."),
+        asks("answered", false, "The same spot.", { answered: [[37800000, -122393000]] }),
+        asks("answered-75-m-away", false, "674 µ° is 74.9 m, so 75.", { answered: [[37800674, -122393000]] }),
+        asks("answered-76-m-away", true, "675 µ° is 75.05 m, so 76.", { answered: [[37800675, -122393000]] }),
+        asks("one-of-two-is-near", false, "The nearest counts.", {
+          answered: [
+            [37809000, -122393000],
+            [37800100, -122393000],
+          ],
+        }),
+        asks("not-near-departure", false, "The boat is hours away: the usual time answers.", { near: false }),
+        asks("no-band", false, "Out of the table's area, or the rider's own way: nothing to narrow.", { banded: false }),
+        asks("rough", false, "Accurate to 51 m.", { fix: { accuracyMeters: 51 } }),
+        asks("at-3-mps", true, "A walk or a jog.", { fix: { speedMps: 3 } }),
+        asks("in-a-vehicle", false, "Somewhere else by the time an answer comes.", { fix: { speedMps: 3.1 } }),
+        asks("no-table", false, "Nothing to narrow.", { table: null }),
       ],
     },
     question: {

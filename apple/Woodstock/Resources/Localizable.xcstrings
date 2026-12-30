@@ -243,82 +243,82 @@
         }
       }
     },
-    "%@ uses your location on this device while it's open and during a trip you start with On my way, to find your closest terminal and work out when you need to leave. To guess your next trip it remembers which terminals you travel between, roughly when, which terminal you were nearest and about how many minutes away you were. It keeps no coordinates and sends your location nowhere. The trip it picks is shown on your widgets and your Apple Watch." : {
+    "%@ uses your location on this device while it's open and during a trip you start with On my way, to find your closest terminal and work out when you need to leave. To guess your next trip it remembers which terminals you travel between, roughly when, which terminal you were nearest and about how many minutes away you were. It keeps no coordinates, and sends your location nowhere unless you turn on More exact times. The trip it picks is shown on your widgets and your Apple Watch." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ usa tu ubicación en este dispositivo mientras está abierta y durante un viaje que inicies con Voy en camino, para encontrar tu terminal más cercana y calcular cuándo debes salir. Para anticipar tu próximo viaje, recuerda entre qué terminales viajas, más o menos a qué hora, de qué terminal estabas más cerca y aproximadamente a cuántos minutos estabas. No guarda coordenadas y no envía tu ubicación a ningún lado. El viaje que elige se muestra en tus widgets y en tu Apple Watch."
+            "value" : "%@ usa tu ubicación en este dispositivo mientras está abierta y durante un viaje que inicies con Voy en camino, para encontrar tu terminal más cercana y calcular cuándo debes salir. Para anticipar tu próximo viaje, recuerda entre qué terminales viajas, más o menos a qué hora, de qué terminal estabas más cerca y aproximadamente a cuántos minutos estabas. No guarda coordenadas y no envía tu ubicación a ningún lado, a menos que actives Tiempos más exactos. El viaje que elige se muestra en tus widgets y en tu Apple Watch."
           }
         },
         "fil" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ginagamit ng %@ ang lokasyon mo sa device na ito habang bukas ito at habang may biyaheng sinimulan mo gamit ang Papunta na ako, para mahanap ang pinakamalapit mong terminal at makalkula kung kailan ka dapat umalis. Para mahulaan ang susunod mong biyahe, tinatandaan nito kung saang mga terminal ka bumibiyahe, humigit-kumulang kung kailan, kung aling terminal ang pinakamalapit sa iyo at mga ilang minuto ang layo mo. Hindi ito nag-iimbak ng coordinates at hindi nito ipinapadala kahit saan ang lokasyon mo. Ang biyaheng pinili nito ay ipinapakita sa iyong mga widget at sa Apple Watch mo."
+            "value" : "Ginagamit ng %@ ang lokasyon mo sa device na ito habang bukas ito at habang may biyaheng sinimulan mo gamit ang Papunta na ako, para mahanap ang pinakamalapit mong terminal at makalkula kung kailan ka dapat umalis. Para mahulaan ang susunod mong biyahe, tinatandaan nito kung saang mga terminal ka bumibiyahe, humigit-kumulang kung kailan, kung aling terminal ang pinakamalapit sa iyo at mga ilang minuto ang layo mo. Hindi ito nag-iimbak ng coordinates at hindi nito ipinapadala kahit saan ang lokasyon mo maliban kung i-on mo ang Mas eksaktong oras. Ang biyaheng pinili nito ay ipinapakita sa iyong mga widget at sa Apple Watch mo."
           }
         },
         "tl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ginagamit ng %@ ang lokasyon mo sa device na ito habang bukas ito at habang may biyaheng sinimulan mo gamit ang Papunta na ako, para mahanap ang pinakamalapit mong terminal at makalkula kung kailan ka dapat umalis. Para mahulaan ang susunod mong biyahe, tinatandaan nito kung saang mga terminal ka bumibiyahe, humigit-kumulang kung kailan, kung aling terminal ang pinakamalapit sa iyo at mga ilang minuto ang layo mo. Hindi ito nag-iimbak ng coordinates at hindi nito ipinapadala kahit saan ang lokasyon mo. Ang biyaheng pinili nito ay ipinapakita sa iyong mga widget at sa Apple Watch mo."
+            "value" : "Ginagamit ng %@ ang lokasyon mo sa device na ito habang bukas ito at habang may biyaheng sinimulan mo gamit ang Papunta na ako, para mahanap ang pinakamalapit mong terminal at makalkula kung kailan ka dapat umalis. Para mahulaan ang susunod mong biyahe, tinatandaan nito kung saang mga terminal ka bumibiyahe, humigit-kumulang kung kailan, kung aling terminal ang pinakamalapit sa iyo at mga ilang minuto ang layo mo. Hindi ito nag-iimbak ng coordinates at hindi nito ipinapadala kahit saan ang lokasyon mo maliban kung i-on mo ang Mas eksaktong oras. Ang biyaheng pinili nito ay ipinapakita sa iyong mga widget at sa Apple Watch mo."
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ dùng vị trí của bạn trên thiết bị này khi ứng dụng đang mở và trong chuyến đi bạn bắt đầu bằng Tôi đang đến, để tìm bến phà gần nhất và tính khi nào bạn cần đi. Để đoán chuyến tiếp theo, ứng dụng ghi nhớ bạn đi giữa những bến nào, khoảng lúc nào, bạn gần bến nào nhất và cách khoảng bao nhiêu phút. Ứng dụng không lưu tọa độ và không gửi vị trí của bạn đi đâu cả. Chuyến được chọn sẽ hiện trên tiện ích và Apple Watch của bạn."
+            "value" : "%@ dùng vị trí của bạn trên thiết bị này khi ứng dụng đang mở và trong chuyến đi bạn bắt đầu bằng Tôi đang đến, để tìm bến phà gần nhất và tính khi nào bạn cần đi. Để đoán chuyến tiếp theo, ứng dụng ghi nhớ bạn đi giữa những bến nào, khoảng lúc nào, bạn gần bến nào nhất và cách khoảng bao nhiêu phút. Ứng dụng không lưu tọa độ và không gửi vị trí của bạn đi đâu cả, trừ khi bạn bật Thời gian chính xác hơn. Chuyến được chọn sẽ hiện trên tiện ích và Apple Watch của bạn."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ 只在打开时，以及你用“我在路上”开始的行程期间，在这台设备上使用你的位置，找出最近的码头并算出你该何时出发。为了猜测你的下一趟行程，它会记住你往返哪些码头、大约的时间、你最靠近哪个码头，以及大约相距几分钟。它不保存坐标，也不会把你的位置发送到任何地方。它选出的行程会显示在你的小组件和 Apple Watch 上。"
+            "value" : "%@ 只在打开时，以及你用“我在路上”开始的行程期间，在这台设备上使用你的位置，找出最近的码头并算出你该何时出发。为了猜测你的下一趟行程，它会记住你往返哪些码头、大约的时间、你最靠近哪个码头，以及大约相距几分钟。它不保存坐标，而且除非你开启“更准确的时间”，否则不会把你的位置发送到任何地方。它选出的行程会显示在你的小组件和 Apple Watch 上。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ 只在開啟時，以及你用「我在路上」開始的行程期間，於這部裝置上使用你的位置，找出最近的碼頭並算出你該何時出發。為了猜測你的下一趟行程，它會記住你往返哪些碼頭、大約的時間、你最靠近哪個碼頭，以及大約相距幾分鐘。它不保存座標，也不會把你的位置傳到任何地方。它選出的行程會顯示在你的小工具和 Apple Watch 上。"
+            "value" : "%@ 只在開啟時，以及你用「我在路上」開始的行程期間，於這部裝置上使用你的位置，找出最近的碼頭並算出你該何時出發。為了猜測你的下一趟行程，它會記住你往返哪些碼頭、大約的時間、你最靠近哪個碼頭，以及大約相距幾分鐘。它不保存座標，而且除非你開啟「更準確的時間」，否則不會把你的位置傳到任何地方。它選出的行程會顯示在你的小工具和 Apple Watch 上。"
           }
         }
       }
     },
-    "%@ uses your location on this device while it's open, to tell which dock you're closer to and work out when you need to leave. To guess your next trip it remembers which docks you travel between, roughly when, which dock you were nearest and about how many minutes away you were. It keeps no coordinates and sends your location nowhere. The trip it picks is shown on your widgets." : {
+    "%@ uses your location on this device while it's open, to tell which dock you're closer to and work out when you need to leave. To guess your next trip it remembers which docks you travel between, roughly when, which dock you were nearest and about how many minutes away you were. It keeps no coordinates, and sends your location nowhere unless you turn on More exact times. The trip it picks is shown on your widgets." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ usa tu ubicación en este dispositivo mientras está abierta, para saber de qué muelle estás más cerca y calcular cuándo debes salir. Para anticipar tu próximo viaje, recuerda entre qué muelles viajas, más o menos a qué hora, de qué muelle estabas más cerca y aproximadamente a cuántos minutos estabas. No guarda coordenadas y no envía tu ubicación a ningún lado. El viaje que elige se muestra en tus widgets."
+            "value" : "%@ usa tu ubicación en este dispositivo mientras está abierta, para saber de qué muelle estás más cerca y calcular cuándo debes salir. Para anticipar tu próximo viaje, recuerda entre qué muelles viajas, más o menos a qué hora, de qué muelle estabas más cerca y aproximadamente a cuántos minutos estabas. No guarda coordenadas y no envía tu ubicación a ningún lado, a menos que actives Tiempos más exactos. El viaje que elige se muestra en tus widgets."
           }
         },
         "fil" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ginagamit ng %@ ang lokasyon mo sa device na ito habang bukas ito, para malaman kung aling daungan ang mas malapit sa iyo at makalkula kung kailan ka dapat umalis. Para mahulaan ang susunod mong biyahe, tinatandaan nito kung saang mga daungan ka bumibiyahe, humigit-kumulang kung kailan, kung aling daungan ang pinakamalapit sa iyo at mga ilang minuto ang layo mo. Hindi ito nag-iimbak ng coordinates at hindi nito ipinapadala kahit saan ang lokasyon mo. Ang biyaheng pinili nito ay ipinapakita sa iyong mga widget."
+            "value" : "Ginagamit ng %@ ang lokasyon mo sa device na ito habang bukas ito, para malaman kung aling daungan ang mas malapit sa iyo at makalkula kung kailan ka dapat umalis. Para mahulaan ang susunod mong biyahe, tinatandaan nito kung saang mga daungan ka bumibiyahe, humigit-kumulang kung kailan, kung aling daungan ang pinakamalapit sa iyo at mga ilang minuto ang layo mo. Hindi ito nag-iimbak ng coordinates at hindi nito ipinapadala kahit saan ang lokasyon mo maliban kung i-on mo ang Mas eksaktong oras. Ang biyaheng pinili nito ay ipinapakita sa iyong mga widget."
           }
         },
         "tl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ginagamit ng %@ ang lokasyon mo sa device na ito habang bukas ito, para malaman kung aling daungan ang mas malapit sa iyo at makalkula kung kailan ka dapat umalis. Para mahulaan ang susunod mong biyahe, tinatandaan nito kung saang mga daungan ka bumibiyahe, humigit-kumulang kung kailan, kung aling daungan ang pinakamalapit sa iyo at mga ilang minuto ang layo mo. Hindi ito nag-iimbak ng coordinates at hindi nito ipinapadala kahit saan ang lokasyon mo. Ang biyaheng pinili nito ay ipinapakita sa iyong mga widget."
+            "value" : "Ginagamit ng %@ ang lokasyon mo sa device na ito habang bukas ito, para malaman kung aling daungan ang mas malapit sa iyo at makalkula kung kailan ka dapat umalis. Para mahulaan ang susunod mong biyahe, tinatandaan nito kung saang mga daungan ka bumibiyahe, humigit-kumulang kung kailan, kung aling daungan ang pinakamalapit sa iyo at mga ilang minuto ang layo mo. Hindi ito nag-iimbak ng coordinates at hindi nito ipinapadala kahit saan ang lokasyon mo maliban kung i-on mo ang Mas eksaktong oras. Ang biyaheng pinili nito ay ipinapakita sa iyong mga widget."
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ dùng vị trí của bạn trên thiết bị này khi ứng dụng đang mở, để biết bạn gần bến nào hơn và tính khi nào bạn cần đi. Để đoán chuyến tiếp theo, ứng dụng ghi nhớ bạn đi giữa những bến nào, khoảng lúc nào, bạn gần bến nào nhất và cách khoảng bao nhiêu phút. Ứng dụng không lưu tọa độ và không gửi vị trí của bạn đi đâu cả. Chuyến được chọn sẽ hiện trên tiện ích của bạn."
+            "value" : "%@ dùng vị trí của bạn trên thiết bị này khi ứng dụng đang mở, để biết bạn gần bến nào hơn và tính khi nào bạn cần đi. Để đoán chuyến tiếp theo, ứng dụng ghi nhớ bạn đi giữa những bến nào, khoảng lúc nào, bạn gần bến nào nhất và cách khoảng bao nhiêu phút. Ứng dụng không lưu tọa độ và không gửi vị trí của bạn đi đâu cả, trừ khi bạn bật Thời gian chính xác hơn. Chuyến được chọn sẽ hiện trên tiện ích của bạn."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ 仅在打开时于本设备使用你的位置，以判断你离哪个码头更近并计算何时需要出发。为推测你的下次行程，它会记住你在哪两个码头之间往返、大概时间、当时离哪个码头最近，以及大约相距几分钟。它不保存坐标，也不会将你的位置发送到任何地方。它为你选定的行程会显示在你的小组件上。"
+            "value" : "%@ 仅在打开时于本设备使用你的位置，以判断你离哪个码头更近并计算何时需要出发。为推测你的下次行程，它会记住你在哪两个码头之间往返、大概时间、当时离哪个码头最近，以及大约相距几分钟。它不保存坐标，而且除非你开启“更准确的时间”，否则不会将你的位置发送到任何地方。它为你选定的行程会显示在你的小组件上。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ 只在開啟時於這部裝置上使用你的位置，判斷你離哪個碼頭比較近，並算出你該何時出發。為了猜測你的下一趟行程，它會記住你往返哪些碼頭、大約的時間、你最靠近哪個碼頭，以及大約相距幾分鐘。它不保存座標，也不會把你的位置傳到任何地方。它選出的行程會顯示在你的小工具上。"
+            "value" : "%@ 只在開啟時於這部裝置上使用你的位置，判斷你離哪個碼頭比較近，並算出你該何時出發。為了猜測你的下一趟行程，它會記住你往返哪些碼頭、大約的時間、你最靠近哪個碼頭，以及大約相距幾分鐘。它不保存座標，而且除非你開啟「更準確的時間」，否則不會把你的位置傳到任何地方。它選出的行程會顯示在你的小工具上。"
           }
         }
       }
@@ -7373,46 +7373,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "你的位置設為大概位置，因此 %@ 無法判斷哪個碼頭最近。"
-          }
-        }
-      }
-    },
-    "Your location stays on this %@." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tu ubicación se queda en este %@."
-          }
-        },
-        "fil" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nananatili ang lokasyon mo sa %@ na ito."
-          }
-        },
-        "tl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nananatili ang lokasyon mo sa %@ na ito."
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vị trí của bạn chỉ ở trên %@ này."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "你的位置只留在这台 %@ 上。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "你的位置只留在這部 %@ 上。"
           }
         }
       }

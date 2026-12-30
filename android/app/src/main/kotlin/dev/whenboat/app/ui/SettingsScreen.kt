@@ -154,6 +154,7 @@ fun SettingsScreen(
                     actions.onTrips,
                     resumed,
                     tripsOpener,
+                    actions.onExact,
                 )
             } else {
                 // 1. Commutes (and the assumptions for routes you browse)

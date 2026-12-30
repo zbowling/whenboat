@@ -24,6 +24,11 @@ extension AppModel {
         c.findsTerminal = true
         c.onlyBetween = config.fixedPair
         c.setEnabled(settings.useLocation && tripDevice.setup.askedAt != nil)
+        // Before `onChange`: this may already report one.
+        if c.available, !config.demo {
+            c.exact.start(store: TripFiles.exactTimes(), now: { config.clock.now() }) { [weak self] in await self?.ask($0) }
+            c.exact.allowed = asksAboutPins
+        }
         c.onChange = { [weak self] in
             self?.recompute()
             self?.locationChanged()
@@ -69,6 +74,12 @@ extension AppModel {
     /// raise the OS's location prompt (When In Use); off forgets every fix,
     /// band and hold in memory (so does Reset, which turns it off).
     func setEstimateFromLocation(_ on: Bool) { setUseLocation(on) }
+
+    /// `Want more exact times?` is on screen: unanswered, with location in use, once there was something to ask.
+    var asksExactTimes: Bool { offersExactTimes && location.exact.on == nil && location.exact.due }
+
+    /// `More exact times` has a switch in Settings: with location in use, and never for a child, by the store's age.
+    var offersExactTimes: Bool { choosesGettingThere && location.exact.allowed }
 
     /// Where fixes come from: the Debug-injected location, demo mode's demo
     /// location (demo mode never calls an OS location API), or CoreLocation on
