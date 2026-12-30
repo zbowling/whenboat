@@ -91,6 +91,24 @@ and Marin's scans are from 2018, and Richmond's is thinner than the others.
 In a place in `KEEP`, the ground is still `bay.glb`'s, and `tint` in `build.py` lays the streets, lots, parks and colors of the land around over it.
 After a change, look at every place in `KEEP`: a model missing from the list disappears under the tiles.
 
+### Fixed spots
+
+[`web/brand/bay/spots.json`](../../../../../web/brand/bay/spots.json) lists places that have to come out right every time the
+tiles are built. [`bay-spots.test.ts`](../../../../../web/test/bay-spots.test.ts) looks at each one in the web's tiles and in the
+files packed for the apps. It also checks the dock at every ferry terminal.
+
+| Field | What has to be there |
+|---|---|
+| `at`, `across` | A longitude and latitude, and how many metres around it count |
+| `by` | `map` for a model of `bay.glb` that no tile may replace, `tiles` for what the tiles draw |
+| `count` | At least this many triangles, about half of a good build's |
+| `top` | The highest corner, from the lowest to the highest it may be, in metres as drawn (buildings are 1.25 times as tall) |
+| `water` | Open water, with nothing over it |
+
+Add a spot with each fix that a new build could undo, in the same pull request. A new file in `landmarks/` needs one under its
+name (`landmark`), and so does each new place in `KEEP`: the test fails without them. When a spot fails, look at the place on
+the map first. Change its numbers only if the new look is meant.
+
 A mapped pier that `bay.glb` already draws is left out, and a pier that the shore holds is paved. In a place in `MARINAS`, tiles draw each mapped
 dock and `split.py` takes the old ones away.
 

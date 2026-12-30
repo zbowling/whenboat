@@ -21,7 +21,8 @@ Most landmark work touches only step 2. Go back to step 1 when mapped
 buildings must make room for a landmark or come back around it.
 
 On the web, tiles made from laser scans stand in for the buildings of San Francisco and
-Alameda. Landmarks built by hand stay ([the tiles](../design/studies/bay/tiles/README.md)).
+Alameda. Landmarks built by hand stay if their ground is in `KEEP`, and a test checks each one
+([the tiles](../design/studies/bay/tiles/README.md#fixed-spots)).
 
 ## Commands
 
