@@ -56,7 +56,7 @@ an instant), and what a rider chooses to share above (a crash report's random
 ID for the install, a rough distance from the terminal), no request ever contains commute times, access minutes, place labels,
 addresses, coordinates, or any account or device identifier, and no
 request is made or chosen because of your position, except the travel time
-questions above, the 2D Live boats map's tiles around your closest dock, or after a tap on `My location` (below),
+questions above, the tiles of the 2D Live boats map and of the web's 3D map around your closest dock, or after a tap on `My location` (below),
 and the pin map's tiles around the terminal and the pin you move. Shared web links carry
 only `from` and `to` terminal slugs, or a boat's name with the stop and
 timetable time a rider chose to share
@@ -338,7 +338,9 @@ used only to hold back data sharing and route alerts.
   The pin map ([design/arrive-by.md](../design/arrive-by.md)) is the same 2D
   map: its tiles are the part of the Bay around the terminal and the pin, and
   neither the pin nor its name is sent with them.
-  The 3D map asks for none.
+  The web's 3D map opens on the same place and loads its detail from the
+  board's own origin for the part of the Bay in view, closer up as the rider
+  zooms in. The apps' 3D map is bundled and asks for none.
 - **Upstream data:** San Francisco Bay Ferry GTFS and Golden Gate Ferry GTFS
   (ferry routes only), each fetched from the operator's own feed; Angel
   Island Tiburon Ferry and Treasure Island Ferry schedules, transcribed
