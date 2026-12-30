@@ -32,6 +32,9 @@ data class DemoConfig(
 
         /** `--ez whenboat.demo.boats true`: a likely boat on each of the demo day's sailings. */
         const val EXTRA_BOATS = "whenboat.demo.boats"
+
+        /** `--ez whenboat.demo.busy true`: invented passenger counts for the demo's departures. */
+        const val EXTRA_BUSY = "whenboat.demo.busy"
     }
 }
 

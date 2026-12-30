@@ -72,6 +72,9 @@ enum class Variant(
     /** The parking line under the answer (docs/flows/parking.md). Woodstock never asks for it. */
     val parking: Boolean get() = this == WhenBoat
 
+    /** How full each boat usually is (docs/flows/how-full.md). Woodstock never asks for it. */
+    val howFull: Boolean get() = this == WhenBoat
+
     /** Where the rider leaves from and when they need to be there (docs/design/arrive-by.md). Woodstock's route is one short hop. */
     val bothEnds: Boolean get() = this == WhenBoat
 

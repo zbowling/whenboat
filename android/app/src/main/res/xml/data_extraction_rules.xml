@@ -7,7 +7,8 @@
      route-count de-duplication state (none in v1), the advisory list and dismissals
      (datastore/advisories.json: re-downloadable, and dismissals belong to
      this device), the parking document (datastore/parking.json:
-     re-downloadable) and anything from the debug demo mode. -->
+     re-downloadable), the past passenger counts (datastore/busy.json: the
+     same) and anything from the debug demo mode. -->
 <data-extraction-rules>
     <cloud-backup>
         <include domain="file" path="datastore/settings.json" />

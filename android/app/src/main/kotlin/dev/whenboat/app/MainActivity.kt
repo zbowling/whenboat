@@ -70,6 +70,7 @@ import dev.whenboat.app.data.DemoLocation
 import dev.whenboat.app.data.Fetch
 import dev.whenboat.app.data.RegionContent
 import dev.whenboat.app.data.demoBoats
+import dev.whenboat.app.data.demoBusy
 import dev.whenboat.app.data.fetchVessels
 import dev.whenboat.app.here.LocationAccess
 import dev.whenboat.app.live.TripChecks
@@ -253,6 +254,8 @@ class MainActivity : ComponentActivity() {
         graph.setDemo(DemoConfig(fixed, start != null, cancel))
         val boats = intent.getBooleanExtra(DemoConfig.EXTRA_BOATS, false) && Variant.current.likelyBoats
         graph.boats.show(if (boats) demoBoats(graph.current.timetable.snapshot.value, fixed) else emptyList())
+        val busy = intent.getBooleanExtra(DemoConfig.EXTRA_BUSY, false) && Variant.current.howFull
+        graph.demoBusy.value = if (busy) demoBusy(graph.current.timetable.snapshot.value, fixed) else null
         // `--es whenboat.demo.location 37795500,-122410000,10`: the injected fix (`Demo location`); absent, the default spot.
         graph.setDemoLocation(DemoLocation.parse(intent.getStringExtra(DemoConfig.EXTRA_LOCATION)))
     }
@@ -342,6 +345,7 @@ private fun Root(vm: AppViewModel) {
     val region by produceState<RegionContent?>(null) { value = context.graph.region() }
     val boats by context.graph.boats.sailings
         .collectAsStateWithLifecycle()
+    val busy by vm.busy.collectAsStateWithLifecycle()
     // `Estimate from my location` is the only thing that asks for location: coarse and fine together,
     // never background. Turning it on without a grant asks; the switch stays on whatever the answer,
     // and Settings then says what's off, with `Open Settings`.
@@ -440,6 +444,7 @@ private fun Root(vm: AppViewModel) {
                 words = rememberChromeWords(),
                 lang = rememberEngineLanguage(),
                 boats = boats,
+                busy = busy,
                 connections = region?.pack?.connections(snapshot.region).orEmpty(),
             )
         // The main screen's plan and location for its own pair, so a row reads as it does there.

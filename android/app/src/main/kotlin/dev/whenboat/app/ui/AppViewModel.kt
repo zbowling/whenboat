@@ -10,6 +10,8 @@ import dev.whenboat.app.Profile
 import dev.whenboat.app.ProfileKind
 import dev.whenboat.app.StorageErrors
 import dev.whenboat.app.Variant
+import dev.whenboat.app.askForParking
+import dev.whenboat.app.askForPassengerCounts
 import dev.whenboat.app.data.DriverDefaults
 import dev.whenboat.app.data.SavedParking
 import dev.whenboat.app.data.TimetableSnapshot
@@ -17,6 +19,7 @@ import dev.whenboat.app.data.VisibleRefresh
 import dev.whenboat.app.graph
 import dev.whenboat.app.live.LiveFeatures
 import dev.whenboat.app.locale.currentEngineLanguage
+import dev.whenboat.app.passengerCounts
 import dev.whenboat.app.reminders.AndroidNotificationGate
 import dev.whenboat.app.reminders.LiveStart
 import dev.whenboat.app.reminders.ReminderState
@@ -48,6 +51,7 @@ import dev.whenboat.core.engine.boatSlug
 import dev.whenboat.core.engine.chooseDirection
 import dev.whenboat.core.engine.findBoat
 import dev.whenboat.core.engine.routeAlertWay
+import dev.whenboat.core.model.BusyDoc
 import dev.whenboat.core.model.TelemetrySource
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -179,6 +183,9 @@ class AppViewModel(
     /** The saved parking document: a line under the answer, never the answer. The answer doesn't wait for it to be read. */
     private val parking: StateFlow<SavedParking?> =
         (if (g.offersParking) g.parking.saved else flowOf(null)).stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    /** The past passenger counts, saved or the demo's: how full each boat usually is, never the answer. */
+    val busy: StateFlow<BusyDoc?> = profile.flatMapLatest { g.passengerCounts(it) }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     private val browse = MutableStateFlow<BrowseRoute?>(null)
 
@@ -346,7 +353,7 @@ class AppViewModel(
             combine(profile, snapshot, settings, g.languageVersion) { p, snap, s, _ -> Triple(p, snap, s) },
             reminders,
             browse,
-            combine(clockTick, g.boats.sailings, parking) { _, boats, lots -> boats to lots },
+            combine(clockTick, g.boats.sailings, parking, busy) { _, boats, lots, counts -> Triple(boats, lots, counts) },
             combine(
                 advisories.state,
                 hereInputs,
@@ -356,7 +363,7 @@ class AppViewModel(
             ) { adv, located, d, t, boat ->
                 Triple(adv, located, d) to (t to boat)
             },
-        ) { (p, snap, s), r, b, (boats, lots), (rest, shown) ->
+        ) { (p, snap, s), r, b, (boats, lots, counts), (rest, shown) ->
             val (t, boat) = shown
             val (adv, located, d) = rest
             val inputs =
@@ -383,6 +390,7 @@ class AppViewModel(
                     picked = boat.first,
                     held = heldBoats(r.reminders, boat.second),
                     parking = lots,
+                    busy = counts,
                     ends = boat.third,
                 )
             mainUiState(inputs, b)
@@ -504,19 +512,8 @@ class AppViewModel(
             launch { advisories.pollWhileVisible(p) }
             // Likely boats: only while a timetable is on screen, and never beside demo data.
             if (g.offersLikelyBoats && p.kind == ProfileKind.Live) launch { g.boats.askWhile(timetableShown) }
-            // Parking: the same request whether or not the rider drives, and only where the manifest lists it.
-            if (g.offersParking && p.kind == ProfileKind.Live) {
-                launch {
-                    g.parking.askWhile(
-                        combine(timetableShown, p.timetable.snapshot) { on, t ->
-                            t.manifest
-                                ?.links
-                                ?.parking
-                                .takeIf { on }
-                        },
-                    )
-                }
-            }
+            launch { g.askForParking(p, timetableShown) }
+            launch { g.askForPassengerCounts(p, timetableShown) }
             VisibleRefresh(
                 source = p.timetable,
                 needsSync = { p.kind == ProfileKind.Live && isStale(p.timetable.snapshot.value, p) },

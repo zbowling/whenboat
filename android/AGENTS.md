@@ -146,6 +146,7 @@ Demo extras (debug only): `whenboat.demo` true/false, `whenboat.fixedNow`
 (RFC 3339), `whenboat.startNow` (RFC 3339: the clock starts there and runs,
 to watch a departure), `whenboat.demo.cancel=T1720` (synthetic realtime cancellation),
 `--ez whenboat.demo.boats true` (a likely boat on each of the day's sailings),
+`--ez whenboat.demo.busy true` (invented past passenger counts),
 `whenboat.demo.location=37795500,-122418700,10` (the injected fix, `Demo
 location`; the switch and the grant still apply).
 Emulators: create your own AVD for a run and delete it afterwards; never
@@ -276,6 +277,9 @@ advisory banner").
 - The parking line (`ui/ParkingLine.kt`, `data/ParkingStore.kt`) shows only where
   the manifest lists `parking`, and never changes an answer, a row or a
   leave alert (`../docs/flows/parking.md`).
+- How full a boat usually is (`ui/BusySection.kt`, `ui/BusyPeople.kt`,
+  `data/BusyStore.kt`) shows only where the manifest lists `busy`, on the main
+  screen and the full timetable alone (`../docs/flows/how-full.md`).
 - "Boat horn set for …" only after AlarmManager accepted an exact alarm on an
   enabled horn channel; otherwise show the real state. Every "Reminder set"
   (remind action, rows, timetable rows, sheet, tile) goes through

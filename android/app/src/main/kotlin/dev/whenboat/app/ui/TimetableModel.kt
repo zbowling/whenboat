@@ -1,6 +1,7 @@
 package dev.whenboat.app.ui
 
 import dev.whenboat.core.engine.BoatLabel
+import dev.whenboat.core.engine.BusyRow
 import dev.whenboat.core.engine.ConnectionKind
 import dev.whenboat.core.engine.ConnectionRow
 import dev.whenboat.core.engine.ENGLISH
@@ -14,6 +15,7 @@ import dev.whenboat.core.engine.RowStatus
 import dev.whenboat.core.engine.TableCells
 import dev.whenboat.core.engine.absoluteDate
 import dev.whenboat.core.engine.addDays
+import dev.whenboat.core.engine.busyNote
 import dev.whenboat.core.engine.clockTime
 import dev.whenboat.core.engine.computeAnswer
 import dev.whenboat.core.engine.connections
@@ -27,6 +29,7 @@ import dev.whenboat.core.engine.fullTime
 import dev.whenboat.core.engine.localDate
 import dev.whenboat.core.engine.nextMidnight
 import dev.whenboat.core.engine.parseInstant
+import dev.whenboat.core.engine.sentences
 import dev.whenboat.core.engine.tr
 import dev.whenboat.core.model.DateStatus
 import dev.whenboat.core.model.DepartureBoard
@@ -89,6 +92,8 @@ data class TimetableRowUi(
     val gate: String? = null,
     /** How full the lot usually is when a rider who drives gets there for it; its words are part of [spoken]. */
     val parking: ParkingRow? = null,
+    /** How full the boat usually is; its words are part of [spoken]. */
+    val busy: BusyRow? = null,
     /** `Lot usually full from 8:10 AM`, over the first boat it is full for. */
     val lotFull: String? = null,
 )
@@ -105,6 +110,10 @@ data class TimetableSection(
     val allDeparted: Boolean = false,
     /** A row's usual level is invented: mark the section Demo. */
     val demoParking: Boolean = false,
+    /** `How full: from past Wednesdays, not live`, where a row has a level. */
+    val howFull: String? = null,
+    /** Those counts are invented: mark the line Demo. */
+    val demoBusy: Boolean = false,
 )
 
 data class TimetableUiState(
@@ -231,7 +240,8 @@ private fun row(
             boat?.spoken,
             parking?.label,
         ).joinToString(", ")
-    val spoken = rowSpoken(said, link?.spoken, reminderAt?.let { spokenReminder(it, delivery, inputs.words) })
+    val busy = inputs.busy(e.sailing, board.from.id, board.to.id)?.row
+    val spoken = rowSpoken(said, link?.spoken, reminderAt?.let { spokenReminder(it, delivery, inputs.words) }, busy, inputs.lang)
     return TimetableRowUi(
         sailingId = e.sailing.id,
         date = date,
@@ -250,6 +260,7 @@ private fun row(
         boat = boat,
         gate = gate,
         parking = parking,
+        busy = busy,
         lotFull = listed.lotFull,
     )
 }
@@ -289,6 +300,7 @@ private fun departedRowUi(
             row.arrivalSpoken.takeIf { inputs.arrivals },
             boat?.spoken,
         ).joinToString(", ")
+    val busy = inputs.busy(sailing, board.from.id, board.to.id)?.row
     return TimetableRowUi(
         sailingId = row.sailingId,
         date = date,
@@ -297,12 +309,13 @@ private fun departedRowUi(
         middle = row.text,
         state = RowState.PastLeaveTime,
         reminderAt = null,
-        spoken = rowSpoken(said, link?.spoken, null),
+        spoken = rowSpoken(said, link?.spoken, null, busy, inputs.lang),
         connection = link?.label,
         connectionPlaces = link.places(inputs),
         arrival = row.arrival.takeIf { inputs.arrivals },
         cells = inputs.cells(row, sailing, board.timeZone),
         boat = boat,
+        busy = busy,
     )
 }
 
@@ -337,14 +350,19 @@ private fun boatYoureOn(
  * The row's one TalkBack line. A connection is heard after the time and status
  * and before the reminder (connections.md, Screen readers): `7:42 AM ferry,
  * leave by 7:32 AM. For the 8:00 AM ferry to San Francisco … Reminder set for
- * 7:32 AM.` Without one the row reads as it always has.
+ * 7:32 AM.` How full the boat usually is comes before both, as a sentence of its
+ * own (`Usually busier`). With none of them the row is one phrase.
  */
-private fun rowSpoken(
+internal fun rowSpoken(
     said: String,
     connection: String?,
     reminder: String?,
+    busy: BusyRow?,
+    lang: String,
 ): String =
-    if (connection == null) {
+    if (busy != null) {
+        sentences(lang, listOfNotNull(said, busy.spoken, connection, reminder?.replaceFirstChar { it.uppercase() }))
+    } else if (connection == null) {
         listOfNotNull(said, reminder).joinToString(", ")
     } else {
         listOfNotNull(said, connection, reminder?.replaceFirstChar { it.uppercase() }).joinToString(". ", postfix = ".")
@@ -467,6 +485,8 @@ private fun section(
         allDeparted =
             evaluated.isNotEmpty() && rows.isEmpty(),
         demoParking = lot?.demo == true,
+        howFull = busyNote(date, inputs.lang).takeIf { rows.any { it.busy != null } },
+        demoBusy = inputs.busy?.synthetic == true,
     )
 }
 

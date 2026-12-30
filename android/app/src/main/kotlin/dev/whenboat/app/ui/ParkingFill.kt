@@ -1,5 +1,5 @@
 // How full a lot is, drawn (docs/design/components.md "Parking"): the bar and
-// the hour chart. Always beside the engine's words, so both are hidden from
+// the hour chart. The gradient's color is the boats' too (BusyPeople.kt). Always beside the engine's words, so both are hidden from
 // TalkBack or heard as those words.
 package dev.whenboat.app.ui
 
@@ -51,7 +51,7 @@ private const val PERCENT = 100f
 internal val FULL_COLOR = STOPS.last().second
 
 /** The gradient's color at [percent]. */
-private fun fillColor(percent: Int): Color {
+internal fun fillColor(percent: Int): Color {
     val at = percent / PERCENT
     val i = STOPS.indexOfLast { it.first <= at }.coerceAtMost(STOPS.size - 2)
     val (from, a) = STOPS[i]
