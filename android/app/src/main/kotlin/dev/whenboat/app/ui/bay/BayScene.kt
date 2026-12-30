@@ -180,6 +180,10 @@ internal class BayScene(
     ) {
         this.pack = pack
         camera = camera.copy(land = ground)
+        // A place gone to before there was any height.
+        if (!atHome) camera = camera.copy(target = camera.standing(camera.target)).risen()
+        val onGround = { c: BayCamera -> c.copy(target = camera.standing(c.target)) }
+        move = move?.let { it.copy(from = onGround(it.from), to = onGround(it.to)) }
         settle()
         berths = emptyMap()
         // Ways worked out without the docks would turn a boat around at its berth.
@@ -499,7 +503,7 @@ internal class BayScene(
             )
         camera =
             if (m.free) {
-                camera.copy(target = target)
+                camera.copy(target = target).risen()
             } else {
                 camera
                     .copy(
@@ -516,7 +520,7 @@ internal class BayScene(
         follow()
         val m = move ?: return
         if (m.free) {
-            camera = camera.copy(target = m.to.target)
+            camera = camera.copy(target = m.to.target).risen()
             move = null
         } else {
             land(m.to)

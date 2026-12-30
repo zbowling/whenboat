@@ -228,7 +228,8 @@ internal data class BayCamera(
     private fun settled(): BayCamera {
         val far = land?.takeIf { abs(groundUnder(target) - target.y) > 1e-9 }?.hit(eye, back * -1.0) ?: return risen()
         val zoom = (top / (HALF * max(far, 1e-9))).coerceIn(MIN_ZOOM, MAX_ZOOM)
-        return copy(zoom = zoom).lookAt(eye - back * far).risen()
+        // Where the zoom ends, the target isn't quite on the ground: the camera would move under the finger.
+        return copy(zoom = zoom).lookAt(eye - back * (top / (HALF * zoom))).risen()
     }
 
     /** Keeps the camera over the ground: it goes up, and looks down at the same place. */
