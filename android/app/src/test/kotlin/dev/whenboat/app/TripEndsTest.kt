@@ -228,11 +228,11 @@ class TripEndsTest {
     @Test
     fun aTimeBelongsToOneTripUntilItPasses() {
         val ends = TripEnds(time = ArriveTime(now.plusSeconds(3600), now, sf, alameda))
-        assertNotNull(ends.time(sf, alameda, now))
-        assertNull(ends.time(alameda, sf, now))
-        assertNull(ends.time(sf, alameda, now.plusSeconds(3600)))
-        assertEquals(ends, ends.only(sf, alameda))
-        assertNull(ends.only(alameda, sf).time)
+        assertNotNull(ends.time(alameda, now))
+        assertNull(ends.time(sf, now))
+        assertNull(ends.time(alameda, now.plusSeconds(3600)))
+        assertEquals(ends, ends.only(alameda))
+        assertNull(ends.only(sf).time)
     }
 
     @Test
@@ -451,10 +451,10 @@ class TripEndsTest {
     fun aTimeThatCannotBeMetSaysSoAndTheSoonest() {
         val s = EndsDemo.state(EndsDemo.inputs(EndsDemo.by("17:30")))
         val problem = assertNotNull(s.ends?.arrive?.problem)
-        assertEquals("It's too late to be there by 5:30", problem.title.text)
+        assertEquals("It's too late to be there by 5:30 PM", problem.title.text)
         assertNotNull(problem.soonest)
         assertTrue(problem.title.spoken in s.panelSpoken)
-        assertEquals("Can't make 5:30", problem.row.text)
+        assertEquals("Can't make 5:30 PM", problem.row.text)
     }
 
     @Test

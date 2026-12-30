@@ -664,6 +664,7 @@
     "ends.usePin": "Use this pin",
     "ends.remove": "Remove {place}",
     "ends.useTime": "Use {time}",
+    "ends.useTimeDay": "Use {time} {day}",
     "ends.earlier": "15 minutes earlier",
     "ends.later": "15 minutes later",
     "ends.column": "You're there",

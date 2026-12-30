@@ -21,8 +21,9 @@ A time with no date is the next time the clock reads it: `8:00` set at 9 PM is
 tomorrow's. When the clocks go back, `1:30` has two instants, and the first one
 still ahead counts. − and + move the clock's reading, so from `1:45` that night
 + goes to `2:00`, and a time the spring change skips is stepped over. The label
-names the day when it isn't today (`Arrive by 8:00
-tomorrow`). The setting ends when its time comes, and the answer goes back to
+names the day when it isn't today (`Arrive by 8:00 AM
+tomorrow`), and the sheet always does. On a 12-hour clock the time the rider set
+always shows AM or PM. The setting ends when its time comes, and the answer goes back to
 the next boat.
 
 A new setting starts at the first full hour, at least an hour away, that a
@@ -103,10 +104,14 @@ arrival, where only a fresh one does.
 After `left`, the rider may be on that boat, so a second line says
 `If you're on it, you're there about 8:52`.
 
+In the sheet, a button offers another time: the soonest arrival, or with no boat
+left to take, the time a new setting would start at. It offers none for a day
+without a timetable.
+
 The answer panel says why. The row where the time was set has the soonest arrival,
-under `Can't make 9:00` (`Can't make 8:00 tomorrow`) after `tooLate` and
+under `Can't make 9:00 AM` (`Can't make 8:00 AM tomorrow`) after `tooLate` and
 `noBoat`. After the others a boat may still do it, so the row keeps
-`Arrive by 9:00`.
+`Arrive by 9:00 AM`.
 
 ## Minutes for a place
 

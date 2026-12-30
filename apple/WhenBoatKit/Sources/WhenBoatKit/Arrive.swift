@@ -175,21 +175,27 @@ private struct ArriveWords {
             spoken: L10n.said(lang, words({ WBTime.full($0, zone, style, lang: lang) }, true)))
     }
 
-    /// `key` with the time, or `keyDay` with its day too when it isn't today: `Arrive by 9:00`, `Can't make 8:00 tomorrow`.
-    func label(_ key: String, _ at: Date, now: Date) -> Said {
+    /// `key` with the time, or `keyDay` with its day too when it isn't today: `Arrive by 9:00 PM`, `Can't make 8:00 AM
+    /// tomorrow`; with `always`, `Arrive by 9:00 PM today` too. A time the rider sets always has its day period: 11:59
+    /// may be either.
+    func label(_ key: String, _ at: Date, now: Date, always: Bool = false) -> Said {
         let today = WBTime.localDate(now, zone), date = WBTime.localDate(at, zone)
-        func words(_ time: String) -> String {
-            date == today
-                ? L10n.tr(lang, key, ["time": time])
-                : L10n.tr(lang, "\(key)Day", ["time": time, "day": WBTime.dayLabel(date, today: today, lang: lang)])
-        }
-        return Said(text: words(WBTime.clock(at, zone, style)), spoken: words(WBTime.full(at, zone, style, lang: lang)))
+        if date == today, !always { return own(key, at) }
+        let day = WBTime.dayLabel(date, today: today, lang: lang)
+        let text = L10n.tr(lang, "\(key)Day", ["time": WBTime.full(at, zone, style, lang: lang), "day": day])
+        return Said(text: text, spoken: text)
+    }
+
+    /// A line with the time the rider set.
+    func own(_ key: String, _ at: Date) -> Said {
+        let text = L10n.tr(lang, key, ["time": WBTime.full(at, zone, style, lang: lang)])
+        return Said(text: text, spoken: text)
     }
 
     /// Why the time can't be met, the boat that would have, and the soonest there is.
     func problem(_ reason: Arrive.Reason, gone: Candidate?, soonest: Candidate?, at: Date, now: Date) -> Arrive.Problem {
         Arrive.Problem(
-            title: line("arrive.\(reason.rawValue)", at), aboard: gone.map { line("arrive.aboard", $0.there) },
+            title: own("arrive.\(reason.rawValue)", at), aboard: gone.map { line("arrive.aboard", $0.there) },
             soonest: soonest.map { about("arrive.soonest", $0) },
             row: label(reason == .tooLate || reason == .noBoat ? "arrive.cant" : "arrive.by", at, now: now))
     }
@@ -238,10 +244,15 @@ private struct ArriveWords {
 }
 
 public extension Engine {
-    /// `Arrive by 9:00`, `Arrive by 8:00 tomorrow`.
+    /// `Arrive by 9:00 PM`, `Arrive by 8:00 AM tomorrow`; with `always`, `Arrive by 9:00 PM today` too.
     /// Flow: docs/flows/arrive-by.md#set-the-time
-    static func arriveByLabel(_ at: Date, now: Date, zone: String, style: ClockStyle, lang: String = "en") -> Said {
-        ArriveWords(zone: zone, style: style, lang: lang).label("arrive.by", at, now: now)
+    static func arriveByLabel(_ at: Date, now: Date, zone: String, style: ClockStyle, lang: String = "en", always: Bool = false) -> Said {
+        ArriveWords(zone: zone, style: style, lang: lang).label("arrive.by", at, now: now, always: always)
+    }
+
+    /// `Use 7:57 PM`, `Use 8:00 AM tomorrow`: the button for `useInstead`.
+    static func useLabel(_ at: Date, now: Date, zone: String, style: ClockStyle, lang: String = "en") -> Said {
+        ArriveWords(zone: zone, style: style, lang: lang).label("ends.useTime", at, now: now)
     }
 
     /// The time a new setting starts at: the first full hour at least an hour
@@ -251,14 +262,40 @@ public extension Engine {
     static func firstTime(
         board: DepartureBoard, now: Date, plan: Plan, afterMinutes: Int, here: Here? = nil, deviceTimeZone: String
     ) -> Date {
+        timeABoatMakes(board: board, now: now, plan: plan, afterMinutes: afterMinutes, here: here, deviceTimeZone: deviceTimeZone)
+            ?? hourAhead(now, 0)
+    }
+
+    /// The full hour at least an hour away, and `more` after it.
+    private static func hourAhead(_ now: Date, _ more: Int) -> Date {
         let hour = (Double(WBTime.millis(now)) / 3_600_000).rounded(.up) + 1
-        let hours = (0..<24).map { Date(timeIntervalSince1970: (hour + Double($0)) * 3600) }
-        return hours.first { at in
+        return Date(timeIntervalSince1970: (hour + Double(more)) * 3600)
+    }
+
+    private static func timeABoatMakes(  // swiftlint:disable:this function_parameter_count
+        board: DepartureBoard, now: Date, plan: Plan, afterMinutes: Int, here: Here?, deviceTimeZone: String
+    ) -> Date? {
+        (0..<24).lazy.map { hourAhead(now, $0) }.first { at in
             arriving(
                 board: board, now: now, plan: plan, arriveBy: ArriveBy(at: at, setAt: now, afterMinutes: afterMinutes), here: here,
                 deviceTimeZone: deviceTimeZone, style: .h12
             ).arrive?.reason == nil
-        } ?? hours[0]
+        }
+    }
+
+    /// The time offered when the rider's can't be met: the soonest arrival, or
+    /// with no boat left to take the time a new setting would start at. Nil when
+    /// it can be met, when no other can either, and when its day has no timetable.
+    /// Flow: docs/flows/arrive-by.md#say-when-it-cant-be-done
+    static func useInstead(
+        board: DepartureBoard, now: Date, plan: Plan, arriveBy: ArriveBy, here: Here? = nil, deviceTimeZone: String
+    ) -> Date? {
+        let found = arriving(
+            board: board, now: now, plan: plan, arriveBy: arriveBy, here: here, deviceTimeZone: deviceTimeZone, style: .h12)
+        guard let arrive = found.arrive, let reason = arrive.reason, reason != .noTimetable else { return nil }
+        if arrive.problem?.soonest != nil { return arrive.thereAt }
+        return timeABoatMakes(
+            board: board, now: now, plan: plan, afterMinutes: arriveBy.afterMinutes, here: here, deviceTimeZone: deviceTimeZone)
     }
 
     /// The next time the terminal's clock reads `hour:minute`, after `now`:

@@ -664,6 +664,7 @@
     "ends.usePin": "使用這個標記",
     "ends.remove": "移除{place}",
     "ends.useTime": "改為 {time}",
+    "ends.useTimeDay": "改為{day}{time}",
     "ends.earlier": "提早 15 分鐘",
     "ends.later": "延後 15 分鐘",
     "ends.column": "抵達",

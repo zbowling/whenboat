@@ -664,6 +664,7 @@
     "ends.usePin": "Gamitin ang pin na ito",
     "ends.remove": "Alisin ang {place}",
     "ends.useTime": "Gamitin ang {time}",
+    "ends.useTimeDay": "Gamitin ang {time} {day}",
     "ends.earlier": "15 minuto na mas maaga",
     "ends.later": "15 minuto na mas huli",
     "ends.column": "Naroon ka",

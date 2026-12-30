@@ -36,7 +36,7 @@ export interface PlaceEnd {
 export type FromChoice = "none" | PlaceEnd;
 export type ToChoice = PlaceEnd | { minutes: number } | "usual" | "terminal";
 
-/** The time belongs to one trip. */
+/** The time belongs to where the rider goes: `from`, where they left from when they set it, may change. */
 export interface TripTime {
   at: number;
   setAt: number;
@@ -301,11 +301,14 @@ export function followingEnds(ends: Ends, now: (id: string) => string): Ends {
   };
 }
 
-/** A time belongs to one trip: the rider picking another ends it. */
-export const onlyFor = (ends: Ends, route: { from: string; to: string }): Ends =>
-  ends.arriveBy === null || (ends.arriveBy.from === route.from && ends.arriveBy.to === route.to)
-    ? ends
-    : { ...ends, arriveBy: null };
+interface Pair {
+  from: string;
+  to: string;
+}
+
+/** A time belongs to where the rider goes: picking another destination, or swapping, ends it. */
+export const onlyFor = (ends: Ends, route: Pair): Ends =>
+  ends.arriveBy === null || ends.arriveBy.to === route.to ? ends : { ...ends, arriveBy: null };
 
 // ---------- what is in use ----------
 
@@ -436,14 +439,9 @@ export function openQuestions(route: { from: string; to: string }, from: FromEnd
   return [...ask(from.kind === "place" ? from.place : null, route.from, "to"), ...ask(to.place, route.to, "after")];
 }
 
-/** The time as the engine takes it, or null: none set, another trip's, already past, or no minutes yet. */
-export function arriveByFor(
-  ends: Ends,
-  route: { from: string; to: string },
-  afterMinutes: number | null,
-  now: number,
-): ArriveBy | null {
+/** The time as the engine takes it, or null: none set, another destination's, already past, or no minutes yet. */
+export function arriveByFor(ends: Ends, route: Pair, afterMinutes: number | null, now: number): ArriveBy | null {
   const t = ends.arriveBy;
-  if (t?.from !== route.from || t.to !== route.to || t.at <= now || afterMinutes === null) return null;
+  if (t?.to !== route.to || t.at <= now || afterMinutes === null) return null;
   return { at: t.at, setAt: t.setAt, afterMinutes };
 }

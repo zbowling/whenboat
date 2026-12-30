@@ -170,9 +170,9 @@ import Testing
     @Test func aTimeBelongsToOneTripUntilItPasses() {
         var ends = TripEnds()
         ends.time = ArriveTime(at: Self.now.addingTimeInterval(3600), setAt: Self.now, from: Self.sf, to: Self.alameda)
-        #expect(ends.time(from: Self.sf, to: Self.alameda, now: Self.now) != nil)
-        #expect(ends.time(from: Self.alameda, to: Self.sf, now: Self.now) == nil)
-        #expect(ends.time(from: Self.sf, to: Self.alameda, now: Self.now.addingTimeInterval(3600)) == nil)
+        #expect(ends.time(to: Self.alameda, now: Self.now) != nil)
+        #expect(ends.time(to: Self.sf, now: Self.now) == nil)
+        #expect(ends.time(to: Self.alameda, now: Self.now.addingTimeInterval(3600)) == nil)
     }
 
     @Test func stepsWrapToTheNextTimeTheClockReadsIt() throws {

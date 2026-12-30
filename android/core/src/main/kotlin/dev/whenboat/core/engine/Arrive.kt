@@ -182,18 +182,32 @@ private fun diffOf(
 }
 
 /**
- * `Arrive by 9:00`, `Arrive by 8:00 tomorrow`.
+ * `Arrive by 9:00 PM`, `Arrive by 8:00 AM tomorrow`; with [always], `Arrive by 9:00 PM today` too.
  * Flow: docs/flows/arrive-by.md#set-the-time
  */
+@Suppress("LongParameterList") // The time, how it reads, and whether today is named.
 fun arriveByLabel(
     at: Instant,
     now: Instant,
     timeZone: String,
     clock: ClockFormat,
     lang: String = ENGLISH,
-): Spoken = timeLabel("arrive.by", at, now, timeZone, clock, lang)
+    always: Boolean = false,
+): Spoken = timeLabel("arrive.by", at, now, timeZone, clock, lang, always)
 
-/** [key] with the time, or `keyDay` with its day too when it isn't today. */
+/** `Use 7:57 PM`, `Use 8:00 AM tomorrow`: the button for [useInstead]. */
+fun useLabel(
+    at: Instant,
+    now: Instant,
+    timeZone: String,
+    clock: ClockFormat,
+    lang: String = ENGLISH,
+): Spoken = timeLabel("ends.useTime", at, now, timeZone, clock, lang)
+
+/**
+ * [key] with the time, or `keyDay` with its day too when it isn't today. A
+ * time the rider sets always has its day period: 11:59 may be either.
+ */
 @Suppress("LongParameterList") // arriveByLabel's inputs, and the words.
 private fun timeLabel(
     key: String,
@@ -202,17 +216,18 @@ private fun timeLabel(
     timeZone: String,
     clock: ClockFormat,
     lang: String,
+    always: Boolean = false,
 ): Spoken {
     val today = localDate(now, timeZone)
     val date = localDate(at, timeZone)
-
-    fun words(time: String) =
-        if (date == today) {
+    val time = fullTime(at, timeZone, clock, lang)
+    val text =
+        if (date == today && !always) {
             tr(lang, key, "time" to time)
         } else {
             tr(lang, "${key}Day", "time" to time, "day" to dayLabel(date, today, lang))
         }
-    return Spoken(words(clockTime(at, timeZone, clock)), words(fullTime(at, timeZone, clock, lang)))
+    return Spoken(text, text)
 }
 
 /**
@@ -301,7 +316,13 @@ private class ArriveWords(
         at: Instant,
     ) = both { t, _ -> tr(lang, key, "time" to t(at)) }
 
-    /** `Arrive by 9:00`, `Can't make 8:00 tomorrow`. */
+    /** A line with the time the rider set, which always has its day period. */
+    fun own(
+        key: String,
+        at: Instant,
+    ) = tr(lang, key, "time" to fullTime(at, tz, clock, lang)).let { Spoken(it, it) }
+
+    /** `Arrive by 9:00 PM`, `Can't make 8:00 AM tomorrow`. */
     fun label(
         key: String,
         at: Instant,
@@ -444,7 +465,7 @@ private fun problemOf(
     at: Instant,
     now: Instant,
 ) = ArriveProblem(
-    title = words.line("arrive.${reason.key}", at),
+    title = words.own("arrive.${reason.key}", at),
     aboard = gone?.let { words.line("arrive.aboard", it.there) },
     soonest = soonest?.let { words.about("arrive.soonest", it) },
     row = words.label(if (reason == ArriveReason.TooLate || reason == ArriveReason.NoBoat) "arrive.cant" else "arrive.by", at, now),
@@ -467,13 +488,49 @@ fun firstTime(
     afterMinutes: Int,
     deviceTimeZone: String,
     here: Here? = null,
-): Instant {
-    val hour = ceilDiv(now.toEpochMilli(), SECONDS_PER_HOUR * MILLIS_PER_SECOND) + 1
-    val hours = (0 until HOURS_AHEAD).map { Instant.ofEpochSecond((hour + it) * SECONDS_PER_HOUR) }
-    return hours.firstOrNull { at ->
+): Instant = timeABoatMakes(board, now, plan, afterMinutes, deviceTimeZone, here) ?: hourAhead(now, 0)
+
+/** The full hour at least an hour away, and [more] after it. */
+private fun hourAhead(
+    now: Instant,
+    more: Long,
+): Instant = Instant.ofEpochSecond((ceilDiv(now.toEpochMilli(), SECONDS_PER_HOUR * MILLIS_PER_SECOND) + 1 + more) * SECONDS_PER_HOUR)
+
+@Suppress("LongParameterList") // firstTime's inputs.
+private fun timeABoatMakes(
+    board: DepartureBoard,
+    now: Instant,
+    plan: Plan,
+    afterMinutes: Int,
+    deviceTimeZone: String,
+    here: Here?,
+): Instant? =
+    (0 until HOURS_AHEAD).map { hourAhead(now, it) }.firstOrNull { at ->
         val arriveBy = ArriveBy(at, now, afterMinutes)
         computeArriving(board, now, plan, arriveBy, deviceTimeZone, ClockFormat.H12, here = here).arrive?.reason == null
-    } ?: hours.first()
+    }
+
+/**
+ * The time offered when the rider's can't be met: the soonest arrival, or
+ * with no boat left to take the time a new setting would start at. Null when
+ * it can be met, when no other can either, and when its day has no timetable.
+ * Flow: docs/flows/arrive-by.md#say-when-it-cant-be-done
+ */
+@Suppress("LongParameterList") // computeAnswer's inputs, and the time.
+fun useInstead(
+    board: DepartureBoard,
+    now: Instant,
+    plan: Plan,
+    arriveBy: ArriveBy,
+    deviceTimeZone: String,
+    here: Here? = null,
+): Instant? {
+    val arrive = computeArriving(board, now, plan, arriveBy, deviceTimeZone, ClockFormat.H12, here = here).arrive
+    return when {
+        arrive?.reason == null || arrive.reason == ArriveReason.NoTimetable -> null
+        arrive.problem?.soonest != null -> arrive.thereAt
+        else -> timeABoatMakes(board, now, plan, arriveBy.afterMinutes, deviceTimeZone, here)
+    }
 }
 
 /** Every sailing, in board order, with the leave-by the answer uses: at the gate, today's are the departures themselves. */

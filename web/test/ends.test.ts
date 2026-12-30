@@ -187,15 +187,17 @@ describe("a step of the time", () => {
 
 describe("the time", () => {
   const ends = { ...noEnds(), arriveBy: { at: 1000, setAt: 10, from: "a", to: "b" } };
-  it("counts for its own trip, until it comes, once the minutes are known", () => {
+  it("counts for its destination, from any terminal, until it comes, once the minutes are known", () => {
     expect(arriveByFor(ends, { from: "a", to: "b" }, 5, 999)).toEqual({ at: 1000, setAt: 10, afterMinutes: 5 });
     expect(arriveByFor(ends, { from: "a", to: "b" }, 5, 1000)).toBeNull();
+    expect(arriveByFor(ends, { from: "c", to: "b" }, 5, 1)).not.toBeNull();
     expect(arriveByFor(ends, { from: "b", to: "a" }, 5, 1)).toBeNull();
     expect(arriveByFor(ends, { from: "a", to: "b" }, null, 1)).toBeNull();
   });
-  it("ends when the rider picks another trip", () => {
+  it("ends when the rider goes somewhere else, not when they leave from another terminal", () => {
     expect(onlyFor(ends, { from: "b", to: "a" }).arriveBy).toBeNull();
     expect(onlyFor(ends, { from: "a", to: "b" })).toBe(ends);
+    expect(onlyFor(ends, { from: "c", to: "b" })).toBe(ends);
   });
 });
 

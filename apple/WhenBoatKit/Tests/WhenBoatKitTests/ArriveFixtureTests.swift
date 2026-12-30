@@ -160,6 +160,32 @@ struct ArriveFixtureTests {
         }
     }
 
+    @Test("The sheet's line names the day")
+    func dayLine() throws {
+        for c in Self.group("dayLine") {
+            let said = Engine.arriveByLabel(
+                try #require(Fixtures.date(c["at"])), now: try #require(Fixtures.date(c["now"])), zone: "America/Los_Angeles", style: .h12,
+                lang: c["lang"] as? String ?? "en", always: true)
+            let want = c["expect"] as! String
+            #expect(said == Said(text: want, spoken: want), "\(c["id"] as! String)")
+        }
+    }
+
+    @Test("The time offered instead")
+    func instead() throws {
+        for c in Self.group("instead") {
+            let sc = Fixtures.json("scenarios/\(c["scenario"] as! String).json")
+            let board = Self.board(c, sc)
+            let now = try #require(Fixtures.date(c["now"]))
+            let by = ArriveBy(at: try #require(Fixtures.date(c["at"])), setAt: now, afterMinutes: c["afterMinutes"] as! Int)
+            let at = Engine.useInstead(
+                board: board, now: now, plan: Self.plan(c, sc), arriveBy: by, deviceTimeZone: sc["deviceTimeZone"] as! String)
+            #expect(at == Fixtures.date(c["expect"]), "\(c["id"] as! String)")
+            let label = at.map { Engine.useLabel($0, now: now, zone: board.timeZone, style: .h12).text }
+            #expect(label == c["label"] as? String, "\(c["id"] as! String)")
+        }
+    }
+
     @Test("The time a new setting starts at")
     func firstTime() throws {
         for c in Self.group("firstTime") {

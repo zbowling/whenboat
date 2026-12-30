@@ -289,6 +289,12 @@
   margin-top: 10px;
 }
 
+.ends-day {
+  margin-top: 8px;
+  text-align: center;
+  color: var(--ink2);
+}
+
 .ends-time input {
   min-width: 0;
   min-height: 52px;

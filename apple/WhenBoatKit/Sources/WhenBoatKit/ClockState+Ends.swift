@@ -196,6 +196,11 @@ extension ClockState {
         return (s, found.arrive)
     }
 
+    /// The time to offer when one can't be met.
+    public func instead(of arriveBy: ArriveBy, now: Date, deviceTimeZone: String = TimeZone.current.identifier) -> Date? {
+        Engine.useInstead(board: board, now: now, plan: plan, arriveBy: arriveBy, here: here, deviceTimeZone: deviceTimeZone)
+    }
+
     /// The time a sheet starts at before one is set.
     public func firstTime(afterMinutes: Int, now: Date, deviceTimeZone: String = TimeZone.current.identifier) -> Date {
         Engine.firstTime(board: board, now: now, plan: plan, afterMinutes: afterMinutes, here: here, deviceTimeZone: deviceTimeZone)

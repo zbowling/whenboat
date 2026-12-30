@@ -28,14 +28,14 @@ const setFrom = (page: Page) => page.getByRole("button", { name: "Set where you'
 const setBy = (page: Page) => page.getByRole("button", { name: "Set arrive by time" });
 const rows = (page: Page) => page.locator("#rows tr[data-sailing-row]");
 
-async function open(page: Page, ends: object = {}, prefs: object = {}) {
+async function open(page: Page, ends: object = {}, prefs: object = {}, o: { at?: string; path?: string } = {}) {
   await stubGeolocation(page, { state: "prompt" });
   await serveTravelTable(page);
   await seedStorage(page, {
     ...tripStorage({ route: ROUTE }),
     "wb:prefs": { schema: 9, bufferMinutes: 5, ends, ...prefs },
   });
-  return openBoard(page, { path: LINK });
+  return openBoard(page, { path: LINK, ...o });
 }
 
 test("nothing set: the ferry alone, with two blue lines and no dots", async ({ page }) => {
@@ -177,6 +177,7 @@ test("a time picks the latest boat that gets there", async ({ page }) => {
   await setBy(page).click();
   // The next full hour an hour or more away.
   await expect(by(page).locator("#ends-time")).toHaveValue("18:00");
+  await expect(by(page).locator("#ends-day > [aria-hidden]")).toHaveText("Arrive by 6:00 PM today");
   await expect(by(page).locator("#ends-result-title > [aria-hidden]")).toHaveText("5:20 ferry · arrives 5:45");
   await expect(by(page).locator("#ends-result-sub > [aria-hidden]")).toHaveText("There about 5:55 · 5 min early");
   await by(page).getByRole("button", { name: "15 minutes later" }).click();
@@ -184,7 +185,7 @@ test("a time picks the latest boat that gets there", async ({ page }) => {
   await by(page).locator("#ends-time").blur();
   await expect(by(page).locator("#ends-result-sub > [aria-hidden]")).toHaveText("There about 6:40 · 20 min early");
   await by(page).getByRole("button", { name: "Done" }).click();
-  await expect(page.locator("#by-end-title")).toHaveText("Arrive by 7:00");
+  await expect(page.locator("#by-end-title")).toHaveText("Arrive by 7:00 PM");
   await expect(page.locator("#by-end-sub")).toHaveText("10 min after the ferry");
   await expect(detail(page)).toContainText("6:05 ferry");
   await expect(page.locator("#there > [aria-hidden]")).toHaveText("There about 6:40 · 20 min early");
@@ -214,8 +215,8 @@ test("a time no boat meets says so, and offers the soonest", async ({ page }) =>
     to: { "alameda-seaplane": { minutes: 10 } },
     arriveBy: { at: at("17:30"), setAt: at("16:40"), ...ROUTE },
   });
-  await expect(page.locator("#cant-title > [aria-hidden]")).toHaveText(/by 5:30$/);
-  await expect(page.locator("#by-end-title")).toHaveText("Can't make 5:30");
+  await expect(page.locator("#cant-title > [aria-hidden]")).toHaveText(/by 5:30 PM$/);
+  await expect(page.locator("#by-end-title")).toHaveText("Can't make 5:30 PM");
   await expect(page.locator("#by-end-why > [aria-hidden]")).toHaveText("Soonest is about 5:55, 25 min late");
   await expect(page.locator("#by-end-sub")).toHaveText("10 min after the ferry");
   await expect(page.locator("#by-end-open")).toHaveAccessibleName(
@@ -223,11 +224,11 @@ test("a time no boat meets says so, and offers the soonest", async ({ page }) =>
   );
   await expect(headline(page)).toHaveText("Departs in 32 min");
   await page.locator("#by-end-open").click();
-  await by(page).getByRole("button", { name: "Use 5:55" }).click();
+  await by(page).getByRole("button", { name: "Use 5:55 PM" }).click();
   await expect(page.locator("#cant")).toBeHidden();
   await expect(by(page).locator("#ends-result-sub > [aria-hidden]")).toHaveText("There about 5:55 · just on time");
   await by(page).getByRole("button", { name: "Done" }).click();
-  await expect(page.locator("#by-end-title")).toHaveText("Arrive by 5:55");
+  await expect(page.locator("#by-end-title")).toHaveText("Arrive by 5:55 PM");
   await expect(page.locator("#by-end-why")).toBeHidden();
 });
 
@@ -244,7 +245,52 @@ test("the time it starts with is one a boat makes, until the rider sets their ow
   await by(page).getByRole("button", { name: "60 min", exact: true }).click();
   await by(page).getByRole("button", { name: "90 min", exact: true }).click();
   await expect(time).toHaveValue("19:00");
-  await expect(by(page).getByRole("button", { name: "Use 7:15" })).toBeVisible();
+  await expect(by(page).getByRole("button", { name: "Use 7:15 PM" })).toBeVisible();
+});
+
+test("the evening before: tonight's time says so and offers tomorrow's", async ({ page }) => {
+  const OUT = { from: "alameda-seaplane", to: "sf-ferry-building" };
+  const on9th = (time: string) => `2026-12-09T${time}:00-08:00`;
+  await open(
+    page,
+    { arriveBy: { at: Date.parse(on9th("23:59")), setAt: Date.parse(on9th("22:10")), ...OUT } },
+    {},
+    { at: on9th("22:12"), path: `/?from=${OUT.from}&to=${OUT.to}` },
+  );
+  await expect(page.locator("#by-end-title")).toHaveText("Can't make 11:59 PM");
+  await expect(page.locator("#by-end-why")).toBeHidden();
+  await page.locator("#by-end-open").click();
+  await expect(by(page).locator("#ends-day > [aria-hidden]")).toHaveText("Arrive by 11:59 PM today");
+  await by(page).getByRole("button", { name: "Use 8:00 AM tomorrow" }).click();
+  await expect(page.locator("#by-end-title")).toHaveText("Arrive by 8:00 AM tomorrow");
+  await expect(page.locator("#cant")).toBeHidden();
+  // With no time set, the sheet starts there.
+  await by(page).getByRole("button", { name: "Done" }).click();
+  await page.getByRole("button", { name: "Clear arrive by time" }).click();
+  await setBy(page).click();
+  await expect(by(page).locator("#ends-day > [aria-hidden]")).toHaveText("Arrive by 8:00 AM tomorrow");
+});
+
+test("leaving from another terminal keeps the time and the place after the ferry", async ({ page }) => {
+  const TO = "sf-ferry-building";
+  await open(
+    page,
+    {
+      to: { [TO]: { minutes: 10 } },
+      arriveBy: { at: at("19:00"), setAt: at("16:40"), from: "oakland", to: TO },
+    },
+    {},
+    { path: `/?from=oakland&to=${TO}` },
+  );
+  await expect(page.locator("#by-end-title")).toHaveText("Arrive by 7:00 PM");
+  // The boats from there today have all left: the same time, worked out again.
+  await page.locator("#from").selectOption("alameda-seaplane");
+  await expect(page.locator("#from-name")).toHaveText("Alameda Seaplane");
+  await expect(page.locator("#to-name")).toHaveText("San Francisco");
+  await expect(page.locator("#by-end-title")).toHaveText("Can't make 7:00 PM");
+  await expect(page.locator("#by-end-sub")).toHaveText("10 min after the ferry");
+  await page.locator("#from").selectOption("oakland");
+  await expect(page.locator("#by-end-title")).toHaveText("Arrive by 7:00 PM");
 });
 
 test("swapping the direction clears the time, also once it is swapped back", async ({ page }) => {
@@ -363,7 +409,7 @@ test("the sheet's answer is heard in full", async ({ page }) => {
   await open(page, { arriveBy: { at: at("17:30"), setAt: at("16:40"), ...ROUTE } });
   await page.locator("#by-end-open").click();
   await expect(by(page).locator("#ends-result-title .vh")).toHaveText(/by 5:30 PM/);
-  await expect(by(page).locator("#ends-result-title > [aria-hidden]")).toHaveText(/by 5:30$/);
+  await expect(by(page).locator("#ends-result-title > [aria-hidden]")).toHaveText(/by 5:30 PM$/);
 });
 
 /** The pin's map without tiles, once `ready`. */

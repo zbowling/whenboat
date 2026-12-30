@@ -372,7 +372,7 @@ internal fun endsAnswer(
     val to = route.to.id
     val usual = inputs.learnedMinutes(to)
     val toEnd = set.toEnd(set.ends.goingTo(to, usual), to, inputs.settings.pace, usual)
-    val time = set.ends.time(route.from.id, to, now)
+    val time = set.ends.time(to, now)
     val after = toEnd.minutes
     val tapped = inputs.panelBoat(route)
 
