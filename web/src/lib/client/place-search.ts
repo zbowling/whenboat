@@ -112,7 +112,7 @@ export function createPlaceSearch(o: {
       ...places.map((p, i) => {
         const sub = [p.kind === "near" ? t("ends.nearest") : "", p.detail].filter(Boolean).join(" · ");
         const el = h(
-          "li",
+          "div",
           { role: "option", id: `pin-found-${i}`, "aria-selected": "false" },
           h("span", { class: "place-name" }, p.name),
           sub ? h("span", { class: "place-sub" }, sub) : null,

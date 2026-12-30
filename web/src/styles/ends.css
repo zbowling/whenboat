@@ -490,30 +490,27 @@
 }
 
 /* The credit under it always shows. */
-.pin-found ul {
-  margin: 0;
-  padding: 0;
+.pin-found [role="listbox"] {
   overflow-y: auto;
   overscroll-behavior: contain;
-  list-style: none;
 }
 
-.pin-found li {
+.pin-found [role="option"] {
   min-height: 48px;
   padding: 8px 16px;
   cursor: pointer;
 }
 
-.pin-found li + li {
+.pin-found [role="option"] + [role="option"] {
   border-top: 1px solid var(--rule);
 }
 
-.pin-found li:hover,
-.pin-found li[aria-selected="true"] {
+.pin-found [role="option"]:hover,
+.pin-found [aria-selected="true"] {
   background: var(--panel);
 }
 
-.pin-found li[aria-selected="true"] {
+.pin-found [aria-selected="true"] {
   outline: 2px solid var(--blue);
   outline-offset: -2px;
 }
