@@ -67,6 +67,8 @@ constexpr uint8_t GROUND = 2, RING = 3, BOATS = 4;
 constexpr int WATER = 6;
 /// The sky that surfaces mirror: a cube's side in texels, and its levels, each blurred more.
 constexpr int SKY = 32, SKY_LEVELS = 6;
+/// How far contact shading reaches, as a share of how far away the camera looks.
+constexpr float CONTACT = 0.04f;
 constexpr float PI = float(M_PI);
 
 float3 f3(simd_float3 v) { return { v.x, v.y, v.z }; }
@@ -171,7 +173,6 @@ struct Model {
 };
 /// A model on the map: a layer of the land, or a boat.
 struct Copy {
-    std::vector<Box> boxes;
     std::vector<Entity> entities, lights;
     std::vector<MaterialInstance*> lamps;
     bool shown = true;
@@ -191,8 +192,6 @@ struct Copy {
     Texture* _mirror;
     IndirectLight* _ambient;
     BayFrame _lit;
-    /// The way the land's boxes lean.
-    float3 _leaning;
     std::vector<Model> _models;
     /// The land's layers by model, and as many copies of each boat as were ever needed at once.
     std::map<int, Copy> _layers;
@@ -376,7 +375,6 @@ struct Copy {
         _scene->addEntity(e);
         copy.entities.push_back(e);
         _drawn.push_back(e);
-        copy.boxes.push_back(p.box);
     }
     if (!model.lampCount) return copy;
     // Each lamp, and its reflection in the water.
@@ -500,62 +498,27 @@ struct Copy {
     return out;
 }
 
-/// The map's view. Shadows cover the ball around the box that things are culled with, so that box holds only the
-/// water in view, and grows in steps: the shadows' texels stay where they are on the ground as the map moves.
-- (void)frame:(const BayFrame &)f away:(double)away near:(double)near far:(double)far {
-    const double4 e = double4 { f.edges.x, f.edges.y, f.edges.z, f.edges.w } * SCALE;
-    const double x = (e.x + e.y) / 2, y = (e.z + e.w) / 2, wide = (e.y - e.x) / 2, tall = (e.w - e.z) / 2;
-    // Straight down the water has no depth, and the engine stops the app over a box with none.
-    const double slope = f.up.y / f.back.y, deep = std::max(std::min(tall * slope, 1.5 * SCALE), tall / 100);
-    const double reach = std::sqrt(wide * wide + tall * tall + deep * deep);
-    const double grown = std::exp2(std::ceil(std::log2(reach) * 2) / 2) / reach;
-    const double middle = away * SCALE + y * slope;
-    _camera->setCustomProjection(mat4::ortho(e.x, e.y, e.z, e.w, near, far),
-        mat4::ortho(x - wide * grown, x + wide * grown, y - tall * grown, y + tall * grown, middle - deep * grown, middle + deep * grown),
-        middle - deep * grown, middle + deep * grown);
-    [self lean:f3(f.back)];
-}
-
-/// Stretches each tile's box to the water behind it, as seen from the eye: a hill or a tower counts as in view when that water is.
-- (void)lean:(float3)back {
-    if (all(equal(back, _leaning))) return;
-    _leaning = back;
-    auto& all = _engine->getRenderableManager();
-    for (const auto& [model, copy] : _layers) {
-        for (size_t i = 0; i < copy.boxes.size(); i++) {
-            float3 low = copy.boxes[i].getMin(), high = copy.boxes[i].getMax();
-            const float3 behind = back * (-std::max(0.0f, high.y) / back.y);
-            low = min(low, low + float3 { behind.x, 0, behind.z });
-            high = max(high, high + float3 { behind.x, 0, behind.z });
-            low.y = std::min(low.y, 0.0f);
-            all.setAxisAlignedBoundingBox(all.getInstance(copy.entities[i]), Box().set(low, high));
-        }
-    }
-}
-
 /// Points the camera, and hands the light to the engine and the materials.
 - (void)aim:(const BayFrame &)f width:(double)width height:(double)height {
     [self sky:f];
     _view->setViewport({ 0, 0, uint32_t(width), uint32_t(height) });
-    const bool deep = f.distance > 0;
-    const float away = deep ? f.distance : 3;
-    const float3 eye = f3(f.target) + f3(f.back) * away;
+    const float3 eye = f3(f.eye);
     _camera->setModelMatrix(mat4f { float4 { f3(f.right), 0 }, float4 { f3(f.up), 0 }, float4 { f3(f.back), 0 }, float4 { eye * SCALE, 1 } });
-    const float near = (deep ? away / 40 : 1) * SCALE, far = (deep ? 4 : 2 * away) * SCALE;
-    const simd_float4 e = f.edges * (deep ? near : SCALE);
-    if (deep) _camera->setProjection(Camera::Projection::PERSPECTIVE, e.x, e.y, e.z, e.w, near, far);
-    else [self frame:f away:away near:near far:far];
+    const float near = f.near * SCALE;
+    const simd_float4 e = f.edges * near;
+    _camera->setProjection(Camera::Projection::PERSPECTIVE, e.x, e.y, e.z, e.w, near, f.far * SCALE);
 
     auto& lights = _engine->getLightManager();
     const auto sun = lights.getInstance(_sun);
-    // A close picture's shadows reach five times as far as its boat: the smaller, the sharper.
     LightManager::ShadowOptions shadow = lights.getShadowOptions(sun);
-    shadow.shadowFar = deep ? 5 * away * SCALE : 0;
-    shadow.stable = !deep;
+    shadow.shadowFar = f.shade * SCALE;
+    // The map's shadows keep their texels in place on the ground as the camera moves.
+    shadow.stable = !f.still;
     lights.setShadowOptions(sun, shadow);
-    // Contact shading reaches as far as the map needs: up close that is the whole boat, and it stripes the walls.
+    // Contact shading reaches less far close in, where it would stripe the walls. A still boat has none.
     View::AmbientOcclusionOptions contact = _view->getAmbientOcclusionOptions();
-    contact.enabled = !deep;
+    contact.enabled = !f.still;
+    contact.radius = std::min(1.2f, f.away * SCALE * CONTACT);
     _view->setAmbientOcclusionOptions(contact);
     const float power = std::max({ f.key.x, f.key.y, f.key.z, 1e-4f });
     lights.setDirection(sun, -f3(f.toward));
@@ -577,13 +540,13 @@ struct Copy {
     _land->setParameter("ripple", f.ripple);
     _land->setParameter("scene", f.scene);
 
-    // A pixel's size, or its size a metre from the camera.
+    // A pixel's size a metre from the camera.
     const float metres = (f.edges.w - f.edges.z) / float(height);
     const auto lamps = [&](const Copy& copy) {
         for (MaterialInstance* m : copy.lamps) {
             m->setParameter("right", f3(f.right));
             m->setParameter("up", f3(f.up));
-            m->setParameter("eye", deep ? float4 { eye, 1 } : float4 { f3(f.back), 0 });
+            m->setParameter("eye", float4 { eye, 1 });
             m->setParameter("lamps", f.lamps);
             m->setParameter("ripple", f.ripple);
             m->setParameter("metresPerPixel", metres);

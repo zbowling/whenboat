@@ -302,7 +302,7 @@ class BayStage internal constructor(
     }
 
     internal fun loaded(read: BayModels) {
-        change { use(read.pack) }
+        change { use(read.pack, read.ground) }
         models = read
         if (live) opened = true
     }
@@ -473,7 +473,8 @@ private suspend fun AwaitPointerEventScope.hands(
             val by = held[0].positionChange()
             travelled += by
             if (travelled.getDistance() > slop) tap = false
-            if (!tap) stage.change { drag((by.x / density).toDouble(), (by.y / density).toDouble()) }
+            val at = held[0].position / density
+            if (!tap) stage.change { drag((by.x / density).toDouble(), (by.y / density).toDouble(), at.x.toDouble(), at.y.toDouble()) }
         }
         event.changes.forEach { it.consume() }
     } while (event.changes.any { it.pressed })
@@ -566,16 +567,15 @@ private fun Names(
         val keep =
             listOfNotNull(
                 // The rider's dot.
-                stage.scene.me
-                    ?.let { c.project(it) }
+                stage.scene.rider
                     ?.let { BayRect(it.x - 11, it.y - 11, 22.0, 22.0) },
                 BayRect(left, 0.0, w.value.toDouble(), h.value.toDouble()),
                 BayRect(c.width - 68, c.height - cover.value - 151, 68.0, 105.0),
             )
         val labels = stage.scene.labels(events, keep) { (measurer.measure(it, style).size.width / this.density).toDouble() }
         for ((a, b) in labels.mapNotNull { it.line }) drawLine(if (dark()) Pale else Navy, a.px(this), b.px(this), 1.dp.toPx())
-        stage.scene.me?.takeIf { it.onTable }?.let { me ->
-            val at = c.project(me).px(this)
+        stage.scene.rider?.let { rider ->
+            val at = rider.px(this)
             drawCircle(You.copy(alpha = 0.2f), 18.dp.toPx(), at)
             drawCircle(Color.White, 9.dp.toPx(), at)
             drawCircle(You, 6.5.dp.toPx(), at)

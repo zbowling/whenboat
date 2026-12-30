@@ -122,7 +122,7 @@ extension BayScene {
         let selected = boats.first { $0.id == picked }
         let circles = instances().map { i -> (x: Double, y: Double, radius: Double) in
             let p = camera.project(i.position)
-            return (p.x, p.y, max(10, i.scale * (i.model == BayPack.ring ? 0.028 : 0.5) * camera.scale))
+            return (p.x, p.y, max(10, i.scale * (i.model == BayPack.ring ? 0.028 : 0.5) * camera.scale(at: i.position)))
         }
         var avoid =
             controls + circles.map { BayRect(x: $0.x - $0.radius, y: $0.y - $0.radius, width: 2 * $0.radius, height: 2 * $0.radius) }
@@ -217,7 +217,7 @@ extension BayScene {
     private func boatLabel(_ boat: Vessel, _ avoid: [BayRect], _ measure: (String) -> Double) -> BayLabel? {
         guard let ring = instances().first(where: { $0.model == "selection" }) else { return nil }
         let p = camera.project(ring.position)
-        let r = ring.scale * 0.028 * camera.scale
+        let r = ring.scale * 0.028 * camera.scale(at: ring.position)
         let width = measure(boat.name) + 18
         let spots = [
             (p.x - width / 2, p.y - r - 30), (p.x + r + 6, p.y - 11), (p.x - width / 2, p.y + r + 6), (p.x - r - width - 6, p.y - 11),

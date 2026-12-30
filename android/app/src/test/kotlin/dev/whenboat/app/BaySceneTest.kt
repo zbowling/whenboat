@@ -18,7 +18,6 @@ import dev.whenboat.app.ui.bay.BayScene
 import dev.whenboat.app.ui.bay.ScreenPoint
 import dev.whenboat.app.ui.bay.callouts
 import dev.whenboat.app.ui.bay.labels
-import dev.whenboat.app.ui.bay.waterDepth
 import dev.whenboat.core.engine.LiveOpening
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -32,7 +31,6 @@ import kotlin.math.PI
 import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.min
-import kotlin.math.tan
 
 /** The tabletop Bay's rules, with the numbers `BayTests` (Apple) also checks. */
 class BaySceneTest {
@@ -100,7 +98,7 @@ class BaySceneTest {
         near(120.0, 200.0, c.project(held))
         val moved = c.zoomBy(1.5, 120.0, 200.0).turnBy(0.3, 120.0, 200.0)
         near(120.0, 200.0, moved.project(held))
-        near(135.0, 175.0, moved.pan(15.0, -25.0).project(held))
+        near(135.0, 175.0, moved.pan(15.0, -25.0, 135.0, 175.0).project(held))
     }
 
     private val docks =
@@ -209,14 +207,6 @@ class BaySceneTest {
         val south = view.pan(-100_000.0, -100_000.0).target
         assertEquals(BayPoint(0.56, 0.0, 0.895), south)
         assertFalse(south.onTable)
-    }
-
-    @Test
-    fun theWaterHasDepthStraightDown() {
-        val depth = { by: Double -> view.tiltBy(by).let { waterDepth(200.0, it.up.y / it.back.y, 1500.0) } }
-        assertEquals(2.0, depth(-9.0), 0.0)
-        assertEquals(200 * tan(view.tilt), depth(0.0), 1e-9)
-        assertEquals(1500.0, depth(9.0), 0.0)
     }
 
     @Test
@@ -340,7 +330,7 @@ class BaySceneTest {
         // With no course and no berth near, east; spinning the map never turns a boat.
         assertEquals(-PI / 2, i[1].turn, 1e-9)
         s.camera = s.camera.copy(turn = s.camera.turn + 1)
-        assertEquals(i, s.instances())
+        assertEquals(i.map { it.turn }, s.instances().map { it.turn })
     }
 
     @Test
@@ -392,7 +382,7 @@ class BaySceneTest {
         val s = scene(boat("Argo"), boat("Karl", lat = 37.89008), boat("Vela", lat = 37.7))
         val least = 12 / s.camera.scale
         assertEquals(least, s.instances()[0].scale, 1e-9)
-        assertEquals(18 / s.camera.scale, s.instances()[2].scale, 1e-9)
+        assertEquals(18.0, s.drawn(s.boats[2]).second, 1e-9)
         s.pick("Argo")
         val i = s.instances()
         assertEquals(listOf("selection", "hydrus", "karl", "pyxis"), i.map { it.model })
@@ -414,9 +404,10 @@ class BaySceneTest {
             assertTrue("$zoom", s.instances()[0].scale < channel)
         }
         assertEquals(41 * 1.35 / 36_000, s.instances()[0].scale, 1e-9)
+        s.camera = s.camera.lookAt(BayPoint.at(37.79306, -122.27809))
         for (zoom in listOf(1.0, 4.0, 8.0, 12.0)) {
             s.camera = s.camera.copy(zoom = zoom)
-            assertEquals("$zoom", 18.0, s.instances()[0].scale * s.camera.scale, 1e-9)
+            assertEquals("$zoom", 18.0, s.drawn(s.boats[0]).second, 1e-9)
         }
     }
 

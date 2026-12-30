@@ -195,8 +195,9 @@ extension BayCanvas.Coordinator: UIGestureRecognizerDelegate {
 
     @objc private func pan(_ g: UIPanGestureRecognizer) {
         let d = g.translation(in: g.view)
+        let p = g.location(in: g.view)
         g.setTranslation(.zero, in: g.view)
-        hand { $0.drag(dx: d.x, dy: d.y) }
+        hand { $0.drag(dx: d.x, dy: d.y, x: p.x, y: p.y) }
     }
 
     @objc private func tilt(_ g: UIPanGestureRecognizer) {
@@ -325,7 +326,7 @@ extension BayCanvas.Coordinator {
 
     fileprivate func scroll(_ event: NSEvent, in p: CGPoint) {
         if event.hasPreciseScrollingDeltas {
-            hand { $0.drag(dx: event.scrollingDeltaX, dy: event.scrollingDeltaY) }
+            hand { $0.drag(dx: event.scrollingDeltaX, dy: event.scrollingDeltaY, x: p.x, y: p.y) }
         } else {
             hand { $0.zoom(by: pow(1.15, event.scrollingDeltaY), x: p.x, y: p.y) }
         }
@@ -334,7 +335,8 @@ extension BayCanvas.Coordinator {
     @objc private func pan(_ g: NSPanGestureRecognizer) {
         if NSEvent.modifierFlags.contains(.shift) { return orbit(g) }
         let d = moved(g)
-        hand { $0.drag(dx: d.x, dy: d.y) }
+        let p = g.location(in: g.view)
+        hand { $0.drag(dx: d.x, dy: d.y, x: p.x, y: p.y) }
     }
 
     @objc private func orbit(_ g: NSPanGestureRecognizer) {

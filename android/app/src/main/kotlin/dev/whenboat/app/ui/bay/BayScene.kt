@@ -174,8 +174,12 @@ internal class BayScene(
     }
 
     /** The models have loaded: the boats lie at their docks, at once. */
-    fun use(pack: BayPack) {
+    fun use(
+        pack: BayPack,
+        ground: BayGround? = null,
+    ) {
         this.pack = pack
+        camera = camera.copy(land = ground)
         settle()
         berths = emptyMap()
         // Ways worked out without the docks would turn a boat around at its berth.
@@ -329,8 +333,8 @@ internal class BayScene(
     /** Where a boat is on the screen, and how long it is there, in dp. */
     fun drawn(boat: Vessel): Pair<ScreenPoint, Double> {
         val fix = fix(boat)
-        val size = length(boat, fix.symbol)
-        return camera.project(place(fix, size)) to size * camera.scale
+        val size = length(boat, fix)
+        return camera.project(place(fix, size)) to size * camera.scaleAt(BayPoint.at(fix.lat, fix.lon))
     }
 
     /** The opening view again: the whole bay, or the estuary. */
@@ -363,6 +367,9 @@ internal class BayScene(
         atHome = true
     }
 
+    /** Where the rider's dot goes on the screen: on the ground. */
+    val rider get() = me?.takeIf { it.onTable }?.let { camera.project(camera.standing(it)) }
+
     /** Drops the rider's place: location went off, or the tab [closed], and then the next [open] may move the map. */
     fun leave(closed: Boolean) {
         me = null
@@ -378,7 +385,7 @@ internal class BayScene(
         time: Double?,
     ) {
         opens = false
-        val to = heading.lookAt(place)
+        val to = heading.lookAt(camera.standing(place))
         forget()
         go(to.copy(zoom = to.zoom.coerceIn(16.0, 40.0)), time)
     }
@@ -399,10 +406,12 @@ internal class BayScene(
         if (!m.free) move = Move(camera, camera.copy(target = m.to.target), now, free = true).takeIf { following }
     }
 
-    /** One finger: moves the table, or turns and tilts it around the boat the view is kept on. */
+    /** One finger, now at (x, y): moves the table, or turns and tilts it around the boat the view is kept on. */
     fun drag(
         dx: Double,
         dy: Double,
+        x: Double = camera.centerX,
+        y: Double = camera.centerY,
     ) {
         grab()
         if (following && pinned) {
@@ -410,19 +419,25 @@ internal class BayScene(
             tiltBy(-dy * ORBIT_STEP)
         } else {
             letGo()
-            camera = camera.pan(dx, dy)
+            camera = camera.pan(dx, dy, x, y)
         }
     }
 
     /** Zooms at a point, whose fingers have [moved]: around the boat instead while the camera is on one. */
     fun zoomBy(
         factor: Double,
-        x: Double = camera.centerX,
-        y: Double = camera.centerY,
+        x: Double,
+        y: Double,
         moved: ScreenPoint = ScreenPoint(0.0, 0.0),
     ) {
         grab()
-        camera = if (following) camera.zoomBy(factor) else camera.pan(moved.x, moved.y).zoomBy(factor, x, y)
+        camera = if (following) camera.zoomBy(factor) else camera.pan(moved.x, moved.y, x, y).zoomBy(factor, x, y)
+    }
+
+    /** Zooms at the middle. */
+    fun zoomBy(factor: Double) {
+        grab()
+        camera = camera.zoomBy(factor)
     }
 
     /** Turns the table around a point, or around the boat the camera is on. */
@@ -432,7 +447,7 @@ internal class BayScene(
         y: Double,
     ) {
         grab()
-        camera = if (following) camera.turnBy(angle, camera.centerX, camera.centerY) else camera.turnBy(angle, x, y)
+        camera = if (following) camera.turnBy(angle) else camera.turnBy(angle, x, y)
     }
 
     fun tiltBy(angle: Double) {
@@ -453,7 +468,10 @@ internal class BayScene(
         val boat = boats.firstOrNull { following && it.id == subject } ?: return
         val here = fix(boat).let { BayPoint.at(it.lat, it.lon) }
         val m = move
-        if (m == null) camera = camera.lookAt(here) else move = m.copy(to = m.to.lookAt(here))
+        when {
+            m != null -> move = m.copy(to = m.to.lookAt(here))
+            camera.target != here -> camera = camera.lookAt(here).risen()
+        }
     }
 
     /** Takes the camera along its move. */
@@ -476,19 +494,20 @@ internal class BayScene(
         val target =
             BayPoint(
                 m.from.target.x + (m.to.target.x - m.from.target.x) * done,
-                0.0,
+                m.from.target.y + (m.to.target.y - m.from.target.y) * done,
                 m.from.target.z + (m.to.target.z - m.from.target.z) * done,
             )
         camera =
             if (m.free) {
                 camera.copy(target = target)
             } else {
-                camera.copy(
-                    target = target,
-                    zoom = zoom,
-                    turn = m.from.turn + (m.to.turn - m.from.turn).IEEErem(2 * PI) * t,
-                    tilt = m.from.tilt + (m.to.tilt - m.from.tilt) * t,
-                )
+                camera
+                    .copy(
+                        target = target,
+                        zoom = zoom,
+                        turn = m.from.turn + (m.to.turn - m.from.turn).IEEErem(2 * PI) * t,
+                        tilt = m.from.tilt + (m.to.tilt - m.from.tilt) * t,
+                    ).risen()
             }
     }
 
@@ -519,7 +538,7 @@ internal class BayScene(
 
     /** Takes a view, keeping the viewport, which may have changed on the way there. */
     private fun land(to: BayCamera) {
-        camera = camera.copy(target = to.target, zoom = to.zoom, turn = to.turn, tilt = to.tilt)
+        camera = camera.copy(target = to.target, zoom = to.zoom, turn = to.turn, tilt = to.tilt).risen()
         move = null
     }
 
@@ -552,16 +571,17 @@ internal class BayScene(
 
     /**
      * How long a boat is drawn, in metres: its own length, or in open water long enough to see. Close
-     * neighbors shrink towards their own reports. Beside a float ([symbol] 0) a boat is always its real
+     * neighbors shrink towards their own reports. Beside a float (`symbol` 0) a boat is always its real
      * size, so it never reaches into a dock, the shore or the next boat.
      */
     private fun length(
         boat: Vessel,
-        symbol: Double,
+        fix: Fix,
     ): Double {
         val real = hull(boat).length / 1000
-        val seen = maxOf(real, CROWDED_LENGTH / camera.scale, min(SYMBOL_LENGTH / camera.scale, spacing(boat)))
-        return real + (seen - real) * symbol
+        val scale = camera.scaleAt(BayPoint.at(fix.lat, fix.lon))
+        val seen = maxOf(real, CROWDED_LENGTH / scale, min(SYMBOL_LENGTH / scale, spacing(boat)))
+        return real + (seen - real) * fix.symbol
     }
 
     private fun hull(boat: Vessel) = pack?.hull(boat.name) ?: BayBerths.USUAL
@@ -592,24 +612,23 @@ internal class BayScene(
         fix: Fix,
         size: Double,
     ): Instance {
-        val back = camera.back
-        val up = RING_HEIGHT / back.y
-        val at = BayPoint.at(fix.lat, fix.lon, RING_HEIGHT)
+        val at = BayPoint.at(fix.lat, fix.lon)
+        val up = camera.eye - at
         return Instance(
             BayPack.RING,
-            at.copy(x = at.x + back.x * up, z = at.z + back.z * up),
-            max(size * 1.32, 30 / camera.scale) / 0.056,
+            at + up * (RING_HEIGHT / up.y),
+            max(size * 1.32, 30 / camera.scaleAt(at)) / 0.056,
             0.0,
         )
     }
 
     /** The ring around the picked boat, which goes under every boat, then the boats. */
     fun instances(): List<Instance> {
-        val ring = boats.firstOrNull { it.id == picked }?.let { fix(it).run { ring(this, length(it, symbol)) } }
+        val ring = boats.firstOrNull { it.id == picked }?.let { fix(it).run { ring(this, length(it, this)) } }
         return listOfNotNull(ring) +
             boats.map { boat ->
                 val fix = fix(boat)
-                val size = length(boat, fix.symbol)
+                val size = length(boat, fix)
                 Instance(pack?.model(boat.name) ?: BayPack.FALLBACK, place(fix, size), size, -fix.bearing * PI / 180)
             }
     }
@@ -646,10 +665,10 @@ internal class BayScene(
         boats
             .mapNotNull { boat ->
                 val fix = fix(boat)
-                val size = length(boat, fix.symbol)
+                val size = length(boat, fix)
                 val p = camera.project(place(fix, size))
                 val distance = hypot(p.x - x, p.y - y)
-                (boat.id to distance).takeIf { distance < max(22.0, size * camera.scale / 2) }
+                (boat.id to distance).takeIf { distance < max(22.0, size * camera.scaleAt(place(fix, size)) / 2) }
             }.minByOrNull { it.second }
             ?.first
 
