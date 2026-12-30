@@ -1231,7 +1231,9 @@ export function arriveFixtures({ at, MON, TUE, id }) {
           ],
         }),
         asks("not-near-departure", false, "The boat is hours away: the usual time answers.", { near: false }),
-        asks("no-band", false, "Out of the table's area, or the rider's own way: nothing to narrow.", { banded: false }),
+        asks("no-band", false, "Out of the table's area, or the rider's own way: nothing to narrow.", {
+          banded: false,
+        }),
         asks("rough", false, "Accurate to 51 m.", { fix: { accuracyMeters: 51 } }),
         asks("at-3-mps", true, "A walk or a jog.", { fix: { speedMps: 3 } }),
         asks("in-a-vehicle", false, "Somewhere else by the time an answer comes.", { fix: { speedMps: 3.1 } }),
