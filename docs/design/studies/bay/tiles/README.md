@@ -96,8 +96,10 @@ Level ground lies about 4 m over the water (`FLAT`), and a web test keeps the sh
 does it rise to the height `bay.glb` has.
 
 A county's scan comes in deliveries that meet along straight lines. `fetch.py` reads every delivery an area names, since a
-tile with one of the two loses half of the buildings on the line. Where they all have a hole, it takes the `older` scan. An area with no `scans` (Brooks Island, Red Rock) is bare ground from the elevation map. When
-more than a fifth of a building was not scanned, or most of its roof is missing, `buildings.py` draws its whole mapped outline with a flat roof.
+tile with one of the two loses half of the buildings on the line. Where they all have a hole, it takes the `older` scans,
+one after the other. A tile whose cached scan was read before an area got another one keeps the hole until its file is deleted.
+An area with no `scans` (Brooks Island, Red Rock) is bare ground from the elevation map. When more than a fifth of a
+building was not scanned, or most of its roof is missing, `buildings.py` draws its whole mapped outline with a flat roof.
 
 A building that went up after the scan gets the height people mapped for it, when there is one (`newer` in `build.py`).
 Without one, OpenStreetMap's own number for an outline tells its age: where the scan has bare ground and the number is from after the scan
@@ -110,7 +112,9 @@ Marina docks, the boats at them and the ship at Pier 35 (`SHIPS`) also stay as `
 Heights follow the rest of the map: buildings 1.25 times as tall as they are, hills 1.65 times. Ground
 under 8 m is level, but for banks and ramps less than 100 m wide, which lead up to the overpasses.
 Lagoons and ponds are holes down to the sea. Those on a hill, and the creeks that the tide reaches, are painted on the ground.
-A mapped lake whose photo shows mostly grass is left out (`full` in `build.py`), and tidal marshes are land.
+A mapped lake whose photo shows mostly grass is left out, and one that is part marsh keeps its open water (`full` in
+`build.py`). Tidal marshes are land. A lagoon mapped as mud that the tide covers is water if it is small.
+A dry dock is water, since its floor is far below the ground. A breakwater is at least 5 m wide and may stand alone.
 
 ## The Bay Bridge
 

@@ -15,6 +15,7 @@ COUNTIES = "san_francisco", "alameda", "contra_costa", "marin", "solano", "san_m
 KINDS = ("buildings", "building"), ("base", "water")
 WORKS = "industrial", "railway", "port"
 TRACKS = "subway", "funicular"
+MUD = "tidalflat", "mud"  # wetlands that the tide covers
 GREEN = "grass", "recreation_ground", "village_green", "meadow"
 
 
@@ -70,9 +71,9 @@ def ways(path):
 
 
 def marshes(path):
-    """Wetlands, but not mud the tide covers, and islets. Large ones are mapped as many ways."""
+    """Wetlands and islets. Large ones are mapped as many ways."""
     for q in osmium.FileProcessor(str(path)).with_areas(osmium.filter.KeyFilter("wetland", "place")).with_filter(osmium.filter.EntityFilter(osmium.osm.AREA)):
-        if q.tags.get("natural") == "wetland" and q.tags.get("wetland") not in ("tidalflat", "mud") or q.tags.get("place") == "islet":
+        if q.tags.get("natural") == "wetland" or q.tags.get("place") == "islet":
             for n, ring in enumerate(q.outer_rings()):
                 yield dict(type="area", id=f"{q.id}-{n}", tags=dict(q.tags), geometry=[dict(lat=p.lat, lon=p.lon) for p in ring])
 

@@ -67,20 +67,20 @@ VALLEJO = [(-122.3100, 38.1180), (-122.2989, 38.1174), (-122.2897, 38.1175), (-1
            (-122.2299, 38.0957), (-122.2301, 38.0931), (-122.2305, 38.0913), (-122.2323, 38.0873), (-122.2331, 38.0845),
            (-122.2334, 38.0816), (-122.2328, 38.0784), (-122.2317, 38.0760), (-122.2289, 38.0721), (-122.2269, 38.0692),
            (-122.2260, 38.0672), (-122.2252, 38.0612), (-122.2254, 38.0570), (-122.3100, 38.0570)]
-# Each area: the tiles from its south-west to its north-east corner, and the laser scans that cover it, with an
-# `older` one for their holes. `land` holds a place
-# on each piece of land to build, on the table, or it is the largest. `shore` is how many tiles inland it reaches, and
-# `highway` the one it ends at in the east or `within` its outline, so that no street of homes is cut in two.
+# Each area: the tiles from its south-west to its north-east corner, and the laser scans that cover it, with
+# `older` ones for their holes. `land` holds a place on each piece of land to build, on the table, or it is the largest.
+# `shore` is how many tiles inland it reaches, and `highway` the one it ends at in the east or `within` its outline, so
+# that no street of homes is cut in two.
 AREAS = {
     "sf": dict(box=(-18, -29, 0, -10), scans=["CA_SanFrancisco_1_B23"], within=INSIDE),
-    "al": dict(box=(1, -23, 17, -14), older="ARRA-CA_SanFranCoast_2010", scans=["CA_AlamedaCo_2_2021", "CA_AlamedaCo_3_2021"], land=[(.20, -.36), (.152, -.378)]),
+    "al": dict(box=(1, -23, 17, -14), older=["ARRA-CA_SanFranCoast_2010"], scans=["CA_AlamedaCo_2_2021", "CA_AlamedaCo_3_2021"], land=[(.20, -.36), (.152, -.378)]),
     "ti": dict(box=(-4, -14, 0, -8), scans=["CA_SanFrancisco_1_B23"], land=[(-.045, -.205)]),
-    "ok": dict(box=(0, -23, 19, -9), older="ARRA-CA_SanFranCoast_2010", scans=["CA_AlamedaCo_2_2021", "CA_AlamedaCo_3_2021"], land=[(.20, -.26), (.245, -.333), (.271, -.449), (.332, -.449), (.369, -.447)], shore=3),
-    "bf": dict(box=(8, -33, 23, -23), older="ARRA-CA_SanFranCoast_2010", scans=["CA_AlamedaCo_1_2021", "CA_AlamedaCo_2_2021", "CA_AlamedaCo_3_2021"], land=[(.30, -.52)],
+    "ok": dict(box=(0, -23, 19, -9), older=["ARRA-CA_SanFranCoast_2010"], scans=["CA_AlamedaCo_2_2021", "CA_AlamedaCo_3_2021"], land=[(.20, -.26), (.245, -.333), (.271, -.449), (.332, -.449), (.369, -.447)], shore=3),
+    "bf": dict(box=(8, -33, 23, -23), older=["ARRA-CA_SanFranCoast_2010"], scans=["CA_AlamedaCo_1_2021", "CA_AlamedaCo_2_2021", "CA_AlamedaCo_3_2021"], land=[(.30, -.52)],
                highway="I 880"),
-    "by": dict(box=(2, -9, 16, 1), older="ARRA-CA_SanFranCoast_2010", scans=["CA_AlamedaCo_2_2021", "CA_AlamedaCo_3_2021"], within=EAST,
+    "by": dict(box=(2, -9, 16, 1), older=["USGS_LPC_CA_NoCAL_Wildfires_B5b_2018", "ARRA-CA_SanFranCoast_2010"], scans=["CA_AlamedaCo_2_2021", "CA_AlamedaCo_3_2021"], within=EAST,
                land=[(.2, -.05), (.0674, .0184)]),
-    "ri": dict(box=(-9, 1, 13, 10), scans=["CA_AlamedaCo_3_2021", "USGS_LPC_CA_NoCAL_Wildfires_B5b_2018"], within=EAST),
+    "ri": dict(box=(-9, 1, 13, 10), older=["CA_NoCAL_Wildfires_TL_QL2_2018"], scans=["CA_AlamedaCo_3_2021", "USGS_LPC_CA_NoCAL_Wildfires_B5b_2018"], within=EAST),
     "mn": dict(box=(-21, -11, -8, 12), scans=["USGS_LPC_CA_NoCal_Wildfires_B5b_QL1_2018"], within=NORTH,
                land=[(-.392, .0), (-.29, -.03), (-.20, -.085), (-.3294, -.102), (-.3855, .179), (-.335, .163)]),
     # Alcatraz, Brooks Island, Red Rock, and the two Marin Islands off San Rafael.
