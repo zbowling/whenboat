@@ -661,11 +661,11 @@ boats today` after the last weekday boat, instead of a `Leave here in`
   both.
 - **Location copy**, deployed in `cc73ca4` with the privacy-policy change
   (your approval isn't recorded, [state.md](../state.md)). The home page's
-  words (`site/i18n/strings/en.ts`) say, in "Private by design", `Location stays on your device.` / `Location is
+  words (`site/i18n/strings/en.ts`) say, in "Private by design", `Your location is yours.` / `Location is
 optional. Turn it on and WhenBoat finds your closest terminal and works
 out when you need to leave, while it's open and during a trip you start
-with On my way. It keeps no coordinates and sends your location
-nowhere.`, with the third item `Your settings stay on your device.` /
+with On my way. It keeps no coordinates, and sends your location nowhere
+unless you turn on More exact times.`, with the third item `Your settings stay on your device.` /
   `Your terminals, pace, the trips it remembers and your alerts are never
 uploaded.` ([pitch.md](pitch.md#c-when-the-commute-model-ships) C5) and
   the open-source line `your trips never leave your phone`; and in the FAQ

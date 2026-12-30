@@ -5,11 +5,14 @@
 // terminal (`nearHold`) and whether the rider is at a gate. Pure and
 // immutable: every transition returns a new state. It lives only in
 // HereSession's memory: never in localStorage, sessionStorage, IndexedDB, a
-// cache, a cookie, the URL, the history, a log or a request, and its string
-// and JSON forms are redacted. What a look writes to the trip memory (a
+// cache, a cookie, the URL, the history or a log, and its string and JSON
+// forms are redacted. `question` gives the one point that may leave the
+// device, on the router's grid, and only the session asks it. What a look writes to the trip memory (a
 // terminal id and the estimate's minutes) is taken from `HereView.look`,
 // never from here directly.
 
+import { routerPointE6 } from "../engine/arrive";
+import { asksHere, exactBand, nearestAnswer, type PointE6 } from "../engine/exact";
 import { type YouLocation, youLocation } from "../engine/journey";
 import {
   atTerminal,
@@ -51,6 +54,7 @@ import {
   type TravelTable,
 } from "../engine/travel";
 import type { TripFix } from "../engine/trip";
+import type { KeptAnswer } from "./exact";
 import type { Access } from "./location";
 
 /**
@@ -116,6 +120,7 @@ const layer = (terminal: string, mode: TravelMode) => `${terminal}|${mode}`;
 const FIX_FRESH_MS = 120_000;
 
 type Demo = Here["demo"];
+const NO_ANSWERS: readonly KeptAnswer[] = [];
 const NO_DEMO: Demo = Object.freeze({ table: false, location: false });
 
 export const REDACTED = "Here(redacted)";
@@ -125,7 +130,20 @@ const places = (r: Nearest) => (r.terminal !== null || r.candidates.length > 0) 
 
 export class HereState {
   /** Nothing known: the switch was just turned on, the page just loaded, or the state was dropped. */
-  static readonly EMPTY = new HereState(null, false, null, new Map(), new Map(), null, null, null, null, null);
+  static readonly EMPTY = new HereState(
+    null,
+    false,
+    null,
+    new Map(),
+    new Map(),
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    NO_ANSWERS,
+  );
 
   /** The fix the bands come from, and how the demo marks them (a synthetic table, an injected fix). */
   readonly #latest: { fix: Fix; demo: Demo } | null;
@@ -144,6 +162,11 @@ export class HereState {
   /** The visit's way of getting to a terminal: an expired band keeps the hold's key. */
   readonly #modeOf: { terminal: string; setting: string; mode: TravelMode } | null;
 
+  /** The table the lookups came from: a kept answer narrows its bands. */
+  readonly #table: TravelTable | null;
+  /** The router's kept answers; none with `More exact times` off. */
+  readonly #answers: readonly KeptAnswer[];
+
   private constructor(
     latest: { fix: Fix; demo: Demo } | null,
     /** A fix is on its way (at most 15 s once the browser has the permission). */
@@ -157,7 +180,11 @@ export class HereState {
     at: string | null,
     modeOf: { terminal: string; setting: string; mode: TravelMode } | null,
     nearFix: { fix: Fix; now: number } | null,
+    table: TravelTable | null,
+    answers: readonly KeptAnswer[],
   ) {
+    this.#table = table;
+    this.#answers = answers;
     this.#latest = latest;
     this.#failure = failure;
     this.#lookups = lookups;
@@ -179,6 +206,8 @@ export class HereState {
     at?: string | null;
     modeOf?: { terminal: string; setting: string; mode: TravelMode } | null;
     nearFix?: { fix: Fix; now: number } | null;
+    table?: TravelTable | null;
+    answers?: readonly KeptAnswer[];
   }): HereState {
     return new HereState(
       c.latest === undefined ? this.#latest : c.latest,
@@ -191,7 +220,52 @@ export class HereState {
       c.at === undefined ? this.#at : c.at,
       c.modeOf === undefined ? this.#modeOf : c.modeOf,
       c.nearFix === undefined ? this.#nearFix : c.nearFix,
+      c.table === undefined ? this.#table : c.table,
+      c.answers ?? this.#answers,
     );
+  }
+
+  /** The router's kept answers changed. With none left, a hold one of them narrowed is released. */
+  withAnswers(answers: readonly KeptAnswer[]): HereState {
+    if (answers === this.#answers) return this;
+    const held = this.held;
+    const drop = answers.length === 0 && held?.source === "band" && held.band.exact === true;
+    return this.copy({ answers, ...(drop ? { held: null } : {}) });
+  }
+
+  /**
+   * What the router is asked about where the rider is, on its grid, or null:
+   * not now, or nothing it would change.
+   * Flow: docs/flows/time-to-terminal.md#ask-for-a-more-exact-time
+   */
+  question(route: HereRoute, now: number): { terminal: string; point: PointE6 } | null {
+    const fix = this.#latest?.fix;
+    if (!fix || fix.injected || !this.fresh(now) || this.#at === route.from) return null;
+    const asks = asksHere({
+      table: this.#table,
+      terminal: route.from,
+      fix,
+      near: route.near,
+      banded: this.usableBand(route, now) !== null,
+      answered: this.#answers.filter((a) => a.terminal === route.from).map((a) => a.point),
+    });
+    return asks ? { terminal: route.from, point: routerPointE6(fix.latE6, fix.lonE6) } : null;
+  }
+
+  /** `band` as the nearest kept answer narrows it, or null where none counts. */
+  #narrowed(terminal: string, mode: TravelMode, band: PaceBand): PaceBand | null {
+    const fix = this.#latest?.fix;
+    if (!fix || this.#answers.length === 0) return null;
+    const near = nearestAnswer(
+      this.#table,
+      terminal,
+      fix,
+      this.#answers.filter((a) => a.terminal === terminal),
+    );
+    if (!near) return null;
+    const { point, routes } = near.answer;
+    const narrowed = exactBand({ table: this.#table, terminal, mode, fix, point, routed: routes[mode], band });
+    return narrowed && { ...band, ...narrowed, exact: true };
   }
 
   /** A fix is on its way. */
@@ -263,13 +337,14 @@ export class HereState {
     const found = this.#lookups.get(layer(terminal, mode));
     const band = found?.lookup.band;
     if (!band || !found.detail || !bandUsable(band, mode, now)) return null;
-    return {
+    const usable: PaceBand = {
       loMinutes: band.loMinutes,
       hiMinutes: band.hiMinutes,
       reachMinutes: band.reachMinutes,
       observedAt: band.observedAt,
       ...found.detail,
     };
+    return this.#narrowed(terminal, mode, usable) ?? usable;
   }
 
   /** The way of getting to `route.from` this visit, and what to remember. */
@@ -328,7 +403,7 @@ export class HereState {
         }
       }
     }
-    const withLookups = lookups === this.#lookups ? this : this.copy({ lookups });
+    const withLookups = lookups === this.#lookups ? this : this.copy({ lookups, table });
     const { mode } = withLookups.#choose(route, now);
     if (mode === "none") return withLookups.held ? withLookups.copy({ held: null }) : withLookups;
     const modeOf =
@@ -547,8 +622,10 @@ export class HereState {
       demo: band.demo,
       ways,
     });
+    const usable = this.#band(route.from, mode, now);
     let here: Here;
-    if (found?.band && bandUsable(found.band, mode, now)) here = banded(found.band);
+    if (found?.band && usable)
+      here = banded({ ...found.band, loMinutes: usable.loMinutes, hiMinutes: usable.hiMinutes });
     else if (this.#failure) here = off(this.#failure);
     else if (found?.off) here = off(found.off);
     // Expired, and a new fix may be on its way: the engine ignores the band and keeps the hold.
@@ -558,7 +635,7 @@ export class HereState {
       here,
       mode,
       held,
-      hereBand: this.#band(route.from, mode, now),
+      hereBand: usable,
       beyondWalkDrive: null,
       atTerminal: at,
       atTerminalUntil,

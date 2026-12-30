@@ -20,7 +20,7 @@ public struct RoutedPaths: Codable, Hashable, Sendable {
 }
 
 /// How a routed path becomes minutes (travel-router.md "From an answer to minutes").
-private enum RoutedConstants {
+enum RoutedConstants {
     /// The point asked about is up to this far from the pin.
     static let roundingMeters = 40
     /// The same on a bike, wheeled.
@@ -80,13 +80,19 @@ extension Engine {
         return .minutes(max(1, Pace.pacedMinutes(PaceMinutes(hiMinutes: hi + added, floorMinutes: min(hi, lo) + added), pace: pace)))
     }
 
+    private static func onGrid(_ e6: Int) -> Int {
+        floorDiv(e6 + RoutedConstants.gridE6 / 2, RoutedConstants.gridE6) * RoutedConstants.gridE6
+    }
+
+    /// The grid point `routerPoint` names, in millionths.
+    static func routerPointE6(latE6: Int, lonE6: Int) -> PointE6 { PointE6(latE6: onGrid(latE6), lonE6: onGrid(lonE6)) }
+
     /// The point a question about a place carries: on the router's grid, so a
     /// finer position never leaves the device.
     /// Flow: docs/flows/arrive-by.md#ask-the-router
     static func routerPoint(latE6: Int, lonE6: Int) -> String {
         [latE6, lonE6].map { e6 in
-            let grid = RoutedConstants.gridE6
-            let e4 = floorDiv(e6 + grid / 2, grid) * (grid / 100)
+            let e4 = onGrid(e6) / 100
             let n = abs(e4), rest = String(n % 10_000)
             return "\(e4 < 0 ? "-" : "")\(n / 10_000).\(String(repeating: "0", count: 4 - rest.count))\(rest)"
         }.joined(separator: ",")

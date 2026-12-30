@@ -33,7 +33,8 @@
 }
 
 .notice,
-.parking {
+.parking,
+#exact-ask {
   order: 3;
 }
 
@@ -532,6 +533,10 @@
   padding: 14px 16px 6px;
   border: 1px solid var(--rule);
   border-radius: 14px;
+}
+
+#exact-ask {
+  margin-inline-start: 0;
 }
 
 .ask-h {

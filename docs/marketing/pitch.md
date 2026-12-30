@@ -378,10 +378,11 @@ Unchanged.
 > ## It doesn't need to know you.
 >
 > - **No account.** Nothing to sign up for.
-> - **Location stays on your device.** Location is optional. Turn it on and
+> - **Your location is yours.** Location is optional. Turn it on and
 >   WhenBoat finds your closest terminal and works out when you need to
 >   leave, while it's open and during a trip you start with On my way. It
->   keeps no coordinates and sends your location nowhere.
+>   keeps no coordinates, and sends your location nowhere unless you turn on
+>   More exact times.
 > - **Your settings stay on your device.** Your terminals, pace, the trips it
 >   remembers and your alerts are never uploaded.
 > - **No ads, no tracking, no third-party analytics.**

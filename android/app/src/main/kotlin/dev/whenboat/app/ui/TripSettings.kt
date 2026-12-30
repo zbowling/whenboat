@@ -410,6 +410,7 @@ internal fun TimingSection(
     onTrips: () -> Unit,
     resumed: Int,
     tripsOpener: FocusRequester = remember { FocusRequester() },
+    onExact: (Boolean) -> Unit = {},
 ) {
     val context = LocalContext.current
     val uri = LocalUriHandler.current
@@ -533,6 +534,9 @@ internal fun TimingSection(
 
             LocationAccess.Precise -> {}
         }
+    }
+    location.exact?.takeIf { located }?.let { on ->
+        Toggle(tr(lang, "exact.switch"), exactBody(), on, onExact)
     }
     Footer(stringResource(R.string.trip_privacy_footer))
     Footer(stringResource(R.string.trip_privacy_data))

@@ -120,6 +120,7 @@ fun WoodstockSettingsScreen(
                     actions.onTrips,
                     resumed,
                     tripsOpener,
+                    actions.onExact,
                 )
             } else {
                 // 1. Your timing: the time to each dock (the footer's `8 min to the dock`) and the margin.

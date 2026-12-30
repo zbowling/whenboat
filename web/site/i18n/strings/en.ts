@@ -126,8 +126,8 @@ const en = {
     priv: [
       { b: "No account.", rest: "Nothing to sign up for." },
       {
-        b: "Location stays on your device.",
-        rest: "Location is optional. Turn it on and WhenBoat finds your closest terminal and works out when you need to leave, while it's open and during a trip you start with On my way. It keeps no coordinates and sends your location nowhere.",
+        b: "Your location is yours.",
+        rest: "Location is optional. Turn it on and WhenBoat finds your closest terminal and works out when you need to leave, while it's open and during a trip you start with On my way. It keeps no coordinates, and sends your location nowhere unless you turn on More exact times.",
       },
       {
         b: "Your settings stay on your device.",
@@ -193,7 +193,7 @@ const en = {
       },
       {
         q: "What does WhenBoat know about me?",
-        html: 'Almost nothing. There\'s no account. Location is optional: WhenBoat uses it on your device while it\'s open and during a trip you start with On my way. Your location stays on your device, and WhenBoat keeps no coordinates. The trips it remembers and your alerts stay on your device too. Like any app or website, our host (Cloudflare) sees your IP address when the timetable downloads. WhenBoat sends no usage data, not even an anonymous count of the routes you use. <a href="/privacy" class="link">Privacy policy</a>.',
+        html: 'Almost nothing. There\'s no account. Location is optional: WhenBoat uses it on your device while it\'s open and during a trip you start with On my way. Your location stays on your device unless you turn on More exact times, and WhenBoat keeps no coordinates. The trips it remembers and your alerts stay on your device too. Like any app or website, our host (Cloudflare) sees your IP address when the timetable downloads. WhenBoat sends no usage data, not even an anonymous count of the routes you use. <a href="/privacy" class="link">Privacy policy</a>.',
       },
       {
         q: "Is there an Android app? Can I use it on the web?",

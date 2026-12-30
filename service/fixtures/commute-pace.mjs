@@ -425,7 +425,7 @@ export function paceFixtures() {
 
     hold: {
       description:
-        "paceHold(held, call) → held | null, section 3's `The candidate, the hold and the basis`. held = { key: { terminal, mode, T, pace }, minutes, source: band | T, band }. call = { event: `fix`, key, near, band (usable, or null) } | { event: `show`, key, now }. A held value whose key differs from the call's counts as none. fix, near, band usable: (1) none held → the candidate and this band; (2) firm AND band.hi < held.band.lo → the candidate and this band; (3) held.source T AND the candidate's source is band → the candidate and this band; (4) held.source band: v = pacedMinutes(band) (never raised through T); v > held.minutes → { v, band, this band }; v = held.minutes → the held band renews to this band; else unchanged; (5) otherwise unchanged. fix, not near or no band → unchanged. show: now > held.band.observedAt + 15 min → none; otherwise unchanged. Idempotent. Each sequence starts from `start` and feeds each step's result into the next.",
+        "paceHold(held, call) → held | null, section 3's `The candidate, the hold and the basis`. held = { key: { terminal, mode, T, pace }, minutes, source: band | T, band }. call = { event: `fix`, key, near, band (usable, or null) } | { event: `show`, key, now }. A held value whose key differs from the call's counts as none. fix, near, band usable: (1) none held → the candidate and this band; (1b) this band is `exact` (narrowed by the router's answer, travel-time.md \"More exact times\"; absent: false) AND the held band isn't → the candidate and this band; (2) firm AND band.hi < held.band.lo → the candidate and this band; (3) held.source T AND the candidate's source is band → the candidate and this band; (4) held.source band: v = pacedMinutes(band) (never raised through T); v > held.minutes → { v, band, this band }; v = held.minutes → the held band renews to this band; else unchanged; (5) otherwise unchanged. fix, not near or no band → unchanged. show: now > held.band.observedAt + 15 min → none; otherwise unchanged. Idempotent. Each sequence starts from `start` and feeds each step's result into the next.",
       cases: [
         one("office-quick", "T 21, quick, firm 11–21 floor 14: 17 from the band.", 21, "quick", OFFICE, 17, "band"),
         one("office-usual", "The same at 100%: a firm tie is the band.", 21, "usual", OFFICE, 21, "band"),
@@ -474,6 +474,15 @@ export function paceFixtures() {
         ]),
         seq("usual-time-hold-gives-way-to-farther", "A usual-time hold and an unfirm farther band: its candidate is band-based, so rule 3.", held(key(15), 15, "T", unfirm(8, 15, 11, { observedAt: at("16:45") })), [
           [fixCall(key(15), unfirm(22, 38, 25, { observedAt: at("16:50") })), held(key(15), 38, "band", unfirm(22, 38, 25, { observedAt: at("16:50") })), "38 > 15"],
+        ]),
+        seq("exact-replaces-the-table", "T 10, usual: the router's answer for the same fix narrows the band, and the hold follows it down.", held(key(10), 21, "band", unfirm(11, 21, 14)), [
+          [fixCall(key(10), unfirm(12, 17, 15, { exact: true })), held(key(10), 17, "band", unfirm(12, 17, 15, { exact: true })), "rule 1b: max(10, 17) = 17"],
+          [fixCall(key(10), band(11, 16, 14, { exact: true, observedAt: at("16:49") })), held(key(10), 17, "band", unfirm(12, 17, 15, { exact: true })), "exact against exact: a hold only rises"],
+          [fixCall(key(10), band(11, 21, 14, { observedAt: at("16:50") })), held(key(10), 21, "band", band(11, 21, 14, { observedAt: at("16:50") })), "a fix with no answer: the table's own 21 raises it"],
+        ]),
+        seq("exact-never-below-the-usual-time-unfirm", "T 19, usual: one fix alone still never gives more time.", held(key(19), 21, "band", unfirm(11, 21, 14)), [
+          [fixCall(key(19), unfirm(12, 17, 15, { exact: true })), held(key(19), 19, "T", unfirm(12, 17, 15, { exact: true })), "max(19, 17) = 19, the usual time"],
+          [fixCall(key(19), band(12, 17, 15, { exact: true, observedAt: at("16:48:20") })), held(key(19), 17, "band", band(12, 17, 15, { exact: true, observedAt: at("16:48:20") })), "firm: rule 3"],
         ]),
         seq("changed-pace-drops", "The key's pace changes: the old hold counts as none.", held(key(21), 21, "band", band(11, 21, 14, { observedAt: at("16:45") })), [
           [fixCall(key(21, "quick"), OFFICE), held(key(21, "quick"), 17, "band", OFFICE), "a new hold at the new pace"],

@@ -22,9 +22,11 @@
 // just before it asks, so a grant that lapsed unseen never prompts. A hidden
 // page never starts a fix, and a result that arrives after a hide, the switch
 // going off or Reset is dropped (browsers can't cancel getCurrentPosition).
-// Nothing here is stored, logged, put in a URL or sent; the only request is
-// the region's travel table, the same file for everyone, fetched because the
-// switch is on.
+// The fix is never stored, logged or put in a URL. The requests are the
+// region's travel table, the same file for everyone, fetched because the
+// switch is on, and with `More exact times` on, the rounded point the router
+// is asked about (`HereState.question`; docs/domain/travel-time.md "More exact
+// times"). Nothing waits for that answer.
 
 import { hereBasis } from "../engine/answer";
 import type { YouLocation } from "../engine/journey";
@@ -34,6 +36,8 @@ import { knownGettingThere, lookEstimate, unplaced, type Usual, usualTakesLine }
 import { type Here, planLine, type TravelMode, type TravelTable } from "../engine/travel";
 import type { TripFix } from "../engine/trip";
 import type { DepartureBoard, Plan, PlanLine } from "../engine/types";
+import type { PointE6 } from "../engine/exact";
+import type { KeptAnswer } from "./exact";
 import { HereState, type HereRoute } from "./here";
 import { type Access, FIX_OPTIONS, type FixResult, type LocationProvider } from "./location";
 
@@ -54,6 +58,8 @@ export const REFIX_MIN_DELAY_MS = FIX_OPTIONS.timeout ?? 15_000;
 export const CONFIRM_FIX_MS = 20_500;
 /** At most this many confirming fixes per trigger (a show, a tap, a new trip), so fixes that never settle don't run on. */
 export const CONFIRM_FIX_MAX = 2;
+
+const NO_ANSWERS: readonly KeptAnswer[] = [];
 
 /** What the board is drawing a trip with. */
 export interface TripView {
@@ -126,6 +132,12 @@ export interface HereDeps {
   visible(): boolean;
   /** The location state changed: redraw the board and Settings (called asynchronously). */
   changed(): void;
+  /** `More exact times`: the router's kept answers (the same array until they change) and the question, asked in the background. */
+  exact?: {
+    on(): boolean;
+    answers(): readonly KeptAnswer[];
+    ask(q: { terminal: string; point: PointE6 }): void;
+  };
 }
 
 /** What Settings' status row reads. */
@@ -377,7 +389,8 @@ export class HereSession {
       near: hereBasis(board, now, { ...typed, commute: null }, PROBE).near,
     };
     // Lookups wait for the table, so a fix is never looked up as `noTable` while it loads.
-    const state = this.#table !== undefined ? this.#state.lookedUp(this.#table, route, now) : this.#state;
+    const known = this.#state.withAnswers(this.#d.exact?.answers() ?? NO_ANSWERS);
+    const state = this.#table !== undefined ? known.lookedUp(this.#table, route, now) : known;
     if (keep) {
       this.#route = route;
       this.#state = state;
@@ -463,6 +476,13 @@ export class HereSession {
       }
     }
     this.#schedule();
+    const q = this.question();
+    if (q && this.#d.exact?.on()) this.#d.exact.ask(q);
+  }
+
+  /** What the router would be asked now about where the rider is, whether or not they let it be (null: nothing). */
+  question(): { terminal: string; point: PointE6 } | null {
+    return this.#route && this.#live() ? this.#state.question(this.#route, this.#d.now()) : null;
   }
 
   /**

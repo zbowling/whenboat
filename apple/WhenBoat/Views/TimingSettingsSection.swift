@@ -110,6 +110,7 @@ struct TimingSettingsSection: View {
                     }
                 }
                 #endif
+                ExactSwitch()
                 memoryLink
                 // A row, a whole tap target tall and `blue` on the row (5.02:1); as a footer
                 // line it was 15 pt tall and 4.50:1 on the grouped ground (A11Y-IOS-02).
@@ -317,11 +318,11 @@ struct TimingSettingsSection: View {
         companion
             ? String(
                 localized:
-                    "\(app) uses your location on this device while it's open, to tell which dock you're closer to and work out when you need to leave. To guess your next trip it remembers which docks you travel between, roughly when, which dock you were nearest and about how many minutes away you were. It keeps no coordinates and sends your location nowhere. The trip it picks is shown on your widgets."
+                    "\(app) uses your location on this device while it's open, to tell which dock you're closer to and work out when you need to leave. To guess your next trip it remembers which docks you travel between, roughly when, which dock you were nearest and about how many minutes away you were. It keeps no coordinates, and sends your location nowhere unless you turn on More exact times. The trip it picks is shown on your widgets."
             )
             : String(
                 localized:
-                    "\(app) uses your location on this device while it's open and during a trip you start with On my way, to find your closest terminal and work out when you need to leave. To guess your next trip it remembers which terminals you travel between, roughly when, which terminal you were nearest and about how many minutes away you were. It keeps no coordinates and sends your location nowhere. The trip it picks is shown on your widgets and your Apple Watch."
+                    "\(app) uses your location on this device while it's open and during a trip you start with On my way, to find your closest terminal and work out when you need to leave. To guess your next trip it remembers which terminals you travel between, roughly when, which terminal you were nearest and about how many minutes away you were. It keeps no coordinates, and sends your location nowhere unless you turn on More exact times. The trip it picks is shown on your widgets and your Apple Watch."
             )
     }
 }

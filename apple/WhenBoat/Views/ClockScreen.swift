@@ -123,6 +123,7 @@ struct ClockBody: View {
                     ClockAdvisory(gutter: gutter, shows: showsAdvisory).padding(.top, 16)
                     ClockPanel(state: s, narrow: narrow).padding(.top, banner == nil ? 16 : 12)
                     parking
+                    if showsJourney { ExactAsk(gutter: gutter) }
                     route(s).padding(.top, WB.Metric.panelMargin)
                 } else {
                     let toPanel = WB.Metric.panelMargin
@@ -130,6 +131,7 @@ struct ClockBody: View {
                     ClockAdvisory(gutter: gutter, shows: showsAdvisory).padding(.top, toPanel - 8)
                     ClockPanel(state: s, narrow: narrow).padding(.top, banner == nil ? toPanel : 12)
                     parking
+                    if showsJourney { ExactAsk(gutter: gutter) }
                 }
                 // Beside the full timetable, the boats for a time still get their short table.
                 if !showsRows, let arrive, !arrive.listed.isEmpty {

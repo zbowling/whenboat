@@ -155,6 +155,8 @@ data class PaceBand(
     /** An agreeing previous band at least 20 s older. */
     val agrees: Boolean,
     val observedAt: Instant,
+    /** Narrowed by the router's answer ([exactBand]). */
+    val exact: Boolean = false,
 ) {
     /** A ≤ 30 m fix that agrees with one at least 20 s older. */
     val firm: Boolean get() = precise && agrees

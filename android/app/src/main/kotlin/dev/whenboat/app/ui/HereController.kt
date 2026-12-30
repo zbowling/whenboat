@@ -7,17 +7,23 @@ package dev.whenboat.app.ui
 
 import dev.whenboat.app.AppGraph
 import dev.whenboat.app.Profile
+import dev.whenboat.app.ProfileKind
+import dev.whenboat.app.here.HereQuestion
 import dev.whenboat.app.here.HereRoute
 import dev.whenboat.app.here.LocationAccess
 import dev.whenboat.app.reminders.ArmedReminder
 import dev.whenboat.app.settings.AppSettings
 import dev.whenboat.app.settings.locationSwitchOn
+import dev.whenboat.app.trips.RouteQuestion
 import dev.whenboat.core.engine.Here
+import dev.whenboat.core.engine.PlaceLeg
 import dev.whenboat.core.engine.TravelMode
 import dev.whenboat.core.engine.TravelTuning
 import dev.whenboat.core.engine.remindTarget
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
@@ -80,6 +86,64 @@ class HereController(
         }
     }
 
+    /** The question was due this visit: it stays on screen until it is answered. */
+    private val exactDue = MutableStateFlow(false)
+
+    /** `More exact times` may be offered: live data, and not a rider the store says is under 13. */
+    private val exactAllowed = combine(profile, g.age.group) { p, age -> p.kind == ProfileKind.Live && age.allowsAlerts }
+
+    /**
+     * `More exact times` as Settings shows it: on or off, or null where it isn't offered.
+     * Flow: docs/flows/time-to-terminal.md#ask-for-a-more-exact-time
+     */
+    val exact: StateFlow<Boolean?> =
+        combine(exactAllowed, g.exact.state) { allowed, s -> s?.takeIf { allowed }?.let { it.on == true } }
+            .stateIn(scope, SharingStarted.Eagerly, null)
+
+    /** `Want more exact times?` is on screen: unanswered, with location in use, once there was something to ask. */
+    val exactAsk: StateFlow<Boolean> =
+        combine(exactAllowed, g.exact.state, exactDue, settings, g.here.access) { allowed, s, due, set, access ->
+            allowed && s != null && s.on == null && due && set.useLocation && access == LocationAccess.Precise
+        }.stateIn(scope, SharingStarted.Eagerly, false)
+
+    /** The question's answer, or Settings' switch. */
+    fun chooseExact(on: Boolean) {
+        scope.launch { g.exact.choose(on) }
+    }
+
+    /**
+     * The router's answers for where the rider is, while visible: the kept
+     * ones narrow the estimate, and a new place is asked about in the
+     * background. Nothing waits for it.
+     */
+    private suspend fun keepExact(p: Profile) {
+        g.exact.load()
+        coroutineScope {
+            launch {
+                combine(exactAllowed, g.exact.state) { allowed, s -> s?.takeIf { allowed && it.on == true }?.answers.orEmpty() }
+                    .distinctUntilChanged()
+                    .collect { kept ->
+                        g.here.answers(kept)
+                        current()?.let { g.here.onRoute(g.travelTable(p), it, p.now()) }
+                    }
+            }
+            val routes = main.map { it?.hereRoute }.distinctUntilChanged()
+            combine(g.here.state, routes, exactAllowed, g.exact.state) { here, route, allowed, s ->
+                val q = route?.takeIf { allowed }?.let { here.question(it, p.now()) }
+                if (s?.on == false) null else q?.let { it to (s?.on == true) }
+            }.distinctUntilChanged().collect { due ->
+                val (q, on) = due ?: return@collect
+                if (on) ask(q) else exactDue.value = true
+            }
+        }
+    }
+
+    /** One question outlives the screen that asked it; [ExactTimes.keep] drops the answer if it was turned off meanwhile. */
+    private fun ask(q: HereQuestion) {
+        val question = RouteQuestion(q.point.latE6.toInt(), q.point.lonE6.toInt(), q.terminal, PlaceLeg.To)
+        g.scope.launch { g.router.ask(question)?.let { g.exact.keep(q, it) } }
+    }
+
     /**
      * While visible: the show event, then with the switch on and precise
      * location granted, a fix when there's no usable band (on show, the toggle
@@ -88,7 +152,13 @@ class HereController(
      * this one expires. One-shot fixes only; hiding cancels a pending one (the
      * caller's scope ends). The demo's pinned clock takes one fix and no timer.
      */
-    suspend fun whileVisible(p: Profile) {
+    suspend fun whileVisible(p: Profile) =
+        coroutineScope {
+            launch { keepExact(p) }
+            keepFixed(p)
+        }
+
+    private suspend fun keepFixed(p: Profile) {
         g.here.refreshAccess()
         p.trips.load()
         val shown = main.filterNotNull().first().hereRoute
@@ -186,7 +256,10 @@ class HereController(
      * Off: everything in memory goes at once.
      */
     fun setLocation(on: Boolean) {
-        if (!on) g.here.clear()
+        if (!on) {
+            g.here.clear()
+            g.scope.launch { g.exact.forget() }
+        }
         // The legacy key mirrors the wish, so a downgraded build shows the switch as the rider last set it.
         editor.update { if (it.tripModel) it.copy(useLocation = on, estimateFromLocation = on) else it.copy(estimateFromLocation = on) }
     }

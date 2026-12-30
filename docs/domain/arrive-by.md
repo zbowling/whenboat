@@ -136,8 +136,9 @@ is built toward the terminal and is read the same way in both directions.
 
 - Only a place set with a pin, on a screen that says the pin is sent. A place
   saved before the apps said so is never asked about, until it is set again.
-- Never where the rider is now, and nothing for a rider the app store says is
-  under 13 ([age.md](../flows/age.md)): the table answers.
+- Nothing for a rider the app store says is under 13
+  ([age.md](../flows/age.md)): the table answers. Where the rider is now has
+  its own switch and rules ([travel-time.md](travel-time.md#more-exact-times)).
 - The pin's point rounded to the router's grid, the terminal and the direction.
   No name, no ID, no minutes and no time.
 - Once per place, terminal and direction. On the pin screen that is when the

@@ -461,7 +461,7 @@ enum A11yFindings {
             // button; the app can't size it. The tip only hides; `Siri & Shortcuts` stays below it.
             return "the system's SiriTipView dismiss button (App Intents draws it; its hit area isn't the app's to size)"
         }
-        if r.type == "contrast", r.label == "Your location stays on this phone." {
+        if r.type == "contrast", r.label.hasPrefix("Your location stays on this device") {
             return "Harbor ink2 #9DAABD on the panel #13243B measures 6.64:1"
         }
         return nil

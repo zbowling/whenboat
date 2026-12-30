@@ -523,6 +523,10 @@ export function routedMinutes(args: {
 
 /** The router's grid (0.0005°), in millionths. */
 const ROUTER_GRID_E6 = 500;
+const onGrid = (e6: number) => Math.floor((e6 + ROUTER_GRID_E6 / 2) / ROUTER_GRID_E6) * ROUTER_GRID_E6;
+
+/** The grid point `routerPoint` names, in millionths. */
+export const routerPointE6 = (latE6: number, lonE6: number): [number, number] => [onGrid(latE6), onGrid(lonE6)];
 
 /**
  * The point a question about a place carries: on the router's grid, so a
@@ -531,7 +535,7 @@ const ROUTER_GRID_E6 = 500;
  */
 export function routerPoint(latE6: number, lonE6: number): string {
   const one = (e6: number) => {
-    const e4 = Math.floor((e6 + ROUTER_GRID_E6 / 2) / ROUTER_GRID_E6) * (ROUTER_GRID_E6 / 100);
+    const e4 = onGrid(e6) / 100;
     const n = Math.abs(e4);
     return `${e4 < 0 ? "-" : ""}${Math.floor(n / 10_000)}.${String(n % 10_000).padStart(4, "0")}`;
   };

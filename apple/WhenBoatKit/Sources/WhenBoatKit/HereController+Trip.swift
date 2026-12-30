@@ -353,7 +353,7 @@ extension HereController {
                 let band = lookup(table, terminal: from, mode: mode, parking: nil, fix: fix, now: now).band,
                 let entry = lookups[LookupKey(terminal: from, mode: mode, parking: nil)]
             else { return nil }
-            return (band, paceBand(entry, band, mode: mode, terminal: terminal))
+            return narrowed(band, paceBand(entry, band, mode: mode, terminal: terminal), table: table, terminal: from, mode: mode, fix: fix)
         }
         let walk = find(.walk)
         let drive = find(.drive)
@@ -370,6 +370,9 @@ extension HereController {
         let gate = Travel.atTerminal(table: table, fix: fix, grant: .precise, now: now)
         atTerminalId = gate
         let at = Pace.atFrom(mode: choice.mode, band: used?.pace, atTerminal: gate, from: from)
+        if beforeEarly == nil, visible, gate != from {
+            exact.consider(table: table, terminal: from, fix: fix, near: near, banded: used != nil)
+        }
         let gateUntil = gate.map { _ in fix.observedAt.addingTimeInterval(Double(NearConstants.maxAgeSeconds) + 0.001) }
         let held = choice.mode.flatMap {
             holdPace(PaceHoldKey(terminal: from, mode: $0, usualMinutes: t, pace: settings.pace), near: near, band: used?.pace)
@@ -414,6 +417,24 @@ extension HereController {
 }
 
 extension HereController {
+    /// The router's kept answers changed. With none left, a hold one of them narrowed is released.
+    func exactChanged() {
+        if !exact.usesAnswers, paceHold?.band.exact == true { paceHold = nil }
+        onChange?()
+    }
+
+    /// The table's band for `fix` as the nearest kept answer narrows it.
+    /// Flow: docs/flows/time-to-terminal.md#narrow-the-estimate
+    private func narrowed(
+        _ band: TravelBand, _ pace: PaceBand, table: TravelTable, terminal: String, mode: TravelMode, fix: HereFix
+    ) -> (band: TravelBand, pace: PaceBand) {
+        let pace = exact.narrowed(pace, table: table, terminal: terminal, mode: mode, fix: fix)
+        var band = band
+        band.loMinutes = pace.loMinutes
+        band.hiMinutes = pace.hiMinutes
+        return (band, pace)
+    }
+
     /// The estimate in the chosen way; none for no way.
     nonisolated private static func used<Found>(_ mode: TravelMode?, walk: Found?, bike: Found?, drive: Found?) -> Found? {
         switch mode {

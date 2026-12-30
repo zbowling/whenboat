@@ -88,6 +88,9 @@ private fun lookedUp(
     return when {
         held == null -> fresh
 
+        // The router's answer narrowed what the table alone gave.
+        band.exact && !held.band.exact -> fresh
+
         // Plainly closer than the held band allows.
         band.firm && band.hiMinutes < held.band.loMinutes -> fresh
 

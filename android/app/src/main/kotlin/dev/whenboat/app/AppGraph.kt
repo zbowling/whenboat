@@ -21,6 +21,7 @@ import dev.whenboat.app.data.DemoLocation
 import dev.whenboat.app.data.DemoSupport
 import dev.whenboat.app.data.DriverDefaults
 import dev.whenboat.app.data.DriverDefaultsCache
+import dev.whenboat.app.data.ExactTimes
 import dev.whenboat.app.data.HttpWhenBoatApi
 import dev.whenboat.app.data.LikelyBoats
 import dev.whenboat.app.data.NoAdvisories
@@ -254,6 +255,9 @@ class AppGraph(
 
     /** Travel times for the places the rider pinned. */
     val router = PlaceRouter(api, BuildConfig.REGION, scope, ::elapsedMillis)
+
+    /** `More exact times`: the rider's choice and the router's answers about where they were. Live data only. */
+    val exact by lazy { ExactTimes(File(deviceDir, "exact-times.json")) { systemClock.instant() } }
 
     // Lazy: even looking up filesDir touches the disk, and the graph is built on the main thread.
     private val rootDir by lazy { root ?: app.filesDir }
@@ -532,6 +536,7 @@ class AppGraph(
     /** `Forget my trips`: the memory, the pick and the decision, then the surfaces that followed them. */
     suspend fun forgetTrips(p: Profile = current) {
         p.trips.forget()
+        if (p === live) exact.forget()
         afterDataChange(p)
     }
 
@@ -980,6 +985,7 @@ class AppGraph(
         live.reminders.clearAll()
         liveSettings.reset()
         liveTrips.clear()
+        exact.clear()
         routeAlerts.reset()
         liveTimetable.clear()
         liveAdvisories.clear()

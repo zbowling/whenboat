@@ -225,6 +225,7 @@ private fun MainContent(
             }
             AnswerPanel(state, narrow, gutter, reduceMotion, actions, motion = motion, caption = caption, first = true)
             Popping(state.parking) { ParkingLine(it, gutter) }
+            Popping(actions.onExact) { ExactAsk(gutter, it) }
             Spacer(Modifier.height(16.dp))
             Route(state, gutter, actions)
         } else {
@@ -239,6 +240,7 @@ private fun MainContent(
             Spacer(Modifier.height(if (banner != null) Space.bannerToPanel else Space.routeToPanel))
             AnswerPanel(state, narrow, gutter, reduceMotion, actions, motion = motion, caption = caption)
             Popping(state.parking) { ParkingLine(it, gutter) }
+            Popping(actions.onExact) { ExactAsk(gutter, it) }
         }
         PoppingEach(state.notices, { it.key }) { n -> Notice(n, gutter, actions) }
         // Beside the timetable (TwoColumns.kt) the rows and the link to it are its job, as on iPad.

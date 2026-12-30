@@ -120,7 +120,7 @@ LOCATION, PLAINLY
 • Used to tell which dock is closer and to estimate the walk, bike ride or drive there from a travel-time table built into the app. No routing service is called.
 • With location in use, a row of icons picks walk, bike, drive or a custom time. The choice is remembered for each dock, on the device. Nothing about it is sent.
 • Read only while the app is on screen. Woodstock has no background location mode, no Live Activity and no On my way. Its only background mode, "fetch", refreshes the public timetable and widgets.
-• Location never leaves the device. Coordinates stay in memory and are never saved, logged or sent. Trip memory keeps only which dock was nearest and how many minutes away, on the device. The app sends no analytics and no user data; requests to our server download only public ferry data.
+• Location stays on the device unless the rider turns on More exact times, which sends it rounded to about 50 m to time the way; the service keeps nothing. Trip memory keeps only which dock was nearest and how many minutes away, on the device. The app sends no analytics and no user data; requests to our server download only public ferry data.
 
 LIVE BOATS
 This tab shows where the shuttle is, between its two docks, in 3D or on Apple Maps, and in a list. Positions load from our server only while the tab is open. They never change a leave time. On those days, or outside service hours, the boat may not be shown.
@@ -224,7 +224,7 @@ Honest about time
 
 Private by design
 • No account. No ads, no tracking, no analytics.
-• Location is optional and never leaves your device.
+• Location is optional and stays on your device unless you turn on More exact times.
 • Your trips, timing and alerts are never sent to WhenBoat.
 
 Which ferries
@@ -706,7 +706,7 @@ The Oakland–Alameda Water Shuttle is one small yellow boat, the Woodstock. So 
 Woodstock answers one easy question: when do I head to the dock? Pick Towards Oakland or Towards Alameda and it shows “Leave in 12 min”, the boat it’s for, and the one after. Miss this one, and the next is right there.
 
 • One tap for your direction, between Alameda Landing and Jack London Square.
-• If you let it use your location, it tells which dock you’re closer to and estimates how long you’ll take to get there. Your location never leaves your device.
+• If you let it use your location, it tells which dock you’re closer to and estimates how long you’ll take to get there. Your location stays on your device unless you turn on More exact times.
 • Remind me to leave plays a short boat horn at your leave time, a real recording. It goes off with the app closed and no signal.
 • Home Screen and Lock Screen widgets show when to leave for the next boat.
 • On iPad, the clock sits beside the full timetable.
@@ -742,7 +742,7 @@ LOCATION, PLAINLY
 • Optional. Asked only when the rider taps "Use my location" (first launch or Settings), While Using the App only. Declining is fine: the rider picks the direction and sets their own minutes.
 • Used to tell which dock is closer and to estimate the walk or drive there from a travel-time table built into the app. No map or routing service is called.
 • Read only while the app is on screen. Woodstock has no background location mode, no Live Activity and no On my way. Its only background mode, "fetch", refreshes the public timetable and widgets.
-• Location never leaves the device. Coordinates stay in memory and are never saved, logged or sent. Trip memory keeps only which dock was nearest and how many minutes away, on the device. The app sends no analytics and no user data; its only network requests download the public timetable.
+• Location stays on the device unless the rider turns on More exact times, which sends it rounded to about 50 m to time the way; the service keeps nothing. Trip memory keeps only which dock was nearest and how many minutes away, on the device. The app sends no analytics and no user data; its only network requests download the public timetable.
 
 DATA
 The timetable is the public GTFS feed that San Francisco Bay Ferry publishes. A copy is built into the app, and it refreshes from our own server (api.whenboat.com), which serves only that public timetable. Travel-time estimates come from OpenStreetMap data (© OpenStreetMap contributors, ODbL), credited in the app. Woodstock by WhenBoat is independent and isn't affiliated with or endorsed by San Francisco Bay Ferry. It shows timetable times only: no live boat position, delays or cancellations.

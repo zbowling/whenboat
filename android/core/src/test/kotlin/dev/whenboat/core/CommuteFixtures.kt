@@ -110,6 +110,7 @@ object CommuteFixtures {
             precise = o["precise"].flag,
             agrees = o["agrees"].flag,
             observedAt = o["observedAt"].instant!!,
+            exact = o["exact"]?.flag == true,
         )
     }
 

@@ -39,6 +39,8 @@ private object Routed {
     const val GRID_E6 = 500
 }
 
+private const val KMH_PER_MPS_TENTHS = 36
+
 private fun upDiv(
     a: Long,
     b: Long,
@@ -59,13 +61,16 @@ private fun RoutedPaths.bounds(mode: TravelMode): PaceEstimate {
         }
 
         else -> {
-            val freeway = slowest.meters * 36 >= Routed.FREEWAY_KMH * 10 * t
             PaceEstimate(if (freeway) upDiv(t, 30) else upDiv(t * (7200 + 4 * (t - 600).coerceIn(0, 600)), 360_000), quick)
         }
     }
 }
 
-private fun RoutedPaths.tooLong(mode: TravelMode): Boolean =
+/** The slowest path averages a freeway's speed. */
+@Suppress("MagicNumber") // Tenths.
+internal val RoutedPaths.freeway: Boolean get() = slowest.meters * KMH_PER_MPS_TENTHS >= Routed.FREEWAY_KMH * 10 * slowest.seconds
+
+internal fun RoutedPaths.tooLong(mode: TravelMode): Boolean =
     when (mode) {
         TravelMode.Walk -> slowest.meters > Routed.LONGEST_WALK_METERS
         TravelMode.Bike -> slowest.meters > Routed.LONGEST_RIDE_METERS
@@ -123,6 +128,14 @@ fun routedMinutes(
     }
 }
 
+private fun onGrid(e6: Int): Int = Math.floorDiv(e6 + Routed.GRID_E6 / 2, Routed.GRID_E6) * Routed.GRID_E6
+
+/** The grid point [routerPoint] names, in millionths. */
+fun routerPointE6(
+    latE6: Int,
+    lonE6: Int,
+): PointE6 = PointE6(onGrid(latE6).toLong(), onGrid(lonE6).toLong())
+
 /**
  * The point a question about a place carries: on the router's grid, so a
  * finer position never leaves the device.
@@ -134,7 +147,7 @@ fun routerPoint(
     lonE6: Int,
 ): String =
     listOf(latE6, lonE6).joinToString(",") {
-        val e4 = Math.floorDiv(it + Routed.GRID_E6 / 2, Routed.GRID_E6) * (Routed.GRID_E6 / 100)
+        val e4 = onGrid(it) / 100
         val n = Math.abs(e4)
         String.format(Locale.ROOT, "%s%d.%04d", if (e4 < 0) "-" else "", n / 10_000, n % 10_000)
     }

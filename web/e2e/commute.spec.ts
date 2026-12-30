@@ -69,7 +69,7 @@ test("first visit: the ask card sits under the route, takes no focus and asks no
   await expect(ask(page)).toContainText(
     "WhenBoat can find your closest terminal and work out when you need to leave, from wherever you are.",
   );
-  await expect(ask(page)).toContainText("Your location stays in this browser.");
+  await expect(ask(page)).toContainText("Your location stays in this browser unless you turn on More exact times.");
   // The board works at once, on the region's default pair, and no prompt was raised by loading it.
   await expectDefaultPair(page);
   expect(await geoCalls(page)).toEqual([]);

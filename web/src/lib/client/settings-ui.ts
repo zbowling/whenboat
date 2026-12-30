@@ -74,6 +74,9 @@ export interface SettingsDeps {
     status(): HereStatus;
     /** Location is in use: the wish and the browser's grant. */
     granted(): boolean;
+    /** `More exact times`: rounded places are sent to the router. */
+    exact(): boolean;
+    setExact(on: boolean): void;
   };
 }
 
@@ -164,6 +167,7 @@ export function createSettings(deps: SettingsDeps) {
   const timeEstimate = $("s-time-estimate", HTMLButtonElement);
   const hereBox = $("s-here");
   const hereOn = $("s-here-on", HTMLInputElement);
+  const exactOn = $("s-exact-on", HTMLInputElement);
   const hereStatus = $("s-here-status-text");
   const hereHelp = $("s-here-status-help");
   const hereUse = $("s-here-use", HTMLButtonElement);
@@ -251,6 +255,8 @@ export function createSettings(deps: SettingsDeps) {
     show(hereUse, notYet);
     // Off: one line. In use: everything location does, and the data's source.
     show(hereShort, !using);
+    show($("s-exact"), using);
+    exactOn.checked = deps.location.exact();
     show(hereAbout, using);
 
     showDirections();
@@ -372,6 +378,9 @@ export function createSettings(deps: SettingsDeps) {
     // First, inside this tap: the browser may ask only now.
     deps.location.toggle(hereOn.checked);
     showTiming();
+  });
+  exactOn.addEventListener("change", () => {
+    deps.location.setExact(exactOn.checked);
   });
   hereUse.addEventListener("click", () => {
     deps.location.useMyLocation();

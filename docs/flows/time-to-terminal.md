@@ -11,7 +11,8 @@ this terminal, their pace and buffer, and past looks in the trip memory.
 flowchart TD
   W[Way for this terminal] --> U[Usual time]
   W --> B[Look the fix up in the travel table]
-  B --> P[Scale by pace, never below the floor]
+  B --> E[Narrow it with the router's answer]
+  E --> P[Scale by pace, never below the floor]
   P --> H[Hold the estimate]
   U --> H
   U -->|location off, none set| N[No time: count to the boat]
@@ -52,6 +53,35 @@ by water. [Rules](../domain/travel-time.md#lookup-fix--band).
 - Web: `travelBand` in [travel.ts](../../web/src/lib/engine/travel.ts)
 - Apple: `band` in [Travel.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/Travel.swift)
 - Android: `travelBand` in [Travel.kt](../../android/core/src/main/kotlin/dev/whenboat/core/engine/Travel.kt)
+<!-- /code -->
+
+### Ask for a more exact time
+
+The table is cautious. With `More exact times` on, the app asks the travel
+time service about where the rider is, rounded to its 50 m grid, in the
+background: the table's minutes show meanwhile. It is off until the rider
+says yes to a question that shows once, under the answer. Nothing is asked
+without a boat inside 90 minutes, from a rough or moving fix, near a point
+already answered, or for a rider the app store says is under 13. The answers
+stay on the device. [Rules](../domain/travel-time.md#more-exact-times).
+
+<!-- code -->
+- Web: `question` in [here.ts](../../web/src/lib/client/here.ts); `drawExactAsk` in [main.ts](../../web/src/lib/client/main.ts); `asksHere` in [exact.ts](../../web/src/lib/engine/exact.ts)
+- Apple: `asksHere` in [Exact.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/Exact.swift); `consider` in [ExactTimes.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/ExactTimes.swift)
+- Android: `question` in [HereState.kt](../../android/app/src/main/kotlin/dev/whenboat/app/here/HereState.kt); `exact` in [HereController.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/HereController.kt); `asksHere` in [Exact.kt](../../android/core/src/main/kotlin/dev/whenboat/core/engine/Exact.kt)
+<!-- /code -->
+
+### Narrow the estimate
+
+An answer for a point within 200 m of the fix narrows the table's band. It
+can only bring the upper bound down and the lower bound up, and "can't make
+it" stays with the table. Where the two disagree, the table stands.
+[Rules](../domain/travel-time.md#more-exact-times).
+
+<!-- code -->
+- Web: `exactBand` in [exact.ts](../../web/src/lib/engine/exact.ts)
+- Apple: `exactBand` in [Exact.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/Exact.swift); `narrowed` in [HereController+Trip.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/HereController+Trip.swift)
+- Android: `exactBand` in [Exact.kt](../../android/core/src/main/kotlin/dev/whenboat/core/engine/Exact.kt)
 <!-- /code -->
 
 ### Scale by pace

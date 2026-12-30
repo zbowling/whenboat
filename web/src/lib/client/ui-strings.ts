@@ -43,7 +43,7 @@ const en = {
   "ask.label": "Use your location",
   "ask.title": "Where are you leaving from?",
   "ask.body": "WhenBoat can find your closest terminal and work out when you need to leave, from wherever you are.",
-  "ask.promise": "Your location stays in this browser.",
+  "ask.promise": "Your location stays in this browser unless you turn on More exact times.",
   "ask.use": "Use my location",
   "ask.notNow": "Not now",
   "ask.useHint": "Asks for your location.",
@@ -201,9 +201,9 @@ const en = {
   "settings.notUsingYet": "Not using your location yet",
   "settings.allowHelp":
     "Allow location for this site in your browser’s site settings, and check that your device lets your browser use location.",
-  "settings.locationShort": "Your location stays in this browser.",
+  "settings.locationShort": "Your location stays in this browser unless you turn on More exact times.",
   "settings.locationAbout":
-    "WhenBoat uses your location on this device while it’s open, to find your closest terminal and work out when you need to leave. To guess your next trip it remembers which terminals you travel between, roughly when, which terminal you were nearest and about how many minutes away you were. It keeps no coordinates and sends your location nowhere. Turning this off keeps the trips it remembers. Travel times come from OpenStreetMap data.",
+    "WhenBoat uses your location on this device while it’s open, to find your closest terminal and work out when you need to leave. To guess your next trip it remembers which terminals you travel between, roughly when, which terminal you were nearest and about how many minutes away you were. It keeps no coordinates and sends your location nowhere, unless you turn on More exact times. Turning this off keeps the trips it remembers. Travel times come from OpenStreetMap data.",
   "settings.aboutData": "About this data",
   "settings.trips": "Trips WhenBoat remembers",
   "settings.tripsKept": "Kept in this browser for 8 weeks. Not in your backups. Never sent to WhenBoat or anyone else.",
@@ -355,7 +355,7 @@ const es: Table = {
   "ask.label": "Usar tu ubicación",
   "ask.title": "¿Desde dónde sales?",
   "ask.body": "WhenBoat puede encontrar tu terminal más cercana y calcular cuándo debes salir, estés donde estés.",
-  "ask.promise": "Tu ubicación se queda en este navegador.",
+  "ask.promise": "Tu ubicación se queda en este navegador, a menos que actives Tiempos más exactos.",
   "ask.use": "Usar mi ubicación",
   "ask.notNow": "Ahora no",
   "ask.useHint": "Pide tu ubicación.",
@@ -510,9 +510,9 @@ const es: Table = {
   "settings.notUsingYet": "Aún no se usa tu ubicación",
   "settings.allowHelp":
     "Permite la ubicación para este sitio en la configuración de tu navegador y verifica que tu dispositivo le permita a tu navegador usar la ubicación.",
-  "settings.locationShort": "Tu ubicación se queda en este navegador.",
+  "settings.locationShort": "Tu ubicación se queda en este navegador, a menos que actives Tiempos más exactos.",
   "settings.locationAbout":
-    "WhenBoat usa tu ubicación en este dispositivo mientras está abierto, para encontrar tu terminal más cercana y calcular cuándo debes salir. Para anticipar tu próximo viaje, recuerda entre qué terminales viajas, más o menos a qué hora, qué terminal tenías más cerca y a cuántos minutos estabas, aproximadamente. No guarda coordenadas y no envía tu ubicación a ningún sitio. Si lo desactivas, se conservan los viajes que recuerda. Los tiempos de viaje vienen de datos de OpenStreetMap.",
+    "WhenBoat usa tu ubicación en este dispositivo mientras está abierto, para encontrar tu terminal más cercana y calcular cuándo debes salir. Para anticipar tu próximo viaje, recuerda entre qué terminales viajas, más o menos a qué hora, qué terminal tenías más cerca y a cuántos minutos estabas, aproximadamente. No guarda coordenadas y no envía tu ubicación a ningún sitio, a menos que actives Tiempos más exactos. Si lo desactivas, se conservan los viajes que recuerda. Los tiempos de viaje vienen de datos de OpenStreetMap.",
   "settings.aboutData": "Sobre estos datos",
   "settings.trips": "Viajes que WhenBoat recuerda",
   "settings.tripsKept":
@@ -657,7 +657,7 @@ const zhHant: Table = {
   "ask.label": "使用你的位置",
   "ask.title": "你從哪裡出發？",
   "ask.body": "無論你在哪裡，WhenBoat 都能找到最近的碼頭，並算出你該何時出發。",
-  "ask.promise": "你的位置只留在這個瀏覽器。",
+  "ask.promise": "除非你開啟「更準確的時間」，否則你的位置只留在這個瀏覽器。",
   "ask.use": "使用我的位置",
   "ask.notNow": "暫時不要",
   "ask.useHint": "會要求取用你的位置。",
@@ -808,9 +808,9 @@ const zhHant: Table = {
   "settings.locationOff": "WhenBoat 的定位已關閉",
   "settings.notUsingYet": "尚未使用你的位置",
   "settings.allowHelp": "請在瀏覽器的網站設定中允許此網站使用定位，並確認你的裝置允許瀏覽器使用定位。",
-  "settings.locationShort": "你的位置只留在這個瀏覽器。",
+  "settings.locationShort": "除非你開啟「更準確的時間」，否則你的位置只留在這個瀏覽器。",
   "settings.locationAbout":
-    "WhenBoat 開啟時會在這部裝置上使用你的位置，找出最近的碼頭並算出你該何時出發。為了猜測你的下一趟行程，它會記住你往返哪些碼頭、大約在什麼時間、你離哪個碼頭最近，以及大約還有幾分鐘路程。它不保存座標，也不會把你的位置傳送到任何地方。關閉此功能仍會保留它記住的行程。交通時間來自 OpenStreetMap 資料。",
+    "WhenBoat 開啟時會在這部裝置上使用你的位置，找出最近的碼頭並算出你該何時出發。為了猜測你的下一趟行程，它會記住你往返哪些碼頭、大約在什麼時間、你離哪個碼頭最近，以及大約還有幾分鐘路程。它不保存座標，除非你開啟「更準確的時間」，也不會把你的位置傳送到任何地方。關閉此功能仍會保留它記住的行程。交通時間來自 OpenStreetMap 資料。",
   "settings.aboutData": "關於這些資料",
   "settings.trips": "WhenBoat 記住的行程",
   "settings.tripsKept": "在這個瀏覽器保留 8 週。不包含在你的備份中。絕不會傳送給 WhenBoat 或任何人。",
@@ -949,7 +949,7 @@ const zhHans: Table = {
   "ask.label": "使用你的位置",
   "ask.title": "你从哪里出发？",
   "ask.body": "无论你在哪里，WhenBoat 都能找到最近的码头，并算出你该何时出发。",
-  "ask.promise": "你的位置只留在这个浏览器。",
+  "ask.promise": "除非你开启“更准确的时间”，否则你的位置只留在这个浏览器。",
   "ask.use": "使用我的位置",
   "ask.notNow": "暂时不要",
   "ask.useHint": "会请求获取你的位置。",
@@ -1100,9 +1100,9 @@ const zhHans: Table = {
   "settings.locationOff": "WhenBoat 的定位已关闭",
   "settings.notUsingYet": "尚未使用你的位置",
   "settings.allowHelp": "请在浏览器的网站设置中允许此网站使用定位，并确认你的设备允许浏览器使用定位。",
-  "settings.locationShort": "你的位置只留在这个浏览器。",
+  "settings.locationShort": "除非你开启“更准确的时间”，否则你的位置只留在这个浏览器。",
   "settings.locationAbout":
-    "WhenBoat 打开时会在这台设备上使用你的位置，找出最近的码头并算出你该何时出发。为了猜测你的下一趟行程，它会记住你往返哪些码头、大约在什么时间、你离哪个码头最近，以及大约还有几分钟路程。它不保存坐标，也不会把你的位置发送到任何地方。关闭此功能仍会保留它记住的行程。交通时间来自 OpenStreetMap 数据。",
+    "WhenBoat 打开时会在这台设备上使用你的位置，找出最近的码头并算出你该何时出发。为了猜测你的下一趟行程，它会记住你往返哪些码头、大约在什么时间、你离哪个码头最近，以及大约还有几分钟路程。它不保存坐标，除非你开启“更准确的时间”，也不会把你的位置发送到任何地方。关闭此功能仍会保留它记住的行程。交通时间来自 OpenStreetMap 数据。",
   "settings.aboutData": "关于这些数据",
   "settings.trips": "WhenBoat 记住的行程",
   "settings.tripsKept": "在这个浏览器保留 8 周。不会进入你的备份。绝不会发送给 WhenBoat 或任何人。",
@@ -1242,7 +1242,7 @@ const tl: Table = {
   "ask.title": "Saan ka manggagaling?",
   "ask.body":
     "Mahahanap ng WhenBoat ang pinakamalapit mong terminal at makakalkula kung kailan ka dapat umalis, nasaan ka man.",
-  "ask.promise": "Nananatili sa browser na ito ang iyong lokasyon.",
+  "ask.promise": "Nananatili sa browser na ito ang iyong lokasyon maliban kung i-on mo ang Mas eksaktong oras.",
   "ask.use": "Gamitin ang lokasyon ko",
   "ask.notNow": "Hindi muna",
   "ask.useHint": "Hihingin ang lokasyon mo.",
@@ -1400,9 +1400,10 @@ const tl: Table = {
   "settings.notUsingYet": "Hindi pa ginagamit ang iyong lokasyon",
   "settings.allowHelp":
     "Payagan ang lokasyon para sa site na ito sa mga setting ng site ng iyong browser, at tiyaking pinapayagan ng iyong device ang browser na gumamit ng lokasyon.",
-  "settings.locationShort": "Nananatili sa browser na ito ang iyong lokasyon.",
+  "settings.locationShort":
+    "Nananatili sa browser na ito ang iyong lokasyon maliban kung i-on mo ang Mas eksaktong oras.",
   "settings.locationAbout":
-    "Ginagamit ng WhenBoat ang lokasyon mo sa device na ito habang bukas ito, para mahanap ang pinakamalapit mong terminal at makalkula kung kailan ka dapat umalis. Para hulaan ang susunod mong biyahe, tinatandaan nito kung saang mga terminal ka bumibiyahe, humigit-kumulang kung kailan, aling terminal ang pinakamalapit sa iyo at mga ilang minuto ang layo mo. Hindi ito nag-iimbak ng mga coordinate at hindi nito ipinapadala kahit saan ang lokasyon mo. Kapag ini-off ito, mananatili ang mga biyaheng naaalala nito. Galing sa data ng OpenStreetMap ang mga oras ng biyahe.",
+    "Ginagamit ng WhenBoat ang lokasyon mo sa device na ito habang bukas ito, para mahanap ang pinakamalapit mong terminal at makalkula kung kailan ka dapat umalis. Para hulaan ang susunod mong biyahe, tinatandaan nito kung saang mga terminal ka bumibiyahe, humigit-kumulang kung kailan, aling terminal ang pinakamalapit sa iyo at mga ilang minuto ang layo mo. Hindi ito nag-iimbak ng mga coordinate at hindi nito ipinapadala kahit saan ang lokasyon mo maliban kung i-on mo ang Mas eksaktong oras. Kapag ini-off ito, mananatili ang mga biyaheng naaalala nito. Galing sa data ng OpenStreetMap ang mga oras ng biyahe.",
   "settings.aboutData": "Tungkol sa data na ito",
   "settings.trips": "Mga biyaheng naaalala ng WhenBoat",
   "settings.tripsKept":
@@ -1548,7 +1549,7 @@ const vi: Table = {
   "ask.label": "Dùng vị trí của bạn",
   "ask.title": "Bạn đi từ đâu?",
   "ask.body": "WhenBoat có thể tìm bến phà gần bạn nhất và tính khi nào bạn cần đi, dù bạn ở đâu.",
-  "ask.promise": "Vị trí của bạn chỉ ở trong trình duyệt này.",
+  "ask.promise": "Vị trí của bạn chỉ ở trong trình duyệt này, trừ khi bạn bật Thời gian chính xác hơn.",
   "ask.use": "Dùng vị trí của tôi",
   "ask.notNow": "Để sau",
   "ask.useHint": "Sẽ xin quyền truy cập vị trí.",
@@ -1703,9 +1704,9 @@ const vi: Table = {
   "settings.notUsingYet": "Chưa dùng vị trí của bạn",
   "settings.allowHelp":
     "Bật quyền vị trí cho trang này trong cài đặt của trình duyệt, và kiểm tra xem thiết bị có cho phép trình duyệt dùng vị trí không.",
-  "settings.locationShort": "Vị trí của bạn chỉ ở trong trình duyệt này.",
+  "settings.locationShort": "Vị trí của bạn chỉ ở trong trình duyệt này, trừ khi bạn bật Thời gian chính xác hơn.",
   "settings.locationAbout":
-    "WhenBoat dùng vị trí của bạn trên thiết bị này khi trang đang mở để tìm bến phà gần nhất và tính khi nào bạn cần đi. Để đoán chuyến tiếp theo, WhenBoat ghi nhớ bạn đi giữa những bến nào, vào khoảng lúc nào, bạn gần bến nào nhất và cách khoảng bao nhiêu phút. WhenBoat không lưu tọa độ và không gửi vị trí của bạn đi đâu cả. Tắt mục này vẫn giữ lại các chuyến đã ghi nhớ. Thời gian di chuyển lấy từ dữ liệu OpenStreetMap.",
+    "WhenBoat dùng vị trí của bạn trên thiết bị này khi trang đang mở để tìm bến phà gần nhất và tính khi nào bạn cần đi. Để đoán chuyến tiếp theo, WhenBoat ghi nhớ bạn đi giữa những bến nào, vào khoảng lúc nào, bạn gần bến nào nhất và cách khoảng bao nhiêu phút. WhenBoat không lưu tọa độ và không gửi vị trí của bạn đi đâu cả, trừ khi bạn bật Thời gian chính xác hơn. Tắt mục này vẫn giữ lại các chuyến đã ghi nhớ. Thời gian di chuyển lấy từ dữ liệu OpenStreetMap.",
   "settings.aboutData": "Về dữ liệu này",
   "settings.trips": "Các chuyến WhenBoat ghi nhớ",
   "settings.tripsKept":

@@ -8,43 +8,43 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "WhenBoat uses your location on this device to find your closest terminal, work out when you need to leave and, after you tap On my way, whether you'll make your boat. Your location never leaves this device."
+            "value" : "WhenBoat uses your location on this device to find your closest terminal, work out when you need to leave and, after you tap On my way, whether you'll make your boat. Your location stays on this device unless you turn on More exact times."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "WhenBoat usa tu ubicación en este dispositivo para encontrar tu terminal más cercana, calcular cuándo debes salir y, cuando tocas Voy en camino, mostrarte si alcanzarás tu barco. Tu ubicación nunca sale de este dispositivo."
+            "value" : "WhenBoat usa tu ubicación en este dispositivo para encontrar tu terminal más cercana, calcular cuándo debes salir y, cuando tocas Voy en camino, mostrarte si alcanzarás tu barco. Tu ubicación se queda en este dispositivo, a menos que actives Tiempos más exactos."
           }
         },
         "fil" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ginagamit ng WhenBoat ang lokasyon mo sa device na ito para mahanap ang pinakamalapit mong terminal, makalkula kung kailan ka dapat umalis at, pagkatapos mong i-tap ang Papunta na ako, kung aabot ka sa barko mo. Hindi kailanman umaalis sa device na ito ang lokasyon mo."
+            "value" : "Ginagamit ng WhenBoat ang lokasyon mo sa device na ito para mahanap ang pinakamalapit mong terminal, makalkula kung kailan ka dapat umalis at, pagkatapos mong i-tap ang Papunta na ako, kung aabot ka sa barko mo. Nananatili ang lokasyon mo sa device na ito maliban kung i-on mo ang Mas eksaktong oras."
           }
         },
         "tl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ginagamit ng WhenBoat ang lokasyon mo sa device na ito para mahanap ang pinakamalapit mong terminal, makalkula kung kailan ka dapat umalis at, pagkatapos mong i-tap ang Papunta na ako, kung aabot ka sa barko mo. Hindi kailanman umaalis sa device na ito ang lokasyon mo."
+            "value" : "Ginagamit ng WhenBoat ang lokasyon mo sa device na ito para mahanap ang pinakamalapit mong terminal, makalkula kung kailan ka dapat umalis at, pagkatapos mong i-tap ang Papunta na ako, kung aabot ka sa barko mo. Nananatili ang lokasyon mo sa device na ito maliban kung i-on mo ang Mas eksaktong oras."
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "WhenBoat dùng vị trí của bạn trên thiết bị này để tìm bến phà gần nhất, tính khi nào bạn cần đi, và cho biết bạn có kịp chuyến phà không sau khi bạn chạm Tôi đang đến. Vị trí của bạn không bao giờ rời khỏi thiết bị này."
+            "value" : "WhenBoat dùng vị trí của bạn trên thiết bị này để tìm bến phà gần nhất, tính khi nào bạn cần đi, và cho biết bạn có kịp chuyến phà không sau khi bạn chạm Tôi đang đến. Vị trí của bạn chỉ ở trên thiết bị này, trừ khi bạn bật Thời gian chính xác hơn."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "WhenBoat 仅在本设备上使用你的位置，以查找最近的码头、计算何时需要出发，并在你轻点“我在路上”后判断你是否赶得上船。你的位置绝不会离开本设备。"
+            "value" : "WhenBoat 仅在本设备上使用你的位置，以查找最近的码头、计算何时需要出发，并在你轻点“我在路上”后判断你是否赶得上船。除非你开启“更准确的时间”，否则你的位置只留在这台设备上。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "WhenBoat 會在這部裝置上使用你的位置，找出最近的碼頭、算出你該何時出發，並在你點一下「我在路上」後判斷你是否趕得上船。你的位置絕不會離開這部裝置。"
+            "value" : "WhenBoat 會在這部裝置上使用你的位置，找出最近的碼頭、算出你該何時出發，並在你點一下「我在路上」後判斷你是否趕得上船。除非你開啟「更準確的時間」，否則你的位置只留在這部裝置上。"
           }
         }
       }

@@ -71,7 +71,7 @@ export function uiIn(lang: Lang, key: UiKey, params: Readonly<Record<string, str
 }
 
 function lookup(key: string): string | null {
-  if (key.startsWith("engine:")) return tr(current, key.slice(7));
+  if (key.startsWith("engine:")) return tr(current, key.slice(7), { app: "WhenBoat" });
   return key in UI_STRINGS.en ? ui(key as UiKey) : null;
 }
 

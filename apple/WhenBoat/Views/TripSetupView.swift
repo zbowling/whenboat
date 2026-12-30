@@ -75,7 +75,7 @@ struct TripSetupView: View {
                                 )
                         )
                         .font(.wbNext).foregroundStyle(WB.ink).fixedSize(horizontal: false, vertical: true)
-                        Text("Your location stays on this \(Self.device).")
+                        Text(L10n.tr(model.lang, "location.promise"))
                             .font(.wbNote).foregroundStyle(WB.ink2).fixedSize(horizontal: false, vertical: true)
                     }
                 }

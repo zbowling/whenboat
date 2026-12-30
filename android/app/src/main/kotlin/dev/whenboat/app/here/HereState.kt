@@ -2,8 +2,9 @@
 // the device" and "Engine rules"): the latest fix, its bands, the last usable
 // band per terminal and mode (for `confident`), and the hold. Pure and
 // immutable: every transition returns a new state. Never stored, backed up,
-// restored, logged or sent: it lives only in HereSession's memory, and every
-// type in it prints redacted.
+// restored or logged: it lives only in HereSession's memory, and every type in
+// it prints redacted. `question` gives the one point that may leave the device,
+// on the router's grid, and only with `More exact times` on.
 package dev.whenboat.app.here
 
 import dev.whenboat.core.engine.Band
@@ -43,17 +44,20 @@ import dev.whenboat.core.engine.TripFix
 import dev.whenboat.core.engine.UsualSource
 import dev.whenboat.core.engine.UsualTime
 import dev.whenboat.core.engine.YouLocation
+import dev.whenboat.core.engine.asksHere
 import dev.whenboat.core.engine.atFrom
 import dev.whenboat.core.engine.atTerminal
 import dev.whenboat.core.engine.bandUsable
 import dev.whenboat.core.engine.beyondWalkBasis
 import dev.whenboat.core.engine.chooseMode
 import dev.whenboat.core.engine.crowMm
+import dev.whenboat.core.engine.exactBand
 import dev.whenboat.core.engine.holdBasis
 import dev.whenboat.core.engine.holdCandidate
 import dev.whenboat.core.engine.lookEstimate
 import dev.whenboat.core.engine.nearHold
 import dev.whenboat.core.engine.nearerEnd
+import dev.whenboat.core.engine.nearestPoint
 import dev.whenboat.core.engine.nearestTerminal
 import dev.whenboat.core.engine.onLand
 import dev.whenboat.core.engine.paceBand
@@ -61,6 +65,7 @@ import dev.whenboat.core.engine.paceBasis
 import dev.whenboat.core.engine.paceHold
 import dev.whenboat.core.engine.places
 import dev.whenboat.core.engine.refixAt
+import dev.whenboat.core.engine.routerPointE6
 import dev.whenboat.core.engine.straightFromHere
 import dev.whenboat.core.engine.travelBand
 import dev.whenboat.core.engine.unplaced
@@ -221,6 +226,8 @@ class HereState private constructor(
         val nearNow: Instant? = null,
         /** The straight line from the current fix to FROM in each way (:core straightFromHere). Memory only. */
         val straights: Map<LayerKey, Straight> = emptyMap(),
+        /** The router's kept answers; none with `More exact times` off. */
+        val answers: List<KeptAnswer> = emptyList(),
     ) {
         @Suppress("LongParameterList") // A hand-written copy: the class prints redacted, so it isn't a data class.
         fun copy(
@@ -235,7 +242,8 @@ class HereState private constructor(
             nearFix: Fix? = this.nearFix,
             nearNow: Instant? = this.nearNow,
             straights: Map<LayerKey, Straight> = this.straights,
-        ) = TripPart(near, at, atAt, bands, paced, off, answered, settled, nearFix, nearNow, straights)
+            answers: List<KeptAnswer> = this.answers,
+        ) = TripPart(near, at, atAt, bands, paced, off, answered, settled, nearFix, nearNow, straights, answers)
     }
 
     /**
@@ -249,6 +257,8 @@ class HereState private constructor(
         val demo: TravelDemo,
         val crows: Map<String, Long> = emptyMap(),
         val onLand: Boolean = false,
+        /** A kept answer narrows its bands. */
+        val table: TravelTable? = null,
     )
 
     private val fix: Fix? get() = latest?.fix
@@ -279,6 +289,43 @@ class HereState private constructor(
         trip: TripPart = this.trip,
         before: HereState? = this.before,
     ) = HereState(latest, attempting, failure, lookups, previous, held, trip, before)
+
+    /** The router's kept answers changed. With none left, a hold one of them narrowed is released. */
+    fun withAnswers(answers: List<KeptAnswer>): HereState {
+        if (answers == trip.answers) return this
+        val paced = trip.paced?.takeUnless { answers.isEmpty() && it.band.exact }
+        return copy(trip = trip.copy(answers = answers, paced = paced), before = before?.withAnswers(answers))
+    }
+
+    /**
+     * What the router is asked about where the rider is, on its grid, or null:
+     * not now, or nothing it would change. Never from an early reading.
+     * Flow: docs/flows/time-to-terminal.md#ask-for-a-more-exact-time
+     */
+    fun question(
+        route: HereRoute,
+        now: Instant,
+    ): HereQuestion? {
+        val f = recentFix(now)?.takeIf { before == null }
+        val side = route.trip?.takeIf { gateAt(now) != route.from }
+        if (f == null || side == null) return null
+        val answered = trip.answers.filter { it.terminal == route.from }.map { it.point }
+        val asks = asksHere(latest?.table, route.from, f, route.near, chosen(route, side, now).band != null, answered)
+        return if (asks) HereQuestion(route.from, routerPointE6(f.latE6.toInt(), f.lonE6.toInt())) else null
+    }
+
+    /** [band] as the nearest kept answer narrows it, or as it is where none counts. */
+    private fun narrowed(
+        terminal: String,
+        mode: TravelMode,
+        band: PaceBand,
+    ): PaceBand {
+        val f = fix ?: return band
+        val kept = trip.answers.filter { it.terminal == terminal }
+        val near = nearestPoint(latest?.table, terminal, f, kept.map { it.point })?.first
+        val answer = kept.firstOrNull { it.point == near }
+        return answer?.let { exactBand(latest?.table, terminal, mode, f, it.point, it.routes.paths(mode), band) } ?: band
+    }
 
     /** This state without an early reading. */
     private val settledFix: HereState get() = before ?: this
@@ -326,6 +373,7 @@ class HereState private constructor(
             .mapNotNull { t -> crowMm(table, t, fix)?.let { t to it } }
             .toMap(),
         onLand(table, fix),
+        table,
     )
 
     /** The attempt ended with nothing to look up ([reason]: `noFix`, or `noTable` when there is no table). */
@@ -566,9 +614,11 @@ class HereState private constructor(
     ): Chosen {
         fun usable(k: LayerKey) = (lookups[k] as? TravelLookup.Found)?.band?.takeIf { bandUsable(it, k.mode, now) }
         val (walkKey, driveKey, bikeKey) = tripLayers(route)
-        val walk = usable(walkKey)?.let { trip.bands[walkKey] }
-        val drive = usable(driveKey)?.let { trip.bands[driveKey] }
-        val bike = usable(bikeKey)?.let { trip.bands[bikeKey] }
+
+        fun paced(k: LayerKey) = usable(k)?.let { trip.bands[k] }?.let { narrowed(route.from, k.mode, it) }
+        val walk = paced(walkKey)
+        val drive = paced(driveKey)
+        val bike = paced(bikeKey)
         val choice = chooseMode(side.setting, walk?.hiMinutes, drive?.hiMinutes, bikeHiMinutes = bike?.hiMinutes)
         val band =
             when (choice.mode) {
@@ -587,7 +637,7 @@ class HereState private constructor(
         return Chosen(
             choice.mode,
             band,
-            raw,
+            band?.let { raw?.copy(loMinutes = it.loMinutes, hiMinutes = it.hiMinutes) },
             drive,
             walk,
             bike,

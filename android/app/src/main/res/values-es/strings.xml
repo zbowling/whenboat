@@ -162,7 +162,7 @@
     <string name="here_location_off">La ubicación está desactivada para WhenBoat</string>
     <string name="here_precise_off">La ubicación precisa está desactivada</string>
     <string name="open_settings">Abrir Ajustes</string>
-    <string name="here_footer">WhenBoat usa tu ubicación en este dispositivo, solo mientras está abierta o durante un viaje que inicias con Voy en camino, para calcular cuánto tardas en llegar a la terminal. WhenBoat nunca envía ni guarda tu ubicación. Los trayectos usan la forma de llegar de cada horario. Los tiempos de viaje vienen de datos de OpenStreetMap.</string>
+    <string name="here_footer">WhenBoat usa tu ubicación en este dispositivo, solo mientras está abierta o durante un viaje que inicias con Voy en camino, para calcular cuánto tardas en llegar a la terminal. WhenBoat nunca guarda tu ubicación, y solo la envía si activas Tiempos más exactos. Los trayectos usan la forma de llegar de cada horario. Los tiempos de viaje vienen de datos de OpenStreetMap.</string>
     <string name="here_about_data">Acerca de estos datos</string>
     <string name="edit_commute">Editar trayecto</string>
     <string name="boarding_terminal">Terminal de casa</string>
@@ -249,7 +249,7 @@
     </plurals>
     <string name="trip_ask_headline">¿De dónde sales?</string>
     <string name="trip_ask_reason">WhenBoat puede encontrar tu terminal más cercana y calcular cuándo tienes que salir, estés donde estés.</string>
-    <string name="trip_ask_promise">Tu ubicación se queda en este dispositivo.</string>
+    <string name="trip_ask_promise">Tu ubicación se queda en este dispositivo, a menos que actives Tiempos más exactos.</string>
     <string name="trip_ask_use">Usar mi ubicación</string>
     <string name="trip_ask_use_hint">pedir tu ubicación</string>
     <string name="trip_ask_pick">Elegir yo la terminal</string>
@@ -278,7 +278,7 @@
     <string name="trip_getting_there">Cómo llegas</string>
     <string name="trip_time_to">Tiempo hasta %1$s</string>
     <string name="trip_time_to_terminal">Tiempo hasta la terminal</string>
-    <string name="trip_privacy_footer">WhenBoat usa tu ubicación en este dispositivo mientras está abierta y durante un viaje que inicias con Voy en camino, para encontrar tu terminal más cercana y calcular cuándo tienes que salir. Para adivinar tu próximo viaje recuerda entre qué terminales viajas, más o menos cuándo, de qué terminal estabas más cerca y a cuántos minutos aproximadamente. No guarda coordenadas y no envía tu ubicación a ningún lado. El viaje que elige aparece en tus widgets.</string>
+    <string name="trip_privacy_footer">WhenBoat usa tu ubicación en este dispositivo mientras está abierta y durante un viaje que inicias con Voy en camino, para encontrar tu terminal más cercana y calcular cuándo tienes que salir. Para adivinar tu próximo viaje recuerda entre qué terminales viajas, más o menos cuándo, de qué terminal estabas más cerca y a cuántos minutos aproximadamente. No guarda coordenadas y no envía tu ubicación a ningún lado, a menos que actives Tiempos más exactos. El viaje que elige aparece en tus widgets.</string>
     <string name="trip_privacy_data">Los tiempos de viaje vienen de datos de OpenStreetMap.</string>
     <string name="trip_memory">Viajes que WhenBoat recuerda</string>
     <string name="trip_memory_footer">Se guardan en este dispositivo durante 8 semanas. No están en tus copias de seguridad. Nunca se envían a WhenBoat ni a nadie más. El próximo viaje que WhenBoat elige de estos aparece en tus widgets.</string>

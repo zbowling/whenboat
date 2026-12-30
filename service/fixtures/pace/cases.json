@@ -6859,7 +6859,7 @@
     ]
   },
   "hold": {
-    "description": "paceHold(held, call) → held | null, section 3's `The candidate, the hold and the basis`. held = { key: { terminal, mode, T, pace }, minutes, source: band | T, band }. call = { event: `fix`, key, near, band (usable, or null) } | { event: `show`, key, now }. A held value whose key differs from the call's counts as none. fix, near, band usable: (1) none held → the candidate and this band; (2) firm AND band.hi < held.band.lo → the candidate and this band; (3) held.source T AND the candidate's source is band → the candidate and this band; (4) held.source band: v = pacedMinutes(band) (never raised through T); v > held.minutes → { v, band, this band }; v = held.minutes → the held band renews to this band; else unchanged; (5) otherwise unchanged. fix, not near or no band → unchanged. show: now > held.band.observedAt + 15 min → none; otherwise unchanged. Idempotent. Each sequence starts from `start` and feeds each step's result into the next.",
+    "description": "paceHold(held, call) → held | null, section 3's `The candidate, the hold and the basis`. held = { key: { terminal, mode, T, pace }, minutes, source: band | T, band }. call = { event: `fix`, key, near, band (usable, or null) } | { event: `show`, key, now }. A held value whose key differs from the call's counts as none. fix, near, band usable: (1) none held → the candidate and this band; (1b) this band is `exact` (narrowed by the router's answer, travel-time.md \"More exact times\"; absent: false) AND the held band isn't → the candidate and this band; (2) firm AND band.hi < held.band.lo → the candidate and this band; (3) held.source T AND the candidate's source is band → the candidate and this band; (4) held.source band: v = pacedMinutes(band) (never raised through T); v > held.minutes → { v, band, this band }; v = held.minutes → the held band renews to this band; else unchanged; (5) otherwise unchanged. fix, not near or no band → unchanged. show: now > held.band.observedAt + 15 min → none; otherwise unchanged. Idempotent. Each sequence starts from `start` and feeds each step's result into the next.",
     "cases": [
       {
         "id": "office-quick",
@@ -8190,6 +8190,269 @@
               }
             },
             "why": "38 > 15"
+          }
+        ]
+      },
+      {
+        "id": "exact-replaces-the-table",
+        "note": "T 10, usual: the router's answer for the same fix narrows the band, and the hold follows it down.",
+        "start": {
+          "key": {
+            "terminal": "sf-ferry-building",
+            "mode": "walk",
+            "T": 10,
+            "pace": "usual"
+          },
+          "minutes": 21,
+          "source": "band",
+          "band": {
+            "loMinutes": 11,
+            "hiMinutes": 21,
+            "reachMinutes": 11,
+            "floorMinutes": 14,
+            "precise": true,
+            "agrees": false,
+            "observedAt": "2026-12-07T16:48:00-08:00"
+          }
+        },
+        "steps": [
+          {
+            "call": {
+              "event": "fix",
+              "key": {
+                "terminal": "sf-ferry-building",
+                "mode": "walk",
+                "T": 10,
+                "pace": "usual"
+              },
+              "near": true,
+              "band": {
+                "loMinutes": 12,
+                "hiMinutes": 17,
+                "reachMinutes": 12,
+                "floorMinutes": 15,
+                "precise": true,
+                "agrees": false,
+                "observedAt": "2026-12-07T16:48:00-08:00",
+                "exact": true
+              }
+            },
+            "expect": {
+              "key": {
+                "terminal": "sf-ferry-building",
+                "mode": "walk",
+                "T": 10,
+                "pace": "usual"
+              },
+              "minutes": 17,
+              "source": "band",
+              "band": {
+                "loMinutes": 12,
+                "hiMinutes": 17,
+                "reachMinutes": 12,
+                "floorMinutes": 15,
+                "precise": true,
+                "agrees": false,
+                "observedAt": "2026-12-07T16:48:00-08:00",
+                "exact": true
+              }
+            },
+            "why": "rule 1b: max(10, 17) = 17"
+          },
+          {
+            "call": {
+              "event": "fix",
+              "key": {
+                "terminal": "sf-ferry-building",
+                "mode": "walk",
+                "T": 10,
+                "pace": "usual"
+              },
+              "near": true,
+              "band": {
+                "loMinutes": 11,
+                "hiMinutes": 16,
+                "reachMinutes": 11,
+                "floorMinutes": 14,
+                "precise": true,
+                "agrees": true,
+                "observedAt": "2026-12-07T16:49:00-08:00",
+                "exact": true
+              }
+            },
+            "expect": {
+              "key": {
+                "terminal": "sf-ferry-building",
+                "mode": "walk",
+                "T": 10,
+                "pace": "usual"
+              },
+              "minutes": 17,
+              "source": "band",
+              "band": {
+                "loMinutes": 12,
+                "hiMinutes": 17,
+                "reachMinutes": 12,
+                "floorMinutes": 15,
+                "precise": true,
+                "agrees": false,
+                "observedAt": "2026-12-07T16:48:00-08:00",
+                "exact": true
+              }
+            },
+            "why": "exact against exact: a hold only rises"
+          },
+          {
+            "call": {
+              "event": "fix",
+              "key": {
+                "terminal": "sf-ferry-building",
+                "mode": "walk",
+                "T": 10,
+                "pace": "usual"
+              },
+              "near": true,
+              "band": {
+                "loMinutes": 11,
+                "hiMinutes": 21,
+                "reachMinutes": 11,
+                "floorMinutes": 14,
+                "precise": true,
+                "agrees": true,
+                "observedAt": "2026-12-07T16:50:00-08:00"
+              }
+            },
+            "expect": {
+              "key": {
+                "terminal": "sf-ferry-building",
+                "mode": "walk",
+                "T": 10,
+                "pace": "usual"
+              },
+              "minutes": 21,
+              "source": "band",
+              "band": {
+                "loMinutes": 11,
+                "hiMinutes": 21,
+                "reachMinutes": 11,
+                "floorMinutes": 14,
+                "precise": true,
+                "agrees": true,
+                "observedAt": "2026-12-07T16:50:00-08:00"
+              }
+            },
+            "why": "a fix with no answer: the table's own 21 raises it"
+          }
+        ]
+      },
+      {
+        "id": "exact-never-below-the-usual-time-unfirm",
+        "note": "T 19, usual: one fix alone still never gives more time.",
+        "start": {
+          "key": {
+            "terminal": "sf-ferry-building",
+            "mode": "walk",
+            "T": 19,
+            "pace": "usual"
+          },
+          "minutes": 21,
+          "source": "band",
+          "band": {
+            "loMinutes": 11,
+            "hiMinutes": 21,
+            "reachMinutes": 11,
+            "floorMinutes": 14,
+            "precise": true,
+            "agrees": false,
+            "observedAt": "2026-12-07T16:48:00-08:00"
+          }
+        },
+        "steps": [
+          {
+            "call": {
+              "event": "fix",
+              "key": {
+                "terminal": "sf-ferry-building",
+                "mode": "walk",
+                "T": 19,
+                "pace": "usual"
+              },
+              "near": true,
+              "band": {
+                "loMinutes": 12,
+                "hiMinutes": 17,
+                "reachMinutes": 12,
+                "floorMinutes": 15,
+                "precise": true,
+                "agrees": false,
+                "observedAt": "2026-12-07T16:48:00-08:00",
+                "exact": true
+              }
+            },
+            "expect": {
+              "key": {
+                "terminal": "sf-ferry-building",
+                "mode": "walk",
+                "T": 19,
+                "pace": "usual"
+              },
+              "minutes": 19,
+              "source": "T",
+              "band": {
+                "loMinutes": 12,
+                "hiMinutes": 17,
+                "reachMinutes": 12,
+                "floorMinutes": 15,
+                "precise": true,
+                "agrees": false,
+                "observedAt": "2026-12-07T16:48:00-08:00",
+                "exact": true
+              }
+            },
+            "why": "max(19, 17) = 19, the usual time"
+          },
+          {
+            "call": {
+              "event": "fix",
+              "key": {
+                "terminal": "sf-ferry-building",
+                "mode": "walk",
+                "T": 19,
+                "pace": "usual"
+              },
+              "near": true,
+              "band": {
+                "loMinutes": 12,
+                "hiMinutes": 17,
+                "reachMinutes": 12,
+                "floorMinutes": 15,
+                "precise": true,
+                "agrees": true,
+                "observedAt": "2026-12-07T16:48:20-08:00",
+                "exact": true
+              }
+            },
+            "expect": {
+              "key": {
+                "terminal": "sf-ferry-building",
+                "mode": "walk",
+                "T": 19,
+                "pace": "usual"
+              },
+              "minutes": 17,
+              "source": "band",
+              "band": {
+                "loMinutes": 12,
+                "hiMinutes": 17,
+                "reachMinutes": 12,
+                "floorMinutes": 15,
+                "precise": true,
+                "agrees": true,
+                "observedAt": "2026-12-07T16:48:20-08:00",
+                "exact": true
+              }
+            },
+            "why": "firm: rule 3"
           }
         ]
       },

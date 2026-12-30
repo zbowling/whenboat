@@ -188,11 +188,11 @@ struct HereSourceChecks {
         let apps = [
             (
                 "WhenBoat/Resources/Info.plist",
-                "WhenBoat uses your location on this device to find your closest terminal, work out when you need to leave and, after you tap On my way, whether you'll make your boat. Your location never leaves this device."
+                "WhenBoat uses your location on this device to find your closest terminal, work out when you need to leave and, after you tap On my way, whether you'll make your boat. Your location stays on this device unless you turn on More exact times."
             ),
             (
                 "Woodstock/Resources/Info.plist",
-                "Woodstock uses your location on this device to tell which dock you're closer to and when you need to leave. Your location never leaves this device."
+                "Woodstock uses your location on this device to tell which dock you're closer to and when you need to leave. Your location stays on this device unless you turn on More exact times."
             ),
         ]
         for (file, words) in apps {

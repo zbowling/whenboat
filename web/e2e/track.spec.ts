@@ -419,6 +419,8 @@ test("the ambient drifts and bobs only while it should; the Wave motion switch s
       .locator("#sea .t-wave")
       .first()
       .evaluate((el) => Number(/translate\((-?[\d.]+)/.exec(el.getAttribute("transform") ?? "")?.[1]));
+  // The setup card can push the wave under the fold, where it rests.
+  await sea(page).scrollIntoViewIfNeeded();
   await expect(sea(page)).toHaveAttribute("data-ambient", "run");
   await page.clock.runFor(5000);
   const drifted = await phase();
@@ -441,6 +443,8 @@ test("the ambient drifts and bobs only while it should; the Wave motion switch s
 
 test("the ambient pauses in a hidden tab and under prefers-reduced-motion, listening for changes", async ({ page }) => {
   await openBoard(page, { prefs: COMMUTE_PREFS });
+  // The setup card can push the wave under the fold, where it rests.
+  await sea(page).scrollIntoViewIfNeeded();
   await expect(sea(page)).toHaveAttribute("data-ambient", "run");
   const hide = (state: string) =>
     page.evaluate((s) => {

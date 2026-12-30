@@ -16,10 +16,12 @@ extension Fixtures {
 
     static func paceBand(_ any: Any?) -> PaceBand? {
         guard let b = any as? [String: Any] else { return nil }
-        return PaceBand(
+        var band = PaceBand(
             loMinutes: b["loMinutes"] as! Int, hiMinutes: b["hiMinutes"] as! Int, reachMinutes: b["reachMinutes"] as! Int,
             floorMinutes: b["floorMinutes"] as! Int, precise: b["precise"] as! Bool, agrees: b["agrees"] as! Bool,
             observedAt: date(b["observedAt"])!)
+        band.exact = b["exact"] as? Bool ?? false
+        return band
     }
 
     static func paceKey(_ any: Any?) -> PaceHoldKey {
@@ -43,6 +45,7 @@ extension Fixtures {
         #expect(got?.floorMinutes == want?.floorMinutes, "\(label) floor")
         #expect(got?.precise == want?.precise, "\(label) precise")
         #expect(got?.agrees == want?.agrees, "\(label) agrees")
+        #expect(got?.exact == want?.exact, "\(label) exact")
         #expect(millis(got?.observedAt) == millis(want?.observedAt), "\(label) observedAt")
     }
 
