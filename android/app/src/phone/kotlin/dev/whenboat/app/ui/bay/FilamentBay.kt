@@ -31,7 +31,14 @@ import com.google.android.filament.View
 import com.google.android.filament.Viewport
 import com.google.android.filament.android.UiHelper
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.joinAll
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.nio.ByteBuffer
 import java.time.Instant
@@ -61,7 +68,7 @@ internal suspend fun bayRenderer(
                     listOf("land", "water", "backdrop", "lamp").associateWith { asset("materials/$it.filamat") },
                 )
             }
-        FilamentBay(Engine.Builder().backend(Engine.Backend.OPENGL).build(), ready, models.pack.light)
+        FilamentBay(Engine.Builder().backend(Engine.Backend.OPENGL).build(), ready, models)
     }.onFailure {
         // The rider left while the map loaded: the next visit loads it again.
         if (it is CancellationException) throw it
@@ -83,7 +90,7 @@ private class Ready(
 private class FilamentBay(
     private val engine: Engine,
     ready: Ready,
-    private val steps: List<BayLight.Step>,
+    private val models: BayModels,
 ) : BayRenderer {
     private class Model(
         val vertices: VertexBuffer,
@@ -151,6 +158,14 @@ private class FilamentBay(
     private val layers: Map<String, Copy>
     private val fleet: Map<String, Model>
     private val boats = mutableMapOf<String, MutableList<Copy>>()
+
+    /** The scanned city, whose models are read as the view needs them. */
+    private val city = mutableMapOf<BayCity.Piece, Pair<Model, Copy>>()
+    private val shelf = BayShelf(ROOM)
+    private val reading = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+
+    /** Asks the view for another frame. */
+    private var changed: () -> Unit = {}
 
     private var chain: SwapChain? = null
     private var helper: UiHelper? = null
@@ -392,6 +407,7 @@ private class FilamentBay(
     ) {
         on?.let(::detach)
         on = view
+        this.changed = changed
         helper =
             UiHelper(UiHelper.ContextErrorPolicy.DONT_CHECK).apply {
                 renderCallback =
@@ -422,6 +438,7 @@ private class FilamentBay(
         helper?.detach()
         helper = null
         on = null
+        changed = {}
         drop()
     }
 
@@ -438,7 +455,7 @@ private class FilamentBay(
     override fun light(at: Instant): BayLight {
         val slot = at.epochSecond / HOLD
         lit?.let { (then, light) -> if (then == slot) return light }
-        return BayLight(at, steps, picked).also { lit = slot to it }
+        return BayLight(at, models.pack.light, picked).also { lit = slot to it }
     }
 
     override fun draw(
@@ -461,7 +478,8 @@ private class FilamentBay(
         density: Double,
     ): Boolean {
         val c = frame.camera
-        for ((name, layer) in layers) show(layer, name !in frame.hidden)
+        val replaced = city(BayCity.Look(c))
+        for ((name, layer) in layers) show(layer, name.substringBefore(' ') !in frame.hidden && name !in replaced)
         place(frame.boats)
         val eye = Eye(c.right, c.up, c.back, c.eye, c.edges, c.away, c.near..c.far, c.shade, still = false)
         // The clouds part as the view comes closer.
@@ -480,20 +498,96 @@ private class FilamentBay(
         return free
     }
 
+    /** Shows the city's models for a picture and asks for the ones that aren't here. Returns the parts of the land they replace. */
+    private fun city(look: BayCity.Look): Set<String> {
+        val plan = models.pack.city?.plan(look, MOST, shelf::holds) ?: return emptySet()
+        for (piece in stock(plan)) reading.launch { fetch(piece) }
+        val shown = plan.show.toSet()
+        for ((piece, held) in city) show(held.second, piece in shown)
+        return plan.hide
+    }
+
+    /** Lets go of what is no longer needed. Returns what to read. */
+    private fun stock(plan: BayCity.Plan): List<BayCity.Piece> {
+        val (needed, old) = shelf.take(plan)
+        for (piece in old) city.remove(piece)?.let { (model, copy) -> free(model, copy) }
+        return needed
+    }
+
+    private suspend fun fetch(piece: BayCity.Piece) {
+        val shape =
+            withContext(Dispatchers.Default) {
+                models.piece(piece)?.let { BayShape(it, models.pack.glow, models.pack.lights(it.name), land = true) }
+            }
+        if (shape != null) {
+            val model = model(shape)
+            // The next picture says whether it is needed still.
+            city[piece] = model to copy(model).also { show(it, false) }
+        }
+        shelf.put(piece, shape?.let { it.count / 3 })
+        changed()
+    }
+
+    private fun free(
+        model: Model,
+        copy: Copy,
+    ) {
+        show(copy, false)
+        for (e in copy.entities + copy.lights) {
+            engine.destroyEntity(e)
+            EntityManager.get().destroy(e)
+            things -= e
+        }
+        for (m in copy.lamps) {
+            engine.destroyMaterialInstance(m)
+            looks -= m
+        }
+        listOfNotNull(model.vertices, model.lamps).forEach(engine::destroyVertexBuffer)
+        listOfNotNull(model.indices, model.lampOrder).forEach(engine::destroyIndexBuffer)
+    }
+
+    /** Reads what a picture shows of the city: finer models follow the coarse ones, and a damaged one is left out. */
+    private suspend fun prepare(look: BayCity.Look) {
+        val city = models.pack.city ?: return
+        while (true) {
+            val needed = stock(city.plan(look, MOST, shelf::holds))
+            if (!reading.isActive || (needed.isEmpty() && !shelf.busy)) return
+            needed.map { reading.launch { fetch(it) } }.joinAll()
+            // The map may be reading some of the same.
+            if (needed.isEmpty()) delay(20)
+        }
+    }
+
     // Filament learns that a fence has passed only as it sends more work, and a still scene draws no second frame.
     override fun shown() = first?.wait(Fence.Mode.FLUSH, 0) == Fence.FenceStatus.CONDITION_SATISFIED
 
-    override fun picture(
+    override suspend fun picture(
         shot: BayShot,
+        width: Int,
+        height: Int,
+        at: Instant,
+    ): Bitmap? {
+        val aspect = width.toDouble() / height
+        val look = BayCity.Look(shot, aspect, height / 3.0)
+        prepare(look)
+        // The map may have closed meanwhile, and the engine with it.
+        if (!reading.isActive) return null
+        return still(shot, look, shot.edges(aspect), width, height, at)
+    }
+
+    @Suppress("LongParameterList")
+    private fun still(
+        shot: BayShot,
+        look: BayCity.Look,
+        edges: List<Double>,
         width: Int,
         height: Int,
         at: Instant,
     ): Bitmap? =
         runCatching {
-            for (layer in layers.values) show(layer, true)
+            val replaced = city(look)
+            for ((name, layer) in layers) show(layer, name !in replaced)
             place(listOf(shot.boat))
-            val across = BayShot.LENS * width / height
-            val edges = listOf(-across, across, (-1 - BayShot.RISE) * BayShot.LENS, (1 - BayShot.RISE) * BayShot.LENS)
             val away = shot.distance
             // The shadows reach five times as far as the boat: the smaller, the sharper.
             val eye = Eye(shot.right, shot.up, shot.back, shot.eye, edges, away, away / 40..4.0, away * 5, still = true)
@@ -576,7 +670,7 @@ private class FilamentBay(
         // A pixel's size a metre from the camera.
         val metres = ((eye.edges[3] - eye.edges[2]) / height).toFloat()
         val from = eye.at.floats()
-        for (copy in layers.values + boats.values.flatten().filter { it.shown }) {
+        for (copy in layers.values + (city.values.map { it.second } + boats.values.flatten()).filter { it.shown }) {
             for (m in copy.lamps) {
                 m.set("right", eye.right)
                 m.set("up", eye.up)
@@ -678,6 +772,7 @@ private class FilamentBay(
     private fun BayPoint.floats() = floatArrayOf(x.toFloat(), y.toFloat(), z.toFloat())
 
     override fun close() {
+        reading.cancel()
         on?.let(::detach)
         // Frees everything made with it. The engine stops the app if a material still has an instance then, and an
         // instance can go only once nothing is drawn with it.
@@ -691,6 +786,10 @@ private class FilamentBay(
         const val GROUND_CHANNEL = 2
         const val RING_CHANNEL = 3
         const val BOAT_CHANNEL = 4
+
+        /** The most triangles of the city in one picture, and kept on the GPU. */
+        const val MOST = 1_500_000
+        const val ROOM = 2_500_000
 
         /** Texels along a side of the wave tile. */
         const val WAVES = 256

@@ -55,6 +55,9 @@ internal data class BayShot(
     val up = BayPoint(sin(az) * sin(el), cos(el), -cos(az) * sin(el))
     val back = BayPoint(-sin(az) * cos(el), sin(el), cos(az) * cos(el))
 
+    /** The picture's left, right, bottom and top for each metre away. [aspect]: width over height. */
+    fun edges(aspect: Double) = listOf(-LENS * aspect, LENS * aspect, (-1 - RISE) * LENS, (1 - RISE) * LENS)
+
     /** The distance from the eye to the boat. */
     val distance = reach(boat.scale)
 

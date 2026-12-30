@@ -514,8 +514,10 @@ public struct BayScene: Sendable {
         return Fix(lat: place.lat, lon: place.lon, bearing: bearing, symbol: from.symbol + (end.symbol - from.symbol) * t)
     }
 
-    /// The land model's meshes to draw at this zoom.
-    public func shows(land name: String) -> Bool { camera.zoom >= (pack?.layers[name] ?? 0) }
+    /// The land model's meshes to draw at this zoom. One under a block of the city goes with its layer.
+    public func shows(land name: String) -> Bool {
+        camera.zoom >= (pack?.layers[name.prefix { $0 != " " }.description] ?? 0)
+    }
 
     /// How long a boat is drawn, in metres: its own length, or in open water long enough to see. Close neighbors
     /// shrink towards their own reports. Beside a float (`symbol` 0) a boat is always its own size, so it never

@@ -25,6 +25,7 @@ import WhenBoatKit
         view.onScroll = { @MainActor [weak coordinator] in coordinator?.scroll($0, in: $1) }
         #endif
         renderer.layer = view.metal
+        renderer.onArrival = { [weak view] in view?.redraw() }
         coordinator.listen(to: view)
         return view
     }

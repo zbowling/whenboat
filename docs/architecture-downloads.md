@@ -61,7 +61,7 @@ on each other, so each has its own revision and any mix of them works.
 In the bucket:
 
 ```
-content/bay/1.json
+content/bay/2.json
 content/regions/sfbay/1.json
 content/app/1.json
 content/files/{sha256}.deflate

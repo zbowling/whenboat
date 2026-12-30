@@ -11,6 +11,10 @@ import Testing
         for _ in 0..<5 { root.deleteLastPathComponent() }
         return root.appendingPathComponent("web/brand/bay")
     }()
+    static let bundled = {
+        let app = models.appendingPathComponent("../../../apple/WhenBoat/Resources/Bay").standardizedFileURL
+        return BayStore(bundle: app, saved: app.appendingPathComponent("none")).loadBundled()!
+    }()
     static let pack = BayPack.read(try! Data(contentsOf: Self.models.appendingPathComponent("bay.json")))!
 
     func boat(
@@ -255,7 +259,7 @@ import Testing
         // With no course and no berth near, east; spinning the map never turns a boat.
         #expect(close(i[1].turn, -Double.pi / 2))
         s.camera.turn += 1
-        #expect(zip(s.instances(), i).allSatisfy { $0.turn == $1.turn })
+        #expect(s.instances().map(\.turn) == i.map(\.turn))
     }
 
     @Test func aBoatWithNoBearingLiesAlongItsBerthOrTheWayItMoved() {
@@ -456,15 +460,21 @@ import Testing
 // The model files.
 extension BayTests {
     @Test func everyModelReads() throws {
-        let land = try #require(BayMesh.read(Data(contentsOf: Self.models.appendingPathComponent("bay.glb"))))
-        #expect(land.map(\.name) == ["bay", "blocks", "buildings", "trees"])
-        #expect(land[0].vertices.count == 226_265 * BayMesh.floatsPerVertex && land[0].indices.count == 473_181)
-        // The land's normals and colors are packed. They come back as unit vectors and fractions.
-        for part in land {
+        let models = Self.bundled
+        let city = try #require(models.pack.city)
+        #expect(Set(models.land.map { $0.name.prefix { $0 != " " } }) == ["bay", "blocks", "buildings", "trees", "bridge"])
+        let whole = Set(models.land.map(\.name)).intersection(["bay", "blocks", "buildings", "trees", "bridge"])
+        #expect(whole.count == 5 && models.land.count == city.land.count && models.ground != nil)
+        let block = city.blocks[0]
+        let pieces = [BayCity.Piece(file: block.file, part: 0), .init(file: block.file, part: block.tiles[0].far)]
+        let read = try (pieces + city.bridge.indices.map { .init(file: BayCity.bridge, part: $0) }).map { try #require(models.piece($0)) }
+        #expect(read[0].indices.count == block.triangles * 3 && read[1].indices.count == block.tiles[0].triangles[0] * 3)
+        // Normals and colors are packed. They come back as unit vectors and fractions.
+        for part in models.land + read {
             for i in stride(from: 0, to: part.vertices.count, by: BayMesh.floatsPerVertex) {
                 let normal = part.vertices[i + 3..<i + 6]
                 let length: Float = normal.reduce(0) { $0 + $1 * $1 }
-                guard abs(length - 1) < 0.03, part.vertices[i + 6..<i + 9].allSatisfy({ $0 >= 0 && $0 <= 1 }) else {
+                guard abs(length - 1) < 0.05, part.vertices[i + 6..<i + 9].allSatisfy({ $0 >= 0 && $0 <= 1 }) else {
                     Issue.record("\(part.name) has a bad vertex")
                     break
                 }

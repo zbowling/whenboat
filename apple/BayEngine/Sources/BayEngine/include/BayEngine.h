@@ -54,6 +54,8 @@ NS_SWIFT_UI_ACTOR @interface BayEngine : NSObject
 
 /// Returns the model's place in the list. One that is the picked boat's `ring` is flat and has no shadow.
 - (int)add:(BayShape *)shape ring:(BOOL)ring;
+/// Frees a part of the land. Its place in the list stays empty.
+- (void)remove:(int)land;
 /// A layer of the land appears or goes.
 - (void)show:(int)land visible:(BOOL)visible;
 /// The boats of the next pictures, in place of the ones before.

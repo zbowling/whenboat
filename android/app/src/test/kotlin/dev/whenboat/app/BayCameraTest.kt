@@ -34,7 +34,7 @@ class BayCameraTest {
 
     private fun land(points: List<List<Double>>): BayGround {
         val vertices = points.flatMap { it + listOf(0.0, 1.0, 0.0, 0.0, 0.0, 0.0) }.map { it.toFloat() }
-        return BayGround(BayMesh("bay", vertices.toFloatArray(), IntArray(0)))
+        return BayGround(listOf(BayMesh("bay", vertices.toFloatArray(), IntArray(0))))
     }
 
     /** A round hill 540 m high, its top at (0.1, 0.2) and its foot 1.8 km from there. */

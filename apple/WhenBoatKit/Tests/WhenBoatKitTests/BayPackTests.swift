@@ -27,6 +27,7 @@ import Testing
         #expect(got.docks.count == expect["docks"] as? Int && got.places.map(\.id) == expect["places"] as? [String])
         #expect(got.light.map(\.sun) == expect["suns"] as? [Double] && got.glow.count == expect["glows"] as? Int)
         #expect(got.lit.mapValues { $0.values.reduce(0) { $0 + $1.count / 3 } } == expect["lit"] as? [String: Int])
+        #expect((got.city?.blocks ?? []).map(\.file) == expect["blocks"] as? [String])
     }
 
     @Test func aBoatsModel() throws {
@@ -119,7 +120,7 @@ import Testing
 
     private static func index(_ revision: Int, _ files: [String: Data]) throws -> Data {
         try JSONSerialization.data(withJSONObject: [
-            "format": 1, "revision": revision, "land": "bay",
+            "format": 2, "revision": revision, "land": "bay",
             "files": files.mapValues { ["sha256": sha($0), "bytes": $0.count] as [String: Any] },
         ])
     }
@@ -130,7 +131,7 @@ import Testing
         private(set) var asked: [String] = []
 
         init(_ revision: Int, _ files: [String: Data], damaged: Bool = false) throws {
-            bodies["/v1/content/bay/1.json"] = try BayStoreTests.index(revision, files)
+            bodies["/v1/content/bay/2.json"] = try BayStoreTests.index(revision, files)
             for data in files.values {
                 let served = damaged ? Data(data.dropLast()) + [9] : data
                 bodies["/v1/content/files/\(BayStoreTests.sha(data)).deflate"] = try (served as NSData).compressed(using: .zlib) as Data
@@ -156,7 +157,7 @@ import Testing
         let server = try Server(2, next)
         #expect(try await update(server))
         // Only the land changed, so only it was fetched.
-        #expect(await server.asked == ["/v1/content/bay/1.json", "/v1/content/files/\(Self.sha(next["bay"]!)).deflate"])
+        #expect(await server.asked == ["/v1/content/bay/2.json", "/v1/content/files/\(Self.sha(next["bay"]!)).deflate"])
         let models = try #require(store.load())
         #expect(models.pack.revision == 2 && models.land.map(\.name) == ["bay", "piers"] && models.fleet.count == 3)
         // It is up to date now.

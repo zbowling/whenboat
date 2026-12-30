@@ -5,7 +5,7 @@
 import { areFiles, isObject, isRevision, isText, type ContentPack, type Fields } from "./pack.ts";
 
 /** A breaking change to the index has a new number, and so a new address. */
-export const BAY_FORMAT = 1;
+export const BAY_FORMAT = 2;
 export const BAY_INDEX_KEY = `content/bay/${BAY_FORMAT}.json`;
 /** Models a pack can't do without: any unknown boat's, and the ring under the picked one. */
 const FALLBACK = "ferry";
@@ -26,6 +26,18 @@ export interface BayPack extends ContentPack {
   /** The kinds of lamp, and where each model has them: x, y and z of each in turn. */
   lamps: Record<string, { color: string; size: number; power: number }>;
   lit: Record<string, Record<string, number[]>>;
+  /** The scanned city, and the parts its blocks cut the land into. */
+  city?: BayCity;
+}
+
+export interface BayCity {
+  land: { layer: string; under?: number }[];
+  bridge: number[];
+  blocks: {
+    file: string;
+    triangles: number;
+    tiles: { at: [number, number]; far: number; near?: number; tall: number; triangles: number[] }[];
+  }[];
 }
 
 const isNumber = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
@@ -69,10 +81,46 @@ const isTable = (v: unknown, valid: (v: unknown) => boolean) =>
   v === undefined || (isObject(v) && Object.values(v).every(valid));
 const isList = (v: unknown, valid: (v: unknown) => boolean) => v === undefined || (Array.isArray(v) && v.every(valid));
 
+const isCount = (v: unknown): v is number => Number.isInteger(v) && Number(v) >= 0;
+const isTile = (v: unknown) =>
+  isObject(v) &&
+  Array.isArray(v.at) &&
+  v.at.length === 2 &&
+  v.at.every(isNumber) &&
+  isNumber(v.tall) &&
+  [v.far, ...(v.near === undefined ? [] : [v.near])].every((n) => isCount(n) && n > 0) &&
+  Array.isArray(v.triangles) &&
+  v.triangles.length === (v.near === undefined ? 1 : 2) &&
+  v.triangles.every(isCount);
+/** A city whose blocks are all in `files`, and whose land lies under them or under none. */
+function isCity(v: unknown, files: unknown): boolean {
+  if (!isObject(v) || !isObject(files)) return false;
+  const { land, bridge, blocks } = v;
+  if (!Array.isArray(land) || !Array.isArray(bridge) || !Array.isArray(blocks)) return false;
+  return (
+    land.length > 0 &&
+    land.every(
+      (p) => isObject(p) && isText(p.layer) && (p.under === undefined || (isCount(p.under) && p.under < blocks.length)),
+    ) &&
+    bridge.every(isNumber) &&
+    (!bridge.length || files.bridge !== undefined) &&
+    blocks.every(
+      (b) =>
+        isObject(b) &&
+        isText(b.file) &&
+        files[b.file] !== undefined &&
+        isCount(b.triangles) &&
+        Array.isArray(b.tiles) &&
+        b.tiles.length > 0 &&
+        b.tiles.every(isTile),
+    )
+  );
+}
+
 /** The pack an index describes, or null when any of it is wrong. */
 export function readBayPack(index: unknown): BayPack | null {
   if (!isObject(index) || index.format !== BAY_FORMAT) return null;
-  const { revision, land, files, layers, boats, hulls, docks, headings, places, light, glow, lamps, lit } = index;
+  const { revision, land, files, layers, boats, hulls, docks, headings, places, light, glow, lamps, lit, city } = index;
   const whole =
     isRevision(revision) &&
     isText(land) &&
@@ -88,7 +136,8 @@ export function readBayPack(index: unknown): BayPack | null {
     isLight(light) &&
     isList(glow, (g) => isObject(g) && isColor(g.paint) && Number.isInteger(g.kind)) &&
     isTable(lamps, isLamp) &&
-    isTable(lit, (model) => isTable(model, areSpots) && model !== undefined);
+    isTable(lit, (model) => isTable(model, areSpots) && model !== undefined) &&
+    (city === undefined || isCity(city, files));
   if (!whole) return null;
   const tables = {
     layers: {},

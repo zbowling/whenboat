@@ -16,7 +16,7 @@ import Testing
     }
 
     /// A round hill 540 m high, its top at (0.1, 0.2) and its foot 1.8 km from there.
-    static let hill = BayGround(
+    static let hill = BayGround([
         BayMesh(
             name: "bay",
             vertices: (-20...40).flatMap { i in
@@ -25,7 +25,8 @@ import Testing
                     let y = max(0, 0.015 * (1 - hypot(x - 0.1, z - 0.2) / 0.05))
                     return [Float(x), Float(y), Float(z), 0, 1, 0, 0, 0, 0]
                 }
-            }, indices: []))
+            }, indices: [])
+    ])
 
     func close(_ a: Double, _ b: Double, _ within: Double = 1e-6) -> Bool { abs(a - b) <= within }
     func close(_ a: BayPoint, _ b: BayPoint, _ within: Double = 1e-9) -> Bool {
@@ -118,7 +119,7 @@ import Testing
     }
 
     @Test func aRayThatHardlyGoesDownMeetsTheFirstHill() throws {
-        let land = BayGround(BayMesh(name: "bay", vertices: [0.005, 0.02, -0.005, 0, 1, 0, 0, 0, 0], indices: []))
+        let land = BayGround([BayMesh(name: "bay", vertices: [0.005, 0.02, -0.005, 0, 1, 0, 0, 0, 0], indices: [])])
         let far = try #require(land.hit(from: BayPoint(0.005, 0.01, 0.02), way: BayPoint(0, -0.0001, -1)))
         #expect(close(far, 0.02, 1e-4))
     }
@@ -150,7 +151,7 @@ import Testing
         let vertices = [(0.004, 0.002), (0.005, 0.009), (0.006, -0.01)].flatMap { x, y -> [Float] in
             [Float(x), Float(y), 0.005, 0, 1, 0, 0, 0, 0]
         }
-        let ground = BayGround(BayMesh(name: "bay", vertices: vertices, indices: []))
+        let ground = BayGround([BayMesh(name: "bay", vertices: vertices, indices: [])])
         #expect(close(ground.height(x: 0.005, z: 0.005), 0.002, 1e-8))
         #expect(close(ground.height(x: 0.01, z: 0.005), 0.001, 1e-8))
         #expect(ground.height(x: 0.3, z: 0.3) == 0)

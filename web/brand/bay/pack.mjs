@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Writes the Bay pack's index, `bay.json`, from tables.json, look.json, the
-// lamps and the models beside it, and copies it to the apps that bundle the pack
+// lamps, the models beside it and the packed city, and copies it to the apps that bundle the pack
 // (docs/domain/content-packs.md). `make assets` runs it; on its own it needs
 // no install:
 //
@@ -8,13 +8,14 @@
 //   node web/brand/bay/pack.mjs --check   fail if they are out of date
 import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { basename, dirname, extname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, "../../..");
-/** Quest's hand controller draws the dot; no pack does. */
-const NOT_PACKED = new Set(["dot"]);
+/** Quest's hand controller draws the dot; no pack does. The land is packed with the city (city.mjs). */
+const NOT_PACKED = new Set(["dot.glb", "bay.glb"]);
+const city = join(here, "city");
 /** The index, and the copy each app bundles. */
 export const INDEXES = [
   join(here, "bay.json"),
@@ -22,19 +23,24 @@ export const INDEXES = [
   join(root, "android/app/src/phone/assets/bay/bay.json"),
 ];
 
+/** The files of the pack: the boats' models, and the land and the city. */
+export function packedFiles() {
+  const list = (folder, end) => readdirSync(folder).filter((f) => f.endsWith(end) && !NOT_PACKED.has(f)).sort();
+  return [...list(here, ".glb").map((f) => join(here, f)), ...list(city, ".bin").map((f) => join(city, f))];
+}
+
 /** The index that tables.json and the models give. */
 export function packIndex() {
   const { format, revision, land, ...tables } = JSON.parse(readFileSync(join(here, "tables.json"), "utf8"));
   const files = {};
-  for (const file of readdirSync(here).filter((f) => f.endsWith(".glb")).sort()) {
-    const name = file.slice(0, -4);
-    if (NOT_PACKED.has(name)) continue;
-    const bytes = readFileSync(join(here, file));
-    files[name] = { sha256: createHash("sha256").update(bytes).digest("hex"), bytes: bytes.length };
+  for (const path of packedFiles()) {
+    const bytes = readFileSync(path);
+    files[basename(path, extname(path))] = { sha256: createHash("sha256").update(bytes).digest("hex"), bytes: bytes.length };
   }
   // Where the lamps are: the land's in thousandths of its metres, a boat's in its own length.
+  const { lit, ...pieces } = JSON.parse(readFileSync(join(city, "city.json"), "utf8"));
   const read = (file) => JSON.parse(readFileSync(join(here, file), "utf8"));
-  return { format, revision, land, files, ...tables, ...read("look.json"), lit: { [land]: read("lamps.json"), ...read("boat-lamps.json") } };
+  return { format, revision, land, files, ...tables, ...read("look.json"), lit: { ...lit, ...read("boat-lamps.json") }, city: pieces };
 }
 
 /** Everything but the revision: two packs with the same contents need no new one. */
@@ -50,9 +56,6 @@ function nextIndex() {
   }
   return next;
 }
-
-/** The models to copy into the apps, by file name. */
-export const packedModels = () => Object.keys(nextIndex().files).map((name) => `${name}.glb`);
 
 export function writePack({ check = false } = {}) {
   const text = JSON.stringify(check ? packIndex() : nextIndex()) + "\n";

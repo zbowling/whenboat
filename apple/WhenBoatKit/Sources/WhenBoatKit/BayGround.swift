@@ -18,14 +18,16 @@ public final class BayGround: Sendable {
     private let low: [Square: Double]
 
     /// The lowest vertex in each square of the land stands for its ground.
-    public init(_ land: BayMesh) {
+    public init(_ land: [BayMesh]) {
         var low: [Square: Double] = [:]
-        for i in stride(from: 0, to: land.vertices.count, by: 9) {
-            let (x, y, z) = (Double(land.vertices[i]), Double(land.vertices[i + 1]), Double(land.vertices[i + 2]))
-            // The table's sides go down below the water.
-            guard y >= 0 else { continue }
-            let at = Square(i: Int((x / Self.square).rounded(.down)), j: Int((z / Self.square).rounded(.down)))
-            low[at] = min(y, low[at] ?? .infinity)
+        for land in land {
+            for i in stride(from: 0, to: land.vertices.count, by: 9) {
+                let (x, y, z) = (Double(land.vertices[i]), Double(land.vertices[i + 1]), Double(land.vertices[i + 2]))
+                // The table's sides go down below the water.
+                guard y >= 0 else { continue }
+                let at = Square(i: Int((x / Self.square).rounded(.down)), j: Int((z / Self.square).rounded(.down)))
+                low[at] = min(y, low[at] ?? .infinity)
+            }
         }
         self.low = low
     }

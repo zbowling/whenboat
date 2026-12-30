@@ -565,7 +565,7 @@ internal class BayScene(
         return Fix(lat, lon, headings[boat.id] ?: 90.0, if (berthed(boat)) 0.0 else 1.0)
     }
 
-    /** The land's layers not drawn at this zoom: they appear on the way in. */
+    /** The land's layers not drawn at this zoom: they appear on the way in. A part under a block of the city goes with its layer. */
     fun hidden(): Set<String> =
         pack
             ?.layers

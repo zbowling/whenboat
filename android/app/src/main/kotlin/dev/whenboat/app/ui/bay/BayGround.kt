@@ -13,17 +13,19 @@ import kotlin.math.min
  * lowest vertex in each square of the [land] stands for its ground.
  */
 internal class BayGround(
-    land: BayMesh,
+    land: List<BayMesh>,
 ) {
     private val low = HashMap<Long, Double>()
 
     init {
-        for (i in land.vertices.indices step BayMesh.FLOATS_PER_VERTEX) {
-            val y = land.vertices[i + 1].toDouble()
-            // The table's sides go down below the water.
-            if (y < 0) continue
-            val at = key(floor(land.vertices[i] / SQUARE).toInt(), floor(land.vertices[i + 2] / SQUARE).toInt())
-            low[at] = min(y, low[at] ?: y)
+        for (v in land.map { it.vertices }) {
+            for (i in v.indices step BayMesh.FLOATS_PER_VERTEX) {
+                val y = v[i + 1].toDouble()
+                // The table's sides go down below the water.
+                if (y < 0) continue
+                val at = key(floor(v[i] / SQUARE).toInt(), floor(v[i + 2] / SQUARE).toInt())
+                low[at] = min(y, low[at] ?: y)
+            }
         }
     }
 

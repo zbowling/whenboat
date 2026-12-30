@@ -225,7 +225,7 @@ class BayStage internal constructor(
     fun shows(id: String) = scene.boats.any { it.id == id }
 
     /** The boat where it is, in the light of [at], for a shared card; null without 3D or for a boat off the table. */
-    internal fun picture(
+    internal suspend fun picture(
         boat: String,
         width: Int,
         height: Int,

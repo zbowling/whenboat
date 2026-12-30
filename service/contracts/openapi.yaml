@@ -317,7 +317,7 @@ paths:
         "503":
           description: The bucket could not be read.
 
-  /v1/content/bay/1.json:
+  /v1/content/bay/2.json:
     get:
       tags: [content]
       summary: The Bay pack's index
@@ -855,7 +855,7 @@ components:
       type: object
       required: [format, revision, land, files]
       properties:
-        format: { type: integer, const: 1 }
+        format: { type: integer, const: 2 }
         revision: { type: integer, minimum: 1, description: Higher replaces lower. }
         land: { type: string, description: The file with the land and its layers. }
         files:
@@ -915,6 +915,45 @@ components:
               name: { type: string }
               lat: { type: number }
               lon: { type: number }
+        city:
+          type: object
+          description: The scanned city. With it, the land's file is packed like the city's.
+          required: [land, bridge, blocks]
+          properties:
+            land:
+              type: array
+              minItems: 1
+              description: The parts of the land's file, in order.
+              items:
+                type: object
+                required: [layer]
+                properties:
+                  layer: { type: string }
+                  under: { type: integer, minimum: 0, description: The block that takes the part's place. }
+            bridge:
+              type: array
+              description: How much of its size on the map the Bay Bridge has in each model of the file `bridge`.
+              items: { type: number }
+            blocks:
+              type: array
+              items:
+                type: object
+                required: [file, triangles, tiles]
+                properties:
+                  file: { type: string, description: The first model in it is the whole block's. }
+                  triangles: { type: integer, minimum: 0 }
+                  tiles:
+                    type: array
+                    minItems: 1
+                    items:
+                      type: object
+                      required: [at, far, tall, triangles]
+                      properties:
+                        at: { type: array, minItems: 2, maxItems: 2, items: { type: number }, description: "Its middle, in the map's metres." }
+                        far: { type: integer, minimum: 1, description: The place of its model in the file. }
+                        near: { type: integer, minimum: 1, description: The place of its finer model. }
+                        tall: { type: number }
+                        triangles: { type: array, minItems: 1, maxItems: 2, items: { type: integer, minimum: 0 }, description: "Of `far`, then of `near`." }
     Slug:
       type: string
       pattern: "^[a-z0-9][a-z0-9-]{0,62}$"

@@ -7,6 +7,7 @@ import dev.whenboat.app.ui.bay.BayPack
 import dev.whenboat.app.ui.bay.BayPoint
 import dev.whenboat.app.ui.bay.BayScene
 import dev.whenboat.app.ui.bay.BayShot
+import dev.whenboat.app.ui.bay.BayStore
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
@@ -18,6 +19,7 @@ import kotlin.math.abs
 /** The camera behind a shared card (docs/design/boat-card.md), with the cases `BayShotTests` (Apple) also checks. */
 class BayShotTest {
     private val models = File("src/phone/assets/bay")
+    private val land by lazy { BayStore({ File(models, it).takeIf(File::exists)?.readBytes() }, File("none")).load()!!.land }
     private val pack = BayPack.read(File(models, "bay.json").readText())!!
     private val stands = BayShot.stands(37.8066, -122.3874, 155.0)
     private val clear = BayShot.Trouble(0.0, 0.0)
@@ -46,7 +48,7 @@ class BayShotTest {
                 observedAt = "2026-12-26T11:20:00-08:00",
             )
         scene.update(terminals, listOf(boat), null)
-        return scene.shot("1", BayMesh.read(File(models, "bay.glb").readBytes())!!)
+        return scene.shot("1", land)
     }
 
     @Test

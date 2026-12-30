@@ -76,7 +76,7 @@ class BayStoreTest {
         files: Map<String, ByteArray>,
     ): ByteArray {
         val listed = files.entries.joinToString(",") { """"${it.key}":{"sha256":"${sha(it.value)}","bytes":${it.value.size}}""" }
-        return """{"format":1,"revision":$revision,"land":"bay","files":{$listed}}""".toByteArray()
+        return """{"format":2,"revision":$revision,"land":"bay","files":{$listed}}""".toByteArray()
     }
 
     private fun deflate(bytes: ByteArray) =
@@ -90,7 +90,7 @@ class BayStoreTest {
     ) {
         private val bodies =
             files.values.associate { "/v1/content/files/${sha(it)}.deflate" to spoil(it) } +
-                ("/v1/content/bay/1.json" to index(revision, files))
+                ("/v1/content/bay/2.json" to index(revision, files))
         val asked = mutableListOf<String>()
 
         fun get(path: String): ByteArray? {
@@ -108,7 +108,7 @@ class BayStoreTest {
         val server = Server(2, next)
         assertTrue(update(server))
         // Only the land changed, so only it was fetched.
-        assertEquals(listOf("/v1/content/bay/1.json", "/v1/content/files/${sha(next.getValue("bay"))}.deflate"), server.asked)
+        assertEquals(listOf("/v1/content/bay/2.json", "/v1/content/files/${sha(next.getValue("bay"))}.deflate"), server.asked)
         val models = store.load()!!
         assertEquals(2, models.pack.revision)
         assertEquals(listOf("bay", "piers"), models.land.map { it.name })

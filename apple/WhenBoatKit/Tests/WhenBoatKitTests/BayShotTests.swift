@@ -8,7 +8,7 @@ import Testing
     static let models: URL = Fixtures.root.deletingLastPathComponent().deletingLastPathComponent()
         .appendingPathComponent("web/brand/bay")
     static let pack = BayPack.read(try! Data(contentsOf: Self.models.appendingPathComponent("bay.json")))!
-    static let land = BayMesh.read(try! Data(contentsOf: Self.models.appendingPathComponent("bay.glb")))!
+    static let land = BayTests.bundled.land
     static let stands = BayShot.stands(lat: 37.8066, lon: -122.3874, bearing: 155)
 
     static func shot(lat: Double, lon: Double, bearing: Double?, at dock: String? = nil) -> BayShot? {

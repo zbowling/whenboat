@@ -49,7 +49,7 @@ internal interface BayRenderer {
     fun shown(): Boolean
 
     /** One picture away from the screen, of one boat with all of the land; null when it can't be drawn. */
-    fun picture(
+    suspend fun picture(
         shot: BayShot,
         width: Int,
         height: Int,

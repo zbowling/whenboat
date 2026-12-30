@@ -78,6 +78,12 @@ struct ContentStore<Pack: ContentPack>: Sendable {
         return open(pack) { data($0, shipped) }
     }
 
+    /// The bytes of a pack's files, for as long as it is in use.
+    func reader() -> @Sendable (PackFile) -> Data? {
+        let shipped = shipped()
+        return { data($0, shipped) }
+    }
+
     /// Downloads the published pack when it is newer than `current` and `usable`, for the next `load`. Returns
     /// whether it did.
     func update(

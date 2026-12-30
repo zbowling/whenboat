@@ -12,6 +12,7 @@
 @implementation BayEngine
 + (instancetype)engineWithWaves:(NSData *)waves side:(int)side { return nil; }
 - (int)add:(BayShape *)shape ring:(BOOL)ring { return 0; }
+- (void)remove:(int)land {}
 - (void)show:(int)land visible:(BOOL)visible {}
 - (void)place:(const BayCopy *)copies count:(int)count {}
 - (BOOL)draw:(BayFrame)frame anyway:(BOOL)anyway { return NO; }
@@ -406,6 +407,30 @@ struct Copy {
 }
 
 - (void)show:(int)land visible:(BOOL)visible { [self show:_layers[land] as:visible]; }
+
+- (void)remove:(int)land {
+    const auto at = _layers.find(land);
+    if (at == _layers.end()) return;
+    [self show:at->second as:false];
+    const auto forget = [](auto& list, auto thing) { list.erase(std::remove(list.begin(), list.end(), thing), list.end()); };
+    for (const auto* list : { &at->second.entities, &at->second.lights })
+        for (Entity e : *list) {
+            _engine->destroy(e);
+            utils::EntityManager::get().destroy(e);
+            forget(_drawn, e);
+        }
+    for (MaterialInstance* m : at->second.lamps) {
+        _engine->destroy(m);
+        forget(_looks, m);
+    }
+    _layers.erase(at);
+    Model& model = _models[land];
+    _engine->destroy(model.vertices);
+    _engine->destroy(model.indices);
+    if (model.lamps) _engine->destroy(model.lamps);
+    if (model.lampOrder) _engine->destroy(model.lampOrder);
+    model = {};
+}
 
 - (void)place:(const BayCopy *)copies count:(int)count {
     std::map<int, size_t> used;
