@@ -47,7 +47,8 @@ In a clean worktree on current `main`, in the order given in [Running it](../../
    back since, run `test` again first, without it. Then the building fronts and the packs, in the README's order.
 3. In `web/`, `npx vitest run test/bay`. Then look at every building on `/map/sf`, close and from afar.
 4. Run the apps once with the new packs, on one iPhone simulator and one Android emulator, following
-   [`whenboat-verify`](../whenboat-verify/SKILL.md). Look at every building in the group on both. Look also at a place that did not change.
+   [`whenboat-verify`](../whenboat-verify/SKILL.md). The apps download the near models, and the new ones aren't on the server yet: put the files that are new in
+   `web/brand/bay/detail`, inflated and named by their SHA-256, in the app's cache (`BayDetail`). Look at every building in the group on both. Look also at a place that did not change.
 5. A mistake that shows only here goes back with `group.py back`, like any other, and the group goes on without that building.
 6. Open one pull request for the group with the before and after pictures. Uploading the map files and merging need a person's OK.
 
