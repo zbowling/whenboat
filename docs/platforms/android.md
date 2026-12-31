@@ -441,8 +441,11 @@ crashed the app on every launch there.
 6. A failed sync is tried again while the app is visible (`VisibleRefresh`,
    `SyncFailure.waitSeconds`): after 30 s, then twice as long each time up to
    5 minutes, and never sooner than `Retry-After` asks (up to 15 minutes). It
-   tries at once when the connection comes back (`ui/Online.kt`). That covers
-   a failed `Update now`, and a failure saved from the last time the app ran.
+   tries at once when the connection comes back (`ui/Online.kt`). The wait
+   counts from the failure (`TimetableSource.retryWaitMillis`, on the monotonic
+   clock) and goes on while the app is hidden, so a return after it is due
+   tries at once. That covers a failed `Update now`, and a failure saved from
+   the last time the app ran, whose wait starts as the app does.
    A failed sync that brought new files reconciles the reminders and redraws
    the widgets; one that brought nothing does neither
    (`AppGraph.liveSync`).
@@ -552,7 +555,11 @@ turns `:core planReminder` into side effects.
   Monday's on a weekday route. While the sheet is open it follows its boat to a
   new trip id (`SheetState.following`, `:core sameSailing`). A boat that has
   gone from the timetable keeps its time in the sheet, with the ones after it
-  offered (`ReminderSheetTest`).
+  offered. On a day whose timetable is missing, the sheet keeps the boat, says
+  the date's line (`No verified timetable for tomorrow yet`) and offers nothing,
+  and an alert that is set stays and can be removed (`:core unlistedSailing`).
+  A sheet opened for a boat with an alert starts from the departure the alert
+  saved (`ReminderSheetTest`, `AppViewModelTest`).
 - **Reconcile** runs on every data refresh (`AppGraph.afterDataChange`: a
   sync, each realtime poll, a cache load, the bundle) for every stored
   reminder, with its saved minutes and sound, and applies `:core reconcile`
@@ -568,6 +575,13 @@ turns `:core planReminder` into side effects.
     quiet channel. Alternatives are named by `:core alternativeLabel` (`Use the 6:05 PM ferry`, `Use the
     7:10 AM ferry tomorrow`), relative to now when shown, and one that has
     left is no longer offered (`noticeUi`); nothing re-arms automatically. This also reaches a rider whose alert has already sounded.
+    The notice names no day, so it ends by itself (`:core removalHolds`,
+    `ReminderNotice.holds`): when its boat would have left if it offers none
+    still to leave, when the last one it offers leaves, or at terminal midnight
+    after its boat's departure, whichever is first. The screen wakes for each,
+    and `AppGraph.endNotices` deletes it from the store then and on every data
+    refresh. A notice saved without the departure ends with the service date in
+    its sailing's id.
   - `fireNow` (a fresh earlier estimate pulled the deadline into the past):
     the engine's title and body, once, now.
   - `moveEarlier`: the alarm is replaced; only once AlarmManager accepted it,
@@ -903,8 +917,9 @@ hardware. The chip, promotion and the Lock Screen aren't checked.
   non-exported activity alias `.OnMyWay` (which no other app can name;
   `MainActivity` handles it only for that component). It lands on the answer
   ([the rule](../domain/live-activity.md#starting-a-trip);
-  `AppViewModel.toAnswer`, `AppViewModelTest`). A link never starts a
-  trip (`LiveTripSourceTest`).
+  `AppViewModel.toAnswer`, `AppViewModelTest`). From an alert, the panel is
+  then about that alert's trip and boat, as after a tap on the alert itself,
+  whatever was on screen. A link never starts a trip (`LiveTripSourceTest`).
 - **The trip** (`live/LiveTrips.kt`) lives in process memory: its follow,
   the bands, the pending "can't" (`memory`). It cancels the countdown and
   posts its own notification (null tag, id `LiveTrips.NOTIFICATION_ID`) on
@@ -1244,7 +1259,7 @@ per visit, on the visit's first choice that shows it while visible; a lapsed
 one is erased and never renewed. The first frame of a visit draws the trip
 at once and holds back its caption until the first fix or 1 s
 (`FIRST_FRAME_MS`). The flip button, the picker, Woodstock's switch, a board
-link and a tapped alert (`showSailing`) are all picks (`pickTrip`); a pick
+link, a tapped alert (`showSailing`) and `On my way` on one are all picks (`pickTrip`); a pick
 replaces this visit's automatic look. A tap on FROM or TO opens the picker on
 that stop, and one tap on a terminal picks it and closes
 (`TripController.pickStop`): the other stop stays, unless no boat goes from a
@@ -2523,7 +2538,7 @@ translations; Spanish has had a first native speaker's review
   rider can lower the stepper to arm it, and the line stays
   (`HereReminderTest`, which also opens the sheet at 5:05 and leaves it open
   to 5:12). Reminders `sheetCannot` pins it on all three platforms
-  (`SheetFixtureTest`).
+  (`SheetFixtureTest`, which also runs `sheetSailing`).
 - **Woodstock's unset dock time.** A Woodstock dock
   time is the rider's own (`ownMinutes` true) on both platforms, also on a
   fresh install before any is set, as the spec's Woodstock interactions
