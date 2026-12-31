@@ -47,6 +47,15 @@ extension Engine {
         return withEstimate(ctx, t, m, note)
     }
 
+    /// `est. 5:30` for a boat's row, and that time as heard (`5:30 PM`): a boat
+    /// that runs, while its estimate is fresh and differs from the timetable.
+    /// Pinned by rows/cases.json `estimates`.
+    static func rowEstimate(_ e: Evaluated, timeZone: String, style: ClockStyle, lang: String) -> Said? {
+        guard e.usable, e.estimate == .fresh, let predicted = e.predicted, predicted != e.scheduled else { return nil }
+        let note = L10n.tr(lang, "note.estimated", ["note": "", "time": WBTime.clock(predicted, timeZone, style)])
+        return Said(text: note.components(separatedBy: " · ").last ?? note, spoken: WBTime.full(predicted, timeZone, style, lang: lang))
+    }
+
     /// `text · est. 7:38` when a fresh estimate moved `e`.
     static func withEstimate(_ ctx: Context, _ t: (Date) -> String, _ e: Evaluated, _ text: String) -> String {
         guard e.estimate == .fresh, let predicted = e.predicted, predicted != e.scheduled else { return text }

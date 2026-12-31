@@ -88,6 +88,7 @@ public struct ClockState: Sendable {
         return list.map { e, row in
             let key = ReminderPlanner.key(
                 region: board.region, serviceDate: e.sailing.serviceDate, tripId: e.sailing.tripId, originId: board.from.id)
+            let estimate = Engine.rowEstimate(e, timeZone: tz, style: style, lang: lang)
             return SailingRowData(
                 sailing: e.sailing, departure: WBTime.clock(e.scheduled, tz, style),
                 day: Labels.rowDay(departure: e.scheduled, now: now, timeZone: tz, lang: lang),
@@ -107,7 +108,7 @@ public struct ClockState: Sendable {
                     status: row.text, arrival: row.arrival, leaveBy: e.leaveBy, sailing: e.sailing, now: now, timeZone: tz, clock: style,
                     lang: lang),
                 tableDay: Labels.tableDay(departure: e.scheduled, now: now, timeZone: tz, lang: lang),
-                gate: Self.gate(e.sailing, lang))
+                gate: Self.gate(e.sailing, lang), estimate: estimate?.text, estimatedAt: estimate?.spoken)
         }
     }
 
@@ -131,6 +132,7 @@ public struct ClockState: Sendable {
         let tz = board.timeZone
         let key = ReminderPlanner.key(
             region: board.region, serviceDate: sailing.serviceDate, tripId: sailing.tripId, originId: board.from.id)
+        let estimate = Engine.rowEstimate(Engine.evaluate(sailing, now: now, plan: plan), timeZone: tz, style: style, lang: lang)
         return SailingRowData(
             sailing: sailing, departure: WBTime.clock(scheduled, tz, style),
             day: Labels.rowDay(departure: scheduled, now: now, timeZone: tz, lang: lang), leaveBy: WBTime.clock(row.leaveBy, tz, style),
@@ -143,7 +145,8 @@ public struct ClockState: Sendable {
             cells: Labels.tableCells(
                 status: row.text, arrival: row.arrival, leaveBy: row.leaveBy, sailing: sailing, now: now, timeZone: tz, clock: style,
                 lang: lang),
-            tableDay: Labels.tableDay(departure: scheduled, now: now, timeZone: tz, lang: lang))
+            tableDay: Labels.tableDay(departure: scheduled, now: now, timeZone: tz, lang: lang),
+            estimate: estimate?.text, estimatedAt: estimate?.spoken)
     }
 
     /// The service dates the full timetable lists, in order: today and the next
@@ -381,5 +384,10 @@ public struct SailingRowData: Identifiable, Hashable, Sendable {
     public var tableDay = ""
     /// The gate a boat still to board leaves from (`Gate G`), or nil.
     public var gate: String?
+    /// `est. 5:30`, for a boat that runs while its estimate is fresh and
+    /// differs from the timetable. Only the app's main rows and timetable show it.
+    public var estimate: String?
+    /// The estimate's time, as heard (`5:30 PM`).
+    public var estimatedAt: String?
     public var id: String { sailing.id }
 }

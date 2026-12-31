@@ -495,9 +495,9 @@ extension SailingRowData {
     /// when the boat departs on another day than today.
     var model: SailingRowModel { model(day: day) }
 
-    /// The main screen's row without its arrival: the Siri/Shortcuts snippet,
-    /// a glanceable surface where v1 shows no arrivals.
-    func model(arrivals: Bool) -> SailingRowModel { model(day: day, arrivals: arrivals) }
+    /// The main screen's row without its arrival and its estimate: the
+    /// Siri/Shortcuts snippet, a glanceable surface.
+    func model(arrivals: Bool) -> SailingRowModel { rowModel(day: day, arrivals: arrivals && Self.showsArrivals, estimates: false) }
 
     /// The row with `day` (nil: no day) under its time. The timetable passes
     /// one only when the boat departs on another date than its section's,

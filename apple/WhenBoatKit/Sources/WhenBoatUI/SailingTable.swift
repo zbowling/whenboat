@@ -209,7 +209,7 @@ public struct SailingTableRow: View {
                     time(cells.leave, font: .wbRowLeave(selected: row.selected), color: row.selected ? WB.ink : WB.ink2)
                 }
                 time(
-                    row.departure, notes: [row.day, row.gate], font: .wbRowTime, color: row.status == nil ? WB.ink : WB.ink2,
+                    row.departure, notes: [row.day, row.estimate, row.gate], font: .wbRowTime, color: row.status == nil ? WB.ink : WB.ink2,
                     struck: row.struck)
                 if table.arrivals {
                     time(cells.arrives?.time, notes: [cells.arrives?.day], font: .wbRowLeave(selected: false), color: WB.ink2)
@@ -231,7 +231,7 @@ public struct SailingTableRow: View {
         .contentShape(Rectangle())
     }
 
-    /// A time, or a dash when the row has none, with its day and gate under it.
+    /// A time, or a dash when the row has none, with its day, estimate and gate under it.
     private func time(_ text: String?, notes: [String?] = [], font: Font, color: Color, struck: Bool = false) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(text ?? "–").font(font).foregroundStyle(color).strikethrough(struck).lineLimit(1).minimumScaleFactor(0.8)
