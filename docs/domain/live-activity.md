@@ -13,12 +13,12 @@
 > straight line, and a 250 m bike cell could hold both shores of the
 > Oakland estuary, so a rider still riding along the far waterfront would
 > lose the trip. The trip keeps reading location until departure. Pinned
-> by `live/cases.json` `trip-bike-*` (6 cases, `trip-bike-reach-0-not-arrived`
-> and `trip-bike-reach-0-across-the-water` among them; 110 in all), which
-> the three engines pass.
+> by `live/cases.json` `trip-bike-*` (`trip-bike-reach-0-not-arrived` and
+> `trip-bike-reach-0-across-the-water` among them), which the three engines
+> pass.
 >
 > **Fixtures:** [`live/cases.json`](../../service/fixtures/README.md#the-live-activity-live),
-> 110 hand-written cases from `service/fixtures/live-content.mjs`, built on
+> hand-written cases from `service/fixtures/live-content.mjs`, built on
 > every **(recommended)** option below and the settled wording. Where this
 > page contradicted itself or the built commute model, the fixtures take the
 > conservative reading, listed under
@@ -1696,8 +1696,8 @@ expire with their fix).
 
 ### Pinned (fixtures, 2026-12-07)
 
-The fixtures are built in `service/fixtures/live-content.mjs` (`countdown`
-33 cases, `follow` 9, `trip` 54, `woodstock` 8). Every **(recommended)**
+The fixtures are built in `service/fixtures/live-content.mjs` (`countdown`,
+`follow`, `trip` and `woodstock`). Every **(recommended)**
 option under [Open owner decisions](#open-owner-decisions) is built, with
 decisions 2 and 3 as settled (`You have`, then `Departs in`; `On track for`
 / `Might make` / `Can't walk to … in time`). Where this page contradicted
