@@ -15,21 +15,30 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.RoborazziOptions
 import com.github.takahirom.roborazzi.captureRoboImage
 import dev.whenboat.app.data.DemoLocation
+import dev.whenboat.app.data.DemoTravel
 import dev.whenboat.app.data.Fetch
+import dev.whenboat.app.data.LikelyBoat
 import dev.whenboat.app.data.ParkingStore
 import dev.whenboat.app.data.SavedParking
 import dev.whenboat.app.data.WhenBoatApi
+import dev.whenboat.app.data.demoBusy
+import dev.whenboat.app.data.likelyBoatKey
 import dev.whenboat.app.data.parkingDocument
 import dev.whenboat.app.settings.AppSettings
 import dev.whenboat.app.settings.TerminalTime
+import dev.whenboat.app.trips.FromChoice
+import dev.whenboat.app.trips.PlaceChoice
+import dev.whenboat.app.ui.EndsInputs
 import dev.whenboat.app.ui.MainActions
 import dev.whenboat.app.ui.MainScreen
 import dev.whenboat.app.ui.RowState
 import dev.whenboat.app.ui.TimetableScreen
+import dev.whenboat.app.ui.TimetableSection
 import dev.whenboat.app.ui.UiInputs
 import dev.whenboat.app.ui.mainUiState
 import dev.whenboat.app.ui.theme.WhenBoatTheme
 import dev.whenboat.app.ui.timetableUiState
+import dev.whenboat.core.engine.GettingThere
 import dev.whenboat.core.engine.isoWeekday
 import dev.whenboat.core.engine.parseInstant
 import dev.whenboat.core.model.TelemetryBatch
@@ -83,6 +92,9 @@ private const val USUAL =
 private fun usually() = body().replace(""""live":""", "$USUAL,\"live\":")
 
 private fun saved(json: String) = SavedParking(assertNotNull(parkingDocument(json)), "\"p\"", Demo.now.toEpochMilli())
+
+/** The demo's lot, as the app keeps it. */
+internal val savedLot = saved(body())
 
 /** When `/parking` is asked for (docs/flows/parking.md, "Ask for the whole region"). */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -333,10 +345,64 @@ class ParkingLineTest {
         compose.onNode(line).assertIsDisplayed()
     }
 
-    private fun timetable(json: String) =
-        inputs(json = json).let {
-            timetableUiState(it, TripDemo.SF, "alameda-seaplane", null, mainUiState(it, null))
-        }
+    private fun timetable(json: String) = timetable(inputs(json = json))
+
+    private fun timetable(
+        inputs: UiInputs,
+        from: String = TripDemo.SF,
+        to: String = TripDemo.SEAPLANE,
+    ) = timetableUiState(inputs, from, to, null, mainUiState(inputs, null))
+
+    /** The rider leaves from Home by [place], where the terminal's own way is [terminal]. */
+    private fun fromHome(
+        place: GettingThere,
+        terminal: GettingThere,
+    ): UiInputs {
+        val ends = EndsDemo.places.leaving(TripDemo.SF, FromChoice.Place(PlaceChoice(EndsDemo.home.id, place)))
+        val settings = TripDemo.located.copy(terminals = mapOf(TripDemo.SF to TerminalTime(gettingThere = terminal.wire)))
+        return inputs(settings, usually()).copy(ends = EndsInputs(ends, DemoTravel.table))
+    }
+
+    /** From a saved place its way counts, for the line and for the timetable of the same trip. */
+    @Test
+    fun aSavedPlacesWayCountsInTheTerminalsStead() {
+        val drives = fromHome(place = GettingThere.Drive, terminal = GettingThere.Walk)
+        assertNotNull(title(drives))
+        assertTrue(timetable(drives).sections.any { it.lot.isNotEmpty() })
+        val walks = fromHome(place = GettingThere.Walk, terminal = GettingThere.Drive)
+        assertNull(title(walks))
+        assertTrue(timetable(walks).sections.all { it.lot.isEmpty() })
+    }
+
+    /** The timetable of a trip the main screen doesn't show goes by the terminal's own way. */
+    @Test
+    fun aSavedPlaceSaysNothingAboutAnotherTrip() {
+        val walks = fromHome(place = GettingThere.Walk, terminal = GettingThere.Drive)
+        assertTrue(timetable(walks, to = "main-street-alameda").sections.any { it.lot.isNotEmpty() })
+        val drives = fromHome(place = GettingThere.Drive, terminal = GettingThere.Walk)
+        assertTrue(timetable(drives, to = "main-street-alameda").sections.all { it.lot.isEmpty() })
+    }
+
+    private val TimetableSection.lot get() = rows.mapNotNull { it.parking }
+
+    /** The likely boat, the lot, how full the boat is, then the reminder. */
+    @Test
+    fun aRowIsHeardInOneOrder() {
+        val both =
+            inputs(json = usually()).let { i ->
+                val manifest = assertNotNull(i.snapshot.manifest)
+                i.copy(
+                    snapshot = i.snapshot.copy(manifest = manifest.copy(links = manifest.links.copy(busy = "/v1/regions/sfbay/busy"))),
+                    busy = demoBusy(Demo.snapshot(), Demo.now),
+                    boats = mapOf(likelyBoatKey("2026-12-07", "T1720") to LikelyBoat("2026-12-07", "T1720", "Argo")),
+                    reminders = listOf(Demo.reminder),
+                )
+            }
+        val row = timetable(both).sections.flatMap { it.rows }.single { it.sailingId == Demo.reminder.sailingId }
+        val order = listOf("likely the Argo", "Parking: usually", assertNotNull(row.busy).spoken, "Reminder set for 5:00 PM")
+        assertEquals(order.map { row.spoken.indexOf(it) }.sorted(), order.map { row.spoken.indexOf(it) }, row.spoken)
+        assertTrue(order.all { it in row.spoken }, row.spoken)
+    }
 
     @Test
     fun theTimetableSaysHowFullTheLotUsuallyIsOnTheDaysCounted() {

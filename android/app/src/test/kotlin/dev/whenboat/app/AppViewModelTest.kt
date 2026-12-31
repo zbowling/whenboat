@@ -7,6 +7,10 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import dev.whenboat.app.data.DemoConfig
+import dev.whenboat.app.data.LikelyBoat
+import dev.whenboat.app.data.SavedParking
+import dev.whenboat.app.data.StoreJson
+import dev.whenboat.app.data.demoBusy
 import dev.whenboat.app.settings.CommuteSettings
 import dev.whenboat.app.settings.WindowSettings
 import dev.whenboat.app.ui.AppViewModel
@@ -28,6 +32,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import java.io.File
 import java.io.IOException
 import java.net.InetAddress
 import java.net.InetSocketAddress
@@ -74,7 +79,7 @@ class AppViewModelTest {
         val vm = viewModel()
         runMainUntil { vm.main.value?.route != null }
         assertNull(app.graph.telemetry)
-        assertFalse(java.io.File(app.filesDir, "datastore/telemetry.json").exists())
+        assertFalse(File(app.filesDir, "datastore/telemetry.json").exists())
     }
 
     @Test
@@ -104,6 +109,22 @@ class AppViewModelTest {
         assertEquals(TAB_LIVE, vm.mainTab.value)
         assertEquals("argo", vm.soughtBoat.value?.slug)
         assertEquals(listOf<Any?>(false, null), listOf(vm.advisoryList.value, vm.routePicker.value))
+    }
+
+    /** The likely boats, the parking copy and the counts reach the full timetable as they do the main screen. */
+    @Test
+    fun theTimetableKnowsWhatTheMainScreenDoes() {
+        File(app.filesDir, "datastore").mkdirs()
+        File(app.filesDir, "datastore/parking.json").writeText(StoreJson.encodeToString(SavedParking.serializer(), savedLot))
+        val vm = viewModel()
+        val argo = LikelyBoat("2026-12-07", "T1720", "Argo")
+        app.graph.boats.show(listOf(argo))
+        runMainUntil {
+            vm.rowFacts.value.run { parking?.doc != null && boats.isNotEmpty() }
+        }
+        val facts = vm.rowFacts.value.copy(busy = demoBusy(Demo.snapshot(), Demo.now))
+        val inputs = TripDemo.inputs(Demo.now).with(facts)
+        assertEquals(listOf(savedLot, facts.busy, listOf(argo)), listOf(inputs.parking, inputs.busy, inputs.boats.values.toList()))
     }
 
     @Test

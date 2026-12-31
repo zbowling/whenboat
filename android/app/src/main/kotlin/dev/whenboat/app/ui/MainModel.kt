@@ -823,13 +823,7 @@ fun mainUiState(
     val footnote = answer.footnoteWith(both?.ends, inputs.lang)
     val armedForAnswer = answer.primary?.let { p -> inputs.reminders.firstOrNull { it.sailingId == p.sailingId } }
     // The parking line is for a rider who drives, from the place they chose too.
-    val way = (from as? FromEnd.Place)?.mode
-    val parking =
-        parkingLine(
-            way?.let { inputs.copy(settings = inputs.settings.choosingGettingThere(it, route.from.id)) } ?: inputs,
-            route,
-            answer,
-        )
+    val parking = parkingLine(inputs.leavingFrom(from, route.from.id), route, answer)
     val back =
         wayBack(answer, both?.ends?.untapped ?: nextAnswer, now, inputs.clock, inputs.lang)
             .takeIf { both?.ends?.picked ?: answer.picked }
@@ -920,7 +914,7 @@ fun mainUiState(
         // The way of getting to FROM as the mode row shows it (its own, else the default; `other` where the rider
         // reaches it their own way), as every platform reads it for directions.
         directions =
-            (way ?: inputs.settings.shownGettingThere(route.from.id)).wire.let { way ->
+            ((from as? FromEnd.Place)?.mode ?: inputs.settings.shownGettingThere(route.from.id)).wire.let { way ->
                 // A fresh fix with no estimate in the rider's way (too far, across the water): no button.
                 if (journey?.hidesDirections(way) == true) {
                     null
