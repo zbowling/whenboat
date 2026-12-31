@@ -346,7 +346,7 @@
     }
   ],
   "estimates": {
-    "description": "A row's estimate and the whole row as a screen reader hears it, on the main screen and in the full timetable, in English and both clocks. The inputs are those of `cases`. Each case names only the rows it is about. `estimate`: `est. 5:30` (note.estimated without its note and dot), or null. It shows on a boat that runs, while the estimate is fresh (600 s, inclusive) and differs from the timetable: one the rider can catch, one past its leave time, one with no leave time and the boat you're on. Never on a cancelled or suspended boat, or one that skips the stop. `heard`: the ferry, the row's status, `estimated 5:30 PM` and the arrival, joined by punct.spokenSeparator, before anything about the boat, the parking, a connection, a reminder or what a tap does. At the terminal, and with no leave time, the row's status is its arrival, so the estimate comes before it. The estimate never changes the arrival, and only an earlier one changes the leave time.",
+    "description": "A row's estimate and the whole row as a screen reader hears it, on the main screen and in the full timetable, in English and both clocks. The inputs are those of `cases`. Each case names only the rows it is about. `estimate`: `est. 5:30` (note.estimated without its note and dot), or null. It shows on a boat that runs, while the estimate is fresh (600 s, inclusive) and differs from the timetable: one the rider can catch, one past its leave time, one with no leave time and the boat you're on. Never on one the rider can't take: a cancelled or suspended boat, one that skips the stop, or one with no boarding or no drop-off here. `heard`: the ferry, the row's status, `estimated 5:30 PM` and the arrival, joined by punct.spokenSeparator, before anything about the boat, the parking, a connection, a reminder or what a tap does. At the terminal, and with no leave time, the row's status is its arrival, so the estimate comes before it. The estimate never changes the arrival, and only an earlier one changes the leave time.",
     "cases": [
       {
         "id": "a-late-boat",
@@ -595,6 +595,50 @@
             "heard": {
               "h12": "5:20 PM ferry, cancelled",
               "h24": "17:20 ferry, cancelled"
+            }
+          }
+        ]
+      },
+      {
+        "id": "no-boarding",
+        "note": "It runs, but nobody can get on at San Francisco: neither an estimate nor an arrival.",
+        "scenario": "evening-12-min",
+        "sailings": {
+          "fx:2026-12-07:T1720:sf-ferry-building:alameda-seaplane": {
+            "predictedDeparture": "2026-12-07T17:30:00-08:00",
+            "predictionObservedAt": "2026-12-07T16:46:00-08:00",
+            "boarding": "none"
+          }
+        },
+        "expect": [
+          {
+            "sailingId": "fx:2026-12-07:T1720:sf-ferry-building:alameda-seaplane",
+            "estimate": null,
+            "heard": {
+              "h12": "5:20 PM ferry, no boarding here",
+              "h24": "17:20 ferry, no boarding here"
+            }
+          }
+        ]
+      },
+      {
+        "id": "no-drop-off",
+        "note": "It runs, but nobody can get off at Alameda Seaplane.",
+        "scenario": "evening-12-min",
+        "sailings": {
+          "fx:2026-12-07:T1720:sf-ferry-building:alameda-seaplane": {
+            "predictedDeparture": "2026-12-07T17:30:00-08:00",
+            "predictionObservedAt": "2026-12-07T16:46:00-08:00",
+            "alighting": "none"
+          }
+        },
+        "expect": [
+          {
+            "sailingId": "fx:2026-12-07:T1720:sf-ferry-building:alameda-seaplane",
+            "estimate": null,
+            "heard": {
+              "h12": "5:20 PM ferry, no drop-off at Alameda Seaplane",
+              "h24": "17:20 ferry, no drop-off at Alameda Seaplane"
             }
           }
         ]
