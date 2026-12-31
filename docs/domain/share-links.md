@@ -4,9 +4,10 @@
 >
 > - **Built:** `/?from=&to=`, which the web board reads and writes, and
 >   whenboat.com and the `whenboat` CLI write; and `/boat/<boat>`
->   ([flow](../flows/share-a-boat.md#open-the-link)), the one path in
->   `web/public/.well-known/apple-app-site-association` and `assetlinks.json`,
->   which WhenBoat on iPhone, iPad and Android opens.
+>   ([flow](../flows/share-a-boat.md#open-the-link)), the one path WhenBoat on
+>   iPhone, iPad and Android claims
+>   (`web/public/.well-known/apple-app-site-association` and
+>   `assetlinks.json`).
 > - **Not built:** the path form for a route or a sailing, `at`, a share
 >   action for a route in the apps, the shared-boat block for a sailing, and
 >   the App Clip.
