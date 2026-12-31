@@ -943,11 +943,14 @@ yet` and offers nothing, and an alert stays set with `Remove reminder`.
     `Leave now` for a boat that has gone). The board wakes for this on its
     own timer (`alertWakeAt`: the alert instant while armed, then the
     engine's `reminderDeparture`), so it happens on time on a view whose
-    answer doesn't change for hours. A removal notice says no `Leave now`
-    and offers later boats, so like the apps' notices it stays until
-    dismissed (or an hour after it was shown, on the next load). A system
-    notification already shown belongs to the browser, as the apps'
-    delivered notifications belong to the OS.
+    answer doesn't change for hours. A system notification already shown
+    belongs to the browser, as the apps' delivered notifications belong to
+    the OS;
+  - a removal notice says no `Leave now`, so it stays after its boat's
+    departure while it offers a later one, and ends at midnight in the
+    terminal's time zone on the day its boat departs (the engine's
+    `removalHolds`; the board wakes with `removalWakeAt`). It also goes when
+    dismissed, and on a load an hour or more after it was shown.
 - A click on the system notification focuses the page and shows the
   alert's route and day as a pick (always, even of the trip already shown,
   as on the apps), without persisting it to `wb:route`.
@@ -1661,7 +1664,7 @@ expired` at rest; boarding with a caption in its place; the lane at 320
   the `here-*` ones with their location input, direction cases with
   captions, `validateCommute`, boards with per-pair date status, reminders
   with their `reconcile` cases (`rekey` asserted on every one), `deliver`,
-  `sheet` and `remindTarget` cases, labels (`dateLines`, `alternatives`,
+  `sheet`, `sheetSailing`, `removalNotice` and `remindTarget` cases, labels (`dateLines`, `alternatives`,
   `rowDays`, `footnotePlans`, `arrivals` in both styles, `departedRows`), travel (`decode`, `lookup`, `labels`,
   `hold`), estimates; not `glance`, which has no web surface), plus
   `test/model.test.ts` (the board's row words and footnote plan are the
@@ -1675,7 +1678,8 @@ expired` at rest; boarding with a caption in its place; the lane at 320
   as a fallback), cache coverage, realtime at any age, share links,
   alert timing, what `applyReconcile` makes of the stored alert (moved once,
   sounded now once, removed after sounding, ended when the boat has gone
-  whether armed, sounded or late; a removal notice left alone; a renamed
+  whether armed, sounded or late; a removal notice left alone, and when it
+  changes and ends (`removalWakeAt`); a renamed
   trip re-keyed silently with the same alert instant and nothing twice,
   then moved to 4:57 by the normal rules, a sounded notice re-keyed and
   ending at the renamed boat's departure, two same-time or a retimed
@@ -1928,7 +1932,10 @@ arrives 5:45` on one line), the arrival join at 390 and 320 px with
   alert's own timer can end it; each of these fails with the old
   behaviour; and a page reopened at 17:25 shows nothing for it), a sheet
   open on a sailing a new timetable drops (the same message and the same
-  two offers as the notice), a new timetable that renames the armed
+  two offers as the notice), one whose day's file is missing from a new
+  timetable (the date's line, no offers, the alert still set), a removal
+  notice that ends at midnight on a page left open, a new timetable that
+  renames the armed
   5:20's trip (A1 → A1N at the same time: the stored key follows, no
   notice, no message in the sheet left open after arming, which follows
   it and keeps `Boat horn set for 5:00 PM`, nothing in the live region,

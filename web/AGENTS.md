@@ -261,8 +261,9 @@ may be long at this time`). A window adds no minutes. Never add or word
   pinned by `../service/fixtures/labels/cases.json`), `reminder.ts`
   (`planReminder`, `reconcile` with a renamed trip's `rekey`, `deliver`,
   pinned by `../service/fixtures/reminders/cases.json`, with the sheet's
-  `sheetAccessMinutes` and `remindTarget`; `sameSailing` for an
-  open sheet and `sheetCannotLine`, the sheet's line for a boat the board
+  `sheetAccessMinutes` and `remindTarget`; `sameSailing` and
+  `sheetUnlisted` for an open sheet, `removalHolds` for a removal notice,
+  and `sheetCannotLine`, the sheet's line for a boat the board
   says can't be reached, checked by `test/engine.test.ts`) and `advisory.ts` (which
   advisory banner a view shows; pinned by
   `../service/fixtures/advisories/cases.json`) and `connections.ts`

@@ -5,13 +5,16 @@
 
 import {
   alertLeaveBy,
+  alternativesAfter,
   type Delivered,
   type Reconciled,
   type Rekey,
   type ReminderPlan,
   reminderDeparture,
+  removalHolds,
   type SavedReminder,
 } from "../engine/reminder";
+import { addDays, localDate, parseInstant, zonedInstant } from "../engine/time";
 import type { DepartureBoard, TerminalRef } from "../engine/types";
 import { isRecord, type KV, readJSON, writeJSON } from "./storage";
 
@@ -228,6 +231,24 @@ export function alertWakeAt(a: ArmedAlert | null, board: DepartureBoard | null, 
   const words = a.state === "armed" ? a.fireAt : (a.leadMinutes ?? 0) > 0 ? alertLeaveBy(a) : 0;
   const ahead = [words, reminderDeparture(savedReminder(a), board, now)].filter((t) => t > now);
   return ahead.length ? Math.min(...ahead) : null;
+}
+
+/** The later boats a removal notice offers, as the engine has them at this instant. */
+export const removalOffers = (a: ArmedAlert, board: DepartureBoard, now: number) =>
+  alternativesAfter(board, now, a, { id: a.sailingId, scheduled: parseInstant(a.scheduledDeparture) });
+
+/**
+ * The next instant a removal notice changes: its boat's departure, an offered
+ * boat's leave time, or the midnight that ends the boat's day. Null when it is
+ * over (the engine's `removalHolds`), and the alert goes.
+ */
+export function removalWakeAt(a: ArmedAlert, board: DepartureBoard, now: number): number | null {
+  const tz = board.timeZone;
+  const departure = parseInstant(a.scheduledDeparture);
+  const offers = removalOffers(a, board, now);
+  if (!removalHolds(departure, offers.length, now, tz)) return null;
+  const midnight = zonedInstant(addDays(localDate(departure, tz), 1), 0, 0, tz);
+  return Math.min(...[departure, midnight, ...offers.map((c) => c.leaveBy + 1)].filter((t) => t > now));
 }
 
 export function loadAlert(kv: KV): ArmedAlert | null {

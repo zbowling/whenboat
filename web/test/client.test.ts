@@ -20,6 +20,8 @@ import {
   heldBoat,
   isLive,
   LATE_LIMIT_MS,
+  removalOffers,
+  removalWakeAt,
   savedReminder,
   type ArmedAlert,
 } from "../src/lib/client/alert";
@@ -736,7 +738,7 @@ describe("foreground alert: reconciling with new data (reminders/cases.json reco
     const id = "boat-leaving-early-ends-the-reminder-silently";
     for (const state of ["armed", "fired", "late"] as const)
       expect(step(stored(id, state), id), state).toEqual({ alert: null, changed: true, announce: null });
-    // A removal notice says no "Leave now" and offers later boats: it stays until dismissed.
+    // A removal notice says no "Leave now": reconcile leaves it, and removalWakeAt ends it.
     const removed = {
       ...stored(id, "cancelled"),
       message: "The 5:20 PM ferry was cancelled, so its reminder was removed.",
@@ -761,6 +763,27 @@ describe("foreground alert: reconciling with new data (reminders/cases.json reco
     expect(alertWakeAt(null, board, t("17:03:00"))).toBeNull();
     expect(alertWakeAt(stored(id, "cancelled"), board, t("17:03:00"))).toBeNull();
     expect(alertWakeAt(stored(id, "fired"), board, t("17:20:00"))).toBeNull();
+  });
+
+  it("a removal notice wakes at its boat's departure, an offer's leave time and midnight, then is over", () => {
+    // The 5:20 is gone; with 15 + 5 minutes the 6:05 is left for by 5:45, the 7:00 by 6:40, the 8:10 by 7:50.
+    const id = "gone-from-the-timetable-removes-and-offers-later-boats";
+    const board = fixture(id).board;
+    const a = stored(id, "cancelled");
+    const t = (hms: string) => parseInstant(`2026-12-07T${hms}-08:00`);
+    const offered = (now: number) => removalOffers(a, board, now).map((c) => c.sailing.id.split(":")[2]);
+    expect(removalWakeAt(a, board, t("17:01:00"))).toBe(t("17:20:00"));
+    expect(offered(t("17:45:00"))).toEqual(["T1805", "T1900"]);
+    expect(removalWakeAt(a, board, t("17:20:00"))).toBe(t("17:45:00") + 1);
+    expect(offered(t("17:45:00") + 1)).toEqual(["T1900", "T2010"]);
+    // Tomorrow's boats are still offered at 9 PM, and the notice ends with its own boat's day.
+    const midnight = parseInstant("2026-12-08T00:00:00-08:00");
+    expect(removalWakeAt(a, board, t("21:00:00"))).toBe(midnight);
+    expect(removalWakeAt(a, board, midnight)).toBeNull();
+    // Nothing to offer: it ends at the departure.
+    const empty = { ...board, sailings: [] };
+    expect(removalWakeAt(a, empty, t("17:19:59"))).toBe(t("17:20:00"));
+    expect(removalWakeAt(a, empty, t("17:20:00"))).toBeNull();
   });
 
   it("data that doesn't cover the date keeps it", () => {

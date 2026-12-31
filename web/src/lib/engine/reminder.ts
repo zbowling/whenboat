@@ -1,7 +1,7 @@
 // "Catch this boat" planning, reconciling and delivering, and the reminder
 // sheet's default travel minutes. Pure; pinned by
 // service/fixtures/reminders/cases.json (`cases`, `reconcile`, `deliver`,
-// `sheet`, `sheetCannot`, `remindTarget`).
+// `sheet`, `sheetCannot`, `sheetSailing`, `removalNotice`, `remindTarget`).
 
 import {
   attributionSegment,
@@ -430,6 +430,15 @@ export function reconcile(args: {
   }
   return keep;
 }
+
+/**
+ * Whether a removal message still shows (docs/domain/leave-time.md, "A removal message ends by itself"). It names a
+ * time and no day, so it never outlives the day its boat departs. After the timetable departure it stays only while
+ * it offers a boat still to leave: `offers` counts them at `now`.
+ * Flow: docs/flows/reminder.md#reconcile-with-new-data
+ */
+export const removalHolds = (departure: number, offers: number, now: number, timeZone: string): boolean =>
+  localDate(now, timeZone) <= localDate(departure, timeZone) && (now < departure || offers > 0);
 
 // ---------------------------------------------------------------------------
 // Deliver: the OS (here, a browser timer) hands over a due alert, maybe late.
