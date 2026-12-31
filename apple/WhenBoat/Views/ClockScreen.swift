@@ -526,7 +526,7 @@ struct ReminderNoticeView: View {
                         .font(.wbSummary).foregroundStyle(WB.ink2)
                         .padding(.top, 2)
                 }
-                ForEach(notice.alternatives, id: \.self) { alt in
+                ForEach(offers, id: \.self) { alt in
                     Button(alt.label) {
                         model.dismissNotice(notice)
                         if let from = notice.from, let to = notice.to { model.show(from: from, to: to) }
@@ -549,9 +549,13 @@ struct ReminderNoticeView: View {
         .accessibilityElement(children: .contain)
     }
 
+    private var offers: [ReminderNotice.Offer] {
+        notice.offers(store: model.store, now: model.now, style: model.settings.clockStyle, lang: model.lang)
+    }
+
     private var symbol: String {
         if notice.action == .turnOnNotifications { return "bell.slash" }
-        return notice.symbol == .bell ? "bell.fill" : "info.circle"
+        return notice.confirms == nil ? "info.circle" : "bell.fill"
     }
 }
 

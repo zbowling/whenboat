@@ -105,10 +105,9 @@ final class AppModel {
     private(set) var now: Date
     private(set) var syncing = false
     var notice: String?
-    /// What the last reminder reconcile has to say (cancellations with their
-    /// alternatives, permission problems, an alert moved earlier). Each is
-    /// shown until dismissed; a confirmation also ends with its alert.
-    var reminderNotices: [ReminderNotice] = []
+    /// What reconcile has to say (cancellations with their alternatives, permission problems, an alert moved
+    /// earlier). Saved, and shown until dismissed; a confirmation also ends with its alert.
+    var reminderNotices: [ReminderNotice] = [] { didSet { saveNotices(was: oldValue) } }
     /// False when armed reminders can't be delivered (notifications are off).
     private(set) var remindersDeliverable = true
     /// `Boat horn set for 5:00 PM` after arming, shown while that alert is set.
@@ -224,8 +223,7 @@ final class AppModel {
         now = start
         var s = settingsStore.load()
         if !config.demo {
-            // The timetable that ships with the app: a fresh install answers at
-            // once, offline, and an app update can bring a newer one.
+            // The timetable that ships with the app: a fresh install answers at once, offline, and an app update can bring a newer one.
             Self.installBundledTimetable(into: store, now: start)
         }
         if config.demo { Self.startDemo(&s, store: store, config: config, now: start) }
@@ -235,6 +233,7 @@ final class AppModel {
         #endif
         if let pair = config.fixedPair { s = pair.shape(s) }
         settings = s
+        reminderNotices = SavedNotices(defaults: defaults).load()
         followAdvisories()
         startTrips()
         tripsStarted = true
@@ -435,6 +434,7 @@ final class AppModel {
         // Newest first; one notice per reminder (or per problem).
         let ids = Set(found.map(\.id))
         reminderNotices = found + reminderNotices.filter { !ids.contains($0.id) && $0.action == .none }
+        await post(found)
         await rescheduleHeadsUps()
         #if os(iOS)
         // The same data moves, ends or cancels the Lock Screen activities.

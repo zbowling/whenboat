@@ -16,6 +16,19 @@ extension AppModel {
         reminderNotices.removeAll { $0.id == n.id }
     }
 
+    /// Kept for the next launch: the app may be ended before the rider sees what a background refresh found.
+    func saveNotices(was old: [ReminderNotice]) {
+        if reminderNotices != old { SavedNotices(defaults: defaults).save(reminderNotices) }
+    }
+
+    /// With the app closed, a removal is said outside it too. The Mac learns of one only while the app is open.
+    func post(_ found: [ReminderNotice]) async {
+        #if os(iOS)
+        guard UIApplication.shared.applicationState == .background else { return }
+        for n in found where n.isRemoval { await scheduler.post(n) }
+        #endif
+    }
+
     /// The saved settings with each terminal id as the timetable names it now
     /// (`UserSettings.following`: a terminal renamed since a commute was
     /// saved). For reading only; the commute editor saves the new ids when
@@ -85,18 +98,18 @@ extension AppModel {
     /// sounded, gone).
     func showArmedConfirmation(_ text: String, key: String) {
         let alert = scheduler.armed.first { $0.key == key }
-        reminderToast = ReminderNotice(id: "armed", message: text, symbol: .bell, confirms: alert)
+        reminderToast = ReminderNotice(id: "armed", message: text, confirms: alert)
         if let alert { reviewAlertSet(alert) }
     }
 
     /// A confirmation (`Boat horn set for 4:57 PM`) is shown only while the
     /// alert it states is armed as stated and has yet to sound, and its boat
     /// hasn't gone (`ReminderPlanner.confirmationHolds`): removing or re-arming
-    /// the reminder, its end (rule 1) or Reset take it away too. Returns when
-    /// the first one left ends.
+    /// the reminder, its end (rule 1) or Reset take it away too. A removal goes
+    /// once its boat has an alert again. Returns when the first one left ends.
     func endStaleConfirmations() -> Date? {
+        guard reminderToast != nil || !reminderNotices.isEmpty else { return nil }
         let confirming = ([reminderToast].compactMap { $0 } + reminderNotices).compactMap(\.confirms)
-        guard !confirming.isEmpty else { return nil }
         let armed = scheduler.armed
         var stale = Set<ArmedReminder>()
         var end: Date?
@@ -109,7 +122,9 @@ extension AppModel {
             let ends = ReminderPlanner.confirmationEnd(c, board: board, now: now)
             end = min(end ?? ends, ends)
         }
-        let isStale = { (n: ReminderNotice) in n.confirms.map(stale.contains) ?? false }
+        let isStale = { (n: ReminderNotice) in
+            n.confirms.map(stale.contains) ?? (n.isRemoval && armed.contains { $0.key == n.id })
+        }
         if let t = reminderToast, isStale(t) { reminderToast = nil }
         if reminderNotices.contains(where: isStale) { reminderNotices.removeAll(where: isStale) }
         return end
@@ -162,16 +177,10 @@ extension AppModel {
     /// data moved earlier or sounded then ends at the next recompute, as
     /// without a rename.
     func followRekey(_ k: ReminderScheduler.Rekeyed) {
-        func follow(_ n: inout ReminderNotice) {
-            guard let confirmed = n.confirms, confirmed.key == k.old else { return }
-            n.confirms = ReminderPlanner.followRekey(confirmed, from: k.old, to: k.rekey)
-            if n.id == k.old { n.id = k.rekey.key }
-        }
-        if var t = reminderToast {
-            follow(&t)
-            reminderToast = t
-        }
-        for i in reminderNotices.indices { follow(&reminderNotices[i]) }
+        reminderToast?.follow(k.rekey, from: k.old)
+        var notices = reminderNotices
+        for i in notices.indices { notices[i].follow(k.rekey, from: k.old) }
+        reminderNotices = notices
     }
 
     /// The banner and the list for the pair on screen.

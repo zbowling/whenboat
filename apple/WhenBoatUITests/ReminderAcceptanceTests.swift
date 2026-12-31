@@ -110,6 +110,11 @@ final class ReminderAcceptanceTests: XCTestCase {
         let alternative = expect(app.buttons["Use the 6:05 PM ferry"], "first alternative offered")
         expect(app.buttons["Use the 7:00 PM ferry"], "second alternative offered")
         attach("cancelled-notice")
+        // The notice waits for the rider, whatever ends the app meanwhile.
+        app.terminate()
+        app.launch()
+        expect(element(containing: "The 5:20 PM ferry was cancelled, so its reminder was removed."), "the notice after a relaunch")
+        expect(alternative, "its alternatives after a relaunch")
         alternative.tap()
         expect(element(containing: "Ferry, 6:05 PM · Mon Dec 7"), "the 6:05 sailing in the reminder sheet")
         attach("cancelled-alternative-sheet")
