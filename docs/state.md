@@ -107,7 +107,7 @@ activity for Live boats. Device coverage is in [testing.md](testing.md).
   ([domain/leave-time.md](domain/leave-time.md#the-gate)). Live on the web
   board since 2026-12-24: both Workers deployed from `eefabc51`, then an
   import by importer 6 (`sfbay-6df7249b`). The timetables bundled with the
-  site and the apps have them too (`sfbay-0c9bb157`). Source: requests to the live API and
+  site and the apps have them too (`sfbay-743e155b`). Source: requests to the live API and
   whenboat.app in a browser, 2026-12-24. The arrival gate in Live boats:
   seen there on a boat due in from Vallejo, 2026-12-24.
 - **The question after an On my way trip: iPhone, iPad and Android.** `Did you
@@ -153,7 +153,7 @@ activity for Live boats. Device coverage is in [testing.md](testing.md).
   the 2D map; the store privacy worksheet doesn't yet.
 - **Bundled timetable** (every app and the web board): build 4 bundles
   `sfbay-0e64bb2d`, 2026-12-06 to 2027-03-01, both operators. `main`
-  bundles `sfbay-0c9bb157`, 2026-12-23 to 2027-03-01, all four operators,
+  bundles `sfbay-743e155b`, 2026-12-30 to 2027-03-31, all four operators,
   with the Ferry Building's gates.
 - **The router** ([domain/travel-router.md](domain/travel-router.md)):
   the service side (`/travel`, the router Worker, the image) runs on
