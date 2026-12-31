@@ -1,15 +1,13 @@
 import XCTest
 
-/// From where you are (docs/domain/travel-time.md, build order step 7) on
+/// From where you are (docs/domain/travel-time.md) on
 /// iPhone and iPad, run by apple/scripts/location-acceptance.sh on a fresh
 /// simulator. Demo mode never calls an OS location API: its fixes are
 /// injected (`-WBFixedLocation`, labelled `Demo location`) on the synthetic
 /// table (`Demo travel times`). `testRealLocation` drives CoreLocation itself:
 /// the first-run ask's When In Use prompt and the simulator's location
-/// (`xcrun simctl location … set`). Since the commute model the switch is
-/// `Use my location`, and a rider's typed time is one number per terminal
-/// (the commute editor and its typed drive are gone, and with them the
-/// `testDriverDefaultsReachATypedDrive` case that drove the editor).
+/// (`xcrun simctl location … set`). The switch is `Use my location`, and a
+/// rider's typed time is one number per terminal.
 @MainActor
 final class LocationTests: XCTestCase {
     /// About 1.7 km from the demo San Francisco terminal (DemoTravel.bayLocation).

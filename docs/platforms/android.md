@@ -2059,8 +2059,7 @@ TelemetryReporterTest (the reporter itself, for later).
 
 ## From where you are (location)
 
-Build-order step 7 of [travel-time.md](../domain/travel-time.md), in both
-flavors. The engine decides everything ([`:core`](#architecture), pinned by
+Built from [travel-time.md](../domain/travel-time.md), in both flavors. The engine decides everything ([`:core`](#architecture), pinned by
 `service/fixtures/travel` and the `here-*` scenarios); the app only takes a
 fix, keeps the state in memory and passes `here` to `computeAnswer`.
 

@@ -931,8 +931,7 @@ const NEXT_CHANGE = {
 };
 
 // ---------------------------------------------------------------------------
-// The spoken answer, the footnote and the rows: moved into the engine
-// unchanged (docs/domain/travel-time.md "Build order" step 2), with Kotlin's
+// The spoken answer, the footnote and the rows, with Kotlin's
 // core/engine/Speech.kt as the reference wording. Written by hand.
 //
 // spokenAnswer, leave states: the headline in words (`Leave here in 12 minutes`,

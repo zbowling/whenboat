@@ -2063,7 +2063,7 @@ nothing to place the rider). After every fix, `HereController` books the
 next one while the screen is up, whatever the last one said. Woodstock
 shares all of it.
 
-Built (docs/domain/travel-time.md, build order step 7), in
+Built ([travel-time.md](../domain/travel-time.md)) in
 WhenBoat on iPhone and iPad and in Woodstock. Never on the Mac, the watch,
 widgets, the Lock Screen, the Live Activity, complications, the menu bar,
 App Intents, Siri, Shortcuts or controls, except a WhenBoat trip the rider

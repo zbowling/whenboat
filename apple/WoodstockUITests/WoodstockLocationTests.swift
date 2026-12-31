@@ -1,7 +1,7 @@
 import XCTest
 
-/// From where you are in Woodstock (docs/domain/travel-time.md, build order
-/// step 7), run by apple/scripts/location-acceptance.sh: demo mode's water
+/// From where you are in Woodstock (docs/domain/travel-time.md),
+/// run by apple/scripts/location-acceptance.sh: demo mode's water
 /// shuttle on Tue 2026-12-08 with an injected `Demo location` on the
 /// synthetic table. The same rules, strings and controls as WhenBoat's, with
 /// `Getting there` and the dock.

@@ -12,8 +12,7 @@
 > estimate only moves a leave-by earlier
 > ([commute-model.md](commute-model.md#the-candidate-the-hold-and-the-basis)).
 >
-> **Built:** the fixtures, engines, precompute, table and location UI, in
-> this order (build order steps 2–6, then step 7 below):
+> **Built:** the fixtures, engines, precompute, table and location UI:
 > - the `travel` fixtures (synthetic table, decode, lookups, labels, hold),
 >   the `here` answer scenarios and the `reminders` additions, which the
 >   TypeScript, Kotlin and Swift engines pass;
@@ -61,10 +60,9 @@
 > unplaced, two placeholder ranges) are open. The sidecar's
 > `fieldChecksOpen` names them and the excepted sample, and CI accepts
 > exactly that.
-> Step 7 is built on that beta table: the Apple and Android providers and
-> the `From where you are` Settings section in WhenBoat and Woodstock on
-> iPhone, iPad and Android phones, and the web board's section
-> (whenboat.app). Details and acceptance runs:
+> The Apple and Android providers (WhenBoat and Woodstock on iPhone, iPad and
+> Android phones) and the web board (whenboat.app) read that beta table.
+> Details and acceptance runs:
 > [apple.md](../platforms/apple.md#from-where-you-are-location-iphone-and-ipad),
 > [android.md](../platforms/android.md#from-where-you-are-location),
 > [web.md](../platforms/web.md#from-where-you-are-location) and
@@ -185,8 +183,8 @@
   ([directions.md](../design/directions.md)) uses MapKit's
   `MKMapItem.openInMaps` on a tap to hand Apple Maps the terminal's public
   point, never the rider's position.
-- Settings store only the switch, the browsing mode and the parking
-  minutes.
+- Settings store the switch and the rider's own choices
+  ([Stored shape](commute-model.md#stored-shape)), nothing from a fix.
 - **The operating system.** When WhenBoat asks for a fix, the OS location
   service may use Wi-Fi and cell observations. It may contact Apple's or
   Google's servers under their own terms, depending on device settings
@@ -1902,7 +1900,7 @@ web bundle and the shipped table must both equal the region config.
 >
 > **Built: all of it.** This section, the fixtures (`service/fixtures/`,
 > listed under [Fixtures](#fixtures-bike)), the engines (TypeScript,
-> Kotlin, Swift), the region config, the pipeline, the table **`tt-261205-c541f28d`**
+> Kotlin, Swift), the region config, the pipeline, the table **`tt-261205-5d326134`**
 > (shipped `--field-checks-open`: no timed ride exists yet) and the platforms'
 > screens, on the default decisions B1 to B6 below, each of which is also
 > an [owner question](#owner-questions-bike). Every number in this section
@@ -2253,28 +2251,6 @@ Hand-written, additive (no walk or drive expectation changed):
   `live` (`trip-bike-*`, six), scenarios `here-bike` and `here-bike-cannot`
   with their track entries, reminders `sheet-cannot-bike`.
 
-### What the engines must implement (build order)
-
-1. **Engines** (TypeScript, Kotlin, Swift), until every case above passes:
-   the bike layer and `bikeBoardingMinutes` in the table types and readers
-   (`noTable` without a layer); `travelBand` for `bike` with its constants;
-   the bike band label; `bike` in `here.mode`, rule 2's note, the row
-   status and `sheetCannotLine`; `chooseMode`, `usualMinutes`, `bandFloor`,
-   `atFrom`, `refixAt`, `usualTakesLine`, `rowTravel`, `lookEstimate` and
-   `travelFootnote` for bike; `liveContent` for a bike trip (maxAge 90 s,
-   `Can't bike …`, never an arrival from the band); `nearerEnd`, `nearestTerminal` and
-   `atTerminal` unchanged (they must ignore the bike layer).
-2. **Service:** `TerminalAccess.bike` and `bikeBoardingMinutes`,
-   `BIKE_GRID`, the bike constants, `checkTable`, the aggregation for bike
-   cells (unit-tested with a synthetic SPT CSV), the CLI's bike trees,
-   `graph-travel-v5`, the bike landmarks and ground truth,
-   `TRAVEL_VERSION` 6 (the straddle rule) and the across-the-water check.
-3. **The owner runs the build** on the local GraphHopper and ships the
-   table (`ship --field-checks-open` until the bike ground truth exists).
-4. **Platforms:** `Bike` in `Getting there` on Apple, Android and the web
-   (WhenBoat and Woodstock), the On my way mode, demo injection, and the
-   docs in B6.
-
 ### Owner questions (bike)
 
 - **B1.** Bikes come aboard (built). **B1a:** `bikeBoardingMinutes` 1 at
@@ -2568,33 +2544,24 @@ scenario `expect.text`, `expect.spoken`, `footnoteSegments` and
 
 ## Opt-in and permissions
 
-Off by default. One new Settings section, after the timing sections and
-before Leave alerts (Woodstock: after "Your timing"):
+Location is off until the rider turns it on. Setup asks once
+([commute-model.md "The first run"](commute-model.md#the-first-run)), and
+after that only a rider's tap can raise an OS prompt.
 
-- Header `From where you are`.
-- Toggle `Estimate from my location`. It's the **only** thing that can
-  raise an OS prompt.
-- `Getting there when browsing`: Walk / Drive (WhenBoat). In Woodstock it's
-  `Getting there`. (As built since 1.1: Walk, Bike, Drive or `Custom
-  time`, remembered per departure terminal; commute-model.md
-  "Getting there".)
-- With Drive: no parking stepper. Browsing by car takes the terminal's
-  usual value from the table on all three platforms
-  ([Driver defaults](#driver-defaults-provisional)).
+- The switch is `Use my location`, in `Your timing`
+  ([Settings](commute-model.md#settings)). It reads on only with a precise OS
+  grant.
+- `Getting there` is chosen per departure terminal
+  ([Getting there](commute-model.md#getting-there)). With `Drive`, the
+  terminal's usual parking minutes come from the table on every platform
+  ([Driver defaults](#driver-defaults-provisional)); there is no parking
+  stepper.
 - Status rows: `Location is off for WhenBoat` and `Precise Location is
   off`, each with `Open Settings`, in the same pattern as notifications.
   The main screen never nags.
-- Footer (owner copy):
-
-  > WhenBoat uses your location on this device, only while it's open, to
-  > estimate how long it takes you to get to the terminal. WhenBoat never
-  > sends or saves your location. Commutes use each window's own way of
-  > getting there. Travel times come from OpenStreetMap data.
-
-  As built since build 3, the first sentence reads "only while it's open or
-  during a trip you start with On my way" (WhenBoat), and the trip-memory
-  footer of [commute-model.md](commute-model.md) sits beside it.
-  > [About this data](https://whenboat.com/licenses#travel)
+- The footer under the switch, and the words it may not use, are in
+  [commute-model.md "Trip memory"](commute-model.md#trip-memory). It links
+  [About this data](https://whenboat.com/licenses#travel).
 
 When a fix is taken:
 
@@ -2666,6 +2633,10 @@ one position per request, so the web board has no early reading.
 
 Store labels:
 
+- <a id="privacy-doc-changes-same-change-as-the-platform-code"></a>**Privacy
+  pages:** what is stored and sent is in
+  [inventory.md](../privacy/inventory.md), and the words riders read are in
+  [privacy.md](../../web/src/pages/privacy.md).
 - **App Store privacy label:** unchanged. Data processed only on the
   device "is not 'collected'" (Apple's privacy details page). This holds
   only while no coordinate, and no request chosen by position, leaves the
@@ -2718,7 +2689,7 @@ Store labels:
     `print`/`dump`/`Mirror`, `String(reflecting:)` and `toString()`.
   - A source check that fails if any of those persistence APIs appears in
     the `here` packages.
-- **Acceptance** (build step 7):
+- **Acceptance:**
   1. Inject a fix with distinctive digits (for example 37.812345,
      −122.276543) with `xcrun simctl location … set` and `adb emu geo fix`.
   2. Use the feature and arm an alert.
@@ -2734,94 +2705,6 @@ Store labels:
      - every request in the network log.
   5. Nothing may contain them, and no hold may come back after process
      death.
-
-## Privacy doc changes (same change as the platform code)
-
-- `docs/privacy/inventory.md`:
-  - **Permissions:** replace `Location | none` with:
-    - iPhone and iPad, When In Use;
-    - Android COARSE + FINE;
-    - the web board (whenboat.app): the browser's geolocation permission
-     ;
-    - why, and that it's asked only from the Settings toggle;
-    - "never on Mac, watch, widgets, Lock Screen, Live Activity,
-      complications, the tile, the menu bar, intents or whenboat.com; no
-      background location".
-  - **Network (web board):** `GET
-    /data/sfbay-travel.deflate` from whenboat.app itself, only while the
-    switch is on: the same file for everyone, never chosen by position.
-  - **Embedded:** a new row for `sfbay-travel.deflate` + `.json` (OSM,
-    ODbL). It ships in WhenBoat on iPhone, iPad **and Mac** (unread on
-    Mac), in Woodstock, and in both Android flavors. The websites also
-    serve the plain JSON.
-  - **Stored:**
-    - the settings row gains the switch, browsing mode and parking minutes
-      (backed up like settings; Reset turns the switch off and never back
-      on);
-    - the **Armed reminders** row adds that an alert armed while an
-      estimate is shown keeps the minutes shown, never the position. They
-      are stored and backed up like any alert: in Apple backups, and
-      excluded on Android. They are also in the Live Activity and the
-      Android live countdown;
-    - position, band and hold are in memory only.
-  - **Network:** no new call. Keep "No request ever contains …
-    coordinates", and add "and no request is made or chosen because of
-    your position".
-  - **Third parties:**
-    - OpenStreetMap data, bundled;
-    - no maps SDK;
-    - the operating system's location service may contact Apple or Google
-      to work out the position, under their terms.
-  - **Woodstock** table:
-    - Permissions;
-    - Embedded;
-    - "Stored on the device (Apple)" and "(Android)": the same alert-minutes
-      note.
-- `docs/privacy/telemetry.md`: add that location, bands and estimates never
-  affect what's sent.
-- `web/src/pages/privacy.md`:
-  - line 17: "no precise location, and no location permission" becomes the
-    optional, on-device location;
-  - line 68 (the telemetry coarse location): "Your device's location is
-    never used" becomes "The count never uses your device's location";
-  - line 77: "never measures distance from your position" is rewritten;
-  - **Backups:** an alert set while an estimate is shown keeps only its
-    minutes, backed up like any alert;
-  - a new section, "Your location (optional)":
-    - what it's for, and when a fix is taken;
-    - kept in memory only, never sent or saved by WhenBoat;
-    - the operating system's location service may contact Apple or Google
-      under their terms;
-    - a leave alert keeps only minutes;
-    - approximate location gives no estimate;
-    - how to turn it off.
-- `docs/release/store-worksheet.md`:
-  - replace the "No location access" and "No location permission" copy
-    (owner copy);
-  - the Apple label is unchanged, with a note on why;
-  - privacy manifests unchanged, with a note on why;
-  - Play: the permissions to justify, the precise-location declaration,
-    and the reviewer note "Location is optional; deny it and the app works
-    with your own minutes".
-- Also, with owner copy:
-  - `android/store/listing.md`;
-  - whenboat.com `index.astro` ("No location. WhenBoat never asks where you
-    are.");
-  - `docs/marketing/pitch.md`, claim register row 26 ("No location
-    permission");
-  - `docs/platforms/apple.md` (around line 762, "There's no location
-    permission, no background location …"), `android.md` and `web.md`;
-  - `android/AGENTS.md`;
-  - `THIRD_PARTY_NOTICES.md` and `/licenses#travel`.
-- Re-read and **keep**, still true because they're scoped to the count:
-  - `android/app/src/main/res/values/strings.xml` `telemetry_explain`;
-  - `web/src/components/SettingsDialog.astro`, the telemetry text.
-- [leave-time.md](leave-time.md):
-  - "Straight-line distance is never used" becomes "Straight-line distance
-    is never a path or an ETA. It is used only to look up the travel table
-    and as a lower bound ([travel-time.md](travel-time.md))";
-  - add rule 2's from-here variants, the `here` place word, and the
-    `noMoreToday` exception.
 
 ## Fixture plan (`service/fixtures/build.mjs` first)
 
@@ -3001,55 +2884,6 @@ unless noted. `held` is given when it's not simply the band's candidate.
 
 `reconcile` and `deliver` are unchanged and have no `here` input.
 
-## Build order
-
-1. **Owner decisions** 1–5, 8, 9 and 17 below, and the GTFS ZIP download
-   (31,590 B) for the gates. The jar and an extract are already on disk.
-2. **Into the engine first, unchanged, fixtures first** (shared with
-   plan-ahead):
-   - the footnote and the row status;
-   - the spoken answer, with Kotlin's `Speech.kt` as the reference. Pin
-     `expect.spoken` for `evening-12-min` and a few existing scenarios,
-     and align Apple's `spokenSummary`.
-3. **Fixtures:**
-   - `travel` (`table`, `decode`, `lookup`, `labels`, `hold`);
-   - the `here` scenarios;
-   - the `reminders` additions.
-
-   Amend `leave-time.md` and the estimates note in the same change.
-4. **Engines:** TypeScript `web/src/lib/engine/travel.ts`, Kotlin `:core`
-   and Swift WhenBoatKit. All pass `travel`, the scenarios and the
-   `reminders` additions.
-5. **Region config:**
-   - `access` (gates, drive points, buffers, delays, sources), `bridges`,
-     and the `checked` dates;
-   - the aggregation unit tests.
-6. **Pipeline:**
-   - the committed config and custom models, the CLI, and the snap, ferry
-     and validation steps;
-   - the owner's ground truth;
-   - the owner runs it, and the table is committed to the three folders;
-   - the CI checks, the landmark checks, `SHARED` entries and the notices
-     test.
-7. **Platforms:**
-   - the Apple and Android providers (clock adapters, redacted types);
-   - the Settings section, purpose strings and the manifest;
-   - demo injection;
-   - the typed-only test for intents and surfaces.
-
-   Acceptance: `xcrun simctl location … set`, `adb emu geo fix`, and the
-   in-memory checks (logs, containers, backups, network, process death).
-8. **Privacy, store, licenses and site copy**, in the same change as step
-   7.
-9. **Later** (bike is built: [Bike](#bike); the web board UI is in v1,
-   see the platform table):
-   - reminder notices;
-   - refinement of cells that straddle a barrier (bike cells that hold
-     both shores are 254: [Bike](#bike), B15);
-   - off-peak drive bounds;
-   - a slower-walker setting;
-   - a table versioned through R2.
-
 ## Open owner decisions
 
 1. **Amend the rule.** Replace "Straight-line distance is never used" with
@@ -3129,11 +2963,8 @@ unless noted. `held` is given when it's not simply the band's candidate.
       (recommended), or COARSE only (no walking estimates)?
     - Adopt the location button at targetSdk 37?
 13. **Copy.**
-    - The new wording for every "No location" claim listed in "Privacy doc
-      changes".
-    - The purpose strings ("… WhenBoat never sends or saves your
-      location.").
-    - The Settings footer and its link.
+    - The purpose strings, and the Settings footer and its link
+      ([commute-model.md](commute-model.md#permission-strings)).
     - The `/licenses#travel` paragraph.
     - The attribution segment (`© OpenStreetMap contributors`, recommended,
       vs a shorter form).
@@ -3166,6 +2997,9 @@ unless noted. `held` is given when it's not simply the band's candidate.
     - A "slower walker" or step-free setting (for example a 3.5 km/h upper
       pace; GraphHopper's foot profile routes over steps).
     - A "nearer the other dock" hint for the other-end case.
+    - Refining the walk and drive cells that straddle a barrier (a bike cell
+      that holds both shores is 254: [Bike](#bike), B15).
+    - Off-peak drive bounds (question 7).
 17. **Footnote when your own minutes win.**
     - Show nothing new (recommended: calm, and nothing band-derived is on
       screen, so no attribution is needed).

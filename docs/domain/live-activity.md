@@ -1429,7 +1429,7 @@ line below changes in travel-time.md, for an active trip only:
 | same, Settings footer | "only while it's open" | owner copy, draft: "WhenBoat uses your location on this device while it's open, and during a trip you start with On my way, to estimate how long it takes you to get to the terminal. WhenBoat never sends or saves your location." |
 | "Interactions", typed-only surfaces | the Live Activity content and the Android live countdown follow the armed alert's saved minutes | unchanged for layer 1; a trip with location is the one exception |
 | "In memory only" | fix, band, hold in process memory | unchanged, plus the pending "can't" (`memory.cannotSeen`, which holds a fix time). The trip's follow state (sailing ids, roll reasons, `trip.startedAt`, `trip.stopped`) lives in the activity's content (iOS) or the service's memory (Android). The redaction tests and the log ban extend to `LiveContent`'s claim fields, `follow` and `memory` |
-| "Privacy doc changes", inventory | "no background location" | "background location only during a trip you start, shown by the system's indicator, ending by itself" |
+| [inventory.md](../privacy/inventory.md) | "no background location" | "background location only during a trip you start, shown by the system's indicator, ending by itself" |
 
 **Location-derived values the OS keeps** (for `docs/privacy/inventory.md`,
 "Stored": up to 4 hours after the activity ends, and in Android

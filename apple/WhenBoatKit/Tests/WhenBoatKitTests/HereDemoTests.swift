@@ -6,7 +6,7 @@ import Testing
 
 // From where you are: demo mode's injected location and synthetic table, the
 // typed-only surfaces with a hold in memory, and the bundled table's checks
-// (docs/domain/travel-time.md, build order step 7).
+// (docs/domain/travel-time.md).
 
 @Suite("From where you are: demo, surfaces and the bundled table")
 @MainActor
