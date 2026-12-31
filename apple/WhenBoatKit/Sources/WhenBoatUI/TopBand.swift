@@ -78,7 +78,6 @@ extension View {
                     }
                     .ignoresSafeArea()
             }
-            .accessibilityHidden(true)
         }
     }
 

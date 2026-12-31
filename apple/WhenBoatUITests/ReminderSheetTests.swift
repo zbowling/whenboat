@@ -11,6 +11,7 @@ final class ReminderSheetTests: XCTestCase {
         continueAfterFailure = false
         app.launchArguments = [
             "-WBDemo", "YES", "-WBDemoFresh", "YES", "-WBFixedNow", "2026-12-07T15:30:00-08:00", "-WBClock", "h12", "-WBSetup", "ask",
+            "-WBFixedLocation", "denied",
         ]
         app.launch()
         XCTAssertTrue(app.buttons["setup-use-location"].waitForExistence(timeout: 10), "the first run")

@@ -227,7 +227,7 @@ final class AccessibilityAuditTests: XCTestCase {
 
     func testSetup() throws {
         for v in variants {
-            let app = launch(v, ["-WBSetup", "ask"])
+            let app = launch(v, ["-WBSetup", "ask", "-WBFixedLocation", "denied"])
             wait(app.buttons["setup-use-location"], "the ask")
             audit(app, "setup-ask@\(v.rawValue)", pages: v.largest ? 3 : 0)
             app.buttons["setup-use-location"].tap()
@@ -242,7 +242,8 @@ final class AccessibilityAuditTests: XCTestCase {
             for step in ["ferries", "clips", "news"] {
                 let app = launch(v, ["-WBWelcome", step, "-WBDemoRouteAlerts", "YES"])
                 wait(app.buttons[step == "clips" ? "welcome-done" : "welcome-not-now"], step)
-                audit(app, "welcome-\(step)@\(v.rawValue)", pages: v.largest ? 3 : 1)
+                // The sheet scrolls only at the largest size: before that, a swipe moves the main screen behind it.
+                audit(app, "welcome-\(step)@\(v.rawValue)", pages: v.largest ? 3 : step == "news" ? 0 : 1)
                 app.terminate()
             }
         }

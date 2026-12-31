@@ -108,6 +108,13 @@ public struct SkyPanel<Content: View>: View {
     }
 }
 
+/// Where the countdown and the words under it end, down the column named `column`: the same however far it is scrolled.
+public struct AnswerEnd: PreferenceKey {
+    public static let column = "answer-column"
+    public static let defaultValue: CGFloat = 0
+    public static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = max(value, nextValue()) }
+}
+
 /// The answer in three levels of attention, inside the sky panel: the lead,
 /// the number with its unit (or a one-line headline), the detail and the next
 /// line, notes, the zone note, then the caller's remind action.
@@ -149,6 +156,9 @@ public struct AnswerPanel<Action: View>: View {
         SkyPanel(showsBoat: showsBoat, footSpacing: footSpacing ?? (Action.self == EmptyView.self ? 32 : 16), track: track) {
             VStack(alignment: .leading, spacing: 0) {
                 AnswerText(answer: answer, style: style, lang: lang, narrow: narrow, spoken: track?.panelSpoken, arrive: arrive)
+                    .background {
+                        GeometryReader { Color.clear.preference(key: AnswerEnd.self, value: $0.frame(in: .named(AnswerEnd.column)).maxY) }
+                    }
                 // Stops growing where the detail does, so at the largest sizes
                 // the panel still reads number, detail, then the action.
                 action.dynamicTypeSize(...AnswerText.supportingTextLimit)
@@ -434,12 +444,13 @@ public struct WBPrimaryButtonStyle: ButtonStyle {
     public func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(.wbButton)
-            .foregroundStyle(WB.bg)
+            // Off, its words still read: they can say what to do first.
+            .foregroundStyle(isEnabled ? WB.bg : WB.ink2)
             .multilineTextAlignment(.center)
             .padding(.horizontal, 16)
             .frame(maxWidth: .infinity, minHeight: WB.Metric.buttonHeight)
-            .background(RoundedRectangle(cornerRadius: WB.Metric.buttonRadius, style: .continuous).fill(WB.accent))
-            .opacity(isEnabled ? (configuration.isPressed ? 0.8 : 1) : 0.45)
+            .background(RoundedRectangle(cornerRadius: WB.Metric.buttonRadius, style: .continuous).fill(isEnabled ? WB.accent : WB.panel))
+            .opacity(configuration.isPressed ? 0.8 : 1)
             .wbPress(configuration.isPressed)
             .contentShape(RoundedRectangle(cornerRadius: WB.Metric.buttonRadius, style: .continuous))
     }

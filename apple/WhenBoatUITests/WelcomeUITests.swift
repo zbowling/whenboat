@@ -23,7 +23,7 @@ final class WelcomeUITests: XCTestCase {
     }
 
     func testANewRiderPinsAFerryAndSeesWhatElseItDoes() throws {
-        let app = launch(["-WBSetup", "ask", "-WBWelcome", "start"])
+        let app = launch(["-WBSetup", "ask", "-WBWelcome", "start", "-WBFixedLocation", "denied"])
         let go = app.buttons["setup-use-location"]
         XCTAssertTrue(go.waitForExistence(timeout: 10), "the first question")
         XCTAssertEqual(app.otherElements["welcome-step"].firstMatch.label, "Step 1 of 3")
@@ -68,7 +68,13 @@ final class WelcomeUITests: XCTestCase {
         let app = launch(["-WBWelcome", "news"])
         let no = app.buttons["welcome-not-now"]
         XCTAssertTrue(no.waitForExistence(timeout: 10), "the sheet")
-        XCTAssertTrue(app.buttons["route-from"].isHittable, "the route is in reach above it")
+        let any = app.descendants(matching: .any)
+        let answer = any.matching(NSPredicate(format: "label BEGINSWITH 'Leave here in 12 minutes'")).firstMatch
+        let sheet = any["welcome-news"].firstMatch
+        XCTAssertTrue(answer.exists, "the answer")
+        // A short window scrolls up to it once the sheet has unfolded.
+        let above = NSPredicate { _, _ in MainActor.assumeIsolated { answer.frame.maxY <= sheet.frame.minY + 1 } }
+        wait(for: [expectation(for: above, evaluatedWith: nil)], timeout: 10)
         attach(app, "welcome-news")
         no.tap()
         XCTAssertTrue(no.waitForNonExistence(timeout: 5))

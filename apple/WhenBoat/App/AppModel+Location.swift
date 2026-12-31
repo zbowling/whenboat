@@ -146,7 +146,7 @@ extension AppModel {
     /// Flow: docs/flows/trip.md#start-from-the-located-terminal
     func setupUseLocation() {
         startWelcome()
-        // The demo has none: the list, as after a no.
+        // The Mac has none: the list, as after a no.
         guard location.available else { return setupPickMyself() }
         tripDevice.setup.askedAt = config.clock.now()
         saveDevice()
