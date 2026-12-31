@@ -12,6 +12,7 @@ import {
   nextFerriesDialog,
   noRoute,
   notificationsOff,
+  pickTerminal,
   reminded,
   SAILING_GONE,
   sailingEntity,
@@ -117,6 +118,7 @@ describe("siri messages", () => {
   const m = doc.messages;
   it("fixed sentences", () => {
     for (const c of m.needsTimetable) expect(needsTimetable(c.appName)).toBe(c.expect);
+    for (const c of m.pickTerminal) expect(pickTerminal(c.appName)).toBe(c.expect);
     for (const c of m.notificationsOff) expect(notificationsOff(c.appName)).toBe(c.expect);
     for (const c of m.sameTerminal) expect(sameTerminal(c.terminal)).toBe(c.expect);
     for (const c of m.noRoute) expect(noRoute(c.from, c.to)).toBe(c.expect);

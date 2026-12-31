@@ -63,7 +63,12 @@ lists them: ask the rider which one, don't pick.
 For a daily check before a rider's usual boat, run the answer about 30
 minutes before they would leave and speak up only when something is new:
 a cancelled or delayed boat (`realtime` is `fresh` and the answer
-changed), a notice, or a `state` of `noMoreToday`, `noServiceToday` or `expired`.
+changed), a notice, or a `state` of `suspended`, `noMoreToday`,
+`noServiceToday`, `expired` or `unverified`.
+
+`suspended` means the operator's own alert says these boats may not run, not
+that they are cancelled. Quote the headline as given
+(`Ferry service: Suspended`).
 
 An assistant that supports MCP can use the hosted server instead:
 `https://mcp.whenboat.app/mcp` (tools `find_terminals`, `when_to_leave`,

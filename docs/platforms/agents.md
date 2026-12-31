@@ -24,9 +24,9 @@ through an assistant instead of an app:
   boat?" The same tool with `at` set to the morning.
 - **Proactive checks:** assistants that run routines on a schedule can
   call `when_to_leave` before the rider's usual boat and speak up only
-  when something is new: a cancellation, a delay that moves the answer, a
-  `WhenBoat advisory`. The server is stateless; the routine and its
-  schedule live in the assistant.
+  when something is new: a cancellation, suspended service, a delay that moves
+  the answer, a `WhenBoat advisory`. The server is stateless; the routine and
+  its schedule live in the assistant.
 - **Visitors:** "How do I get from the Ferry Building to Sausalito?"
   `find_terminals`, then `ferry_timetable`.
 - **A day with a fixed time in it:** "I have a 9:00 meeting on Market
@@ -58,6 +58,10 @@ map and the apps.
   delays never add time, expired data is never `no service`. Demo data
   carries the engine's demo marker in the footnote. Advisories are notices
   beside the answer, labelled `WhenBoat advisory`, never an input to it.
+- **Suspended boats** are marked from the operator's alert, as on the board
+  ([suspensions.md](../domain/suspensions.md)). While the next boat is one of
+  them the `state` is `suspended`, `leaveBy` is null, and the headline has the
+  engine's lead in front: `Ferry service: Suspended`.
 - **No rider data** (invariant 5). The MCP server keeps no session and
   stores nothing; Workers Logs are off. Its only outbound calls are the
   public API's GETs: the pair asked about, and the region's terminals,
