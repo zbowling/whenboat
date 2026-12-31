@@ -228,7 +228,9 @@ public enum TripSurface {
             neverTimed: estimated
                 && neverTimed(settings: settings, decision: decision, from: leg.from, learned: leg.mode != nil, catalog: store.terminals),
             lang: lang)
-            ?? fallback(settings: settings, store: store, now: now, deviceTimeZone: deviceTimeZone, only: pair, lang: lang)
+            ?? fallback(
+                settings: settings, store: store, now: now, deviceTimeZone: deviceTimeZone, only: pair,
+                locationOff: decision?.locationOff == true, lang: lang)
     }
 
     /// The usual time a surface without the memory has for a terminal: the
@@ -309,16 +311,19 @@ public enum TripSurface {
     }
 
     /// A terminal gone for good: WhenBoat falls back to the catalog's first
-    /// pair with the default time (as `ClockState.make` always has); a
-    /// companion shows none rather than another route.
+    /// pair, with a typed time or the default. With `locationOff` and none
+    /// typed, the answer counts to the boat (leave-time.md "No time to the
+    /// terminal"). A companion shows none rather than another route.
     public static func fallback(
-        settings: UserSettings, store: SnapshotStore, now: Date, deviceTimeZone: String, only pair: FixedPair?, lang: String = "en"
+        settings: UserSettings, store: SnapshotStore, now: Date, deviceTimeZone: String, only pair: FixedPair?, locationOff: Bool,
+        lang: String = "en"
     ) -> ClockState? {
         guard pair == nil, let t = store.terminals?.terminals, let a = t.first, let b = t.first(where: { a.destinations.contains($0.id) })
         else { return nil }
         let usual = settings.usualTime(terminal: a.id, locationOn: false, catalog: store.terminals)
         return ClockState.make(
             settings: settings, store: store, now: now, deviceTimeZone: deviceTimeZone,
-            leg: TripLeg(at: now, from: a.id, to: b.id, minutes: usual.minutes, mode: nil), lang: lang)
+            leg: TripLeg(at: now, from: a.id, to: b.id, minutes: usual.minutes, mode: nil),
+            untimed: Pace.untimed(canLocate: locationOff, locationOn: false, source: usual.source), lang: lang)
     }
 }

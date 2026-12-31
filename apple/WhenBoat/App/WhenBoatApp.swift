@@ -185,7 +185,7 @@ struct WhenBoatCommands: Commands {
         #endif
         #if DIRECT_DISTRIBUTION
         CommandGroup(after: .appInfo) {
-            Button("Check for Updates…") { Updates.shared.checkForUpdates() }
+            CheckForUpdatesButton()
         }
         #endif
     }

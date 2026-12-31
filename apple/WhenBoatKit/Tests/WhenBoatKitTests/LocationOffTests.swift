@@ -42,6 +42,25 @@ struct LocationOffTests {
         #expect(try Self.surface(typed, Self.decision(typed, store: store, off: true), store).answer.state == .leave)
     }
 
+    /// The rider's terminal is gone and nothing replaces it: the catalog's first pair follows the same rule.
+    @Test func thePairShownForATerminalGoneForGoodCountsToTheBoatToo() throws {
+        let store = TripWiring.store(now: Self.now)
+        var s = Self.seeded()
+        s.seed = TripPair(from: "gone", to: TripWiring.home)
+        let first = try #require(store.terminals?.terminals.first?.id)
+        func shown(_ s: UserSettings, off: Bool) throws -> ClockState {
+            let state = try Self.surface(s, TripDecision(madeAt: Self.now, timeline: [], locationOff: off), store)
+            #expect(state.from.id == first)
+            return state
+        }
+        let unset = try shown(s, off: true)
+        #expect(unset.answer.state == .untimed && unset.absoluteTitle.hasPrefix("Departs at"))
+        #expect(try shown(s, off: false).answer.state == .leave)
+        s.terminals[first] = TerminalTime(typedMinutes: 15)
+        let typed = try shown(s, off: true)
+        #expect(typed.answer.state == .leave && typed.plan.accessMinutes == 15)
+    }
+
     /// The boarding line is the terminal's, whatever the rider's time: the footnote's note stays.
     @Test func theBoardingLineStays() throws {
         let store = TripWiring.store(now: Self.now)
