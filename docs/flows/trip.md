@@ -22,7 +22,8 @@ flowchart TD
 ```
 
 Full rules: [commute-model.md, "Which trip"](../domain/commute-model.md#2-which-trip-choosetrip).
-Fixtures: `service/fixtures/trip/`.
+Fixtures: `service/fixtures/trip/`. Widgets, the watch and the tile follow the
+same steps without a location (`decision` there).
 
 ## Steps
 
@@ -30,6 +31,9 @@ Fixtures: `service/fixtures/trip/`.
 
 After `On my way`, the trip's two terminals stay until it ends. Location
 never changes them. [Rules](../domain/commute-model.md#precedence).
+
+The engines do this when they are given a trip. No app passes a running one,
+so the other steps choose the terminals during a trip too.
 
 <!-- code -->
 - Web: `chooseByRules` in [trip.ts](../../web/src/lib/engine/trip.ts)

@@ -33,19 +33,21 @@ light/dark toggle.
   and [after](studies/commute-screen/iphone-after.png), and the web board
   [before](studies/commute-screen/web-before.png) and
   [after](studies/commute-screen/web-after.png).
-- **Stops are controls.** Where FROM and TO open a picker, each name ends
+- **Stops are controls.** Where FROM and TO open a picker, each is its own
+  button, and its name ends
   in a `blue` chevron, glued to its last word so it never starts a line
   alone, and the stop shows a `panel` wash (10 pt corners, 8 pt wider than
   the text each side) while pressed or under the pointer. Never a resting
   surface: the answer panel is the one surface. In each platform's idiom:
   `chevron.down` (bold, footnote size) on iPhone and iPad,
   `chevron.up.chevron.down` (the pop-up button's) on the Mac, Material's
-  `arrow_drop_down` on Android (the whole route is one button with a
-  ripple), and the board's own chevron on the web (hover only where the
-  pointer can hover). Woodstock's dock route has no pickers and no
+  `arrow_drop_down` on Android, and the board's own chevron on the web (hover
+  only where the pointer can hover). Woodstock's dock route has no pickers and no
   chevron.
 - **Flip:** a 44 pt `panel` circle with ↕︎ in `blue`. Labelled "Switch
-  direction"; the hint names the new direction. Space bar on Mac and web.
+  direction"; the hint names the new direction. Space (and ⌘D) on the Mac
+  and an iPad keyboard; on the web the button itself, since Space scrolls the
+  page.
 - **Accessibility:** the whole route reads as one element, "Near you. From
   San Francisco Ferry Building to Alameda Seaplane Lagoon Ferry Terminal".
   Where FROM and TO are separate buttons (the trip pickers), FROM's spoken

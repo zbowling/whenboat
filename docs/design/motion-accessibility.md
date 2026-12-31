@@ -197,9 +197,10 @@ frame. The first answer after a launch is simply there.
   otherwise).
 
 ## Other
-- **Keyboard (Mac, iPad, web):** Space flips direction, ⌘R refreshes, ⌘T
-  opens the timetable, Esc closes sheets. Focus returns to the control that
-  opened a sheet.
+- **Keyboard (Mac, iPad):** Space or ⌘D flips direction, ⌘R refreshes, ⌘T
+  opens the timetable, Esc closes sheets.
+- **Keyboard (web):** no page-wide shortcuts. Esc closes dialogs.
+- Focus returns to the control that opened a sheet, on every platform.
 - **RTL:** mirror the layout. The route line stays on the leading edge.
   Times stay left-to-right.
 - **24-hour clock:** follows the system setting, overridable in Settings.

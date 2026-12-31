@@ -104,6 +104,14 @@ const ct = (id, note, now, input, expect) => ({ id, note, input: { catalog: CATA
 const look = (near, from, to, over = {}) => ({ near, from, to, picked: false, guessed: false, boatAt: null, est: null, replaces: null, ...over });
 const rl = (id, note, memory, lk, now, expect) => ({ id, note, memory, look: lk, now, timeZone: PT, expect });
 
+// tripDecision: the memory as it stands on Monday morning. FROM_F: five dates of looks from F, the longest walk 21.
+const walked = (hi, floor) => ({ mode: "walk", hi, floor });
+const FROM_F = [["2026-11-30", 21, 14], ["2026-12-01", 18, 12], ["2026-12-02", 6, 4], ["2026-12-03", 19, 12], ["2026-12-04", 20, 13]].map(([d, hi, floor]) => entry(d, F, F, S, "16:45", "16:45", { boat: "17:20", est: walked(hi, floor) }));
+const outBy = (hi, floor, boat = "08:00", first = "07:30") => entry(MON, S, S, F, first, first, { boat, est: walked(hi, floor) });
+const timing = (typed = {}) => ({ locationOn: true, gettingThere: "walk", terminals: Object.fromEntries(Object.entries(typed).map(([id, typedMinutes]) => [id, { typedMinutes, ownTime: false }])) });
+const leg = (instant, from, to, minutes, mode = null) => ({ at: instant, from, to, minutes, mode });
+const dec = (id, note, input, timeline) => ({ id, note, input: { catalog: CATALOG, boards: W0, timeZone: PT, now: at("07:40"), pick: null, memory: [], seed: null, settings: timing(), pace: "usual", ...input }, expect: timeline });
+
 export function tripFixtures(h) {
   const { board, sailing, SF, SEA } = h;
   const B0_DATES = [
@@ -1085,6 +1093,52 @@ export function tripFixtures(h) {
     },
 
     // -----------------------------------------------------------------------
+    decision: {
+      description:
+        "tripDecision({ catalog, boards, timeZone, now, pick, memory, seed, settings, pace }) → timeline: [{ at, from, to, minutes, mode }], what widgets, the watch and the Quick Settings tile follow without a location (commute-model.md \"Widgets, the watch and the Mac\"). chooseTrip with no trip in progress and no located terminal at `now`, then again at each nextChange (settlePick first), until there is none, four legs, or twelve steps. A step that keeps the pair adds no leg. minutes and mode are usualMinutes' for the leg's FROM (pace/cases.json `usual`; settings, memory and pace are its inputs), never a live estimate; mode is null unless the time is learned. No trip gives an empty timeline. Apple and Android run it. The web has no tripDecision: it has no widget, watch or tile.",
+      cases: [
+        dec("decision-morning-and-back", "Looked at 7:30, boat 8:00: the trip stays until 9:30, then its way back until the last boat at 8:10 PM, then the usual morning trip, then its way back from noon. One date of 12 raises the default 10 at S; five dates give 21 at F.", { memory: [...FROM_F, outBy(12, 8)] }, [
+          leg(at("07:40"), S, F, 12, "walk"),
+          leg(at("09:30"), F, S, 21, "walk"),
+          leg(at("20:10"), S, F, 12, "walk"),
+          leg(at("12:00", TUE), F, S, 21, "walk"),
+        ]),
+        dec("decision-low-first-estimate", "One date of 6 can't shorten the default 10, which isn't learned: no mode.", { memory: [...FROM_F, outBy(6, 4)] }, [
+          leg(at("07:40"), S, F, 10),
+          leg(at("09:30"), F, S, 21, "walk"),
+          leg(at("20:10"), S, F, 10),
+          leg(at("12:00", TUE), F, S, 21, "walk"),
+        ]),
+        dec("decision-keeps-a-typed-time", "Nor a typed 15.", { memory: [...FROM_F, outBy(6, 4)], settings: timing({ [S]: 15 }) }, [
+          leg(at("07:40"), S, F, 15),
+          leg(at("09:30"), F, S, 21, "walk"),
+          leg(at("20:10"), S, F, 15),
+          leg(at("12:00", TUE), F, S, 21, "walk"),
+        ]),
+        dec("decision-waits-for-the-boat", "Looked at 6:30, boat 9:00: the way back starts at 9:00, not at 8:30.", { memory: [...FROM_F, outBy(12, 8, "09:00", "06:30")] }, [
+          leg(at("07:40"), S, F, 12, "walk"),
+          leg(at("09:00"), F, S, 21, "walk"),
+          leg(at("20:10"), S, F, 12, "walk"),
+          leg(at("12:00", TUE), F, S, 21, "walk"),
+        ]),
+        dec("decision-live-pick", "A pick of M → F last shown at 7:40 holds until 9:40. Then its way back until 8 PM (the last boat back is 6:30), then the trip again.", { pick: PICK_0740, memory: [PICKED_TODAY] }, [
+          leg(at("07:40"), M, F, 10),
+          leg(at("09:40"), F, M, 10),
+          leg(at("20:00"), M, F, 10),
+          leg(at("12:00", TUE), F, M, 10),
+        ]),
+        dec("decision-a-step-that-keeps-the-trip", "Mornings S → F, and no boats back on Monday: at noon on Monday the trip stays, so there is no leg for it. Tuesday has its way back, and Wednesday isn't known.", { boards: BACK_NO_SERVICE, memory: mornings() }, [
+          leg(at("07:40"), S, F, 10),
+          leg(at("12:00", TUE), F, S, 10),
+          leg(at("20:10", TUE), S, F, 10),
+          leg(at("12:00", "2026-12-09"), F, S, 10),
+        ]),
+        dec("decision-seed-alone", "Nothing remembered but the first pick (after `Forget my trips` too): it stays as it is at any hour.", { seed: pair(S, F) }, [leg(at("07:40"), S, F, 10)]),
+        dec("decision-nothing-known", "No trip at all: no leg.", {}, []),
+      ],
+    },
+
+    // -----------------------------------------------------------------------
     setup: {
       description:
         "setupState({ useLocation, askedAt, granted, known }) → { ask, locationOn, find }. useLocation is the rider's wish (backed up with settings); askedAt is when the ask was shown on THIS device (the device file, never backed up), or null; granted is whether the OS grant for precise location holds right now (never stored); known is whether any trip is known on this device: a remembered one, a pick or the seed. ask = askedAt is null: once per install, so a restore or a reinstall asks again, once. locationOn = useLocation AND granted: the switch shows what's true, and a restored wish with no grant behaves as location off (chooseTrip rule 4 and the usual time) until the rider answers. find = the ask is answered, locationOn holds and no trip is known: finding the terminal isn't finished, so an app opened again takes it up (`Finding your terminal…`, then a trip from the terminal the first fix names) and never shows the region's default pair. The web board, which has no `Finding…` screen, doesn't read it.",
@@ -1134,6 +1188,9 @@ export function tripFixtures(h) {
     c.input.boards = name("boards", c.input.boards, c.id);
   }
   for (const c of out.pickTrip.cases) {
+    c.input = { ...c.input, catalog: name("catalogs", c.input.catalog, c.id), boards: name("boards", c.input.boards, c.id) };
+  }
+  for (const c of out.decision.cases) {
     c.input = { ...c.input, catalog: name("catalogs", c.input.catalog, c.id), boards: name("boards", c.input.boards, c.id) };
   }
   for (const c of out.defaultDestination.cases) {
