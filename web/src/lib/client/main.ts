@@ -106,7 +106,7 @@ import { type Boat, type BoatsBody, createBoats } from "./boats";
 import { busyCell, createBusy, drawBusy, isBusyDoc } from "./busy";
 import { busyNote, busyText } from "../engine/busy";
 import { createParking, drawParking, fillBar, isParkingDoc } from "./parking";
-import { parkingRows, type ParkingRows, parkingText, reachesLotAt } from "../engine/parking";
+import { drivesToLot, parkingRows, type ParkingRows, parkingText, reachesLotAt } from "../engine/parking";
 import {
   applyStatic,
   browserLanguages,
@@ -2837,11 +2837,9 @@ export function boot() {
     return origin?.kind === "place" ? origin.mode : null;
   }
 
-  /** Whether the rider drives to `from` on the trip on screen: a saved place's way counts, not the terminal's. */
-  function drivesTo(from: string): boolean {
-    const way = placeWay(from);
-    return way === null ? drivesFrom(from) : sideFor(from, withWay(from, way)).drives;
-  }
+  /** Whether the rider drives to `from` on the trip on screen, so its parking shows. */
+  const drivesTo = (from: string): boolean =>
+    drivesToLot({ place: placeWay(from), terminal: timeFor(from) ?? null, gettingThere: prefs.gettingThere });
 
   /** The usual time to `from` and the buffer, with nothing from where the rider is. */
   const usualPlan = (from: string): Plan =>

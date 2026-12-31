@@ -4,6 +4,7 @@
 // answer, a row or a leave alert.
 
 import { type Lang, listOf, said, tr } from "./i18n";
+import { knownGettingThere } from "./pace";
 import {
   absoluteDate,
   clockTime,
@@ -499,6 +500,28 @@ export interface ParkingRows {
   /** `Lot usually full from 8:10 AM`, above the row at `index`; null unless a boat before it finds room. */
   divider: { index: number; label: string } | null;
   demo: boolean;
+}
+
+/**
+ * Whether the rider drives to the terminal, so its parking shows. `place`: the
+ * way from the saved place the trip starts at, which alone counts then, or
+ * null. `terminal`: the terminal's own record; `drove` marks minutes carried
+ * over from a drive. `gettingThere`: the way for every other terminal.
+ *
+ * Flow: docs/flows/parking.md#show-it-only-to-a-rider-who-drives
+ */
+export function drivesToLot(args: {
+  place: string | null;
+  terminal: { gettingThere?: string | null; ownTime?: boolean; drove?: boolean } | null;
+  gettingThere: string;
+}): boolean {
+  const { place, terminal } = args;
+  if (place !== null) return place === "drive";
+  const own = terminal?.gettingThere ?? null;
+  const way = knownGettingThere(own ?? args.gettingThere);
+  if (own !== null && (way === "walk" || way === "bike")) return false;
+  if (terminal?.drove === true) return true;
+  return terminal?.ownTime !== true && way === "drive";
 }
 
 /**

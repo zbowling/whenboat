@@ -1,6 +1,7 @@
-// parking/cases.json `text`, `textLangs`, `rows`, `reaches` and `nothing` (docs/domain/parking.md).
+// parking/cases.json `drives`, `text`, `textLangs`, `rows`, `reaches` and `nothing` (docs/domain/parking.md).
 import { describe, expect, it } from "vitest";
 import {
+  drivesToLot,
   type ParkingDoc,
   type ParkingFill,
   type ParkingHour,
@@ -39,6 +40,7 @@ interface Case extends Input {
   };
 }
 const fx = loadJSON<{
+  drives: { cases: ({ id: string; expect: boolean } & Parameters<typeof drivesToLot>[0])[] };
   text: { cases: Case[] };
   textLangs: {
     cases: {
@@ -81,6 +83,8 @@ const run = (c: Input, clock: Clock, lang?: Lang) =>
   });
 
 describe("parking/cases.json", () => {
+  for (const { id, expect: drives, place, terminal, gettingThere } of fx.drives.cases)
+    it(`drives ${id}`, () => expect(drivesToLot({ place, terminal, gettingThere })).toBe(drives));
   for (const c of fx.text.cases)
     for (const clock of ["h12", "h24"] as const)
       it(`text ${c.id} [${clock}]`, () => {
