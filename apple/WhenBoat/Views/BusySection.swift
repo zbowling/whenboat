@@ -12,8 +12,6 @@ struct BusySection: View {
     /// Only a tap opens the past trips; another ferry closes them (`PanelDetails`).
     @Binding var open: Bool
 
-    @Environment(\.wbMoves) private var moves
-
     private var eyebrow: String {
         [text.eyebrow, text.demo ? String(localized: "Demo") : nil].compactMap { $0 }.joined(separator: DotSeparatedText.separator)
     }
@@ -27,28 +25,10 @@ struct BusySection: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Button {
-                withAnimation(moves ? (open ? WBMoves.settleAfter : WBMoves.settle) : nil) { open.toggle() }
-            } label: {
-                HStack(spacing: 12) {
-                    summary.frame(maxWidth: .infinity, alignment: .leading)
-                    Image(systemName: "chevron.down")
-                        .rotationEffect(.degrees(open ? -180 : 0))
-                        .wbGlides(open)
-                        .font(.wbAction)
-                        .foregroundStyle(WB.accent)
-                }
-                .padding(.vertical, 8)
-                .frame(minHeight: WB.Metric.tapTarget)
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(spoken)
-            .accessibilityValue(open ? Text("Expanded") : Text("Collapsed"))
-            .accessibilityIdentifier("how-full")
-            if open { BusyTrips(text.past, lang: lang).padding(.top, 8).padding(.bottom, 14).wbUnfolds() }
-            Rectangle().fill(WB.rule).frame(height: 1)
+        PanelRow(spoken: spoken, identifier: "how-full", open: $open) {
+            summary
+        } details: {
+            BusyTrips(text.past, lang: lang).padding(.top, 8).padding(.bottom, 14)
         }
     }
 

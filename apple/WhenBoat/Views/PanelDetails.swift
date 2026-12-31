@@ -34,3 +34,40 @@ struct PanelDetails: View {
         }
     }
 }
+
+/// One line under the answer panel: a summary, its details on a tap, and a rule below.
+struct PanelRow<Summary: View, Details: View>: View {
+    let spoken: String
+    let identifier: String
+    @Binding var open: Bool
+    @ViewBuilder let summary: Summary
+    @ViewBuilder let details: () -> Details
+
+    @Environment(\.wbMoves) private var moves
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Button {
+                withAnimation(moves ? (open ? WBMoves.settleAfter : WBMoves.settle) : nil) { open.toggle() }
+            } label: {
+                HStack(spacing: 12) {
+                    summary.frame(maxWidth: .infinity, alignment: .leading)
+                    Image(systemName: "chevron.down")
+                        .rotationEffect(.degrees(open ? -180 : 0))
+                        .wbGlides(open)
+                        .font(.wbAction)
+                        .foregroundStyle(WB.accent)
+                }
+                .padding(.vertical, 8)
+                .frame(minHeight: WB.Metric.tapTarget)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(spoken)
+            .accessibilityValue(open ? Text("Expanded") : Text("Collapsed"))
+            .accessibilityIdentifier(identifier)
+            if open { details().wbUnfolds() }
+            Rectangle().fill(WB.rule).frame(height: 1)
+        }
+    }
+}

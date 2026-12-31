@@ -11,43 +11,25 @@ struct ParkingLine: View {
     /// The screen's, so a change of its layout (the text size, a turn) keeps the details open.
     @Binding var open: Bool
 
-    @Environment(\.wbMoves) private var moves
-
     private var demo: String? { text.demo ? String(localized: "Demo") : nil }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Button {
-                withAnimation(moves ? (open ? WBMoves.settleAfter : WBMoves.settle) : nil) { open.toggle() }
-            } label: {
-                HStack(spacing: 12) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        ViewThatFits(in: .horizontal) {
-                            HStack(alignment: .firstTextBaseline, spacing: 8) { heading }
-                            VStack(alignment: .leading, spacing: 2) { heading }
-                        }
-                        if let fill = text.fill { FillBar(fill.percent).padding(.top, 5).padding(.bottom, 4) }
-                        if let detail = text.detail {
-                            DotSeparatedText(detail).font(.wbSummary).foregroundStyle(WB.ink2)
-                        }
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    Image(systemName: "chevron.down")
-                        .rotationEffect(.degrees(open ? -180 : 0))
-                        .wbGlides(open)
-                        .font(.wbAction)
-                        .foregroundStyle(WB.accent)
+        PanelRow(
+            spoken: [text.spoken, demo].compactMap { $0 }.joined(separator: L10n.tr(lang, "punct.spokenSeparator")),
+            identifier: "parking-line", open: $open
+        ) {
+            VStack(alignment: .leading, spacing: 2) {
+                ViewThatFits(in: .horizontal) {
+                    HStack(alignment: .firstTextBaseline, spacing: 8) { heading }
+                    VStack(alignment: .leading, spacing: 2) { heading }
                 }
-                .padding(.vertical, 8)
-                .frame(minHeight: WB.Metric.tapTarget)
-                .contentShape(Rectangle())
+                if let fill = text.fill { FillBar(fill.percent).padding(.top, 5).padding(.bottom, 4) }
+                if let detail = text.detail {
+                    DotSeparatedText(detail).font(.wbSummary).foregroundStyle(WB.ink2)
+                }
             }
-            .buttonStyle(.plain)
-            .accessibilityLabel([text.spoken, demo].compactMap { $0 }.joined(separator: L10n.tr(lang, "punct.spokenSeparator")))
-            .accessibilityValue(open ? Text("Expanded") : Text("Collapsed"))
-            .accessibilityIdentifier("parking-line")
-            if open { facts.padding(.top, 4).padding(.bottom, 12).wbUnfolds() }
-            Rectangle().fill(WB.rule).frame(height: 1)
+        } details: {
+            facts.padding(.top, 4).padding(.bottom, 12)
         }
     }
 
