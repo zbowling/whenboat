@@ -10,8 +10,8 @@ sys.path.insert(0, str(HERE.parent))
 import build, frame as f, landmarks
 
 
-def main(work, name, lon, lat):
-    path = HERE.parent / "landmarks" / f"{name}.py"
+def main(work, name, lon, lat, folder=HERE.parent / "landmarks"):
+    path = folder / f"{name}.py"
     if path.exists():
         sys.exit(f"{path.name} exists")
     landmarks.only = []
@@ -20,7 +20,7 @@ def main(work, name, lon, lat):
     i, j = int(x // s), int(y // s)
     area = next(a for a, spec in f.AREAS.items() if spec["box"][0] <= i < spec["box"][2] and spec["box"][1] <= j < spec["box"][3])
     region = build.Region(work / "scans", area, ("ground", "deck", "solid", "photo"))
-    world = build.Area(work / "data", area, region)
+    world = build.Area(work / "data", area, build.Survey(work / "scans", area))
     here = sh.Point(x, y)
     q = min((q for q, _ in world.homes), key=here.distance)
     if q.distance(here) > 30:
@@ -57,6 +57,7 @@ def draw(m, plain):
 ''')
     print(path.read_text())
     print("nearest street runs at", None if street is None else round(math.degrees(street) % 180, 1))
+    return world
 
 
 if __name__ == "__main__":

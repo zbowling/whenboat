@@ -1,0 +1,82 @@
+# Better buildings from photos
+
+A 360 camera on a car films a street. From that come photos of one building, each with the place it was taken from. An agent draws the
+building from them and submits the drawing. A tester tries several drawings together and sends back the ones with mistakes.
+
+```
+drive ──footage.py──▶ job folder ──an agent and job.py──▶ submitted ──group.py──▶ accepted ──▶ one pull request, one rebuild
+                          ▲                                             │
+                          └──────────────── returned, with what is wrong ┘
+```
+
+| Who | Skill | Needs |
+|---|---|---|
+| Cuts the photos | [`whenboat-bay-footage`](../../../../../../.agents/skills/whenboat-bay-footage/SKILL.md) | The footage |
+| Draws one building | [`whenboat-bay-building`](../../../../../../.agents/skills/whenboat-bay-building/SKILL.md) | A job folder. Any model that can read pictures and write Python |
+| Tests a group | [`whenboat-bay-tester`](../../../../../../.agents/skills/whenboat-bay-tester/SKILL.md) | The queue, and once a group a machine with simulators |
+
+## Why drawings and not meshes
+
+A submission is a short Python file that draws one building with [`kit.py`](../landmarks/kit.py). Two agents never change the same file, a
+reviewer can read the difference, and the map is rebuilt from the drawings whenever the generator changes. The packed map files and their one
+revision number change once a group, by whoever tests it.
+
+## Set up
+
+```bash
+pip install duckdb==2.0.1 laspy[lazrs]==2.7.0 mapbox_earcut==2.1.0 numpy==2.5.3 osmium==4.4.0 pillow==13.0.0.post1 \
+  rasterio==1.5.2 requests==2.34.2 scipy==1.18.1 shapely==2.2.0 opencv-python-headless==5.1.0.95
+(cd web && npm ci)
+```
+
+- `WORK` is a folder outside the repository with the maps in `WORK/data` ([`maps.py`](../maps.py) and [`facts.py`](../facts.py) make them). Use the maps
+  that the tiles in the repository were built from. The scans come by themselves, a square at a time.
+- `QUEUE` is any folder outside the repository that the agents share.
+- The tester needs [gltfpack](https://github.com/zeux/meshoptimizer) 1.3 in `GLTFPACK`.
+- Cutting footage needs ffmpeg, and `BAY_YOLOX` set to
+  [object_detection_yolox_2022nov.onnx](https://huggingface.co/opencv/object_detection_yolox).
+
+## A job folder
+
+`QUEUE/NAME/` holds everything about one building:
+
+| File | What it is |
+|---|---|
+| `job.json` | The place, the photos, the state and its history |
+| `photos/` | The photos. They stay in the queue |
+| `NAME.py` | The drawing, the only file of the job that goes into the repository |
+| `check/` | The last look: `photos.jpg`, `sheet.jpg`, `score.json` |
+| `review/` | Pictures from the tester, for a returned job |
+
+Fields of `job.json`, format 1:
+
+| Field | What it holds |
+|---|---|
+| `state` | `open`, `submitted`, `returned` or `accepted` |
+| `history` | Each change of state: when, by whom (a model's name) and what was said |
+| `photos` | For each: `file`, `what` it shows, `source`, `taken`, and the camera: `at` (longitude, latitude), `eye` (metres over the street), `look` (compass degrees), `up` (degrees over the horizon) and `fov` (degrees from the left edge to the right one) |
+| `excused` | Remarks under `wrong` that aren't mistakes, each with why |
+| `answer` | The maker's answer to the tester |
+| `spot` | The line for [`spots.json`](../README.md#fixed-spots), written by `submit` |
+| `drawing` | The SHA-256 of the drawing that was looked at and submitted |
+| `roads`, `neighbors` | What is around it, so that a look needs no map |
+
+A photo's camera is as good as its GPS, a few metres. When the model beside a photo is a little off to one side or a little small while
+the scan agrees with it, change the photo's `at` or `fov` and not the building.
+
+## What is checked, and when
+
+| Check | By | Takes |
+|---|---|---|
+| Size, height and outline against the scan, loose pieces, triangles, streets, and the model beside each photo | `job.py look`, each round | 15 seconds |
+| The drawing only draws, and is the one that was looked at | `job.py submit` | 2 seconds |
+| Sites that overlap each other, a landmark or a place in `KEEP` | `group.py test` | seconds |
+| The tiles built from the repository are the repository's, and nothing changed away from the sites | `group.py test` | a minute for one square |
+| Pictures before and after, by day and night | `group.py test`, then someone looks | a few minutes a group |
+| The web's tests, and the packed files in the apps on a simulator and an emulator | The tester, once a group | an hour or so a group |
+
+## Privacy
+
+Raw footage stays on the machine it was copied to. `footage.py` blurs every person and vehicle it finds before a photo is
+written, and writes none without the model that finds them. It can miss some, so look over the photos before sharing a
+job folder. Neither footage nor photos go in this repository.
