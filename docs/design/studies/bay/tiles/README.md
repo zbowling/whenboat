@@ -52,7 +52,8 @@ Then pack the tiles for the apps ([how](../../../../domain/content-packs.md#chan
 | `buildings.py` | One building: its outline straightened, its roof flat, stepped or pitched, its paint. Homes become rectangles in line with their street |
 | `streets.py` | Joins the mapped pieces of each street, straightens them and gives them one width |
 | [`landmarks/`](landmarks/README.md) | Buildings people know, drawn by hand in place of the generated ones |
-| `review/` | `start.py` begins a landmark, and `check.py` measures it against the scan and takes its pictures |
+| [`photos/`](photos/README.md) | Buildings from photos, by many agents at once: photos out of a 360 drive, a job folder for each building, and a test for a group of them |
+| `review/` | `start.py` begins a landmark, `check.py` measures it against the scan and takes its pictures, and `serve.py` has the browser that takes them |
 | `facts.py` | What people mapped about each building, plus shops, traffic signals and parking lots |
 | `fronts.py` | The fronts of a building: what it is, its windows, shopfronts, awnings, cornices and rooftop units |
 | `close.py` | A tile's four close models: the fronts, lamps, signals, parking lines and fuller trees |

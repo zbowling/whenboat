@@ -1,0 +1,313 @@
+"""One building's job: started from its place and its photos, drawn by any agent, checked, and submitted.
+
+job.py new QUEUE WORK NAME LONGITUDE LATITUDE     start a job folder, with a plain block to draw over
+job.py photo QUEUE NAME FILE key=value ...        add a photo: at=lon,lat look=degrees up=degrees fov=degrees source=words
+job.py turn QUEUE NAME DEGREES                    turn the drawing's front, 90, 180 or 270 degrees counterclockwise, with SITE and OUTLINE
+job.py look QUEUE WORK NAME                       a quick look, about 15 s: the model beside each photo and the scan, and what is wrong
+job.py submit QUEUE WORK NAME by=words            hand it to the tester
+job.py list QUEUE                                 every job and its state
+
+README.md beside this file has the format of a job folder. Nothing in the repository changes."""
+import ast, hashlib, json, math, os, subprocess, sys, time
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+from types import SimpleNamespace
+import numpy as np, shapely as sh
+from PIL import Image, ImageDraw, ImageOps
+
+HERE = Path(__file__).resolve().parent
+sys.path[:0] = [str(HERE.parent), str(HERE.parent / "review")]
+import frame as f
+
+FORMAT = 1
+STATES = ("open", "submitted", "returned", "accepted")
+EYE = 2.2  # metres from the street to a camera on a car's roof, or a little over a person's eyes
+W, H = 700, 525
+SAFE = {"math"}  # what a drawing may import
+BANNED = {"open", "exec", "eval", "compile", "input", "globals", "locals", "vars", "getattr", "setattr", "delattr", "breakpoint", "help", "exit", "quit"}
+
+
+def read(job):
+    return json.loads((job / "job.json").read_text())
+
+
+def write(job, told):
+    (job / "job.json").write_text(json.dumps(told, indent=1, ensure_ascii=False) + "\n")
+
+
+def note(told, state, by, what):
+    told["state"] = state
+    told["history"].append(dict(at=time.strftime("%Y-%m-%dT%H:%MZ", time.gmtime()), state=state, by=by, what=what))
+
+
+def sha(path):
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def lint(path):
+    """What a drawing does besides drawing. It runs on other people's machines, so it may only compute and call the model."""
+    try:
+        tree = ast.parse(path.read_text())
+    except SyntaxError as e:
+        return [f"line {e.lineno}: {e.msg}"]
+    out = []
+    for n in ast.walk(tree):
+        names = [a.name for a in n.names] if isinstance(n, ast.Import) else [n.module or "."] if isinstance(n, ast.ImportFrom) else []
+        out += [f"line {n.lineno}: imports {m}, and only math is allowed" for m in names if m not in SAFE]
+        word = n.id if isinstance(n, ast.Name) else n.attr if isinstance(n, ast.Attribute) else ""
+        if word in BANNED and isinstance(n, ast.Name) or word.startswith("__") or word in ("mesh", "ground"):
+            out.append(f"line {n.lineno}: uses {word}")
+    top = {t.id for n in tree.body if isinstance(n, ast.Assign) for t in n.targets if isinstance(t, ast.Name)}
+    out += [f"{k} is missing" for k in ("PLACE", "TURN", "SITE") if k not in top]
+    if not any(isinstance(n, ast.FunctionDef) and n.name == "draw" for n in tree.body):
+        out.append("draw(m, plain) is missing")
+    return out
+
+
+def area_of(i, j):
+    return next(a for a, spec in f.AREAS.items() if spec["box"][0] <= i < spec["box"][2] and spec["box"][1] <= j < spec["box"][3])
+
+
+def squares(shape, area=None):
+    """The squares a shape in real metres touches, as (area, i, j)."""
+    s = f.SIDE * f.SCALE
+    a, b, c, d = (int(v // s) for v in shape.bounds)
+    return [(area or area_of(i, j), i, j) for i in range(a, c + 1) for j in range(b, d + 1)]
+
+
+def load(job):
+    """The landmark in a job's folder."""
+    import landmarks
+    if str(job) not in landmarks.__path__:
+        landmarks.__path__.insert(0, str(job))
+    return landmarks.Landmark(job.name)
+
+
+def scans(work, wanted):
+    (work / "scans").mkdir(parents=True, exist_ok=True)
+    todo = [s for s in wanted if not (work / "scans" / "{}-{}-{}.npz".format(*s)).exists()]
+    with ThreadPoolExecutor(3) as pool:
+        list(pool.map(lambda s: subprocess.run([sys.executable, HERE.parent / "fetch.py", work / "scans", *map(str, s)], check=True), todo))
+
+
+def new(queue, work, name, lon, lat, *title):
+    job = queue / name
+    if job.exists():
+        sys.exit(f"{job} exists")
+    import build, start, landmarks
+    x, y = (float(v) for v in f.table(float(lon), float(lat)))
+    scans(work, squares(sh.Point(x, y).buffer(60)))
+    job.mkdir(parents=True)
+    (job / "photos").mkdir()
+    landmarks.__path__.insert(0, str(job))
+    if name in {p.stem for p in (HERE.parent / "landmarks").glob("*.py")}:
+        (job / f"{name}.py").write_text((HERE.parent / "landmarks" / f"{name}.py").read_text())
+        world = None
+    else:
+        world = start.main(work, name, float(lon), float(lat), job)
+    mark = load(job)
+    if world is None:
+        area = squares(mark.site)[0][0]
+        world = build.Area(work / "data", area, build.Survey(work / "scans", area))
+    near = [r for r in world.roads if r[0].distance(mark.site) < 40]
+    beside = [q.simplify(.5) for q, _ in world.homes if 0 < q.distance(mark.site) < 60 and q.intersection(mark.site).area < 5]
+    told = dict(format=FORMAT, name=name, title=" ".join(title) or name.replace("_", " ").capitalize(), state="open", place=list(mark.code.PLACE), photos=[], history=[],
+                roads=[dict(line=sh.set_precision(sh.clip_by_rect(r[0], mark.x - 200, mark.y - 200, mark.x + 200, mark.y + 200), .1).wkt, wide=round(r[1], 1), kind=r[2]) for r in near],
+                neighbors=[sh.set_precision(q, .1).wkt for q in beside])
+    note(told, "open", "job.py", "started")
+    write(job, told)
+    print(job)
+
+
+def photo(queue, name, file, *facts):
+    """Copies a photo into the job, no wider than 1600 pixels and without its metadata."""
+    job = queue / name
+    told = read(job)
+    facts = dict(a.split("=", 1) for a in facts)
+    im = ImageOps.exif_transpose(Image.open(file)).convert("RGB")
+    im.thumbnail((1600, 1600))
+    n = f"{len(told['photos']) + 1:02}.jpg"
+    im.save(job / "photos" / n, quality=88)
+    at = [float(v) for v in facts["at"].split(",")] if "at" in facts else None
+    told["photos"].append(dict(file=n, at=at, **{k: float(facts[k]) for k in ("look", "up", "fov", "eye") if k in facts},
+                               **{k: facts[k] for k in ("taken", "source", "what") if k in facts}))
+    write(job, told)
+    print(job / "photos" / n)
+
+
+def turn(queue, name, by):
+    """Turns x and y of the drawing's frame, and leaves the building where it is."""
+    path = queue / name / f"{name}.py"
+    by = int(by) % 360
+    code = path.read_text()
+    for n in ast.parse(code).body[::-1]:
+        if not isinstance(n, ast.Assign) or getattr(n.targets[0], "id", None) not in ("TURN", "SITE", "OUTLINE", "OWN_GROUND"):
+            continue
+        old = ast.get_source_segment(code, n)
+        value = ast.literal_eval(n.value)
+        if n.targets[0].id == "TURN":
+            value = round((value + by) % 360, 1)
+        else:
+            for _ in range(by // 90):
+                value = [(y, -x) for x, y in value]
+        code = code.replace(old, f"{n.targets[0].id} = {value}")
+    path.write_text(code)
+
+
+def model(mark, height, path):
+    """The landmark alone, as the map draws it: in the table's metres around its place."""
+    from shapes import Mesh, glb
+    m = Mesh()
+    mark.draw(m, height, False)
+    foot = float(np.min(height(*np.asarray(sh.segmentize(mark.site.exterior, 5).coords).T)))
+    p = np.concatenate(m.p)
+    p = np.stack([(p[:, 0] - mark.x) / f.SCALE, p[:, 2] - foot, -(p[:, 1] - mark.y) / f.SCALE], -1)
+    t = p.reshape(-1, 3, 3)
+    n = np.cross(t[:, 1] - t[:, 0], t[:, 2] - t[:, 0])
+    n = (n / np.maximum(np.linalg.norm(n, axis=1), 1e-20)[:, None]).repeat(3, 0)
+    glb(path, [(p.astype("f4"), n.astype("f4"), np.concatenate(m.c).astype("f4"), np.arange(len(p), dtype="u4"))], [{"mesh": 0, "name": "model"}])
+
+
+def ground(work, area):
+    import build
+    region = build.Region(work / "scans", area, ("ground", "deck", "solid", "photo"))
+
+    def height(x, y):
+        x, y = np.asarray(x, "f8"), np.asarray(y, "f8")
+        return f.stand(x, y, region.ground(x, y), region.base(x, y))
+    return region, height
+
+
+def measured(work, job, told):
+    import check
+    mark = load(job)
+    region, height = ground(work, squares(mark.site)[0][0])
+    roads = [(sh.from_wkt(r["line"]), r["wide"], r["kind"]) for r in told["roads"]]
+    return mark, region, height, check.measure(SimpleNamespace(roads=roads), region, mark, height)
+
+
+def look(queue, work, name, out=None):
+    import check, serve
+    job = queue / name
+    told = read(job)
+    bad = lint(job / f"{name}.py")
+    if bad:
+        sys.exit("\n".join(bad))
+    out = (out or job / "check").resolve()
+    out.mkdir(exist_ok=True)
+    mark, region, height, score = measured(work, job, told)
+    model(mark, height, out / "model.glb")
+    check.surface(region, mark, out / "scan.glb")
+    x0, y0, x1, y1 = mark.site.bounds
+    tall = max(score["height"], min(score["scan_height"], 3 * score["height"]))
+    wide = max(math.hypot(x1 - x0, y1 - y0) * .62, tall * .95) / f.SCALE
+    up = min(tall * f.TALL / f.SCALE * .4, wide)
+    at = f"x={((x0 + x1) / 2 - mark.x) / f.SCALE:.6f}&z={-((y0 + y1) / 2 - mark.y) / f.SCALE:.6f}&w={W}&h={H}&zoom={1 / wide:.1f}"
+    jobs, rows = [], []
+    for k, p in enumerate(told["photos"]):
+        if not p.get("at"):
+            rows.append((p, None))
+            continue
+        x, y = (float(v) for v in f.table(*p["at"]))
+        w, h = Image.open(job / "photos" / p["file"]).size
+        tall_ = round(W * h / w)
+        jobs.append(dict(query=f"glb=/@fs{out}/model.glb&eye={x - mark.x:.2f},{p.get('eye', EYE):.2f},{mark.y - y:.2f}&look={p.get('look', 0)}&up={p.get('up', 0)}&fov={p.get('fov', 70)}&w={W}&h={tall_}",
+                         out=str(out / f"photo-{k}.png")))
+        rows.append((p, out / f"photo-{k}.png"))
+    sides = (*((k * 90 - mark.turn + 0) % 360 for k in range(4)),)
+    for k, s in enumerate(sides):
+        jobs += [dict(query=f"{at}&glb=/@fs{out}/{n}.glb&y={up:.6f}&look={s:.1f}&tilt=28", out=str(out / f"{n}-{k}.png")) for n in ("model", "scan")]
+    jobs += [dict(query=f"{at}&glb=/@fs{out}/{n}.glb&look=0&tilt=90", out=str(out / f"{n}-4.png")) for n in ("model", "scan")]
+    serve.shoot(jobs, out)
+    # One picture of the photos, one of the scan.
+    pairs = []
+    for p, shot in rows:
+        photo_ = Image.open(job / "photos" / p["file"]).convert("RGB")
+        photo_ = photo_.resize((W, round(W * photo_.height / photo_.width)))
+        sheet = Image.new("RGB", (2 * W + 6, photo_.height), "white")
+        sheet.paste(photo_, (0, 0))
+        if shot:
+            sheet.paste(Image.open(shot).convert("RGB"), (W + 6, 0))
+        say(sheet, 0, p["file"])
+        say(sheet, W + 6, "the model from the same place" if shot else "no place given for this photo")
+        pairs.append(sheet)
+    if pairs:
+        sheet = Image.new("RGB", (2 * W + 6, sum(p.height + 6 for p in pairs)), "white")
+        y = 0
+        for p in pairs:
+            sheet.paste(p, (0, y))
+            y += p.height + 6
+        sheet.save(out / "photos.jpg", quality=88)
+    sheet = Image.new("RGB", (5 * W, 2 * H), "white")
+    for r, n in enumerate(("model", "scan")):
+        for k in range(5):
+            sheet.paste(Image.open(out / f"{n}-{k}.png").convert("RGB"), (k * W, r * H))
+            say(sheet, k * W, f"{n}, " + ("from above, north up" if k == 4 else ("the front", "the left end", "the back", "the right end")[k]), r * H)
+    sheet.save(out / "sheet.jpg", quality=88)
+    for p in out.glob("*.png"):
+        p.unlink()
+    score["drawing"] = sha(job / f"{name}.py")
+    (out / "score.json").write_text(json.dumps(score, indent=1) + "\n")
+    print(json.dumps(score, indent=1))
+    return score
+
+
+def say(sheet, x, words, y=0):
+    ImageDraw.Draw(sheet).text((x + 10, y + 8), words, fill="black", font_size=22, stroke_width=3, stroke_fill="white")
+
+
+def spot(mark, height):
+    """The landmark's line for spots.json: about half its triangles, and its height give or take a tenth."""
+    from shapes import Mesh
+    m = Mesh()
+    mark.draw(m, height, False)
+    t = np.concatenate(m.p).reshape(-1, 3, 3)
+    c = mark.site.centroid
+    across = max(10, round(sh.minimum_bounding_radius(mark.site)))
+    top = float(t[..., 2].max()) * f.SCALE
+    lon, lat = f.degrees(c.x, c.y)
+    return dict(name=mark.name.replace("_", " "), landmark=mark.name, at=[round(float(lon), 5), round(float(lat), 5)], across=across, by="tiles",
+                count=int(len(t) // 20 * 10), top=[math.floor(top * .9), math.ceil(top * 1.1)])
+
+
+def submit(queue, work, name, *facts):
+    job = queue / name
+    told = read(job)
+    by = dict(a.split("=", 1) for a in facts).get("by")
+    if not by:
+        sys.exit("say who made it: by=the model's name")
+    bad = lint(job / f"{name}.py")
+    if bad:
+        sys.exit("\n".join(bad))
+    if not told["photos"]:
+        sys.exit("a job needs at least one photo")
+    mark, _, height, score = measured(work, job, told)
+    seen = job / "check" / "score.json"
+    if not seen.exists() or json.loads(seen.read_text()).get("drawing") != sha(job / f"{name}.py"):
+        sys.exit("the drawing changed since the last look: run look, and look at the pictures")
+    open_ = [w for w in score["wrong"] if w not in told.get("excused", {})]
+    if open_:
+        sys.exit("still wrong: " + "; ".join(open_) + "\nFix it, or say why it is right in `excused` of job.json: {\"the words above\": \"why\"}")
+    told["spot"] = spot(mark, height)
+    told["score"] = {k: score[k] for k in ("triangles", "far_triangles", "height", "scan_height", "footprint_match", "height_error")}
+    told["drawing"] = sha(job / f"{name}.py")
+    note(told, "submitted", by, "submitted")
+    write(job, told)
+    print(name, "submitted")
+
+
+def listed(queue):
+    for p in sorted(queue.glob("*/job.json")):
+        told = json.loads(p.read_text())
+        last = told["history"][-1]
+        print(f"{told['state']:10} {told['name']:32} {len(told['photos'])} photos  {last['by']}: {last['what']}")
+
+
+if __name__ == "__main__":
+    if len(sys.argv) < 3:
+        sys.exit(__doc__)
+    what, queue, *rest = sys.argv[1:]
+    queue = Path(queue).resolve()
+    if what in ("new", "look", "submit"):
+        rest[0] = Path(rest[0]).resolve()
+    dict(new=new, photo=photo, turn=turn, look=look, submit=submit, list=listed)[what](queue, *rest)
