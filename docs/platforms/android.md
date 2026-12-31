@@ -729,7 +729,8 @@ app has ever run:
 | `morning` | Your trip / Your trip | a pick of the seed, the rider's first trip (commute model); before it, the default commute in the morning direction |
 | `remind_next` | Remind me for the next boat / Remind me | the reminder sheet for the boat the main screen answers with |
 
-- **Commute shortcuts** do exactly what the flip button does
+- **Commute shortcuts** without the commute model (a path the app no longer
+  takes; with it both are picks, as in the table) do what the flip button does
   (`withDirection` in `RouteModel.kt`): asking for the automatic direction
   clears a manual flip, asking for the other one flips until the next window
   end (`MORNING · UNTIL 7:30`). With no commute they open the commute setup.
@@ -1591,6 +1592,9 @@ tile, the shortcuts or the live countdown, which stay on the next boat: only
 
 ## Commute setup
 
+This describes the path without the commute model, which the app no longer
+takes ([The commute model](#the-commute-model-trips-pace-memory)).
+
 The caption above the route comes from `:core directionCaption`:
 `EVENING · AUTOMATIC`, `MORNING · UNTIL 7:30` (`UNTIL 19:30` in 24-hour
 time) or `EVENING · OUTSIDE COMMUTE HOURS`; a route the rider picked instead
@@ -2038,7 +2042,12 @@ place the rider).
   tap (`LocationSheet.kt`;
   [mode-picker.md](../design/mode-picker.md#with-location-off)).
 - **The provider** (`here/LocationSource.kt`), behind `LocationSource` (tests
-  and the demo inject their own). Walk takes `fused`, else `gps`, else
+  and the demo inject their own). The main screen always asks as for a walk,
+  whatever the way, because each fix also finds the closest terminal
+  (`HereSession.nearAttempt`,
+  [commute-model.md](../domain/commute-model.md#when-fixes-are-taken)). What
+  follows about a drive is what the provider does when asked for one; an `On
+  my way` trip's updates do ask by the trip's own way. Walk takes `fused`, else `gps`, else
   `network`; drive `fused`, else `network`, else `gps`. One update request
   (`LocationManagerCompat.requestLocationUpdates`, interval 0, quality
   `HIGH_ACCURACY` for a walk and `BALANCED_POWER_ACCURACY` for a drive; on the
@@ -2093,12 +2102,15 @@ place the rider).
 - **When a fix is taken** (`ui/HereController.kt`, only while the activity is
   visible): the switch turned on (or a new grant, or a new route or mode),
   the screen becoming visible with no usable band, and while visible at
-  `band.observedAt + maxAge − 45 s` (75 s walk, 45 s drive); a re-fix that
-  brings no new band ends that timer. None for a bike, transit or other
-  window (no table). A fresh band that isn't `confident` (an imprecise fix
+  `band.observedAt + maxAge − 45 s` (75 s walk, 45 s drive or bike; `:core
+  refixAt`); a re-fix that brings no new band ends that timer. The way changes
+  none of this
+  ([commute-model.md](../domain/commute-model.md#when-fixes-are-taken)), except
+  that with `Custom time` a fix finds only the terminal and the gate, and only
+  the gate is refreshed. A fresh band that isn't `confident` (an imprecise fix
   with nothing to agree with) counts as usable for these decisions
   (`HereState.usableBand`), so a show inside its life takes no new fix; it
-  waits at most until that band's re-fix (75 s walk, 45 s drive after it was
+  waits at most until that band's re-fix (75 s walk, 45 s drive or bike after it was
   observed). An unconfident band can only turn
   `cannot` into `might make it`, never move a leave-by later, and asking
   again on every show would gain little before the timer does. One at a time; hiding cancels a pending one. Never from WorkManager, receivers, the
@@ -2395,11 +2407,6 @@ translations; Spanish has had a first native speaker's review
   layouts still name Arimo, so a host that honours it uses it; the Roborazzi
   goldens inflate the layouts in-process and therefore show Arimo. Everything
   else (colours, sizes, the wave and the themed boat) matches.
-- **Route caption.** The design study shows `EVENING · FROM`; Android shows
-  the engine's caption verbatim plus `FROM`, i.e. `EVENING · AUTOMATIC ·
-  FROM` (and `MORNING · UNTIL 7:30 · FROM`, `BROWSING · FROM`). Shortening it
-  needs a spec + fixture change in `service/fixtures/direction/` (an owner
-  decision). At 200 % it wraps as `EVENING · AUTOMATIC ·` / `FROM`.
 - **Inexact alerts.** Without "Alarms & reminders" Android can't promise a
   time; WhenBoat's inexact alert comes up to 10 minutes early (Doze: the
   backup at the alert's time, which may be late and is dropped after departure).
@@ -2473,9 +2480,9 @@ translations; Spanish has had a first native speaker's review
   the label shows once the rider makes it large. Earlier versions always show
   the label and subtitle.
 - **Location grants.** Android can't tell a lapsed "Only this time" grant
-  from a denial, so where Apple turns the switch off when Allow Once lapses,
-  Android keeps it on and shows `Location is off for WhenBoat` with `Open
-  Settings` (turning the switch off and on asks again). A device with
+  from a denial. As on Apple, the rider's wish is kept, the switch reads off
+  without a precise grant, `Location is off for WhenBoat` shows with `Open
+  Settings`, and a tap on the switch asks again. A device with
   location turned off shows the same row, which opens the location settings;
   the engine gets `denied` either way. There is no pull to refresh, so no
   fix on refresh. The fix is asked for while the activity is visible (any
