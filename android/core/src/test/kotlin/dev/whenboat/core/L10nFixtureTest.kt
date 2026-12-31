@@ -3,8 +3,6 @@ package dev.whenboat.core
 import dev.whenboat.core.engine.AdvisoryLabels
 import dev.whenboat.core.engine.CONNECTIONS_NOTE
 import dev.whenboat.core.engine.ClockFormat
-import dev.whenboat.core.engine.Direction
-import dev.whenboat.core.engine.ENGLISH
 import dev.whenboat.core.engine.GettingThere
 import dev.whenboat.core.engine.LayoutFigure
 import dev.whenboat.core.engine.PaceEstimate
@@ -21,7 +19,6 @@ import dev.whenboat.core.engine.WAVE_MOTION_LABEL
 import dev.whenboat.core.engine.absoluteDate
 import dev.whenboat.core.engine.advisoryLabels
 import dev.whenboat.core.engine.alternativeLabel
-import dev.whenboat.core.engine.captionName
 import dev.whenboat.core.engine.computeAnswer
 import dev.whenboat.core.engine.connectionsNote
 import dev.whenboat.core.engine.countdownLayout
@@ -364,8 +361,6 @@ class L10nFixtureTest {
         assertEquals("Sal a las" to "5:00", glanceLeaveLayout(glanceLeave("es", "5:00"), "es"))
         assertNull(glanceLeaveLayout(glanceLeave("zh-Hans", "5:00"), "zh-Hans"))
         assertNull(glanceLeaveLayout("Leave now"))
-        for (d in Direction.entries) assertEquals(d.captionName, d.captionName(ENGLISH))
-        assertEquals("MAÑANA", Direction.Morning.captionName("es"))
         for (lang in engineLanguages) {
             val c = countdownLayout(tr(lang, "answer.leaveInHrMin", "h" to 1, "m" to 5), lang) ?: continue
             assertEquals(

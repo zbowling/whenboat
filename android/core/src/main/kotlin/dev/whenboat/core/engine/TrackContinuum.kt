@@ -18,7 +18,10 @@ const val TRACK_WINDOW_MIN_MINUTES = 60
 const val TRACK_WINDOW_MAX_MINUTES = 150
 const val TRACK_WINDOW_LEAD_ROOM_MINUTES = 20
 
-/** W wants room for this many typical headways. */
+/**
+ * W wants room for this many typical headways.
+ * Not called by the app: the window is worked out in whole numbers (`ceil10`).
+ */
 const val TRACK_WINDOW_HEADWAYS = 2.5
 
 /** The slowest mode's buoy keeps this much rail behind it. */

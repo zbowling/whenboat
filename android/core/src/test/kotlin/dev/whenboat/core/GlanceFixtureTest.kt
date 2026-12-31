@@ -90,8 +90,8 @@ class GlanceFixtureTest(
             evaluate(board.sailings.first { it.id == sailingId }, now, plan).leaveBy,
             "leaveBy",
         )
-        // What the app's countdown shows (LiveUpdate): the sailing's alert, armed from
-        // the timetable with these minutes before any estimate arrived.
+        // The countdown line for the sailing's alert, armed from the
+        // timetable with these minutes before any estimate arrived.
         val s = board.sailings.first { it.id == sailingId }
         val scheduled = parseInstant(s.scheduledDeparture)
         val saved =

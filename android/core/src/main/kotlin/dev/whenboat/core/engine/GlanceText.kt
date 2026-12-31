@@ -97,8 +97,7 @@ fun glanceNextChange(
 }
 
 /**
- * The live countdown notification (Android's counterpart of the iOS Live
- * Activity, docs/design/surfaces.md): `Leave by 5:00 · 5:20 ferry` over the
+ * [liveCountdownText]'s line, `Leave by 5:00 · 5:20 ferry`, over the
  * route `San Francisco → Alameda Seaplane`. The countdown itself is a system
  * chronometer, so the text stays absolute and never needs a redraw per minute.
  */
@@ -126,7 +125,7 @@ fun liveUpdateText(
     )
 
 /**
- * The live countdown the app shows for an armed alert ([saved]: its sailing,
+ * A countdown line for an armed alert ([saved]: its sailing,
  * saved minutes and alert instant): the per-sailing line
  * service/fixtures/glance/cases.json `live` pins (leave-by from the
  * per-sailing rule: a fresh earlier estimate moves it, a delay doesn't) for
@@ -140,6 +139,7 @@ fun liveUpdateText(
  * is never a cancellation; reconcile alone removes reminders), the saved
  * leave-by and departure in [timeZone], with the board's route; without a board
  * (a terminal the data no longer knows), no route.
+ * Not called by the app: the live countdown's words come from [liveContent].
  */
 fun liveCountdownText(
     saved: SavedReminder,

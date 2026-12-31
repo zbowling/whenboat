@@ -97,6 +97,7 @@ private fun usualWords(
  * the terminal`, `at least 18 min to the terminal`; then ` + 5 min early`
  * with a buffer above 0. Null at the terminal. Attribution, operator and demo
  * segments are as travel-time.md and not part of this string.
+ * Not called by the app: the answer's footnote joins the same [travelWords] and [earlyWords] itself.
  */
 @Suppress("LongParameterList") // The pinned inputs, and the language.
 fun travelFootnote(

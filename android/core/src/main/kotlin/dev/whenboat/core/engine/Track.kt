@@ -31,10 +31,16 @@ const val TRACK_LEAD_ROOM_MINUTES = 20
  */
 const val TRACK_LINGER_MINUTES = 2
 
-/** The Wave motion setting's label (Settings → Display). */
+/**
+ * The Wave motion setting's label (Settings → Display).
+ * Not called by the app: it shows the setting in the rider's language ([waveMotionWords]).
+ */
 const val WAVE_MOTION_LABEL = "Wave motion"
 
-/** The Wave motion setting's footer: the one sentence that says what the boat is. */
+/**
+ * The Wave motion setting's footer: the one sentence that says what the boat is.
+ * Not called by the app: it shows the setting in the rider's language ([waveMotionWords]).
+ */
 const val WAVE_MOTION_FOOTER =
     "The wave drifts and the boat bobs while the times are current. The boat moves with the timetable. Its place isn't tracked."
 
@@ -162,6 +168,7 @@ internal fun phaseOf(
 
 /**
  * A sailing's phase at [now]; null when it isn't usable (cancelled, skips the stop, no boarding or drop-off).
+ * Not called by the app: the track reads the same [phaseOf] for the boats it draws.
  * Flow: docs/flows/track.md#tell-each-boats-phase
  */
 fun boatPhase(

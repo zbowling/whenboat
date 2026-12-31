@@ -2342,9 +2342,8 @@ translations; Spanish has had a first native speaker's review
   catalog's own templates: `Sal de aquí en` / `12 min` splits, a language whose
   countdown or glance title starts with the number (`12 分鐘後從這裡出發`,
   `5:00 出發`) stays one line. `TrackFoot` measures
-  `track.likelyBoarding` in the engine's language; the widget's direction
-  label is `Direction.captionName(lang)`; `operatorName`'s fallback is
-  `advisory_operator`; a row's TalkBack sailing is `spokenSailing`
+  `track.likelyBoarding` in the engine's language; `operatorName`'s fallback
+  is `advisory_operator`; a row's TalkBack sailing is `spokenSailing`
   (English unchanged, other languages the engine's `ferry.*` keys); the
   timetable's heard estimate is `timetable_estimated_spoken`.
   `keepTimesTogether` and `DotSeparatedText` keep `p. m.`, `SA`, `CH` and

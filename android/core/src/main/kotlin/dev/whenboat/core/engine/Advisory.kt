@@ -34,7 +34,10 @@ enum class AdvisorySource(
 
 enum class AdvisoryGlyph { Info, NoService }
 
-/** Fixed UI words for the banner and the list (pinned by the fixture's `labels`). */
+/**
+ * Fixed UI words for the banner and the list (pinned by the fixture's `labels`).
+ * Not called by the app: it shows them in the rider's language ([advisoryLabels]).
+ */
 object AdvisoryLabels {
     const val MORE_LINK = "Details"
     const val DISMISS = "Dismiss"

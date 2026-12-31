@@ -21,7 +21,6 @@ import dev.whenboat.core.engine.parseInstant
 import dev.whenboat.core.engine.reconcile
 import dev.whenboat.core.engine.spokenAnswer
 import dev.whenboat.core.engine.spokenGlance
-import dev.whenboat.core.engine.suggestedMinutes
 import dev.whenboat.core.model.Coverage
 import dev.whenboat.core.model.DepartureBoard
 import dev.whenboat.core.model.RealtimeStatus
@@ -262,12 +261,5 @@ class EngineExtrasTest {
         // Nothing yet for today: the earliest run after it.
         assertEquals(Coverage("2026-12-01", "2026-12-03"), cachedRange(dates, "2026-11-20"))
         assertNull(cachedRange(emptyList(), "2026-12-07"))
-    }
-
-    @Test
-    fun stopwatchSuggestionIsTheMedianRoundedUp() {
-        assertNull(suggestedMinutes(emptyList()))
-        assertEquals(15, suggestedMinutes(listOf(840L, 900L, 1300L)))
-        assertEquals(15, suggestedMinutes(listOf(850L, 870L)))
     }
 }

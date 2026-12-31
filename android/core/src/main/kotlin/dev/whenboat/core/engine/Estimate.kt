@@ -36,6 +36,7 @@ private fun formatPace(kmh: Double): String = if (kmh % 1.0 == 0.0) kmh.toLong()
  * Walking minutes from a rider-entered PATH distance. [straightLineMeters] is
  * accepted only so callers can pass it and see it ignored: across water it
  * means nothing.
+ * Not called by the app: a time to the terminal is the rider's own or the travel table's.
  */
 @Suppress("UNUSED_PARAMETER")
 fun walkEstimate(
@@ -90,12 +91,3 @@ fun accessTotal(
         includesParkingAndWalk -> AccessTotal(minutes, needsParkingAnswer = false)
         else -> AccessTotal(minutes + (parkingAndWalkMinutes ?: 0), needsParkingAnswer = false)
     }
-
-/** Median of stopwatch samples in seconds, rounded up to whole minutes. Null when empty. */
-fun suggestedMinutes(sampleSeconds: List<Long>): Int? {
-    if (sampleSeconds.isEmpty()) return null
-    val s = sampleSeconds.sorted()
-    val mid = s.size / 2
-    val median = if (s.size % 2 == 1) s[mid].toDouble() else (s[mid - 1] + s[mid]) / 2.0
-    return maxOf(1, ceil(median / SECONDS_PER_MINUTE).toInt())
-}

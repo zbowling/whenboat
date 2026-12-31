@@ -109,6 +109,7 @@ fun holdCandidate(
  * renews the band, so a rider standing still keeps `from here`); a lower one
  * never replaces it. A show more than 15 min after the hold's band releases
  * it. Pinned by travel `hold`.
+ * Not called by the app: a trip holds its time with [paceHold].
  */
 fun holdBasis(
     held: Held?,
@@ -303,6 +304,7 @@ fun remindTarget(
  * hold, so near departure it reads `no estimate from here` like any terminal
  * without a table, and a band to another operator's gates is never used.
  * Pinned by operators/cases.json `pairHere`.
+ * Not called by the app: it makes no estimate for a pair [locationApplies] is false for (`HereModel.kt`).
  */
 fun pairHere(
     here: Here?,

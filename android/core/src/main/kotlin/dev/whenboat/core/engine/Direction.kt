@@ -109,6 +109,7 @@ fun inWindow(
     return at >= zonedInstant(day, sh, sm, c.timeZone) && at < zonedInstant(day, eh, em, c.timeZone)
 }
 
+/** Not called by the app: the trip on screen comes from [chooseTrip]. */
 fun chooseDirection(
     c: Commute,
     now: Instant,
@@ -138,26 +139,11 @@ fun chooseDirection(
     )
 }
 
-/** `MORNING` / `EVENING`: the direction's name in captions. */
-val Direction.captionName: String get() = if (this == Direction.Morning) "MORNING" else "EVENING"
-
-/** [captionName] in [lang]: the name its captions start with (`MAÑANA`, `早上`). */
-fun Direction.captionName(lang: String): String {
-    val key = if (this == Direction.Morning) "direction.morning.automatic" else "direction.evening.automatic"
-    return tr(lang, key).substringBefore(" · ")
-}
-
-/** The caption for a route the rider picked themselves, not a commute's automatic one. */
-const val BROWSING_CAPTION = "BROWSING"
-
-/** [BROWSING_CAPTION] in [lang]. */
-fun browsingCaption(lang: String = ENGLISH): String = tr(lang, "direction.browsing")
-
 /**
  * The caption above the route for a commute: `EVENING · AUTOMATIC` in window,
  * `MORNING · UNTIL 7:30` after a manual flip, `EVENING · OUTSIDE COMMUTE HOURS`
- * otherwise. A route the rider picked without a commute shows
- * [BROWSING_CAPTION]. Pinned by service/fixtures/direction/cases.json.
+ * otherwise. Pinned by service/fixtures/direction/cases.json.
+ * Not called by the app: no screen captions a commute.
  */
 fun directionCaption(
     choice: DirectionChoice,
@@ -182,6 +168,7 @@ private fun minutesOf(s: String): Int = s.split(":").let { (h, m) -> h.toInt() *
  * Windows are same-day `[start, end)` with start < end, and the evening window
  * starts at or after the morning one ends. Pinned by
  * service/fixtures/direction/cases.json (`validation`).
+ * Not called by the app: no screen edits a commute.
  */
 fun validateCommute(
     days: List<Int>,
