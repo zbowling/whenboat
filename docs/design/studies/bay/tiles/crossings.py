@@ -6,11 +6,14 @@ import numpy as np, shapely as sh
 from scipy.sparse import coo_matrix
 from scipy.sparse.csgraph import connected_components
 import frame as f
+from shapes import paint
 
 BAY = Path(__file__).parents[5] / "web/brand/bay/bay.glb"
 LAYER = "blocks"
 DECK = .0003  # how high the decks are
 RAMP = .00095  # how far the ramps reach past a bridge's ends
+# Where a road turns more than this, in radians, the long triangles of its bridge are cut to bend with it.
+BEND = .03
 # From the model's heights to the new ones: the water, the pavement at the foot of the ramps, and the deck.
 FROM, TO = (-.0012, 0, .0002, .00035, .0008), (-.0004, 0, .00008, f.FLAT + .00001, DECK)
 
@@ -30,6 +33,13 @@ def along(bridge, tri):
     d = (b - a) / np.linalg.norm(b - a)
     p = np.stack([tri[..., 0], -tri[..., 2]], -1) - a
     return p @ d, p @ [-d[1], d[0]], np.linalg.norm(b - a)
+
+
+def forward(bridge):
+    """The way along the bridge, as the model has its corners."""
+    a, b = np.array(bridge["ends"])
+    d = (b - a) / np.linalg.norm(b - a)
+    return np.array([d[0], 0, -d[1]])
 
 
 def pick(bridge, tri):
@@ -98,6 +108,28 @@ def concrete(m, bridge):
                 m.walls(sh.Point(p[i] + left[i] * u * half).buffer(.45, quad_segs=2), -.0004, z[i] - 2 * k, "a9afab")
 
 
+def sliced(tri, color, u, lines):
+    """Cuts triangles across the bridge at each of `lines` of `u`, each corner's way along it, so that a long one can follow a bend."""
+    corners = np.concatenate([tri, color, u[..., None]], -1)
+    for line in lines:
+        side = corners[..., 6] - line
+        side[abs(side) < 1e-9] = 0
+        cross = (side.min(1) < 0) & (side.max(1) > 0)
+        some, side = corners[cross], side[cross]
+        # The corner that is alone on its side of the line comes first. One can lie on the line.
+        up = (side > 0).sum(1) == 1
+        lone = np.where(up, side.argmax(1), side.argmin(1))
+        turn = (lone[:, None] + np.arange(3)) % 3
+        some, side = np.take_along_axis(some, turn[..., None], 1), np.take_along_axis(side, turn, 1)
+        a, b, c = some[:, 0], some[:, 1], some[:, 2]
+        p, q = (a + (e - a) * (side[:, :1] / (side[:, :1] - side[:, [k]])) for e, k in ((b, 1), (c, 2)))
+        p[:, 6] = q[:, 6] = line
+        new = np.concatenate([np.stack(t, 1) for t in ((a, p, q), (p, b, c), (p, c, q))])
+        size = np.linalg.norm(np.cross(new[:, 1, :3] - new[:, 0, :3], new[:, 2, :3] - new[:, 0, :3]), axis=1)
+        corners = np.concatenate([corners[~cross], new[size > 1e-16]])
+    return corners[..., :3], corners[..., 3:6]
+
+
 def draw(m, bridge):
     if "wide" in bridge:
         concrete(m, bridge)
@@ -105,9 +137,19 @@ def draw(m, bridge):
     tri, color = blocks()
     chosen = pick(bridge, tri)
     tri, color = tri[chosen], color[chosen]
-    u, v, long = along(bridge, tri)
     path = np.array(bridge["path"])
+    u, v, long = along(bridge, tri)
+    if "ramps" in bridge:
+        for foot, inner, end in ((-RAMP, .0003, 0), (long + RAMP, long - .0003, long)):
+            ramp = (np.minimum(abs(u - foot), abs(u - inner)) < 2e-6).all(1) & (abs(color - paint("a1b1b8")) < .01).all((1, 2))
+            tri[ramp] += ((abs(u - inner) < 2e-6) * (end - inner))[ramp][..., None] * forward(bridge)
+            color[ramp] = paint(bridge["ramps"])
+        u, v, long = along(bridge, tri)
     far = np.r_[0, np.cumsum(np.linalg.norm(np.diff(path, axis=0), axis=1))]
+    way = np.unwrap(np.arctan2(*np.diff(path, axis=0).T[::-1]))
+    if np.ptp(way) > BEND:
+        tri, color = sliced(tri, color, u, far[1:-1] / far[-1] * (long + 2 * RAMP) - RAMP)
+        u, v, long = along(bridge, tri)
     at = (u + RAMP) / (long + 2 * RAMP) * far[-1]
 
     def spot(t):

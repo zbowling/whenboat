@@ -14,6 +14,8 @@ interface Spot {
   count?: number;
   top?: number[];
   water?: boolean;
+  /** The map's own model is on top, with nothing of a tile over it. */
+  clear?: boolean;
   /** How many buildings stand by themselves, in every model. */
   homes?: number;
 }
@@ -33,7 +35,7 @@ async function tiled(bay: Bay, at: readonly [number, number], across: number, de
 }
 
 /** What is wrong at a spot, in words. */
-async function wrong(bay: Bay, { name, at: place, across = 10, by, count = 0, top, water, homes = 0 }: Spot) {
+async function wrong(bay: Bay, { name, at: place, across = 10, by, count = 0, top, water, clear, homes = 0 }: Spot) {
   const at = onTable(place);
   const map = measure(bay.map, at, across);
   const out: string[] = [];
@@ -43,6 +45,12 @@ async function wrong(bay: Bay, { name, at: place, across = 10, by, count = 0, to
     if (water) {
       const over = Math.max(tile.over, map.over);
       if (over > 1) out.push(`${name} (${detail}): land ${over.toFixed(1)} m over the water`);
+      continue;
+    }
+    if (clear) {
+      if (map.over === -Infinity) out.push(`${name}: the map's own model is gone`);
+      else if (tile.over > map.over)
+        out.push(`${name} (${detail}): a tile ${(tile.over - map.over).toFixed(2)} m over the map's own model`);
       continue;
     }
     if (homes) {
