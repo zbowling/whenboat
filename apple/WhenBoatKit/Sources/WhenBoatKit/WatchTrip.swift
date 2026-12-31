@@ -179,17 +179,15 @@ public enum WatchTrip {
         return out
     }
 
-    /// `Leaving from`: every terminal with a boat to somewhere, in the catalog's order.
+    /// `Leaving from`: every terminal with a boat to somewhere, by name as on the phone.
     public static func origins(catalog: TerminalCatalog?) -> [Terminal] {
-        (catalog?.terminals ?? []).filter { !$0.destinations.isEmpty }
+        TerminalChoice.byName((catalog?.terminals ?? []).filter { !$0.destinations.isEmpty })
     }
 
-    /// `Going to`: only the terminals served from `from`, in the catalog's order.
+    /// `Going to`: only the terminals served from `from`, by name.
     public static func destinations(from: String, catalog: TerminalCatalog?) -> [Terminal] {
-        guard let catalog, let from = catalog.resolved(from), let origin = catalog.terminals.first(where: { $0.id == from }) else {
-            return []
-        }
-        return catalog.terminals.filter { $0.id != from && origin.destinations.contains($0.id) }
+        guard let catalog, let from = catalog.resolved(from) else { return [] }
+        return TerminalChoice.destinations(from: from, in: catalog.terminals).filter { $0.id != from }
     }
 }
 

@@ -120,6 +120,9 @@ final class RoutePickerTests: XCTestCase {
         XCTAssertFalse(closest.isSelected, "the rider's pick is on")
         XCTAssertTrue(app.buttons["near-pick-main-street-alameda"].isSelected)
         XCTAssertFalse(scrolled(app, "pick-main-street-alameda").isSelected, "not twice")
+        // By name, where the ids would put Sausalito first.
+        let sausalito = scrolled(app, "pick-sausalito")
+        XCTAssertLessThan(app.buttons["pick-sf-ferry-building"].frame.minY, sausalito.frame.minY)
     }
 
     /// From a terminal with several destinations, none of them the current
