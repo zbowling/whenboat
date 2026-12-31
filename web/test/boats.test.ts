@@ -1,5 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { type Boat, type BoatsBody, BOATS_MAX_AGE_MS, BOATS_POLL_MS, createBoats } from "../src/lib/client/boats";
+import { rowsFor } from "../src/lib/client/model";
+import { parseInstant } from "../src/lib/engine/time";
+import type { BoatSuspension } from "../src/lib/engine/types";
+import { loadJSON, scenarioPlan } from "./fixtures";
 
 const ARGO: Boat = { serviceDate: "2026-12-07", tripId: "T1720", name: "Argo", people: 400, bikes: 50 };
 
@@ -59,5 +63,27 @@ describe("the likely boats list", () => {
     boats.refresh();
     await settle();
     expect(boats.of(ARGO)).toBeNull();
+  });
+});
+
+describe("the rows", () => {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- golden fixture JSON is untyped.
+  const sc = loadJSON<any>("scenarios/evening-cancelled-selects-next.json");
+  const named = (board: typeof sc.board) =>
+    rowsFor(board, parseInstant(sc.now), scenarioPlan(sc), "h12", null, null, "en", () => ARGO);
+
+  it("name no likely boat on a cancelled or suspended sailing", () => {
+    const rows = named(sc.board);
+    const [runs, cancelled] = ["catchable", "cancelled"].map((kind) => rows.find((r) => r.kind === kind));
+    expect(runs?.boat?.name).toBe("Argo");
+    expect(cancelled).toBeDefined();
+    expect(cancelled?.boat).toBeNull();
+    const suspension: BoatSuspension = { state: "suspended", service: "ferry" };
+    const suspended = named({
+      ...sc.board,
+      sailings: sc.board.sailings.map((s: object) => ({ ...s, suspension })),
+    });
+    expect(suspended.length).toBeGreaterThan(0);
+    expect(suspended.every((r) => r.boat === null)).toBe(true);
   });
 });
