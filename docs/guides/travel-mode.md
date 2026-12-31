@@ -135,10 +135,10 @@ choices).
 4. **B only, the table:** routing config in `service/travel/`
    (`graphhopper.yml`, `*_lo.json`, `no_*.json`), `PROFILES` in
    `service/tools/lib/travel-build.ts`, `service/src/lib/travel/format.ts`,
-   then `npm run travel -- build` on the owner's machine and `ship` to the three
+   then `npm run travel -- build` by hand, never in CI, and `ship` to the three
    copies (`apple/WhenBoat/Resources/Travel/`,
    `android/app/src/main/assets/travel/`, `web/public/data/`). See
-   [service/AGENTS.md](../../service/AGENTS.md).
+   [service/tools/AGENTS.md](../../service/tools/AGENTS.md#the-travel-time-table).
 5. **B only, location per mode:** `HereLocation.swift`,
    `CoreLocationProvider.swift` (`CLLocationUpdate` configuration),
    `android/app/src/main/kotlin/dev/whenboat/app/here/LocationSource.kt`

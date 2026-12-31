@@ -1,7 +1,9 @@
-# Regenerates the timetable snapshot every app bundles, from the LIVE SF Bay
-# Ferry feed, checks it, and uploads the files as an artifact. It never
-# commits: review the artifact (coverage, feed version, sizes), then commit
-# it with `make bundle-timetable` or by copying the files in.
+# Regenerates the timetable snapshot every app bundles, with every operator
+# production has on: the LIVE feed of each one that publishes a feed, and the
+# timetables transcribed in service/src/regions/transcribed/. Checks it, and
+# uploads the files as an artifact. It never commits: review the artifact
+# (coverage, feed version, sizes), then run `make bundle-timetable` or copy the
+# files in, and commit them.
 name: bundle-timetable
 
 on:
@@ -33,7 +35,7 @@ jobs:
           cache: npm
           cache-dependency-path: service/package-lock.json
       - run: npm ci
-      - name: Build the snapshot from the live feed
+      - name: Build the snapshot from every source
         run: |
           mkdir -p .data/bundle
           npm run --silent bundle > .data/bundle/summary.json
