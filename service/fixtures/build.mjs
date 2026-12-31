@@ -4419,7 +4419,7 @@ reminders.removalNotice = {
 };
 reminders.remindTarget = {
   description:
-    "remindTarget(board, plan, here, armed, now): the sailing the Android tile and `Remind me` shortcut open the sheet for while a hold is in memory: the first usable sailing, in departure order, with effectiveDeparture − (sheetAccessMinutes(s).minutes + margin) ≥ now. expect gives its id and that default. Without here it is the typed choice, as today.",
+    "remindTarget(board, plan, here, armed, now): the sailing the Android tile and `Remind me` shortcut open the sheet for while the main screen leaves by the estimate it holds from here: the first usable sailing, in departure order, with effectiveDeparture − (sheetAccessMinutes(s).minutes + margin) ≥ now. expect gives its id and that default. Without here it is the typed choice, as today.",
   cases: [
     {
       id: "remind-target-skips-tight",
