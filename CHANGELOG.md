@@ -366,6 +366,8 @@ shipped alongside.
 
 ### Changed
 
+- The Angel Island Tiburon Ferry's timetable runs through March, Presidents'
+  Day included.
 - In the iPhone, iPad, Mac and Android apps, the 3D map has perspective, as on
   the web: a pinch flies toward the place under your fingers, and what is far
   away is small.

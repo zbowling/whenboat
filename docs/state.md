@@ -43,8 +43,8 @@ activity for Live boats. Device coverage is in [testing.md](testing.md).
   and **Treasure Island Ferry** (the Ferry Building's Gate B ↔ Treasure
   Island): built 2026-12-08. Neither publishes GTFS, so their timetables
   are transcribed by hand from the schedules on their pages (never 511),
-  checked 2026-12-08: the Angel Island ferry through 2027-01-31 (its
-  page's last posted month), Treasure Island through 2027-01-17
+  checked 2026-12-31: the Angel Island ferry through 2027-03-31 (before
+  its April schedule), Treasure Island through 2027-01-17
   ([data-pipeline.md](data-pipeline.md), "Transcribed timetables"). On in
   the config for staging and production, and in the bundled timetable; they reach the API at the owner's
   `add_sources` run. Store listings are unchanged (a draft is in the store
