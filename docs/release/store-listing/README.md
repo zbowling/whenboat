@@ -20,6 +20,11 @@ The text names what 1.3 adds:
   location, a rough distance to the terminal. So the copy says "Nothing
   shared unless you choose to", and no longer "no analytics".
 
+The Mac text describes 1.4: leaving from and arrive by, how full San
+Francisco Bay Ferry's boats usually are, and the 3D map drawn from laser
+scans. Its release notes cover 1.3 and 1.4 together, because 1.3 was not
+released for the Mac.
+
 The Google Play text is the App Store text with Android's own surfaces: the
 countdown in notifications, the home screen widget, the Quick Settings tile
 and app shortcuts. Its release notes are shorter, to fit 500 characters.
