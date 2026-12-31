@@ -3337,7 +3337,7 @@ a date with no timetable (`testAnAlertOnADateWithNoTimetableKeepsItsBoat`), and
 the deny flow
 on a simulator of its own (each created, and deleted unless `KEEP=1`), and
 prints the OS notification queue with the running Live Activities (key,
-timer start, leave-by; the timers run on the real clock). Last run
+phase, leave-by on the real clock). Last run
 (2026-12-06 09:46–09:51, iPhone 17, iOS 27.2, the grant test requiring the
 prompt): all five passed, as at 08:32. With `ClockPanel` reading `scheduler.armed`
 again (not observable), the panel test fails (`missing: the panel's action

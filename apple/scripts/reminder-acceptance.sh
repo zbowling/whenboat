@@ -86,7 +86,7 @@ for i, line in enumerate(open(sys.argv[1])):
     d = json.loads(line)
     alerts = [(p["identifier"], p["fireAt"], p["sound"], p["interruptionLevel"]) for p in d["pending"]
               if not p["identifier"].startswith("routine")]
-    activities = [(a["key"], a["timerStart"], a["leaveBy"]) for a in d.get("liveActivities", [])]
+    activities = [(a["key"], a["phase"], a["leaveBy"]) for a in d.get("liveActivities", [])]
     print(i, "authorization", d["authorization"], alerts, "activities", activities)
 PY
 echo "Screenshots: xcrun xcresulttool export attachments --path $RESULTS/<grant|panel|delivery|lockscreen|notice|withdrawn|unverified|deny>.xcresult --output-path <dir>"
