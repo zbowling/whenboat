@@ -345,8 +345,8 @@ as on iPhone, and so does the mode row (in the left column's route). Screenshots
   `apple/scripts/live-activity-screenshots.sh`.
 - **WS:** compiled into `WoodstockWidgets`, with the link
   `apple/Woodstock/Views/WoodstockLockScreenLink.swift`, but **off**:
-  `LiveFeatures.woodstockCountdown = false` (`Kit/LiveTripRun.swift`,
-  owner decision 13a). No On my way in WS.
+  `LiveFeatures.woodstockCountdown = false` (`Kit/LiveTripRun.swift`).
+  No On my way in WS.
 
 ### After an On my way trip (iPhone and iPad, WhenBoat only)
 
@@ -411,9 +411,12 @@ as on iPhone, and so does the mode row (in the left column's route). Screenshots
   confirmation line in the app.
 - **Engine:** `ReminderPlanner.plan`, `.reconcile` (incl. a renamed trip's
   re-key), `.deliver`, `.confirmationHolds` (`Kit/Reminders.swift`);
-  storage `Kit/SavedReminders.swift`, `Kit/ReminderQueue.swift`. Legacy
-  heads-up `Kit/HeadsUp.swift` (no switch; only a migrated setting).
-- **Code:** `apple/Shared/App/ReminderScheduler.swift`; foreground delivery
+  storage `Kit/SavedReminders.swift`, `Kit/ReminderQueue.swift`.
+- **Retired:** the commute heads-up. Nothing schedules one;
+  `ReminderScheduler.removeRetiredHeadsUps` clears any request an earlier
+  build left pending (`RetiredHeadsUp`, `Kit/HeadsUp.swift`).
+- **Code:** `apple/Shared/App/ReminderScheduler.swift`; arming, removing and
+  reconciling `apple/WhenBoat/App/AppModel+Notices.swift`; foreground delivery
   `NotificationRouter` → `AppModel.presentation`; background refresh
   `AppModel+Background.swift` (BGAppRefresh fetches the alerts,
   reconciles and reloads widgets); horn preview `apple/WhenBoat/Services/HornPreview.swift`.
@@ -489,10 +492,11 @@ Roborazzi goldens: `android/app/src/test/screenshots/` and
   `Advisory.kt` (`selectAdvisories`), `Board.kt` (`operatorAlerts`,
   `locationApplies`), `Speech.kt`.
 - **Code:** `app/MainActivity.kt`, `app/ui/MainScreen.kt`, `MainModel.kt`,
-  `RouteModel.kt`, `RowParts.kt`, `Headlines.kt`, `FootnoteText.kt`,
-  `TravelModeRow.kt`,
-  `AppViewModel.kt`, `TripController.kt`, `TripSetup.kt`, `HereController.kt`,
-  `HereModel.kt`, `Track*.kt`, `AdvisoryBanner.kt`; `app/trips/`,
+  `RouteModel.kt`, `RoutePicker.kt` (the FROM and TO pickers), `RowParts.kt`,
+  `Headlines.kt`, `FootnoteText.kt`, `TravelModeRow.kt`, `OpeningRow.kt`,
+  `CarryOverNote.kt` (the one-time note after the update from saved
+  commutes), `AppViewModel.kt`, `TripController.kt`, `TripSetup.kt`,
+  `HereController.kt`, `HereModel.kt`, `Track*.kt`, `AdvisoryBanner.kt`; `app/trips/`,
   `app/here/` (`LocationSource.kt` is the only file that sees
   `android.location.Location`), `app/data/Advisories.kt`.
 - **Tests:** `appTest/ModelTest.kt`, `AppViewModelTest`, `ScreenshotTest`
@@ -508,16 +512,15 @@ Roborazzi goldens: `android/app/src/test/screenshots/` and
 ### Full timetable
 
 - **Engine:** `computeAnswer(dayBoard).rows`, `dateLine`, `dayLabel`,
-  `connections`, `CONNECTIONS_NOTE`.
+  `connections`, `connectionsNote`.
 - **Rows read as the main screen's:** on the main screen's own pair,
   `timetableUiState(…, main)` takes that screen's plan (a pace from here
   included) and its `here`, so a boat location calls `leave now · might
   make it` or `can't walk there in time` says so in the timetable too, and
   is no tap target there either. This matches Apple, whose
   timetable lists the main screen's own `ClockState`, and the web board,
-  whose timetable takes the answer's own rows. Before 2026-12-09 Android's
-  timetable said `past leave time` beside the main screen's `might make
-  it`. Any other pair uses the typed plan without location.
+  whose timetable takes the answer's own rows. Any other pair uses the typed
+  plan without location.
 - **Code:** `app/ui/TimetableScreen.kt`, `TimetableModel.kt`;
   `app/data/RegionPack.kt` (the rules, from the region pack).
 - **Tests:** `TimetableReviewTest`, `ConnectionsTest`,
@@ -533,7 +536,7 @@ Roborazzi goldens: `android/app/src/test/screenshots/` and
   `alternativeLabel`, `liveContent`.
 - **Zone note:** the sheet shows the answer's zone note only, through
   `sheetZoneNote` (`app/ui/ScreenActions.kt`, called from
-  `app/MainActivity.kt`); Apple's sheet does the same in `ReminderSheet.swift`.
+  `app/ui/ReminderSheetHost.kt`); Apple's sheet does the same in `ReminderSheet.swift`.
 - **Travel stepper label:** iPhone's words on both platforms, and neither
   names the way: WhenBoat `Travel to the terminal` (`Trayecto a la
   terminal`, `前往碼頭`), Woodstock `Time to {dock}` with the From row's
@@ -566,10 +569,10 @@ Roborazzi goldens: `android/app/src/test/screenshots/` and
   `HereState.nearYou` → :core `nearYou`, at most 4, quickest way there first;
   `TripWorld.nearTerminals` maps them to terminals).
 - **Code:** `app/ui/SettingsScreen.kt`, `SettingsSections.kt`,
-  `LocationSettings.kt`, `TripSettings.kt`, `TripMemoryScreen.kt` (the
+  `SettingsEditor.kt`, `TripSettings.kt`, `TripMemoryScreen.kt` (the
   page `Trips WhenBoat remembers` opens), `TripSetup.kt`; storage
-  `app/settings/` (schema 10, `AppSettings.fresh()` has `tripModel = true`).
-  `CommuteEditor.kt` / `CommutePlan.kt` remain from the commute era.
+  `app/settings/` (schema 10; `tripModel` is true in every stored file, new
+  or migrated).
 - **Engine:** `operatorRanges` (About); the pace and trip-memory words
   from `core/PaceText.kt` and `TripMemory.kt`.
 - **Tests:** `SettingsMigrationTest`, `LicensesTest`, `RouteCountsOffTest`,
@@ -594,8 +597,8 @@ Roborazzi goldens: `android/app/src/test/screenshots/` and
 - **Tests:** `ScreenshotTest` goldens `widget_*`, `WidgetHeadlineColourTest`,
   `WidgetNumberClipTest`, `WidgetRouteGapTest`, `GlanceSurfacesTest`.
 - **App-side strings (not engine; keep in sync with Apple by hand):**
-  `Pick your terminal`, `Tap to choose where you catch the boat`, `Set up your
-  commute`, `No timetable yet`, `Open the app to download it`, the
+  `Pick your terminal`, `Tap to choose where you catch the boat`,
+  `No timetable yet`, `Open the app to download it`, the
   ` to {destination}` join, `Demo timetable`.
 - **WS:** `woodstockWidgetUiState` in `WoodstockWidget.kt` (`Towards
   Oakland`, dock labels, always dark). Goldens in `testWoodstock`.
@@ -606,7 +609,9 @@ Roborazzi goldens: `android/app/src/test/screenshots/` and
   active only while an alert is armed for that sailing; tap opens the
   reminder sheet. While the [too-far flag](domain/travel-time.md#the-too-far-flag) is fresh the label is `Departs at 5:20`, with no leave time. The subtitle stays `5:20 ferry` there, and is the engine's detail in any other state.
 - **Code:** `app/tile/LeaveTileService.kt`, `tileUiState` in
-  `app/ui/WidgetUiState.kt` (may use `remindTarget`).
+  `app/ui/WidgetUiState.kt`; while the main screen leaves by an estimate from
+  here, the tap opens the sheet for `remindTarget`'s sailing
+  (`HereController.remindChoice`).
 - **Tests:** `GlanceSurfacesTest`.
 
 ### App shortcuts (WhenBoat only)
@@ -631,8 +636,7 @@ Roborazzi goldens: `android/app/src/test/screenshots/` and
 - **Code:** `app/reminders/LiveUpdate.kt`, `LiveNotification.kt`
   (`LiveNotification.parts`), `LiveSession.kt`.
 - **Starts:** when an alert is set, or 3 hours before leave-by, for the
-  soonest alert; or Show on Lock Screen. This differs from iOS (8 hours);
-  aligning them is an open owner decision.
+  soonest alert; or Show on Lock Screen. This differs from iOS (8 hours).
 - **Tests:** `LiveNotificationTest`, `LiveNotificationScreenshotTest`
   (`live_*`), `GlanceSurfacesTest`; WS `WoodstockLiveTest`.
 - **WS:** built but off (`WOODSTOCK_COUNTDOWN = false`); the WS manifest
@@ -665,8 +669,9 @@ Roborazzi goldens: `android/app/src/test/screenshots/` and
   retired `heads_up` is deleted. Horn
   `res/raw/whenboat_horn.wav` (generated by `make assets`).
 - **Tests:** `ReminderManagerTest`, `ReminderRekeyTest`, `AppGraphTest`.
-- **Retired:** the commute heads-up (`app/reminders/HeadsUp.kt`) runs only
-  for `headsUp && !tripModel`; new installs are `tripModel = true`.
+- **Retired:** the commute heads-up. Nothing schedules one;
+  `app/reminders/HeadsUp.kt` cancels an alarm or a notification an earlier
+  build left.
 
 ### After an On my way trip (WhenBoat only)
 
@@ -835,8 +840,8 @@ and `BoatCard.swift` on Apple.
   the FROM picker's `Closest to me`, `Near you` (`HereSession.nearYou` →
   `nearYou`, at most 4, names only) and `All terminals` (every terminal),
   the directions link (`#directions`, ending the journey line or after
-  FROM's name, `drawDirections`; Settings → Your timing → `Directions open
-  in`; docs/design/directions.md),
+  FROM's name, `drawDirections` in `client/journey-ui.ts`; Settings →
+  Your timing → `Directions open in`; docs/design/directions.md),
   the full timetable (`#timetable`, with its own advisory
   and connections note; beside the answer it scrolls in place and follows
   the next boat until the rider scrolls, `client/tt-scroll.ts`), share,
@@ -853,18 +858,18 @@ and `BoatCard.swift` on Apple.
 - **Code:** `web/src/pages/index.astro`; components
   `web/src/components/{SettingsDialog,ReminderSheet,NoticesSheet,Mark}.astro`;
   `client/main.ts` (orchestration, one scheduler at `nextTextChange`),
+  `client/rows-ui.ts` (the table's and the timetable's rows),
+  `client/journey-ui.ts` (the journey line and the directions link),
+  `client/notices-ui.ts` (the advisory banner and the notices sheet),
   `client/model.ts`, `sync.ts`, `cache.ts`, `snapshot.ts` (bundled
   fallback), `prefs.ts`, `trips.ts`, `route.ts` (share links: `from`/`to`
   only), `advisories.ts`, `location.ts`, `here.ts`, `here-session.ts`,
   `travel-table.ts`, `driver-defaults.ts`, `track-foot.ts`,
   `track-motion.ts`, `moves.ts`, `tt-scroll.ts`, `settings-ui.ts`, `directions-ui.ts`. Styles `web/src/styles/tokens.css`, `moves.css`.
 - **Tests:** Vitest `web/test/*.test.ts` (engine against every fixture
-  family it uses); Playwright `web/e2e/*.spec.ts` (a11y, advisory, alert,
-  board, commute, connections, data, directions, journey, language, layout, location,
-  mode-row, moves, operators, privacy, row-tap (also in the `webkit` project, a
-  phone-sized mobile WebKit), screenshots, settings, sync, terminals,
-  timetable-scroll, track). Screenshots
-  `docs/screenshots/web/`.
+  family it uses); Playwright `web/e2e/*.spec.ts`, one file per concern
+  (`row-tap` also runs in the `webkit` project, a phone-sized mobile WebKit).
+  Screenshots `docs/screenshots/web/`.
 - **Language:** `client/i18n.ts` picks it (the browser's languages, or
   Settings → Display → Language kept in `localStorage` `wb:lang`), applies
   the `data-i18n` keys, the title and `<html lang>` without a reload, and
