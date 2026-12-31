@@ -1166,8 +1166,8 @@ names only, refreshed by `TerminalIndex.update` on activation when the
 catalog's terminals change, never in demo mode, with
 `updateAppShortcutParameters()` for the phrase's values), `SailingEntity`
 (the next catchable sailings; ids are the board's sailing ids, read back
-with `SailingAddress`; title and subtitle from `Voice.sailingEntity`; never
-indexed). `AppShortcutsTests` checks the sources: providers, limits, the app
+with `SailingAddress`; title and subtitle from `Voice.sailingEntity`, with no
+`leave by` while the trip's answer has no leave time; never indexed). `AppShortcutsTests` checks the sources: providers, limits, the app
 name in every phrase, terminals the only indexed type, no hand-built words.
 
 App Shortcuts (5 of 10): "When should I leave for my ferry in WhenBoat?",

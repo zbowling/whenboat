@@ -140,7 +140,7 @@ struct AppShortcutsTests {
             #expect(support.contains(word), "\(word)")
         }
         let shared = Source.code(try Source.read("Shared/App/SharedIntents.swift"))
-        #expect(shared.contains("Voice.sailingEntity("))
+        #expect(shared.contains("Voice.sailingEntity(sailing, board: board, plan: plan,"))
     }
 
     /// The Mac's control never arms an alert from the widget extension: the

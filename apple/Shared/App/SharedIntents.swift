@@ -92,16 +92,14 @@ struct SailingEntity: AppEntity {
     let id: String
     /// `5:20 PM ferry`.
     let title: String
-    /// `today · San Francisco → Alameda Seaplane · leave by 5:00 PM`.
+    /// `today · San Francisco → Alameda Seaplane · leave by 5:00 PM`, or the day and the route when there is no leave time.
     let subtitle: String
 
     var displayRepresentation: DisplayRepresentation { DisplayRepresentation(title: "\(title)", subtitle: "\(subtitle)") }
 
-    init(_ e: Evaluated, board: DepartureBoard, now: Date, style: ClockStyle) {
-        id = e.sailing.id
-        (title, subtitle) = Voice.sailingEntity(
-            departure: e.scheduled, leaveBy: e.leaveBy, now: now, timeZone: board.timeZone, from: board.from, to: board.to, style: style,
-            lang: EngineLanguage.current)
+    init(_ sailing: Sailing, board: DepartureBoard, plan: Plan, now: Date, style: ClockStyle) {
+        id = sailing.id
+        (title, subtitle) = Voice.sailingEntity(sailing, board: board, plan: plan, now: now, style: style, lang: EngineLanguage.current)
     }
 
     @MainActor
@@ -113,7 +111,7 @@ struct SailingEntity: AppEntity {
             let s = board.sailings.first(where: { $0.id == id })
         else { return nil }
         let plan = ctx.plan(from: address.from, to: address.to, settings: settings)
-        return Self(Engine.evaluate(s, now: ctx.now, plan: plan), board: board, now: ctx.now, style: settings.clockStyle)
+        return Self(s, board: board, plan: plan, now: ctx.now, style: settings.clockStyle)
     }
 
     /// The next catchable sailings on the route the app shows.
@@ -123,7 +121,7 @@ struct SailingEntity: AppEntity {
         let settings = ctx.settingsStore.load()
         guard let s = ctx.state(settings: settings) else { return [] }
         return Engine.catchable(s.board, now: ctx.now, plan: s.plan).prefix(limit).map {
-            Self($0, board: s.board, now: ctx.now, style: s.style)
+            Self($0.sailing, board: s.board, plan: s.plan, now: ctx.now, style: s.style)
         }
     }
 }
