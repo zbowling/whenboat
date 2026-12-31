@@ -76,13 +76,7 @@ struct Footnote: View {
 
     /// With minutes between a saved place and the ferry, the credit for the map they come from.
     nonisolated static func content(_ state: ClockState, ends: MainEnds?) -> Content {
-        var c = content(state)
-        let credit = TravelConstants.attributionText
-        guard ends?.usesTable == true, !c.text.contains(credit) else { return c }
-        c.text += " · " + credit
-        c.spoken += L10n.tr(state.lang, "punct.sentenceJoin") + credit
-        c.links[credit] = URL(string: TravelConstants.attributionUrl)
-        return c
+        content(ends?.usesTable == true ? state.creditingTheMap() : state)
     }
 
     /// `Data provided by 511.org` with its link, for a screen that shows delays

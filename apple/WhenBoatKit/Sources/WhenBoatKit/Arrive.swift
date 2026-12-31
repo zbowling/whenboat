@@ -91,6 +91,8 @@ public enum ArriveConstants {
     public static let pickupMinutes = 5
     /// How exactly a pin places a door.
     public static let pinAccuracyMeters = 10.0
+    /// A walk to or from a place comes before a drive up to this long.
+    public static let walkFirstMinutes = 25
 }
 
 private struct Candidate {
@@ -307,6 +309,38 @@ public extension Engine {
         if at > now { return at }
         if let again = WBTime.repeated(date: today, hour: hour, minute: minute, zone: zone), again > now { return again }
         return WBTime.instant(date: WBTime.addDays(today, 1), hour: hour, minute: minute, zone: zone)
+    }
+
+    /// The next time the terminal's clock reads what it does at `at`: a time picked with no date.
+    static func nextReading(of at: Date, now: Date, zone: String) -> Date {
+        let clock = WBTime.parts(at, zone)
+        return nextTimeOfDay(hour: clock.hour, minute: clock.minute, now: now, zone: zone)
+    }
+
+    /// The time set after a tap on − or +: `minutes` along the clock's own
+    /// reading, at the next time it reads that. A reading a clock change skips
+    /// is stepped over. Nil when that isn't earlier for −, or later for +.
+    /// Flow: docs/flows/arrive-by.md#set-the-time
+    static func stepTime(_ at: Date, minutes: Int, now: Date, zone: String) -> Date? {
+        let clock = WBTime.parts(at, zone), day = 24 * 60
+        // Two hours of steps is more than any clock change.
+        for i in 1...8 {
+            let wall = (((clock.hour * 60 + clock.minute + minutes * i) % day) + day) % day
+            let to = nextTimeOfDay(hour: wall / 60, minute: wall % 60, now: now, zone: zone)
+            let read = WBTime.parts(to, zone)
+            if read.hour * 60 + read.minute == wall { return (minutes < 0 ? to < at : to > at) ? to : nil }
+        }
+        return nil
+    }
+
+    /// The way a place starts on, from the minutes each way takes: a walk of up
+    /// to 25 minutes, else a drive, else a longer walk, else a bike ride. Nil
+    /// when no way has a time.
+    static func likelyWay(walk: Int?, bike: Int?, drive: Int?) -> AccessMode? {
+        if let walk, walk <= ArriveConstants.walkFirstMinutes { return .walk }
+        if drive != nil { return .drive }
+        if walk != nil { return .walk }
+        return bike == nil ? nil : .bike
     }
 
     /// The answer about the boat that gets the rider there by `arriveBy.at`,

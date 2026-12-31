@@ -25,8 +25,7 @@ struct LeavingFromSheet: View {
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button(tr("ends.done")) { dismiss() } } }
             .navigationDestination(isPresented: $pinning) {
                 if let terminal = model.state?.from {
-                    PinScreen(leg: .to, terminal: terminal, way: way == .other ? nil : way) { place, mode in
-                        model.save(place)
+                    PinScreen(leg: .to, terminal: terminal, way: way == .other ? nil : way, inUse: inUse) { place, mode in
                         picked = mode
                         choose(place, by: mode)
                         pinning = false
@@ -119,7 +118,7 @@ struct LeavingFromSheet: View {
                 .accessibilityIdentifier("ends-here")
             }
             ForEach(model.ends.places) { place in
-                PlaceRow(place: place, detail: time(place), selected: placeId == place.id) {
+                PlaceRow(place: place, detail: time(place), selected: inUse?.id == place.id) {
                     guard let id = model.state?.from.id else { return }
                     // Asked for or in use, their own minutes stay on top; another way follows the place.
                     if way == .other { picked = way }
@@ -139,7 +138,7 @@ struct LeavingFromSheet: View {
         return model.state.map { model.placeTime(place, by: way, $0.from.id, .to) } ?? ""
     }
 
-    private var placeId: String? { if case .place(let p, _, _) = from { p.id } else { nil } }
+    private var inUse: SavedPlace? { if case .place(let p, _, _) = from { p } else { nil } }
 
     private func choose(_ place: SavedPlace, by way: GettingThere) {
         guard let from = model.state?.from.id else { return }
@@ -211,9 +210,10 @@ struct ArriveBySheet: View {
             }
             .navigationDestination(isPresented: $pinning) {
                 if let terminal = model.state?.to {
-                    PinScreen(leg: .after, terminal: terminal, way: way == .other ? nil : way) { place, mode in
-                        model.save(place)
+                    PinScreen(leg: .after, terminal: terminal, way: way == .other ? nil : way, inUse: inUse) { place, mode in
                         picked = mode
+                        // Minutes picked in this draft were for where the place was.
+                        choice = .terminal
                         choose(place, by: mode)
                         pinning = false
                     }
@@ -230,7 +230,7 @@ struct ArriveBySheet: View {
 
     private func start() {
         guard at == nil, let ends = model.panelPick.ends else { return }
-        choice = model.ends.goingTo(ends.state.to.id, usual: model.learnedMinutes(ends.state.to.id))
+        choice = model.goingTo(ends.state.to.id)
         started = ends.time == nil
         at = ends.time?.at ?? ends.base.firstTime(afterMinutes: ends.to.minutes ?? 0, now: model.now)
     }
@@ -353,6 +353,7 @@ struct ArriveBySheet: View {
     }
 
     private var chosen: PlaceChoice? { if case .place(let c) = choice { c } else { nil } }
+    private var inUse: SavedPlace? { chosen.flatMap { model.ends.place($0.place) } }
 
     private func choose(_ place: SavedPlace, by way: GettingThere) {
         guard let to = model.state?.to.id else { return }
@@ -368,15 +369,15 @@ struct ArriveBySheet: View {
         let zone = base.board.timeZone
         return Section {
             HStack(spacing: 8) {
-                step("minus", "ends.earlier") { setTime(TripEnds.step(at, minutes: -15, now: model.now, zone: zone)) }
+                step("minus", "ends.earlier", Engine.stepTime(at, minutes: -15, now: model.now, zone: zone))
                 Spacer(minLength: 0)
                 DatePicker(tr("ends.thereBy"), selection: clock(at, zone), displayedComponents: .hourAndMinute)
                     .labelsHidden()
                     .environment(\.timeZone, TimeZone(identifier: zone) ?? .current)
-                    .environment(\.locale, pickerLocale)
+                    .environment(\.locale, model.pickerLocale)
                     .accessibilityIdentifier("ends-time")
                 Spacer(minLength: 0)
-                step("plus", "ends.later") { setTime(TripEnds.step(at, minutes: 15, now: model.now, zone: zone)) }
+                step("plus", "ends.later", Engine.stepTime(at, minutes: 15, now: model.now, zone: zone))
             }
             Text(Engine.arriveByLabel(at, now: model.now, zone: zone, style: base.style, lang: model.lang, always: true).text)
                 .font(.wbZone).foregroundStyle(WB.ink2)
@@ -388,26 +389,23 @@ struct ArriveBySheet: View {
         .listRowBackground(WB.panel)
     }
 
-    /// The app's clock setting, not the device's.
-    private var pickerLocale: Locale {
-        var parts = Locale.Components(locale: .current)
-        parts.hourCycle = model.settings.clockStyle == .h24 ? .zeroToTwentyThree : .oneToTwelve
-        return Locale(components: parts)
-    }
-
     /// A picked clock time is the next time the terminal's clock reads it.
     private func clock(_ at: Date, _ zone: String) -> Binding<Date> {
-        Binding(get: { at }, set: { setTime(TripEnds.step($0, minutes: 0, now: model.now, zone: zone)) })
+        Binding(get: { at }, set: { setTime(Engine.nextReading(of: $0, now: model.now, zone: zone)) })
     }
 
-    private func step(_ symbol: String, _ key: String, _ action: @escaping () -> Void) -> some View {
-        Button(action: action) {
+    /// Off when there is no earlier or later time to step to.
+    private func step(_ symbol: String, _ key: String, _ to: Date?) -> some View {
+        Button {
+            if let to { setTime(to) }
+        } label: {
             Image(systemName: symbol).font(.wbLink).foregroundStyle(WB.accent)
                 .frame(width: WB.Metric.tapTarget, height: WB.Metric.tapTarget)
                 .background(Circle().fill(WB.bg))
                 .contentShape(Circle())
         }
         .buttonStyle(.plain)
+        .disabled(to == nil)
         .accessibilityLabel(tr(key))
         .accessibilityIdentifier(key)
     }

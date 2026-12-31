@@ -239,6 +239,40 @@ final class EndsTests: XCTestCase {
         XCTAssertTrue(element(app, "Soonest is about").waitForNonExistence(timeout: 5))
     }
 
+    /// − is off at 5:00 PM, 12 minutes from now: 4:45 PM comes again only tomorrow.
+    func testTheTimeNeverStepsPastNow() {
+        let app = launch(Self.locationOff)
+        tap(app, app.buttons["set-arrive-by"])
+        let earlier = app.buttons["ends.earlier"], day = app.staticTexts["ends-day"]
+        XCTAssertTrue(earlier.waitForExistence(timeout: 10))
+        for _ in 0..<4 { earlier.tap() }
+        XCTAssertEqual(day.label, "Arrive by 5:00 PM today")
+        XCTAssertFalse(earlier.isEnabled)
+        XCTAssertTrue(app.buttons["ends.later"].isEnabled)
+        app.buttons["ends.later"].tap()
+        XCTAssertEqual(day.label, "Arrive by 5:15 PM today")
+        XCTAssertTrue(earlier.isEnabled)
+    }
+
+    /// A second pin called Home moves Home.
+    func testAPinWithASavedPlacesNameMovesIt() {
+        let app = launch()
+        app.buttons["leaving-from"].tap()
+        tap(app, app.buttons["ends-drop-pin"])
+        XCTAssertTrue(app.staticTexts["pin-minutes"].waitForExistence(timeout: 10))
+        app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.35, dy: 0.42)).tap()
+        let name = app.textFields["pin-name"]
+        name.tap()
+        name.typeText("Home\n")
+        tap(app, app.buttons["use-pin"])
+        let home = app.buttons.matching(identifier: "place-Home")
+        XCTAssertTrue(home.firstMatch.waitForExistence(timeout: 5))
+        XCTAssertEqual(home.count, 1)
+        XCTAssertTrue(home.firstMatch.isSelected)
+        app.buttons["Done"].tap()
+        expect(app, "Leave Home")
+    }
+
     /// The pin: a tap moves it, a name, and it is the place they leave from.
     func testDropAPin() {
         let app = launch()
