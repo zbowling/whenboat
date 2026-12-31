@@ -145,8 +145,6 @@ describe("which sources a deployment sees (enabledIn)", () => {
     // sfbayOff lists only the first two sources, so this is independent of later operators.
     // Parking is switched the same way (parking.test.ts).
     const without: RegionConfig = { ...sfbay, sources: [sb] };
-    // Nor does production serve passenger counts (busy.test.ts).
-    delete without.busy;
     expect(regionFor(sfbayOff, "production")).toEqual(without);
     // A region with nothing to switch off comes back as the same object.
     expect(regionFor(without, "production")).toBe(without);
