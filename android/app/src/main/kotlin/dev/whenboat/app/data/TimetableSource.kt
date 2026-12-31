@@ -1,3 +1,5 @@
+// What a timetable has to do for the app, and how a sync can end. The live service and the demo
+// each have one. Rules: docs/flows/timetable-data.md.
 package dev.whenboat.app.data
 
 import kotlinx.coroutines.flow.MutableStateFlow

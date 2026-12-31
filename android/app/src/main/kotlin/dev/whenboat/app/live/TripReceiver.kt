@@ -2,7 +2,7 @@
 // `Stop` and the rider swiping the notification away end it; its alarm makes
 // it look again (band expiry, staleAt, nextChangeAt and P). The check after the
 // trip (TripChecks) is shown and answered here too. None of them ever starts a
-// trip or location.
+// trip or location. Rules: docs/domain/live-activity.md.
 package dev.whenboat.app.live
 
 import android.content.BroadcastReceiver

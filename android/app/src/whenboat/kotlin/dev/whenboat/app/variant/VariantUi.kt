@@ -2,6 +2,7 @@
 // (MainActivity, the widget) asks "which screen, which words", WhenBoat
 // answers with its own.
 // src/woodstock has the same functions for Woodstock by WhenBoat.
+// Rules: docs/design/woodstock.md.
 package dev.whenboat.app.variant
 
 import androidx.compose.runtime.Composable

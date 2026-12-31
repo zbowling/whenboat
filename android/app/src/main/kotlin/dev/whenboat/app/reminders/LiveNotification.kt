@@ -1,5 +1,5 @@
-// The engine's live content as an Android notification (docs/domain/
-// live-activity.md, "Android: Live Update", the notification-part table).
+// The engine's live content as an Android notification
+// (docs/domain/live-activity.md, "Android: Live Update", the notification-part table).
 // Every word is :core liveContent's; the system draws only the chronometer's
 // digits and the ProgressStyle bar. Shared by the countdown (LiveUpdate) and
 // the trip (live/LiveTrips.kt), so both read the same mapping.

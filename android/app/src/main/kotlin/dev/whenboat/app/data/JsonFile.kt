@@ -1,6 +1,7 @@
 // How the small files of rider choices are read and written: whole, on the IO
 // dispatcher, under their store's own lock. TimetableCache and ContentStore
 // have their own writes, which report a failure.
+// Rules: docs/platforms/android.md.
 package dev.whenboat.app.data
 
 import kotlinx.serialization.SerializationException

@@ -10,6 +10,8 @@ import kotlin.math.roundToInt
 /**
  * What the walls and roofs of a model are, for the shader that draws the buildings' fronts
  * (web/brand/bay/materials/front.glsl): four numbers a vertex in each list. `BayWalls` on Apple is the same.
+ *
+ * Rules: docs/domain/content-packs.md.
  */
 internal class BayWalls(
     /**

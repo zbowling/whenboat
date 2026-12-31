@@ -1,6 +1,7 @@
-// "Remind me to leave": boarding terminal, destination, sailing, access,
-// margin and the resulting alert time. Shows the engine's confirmation only
+// The "Remind me to leave" sheet, with its boarding terminal, destination, sailing,
+// access, margin and the resulting alert time. Shows the engine's confirmation only
 // after the OS accepted the alarm; otherwise the real state, with a fix.
+// Rules: docs/design/components.md.
 package dev.whenboat.app.ui
 
 import android.content.Intent

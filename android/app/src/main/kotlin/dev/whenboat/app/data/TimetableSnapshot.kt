@@ -1,3 +1,5 @@
+// The saved timetable in memory (manifest, terminals, day files, realtime), which every board is
+// built from. Rules: docs/flows/timetable-data.md.
 package dev.whenboat.app.data
 
 import dev.whenboat.core.engine.BuildInput

@@ -12,7 +12,11 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.flowOf
 
-/** Whether the phone has a connection: as it is, then at each change. It asks nothing of the network. */
+/**
+ * Whether the phone has a connection: as it is, then at each change. It asks nothing of the network.
+ *
+ * Rules: docs/flows/timetable-data.md.
+ */
 internal fun Context.online(): Flow<Boolean> {
     val manager = getSystemService(ConnectivityManager::class.java) ?: return flowOf(true)
     return callbackFlow {

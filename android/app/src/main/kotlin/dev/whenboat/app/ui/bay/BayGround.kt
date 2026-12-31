@@ -11,6 +11,8 @@ import kotlin.math.min
  * The height of the 3D Bay's ground, under what is built on it: the rules of
  * web/src/lib/client/bay-shade.ts, which `BayGround` on Apple also has. The
  * lowest vertex in each square of the [land] stands for its ground.
+ *
+ * Rules: docs/design/studies/bay/README.md.
  */
 internal class BayGround(
     land: List<BayMesh>,

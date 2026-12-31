@@ -2,7 +2,7 @@
 // SDK's SpatialScene around the app, and the full timetable as its own
 // window beside the main panel where Horizon OS can place one (v207 and
 // later). Elsewhere the SDK falls back and the app keeps one window.
-// src/phone has the phone side.
+// src/phone has the phone side. Rules: docs/design/horizon-os.md.
 package dev.whenboat.app.panel
 
 import androidx.compose.foundation.layout.Box

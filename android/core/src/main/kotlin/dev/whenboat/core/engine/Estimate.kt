@@ -1,5 +1,6 @@
 // Optional manual access-time helpers. Never uses coordinates or straight-line
 // distance; pinned by service/fixtures/estimates/cases.json.
+// Rules: docs/domain/leave-time.md.
 package dev.whenboat.core.engine
 
 import kotlin.math.ceil

@@ -1,4 +1,5 @@
 // The one-time note after the move from commutes: what was kept and what wasn't.
+// Rules: docs/domain/commute-model.md.
 package dev.whenboat.app.ui
 
 import androidx.annotation.StringRes

@@ -3,6 +3,8 @@ package dev.whenboat.app.ui.bay
 /**
  * When to draw a frame of the 3D Bay that the GPU isn't ready for: after half a second of
  * refused frames, and once in each half second after that. The same as `BayPatience` on Apple.
+ *
+ * Rules: docs/design/studies/bay/README.md.
  */
 internal class BayPatience {
     /** When frames began to be refused, or one was last drawn anyway. */

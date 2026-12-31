@@ -1,5 +1,6 @@
 // Seams between reminder logic and Android, so the logic runs in JVM tests
 // with fakes and on devices with AlarmManager / NotificationManager.
+// Rules: docs/flows/reminder.md.
 package dev.whenboat.app.reminders
 
 import dev.whenboat.core.engine.ReminderSound

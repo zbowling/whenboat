@@ -308,7 +308,7 @@
     <string name="language">Language</string>
     <string name="language_automatic">Automatic</string>
 
-    <!-- Words the pure models need (ui/ChromeWords.kt keeps an English copy; ChromeWordsTest compares). -->
+    <!-- Words the pure models need (ui/ChromeWords.kt keeps an English copy; LocalizationTest compares). -->
     <string name="widget_pick_terminal">Pick your terminal</string>
     <string name="widget_pick_terminal_detail">Tap to choose where you catch the boat</string>
     <string name="widget_no_data_detail">Open the app to download it</string>

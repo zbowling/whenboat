@@ -1,6 +1,6 @@
 // Starts Firebase for the two things that use it, route alerts and crash
 // reports. It never starts by itself: its startup provider is removed in the
-// manifest. No Analytics.
+// manifest. No Analytics. Rules: docs/domain/route-alerts.md.
 package dev.whenboat.app.push
 
 import android.content.Context

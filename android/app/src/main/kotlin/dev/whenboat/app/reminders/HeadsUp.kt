@@ -1,6 +1,7 @@
 // The retired commute heads-up: nothing schedules or posts one. An earlier
 // build may have left its alarm set when the app updates. One still showing
 // goes with its channel (Channels.removeRetired).
+// Rules: docs/platforms/android.md.
 package dev.whenboat.app.reminders
 
 import android.app.AlarmManager

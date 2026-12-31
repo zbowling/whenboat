@@ -1,5 +1,7 @@
-// The only network code in the app. Apps hit the service to update data;
-// every answer is computed on the device. Plain HttpURLConnection, no SDKs.
+// Every request the app itself makes to the service. Answers are computed on
+// the device. Plain HttpURLConnection, no SDKs. The 2D Live boats map's library
+// loads its own tiles and glyphs (ui/BayMap.kt).
+// Rules: docs/api.md.
 package dev.whenboat.app.data
 
 import android.util.Log

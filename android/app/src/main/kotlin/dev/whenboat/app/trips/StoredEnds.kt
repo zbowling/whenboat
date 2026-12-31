@@ -1,6 +1,6 @@
 // TripEnds as the device file has it. Each part is read on its own: a file
 // from before this existed, or a damaged part, reads as nothing set, and the
-// trip memory beside it is kept.
+// trip memory beside it is kept. Rules: docs/design/arrive-by.md.
 package dev.whenboat.app.trips
 
 import dev.whenboat.app.data.StoreJson

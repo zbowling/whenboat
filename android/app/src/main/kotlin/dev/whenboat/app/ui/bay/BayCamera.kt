@@ -1,3 +1,6 @@
+// The 3D Bay's camera, and how a pan, a pinch, a twist or a tilt moves it.
+// Rules: docs/design/studies/bay/README.md.
+
 @file:Suppress("MagicNumber") // The table's size, projection and limits, shared with BayCamera.swift.
 
 package dev.whenboat.app.ui.bay

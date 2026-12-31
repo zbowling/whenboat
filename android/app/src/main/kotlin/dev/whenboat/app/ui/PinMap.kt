@@ -1,6 +1,7 @@
 // The pin screen's map: the Live boats 2D map (BayMap.kt) with the terminal's
 // marker and one pin. The pin is drawn over the map, where the map's own
 // projection puts it, so it is a real target that a finger can drag.
+// Rules: docs/design/arrive-by.md.
 package dev.whenboat.app.ui
 
 import android.graphics.PointF

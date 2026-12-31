@@ -1,3 +1,5 @@
+// What a debug demo starts with, from its clock and cancelled trips to where its rider stands.
+// Rules: docs/platforms/android.md.
 package dev.whenboat.app.data
 
 import java.time.Instant

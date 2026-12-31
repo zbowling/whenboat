@@ -1,3 +1,5 @@
+// Which model and portrait a boat gets by its name. A name it doesn't know gets the generic ferry.
+// Rules: docs/design/miniatures.md.
 package dev.whenboat.app.ui
 
 import androidx.annotation.DrawableRes

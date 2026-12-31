@@ -1,3 +1,5 @@
+// What the 3D Bay asks of the code that draws it, and what one frame holds.
+// Rules: docs/design/studies/bay/README.md.
 package dev.whenboat.app.ui.bay
 
 import android.graphics.Bitmap

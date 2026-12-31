@@ -1,5 +1,6 @@
 // The open reminder sheet, worked out again whenever the board, the plan, the
 // alerts or a trip change under it (ReminderSheetController holds its state).
+// Rules: docs/flows/reminder.md.
 package dev.whenboat.app.ui
 
 import androidx.compose.runtime.Composable

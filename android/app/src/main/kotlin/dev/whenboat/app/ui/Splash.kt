@@ -2,6 +2,7 @@
 // quiet, very short, at most once a second, and silent whenever the phone or
 // the rider asked for quiet. The sound is web/brand/splash (original,
 // synthesized; `make assets` copies it to res/raw/whenboat_splash.wav).
+// Rules: docs/design/motion-accessibility.md.
 package dev.whenboat.app.ui
 
 import android.app.NotificationManager

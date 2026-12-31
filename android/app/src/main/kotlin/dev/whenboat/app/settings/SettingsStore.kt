@@ -1,3 +1,4 @@
+// Reads, changes and resets the rider's saved settings. Rules: docs/platforms/android.md.
 package dev.whenboat.app.settings
 
 import androidx.datastore.core.DataStore

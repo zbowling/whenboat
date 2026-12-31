@@ -8,7 +8,12 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 
-/** Settings edits. Every change re-runs the reminders and widgets via the graph. */
+/**
+ * Saves each change the rider makes in Settings. Every change re-runs the
+ * reminders and widgets via the graph.
+ *
+ * Rules: docs/platforms/android.md.
+ */
 class SettingsEditor(
     private val graph: AppGraph,
     private val profile: StateFlow<Profile>,

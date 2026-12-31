@@ -1,3 +1,5 @@
+// Which side of which float each boat at a dock lies along on the 3D Bay.
+// Rules: docs/design/studies/bay/README.md.
 package dev.whenboat.app.ui.bay
 
 import dev.whenboat.app.data.Vessel

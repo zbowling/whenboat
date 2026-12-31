@@ -1,7 +1,8 @@
-// The Live boats map: MapLibre (no Google Play services) over the API's own
-// basemap, `/v1/basemap/` (a PMTiles extract of the Bay from OpenStreetMap,
+// The 2D Live boats map, drawn by MapLibre (no Google Play services) over the
+// API's own basemap, `/v1/basemap/` (a PMTiles extract of the Bay from OpenStreetMap,
 // its light and dark styles and glyphs). No map provider or key. Terminals
 // and boats are GeoJSON layers; boats are arrows turned to their bearing.
+// Rules: docs/surfaces.md.
 package dev.whenboat.app.ui
 
 import android.content.Context

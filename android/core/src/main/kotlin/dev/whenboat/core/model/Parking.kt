@@ -1,5 +1,5 @@
 // `GET /v1/regions/{region}/parking` (service/contracts/openapi.yaml
-// `Parking`), the fields the text reads.
+// `Parking`), the fields the text reads. Rules: docs/domain/parking.md.
 package dev.whenboat.core.model
 
 import kotlinx.serialization.Serializable

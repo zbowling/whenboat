@@ -1,5 +1,6 @@
 // Settings' card on who makes WhenBoat, with the author's photo. It stands
 // apart from About's small print, in WhenBoat and Woodstock alike.
+// Rules: docs/design/components.md.
 package dev.whenboat.app.ui
 
 import androidx.compose.foundation.Image

@@ -1,3 +1,6 @@
+// The sun, sky, mist and lamps of the 3D map, for the hour or for the light the rider picked.
+// Rules: docs/flows/live-boats.md.
+
 @file:Suppress("MagicNumber") // Astronomy, colors and vector components.
 
 package dev.whenboat.app.ui.bay

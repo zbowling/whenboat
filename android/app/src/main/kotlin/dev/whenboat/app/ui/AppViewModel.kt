@@ -1,3 +1,5 @@
+// What the app's screens show and do, worked out from the timetable, the settings, the trip and the
+// clock. Rules: docs/platforms/android.md.
 package dev.whenboat.app.ui
 
 import android.app.Application

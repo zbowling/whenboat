@@ -1,6 +1,7 @@
 // Line-breaking help for the engine's text. These only swap ordinary spaces
 // for no-break spaces where a wrap would read badly; the words are untouched,
 // so the text still equals the engine's (and TalkBack reads it the same).
+// Rules: docs/localization.md.
 package dev.whenboat.app.ui
 
 /** The engine's periods in every language (`time.am` / `time.pm`): `PM`, `p. m.`, `CH`. */

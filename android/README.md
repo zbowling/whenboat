@@ -1,15 +1,16 @@
 # WhenBoat for Android
 
 One answer for your usual ferry: "Leave here in 12 min". Kotlin, Jetpack Compose,
-minSdk 29, target/compile SDK 36. Architecture and verification notes:
+minSdk 29, targetSdk 36, compileSdk 37. Architecture and verification notes:
 [`docs/platforms/android.md`](../docs/platforms/android.md).
 
-The same codebase builds two apps (product flavor dimension `variant`):
+The same codebase builds three flavors (product flavor dimension `variant`):
 
 | Flavor | App | Application id | Home-screen name |
 |---|---|---|---|
 | `whenboat` (default) | WhenBoat | `com.whenboat.app` | WhenBoat |
 | `woodstock` | Woodstock by WhenBoat, the Oakland–Alameda Water Shuttle companion ([design](../docs/design/woodstock.md)) | `com.whenboat.woodstock` | Woodstock |
+| `quest` | WhenBoat as a panel on Meta Horizon OS ([design](../docs/design/horizon-os.md)) | `com.whenboat.app` | WhenBoat |
 
 ## Requirements
 
@@ -26,16 +27,17 @@ export ANDROID_HOME=~/Library/Android/sdk   # or create local.properties with sd
 ## Build, test, lint
 
 ```bash
-./gradlew :app:assembleDebug                  # both: app/build/outputs/apk/{whenboat,woodstock}/debug/*.apk
+./gradlew :app:assembleDebug                  # all three: app/build/outputs/apk/{whenboat,woodstock,quest}/debug/*.apk
 ./gradlew :core:test                          # golden fixtures from ../service/fixtures
 ./gradlew :app:testWhenboatDebugUnitTest      # WhenBoat: reminders, settings migration, telemetry, sync, models
 ./gradlew :app:verifyRoborazziWhenboatDebug   # WhenBoat's JVM screenshots vs app/src/test/screenshots
 ./gradlew :app:testWoodstockDebugUnitTest     # Woodstock's own tests (app/src/testWoodstock)
 ./gradlew :app:verifyRoborazziWoodstockDebug  # Woodstock's screenshots vs app/src/testWoodstock/screenshots
 ./gradlew :app:recordRoborazziWhenboatDebug   # re-record goldens (…WoodstockDebug for Woodstock's)
-./gradlew spotlessCheck detekt :app:lintWhenboatDebug :app:lintWoodstockDebug
+./gradlew :app:testQuestDebugUnitTest         # Horizon OS's own tests
+./gradlew spotlessCheck detekt :app:lintWhenboatDebug :app:lintWoodstockDebug :app:lintQuestDebug
 ./gradlew spotlessApply                       # fix formatting
-./gradlew :app:testDebugUnitTest              # both flavors' unit tests (also installDebug, record/verify/compareRoborazziDebug)
+./gradlew :app:testDebugUnitTest              # WhenBoat's and Woodstock's unit tests (also installDebug, record/verify/compareRoborazziDebug)
 ```
 
 CI runs the same commands (`.github/workflows/android.yml`).
@@ -58,7 +60,7 @@ adb shell am start -n com.whenboat.woodstock/dev.whenboat.app.MainActivity
 The application ids are `com.whenboat.app` and `com.whenboat.woodstock`
 (`whenboat.applicationId`, `woodstock.applicationId` in `gradle.properties`);
 the Kotlin namespace (and so the component class names) stays
-`dev.whenboat.app` for both.
+`dev.whenboat.app` in every flavor.
 
 ### Data
 
@@ -138,7 +140,7 @@ release build is unsigned. Never commit keys.
 Every text role uses Arimo (Helvetica/Arial metrics), bundled as one variable
 font in `app/src/main/res/font/arimo_variable.ttf` (SIL Open Font License 1.1;
 the licence ships in `app/src/main/assets/licenses/arimo-OFL.txt`, and
-Settings → Open-source licenses shows it with the Apache License 2.0). Source:
+Settings → Open-source licenses shows it with the other licenses). Source:
 `github.com/google/fonts`, `ofl/arimo/Arimo[wght].ttf`, sha256
 `e43898b143ec826ac8cb4034816458a7047fbe0836558de2a1f8c6223ae3e0ca`.
 

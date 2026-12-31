@@ -1,3 +1,6 @@
+// The tabletop Bay on a Quest, a table with a model at each reported boat and a panel of controls.
+// Rules: docs/design/studies/bay/README.md.
+
 @file:Suppress("MagicNumber") // Sizes in metres and dp, light and vector components, and degrees.
 
 package dev.whenboat.app.bay

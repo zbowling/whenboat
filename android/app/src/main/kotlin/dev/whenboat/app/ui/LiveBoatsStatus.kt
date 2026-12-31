@@ -1,6 +1,6 @@
 // The line under the Live boats title: how old the newest report is and when
 // the next one is asked for, counted every second while live. Its dot and text
-// flash when a newer report lands.
+// flash when a newer report lands. Rules: docs/flows/live-boats.md.
 package dev.whenboat.app.ui
 
 import androidx.compose.animation.core.Animatable

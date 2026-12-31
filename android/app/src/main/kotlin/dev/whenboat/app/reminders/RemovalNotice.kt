@@ -1,4 +1,5 @@
 // The boats a removed reminder's notice still offers, and how long the notice waits on the main screen.
+// Rules: docs/flows/reminder.md.
 package dev.whenboat.app.reminders
 
 import dev.whenboat.app.data.TimetableSnapshot

@@ -1,3 +1,5 @@
+// The app's screens, the stack Back walks, and what the open reminder sheet holds.
+// Rules: docs/platforms/android.md.
 package dev.whenboat.app.ui
 
 import android.net.Uri

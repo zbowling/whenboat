@@ -4,6 +4,8 @@ package dev.whenboat.core.engine
  * Layout splits of the engine's own words, read back from the catalog's
  * templates so they hold in every language and never change a word: joining
  * the parts with single spaces gives back the engine's text exactly.
+ *
+ * Rules: docs/design/components.md.
  */
 data class LayoutFigure(
     val number: String,
