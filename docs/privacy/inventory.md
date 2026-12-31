@@ -51,10 +51,12 @@ the board.
 
 Apart from the beta form above (whenboat.com, the visitor's own email
 address, sent only when they press the button), Route alerts above (a push
-token and route ids, only while the rider has it on) and `POST /mcp` above (the
+token and route ids, only while the rider has it on), `POST /mcp` above (the
 tool arguments an assistant chooses to send, which can include minutes and
-an instant), and what a rider chooses to share above (a crash report's random
-ID for the install, a rough distance from the terminal), no request ever contains commute times, access minutes, place labels,
+an instant), the travel time questions above (a point rounded to about 50 m,
+with no ID) and what a rider chooses to share above (a crash report's random
+ID for the install, a rough distance from the terminal), no request ever
+contains commute times, access minutes, place labels,
 addresses, coordinates, or any account or device identifier, and no
 request is made or chosen because of your position, except the travel time
 questions above, the tiles of the 2D Live boats map and of the web's 3D map around your closest dock, or after a tap on `My location` (below),
@@ -145,7 +147,9 @@ request, and process death drops them ([travel-time.md, "In memory
 only"](../domain/travel-time.md#in-memory-only-how-it-is-enforced)). On the
 web board they are never in localStorage, sessionStorage, IndexedDB, the
 Cache API, a cookie, the URL, the history, a log or a request, and closing
-the tab or reloading the page forgets them.
+the tab or reloading the page forgets them. The one exception is `More exact
+times`, while the rider has it on: a point rounded to about 50 m is sent to be
+timed and kept with its answer (the rows above).
 
 **During a trip the rider started with On my way** (WhenBoat on iPhone and
 Android only; [live-activity.md](../domain/live-activity.md#location-during-an-active-trip)),
