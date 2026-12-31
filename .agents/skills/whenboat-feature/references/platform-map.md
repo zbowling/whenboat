@@ -24,7 +24,7 @@ things.
 | Boat progress (the track) | `docs/design/studies/motion/spec-draft.md`, `service/fixtures/track/` | `WhenBoatKit/…/Track.swift`; drawing `WhenBoatUI/Track*.swift` (guard `TrackSourceChecks`) | `core/…/engine/Track.kt`; app `ui/Track*.kt` | `src/lib/engine/track.ts`; `src/lib/client/track-foot.ts`, `track-motion.ts` | — |
 | Labels: a date with nothing to list, an offered sailing, another day's row, arrivals | `service/fixtures/labels/` (`dateLines`, `alternatives`, `rowDays`) | `WhenBoatKit/…/Labels.swift` (`Labels.dateLine`, `.alternative`, `.rowDay`, `.arrival`) | `core/…/engine/Labels.kt` (`dateLine`, `alternativeLabel`, `rowDay`, `arrivalLabel`) | `src/lib/engine/labels.ts` (`dateLine`, `alternativeLabel`, `rowDay`, `arrivalLabel`) | — |
 | Siri, Shortcuts, Spotlight: the route line, spoken answers (`IntentDialog(full:supporting:)`), next ferries heard, the one-terminal rule, reminder confirmation with the route, cancelling an alert, the sailing entity, failure messages, Woodstock's next shuttle | `docs/domain/siri.md`, `service/fixtures/siri/` | `WhenBoatKit/…/Voice.swift` (`Voice.answer`, `.nextFerries`, `.terminalChoice`, `.reminded`, `.cancelChoice`, `.sailingEntity`, `.shuttle`), `Labels.routeLine` | `core/…/engine/Voice.kt` (`Voice.answerDialog`, `.nextFerriesDialog`, …), `Labels.kt` `routeLine` | `src/lib/engine/voice.ts` (`answerDialog`, `nextFerriesDialog`, …), `labels.ts` `routeLine` | — |
-| Connections: which ferry a shuttle row is for (timetable label, heard text, the note) | `docs/domain/connections.md`, `service/fixtures/connections/` | `WhenBoatKit/…/Connections.swift`, `TimetableConnections.swift` (guard `TimetableConnectionTests`) | `core/…/engine/Connections.kt`; app `data/ConnectionRules.kt` | `src/lib/engine/connections.ts`; `CONNECTION_RULES` in `src/lib/config.ts` | rule not in `src/regions/sfbay.ts` or the catalog |
+| Connections: which ferry a shuttle row is for (timetable label, heard text, the note) | `docs/domain/connections.md`, `service/fixtures/connections/` | `WhenBoatKit/…/Connections.swift`, `TimetableConnections.swift` (guard `TimetableConnectionTests`), `RegionPack.swift` (the rule) | `core/…/engine/Connections.kt`; app `data/RegionPack.kt` (the rule) | `src/lib/engine/connections.ts`; `CONNECTION_RULES` in `src/lib/config.ts`, a copy that `test/timetable-connections.test.ts` compares with the fixtures | `content/sfbay.tables.json` (`connections`), read and checked by `src/lib/content/region.ts` |
 | Advisories (banner selection, dismissal) | `docs/domain/advisories.md`, `service/fixtures/advisories/` | `WhenBoatKit/…/Advisories.swift`, `AdvisoryModel.swift`, `AdvisoryStore.swift` | `core/…/engine/Advisory.kt`; app `data/Advisories.kt`, `ui/AdvisoryBanner.kt` | `src/lib/engine/advisory.ts`; `src/lib/client/advisories.ts` | `src/lib/advisories.ts`, `tools/advisory.ts` |
 | Walking / drive estimates | `service/fixtures/estimates/` | `WhenBoatKit/…/Estimates.swift` | `core/…/engine/Estimate.kt` | `src/lib/engine/estimate.ts` | — |
 | Offline board builder | `service/fixtures/boards/` | `WhenBoatKit/…/BoardBuilder.swift` | `core/…/engine/Board.kt` | `src/lib/engine/board.ts` | `src/lib/board.ts` (`/departures`) |
@@ -47,6 +47,29 @@ things.
 | Settings UI | — | `WhenBoat/Views/SettingsView.swift`, `TimingSettingsSection.swift`, `TripSetupView.swift`; Woodstock `Woodstock/Views/WoodstockSettingsView.swift` (reuses `TimingSettingsSection(companion: true)`) | `app/…/ui/SettingsScreen.kt`, `SettingsSections.kt`, `LocationSettings.kt`, `TripSettings.kt` (`TimingSection`), `TripSetup.kt`; Woodstock `app/src/woodstock/kotlin/dev/whenboat/app/woodstock/WoodstockSettingsScreen.kt` (`TimingSection` when `tripModel`, as every stored file is) | `src/components/SettingsDialog.astro`, `src/lib/client/settings-ui.ts` | — |
 | whenboat.com hero clock | `docs/marketing/site.md` | — | — | `web/site/lib/clock.ts` (the web engine's `computeAnswer`, `operatorLine`), `site/components/clock/LeaveClock.tsx` | — |
 | Brand assets (icons, mark, horn, splash) | `web/brand/` | generated into `WhenBoat/Resources/`, `WhenBoatUI/MarkPaths.swift` | generated into `app/src/main/res/` | generated into `public/` | — |
+
+## Concerns with a flow page
+
+Each page has one step per rule, with links to its code on every platform.
+`make flows` keeps those links right, so they aren't copied here.
+
+| Concern | Flow page | Fixtures (`service/fixtures/`) |
+|---|---|---|
+| Where the rider leaves from, a time to be there by, pins | [arrive-by.md](../../../../docs/flows/arrive-by.md) | `arrive/` |
+| The router, `More exact times`, too far and its flag | [time-to-terminal.md](../../../../docs/flows/time-to-terminal.md) | `arrive/` (`exact`, `asks`, `routed`), `pace/`, `flag/` |
+| Suspended boats | [suspensions.md](../../../../docs/flows/suspensions.md) | `suspensions/` |
+| Parking | [parking.md](../../../../docs/flows/parking.md) | `parking/` |
+| How full a boat usually is | [how-full.md](../../../../docs/flows/how-full.md) | `busy/` |
+| Likely boat | [likely-boat.md](../../../../docs/flows/likely-boat.md) | `labels/` (`boats`, `boatFinds`) |
+| Gates | [answer.md](../../../../docs/flows/answer.md#name-the-gate) | `gates/` |
+| Live boats and the 3D Bay | [live-boats.md](../../../../docs/flows/live-boats.md) | `live-map/`, `fleet/`, `labels/` (`boatFacts`) |
+| Sharing a boat | [share-a-boat.md](../../../../docs/flows/share-a-boat.md) | `boat-share/`, `live-map/rows.json` (`shareable`) |
+| Route alerts | [route-alerts.md](../../../../docs/flows/route-alerts.md) | `push/` |
+| The question after an On my way trip | [trip-check.md](../../../../docs/flows/trip-check.md) | `trip-check/` |
+| `Help improve WhenBoat` | [sharing.md](../../../../docs/flows/sharing.md) | `sharing/` |
+| Asking for a store rating | [store-review.md](../../../../docs/flows/store-review.md) | `review/` |
+| Age range | [age.md](../../../../docs/flows/age.md) | `age/` |
+| Region, app and Bay packs | [app-content.md](../../../../docs/flows/app-content.md) | `content/` |
 
 ## Brand assets
 

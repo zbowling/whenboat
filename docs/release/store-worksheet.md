@@ -15,7 +15,7 @@ estimates a bike ride (`walk or drive` in the description, and "No bike
 estimates" below, stop being true) and adds the journey line
 (`You · 0.6 mi away`) on the main screen ([../state.md](../state.md)).
 
-**1.2 and other languages:** the 1.2 listing text (English, Spanish,
+**Other languages:** the listing text (English, Spanish,
 Chinese Traditional and Simplified, Vietnamese and, on Play only,
 Filipino) is in [store-listing/](store-listing/README.md), one JSON per
 app and locale, checked by `listing-check.mjs`. The privacy and age

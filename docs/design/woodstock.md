@@ -120,9 +120,9 @@ rules; the horn; the status-bar icon; the Demo markers.
 | Accent | `blue` for text and graphics | none for text: actions are `ink` semibold; `sea` is graphic only |
 | Number | `ink` | `num`: yellow in dark, `ink` in light |
 | Boat | `ink` mark, `blue` speed dash | yellow mark (`boat`) outlined in `edge`, speed dash in `sea` |
-| Footnote | `Walk 15 min + 5 min margin · San Francisco Bay Ferry timetable` | `8 min to the dock + 2 min margin` ([Footer](#footer)) |
+| Footnote | `24 min to the terminal + 5 min early · San Francisco Bay Ferry timetable` | `8 min to the dock + 2 min early` ([Footer](#footer)) |
 | Widgets | follow light/dark | always the dark set ([Widgets](#widgets-and-lock-screen)) |
-| Settings | commutes, display, Mac | your timing per dock, alerts, privacy, about, reset ([Settings](#settings)) |
+| Settings | [all its sections](components.md#settings) | the same without the Clock and the Mac's, with a time for each dock ([Settings](#settings)) |
 | Surfaces | iPhone, iPad, Mac, menu bar, watch, Live Activity, Android tile and live update | iPhone, iPad, Android phone, home-screen and Lock Screen widgets ([Not in v1](#not-in-v1)) |
 
 ## Tokens
@@ -271,8 +271,8 @@ The direction is defined by terminal ids, never looked up from a label.
   widgets can read it: the app group's `UserDefaults` on Apple, and the
   app's preferences, which the widget provider also reads, on Android. It's
   never sent anywhere and never in a URL or telemetry. Reset clears it.
-- First launch, and after Reset: `Towards Oakland`, as the approved study
-  draws it.
+- First launch, and after Reset: the app asks `Which side are you on?`. Until
+  that or a trip decides, the direction is `Towards Oakland`.
 - Hardware keyboard (iPad): Space switches direction (WhenBoat's flip
   key). ⌘T, ⌘R and Esc are as in WhenBoat.
 
@@ -412,18 +412,18 @@ above.
 
 ### Footer
 
-`8 min to the dock + 2 min margin`: 12/1.4 regular `ink2`, tabular figures,
+`8 min to the dock + 2 min early`: 12/1.4 regular `ink2`, tabular figures,
 broken only at a dot (`DotSeparatedText`).
 
 - `8` is the rider's time to the **FROM** dock of the selected direction
-  (Towards Oakland uses the time to Alameda Landing), and `2` is the margin.
-  Both come from Settings.
+  (Towards Oakland uses the time to Alameda Landing), and `2` is
+  `Arrive early`. Both come from Settings.
 - Synthetic data appends WhenBoat's marker: `8 min to the dock + 2 min
-  margin · Demo timetable`. With delays and cancellations on,
+  early · Demo timetable`. With delays and cancellations on,
   `· Data provided by 511.org` is appended as in WhenBoat.
-- How this differs from WhenBoat's footnote: no mode word (`Walk`), `to the
-  dock` rather than `to the terminal`, and no `San Francisco Bay Ferry
-  timetable` segment. The attribution lives in About (see
+- How this differs from WhenBoat's footnote: `to the dock` rather than `to the
+  terminal`, and no `San Francisco Bay Ferry timetable` segment. An estimate
+  names its way in both (`15 min bike ride from here + 2 min early`). The attribution lives in About (see
   [Pending owner decisions](#pending-owner-decisions)).
 - The footer comes last in the scroll content, at least 16 pt below the
   link, and sits at the bottom of the safe area when the screen is taller
@@ -473,31 +473,29 @@ As in [components.md](components.md), with these changes:
 ### Settings
 
 A platform-native grouped form (SwiftUI `Form` / Material 3 list) with
-`ink` as the tint and no custom chrome. Sections, in order:
+`ink` as the tint and no custom chrome. The sections and their order are
+[WhenBoat's](components.md#settings), from the same code. What differs:
 
 1. **Your timing:** `Time to Alameda Landing`, `Time to Jack London Square`
-   (minute steppers) and `Margin`. The study shows 8 and 2 as examples,
-   not as defaults. In the commute model this is `Arrive early`, whose
+   (minute steppers) and `Arrive early`, whose
    default is **2** in Woodstock while WhenBoat's is 5
    (`constants.buffer.woodstockDefault`; commute-model.md "Arrive early
    defaults to 5" and question 21). A stored 0 becomes Woodstock's 2 once
    (question 20); any other stored value is kept.
-2. **Leave alerts:** Sound (`Boat horn` / `Quiet`), the horn preview, and
-   the notification permission state, worded as in WhenBoat.
-3. **Display:** WhenBoat's `Light on the 3D map`, `Wave motion` switch and
-   the language setting, as in WhenBoat.
-4. **Privacy:** the privacy policy link, worded as in WhenBoat. The
+2. **Leave alerts, Route alerts and Help improve WhenBoat:** as in WhenBoat,
+   without `On my way` and the rough distance. iPhone and iPad also have the
+   Siri tip, with no Shortcuts link.
+3. **Display:** no Clock. The 24-hour clock follows the system.
+4. **Privacy:** the privacy policy link, on Android too. The
    anonymous route-count switch appears only in a build with telemetry on
    (off in v1, [../privacy/telemetry.md](../privacy/telemetry.md)).
 5. **About:** `Woodstock by WhenBoat` and the version; `Timetable data from
    San Francisco Bay Ferry.` followed directly by `Not affiliated with San
    Francisco Bay Ferry.`; then terms, licenses and support, the same pages
-   as WhenBoat.
-6. **Reset:** as WhenBoat's. It also clears the remembered direction and
-   both dock times.
-
-No Commutes or Mac sections. The 24-hour clock follows the
-system.
+   as WhenBoat. No timetable version and no `Update now`.
+6. **Reset:** as WhenBoat's. It also clears the trips it remembers, the
+   remembered direction and both dock times, and its words name the
+   trips.
 
 **As built.** Both apps' timing section is
 WhenBoat's trip-model one, in Woodstock's words, so `Getting there` offers
@@ -534,8 +532,9 @@ comes from the engine's glance strings (`service/fixtures/glance/cases.json`)
 and is rendered verbatim; the joins and labels are Woodstock's own, as
 listed. Advisory banners never appear on these surfaces.
 
-The widgets follow the direction remembered in the app. They have no
-direction setting of their own and no flip button.
+The widgets show the side the app last chose (the trip decision's current
+leg), else the remembered direction. They have no direction setting of their
+own and no flip button.
 
 | Family | Content |
 |---|---|
@@ -577,8 +576,8 @@ direction setting of their own and no flip button.
 ## Notifications and sounds
 
 - The title and body come from the engine, verbatim: `Time to leave for
-  the ferry` / `Leave now for the 5:26 PM ferry from Alameda Bohol Circle
-  to Jack London Water Shuttle.`
+  the ferry` / `Leave now for the 5:26 PM ferry from Alameda Landing to
+  Jack London Square.` The docks have their [labels](#dock-labels).
 - The horn is WhenBoat's (`web/brand/horn/` →
   `apple/WhenBoat/Resources/horn.caf`, `android/app/src/main/res/raw/whenboat_horn.wav`).
   It isn't copied again: the Woodstock target references the Apple file,

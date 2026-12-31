@@ -188,8 +188,8 @@ here knows when SF Bay Ferry closes the gangway before departure.
 
 ## Definitions
 
-- **Connection rule.** One explicit entry in the region config for each
-  direction. No connection is ever inferred
+- **Connection rule.** One explicit entry in `connections` of
+  `service/content/sfbay.tables.json` for each direction. No connection is ever inferred
   ([Where the rule lives](#where-the-rule-lives)). An entry has:
   - `kind`: `toFerry` (shuttle, then ferry) or `fromFerry` (ferry, then
     shuttle);
@@ -197,9 +197,10 @@ here knows when SF Bay Ferry closes the gangway before departure.
   - `hub`: the ferry terminal, `oakland`;
   - `ferryTerminals`: the ferry terminals that count, in display order;
   - `transferMinutes` (T) and `maxWaitMinutes` (M);
-  - in `sfbay.ts` only, never published: `endpoints` (the two GTFS stops the
-    walk was measured between, with their positions), `checked` and
-    `evidence`, as stay-aboard junctions have.
+  - `endpoints` (the two GTFS stops the walk was measured between, with their
+    positions), `checked` and `evidence`, as stay-aboard junctions have, are
+    part of the [unbuilt service rule](#where-the-rule-lives) only, never
+    published.
 - **Connection pair.** A shuttle sailing S on `shown` and a ferry sailing F,
   matched by the rule below. A ferry belongs to one of these boards:
   - `toFerry`: (`hub` → t), for t in `ferryTerminals`;
@@ -948,6 +949,16 @@ It all works offline, and nothing about the rider leaves the device.
   banners only.
 
 ## Where the rule lives
+
+In `connections` of `service/content/sfbay.tables.json`, the tables of the
+[region pack](content-packs.md#the-region-pack), with the six published fields.
+`service/src/lib/content/region.ts` reads and checks it. The apps get it with
+the pack. The web board has a copy, `CONNECTION_RULES` in
+`web/src/lib/config.ts`. A test on each platform compares its copy with the
+fixtures' `config`.
+
+The rest of this section is the design of a rule in the service's own config
+and the terminal catalog, which isn't built.
 
 The precedent is [stay-aboard through trips](../data-pipeline.md#stay-aboard-through-trips)
 (`service/src/lib/through.ts`). That rule joins trips only at junctions

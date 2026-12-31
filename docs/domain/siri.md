@@ -243,8 +243,8 @@ subtitle }` for `SailingEntity`'s display (Shortcuts' ferry picker):
 | `WHICH_WAY` | `Which way are you going?` (Woodstock's remind intent) |
 | `sameTerminal`, `noRoute`, `noTimetable` | above |
 
-Android's reminder sheet says `… so no reminder was set.` (its own string
-resource, not an engine string); aligning it is open.
+The reminder sheet in both apps says `notificationsOff` too, when an alert
+couldn't be set.
 
 ### Woodstock: the next shuttle
 

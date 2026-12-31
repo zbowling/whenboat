@@ -153,18 +153,21 @@
     distance.
 - The travel table is **bundled** with the app. It is one region-wide file,
   the same bytes for everyone.
-  - An estimate adds **no network call**, and no request is ever made or
-    chosen because of where the rider is. The one request that is, outside
-    estimates: the Live boats maps, 2D and 3D, load the tiles around the
-    rider's closest dock when they open, and those for their part of the Bay
-    after a tap on `My location`
-    ([inventory.md](../privacy/inventory.md)). The position is not sent.
+  - An estimate adds **no network call**, and no request is made or chosen
+    because of where the rider is, with two exceptions. With
+    [`More exact times`](#more-exact-times) on, the rider's point, rounded to
+    about 50 m, goes to the router. And outside estimates, the Live boats
+    maps, 2D and 3D, load the tiles around the rider's closest dock when they
+    open, and those for their part of the Bay after a tap on `My location`
+    ([inventory.md](../privacy/inventory.md)). For the maps the position is
+    not sent.
   - Fetching the table per tile or per nearby terminal would reveal the
     rider's area, so it is never allowed.
 - No reverse geocoding, maps SDK, MapKit, Geocoder, map tiles or routing
   API, on the device or off it, for an estimate. The service's router
-  ([travel-router.md](travel-router.md)) answers for a place a rider sets,
-  never for where the rider is, and no client calls it. The one exception is not
+  ([travel-router.md](travel-router.md)) times the way to a place the rider
+  sets with a pin and, only with `More exact times` on, from where the rider
+  is. The one exception is not
   an estimate: the directions button
   ([directions.md](../design/directions.md)) uses MapKit's
   `MKMapItem.openInMaps` on a tap to hand Apple Maps the terminal's public
