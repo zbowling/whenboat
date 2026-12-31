@@ -22,6 +22,8 @@ import frame as f
 FORMAT = 1
 STATES = ("open", "submitted", "returned", "accepted")
 EYE = 2.2  # metres from the street to a camera on a car's roof, or a little over a person's eyes
+STEP = .1  # metres that the apps' models are rounded to (web/brand/bay/city.mjs)
+THIN = .145  # metres between two layers of paint on a wall, at the least
 W, H = 700, 525
 SAFE = {"math"}  # what a drawing may import
 BANNED = {"open", "exec", "eval", "compile", "input", "globals", "locals", "vars", "getattr", "setattr", "delattr", "breakpoint", "help", "exit", "quit"}
@@ -110,13 +112,19 @@ def new(queue, work, name, lon, lat, *title):
         area = squares(mark.site)[0][0]
         world = build.Area(work / "data", area, build.Survey(work / "scans", area))
     near = [r for r in world.roads if r[0].distance(mark.site) < 40]
-    beside = [q.simplify(.5) for q, _ in world.homes if 0 < q.distance(mark.site) < 60 and q.intersection(mark.site).area < 5]
+    beside = [as_drawn(q) for q, _ in world.homes if q.distance(mark.site) < 60 and q.intersection(mark.site).area < .4 * q.area]
     told = dict(format=FORMAT, name=name, title=" ".join(title) or name.replace("_", " ").capitalize(), state="open", place=list(mark.code.PLACE), photos=[], history=[],
                 roads=[dict(line=sh.set_precision(sh.clip_by_rect(r[0], mark.x - 200, mark.y - 200, mark.x + 200, mark.y + 200), .1).wkt, wide=round(r[1], 1), kind=r[2]) for r in near],
                 neighbors=[sh.set_precision(q, .1).wkt for q in beside])
     note(told, "open", "job.py", "started")
     write(job, told)
     print(job)
+
+
+def as_drawn(home):
+    """A building beside the job's as the map draws it: the generator makes a small one a rectangle."""
+    whole = sh.minimum_rotated_rectangle(home)
+    return whole if home.area < 400 and home.area > .6 * whole.area else home.simplify(.5)
 
 
 def photo(queue, name, file, *facts):
@@ -154,18 +162,24 @@ def turn(queue, name, by):
     path.write_text(code)
 
 
-def model(mark, height, path):
-    """The landmark alone, as the map draws it: in the table's metres around its place."""
-    from shapes import Mesh, glb
+def triangles(mark, height):
+    from shapes import Mesh
     m = Mesh()
     mark.draw(m, height, False)
+    return np.concatenate(m.p), np.concatenate(m.c)
+
+
+def model(mark, height, path):
+    """The landmark alone, as the apps draw it: in the table's metres around its place, every corner rounded to STEP."""
+    from shapes import glb
+    p, colors = triangles(mark, height)
+    p = np.round(p * (1, 1, f.SCALE) / STEP) * STEP / (1, 1, f.SCALE)
     foot = float(np.min(height(*np.asarray(sh.segmentize(mark.site.exterior, 5).coords).T)))
-    p = np.concatenate(m.p)
     p = np.stack([(p[:, 0] - mark.x) / f.SCALE, p[:, 2] - foot, -(p[:, 1] - mark.y) / f.SCALE], -1)
     t = p.reshape(-1, 3, 3)
     n = np.cross(t[:, 1] - t[:, 0], t[:, 2] - t[:, 0])
     n = (n / np.maximum(np.linalg.norm(n, axis=1), 1e-20)[:, None]).repeat(3, 0)
-    glb(path, [(p.astype("f4"), n.astype("f4"), np.concatenate(m.c).astype("f4"), np.arange(len(p), dtype="u4"))], [{"mesh": 0, "name": "model"}])
+    glb(path, [(p.astype("f4"), n.astype("f4"), colors.astype("f4"), np.arange(len(p), dtype="u4"))], [{"mesh": 0, "name": "model"}])
 
 
 def ground(work, area):
@@ -178,12 +192,51 @@ def ground(work, area):
     return region, height
 
 
+def crowded(p, colors):
+    """How many painted shapes lie so close over another that rounding pushes them through each other, and where."""
+    t = (p * (1, 1, f.SCALE)).reshape(-1, 3, 3)
+    n = np.cross(t[:, 1] - t[:, 0], t[:, 2] - t[:, 0])
+    size = np.linalg.norm(n, axis=1)
+    keep = (size > .1) & (np.abs(n[:, 2]) < .1 * size)
+    t, n, paint = t[keep], n[keep] / size[keep, None], colors.reshape(-1, 3, colors.shape[-1])[keep, 0]
+    around = np.round(np.degrees(np.arctan2(n[:, 1], n[:, 0])) / 2).astype(int) % 180
+    odd = []
+    for a in np.unique(around):
+        some = np.flatnonzero(around == a)
+        out = n[some[0]]
+        along = np.array([-out[1], out[0], 0])
+        deep = t[some].mean(1) @ out
+        flat = sh.polygons(np.stack([t[some] @ along, t[some][..., 2]], -1))
+        one, two = sh.STRtree(flat).query(flat, predicate="intersects")
+        gap = deep[two] - deep[one]
+        near = (gap > -.005) & (gap < THIN) & (paint[some][one] != paint[some][two]).any(1)
+        one, two = one[near], two[near]
+        over = sh.area(sh.intersection(flat[one], flat[two])) > .05
+        odd += some[two[over]].tolist()
+    return len(set(odd)), t[sorted(set(odd))].mean(1)
+
+
 def measured(work, job, told):
     import check
     mark = load(job)
     region, height = ground(work, squares(mark.site)[0][0])
     roads = [(sh.from_wkt(r["line"]), r["wide"], r["kind"]) for r in told["roads"]]
-    return mark, region, height, check.measure(SimpleNamespace(roads=roads), region, mark, height)
+    score = check.measure(SimpleNamespace(roads=roads), region, mark, height)
+    p, colors = triangles(mark, height)
+    count, spots = crowded(p, colors)
+    if count:
+        turn = np.radians(mark.turn)
+        d = spots - (mark.x, mark.y, float(height([mark.x], [mark.y])[0]) * f.SCALE)
+        spots = sorted({(round(float(a * np.cos(turn) + b * np.sin(turn))), round(float(b * np.cos(turn) - a * np.sin(turn))), round(float(c / f.TALL))) for a, b, c in d})[:12]
+        score["wrong"].append(f"layers on a wall are less than 15 cm apart, and the apps' rounding pushes them through each other")
+        score["thin_layers"], score["thin_at"] = count, spots
+    flat = sh.polygons(p.reshape(-1, 3, 3)[..., :2])
+    foot = sh.union_all(flat[sh.area(flat) > .01]).buffer(.01)
+    into = [(round(q.intersection(foot).area, 1), q) for q in map(sh.from_wkt, told.get("neighbors", []))]
+    if max((a for a, _ in into), default=0) > 2:
+        score["wrong"].append("it runs into the building beside it")
+        score["runs_into"] = [a for a, _ in into if a > 2]
+    return mark, region, height, score
 
 
 def look(queue, work, name, out=None):
@@ -256,7 +309,7 @@ def say(sheet, x, words, y=0):
     ImageDraw.Draw(sheet).text((x + 10, y + 8), words, fill="black", font_size=22, stroke_width=3, stroke_fill="white")
 
 
-def spot(mark, height):
+def spot(mark, height, title):
     """The landmark's line for spots.json: about half its triangles, and its height give or take a tenth."""
     from shapes import Mesh
     m = Mesh()
@@ -266,7 +319,7 @@ def spot(mark, height):
     across = max(10, round(sh.minimum_bounding_radius(mark.site)))
     top = float(t[..., 2].max()) * f.SCALE
     lon, lat = f.degrees(c.x, c.y)
-    return dict(name=mark.name.replace("_", " "), landmark=mark.name, at=[round(float(lon), 5), round(float(lat), 5)], across=across, by="tiles",
+    return dict(name=title, landmark=mark.name, at=[round(float(lon), 5), round(float(lat), 5)], across=across, by="tiles",
                 count=int(len(t) // 20 * 10), top=[math.floor(top * .9), math.ceil(top * 1.1)])
 
 
@@ -288,7 +341,7 @@ def submit(queue, work, name, *facts):
     open_ = [w for w in score["wrong"] if w not in told.get("excused", {})]
     if open_:
         sys.exit("still wrong: " + "; ".join(open_) + "\nFix it, or say why it is right in `excused` of job.json: {\"the words above\": \"why\"}")
-    told["spot"] = spot(mark, height)
+    told["spot"] = spot(mark, height, told["title"])
     told["score"] = {k: score[k] for k in ("triangles", "far_triangles", "height", "scan_height", "footprint_match", "height_error")}
     told["drawing"] = sha(job / f"{name}.py")
     note(told, "submitted", by, "submitted")
