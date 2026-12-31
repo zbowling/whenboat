@@ -709,6 +709,7 @@ final class SettingsResetTests: XCTestCase {
         scroll(app, to: version, up: false)
         let ours = app.descendants(matching: .any).matching(NSPredicate(format: "label MATCHES %@", "WhenBoat, [0-9.]+")).firstMatch
         scroll(app, to: ours, up: false)
+        attach(app, "settings-about")
 
         // The privacy summary: what is stored, and what is sent.
         let summary = app.buttons["What stays on this device"]
@@ -723,6 +724,14 @@ final class SettingsResetTests: XCTestCase {
             XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", part)).firstMatch.exists, part)
         }
         XCTAssertEqual(routeCountMentions(app).count, 0, "the privacy summary says nothing about route counts")
+        attach(app, "settings-privacy-summary")
+    }
+
+    private func attach(_ app: XCUIApplication, _ name: String) {
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = name
+        shot.lifetime = .keepAlways
+        add(shot)
     }
 
     private func marginStepper(_ app: XCUIApplication, minutes: Int) -> XCUIElement {

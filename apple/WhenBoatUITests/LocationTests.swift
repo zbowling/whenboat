@@ -421,8 +421,11 @@ final class LocationTests: XCTestCase {
         XCTAssertTrue(title.waitForExistence(timeout: 5))
         attach(app, "location-sheet-on-my-way")
         app.buttons["location-custom-time"].tap()
+        let ownTime = app.segmentedControls["ends-way"].buttons["Custom time"]
+        XCTAssertTrue(ownTime.waitForExistence(timeout: 5), "the sheet's Set a custom time opens Leaving from")
+        ownTime.tap()
         let twenty = app.buttons["minutes-20"]
-        XCTAssertTrue(twenty.waitForExistence(timeout: 5), "the sheet's Set a custom time opens Leaving from")
+        XCTAssertTrue(twenty.waitForExistence(timeout: 5), "Custom time asks for the minutes")
         attach(app, "location-custom-time")
         twenty.tap()
         app.buttons["Done"].tap()
