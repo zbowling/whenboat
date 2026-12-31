@@ -10,6 +10,10 @@ export const parseInstant = (iso: string): number => {
   return ms;
 };
 
+/** A time as received, or null when it is missing or can't be read. */
+export const readableInstant = (iso: string | null | undefined): string | null =>
+  iso && !Number.isNaN(Date.parse(iso)) ? iso : null;
+
 const DATE_RE = /^(\d{4})-(\d{2})-(\d{2})$/;
 
 /** True for a real calendar date in `YYYY-MM-DD` form. */

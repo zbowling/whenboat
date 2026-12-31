@@ -66,6 +66,7 @@ fun boatSlug(name: String): String =
 
 /**
  * The picture's words, the message and the link. An arrival the boat doesn't have falls back to the boat.
+ * Null when the time it needs can't be read.
  *
  * Flow: docs/flows/share-a-boat.md#say-it-on-the-card
  */
@@ -76,42 +77,70 @@ fun shareCard(
     clock: ClockFormat,
     origin: String,
     lang: String = "en",
-): ShareCard {
+): ShareCard? {
     val link = "$origin/boat/${boatSlug(boat.name)}"
-    val arrival = boat.arrival
-    if (kind == ShareKind.ARRIVAL && arrival != null) {
-        val due = parseInstant(arrival.due)
-        val local = localDateTime(due, timeZone)
+    val arrival = boat.arrival?.takeIf { kind == ShareKind.ARRIVAL }
+    val at = instantOrNull(if (arrival != null) arrival.due else boat.seen)
+    return when {
+        at == null -> null
+        arrival != null -> arrivalCard(boat, arrival, at, Said(timeZone, clock, lang), link)
+        else -> boatCard(boat, at, Said(timeZone, clock, lang), link)
+    }
+}
+
+/** How a card says its times. */
+private class Said(
+    val timeZone: String,
+    val clock: ClockFormat,
+    val lang: String,
+)
+
+private fun arrivalCard(
+    boat: SharedBoat,
+    arrival: SharedBoat.Arrival,
+    due: Instant,
+    said: Said,
+    link: String,
+): ShareCard =
+    with(said) {
         val date = localDate(due, timeZone)
         val time = fullTime(due, timeZone, clock, lang)
-        return ShareCard(
+        val morning = localDateTime(due, timeZone).hour < NOON
+        ShareCard(
             lead = tr(lang, "share.due", "place" to arrival.place),
             value = clockTime(due, timeZone, clock),
-            period = if (clock == ClockFormat.H24) null else tr(lang, if (local.hour < NOON) "time.am" else "time.pm"),
+            period = if (clock == ClockFormat.H24) null else tr(lang, if (morning) "time.am" else "time.pm"),
             detail = "${boat.name} · ${absoluteDate(date, lang)}",
             subject = tr(lang, "share.dueAt", "place" to arrival.place, "time" to time),
             text = tr(lang, "share.textArrival", "place" to arrival.place, "time" to time, "boat" to boat.name),
             url = "$link?to=${arrival.id}&due=${date}T${clockTime(due, timeZone, ClockFormat.H24).replace(":", "")}",
         )
     }
-    val seen = parseInstant(boat.seen)
-    val dock = boat.dock
-    val lead = if (dock != null) tr(lang, "share.docked", "place" to dock) else tr(lang, "share.out")
-    return ShareCard(
-        lead = lead,
-        value = boat.name,
-        period = null,
-        detail = "${absoluteDate(localDate(seen, timeZone), lang)} · ${fullTime(seen, timeZone, clock, lang)}",
-        subject = "${boat.name} · $lead",
-        text =
-            if (dock != null) {
-                tr(lang, "share.textDocked", "boat" to boat.name, "place" to dock)
-            } else {
-                tr(lang, "share.textOut", "boat" to boat.name)
-            },
-        url = link,
-    )
-}
+
+private fun boatCard(
+    boat: SharedBoat,
+    seen: Instant,
+    said: Said,
+    link: String,
+): ShareCard =
+    with(said) {
+        val dock = boat.dock
+        val lead = if (dock != null) tr(lang, "share.docked", "place" to dock) else tr(lang, "share.out")
+        ShareCard(
+            lead = lead,
+            value = boat.name,
+            period = null,
+            detail = "${absoluteDate(localDate(seen, timeZone), lang)} · ${fullTime(seen, timeZone, clock, lang)}",
+            subject = "${boat.name} · $lead",
+            text =
+                if (dock != null) {
+                    tr(lang, "share.textDocked", "boat" to boat.name, "place" to dock)
+                } else {
+                    tr(lang, "share.textOut", "boat" to boat.name)
+                },
+            url = link,
+        )
+    }
 
 /**
  * What another app is given: the rider's caption, then the link.

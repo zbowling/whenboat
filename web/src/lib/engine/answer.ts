@@ -748,8 +748,8 @@ export function computeAnswer(args: {
             leave: t(p.leaveBy),
           }),
         );
-      } else if (estimate === "stale") {
-        const observed = parseInstant(p.sailing.predictionObservedAt!);
+      } else if (estimate === "stale" && p.sailing.predictionObservedAt) {
+        const observed = parseInstant(p.sailing.predictionObservedAt);
         notes.push(
           tr(lang, "note.estimateStale", {
             estimate: t(p.predicted!),

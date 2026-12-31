@@ -375,6 +375,24 @@ const scenarios = [
     },
   },
   {
+    id: "estimate-of-unknown-age-ignored",
+    title: "An estimate with no time of its own can't be called fresh: it does not move the deadline, and no note gives its age",
+    now: at(MON, "16:48"),
+    board: baseBoard({ T1720: { predicted: at(MON, "17:15") } }, { realtime: { status: "fresh", observedAt: at(MON, "16:46"), fetchedAt: at(MON, "16:47") } }),
+    plan: EVENING,
+    expect: {
+      state: "leave",
+      primary: { ...primary1720, secondsRemaining: 720 },
+      next: next1805,
+      missed: null,
+      estimate: "stale",
+      text: textBoth(
+        { headline: "Leave here in 12 min", detail: "Leave work by 5:00 · 5:20 ferry", next: "Next option: leave 5:45", notes: [] },
+        { headline: "Leave here in 12 min", detail: "Leave work by 17:00 · 17:20 ferry", next: "Next option: leave 17:45", notes: [] },
+      ),
+    },
+  },
+  {
     id: "missed-with-delay-estimate",
     title: "Past the deadline, a delayed boat stays visible in details but does not become catchable again",
     now: at(MON, "17:05"),
@@ -837,6 +855,7 @@ const NEXT_CHANGE = {
   "deadline-one-second-after": "2026-12-07T17:01:00.001-08:00",
   "early-departure-moves-deadline": "2026-12-07T16:48:00.001-08:00",
   "stale-estimate-ignored": "2026-12-07T16:48:00.001-08:00",
+  "estimate-of-unknown-age-ignored": "2026-12-07T16:48:00.001-08:00",
   "missed-with-delay-estimate": "2026-12-07T17:05:00.001-08:00",
   "delay-cleared": "2026-12-07T17:05:00.001-08:00",
   "skipped-stop": "2026-12-07T16:48:00.001-08:00",
@@ -980,6 +999,10 @@ const SPOKEN = {
   "early-departure-moves-deadline": sp(
     "Leave here in 9 minutes. Leave work by 4:57 PM for the 5:20 PM ferry. Next option: leave at 5:45 PM. Estimated 5:17 PM departure, leave by 4:57 PM.",
     "Leave here in 9 minutes. Leave work by 16:57 for the 17:20 ferry. Next option: leave at 17:45. Estimated 17:17 departure, leave by 16:57.",
+  ),
+  "estimate-of-unknown-age-ignored": sp(
+    "Leave here in 12 minutes. Leave work by 5:00 PM for the 5:20 PM ferry. Next option: leave at 5:45 PM.",
+    "Leave here in 12 minutes. Leave work by 17:00 for the 17:20 ferry. Next option: leave at 17:45.",
   ),
   "stale-estimate-ignored": sp(
     "Leave here in 12 minutes. Leave work by 5:00 PM for the 5:20 PM ferry. Next option: leave at 5:45 PM. Estimate of 5:15 PM is 28 min old, using timetable.",
@@ -2474,7 +2497,7 @@ const seaplaneWeekdayBoard = builtBoard(SF, SEA, {
 
 const boards = {
   description:
-    "Client-side board building. Inputs: terminal catalog entries, cached day files, the cached range, the feed coverage, an optional realtime document and now. A sailing exists for (from, to) when a trip visits `from` and later visits `to`; boarding/alighting come from that stop's pickup/dropOff. Realtime joins on (serviceDate, tripId) only; unknown trips are ignored. Board coverage = feed coverage ∩ cached range; window dates outside it are notCovered. Date status is per pair: a covered date takes its day file's status, except that a `service` date on which no trip visits `from` and later `to` (whatever the pickup, drop-off or realtime status) is noService for the pair. Realtime never changes a date's status, and a date outside coverage stays notCovered (unknown without coverage) however few trips the pair has. Board realtime status is recomputed at now (fresh ≤ 600 s). A sailing carries the `gate` of the stop it boards at, never the one it arrives at, and none where that stop names no gate. Sailing alertIds = alerts whose routes include the sailing's routeId. Board alerts = alerts referenced by a sailing, alerts naming the from/to terminal, and alerts with no routes and no terminals (agency-wide). Sailings sort by scheduled departure, then trip id. generatedAt = now.",
+    "Client-side board building. Inputs: terminal catalog entries, cached day files, the cached range, the feed coverage, an optional realtime document and now. A sailing exists for (from, to) when a trip visits `from` and later visits `to`; boarding/alighting come from that stop's pickup/dropOff. Realtime joins on (serviceDate, tripId) only; unknown trips are ignored. A realtime time that can't be read is a missing time; the rest of the document counts. A case's own `realtime` stands in for the shared document. Board coverage = feed coverage ∩ cached range; window dates outside it are notCovered. Date status is per pair: a covered date takes its day file's status, except that a `service` date on which no trip visits `from` and later `to` (whatever the pickup, drop-off or realtime status) is noService for the pair. Realtime never changes a date's status, and a date outside coverage stays notCovered (unknown without coverage) however few trips the pair has. Board realtime status is recomputed at now (fresh ≤ 600 s). A sailing carries the `gate` of the stop it boards at, never the one it arrives at, and none where that stop names no gate. Sailing alertIds = alerts whose routes include the sailing's routeId. Board alerts = alerts referenced by a sailing, alerts naming the from/to terminal, and alerts with no routes and no terminals (agency-wide). Sailings sort by scheduled departure, then trip id. generatedAt = now.",
   terminals: [SF, SEA, MSA, OAK, HB, BOHOL, JLWS],
   days: { [MON]: dayMon, [TUE]: dayTueNoService, [SAT12]: daySat12, [SUN13]: daySun13, [MON14]: dayMon14, [TUE15]: dayTue15 },
   realtime: realtimeDoc,
@@ -2641,6 +2664,70 @@ const boards = {
         realtime: rtFresh,
         sailings: [builtSailing(MSA, OAK, MON, "A2", "OA", at(MON, "18:25"), at(MON, "18:40"), { status: "cancelled" })],
         alerts: [],
+      }),
+    },
+    {
+      id: "unreadable-realtime-times-are-missing",
+      // A5's estimate isn't a time, so A5 has none. When A7's was seen isn't
+      // one either, so it was seen when the document was. A4 is still cancelled.
+      now: at(MON, "20:00"),
+      from: SF.id,
+      to: SEA.id,
+      window: { start: MON, days: 1 },
+      cached: { start: MON, end: TUE },
+      useRealtime: true,
+      realtime: {
+        ...realtimeDoc,
+        trips: [
+          { serviceDate: MON, tripId: "A4", status: "cancelled", observedAt: "soon", stops: [] },
+          { serviceDate: MON, tripId: "A5", status: "scheduled", observedAt: at(MON, "19:58"), stops: [{ terminal: SF.id, predictedDeparture: "soon", skipped: false }] },
+          { serviceDate: MON, tripId: "A7", status: "scheduled", observedAt: "soon", stops: [{ terminal: SF.id, predictedDeparture: at(MON, "21:10"), skipped: false }] },
+        ],
+      },
+      expect: builtBoard(SF, SEA, {
+        coverage: { start: MON, end: TUE },
+        dates: [{ date: MON, status: "service" }],
+        realtime: rtFresh,
+        sailings: [
+          builtSailing(SF, SEA, MON, "A1", "SEA", at(MON, "17:20"), at(MON, "17:45"), { alertIds: ["a-sea"] }),
+          builtSailing(SF, SEA, MON, "A4", "SEA", at(MON, "19:00"), at(MON, "19:25"), { status: "cancelled", alertIds: ["a-sea"] }),
+          builtSailing(SF, SEA, MON, "A5", "SEA", at(MON, "20:10"), at(MON, "20:35"), { alertIds: ["a-sea"] }),
+          builtSailing(SF, SEA, MON, "A7", "SEA", at(MON, "21:05"), at(MON, "21:40"), { predicted: at(MON, "21:10"), observed: at(MON, "19:58"), alertIds: ["a-sea"] }),
+        ],
+        alerts: [boardAlert(realtimeDoc.alerts[0])],
+      }),
+    },
+    {
+      id: "a-realtime-document-of-unreadable-age-is-none",
+      // Nothing says how old the document is, so the board has no realtime
+      // status. A4 is still cancelled. A5's estimate has a time of its own; A7's
+      // has none, so its age is unknown.
+      now: at(MON, "20:00"),
+      from: SF.id,
+      to: SEA.id,
+      window: { start: MON, days: 1 },
+      cached: { start: MON, end: TUE },
+      useRealtime: true,
+      realtime: {
+        ...realtimeDoc,
+        observedAt: "soon",
+        trips: [
+          { serviceDate: MON, tripId: "A4", status: "cancelled", observedAt: null, stops: [] },
+          { serviceDate: MON, tripId: "A5", status: "scheduled", observedAt: at(MON, "19:58"), stops: [{ terminal: SF.id, predictedDeparture: at(MON, "20:18"), skipped: false }] },
+          { serviceDate: MON, tripId: "A7", status: "scheduled", observedAt: null, stops: [{ terminal: SF.id, predictedDeparture: at(MON, "21:10"), skipped: false }] },
+        ],
+      },
+      expect: builtBoard(SF, SEA, {
+        coverage: { start: MON, end: TUE },
+        dates: [{ date: MON, status: "service" }],
+        realtime: noRealtime,
+        sailings: [
+          builtSailing(SF, SEA, MON, "A1", "SEA", at(MON, "17:20"), at(MON, "17:45"), { alertIds: ["a-sea"] }),
+          builtSailing(SF, SEA, MON, "A4", "SEA", at(MON, "19:00"), at(MON, "19:25"), { status: "cancelled", alertIds: ["a-sea"] }),
+          builtSailing(SF, SEA, MON, "A5", "SEA", at(MON, "20:10"), at(MON, "20:35"), { predicted: at(MON, "20:18"), observed: at(MON, "19:58"), alertIds: ["a-sea"] }),
+          builtSailing(SF, SEA, MON, "A7", "SEA", at(MON, "21:05"), at(MON, "21:40"), { predicted: at(MON, "21:10"), alertIds: ["a-sea"] }),
+        ],
+        alerts: [boardAlert(realtimeDoc.alerts[0])],
       }),
     },
     {
@@ -7929,6 +8016,7 @@ const TRACK_SCENARIOS = {
     nextChange: at(MON, "17:01:00.001"),
   }),
   "stale-estimate-ignored": TK_EVENING,
+  "estimate-of-unknown-age-ignored": TK_EVENING,
   "delay-cleared": tkTrack({
     mark: 10,
     boats: [tkBoat(T1720, "pastLeave", "approaching", 5, TK_1720, { noted: true }), tkBoat(T1805, "primary", "approaching", 50, TK_1805)],

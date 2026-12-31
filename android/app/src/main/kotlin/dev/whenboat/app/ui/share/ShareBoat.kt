@@ -21,6 +21,7 @@ import dev.whenboat.core.engine.ClockFormat
 import dev.whenboat.core.engine.ShareCard
 import dev.whenboat.core.engine.SharedBoat
 import dev.whenboat.core.engine.boatSlug
+import dev.whenboat.core.engine.instantOrNull
 import dev.whenboat.core.engine.parseInstant
 import dev.whenboat.core.engine.shareMessage
 import dev.whenboat.core.engine.sharedTrip
@@ -50,7 +51,7 @@ internal fun shareable(
 ): SharedBoat {
     val docked = v.state == "docked"
     val stop = v.trip?.nextStop?.takeUnless { docked }
-    val due = v.trip?.nextStopScheduled?.takeIf { parseInstant(it).toEpochMilli() > now }
+    val due = v.trip?.nextStopScheduled?.takeIf { due -> instantOrNull(due)?.let { it.toEpochMilli() > now } == true }
     return SharedBoat(
         name = v.name,
         seen = v.observedAt,

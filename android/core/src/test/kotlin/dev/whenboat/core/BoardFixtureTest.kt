@@ -37,8 +37,8 @@ class BoardFixtureTest(
         val json = Fixtures.json
         val terminals = doc["terminals"]!!.jsonArray.map { json.decodeFromJsonElement(TerminalRef.serializer(), it) }
         val days = doc["days"]!!.jsonObject.mapValues { json.decodeFromJsonElement(DayFile.serializer(), it.value) }
-        val realtime = json.decodeFromJsonElement(RealtimeDoc.serializer(), doc["realtime"]!!)
         val c = doc["cases"]!!.jsonArray.map { it.jsonObject }.first { it["id"].str == id }
+        val realtime = json.decodeFromJsonElement(RealtimeDoc.serializer(), c["realtime"] ?: doc["realtime"]!!)
         val window = c["window"]!!.jsonObject
         val board =
             buildBoard(

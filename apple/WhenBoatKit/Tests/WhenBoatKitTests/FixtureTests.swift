@@ -224,7 +224,7 @@ struct BoardTests {
         let c = (Self.doc["cases"] as! [[String: Any]]).first { $0["id"] as! String == id }!
         let terminals = Fixtures.decode([TerminalRef].self, Self.doc["terminals"]!)
         let days = Fixtures.decode([String: DayFile].self, Self.doc["days"]!)
-        let realtime = Fixtures.decode(RealtimeDoc.self, Self.doc["realtime"]!)
+        let realtime = Fixtures.decode(RealtimeDoc.self, c["realtime"] ?? Self.doc["realtime"]!)
         let window = c["window"] as! [String: Any]
         let board = BoardBuilder.build(
             .init(

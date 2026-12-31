@@ -98,6 +98,9 @@ public enum BoardBuilder {
         return coverage
     }
 
+    /// A realtime time as received; nil when it is missing or can't be read.
+    private static func readable(_ iso: String?) -> String? { iso.flatMap(WBTime.parse) == nil ? nil : iso }
+
     /// Board realtime status, recomputed at `now`: fresh within 600 s.
     static func boardRealtime(_ doc: RealtimeDoc?, now: Date) -> BoardRealtime {
         if let rt = doc, let obs = rt.observedAt, let observed = WBTime.parse(obs) {
@@ -175,9 +178,9 @@ public enum BoardBuilder {
                     let atFrom = rt.stops.first { $0.terminal == from.id }
                     let atTo = rt.stops.first { $0.terminal == to.id }
                     if s.status == .scheduled, atFrom?.skipped == true || atTo?.skipped == true { s.status = .skipped }
-                    if let p = atFrom?.predictedDeparture {
+                    if let p = readable(atFrom?.predictedDeparture) {
                         s.predictedDeparture = p
-                        s.predictionObservedAt = rt.observedAt ?? doc?.observedAt
+                        s.predictionObservedAt = readable(rt.observedAt) ?? readable(doc?.observedAt)
                     }
                 }
                 s.alertIds = alerts.filter { $0.routes.contains(s.routeId) }.map(\.id)

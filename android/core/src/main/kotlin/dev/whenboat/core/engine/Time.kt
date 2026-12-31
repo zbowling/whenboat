@@ -2,8 +2,11 @@
 // time an instant has in the terminal's zone. The engine works on instants;
 // wall-clock values are derived only for display, and Format.kt words them.
 // Rules: docs/architecture.md.
+@file:Suppress("TooManyFunctions") // One small helper per kind of time or date.
+
 package dev.whenboat.core.engine
 
+import java.time.DateTimeException
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
@@ -23,6 +26,14 @@ internal fun zone(id: String): ZoneId = zoneCache.getOrPut(id) { ZoneId.of(id) }
 
 /** Parses an RFC 3339 instant with an offset or `Z`. */
 fun parseInstant(iso: String): Instant = OffsetDateTime.parse(iso).toInstant()
+
+/** [iso] as an instant; null when it is missing or can't be read. */
+fun instantOrNull(iso: String?): Instant? =
+    try {
+        iso?.let(::parseInstant)
+    } catch (_: DateTimeException) {
+        null
+    }
 
 /** Formats an instant as RFC 3339 with the zone's offset at that instant. */
 fun formatInstant(

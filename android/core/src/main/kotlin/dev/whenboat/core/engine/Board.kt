@@ -89,22 +89,26 @@ private fun overlay(
             sailing.status == SailingStatus.Scheduled && skipped -> SailingStatus.Skipped
             else -> sailing.status
         }
-    val predicted = atFrom?.predictedDeparture
+    val predicted = readable(atFrom?.predictedDeparture)
     return sailing.copy(
         status = status,
         predictedDeparture = predicted ?: sailing.predictedDeparture,
-        predictionObservedAt = if (predicted != null) rt.observedAt ?: docObservedAt else sailing.predictionObservedAt,
+        predictionObservedAt = if (predicted != null) readable(rt.observedAt) ?: readable(docObservedAt) else sailing.predictionObservedAt,
     )
 }
+
+/** A realtime time as received; null when it is missing or can't be read. */
+private fun readable(iso: String?): String? = iso?.takeIf { instantOrNull(it) != null }
 
 /** Board realtime status is recomputed at `now`: fresh ≤ 600 s. */
 private fun boardRealtime(
     doc: RealtimeDoc?,
     now: Instant,
-): BoardRealtime =
-    when {
-        doc?.observedAt != null -> {
-            val age = Duration.between(parseInstant(doc.observedAt), now).seconds
+): BoardRealtime {
+    val observed = instantOrNull(doc?.observedAt)
+    return when {
+        doc != null && observed != null -> {
+            val age = Duration.between(observed, now).seconds
             val status = if (age <= REALTIME_FRESH_SECONDS) RealtimeStatus.Fresh else RealtimeStatus.Stale
             BoardRealtime(status, observedAt = doc.observedAt, fetchedAt = doc.fetchedAt)
         }
@@ -117,6 +121,7 @@ private fun boardRealtime(
             BoardRealtime(RealtimeStatus.None, observedAt = null, fetchedAt = null)
         }
     }
+}
 
 /** Alerts referenced by a sailing, naming either terminal, or agency-wide. */
 private fun boardAlerts(

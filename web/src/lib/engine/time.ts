@@ -11,6 +11,10 @@ export const parseInstant = (iso: string): number => {
   return ms;
 };
 
+/** A time as received, or null when it is missing or can't be read. */
+export const readableInstant = (iso: string | null | undefined): string | null =>
+  iso && !Number.isNaN(Date.parse(iso)) ? iso : null;
+
 export interface LocalParts {
   year: number;
   month: number; // 1-12

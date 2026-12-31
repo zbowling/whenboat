@@ -21,6 +21,7 @@
     "deadline-one-second-after",
     "early-departure-moves-deadline",
     "stale-estimate-ignored",
+    "estimate-of-unknown-age-ignored",
     "missed-with-delay-estimate",
     "delay-cleared",
     "skipped-stop",
