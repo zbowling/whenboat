@@ -314,8 +314,8 @@ struct DockRoute: View {
     }
 }
 
-/// The engine's footnote, `8 min to the dock + 2 min margin` (the rider's
-/// time to the FROM dock and margin), then `Demo timetable` for synthetic
+/// The engine's footnote, `8 min to the dock + 2 min early` (the rider's
+/// time to the FROM dock and `Arrive early`), then `Demo timetable` for synthetic
 /// data and the realtime state where the engine leaves its operator
 /// placeholder, as in WhenBoat's footnote. No operator name: the attribution
 /// is in About.
