@@ -106,7 +106,7 @@ final class AppModel {
     var syncing = false
     var notice: String?
     /// What reconcile has to say (cancellations with their alternatives, permission problems, an alert moved
-    /// earlier). Saved, and shown until dismissed; a confirmation also ends with its alert.
+    /// earlier). Saved, and shown until dismissed or over (`endStaleConfirmations`).
     var reminderNotices: [ReminderNotice] = [] { didSet { saveNotices(was: oldValue) } }
     /// False when armed reminders can't be delivered (notifications are off).
     private(set) var remindersDeliverable = true
@@ -178,7 +178,7 @@ final class AppModel {
     var transientRoute: UserSettings.Route?
 
     private var tick: Task<Void, Never>?
-    /// When the next confirmation on screen ends (its boat leaves).
+    /// When the next confirmation or removal on screen may end.
     private var confirmationsEnd: Date?
     private var intentObserver: (any NSObjectProtocol)?
     /// The realtime overlay is polled only while something shows the answer:
@@ -531,7 +531,7 @@ extension AppModel {
         for change in [advisories.nextChange, parking.line?.nextChange].compactMap({ $0 }) where change < wake { wake = change }
         // A leave alert sounds: the panel holds its boat.
         if let sounds = armedReminders.map(\.fireAt).filter({ $0 > now }).min(), sounds < wake { wake = sounds }
-        // A confirmation's alert sounds, or its boat leaves.
+        // A confirmation's alert sounds, or its boat leaves; a removal's message ends.
         if let end = confirmationsEnd, end < wake { wake = end }
         #if os(iOS)
         // A Live Activity's next change (its last call, its boat's end) while the app is open.

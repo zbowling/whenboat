@@ -111,4 +111,56 @@ struct ReminderNoticeTests {
         #expect(labels("2026-12-14T16:40:00-08:00") == ["Use the 5:40 PM ferry"])
         #expect(labels("2026-12-14T17:40:00-08:00").isEmpty)
     }
+
+    /// reminders/cases.json `removalNotice`: the message names a time and no day.
+    @Test func aRemovalEndsWithItsBoatsDay() throws {
+        let cases = Fixtures.cases((Fixtures.json("reminders/cases.json")["removalNotice"] as! [String: Any])["cases"])
+        #expect(!cases.isEmpty)
+        for c in cases {
+            let holds = ReminderNotice.removalHolds(
+                departure: try #require(Fixtures.date(c["departure"])), offers: c["offers"] as! Int,
+                now: try #require(Fixtures.date(c["now"])), timeZone: c["timeZone"] as! String)
+            #expect(holds == c["expect"] as! Bool, "\(c["id"] as! String)")
+        }
+    }
+
+    /// Monday's 5:20 to Alameda Seaplane, with the 6:05 and the 7:00 offered:
+    /// the instants at which the main screen looks at its message again.
+    @Test func theScreenLooksAgainAsEachBoatLeavesAndAtMidnight() throws {
+        let store = SnapshotStore(
+            directory: FileManager.default.temporaryDirectory.appendingPathComponent("wb-notices-\(UUID().uuidString)"))
+        let start = Self.at("2026-12-07T15:00:00-08:00")
+        DemoData.install(into: store, now: start)
+        let board = store.board(from: "sf-ferry-building", to: "alameda-seaplane", windowStart: "2026-12-07", days: 1, now: start)
+        let offered = try #require(board).sailings.filter { s in
+            ["T18:05", "T19:00"].contains { s.scheduledDeparture.contains($0) }
+        }
+        #expect(offered.count == 2)
+        let removal = ReminderNotice(removed: Self.alert(), message: "", alternatives: offered.map(\.id))
+        let next = { (n: ReminderNotice, now: String) in n.removalEnd(store: store, now: Self.at(now)) }
+        #expect(next(removal, "2026-12-07T15:00:00-08:00") == Self.at("2026-12-07T17:20:00-08:00"))
+        #expect(next(removal, "2026-12-07T17:20:00-08:00") == Self.at("2026-12-07T18:05:00-08:00"))
+        #expect(next(removal, "2026-12-07T18:05:00-08:00") == Self.at("2026-12-07T19:00:00-08:00"))
+        #expect(next(removal, "2026-12-07T19:00:00-08:00") == nil, "both have left")
+
+        // Opened again days later, before that day's 5:20: it has ended.
+        try Self.saved { _, notices in
+            notices.save([removal])
+            let kept = notices.load()
+            #expect(kept == [removal])
+            #expect(kept.allSatisfy { next($0, "2026-12-10T16:40:00-08:00") == nil })
+        }
+
+        // Saved by a build that kept no departure: it ends with the boat's service date.
+        var older = removal
+        older.departure = nil
+        #expect(next(older, "2026-12-07T23:59:59-08:00") == Self.at("2026-12-08T00:00:00-08:00"))
+        #expect(next(older, "2026-12-08T00:00:00-08:00") == nil)
+
+        // The app asks at every recompute, the first one after a launch included, and wakes for the answer.
+        let model = HereSourceChecks.code(try HereSourceChecks.read("WhenBoat/App/AppModel+Notices.swift"))
+        #expect(model.contains("let next = n.removalEnd(store: store, now: now)"))
+        let app = HereSourceChecks.code(try HereSourceChecks.read("WhenBoat/App/AppModel.swift"))
+        #expect(app.contains("confirmationsEnd = endStaleConfirmations()"))
+    }
 }
