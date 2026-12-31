@@ -124,6 +124,44 @@ struct DeliverTests {
     }
 }
 
+@Suite("An open reminder sheet's sailing")
+struct SheetSailingTests {
+    @Test func aSheetFollowsItsSailingOrOffersTheBoatsAfterIt() throws {
+        let cases = Fixtures.cases((Fixtures.json("reminders/cases.json")["sheetSailing"] as! [String: Any])["cases"])
+        #expect(!cases.isEmpty)
+        for c in cases {
+            let id = c["id"] as! String
+            let board = Fixtures.decode(DepartureBoard.self, c["board"]!)
+            let seen = c["seen"] as! [String: Any], minutes = c["plan"] as! [String: Any], e = c["expect"] as! [String: Any]
+            let last = SeenSailing(
+                sailingId: seen["sailingId"] as! String, serviceDate: seen["serviceDate"] as? String,
+                scheduledDeparture: Fixtures.date(seen["scheduledDeparture"]))
+            let sailing = ReminderPlanner.sameSailing(last, board: board)
+            #expect(sailing?.id == e["sailingId"] as? String, "\(id)")
+            let plan = Plan(
+                accessMinutes: minutes["accessMinutes"] as! Int, marginMinutes: minutes["marginMinutes"] as! Int, placeLabel: nil)
+            let offered =
+                sailing == nil
+                ? ReminderPlanner.alternatives(to: last, board: board, now: try #require(Fixtures.date(c["now"])), plan: plan) : []
+            #expect(offered == e["alternatives"] as! [String], "\(id)")
+        }
+    }
+
+    /// The trip on screen can change under an open sheet: the 5:20 the other
+    /// way is another boat, and the sheet offers none of that way's.
+    @Test func aBoardTheOtherWayHasNoneOfItsBoats() throws {
+        let cases = (Fixtures.json("reminders/cases.json")["sheetSailing"] as! [String: Any])["cases"]
+        let board = Fixtures.decode(DepartureBoard.self, Fixtures.find(cases, "open-sheet-renamed")["board"]!)
+        let way = SeenSailing(
+            sailingId: "fx:2026-12-07:T1720:alameda-seaplane:sf-ferry-building", serviceDate: "2026-12-07",
+            scheduledDeparture: WBTime.parse("2026-12-07T17:20:00-08:00"))
+        #expect(ReminderPlanner.sameSailing(way, board: board) == nil)
+        let now = try #require(WBTime.parse("2026-12-07T16:10:00-08:00"))
+        let plan = Plan(accessMinutes: 15, marginMinutes: 5, placeLabel: nil)
+        #expect(ReminderPlanner.alternatives(to: way, board: board, now: now, plan: plan).isEmpty)
+    }
+}
+
 @Suite("Timetable date lines, alternatives and row days")
 struct LabelTests {
     nonisolated(unsafe) static let doc = Fixtures.json("labels/cases.json")

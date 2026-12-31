@@ -248,7 +248,7 @@ final class ReminderScheduler {
             let out = ReminderPlanner.reconcile(
                 saved, following: store.terminals, named: labels, now: now, style: style, lang: EngineLanguage.current
             ) {
-                store.board(from: $0, to: $1, windowStart: saved.serviceDate, days: 2, now: now)
+                store.board(from: $0, to: $1, windowStart: saved.serviceDate, days: ReminderPlanner.alternativeDays, now: now)
             }
             await carryOut(out, for: saved, pass: &pass, now: now, lost: !pending.contains(saved.key), allowed: allowed)
             if allowed { await reword(saved.key, store: store, pass: &pass, now: now, style: style) }
@@ -433,7 +433,7 @@ final class ReminderScheduler {
         let out = ReminderPlanner.deliver(
             saved, following: store.terminals, named: labels, now: now, style: style, lang: EngineLanguage.current
         ) {
-            store.board(from: $0, to: $1, windowStart: saved.serviceDate, days: 2, now: now)
+            store.board(from: $0, to: $1, windowStart: saved.serviceDate, days: ReminderPlanner.alternativeDays, now: now)
         }
         let r = out.rekey.map(saved.rekeyed) ?? saved
         switch out.action {

@@ -288,14 +288,15 @@ its flows).
   `TEST_RUNNER_WB_SCREENSHOTS=1` (`WhenBoatUITests/SurfaceScreenshots`) and
   `apple/scripts/live-activity-screenshots.sh` (`LiveActivityScreens`);
   `-WBWidgetDemo YES` (Debug) puts the widgets on the demo instant.
-- Views read the armed alerts from `AppModel.armedReminders` (and
-  `armedKeys`), the observable mirror `recompute` refreshes, never
-  `scheduler.armed`: SwiftUI can't observe the scheduler, so a view reading
-  it (the panel's `Reminder set · 5:00 PM`) goes stale. Anything that changes
-  the armed list ends in a `recompute`.
+- Views read the alerts still to come from `AppModel.waitingReminders` (and
+  `armedKeys`), never `scheduler.armed`: SwiftUI can't observe the scheduler,
+  so a view reading it (the panel's `Reminder set · 5:00 PM`) goes stale.
+  They follow `armedReminders`, the mirror `recompute` refreshes, which also
+  keeps an alert that has sounded until its boat leaves. Anything that
+  changes the armed list ends in a `recompute`.
 - Reminder confirmations come from `ReminderPlanner`, and they appear only
   after `UNUserNotificationCenter.add` succeeds. They stay only while that
-  alert is armed as stated (`ReminderNotice.confirms`,
+  alert is armed as stated and has yet to sound (`ReminderNotice.confirms`,
   `ReminderPlanner.confirmationHolds`, checked at every recompute).
 - The scheduler hands requests to the OS through `ReminderQueue.schedule`
   (an `AlertQueue`; tested with a fake): a request under the same key

@@ -353,7 +353,7 @@ struct ClockPanel: View {
     private func remindAction(_ s: ClockState, _ sailing: Sailing) -> some View {
         let key = ReminderPlanner.key(
             region: s.board.region, serviceDate: sailing.serviceDate, tripId: sailing.tripId, originId: s.from.id)
-        let armed = model.armedReminders.first { $0.key == key }
+        let armed = model.waitingReminders.first { $0.key == key }
         let title: String
         let symbol: String
         if let armed {

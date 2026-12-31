@@ -75,6 +75,10 @@ public enum ReminderPlanner {
     /// has passed: at most this many.
     public static let maxAlternatives = 2
 
+    /// The days a removal looks for them, from the sailing's own: as many as
+    /// the main screen's, so Friday's last boat finds Monday's first ones.
+    public static let alternativeDays = 9
+
     /// An alert sounds this long before the leave time, so the rider still has time to get going.
     public static let leadMinutes = 5
 
@@ -267,14 +271,38 @@ public enum ReminderPlanner {
     public static func locate(_ r: ArmedReminder, board: DepartureBoard?) -> (sailing: Sailing?, rekey: ReminderRekey?) {
         guard let board else { return (nil, nil) }
         if let s = board.sailings.first(where: { $0.serviceDate == r.serviceDate && $0.tripId == r.tripId }) { return (s, nil) }
-        guard verifies(board, r.serviceDate) else { return (nil, nil) }
-        let same = board.sailings.filter {
-            $0.serviceDate == r.serviceDate && WBTime.parse($0.scheduledDeparture) == r.scheduledDeparture
-        }
-        guard same.count == 1, let s = same.first else { return (nil, nil) }
+        guard let s = renamed(board, date: r.serviceDate, departure: r.scheduledDeparture) else { return (nil, nil) }
         let k = key(region: r.region, serviceDate: s.serviceDate, tripId: s.tripId, originId: r.from.id)
         return (s, ReminderRekey(tripId: s.tripId, sailingId: s.id, key: k))
     }
+
+    /// The one sailing on a board that verifies `date` with its service date and scheduled departure.
+    private static func renamed(_ board: DepartureBoard, date: String, departure: Date) -> Sailing? {
+        guard verifies(board, date) else { return nil }
+        let same = board.sailings.filter { $0.serviceDate == date && WBTime.parse($0.scheduledDeparture) == departure }
+        return same.count == 1 ? same.first : nil
+    }
+
+    /// The sailing an open reminder sheet is about on a newer board: by its
+    /// id, else followed as `locate` follows an alert's. Nil when it is gone,
+    /// and on a board for another pair, whose boats are never it.
+    /// Flow: docs/flows/reminder.md#find-the-same-sailing
+    public static func sameSailing(_ seen: SeenSailing, board: DepartureBoard) -> Sailing? {
+        if let s = board.sailings.first(where: { $0.id == seen.sailingId }) { return s }
+        guard seen.isOn(board), let date = seen.serviceDate, let departure = seen.scheduledDeparture else { return nil }
+        return renamed(board, date: date, departure: departure)
+    }
+
+    /// What the sheet offers once its sailing is gone: up to two catchable
+    /// sailings after the departure it last showed. None when it never showed one.
+    public static func alternatives(to seen: SeenSailing, board: DepartureBoard, now: Date, plan: Plan) -> [String] {
+        guard seen.isOn(board), let departure = seen.scheduledDeparture else { return [] }
+        return alternatives(board, after: departure, excluding: seen.sailingId, now: now, plan: plan).map(\.sailing.id)
+    }
+
+    /// The alerts that have yet to sound: what a bell, `Reminder set` and
+    /// Settings show. One that has sounded stays saved until its boat leaves.
+    public static func waiting(_ armed: [ArmedReminder], now: Date) -> [ArmedReminder] { armed.filter { $0.fireAt > now } }
 
     /// Rule 1's instant, when the reminder ends: the sailing's effective
     /// departure on `board` (a fresh earlier estimate, else the timetable
@@ -347,10 +375,10 @@ public enum ReminderPlanner {
 
     /// Whether a confirmation shown for `confirmed` (`Boat horn set for 4:57
     /// PM` and its summary) still says what is armed: the same reminder is in
-    /// `armed` with the same alert instant, sound and minutes, and its boat
-    /// hasn't gone (rule 1). Removing the reminder, re-arming it differently,
-    /// an alert sounded early (`fireNow`), Reset or the boat leaving all end
-    /// it, so the screen never confirms an alert that isn't set.
+    /// `armed` with the same alert instant, sound and minutes, the alert has
+    /// yet to sound, and its boat hasn't gone (rule 1). Removing the reminder,
+    /// re-arming it differently, the alert sounding, Reset or the boat leaving
+    /// all end it, so the screen never confirms an alert that isn't set.
     public static func confirmationHolds(
         _ confirmed: ArmedReminder, armed: [ArmedReminder], board: DepartureBoard?, now: Date
     )
@@ -359,7 +387,12 @@ public enum ReminderPlanner {
         guard let r = armed.first(where: { $0.key == confirmed.key }), r.fireAt == confirmed.fireAt, r.sound == confirmed.sound,
             r.accessMinutes == confirmed.accessMinutes, r.marginMinutes == confirmed.marginMinutes
         else { return false }
-        return now < departure(r, board: board, now: now)
+        return now < confirmationEnd(r, board: board, now: now)
+    }
+
+    /// When a confirmation for `r` ends if nothing changes: as the alert sounds, or its boat leaves before that.
+    public static func confirmationEnd(_ r: ArmedReminder, board: DepartureBoard?, now: Date) -> Date {
+        min(r.fireAt, departure(r, board: board, now: now))
     }
 
     /// The board verifies `date` (its per-pair status is service or no service).
@@ -371,6 +404,28 @@ public enum ReminderPlanner {
     /// Up to two catchable sailings departing after `after` (by timetable time).
     static func alternatives(_ board: DepartureBoard, after: Date, excluding id: String?, now: Date, plan: Plan) -> [Evaluated] {
         Array(Engine.catchable(board, now: now, plan: plan).filter { $0.sailing.id != id && $0.scheduled > after }.prefix(maxAlternatives))
+    }
+}
+
+/// A sailing as an open reminder sheet last showed it. Without a date or a
+/// departure when no board has listed it.
+public struct SeenSailing: Hashable, Sendable {
+    public var sailingId: String
+    public var serviceDate: String?
+    public var scheduledDeparture: Date?
+
+    public init(sailingId: String, serviceDate: String? = nil, scheduledDeparture: Date? = nil) {
+        self.sailingId = sailingId; self.serviceDate = serviceDate; self.scheduledDeparture = scheduledDeparture
+    }
+
+    public init(_ s: Sailing) {
+        self.init(sailingId: s.id, serviceDate: s.serviceDate, scheduledDeparture: WBTime.parse(s.scheduledDeparture))
+    }
+
+    /// Whether a board is for the pair in this sailing's id.
+    func isOn(_ board: DepartureBoard) -> Bool {
+        guard let own = SailingAddress(sailingId: sailingId) else { return false }
+        return own.from == board.from.id && own.to == board.to.id
     }
 }
 

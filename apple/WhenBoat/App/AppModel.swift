@@ -156,7 +156,7 @@ final class AppModel {
     /// list (the source of truth), mirrored here so views observe it. Every
     /// arm, removal, reconcile and delivery ends in a recompute, so the panel's
     /// `Reminder set · 5:00 PM`, the rows' bells and the lists follow at once.
-    /// Views read this, never `scheduler.armed`, which SwiftUI can't observe.
+    /// Views read it through `waitingReminders`, never `scheduler.armed`, which SwiftUI can't observe.
     private(set) var armedReminders: [ArmedReminder] = []
     /// WhenBoat advisories for the pair on screen (docs/domain/advisories.md).
     let advisoryModel: AdvisoryModel
@@ -575,7 +575,7 @@ extension AppModel {
         for change in [advisories.nextChange, parking.line?.nextChange].compactMap({ $0 }) where change < wake { wake = change }
         // A leave alert sounds: the panel holds its boat.
         if let sounds = armedReminders.map(\.fireAt).filter({ $0 > now }).min(), sounds < wake { wake = sounds }
-        // A confirmation's boat leaves.
+        // A confirmation's alert sounds, or its boat leaves.
         if let end = confirmationsEnd, end < wake { wake = end }
         #if os(iOS)
         // A Live Activity's next change (its last call, its boat's end) while the app is open.

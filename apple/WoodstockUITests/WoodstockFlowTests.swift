@@ -475,6 +475,18 @@ final class WoodstockFlowTests: XCTestCase {
         XCTAssertFalse(app.buttons["Remind me to leave"].exists)
         XCTAssertTrue(answer(app, containing: "Reminder set for 5:11 PM").exists, "the row's bell")
         attach("alert-2-main")
+        // Its row in Settings opens the same sheet.
+        app.buttons["Settings"].firstMatch.tap()
+        let row = app.buttons["settings-alert"]
+        for _ in 0..<6 where !(row.exists && row.isHittable) { app.swipeUp() }
+        XCTAssertTrue(row.label.contains("Alameda Landing"), row.label)
+        row.tap()
+        XCTAssertTrue(app.buttons["Update leave alert"].waitForExistence(timeout: 5), "the sheet edits the alert")
+        XCTAssertTrue(answer(app, containing: "Time to Alameda Landing: 8 min").exists)
+        attach("alert-3-from-settings")
+        app.buttons["Close"].tap()
+        app.buttons["Next boat"].firstMatch.tap()
+        XCTAssertTrue(set.waitForExistence(timeout: 5))
         set.tap()
         let remove = app.buttons["Remove reminder"]
         XCTAssertTrue(remove.waitForExistence(timeout: 5))
