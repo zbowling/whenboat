@@ -1154,6 +1154,8 @@ export function boot() {
     }
     setAlert(next);
     render();
+    // What says it is set is on the board.
+    if (document.body.dataset.tab === "live") selectTab("next");
     // Confirm only after the timer is armed, then keep focus near it: the
     // answer's "Reminder set" action when it's for the answer's sailing.
     setText(
@@ -2693,7 +2695,9 @@ export function boot() {
     set: setPrefs,
     reset: () => {
       here.clear();
-      resetPrefs(kv);
+      dropAnswers();
+      // Also in memory: until the page reloads it takes no fix and keeps no answer.
+      prefs = resetPrefs(kv);
       location.replace(location.pathname);
     },
     systemClock: sysClock,

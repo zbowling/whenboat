@@ -11,9 +11,9 @@ import { boatFacts, type BoatFacts, type BoatFactsLabel, type BoatLabel, findBoa
 import { clockTime, readableInstant } from "../engine/time";
 import type { Clock } from "../engine/types";
 import { apiUrl, getJSON } from "./api";
-import { $, h, s, setText, shareSvg, show, waterSvg } from "./dom";
+import { $, h, one, s, setText, shareSvg, show, waterSvg } from "./dom";
 import { ui, uiLang } from "./i18n";
-import { keepLetter } from "./model";
+import { keepDots, keepLetter } from "./model";
 import type { BayMap, BayModel, MapView, Place } from "./live-map";
 import { type LiveOpening, liveOpening, on3DMap } from "./live-opening";
 import { type BoatLink, boatSlug, sharedTrip } from "../engine/boat-share";
@@ -890,6 +890,19 @@ export function bootLiveBoats(deps: LiveBoatsDeps): SelectTab {
   let ticker: number | undefined;
   let open = false;
 
+  /**
+   * The leave alert's notice, with its live region, goes to the panel that is on screen: over the map, or back above
+   * the board's rows. It moves with the tab, so the region is already there when an alert gives it words.
+   */
+  const notice = $("alert-region");
+  const placeNotice = () => {
+    const next = open ? map : one(board, ".upcoming", HTMLElement);
+    if (notice.nextElementSibling === next) return;
+    const focused = notice.contains(document.activeElement) ? document.activeElement : null;
+    next.before(notice);
+    if (focused instanceof HTMLElement) focused.focus({ preventScroll: true });
+  };
+
   const select = (tab: string, focus = false, quiet = false) => {
     open = tab === "live";
     if (!open) {
@@ -908,6 +921,7 @@ export function bootLiveBoats(deps: LiveBoatsDeps): SelectTab {
     }
     show(board, !open);
     show(panel, open);
+    placeNotice();
     document.body.dataset.tab = tab;
     if (open) {
       scrollTo({ top: 0, behavior: "instant" });
@@ -1115,7 +1129,7 @@ export function bootLiveBoats(deps: LiveBoatsDeps): SelectTab {
               "span",
               { class: "live-text" },
               h("span", { class: "live-name" }, h("span", { class: "live-dot", "aria-hidden": "true" }), v.name),
-              h("span", { class: "live-line" }, withAge(vesselLine(v, name, time), v.observedAt, now())),
+              h("span", { class: "live-line" }, keepDots(withAge(vesselLine(v, name, time), v.observedAt, now()))),
               facts?.line ? h("span", { class: "live-capacity" }, facts.line) : null,
             ),
             h("span", { class: "live-speed" }, speed),

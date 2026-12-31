@@ -44,7 +44,9 @@ test("the question comes once, and nothing is sent before a yes", async ({ page 
   // Under the answer, which doesn't move.
   const answer = (await page.locator("#answer").boundingBox())!;
   expect((await card(page).boundingBox())!.y).toBeGreaterThanOrEqual(answer.y + answer.height);
-  await expect(card(page)).toContainText("rounded to about 50 meters");
+  // Each choice is heard with what a yes sends.
+  for (const name of ["Yes, use it", "No thanks"])
+    await expect(card(page).getByRole("button", { name })).toHaveAccessibleDescription(/rounded to about 50 meters/);
   const before = await headline(page).textContent();
   expect(asked).toEqual([]);
 
@@ -205,6 +207,24 @@ test("Forget my trips drops an answer still on its way", async ({ page }) => {
   await forgetTrips(page);
   await answer();
   expect(await stored(page, "wb:ways")).toBeNull();
+});
+
+test("Reset drops it too, and asks for no new fix, before the page has reloaded", async ({ page }) => {
+  await open(page);
+  const answer = await holdAnswer(page);
+  // Called off, the reload leaves the page as it is while a slow one is on its way.
+  await page.route(
+    (url) => url.pathname === "/",
+    (route) => (route.request().isNavigationRequest() ? route.abort("aborted") : route.fallback()),
+  );
+  await page.locator("#open-settings").click();
+  await page.locator("#s-reset").click();
+  const reload = page.waitForEvent("requestfailed", (r) => r.isNavigationRequest());
+  await page.locator("#s-reset-yes").click();
+  await reload;
+  await answer();
+  expect(await stored(page, "wb:ways")).toBeNull();
+  expect(await page.evaluate(() => window.__geo.waiting.length)).toBe(0);
 });
 
 test("Forget my trips in another tab drops it too", async ({ page, context }) => {

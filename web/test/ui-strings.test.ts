@@ -36,6 +36,13 @@ describe("the board's string table", () => {
           expect(v, `${lang} ${k}`).toMatch(/WhenBoat/);
   });
 
+  it("ends the promise about location with the one exception, so it covers all of it", () => {
+    for (const lang of LANGUAGES) {
+      const name = CATALOG[lang]["exact.switch"]!;
+      expect(UI_STRINGS[lang]["settings.locationAbout"], lang).toMatch(new RegExp(`${name}[」”]?[.。]`));
+    }
+  });
+
   it("writes a row's estimate as the engine's notes do", () => {
     for (const lang of LANGUAGES)
       expect(` · ${UI_STRINGS[lang]["row.estimate"]}`, lang).toBe(

@@ -542,12 +542,26 @@ const choose = enText("board.chooseTerminal");
         <h2 class="ask-h" id="exact-ask-h" data-i18n="engine:exact.title">
           {tr("en", "exact.title")}
         </h2>
-        <p data-i18n="engine:exact.body.terminal">{tr("en", "exact.body.terminal", { app: "WhenBoat" })}</p>
+        <p id="exact-body" data-i18n="engine:exact.body.terminal">
+          {tr("en", "exact.body.terminal", { app: "WhenBoat" })}
+        </p>
         <div class="ask-actions">
-          <button type="button" class="btn-primary" id="exact-yes" data-i18n="engine:exact.yes">
+          <button
+            type="button"
+            class="btn-primary"
+            id="exact-yes"
+            aria-describedby="exact-body"
+            data-i18n="engine:exact.yes"
+          >
             {tr("en", "exact.yes")}
           </button>
-          <button type="button" class="textbtn quiet" id="exact-no" data-i18n="engine:exact.no">
+          <button
+            type="button"
+            class="textbtn quiet"
+            id="exact-no"
+            aria-describedby="exact-body"
+            data-i18n="engine:exact.no"
+          >
             {tr("en", "exact.no")}
           </button>
         </div>
@@ -628,38 +642,44 @@ const choose = enText("board.chooseTerminal");
         </div>
       </noscript>
 
-      <div class="notice alert-banner" id="alert-banner" role="alert" hidden>
-        <svg class="info" viewBox="0 0 20 20" width="15" height="15" aria-hidden="true">
-          <circle cx="10" cy="10" r="8.6" fill="none" stroke="currentColor" stroke-width="1.6"></circle>
-          <path d="M10 9v5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"></path>
-          <circle cx="10" cy="6.2" r="1.1" fill="currentColor"></circle>
-        </svg>
-        <div class="notice-body">
-          <p class="alert-title" id="alert-title"></p>
-          <p id="alert-body"></p>
-          <p id="alert-sound" hidden></p>
-          <ul class="alert-alts" id="alert-alts"></ul>
-        </div>
-        <button
-          type="button"
-          class="icon-btn dismiss"
-          id="alert-dismiss"
-          aria-label={enText("alert.dismiss")}
-          data-i18n-aria-label="alert.dismiss"
-        >
-          <svg
-            width="16"
-            height="16"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-            stroke-linecap="round"
-            aria-hidden="true"
-          >
-            <path d="M6 6l12 12M18 6 6 18"></path>
+      <!-- The leave alert, or why it was removed (main.ts `drawBanner`). Never
+           `hidden`, like the status line below: its words are announced when they
+           come. Live boats takes it over the map while it is open (live-boats.ts
+           `placeNotice`). -->
+      <div class="alert-region" id="alert-region" role="alert">
+        <div class="notice alert-banner" id="alert-banner" hidden>
+          <svg class="info" viewBox="0 0 20 20" width="15" height="15" aria-hidden="true">
+            <circle cx="10" cy="10" r="8.6" fill="none" stroke="currentColor" stroke-width="1.6"></circle>
+            <path d="M10 9v5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"></path>
+            <circle cx="10" cy="6.2" r="1.1" fill="currentColor"></circle>
           </svg>
-        </button>
+          <div class="notice-body">
+            <p class="alert-title" id="alert-title"></p>
+            <p id="alert-body"></p>
+            <p id="alert-sound" hidden></p>
+            <ul class="alert-alts" id="alert-alts"></ul>
+          </div>
+          <button
+            type="button"
+            class="icon-btn dismiss"
+            id="alert-dismiss"
+            aria-label={enText("alert.dismiss")}
+            data-i18n-aria-label="alert.dismiss"
+          >
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              aria-hidden="true"
+            >
+              <path d="M6 6l12 12M18 6 6 18"></path>
+            </svg>
+          </button>
+        </div>
       </div>
 
       <section class="upcoming" aria-labelledby="upcoming-title" data-needs-js>
