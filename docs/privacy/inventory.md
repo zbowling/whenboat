@@ -206,7 +206,7 @@ Advisory banners never appear on any of these surfaces
 | Permission | Platform | Why | When asked |
 |---|---|---|---|
 | Notifications | iOS, iPadOS, macOS, watchOS (via phone, and the watch's own for its countdown), Android 13+ `POST_NOTIFICATIONS` | Leave alerts, the question after an On my way trip, the live countdown and the On my way trip (Android) | In context, the first time a rider arms an alert or turns on Route alerts; on Android also at `Show on Lock Screen` and `On my way` (those surfaces are notifications there; with notifications not allowed after the ask, neither changes anything). The web board never asks; it uses a permission the site already has. |
-| Time Sensitive notifications (entitlement) | iOS | Leave alerts are time-bound; Focus still decides | — (entitlement) |
+| Time Sensitive notifications (entitlement) | iOS, watchOS | Leave alerts are time-bound; Focus still decides | — (entitlement) |
 | Live Activities (Info.plist `NSSupportsLiveActivities`, not a permission) | iOS | The Lock Screen countdown | iOS offers the choice on the Lock Screen after the first activity; Settings → WhenBoat → Live Activities |
 | Exact alarms `SCHEDULE_EXACT_ALARM` | Android | Fire the leave alert at the exact minute | Explained in context; falls back to inexact with an honest label |
 | `RECEIVE_BOOT_COMPLETED` | Android | Re-arm alerts, the widget refresh and the countdown after a reboot | — (install time) |

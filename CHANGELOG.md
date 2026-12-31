@@ -650,6 +650,36 @@ Landing → Jack London Square`.
 - Asked to get you somewhere on a day with no boats, AI assistants and the
   `whenboat` command say so. They offered the next boat today without saying
   it was today's, and a day trip's way back listed the day after's boats.
+- Web: the leave alert, and the notice that a boat's reminder was removed, now
+  show and are read out over Live boats. A boat cancelled while Live boats is
+  open removes its alert there too.
+- Live boats: a boat back on a published sailing no longer returns to `special
+  event service`, and a report with a wrong clock can't hold a boat there. On
+  every platform.
+- Live boats: a boat's line that wraps no longer starts or ends with a dot. On
+  every platform.
+- iPhone, iPad and Apple Watch, with widgets and Siri: with location off and no
+  time set, the trip shown after your terminal leaves the timetable says when
+  the boat departs, not a leave time from minutes you never set.
+- Apple Watch: the alert before a countdown's leave time is Time Sensitive, so
+  a Focus that allows those lets it through. Complications keep their Demo
+  marker during a countdown.
+- Android: with TalkBack on, `Now showing …` waits until you are back on Next
+  boat, and isn't said over Live boats.
+- Android 10 to 12: all of the Quick Settings tile's words follow a change of
+  language at once.
+- Web: Reset also drops an answer for `More exact times` that is still on its
+  way. A screen reader reads what the question sends with its two buttons, and
+  in Chinese Settings says more clearly when your location is sent.
+- Mac download: `Check for Updates…` is greyed out while a check is already
+  running.
+- `whenboat` command and MCP server: a date that doesn't exist, a time with no
+  offset and an argument a tool doesn't take are refused, not answered for
+  another time. An unsupported protocol version gets the list of supported ones.
+- For contributors: `mac-direct.sh` checks the update signature, the tag and the
+  GitHub Release before it publishes, and can be run again after a partial
+  publish. `make assets` stops before it touches the 3D models when the pack
+  changed without a new revision. `no-ai-check` accepts "cursor-based".
 - Turning on `Route alerts` right after installing no longer leaves it on
   with no route: it starts with the route on the main screen.
 - `Forget my trips`, a place you remove and exact times you turn off stay gone
@@ -905,9 +935,9 @@ Landing`).
 - Android widget: a Chinese headline wraps only between words, and the
   small widget's leave time shrinks to fit a five-character time such as
   `09:35`.
-- Web board: on iPhone Safari a tap on a row opens that row's sheet, no
-  focus ring is left around the row afterwards, and a redraw under an open
-  sheet keeps the keyboard's focus.
+- Web board: on iPhone Safari a tap anywhere on a row counts, no focus ring
+  is left around the row afterwards, and a redraw under an open sheet keeps
+  the keyboard's focus.
 
 ## [1.0.0] - 2026-12-08
 
