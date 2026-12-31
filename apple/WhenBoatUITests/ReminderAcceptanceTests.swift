@@ -658,10 +658,10 @@ final class SettingsResetTests: XCTestCase {
 
         // From the bottom up: About, then Privacy.
         let version = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", "Timetable version")).firstMatch
-        scroll(app, to: version, up: false)
         scroll(app, to: app.buttons["Update now"], up: false)
+        scroll(app, to: version, up: false)
         let ours = app.descendants(matching: .any).matching(NSPredicate(format: "label MATCHES %@", "WhenBoat, [0-9.]+")).firstMatch
-        XCTAssertTrue(ours.waitForExistence(timeout: 5), "the app's own version")
+        scroll(app, to: ours, up: false)
 
         // The privacy summary: what is stored, and what is sent.
         let summary = app.buttons["What stays on this device"]

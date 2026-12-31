@@ -75,7 +75,6 @@ struct SettingsView: View {
                 AuthorSection()
                 Section {
                     WBValueRow(model.config.appName, value: model.config.appVersion)
-                    if model.store.manifest?.schedule.synthetic != true { UpdateNowRow() }
                     Link("Terms", destination: model.config.site("terms"))
                     Link("Licenses & data sources", destination: model.config.site("licenses"))
                     Link("Support", destination: model.config.site("support"))
@@ -97,6 +96,7 @@ struct SettingsView: View {
                             ForEach(ranges, id: \.self) { Text($0) }
                         }
                         WBValueRow(String(localized: "Timetable version"), value: m.schedule.version)
+                        if !m.schedule.synthetic { UpdateNowRow() }
                         ForEach(m.operators, id: \.id) { op in Text(op.attribution).font(.wbZone).foregroundStyle(WB.ink2) }
                     }
                     Text(
