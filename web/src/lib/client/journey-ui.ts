@@ -62,7 +62,7 @@ export function createJourney(deps: JourneyDeps) {
    * words, the dot and the leg are `aria-hidden` (the directions link that
    * ends the line is not: drawDirections); a screen reader hears the
    * engine's spoken form on the FROM picker (`aria-describedby`). No line:
-   * today's route exactly. The distance lives only in this element's text.
+   * the route without it. The distance lives only in this element's text.
    */
   function drawJourney(o: { trip: TripHere; answer: Answer; from: TerminalRef; settingFor: string } | null) {
     const shown = o?.answer.travelBasis

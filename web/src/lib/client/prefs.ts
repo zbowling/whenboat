@@ -10,16 +10,14 @@
 // them; nothing on the board reads them. Schema 7: schema 6 started `Arrive
 // early` at 0, so a stored 0 becomes the default 5 once; the schema written
 // with it is the marker, so a 0 the rider chooses afterwards is kept.
-// Schema 8 (1.1): `Walk or drive` is gone, so a
-// stored `gettingThere: "auto"` becomes `walk` once (the sanitizer reads any
-// value it doesn't know as walk too, so nothing ever breaks on an old one).
-// Schema 9: the way of
+// Schema 8 only turned a stored `gettingThere: "auto"` (`Walk or drive`,
+// gone since 1.1) into `walk`; the sanitizer reads any value it doesn't know
+// as walk too, so nothing ever breaks on an old one. Schema 9: the way of
 // getting there is remembered per terminal (`terminals[id].gettingThere`),
 // the app-wide `gettingThere` being the default for a terminal with no
-// choice of its own. A stored `auto` becomes per-terminal choices once
-// (the engine's `gettingThereMigration`, with the trip memory): Drive at
-// every terminal the rider drove to, the default walk. Schema 8 (the step
-// that only turned `auto` into walk) was never released.
+// choice of its own. A stored `auto` becomes per-terminal choices once (the
+// engine's `gettingThereMigration`, with the trip memory): Drive at every
+// terminal the rider drove to, the default walk.
 
 import { isMapLight, type MapLight } from "./bay-light";
 import {

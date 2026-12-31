@@ -143,8 +143,8 @@ and run `make assets` at the root. The docks, headings and boat models in
   it. A tap is Settings' own write for the trip's FROM (`chooseMode` → `setWay`); never a
   separate setting, never words of its own (the engine's labels, visually
   hidden, with `data-i18n="engine:gettingThere.{id}.label"`; the toolbar's
-  name is `settings.gettingThere` through `data-i18n-aria-label`). A new `GETTING_THERE` choice needs a glyph in `Board.astro`'s
-  `GLYPHS`.
+  name is `settings.gettingThere` through `data-i18n-aria-label`). A new `GETTING_THERE` choice needs a glyph in `GLYPHS`
+  (`src/lib/build/mode-glyphs.ts`).
 - Directions to the FROM terminal (`../docs/design/directions.md`, "Web
   board"; `../docs/platforms/web.md` "Directions to the terminal"): one
   `<a id="directions">` moved by `drawDirections` between the end of the

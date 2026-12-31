@@ -2,7 +2,7 @@
 // acts and is saved at once, as in the apps: there is no working copy and
 // nothing to save or cancel. Out of the reading path; nothing here is ever
 // placed in a URL. The option labels are the engine's (pace.ts); the rest are
-// UI labels, approved copy.
+// UI labels (ui-strings.ts).
 
 import { TELEMETRY_AVAILABLE } from "../config";
 import { type GettingThere, GETTING_THERE, gettingThereFrom, PACE, type Said } from "../engine/pace";
@@ -113,8 +113,8 @@ export function locationOff(loc: Pick<SettingsDeps["location"], "supported" | "o
 }
 
 /**
- * What the move from saved commutes kept and didn't (UI label, approved copy;
- * the apps' one-time note has the same words: commute-model.md
+ * What the move from saved commutes kept and didn't (UI label; the apps'
+ * one-time note has the same words: commute-model.md
  * "Cross-platform parity"), from the engine's `dropped` list and notes:
  * `commute windows`, `commute days`, `place names`, `parking minutes`,
  * `commute a ⇄ b` for each commute that isn't the trip WhenBoat starts from,

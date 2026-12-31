@@ -1,5 +1,5 @@
-// The board's own words (UI chrome, approved copy) in each language the engine
-// catalog has (docs/localization.md). Answer text never comes from here: it
+// The board's own words (UI chrome) in each language the engine catalog has
+// (docs/localization.md). Answer text never comes from here: it
 // is the engine's (src/lib/engine, service/fixtures/strings). Advisory text
 // is hand-written and stays verbatim. Terminal, route and operator names and
 // WhenBoat are never translated. `{name}` is filled by `ui()`.

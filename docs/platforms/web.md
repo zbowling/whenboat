@@ -1190,8 +1190,8 @@ Firefox not tried).
   change renames the row at once with the rest of the page. The
   glyphs are Android's `WhenBoatIcons` line icons (Walk, Bike, Car, Sliders;
   the fork went with `Walk or drive`), the same paths and stroke widths, inline at 20 px and
-  `aria-hidden`; `GLYPHS` in `index.astro` is keyed by `GettingThere`, so a
-  new choice fails `astro check` until it has one.
+  `aria-hidden`; `GLYPHS` (`src/lib/build/mode-glyphs.ts`) is keyed by
+  `GettingThere`, so a new choice fails `astro check` until it has one.
 - **When.** While something above FROM is counted: where the rider is, a saved
   place or their own time (`drawModes` in `main.ts`). With location off
   the other ways are greyed, except from a saved place, whose minutes come from

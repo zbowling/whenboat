@@ -137,7 +137,7 @@ const CAPACITY = {
     width: "11",
     paths: ["M15.2 7.2a3.2 3.2 0 1 1-6.4 0a3.2 3.2 0 1 1 6.4 0Z", "M5.6 20c0-4.2 2.6-6.6 6.4-6.6s6.4 2.4 6.4 6.6Z"],
   },
-  // The mode row's bicycle (index.astro).
+  // The mode row's bicycle (build/mode-glyphs.ts).
   bikes: {
     box: "1 5 22 16",
     width: "17",

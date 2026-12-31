@@ -1,18 +1,17 @@
 // Driver defaults the board needs without the travel table
 // (docs/domain/travel-time.md, "Driver defaults"): each terminal's usual
-// park-and-walk minutes and its
-// boarding-line windows, bundled from the region config
-// (src/data/sfbay-driver-defaults.json, pinned to
+// park-and-walk minutes and its boarding-line windows, bundled from the
+// region config (src/data/sfbay-driver-defaults.json, pinned to
 // service/src/regions/sfbay.ts by the service's
 // test/unit/driver-defaults.test.ts, which also checks the shipped travel
 // table against the same config).
 //
-// The travel table carries the same numbers, but it loads only while
-// `Estimate from my location` is on. The boarding-line note is needed with
-// the switch off, and a drive's editor needs the terminal's parking, so both
-// come from here: the same bytes for everyone, no request, nothing about
-// where the rider is. Whether a sailing is in a line window, and every word
-// about it, is the engine's (`inLineWindow`, the footnote's `line` note).
+// The travel table carries the same numbers, but a plan reads it only while
+// location is on, and it may not have loaded. The boarding-line note and the
+// parking line need them either way, so both come from here: the same bytes
+// for everyone, no request, nothing about where the rider is. Whether a
+// sailing is in a line window, and every word about it, is the engine's
+// (`inLineWindow`, the footnote's `line` note).
 
 import bundled from "../../data/sfbay-driver-defaults.json";
 import { REGION } from "../config";

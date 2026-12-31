@@ -5,9 +5,9 @@
 // URL, never logged. Every read is tolerant: a value this build can't read
 // is dropped entry by entry, never thrown on.
 //
-// Also the words `Trips WhenBoat remembers` shows for an entry (UI labels,
-// approved copy): every stored field, in words, so nothing is kept that the
-// list doesn't show.
+// Also the words `Trips WhenBoat remembers` shows for an entry (UI labels):
+// every stored field, in words, so nothing is kept that the list doesn't
+// show.
 
 import type { MigratedTrip } from "../engine/commute";
 import { absoluteDate, fullTime, zonedInstant } from "../engine/time";
@@ -168,7 +168,7 @@ export function applyMigration(kv: KV, trip: MigratedTrip, now: number): void {
   kv.removeItem(OVERRIDE_KEY);
 }
 
-// ─── The list's words (UI labels, approved copy) ───
+// ─── The list's words (UI labels) ───
 
 export interface EntryWords {
   /** `Alameda Seaplane Lagoon → San Francisco` */

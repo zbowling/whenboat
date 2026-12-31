@@ -157,7 +157,7 @@ export interface YouLine {
 }
 
 /**
- * The line above FROM, or null for today's route; and what a screen reader
+ * The line above FROM, or null for the route without it; and what a screen reader
  * hears on the FROM stop (`From San Francisco Ferry Building, 0.6 miles away
  * in a straight line, 15 minutes' walk`).
  * Flow: docs/flows/where-you-are.md#draw-the-journey-line

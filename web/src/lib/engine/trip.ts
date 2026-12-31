@@ -15,7 +15,7 @@ import { addDays, daysBetween, localDate, localParts, parseInstant, zonedInstant
 import type { TravelMode } from "./travel";
 import type { DateStatus, DepartureBoard, TerminalRef } from "./types";
 
-// ─── Open choices ───
+// ─── The tuning ───
 
 /**
  * What the trip memory keeps. `nearAndEst` keeps the terminal the rider was
