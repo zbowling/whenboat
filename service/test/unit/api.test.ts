@@ -739,6 +739,40 @@ describe("sharing", () => {
   });
 });
 
+describe("a posted body", () => {
+  const post = async (path: string, type: string | null, body: string) => {
+    const r = await handle(
+      new Request(`${BASE}${path}`, { method: "POST", headers: type ? { "Content-Type": type } : {}, body }),
+      deps(),
+    );
+    return [r.status, r.status === 204 ? null : ((await r.json()) as { error: { message: string } }).error.message];
+  };
+  const SHARED = JSON.stringify({ schema: 1, kind: "feature", feature: "open", platform: "ios", appVersion: "1.3.0" });
+
+  it("is refused in the same words by sharing and telemetry", async () => {
+    for (const [path, limit] of [
+      ["/v1/sharing", 512],
+      ["/v1/telemetry", 4096],
+    ] as const) {
+      expect(await post(path, "application/x-www-form-urlencoded", "{}"), path).toEqual([
+        400,
+        "Content-Type must be application/json",
+      ]);
+      expect(await post(path, "application/json", "x".repeat(limit + 1)), path).toEqual([
+        413,
+        `body must be at most ${limit} bytes`,
+      ]);
+      expect(await post(path, "application/json", "{"), path).toEqual([400, "body is not valid JSON"]);
+    }
+  });
+
+  it("may name a charset, and may be text/plain only for telemetry", async () => {
+    expect(await post("/v1/sharing", "Application/JSON; charset=utf-8", SHARED)).toEqual([204, null]);
+    expect((await post("/v1/sharing", "text/plain", SHARED))[0]).toBe(400);
+    expect(await post("/v1/telemetry", "text/plain;charset=UTF-8", VALID_BATCH)).toEqual([204, null]);
+  });
+});
+
 describe("the API never fetches upstream", () => {
   afterEach(() => vi.restoreAllMocks());
 

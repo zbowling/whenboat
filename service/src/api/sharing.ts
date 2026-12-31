@@ -4,11 +4,10 @@
 // with its arrival time and drops it after three months. No IP address, no
 // geography, and nothing is logged.
 
-import { readBounded, TooLargeError } from "../lib/bytes.ts";
 import { isObject } from "../lib/json.ts";
 import { countUse, type UsageSink } from "../lib/usage.ts";
 import type { RegionConfig } from "../regions/index.ts";
-import { badRequest, CORS_HEADERS, HttpError } from "./http.ts";
+import { badRequest, CORS_HEADERS, readJson } from "./http.ts";
 
 export const MAX_BODY_BYTES = 512;
 export const FEATURES = [
@@ -106,18 +105,7 @@ export async function handleSharing(
     admit: () => Promise<void>;
   },
 ): Promise<Response> {
-  const type = (request.headers.get("Content-Type") ?? "").replace(/;.*$/, "").trim().toLowerCase();
-  if (type !== "application/json") throw badRequest("Content-Type must be application/json");
-  let raw: unknown;
-  try {
-    const bytes = await readBounded(request.body, MAX_BODY_BYTES, request.headers.get("Content-Length"));
-    raw = JSON.parse(new TextDecoder().decode(bytes));
-  } catch (e) {
-    if (e instanceof TooLargeError)
-      throw new HttpError(413, "payload_too_large", `body must be at most ${MAX_BODY_BYTES} bytes`);
-    if (e instanceof SyntaxError) throw badRequest("body is not valid JSON");
-    throw e;
-  }
+  const raw = await readJson(request, { maxBytes: MAX_BODY_BYTES, types: ["application/json"] });
   const total = parseShared(raw, opts.regions);
   await opts.admit();
   await opts.totals?.add(new Date(opts.now).toISOString().slice(0, 7), total);

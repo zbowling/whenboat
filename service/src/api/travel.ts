@@ -4,7 +4,6 @@
 // request analytics keep addresses, and no cache holds its answer, since
 // there are few enough points on the grid to try them all against a key.
 
-import { readBounded, TooLargeError } from "../lib/bytes.ts";
 import type { Spent } from "../lib/router/cap.ts";
 import {
   inBbox,
@@ -16,7 +15,7 @@ import {
 } from "../lib/router/query.ts";
 import { countRouter, type RouterSink } from "../lib/router/use.ts";
 import type { RegionConfig } from "../regions/index.ts";
-import { badRequest, CACHE, CORS_HEADERS, HttpError, notFound, unavailable } from "./http.ts";
+import { badRequest, CACHE, CORS_HEADERS, HttpError, notFound, readJson, unavailable } from "./http.ts";
 import * as P from "./params.ts";
 
 const MAX_BODY_BYTES = 256;
@@ -44,18 +43,7 @@ function parseQuestion(raw: unknown, region: RegionConfig): TravelQuestion {
 }
 
 async function readQuestion(request: Request, region: RegionConfig): Promise<TravelQuestion> {
-  const type = (request.headers.get("Content-Type") ?? "").replace(/;.*$/, "").trim().toLowerCase();
-  if (type !== "application/json") throw badRequest("Content-Type must be application/json");
-  let raw: unknown;
-  try {
-    const bytes = await readBounded(request.body, MAX_BODY_BYTES, request.headers.get("Content-Length"));
-    raw = JSON.parse(new TextDecoder().decode(bytes));
-  } catch (e) {
-    if (e instanceof TooLargeError)
-      throw new HttpError(413, "payload_too_large", `body must be at most ${MAX_BODY_BYTES} bytes`);
-    if (e instanceof SyntaxError) throw badRequest("body is not valid JSON");
-    throw e;
-  }
+  const raw = await readJson(request, { maxBytes: MAX_BODY_BYTES, types: ["application/json"] });
   return parseQuestion(raw, region);
 }
 

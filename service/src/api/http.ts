@@ -1,5 +1,7 @@
 // Response helpers shared by every API route: JSON bodies, error schema,
-// CORS, ETag/If-None-Match handling.
+// CORS, ETag/If-None-Match handling. Also reads the JSON body of a request.
+
+import { readBounded, TooLargeError } from "../lib/bytes.ts";
 
 export type ErrorCode =
   | "bad_request"
@@ -61,6 +63,24 @@ export function preflight(): Response {
       "Access-Control-Max-Age": "86400",
     },
   });
+}
+
+/** A request's JSON body, of at most `maxBytes`. `types` are the Content-Types it may name; null takes any. */
+export async function readJson(
+  request: Request,
+  { maxBytes, types }: { maxBytes: number; types: readonly string[] | null },
+): Promise<unknown> {
+  const type = (request.headers.get("Content-Type") ?? "").replace(/;.*$/, "").trim().toLowerCase();
+  if (types && !types.includes(type)) throw badRequest("Content-Type must be application/json");
+  try {
+    const bytes = await readBounded(request.body, maxBytes, request.headers.get("Content-Length"));
+    return JSON.parse(new TextDecoder().decode(bytes)) as unknown;
+  } catch (e) {
+    if (e instanceof TooLargeError)
+      throw new HttpError(413, "payload_too_large", `body must be at most ${maxBytes} bytes`);
+    if (e instanceof SyntaxError) throw badRequest("body is not valid JSON");
+    throw e;
+  }
 }
 
 const BASE_HEADERS = { "Content-Type": "application/json; charset=utf-8", "X-Content-Type-Options": "nosniff" };

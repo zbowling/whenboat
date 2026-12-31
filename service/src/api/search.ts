@@ -3,12 +3,11 @@
 // for the reasons in travel.ts: it comes in the request's body, no cache holds
 // its answer, and no error repeats it.
 
-import { readBounded, TooLargeError } from "../lib/bytes.ts";
 import { directoryKey, type Directory } from "../lib/search/index-format.ts";
 import { search, TEXT_MAX } from "../lib/search/search.ts";
 import { getJSON, type ObjectStore } from "../lib/store/types.ts";
 import type { RegionConfig } from "../regions/index.ts";
-import { badRequest, CACHE, CORS_HEADERS, HttpError, notFound, unavailable } from "./http.ts";
+import { badRequest, CACHE, CORS_HEADERS, notFound, readJson, unavailable } from "./http.ts";
 
 /** Room for the longest text with every character escaped, at 12 bytes each. */
 const MAX_BODY_BYTES = 1536;
@@ -22,18 +21,7 @@ const SEARCH_ATTRIBUTION = "© OpenStreetMap contributors, Overture Maps Foundat
 export type SearchMemory = Map<string, { directory: Directory; until: number }>;
 
 async function readText(request: Request): Promise<string> {
-  const type = (request.headers.get("Content-Type") ?? "").replace(/;.*$/, "").trim().toLowerCase();
-  if (type !== "application/json") throw badRequest("Content-Type must be application/json");
-  let raw: unknown;
-  try {
-    const bytes = await readBounded(request.body, MAX_BODY_BYTES, request.headers.get("Content-Length"));
-    raw = JSON.parse(new TextDecoder().decode(bytes));
-  } catch (e) {
-    if (e instanceof TooLargeError)
-      throw new HttpError(413, "payload_too_large", `body must be at most ${MAX_BODY_BYTES} bytes`);
-    if (e instanceof SyntaxError) throw badRequest("body is not valid JSON");
-    throw e;
-  }
+  const raw = await readJson(request, { maxBytes: MAX_BODY_BYTES, types: ["application/json"] });
   if (typeof raw !== "object" || raw === null || Array.isArray(raw)) throw badRequest("body must be a JSON object");
   const { text, ...rest } = raw as Record<string, unknown>;
   if (Object.keys(rest).length > 0) throw badRequest("unexpected field: only text is read");

@@ -440,6 +440,21 @@ describe("the device requests", () => {
       expect(await count("devices")).toBe(0);
     });
 
+  it("answers 503 and logs why when the body breaks off", async () => {
+    const w = await running();
+    const body = new ReadableStream({
+      pull(c) {
+        c.error(new Error("connection lost"));
+      },
+    });
+    const r = await handleSubscriptions(
+      new Request("https://push.example/v1/subscriptions", { method: "PUT", body }),
+      w.deps,
+    );
+    expect(r.status).toBe(503);
+    expect(w.logs).toContain("push request failed: connection lost");
+  });
+
   it("while off, only leaving works", async () => {
     const w = await running();
     await handleSubscriptions(follow(1, ["R1"]), w.deps);

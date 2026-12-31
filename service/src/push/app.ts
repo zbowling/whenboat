@@ -1,8 +1,7 @@
 // whenboat-push's two requests (contracts/push.yaml): an Apple device says
 // which routes to push, or that it wants none. Native apps only, so no CORS.
 
-import { errorResponse, badRequest, HttpError, notFound, rateLimited, unavailable } from "../api/http.ts";
-import { readBounded, TooLargeError } from "../lib/bytes.ts";
+import { errorResponse, badRequest, HttpError, notFound, rateLimited, readJson, unavailable } from "../api/http.ts";
 import { errorText } from "../lib/errors.ts";
 import { APPS, type AppName } from "../lib/push/message.ts";
 import type { ApnsEnvironment } from "../lib/push/providers.ts";
@@ -16,15 +15,7 @@ type Deps = Pick<PushDeps, "objects" | "store" | "env" | "now" | "log">;
 export type Body = Record<string, unknown>;
 
 export async function readBody(request: Request): Promise<Body> {
-  let value: unknown;
-  try {
-    const bytes = await readBounded(request.body, MAX_BODY_BYTES, request.headers.get("Content-Length"));
-    value = JSON.parse(new TextDecoder().decode(bytes));
-  } catch (e) {
-    if (e instanceof TooLargeError)
-      throw new HttpError(413, "payload_too_large", `body must be at most ${MAX_BODY_BYTES} bytes`);
-    throw badRequest("body is not valid JSON");
-  }
+  const value = await readJson(request, { maxBytes: MAX_BODY_BYTES, types: null });
   if (typeof value !== "object" || value === null || Array.isArray(value))
     throw badRequest("body must be a JSON object");
   return value as Body;

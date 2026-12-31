@@ -2,10 +2,9 @@
 // the body and the client IP are never stored or logged; geography comes from
 // Cloudflare's edge geolocation at the configured precision.
 
-import { readBounded, TooLargeError } from "../lib/bytes.ts";
 import { isObject } from "../lib/json.ts";
 import { regionById } from "../regions/index.ts";
-import { badRequest, CORS_HEADERS, HttpError } from "./http.ts";
+import { badRequest, CORS_HEADERS, readJson } from "./http.ts";
 import { SLUG_RE } from "./params.ts";
 
 export const MAX_BODY_BYTES = 4096;
@@ -111,22 +110,7 @@ export async function handleTelemetry(
     await request.body?.cancel();
     return accepted();
   }
-  const type = (request.headers.get("Content-Type") ?? "").replace(/;.*$/, "").trim().toLowerCase();
-  if (type !== "application/json" && type !== "text/plain") throw badRequest("Content-Type must be application/json");
-  let bytes: Uint8Array;
-  try {
-    bytes = await readBounded(request.body, MAX_BODY_BYTES, request.headers.get("Content-Length"));
-  } catch (e) {
-    if (e instanceof TooLargeError)
-      throw new HttpError(413, "payload_too_large", `body must be at most ${MAX_BODY_BYTES} bytes`);
-    throw e;
-  }
-  let raw: unknown;
-  try {
-    raw = JSON.parse(new TextDecoder().decode(bytes));
-  } catch {
-    throw badRequest("body is not valid JSON");
-  }
+  const raw = await readJson(request, { maxBytes: MAX_BODY_BYTES, types: ["application/json", "text/plain"] });
   const batch = parseBatch(raw, new Set(opts.regions.filter((r) => regionById(r))));
   await opts.admit?.();
   if (opts.sink) for (const p of dataPoints(batch, opts.geo, opts.precision)) opts.sink.writeDataPoint(p);
