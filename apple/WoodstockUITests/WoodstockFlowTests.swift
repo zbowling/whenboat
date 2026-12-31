@@ -510,7 +510,9 @@ final class WoodstockFlowTests: XCTestCase, UITestSupport {
         XCTAssertTrue(app.buttons["Remind me to leave"].waitForExistence(timeout: 5), "and back after Remove reminder")
         XCTAssertFalse(element(app, "Reminder set").exists)
     }
+}
 
+extension WoodstockFlowTests {
     /// Removes the panel sailing's alert if one is armed (a run that stopped
     /// part way), from wherever the app is.
     private func removeLeftoverAlert(_ app: XCUIApplication) {

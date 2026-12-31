@@ -2,7 +2,8 @@ import XCTest
 
 /// The first run (commute-model.md "Setup"): one ask, nothing else on
 /// screen to act on, and `Pick a terminal myself` leads to the list; a pick
-/// is the trip, at the default 10 minutes.
+/// is the trip. With location off and no time set there is no leave time: the
+/// answer counts to the boat (leave-time.md, `untimed`).
 @MainActor
 final class TripSetupTests: XCTestCase, UITestSupport {
     func testTheAskThenPickingATerminal() throws {
@@ -26,9 +27,9 @@ final class TripSetupTests: XCTestCase, UITestSupport {
         XCTAssertTrue(from.firstMatch.waitForExistence(timeout: 10), "the pick is where the trip leaves from")
         XCTAssertFalse(app.buttons["setup-use-location"].exists, "setup is over")
         XCTAssertTrue(app.buttons["Live boats"].firstMatch.waitForExistence(timeout: 5), "the tab bar is back")
-        let note = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "10 minutes to the terminal"))
-            .firstMatch
-        XCTAssertTrue(note.waitForExistence(timeout: 5), "the default time, as the engine's footnote")
+        expect(app, "Departs in ")
+        expect(app, "Your time to the terminal isn't set")
+        XCTAssertFalse(element(app, "Leave here in").exists, "and no leave time shows")
         attach(app, "setup-picked")
     }
 
