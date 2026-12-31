@@ -6,6 +6,7 @@ import catalog from "../../data/sfbay-terminals.json";
 import { $ } from "./dom";
 import { startPage, ui } from "./i18n";
 import type { LiveTerminal } from "./live-boats";
+import { shareOf } from "./bay-lots";
 import { recoverPage } from "./page-version";
 import { openStorage } from "./storage";
 
@@ -42,7 +43,7 @@ async function open() {
     () => Date.now(),
     () => undefined,
     () => undefined,
-    { label: "map.label", boatless: true },
+    { label: "map.label", boatless: true, lots: (at, ms) => shareOf(at, null, ms) },
   );
   map.update(terminals, []);
   map.refit();

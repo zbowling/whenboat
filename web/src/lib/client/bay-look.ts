@@ -724,7 +724,7 @@ export class BayLook {
     const places: number[] = [];
     scene.traverseVisible((o) => {
       if (o instanceof Mesh && o !== this.backdrop && o.parent?.name !== "selection")
-        places.push(...o.matrixWorld.elements);
+        places.push(...o.matrixWorld.elements, Math.min(1e9, (o.geometry as BufferGeometry).drawRange.count));
     });
     const width = 1 / Math.hypot(rows[0].x, rows[0].y, rows[0].z);
     const moved =

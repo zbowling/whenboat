@@ -8,6 +8,7 @@ import { BayLook } from "./bay-look";
 import { BayCamera, LOWEST, type View } from "./bay-camera";
 import { handle } from "./bay-hands";
 import { BayLand } from "./bay-land";
+import { BayLots } from "./bay-lots";
 import { groundOf, inView } from "./bay-shade";
 import { loadModel } from "./bay-file";
 import { type Berth, clear, FLOATS, moor, pilot, place as beside, type Place, sizeOf } from "./live-berths";
@@ -82,7 +83,11 @@ export async function createModel(
   /** The view kept on a boat has gone somewhere else. */
   freed: () => void,
   /** What the map is called. A `boatless` one doesn't download them. */
-  { label = "live.mapLabel", boatless = false }: { label?: UiKey; boatless?: boolean } = {},
+  {
+    label = "live.mapLabel",
+    boatless = false,
+    lots: share = () => 0,
+  }: { label?: UiKey; boatless?: boolean; lots?: (terminal: string, ms: number) => number } = {},
 ): Promise<BayModel & { show: (place: number[]) => void }> {
   const canvas = h("canvas", { role: "img", tabindex: "0", "data-i18n-aria-label": label });
   const renderer = new WebGLRenderer({ canvas, alpha: true, antialias: true });
@@ -142,7 +147,10 @@ export async function createModel(
     },
     touch,
   );
-  scene.add(look.backdrop, land, tiles.group, fleet);
+  const lots = new BayLots((model) => {
+    look.dress("tile", model);
+  }, share);
+  scene.add(look.backdrop, land, tiles.group, lots.group, fleet);
 
   const credit = h("a", { href: "https://www.openstreetmap.org/copyright", rel: "noreferrer" }, "© OpenStreetMap");
   const labels = h("canvas", { class: "bay-labels", "aria-hidden": "true" });
@@ -636,6 +644,7 @@ export async function createModel(
     steer();
     const { zoom } = eye.view();
     tiles.update(camera, zoom, 1 / eye.pixels, [canvas.clientWidth, canvas.clientHeight]);
+    lots.update(now(), (place) => eye.pixelsAt(place));
     // On the way, by where it is going.
     const going = move && !move.free ? move.to.zoom : zoom;
     closer.disabled = going >= eye.maxZoom * 0.999;
