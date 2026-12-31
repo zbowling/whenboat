@@ -35,7 +35,7 @@ class VoiceFixtureTest(
     companion object {
         private val doc by lazy { Fixtures.load("siri/cases.json") }
         private val CLOCKED = listOf("answers", "nextFerries", "cancel", "sailingEntities", "shuttle")
-        private val PLAIN = listOf("routes", "terminals", "reminded")
+        private val PLAIN = listOf("routes", "terminals", "reminded", "missingSailings")
 
         private fun ids(group: String) = doc[group]!!.jsonObject["cases"]!!.jsonArray.map { it.jsonObject["id"].str!! }
 
@@ -73,6 +73,7 @@ class VoiceFixtureTest(
             "reminded" -> reminded()
             "cancel" -> cancel()
             "sailingEntities" -> sailingEntities()
+            "missingSailings" -> missingSailings()
             "shuttle" -> shuttle()
             else -> messages()
         }
@@ -152,7 +153,7 @@ class VoiceFixtureTest(
         val r =
             Voice.sailingEntity(
                 parseInstant(c["departure"].str!!),
-                parseInstant(c["leaveBy"].str!!),
+                c["leaveBy"].str?.let(::parseInstant),
                 parseInstant(c["now"].str!!),
                 c["timeZone"].str!!,
                 terminal(c["from"]),
@@ -162,6 +163,11 @@ class VoiceFixtureTest(
         val e = expected()
         assertEquals(e["title"].str, r.title, "title")
         assertEquals(e["subtitle"].str, r.subtitle, "subtitle")
+    }
+
+    private fun missingSailings() {
+        val got = Voice.missingSailing(board(case["board"]), case["serviceDate"].str!!, parseInstant(case["now"].str!!))
+        assertEquals(case["expect"].str, got)
     }
 
     private fun shuttle() {

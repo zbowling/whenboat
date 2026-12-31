@@ -4,6 +4,7 @@
 // engine so any assistant surface starts from the same words.
 package dev.whenboat.core.engine
 
+import dev.whenboat.core.model.DateStatus
 import dev.whenboat.core.model.DepartureBoard
 import dev.whenboat.core.model.TerminalRef
 import java.time.Instant
@@ -263,6 +264,28 @@ object Voice {
     ): String = sentences(lang, listOf(routeLine(from, to, lang).spoken, text))
 
     /**
+     * What `Remind me to leave` says for a chosen boat, dated [serviceDate], that [board] doesn't list. It is gone on
+     * a date the board verifies, and before yesterday, since all of that date's boats have left. On any other date it
+     * may still run, and the sentence is the date's own line.
+     * Flow: docs/flows/voice.md#say-the-alert-is-set
+     */
+    fun missingSailing(
+        board: DepartureBoard,
+        serviceDate: String,
+        now: Instant,
+        lang: String = ENGLISH,
+    ): String {
+        val today = localDate(now, board.timeZone)
+        val status = board.dates.firstOrNull { it.date == serviceDate }?.status
+        val verified = status == DateStatus.Service || status == DateStatus.NoService
+        return if (verified || serviceDate < addDays(today, -1)) {
+            tr(lang, "voice.sailingGone")
+        } else {
+            sentences(lang, listOfNotNull(dateLine(serviceDate, DateStatus.NotCovered, today, lang)))
+        }
+    }
+
+    /**
      * Which armed alert "Cancel my boat alert" removes, what to ask first, and what to say once it is removed.
      * Flow: docs/flows/voice.md#cancel-an-alert
      */
@@ -296,11 +319,14 @@ object Voice {
         return CancelChoice(a.key, tr(lang, "voice.removeAsk", "alert" to alert), tr(lang, "voice.removed", "alert" to alert) + more)
     }
 
-    /** `5:20 PM ferry` over `today · San Francisco → Alameda Seaplane · leave by 5:00 PM`. */
+    /**
+     * `5:20 PM ferry` over `today · San Francisco → Alameda Seaplane · leave by 5:00 PM`.
+     * A null [leaveBy] (no leave time) ends the second line at the route.
+     */
     @Suppress("LongParameterList") // The fixture's inputs, one each.
     fun sailingEntity(
         departure: Instant,
-        leaveBy: Instant,
+        leaveBy: Instant?,
         now: Instant,
         timeZone: String,
         from: TerminalRef,
@@ -310,18 +336,13 @@ object Voice {
     ): SailingEntityText {
         val today = localDate(now, timeZone)
         val depDate = localDate(departure, timeZone)
-        val leaveDate = localDate(leaveBy, timeZone)
-        return SailingEntityText(
-            title = tr(lang, "voice.entityTitle", "time" to fullTime(departure, timeZone, clock, lang)),
-            subtitle =
-                tr(
-                    lang,
-                    "voice.entitySubtitle",
-                    "day" to dayLabel(depDate, today, lang),
-                    "route" to routeLine(from, to, lang).text,
-                    "leave" to dayTime(fullTime(leaveBy, timeZone, clock, lang), leaveDate.takeIf { it != depDate }, today, lang),
-                ),
-        )
+        val title = tr(lang, "voice.entityTitle", "time" to fullTime(departure, timeZone, clock, lang))
+        val day = dayLabel(depDate, today, lang)
+        val route = routeLine(from, to, lang).text
+        if (leaveBy == null) return SailingEntityText(title, "$day · $route")
+        val leaveDate = localDate(leaveBy, timeZone).takeIf { it != depDate }
+        val leave = dayTime(fullTime(leaveBy, timeZone, clock, lang), leaveDate, today, lang)
+        return SailingEntityText(title, tr(lang, "voice.entitySubtitle", "day" to day, "route" to route, "leave" to leave))
     }
 
     /**
