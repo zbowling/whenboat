@@ -232,14 +232,15 @@ class TripStore(
     /** What the app last said about being too far to walk or bike to the terminal, for the surfaces without location; null when none. */
     val tooFarFlag: StateFlow<TooFarFlag?> = flagState.asStateFlow()
 
+    /** One at a time, and never on the caller's thread: a holder that needed the main thread to finish could wait for a blocked one. */
+    private suspend fun <T> alone(work: () -> T): T = withContext(Dispatchers.IO) { lock.withLock { work() } }
+
     suspend fun load(): TripDevice =
-        lock.withLock {
+        alone {
             if (!loaded) {
-                withContext(Dispatchers.IO) {
-                    deviceState.value = readJson(file) { StoreJson.decodeFromString(TripFile.serializer(), it).device() } ?: TripDevice()
-                    decisionState.value = readJson(decisionFile) { StoreJson.decodeFromString(StoredDecision.serializer(), it).decision() }
-                    flagState.value = readJson(flagFile) { StoreJson.decodeFromString(StoredFlag.serializer(), it).flag() }
-                }
+                deviceState.value = readJson(file) { StoreJson.decodeFromString(TripFile.serializer(), it).device() } ?: TripDevice()
+                decisionState.value = readJson(decisionFile) { StoreJson.decodeFromString(StoredDecision.serializer(), it).decision() }
+                flagState.value = readJson(flagFile) { StoreJson.decodeFromString(StoredFlag.serializer(), it).flag() }
                 loaded = true
             }
             deviceState.value
@@ -248,13 +249,13 @@ class TripStore(
     /** Changes the device file. A write that fails (a full disk) keeps the change in memory; what the rider deleted leaves the file too. */
     suspend fun update(transform: (TripDevice) -> TripDevice): TripDevice {
         load()
-        return lock.withLock {
+        return alone {
             val before = deviceState.value
             val next = transform(before)
             if (next != before) {
                 deviceState.value = next
                 val text = StoreJson.encodeToString(TripFile.serializer(), next.file())
-                withContext(Dispatchers.IO) { writeText(file, text, erases = next.deletesFrom(before)) }
+                writeText(file, text, erases = next.deletesFrom(before))
             }
             next
         }
@@ -262,17 +263,13 @@ class TripStore(
 
     suspend fun setDecision(decision: Decision?) {
         load()
-        lock.withLock {
-            if (decision == decisionState.value) return
+        alone {
+            if (decision == decisionState.value) return@alone
             decisionState.value = decision
-            withContext(Dispatchers.IO) {
-                if (decision ==
-                    null
-                ) {
-                    decisionFile.delete()
-                } else {
-                    writeText(decisionFile, StoreJson.encodeToString(StoredDecision.serializer(), decision.stored()))
-                }
+            if (decision == null) {
+                decisionFile.delete()
+            } else {
+                writeText(decisionFile, StoreJson.encodeToString(StoredDecision.serializer(), decision.stored()))
             }
         }
     }
@@ -280,15 +277,13 @@ class TripStore(
     /** Saves the too-far flag, or clears it with null. */
     suspend fun setTooFarFlag(flag: TooFarFlag?) {
         load()
-        lock.withLock {
-            if (flag == flagState.value) return
+        alone {
+            if (flag == flagState.value) return@alone
             flagState.value = flag
-            withContext(Dispatchers.IO) {
-                if (flag == null) {
-                    flagFile.delete()
-                } else {
-                    writeText(flagFile, StoreJson.encodeToString(StoredFlag.serializer(), flag.stored()))
-                }
+            if (flag == null) {
+                flagFile.delete()
+            } else {
+                writeText(flagFile, StoreJson.encodeToString(StoredFlag.serializer(), flag.stored()))
             }
         }
     }
@@ -303,15 +298,13 @@ class TripStore(
     /** Reset: everything, so setup is shown again. */
     suspend fun clear() {
         load()
-        lock.withLock {
+        alone {
             deviceState.value = TripDevice()
             decisionState.value = null
             flagState.value = null
-            withContext(Dispatchers.IO) {
-                file.delete()
-                decisionFile.delete()
-                flagFile.delete()
-            }
+            file.delete()
+            decisionFile.delete()
+            flagFile.delete()
         }
     }
 }
