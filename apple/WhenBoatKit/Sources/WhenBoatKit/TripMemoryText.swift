@@ -108,7 +108,8 @@ public enum TripMemoryText {
         // `Alameda Seaplane Lagoon to San Francisco, around 6:45 AM, …, 12 minute walk away, you picked this.`
         // The day is the heading above it, so the row doesn't repeat it.
         let spoken =
-            ([spokenPair(name(e.from), name(e.to), lang: lang)] + spokenParts + [kind].compactMap { $0 }).joined(separator: ", ") + "."
+            ([spokenPair(name(e.from), name(e.to), lang: lang)] + spokenParts + [kind].compactMap { $0 })
+            .joined(separator: L10n.tr(lang, "punct.spokenSeparator")) + L10n.tr(lang, "punct.sentenceEnd")
         return TripMemoryRow(
             id: "\(index)|\(e.date)|\(e.near ?? "")|\(e.from)|\(e.to)", date: date, title: title, detail: detail, kind: kind,
             spoken: spoken)
@@ -136,6 +137,7 @@ public enum TripMemoryText {
         let title = "\(name(pick.from)) → \(name(pick.to))"
         return TripMemoryRow(
             id: "pick", date: "", title: title, detail: parts.joined(separator: " · "), kind: nil,
-            spoken: ([spokenPair(name(pick.from), name(pick.to), lang: words.lang)] + parts).joined(separator: ", ") + ".")
+            spoken: ([spokenPair(name(pick.from), name(pick.to), lang: words.lang)] + parts)
+                .joined(separator: L10n.tr(words.lang, "punct.spokenSeparator")) + L10n.tr(words.lang, "punct.sentenceEnd"))
     }
 }

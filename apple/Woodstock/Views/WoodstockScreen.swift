@@ -267,7 +267,7 @@ struct DockRoute: View {
 
     var body: some View {
         // The journey line (woodstock.md): the engine's line above FROM, heard as the route's FROM part.
-        let you = state.youLine(from: Woodstock.spoken(state.from))
+        let you = state.youLine(from: Woodstock.spoken(state.from, lang: state.lang))
         let dotTop = max(0, stopLine / 2 - 6)
         // The directions button (docs/design/directions.md): at the right end of the You line, else after the FROM dock's name.
         let directions = model.directionsControl(state)
@@ -292,7 +292,7 @@ struct DockRoute: View {
                 RouteLine(top: dotTop, bottom: dotTop, continues: true).frame(width: 18)
             }
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel("\(you.spokenFrom), to \(Woodstock.spoken(state.to))")
+            .accessibilityLabel("\(you.spokenFrom), to \(Woodstock.spoken(state.to, lang: state.lang))")
             // Its own focus stop, after the route's one element.
             .directionsButton(atFrom ? directions : nil, font: .wbStop)
         }

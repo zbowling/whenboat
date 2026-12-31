@@ -124,9 +124,10 @@ struct BusyCell: View {
 /// columns can't hold their numbers, so each trip is a line of words.
 public struct BusyTrips: View {
     let past: BusyPast
+    let lang: String
     @Environment(\.dynamicTypeSize) private var typeSize
 
-    public init(_ past: BusyPast) { self.past = past }
+    public init(_ past: BusyPast, lang: String) { self.past = past; self.lang = lang }
 
     public var body: some View {
         VStack(alignment: .leading, spacing: 18) {
@@ -171,7 +172,7 @@ public struct BusyTrips: View {
                 counts: past.trips.map { $0[keyPath: count] }, days: past.trips.map(\.day), limit: limit.of, marksFull: marksFull)
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(([limit.title, limit.limit] + heard).joined(separator: ". "))
+        .accessibilityLabel(([limit.title, limit.limit] + heard).joined(separator: L10n.tr(lang, "punct.sentenceJoin")))
     }
 
     private func heading(_ text: String) -> some View { Text(text).font(.wbSummary.bold()).foregroundStyle(WB.ink) }

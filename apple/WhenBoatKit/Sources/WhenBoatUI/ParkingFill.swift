@@ -56,10 +56,11 @@ public struct FillBar: View {
 /// The usual day, one column an hour, the rider's hour outlined. The dashed line is a full lot.
 public struct HourChart: View {
     let hours: [ParkingHour]
+    let lang: String
     @Environment(\.dynamicTypeSize) private var typeSize
     private static let height: CGFloat = 120
 
-    public init(_ hours: [ParkingHour]) { self.hours = hours }
+    public init(_ hours: [ParkingHour], lang: String) { self.hours = hours; self.lang = lang }
 
     /// At accessibility text sizes every label would touch the next: every other one is left out.
     private var named: Set<Int> {
@@ -93,7 +94,7 @@ public struct HourChart: View {
         }
         .padding(.vertical, 8)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(hours.map(\.spoken).joined(separator: ". "))
+        .accessibilityLabel(hours.map(\.spoken).joined(separator: L10n.tr(lang, "punct.sentenceJoin")))
     }
 }
 

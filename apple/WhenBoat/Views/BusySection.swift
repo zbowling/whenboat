@@ -47,7 +47,7 @@ struct BusySection: View {
             .accessibilityLabel(spoken)
             .accessibilityValue(open ? Text("Expanded") : Text("Collapsed"))
             .accessibilityIdentifier("how-full")
-            if open { BusyTrips(text.past).padding(.top, 8).padding(.bottom, 14).wbUnfolds() }
+            if open { BusyTrips(text.past, lang: lang).padding(.top, 8).padding(.bottom, 14).wbUnfolds() }
             Rectangle().fill(WB.rule).frame(height: 1)
         }
     }

@@ -464,7 +464,8 @@ struct WatchClockView: View {
         .buttonStyle(.plain)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(
-            (s.spokenCaption.map { "\($0). " } ?? "") + String(localized: "From \(s.from.shortName) to \(s.to.shortName)")
+            [s.spokenCaption, String(localized: "From \(s.from.shortName) to \(s.to.shortName)")].compactMap { $0 }
+                .joined(separator: L10n.tr(s.lang, "punct.sentenceJoin"))
         )
         .accessibilityHint("Choose terminals")
         .accessibilityAddTraits(.isButton)

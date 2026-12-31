@@ -201,7 +201,7 @@ struct ShareBoatSheet: View {
     private var said: Text {
         guard let card else { return Text(verbatim: sharing.boat.name) }
         let value = [card.value, card.period].compactMap(\.self).joined(separator: " ")
-        return Text(verbatim: [card.lead, value, card.detail].joined(separator: ", "))
+        return Text(verbatim: [card.lead, value, card.detail].joined(separator: L10n.tr(model.lang, "punct.spokenSeparator")))
     }
 
     private func note(_ words: Text) -> some View {

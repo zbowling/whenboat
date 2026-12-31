@@ -43,7 +43,7 @@ struct ParkingLine: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .accessibilityLabel([text.spoken, demo].compactMap { $0 }.joined(separator: ", "))
+            .accessibilityLabel([text.spoken, demo].compactMap { $0 }.joined(separator: L10n.tr(lang, "punct.spokenSeparator")))
             .accessibilityValue(open ? Text("Expanded") : Text("Collapsed"))
             .accessibilityIdentifier("parking-line")
             if open { facts.padding(.top, 4).padding(.bottom, 12).wbUnfolds() }
@@ -67,7 +67,7 @@ struct ParkingLine: View {
             fact(headings.price, text.facts.price)
             if !text.facts.pay.isEmpty { fact(headings.pay, text.facts.pay) }
             fact(headings.spaces, text.facts.spaces)
-            fact(headings.full, text.facts.full) { if !text.hours.isEmpty { HourChart(text.hours) } }
+            fact(headings.full, text.facts.full) { if !text.hours.isEmpty { HourChart(text.hours, lang: lang) } }
             VStack(alignment: .leading, spacing: 0) {
                 label(headings.source)
                 if let url = URL(string: text.facts.sourceURL) {
