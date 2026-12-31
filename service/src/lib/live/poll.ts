@@ -11,7 +11,7 @@ import type { RegionConfig } from "../../regions/types.ts";
 import { parseReports, type StoredAis } from "./ais.ts";
 import { recordSightings, type Sightings } from "./boats.ts";
 import { latestSky } from "./sky.ts";
-import type { StoredVehicles, VehicleFeed } from "./vessels.ts";
+import { num, type StoredVehicles, type VehicleFeed } from "./vessels.ts";
 
 export type VehiclePoll =
   | { status: "stored"; nextMs: number }
@@ -100,6 +100,21 @@ export async function pollSky(opts: {
   return { status: "stored", nextMs };
 }
 
+/** A report stamped further ahead than this has a wrong clock. `/vessels` leaves it out too. */
+const AHEAD_SECONDS = 60;
+
+/**
+ * The feed without the reports from a wrong clock. The record keeps each boat's
+ * newest report, so one stamped hours ahead would hold until its time came.
+ */
+function onTime(feed: VehicleFeed, now: number): VehicleFeed {
+  const latest = now / 1000 + AHEAD_SECONDS;
+  const entity = (feed.entity ?? []).filter(
+    (e) => (num(e.vehicle?.timestamp) ?? num(feed.header?.timestamp) ?? 0) <= latest,
+  );
+  return { ...feed, entity };
+}
+
 /** Flow: docs/flows/live-boats.md#ask-the-feed-once-for-everyone */
 export async function pollVehicles(opts: {
   store: ObjectStore;
@@ -143,7 +158,7 @@ export async function pollVehicles(opts: {
   try {
     const seen = recordSightings(
       (await getJSON<Sightings>(opts.store, keys.sightings(opts.region.id)))?.value ?? null,
-      body,
+      onTime(body, doc.fetchedAt),
       cfg,
     );
     if (seen) await putJSON(opts.store, keys.sightings(opts.region.id), seen);
