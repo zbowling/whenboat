@@ -171,6 +171,28 @@ struct TwoOperatorStateTests {
             ])
     }
 
+    /// A widget, the watch and Siri agree with the main screen: the app never
+    /// times the way to these gates, so the default stays. The terminal's own
+    /// operator is timed, so its boats show no leave time until the app has.
+    @Test func theOtherSurfacesKeepTheUsualTimeForTheSecondOperatorsGates() throws {
+        let now = try #require(WBTime.parse("\(Self.mon)T16:51:00-08:00"))
+        let (store, dir) = try store(now: now)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        var settings = UserSettings()
+        settings.clock = .h12
+        settings.useLocation = true
+        func widget(_ to: String) throws -> Answer {
+            let from = "sf-ferry-building"
+            let leg = TripLeg(at: now, from: from, to: to, minutes: 10, mode: nil)
+            let decision = TripDecision(madeAt: now, timeline: [leg], neverTimed: [from])
+            return try #require(
+                TripSurface.state(settings: settings, store: store, decision: decision, now: now, deviceTimeZone: Self.zone)
+            ).answer
+        }
+        #expect(try widget("larkspur").text.headline == "Leave here in 22 min")
+        #expect(try widget("oakland").state == .untimed)
+    }
+
     /// The engine alone (`Here.forPair`, which the app doesn't call): a pair
     /// with no table says `no estimate from here`, and nothing when location is denied.
     @Test func inTheEngineAPairWithNoTableHasNoEstimate() throws {

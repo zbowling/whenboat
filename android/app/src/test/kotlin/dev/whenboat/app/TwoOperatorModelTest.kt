@@ -1,5 +1,7 @@
 package dev.whenboat.app
 
+import dev.whenboat.app.data.DemoTravel
+import dev.whenboat.app.data.DriverDefaults
 import dev.whenboat.app.here.HereState
 import dev.whenboat.app.here.LocationAccess
 import dev.whenboat.app.settings.AppSettings
@@ -152,6 +154,20 @@ class TwoOperatorModelTest {
         assertFalse(w.demo)
         val lapsed = widgetUiState(inputs("${TwoOperators.JAN11}T16:51:00-08:00", settings))
         assertEquals("Timetable expired", lapsed.headline)
+    }
+
+    /**
+     * With location on and no time set, the widget agrees with the main screen: the app never times the way to the
+     * second operator's gates, so the default stays. The first operator's are timed, so there is no leave time yet.
+     */
+    @Test
+    fun theWidgetKeepsTheUsualTimeForTheSecondOperatorsGates() {
+        fun widget(to: String) =
+            inputs("${TwoOperators.MON}T16:51:00-08:00", TwoOperators.trip(to).copy(useLocation = true, terminals = emptyMap()))
+                .copy(driver = DriverDefaults.of(DemoTravel.table), trips = TripsInputs(locationOn = true))
+                .let { widgetUiState(it).headline }
+        assertEquals("Leave 5:13", widget("larkspur"))
+        assertEquals("Departs at 6:05", widget("oakland"))
     }
 
     /** Settings → About: every operator's credit, and each one's own last date in the engine's words. */

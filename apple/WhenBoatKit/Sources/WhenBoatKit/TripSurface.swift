@@ -214,12 +214,19 @@ public enum TripSurface {
     ) -> ClockState? {
         let decision = decision ?? pendingDecision(settings: settings, store: store, now: now, only: pair)
         let leg = leg(settings: settings, decision: decision, now: now, only: pair, catalog: store.terminals)
+        // Another operator's gates are never estimated (`locationApplies`), so the default stays, as on the main screen.
+        let estimated =
+            if let from = store.terminal(leg.from), let to = store.terminal(leg.to) {
+                BoardBuilder.locationApplies(.init(from), .init(to))
+            } else {
+                true
+            }
         return ClockState.make(
             settings: settings, store: store, now: now, deviceTimeZone: deviceTimeZone, leg: leg,
             nextChange: decision?.nextChange(after: now), accessTo: pair == nil ? .terminal : .dock, tooFarFlag: tooFarFlag,
             untimed: untimed(settings: settings, decision: decision, from: leg.from, learned: leg.mode != nil, catalog: store.terminals),
-            neverTimed: neverTimed(
-                settings: settings, decision: decision, from: leg.from, learned: leg.mode != nil, catalog: store.terminals),
+            neverTimed: estimated
+                && neverTimed(settings: settings, decision: decision, from: leg.from, learned: leg.mode != nil, catalog: store.terminals),
             lang: lang)
             ?? fallback(settings: settings, store: store, now: now, deviceTimeZone: deviceTimeZone, only: pair, lang: lang)
     }

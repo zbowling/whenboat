@@ -22,6 +22,7 @@ import dev.whenboat.core.engine.TooFarFlag
 import dev.whenboat.core.engine.TripChoice
 import dev.whenboat.core.engine.TripEntry
 import dev.whenboat.core.engine.TripPair
+import dev.whenboat.core.engine.locationApplies
 import dev.whenboat.core.engine.neverTimed
 import dev.whenboat.core.engine.tooFarFromFlag
 import dev.whenboat.core.engine.tooFarWay
@@ -155,7 +156,9 @@ fun glancePlan(
     val way = inputs.settings.shownGettingThere(from)
     val trips = inputs.trips
     val far = tooFarFromFlag(trips.tooFarFlag, from, way.tooFarWay(), inputs.now)
-    val estimates = trips.locationOn && inputs.driver.times(from, way)
+    // Another operator's gates are never estimated, so the default stays, as on the main screen.
+    val applies = locationApplies(route.from.pairTerminal(), route.to.pairTerminal())
+    val estimates = trips.locationOn && applies && inputs.driver.times(from, way)
     val source = route.trip.usual.source
     return route.plan.copy(tooFar = far ?: route.plan.tooFar, unplaced = neverTimed(estimates, from, source, way, trips.memory))
 }

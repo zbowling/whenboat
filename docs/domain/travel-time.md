@@ -1608,7 +1608,9 @@ fix is on its way, it failed, or it was moving, rough or stale. The default
 carries it as `plan.unplaced`:
 
 - `estimates`: location is on, and the table lists FROM in the rider's way
-  or is still loading. Where the table can't ever answer, the default stays.
+  or is still loading. Where the table can't ever answer, the default stays,
+  also for a pair whose boats use another operator's gates (San Francisco to
+  Larkspur), on the main screen, the widgets, the tile and the watch.
 - A typed time always answers. So does a learned one, except for a drive
   whose fix gave only a straight line: the table covers the drives it was
   learned from, not this one.
