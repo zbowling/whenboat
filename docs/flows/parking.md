@@ -26,7 +26,7 @@ flowchart TD
 ```
 
 Rules: [domain/parking.md](../domain/parking.md). Fixtures:
-`service/fixtures/parking/` (`text`, `textLangs`, `rows`, `reaches`,
+`service/fixtures/parking/` (`drives`, `text`, `textLangs`, `rows`, `reaches`,
 `nothing`).
 
 ## Steps
@@ -48,9 +48,19 @@ manifest that stops listing it hides the line at once.
 ### Show it only to a rider who drives
 
 The line is for the boat on the panel and the terminal it leaves from. It
-needs `Drive` as the way of getting there, and a listed lot. From
-[a saved place](arrive-by.md), the place's way counts, not the terminal's. A
-place with the rider's own minutes has no way, so it has no line. The rider
+needs a rider who drives, and a listed lot. Whether they drive is read in this
+order (`drives`):
+
+1. From [a saved place](arrive-by.md), only the place's way counts, whatever
+   the terminal holds. A place with the rider's own minutes has no way, so it
+   has no line.
+2. The terminal's own Walk or Bike is not a drive.
+3. Minutes carried over from a drive are a drive's.
+4. Other typed minutes have no way, so there is no line.
+5. Else the terminal's own way, or the way for every other terminal, must be
+   `Drive`.
+
+The rider
 reaches the lot before the scheduled departure by the margin and the terminal's
 park-and-walk minutes, and never earlier than now (`reaches`). An estimate
 doesn't change it. A tap opens the details.

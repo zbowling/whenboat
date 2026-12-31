@@ -49,10 +49,11 @@ last boat. An app pack can bring
 
 ### Add the parking reminder
 
-Only for a rider who drives to that terminal, and only when a car left when
-they reach the lot has to be paid for that day. Before paid hours on a paid
-day it does, because the car is still there when they begin. A price that
-isn't known adds nothing: the reminder never guesses.
+Only for a rider who drives to that terminal ([as the parking line
+decides](parking.md#show-it-only-to-a-rider-who-drives)), and only when a car
+left when they reach the lot has to be paid for that day. Before paid hours on
+a paid day it does, because the car is still there when they begin. A price
+that isn't known adds nothing: the reminder never guesses.
 
 <!-- code -->
 - Web: `parkingCosts` in [parking.ts](../../web/src/lib/engine/parking.ts)
