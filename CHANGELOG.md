@@ -14,6 +14,11 @@ shipped alongside.
 - Settings on iPhone, iPad and Mac has `Update now`, says when the timetable
   was last updated and which version it is, and says when notifications are
   off so a leave alert can't sound.
+- A late or early boat shows its estimated departure under its time on
+  iPhone, iPad and Mac, on the main screen and in the full timetable. In
+  Woodstock too.
+- Woodstock's Settings on iPhone, iPad and Android shows the timetable's
+  version and `Update now`.
 - The Apple Watch app and its complications mark suspended boats.
 - Routine checks by AI assistants speak up when ferry service is suspended,
   and their rows include cancelled and suspended boats still in port.
@@ -395,6 +400,9 @@ shipped alongside.
   when the answer starts from where you are, not from a saved place.
 - On Android, tapping a leave alert opens the timetable at your boat instead
   of the reminder sheet.
+- On iPhone and iPad, `Use my location` shows a trip WhenBoat already knows at
+  once instead of `Finding your terminal`, and updates it when the location
+  arrives.
 - On iPhone, iPad and Mac, tapping a leave alert in Settings opens its
   boat's sheet. In WhenBoat and Woodstock.
 - `Remind me` from Siri or Control Center opens the reminder sheet when
@@ -409,7 +417,8 @@ shipped alongside.
 - On the web's and Android's 2D map, a tap near a boat picks it, and boats
   under way show their names.
 - The privacy summary in the iPhone, iPad and Mac apps also names saved
-  places, travel time requests and what you can choose to share.
+  places, travel time requests, what `More exact times` keeps on the device
+  and what you can choose to share.
 - In the iPhone, iPad, Mac and Android apps, the 3D map has perspective, as on
   the web: a pinch flies toward the place under your fingers, and what is far
   away is small.
@@ -623,14 +632,20 @@ Landing → Jack London Square`.
   where you were and when. If you are now plainly farther away, the leave
   time moves earlier. On every platform.
 - When a leave alert's boat is cancelled or dropped while the iPhone or iPad
-  app is closed, a silent notification says so, and the message waits in the
-  app until you dismiss it.
+  app is closed, a silent notification says so. The message waits in the app
+  until you dismiss it, at the latest until midnight on that boat's day, so
+  it can't be taken for another day's boat. On every platform.
+- The reminder sheet no longer says a boat has left the timetable when that
+  day's timetable is only missing. It says `No verified timetable for
+  tomorrow yet`, and an alert you set stays set. On every platform.
 - An alert that has sounded no longer shows as set, and an open reminder
-  sheet stays on its boat when the timetable changes. When the day's last
+  sheet stays on its boat when the timetable or your trip changes. When the
+  day's last
   boat is gone, the reminder offers the next days' boats, never a suspended
   one.
 - The Lock Screen countdown and `On my way` stay on your boat while its
-  service is suspended, and no longer call it cancelled.
+  service is suspended, and no longer call it cancelled. So does a countdown
+  that `Remind me to leave` starts from Shortcuts.
 - An alert on Android that moves earlier says its new leave time, and
   choosing `Quiet` for one alert no longer changes your default sound.
 - Turning route alerts off on Android, or `Reset` on iPhone and iPad, clears
@@ -640,16 +655,20 @@ Landing → Jack London Square`.
 - The way back uses its own travel time, not the minutes you typed for the
   way to the ferry. On iPhone, iPad, Mac and Android.
 - The parking line and how full the lot is follow how you get to the ferry
-  from a saved place. On every platform.
+  from a saved place, and no longer show once you choose Walk or Bike for a
+  terminal you used to drive to. On every platform.
 - On the web, changing a setting no longer turns your trip around, a new
-  `Leaving from` picks that terminal's likely destination, and `Forget my
-  trips` also forgets the last trip you picked.
+  `Leaving from` picks that terminal's likely destination and keeps the boat
+  you tapped, and `Forget my trips` also forgets the last trip you picked.
+- On the web, the box in Arrive by shows the boat for the time you set, also
+  after a leave alert has sounded or with another boat tapped. With a
+  keyboard, you keep your place when minus or plus turns itself off.
 - On iPhone, iPad and Mac, a link to two terminals with no boats between
   them leaves your trip as it was, and tomorrow's first boat is no longer
   highlighted until you pick it.
 - After a failed timetable update, the iPhone, iPad, Mac, Apple Watch and
-  Android apps try again while they are open and as soon as you are back
-  online. On Apple devices a new timetable is used only once today's boats
+  Android apps try again while they are open, soon after you reopen them, and
+  as soon as you are back online. On Apple devices a new timetable is used only once today's boats
   have arrived.
 - Coming back to Live boats never shows old positions as live. A boat opened
   from a shared link on Android is looked for in new positions, and on
@@ -663,7 +682,19 @@ Landing → Jack London Square`.
   drive's distance and time show from the first reading.
 - VoiceOver, TalkBack and other screen readers use Chinese punctuation when
   WhenBoat is in Chinese, and VoiceOver reads each widget and complication
-  as one sentence.
+  as one sentence. The Lock Screen and live countdowns are read the same way,
+  and without doubled full stops in Spanish. With no leave time set, a boat's
+  estimated departure is heard before its arrival.
+- On iPhone, iPad and Mac, the buoy no longer calls a drive a walk, and names
+  no way when WhenBoat only knows the trip takes at least that long. If you
+  walk or bike and the first rough reading comes at car speed, WhenBoat keeps
+  finding your location instead of showing a drive's figure.
+- Boats offered in Shortcuts on iPhone, iPad and Mac no longer say to leave at
+  the departure time when WhenBoat has no time to the terminal.
+- Opening the timetable yourself on iPhone and iPad no longer marks the boat
+  of an alert you tapped earlier.
+- `On my way` on an Android leave alert shows that alert's trip and boat, also
+  when you had switched direction or picked another boat.
 - Alameda's shore along the estuary no longer turns to water when you zoom in
   on the web's 3D map.
 - The 3D map in the iPhone, iPad, Mac and Android apps has the web's look close
