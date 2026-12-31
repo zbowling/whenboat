@@ -29,8 +29,13 @@ final class WatchTripPickerTests: XCTestCase {
         app.buttons.matching(NSPredicate(format: "label == %@", label)).firstMatch.waitForExistence(timeout: 5)
     }
 
+    /// Drags with no fling, so a short list never passes a row.
     private func reveal(_ app: XCUIApplication, _ element: XCUIElement) {
-        for _ in 0..<8 where !(element.exists && element.isHittable) { app.swipeUp() }
+        let (low, high) = (CGVector(dx: 0.5, dy: 0.75), CGVector(dx: 0.5, dy: 0.4))
+        for _ in 0..<8 where !(element.exists && element.isHittable) {
+            app.coordinate(withNormalizedOffset: low)
+                .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: high), withVelocity: .slow, thenHoldForDuration: 0.3)
+        }
         XCTAssertTrue(element.exists && element.isHittable, element.debugDescription)
     }
 
@@ -73,10 +78,12 @@ final class WatchTripPickerTests: XCTestCase {
         XCTAssertTrue(mine.isSelected)
         XCTAssertFalse(usePhone.isSelected)
         shoot(app, "3-picker")
+        // `Leaving from` rows only open the next list: never checked.
+        let seaplane = app.buttons["watch-from-alameda-seaplane"]
+        reveal(app, seaplane)
+        XCTAssertFalse(seaplane.isSelected)
         let oakland = app.buttons["watch-from-oakland"]
         reveal(app, oakland)
-        // `Leaving from` rows only open the next list: never checked.
-        XCTAssertFalse(app.buttons["watch-from-alameda-seaplane"].isSelected)
         XCTAssertEqual(oakland.label, "Oakland")
         shoot(app, "4-from-list")
 
