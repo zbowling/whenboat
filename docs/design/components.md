@@ -438,9 +438,17 @@ sections, in order. Woodstock's are in
 | `Privacy` | Apple: `What stays on this device` and the privacy policy. Android and the web keep the policy link in About, and show this section only in a build with [route counts](../privacy/telemetry.md) | Apple |
 | `Help improve WhenBoat` | What the rider shares ([sharing.md](../flows/sharing.md)) | Apple, Android |
 | Who makes WhenBoat | The photo, the words and the links | All |
-| `About` | The app's name with its version, the timetable's dates and its own version (`Timetable version` on Apple), `Update now` in the apps, the attribution lines, the licenses and support links, and the terms in the apps | All |
+| `About` | The app's name with its version, the timetable (below), the attribution lines, the licenses and support links, and the terms in the apps | All |
 | Reset | `Reset WhenBoat` | All |
 
+- The timetable in `About` is the same in WhenBoat and Woodstock, on Apple and
+  on Android: the last date it is verified through (`Verified through Sun Feb
+  28`), its version (`Timetable version` on Apple) and `Update now`. The date
+  says how far ahead the timetable goes. When it lists several operators, each
+  has its own date in the engine's words (`Golden Gate Ferry through Sun Jan
+  10`, `operators/cases.json` `operatorRanges`). Woodstock gives only the
+  shuttle operator's. Android adds the days saved offline and, with one
+  operator, the first verified date. The web has the date and the version.
 - `Update now` has a second line: `Updating…`, then `Updated Today, 4:52 PM` or
   `Couldn't update. The saved timetable still works.` A demo timetable has no
   such row.
