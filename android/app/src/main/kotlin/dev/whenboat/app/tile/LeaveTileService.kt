@@ -44,7 +44,8 @@ import kotlinx.coroutines.withTimeoutOrNull
 import java.time.ZoneId
 
 class LeaveTileService : TileService() {
-    // Below Android 13, the rider's language pick (locale/AppLanguage.kt).
+    // Below Android 13, the rider's language pick (locale/AppLanguage.kt) as it is when the service starts. The tile's
+    // words come from the application's resources, which follow a later pick too.
     override fun attachBaseContext(newBase: Context) {
         super.attachBaseContext(AppLocales.wrap(newBase))
     }
@@ -135,7 +136,7 @@ class LeaveTileService : TileService() {
                                 backgroundRestricted = gate.backgroundRestricted(),
                                 driver = driver,
                                 trips = g.tripsInputs(p, s),
-                                words = ChromeWords.from(resources),
+                                words = ChromeWords.from(applicationContext.resources),
                                 lang = currentEngineLanguage(this@LeaveTileService),
                             ),
                         )
@@ -150,7 +151,8 @@ class LeaveTileService : TileService() {
         tile.icon = Icon.createWithResource(this, R.drawable.ic_stat_whenboat)
         tile.label = st.label
         // Synthetic data is always marked (debug demo only), first so a narrow tile can't cut it off.
-        tile.subtitle = listOfNotNull(getString(R.string.demo_marker_short).takeIf { st.demo }, st.subtitle).joinToString(" · ")
+        tile.subtitle =
+            listOfNotNull(applicationContext.getString(R.string.demo_marker_short).takeIf { st.demo }, st.subtitle).joinToString(" · ")
         tile.state = if (st.armed) Tile.STATE_ACTIVE else Tile.STATE_INACTIVE
         tile.contentDescription = st.description
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {

@@ -358,6 +358,8 @@ private fun Root(vm: AppViewModel) {
     val announcement by vm.trips.announcement.collectAsStateWithLifecycle()
     val nearIds by vm.trips.near.collectAsStateWithLifecycle()
     val tripChoice by vm.trips.choice.collectAsStateWithLifecycle()
+    // The tabs: the answer (Next boat), where the boats are now (Live boats) and Settings.
+    val mainTab by vm.mainTab.collectAsStateWithLifecycle()
     val rootView = androidx.compose.ui.platform.LocalView.current
     val sharingAsk by vm.sharing.ask.collectAsStateWithLifecycle()
     LaunchedEffect(sharingAsk) { if (sharingAsk != SharingAsk.None) vm.welcome.asked() }
@@ -378,10 +380,11 @@ private fun Root(vm: AppViewModel) {
             ),
         )
     // `Now showing … to …, near you.`: once per visit, for TalkBack. It waits while anything covers the main
-    // screen (a sheet, the picker, the notices, another screen, setup), then is dropped if it's no longer true.
+    // screen (a sheet, the picker, the notices, another screen, setup, the first launch, Live boats), then is dropped if it's no
+    // longer true.
     val covered =
         sheet != null || endsSheet != null || routePicker != null || advisoryList || stack.lastOrNull() != Screen.Main ||
-            setup != SetupUi.None || welcome.step != null || welcome.news != null
+            setup != SetupUi.None || mainTab == TAB_LIVE || welcome.step != null || welcome.news != null
     LaunchedEffect(announcement, covered) {
         val said = announcement ?: return@LaunchedEffect
         if (covered) return@LaunchedEffect
@@ -570,8 +573,6 @@ private fun Root(vm: AppViewModel) {
         ScreenMoves(stack) { screen ->
             when (screen) {
                 Screen.Main -> {
-                    // The tabs: the answer (Next boat), where the boats are now (Live boats) and Settings.
-                    val mainTab by vm.mainTab.collectAsStateWithLifecycle()
                     BackHandler(enabled = mainTab != TAB_NEXT) { vm.selectTab(TAB_NEXT) }
                     LaunchedEffect(settings.mapLight) { vm.liveBay?.light = MapLight.of(settings.mapLight) }
                     LaunchedEffect(mainTab) { if (mainTab != TAB_SETTINGS) settingsPlace.removeState(TAB_SETTINGS) }

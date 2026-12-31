@@ -1,6 +1,7 @@
 package dev.whenboat.app
 
 import android.Manifest
+import android.app.Application
 import android.app.Notification
 import android.app.NotificationManager
 import android.content.Context
@@ -406,8 +407,9 @@ class RouteAlertsTest {
         }
 
     @Test
+    @Config(application = Application::class)
     fun theNotificationSaysWhoseAlertItIsAndOpensTheRoute() {
-        shadowOf(context as android.app.Application).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        shadowOf(context as Application).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
         val nm = context.getSystemService(NotificationManager::class.java)
         val loud = assertNotNull(RouteAlertMessage.parse(push()))
         assertTrue(postRouteAlert(context, loud, pair))

@@ -2,11 +2,14 @@ package dev.whenboat.app
 
 import android.app.Application
 import android.content.Context
+import android.os.Looper
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import dev.whenboat.app.data.DemoConfig
 import dev.whenboat.app.locale.AppLanguage
 import dev.whenboat.app.locale.AppLocales
 import dev.whenboat.app.locale.currentEngineLanguage
+import dev.whenboat.app.tile.LeaveTileService
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.runBlocking
@@ -15,10 +18,13 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
+import org.robolectric.Robolectric
 import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 /**
  * A language change is worded once, from resources already in the new
@@ -97,4 +103,26 @@ class LanguageChangeTest {
             assertEquals(AppLanguage.System, AppLocales.chosen(app))
             assertEquals(before + 2, g.languageVersion.value)
         }
+
+    /** Android 10–12: the tile's service outlives a change of language, and the app's own words in it follow. */
+    @Test
+    @Config(sdk = [30])
+    fun belowAndroid13ARunningTileFollowsThePick() {
+        runBlocking {
+            app.graph.start()
+            app.graph.setDemo(DemoConfig())
+        }
+        AppLocales.set(app, AppLanguage.Spanish)
+        val tile = Robolectric.buildService(LeaveTileService::class.java).create().get()
+        AppLocales.set(app, AppLanguage.Vietnamese)
+        tile.onStartListening()
+        val until = System.currentTimeMillis() + 10_000
+        while (tile.qsTile.contentDescription == null && System.currentTimeMillis() < until) {
+            shadowOf(Looper.getMainLooper()).idle()
+            Thread.sleep(5)
+        }
+        val spoken = tile.qsTile.contentDescription.toString()
+        assertTrue(spoken.endsWith("Lịch phà demo"), spoken)
+        tile.onStopListening()
+    }
 }

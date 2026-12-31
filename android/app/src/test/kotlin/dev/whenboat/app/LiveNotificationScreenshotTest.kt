@@ -1,5 +1,6 @@
 package dev.whenboat.app
 
+import android.app.Application
 import android.app.Notification
 import android.app.NotificationManager
 import android.content.Context
@@ -288,6 +289,7 @@ class LiveNotificationScreenshotTest {
 
     /** After the trip (docs/flows/trip-check.md), for a rider who drove on a day parking costs. */
     @Test
+    @Config(application = Application::class)
     fun afterTheTrip() {
         val checks = TripChecks(context) { 0L }
         val check =

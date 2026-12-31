@@ -5,6 +5,8 @@ import android.app.Application
 import android.content.Intent
 import android.os.Looper
 import android.provider.Settings
+import android.view.accessibility.AccessibilityEvent
+import android.view.accessibility.AccessibilityManager
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasContentDescription
@@ -16,9 +18,13 @@ import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import dev.whenboat.app.data.DemoConfig
+import dev.whenboat.app.data.DemoLocation
 import dev.whenboat.app.settings.CarryOver
 import dev.whenboat.app.ui.AppViewModel
 import dev.whenboat.app.ui.RouteStop
+import dev.whenboat.app.ui.TAB_LIVE
+import dev.whenboat.app.ui.TAB_NEXT
+import dev.whenboat.core.engine.TripSource
 import kotlinx.coroutines.runBlocking
 import org.junit.Rule
 import org.junit.Test
@@ -128,6 +134,50 @@ class MainActivityTest {
                 assertEquals(asks, "android.content.pm.action.REQUEST_PERMISSIONS" in opened, "$asks: $opened")
             }
         }
+
+    /** A fix that turns the trip while Live boats is up is said back on Next boat, where that trip shows, and only once. */
+    @Test
+    fun theNewTripIsNotSaidOverLiveBoats() {
+        val spoken = shadowOf(app.getSystemService(AccessibilityManager::class.java)).apply { setEnabled(true) }
+
+        fun said() =
+            spoken.sentAccessibilityEvents
+                .filter { it.eventType == AccessibilityEvent.TYPE_ANNOUNCEMENT }
+                .map { it.text.joinToString("") }
+        atTheAnswer { vm ->
+            // Someone at San Francisco's dock, then at Alameda Seaplane's.
+            shadowOf(app).grantPermissions(Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION)
+            runBlocking {
+                app.graph.current.settings
+                    .update { it.copy(useLocation = true) }
+            }
+
+            fun locatedAt(
+                spot: DemoLocation,
+                terminal: String,
+            ) {
+                app.graph.setDemoLocation(spot)
+                vm.here.refreshAccess()
+                vm.here.locateNow()
+                runUntil("the trip from $terminal") {
+                    vm.trips.choice.value
+                        ?.run { source == TripSource.Near && from == terminal } == true
+                }
+            }
+            locatedAt(TripDemo.atSf, TripDemo.SF)
+            vm.selectTab(TAB_LIVE)
+            locatedAt(DemoLocation(37_776_400, -122_298_700, 10.0), TripDemo.SEAPLANE)
+            compose.mainClock.advanceTimeBy(1_000)
+            shadowOf(Looper.getMainLooper()).idle()
+            assertEquals(emptyList(), said())
+            val text = assertNotNull(vm.trips.announcement.value).text
+            vm.selectTab(TAB_NEXT)
+            runUntil("it is said") { said().isNotEmpty() }
+            compose.mainClock.advanceTimeBy(1_000)
+            shadowOf(Looper.getMainLooper()).idle()
+            assertEquals(listOf(text), said())
+        }
+    }
 
     @Test
     fun theNoteAfterCommutesShowsOnce() =

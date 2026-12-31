@@ -1268,8 +1268,8 @@ own tap is not a pick: its link carries `auto=1`
 The tile and `Remind me` read the decision unless the main screen is on
 screen. Only the located terminal alone turning the trip within a visit is
 announced, once (`View.announceForAccessibility`), after any sheet, picker,
-dialog or other screen over the main screen closes, and only if that trip
-is still shown.
+dialog or other screen over the main screen closes and the rider is back from
+Live boats, and only if that trip is still shown.
 Opening the full timetable records the look at once; setting an alert
 records a picked look (memory only). `Remind me to leave` never shows at
 the gate (`answer.atTerminal`). Automatic looks are never `picked`;
