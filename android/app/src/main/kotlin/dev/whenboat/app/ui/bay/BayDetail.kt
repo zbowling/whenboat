@@ -111,6 +111,7 @@ internal class BayDetail(
     fun read(about: PackFile): ByteArray? {
         val file = File(folder, about.sha256)
         return try {
+            // The system's clock, which wrote the other files' times: [trim] compares them.
             file.readBytes().takeIf { it.size == about.bytes }?.also { file.setLastModified(System.currentTimeMillis()) }
         } catch (_: IOException) {
             null
