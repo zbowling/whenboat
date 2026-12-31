@@ -8,18 +8,6 @@ import { buildBoard } from "../lib/board.ts";
 import { errorText } from "../lib/errors.ts";
 import { etagFor } from "../lib/hash.ts";
 import { keys } from "../lib/publish/layout.ts";
-import { aisVessels, type StoredAis } from "../lib/live/ais.ts";
-import { skyNow, type StoredSky } from "../lib/live/sky.ts";
-import {
-  buildVessels,
-  byInterest,
-  FEED_STALE_SECONDS,
-  feedDates,
-  type LiveTerminal,
-  type StoredVehicles,
-  type VesselsDoc,
-} from "../lib/live/vessels.ts";
-import { likelyBoats, type BoatsDoc, type Sightings } from "../lib/live/boats.ts";
 import { liveParking } from "../lib/parking/records.ts";
 import type { ParkingDoc, StoredParking, StoredUsual } from "../lib/parking/types.ts";
 import { busyDoc } from "../lib/busy/counts.ts";
@@ -38,12 +26,12 @@ import type {
   Health,
   IngestStatus,
   Manifest,
-  Pointer,
   RealtimeDoc,
   TerminalCatalog,
   VersionMeta,
 } from "../lib/types.ts";
 import { enabledRegions, regionById, type RegionConfig } from "../regions/index.ts";
+import { Data, decoder, json, logger } from "./data.ts";
 import {
   badRequest,
   CACHE,
@@ -63,6 +51,7 @@ import { handleSearch, type SearchMemory } from "./search.ts";
 import { handleSharing, type SharedTotals } from "./sharing.ts";
 import { geoPrecision, handleTelemetry, type Geo, type TelemetrySink } from "./telemetry.ts";
 import { handleTravel } from "./travel.ts";
+import { boats, vessels } from "./vessels.ts";
 
 /** Health turns `degraded` when verified coverage ends within this many days. */
 export const COVERAGE_WARNING_DAYS = 7;
@@ -127,60 +116,10 @@ export interface ApiDeps {
   log?: (message: string) => void;
 }
 
-const logger = (deps: ApiDeps) =>
-  deps.log ??
-  ((m: string) => {
-    console.error(m);
-  });
-
 /** Throws the contract's 429 when the client is over its allowance. */
 async function admit(deps: ApiDeps): Promise<void> {
   if (deps.admit && !(await deps.admit())) throw rateLimited();
 }
-
-const decoder = new TextDecoder();
-
-/** Per-request memoized reads. */
-class Data {
-  private readonly memo = new Map<string, Promise<unknown>>();
-  readonly deps: ApiDeps;
-  constructor(deps: ApiDeps) {
-    this.deps = deps;
-  }
-
-  raw(key: string): Promise<{ body: Uint8Array; etag: string } | null> {
-    let p = this.memo.get(`raw:${key}`) as Promise<{ body: Uint8Array; etag: string } | null> | undefined;
-    if (!p) this.memo.set(`raw:${key}`, (p = this.deps.store.get(key)));
-    return p;
-  }
-
-  async json<T>(key: string): Promise<T | null> {
-    let p = this.memo.get(`json:${key}`) as Promise<T | null> | undefined;
-    if (!p) {
-      p = this.raw(key).then((o) => (o ? (JSON.parse(decoder.decode(o.body)) as T) : null));
-      this.memo.set(`json:${key}`, p);
-    }
-    return p;
-  }
-
-  /** The pointer a client may be served; production never serves synthetic data. */
-  async pointer(region: string): Promise<Pointer | null> {
-    const p = await this.json<Pointer>(keys.pointer(region));
-    if (p && p.current.synthetic && this.deps.env.ENVIRONMENT === "production") return null;
-    return p;
-  }
-
-  async requirePointer(region: string): Promise<Pointer> {
-    const p = await this.pointer(region);
-    if (!p) throw unavailable(`no valid timetable has been published for ${region}`);
-    return p;
-  }
-}
-
-const json = async (value: unknown, cacheControl: string): Promise<Payload> => {
-  const body = JSON.stringify(value);
-  return { body, etag: await etagFor(body), cacheControl };
-};
 
 const objectEtag = (etag: string) => `"${etag.replace(/"/g, "")}"`;
 
@@ -436,12 +375,10 @@ async function departures(d: Data, r: RegionConfig, q: BoardQuery): Promise<Payl
   const p = await d.requirePointer(r.id);
   const catalog = await d.json<TerminalCatalog>(keys.terminals(r.id, p.current.version));
   if (!catalog) throw unavailable(`version ${p.current.version} is incomplete`);
-  const fromId = q.from;
-  const toId = q.to;
-  const from = catalog.terminals.find((t) => t.id === fromId);
-  const to = catalog.terminals.find((t) => t.id === toId);
-  if (!from) throw notFound(`unknown terminal "${fromId}"`);
-  if (!to) throw notFound(`unknown terminal "${toId}"`);
+  const from = catalog.terminals.find((t) => t.id === q.from);
+  const to = catalog.terminals.find((t) => t.id === q.to);
+  if (!from) throw notFound(`unknown terminal "${q.from}"`);
+  if (!to) throw notFound(`unknown terminal "${q.to}"`);
   const coverage = p.current.coverage;
   // With several operators the pointer's coverage is the union; buildBoard
   // narrows it to the pair's (lib/board.ts, fixtures/operators).
@@ -449,9 +386,7 @@ async function departures(d: Data, r: RegionConfig, q: BoardQuery): Promise<Payl
   const unsold = new Set(
     r.sources.filter((s) => s.restrictedPairs?.some((x) => x.from === from.id && x.to === to.id)).map((s) => s.id),
   );
-  const start = q.date;
-  const n = q.days;
-  if (coverage && (start < addDays(coverage.start, -P.MAX_DAYS) || start >= addDays(coverage.end, P.MAX_DAYS))) {
+  if (coverage && (q.date < addDays(coverage.start, -P.MAX_DAYS) || q.date >= addDays(coverage.end, P.MAX_DAYS))) {
     throw new HttpError(
       400,
       "range_too_large",
@@ -459,7 +394,7 @@ async function departures(d: Data, r: RegionConfig, q: BoardQuery): Promise<Payl
     );
   }
   const days: Record<string, DayFile | undefined> = {};
-  const wanted = Array.from({ length: n }, (_, i) => addDays(start, i)).filter(
+  const wanted = Array.from({ length: q.days }, (_, i) => addDays(q.date, i)).filter(
     (x) => coverage && x >= coverage.start && x < coverage.end,
   );
   await Promise.all(
@@ -483,7 +418,7 @@ async function departures(d: Data, r: RegionConfig, q: BoardQuery): Promise<Payl
     operators: p.current.operators ?? null,
     cached: coverage,
     days,
-    window: { start, days: n },
+    window: { start: q.date, days: q.days },
     realtime: rt,
     now: d.deps.now(),
   });
@@ -492,161 +427,18 @@ async function departures(d: Data, r: RegionConfig, q: BoardQuery): Promise<Payl
   return { body, etag: await etagFor(JSON.stringify({ ...board, generatedAt: null })), cacheControl: CACHE.departures };
 }
 
-function liveTerminals(r: RegionConfig, catalog: TerminalCatalog | null): LiveTerminal[] {
-  const out: LiveTerminal[] = [];
-  for (const t of catalog?.terminals ?? []) {
-    const p = r.access?.[t.id]?.walk[0]?.e6;
-    if (p) out.push({ id: t.id, shortName: t.shortName, lat: p[0] / 1e6, lon: p[1] / 1e6 });
-  }
-  return out;
+async function realtime(d: Data, r: RegionConfig): Promise<Payload> {
+  return json(realtimeView(await liveTrips(d, r.id), r.id, d.deps.now()), CACHE.realtime);
 }
 
-/** Adds the day files of `dates` and of the days around now to `days`. */
-async function addDayFiles(d: Data, r: RegionConfig, days: Map<string, DayFile>, dates: string[]): Promise<void> {
-  const p = await d.requirePointer(r.id);
-  const today = localDate(d.deps.now(), r.timeZone);
-  for (const date of new Set([...dates, addDays(today, -1), today, addDays(today, 1)])) {
-    if (days.has(date)) continue;
-    const day = await d.json<DayFile>(keys.day(r.id, p.current.version, date));
-    if (day) days.set(date, day);
-  }
+async function trips(d: Data, r: RegionConfig): Promise<Payload> {
+  return json(realtimeView(await creditedTrips(d, r.id), r.id, d.deps.now()), CACHE.realtime);
 }
 
-/** The document with the `vessels.ais` boats added: unchanged when none has a report to show. */
-async function withAis(d: Data, r: RegionConfig, doc: VesselsDoc, days: Map<string, DayFile>): Promise<VesselsDoc> {
-  const cfg = r.vessels?.ais;
-  const got = cfg ? await d.json<StoredAis>(keys.ais(r.id)) : null;
-  if (!cfg || !got || d.deps.now() - got.fetchedAt > FEED_STALE_SECONDS * 1000) return doc;
-  await addDayFiles(d, r, days, []);
-  const boats = aisVessels({
-    operator: cfg.source,
-    boats: cfg.boats,
-    reports: got.reports,
-    days: days.values(),
-    terminals: doc.terminals,
-    colors: cfg.colors,
-    fleet: r.vessels?.fleet,
-    eventDocks: r.vessels?.eventDocks,
-    now: d.deps.now(),
-    format: (ms) => formatInstant(ms, r.timeZone),
-  });
-  if (boats.length === 0) return doc;
-  const live = doc.status === "live";
-  const newest = [...(live && doc.observedAt ? [doc.observedAt] : []), ...boats.map((b) => b.observedAt)].reduce(
-    (a, b) => (Date.parse(b) > Date.parse(a) ? b : a),
-  );
-  return {
-    ...doc,
-    status: "live",
-    fetchedAt: live ? doc.fetchedAt : formatInstant(got.fetchedAt, r.timeZone),
-    observedAt: newest,
-    attribution: live && doc.attribution ? `${doc.attribution} ${cfg.attribution}` : cfg.attribution,
-    vessels: [...doc.vessels, ...boats].sort(byInterest),
-  };
-}
-
-/** The positions document, and the day files it was joined to. `ask` wakes the poller first. */
-async function positions(
-  d: Data,
-  r: RegionConfig,
-  ask: ((region: string) => Promise<void>) | undefined,
-): Promise<{ doc: VesselsDoc; days: Map<string, DayFile>; sightings: Sightings | null }> {
-  const cfg = r.vessels;
-  const p = await d.requirePointer(r.id);
-  const catalog = await d.json<TerminalCatalog>(keys.terminals(r.id, p.current.version));
-  const terminals = [
-    ...liveTerminals(r, catalog),
-    ...(cfg?.yards ?? []).map((y): LiveTerminal => ({ ...y, kind: "yard" })),
-  ];
-  const empty: VesselsDoc = {
-    apiVersion: 1,
-    region: r.id,
-    status: "off",
-    fetchedAt: null,
-    observedAt: null,
-    attribution: cfg?.attribution ?? null,
-    terminals,
-    vessels: [],
-  };
-  // The ingest Worker's poller fetches on demand and stores the feed (lib/live/poll.ts);
-  // nothing stored means no key there.
-  if (cfg && ask) {
-    try {
-      await ask(r.id);
-    } catch (e) {
-      logger(d.deps)(`vessels: ${errorText(e)}`);
-    }
-  }
-  const got = cfg ? await d.json<StoredVehicles>(keys.vehicles(r.id)) : null;
-  const days = new Map<string, DayFile>();
-  if (!cfg || !got) return { doc: empty, days, sightings: null };
-  if (d.deps.now() - got.fetchedAt > FEED_STALE_SECONDS * 1000)
-    return {
-      doc: { ...empty, status: "unavailable", fetchedAt: formatInstant(got.fetchedAt, r.timeZone) },
-      days,
-      sightings: null,
-    };
-  // Yesterday's, today's and tomorrow's day files too: a docked boat with no trip is matched to its
-  // terminal's next sailing within 30 min, which near midnight can be on either neighbouring service date.
-  await addDayFiles(d, r, days, feedDates(got.feed));
-  const sightings = await d.json<Sightings>(keys.sightings(r.id));
-  const doc = buildVessels({
-    region: r.id,
-    operator: cfg.source,
-    attribution: cfg.attribution,
-    feed: got.feed,
-    days,
-    terminals,
-    colors: cfg.colors,
-    fleet: cfg.fleet,
-    eventDocks: cfg.eventDocks,
-    sightings,
-    now: d.deps.now(),
-    fetchedAt: got.fetchedAt,
-    format: (ms) => formatInstant(ms, r.timeZone),
-  });
-  return { doc, days, sightings };
-}
-
-async function vessels(d: Data, r: RegionConfig): Promise<Payload> {
-  const { doc, days } = await positions(d, r, d.deps.demandVessels);
-  const body = await withAis(d, r, doc, days);
-  const operators = r.sources
-    .filter((s) => body.vessels.some((v) => v.operator === s.id))
-    .map(({ id, name }) => ({ id, name }));
-  const cfg = r.vessels?.sky;
-  const sky =
-    cfg &&
-    skyNow(await d.json<StoredSky>(keys.sky(r.id)), cfg.attribution, d.deps.now(), (ms) =>
-      formatInstant(ms, r.timeZone),
-    );
-  return json({ ...body, operators, ...(sky && { sky }) }, CACHE.vessels);
-}
-
-/** The likely boat of each sailing (lib/live/boats.ts, docs/flows/likely-boat.md). */
-async function boats(d: Data, r: RegionConfig): Promise<Payload> {
-  const { doc, days, sightings } = await positions(d, r, d.deps.glanceVessels);
-  const cfg = r.vessels;
-  const body: BoatsDoc = {
-    apiVersion: 1,
-    region: r.id,
-    status: doc.status,
-    observedAt: doc.observedAt,
-    attribution: doc.attribution,
-    sailings:
-      cfg && doc.status === "live"
-        ? likelyBoats({
-            operator: cfg.source,
-            days: days.values(),
-            sightings,
-            vessels: doc.vessels,
-            fleet: cfg.fleet,
-            now: d.deps.now(),
-          })
-        : [],
-  };
-  return json(body, CACHE.boats);
-}
+/** The routes at `/v1/regions/{region}/{name}` that take no query. */
+const PLAIN = new Map<string, (d: Data, r: RegionConfig) => Promise<Payload>>(
+  Object.entries({ manifest, terminals, realtime, trips, vessels, boats, parking, busy, alerts }),
+);
 
 interface Route {
   /** Normalized path + query: the cache key and the only input to the handler. */
@@ -677,13 +469,10 @@ function route(url: URL, d: Data): Route | null {
   const rest = parts.slice(3);
   const [a, b, c, e] = rest;
 
-  if (rest.length === 1 && a === "manifest") {
+  const answer = rest.length === 1 && a ? PLAIN.get(a) : undefined;
+  if (a && answer) {
     P.strictQuery(url, []);
-    return { key: `${base}/manifest`, cacheable: true, run: () => manifest(d, r) };
-  }
-  if (rest.length === 1 && a === "terminals") {
-    P.strictQuery(url, []);
-    return { key: `${base}/terminals`, cacheable: true, run: () => terminals(d, r) };
+    return { key: `${base}/${a}`, cacheable: true, run: () => answer(d, r) };
   }
   if (rest.length === 4 && a === "versions" && b && c === "days" && e) {
     P.strictQuery(url, []);
@@ -732,42 +521,6 @@ function route(url: URL, d: Data): Route | null {
     // Keys in alphabetical order: this string is the cache key.
     const key = `${base}/departures?date=${q.date}&days=${q.days}&from=${q.from}&to=${q.to}`;
     return { key, cacheable: true, run: () => departures(d, r, q) };
-  }
-  if (rest.length === 1 && a === "realtime") {
-    P.strictQuery(url, []);
-    return {
-      key: `${base}/realtime`,
-      cacheable: true,
-      run: async () => json(realtimeView(await liveTrips(d, r.id), r.id, deps.now()), CACHE.realtime),
-    };
-  }
-  if (rest.length === 1 && a === "trips") {
-    P.strictQuery(url, []);
-    return {
-      key: `${base}/trips`,
-      cacheable: true,
-      run: async () => json(realtimeView(await creditedTrips(d, r.id), r.id, deps.now()), CACHE.realtime),
-    };
-  }
-  if (rest.length === 1 && a === "vessels") {
-    P.strictQuery(url, []);
-    return { key: `${base}/vessels`, cacheable: true, run: () => vessels(d, r) };
-  }
-  if (rest.length === 1 && a === "boats") {
-    P.strictQuery(url, []);
-    return { key: `${base}/boats`, cacheable: true, run: () => boats(d, r) };
-  }
-  if (rest.length === 1 && a === "parking") {
-    P.strictQuery(url, []);
-    return { key: `${base}/parking`, cacheable: true, run: () => parking(d, r) };
-  }
-  if (rest.length === 1 && a === "busy") {
-    P.strictQuery(url, []);
-    return { key: `${base}/busy`, cacheable: true, run: () => busy(d, r) };
-  }
-  if (rest.length === 1 && a === "alerts") {
-    P.strictQuery(url, []);
-    return { key: `${base}/alerts`, cacheable: true, run: () => alerts(d, r) };
   }
   return null;
 }

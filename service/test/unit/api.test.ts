@@ -307,6 +307,16 @@ describe("conditional requests and caching", () => {
     ]);
   });
 
+  it("keeps each route that takes no query under its own path", async () => {
+    const d = deps();
+    const paths = ["manifest", "terminals", "realtime", "vessels", "boats", "parking", "alerts"].map(
+      (name) => `/v1/regions/sfbay/${name}`,
+    );
+    for (const p of paths) expect((await get(p.replace("sfbay", "SFBAY"), d)).status, p).toBe(200);
+    expect([...d.cache.entries.keys()]).toEqual(paths.map((p) => BASE + p));
+    for (const p of [...paths, "/v1/regions/sfbay/busy"]) expect((await get(`${p}?x=1`, d)).status, p).toBe(400);
+  });
+
   it("serves cache hits without touching storage", async () => {
     const d = deps();
     await get("/v1/regions/sfbay/manifest", d);
@@ -339,6 +349,8 @@ describe("errors", () => {
     ["/v1/regions/sfbay/days/not-a-date", 400, "bad_request"],
     ["/v1/regions/sfbay/versions/sb-nope-00000000/days/2026-12-07", 404, "not_found"],
     ["/v1/regions/sfbay/nothing", 404, "not_found"],
+    ["/v1/regions/sfbay/constructor", 404, "not_found"],
+    ["/v1/regions/sfbay/manifest/more", 404, "not_found"],
     ["/v2/anything", 404, "not_found"],
   ];
   for (const [path, status, code] of bad) {
