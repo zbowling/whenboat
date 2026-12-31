@@ -2435,7 +2435,10 @@ the difference.
 - **Stored by an explicit tap, as today:** an alert or a trip keeps its
   origin terminal and its minutes.
 - **Never stored, logged or sent:** coordinates, accuracy, a distance, a
-  speed, a fix's time, a band. No log line, crash breadcrumb, URL, share
+  speed, a fix's time, a band. The one exception is
+  [`More exact times`](travel-time.md#more-exact-times), off until the rider
+  turns it on: it sends a point rounded to about 50 m and keeps the answers
+  on the device. No log line, crash breadcrumb, URL, share
   link, `NSUserActivity`, Siri donation, Spotlight entry or telemetry field
   carries a located terminal either: the device file and the decision are
   the only two places one may be written, and the persistence source check

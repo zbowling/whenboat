@@ -178,9 +178,9 @@ non-conservative when that dock is farther (unit test
 Landing, 20 to Jack London Square, the alert shows `Leave by 5:15 PM for the
 5:37 PM ferry` and `20 min to the dock`, not the 5:15 ferry). Tapping the
 remembered half then goes back to it: `AppModel.browse` and
-`returnToCommute` recompute when they end a transient view even if the
+`returnToTrip` recompute when they end a transient view even if the
 saved settings don't change (`endingTransient`; the same fix applies to
-WhenBoat's route picker and `Back to my commute` after a tapped alert).
+WhenBoat's route picker and `Back to my trip` after a tapped alert).
 
 **Only the shuttle.** When the timetable lacks either terminal of the
 route, `ClockState.make` falls back to the catalog's first route, which
@@ -2015,11 +2015,7 @@ started with On my way on an iPhone, whose claim the Live Activity shows
   (`TimingSettingsSection`), asked once on first run, and the estimate
   feeds the commute model's pace and hold
   ([The commute model](#the-commute-model-which-trip-your-timing-trip-memory)).
-  The purpose string is `WhenBoat uses your
-  location on this device to find your closest terminal and work out when
-  you need to leave. Your location stays on this device unless you turn on
-  More exact times.` (Woodstock:
-  `…to tell which dock you're closer to and when you need to leave…`).
+  The purpose strings are under Permission, below.
 - **`More exact times`** ([travel-time.md](../domain/travel-time.md#more-exact-times)):
   `ExactTimes` in `WhenBoatKit` keeps the choice and the answers
   (`exact-times.json`, outside backups) and asks through the pins' router
@@ -2037,9 +2033,10 @@ started with On my way on an iPhone, whose claim the Live Activity shows
 - **Permission.** When In Use only, never Always. Background location
   only during a WhenBoat trip the rider started with On my way
   (`UIBackgroundModes` gains `location` in WhenBoat
-  only; Woodstock stays `fetch`; [Live Activity](#live-activity-and-dynamic-island-ios)). The switch is the only
-  thing that asks: `requestWhenInUseAuthorization()` on the tap, when iOS
-  hasn't been asked. The purpose strings (`NSLocationWhenInUseUsageDescription`,
+  only; Woodstock stays `fetch`; [Live Activity](#live-activity-and-dynamic-island-ios)). Every
+  ask goes through turning on `Use my location`, from setup, Settings, the
+  location sheet, the `Leaving from` sheet or `Closest to me`:
+  `requestWhenInUseAuthorization()` on the tap, when iOS hasn't been asked. The purpose strings (`NSLocationWhenInUseUsageDescription`,
   project.yml): WhenBoat's "WhenBoat uses your location on this device to
   find your closest terminal, work out when you need to leave and,
   after you tap On my way, whether you'll make your boat. Your location

@@ -2451,11 +2451,8 @@ translations; Spanish has had a first native speaker's review
   (`HereReminderTest`, which also opens the sheet at 5:05 and leaves it open
   to 5:12). Reminders `sheetCannot` pins it on all three platforms
   (`SheetFixtureTest`, which also runs `sheetSailing`).
-- **Woodstock's unset dock time.** A Woodstock dock
-  time is the rider's own (`ownMinutes` true) on both platforms, also on a
-  fresh install before any is set, as the spec's Woodstock interactions
-  say: `tripPlan` doesn't wait for the rider to set it, as Apple's
-  `ClockState` doesn't.
+- **Woodstock's unset dock time.** On both platforms the default 10 minutes
+  answer on a fresh install, and a firm estimate from here replaces them.
 - **A hold with location off.** Denied, the device's
   location off and approximate give the typed answer even with a hold in
   memory, as the spec's table says. Android's `HereState.travel` gives
