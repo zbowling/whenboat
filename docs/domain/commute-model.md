@@ -312,8 +312,7 @@ is over 30, so the rows would be the Ferry Building alone.
 
 ### Settings
 
-`Your timing` (replaces `Commutes` and the browse steppers). Labels are UI
-labels, owner copy:
+`Your timing`. Labels are UI labels, owner copy:
 
 | Setting | Stored | Default | Notes |
 |---|---|---|---|
@@ -445,8 +444,9 @@ chooseTrip({
   ([A manual pick](#a-manual-pick)). When the trip does change on its own,
   a screen reader says so once and focus stays where it was
   ([Accessibility](#accessibility)).
-- The old `chooseDirection(commute, now, override)` stays beside it until
-  [the cleanup step](#the-cleanup-step).
+- `chooseDirection(commute, now, override)`, the choice between a saved
+  commute's two legs, is still in each engine, and no app calls it
+  ([The cleanup step](#the-cleanup-step)).
 - **Pinned** (fixtures, 2026-12-07):
   - Every stored id is followed through the catalog's `replacedBy` before
     any rule reads it: the trip, the pick and its `at`, `located.terminal`
@@ -1223,8 +1223,9 @@ Above the route, joined with `FROM` by the existing layout
 | Woodstock | `NEAR YOU` / `DEMO LOCATION` beside the switch when located and confirmed, else none | the same |
 
 - Same in h12 and h24: no times.
-- Removed: `MORNING`, `EVENING`, `BROWSING`, `· AUTOMATIC`, `· UNTIL 7:30`,
-  `· OUTSIDE COMMUTE HOURS`, and all five `validateCommute` messages.
+- No screen shows `directionCaption`'s words (`MORNING`, `EVENING`,
+  `BROWSING`, `· AUTOMATIC`, `· UNTIL 7:30`, `· OUTSIDE COMMUTE HOURS`) or
+  the five `validateCommute` messages.
 - `NEAR YOU` shows only when location decided and confirmed this visit. A
   located `return` still reads `NEAR YOU`: where the rider is explains the
   screen better than why TO was chosen.
@@ -2348,8 +2349,7 @@ a surface shows the last leg whose `at` ≤ now; the last leg stays until the ap
   memory from picks and looks, and its menu bar and widgets follow its own
   decision.
 - **iPad** is the iPhone flow (it has location).
-- **Timelines** use the legs' `at` instants where they used
-  `nextAutoChange`.
+- **Timelines** wake at the legs' `at` instants.
 
 Known disagreement, and why it's acceptable: the app can say `Leave here by
 4:59` (an estimate from here) while the widget says `Leave by 4:59` or a
@@ -2404,12 +2404,9 @@ the difference.
 - **Reminders.** Never touched by a change of trip (keyed by sailing and
   origin). An alert the rider sets is a look that counts as a pick.
 - **Siri, App Intents, Shortcuts, the Android tile and static shortcuts.**
-  They read the decision. The deprecated `CommuteEntity` resolves any id to
-  the decision's current leg for one release. Android's `morning` /
-  `evening` shortcut ids and links are kept and redefined as picks of the
-  first trip (the seed) and its reverse; only the labels change, to `Your
-  trip` and `Your way back`. With no seed they open the trip the app
-  chooses.
+  They read the decision. Android's `morning` and `evening` shortcuts are
+  picks of the first trip (the seed) and its reverse, labelled `Your trip`
+  and `Your way back`. With no seed they open the trip the app chooses.
 - **Connections** ([connections.md](connections.md)). Display only and
   unchanged.
 - **Advisories.** Banners only, unchanged; location never changes them.
@@ -2470,24 +2467,15 @@ the difference.
 
 ### Permission strings
 
-Drafts (owner copy). Each replaces today's string in the same release as
-the platform code.
-
-| Where | Today | Draft |
-|---|---|---|
-| iOS `NSLocationWhenInUseUsageDescription`, WhenBoat (`apple/project.yml`) | "WhenBoat uses your location on this device to estimate how long it takes you to get to the terminal. WhenBoat never sends or saves your location." | "WhenBoat uses your location on this device to find your closest terminal and work out when you need to leave. Your location never leaves this device." |
-| the same, Woodstock | "… to the dock. Woodstock never sends or saves your location." | "Woodstock uses your location on this device to tell which dock you're closer to and when you need to leave. Your location never leaves this device." |
-| Android rationale and `here_footer` | "WhenBoat uses your location on this device, only while it's open (since build 3: "or during a trip you start with On my way"), to estimate how long it takes you to get to the terminal. WhenBoat never sends or saves your location. Commutes use each window's own way of getting there. …" | the Settings footer in [Trip memory](#trip-memory), then "Travel times come from OpenStreetMap data." |
-| Android `here_toggle`, the web switch | `Estimate from my location` | `Use my location` |
-| Android Play "precise location" declaration | to estimate the time to the terminal | adds: to find the closest terminal |
-| the web board's Settings line | as the apps | as the apps, with "this browser" for "this phone" |
-
-As built (checked 2026-12-08): both iOS strings in `apple/project.yml` are
-the drafts (WhenBoat's adds `after you tap On my way, whether you'll make
-your boat`). Android's commute-model Settings use their own strings
-(`trip_ask_use`, `trip_privacy_footer`); the older `here_toggle` and
-`here_footer` still hold the "Today" words for the pre-commute-model
-screen.
+| Where | String |
+|---|---|
+| iOS `NSLocationWhenInUseUsageDescription`, WhenBoat (`apple/project.yml`) | "WhenBoat uses your location on this device to find your closest terminal, work out when you need to leave and, after you tap On my way, whether you'll make your boat. Your location stays on this device unless you turn on More exact times." |
+| the same, Woodstock | "Woodstock uses your location on this device to tell which dock you're closer to and when you need to leave. Your location stays on this device unless you turn on More exact times." |
+| Android's ask before the OS dialog | `trip_ask_reason` and `trip_ask_promise` (`res/values/strings.xml`, and the `woodstock` flavor's) |
+| Android's Settings footer | `trip_privacy_footer`, then `trip_privacy_data` ("Travel times come from OpenStreetMap data.") |
+| The switch, on every platform | `Use my location` (Android's `trip_ask_use`) |
+| Android Play "precise location" declaration | to find the closest terminal and estimate the time to it |
+| The web board's ask and Settings line | "Your location stays in this browser unless you turn on More exact times." (`ask.promise`, `settings.locationShort`) |
 
 ### Accessibility
 
@@ -2672,47 +2660,44 @@ What a migrated rider sees change:
   was the rider's choice: they get a one-time note. Pending requests are
   removed at launch on Apple (`routine|` identifiers), and the alarm and
   the `heads_up` channel are removed on Android. One-off leave alerts are
-  unchanged. `web/src/pages/apps.astro` stops advertising it in the same
-  release.
+  unchanged.
 
 **Dual write and downgrades.** All three stores rewrite the whole object
 from their typed model, so a key the model doesn't know disappears at the
 first save. Each model therefore keeps
-`commutes` and `defaultCommuteId` as a legacy passthrough for one release;
-the migration is triggered by content ("no `setup` AND a legacy commute
-present"), so downgrade → save → upgrade migrates again; a later step
-deletes the legacy keys. Tests on each platform, both directions, plus a
+`commutes` and `defaultCommuteId` as a legacy passthrough; the migration is triggered by content ("no `setup` AND a legacy commute
+present"), so downgrade → save → upgrade migrates again. Deleting the legacy
+keys is part of [the cleanup step](#the-cleanup-step). Tests on each platform, both directions, plus a
 whole-chain test and a test that every version has a step.
 
 ## 9. Engine API and fixture plan
 
 ### API (all three engines; TypeScript is the reference)
 
-New names sit **beside** the old ones until
-[the cleanup step](#the-cleanup-step), so every existing fixture keeps
-passing.
+The older path's names sit beside these until
+[the cleanup step](#the-cleanup-step), each pinned by its fixtures.
 
 | Function | TypeScript (`web/src/lib/engine`) | Swift (`WhenBoatKit`) | Kotlin (`android/core` `engine`) |
 |---|---|---|---|
 | at a terminal | `atTerminal({ table, fix, grant, now })` in `near.ts` | `Travel.atTerminal(table:fix:grant:now:)` | `atTerminal(table, fix, grant, now)` |
-| which of two | `nearerEnd({ table, a, b, fix, grant, now })` | `TravelEngine.nearerEnd(…)` | `nearerEnd(…)` |
-| closest | `nearestTerminal({ table, fix, grant, now }): Nearest` | `TravelEngine.nearestTerminal(…)` | `nearestTerminal(…)` |
+| which of two | `nearerEnd({ table, a, b, fix, grant, now })` | `Travel.nearerEnd(table:a:b:fix:grant:now:)` | `nearerEnd(…)` |
+| closest | `nearestTerminal({ table, fix, grant, now }): Nearest` | `Travel.nearestTerminal(table:fix:grant:now:)` | `nearestTerminal(…)` |
 | hysteresis | `nearHold(held, call): NearHold \| null` | `NearHold.next(_:_:)` | `nearHold(held, call)` |
 | the picker's `Near you` | `nearYou({ table, fix, grant, now, held, listed }): string[]` | `Travel.nearYou(table:fix:grant:now:held:listed:)` | `nearYou(table, fix, grant, now, held, listed)` |
 | band floor | `travelBand` gains `floorMinutes`, `precise`, `agrees` | the same | the same |
-| pace | `pacedMinutes(band, pace): number`; `PACES` (step id → percent) | `Pace.minutes(_:band:)` | `pacedMinutes(band, pace)` |
-| mode | `chooseMode(setting, walkBand, driveBand, bikeBand)` → `{ mode }` (`askMode` until 1.1) | `Pace.chooseMode(…)` | `chooseMode(…)` |
+| pace | `pacedMinutes(band, pace): number`; `PACES` (step id → percent) | `Pace.pacedMinutes(_:pace:)` | `pacedMinutes(band, pace)` |
+| mode | `chooseMode(setting, walkBand, driveBand, bikeBand)` → `{ mode }` | `Pace.chooseMode(…)` | `chooseMode(…)` |
 | usual time | `usualMinutes(terminal, settings, memory, pace, now, timeZone)` → `{ minutes, source, mode, pastDate }` | `Pace.usualMinutes(…)` | `usualMinutes(…)` |
 | a look's estimate | `lookEstimate({ atFrom, mode, band })` | `Pace.lookEstimate(atFrom:mode:band:)` | `lookEstimate(atFrom, mode, band)` |
 | at the gate | `atFrom({ mode, band, atTerminal, from })` | `Pace.atFrom(mode:band:atTerminal:from:)` | `atFrom(mode, band, atTerminal, from)` |
-| basis candidate | `holdCandidate(band, T, pace)`; `HoldKey` gains `pace`, `Held` gains `source` | `TravelEngine.holdCandidate(…)` | `holdCandidate(…)` |
-| the trip | `chooseTrip(input): TripChoice` in `trip.ts` | `TripChooser.choose(_:)` in `Trip.swift` | `chooseTrip(input)` in `Trip.kt` |
+| basis candidate | `holdCandidate(band, T, pace)`; `HoldKey` gains `pace`, `Held` gains `source` | `PaceHold.candidate(band:usual:pace:)` | `holdCandidate(…)` |
+| the trip | `chooseTrip(input): TripChoice` in `trip.ts` | `TripChooser.choose(_:)` in `TripChooser.swift` | `chooseTrip(input)` in `Trip.kt` |
 | a pick | `pickTrip(input, choice)`; `settlePick(pick, located, now)` | `TripChooser.pick(_:choice:)`; `TripChooser.settle(_:located:now:)` | `pickTrip(input, choice)`; `settlePick(…)` |
 | a change, spoken | `tripAnnouncement(previous, next, catalog)` | `TripChooser.announcement(previous:next:catalog:)` | `tripAnnouncement(previous, next, catalog)` |
-| memory | `recordLook(memory, look, now)`, `forgetTrips()` | `TripMemory.record(_:now:)` | `recordLook(…)` |
+| memory | `recordLook(memory, look, now, timeZone)`, `forgetTrips()` | `TripMemory.record(_:look:now:timeZone:)` | `recordLook(…)` |
 | default destination | `defaultDestination(catalog, boards, terminal, now)` | `TripChooser.defaultDestination(…)` | `defaultDestination(…)` |
 | last departure | `lastDeparture(board, serviceDate)` | `TripChooser.lastDeparture(…)` | `lastDeparture(…)` |
-| decision | `tripDecision(input): Decision` | `TripChooser.decision(_:)` | `tripDecision(input)` |
+| decision | — (the board has no widgets) | `TripChooser.decision(_:)` in `TripDevice.swift` | `tripDecision(input)` in `TripDecision.kt` |
 | migration | `tripFromCommutes(legacy)` | `TripSetup.migrate(_:)` | `tripFromCommutes(legacy)` |
 | arrival (**built**) | `arrivalLabel(…)`, `RowStatus.arrival`, `arrivalSpoken` | `Labels.arrival(…)` | `arrivalLabel(…)` |
 | departed row (**built**) | `departedRow(board, now, clock)`, the answer's `departed` | `Engine.departedRow(…)` | `departedRow(…)` |
@@ -3205,13 +3190,12 @@ ids are followed on read, not by this function, so `retired-terminal` isn't
 a case; `idempotent` is each platform's own test. The dropped list's words
 are each platform's copy.
 
-#### I. Platform tests to rewrite
+#### I. Platform tests
 
-Apple `AppLogicTests` (`migratesV1SingleCommuteToV2List`,
-`roundTripsSettings`); Android `SettingsMigrationTest`, `HeadsUpTest.kt`,
-`DeepLinkTest.kt`, `ShortcutsTest`, the typed-surface tests and the
-screenshot `settings.png`; the web's `test/client.test.ts` and
-`e2e/settings.spec.ts`. New on each platform:
+The migration and the stored settings: Apple `AppLogicTests`
+(`migratesV1SingleCommuteToV2List`, `roundTripsSettings`); Android
+`SettingsMigrationTest`, `TripMigrationTest` and `DeepLinkTest`; the web's
+`test/client.test.ts` and `e2e/settings.spec.ts`. Each platform also checks:
 
 - the ask is shown once and never again after any answer; no OS prompt
   without a rider tap;
@@ -3699,15 +3683,18 @@ and 16.
 
 ### The cleanup step
 
-The older path stays beside the trip until one change removes it from every
-platform:
+No app runs the older path. What is left of it stays until one change
+removes it from every platform:
 
-- the engine's `autoDirection`, `nextAutoChange`, `inWindow`,
-  `validateCommute`, the old `chooseDirection(commute, now, override)` and
-  `directionCaption`, the heads-up planners, and their fixtures;
+- the engines' `chooseDirection`, with `autoDirection`, `nextAutoChange` and
+  `inWindow` behind it, `directionCaption` and `validateCommute`, and their
+  fixtures (`direction/`);
+- on Apple, `ClockState.make(settings:routeOverride:)` and the commute it
+  reads, which only tests use;
 - the legacy settings keys
-  ([Dual write and downgrades](#8-migration-from-todays-commutes)) and what
-  clears an older build's heads-up requests, alarms and channel.
+  ([Dual write and downgrades](#8-migration-from-todays-commutes)), which
+  the migration reads for a rider updating from an older version;
+- what clears an older build's heads-up requests, alarms and channel.
 
 ## Not built on purpose
 

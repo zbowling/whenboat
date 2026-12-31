@@ -21,8 +21,8 @@ and fixtures disagree, the fixtures win. Fix the prose.
     ([arrive-by.md](arrive-by.md)), or null.
   - `ownMinutes`: the minutes are the rider's own. Only `holdBasis` reads it
     ([travel-time.md](travel-time.md#the-basis-and-the-hold)).
-  - A commute window's plan, from
-    [the older path](#the-commute-direction-before-the-commute-model), has
+  - A commute window's plan, which only fixtures make
+    ([the older path](#the-commute-direction-before-the-commute-model)), has
     `"work"` or `"home"` as its `placeLabel`. It also has `mode`, the window's
     way of getting there, and `parkingMinutes`, the part of a drive's minutes
     that is parking and the walk to the gate, or null. A trip leaves both
@@ -380,9 +380,8 @@ board zone.
 
 ### Spoken answer, footnote and rows (engine strings)
 
-These come from the engine, with Kotlin's wording as the reference (they
-were once composed per platform), and every scenario pins them
-(`expect.spoken`, `footnoteSegments`, `footnoteSpoken`, and `rows` where
+These come from the engine, with Kotlin's wording as the reference, and
+every scenario pins them (`expect.spoken`, `footnoteSegments`, `footnoteSpoken`, and `rows` where
 listed).
 
 - **Spoken answer** (`spokenAnswer`; Kotlin `core/engine/Speech.kt`). It's one
@@ -402,12 +401,13 @@ listed).
 - **Footnote**, as segments in order:
   1. The plan. A trip's is in
      [commute-model.md "Footnote"](commute-model.md#footnote-engine-strings)
-     (`10 min to the terminal + 5 min early`). A plan without a trip reads:
+     (`10 min to the terminal + 5 min early`). A plan without a trip
+     (whenboat.com's clock, the `whenboat` CLI and the MCP server) reads
+     `10 min to the terminal + 5 min margin`. Only fixtures make the others:
      - a commute window: `Walk 15 min + 5 min margin` (also `Bike`, `Drive`,
        `Transit`, `Other`), with ` + 6 min parking` after a drive's minutes
        when they leave parking out;
-     - browsing: `10 min to the terminal + 5 min margin`;
-     - Woodstock: `8 min to the dock + 2 min margin`;
+     - a dock: `8 min to the dock + 2 min margin`;
      - with location: the band's label (see travel-time.md).
 
      Heard: `Walk 15 minutes, plus 5 minutes' margin`.
@@ -464,7 +464,8 @@ or commute days.
 
 ### The commute direction (before the commute model)
 
-`chooseDirection` answers only for settings without a trip. It stays until the
+`chooseDirection` picks between a saved commute's two legs. No app calls it, or
+shows its captions and messages. It stays in the engines until the
 [cleanup step](commute-model.md#the-cleanup-step), pinned by
 `service/fixtures/direction/cases.json` (`cases`, with captions, and
 `validation`).
@@ -478,7 +479,7 @@ its own access minutes, margin, mode and place label.
   browsing at midday shows the evening trip and late at night shows tomorrow
   morning's.
 - `inWindow` is true only on a commute day inside the shown direction's
-  window. Routine notifications fire only in-window.
+  window.
 - A manual flip lasts until the next window end after it was made, when the
   automatic choice would change anyway.
 - Caption above the route: `EVENING · AUTOMATIC` (in window), `MORNING ·
@@ -486,15 +487,14 @@ its own access minutes, margin, mode and place label.
   OUTSIDE COMMUTE HOURS` (commute, outside its window). A route the rider
   picked without a commute shows `BROWSING`.
 - Commute validation (`validateCommute`) returns these messages, in this
-  order, and saving is blocked until the list is empty. Windows are same-day
-  `[start, end)` with start < end, and the evening window starts at or
+  order. Windows are same-day `[start, end)` with start < end, and the evening window starts at or
   after the morning one ends.
   1. `Pick at least one day`
   2. `Home and work need different terminals`
   3. `The morning window must end after it starts, on the same day`
   4. `The evening window must end after it starts, on the same day`
   5. `The evening window must start after the morning window ends`
-- A surface also wakes at `nextAutoChange`, the next window end after `now`.
+- `nextAutoChange` is the next window end after `now`.
 
 ## Catch this boat (one-off reminders)
 
@@ -563,8 +563,8 @@ lead.
 Every platform reconciles **every** armed reminder whenever new timetable or
 realtime data arrives (a sync, a realtime poll, a cache load, an overlay),
 against a board built from that data for the reminder's pair. It uses the
-reminder's **saved** travel time, margin and sound, never the current
-commute's. `reconcile(reminder, board, now)` is pure.
+reminder's **saved** travel time, margin and sound, never the trip on
+screen's. `reconcile(reminder, board, now)` is pure.
 
 **Finding the sailing (before rule 1).** The reminder's sailing is the
 board's sailing with its service date and trip id. A new timetable version
@@ -704,16 +704,8 @@ the terminal-local date of `now`.
 
 ## Access estimates (optional)
 
-- Default to minutes the rider types.
-- Optional walking estimate: path meters × 60 / (pace km/h × 1000), rounded
-  **up**. With no pace, show a 4–5 km/h range: `Roughly 15–18 min (1.2 km at
-  4–5 km/h) before your boarding margin`. The rider confirms a number; the
-  slow end is used only if they choose it.
-- A missing, zero or >10 km path gives `Enter your usual minutes`. This
-  manual estimator never uses straight-line distance. Alameda and Oakland are
-  ~650 m apart across the Estuary, and there's no 650 m walk between them.
-- Drive: ask whether the minutes include parking and the walk to the gate.
-  If not, add the extra minutes the rider gives.
+- Without an estimate, the minutes are the rider's
+  [usual time](commute-model.md#without-an-estimate-your-usual-time).
 - **From where you are** (optional, off by default;
   [travel-time.md](travel-time.md)). Near departure, a bundled travel table
   gives a band of minutes from the phone's position, with no network
@@ -727,6 +719,16 @@ the terminal-local date of `now`.
     ([commute-model.md](commute-model.md#the-candidate-the-hold-and-the-basis)).
   - Pinned by `service/fixtures/pace/cases.json` (`hold`, `basis`),
     `service/fixtures/travel/cases.json` and the `here-*` scenarios.
+- **From a path's length** (`walkEstimate`, Swift's `AccessEstimator`). No app
+  calls it; `service/fixtures/estimates/cases.json` pins it.
+  - Path meters × 60 / (pace km/h × 1000), rounded **up**. With no pace, a
+    4–5 km/h range: `Roughly 15–18 min (1.2 km at 4–5 km/h) before your
+    boarding margin`.
+  - A missing, zero or >10 km path gives `Enter your usual minutes`. A
+    straight line is never a path: Alameda and Oakland are ~650 m apart
+    across the Estuary, and there's no 650 m walk between them.
+  - A drive's minutes count as given when they include parking and the walk to
+    the gate. If not, the extra minutes are added.
 
 ## Boards (offline)
 
