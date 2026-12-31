@@ -6859,7 +6859,7 @@
     ]
   },
   "hold": {
-    "description": "paceHold(held, call) → held | null, section 3's `The candidate, the hold and the basis`. held = { key: { terminal, mode, T, pace }, minutes, source: band | T, band }. call = { event: `fix`, key, near, band (usable, or null) } | { event: `show`, key, now }. A held value whose key differs from the call's counts as none. fix, near, band usable: (1) none held → the candidate and this band; (1b) this band is `exact` (narrowed by the router's answer, travel-time.md \"More exact times\"; absent: false) AND the held band isn't → the candidate and this band; (2) firm AND band.hi < held.band.lo → the candidate and this band; (3) held.source T AND the candidate's source is band → the candidate and this band; (4) held.source band: v = pacedMinutes(band) (never raised through T); v > held.minutes → { v, band, this band }; v = held.minutes → the held band renews to this band; else unchanged; (5) otherwise unchanged. fix, not near or no band → unchanged. show: now > held.band.observedAt + 15 min → none; otherwise unchanged. Idempotent. Each sequence starts from `start` and feeds each step's result into the next.",
+    "description": "paceHold(held, call) → held | null, section 3's `The candidate, the hold and the basis`. held = { key: { terminal, mode, T, pace }, minutes, source: band | T, band }. call = { event: `fix`, key, near, band (usable, or null) } | { event: `show`, key, now }. A held value whose key differs from the call's counts as none. key.mode is the rider's way for FROM, also when no band is usable and chooseMode gives none. fix, near, band usable: (1) none held → the candidate and this band; (1b) this band is `exact` (narrowed by the router's answer, travel-time.md \"More exact times\"; absent: false) AND the held band isn't → the candidate and this band; (2) firm AND band.hi < held.band.lo → the candidate and this band; (3) held.source T AND the candidate's source is band → the candidate and this band; (4) held.source band: v = pacedMinutes(band) (never raised through T); v > held.minutes → { v, band, this band }; v = held.minutes → the held band renews to this band; else unchanged; (5) otherwise unchanged. fix, not near or no band → unchanged. show: now > held.band.observedAt + 15 min → none; otherwise unchanged. Idempotent. Each sequence starts from `start` and feeds each step's result into the next.",
     "cases": [
       {
         "id": "office-quick",
@@ -9279,6 +9279,604 @@
         "expect": {
           "basis": 15,
           "fromBand": false
+        }
+      }
+    ]
+  },
+  "unbanded": {
+    "description": "unbandedBasis({ near, held, T, pace, driveBand, straight }) → { basis, source: usual | band | driveFloor }: the basis while no band in the rider's way is usable (it expired, or the last fix gave none; hereBand is null). The largest of T, the hold, the drive floor and the straight line, in that order: a later one wins only when it is longer, so a tie keeps the one before it. held is the hold whose key matches, else null; the key's mode is the rider's way for FROM (walk, bike or drive; Custom time has no hold), whatever chooseMode returns. The hold counts as paceBasis counts it with hereBand null: near departure, and only from T up. driveBand: the usable drive band for the walk setting beyond the walk table, at any hour, as pacedMinutes(driveBand, pace); null otherwise. straight: straightFromHere's minutes near departure, never scaled by the pace; null otherwise. source is rowTravel's: `band` is the hold (footnote `30 min walk from where you were at 4:48`), `driveFloor` the drive figure or the straight line (`at least 45 min to the terminal`), `usual` T. A fix that says too far removes the leave time whatever this gives.",
+    "cases": [
+      {
+        "id": "nothing-but-the-usual-time",
+        "note": "No hold and no floor.",
+        "near": true,
+        "held": null,
+        "T": 10,
+        "pace": "usual",
+        "driveBand": null,
+        "straight": null,
+        "expect": {
+          "basis": 10,
+          "source": "usual"
+        }
+      },
+      {
+        "id": "hold-above-the-usual-time",
+        "note": "A 30 min walk from 4:48, and the next fix failed: the leave time stays where it was.",
+        "near": true,
+        "held": {
+          "key": {
+            "terminal": "sf-ferry-building",
+            "mode": "walk",
+            "T": 10,
+            "pace": "usual"
+          },
+          "minutes": 30,
+          "source": "band",
+          "band": {
+            "loMinutes": 16,
+            "hiMinutes": 30,
+            "reachMinutes": 16,
+            "floorMinutes": 20,
+            "precise": true,
+            "agrees": true,
+            "observedAt": "2026-12-07T16:48:00-08:00"
+          }
+        },
+        "T": 10,
+        "pace": "usual",
+        "driveBand": null,
+        "straight": null,
+        "expect": {
+          "basis": 30,
+          "source": "band"
+        }
+      },
+      {
+        "id": "hold-equal-to-the-usual-time",
+        "note": "21 and 21: the hold stands, as in `basis`.",
+        "near": true,
+        "held": {
+          "key": {
+            "terminal": "sf-ferry-building",
+            "mode": "walk",
+            "T": 21,
+            "pace": "usual"
+          },
+          "minutes": 21,
+          "source": "band",
+          "band": {
+            "loMinutes": 11,
+            "hiMinutes": 21,
+            "reachMinutes": 11,
+            "floorMinutes": 14,
+            "precise": true,
+            "agrees": true,
+            "observedAt": "2026-12-07T16:48:00-08:00"
+          }
+        },
+        "T": 21,
+        "pace": "usual",
+        "driveBand": null,
+        "straight": null,
+        "expect": {
+          "basis": 21,
+          "source": "band"
+        }
+      },
+      {
+        "id": "hold-below-the-usual-time",
+        "note": "17 against T 21: more time needs a current fix, so the usual time.",
+        "near": true,
+        "held": {
+          "key": {
+            "terminal": "sf-ferry-building",
+            "mode": "walk",
+            "T": 21,
+            "pace": "quick"
+          },
+          "minutes": 17,
+          "source": "band",
+          "band": {
+            "loMinutes": 11,
+            "hiMinutes": 21,
+            "reachMinutes": 11,
+            "floorMinutes": 14,
+            "precise": true,
+            "agrees": true,
+            "observedAt": "2026-12-07T16:48:00-08:00"
+          }
+        },
+        "T": 21,
+        "pace": "quick",
+        "driveBand": null,
+        "straight": null,
+        "expect": {
+          "basis": 21,
+          "source": "usual"
+        }
+      },
+      {
+        "id": "usual-time-hold",
+        "note": "A hold at the usual time names the usual time.",
+        "near": true,
+        "held": {
+          "key": {
+            "terminal": "sf-ferry-building",
+            "mode": "walk",
+            "T": 15,
+            "pace": "usual"
+          },
+          "minutes": 15,
+          "source": "T",
+          "band": {
+            "loMinutes": 8,
+            "hiMinutes": 15,
+            "reachMinutes": 8,
+            "floorMinutes": 11,
+            "precise": true,
+            "agrees": false,
+            "observedAt": "2026-12-07T16:48:00-08:00"
+          }
+        },
+        "T": 15,
+        "pace": "usual",
+        "driveBand": null,
+        "straight": null,
+        "expect": {
+          "basis": 15,
+          "source": "usual"
+        }
+      },
+      {
+        "id": "hold-not-near",
+        "note": "The boat is more than 90 minutes away: the hold counts for nothing.",
+        "near": false,
+        "held": {
+          "key": {
+            "terminal": "sf-ferry-building",
+            "mode": "walk",
+            "T": 10,
+            "pace": "usual"
+          },
+          "minutes": 30,
+          "source": "band",
+          "band": {
+            "loMinutes": 16,
+            "hiMinutes": 30,
+            "reachMinutes": 16,
+            "floorMinutes": 20,
+            "precise": true,
+            "agrees": true,
+            "observedAt": "2026-12-07T16:48:00-08:00"
+          }
+        },
+        "T": 10,
+        "pace": "usual",
+        "driveBand": null,
+        "straight": null,
+        "expect": {
+          "basis": 10,
+          "source": "usual"
+        }
+      },
+      {
+        "id": "straight-line-above-the-hold",
+        "note": "The rider got a ride away, and the last fix is 45 min off in a straight line: 45 > 30.",
+        "near": true,
+        "held": {
+          "key": {
+            "terminal": "sf-ferry-building",
+            "mode": "walk",
+            "T": 10,
+            "pace": "usual"
+          },
+          "minutes": 30,
+          "source": "band",
+          "band": {
+            "loMinutes": 16,
+            "hiMinutes": 30,
+            "reachMinutes": 16,
+            "floorMinutes": 20,
+            "precise": true,
+            "agrees": true,
+            "observedAt": "2026-12-07T16:48:00-08:00"
+          }
+        },
+        "T": 10,
+        "pace": "usual",
+        "driveBand": null,
+        "straight": 45,
+        "expect": {
+          "basis": 45,
+          "source": "driveFloor"
+        }
+      },
+      {
+        "id": "straight-line-below-the-hold",
+        "note": "20 < 30: the hold.",
+        "near": true,
+        "held": {
+          "key": {
+            "terminal": "sf-ferry-building",
+            "mode": "walk",
+            "T": 10,
+            "pace": "usual"
+          },
+          "minutes": 30,
+          "source": "band",
+          "band": {
+            "loMinutes": 16,
+            "hiMinutes": 30,
+            "reachMinutes": 16,
+            "floorMinutes": 20,
+            "precise": true,
+            "agrees": true,
+            "observedAt": "2026-12-07T16:48:00-08:00"
+          }
+        },
+        "T": 10,
+        "pace": "usual",
+        "driveBand": null,
+        "straight": 20,
+        "expect": {
+          "basis": 30,
+          "source": "band"
+        }
+      },
+      {
+        "id": "straight-line-ties-the-hold",
+        "note": "30 and 30: the hold names the footnote.",
+        "near": true,
+        "held": {
+          "key": {
+            "terminal": "sf-ferry-building",
+            "mode": "walk",
+            "T": 10,
+            "pace": "usual"
+          },
+          "minutes": 30,
+          "source": "band",
+          "band": {
+            "loMinutes": 16,
+            "hiMinutes": 30,
+            "reachMinutes": 16,
+            "floorMinutes": 20,
+            "precise": true,
+            "agrees": true,
+            "observedAt": "2026-12-07T16:48:00-08:00"
+          }
+        },
+        "T": 10,
+        "pace": "usual",
+        "driveBand": null,
+        "straight": 30,
+        "expect": {
+          "basis": 30,
+          "source": "band"
+        }
+      },
+      {
+        "id": "straight-line-alone",
+        "note": "Nothing held.",
+        "near": true,
+        "held": null,
+        "T": 10,
+        "pace": "usual",
+        "driveBand": null,
+        "straight": 25,
+        "expect": {
+          "basis": 25,
+          "source": "driveFloor"
+        }
+      },
+      {
+        "id": "straight-line-between-a-low-hold-and-the-usual-time",
+        "note": "17 held below T 21, and a straight line of 19: the usual time is the longest that counts.",
+        "near": true,
+        "held": {
+          "key": {
+            "terminal": "sf-ferry-building",
+            "mode": "walk",
+            "T": 21,
+            "pace": "quick"
+          },
+          "minutes": 17,
+          "source": "band",
+          "band": {
+            "loMinutes": 11,
+            "hiMinutes": 21,
+            "reachMinutes": 11,
+            "floorMinutes": 14,
+            "precise": true,
+            "agrees": true,
+            "observedAt": "2026-12-07T16:48:00-08:00"
+          }
+        },
+        "T": 21,
+        "pace": "quick",
+        "driveBand": null,
+        "straight": 19,
+        "expect": {
+          "basis": 21,
+          "source": "usual"
+        }
+      },
+      {
+        "id": "drive-floor-above-the-hold",
+        "note": "Beyond the walk table, a drive of 38: 38 > 30.",
+        "near": true,
+        "held": {
+          "key": {
+            "terminal": "sf-ferry-building",
+            "mode": "walk",
+            "T": 10,
+            "pace": "usual"
+          },
+          "minutes": 30,
+          "source": "band",
+          "band": {
+            "loMinutes": 16,
+            "hiMinutes": 30,
+            "reachMinutes": 16,
+            "floorMinutes": 20,
+            "precise": true,
+            "agrees": true,
+            "observedAt": "2026-12-07T16:48:00-08:00"
+          }
+        },
+        "T": 10,
+        "pace": "usual",
+        "driveBand": {
+          "hiMinutes": 38,
+          "floorMinutes": 30
+        },
+        "straight": null,
+        "expect": {
+          "basis": 38,
+          "source": "driveFloor"
+        }
+      },
+      {
+        "id": "drive-floor-below-the-hold",
+        "note": "18 < 30: the hold.",
+        "near": true,
+        "held": {
+          "key": {
+            "terminal": "sf-ferry-building",
+            "mode": "walk",
+            "T": 10,
+            "pace": "usual"
+          },
+          "minutes": 30,
+          "source": "band",
+          "band": {
+            "loMinutes": 16,
+            "hiMinutes": 30,
+            "reachMinutes": 16,
+            "floorMinutes": 20,
+            "precise": true,
+            "agrees": true,
+            "observedAt": "2026-12-07T16:48:00-08:00"
+          }
+        },
+        "T": 10,
+        "pace": "usual",
+        "driveBand": {
+          "hiMinutes": 18,
+          "floorMinutes": 13
+        },
+        "straight": null,
+        "expect": {
+          "basis": 30,
+          "source": "band"
+        }
+      },
+      {
+        "id": "drive-floor-ties-the-hold",
+        "note": "30 and 30: the hold.",
+        "near": true,
+        "held": {
+          "key": {
+            "terminal": "sf-ferry-building",
+            "mode": "walk",
+            "T": 10,
+            "pace": "usual"
+          },
+          "minutes": 30,
+          "source": "band",
+          "band": {
+            "loMinutes": 16,
+            "hiMinutes": 30,
+            "reachMinutes": 16,
+            "floorMinutes": 20,
+            "precise": true,
+            "agrees": true,
+            "observedAt": "2026-12-07T16:48:00-08:00"
+          }
+        },
+        "T": 10,
+        "pace": "usual",
+        "driveBand": {
+          "hiMinutes": 30,
+          "floorMinutes": 22
+        },
+        "straight": null,
+        "expect": {
+          "basis": 30,
+          "source": "band"
+        }
+      },
+      {
+        "id": "both-floors-the-drive-is-longer",
+        "note": "30 held, a drive of 38, a straight line of 33.",
+        "near": true,
+        "held": {
+          "key": {
+            "terminal": "sf-ferry-building",
+            "mode": "walk",
+            "T": 10,
+            "pace": "usual"
+          },
+          "minutes": 30,
+          "source": "band",
+          "band": {
+            "loMinutes": 16,
+            "hiMinutes": 30,
+            "reachMinutes": 16,
+            "floorMinutes": 20,
+            "precise": true,
+            "agrees": true,
+            "observedAt": "2026-12-07T16:48:00-08:00"
+          }
+        },
+        "T": 10,
+        "pace": "usual",
+        "driveBand": {
+          "hiMinutes": 38,
+          "floorMinutes": 30
+        },
+        "straight": 33,
+        "expect": {
+          "basis": 38,
+          "source": "driveFloor"
+        }
+      },
+      {
+        "id": "both-floors-the-straight-line-is-longer",
+        "note": "30 held, a drive of 38, a straight line of 45.",
+        "near": true,
+        "held": {
+          "key": {
+            "terminal": "sf-ferry-building",
+            "mode": "walk",
+            "T": 10,
+            "pace": "usual"
+          },
+          "minutes": 30,
+          "source": "band",
+          "band": {
+            "loMinutes": 16,
+            "hiMinutes": 30,
+            "reachMinutes": 16,
+            "floorMinutes": 20,
+            "precise": true,
+            "agrees": true,
+            "observedAt": "2026-12-07T16:48:00-08:00"
+          }
+        },
+        "T": 10,
+        "pace": "usual",
+        "driveBand": {
+          "hiMinutes": 38,
+          "floorMinutes": 30
+        },
+        "straight": 45,
+        "expect": {
+          "basis": 45,
+          "source": "driveFloor"
+        }
+      },
+      {
+        "id": "quick-pace-scales-the-drive-floor",
+        "note": "Held at the quick pace, max(20, 24) = 24. The drive is max(28, 30.4 → 31) = 31.",
+        "near": true,
+        "held": {
+          "key": {
+            "terminal": "sf-ferry-building",
+            "mode": "walk",
+            "T": 10,
+            "pace": "quick"
+          },
+          "minutes": 24,
+          "source": "band",
+          "band": {
+            "loMinutes": 16,
+            "hiMinutes": 30,
+            "reachMinutes": 16,
+            "floorMinutes": 20,
+            "precise": true,
+            "agrees": true,
+            "observedAt": "2026-12-07T16:48:00-08:00"
+          }
+        },
+        "T": 10,
+        "pace": "quick",
+        "driveBand": {
+          "hiMinutes": 38,
+          "floorMinutes": 28
+        },
+        "straight": null,
+        "expect": {
+          "basis": 31,
+          "source": "driveFloor"
+        }
+      },
+      {
+        "id": "quick-pace-leaves-the-straight-line",
+        "note": "The same hold and a straight line of 28: 28, not 23.",
+        "near": true,
+        "held": {
+          "key": {
+            "terminal": "sf-ferry-building",
+            "mode": "walk",
+            "T": 10,
+            "pace": "quick"
+          },
+          "minutes": 24,
+          "source": "band",
+          "band": {
+            "loMinutes": 16,
+            "hiMinutes": 30,
+            "reachMinutes": 16,
+            "floorMinutes": 20,
+            "precise": true,
+            "agrees": true,
+            "observedAt": "2026-12-07T16:48:00-08:00"
+          }
+        },
+        "T": 10,
+        "pace": "quick",
+        "driveBand": null,
+        "straight": 28,
+        "expect": {
+          "basis": 28,
+          "source": "driveFloor"
+        }
+      },
+      {
+        "id": "drive-floor-not-near",
+        "note": "The drive floor counts at any hour, the hold doesn't: 18 > 10.",
+        "near": false,
+        "held": {
+          "key": {
+            "terminal": "sf-ferry-building",
+            "mode": "walk",
+            "T": 10,
+            "pace": "usual"
+          },
+          "minutes": 30,
+          "source": "band",
+          "band": {
+            "loMinutes": 16,
+            "hiMinutes": 30,
+            "reachMinutes": 16,
+            "floorMinutes": 20,
+            "precise": true,
+            "agrees": true,
+            "observedAt": "2026-12-07T16:48:00-08:00"
+          }
+        },
+        "T": 10,
+        "pace": "usual",
+        "driveBand": {
+          "hiMinutes": 18,
+          "floorMinutes": 13
+        },
+        "straight": null,
+        "expect": {
+          "basis": 18,
+          "source": "driveFloor"
         }
       }
     ]

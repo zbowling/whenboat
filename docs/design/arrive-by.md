@@ -54,9 +54,9 @@ One choice per FROM terminal, kept on the device:
 | Cleared (×) | The blue text | None: the untimed answer | `Departs in` |
 
 - With location in use and nothing chosen, the row is `Where you are now`.
-  With location off and no typed time, it is the blue text. The greyed mode row
-  is gone: the blue text opens the sheet, and its `Where you are now` row turns
-  location on.
+  With location off and no typed or learned time, it is the blue text: that
+  opens the sheet, whose `Where you are now` row turns location on. The greyed
+  mode row shows only once FROM has a typed or learned time.
 - `Custom time` chosen with nothing typed counts with the default 10 minutes
   while location is on, as Settings shows it.
 - While the first-visit ask card shows, both blue lines wait.
@@ -127,7 +127,10 @@ choosing a place that way has no time for moves the row to the place's likely wa
 The minutes from 5 to 90 show only under `Custom time`, and for a chosen place
 that has no estimate. They are headed `How long from Home to the ferry?`, or `How
 long to the ferry?` with no place. `Custom time` changes nothing until the rider
-picks the minutes.
+picks the minutes. The mode row beside a saved place on the main screen works the
+same way: `Custom time` opens the same 5 to 90, and closing the list keeps the
+way and the answer. Minutes the rider gave that place before come back at once,
+checked in the list.
 
 **Arrive by.** `Be there by` comes first: the time, with − and + by 15 minutes
 and the platform's time picker on a tap. It changes more often than the rest.

@@ -62,7 +62,8 @@ time service about where the rider is, rounded to its 50 m grid, in the
 background: the table's minutes show meanwhile. It is off until the rider
 says yes to a question that shows once, under the answer. Nothing is asked
 without a boat inside 90 minutes, from a rough or moving fix, near a point
-already answered, or for a rider the app store says is under 13. The answers
+already answered, while the answer starts from a saved place or a cleared
+start, or for a rider the app store says is under 13. The answers
 stay on the device. [Rules](../domain/travel-time.md#more-exact-times).
 
 <!-- code -->
@@ -126,10 +127,10 @@ they do it for a trip no look has ever timed. A device with no location at all k
 
 ### Invite the rider to turn location on
 
-With location off, walk, bike, drive and `On my way` stay in view, greyed. A
-tap says why they need location and how to turn it on, and opens the app's
-page in the phone's settings when the phone won't ask again. `Custom time`
-still works. [Rules](../design/mode-picker.md#with-location-off).
+With location off, `On my way` stays in view, greyed, and so do walk, bike and
+drive once FROM has a time (in Woodstock, always). A tap says why they need
+location and how to turn it on, and opens the app's page in the phone's
+settings when the phone won't ask again. `Custom time` still works. [Rules](../design/mode-picker.md#with-location-off).
 
 <!-- code -->
 - Web: `createLocationSheet` in [location-sheet.ts](../../web/src/lib/client/location-sheet.ts); `drawLocation` in [main.ts](../../web/src/lib/client/main.ts)
@@ -140,7 +141,10 @@ still works. [Rules](../design/mode-picker.md#with-location-off).
 ### Hold the estimate
 
 The minutes don't jitter with each fix. Going below the usual time takes two
-precise fixes that agree, and a held estimate lapses after 15 minutes.
+precise fixes that agree. An estimate above it stays when its fix gets old or
+the next one fails, until the rider opens the app again more than 15 minutes
+after it. When the next fix has no estimate but is plainly farther away, the
+straight line or the drive figure takes over.
 [Rules](../domain/commute-model.md#the-candidate-the-hold-and-the-basis).
 
 <!-- code -->

@@ -126,7 +126,8 @@ Android.
 | Android  | `settings.useLocation && location.access == LocationAccess.Precise` (`TimingSection`'s `located`); `MainUiState.gettingThere` is non-null exactly then             |
 | Web      | `on && !denied && deps.location.granted()`, the exported `locationInUse(…)` in `settings-ui.ts` that the row and `showTiming` both call                            |
 
-With location off, denied, not yet asked or approximate the row stays, greyed
+With location off, denied, not yet asked or approximate the row shows greyed,
+and in WhenBoat only once FROM has a time
 ([With location off](#with-location-off)); Settings shows no `Getting there`
 then. The row is **hidden** before any timetable is shown
 (the empty state), and everywhere location never runs: the Mac window and
@@ -144,14 +145,15 @@ next estimate and which remembered dates count towards `Your usual`.
 
 ## With location off
 
-> The main screen shows this row only once there is a time to change. With
-> nothing set it shows `Set where you're leaving from` instead
-> ([arrive-by.md](arrive-by.md#where-they-leave-from)).
-
 Riders who turned location off still see what it would give them. On a device
 that can use location:
 
-- `Turn on location` sits above the row, where the `You` line would be.
+- **WhenBoat shows the row once FROM has a typed or learned time**, with
+  nothing above it. Before that it shows only `Set where you're leaving from`
+  ([arrive-by.md](arrive-by.md#where-they-leave-from)), whose sheet turns
+  location on.
+- **Woodstock always shows the row**, with `Turn on location` above it, where
+  the `You` line would be. A tap on that opens the location sheet.
 - **Walk, Bike and Drive are greyed** (0.45 opacity). They still take taps,
   and a screen reader hears `Needs your location`. A tap opens the location
   sheet.
@@ -176,8 +178,15 @@ on the device, and what to do. Its button depends on what is missing:
 | Location for the whole phone | One line on where the switch is, under the steps | `Open Settings` (the phone's location page) | (none) |
 
 `Open Settings` also turns the app's own switch on, so allowing it there is
-enough. `Set a custom time` closes the sheet and opens `Time to {FROM}`. The
-sheet closes itself once location is on. It opens only on a tap.
+enough. The sheet closes itself once location is on. It opens only on a tap.
+
+`Set a custom time` closes the sheet and opens where the minutes are set:
+
+- WhenBoat on Apple: `Leaving from`.
+- WhenBoat on Android: the row's minutes, or `Leaving from` when there is no
+  row.
+- The web board: Settings, on the time.
+- Woodstock: `Time to {FROM}`.
 
 The words are the engine's (`location.*` in `service/fixtures/strings/`), in
 every language. The Mac, the watch, widgets and Siri have no row and no sheet.
@@ -452,7 +461,8 @@ time` without a typed time calls `settings.open("time")`; remove the
 
 ## Tests and screenshots to add
 
-Every platform: the row is greyed with location off and usable with it;
+Every platform: the row is greyed with location off (once FROM has a time)
+and usable with it;
 four segments named with the engine's labels in order, `Walk` selected by
 default; a tap moves the selection and changes the answer (demo mode, the
 fixed instant Mon 2026-12-07 16:48 PT and the demo location: `Drive`
