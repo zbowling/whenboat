@@ -5785,42 +5785,42 @@
         }
       }
     },
-    "No account, no ads, no advertising or tracking SDKs. The trip it picks is shown on your widgets and your Apple Watch." : {
+    "No account, no ads, no advertising or tracking SDKs. The trip WhenBoat picks is shown on your widgets and your Apple Watch." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sin cuenta, sin anuncios, sin SDK de publicidad ni de rastreo. El viaje que elige se muestra en tus widgets y en tu Apple Watch."
+            "value" : "Sin cuenta, sin anuncios, sin SDK de publicidad ni de rastreo. El viaje que elige WhenBoat se muestra en tus widgets y en tu Apple Watch."
           }
         },
         "fil" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Walang account, walang ad, walang SDK para sa advertising o tracking. Ang biyaheng pinili nito ay ipinapakita sa iyong mga widget at sa Apple Watch mo."
+            "value" : "Walang account, walang ad, walang SDK para sa advertising o tracking. Ang biyaheng pinili ng WhenBoat ay ipinapakita sa iyong mga widget at sa Apple Watch mo."
           }
         },
         "tl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Walang account, walang ad, walang SDK para sa advertising o tracking. Ang biyaheng pinili nito ay ipinapakita sa iyong mga widget at sa Apple Watch mo."
+            "value" : "Walang account, walang ad, walang SDK para sa advertising o tracking. Ang biyaheng pinili ng WhenBoat ay ipinapakita sa iyong mga widget at sa Apple Watch mo."
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Không tài khoản, không quảng cáo, không SDK quảng cáo hay theo dõi. Chuyến được chọn sẽ hiện trên tiện ích và Apple Watch của bạn."
+            "value" : "Không tài khoản, không quảng cáo, không SDK quảng cáo hay theo dõi. Chuyến WhenBoat chọn sẽ hiện trên tiện ích và Apple Watch của bạn."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "没有账号、没有广告，也没有广告或跟踪 SDK。它选出的行程会显示在你的小组件和 Apple Watch 上。"
+            "value" : "没有账号、没有广告，也没有广告或跟踪 SDK。WhenBoat 选出的行程会显示在你的小组件和 Apple Watch 上。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "沒有帳號、沒有廣告，也沒有廣告或追蹤 SDK。它選出的行程會顯示在你的小工具和 Apple Watch 上。"
+            "value" : "沒有帳號、沒有廣告，也沒有廣告或追蹤 SDK。WhenBoat 選出的行程會顯示在你的小工具和 Apple Watch 上。"
           }
         }
       }
