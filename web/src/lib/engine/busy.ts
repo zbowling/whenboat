@@ -71,7 +71,7 @@ export interface BusyPast {
 }
 
 /** Fewer trips than this say nothing. */
-export const BUSY_TRIPS = 8;
+export const BUSY_TRIPS = 4;
 /** A date later than this many days after the last count has no level. */
 export const BUSY_MAX_DAYS = 90;
 const ICONS = 10;

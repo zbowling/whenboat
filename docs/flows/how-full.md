@@ -15,7 +15,7 @@ notifications never have it.
 
 ```mermaid
 flowchart TD
-  A[A ferry from one terminal to another] --> B{Eight past trips at that time on that weekday?}
+  A[A ferry from one terminal to another] --> B{Four past trips at that time on that weekday?}
   B -->|no| Z[Say nothing]
   B -->|yes| C{A holiday, or over 90 days after the last count?}
   C -->|yes| Z
@@ -33,13 +33,19 @@ The likely boat comes from [likely-boat.md](likely-boat.md).
 ## From the counts to the document
 
 `npm run busy` in `service/` reads the operator's counts as CSV, one row for
-each leg between two stops, and writes the last eight trips of each departure
-on each weekday.
+each leg between two stops, and writes the last four to eight trips of each
+departure on each weekday, for each stop it goes to.
 
-- **Which trips.** The same terminal, stops, scheduled time and weekday. Left
-  out: cancelled trips, special event trips, the water shuttle, holidays, the
-  week of Thanksgiving, and Christmas Eve to New Year's Day.
-- **People** are those on board as the boat leaves the terminal.
+- **Which trips.** The same terminal, stop, scheduled time and weekday, in the
+  26 weeks before the last count. Left out: cancelled trips, special event
+  trips, the water shuttle, holidays, the week of Thanksgiving, Christmas Eve
+  to New Year's Day, and the dates in the region's `skipDates`, such as a
+  parade.
+- **Staying aboard.** The counts split a weekend boat from San Francisco to
+  Oakland in two at Main Street Alameda. The import joins the two there, as the
+  timetable's does ([data-pipeline.md](../data-pipeline.md#stay-aboard-through-trips)).
+- **People** are the most on board on the way to the stop, so a boat that fills
+  up at its second terminal reads as full from the first.
 - **Bikes** aren't counted on board, only on and off. They add up along the
   boat's whole day.
 - **The usual size** is the published size of the boat that ran most often on
@@ -66,7 +72,7 @@ read, or in a time zone the device doesn't know, is dropped with its ETag.
 ### Find the same departure
 
 The trip with the same terminal, a stop at the destination, and the same local
-time and weekday. There is no answer for a new time, for fewer than eight
+time and weekday. There is no answer for a new time, for fewer than four
 trips, on a holiday, or more than 90 days after the last count.
 
 <!-- code -->
@@ -113,7 +119,7 @@ than their published spots.
 
 The day comes first, so it reads as history: `On past Wednesdays`, `Usually
 busier`, ten people, and `About 175 people. Today's likely boat holds 320.` The
-eight past trips are hidden until a tap: a chart with the boat's size as a line
+past trips are hidden until a tap: a chart with the boat's size as a line
 across it, and whose counts they are. They are hidden again for the next ferry.
 
 <!-- code -->

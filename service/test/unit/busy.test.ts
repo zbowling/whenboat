@@ -16,6 +16,8 @@ const config = {
   stops: { "City Dock": "city", Island: "island", "Far Shore": "far" },
   skipRoutes: ["SHUTTLE"],
   skipBoats: ["Tender"],
+  stayAboard: ["island"],
+  skipDates: { "2026-10-21": "A parade." },
 };
 const fleet = { Tender: { people: 31, bikes: 14 }, Big: { people: 400, bikes: 50 }, Small: { people: 200, bikes: 20 } };
 
@@ -43,8 +45,8 @@ const run = (rows: Row[], synthetic = true) =>
     synthetic,
   );
 /** Wednesdays before Dec 23, 2026, newest first, without Veterans Day (Nov 11) and Thanksgiving week. */
-const WEDS = Array.from({ length: 12 }, (_, i) => addDays("2026-12-16", -7 * i)).filter(
-  (d) => d !== "2026-11-11" && d !== "2026-11-25",
+const WEDS = Array.from({ length: 14 }, (_, i) => addDays("2026-12-16", -7 * i)).filter(
+  (d) => d !== "2026-11-11" && d !== "2026-11-25" && d !== "2026-10-21",
 );
 const weekly = (over: Row | ((i: number) => Row) = {}, n = 8): Row[] =>
   WEDS.slice(0, n).map((d, i) => ({ "Service Date": d, ...(typeof over === "function" ? over(i) : over) }));
@@ -76,33 +78,35 @@ describe("busyFromCounts", () => {
   });
 
   it("leaves out holidays, cancelled trips, special events and skipped routes", () => {
-    const seven = weekly({}, 7);
-    const eighth = WEDS[7]!;
+    const three = weekly({}, 3);
+    const fourth = WEDS[3]!;
     for (const over of [
       { "Service Date": "2026-11-11" },
       { "Service Date": "2026-11-25" },
-      { "Service Date": eighth, Status: "cancelled" },
-      { "Service Date": eighth, "Service Type": "event" },
-      { "Service Date": eighth, Route: "SHUTTLE" },
+      { "Service Date": "2026-10-21" },
+      { "Service Date": fourth, Status: "cancelled" },
+      { "Service Date": fourth, "Service Type": "event" },
+      { "Service Date": fourth, Route: "SHUTTLE" },
     ])
-      expect(run([...seven, over]).stored.trips).toEqual([]);
-    expect(run([...seven, { "Service Date": eighth }]).stored.trips).toHaveLength(1);
+      expect(run([...three, over]).stored.trips).toEqual([]);
+    expect(run([...three, { "Service Date": fourth }]).stored.trips).toHaveLength(1);
   });
 
   it("leaves out a trip with a negative count of people", () => {
     const rows = weekly((i) => ({ "Pax On Board": i === 0 ? "-1" : "100" }), 9);
     expect(run(rows).stored.trips[0]).toMatchObject({ people: Array(8).fill(100) });
-    expect(run(rows.slice(0, 8)).stored.trips).toEqual([]);
+    expect(run(rows.slice(0, 4)).stored.trips).toEqual([]);
   });
 
-  it("adds bikes up along the boat's day, and lists every later stop", () => {
+  it("adds bikes up along the boat's day, to every later stop", () => {
     const rows = weekly().flatMap((r) => [
       { ...r, "Bikes On": "12", "Bikes Off": "2" },
       { ...r, Origin: "Island", Destination: "Far Shore", "Scheduled Departure Time": "8:50:00", "Bikes On": "5" },
     ]);
     const { trips } = run(rows).stored;
     expect(trips.map((t) => [t.from, t.to, t.bikes[0]])).toEqual([
-      ["city", ["island", "far"], 12],
+      ["city", ["far"], 15],
+      ["city", ["island"], 12],
       ["island", ["far"], 15],
     ]);
   });
@@ -114,6 +118,63 @@ describe("busyFromCounts", () => {
     expect(boats(4)).toBe(200);
     expect(run(weekly({ Vessel: "Unlisted" })).stored.trips).toEqual([]);
     expect(run(weekly((i) => ({ Vessel: i < 6 ? "Tender" : "Small" }))).stored.trips[0]!.usualBoat.people).toBe(200);
+  });
+
+  it("keeps no trip more than 26 weeks older than the last count", () => {
+    const old = { "Service Date": "2026-06-17" };
+    expect(run([...weekly({}, 3), old]).stored.trips).toEqual([]);
+    expect(run([...weekly({}, 3), { "Service Date": "2026-06-24" }]).stored.trips[0]!.on).toHaveLength(4);
+  });
+
+  it("stays aboard into the boat's next trip only where the config says so", () => {
+    const next = (r: Row, over: Row = {}): Row => ({
+      ...r,
+      "Trip ID": "t2",
+      Origin: "Island",
+      Destination: "Far Shore",
+      "Scheduled Departure Time": "8:55:00",
+      "Pax On Board": "100",
+      ...over,
+    });
+    const pairs = (over: Row = {}, first: Row = {}) =>
+      run(weekly({ "Pax On Board": "9", ...first }).flatMap((r) => [r, next(r, over)])).stored.trips.map((t) => [
+        t.from,
+        t.to,
+        t.people[0],
+      ]);
+    // The fullest the boat gets on the way, for each stop.
+    expect(pairs()).toEqual([
+      ["city", ["far"], 100],
+      ["city", ["island"], 9],
+      ["island", ["far"], 100],
+    ]);
+    const apart = [
+      ["city", ["island"], 9],
+      ["island", ["far"], 100],
+    ];
+    expect(pairs({ "Scheduled Departure Time": "9:16:00" })).toEqual(apart);
+    expect(pairs({ Block: "A2" })).toEqual(apart);
+    expect(pairs({ Origin: "Far Shore", Destination: "Island" })).toEqual([
+      ["city", ["island"], 9],
+      ["far", ["island"], 100],
+    ]);
+    // Not at a stop the config doesn't list.
+    expect(pairs({ Origin: "Far Shore", Destination: "Island" }, { Destination: "Far Shore" })).toEqual([
+      ["city", ["far"], 9],
+      ["far", ["island"], 100],
+    ]);
+  });
+
+  it("keeps one history for a stop when the boat goes further than it did", () => {
+    const rows = weekly().flatMap((r, i) =>
+      i < 4 ? [r, { ...r, Origin: "Island", Destination: "Far Shore", "Scheduled Departure Time": "8:50:00" }] : [r],
+    );
+    const { trips } = run(rows).stored;
+    expect(trips.map((t) => [t.from, t.to, t.on.length])).toEqual([
+      ["city", ["far"], 4],
+      ["city", ["island"], 8],
+      ["island", ["far"], 4],
+    ]);
   });
 
   it("drops a departure that has left the timetable", () => {

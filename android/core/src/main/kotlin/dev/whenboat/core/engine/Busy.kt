@@ -74,7 +74,7 @@ data class BusyPast(
 )
 
 /** Fewer trips than this say nothing. */
-private const val TRIPS = 8
+private const val TRIPS = 4
 
 /** A date later than this many days after the last count has no level. */
 private const val MAX_DAYS = 90
