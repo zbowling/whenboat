@@ -128,28 +128,63 @@ struct TwoOperatorStateTests {
         return s
     }
 
-    /// Location on at 4:51: the travel table holds the first operator's
-    /// gates, so the second operator's pair has no table and says so.
-    @Test func theSecondOperatorsGatesHaveNoEstimateAndSaySo() throws {
+    /// Location on at 4:51, as the main screen answers (`AppModel.tripState`):
+    /// the travel table holds the first operator's gates, so the second
+    /// operator's pair asks for no estimate. The usual time answers, and
+    /// nothing is said of location.
+    @Test func theSecondOperatorsGatesAnswerWithTheUsualTime() throws {
+        let now = try #require(WBTime.parse("\(Self.mon)T16:51:00-08:00"))
+        let (store, dir) = try store(now: now)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        var settings = UserSettings()
+        settings.clock = .h12
+        settings.useLocation = true
+        func located(_ to: String) throws -> (applies: Bool, state: ClockState) {
+            let from = "sf-ferry-building"
+            let usual = settings.usualTime(terminal: from, locationOn: true, catalog: store.terminals)
+            let s = try #require(
+                ClockState.make(
+                    settings: settings, store: store, now: now, deviceTimeZone: Self.zone,
+                    leg: TripLeg(at: now, from: from, to: to, minutes: usual.minutes, mode: usual.mode), usual: usual,
+                    untimed: Pace.untimed(canLocate: false, locationOn: true, source: usual.source)))
+            let applies = BoardBuilder.locationApplies(
+                .init(try #require(store.terminal(from))), .init(try #require(store.terminal(to))))
+            return (applies, s.tripLocated(nil, now: now, deviceTimeZone: Self.zone))
+        }
+        let larkspur = try located("larkspur")
+        #expect(!larkspur.applies)
+        #expect(larkspur.state.answer.text.headline == "Leave here in 22 min")
+        #expect(larkspur.state.answer.text.detail == "Leave by 5:13 · 5:28 ferry")
+        #expect(
+            larkspur.state.footnote(operatorWords: [larkspur.state.operatorLine]) == [
+                "10 min to the terminal + 5 min early", "Golden Gate Ferry timetable",
+            ])
+        #expect(
+            larkspur.state.footnoteSpoken(operatorWords: [larkspur.state.operatorLine])
+                == "10 minutes to the terminal, plus 5 minutes early. Golden Gate Ferry timetable")
+        // The first operator's pair gets estimates; before a fix comes its words are the same.
+        let oakland = try located("oakland")
+        #expect(oakland.applies)
+        #expect(
+            oakland.state.footnote(operatorWords: [oakland.state.operatorLine]) == [
+                "10 min to the terminal + 5 min early", "San Francisco Bay Ferry timetable",
+            ])
+    }
+
+    /// The engine alone (`Here.forPair`, which the app doesn't call): a pair
+    /// with no table says `no estimate from here`, and nothing when location is denied.
+    @Test func inTheEngineAPairWithNoTableHasNoEstimate() throws {
         let at = "\(Self.mon)T16:51:00-08:00"
         let now = try #require(WBTime.parse(at))
         let s = try state(at, to: "larkspur")
-        let terminals = Self.world.terminals
-        let from = try #require(terminals.first { $0.id == s.from.id })
-        let to = try #require(terminals.first { $0.id == s.to.id })
-        let applies = BoardBuilder.locationApplies(.init(from), .init(to))
-        #expect(!applies)
         // A first fix still coming, a band to the other gates: both are "no table" here.
-        let located = Self.answered(s, here: Here.forPair(Here(mode: .walk, status: .pending), applies: applies), now: now)
+        let located = Self.answered(s, here: Here.forPair(Here(mode: .walk, status: .pending), applies: false), now: now)
         #expect(located.answer.text.headline == "Leave here in 22 min")
-        #expect(located.answer.text.detail == "Leave by 5:13 · 5:28 ferry")
         #expect(
             located.footnote(operatorWords: [located.operatorLine]) == [
                 "10 min to the terminal + 5 min margin", "no estimate from here", "Golden Gate Ferry timetable",
             ])
-        // Location denied says nothing, as on any pair.
-        let denied = Self.answered(
-            s, here: Here.forPair(Here(mode: .walk, status: .off, offReason: .denied), applies: applies), now: now)
+        let denied = Self.answered(s, here: Here.forPair(Here(mode: .walk, status: .off, offReason: .denied), applies: false), now: now)
         #expect(
             denied.footnote(operatorWords: [denied.operatorLine]) == [
                 "10 min to the terminal + 5 min margin", "Golden Gate Ferry timetable",
