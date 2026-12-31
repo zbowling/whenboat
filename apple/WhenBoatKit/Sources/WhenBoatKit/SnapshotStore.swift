@@ -19,6 +19,7 @@ import Foundation
 /// its files at the top (`generation == nil`) until its first refresh moves
 /// them into a generation (keeping the days it holds, see `seed`).
 public final class SnapshotStore: @unchecked Sendable {
+    // @unchecked Sendable: `memo` and `derived` are only touched under `lock`.
     public struct State: Codable, Hashable, Sendable {
         public var scheduleVersion: String?
         public var manifestETag: String?
@@ -239,7 +240,7 @@ public final class SnapshotStore: @unchecked Sendable {
     /// until `commit`. Its folder is named after the version, so an interrupted
     /// download is resumed by the next attempt for the same version (day files
     /// of a version never change).
-    public final class Staging: @unchecked Sendable {
+    public final class Staging: Sendable {
         public let version: String
         public let directory: URL
 

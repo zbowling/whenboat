@@ -79,9 +79,9 @@ public enum ReviewAsk {
 }
 
 /// Where the log lives: the app's own defaults on this device.
-public struct ReviewStore: @unchecked Sendable {
+public struct ReviewStore: Sendable {
     public static let key = "whenboat.review"
-    private let defaults: UserDefaults
+    nonisolated(unsafe) private let defaults: UserDefaults
 
     public init(defaults: UserDefaults) { self.defaults = defaults }
 

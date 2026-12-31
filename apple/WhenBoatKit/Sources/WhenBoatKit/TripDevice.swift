@@ -157,7 +157,7 @@ public struct TripDecision: Codable, Hashable, Sendable, LocationRedacted {
 }
 
 /// One JSON file outside every backup.
-public final class TripFileStore<Value: Codable & Sendable>: @unchecked Sendable {
+public final class TripFileStore<Value: Codable & Sendable>: Sendable {
     public let url: URL
     private let lock = NSLock()
 

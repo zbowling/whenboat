@@ -56,6 +56,7 @@ public final class RuleScript: Sendable {
     }
 
     private final class State: @unchecked Sendable {
+        // @unchecked Sendable: `gaveNone` is only touched under `lock`.
         private let lock = NSLock()
         private var gaveNone = false
 
@@ -65,6 +66,7 @@ public final class RuleScript: Sendable {
 
     /// Whichever comes first: the answer or the end of the wait.
     private final class Reply: @unchecked Sendable {
+        // @unchecked Sendable: `continuation` is only touched under `lock`.
         private let lock = NSLock()
         private var continuation: CheckedContinuation<Data?, Never>?
         private let state: State

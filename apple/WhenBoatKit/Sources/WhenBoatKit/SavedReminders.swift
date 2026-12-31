@@ -259,7 +259,7 @@ public struct SavedReminders: Sendable {
 /// process (every `SavedReminders` on it, each App Intent's included), and
 /// `flock` on the file for every process that opens it. Held only for a
 /// synchronous read-modify-write of the defaults, never across an await.
-final class WriterLock: @unchecked Sendable {
+final class WriterLock: Sendable {
     private let file: URL?
     private let local: NSLock?
 
