@@ -14,7 +14,10 @@ struct LiveBoatsView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.scenePhase) private var phase
     @State private var doc: VesselsDoc?
+    /// When it came.
     @State private var fetchedAt: Date?
+    /// The rider came back to a report too old to show, and the answer to a newer request hasn't come.
+    @State private var late = false
     @State private var loaded = false
     /// When the next poll is due.
     @State private var nextAt: Date?
@@ -62,9 +65,10 @@ struct LiveBoatsView: View {
         BayMap.fit(terminals(d), minSpan: scope == nil ? 0.02 : 0.012)
     }
 
-    private static let poll: TimeInterval = 15
-    /// A document older than this is dropped when the API stops answering.
-    private static let keep: TimeInterval = 120
+    /// The last report is too old to show (`LivePoll.keeps`).
+    private var tooOld: Bool {
+        fetchedAt.map { !LivePoll.keeps(fetchedAt: $0, observedAt: doc?.newest, now: model.config.clock.now()) } ?? false
+    }
 
     private var region: String { model.state?.board.region ?? "sfbay" }
     private var zone: String { model.state?.board.timeZone ?? "America/Los_Angeles" }
@@ -112,13 +116,9 @@ struct LiveBoatsView: View {
     /// Whether it is the map on screen.
     private var solid: Bool { canBeSolid && !flat }
 
-    /// The list's width as a sidebar (iPad, Mac).
-    private static let sidebarWidth: CGFloat = 380
-    /// From this width the map keeps enough room beside the list (as on Android and the web).
-    private static let sidebarFrom: CGFloat = 720
     /// The height of what scrolls in the panel, which one boat's card is no taller than.
     @State private var scrolled: CGFloat?
-    /// Whether the tab is that wide now.
+    /// Whether the tab is `sidebarFrom` wide now.
     @State private var wide = true
     @State private var band = TopBand.none
 
@@ -164,7 +164,7 @@ struct LiveBoatsView: View {
             .overlay(alignment: sidebar ? .topTrailing : .topLeading) { mapButtons }
             .coordinateSpace(.named(Self.space))
         }
-        .background(WB.panel).environment(bay).readsTopBand($band)
+        .background(WB.panel).modifier(SharesBoats()).environment(bay).readsTopBand($band)
         .onGeometryChange(for: Bool.self, of: { $0.size.width >= Self.sidebarFrom }, action: { wide = $0 })
         .onChange(of: dragging) { if !dragging, dragged != nil { withAnimation(settle) { dragged = nil } } }
         .onChange(of: doc) { showBoats() }
@@ -225,16 +225,18 @@ struct LiveBoatsView: View {
         }
         .task(id: onScreen) {
             guard onScreen else { return }
+            late = tooOld
             while !Task.isCancelled {
                 await load()
-                // Once shown, the rider moves with the boats.
-                if bay.me != nil, let me = await place() {
-                    bay.show(me: me)
-                    openNear()
-                }
                 nextAt = model.config.clock.now().addingTimeInterval(Self.poll)
                 try? await Task.sleep(for: .seconds(Self.poll))
             }
+        }
+        // Once shown, the rider moves with the boats: looked up after each poll, which never waits for it.
+        .task(id: onScreen ? nextAt : nil) {
+            guard onScreen, nextAt != nil, bay.me != nil, let me = await place(), !Task.isCancelled else { return }
+            bay.show(me: me)
+            openNear()
         }
     }
 
@@ -478,16 +480,19 @@ struct LiveBoatsView: View {
             return
         }
         inFlight = true
-        defer { inFlight = false }
-        let got = await VesselsClient.fetch(base: model.config.apiBase, region: region)
-        let now = model.config.clock.now()
-        if let got {
-            doc = got
-            fetchedAt = now
-        } else if let at = fetchedAt, now.timeIntervalSince(at) > Self.keep {
-            doc = nil
+        defer { (inFlight, late, loaded) = (false, false, true) }
+        // A quick answer replaces an old report in place; without one its boats go and the docks stay.
+        let clearing = Task {
+            guard late, (try? await Task.sleep(for: .seconds(1))) != nil, !Task.isCancelled else { return }
+            doc = doc?.cleared
         }
-        loaded = true
+        let got = await VesselsClient.fetch(base: model.config.apiBase, region: region)
+        clearing.cancel()
+        if let got {
+            (doc, fetchedAt) = (got, model.config.clock.now())
+        } else if tooOld, !Task.isCancelled {
+            doc = doc?.cleared
+        }
     }
 }
 
@@ -552,7 +557,7 @@ extension LiveBoatsView {
                     .accessibilityAddTraits(.isHeader)
             }
             LiveBoatsStatus(
-                doc: doc, loaded: loaded, next: inFlight ? nil : nextAt, now: { model.config.clock.now() }, time: clock,
+                doc: doc, loaded: loaded, late: late, next: inFlight ? nil : nextAt, now: { model.config.clock.now() }, time: clock,
                 still: reduceMotion || !model.settings.waveMotion, one: one)
             LinkedBoat(boats: live, terminals: doc?.terminals ?? [])
         }

@@ -182,6 +182,17 @@ import Testing
         #expect(s.picked == nil && !s.pinned && s.camera == held)
     }
 
+    @Test func aBoatThatComesBackIsPickedAgainWithTheMapWhereItIs() {
+        var s = picked()
+        let argo = s.boats
+        s.update(terminals: [], boats: [boat("Vela", lat: 37.8, lon: -122.3)], at: 3)
+        let held = s.camera
+        s.update(terminals: [], boats: argo, at: 4)
+        s.pick("Argo")
+        s.tick(9)
+        #expect(s.picked == "Argo" && !s.following && s.camera == held)
+    }
+
     @Test func theNextVisitOpensNearTheRiderUnlessTheViewIsKeptOnTheBoat() {
         let docks = [LiveTerminal(id: "oakland", shortName: "Oakland", lat: 37.795, lon: -122.28)]
         let me = BayPoint(lat: 37.8044, lon: -122.2712)
