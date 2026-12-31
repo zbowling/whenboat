@@ -103,7 +103,7 @@ dot to the FROM dot. With no `You` line (at the terminal, a stale fix) the
 row keeps its place above FROM, with nothing beside it on the rail.
 
 The whole `You` line above it is the directions button's target
-([directions.md](directions.md#a-at-the-end-of-the-journey-line-when-the-line-shows)),
+([directions.md](directions.md#a-at-the-right-end-of-the-journey-line-when-the-line-shows)),
 down to the capsules' top edge and never over them (on Android, down to
 the row's 48 dp targets).
 
