@@ -4,7 +4,7 @@ import Testing
 @testable import WhenBoatKit
 
 /// docs/flows/timetable-data.md "Sync the timetable": a day the coverage
-/// promises and the service doesn't have.
+/// promises and the service doesn't have, or whose file can't be used.
 @Suite("Timetable sync: days the service doesn't have")
 struct SyncMissingDayTests {
     /// A new version with yesterday's file and not today's has no boats for
@@ -127,7 +127,73 @@ struct SyncMissingDayTests {
         #expect(store.state.lastSync == now + 60)
     }
 
-    /// A time nothing can read, or a link that isn't one, fails the sync and leaves the timetable in use alone.
+    /// A later day of a new version that can't be used is a gap like a missing one: the days before it are used, and
+    /// it is asked for again.
+    @Test(arguments: ["time", "json", "version", "region"])
+    func aNewVersionWithALaterDayThatCantBeUsedIsUsedAndHasFailed(_ wrong: String) async throws {
+        let now = DemoData.screenshotInstant
+        let service = FakeService()
+        service.serve(try .demo(version: "v-a", around: now))
+        let store = tempStore()
+        let sync = SyncEngine(config: .init(baseURL: service.baseURL), store: store, session: service.session)
+        #expect(await sync.refresh(now: now) == .updated(version: "v-a"))
+        let whole = try ServiceTimetable.demo(version: "v-b", around: now)
+        var b = whole
+        var day = try JSONDecoder.wb.decode(DayFile.self, from: try #require(b.days["2026-12-12"]))
+        switch wrong {
+        case "time": day.trips[0].stops[0].departure = "soon"
+        case "version": day.schedule.version = "v-other"
+        case "region": day.region = "elsewhere"
+        default: break
+        }
+        b.days["2026-12-12"] = wrong == "json" ? Data("{".utf8) : try JSONEncoder.wb.encode(day)
+        service.serve(b)
+        let unusable = String(describing: SyncEngine.SyncError.mismatch("day 2026-12-12"))
+        #expect(await sync.refresh(now: now + 60) == .failed(unusable, changed: true))
+        let other = SnapshotStore(directory: store.directory)
+        #expect(other.manifest?.schedule.version == "v-b")
+        #expect(other.state.cached == Coverage(start: "2026-12-06", end: "2026-12-12"))
+        #expect(other.state.lastSync == now)
+        #expect(other.state.lastSyncError == unusable)
+
+        service.serve(whole)
+        #expect(await sync.refresh(now: now + 120) == .unchanged)
+        #expect(store.state.cached?.end == "2026-12-21")
+        #expect(store.state.lastSyncError == nil)
+    }
+
+    /// A file saved before syncs refused it: it is removed when it is read back, and the next refresh brings a good one.
+    @Test func aSavedDayWhoseTimesCantBeReadIsAskedForAgain() async throws {
+        let now = DemoData.screenshotInstant
+        let service = FakeService()
+        service.serve(try .demo(version: "v-a", around: now))
+        let store = tempStore()
+        let sync = SyncEngine(config: .init(baseURL: service.baseURL), store: store, session: service.session)
+        #expect(await sync.refresh(now: now) == .updated(version: "v-a"))
+        var day = try #require(store.day("2026-12-07"))
+        day.trips[0].stops[0].departure = "soon"
+        try store.writeRaw(JSONEncoder.wb.encode(day), to: "days/2026-12-07.json")
+        #expect(ClockState.make(settings: commuteSettings(), store: store, now: now, deviceTimeZone: DemoData.zone)?.answer.state != .leave)
+        #expect(!store.hasDay("2026-12-07"))
+        #expect(await sync.refresh(now: now + 60) == .unchanged)
+        #expect(ClockState.make(settings: commuteSettings(), store: store, now: now, deviceTimeZone: DemoData.zone)?.answer.state == .leave)
+    }
+
+    /// The published days end at a day the service doesn't have when no coverage promised it, never at one that can't be used.
+    @Test func withoutACoverageADayThatCantBeUsedIsStillAFailure() async throws {
+        let now = DemoData.screenshotInstant
+        var a = try ServiceTimetable.demo(version: "v-a", around: now).covering(nil)
+        a.days["2026-12-12"] = Data("{".utf8)
+        let service = FakeService()
+        service.serve(a)
+        let store = tempStore()
+        let sync = SyncEngine(config: .init(baseURL: service.baseURL), store: store, session: service.session)
+        let unusable = String(describing: SyncEngine.SyncError.mismatch("day 2026-12-12"))
+        #expect(await sync.refresh(now: now) == .failed(unusable, changed: true))
+        #expect(store.state.cached == Coverage(start: "2026-12-06", end: "2026-12-12"))
+    }
+
+    /// Today's file with a time nothing can read, or a link that isn't one, leaves the timetable in use alone.
     @Test func anUnreadableTimeOrLinkFailsTheSync() async throws {
         let now = DemoData.screenshotInstant
         let service = FakeService()
@@ -141,7 +207,7 @@ struct SyncMissingDayTests {
         day.trips[0].stops[0].departure = "2026-12-07 soon"
         badTime.days["2026-12-07"] = try JSONEncoder.wb.encode(day)
         service.serve(badTime)
-        #expect(await sync.refresh(now: now + 60) == .failed(String(describing: SyncEngine.SyncError.mismatch("day 2026-12-07"))))
+        #expect(await sync.refresh(now: now + 60) == .failed(String(describing: SyncEngine.SyncError.noDays)))
 
         var badLink = try ServiceTimetable.demo(version: "v-c", around: now)
         var manifest = try JSONDecoder.wb.decode(Manifest.self, from: badLink.manifest)

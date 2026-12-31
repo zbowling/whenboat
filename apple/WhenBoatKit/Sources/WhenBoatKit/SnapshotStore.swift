@@ -115,7 +115,22 @@ public final class SnapshotStore: @unchecked Sendable {
     public var manifest: Manifest? { read(path("manifest.json")) }
     public var terminals: TerminalCatalog? { read(path("terminals.json")) }
     public var realtime: RealtimeDoc? { read("realtime.json") }
-    public func day(_ date: String) -> DayFile? { read(path("days/\(date).json")) }
+
+    /// The active timetable's file for `date`. One that can't be used, such as a file with an unreadable time saved
+    /// before syncs refused it, is removed, so the next refresh asks for that day again.
+    /// Flow: docs/flows/timetable-data.md#sync-the-timetable
+    public func day(_ date: String) -> DayFile? {
+        let name = path("days/\(date).json")
+        if let cached = lock.withLock({ memo[name] }) as? DayFile { return cached }
+        let url = directory.appendingPathComponent(name)
+        guard let data = try? Data(contentsOf: url) else { return nil }
+        guard let file = try? JSONDecoder.wb.decode(DayFile.self, from: data), file.timesParse else {
+            try? FileManager.default.removeItem(at: url)
+            return nil
+        }
+        lock.withLock { memo[name] = file }
+        return file
+    }
 
     /// Whether the active timetable has a file for `date` (without decoding it).
     public func hasDay(_ date: String) -> Bool {

@@ -79,8 +79,10 @@ what is cached. [Rules](../api.md#caching-and-validators).
 - **A day inside the coverage that answers 404 is a failed sync**, like a 503,
   never "no boats". The days that came are kept, the time of the last good sync
   doesn't move, and the next sync asks for that day again.
-- **A day file for another date or version, or with a time that can't be read, is
-  refused** in the apps, and the sync fails the same way.
+- **A day file for another region, date or version, or with a time that can't be
+  read, is refused** in the apps and counts as missing: the sync fails, the days
+  before it are used, and it is asked for again. One already saved is dropped
+  when it is read.
 - **After a failure**, while the app or the board is on screen, it tries again
   after 30 seconds, then twice as long each time up to 5 minutes. A
   `Retry-After` is the least it waits, up to 15 minutes. It tries at once when
@@ -92,8 +94,8 @@ what is cached. [Rules](../api.md#caching-and-validators).
 
 <!-- code -->
 - Web: `wantedDates` in [cache.ts](../../web/src/lib/client/cache.ts); `run` in [sync.ts](../../web/src/lib/client/sync.ts)
-- Apple: `timesParse` in [Models.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/Models.swift); `performRefresh` in [Sync.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/Sync.swift); `retryFailed` in [SyncRetry.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/SyncRetry.swift)
-- Android: `wantedDates`, `sync` in [TimetableRepository.kt](../../android/app/src/main/kotlin/dev/whenboat/app/data/TimetableRepository.kt); `retryWhenDue` in [VisibleRefresh.kt](../../android/app/src/main/kotlin/dev/whenboat/app/data/VisibleRefresh.kt)
+- Apple: `timesParse` in [Models.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/Models.swift); `day` in [SnapshotStore.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/SnapshotStore.swift); `performRefresh` in [Sync.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/Sync.swift); `retryFailed` in [SyncRetry.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/SyncRetry.swift)
+- Android: `usableDay` in [TimetableCache.kt](../../android/app/src/main/kotlin/dev/whenboat/app/data/TimetableCache.kt); `wantedDates`, `sync` in [TimetableRepository.kt](../../android/app/src/main/kotlin/dev/whenboat/app/data/TimetableRepository.kt); `retryWhenDue` in [VisibleRefresh.kt](../../android/app/src/main/kotlin/dev/whenboat/app/data/VisibleRefresh.kt)
 <!-- /code -->
 
 ### Use the newest region pack
@@ -167,6 +169,7 @@ outside coverage is unknown, never "no boats".
 
 Realtime joins by service date and trip id. It can cancel a sailing, skip a
 stop or add an estimate. It never adds a sailing or changes a day's status.
+A time in it that can't be read counts as missing, and the rest of it stands.
 [Rules](../domain/leave-time.md#boards-offline).
 
 <!-- code -->

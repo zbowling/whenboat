@@ -7,8 +7,14 @@ import dev.whenboat.app.data.TimetableCache
 import dev.whenboat.app.data.TimetableRepository
 import dev.whenboat.app.data.WhenBoatApi
 import dev.whenboat.app.data.WireJson
+import dev.whenboat.core.engine.ClockFormat
+import dev.whenboat.core.engine.DateWindow
 import dev.whenboat.core.engine.MutableClock
+import dev.whenboat.core.engine.Plan
+import dev.whenboat.core.engine.computeAnswer
 import dev.whenboat.core.engine.parseInstant
+import dev.whenboat.core.model.RealtimeStatus
+import dev.whenboat.core.model.SailingStatus
 import dev.whenboat.core.model.TelemetryBatch
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.JsonObject
@@ -49,6 +55,12 @@ class TimetableRepositoryTest {
         /** A day whose file has a time that isn't one. */
         var unreadableDay: String? = null
 
+        /** The realtime document as the service sends it. */
+        var realtime = boards["realtime"].toString()
+
+        /** A day whose file is another region's. */
+        var strayDay: String? = null
+
         /** The seconds a 503 asks to be left alone for. */
         var retryAfter: Long? = null
 
@@ -83,7 +95,8 @@ class TimetableRepositoryTest {
         /** The fixture's day as this version's file for [date]. */
         private fun day(date: String): String {
             val schedule = JsonObject(fixtureDay["schedule"]!!.jsonObject + ("version" to JsonPrimitive(version)))
-            val file = JsonObject(fixtureDay + mapOf("date" to JsonPrimitive(date), "schedule" to schedule)).toString()
+            val stray = if (date == strayDay) mapOf("region" to JsonPrimitive("elsewhere")) else emptyMap()
+            val file = JsonObject(fixtureDay + mapOf("date" to JsonPrimitive(date), "schedule" to schedule) + stray).toString()
             return if (date == unreadableDay) file.replaceFirst(Regex(""""departure":"[^"]+""""), """"departure":"soon"""") else file
         }
 
@@ -103,7 +116,7 @@ class TimetableRepositoryTest {
                 }
 
                 path.endsWith(realtimePath) -> {
-                    Fetch.Ok(boards["realtime"].toString(), "\"rt\"")
+                    Fetch.Ok(realtime, "\"rt\"")
                 }
 
                 "/days/" in path -> {
@@ -253,6 +266,37 @@ class TimetableRepositoryTest {
             assertEquals(SyncOutcome.Updated, r.sync())
         }
 
+    /** Another region's file for today: the new version waits, and today is asked for until the right file comes. */
+    @Test
+    fun aDayOfAnotherRegionIsRefused() =
+        runTest {
+            val r = repo()
+            assertEquals(SyncOutcome.Updated, r.sync())
+            api.version = "v2"
+            api.strayDay = "2026-12-07"
+            assertIs<SyncOutcome.Failed>(r.sync())
+            assertOneVersion(r, "v1")
+            api.strayDay = null
+            assertEquals(SyncOutcome.Updated, r.sync())
+            assertOneVersion(r, "v2")
+        }
+
+    /** A file saved before syncs refused it: it is dropped when it is read back, and the next sync brings a good one. */
+    @Test
+    fun aSavedDayWhoseTimesCantBeReadIsAskedForAgain() =
+        runTest {
+            repo().sync()
+            val saved = tmp.root.resolve("timetable/days/v1/2026-12-07.json")
+            saved.writeText(saved.readText().replace(Regex(""""departure":"[^"]+""""), """"departure":"soon""""))
+            val r = repo()
+            r.load()
+            assertNull(r.snapshot.value.days["2026-12-07"])
+            val board = r.snapshot.value.board("sf-ferry-building", "alameda-seaplane", DateWindow("2026-12-07", 1), clock.instant())!!
+            assertTrue(board.sailings.isEmpty())
+            assertEquals(SyncOutcome.Updated, r.sync())
+            assertOneVersion(r, "v1")
+        }
+
     /** Last night's boats are gone from the service, today's aren't. */
     @Test
     fun withoutYesterdaysFileTodaysStillComes() =
@@ -395,6 +439,23 @@ class TimetableRepositoryTest {
                     .status.name
                     .lowercase(),
             )
+        }
+
+    /** Live times nothing can read: the boats still answer, now and when the saved copy is opened again. */
+    @Test
+    fun realtimeTimesThatCantBeReadLeaveTheTimetable() =
+        runTest {
+            api.realtime = api.realtime.replace(Regex(""""(observedAt|predictedDeparture)":"[^"]+""""), """"$1":"soon"""")
+            val r = repo()
+            r.sync()
+            assertTrue(r.refreshRealtime())
+            for (snap in listOf(r.snapshot.value, repo().also { it.load() }.snapshot.value)) {
+                val now = clock.instant()
+                val board = snap.board("sf-ferry-building", "alameda-seaplane", DateWindow("2026-12-07", 1), now)!!
+                assertEquals(RealtimeStatus.None, board.realtime.status)
+                assertEquals(listOf("A4"), board.sailings.filter { it.status == SailingStatus.Cancelled }.map { it.tripId })
+                assertEquals("Leave here in 12 min", computeAnswer(board, now, Plan(15, 5), board.timeZone, ClockFormat.H12).text.headline)
+            }
         }
 
     /** The manifest's pace, never faster than 15 seconds, and a minute when it names none. */

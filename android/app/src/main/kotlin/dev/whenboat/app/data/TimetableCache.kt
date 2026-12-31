@@ -14,6 +14,7 @@
 // Rules: docs/flows/timetable-data.md.
 package dev.whenboat.app.data
 
+import dev.whenboat.core.engine.instantOrNull
 import dev.whenboat.core.model.DayFile
 import dev.whenboat.core.model.Manifest
 import dev.whenboat.core.model.RealtimeDoc
@@ -181,8 +182,8 @@ class TimetableCache(
     }
 
     /**
-     * Everything on disk as one snapshot. Files that can't be read (a torn
-     * write, a corrupt disk) are deleted, so the bundled snapshot or the next
+     * Everything on disk as one snapshot. Files that can't be read or used (a
+     * torn write, a corrupt disk, a time that isn't one) are deleted, so the bundled snapshot or the next
      * sync puts them back instead of the app answering from a hole.
      */
     fun load(): TimetableSnapshot {
@@ -196,8 +197,7 @@ class TimetableCache(
                     File(days, safe(m.schedule.version))
                         .listFiles { f -> f.name.endsWith(".json") }
                         .orEmpty()
-                        .mapNotNull { f -> decodeOrDrop(f) { WireJson.decodeFromString(DayFile.serializer(), it) } }
-                        .filter { it.region == m.region }
+                        .mapNotNull { f -> decodeOrDrop(f) { usableDay(it, f.name.removeSuffix(".json"), m) } }
                         .associateBy { it.date }
                 }.orEmpty()
         return TimetableSnapshot(
@@ -234,3 +234,20 @@ class TimetableCache(
 
     private fun safe(version: String) = version.replace(Regex("[^A-Za-z0-9._-]"), "_")
 }
+
+/**
+ * [body] as [manifest]'s file for [date], with every stop's times readable: the board relies on both. Null for any other
+ * file. Checked when a file comes and when it is read back.
+ * Flow: docs/flows/timetable-data.md#sync-the-timetable
+ */
+internal fun usableDay(
+    body: String,
+    date: String,
+    manifest: Manifest,
+): DayFile? =
+    runCatching { WireJson.decodeFromString(DayFile.serializer(), body) }
+        .getOrNull()
+        ?.takeIf { it.region == manifest.region && it.date == date && it.schedule.version == manifest.schedule.version }
+        ?.takeIf { day -> day.trips.all { trip -> trip.stops.all { readable(it.arrival) && readable(it.departure) } } }
+
+private fun readable(time: String?) = time == null || instantOrNull(time) != null
