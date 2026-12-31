@@ -217,6 +217,8 @@ for (const colorScheme of ["light", "dark"] as const)
     await expect(page.locator('[data-parking="facts"]')).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     await page.clock.resume();
+    // The colors are read once the panel has faded in.
+    await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== "running"));
     const { violations } = await new AxeBuilder({ page }).include("#parking").analyze();
     expect(violations).toEqual([]);
   });
