@@ -1796,9 +1796,11 @@ one, which `ReminderAcceptanceTests.testRenamedTripThenLateDelivery` covers.
   timetable` (Woodstock: none), or `Demo timetable` as the visible synthetic
   marker, plus `estimates delayed` when realtime is stale. While the board
   carries delays and cancellations the engine adds `Data provided by
-  511.org`, a link; the full timetable has it under its title. VoiceOver
-  hears the engine's spoken segments (`15 minutes to the terminal, plus 5
-  minutes early`).
+  511.org`, a link; the full timetable has it under its title. When no saved
+  day file is in the board's window (the timetable has ended or hasn't
+  started), the operators and the synthetic marker come from the manifest
+  (`BoardBuilder.schedule(of:…)`). VoiceOver hears the engine's spoken
+  segments (`15 minutes to the terminal, plus 5 minutes early`).
 - The Mac menu bar's and Siri's `WhenToLeaveIntent` say the engine's
   spoken answer (`Answer.spoken`, Kotlin's `Speech.kt` wording): `Leave here in
   12 minutes. Leave work by 5:00 PM for the 5:20 PM ferry. Next option:

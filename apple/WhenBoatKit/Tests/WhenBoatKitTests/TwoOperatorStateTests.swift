@@ -108,9 +108,10 @@ struct TwoOperatorStateTests {
         return (store, dir)
     }
 
-    private func state(_ instant: String, to: String, lang: String = "en") throws -> ClockState {
+    /// The clock at `instant`, on the day files saved at `saved` (else at `instant`).
+    private func state(_ instant: String, saved: String? = nil, to: String, lang: String = "en") throws -> ClockState {
         let now = try #require(WBTime.parse(instant))
-        let (store, dir) = try store(now: now)
+        let (store, dir) = try store(now: #require(WBTime.parse(saved ?? instant)))
         defer { try? FileManager.default.removeItem(at: dir) }
         var s = UserSettings()
         s.browsing = true
@@ -215,6 +216,38 @@ struct TwoOperatorStateTests {
         #expect(running.answer.state == .leave)
         #expect(running.answer.primary?.sailing.tripId == "X11")
         #expect(running.operatorLine == "San Francisco Bay Ferry timetable")
+    }
+
+    /// No saved day file is in the board's nine days: the footnote still names
+    /// the pair's own operator, from the manifest, as the web board's does.
+    @Test(arguments: ["2027-04-05T08:00:00-07:00", "2026-10-05T08:00:00-07:00"])
+    func aBoardWithNoDayFileStillNamesThePairsOperator(_ instant: String) throws {
+        let saved = "\(Self.mon)T16:51:00-08:00"
+        let gg = try state(instant, saved: saved, to: "larkspur")
+        #expect(gg.answer.state == (instant > saved ? .expired : .unverified))
+        #expect(gg.operatorLine == "Golden Gate Ferry timetable")
+        #expect(gg.board.schedule.operators?.map(\.id) == ["goldengateferry"])
+        #expect(gg.board.sailings.isEmpty)
+        #expect(try state(instant, saved: saved, to: "larkspur", lang: "es").operatorLine == "Horario de Golden Gate Ferry")
+        let bay = try state(instant, saved: saved, to: "oakland")
+        #expect(bay.operatorLine == "San Francisco Bay Ferry timetable")
+        #expect(bay.board.schedule.operators?.map(\.id) == ["sfbayferry"])
+    }
+
+    /// Synthetic data keeps its marker there too.
+    @Test func aDemoBoardWithNoDayFileStillSaysDemo() throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("wb-demo-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let store = SnapshotStore(directory: dir)
+        DemoData.install(into: store, now: DemoData.screenshotInstant)
+        let later = DemoData.screenshotInstant.addingTimeInterval(120 * 86400)
+        var settings = UserSettings()
+        settings.browsing = true
+        settings.browseRoute = .init(region: "sfbay", from: "sf-ferry-building", to: "oakland")
+        let s = try #require(ClockState.make(settings: settings, store: store, now: later, deviceTimeZone: Self.zone))
+        #expect(s.board.sailings.isEmpty)
+        #expect(s.synthetic)
+        #expect(s.operatorLine == "Demo timetable")
     }
 
     /// What a widget timeline's entries read through the evening (each entry is

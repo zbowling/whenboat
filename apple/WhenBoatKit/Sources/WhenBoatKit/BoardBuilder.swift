@@ -205,6 +205,18 @@ public enum BoardBuilder {
             sailings: sailings, alerts: boardAlerts)
     }
 
+    /// The schedule of a board with no day file (the timetable has ended or
+    /// hasn't started): the manifest's, with the pair's operators only, in pair
+    /// order, and the board's own coverage.
+    static func schedule(of manifest: Manifest, from: PairTerminal, to: PairTerminal, coverage: Coverage?) -> ScheduleInfo {
+        let s = manifest.schedule
+        var operators = s.operators
+        if let pair = pairOperators(from, to), let listed = operators {
+            operators = pair.flatMap { id in listed.filter { $0.id == id } }
+        }
+        return ScheduleInfo(version: s.version, synthetic: s.synthetic, source: s.source, coverage: coverage, operators: operators)
+    }
+
     /// Whether operator alerts from `/alerts` belong on this pair, and whose
     /// they are: off only when the board lists operators and none has
     /// realtime; `name` is the one listed operator with realtime, else nil.

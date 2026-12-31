@@ -157,12 +157,16 @@ public final class SnapshotStore: @unchecked Sendable {
             let d = WBTime.addDays(windowStart, i)
             if let f = day(d) { files[d] = f }
         }
-        let board = BoardBuilder.build(
+        let start = BoardBuilder.PairTerminal(a), end = BoardBuilder.PairTerminal(b)
+        var board = BoardBuilder.build(
             .init(
-                region: manifest.region, timeZone: manifest.timeZone, from: BoardBuilder.PairTerminal(a),
-                to: BoardBuilder.PairTerminal(b), feedCoverage: manifest.schedule.coverage,
-                operators: manifest.schedule.operators, cached: st.cached, days: files,
+                region: manifest.region, timeZone: manifest.timeZone, from: start, to: end,
+                feedCoverage: manifest.schedule.coverage, operators: manifest.schedule.operators, cached: st.cached, days: files,
                 windowStart: windowStart, windowDays: days, realtime: realtime, now: now))
+        // No day file in the window: the manifest says whose timetable it is, and whether it is synthetic.
+        if files.isEmpty {
+            board.schedule = BoardBuilder.schedule(of: manifest, from: start, to: end, coverage: board.schedule.coverage)
+        }
         return marked ? board.marked(suspensions(region: manifest.region, now: now)) : board
     }
 
