@@ -46,7 +46,7 @@ class VisibleRefresh(
 ) {
     /** Never returns on its own; cancel it when the app is no longer visible. */
     suspend fun run() {
-        if (needsSync()) sync()
+        if (needsSync() && !source.held) sync()
         coroutineScope {
             launch { retryWhenDue() }
             launch { retryWhenConnected() }

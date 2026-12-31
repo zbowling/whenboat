@@ -66,19 +66,24 @@ what is cached. [Rules](../api.md#caching-and-validators).
   timetable's.
 - **When.** The apps sync on opening when the last good sync is more than
   3 hours old, and in the background when the system lets them. The web board
-  syncs every 5 minutes while it is visible, and once when the connection comes
-  back, in a hidden tab too.
+  looks while it is visible: at the realtime document's pace, or every 15 minutes
+  without one. A look, or coming back to the tab, is a sync when the last one is
+  5 minutes old. It also syncs once when the connection comes back, in a hidden
+  tab too.
 - **A new version** is used only once its catalog and today's file are on the
   device. Until then the old one answers. When the coverage has no day from
   today on, today's file isn't waited for. The web board still answers from an
-  older saved version that has today.
+  older saved version that has today. When the connection drops after today's
+  file and before the rest, Android and the web answer from the new version with
+  the days that came; Apple keeps the old one until the rest are there.
 - **A day inside the coverage that answers 404 is a failed sync**, like a 503,
   never "no boats". The days that came are kept, the time of the last good sync
   doesn't move, and the next sync asks for that day again.
 - **After a failure**, while the app or the board is on screen, it tries again
   after 30 seconds, then twice as long each time up to 5 minutes. A
   `Retry-After` is the least it waits, up to 15 minutes. It tries at once when
-  the connection comes back.
+  the connection comes back or the rider asks. Opening the app with an old
+  timetable tries at once too, unless a `Retry-After` still runs.
 - **The rider can see it.** The board's status line says it can't reach WhenBoat.
   In the apps, `Update now` in [Settings](../design/components.md#settings) says
   when the last good sync was, or that it couldn't update.

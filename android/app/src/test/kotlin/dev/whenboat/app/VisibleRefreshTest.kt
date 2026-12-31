@@ -205,6 +205,44 @@ class VisibleRefreshTest {
             second.cancelAndJoin()
         }
 
+    /** Opened again with an old timetable: a plain failure doesn't stop the sync that opening starts, a `Retry-After` does. */
+    @Test
+    fun openingTheAppWaitsOutARetryAfter() =
+        runTest {
+            val api = FakeService(offline = true).apply { retryAfter = 300 }
+            var elapsed = 0L
+            val repo =
+                TimetableRepository(TimetableCache(tmp.newFolder()), api, MutableClock(monday), "sfbay", bundle.timetable) { elapsed }
+            repo.installBundled()
+            repo.sync()
+
+            /** Opens the app until it has nothing to do but wait; returns that wait. */
+            suspend fun open(): Long {
+                val left = CompletableDeferred<Long>()
+                val visible =
+                    launch {
+                        val pause: suspend (Long) -> Unit = {
+                            left.complete(it)
+                            awaitCancellation()
+                        }
+                        VisibleRefresh(repo, { true }, { repo.sync() }, {}, pause).run()
+                    }
+                return left.await().also { visible.cancelAndJoin() }
+            }
+            elapsed = 10_000
+            assertEquals(290_000, open())
+            assertEquals(1, api.syncs(), "asked again 10 seconds into a five-minute hold")
+
+            elapsed = 300_000
+            api.retryAfter = null
+            assertEquals(60_000, open())
+            assertEquals(2, api.syncs(), "the hold is over: opening syncs once")
+
+            elapsed = 310_000
+            assertEquals(120_000, open())
+            assertEquals(3, api.syncs(), "a failure with no Retry-After doesn't hold it back")
+        }
+
     /** Update now in Settings failed: that one is tried again too. */
     @Test
     fun aSyncTheRiderAskedForIsTriedAgainAsWell() =

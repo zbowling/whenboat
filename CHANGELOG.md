@@ -675,8 +675,9 @@ Landing → Jack London Square`.
   highlighted until you pick it.
 - After a failed timetable update, the iPhone, iPad, Mac, Apple Watch and
   Android apps try again while they are open, soon after you reopen them, and
-  as soon as you are back online. On Apple devices a new timetable is used only once today's boats
-  have arrived.
+  as soon as you are back online. When WhenBoat's service is busy and says how
+  long to wait, reopening the app waits too. On Apple devices a new timetable
+  is used only once today's boats have arrived.
 - Coming back to Live boats never shows old positions as live. A boat opened
   from a shared link on Android is looked for in new positions, and on
   iPhone and iPad the share sheet stays open when they arrive.

@@ -11,8 +11,13 @@ public enum SyncRetry {
     /// Seconds to wait after the last of `failures` in a row: twice as long each time, and at least what the service asked for.
     static func wait(failures: Int, after error: any Error) -> TimeInterval {
         let backoff = min(first * pow(2, Double(min(failures, 10) - 1)), longest)
-        guard case SyncEngine.SyncError.refused(_, let hold?) = error else { return backoff }
-        return max(backoff, min(TimeInterval(hold), longestHold))
+        return max(backoff, hold(after: error) ?? 0)
+    }
+
+    /// How long the service asked to be left alone for, as far as that counts.
+    static func hold(after error: any Error) -> TimeInterval? {
+        guard case SyncEngine.SyncError.refused(_, let hold?) = error else { return nil }
+        return min(TimeInterval(hold), longestHold)
     }
 
     /// Whether the device has a connection: as it is, then at each change.
