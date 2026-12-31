@@ -38,7 +38,11 @@ const usual = { minutes: 9, source: "typed" as const, mode: null, pastDate: fals
 
 function planFor(r: HereRoute, now = NOW): Plan {
   const fix = { ...LITTLEJOHN, observedAt: now - 30_000 };
-  const v = HereState.EMPTY.locatedAt(fix, table, r, now).view(r, "granted", now);
+  return planOf(HereState.EMPTY.locatedAt(fix, table, r, now), r, now);
+}
+
+function planOf(state: HereState, r: HereRoute, now: number): Plan {
+  const v = state.view(r, "granted", now);
   const s = v.straight;
   return {
     ...commutePlan({
@@ -143,5 +147,91 @@ describe("too far from here", () => {
     expect(directionsHidden("walk", "fresh", true)).toBe(false);
     expect(directionsHidden("other", "fresh", false)).toBe(false);
     expect(directionsHidden("walk", "off", false)).toBe(false);
+  });
+});
+
+describe("a newer fix with no band, after an estimate", () => {
+  const SEA = "alameda-seaplane";
+  const SF = "sf-ferry-building";
+  const LATER = NOW + 60_000;
+  const at = (latE6: number, lonE6: number, observedAt = LATER): Fix => ({ ...LITTLEJOHN, latE6, lonE6, observedAt });
+  /** 5 km south-east: past the walk and bike grids, the drive's still estimated (15 min). */
+  const FAR = at(37740000, -122200000);
+  /** From Littlejohn Park to Seaplane in the table: 32 to 56 min on foot, 9 to 18 by bike, 6 to 15 by car. */
+  const estimated = (r: HereRoute) => HereState.EMPTY.locatedAt(LITTLEJOHN, table, r, NOW);
+  const held = (mode: "walk" | "bike" | "drive", hiMinutes: number) => ({
+    kind: "band",
+    mode,
+    band: { hiMinutes, floorMinutes: expect.any(Number) as number },
+    pace: "usual",
+    from: LITTLEJOHN.observedAt,
+  });
+
+  it("walking: too far, and the straight line is longer than the held walk", () => {
+    const r = route(SEA, SF, "walk");
+    const state = estimated(r).locatedAt(FAR, table, r, LATER);
+    const plan = planOf(state, r, LATER);
+    expect(plan.tooFar).toEqual({ mode: "walk", until: LATER + 120_001, demo: { table: true, location: false } });
+    expect(plan.commute).toMatchObject({ basisMinutes: 95, fromBand: false });
+    expect(plan.commute?.footnote).toEqual({ kind: "driveFloor", minutes: 95 });
+    // The fix is taken again before its drive estimate, the floor's, expires.
+    expect(state.refixDue(r, LATER)).toBe(LATER + 45_000);
+  });
+
+  it("walking, a little past the grid: the held walk is longer than the straight line and stays", () => {
+    const r = route(SEA, SF, "walk");
+    const fix = at(37760000, -122240000);
+    const plan = planOf(estimated(r).locatedAt(fix, table, r, LATER), r, LATER);
+    // 56 held; 54 in a straight line and a 15-minute drive.
+    expect(plan.commute).toMatchObject({ basisMinutes: 56, fromBand: true });
+    expect(plan.commute?.footnote).toEqual(held("walk", 56));
+    expect(plan.tooFar?.mode).toBe("walk");
+  });
+
+  it("by bike: too far, on the straight line", () => {
+    const r = route(SEA, SF, "bike");
+    const plan = planOf(estimated(r).locatedAt(FAR, table, r, LATER), r, LATER);
+    expect(plan.tooFar?.mode).toBe("bike");
+    expect(plan.commute?.footnote).toEqual({ kind: "driveFloor", minutes: 22 });
+  });
+
+  it("driving, past the grid: the held drive stays, and the fix is taken again", () => {
+    const r = route(SEA, SF, "drive");
+    const state = estimated(r).locatedAt(at(37720000, -122160000), table, r, LATER);
+    const plan = planOf(state, r, LATER);
+    expect(plan.commute).toMatchObject({ basisMinutes: 15, fromBand: true, basisDrives: true });
+    expect(plan.commute?.footnote).toEqual(held("drive", 15));
+    expect(plan.tooFar).toBeNull();
+    expect(state.refixDue(r, LATER)).toBe(LATER + 45_000);
+  });
+
+  it("a fix that fails, and the estimate's age, leave the held walk as it is", () => {
+    const r = route(SEA, SF, "walk");
+    const later = NOW + 5 * 60_000;
+    const state = estimated(r).failed("noFix").lookedUp(table, r, later);
+    const plan = planOf(state, r, later);
+    expect(plan.commute).toMatchObject({ basisMinutes: 56, fromBand: true });
+    expect(plan.commute?.footnote).toEqual(held("walk", 56));
+    expect(plan.tooFar).toBeNull();
+    const a = computeAnswer({
+      board,
+      now: later,
+      plan,
+      deviceTimeZone: board.timeZone,
+      clock: "h12",
+      here: state.view(r, "granted", later).here,
+    });
+    expect(a.footnote.map((x) => x.text)).not.toContain("No estimate from here");
+  });
+
+  it("another way of getting there drops it, and `Custom time` holds nothing", () => {
+    const r = route(SEA, SF, "walk");
+    for (const setting of ["bike", "drive", "other"]) {
+      const other = { ...r, setting };
+      const later = NOW + 5 * 60_000;
+      const state = estimated(r).lookedUp(table, other, later);
+      expect(state.view(other, "granted", later).held).toBeNull();
+      expect(planOf(state, other, later).commute).toMatchObject({ basisMinutes: 9, fromBand: false });
+    }
   });
 });
