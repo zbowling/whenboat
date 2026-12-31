@@ -235,10 +235,27 @@ public struct VesselsDoc: Codable, Sendable, Equatable {
     }
 
     public var isLive: Bool { status == "live" }
+
+    /// When its newest position was reported; nil when it gives none.
+    public var newest: Date? { observedAt.flatMap(WBTime.parse) }
+
+    /// What stays of a report too old to show: its docks.
+    public var cleared: Self {
+        var out = self
+        (out.status, out.observedAt, out.vessels) = ("unavailable", nil, [])
+        return out
+    }
 }
 
 /// The Live boats status line's counts, in whole seconds.
 public enum LivePoll {
+    /// Whether the last report may still be shown when no newer one has come: for 2 minutes after it was
+    /// `fetchedAt`, and only while its newest position (`observedAt`, nil when it gives none) is 5 minutes old or less.
+    /// Flow: docs/flows/live-boats.md#poll-while-the-tab-is-open
+    public static func keeps(fetchedAt: Date, observedAt: Date?, now: Date) -> Bool {
+        now.timeIntervalSince(fetchedAt) <= 120 && observedAt.map { now.timeIntervalSince($0) <= 300 } ?? true
+    }
+
     /// How old a report is; never negative.
     public static func age(of report: Date, at now: Date) -> Int { max(0, Int(now.timeIntervalSince(report))) }
 

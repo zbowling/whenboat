@@ -153,6 +153,21 @@ import XCTest
         keep("map-2d-water-tapped")
     }
 
+    /// The share sheet stays while new reports redraw the boat's row under it.
+    func testTheShareSheetStaysThroughNewReports() throws {
+        let app = try open()
+        row(app, boat(app) + ",").tap()
+        let share = app.buttons["live-share"]
+        XCTAssertTrue(share.waitForExistence(timeout: 5))
+        share.tap()
+        let close = app.buttons["Close"]
+        XCTAssertTrue(close.waitForExistence(timeout: 5))
+        XCTAssertFalse(close.waitForNonExistence(timeout: 40), "it stays through two reports")
+        keep("share-sheet-kept")
+        close.tap()
+        XCTAssertTrue(close.waitForNonExistence(timeout: 5))
+    }
+
     /// The Live boats sheet follows a drag on its top and rests at a stop;
     /// a tap on the handle opens it, then takes it back to part open.
     func testLiveBoatsSheetDrags() throws {

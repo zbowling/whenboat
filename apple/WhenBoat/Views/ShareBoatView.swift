@@ -13,11 +13,10 @@ struct ShareBoatButton: View {
     let vessel: Vessel
     let terminals: [LiveTerminal]
     @Environment(AppModel.self) private var model
-    @Environment(BayStage.self) private var bay: BayStage?
     @Environment(\.terminalLabels) private var labels
-    /// The boat as it was reported when the rider tapped.
-    @State private var sharing: Sharing?
+    @Environment(\.sharedBoat) private var shared
 
+    /// The boat as it was reported when the rider tapped.
     struct Sharing: Identifiable {
         let id: String
         let hull: String
@@ -28,7 +27,7 @@ struct ShareBoatButton: View {
         Button {
             let names = Dictionary(terminals.map { ($0.id, labels[$0.id] ?? $0.shortName) }, uniquingKeysWith: { a, _ in a })
             let boat = BoatShare.shareable(vessel, name: { names[$0] }, now: model.config.clock.now())
-            sharing = Sharing(id: vessel.id, hull: vessel.hull, boat: boat)
+            shared.wrappedValue = Sharing(id: vessel.id, hull: vessel.hull, boat: boat)
         } label: {
             Image(systemName: "square.and.arrow.up").font(.system(size: 18, weight: .medium)).foregroundStyle(WB.accent)
                 .frame(width: 44, height: 44)
@@ -38,9 +37,26 @@ struct ShareBoatButton: View {
         .help(Text("Share"))
         .accessibilityLabel(Text("Share"))
         .accessibilityIdentifier("live-share")
-        .sheet(item: $sharing) { s in
-            ShareBoatSheet(sharing: s) { await bay?.still(of: s.id, size: BoatCard.size, at: model.config.clock.now()) }
-        }
+    }
+}
+
+extension EnvironmentValues {
+    /// The boat `ShareBoatButton` shares, held by the whole tab (`SharesBoats`).
+    @Entry var sharedBoat: Binding<ShareBoatButton.Sharing?> = .constant(nil)
+}
+
+/// Shows the share sheet over the tab, so a later report that moves or removes the boat's row never closes it.
+struct SharesBoats: ViewModifier {
+    @Environment(AppModel.self) private var model
+    @Environment(BayStage.self) private var bay: BayStage?
+    @State private var sharing: ShareBoatButton.Sharing?
+
+    func body(content: Content) -> some View {
+        content
+            .environment(\.sharedBoat, $sharing)
+            .sheet(item: $sharing) { s in
+                ShareBoatSheet(sharing: s) { await bay?.still(of: s.id, size: BoatCard.size, at: model.config.clock.now()) }
+            }
     }
 }
 

@@ -9,6 +9,8 @@ struct LiveBoatsStatus: View {
     let doc: VesselsDoc?
     /// The first poll has finished.
     let loaded: Bool
+    /// The rider came back to a report too old to show, and the answer to a newer request hasn't come.
+    let late: Bool
     /// When the next poll is due; nil while one is running.
     let next: Date?
     /// The app's clock.
@@ -24,7 +26,9 @@ struct LiveBoatsStatus: View {
 
     var body: some View {
         Group {
-            if doc?.isLive == true {
+            if late {
+                Text("Updating…").foregroundStyle(WB.ink2).accessibilityIdentifier("live-status")
+            } else if doc?.isLive == true {
                 // Just past each whole second, so an age never repeats or skips.
                 TimelineView(.periodic(from: Date(timeIntervalSince1970: 0.05), by: 1)) { _ in
                     let at = now()
@@ -71,7 +75,7 @@ struct LiveBoatsStatus: View {
     }
 
     private func words(_ at: Date) -> Text {
-        guard let observed = doc?.observedAt.flatMap(WBTime.parse) else { return Text("Live") }
+        guard let observed = doc?.newest else { return Text("Live") }
         let ago = LivePoll.age(of: observed, at: at)
         return ago < 60 ? Text("Live · updated \(ago) s ago") : Text("Live · updated \(time(observed))")
     }
@@ -124,6 +128,13 @@ private struct LiveDot: View {
 }
 
 extension LiveBoatsView {
+    /// The list's width as a sidebar (iPad, Mac).
+    static let sidebarWidth: CGFloat = 380
+    /// From this width the map keeps enough room beside the list (as on Android and the web).
+    static let sidebarFrom: CGFloat = 720
+    /// Seconds from one answer to the next request.
+    static let poll: TimeInterval = 15
+
     /// The list's shape: a card beside the map, or a sheet rounded at the top.
     static func edge(sidebar: Bool) -> UnevenRoundedRectangle {
         let foot: CGFloat = sidebar ? 16 : 0
