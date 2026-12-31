@@ -664,8 +664,9 @@ Landing → Jack London Square`.
 - Apple Watch: the alert before a countdown's leave time is Time Sensitive, so
   a Focus that allows those lets it through. Complications keep their Demo
   marker during a countdown.
-- Android: with TalkBack on, `Now showing …` waits until you are back on Next
-  boat, and isn't said over Live boats.
+- iPhone, iPad and Android: with a screen reader on, `Now showing …` waits until
+  you are back on Next boat, and isn't said over Settings, Live boats or the
+  first launch.
 - Android 10 to 12: all of the Quick Settings tile's words follow a change of
   language at once.
 - Web: Reset also drops an answer for `More exact times` that is still on its

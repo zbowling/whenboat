@@ -123,6 +123,8 @@ final class AppModel {
     var mainTab: MainTab = .next {
         didSet {
             if mainTab != .live { (soughtBoat, sharedLink) = (nil, nil) } else if oldValue != .live { used(.liveBoats) }
+            // Back at the answer, a held announcement may go.
+            if mainTab == .next, oldValue != .next, tripScreen.heldAnnouncement != nil { recompute() }
         }
     }
     /// The boat the answer led to, until Live boats has found it or the rider leaves the tab.

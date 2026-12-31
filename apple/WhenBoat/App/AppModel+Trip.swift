@@ -225,11 +225,11 @@ extension AppModel {
 
     /// One polite announcement when location changed the trip within a
     /// visit (`TripVisit`); never for a rider's own pick, a new visit or a
-    /// clock rule. It waits while a sheet or setup covers the main screen,
-    /// then is dropped if the trip it names is no longer the one on screen
-    /// (as on Android and the web board).
+    /// clock rule. It waits while a sheet, setup, the first launch or another
+    /// tab covers the main screen, then is dropped if the trip it names is no
+    /// longer the one on screen (as on Android and the web board).
     private func announceHeld(showing pair: TripPair?) {
-        guard let held = tripScreen.heldAnnouncement, presentedSheet == nil, setupStage == .none else { return }
+        guard let held = tripScreen.heldAnnouncement, !answerCovered else { return }
         tripScreen.heldAnnouncement = nil
         guard transientRoute == nil, pair == held.pair else { return }
         #if canImport(UIKit)
@@ -587,7 +587,7 @@ struct TripScreen {
     /// The visit's first frame: the caption waits for the first fix, at most `TripFirstFrame.milliseconds`.
     var firstFrame = false
     var firstFrameTimer: Task<Void, Never>?
-    /// `Now showing … to …`, held while a sheet or setup covers the main screen, and the trip it names.
+    /// `Now showing … to …`, held while something covers the main screen (`answerCovered`), and the trip it names.
     var heldAnnouncement: (words: String, pair: TripPair)?
     /// The too-far flag's file and the copy last read, saved or cleared (`AppModel+TooFar.swift`).
     var flagFile: TripFileStore<TooFarFlag>?

@@ -180,6 +180,16 @@ struct TripVisitTests {
         #expect(model.contains("tripScreen.heldAnnouncement != nil || oldValue?.sailingId != nil { recompute() }"))
     }
 
+    /// The announcement waits while anything covers the answer, and is looked at again once nothing does.
+    @Test func theAnnouncementWaitsForTheAnswer() throws {
+        let trips = HereSourceChecks.code(try HereSourceChecks.read("WhenBoat/App/AppModel+Trip.swift"))
+        #expect(trips.contains("guard let held = tripScreen.heldAnnouncement, !answerCovered else"))
+        let welcome = HereSourceChecks.code(try HereSourceChecks.read("WhenBoat/App/AppModel+Welcome.swift"))
+        #expect(welcome.contains("mainTab != .next || presentedSheet != nil || isCovered || welcome.newsShows"))
+        let model = HereSourceChecks.code(try HereSourceChecks.read("WhenBoat/App/AppModel.swift"))
+        #expect(model.contains("mainTab == .next, oldValue != .next, tripScreen.heldAnnouncement != nil { recompute() }"))
+    }
+
     /// Location changes the trip within a visit: said once, politely; a
     /// second change in the same visit is silent, and a rider's pick never is said.
     @Test func locationIsAnnouncedOncePerVisit() throws {
