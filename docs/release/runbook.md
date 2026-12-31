@@ -114,7 +114,7 @@ found here means a new build number: go back to step 3.
 - [ ] Take the store pictures again where the screens they show changed
   ([section 7](ship-a-build.md#7-screenshots)).
 - [ ] Update the listing text and the
-  [review notes](store-worksheet.md#app-review-notes-for-12).
+  [review notes](store-worksheet.md#app-review-notes-for-12-and-the-macs-14).
 - [ ] Submit all three App Store versions, with manual release: WhenBoat iOS,
   WhenBoat macOS and Woodstock iOS. Check that each has build `N` attached
   ([section 5](ship-a-build.md#5-app-store-the-version-screenshots-and-submission)).
