@@ -150,7 +150,15 @@ export interface Manifest {
   };
   realtime: { supported: boolean; status: RealtimeStatus; observedAt: ISODateTime | null; pollSeconds?: number };
   operators: Operator[];
-  links: { terminals: string; day: string; realtime: string; trips?: string; alerts: string; parking?: string; busy?: string };
+  links: {
+    terminals: string;
+    day: string;
+    realtime: string;
+    trips?: string;
+    alerts: string;
+    parking?: string;
+    busy?: string;
+  };
 }
 
 export interface Health {
