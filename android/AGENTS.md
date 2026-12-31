@@ -280,9 +280,10 @@ advisory banner").
   screen and the full timetable as one `RowFacts` (`AppViewModel.rowFacts`,
   `UiInputs.with`).
 - The parking line (`ui/ParkingLine.kt`, `data/ParkingStore.kt`) and the
-  timetable's lot bars show only where the manifest lists `parking`, follow a
-  saved place's way of getting there for the trip on screen, and never change an
-  answer, a row or a leave alert (`../docs/flows/parking.md`).
+  timetable's lot bars show only where the manifest lists `parking` and only to
+  a rider who drives (`AppSettings.drivesTo`): from a saved place, by that
+  place's way alone. They never change an answer, a row or a leave alert
+  (`../docs/flows/parking.md`).
 - Live boats never shows a report as live once `keepsReport` says it is too old
   (`LiveReturnTest`). Its rows, groups and status run
   `../service/fixtures/live-map/rows.json` (`LiveRowsTest`).
