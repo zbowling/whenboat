@@ -489,11 +489,14 @@ A platform-native grouped form (SwiftUI `Form` / Material 3 list) with
 4. **Privacy:** the privacy policy link, on Android too. The
    anonymous route-count switch appears only in a build with telemetry on
    (off in v1, [../privacy/telemetry.md](../privacy/telemetry.md)).
-5. **About:** `Woodstock by WhenBoat` and the version; `Timetable data from
-   San Francisco Bay Ferry.` followed directly by `Not affiliated with San
-   Francisco Bay Ferry.`; then terms, licenses and support, the same pages
-   as WhenBoat. Last come the timetable's version, naming only the shuttle's
-   operator, and `Update now` with how the last try went.
+5. **About:** `Woodstock by WhenBoat` and the version; the timetable, with
+   the last date it is verified through, its version and `Update now` with how
+   the last try went, [as in WhenBoat](components.md#settings);
+   `Timetable data from San Francisco Bay Ferry.` followed directly by `Not
+   affiliated with San Francisco Bay Ferry.`; then terms, licenses and
+   support, the same pages as WhenBoat. The date is the shuttle operator's
+   own, never another operator's or the whole timetable's, and no other
+   operator is named.
 6. **Reset:** as WhenBoat's. It also clears the trips it remembers, the
    remembered direction and both dock times, and its words name the
    trips.
