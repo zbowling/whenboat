@@ -306,9 +306,13 @@ extension HereController {
         TripSurface.neverTimed(settings: settings, memory: memory, table: currentTable(), catalog: catalog)
     }
 
-    /// The pace hold with the latest fix's band. A hold only rises, so an
-    /// early reading's rough minutes are used but never kept.
-    private func holdPace(_ key: PaceHoldKey, near: Bool, band: PaceBand?) -> PaceHold? {
+    /// The pace hold with the latest fix's band, for the rider's way to FROM
+    /// (none for `Custom time`): it outlives its band, a fix that gives none
+    /// and a moment without location. A hold only rises, so an early reading's
+    /// rough minutes are used but never kept.
+    private func holdPace(_ way: GettingThere, from: String, usual: Int, pace: String, near: Bool, band: PaceBand?) -> PaceHold? {
+        guard let mode = TravelMode(way) else { return nil }
+        let key = PaceHoldKey(terminal: from, mode: mode, usualMinutes: usual, pace: pace)
         let next = PaceHold.next(paceHold, .fix(key: key, near: near, band: band))
         if beforeEarly == nil { paceHold = next }
         return next
@@ -341,16 +345,10 @@ extension HereController {
         // The first fix, or the next once the last stopped counting, is on its way.
         let finding = pending || (self.fix == nil && !failed)
         var placing = TripHere.Placing(estimates: TravelMode(way).map { terminal.layer($0) != nil } ?? false, way: way)
-        // By the rider's way, so a hold outlives its band, a fix that gives none and a time without location.
-        func hold(_ band: PaceBand?) -> PaceHold? {
-            TravelMode(way).flatMap {
-                holdPace(PaceHoldKey(terminal: from, mode: $0, usualMinutes: t, pace: settings.pace), near: near, band: band)
-            }
-        }
         guard let fix else {
             follow(Route(terminal: from, mode: .walk, parking: nil))
             var out = none(.noFix)
-            out.held = hold(nil)
+            out.held = holdPace(way, from: from, usual: t, pace: settings.pace, near: near, band: nil)
             placing.placed = out.held != nil
             out.placing = placing
             if finding { out.you = .finding }
@@ -380,7 +378,7 @@ extension HereController {
         let at = Pace.atFrom(mode: choice.mode, band: used?.pace, atTerminal: gate, from: from)
         if gate != from { considerExact(table, terminal: from, fix: fix, near: near, banded: used != nil) }
         let gateUntil = gate.map { _ in fix.observedAt.addingTimeInterval(Double(NearConstants.maxAgeSeconds) + 0.001) }
-        let held = hold(used?.pace)
+        let held = holdPace(way, from: from, usual: t, pace: settings.pace, near: near, band: used?.pace)
         // No band in the rider's way: what the fix says in a straight line (travel-time.md "Too far from here").
         let straight = choice.mode == nil ? Self.straight(table: table, from: from, setting: setting, fix: fix, now: now) : nil
         let tooFar = straight.flatMap { Self.tooFar($0.mode, $0.line, demo: demo) }
@@ -401,11 +399,8 @@ extension HereController {
             here = Here(mode: choice.mode ?? .walk, status: .off, offReason: reason ?? .notEstimated, demo: demo)
         }
         if setting == GettingThere.other.rawValue { here.offReason = .notEstimated }
-        let floorWins =
-            choice.mode == nil
-            && PaceHold.unbandedBasis(near: near, held: held, usual: t, pace: settings.pace, driveBand: beyond, straight: nil).source
-                == .driveFloor
-        let you = Self.you(fix, mode: choice.mode, floorWins: floorWins, now: now)
+        let unbanded = PaceHold.unbandedBasis(near: near, held: held, usual: t, pace: settings.pace, driveBand: beyond, straight: nil)
+        let you = Self.you(fix, mode: choice.mode, floorWins: choice.mode == nil && unbanded.source == .driveFloor, now: now)
         let crow = you.location == .fresh ? Journey.crowMm(table: table, terminal: from, fix: fix) : nil
         placing.placed = used != nil || held != nil || beyond != nil || gate == from
         placing.straight = straight != nil
