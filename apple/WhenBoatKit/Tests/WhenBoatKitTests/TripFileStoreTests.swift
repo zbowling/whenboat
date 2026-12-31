@@ -32,16 +32,7 @@ struct TripFileStoreTests {
 
     @MainActor
     @Test func deletedExactTimesNeverComeBack() throws {
-        let file = TripWiring.temp(ExactState.self)
-        let path = RoutedPath(seconds: 1400, meters: 1900)
-        var saved = ExactState()
-        saved.on = true
-        saved.answers = [
-            ExactAnswer(
-                terminal: "a", point: .init(latE6: 1, lonE6: 1),
-                routes: PlaceRoutes(walk: RoutedPaths(quickest: path, slowest: path), bike: nil, drive: nil), at: now)
-        ]
-        file.save(saved)
+        let file = oneExactTime()
         let exact = ExactTimes()
         exact.start(store: file, now: { [now] in now }, ask: { _, _ in nil })
         #expect(exact.on == true)
@@ -52,5 +43,46 @@ struct TripFileStoreTests {
             exact.choose(false)
             #expect(file.load()?.on == false)
         }
+    }
+
+    /// An answer that gets too old while the app is open leaves the file at the next fix, not at the next start.
+    @MainActor
+    @Test func anExactTimeTooOldLeavesTheFile() throws {
+        let clock = MovingClock(now)
+        let file = oneExactTime()
+        let exact = ExactTimes()
+        exact.start(store: file, now: { clock.now }, ask: { _, _ in nil })
+        #expect(file.load()?.answers.count == 1)
+        let table = try #require(DemoTravel.table(.bay))
+        clock.now += ExactTimes.keptFor
+        try onFullDisk(file) {
+            exact.consider(
+                table: table, terminal: "a",
+                fix: HereFix(latE6: 1, lonE6: 1, accuracyMeters: 10, speedMps: nil, observedAt: clock.now, injected: true), near: true,
+                banded: true)
+            #expect(file.load()?.answers == [])
+            #expect(file.load()?.on == true, "the choice stays")
+        }
+    }
+
+    /// The file with `More exact times` on and one answer, kept `now`.
+    private func oneExactTime() -> TripFileStore<ExactState> {
+        let file = TripWiring.temp(ExactState.self)
+        let path = RoutedPath(seconds: 1400, meters: 1900)
+        var saved = ExactState()
+        saved.on = true
+        saved.answers = [
+            ExactAnswer(
+                terminal: "a", point: .init(latE6: 1, lonE6: 1),
+                routes: PlaceRoutes(walk: RoutedPaths(quickest: path, slowest: path), bike: nil, drive: nil), at: now)
+        ]
+        file.save(saved)
+        return file
+    }
+
+    @MainActor
+    private final class MovingClock {
+        var now: Date
+        init(_ now: Date) { self.now = now }
     }
 }
