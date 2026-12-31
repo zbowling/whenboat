@@ -121,6 +121,8 @@ struct TimetableView: View {
             // Whose delays and cancellations the rows show.
             if let credit = Footnote.realtimeCredit(s) {
                 Footnote(credit)
+                    // A sheet doesn't take the app's tint, and the link would be the system's blue.
+                    .tint(WB.accent)
                     .padding(.horizontal, WB.Metric.gutter)
                     .padding(.top, 4)
                     .accessibilityIdentifier("timetable-realtime-credit")
