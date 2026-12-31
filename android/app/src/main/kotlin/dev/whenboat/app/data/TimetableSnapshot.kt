@@ -149,3 +149,7 @@ fun TimetableSnapshot.boardFrom(
     date: String,
     now: Instant,
 ): DepartureBoard? = board(fromId, toId, DateWindow(date, MAIN_WINDOW_DAYS), now)
+
+/** The same boats on the same days: realtime and sync times aside. */
+internal fun TimetableSnapshot.sameTimetable(other: TimetableSnapshot): Boolean =
+    manifest == other.manifest && catalog == other.catalog && days.keys == other.days.keys

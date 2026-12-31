@@ -4,12 +4,14 @@
 //   versioned day files for yesterday..today+13 inside feed coverage →
 //   realtime only while the app is visible, never faster than pollSeconds.
 // New files are written before the manifest that points at them, so a failed
-// sync never leaves a manifest without its days. Day files and catalogs are
-// stored per schedule version, so a failed sync never pairs a newer catalog
-// with the older manifest and days either: the cache reads the manifest's
-// own. A disk that can't be written (full, read-only) never crashes the app:
-// the previous files stay in use, the sync reports Failed("storage"), and a
-// bundle that can't be copied in is answered from memory.
+// sync never leaves a manifest without its days. A day inside the coverage that
+// answers 404 is a failed sync: the days that came are kept, and the next sync
+// asks for it again. Day files and catalogs are stored per schedule version, so
+// a failed sync never pairs a newer catalog with the older manifest and days
+// either: the cache reads the manifest's own. A disk that can't be written
+// (full, read-only) never crashes the app: the previous files stay in use, the
+// sync reports Failed("storage"), and a bundle that can't be copied in is
+// answered from memory.
 package dev.whenboat.app.data
 
 import dev.whenboat.core.engine.addDays
@@ -88,6 +90,8 @@ class TimetableRepository(
     // Empty until load(): nothing reads the disk on the thread that builds the repository (the main thread at launch).
     private val state = MutableStateFlow(TimetableSnapshot())
     override val snapshot: StateFlow<TimetableSnapshot> = state.asStateFlow()
+    private val failed = MutableStateFlow<SyncFailure?>(null)
+    override val failure: StateFlow<SyncFailure?> = failed.asStateFlow()
     private val lock = Mutex()
 
     /** Written under [lock]; [load]'s fast path reads it without. */
@@ -101,6 +105,7 @@ class TimetableRepository(
     private fun loadLocked() {
         if (loaded) return
         state.value = cache.load()
+        if (state.value.lastSyncError != null) failed.value = SyncFailure(1)
         loaded = true
     }
 
@@ -205,6 +210,8 @@ class TimetableRepository(
                 // Keep an in-memory bundle when nothing could be written at all.
                 state.value =
                     cache.load().takeIf { it.hasData || !state.value.hasData } ?: state.value.copy(lastSyncError = STORAGE_FAILURE)
+                failed.value =
+                    (outcome as? SyncOutcome.Failed)?.let { SyncFailure((failed.value?.inARow ?: 0) + 1, it.retryAfterSeconds) }
                 outcome
             }
         }
@@ -235,7 +242,7 @@ class TimetableRepository(
             cache.prune(manifest.schedule.version, oldest = addDays(today, -1), keep = expiredKeep(manifest, today))
         }
         return when {
-            failure != null -> SyncOutcome.Failed(failure)
+            failure != null -> failure
             fetched.body != null || catalogChanged || daysChanged -> SyncOutcome.Updated
             else -> SyncOutcome.Unchanged
         }
@@ -260,7 +267,7 @@ class TimetableRepository(
             }
 
             is Fetch.Failed -> {
-                Step.Stop(SyncOutcome.Failed(r.reason))
+                Step.Stop(SyncOutcome.Failed(r.reason, r.retryAfterSeconds))
             }
         }
     }
@@ -294,18 +301,18 @@ class TimetableRepository(
             }
 
             is Fetch.Failed -> {
-                Step.Stop(SyncOutcome.Failed(r.reason))
+                Step.Stop(SyncOutcome.Failed(r.reason, r.retryAfterSeconds))
             }
         }
     }
 
-    /** Downloads missing versioned day files in order. Returns (anything new, failure reason). */
-    private suspend fun fetchDays(manifest: Manifest): Pair<Boolean, String?> {
+    /** Downloads missing versioned day files in order. Returns (anything new, the failure). */
+    private suspend fun fetchDays(manifest: Manifest): Pair<Boolean, SyncOutcome.Failed?> {
         val version = manifest.schedule.version
         val today = localDate(clock.instant(), manifest.timeZone)
         val pending = ArrayDeque((wantedDates(manifest, today) + expiredKeep(manifest, today)).filterNot { cache.hasDay(version, it) })
         var changed = false
-        var failure: String? = null
+        var failure: SyncOutcome.Failed? = null
         var done = false
         while (!done && pending.isNotEmpty()) {
             val date = pending.removeFirst()
@@ -319,13 +326,15 @@ class TimetableRepository(
                     Unit
                 }
 
+                // The coverage promised this day, so its file is missing, never "no boats". The days in use are one run
+                // around today, so nothing after a gap is asked for, and without yesterday's the run starts today.
                 is Fetch.NotFound -> {
-                    done = true
+                    failure = SyncOutcome.Failed("day not found")
+                    done = date >= today
                 }
 
-                // not_covered: coverage ended earlier than advertised
                 is Fetch.Failed -> {
-                    failure = r.reason
+                    failure = SyncOutcome.Failed(r.reason, r.retryAfterSeconds)
                     done = true
                 }
             }
@@ -357,6 +366,7 @@ class TimetableRepository(
             withContext(Dispatchers.IO) {
                 cache.clear()
                 state.value = TimetableSnapshot()
+                failed.value = null
                 loaded = true
             }
         }

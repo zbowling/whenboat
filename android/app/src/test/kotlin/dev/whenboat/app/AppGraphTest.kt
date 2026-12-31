@@ -6,12 +6,15 @@ import android.app.PendingIntent
 import android.content.Intent
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import dev.whenboat.app.data.SyncOutcome
 import dev.whenboat.app.reminders.AndroidAlarmScheduler
 import dev.whenboat.app.reminders.INEXACT_WINDOW
 import dev.whenboat.app.reminders.ScheduleResult
 import dev.whenboat.app.settings.AppSettings
 import dev.whenboat.app.widget.WidgetUpdater
 import dev.whenboat.core.engine.AgeAnswer
+import dev.whenboat.core.engine.addDays
+import dev.whenboat.core.engine.localDate
 import dev.whenboat.core.model.TelemetrySource
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancel
@@ -28,6 +31,7 @@ import java.io.File
 import java.time.Duration
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -260,6 +264,62 @@ class AppGraphTest {
             g.resetAll()
             assertTrue(g.liveTimetable.snapshot.value.hasData, "no 'No timetable yet' after Reset")
             assertFalse(g.preparing.value)
+        }
+
+    /** A service whose timetable has today's boats but no file for the day after tomorrow, and a reminder for a boat it hasn't got. */
+    private suspend fun withADayMissing(test: suspend (g: AppGraph, sync: suspend () -> Unit) -> Unit) {
+        val api = FakeService()
+        val g = open(tmp.newFolder(), api)
+        val now = g.systemClock.instant()
+        val today = localDate(now, "America/Los_Angeles")
+        val tomorrow = addDays(today, 1)
+        api.coverageEnd = addDays(today, 30)
+        api.missingDays = setOf(addDays(today, 2))
+        val gone =
+            Demo.reminder.copy(
+                key = "sfbay|$tomorrow|GONE|sf-ferry-building",
+                serviceDate = tomorrow,
+                tripId = "GONE",
+                sailingId = "sfbay:$tomorrow:GONE:sf-ferry-building:alameda-seaplane",
+                fireAt = now.plus(Duration.ofHours(12)).toEpochMilli(),
+                scheduledDeparture = now.plus(Duration.ofHours(13)).toString(),
+            )
+        test(g) {
+            g.live.reminderStore.update { it.copy(reminders = listOf(gone)) }
+            assertIs<SyncOutcome.Failed>(g.liveSync())
+        }
+    }
+
+    private suspend fun AppGraph.armed() =
+        live.reminderStore
+            .current()
+            .armed.size
+
+    /** A sync can fail on a later day once a new timetable is in use: the reminders and widgets follow it all the same. */
+    @Test
+    fun aFailedSyncThatBroughtANewTimetableReconcilesTheReminders() =
+        runBlocking {
+            withADayMissing { g, sync ->
+                sync()
+                assertEquals(
+                    "svc-1",
+                    g.liveTimetable.snapshot.value.manifest
+                        ?.schedule
+                        ?.version,
+                )
+                assertEquals(0, g.armed())
+            }
+        }
+
+    /** It is tried again and again while the app is open: with nothing new, nothing is reconciled or redrawn. */
+    @Test
+    fun aFailedSyncThatBroughtNothingChangesNothing() =
+        runBlocking {
+            withADayMissing { g, sync ->
+                sync()
+                sync()
+                assertEquals(1, g.armed())
+            }
         }
 
     @Test

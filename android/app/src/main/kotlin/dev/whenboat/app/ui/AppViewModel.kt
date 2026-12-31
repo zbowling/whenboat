@@ -15,6 +15,7 @@ import dev.whenboat.app.askForPassengerCounts
 import dev.whenboat.app.data.DriverDefaults
 import dev.whenboat.app.data.TimetableSnapshot
 import dev.whenboat.app.data.VisibleRefresh
+import dev.whenboat.app.data.isStale
 import dev.whenboat.app.graph
 import dev.whenboat.app.live.LiveFeatures
 import dev.whenboat.app.locale.currentEngineLanguage
@@ -78,8 +79,6 @@ import java.time.Instant
 import java.time.ZoneId
 import java.util.UUID
 
-/** Refresh stale data on open when the last sync is older than this. */
-private const val STALE_AFTER_HOURS = 6L
 private const val COMMUTE_ID_LENGTH = 8
 
 private const val SAVED_UI = "ui"
@@ -486,8 +485,9 @@ class AppViewModel(
     /**
      * While the app is visible (cancelled when it stops): bring stale data up to
      * date and wait for it, then poll realtime at the pace the manifest
-     * advertises. A first launch on the bundled timetable, which advertises no
-     * realtime, starts polling once the live manifest says it's available.
+     * advertises and try a sync that failed again. A first launch on the bundled
+     * timetable, which advertises no realtime, starts polling once the live
+     * manifest says it's available.
      */
     suspend fun whileVisible() {
         val p = profile.value
@@ -525,10 +525,15 @@ class AppViewModel(
             launch { g.askForPassengerCounts(p, timetableShown) }
             VisibleRefresh(
                 source = p.timetable,
-                needsSync = { p.kind == ProfileKind.Live && isStale(p.timetable.snapshot.value, p) },
+                needsSync = {
+                    p.kind == ProfileKind.Live &&
+                        p.timetable.snapshot.value
+                            .isStale(p.now())
+                },
                 sync = { syncNow().join() },
                 afterRealtime = { g.afterDataChange(p) },
                 answerShown = mainTab.map { it != TAB_LIVE },
+                connected = getApplication<Application>().online(),
             ).run()
         }
     }
@@ -551,14 +556,6 @@ class AppViewModel(
         sharing.left()
         hiddenAt = profile.value.now()
         if (settings.value.commutes.isNotEmpty() || settings.value.tripModel) browse.value = null
-    }
-
-    private fun isStale(
-        snap: TimetableSnapshot,
-        p: Profile,
-    ): Boolean {
-        val last = snap.lastSyncAt ?: return true
-        return !snap.hasData || Duration.between(last, p.now()) > Duration.ofHours(STALE_AFTER_HOURS)
     }
 
     /** Starts a sync (or joins the one running). */
