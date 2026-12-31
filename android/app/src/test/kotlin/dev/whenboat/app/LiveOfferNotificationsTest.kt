@@ -14,8 +14,10 @@ import dev.whenboat.app.ui.AppViewModel
 import dev.whenboat.app.ui.FromEnd
 import dev.whenboat.app.ui.SheetState
 import dev.whenboat.app.ui.liveCanPost
+import dev.whenboat.core.engine.TripEntry
 import dev.whenboat.core.engine.parseInstant
 import kotlinx.coroutines.async
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -169,6 +171,42 @@ class LiveOfferNotificationsTest {
         vm.sheets.stopTrip(trip)
         runMainUntil { vm.sheets.onTrip.value == null }
         assertNotNull(vm.sheets.answerStart(main))
+    }
+
+    /** On my way, from the panel or the sheet, is a look that counts as a pick, once the trip runs: in the memory only. */
+    @Test
+    fun aStartedTripIsRememberedAsATripTheRiderChose() {
+        shadowOf(app).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        val (vm, _) = sheet()
+        runMainUntil {
+            vm.main.value
+                ?.answer
+                ?.primary
+                ?.sailingId == t1720
+        }
+
+        fun remembered(): TripEntry? =
+            vm.trips.memory.value.memory
+                .singleOrNull { it.picked && it.from == sf && it.to == seaplane }
+
+        fun stop() {
+            vm.sheets.stopTrip()
+            runMainUntil { vm.sheets.onTrip.value == null }
+            app.graph.scope.launch {
+                app.graph.current.trips
+                    .update { d -> d.copy(memory = d.memory.filterNot { it.picked }) }
+            }
+            runMainUntil { remembered() == null }
+        }
+        assertNull(remembered())
+        vm.sheets.onMyWay()
+        runMainUntil { remembered() != null }
+        assertEquals(t1720, vm.sheets.onTrip.value)
+        assertNull(vm.trips.memory.value.pick)
+
+        stop()
+        vm.sheets.startAnswerTrip(vm.main.value, assertNotNull(vm.sheets.answerStart(vm.main.value))) { error("refused") }
+        runMainUntil { remembered() != null }
     }
 
     @Test

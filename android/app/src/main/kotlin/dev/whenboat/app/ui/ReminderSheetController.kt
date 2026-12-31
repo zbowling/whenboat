@@ -80,6 +80,8 @@ class ReminderSheetController(
     private val scope: CoroutineScope,
     /** Called after a reminder was armed for (from, to). */
     private val onArmed: suspend (String, String) -> Unit,
+    /** Called once On my way runs for (from, to). */
+    private val onTripStarted: (String, String) -> Unit = { _, _ -> },
     /** The main screen's in-memory `here` for (from, to), or null: only then can location set the default. */
     private val hereFor: (String, String) -> Here? = { _, _ -> null },
     /** The commute model: the main screen's plan for (from, to) while it shows that pair (its paced basis), else null. */
@@ -404,6 +406,7 @@ class ReminderSheetController(
         scope.launch {
             try {
                 if (graph.onTheWay.start(p, tapped, fromAnswer = true)) {
+                    onTripStarted(tapped.fromId, tapped.toId)
                     lockScreen.value = null
                 } else {
                     refused()
@@ -433,6 +436,7 @@ class ReminderSheetController(
         val st = sheet.value ?: return
         scope.launch {
             if (graph.onTheWay.start(profile.value, start(st))) {
+                onTripStarted(st.fromId, st.toId)
                 lockScreen.value = null
                 close()
             }

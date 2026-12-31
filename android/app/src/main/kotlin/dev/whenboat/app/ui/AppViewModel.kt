@@ -308,6 +308,8 @@ class AppViewModel(
                 recordRoute(from, to, TelemetrySource.Reminder)
                 used(SharedFeature.Reminders)
             },
+            // So is a trip the rider sets off on.
+            onTripStarted = { from, to -> trips.alertSet(from, to) },
             hereFor = { from, to -> here.hereFor(from, to).takeUnless { main.value?.startsElsewhere(from, to) == true } },
             planOf = { from, to -> main.value?.planShown(from, to) },
             leavesFromPlace = { from, to -> main.value?.leavesFromPlace(from, to) == true },
