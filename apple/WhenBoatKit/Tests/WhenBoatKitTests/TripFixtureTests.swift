@@ -5,8 +5,8 @@ import Testing
 
 // service/fixtures/trip/cases.json: which trip is on screen, the manual
 // pick, the trip memory, the default destination, the last departure, the
-// captions and the spoken announcement. Hand-written; see
-// docs/domain/commute-model.md sections 1 and 2.
+// captions, the spoken announcement and the trips the widgets follow.
+// Hand-written; see docs/domain/commute-model.md sections 1 and 2.
 
 extension Fixtures {
     static func pair(_ any: Any?) -> TripPair? {
@@ -208,6 +208,27 @@ struct TripFixtureTests {
             previous: Fixtures.tripChoice(c["previous"]), next: try #require(Fixtures.tripChoice(c["next"])),
             catalog: Fixtures.tripCatalog(c["catalog"]))
         #expect(got == c["expect"] as? String)
+    }
+
+    /// The trips the widgets, the watch and Siri follow.
+    @Test(arguments: Fixtures.ids(group("decision")))
+    func decision(_ id: String) throws {
+        let c = Fixtures.find(Self.group("decision"), id)
+        let i = c["input"] as! [String: Any]
+        let zone = i["timeZone"] as! String, pace = i["pace"] as! String
+        let settings = Fixtures.usualSettings(i["settings"])
+        let memory = (i["memory"] as! [Any]).map(Fixtures.tripEntry)
+        let got = TripChooser.decision(
+            .init(
+                scene: TripScene(catalog: Fixtures.tripCatalog(i["catalog"]), boards: Fixtures.tripBoards(i["boards"]), timeZone: zone),
+                now: try #require(Fixtures.date(i["now"])), pick: Fixtures.tripPick(i["pick"]), memory: memory,
+                seed: Fixtures.pair(i["seed"]),
+                usual: { Pace.usualMinutes(terminal: $0, settings: settings, memory: memory, pace: pace, now: $1, timeZone: zone) }))
+        let want = Fixtures.cases(c["expect"])
+        #expect(got.timeline.map { Fixtures.millis($0.at) } == want.map { Fixtures.millis(Fixtures.date($0["at"])) })
+        #expect(got.timeline.map(\.pair) == want.map { Fixtures.pair($0) })
+        #expect(got.timeline.map(\.minutes) == want.map { $0["minutes"] as! Int })
+        #expect(got.timeline.map(\.mode?.rawValue) == want.map { $0["mode"] as? String })
     }
 
     @Test(arguments: Fixtures.ids(group("setup")))

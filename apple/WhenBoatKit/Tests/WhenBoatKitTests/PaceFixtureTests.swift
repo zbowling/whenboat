@@ -73,6 +73,16 @@ extension Fixtures {
         return TripEstimate(mode: TravelMode(rawValue: e["mode"] as! String)!, hi: e["hi"] as! Int, floor: e["floor"] as! Int)
     }
 
+    static func usualSettings(_ any: Any?) -> UsualSettings {
+        let s = any as! [String: Any]
+        let terminals = (s["terminals"] as! [String: [String: Any]]).mapValues {
+            UsualSettings.Terminal(
+                typedMinutes: $0["typedMinutes"] as? Int, ownTime: $0["ownTime"] as? Bool ?? false,
+                gettingThere: $0["gettingThere"] as? String)
+        }
+        return UsualSettings(locationOn: s["locationOn"] as! Bool, gettingThere: s["gettingThere"] as! String, terminals: terminals)
+    }
+
     static func tripEntry(_ any: Any) -> TripEntry {
         let e = any as! [String: Any]
         return TripEntry(
@@ -201,15 +211,9 @@ struct PaceFixtureTests {
     @Test(arguments: Fixtures.ids(group("usual")))
     func usual(_ id: String) {
         let c = Fixtures.find(Self.group("usual"), id)
-        let s = c["settings"] as! [String: Any]
-        let terminals = (s["terminals"] as! [String: [String: Any]]).mapValues {
-            UsualSettings.Terminal(
-                typedMinutes: $0["typedMinutes"] as? Int, ownTime: $0["ownTime"] as? Bool ?? false,
-                gettingThere: $0["gettingThere"] as? String)
-        }
         let got = Pace.usualMinutes(
             terminal: c["terminal"] as! String,
-            settings: UsualSettings(locationOn: s["locationOn"] as! Bool, gettingThere: s["gettingThere"] as! String, terminals: terminals),
+            settings: Fixtures.usualSettings(c["settings"]),
             memory: (c["memory"] as! [Any]).map(Fixtures.tripEntry), pace: c["pace"] as! String, now: Fixtures.date(c["now"])!,
             timeZone: c["timeZone"] as! String)
         let e = c["expect"] as! [String: Any]

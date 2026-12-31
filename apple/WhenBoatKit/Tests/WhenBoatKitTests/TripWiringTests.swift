@@ -8,8 +8,8 @@ import Testing
 // build stored, the two device-only files, the decision the widgets and the
 // watch follow, the trip a surface shows, and the answer with the usual time,
 // the buffer and the pace. The rules themselves are pinned by the shared
-// fixtures (`TripFixtureTests`, `PaceFixtureTests`, `NearFixtureTests`); the
-// migration and the decision have no fixture, so these follow the spec.
+// fixtures (`TripFixtureTests`, `PaceFixtureTests`, `NearFixtureTests`,
+// `CommuteRulesFixtureTests`).
 
 enum TripWiring {
     static let zone = DemoData.zone
