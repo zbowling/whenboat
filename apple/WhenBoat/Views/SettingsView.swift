@@ -6,7 +6,7 @@ import WhenBoatUI
 struct SettingsView: View {
     @Environment(AppModel.self) private var model
     @State private var confirmReset = false
-    /// The Siri tip until the rider closes it, then never again (this device only).
+    /// The Siri tip until the rider closes it, then not until Reset (this device only).
     @AppStorage("siriTipShown") private var siriTip = true
 
     var body: some View {
@@ -15,16 +15,7 @@ struct SettingsView: View {
             Form {
                 // `Your timing` replaces the commutes and the browse steppers (commute-model.md "Settings").
                 TimingSettingsSection()
-                Section {
-                    Picker("Default sound", selection: $model.settings.reminderSound) {
-                        Text("Boat horn").tag(ReminderSound.horn)
-                        Text("Quiet").tag(ReminderSound.quiet)
-                    }
-                    Button("Preview boat horn", action: playHorn)
-                    ForEach(model.waitingReminders) { LeaveAlertRow(alert: $0) }
-                } header: {
-                    Text("Leave alerts").wbFormNote()
-                }
+                LeaveAlertsSection(soundTitle: "Default sound")
                 RouteAlertsSection()
                 #if os(iOS)
                 // How riders find the phrases (HIG, App Shortcuts: tips). The Mac has the
@@ -83,6 +74,8 @@ struct SettingsView: View {
                 SharingSettingsSection()
                 AuthorSection()
                 Section {
+                    WBValueRow(model.config.appName, value: model.config.appVersion)
+                    if model.store.manifest?.schedule.synthetic != true { UpdateNowRow() }
                     Link("Terms", destination: model.config.site("terms"))
                     Link("Licenses & data sources", destination: model.config.site("licenses"))
                     Link("Support", destination: model.config.site("support"))
@@ -103,7 +96,7 @@ struct SettingsView: View {
                         } else {
                             ForEach(ranges, id: \.self) { Text($0) }
                         }
-                        WBValueRow(String(localized: "Version"), value: m.schedule.version)
+                        WBValueRow(String(localized: "Timetable version"), value: m.schedule.version)
                         ForEach(m.operators, id: \.id) { op in Text(op.attribution).font(.wbZone).foregroundStyle(WB.ink2) }
                     }
                     Text(
@@ -130,20 +123,39 @@ struct SettingsView: View {
             }
         }
     }
-
-    /// User-triggered only. Respects the Ring/Silent switch on iPhone; the
-    /// audio session work runs off the main thread (see `HornPreview`).
-    private func playHorn() { HornPreview.shared.play() }
 }
 
-/// The accessible in-app summary of the privacy policy.
+/// Settings → About: asks for the timetable now, and says when it last came.
+private struct UpdateNowRow: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        // The store is files, which SwiftUI can't observe: `syncing` and `now` change with every refresh.
+        let status = model.store.syncStatus(syncing: model.syncing, now: model.now, style: model.settings.clockStyle, lang: model.lang)
+        VStack(alignment: .leading, spacing: 4) {
+            Button("Update now") { Task { await model.refresh() } }.disabled(model.syncing)
+            if let status { words(status).font(.wbZone).foregroundStyle(WB.ink2) }
+        }
+    }
+
+    private func words(_ status: SyncStatus) -> Text {
+        switch status {
+        case .updating: Text("Updating…")
+        case .failed: Text("Couldn't update. The saved timetable still works.")
+        case .updated(let day, let time): Text("Updated \(day ?? String(localized: "Today")), \(time)")
+        }
+    }
+}
+
+/// The accessible in-app summary of the privacy policy: every kind of data that
+/// docs/privacy/inventory.md says the app stores or sends.
 struct PrivacySummaryView: View {
     @Environment(AppModel.self) private var model
     var body: some View {
         Form {
             Section {
                 Text(
-                    "Your timing, reminders and preferences, which are included in your device backup. The trips WhenBoat remembers (which terminals, roughly when, which terminal you were nearest and about how many minutes away) and the downloaded timetable, which aren't."
+                    "Your timing, reminders and preferences, which are included in your device backup. The trips WhenBoat remembers (which terminals, roughly when, which terminal you were nearest and about how many minutes away), the places you save and the downloaded timetable, which aren't."
                 )
             } header: {
                 Text("On this device only").wbFormNote()
@@ -156,13 +168,27 @@ struct PrivacySummaryView: View {
                 } else {
                     Text("Requests for the public timetable (no personal data in them).")
                 }
+                #if os(iOS)
+                Text(
+                    "To time the way to a place you save, its location, rounded to about 50 m. With More exact times on, the same for where you are. WhenBoat doesn't keep it."
+                )
+                #else
+                Text("To time the way to a place you save, its location, rounded to about 50 m. WhenBoat doesn't keep it.")
+                #endif
                 if model.routeAlerts != nil { Text(RouteAlerts.Words(lang: model.lang).server) }
             } header: {
                 Text("Sent to the WhenBoat service").wbFormNote()
             }
+            if model.sharingOffered {
+                Section {
+                    ForEach(model.sharedKinds, id: \.self) { SharedKindLabel(kind: $0) }
+                } header: {
+                    Text("Sent only if you share it").wbFormNote()
+                }
+            }
             Section {
                 Text(
-                    "No account, no advertising, no third-party analytics, no tracking across apps. WhenBoat keeps no coordinates and sends your location nowhere, unless you turn on More exact times. The trip it picks is shown on your widgets and your Apple Watch."
+                    "No account, no ads, no advertising or tracking SDKs. Your location stays on your device unless you turn on More exact times. The trip it picks is shown on your widgets and your Apple Watch."
                 )
             } header: {
                 Text("Never").wbFormNote()

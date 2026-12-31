@@ -3489,6 +3489,47 @@
         }
       }
     },
+    "Couldn't update. The saved timetable still works." : {
+      "comment" : "Settings, About: under Update now",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo actualizar. El horario guardado sigue funcionando."
+          }
+        },
+        "fil" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hindi ma-update. Gumagana pa rin ang naka-save na iskedyul."
+          }
+        },
+        "tl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hindi ma-update. Gumagana pa rin ang naka-save na iskedyul."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Không cập nhật được. Lịch phà đã lưu vẫn dùng được."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法更新。已保存的时刻表仍可使用。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法更新。已儲存的時刻表仍可使用。"
+          }
+        }
+      }
+    },
     "Default sound" : {
       "localizations" : {
         "es" : {
@@ -5744,42 +5785,42 @@
         }
       }
     },
-    "No account, no advertising, no third-party analytics, no tracking across apps. WhenBoat keeps no coordinates and sends your location nowhere, unless you turn on More exact times. The trip it picks is shown on your widgets and your Apple Watch." : {
+    "No account, no ads, no advertising or tracking SDKs. Your location stays on your device unless you turn on More exact times. The trip it picks is shown on your widgets and your Apple Watch." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sin cuenta, sin publicidad, sin análisis de terceros, sin rastreo entre apps. WhenBoat no guarda coordenadas ni envía tu ubicación a ningún sitio, a menos que actives Tiempos más exactos. El viaje que elige se muestra en tus widgets y en tu Apple Watch."
+            "value" : "Sin cuenta, sin anuncios, sin SDK de publicidad ni de rastreo. Tu ubicación se queda en tu dispositivo, a menos que actives Tiempos más exactos. El viaje que elige se muestra en tus widgets y en tu Apple Watch."
           }
         },
         "fil" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Walang account, walang advertising, walang third-party analytics, walang pag-track sa iba't ibang app. Hindi nag-iimbak ang WhenBoat ng coordinates at hindi nito ipinapadala kahit saan ang lokasyon mo, maliban kung i-on mo ang Mas eksaktong oras. Ang biyaheng pinili nito ay ipinapakita sa iyong mga widget at sa Apple Watch mo."
+            "value" : "Walang account, walang ad, walang SDK para sa advertising o tracking. Nananatili sa device mo ang lokasyon mo, maliban kung i-on mo ang Mas eksaktong oras. Ang biyaheng pinili nito ay ipinapakita sa iyong mga widget at sa Apple Watch mo."
           }
         },
         "tl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Walang account, walang advertising, walang third-party analytics, walang pag-track sa iba't ibang app. Hindi nag-iimbak ang WhenBoat ng coordinates at hindi nito ipinapadala kahit saan ang lokasyon mo, maliban kung i-on mo ang Mas eksaktong oras. Ang biyaheng pinili nito ay ipinapakita sa iyong mga widget at sa Apple Watch mo."
+            "value" : "Walang account, walang ad, walang SDK para sa advertising o tracking. Nananatili sa device mo ang lokasyon mo, maliban kung i-on mo ang Mas eksaktong oras. Ang biyaheng pinili nito ay ipinapakita sa iyong mga widget at sa Apple Watch mo."
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Không tài khoản, không quảng cáo, không phân tích của bên thứ ba, không theo dõi qua các ứng dụng. WhenBoat không lưu tọa độ và không gửi vị trí của bạn đi đâu cả, trừ khi bạn bật Thời gian chính xác hơn. Chuyến được chọn sẽ hiện trên tiện ích và Apple Watch của bạn."
+            "value" : "Không tài khoản, không quảng cáo, không SDK quảng cáo hay theo dõi. Vị trí của bạn ở lại trên thiết bị, trừ khi bạn bật Thời gian chính xác hơn. Chuyến được chọn sẽ hiện trên tiện ích và Apple Watch của bạn."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "没有账号、没有广告、没有第三方分析，也不跨 App 跟踪。WhenBoat 不保存坐标，也不会把你的位置发送到任何地方，除非你开启“更准确的时间”。它选出的行程会显示在你的小组件和 Apple Watch 上。"
+            "value" : "没有账号、没有广告，也没有广告或跟踪 SDK。你的位置会留在你的设备上，除非你开启“更准确的时间”。它选出的行程会显示在你的小组件和 Apple Watch 上。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "沒有帳號、沒有廣告、沒有第三方分析，也不跨 App 追蹤。WhenBoat 不保存座標，也不會把你的位置傳到任何地方，除非你開啟「更準確的時間」。它選出的行程會顯示在你的小工具和 Apple Watch 上。"
+            "value" : "沒有帳號、沒有廣告，也沒有廣告或追蹤 SDK。你的位置會留在你的裝置上，除非你開啟「更準確的時間」。它選出的行程會顯示在你的小工具和 Apple Watch 上。"
           }
         }
       }
@@ -7551,6 +7592,47 @@
         }
       }
     },
+    "Sent only if you share it" : {
+      "comment" : "Settings, Privacy summary",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se envía solo si lo compartes"
+          }
+        },
+        "fil" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ipinapadala lang kung ibabahagi mo"
+          }
+        },
+        "tl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ipinapadala lang kung ibabahagi mo"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chỉ gửi nếu bạn chia sẻ"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "仅在你分享时发送"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "只在你分享時傳送"
+          }
+        }
+      }
+    },
     "Reset" : {
       "localizations" : {
         "es" : {
@@ -9132,6 +9214,88 @@
         }
       }
     },
+    "To time the way to a place you save, its location, rounded to about 50 m. WhenBoat doesn't keep it." : {
+      "comment" : "Settings, Privacy summary",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para calcular cuánto se tarda en llegar a un lugar que guardas, su ubicación, redondeada a unos 50 metros. WhenBoat no la guarda."
+          }
+        },
+        "fil" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para malaman ang tagal ng punta sa lugar na sine-save mo, ang lokasyon nito, na ni-round sa humigit-kumulang 50 metro. Hindi ito iniimbak ng WhenBoat."
+          }
+        },
+        "tl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para malaman ang tagal ng punta sa lugar na sine-save mo, ang lokasyon nito, na ni-round sa humigit-kumulang 50 metro. Hindi ito iniimbak ng WhenBoat."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Để tính thời gian đi đến một địa điểm bạn lưu, vị trí của địa điểm đó, làm tròn đến khoảng 50 mét. WhenBoat không lưu lại."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "为了计算到你所保存地点的路程时间，会发送该地点的位置，取整到约 50 米。WhenBoat 不会保留它。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "為了計算到你所儲存地點的路程時間，會傳送該地點的位置，取整到約 50 公尺。WhenBoat 不會保留它。"
+          }
+        }
+      }
+    },
+    "To time the way to a place you save, its location, rounded to about 50 m. With More exact times on, the same for where you are. WhenBoat doesn't keep it." : {
+      "comment" : "Settings, Privacy summary",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para calcular cuánto se tarda en llegar a un lugar que guardas, su ubicación, redondeada a unos 50 metros. Con Tiempos más exactos activado, lo mismo con el lugar donde estás. WhenBoat no la guarda."
+          }
+        },
+        "fil" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para malaman ang tagal ng punta sa lugar na sine-save mo, ang lokasyon nito, na ni-round sa humigit-kumulang 50 metro. Kapag naka-on ang Mas eksaktong oras, ganoon din ang kinaroroonan mo. Hindi ito iniimbak ng WhenBoat."
+          }
+        },
+        "tl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para malaman ang tagal ng punta sa lugar na sine-save mo, ang lokasyon nito, na ni-round sa humigit-kumulang 50 metro. Kapag naka-on ang Mas eksaktong oras, ganoon din ang kinaroroonan mo. Hindi ito iniimbak ng WhenBoat."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Để tính thời gian đi đến một địa điểm bạn lưu, vị trí của địa điểm đó, làm tròn đến khoảng 50 mét. Khi bật Thời gian chính xác hơn, nơi bạn đang ở cũng được gửi như vậy. WhenBoat không lưu lại."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "为了计算到你所保存地点的路程时间，会发送该地点的位置，取整到约 50 米。开启“更准确的时间”后，也会同样发送你所在的位置。WhenBoat 不会保留它。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "為了計算到你所儲存地點的路程時間，會傳送該地點的位置，取整到約 50 公尺。開啟「更準確的時間」後，也會同樣傳送你所在的位置。WhenBoat 不會保留它。"
+          }
+        }
+      }
+    },
     "Travel times come from OpenStreetMap data." : {
       "localizations" : {
         "es" : {
@@ -9413,6 +9577,88 @@
         }
       }
     },
+    "Update now" : {
+      "comment" : "Settings, About: asks for the timetable",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Actualizar ahora"
+          }
+        },
+        "fil" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I-update ngayon"
+          }
+        },
+        "tl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I-update ngayon"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cập nhật ngay"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "立即更新"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "立即更新"
+          }
+        }
+      }
+    },
+    "Updated %@, %@" : {
+      "comment" : "Settings, About: under Update now. The day (Today, Mon Dec 7), then the time",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Actualizado: %1$@, %2$@"
+          }
+        },
+        "fil" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Na-update %1$@, %2$@"
+          }
+        },
+        "tl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Na-update %1$@, %2$@"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đã cập nhật %1$@, %2$@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "更新于%1$@%2$@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "更新於%1$@%2$@"
+          }
+        }
+      }
+    },
     "Updating…" : {
       "comment" : "Live boats tab (LiveBoatsStatus)",
       "localizations" : {
@@ -9574,42 +9820,42 @@
         }
       }
     },
-    "Version" : {
+    "Timetable version" : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Versión"
+            "value" : "Versión del horario"
           }
         },
         "fil" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bersyon"
+            "value" : "Bersyon ng iskedyul"
           }
         },
         "tl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bersyon"
+            "value" : "Bersyon ng iskedyul"
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Phiên bản"
+            "value" : "Phiên bản lịch phà"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "版本"
+            "value" : "时刻表版本"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "版本"
+            "value" : "時刻表版本"
           }
         }
       }
@@ -10457,42 +10703,42 @@
         }
       }
     },
-    "Your timing, reminders and preferences, which are included in your device backup. The trips WhenBoat remembers (which terminals, roughly when, which terminal you were nearest and about how many minutes away) and the downloaded timetable, which aren't." : {
+    "Your timing, reminders and preferences, which are included in your device backup. The trips WhenBoat remembers (which terminals, roughly when, which terminal you were nearest and about how many minutes away), the places you save and the downloaded timetable, which aren't." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tus tiempos, recordatorios y preferencias, que se incluyen en el respaldo de tu dispositivo. Los viajes que WhenBoat recuerda (qué terminales, aproximadamente cuándo, de qué terminal estabas más cerca y más o menos a cuántos minutos estabas) y el horario descargado, que no se incluyen."
+            "value" : "Tus tiempos, recordatorios y preferencias, que se incluyen en el respaldo de tu dispositivo. Los viajes que WhenBoat recuerda (qué terminales, aproximadamente cuándo, de qué terminal estabas más cerca y más o menos a cuántos minutos estabas), los lugares que guardas y el horario descargado, que no se incluyen."
           }
         },
         "fil" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ang timing mo, mga paalala at preference, na kasama sa backup ng device mo. Ang mga biyaheng naaalala ng WhenBoat (aling mga terminal, humigit-kumulang kung kailan, aling terminal ang pinakamalapit sa iyo at mga ilang minuto ang layo) at ang na-download na iskedyul, na hindi kasama."
+            "value" : "Ang timing mo, mga paalala at preference, na kasama sa backup ng device mo. Ang mga biyaheng naaalala ng WhenBoat (aling mga terminal, humigit-kumulang kung kailan, aling terminal ang pinakamalapit sa iyo at mga ilang minuto ang layo), ang mga lugar na sine-save mo at ang na-download na iskedyul, na hindi kasama."
           }
         },
         "tl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ang timing mo, mga paalala at preference, na kasama sa backup ng device mo. Ang mga biyaheng naaalala ng WhenBoat (aling mga terminal, humigit-kumulang kung kailan, aling terminal ang pinakamalapit sa iyo at mga ilang minuto ang layo) at ang na-download na iskedyul, na hindi kasama."
+            "value" : "Ang timing mo, mga paalala at preference, na kasama sa backup ng device mo. Ang mga biyaheng naaalala ng WhenBoat (aling mga terminal, humigit-kumulang kung kailan, aling terminal ang pinakamalapit sa iyo at mga ilang minuto ang layo), ang mga lugar na sine-save mo at ang na-download na iskedyul, na hindi kasama."
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Thời gian, lời nhắc và tùy chọn của bạn, có trong bản sao lưu thiết bị. Các chuyến WhenBoat ghi nhớ (những bến nào, khoảng lúc nào, bạn gần bến nào nhất và cách khoảng bao nhiêu phút) và lịch phà đã tải, không có trong bản sao lưu."
+            "value" : "Thời gian, lời nhắc và tùy chọn của bạn, có trong bản sao lưu thiết bị. Các chuyến WhenBoat ghi nhớ (những bến nào, khoảng lúc nào, bạn gần bến nào nhất và cách khoảng bao nhiêu phút), các địa điểm bạn lưu và lịch phà đã tải, không có trong bản sao lưu."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "你的时间设置、提醒和偏好设置，这些会包含在设备备份中。WhenBoat 记住的行程（哪些码头、大约时间、你最靠近哪个码头及大约相距几分钟）和下载的时刻表，这些不会包含在备份中。"
+            "value" : "你的时间设置、提醒和偏好设置，这些会包含在设备备份中。WhenBoat 记住的行程（哪些码头、大约时间、你最靠近哪个码头及大约相距几分钟）、你保存的地点和下载的时刻表，这些不会包含在备份中。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "你的時間設定、提醒和偏好設定，這些會包含在裝置備份中。WhenBoat 記住的行程（哪些碼頭、大約時間、你最靠近哪個碼頭及大約相距幾分鐘）和下載的時刻表，這些不會包含在備份中。"
+            "value" : "你的時間設定、提醒和偏好設定，這些會包含在裝置備份中。WhenBoat 記住的行程（哪些碼頭、大約時間、你最靠近哪個碼頭及大約相距幾分鐘）、你儲存的地點和下載的時刻表，這些不會包含在備份中。"
           }
         }
       }

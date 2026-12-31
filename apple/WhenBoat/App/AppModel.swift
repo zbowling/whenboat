@@ -473,6 +473,8 @@ final class AppModel {
         }
         #if os(iOS)
         Task { await endAllLiveActivities() }
+        // `@AppStorage` keeps it in the app's own defaults: the Siri tip shows again.
+        UserDefaults.standard.removeObject(forKey: "siriTipShown")
         #endif
         Telemetry.removeMarkers(from: defaults)
         SharedCounts.forget(in: defaults)

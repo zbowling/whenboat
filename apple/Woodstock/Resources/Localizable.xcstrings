@@ -4790,42 +4790,42 @@
         }
       }
     },
-    "Removes reminders, your timing, the remembered direction, preferences and the downloaded timetable from this device; the timetable that comes with %@ is put back." : {
+    "Removes your timing, the trips %@ remembers, reminders, preferences and the downloaded timetable from this device; the timetable that comes with %@ is put back." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Elimina de este dispositivo los recordatorios, tus tiempos, el sentido recordado, las preferencias y el horario descargado; se vuelve a poner el horario que trae %@."
+            "value" : "Elimina de este dispositivo tus tiempos, los viajes que %1$@ recuerda, los recordatorios, las preferencias y el horario descargado; se vuelve a poner el horario que trae %2$@."
           }
         },
         "fil" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Inaalis sa device na ito ang mga paalala, ang timing mo, ang naaalalang direksyon, mga preference at ang na-download na iskedyul; ibinabalik ang iskedyul na kasama ng %@."
+            "value" : "Inaalis sa device na ito ang timing mo, ang mga biyaheng naaalala ng %1$@, mga paalala, mga preference at ang na-download na iskedyul; ibinabalik ang iskedyul na kasama ng %2$@."
           }
         },
         "tl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Inaalis sa device na ito ang mga paalala, ang timing mo, ang naaalalang direksyon, mga preference at ang na-download na iskedyul; ibinabalik ang iskedyul na kasama ng %@."
+            "value" : "Inaalis sa device na ito ang timing mo, ang mga biyaheng naaalala ng %1$@, mga paalala, mga preference at ang na-download na iskedyul; ibinabalik ang iskedyul na kasama ng %2$@."
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Xóa lời nhắc, thời gian của bạn, chiều đi đã nhớ, tùy chọn và lịch phà đã tải khỏi thiết bị này; lịch phà đi kèm %@ sẽ được khôi phục."
+            "value" : "Xóa thời gian của bạn, các chuyến %1$@ ghi nhớ, lời nhắc, tùy chọn và lịch phà đã tải khỏi thiết bị này; lịch phà đi kèm %2$@ sẽ được khôi phục."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "从这台设备移除提醒、你的时间设置、记住的方向、偏好设置和下载的时刻表；并恢复 %@ 内置的时刻表。"
+            "value" : "从这台设备移除你的时间设置、%1$@ 记住的行程、提醒、偏好设置和下载的时刻表；并恢复 %2$@ 内置的时刻表。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "從這部裝置移除提醒、你的時間設定、記住的方向、偏好設定和下載的時刻表；並還原 %@ 內建的時刻表。"
+            "value" : "從這部裝置移除你的時間設定、%1$@ 記住的行程、提醒、偏好設定和下載的時刻表；並還原 %2$@ 內建的時刻表。"
           }
         }
       }

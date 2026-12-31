@@ -331,6 +331,11 @@ final class ReminderAcceptanceTests: XCTestCase {
         expect(element(containing: "Notifications are off for WhenBoat, so no alert was set."), "denied state")
         XCTAssertFalse(element(containing: "Boat horn set").exists)
         attach("denied")
+        closeSheets()
+        app.buttons["Settings"].firstMatch.tap()
+        expect(element(containing: "Notifications are off for WhenBoat, so your leave alerts can't sound."), "Settings says so too")
+        XCTAssertTrue(app.buttons["Turn on notifications"].exists)
+        attach("denied-settings")
     }
 
     /// The in-context notification permission prompt is a SpringBoard alert,
@@ -615,8 +620,9 @@ final class TimetableConnectionTests: XCTestCase {
 /// Settings says nothing about route counts: no telemetry in v1
 /// (`Telemetry.available` is false), so no switch, no footer, no Reset
 /// sentence and no line in the privacy summary. `Arrive early` goes from its
-/// default 5 min to 6, then Reset: 5 again, and still 5 on the next launch. Real data, on whatever the simulator holds: a Reset
-/// first gives the known defaults.
+/// default 5 min to 6, then Reset: 5 again, and still 5 on the next launch.
+/// About has the app's version, the timetable's and `Update now`. Real data, on
+/// whatever the simulator holds: a Reset first gives the known defaults.
 @MainActor
 final class SettingsResetTests: XCTestCase {
     override func setUp() async throws { continueAfterFailure = false }
@@ -650,12 +656,22 @@ final class SettingsResetTests: XCTestCase {
         XCTAssertTrue(marginStepper(app, minutes: 5).waitForExistence(timeout: 5), "the next launch finds the default")
         expectNoRouteCounts(app)
 
-        // The privacy summary names only the timetable requests.
+        // From the bottom up: About, then Privacy.
+        let version = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", "Timetable version")).firstMatch
+        scroll(app, to: version, up: false)
+        scroll(app, to: app.buttons["Update now"], up: false)
+        let ours = app.descendants(matching: .any).matching(NSPredicate(format: "label MATCHES %@", "WhenBoat, [0-9.]+")).firstMatch
+        XCTAssertTrue(ours.waitForExistence(timeout: 5), "the app's own version")
+
+        // The privacy summary: what is stored, and what is sent.
         let summary = app.buttons["What stays on this device"]
         scroll(app, to: summary, up: false)
         summary.tap()
         let sent = app.staticTexts["Requests for the public timetable (no personal data in them)."]
-        XCTAssertTrue(sent.waitForExistence(timeout: 5), "what is sent: the timetable requests, nothing more")
+        XCTAssertTrue(sent.waitForExistence(timeout: 5), "what is sent: the timetable requests")
+        for part in ["the places you save", "To time the way to a place you save, its location, rounded to about 50 m."] {
+            XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", part)).firstMatch.exists, part)
+        }
         XCTAssertEqual(routeCountMentions(app).count, 0, "the privacy summary says nothing about route counts")
     }
 
