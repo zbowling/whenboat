@@ -249,9 +249,11 @@ extension AppModel {
         recompute()
         liveActivitiesChanged()
         guard let state = shown, panelTrip(state) == trip, let key = lockScreenKey(trip.sailingId) else { return false }
-        return await liveTrips.onMyWay(
+        let started = await liveTrips.onMyWay(
             key: key, board: state.board, sailingId: trip.sailingId, access: trip.access, margin: trip.margin, panel: true,
             fromPlace: leavesFromPlace)
+        if started { alertSetForTrip(state) }
+        return started
     }
 
     /// On my way can be offered for this sailing with these minutes.
@@ -264,8 +266,10 @@ extension AppModel {
     @discardableResult
     func startTrip(sailingId: String, access: Int, margin: Int) async -> Bool {
         guard let s = state, let key = lockScreenKey(sailingId) else { return false }
-        return await liveTrips.onMyWay(
+        let started = await liveTrips.onMyWay(
             key: key, board: s.board, sailingId: sailingId, access: access, margin: margin, fromPlace: leavesFromPlace)
+        if started { alertSetForTrip(s) }
+        return started
     }
 
     func stopTrip(_ trip: LiveActivityRun.ActiveTrip) {

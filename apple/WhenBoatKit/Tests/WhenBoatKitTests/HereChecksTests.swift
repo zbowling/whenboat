@@ -269,6 +269,19 @@ struct HereSourceChecks {
         #expect(Self.code(try Self.read("WhenBoat/App/AppModel+Live.swift")).contains("fromPlace: r.fromPlace == true"))
     }
 
+    /// `On my way`, from the panel and the reminder sheet, is a look that
+    /// counts as a pick (commute-model.md "When a look is recorded"), once the trip runs.
+    @Test func aStartedTripIsALookThatCountsAsAPick() throws {
+        let live = Self.code(try Self.read("WhenBoat/App/AppModel+Live.swift"))
+        for name in ["func startPanelTrip(", "func startTrip("] {
+            let start = try #require(live.range(of: name), "\(name)")
+            let rest = live[start.upperBound...]
+            let body = rest[..<(try #require(rest.range(of: "\n    }\n")).lowerBound)]
+            #expect(body.contains("let started = await liveTrips.onMyWay("), "\(name)")
+            #expect(body.contains("if started { alertSetForTrip("), "\(name)")
+        }
+    }
+
     /// Every presentation (Lock Screen, watch, compact, minimal, expanded)
     /// draws the fallback once the content is stale: none reads the content
     /// without that branch.
