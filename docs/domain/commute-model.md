@@ -224,7 +224,7 @@ One list, in the app's design:
   | Title | `Leaving from` on FROM, `Going to` on TO |
   | First row (FROM only) | `Closest to me`, with the located terminal's name under it when there is one |
   | First section, FROM only, while location has placed the rider | `Near you`: up to 4 terminals the rider could start from, the quickest way there first, none when that is one terminal ([Near you](#near-you-the-pickers-closest-terminals)) |
-  | The rest | `All terminals`: every terminal, by name in the catalog's order, the ones under `Near you` included; on TO, only terminals with service from FROM |
+  | The rest | `All terminals`: every terminal, by name, the ones under `Near you` included; on TO, only terminals with service from FROM |
 
   **Rows are names only.** The picker never shows minutes, a distance or a
   way of getting there beside a terminal: that would be a second set of
@@ -340,15 +340,28 @@ settings (backed up like today's settings)
   pendingGettingThereMigration = boolean (Apple and Android)  the auto migration's trip-memory half is still owed (see Getting there)
   carriedMinutes     = number | null                       a browse time a migrated rider had changed from 10: every terminal
                                                            with no time of its own reads it as its typed time
+  seed               = { from, to } | null                 the terminal picked from the first run's list, or the migrated
+                                                           commute; on the web `wb:route`, the last trip picked
   legacy (passthrough, one release): commutes, defaultCommuteId, the heads-up flag, the old margins
 
 device file (one file, this device only, never backed up or synced)
   setup              = { askedAt: instant | null }         see The first run
   trips              = Entry[]                             see Trip memory
   pick               = { from, to, setAt, lastShownAt, at: terminalId[] } | null      see A manual pick
+  hint               = { visits, done }                    `Not your trip? Tap to change.`: the visits that showed it, and
+                                                           whether the rider has used the picker
+  estimatesTable     = "tt-…" | null                       the travel table the trips' estimates came from
+                                                           (travel-time.md "Usual time and the travel table")
+  ends               = both ends of the trip               see design/arrive-by.md; on the web in `wb:prefs`
 
 decision (its own file, outside backups; shown by widgets and sent to the rider's own watch; rebuilt from the two above)
   decision           = { madeAt, timeline: [{ at, from, to, minutes, mode }] }      see Widgets, the watch and the Mac
+    Apple adds, each optional:
+      pastDate (on a leg)   looks before the leg's date gave the same minutes, so they may read `Your usual`
+      locationOff           location was off when the app decided
+      neverTimed            the terminals with no time of the rider's and no look that timed a trip there
+    Its widgets and the watch read only this file. Android's surfaces work all three out from the settings, the memory
+    and the grant when they draw.
 ```
 
 ## 2. Which trip: `chooseTrip`
@@ -360,7 +373,9 @@ One pure engine function decides the trip on screen: FROM and TO.
 The first rule that applies wins.
 
 1. **A trip in progress** ([section 5](#5-on-the-way)). The trip's
-   terminals stay until it ends. Location never changes them.
+   terminals stay until it ends. Location never changes them. The engines
+   have this rule and the fixtures pin it, but no app passes a running trip,
+   so rules 2 to 5 decide during one.
 2. **A manual pick that's still live** ([A manual pick](#a-manual-pick)).
 3. **A located terminal** `N` ([Closest terminal](#closest-terminal-nearestterminal),
    held by [`nearHold`](#hysteresis-nearhold)). FROM and TO come from the
@@ -1126,7 +1141,8 @@ recordLook(memory, look, now) → memory
 - **Who can read it:** the app only. Widgets and the watch get the
   [decision](#widgets-the-watch-and-the-mac), never the memory.
 - **Forgetting:** `Trips WhenBoat remembers` → `Forget my trips` empties
-  the memory, the pick and the decision. Reset does that and everything
+  the memory, the pick and the decision, and on the web board the last trip
+  picked (`wb:route`). Reset does that and everything
   else. Turning `Use my location` off keeps the memory (it's also how a
   rider without location gets the way back), and its footer says so.
 - **It works with location off**, from picks and looks alone (`near` is
@@ -2095,8 +2111,11 @@ them plainly closer.
   mentioned only in a note cannot take its place.
 - **Proposed alternative.** An engine field `onMyWayTarget` could pick
   the rule-2 sailing when its reach class is `tight`, else the primary.
-- A trip pins FROM and TO ([precedence](#precedence) rule 1), and a trip
-  that runs is recorded in the trip memory like a pick.
+- A trip that runs is recorded in the trip memory like a pick, as setting an
+  alert is.
+- A trip pins FROM and TO ([precedence](#precedence) rule 1) in the engines
+  only. Open: what the flip button, the picker and `Closest to me` do during a
+  trip.
 - Automatic detection ("you seem to be walking to the terminal") is
   [deferred](#deferred).
 
@@ -2987,17 +3006,19 @@ departing Tue 00:30 → Tue 00:30; a stay-aboard through trip Fri 24:05 →
 Sat 00:05; today `noService` → `none`; `service` with zero sailings on the
 pair → `none`; `notCovered` → `unknown`; only tomorrow's → `none`.
 
-`decision` (`tripDecision`): Mon 07:40 after a look S → F (`boatAt`
+`decision` (`tripDecision`, Apple and Android): Mon 07:40 after a look S → F (`boatAt`
 08:00) with `est.hi` 12 on that one date and nothing typed, usual time at F
 21 from five dates → `[{07:40, S → F, 12, walk}, {09:30, F → S, 21, walk},
 {20:10, S → F, 12, walk}, {Tue 12:00, F → S, 21, walk}]` (12 is `max(10,
 12)`); `decision-low-first-estimate`, the same with `est.hi` 6 → the S → F
-legs carry **10**, mode none; `decision-keeps-migrated-typed`, typed 15 at
+legs carry **10**, mode none; `decision-keeps-a-typed-time`, typed 15 at
 S and one date with `hi` 6 → 15; `decision-waits-for-the-boat`, a look at
 06:30 with `boatAt` 09:00 → the second leg starts at 09:00, not 08:30; a
-live pick → the pick first, then the legs after it expires; empty memory
-and a seed → the seed's time-of-day legs with 10; `Forget my trips` → the
-seed or nothing.
+live pick → the pick first, then the legs after it expires; a step that
+keeps the trip → no leg for it; empty memory and a seed → one leg with 10,
+at any hour; nothing at all (`Forget my trips` with no seed) → no leg. The
+minutes are `usualMinutes`', dated at the leg's start or at `now`: the date
+moves only `pastDate`.
 
 Entries in the `chooseTrip` cases above have a `boatAt` at or before
 `lastAt + 2 h` unless a case says otherwise, so their boundaries are the

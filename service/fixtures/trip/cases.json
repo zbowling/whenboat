@@ -21285,6 +21285,848 @@
       }
     ]
   },
+  "decision": {
+    "description": "tripDecision({ catalog, boards, timeZone, now, pick, memory, seed, settings, pace }) → timeline: [{ at, from, to, minutes, mode }], what widgets, the watch and the Quick Settings tile follow without a location (commute-model.md \"Widgets, the watch and the Mac\"). chooseTrip with no trip in progress and no located terminal at `now`, then again at each nextChange (settlePick first), until there is none, four legs, or twelve steps. A step that keeps the pair adds no leg. minutes and mode are usualMinutes' for the leg's FROM (pace/cases.json `usual`; settings, memory and pace are its inputs), never a live estimate; mode is null unless the time is learned. No trip gives an empty timeline. Apple and Android run it. The web has no tripDecision: it has no widget, watch or tile.",
+    "cases": [
+      {
+        "id": "decision-morning-and-back",
+        "note": "Looked at 7:30, boat 8:00: the trip stays until 9:30, then its way back until the last boat at 8:10 PM, then the usual morning trip, then its way back from noon. One date of 12 raises the default 10 at S; five dates give 21 at F.",
+        "input": {
+          "catalog": "bay",
+          "boards": "weekdays",
+          "timeZone": "America/Los_Angeles",
+          "now": "2026-12-07T07:40:00-08:00",
+          "pick": null,
+          "memory": [
+            {
+              "date": "2026-11-30",
+              "near": "sf-ferry-building",
+              "from": "sf-ferry-building",
+              "to": "alameda-seaplane",
+              "firstAt": 1005,
+              "lastAt": 1005,
+              "boatAt": 1040,
+              "picked": false,
+              "guessed": false,
+              "est": {
+                "mode": "walk",
+                "hi": 21,
+                "floor": 14
+              },
+              "seeded": false
+            },
+            {
+              "date": "2026-12-01",
+              "near": "sf-ferry-building",
+              "from": "sf-ferry-building",
+              "to": "alameda-seaplane",
+              "firstAt": 1005,
+              "lastAt": 1005,
+              "boatAt": 1040,
+              "picked": false,
+              "guessed": false,
+              "est": {
+                "mode": "walk",
+                "hi": 18,
+                "floor": 12
+              },
+              "seeded": false
+            },
+            {
+              "date": "2026-12-02",
+              "near": "sf-ferry-building",
+              "from": "sf-ferry-building",
+              "to": "alameda-seaplane",
+              "firstAt": 1005,
+              "lastAt": 1005,
+              "boatAt": 1040,
+              "picked": false,
+              "guessed": false,
+              "est": {
+                "mode": "walk",
+                "hi": 6,
+                "floor": 4
+              },
+              "seeded": false
+            },
+            {
+              "date": "2026-12-03",
+              "near": "sf-ferry-building",
+              "from": "sf-ferry-building",
+              "to": "alameda-seaplane",
+              "firstAt": 1005,
+              "lastAt": 1005,
+              "boatAt": 1040,
+              "picked": false,
+              "guessed": false,
+              "est": {
+                "mode": "walk",
+                "hi": 19,
+                "floor": 12
+              },
+              "seeded": false
+            },
+            {
+              "date": "2026-12-04",
+              "near": "sf-ferry-building",
+              "from": "sf-ferry-building",
+              "to": "alameda-seaplane",
+              "firstAt": 1005,
+              "lastAt": 1005,
+              "boatAt": 1040,
+              "picked": false,
+              "guessed": false,
+              "est": {
+                "mode": "walk",
+                "hi": 20,
+                "floor": 13
+              },
+              "seeded": false
+            },
+            {
+              "date": "2026-12-07",
+              "near": "alameda-seaplane",
+              "from": "alameda-seaplane",
+              "to": "sf-ferry-building",
+              "firstAt": 450,
+              "lastAt": 450,
+              "boatAt": 480,
+              "picked": false,
+              "guessed": false,
+              "est": {
+                "mode": "walk",
+                "hi": 12,
+                "floor": 8
+              },
+              "seeded": false
+            }
+          ],
+          "seed": null,
+          "settings": {
+            "locationOn": true,
+            "gettingThere": "walk",
+            "terminals": {}
+          },
+          "pace": "usual"
+        },
+        "expect": [
+          {
+            "at": "2026-12-07T07:40:00-08:00",
+            "from": "alameda-seaplane",
+            "to": "sf-ferry-building",
+            "minutes": 12,
+            "mode": "walk"
+          },
+          {
+            "at": "2026-12-07T09:30:00-08:00",
+            "from": "sf-ferry-building",
+            "to": "alameda-seaplane",
+            "minutes": 21,
+            "mode": "walk"
+          },
+          {
+            "at": "2026-12-07T20:10:00-08:00",
+            "from": "alameda-seaplane",
+            "to": "sf-ferry-building",
+            "minutes": 12,
+            "mode": "walk"
+          },
+          {
+            "at": "2026-12-08T12:00:00-08:00",
+            "from": "sf-ferry-building",
+            "to": "alameda-seaplane",
+            "minutes": 21,
+            "mode": "walk"
+          }
+        ]
+      },
+      {
+        "id": "decision-low-first-estimate",
+        "note": "One date of 6 can't shorten the default 10, which isn't learned: no mode.",
+        "input": {
+          "catalog": "bay",
+          "boards": "weekdays",
+          "timeZone": "America/Los_Angeles",
+          "now": "2026-12-07T07:40:00-08:00",
+          "pick": null,
+          "memory": [
+            {
+              "date": "2026-11-30",
+              "near": "sf-ferry-building",
+              "from": "sf-ferry-building",
+              "to": "alameda-seaplane",
+              "firstAt": 1005,
+              "lastAt": 1005,
+              "boatAt": 1040,
+              "picked": false,
+              "guessed": false,
+              "est": {
+                "mode": "walk",
+                "hi": 21,
+                "floor": 14
+              },
+              "seeded": false
+            },
+            {
+              "date": "2026-12-01",
+              "near": "sf-ferry-building",
+              "from": "sf-ferry-building",
+              "to": "alameda-seaplane",
+              "firstAt": 1005,
+              "lastAt": 1005,
+              "boatAt": 1040,
+              "picked": false,
+              "guessed": false,
+              "est": {
+                "mode": "walk",
+                "hi": 18,
+                "floor": 12
+              },
+              "seeded": false
+            },
+            {
+              "date": "2026-12-02",
+              "near": "sf-ferry-building",
+              "from": "sf-ferry-building",
+              "to": "alameda-seaplane",
+              "firstAt": 1005,
+              "lastAt": 1005,
+              "boatAt": 1040,
+              "picked": false,
+              "guessed": false,
+              "est": {
+                "mode": "walk",
+                "hi": 6,
+                "floor": 4
+              },
+              "seeded": false
+            },
+            {
+              "date": "2026-12-03",
+              "near": "sf-ferry-building",
+              "from": "sf-ferry-building",
+              "to": "alameda-seaplane",
+              "firstAt": 1005,
+              "lastAt": 1005,
+              "boatAt": 1040,
+              "picked": false,
+              "guessed": false,
+              "est": {
+                "mode": "walk",
+                "hi": 19,
+                "floor": 12
+              },
+              "seeded": false
+            },
+            {
+              "date": "2026-12-04",
+              "near": "sf-ferry-building",
+              "from": "sf-ferry-building",
+              "to": "alameda-seaplane",
+              "firstAt": 1005,
+              "lastAt": 1005,
+              "boatAt": 1040,
+              "picked": false,
+              "guessed": false,
+              "est": {
+                "mode": "walk",
+                "hi": 20,
+                "floor": 13
+              },
+              "seeded": false
+            },
+            {
+              "date": "2026-12-07",
+              "near": "alameda-seaplane",
+              "from": "alameda-seaplane",
+              "to": "sf-ferry-building",
+              "firstAt": 450,
+              "lastAt": 450,
+              "boatAt": 480,
+              "picked": false,
+              "guessed": false,
+              "est": {
+                "mode": "walk",
+                "hi": 6,
+                "floor": 4
+              },
+              "seeded": false
+            }
+          ],
+          "seed": null,
+          "settings": {
+            "locationOn": true,
+            "gettingThere": "walk",
+            "terminals": {}
+          },
+          "pace": "usual"
+        },
+        "expect": [
+          {
+            "at": "2026-12-07T07:40:00-08:00",
+            "from": "alameda-seaplane",
+            "to": "sf-ferry-building",
+            "minutes": 10,
+            "mode": null
+          },
+          {
+            "at": "2026-12-07T09:30:00-08:00",
+            "from": "sf-ferry-building",
+            "to": "alameda-seaplane",
+            "minutes": 21,
+            "mode": "walk"
+          },
+          {
+            "at": "2026-12-07T20:10:00-08:00",
+            "from": "alameda-seaplane",
+            "to": "sf-ferry-building",
+            "minutes": 10,
+            "mode": null
+          },
+          {
+            "at": "2026-12-08T12:00:00-08:00",
+            "from": "sf-ferry-building",
+            "to": "alameda-seaplane",
+            "minutes": 21,
+            "mode": "walk"
+          }
+        ]
+      },
+      {
+        "id": "decision-keeps-a-typed-time",
+        "note": "Nor a typed 15.",
+        "input": {
+          "catalog": "bay",
+          "boards": "weekdays",
+          "timeZone": "America/Los_Angeles",
+          "now": "2026-12-07T07:40:00-08:00",
+          "pick": null,
+          "memory": [
+            {
+              "date": "2026-11-30",
+              "near": "sf-ferry-building",
+              "from": "sf-ferry-building",
+              "to": "alameda-seaplane",
+              "firstAt": 1005,
+              "lastAt": 1005,
+              "boatAt": 1040,
+              "picked": false,
+              "guessed": false,
+              "est": {
+                "mode": "walk",
+                "hi": 21,
+                "floor": 14
+              },
+              "seeded": false
+            },
+            {
+              "date": "2026-12-01",
+              "near": "sf-ferry-building",
+              "from": "sf-ferry-building",
+              "to": "alameda-seaplane",
+              "firstAt": 1005,
+              "lastAt": 1005,
+              "boatAt": 1040,
+              "picked": false,
+              "guessed": false,
+              "est": {
+                "mode": "walk",
+                "hi": 18,
+                "floor": 12
+              },
+              "seeded": false
+            },
+            {
+              "date": "2026-12-02",
+              "near": "sf-ferry-building",
+              "from": "sf-ferry-building",
+              "to": "alameda-seaplane",
+              "firstAt": 1005,
+              "lastAt": 1005,
+              "boatAt": 1040,
+              "picked": false,
+              "guessed": false,
+              "est": {
+                "mode": "walk",
+                "hi": 6,
+                "floor": 4
+              },
+              "seeded": false
+            },
+            {
+              "date": "2026-12-03",
+              "near": "sf-ferry-building",
+              "from": "sf-ferry-building",
+              "to": "alameda-seaplane",
+              "firstAt": 1005,
+              "lastAt": 1005,
+              "boatAt": 1040,
+              "picked": false,
+              "guessed": false,
+              "est": {
+                "mode": "walk",
+                "hi": 19,
+                "floor": 12
+              },
+              "seeded": false
+            },
+            {
+              "date": "2026-12-04",
+              "near": "sf-ferry-building",
+              "from": "sf-ferry-building",
+              "to": "alameda-seaplane",
+              "firstAt": 1005,
+              "lastAt": 1005,
+              "boatAt": 1040,
+              "picked": false,
+              "guessed": false,
+              "est": {
+                "mode": "walk",
+                "hi": 20,
+                "floor": 13
+              },
+              "seeded": false
+            },
+            {
+              "date": "2026-12-07",
+              "near": "alameda-seaplane",
+              "from": "alameda-seaplane",
+              "to": "sf-ferry-building",
+              "firstAt": 450,
+              "lastAt": 450,
+              "boatAt": 480,
+              "picked": false,
+              "guessed": false,
+              "est": {
+                "mode": "walk",
+                "hi": 6,
+                "floor": 4
+              },
+              "seeded": false
+            }
+          ],
+          "seed": null,
+          "settings": {
+            "locationOn": true,
+            "gettingThere": "walk",
+            "terminals": {
+              "alameda-seaplane": {
+                "typedMinutes": 15,
+                "ownTime": false
+              }
+            }
+          },
+          "pace": "usual"
+        },
+        "expect": [
+          {
+            "at": "2026-12-07T07:40:00-08:00",
+            "from": "alameda-seaplane",
+            "to": "sf-ferry-building",
+            "minutes": 15,
+            "mode": null
+          },
+          {
+            "at": "2026-12-07T09:30:00-08:00",
+            "from": "sf-ferry-building",
+            "to": "alameda-seaplane",
+            "minutes": 21,
+            "mode": "walk"
+          },
+          {
+            "at": "2026-12-07T20:10:00-08:00",
+            "from": "alameda-seaplane",
+            "to": "sf-ferry-building",
+            "minutes": 15,
+            "mode": null
+          },
+          {
+            "at": "2026-12-08T12:00:00-08:00",
+            "from": "sf-ferry-building",
+            "to": "alameda-seaplane",
+            "minutes": 21,
+            "mode": "walk"
+          }
+        ]
+      },
+      {
+        "id": "decision-waits-for-the-boat",
+        "note": "Looked at 6:30, boat 9:00: the way back starts at 9:00, not at 8:30.",
+        "input": {
+          "catalog": "bay",
+          "boards": "weekdays",
+          "timeZone": "America/Los_Angeles",
+          "now": "2026-12-07T07:40:00-08:00",
+          "pick": null,
+          "memory": [
+            {
+              "date": "2026-11-30",
+              "near": "sf-ferry-building",
+              "from": "sf-ferry-building",
+              "to": "alameda-seaplane",
+              "firstAt": 1005,
+              "lastAt": 1005,
+              "boatAt": 1040,
+              "picked": false,
+              "guessed": false,
+              "est": {
+                "mode": "walk",
+                "hi": 21,
+                "floor": 14
+              },
+              "seeded": false
+            },
+            {
+              "date": "2026-12-01",
+              "near": "sf-ferry-building",
+              "from": "sf-ferry-building",
+              "to": "alameda-seaplane",
+              "firstAt": 1005,
+              "lastAt": 1005,
+              "boatAt": 1040,
+              "picked": false,
+              "guessed": false,
+              "est": {
+                "mode": "walk",
+                "hi": 18,
+                "floor": 12
+              },
+              "seeded": false
+            },
+            {
+              "date": "2026-12-02",
+              "near": "sf-ferry-building",
+              "from": "sf-ferry-building",
+              "to": "alameda-seaplane",
+              "firstAt": 1005,
+              "lastAt": 1005,
+              "boatAt": 1040,
+              "picked": false,
+              "guessed": false,
+              "est": {
+                "mode": "walk",
+                "hi": 6,
+                "floor": 4
+              },
+              "seeded": false
+            },
+            {
+              "date": "2026-12-03",
+              "near": "sf-ferry-building",
+              "from": "sf-ferry-building",
+              "to": "alameda-seaplane",
+              "firstAt": 1005,
+              "lastAt": 1005,
+              "boatAt": 1040,
+              "picked": false,
+              "guessed": false,
+              "est": {
+                "mode": "walk",
+                "hi": 19,
+                "floor": 12
+              },
+              "seeded": false
+            },
+            {
+              "date": "2026-12-04",
+              "near": "sf-ferry-building",
+              "from": "sf-ferry-building",
+              "to": "alameda-seaplane",
+              "firstAt": 1005,
+              "lastAt": 1005,
+              "boatAt": 1040,
+              "picked": false,
+              "guessed": false,
+              "est": {
+                "mode": "walk",
+                "hi": 20,
+                "floor": 13
+              },
+              "seeded": false
+            },
+            {
+              "date": "2026-12-07",
+              "near": "alameda-seaplane",
+              "from": "alameda-seaplane",
+              "to": "sf-ferry-building",
+              "firstAt": 390,
+              "lastAt": 390,
+              "boatAt": 540,
+              "picked": false,
+              "guessed": false,
+              "est": {
+                "mode": "walk",
+                "hi": 12,
+                "floor": 8
+              },
+              "seeded": false
+            }
+          ],
+          "seed": null,
+          "settings": {
+            "locationOn": true,
+            "gettingThere": "walk",
+            "terminals": {}
+          },
+          "pace": "usual"
+        },
+        "expect": [
+          {
+            "at": "2026-12-07T07:40:00-08:00",
+            "from": "alameda-seaplane",
+            "to": "sf-ferry-building",
+            "minutes": 12,
+            "mode": "walk"
+          },
+          {
+            "at": "2026-12-07T09:00:00-08:00",
+            "from": "sf-ferry-building",
+            "to": "alameda-seaplane",
+            "minutes": 21,
+            "mode": "walk"
+          },
+          {
+            "at": "2026-12-07T20:10:00-08:00",
+            "from": "alameda-seaplane",
+            "to": "sf-ferry-building",
+            "minutes": 12,
+            "mode": "walk"
+          },
+          {
+            "at": "2026-12-08T12:00:00-08:00",
+            "from": "sf-ferry-building",
+            "to": "alameda-seaplane",
+            "minutes": 21,
+            "mode": "walk"
+          }
+        ]
+      },
+      {
+        "id": "decision-live-pick",
+        "note": "A pick of M → F last shown at 7:40 holds until 9:40. Then its way back until 8 PM (the last boat back is 6:30), then the trip again.",
+        "input": {
+          "catalog": "bay",
+          "boards": "weekdays",
+          "timeZone": "America/Los_Angeles",
+          "now": "2026-12-07T07:40:00-08:00",
+          "pick": {
+            "from": "main-street-alameda",
+            "to": "sf-ferry-building",
+            "setAt": "2026-12-07T07:40:00-08:00",
+            "lastShownAt": "2026-12-07T07:40:00-08:00",
+            "at": [
+              "alameda-seaplane"
+            ]
+          },
+          "memory": [
+            {
+              "date": "2026-12-07",
+              "near": "alameda-seaplane",
+              "from": "main-street-alameda",
+              "to": "sf-ferry-building",
+              "firstAt": 450,
+              "lastAt": 450,
+              "boatAt": null,
+              "picked": true,
+              "guessed": false,
+              "est": null,
+              "seeded": false
+            }
+          ],
+          "seed": null,
+          "settings": {
+            "locationOn": true,
+            "gettingThere": "walk",
+            "terminals": {}
+          },
+          "pace": "usual"
+        },
+        "expect": [
+          {
+            "at": "2026-12-07T07:40:00-08:00",
+            "from": "main-street-alameda",
+            "to": "sf-ferry-building",
+            "minutes": 10,
+            "mode": null
+          },
+          {
+            "at": "2026-12-07T09:40:00-08:00",
+            "from": "sf-ferry-building",
+            "to": "main-street-alameda",
+            "minutes": 10,
+            "mode": null
+          },
+          {
+            "at": "2026-12-07T20:00:00-08:00",
+            "from": "main-street-alameda",
+            "to": "sf-ferry-building",
+            "minutes": 10,
+            "mode": null
+          },
+          {
+            "at": "2026-12-08T12:00:00-08:00",
+            "from": "sf-ferry-building",
+            "to": "main-street-alameda",
+            "minutes": 10,
+            "mode": null
+          }
+        ]
+      },
+      {
+        "id": "decision-a-step-that-keeps-the-trip",
+        "note": "Mornings S → F, and no boats back on Monday: at noon on Monday the trip stays, so there is no leg for it. Tuesday has its way back, and Wednesday isn't known.",
+        "input": {
+          "catalog": "bay",
+          "boards": "backNoService",
+          "timeZone": "America/Los_Angeles",
+          "now": "2026-12-07T07:40:00-08:00",
+          "pick": null,
+          "memory": [
+            {
+              "date": "2026-12-01",
+              "near": null,
+              "from": "alameda-seaplane",
+              "to": "sf-ferry-building",
+              "firstAt": 450,
+              "lastAt": 450,
+              "boatAt": 465,
+              "picked": false,
+              "guessed": false,
+              "est": null,
+              "seeded": false
+            },
+            {
+              "date": "2026-12-02",
+              "near": null,
+              "from": "alameda-seaplane",
+              "to": "sf-ferry-building",
+              "firstAt": 450,
+              "lastAt": 450,
+              "boatAt": 465,
+              "picked": false,
+              "guessed": false,
+              "est": null,
+              "seeded": false
+            },
+            {
+              "date": "2026-12-03",
+              "near": null,
+              "from": "alameda-seaplane",
+              "to": "sf-ferry-building",
+              "firstAt": 450,
+              "lastAt": 450,
+              "boatAt": 465,
+              "picked": false,
+              "guessed": false,
+              "est": null,
+              "seeded": false
+            },
+            {
+              "date": "2026-12-04",
+              "near": null,
+              "from": "alameda-seaplane",
+              "to": "sf-ferry-building",
+              "firstAt": 450,
+              "lastAt": 450,
+              "boatAt": 465,
+              "picked": false,
+              "guessed": false,
+              "est": null,
+              "seeded": false
+            }
+          ],
+          "seed": null,
+          "settings": {
+            "locationOn": true,
+            "gettingThere": "walk",
+            "terminals": {}
+          },
+          "pace": "usual"
+        },
+        "expect": [
+          {
+            "at": "2026-12-07T07:40:00-08:00",
+            "from": "alameda-seaplane",
+            "to": "sf-ferry-building",
+            "minutes": 10,
+            "mode": null
+          },
+          {
+            "at": "2026-12-08T12:00:00-08:00",
+            "from": "sf-ferry-building",
+            "to": "alameda-seaplane",
+            "minutes": 10,
+            "mode": null
+          },
+          {
+            "at": "2026-12-08T20:10:00-08:00",
+            "from": "alameda-seaplane",
+            "to": "sf-ferry-building",
+            "minutes": 10,
+            "mode": null
+          },
+          {
+            "at": "2026-12-09T12:00:00-08:00",
+            "from": "sf-ferry-building",
+            "to": "alameda-seaplane",
+            "minutes": 10,
+            "mode": null
+          }
+        ]
+      },
+      {
+        "id": "decision-seed-alone",
+        "note": "Nothing remembered but the first pick (after `Forget my trips` too): it stays as it is at any hour.",
+        "input": {
+          "catalog": "bay",
+          "boards": "weekdays",
+          "timeZone": "America/Los_Angeles",
+          "now": "2026-12-07T07:40:00-08:00",
+          "pick": null,
+          "memory": [],
+          "seed": {
+            "from": "alameda-seaplane",
+            "to": "sf-ferry-building"
+          },
+          "settings": {
+            "locationOn": true,
+            "gettingThere": "walk",
+            "terminals": {}
+          },
+          "pace": "usual"
+        },
+        "expect": [
+          {
+            "at": "2026-12-07T07:40:00-08:00",
+            "from": "alameda-seaplane",
+            "to": "sf-ferry-building",
+            "minutes": 10,
+            "mode": null
+          }
+        ]
+      },
+      {
+        "id": "decision-nothing-known",
+        "note": "No trip at all: no leg.",
+        "input": {
+          "catalog": "bay",
+          "boards": "weekdays",
+          "timeZone": "America/Los_Angeles",
+          "now": "2026-12-07T07:40:00-08:00",
+          "pick": null,
+          "memory": [],
+          "seed": null,
+          "settings": {
+            "locationOn": true,
+            "gettingThere": "walk",
+            "terminals": {}
+          },
+          "pace": "usual"
+        },
+        "expect": []
+      }
+    ]
+  },
   "setup": {
     "description": "setupState({ useLocation, askedAt, granted, known }) → { ask, locationOn, find }. useLocation is the rider's wish (backed up with settings); askedAt is when the ask was shown on THIS device (the device file, never backed up), or null; granted is whether the OS grant for precise location holds right now (never stored); known is whether any trip is known on this device: a remembered one, a pick or the seed. ask = askedAt is null: once per install, so a restore or a reinstall asks again, once. locationOn = useLocation AND granted: the switch shows what's true, and a restored wish with no grant behaves as location off (chooseTrip rule 4 and the usual time) until the rider answers. find = the ask is answered, locationOn holds and no trip is known: finding the terminal isn't finished, so an app opened again takes it up (`Finding your terminal…`, then a trip from the terminal the first fix names) and never shows the region's default pair. The web board, which has no `Finding…` screen, doesn't read it.",
     "cases": [
