@@ -1244,8 +1244,8 @@ a simulator.
   that fix and the instant it was read in memory beside the hold
   (`nearFix`): dropped with the switch, a grant that is no longer precise,
   and Reset, never stored. Empty on the Mac (no location). `All terminals`
-  lists every terminal with a destination in the catalog's order, the ones
-  under `Near you` included. Names only. Woodstock has no picker (its
+  lists every terminal with a destination by name (`TerminalChoice.byName`),
+  the ones under `Near you` included. Names only. Woodstock has no picker (its
   switch), so no `Near you` either; its two docks would be every terminal
   listed (`bohol-circle-gate-woodstock`). Tests: `NearFixtureTests.nearYou`,
   `HereNearYouTests`, `RoutePickerTests.testNearYouListsTheClosestTerminalsFirst`.
@@ -1412,8 +1412,9 @@ a simulator.
   footnote's note is the engine's (`Engine.inLineWindow`).
 - **Trip memory.** A look is recorded when the main screen has shown one
   trip for 10 seconds, or at once when the rider opens the timetable or an
-  alert for it (`TripMemory.record`); an alert the rider sets is a look
-  that counts as a pick (memory only, never the stored pick); never for a
+  alert for it (`TripMemory.record`); an alert the rider sets, or an `On my
+  way` once it runs, is a look that counts as a pick (memory only, never the
+  stored pick); never for a
   transient pair or under setup. Settings → `Trips WhenBoat remembers`
   (`TripMemoryView`) prints every stored field in words (`TripMemoryText`,
   with a test that fails when a field has none), under day headings read
@@ -1504,7 +1505,7 @@ a simulator.
   note `Commutes are now trips` in the words Android and the web use
   (`TripSetup.Note`), after setup, for any migrated commute or the
   retired heads-up.
-- **Not built:** the `ON YOUR WAY` trip (Live Activity tracking), the break
+- **Not built:** the `ON YOUR WAY` trip (a running trip doesn't hold FROM and TO), the break
   line (no engine function or fixture yet), and `NEAR YOU` on Woodstock's
   switch. The `Your pace` footer reads the estimate when Settings opens and
   doesn't follow a fix that lands while it is open. `You're a long way from the ferry` shows only
@@ -1546,8 +1547,8 @@ picker on the watch.
      names, `San Francisco → Alameda Seaplane`, read `From … to …`. The
      watch has only the decision and the settings: the trip memory never
      leaves the phone, and this doesn't change that.
-  3. `Leaving from` (`WatchTrip.origins`): every terminal with a boat, in
-     the catalog's order, from the watch's own timetable. These rows only
+  3. `Leaving from` (`WatchTrip.origins`): every terminal with a boat, by
+     name as on the iPhone, from the watch's own timetable. These rows only
      open the next list and are never checked. A terminal opens `Going to`
      (`WatchTrip.destinations`): only the terminals it serves, the watch's
      own choice checked. One tap on a trip or a destination picks and closes.
@@ -1990,8 +1991,9 @@ started with On my way on an iPhone, whose claim the Live Activity shows
   `ExactTimes` in `WhenBoatKit` keeps the choice and the answers
   (`exact-times.json`, outside backups) and asks through the pins' router
   client. `ExactAsk` shows the question under the answer; `ExactSwitch` is the
-  switch under `Use my location`. Not on the Mac, which never reads location.
-  Tests: `HereExactTests`.
+  switch under `Use my location`. While the trip starts from a saved place or a
+  cleared start (`TripEnds.startsHere`) the question hides and nothing is asked.
+  Not on the Mac, which never reads location. Tests: `HereExactTests`.
 - **Before: opt-in, off by default.** Settings had one section, `From where you
   are`, after `Browsing other routes` (Woodstock: after `Your timing`),
   shared as `HereSettingsSection` (iOS only, so the Mac's Settings window
@@ -2032,17 +2034,18 @@ started with On my way on an iPhone, whose claim the Live Activity shows
   the only file that imports CoreLocation) behind WhenBoatKit's
   `LocationProvider`: one request per fix, never continuous updates for the
   main screen. It runs `startUpdatingLocation()` until a reading is enough
-  (30 m, or 100 m for a drive), or 8 s after the ask with the most accurate
+  (30 m), or 8 s after the ask with the most accurate
   reading so far (`FixReadings`), then stops. When Core Location brings only
   its cached reading for 3 s, as on a device that hasn't moved, the ask falls
   back to `requestLocation()`. Rougher readings before that go
   to `HereController.showEarly`
   ([the first reading](../domain/travel-time.md#the-first-reading);
   `HereEarlyReadingTests`). (A trip's continuous updates are the
-  adapter's `TripLocationSource`, WhenBoat only.) Walk asks
-  `kCLLocationAccuracyNearestTenMeters`, drive
-  `kCLLocationAccuracyHundredMeters`, and a `rough` fix gets one retry at
-  `kCLLocationAccuracyBest`; 15 s timeout. **Finding the terminal, an
+  adapter's `TripLocationSource`, WhenBoat only.) The main screen asks at the walk's
+  `kCLLocationAccuracyNearestTenMeters` whatever the way, since each fix also
+  finds the closest terminal; for a drive the adapter would ask
+  `kCLLocationAccuracyHundredMeters` and settle for 100 m. A `rough` fix gets
+  one retry at `kCLLocationAccuracyBest`; 15 s timeout. **Finding the terminal, an
   imprecise fix near close terminals gets that retry too**
   (`HereController.wantsPrecise`): with `findsTerminal`, a first fix that
   `nearestTerminal` (or a companion's `nearerEnd`) calls `close` and not
@@ -2078,19 +2081,17 @@ started with On my way on an iPhone, whose claim the Live Activity shows
   and measures the age on the real clock (`WBClock.system`, never
   `Date()`), stamped on the app's injected clock (under `-WBFixedNow` the
   pinned instant with the real age). A fix is taken only while the main
-  screen shows: when it appears with the switch on, a precise grant and no
-  usable band; on pull to refresh; when the screen turns to a new route
-  (from-terminal, mode or parking) with no usable band; and before the band
-  expires (`observedAt + maxAge − 45 s`: 75 s walk, 45 s drive and bike), only while
-  there is one. A usable band is one the route on screen gets from the fix:
+  screen shows, whatever the way
+  ([commute-model.md](../domain/commute-model.md#when-fixes-are-taken)): when it
+  appears with the switch on, a precise grant and no usable band; on pull to
+  refresh; when the screen turns to a new route (from-terminal, mode or parking)
+  with no usable band; and before the band, or a fix that gave none, stops
+  counting (`Pace.refixAt`: 45 s early, so 75 s walk, 45 s drive and bike). A usable band is one the route on screen gets from the fix:
   a fresh reading that is rough, stale, from the future or out of the
-  table's area is none, so the next show asks again. A commute window that
-  bikes, takes transit or says other has no estimate: nothing asks, a
-  pending fix is cancelled and no re-fix waits. Before the screen's first state the route is unknown and a
-  show asks nothing; the first recompute's route asks (a commute that
-  bikes never does). Hiding the screen cancels a pending fix. Never from
-  background refresh, reminders, reconcile, intents or widgets. Without a
-  table no fix is taken.
+  table's area is none, so the next show asks again. With `Custom time` a fix
+  finds the closest terminal and the gate alone, and only the gate is refreshed.
+  Hiding the screen cancels a pending fix. Never from
+  background refresh, reminders, reconcile, intents or widgets.
 - **The reminder sheet's cannot line.** For a sailing whose row says
   `can't walk there in time` (or bike, or drive), the sheet says the engine's
   `ReminderPlanner.sheetCannotLine` (`Can't walk to the 5:20 PM ferry in
@@ -2140,6 +2141,12 @@ started with On my way on an iPhone, whose claim the Live Activity shows
   started with On my way, `LiveTripController` (in the app, never `Shared/`)
   gives the engine that trip's bands, and the activity shows the engine's
   claim ([Live Activity](#live-activity-and-dynamic-island-ios)).
+- **A held time.** `HereController.tripHere` keys `PaceHold` by the rider's way,
+  so a time held near departure outlives its band and a fix that gives none.
+  `PaceHold.unbandedBasis` then takes the longest of the usual time, the hold,
+  the drive figure and the straight line (pace/cases.json `unbanded`), and the
+  footnote says `30 min walk from where you were at 4:48`. Tests:
+  `HeldTravelTests`.
 - **In memory only.** The fix, band, hold and controller print as
   `Fix(redacted)`, `Band(redacted)`, `Hold(redacted)`,
   `HereController(redacted)`; nothing location-derived is logged, stored,
@@ -2250,6 +2257,9 @@ and only the main screen reads `panelPick.ends` (`MainEnds`).
   Its card scrolls, in 62 % of the space above the keyboard at most.
 - **No connection:** `OnlineWatch` (`NWPathMonitor`) runs while a sheet is
   open. Offline, one line takes the pin row's place.
+- **`Custom time` beside a saved place** (`PlaceModeRow`) opens the minutes, 5 to
+  90, and changes nothing until one is picked, unless the place already has its
+  own (`TripEnds.tapped`).
 - **`On my way`** is hidden from a saved place, which has no position to follow,
   and `LiveTripController.onMyWay` refuses one from any button. A leave alert set
   from a place is stored with `ArmedReminder.fromPlace` and has no action.

@@ -96,7 +96,8 @@ its flows).
   wins; captions and the announcement are the engine's. Every usual time
   is read with `UserSettings.usualTime(…, catalog:)`, so renamed
   terminals keep their minutes. `Plan.trip` (`TripPlan`, in memory, never encoded) carries the
-  usual time, the pace and the estimate's hold; a plan without it follows
+  usual time, the pace and the estimate's hold (it outlives its band,
+  `PaceHold.unbandedBasis`); a plan without it follows
   the older rules, which the scenario fixtures still pin. The trip memory,
   the pick and whether setup was answered live in the device file
   (`TripFiles.device`: Application Support, excluded from backups, app
@@ -116,8 +117,8 @@ its flows).
   them for one release). `Commute`, `HeadsUpPlanner` and
   `ClockState.make(settings:store:now:routeOverride:only:)` stay for that
   release and for the older fixtures: new surfaces use `TripSurface`.
-- The picker sheet (`TripPickerSheet`) lists terminals by the catalog's
-  order with names only: never minutes, a distance or a way of getting
+- The picker sheet (`TripPickerSheet`) lists terminals by name, with names
+  only: never minutes, a distance or a way of getting
   there. Its `Near you` group is the engine's rows
   (`HereController.nearYou(listed:)` → `Travel.nearYou`: the located
   terminal or candidates, then terminals within 30 minutes by the quickest
@@ -125,8 +126,8 @@ its flows).
   or every terminal the picker lists; pinned by `near/cases.json`
   `nearYou`, detail in
   [commute-model.md](../docs/domain/commute-model.md#near-you-the-pickers-closest-terminals)),
-  never a list the view builds itself. `TerminalChoice` (WhenBoatKit, `TerminalChoiceTests`) is not used by
-  any screen.
+  never a list the view builds itself. `TerminalChoice` (WhenBoatKit, `TerminalChoiceTests`) orders
+  the picker, the first run's list, the watch's lists (`WatchTrip`) and Siri's.
 - `WBClock` is injected everywhere (app, watch, widget provider, App
   Intent); the stopwatch measures elapsed time with `ContinuousClock`.
   Surfaces wake at `ClockState.nextRefresh` / `Engine.nextTextChange`
@@ -367,9 +368,8 @@ its flows).
   WhenBoat trip the rider started with On my way). CoreLocation only
   in `WhenBoat/Services/CoreLocationProvider.swift` (`#if os(iOS)`), behind
   WhenBoatKit's `LocationProvider`; one-shot fixes only while the main
-  screen shows, and only for a route with an estimate (walk, bike or
-  drive from `Getting there`; never a saved commute window that bikes,
-  takes transit or says other, which keeps its typed minutes) and no usable band to it.
+  screen shows, at the walk's accuracy whatever the way, and only with no
+  usable band to FROM.
   `HereController` (WhenBoatKit) keeps the fix, bands and
   hold in memory only (with the commute model's `nearHold` and `PaceHold`,
   `HereController+Trip.swift`) and gives the main screen's state its
