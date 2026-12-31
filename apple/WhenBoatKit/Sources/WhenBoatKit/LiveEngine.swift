@@ -200,7 +200,7 @@ final class LiveEngine {
         if let second = lines[1] { parts.append(second.heard) }
         if let boarding { parts.append(boarding.spoken) }
         parts += tags.map(\.spoken)
-        return parts.joined(separator: ". ") + "."
+        return L10n.sentences(lang, parts)
     }
 
     // swiftlint:disable:next function_parameter_count
