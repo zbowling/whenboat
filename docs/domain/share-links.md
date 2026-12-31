@@ -248,9 +248,9 @@ their own trip ([Privacy](#what-a-link-carries)).
 ### Parsing: one engine function
 
 `parseShareLink(url: String, origins: [String], catalog) → ShareLink` is
-pure, lives in each engine (proposed: `web/src/lib/engine/links.ts`, `:core`
-`Links.kt`, WhenBoatKit `Links.swift`), and is pinned by fixtures. `catalog`
-is the surface's terminal catalog with its `retired` list. Each surface
+pure, lives in each engine (proposed: a file named for links in
+`web/src/lib/engine`, `:core` and WhenBoatKit), and is pinned by fixtures.
+`catalog` is the surface's terminal catalog with its `retired` list. Each surface
 passes the **raw string**: `location.href` on the web, `intent.dataString`
 on Android, `url.absoluteString` on Apple. Whether iOS normalizes a
 universal-link URL before handing it over is not checked; the fixtures cover
@@ -979,7 +979,7 @@ the clip's Info.plist has `WBAppGroup`** ([Info.plist](#infoplist-entitlements-a
   an "Embed App Clips" phase with `platformFilters = (ios)`, and the macOS
   build is unaffected (checked in a scratch build).
 - **What the scratch builds proved.** The scratch `WhenBoatClip` was a
-  one-file stub (`WhenBoatClipApp.swift` linking only WhenBoatKit): it
+  one-file stub (its app, linking only WhenBoatKit): it
   proved embedding, not the clip. `WoodstockClip` compiled Woodstock's
   sources with no gating ([Size](#size)).
 - **Bundle ids (proposed).** `$(WB_BUNDLE_PREFIX).app.Clip` and

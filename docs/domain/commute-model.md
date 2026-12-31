@@ -2782,8 +2782,8 @@ the n gate at 31 m → null; at the `p-across` gate → `p-across`; stale or
 moving → null.
 
 `nearerEnd` cases (accuracy 15 m, speed null, grant precise, `observedAt` =
-now unless stated; checked against the scratch implementation
-`commute-model/nearer2.mjs`, see [Sources](#sources)):
+now unless stated; checked against a scratch implementation, see
+[Sources](#sources)):
 
 | id | pair · fix | expect |
 |---|---|---|
