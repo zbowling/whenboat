@@ -194,7 +194,10 @@ class WoodstockAccessibilityAuditTest {
                 WoodstockSettingsScreen(
                     settings = ShuttleFixture.settings(),
                     snapshot = ShuttleFixture.withOperatorAttribution(),
+                    now = ShuttleFixture.TUE,
+                    clock = ClockFormat.H12,
                     demoOn = false,
+                    syncing = false,
                     actions = SettingsActions({}, {}, {}, {}, {}, {}),
                 )
             },

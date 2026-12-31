@@ -247,21 +247,7 @@ fun SettingsScreen(
 
             // 6. About: the timetable, attribution and links
             Section(stringResource(R.string.about))
-            Text(
-                timetableSummary(snapshot, LocalContext.current.resources, rememberEngineLanguage()),
-                Modifier.padding(vertical = 4.dp),
-                style = WB.type.note,
-                color = WB.colors.ink,
-            )
-            if (!snapshot.synthetic) {
-                SettingsRow(
-                    stringResource(R.string.update_now),
-                    actions.onSyncNow,
-                    supporting = syncStatus(snapshot, syncing, now, clock),
-                    trailing = null,
-                    enabled = !syncing,
-                )
-            }
+            TimetableAbout(snapshot, syncing, now, clock, actions.onSyncNow)
             Text(
                 attribution(snapshot, LocalContext.current.resources),
                 Modifier.padding(vertical = 8.dp),
@@ -298,6 +284,32 @@ fun SettingsScreen(
     }
     if (showLicenses) LicensesDialog(onDismiss = { showLicenses = false })
     if (confirmReset) ResetDialog(onReset = actions.onReset, onDismiss = { confirmReset = false })
+}
+
+/** About's timetable: its version and dates, and `Update now` with how the last try went (none for a demo timetable). */
+@Composable
+internal fun TimetableAbout(
+    snapshot: TimetableSnapshot,
+    syncing: Boolean,
+    now: Instant,
+    clock: ClockFormat,
+    onSyncNow: () -> Unit,
+) {
+    Text(
+        timetableSummary(snapshot, LocalContext.current.resources, rememberEngineLanguage()),
+        Modifier.padding(vertical = 4.dp),
+        style = WB.type.note,
+        color = WB.colors.ink,
+    )
+    if (!snapshot.synthetic) {
+        SettingsRow(
+            stringResource(R.string.update_now),
+            onSyncNow,
+            supporting = syncStatus(snapshot, syncing, now, clock),
+            trailing = null,
+            enabled = !syncing,
+        )
+    }
 }
 
 /** `Updating…`, `Updated Mon Dec 7, 4:52 PM`, or that the last try failed and the saved timetable is still used. */

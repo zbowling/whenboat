@@ -29,7 +29,9 @@ import dev.whenboat.core.engine.Fix
 import dev.whenboat.core.engine.chooseTrip
 import dev.whenboat.core.engine.parseInstant
 import dev.whenboat.core.engine.settlePick
+import dev.whenboat.core.model.Coverage
 import dev.whenboat.core.model.Operator
+import dev.whenboat.core.model.ScheduleOperator
 import kotlinx.serialization.json.jsonArray
 import java.time.Instant
 
@@ -50,11 +52,27 @@ object ShuttleFixture {
     fun snapshot(now: Instant = TUE): TimetableSnapshot =
         ShuttleDemoTimetable.build(TestFixtures.text("boards/cases.json"), DemoConfig(now))
 
-    /** The demo week with the operator the real manifest names (service/src/regions/sfbay.ts's attribution wording). */
+    /**
+     * The demo week as the real manifest describes itself, for Settings: published data, the shuttle's operator first
+     * (service/src/regions/sfbay.ts's attribution wording) and another whose dates run out sooner, updated at 4:52 PM.
+     */
     fun withOperatorAttribution(now: Instant = TUE): TimetableSnapshot {
         val snap = snapshot(now)
-        val operator = Operator("sfbayferry", "San Francisco Bay Ferry", "https://sanfranciscobayferry.com", FALLBACK_ATTRIBUTION)
-        return snap.copy(manifest = snap.manifest!!.copy(operators = listOf(operator)))
+        val manifest = snap.manifest!!
+        val bay = Operator("sfbayferry", "San Francisco Bay Ferry", "https://sanfranciscobayferry.com", FALLBACK_ATTRIBUTION)
+        val other =
+            Operator("goldengateferry", "Golden Gate Ferry", "https://www.goldengate.org/ferry/", "Timetable data from Golden Gate Ferry.")
+        val ranges =
+            listOf(
+                ScheduleOperator(bay.id, bay.name, Coverage("2026-12-01", "2027-03-01"), realtime = true),
+                ScheduleOperator(other.id, other.name, Coverage("2026-12-13", "2027-01-11"), realtime = false),
+            )
+        val schedule =
+            manifest.schedule.copy(version = "sfbay-0c9bb157", synthetic = false, coverage = ranges.first().coverage, operators = ranges)
+        return snap.copy(
+            manifest = manifest.copy(schedule = schedule, operators = listOf(bay, other)),
+            lastSyncAt = now.minusSeconds(720),
+        )
     }
 
     fun settings(

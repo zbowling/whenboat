@@ -284,16 +284,19 @@ class WoodstockScreenshotTest {
         WoodstockSettingsScreen(
             settings = ShuttleFixture.settings(),
             snapshot = ShuttleFixture.withOperatorAttribution(),
+            now = ShuttleFixture.TUE,
+            clock = ClockFormat.H12,
             demoOn = false,
+            syncing = false,
             actions = SettingsActions({}, {}, {}, {}, {}, {}),
         )
     }
 
-    @Config(qualifiers = "w393dp-h1900dp-xxhdpi")
+    @Config(qualifiers = "w393dp-h2560dp-xxhdpi")
     @Test
     fun settings() = settings("settings", dark = false)
 
-    @Config(qualifiers = "w393dp-h1900dp-xxhdpi")
+    @Config(qualifiers = "w393dp-h2560dp-xxhdpi")
     @Test
     fun settingsDark() = settings("settings_dark", dark = true)
 
