@@ -35,6 +35,8 @@ import { reviewAskFixtures } from "./review-ask.mjs";
 import { gateFixtures } from "./gates.mjs";
 // A sailing picked from the rows (docs/domain/leave-time.md "A picked sailing").
 import { pickedFixtures } from "./picked.mjs";
+// The rows under the answer and the timetable's days (docs/design/components.md "Rows").
+import { rowsFixtures } from "./rows.mjs";
 // The boat that gets a rider there by a time (docs/domain/arrive-by.md).
 import { arriveFixtures } from "./arrive.mjs";
 import { busyFixtures } from "./busy.mjs";
@@ -10235,6 +10237,9 @@ emit("trip-check/cases.json", tripCheckFixtures());
 const picked = pickedFixtures({ at, MON, TUE, id });
 for (const c of picked.cases) if (!scenarios.some((s) => s.id === c.scenario)) throw new Error(`picked names unknown scenario ${c.scenario}`);
 emit("picked/cases.json", picked);
+const rows = rowsFixtures({ at, MON, TUE, id, board, sailing, SF, SEA });
+for (const c of rows.cases) if (!scenarios.some((s) => s.id === c.scenario)) throw new Error(`rows names unknown scenario ${c.scenario}`);
+emit("rows/cases.json", rows);
 const arrive = arriveFixtures({ at, MON, TUE, id });
 for (const c of [...arrive.cases, ...arrive.origin.cases]) if (!scenarios.some((s) => s.id === c.scenario)) throw new Error(`arrive names unknown scenario ${c.scenario}`);
 emit("arrive/cases.json", arrive);
@@ -10253,4 +10258,4 @@ const strings = buildStrings({ root: join(here, "..", ".."), check: CHECK });
 drift += strings.stale;
 
 if (CHECK && drift) { console.error(`${drift} fixture file(s) differ from build.mjs. Run: node service/fixtures/build.mjs`); process.exit(1); }
-console.log(CHECK ? "fixtures up to date" : `wrote ${scenarios.length} scenarios + direction/reminders/estimates/boards/advisories/labels/glance/stay-aboard/travel/connections/track/operators/near/pace/trip/migration/live/siri/directions/flag/picked/review/age/suspensions/gates/push/content`);
+console.log(CHECK ? "fixtures up to date" : `wrote ${scenarios.length} scenarios + direction/reminders/estimates/boards/advisories/labels/glance/stay-aboard/travel/connections/track/operators/near/pace/trip/migration/live/siri/directions/flag/picked/rows/review/age/suspensions/gates/push/content`);

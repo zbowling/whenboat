@@ -23,7 +23,8 @@ flowchart TD
 ```
 
 Full rules: [leave-time.md](../domain/leave-time.md). Fixtures:
-`service/fixtures/scenarios/`, `picked/`, `gates/`, `labels/`.
+`service/fixtures/scenarios/`, `picked/`, `rows/`, `suspensions/`, `gates/`,
+`labels/`.
 
 ## Steps
 
@@ -110,8 +111,10 @@ when the rider goes back to the next ferry or taps another boat.
 
 ### Decide the state
 
-Checked in order: at the terminal, leave or leave now (or, with no time to
-the terminal, the boat's own countdown), no service today, no more today, expired, unverified. Expired or missing data
+Checked in order: suspended by the operator's alert
+([suspensions.md](suspensions.md#stop-the-countdown)), at the terminal, leave or
+leave now (or, with no time to the terminal, the boat's own countdown), no
+service today, no more today, expired, unverified. Expired or missing data
 never reads as "no boats".
 [Rules](../domain/leave-time.md#choosing-the-answer).
 
@@ -177,7 +180,8 @@ rows say it too. Lines about any other boat don't.
 
 Each sailing still in port gets a row. Its status says why it can't be
 boarded, whether it can still be reached from here, or its leave-by, with
-the arrival beside it.
+the arrival beside it. The main screen lists the first three, whatever their
+status, and highlights the boat the panel says when to leave for.
 [Rules](../domain/leave-time.md#spoken-answer-footnote-and-rows-engine-strings).
 
 <!-- code -->
