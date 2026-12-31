@@ -41,8 +41,6 @@ import type { KeptAnswer } from "./exact";
 import { HereState, type HereRoute } from "./here";
 import { type Access, FIX_OPTIONS, type FixResult, type LocationProvider } from "./location";
 
-/** A new fix is asked for this long before the band expires: with the 15 s timeout it lands in time. */
-export const REFIX_BEFORE_EXPIRY_MS = 45_000;
 /**
  * The re-fix never comes sooner than the fix timeout after the last fix
  * arrived (Apple floors it the same way): a browser that dates its fixes in

@@ -13,13 +13,7 @@ import { parseInstant } from "../src/lib/engine/time";
 import type { Here, TravelTable } from "../src/lib/engine/travel";
 import type { DepartureBoard, Plan } from "../src/lib/engine/types";
 import { HereState, type HereRoute } from "../src/lib/client/here";
-import {
-  CONFIRM_FIX_MS,
-  HereSession,
-  REFIX_BEFORE_EXPIRY_MS,
-  REFIX_MIN_DELAY_MS,
-  type TripHere,
-} from "../src/lib/client/here-session";
+import { CONFIRM_FIX_MS, HereSession, REFIX_MIN_DELAY_MS, type TripHere } from "../src/lib/client/here-session";
 import { PACE, type Usual } from "../src/lib/engine/pace";
 import { type Access, FIX_OPTIONS, type FixResult, toE6, toFix } from "../src/lib/client/location";
 import { defaultPrefs, loadPrefs, migratePrefs, PREFS_SCHEMA, resetPrefs, savePrefs } from "../src/lib/client/prefs";
@@ -436,7 +430,6 @@ describe("the location session: when a fix is taken", () => {
     expect(h.provider.calls).toBe(2);
     h.provider.answer(fixAt(WALK_FIX));
     await flush();
-    expect(REFIX_BEFORE_EXPIRY_MS).toBe(45_000);
     // The band agrees now: no third confirming fix, and the re-fix is 75 s after it.
     await vi.advanceTimersByTimeAsync(74_999);
     expect(h.provider.calls).toBe(2);
