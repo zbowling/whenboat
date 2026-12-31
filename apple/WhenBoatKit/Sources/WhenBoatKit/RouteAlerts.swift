@@ -57,14 +57,15 @@ public enum RouteAlerts {
         Set(trips.filter { trip in picked.contains { trip.serves($0) } }.map(\.routeId)).sorted(by: Advisories.codeUnitOrder)
     }
 
-    /// What turning alerts on starts with: the remembered trips' pairs, latest first.
+    /// What turning alerts on starts with: the remembered trips' pairs, latest first; with none, the pair on screen.
     /// Flow: docs/flows/route-alerts.md#pick-routes
-    public static func suggested(_ trips: some Sequence<RouteTrip>, memory: [TripEntry]) -> [RoutePair] {
+    public static func suggested(_ trips: some Sequence<RouteTrip>, memory: [TripEntry], shown: RoutePair? = nil) -> [RoutePair] {
         let served = Set(choices(trips))
         var seen: Set<RoutePair> = []
-        return memory.sorted { ($0.date, $0.lastAt) > ($1.date, $1.lastAt) }
+        let remembered = memory.sorted { ($0.date, $0.lastAt) > ($1.date, $1.lastAt) }
             .map { RoutePair($0.from, $0.to) }
             .filter { served.contains($0) && seen.insert($0).inserted }
+        return remembered.isEmpty ? [shown].compactMap { $0 }.filter(served.contains) : remembered
     }
 
     /// What tapping the bell beside a route does, or choosing `pairs` anywhere else: alerts on, for those

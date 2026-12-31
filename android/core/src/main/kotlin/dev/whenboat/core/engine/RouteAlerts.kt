@@ -46,12 +46,13 @@ fun routeAlertRoutes(
 ): List<String> = picked.flatMap { pairRouteIds(days, it.a, it.b) + pairRouteIds(days, it.b, it.a) }.distinct().sorted()
 
 /**
- * What turning alerts on starts with: the remembered trips' pairs, latest first.
+ * What turning alerts on starts with: the remembered trips' pairs, latest first; with none, the pair on screen ([shown]).
  * Flow: docs/flows/route-alerts.md#pick-routes
  */
 fun suggestedRouteAlerts(
     days: Iterable<DayFile>,
     memory: List<TripEntry>,
+    shown: RoutePair? = null,
 ): List<RoutePair> {
     val served = routeAlertChoices(days).toSet()
     return memory
@@ -59,6 +60,7 @@ fun suggestedRouteAlerts(
         .map { RoutePair.of(it.from, it.to) }
         .distinct()
         .filter { it in served }
+        .ifEmpty { listOfNotNull(shown).filter { it in served } }
 }
 
 /**
