@@ -804,7 +804,7 @@ private class Live(
         lines[1]?.let { parts += spoken(it) }
         boarding?.let { parts += it.spoken }
         tags.forEach { parts += it.spoken }
-        return parts.joinToString(". ") + "."
+        return sentences(lang, parts)
     }
 
     @Suppress("LongParameterList") // Every field a surface draws.
