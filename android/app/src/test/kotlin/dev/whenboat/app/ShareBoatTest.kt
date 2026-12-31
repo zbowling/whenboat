@@ -21,7 +21,6 @@ import androidx.core.graphics.createBitmap
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.captureRoboImage
-import dev.whenboat.app.data.EventService
 import dev.whenboat.app.data.LiveTerminal
 import dev.whenboat.app.data.Vessel
 import dev.whenboat.app.data.VesselTrip
@@ -36,7 +35,6 @@ import dev.whenboat.app.ui.theme.WhenBoatTheme
 import dev.whenboat.core.engine.BoatLink
 import dev.whenboat.core.engine.ClockFormat
 import dev.whenboat.core.engine.ShareCard
-import dev.whenboat.core.engine.SharedBoat
 import dev.whenboat.core.engine.boatLabel
 import dev.whenboat.core.engine.parseInstant
 import kotlinx.coroutines.runBlocking
@@ -69,19 +67,10 @@ class ShareBoatTest {
         Vessel(id = "a", name = "MV Argo", lat = 37.8, lon = -122.3, state = "underway", trip = trip, observedAt = at)
     private val names: (String?) -> String? = { if (it == "oakland") "Oakland" else null }
 
+    /** The rest of what can be shared: service/fixtures/live-map/rows.json ([LiveRowsTest]). */
     @Test
-    fun anArrivalIsOfferedOnlyOnTheWayToAStopStillAhead() {
-        assertEquals(SharedBoat.Arrival("oakland", "Oakland", trip.nextStopScheduled!!), shareable(argo, names, now).arrival)
-        assertNull(shareable(argo, names, now + 3_600_000).arrival)
-        assertNull(shareable(argo.copy(trip = null), names, now).arrival)
+    fun noArrivalIsOfferedAtAStopWithNoName() {
         assertNull(shareable(argo.copy(trip = trip.copy(nextStop = "elsewhere")), names, now).arrival)
-        val docked = shareable(argo.copy(state = "docked", at = "oakland"), names, now)
-        assertNull(docked.arrival)
-        assertEquals("Oakland", docked.dock)
-        // An event dock isn't one of the terminals.
-        val pier = argo.copy(state = "docked", trip = null, event = EventService("pier-48", "Pier 48", docked = true))
-        assertEquals("Pier 48", shareable(pier, names, now).dock)
-        assertNull(shareable(pier.copy(state = "underway", event = pier.event!!.copy(docked = false)), names, now).dock)
     }
 
     /** The sheet can stay open past the arrival it offers. */
@@ -117,11 +106,13 @@ class ShareBoatTest {
             assertEquals(8, File(app.cacheDir, "shared").listFiles()!!.size)
         }
 
+    private var doc =
+        VesselsDoc("live", at, vessels = listOf(argo), terminals = listOf(LiveTerminal("oakland", "Oakland", 37.795, -122.28)))
+
     private fun live(
         link: BoatLink? = null,
         sought: SoughtBoat? = null,
     ) {
-        val doc = VesselsDoc("live", at, vessels = listOf(argo), terminals = listOf(LiveTerminal("oakland", "Oakland", 37.795, -122.28)))
         compose.setContent {
             WhenBoatTheme {
                 LiveBoatsScreen(
@@ -175,6 +166,21 @@ class ShareBoatTest {
         val uri = assertNotNull(sent.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java))
         val picture = app.contentResolver.openInputStream(uri).use { BitmapFactory.decodeStream(it) }
         assertEquals(BoatPicture.WIDTH to BoatPicture.HEIGHT, picture.width to picture.height)
+    }
+
+    /** The next report has the boat docked, under another heading, and then no boat at all. */
+    @Test
+    fun theSheetStaysOpenThroughANewReport() {
+        live()
+        compose.onNodeWithText("MV Argo").performClick()
+        compose.onNodeWithContentDescription("Share").performScrollTo().performClick()
+        compose.onNodeWithText("I’m due in Oakland at 4:45 PM on the MV Argo. See where it is now:").performTextReplacement("On my way!")
+        for (boats in listOf(listOf(argo.copy(trip = null, state = "docked", at = "oakland")), emptyList())) {
+            doc = doc.copy(vessels = boats)
+            compose.mainClock.advanceTimeBy(16_000)
+            compose.waitForIdle()
+            compose.onNodeWithText("On my way!").assertExists()
+        }
     }
 
     /** The rider's own caption stays when what's shared changes, and is copied with the link. */
@@ -246,7 +252,7 @@ class ShareBoatTest {
     /** The link's own spelling finds the report's, and the trip is said to be over once it is. */
     @Test
     fun aSharedLinkPicksItsBoatAndSaysWhatBecameOfTheTrip() {
-        live(BoatLink("argo", "oakland", "2026-12-20T1600"), SoughtBoat(boatLabel("Argo", null, null), slug = "argo"))
+        live(BoatLink("argo", "oakland", "2026-12-20T1600"), SoughtBoat(boatLabel("Argo", null, null), now, slug = "argo"))
         compose.onNodeWithText("Was due in Oakland at 4:00 PM").assertExists()
         compose.onNodeWithContentDescription("Unselect boat").assertExists()
     }

@@ -209,6 +209,19 @@ class BayFollowTest {
     }
 
     @Test
+    fun aBoatThatComesBackIsPickedAgainWithTheMapWhereItIs() {
+        val s = picked()
+        s.update(emptyList(), listOf(vela), 3.0)
+        val held = s.camera
+        s.update(emptyList(), listOf(boat("Argo"), vela), 4.0)
+        s.pick("Argo")
+        s.tick(9.0)
+        assertEquals("Argo", s.picked)
+        assertFalse(s.following)
+        assertEquals(held, s.camera)
+    }
+
+    @Test
     fun theNextVisitOpensNearTheRiderUnlessTheViewIsKeptOnTheBoat() {
         val docks = listOf(LiveTerminal("oakland", "Oakland", 37.795, -122.28))
         val rider = BayPoint.at(37.8044, -122.2712)

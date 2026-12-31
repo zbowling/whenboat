@@ -36,8 +36,12 @@ class SoughtBoatTest {
 
     private val screen by lazy { StateRestorationTester(compose) }
     private val at = "2026-12-20T16:29:00-08:00"
-    private var sought by mutableStateOf<SoughtBoat?>(SoughtBoat(boatLabel("Argo", 400, 50)))
+    private var sought by mutableStateOf<SoughtBoat?>(argo())
+    private var time = 0L
     private var doc = report("Pisces")
+
+    /** The answer's likely boat, asked for now. */
+    private fun argo() = SoughtBoat(boatLabel("Argo", 400, 50), since = time)
 
     private fun report(vararg names: String) =
         VesselsDoc(
@@ -58,7 +62,7 @@ class SoughtBoatTest {
                     { null },
                     "America/Los_Angeles",
                     ClockFormat.H12,
-                    { 0L },
+                    { time },
                     null,
                     {},
                     sought = sought,
@@ -99,6 +103,52 @@ class SoughtBoatTest {
         compose.onNodeWithText("Argo").assertIsDisplayed()
         compose.onNodeWithText(silent).assertDoesNotExist()
         compose.onNodeWithContentDescription("Unselect boat").assertDoesNotExist()
+    }
+
+    /** The next report, 16 seconds on. */
+    private fun next(vararg names: String) {
+        doc = report(*names)
+        time += 16_000
+        compose.mainClock.advanceTimeBy(16_000)
+        compose.waitForIdle()
+    }
+
+    /** Asked for while Live boats is up, as a shared link does: a report from before then doesn't say. */
+    @Test
+    fun theNextReportDecidesWhereTheListIsAlreadyUp() {
+        sought = null
+        open("Pisces")
+        time += 1_000
+        sought = argo()
+        compose.waitForIdle()
+        compose.onNodeWithText(silent).assertDoesNotExist()
+        next("Pisces", "Argo")
+        compose.onNode(hasText("Argo") and hasClickAction()).assertIsSelected()
+        assertNull(sought)
+    }
+
+    @Test
+    fun aBoatOnlyInTheReportBeforeIsMissing() {
+        sought = null
+        open("Pisces", "Argo")
+        time += 1_000
+        sought = argo()
+        compose.waitForIdle()
+        compose.onNodeWithContentDescription("Unselect boat").assertDoesNotExist()
+        next("Pisces")
+        compose.onNodeWithText(silent).assertIsDisplayed()
+        compose.onNodeWithContentDescription("Unselect boat").assertDoesNotExist()
+    }
+
+    /** An equal report is a newer one too. */
+    @Test
+    fun theSameReportAgainDecides() {
+        sought = null
+        open("Pisces")
+        time += 1_000
+        sought = argo()
+        next("Pisces")
+        compose.onNodeWithText(silent).assertIsDisplayed()
     }
 
     /** Turning the phone doesn't start the search over. */

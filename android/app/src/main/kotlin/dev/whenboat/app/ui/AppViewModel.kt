@@ -109,6 +109,8 @@ const val TAB_SETTINGS = 2
 /** The boat the answer's likely boat leads to in Live boats. [missed]: the first live report didn't have it. */
 data class SoughtBoat(
     val boat: BoatLabel,
+    /** When the rider asked for it, in epoch milliseconds: a report from before then doesn't say. */
+    val since: Long,
     val missed: Boolean = false,
     /** The boat's name as a shared link has it: any report whose name reads the same is it. */
     val slug: String? = null,
@@ -125,7 +127,7 @@ data class SoughtBoat(
  */
 fun AppViewModel.findBoat(boat: BoatLabel) {
     selectTab(TAB_LIVE)
-    soughtBoat.value = SoughtBoat(boat)
+    soughtBoat.value = SoughtBoat(boat, profile.value.now().toEpochMilli())
 }
 
 /** Live boats with nothing over it, on the boat of a shared link. */
@@ -136,7 +138,8 @@ private fun AppViewModel.openShared(link: BoatLink) {
     sheets.close()
     val name = link.boat.split('-').joinToString(" ") { word -> word.replaceFirstChar { it.uppercase() } }
     selectTab(TAB_LIVE)
-    soughtBoat.value = SoughtBoat(boatLabel(name, null, null, currentEngineLanguage(getApplication())), slug = link.boat)
+    val label = boatLabel(name, null, null, currentEngineLanguage(getApplication()))
+    soughtBoat.value = SoughtBoat(label, profile.value.now().toEpochMilli(), slug = link.boat)
     sharedLink.value = link
 }
 

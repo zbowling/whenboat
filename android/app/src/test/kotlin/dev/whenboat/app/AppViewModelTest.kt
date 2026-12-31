@@ -108,7 +108,13 @@ class AppViewModelTest {
         assertEquals(listOf<Screen>(Screen.Main), vm.nav.stack.value)
         assertEquals(TAB_LIVE, vm.mainTab.value)
         assertEquals("argo", vm.soughtBoat.value?.slug)
+        assertEquals("argo", vm.sharedLink.value?.boat)
         assertEquals(listOf<Any?>(false, null), listOf(vm.advisoryList.value, vm.routePicker.value))
+        // What the link says stays until the rider leaves the tab.
+        vm.selectTab(TAB_LIVE)
+        assertEquals("argo", vm.sharedLink.value?.boat)
+        vm.selectTab(TAB_NEXT)
+        assertEquals(listOf<Any?>(null, null), listOf(vm.sharedLink.value, vm.soughtBoat.value))
     }
 
     /** The likely boats, the parking copy and the counts reach the full timetable as they do the main screen. */
