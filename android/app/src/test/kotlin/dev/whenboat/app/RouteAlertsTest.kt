@@ -13,6 +13,7 @@ import dev.whenboat.app.push.RouteAlertMessage
 import dev.whenboat.app.push.RouteAlertState
 import dev.whenboat.app.push.RouteAlertStore
 import dev.whenboat.app.push.RouteAlerts
+import dev.whenboat.app.push.clearRouteAlerts
 import dev.whenboat.app.push.postRouteAlert
 import dev.whenboat.app.reminders.Channels
 import dev.whenboat.app.ui.DeepLink
@@ -101,6 +102,7 @@ class RouteAlertsTest {
     private val shown = mutableListOf<Pair<RouteAlertMessage, RoutePair>>()
     private var allowed = true
     private var asked = 0
+    private var cleared = 0
 
     private val file by lazy { File(folder.root, "no-backup/route-alerts.json") }
 
@@ -114,6 +116,7 @@ class RouteAlertsTest {
             timetable = { snapshot },
             syncSoon = { asked++ },
             post = { m, p -> allowed.also { if (it) shown += m to p } },
+            clearShown = { cleared++ },
         )
 
     private fun remembered(p: RoutePair) = listOf(TripEntry("2026-12-04", null, p.a, p.b, 480, 480, null, true, false, null, false))
@@ -228,6 +231,28 @@ class RouteAlertsTest {
             assertTrue(a.sync())
             assertEquals("leave", topics.calls.last())
             assertFalse(file.exists())
+        }
+
+    /** The switch, an age with no route alerts and Reset take down the ones showing. Another change to the picks doesn't. */
+    @Test
+    fun whatTurnsThemOffClearsTheOnesShowing() =
+        runBlocking<Unit> {
+            val a = alerts()
+            a.turnOn(remembered(pair))
+            assertTrue(a.received(push()))
+            a.remove(pair)
+            a.add(pair)
+            a.ageKnown(AgeGroup.Teen)
+            assertEquals(0, cleared)
+            a.turnOff()
+            assertEquals(1, cleared)
+            a.turnOn(emptyList())
+            assertEquals(1, cleared)
+            a.ageKnown(AgeGroup.Child)
+            assertEquals(2, cleared)
+            a.turnOn(emptyList())
+            a.reset()
+            assertEquals(3, cleared)
         }
 
     @Test
@@ -365,5 +390,11 @@ class RouteAlertsTest {
         val second = nm.activeNotifications.single { it.tag == "t1" }.notification
         assertEquals("It runs", second.extras.getString(Notification.EXTRA_TEXT))
         assertEquals(NotificationManager.IMPORTANCE_LOW, nm.getNotificationChannel(second.channelId).importance)
+        // Turned off: every route alert goes, and nothing else.
+        assertTrue(postRouteAlert(context, loud.copy(tag = "t2"), pair))
+        nm.notify("t1", 1, second)
+        clearRouteAlerts(context)
+        assertEquals(listOf("t1" to 1), nm.activeNotifications.map { it.tag to it.id })
+        nm.cancelAll()
     }
 }

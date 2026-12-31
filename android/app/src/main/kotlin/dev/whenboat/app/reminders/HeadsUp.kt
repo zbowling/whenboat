@@ -224,7 +224,7 @@ object HeadsUp {
         now: Instant,
     ) {
         if (!AndroidNotificationGate(context).notificationsAllowed()) return
-        Channels.ensure(context)
+        Channels.ensureHeadsUp(context)
         val open =
             PendingIntent.getActivity(
                 context,

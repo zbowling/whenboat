@@ -1,5 +1,6 @@
 package dev.whenboat.app.push
 
+import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
@@ -18,6 +19,12 @@ import dev.whenboat.core.engine.routeAlertTitle
 
 /** Every route alert shares this id; its tag tells them apart. */
 private const val ROUTE_ALERT_ID = 0x0A1E
+
+/** Takes down every route alert still showing. */
+fun clearRouteAlerts(context: Context) {
+    val nm = context.getSystemService(NotificationManager::class.java)
+    nm.activeNotifications.filter { it.id == ROUTE_ALERT_ID }.forEach { nm.cancel(it.tag, it.id) }
+}
 
 /** Posts [m], replacing an earlier version of the same alert. False when notifications aren't allowed. */
 fun postRouteAlert(

@@ -59,6 +59,7 @@ import dev.whenboat.app.push.PushTopics
 import dev.whenboat.app.push.RouteAlertStore
 import dev.whenboat.app.push.RouteAlertWorker
 import dev.whenboat.app.push.RouteAlerts
+import dev.whenboat.app.push.clearRouteAlerts
 import dev.whenboat.app.push.postRouteAlert
 import dev.whenboat.app.push.pushTopics
 import dev.whenboat.app.reminders.AndroidAlarmScheduler
@@ -420,6 +421,7 @@ class AppGraph(
             },
             syncSoon = { RouteAlertWorker.soon(app) },
             post = { message, pair -> postRouteAlert(app, message, pair) },
+            clearShown = { clearRouteAlerts(app) },
             fixed = variantRoutes?.firstOrNull()?.let { RoutePair.of(it.from, it.to) },
         )
     }
@@ -1056,6 +1058,7 @@ open class WhenBoatApplication :
         // The app pack's words are in place before anything is said.
         graph
         Channels.ensure(this)
+        Channels.removeRetired(this)
         Channels.relabel(this)
         // Off the main thread: read the cache, answer from the bundled timetable
         // before the first sync (no network needed), and re-arm stored alarms.

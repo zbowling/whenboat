@@ -1,5 +1,6 @@
-// Notification channels. Created once, never deleted or recreated, so the
-// rider's own changes to sound, vibration or importance always stick.
+// Notification channels. Created once and never recreated, so the rider's own
+// changes to sound, vibration or importance always stick. Only the channel of a
+// retired feature is deleted.
 package dev.whenboat.app.reminders
 
 import android.app.NotificationChannel
@@ -17,6 +18,8 @@ import dev.whenboat.core.engine.ReminderSound
 object Channels {
     const val LEAVE_HORN = "leave_alerts"
     const val LEAVE_QUIET = "leave_alerts_quiet"
+
+    /** The retired commute heads-up's: made only by its own post, and deleted at every start. */
     const val HEADS_UP = "heads_up"
 
     /** The ongoing countdown (Android 16 Live Update where allowed): a leave alert's, or `Show on Lock Screen`'s. */
@@ -75,8 +78,8 @@ object Channels {
             )
         }
         ensureCountdown(context, nm)
-        // The commute heads-up and On my way are WhenBoat surfaces: Woodstock never
-        // creates their channels, so its notification settings list only its own.
+        // On my way is WhenBoat's: Woodstock never creates its channels, so its
+        // notification settings list only its own.
         if (!Variant.current.commuteSurfaces) return
         if (nm.getNotificationChannel(ON_MY_WAY) == null) {
             // HIGH so the one "can't" alert of a trip is heard; every other post is silent and alerts once.
@@ -89,15 +92,23 @@ object Channels {
             )
         }
         ensureAfterTrip(context, nm)
-        if (nm.getNotificationChannel(HEADS_UP) == null) {
-            nm.createNotificationChannel(
-                NotificationChannel(HEADS_UP, context.getString(R.string.channel_heads_up), NotificationManager.IMPORTANCE_LOW).apply {
-                    description = context.getString(R.string.channel_heads_up_desc)
-                    setSound(null, null)
-                    enableVibration(false)
-                },
-            )
-        }
+    }
+
+    fun ensureHeadsUp(context: Context) {
+        val nm = context.getSystemService(NotificationManager::class.java)
+        if (nm.getNotificationChannel(HEADS_UP) != null) return
+        nm.createNotificationChannel(
+            NotificationChannel(HEADS_UP, context.getString(R.string.channel_heads_up), NotificationManager.IMPORTANCE_LOW).apply {
+                description = context.getString(R.string.channel_heads_up_desc)
+                setSound(null, null)
+                enableVibration(false)
+            },
+        )
+    }
+
+    /** The channel nothing posts to any more leaves the phone's settings; the others keep the rider's changes. */
+    fun removeRetired(context: Context) {
+        context.getSystemService(NotificationManager::class.java).deleteNotificationChannel(HEADS_UP)
     }
 
     private fun ensureAfterTrip(
@@ -153,7 +164,6 @@ object Channels {
             COUNTDOWN to (R.string.channel_countdown to R.string.channel_countdown_desc),
             ON_MY_WAY to (R.string.channel_on_my_way to R.string.channel_on_my_way_desc),
             AFTER_TRIP to (R.string.channel_after_trip to R.string.channel_after_trip_desc),
-            HEADS_UP to (R.string.channel_heads_up to R.string.channel_heads_up_desc),
             ROUTE_ALERTS to (R.string.channel_route_alerts to R.string.channel_route_alerts_desc),
             ROUTE_ALERTS_QUIET to (R.string.channel_route_alerts_quiet to R.string.channel_route_alerts_quiet_desc),
         ).forEach { (id, words) ->
