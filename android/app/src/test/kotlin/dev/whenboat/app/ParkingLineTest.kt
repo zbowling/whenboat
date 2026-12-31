@@ -21,6 +21,7 @@ import dev.whenboat.app.data.LikelyBoat
 import dev.whenboat.app.data.ParkingStore
 import dev.whenboat.app.data.SavedParking
 import dev.whenboat.app.data.WhenBoatApi
+import dev.whenboat.app.data.WireJson
 import dev.whenboat.app.data.demoBusy
 import dev.whenboat.app.data.likelyBoatKey
 import dev.whenboat.app.data.parkingDocument
@@ -35,6 +36,8 @@ import dev.whenboat.app.ui.RowState
 import dev.whenboat.app.ui.TimetableScreen
 import dev.whenboat.app.ui.TimetableSection
 import dev.whenboat.app.ui.UiInputs
+import dev.whenboat.app.ui.drivesTo
+import dev.whenboat.app.ui.leavingFrom
 import dev.whenboat.app.ui.mainUiState
 import dev.whenboat.app.ui.theme.WhenBoatTheme
 import dev.whenboat.app.ui.timetableUiState
@@ -53,6 +56,12 @@ import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.boolean
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -240,6 +249,32 @@ class ParkingStoreTest {
     }
 }
 
+/** Who counts as driving to the terminal, against parking/cases.json `drives`. */
+class ParkingDrivesFixtureTest {
+    private fun JsonObject.text(key: String) = this[key]?.jsonPrimitive?.contentOrNull
+
+    private fun JsonObject.flag(key: String) = this[key]!!.jsonPrimitive.boolean
+
+    @Test
+    fun onlyARiderWhoDrivesHasParking() {
+        val drives = WireJson.parseToJsonElement(TestFixtures.text("parking/cases.json")).jsonObject["drives"]!!.jsonObject
+        for (c in drives["cases"]!!.jsonArray.map { it.jsonObject }) {
+            val own =
+                (c["terminal"] as? JsonObject)?.let {
+                    TerminalTime(
+                        typedMinutes = 20.takeIf { _ -> it.flag("ownTime") || it.flag("drove") },
+                        ownTime = it.flag("ownTime"),
+                        drove = it.flag("drove"),
+                        gettingThere = it.text("gettingThere"),
+                    )
+                }
+            val settings = AppSettings(gettingThere = c.text("gettingThere")!!, terminals = listOfNotNull(own).associateBy { TripDemo.SF })
+            val leaving = c.text("place")?.let { settings.leavingFrom(GettingThere.of(it), TripDemo.SF) } ?: settings
+            assertEquals(c.flag("expect"), leaving.drivesTo(TripDemo.SF), c.text("id"))
+        }
+    }
+}
+
 /** The line under the answer (docs/flows/parking.md, "Show it only to a rider who drives"). Goldens: parking_*.png. */
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -357,9 +392,14 @@ class ParkingLineTest {
     private fun fromHome(
         place: GettingThere,
         terminal: GettingThere,
+    ): UiInputs = fromHome(PlaceChoice(EndsDemo.home.id, place), TerminalTime(gettingThere = terminal.wire))
+
+    private fun fromHome(
+        place: PlaceChoice,
+        terminal: TerminalTime,
     ): UiInputs {
-        val ends = EndsDemo.places.leaving(TripDemo.SF, FromChoice.Place(PlaceChoice(EndsDemo.home.id, place)))
-        val settings = TripDemo.located.copy(terminals = mapOf(TripDemo.SF to TerminalTime(gettingThere = terminal.wire)))
+        val ends = EndsDemo.places.leaving(TripDemo.SF, FromChoice.Place(place))
+        val settings = TripDemo.located.copy(terminals = mapOf(TripDemo.SF to terminal))
         return inputs(settings, usually()).copy(ends = EndsInputs(ends, DemoTravel.table))
     }
 
@@ -372,6 +412,18 @@ class ParkingLineTest {
         val walks = fromHome(place = GettingThere.Walk, terminal = GettingThere.Drive)
         assertNull(title(walks))
         assertTrue(timetable(walks).sections.all { it.lot.isEmpty() })
+    }
+
+    /** Minutes carried over from a drive to the terminal say nothing about a walk, or the rider's own minutes, from Home. */
+    @Test
+    fun anOldDriveToTheTerminalDoesNotCountFromASavedPlace() {
+        val drove = TerminalTime(typedMinutes = 20, ownTime = true, drove = true)
+        val own = PlaceChoice(EndsDemo.home.id, GettingThere.Other, 12)
+        for (place in listOf(PlaceChoice(EndsDemo.home.id, GettingThere.Walk), own)) {
+            val inputs = fromHome(place, drove)
+            assertNull(title(inputs), "$place")
+            assertTrue(timetable(inputs).sections.all { it.lot.isEmpty() }, "$place")
+        }
     }
 
     /** The timetable of a trip the main screen doesn't show goes by the terminal's own way. */
