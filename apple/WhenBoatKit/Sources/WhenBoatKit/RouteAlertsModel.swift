@@ -171,6 +171,30 @@ public final class RouteAlertsModel {
         await load()
     }
 
+    /// Whether the bell beside `pair` is filled: alerts are on, and it is picked under either of its names.
+    /// Flow: docs/flows/route-alerts.md#tap-the-bell
+    public func follows(_ pair: RoutePair, catalog: TerminalCatalog?) -> Bool {
+        state.on && state.picked.contains { $0.current(in: catalog) == pair.current(in: catalog) }
+    }
+
+    /// Alerts on for exactly these routes and any already on: the bell, or a list the rider confirmed.
+    /// Nothing is suggested, and no pair changes nothing. The caller asks for permission and calls `sync`.
+    public func follow(_ pairs: [RoutePair], catalog: TerminalCatalog?) async {
+        let next = RouteAlerts.following(
+            pairs.map { $0.current(in: catalog) }, on: state.on, picked: state.picked.map { $0.current(in: catalog) })
+        update { ($0.on, $0.picked) = next }
+        await load()
+    }
+
+    /// The route out; with none left, alerts go off as the switch does.
+    public func unfollow(_ pair: RoutePair, catalog: TerminalCatalog?) async {
+        let next = RouteAlerts.unfollowing(
+            pair.current(in: catalog), on: state.on, picked: state.picked.map { $0.current(in: catalog) })
+        if !next.on { turnOff() }
+        update { $0.picked = next.picked }
+        await load()
+    }
+
     /// Reset: off, with no routes remembered.
     public func reset() {
         turnOff()

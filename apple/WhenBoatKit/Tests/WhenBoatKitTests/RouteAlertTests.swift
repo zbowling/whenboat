@@ -42,6 +42,21 @@ struct RouteAlertFixtureTests {
         }
     }
 
+    @Test func bell() {
+        for c in Self.cases("bell") {
+            let (on, picked) = (c["on"] as! Bool, Self.pairs(c["picked"]))
+            let expect = c["expect"] as! [String: Any]
+            let next =
+                if let pair = c["unfollow"] as? [String] {
+                    RouteAlerts.unfollowing(RoutePair(pair[0], pair[1]), on: on, picked: picked)
+                } else {
+                    RouteAlerts.following(Self.pairs(c["follow"]), on: on, picked: picked)
+                }
+            #expect(next.on == expect["on"] as! Bool, "\(c["id"]!)")
+            #expect(next.picked == Self.pairs(expect["picked"]), "\(c["id"]!)")
+        }
+    }
+
     @Test func way() {
         for c in Self.cases("way") {
             let pair = c["pair"] as! [String]
@@ -122,6 +137,27 @@ struct RouteAlertsModelTests {
         #expect(device.calls.isEmpty)
         #expect(await server.log.isEmpty)
         #expect(!store.exists)
+    }
+
+    @Test func aBellFollowsItsRouteAloneAndTheLastOneTurnsAlertsOff() async {
+        let m = model()
+        let pair = RoutePair("sf", "val")
+        await m.turnOn(memory: [Self.trip("oak", "sf")])
+        m.turnOff()
+        await m.follow([], catalog: nil)
+        #expect(!m.state.on)
+        await m.follow([pair], catalog: nil)
+        #expect(m.state.picked == [pair])
+        #expect(m.follows(pair, catalog: nil))
+        #expect(!m.follows(RoutePair("oak", "sf"), catalog: nil))
+        await m.sync()
+        await m.tokenArrived(Self.token(1))
+        #expect(await server.log == ["put 01 R2,R2B"])
+        await m.unfollow(pair, catalog: nil)
+        #expect(!m.state.on)
+        #expect(m.state.picked.isEmpty)
+        await m.sync()
+        #expect(await server.log.last == "delete 01")
     }
 
     @Test func turningItOnRegistersTheRememberedRoutes() async {
@@ -219,9 +255,9 @@ struct RouteAlertsModelTests {
         m.reset()
         await m.sync()
         #expect(store.load() == RouteAlertState())
-        // The app clears the alerts still showing with the switch, and with Reset.
+        // The app clears the alerts still showing with the switch, the last route's bell, and Reset.
         let app = HereSourceChecks.code(try HereSourceChecks.read("WhenBoat/App/AppModel+RouteAlerts.swift"))
-        #expect(app.components(separatedBy: "await clearShownRouteAlerts()").count == 3)
+        #expect(app.components(separatedBy: "await clearShownRouteAlerts()").count == 4)
     }
 
     @Test func theClientSpeaksTheContract() async throws {

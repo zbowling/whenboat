@@ -19,6 +19,8 @@ import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.hasAnyAncestor
@@ -63,6 +65,8 @@ import dev.whenboat.app.ui.MainScreen
 import dev.whenboat.app.ui.PinScreen
 import dev.whenboat.app.ui.PinUi
 import dev.whenboat.app.ui.PlaceTable
+import dev.whenboat.app.ui.ROUTE_BELL_TAG
+import dev.whenboat.app.ui.RouteBellUi
 import dev.whenboat.app.ui.theme.WB
 import dev.whenboat.app.ui.theme.WhenBoatTheme
 import dev.whenboat.core.engine.DirectionsPoint
@@ -120,9 +124,10 @@ class EndsScreenTest {
         settings: AppSettings = EndsDemo.typed,
         actions: EndsActions = EndsActions(),
         at: Instant = EndsDemo.now,
+        bell: RouteBellUi? = null,
     ) {
         val state = EndsDemo.state(EndsDemo.inputs(ends, settings, at = at))
-        MainScreen(state, syncing = false, reduceMotion = true, actions = MainActions(onMyWay = {}, ends = actions))
+        MainScreen(state, syncing = false, reduceMotion = true, actions = MainActions(onMyWay = {}, ends = actions, bell = bell))
     }
 
     @Composable
@@ -218,7 +223,35 @@ class EndsScreenTest {
     @Composable
     private fun BySheet(clock: String) = ArriveByContent(EndsDemo.sheet(EndsDemo.inputs(EndsDemo.by(clock))), EndsSheetActions())
 
+    @Test fun bellOff() =
+        capture(
+            "route_bell_off",
+        ) { Main(TripEnds(), EndsDemo.untimed, bell = RouteBellUi("Alerts for this route", false)) }
+
+    @Test
+    fun bellOnDark() =
+        capture("route_bell_on_dark", dark = true) {
+            Main(EndsDemo.by("19:00"), bell = RouteBellUi("Alerts for this route", true))
+        }
+
+    @Config(qualifiers = "w393dp-h1900dp-xxhdpi")
+    @Test
+    fun bellLargeText() =
+        capture("route_bell_large_text", scale = 2f) {
+            Main(TripEnds(), EndsDemo.untimed, bell = RouteBellUi("Alerts for this route", true))
+        }
+
     // The route's rows
+
+    @Test
+    fun theBellIsASwitchOfItsOwnBesideTheRoute() {
+        var on by mutableStateOf(false)
+        show { Main(TripEnds(), EndsDemo.untimed, bell = RouteBellUi("Alerts for this route", on) { on = !on }) }
+        val bell = compose.onNodeWithTag(ROUTE_BELL_TAG)
+        bell.assertContentDescriptionEquals("Alerts for this route").assertIsOff().performClick()
+        assertTrue(on)
+        bell.assertIsOn()
+    }
 
     @Test
     fun theBlueLinesOpenTheSheetsAndEachXClears() {

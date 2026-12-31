@@ -408,8 +408,13 @@ private fun StopsRow(
     spot: DirectionsSpot?,
     actions: MainActions,
 ) {
+    val bellSpot = remember { DirectionsSpot() }
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f).padding(start = RAIL_TO_TEXT, end = 8.dp)) { RouteStops(state, marks, spot, actions.onRoute) }
+        WithBell(actions.bell, bellSpot, Modifier.weight(1f)) {
+            Column(Modifier.fillMaxWidth().padding(start = RAIL_TO_TEXT, end = 8.dp)) {
+                RouteStops(state, marks, spot, actions.bell?.let { bell -> { m -> BellGlyph(bell, bellSpot, m) } }, actions.onRoute)
+            }
+        }
         // The hint names the direction it shows next; the route above then says the new one.
         CircleButton(
             WhenBoatIcons.Swap,
@@ -451,6 +456,7 @@ private fun RouteStops(
     state: MainUiState,
     marks: JourneyMarks,
     spot: DirectionsSpot?,
+    bell: (@Composable (Modifier) -> Unit)?,
     onChoose: (RouteStop) -> Unit,
 ) {
     val caption = state.spokenCaption.orEmpty()
@@ -471,10 +477,10 @@ private fun RouteStops(
         name: String,
         mark: RailMark,
         first: Boolean,
-    ) = NameWithDirections(
+    ) = NameWithGlyph(
         name,
         WB.type.stopName,
-        spot.takeIf { first },
+        if (first) spot?.let { s -> { m -> DirectionsGlyph(s, m) } } else bell,
         // The rail measures the name's place, outside the padding: only its picture moves.
         textModifier =
             Modifier.onGloballyPositioned(mark.placed).padding(0.dp).graphicsLayer {

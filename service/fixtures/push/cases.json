@@ -1,5 +1,5 @@
 {
-  "description": "Route alert pushes (docs/domain/route-alerts.md). plans: one check of the /alerts list. Inputs: now, alerts (as /alerts serves them), sent (what is remembered: the header's FNV-1a hash, the routes it went to, whether it has sounded), index (published route → terminals it calls at) and recordOnly (the first run, or sending off). Rules: an alert counts only while active (the banner's rule 6); its routes are the published ones it names plus every route calling at a terminal it names, or all of them when it names nothing; one never seen is pushed to them all; a changed header is pushed again to them all; a wider scope is pushed only to the added routes, except to riders of the old ones; anything else pushes nothing. An operator alert whose active period has no start or end, or lasts more than 24 h, is news unless its effect is one that sounds: neither pushed nor remembered, so one that turns serious goes to all its routes. sound: only for NO_SERVICE, REDUCED_SERVICE, SIGNIFICANT_DELAYS, DETOUR, MODIFIED_SERVICE and STOP_MOVED, and never a second time for an edit. expiresAt: the alert's end or now + 4 h, whichever is sooner. When none of the routes an alert went to is published any more, the ids were renamed: remember the new ones, push nothing. More than 10 pushes in one check: push and remember nothing (held). topics: the FCM topic for a route, which Android builds too. app: what the apps do with it (the web has no pushes). A rider picks routes as pairs of terminals, not route ids, because ids change with the timetable. A pair is unordered, written with its ids in code-unit order. choices: every pair some trip visits in either order. routes: the sorted ids of the trips visiting any picked pair in either order. suggested: the remembered trips' served pairs, latest first, each once. opens: the first picked pair one of the push's routes serves; the first picked when the push carries 20 ids, its limit; else none, and the push is not shown. way: the direction a tap opens that pair in: the one whose next boat leaves first (there: the boats from the pair's first terminal, back: from its second; a boat counts when the answer could name it, whatever the travel time); the pair's order on a tie or with no boat either way.",
+  "description": "Route alert pushes (docs/domain/route-alerts.md). plans: one check of the /alerts list. Inputs: now, alerts (as /alerts serves them), sent (what is remembered: the header's FNV-1a hash, the routes it went to, whether it has sounded), index (published route → terminals it calls at) and recordOnly (the first run, or sending off). Rules: an alert counts only while active (the banner's rule 6); its routes are the published ones it names plus every route calling at a terminal it names, or all of them when it names nothing; one never seen is pushed to them all; a changed header is pushed again to them all; a wider scope is pushed only to the added routes, except to riders of the old ones; anything else pushes nothing. An operator alert whose active period has no start or end, or lasts more than 24 h, is news unless its effect is one that sounds: neither pushed nor remembered, so one that turns serious goes to all its routes. sound: only for NO_SERVICE, REDUCED_SERVICE, SIGNIFICANT_DELAYS, DETOUR, MODIFIED_SERVICE and STOP_MOVED, and never a second time for an edit. expiresAt: the alert's end or now + 4 h, whichever is sooner. When none of the routes an alert went to is published any more, the ids were renamed: remember the new ones, push nothing. More than 10 pushes in one check: push and remember nothing (held). topics: the FCM topic for a route, which Android builds too. app: what the apps do with it (the web has no pushes). A rider picks routes as pairs of terminals, not route ids, because ids change with the timetable. A pair is unordered, written with its ids in code-unit order. choices: every pair some trip visits in either order. routes: the sorted ids of the trips visiting any picked pair in either order. suggested: the remembered trips' served pairs, latest first, each once. opens: the first picked pair one of the push's routes serves; the first picked when the push carries 20 ids, its limit; else none, and the push is not shown. bell: what the bell beside a route does to the switch (on) and the picks. follow: turns alerts on for those routes, added to the picks when alerts are on and replacing them when they were off; no route changes nothing. unfollow: takes one route out, and with none left alerts go off. The bell is filled when alerts are on and its route is picked. way: the direction a tap opens that pair in: the one whose next boat leaves first (there: the boats from the pair's first terminal, back: from its second; a boat counts when the answer could name it, whatever the travel time); the pair's order on a tie or with no boat either way.",
   "index": {
     "R1": [
       "oak",
@@ -2516,6 +2516,231 @@
           "R1"
         ],
         "expect": null
+      }
+    ],
+    "bell": [
+      {
+        "id": "first-route",
+        "on": false,
+        "picked": [],
+        "follow": [
+          [
+            "oak",
+            "sf"
+          ]
+        ],
+        "expect": {
+          "on": true,
+          "picked": [
+            [
+              "oak",
+              "sf"
+            ]
+          ]
+        }
+      },
+      {
+        "id": "off-with-old-picks",
+        "note": "Only the route tapped: the ones picked before alerts went off stay off.",
+        "on": false,
+        "picked": [
+          [
+            "sf",
+            "val"
+          ]
+        ],
+        "follow": [
+          [
+            "oak",
+            "sf"
+          ]
+        ],
+        "expect": {
+          "on": true,
+          "picked": [
+            [
+              "oak",
+              "sf"
+            ]
+          ]
+        }
+      },
+      {
+        "id": "another-route",
+        "on": true,
+        "picked": [
+          [
+            "sf",
+            "val"
+          ]
+        ],
+        "follow": [
+          [
+            "oak",
+            "sf"
+          ]
+        ],
+        "expect": {
+          "on": true,
+          "picked": [
+            [
+              "sf",
+              "val"
+            ],
+            [
+              "oak",
+              "sf"
+            ]
+          ]
+        }
+      },
+      {
+        "id": "already-followed",
+        "on": true,
+        "picked": [
+          [
+            "oak",
+            "sf"
+          ]
+        ],
+        "follow": [
+          [
+            "oak",
+            "sf"
+          ]
+        ],
+        "expect": {
+          "on": true,
+          "picked": [
+            [
+              "oak",
+              "sf"
+            ]
+          ]
+        }
+      },
+      {
+        "id": "several",
+        "note": "Each once, in the order given.",
+        "on": false,
+        "picked": [],
+        "follow": [
+          [
+            "sf",
+            "val"
+          ],
+          [
+            "oak",
+            "sf"
+          ],
+          [
+            "sf",
+            "val"
+          ]
+        ],
+        "expect": {
+          "on": true,
+          "picked": [
+            [
+              "sf",
+              "val"
+            ],
+            [
+              "oak",
+              "sf"
+            ]
+          ]
+        }
+      },
+      {
+        "id": "none-chosen",
+        "note": "Choosing no route turns nothing on.",
+        "on": false,
+        "picked": [
+          [
+            "sf",
+            "val"
+          ]
+        ],
+        "follow": [],
+        "expect": {
+          "on": false,
+          "picked": [
+            [
+              "sf",
+              "val"
+            ]
+          ]
+        }
+      },
+      {
+        "id": "one-of-two",
+        "on": true,
+        "picked": [
+          [
+            "sf",
+            "val"
+          ],
+          [
+            "oak",
+            "sf"
+          ]
+        ],
+        "unfollow": [
+          "sf",
+          "val"
+        ],
+        "expect": {
+          "on": true,
+          "picked": [
+            [
+              "oak",
+              "sf"
+            ]
+          ]
+        }
+      },
+      {
+        "id": "the-last-one",
+        "note": "With no route left, alerts are off.",
+        "on": true,
+        "picked": [
+          [
+            "oak",
+            "sf"
+          ]
+        ],
+        "unfollow": [
+          "oak",
+          "sf"
+        ],
+        "expect": {
+          "on": false,
+          "picked": []
+        }
+      },
+      {
+        "id": "not-followed",
+        "on": true,
+        "picked": [
+          [
+            "oak",
+            "sf"
+          ]
+        ],
+        "unfollow": [
+          "sf",
+          "val"
+        ],
+        "expect": {
+          "on": true,
+          "picked": [
+            [
+              "oak",
+              "sf"
+            ]
+          ]
+        }
       }
     ],
     "way": [

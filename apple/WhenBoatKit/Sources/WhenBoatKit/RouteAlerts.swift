@@ -16,6 +16,9 @@ public struct RoutePair: Codable, Hashable, Sendable, Identifiable {
         a = ordered.0
         b = ordered.1
     }
+
+    /// The pair as the catalog names its terminals now.
+    func current(in catalog: TerminalCatalog?) -> RoutePair { RoutePair(catalog?.resolved(a) ?? a, catalog?.resolved(b) ?? b) }
 }
 
 /// What route alerts need of a trip: its route, and where it calls in order.
@@ -62,6 +65,23 @@ public enum RouteAlerts {
         return memory.sorted { ($0.date, $0.lastAt) > ($1.date, $1.lastAt) }
             .map { RoutePair($0.from, $0.to) }
             .filter { served.contains($0) && seen.insert($0).inserted }
+    }
+
+    /// What tapping the bell beside a route does, or choosing `pairs` anywhere else: alerts on, for those
+    /// routes and any already on. Picks kept from before alerts went off stay out. No pair changes nothing.
+    /// Flow: docs/flows/route-alerts.md#tap-the-bell
+    public static func following(_ pairs: [RoutePair], on: Bool, picked: [RoutePair]) -> (on: Bool, picked: [RoutePair]) {
+        guard !pairs.isEmpty else { return (on, picked) }
+        var out = on ? picked : []
+        for pair in pairs where !out.contains(pair) { out.append(pair) }
+        return (true, out)
+    }
+
+    /// Tapping a filled bell: that route out, and alerts off with none left.
+    /// Flow: docs/flows/route-alerts.md#tap-the-bell
+    public static func unfollowing(_ pair: RoutePair, on: Bool, picked: [RoutePair]) -> (on: Bool, picked: [RoutePair]) {
+        let left = picked.filter { $0 != pair }
+        return (on && !left.isEmpty, left)
     }
 
     /// The picked pair a push about `routes` opens, or nil when it is about none of them.
@@ -117,6 +137,19 @@ public enum RouteAlerts {
         }
     }
 
+    /// The bell beside a route: its name, and what a tap on it says.
+    public struct Bell: Hashable, Sendable {
+        public var label: String
+        public var followed: String
+        public var unfollowed: String
+
+        public init(_ a: String, _ b: String, lang: String) {
+            label = L10n.tr(lang, "routeAlerts.bell")
+            followed = L10n.tr(lang, "routeAlerts.followed", ["a": a, "b": b])
+            unfollowed = L10n.tr(lang, "routeAlerts.unfollowed", ["a": a, "b": b])
+        }
+    }
+
     /// A picked pair by its terminals' names.
     public static func label(_ a: String, _ b: String, lang: String) -> String { L10n.tr(lang, "routeAlerts.pair", ["a": a, "b": b]) }
 }
@@ -132,9 +165,7 @@ public struct RouteTimetable: Sendable {
     }
 
     /// A saved pair as the catalog names its terminals now.
-    func current(_ pair: RoutePair) -> RoutePair {
-        RoutePair(terminals?.resolved(pair.a) ?? pair.a, terminals?.resolved(pair.b) ?? pair.b)
-    }
+    func current(_ pair: RoutePair) -> RoutePair { pair.current(in: terminals) }
 }
 
 public extension SnapshotStore {
