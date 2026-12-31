@@ -1459,8 +1459,7 @@ the bike review the trip path never set it). A table whose bike layer is
 malformed (a bike layer without `bikeBoardingMinutes` or the other way
 round, or not in minutes) is refused whole at load (`decodeTravelTable`),
 as on the web and Apple (`BundledTravelTableTest.aMalformedBikeLayerIsNoTable`).
-**The `Getting there` row** (docs/design/mode-picker.md) replaced `Not walking?` and its dialog (`GettingTherePicker.kt`,
-deleted with `R.string.trip_not_walking`). `ui/TravelModeRow.kt`:
+**The `Getting there` row** (docs/design/mode-picker.md) is in `ui/TravelModeRow.kt`:
 `TravelModeRow` draws four equal 48 dp segments (five until 1.1) across the answer panel's
 width (gutter − 8 dp each side), one per `GettingThere` in the engine's
 order, each Settings' glyph at 31 dp in a heavier line
