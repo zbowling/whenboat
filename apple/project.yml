@@ -339,6 +339,7 @@ targets:
       - path: WhenBoat/Views/ClockScreen.swift
       - path: WhenBoat/Views/ExactAsk.swift
       - path: WhenBoat/Views/GettingThereRow.swift
+      - path: WhenBoat/Views/LeaveAlertsSection.swift
       - path: WhenBoat/Views/LocationSheet.swift
       - path: WhenBoat/Views/Footnote.swift
       - path: WhenBoat/Views/NoticesView.swift

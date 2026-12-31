@@ -137,12 +137,12 @@ private struct SharedKindSwitches: View {
 
     var body: some View {
         ForEach(model.sharedKinds, id: \.self) { kind in
-            let toggle = Toggle(isOn: isOn(kind)) { label(kind) }
+            let toggle = Toggle(isOn: isOn(kind)) { SharedKindLabel(kind: kind) }
             Group {
                 if typeSize.isAccessibilitySize {
                     // The switch goes under its words, which VoiceOver reads from the switch.
                     VStack(alignment: .leading, spacing: 6) {
-                        label(kind).accessibilityHidden(true)
+                        SharedKindLabel(kind: kind).accessibilityHidden(true)
                         toggle.labelsHidden()
                     }
                 } else {
@@ -153,19 +153,24 @@ private struct SharedKindSwitches: View {
         }
     }
 
-    private func label(_ kind: SharedKind) -> some View {
+    private func isOn(_ kind: SharedKind) -> Binding<Bool> {
+        Binding(
+            get: { kinds.contains(kind.rawValue) },
+            set: { on in kinds = kinds.filter { $0 != kind.rawValue } + (on ? [kind.rawValue] : []) })
+    }
+}
+
+/// A kind of data the rider can share: its name, and what is sent.
+struct SharedKindLabel: View {
+    let kind: SharedKind
+
+    var body: some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(kind.title)
             Text(kind.detail).font(.wbNote).foregroundStyle(WB.ink2)
         }
         .fixedSize(horizontal: false, vertical: true)
         .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    private func isOn(_ kind: SharedKind) -> Binding<Bool> {
-        Binding(
-            get: { kinds.contains(kind.rawValue) },
-            set: { on in kinds = kinds.filter { $0 != kind.rawValue } + (on ? [kind.rawValue] : []) })
     }
 }
 

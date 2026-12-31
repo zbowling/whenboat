@@ -10,13 +10,8 @@ import WhenBoatUI
 /// follows the system.
 struct WoodstockSettingsView: View {
     @Environment(AppModel.self) private var model
-    @Environment(\.scenePhase) private var phase
     @State private var confirmReset = false
-    /// The OS's notification permission is denied. It changes only in iOS
-    /// Settings (this sheet's own `Turn on notifications` goes there), so it
-    /// is read again each time the app comes back, with the sheet still open.
-    @State private var notificationsOff = false
-    /// The Siri tip until the rider closes it, then never again (this device only).
+    /// The Siri tip until the rider closes it, then not until Reset (this device only).
     @AppStorage("siriTipShown") private var siriTip = true
 
     private let pair = Woodstock.pair
@@ -26,23 +21,7 @@ struct WoodstockSettingsView: View {
         NavigationStack {
             Form {
                 TimingSettingsSection(companion: true)
-                Section {
-                    Picker("Sound", selection: $model.settings.reminderSound) {
-                        Text("Boat horn").tag(ReminderSound.horn)
-                        Text("Quiet").tag(ReminderSound.quiet)
-                    }
-                    Button("Preview boat horn") { HornPreview.shared.play() }
-                    if notificationsOff {
-                        // The same words as the reconcile notice on the main screen.
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text("Notifications are off for \(model.config.appName), so your leave alerts can't sound.")
-                            Button("Turn on notifications") { Task { await model.turnOnNotifications() } }
-                        }
-                    }
-                    ForEach(model.waitingReminders) { LeaveAlertRow(alert: $0) }
-                } header: {
-                    Text("Leave alerts").wbFormNote()
-                }
+                LeaveAlertsSection(soundTitle: "Sound")
                 RouteAlertsSection()
                 if siriTip {
                     // How riders find "When's the next shuttle in Woodstock?" (HIG, App Shortcuts: tips).
@@ -93,7 +72,7 @@ struct WoodstockSettingsView: View {
                     Button("Reset \(model.config.appName)") { confirmReset = true }
                 } footer: {
                     Text(
-                        "Removes reminders, your timing, the remembered direction, preferences and the downloaded timetable from this device; the timetable that comes with \(model.config.appName) is put back."
+                        "Removes your timing, the trips \(model.config.appName) remembers, reminders, preferences and the downloaded timetable from this device; the timetable that comes with \(model.config.appName) is put back."
                     ).font(.wbZone).wbFormNote()
                 }
             }
@@ -102,10 +81,6 @@ struct WoodstockSettingsView: View {
             .navigationTitle("Settings")
             .confirmationDialog("Reset everything on this device?", isPresented: $confirmReset) {
                 Button("Reset", role: .destructive) { model.resetEverything() }
-            }
-            .task(id: phase) {
-                guard phase == .active else { return }
-                notificationsOff = await model.scheduler.authorizationStatus() == .denied
             }
         }
     }

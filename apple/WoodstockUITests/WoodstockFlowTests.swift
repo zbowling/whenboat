@@ -331,6 +331,7 @@ final class WoodstockFlowTests: XCTestCase {
         }
         app.swipeUp()  // the Reset footer sits under the button
         XCTAssertTrue(reset.exists, "scrolled to Reset")
+        XCTAssertTrue(answer(app, containing: "the trips Woodstock remembers").exists, "the footer says what Reset removes")
         XCTAssertEqual(mentions.count, 0, "nothing about route counts")
         XCTAssertFalse(app.switches["Share anonymous route counts"].exists, "no route counts switch")
         attach("settings-no-route-counts")
