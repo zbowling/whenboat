@@ -144,9 +144,11 @@ in vec3 color;
 /** What the paint does after dark: 0 for nothing. */
 in float lights;
 /** What a wall or a roof is, where that is known (bay-finer.ts). */
+#ifdef FRONTS
 in vec4 wall, trade;
 out vec4 onWall;
 flat out vec4 ofWall;
+#endif
 uniform vec4 sunX, sunY, sunZ;
 out vec3 at, facing, albedo, sunlit;
 flat out float glowing;
@@ -169,8 +171,10 @@ void main() {
   sunlit = vec3(dot(sunX, p), dot(sunY, p), dot(sunZ, p));
   albedo = color;
   glowing = lights;
+#ifdef FRONTS
   onWall = wall * ${SPOT.toFixed(2)};
   ofWall = trade;
+#endif
   house = fract(dot(color, vec3(37.7, 91.3, 531.0)));
   gl_Position = projectionMatrix * viewMatrix * p;
 }
@@ -191,8 +195,10 @@ uniform float scene;
 /** Seconds, for the ripples and the pictures. */
 uniform float ripple;
 in vec3 at, facing, albedo, sunlit;
+#ifdef FRONTS
 in vec4 onWall;
 flat in vec4 ofWall;
+#endif
 flat in float glowing, house;
 out vec4 color;
 ${MIST}
@@ -320,30 +326,39 @@ vec3 water(vec3 v, float open) {
   float glint = a2 / (3.14159265 * d * d) * (0.02 + 0.98 * pow(1.0 - max(dot(v, h), 0.0), 5.0)) * 0.25 / max(nv, 0.1);
   return c + key * open * 0.3 * glint / (glint + 0.3);
 }
+#ifdef FRONTS
 ${FRONT}
+#endif
 void main() {
   vec3 v = toEyeFrom(at), n = normalize(facing), h = normalize(toward + v);
   if (dot(n, v) < 0.0) n = -n;
   float hidden = own > 0.5 ? 0.0 : cover(at.xz);
+  vec3 paint = albedo;
+#ifdef FRONTS
   spot = onWall;
   fact = ofWall;
   sunward = toward;
   skyLow = mistThin;
   skyHigh = high;
-  bool made = own < 0.5 && spot.w > 0.0 && fact.y > 0.5;
+  bool made = spot.w > 0.0 && fact.y > 0.5;
   Front face = Front(albedo, n, 1.0, 0.0, vec3(0), 0.0);
   vec3 plain = n;
   if (made) {
     face = fronted(albedo, n, v);
     n = face.n;
-  } else if (own < 0.5 && fact.z > 7.5) face.paint = roofed(albedo, fact.z - 8.0, n);
-  vec3 paint = face.paint;
+  } else if (fact.z > 7.5) face.paint = roofed(albedo, fact.z - 8.0, n);
+  paint = face.paint;
+#else
+  const bool made = false;
+#endif
   float nl = clamp(dot(n, toward), 0.0, 1.0), nv = clamp(dot(n, v), 0.0, 1.0), nh = clamp(dot(n, h), 0.0, 1.0);
   // Hills and trees are shaded rounder than they are: the steeper of the two slopes keeps stripes off them.
   float flat_ = min(nl, abs(dot(normalize(cross(dFdx(at), dFdy(at))), toward)));
   float open = own > 1.5 ? 1.0 : sun(min(sqrt(1.0 - flat_ * flat_) / max(flat_, 0.05), 12.0));
+#ifdef FRONTS
   open *= face.open;
   if (made && dot(plain, toward) <= 0.0) open = 0.0;
+#endif
   if (cloudy > 0.0) open *= 1.0 - 0.45 * cloud(at.xz + toward.xz * (CLOUD_HEIGHT - at.y) / toward.y);
   const float a2 = 0.0625;
   float fresnel = 0.04 + 0.96 * pow(1.0 - clamp(dot(v, h), 0.0, 1.0), 5.0);
@@ -357,7 +372,9 @@ void main() {
   int kind = int(glowing + 0.5);
   // Roofs are dark and a little blue after dark, against the orange streets.
   if (own < 0.5 && kind == 0 && n.y > 0.995 && at.y > 0.0005) c *= mix(vec3(1), vec3(0.42, 0.42, 0.5), lamps);
+#ifdef FRONTS
   if (made) c = mix(c, face.inside * (1.0 - 0.95 * lamps), face.glass);
+#endif
   // Windows by day, too small to model: wide bands on glass towers and single ones on other walls. From afar they
   // blend into an even tone. The foot of a wall is a little darker.
   if (!made && own < 0.5 && kind == 2 && abs(n.y) < 0.3 && lamps < 1.0) {
@@ -380,10 +397,13 @@ void main() {
     bool tower = distance(at.xz, TOWER) < 0.0015, pyramid = distance(at.xz, PYRAMID) < 0.0012;
     if (kind == 3 || kind == 5 || kind == 7) c *= 1.0 - 0.6 * lamps;
     if (kind == 1) lit = vec3(1.0, 0.66, 0.3) * (own > 0.5 ? 0.95 : 0.6);
+#ifdef FRONTS
     else if (made) {
       lit = paint * (vec3(0.045, 0.034, 0.032) + vec3(0.6, 0.24, 0.048) * exp(-max(spot.y, 0.0) / 5.0));
       lit = mix(lit, face.glow * vec3(1.0, 0.62, 0.28) * 0.95, face.glass);
-    } else if (kind == 2 && abs(n.y) < 0.3) {
+    }
+#endif
+    else if (kind == 2 && abs(n.y) < 0.3) {
       vec2 out_ = normalize(n.xz);
       // The city lights a wall from the street up, and one side of each building more than the other.
       float side = 0.65 + 0.35 * dot(out_, vec2(0.8, 0.6));
@@ -583,6 +603,8 @@ export class BayLook {
     colorWrite: false,
   });
   private readonly land = this.model(0);
+  /** The land where walls have fronts. Apart, because their shader takes long to compile and few views need it. */
+  private readonly fronts = this.model(0, { FRONTS: 1 });
   private readonly boat = this.model(1);
   private readonly ring = this.model(2);
   private readonly lit = this.lamp(0);
@@ -598,7 +620,8 @@ export class BayLook {
     this.shade.depthTexture = new DepthTexture(size, size);
     this.shade.depthTexture.compareFunction = LessEqualCompare;
     this.shade.depthTexture.magFilter = this.shade.depthTexture.minFilter = LinearFilter;
-    for (const m of [this.land, this.boat, this.ring]) m.uniforms.shadows = { value: this.shade.depthTexture };
+    for (const m of [this.land, this.fronts, this.boat, this.ring])
+      m.uniforms.shadows = { value: this.shade.depthTexture };
     const geometry = new BufferGeometry();
     geometry.setAttribute("position", new Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3));
     const material = new ShaderMaterial({
@@ -614,12 +637,13 @@ export class BayLook {
     this.backdrop.renderOrder = -1;
   }
 
-  private model(own: number) {
+  private model(own: number, defines: Record<string, number> = {}) {
     return new ShaderMaterial({
       glslVersion: GLSL3,
       vertexShader: MODEL_VERTEX,
       fragmentShader: MODEL_FRAGMENT,
       uniforms: { ...this.shared, own: { value: own } },
+      defines,
       side: DoubleSide,
     });
   }
@@ -641,9 +665,10 @@ export class BayLook {
     const paint = name === "bay" || name === "tile" ? this.land : name === "selection" ? this.ring : this.boat;
     model.traverse((node: Object3D) => {
       if (!(node instanceof Mesh)) return;
-      node.material = paint;
+      const geometry = node.geometry as BufferGeometry;
+      node.material = paint === this.land && geometry.hasAttribute("trade") ? this.fronts : paint;
       node.renderOrder = paint === this.land ? 0 : paint === this.ring ? 1 : 2;
-      mark(node.geometry as BufferGeometry);
+      mark(geometry);
     });
     const boats: Partial<Record<string, Lamps>> = boatLamps;
     const found: Lamps | undefined = name === "bay" ? landLamps : boats[name];
