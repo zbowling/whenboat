@@ -7,7 +7,7 @@ import XCTest
 /// (Documents/pending-notifications.json, see docs/testing.md).
 @MainActor
 final class ReminderAcceptanceTests: XCTestCase {
-    private var app: XCUIApplication!
+    private var app: XCUIApplication!  // swiftlint:disable:this implicitly_unwrapped_optional
 
     /// Demo mode at 15:30, with the OS queue dumped after every change.
     private let base = [

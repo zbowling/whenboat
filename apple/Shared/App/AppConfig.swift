@@ -62,9 +62,10 @@ struct AppConfig: Sendable {
         #else
         let platform = ProcessInfo.processInfo.isiOSAppOnMac ? "macos" : (UIDevice.current.userInterfaceIdiom == .pad ? "ipados" : "ios")
         #endif
+        // `!`: both addresses come from the build's own Info.plist.
         return Self(
-            apiBase: URL(string: info["WBAPIBase"] as? String ?? "https://api.whenboat.com")!,
-            siteBase: URL(string: info["WBSiteBase"] as? String ?? "https://whenboat.com")!,
+            apiBase: URL(string: info["WBAPIBase"] as? String ?? "https://api.whenboat.com")!,  // swiftlint:disable:this parsed_unwrap
+            siteBase: URL(string: info["WBSiteBase"] as? String ?? "https://whenboat.com")!,  // swiftlint:disable:this parsed_unwrap
             pushBase: (info["WBPushBase"] as? String).flatMap { $0.isEmpty ? nil : URL(string: $0) },
             appGroup: (group?.isEmpty == false) ? group : nil,
             // Demo mode: `-WBDemo YES` (screenshots, previews). It is not the App Review fallback.

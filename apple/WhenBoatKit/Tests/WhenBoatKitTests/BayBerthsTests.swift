@@ -74,12 +74,12 @@ import Testing
     @Test(arguments: Fixtures.ids(mooring["cases"]))
     func moor(_ id: String) {
         let c = Fixtures.find(Self.mooring["cases"], id)
-        let boats = (c["boats"] as! [[String: Any]]).map {
+        let boats = (c["boats"] as! [[String: Any]]).map { boat in
             var b = Vessel(
-                id: $0["name"] as! String, name: $0["name"] as! String, lat: Self.number($0["lat"]), lon: Self.number($0["lon"]),
-                bearing: nil, state: $0["state"] as! String, observedAt: "2026-12-20T16:29:00-08:00")
-            b.at = $0["at"] as? String
-            b.speedKnots = Self.number($0["speedKnots"])
+                id: boat["name"] as! String, name: boat["name"] as! String, lat: Self.number(boat["lat"]), lon: Self.number(boat["lon"]),
+                bearing: nil, state: boat["state"] as! String, observedAt: "2026-12-20T16:29:00-08:00")
+            b.at = boat["at"] as? String
+            b.speedKnots = Self.number(boat["speedKnots"])
             return b
         }
         let got = BayBerths.moor(boats, held: Self.berths(c["held"]), in: Self.floats(Self.mooring["floats"]))
