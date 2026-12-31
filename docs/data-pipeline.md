@@ -486,7 +486,7 @@ Disabled unless the ingest Worker has **its environment's** 511 token; without i
 
 `REALTIME_MAX_CALLS_PER_HOUR = "0"` also turns polling off (an explicit 0 is honored; only an unset or unparsable value falls back to 40).
 
-Production's API sets `REALTIME_TRIPS` to `"false"`: `/alerts` reads the realtime document, and the manifest, `/departures` and `/realtime` ignore it. So 511's service alerts can be on while its delays and cancellations stay out of every answer. `"credited"` puts them at `/trips` alone, which the manifest links: the web board and the app versions that show the 511.org credit read it, and older apps, `/departures` and `/realtime` stay without. Leaving the variable out gives them to everyone.
+`REALTIME_TRIPS` on the API says who gets the delays and cancellations. Production leaves it out: everyone does. `"false"` turns them off: `/alerts` still reads the realtime document, and the manifest, `/departures`, `/realtime` and `/trips` ignore it. `"credited"` puts them at `/trips` alone, which the manifest links: the web board and the app versions that show the 511.org credit read it, and older apps, `/departures` and `/realtime` stay without. A change needs an API deploy.
 
 ### 511 requests
 
@@ -498,7 +498,7 @@ Checked against 511's Open Data Specification - Transit (version 1.35) and live 
 - `agency=RG` is 511's regional feed, every operator in one response, with ids prefixed by agency (`WH:202`). On 2026-12-08 at 17:50 PST its service alerts were 85,289 B (99 alerts from 12 agencies, none for SB) and its trip updates 2,352,860 B, more than the poller's 2 MiB cap.
 - Every response carries `RateLimit-Limit: 60` and `RateLimit-Remaining`: 60 requests an hour per token.
 - The spec lists 401 (invalid key), 404 (not found) and 500 as errors. The poller tells them apart (step 2).
-- 511's attribution line is "data provided by 511.org" (or "powered by 511.org"), linked to 511.org, next to where 511 data is shown. The engine adds it to the footnote while a board carries delays or cancellations, and the apps' full timetable shows it under the title. Realtime is off in production, and staging (polling with `API_KEY_511_NONPROD`) has no client pointed at it. The line is needed on each surface before realtime is turned on (operations.md "Release blockers").
+- 511's attribution line is "data provided by 511.org" (or "powered by 511.org"), linked to 511.org, next to where 511 data is shown. The engine adds it to the footnote while a board carries delays or cancellations, and the apps' full timetable shows it under the title. Realtime is on in production. Staging (polling with `API_KEY_511_NONPROD`) has no client pointed at it.
 
 ### Each poll
 

@@ -51,12 +51,15 @@ activity for Live boats. Device coverage is in [testing.md](testing.md).
   worksheet). The travel table holds their terminals (`treasure-island`,
   `tiburon-21-main`, and Treasure Island Ferry's Gate B as
   `sf-ferry-building@treasureislandferry`).
-- **Realtime (511 GTFS-RT): service alerts only in production.** San
+- **Realtime (511 GTFS-RT): service alerts, delays and cancellations in production.** San
   Francisco Bay Ferry's alerts reach every client's banner and Route alerts,
   each credited to 511.org. Switched on 2026-12-26; UNVERIFIED: a push of one
   on a phone. An alert doesn't change the timetable's rows.
-  Delays and cancellations are off (`REALTIME_TRIPS`), and turning them on is
-  the owner's call. The poller is checked
+  Delays and cancellations are on since 2026-12-31, for every app version:
+  production's API leaves `REALTIME_TRIPS` out. The web
+  board shows the 511.org line beside them, and so do app builds after 35.
+  No real cancellation has been seen
+  through the apps yet. The poller is checked
   against 511's spec and live feeds (2026-12-08): per-feed schedule, a
   refused key or feed stops instead of retrying, alerts placed only on
   published routes ([data-pipeline.md](data-pipeline.md#511-requests)).
