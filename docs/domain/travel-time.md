@@ -1059,10 +1059,9 @@ Then to minutes:
 | `hi` | `ceilDiv(hiC × 3, 4) + agePad + crossingDelayMinutes`: 4 km/h | `hiC + parking + agePad + approachDelayMinutes` |
 | then | `lo = max(lo, reach)`; `hi = max(hi, lo)` | the same |
 
-- `parking` is the rider's minutes if they gave a number, else
-  `parkAndWalkMinutes`. A commute window that says its minutes already
-  include parking takes the table default, because the table's drive
-  excludes parking.
+- `parking` is `parkAndWalkMinutes`. The lookup also takes a rider's own
+  number in its place, which only fixtures pass: the apps and the board have
+  no parking stepper.
 - **Age pad.** The band describes where the rider was at `observedAt`, and
   the engine uses it until `maxAge`. So `hi` assumes the rider moved
   **away** for the whole `maxAge` and must come back:
@@ -1161,10 +1160,9 @@ Band = { loMinutes, hiMinutes, reachMinutes, observedAt, confident }
 
 The plan also carries:
 
-- `ownMinutes`:
-  - **true** for a commute window and a Woodstock dock time (minutes the
-    rider set for a known origin);
-  - **false** while browsing (one generic value for every route);
+- `ownMinutes`: `T` is the rider's own time from a known place, not one
+  generic value for every route. Only
+  [`holdBasis`](#the-basis-and-the-hold) reads it;
 - `mode`, for the typed footnote.
 
 A band is **usable** only while `now − band.observedAt ≤ maxAge(mode)`. The
@@ -1774,10 +1772,10 @@ table: a drive band's `hi = hiC + parking + agePad + approachDelay`.
 | alameda-bohol-circle 6, south-san-francisco 5, mare-island 4, tiburon 6, tiburon-21-main 6, treasure-island 5 | as listed | Unchanged placeholders. |
 | angel-island | 0 | Walk-only. |
 
-A parking number the rider typed for a commute still wins. Browsing by
-car takes the table's number on all three platforms: there is no browse
-parking stepper (Apple and Android passed a stored browse number before;
-Apple still decodes it so old settings load, and nothing reads it).
+A drive's estimate takes these numbers on every platform; there is no parking
+stepper. A rider whose saved commute drove keeps its parking inside that
+terminal's typed minutes
+([commute-model.md section 8](commute-model.md#8-migration-from-todays-commutes)).
 
 ### The line window
 
@@ -1803,7 +1801,7 @@ A window never changes a leave-by, a row, `near`, a hold, a reminder or
 the track. It changes one thing: when the answer has a primary sailing in
 a window, the footnote adds the `line` segment after the plan and any
 `here` segment, before the operator's. It is the same for a walker, a
-driver, a bike and a rider browsing: everyone stands in the same line.
+driver and a bike: everyone stands in the same line.
 Woodstock has no windows, so no note.
 
 ### Text (engine strings)
@@ -1852,8 +1850,8 @@ themselves (pairs, times, picks) stay. No engine or fixture change.
 
 | | Where the numbers come from | Reaches |
 |---|---|---|
-| Apple | The bundled travel table, copied into the shared settings (`DriverDefaults`) | main screen, widgets, the watch, App Intents, the heads-up |
-| Android | The bundled travel table, read once per process (`DriverDefaultsCache`) | main screen, widget, tile, timetable, the heads-up |
+| Apple | The bundled travel table, copied into the shared settings (`DriverDefaults`) | main screen, widgets, the watch, App Intents |
+| Android | The bundled travel table, read once per process (`DriverDefaultsCache`) | main screen, widget, tile, timetable |
 | Web | `web/src/data/sfbay-driver-defaults.json`, from the region config | the board, its sheet and timer |
 
 The service's `test/unit/driver-defaults.test.ts` holds them together: the
@@ -1872,9 +1870,9 @@ web bundle and the shipped table must both equal the region config.
 - **D6. Paid-parking days.** Tuesday to Thursday the Seaplane lot fills.
   A second window or a higher parking number on those days, once there is
   a timed trip?
-- **D7. A driver who only browses.** With `Getting there: Drive` and no
-  location band, the plan is the generic 10 + 5 at every terminal, with no
-  parking.
+- **D7. A driver with nothing to go on.** With `Getting there: Drive`, no
+  location band and no typed or learned time, the plan is the generic 10 + 5
+  at every terminal, with no parking.
 
 ## Bike
 
@@ -2181,9 +2179,7 @@ PM`.
   it is usable, else **none** (the usual time): never the walk or the drive
   figure, as `drive` never falls back to the walk. Walk and Drive never
   read the bike band. Bike is one of the four glyphs in the main screen's
-  `Getting there` row ([mode-picker.md](../design/mode-picker.md)), which
-  replaced `Not walking?` on every platform (the engines' `askMode` went
-  with `Walk or drive` in 1.1).
+  `Getting there` row ([mode-picker.md](../design/mode-picker.md)).
 - **The usual time** learns from bike estimates only under Bike (`dates`:
   bike → bike), and a terminal marked `ownTime` keeps its typed minutes.
 - **The floor** keeps the boarding minute, the age pad and the crossing
@@ -2394,7 +2390,7 @@ scenario `expect.text`, `expect.spoken`, `footnoteSegments` and
 | footnote, demo | `Demo location`; `Demo travel times` | the same |
 | reminder sheet caption | segments: band label, attribution, demo | as above |
 
-- **Spoken answer.** `spokenAnswer` becomes an engine function on all three
+- **Spoken answer.** `spokenAnswer` is an engine function on all three
   platforms. Kotlin's `core/engine/Speech.kt` is the reference:
   - leave states: headline (`Leave here in 14 minutes`, `Leave here in 1 hour 15
     minutes`, `Leave now`, `Leave at 6:50 AM`); then
@@ -2404,14 +2400,10 @@ scenario `expect.text`, `expect.spoken`, `footnoteSegments` and
   - other states: headline, detail and next, with day periods and
     ` · ` → `, `; then the notes, which now carry rule 2 in `noMoreToday`.
   - parts are joined with `. ` and end with `.`.
-- Apple's old `Engine.spokenSummary` hardcoded `Leave by` and used the
-  display headline at an hour or more. **Built (Swift):** it is gone;
-  WhenBoatKit's `Answer.spoken` is the pinned function, with the place word
-  (`here`, `work`) from the engine's own test.
-- The typed footnote and the row status words are composed per platform
-  today. They **move into the engine first**, unchanged, with their spoken
-  forms, as plan-ahead also proposes. The operator segment stays as each
-  platform has it; written `{operator}` below.
+- The typed footnote and the row status words are engine strings too, with
+  their spoken forms
+  ([leave-time.md](leave-time.md#spoken-answer-footnote-and-rows-engine-strings)).
+  The operator's segment is written `{operator}` below.
 - Not engine strings, so not pinned: Settings labels, OS purpose strings
   and status rows.
 
@@ -2422,24 +2414,6 @@ scenario `expect.text`, `expect.spoken`, `footnoteSegments` and
   ([commute-model.md section 2](commute-model.md#2-which-trip-choosetrip)).
   `Getting there` is `Walk`, `Bike`, `Drive` or `Custom time`, remembered per
   departure terminal ([Getting there](commute-model.md#getting-there)).
-- **Commutes, for settings without a trip**
-  ([leave-time.md](leave-time.md#the-commute-direction-before-the-commute-model)).
-  - Each window uses its own `mode` and minutes. `walk` and `drive` get
-    estimates; `bike`, `transit` and `other` keep typed minutes. A saved
-    window that bikes stays the rider's own minutes, as migration keeps them
-    (`ownTime`, [Bike](#bike) B4): bike estimates come only through `Getting
-    there` = `Bike` (the Apple and Android route
-    for a saved window keeps bike typed-only, pinned by their
-    `aCommuteThatBikes…` and `HereReminderTest` cases).
-  - `ownMinutes` is true, so a commuter at their usual origin or closer
-    sees no change.
-  - Location never flips the direction and never changes captions or
-    `inWindow`.
-  - The routine heads-up is planned in the background, so it always uses
-    typed minutes.
-- **Browsing, for settings without a trip.** It uses `Getting there when
-  browsing` (`Walk` or `Drive`). `ownMinutes` is false, so a usable band sets
-  the basis to `max(T, band.hi)`.
 - **Reminders.**
   - The sheet's travel stepper starts at `sheetAccessMinutes` (above). The
     caption under it shows the band label, the attribution and any demo
@@ -2463,8 +2437,9 @@ scenario `expect.text`, `expect.spoken`, `footnoteSegments` and
     ([Too far: the answer](#too-far-the-answer-pinned-by-the-too-far--scenarios)).
     Pinned by reminders `sheetCannot`.
   - No in-app "move alert earlier" notice in v1 (owner decision 16).
-- **Typed-only surfaces.** These never receive `here`. They plan from
-  settings, with typed minutes, exactly as today:
+- **Typed-only surfaces.** These never receive `here`. They plan from the
+  trip decision and settings, with the
+  [usual time](commute-model.md#without-an-estimate-your-usual-time):
   - home and Lock Screen widgets, complications and the watch;
   - the Live Activity content and the Android live countdown (they follow
     the armed alert's saved minutes);
@@ -2480,23 +2455,21 @@ scenario `expect.text`, `expect.spoken`, `footnoteSegments` and
   - The planner APIs have no `here` parameter. A unit test runs each
     planner with a hold present in the app model, and asserts that the
     result equals the typed answer.
-  - The app writes nothing location-derived to the App Group or DataStore
-    except an armed alert's minutes.
+  - The app writes nothing location-derived for them except an armed alert's
+    minutes, the [trip decision](commute-model.md#widgets-the-watch-and-the-mac)
+    and the [too-far flag](#the-too-far-flag).
   - **Known disagreement:** the app can say `Leave here by 4:39` while
     Siri or a widget says `Leave by 5:00`. The word `here` is the
     explanation.
-  - Control Center's "Remind me for the next boat" arms at `T`, as today,
-    possibly for a boat the app marks "can't walk there in time". Nothing
-    there is ever later than today.
+  - Control Center's "Remind me for the next boat" arms at `T`, possibly for
+    a boat the app marks "can't walk there in time".
   - **Android tile and "Remind me" shortcut:** when either opens the
     reminder sheet over the main screen while a hold is in memory, the
     sailing is `remindTarget(…)`. That is the first sailing catchable
-    under the sheet's own default. Otherwise it's typed, as today.
+    under the sheet's own default. Otherwise it's the typed one.
 - **Woodstock.**
   - Same rules, strings and table; the table includes both docks.
-  - `T` is the dock time (`accessMinutesByTerminal`, Android
-    `minutesToTerminal`), with `ownMinutes` true, also before the rider
-    sets one (the default 10 on a fresh install).
+  - `T` is the usual time to the dock (10 on a fresh install).
   - Example (synthetic board):
     - Tue 17:00, Towards Oakland, dock 8 + 2 min, band 10–18;
     - `T` < lo, so the basis is 18;
@@ -2578,18 +2551,18 @@ Fixes are one-shot only, never continuous updates, except during that trip:
   a rider's tap inside WhenBoat and never by a URL, is the only background
   source.
 - **Web board:** the same triggers, with no
-  pull to refresh. The page becoming visible is the show (its first render,
-  `visibilitychange` to visible, a `pageshow` from the back/forward cache).
+  pull to refresh. The page becoming visible is the show: its first render,
+  or `visibilitychange` to visible, which also fires on a return from the
+  back/forward cache.
   A hidden page never starts a fix, and a result that arrives after a hide,
   the switch going off or Reset is dropped (a generation counter: browsers
   can't cancel `getCurrentPosition`). Never from another tab's `storage`
-  event (its switch, mode or parking) or a notification click: those
+  event (its switch or mode) or a notification click: those
   renders adopt the route without a fix, and the next show, tap or route
   change made in this tab asks (a click that brings a hidden page forward
   is a show). A sync, a poll or the alert timer never asks on its own; a
-  render they cause asks only if it puts a new from-terminal, mode or
-  parking on screen (as a commute window turning does), like the apps'
-  route trigger. Every automatic fix reads the grant again just before it
+  render they cause asks only if it puts a new from-terminal or mode on
+  screen, like the apps' route trigger. Every automatic fix reads the grant again just before it
   asks (a grant can lapse unseen while the page is hidden or frozen), and
   the re-fix comes at least 15 s (the timeout) after the last fix arrived,
   as on Apple, so a browser that dates its fixes in the past can't make
@@ -2615,7 +2588,7 @@ one position per request, so the web board has no early reading.
 
 | Platform | v1 | How |
 |---|---|---|
-| iPhone, iPad (WhenBoat, Woodstock) | yes | **Permission:** When In Use only (never Always). WhenBoat adds `UIBackgroundModes` `location`, `CLBackgroundActivitySession` and `CLLocationUpdate.liveUpdates`, used only during a trip the rider started with On my way, on iPhone (never iPad), in `CoreLocationProvider` only. `NSLocationWhenInUseUsageDescription` in each target (draft: "WhenBoat uses your location on this device to estimate how long it takes you to get to the terminal. WhenBoat never sends or saves your location." Woodstock says "Woodstock" and "dock"). **Request:** `CLLocationManager.startUpdatingLocation()` until a reading is enough, then stopped, under `#if os(iOS)` in the app targets only, behind a protocol injected like `WBClock`. The main screen asks as for a walk, whatever the way, because each fix also finds the closest terminal ([when fixes are taken](commute-model.md#when-fixes-are-taken)). Enough is 30 m for a walk or a bike and 100 m for a drive, or, 8 s after the ask, the most accurate reading so far (`FixReadings`). A reading from before the ask is skipped, as the web's `maximumAge: 0`; when nothing newer comes within 3 s, `requestLocation()` asks for one instead. **Accuracy:** walk asks `kCLLocationAccuracyNearestTenMeters`, because waterfront Wi-Fi is sparse and a cell fix would be `rough` exactly where barriers matter; drive asks `kCLLocationAccuracyHundredMeters`; a `rough` result gets one retry at `kCLLocationAccuracyBest` (not checked how often it's needed), and so does, when finding the terminal (the commute model's `nearHold`), a result over `precise` (30 m) near close terminals, which the near hold would count for nothing (2026-12-07, parity with Android's walk request); far from close terminals the first result decides. The more accurate of the two is the fix (the first when the retry is rougher or brings nothing); each request keeps its own 15 s timeout. WhenBoatKit gets plain numbers and never imports CoreLocation. No `NSLocationDefaultAccuracyReduced`, and no temporary full accuracy in v1. **Grant states:** "Allow Once" works for that visit, and when the grant lapses the toggle turns itself off (never re-prompt). Denied: the toggle stays on and shows the status row. After a restore on a new device the toggle comes back but the permission doesn't, so the status row shows. **Known limitation (built, v1):** an Allow Once grant that lapses while the app isn't running isn't noticed after the relaunch (iOS then reports "not determined" to a process that never saw the grant), so the toggle stays on with `Location is off for WhenBoat` (or Woodstock) instead of turning itself off; it never prompts. |
+| iPhone, iPad (WhenBoat, Woodstock) | yes | **Permission:** When In Use only (never Always). WhenBoat adds `UIBackgroundModes` `location`, `CLBackgroundActivitySession` and `CLLocationUpdate.liveUpdates`, used only during a trip the rider started with On my way, on iPhone (never iPad), in `CoreLocationProvider` only. `NSLocationWhenInUseUsageDescription` in each target ([Permission strings](commute-model.md#permission-strings)). **Request:** `CLLocationManager.startUpdatingLocation()` until a reading is enough, then stopped, under `#if os(iOS)` in the app targets only, behind a protocol injected like `WBClock`. The main screen asks as for a walk, whatever the way, because each fix also finds the closest terminal ([when fixes are taken](commute-model.md#when-fixes-are-taken)). Enough is 30 m for a walk or a bike and 100 m for a drive, or, 8 s after the ask, the most accurate reading so far (`FixReadings`). A reading from before the ask is skipped, as the web's `maximumAge: 0`; when nothing newer comes within 3 s, `requestLocation()` asks for one instead. **Accuracy:** walk asks `kCLLocationAccuracyNearestTenMeters`, because waterfront Wi-Fi is sparse and a cell fix would be `rough` exactly where barriers matter; drive asks `kCLLocationAccuracyHundredMeters`; a `rough` result gets one retry at `kCLLocationAccuracyBest` (not checked how often it's needed), and so does, when finding the terminal (the commute model's `nearHold`), a result over `precise` (30 m) near close terminals, which the near hold would count for nothing (2026-12-07, parity with Android's walk request); far from close terminals the first result decides. The more accurate of the two is the fix (the first when the retry is rougher or brings nothing); each request keeps its own 15 s timeout. WhenBoatKit gets plain numbers and never imports CoreLocation. No `NSLocationDefaultAccuracyReduced`, and no temporary full accuracy in v1. **Grant states:** "Allow Once" works for that visit, and when the grant lapses the toggle turns itself off (never re-prompt). Denied: the toggle stays on and shows the status row. After a restore on a new device the toggle comes back but the permission doesn't, so the status row shows. **Known limitation (built, v1):** an Allow Once grant that lapses while the app isn't running isn't noticed after the relaunch (iOS then reports "not determined" to a process that never saw the grant), so the toggle stays on with `Location is off for WhenBoat` (or Woodstock) instead of turning itself off; it never prompts. |
 | Android phones (both flavors) | yes | **Permission:** manifest `ACCESS_COARSE_LOCATION` and `ACCESS_FINE_LOCATION`, requested together from the toggle. Never `ACCESS_BACKGROUND_LOCATION`. No location foreground service, except one of type `location` while a WhenBoat trip the rider started runs (Woodstock's manifest removes it). `uses-feature` `android.hardware.location.gps` and `.network` with `required="false"`. **Request:** one update request, `LocationManagerCompat.requestLocationUpdates` (androidx.core 1.18, already shipped), with no Play services. The main screen asks as for a walk, whatever the way, because each fix also finds the closest terminal ([when fixes are taken](commute-model.md#when-fixes-are-taken)). A walk's request ends with the first reading taken after the ask that is within the engine's `precise` (30 m, `PRECISE_ACCURACY_METERS`); without one by the 15 s timeout the most accurate new reading is the fix. Apple gets there with one retry at best instead: after a `rough` fix, and, finding the terminal, after one over 30 m near close terminals; Android waits for 30 m on every walk request, even far from close terminals. A drive's request ends with its first new reading. A new reading with no accuracy ends either request (as Apple's `noFix`) with the most accurate one kept so far, or none. A reading from before the ask (the platform's cache) is never a fix, as the web's `maximumAge: 0`; `getCurrentLocation` (no longer used) returned a last location under 30 s old, so the confirming fix was the first reading again (versionCode 3's `Couldn't find you just now`). Provider: walk takes `fused` if present, else `gps`, else `network`; drive takes `fused`, else `network`, else `gps`. Whether fused quality can be set without Play services is not checked. When location is off, send the rider to settings. "Only this time" works like Allow Once. **Play:** the precise-location declaration, per the "Minimum Scope" policy, opens in December 2026 and is mandatory from 2027-01-27. This was read through a fetch summary, so the wording, and whether it applies at targetSdk 36, are not checked. The location button comes with targetSdk 37. |
 | Web board (whenboat.app) | **yes** | **Permission:** the browser's geolocation permission, on whenboat.app only (`Permissions-Policy: geolocation=(self)`); whenboat.com keeps `geolocation=()` and never asks. Secure contexts only: without `isSecureContext` and `navigator.geolocation` the section isn't shown. **Request:** `getCurrentPosition({ enableHighAccuracy: true, timeout: 15000, maximumAge: 0 })`, behind a provider interface with an injected clock (`web/src/lib/client/location.ts`). Only the switch's tap (and, in Settings, `Use my location`) may raise the browser's prompt: the call is made synchronously inside that tap. Every other fix (on show, at the re-fix time, a new route) is taken only while the Permissions API says `granted`, never on `prompt` or unknown. **Table:** the board's own `/data/sfbay-travel.deflate`, read for location only while the switch is on (also fetched once per page load with the switch off, for the directions link's point: [directions.md](../design/directions.md#web-board)), kept in page memory and the browser's HTTP cache (a day). **Grant states:** browsers have no precise/approximate grant, so a coarse fix (iOS Precise Location off, desktop IP or Wi-Fi location) is `rough`: no `Precise Location is off` row, and `no estimate from here` near departure. Denied (also a policy block): the switch stays on with `Location is off for WhenBoat` and a web line instead of `Open Settings` (a page can't open site settings). `prompt` after a reload (Safari reports `prompt` until the page uses the API; Chrome's "Allow this time" and Firefox's temporary grant lapse to it) doesn't turn the switch off, because `prompt` doesn't prove a lapse: no automatic fix, the main screen stays typed, and Settings shows `Not using your location yet` with `Use my location` (draft copy, owner to confirm) whenever the grant isn't `granted` (`prompt`, unknown, a dismissed prompt, a temporary grant the browser still reports as `prompt`) and there's no usable band for the route on screen. A no from the browser while it reports `granted` (the device or the browser blocking location) shows `Location is off for WhenBoat` with the help line, never `Use my location`. **Switch:** saved as it's switched, as in the apps; the rest of the dialog waits for Save. **Open (owner decision, not checked on real devices):** if Safari really reports `prompt` on every new visit, an iPhone rider gets no estimate on a visit until they open Settings and tap `Use my location`, since the main screen never nags; options are a one-tap affordance near departure or a Settings line saying the browser asks again each visit. **Memory:** a reload or a closed tab is process death; a hidden page never starts a fix and drops a pending one's result. |
 | Mac, Apple Watch, widgets, Lock Screen, Live Activity, complications, Quick Settings tile, menu bar, App Intents, Siri, Shortcuts, Control Center | never in v1, with one exception | Typed minutes. The Mac app reads only the table's terminal facts (the driver defaults and the directions points), never with a position. **Exception:** the Live Activity (and the watch's and CarPlay's mirrors of it) and the Android trip notification show the engine's claim during a WhenBoat trip the rider started; they never receive a fix, a band or a position. The widgets, watch, Siri, the Live Activity and the tile also read the [too-far flag](#the-too-far-flag) (a terminal, a way and a time). |
