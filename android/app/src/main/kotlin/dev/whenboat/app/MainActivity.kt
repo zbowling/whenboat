@@ -4,7 +4,6 @@ import android.Manifest
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
-import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
 import android.widget.Toast
@@ -38,7 +37,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
-import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -53,12 +51,14 @@ import dev.whenboat.app.data.demoBoats
 import dev.whenboat.app.data.demoBusy
 import dev.whenboat.app.data.fetchVessels
 import dev.whenboat.app.here.LocationAccess
+import dev.whenboat.app.here.locationAskable
 import dev.whenboat.app.live.TripChecks
 import dev.whenboat.app.locale.AppLanguage
 import dev.whenboat.app.locale.AppLocales
 import dev.whenboat.app.panel.PanelScene
 import dev.whenboat.app.panel.TimetableWindow
 import dev.whenboat.app.panel.sideWindows
+import dev.whenboat.app.reminders.Channels
 import dev.whenboat.app.reminders.LiveUpdate
 import dev.whenboat.app.reminders.ReminderReceiver
 import dev.whenboat.app.review.ReviewPrompt
@@ -291,10 +291,7 @@ private fun Root(vm: AppViewModel) {
             afterAsk = null
         }
     val withNotifications = { action: () -> Unit ->
-        val needs =
-            Build.VERSION.SDK_INT >= 33 &&
-                ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
-        if (needs) {
+        if (vm.gate.canAsk()) {
             afterAsk = action
             liveNotificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
         } else {
@@ -302,10 +299,7 @@ private fun Root(vm: AppViewModel) {
         }
     }
     val requestAndArm = {
-        val needs =
-            Build.VERSION.SDK_INT >= 33 &&
-                ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
-        if (needs) notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS) else vm.sheets.arm()
+        if (vm.gate.canAsk()) notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS) else vm.sheets.arm()
     }
     val clock = vm.let { (context.applicationContext as WhenBoatApplication).graph.clockFormat(settings) }
     val exact by vm.here.exact.collectAsStateWithLifecycle()
@@ -371,14 +365,7 @@ private fun Root(vm: AppViewModel) {
             onPickMyself = { vm.trips.answerAsk(false) },
             onStopFinding = vm.trips::stopFinding,
             onTerminal = vm.trips::pickTerminal,
-            onOpenSettings = {
-                context.startActivity(
-                    android.content.Intent(
-                        android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-                        android.net.Uri.parse("package:${context.packageName}"),
-                    ),
-                )
-            },
+            onOpenSettings = { context.startActivity(Channels.appDetailsIntent(context)) },
         )
     val onLocation: (Boolean) -> Unit = { on ->
         vm.here.setLocation(on)
@@ -774,12 +761,10 @@ private fun Root(vm: AppViewModel) {
 
     val needsLocation = locationSheet
     if (needsLocation != null) {
-        val activity = context as? android.app.Activity
         // As `Closest to me`: the wish is on, the grant is gone and Android won't ask again.
         val asksAgain =
             remember(locationAnswers, settings.useLocation, location.access) {
-                !settings.useLocation ||
-                    activity?.shouldShowRequestPermissionRationale(Manifest.permission.ACCESS_FINE_LOCATION) != false
+                !settings.useLocation || locationAskable(context)
             }
         LaunchedEffect(tripsInputs.locationOff) { if (!tripsInputs.locationOff) locationSheet = null }
         LocationSheet(
@@ -836,11 +821,7 @@ private fun Root(vm: AppViewModel) {
                         // Where Android won't ask again, or the whole phone's location is off, the sheet has the steps.
                         val asks =
                             !settings.useLocation || location.access == LocationAccess.Precise ||
-                                (
-                                    location.access != LocationAccess.DeviceOff &&
-                                        (context as? Activity)
-                                            ?.shouldShowRequestPermissionRationale(Manifest.permission.ACCESS_FINE_LOCATION) != false
-                                )
+                                (location.access != LocationAccess.DeviceOff && locationAskable(context))
                         if (asks) {
                             onLocation(true)
                         } else {
@@ -896,13 +877,11 @@ private fun Root(vm: AppViewModel) {
             onClosest =
                 {
                     val access = vm.here.refreshAccess()
-                    val activity = context as? android.app.Activity
                     // The OS has said no for good (the rider's wish is on, the grant is gone and Android won't ask
                     // again): `Closest to me` opens the app's settings page, as Settings' `Open Settings` does, and
                     // leaves the wish alone. commute-model.md: Don't Allow is never asked again.
                     val refused =
-                        settings.useLocation && access == LocationAccess.Denied &&
-                            activity?.shouldShowRequestPermissionRationale(Manifest.permission.ACCESS_FINE_LOCATION) == false
+                        settings.useLocation && access == LocationAccess.Denied && !locationAskable(context)
                     when {
                         refused -> setupActions.onOpenSettings()
 

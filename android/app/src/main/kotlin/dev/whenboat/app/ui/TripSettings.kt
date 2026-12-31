@@ -46,11 +46,11 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
-import androidx.core.net.toUri
 import dev.whenboat.app.BuildConfig
 import dev.whenboat.app.R
 import dev.whenboat.app.data.TimetableSnapshot
 import dev.whenboat.app.here.LocationAccess
+import dev.whenboat.app.reminders.Channels
 import dev.whenboat.app.settings.AppSettings
 import dev.whenboat.app.settings.TerminalTime
 import dev.whenboat.app.settings.gettingThereFrom
@@ -521,9 +521,7 @@ internal fun TimingSection(
     // The switch shows what's true: on only with the rider's wish AND the grant. A tap on it asks again.
     Toggle(stringResource(R.string.trip_ask_use), null, located, onToggle)
     if (settings.useLocation) {
-        val appDetails = {
-            context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, "package:${context.packageName}".toUri()))
-        }
+        val appDetails = { context.startActivity(Channels.appDetailsIntent(context)) }
         when (location.access) {
             LocationAccess.Denied -> {
                 StatusFix(stringResource(R.string.here_location_off), appDetails)

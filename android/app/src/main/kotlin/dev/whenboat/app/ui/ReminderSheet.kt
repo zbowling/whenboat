@@ -376,7 +376,7 @@ private fun ExistingReminder(
 @Composable
 private fun BatteryLink(context: android.content.Context) {
     TextLink(stringResource(R.string.open_battery_settings), {
-        context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, "package:${context.packageName}".toUri()))
+        context.startActivity(Channels.appDetailsIntent(context))
     })
 }
 

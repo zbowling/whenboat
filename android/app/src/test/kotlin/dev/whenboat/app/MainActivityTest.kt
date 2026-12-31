@@ -1,8 +1,10 @@
 package dev.whenboat.app
 
+import android.Manifest
 import android.app.Application
 import android.content.Intent
 import android.os.Looper
+import android.provider.Settings
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasContentDescription
@@ -16,6 +18,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import dev.whenboat.app.data.DemoConfig
 import dev.whenboat.app.settings.CarryOver
 import dev.whenboat.app.ui.AppViewModel
+import dev.whenboat.app.ui.RouteStop
 import kotlinx.coroutines.runBlocking
 import org.junit.Rule
 import org.junit.Test
@@ -103,6 +106,27 @@ class MainActivityTest {
                     ?.id == "main-street-alameda"
             }
             waitToGo(hasText("Cancel"))
+        }
+
+    /** `Closest to me` after Don't allow: the system's question while Android still shows it, else the app's page in Settings. */
+    @Test
+    fun closestToMeAsksWhileAndroidStillDoes() =
+        atTheAnswer { vm ->
+            runBlocking {
+                app.graph.current.settings
+                    .update { it.copy(useLocation = true) }
+            }
+            runUntil("the wish is on") { vm.settings.value.useLocation }
+            for (asks in listOf(true, false)) {
+                shadowOf(app.packageManager).setShouldShowRequestPermissionRationale(Manifest.permission.ACCESS_FINE_LOCATION, asks)
+                vm.showRoutePicker(RouteStop.From)
+                waitFor(hasText("Closest to me"))
+                compose.onNode(hasText("Closest to me")).performClick()
+                waitToGo(hasText("Cancel"))
+                val opened = generateSequence { shadowOf(app).nextStartedActivity }.map { it.action }.toList()
+                assertEquals(!asks, Settings.ACTION_APPLICATION_DETAILS_SETTINGS in opened, "$asks: $opened")
+                assertEquals(asks, "android.content.pm.action.REQUEST_PERMISSIONS" in opened, "$asks: $opened")
+            }
         }
 
     @Test

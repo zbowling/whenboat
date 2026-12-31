@@ -104,11 +104,7 @@ internal fun LeaveAlertsSection(
     if (restricted) {
         SettingsRow(
             stringResource(R.string.open_battery_settings),
-            {
-                context.startActivity(
-                    Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, "package:${context.packageName}".toUri()),
-                )
-            },
+            { context.startActivity(Channels.appDetailsIntent(context)) },
         )
     }
     HornPreview()

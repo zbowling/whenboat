@@ -4,8 +4,6 @@
 package dev.whenboat.app.ui
 
 import android.Manifest
-import android.content.pm.PackageManager
-import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
@@ -34,7 +32,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.whenboat.app.Profile
 import dev.whenboat.app.ProfileKind
@@ -87,6 +84,7 @@ internal fun rememberRouteAlerts(
 ): RouteAlertsUi? {
     val context = LocalContext.current
     val alerts = context.graph.routeAlerts
+    val gate = remember(context) { AndroidNotificationGate(context) }
     val available = remember(profile) { profile.kind == ProfileKind.Live && alerts.available }
     val state by alerts.state.collectAsStateWithLifecycle()
     val age by context.graph.age.group
@@ -114,12 +112,9 @@ internal fun rememberRouteAlerts(
         waiting = state.on && state.pairs.isNotEmpty() && state.syncedAt == null,
         lists = variantRoutes == null,
         onToggle = { on ->
-            val needsAsk =
-                Build.VERSION.SDK_INT >= 33 &&
-                    ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
             when {
                 !on -> scope.launch { alerts.turnOff() }
-                needsAsk -> ask.launch(Manifest.permission.POST_NOTIFICATIONS)
+                gate.canAsk() -> ask.launch(Manifest.permission.POST_NOTIFICATIONS)
                 else -> turnOn()
             }
         },

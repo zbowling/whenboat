@@ -11,6 +11,7 @@ import android.content.Intent
 import android.media.AudioAttributes
 import android.net.Uri
 import android.provider.Settings
+import androidx.core.net.toUri
 import dev.whenboat.app.R
 import dev.whenboat.app.Variant
 import dev.whenboat.core.engine.ReminderSound
@@ -208,4 +209,8 @@ object Channels {
 
     fun appNotificationSettingsIntent(context: Context): Intent =
         Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+
+    /** The app's own page in the system's settings: its permissions and battery use. */
+    fun appDetailsIntent(context: Context): Intent =
+        Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, "package:${context.packageName}".toUri())
 }

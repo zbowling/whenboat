@@ -11,6 +11,7 @@ package dev.whenboat.app.here
 
 import android.Manifest
 import android.annotation.SuppressLint
+import android.app.Activity
 import android.content.Context
 import android.content.pm.PackageManager
 import android.location.Location
@@ -90,6 +91,14 @@ enum class LocationAccess {
 fun interface LocationAccessCheck {
     fun access(): LocationAccess
 }
+
+/**
+ * Whether Android would show its question about location again, for a rider
+ * who has said no. When it won't, only Settings can grant it. Before the first
+ * question it says it won't either, so check that the rider was asked.
+ */
+internal fun locationAskable(context: Context): Boolean =
+    (context as? Activity)?.shouldShowRequestPermissionRationale(Manifest.permission.ACCESS_FINE_LOCATION) != false
 
 /** `floor(deg × 1e6 + 0.5)`: degrees to the engine's integer microdegrees. */
 internal fun toE6(degrees: Double): Long = floor(degrees * MICRO_DEGREES + HALF).toLong()

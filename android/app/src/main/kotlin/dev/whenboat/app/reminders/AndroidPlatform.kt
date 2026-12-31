@@ -105,14 +105,7 @@ class AndroidAlarmScheduler(
 class AndroidNotificationGate(
     private val context: Context,
 ) : NotificationGate {
-    override fun notificationsAllowed(): Boolean {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
-        ) {
-            return false
-        }
-        return NotificationManagerCompat.from(context).areNotificationsEnabled()
-    }
+    override fun notificationsAllowed(): Boolean = !canAsk() && NotificationManagerCompat.from(context).areNotificationsEnabled()
 
     /** The system can still ask for notifications: API 33+ and the permission isn't granted. */
     fun canAsk(): Boolean =
