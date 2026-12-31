@@ -12,12 +12,13 @@
 
 import {
   atFrom,
-  beyondWalkBasis,
+  type BasisSource,
   PACE,
   type PaceBand,
   paceBasis,
   type PaceBandMinutes,
   type PaceHeld,
+  unbandedBasis,
   type Usual,
   usualTakesLine,
 } from "./pace";
@@ -39,11 +40,11 @@ export interface CommuteNow {
   accessTo: "terminal" | "dock";
   /** The from-terminal's boarding-line windows, or null. */
   line: PlanLine | null;
-  /** pace.ts `chooseMode`'s mode for this visit. */
+  /** pace.ts `chooseMode`'s mode: `none` while no band in the rider's way is usable. */
   mode: TravelMode | "none";
   /** The usual-time answer's boat departs today within the 90-minute horizon. */
   near: boolean;
-  /** The hold as pace.ts `paceHold` left it (a hold with another key counts as none). */
+  /** The hold as pace.ts `paceHold` left it for the rider's way (a hold with another key counts as none). */
   held: PaceHeld | null;
   /** The current usable band to the from-terminal in `mode`, or null. */
   hereBand: PaceBand | null;
@@ -66,15 +67,18 @@ export interface CommuteNow {
   drives?: boolean;
 }
 
-const sameKey = (held: PaceHeld, from: string, mode: TravelMode, T: number, pace: string) =>
-  held.key.terminal === from && held.key.mode === mode && held.key.T === T && held.key.pace === pace;
+const sameKey = (held: PaceHeld, { from, mode, usual, pace }: CommuteNow) =>
+  held.key.terminal === from &&
+  (mode === "none" || held.key.mode === mode) &&
+  held.key.T === usual.minutes &&
+  held.key.pace === pace;
 
 /**
  * The plan a trip's answer takes: the usual time as `accessMinutes`, the
  * buffer as `marginMinutes`, and `commute` with the basis for today's boats
  * (`paceBasis`: more time than the usual time only from a firm, current
- * fix), whether it is from the band, the footnote's travel segment and the
- * at-the-terminal test.
+ * fix; `unbandedBasis` with no usable band), whether it is from the band, the
+ * footnote's travel segment and the at-the-terminal test.
  * Flow: docs/flows/time-to-terminal.md#put-the-plan-together
  */
 export function commutePlan(now: CommuteNow): Plan {
@@ -91,56 +95,41 @@ export function commutePlan(now: CommuteNow): Plan {
   const usualDrives =
     usual.source === "learned" ? usualTakesLine({ usual, gettingThere: "walk", terminal: null }) : now.drives === true;
   const at = atFrom({ mode, band: now.hereBand, atTerminal: now.atTerminal, from });
-  let commute: PlanCommute = {
-    basisMinutes: T,
-    fromBand: false,
-    basisDrives: usualDrives,
+  const held = now.held && sameKey(now.held, now) ? now.held : null;
+  const { near, hereBand } = now;
+  const banded = paceBasis({ near, held, T, hereBand });
+  // With no usable band the drive figure (walk) and the straight line can only add time.
+  const { basis, source }: { basis: number; source: BasisSource } =
+    mode === "none"
+      ? unbandedBasis({ near, held, T, pace, driveBand: now.beyondWalkDrive, straight: now.straightMinutes ?? null })
+      : { basis: banded.basis, source: banded.fromBand ? "band" : "usual" };
+  const estimate: PlanFootnote | null =
+    held?.source === "band"
+      ? {
+          kind: "band",
+          mode: held.key.mode,
+          band: { hiMinutes: held.band.hiMinutes, floorMinutes: held.band.floorMinutes },
+          pace,
+          // `from here` while the held band is the current one, else `from where you were at 4:40`.
+          from: hereBand?.observedAt === held.band.observedAt ? null : held.band.observedAt,
+        }
+      : null;
+  const commute: PlanCommute = {
+    basisMinutes: basis,
+    fromBand: source === "band",
+    basisDrives: source === "band" ? held?.key.mode === "drive" : source === "driveFloor" || usualDrives,
     usualDrives,
-    footnote: usualFootnote,
+    footnote:
+      source === "driveFloor"
+        ? { kind: "driveFloor", minutes: basis }
+        : source === "band" && estimate
+          ? estimate
+          : usualFootnote,
     usualFootnote,
-    heldFootnote: null,
+    heldFootnote: estimate,
     atFrom: at.atFrom,
     suppressReach: at.suppressReach,
   };
-  if (mode !== "none") {
-    const held = now.held && sameKey(now.held, from, mode, T, pace) ? now.held : null;
-    const { basis, fromBand } = paceBasis({ near: now.near, held, T, hereBand: now.hereBand });
-    const estimate: PlanFootnote | null =
-      held?.source === "band"
-        ? {
-            kind: "band",
-            mode,
-            band: { hiMinutes: held.band.hiMinutes, floorMinutes: held.band.floorMinutes },
-            pace,
-            // `from here` while the held band is the current one, else `from where you were at 4:40`.
-            from: now.hereBand?.observedAt === held.band.observedAt ? null : held.band.observedAt,
-          }
-        : null;
-    commute = {
-      ...commute,
-      basisMinutes: basis,
-      fromBand,
-      basisDrives: fromBand ? mode === "drive" : usualDrives,
-      footnote: fromBand && estimate ? estimate : usualFootnote,
-      heldFootnote: estimate,
-    };
-  } else {
-    // No estimate in the rider's way: the usual time, raised to the drive figure (walk) or the straight line when
-    // either is longer. Both can only add time.
-    if (now.beyondWalkDrive) {
-      const b = beyondWalkBasis({ usual: T, driveBand: now.beyondWalkDrive, pace });
-      if (b.source === "driveFloor")
-        commute = {
-          ...commute,
-          basisMinutes: b.minutes,
-          basisDrives: true,
-          footnote: { kind: "driveFloor", minutes: b.minutes },
-        };
-    }
-    const line = now.straightMinutes ?? null;
-    if (line !== null && line > commute.basisMinutes)
-      commute = { ...commute, basisMinutes: line, footnote: { kind: "driveFloor", minutes: line } };
-  }
   return {
     accessMinutes: T,
     marginMinutes: Math.max(0, now.bufferMinutes ?? 0),

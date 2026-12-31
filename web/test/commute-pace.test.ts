@@ -30,6 +30,7 @@ import {
   scaleMinutes,
   travelFootnote,
   neverTimed,
+  unbandedBasis,
   unplaced,
   untimed,
   usualMinutes,
@@ -119,6 +120,12 @@ describe("pace fixtures: basis", () => {
   });
 });
 
+describe("pace fixtures: unbanded", () => {
+  it.each(each("unbanded"))("%s", (_id, c: Json) => {
+    expect(unbandedBasis({ ...c, held: heldIn(c.held) })).toEqual(c.expect);
+  });
+});
+
 describe("pace fixtures: rowBasis", () => {
   it.each(each("rowBasis"))("%s", (_id, c: Json) => {
     const got = rowBasis({
@@ -204,13 +211,16 @@ describe("pace fixtures: every case ran", () => {
       "candidate",
       "hold",
       "basis",
+      "unbanded",
       "rowBasis",
       "leaveBy",
       "footnote",
       "atFrom",
       "atTerminalText",
     ];
-    expect(groups.map((g) => doc[g].cases.length)).toEqual([13, 9, 8, 7, 14, 4, 61, 9, 8, 29, 9, 6, 12, 46, 19, 15]);
+    expect(groups.map((g) => doc[g].cases.length)).toEqual([
+      13, 9, 8, 7, 14, 4, 61, 9, 8, 29, 9, 19, 6, 12, 46, 19, 15,
+    ]);
   });
 });
 

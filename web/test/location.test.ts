@@ -460,6 +460,34 @@ describe("the location session: when a fix is taken", () => {
     expect(h.provider.calls).toBe(5);
   });
 
+  it("a re-fix far away: too far to walk, whatever was held, and the board looks again 75 s later", async () => {
+    const h = harness();
+    h.session.start();
+    await flush();
+    h.draw();
+    h.provider.answer(fixAt({ ...WALK_FIX, accuracy: 60 })); // not precise: no confirming fix
+    await flush();
+    expect(h.plan.tooFar).toBeNull();
+    await vi.advanceTimersByTimeAsync(75_000);
+    expect(h.provider.calls).toBe(2);
+    // Sacramento, 120 km away.
+    h.provider.answer(fixAt({ latitude: 38.581572, longitude: -121.4944, accuracy: 20 }));
+    await flush();
+    expect(h.plan.tooFar).toMatchObject({ mode: "walk", until: Date.now() + 120_001 });
+    expect(h.answer().tooFar).toBe(true);
+    await vi.advanceTimersByTimeAsync(75_000);
+    expect(h.provider.calls).toBe(3);
+    // No fix this time: the timer stops until the next show, and the held walk answers once the far fix is old.
+    h.provider.answer({ kind: "noFix" });
+    await flush();
+    await vi.advanceTimersByTimeAsync(10 * 60_000);
+    expect(h.provider.calls).toBe(3);
+    h.draw();
+    expect(h.plan.tooFar).toBeNull();
+    expect(h.plan.commute).toMatchObject({ basisMinutes: 30, fromBand: true });
+    expect(h.answer().footnote[0]?.text).toBe("30 min walk from where you were at 4:40 + 5 min early");
+  });
+
   it("drive: after the confirming fix, the re-fix is at observedAt + 90 s − 45 s", async () => {
     const h = harness({ mode: "drive" });
     h.session.start();

@@ -944,7 +944,8 @@ built on the web.
 
 - **Too far from here.** `HereState` keeps each lookup's straight line
   (`straightFromHere`); with no band in the rider's way, `HereSession`
-  gives the plan the straight-line floor near departure and `tooFar` for a
+  gives the plan the hold, the straight-line floor near departure (the
+  longest answers: `unbandedBasis`) and `tooFar` for a
   walk or bike out of reach, and the board hides the directions link
   (`directionsHidden`). `unplaced` (location on, nothing to place the rider)
   goes on the plan the same way ([travel-time.md](../domain/travel-time.md#too-far-from-here)).
@@ -1009,7 +1010,8 @@ Travel times come from OpenStreetMap data.` and `About this data` →
   a new from-terminal or way of getting there with no usable band, the
   confirming fix, and the re-fix from `refixAt` (pace/cases.json: 45 s
   before the band the answer uses expires, the drive floor's beyond the
-  walk table, and 75 s after a gate fix with no band; never sooner than
+  walk table; for a fix with no band in the rider's way, 45 s before it stops
+  counting; and 75 s after a gate fix with no band; never sooner than
   15 s after the last answer). One at a time. A fix is taken whatever
   the way of getting there (the closest terminal still matters for
   `Custom time`), but never when the loaded table lists no terminals. The
@@ -1027,8 +1029,8 @@ Travel times come from OpenStreetMap data.` and `About this data` →
   asked for and the usual time stays.
 - **The board.** One number, the one the leave time used: `30 min walk
 from here`, `… at your pace`, `… from where you were at 4:48` while a
-  hold outlives its band (released when the board is shown again more than
-  15 minutes later), then the buffer and the line, the operator words, and
+  hold outlives its band or a fix that gives none (kept by the rider's way,
+  and released when the board is shown again more than 15 minutes later), then the buffer and the line, the operator words, and
   `© OpenStreetMap contributors` linked to openstreetmap.org/copyright
   (plus `Demo travel times` for a synthetic table). The engine's reach
   words stay: `leave now · might make it`, `can't walk there in time`

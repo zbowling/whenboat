@@ -439,6 +439,27 @@ export function paceBasis(args: { near: boolean; held: PaceHeld | null; T: numbe
 }
 
 /**
+ * The basis while no band in the rider's way is usable: the longest of the
+ * usual time, the hold, the drive figure beyond the walk table (`driveBand`)
+ * and the straight line near departure (`straight`, never scaled by the
+ * pace). A tie keeps the one before it. `held` is the hold whose key matches.
+ * Flow: docs/flows/time-to-terminal.md#hold-the-estimate
+ */
+export function unbandedBasis(args: {
+  near: boolean;
+  held: PaceHeld | null;
+  T: number;
+  pace: string;
+  driveBand: PaceBandMinutes | null;
+  straight: number | null;
+}): { basis: number; source: BasisSource } {
+  const { basis, fromBand } = paceBasis({ near: args.near, held: args.held, T: args.T, hereBand: null });
+  const beyond = args.driveBand && beyondWalkBasis({ usual: basis, driveBand: args.driveBand, pace: args.pace });
+  const floor = Math.max(beyond?.minutes ?? 0, args.straight ?? 0);
+  return floor > basis ? { basis: floor, source: "driveFloor" } : { basis, source: fromBand ? "band" : "usual" };
+}
+
+/**
  * A below-`T` basis applies only inside the 90-minute horizon. For today's sailings; other days use `T`.
  * Flow: docs/flows/time-to-terminal.md#give-each-sailing-its-minutes
  */
