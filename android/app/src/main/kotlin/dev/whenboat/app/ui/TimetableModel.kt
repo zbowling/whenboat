@@ -520,6 +520,16 @@ private fun MainUiState?.showableOn(route: BrowseRoute): Set<String>? =
 /** The main screen's own trip shows what its panel can. A tap on another trip's boat goes to that trip. */
 private fun TimetableRowUi.canShow(showable: Set<String>?): Boolean = showable?.contains(sailingId) ?: (state == RowState.Catchable)
 
+/** The credit for the delays and cancellations [route]'s rows show, or null on a board without them. */
+private fun realtimeCredit(
+    inputs: UiInputs,
+    route: BrowseRoute,
+    today: String,
+): FootnoteLink? {
+    val board = inputs.snapshot.dayBoard(route.from, route.to, today, inputs.now) ?: return null
+    return realtimeSegment(board, inputs.lang)?.let { footnoteLinks(listOf(it)).firstOrNull() }
+}
+
 /**
  * The full timetable: one section per cached, verified service date from today
  * on. Yesterday's service date is included only while one of its boats (past
@@ -594,11 +604,7 @@ fun timetableUiState(
             ).filter { it > inputs.now }
                 .minOrNull(),
         advisory = advisory.ui,
-        realtimeCredit =
-            snapshot
-                .dayBoard(fromId, toId, today, inputs.now)
-                ?.let { realtimeSegment(it, inputs.lang) }
-                ?.let { footnoteLinks(listOf(it)).firstOrNull() },
+        realtimeCredit = realtimeCredit(inputs, route, today),
         connectionsNote = connectionsNote(inputs.lang).takeIf { sections.any { s -> s.rows.any { it.connection != null } } },
     )
 }
