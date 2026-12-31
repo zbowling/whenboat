@@ -31,7 +31,8 @@ email arrives isn't recorded; Email Sending is an open beta product.
   user agent, referrer or location. The visitor's IP is only the rate
   limiter's key (5 sign-ups a minute in production; an IPv6 address is
   keyed on its /64, so one network can't rotate past it), never stored or
-  logged. Workers observability stays off.
+  logged. A failed sign-up, welcome or unsubscribe logs only an error code,
+  and Workers observability stays off, so it shows only in `wrangler tail`.
 - **The API:** `POST /api/beta` takes the plain form
   (`application/x-www-form-urlencoded`: answered with a 303 to
   `/beta/thanks` or `/beta/try-again`) or the script's JSON (answered with

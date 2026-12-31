@@ -5,7 +5,7 @@
 // unsubscribing, including RFC 8058 one-click. D1 is Node's SQLite with the
 // real migration (fake-d1.ts); the email binding and the limiter are fakes.
 import { readFileSync } from "node:fs";
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   MAX_BODY,
   PAGE_CSP,
@@ -716,5 +716,58 @@ describe("languages", () => {
     );
     expect(res.headers.get("Location")).toBe(`${ORIGIN}/zh-hans/beta/unsubscribed`);
     expect(w.db.rows()[0]!.unsubscribed_at).not.toBeNull();
+  });
+});
+
+describe("what a database failure logs", () => {
+  const ADDRESS = "rider@example.com";
+  const TOKEN = "00000000000000000000000000000001";
+  /** D1's own words can quote what the statement carried. */
+  const quoting = (code: string) => new Error(`D1_ERROR: near "${ADDRESS}" or "${TOKEN}": ${code}`);
+  let w: World;
+  let lines: string[];
+  beforeEach(() => {
+    w = world();
+    lines = [];
+    vi.spyOn(console, "warn").mockImplementation((...args: unknown[]) => void lines.push(args.map(String).join(" ")));
+  });
+  afterEach(() => {
+    vi.restoreAllMocks();
+    expect(lines.join("\n")).not.toMatch(new RegExp(`${ADDRESS}|${TOKEN}`));
+  });
+
+  /** Makes the statements that match fail with that error. */
+  const failOn = (sql: RegExp, error: Error) => {
+    const prepare = w.db.prepare.bind(w.db);
+    w.db.prepare = (text) => {
+      const st = prepare(text);
+      if (!sql.test(text)) return st;
+      const failing = { bind: () => failing, first: () => Promise.reject(error), run: () => Promise.reject(error) };
+      return failing;
+    };
+  };
+
+  it("a sign-up and an unsubscribe: one line each, with no more than a code", async () => {
+    w.db.broken = true;
+    expect((await route(json({ email: ADDRESS }), w.deps)).status).toBe(503);
+    expect(lines).toEqual(["beta sign-up not stored: error"]);
+    const unsub = new Request(`${ORIGIN}/api/beta/unsubscribe?token=${TOKEN}`, { method: "POST" });
+    expect((await route(unsub, w.deps)).status).toBe(503);
+    expect(lines.slice(1)).toEqual(["beta unsubscribe not stored: error"]);
+  });
+
+  it("SQLite's code is taken out of a message that quotes the address and the token", async () => {
+    failOn(/^INSERT/, quoting("SQLITE_BUSY"));
+    expect((await route(json({ email: ADDRESS }), w.deps)).status).toBe(503);
+    expect(lines).toEqual(["beta sign-up not stored: SQLITE_BUSY"]);
+  });
+
+  it("a welcome that can be neither sent nor put back, while the visitor sees thanks", async () => {
+    w = world({ email: "throws" });
+    failOn(/SET welcome_sent_at = \?2 WHERE email = \?1 AND welcome_sent_at = \?3/, quoting("SQLITE_FULL"));
+    const res = await route(json({ email: ADDRESS }), w.deps);
+    await w.settle();
+    expect(await res.json()).toEqual({ ok: true });
+    expect(lines).toEqual(["beta welcome not sent: E_DELIVERY_FAILED", "beta welcome not finished: SQLITE_FULL"]);
   });
 });

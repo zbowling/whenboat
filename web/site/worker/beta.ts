@@ -250,6 +250,12 @@ export function limiterKey(ip: string | null): string {
   return `${prefix.join(":")}::/64`;
 }
 
+/**
+ * What a failure's log line may say: the SQLite code in the error's text,
+ * else "error". Never the text itself, which can quote an address or a token.
+ */
+const codeOf = (e: unknown) => /\bSQLITE_[A-Z_]+\b/.exec(e instanceof Error ? e.message : "")?.[0] ?? "error";
+
 /** POST /api/beta. The answer never says whether the address was already on the list. */
 export async function handleSignup(request: Request, deps: Deps): Promise<Response> {
   const url = new URL(request.url);
@@ -291,7 +297,8 @@ export async function handleSignup(request: Request, deps: Deps): Promise<Respon
       token: deps.token(),
       now: nowIso,
     });
-  } catch {
+  } catch (e) {
+    console.warn(`beta sign-up not stored: ${codeOf(e)}`);
     return fail(503, "unavailable");
   }
 
@@ -312,7 +319,9 @@ export async function handleSignup(request: Request, deps: Deps): Promise<Respon
         });
         if (!(await sendOne(deps.email, deps.sender, email, message)))
           await releaseWelcome(deps.db, email, previous, nowIso);
-      })().catch(() => undefined),
+      })().catch((e: unknown) => {
+        console.warn(`beta welcome not finished: ${codeOf(e)}`);
+      }),
     );
   }
   return done();
@@ -349,7 +358,8 @@ export async function handleUnsubscribe(request: Request, deps: Deps): Promise<R
   if (!TOKEN_RE.test(token)) return incomplete();
   try {
     await unsubscribe(deps.db, token, deps.now().toISOString());
-  } catch {
+  } catch (e) {
+    console.warn(`beta unsubscribe not stored: ${codeOf(e)}`);
     return text(503, "Something went wrong. Try again in a minute, or email hello@whenboat.com.");
   }
   // RFC 8058: the mail app reads only the status, so it gets a 200, never a redirect.
