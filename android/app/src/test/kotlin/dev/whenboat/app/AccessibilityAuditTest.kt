@@ -32,7 +32,6 @@ import dev.whenboat.app.reminders.ChannelState
 import dev.whenboat.app.reminders.Channels
 import dev.whenboat.app.reminders.LiveNotification
 import dev.whenboat.app.reminders.LiveUpdate
-import dev.whenboat.app.settings.AccessMode
 import dev.whenboat.app.settings.AppSettings
 import dev.whenboat.app.settings.TripSeed
 import dev.whenboat.app.trips.TripEnds
@@ -489,7 +488,6 @@ class AccessibilityAuditTest {
                     Demo.reminder.sailingId,
                     15,
                     5,
-                    AccessMode.Walk,
                     ReminderSound.Horn,
                     outcome =
                         if (armed) {

@@ -239,7 +239,7 @@ class TripController(
     private fun on(
         s: AppSettings,
         access: LocationAccess,
-    ) = s.tripModel && s.useLocation && access == LocationAccess.Precise
+    ) = s.useLocation && access == LocationAccess.Precise
 
     /** What the models read: the memory, the decision, whether location is on, the choice and the hint. */
     val inputs: StateFlow<TripsInputs> =
@@ -284,7 +284,7 @@ class TripController(
         ) { (p, s, d), (c, first, late), here, access, own ->
             val located = s.useLocation && access == LocationAccess.Precise
             when {
-                !s.tripModel || p.kind == ProfileKind.Demo -> SetupUi.None
+                p.kind == ProfileKind.Demo -> SetupUi.None
 
                 d == null -> SetupUi.Loading
 
@@ -321,7 +321,7 @@ class TripController(
                 ) { p, snap, v ->
                     Triple(p, snap, v)
                 },
-                settings.map { Triple(it.tripModel, it.seed, it.useLocation) }.distinctUntilChanged(),
+                settings.map { it.seed to it.useLocation }.distinctUntilChanged(),
                 g.here.state
                     .map { it.located() to it.tripFix() }
                     .distinctUntilChanged(),
@@ -359,7 +359,7 @@ class TripController(
     private suspend fun takeUpFirstRun(p: Profile) {
         val d = p.trips.load()
         val s = p.settingsNow()
-        if (!s.tripModel || p.kind == ProfileKind.Demo) return
+        if (p.kind == ProfileKind.Demo) return
         val known = d.memory.isNotEmpty() || d.pick != null || tripSeed(p.timetable.snapshot.value, s) != null
         val granted = g.here.refreshAccess() == LocationAccess.Precise
         if (setupState(s.useLocation, d.askedAt, granted, known).find) startFinding()
@@ -428,7 +428,7 @@ class TripController(
     ) {
         val s = p.settingsNow()
         val snap = p.timetable.snapshot.value
-        if (!s.tripModel || !snap.hasData) {
+        if (!snap.hasData) {
             chosen.value = null
             return
         }
@@ -496,7 +496,7 @@ class TripController(
     suspend fun onShow(p: Profile) {
         p.trips.load()
         val s = p.settingsNow()
-        firstFrame.value = s.tripModel && located(s) == null && on(s, g.here.access.value)
+        firstFrame.value = located(s) == null && on(s, g.here.access.value)
         hintCounted.value = false
         visible.value = true
         visit.value++
@@ -522,7 +522,7 @@ class TripController(
         val p = profile.value
         val s = p.settingsNow()
         val key = visit.value to pair
-        val c = chosen.value?.takeIf { it.from == pair.from && it.to == pair.to && s.tripModel && actedLook != key } ?: return
+        val c = chosen.value?.takeIf { it.from == pair.from && it.to == pair.to && actedLook != key } ?: return
         if (acted) actedLook = key
         val now = lookNow()
         // Where the rider was: the held terminal, else the first candidate (as pickTrip's look).
@@ -568,7 +568,6 @@ class TripController(
         scope.launch {
             val p = profile.value
             val s = p.settingsNow()
-            if (!s.tripModel) return@launch
             actedLook = visit.value to TripPair(from, to)
             val near = located(s)?.let { it.terminal ?: it.candidates.firstOrNull() }
             val now = lookNow()
@@ -589,7 +588,6 @@ class TripController(
             val p = profile.value
             val s = p.settingsNow()
             val snap = p.timetable.snapshot.value
-            if (!s.tripModel) return@launch
             if (pair != null &&
                 !(snap.serves(BrowseRoute(pair.from, pair.to)) && BrowseRoute(pair.from, pair.to).inProduct())
             ) {

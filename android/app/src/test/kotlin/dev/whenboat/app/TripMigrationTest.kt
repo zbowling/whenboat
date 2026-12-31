@@ -315,6 +315,33 @@ class TripMigrationTest {
             assertTrue(s.gettingThereAsked)
         }
 
+    /**
+     * A drive's parking counts only when the rider said the minutes leave it
+     * out: their number, or the 5 the editor showed beside a stepper nobody
+     * moved, which the file holds no number for.
+     */
+    @Test
+    fun aDrivesParkingCountsWhenItsMinutesLeaveItOut() =
+        runTest {
+            suspend fun typed(
+                parking: String,
+                mode: String = "drive",
+            ) = read(
+                v6(
+                    """"defaultCommuteId":"c1","commutes":[{"id":"c1","name":"","home":"alameda-seaplane","work":"sf-ferry-building",
+                       "morning":{"start":"06:30","end":"10:00","mode":"$mode","minutes":10$parking},
+                       "evening":{"start":"16:00","end":"19:30","mode":"walk","minutes":15}}]""",
+                ),
+            ).terminals["alameda-seaplane"]?.typedMinutes
+            assertEquals(15, typed(""","includesParkingAndWalk":false"""), "the editor's 5")
+            assertEquals(16, typed(""","includesParkingAndWalk":false,"parkingAndWalkMinutes":6"""))
+            assertEquals(10, typed(""","includesParkingAndWalk":false,"parkingAndWalkMinutes":0"""))
+            // Minutes that already include it, or no answer yet: a number left from before never counts.
+            assertEquals(10, typed(""","includesParkingAndWalk":true,"parkingAndWalkMinutes":6"""))
+            assertEquals(10, typed(""","parkingAndWalkMinutes":6"""))
+            assertEquals(10, typed(""","includesParkingAndWalk":false,"parkingAndWalkMinutes":6""", mode = "walk"))
+        }
+
     @Test
     fun withoutACommuteTheBrowsedPairIsTheSeed() =
         runTest {

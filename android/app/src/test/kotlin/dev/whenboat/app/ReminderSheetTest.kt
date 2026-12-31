@@ -73,7 +73,7 @@ class ReminderSheetTest {
         change: (Sailing) -> Sailing?,
     ) = copy(sailings = sailings.mapNotNull { if (it.id == id(trip)) change(it) else it })
 
-    private fun sheet(trip: String) = SheetState(sf, seaplane, "2026-12-07", id(trip), 15, 5, null, ReminderSound.Horn)
+    private fun sheet(trip: String) = SheetState(sf, seaplane, "2026-12-07", id(trip), 15, 5, ReminderSound.Horn)
 
     private fun offers(
         st: SheetState,

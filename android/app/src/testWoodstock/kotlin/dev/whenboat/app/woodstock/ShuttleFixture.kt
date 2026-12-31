@@ -15,7 +15,6 @@ import dev.whenboat.app.here.LocationAccess
 import dev.whenboat.app.here.grant
 import dev.whenboat.app.reminders.ArmedReminder
 import dev.whenboat.app.settings.AppSettings
-import dev.whenboat.app.settings.BrowseSettings
 import dev.whenboat.app.settings.TerminalTime
 import dev.whenboat.app.settings.TripSeed
 import dev.whenboat.app.trips.tripInput
@@ -28,6 +27,7 @@ import dev.whenboat.app.ui.mainUiState
 import dev.whenboat.app.ui.tripSeed
 import dev.whenboat.core.engine.ClockFormat
 import dev.whenboat.core.engine.Fix
+import dev.whenboat.core.engine.Pick
 import dev.whenboat.core.engine.chooseTrip
 import dev.whenboat.core.engine.parseInstant
 import dev.whenboat.core.engine.settlePick
@@ -88,14 +88,6 @@ object ShuttleFixture {
         terminals = mapOf(Docks.ALAMEDA to TerminalTime(toAlameda), Docks.JACK_LONDON to TerminalTime(toJackLondon)),
     )
 
-    /** The same docks and minutes with no trip model: the shape a file from before v7 decodes to. */
-    fun dockSettings(direction: ShuttleDirection = ShuttleDirection.TowardsOakland) =
-        AppSettings(
-            tripModel = false,
-            browse = BrowseSettings(from = direction.from, to = direction.to, marginMinutes = 2),
-            minutesToTerminal = mapOf(Docks.ALAMEDA to 8, Docks.JACK_LONDON to 8),
-        )
-
     fun inputs(
         now: Instant = TUE,
         settings: AppSettings = settings(),
@@ -104,7 +96,7 @@ object ShuttleFixture {
         advisories: AdvisoryState = AdvisoryState(),
     ) = UiInputs(snapshot(now), settings, reminders, now, ZONE, clock, advisories = advisories)
 
-    /** The main screen as a cold start computes it: nothing is browsed, so the remembered direction decides. */
+    /** The main screen as a cold start computes it: with no pick, the remembered direction decides. */
     fun main(inputs: UiInputs = inputs()): MainUiState = mainUiState(inputs, null)
 
     fun ui(inputs: UiInputs = inputs()): WoodstockUiState = woodstockUiState(main(inputs), inputs.settings, inputs.snapshot, inputs.now)
@@ -115,12 +107,14 @@ object ShuttleFixture {
     /**
      * The trip model with location in use (precise): two fixes at [spot], 20 s
      * apart and the second [now], then the trip the engine chooses and its
-     * lookup, as the app computes it. With [spot] null, no fix yet.
+     * lookup, as the app computes it. With [spot] null, no fix yet. [pick] is
+     * the direction the rider chose, if any.
      */
     fun tripScene(
         spot: DemoLocation?,
         settings: AppSettings = AppSettings.fresh().copy(useLocation = true),
         now: Instant = TUE,
+        pick: Pick? = null,
     ): UiInputs {
         val grant = LocationAccess.Precise.grant()
         val snapshot = snapshot(now)
@@ -131,7 +125,7 @@ object ShuttleFixture {
             state = state.attempting().located(fix(spot, now), DemoTravel.table, null, now, grant)
         }
         val held = state.located()
-        val choice = chooseTrip(snapshot.tripInput(now, emptyList(), settlePick(null, held, now), held, tripSeed(snapshot, settings)))
+        val choice = chooseTrip(snapshot.tripInput(now, emptyList(), settlePick(pick, held, now), held, tripSeed(snapshot, settings)))
         val base =
             UiInputs(
                 snapshot,

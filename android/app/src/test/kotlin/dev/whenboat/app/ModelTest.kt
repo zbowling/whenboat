@@ -17,8 +17,6 @@ import dev.whenboat.app.ui.mainUiState
 import dev.whenboat.app.ui.timetableUiState
 import dev.whenboat.app.ui.widgetUiState
 import dev.whenboat.core.engine.ClockFormat
-import dev.whenboat.core.engine.Direction
-import dev.whenboat.core.engine.Override
 import dev.whenboat.core.engine.formatInstant
 import dev.whenboat.core.engine.parseInstant
 import dev.whenboat.core.model.RealtimeDoc
@@ -71,34 +69,6 @@ class ModelTest {
     }
 
     @Test
-    fun manualFlipShowsUntilAndBrowsingIsLabelled() {
-        val flipped = Demo.commuteSettings.copy(overrides = mapOf("demo-commute" to Override(Direction.Morning, Demo.now.toEpochMilli())))
-        assertEquals("MORNING · UNTIL 7:30", main(settings = flipped).caption)
-        val browse = main(settings = Demo.commuteSettings, browse = BrowseRoute("oakland", "sf-ferry-building"))
-        assertEquals("BROWSING", browse.caption)
-    }
-
-    @Test
-    fun outsideCommuteHoursIsCaptionedNotBrowsing() {
-        // Monday noon: the evening direction, but outside its window.
-        val noon = parseInstant("2026-12-07T12:00:00-08:00")
-        assertEquals("EVENING · OUTSIDE COMMUTE HOURS", main(settings = Demo.commuteSettings, now = noon).caption)
-        // Saturday is not a commute day.
-        val saturday = parseInstant("2026-12-12T17:00:00-08:00")
-        assertEquals("EVENING · OUTSIDE COMMUTE HOURS", main(settings = Demo.commuteSettings, now = saturday).caption)
-        // A route the rider picked without a commute.
-        val none = Demo.commuteSettings.copy(commutes = emptyList(), defaultCommuteId = null)
-        assertEquals("BROWSING", main(settings = none).caption)
-    }
-
-    @Test
-    fun manualFlipCaptionUsesTheClockFormat() {
-        val flipped = Demo.commuteSettings.copy(overrides = mapOf("demo-commute" to Override(Direction.Morning, Demo.now.toEpochMilli())))
-        val s = mainUiState(UiInputs(snap, flipped, emptyList(), Demo.now, tz, ClockFormat.H24), null)
-        assertEquals("MORNING · UNTIL 19:30", s.caption)
-    }
-
-    @Test
     fun afterTheLastBoatTheMainScreenAndWidgetRefreshAtLocalMidnight() {
         val late = parseInstant("2026-12-07T23:30:00-08:00")
         val midnight = parseInstant("2026-12-08T00:00:00-08:00")
@@ -125,12 +95,6 @@ class ModelTest {
         // Redraws once, just after the 5:00 leave-by passes. No polling.
         assertEquals(parseInstant("2026-12-07T17:00:00.001-08:00"), w.nextUpdate)
         assertTrue(w.deepLink.startsWith("whenboat://board?from=sf-ferry-building&to=alameda-seaplane"))
-    }
-
-    @Test
-    fun widgetWithoutACommuteAsksForOne() {
-        val none = Demo.commuteSettings.copy(commutes = emptyList(), defaultCommuteId = null)
-        assertEquals("Set up your commute", widgetUiState(inputs(settings = none)).headline)
     }
 
     @Test
@@ -481,57 +445,6 @@ class ModelTest {
     }
 
     @Test
-    fun aDriveFootnoteNamesParkingOnlyWhenTheRiderSaidTheMinutesLeaveItOut() {
-        fun footnote(evening: dev.whenboat.app.settings.WindowSettings): String {
-            val commute = Demo.commuteSettings.commutes.single()
-            return main(settings = Demo.commuteSettings.copy(commutes = listOf(commute.copy(evening = evening)))).footnote
-        }
-        val drive =
-            dev.whenboat.app.settings.WindowSettings(
-                start = "16:00",
-                end = "19:30",
-                mode = dev.whenboat.app.settings.AccessMode.Drive,
-                minutes = 10,
-                includesParkingAndWalk = false,
-                parkingAndWalkMinutes = 6,
-            )
-        assertEquals("Drive 10 min + 6 min parking + 5 min margin · Demo timetable", footnote(drive))
-        // Minutes that already include parking, or no answer yet: a parking value left from before is never named.
-        assertEquals("Drive 10 min + 5 min margin · Demo timetable", footnote(drive.copy(includesParkingAndWalk = true)))
-        assertEquals("Drive 10 min + 5 min margin · Demo timetable", footnote(drive.copy(includesParkingAndWalk = null)))
-        assertEquals("Drive 10 min + 5 min margin · Demo timetable", footnote(drive.copy(parkingAndWalkMinutes = 0)))
-        // Only a drive has parking.
-        assertEquals(
-            "Walk 10 min + 5 min margin · Demo timetable",
-            footnote(drive.copy(mode = dev.whenboat.app.settings.AccessMode.Walk)),
-        )
-    }
-
-    /**
-     * A drive that answered "No, add minutes for it" and left `Parking and
-     * walk to the gate` at the 5 the editor shows stores no number, and its 5
-     * minutes still count: Drive 10 + 5 parking + 5 margin is Leave by 5:00
-     * for the 5:20, never the 5:05 that counting 0 gives.
-     */
-    @Test
-    fun aDrivesParkingLeftAtTheEditorsFiveCountsThoseFiveMinutes() {
-        val commute = Demo.commuteSettings.commutes.single()
-        val drive =
-            dev.whenboat.app.settings.WindowSettings(
-                start = "16:00",
-                end = "19:30",
-                mode = dev.whenboat.app.settings.AccessMode.Drive,
-                minutes = 10,
-                includesParkingAndWalk = false,
-                parkingAndWalkMinutes = null,
-            )
-        val s = main(settings = Demo.commuteSettings.copy(commutes = listOf(commute.copy(evening = drive))))
-        assertEquals("Leave work by 5:00 · 5:20 ferry", s.answer!!.text.detail)
-        assertEquals("Drive 10 min + 5 min parking + 5 min margin · Demo timetable", s.footnote)
-        assertEquals(15, drive.totalAccessMinutes)
-    }
-
-    @Test
     fun aDeviceWithNoLocationAssumesTenPlusFiveLikeAppleAndTheWeb() {
         val s =
             main(
@@ -594,7 +507,6 @@ class ModelTest {
                 Demo.reminder.sailingId,
                 15,
                 5,
-                dev.whenboat.app.settings.AccessMode.Walk,
                 dev.whenboat.core.engine.ReminderSound.Quiet,
                 scheduledDeparture = Demo.reminder.scheduledDeparture,
             )

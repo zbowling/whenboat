@@ -11,7 +11,6 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import dev.whenboat.app.data.DemoConfig
 import dev.whenboat.app.data.DemoLocation
-import dev.whenboat.app.settings.AccessMode
 import dev.whenboat.app.trips.FromChoice
 import dev.whenboat.app.ui.AppViewModel
 import dev.whenboat.app.ui.ReminderSheetContent
@@ -20,10 +19,8 @@ import dev.whenboat.app.ui.SavedUi
 import dev.whenboat.app.ui.Screen
 import dev.whenboat.app.ui.SheetState
 import dev.whenboat.app.ui.SheetView
-import dev.whenboat.app.ui.fixKey
 import dev.whenboat.app.ui.theme.WhenBoatTheme
 import dev.whenboat.core.engine.ClockFormat
-import dev.whenboat.core.engine.TravelMode
 import dev.whenboat.core.engine.parseInstant
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -71,37 +68,12 @@ class HereReminderTest {
 
     private fun savedUi(): SavedUi? = SavedUi.decode(saved.get<String>("ui"))
 
-    /** The demo at [now] with the switch on, precise location granted, and one injected fix taken: a hold of 33 min. */
-    private fun located(now: String): AppViewModel {
-        shadowOf(app).grantPermissions(Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION)
-        val g = app.graph
-        runBlocking {
-            g.start()
-            g.setDemo(DemoConfig(fixedNow = parseInstant(now)))
-            // The commute-era location path (kept beside the commute model): TripAppTest covers the new one.
-            g.current.settings.update { it.copy(tripModel = false, estimateFromLocation = true) }
-        }
-        val vm = AppViewModel(app, saved)
-        runMainUntil { vm.main.value?.hereRoute != null }
-        val p = g.current
-        runBlocking {
-            g.here.refreshAccess()
-            g.here.locate(g.locationSource(p), g.travelTable(p), { vm.main.value?.hereRoute }, p::now)
-        }
-        runMainUntil {
-            vm.main.value
-                ?.here
-                ?.held != null
-        }
-        return vm
-    }
-
     /**
-     * The commute model at [now], as a rider has it: walking from the Ferry
-     * Building, 15 minutes of their own, location on, and one injected fix
-     * taken 1.4 km away.
+     * The demo at [now], walking to the Ferry Building with 15 minutes of
+     * the rider's own, location on, and one injected fix taken 1.4 km away: a
+     * walk of 33 min.
      */
-    private fun locatedTrip(now: String): AppViewModel {
+    private fun located(now: String): AppViewModel {
         shadowOf(app).grantPermissions(Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION)
         val g = app.graph
         runBlocking {
@@ -114,35 +86,30 @@ class HereReminderTest {
         val shown = g.scope.launch { vm.trips.onShow(g.current) }
         runMainUntil { shown.isCompleted && vm.trips.inputs.value.locationOn && vm.main.value?.hereRoute != null }
         vm.here.locateNow()
-        runMainUntil {
-            vm.main.value
-                ?.route
-                ?.plan
-                ?.paced
-                ?.fromBand == true
-        }
+        runMainUntil { vm.minutesFromHere() == 33 }
         return vm
     }
 
-    /** The demo with the switch on and the grant, the evening window by [mode]; nothing taken yet. */
-    private fun visible(mode: AccessMode): Pair<AppViewModel, Job> {
+    /** The minutes the main screen's answer counts from here; null while it uses the usual time. */
+    private fun AppViewModel.minutesFromHere(): Int? =
+        main.value
+            ?.route
+            ?.plan
+            ?.paced
+            ?.takeIf { it.fromBand }
+            ?.basis
+
+    /** The same trip on a screen that just became visible: location on and granted, nothing taken yet. */
+    private fun visible(): Pair<AppViewModel, Job> {
         shadowOf(app).grantPermissions(Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION)
         val g = app.graph
         runBlocking {
             g.start()
             g.setDemo(DemoConfig(fixedNow = parseInstant("2026-12-07T16:36:00-08:00")))
-            g.current.settings.update { it.copy(tripModel = false) }
-            g.current.settings.update { s ->
-                s.copy(estimateFromLocation = true, commutes = s.commutes.map { it.copy(evening = it.evening.copy(mode = mode)) })
-            }
+            g.current.settings.update { Demo.trip(sf, seaplane, 15).copy(useLocation = true) }
         }
         val vm = AppViewModel(app, SavedStateHandle())
-        runMainUntil {
-            vm.main.value
-                ?.hereRoute
-                ?.mode
-                ?.wire == mode.wire
-        }
+        runMainUntil { vm.main.value?.hereRoute != null }
         // As MainActivity does while the screen is started.
         val job = CoroutineScope(Dispatchers.Main).launch { vm.here.whileVisible(g.current) }
         return vm to job
@@ -151,34 +118,10 @@ class HereReminderTest {
     /** The screen becoming visible with no usable band takes one fix (the demo's injected one): the band and the hold. */
     @Test
     fun showingTheScreenTakesAFix() {
-        val (vm, job) = visible(AccessMode.Walk)
-        runMainUntil {
-            vm.main.value
-                ?.here
-                ?.held != null
-        }
+        val (vm, job) = visible()
+        runMainUntil { vm.minutesFromHere() == 33 }
         assertEquals(
             "Leave here by 4:42 · 5:20 ferry",
-            vm.main.value!!
-                .answer!!
-                .text.detail,
-        )
-        job.cancel()
-    }
-
-    /** A bike window has no table: nothing is looked up for it (no fix is asked for at all), and the answer is typed. */
-    @Test
-    fun aModeWithoutATableTakesNoFix() {
-        val (vm, job) = visible(AccessMode.Bike)
-        val until = System.currentTimeMillis() + 1_500
-        while (System.currentTimeMillis() < until) {
-            shadowOf(Looper.getMainLooper()).idle()
-            Thread.sleep(5)
-        }
-        assertEquals(false, app.graph.here.state.value.attempting)
-        assertEquals(null, app.graph.here.state.value.held)
-        assertEquals(
-            "Leave work by 5:00 · 5:20 ferry",
             vm.main.value!!
                 .answer!!
                 .text.detail,
@@ -199,7 +142,7 @@ class HereReminderTest {
         val st = assertNotNull(vm.sheets.state.value)
         assertEquals(33, st.accessMinutes)
         assertEquals(
-            listOf("17–33 min walk from here", "© OpenStreetMap contributors", "Demo location", "Demo travel times"),
+            listOf("33 min walk from here", "© OpenStreetMap contributors", "Demo location", "Demo travel times"),
             st.caption.map { it.text },
         )
         assertEquals("https://www.openstreetmap.org/copyright", st.caption[1].url)
@@ -292,13 +235,17 @@ class HereReminderTest {
         )
         vm.sheets.open(sf, seaplane, "2026-12-07", t1720)
         val g = app.graph
-        runBlocking {
-            g.setDemo(DemoConfig(fixedNow = parseInstant("2026-12-07T17:12:00-08:00")))
-            g.current.settings.update { it.copy(tripModel = false) }
-        }
-        runMainUntil { vm.main.value?.hereRoute != null && g.current.now() == parseInstant("2026-12-07T17:12:00-08:00") }
+        // In the graph's own scope: a store may be mid-write on this thread.
+        val later =
+            g.scope.launch {
+                g.setDemo(DemoConfig(fixedNow = parseInstant("2026-12-07T17:12:00-08:00")))
+                g.current.settings.update { Demo.trip(sf, seaplane, 15).copy(useLocation = true) }
+                vm.trips.onShow(g.current)
+            }
+        runMainUntil { later.isCompleted && vm.main.value?.hereRoute != null && vm.minutesFromHere() == null }
         val p = g.current
-        runBlocking { g.here.locate(g.locationSource(p), g.travelTable(p), { vm.main.value?.hereRoute }, p::now) }
+        assertEquals(parseInstant("2026-12-07T17:12:00-08:00"), p.now())
+        vm.here.locateNow()
         runMainUntil {
             vm.main.value
                 ?.rows
@@ -337,7 +284,7 @@ class HereReminderTest {
      */
     @Test
     fun remindMeOpensTheFirstSailingCatchableUnderTheSheetsDefault() {
-        val vm = locatedTrip("2026-12-07T16:58:00-08:00")
+        val vm = located("2026-12-07T16:58:00-08:00")
         assertEquals(
             "Leave here by 5:27 · 6:05 ferry",
             vm.main.value!!
@@ -368,7 +315,7 @@ class HereReminderTest {
     /** The tile names its own (typed) sailing; with a hold in memory the sheet opens for remindTarget's instead. */
     @Test
     fun theTileOpensRemindTargetWhileAHoldIsInMemory() {
-        val vm = locatedTrip("2026-12-07T16:58:00-08:00")
+        val vm = located("2026-12-07T16:58:00-08:00")
         val link = vm.handleLink(Uri.parse("whenboat://remind?sailing=${Uri.encode(t1720)}"))!!
         runMainUntil { link.isCompleted }
         val st = assertNotNull(vm.sheets.state.value)
@@ -379,7 +326,7 @@ class HereReminderTest {
     /** With no start set, where the rider is says nothing about the trip: the sheet opens for the usual time's boat. */
     @Test
     fun aClearedStartOpensTheTypedSailing() {
-        val vm = locatedTrip("2026-12-07T16:58:00-08:00")
+        val vm = located("2026-12-07T16:58:00-08:00")
         vm.ends.leave(FromChoice.None)
         runMainUntil { vm.main.value?.startsHere == false }
         val link = vm.handleLink(Uri.parse("whenboat://remind"))!!
@@ -394,7 +341,7 @@ class HereReminderTest {
     fun withTheSwitchOffTheTileIsTyped() {
         val vm = located("2026-12-07T16:48:00-08:00")
         vm.here.setLocation(false)
-        runMainUntil { vm.main.value?.hereRoute == null }
+        runMainUntil { vm.minutesFromHere() == null }
         val link = vm.handleLink(Uri.parse("whenboat://remind?sailing=${Uri.encode(t1720)}"))!!
         runMainUntil { link.isCompleted }
         val st = assertNotNull(vm.sheets.state.value)
@@ -409,23 +356,13 @@ class HereReminderTest {
     /** Debug demo: moving the injected fix while the screen is visible takes a fix there straight away, not at the next show. */
     @Test
     fun movingTheDemoFixWhileVisibleTakesANewFix() {
-        val (vm, job) = visible(AccessMode.Walk)
-        runMainUntil {
-            vm.main.value
-                ?.here
-                ?.held
-                ?.basisMinutes == 33
-        }
+        val (vm, job) = visible()
+        runMainUntil { vm.minutesFromHere() == 33 }
         // Next to the Ferry Building: a short walk, within the rider's own 15 minutes.
         app.graph.setDemoLocation(DemoLocation(37_795_000, -122_395_000, 10.0))
-        runMainUntil {
-            vm.main.value
-                ?.here
-                ?.held
-                ?.basisMinutes == 15
-        }
+        runMainUntil { vm.minutesFromHere() != 33 }
         assertEquals(
-            "Leave work by 5:00 · 5:20 ferry",
+            "Leave by 5:00 · 5:20 ferry",
             vm.main.value!!
                 .answer!!
                 .text.detail,

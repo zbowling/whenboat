@@ -195,7 +195,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onStop() {
         super.onStop()
-        // Rotation recreates the activity; only a real trip to the background ends browsing.
+        // Rotation recreates the activity: only a real trip to the background takes the answer off the screen.
         if (!isChangingConfigurations) vm.onBackground()
     }
 
@@ -500,24 +500,20 @@ private fun Root(vm: AppViewModel) {
             returnedFrom = returnedFrom,
             onFocusReturned = vm.nav::focusReturned,
             location =
-                if (settings.tripModel) {
-                    location.copy(
-                        exact = exact,
-                        unset = tripsInputs.locationOff,
-                        trips =
-                            TripSettingsUi(
-                                effect = main?.paceEffect,
-                                // One `Time to …` row, for the terminal on screen; Woodstock times each of its two docks.
-                                terminals =
-                                    listOfNotNull(
-                                        main?.route?.from,
-                                        main?.route?.to.takeIf { Variant.current == Variant.Woodstock },
-                                    ).map { TerminalChoice(it.id, variantStopLabel(it.ref())) },
-                            ),
-                    )
-                } else {
-                    location
-                },
+                location.copy(
+                    exact = exact,
+                    unset = tripsInputs.locationOff,
+                    trips =
+                        TripSettingsUi(
+                            effect = main?.paceEffect,
+                            // One `Time to …` row, for the terminal on screen; Woodstock times each of its two docks.
+                            terminals =
+                                listOfNotNull(
+                                    main?.route?.from,
+                                    main?.route?.to.takeIf { Variant.current == Variant.Woodstock },
+                                ).map { TerminalChoice(it.id, variantStopLabel(it.ref())) },
+                        ),
+                ),
         )
     }
 
@@ -544,7 +540,7 @@ private fun Root(vm: AppViewModel) {
                     BackHandler(enabled = mainTab != TAB_NEXT) { vm.selectTab(TAB_NEXT) }
                     LaunchedEffect(settings.mapLight) { vm.liveBay?.light = MapLight.of(settings.mapLight) }
                     LaunchedEffect(mainTab) { if (mainTab != TAB_SETTINGS) settingsPlace.removeState(TAB_SETTINGS) }
-                    val asking = settings.tripModel && setup != SetupUi.None
+                    val asking = setup != SetupUi.None
                     val liveView by vm.liveView.collectAsStateWithLifecycle()
                     val soughtBoat by vm.soughtBoat.collectAsStateWithLifecycle()
                     val sharedLink by vm.sharedLink.collectAsStateWithLifecycle()
@@ -616,7 +612,7 @@ private fun Root(vm: AppViewModel) {
                                         splash = { splash.play(splashSound.value) },
                                     )
                                 // The commute model's ask, `Finding your terminal…` or the terminal list stands in front of the answer.
-                                val tripSetup = setup.takeIf { settings.tripModel && it != SetupUi.None }
+                                val tripSetup = setup.takeIf { it != SetupUi.None }
                                 if (tripSetup != null) {
                                     TripSetupScreen(
                                         tripSetup,
@@ -990,7 +986,7 @@ private fun Root(vm: AppViewModel) {
                     }
                     vm.trips.pick(null)
                     vm.showRoutePicker(null)
-                }.takeIf { settings.tripModel },
+                },
             // As on Apple: the located terminal's name, else `Not found yet`, else `Location is off`.
             closestValue =
                 when {
@@ -1006,7 +1002,7 @@ private fun Root(vm: AppViewModel) {
         )
     }
     // Once, after the move from commutes: what was kept and what wasn't, in the words Apple and the web board use.
-    val carried = settings.carryOver?.takeIf { settings.tripModel && !it.seen && (it.notes.isNotEmpty() || it.dropped.isNotEmpty()) }
+    val carried = settings.carryOver?.takeIf { !it.seen && (it.notes.isNotEmpty() || it.dropped.isNotEmpty()) }
     // The answer alone on screen, with nothing wrong, no trip running and no banner: only then may the app ask for a rating.
     val tab by vm.mainTab.collectAsStateWithLifecycle()
     val calm =

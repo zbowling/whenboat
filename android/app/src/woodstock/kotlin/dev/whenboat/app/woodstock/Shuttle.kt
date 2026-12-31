@@ -87,12 +87,12 @@ enum class ShuttleDirection(
         ): ShuttleDirection? = entries.firstOrNull { it.from == from && it.to == to }
 
         /**
-         * The last choice, remembered on the device (settings.browse, which the
-         * widget reads too); `Towards Oakland` on first launch and after Reset.
+         * The direction with no pick or decision to go by: the seed, else the
+         * pair an earlier build stored; `Towards Oakland` on first launch and
+         * after Reset.
          */
         fun remembered(settings: AppSettings): ShuttleDirection =
-            // The commute model keeps the direction as the seed (and the pick in the device file).
-            settings.seed?.takeIf { settings.tripModel }?.let { of(it.from, it.to) }
+            settings.seed?.let { of(it.from, it.to) }
                 ?: of(settings.browse.from, settings.browse.to)
                 ?: TowardsOakland
     }
@@ -180,7 +180,7 @@ fun woodstockUiState(
     val direction = ShuttleDirection.of(route?.from?.id, route?.to?.id) ?: ShuttleDirection.remembered(settings)
     val fromName = route?.from?.name ?: snapshot.terminal(direction.from)?.name
     val toName = route?.to?.name ?: snapshot.terminal(direction.to)?.name
-    val plan = route?.plan ?: planFor(settings, direction.from, direction.to, now, snapshot.timeZone).first
+    val plan = route?.plan ?: planFor(settings, direction.from, now, snapshot.timeZone)
     return WoodstockUiState(
         main = shown,
         direction = direction,

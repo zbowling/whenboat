@@ -1,15 +1,9 @@
 package dev.whenboat.app.woodstock
 
-import dev.whenboat.app.data.DemoTravel
-import dev.whenboat.app.here.HereState
-import dev.whenboat.app.here.LocationAccess
-import dev.whenboat.app.settings.AccessMode
+import dev.whenboat.app.data.DemoLocation
 import dev.whenboat.app.settings.AppSettings
-import dev.whenboat.app.settings.BrowseSettings
 import dev.whenboat.app.ui.FootnoteLink
-import dev.whenboat.app.ui.HereInputs
-import dev.whenboat.app.ui.UiInputs
-import dev.whenboat.core.engine.Fix
+import dev.whenboat.core.engine.Pick
 import dev.whenboat.core.engine.TravelMode
 import org.junit.Test
 import kotlin.test.assertEquals
@@ -23,35 +17,19 @@ import kotlin.test.assertTrue
  * and the other-end rule between the two docks.
  */
 class WoodstockHereTest {
+    /** Eight minutes to each dock, location on, getting there by [way]. */
     private fun on(
         direction: ShuttleDirection = ShuttleDirection.TowardsOakland,
-        mode: AccessMode = AccessMode.Walk,
-    ): AppSettings =
-        ShuttleFixture.dockSettings(direction).let { s -> s.copy(estimateFromLocation = true, browse = s.browse.copy(mode = mode)) }
-
-    private fun located(
-        inputs: UiInputs,
-        fix: Fix,
-    ): UiInputs {
-        val probe = ShuttleFixture.main(inputs.copy(here = HereInputs(HereState.Empty, LocationAccess.Precise)))
-        val state = HereState.Empty.located(fix, DemoTravel.table, assertNotNull(probe.hereRoute), inputs.now)
-        return inputs.copy(here = HereInputs(state, LocationAccess.Precise))
-    }
-
-    private fun spotFix(
-        latE6: Long,
-        lonE6: Long,
-    ) = Fix(latE6, lonE6, 10.0, null, ShuttleFixture.TUE, injected = true)
-
-    private val demoSpot = DemoTravel.defaultLocation().let { spotFix(it.latE6, it.lonE6) }
+        way: String = "walk",
+    ): AppSettings = ShuttleFixture.settings(direction).copy(useLocation = true, gettingThere = way)
 
     @Test
     fun theDockTimeIsTheRidersOwnAndTheBandIsToTheFromDock() {
-        val inputs = located(ShuttleFixture.inputs(settings = on()), demoSpot)
+        val inputs = ShuttleFixture.tripScene(ShuttleFixture.aWalkAway, on())
         val main = ShuttleFixture.main(inputs)
         val route = assertNotNull(main.hereRoute)
         assertEquals(Docks.ALAMEDA to Docks.JACK_LONDON, route.from to route.to)
-        assertEquals(8 to true, route.accessMinutes to route.ownMinutes)
+        assertEquals(8, route.accessMinutes)
         assertEquals(TravelMode.Walk, route.mode)
         val ui = ShuttleFixture.ui(inputs)
         assertTrue(
@@ -62,7 +40,7 @@ class WoodstockHereTest {
         )
         assertTrue(
             ui.footer.endsWith(
-                "min walk from here + 2 min margin · Demo timetable · © OpenStreetMap contributors · Demo location · Demo travel times",
+                "min walk from here + 2 min early · Demo timetable · © OpenStreetMap contributors · Demo location · Demo travel times",
             ),
             ui.footer,
         )
@@ -76,78 +54,43 @@ class WoodstockHereTest {
             ),
             ui.footerLinks,
         )
-        // TalkBack hears the engine's spoken forms, never the en dash and `©`.
+        // TalkBack hears the engine's spoken forms, never `©`.
         assertTrue(
             ui.footerSpoken.endsWith(
-                "minutes' walk from here, plus 2 minutes' margin. Demo timetable. " +
+                "minutes' walk from here, plus 2 minutes early. Demo timetable. " +
                     "Copyright OpenStreetMap contributors. Demo location. Demo travel times",
             ),
             ui.footerSpoken,
         )
-        assertTrue(" to " in ui.footerSpoken && "–" !in ui.footerSpoken && "©" !in ui.footerSpoken, ui.footerSpoken)
+        assertTrue("©" !in ui.footerSpoken, ui.footerSpoken)
     }
 
-    /**
-     * A fresh install: no dock time set yet, so `T` is the default 10. It still
-     * counts as the rider's own (travel-time.md "Inputs": a Woodstock dock time
-     * is `ownMinutes`, as on Apple), so a band that brackets 10 keeps the
-     * typed answer instead of `Leave here by` from the band's upper bound.
-     */
-    @Test
-    fun aFreshInstallsDefaultDockTimeIsTheRidersOwn() {
-        val fresh =
-            AppSettings(
-                tripModel = false,
-                browse = BrowseSettings(from = Docks.ALAMEDA, to = Docks.JACK_LONDON),
-                estimateFromLocation = true,
-            )
-        val typed = ShuttleFixture.inputs(settings = fresh.copy(estimateFromLocation = false))
-        val inputs = located(ShuttleFixture.inputs(settings = fresh), demoSpot)
-        val main = ShuttleFixture.main(inputs)
-        val route = assertNotNull(main.hereRoute)
-        assertEquals(10 to true, route.accessMinutes to route.ownMinutes)
-        val state = inputs.here!!.state
-        val band = assertNotNull(state.usableBand(route, inputs.now))
-        assertTrue(band.loMinutes <= 10 && 10 <= band.hiMinutes, "the demo band brackets the default 10")
-        assertEquals(10, state.held?.basisMinutes, "held at T: the band fits the rider's own minutes")
-        val text = assertNotNull(main.answer).text
-        assertEquals(assertNotNull(ShuttleFixture.main(typed).answer).text, text)
-        assertTrue(text.detail.startsWith("Leave by "), text.detail)
-        val footer = ShuttleFixture.ui(inputs).footer
-        assertEquals(ShuttleFixture.ui(typed).footer, footer)
-        assertTrue(footer.startsWith("10 min to the dock + 5 min margin"), footer)
-    }
-
-    /** About 5 km from the dock by car (a short drive is within the rider's own 8 minutes, so nothing changes). */
+    /** About 5 km from the dock by car. */
     @Test
     fun gettingThereByDriveUsesTheDriveTable() {
-        val inputs = located(ShuttleFixture.inputs(settings = on(mode = AccessMode.Drive)), spotFix(37_790_900 - 45_000, -122_279_400))
+        val inputs = ShuttleFixture.tripScene(DemoLocation(37_790_900 - 45_000, -122_279_400, 10.0), on(way = "drive"))
         assertEquals(TravelMode.Drive, ShuttleFixture.main(inputs).hereRoute?.mode)
         assertTrue("min drive from here" in ShuttleFixture.ui(inputs).footer, ShuttleFixture.ui(inputs).footer)
     }
 
     @Test
     fun withTheSwitchOffTheFooterIsTheDockTime() {
-        val inputs = located(ShuttleFixture.inputs(settings = on()), demoSpot)
-        val off = inputs.copy(settings = inputs.settings.copy(estimateFromLocation = false))
-        assertEquals(
-            ShuttleFixture.ui(ShuttleFixture.inputs(settings = ShuttleFixture.dockSettings())).footer,
-            ShuttleFixture.ui(off).footer,
-        )
-        assertEquals(
-            ShuttleFixture.ui(ShuttleFixture.inputs(settings = ShuttleFixture.dockSettings())).footerSpoken,
-            ShuttleFixture.ui(off).footerSpoken,
-        )
+        val located = ShuttleFixture.tripScene(ShuttleFixture.aWalkAway, on())
+        val off = located.copy(settings = ShuttleFixture.settings(), trips = located.trips.copy(locationOn = false))
+        val typed = ShuttleFixture.ui(ShuttleFixture.inputs())
+        assertEquals("8 min to the dock + 2 min early · Demo timetable", typed.footer)
+        assertEquals(typed.footer, ShuttleFixture.ui(off).footer)
+        assertEquals(typed.footerSpoken, ShuttleFixture.ui(off).footerSpoken)
         assertEquals(emptyList(), ShuttleFixture.ui(off).footerLinks)
     }
 
     /** The widget follows the direction with the dock time, never location. */
     @Test
     fun theWidgetIsTypedWhileAHoldIsInMemory() {
-        val typed = ShuttleFixture.inputs(settings = on())
-        val inputs = located(typed, demoSpot)
-        assertNotNull(inputs.here!!.state.held)
-        assertEquals(woodstockWidgetUiState(typed), woodstockWidgetUiState(inputs))
+        val inputs = ShuttleFixture.tripScene(ShuttleFixture.aWalkAway, on())
+        assertTrue("from here" in ShuttleFixture.ui(inputs).footer)
+        assertEquals(woodstockWidgetUiState(inputs.copy(here = null)), woodstockWidgetUiState(inputs))
+        assertEquals("Leave 5:16", woodstockWidgetUiState(inputs).headline)
     }
 
     /**
@@ -157,9 +100,10 @@ class WoodstockHereTest {
      */
     @Test
     fun atTheOtherDockNoBoatSaysCantWalk() {
-        val settings = on(ShuttleDirection.TowardsAlameda)
-        val inputs = located(ShuttleFixture.inputs(settings = settings), spotFix(37_790_900, -122_279_400))
-        val main = ShuttleFixture.main(inputs)
+        val now = ShuttleFixture.TUE
+        val back = Pick(Docks.JACK_LONDON, Docks.ALAMEDA, now, now, emptyList())
+        val atTheDock = DemoLocation(37_790_900, -122_279_400, 10.0)
+        val main = ShuttleFixture.main(ShuttleFixture.tripScene(atTheDock, on(), pick = back))
         assertEquals(Docks.JACK_LONDON, main.hereRoute?.from)
         val words = main.answer!!.text.notes + main.rows.map { it.leave }
         assertTrue(words.none { it.startsWith("Can't") || it.startsWith("can't") }, "$words")

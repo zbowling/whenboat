@@ -186,7 +186,7 @@ class TripAppTest {
         }
         // The widget's own link, to whichever leg it showed: the app opens on its own choice and nothing is picked.
         val widget = DeepLink.boardLink("sf-ferry-building", "alameda-seaplane", auto = true)
-        assertEquals(DeepLink.Board("sf-ferry-building", "alameda-seaplane", null, auto = true), DeepLink.parse(Uri.parse(widget)))
+        assertEquals(DeepLink.Board("sf-ferry-building", "alameda-seaplane", auto = true), DeepLink.parse(Uri.parse(widget)))
         val opened = assertNotNull(vm.handleLink(Uri.parse(widget)))
         runMainUntil { opened.isCompleted }
         shadowOf(Looper.getMainLooper()).idle()

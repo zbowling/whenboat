@@ -1,10 +1,5 @@
 package dev.whenboat.app
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -12,18 +7,12 @@ import com.github.takahirom.roborazzi.RoborazziOptions
 import com.github.takahirom.roborazzi.captureRoboImage
 import dev.whenboat.app.data.DemoTravel
 import dev.whenboat.app.data.DriverDefaults
-import dev.whenboat.app.here.LocationAccess
-import dev.whenboat.app.settings.AccessMode
 import dev.whenboat.app.settings.TerminalTime
 import dev.whenboat.app.settings.TripSeed
-import dev.whenboat.app.settings.WindowSettings
-import dev.whenboat.app.ui.LocationUi
 import dev.whenboat.app.ui.MainActions
 import dev.whenboat.app.ui.MainScreen
 import dev.whenboat.app.ui.UiInputs
 import dev.whenboat.app.ui.mainUiState
-import dev.whenboat.app.ui.theme.Space
-import dev.whenboat.app.ui.theme.WB
 import dev.whenboat.app.ui.theme.WhenBoatTheme
 import dev.whenboat.core.engine.ClockFormat
 import dev.whenboat.core.engine.parseInstant

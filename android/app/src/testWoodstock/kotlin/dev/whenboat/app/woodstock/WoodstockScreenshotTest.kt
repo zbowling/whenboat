@@ -337,7 +337,6 @@ class WoodstockScreenshotTest {
                 sailingId = sailing.id,
                 accessMinutes = 8,
                 marginMinutes = 2,
-                mode = null,
                 sound = ReminderSound.Horn,
                 outcome = ArmOutcome.Armed(reminder, plan.text.confirmation!!, "5:16 PM", exact = true, channel = ChannelState.Enabled),
             )

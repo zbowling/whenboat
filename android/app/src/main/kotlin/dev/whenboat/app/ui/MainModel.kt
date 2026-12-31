@@ -14,7 +14,6 @@ import dev.whenboat.app.settings.typedTime
 import dev.whenboat.core.engine.Answer
 import dev.whenboat.core.engine.AnswerState
 import dev.whenboat.core.engine.ArrivalCell
-import dev.whenboat.core.engine.BROWSING_CAPTION
 import dev.whenboat.core.engine.BoatLabel
 import dev.whenboat.core.engine.BusyRow
 import dev.whenboat.core.engine.BusyText
@@ -180,7 +179,7 @@ data class MainUiState(
     val demo: Boolean,
     val fromName: String = "",
     val toName: String = "",
-    val caption: String = BROWSING_CAPTION,
+    val caption: String = "",
     val answer: Answer? = null,
     /**
      * The next boat's answer: [answer], unless the rider picked another boat.
@@ -237,12 +236,10 @@ data class MainUiState(
     val board: DepartureBoard? = null,
     /** The single instant the visible text can next change (local midnight at the latest). */
     val nextChange: Instant? = null,
-    /** With `Estimate from my location` on: the route's location side (what a fix is looked up for). */
+    /** The route's location side (what a fix is looked up for). */
     val hereRoute: HereRoute? = null,
     /** The `here` the answer was computed with (in memory only), for the reminder sheet's default. */
     val here: Here? = null,
-    /** The commute model (docs/domain/commute-model.md): the route is a trip the engine chose, not a commute. */
-    val tripModel: Boolean = false,
     /** The engine's caption as heard (`Near you`), or null. */
     val spokenCaption: String? = null,
     /** `Not your trip? Tap to change.`: until the rider's first pick or the third visit. */
@@ -607,13 +604,12 @@ fun noticeUi(
  * already includes the next terminal-local midnight and every instant a fresh
  * estimate on the board expires (an expiring earlier estimate can bring a boat
  * back); the track steps on the headline's minute grid and changes when a boat
- * reaches the pier, starts boarding or departs ([trackChange]); the commute's
- * direction and the banner change at their own instants.
+ * reaches the pier, starts boarding or departs ([trackChange]); the banner
+ * changes at its own instants.
  */
 private fun nextChange(
     answer: Answer,
     trackChange: Instant?,
-    route: RouteContext,
     advisory: AdvisoryPick,
     now: Instant,
     arrivals: List<Instant> = emptyList(),
@@ -623,8 +619,6 @@ private fun nextChange(
             listOfNotNull(
                 nextTextChange(answer, now),
                 trackChange,
-                route.choice?.nextAutoChange,
-                route.choice?.overrideExpiresAt,
                 advisory.nextChange,
             )
     ).filter { it > now }
@@ -663,8 +657,8 @@ private const val WIDEST_TIME = "12:58"
  * offers (docs/design/mode-picker.md), on the same pair: the rail's W comes
  * from the slowest of them, so a mode switch never rescales it, and the lane
  * is sized for every one of their buoy captions (track-continuum.md §3.1, §5).
- * Empty when the row isn't shown (location off or not precise, browsing, a
- * commute-era route) and in Woodstock: the plan's own then.
+ * Empty when the row isn't shown (location off or not precise) and
+ * in Woodstock: the plan's own then.
  */
 private class Offered(
     val answer: Answer,
@@ -681,12 +675,12 @@ private fun offered(
     /** The boat the panel shows in place of the next one. */
     boat: String?,
 ): List<Offered> {
-    if (shown.trip == null || !inputs.trips.locationOn || Variant.current == Variant.Woodstock) return emptyList()
+    if (!inputs.trips.locationOn || Variant.current == Variant.Woodstock) return emptyList()
     return GettingThere.entries.mapNotNull { g ->
         val alt = inputs.copy(settings = inputs.settings.choosingGettingThere(g, shown.from.id))
         val r = routed(alt, browse)?.takeIf { it.route.from.id == shown.from.id && it.route.to.id == shown.to.id }
         r?.let {
-            val here = it.travel?.second?.here
+            val here = it.travel.second?.here
             val plan = it.route.plan
             val a =
                 computeAnswer(it.board, inputs.now, plan, inputs.deviceZone, inputs.clock, here = here, lang = inputs.lang, picked = boat)
@@ -755,13 +749,13 @@ private fun trackUi(
     return ui to boats
 }
 
-/** The route, its board, and with the commute model the in-memory state's travel for it. */
+/** The route, its board, and the in-memory state's travel for it. */
 private class Routed(
     val route: RouteContext,
     /** The plan at the usual time, with nothing from where the rider is. */
     val usual: Plan,
     val board: DepartureBoard,
-    val travel: Pair<HereRoute?, HereTravel?>?,
+    val travel: Pair<HereRoute, HereTravel?>,
 )
 
 private fun routed(
@@ -772,8 +766,8 @@ private fun routed(
     val board = resolved?.let { inputs.snapshot.mainBoard(it.from.id, it.to.id, inputs.now) }
     if (resolved == null || board == null) return null
     // The commute model: the in-memory state's paced plan replaces the usual time's (this screen only).
-    val travel = if (resolved.trip != null) tripTravel(inputs, resolved, board) else null
-    val paced = travel?.second?.takeUnless { resolved.plan.untimed }
+    val travel = tripTravel(inputs, resolved, board)
+    val paced = travel.second?.takeUnless { resolved.plan.untimed }
     val route =
         paced
             ?.let { resolved.copy(plan = resolved.plan.copy(paced = it.paced, tooFar = it.tooFar, unplaced = it.unplaced)) }
@@ -793,14 +787,13 @@ fun mainUiState(
             ?: return MainUiState(hasData = false, demo = snapshot.synthetic)
     val board = routed.board
     val travel = routed.travel
-    val set = inputs.ends?.takeIf { routed.route.trip != null }?.on(routed.route)
+    val set = inputs.ends?.on(routed.route)
     val from = set?.let { inputs.fromEnd(it, routed.route.from.id) }
     val route = from?.let { routed.route.copy(plan = leavingPlan(it, routed.route.plan)) } ?: routed.route
     // From a saved place, or with nothing set, nothing from where the rider is now is about this trip.
     val followsRider = from?.followsRider != false
-    // Location only with the switch on (and only on this screen): otherwise here = null, the typed answer.
-    val located = if (travel != null) travel.first to travel.second?.here else hereOf(inputs, route, board)
-    val here = located.second.takeIf { followsRider }
+    // Location only with the switch on (and only on this screen): otherwise here = null, the usual time's answer.
+    val here = travel.second?.here.takeIf { followsRider }
     val nextAnswer =
         computeAnswer(board, now, route.plan, inputs.deviceZone, inputs.clock, here = here, lang = inputs.lang)
     val both = if (set != null && from != null) endsAnswer(inputs, set, from, route, board, here) else null
@@ -818,7 +811,7 @@ fun mainUiState(
     val slowest =
         (from as? FromEnd.Place)?.slowest(route.from.id, set.tableAt(route.from.id), inputs.settings.pace, placeMinutes)
     val (trackUi, boats) = trackUi(answer, board, route, inputs, here, ways, slowest?.let { it + routed.usual.marginMinutes })
-    val journey = travel?.takeIf { followsRider }?.let { journeyUi(inputs, route, answer, it.first, it.second) }
+    val journey = travel.takeIf { followsRider }?.let { journeyUi(inputs, route, answer, it.first, it.second) }
     val there = ThereRows.of(arrive, answer)
     val footnote = answer.footnoteWith(both?.ends, inputs.lang)
     val armedForAnswer = answer.primary?.let { p -> inputs.reminders.firstOrNull { it.sailingId == p.sailingId } }
@@ -845,7 +838,7 @@ fun mainUiState(
         demo = snapshot.synthetic,
         fromName = route.from.name,
         toName = route.to.name,
-        caption = caption(route, inputs.clock, board.timeZone, inputs.lang),
+        caption = route.tripChoice?.caption.orEmpty(),
         answer = answer,
         nextAnswer = nextAnswer,
         back = back,
@@ -877,7 +870,6 @@ fun mainUiState(
             nextChange(
                 answer,
                 listOfNotNull(boats.nextChange, trackUi.rail.nextChange).minOrNull(),
-                route,
                 advisory,
                 now,
                 departedChanges(board, answer, route.plan, inputs) +
@@ -890,23 +882,22 @@ fun mainUiState(
                         parking?.nextChange,
                     ),
             ),
-        hereRoute = located.first,
+        hereRoute = travel.first,
         here = here,
-        tripModel = route.trip != null,
         spokenCaption = route.tripChoice?.spokenCaption,
-        hint = route.trip != null && inputs.trips.hint,
+        hint = inputs.trips.hint,
         // With location off no way of getting there has an estimate: only a time of the rider's own is in use.
         gettingThere =
             if (inputs.trips.locationOff) {
                 GettingThere.Other.takeIf { inputs.settings.typedTime(route.from.id)?.typedMinutes != null }
             } else {
-                route.trip?.setting?.takeIf { inputs.trips.locationOn }
+                route.trip.setting.takeIf { inputs.trips.locationOn }
             },
-        locationOff = route.trip != null && inputs.trips.locationOff,
+        locationOff = inputs.trips.locationOff,
         fromMinutes = inputs.settings.typedTime(route.from.id)?.typedMinutes,
         placeMinutes = placeMinutes,
-        est = travel?.second?.est,
-        paceEffect = travel?.second?.effect,
+        est = travel.second?.est,
+        paceEffect = travel.second?.effect,
         journey = journey,
         parking = parking,
         ferry = listOfNotNull(route.from.id, route.to.id, answer.primary?.sailingId).joinToString("|"),

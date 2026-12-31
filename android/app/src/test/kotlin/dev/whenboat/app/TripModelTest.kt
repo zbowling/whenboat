@@ -48,7 +48,6 @@ class TripModelTest {
         assertEquals(TripSource.Near, m.route?.tripChoice?.source)
         // The demo's injected fix is always marked, in place of `NEAR YOU`.
         assertEquals("DEMO LOCATION", m.caption)
-        assertTrue(m.tripModel)
     }
 
     @Test

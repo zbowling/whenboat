@@ -210,12 +210,12 @@ class HereController(
         // The demo's injected fix moving (`moves`) starts over too: its old state is gone.
         // The commute model takes a fix only once this device's setup ask was answered ([locationSwitchOn]).
         combine(
-            combine(settings, p.trips.device) { s, d -> s.tripModel to s.locationSwitchOn(d.askedAt) },
+            combine(settings, p.trips.device) { s, d -> s.locationSwitchOn(d.askedAt) },
             g.here.access,
             main.map { it?.hereRoute?.fixKey() },
             g.here.moves,
-        ) { (trips, on), access, key, moves ->
-            (key ?: NO_ROUTE.takeIf { trips })?.takeIf { on && access == LocationAccess.Precise }?.let { it to moves }
+        ) { on, access, key, moves ->
+            (key ?: NO_ROUTE).takeIf { on && access == LocationAccess.Precise }?.let { it to moves }
         }.distinctUntilChanged()
             .collectLatest { key -> if (key != null) keepLocated(p) }
     }
@@ -285,7 +285,7 @@ class HereController(
     private fun current(): HereRoute? = main.value?.hereRoute
 
     private suspend fun locate(p: Profile) {
-        g.here.locate(g.locationSource(p), g.travelTable(p), ::current, p::now, trips = settings.value.tripModel)
+        g.here.locate(g.locationSource(p), g.travelTable(p), ::current, p::now, trips = true)
     }
 
     /** The main screen's `here` when it shows [from] → [to]: only then can location set the reminder sheet's default. */
@@ -305,7 +305,7 @@ class HereController(
             g.scope.launch { g.exact.forget() }
         }
         // The legacy key mirrors the wish, so a downgraded build shows the switch as the rider last set it.
-        editor.update { if (it.tripModel) it.copy(useLocation = on, estimateFromLocation = on) else it.copy(estimateFromLocation = on) }
+        editor.update { it.copy(useLocation = on, estimateFromLocation = on) }
     }
 
     /**

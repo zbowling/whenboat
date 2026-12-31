@@ -402,15 +402,8 @@ private fun rowBasis(
     return if (answered != null) {
         RowBasis(answered.plan, main.here, main.ends?.from)
     } else {
-        val line = inputs.lineFrom(fromId)
-        val plan =
-            if (inputs.settings.tripModel) {
-                val side = tripSide(inputs.settings, fromId, inputs.trips, inputs.now, inputs.snapshot.timeZone)
-                shownPlan(side, inputs.settings, line, inputs.trips)
-            } else {
-                planFor(inputs.settings, fromId, toId, inputs.now, inputs.snapshot.timeZone, line, inputs.trips).first
-            }
-        RowBasis(plan, null)
+        val side = tripSide(inputs.settings, fromId, inputs.trips, inputs.now, inputs.snapshot.timeZone)
+        RowBasis(shownPlan(side, inputs.settings, inputs.lineFrom(fromId), inputs.trips), null)
     }
 }
 

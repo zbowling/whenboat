@@ -52,14 +52,12 @@ data class LiveOffer(
 /**
  * What a trip from the sheet reads location for: the same rule as every other
  * entry point and iOS ([liveTripMode]: walk, bike or drive as set, else a
- * trip without location), or a legacy commute window's own mode.
+ * trip without location).
  */
 fun liveMode(
     st: SheetState,
     s: AppSettings,
-): TravelMode =
-    st.mode?.takeIf { !s.tripModel }?.let { TravelMode.of(it.wire) }
-        ?: liveTripMode(s.gettingThereFrom(st.fromId).wire, s.typedTime(st.fromId)?.ownTime == true)
+): TravelMode = liveTripMode(s.gettingThereFrom(st.fromId).wire, s.typedTime(st.fromId)?.ownTime == true)
 
 /**
  * Whether the sheet offers `Show on Lock Screen` and `On my way`: notifications
@@ -101,8 +99,8 @@ class ReminderSheetController(
         s: AppSettings,
         fromId: String,
         toId: String,
-    ) = planOf(fromId, toId)?.takeIf { s.tripModel }?.let { it to null }
-        ?: profile.value.let { p -> planFor(s, fromId, toId, p.now(), p.timetable.snapshot.value.timeZone, lineFrom(fromId), trips()) }
+    ) = planOf(fromId, toId)
+        ?: profile.value.let { p -> planFor(s, fromId, p.now(), p.timetable.snapshot.value.timeZone, lineFrom(fromId), trips()) }
 
     private val sheet = MutableStateFlow<SheetState?>(null)
     val state: StateFlow<SheetState?> = sheet.asStateFlow()
@@ -140,7 +138,7 @@ class ReminderSheetController(
         chosenByLocation: Boolean = false,
     ): SheetState {
         val existing = loadedReminders.firstOrNull { it.sailingId == sailingId }
-        val (plan, mode) = plan(loadedSettings, fromId, toId)
+        val plan = plan(loadedSettings, fromId, toId)
         // The engine's default without location: the armed minutes, else `T` (the boarding line adds none).
         val typed =
             sheetDefault(fromId, toId, date, sailingId, plan, null, existing?.accessMinutes, loadedSettings)?.minutes
@@ -154,7 +152,6 @@ class ReminderSheetController(
             sailingId = sailingId,
             accessMinutes = located?.minutes ?: typed,
             marginMinutes = existing?.marginMinutes ?: plan.marginMinutes,
-            mode = mode,
             sound = existing?.sound ?: loadedSettings.reminderSound,
             caption = located?.caption.orEmpty(),
             typedAccessMinutes = typed,
@@ -182,7 +179,7 @@ class ReminderSheetController(
                     .mainBoard(st.fromId, st.toId, now)
             }
         return if (here != null && board != null) {
-            sheetCannotLine(board, st.sailingId, plan(s, st.fromId, st.toId).first, here, now, graph.clockFormat(s), graph.engineLanguage())
+            sheetCannotLine(board, st.sailingId, plan(s, st.fromId, st.toId), here, now, graph.clockFormat(s), graph.engineLanguage())
         } else {
             null
         }

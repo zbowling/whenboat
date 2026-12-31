@@ -12,8 +12,6 @@ import dev.whenboat.app.data.SavedParking
 import dev.whenboat.app.data.StoreJson
 import dev.whenboat.app.data.demoBusy
 import dev.whenboat.app.reminders.ReminderNotice
-import dev.whenboat.app.settings.CommuteSettings
-import dev.whenboat.app.settings.WindowSettings
 import dev.whenboat.app.ui.AppViewModel
 import dev.whenboat.app.ui.BrowseRoute
 import dev.whenboat.app.ui.DeepLink
@@ -579,30 +577,15 @@ class AppViewModelTest {
 
     /**
      * A boat offered in a notice can be tapped before the screen's settings
-     * flow has emitted: the sheet's minutes still come from the stored commute
-     * (30 + 7 here), never the browse defaults (10 + 5).
+     * flow has emitted: the sheet's minutes still come from the stored time
+     * (30 + 7 here), never the defaults (10 + 5).
      */
     @Test
-    fun anOfferedBoatOnAColdStartFillsTheSheetFromTheStoredCommute() {
+    fun anOfferedBoatOnAColdStartFillsTheSheetFromTheStoredTime() {
         runBlocking {
             app.graph.start()
-            app.graph.live.settings.update {
-                it.copy(
-                    // The commute-era sheet default (kept beside the commute model).
-                    tripModel = false,
-                    commutes =
-                        listOf(
-                            CommuteSettings(
-                                id = "c1",
-                                name = "",
-                                home = "alameda-seaplane",
-                                work = "sf-ferry-building",
-                                evening = WindowSettings(start = "16:00", end = "19:30", minutes = 30, marginMinutes = 7),
-                            ),
-                        ),
-                    defaultCommuteId = "c1",
-                )
-            }
+            app.graph.live.settings
+                .update { Demo.trip("sf-ferry-building", "alameda-seaplane", 30).copy(bufferMinutes = 7) }
         }
         val vm = AppViewModel(app, SavedStateHandle())
         val today =

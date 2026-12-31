@@ -3,6 +3,7 @@ package dev.whenboat.app
 import dev.whenboat.app.data.SuspendedBoats
 import dev.whenboat.app.data.TimetableSnapshot
 import dev.whenboat.app.data.WireJson
+import dev.whenboat.app.here.TripSide
 import dev.whenboat.app.settings.AppSettings
 import dev.whenboat.app.ui.BrowseRoute
 import dev.whenboat.app.ui.MainUiState
@@ -14,6 +15,7 @@ import dev.whenboat.app.ui.showable
 import dev.whenboat.app.ui.timetableUiState
 import dev.whenboat.core.engine.Band
 import dev.whenboat.core.engine.ClockFormat
+import dev.whenboat.core.engine.GettingThere
 import dev.whenboat.core.engine.Held
 import dev.whenboat.core.engine.Here
 import dev.whenboat.core.engine.HereStatus
@@ -74,6 +76,9 @@ class RowsFixtureTest {
 
     private fun board(json: JsonElement) = WireJson.decodeFromJsonElement(DepartureBoard.serializer(), json)
 
+    /** The usual time a route carries beside the scenario's own [plan]. */
+    private fun side(plan: Plan) = TripSide(GettingThere.Walk, UsualTime(plan.accessMinutes, UsualSource.Typed, null), "usual")
+
     private fun inputs(
         board: DepartureBoard,
         now: Instant,
@@ -112,7 +117,7 @@ class RowsFixtureTest {
 
             // The full timetable of the same trip, which has another day's picked boat too.
             val terminals = inputs.snapshot.terminals
-            val route = RouteContext(terminals[0], terminals[1], plan, null, null, null, TelemetrySource.Browse)
+            val route = RouteContext(terminals[0], terminals[1], plan, TelemetrySource.Browse, side(plan))
             val main = MainUiState(true, demo = true, answer = answer, showable = answer.showable, route = route, here = here)
             val all = timetableUiState(inputs, board.from.id, board.to.id, null, main).sections.flatMap { it.rows }
             assertEquals(listOfNotNull(selected), all.filter { it.selected }.map { it.sailingId }, "$id selected in the timetable")
@@ -137,7 +142,7 @@ class RowsFixtureTest {
                     (listOfNotNull(departed) + rows(board, answer, inputs))
                         .associate { it.sailingId to (it.estimate to it.spokenDeparture) }
                 val terminals = inputs.snapshot.terminals
-                val route = RouteContext(terminals[0], terminals[1], plan, null, null, null, TelemetrySource.Browse)
+                val route = RouteContext(terminals[0], terminals[1], plan, TelemetrySource.Browse, side(plan))
                 val state = MainUiState(true, demo = true, answer = answer, showable = answer.showable, route = route)
                 val all =
                     timetableUiState(inputs, board.from.id, board.to.id, null, state)

@@ -1,48 +1,39 @@
 package dev.whenboat.app
 
-import dev.whenboat.app.data.DemoTravel
 import dev.whenboat.app.here.HereState
-import dev.whenboat.app.here.LocationAccess
 import dev.whenboat.app.ui.HereInputs
-import dev.whenboat.app.ui.UiInputs
 import dev.whenboat.app.ui.mainUiState
 import dev.whenboat.app.ui.tileUiState
 import dev.whenboat.app.ui.widgetUiState
-import dev.whenboat.core.engine.ClockFormat
-import dev.whenboat.core.engine.Fix
 import dev.whenboat.core.engine.parseInstant
 import org.junit.Test
 import java.io.File
 import kotlin.test.assertEquals
-import kotlin.test.assertNotEquals
-import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 /**
  * Typed-only surfaces (docs/domain/travel-time.md, "Interactions"): the
  * widget, the Quick Settings tile's text, the live countdown,
  * shortcuts, notifications and background work never receive `here`. They
- * plan from settings with typed minutes, exactly as before location, even
+ * plan from settings with typed minutes, even
  * while a hold is in memory and the main screen says `Leave here by`.
  */
 class HereTypedSurfacesTest {
     private val now = parseInstant("2026-12-07T16:36:00-08:00")
-    private val settings = Demo.commuteSettings.copy(estimateFromLocation = true)
-    private val typed = UiInputs(Demo.snapshot(), settings, listOf(Demo.reminder), now, "America/Los_Angeles", ClockFormat.H12)
 
-    /** The same inputs with a band and a hold in memory, as the main screen has them. */
-    private val located: UiInputs by lazy {
-        val probe = mainUiState(typed.copy(here = HereInputs(HereState.Empty, LocationAccess.Precise)), null)
-        val spot = DemoTravel.defaultLocation()
-        val fix = Fix(spot.latE6, spot.lonE6, spot.accuracyMeters, null, now, injected = true)
-        val state = HereState.Empty.located(fix, DemoTravel.table, assertNotNull(probe.hereRoute), now)
-        assertNotNull(state.held)
-        typed.copy(here = HereInputs(state, LocationAccess.Precise))
-    }
+    /** The main screen's inputs, a walk of 33 minutes held against the rider's own 15. */
+    private val located =
+        TripDemo
+            .inputs(
+                now,
+                settings = Demo.settings.copy(useLocation = true),
+                spot = TripDemo.downtown,
+            ).copy(reminders = listOf(Demo.reminder))
+    private val typed = located.copy(here = null)
 
     @Test
     fun theMainScreenUsesTheHold() {
-        assertNotEquals(mainUiState(typed, null).answer!!.text, mainUiState(located, null).answer!!.text)
+        assertEquals("Leave by 5:00 · 5:20 ferry", mainUiState(typed, null).answer!!.text.detail)
         assertEquals("Leave here by 4:42 · 5:20 ferry", mainUiState(located, null).answer!!.text.detail)
     }
 

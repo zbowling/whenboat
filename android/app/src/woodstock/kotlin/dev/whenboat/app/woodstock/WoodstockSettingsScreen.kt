@@ -3,7 +3,7 @@
 // your timing (the time to each dock, `Arrive early`, location), leave
 // alerts, route alerts, display (language, the 3D map's light, `Wave
 // motion`), privacy, about, reset.
-// No commutes or Mac sections, and no clock choice: the 24-hour clock follows the system.
+// No Mac section and no clock choice: the 24-hour clock follows the system.
 package dev.whenboat.app.woodstock
 
 import androidx.compose.foundation.background

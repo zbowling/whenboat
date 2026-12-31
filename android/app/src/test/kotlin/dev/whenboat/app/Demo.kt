@@ -35,10 +35,6 @@ object Demo {
             terminals = listOf("sf-ferry-building", "alameda-seaplane").associateWith { TerminalTime(typedMinutes = 15) },
         )
 
-    /** A commute and no trip model: the shape a file from before v7 decodes to, for the tests about commutes. */
-    val commuteSettings =
-        AppSettings(tripModel = false, commutes = listOf(DemoTimetable.commute), defaultCommuteId = DemoTimetable.commute.id)
-
     /** A reminder armed for the 5:20 so the bell shows, as in the design study: 5 minutes before its 5:00 leave time. */
     val reminder =
         ArmedReminder(

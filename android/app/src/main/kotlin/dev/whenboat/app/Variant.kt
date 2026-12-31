@@ -27,7 +27,7 @@ enum class Variant(
      */
     val commuteSurfaces: Boolean,
     /**
-     * Where the browsing minutes take the rider: WhenBoat's one generic value
+     * Where the time to the terminal takes the rider: WhenBoat's one generic value
      * to any `terminal`; Woodstock's own time to each `dock` (the footnote's
      * `8 min to the dock`, and minutes of the rider's own for location).
      */

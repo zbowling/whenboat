@@ -53,7 +53,6 @@ class WoodstockReminderNamesTest {
                 sailingId = sailing.id,
                 accessMinutes = 8,
                 marginMinutes = 2,
-                mode = null,
                 sound = ReminderSound.Horn,
             )
         compose.setContent {

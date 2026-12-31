@@ -28,7 +28,7 @@ data class WidgetUiState(
     val leave: LeaveParts?,
     /** The engine's `5:20 ferry` and the widget's `to Alameda Seaplane`; null outside leave states. */
     val ferry: FerryParts?,
-    /** `EVENING · FROM` for the medium widget's route; `FROM` when browsing. */
+    /** `FROM`, over the medium widget's route. */
     val fromLabel: String?,
     val fromName: String?,
     val toName: String?,
@@ -77,19 +77,7 @@ fun leaveParts(
  * "Cross-platform parity").
  */
 private fun tripKnown(inputs: UiInputs): Boolean =
-    inputs.settings.tripModel &&
-        (inputs.trips.decision?.legAt(inputs.now) != null || inputs.settings.seed != null || variantRoutes != null)
-
-/** The widget's route: the decision's (never the main screen's located choice), or the default commute's. */
-private fun widgetRoute(
-    inputs: UiInputs,
-    known: Boolean,
-): RouteContext? =
-    if (inputs.settings.tripModel) {
-        resolveRoute(inputs.snapshot, inputs.settings, null, inputs.now, inputs.driver, inputs.trips.copy(choice = null)).takeIf { known }
-    } else {
-        inputs.settings.defaultCommute?.let { resolveRoute(inputs.snapshot, inputs.settings, null, inputs.now, inputs.driver) }
-    }
+    inputs.trips.decision?.legAt(inputs.now) != null || inputs.settings.seed != null || variantRoutes != null
 
 /** A widget with no answer: the words that say why, and the board behind a tap. */
 fun widgetMessage(
@@ -112,24 +100,20 @@ fun widgetMessage(
 )
 
 /** Absolute leave-by text for the home-screen widget. Never a countdown. */
-@Suppress("LongMethod", "CyclomaticComplexMethod") // One state, field by field, for the three cases a widget has.
+@Suppress("LongMethod", "CyclomaticComplexMethod") // One state, field by field, for the two cases a widget has.
 fun widgetUiState(inputs: UiInputs): WidgetUiState {
     val snapshot = inputs.snapshot
     val now = inputs.now
-    val trips = inputs.settings.tripModel
-    val commute = inputs.settings.defaultCommute.takeIf { !trips }
     val known = tripKnown(inputs)
-    val route = widgetRoute(inputs, known)
+    // The decision's route, never the main screen's located choice.
+    val route =
+        resolveRoute(snapshot, inputs.settings, null, now, inputs.driver, inputs.trips.copy(choice = null)).takeIf { known }
     val board = route?.let { snapshot.mainBoard(it.from.id, it.to.id, now) }
 
     return when {
-        trips && !known && snapshot.hasData -> {
+        !known && snapshot.hasData -> {
             // No trip yet (the ask wasn't answered, or the trips were forgotten): never another route's answer.
             widgetMessage(inputs, inputs.words.pickTerminal, inputs.words.pickTerminalDetail)
-        }
-
-        !trips && commute == null -> {
-            widgetMessage(inputs, inputs.words.setUpCommute, inputs.words.setUpCommuteDetail)
         }
 
         route == null || board == null -> {
@@ -150,8 +134,6 @@ fun widgetUiState(inputs: UiInputs): WidgetUiState {
                 listOfNotNull(
                     glanceNextChange(answer, now),
                     plan.tooFar?.until,
-                    route.choice?.nextAutoChange,
-                    route.choice?.overrideExpiresAt,
                     decisionNextLeg(inputs),
                 ).filter { it > now }
                     .minOrNull()
@@ -160,13 +142,13 @@ fun widgetUiState(inputs: UiInputs): WidgetUiState {
                 detail = detail,
                 leave = if (leaving) leaveParts(g.title, inputs.lang) else null,
                 ferry = g.ferry?.let { FerryParts(it, to) },
-                fromLabel = listOfNotNull(directionLabel(route.choice, inputs.lang), inputs.words.widgetFrom).joinToString(" · "),
+                fromLabel = inputs.words.widgetFrom,
                 fromName = route.from.shortName,
                 toName = route.to.shortName,
                 // `Times in Pacific Time` when the device's zone isn't the timetable's (as Apple's widgets).
                 next = g.next,
                 demo = snapshot.synthetic,
-                deepLink = DeepLink.boardLink(route.from.id, route.to.id, commute?.id, auto = trips),
+                deepLink = DeepLink.boardLink(route.from.id, route.to.id, auto = true),
                 nextUpdate = nextUpdate,
                 sailingId = answer.primary?.sailingId?.takeIf { answer.state.onABoat },
                 lang = inputs.lang,
@@ -184,7 +166,6 @@ fun decisionNextLeg(inputs: UiInputs): Instant? =
         ?.timeline
         ?.map { it.at }
         ?.firstOrNull { it > inputs.now }
-        ?.takeIf { inputs.settings.tripModel }
 
 /** The glance is about one boat, so it says where that boat goes. */
 val AnswerState.onABoat: Boolean get() = this == AnswerState.Leave || this == AnswerState.LeaveNow || this == AnswerState.Untimed

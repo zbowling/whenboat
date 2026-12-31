@@ -144,13 +144,14 @@ data class LiveSheetActions(
     val onStop: () -> Unit = {},
 )
 
-/** `From where you are` besides the settings: the grant now. Browsing by car takes the table's parking, with no stepper. */
+/** What Settings shows about location besides the stored settings. */
 data class LocationUi(
+    /** The grant now. */
     val access: LocationAccess = LocationAccess.Denied,
     /** `More exact times` is on or off; null where it isn't offered. */
     val exact: Boolean? = null,
-    /** The commute model's `Your timing`: the remembered trips and the estimate from here (null: commute-era settings). */
-    val trips: TripSettingsUi? = null,
+    /** `Your timing`: the remembered trips and the estimate from here. */
+    val trips: TripSettingsUi = TripSettingsUi(),
     /** Location could be on and isn't: a `Time to …` nobody set reads `Not set`. */
     val unset: Boolean = false,
 )

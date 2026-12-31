@@ -13,8 +13,6 @@ class SettingsEditor(
     private val graph: AppGraph,
     private val profile: StateFlow<Profile>,
     private val scope: CoroutineScope,
-    /** Called when the shown route should return to the automatic commute. */
-    private val onRouteReset: () -> Unit,
 ) {
     fun update(transform: (AppSettings) -> AppSettings) {
         scope.launch {
@@ -27,7 +25,6 @@ class SettingsEditor(
     fun resetAll(done: () -> Unit) {
         scope.launch {
             graph.resetAll()
-            onRouteReset()
             done()
         }
     }
@@ -35,7 +32,6 @@ class SettingsEditor(
     fun setDemo(on: Boolean) {
         scope.launch {
             graph.setDemo(if (on) DemoConfig() else null)
-            onRouteReset()
         }
     }
 }

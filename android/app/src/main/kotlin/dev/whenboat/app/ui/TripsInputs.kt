@@ -22,7 +22,6 @@ import dev.whenboat.core.engine.TooFarFlag
 import dev.whenboat.core.engine.TripChoice
 import dev.whenboat.core.engine.TripEntry
 import dev.whenboat.core.engine.TripPair
-import dev.whenboat.core.engine.UsualSource
 import dev.whenboat.core.engine.neverTimed
 import dev.whenboat.core.engine.tooFarFromFlag
 import dev.whenboat.core.engine.tooFarWay
@@ -156,13 +155,13 @@ fun glancePlan(
     val way = inputs.settings.shownGettingThere(from)
     val trips = inputs.trips
     val far = tooFarFromFlag(trips.tooFarFlag, from, way.tooFarWay(), inputs.now)
-    val estimates = inputs.settings.tripModel && trips.locationOn && inputs.driver.times(from, way)
-    val source = route.trip?.usual?.source ?: UsualSource.Typed
+    val estimates = trips.locationOn && inputs.driver.times(from, way)
+    val source = route.trip.usual.source
     return route.plan.copy(tooFar = far ?: route.plan.tooFar, unplaced = neverTimed(estimates, from, source, way, trips.memory))
 }
 
 /**
- * The commute model's route: a pair the rider is browsing, else the trip the
+ * The commute model's route: [browse] when the caller names a pair, else the trip the
  * engine chose (the main screen), else the decision's current leg (widgets,
  * the tile), else the seed, else the default pair.
  */
@@ -188,5 +187,5 @@ internal fun tripRoute(
     val minutes = leg?.takeIf { chosen == null && browse == null && it.from == pair.from && it.to == pair.to }?.minutes
     val side = tripSide(settings, pair.from, trips, now, snapshot.timeZone, minutes)
     val plan = shownPlan(side, settings, driver.line(pair.from, snapshot.timeZone), trips)
-    return RouteContext(from, to, plan, null, null, null, TelemetrySource.Browse, side, choice.takeIf { chosen == pair })
+    return RouteContext(from, to, plan, TelemetrySource.Browse, side, choice.takeIf { chosen == pair })
 }

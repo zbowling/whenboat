@@ -4,7 +4,6 @@ import android.content.Context
 import android.widget.FrameLayout
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.Modifier
@@ -19,19 +18,16 @@ import dev.whenboat.app.AccessibilityAudit
 import dev.whenboat.app.AccessibilityAudit.Finding
 import dev.whenboat.app.AccessibilityAudit.Look
 import dev.whenboat.app.R
-import dev.whenboat.app.here.LocationAccess
 import dev.whenboat.app.reminders.ArmOutcome
 import dev.whenboat.app.reminders.ArmedReminder
 import dev.whenboat.app.reminders.ChannelState
 import dev.whenboat.app.settings.AppSettings
-import dev.whenboat.app.ui.LocationUi
 import dev.whenboat.app.ui.MainActions
 import dev.whenboat.app.ui.ReminderSheetContent
 import dev.whenboat.app.ui.SettingsActions
 import dev.whenboat.app.ui.SheetState
 import dev.whenboat.app.ui.SheetView
 import dev.whenboat.app.ui.TimetableScreen
-import dev.whenboat.app.ui.theme.Space
 import dev.whenboat.app.ui.theme.WB
 import dev.whenboat.app.ui.timetableUiState
 import dev.whenboat.app.variant.variantStopLabel
@@ -239,7 +235,6 @@ class WoodstockAccessibilityAuditTest {
                         sailingId = sailing.id,
                         accessMinutes = 8,
                         marginMinutes = 2,
-                        mode = null,
                         sound = ReminderSound.Horn,
                         outcome =
                             ArmOutcome.Armed(

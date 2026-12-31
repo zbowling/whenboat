@@ -253,8 +253,6 @@
     <string name="language_automatic">Tự động</string>
     <string name="widget_pick_terminal">Chọn bến phà của bạn</string>
     <string name="widget_pick_terminal_detail">Nhấn để chọn bến phà bạn đi</string>
-    <string name="widget_set_up_commute">Thiết lập lộ trình đi làm</string>
-    <string name="widget_set_up_commute_detail">Nhấn để chọn chuyến phà quen</string>
     <string name="widget_no_data_detail">Mở ứng dụng để tải về</string>
     <string name="timetable_estimated_spoken">dự kiến %1$s</string>
     <string name="advisory_operator">Nhà vận hành</string>

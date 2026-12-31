@@ -19,8 +19,6 @@ import dev.whenboat.app.locale.engineLanguage
 data class ChromeWords(
     val pickTerminal: String = "Pick your terminal",
     val pickTerminalDetail: String = "Tap to choose where you catch the boat",
-    val setUpCommute: String = "Set up your commute",
-    val setUpCommuteDetail: String = "Tap to pick your usual ferry",
     val noTimetable: String = "No timetable yet",
     val noTimetableDetail: String = "Open the app to download it",
     val demoMarker: String = "Demo timetable",
@@ -59,8 +57,6 @@ data class ChromeWords(
             ChromeWords(
                 pickTerminal = res.getString(R.string.widget_pick_terminal),
                 pickTerminalDetail = res.getString(R.string.widget_pick_terminal_detail),
-                setUpCommute = res.getString(R.string.widget_set_up_commute),
-                setUpCommuteDetail = res.getString(R.string.widget_set_up_commute_detail),
                 noTimetable = res.getString(R.string.no_data_title),
                 noTimetableDetail = res.getString(R.string.widget_no_data_detail),
                 demoMarker = res.getString(R.string.demo_marker),

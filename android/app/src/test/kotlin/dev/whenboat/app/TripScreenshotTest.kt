@@ -266,10 +266,8 @@ class TripScreenshotTest {
         val state = mainUiState(inputs, null)
         assertEquals(TripDemo.SF, state.route?.from?.id)
         assertTrue("15 min to the terminal + 5 min early" in state.footnote, state.footnote)
-        // The commute-era answer for the same instant: the same leave time.
-        val before =
-            mainUiState(UiInputs(Demo.snapshot(), Demo.commuteSettings, emptyList(), at1648, "America/Los_Angeles", ClockFormat.H12), null)
-        assertEquals(before.answer?.primary?.leaveBy, state.answer?.primary?.leaveBy)
+        // The commute's own leave time: its 15 minutes and 5-minute margin before the 5:20.
+        assertEquals(parseInstant("2026-12-07T17:00:00-08:00"), state.answer?.primary?.leaveBy)
         main("trip_main_migrated", inputs)
     }
 

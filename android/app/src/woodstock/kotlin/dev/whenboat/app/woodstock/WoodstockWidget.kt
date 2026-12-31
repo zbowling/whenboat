@@ -1,6 +1,6 @@
 // Woodstock's home-screen widget text (docs/design/woodstock.md, "Widgets and
 // Lock Screen"): WhenBoat's RemoteViews layouts and glance text, for the
-// direction remembered in the app (no commute, no flip). The small stack is
+// direction remembered in the app. The small stack is
 // `Leave` / `5:16` / `5:26 ferry` / `Towards Oakland`; the medium one adds the
 // route with the dock labels and the engine's next line. Always the dark set:
 // the flavor's res/values/colors.xml.
@@ -29,10 +29,7 @@ fun woodstockWidgetUiState(inputs: UiInputs): WidgetUiState {
     val snapshot = inputs.snapshot
     val now = inputs.now
     // The commute model: the decision's current leg (the side the app last chose), else the remembered direction.
-    val leg =
-        inputs.trips.decision
-            ?.legAt(now)
-            ?.takeIf { inputs.settings.tripModel }
+    val leg = inputs.trips.decision?.legAt(now)
     val direction = leg?.let { ShuttleDirection.of(it.from, it.to) } ?: ShuttleDirection.remembered(inputs.settings)
     val route =
         resolveRoute(snapshot, inputs.settings, direction.route, now, inputs.driver, inputs.trips.copy(choice = null))?.takeIf {
@@ -56,14 +53,14 @@ fun woodstockWidgetUiState(inputs: UiInputs): WidgetUiState {
         detail = g.ferry ?: if (answer.state == AnswerState.Untimed) towards else g.detail,
         leave = if (leaving) leaveParts(g.title, inputs.lang) else null,
         ferry = g.ferry?.let { FerryParts(it, towards) },
-        // No captions on the route, as in the app (no commutes, so no `EVENING · FROM`).
+        // No captions on the route, as in the app.
         fromLabel = null,
         fromName = Docks.label(route.from.id, route.from.name),
         toName = Docks.label(route.to.id, route.to.name),
         // `Times in Pacific Time` when the device's zone isn't the timetable's (as Apple's widgets).
         next = g.next,
         demo = snapshot.synthetic,
-        deepLink = DeepLink.boardLink(route.from.id, route.to.id, auto = inputs.settings.tripModel),
+        deepLink = DeepLink.boardLink(route.from.id, route.to.id, auto = true),
         // glanceNextChange already includes the next terminal-local midnight; the decision's next leg turns the
         // widget to the other side without the app, as WhenBoat's and Apple's shared timeline do.
         nextUpdate =

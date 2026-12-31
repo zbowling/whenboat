@@ -20,7 +20,8 @@ class DeepLinkTest {
     @Test
     fun boardLinks() {
         assertEquals(
-            DeepLink.Board("sf-ferry-building", "alameda-seaplane", "c1"),
+            DeepLink.Board("sf-ferry-building", "alameda-seaplane"),
+            // A query item this version doesn't know is ignored.
             DeepLink.parse(Uri.parse("whenboat://board?from=sf-ferry-building&to=alameda-seaplane&commute=c1")),
         )
         assertNull(DeepLink.parse(Uri.parse("whenboat://board?from=oakland")))

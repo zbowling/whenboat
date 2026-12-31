@@ -314,8 +314,6 @@
     <!-- Words the pure models need (ui/ChromeWords.kt keeps an English copy; ChromeWordsTest compares). -->
     <string name="widget_pick_terminal">Pick your terminal</string>
     <string name="widget_pick_terminal_detail">Tap to choose where you catch the boat</string>
-    <string name="widget_set_up_commute">Set up your commute</string>
-    <string name="widget_set_up_commute_detail">Tap to pick your usual ferry</string>
     <string name="widget_no_data_detail">Open the app to download it</string>
     <!-- The medium widget's label over the terminal it leaves from. -->
     <!-- TalkBack: a timetable row's fresh estimate, after its words (`leave by 5:00 PM, estimated 5:25 PM`). -->

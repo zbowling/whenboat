@@ -37,7 +37,6 @@ import dev.whenboat.core.engine.BoatLink
 import dev.whenboat.core.engine.DateWindow
 import dev.whenboat.core.engine.Direction
 import dev.whenboat.core.engine.GettingThere
-import dev.whenboat.core.engine.Override
 import dev.whenboat.core.engine.RoutePair
 import dev.whenboat.core.engine.SharedFeature
 import dev.whenboat.core.engine.SharingAction
@@ -46,7 +45,6 @@ import dev.whenboat.core.engine.TripPair
 import dev.whenboat.core.engine.addDays
 import dev.whenboat.core.engine.boatLabel
 import dev.whenboat.core.engine.boatSlug
-import dev.whenboat.core.engine.chooseDirection
 import dev.whenboat.core.engine.findBoat
 import dev.whenboat.core.engine.routeAlertWay
 import dev.whenboat.core.model.TelemetrySource
@@ -188,8 +186,6 @@ class AppViewModel(
             ::RowFacts,
         ).stateIn(viewModelScope, SharingStarted.Eagerly, RowFacts())
 
-    private val browse = MutableStateFlow<BrowseRoute?>(null)
-
     /** The boat the rider picked for the panel: in memory only, for the trip it was picked on. */
     private val picked = MutableStateFlow<PickedBoat?>(null)
 
@@ -269,7 +265,7 @@ class AppViewModel(
             showJob =
                 scope.launch {
                     val p = profile.value
-                    if (p.settingsNow().tripModel) trips.onShow(p)
+                    trips.onShow(p)
                     if (mainTab.value == TAB_LIVE) trips.onHide()
                 }
         }
@@ -299,7 +295,7 @@ class AppViewModel(
         showAdvisoryList(false)
     }
 
-    val editor = SettingsEditor(g, profile, scope) { browse.value = null }
+    val editor = SettingsEditor(g, profile, scope)
     val sheets =
         ReminderSheetController(
             g,
@@ -358,7 +354,6 @@ class AppViewModel(
         combine(
             combine(profile, snapshot, settings, g.languageVersion) { p, snap, s, _ -> Triple(p, snap, s) },
             reminders,
-            browse,
             combine(clockTick, rowFacts) { _, facts -> facts },
             combine(
                 advisories.state,
@@ -369,7 +364,7 @@ class AppViewModel(
             ) { adv, located, d, t, boat ->
                 Triple(adv, located, d) to (t to boat)
             },
-        ) { (p, snap, s), r, b, facts, (rest, shown) ->
+        ) { (p, snap, s), r, facts, (rest, shown) ->
             val (t, boat) = shown
             val (adv, located, d) = rest
             val inputs =
@@ -396,7 +391,7 @@ class AppViewModel(
                     held = heldBoats(r.reminders, boat.second),
                     ends = boat.third,
                 ).with(facts)
-            mainUiState(inputs, b)
+            mainUiState(inputs, null)
         }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     /** Location: the switch, the grant, fixes while visible, the sheet's default (in memory only). */
@@ -504,7 +499,7 @@ class AppViewModel(
         // The widget's text sizes follow the system font size when it is drawn: coming back
         // from Settings → Font size, redraw it now rather than at its next change.
         WidgetUpdater.updateAll(getApplication())
-        if (p.settingsNow().tripModel && mainTab.value != TAB_LIVE) {
+        if (mainTab.value != TAB_LIVE) {
             trips.onShow(p)
             // The rider may have opened Live boats while the trips were loading.
             if (mainTab.value == TAB_LIVE) trips.onHide()
@@ -547,7 +542,7 @@ class AppViewModel(
         if (g.routeAlerts.inUse()) used(SharedFeature.RouteAlerts)
     }
 
-    /** The app went to the background: like Apple, it comes back to the commute, not a pair browsed earlier. */
+    /** The app went to the background: the answer isn't on screen until it comes back. */
     fun onBackground() {
         // A show still loading never marks the trip visible once the app is in the background.
         showJob?.cancel()
@@ -555,7 +550,6 @@ class AppViewModel(
         g.reviews.hidden()
         sharing.left()
         hiddenAt = profile.value.now()
-        if (settings.value.commutes.isNotEmpty() || settings.value.tripModel) browse.value = null
     }
 
     /** Starts a sync (or joins the one running). */
@@ -630,36 +624,10 @@ class AppViewModel(
     /** Counted once a day, if the rider shares feature counts. */
     fun used(feature: SharedFeature) = g.used(profile.value, feature)
 
-    /** With a commute: a manual flip until the next window end. Browsing: swap the pair. */
+    /** The way back: a pick, shown and remembered at once. */
     fun flipDirection() {
         val route = main.value?.route ?: return
-        if (route.trip != null) {
-            // The commute model: the way back is a pick, shown and remembered at once.
-            browse.value = null
-            trips.pick(TripPair(route.to.id, route.from.id))
-        } else {
-            flipCommute(route)
-        }
-    }
-
-    private fun flipCommute(route: RouteContext) {
-        val choice = route.choice
-        val commute = route.commute
-        if (browse.value != null || choice == null || commute == null) {
-            setBrowse(BrowseRoute(route.to.id, route.from.id))
-            return
-        }
-        val now = profile.value.now()
-        val flipped = if (choice.direction == Direction.Morning) Direction.Evening else Direction.Morning
-        editor.update { s ->
-            if (choice.overridden) {
-                s.copy(overrides = s.overrides - commute.id)
-            } else {
-                s.copy(overrides = s.overrides + (commute.id to Override(flipped, now.toEpochMilli())))
-            }
-        }
-        // The rider did what "Evening commute" / "Morning commute" does: launchers rank it.
-        Shortcuts.reportUsed(getApplication(), Shortcuts.idFor(flipped))
+        trips.pick(TripPair(route.to.id, route.from.id))
     }
 
     /**
@@ -686,25 +654,12 @@ class AppViewModel(
     }
 
     /**
-     * Viewing another pair never touches armed reminders. Only a pair the
-     * timetable serves and this product shows ([BrowseRoute.inProduct]) is taken, and
-     * saved when there's no commute.
+     * Shows [route]: a pair the rider chose is a pick, which wins until it
+     * lapses. Only a pair the timetable serves and this product shows
+     * ([BrowseRoute.inProduct]) is taken. Armed reminders stay as they are.
      */
-    fun setBrowse(
-        route: BrowseRoute?,
-        loaded: AppSettings = settings.value,
-    ) {
-        if (route != null && !shows(route)) return
-        if (loaded.tripModel) {
-            // The commute model: a pair the rider chose is a pick (it wins until it lapses), never a session-only view.
-            browse.value = null
-            if (route != null) trips.pick(TripPair(route.from, route.to))
-            return
-        }
-        browse.value = route
-        if (route != null && loaded.commutes.isEmpty()) {
-            editor.update { it.copy(browse = it.browse.copy(from = route.from, to = route.to)) }
-        }
+    fun setBrowse(route: BrowseRoute) {
+        if (shows(route)) trips.pick(TripPair(route.from, route.to))
     }
 
     /**
@@ -733,14 +688,12 @@ class AppViewModel(
     }
 
     private suspend fun showBoard(link: DeepLink.Board) {
-        val s = profile.value.settingsNow()
         val route = BrowseRoute(link.from, link.to)
-        if (link.eitherWay) return showEitherWay(route, s)
+        if (link.eitherWay) return showEitherWay(route)
         if (!shows(route)) return
         toAnswer()
         // A widget's own link shows the trip the app chooses (location included): tapping a widget is never a pick.
-        val automatic = if (s.tripModel) link.auto else isAutomaticCommuteRoute(link, s)
-        setBrowse(route.takeUnless { automatic }, s)
+        if (!link.auto) setBrowse(route)
     }
 
     /**
@@ -749,24 +702,20 @@ class AppViewModel(
      * the way whose boat leaves next.
      * Flow: docs/flows/route-alerts.md#open-the-route
      */
-    private suspend fun showEitherWay(
-        route: BrowseRoute,
-        s: AppSettings,
-    ) {
+    private suspend fun showEitherWay(route: BrowseRoute) {
         val first = nextWay(route)
         val ways = listOf(first, BrowseRoute(first.to, first.from))
         val served = ways.firstOrNull(::shows) ?: return
         toAnswer()
         advisories.fetchNow()
-        if (withTimeoutOrNull(PREPARE_TIMEOUT_MS) { ridersRoute(s) } !in ways) setBrowse(served, s)
+        if (withTimeoutOrNull(PREPARE_TIMEOUT_MS) { ridersRoute() } !in ways) setBrowse(served)
     }
 
     /**
      * The rider's route once it is known. The main screen shows the default
      * pair while the trip is still being read, which is nobody's route.
      */
-    private suspend fun ridersRoute(s: AppSettings): BrowseRoute? {
-        if (!s.tripModel) return main.mapNotNull { it?.route }.first().let { BrowseRoute(it.from.id, it.to.id) }
+    private suspend fun ridersRoute(): BrowseRoute? {
         val trip = trips.choice.filterNotNull().first()
         return trip.from?.let { from -> trip.to?.let { BrowseRoute(from, it) } }
     }
@@ -794,7 +743,6 @@ class AppViewModel(
      */
     private suspend fun showCommute(direction: Direction) {
         toAnswer()
-        browse.value = null
         sheets.close()
         val seed = profile.value.settingsNow().seed ?: return
         trips.pick(if (direction == Direction.Morning) TripPair(seed.from, seed.to) else TripPair(seed.to, seed.from))
@@ -811,7 +759,6 @@ class AppViewModel(
         val p = profile.value
         if (sailingId != null && !servesSailing(sailingId)) return
         toAnswer()
-        browse.value = null
         sheets.close()
         // A cold start: read the stores, not the screen's defaults.
         val s = p.settingsNow()
@@ -829,16 +776,7 @@ class AppViewModel(
                 lang = currentEngineLanguage(getApplication()),
                 // The tile and the shortcut read the decision, as the tile itself shows it; the main screen's own
                 // choice only while it is on screen.
-                trips =
-                    if (s.tripModel) {
-                        g
-                            .tripsInputs(
-                                p,
-                                s,
-                            ).copy(choice = trips.choice.value?.takeIf { trips.isVisible })
-                    } else {
-                        TripsInputs()
-                    },
+                trips = g.tripsInputs(p, s).copy(choice = trips.choice.value?.takeIf { trips.isVisible }),
             )
         // With a hold in memory for this route: the first sailing catchable under the sheet's own default.
         val choice = here.remindChoice(inputs, sailingId)
@@ -847,16 +785,6 @@ class AppViewModel(
         val parts = id?.let(DeepLink::sailingParts) ?: return
         sheets.open(parts.from, parts.to, parts.date, id, s, r.armed, choice.here, chosenByLocation = id != typed)
         Shortcuts.reportUsed(getApplication(), Shortcuts.REMIND_NEXT)
-    }
-
-    /** A widget link to the default commute's current direction shows the normal commute view. */
-    private fun isAutomaticCommuteRoute(
-        link: DeepLink.Board,
-        s: AppSettings,
-    ): Boolean {
-        val commute = s.defaultCommute?.takeIf { it.id == link.commute } ?: return false
-        val choice = chooseDirection(commute.toCommute(snapshot.value.timeZone), profile.value.now(), s.overrides[commute.id])
-        return choice.from == link.from && choice.to == link.to
     }
 
     /** A pair the timetable serves and this product shows. */
@@ -886,7 +814,7 @@ class AppViewModel(
             // The alert's own trip is on screen, a pick like any opened alert's, with its boat in the panel.
             stored.reminders.firstOrNull { it.key == reminderKey }?.let {
                 holdAgain(setOf(it.key))
-                setBrowse(BrowseRoute(it.fromId, it.toId), p.settingsNow())
+                setBrowse(BrowseRoute(it.fromId, it.toId))
             }
             sheets.readLockScreen()
         }
@@ -908,7 +836,7 @@ class AppViewModel(
         scope.launch {
             val p = profile.value
             val s = p.settingsNow()
-            val (plan, _) = planFor(s, route.from.id, route.to.id, p.now(), p.timetable.snapshot.value.timeZone)
+            val plan = planFor(s, route.from.id, p.now(), p.timetable.snapshot.value.timeZone)
             g.showOnLockScreen(LiveStart(route.from.id, route.to.id, primary.sailingId, plan.accessMinutes, plan.marginMinutes))
             sheets.readLockScreen()
         }
@@ -937,7 +865,7 @@ class AppViewModel(
         val sounded = stored.reminders.filter { it.sounded && it.sailingId == sailingId }.map { it.key }
         if (sounded.isNotEmpty()) holdAgain(sounded.toSet())
         // A notification for a sailing is an explicit open of its pair: a pick, even of the trip already shown.
-        if (s.tripModel) trips.pick(TripPair(parts.from, parts.to))
+        trips.pick(TripPair(parts.from, parts.to))
         nav.reset(Screen.Timetable(parts.from, parts.to, parts.date, focus = sailingId))
         if (withSheet) sheets.open(parts.from, parts.to, parts.date, sailingId, s, stored.armed) else sheets.close()
     }

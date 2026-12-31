@@ -32,7 +32,6 @@ import androidx.compose.ui.unit.height
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import dev.whenboat.app.data.DemoConfig
 import dev.whenboat.app.reminders.ArmOutcome
-import dev.whenboat.app.settings.AccessMode
 import dev.whenboat.app.trips.nearTerminals
 import dev.whenboat.app.ui.BrowseRoute
 import dev.whenboat.app.ui.MainActions
@@ -209,7 +208,6 @@ class AccessibilityTest {
                 Demo.reminder.sailingId,
                 15,
                 5,
-                AccessMode.Walk,
                 ReminderSound.Horn,
                 outcome = outcome,
             )
@@ -248,7 +246,6 @@ class AccessibilityTest {
                 Demo.reminder.sailingId,
                 15,
                 5,
-                AccessMode.Walk,
                 ReminderSound.Horn,
             )
         compose.setContent {
@@ -277,7 +274,6 @@ class AccessibilityTest {
                 Demo.reminder.sailingId,
                 15,
                 5,
-                AccessMode.Walk,
                 ReminderSound.Horn,
             )
         compose.setContent {

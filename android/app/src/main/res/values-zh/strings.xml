@@ -253,8 +253,6 @@
     <string name="language_automatic">自动</string>
     <string name="widget_pick_terminal">选择你的码头</string>
     <string name="widget_pick_terminal_detail">点按以选择你坐船的地方</string>
-    <string name="widget_set_up_commute">设置你的通勤</string>
-    <string name="widget_set_up_commute_detail">点按以选择你常坐的渡轮</string>
     <string name="widget_no_data_detail">打开应用即可下载</string>
     <string name="timetable_estimated_spoken">预计%1$s</string>
     <string name="advisory_operator">运营商</string>

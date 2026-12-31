@@ -21,7 +21,6 @@ import com.github.takahirom.roborazzi.RoborazziOptions
 import com.github.takahirom.roborazzi.captureRoboImage
 import dev.whenboat.app.data.DemoTravel
 import dev.whenboat.app.here.LocationAccess
-import dev.whenboat.app.settings.AccessMode
 import dev.whenboat.app.settings.TerminalTime
 import dev.whenboat.app.settings.TripSeed
 import dev.whenboat.app.ui.LocationUi
@@ -193,7 +192,6 @@ class BikeTripTest {
                 sailingId = sailing.id,
                 accessMinutes = sheet.minutes,
                 marginMinutes = 5,
-                mode = AccessMode.Bike,
                 sound = ReminderSound.Horn,
                 caption = sheet.caption,
                 typedAccessMinutes = 10,

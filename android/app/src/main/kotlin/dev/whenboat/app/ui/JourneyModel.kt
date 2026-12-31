@@ -72,24 +72,23 @@ private fun TravelBasis.mode(travel: HereTravel?): TravelMode =
 /**
  * The commute model's journey line for [route]'s answer: the footnote's own
  * basis (so the leg is the number the leave time used), the fix that answer
- * used and the gate test it used. Null for a commute-era route, which keeps
- * today's route exactly.
+ * used and the gate test it used. Null for a plan with no time to the
+ * terminal, which keeps today's route exactly.
  */
 fun journeyUi(
     inputs: UiInputs,
     route: RouteContext,
     answer: Answer,
-    hereRoute: HereRoute?,
+    hereRoute: HereRoute,
     travel: HereTravel?,
 ): JourneyUi? {
     val side = route.trip
-    val paced = route.plan.paced
-    if (side == null || paced == null) return null
+    val paced = route.plan.paced ?: return null
     val basis = if (answer.atTerminal) TravelBasis.AtTerminal else answer.travel ?: paced.travel
     val located = inputs.here
     val applies = locationApplies(route.from.pairTerminal(), route.to.pairTerminal())
     val fix =
-        if (located != null && hereRoute != null) {
+        if (located != null) {
             val wanted = inputs.trips.locationOn && applies
             val listed = located.table?.let { hereRoute.from in it.terminals } ?: !located.state.noTable
             located.state.journey(hereRoute, located.access, wanted, basis.mode(travel), inputs.now, listed)

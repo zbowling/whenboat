@@ -177,7 +177,7 @@ class LiveTripTest {
     fun aTripFromANotificationTakesTheRidersWayOfGettingThere() =
         runBlocking {
             val g = demo(locationOn = false)
-            g.current.settings.update { it.copy(tripModel = true, gettingThere = "drive") }
+            g.current.settings.update { it.copy(gettingThere = "drive") }
             g.showOnLockScreen(start)
             assertTrue(g.onTheWay.start(g.current))
             assertEquals(
@@ -231,12 +231,10 @@ class LiveTripTest {
     fun noLocationBeforeThisDevicesSetupAskIsAnswered() =
         runBlocking {
             val g = demo(locationOn = true)
-            g.current.settings.update { it.copy(tripModel = true) }
             g.current.trips.update { it.copy(askedAt = null) }
             val restored = g.current.settings.current()
             assertTrue(!restored.locationSwitchOn(null) && restored.locationSwitchOn(Demo.now))
             assertTrue(!restored.copy(useLocation = false).locationSwitchOn(Demo.now))
-            assertTrue(restored.copy(tripModel = false, estimateFromLocation = true).locationSwitchOn(null), "the legacy switch as before")
             assertTrue(g.onTheWay.start(g.current, start))
             assertNotNull(
                 g.current.live
@@ -265,7 +263,7 @@ class LiveTripTest {
     fun aBikeTripReadsLocationForTheRide() =
         runBlocking {
             val g = demo(locationOn = true)
-            g.current.settings.update { it.copy(tripModel = true, gettingThere = "bike") }
+            g.current.settings.update { it.copy(gettingThere = "bike") }
             assertTrue(g.onTheWay.start(g.current, start))
             assertEquals(
                 TravelMode.Bike.wire,

@@ -253,8 +253,6 @@
     <string name="language_automatic">自動</string>
     <string name="widget_pick_terminal">選擇你的碼頭</string>
     <string name="widget_pick_terminal_detail">點一下選擇搭船碼頭</string>
-    <string name="widget_set_up_commute">設定你的通勤</string>
-    <string name="widget_set_up_commute_detail">點一下選擇你常搭的渡輪</string>
     <string name="widget_no_data_detail">開啟 App 即可下載</string>
     <string name="timetable_estimated_spoken">預計%1$s</string>
     <string name="advisory_operator">營運商</string>

@@ -24,9 +24,7 @@ import dev.whenboat.app.shortcuts.Shortcuts
 import dev.whenboat.app.trips.TripStore
 import dev.whenboat.app.ui.DeepLink
 import dev.whenboat.app.ui.UiInputs
-import dev.whenboat.app.ui.mainUiState
 import dev.whenboat.app.ui.tileUiState
-import dev.whenboat.app.ui.withDirection
 import dev.whenboat.core.engine.ClockFormat
 import dev.whenboat.core.engine.Direction
 import dev.whenboat.core.engine.LiveAlert
@@ -159,21 +157,6 @@ class GlanceSurfacesTest {
         assertEquals(Uri.parse("whenboat://remind"), Shortcuts.linkForFeature(app, "Remind me for the next boat"))
         assertEquals(Uri.parse("whenboat://remind"), Shortcuts.linkForFeature(app, "remind_next"))
         assertNull(Shortcuts.linkForFeature(app, "order a pizza"))
-    }
-
-    @Test
-    fun commuteShortcutsFlipLikeTheButton() {
-        // Monday 16:48: the evening window. "Evening commute" leaves it automatic.
-        val evening = withDirection(Demo.commuteSettings, tz, Direction.Evening, Demo.now)
-        assertEquals(emptyMap(), evening.overrides)
-        assertEquals("EVENING · AUTOMATIC", mainUiState(inputs(settings = evening), null).caption)
-        // "Morning commute" flips until the next window end, exactly like the flip button.
-        val morning = withDirection(Demo.commuteSettings, tz, Direction.Morning, Demo.now)
-        assertEquals("MORNING · UNTIL 7:30", mainUiState(inputs(settings = morning), null).caption)
-        // Asking for the automatic direction again clears the flip.
-        assertEquals(emptyMap(), withDirection(morning, tz, Direction.Evening, Demo.now).overrides)
-        // No commute: nothing to change (the app opens the commute setup instead).
-        assertEquals(AppSettings.fresh(), withDirection(AppSettings.fresh(), tz, Direction.Evening, Demo.now))
     }
 
     @Test

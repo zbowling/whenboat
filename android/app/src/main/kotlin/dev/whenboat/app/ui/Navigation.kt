@@ -7,7 +7,6 @@ import dev.whenboat.app.Variant
 import dev.whenboat.app.data.StoreJson
 import dev.whenboat.app.data.isIsoDate
 import dev.whenboat.app.reminders.ArmOutcome
-import dev.whenboat.app.settings.AccessMode
 import dev.whenboat.core.engine.BoatLink
 import dev.whenboat.core.engine.Direction
 import dev.whenboat.core.engine.FootnoteSegment
@@ -53,7 +52,6 @@ data class SheetState(
     val sailingId: String,
     val accessMinutes: Int,
     val marginMinutes: Int,
-    val mode: AccessMode?,
     val sound: ReminderSound,
     val outcome: ArmOutcome? = null,
     val busy: Boolean = false,
@@ -134,7 +132,6 @@ data class SavedSheet(
     val sailingId: String,
     val accessMinutes: Int,
     val marginMinutes: Int,
-    val mode: AccessMode?,
     val sound: ReminderSound,
     val scheduledDeparture: String? = null,
 ) {
@@ -146,7 +143,6 @@ data class SavedSheet(
             sailingId,
             accessMinutes,
             marginMinutes,
-            mode,
             sound,
             scheduledDeparture = scheduledDeparture,
         )
@@ -172,7 +168,6 @@ data class SavedSheet(
                 s.sailingId,
                 if (s.caption.isEmpty()) s.accessMinutes else s.typedAccessMinutes,
                 s.marginMinutes,
-                s.mode,
                 s.sound,
                 s.scheduledDeparture,
             )
@@ -199,7 +194,7 @@ data class SavedUi(
 }
 
 /**
- * `whenboat://board?from=…&to=…[&commute=…][&auto=1]` and `whenboat://sailing/{id}`.
+ * `whenboat://board?from=…&to=…[&auto=1]` and `whenboat://sailing/{id}`.
  * A shared boat's address, `https://whenboat.app/boat/…`, is the one https link
  * read (docs/platforms/android.md "Deep links"). `MainActivity` is exported, so
  * any other can come in an explicit intent, and it is ignored. App
@@ -216,11 +211,9 @@ sealed interface DeepLink {
     data class Board(
         val from: String,
         val to: String,
-        val commute: String?,
         /**
          * The link is a widget's own (`&auto=1`): it opens the main screen on
-         * the trip the app chooses and is never a pick, as the commute id made
-         * a widget's link the automatic commute view (commute-model.md "A
+         * the trip the app chooses and is never a pick (commute-model.md "A
          * manual pick": only an explicit open of a pair is one).
          */
         val auto: Boolean = false,
@@ -236,7 +229,7 @@ sealed interface DeepLink {
         val id: String,
     ) : DeepLink
 
-    /** "Evening commute" / "Morning commute": the default commute in that direction. */
+    /** The `morning` / `evening` shortcuts: the first trip, or its way back. */
     data class Commute(
         val direction: Direction,
     ) : DeepLink
@@ -275,7 +268,6 @@ sealed interface DeepLink {
                     Board(
                         from,
                         to,
-                        uri.getQueryParameter("commute"),
                         uri.getQueryParameter("auto") == "1",
                         uri.getQueryParameter("either") == "1",
                     )
@@ -316,12 +308,11 @@ sealed interface DeepLink {
 
         /**
          * The app's own link to a route (a widget's or a route alert's tap):
-         * `whenboat://board?from=…&to=…[&commute=…][&auto=1][&either=1]`, or just `whenboat://board`.
+         * `whenboat://board?from=…&to=…[&auto=1][&either=1]`, or just `whenboat://board`.
          */
         fun boardLink(
             from: String? = null,
             to: String? = null,
-            commute: String? = null,
             auto: Boolean = false,
             eitherWay: Boolean = false,
         ): String {
@@ -329,7 +320,6 @@ sealed interface DeepLink {
                 listOfNotNull(
                     from?.let { "from=$it" },
                     to?.let { "to=$it" },
-                    commute?.let { "commute=$it" },
                     "auto=1".takeIf { auto },
                     "either=1".takeIf { eitherWay },
                 )

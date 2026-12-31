@@ -221,10 +221,9 @@ class LiveTrips(
             } ?: return false
         if (fromPlace(p, start, session)) return false
         val s = p.settingsNow()
-        // One rule for every entry point, as on iOS: the settings at the tap (a legacy commute window keeps its own mode).
+        // One rule for every entry point, as on iOS: the settings at the tap.
         val mode =
-            start?.mode?.takeIf { !s.tripModel }
-                ?: liveTripMode(s.gettingThereFrom(session.fromId).wire, s.typedTime(session.fromId)?.ownTime == true)
+            liveTripMode(s.gettingThereFrom(session.fromId).wire, s.typedTime(session.fromId)?.ownTime == true)
         val locate = canLocate(p, s, mode)
         val follow = session.liveFollow(trip = null).copy(trip = LiveTrip(now, located = locate))
         val noted = session.copy(mode = mode.wire, onTrip = true, tripStartedAt = if (locate) null else now.toEpochMilli())

@@ -8,8 +8,8 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import dev.whenboat.app.data.DemoConfig
 import dev.whenboat.app.reminders.ArmOutcome
-import dev.whenboat.app.settings.AccessMode
-import dev.whenboat.app.settings.WindowSettings
+import dev.whenboat.app.settings.TerminalTime
+import dev.whenboat.app.settings.TripSeed
 import dev.whenboat.app.ui.AppViewModel
 import dev.whenboat.app.ui.UiInputs
 import dev.whenboat.app.ui.widgetUiState
@@ -27,7 +27,7 @@ import kotlin.test.assertTrue
 
 /**
  * Driver defaults through the real graph (docs/domain/travel-time.md, "Driver
- * defaults"), over the debug demo with `Estimate from my location` OFF: the
+ * defaults"), over the debug demo with `Use my location` off: the
  * app reads the terminal's line windows from its table whatever the switch
  * says (the footnote's note), so the main screen, the widget's inputs and the reminder sheet agree,
  * and an alert set from the sheet fires at the main screen's leave-by.
@@ -48,24 +48,23 @@ class DriverDefaultsAppTest {
         assertTrue(done(), "timed out")
     }
 
-    /** The demo at Mon 6:25 AM, its morning a 4 min drive with 12 min parking apart; the location switch stays off. */
+    /** The demo at Mon 6:25 AM: a drive of 16 min, parking included, to Alameda Seaplane; the location switch stays off. */
     private fun driving(): AppViewModel {
         shadowOf(app).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
         val g = app.graph
-        val morning =
-            WindowSettings(
-                start = "06:30",
-                end = "10:00",
-                mode = AccessMode.Drive,
-                minutes = 4,
-                includesParkingAndWalk = false,
-                parkingAndWalkMinutes = 12,
-            )
         runBlocking {
             g.start()
             g.setDemo(DemoConfig(fixedNow = parseInstant("2026-12-07T06:25:00-08:00")))
-            // The commute-era plan (kept beside the commute model).
-            g.current.settings.update { s -> s.copy(tripModel = false, commutes = s.commutes.map { it.copy(morning = morning) }) }
+            g.current.settings.update {
+                Demo.settings.copy(
+                    seed = TripSeed(seaplane, sf),
+                    terminals =
+                        mapOf(
+                            seaplane to TerminalTime(typedMinutes = 16, drove = true, gettingThere = "drive"),
+                            sf to TerminalTime(typedMinutes = 15),
+                        ),
+                )
+            }
         }
         val vm = AppViewModel(app, SavedStateHandle())
         runMainUntil {
@@ -81,11 +80,11 @@ class DriverDefaultsAppTest {
         val vm = driving()
         val g = app.graph
         val main = vm.main.value!!
-        assertEquals(false, vm.settings.value.estimateFromLocation)
+        assertEquals(false, vm.settings.value.useLocation)
         assertEquals("Leave here in 14 min", main.answer!!.text.headline)
-        assertEquals("Leave home by 6:39 · 7:00 ferry", main.answer!!.text.detail)
+        assertEquals("Leave by 6:39 · 7:00 ferry", main.answer!!.text.detail)
         assertEquals(
-            "Drive 4 min + 12 min parking + 5 min margin · boarding line may be long at this time · Demo timetable",
+            "16 min to the terminal + 5 min early · boarding line may be long at this time · Demo timetable",
             main.footnote,
         )
 
@@ -107,7 +106,7 @@ class DriverDefaultsAppTest {
             )
         assertEquals("Leave 6:39", w.headline)
 
-        // The sheet's travel stepper starts at the plan (4 + 12; the line adds nothing), no caption: an alert 5 minutes before 6:39.
+        // The sheet's travel stepper starts at the plan (16; the line adds nothing), no caption: an alert 5 minutes before 6:39.
         val sailing = main.answer!!.primary!!
         vm.sheets.open(seaplane, sf, sailing.sailing.serviceDate, sailing.sailingId)
         val sheet = vm.sheets.state.value!!

@@ -141,8 +141,8 @@ geometry live in `ui/theme/WhenBoatTheme.kt`. The widget's colour resources
   asset stays single-sourced.
 
 The main screen doesn't tick. The ViewModel computes the answer, then sleeps
-until the earliest of `nextTextChange(answer)`, the next automatic direction
-change or the manual-override expiry, and recomputes once.
+until the earliest of `nextTextChange(answer)` and the other instants the
+screen changes at (`nextChange` in `ui/MainModel.kt`), and recomputes once.
 `nextTextChange` already includes the next terminal-local midnight, so
 `No more boats today` turns into the morning's first `Leave …` and
 `tomorrow` labels move on without new data. It also includes every instant a
@@ -442,8 +442,8 @@ widgets and the countdown.
 
 The sheet opens from the panel's `Remind me to leave`, the `Remind me`
 shortcut, the tile and the other boat a notice offers. No row and no tapped
-alert opens it. It pre-fills the matching commute direction's minutes, or the
-browse defaults, and works without a commute. The sound it starts on is the one
+alert opens it. It pre-fills the time to the terminal and `Arrive early` the
+main screen counts with. The sound it starts on is the one
 in Settings, which an alert's own choice never changes. `ReminderManager`
 turns `:core planReminder` into side effects.
 
@@ -521,8 +521,7 @@ turns `:core planReminder` into side effects.
 - **Cold starts** (a notification, the widget, a shortcut or a link opening a
   process that wasn't running) wait for the stored settings, reminders and the
   bundled timetable before acting, so the sheet is pre-filled with the
-  commute's minutes and a widget tap shows the automatic commute, not
-  browsing. Links naming a date that isn't one, or terminals this timetable
+  rider's stored time and a widget tap shows the trip the app chooses. Links naming a date that isn't one, or terminals this timetable
   doesn't serve, are ignored. A reminder sheet restored after process death
   closes at once, because `MainActivity` closes a sheet whose board isn't
   loaded; `HereReminderTest` checks what was saved.
@@ -647,7 +646,6 @@ panel (`panel`, system corner radius), no border.
   terminal`, `No timetable yet`) show the headline at 24 sp over its detail.
   `Departs at 5:20`, with no time to the terminal, is over where the boat goes
   (`to Alameda Seaplane`).
-  `Set up your commute` is only for settings from before the commute model.
 - The content is centred in the space above the wave, so a taller cell (a
   real 4×2 is taller than 2 rows of the golden) has no empty band.
 - **Large text:** a widget's box is fixed, so its text follows the system
@@ -684,8 +682,7 @@ responsive `RemoteViews(Map<SizeF, RemoteViews>)` (narrow, small, medium); on
 the widget redraws on data changes and once at the earliest of
 `glanceNextChange` (the next terminal-local midnight, just after the leave-by
 passes, a fresh estimate going stale, a suspended boat's leave-by, a boat in
-port leaving), the end of the too-far flag and the trip decision's next leg
-(before the commute model, the next direction change or the override expiry),
+port leaving), the end of the too-far flag and the trip decision's next leg,
 via a non-waking `AlarmManager.RTC` alarm that is exact when exact alarms are
 allowed, always with a 10-minute window alarm as a backup (Android's default
 inexact window can run an hour, leaving `Leave 5:00` up after 5:00). Revoking
@@ -1202,16 +1199,13 @@ on a device or an emulator**, so the permission prompt, TalkBack's
 announcement, the real location provider, widgets on a launcher and an
 upgrade over an installed build are all unverified.
 
-**Two models side by side.** `AppSettings.tripModel` decides. Every stored
-file is the commute model (schema v10: v7 the commute model, v8 the
-one-time `Arrive early` reset, v10 the way of getting there per terminal;
-a new install is
-`AppSettings.fresh()`), so that is what riders run. The field defaults to
-false because a file from before v7 has no such key, and the migration reads
-its commutes only while it decodes as false. `:core` `chooseDirection`
-remains until the cleanup step the spec plans. Tests draw a rider's trip
-(`Demo.settings`, `Demo.trip`, `ShuttleFixture.settings`); one about the older shape sets
-`tripModel = false` (`Demo.commuteSettings`, `ShuttleFixture.dockSettings`).
+**Settings files.** Stored settings are schema v10 (v7 the commute model, v8
+the one-time `Arrive early` reset, v10 the way of getting there per
+terminal), and a new install is `AppSettings.fresh()`. Only the migration
+reads the commutes in an older file: a file from before v7 has no
+`tripModel` key, so the field defaults to false, and `tripFromCommutes`
+turns the commutes into trips while it does. Tests draw a rider's trip with
+`Demo.settings`, `Demo.trip` and `ShuttleFixture.settings`.
 Settings' `Your timing` is `TimingSection` (`ui/TripSettings.kt`) in both
 flavors, with the engine's full `Getting there` list, so a new option
 reaches Woodstock's `WoodstockSettingsScreen.kt` too. Both show the
@@ -1559,8 +1553,7 @@ Woodstock's `WoodstockTripTest`
 
 **Not built** (owner decisions or follow-ups): launcher shortcuts
 repointed as picks; the widget's empty-state copy; the wording of
-`Remind me to leave` while standing at the terminal; removing the
-commute-era path; the pin of a trip in progress (Precedence rule 1): the
+`Remind me to leave` while standing at the terminal; the pin of a trip in progress (Precedence rule 1): the
 engine has it, and no running `On my way` trip is passed to it. Starting one is remembered as a trip the rider chose
 (`TripController.alertSet`).
 
@@ -1738,8 +1731,8 @@ and a line window on weekday departures 6:00 to 9:30.
 - **Navigation state:** the screen stack and an open reminder sheet are kept
   in the activity's saved state, so a rider who switches apps comes back to
   the same place even if Android ended the process. Dialogs (route picker,
-  Reset, time picker) survive rotation. Browsing a pair ends when the app goes to the background (not on
-  rotation), as on Apple: it reopens on the commute.
+  Reset, time picker) survive rotation. A picked pair is in the device file,
+  so it outlives the process until it lapses.
 
 ## Renamed terminals (`retired[].replacedBy`)
 
@@ -1838,7 +1831,7 @@ APK and open from that row.
 
 ## Deep links
 
-- `whenboat://board?from=…&to=…[&commute=…]`
+- `whenboat://board?from=…&to=…`
 - `whenboat://sailing/{id}`
 - `whenboat://commute/{evening|morning}` and `whenboat://remind[?sailing={id}]`:
   shortcuts and the tile only, in explicit intents (not in the intent filter).
@@ -2467,11 +2460,8 @@ translations; Spanish has had a first native speaker's review
 - **Woodstock's unset dock time.** A Woodstock dock
   time is the rider's own (`ownMinutes` true) on both platforms, also on a
   fresh install before any is set, as the spec's Woodstock interactions
-  say: `RouteModel.browsePlan` doesn't wait for the rider to set it, as
-  Apple's `ClockState` doesn't. A band that brackets the default 10
-  keeps the typed answer (`WoodstockHereTest`
-  `aFreshInstallsDefaultDockTimeIsTheRidersOwn`; Apple
-  `HereLocationTests.aFreshWoodstockDockTimeIsTheRidersOwn`).
+  say: `tripPlan` doesn't wait for the rider to set it, as Apple's
+  `ClockState` doesn't.
 - **A hold with location off.** Denied, the device's
   location off and approximate give the typed answer even with a hold in
   memory, as the spec's table says. Android's `HereState` passes no hold
@@ -2517,14 +2507,14 @@ taps and the widget build their links through `DeepLink.sailingLink` /
 `boardLink` in the product's scheme. Notifications use
 `R.color.notification_accent` (WhenBoat's `blue`, Woodstock's `sea`).
 `AppSettings.minutesToTerminal` (settings schema v3, migration v2 → v3 adds
-an empty map) is the rider's minutes to a terminal for a pair that isn't a
-commute direction; WhenBoat never sets it. Proof: WhenBoat's 33 goldens,
+an empty map) is a Woodstock rider's minutes to each dock before v7, which
+the migration reads; WhenBoat never set it. Proof: WhenBoat's 33 goldens,
 re-recorded after the change, are byte-identical (SHA-1) to a re-record
 before it, and its merged debug and release manifests are identical.
 
 **Only the shuttle.** Every way a pair reaches the screen passes
-`BrowseRoute.inProduct` (`RouteModel.kt`): `resolveRoute` skips a browsed, stored or
-commute pair the product doesn't show; `defaultPair` is the first of
+`BrowseRoute.inProduct` (`RouteModel.kt`): `resolveRoute` skips a pair the product
+doesn't show, whether picked or stored; `defaultPair` is the first of
 `variantRoutes` the timetable serves, or none (the honest empty panel, never
 the first route the data has); `AppViewModel.setBrowse`, board links and
 sailing links (notification taps, notice alternatives) refuse other pairs.
@@ -2548,9 +2538,9 @@ switch: `Row(selectableGroup())` with `selectable(role = Role.Tab)` halves
 (48 dp), the chosen one a `panel` capsule with a 1.5 dp `ink` outline, bold;
 the other medium `ink2`. Tapping the chosen half does nothing (Compose drops
 the click from a selected node, which is the wanted behaviour); from 150 %
-font the halves stack. The choice is `settings.browse` via
-`AppViewModel.setBrowse` (device only; Reset clears it; first launch
-`Towards Oakland`); the widget reads the same store. Route block: dock labels
+font the halves stack. The choice is a pick via `AppViewModel.setBrowse`,
+kept in the device file (`trips/TripStore.kt`; Reset clears it; first launch
+`Towards Oakland`); the widget reads the same file. Route block: dock labels
 (`Alameda Landing`, `Jack London Square`) on the `sea` line, one TalkBack
 element with the official names (`From Alameda Landing, Alameda Bohol Circle
 Dock, to …`), a polite live region. Then the shared banner, panel, rows,
@@ -2602,7 +2592,7 @@ WidgetHeadlineColourTest (its leave time still follows light and dark). The medi
 adds the route with dock labels and no captions, and the engine's next line.
 Without captions the TO name gets an 8 dp top gap; `setRoute` sets that
 padding on every update, 0 when there are captions, for the same reason
-(otherwise WhenBoat's medium widget kept the gap after `Set up your commute`
+(otherwise WhenBoat's medium widget kept the gap after `Pick your terminal`
 or `No timetable yet`, leaving `Alameda Seaplane` 8 dp below its `TO`; test:
 WhenBoat's WidgetRouteGapTest).
 Always the dark set (also in night mode), boat yellow without an outline,

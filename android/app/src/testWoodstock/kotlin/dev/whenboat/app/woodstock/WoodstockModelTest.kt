@@ -4,6 +4,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import dev.whenboat.app.Variant
 import dev.whenboat.app.data.TimetableSnapshot
+import dev.whenboat.app.here.TripSide
 import dev.whenboat.app.settings.AppSettings
 import dev.whenboat.app.settings.TripSeed
 import dev.whenboat.app.ui.BrowseRoute
@@ -30,11 +31,14 @@ import dev.whenboat.core.engine.AnswerState
 import dev.whenboat.core.engine.ClockFormat
 import dev.whenboat.core.engine.Decision
 import dev.whenboat.core.engine.DecisionLeg
+import dev.whenboat.core.engine.GettingThere
 import dev.whenboat.core.engine.Plan
 import dev.whenboat.core.engine.ReminderRequest
 import dev.whenboat.core.engine.ReminderSound
 import dev.whenboat.core.engine.TooFarFlag
 import dev.whenboat.core.engine.TravelMode
+import dev.whenboat.core.engine.UsualSource
+import dev.whenboat.core.engine.UsualTime
 import dev.whenboat.core.engine.parseInstant
 import dev.whenboat.core.engine.planReminder
 import dev.whenboat.core.model.TelemetrySource
@@ -173,10 +177,10 @@ class WoodstockModelTest {
         )
         assertEquals("12 min to the dock + 3 min early · Demo timetable", ui.footer)
         // The reminder sheet's pre-filled minutes come from the same place.
-        val back = planFor(settings, Docks.ALAMEDA, Docks.JACK_LONDON, ShuttleFixture.TUE, ShuttleFixture.ZONE).first
+        val back = planFor(settings, Docks.ALAMEDA, ShuttleFixture.TUE, ShuttleFixture.ZONE)
         assertEquals(own(8), back.copy(paced = null))
         // No time set for a dock yet: the default 10 and Woodstock's own `Arrive early` 2, not the study's examples.
-        val fresh = planFor(AppSettings.fresh(), Docks.JACK_LONDON, Docks.ALAMEDA, ShuttleFixture.TUE, ShuttleFixture.ZONE).first
+        val fresh = planFor(AppSettings.fresh(), Docks.JACK_LONDON, ShuttleFixture.TUE, ShuttleFixture.ZONE)
         assertEquals(Plan(10, 2, null, ownMinutes = true, accessTo = AccessTo.Dock), fresh.copy(paced = null))
     }
 
@@ -353,7 +357,8 @@ class WoodstockModelTest {
     /** The screen model's own check: an answer for another pair is dropped, never shown under the shuttle's labels. */
     @Test
     fun anotherRoutesAnswerIsNeverShownUnderTheShuttlesLabels() {
-        val elsewhere = ShuttleFixture.main().copy(route = RouteContext(sf, oakland, Plan(8, 2), null, null, null, TelemetrySource.Browse))
+        val side = TripSide(GettingThere.Walk, UsualTime(8, UsualSource.Typed, null), "usual")
+        val elsewhere = ShuttleFixture.main().copy(route = RouteContext(sf, oakland, Plan(8, 2), TelemetrySource.Browse, side))
         val ui = woodstockUiState(elsewhere, ShuttleFixture.settings(), ShuttleFixture.snapshot(), ShuttleFixture.TUE)
         assertNull(ui.main)
         assertEquals(ShuttleDirection.TowardsOakland, ui.direction)

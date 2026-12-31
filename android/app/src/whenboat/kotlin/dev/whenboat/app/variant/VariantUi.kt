@@ -113,7 +113,7 @@ fun variantNamedBoard(board: DepartureBoard): DepartureBoard = board
 @Suppress("UnusedParameter") // Woodstock names the dock.
 fun variantTravelLabel(fromLabel: String): String = stringResource(R.string.travel_to_terminal)
 
-/** The home-screen widget's text: the default commute's leave-by time. */
+/** The home-screen widget's text: the leave-by time of the trip the app last chose. */
 fun variantWidgetUiState(inputs: UiInputs): WidgetUiState = widgetUiState(inputs)
 
 /** Every pair the timetable serves: WhenBoat has no fixed routes. */

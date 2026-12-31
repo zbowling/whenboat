@@ -2,7 +2,6 @@ package dev.whenboat.app
 
 import dev.whenboat.app.data.DemoLocation
 import dev.whenboat.app.data.DemoTravel
-import dev.whenboat.app.data.DriverDefaults
 import dev.whenboat.app.here.HereRoute
 import dev.whenboat.app.here.HereState
 import dev.whenboat.app.here.LocationAccess
@@ -15,7 +14,6 @@ import dev.whenboat.app.settings.TripSeed
 import dev.whenboat.app.settings.typedTime
 import dev.whenboat.app.trips.StoredHint
 import dev.whenboat.app.trips.TripDevice
-import dev.whenboat.app.ui.BrowseRoute
 import dev.whenboat.app.ui.DeepLink
 import dev.whenboat.app.ui.HINT_VISITS
 import dev.whenboat.app.ui.HereInputs
@@ -27,7 +25,6 @@ import dev.whenboat.app.ui.noTripSetup
 import dev.whenboat.app.ui.tripHint
 import dev.whenboat.app.ui.widgetUiState
 import dev.whenboat.core.engine.AnswerState
-import dev.whenboat.core.engine.ClockFormat
 import dev.whenboat.core.engine.Decision
 import dev.whenboat.core.engine.DecisionLeg
 import dev.whenboat.core.engine.Fix
@@ -222,25 +219,6 @@ class TripReviewTest {
     private fun migrate(body: String): AppSettings =
         runBlocking { SettingsSerializer.readFrom(ByteArrayInputStream("""{"schemaVersion":6,$body}""".toByteArray())) }
 
-    private fun legacy(body: String): AppSettings = migrate(body).copy(tripModel = false)
-
-    private fun before(
-        settings: AppSettings,
-        now: Instant,
-        browse: BrowseRoute? = null,
-    ) = mainUiState(
-        UiInputs(
-            Demo.snapshot(),
-            settings,
-            emptyList(),
-            now,
-            "America/Los_Angeles",
-            ClockFormat.H12,
-            driver = DriverDefaults.of(DemoTravel.table),
-        ),
-        browse,
-    )
-
     private fun carried(settings: AppSettings) =
         settings.carryOver!!.trips.map { TripEntry("2026-12-06", null, it.from, it.to, it.at, it.at, null, it.picked, false, null, true) }
 
@@ -259,12 +237,12 @@ class TripReviewTest {
         assertEquals(TerminalTime(16, drove = true, gettingThere = "drive"), migrated.terminals[TripDemo.SEAPLANE])
         assertEquals(TerminalTime(15), migrated.terminals[TripDemo.SF])
 
-        val old = assertNotNull(before(legacy(mixed), at0625).answer?.primary)
         val new = main(TripDemo.inputs(at0625, settings = migrated, device = TripDevice(memory = carried(migrated))))
         val now = assertNotNull(new.answer?.primary)
         assertEquals(TripDemo.SEAPLANE, new.route?.from?.id)
-        assertEquals(old.sailingId, now.sailingId)
-        assertTrue(now.leaveBy <= old.leaveBy, "the day of the update: ${now.leaveBy} is never later than ${old.leaveBy}")
+        // The commute's own leave time for the 7:00: 4 minutes' drive, 12 to park and a 5-minute margin.
+        assertEquals("2026-12-07T07:00:00-08:00", now.sailing.scheduledDeparture)
+        assertEquals(parseInstant("2026-12-07T06:39:00-08:00"), now.leaveBy)
         assertTrue("boarding line may be long at this time" in new.footnote, new.footnote)
     }
 
@@ -282,13 +260,13 @@ class TripReviewTest {
         assertEquals(25, migrated.typedTime("oakland")?.typedMinutes)
 
         // One flip away, and what `YOUR WAY BACK` offers: San Francisco to the Seaplane Lagoon.
-        val old = assertNotNull(before(legacy(browsed), at1648, BrowseRoute(TripDemo.SF, TripDemo.SEAPLANE)).answer?.primary)
         val flip = Pick(TripDemo.SF, TripDemo.SEAPLANE, at1648, at1648, emptyList())
         val new = main(TripDemo.inputs(at1648, settings = migrated, device = TripDevice(pick = flip)))
         val now = assertNotNull(new.answer?.primary)
         assertEquals(TripDemo.SF, new.route?.from?.id)
-        assertEquals(old.sailingId, now.sailingId)
-        assertTrue(now.leaveBy <= old.leaveBy, "${now.leaveBy} is never later than ${old.leaveBy}")
+        // The browse time's own leave time for the 5:20: 25 minutes and a 5-minute margin.
+        assertEquals("2026-12-07T17:20:00-08:00", now.sailing.scheduledDeparture)
+        assertEquals(parseInstant("2026-12-07T16:50:00-08:00"), now.leaveBy)
         assertTrue("25 min to the terminal + 5 min early" in new.footnote, new.footnote)
     }
 

@@ -348,8 +348,8 @@ banner on a device, serve `/alerts` to the debug build
   (`RailMark`), so wrapping never moves a dot; three static dots fade out
   after TO. The line, dots and leg are not in the semantics tree: TalkBack
   hears FROM as `spokenFrom` on its button (`spokenFromStop`; Woodstock's
-  route is one element, `spokenRoute` with its dock words). Commute-era
-  routes, widgets, the tile, the countdown and notifications never show it
+  route is one element, `spokenRoute` with its dock words). Widgets, the
+  tile, the countdown and notifications never show it
   (`JourneyModelTest`, `TripScreenshotTest`, `WoodstockTripTest`).
 - Directions (`docs/design/directions.md`; both flavors, main screen
   only): one quiet glyph ending the journey line, else after FROM's name

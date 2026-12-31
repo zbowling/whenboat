@@ -421,7 +421,7 @@ internal fun TimingSection(
 ) {
     val context = LocalContext.current
     val uri = LocalUriHandler.current
-    val trips = location.trips ?: TripSettingsUi()
+    val trips = location.trips
     // The terminal whose `Time to …` list is open.
     var timing by rememberSaveable { mutableStateOf<String?>(null) }
     LaunchedEffect(resumed) { onRefresh() }

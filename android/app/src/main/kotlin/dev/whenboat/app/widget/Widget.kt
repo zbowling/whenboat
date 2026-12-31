@@ -175,7 +175,7 @@ object WidgetUpdater {
         val g = context.graph
         val p = g.current
         val s = p.settingsNow()
-        // WhenBoat's default commute, or Woodstock's remembered direction (the flavor's VariantUi.kt).
+        // The trip the app last chose, or Woodstock's remembered direction (the flavor's VariantUi.kt).
         val state =
             variantWidgetUiState(
                 UiInputs(
@@ -336,7 +336,7 @@ object WidgetUpdater {
         setViewVisibility(R.id.widget_from_label, if (captions) View.VISIBLE else View.GONE)
         setViewVisibility(R.id.widget_to_label, if (captions) View.VISIBLE else View.GONE)
         // Set both ways, like the headline colour: a launcher reapplies new views to the ones it shows, so a gap
-        // left over from a state without captions (WhenBoat's `Set up your commute`) would push TO down for good.
+        // left over from a state without captions (WhenBoat's `Pick your terminal`) would push TO down for good.
         val gap = if (captions) 0 else (STOP_GAP_DP * context.resources.displayMetrics.density).toInt()
         setViewPadding(R.id.widget_to_name, 0, gap, 0, 0)
         setTextViewText(R.id.widget_from_label, state.fromLabel.orEmpty())

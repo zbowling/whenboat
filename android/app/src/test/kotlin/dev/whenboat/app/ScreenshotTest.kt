@@ -30,7 +30,6 @@ import dev.whenboat.app.reminders.ArmOutcome
 import dev.whenboat.app.reminders.ChannelState
 import dev.whenboat.app.reminders.NoticeKind
 import dev.whenboat.app.reminders.ReminderNotice
-import dev.whenboat.app.settings.AccessMode
 import dev.whenboat.app.ui.AdvisoryActions
 import dev.whenboat.app.ui.AdvisoryListContent
 import dev.whenboat.app.ui.BrowseRoute
@@ -386,7 +385,6 @@ class ScreenshotTest {
                 sailingId = Demo.reminder.sailingId,
                 accessMinutes = 15,
                 marginMinutes = 5,
-                mode = AccessMode.Walk,
                 sound = ReminderSound.Horn,
                 outcome =
                     ArmOutcome.Armed(

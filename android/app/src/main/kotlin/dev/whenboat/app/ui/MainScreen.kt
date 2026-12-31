@@ -453,7 +453,7 @@ private fun RouteStops(
     spot: DirectionsSpot?,
     onChoose: (RouteStop) -> Unit,
 ) {
-    val caption = if (state.tripModel) state.spokenCaption.orEmpty() else state.caption
+    val caption = state.spokenCaption.orEmpty()
     val heardFrom = state.journey?.takeIf { it.line != null }?.spokenFrom(state.fromName)
     // On a flip each name comes from the other's place.
     val apart =

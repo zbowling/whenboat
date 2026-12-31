@@ -447,7 +447,6 @@ class AppGraph(
         p: Profile,
         s: AppSettings,
     ): TripsInputs {
-        if (!s.tripModel) return TripsInputs()
         val device = p.trips.load()
         val memory =
             p.timetable.snapshot.value
@@ -470,7 +469,6 @@ class AppGraph(
      */
     suspend fun settleTrips(p: Profile = current) {
         val s = p.settings.current()
-        if (!s.tripModel) return
         val snapshot = p.timetable.snapshot.value
         val carry = s.carryOver?.takeIf { it.pending }
         val now = p.now()
@@ -512,7 +510,7 @@ class AppGraph(
     suspend fun decideTrips(p: Profile = current) {
         val s = p.settingsNow()
         val snapshot = p.timetable.snapshot.value
-        if (!s.tripModel || !snapshot.hasData) return
+        if (!snapshot.hasData) return
         val device = p.trips.load()
         val memory = snapshot.currentTrips(device.memory)
         val input = snapshot.tripInput(p.now(), memory, device.pick, null, tripSeed(snapshot, s), lang = engineLanguage())
@@ -537,7 +535,7 @@ class AppGraph(
         val s = p.settingsNow()
         val far = route.plan.tooFar.takeIf { answer.tooFar }
         val from = route.from.id
-        val on = s.tripModel && s.useLocation && here.access.value == LocationAccess.Precise
+        val on = s.useLocation && here.access.value == LocationAccess.Precise
         val about = FlagAnswer(on, from, far?.mode ?: s.shownGettingThere(from).tooFarWay(), far != null)
         val action = nextTooFarFlag(p.trips.tooFarFlag.value, about, p.now())
         if (action != FlagAction.Keep) {
