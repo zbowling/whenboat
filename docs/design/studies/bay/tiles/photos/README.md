@@ -32,7 +32,7 @@ pip install duckdb==2.0.1 laspy[lazrs]==2.7.0 mapbox_earcut==2.1.0 numpy==2.5.3 
 - `WORK` is a folder outside the repository with the maps in `WORK/data` ([`maps.py`](../maps.py) and [`facts.py`](../facts.py) make them). Use the maps
   that the tiles in the repository were built from. The scans come by themselves, a square at a time.
 - `QUEUE` is any folder outside the repository that the agents share.
-- The tester needs [gltfpack](https://github.com/zeux/meshoptimizer) 1.3 in `GLTFPACK`.
+- The tester needs [gltfpack](https://github.com/zeux/meshoptimizer) 1.3 in `GLTFPACK`, and scikit-learn 1.10.0 for the building fronts.
 - Cutting footage needs ffmpeg, and `BAY_YOLOX` set to
   [object_detection_yolox_2022nov.onnx](https://huggingface.co/opencv/object_detection_yolox).
 
