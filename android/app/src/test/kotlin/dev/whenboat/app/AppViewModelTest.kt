@@ -41,6 +41,7 @@ import java.util.concurrent.CountDownLatch
 import kotlin.concurrent.thread
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertIs
 import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
@@ -275,21 +276,53 @@ class AppViewModelTest {
         runMainUntil { trip(opened) == alertEnds }
     }
 
-    /** A plain tap on an alert: the boat's timetable and sheet, over the answer. */
+    /** A plain tap on an alert: the timetable at the boat's row, over the answer. A sheet left open goes. */
     @Test
     fun anAlertsBoatOpensOverTheAnswer() {
         val vm = viewModel()
         val id = coverTheAnswer(vm)
         val parts = assertNotNull(DeepLink.sailingParts(id))
+        vm.sheets.open(parts.from, parts.to, parts.date, id)
         val link = assertNotNull(vm.handleLink(Uri.parse("whenboat://sailing/${Uri.encode(id)}")))
         runMainUntil { link.isCompleted }
-        assertEquals(listOf(Screen.Main, Screen.Timetable(parts.from, parts.to, parts.date)), vm.nav.stack.value)
-        assertEquals(
-            id,
-            vm.sheets.state.value
-                ?.sailingId,
-        )
+        assertEquals(listOf(Screen.Main, Screen.Timetable(parts.from, parts.to, parts.date, focus = id)), vm.nav.stack.value)
+        assertNull(vm.sheets.state.value)
         assertAnswerUncovered(vm)
+    }
+
+    /** The panel left the alert's boat for the next one, or for one the rider picked: a tap on the alert brings it back. */
+    @Test
+    fun aTappedAlertsBoatIsBackInThePanel() {
+        runBlocking {
+            app.graph.setDemo(DemoConfig(fixedNow = parseInstant("2026-12-07T17:02:00-08:00")))
+            app.graph.current.reminderStore
+                .update { it.copy(reminders = listOf(Demo.reminder.copy(sounded = true))) }
+        }
+        val vm = viewModel()
+
+        fun shows(boat: (String) -> Boolean) =
+            runMainUntil {
+                vm.main.value
+                    ?.answer
+                    ?.primary
+                    ?.sailingId
+                    ?.let(boat) == true
+            }
+        val alert = Demo.reminder.sailingId
+        shows { it == alert }
+        for (other in listOf(
+            null,
+            vm.main.value!!
+                .rows
+                .last { it.shows }
+                .sailingId,
+        )) {
+            vm.showBoat(other)
+            shows { it != alert }
+            val link = assertNotNull(vm.handleLink(Uri.parse("whenboat://sailing/${Uri.encode(alert)}")))
+            runMainUntil { link.isCompleted }
+            shows { it == alert }
+        }
     }
 
     /** A tap on the boat the panel already shows keeps it there: no pick, no reminder sheet, and the panel comes into view. */
@@ -347,12 +380,12 @@ class AppViewModelTest {
     }
 
     /**
-     * A notification or link that starts the process opens the sheet before
-     * the screen's settings flow has emitted: the minutes still come from the
-     * stored commute (30 + 7 here), never the browse defaults (10 + 5).
+     * A boat offered in a notice can be tapped before the screen's settings
+     * flow has emitted: the sheet's minutes still come from the stored commute
+     * (30 + 7 here), never the browse defaults (10 + 5).
      */
     @Test
-    fun aSailingLinkOnAColdStartFillsTheSheetFromTheStoredCommute() {
+    fun anOfferedBoatOnAColdStartFillsTheSheetFromTheStoredCommute() {
         runBlocking {
             app.graph.start()
             app.graph.live.settings.update {
@@ -378,9 +411,15 @@ class AppViewModelTest {
             app.graph.live.timetable.snapshot.value
                 .today(app.graph.live.now())
         val id = "sfbay:$today:T1:sf-ferry-building:alameda-seaplane"
-        val link = vm.handleLink(Uri.parse("whenboat://sailing/${Uri.encode(id)}"))!!
-        runMainUntil { link.isCompleted }
+        vm.openSailing(id)
+        runMainUntil { vm.sheets.state.value != null }
         val sheet = assertNotNull(vm.sheets.state.value)
+        val shown =
+            assertIs<Screen.Timetable>(
+                vm.nav.stack.value
+                    .last(),
+            )
+        assertEquals(id, shown.focus)
         assertEquals(30 to 7, sheet.accessMinutes to sheet.marginMinutes)
     }
 }

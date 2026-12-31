@@ -232,7 +232,7 @@ class WoodstockSurfacesTest {
         val (date, shuttle) = firstSailing(ShuttleDirection.TowardsOakland.route)
         vm.follow(DeepLink.sailingLink(shuttle))
         assertEquals(
-            Screen.Timetable(Docks.ALAMEDA, Docks.JACK_LONDON, date),
+            Screen.Timetable(Docks.ALAMEDA, Docks.JACK_LONDON, date, focus = shuttle),
             vm.nav.stack.value
                 .last(),
         )

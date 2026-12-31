@@ -36,6 +36,8 @@ sealed interface Screen {
         val from: String,
         val to: String,
         val date: String?,
+        /** The sailing whose row it opens at, highlighted: a tapped alert's. */
+        val focus: String? = null,
     ) : Screen
 
     @Serializable
@@ -237,6 +239,7 @@ sealed interface DeepLink {
         val eitherWay: Boolean = false,
     ) : DeepLink
 
+    /** A tapped alert, countdown or removal notice: the full timetable at the sailing's row, with nothing over it. */
     data class Sailing(
         val id: String,
     ) : DeepLink

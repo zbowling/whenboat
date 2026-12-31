@@ -358,6 +358,18 @@ class ScreenshotTest {
             TimetableScreen(timetableUiState(inputs(), "sf-ferry-building", "alameda-seaplane", null), onBack = {}, onRow = {})
         }
 
+    /** Opened by an alert's tap: Thursday's 5:20 in the middle, highlighted. */
+    @Test
+    fun timetableAlert() =
+        screen("timetable_alert") {
+            TimetableScreen(
+                timetableUiState(inputs(), "sf-ferry-building", "alameda-seaplane", "2026-12-10"),
+                onBack = {},
+                onRow = {},
+                focus = "sfbay:2026-12-10:T1720:sf-ferry-building:alameda-seaplane",
+            )
+        }
+
     /** The reminder sheet after the OS accepted the 5:00 PM horn alert for the 5:20. */
     private fun sheet(
         name: String,

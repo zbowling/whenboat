@@ -734,7 +734,7 @@ class AppViewModel(
             awaitPrepared()
             when (link) {
                 is DeepLink.Board -> showBoard(link)
-                is DeepLink.Sailing -> openSailing(link.id)
+                is DeepLink.Sailing -> showSailing(link.id)
                 is DeepLink.Commute -> showCommute(link.direction)
                 is DeepLink.Remind -> remind(link.sailingId)
                 is DeepLink.Boat -> openShared(link.link)
@@ -929,24 +929,34 @@ class AppViewModel(
         }
     }
 
-    /** A notice's alternative: the full timetable on that date with its reminder sheet. */
+    /** A boat offered in a notice: the full timetable at its row, with its reminder sheet pre-filled from the stores. */
     fun openSailing(sailingId: String) {
-        scope.launch { openSailing(sailingId, profile.value) }
+        scope.launch { showSailing(sailingId, withSheet = true) }
     }
 
-    /** Opens the full timetable on the sailing's date with its reminder sheet, pre-filled from the stores. */
-    private suspend fun openSailing(
+    /**
+     * The full timetable at the sailing's row, over the answer. The panel
+     * behind it holds the boat of an alert that has sounded again, whatever
+     * was picked since.
+     */
+    private suspend fun showSailing(
         sailingId: String,
-        p: Profile = profile.value,
+        withSheet: Boolean = false,
     ) {
+        val p = profile.value
         val parts = DeepLink.sailingParts(sailingId)?.takeIf { servesSailing(sailingId) } ?: return
         // The timetable over the answer, never over another tab.
         toAnswer()
         val s = p.settingsNow()
-        val r = p.reminderStore.current().armed
+        val stored = p.reminderStore.current()
+        val sounded = stored.reminders.filter { it.sounded && it.sailingId == sailingId }.map { it.key }
+        if (sounded.isNotEmpty()) {
+            released.value -= sounded.toSet()
+            picked.value = null
+        }
         // A notification for a sailing is an explicit open of its pair: a pick, even of the trip already shown.
         if (s.tripModel) trips.pick(TripPair(parts.from, parts.to))
-        nav.reset(Screen.Timetable(parts.from, parts.to, parts.date))
-        sheets.open(parts.from, parts.to, parts.date, sailingId, s, r)
+        nav.reset(Screen.Timetable(parts.from, parts.to, parts.date, focus = sailingId))
+        if (withSheet) sheets.open(parts.from, parts.to, parts.date, sailingId, s, stored.armed) else sheets.close()
     }
 }
