@@ -158,6 +158,7 @@ describe("l10n/cases.json", () => {
           arrival: k.arrival?.line,
           // A line's words only: its timer and plain form are the English case's own.
           lines: k.lines.map((l) => (l ? { text: l.text, spoken: l.spoken } : l)),
+          ...("spoken" in c.expect && { spoken: k.spoken }),
         }).toEqual(c.expect);
       });
     }
