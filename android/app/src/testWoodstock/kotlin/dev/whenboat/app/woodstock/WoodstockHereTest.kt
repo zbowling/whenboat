@@ -29,7 +29,7 @@ class WoodstockHereTest {
         val main = ShuttleFixture.main(inputs)
         val route = assertNotNull(main.hereRoute)
         assertEquals(Docks.ALAMEDA to Docks.JACK_LONDON, route.from to route.to)
-        assertEquals(8, route.accessMinutes)
+        assertEquals(8, route.trip.usual.minutes)
         assertEquals(TravelMode.Walk, route.mode)
         val ui = ShuttleFixture.ui(inputs)
         assertTrue(

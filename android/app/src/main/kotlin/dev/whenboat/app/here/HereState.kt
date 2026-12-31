@@ -11,11 +11,8 @@ import dev.whenboat.core.engine.Band
 import dev.whenboat.core.engine.BasisSource
 import dev.whenboat.core.engine.Fix
 import dev.whenboat.core.engine.GettingThere
-import dev.whenboat.core.engine.Held
 import dev.whenboat.core.engine.Here
 import dev.whenboat.core.engine.HereStatus
-import dev.whenboat.core.engine.HoldEvent
-import dev.whenboat.core.engine.HoldKey
 import dev.whenboat.core.engine.Located
 import dev.whenboat.core.engine.LocationGrant
 import dev.whenboat.core.engine.NearCall
@@ -42,7 +39,6 @@ import dev.whenboat.core.engine.TravelTuning
 import dev.whenboat.core.engine.TripEstimate
 import dev.whenboat.core.engine.TripFix
 import dev.whenboat.core.engine.UnbandedBasis
-import dev.whenboat.core.engine.UsualSource
 import dev.whenboat.core.engine.UsualTime
 import dev.whenboat.core.engine.YouLocation
 import dev.whenboat.core.engine.asksHere
@@ -52,7 +48,6 @@ import dev.whenboat.core.engine.bandUsable
 import dev.whenboat.core.engine.chooseMode
 import dev.whenboat.core.engine.crowMm
 import dev.whenboat.core.engine.exactBand
-import dev.whenboat.core.engine.holdBasis
 import dev.whenboat.core.engine.holdCandidate
 import dev.whenboat.core.engine.lookEstimate
 import dev.whenboat.core.engine.nearHold
@@ -84,33 +79,18 @@ private val WALK_MAX_AGE = Duration.ofSeconds(TravelTuning.WALK_MAX_AGE_SECONDS)
 
 /**
  * The route a location state is for: its terminals, the way the rider gets
- * there, today's typed minutes `T` (a hold's key), whether they are the
- * rider's own for a known origin, the parking for a drive (null: the table's
- * park-and-walk) and the typed answer's `near`. Terminal ids and minutes only.
+ * there, the parking for a drive (null: the table's park-and-walk), the usual
+ * answer's `near`, and what the travel rules read of the settings
+ * (docs/domain/commute-model.md section 3). Terminal ids and minutes only.
  */
 data class HereRoute(
     val from: String,
     val to: String,
     val mode: TravelMode,
-    val accessMinutes: Int,
-    val ownMinutes: Boolean,
     val parking: Int?,
     val near: Boolean,
-    /** The commute model's side (docs/domain/commute-model.md section 3); null for a commute-era route. */
-    val trip: TripSide? = null,
-) {
-    val key: HoldKey get() = HoldKey(from, mode, accessMinutes)
-
-    /**
-     * Whether this route has an estimate: walk and drive, and bike through
-     * the commute model's `Getting there`. A saved commute window that bikes
-     * keeps the rider's own minutes, as before (travel-time.md "Bike" B4).
-     */
-    val estimated: Boolean get() = mode.estimated && (trip != null || mode != TravelMode.Bike)
-
-    /** Parking only changes a drive's band. */
-    internal fun layer(terminal: String) = LayerKey(terminal, mode, parking.takeIf { mode == TravelMode.Drive })
-}
+    val trip: TripSide,
+)
 
 /**
  * What the commute model's travel rules read of the settings for one route:
@@ -193,10 +173,10 @@ internal data class LayerKey(
 )
 
 /**
- * Not a data class: its string form is redacted, like the engine's Fix, Band
- * and Held. Equality isn't needed; tests read [held] and [here].
+ * Not a data class: its string form is redacted, like the engine's Fix and
+ * Band. Equality isn't needed; tests read [travel] and [journey].
  */
-@Suppress("TooManyFunctions") // One transition per event, for the commute-era rules and the commute model until the former are removed.
+@Suppress("TooManyFunctions") // One transition per event, and one reading per question a screen asks.
 class HereState private constructor(
     /** The latest fix and its demo markers (a synthetic table, an injected fix). */
     private val latest: Latest?,
@@ -206,7 +186,6 @@ class HereState private constructor(
     private val failure: OffReason?,
     private val lookups: Map<LayerKey, TravelLookup>,
     private val previous: Map<Pair<String, TravelMode>, Band>,
-    val held: Held?,
     /** The commute model's part: the nearest-terminal hold, the gate the fix is at, the pace bands and the paced hold. */
     private val trip: TripPart = TripPart(),
     /** While [latest] is an early reading of the fix on its way ([early]): the state from before it. */
@@ -289,10 +268,9 @@ class HereState private constructor(
         failure: OffReason? = this.failure,
         lookups: Map<LayerKey, TravelLookup> = this.lookups,
         previous: Map<Pair<String, TravelMode>, Band> = this.previous,
-        held: Held? = this.held,
         trip: TripPart = this.trip,
         before: HereState? = this.before,
-    ) = HereState(latest, attempting, failure, lookups, previous, held, trip, before)
+    ) = HereState(latest, attempting, failure, lookups, previous, trip, before)
 
     /** The router's kept answers changed. With none left, a hold one of them narrowed is released. */
     fun withAnswers(answers: List<KeptAnswer>): HereState {
@@ -311,10 +289,9 @@ class HereState private constructor(
         now: Instant,
     ): HereQuestion? {
         val f = recentFix(now)?.takeIf { before == null }
-        val side = route.trip?.takeIf { gateAt(now) != route.from }
-        if (f == null || side == null) return null
+        if (f == null || gateAt(now) == route.from) return null
         val answered = trip.answers.filter { it.terminal == route.from }.map { it.point }
-        val asks = asksHere(latest?.table, route.from, f, route.near, chosen(route, side, now).band != null, answered)
+        val asks = asksHere(latest?.table, route.from, f, route.near, chosen(route, route.trip, now).band != null, answered)
         return if (asks) HereQuestion(route.from, routerPointE6(f.latE6.toInt(), f.lonE6.toInt())) else null
     }
 
@@ -397,7 +374,7 @@ class HereState private constructor(
         table: TravelTable?,
         route: HereRoute?,
         now: Instant,
-        grant: LocationGrant? = null,
+        grant: LocationGrant,
         /** A product with one fixed pair (Woodstock): only these two ends can be chosen ([nearerEnd]). */
         onlyBetween: Pair<String, String>? = null,
     ): HereState {
@@ -406,6 +383,20 @@ class HereState private constructor(
             lookups.entries
                 .mapNotNull { (k, v) -> (v as? TravelLookup.Found)?.let { (k.terminal to k.mode) to it.band } }
                 .toMap()
+        val nearest =
+            onlyBetween?.let { (a, b) ->
+                val end = nearerEnd(table, a, b, fix, grant, now)
+                Nearest(
+                    end.end,
+                    listOfNotNull(end.end),
+                    end.via,
+                    end.off,
+                    end.close,
+                    end.precise,
+                    minOf(fix.observedAt, now),
+                    end.demo,
+                )
+            } ?: nearestTerminal(table, fix, grant, now)
         return copy(
             latest = latest(fix, table),
             attempting = false,
@@ -413,35 +404,17 @@ class HereState private constructor(
             lookups = emptyMap(),
             previous = previous + earlier,
             trip =
-                if (grant == null) {
-                    trip
-                } else {
-                    val nearest =
-                        onlyBetween?.let { (a, b) ->
-                            val end = nearerEnd(table, a, b, fix, grant, now)
-                            Nearest(
-                                end.end,
-                                listOfNotNull(end.end),
-                                end.via,
-                                end.off,
-                                end.close,
-                                end.precise,
-                                minOf(fix.observedAt, now),
-                                end.demo,
-                            )
-                        } ?: nearestTerminal(table, fix, grant, now)
-                    trip.copy(
-                        near = nearHold(trip.near, NearCall.Fix(nearest)),
-                        at = atTerminal(table, fix, grant, now),
-                        atAt = minOf(fix.observedAt, now),
-                        bands = emptyMap(),
-                        off = nearest.off,
-                        answered = true,
-                        settled = false,
-                        nearFix = if (nearest.places) fix else trip.nearFix,
-                        nearNow = if (nearest.places) now else trip.nearNow,
-                    )
-                },
+                trip.copy(
+                    near = nearHold(trip.near, NearCall.Fix(nearest)),
+                    at = atTerminal(table, fix, grant, now),
+                    atAt = minOf(fix.observedAt, now),
+                    bands = emptyMap(),
+                    off = nearest.off,
+                    answered = true,
+                    settled = false,
+                    nearFix = if (nearest.places) fix else trip.nearFix,
+                    nearNow = if (nearest.places) now else trip.nearNow,
+                ),
         ).let { if (route != null) it.lookedUp(table, route, now) else it }
     }
 
@@ -502,7 +475,7 @@ class HereState private constructor(
     ): Instant? {
         val challenger = trip.near?.challenger?.at
         val band =
-            route?.let { r -> r.trip?.let { chosen(r, it, now).band } }?.takeIf { it.precise && !it.agrees }?.observedAt
+            route?.let { chosen(it, it.trip, now).band }?.takeIf { it.precise && !it.agrees }?.observedAt
         return listOfNotNull(challenger, band).minOrNull()?.plusSeconds(NearTuning.HOLD_CONFIRM_SECONDS)
     }
 
@@ -542,15 +515,20 @@ class HereState private constructor(
 
     private fun gateUntil(): Instant? = trip.atAt?.plusSeconds(NearTuning.MAX_AGE_SECONDS)
 
-    /** The commute model's lookups for [route]: a walk, a drive and a bike band to FROM, their pace outputs, then the paced hold. */
+    /**
+     * A lookup finished: a walk, a drive and a bike band from the current fix
+     * to each of [route]'s two terminals (computed once each), the pace
+     * outputs of those to FROM, then the paced hold. Also run when the route,
+     * `T`, mode or `near` changes without a new fix.
+     */
     @Suppress("NestedBlockDepth") // Each layer once, and its pace band only when a band was found.
-    private fun tripLookedUp(
+    fun lookedUp(
         table: TravelTable?,
         route: HereRoute,
-        side: TripSide,
         now: Instant,
     ): HereState {
         val f = fix ?: return this
+        val side = route.trip
         var computed = lookups
         var bands = trip.bands
         var straights = trip.straights
@@ -671,14 +649,7 @@ class HereState private constructor(
         now: Instant,
         listed: Boolean = true,
     ): HereTravel {
-        val side =
-            route.trip
-                ?: return HereTravel(
-                    usualPlan(TripSide(GettingThere.DEFAULT, UsualTime(route.accessMinutes, UsualSource.Typed, null), "usual")),
-                    null,
-                    null,
-                    null,
-                )
+        val side = route.trip
         val plain = usualPlan(side)
         if (!on || access != LocationAccess.Precise) return HereTravel(plain, null, null, null)
 
@@ -799,7 +770,7 @@ class HereState private constructor(
             latest?.crows?.get(route.from).takeIf { fresh },
             atTo = gateAt(now)?.let { it == route.to } == true,
             until = you.until,
-            hereBand = fresh && route.trip?.let { chosen(route, it, now).band } != null,
+            hereBand = fresh && chosen(route, route.trip, now).band != null,
             early = before != null,
         )
     }
@@ -814,60 +785,20 @@ class HereState private constructor(
     fun tripRefixAt(
         route: HereRoute,
         now: Instant,
-    ): Instant? =
-        route.trip?.let { side ->
-            val c = chosen(route, side, now)
-            val gate = gateAt(now)?.takeIf { it == route.from }?.let { trip.atAt }
-            refixAt(
-                side.setting,
-                c.walk?.let { RefixBand(it.observedAt, it.hiMinutes) },
-                c.drive?.let { RefixBand(it.observedAt, it.hiMinutes) },
-                gate,
-                bikeBand = c.bike?.let { RefixBand(it.observedAt, it.hiMinutes) },
-                // No band in the rider's way: the fix is taken again, whether its straight line says too far or
-                // sets the floor, or it was too rough, fast or old to say anything.
-                straightAt = fix?.observedAt?.takeIf { c.mode == null && side.setting != GettingThere.Other },
-            )
-        }
-
-    /** The usable band to [route]'s from-terminal in the chosen mode: when the next fix is due. */
-    fun tripBandTime(
-        route: HereRoute,
-        now: Instant,
-    ): Pair<Instant, TravelMode>? =
-        route.trip?.let { side ->
-            val c = chosen(route, side, now)
-            (c.band ?: c.walk ?: c.drive)?.let { it.observedAt to (c.mode ?: if (c.walk != null) TravelMode.Walk else TravelMode.Drive) }
-                // At a gate whose own cell has no estimate there is no band: the next fix is due by the fix's own age.
-                ?: gateAt(now)?.let { trip.atAt }?.let { it to TravelMode.Walk }
-        }
-
-    /**
-     * A lookup finished: the bands for [route]'s two terminals from the
-     * current fix (computed once per terminal, mode and parking), then
-     * [holdBasis] with the band to the from-terminal. Also run when the route,
-     * `T`, mode or `near` changes without a new fix; holdBasis is idempotent.
-     */
-    fun lookedUp(
-        table: TravelTable?,
-        route: HereRoute,
-        now: Instant,
-    ): HereState {
-        route.trip?.let { return tripLookedUp(table, route, it, now) }
-        val f = fix
-        var computed = lookups
-        if (f != null) {
-            listOf(route.from, route.to).distinct().forEach { t ->
-                val k = route.layer(t)
-                if (k !in computed) {
-                    val earlier = previous[t to route.mode]?.takeIf { bandUsable(it, route.mode, now) }
-                    computed = computed + (k to travelBand(table, t, route.mode, f, now, route.parking, earlier))
-                }
-            }
-        }
-        val band = (computed[route.layer(route.from)] as? TravelLookup.Found)?.band
-        val hold = holdBasis(held, route.key, HoldEvent.Lookup, now, route.ownMinutes, route.near, band)
-        return copy(lookups = computed, held = hold)
+    ): Instant? {
+        val side = route.trip
+        val c = chosen(route, side, now)
+        val gate = gateAt(now)?.takeIf { it == route.from }?.let { trip.atAt }
+        return refixAt(
+            side.setting,
+            c.walk?.let { RefixBand(it.observedAt, it.hiMinutes) },
+            c.drive?.let { RefixBand(it.observedAt, it.hiMinutes) },
+            gate,
+            bikeBand = c.bike?.let { RefixBand(it.observedAt, it.hiMinutes) },
+            // No band in the rider's way: the fix is taken again, whether its straight line says too far or
+            // sets the floor, or it was too rough, fast or old to say anything.
+            straightAt = fix?.observedAt?.takeIf { c.mode == null && side.setting != GettingThere.Other },
+        )
     }
 
     /** The main screen became visible: a hold more than 15 min after its band is released. */
@@ -875,71 +806,13 @@ class HereState private constructor(
         route: HereRoute,
         now: Instant,
     ): HereState {
-        val side = route.trip ?: return copy(held = holdBasis(held, route.key, HoldEvent.Show, now))
         val near = nearHold(trip.near, NearCall.Show(now))
-        val paced = paceHold(trip.paced, PaceHoldCall.Show(chosen(route, side, now).key, now))
+        val paced = paceHold(trip.paced, PaceHoldCall.Show(chosen(route, route.trip, now).key, now))
         return copy(trip = trip.copy(near = near, paced = paced, answered = false, settled = false))
     }
 
-    /** The current fix's band to [route]'s from-terminal while usable (the re-fix timer reads it). */
-    fun usableBand(
-        route: HereRoute,
-        now: Instant,
-    ): Band? = (lookups[route.layer(route.from)] as? TravelLookup.Found)?.band?.takeIf { bandUsable(it, route.mode, now) }
-
-    /**
-     * The engine's `here` for [route] (docs/domain/travel-time.md "Off and
-     * fallbacks"): off for a mode with no table, a denied or approximate
-     * grant; a usable band; `noFix`/`noTable` after an attempt with nothing
-     * usable; the lookup's own reason; `pending` while the first fix comes.
-     *
-     * The first rows of that table (a mode with no table, denied, the device's
-     * location off, approximate) are basis `T` with no here segment, so they
-     * carry no hold (the engine ignores one there too: `Here.notInUse`). The hold
-     * stays in memory under its own rules (a show 15 min after its band, a new
-     * key, the switch off, process death) and applies again once the grant
-     * and the device's location are back.
-     */
-    fun here(
-        route: HereRoute,
-        access: LocationAccess,
-        now: Instant,
-    ): Here {
-        val mode = route.mode
-
-        fun off(reason: OffReason) = Here(mode, HereStatus.Off, reason, held = held, demo = demo)
-
-        fun typed(reason: OffReason) = Here(mode, HereStatus.Off, reason, held = null, demo = demo)
-        val found = lookups[route.layer(route.from)]
-        val other = (lookups[route.layer(route.to)] as? TravelLookup.Found)?.band
-        return when {
-            !route.estimated -> typed(OffReason.NotEstimated)
-
-            access == LocationAccess.Denied || access == LocationAccess.DeviceOff -> typed(OffReason.Denied)
-
-            access == LocationAccess.Approximate -> typed(OffReason.Approximate)
-
-            found is TravelLookup.Found && bandUsable(found.band, mode, now) -> band(mode, found, other)
-
-            failure != null -> off(failure)
-
-            found is TravelLookup.Off -> off(found.reason)
-
-            // Expired, and a new fix is on its way: the engine ignores the band and keeps the hold.
-            found is TravelLookup.Found -> band(mode, found, other)
-
-            else -> Here(mode, HereStatus.Pending, held = held, demo = demo)
-        }
-    }
-
-    private fun band(
-        mode: TravelMode,
-        found: TravelLookup.Found,
-        other: Band?,
-    ) = Here(mode, HereStatus.Band, band = found.band, other = other, held = held, demo = found.demo)
-
     companion object {
         /** Nothing known: the switch was just turned on, the process just started, or the state was dropped. */
-        val Empty = HereState(null, false, null, emptyMap(), emptyMap(), null, TripPart())
+        val Empty = HereState(null, false, null, emptyMap(), emptyMap(), TripPart())
     }
 }

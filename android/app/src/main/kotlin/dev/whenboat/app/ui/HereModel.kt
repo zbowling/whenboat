@@ -14,7 +14,7 @@ import dev.whenboat.core.engine.nearDeparture
 import dev.whenboat.core.model.DepartureBoard
 import java.time.Instant
 
-/** The commute model's location side of [route]: `T`, the mode a fix is taken for, the table's own parking, and `near`. */
+/** The location side of [route]: the mode a fix is taken for, the table's own parking, `near` and the travel rules' inputs. */
 fun tripHereRoute(
     route: RouteContext,
     board: DepartureBoard,
@@ -29,8 +29,6 @@ fun tripHereRoute(
                 GettingThere.Bike -> TravelMode.Bike
                 else -> TravelMode.Walk
             },
-        accessMinutes = route.trip.usual.minutes,
-        ownMinutes = true,
         // The terminal's usual parking (the table's park-and-walk): the commute model has no parking setting.
         parking = null,
         near = nearDeparture(board, now, route.plan.copy(paced = null)),

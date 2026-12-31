@@ -71,12 +71,12 @@ class HereSession(
     }
 
     /**
-     * One fix for [route] (`pending`, then a band, an off reason or `noFix`),
-     * unless one is already on its way. No table, or none for the route's
-     * terminal (a timetable newer than the bundled table), means no request at
-     * all: no fix could give an estimate, so it is simply off (`noTable`).
-     * [route] is read again when the fix arrives, since the screen may have
-     * moved on. Cancelling (hide, switch off) cancels the request.
+     * One fix (`pending`, then a band, an off reason or `noFix`), unless one
+     * is already on its way. With or without a [route], since the fix is what
+     * finds the nearest terminal; [route] is read when the fix arrives, as the
+     * screen may have moved on. No table means no request at all: no fix could
+     * give an estimate, so it is simply off (`noTable`). Cancelling (hide,
+     * switch off) cancels the request.
      * Flow: docs/flows/where-you-are.md#take-a-fix
      */
     suspend fun locate(
@@ -84,17 +84,12 @@ class HereSession(
         tables: TravelTableSource,
         route: () -> HereRoute?,
         now: () -> Instant,
-        trips: Boolean = false,
     ) {
         if (!fixing.tryLock()) return
         val gen = generation
         val apply: ((HereState) -> HereState) -> Unit = { change -> mutable.update { if (gen == generation) change(it) else it } }
         try {
-            if (trips) {
-                nearAttempt(source, tables, route, now, apply)
-            } else {
-                route()?.let { start -> attempt(start, source, tables, route, now, apply) }
-            }
+            nearAttempt(source, tables, route, now, apply)
         } catch (e: CancellationException) {
             apply { it.stopped() }
             throw e
@@ -103,32 +98,7 @@ class HereSession(
         }
     }
 
-    /** No table for the route's terminal: `noTable` and no request. Otherwise pending, the one-shot fix, then its bands or `noFix`. */
-    @Suppress("LongParameterList") // locate's inputs, and how to apply a change unless the state was cleared meanwhile.
-    private suspend fun attempt(
-        start: HereRoute,
-        source: LocationSource,
-        tables: TravelTableSource,
-        route: () -> HereRoute?,
-        now: () -> Instant,
-        apply: ((HereState) -> HereState) -> Unit,
-    ) {
-        val table = loadTable(tables)
-        if (table == null || start.from !in table.terminals) {
-            apply { it.failed(OffReason.NoTable) }
-        } else {
-            apply { it.attempting() }
-            val fix = source.currentFix(start.mode, now, FIX_TIMEOUT) { early -> apply { it.early(early, table, route() ?: start, now()) } }
-            val at = route() ?: start
-            apply { if (fix == null) it.failed(OffReason.NoFix) else it.located(fix, table, at, now()) }
-        }
-    }
-
-    /**
-     * The commute model's fix (commute-model.md section 1): taken with or
-     * without a route, since it is what finds the nearest terminal. No table
-     * means no request (`noTable`), as before.
-     */
+    /** No table: `noTable` and no request. Otherwise pending, the one-shot fix, then its terminal and bands or `noFix`. */
     private suspend fun nearAttempt(
         source: LocationSource,
         tables: TravelTableSource,

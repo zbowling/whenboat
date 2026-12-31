@@ -92,7 +92,7 @@ class FindingTerminalTest {
         val source = AndroidLocationSource(app) { SystemClock.elapsedRealtime() }
         val pending =
             CoroutineScope(Dispatchers.Default).async {
-                session.locate(source, { DemoTravel.table }, { null }, ::now, trips = true)
+                session.locate(source, { DemoTravel.table }, { null }, ::now)
             }
         runMainUntil { requested() || pending.isCompleted }
         if (!pending.isCompleted) readings().forEach { shadowOf(lm).simulateLocation(it) }

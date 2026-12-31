@@ -4,7 +4,6 @@ import dev.whenboat.app.data.DemoTravel
 import dev.whenboat.core.engine.Fix
 import dev.whenboat.core.engine.GettingThere
 import dev.whenboat.core.engine.HereStatus
-import dev.whenboat.core.engine.OffReason
 import dev.whenboat.core.engine.TravelMode
 import dev.whenboat.core.engine.UsualSource
 import dev.whenboat.core.engine.UsualTime
@@ -27,7 +26,14 @@ import kotlin.test.assertTrue
 class HereSessionTest {
     private val now: Instant = parseInstant("2026-12-07T16:36:00-08:00")
     private val route =
-        HereRoute("sf-ferry-building", "alameda-seaplane", TravelMode.Walk, 15, ownMinutes = true, parking = null, near = true)
+        HereRoute(
+            "sf-ferry-building",
+            "alameda-seaplane",
+            TravelMode.Walk,
+            parking = null,
+            near = true,
+            trip = TripSide(GettingThere.Walk, UsualTime(10, UsualSource.Default, null), "usual"),
+        )
     private val spot = DemoTravel.defaultLocation()
     private val fix = Fix(spot.latE6, spot.lonE6, spot.accuracyMeters, null, now, injected = true)
     private val table = TravelTableSource { DemoTravel.table }
@@ -77,11 +83,12 @@ class HereSessionTest {
         }
     }
 
-    private val tripRoute = route.copy(trip = TripSide(GettingThere.Walk, UsualTime(10, UsualSource.Default, null), "usual"))
+    private fun HereSession.journey() = state.value.journey(route, access.value, wanted = true, TravelMode.Walk, now)
 
-    private fun HereSession.journey() = state.value.journey(tripRoute, access.value, wanted = true, TravelMode.Walk, now)
+    private fun HereSession.travel(to: HereRoute = route) = state.value.travel(to, access.value, on = true, now = now)
 
-    private fun HereSession.travel() = state.value.travel(tripRoute, access.value, on = true, now = now)
+    /** The minutes held from here; null while the usual time answers. */
+    private fun HereSession.held(to: HereRoute = route): Int? = travel(to).paced.takeIf { it.fromBand }?.basis
 
     /** The distance and the time show at the first usable reading; only the fix itself decides anything that lasts. */
     @Test
@@ -91,7 +98,7 @@ class HereSessionTest {
             assertEquals(YouLocation.Finding, s.journey().location)
             val gate = CompletableDeferred<Unit>()
             val source = EarlySource(fix.copy(accuracyMeters = 65.0), fix, gate)
-            val pending = launch(start = CoroutineStart.UNDISPATCHED) { s.locate(source, table, { tripRoute }, { now }, trips = true) }
+            val pending = launch(start = CoroutineStart.UNDISPATCHED) { s.locate(source, table, { route }, { now }) }
             assertEquals(YouLocation.Fresh, s.journey().location)
             assertNotNull(s.journey().crowMm)
             assertTrue(s.journey().hereBand)
@@ -104,7 +111,7 @@ class HereSessionTest {
             assertEquals(false, s.state.value.attempting)
             // The hold is the fix's own, never the rougher reading's, which it could only rise from.
             val alone = session()
-            alone.locate(FakeSource(fix), table, { tripRoute }, { now }, trips = true)
+            alone.locate(FakeSource(fix), table, { route }, { now })
             assertEquals(alone.travel().paced, s.travel().paced)
             assertNotNull(s.state.value.tripFix())
         }
@@ -115,10 +122,10 @@ class HereSessionTest {
         runTest {
             suspend fun early(setting: GettingThere): YouLocation {
                 val mode = TravelMode.of(setting.wire)!!
-                val at = tripRoute.copy(mode = mode, trip = tripRoute.trip!!.copy(setting = setting))
+                val at = route.copy(mode = mode, trip = route.trip.copy(setting = setting))
                 val s = session()
                 val source = EarlySource(fix.copy(accuracyMeters = 65.0, speedMps = 15.0), null, CompletableDeferred())
-                val pending = launch(start = CoroutineStart.UNDISPATCHED) { s.locate(source, table, { at }, { now }, trips = true) }
+                val pending = launch(start = CoroutineStart.UNDISPATCHED) { s.locate(source, table, { at }, { now }) }
                 val shown =
                     s.state.value
                         .journey(at, s.access.value, wanted = true, mode, now)
@@ -136,7 +143,7 @@ class HereSessionTest {
         runTest {
             val s = session()
             val source = EarlySource(fix, fix, CompletableDeferred())
-            val pending = launch(start = CoroutineStart.UNDISPATCHED) { s.locate(source, table, { tripRoute }, { now }, trips = true) }
+            val pending = launch(start = CoroutineStart.UNDISPATCHED) { s.locate(source, table, { route }, { now }) }
             assertEquals(YouLocation.Fresh, s.journey().location)
             pending.cancel()
             pending.join()
@@ -149,7 +156,7 @@ class HereSessionTest {
             val s = session()
             val gate = CompletableDeferred<Unit>()
             val source = EarlySource(fix.copy(accuracyMeters = 101.0), null, gate)
-            val pending = launch(start = CoroutineStart.UNDISPATCHED) { s.locate(source, table, { tripRoute }, { now }, trips = true) }
+            val pending = launch(start = CoroutineStart.UNDISPATCHED) { s.locate(source, table, { route }, { now }) }
             assertEquals(YouLocation.Finding, s.journey().location)
             gate.complete(Unit)
             pending.join()
@@ -166,13 +173,8 @@ class HereSessionTest {
             s.locate(source, table, { route }, { now })
             assertEquals(1, source.requests)
             assertEquals(listOf(Duration.ofSeconds(15)), source.timeouts)
-            val here = s.state.value.here(route, s.access.value, now)
-            assertEquals(HereStatus.Band, here.status)
-            assertEquals(
-                33,
-                s.state.value.held
-                    ?.basisMinutes,
-            )
+            assertEquals(HereStatus.Band, s.travel().here?.status)
+            assertEquals(33, s.held())
             assertNotNull(s.table.value)
         }
 
@@ -199,8 +201,8 @@ class HereSessionTest {
         runTest {
             val s = session()
             s.locate(FakeSource(null), table, { route }, { now })
-            val here = s.state.value.here(route, s.access.value, now)
-            assertEquals(HereStatus.Off to OffReason.NoFix, here.status to here.offReason)
+            assertTrue(s.state.value.noFix)
+            assertNull(s.held())
         }
 
     /** Without a table there's nothing to look a fix up in, so no location request is made at all. */
@@ -211,36 +213,25 @@ class HereSessionTest {
             val source = FakeSource(fix)
             s.locate(source, noTable, { route }, { now })
             assertEquals(0, source.requests)
-            assertEquals(
-                OffReason.NoTable,
-                s.state.value
-                    .here(route, s.access.value, now)
-                    .offReason,
-            )
+            assertTrue(s.state.value.noTable)
+            assertNull(s.held())
         }
 
     /**
      * A route from a terminal the table doesn't have (a catalog newer than
-     * the bundled table) can never get an estimate, so no location request is
-     * made for it either.
+     * the bundled table) never gets an estimate; the fix is still taken, since
+     * it is what finds the nearest terminal.
      */
     @Test
-    fun aRouteFromATerminalTheTableDoesntHaveTakesNoFix() =
+    fun aRouteFromATerminalTheTableDoesntHaveGetsNoEstimate() =
         runTest {
             val s = session()
             val source = FakeSource(fix)
             val untabled = route.copy(from = "treasure-island")
             s.locate(source, table, { untabled }, { now })
-            assertEquals(0, source.requests)
-            assertEquals(
-                OffReason.NoTable,
-                s.state.value
-                    .here(untabled, s.access.value, now)
-                    .offReason,
-            )
-            // A route the table has still takes its fix.
-            s.locate(source, table, { route }, { now })
             assertEquals(1, source.requests)
+            assertNull(s.held(untabled))
+            assertNotNull(s.state.value.tripFix())
         }
 
     @Test
@@ -267,7 +258,7 @@ class HereSessionTest {
             pending.cancel()
             pending.join()
             assertEquals(false, s.state.value.attempting)
-            assertNull(s.state.value.held)
+            assertNull(s.state.value.fixObservedAt)
 
             val late = CompletableDeferred<Unit>()
             val racing = launch(start = CoroutineStart.UNDISPATCHED) { s.locate(FakeSource(fix, late), table, { route }, { now }) }
@@ -275,13 +266,8 @@ class HereSessionTest {
             late.complete(Unit)
             racing.join()
             yield()
-            assertNull(s.state.value.held)
-            assertEquals(
-                HereStatus.Pending,
-                s.state.value
-                    .here(route, s.access.value, now)
-                    .status,
-            )
+            assertNull(s.state.value.fixObservedAt)
+            assertNull(s.held())
         }
 
     /** A new route looks the fix already in memory up for it, with no new request. */
@@ -291,19 +277,17 @@ class HereSessionTest {
             val s = session()
             val source = FakeSource(fix)
             s.locate(source, table, { route }, { now })
-            val back =
-                HereRoute("alameda-seaplane", "sf-ferry-building", TravelMode.Walk, 15, ownMinutes = true, parking = null, near = true)
+            assertEquals(33, s.held())
+            val back = route.copy(from = "alameda-seaplane", to = "sf-ferry-building")
             s.onRoute(table, back, now)
             assertEquals(1, source.requests)
-            // The fix is 1.4 km from San Francisco and far outside Alameda Seaplane's ±4 km walk grid.
-            assertEquals(
-                OffReason.OutOfArea,
-                s.state.value
-                    .here(back, s.access.value, now)
-                    .offReason,
-            )
-            // A hold is for its own route: the other way has none.
-            assertNull(s.state.value.held)
+            // The fix is 1.4 km from San Francisco and far outside Alameda Seaplane's ±4 km walk grid, and a hold is for
+            // its own terminal: the other way has neither.
+            assertNull(s.held(back))
+            // The same fix still answers for San Francisco.
+            s.onRoute(table, route, now)
+            assertEquals(1, source.requests)
+            assertEquals(33, s.held())
         }
 
     @Test

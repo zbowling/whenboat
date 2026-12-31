@@ -124,9 +124,10 @@ class TripReviewTest {
         val route = assertNotNull(main(inputs).hereRoute)
         val state = inputs.here!!.state
         // Whatever the gate cell holds, a fix at the gate gives the re-fix timer a time to count from.
-        assertEquals(at1648, state.tripBandTime(route, at1648)?.first)
-        // And once it is too old to stand on, there is nothing to wait for: the next show takes a fix at once.
-        assertNull(state.tripBandTime(route, at1648.plusSeconds(180)))
+        assertEquals(at1648.plusSeconds(75), state.tripRefixAt(route, at1648))
+        // And once it is too old to stand on, the next one is due at once.
+        val stale = at1648.plusSeconds(180)
+        assertTrue(state.tripRefixAt(route, stale)?.let { it > stale } != true)
     }
 
     // --- Close terminals: the confirming fix --------------------------------
@@ -203,7 +204,7 @@ class TripReviewTest {
         // A trip from Harbor Bay to Oakland by bike, the fix at Oakland's gate: the band to FROM is
         // a ride the length of Alameda, and the band to TO (the other end) is the shorter one.
         val side = TripSide(GettingThere.Bike, UsualTime(10, UsualSource.Typed, null), "usual")
-        val route = HereRoute(HARBOR_BAY, OAKLAND, TravelMode.Bike, 10, false, null, true, side)
+        val route = HereRoute(HARBOR_BAY, OAKLAND, TravelMode.Bike, parking = null, near = true, trip = side)
         val atOakland = DemoLocation(37_795_400, -122_279_500, 10.0)
         val grant = LocationAccess.Precise.grant()
         val state = HereState.Empty.attempting().located(fix(atOakland, at1648), DemoTravel.table, route, at1648, grant)

@@ -43,8 +43,14 @@ class HereExactTest {
     private val now: Instant = parseInstant("2026-12-07T16:36:00-08:00")
     private val ferryBuilding = "sf-ferry-building"
     private val route =
-        HereRoute(ferryBuilding, "alameda-seaplane", TravelMode.Walk, 15, ownMinutes = true, parking = null, near = true)
-            .copy(trip = TripSide(GettingThere.Walk, UsualTime(10, UsualSource.Default, null), "usual"))
+        HereRoute(
+            ferryBuilding,
+            "alameda-seaplane",
+            TravelMode.Walk,
+            parking = null,
+            near = true,
+            trip = TripSide(GettingThere.Walk, UsualTime(10, UsualSource.Default, null), "usual"),
+        )
     private val fix = Fix(37_795_612L, -122_409_431L, 10.0, null, now, injected = true)
     private val table = TravelTableSource { DemoTravel.table }
 
@@ -64,7 +70,7 @@ class HereExactTest {
     private suspend fun located(at: Fix = fix) =
         HereSession { LocationAccess.Precise }.also {
             it.refreshAccess()
-            it.locate(OneFix(at), table, { route }, { now }, trips = true)
+            it.locate(OneFix(at), table, { route }, { now })
         }
 
     private fun HereSession.estimate(): PaceEstimate = assertNotNull(state.value.travel(route, access.value, on = true, now = now).effect)
@@ -84,7 +90,6 @@ class HereExactTest {
         runTest {
             val here = located().state.value
             assertNull(here.question(route.copy(near = false), now), "no boat coming up")
-            assertNull(here.question(route.copy(trip = null), now), "no trip")
             assertNull(here.question(route, now.plusSeconds(3_600)), "an old fix")
             assertNull(HereState.Empty.question(route, now), "no fix")
             assertNull(located(fix.copy(accuracyMeters = 60.0)).state.value.question(route, now), "a rough fix")
@@ -200,7 +205,7 @@ class HereExactTest {
             s.clear()
             assertNull(s.state.value.question(route, now))
             s.refreshAccess()
-            s.locate(OneFix(fix), table, { route }, { now }, trips = true)
+            s.locate(OneFix(fix), table, { route }, { now })
             assertEquals(exact, s.estimate())
         }
 }

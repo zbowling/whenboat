@@ -446,8 +446,8 @@ banner on a device, serve `/alerts` to the debug build
   uses `DemoTravel` (synthetic table, injected fix, `--es
   whenboat.demo.location <latE6>,<lonE6>,<accuracy>`), never the OS. The
   table is `assets/travel/sfbay-travel.deflate` (the pipeline's ship step
-  writes it; never hand-edited); without it, or without the route's
-  from-terminal in it, the estimate is `noTable` and no fix is asked for.
+  writes it; never hand-edited); without it the estimate is `noTable` and no
+  fix is asked for.
   Bike reads the table's optional bike layer (none: `noTable`, the usual
   time, never a walk or drive figure); a terminal with `ownTime` is `Custom
   time` to the location side (`tripSide`). The main screen's

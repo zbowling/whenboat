@@ -18,7 +18,6 @@ import dev.whenboat.app.trips.RouteQuestion
 import dev.whenboat.core.engine.Here
 import dev.whenboat.core.engine.PlaceLeg
 import dev.whenboat.core.engine.TravelMode
-import dev.whenboat.core.engine.TravelTuning
 import dev.whenboat.core.engine.remindTarget
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -38,17 +37,13 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.time.Duration
 
-/** A new fix is asked for this long before the band expires: with the 15 s timeout it lands in time. */
-private const val REFIX_BEFORE_EXPIRY_SECONDS = 45L
-
 /**
  * What a fix is looked up for: while visible, a new route, mode or parking
- * gets a fix when there's no usable band to it. None for a mode without a
- * table (bike, transit, other): no request at all.
+ * gets a fix when there's no usable band to it.
  */
-internal fun HereRoute.fixKey(): Triple<String, TravelMode, Int?>? = Triple(from, mode, parking).takeIf { estimated || trip != null }
+internal fun HereRoute.fixKey(): Triple<String, TravelMode, Int?> = Triple(from, mode, parking)
 
-/** The commute model takes a fix with no route too: it is what finds the nearest terminal. */
+/** A fix is taken with no route too: it is what finds the nearest terminal. */
 private val NO_ROUTE = Triple("", TravelMode.Walk, null as Int?)
 
 /**
@@ -98,7 +93,7 @@ class HereController(
     private val editor: SettingsEditor,
     private val scope: CoroutineScope,
 ) {
-    /** `From where you are` in Settings: the grant. */
+    /** `Use my location` in Settings: the grant. */
     val location: StateFlow<LocationUi> =
         g.here.access
             .map { LocationUi(it) }
@@ -191,8 +186,8 @@ class HereController(
     /**
      * While visible: the show event, then with the switch on and precise
      * location granted, a fix when there's no usable band (on show, the toggle
-     * tap, a new grant or route), and another at `band.observedAt + maxAge −
-     * 45 s` (75 s walk, 45 s drive) so the next band normally lands before
+     * tap, a new grant or route), and another at `tripRefixAt` (75 s after a
+     * walk's band, 45 s after a drive's) so the next band normally lands before
      * this one expires. One-shot fixes only; hiding cancels a pending one (the
      * caller's scope ends). The demo's pinned clock takes one fix and no timer.
      */
@@ -262,22 +257,13 @@ class HereController(
         g.here.settle()
     }
 
-    /** How long until the next fix is due: [REFIX_BEFORE_EXPIRY_SECONDS] before the usable band expires; null without one. */
+    /** How long until the next fix is due (pace/cases.json `refixAt`, shared with Apple and the web); null when none is. */
     private fun refixIn(p: Profile): Duration? =
-        current()?.let { route ->
-            val state = g.here.state.value
-            if (route.trip != null) {
-                // pace/cases.json `refixAt`, shared with Apple and the web.
-                state.tripRefixAt(route, p.now())?.let { Duration.between(p.now(), it) }
-            } else {
-                state.usableBand(route, p.now())?.let { band ->
-                    Duration.between(
-                        p.now(),
-                        band.observedAt.plus(TravelTuning.maxAge(route.mode)).minusSeconds(REFIX_BEFORE_EXPIRY_SECONDS),
-                    )
-                }
-            }
-        }
+        current()
+            ?.let {
+                g.here.state.value
+                    .tripRefixAt(it, p.now())
+            }?.let { Duration.between(p.now(), it) }
 
     /** When the fix in memory was taken: a re-fix that brings nothing new ends the timer. */
     private fun fixTime(): java.time.Instant? = g.here.state.value.fixObservedAt
@@ -285,7 +271,7 @@ class HereController(
     private fun current(): HereRoute? = main.value?.hereRoute
 
     private suspend fun locate(p: Profile) {
-        g.here.locate(g.locationSource(p), g.travelTable(p), ::current, p::now, trips = true)
+        g.here.locate(g.locationSource(p), g.travelTable(p), ::current, p::now)
     }
 
     /** The main screen's `here` when it shows [from] → [to]: only then can location set the reminder sheet's default. */
@@ -295,7 +281,7 @@ class HereController(
     ): Here? = main.value?.takeIf { it.hereRoute?.from == from && it.hereRoute.to == to }?.here
 
     /**
-     * `Estimate from my location`. On: the grant is asked for by the screen
+     * `Use my location`. On: the grant is asked for by the screen
      * (the switch is the only thing that may raise the prompt), then a fix.
      * Off: everything in memory goes at once.
      */

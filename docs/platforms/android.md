@@ -2064,24 +2064,22 @@ place the rider).
   visible): the switch turned on (or a new grant, or a new route or mode),
   the screen becoming visible with no usable band, and while visible at
   `band.observedAt + maxAge − 45 s` (75 s walk, 45 s drive or bike; `:core
-  refixAt`); a re-fix that brings no new band ends that timer. The way changes
+  refixAt`, from `HereState.tripRefixAt`); a re-fix that brings no new band ends that timer. The way changes
   none of this
   ([commute-model.md](../domain/commute-model.md#when-fixes-are-taken)), except
   that with `Custom time` a fix finds only the terminal and the gate, and only
   the gate is refreshed. A fresh band that isn't `confident` (an imprecise fix
-  with nothing to agree with) counts as usable for these decisions
-  (`HereState.usableBand`), so a show inside its life takes no new fix; it
+  with nothing to agree with) counts for these decisions, so a show inside
+  its life takes no new fix; it
   waits at most until that band's re-fix (75 s walk, 45 s drive or bike after it was
   observed). An unconfident band can only turn
   `cannot` into `might make it`, never move a leave-by later, and asking
   again on every show would gain little before the timer does. One at a time; hiding cancels a pending one. Never from WorkManager, receivers, the
   widget, the tile, shortcuts or reminders. Android has no pull to refresh,
-  so the spec's third trigger doesn't exist here. With no travel table, or
-  none for the route's from-terminal (a synced timetable newer than the
-  bundled table), no request is made at all: near departure the footnote
-  says `no estimate from here` (`noTable`). An off lookup (`rough`, `moving`,
-  `outOfArea`, …) is no usable band, so the next show asks again
-  (`HereSessionTest`).
+  so the spec's third trigger doesn't exist here. With no travel table no
+  request is made at all (`noTable`). With none for the route's from-terminal
+  (a synced timetable newer than the bundled table) the fix still finds the
+  nearest terminal, and the usual time answers (`HereSessionTest`).
 - **In memory only** (`here/HereSession.kt`, `here/HereState.kt`): one session
   per process in `AppGraph.here`, so a hold survives hide and show (and a
   finished activity) but never process death. The state holds the latest fix,
@@ -2095,26 +2093,25 @@ place the rider).
   switch off, Reset and a profile change drop everything; a fix that lands
   afterwards is ignored. The only location-derived number stored is an armed
   alert's minutes (`reminders.json`, excluded from backup), as the spec says.
-- **The model** (`ui/HereModel.kt`): `hereRoute` gives the route's mode (a
-  commute window's own; else the browsing mode), the parking a drive's band
-  takes (a window whose minutes include parking, or one saved without a
-  parking number by an earlier build, takes the table's), `T` and
-  `ownMinutes` from the plan, and `near` (`:core nearDeparture`). The route,
-  `T`, mode or `near` changing looks the fix in memory up again (no new
-  request), and holdBasis follows. `mainUiState` passes `here` only with the
-  switch on. Denied, the device's location off, approximate and a mode with
-  no table are basis `T` with no here segment ("Off and fallbacks"), so
-  `HereState.here` passes no hold for them: a hold already in memory (the
-  device's location turned off mid-visit) isn't applied, stays under its own
-  rules and applies again once location is back (`HereModelTest`). The
+- **The model** (`ui/HereModel.kt`): `tripHereRoute` gives the way the rider
+  gets to FROM (a walk for `Custom time`), `near` (`:core nearDeparture`) and
+  the travel rules' inputs (`TripSide`: the setting, `T` and the pace). A
+  drive's band takes the table's parking. The route, `T`, mode or `near`
+  changing looks the fix in memory up again (no new request), and `paceHold`
+  follows. `tripTravel` reads the in-memory state (`HereState.travel`) only
+  with the switch on. Denied, the device's location off and approximate are
+  the usual time with nothing said beside it ("Off and fallbacks"): a hold
+  already in memory (the device's location turned off mid-visit) isn't
+  applied, stays under its own rules and applies again once location is back
+  (`HereModelTest`). The
   footnote's attribution segment is a link (`FootnoteText`, Woodstock's
   `DotSeparatedText`) to openstreetmap.org/copyright. TalkBack reads one node
-  in the engine's spoken forms (`17 to 33 minutes' walk from here, plus 5
-  minutes' margin. … Copyright OpenStreetMap contributors`), joined by `. `
+  in the engine's spoken forms (`33 minutes' walk from here, plus 5
+  minutes early. … Copyright OpenStreetMap contributors`), joined by `. `
   as on Apple, with the attribution a link and an action named `Copyright
   OpenStreetMap contributors`; the same for the reminder sheet's caption and
-  the typed footnote (`Walk 15 minutes, plus 5 minutes' margin. …`). Rows the engine marks `leave now · might make
-  it` or `can't walk there in time` are plain text, not tap targets.
+  the typed footnote (`15 minutes to the terminal, plus 5 minutes early.
+  …`). Rows the engine marks `leave now · might make it` or `can't walk there in time` are plain text, not tap targets.
 - **Reminder sheet**: the travel stepper starts at `:core sheetAccessMinutes`
   when the sheet is for the route the main screen shows, with the caption
   (band label, attribution link, demo markers) under it; moving the stepper
@@ -2464,8 +2461,8 @@ translations; Spanish has had a first native speaker's review
   `ClockState` doesn't.
 - **A hold with location off.** Denied, the device's
   location off and approximate give the typed answer even with a hold in
-  memory, as the spec's table says. Android's `HereState` passes no hold
-  there, and every engine now ignores one anyway (`Here.notInUse`; fixtures
+  memory, as the spec's table says. Android's `HereState.travel` gives
+  the usual time there, and every engine now ignores one anyway (`Here.notInUse`; fixtures
   `here-denied-ignores-hold`, `here-approximate-ignores-hold`,
   `sheet-denied-ignores-hold`), so Apple, whose controller still passes it,
   gives the typed answer too.
