@@ -1396,9 +1396,9 @@ remindTarget(board, plan, here, armed, now) = the first sailing s (in order) wit
 | Switch on, first fix still coming (`pending`, at most 15 s) | `T`, or the hold | none | none |
 | Attempt done, not usable, nothing held | `T`, typed or learned. With only the default, no leave time near departure ([No way to place the rider](#no-way-to-place-the-rider)) | none | `no estimate from here` (only when `near`) |
 | Usable band | the hold, when `near` | from `band.reach`, `cannot` only if confident | plan label, or the bare label when `T` wins and a reach class shows |
-| Band expired or the last fix gave none, hold > `T` | the hold | none | the plan label `from where you were at …` + attribution |
+| Band expired or the last fix gave none, hold from a band ≥ `T` | the hold | none | the plan label `from where you were at …` + attribution |
 | The same, and the last fix's straight line or drive figure is longer than both | that figure | none | `at least 45 min to the terminal` |
-| Band expired, hold = `T` | `T` | none | none |
+| Band expired or the last fix gave none, hold below `T` or set by the usual time | `T` | none | none |
 
 ### Why this is conservative (invariant 4)
 
@@ -1620,12 +1620,12 @@ table: the basis is the largest of the usual time, the
 line (`pace/cases.json` `unbanded`). So a fix 7 miles away is never given a
 14-minute walk, and a rider who got a lift away isn't left with the walk held
 before it. The footnote names the longest: the hold's `30 min walk from where
-you were at 4:48`, or `at least {n} min to the terminal` for the other two. On
-a tie the usual time comes first, then the hold. Too far still removes the
-leave time, whatever is held. The floor needs the table's layer for FROM
-in that way (every shipped terminal has walk, bike and drive): with no
-table, or one the engine can't read, the usual time answers, as with no
-fix.
+you were at 4:48`, or `at least {n} min to the terminal` for the other two. A hold
+from a band that equals the usual time still names it. The other two do only
+when they are longer than both. Too far still removes the leave time, whatever
+is held. The floor needs the table's layer for FROM in that way (every shipped
+terminal has walk, bike and drive): with no table, or one the engine can't
+read, the usual time answers, as with no fix.
 
 ### Re-fixing and surfaces
 
