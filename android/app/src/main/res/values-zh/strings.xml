@@ -111,7 +111,6 @@
     <string name="privacy">隐私</string>
     <string name="telemetry">分享匿名航线计数</string>
     <string name="telemetry_explain">每条航线每天一次，发送你查看的两个码头。不含位置，也不含标识符。</string>
-    <string name="reset_keeps_route_counts">你对匿名航线计数的选择维持不变。</string>
     <string name="sharing_title">帮助改进 WhenBoat？</string>
     <string name="sharing_intro">分享一点应用的运行情况。绝不包含你的姓名、确切位置或行程。</string>
     <string name="sharing_crashes">崩溃报告</string>

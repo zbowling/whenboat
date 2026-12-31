@@ -65,7 +65,6 @@ import dev.whenboat.app.ui.TimingSection
 import dev.whenboat.app.ui.Toggle
 import dev.whenboat.app.ui.WaveMotionToggle
 import dev.whenboat.app.ui.WhenBoatIcons
-import dev.whenboat.app.ui.resetExplain
 import dev.whenboat.app.ui.theme.MAX_COLUMN
 import dev.whenboat.app.ui.theme.Space
 import dev.whenboat.app.ui.theme.WB
@@ -195,7 +194,7 @@ fun WoodstockSettingsScreen(
             Section(stringResource(R.string.reset))
             SettingsRow(stringResource(R.string.reset_all), {
                 confirmReset = true
-            }, supporting = resetExplain(), trailing = null)
+            }, supporting = stringResource(R.string.reset_explain), trailing = null)
 
             if (BuildConfig.DEMO_ALLOWED) {
                 Section(stringResource(R.string.debug))

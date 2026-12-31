@@ -111,7 +111,6 @@
     <string name="privacy">Privacy</string>
     <string name="telemetry">Ibahagi ang mga anonymous na bilang ng ruta</string>
     <string name="telemetry_explain">Isang beses sa isang araw bawat ruta, ipinapadala kung aling dalawang terminal ang tiningnan mo. Walang lokasyon, walang identifier.</string>
-    <string name="reset_keeps_route_counts">Hindi magbabago ang pinili mo tungkol sa mga anonymous na bilang ng ruta.</string>
     <string name="sharing_title">Tumulong na pahusayin ang WhenBoat?</string>
     <string name="sharing_intro">Magbahagi ng kaunti tungkol sa takbo ng app. Hindi kailanman ang pangalan mo, eksaktong lokasyon mo, o mga biyahe mo.</string>
     <string name="sharing_crashes">Mga ulat ng pag-crash</string>

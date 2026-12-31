@@ -246,9 +246,9 @@ class SettingsMigrationTest {
             store.update { it.copy(headsUp = true) }
             val onDisk = StoreJson.parseToJsonElement(file.readText()).jsonObject
             assertEquals(SETTINGS_SCHEMA_VERSION, onDisk["schemaVersion"]!!.jsonPrimitive.int)
-            // Reset keeps the v1 file's route-count opt-out (a reset never opts anyone back in).
+            store.update { it.copy(telemetryEnabled = true) }
             store.reset()
-            assertEquals(AppSettings.fresh().copy(telemetryEnabled = false), store.current())
+            assertEquals(AppSettings.fresh(), store.current())
         }
 
     @Test

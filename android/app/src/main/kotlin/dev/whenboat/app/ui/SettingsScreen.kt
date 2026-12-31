@@ -288,7 +288,7 @@ fun SettingsScreen(
             Section(stringResource(R.string.reset))
             SettingsRow(stringResource(R.string.reset_all), {
                 confirmReset = true
-            }, supporting = resetExplain(), trailing = null)
+            }, supporting = stringResource(R.string.reset_explain), trailing = null)
 
             if (BuildConfig.DEMO_ALLOWED) {
                 Section(stringResource(R.string.debug))

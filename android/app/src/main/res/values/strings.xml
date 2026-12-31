@@ -131,7 +131,6 @@
          BuildConfig.TELEMETRY_AVAILABLE (none in v1). -->
     <string name="telemetry">Share anonymous route counts</string>
     <string name="telemetry_explain">Once a day per route, sends which two terminals you looked at. No location, no identifiers.</string>
-    <string name="reset_keeps_route_counts">Your choice about anonymous route counts stays as it is.</string>
     <!-- Helping improve WhenBoat (docs/flows/sharing.md): only in a build with
          BuildConfig.SHARING_AVAILABLE. -->
     <string name="sharing_title">Help improve WhenBoat?</string>
