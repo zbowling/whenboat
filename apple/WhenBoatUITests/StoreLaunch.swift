@@ -7,7 +7,7 @@ extension StoreScreenshots {
     func launch(_ s: Setup) -> XCUIApplication {
         let moved = lastLocation.map { $0.distance(from: s.location) > 50 } ?? true
         lastLocation = s.location
-        let now = env["WB_STORE_NOW"] ?? "2026-12-08T16:20:00-08:00"
+        let now = env["WB_STORE_NOW"] ?? ""
         // The journey line names the way (`25 min walk`) only for a time this
         // device learned on an earlier day (`pastDate`); a look from today alone
         // reads `25 min to the terminal`. So the first visit to each terminal and
@@ -18,6 +18,7 @@ extension StoreScreenshots {
             for _ in 0..<(learned.isEmpty ? 2 : 1) {
                 let app = open(s, clock: ["-WBStartNow", yesterday])
                 hold(s.location, seconds: 8)
+                _ = declinesExactTimes(app)
                 // Leave as a rider does (to the Home Screen), so the visit is saved.
                 XCUIDevice.shared.press(.home)
                 sleep(3)
@@ -38,12 +39,24 @@ extension StoreScreenshots {
         let app = open(s, clock: clock)
         // Then the journey line, and on a new place the estimate settling.
         hold(s.location, seconds: Int(moved ? 12 : 4) * slow)
+        // Answered once per install: from the next launch the screen is as it is on any other day.
+        if declinesExactTimes(app) { return launch(s) }
         // The shot waits for the app's clock to reach `now` and stop.
         if !s.liveClock {
             let left = lead + 2 - Date().timeIntervalSince(launched)
             if left > 0 { hold(s.location, seconds: Int(left.rounded(.up))) }
         }
         return app
+    }
+
+    /// Taps `No thanks` under `Want more exact times?` when it shows, and says whether it did. The
+    /// card is a one-time question between the answer and the timetable, never part of a scene.
+    private func declinesExactTimes(_ app: XCUIApplication) -> Bool {
+        let no = app.buttons["exact-no"]
+        guard no.exists else { return false }
+        for _ in 0..<4 where !no.isHittable { app.swipeUp(velocity: .slow) }
+        no.tap()
+        return no.waitForNonExistence(timeout: 5)
     }
 
     /// `2026-12-08T16:20:00-08:00` → `2026-12-07T16:20:00-08:00`.

@@ -115,6 +115,7 @@ final class StoreScreenshots: XCTestCase {
         XCTAssertNil(StoreEdgeChecks.failure(), StoreEdgeChecks.failure() ?? "")
         let names = (env["WB_STORE_SCENES"] ?? "").split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }
         XCTAssertFalse(names.isEmpty, "WB_STORE_SCENES")
+        guard env["WB_STORE_NOW"] != nil else { return XCTFail("WB_STORE_NOW") }
         for name in names {
             guard let scene = Scene(rawValue: name) else {
                 XCTFail("unknown scene \(name)")
