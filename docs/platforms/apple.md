@@ -1725,73 +1725,33 @@ picker on the watch.
     complications' later entries follow the phone's legs from that leg on
     (`WatchTrip.caughtUp`). Test: `theChoiceEndsWhenThePhonesOwnTripComesRoundToIt`.
 
-## Commute setup (retired)
+## Renamed terminals
 
-**Retired** with the commute model above: the commute editor
-(`CommuteSetupView.swift`), the route picker and `Browsing other routes`
-are gone from both apps. `Commute`, `CommuteWindow` and their rules stay in
-WhenBoatKit for one release, because migration reads them and the legacy
-keys pass through. What follows describes the old editor and is kept for
-that code only.
-
-The setup screen ran `validateCommute` on every edit and lists its
-messages under the save button, in the spec's order. Saving stays disabled
-until the list is empty (windows are same-day, start before end, and the
-evening window starts at or after the morning one ends). Routes picked
-without a commute use the browsing minutes in Settings → Browsing other
-routes (default 10 + 5).
-
-For a drive that leaves parking out, `Parking and walk` starts at the
-terminal's usual minutes where its driver defaults are approved (Alameda
-Seaplane; 5 everywhere else); see
-[Driver defaults](#driver-defaults-parking-and-the-boarding-line).
-
-A drive's parking, once kept apart (`Add to travel time`, or saved that
-way), is its own row: `Parking and walk: 20 min` steps it
-(`CommuteWindow.settingParking`), `Remove parking and walk` clears it (the
-minutes go back to the travel alone and the band takes the terminal's
-usual parking), and `Travel time` shows and steps the travel alone
-(`travelMinutes`, `settingTravelMinutes`), so lowering it never eats into
-the parking. Before, the editor hid the parking for good once added
-(`parkingKeptApartCanBeChangedAndCleared`).
-Switching to another way of getting there and back keeps the parking with
-its minutes (a mis-tap), unless the rider changes the minutes while it is
-not a drive: those are then the whole minutes and the kept parking is
-dropped, so Drive 12 + 20 → Walk → 10 → Drive reads `Drive 10 min`, never
-`Drive 0 min + 10 min parking`. Model-level
-test only; the editor was not driven in a simulator for this.
-
-**A renamed terminal.** Saved terminal ids are read through the catalog's
+Saved terminal ids are read through the catalog's
 `retired[].replacedBy` (`TerminalCatalog.resolved`, at most 4 hops;
-`UserSettings.following`), in `ClockState.make` (every surface), the
-routine heads-up, the intents' commute lookups and the Settings list, so a
-commute saved before a rename keeps its pair and its own minutes instead
-of dropping to the browsing defaults (parity with the web's
-`resolveSaved`; `RenamedTerminalTests`). It is
-read-time only: settings are rewritten only when the rider saves the
-commute in the editor, so a watch or widget on an older timetable keeps
+`UserSettings.following`) wherever a surface reads them: `ClockState.make`,
+`TripSurface`, the two ends of the trip, Route alerts, App Intents and the
+watch. So a trip or a typed time saved before a rename keeps its terminal
+(parity with the web's `resolveSaved`; `RenamedTerminalTests`). It is
+read-time only, so a watch or widget on an older timetable keeps
 the id it knows. Not built: the web's reverse lookup for an id newer than
 the active catalog (after Reset reinstalls an older bundled timetable).
-There is no shared fixture for this yet; the Swift tests follow the web's
+There is no shared fixture for this; the Swift tests follow the web's
 `resolveRetired` cases.
 
-Armed reminders follow too (as the web's `followTerminals`). One armed before a rename keeps the retired ids, so
-its board lookup found nothing: reconcile and delivery could only "keep",
-the row under the new id had no bell, and arming from that row made a
-second OS request for the same boat. Reconcile and delivery now read the
-reminder's terminals through the catalog (`ArmedReminder.following`), build
-the board for the pair as named now, and re-key the reminder to the
+Armed reminders follow too (as the web's `followTerminals`). One armed before
+a rename holds the retired ids, which no board has. Reconcile and delivery read
+the reminder's terminals through the catalog (`ArmedReminder.following`), build
+the board for the pair as named today, and re-key the reminder to the
 sailing found there: its id, the key under the new origin id, and the new
 terminals (`ReminderPlanner.reconcile(_:following:…)`, `ReminderRekey.from`
 / `.to`). The scheduler then moves the saved reminder and its OS request
 exactly as for a renamed trip (same alert, same instant, old request
 withdrawn once the new one is in). A tapped alert that still carries old
-ids is followed in `AppModel.show(from:to:)`, so it opens the commute's
-own direction, not a transient browse. A terminal gone for good is left
+ids is followed in `AppModel.show(from:to:)`. A terminal gone for good is left
 as saved. Kit tests: `RenamedTerminalTests` (`anArmedReminderFollowsTheRename`,
-`aFollowedReminderWhoseBoatIsGoneIsRemoved`, the intents' plan and the
-heads-up commute). **Not run in a simulator:** the OS request moving to the
-new key after a real catalog change; the scheduler path is the renamed-trip
+`aFollowedReminderWhoseBoatIsGoneIsRemoved`). **Not run in a simulator:** the
+OS request moving to the new key after a real catalog change; the scheduler path is the renamed-trip
 one, which `ReminderAcceptanceTests.testRenamedTripThenLateDelivery` covers.
 
 ## Design notes
@@ -1840,24 +1800,15 @@ one, which `ReminderAcceptanceTests.testRenamedTripThenLateDelivery` covers.
   about 85 % of the headline, and later the uncapped action outgrew the
   capped detail).
 - The footnote is the engine's segments (`Answer.footnote`, pinned by every
-  scenario): `Walk 15 min + 5 min margin` (also `Bike`, `Drive`, `Transit`,
-  `Other`), `10 min to the terminal + …` while browsing, Woodstock's `8 min
+  scenario): `15 min to the terminal + 5 min early`, or Woodstock's `8 min
   to the dock + 2 min early`. Where the engine leaves its `operator`
   placeholder the app puts its own words: `San Francisco Bay Ferry
   timetable` (Woodstock: none), or `Demo timetable` as the visible synthetic
   marker, plus `estimates delayed` when realtime is stale. While the board
   carries delays and cancellations the engine adds `Data provided by
-  511.org`, a link; the full timetable has it under its title. VoiceOver hears the engine's spoken segments (`Walk 15 minutes,
-  plus 5 minutes' margin`). A drive window's minutes are one total;
-  parking the rider adds in the commute editor (`Add to travel time`) is
-  kept apart as `CommuteWindow.parkingMinutes`, so the plan carries
-  `parkingMinutes` and the footnote splits out ` + 20 min parking` as
-  Kotlin's and the web's do. A window
-  saved before that, or whose minutes already include parking, has none.
-  Switching `Getting there` away from Drive and back keeps it
-  (`CommuteWindow.changingMode`): only a drive counts it
-  (`driveParkingMinutes`), and the minutes still include it. The editor
-  can change or clear it afterwards (Commute setup).
+  511.org`, a link; the full timetable has it under its title. VoiceOver
+  hears the engine's spoken segments (`15 minutes to the terminal, plus 5
+  minutes early`).
 - The Mac menu bar's and Siri's `WhenToLeaveIntent` say the engine's
   spoken answer (`Answer.spoken`, Kotlin's `Speech.kt` wording): `Leave here in
   12 minutes. Leave work by 5:00 PM for the 5:20 PM ferry. Next option:
@@ -1876,8 +1827,6 @@ one, which `ReminderAcceptanceTests.testRenamedTripThenLateDelivery` covers.
 - The armed remind action reads `Reminder set · 5:00 PM` with a filled bell
   (`Reminder set · notifications are off` with a crossed bell when they
   are off).
-- Commute setup puts `From` and `Until` on their own rows (side by side, the
-  first time's pill ran into `Until`).
 
 ## Boat progress: the answer panel's track (iPhone, iPad, Mac)
 
@@ -2486,8 +2435,8 @@ only adds the footnote's note.
   `Commute.plan(_:driverDefaults:)`. The engine alone decides whether the
   answer's sailing is in one (`Engine.inLineWindow`), for any way of
   getting there.
-- **The words are the engine's.** The footnote reads `Drive 4 min + 12 min
-  parking + 5 min margin · boarding line may be long at this time`
+- **The words are the engine's.** The footnote reads `15 min to the terminal
+  + 5 min early · boarding line may be long at this time`
   (VoiceOver: `The boarding line may be long at this time`). Rows, the
   timetable, the widgets, the watch and the menu bar show each boat's own
   leave-by, unchanged by the window. No view adds or rephrases anything.
@@ -2497,46 +2446,22 @@ only adds the footnote's note.
   `Remind me to leave` from Siri, Shortcuts, a widget or the control arms
   with the same default (`ReminderActions.remind`), and its Live Activity
   takes those minutes. An armed alert keeps the minutes it was armed with.
-- **Commute setup.** `Parking and walk` (after "Does that include parking
-  and walking to the gate?" → No) starts at the usual minutes of the
-  terminal that direction leaves from (`DriverDefaults.parkingStart`;
-  morning: `Near home`, evening: `Near work`) **only where the driver
-  defaults are approved** (`DriverDefaults.commuteUsual`: a terminal that
-  lists a line, so Alameda Seaplane alone; 5 at every other terminal,
-  owner question D3), never under the 5 it started at before, and follows
-  the terminal picker until the rider steps it. A saved commute keeps the
-  parking the rider gave: nothing rewrites it. One help line under a
-  drive's parking at such a terminal, the same words as Android
-  (`DriverDefaults.editorHelp`): `WhenBoat’s usual for Alameda Seaplane is
-  {n} min.` only while the rider's own number is under it. There is no
-  line help.
 - **Settings.** Browsing by car has no parking stepper: the location
   route passes no parking (`HereController.route`), so the band takes the
   table's value, as on Android and the web. `UserSettings.parkAndWalkMinutes`
   is still decoded so older settings load, and nothing reads it.
 - **Not covered.** A terminal renamed after the table was built has no
-  entry under its new id until the table is rebuilt (no line, the 5-minute
-  start). A watch whose phone has not run the new app yet has no numbers
-  and answers as before.
+  entry under its new id until the table is rebuilt (no line). A watch has
+  no numbers until its phone has sent them.
 - **Tests.** `DriverDefaultsTests` (WhenBoatKit): the copy from a table,
-  the editor's start, the settings round trip and a damaged value, the
+  the settings round trip and a damaged value, the
   main state with and without the numbers (the same leave-by, with the
   note on a commute-hour boat for every way of getting there; the other
   terminal and Woodstock have none), the sheet default and its alert
   time, an intent's plan, the heads-up, and the estimate reset on a new
   table (`aNewTableDropsTheTripsEstimatesOnce`).
-  `LocationTests.testDriverDefaultsReachATypedDrive` (UI, skipped unless
-  `TEST_RUNNER_WB_DRIVER_TABLE` names a folder with a table that carries
-  Seaplane's 12 and its line): the editor opens at `Parking and walk: 12
-  min`, the saved drive reads `Leave home by 6:23 AM` for the demo 7:00
-  with the line in the footnote, and the sheet opens at `32 min`. Passed
-  2026-12-07 on an iPhone 17 simulator against a scratch copy of the
-  shipped table with those two values added (not shipped).
-  **Retired with the commute model:** that UI test drove the
-  commute editor, which is gone, and a rider no longer types a drive (a
-  typed time is one number per terminal). The line and parking now reach
-  an answer through the trip engine only; no UI test covers that path yet
-  (unverified in the running app).
+  No UI test covers the line and parking reaching an answer through the trip
+  engine (unverified in the running app).
 
 ## Launch arguments (demo, previews, screenshots)
 

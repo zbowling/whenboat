@@ -1859,17 +1859,6 @@ themselves (pairs, times, picks) stay. No engine or fixture change.
 The service's `test/unit/driver-defaults.test.ts` holds them together: the
 web bundle and the shipped table must both equal the region config.
 
-- **The commute editor** starts `Parking and walk` at the terminal's usual
-  minutes only at a terminal that lists a line window (Seaplane), and
-  never below the 5 every terminal started at; Seaplane's 3 leaves it at
-  5. Its one help line, `WhenBoat’s usual for Alameda Seaplane is 3 min.`,
-  shows only while the rider's own number is under the usual. There is no
-  line help: the line adds no minutes.
-- **What an existing rider gets:** a saved drive commute at Seaplane is 8
-  minutes later on weekday-morning boats than the last build (the line
-  allowance is gone) and gets the note; a drive band from Seaplane drops
-  by the parking (12 to 3) and the drive factor.
-
 ### Owner questions (driver defaults)
 
 - **D4. Time the provisional terminals.** Every parking value marked

@@ -134,29 +134,19 @@ geometry live in `ui/theme/WhenBoatTheme.kt`. The widget's colour resources
   (re-checked on return). "Update now" says `Updated Today, 4:52 PM` or
   `Couldn't update. The saved timetable still works.` A card above About
   (`MakerCard`) says who makes WhenBoat, with the author's photo and website.
-- **Commute editor:** days are quiet toggles (`panel` with a ✓ when on, a
+- **Commute editor** ([retired](#commute-setup)): days are quiet toggles (`panel` with a ✓ when on, a
   hairline when off), access mode and pace are radio rows (`Walk`, `Bike`, …),
   window times follow the rider's clock (`4:00 PM`, and a 12- or 24-hour
   picker to match), and `Delete commute` sits apart from Save in `ink2` and
-  asks first. At a terminal with approved driver defaults (Alameda
-  Seaplane), a new `No, add
-  minutes for it` starts `Parking and walk to the gate` at the terminal's
-  usual minutes and saves them ([Driver defaults](#driver-defaults)).
-  Without them (no table), and for a window saved before, a drive's `No, add
-  minutes for it` shows `Parking and walk to
-  the gate` at 5 min and saves no number until the stepper moves
-  (travel-time.md, "Stored as null until the rider sets it"): the typed
+  asks first. At a terminal that lists a boarding-line window (Alameda
+  Seaplane), a new `No, add minutes for it` starts `Parking and walk to the
+  gate` at the terminal's usual minutes, never under 5, and saves them
+  (`DriverDefaults.commuteUsual`). Elsewhere, and for a window saved without a
+  number, it shows 5 min and saves none until the stepper moves: the typed
   minutes count those 5, never 0 (`WindowSettings.parkingMinutes`; ModelTest
   `aDrivesParkingLeftAtTheEditorsFiveCountsThoseFiveMinutes`), while the
-  location band keeps the table's park-and-walk (`bandParking`; Oakland 10,
-  SF 15: a saved 5 shrank the band's upper bound and let a location
-  leave-by come up to 10 min later; `CommuteEditorTest`). An alert armed
-  before this keeps its saved minutes (leave-time.md "Reconcile": the
-  reminder's saved travel time, never the current commute's), so one armed
-  on a commute an earlier build counted 5 short may still fire up to 5 min
-  after the screen's new leave-by until the rider re-arms it. Accepted: the
-  rider chose those minutes in the sheet, and reconcile never replans from
-  settings on any platform.
+  location band keeps the table's park-and-walk (`bandParking`;
+  `CommuteEditorTest`).
 - **The boat:** `Mark` recolours the generated `whenboat_mark.xml` at the use
   site (hull `ink`, speed dash `blue`). The widget can't recolour a drawable
   per path, so `:app:themedWidgetMark` derives `widget_mark.xml` from the same
@@ -1651,17 +1641,11 @@ tile, the shortcuts or the live countdown, which stay on the next boat: only
 
 ## Commute setup
 
-This describes the path without the commute model, which the app no longer
-takes ([The commute model](#the-commute-model-trips-pace-memory)).
-
-The caption above the route comes from `:core directionCaption`:
-`EVENING · AUTOMATIC`, `MORNING · UNTIL 7:30` (`UNTIL 19:30` in 24-hour
-time) or `EVENING · OUTSIDE COMMUTE HOURS`; a route the rider picked instead
-of the commute shows `BROWSING`. The commute editor runs
-`:core validateCommute` on every change, shows its messages above "Save
-commute" (a polite live region) and keeps the button disabled until the list
-is empty. `SettingsEditor.saveCommute` refuses an invalid commute too, so a
-cross-midnight or overlapping window can't be stored.
+Riders no longer reach it: every stored setting is the commute model
+([The commute model](#the-commute-model-trips-pace-memory)). `ui/CommuteEditor.kt`,
+`:core` `chooseDirection` and the heads-up planner stay for settings with
+`tripModel = false` until
+[the cleanup step](../domain/commute-model.md#the-cleanup-step).
 
 ## Driver defaults
 
@@ -1707,9 +1691,9 @@ and a line window on weekday departures 6:00 to 9:30.
   plans, with a drive's parking) all give one leave-by. Armed
   alerts and the live countdown use the minutes the alert saved, as always.
 - **Main screen.** Nothing new is composed: the footnote is the engine's
-  (`Drive 4 min + 12 min parking + 5 min margin · boarding line may be long
-  at this time`), and each row's `leave 6:39` is its own boat's, the same
-  with or without the window.
+  (`15 min to the terminal + 5 min early · boarding line may be long at this
+  time`), and each row's `leave 6:39` is its own boat's, the same with or
+  without the window.
 - **Reminder sheet** (`ReminderSheetController.open`). The travel stepper's
   default is the engine's `sheetAccessMinutes`, now also without location:
   the armed minutes, else `T` (a 4 + 12 drive on the 7:00 opens at 16
@@ -1717,39 +1701,18 @@ and a line window on weekday departures 6:00 to 9:30.
   main screen's leave-by. Armed minutes are never topped up. No new
   caption: the location caption shows only when a band set the default, as
   before. `SavedSheet` keeps this default (it is not location-derived).
-- **Commute editor** (`WindowSettings.parkingApart`). A new `No, add minutes
-  for it` starts `Parking and walk to the gate` at the terminal's usual
-  minutes (morning: the boarding terminal; evening: the destination) and
-  **saves that number**, so the stepper, the plan and a location band all
-  take what is on screen. **Only where the driver defaults are approved**
-  (`DriverDefaults.commuteUsual`: a terminal that lists a line, so Alameda
-  Seaplane alone); every other terminal keeps the old behaviour and its 5
-  (owner question D3). Never below the old 5: a default only makes a
-  leave-by earlier. A window that already had its parking apart is never
-  rewritten: a saved number stays, and an unsaved one keeps counting 5.
-  The total is one plan (`You'll leave 21 min before departure.`), and one
-  help line, the same words as Apple, shows only while the rider's own
-  parking is under the usual: `WhenBoat’s usual for Alameda Seaplane is
-  12 min.` (`R.string.usual_parking_help`). There is no line help.
 - **Settings, `From where you are`.** No parking stepper: browsing by car
   passes no parking (`hereRoute`), so the band takes the table's value, as
   on Apple and the web. The stored `browse.parkingMinutes` is still read
   by the migration and nothing else.
-- **Not done here.** A saved commute keeps its own parking (owner question
-  D3: recommended, never rewrite a saved number), so the rider of the real
-  trip keeps their 6. A rider who picks `No` and
-  then changes the boarding terminal keeps the first terminal's number in
-  the stepper, in plain sight. Not run on an emulator.
 - **Tests** (JVM): `DriverDefaultsTest` (the real trip's plan says `Leave
   now` where the typed plan says `Leave here in 8 min`; own totals, walkers and
   a terminal without an allowance take nothing; widget, tile, timetable
-  rows and heads-up agree; the editor's start value), `DriverDefaultsAppTest`
+  rows and heads-up agree), `DriverDefaultsAppTest`
   (the real graph with the location switch off: main screen, widget inputs
   and sheet agree, the alert fires at the leave-by, a reopened sheet adds
-  nothing), `CommuteEditorTest` (the tap saves 12 and shows the help line)
-  and `DriverDefaultsScreenshotTest` (`driver_main_line`,
-  `driver_main_line_dark`, `driver_commute_editor`,
-  `driver_settings_drive`).
+  nothing) and `DriverDefaultsScreenshotTest` (`driver_main_line`,
+  `driver_main_line_dark`, `driver_settings_drive`). Not run on an emulator.
 
 ## Settings, persistence, backup
 

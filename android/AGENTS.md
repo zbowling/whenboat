@@ -243,8 +243,7 @@ banner on a device, serve `/alerts` to the debug build
   the app are system chronometers. The exceptions, while the Live boats tab is
   on screen, are its status line (`LiveBoatsStatus`) and what a shared link
   says of its trip (`sharedTripLine`).
-- The route caption is `:core directionCaption` (or `BROWSING_CAPTION`); the
-  commute editor shows `validateCommute` messages and can't save until empty.
+- The route caption is the trip choice's (`TripChoice.caption`), or none.
 - The commute heads-up is retired: it runs only for a migrated
   setting (`headsUp && !tripModel`; new installs are `tripModel = true`).
   While it runs it never duplicates a one-off reminder for the same sailing.
