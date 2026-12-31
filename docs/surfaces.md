@@ -97,7 +97,8 @@ Views render `ClockState` and `Answer`; they never compute.
   detail, next line, up to 3 notes, zone note), the track, the next rows, the departed
   row, the footnote, the advisory banner. A tapped row's boat
   ([leave-time.md](domain/leave-time.md#a-picked-sailing)). Sheets: full timetable, reminder
-  sheet, notices, settings, first-run setup and the trip picker.
+  sheet, notices, settings, first-run setup and the trip picker. The tabs and
+  [Live boats](#live-boats-and-the-tabs-every-app) have a section of their own.
 - **Engine:** `ClockState.make` / `ClockState.tripLocated` (`Kit/ClockState.swift`,
   `Kit/TripSurface.swift`), `TripChooser.choose` through `TripVisit`,
   `ClockState.rows` (`Engine.rows`), `departedRow`, `footnote` /
@@ -151,7 +152,8 @@ as on iPhone, and so does the mode row (in the left column's route). Screenshots
 
 - **Window:** `WideClockScreen`, hidden from the Dock unless "Show in Dock"
   (`apple/WhenBoat/Mac/MacActivation.swift`). Settings open in their own
-  window. The directions button follows FROM's name (no journey line on
+  window, and [Live boats](#live-boats-and-the-tabs-every-app) is its second
+  tab. The directions button follows FROM's name (no journey line on
   the Mac) and opens Apple Maps, never asking.
 - **Popover:** `MenuBarPopover` = `ClockScreen(inPopover: true)`, 340 pt,
   with the track; no splash sound in the popover.
@@ -367,7 +369,8 @@ as on iPhone, and so does the mode row (in the left column's route). Screenshots
   adds `Boats from … also go to …`), `Remind me to leave` (`Voice.reminded`,
   only after the OS accepted it), `Cancel my boat alert`
   (`Voice.cancelChoice`, confirmed first), `Switch direction`;
-  `NeedsTimetableSnippet` when there is nothing to answer from. `Remind me to
+  the sentence of `Voice.needsTimetable` in the same `IntentSnippet` when there
+  is nothing to answer from. `Remind me to
   leave` opens the app on the boat's reminder sheet when the answer has no leave
   time. With no trip known, every phrase that names no terminal says
   `Voice.pickTerminal`.
@@ -473,6 +476,8 @@ Roborazzi goldens: `android/app/src/test/screenshots/` and
   answer panel (headline, detail,
   next, up to 3 notes, zone note; the private `AnswerText` in
   `MainScreen.kt`), track, rows, departed row, footnote, advisory banner.
+  The tabs and [Live boats](#live-boats-and-the-tabs-every-app) have a section
+  of their own.
 - **Engine:** `core/Answer.kt` (`computeAnswer`, `evaluate`,
   `nextTextChange`), `AnswerParts.kt` (`Answer.rows`, `footnote`,
   `departedRow`), `Footnote.kt`, `Labels.kt`, `Trip.kt` / `TripDecision.kt` /
@@ -640,7 +645,7 @@ Roborazzi goldens: `android/app/src/test/screenshots/` and
 - **Starts:** only from a tap in the visible app (the answer panel, the
   reminder sheet or the alert action), never from a link, tile, widget or worker.
 - **Tests:** `appTest/live/` (`LiveTripTest`, `LiveTripSourceTest`,
-  `LiveTripModeTest`, `LiveTripChosenTest`, `TripGateTest`); goldens
+  `LiveTripModeTest`, `LiveTripDriveBandTest`, `TripGateTest`); goldens
   `live_trip_*`. Not yet run on a device or emulator.
 
 ### Reminders and the horn
@@ -719,6 +724,13 @@ positions and a selected model. It never computes a departure answer.
 The release panel, mobile apps, Woodstock apps and web keep their own
 surfaces. Only the Quest study uses the immersive runtime.
 
+Its Live boats tab has the 2D map only, with the
+[miniatures](design/miniatures.md) and the people and bikes in its rows.
+
+## Live boats and the tabs (every app)
+
+### Tabs
+
 WhenBoat and Woodstock have three tabs on iPhone, iPad and Android: `Next
 boat`, `Live boats` and `Settings` (`AppModel.MainTab`, `MainTabBar`).
 Settings has no gear or sheet there, and ⌘, opens the tab on an iPad.
@@ -727,19 +739,27 @@ Reset goes back to `Next boat`, where the first run shows. On Android,
 Back on another tab returns to `Next boat`. The Mac has two tabs and its
 own Settings window; its popover and the web board keep the gear.
 
+### Live boats
+
+What the list says, how a boat is picked and followed, and the code behind
+each step: [flows/live-boats.md](flows/live-boats.md). The board's tab is
+under [Departure board](#departure-board-whenboatapp).
+
 WhenBoat (iPhone, iPad, Mac, Android) and Woodstock open Live boats in the
 [miniature Bay](design/studies/bay/README.md#on-iphone-ipad-mac-and-android)
 when live reports arrive (`BayView` and `BayTable`; `BayTests`,
 `BaySceneTest`, `BayHandsTest`). 2D is the MapKit or MapLibre map, which
 also takes over when the Bay can't be drawn. Both use one report, one poll
 and the same list. On a phone the list is a sheet: drag its handle or
-title to resize it, and it rests at a fifth of the screen, part open or
-most of the way up (`SheetStop`; `SheetStopTests`, `SheetStopTest`,
+title to resize it, and it rests at a fifth, 42 % or 80 % of the
+tab's height (`SheetStop`; `SheetStopTests`, `SheetStopTest`,
 `LiveBoatsTests`). A tap on the handle opens it or takes it back to part
 open. Moving the map docks it low, scrolling the list opens it, and
 picking a boat docks it part open. The map stays framed above the
 part-open sheet, so it never shifts as the sheet moves. On
-iPhone the sheet runs on under the tab bar at every size. Boats glide steadily between reports unless Reduce Motion
+iPhone the sheet runs on under the tab bar at every size.
+
+Boats glide steadily between reports unless Reduce Motion
 (Remove animations), Wave motion off or, on Android, Battery Saver says
 not to. The status line counts the report's age up and the next request
 down every second (`LiveBoatsStatus`; `VesselsTests`, `LiveBoatsTest`).
@@ -754,7 +774,10 @@ title, with a list only when a second boat is out
 With location on, both maps open on the rider and their closest dock
 ([where the map opens](design/studies/bay/README.md#where-the-map-opens);
 `LiveOpeningTests`, `LiveOpeningFixtureTest`, `BayTests`, `BaySceneTest`).
-The Quest panel has the 2D map only.
+
+On the 2D map a tap picks the nearest boat within 26 points, and a tap
+farther from every boat unselects. A boat under way on a trip has its name
+under it.
 
 The 2D Live boats rows on iPhone, iPad, Mac, Android (including Woodstock
 and the Quest panel) and the web board show [miniatures](design/miniatures.md).
@@ -762,7 +785,6 @@ Woodstock shows its own route's boat. The watch, widgets and alerts have
 no Live boats list.
 Each row says how many people and bikes the boat carries, and the picked
 boat shows large, on the water, over its facts ([flow](flows/live-boats.md#say-what-the-boat-is)).
-The Quest panel's rows do too.
 The illustration adds no spoken text and never determines trip status.
 
 ## Web
@@ -779,8 +801,9 @@ With location on, both open on the rider and their closest dock
 `web/test/live-opening.test.ts`, `web/e2e/live-boats.spec.ts`).
 Both views use one report, one poll and the same floating list. On a
 phone it is the same sheet, dragged by its handle (`live-sheet.ts`). In 3D,
-a tap on a boat, its name on the map or its row centers it and adds a ring. An update leaves
-the camera in place. Returning to 2D keeps the original map and its zoom.
+a tap on a boat, its name on the map or its row centers it and adds a ring. With no boat
+picked, an update leaves the camera in place. The 2D map picks and names boats
+as [the apps' does](#live-boats). Returning to 2D keeps the original map and its zoom.
 The status line counts the report's age up and the next request down every
 second, and stays in view as the list scrolls (`drawStatus` in
 `live-boats.ts`). Its dot flashes when a newer
@@ -946,6 +969,13 @@ The API and ingest publish data; they never compute a rider's answer.
 | Labels and operators | `Labels.*` | `Labels.kt` | `labels.ts` | `labels/`, `operators/` | timetable, sheet, footnote, About |
 | Advisories | `Advisories.select` | `selectAdvisories` | `selectAdvisories` | `advisories/` | main screen and timetable only |
 | Connections | `Connections.*` | `connections` | `connections` | `connections/` | timetable only |
+| Suspended boats | `Suspension` (`Suspensions.swift`) | `readSuspensions`, `marked` | `readSuspensions`, `markSuspended` | `suspensions/` | every surface with an answer or a row |
+| Time to be there, and saved places | `Arrive.swift` | `Arrive.kt` | `arrive.ts` | `arrive/` | main screen, timetable and board (WhenBoat only) |
+| Parking lines | `Parking.swift` | `Parking.kt` | `parking.ts` | `parking/` | main screen, timetable, the notification after On my way, board, the CLI and the MCP server |
+| How full a boat usually is | `Busy.swift` | `Busy.kt` | `busy.ts` | `busy/` | main screen, timetable and board (WhenBoat only) |
+| Likely boat | `Labels.Boat`, `LikelyBoats.swift` | `boatLabel` | `boatLabel` | `labels/` (`boats`, `boatFinds`) | main screen, timetable and board (WhenBoat only) |
+| A shared boat's caption, link and picture | `BoatShare.swift` | `BoatShare.kt` | `boat-share.ts` | `boat-share/`, `live-map/rows.json` (`shareable`) | Live boats |
+| Live boats rows and status line | `Vessels.swift` | `app/data/Vessels.kt`, `app/ui/LiveBoatsScreen.kt` | `client/live-boats.ts` | `live-map/rows.json` | Live boats |
 | From where you are | `Travel`, `Near`, `Pace` | `Travel.kt`, `Near.kt`, `Pace*.kt`, `Here.kt` | `travel.ts`, `near.ts`, `pace.ts` | `travel/`, `near/`, `pace/` | main screen, sheet, On my way, board |
 | The picker's `Near you` rows | `Travel.nearYou` (`Near.swift`), `HereController.nearYou(listed:)` | `nearYou` (`Near.kt`), `HereState.nearYou` | `nearYou` (`near.ts`) | `near/` (`nearYou`) | the Leaving from picker (iPhone, iPad, Android, board) |
 | Journey line | `Journey.*` (`youLocation`, `crowMm`, `youLine`) | `Journey.kt`, `Near.kt` `crowMm` | `journey.ts`, `near.ts` `journeyCrowMm` | `labels/`, `near/` (`crow`) | main screen, board (the leg says `bike ride` for a bike and follows `pastDate`; the distance reads every `slug@source` entry of FROM) |

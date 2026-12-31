@@ -1,0 +1,1390 @@
+{
+  "description": "The Live boats list. A boat is as `/vessels` reports it. `names`: the report's terminals, by id; an id outside it has no name.",
+  "names": {
+    "alameda": "Alameda",
+    "oakland": "Oakland",
+    "richmond": "Richmond",
+    "sf": "San Francisco",
+    "vallejo": "Vallejo"
+  },
+  "lines": {
+    "description": "vesselLine(vessel, name, time): the line under a boat's name, as the string's id (`live.<line>` on the web), its arguments and the gate it ends with. Pass `time` through: an expected time is the instant as the report gives it.",
+    "cases": [
+      {
+        "id": "docked-before-it-leaves",
+        "note": "The arrival gate waits until the boat has left.",
+        "vessel": {
+          "id": "argo",
+          "name": "Argo",
+          "lat": 37.8,
+          "lon": -122.35,
+          "bearing": null,
+          "speedKnots": null,
+          "state": "docked",
+          "at": "richmond",
+          "observedAt": "2026-12-07T10:15:00-08:00",
+          "nextSailing": null,
+          "trip": {
+            "routeId": "r1",
+            "routeName": "Richmond – San Francisco",
+            "routeColor": "#1F77B4",
+            "from": "richmond",
+            "to": "sf",
+            "scheduledDeparture": "2026-12-07T10:00:00-08:00",
+            "nextStop": "sf",
+            "nextStopScheduled": "2026-12-07T10:35:00-08:00",
+            "nextStopGate": "F"
+          }
+        },
+        "expect": {
+          "line": "dockedLeaves",
+          "args": {
+            "at": "Richmond",
+            "time": "2026-12-07T10:00:00-08:00",
+            "to": "San Francisco"
+          },
+          "gate": null
+        }
+      },
+      {
+        "id": "docked-with-no-departure-time",
+        "vessel": {
+          "id": "argo",
+          "name": "Argo",
+          "lat": 37.8,
+          "lon": -122.35,
+          "bearing": null,
+          "speedKnots": null,
+          "state": "docked",
+          "at": "richmond",
+          "observedAt": "2026-12-07T10:15:00-08:00",
+          "nextSailing": null,
+          "trip": {
+            "routeId": "r1",
+            "routeName": "Richmond – San Francisco",
+            "routeColor": "#1F77B4",
+            "from": "richmond",
+            "to": "sf",
+            "scheduledDeparture": null,
+            "nextStop": "sf",
+            "nextStopScheduled": "2026-12-07T10:35:00-08:00",
+            "nextStopGate": "F"
+          }
+        },
+        "expect": {
+          "line": "dockedTo",
+          "args": {
+            "at": "Richmond",
+            "to": "San Francisco"
+          },
+          "gate": null
+        }
+      },
+      {
+        "id": "docked-on-the-way",
+        "note": "The scheduled departure is the first stop's, so it isn't said at another.",
+        "vessel": {
+          "id": "argo",
+          "name": "Argo",
+          "lat": 37.8,
+          "lon": -122.35,
+          "bearing": null,
+          "speedKnots": null,
+          "state": "docked",
+          "at": "oakland",
+          "observedAt": "2026-12-07T10:15:00-08:00",
+          "nextSailing": null,
+          "trip": {
+            "routeId": "r1",
+            "routeName": "Richmond – San Francisco",
+            "routeColor": "#1F77B4",
+            "from": "alameda",
+            "to": "sf",
+            "scheduledDeparture": "2026-12-07T10:00:00-08:00",
+            "nextStop": "sf",
+            "nextStopScheduled": "2026-12-07T10:35:00-08:00",
+            "nextStopGate": "F"
+          }
+        },
+        "expect": {
+          "line": "dockedTo",
+          "args": {
+            "at": "Oakland",
+            "to": "San Francisco"
+          },
+          "gate": null
+        }
+      },
+      {
+        "id": "arrived",
+        "vessel": {
+          "id": "argo",
+          "name": "Argo",
+          "lat": 37.8,
+          "lon": -122.35,
+          "bearing": null,
+          "speedKnots": null,
+          "state": "docked",
+          "at": "sf",
+          "observedAt": "2026-12-07T10:15:00-08:00",
+          "nextSailing": null,
+          "trip": {
+            "routeId": "r1",
+            "routeName": "Richmond – San Francisco",
+            "routeColor": "#1F77B4",
+            "from": "richmond",
+            "to": "sf",
+            "scheduledDeparture": "2026-12-07T10:00:00-08:00",
+            "nextStop": "sf",
+            "nextStopScheduled": "2026-12-07T10:35:00-08:00",
+            "nextStopGate": "F"
+          }
+        },
+        "expect": {
+          "line": "arrived",
+          "args": {
+            "at": "San Francisco"
+          },
+          "gate": "F"
+        }
+      },
+      {
+        "id": "arrived-and-the-gate-is-another-stops",
+        "vessel": {
+          "id": "argo",
+          "name": "Argo",
+          "lat": 37.8,
+          "lon": -122.35,
+          "bearing": null,
+          "speedKnots": null,
+          "state": "docked",
+          "at": "sf",
+          "observedAt": "2026-12-07T10:15:00-08:00",
+          "nextSailing": null,
+          "trip": {
+            "routeId": "r1",
+            "routeName": "Richmond – San Francisco",
+            "routeColor": "#1F77B4",
+            "from": "richmond",
+            "to": "sf",
+            "scheduledDeparture": "2026-12-07T10:00:00-08:00",
+            "nextStop": "alameda",
+            "nextStopScheduled": "2026-12-07T10:35:00-08:00",
+            "nextStopGate": "F"
+          }
+        },
+        "expect": {
+          "line": "arrived",
+          "args": {
+            "at": "San Francisco"
+          },
+          "gate": null
+        }
+      },
+      {
+        "id": "under-way",
+        "vessel": {
+          "id": "argo",
+          "name": "Argo",
+          "lat": 37.8,
+          "lon": -122.35,
+          "bearing": null,
+          "speedKnots": null,
+          "state": "underway",
+          "at": null,
+          "observedAt": "2026-12-07T10:15:00-08:00",
+          "nextSailing": null,
+          "trip": {
+            "routeId": "r1",
+            "routeName": "Richmond – San Francisco",
+            "routeColor": "#1F77B4",
+            "from": "richmond",
+            "to": "sf",
+            "scheduledDeparture": "2026-12-07T10:00:00-08:00",
+            "nextStop": "sf",
+            "nextStopScheduled": "2026-12-07T10:35:00-08:00",
+            "nextStopGate": "F"
+          }
+        },
+        "expect": {
+          "line": "toDue",
+          "args": {
+            "to": "San Francisco",
+            "time": "2026-12-07T10:35:00-08:00"
+          },
+          "gate": "F"
+        }
+      },
+      {
+        "id": "stopped-on-the-water",
+        "vessel": {
+          "id": "argo",
+          "name": "Argo",
+          "lat": 37.8,
+          "lon": -122.35,
+          "bearing": null,
+          "speedKnots": null,
+          "state": "stopped",
+          "at": null,
+          "observedAt": "2026-12-07T10:15:00-08:00",
+          "nextSailing": null,
+          "trip": {
+            "routeId": "r1",
+            "routeName": "Richmond – San Francisco",
+            "routeColor": "#1F77B4",
+            "from": "richmond",
+            "to": "sf",
+            "scheduledDeparture": "2026-12-07T10:00:00-08:00",
+            "nextStop": "sf",
+            "nextStopScheduled": "2026-12-07T10:35:00-08:00",
+            "nextStopGate": "F"
+          }
+        },
+        "expect": {
+          "line": "toDue",
+          "args": {
+            "to": "San Francisco",
+            "time": "2026-12-07T10:35:00-08:00"
+          },
+          "gate": "F"
+        }
+      },
+      {
+        "id": "under-way-to-a-terminal-with-no-gates",
+        "vessel": {
+          "id": "argo",
+          "name": "Argo",
+          "lat": 37.8,
+          "lon": -122.35,
+          "bearing": null,
+          "speedKnots": null,
+          "state": "underway",
+          "at": null,
+          "observedAt": "2026-12-07T10:15:00-08:00",
+          "nextSailing": null,
+          "trip": {
+            "routeId": "r1",
+            "routeName": "Richmond – San Francisco",
+            "routeColor": "#1F77B4",
+            "from": "richmond",
+            "to": "sf",
+            "scheduledDeparture": "2026-12-07T10:00:00-08:00",
+            "nextStop": "sf",
+            "nextStopScheduled": "2026-12-07T10:35:00-08:00"
+          }
+        },
+        "expect": {
+          "line": "toDue",
+          "args": {
+            "to": "San Francisco",
+            "time": "2026-12-07T10:35:00-08:00"
+          },
+          "gate": null
+        }
+      },
+      {
+        "id": "under-way-with-a-stop-before",
+        "vessel": {
+          "id": "argo",
+          "name": "Argo",
+          "lat": 37.8,
+          "lon": -122.35,
+          "bearing": null,
+          "speedKnots": null,
+          "state": "underway",
+          "at": null,
+          "observedAt": "2026-12-07T10:15:00-08:00",
+          "nextSailing": null,
+          "trip": {
+            "routeId": "r1",
+            "routeName": "Richmond – San Francisco",
+            "routeColor": "#1F77B4",
+            "from": "richmond",
+            "to": "vallejo",
+            "scheduledDeparture": "2026-12-07T10:00:00-08:00",
+            "nextStop": "sf",
+            "nextStopScheduled": "2026-12-07T10:35:00-08:00",
+            "nextStopGate": "F"
+          }
+        },
+        "expect": {
+          "line": "toVia",
+          "args": {
+            "to": "Vallejo",
+            "next": "San Francisco",
+            "time": "2026-12-07T10:35:00-08:00"
+          },
+          "gate": "F"
+        }
+      },
+      {
+        "id": "under-way-with-no-time",
+        "vessel": {
+          "id": "argo",
+          "name": "Argo",
+          "lat": 37.8,
+          "lon": -122.35,
+          "bearing": null,
+          "speedKnots": null,
+          "state": "underway",
+          "at": null,
+          "observedAt": "2026-12-07T10:15:00-08:00",
+          "nextSailing": null,
+          "trip": {
+            "routeId": "r1",
+            "routeName": "Richmond – San Francisco",
+            "routeColor": "#1F77B4",
+            "from": "richmond",
+            "to": "sf",
+            "scheduledDeparture": "2026-12-07T10:00:00-08:00",
+            "nextStop": "sf",
+            "nextStopScheduled": null,
+            "nextStopGate": "F"
+          }
+        },
+        "expect": {
+          "line": "to",
+          "args": {
+            "to": "San Francisco"
+          },
+          "gate": null
+        }
+      },
+      {
+        "id": "waiting-at-its-dock",
+        "note": "The dock's next sailing, never this boat's.",
+        "vessel": {
+          "id": "argo",
+          "name": "Argo",
+          "lat": 37.8,
+          "lon": -122.35,
+          "bearing": null,
+          "speedKnots": null,
+          "state": "docked",
+          "at": "alameda",
+          "observedAt": "2026-12-07T10:15:00-08:00",
+          "nextSailing": {
+            "routeId": "r2",
+            "routeName": "Alameda – San Francisco",
+            "routeColor": "#2CA02C",
+            "to": "sf",
+            "scheduledDeparture": "2026-12-07T10:40:00-08:00"
+          },
+          "trip": null
+        },
+        "expect": {
+          "line": "waiting",
+          "args": {
+            "at": "Alameda",
+            "time": "2026-12-07T10:40:00-08:00",
+            "to": "San Francisco"
+          },
+          "gate": null
+        }
+      },
+      {
+        "id": "docked-and-nothing-more",
+        "vessel": {
+          "id": "argo",
+          "name": "Argo",
+          "lat": 37.8,
+          "lon": -122.35,
+          "bearing": null,
+          "speedKnots": null,
+          "state": "docked",
+          "at": "alameda",
+          "observedAt": "2026-12-07T10:15:00-08:00",
+          "nextSailing": null,
+          "trip": null
+        },
+        "expect": {
+          "line": "idleAt",
+          "args": {
+            "at": "Alameda"
+          },
+          "gate": null
+        }
+      },
+      {
+        "id": "at-an-event-dock",
+        "vessel": {
+          "id": "argo",
+          "name": "Argo",
+          "lat": 37.8,
+          "lon": -122.35,
+          "bearing": null,
+          "speedKnots": null,
+          "state": "stopped",
+          "at": null,
+          "observedAt": "2026-12-07T10:15:00-08:00",
+          "nextSailing": null,
+          "trip": null,
+          "event": {
+            "dock": "pier-48",
+            "name": "Pier 48",
+            "docked": true
+          }
+        },
+        "expect": {
+          "line": "eventAt",
+          "args": {
+            "at": "Pier 48"
+          },
+          "gate": null
+        }
+      },
+      {
+        "id": "from-an-event-dock",
+        "vessel": {
+          "id": "argo",
+          "name": "Argo",
+          "lat": 37.8,
+          "lon": -122.35,
+          "bearing": null,
+          "speedKnots": null,
+          "state": "underway",
+          "at": null,
+          "observedAt": "2026-12-07T10:15:00-08:00",
+          "nextSailing": null,
+          "trip": null,
+          "event": {
+            "dock": "pier-48",
+            "name": "Pier 48",
+            "docked": false
+          }
+        },
+        "expect": {
+          "line": "eventFrom",
+          "args": {
+            "from": "Pier 48"
+          },
+          "gate": null
+        }
+      },
+      {
+        "id": "back-at-a-terminal-from-an-event",
+        "vessel": {
+          "id": "argo",
+          "name": "Argo",
+          "lat": 37.8,
+          "lon": -122.35,
+          "bearing": null,
+          "speedKnots": null,
+          "state": "docked",
+          "at": "alameda",
+          "observedAt": "2026-12-07T10:15:00-08:00",
+          "nextSailing": null,
+          "trip": null,
+          "event": {
+            "dock": "pier-48",
+            "name": "Pier 48",
+            "docked": false
+          }
+        },
+        "expect": {
+          "line": "idleAt",
+          "args": {
+            "at": "Alameda"
+          },
+          "gate": null
+        }
+      },
+      {
+        "id": "on-no-sailing",
+        "vessel": {
+          "id": "argo",
+          "name": "Argo",
+          "lat": 37.8,
+          "lon": -122.35,
+          "bearing": null,
+          "speedKnots": null,
+          "state": "underway",
+          "at": null,
+          "observedAt": "2026-12-07T10:15:00-08:00",
+          "nextSailing": null,
+          "trip": null
+        },
+        "expect": {
+          "line": "idle",
+          "args": {},
+          "gate": null
+        }
+      }
+    ]
+  },
+  "seen": {
+    "description": "`minutes`: what `seen {n} min ago` says at the end of a boat's line `seconds` after its `observedAt`; null where the line doesn't say.",
+    "cases": [
+      {
+        "seconds": -5,
+        "minutes": null
+      },
+      {
+        "seconds": 119,
+        "minutes": null
+      },
+      {
+        "seconds": 120,
+        "minutes": 2
+      },
+      {
+        "seconds": 179,
+        "minutes": 2
+      },
+      {
+        "seconds": 180,
+        "minutes": 3
+      },
+      {
+        "seconds": 299,
+        "minutes": 4
+      }
+    ]
+  },
+  "ages": {
+    "description": "reportAge(observedAt, now): the whole seconds of `updated {n} s ago`, `milliseconds` after the newest report. From 60 the status line gives the clock time instead.",
+    "cases": [
+      {
+        "milliseconds": -3000,
+        "seconds": 0
+      },
+      {
+        "milliseconds": 0,
+        "seconds": 0
+      },
+      {
+        "milliseconds": 11900,
+        "seconds": 11
+      },
+      {
+        "milliseconds": 59600,
+        "seconds": 59
+      },
+      {
+        "milliseconds": 60000,
+        "seconds": 60
+      }
+    ]
+  },
+  "keeps": {
+    "description": "keepsReport(fetchedAt, observedAt, now): whether the last report may still be shown when no newer one has come. `fetchedAt`: when it came. `observedAt`: its newest position, null when it gives none.",
+    "cases": [
+      {
+        "id": "just-came",
+        "fetchedAt": "2026-12-07T10:15:05-08:00",
+        "observedAt": "2026-12-07T10:15:00-08:00",
+        "now": "2026-12-07T10:15:20-08:00",
+        "expect": true
+      },
+      {
+        "id": "two-minutes",
+        "fetchedAt": "2026-12-07T10:15:00-08:00",
+        "observedAt": "2026-12-07T10:15:00-08:00",
+        "now": "2026-12-07T10:17:00-08:00",
+        "expect": true
+      },
+      {
+        "id": "over-two-minutes",
+        "fetchedAt": "2026-12-07T10:15:00-08:00",
+        "observedAt": "2026-12-07T10:15:00-08:00",
+        "now": "2026-12-07T10:17:01-08:00",
+        "expect": false
+      },
+      {
+        "id": "five-minutes-old",
+        "note": "The newest position was 4:50 old when it came.",
+        "fetchedAt": "2026-12-07T10:15:00-08:00",
+        "observedAt": "2026-12-07T10:10:10-08:00",
+        "now": "2026-12-07T10:15:10-08:00",
+        "expect": true
+      },
+      {
+        "id": "over-five-minutes-old",
+        "fetchedAt": "2026-12-07T10:15:00-08:00",
+        "observedAt": "2026-12-07T10:10:10-08:00",
+        "now": "2026-12-07T10:15:11-08:00",
+        "expect": false
+      },
+      {
+        "id": "no-position-time",
+        "fetchedAt": "2026-12-07T10:15:00-08:00",
+        "observedAt": null,
+        "now": "2026-12-07T10:17:00-08:00",
+        "expect": true
+      },
+      {
+        "id": "no-position-time-over-two-minutes",
+        "fetchedAt": "2026-12-07T10:15:00-08:00",
+        "observedAt": null,
+        "now": "2026-12-07T10:17:01-08:00",
+        "expect": false
+      }
+    ]
+  },
+  "groups": {
+    "description": "byRoute(vessels, operators): the list's groups in order, their boats by id. `operators` is the report's, empty where a case has none.",
+    "cases": [
+      {
+        "id": "routes-then-events-then-the-rest",
+        "vessels": [
+          {
+            "id": "zalophus",
+            "name": "Zalophus",
+            "lat": 37.8,
+            "lon": -122.35,
+            "bearing": null,
+            "speedKnots": null,
+            "state": "underway",
+            "at": null,
+            "observedAt": "2026-12-07T10:15:00-08:00",
+            "nextSailing": null,
+            "trip": {
+              "routeId": "r1",
+              "routeName": "Richmond – San Francisco",
+              "routeColor": "#1F77B4",
+              "from": "richmond",
+              "to": "sf",
+              "scheduledDeparture": "2026-12-07T10:00:00-08:00",
+              "nextStop": "sf",
+              "nextStopScheduled": "2026-12-07T10:35:00-08:00",
+              "nextStopGate": "F"
+            }
+          },
+          {
+            "id": "argo",
+            "name": "Argo",
+            "lat": 37.8,
+            "lon": -122.35,
+            "bearing": null,
+            "speedKnots": null,
+            "state": "underway",
+            "at": null,
+            "observedAt": "2026-12-07T10:15:00-08:00",
+            "nextSailing": null,
+            "trip": null
+          },
+          {
+            "id": "carina",
+            "name": "Carina",
+            "lat": 37.8,
+            "lon": -122.35,
+            "bearing": null,
+            "speedKnots": null,
+            "state": "stopped",
+            "at": null,
+            "observedAt": "2026-12-07T10:15:00-08:00",
+            "nextSailing": null,
+            "trip": null,
+            "event": {
+              "dock": "pier-48",
+              "name": "Pier 48",
+              "docked": true
+            }
+          },
+          {
+            "id": "pisces",
+            "name": "Pisces",
+            "lat": 37.8,
+            "lon": -122.35,
+            "bearing": null,
+            "speedKnots": null,
+            "state": "docked",
+            "at": "alameda",
+            "observedAt": "2026-12-07T10:15:00-08:00",
+            "nextSailing": {
+              "routeId": "r2",
+              "routeName": "Alameda – San Francisco",
+              "routeColor": "#2CA02C",
+              "to": "sf",
+              "scheduledDeparture": "2026-12-07T10:40:00-08:00"
+            },
+            "trip": null
+          }
+        ],
+        "expect": {
+          "routes": [
+            {
+              "id": "r2",
+              "name": "Alameda – San Francisco",
+              "color": "#2CA02C",
+              "operator": null,
+              "boats": [
+                "pisces"
+              ]
+            },
+            {
+              "id": "r1",
+              "name": "Richmond – San Francisco",
+              "color": "#1F77B4",
+              "operator": null,
+              "boats": [
+                "zalophus"
+              ]
+            }
+          ],
+          "events": [
+            {
+              "operator": null,
+              "boats": [
+                "carina"
+              ]
+            }
+          ],
+          "idle": [
+            {
+              "operator": null,
+              "boats": [
+                "argo"
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "a-route-is-its-id",
+        "note": "One boat is on the route and one waits for it at the dock: one group, under the first one's name and color.",
+        "vessels": [
+          {
+            "id": "lyra",
+            "name": "Lyra",
+            "lat": 37.8,
+            "lon": -122.35,
+            "bearing": null,
+            "speedKnots": null,
+            "state": "underway",
+            "at": null,
+            "observedAt": "2026-12-07T10:15:00-08:00",
+            "nextSailing": null,
+            "trip": {
+              "routeId": "r1",
+              "routeName": "Richmond – San Francisco",
+              "routeColor": "#1F77B4",
+              "from": "richmond",
+              "to": "sf",
+              "scheduledDeparture": "2026-12-07T10:00:00-08:00",
+              "nextStop": "sf",
+              "nextStopScheduled": "2026-12-07T10:35:00-08:00",
+              "nextStopGate": "F"
+            }
+          },
+          {
+            "id": "gemini",
+            "name": "Gemini",
+            "lat": 37.8,
+            "lon": -122.35,
+            "bearing": null,
+            "speedKnots": null,
+            "state": "docked",
+            "at": "richmond",
+            "observedAt": "2026-12-07T10:15:00-08:00",
+            "nextSailing": {
+              "routeId": "r1",
+              "routeName": "Richmond – San Francisco",
+              "routeColor": null,
+              "to": "sf",
+              "scheduledDeparture": "2026-12-07T10:40:00-08:00"
+            },
+            "trip": null
+          }
+        ],
+        "expect": {
+          "routes": [
+            {
+              "id": "r1",
+              "name": "Richmond – San Francisco",
+              "color": "#1F77B4",
+              "operator": null,
+              "boats": [
+                "lyra",
+                "gemini"
+              ]
+            }
+          ],
+          "events": [],
+          "idle": []
+        }
+      },
+      {
+        "id": "names-compare-by-character-code",
+        "note": "`&` comes before the dash in every language of the device.",
+        "vessels": [
+          {
+            "id": "argo",
+            "name": "Argo",
+            "lat": 37.8,
+            "lon": -122.35,
+            "bearing": null,
+            "speedKnots": null,
+            "state": "underway",
+            "at": null,
+            "observedAt": "2026-12-07T10:15:00-08:00",
+            "nextSailing": null,
+            "trip": {
+              "routeId": "a",
+              "routeName": "Oakland – San Francisco",
+              "routeColor": "#1F77B4",
+              "from": "richmond",
+              "to": "sf",
+              "scheduledDeparture": "2026-12-07T10:00:00-08:00",
+              "nextStop": "sf",
+              "nextStopScheduled": "2026-12-07T10:35:00-08:00",
+              "nextStopGate": "F"
+            }
+          },
+          {
+            "id": "cetus",
+            "name": "Cetus",
+            "lat": 37.8,
+            "lon": -122.35,
+            "bearing": null,
+            "speedKnots": null,
+            "state": "underway",
+            "at": null,
+            "observedAt": "2026-12-07T10:15:00-08:00",
+            "nextSailing": null,
+            "trip": {
+              "routeId": "b",
+              "routeName": "Oakland & Alameda – San Francisco",
+              "routeColor": "#1F77B4",
+              "from": "richmond",
+              "to": "sf",
+              "scheduledDeparture": "2026-12-07T10:00:00-08:00",
+              "nextStop": "sf",
+              "nextStopScheduled": "2026-12-07T10:35:00-08:00",
+              "nextStopGate": "F"
+            }
+          }
+        ],
+        "expect": {
+          "routes": [
+            {
+              "id": "b",
+              "name": "Oakland & Alameda – San Francisco",
+              "color": "#1F77B4",
+              "operator": null,
+              "boats": [
+                "cetus"
+              ]
+            },
+            {
+              "id": "a",
+              "name": "Oakland – San Francisco",
+              "color": "#1F77B4",
+              "operator": null,
+              "boats": [
+                "argo"
+              ]
+            }
+          ],
+          "events": [],
+          "idle": []
+        }
+      },
+      {
+        "id": "several-operators",
+        "note": "Each group names its operator, in the report's order of operators. One the report doesn't list comes last, unnamed.",
+        "operators": [
+          {
+            "id": "bay",
+            "name": "San Francisco Bay Ferry"
+          },
+          {
+            "id": "gate",
+            "name": "Golden Gate Ferry"
+          }
+        ],
+        "vessels": [
+          {
+            "id": "unknown",
+            "name": "Unknown",
+            "lat": 37.8,
+            "lon": -122.35,
+            "bearing": null,
+            "speedKnots": null,
+            "state": "underway",
+            "at": null,
+            "observedAt": "2026-12-07T10:15:00-08:00",
+            "nextSailing": null,
+            "trip": null,
+            "operator": "other"
+          },
+          {
+            "id": "sonoma",
+            "name": "Sonoma",
+            "lat": 37.8,
+            "lon": -122.35,
+            "bearing": null,
+            "speedKnots": null,
+            "state": "underway",
+            "at": null,
+            "observedAt": "2026-12-07T10:15:00-08:00",
+            "nextSailing": null,
+            "trip": null,
+            "operator": "gate"
+          },
+          {
+            "id": "lyra",
+            "name": "Lyra",
+            "lat": 37.8,
+            "lon": -122.35,
+            "bearing": null,
+            "speedKnots": null,
+            "state": "underway",
+            "at": null,
+            "observedAt": "2026-12-07T10:15:00-08:00",
+            "nextSailing": null,
+            "trip": {
+              "routeId": "r1",
+              "routeName": "Richmond – San Francisco",
+              "routeColor": "#1F77B4",
+              "from": "richmond",
+              "to": "sf",
+              "scheduledDeparture": "2026-12-07T10:00:00-08:00",
+              "nextStop": "sf",
+              "nextStopScheduled": "2026-12-07T10:35:00-08:00",
+              "nextStopGate": "F"
+            },
+            "operator": "bay"
+          },
+          {
+            "id": "argo",
+            "name": "Argo",
+            "lat": 37.8,
+            "lon": -122.35,
+            "bearing": null,
+            "speedKnots": null,
+            "state": "underway",
+            "at": null,
+            "observedAt": "2026-12-07T10:15:00-08:00",
+            "nextSailing": null,
+            "trip": null,
+            "operator": "bay"
+          },
+          {
+            "id": "napa",
+            "name": "Napa",
+            "lat": 37.8,
+            "lon": -122.35,
+            "bearing": null,
+            "speedKnots": null,
+            "state": "underway",
+            "at": null,
+            "observedAt": "2026-12-07T10:15:00-08:00",
+            "nextSailing": null,
+            "trip": null,
+            "operator": "gate",
+            "event": {
+              "dock": "pier-48",
+              "name": "Pier 48",
+              "docked": false
+            }
+          }
+        ],
+        "expect": {
+          "routes": [
+            {
+              "id": "r1",
+              "name": "Richmond – San Francisco",
+              "color": "#1F77B4",
+              "operator": "San Francisco Bay Ferry",
+              "boats": [
+                "lyra"
+              ]
+            }
+          ],
+          "events": [
+            {
+              "operator": "Golden Gate Ferry",
+              "boats": [
+                "napa"
+              ]
+            }
+          ],
+          "idle": [
+            {
+              "operator": "San Francisco Bay Ferry",
+              "boats": [
+                "argo"
+              ]
+            },
+            {
+              "operator": "Golden Gate Ferry",
+              "boats": [
+                "sonoma"
+              ]
+            },
+            {
+              "operator": null,
+              "boats": [
+                "unknown"
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "one-operator-is-not-named",
+        "operators": [
+          {
+            "id": "bay",
+            "name": "San Francisco Bay Ferry"
+          }
+        ],
+        "vessels": [
+          {
+            "id": "lyra",
+            "name": "Lyra",
+            "lat": 37.8,
+            "lon": -122.35,
+            "bearing": null,
+            "speedKnots": null,
+            "state": "underway",
+            "at": null,
+            "observedAt": "2026-12-07T10:15:00-08:00",
+            "nextSailing": null,
+            "trip": {
+              "routeId": "r1",
+              "routeName": "Richmond – San Francisco",
+              "routeColor": "#1F77B4",
+              "from": "richmond",
+              "to": "sf",
+              "scheduledDeparture": "2026-12-07T10:00:00-08:00",
+              "nextStop": "sf",
+              "nextStopScheduled": "2026-12-07T10:35:00-08:00",
+              "nextStopGate": "F"
+            },
+            "operator": "bay"
+          },
+          {
+            "id": "argo",
+            "name": "Argo",
+            "lat": 37.8,
+            "lon": -122.35,
+            "bearing": null,
+            "speedKnots": null,
+            "state": "underway",
+            "at": null,
+            "observedAt": "2026-12-07T10:15:00-08:00",
+            "nextSailing": null,
+            "trip": null,
+            "operator": "bay"
+          }
+        ],
+        "expect": {
+          "routes": [
+            {
+              "id": "r1",
+              "name": "Richmond – San Francisco",
+              "color": "#1F77B4",
+              "operator": null,
+              "boats": [
+                "lyra"
+              ]
+            }
+          ],
+          "events": [],
+          "idle": [
+            {
+              "operator": null,
+              "boats": [
+                "argo"
+              ]
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "shareable": {
+    "description": "shareable(vessel, name, now): the dock the boat is at, and the arrival that can be shared, or null when only the boat can be.",
+    "cases": [
+      {
+        "id": "on-its-way",
+        "vessel": {
+          "id": "argo",
+          "name": "Argo",
+          "lat": 37.8,
+          "lon": -122.35,
+          "bearing": null,
+          "speedKnots": null,
+          "state": "underway",
+          "at": null,
+          "observedAt": "2026-12-07T10:15:00-08:00",
+          "nextSailing": null,
+          "trip": {
+            "routeId": "r1",
+            "routeName": "Richmond – San Francisco",
+            "routeColor": "#1F77B4",
+            "from": "richmond",
+            "to": "sf",
+            "scheduledDeparture": "2026-12-07T10:00:00-08:00",
+            "nextStop": "sf",
+            "nextStopScheduled": "2026-12-07T10:35:00-08:00",
+            "nextStopGate": "F"
+          }
+        },
+        "now": "2026-12-07T10:15:05-08:00",
+        "expect": {
+          "dock": null,
+          "arrival": {
+            "id": "sf",
+            "place": "San Francisco",
+            "due": "2026-12-07T10:35:00-08:00"
+          }
+        }
+      },
+      {
+        "id": "stopped-on-the-water",
+        "vessel": {
+          "id": "argo",
+          "name": "Argo",
+          "lat": 37.8,
+          "lon": -122.35,
+          "bearing": null,
+          "speedKnots": null,
+          "state": "stopped",
+          "at": null,
+          "observedAt": "2026-12-07T10:15:00-08:00",
+          "nextSailing": null,
+          "trip": {
+            "routeId": "r1",
+            "routeName": "Richmond – San Francisco",
+            "routeColor": "#1F77B4",
+            "from": "richmond",
+            "to": "sf",
+            "scheduledDeparture": "2026-12-07T10:00:00-08:00",
+            "nextStop": "sf",
+            "nextStopScheduled": "2026-12-07T10:35:00-08:00",
+            "nextStopGate": "F"
+          }
+        },
+        "now": "2026-12-07T10:15:05-08:00",
+        "expect": {
+          "dock": null,
+          "arrival": {
+            "id": "sf",
+            "place": "San Francisco",
+            "due": "2026-12-07T10:35:00-08:00"
+          }
+        }
+      },
+      {
+        "id": "to-its-next-stop",
+        "note": "The time is the next stop's, not the last one's.",
+        "vessel": {
+          "id": "argo",
+          "name": "Argo",
+          "lat": 37.8,
+          "lon": -122.35,
+          "bearing": null,
+          "speedKnots": null,
+          "state": "underway",
+          "at": null,
+          "observedAt": "2026-12-07T10:15:00-08:00",
+          "nextSailing": null,
+          "trip": {
+            "routeId": "r1",
+            "routeName": "Richmond – San Francisco",
+            "routeColor": "#1F77B4",
+            "from": "richmond",
+            "to": "vallejo",
+            "scheduledDeparture": "2026-12-07T10:00:00-08:00",
+            "nextStop": "sf",
+            "nextStopScheduled": "2026-12-07T10:35:00-08:00",
+            "nextStopGate": "F"
+          }
+        },
+        "now": "2026-12-07T10:15:05-08:00",
+        "expect": {
+          "dock": null,
+          "arrival": {
+            "id": "sf",
+            "place": "San Francisco",
+            "due": "2026-12-07T10:35:00-08:00"
+          }
+        }
+      },
+      {
+        "id": "a-second-before-its-time",
+        "vessel": {
+          "id": "argo",
+          "name": "Argo",
+          "lat": 37.8,
+          "lon": -122.35,
+          "bearing": null,
+          "speedKnots": null,
+          "state": "underway",
+          "at": null,
+          "observedAt": "2026-12-07T10:15:00-08:00",
+          "nextSailing": null,
+          "trip": {
+            "routeId": "r1",
+            "routeName": "Richmond – San Francisco",
+            "routeColor": "#1F77B4",
+            "from": "richmond",
+            "to": "sf",
+            "scheduledDeparture": "2026-12-07T10:00:00-08:00",
+            "nextStop": "sf",
+            "nextStopScheduled": "2026-12-07T10:35:00-08:00",
+            "nextStopGate": "F"
+          }
+        },
+        "now": "2026-12-07T10:34:59-08:00",
+        "expect": {
+          "dock": null,
+          "arrival": {
+            "id": "sf",
+            "place": "San Francisco",
+            "due": "2026-12-07T10:35:00-08:00"
+          }
+        }
+      },
+      {
+        "id": "at-its-time",
+        "vessel": {
+          "id": "argo",
+          "name": "Argo",
+          "lat": 37.8,
+          "lon": -122.35,
+          "bearing": null,
+          "speedKnots": null,
+          "state": "underway",
+          "at": null,
+          "observedAt": "2026-12-07T10:15:00-08:00",
+          "nextSailing": null,
+          "trip": {
+            "routeId": "r1",
+            "routeName": "Richmond – San Francisco",
+            "routeColor": "#1F77B4",
+            "from": "richmond",
+            "to": "sf",
+            "scheduledDeparture": "2026-12-07T10:00:00-08:00",
+            "nextStop": "sf",
+            "nextStopScheduled": "2026-12-07T10:35:00-08:00",
+            "nextStopGate": "F"
+          }
+        },
+        "now": "2026-12-07T10:35:00-08:00",
+        "expect": {
+          "dock": null,
+          "arrival": null
+        }
+      },
+      {
+        "id": "with-no-time",
+        "vessel": {
+          "id": "argo",
+          "name": "Argo",
+          "lat": 37.8,
+          "lon": -122.35,
+          "bearing": null,
+          "speedKnots": null,
+          "state": "underway",
+          "at": null,
+          "observedAt": "2026-12-07T10:15:00-08:00",
+          "nextSailing": null,
+          "trip": {
+            "routeId": "r1",
+            "routeName": "Richmond – San Francisco",
+            "routeColor": "#1F77B4",
+            "from": "richmond",
+            "to": "sf",
+            "scheduledDeparture": "2026-12-07T10:00:00-08:00",
+            "nextStop": "sf",
+            "nextStopScheduled": null,
+            "nextStopGate": "F"
+          }
+        },
+        "now": "2026-12-07T10:15:05-08:00",
+        "expect": {
+          "dock": null,
+          "arrival": null
+        }
+      },
+      {
+        "id": "docked-before-it-leaves",
+        "vessel": {
+          "id": "argo",
+          "name": "Argo",
+          "lat": 37.8,
+          "lon": -122.35,
+          "bearing": null,
+          "speedKnots": null,
+          "state": "docked",
+          "at": "richmond",
+          "observedAt": "2026-12-07T10:15:00-08:00",
+          "nextSailing": null,
+          "trip": {
+            "routeId": "r1",
+            "routeName": "Richmond – San Francisco",
+            "routeColor": "#1F77B4",
+            "from": "richmond",
+            "to": "sf",
+            "scheduledDeparture": "2026-12-07T10:00:00-08:00",
+            "nextStop": "sf",
+            "nextStopScheduled": "2026-12-07T10:35:00-08:00",
+            "nextStopGate": "F"
+          }
+        },
+        "now": "2026-12-07T09:58:00-08:00",
+        "expect": {
+          "dock": "Richmond",
+          "arrival": null
+        }
+      },
+      {
+        "id": "at-an-event-dock",
+        "note": "An event dock isn't one of the report's terminals, so it brings its own name.",
+        "vessel": {
+          "id": "argo",
+          "name": "Argo",
+          "lat": 37.8,
+          "lon": -122.35,
+          "bearing": null,
+          "speedKnots": null,
+          "state": "stopped",
+          "at": null,
+          "observedAt": "2026-12-07T10:15:00-08:00",
+          "nextSailing": null,
+          "trip": null,
+          "event": {
+            "dock": "pier-48",
+            "name": "Pier 48",
+            "docked": true
+          }
+        },
+        "now": "2026-12-07T10:15:05-08:00",
+        "expect": {
+          "dock": "Pier 48",
+          "arrival": null
+        }
+      },
+      {
+        "id": "from-an-event-dock",
+        "vessel": {
+          "id": "argo",
+          "name": "Argo",
+          "lat": 37.8,
+          "lon": -122.35,
+          "bearing": null,
+          "speedKnots": null,
+          "state": "underway",
+          "at": null,
+          "observedAt": "2026-12-07T10:15:00-08:00",
+          "nextSailing": null,
+          "trip": null,
+          "event": {
+            "dock": "pier-48",
+            "name": "Pier 48",
+            "docked": false
+          }
+        },
+        "now": "2026-12-07T10:15:05-08:00",
+        "expect": {
+          "dock": null,
+          "arrival": null
+        }
+      }
+    ]
+  }
+}

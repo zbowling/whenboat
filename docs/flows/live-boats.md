@@ -24,7 +24,8 @@ flowchart LR
   A --> D[Keep boats clear of the docks]
 ```
 
-Response and limits: [api.md, `vessels`](../api.md#endpoints).
+Response and limits: [api.md, `vessels`](../api.md#endpoints). Fixtures for the
+list and its status line: `service/fixtures/live-map/rows.json`.
 
 ## Steps
 
@@ -127,8 +128,17 @@ Not on: Web, Apple, Android. The service sends it as `event`.
 ### Poll while the tab is open
 
 A client asks every 15 seconds while the tab is on screen, and stops when it
-isn't. Old positions are taken away, never shown as live.
-[Rules](../api.md#endpoints).
+isn't. Nothing else holds a request up: the rider's place is looked up beside
+it. Old positions are taken away, never shown as live
+([rules](../api.md#endpoints)). When a request fails, the last report stays for
+2 minutes after it came, and only while its newest position is 5 minutes old or
+less (`keeps`).
+
+A rider can come back to a report past either limit. The status line then says
+`Updating…` with no live dot, never that positions aren't available. A quick
+answer replaces the old report in place, so the pick and the list's scroll stay.
+With none after about a second, the boats go until one comes, and the docks
+stay.
 
 <!-- code -->
 - Web: `refresh` in [live-boats.ts](../../web/src/lib/client/live-boats.ts)
@@ -252,7 +262,9 @@ Not on: Web. The board ships its models with each deploy.
 
 Riders look for a route, not a hull. Boats are listed under their route,
 routes by name, then the ones on special event service, and boats on no route
-come last. When the report has boats of
+come last. A route is its id, so a boat on it and one waiting for it at the
+dock are in one group. Names compare by character code, which gives every
+device the same order (`groups`). When the report has boats of
 several operators, a quiet line under each heading names the operator, and the
 boats on neither are listed for each one. Woodstock has one route and
 one boat, so it shows that boat with no list
@@ -270,7 +282,8 @@ One line per boat: docked and when it leaves, under way and when it is due,
 arrived, or waiting. Special event service names its dock: `At Pier 48 ·
 special event service`, then `From Pier 48 · special event service`. A boat on
 neither is `Not on a timetable sailing`. A line about reaching a terminal with gates ends with the
-one the timetable gives: `To San Francisco · due 5:33 · Gate F`.
+one the timetable gives: `To San Francisco · due 5:33 · Gate F`. The cases are
+`lines`.
 
 <!-- code -->
 - Web: `vesselLine` in [live-boats.ts](../../web/src/lib/client/live-boats.ts)
@@ -284,9 +297,12 @@ A pick in 3D glides in to the boat, and the map stays on it as it moves. A tap
 that unselects it glides back to the view from before the pick. The rider can
 turn, tilt and zoom around the boat; a pan lets go of it. `Keep the view on
 this boat`, a pushpin beside the map's other buttons, makes a drag turn the map
-around the boat, and comes back to it after a pan. A boat that leaves the
-report leaves the map where it is.
+around the boat, and comes back to it after a pan.
 [Rules](../design/studies/bay/README.md#following-a-picked-boat).
+
+A boat that leaves the report leaves the map where it is and lets go of the
+pushpin. If it comes back, it is marked again and the map doesn't move. A boat
+past the edge of the 3D map is shown on the 2D one.
 
 <!-- code -->
 - Web: `focusBoat` in [live-model.ts](../../web/src/lib/client/live-model.ts)
@@ -316,8 +332,8 @@ Not on: Service.
 The status line gives the age of the newest report of all. A boat last seen 2
 minutes ago or more says so at the end of its own line: `To San Francisco ·
 due 2:45 · seen 4 min ago`. Golden Gate Ferry's often do
-([why](../data-pipeline.md#boats-known-by-ais)). Minutes are whole, rounded
-down.
+([why](../data-pipeline.md#boats-known-by-ais)). Seconds and minutes are whole,
+rounded down (`seen`, `ages`).
 
 <!-- code -->
 - Web: `withAge` in [live-boats.ts](../../web/src/lib/client/live-boats.ts)
@@ -347,7 +363,8 @@ are the engine's, pinned by `service/fixtures/labels/cases.json` `boatFacts`.
 
 A tap on the answer's `Likely boat: Argo`
 ([likely-boat.md](likely-boat.md#name-it-on-the-answer)) opens this tab on
-that boat. The first live report that lands after the tap decides:
+that boat. The first live report that lands after the tap decides, never the one
+already on screen:
 
 - **The boat is in it.** It is picked, centred on the map and scrolled to in
   the list, as if the rider had tapped it. Boats are matched by name, without
@@ -357,7 +374,8 @@ that boat. The first live report that lands after the tap decides:
   is right now.` The map stays where it opened. The line goes once the boat
   reports, but the map doesn't jump to it then.
 
-Picking a boat or leaving the tab ends the search.
+Picking a boat or leaving the tab ends the search. The boat of
+[a shared link](share-a-boat.md#open-the-link) is found the same way.
 Woodstock never names a boat on the answer, so it never searches.
 
 <!-- code -->

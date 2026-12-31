@@ -60,7 +60,8 @@ and trees at 8×. The fixed Quest table shows all three layers.
 In 3D, a boat glides from one reported position to the next over 15
 seconds, as long as a poll, so one under way keeps moving and is drawn up to
 15 seconds behind its latest report. A newer report during a glide goes on
-from where the boat is drawn. The ring follows it and the camera stays put.
+from where the boat is drawn. The ring follows it, and so does the map while the
+boat is picked ([how](#following-a-picked-boat)).
 Motion never passes the last report.
 A first fix, a gap over a minute or a jump over 1.2 km places the boat
 immediately. Reduced motion and Wave motion off also skip the glide.
@@ -133,7 +134,9 @@ place stays in memory and goes when the tab does.
 - Unselecting glides back to the view from before the first pick, also after a
   pan or a second boat. `Whole bay`, `My location` and a tap on a count of
   boats go to a view of their own, and there is no way back from those.
-- A boat that leaves the report leaves the map where it is.
+- A boat that leaves the report leaves the map where it is and lets go of the
+  pushpin. If it comes back, it is marked again and the map doesn't move.
+- A boat past the edge of the 3D map is shown on the 2D one.
 - When the tab opens again near the rider, the map lets go of the boat, unless
   the pushpin is on.
 
@@ -235,7 +238,8 @@ Earlier systems use the page background. Compare the iPhone controls
 WhenBoat and Woodstock open Live boats in the same Bay once a live report arrives, with
 the same framing, zoom steps, labels, glide and sizes as the web view. One
 finger pans, a pinch zooms, a twist turns the table and two fingers up or
-down tilt it. A pick centres the boat over 0.6 seconds. 2D shows the
+down tilt it. A pick glides in on the boat
+([how long](#following-a-picked-boat)). 2D shows the
 MapKit or MapLibre map, which also takes over when a model can't be read
 or the device can't draw it. The Quest panel has the 2D map only. On the
 Mac a drag or a two-finger scroll pans, a pinch or the mouse wheel zooms, a
