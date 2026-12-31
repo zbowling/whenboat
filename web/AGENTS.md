@@ -281,6 +281,7 @@ may be long at this time`). A window adds no minutes. Never add or word
   alert), `settings-ui.ts`, `telemetry.ts` (route counts, behind
   `TELEMETRY_AVAILABLE`: off in v1), `model.ts` (view model),
   `advisories.ts` (the `/alerts` feed and device-only dismissals),
+  `notices-ui.ts` (the advisory banner and the notices sheet),
   `driver-defaults.ts` (each terminal's usual parking and boarding-line
   windows, bundled),
   `location.ts` (the `LocationProvider` interface, the browser's

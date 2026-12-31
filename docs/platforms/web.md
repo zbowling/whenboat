@@ -248,7 +248,8 @@ timetable built into this site on Sat Dec 5.` (`Offline.` when offline,
 `service/fixtures/advisories/cases.json` (`test/advisory.test.ts`).
 `src/lib/engine/advisory.ts` is the pure selection (validation, scope,
 order, attribution, dismissal key, `nextChange`); `src/lib/client/advisories.ts`
-feeds it and keeps the dismissal keys; `main.ts` draws it.
+feeds it and keeps the dismissal keys; `src/lib/client/notices-ui.ts`
+draws it.
 
 - **Banner only.** It never changes the answer, the rows or the alert.
   `board.alerts` are no longer drawn as notes: operator alerts reach the
