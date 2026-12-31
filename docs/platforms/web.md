@@ -331,8 +331,7 @@ answer, a row's words, the reminder sheet, an alert or a notification.
 - **The note.** `#tt-conn-note` holds `WhenBoat's connections, from the
 timetable. Not guaranteed.` (`CONNECTIONS_NOTE`) in 12 px `ink2`, shown
   once. It sits under the subtitle and the timetable's banner copy, before
-  the first day, whenever a listed day (today and the next week) has a
-  line.
+  the first day, whenever a listed row has a line.
 - **Realtime** goes through the engine. A cancelled or skipped boat, a late
   shuttle or an early ferry estimate takes a line away, or one ferry of a
   two-ferry line. Nothing moves to another boat.
@@ -345,12 +344,12 @@ reminder set for 5:00 PM. Show this ferry`. That's the row words and
     the arrival ([Arrivals](#arrivals-on-the-rows-and-the-timetable)), then
     the connection, then the reminder state, in the spec's order. The same
     sailing on the main screen keeps `5:15 PM ferry, leave by 5:00 PM,
-arrives at 5:22 PM. Remind me to leave`.
-  - **A row with no button** (past leave time, or departed): the shown line
-    is `aria-hidden`, and a visually hidden `, arrives at 5:22 PM. For the
-5:30 PM ferry …` follows the row words in the same cell. The row reads
-    `5:15 past leave time, arrives at 5:22 PM. For the 5:30 PM ferry to San
-Francisco and the 5:40 PM to South San Francisco`.
+arrives at 5:22 PM. Show this ferry`.
+  - **A row with no button** (departed, cancelled, suspended or out of
+    reach) is heard cell by cell: `5:15 PM`, `arrives at 5:22 PM`,
+    `departed`, then the connection from a visually hidden span, its shown
+    line `aria-hidden`: `For the 5:30 PM ferry to San Francisco and the
+5:40 PM to South San Francisco`.
   - The note is a paragraph, read before the first day's heading. A
     connection is never a focus stop of its own.
   - Real screen readers (VoiceOver, NVDA, TalkBack on Chrome) aren't checked.
@@ -1398,8 +1397,8 @@ answers change before that build ships; see
 work by 5:00 PM for the 5:20 PM ferry. …`); the engine computes the same
   sentence here (`answer.spoken`), and the live region doesn't use it.
   Everything else is heard as the apps say it: a row's button
-  is `5:20 PM ferry, leave by 5:00 PM, arrives at 5:45 PM. Remind me to
-leave` (the engine's row `spoken` and `arrivalSpoken`, with day periods); the footnote's `#foot-heard` and the
+  is `5:20 PM ferry, leave by 5:00 PM, arrives at 5:45 PM. Show this
+ferry` (the engine's row `spoken` and `arrivalSpoken`, with day periods); the footnote's `#foot-heard` and the
   reminder sheet's caption read the engine's spoken segments (`12 to 30
 minutes' walk from here, plus 5 minutes' margin. San Francisco Bay Ferry
 timetable`), with the shown words aria-hidden and the
@@ -1731,7 +1730,8 @@ here`; no table asks nothing and isn't reloaded by renders; bike and
   in both clocks; the departed row until 17:44:59.999 and the timer at
   17:45; none on rows the rider can't take), which rows are tap targets, leave-bys
   and the footnote's shown and spoken parts against every scenario, the
-  `here-*` ones included.
+  `here-*` ones included. `test/rows.test.ts` runs `rows/cases.json`: which
+  rows are listed, highlighted and tap targets, and the timetable's dates.
 - Driver defaults: `test/driver-defaults.test.ts` (`parkingDefault` is
   5 everywhere, Seaplane's 3 never lowering it; `lineFor` with and without
   the table's windows; `planFor` builds the fixtures' own plans for
@@ -1806,7 +1806,7 @@ where you were at 4:48` and the hold released 15 min on; the reminder
   - the note, once, between the subtitle and the first day;
   - each button's heard label, unarmed and armed;
   - the shown line `aria-hidden`, and the hidden span in rows with no
-    button (past leave time, departed);
+    button (departed);
   - the line showing the sailing in the panel (the rows' click handler
     passes the tap to the button);
   - nothing on the main rows, the answer or the reminder sheet;
@@ -2011,9 +2011,11 @@ follow `docs/design/components.md`; screenshots: `docs/screenshots/web/`.
   these taps in mobile WebKit; departed rows have no button and don't
   react. A boat that departs on another day
   than today carries the engine's `rowDay` under its time (`tomorrow`,
-  `Mon`, `Mon Dec 14`); a timetable row shows it only when the boat departs
-  after its section's date. A sailing whose leave time just passed
-  stays on top as `past leave time` while it's still in port.
+  `Mon`, `Mon Dec 14`); a timetable row shows it, `today` too, only when the
+  boat departs after its section's date. The main screen lists the first
+  three sailings still in port, whatever their status (`upcoming` in
+  `model.ts`): one that is cancelled, suspended or `past leave time` keeps
+  its place. A tap on a boat never changes the list.
 - **Footnote.** One line, as in the design and on Android: `10 min to the
 terminal + 5 min early · San Francisco Bay Ferry timetable` (the operator's words
   are the engine's `operatorLine` for the pair; demo data reads `Demo
@@ -2038,8 +2040,10 @@ Bay Ferry` linked to the operator, its license when the service names
   one, then `Always check the operator for service notices.` The static
   HTML says exactly the same before any manifest is known, so it's worded
   once. `/licenses` carries it too.
-- **Timetable.** One section per service date for today and the next week
-  (`TODAY · MON DEC 7`). A date with nothing to list carries the engine's
+- **Timetable.** One section per service date for today and the next 7 days
+  (`TODAY · MON DEC 7`), and yesterday first while one of its boats is still
+  in port or is the boat you're on (`YESTERDAY · SUN DEC 6`, with only those
+  boats; `dateOptions` and `rowsOn` in `model.ts`). A date with nothing to list carries the engine's
   `dateLine`, with its day: `No boats tomorrow` (`mobile-timetable.png`
   shows it), `No boats on Sat`, `No verified timetable for Thu yet` (no
   screenshot; `e2e/data.spec.ts` and `e2e/board.spec.ts` check the lines).

@@ -18,7 +18,7 @@ import {
 } from "../engine/labels";
 import { absoluteDate, addDays, clockTime, dayLabel, fullTime, localDate, zonedInstant } from "../engine/time";
 import { gateLabel, type Lang, tr } from "../engine/i18n";
-import { uiIn } from "./i18n";
+import { uiIn, type UiKey } from "./i18n";
 import type { Here } from "../engine/travel";
 import type { Answer, Clock, DateStatus, DepartureBoard, FootnoteSegment, Plan, Sailing } from "../engine/types";
 import type { Boat } from "./boats";
@@ -187,19 +187,13 @@ export function rowsFor(
 }
 
 /**
- * Up to three rows starting at the answer's sailing (or the next sailing). A
- * sailing whose leave time just passed stays on top, as "past leave time",
- * only while it is still in port.
+ * The first three sailings still in port, whatever their status: a cancelled
+ * or suspended boat, or one past its leave time, keeps its place.
+ *
+ * Flow: docs/flows/answer.md#list-the-rows
  */
-export function upcoming(rows: ReturnType<typeof rowsFor>, answer: Answer, now: number, count = 3) {
-  const live = rows.filter((r) => r.kind !== "departed");
-  const id = answer.primary?.sailingId;
-  const from = answer.state === "suspended" ? "suspended" : "catchable";
-  let start = live.findIndex((r) => (id ? r.sailingId === id : r.kind === from && r.leaveBy >= now));
-  if (start < 0) return [];
-  while (start > 0 && live[start - 1]?.kind === "missed") start--;
-  return live.slice(start, start + count);
-}
+export const upcoming = (rows: ReturnType<typeof rowsFor>, count = 3) =>
+  rows.filter((r) => r.kind !== "departed").slice(0, count);
 
 /**
  * The rows with a time set (docs/design/arrive-by.md): the answer's boat
@@ -291,21 +285,40 @@ export function timetableConnections(
   return out;
 }
 
-export function dateOptions(board: DepartureBoard, now: number, lang: Lang = "en"): DateOption[] {
+/**
+ * The full timetable's rows under one service date: all of them from today on,
+ * and of yesterday's only the boats still in port and the one you're on (the
+ * one departed row with an arrival).
+ */
+export const rowsOn = <R extends Pick<RowVM, "serviceDate" | "kind" | "arrival">>(
+  rows: readonly R[],
+  date: string,
+  today: string,
+): R[] => rows.filter((r) => r.serviceDate === date && (date >= today || r.kind !== "departed" || r.arrival !== null));
+
+/**
+ * The full timetable's dates: today and the next 7 days, and yesterday first
+ * while one of its `rows` is still listed. Without `rows`, never yesterday.
+ */
+export function dateOptions(
+  board: DepartureBoard,
+  now: number,
+  lang: Lang = "en",
+  rows: readonly RowVM[] = [],
+): DateOption[] {
   const today = localDate(now, board.timeZone);
-  return board.dates
-    .filter((d) => d.date >= today)
-    .slice(0, 8)
-    .map((d, i) => ({
-      date: d.date,
-      status: d.status,
-      label:
-        i === 0
-          ? uiIn(lang, "tt.today", { date: absoluteDate(d.date, lang) })
-          : i === 1
-            ? uiIn(lang, "tt.tomorrow", { date: absoluteDate(d.date, lang) })
-            : absoluteDate(d.date, lang),
-    }));
+  const yesterday = addDays(today, -1);
+  const last = rowsOn(rows, yesterday, today).length > 0 ? board.dates.filter((d) => d.date === yesterday) : [];
+  const words = new Map<string, UiKey>([
+    [yesterday, "tt.yesterday"],
+    [today, "tt.today"],
+    [addDays(today, 1), "tt.tomorrow"],
+  ]);
+  return [...last, ...board.dates.filter((d) => d.date >= today).slice(0, 8)].map((d) => {
+    const date = absoluteDate(d.date, lang);
+    const key = words.get(d.date);
+    return { date: d.date, status: d.status, label: key ? uiIn(lang, key, { date }) : date };
+  });
 }
 
 /**

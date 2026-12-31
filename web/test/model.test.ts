@@ -18,10 +18,12 @@ import type { Band, Here } from "../src/lib/engine/travel";
 import {
   assumptions,
   canShow,
+  dateOptions,
   departedRow,
   footnoteParts,
   nextChange,
   rowsFor,
+  rowsOn,
   upcoming,
 } from "../src/lib/client/model";
 import type { Mode } from "../src/lib/client/prefs";
@@ -89,7 +91,7 @@ describe("the board's rows say the engine's words", () => {
         // The hand-written one, where the scenario pins its rows.
         if (sc.expect.rows) expect(shown).toEqual(sc.expect.departed[clock]);
         if (d) expect([d.kind, canShow(d), d.isAnswer]).toEqual(["departed", false, false]);
-        // A tap shows the boats that can be caught or might be, the answer's own too, and none when it's too far.
+        // A tap shows the boats that can be caught or might be, the answer's own and a too-far answer's too.
         for (const r of inPort) {
           const cannot = a.rows.find((x) => x.sailingId === r.sailingId)?.reach === "cannot";
           expect(canShow(r), r.sailingId).toBe(r.kind === "catchable" || (r.kind === "missed" && !cannot));
@@ -140,6 +142,45 @@ describe("the board's rows say the engine's words", () => {
   });
 });
 
+describe("the timetable's days", () => {
+  const doc = loadJSON<Json>("rows/cases.json").timetableDates.cases;
+  const at = (id: string) => {
+    const c = doc.find((x: Json) => x.id === id);
+    const now = parseInstant(c.now);
+    const plan = { accessMinutes: 15, marginMinutes: 5, placeLabel: null };
+    const a = computeAnswer({ board: c.board, now, plan, deviceTimeZone: c.board.timeZone, clock: "h12" });
+    return { now, board: c.board, rows: rowsFor(c.board, now, plan, "h12", a) };
+  };
+  it("are headed by their date, last night's as Yesterday", () => {
+    const { board, now, rows } = at("last-nights-boat-in-port");
+    const labels = dateOptions(board, now, "en", rows).map((d) => d.label);
+    expect(labels.slice(0, 4)).toEqual([
+      "Yesterday · Sun Dec 13",
+      "Today · Mon Dec 14",
+      "Tomorrow · Tue Dec 15",
+      "Wed Dec 16",
+    ]);
+    // Asked for the days alone, as the CLI and the MCP server do, today is first.
+    expect(dateOptions(board, now)[0]?.label).toBe("Today · Mon Dec 14");
+  });
+  it("list only last night's boats that are still in port, or the one you're on", () => {
+    for (const id of ["last-nights-boat-in-port", "on-last-nights-boat"]) {
+      const { rows } = at(id);
+      expect(
+        rowsOn(rows, "2026-12-13", "2026-12-14").map((r) => r.dep),
+        id,
+      ).toEqual(["12:15"]);
+    }
+    // Today keeps its departed boats.
+    const { rows } = at("a-week-ahead");
+    expect(rowsOn(rows, "2026-12-07", "2026-12-07").map((r) => [r.dep, r.kind])).toEqual([
+      ["7:10", "departed"],
+      ["8:10", "catchable"],
+      ["12:15", "catchable"],
+    ]);
+  });
+});
+
 describe("arrivals on the board (commute-model.md section 4)", () => {
   const evening = all.find((x) => x.id === "evening-12-min")!;
 
@@ -167,7 +208,7 @@ describe("arrivals on the board (commute-model.md section 4)", () => {
     ] as const) {
       const a = answerFor(evening, clock, now);
       const rows = rowsFor(evening.board, now, evening.plan, clock, a);
-      const shown = [departedRow(rows, a), ...upcoming(rows, a, now)].flatMap((r) => (r ? [r] : []));
+      const shown = [departedRow(rows, a), ...upcoming(rows)].flatMap((r) => (r ? [r] : []));
       expect(shown.map((r) => [r.dep, r.label, r.arrival, r.spoken.arrival])).toEqual(want);
     }
   });

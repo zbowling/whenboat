@@ -93,7 +93,7 @@ describe("suspended boats", () => {
     const plan = scenarioPlan(sc);
     const a = computeAnswer({ board, now, plan, deviceTimeZone: sc.deviceTimeZone, clock: "h12" });
     const rows = rowsFor(board, now, plan, "h12", a);
-    const shown = upcoming(rows, a, now);
+    const shown = upcoming(rows);
     expect(shown.map((r) => [r.dep, r.label, r.arrival, canShow(r)])).toEqual([
       ["5:20", "suspended", "arrives 5:45", false],
       ["6:05", "suspended", "arrives 6:30", false],

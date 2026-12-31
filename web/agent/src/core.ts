@@ -397,11 +397,11 @@ export function isCalendarDate(date: string): boolean {
 
 /**
  * The board's upcoming rows, kept so the headline's boat is always in
- * them: a long trip to the terminal can leave more missed boats before it
- * than there are rows.
+ * them: a long trip to the terminal, or boats that don't run, can leave more
+ * before it than there are rows.
  */
-function answerRows(rows: ReturnType<typeof rowsFor>, answer: Answer, now: number, count: number) {
-  const list = upcoming(rows, answer, now, rows.length);
+function answerRows(rows: ReturnType<typeof rowsFor>, answer: Answer, count: number) {
+  const list = upcoming(rows, rows.length);
   const id = answer.primary?.sailingId;
   const at = id ? list.findIndex((r) => r.sailingId === id) : -1;
   const start = at < count - 1 ? 0 : at - 1;
@@ -470,7 +470,7 @@ export async function whenToLeave(o: AskOptions & { by?: ThereBy }, count = 4): 
   const there = new Map(arrive?.rows.map((r) => [r.sailingId, r]));
   const shown = arrive?.listed.length
     ? arrivingRows(rows, arrive, answer.primary?.sailingId ?? null, count)
-    : answerRows(rows, answer, o.now, count);
+    : answerRows(rows, answer, count);
   return {
     kind: "leave",
     ...base(board, o.source, o.now, plan, answer, alerts, clock, lang),
