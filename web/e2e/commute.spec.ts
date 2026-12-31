@@ -17,6 +17,7 @@ import {
   serveNearSlice,
   serveNearTable,
   serveTravelTable,
+  setVisible,
   stubGeolocation,
   tripStorage,
 } from "./support/geo";
@@ -371,6 +372,91 @@ test("Trips WhenBoat remembers: every field in words, and Forget my trips", asyn
   await expect(settings.locator("#s-trips-empty")).toHaveText("No trips remembered.");
   expect(await stored(page, "wb:trips")).toBeNull();
   expect(await stored(page, "wb:pick")).toBeNull();
+});
+
+test("Forget my trips forgets the last trip picked too: the board is back on the region's default pair", async ({
+  page,
+}) => {
+  await seedStorage(page, tripStorage({ on: false }));
+  await openBoard(page);
+  await page.locator("#to").selectOption("oakland");
+  expect(await stored(page, "wb:route")).toEqual({ from: "sf-ferry-building", to: "oakland" });
+  await page.getByRole("button", { name: "Settings" }).click();
+  const settings = page.locator("#settings");
+  await settings.getByText("Trips WhenBoat remembers", { exact: true }).click();
+  await settings.getByRole("button", { name: "Forget my trips" }).click();
+  await settings.getByRole("button", { name: "Forget", exact: true }).click();
+  await expect(settings.locator("#s-trips-empty")).toHaveText("No trips remembered.");
+  expect(await stored(page, "wb:route")).toBeNull();
+  await settings.getByRole("button", { name: "Done" }).click();
+  await expectDefaultPair(page);
+  await page.reload();
+  await expectDefaultPair(page);
+});
+
+test("a new Leaving from with no boat to the old Going to: the destination with the most boats", async ({ page }) => {
+  await seedStorage(page, tripStorage({ on: false }));
+  await openBoard(page);
+  await expect(page.locator("#to")).toHaveValue("alameda-seaplane");
+  // Oakland's boats that day: one to Main Street Alameda (the catalog's first), one to San Francisco, two to South San Francisco.
+  await page.locator("#from").selectOption("oakland");
+  await expect(page.locator("#from")).toHaveValue("oakland");
+  await expect(page.locator("#to")).toHaveValue("south-san-francisco");
+});
+
+test("a setting changed during a visit never turns the trip round; the next show does", async ({ page }) => {
+  await seedStorage(
+    page,
+    tripStorage({
+      on: false,
+      trips: [
+        {
+          date: "2026-12-07",
+          near: null,
+          from: "alameda-seaplane",
+          to: "sf-ferry-building",
+          firstAt: 405,
+          lastAt: 420,
+          boatAt: 435,
+          picked: true,
+          guessed: false,
+          est: null,
+          seeded: false,
+        },
+      ],
+    }),
+  );
+  await openBoard(page, { at: "2026-12-07T08:50:00-08:00" });
+  await expect(page.locator("#from")).toHaveValue("alameda-seaplane");
+  // Two hours after the last look at the way out, the next show is the way back.
+  await page.clock.fastForward(125 * 60_000);
+  await page.getByRole("button", { name: "Settings" }).click();
+  const settings = page.locator("#settings");
+  await settings.getByRole("radio", { name: "24-hour" }).check();
+  await settings.getByRole("button", { name: "Done" }).click();
+  await expect(page.locator("#from")).toHaveValue("alameda-seaplane");
+  await expect(page.locator("#to")).toHaveValue("sf-ferry-building");
+  await setVisible(page, false);
+  await setVisible(page, true);
+  await expect(page.locator("#from")).toHaveValue("sf-ferry-building");
+  await expect(caption(page)).toHaveText("YOUR WAY BACK");
+});
+
+test("a pick on a later visit keeps the trip an earlier visit remembered", async ({ page }) => {
+  await seedStorage(page, tripStorage({ on: false, route: { from: "sf-ferry-building", to: "alameda-seaplane" } }));
+  await openBoard(page);
+  // Ten seconds on screen: remembered, as a trip the board chose.
+  await page.clock.runFor(11_000);
+  expect(await stored(page, "wb:trips")).toMatchObject([{ to: "alameda-seaplane", picked: false }]);
+  await setVisible(page, false);
+  await page.clock.runFor(30 * 60_000);
+  await setVisible(page, true);
+  await expect(page.locator("#to")).toHaveValue("alameda-seaplane");
+  await page.locator("#flip").click();
+  expect(await stored(page, "wb:trips")).toMatchObject([
+    { to: "alameda-seaplane", picked: false },
+    { to: "sf-ferry-building", picked: true },
+  ]);
 });
 
 test("a saved commute from the build before: the same answer, the ask once, and a note of what moved", async ({

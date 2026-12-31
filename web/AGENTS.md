@@ -82,15 +82,16 @@ and run `make assets` at the root. The docks, headings and boat models in
   `../docs/platforms/web.md` "Preferences and URLs"; not checked on real
   devices): no saved commutes. The trip on screen is the
   engine's `chooseTrip` (run on a show, a tap, a new located terminal or
-  new data, never on a tick), its caption and `tripAnnouncement` are the
+  new data, never on a tick or a setting), its caption and `tripAnnouncement` are the
   engine's, and a flip, a picker, a share link or a notification click is
   a pick that always wins (`wb:pick`). Every plan is the engine's
   `commutePlan` (usual time, pace, `Arrive early`, the line, location);
   never add minutes in UI code, and never show a later leave-by than the
   usual time gives. Settings acts and saves at once (no Save or Cancel).
-  Device data is `wb:trips`, `wb:pick`, `wb:asked`, `wb:hint` (`client/trips.ts`):
-  tolerant reads, never in a URL or request, all of it shown in words in
-  `Trips WhenBoat remembers` and erased by `Forget my trips`. Old
+  Device data is `wb:trips`, `wb:pick`, `wb:asked`, `wb:hint` (`client/trips.ts`)
+  and `wb:route`, the last trip picked (`client/route.ts`): tolerant reads,
+  never in a URL or request. `Trips WhenBoat remembers` shows the trips and
+  the pick in words, and `Forget my trips` erases them and the last trip. Old
   preferences migrate once through `tripFromCommutes`
   (`loadMigrated`/`applyMigration`); the old `commutes` stay in `wb:prefs`
   untouched for one release. Nothing is written at load (`prefsFirst`).

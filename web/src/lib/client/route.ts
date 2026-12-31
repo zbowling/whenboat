@@ -35,7 +35,7 @@ export function shareUrl(origin: string, r: Route): string {
   return `${origin}/?${q.toString()}`;
 }
 
-// Last viewed pair and manual direction flip: device-only conveniences.
+// The last trip picked and the manual direction flip: device-only conveniences.
 const LAST_KEY = "wb:route";
 const OVERRIDE_KEY = "wb:override";
 
@@ -45,6 +45,9 @@ export const loadLastRoute = (kv: KV): Route | null => {
   return SLUG.test(r.from) && SLUG.test(r.to) && r.from !== r.to ? { from: r.from, to: r.to } : null;
 };
 export const saveLastRoute = (kv: KV, r: Route) => writeJSON(kv, LAST_KEY, r);
+export const forgetLastRoute = (kv: KV): void => {
+  kv.removeItem(LAST_KEY);
+};
 
 /** The region's default pair, as on the apps: San Francisco Ferry Building to Alameda Seaplane Lagoon. */
 export const DEFAULT_PAIR: Route = { from: "sf-ferry-building", to: "alameda-seaplane" };

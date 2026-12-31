@@ -44,6 +44,7 @@ import {
 import {
   chooseTrip,
   type ChooseTripInput,
+  defaultDestination,
   type Entry,
   forgetTrips,
   type Look,
@@ -820,6 +821,7 @@ export function boot() {
    */
   function showAgain() {
     showSeq++;
+    visitAuto = null;
     announced = false;
     if (look) look = { ...look, since: Date.now(), recorded: false };
     here.shown(); // a show: the hold's 15-minute rule, then a fix if one is due
@@ -3140,12 +3142,10 @@ export function boot() {
     ]);
   }
 
-  /** Saved at once, as every control in Settings is; the board follows. */
+  /** Saved at once, as every control in Settings is; the board follows. The trip on screen stays (`current`). */
   function setPrefs(patch: Partial<Prefs>) {
     prefs = { ...prefs, ...patch };
     savePrefs(kv, prefs);
-    // A new way of getting there, pace or time is the rider's own change: the trip is read again.
-    tapSeq++;
     foot.refresh();
     render();
     selectTab.redraw();
@@ -3315,8 +3315,9 @@ export function boot() {
     if (which === "from" && fromT && to && !destinationsOf(fromT).includes(to)) to = "";
     if (from && to && from !== to) pickRoute({ from, to });
     else if (which === "from" && fromT) {
-      const first = destinationsOf(fromT)[0];
-      if (first) pickRoute({ from, to: first });
+      const now = Date.now();
+      const likely = defaultDestination(catalog(), tripBoards(now), from, now, tz());
+      if (likely) pickRoute({ from, to: likely });
     }
     render();
   }
@@ -3571,6 +3572,7 @@ export function boot() {
   addEventListener("pageshow", (e) => {
     if (!e.persisted) return;
     showSeq++;
+    visitAuto = null;
     announced = false;
     here.shown();
     startFirstFrame();

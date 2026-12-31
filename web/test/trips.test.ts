@@ -6,6 +6,7 @@
 import { describe, expect, it } from "vitest";
 import { type Entry, forgetTrips, recordLook, TRIP, type TripPick } from "../src/lib/engine/trip";
 import { defaultPrefs, PREFS_KEY, resetPrefs, savePrefs } from "../src/lib/client/prefs";
+import { loadLastRoute, saveLastRoute } from "../src/lib/client/route";
 import { MemoryKV } from "../src/lib/client/storage";
 import {
   ASKED_KEY,
@@ -209,12 +210,14 @@ describe("forgetting", () => {
     saveAsked(kv, 5);
     return kv;
   };
-  it("`Forget my trips` erases the memory and the pick, and nothing else", () => {
+  it("`Forget my trips` erases the memory, the pick and the last trip picked, and nothing else", () => {
     const kv = filled();
+    saveLastRoute(kv, { from: F, to: S });
     expect(forgetTrips()).toEqual([]);
     forgetDevice(kv);
     expect(kv.getItem(TRIPS_KEY)).toBeNull();
     expect(kv.getItem(PICK_KEY)).toBeNull();
+    expect(loadLastRoute(kv)).toBeNull();
     // The settings and the record of the ask stay: forgetting trips isn't a reset.
     expect(loadAsked(kv)).toBe(5);
     expect(JSON.parse(kv.getItem(PREFS_KEY)!)).toMatchObject({ useLocation: true, pace: "quick" });
