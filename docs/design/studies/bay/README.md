@@ -253,11 +253,13 @@ the copy they came with. `make assets` writes Quest's copy in floats
 because the host sends `.glb` files uncompressed.
 
 The apps draw the models with [Filament](https://github.com/google/filament):
-Metal on iPhone, iPad and Mac, OpenGL ES 3 on Android. It brings shadows, contact
-shading, the glow of the lamps, smooth edges, and skipping what is off screen.
-Four materials in `web/brand/bay/materials/` (land, water, lamps and what is
-behind) repeat the web view's look and are compiled for both apps
-(`make materials`). The land is cut into 10 × 16 tiles when it loads, so only the
+Metal on iPhone, iPad and Mac, OpenGL ES 3 on Android. It brings shadows, the
+glow of the lamps, smooth edges, and skipping what is off screen. Four materials
+in `web/brand/bay/materials/` (land, water, lamps and what is behind) repeat the
+web view's look and are compiled for both apps (`make materials`). The land is
+matte as on the web: no sky mirrored in it and no contact shading. What changes
+in `bay-look.ts` changes in its material too: `web/test/bay-materials.test.ts`
+compares the windows. The land is cut into 10 × 16 tiles when it loads, so only the
 ones in view are drawn. `BayCamera` has the web camera's perspective: a pinch
 goes toward the ground under the fingers, a twist turns around it, and the camera
 stays 25 m over the ground, whose height `BayGround` reads from the land. The view draws when something changes and rests

@@ -68,8 +68,6 @@ constexpr uint8_t GROUND = 2, RING = 3, BOATS = 4;
 constexpr int WATER = 6;
 /// The sky that surfaces mirror: a cube's side in texels, and its levels, each blurred more.
 constexpr int SKY = 32, SKY_LEVELS = 6;
-/// How far contact shading reaches, as a share of how far away the camera looks.
-constexpr float CONTACT = 0.04f;
 constexpr float PI = float(M_PI);
 
 float3 f3(simd_float3 v) { return { v.x, v.y, v.z }; }
@@ -290,7 +288,7 @@ struct Copy {
     _water->setParameter("waves", tile, repeat);
 }
 
-/// Soft shadows, contact shading, the lamps' glow and smooth edges.
+/// Soft shadows, the lamps' glow and smooth edges.
 - (void)options {
 #if TARGET_OS_SIMULATOR
     // It can't compare depths in a shadow map, so it takes the other kind.
@@ -300,11 +298,6 @@ struct Copy {
 #endif
     _view->setMultiSampleAntiAliasingOptions({ .enabled = true, .sampleCount = 4 });
     _view->setAntiAliasing(View::AntiAliasing::NONE);
-    View::AmbientOcclusionOptions contact;
-    contact.enabled = true;
-    contact.radius = 1.2f;
-    contact.intensity = 1.2f;
-    _view->setAmbientOcclusionOptions(contact);
     _view->setBloomOptions({ .strength = 0.12f, .enabled = true });
     LinearToneMapper plain;
     _view->setColorGrading(ColorGrading::Builder().toneMapper(&plain).build(*_engine));
@@ -540,11 +533,6 @@ struct Copy {
     // The map's shadows keep their texels in place on the ground as the camera moves.
     shadow.stable = !f.still;
     lights.setShadowOptions(sun, shadow);
-    // Contact shading reaches less far close in, where it would stripe the walls. A still boat has none.
-    View::AmbientOcclusionOptions contact = _view->getAmbientOcclusionOptions();
-    contact.enabled = !f.still;
-    contact.radius = std::min(1.2f, f.away * SCALE * CONTACT);
-    _view->setAmbientOcclusionOptions(contact);
     const float power = std::max({ f.key.x, f.key.y, f.key.z, 1e-4f });
     lights.setDirection(sun, -f3(f.toward));
     lights.setColor(sun, LinearColor(f3(f.key) / power));

@@ -98,11 +98,32 @@ highp vec3 crown(highp vec3 at) {
     if (own > 1.5) { material.baseColor.rgb = vec3(0); material.postLightingColor = vec4(paint.rgb, 1); return; }
     if (own > 0.5) material.emissive.rgb = paint.rgb * lamps * vec3(1.0, 0.9, 0.74) * (0.9 + 0.5 * n.y) / 3.14159;
     else {
+      // The city is matte: a mirrored sky would wash out its colors.
+      material.reflectance = 0.0;
       highp float3 s = getSunDirection();
       material.baseColor.rgb *= 1.0 - 0.3 * cloud(at.xz + s.xz * (CLOUD_HEIGHT - at.y) / s.y);
     }
     // Roofs are dark and a little blue after dark, against the orange streets.
     if (own < 0.5 && kind == 0 && n.y > 0.995 && at.y > 0.0005) material.baseColor.rgb *= mix(vec3(1), vec3(0.42, 0.42, 0.5), lamps);
+    // Windows by day, too small to model: wide bands on glass towers and single ones on other walls. From afar they
+    // blend into an even tone. The foot of a wall is a little darker.
+    if (own < 0.5 && kind == 2 && abs(n.y) < 0.3 && lamps < 1.0) {
+      highp vec2 out_ = normalize(n.xz), p = vec2(dot(at.xz, vec2(-out_.y, out_.x)), at.y);
+      highp float glass = step(paint.r * 1.12, paint.b);
+      highp vec2 size = mix(vec2(0.000088, 0.000118), vec2(0.00005, 0.000135), glass);
+      highp vec2 pixel = fwidth(p) / size, f = abs(fract(p / size) - 0.5);
+      highp vec2 pane = mix(vec2(0.24, 0.27), vec2(0.43, 0.36), glass), soft = clamp(pixel, 0.02, 0.5) * 0.6;
+      highp vec2 edge = 1.0 - smoothstep(pane - soft, pane + soft, f);
+      highp float near = 1.0 - smoothstep(0.45, 1.1, max(pixel.x, pixel.y));
+      highp float nv = clamp(abs(dot(n, v)), 0.0, 1.0);
+      highp vec3 mirror = mix(vec3(0.07, 0.1, 0.13), mix(materialParams.mistThin, materialParams.high, 0.5) * 0.75, 0.22 + 0.5 * pow(1.0 - nv, 3.0));
+      // A wall that faces away from the sun mirrors a darker street.
+      mirror *= (0.8 + 0.4 * hash(floor(p / size)) * near) * (0.67 + 0.33 * step(0.0, dot(n, getSunDirection())));
+      highp float share = mix(4.0 * pane.x * pane.y, edge.x * edge.y, near) * 0.8 * (1.0 - lamps);
+      highp float foot = 1.0 - 0.28 * exp(-max(at.y - 0.00036, 0.0) / 0.00016);
+      material.baseColor.rgb *= 1.04 * (1.0 - share) * foot;
+      material.emissive.rgb += mirror * share * foot;
+    }
     if (lamps > 0.0 && kind > 0 && kind != 6) {
       highp vec3 lit = vec3(0);
       highp float busy = smoothstep(0.25, 0.75, noise(at.xz * 34.0));

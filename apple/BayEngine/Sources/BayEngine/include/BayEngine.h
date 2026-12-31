@@ -10,8 +10,8 @@ typedef struct {
     simd_float3 right, up, back, eye;
     /// The view's left, right, bottom and top, in metres for each metre away.
     simd_float4 edges;
-    /// How far away what it looks at is, the nearest and the farthest it draws, and how far shadows reach.
-    float away, near, far, shade;
+    /// The nearest and the farthest it draws, and how far shadows reach.
+    float near, far, shade;
     /// One picture of a boat, not the map.
     bool still;
     /// Toward the sun or the moon, and what it, the sky and the ground give.
