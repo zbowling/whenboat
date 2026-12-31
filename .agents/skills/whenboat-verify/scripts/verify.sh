@@ -32,13 +32,16 @@ step() { # product, label, command…
 # .github/workflows/web.yml does. The service unit tests also read a few files
 # that belong to other products (hosts, notices, fonts, the bundled snapshot);
 # that second list matches the `paths` filter in .github/workflows/service.yml,
-# and service/test/unit/ci.test.ts checks that both cover every such file.
+# and service/test/unit/ci.test.ts checks that both cover every such file. The
+# third list does the same for the other products' files that web reads and its
+# workflow lists; web/site/test/ci.test.ts checks it. A `case` stops at its
+# first match, so a file that two products read needs a list of its own.
 products_for() {
   case "$1" in
     service/fixtures/*|service/contracts/*) echo fixtures; echo web; echo service; echo apple; echo android ;;
     service/*) echo service ;;
     web/*|docs/privacy/inventory.md|.github/workflows/web.yml) echo web ;;
-    # whenboat.com's home page imports these app screenshots (site/pages/index.astro,
+    # whenboat.com's home page imports these app screenshots (site/views/Home.astro,
     # site/scripts/crops.mjs); site/e2e/screens.spec.ts pins them by hash.
     docs/screenshots/ios/widget-small-render.png|docs/screenshots/ios/widget-small-dark-render.png|\
     docs/screenshots/ios/live-activity-lock-screen.png|docs/screenshots/ios/reminder-3-armed.png|\
@@ -61,6 +64,14 @@ products_for() {
     web/brand/bay/*|apple/WhenBoat/Resources/Bay/*|android/app/src/phone/assets/bay/*|\
     apple/WhenBoat/Resources/Content/*|android/app/src/main/assets/content/*|\
     *.ttf|*.otf|*.woff|*.woff2) echo service ;;
+  esac
+  case "$1" in
+    # The answer cards are pictures on whenboat.com (site/pages/assistants.astro).
+    service/content/rules.js|docs/localization.md|docs/design/studies/bay/land.json.gz|\
+    docs/design/studies/bay/tiles/*|docs/screenshots/agents/answer-card-light.png|\
+    docs/screenshots/agents/answer-card-dark.png|apple/Config/Base.xcconfig|\
+    apple/WhenBoat/Resources/WhenBoat-iOS.entitlements|apple/WhenBoat/Resources/Bay/waves.bin|\
+    android/gradle.properties|android/app/src/phone/assets/bay/waves.bin) echo web ;;
   esac
   # The flow pages link to code, rules and fixtures (.github/workflows/flows.yml).
   case "$1" in

@@ -3,16 +3,25 @@ name: web
 on:
   push:
     branches: [main]
-    # test/bay-spots.test.ts reads the 3D Bay's tile code.
-    # e2e/privacy.spec.ts reads docs/privacy/inventory.md; whenboat.com's
-    # home page builds from the app screenshots it imports (site/pages/index.astro,
-    # site/scripts/crops.mjs).
+    # What web's tests and pages read outside web/. The screenshots are the ones
+    # whenboat.com's pages import (site/views/Home.astro, site/pages/assistants.astro,
+    # site/scripts/crops.mjs); the rest are read by unit and e2e tests.
+    # site/test/ci.test.ts checks both lists. web-deploy.yml reads the push list.
     paths:
       - "web/**"
       - "service/fixtures/**"
       - "service/content/rules.js"
+      - "docs/localization.md"
       - "docs/privacy/inventory.md"
+      - "docs/design/studies/bay/land.json.gz"
       - "docs/design/studies/bay/tiles/**"
+      - "apple/Config/Base.xcconfig"
+      - "apple/WhenBoat/Resources/WhenBoat-iOS.entitlements"
+      - "apple/WhenBoat/Resources/Bay/waves.bin"
+      - "android/gradle.properties"
+      - "android/app/src/phone/assets/bay/waves.bin"
+      - "docs/screenshots/agents/answer-card-light.png"
+      - "docs/screenshots/agents/answer-card-dark.png"
       - "docs/screenshots/ios/widget-small-render.png"
       - "docs/screenshots/ios/widget-small-dark-render.png"
       - "docs/screenshots/ios/live-activity-lock-screen.png"
@@ -28,16 +37,25 @@ on:
       - "docs/screenshots/web/desktop-dark.png"
       - ".github/workflows/web.yml"
   pull_request:
-    # test/bay-spots.test.ts reads the 3D Bay's tile code.
-    # e2e/privacy.spec.ts reads docs/privacy/inventory.md; whenboat.com's
-    # home page builds from the app screenshots it imports (site/pages/index.astro,
-    # site/scripts/crops.mjs).
+    # What web's tests and pages read outside web/. The screenshots are the ones
+    # whenboat.com's pages import (site/views/Home.astro, site/pages/assistants.astro,
+    # site/scripts/crops.mjs); the rest are read by unit and e2e tests.
+    # site/test/ci.test.ts checks both lists. web-deploy.yml reads the push list.
     paths:
       - "web/**"
       - "service/fixtures/**"
       - "service/content/rules.js"
+      - "docs/localization.md"
       - "docs/privacy/inventory.md"
+      - "docs/design/studies/bay/land.json.gz"
       - "docs/design/studies/bay/tiles/**"
+      - "apple/Config/Base.xcconfig"
+      - "apple/WhenBoat/Resources/WhenBoat-iOS.entitlements"
+      - "apple/WhenBoat/Resources/Bay/waves.bin"
+      - "android/gradle.properties"
+      - "android/app/src/phone/assets/bay/waves.bin"
+      - "docs/screenshots/agents/answer-card-light.png"
+      - "docs/screenshots/agents/answer-card-dark.png"
       - "docs/screenshots/ios/widget-small-render.png"
       - "docs/screenshots/ios/widget-small-dark-render.png"
       - "docs/screenshots/ios/live-activity-lock-screen.png"
