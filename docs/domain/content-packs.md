@@ -44,7 +44,7 @@ The models of the land, the docks and each boat, with the tables that place
 boats at docks and pick the model for a boat's name. Its index is `bay.json`
 ([fields](../api-downloads.md#bay-pack-index)).
 
-The pack also has the laser-scanned city, about 59 MB in 98 files. Each file is a
+The pack also has the laser-scanned city, about 60 MB in 98 files. Each file is a
 block of about nine tiles, 21 at most, with one model of the whole block, one of each tile
 and a finer one of the tiles within 500 m of a ferry dock. Every device holds
 all of them, and the app picks what to draw
@@ -77,6 +77,25 @@ whose index names it. A phone that can't draw it keeps the level before.
 - A device keeps up to 128 MB of them in the system's cache folder, and lets the
   longest unused go. A file it has is never asked for again.
 - None is downloaded in Low Data Mode, with Data Saver on, or in demo mode.
+
+### Building fronts
+
+A near model has plain walls, and beside it is a small part that says what each
+wall is: `fronts` in the tile, or in its entry of `more`. From that the shader
+draws windows with depth, doors, garages, shops, cornices and siding, with no more
+triangles ([`front.glsl`](../../web/brand/bay/materials/front.glsl), the same file
+on every platform). Each wall has the ground at its foot, its height, a style, a
+number of floors, whether it faces a street, a yard or a neighbor, and a seed that
+varies the paint and the layout. The part lists the wall of each triangle.
+`withWalls` in `bay-finer.ts` and `BayWalls` in both apps read it.
+
+- For downloaded tiles the parts of a block are one more file in `detail`, about
+  100 KB, asked for before the model. The models' own files stay as they are.
+- Until a part is here, or without it, the walls have plain windows.
+- From afar only the rows of windows are drawn, and then their average color.
+- [`facades.py`](../design/studies/bay/tiles/README.md#building-fronts) works out the
+  styles and writes `web/brand/bay/tiles/fronts/`. `city.mjs` leaves out a part made
+  for another version of its model, and names the tile.
 
 The web board reads the same files: the near tiles beside the docks from its
 copy of the pack's blocks, and the rest from the API, by the index it was built
@@ -200,11 +219,13 @@ Steps and code: [live-boats.md](../flows/live-boats.md#use-the-newest-3d-models)
 The Bay pack:
 
 1. Edit the models or `tables.json` in `web/brand/bay`, and raise `revision`.
-2. After a change to `bay.glb` or the [tiles](../design/studies/bay/tiles/README.md),
+2. After a change to a tile's near model, run `city.mjs`, then
+   [`facades.py`](../design/studies/bay/tiles/README.md#building-fronts) for that tile.
+3. After a change to `bay.glb` or the [tiles](../design/studies/bay/tiles/README.md),
    run `node web/brand/bay/city.mjs`, which packs the land and the city for the
    apps in a few minutes. The finer models go in `web/brand/bay/detail`, which isn't
    committed: the same Node packs the same files again.
-3. Run `make assets`. It writes `bay.json` and copies the pack into the apps,
+4. Run `make assets`. It writes `bay.json` and copies the pack into the apps,
    and fails when the contents changed under the same revision.
 
 The region pack:

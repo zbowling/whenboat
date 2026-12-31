@@ -254,9 +254,12 @@ because the host sends `.glb` files uncompressed.
 
 The apps draw the models with [Filament](https://github.com/google/filament):
 Metal on iPhone, iPad and Mac, OpenGL ES 3 on Android. It brings shadows, the
-glow of the lamps, smooth edges, and skipping what is off screen. Four materials
+glow of the lamps, smooth edges, and skipping what is off screen. The materials
 in `web/brand/bay/materials/` (land, water, lamps and what is behind) repeat the
 web view's look and are compiled for both apps (`make materials`). The land is
+compiled twice: `town` is the one that also draws
+[building fronts](../../../domain/content-packs.md#building-fronts), from the same
+`front.glsl` as the web. The land is
 matte as on the web: no sky mirrored in it and no contact shading. What changes
 in `bay-look.ts` changes in its material too: `web/test/bay-materials.test.ts`
 compares the windows. The land is cut into 10 × 16 tiles when it loads, so only the

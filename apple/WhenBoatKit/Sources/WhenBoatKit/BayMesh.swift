@@ -8,6 +8,8 @@ public struct BayMesh: Sendable, Equatable {
     public var name: String
     public var vertices: [Float]
     public var indices: [UInt32]
+    /// What each vertex's wall or roof is, where that is known.
+    public var walls: BayWalls?
 
     /// The meshes in a binary glTF file, or nil if it isn't one of ours: one
     /// buffer, one primitive a mesh and no transforms, which is what

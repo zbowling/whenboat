@@ -23,6 +23,8 @@ public struct BayCity: Sendable, Equatable, Decodable {
         var tall: Double
         /// How many each model has.
         var triangles: [Int]
+        /// The place in the block's file of what the walls of its `near` model are (`BayWalls`).
+        var fronts: Int?
         /// Finer models that the app doesn't come with, each finer than the one before.
         var more: [More]?
     }
@@ -34,6 +36,14 @@ public struct BayCity: Sendable, Equatable, Decodable {
         /// How far it is from the real thing, in real metres.
         var error: Double
         var triangles: Int
+        /// What its walls are, in a file of its own.
+        var fronts: Fronts?
+    }
+
+    struct Fronts: Sendable, Equatable, Decodable {
+        /// Which of the block's `detail` files it is in, and its place there.
+        var file: Int
+        var part: Int
     }
 
     /// Its own model is the first in its file. `detail` is the files of finer models that the app doesn't come with.
@@ -55,6 +65,8 @@ public struct BayCity: Sendable, Equatable, Decodable {
         public var part: Int
         /// Which of the block's `detail` files it is in; nil when it is in the block's own.
         public var detail: Int?
+        /// It has what its walls are, too.
+        public var walled = false
     }
 
     static let bridge = "bridge"
@@ -65,7 +77,7 @@ public struct BayCity: Sendable, Equatable, Decodable {
             && blocks.allSatisfy { b in
                 files[b.file] != nil && b.triangles >= 0 && !b.tiles.isEmpty && (b.detail ?? []).allSatisfy { PackFile.valid([b.file: $0]) }
                     && b.tiles.allSatisfy { t in
-                        t.at.count == 2 && t.far > 0 && t.near ?? 1 > 0 && t.triangles.count == (t.near == nil ? 1 : 2)
+                        t.at.count == 2 && t.far > 0 && t.near ?? 1 > 0 && t.fronts ?? 1 > 0 && t.triangles.count == (t.near == nil ? 1 : 2)
                             && t.triangles.allSatisfy { $0 >= 0 }
                             && t.finer(in: b.detail?.count ?? 0)
                     }
@@ -75,12 +87,27 @@ public struct BayCity: Sendable, Equatable, Decodable {
     /// Whether a file has all the models that are looked for in it.
     func fits(_ pieces: BayPieces, in file: String) -> Bool {
         if file == Self.bridge { return pieces.count == bridge.count }
-        return blocks.first { $0.file == file }?.tiles.allSatisfy { max($0.far, $0.near ?? 0) < pieces.count } == true
+        return blocks.first { $0.file == file }?.tiles.allSatisfy { max($0.far, $0.near ?? 0, $0.fronts ?? 0) < pieces.count } == true
     }
 
     /// The file that is downloaded for a model; nil when the app comes with it.
     public func detail(of piece: Piece) -> PackFile? {
         piece.detail.flatMap { n in blocks.first { $0.file == piece.file }?.detail?[n] }
+    }
+
+    /// Where what a model's walls are is: a place in a downloaded file, or without one in the block's own.
+    func fronts(of piece: Piece) -> (file: PackFile?, part: Int)? {
+        guard piece.walled, let block = blocks.first(where: { $0.file == piece.file }) else { return nil }
+        for tile in block.tiles {
+            guard let detail = piece.detail else {
+                if tile.near == piece.part { return tile.fronts.map { (nil, $0) } }
+                continue
+            }
+            if let level = tile.more?.first(where: { $0.file == detail && $0.part == piece.part }) {
+                return level.fronts.map { (block.detail?[$0.file], $0.part) }
+            }
+        }
+        return nil
     }
 }
 
@@ -241,10 +268,17 @@ extension BayCity {
             var (error, spent, wish, full) = (Self.error.far, 0, 0, false)
             for level in tile.levels(in: block) where !full && error * look.points > Self.seen * distance {
                 let more = level.triangles - tile.triangles[0]
+                // What the walls are is small, and comes first, so that a model is seldom read twice.
+                if let walls = level.walls, !has(walls), more <= wished, !plan.fetch.contains(walls) { plan.fetch.append(walls) }
                 if let file = level.file, !has(file) {
                     if more <= wished, !plan.fetch.contains(file) { plan.fetch.append(file) }
                 } else if more <= left {
                     chosen.insert(level.piece, at: 0)
+                    // The one with plain walls stays until the other is here.
+                    if level.walled, level.walls.map(has) ?? true {
+                        chosen.insert(
+                            BayCity.Piece(file: level.piece.file, part: level.piece.part, detail: level.piece.detail, walled: true), at: 0)
+                    }
                     spent = more
                 } else {
                     full = true
@@ -277,12 +311,29 @@ extension BayCity {
 }
 
 extension BayCity.Tile {
-    /// Its models finer than the far one, wherever they are, each finer than the one before. `error` in the table's metres.
-    fileprivate func levels(in block: BayCity.Block) -> [(piece: BayCity.Piece, file: PackFile?, triangles: Int, error: Double)] {
-        let own = near.map { (BayCity.Piece(file: block.file, part: $0), nil as PackFile?, triangles[1], BayCity.near) }
+    /// One of its models finer than the far one, and the files to download for it and for what its walls are. `error` in
+    /// the table's metres.
+    fileprivate struct Level {
+        var piece: BayCity.Piece
+        var file: PackFile?
+        var triangles: Int
+        var error: Double
+        var walled: Bool
+        var walls: PackFile?
+    }
+
+    /// Wherever they are, each finer than the one before.
+    fileprivate func levels(in block: BayCity.Block) -> [Level] {
+        let own = near.map {
+            Level(
+                piece: .init(file: block.file, part: $0), file: nil, triangles: triangles[1], error: BayCity.near, walled: fronts != nil,
+                walls: nil)
+        }
         return [own].compactMap { $0 }
-            + (more ?? []).map {
-                (.init(file: block.file, part: $0.part, detail: $0.file), block.detail?[$0.file], $0.triangles, $0.error * BayCity.metre)
+            + (more ?? []).map { m in
+                Level(
+                    piece: .init(file: block.file, part: m.part, detail: m.file), file: block.detail?[m.file], triangles: m.triangles,
+                    error: m.error * BayCity.metre, walled: m.fronts != nil, walls: m.fronts.flatMap { block.detail?[$0.file] })
             }
     }
 
@@ -291,7 +342,8 @@ extension BayCity.Tile {
         var last = near == nil ? .infinity : BayCity.near / BayCity.metre
         return (more ?? []).allSatisfy { m in
             defer { last = m.error }
-            return (0..<files).contains(m.file) && m.part >= 0 && m.triangles >= 0 && m.error >= 0 && m.error < last
+            return (0..<files).contains(m.file) && (0..<files).contains(m.fronts?.file ?? m.file) && m.fronts?.part ?? 0 >= 0 && m.part >= 0
+                && m.triangles >= 0 && m.error >= 0 && m.error < last
         }
     }
 }

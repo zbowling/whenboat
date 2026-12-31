@@ -10,8 +10,16 @@ root=../../../..
 apple=$root/apple/BayEngine/Sources/BayEngine/Materials
 android=$root/android/app/src/phone/assets/materials
 mkdir -p "$apple" "$android"
-for m in *.mat; do
+# The land twice: as it is, and as `town` for the models whose walls are known (front.glsl).
+build() {
+  name=$1 from=$2
+  shift 2
   # iPhones and iPads take the mobile shaders, Macs the desktop ones.
-  "$matc" -p all -a metal -Os -o "$apple/${m%.mat}.filamat" "$m"
-  "$matc" -p mobile -a opengl -Os -o "$android/${m%.mat}.filamat" "$m"
+  "$matc" "$@" -p all -a metal -Os -o "$apple/$name.filamat" "$from"
+  "$matc" "$@" -p mobile -a opengl -Os -o "$android/$name.filamat" "$from"
+}
+for m in *.mat; do
+  [ "$m" = land.mat ] || build "${m%.mat}" "$m"
 done
+build land land.mat -TNEEDS=color
+build town land.mat -DFRONTS "-TNEEDS=color, custom0, custom1 ], variables : [ onWall, ofWall"

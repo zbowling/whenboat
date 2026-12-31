@@ -39,22 +39,29 @@ internal data class BayCity(
         val tall: Double,
         /** How many each model has. */
         val triangles: List<Int>,
+        /** The place in the block's file of what the walls of its [near] model are ([BayWalls]). */
+        val fronts: Int? = null,
         /** Finer models that the app doesn't come with, each finer than the one before. */
         val more: List<More> = emptyList(),
     ) {
         val valid
             get() =
-                at.size == 2 && far > 0 && (near ?: 1) > 0 && triangles.size == (if (near == null) 1 else 2) && triangles.all { it >= 0 }
+                at.size == 2 && far > 0 && (near ?: 1) > 0 && (fronts ?: 1) > 0 &&
+                    triangles.size == (if (near == null) 1 else 2) && triangles.all { it >= 0 }
 
         /** Whether what it has [more] of is in one of [files], each finer than the one before. */
         internal fun finer(files: Int) =
-            more.all { it.file in 0 until files && it.part >= 0 && it.triangles >= 0 && it.error >= 0 } &&
+            more.all { it.fronts == null || (it.fronts.file in 0 until files && it.fronts.part >= 0) } &&
+                more.all { it.file in 0 until files && it.part >= 0 && it.triangles >= 0 && it.error >= 0 } &&
                 (listOf(if (near == null) Double.POSITIVE_INFINITY else NEAR) + more.map { it.error }).zipWithNext().all { (a, b) -> b < a }
 
         /** Its models finer than the far one, wherever they are, each finer than the one before. */
         internal fun levels(block: Block): List<Level> =
-            listOfNotNull(near?.let { Level(Piece(block.file, it), null, triangles[1], NEAR * METRE) }) +
-                more.map { Level(Piece(block.file, it.part, it.file), block.detail[it.file], it.triangles, it.error * METRE) }
+            listOfNotNull(near?.let { Level(Piece(block.file, it), null, triangles[1], NEAR * METRE, fronts != null) }) +
+                more.map {
+                    val walls = it.fronts?.let { own -> block.detail[own.file] }
+                    Level(Piece(block.file, it.part, it.file), block.detail[it.file], it.triangles, it.error * METRE, walls != null, walls)
+                }
     }
 
     @Serializable
@@ -65,14 +72,28 @@ internal data class BayCity(
         /** How far it is from the real thing, in real metres. */
         val error: Double,
         val triangles: Int,
+        /** What its walls are, in a file of its own. */
+        val fronts: Fronts? = null,
     )
 
-    /** One of a tile's finer models. [file] is what is downloaded for it, and [error] in the table's metres. */
+    @Serializable
+    data class Fronts(
+        /** Which of the block's `detail` files it is in, and its place there. */
+        val file: Int,
+        val part: Int,
+    )
+
+    /**
+     * One of a tile's finer models. [file] is what is downloaded for it and [walls] for what its walls are, and [error]
+     * in the table's metres.
+     */
     internal class Level(
         val piece: Piece,
         val file: PackFile?,
         val triangles: Int,
         val error: Double,
+        val walled: Boolean,
+        val walls: PackFile? = null,
     )
 
     /** Its own model is the first in its file. [detail] is the files of finer models that the app doesn't come with. */
@@ -95,6 +116,8 @@ internal data class BayCity(
         val part: Int,
         /** Which of the block's `detail` files it is in; null when it is in the block's own. */
         val detail: Int? = null,
+        /** It has what its walls are, too. */
+        val walled: Boolean = false,
     )
 
     fun valid(files: Map<String, PackFile>) =
@@ -111,11 +134,19 @@ internal data class BayCity(
         if (file == BRIDGE) {
             pieces.count == bridge.size
         } else {
-            blocks.first { it.file == file }.tiles.all { maxOf(it.far, it.near ?: 0) < pieces.count }
+            blocks.first { it.file == file }.tiles.all { maxOf(it.far, it.near ?: 0, it.fronts ?: 0) < pieces.count }
         }
 
     /** The file that is downloaded for a [piece]; null when the app comes with it. */
     fun detail(piece: Piece): PackFile? = piece.detail?.let { n -> blocks.firstOrNull { it.file == piece.file }?.detail?.getOrNull(n) }
+
+    /** Where what a [piece]'s walls are is: a downloaded file, or null for the block's own, and the place in it. */
+    fun fronts(piece: Piece): Pair<PackFile?, Int>? {
+        val block = blocks.firstOrNull { piece.walled && it.file == piece.file } ?: return null
+        val own = block.tiles.firstOrNull { piece.detail == null && it.near == piece.part }?.fronts
+        val more = block.tiles.firstNotNullOfOrNull { t -> t.more.firstOrNull { it.file == piece.detail && it.part == piece.part } }?.fronts
+        return own?.let { null to it } ?: more?.let { block.detail.getOrNull(it.file) to it.part }
+    }
 
     /** What a picture is seen from: the map's camera, or the one behind a shared card. */
     @Suppress("LongParameterList") // A camera, as either of the two gives it.
@@ -280,11 +311,20 @@ internal data class BayCity(
             // One is too coarse where the error of the one before it shows.
             val before = listOf(FAR) + levels.map { it.error }
             val needed = levels.zip(before).takeWhile { (_, error) -> shows(look, error, distance) }.map { it.first }
-            val (here, away) = needed.partition { it.file == null || has(it.file) }
+            val here = needed.filter { it.file == null || has(it.file) }
             val cost = { level: Level -> level.triangles - tile.triangles[0] }
-            lists.fetch += away.filter { cost(it) <= wished }.mapNotNull { it.file }
+            // What the walls are is small, and comes first, so that a model is seldom read twice.
+            for (level in needed.filter { cost(it) <= wished }) {
+                level.walls?.takeUnless(has)?.let { lists.fetch += it }
+                level.file?.takeUnless(has)?.let { lists.fetch += it }
+            }
             val chosen = here.takeWhile { cost(it) <= left }
-            finer[Piece(block.file, tile.far)] = chosen.map { it.piece }.reversed()
+            finer[Piece(block.file, tile.far)] =
+                chosen.reversed().flatMap {
+                    // The one with plain walls stays until the other is here.
+                    val walled = it.walled && (it.walls == null || has(it.walls))
+                    if (walled) listOf(it.piece.copy(walled = true), it.piece) else listOf(it.piece)
+                }
             left -= chosen.lastOrNull()?.let(cost) ?: 0
             wished -= needed.lastOrNull()?.let(cost) ?: 0
             if (chosen.size < here.size) break

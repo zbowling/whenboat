@@ -45,9 +45,13 @@ public struct BayStore: Sendable {
         guard var models, let city = models.pack.city else { return models }
         let (files, read, folder) = (models.pack.files, store.reader(), detail)
         models.piece = { piece in
-            let more = city.detail(of: piece)
-            let data = more.map { BayDetail.read($0, in: folder) } ?? files[piece.file].flatMap(read)
-            return data.flatMap(BayPieces.init)?.mesh(piece.part, name: "\(piece.file)-\(piece.part)")
+            let open = { (more: PackFile?) in
+                (more.map { BayDetail.read($0, in: folder) } ?? files[piece.file].flatMap(read)).flatMap(BayPieces.init)
+            }
+            let mesh = open(city.detail(of: piece))?.mesh(piece.part, name: "\(piece.file)-\(piece.part)")
+            guard let mesh, let fronts = city.fronts(of: piece) else { return mesh }
+            // Without them the walls are plain.
+            return open(fronts.file)?.part(fronts.part).flatMap(mesh.walled) ?? mesh
         }
         return models
     }

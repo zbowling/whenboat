@@ -191,6 +191,8 @@ downloaded at a time, the nearest to the camera first, and only while the
 view still needs it. The request names the file and nothing of the rider. After
 a failure the app waits a minute. Offline, the simpler models stay.
 [Rules](../domain/content-packs.md#finer-models).
+What the walls of a block's buildings are is a small file of its own, asked for
+first. Without it the walls have plain windows.
 The board reads the same files. It loads a few at a time, keeps them in the
 browser's cache, and shows the far model of a tile until its file comes.
 

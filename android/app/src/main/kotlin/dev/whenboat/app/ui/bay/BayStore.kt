@@ -118,19 +118,38 @@ internal class BayStore(
         val bytes by lazy { store.reader() }
         // The next tile is often in the same block.
         val last = LinkedHashMap<Pair<String, Int?>, BayPieces>()
-        return { piece ->
-            val (file, part) = piece
-            val key = file to piece.detail
-            val more = pack.city?.detail(piece)
-            val pieces =
-                synchronized(last) { last[key] }
-                    ?: (if (more == null) pack.files[file]?.let(bytes) else detail?.read(more))?.let(BayPieces::read)?.also {
-                        synchronized(last) {
-                            if (last.size == OPEN) last -= last.keys.first()
-                            last[key] = it
-                        }
+
+        fun open(
+            file: String,
+            detail: Int?,
+            more: PackFile?,
+        ): BayPieces? {
+            val key = file to detail
+            return synchronized(last) { last[key] }
+                ?: (if (more == null) pack.files[file]?.let(bytes) else this.detail?.read(more))?.let(BayPieces::read)?.also {
+                    synchronized(last) {
+                        if (last.size == OPEN) last -= last.keys.first()
+                        last[key] = it
                     }
-            pieces?.mesh(part, "$file-$part")
+                }
+        }
+        return { piece ->
+            val mesh = open(piece.file, piece.detail, pack.city?.detail(piece))?.mesh(piece.part, "${piece.file}-${piece.part}")
+            val fronts = mesh?.let { pack.city?.fronts(piece) }
+            // Read apart from the kept ones: a file of them is small. Without them the walls are plain.
+            val walls =
+                fronts?.let { (file, part) ->
+                    (
+                        if (file ==
+                            null
+                        ) {
+                            open(piece.file, null, null)
+                        } else {
+                            detail?.read(file)?.let(BayPieces::read)
+                        }
+                    )?.part(part)
+                }
+            walls?.let { BayWalls.on(mesh, it) } ?: mesh
         }
     }
 

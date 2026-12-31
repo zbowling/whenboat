@@ -124,6 +124,27 @@ import Testing
         #expect(plan(160, most: 3000, has: all).load.contains(near) && !plan(160, most: 3000, has: all).load.contains(close))
     }
 
+    @Test func aModelWithPlainWallsStaysUntilTheOneWithItsWallsIsHere() {
+        var city = Self.wide
+        city.blocks[0].tiles[0].fronts = 4
+        city.blocks[0].tiles[1].more?[0].fronts = .init(file: 1, part: 0)
+        let files = Self.files
+        let far = Set(west[0...2])
+        func plan(has: Set<PackFile>, ready: Set<Piece>) -> BayCity.Plan {
+            city.plan(look(zoom: 40), most: 1_000_000, ready: ready.contains, has: has.contains)
+        }
+        // The app comes with the first tile's walls. Those of the second are fetched before its model.
+        let (own, near) = (Piece(file: "west", part: 3, walled: true), Piece(file: "west", part: 0, detail: 0))
+        let walled = Piece(file: "west", part: 0, detail: 0, walled: true)
+        #expect(plan(has: [], ready: far).fetch == [files[1], files[0]] && plan(has: [], ready: far).load.contains(own))
+        #expect(plan(has: [files[0]], ready: far).load.last == near && plan(has: [files[0]], ready: far).fetch == [files[1]])
+        let both = plan(has: Set(files), ready: far.union([near]))
+        #expect(both.show.contains(near) && both.load.last == walled)
+        #expect(plan(has: Set(files), ready: far.union([near, walled])).show.contains(walled))
+        #expect(city.fronts(of: own)?.part == 4 && city.fronts(of: own)?.file == nil && city.fronts(of: near) == nil)
+        #expect(city.fronts(of: walled)?.part == 0 && city.fronts(of: walled)?.file == files[1])
+    }
+
     @Test func theBridgeGrowsOnTheWayOut() {
         // A point is 3, 18 and 37 m wide.
         #expect(plan(look(zoom: 30)).load.first == bridge[0])
@@ -165,6 +186,32 @@ import Testing
         wrong[bytes.count - 18] = 9
         #expect(BayMesh.unpack(wrong, name: "a") == nil)
         #expect(BayPieces(Data([1, 0, 0, 0, 12, 0, 0, 0, 11, 0, 0, 0])) == nil)
+    }
+
+    /// The numbers are the same in `BayCityTest` on Android and web/test/bay-finer.test.ts.
+    @Test func aModelLearnsWhatItsWallsAre() throws {
+        // A wall that faces south, and a roof that shares two of its corners.
+        let up: [Float] = [0, 1, 0, 0.5, 0.5, 0.5]
+        let south: [Float] = [0, 0, 1, 0.5, 0.5, 0.5]
+        let places: [[Float]] = [[0, 0, 0], [0.001, 0, 0], [0, 0.0005, 0], [0.001, 0.0005, -0.001]]
+        let corners: [[Float]] = zip(places, [south, south, south, up]).map { $0 + $1 }
+        let vertices: [Float] = Array(corners.joined())
+        let mesh = BayMesh(name: "a", vertices: vertices, indices: [0, 1, 2, 2, 1, 3])
+        let file: [UInt8] = [2, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 2, 2, 0, 0, 40, 39, 0, 0, 12, 0, 1, 0, 2, 2, 4, 0, 3, 9, 7, 7]
+        let walled = try #require(mesh.walled(file))
+        #expect(walled.indices == [0, 1, 2, 3, 4, 5] && walled.vertices.count == 54)
+        let moved: [Float] = [0, 1, 2, 2, 1, 3].flatMap { corners[$0] }
+        #expect(walled.vertices == moved)
+        let walls = try #require(walled.walls)
+        #expect(
+            walls.spots == [
+                1800, -50, 1800, 670, 0, -50, 1800, 670, 1800, 670, 1800, 670, -18_000, -16_200, 0, 0, -16_200, -16_200, 0, 0, -16_200,
+                -18_000, 0, 0,
+            ])
+        #expect(walls.facts == [2, 4, 3, 7, 2, 4, 3, 7, 2, 4, 3, 7, 2, 0, 9, 7, 2, 0, 9, 7, 2, 0, 9, 7])
+        // Another model's, or a damaged one.
+        #expect(mesh.walled(Array(file.dropLast())) == nil)
+        #expect(BayMesh(name: "a", vertices: vertices, indices: [0, 1, 2]).walled(file) == nil)
     }
 
     static func packed() -> [UInt8] {

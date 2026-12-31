@@ -13,6 +13,8 @@ internal class BayMesh(
     val name: String,
     val vertices: FloatArray,
     val indices: IntArray,
+    /** What each vertex's wall or roof is, where that is known. */
+    val walls: BayWalls? = null,
 ) {
     companion object {
         const val FLOATS_PER_VERTEX = 9

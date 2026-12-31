@@ -23,12 +23,19 @@ export interface Finer {
   part: number;
   /** In real metres. */
   error: number;
+  /** What its walls are, in a file of the same kind. */
+  fronts?: { url: string; part: number };
 }
 
 interface Block {
   file: string;
   detail?: { sha256: string }[];
-  tiles: { at: number[]; near?: number; more?: { file: number; part: number; error: number }[] }[];
+  tiles: {
+    at: number[];
+    near?: number;
+    fronts?: number;
+    more?: { file: number; part: number; error: number; fronts?: { file: number; part: number } }[];
+  }[];
 }
 
 const key = (at: readonly number[]) => at.map((v) => v.toFixed(3)).join();
@@ -36,19 +43,31 @@ const key = (at: readonly number[]) => at.map((v) => v.toFixed(3)).join();
 /** Each tile's models past its far one, by the tile's number, each finer than the one before. */
 export const finer: Finer[][] = (() => {
   const all = new Map<string, Finer[]>();
-  for (const { file, detail = [], tiles } of blocks as Block[])
-    for (const { at, near, more = [] } of tiles) {
-      const own = near === undefined ? [] : [{ part: near, error: NEAR }];
+  for (const { file, detail = [], tiles } of blocks as Block[]) {
+    const here = packed[`../../../brand/bay/city/${file}.bin`] ?? "";
+    const there = (n: number) => `${API_BASE}/v1/content/files/${detail[n]?.sha256 ?? ""}.deflate`;
+    for (const { at, near, fronts, more = [] } of tiles)
       all.set(key(at), [
-        ...own.map((m) => ({ ...m, url: packed[`../../../brand/bay/city/${file}.bin`] ?? "", deflated: false })),
-        ...more.map(({ file: n, part, error }) => ({
-          url: `${API_BASE}/v1/content/files/${detail[n]?.sha256 ?? ""}.deflate`,
+        ...(near === undefined
+          ? []
+          : [
+              {
+                url: here,
+                deflated: false,
+                part: near,
+                error: NEAR,
+                ...(fronts === undefined ? {} : { fronts: { url: here, part: fronts } }),
+              },
+            ]),
+        ...more.map(({ file: n, part, error, fronts: own }) => ({
+          url: there(n),
           deflated: true,
           part,
           error,
+          ...(own ? { fronts: { url: there(own.file), part: own.part } } : {}),
         })),
       ]);
-    }
+  }
   return table.tiles.map(({ at }) => all.get(key(at)) ?? []);
 })();
 
@@ -65,7 +84,19 @@ export interface Shape {
   /** The color of each corner, three numbers each. */
   colors: Uint16Array;
   indices: Uint32Array;
+  /** What each corner's wall or roof is, four numbers each, for the shader: its place on it, and its facts. */
+  walls?: { spots: Int16Array; facts: Uint8Array };
 }
+
+/** The real metres in one step of a place on a wall. */
+export const SPOT = 0.02;
+/** The real metres in one of the table's, across it and up it, where heights are drawn a quarter taller. */
+const [ACROSS, UP] = [36_000, 28_800];
+/** What a file's heights on a wall are in, in real metres. */
+const HEIGHT = 0.05;
+const FLAT_ROOF = 8;
+/** Half a tile in real metres: a place on a roof is from about the middle of its tile. */
+const HALF = 360;
 
 /** Reads one of the meshes that `pack` in web/brand/bay/city.mjs writes, inflated. */
 export function readShape(file: ArrayBuffer): Shape {
@@ -101,6 +132,95 @@ export function readShape(file: ArrayBuffer): Shape {
     if (back === 0) next++;
   }
   return { step: view.getFloat32(12, true), low, at, normals, colors: paints, indices };
+}
+
+/**
+ * Tells each corner of a shape what its wall is, from the numbers that facades.py writes. A corner that two walls share
+ * becomes two. Without a match the shape stays as it is.
+ */
+export function withWalls(shape: Shape, file: ArrayBuffer): Shape {
+  const view = new DataView(file);
+  const b = new Uint8Array(file);
+  const [size, count] = [view.getUint32(0, true), view.getUint32(4, true)];
+  const { indices, at, low, step, normals, colors } = shape;
+  if (size * 3 !== indices.length || file.byteLength !== 12 + size * 2 + count * 8) return shape;
+  const two = (from: number, n: number, i: number) => (b[from + i] ?? 0) | ((b[from + n + i] ?? 0) << 8);
+  const facts = 12 + size * 2;
+  // Each wall's ground.
+  const feet = new Float64Array(count);
+  for (let i = 0, foot = 0; i < count; i++) {
+    const v = two(facts, count, i);
+    foot += (v >>> 1) ^ -(v & 1);
+    feet[i] = foot * HEIGHT;
+  }
+  const corners: number[] = [];
+  const owners: number[] = [];
+  const order = new Uint32Array(indices.length);
+  const known = new Map<number, number>();
+  // Each wall's way along it, and where it starts and ends.
+  const ways = new Float64Array(count * 4);
+  for (let i = 0, wall = 0; i < size; i++) {
+    const v = two(12, size, i);
+    wall += (v >>> 1) ^ -(v & 1);
+    if (wall > count) return shape;
+    for (let c = 0; c < 3; c++) {
+      const corner = indices[i * 3 + c] ?? 0;
+      const name = corner * (count + 1) + wall;
+      let n = known.get(name);
+      if (n === undefined) {
+        n = corners.push(corner) - 1;
+        owners.push(wall);
+        known.set(name, n);
+      }
+      order[i * 3 + c] = n;
+    }
+  }
+  const place = (corner: number, k: number) => ((at[corner * 3 + k] ?? 0) + (low[k] ?? 0)) * step;
+  const along = (corner: number, w: number) =>
+    (place(corner, 0) * (ways[w] ?? 0) + place(corner, 2) * (ways[w + 1] ?? 0)) * ACROSS;
+  corners.forEach((corner, i) => {
+    const w = ((owners[i] ?? 0) - 1) * 4;
+    if (w < 0) return;
+    if (!ways[w] && !ways[w + 1]) {
+      const [x, z] = [normals[corner * 3] ?? 0, normals[corner * 3 + 2] ?? 0];
+      const long = Math.hypot(x, z) || 1;
+      ways.set([-z / long || 1e-9, x / long, Infinity, -Infinity], w);
+    }
+    const u = along(corner, w);
+    ways[w + 2] = Math.min(ways[w + 2] ?? 0, u);
+    ways[w + 3] = Math.max(ways[w + 3] ?? 0, u);
+  });
+  const spots = new Int16Array(corners.length * 4);
+  const own = new Uint8Array(corners.length * 4);
+  corners.forEach((corner, i) => {
+    const wall = (owners[i] ?? 0) - 1;
+    if (wall < 0) return;
+    for (let k = 0; k < 4; k++) own[i * 4 + k] = b[facts + count * (4 + k) + wall] ?? 0;
+    const w = wall * 4;
+    const place_ =
+      (own[i * 4 + 2] ?? 0) >= FLAT_ROOF
+        ? [(at[corner * 3] ?? 0) * step * ACROSS - HALF, (at[corner * 3 + 2] ?? 0) * step * ACROSS - HALF, 0, 0]
+        : [
+            along(corner, w) - (ways[w + 2] ?? 0),
+            place(corner, 1) * UP - (feet[wall] ?? 0),
+            (ways[w + 3] ?? 0) - (ways[w + 2] ?? 0),
+            two(facts + count * 2, count, wall) * HEIGHT,
+          ];
+    place_.forEach((v, k) => (spots[i * 4 + k] = Math.max(-32_768, Math.min(32_767, Math.round(v / SPOT)))));
+  });
+  const pick = <T extends Uint32Array | Int8Array | Uint16Array>(to: T, from: T) => {
+    corners.forEach((corner, i) => {
+      for (let k = 0; k < 3; k++) to[i * 3 + k] = from[corner * 3 + k] ?? 0;
+    });
+    return to;
+  };
+  const n = corners.length * 3;
+  return {
+    ...{ step, low, indices: order, walls: { spots, facts: own } },
+    at: pick(new Uint32Array(n), at),
+    normals: pick(new Int8Array(n), normals),
+    colors: pick(new Uint16Array(n), colors),
+  };
 }
 
 /** One mesh of a file of them, inflated. */
@@ -143,6 +263,17 @@ export function partial(shape: Shape, [x, z]: readonly [number, number], here: (
   geometry.setAttribute("position", new BufferAttribute(four(new Uint16Array(kept.length * 4), at), 4));
   geometry.setAttribute("normal", new BufferAttribute(four(new Int8Array(kept.length * 4), shape.normals), 4, true));
   geometry.setAttribute("color", new BufferAttribute(four(new Uint16Array(kept.length * 4), shape.colors), 4, true));
+  const { walls } = shape;
+  if (walls) {
+    const all = <T extends Int16Array | Uint8Array>(to: T, from: T) => {
+      kept.forEach((corner, i) => {
+        to.set(from.subarray(corner * 4, corner * 4 + 4), i * 4);
+      });
+      return new BufferAttribute(to, 4);
+    };
+    geometry.setAttribute("wall", all(new Int16Array(kept.length * 4), walls.spots));
+    geometry.setAttribute("trade", all(new Uint8Array(kept.length * 4), walls.facts));
+  }
   geometry.setIndex(order);
   const mesh = new Mesh(geometry);
   mesh.scale.setScalar(step);
@@ -178,18 +309,28 @@ function lately<T>(most: number, make: (key: string) => Promise<T>) {
 }
 
 /** A view needs a few blocks at once, and the browser keeps the rest. */
-const files = lately(4, async (url) => {
+const files = lately(8, async (url) => {
   const bytes = await loadBytes(url.replace(/^deflated:/, ""));
   return url.startsWith("deflated:") ? inflate(bytes) : bytes;
 });
-/** A tile is asked for by its quarters. */
-const shapes = lately(6, async (key) => {
+const partAt = async (key: string) => {
   const at = key.lastIndexOf("#");
-  return readShape(await partOf(await files(key.slice(0, at)), Number(key.slice(at + 1))));
+  return partOf(await files(key.slice(0, at)), Number(key.slice(at + 1)));
+};
+/** A tile is asked for by its quarters. Without the file on its walls, it is drawn with plain ones. */
+const shapes = lately(6, async (key) => {
+  const [model = "", fronts] = key.split("|");
+  const walls = fronts ? partAt(fronts).catch(() => undefined) : undefined;
+  const shape = readShape(await partAt(model));
+  const own = await walls;
+  return own ? withWalls(shape, own) : shape;
 });
 
 /**
  * One tile's model. Flow: docs/flows/live-boats.md#download-the-near-models-of-what-is-close
  */
-export const loadShape = ({ url, deflated, part }: Finer) =>
-  shapes(`${deflated ? "deflated:" : ""}${url}#${String(part)}`);
+export const loadShape = ({ url, deflated, part, fronts }: Finer) => {
+  const name = (from: { url: string; part: number }) =>
+    `${deflated ? "deflated:" : ""}${from.url}#${String(from.part)}`;
+  return shapes(fronts ? `${name({ url, part })}|${name(fronts)}` : name({ url, part }));
+};
