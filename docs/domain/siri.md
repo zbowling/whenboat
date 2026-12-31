@@ -248,6 +248,9 @@ subtitle }` for `SailingEntity`'s display (Shortcuts' ferry picker):
 - with no leave time (`leaveBy` null: location off with no minutes set, too
   far, or a trip never timed) the subtitle ends at the route: `today · San
   Francisco → Alameda Seaplane`. No arrival takes the leave-by's place.
+- a boat saved in a Shortcut that the timetable no longer lists keeps its
+  route, over the sentence `Remind me to leave` says about it
+  ([on a verified date or not](#reminders)). It never becomes another boat.
 
 ### Failure messages
 

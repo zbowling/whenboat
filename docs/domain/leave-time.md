@@ -602,7 +602,8 @@ reminder as it is). The first matching rule wins:
     the message offers is still to leave;
   - the end of the day the boat departs: midnight in the terminal's time zone.
 
-  The message for a boat of tomorrow stays through tonight. The web board also
+  A system notification that says the same goes with the message. The message
+  for a boat of tomorrow stays through tonight. The web board also
   drops one when its page loads an hour or more after the removal. Pinned by
   `reminders/cases.json` `removalNotice`.
 - Edges: rule 1 is inclusive (at exactly 17:20:00, or at exactly a fresh
