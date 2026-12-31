@@ -119,7 +119,7 @@ import {
   uiLang,
 } from "./i18n";
 import { ALERTS_CACHE_KEY, boardFromCache, type CacheView, DataCache, DEFAULT_TIME_ZONE, scheduleInUse } from "./cache";
-import type { Manifest, TerminalCatalog } from "./contract";
+import { type Manifest, realtimeLink, type TerminalCatalog } from "./contract";
 import {
   $,
   bellIcon,
@@ -1779,7 +1779,7 @@ export function boot() {
             // A manifest alone is no saved timetable to name.
             nothingSaved: cache.versions().size === 0,
             // Live updates come from the live manifest only (the bundled one says none).
-            realtimeSupported: cache.manifest?.body.realtime.supported ?? false,
+            realtimeSupported: cache.manifest ? realtimeLink(cache.manifest.body) !== null : false,
           },
           now,
           clock(),

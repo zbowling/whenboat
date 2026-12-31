@@ -33,6 +33,10 @@ class TimetableRepositoryTest {
         var version = "v1"
         var failDaysFrom: String? = null
 
+        /** The manifest's `realtime.supported`, and more of its links as JSON. */
+        var supported = true
+        var trips = ""
+
         /** The catalog's own version when the service published again between the manifest and catalog requests. */
         var terminalsVersion: String? = null
 
@@ -45,9 +49,9 @@ class TimetableRepositoryTest {
             {"apiVersion":1,"region":"sfbay","name":"San Francisco Bay","timeZone":"America/Los_Angeles",
              "schedule":{"version":"$version","synthetic":true,"source":{"id":"fixture","name":"Fixture","feedVersion":null,"url":null},
                          "coverage":{"start":"2026-11-02","end":"2026-12-12"}},
-             "realtime":{"supported":true,"status":"fresh","observedAt":null,"pollSeconds":30},
+             "realtime":{"supported":$supported,"status":"fresh","observedAt":null,"pollSeconds":30},
              "operators":[{"id":"sfbf","name":"SF Bay Ferry","url":"https://example.invalid","attribution":"Fixture data"}],
-             "links":{"terminals":"/v1/regions/sfbay/terminals","day":"/v1/regions/sfbay/versions/$version/days/{date}","realtime":"/v1/regions/sfbay/realtime"}}
+             "links":{"terminals":"/v1/regions/sfbay/terminals","day":"/v1/regions/sfbay/versions/$version/days/{date}","realtime":"/v1/regions/sfbay/realtime"$trips}}
             """.trimIndent()
 
         private fun terminals(): String {
@@ -78,7 +82,7 @@ class TimetableRepositoryTest {
                     if (terminalsNotModified) Fetch.NotModified else Fetch.Ok(terminals(), tag)
                 }
 
-                path.endsWith("/realtime") -> {
+                path.endsWith(if (supported) "/realtime" else "/trips") -> {
                     Fetch.Ok(boards["realtime"].toString(), "\"rt\"")
                 }
 
@@ -255,6 +259,21 @@ class TimetableRepositoryTest {
             assertEquals(SyncOutcome.Updated, r.sync())
             assertOneVersion(r, "v2")
             assertEquals(listOf("v2.json"), catalogsOnDisk())
+        }
+
+    /** `links.trips` (REALTIME_TRIPS `credited`): read instead of `/realtime`, though the manifest says none is supported. */
+    @Test
+    fun creditedTripsAreReadThoughRealtimeIsOff() =
+        runTest {
+            api.supported = false
+            val r = repo()
+            r.sync()
+            assertEquals(null, r.realtimePollSeconds())
+            api.trips = ""","trips":"/v1/regions/sfbay/trips""""
+            api.version = "v2"
+            r.sync()
+            assertEquals(30L, r.realtimePollSeconds())
+            assertTrue(r.refreshRealtime())
         }
 
     @Test

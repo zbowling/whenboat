@@ -486,7 +486,7 @@ Disabled unless the ingest Worker has **its environment's** 511 token; without i
 
 `REALTIME_MAX_CALLS_PER_HOUR = "0"` also turns polling off (an explicit 0 is honored; only an unset or unparsable value falls back to 40).
 
-Production's API sets `REALTIME_TRIPS` to `"false"`: `/alerts` reads the realtime document, and the manifest, `/departures` and `/realtime` ignore it. So 511's service alerts can be on while its delays and cancellations stay out of every answer.
+Production's API sets `REALTIME_TRIPS` to `"false"`: `/alerts` reads the realtime document, and the manifest, `/departures` and `/realtime` ignore it. So 511's service alerts can be on while its delays and cancellations stay out of every answer. `"credited"` puts them at `/trips` alone, which the manifest links: the web board and the app versions that show the 511.org credit read it, and older apps, `/departures` and `/realtime` stay without. Leaving the variable out gives them to everyone.
 
 ### 511 requests
 

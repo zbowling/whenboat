@@ -38,7 +38,15 @@ export interface Manifest {
   };
   operators: Operator[];
   /** `alerts` is absent on servers that predate advisories (use the default path then), `parking` and `busy` where they aren't served. */
-  links: { terminals: string; day: string; realtime: string; alerts?: string; parking?: string; busy?: string };
+  links: {
+    terminals: string;
+    day: string;
+    realtime: string;
+    trips?: string;
+    alerts?: string;
+    parking?: string;
+    busy?: string;
+  };
 }
 
 /** GET /v1/regions/{region}/alerts. Items are validated one by one by the engine (advisory.ts). */
@@ -77,3 +85,10 @@ export interface TelemetryBatch {
   appVersion: string;
   events: { type: "route"; region: string; from: string; to: string; source?: "commute" | "browse" | "reminder" }[];
 }
+
+/**
+ * Where the live delays and cancellations are: `links.trips`, for clients
+ * that show their 511.org credit, else `links.realtime`; null without any.
+ */
+export const realtimeLink = (m: Manifest): string | null =>
+  m.links.trips ?? (m.realtime.supported ? m.links.realtime : null);

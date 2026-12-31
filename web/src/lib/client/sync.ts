@@ -28,7 +28,7 @@ import type { DayFile, RealtimeDoc } from "../engine/board";
 import { localDate } from "../engine/time";
 import type { Fetched } from "./api";
 import { type DataCache, DEFAULT_TIME_ZONE, wantedDates } from "./cache";
-import type { Manifest, TerminalCatalog } from "./contract";
+import { type Manifest, realtimeLink, type TerminalCatalog } from "./contract";
 import { cacheCoversToday } from "./snapshot";
 
 export type Net = "loading" | "online" | "offline" | "error";
@@ -207,10 +207,11 @@ export class TimetableSync {
    * Flow: docs/flows/timetable-data.md#read-the-realtime-document
    */
   private async realtime(m: Manifest, get: SyncDeps["get"]): Promise<void> {
-    if (!m.realtime.supported) return;
+    const link = realtimeLink(m);
+    if (!link) return;
     const { cache } = this.d;
     const prev = cache.realtime;
-    const r = await get<RealtimeDoc>(m.links.realtime, prev?.etag ?? null);
+    const r = await get<RealtimeDoc>(link, prev?.etag ?? null);
     if (r.kind === "ok") cache.setRealtime(r.body, r.etag, this.d.now());
     else if (r.kind === "notModified" && prev) cache.setRealtime(prev.body, prev.etag, this.d.now());
   }
@@ -239,7 +240,7 @@ export class TimetableSync {
     const now = this.d.now();
     if (this.holdUntil !== null && this.held(now)) return this.holdUntil - now;
     const m = this.d.cache.manifest?.body;
-    const rtEvery = m?.realtime.supported ? Math.max(15, m.realtime.pollSeconds ?? 60) * 1000 : Infinity;
+    const rtEvery = m && realtimeLink(m) ? Math.max(15, m.realtime.pollSeconds ?? 60) * 1000 : Infinity;
     const retry = this.retryAt === null ? Infinity : Math.max(0, this.retryAt - now);
     return Math.min(rtEvery, MANIFEST_POLL_MS, retry);
   }

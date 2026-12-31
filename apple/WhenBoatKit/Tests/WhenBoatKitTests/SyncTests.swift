@@ -428,6 +428,12 @@ struct SyncTests {
         await sync.pollRealtime(sleep: { _ in Issue.record("must not poll without realtime") }, onChange: {})
         #expect(service.log.isEmpty)
 
+        // `links.trips` is read instead of `realtime`, whatever `supported` says.
+        var credited = doc.manifest
+        #expect(credited.realtimeLink == nil)
+        credited.links.trips = "/v1/regions/sfbay/trips"
+        #expect(credited.realtimeLink == "/v1/regions/sfbay/trips")
+
         // The live manifest (same version) turns realtime on, every 30 s.
         service.serve(try .bundled(doc, realtimeEvery: 30))
         let route = browsing("sf-ferry-building", "alameda-seaplane")

@@ -253,6 +253,9 @@ public struct Manifest: Codable, Hashable, Sendable {
         public var terminals: String
         public var day: String
         public var realtime: String
+        /// `GET /trips`: delays and cancellations for clients that show their
+        /// 511.org credit. Absent where the service has none.
+        public var trips: String?
         /// `GET /alerts`: advisories and operator alerts. Absent from manifests
         /// that predate it (then `/v1/regions/{region}/alerts`).
         public var alerts: String?
@@ -269,6 +272,9 @@ public struct Manifest: Codable, Hashable, Sendable {
     public var realtime: Realtime
     public var operators: [Operator]
     public var links: Links
+
+    /// Where the delays and cancellations are; nil without any.
+    public var realtimeLink: String? { links.trips ?? (realtime.supported ? links.realtime : nil) }
 }
 
 public struct Terminal: Codable, Hashable, Sendable, Identifiable {

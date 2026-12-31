@@ -106,7 +106,7 @@ class TimetableRepository(
 
     /** Flow: docs/flows/timetable-data.md#read-the-realtime-document */
     override fun realtimePollSeconds(): Long? {
-        val m = state.value.manifest?.takeIf { it.realtime.supported } ?: return null
+        val m = state.value.manifest?.takeIf { it.realtimeLink != null } ?: return null
         return maxOf(m.realtime.pollSeconds?.toLong() ?: DEFAULT_REALTIME_POLL_SECONDS, MIN_REALTIME_POLL_SECONDS)
     }
 
@@ -343,8 +343,8 @@ class TimetableRepository(
         lock.withLock {
             withContext(Dispatchers.IO) {
                 loadLocked()
-                val m = state.value.manifest?.takeIf { it.realtime.supported } ?: return@withContext false
-                val r = api.get(m.links.realtime, cache.etag("realtime").takeIf { state.value.realtime != null })
+                val link = state.value.manifest?.realtimeLink ?: return@withContext false
+                val r = api.get(link, cache.etag("realtime").takeIf { state.value.realtime != null })
                 val stored = r is Fetch.Ok && runCatching { cache.putRealtime(r.body, r.etag) }.isSuccess
                 if (stored) state.value = cache.load()
                 stored

@@ -190,8 +190,8 @@ public actor SyncEngine {
     /// region that has it. At least 15 s, whatever the service says.
     /// Flow: docs/flows/timetable-data.md#read-the-realtime-document
     public func realtimePollInterval() -> TimeInterval? {
-        guard let rt = store.manifest?.realtime, rt.supported else { return nil }
-        return TimeInterval(max(15, rt.pollSeconds ?? 60))
+        guard let manifest = store.manifest, manifest.realtimeLink != nil else { return nil }
+        return TimeInterval(max(15, manifest.realtime.pollSeconds ?? 60))
     }
 
     /// Fetches the realtime overlay (only while someone is looking). True when
@@ -199,8 +199,8 @@ public actor SyncEngine {
     /// Flow: docs/flows/timetable-data.md#read-the-realtime-document
     @discardableResult
     public func refreshRealtime() async -> Bool {
-        guard let manifest = store.manifest, manifest.realtime.supported else { return false }
-        guard let (data, etag, status) = try? await get(manifest.links.realtime, etag: store.state.realtimeETag), status == 200,
+        guard let link = store.manifest?.realtimeLink else { return false }
+        guard let (data, etag, status) = try? await get(link, etag: store.state.realtimeETag), status == 200,
             let data, (try? JSONDecoder.wb.decode(RealtimeDoc.self, from: data)) != nil
         else { return false }
         try? store.writeRaw(data, to: "realtime.json")
