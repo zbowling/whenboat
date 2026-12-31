@@ -51,7 +51,7 @@ export interface EndsView {
   to: ToEnd;
   /** The learned minutes to TO, or null. */
   usual: number | null;
-  /** Null: no time set for this trip, or no minutes to work with yet. */
+  /** About the time's own boat. Null: no time set for this trip, or no minutes to work with yet. */
   arriving: { answer: Answer; arrive: Arrive } | null;
 }
 
