@@ -6,8 +6,8 @@
 // device's. Pinned by service/fixtures/trip/cases.json; Swift and Kotlin
 // implement the same rules.
 //
-// The open choices live in one place each: `TRIP` (the tuning, and
-// `memoryShape`, open question 4) and `TRIP_CAPTIONS` (question 8).
+// Each choice lives in one place: `TRIP` (the tuning, and `memoryShape`) and
+// `TRIP_CAPTIONS` (the captions' words).
 
 import { type Lang, tr } from "./i18n";
 import type { Located, NearDemo } from "./near";
@@ -18,9 +18,9 @@ import type { DateStatus, DepartureBoard, TerminalRef } from "./types";
 // ─── Open choices ───
 
 /**
- * What the trip memory keeps (open question 4). `nearAndEst` keeps the
- * terminal the rider was nearest and the estimate's minutes;
- * `pairsAndTimes` would drop both, and habit is then keyed by FROM.
+ * What the trip memory keeps. `nearAndEst` keeps the terminal the rider was
+ * nearest and the estimate's minutes; `pairsAndTimes` would drop both, and
+ * habit is then keyed by FROM.
  */
 export type MemoryShape = "nearAndEst" | "pairsAndTimes";
 

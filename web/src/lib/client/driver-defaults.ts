@@ -34,7 +34,7 @@ export const usualParking = (terminal: string | null): number | null =>
  * The terminal's usual parking as a commute editor may use it, or null. Only
  * a terminal whose driver defaults list a boarding-line window counts
  * (Alameda Seaplane). Every other terminal's number is the band's estimate
- * and nothing more, so its editor keeps the 5 it always had (open question D3).
+ * and nothing more, so its editor keeps 5.
  */
 export const commuteUsual = (terminal: string | null): number | null =>
   terminal && (TERMINALS[terminal]?.line?.length ?? 0) > 0 ? usualParking(terminal) : null;

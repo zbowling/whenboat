@@ -6,8 +6,8 @@
 // service/fixtures/pace/cases.json; Swift and Kotlin implement the same rules.
 // travel.ts has its own `holdCandidate` and `holdBasis`.
 //
-// The open choices live in one place each: `PACES` (open question 1),
-// `GETTING_THERE` (question 6) and `PACE` (the tuning). Changing one edits
+// Each choice lives in one place: `PACES` (the pace steps), `GETTING_THERE`
+// (the ways of getting there) and `PACE` (the tuning). Changing one edits
 // those tables, not the rules.
 
 import { afterGate, type Lang, said, tr, vehicle } from "./i18n";

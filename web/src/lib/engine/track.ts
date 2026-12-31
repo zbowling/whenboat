@@ -16,7 +16,7 @@ import type { Answer, Clock, DepartureBoard, Plan, Sailing } from "./types";
  * every word built on it is hedged (`likely`).
  */
 export const BOARDING_LEAD_MINUTES = 10;
-/** Routes that differ. 77075 (the water shuttle) has no boarding phase until spec question 3 is answered. */
+/** Routes that differ. 77075 (the water shuttle) has no boarding phase (spec §4.1). */
 export const BOARDING_LEAD_MINUTES_BY_ROUTE: Readonly<Record<string, number | null>> = { "77075": null };
 export const TRACK_MIN_WINDOW_MINUTES = 60;
 /** At least this many track-minutes before the buoy: W = max(60, ceil10(T + 20)). */
@@ -138,7 +138,7 @@ function phaseOf(e: Evaluated, now: number): BoatPhase | null {
   const t = timing(e);
   if (now >= t.departsAt) return "departed";
   if (now < t.dockAt) return "approaching";
-  // A fresh later estimate: the boat may not be there yet, so no boarding claim (spec §4.1, open question 10).
+  // A fresh later estimate: the boat may not be there yet, so no boarding claim (spec §4.1).
   const later = e.estimate === "fresh" && e.predicted !== null && e.predicted > e.scheduled;
   if (t.boardingEnd !== null && now < t.boardingEnd && !later) return "boarding";
   return "atDock";

@@ -524,7 +524,7 @@ export const bandUsable = (band: Band | null | undefined, mode: TravelMode, now:
 
 // ─── Labels ───
 
-/** The noun after the minutes: `walk`, `drive`, `bike ride` (open question B6). */
+/** The noun after the minutes: `walk`, `drive`, `bike ride`. */
 export const modeWord = (mode: TravelMode, lang: Lang = "en"): string => tr(lang, `mode.${mode}`);
 
 /**

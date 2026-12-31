@@ -320,7 +320,7 @@ export function boot() {
   const sysClock = systemClock();
   const clock = () => resolveClock(prefs.clock, sysClock);
   const deviceTz = Intl.DateTimeFormat().resolvedOptions().timeZone;
-  /** The journey line's units from the browser's region; there is no setting (open question J5). */
+  /** The journey line's units from the browser's region; there is no setting. */
   const units = distanceUnits(browserRegion());
   // The bundled timetable, loaded only as the last fallback (see sync()).
   let snapshot: Snapshot | null = null;
