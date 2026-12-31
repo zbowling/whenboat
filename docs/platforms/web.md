@@ -1264,8 +1264,13 @@ only.
 - **A tapped boat** stays in the panel when the start or a saved place changes
   (`save`), and goes when a time is set with `Done` or cleared (`saveTime`).
 - **Focus.** When − or + turns itself off, the focus moves to the other one.
+  `Use 5:55 PM` hides when it is pressed, and the focus moves to `Done`.
   When a pin makes the last place there is room for, `Drop a pin on the map`
-  hides and the focus moves to the new place.
+  hides and the focus moves to the new place. Closing a sheet gives the focus
+  back to the button that opened it. If that button is hidden by then, the one
+  shown in its place gets it: `Set arrive by time` while no time is set, the
+  line with the time once there is one, and the same for where they leave from.
+  Tests: `e2e/ends.spec.ts`.
 - **A name** is cut after 24 characters as `Intl.Segmenter` counts them, else
   code points. The field cuts as the rider types, with no `maxlength`, which
   counts UTF-16 units.

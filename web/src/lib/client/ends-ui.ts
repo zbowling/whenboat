@@ -466,6 +466,8 @@ export function createEnds(deps: EndsDeps) {
       late && time && v.to.minutes !== null
         ? deps.instead({ at: time.at, setAt: time.setAt, afterMinutes: v.to.minutes })
         : null;
+    // Hiding the focused button would drop the focus behind the sheet too: with the time taken, Done is next.
+    if (at === null && document.activeElement === useBtn) doneBtn.focus();
     show(useBtn, at !== null);
     if (at === null) return;
     useBtn.dataset.at = String(at);
@@ -686,6 +688,11 @@ export function createEnds(deps: EndsDeps) {
     dlg.addEventListener("close", () => {
       pinAsk++;
       if (side === "by" && draft) setDraft(null);
+      // The dialog gives the focus back to the button that opened it. Once its end is set or cleared that button is
+      // hidden, and the one that took its place gets the focus.
+      const at = document.activeElement;
+      if (at && at !== document.body && !dlg.contains(at) && !at.closest("[hidden]")) return;
+      $($(`${side}-end`).hidden ? `set-${side}` : `${side}-end-open`).focus();
     });
     one(dlg, "[data-close]", HTMLElement).addEventListener("click", () => {
       dlg.close();
