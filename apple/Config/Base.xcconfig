@@ -6,7 +6,6 @@
 //   WB_API_BASE         public API origin: https://api.whenboat.com (Release);
 //                       Debug builds use the local Worker on http://localhost:8787
 //   WB_SITE_BASE        public site for legal and support pages: https://whenboat.com
-//                       (whenboat.app redirects to .com at Cloudflare)
 //   WB_PUSH_BASE        the push Worker's origin (docs/domain/route-alerts.md). Empty, as in
 //                       Debug builds: the build has no Route alerts
 //   WB_FIREBASE_*       the Firebase project's client values for crash reports

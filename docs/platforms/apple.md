@@ -2893,9 +2893,8 @@ default; iOS asks once on the Lock Screen after the first activity).
 
 On macOS 15 and later a `group.` App Group works only when a provisioning
 profile authorizes it; an ad-hoc signed local build may prompt for access
-to data from other apps. The Mac app now keeps its settings and cache in
-the App Group container instead of its sandbox container (no migration:
-nothing has shipped on the Mac yet).
+to data from other apps. The Mac app keeps its settings and cache in the App
+Group container.
 
 ## Owner inputs
 
@@ -2908,9 +2907,7 @@ the bundle prefix (`WB_BUNDLE_PREFIX = com.whenboat`) and the origins:
   Neither redirects to the other. WhenBoat
   on iPhone and iPad claims whenboat.app's `/boat/` links
   ([share-a-boat.md](../flows/share-a-boat.md#open-the-link)); the Mac app and
-  Woodstock claim none. The comment in
-  `Base.xcconfig` still describes the withdrawn whenboat.app → .com
-  redirect.
+  Woodstock claim none.
 - `WB_API_BASE = https://api.whenboat.com` for Release, and
   `WB_API_BASE[config=Debug] = http://localhost:8787` so Debug builds talk
   to the local Worker. No Info.plist carries an App Transport Security

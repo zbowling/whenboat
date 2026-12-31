@@ -139,8 +139,8 @@ boats in that direction, whichever comes.
   app claims no https link. Woodstock
   (`WoodstockApp.swift`) has no URL handler, no URL scheme and no
   associated domains.
-  `Base.xcconfig` has `WB_SITE_BASE = https://whenboat.com`, no link-host
-  setting, and a stale comment ("whenboat.app redirects to .com").
+  `Base.xcconfig` has `WB_SITE_BASE = https://whenboat.com` and no link-host
+  setting.
 - **Android.** The app claims and reads one kind of https link, a shared
   boat's. The rest wait for this page's [App Links](#app-links-recommended). Woodstock uses
   `woodstock://` in explicit intents only and claims no scheme or host.
@@ -1060,8 +1060,7 @@ WB_LINK_HOST = whenboat.app
 WB_STAGING_LINK_HOST = <the staging board's workers.dev host>
 ```
 
-and the stale comment becomes: `WB_SITE_BASE` is the legal and support
-site; `WB_LINK_HOST` is where share links live (the board).
+`WB_LINK_HOST` is where share links live (the board).
 
 **Entitlements:**
 
@@ -1696,7 +1695,6 @@ The service passes nothing: it serves no link.
      Fight Mode for the zone) and the notices (App Clips carry the snapshot), and
      store-worksheet.md (both reviewer notes, the App Clip URLs);
    - the AGENTS.md summaries (web: "URLs carry from/to only");
-   - the `android/gradle.properties` and `Base.xcconfig` comments;
    - the `whenboat-design` skill: the shared-boat block, the share
      placements.
 8. **Owner** ([Store and review](#app-store-connect-and-the-developer-account-owner-only)):
