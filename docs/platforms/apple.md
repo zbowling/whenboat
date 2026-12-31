@@ -631,7 +631,10 @@ the menu-bar title):
   [leave-time.md](../domain/leave-time.md#a-picked-sailing)). `AppModel.state`
   stays the next boat for every glanceable surface; the main screen, its rows
   and the timetable read `AppModel.shown`. A tap in the timetable sheet closes
-  it. UI tests: `BrowseFerriesTests`.
+  it. The highlighted row (`SailingRowData.selected`) is the boat the panel says
+  when to leave for (`ClockState.isShowing`), in the widgets' rows too: none
+  under `No more boats today`. `RowsFixtureTests` runs `rows/cases.json`. UI
+  tests: `BrowseFerriesTests`.
 - **An armed row** says when its alert sounds, `Reminder set for 4:50 PM`
   (`SailingRowData.armedAt`, from `AppModel.armedAlerts`), which is the
   leave-by only when the reminder was armed with the plan's minutes.
@@ -653,8 +656,12 @@ the menu-bar title):
 
 ## Timetable
 
-One section per date from today, in order: the date header, then its rows,
-or, for a date with nothing to list, the engine's one line from the
+One section per service date, in order: today and the next 7 days, with
+yesterday first while one of its boats is still in port or is the boat you're
+on (`ClockState.timetableDates`,
+[components.md](../design/components.md#timetable), `RowsFixtureTests`). Each
+has the date header (`Yesterday · Sun Dec 6`), then its rows, or, for a date
+with nothing to list, the engine's one line from the
 board's per-pair status (`Labels.dateLine`): `No boats today`, `No boats
 on Sat`, `No verified timetable for Thu yet`. A `service` date always has
 rows (status is per pair), and today's boats that have all left are the

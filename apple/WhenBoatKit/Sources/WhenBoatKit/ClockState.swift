@@ -78,9 +78,11 @@ public struct ClockState: Sendable {
     /// engine's status words (`Engine.rows`). `alerts`: when each armed
     /// reminder sounds, by its key, for the row's `Reminder set for 4:50 PM`
     /// (the reminder's own minutes can differ from the plan's leave-by).
+    /// `selected` is the boat the panel says when to leave for (`isShowing`),
+    /// so another day's first boat isn't until the rider picks it.
+    /// Flow: docs/flows/answer.md#list-the-rows
     public func rows(limit: Int?, armed: Set<String>, alerts: [String: Date] = [:], now: Date) -> [SailingRowData] {
         let tz = board.timeZone
-        let selected = answer.primary?.sailing.id
         var list = Engine.rowItems(board: board, now: now, plan: plan, here: here, style: style, lang: lang)
         if let limit { list = Array(list.prefix(limit)) }
         return list.map { e, row in
@@ -93,7 +95,7 @@ public struct ClockState: Sendable {
                 spokenDeparture: WBTime.full(e.scheduled, tz, style, lang: lang),
                 spokenLeaveBy: WBTime.full(e.leaveBy, tz, style, lang: lang),
                 status: row.kind == .leave ? nil : row.text, statusText: row.text, spokenStatus: row.spoken, kind: row.kind,
-                selected: e.sailing.id == selected, reminderKey: key, armed: armed.contains(key),
+                selected: isShowing(e.sailing.id), reminderKey: key, armed: armed.contains(key),
                 serviceDate: e.sailing.serviceDate, departureDate: WBTime.localDate(e.scheduled, tz),
                 arrival: row.arrival, spokenArrival: row.arrivalSpoken,
                 armedAt: armed.contains(key) ? WBTime.full(alerts[key] ?? e.leaveBy, tz, style, lang: lang) : nil,
@@ -142,6 +144,17 @@ public struct ClockState: Sendable {
                 status: row.text, arrival: row.arrival, leaveBy: row.leaveBy, sailing: sailing, now: now, timeZone: tz, clock: style,
                 lang: lang),
             tableDay: Labels.tableDay(departure: scheduled, now: now, timeZone: tz, lang: lang))
+    }
+
+    /// The service dates the full timetable lists, in order: today and the next
+    /// 7 days, each with a row in `rows` or a line of its own (`Labels.dateLine`),
+    /// and yesterday first while `rows` has one of its boats. `rows` is every row
+    /// of the list, the boat you're on (`departedRow`) included.
+    public func timetableDates(_ rows: [SailingRowData], now: Date) -> [String] {
+        let today = WBTime.localDate(now, board.timeZone)
+        let quiet = board.dates.filter { $0.date >= today && $0.status != .service }
+        let last = WBTime.addDays(today, 7)
+        return Set(rows.map(\.serviceDate) + quiet.map(\.date)).filter { $0 <= last }.sorted()
     }
 
     /// The footnote's operator words, from the engine (`Labels.operatorLine`):

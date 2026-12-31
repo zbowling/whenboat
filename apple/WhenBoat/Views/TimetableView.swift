@@ -160,7 +160,7 @@ struct TimetableView: View {
             s.board.dates.filter { $0.date >= today }.compactMap { d in
                 Labels.dateLine(date: d.date, status: d.status, today: today, lang: s.lang).map { (d.date, $0) }
             }, uniquingKeysWith: { a, _ in a })
-        let dates = Set(rows.map(\.serviceDate) + [departed?.serviceDate].compactMap { $0 }).union(lines.keys).sorted()
+        let dates = s.timetableDates(listed, now: model.now)
         let inset = EdgeInsets(top: 0, leading: WB.Metric.gutter, bottom: 0, trailing: WB.Metric.gutter)
         // The list stays on the next boat: a pick never moves it under the rider's finger.
         // From a saved place the next boat is the next one from there.
@@ -346,14 +346,18 @@ struct TimetableView: View {
         .listRowInsets(EdgeInsets())
     }
 
-    /// `today · Mon Dec 7` (shown uppercase), or just the date further out.
+    /// `Yesterday · Sun Dec 6`, `today · Mon Dec 7` (shown uppercase), or just the date further out.
     private func header(_ date: String, _ s: ClockState) -> String {
         let today = WBTime.localDate(model.now, s.board.timeZone)
-        let label = WBTime.dayLabel(date, today: today, lang: s.lang)
-        // By the dates, not the label's words: the engine's labels are in the rider's language.
-        let near = date == today || date == WBTime.addDays(today, 1)
         let absolute = WBTime.absoluteDate(date, lang: s.lang)
-        return near ? "\(label) · \(absolute)" : absolute
+        // By the dates, not the label's words: the engine's labels are in the rider's language.
+        let label: String
+        switch date {
+        case WBTime.addDays(today, -1): label = String(localized: "Yesterday")
+        case today, WBTime.addDays(today, 1): label = WBTime.dayLabel(date, today: today, lang: s.lang)
+        default: return absolute
+        }
+        return "\(label) · \(absolute)"
     }
 }
 
