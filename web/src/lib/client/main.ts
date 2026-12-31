@@ -52,7 +52,6 @@ import {
   type TripFix,
   type TripPick,
 } from "../engine/trip";
-import { distanceUnits, youLine } from "../engine/journey";
 import { alternativeLabel, type BoatLabel, boatLabel, dateLine, operatorLine } from "../engine/labels";
 import { alertLeaveBy, deliver, planReminder, reconcile } from "../engine/reminder";
 import { fullTime, localDate, parseInstant } from "../engine/time";
@@ -207,13 +206,12 @@ import {
   tableHead,
 } from "./rows-ui";
 import { type Arrive, computeArriving, firstTime, useInstead } from "../engine/arrive";
+import { createJourney } from "./journey-ui";
 import { createLocationSheet } from "./location-sheet";
 import { createNotices, NO_ADVISORIES } from "./notices-ui";
 import { createMoves } from "./moves";
 import { createSettings, locationInUse, locationOff, type SettingsDeps } from "./settings-ui";
 import { loadTravelTable, travelPath } from "./travel-table";
-import { directionsTarget } from "./directions-ui";
-import { directionsHidden } from "../engine/directions";
 import { cacheCoversToday, loadSnapshot, type Snapshot, snapshotPath, snapshotVersion, withSnapshot } from "./snapshot";
 import { openStorage } from "./storage";
 import { type Net, TimetableSync } from "./sync";
@@ -308,8 +306,6 @@ export function boot() {
   const sysClock = systemClock();
   const clock = () => resolveClock(prefs.clock, sysClock);
   const deviceTz = Intl.DateTimeFormat().resolvedOptions().timeZone;
-  /** The journey line's units from the browser's region; there is no setting. */
-  const units = distanceUnits(browserRegion());
   // The bundled timetable, loaded only as the last fallback (see sync()).
   let snapshot: Snapshot | null = null;
   let snapshotTried: Promise<void> | null = null;
@@ -359,14 +355,6 @@ export function boot() {
   const toSel = $("to", HTMLSelectElement);
   const flipBtn = $("flip", HTMLButtonElement);
   const moves = createMoves(one(document, ".clock-col", HTMLElement));
-  // The directions link (drawDirections): one element, moved between the journey line and the FROM name.
-  const dirLink = $("directions", HTMLAnchorElement);
-  const fromValue = $("from-value");
-  /** The FROM terminal the link was last drawn for, and whether this page has asked for the table for it. */
-  let dirFrom: string | null = null;
-  /** A fresh fix with no estimate in the rider's way: no directions (engine `directionsHidden`). */
-  let dirHidden = false;
-  let dirAsked = false;
   const horn = $("horn", HTMLAudioElement);
 
   // The answer panel's foot: the track, the stable rail (docs/design/track-continuum.md).
@@ -1862,7 +1850,7 @@ export function boot() {
       shownTrip = null;
       here.forRoute(null);
       drawLocation();
-      drawYou(null, null);
+      journey.drawYou(null, null);
       drawModes(null);
       ends.draw(null);
       drawCant(null);
@@ -1884,7 +1872,7 @@ export function boot() {
       here.forRoute(null);
       drawLocation();
       // No answer yet, but the FROM name shows: so does its directions link.
-      drawYou(null, route.from);
+      journey.drawYou(null, route.from);
       drawModes(null);
       ends.draw(null);
       drawCant(null);
@@ -2046,10 +2034,12 @@ export function boot() {
       arriving: forTime,
     });
     askRouter(route, origin, goingTo);
-    $("you").classList.remove("fixed");
-    drawYou(origin.kind === "here" ? { trip, answer, from, settingFor: settingFor(route.from) } : null, route.from);
+    journey.drawYou(
+      origin.kind === "here" ? { trip, answer, from, settingFor: settingFor(route.from) } : null,
+      route.from,
+    );
     const fromTime = fromWords(origin);
-    if (fromTime !== null) drawFromTime(fromTime);
+    if (fromTime !== null) journey.drawFromTime(fromTime);
     if (arriveBy) targets.push(arriveBy.at);
     maybeTelemetry(route, board.timeZone, now);
     // The track's own instants too: boarding starts, a boat docks or sails off.
@@ -2481,22 +2471,6 @@ export function boot() {
     return origin.minutes === null ? tr(uiLang(), "ends.setMinutes") : endTime("to", origin.mode, origin.minutes);
   }
 
-  /** The line under the FROM end when the journey line has nothing to say, with the same dots into FROM. */
-  function drawFromTime(text: string) {
-    const youEl = $("you");
-    const el = $("you-text");
-    if (el.dataset.text !== text) {
-      el.replaceChildren(text);
-      el.dataset.text = text;
-    }
-    youEl.classList.remove("legless", "finding");
-    youEl.classList.add("fixed");
-    show(youEl, true);
-    setText($("you-heard"), text);
-    fromSel.setAttribute("aria-describedby", "you-heard");
-    drawDirections(dirFrom);
-  }
-
   /** Better minutes for the places on screen: the board draws again when they come. */
   function askRouter(route: Route, origin: FromEnd, goingTo: ToEnd) {
     for (const q of openQuestions(route, origin, goingTo))
@@ -2549,132 +2523,14 @@ export function boot() {
     },
   });
 
-  /**
-   * The journey line above FROM (docs/domain/commute-model.md "The journey
-   * line"; docs/platforms/web.md): the engine's `youLine` from the fix the
-   * leave time used (`trip.journey`), the answer's own basis and
-   * at-the-terminal test, and the browser's region for the units. The
-   * words, the dot and the leg are `aria-hidden` (the directions link that
-   * ends the line is not: drawDirections); a screen reader hears the
-   * engine's spoken form on the FROM picker (`aria-describedby`). No line:
-   * today's route exactly. The distance lives only in this element's text.
-   */
-  function drawJourney(o: { trip: TripHere; answer: Answer; from: TerminalRef; settingFor: string } | null) {
-    const shown = o?.answer.travelBasis
-      ? youLine(
-          {
-            location: o.trip.journey.location,
-            atFrom: o.trip.plan.commute?.atFrom === true || o.answer.atTerminal === true,
-            atTo: o.trip.journey.atTo,
-            crowMm: o.trip.journey.crowMm,
-            units,
-            basis: o.answer.travelBasis,
-            ownWay: o.settingFor === "other",
-            hereBand: o.trip.journey.hereBand,
-            // The browser gives one position per request, so none is an early one.
-            early: false,
-            accessTo: "terminal",
-            from: o.from.name,
-          },
-          uiLang(),
-        ).line
-      : null;
-    const youEl = $("you");
-    const text = $("you-text");
-    // The engine's line as it is, laid out in its ` · ` parts so a wrap falls
-    // only between them; each part after the first carries its ` · ` in front
-    // (board.css clips the one that starts a wrapped line, so no line ends in `·`).
-    const parts = shown ? shown.text.split(" · ") : [];
-    if (text.dataset.text !== (shown?.text ?? "")) {
-      text.replaceChildren(
-        h(
-          "span",
-          { class: "you-flow" },
-          ...parts.map((p, i) =>
-            i === 0
-              ? h("span", { class: "you-part you-who" }, h("span", { "aria-hidden": "true" }, p))
-              : h(
-                  "span",
-                  { class: "you-part" },
-                  h("span", { "aria-hidden": "true" }, h("span", { class: "you-sep" }, " · "), p),
-                ),
-          ),
-        ),
-      );
-      text.dataset.text = shown?.text ?? "";
-    }
-    youEl.classList.toggle("legless", shown !== null && shown.leg === null);
-    youEl.classList.toggle("finding", shown?.distance === "");
-    show(youEl, shown !== null);
-    setText($("you-heard"), shown?.spoken ?? "");
-    if (shown) fromSel.setAttribute("aria-describedby", "you-heard");
-    else fromSel.removeAttribute("aria-describedby");
-  }
-
-  /**
-   * The journey line, then the directions link after it (or after the FROM
-   * name). A link that had the focus keeps it when the redraw moves it.
-   */
-  function drawYou(journey: Parameters<typeof drawJourney>[0], from: string | null) {
-    const focused = document.activeElement === dirLink;
-    drawJourney(journey);
-    dirHidden =
-      journey !== null &&
-      directionsHidden(journey.settingFor, journey.trip.journey.location, journey.trip.journey.hereBand);
-    drawDirections(from);
-    if (focused && !dirLink.hidden && document.activeElement !== dirLink) dirLink.focus({ preventScroll: true });
-  }
-
-  /**
-   * Directions to the FROM terminal (docs/design/directions.md, "Web board"):
-   * the engine's link to the terminal's access point in the travel table, in
-   * the way of getting to FROM the mode row shows (`wayTo`: a saved place's
-   * way, else the terminal's own, else the default; `other`, so transit,
-   * where the rider reaches it their own way), for the app Settings names (else Apple
-   * Maps on Apple devices and Google Maps elsewhere, from the user agent,
-   * read here and never sent). At the right end of the journey line while
-   * it shows, else after the FROM name. The table is fetched once per page
-   * load, when the first FROM name is drawn, whether or not location is on;
-   * until it arrives, or if it fails, or for a terminal it doesn't hold,
-   * there is no link and nothing says why. The click is the browser's own:
-   * a new tab, no opener, no Referer.
-   */
-  function drawDirections(from: string | null) {
-    dirFrom = from;
-    if (from && !travel && !dirAsked) {
-      dirAsked = true;
-      void loadTravel().then((t) => {
-        if (t) drawDirections(dirFrom);
-      });
-    }
-    const target =
-      from && !dirHidden
-        ? directionsTarget({
-            table: travel,
-            from,
-            name: ref(from).name,
-            gettingThere: wayTo(from),
-            saved: prefs.directionsApp,
-            userAgent: navigator.userAgent,
-            lang: uiLang(),
-          })
-        : null;
-    // On the journey line; after the FROM name when that line is a place's or the rider's own minutes.
-    const you = $("you");
-    const home = you.hidden || you.classList.contains("fixed") ? fromValue : you;
-    if (dirLink.parentElement !== home) home.append(dirLink);
-    show(dirLink, target !== null);
-    if (!target) {
-      dirLink.removeAttribute("href");
-      return;
-    }
-    dirLink.href = target.href;
-    dirLink.target = target.target;
-    dirLink.rel = target.rel;
-    dirLink.dataset.app = target.app;
-    dirLink.setAttribute("aria-label", target.label);
-    setText($("directions-hint"), target.hint);
-  }
+  const journey = createJourney({
+    fromSel,
+    table: () => travel,
+    loadTable: loadTravel,
+    name: (id) => ref(id).name,
+    wayTo,
+    directionsApp: () => prefs.directionsApp,
+  });
 
   /**
    * `Not your trip? Tap to change.` under a trip the board picked itself
@@ -3230,17 +3086,4 @@ export function boot() {
   render();
   void sync();
   void syncAdvisories(true);
-}
-
-/**
- * The region of the browser's language (`en-GB` → `GB`; a bare `de` is
- * filled in by `Intl.Locale#maximize`, → `DE`), or null when it can't be
- * read: journey.ts `distanceUnits` reads null as miles.
- */
-function browserRegion(): string | null {
-  try {
-    return new Intl.Locale(navigator.language).maximize().region ?? null;
-  } catch {
-    return null;
-  }
 }

@@ -292,7 +292,8 @@ may be long at this time`). A window adds no minutes. Never add or word
   (`/data/sfbay-travel.deflate`: with the switch on, and once per page load
   for the directions link, one shared load, `loadTravel` in `main.ts`),
   `directions-ui.ts` (the directions link's markup and Settings' Automatic,
-  from the engine's `directions.ts`).
+  from the engine's `directions.ts`), `journey-ui.ts` (the journey line above
+  FROM, and where the directions link sits).
 - `src/lib/build/terminals.ts` — build-time route pickers.
 - `e2e/support/` — mock API + synthetic data derived from service fixtures.
 - `public/_headers` — CSP and security headers (`__API_ORIGIN__` is

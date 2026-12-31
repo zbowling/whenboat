@@ -1176,7 +1176,7 @@ describe("in memory only", () => {
     /\b(localStorage|sessionStorage|indexedDB|caches|document\.cookie|cookieStore|history|sendBeacon|postMessage|BroadcastChannel|console|writeJSON|setItem|openStorage)\b|\blocation\.(href|search|hash|assign|replace)/;
 
   it("the location code never touches storage, a cache, cookies, the URL, the history, a log or a message", () => {
-    for (const f of ["here.ts", "here-session.ts", "location.ts", "travel-table.ts"])
+    for (const f of ["here.ts", "here-session.ts", "journey-ui.ts", "location.ts", "travel-table.ts"])
       expect(src(f), f).not.toMatch(PERSIST);
   });
 

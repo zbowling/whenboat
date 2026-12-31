@@ -1121,7 +1121,7 @@ Not checked beyond headless Chromium. The board's route block carries the journe
 leg into the FROM ring, and three blue dots fading out after TO.
 
 - **Strings:** the engine's `youLine` (journey.ts), drawn by `drawJourney`
-  in `main.ts` from the same render as the answer. The engine's text is
+  in `journey-ui.ts` from the same render as the answer. The engine's text is
   split on its `·` parts only so a wrap falls between them (`.you-part`
   is `nowrap`, `You` at weight 500); nothing is added, `You` included.
   Each part after the first carries its `·` in a fixed-width `.you-sep`,
@@ -1313,7 +1313,7 @@ pinned by `service/fixtures/directions/cases.json`.
 
 - **The link:** one `<a id="directions">` in `index.astro`, a 1em inline
   SVG of the directions diamond in `--ink2`, no label. `drawDirections` in
-  `main.ts` (called with the journey line by `drawYou`, on every render)
+  `journey-ui.ts` (called with the journey line by `drawYou`, on every render)
   moves it: into the journey line (`#you`) while that line shows (placement
   A, in the flip button's column on the first line, 13 px), else back
   into the FROM stop after its picker (placement B, 8 px after the name's
