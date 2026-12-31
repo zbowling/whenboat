@@ -38,6 +38,7 @@ internal class BayLots(
     )
 
     @Serializable
+    @Suppress("LongParameterList") // The fields of the file.
     class Lot(
         override val at: String,
         override val away: List<String>,
@@ -263,69 +264,32 @@ internal class BayLots(
             lot: Lot,
             into: Sheet,
         ) {
-            fun tri(
-                paint: BayPoint,
-                up: Double,
-                vararg corners: BayPoint,
-            ) = into.flat(corners.map { BayPoint(it.x, (lot.height(it.x, it.z) + up) * METRE, it.z) }, paint)
-
-            fun strip(
-                up: Double,
-                a: BayPoint,
-                b: BayPoint,
-                wide: Double,
-            ) {
-                val by = wide / 2 * METRE / hypot(b.x - a.x, b.z - a.z)
-                val n = BayPoint((a.z - b.z) * by, 0.0, (b.x - a.x) * by)
-                tri(WHITE, up, a + n, b + n, b - n)
-                tri(WHITE, up, a + n, b - n, a - n)
-            }
-
-            // Small enough to follow the slope, and cut at the same spots on both sides of an edge, so that no gaps open.
-            fun asphalt(
-                a: BayPoint,
-                b: BayPoint,
-                c: BayPoint,
-            ) {
-                fun apart(
-                    p: BayPoint,
-                    q: BayPoint,
-                ) = hypot(p.x - q.x, p.z - q.z)
-                val (ab, bc, ca) = Triple(apart(a, b), apart(b, c), apart(c, a))
-                val long = max(ab, max(bc, ca))
-                if (lot.rise == null || long < PATCH * METRE) return tri(ASPHALT, 0.0, a, b, c)
-                val (p, q, r) =
-                    when (long) {
-                        ab -> Triple(a, b, c)
-                        bc -> Triple(b, c, a)
-                        else -> Triple(c, a, b)
-                    }
-                val half = (p + q) * 0.5
-                asphalt(p, half, r)
-                asphalt(half, q, r)
-            }
+            val paint = Paint(lot, into)
             val edge = lot.edge.map { BayPoint.at(it[1], it[0]) }
-            for ((a, b, c) in triangles(edge)) asphalt(edge[a], edge[b], edge[c])
+            for ((a, b, c) in triangles(edge)) paint.asphalt(edge[a], edge[b], edge[c])
             for (r in lot.rows) {
                 val row = Row(r)
 
                 fun head(i: Int) = BayPoint(row.from.x + row.x * i, 0.0, row.from.z + row.z * i)
                 for (i in 0..row.count) {
                     val p = head(i)
-                    strip(OVER, p, p + BayPoint(row.outX * DEEP, 0.0, row.outZ * DEEP), LINE)
-                    if (i > 0) strip(OVER, head(i - 1), p, LINE)
+                    paint.strip(OVER, p, p + BayPoint(row.outX * DEEP, 0.0, row.outZ * DEEP), LINE)
+                    if (i > 0) paint.strip(OVER, head(i - 1), p, LINE)
                 }
             }
-            for (w in lot.walks) {
-                val (from, to) = BayPoint.at(w[1], w[0]) to BayPoint.at(w[3], w[2])
-                val along = to - from
-                val long = hypot(along.x, along.z)
-                val bars = Math.round(long / METRE / 1.2).toInt()
-                val across = BayPoint(-along.z, 0.0, along.x) * (w[4] / 2 * METRE / long)
-                for (i in 0 until bars) {
-                    val p = from + along * ((i + 0.5) / bars)
-                    strip(OVER * 1.5, p - across, p + across, 0.6)
-                }
+            for (walk in lot.walks) for ((from, to) in bars(walk)) paint.strip(OVER * 1.5, from, to, 0.6)
+        }
+
+        /** The bars of a crosswalk, each from one side of it to the other. */
+        private fun bars(walk: List<Double>): List<Pair<BayPoint, BayPoint>> {
+            val from = BayPoint.at(walk[1], walk[0])
+            val along = BayPoint.at(walk[3], walk[2]) - from
+            val long = hypot(along.x, along.z)
+            val count = Math.round(long / METRE / 1.2).toInt()
+            val across = BayPoint(-along.z, 0.0, along.x) * (walk[4] / 2 * METRE / long)
+            return List(count) { i ->
+                val p = from + along * ((i + 0.5) / count)
+                p - across to p + across
             }
         }
 
@@ -353,6 +317,54 @@ internal class BayLots(
                 left.removeAt(ear)
             }
             return found
+        }
+    }
+
+    /** Paints a lot's ground, up and down its slope. */
+    private class Paint(
+        private val lot: Lot,
+        private val into: Sheet,
+    ) {
+        private fun tri(
+            paint: BayPoint,
+            up: Double,
+            vararg corners: BayPoint,
+        ) = into.flat(corners.map { BayPoint(it.x, (lot.height(it.x, it.z) + up) * METRE, it.z) }, paint)
+
+        fun strip(
+            up: Double,
+            a: BayPoint,
+            b: BayPoint,
+            wide: Double,
+        ) {
+            val by = wide / 2 * METRE / hypot(b.x - a.x, b.z - a.z)
+            val n = BayPoint((a.z - b.z) * by, 0.0, (b.x - a.x) * by)
+            tri(WHITE, up, a + n, b + n, b - n)
+            tri(WHITE, up, a + n, b - n, a - n)
+        }
+
+        // Small enough to follow the slope, and cut at the same spots on both sides of an edge, so that no gaps open.
+        fun asphalt(
+            a: BayPoint,
+            b: BayPoint,
+            c: BayPoint,
+        ) {
+            fun apart(
+                p: BayPoint,
+                q: BayPoint,
+            ) = hypot(p.x - q.x, p.z - q.z)
+            val (ab, bc, ca) = Triple(apart(a, b), apart(b, c), apart(c, a))
+            val long = max(ab, max(bc, ca))
+            if (lot.rise == null || long < PATCH * METRE) return tri(ASPHALT, 0.0, a, b, c)
+            val (p, q, r) =
+                when (long) {
+                    ab -> Triple(a, b, c)
+                    bc -> Triple(b, c, a)
+                    else -> Triple(c, a, b)
+                }
+            val half = (p + q) * 0.5
+            asphalt(p, half, r)
+            asphalt(half, q, r)
         }
     }
 

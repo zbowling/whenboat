@@ -215,6 +215,10 @@ Up: [the whole repository](../AGENTS.md)
 
 - [core/src/main/kotlin/dev/whenboat/core/model/Busy.kt](core/src/main/kotlin/dev/whenboat/core/model/Busy.kt): `GET /v1/regions/{region}/busy`, the fields the words read
 
+### [Cars in the ferry lots](../docs/flows/parked-cars.md)
+
+- [app/src/phone/kotlin/dev/whenboat/app/ui/bay/ParkedLots.kt](app/src/phone/kotlin/dev/whenboat/app/ui/bay/ParkedLots.kt): The parked cars in the 3D Bay's scene: which lots are near enough to draw, and when their cars are counted again
+
 ### [Parking at the terminal](../docs/flows/parking.md)
 
 - [app/src/main/kotlin/dev/whenboat/app/RegionDocuments.kt](app/src/main/kotlin/dev/whenboat/app/RegionDocuments.kt): The region-wide documents beside the timetable: parking and past passenger counts
