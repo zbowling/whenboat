@@ -39,11 +39,13 @@ import androidx.compose.ui.unit.dp
 import dev.whenboat.app.R
 import dev.whenboat.app.data.SavedParking
 import dev.whenboat.app.settings.AppSettings
+import dev.whenboat.app.settings.TerminalTime
 import dev.whenboat.app.settings.gettingThereFrom
 import dev.whenboat.app.settings.typedTime
 import dev.whenboat.app.ui.theme.Space
 import dev.whenboat.app.ui.theme.WB
 import dev.whenboat.core.engine.Answer
+import dev.whenboat.core.engine.GettingThere
 import dev.whenboat.core.engine.ParkingRows
 import dev.whenboat.core.engine.ParkingText
 import dev.whenboat.core.engine.Plan
@@ -57,9 +59,14 @@ import dev.whenboat.core.engine.tr
 import dev.whenboat.core.engine.usualTakesLine
 import java.time.Instant
 
-/** Whether the rider drives to [id], by what they chose or typed for it. */
+/**
+ * Whether the rider drives to [id], by what they chose or typed for it: their
+ * own Walk or Bike wins over minutes carried over from a drive.
+ */
 internal fun AppSettings.drivesTo(id: String): Boolean {
     val time = typedTime(id)
+    val own = time?.gettingThere?.let(GettingThere::of)
+    if (own == GettingThere.Walk || own == GettingThere.Bike) return false
     return usualTakesLine(
         UsualSource.Typed,
         mode = null,
@@ -68,6 +75,12 @@ internal fun AppSettings.drivesTo(id: String): Boolean {
         drove = time?.drove == true,
     )
 }
+
+/** These with [way], a saved place's, as all that is known of getting to [terminal]: nothing typed or driven there counts. */
+internal fun AppSettings.leavingFrom(
+    way: GettingThere,
+    terminal: String,
+): AppSettings = copy(terminals = terminals + (terminal to TerminalTime(gettingThere = way.wire)))
 
 /** The saved document, for a rider who drives to [from], where the manifest lists it. */
 private fun UiInputs.parkingFrom(from: String): SavedParking? {
@@ -78,14 +91,11 @@ private fun UiInputs.parkingFrom(from: String): SavedParking? {
     return parking?.takeIf { listed && settings.drivesTo(from) }
 }
 
-/**
- * These with the way of getting there of the place the rider leaves from,
- * where that is what they set: at the lot it counts, not [terminal]'s own.
- */
+/** These for a trip that starts at [end]: from a saved place its way of getting there counts, not [terminal]'s own. */
 internal fun UiInputs.leavingFrom(
     end: FromEnd?,
     terminal: String,
-): UiInputs = if (end is FromEnd.Place) copy(settings = settings.choosingGettingThere(end.mode, terminal)) else this
+): UiInputs = if (end is FromEnd.Place) copy(settings = settings.leavingFrom(end.mode, terminal)) else this
 
 /** When the rider reaches the lot for a boat. */
 private fun UiInputs.reachesLot(
