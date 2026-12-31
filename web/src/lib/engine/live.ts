@@ -8,7 +8,17 @@
 // reference the fixtures are checked against first.
 
 import { evaluate, type Evaluated, FRESH_ESTIMATE_SECONDS } from "./answer";
-import { afterGate, type Lang, nounOf, type Noun, said as saidIn, tr, vehicle, type VehicleForm } from "./i18n";
+import {
+  afterGate,
+  type Lang,
+  nounOf,
+  type Noun,
+  said as saidIn,
+  sentences,
+  tr,
+  vehicle,
+  type VehicleForm,
+} from "./i18n";
 import { routeLine } from "./labels";
 import { pacedMinutes } from "./pace";
 import { alertLeaveBy } from "./reminder";
@@ -622,7 +632,7 @@ class Live {
     if (p.lines[1]) parts.push(spoken(p.lines[1]));
     if (p.boarding) parts.push(p.boarding.spoken);
     for (const t of p.tags) parts.push(t.spoken);
-    return parts.join(". ") + ".";
+    return sentences(this.lang, parts);
   }
 
   instantsOf(b: Boat) {
