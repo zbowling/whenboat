@@ -212,8 +212,8 @@ the motion spec built them.
     `Swap` (another pair, a plan change, into or out of rest: 200 ms
     cross-fades), `Slide` (the buoy moved: a mode switch or a new estimate)
     and `Time` (the clock).
-- **Drawing** (`ui/TrackFoot.kt`, one `Canvas`), back to front in
-  `DRAW_ORDER` (`ui/TrackRules.kt`, pinned by `continuum.json`
+- **Drawing** (`ui/TrackDrawing.kt`, one `Canvas` in `ui/TrackFoot.kt`), back
+  to front in `DRAW_ORDER` (`ui/TrackRules.kt`, pinned by `continuum.json`
   `motion.drawOrder`): the wave up to the berth; dashed boats and rings; the
   departed boat; the lamp buoy **in front of them** (fill and a 3 dp `panel`
   halo, then `ink`), so a missed hull shows on both sides of it; later
@@ -225,8 +225,8 @@ the motion spec built them.
   over its 2 minutes, read from the clock provider four times a second
   (`departedDrift`), placed under Remove animations. The pier, the wave and
   its drift, the mark's shapes and Increase Contrast are as before.
-- **Motion** (track-continuum.md §4; timings from `continuum.json`
-  `motion`, checked by `TrackModelTest`):
+- **Motion** (`ui/TrackAnimator.kt`; track-continuum.md §4; timings from
+  `continuum.json` `motion`, checked by `TrackModelTest`):
   - **A minute step** glides 1.2 s, only for exactly one minute; more at
     once cross-fades in place (200 ms). The buoy stays still.
   - **The leave-by passes:** solid to dashed and outline to solid, 600 ms.

@@ -56,8 +56,8 @@ Run `./gradlew :app:testQuestDebugUnitTest` for the projection and asset checks.
   (the stable rail, `docs/design/track-continuum.md`: `continuum`,
   `continuumLayout`, `continuumLookDelay`, `continuumLightHop`, pinned by
   `track/continuum.json` in `TrackContinuumFixtureTest`; the app draws it in
-  `ui/TrackFoot.kt`) and Track (the older model: `track`, `boatPhase`,
-  `boardingLeadMinutes`, `track/cases.json`; the app reads only its
+  `ui/TrackFoot.kt` and `ui/TrackDrawing.kt`) and Track (the older model:
+  `track`, `boatPhase`, `boardingLeadMinutes`, `track/cases.json`; the app reads only its
   `panelSpoken` and resting `boarding` label)). No Android imports.
 - `app/` Compose app. `data/` (HTTP, file cache, bundled snapshot, sync,
   WorkManager, `Advisories.kt`: the `/alerts` cache and dismissals,
@@ -115,12 +115,13 @@ Run `./gradlew :app:testQuestDebugUnitTest` for the projection and asset checks.
   `glyphMotion`, `slideBeat`, `buoyMove`; taps and captions: `tapped`,
   `captionAfterTap`, `captionLeft`, `elementCenters`; the wave and
   `ambientRuns`), `ui/TrackRules.kt` (the draw order and the bob, pinned by
-  the fixtures), `ui/TrackFoot.kt` (the Canvas, the per-glyph `Animatable`s,
-  the caption lane, `TrackCaption`, the accessibility elements, the
-  ambient), `ui/TrackMotion.kt` (`TrackMotion`, Battery Saver and Remove
-  animations watched), `ui/TrackPlayful.kt` (the tap's `Wobble`,
-  `splashAllowed`) and `ui/Splash.kt`. `../docs/platforms/android.md`, "The
-  track".
+  the fixtures), `ui/TrackFoot.kt` (the Canvas, the caption lane,
+  `TrackCaption`, the accessibility elements, the ambient),
+  `ui/TrackAnimator.kt` (the per-glyph `Animatable`s), `ui/TrackDrawing.kt`
+  (the wave, boats, buoy and pier), `ui/TrackMotion.kt` (`TrackMotion`,
+  Battery Saver and Remove animations watched), `ui/TrackPlayful.kt` (the
+  tap's `Wobble`, `splashAllowed`) and `ui/Splash.kt`.
+  `../docs/platforms/android.md`, "The track".
 
 ## Commands (from `android/`)
 ```bash
