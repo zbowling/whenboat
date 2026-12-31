@@ -3,6 +3,7 @@
 // Monday, San Francisco to Alameda Seaplane: 5:20 (in 5:45), 6:05 (in 6:30).
 import { expect, type Page, test } from "@playwright/test";
 import { detail, headline, next, openBoard } from "./support/board";
+import type { Ends } from "../src/lib/client/ends";
 import { twoOperatorCatalog, twoOperatorDay, twoOperatorManifest } from "./support/two-operators";
 import {
   answerFix,
@@ -27,10 +28,18 @@ const by = (page: Page) => page.getByRole("dialog", { name: "Arrive by" });
 const setFrom = (page: Page) => page.getByRole("button", { name: "Set where you're leaving from" });
 const setBy = (page: Page) => page.getByRole("button", { name: "Set arrive by time" });
 const rows = (page: Page) => page.locator("#rows tr[data-sailing-row]");
+/** What this browser keeps about both ends of the trip. */
+const kept = (page: Page) =>
+  page.evaluate(() => (JSON.parse(localStorage.getItem("wb:prefs") ?? "{}") as { ends: Ends }).ends);
 
-async function open(page: Page, ends: object = {}, prefs: object = {}, o: { at?: string; path?: string } = {}) {
+async function open(
+  page: Page,
+  ends: object = {},
+  prefs: object = {},
+  { shore, ...o }: { at?: string; path?: string; shore?: string } = {},
+) {
   await stubGeolocation(page, { state: "prompt" });
-  await serveTravelTable(page);
+  await serveTravelTable(page, { shore });
   await seedStorage(page, {
     ...tripStorage({ route: ROUTE }),
     "wb:prefs": { schema: 9, bufferMinutes: 5, ends, ...prefs },
@@ -172,9 +181,9 @@ test("the way after the ferry is its own, and leaving custom time drops the minu
   const way = (name: string) => by(page).getByRole("button", { name, exact: true });
   await way("Custom time").click();
   await by(page).getByRole("button", { name: "30 min", exact: true }).click();
-  await expect(page.locator("#by-end-sub")).toHaveText("30 min after the ferry");
+  await expect(page.locator("#by-end-sub")).toHaveText("Your own time · 30 min after the ferry");
   await way("Walk").click();
-  await expect(page.locator("#by-end-sub")).toHaveText("Alameda Seaplane");
+  await expect(page.locator("#by-end-sub")).toHaveText("Just the ferry terminal");
 });
 
 test("a saved place's minutes show as soon as the travel table arrives", async ({ page }) => {
@@ -214,7 +223,7 @@ test("a time picks the latest boat that gets there", async ({ page }) => {
   await expect(by(page).locator("#ends-result-sub > [aria-hidden]")).toHaveText("There about 6:40 · 20 min early");
   await by(page).getByRole("button", { name: "Done" }).click();
   await expect(page.locator("#by-end-title")).toHaveText("Arrive by 7:00 PM");
-  await expect(page.locator("#by-end-sub")).toHaveText("10 min after the ferry");
+  await expect(page.locator("#by-end-sub")).toHaveText("Your own time · 10 min after the ferry");
   await expect(detail(page)).toContainText("6:05 ferry");
   await expect(page.locator("#there > [aria-hidden]")).toHaveText("There about 6:40 · 20 min early");
   await expect(page.locator("#rows .heads")).toContainText("You're there");
@@ -224,6 +233,82 @@ test("a time picks the latest boat that gets there", async ({ page }) => {
   await expect(setBy(page)).toBeFocused();
   await expect(detail(page)).toContainText("5:20 ferry");
   expect(problems).toEqual([]);
+});
+
+test("Arrive by changes nothing until Done", async ({ page }) => {
+  await open(page, { places: [HOME] });
+  await setBy(page).click();
+  await by(page).getByRole("button", { name: /^Home/ }).click();
+  await by(page).getByRole("button", { name: "20 min", exact: true }).click();
+  // The board behind answers for it already.
+  await expect(page.locator("#by-end-title")).toHaveText(/^Arrive by /);
+  await expect(page.locator("#there")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(setBy(page)).toBeVisible();
+  await expect(page.locator("#there")).toBeHidden();
+  expect((await kept(page)).arriveBy ?? null).toBeNull();
+  // The next time starts where this one did, for the terminal.
+  await setBy(page).click();
+  await expect(by(page).getByRole("button", { name: /^Home/ })).toHaveAttribute("aria-pressed", "false");
+  await by(page).getByRole("button", { name: "Done" }).click();
+  await expect(page.locator("#by-end-title")).toHaveText("Arrive by 6:00 PM");
+  expect(await kept(page)).toMatchObject({ arriveBy: { at: at("18:00"), ...ROUTE } });
+});
+
+test("closing Arrive by keeps the time, the minutes and the boat from before", async ({ page }) => {
+  const set = { to: { [ROUTE.to]: { minutes: 10 } }, arriveBy: { at: at("19:00"), setAt: at("16:40"), ...ROUTE } };
+  await open(page, set);
+  await rows(page).first().click();
+  await expect(detail(page)).toContainText("5:20 ferry");
+  await page.locator("#by-end-open").click();
+  await by(page).getByRole("button", { name: "15 minutes later" }).click();
+  await by(page).getByRole("button", { name: "30 min", exact: true }).click();
+  await expect(page.locator("#by-end-title")).toHaveText("Arrive by 7:15 PM");
+  await expect(detail(page)).toContainText("6:05 ferry");
+  await by(page).getByRole("button", { name: "Close" }).click();
+  await expect(by(page)).toBeHidden();
+  await expect(page.locator("#by-end-title")).toHaveText("Arrive by 7:00 PM");
+  await expect(page.locator("#by-end-sub")).toHaveText("Your own time · 10 min after the ferry");
+  await expect(detail(page)).toContainText("5:20 ferry");
+  expect(await kept(page)).toMatchObject(set);
+});
+
+test("Done waits for the minutes, and a place removed on the way is gone either way", async ({ page }) => {
+  await open(page, { places: [HOME, AWAY] });
+  await setBy(page).click();
+  const done = by(page).getByRole("button", { name: "Done" });
+  await by(page)
+    .getByRole("button", { name: /^Class/ })
+    .click();
+  await expect(done).toBeDisabled();
+  await by(page).getByRole("button", { name: "20 min", exact: true }).click();
+  await expect(done).toBeEnabled();
+  await by(page).getByRole("button", { name: "Remove Home" }).click();
+  await by(page).getByRole("button", { name: "Close" }).click();
+  await expect(setBy(page)).toBeVisible();
+  const left = await kept(page);
+  expect(left.places.map((p) => p.id)).toEqual(["away"]);
+  expect([left.to, left.minutes, left.arriveBy]).toEqual([{}, {}, null]);
+});
+
+test("− and + move the time 15 minutes, and − stops at a time that has passed", async ({ page }) => {
+  await open(page, { arriveBy: { at: at("17:10"), setAt: at("16:40"), ...ROUTE } });
+  await page.locator("#by-end-open").click();
+  const time = by(page).locator("#ends-time");
+  const earlier = by(page).getByRole("button", { name: "15 minutes earlier" });
+  const later = by(page).getByRole("button", { name: "15 minutes later" });
+  await expect(time).toHaveValue("17:10");
+  await earlier.click();
+  await expect(time).toHaveValue("16:55");
+  await expect(earlier).toBeDisabled();
+  await later.click();
+  await expect(time).toHaveValue("17:10");
+  await expect(earlier).toBeEnabled();
+  // A day ahead is as far as it goes.
+  await time.fill("16:45");
+  await time.blur();
+  await expect(by(page).locator("#ends-day > [aria-hidden]")).toHaveText("Arrive by 4:45 PM tomorrow");
+  await expect(later).toBeDisabled();
 });
 
 test("a row still shows its own boat, with when it gets there", async ({ page }) => {
@@ -246,7 +331,7 @@ test("a time no boat meets says so, and offers the soonest", async ({ page }) =>
   await expect(page.locator("#cant-title > [aria-hidden]")).toHaveText(/by 5:30 PM$/);
   await expect(page.locator("#by-end-title")).toHaveText("Can't make 5:30 PM");
   await expect(page.locator("#by-end-why > [aria-hidden]")).toHaveText("Soonest is about 5:55, 25 min late");
-  await expect(page.locator("#by-end-sub")).toHaveText("10 min after the ferry");
+  await expect(page.locator("#by-end-sub")).toHaveText("Your own time · 10 min after the ferry");
   await expect(page.locator("#by-end-open")).toHaveAccessibleName(
     /^Can't make 5:30 PM\b.*Soonest is about 5:55 PM, 25 minutes late/,
   );
@@ -316,7 +401,7 @@ test("leaving from another terminal keeps the time and the place after the ferry
   await expect(page.locator("#from-name")).toHaveText("Alameda Seaplane");
   await expect(page.locator("#to-name")).toHaveText("San Francisco");
   await expect(page.locator("#by-end-title")).toHaveText("Can't make 7:00 PM");
-  await expect(page.locator("#by-end-sub")).toHaveText("10 min after the ferry");
+  await expect(page.locator("#by-end-sub")).toHaveText("Your own time · 10 min after the ferry");
   await page.locator("#from").selectOption("oakland");
   await expect(page.locator("#by-end-title")).toHaveText("Arrive by 7:00 PM");
 });
@@ -342,6 +427,33 @@ test("a place with no minutes: a reminder starts at the usual ones", async ({ pa
   await expect(page.locator("#r-access")).toHaveValue("25");
 });
 
+test("a reminder starts at a place's minutes above the stepper's top", async ({ page }) => {
+  const far = { seconds: 9000, meters: 60_000 };
+  const drive = { quickest: far, slowest: far };
+  const place = { ...AWAY, asks: true, routes: { [`to|${ROUTE.from}`]: { walk: null, bike: null, drive } } };
+  await open(
+    page,
+    { places: [place], from: { [ROUTE.from]: { place: "away", mode: "drive", minutes: null } } },
+    {},
+    { at: "2026-12-07T10:00:00-08:00" },
+  );
+  await expect(page.locator("#you")).toHaveText(/^\d+ min drive to the ferry$/);
+  const minutes = parseInt((await page.locator("#you").textContent())!, 10);
+  expect(minutes).toBeGreaterThan(240);
+  await rows(page).filter({ hasText: "5:20" }).click();
+  await page.locator("#remind-answer").click();
+  await expect(page.locator("#r-access")).toHaveValue(String(minutes));
+  // 5 minutes to get ready, and 5 at the terminal.
+  const time = new Intl.DateTimeFormat("en-US", { timeStyle: "short", timeZone: "America/Los_Angeles" });
+  const alert = (n: number) => `Alert at ${time.format(at("17:20") - (n + 10) * 60_000)}`;
+  await expect(page.locator("#r-fire")).toHaveText(alert(minutes));
+  // It can be stepped back, and never up past where it started.
+  await page.locator("#r-access").fill("240");
+  await expect(page.locator("#r-fire")).toHaveText(alert(240));
+  await page.locator("#r-access").fill("400");
+  await expect(page.locator("#r-fire")).toHaveText(alert(minutes));
+});
+
 test("a place's minutes come back with it, and its way is the directions' way", async ({ page }) => {
   await open(page, { places: [HOME, AWAY] }, { directionsApp: "google" });
   await setFrom(page).click();
@@ -354,6 +466,78 @@ test("a place's minutes come back with it, and its way is the directions' way", 
   await pick(/^Class/);
   await expect(page.locator("#you")).toHaveText("20 min to the ferry");
   await expect(page.locator("#directions")).toHaveAttribute("href", /travelmode=transit/);
+});
+
+test("the minutes button for a time that isn't in the list", async ({ page }) => {
+  await open(page, {}, { terminals: { [ROUTE.from]: { typedMinutes: 12 } } });
+  await page.locator("#from-end-open").click();
+  const buttons = from(page).locator("[data-minutes] button");
+  await expect(buttons).toHaveText([5, 10, 12, 15, 20, 30, 45, 60, 90].map((n) => `${n} min`));
+  const own = from(page).getByRole("button", { name: "12 min", exact: true });
+  await expect(own).toHaveAttribute("aria-pressed", "true");
+  await from(page).getByRole("button", { name: "15 min", exact: true }).click();
+  await expect(own).toHaveCount(0);
+  await expect(buttons).toHaveCount(8);
+  await expect(from(page).getByRole("button", { name: "15 min", exact: true })).toHaveAttribute("aria-pressed", "true");
+});
+
+test("minutes learned from their trips are their usual time", async ({ page }) => {
+  const trip = (date: string) => ({
+    date,
+    near: ROUTE.from,
+    from: ROUTE.from,
+    to: ROUTE.to,
+    firstAt: 990,
+    lastAt: 1005,
+    boatAt: 1040,
+    picked: true,
+    guessed: false,
+    est: { mode: "walk", hi: 12, floor: 9 },
+    seeded: false,
+  });
+  await stubGeolocation(page, { state: "prompt" });
+  await seedStorage(page, {
+    ...tripStorage({ route: ROUTE, trips: ["2026-12-02", "2026-12-03", "2026-12-04"].map(trip) }),
+    "wb:prefs": { schema: 9, bufferMinutes: 5 },
+  });
+  await openBoard(page, { path: LINK });
+  await expect(page.locator("#from-end-title")).toHaveText("Your usual time");
+  await expect(page.locator("#you")).toHaveText("12 min to the ferry");
+  await page.locator("#from-end-open").click();
+  // Theirs to change: nothing in the sheet says they set it.
+  await expect(from(page).getByRole("button", { name: "Walk", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await from(page).getByRole("button", { name: "Custom time", exact: true }).click();
+  await expect(from(page).locator('[data-minutes] [aria-pressed="true"]')).toHaveCount(0);
+  await from(page).getByRole("button", { name: "20 min", exact: true }).click();
+  await expect(page.locator("#from-end-title")).toHaveText("Your own time");
+});
+
+test("OpenStreetMap is credited while a place's minutes come from it", async ({ page }) => {
+  await open(page, { places: [HOME] });
+  const credit = page.locator("footer a, #here-foot a").filter({ hasText: "OpenStreetMap" });
+  await expect(headline(page)).toHaveText("Departs in 32 min");
+  await expect(credit).toHaveCount(0);
+  await setFrom(page).click();
+  await from(page).getByRole("button", { name: /^Home/ }).click();
+  await expect(headline(page)).toHaveText(/^Leave Home /);
+  await expect(credit).toHaveCount(1);
+  await expect(credit).toHaveAttribute("href", "https://www.openstreetmap.org/copyright");
+  await from(page).getByRole("button", { name: "Custom time", exact: true }).click();
+  await from(page).getByRole("button", { name: "5 min", exact: true }).click();
+  await expect(headline(page)).toHaveText("Leave Home in 22 min");
+  await expect(credit).toHaveCount(0);
+});
+
+test("with twelve places there is no pin until one is removed", async ({ page }) => {
+  const places = Array.from({ length: 12 }, (_, i) => ({ ...HOME, id: `p${i}`, name: `Place ${i + 1}` }));
+  await open(page, { places });
+  await setFrom(page).click();
+  const drop = from(page).getByRole("button", { name: "Drop a pin on the map" });
+  await expect(from(page).locator("[data-places] .place")).toHaveCount(13);
+  await expect(drop).toBeHidden();
+  await from(page).getByRole("button", { name: "Remove Place 3" }).click();
+  await expect(drop).toBeVisible();
+  expect((await kept(page)).places).toHaveLength(11);
 });
 
 test("where two ferries use other gates, the rider sets a place's minutes", async ({ page }) => {
@@ -504,6 +688,32 @@ test("a pin on the map becomes a named place", async ({ page }) => {
   // The place keeps the answer: nothing asks again.
   expect(asked).toHaveLength(1);
   await expect(headline(page)).toHaveText(/^Leave Home /);
+});
+
+test("a pin with a saved place's name moves it, also when Arrive by is closed", async ({ page }) => {
+  const place = { place: "home", mode: "drive", minutes: 40 };
+  await open(page, { places: [HOME], from: { [ROUTE.from]: place } }, {}, { shore: ROUTE.to });
+  await serveBasemap(page);
+  await expect(page.locator("#you")).toHaveText("40 min to the ferry");
+  await setBy(page).click();
+  await by(page).getByRole("button", { name: "Drop a pin on the map" }).click();
+  const sheet = page.getByRole("dialog", { name: "Where are you going?" });
+  await page.clock.resume();
+  await expect(sheet.locator(".pin-mark")).toBeVisible();
+  const name = sheet.getByLabel("Name this place");
+  await name.fill(`${"a".repeat(23)}🇺🇸b`);
+  await expect(name).toHaveValue(`${"a".repeat(23)}🇺🇸`);
+  await name.fill("Home");
+  await sheet.getByRole("button", { name: "Use this pin" }).click();
+  await expect(sheet).toBeHidden();
+  await by(page).getByRole("button", { name: "Close" }).click();
+  const now = await kept(page);
+  expect(now.places).toHaveLength(1);
+  expect(now.places[0]).toMatchObject({ id: "home", name: "Home" });
+  expect(now.places[0]!.latE6).not.toBe(HOME.latE6);
+  // The 40 minutes were for the old spot.
+  expect(now.from[ROUTE.from]).toEqual({ ...place, minutes: null });
+  expect([now.to, now.minutes, now.arriveBy]).toEqual([{}, {}, null]);
 });
 
 test("the next line says what a miss costs", async ({ page }) => {

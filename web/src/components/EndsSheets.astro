@@ -25,7 +25,18 @@ const sheets = [
         <h2 id={`ends-${s.id}-title`} data-i18n={`engine:${s.title}`}>
           {t(s.title)}
         </h2>
-        <button type="button" class="textbtn" data-close data-i18n="engine:ends.done">
+        {s.id === "by" && (
+          <button type="button" class="textbtn quiet" data-close data-i18n="share.close">
+            {enText("share.close")}
+          </button>
+        )}
+        <button
+          type="button"
+          class="textbtn"
+          id={s.id === "by" ? "ends-done" : undefined}
+          data-close={s.id === "from" ? "" : undefined}
+          data-i18n="engine:ends.done"
+        >
           {t("ends.done")}
         </button>
       </div>
@@ -187,7 +198,7 @@ const sheets = [
     </div>
     <label class="pin-name">
       <span data-i18n="engine:ends.name">{t("ends.name")}</span>
-      <input type="text" id="pin-name" maxlength="24" autocomplete="off" aria-describedby="pin-hint" />
+      <input type="text" id="pin-name" autocomplete="off" aria-describedby="pin-hint" />
       <span class="pin-hint" id="pin-hint" data-i18n="engine:ends.nameHint">
         {t("ends.nameHint")}
       </span>

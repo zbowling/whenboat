@@ -1,20 +1,25 @@
 // Both ends of the trip on the board (docs/design/arrive-by.md): the lines
 // above FROM and below TO, the "Leaving from" and "Arrive by" sheets and the
-// pin. What they set is saved at once, and the board answers behind them.
+// pin. The board answers behind them for what they set. "Leaving from" saves
+// it at once, "Arrive by" on Done.
 
-import { type ArriveBy, arriveByLabel, nextTimeOfDay, useLabel } from "../engine/arrive";
+import { type ArriveBy, arriveByLabel, nextTimeOfDay, stepTime, useLabel } from "../engine/arrive";
 import type { Arrive, Said } from "../engine/arrive";
 import { tr } from "../engine/i18n";
-import { clockTime, localParts } from "../engine/time";
+import { clockTime } from "../engine/time";
 import type { TravelTable } from "../engine/travel";
 import type { Answer, Clock } from "../engine/types";
 import { API_BASE } from "../config";
 import { $, drawSaid, h, one, setText, show } from "./dom";
 import {
+  cutName,
+  type Draft,
+  draftOf,
   type EndContext,
   endMinutes,
   type Ends,
   firstMode,
+  isFull,
   ownMinutes,
   type FromEnd,
   type Place,
@@ -52,8 +57,12 @@ export interface EndsView {
 
 export interface EndsDeps {
   router: Router;
+  /** What is stored, with this module's draft over it. */
   ends(): Ends;
+  stored(): Ends;
   save(ends: Ends): void;
+  /** The draft changed. */
+  redraw(): void;
   /** For the trip whose terminals the places are timed to. */
   ctx(route: { from: string; to: string }): EndContext;
   table(): Promise<TravelTable | null>;
@@ -87,26 +96,6 @@ export const endTime = (leg: "to" | "after", mode: PlaceMode | "other", n: numbe
 
 export const nameOf = (p: Place): string => p.name || tr(uiLang(), "ends.pinned");
 
-/**
- * The next quarter hour before or after `at` on the terminal's clock, still
- * ahead of `now`; null when there is none. A time a clock change skips is
- * stepped over.
- * Flow: docs/flows/arrive-by.md#set-the-time
- */
-export function stepTime(at: number, by: -1 | 1, now: number, timeZone: string): number | null {
-  const clock = localParts(at, timeZone);
-  const quarter = (clock.hour * 60 + clock.minute) / STEP_MINUTES;
-  const first = by < 0 ? Math.ceil(quarter) - 1 : Math.floor(quarter) + 1;
-  // Two hours of steps is more than any clock change.
-  for (let i = 0; i < 8; i++) {
-    const wall = ((first + by * i) * STEP_MINUTES + 24 * 60) % (24 * 60);
-    const to = nextTimeOfDay(Math.floor(wall / 60), wall % 60, now, timeZone);
-    const read = localParts(to, timeZone);
-    if (read.hour * 60 + read.minute === wall && Math.sign(to - at) === by) return to;
-  }
-  return null;
-}
-
 const timeZoneTime = (at: number, timeZone: string) => clockTime(at, timeZone, "h24").padStart(5, "0");
 
 export function createEnds(deps: EndsDeps) {
@@ -115,6 +104,7 @@ export function createEnds(deps: EndsDeps) {
   const pinSheet = $("pin-sheet", HTMLDialogElement);
   const timeInput = $("ends-time", HTMLInputElement);
   const useBtn = $("ends-use", HTMLButtonElement);
+  const doneBtn = $("ends-done", HTMLButtonElement);
   const pinUse = one(pinSheet, "[type=submit]", HTMLButtonElement);
   let view: EndsView | null = null;
   let mapFailed = false;
@@ -125,8 +115,19 @@ export function createEnds(deps: EndsDeps) {
   const picked: Record<Side, boolean> = { from: false, by: false };
   /** The time in the open sheet is the one it started with: it moves when no boat makes it. */
   let startedTime = false;
+  /** What `Arrive by` has changed since it opened; null while nothing has. */
+  let draft: Draft | null = null;
 
   // ---------- what the rider changes ----------
+  function setDraft(next: Draft | null) {
+    draft = next;
+    deps.redraw();
+  }
+  /** A place added, moved or removed is stored at once, whatever becomes of the draft. */
+  function changePlaces(change: (ends: Ends) => Ends) {
+    if (draft) draft = draftOf(change(deps.ends()));
+    deps.save(change(deps.stored()));
+  }
   /** The end the sheet changes, as a place with a mode, or null. */
   const placeEnd = (side: Side): PlaceEnd | null => {
     if (!view) return null;
@@ -141,13 +142,12 @@ export function createEnds(deps: EndsDeps) {
   const isOpen = (side: Side) => sheets[side].open;
   const terminalOf = (side: Side, v: EndsView) => (side === "from" ? v.route.from : v.route.to);
 
-  function setPlace(side: Side, end: PlaceEnd, ends = deps.ends()) {
-    if (!view) return;
-    const terminal = terminalOf(side, view);
-    deps.save(side === "from" ? withFrom(ends, terminal, end) : withTo(ends, terminal, end));
+  function setPlace(side: Side, end: PlaceEnd) {
+    if (side === "by") setTo(end);
+    else if (view) deps.save(withFrom(deps.stored(), view.route.from, end));
   }
   function setTo(choice: ToChoice) {
-    if (view) deps.save(withTo(deps.ends(), view.route.to, choice));
+    if (view) setDraft(draftOf(withTo(deps.ends(), view.route.to, choice)));
   }
   function choosePlace(side: Side, p: Place) {
     if (!view) return;
@@ -189,8 +189,7 @@ export function createEnds(deps: EndsDeps) {
     // Their own minutes take over once they pick some.
     if (way === "other") drawSheet(side, view);
     else if (end) setPlace(side, { ...end, mode: way, minutes: null });
-    else if (side === "from" && (view.from.kind === "here" || (view.from.kind === "minutes" && deps.location.on())))
-      chooseHere();
+    else if (side === "from" && view.from.kind !== "none" && deps.location.on()) chooseHere();
     // Without their own minutes the answer is for the usual time, or the terminal.
     else if (side === "by" && typeof view.to.choice === "object") setTo("usual");
     else drawSheet(side, view);
@@ -217,7 +216,7 @@ export function createEnds(deps: EndsDeps) {
     if (!view) return;
     const now = deps.now();
     if (at <= now) return;
-    deps.save({ ...deps.ends(), arriveBy: { at, setAt: now, ...view.route } });
+    setDraft({ ...draftOf(deps.ends()), arriveBy: { at, setAt: now, ...view.route } });
   }
   /** Flow: docs/flows/arrive-by.md#set-the-time */
   function startTime() {
@@ -228,7 +227,7 @@ export function createEnds(deps: EndsDeps) {
 
   function step(by: -1 | 1) {
     const time = deps.ends().arriveBy;
-    const at = time && view && stepTime(time.at, by, deps.now(), view.timeZone);
+    const at = time && view && stepTime(time.at, by * STEP_MINUTES, deps.now(), view.timeZone);
     if (at === null) return;
     startedTime = false;
     setTime(at);
@@ -236,14 +235,11 @@ export function createEnds(deps: EndsDeps) {
 
   // ---------- the lines on the board ----------
   function drawFrom(v: EndsView) {
-    const set = v.from.kind !== "none";
-    show($("set-from"), !set);
-    show($("from-end"), set);
-    if (!set) return;
-    setText(
-      $("from-end-title"),
-      v.from.kind === "place" ? nameOf(v.from.place) : t(v.from.kind === "here" ? "ends.here" : "ends.ownTime"),
-    );
+    show($("set-from"), v.from.kind === "none");
+    show($("from-end"), v.from.kind !== "none");
+    if (v.from.kind === "none") return;
+    const words = { here: "ends.here", usual: "ends.usual", minutes: "ends.ownTime" };
+    setText($("from-end-title"), v.from.kind === "place" ? nameOf(v.from.place) : t(words[v.from.kind]));
   }
 
   function drawBy(v: EndsView) {
@@ -263,13 +259,12 @@ export function createEnds(deps: EndsDeps) {
     $("by-end-sub").classList.toggle("ask", v.to.minutes === null);
   }
 
-  /** `Work · 12 min walk from the ferry`, `San Francisco`. */
+  /** `Work · 12 min walk from the ferry`, `Your usual time · 12 min after the ferry`, `Just the ferry terminal`. */
   function toWords(v: EndsView): string {
     const { choice, place, mode, minutes } = v.to;
-    if (choice === "terminal") return v.names.to;
-    if (place && minutes === null) return `${nameOf(place)} · ${t("ends.setMinutes")}`;
-    const n = minutes ?? 0;
-    return place ? `${nameOf(place)} · ${endTime("after", mode, n)}` : endTime("after", mode, n);
+    if (choice === "terminal") return t("ends.terminal");
+    const name = place ? nameOf(place) : t(choice === "usual" ? "ends.usual" : "ends.ownTime");
+    return `${name} · ${minutes === null ? t("ends.setMinutes") : endTime("after", mode, minutes)}`;
   }
 
   // ---------- the sheets ----------
@@ -298,7 +293,7 @@ export function createEnds(deps: EndsDeps) {
           if (!on) choosePlace(side, p);
         },
         remove: () => {
-          deps.save(withoutPlace(deps.ends(), p.id));
+          changePlaces((ends) => withoutPlace(ends, p.id));
         },
       };
     });
@@ -380,7 +375,7 @@ export function createEnds(deps: EndsDeps) {
   function drawSheet(side: Side, v: EndsView) {
     const dlg = sheets[side];
     const offline = !navigator.onLine || mapFailed;
-    show(one(dlg, "[data-pin]", HTMLElement), !offline);
+    show(one(dlg, "[data-pin]", HTMLElement), !offline && !isFull(deps.ends()));
     show(one(dlg, "[data-offline]", HTMLElement), offline);
     drawPlaces(side, v);
     const end = placeEnd(side);
@@ -413,6 +408,7 @@ export function createEnds(deps: EndsDeps) {
         : typeof v.to.choice === "object"
           ? v.to.choice.minutes
           : null;
+    offerNumber(one(dlg, "[data-minutes]", HTMLElement), own);
     for (const b of dlg.querySelectorAll<HTMLButtonElement>("[data-n]")) {
       setText(b, t("arrive.min", { n: Number(b.dataset.n) }));
       b.setAttribute("aria-pressed", String(Number(b.dataset.n) === own));
@@ -420,16 +416,36 @@ export function createEnds(deps: EndsDeps) {
     if (side === "by") drawResult(v);
   }
 
+  /** The rider's own number has a button in its place among the others while it is another one. */
+  function offerNumber(group: HTMLElement, own: number | null) {
+    const buttons = [...group.querySelectorAll<HTMLButtonElement>("[data-n]")];
+    const added = buttons.find((b) => "own" in b.dataset);
+    const others = buttons.filter((b) => b !== added);
+    const wanted = own !== null && !others.some((b) => Number(b.dataset.n) === own) ? String(own) : undefined;
+    if (added?.dataset.n === wanted) return;
+    added?.remove();
+    if (wanted === undefined) return;
+    group.insertBefore(
+      h("button", { type: "button", class: "minute", "data-n": wanted, "data-own": true }),
+      others.find((b) => Number(b.dataset.n) > Number(wanted)) ?? null,
+    );
+  }
+
   function drawResult(v: EndsView) {
     const time = deps.ends().arriveBy;
     // Never while the rider types in it.
     if (time && document.activeElement !== timeInput) timeInput.value = timeZoneTime(time.at, v.timeZone);
     drawSaid($("ends-day"), time && arriveByLabel(time.at, v.now, v.timeZone, deps.clock(), uiLang(), true));
-    $("ends-earlier", HTMLButtonElement).disabled = !time || stepTime(time.at, -1, v.now, v.timeZone) === null;
+    for (const [id, by] of [
+      ["ends-earlier", -STEP_MINUTES],
+      ["ends-later", STEP_MINUTES],
+    ] as const)
+      $(id, HTMLButtonElement).disabled = !time || stepTime(time.at, by, v.now, v.timeZone) === null;
     const title = $("ends-result-title");
     const sub = $("ends-result-sub");
     const a = v.arriving;
     const pending = v.to.place !== null && v.to.minutes === null;
+    doneBtn.disabled = pending;
     const late = a?.arrive.problem ?? null;
     if (pending) {
       show(title, true);
@@ -616,10 +632,21 @@ export function createEnds(deps: EndsDeps) {
     ways[side] = mode;
     picked[side] = true;
     // A second pin with the same name moves the place.
-    const same = place.name ? deps.ends().places.find((p) => p.name === place.name) : undefined;
+    const same = place.name ? deps.stored().places.find((p) => p.name === place.name) : undefined;
     const kept = same ? { ...place, id: same.id } : place;
-    setPlace(side, { place: kept.id, mode, minutes: null }, withPlace(deps.ends(), kept));
+    changePlaces((ends) => withPlace(ends, kept));
+    if (deps.ends().places.some((p) => p.id === kept.id)) setPlace(side, { place: kept.id, mode, minutes: null });
   }
+
+  const nameField = $("pin-name", HTMLInputElement);
+  for (const event of ["input", "compositionend"])
+    nameField.addEventListener(event, (e) => {
+      const name = cutName(nameField.value);
+      if (name === nameField.value || (e instanceof InputEvent && e.isComposing)) return;
+      const at = nameField.selectionStart;
+      nameField.value = name;
+      nameField.setSelectionRange(at, at);
+    });
 
   pinSheet.addEventListener("close", () => {
     clearTimeout(settling);
@@ -645,6 +672,7 @@ export function createEnds(deps: EndsDeps) {
     const dlg = sheets[side];
     dlg.addEventListener("close", () => {
       pinAsk++;
+      if (side === "by" && draft) setDraft(null);
     });
     one(dlg, "[data-close]", HTMLElement).addEventListener("click", () => {
       dlg.close();
@@ -662,6 +690,14 @@ export function createEnds(deps: EndsDeps) {
       if (n) chooseMinutes(side, Number(n));
     });
   }
+  doneBtn.addEventListener("click", () => {
+    if (draft) {
+      const next = deps.ends();
+      draft = null;
+      deps.save(next);
+    }
+    sheets.by.close();
+  });
   $("set-from").addEventListener("click", () => {
     open("from");
   });
@@ -714,6 +750,11 @@ export function createEnds(deps: EndsDeps) {
         pinAsk++;
         if (pin) pinSheet.close();
       }
+      // The time in the sheet is for the other destination.
+      if (view?.route.to !== v?.route.to && sheets.by.open) {
+        draft = null;
+        sheets.by.close();
+      }
       view = v;
       if (!v) {
         for (const id of ["set-from", "from-end", "set-by", "by-end", "after-to"]) show($(id), false);
@@ -727,6 +768,7 @@ export function createEnds(deps: EndsDeps) {
       if (startedTime && sheets.by.open && v.arriving?.arrive.problem) startTime();
     },
     open,
+    draft: () => draft,
   };
 }
 export type EndsUi = ReturnType<typeof createEnds>;

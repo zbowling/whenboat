@@ -14,6 +14,7 @@ import {
   dayLabel,
   fullTime,
   localDate,
+  localParts,
   parseInstant,
   repeatedInstant,
   zonedInstant,
@@ -38,6 +39,8 @@ export const ARRIVE = {
   pickupMinutes: 5,
   /** How exactly a pin places a door. */
   pinAccuracyMeters: 10,
+  /** Up to this long, a walk is a place's likely way. */
+  likelyWalkMinutes: 25,
 } as const;
 
 /** The time a rider set. In memory and on this device only. */
@@ -213,6 +216,31 @@ export function nextTimeOfDay(hour: number, minute: number, now: number, timeZon
   if (at > now) return at;
   const again = repeatedInstant(today, hour, minute, timeZone);
   return again !== null && again > now ? again : zonedInstant(addDays(today, 1), hour, minute, timeZone);
+}
+
+/**
+ * The time after a tap on − (`minutes` -15) or + (15): the terminal's clock
+ * moved by that much, at the next time it reads so. A reading a clock change
+ * skips is stepped over. Null when that isn't earlier (−) or later (+) than
+ * `at`, so there is no step to take.
+ * Flow: docs/flows/arrive-by.md#set-the-time
+ */
+export function stepTime(at: number, minutes: number, now: number, timeZone: string): number | null {
+  const start = clockMinutes(at, timeZone);
+  // Two hours of steps is more than any clock change.
+  for (let i = 1; i <= 8; i++) {
+    const wall = (start + minutes * i + DAY_MINUTES) % DAY_MINUTES;
+    const to = nextTimeOfDay(Math.floor(wall / 60), wall % 60, now, timeZone);
+    if (clockMinutes(to, timeZone) === wall) return Math.sign(to - at) === Math.sign(minutes) ? to : null;
+  }
+  return null;
+}
+
+const DAY_MINUTES = 24 * 60;
+/** What the terminal's clock reads, in minutes after midnight. */
+function clockMinutes(at: number, timeZone: string): number {
+  const { hour, minute } = localParts(at, timeZone);
+  return hour * 60 + minute;
 }
 
 /**
@@ -448,6 +476,17 @@ export function placeMinutes(args: {
     pace,
   );
   return { minutes: Math.max(1, minutes), off: null };
+}
+
+/**
+ * The way a place starts on, from the minutes each way takes (null: it has
+ * none): a short walk, else a drive, else a longer walk, else a bike ride.
+ * Null when no way has a time.
+ */
+export function likelyWay(walk: number | null, bike: number | null, drive: number | null): TravelMode | null {
+  if (walk !== null && walk <= ARRIVE.likelyWalkMinutes) return "walk";
+  if (drive !== null) return "drive";
+  return walk !== null ? "walk" : bike !== null ? "bike" : null;
 }
 
 /** One path of the router's answer. */

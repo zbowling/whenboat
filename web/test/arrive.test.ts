@@ -6,6 +6,8 @@ import {
   computeArriving,
   arriveByLabel,
   firstTime,
+  likelyWay,
+  stepTime,
   useInstead,
   useLabel,
   nextTimeOfDay,
@@ -177,6 +179,21 @@ describe("the time a rider means", () => {
     expect(arriveEnds({ at: now, setAt: now, afterMinutes: 0 }, now)).toBeNull();
     expect(arriveEnds(null, now)).toBeNull();
   });
+});
+
+describe("a tap on − or +", () => {
+  for (const c of doc.step.cases)
+    it(c.id, () => {
+      const to = stepTime(parseInstant(c.at), c.minutes, parseInstant(c.now), "America/Los_Angeles");
+      expect(to).toBe(c.expect && parseInstant(c.expect));
+    });
+});
+
+describe("the way a place starts on", () => {
+  for (const c of doc.likelyWay.cases)
+    it(c.id, () => {
+      expect(likelyWay(c.walk, c.bike, c.drive)).toBe(c.expect);
+    });
 });
 
 describe("the sheet's line with the day", () => {

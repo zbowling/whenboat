@@ -6,23 +6,25 @@ import {
   firstMode,
   followingEnds,
   fromEnd,
+  isFull,
   noEnds,
   onlyFor,
   openQuestions,
   ownMinutes,
   type Place,
+  placeName,
   readEnds,
   readRoutes,
   type Routes,
   slowestEnd,
   toEnd,
+  withCredit,
   withFrom,
   withoutPlace,
   withPlace,
   withRoutes,
   withTo,
 } from "../src/lib/client/ends";
-import { stepTime } from "../src/lib/client/ends-ui";
 import { defaultPrefs, migratePrefs } from "../src/lib/client/prefs";
 import { type TravelTable } from "../src/lib/engine/travel";
 import cases from "../../service/fixtures/arrive/cases.json";
@@ -36,20 +38,24 @@ const T = known.terminal;
 const ctx: EndContext = { table, pace: known.pace, applies: () => true, parking: () => null };
 const place = (id: string, name = id): Place => ({ id, name, latE6: known.point[0]!, lonE6: known.point[1]! });
 const far: Place = { id: "far", name: "Far", latE6: 0, lonE6: 0 };
-const off = { here: false, typed: null };
+const off = { here: false, typed: null, learned: null };
 
 describe("where the rider leaves from", () => {
-  it("is where they are with location in use, their typed time, or nothing", () => {
-    expect(fromEnd(noEnds(), T, { here: true, typed: 12 }, ctx)).toEqual({ kind: "here" });
-    expect(fromEnd(noEnds(), T, { here: false, typed: 12 }, ctx)).toEqual({ kind: "minutes", minutes: 12 });
-    expect(fromEnd(noEnds(), T, off, ctx)).toEqual({ kind: "none" });
+  it("is where they are with location in use, their typed time, their usual one, or nothing", () => {
+    const end = (now: { here?: boolean; typed?: number; learned?: number }) =>
+      fromEnd(noEnds(), T, { ...off, ...now }, ctx);
+    expect(end({ here: true, typed: 12, learned: 9 })).toEqual({ kind: "here" });
+    expect(end({ typed: 12, learned: 9 })).toEqual({ kind: "minutes", minutes: 12 });
+    expect(end({ learned: 9 })).toEqual({ kind: "usual", minutes: 9 });
+    expect(end({})).toEqual({ kind: "none" });
   });
 
   it("stays cleared for that terminal only", () => {
     const ends = withFrom(noEnds(), T, "none");
-    expect(fromEnd(ends, T, { here: true, typed: 12 }, ctx).kind).toBe("none");
-    expect(fromEnd(ends, "elsewhere", { here: true, typed: null }, ctx).kind).toBe("here");
-    expect(fromEnd(withFrom(ends, T, null), T, { here: true, typed: null }, ctx).kind).toBe("here");
+    const here = { ...off, here: true };
+    expect(fromEnd(ends, T, here, ctx).kind).toBe("none");
+    expect(fromEnd(ends, "elsewhere", here, ctx).kind).toBe("here");
+    expect(fromEnd(withFrom(ends, T, null), T, here, ctx).kind).toBe("here");
   });
 
   it("is a saved place, with the rider's own minutes over the table's, or none", () => {
@@ -72,6 +78,19 @@ describe("where the rider goes", () => {
     expect(toEnd(withTo(ends, T, { minutes: 20 }), T, 14, ctx).minutes).toBe(20);
     expect(toEnd(withTo(ends, T, "terminal"), T, 14, ctx).minutes).toBe(0);
     expect(toEnd(withFrom(noEnds(), T, "none"), T, null, ctx).choice).toBe("terminal");
+  });
+
+  it("starts the way back on its likely way after the rider's own minutes for the way there", () => {
+    const way = { place: "work", mode: "drive" as const, minutes: null };
+    const back = (ends: ReturnType<typeof noEnds>) => toEnd(ends, T, null, ctx);
+    const ends = withPlace(noEnds(), place("work"));
+    expect(minutes).toBeLessThanOrEqual(25);
+    expect(back(withFrom(ends, T, way)).mode).toBe("drive");
+    const own = withFrom(ends, T, { ...way, minutes: 40 });
+    expect(back(own)).toMatchObject({ mode: "walk", minutes });
+    // They gave it minutes from the ferry too, then chose something else.
+    const both = { ...withTo(own, T, { ...way, minutes: 15 }), to: {} };
+    expect(back(both)).toMatchObject({ mode: "other", minutes: 15 });
   });
 
   it("falls back when the usual time is gone", () => {
@@ -162,29 +181,6 @@ describe("a renamed terminal", () => {
   });
 });
 
-describe("a step of the time", () => {
-  const tz = "America/Los_Angeles";
-  const step = (from: string, by: -1 | 1, now = "2027-01-01T00:00:00Z") => {
-    const to = stepTime(Date.parse(from), by, Date.parse(now), tz);
-    return to === null ? null : new Date(to).toISOString();
-  };
-  it("is the next quarter hour, while it is ahead", () => {
-    const now = "2026-12-07T16:48:00-08:00";
-    expect(step("2026-12-07T18:50:00-08:00", 1, now)).toBe("2026-12-08T03:00:00.000Z");
-    expect(step("2026-12-07T18:50:00-08:00", -1, now)).toBe("2026-12-08T02:45:00.000Z");
-    expect(step("2026-12-07T17:00:00-08:00", -1, now)).toBeNull();
-    expect(step("2026-12-08T00:00:00-08:00", -1, now)).toBe("2026-12-08T07:45:00.000Z");
-  });
-  it("moves the terminal's clock across a clock change", () => {
-    const autumn = "2027-11-07T00:10:00-07:00";
-    expect(step("2027-11-07T01:45:00-07:00", 1, autumn)).toBe("2027-11-07T10:00:00.000Z");
-    expect(step("2027-11-07T02:00:00-08:00", -1, autumn)).toBe("2027-11-07T08:45:00.000Z");
-    const spring = "2027-03-14T00:10:00-08:00";
-    expect(step("2027-03-14T01:45:00-08:00", 1, spring)).toBe("2027-03-14T10:00:00.000Z");
-    expect(step("2027-03-14T03:00:00-07:00", -1, spring)).toBe("2027-03-14T09:45:00.000Z");
-  });
-});
-
 describe("the time", () => {
   const ends = { ...noEnds(), arriveBy: { at: 1000, setAt: 10, from: "a", to: "b" } };
   it("counts for its destination, from any terminal, until it comes, once the minutes are known", () => {
@@ -233,11 +229,81 @@ describe("what is stored", () => {
     expect(left.to).toEqual(ends.to);
   });
 
-  it("keeps twelve places, the newest", () => {
+  it("keeps twelve places: a thirteenth never replaces one", () => {
     let ends = noEnds();
-    for (let i = 0; i <= END_LIMITS.places; i++) ends = withPlace(ends, place(`p${i}`));
-    expect(ends.places).toHaveLength(END_LIMITS.places);
-    expect(ends.places[0]?.id).toBe("p1");
+    for (let i = 1; i <= END_LIMITS.places; i++) {
+      expect(isFull(ends)).toBe(false);
+      ends = withPlace(ends, place(`p${i}`));
+    }
+    expect(isFull(ends)).toBe(true);
+    expect(withPlace(ends, place("new"))).toBe(ends);
+    // One of the twelve can still move.
+    expect(withPlace(ends, { ...far, id: "p1" }).places[0]?.latE6).toBe(far.latE6);
+    expect(withPlace(withoutPlace(ends, "p3"), place("new")).places.at(-1)?.id).toBe("new");
+  });
+
+  it("moving a place drops the rider's minutes for it, at every terminal", () => {
+    let ends = withPlace(withPlace(noEnds(), place("home")), place("work"));
+    ends = withFrom(ends, "a", { place: "home", mode: "walk", minutes: 9 });
+    ends = withTo(ends, "b", { place: "home", mode: "drive", minutes: 8 });
+    ends = withTo(ends, "c", { place: "work", mode: "walk", minutes: 7 });
+    ends = withTo(ends, "d", { minutes: 6 });
+    const moved = withPlace(ends, { ...far, id: "home" });
+    expect(moved.places.map((p) => [p.id, p.latE6])).toEqual([
+      ["home", far.latE6],
+      ["work", place("work").latE6],
+    ]);
+    expect(moved.from).toEqual({ a: { place: "home", mode: "walk", minutes: null } });
+    expect(moved.to).toEqual({ ...ends.to, b: { place: "home", mode: "drive", minutes: null } });
+    expect(moved.minutes).toEqual({ "work|after|c": 7 });
+  });
+
+  it("cuts a name after 24 characters, never inside one", () => {
+    const a = "a".repeat(23);
+    expect(placeName(`${a}bc`)).toBe(`${a}b`);
+    // A flag and a family are one character each.
+    expect(placeName(`${a}🇺🇸x`)).toBe(`${a}🇺🇸`);
+    expect(placeName(`${a}👩‍👩‍👧x`)).toBe(`${a}👩‍👩‍👧`);
+    expect(placeName(`${a}e\u0301x`)).toBe(`${a}e\u0301`);
+    expect(placeName(`  my   place\n2 `)).toBe("my place 2");
+    expect(placeName(`${a} b`)).toBe(a);
+  });
+});
+
+describe("the credit for the map", () => {
+  const segment = (kind: "plan" | "demo" | "attribution") => ({ kind, text: kind, url: null, spoken: kind });
+  const plan = [segment("plan"), segment("demo")];
+  const ends = withPlace(withPlace(noEnds(), place("home")), far);
+  const choice = (id: string, own: number | null) => ({ place: id, mode: "walk" as const, minutes: own });
+  const leaving = (id: string, own: number | null) => fromEnd(withFrom(ends, T, choice(id, own)), T, off, ctx);
+  const going = (id: string, own: number | null) => toEnd(withTo(ends, T, choice(id, own)), T, null, ctx);
+  const none = { kind: "none" } as const;
+  const terminal = toEnd(noEnds(), T, null, ctx);
+  const kinds = (...args: [Parameters<typeof withCredit>[1], Parameters<typeof withCredit>[2], boolean]) =>
+    withCredit(plan, ...args, "en").map((f) => f.kind);
+  const credited = ["plan", "attribution", "demo"];
+
+  it("shows while a saved place's minutes come from it", () => {
+    expect(kinds(leaving("home", null), terminal, false)).toEqual(credited);
+    expect(kinds(none, going("home", null), true)).toEqual(credited);
+    // Without a time, the way after the ferry isn't in the answer.
+    expect(kinds(none, going("home", null), false)).toEqual(["plan", "demo"]);
+  });
+
+  it("isn't there for the rider's own minutes, or none", () => {
+    expect(kinds(leaving("home", 5), going("home", 5), true)).toEqual(["plan", "demo"]);
+    expect(kinds(leaving("far", null), going("far", null), true)).toEqual(["plan", "demo"]);
+    expect(kinds({ kind: "here" }, terminal, true)).toEqual(["plan", "demo"]);
+  });
+
+  it("shows once, last where there is no demo marker", () => {
+    const from = leaving("home", null);
+    expect(withCredit([segment("plan")], from, terminal, false, "en").map((f) => f.kind)).toEqual([
+      "plan",
+      "attribution",
+    ]);
+    const already = [segment("plan"), segment("attribution")];
+    expect(withCredit(already, from, terminal, false, "en")).toEqual(already);
   });
 });
 

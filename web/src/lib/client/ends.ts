@@ -3,8 +3,18 @@
 // Pure: the stored shapes, what may be stored, and which end is in use. It is
 // kept in this browser's storage. Only a pin's point is asked about (router.ts).
 
-import { type ArriveBy, placeMinutes, routedMinutes, type RoutedPath, type RoutedPaths } from "../engine/arrive";
+import { attributionSegment } from "../engine/answer";
+import {
+  type ArriveBy,
+  likelyWay,
+  placeMinutes,
+  routedMinutes,
+  type RoutedPath,
+  type RoutedPaths,
+} from "../engine/arrive";
+import type { Lang } from "../engine/i18n";
 import type { TravelTable } from "../engine/travel";
+import type { FootnoteSegment } from "../engine/types";
 
 /** The ways the travel table has minutes for. */
 export const PLACE_MODES = ["walk", "bike", "drive"] as const;
@@ -56,8 +66,6 @@ export interface Ends {
 export type Leg = "to" | "after";
 
 export const END_LIMITS = { places: 12, name: 24, minutes: 240, terminals: 64 } as const;
-/** Up to this long, a walk is the first guess for a new place. */
-const WALK_FIRST_MINUTES = 25;
 
 export const noEnds = (): Ends => ({ places: [], from: {}, to: {}, minutes: {}, arriveBy: null });
 
@@ -112,8 +120,14 @@ export function readRoutes(x: unknown): Routes | null {
 /** A name as it is kept: one line, trimmed, at most 24 characters. */
 export function placeName(x: unknown): string {
   if (typeof x !== "string") return "";
-  const line = x.replace(/[\p{Cc}\s]+/gu, " ").trim();
-  return Array.from(line).slice(0, END_LIMITS.name).join("").trim();
+  return cutName(x.replace(/[\p{Cc}\s]+/gu, " ").trim()).trim();
+}
+
+/** The first 24 characters, as a rider counts them: an emoji of several parts stays whole where the browser can tell. */
+export function cutName(name: string): string {
+  const letters =
+    "Segmenter" in Intl ? Array.from(new Intl.Segmenter().segment(name), (c) => c.segment) : Array.from(name);
+  return letters.slice(0, END_LIMITS.name).join("");
 }
 
 function readPlaceEnd(x: unknown, places: ReadonlySet<string>): PlaceEnd | null {
@@ -197,14 +211,40 @@ export function readEnds(x: unknown): Ends {
 
 // ---------- changes ----------
 
-/** Adds a place, or replaces the one with its id; the oldest makes room. */
+/** Whether there is no room for another place: a new one never replaces an old one. */
+export const isFull = (ends: Ends): boolean => ends.places.length >= END_LIMITS.places;
+
+/** What the `Arrive by` sheet sets, which waits for its Done. */
+export type Draft = Pick<Ends, "to" | "minutes" | "arriveBy">;
+export const draftOf = ({ to, minutes, arriveBy }: Ends): Draft => ({ to, minutes, arriveBy });
+
+/**
+ * Adds a place while there is room, or moves the one with its id. The rider's
+ * own minutes for a place that moves go: they were for the old spot.
+ */
 export function withPlace(ends: Ends, place: Place): Ends {
-  const known = ends.places.some((p) => p.id === place.id);
-  if (known) return { ...ends, places: ends.places.map((p) => (p.id === place.id ? place : p)) };
-  const oldest = ends.places.length >= END_LIMITS.places ? ends.places[0] : undefined;
-  const room = oldest ? withoutPlace(ends, oldest.id) : ends;
-  return { ...room, places: [...room.places, place] };
+  if (!ends.places.some((p) => p.id === place.id))
+    return isFull(ends) ? ends : { ...ends, places: [...ends.places, place] };
+  const timed = <T extends FromChoice | ToChoice>(each: Record<string, T>): Record<string, T | PlaceEnd> =>
+    Object.fromEntries(
+      Object.entries(each).map(([t, v]) => [
+        t,
+        isAt(v, place.id) ? { place: v.place, mode: v.mode, minutes: null } : v,
+      ]),
+    );
+  return {
+    ...ends,
+    places: ends.places.map((p) => (p.id === place.id ? place : p)),
+    from: timed(ends.from),
+    to: timed(ends.to),
+    minutes: withoutMinutes(ends, place.id),
+  };
 }
+
+const isAt = (choice: FromChoice | ToChoice, place: string): choice is PlaceEnd =>
+  typeof choice === "object" && "place" in choice && choice.place === place;
+const withoutMinutes = (ends: Ends, place: string) =>
+  Object.fromEntries(Object.entries(ends.minutes).filter(([key]) => !key.startsWith(`${place}|`)));
 
 /** What the router is asked: a place's point, the terminal and the side of the ferry. */
 export interface Question {
@@ -228,15 +268,14 @@ export function withRoutes(ends: Ends, q: Question, routes: Routes): Ends {
 
 /** Removes a place, the ends that used it and the rider's minutes for it. */
 export function withoutPlace(ends: Ends, id: string): Ends {
-  const uses = (v: FromChoice | ToChoice) => typeof v === "object" && "place" in v && v.place === id;
   const keep = <T extends FromChoice | ToChoice>(each: Record<string, T>) =>
-    Object.fromEntries(Object.entries(each).filter(([, v]) => !uses(v))) as Record<string, T>;
+    Object.fromEntries(Object.entries(each).filter(([, v]) => !isAt(v, id))) as Record<string, T>;
   return {
     ...ends,
     places: ends.places.filter((p) => p.id !== id),
     from: keep(ends.from),
     to: keep(ends.to),
-    minutes: Object.fromEntries(Object.entries(ends.minutes).filter(([key]) => !key.startsWith(`${id}|`))),
+    minutes: withoutMinutes(ends, id),
   };
 }
 
@@ -366,12 +405,10 @@ export function timeOf(place: Spot, terminal: string, mode: PlaceMode, leg: Leg,
   return placeMinutes({ ...args, table, point: [place.latE6, place.lonE6] }).minutes;
 }
 
-/** The way a new place starts with: a short walk, else a drive, else whatever has minutes. */
+/** The way a place starts on: its likely way, or a walk where none has a time. */
 export function firstMode(place: Spot, terminal: string, leg: Leg, ctx: EndContext): PlaceMode {
   const time = (m: PlaceMode) => timeOf(place, terminal, m, leg, ctx);
-  const walk = time("walk");
-  if (walk !== null && walk <= WALK_FIRST_MINUTES) return "walk";
-  return time("drive") !== null ? "drive" : walk !== null ? "walk" : time("bike") !== null ? "bike" : "walk";
+  return likelyWay(time("walk"), time("bike"), time("drive")) ?? "walk";
 }
 
 export type FromEnd =
@@ -380,6 +417,8 @@ export type FromEnd =
   | { kind: "here" }
   /** The terminal's typed time. */
   | { kind: "minutes"; minutes: number }
+  /** The time learned from the rider's trips. */
+  | { kind: "usual"; minutes: number }
   | ({ kind: "place"; place: Place; end: PlaceEnd } & EndTime);
 
 /** Where the rider leaves from for a trip out of `terminal`. */
@@ -389,8 +428,10 @@ export function fromEnd(
   now: {
     /** Location is in use and the rider hasn't chosen their own time here. */
     here: boolean;
-    /** The terminal's own typed minutes. */
+    /** The terminal's own typed minutes, or the default that stands in for them. */
     typed: number | null;
+    /** The minutes learned from the rider's trips. */
+    learned: number | null;
   },
   ctx: EndContext,
 ): FromEnd {
@@ -399,7 +440,8 @@ export function fromEnd(
   const place = choice && ends.places.find((p) => p.id === choice.place);
   if (choice && place) return { kind: "place", place, end: choice, ...endMinutes(ends, choice, terminal, "to", ctx) };
   if (now.here) return { kind: "here" };
-  return now.typed === null ? { kind: "none" } : { kind: "minutes", minutes: now.typed };
+  if (now.typed !== null) return { kind: "minutes", minutes: now.typed };
+  return now.learned === null ? { kind: "none" } : { kind: "usual", minutes: now.learned };
 }
 
 export interface ToEnd {
@@ -416,14 +458,44 @@ export interface ToEnd {
  * take to it (`usual`, null without one), else the terminal itself.
  */
 export function toEnd(ends: Ends, terminal: string, usual: number | null, ctx: EndContext): ToEnd {
-  const back = ends.from[terminal];
-  const stored = ends.to[terminal] ?? (back && back !== "none" ? { ...back, minutes: null } : "usual");
+  const stored = ends.to[terminal] ?? backTo(ends, terminal, ctx) ?? "usual";
   const choice = stored === "usual" && usual === null ? "terminal" : stored;
   if (choice === "terminal") return { choice, mode: "other", place: null, minutes: 0 };
   if (choice === "usual") return { choice, mode: "other", place: null, minutes: usual };
   if (!("place" in choice)) return { choice, mode: "other", place: null, minutes: choice.minutes };
   const place = ends.places.find((p) => p.id === choice.place) ?? null;
   return { choice, place, ...endMinutes(ends, choice, terminal, "after", ctx) };
+}
+
+/**
+ * The place the rider leaves from out of `terminal`, as where they go from it.
+ * Their own minutes for the way there say nothing about the way back: it has
+ * the ones they gave it, else its likely way.
+ */
+function backTo(ends: Ends, terminal: string, ctx: EndContext): PlaceEnd | null {
+  const from = ends.from[terminal];
+  if (!from || from === "none") return null;
+  const place = ends.places.find((p) => p.id === from.place);
+  if (from.minutes === null || !place) return { ...from, minutes: null };
+  const minutes = ownMinutes(ends, place.id, "after", terminal);
+  return { place: place.id, mode: firstMode(place, terminal, "after", ctx), minutes };
+}
+
+/** The footnote with the credit for the map a place's minutes come from, once, before any demo marker. The rider's own minutes need none. */
+export function withCredit(
+  footnote: readonly FootnoteSegment[],
+  from: FromEnd,
+  to: ToEnd,
+  timeSet: boolean,
+  lang: Lang,
+): FootnoteSegment[] {
+  const found = (end: EndTime) => end.minutes !== null && end.mode !== "other";
+  const uses = (from.kind === "place" && found(from)) || (timeSet && to.place !== null && found(to));
+  const all = [...footnote];
+  if (!uses || all.some((f) => f.kind === "attribution")) return all;
+  const demo = all.findIndex((f) => f.kind === "demo");
+  all.splice(demo < 0 ? all.length : demo, 0, attributionSegment(lang));
+  return all;
 }
 
 /**
