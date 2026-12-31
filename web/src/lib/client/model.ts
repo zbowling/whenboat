@@ -79,6 +79,26 @@ export interface RowVM {
 export const canShow = (r: Pick<RowVM, "kind" | "outOfReach">): boolean =>
   r.kind === "catchable" || (r.kind === "missed" && !r.outOfReach);
 
+/**
+ * A row as a screen reader hears it, up to what is said of its boat, the
+ * parking and a tap (docs/design/components.md "Rows"). `sailing` names the
+ * boat (`5:20 PM ferry`). `there` is when it gets the rider there, with a time
+ * set, in place of the arrival. A row with no leave time has its arrival for a
+ * status, so its estimate comes first.
+ */
+export function rowHeard(
+  r: Pick<RowVM, "cells" | "gate" | "spoken">,
+  sailing: string,
+  lang: Lang,
+  there: string | null = null,
+): string {
+  const { label, estimate, arrival } = r.spoken;
+  const arrives = r.cells.leave === null && r.cells.words === null;
+  return [sailing, r.gate, ...(arrives ? [estimate, label] : [label, estimate]), there ?? arrival]
+    .filter(Boolean)
+    .join(tr(lang, "punct.spokenSeparator"));
+}
+
 export interface DateOption {
   date: string;
   label: string;

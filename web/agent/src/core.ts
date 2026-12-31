@@ -19,7 +19,7 @@ import { dateLine, operatorLine, routeLine } from "../../src/lib/engine/labels";
 import { parkingText, type ParkingDoc, type ParkingText } from "../../src/lib/engine/parking";
 import { absoluteDate, addDays, localDate, parseInstant } from "../../src/lib/engine/time";
 import type { Answer, Clock, DepartureBoard, Plan } from "../../src/lib/engine/types";
-import { arrivingRows, dateOptions, rowsFor, upcoming } from "../../src/lib/client/model";
+import { arrivingRows, dateOptions, rowHeard, rowsFor, upcoming } from "../../src/lib/client/model";
 import { byName, shareUrl } from "../../src/lib/client/route";
 import { uiIn } from "../../src/lib/client/i18n";
 import { DEFAULT_TIME_ZONE } from "../../src/lib/client/cache";
@@ -273,9 +273,7 @@ function rowView(
     gate: r.gate,
     there: there ? { time: there.time, diff: there.diff, spoken: there.spoken } : null,
     isAnswer: r.isAnswer,
-    spoken: [r.spoken.dep, r.gate, r.spoken.label, r.spoken.estimate, there ? there.spoken : r.spoken.arrival]
-      .filter(Boolean)
-      .join(tr(lang, "punct.spokenSeparator")),
+    spoken: rowHeard(r, r.spoken.dep, lang, there?.spoken),
   };
 }
 
