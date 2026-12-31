@@ -1,6 +1,17 @@
-# A tabletop Bay for Quest
+# The 3D Bay
 
-The Live boats panel stays the entry point. The Quest debug build can open
+This page has the rules of the 3D map in Live boats:
+[the web view](#try-the-web-view), which the apps follow, and what differs
+[on iPhone, iPad, Mac and Android](#on-iphone-ipad-mac-and-android).
+The Quest study is the next paragraph,
+[what counts as live](#what-counts-as-live),
+[why Spatial SDK](#why-spatial-sdk-recommended) and
+[build and inspect](#build-and-inspect). The measurements and the fleet are in
+[how the scene works](#how-the-scene-works), and the models are built in
+[rebuild the assets](#rebuild-the-assets), with a
+[guide to landmarks](../../../guides/building-models.md).
+
+On Quest, the Live boats panel stays the entry point. The debug build can open
 a fixed model of San Francisco Bay and return to the panel. The map shows
 the latest reported positions from the same WhenBoat API as Live boats.
 A separate model shows one vessel at a larger scale. Selecting it never

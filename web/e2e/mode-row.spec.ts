@@ -193,7 +193,7 @@ test("Custom time with a time already typed for FROM asks on the first tap, that
   await expect(foot(page)).toHaveText("15 min to the terminal · Demo timetable");
 });
 
-test("a terminal the rider reaches their own way shows Bus; Walk clears it and estimates", async ({ page }) => {
+test("a terminal the rider reaches their own way shows Custom time; Walk clears it and estimates", async ({ page }) => {
   await openOn(page, { terminals: { "sf-ferry-building": { typedMinutes: 15, ownTime: true } } });
   await expect(foot(page)).toHaveText("15 min to the terminal · Demo timetable");
   expect(await pressed(page)).toEqual(["Custom time"]);
@@ -248,7 +248,7 @@ test("keyboard: one tab stop; arrows, Home and End move focus and never choose; 
   await expect(seg(page, "Custom time")).toBeFocused();
   await page.keyboard.press("ArrowRight"); // stays at the end
   await expect(seg(page, "Custom time")).toBeFocused();
-  // Passing over Bus never opens Settings, and nothing was chosen.
+  // Passing over Custom time never opens Settings, and nothing was chosen.
   await expect(settings(page)).toBeHidden();
   expect(await pressed(page)).toEqual(["Walk"]);
   expect((await storedPrefs(page)).gettingThere).toBe("walk");

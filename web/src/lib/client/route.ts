@@ -1,5 +1,5 @@
-// Which pair the board shows, and the share link. A share link carries only
-// `from` and `to` — never access time, place names or any preference.
+// Which pair the board shows, and a route's share link, which carries only
+// `from` and `to`: never access time, place names or any preference.
 // Rules: docs/domain/share-links.md, "What exists today".
 
 import { isRecord, type KV, readJSON, SLUG, writeJSON } from "./storage";
@@ -26,7 +26,7 @@ export function parseShareParams(search: string, known: (id: string) => boolean)
   return { from, to };
 }
 
-/** `${origin}/?from=…&to=…` — the only URL shape WhenBoat ever writes. */
+/** `${origin}/?from=…&to=…`, a route's link. A boat's link and the map's view have their own. */
 export function shareUrl(origin: string, r: Route): string {
   const q = new URLSearchParams({ from: r.from, to: r.to });
   return `${origin}/?${q.toString()}`;

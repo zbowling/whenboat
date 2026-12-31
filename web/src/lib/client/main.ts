@@ -2293,7 +2293,8 @@ export function boot() {
    * segment is the setting FROM uses: `other` where the rider reaches FROM
    * their own way, as the journey line and footnote say. With location off,
    * walk, bike and drive are greyed (a tap opens the location sheet), and
-   * `other` is pressed once FROM has a time of the rider's own. One tab stop:
+   * `other` is pressed once FROM has a time of the rider's own. A saved place
+   * needs no location: the row sets the way from there. One tab stop:
    * the focused segment while focus is in the row, else the pressed one, else
    * `other`.
    */

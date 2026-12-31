@@ -18,8 +18,8 @@
 > exists in every language (see [Strings](#strings)).
 >
 > **1.1: four segments.** `Walk or drive` and
-> its fork glyph are gone, leaving Walk, Bike, Drive and Bus or another
-> way, on every platform and in Woodstock. See
+> its fork glyph are gone, leaving Walk, Bike, Drive and Custom time, on
+> every platform and in Woodstock. See
 > [Four segments: why Walk or drive went](#four-segments-why-walk-or-drive-went).
 >
 > **Remembered per terminal.** A rider who drives to their home terminal and walks on the
@@ -115,9 +115,11 @@ fits.
 
 ## When it shows
 
-**Exactly when Settings shows `Getting there`**: location is in use, which
+**Whenever Settings shows `Getting there`**: location is in use, which
 is the rider's wish and the grant, with Precise Location on Apple and
-Android.
+Android. It also shows greyed [with location off](#with-location-off), and
+beside a saved place, whose minutes need no location (also in the Mac
+window).
 
 | Platform | The one test (shared with Settings, never copied)                                                                                                                  |
 | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -129,8 +131,8 @@ With location off, denied, not yet asked or approximate the row shows greyed,
 and in WhenBoat only once FROM has a time
 ([With location off](#with-location-off)); Settings shows no `Getting there`
 then. The row is **hidden** before any timetable is shown
-(the empty state), and everywhere location never runs: the Mac window and
-menu-bar popover, the watch, widgets, the Live Activity, Siri, the Android
+(the empty state), and everywhere location never runs: the Mac window
+(but for a saved place), the menu-bar popover, the watch, widgets, the Live Activity, Siri, the Android
 tile and countdown. The menu-bar popover is also excluded by its
 `showsJourney: false`.
 
@@ -188,7 +190,7 @@ enough. The sheet closes itself once location is on. It opens only on a tap.
 - Woodstock: `Time to {FROM}`.
 
 The words are the engine's (`location.*` in `service/fixtures/strings/`), in
-every language. The Mac, the watch, widgets and Siri have no row and no sheet.
+every language. The Mac's row beside a saved place, the watch, widgets and Siri have no such sheet.
 
 ## What a tap does
 

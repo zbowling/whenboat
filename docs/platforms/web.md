@@ -650,7 +650,7 @@ request or the console):
 
 | Key                   | What                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | Module            |
 | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------- |
-| `wb:prefs` (schema 9) | `useLocation` (the rider's wish, never the browser's grant), `pace` (a step id from the engine's `PACES`), `bufferMinutes` (`Arrive early`, the stepper 0–30, default 5; a 0 stored at schema 6 (the board before 2026-12-08, default 0) becomes 5 once, for parity with the apps, and the schema written with it (7, now 8) is the marker; any other stored value, or a 0 chosen since, is kept (except that a rollback, or a tab left open from before the update, saves at schema 6, so a 0 it saves is reset once more on the next load; accepted), and only nothing stored, Reset (`resetPrefs`) or a non-number takes the default (`Forget my trips` never touches `wb:prefs`); a migrated margin up to 60 is kept, never clamped down), `gettingThere` (`walk`, `bike`, `drive`, `other`: the default for a terminal with no way of its own, per terminal; a stored `auto`, the `Walk or drive` removed in 1.1, becomes per-terminal choices once at schema 9 (Drive at each terminal the rider drove to: `drove`, or a drive in `wb:trips`, read beside the preferences at load; the engine's `gettingThereMigration`), and the sanitizer reads any unknown value as `walk`), `gettingThereAsked`, `terminals` (per terminal: `typedMinutes`, `ownTime`, `gettingThere` (its own way of getting there; none means the default), and `drove` for a migrated drive leg, which keeps the boarding line), `carriedMinutes` (a browse time the rider had changed, for every terminal with no time of its own), `moved` (what the migration didn't carry, until the rider has read it), `clock`, `waveMotion`, `telemetry` (off; v1 has no switch). For one release also the old `commutes`, `defaultCommuteId` and `browse`, untouched and unused, so a rollback still reads them. | `client/prefs.ts` |
+| `wb:prefs` (schema 9) | `useLocation` (the rider's wish, never the browser's grant), `pace` (a step id from the engine's `PACES`), `bufferMinutes` (`Arrive early`, the stepper 0–30, default 5; a 0 stored at schema 6, whose default was 0, becomes 5 once, as on the apps, and the schema saved with it marks that as done, so a 0 the rider chooses is kept; only a rollback or a tab still open on a schema 6 build can save a 0 that is reset again; every other stored value is kept, a migrated margin up to 60 too, and only nothing stored, Reset (`resetPrefs`) or a non-number takes the default; `Forget my trips` never touches `wb:prefs`), `gettingThere` (`walk`, `bike`, `drive`, `other`: the default for a terminal with no way of its own; a stored `auto`, the retired `Walk or drive`, becomes per-terminal choices once (Drive at each terminal the rider drove to: `drove`, or a drive in `wb:trips`, read beside the preferences at load; the engine's `gettingThereMigration`), and the sanitizer reads any other unknown value as `walk`), `gettingThereAsked`, `terminals` (per terminal: `typedMinutes`, `ownTime`, `gettingThere` (its own way of getting there; none means the default), and `drove` for a migrated drive leg, which keeps the boarding line), `carriedMinutes` (a browse time the rider had changed, for every terminal with no time of its own), `moved` (what the migration didn't carry, until the rider has read it), `ends` ([both ends of the trip](#both-ends-of-the-trip)), `clock`, `waveMotion`, `mapLight`, `mapWeather` and `directionsApp` (each only once the rider picks one), `telemetry` (off; v1 has no switch). Also the old `commutes`, `defaultCommuteId` and `browse`, which nothing on the board reads, so a rollback still can.      | `client/prefs.ts` |
 | `wb:trips`            | The trip memory: the engine's entries (`date`, `near`, `from`, `to`, `firstAt`, `lastAt`, `boatAt`, `picked`, `guessed`, `est`, `seeded`), at most 120, pruned by the engine at 8 weeks.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | `client/trips.ts` |
 | `wb:pick`             | The manual pick (`from`, `to`, `setAt`, `lastShownAt`, `at`), erased when it lapses (2 hours after it was last shown).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                | `client/trips.ts` |
 | `wb:hint`             | `Not your trip? Tap to change.`: the visits it has shown on and whether the rider has used the picker (two numbers; nothing about a trip).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | `client/trips.ts` |
@@ -815,9 +815,10 @@ at-the-terminal words.
 
 A route's link is exactly `/?from=<slug>&to=<slug>`. A boat's link is
 `/boat/<boat>`, with `to` and `due` for an arrival
-([flow](../flows/share-a-boat.md#open-the-link)). Preferences never enter
-a URL; the address bar is only rewritten when the page was opened from a
-share link. An e2e test sets distinctive minutes, then asserts no request,
+([flow](../flows/share-a-boat.md#open-the-link)). A view of the 2D Live boats
+map is `#live-boats/<zoom>/<lat>/<lon>`, never one centered on the rider
+(`viewHash` in `live-boats.ts`). Preferences never enter a URL. The trip in the
+address bar is rewritten only on a page opened from a share link. An e2e test sets distinctive minutes, then asserts no request,
 navigation, copied link or telemetry body contains them.
 
 ## Foreground alert ("Remind me to leave")
@@ -1178,8 +1179,8 @@ Built from [design/mode-picker.md](../design/mode-picker.md);
 not checked beyond headless Chromium (VoiceOver, TalkBack, Safari and
 Firefox not tried).
 
-- **What.** `#modes` in `index.astro`, in `.route` between `#you` and the stops:
-  a `role="toolbar"` named `Getting there` with four (five until 1.1)
+- **What.** `#modes` in `src/components/Board.astro`, in `.route` between `#you`
+  and the stops: a `role="toolbar"` named `Getting there` with four
   `<button aria-pressed>`, one per `GETTING_THERE` choice in the engine's
   order, each named by a visually hidden span with the engine's label
   (`Walk`, `Bike`, `Drive`, `Custom time`). In the
@@ -1188,14 +1189,15 @@ Firefox not tried).
   `前往方式`, …) and each span is `engine:gettingThere.{id}.label`
   (`data-i18n`, the engine catalog's `A pie`, `步行`, …), so a language
   change renames the row at once with the rest of the page. The
-  glyphs are Android's `WhenBoatIcons` line icons (Walk, Bike, Car, Sliders;
-  the fork went with `Walk or drive`), the same paths and stroke widths, inline at 20 px and
+  glyphs are Android's `WhenBoatIcons` line icons (Walk, Bike, Car, Sliders),
+  the same paths and stroke widths, inline at 20 px and
   `aria-hidden`; `GLYPHS` (`src/lib/build/mode-glyphs.ts`) is keyed by
   `GettingThere`, so a new choice fails `astro check` until it has one.
 - **When.** While something above FROM is counted: where the rider is, a saved
-  place or their own time (`drawModes` in `main.ts`). With location off
-  the other ways are greyed, except from a saved place, whose minutes come from
-  the table. Only with a trip on screen and a timetable to show
+  place or their own time (`drawModes` in `main.ts`). With location off, Walk,
+  Bike and Drive are greyed and open the location sheet, except from a saved
+  place, whose minutes come from the table. So the row can show while Settings
+  has no `Getting there`, which needs location in use (`locationInUse`). Only with a trip on screen and a timetable to show
   it from (hidden in the no-route and first-load states). It stays while
   location is in use whatever the fix says (far, stale, none yet, at the
   terminal), so the answer never jumps under the rider's thumb.
@@ -1229,17 +1231,18 @@ time`: every tap on it, the first one too, opens Settings with focus on `Time to
   the row, so it still ends in the FROM ring. At large text
   (the `17em` query) the row moves with the route below the answer; the
   glyphs follow page zoom, not the text size.
-- **Tests.** `e2e/mode-row.spec.ts` (hidden off and denied; four segments
+- **Tests.** `e2e/untimed.spec.ts` (hidden until something is set, and greyed
+  with location off). `e2e/mode-row.spec.ts` (four segments
   in the engine's order, Walk pressed, 44 px, between the `You` line and FROM on the
-  names' edge, the leg still reaching the FROM ring; a tap changes the footnote and Settings agrees both ways; Bus
+  names' edge, the leg still reaching the FROM ring; a tap changes the footnote and Settings agrees both ways; `Custom time`
   with no time opens `Time to San Francisco Ferry Building`, `20` gives
   `20 min to the terminal`, Escape keeps 10, a typed time opens with it chosen; an
-  own-time FROM shows Bus and `Walk` clears it; the keyboard; 320 px with
+  own-time FROM shows `Custom time` and `Walk` clears it; the keyboard; 320 px with
   no horizontal scroll; the largest text; at the terminal, with no `You` line,
   the row stays above FROM; every language names the row and its
   segments in Settings' and the engine's words, and a language chosen with
   the row on screen renames it). `test/mode-row.test.ts`
-  (`locationInUse`). `e2e/a11y.spec.ts` runs axe with the row on screen,
+  (`locationInUse`, `locationOff`). `e2e/a11y.spec.ts` runs axe with the row on screen,
   light and dark. `e2e/commute.spec.ts` and `e2e/location.spec.ts` check
   the row where they checked `Not walking?`. Screenshots
   `getting-there-{light,dark,320,large-text,desktop,es,zh-hant}.png`.
@@ -1311,7 +1314,7 @@ The spec is [directions.md](../design/directions.md#web-board); the
 engine part (the point, the link, the app, the words) is `directions.ts`,
 pinned by `service/fixtures/directions/cases.json`.
 
-- **The link:** one `<a id="directions">` in `index.astro`, a 1em inline
+- **The link:** one `<a id="directions">` in `src/components/Board.astro`, a 1em inline
   SVG of the directions diamond in `--ink2`, no label. `drawDirections` in
   `journey-ui.ts` (called with the journey line by `drawYou`, on every render)
   moves it: into the journey line (`#you`) while that line shows (placement
@@ -1327,7 +1330,7 @@ pinned by `service/fixtures/directions/cases.json`.
 - **The way and the point:** the way of getting to FROM as the mode row
   shows it (`settingFor(from)`, prefs.ts `terminalSide`: FROM's own way,
   else the default; `other`, so transit, where the rider reaches FROM their
-  own way; an id this build doesn't know walks; per terminal since 1.1),
+  own way; an id this build doesn't know walks),
   and `terminals[from]` of the travel table (never
   a `slug@source` entry, own keys only). No table yet, a failed load or a
   FROM the table doesn't hold: no link, nothing said.
@@ -1518,14 +1521,17 @@ against `wrangler dev` so these headers are exercised.
 
 ## Size and first paint (measured, production build)
 
-| Asset                                                                                                                                                                                                                         | Raw             | gzip              | brotli  |
-| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------- | ----------------- | ------- |
-| Board JS (one module, our code + engine, no third-party code; remeasured 2026-12-06 with the track, `scripts/size.mjs`. The track added 17.6 KB raw, 7.1 KB gzip: the engine's `track.ts`, the motion model and the SVG foot) | 123.1 KB        | **43.0 KB**       | 37.9 KB |
-| CSS (all three files; the board page loads two; remeasured 2026-12-06 with the track, +0.4 KB gzip)                                                                                                                           | 22.3 KB         | 6.5 KB            | 5.6 KB  |
-| `index.html`                                                                                                                                                                                                                  | 26.3 KB         | 6.0 KB            | —       |
-| Bundled timetable (fallback only, never on a normal load)                                                                                                                                                                     | 7.1 MB inflated | 309 KB as shipped | —       |
+| Asset                                                                                                       | Raw                 | gzip                    | brotli |
+| ----------------------------------------------------------------------------------------------------------- | ------------------- | ----------------------- | ------ |
+| Board JS on load: the board's module and the four it imports, our own code and strings, no third-party code | 634 KB              | **198 KB**              | 158 KB |
+| 3D map JS, loaded for Live boats: Three.js and 3D Tiles Renderer                                            | 1,156 KB            | 305 KB                  | 244 KB |
+| 2D map JS, loaded only for the 2D map or a pin: MapLibre GL JS and PMTiles                                  | 1,002 KB            | 266 KB                  | 220 KB |
+| CSS, four files, MapLibre's among them                                                                      | 130 KB              | 25 KB                   | 21 KB  |
+| `index.html`                                                                                                | 69 KB               | 15 KB                   | 13 KB  |
+| Bundled timetable (fallback only, never on a normal load)                                                   | about 6 MB inflated | about 270 KB as shipped | —      |
 
-The script is a deferred module; CSS is the only render-blocking resource.
+The board's script is a deferred module. Only the CSS and `theme.js` (0.4 KB)
+block the first paint. Live boats opens in 3D and loads a map only when one shows.
 Legal pages ship no JavaScript. `npm run size` reprints the numbers and CI
 writes them to the job summary.
 
@@ -2020,8 +2026,8 @@ today` or `Choose your route`, and the previous timetable back changes
 
 Tokens are CSS custom properties with the design's names and values
 (`--bg --panel --ink --ink2 --blue --rule`, `src/styles/tokens.css`), for
-light, dark (`prefers-color-scheme`) and increased contrast
-(`prefers-contrast: more`). The generated `public/mark.svg` paints its speed
+light, dark (`prefers-color-scheme`, or the rider's [theme](#theme-and-dom-helpers))
+and increased contrast (`prefers-contrast: more`). The generated `public/mark.svg` paints its speed
 dash with `var(--accent)`, which is an alias of `--blue`. Layout and states
 follow `docs/design/components.md`; screenshots: `docs/screenshots/web/`.
 
@@ -2130,6 +2136,22 @@ minmax(17.5rem, 1fr)`: the timetable never gets less than 280 px, so the
   16 side margin (tokens.md); it was 8 before.
 - **Masthead.** Mark + wordmark + gear, as in the studies. (The icon-only
   mark is for the Mac menu bar, which the web doesn't have.)
+
+### Theme and DOM helpers
+
+- **Theme** (`client/theme.ts`). Settings → Display → Theme is `Automatic`, the
+  system's, or `Light` or `Dark`, kept in `wb:theme` and set as `data-theme` on
+  the root, which `tokens.css` reads. `Automatic` removes both. `public/theme.js`,
+  a small script in the head of the board and `/map/sf`, applies the choice before
+  the first paint; the other pages follow the system. Each change fires
+  `THEME_EVENT`, as a change of the system's does under `Automatic`, and the 2D
+  Live boats map loads its light or dark style again.
+- **DOM helpers** (`client/dom.ts`). `$` and `one` find an element and throw when
+  it is missing or of the wrong type, and `h` and `s` make HTML and SVG elements.
+  They set text as text, never as HTML, so nothing from the network can add
+  markup. `setText` and `show` write only what changed, so a redraw doesn't make a
+  screen reader speak again. The footnote's `pieces`, `drawSaid` (an engine line
+  with its spoken form) and the small icons are there too.
 
 ## Not verified
 

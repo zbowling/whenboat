@@ -119,8 +119,8 @@
   content and the Android trip notification; the fix, the bands, the hold,
   the pending "can't", positions and fix times still never do
   ([live-activity.md](live-activity.md#privacy-and-the-travel-timemd-changes)).
-- **One location-derived number can be stored.** Suppose the rider arms a
-  leave alert while the sheet's default came from an estimate, and keeps
+- **An alert can store minutes that came from an estimate.** Suppose the
+  rider arms a leave alert while the sheet's default came from an estimate, and keeps
   it. The alert then saves those **minutes**, never the position, band or
   fix time. They are stored like any alert:
   - Apple:
@@ -136,7 +136,7 @@
   - With the sailing and the alert time, those minutes say roughly how far
     from the terminal the rider was when they set the alert. A typed number
     says the same.
-- **One location-derived flag can be stored.** When the main screen gives
+- **A flag can be stored when it is too far to walk or bike.** When the main screen gives
   no leave time because it's too far to walk or bike, the app saves **a terminal, a way (walk or
   bike) and a time**: `too far to walk to terminal sf-ferry-building as of
   8:22`. It holds no coordinates, no distance, no accuracy and no fix time.
@@ -252,7 +252,7 @@ nothing here was re-run for this revision):
 
 ### Access points (region config)
 
-`service/src/regions/sfbay.ts` gains `access` (keyed by terminal slug) and
+`service/src/regions/sfbay.ts` has `access` (keyed by terminal slug) and
 `bridges`, in the same style as the stay-aboard junctions:
 
 ```ts
@@ -264,10 +264,10 @@ access: {
       { e6: [37795900, -122393400], name: "Gate F", source: "gtfs", ref: "…" },
       { e6: [37796300, -122393100], name: "Gate G", source: "gtfs", ref: "…" },
     ],
-    drive: { e6: [37795500, -122393700], source: "survey", ref: "owner GPS, YYYY-MM-DD" },
+    drive: { e6: [37795500, -122393700], source: "survey", ref: "GPS on site, YYYY-MM-DD" },
     dropOffMinutes: 2,          // added to the drive label's lower bound
     parkAndWalkMinutes: 15,     // added to the drive upper bound unless the rider gives a number
-    approachDelayMinutes: 0,    // drive upper bound: signal-dense approach (owner-timed)
+    approachDelayMinutes: 0,    // drive upper bound: signal-dense approach
     crossingDelayMinutes: 0,    // walk upper bound: crossings blocked for minutes at a time
     checked: "YYYY-MM-DD",
   },
@@ -281,12 +281,12 @@ bridges: [
 ],
 ```
 
-All coordinates above are placeholders.
+The coordinates above are examples.
 
 - **Allowed sources** for every point (recorded per point in `source` and
   `ref`):
   - `osm`: OpenStreetMap itself;
-  - `survey`: the owner's on-site GPS;
+  - `survey`: GPS taken on site;
   - `gtfs`: the operator's `stops.txt`. Gates are seeded from the platform
     stops (`location_type` 0) under each terminal's parent station.
 - **Never** digitise points from Google, Apple, Bing or any other
@@ -317,19 +317,20 @@ All coordinates above are placeholders.
   validation checks `hi` against the route plus this walk.
 - Driving routes to one point. The drop-off and park-and-walk buffers
   cover the difference between a drop-off and parking.
-- Placeholders (minutes, all unchecked, owner to set):
+- Buffers, in minutes. [Parking by terminal](#parking-by-terminal) has the
+  basis of the park-and-walk ones; the others are untimed:
 
 | Terminal | Drop-off | Park and walk | Approach delay (drive) | Crossing delay (walk) |
 |---|---|---|---|---|
-| sf-ferry-building | 2 | 15 | owner-timed (signal-dense Embarcadero) | 0 |
-| oakland | 2 | 10 | 0 | owner to check (trains on Embarcadero West) |
-| jack-london-water-shuttle | 2 | 10 | 0 | owner to check (trains on Embarcadero West) |
-| vallejo | 2 | 5 ([parking by terminal](#parking-by-terminal)) | 0 | 0 |
-| harbor-bay | 1 | 4 ([parking by terminal](#parking-by-terminal)) | 0 | 0 |
-| main-street-alameda | 1 | 4 ([parking by terminal](#parking-by-terminal)) | 0 | 0 |
-| alameda-seaplane | 1 | 3 (the owner's figure; [parking by terminal](#parking-by-terminal)) | 0 | 0 |
+| sf-ferry-building | 2 | 15 | 0 (the Embarcadero is dense with signals) | 0 |
+| oakland | 2 | 10 | 0 | 2 (trains on Embarcadero West) |
+| jack-london-water-shuttle | 2 | 10 | 0 | 2 (trains on Embarcadero West) |
+| vallejo | 2 | 5 | 0 | 0 |
+| harbor-bay | 1 | 4 | 0 | 0 |
+| main-street-alameda | 1 | 4 | 0 | 0 |
+| alameda-seaplane | 1 | 3 | 0 | 0 |
 | alameda-bohol-circle | 1 | 6 | 0 | 0 |
-| richmond | 1 | 4 ([parking by terminal](#parking-by-terminal)) | 0 | 0 |
+| richmond | 1 | 4 | 0 | 0 |
 | south-san-francisco | 1 | 5 | 0 | 0 |
 | mare-island | 1 | 4 | 0 | 0 |
 
@@ -410,14 +411,13 @@ alameda-seaplane does). They add no minutes; the footnote shows a note: see
   Golden Gate or the Richmond–San Rafael Bridge is 254, like every other
   toll-bridge drive in v1.
 
-Placeholders (minutes, all unchecked, owner to set; by analogy with the
-table above):
+Buffers, in minutes, untimed as in the table above:
 
 | Entry | Drop-off | Park and walk | Approach delay (drive) | Crossing delay (walk) |
 |---|---|---|---|---|
-| sf-ferry-building@goldengateferry | 2 | 15 | owner-timed (the same Embarcadero) | 0 |
-| larkspur | 2 | 10 (a large car park; owner to time its far end) | 0 | 0 |
-| sausalito | 1 | 8 | 0 | 0 |
+| sf-ferry-building@goldengateferry | 2 | 15 | 0 | 0 |
+| larkspur | 2 | 6 | 0 | 0 |
+| sausalito | 1 | 6 | 0 | 0 |
 | tiburon | 1 | 6 | 0 | 0 |
 | angel-island | none (walk-only) | none | none | 0 |
 
@@ -459,7 +459,7 @@ Ferry Building. All of it is not checked and field-checks-open like the rest.
 | Entry | Drop-off | Park and walk | Approach delay (drive) | Crossing delay (walk) |
 |---|---|---|---|---|
 | sf-ferry-building@treasureislandferry | 2 | 15 | 0 | 0 |
-| treasure-island | 1 | 5 (owner to time the landing's car park) | 0 | 0 |
+| treasure-island | 1 | 5 | 0 | 0 |
 | tiburon-21-main | 1 | 6 (the operator points riders to public lots and street parking) | 0 | 0 |
 
 ### Format
@@ -662,75 +662,75 @@ pack's revision and run `npm run content -- build`.
 ## Precompute pipeline
 
 Run **by hand** on a local macOS arm64 machine, never in CI or a Worker. Its output is
-committed, like the bundled timetable. That extends the "no derived data in
-git" exception, which is an owner decision.
+committed, like the bundled timetable.
 
 ### Files
 
-- `service/travel/graphhopper.yml`: the committed config (sketch below).
-- `service/travel/foot.json`: GraphHopper 11.1's built-in foot model, plus
-  `{"if": "foot_road_access == PRIVATE", "multiply_by": "0"}`. The upper
-  bound never routes through private ways.
-- `service/travel/foot_lo.json`, the lower bound:
+- `service/travel/graphhopper.yml`: the [config](#config).
+- The realistic profiles start from GraphHopper's built-in `foot.json`,
+  `car.json` and `bike.json`. Those three are in the jar, pinned by its sha1,
+  and not in the repository: 11.1 refuses a file with a built-in's name.
+- `service/travel/no_private_foot.json`, `no_private_car.json` and
+  `no_private_bike.json` are added to them, so an upper bound never routes
+  through private ways. For walking it is
+  `{"if": "foot_road_access == PRIVATE", "multiply_by": "0"}`.
+- `service/travel/foot_lo.json`, the walk's lower bound:
   - priority 0 only where `!foot_access`;
   - a constant speed, so least weight means shortest distance;
   - private ways allowed.
-- `service/travel/car.json`: the built-in car model, plus private ways
-  blocked.
-- `service/travel/car_lo.json`, the lower bound:
+- `service/travel/car_lo.json`, the drive's lower bound:
   - `distance_influence: 0`;
   - priority 0 only where `!car_access`;
   - private ways allowed.
-- `service/travel/no_ferry.json`: the local file, committed unchanged:
+- `service/travel/bike_lo.json`, the bike ride's lower bound
+  ([bike](#routing-and-the-precompute-bike)).
+- `service/travel/no_ferry.json`:
   `{"priority":[{"if":"road_environment == FERRY","multiply_by":"0"}]}`.
   It is added to **every** profile.
-- `service/travel/ground-truth.json`: the owner's timed trips (validation).
+- `service/travel/ground-truth.json`: timed trips, and `landmarks.json`:
+  places with a known range (both for
+  [validation](#validation-npm-run-travel----validate-by-hand)).
+  `graph-exceptions.json`: samples accepted as failing graph consistency.
+- `service/travel/sfbay-travel.json`: the shipped build's sidecar.
 - `service/src/lib/travel/`: pure aggregation (edge interpolation, binning,
   cell rules, gate combining). It is unit-tested with a synthetic SPT CSV.
-- `service/tools/travel-table.ts`: the CLI. `npm run travel -- build` and
-  `npm run travel -- validate`, plus `make travel-table`.
-- Jar, extract and graph cache stay under `service/.data/routing/`
+- `service/tools/travel-table.ts`: the CLI. `npm run travel -- build`,
+  `validate`, `snaps`, `check` and `ship`, plus `make travel-table`.
+- Jar, extract and graph folder stay under `service/.data/routing/`
   (git-ignored, never committed).
-- **Built:** GraphHopper 11.1 refuses a custom model file named
-  like a built-in. So the realistic profiles are the built-in `foot.json`
-  and `car.json` plus the committed `no_private_foot.json` and
-  `no_private_car.json` (the private rules above) and `no_ferry.json`. Other
-  build notes and the full run are in
-  [data-pipeline.md](../data-pipeline.md) "Travel-time table".
-- **Built after the first full run** (to confirm; each is listed in
-  data-pipeline.md). Graph consistency missed the targets at 10
-  of 11 terminals with steps 7–10 as written. Four additions bring every
-  terminal and mode to 100%:
-  - a `/nearest` hit counts as presence only where some profile can snap,
-    so ferry lines no longer turn open water into 254;
-  - each cell's values also cover samples within 40 m of it (the snap limit);
-  - cells with tree samples also get a `/route` lattice (25 m walk, 125 m
-    drive, not checked), which sees curving streets and edges outside the
-    tree;
-  - a point that snaps onto network it can't route from (a cut-off
-    component) makes its cell 254.
 
-Config sketch. The option syntax for `block_private` and `turn_costs` in
-11.1 is not checked; the rest matches the local config that already runs.
+Build notes and the full run are in [data-pipeline.md](../data-pipeline.md)
+"Travel-time table".
 
-```yaml
-graphhopper:
-  datareader.file: osm/norcal-latest.osm.pbf          # or the dated extract (owner decision 2)
-  graph.location: graph-cache
-  custom_models.directory: ../../travel                # service/travel/
-  import.osm.ignored_highways: ""                      # keep footway, path, steps, cycleway
-  graph.encoded_values: car_access|block_private=false, foot_access|block_private=false, car_average_speed, road_access, foot_road_access, road_class, road_environment, max_speed, foot_average_speed, foot_priority, hike_rating, mtb_rating, country
-  profiles:
-    - { name: foot,    custom_model_files: [foot.json, no_ferry.json] }
-    - { name: foot_lo, custom_model_files: [foot_lo.json, no_ferry.json] }
-    - { name: car,     turn_costs: { vehicle_types: [motorcar, motor_vehicle] }, custom_model_files: [car.json, no_ferry.json] }
-    - { name: car_lo,  custom_model_files: [car_lo.json, no_ferry.json] }
-  profiles_ch: [ { profile: foot }, { profile: foot_lo }, { profile: car }, { profile: car_lo } ]
-  prepare.min_network_size: 200
-  routing.snap_preventions_default: tunnel, bridge, ferry
-server:  # both connectors bind_host: localhost, as now
-```
+Four rules beyond steps 7–10 bring graph consistency to 100% for every
+terminal and mode:
 
+- a `/nearest` hit counts as presence only where some profile can snap,
+  so ferry lines don't turn open water into 254;
+- each cell's values also cover samples within 40 m of it (the snap limit);
+- cells with tree samples also get a `/route` lattice (25 m walk, 125 m
+  drive, not checked), which sees curving streets and edges outside the
+  tree;
+- a point that snaps onto network it can't route from (a cut-off
+  component) makes its cell 254.
+
+### Config
+
+[`service/travel/graphhopper.yml`](../../service/travel/graphhopper.yml) is the
+config, with a comment on each choice. It has six profiles, all with CH for
+`/route`:
+
+| Profile | Custom models |
+|---|---|
+| `foot`, `car`, `bike` | the built-in, its `no_private_*.json`, `no_ferry.json` |
+| `foot_lo`, `car_lo`, `bike_lo` | its own file, `no_ferry.json` |
+
+- **Private ways** stay in the graph (`block_private=false`) so the lower
+  bounds may use them.
+- **The graph folder** is `graph-travel-v5`. A change to a profile or an
+  encoded value needs a fresh one.
+- **No elevation**, so hills are padded in the bike's cell rule instead.
+- **Local only.** Both connectors bind to localhost.
 - **Ferries:** GraphHopper's foot and car access parsers accept ferry ways
   that carry no foot or motor tags (from a reading of the 11.1 source). Without `no_ferry.json`, two things go wrong:
   - the walk tree from the Jack London dock crosses the estuary on the
@@ -747,8 +747,8 @@ server:  # both connectors bind_host: localhost, as now
   Lower bounds therefore come from `foot_lo` and `car_lo`. A preferred
   path is never shorter, so upper bounds stay conservative with the
   realistic profiles.
-- **Turn costs** for car cost one re-import. Whether `/spt` honours them is
-  not checked; the sidecar records what was used.
+- **Turn costs** are on for `car` alone. `/spt` then walks its tree edge by
+  edge, and the sidecar records it. Foot and bike trees go node by node.
 
 ### Steps
 
@@ -757,11 +757,10 @@ server:  # both connectors bind_host: localhost, as now
      beside it.
    - Check the jar's sha1.
    - After import, read `datareader.data.date` from
-     `graph-cache/properties.txt` for the version.
-2. **Start.** The owner starts GraphHopper on localhost
-   (`java -Xmx8g -jar graphhopper-web-11.1.jar server graphhopper.yml`).
-   Import plus CH for four profiles takes unchecked time; two took about
-   100 s.
+     `graph-travel-v5/properties.txt` for the version.
+2. **Start.** GraphHopper runs on localhost, from `service/.data/routing/`
+   (`java -Xmx8g -jar graphhopper/graphhopper-web-11.1.jar server ../../travel/graphhopper.yml`).
+   Import plus CH takes minutes; most of it is `car`, which has turn costs.
 3. **Snap check.** For each access point and each profile it uses:
    - request localhost `/route` from the point to a point 30 m away, and
      read `snapped_waypoints`. That should be the same profile-aware snap
@@ -1716,15 +1715,13 @@ A different terminal or way ignores the flag, and the Mac never has one.
 
 ## Driver defaults (provisional)
 
-> **Built.** Alameda Seaplane's park-and-walk is **3 min**, the owner's
-> figure. The other terminals' parking is set from the lot type and stays
-> provisional until a trip is timed (table below). Seaplane's weekday
+> Alameda Seaplane's park-and-walk is **3 min**, from a rider's usual drive
+> there. The other terminals' parking is set from the lot type and is
+> provisional and untimed (table below). Seaplane's weekday
 > commute-hour boats have a **boarding-line window**: it adds **no
 > minutes** to any leave-by, for any way of getting there. When the
 > answer's boat is in a window, the footnote shows a note,
-> `boarding line may be long at this time`. Built in the fixtures, the
-> three engines, the region config, the table and the wiring on Apple,
-> Android and the web. The three platforms are released together.
+> `boarding line may be long at this time`, on Apple, Android and the web.
 
 ### The evidence
 
@@ -1732,7 +1729,7 @@ A different terminal or way ignores the flag, and the Mac never has one.
   rider left 29 minutes before it, and beta 2 said `Leave in 12 min` (a
   17-minute plan). That trip set Seaplane's parking to 12 and added an
   8-minute line allowance.
-- **The owner's figures**, after living with those numbers: from central
+- **The usual drive**, set against those numbers: from central
   Alameda, about 2 mi from Seaplane (public proxy: Littlejohn Park), it is
   under 15 min door to the ferry by car, most days, and about 3 min to
   park. The app said `28 min to the terminal` by car from there, above the
@@ -1771,7 +1768,7 @@ table: a drive band's `hi = hiC + parking + agePad + approachDelay`.
 
 | Terminal | Minutes | Basis |
 |---|---|---|
-| alameda-seaplane | 3 | The owner's figure. |
+| alameda-seaplane | 3 | About 3 min to park. From central Alameda, about 2 mi away (public proxy: Littlejohn Park), it is under 15 min door to the ferry by car, most days. |
 | harbor-bay | 4 | Provisional, untimed: a large free lot beside the terminal. |
 | main-street-alameda | 4 | Provisional, untimed: a large free lot beside the terminal. |
 | richmond | 4 | Provisional, untimed: a free lot beside the terminal. |
@@ -1780,7 +1777,7 @@ table: a drive band's `hi = hiC + parking + agePad + approachDelay`.
 | sausalito | 6 | Provisional, untimed: city lots one to three blocks away. |
 | oakland, jack-london-water-shuttle | 10 | Paid garages blocks away. |
 | sf-ferry-building (all three entries) | 15 | Paid garages blocks away. |
-| alameda-bohol-circle 6, south-san-francisco 5, mare-island 4, tiburon 6, tiburon-21-main 6, treasure-island 5 | as listed | Unchanged placeholders. |
+| alameda-bohol-circle 6, south-san-francisco 5, mare-island 4, tiburon 6, tiburon-21-main 6, treasure-island 5 | as listed | Provisional, untimed: by analogy with the others. |
 | angel-island | 0 | Walk-only. |
 
 A drive's estimate takes these numbers on every platform; there is no parking
@@ -2652,20 +2649,30 @@ Store labels:
   - `Log.w(TAG, "storage", e)` in `AppGraph.kt`;
   - `Log.w` in `SyncWorker` and `AdvisoryController`;
   - `print(...)` in `AppModel+Support.swift`.
-- **No persistence path:**
+- **No persistence path** for the fix, the bands and the hold:
   - Android: `SavedStateHandle`, `rememberSaveable`,
     `onSaveInstanceState`/`Bundle`, `Parcelable`, DataStore;
   - Apple: `@SceneStorage`, `@AppStorage`, `NSUserActivity`, state
     restoration, `UserDefaults`;
   - both: files, the App Group, widget timelines and notification payloads.
 
-  Process death drops everything. The next visit starts with a new fix.
+  Process death drops all three. The next visit starts with a new fix.
+- **What is stored on purpose** is worked out from them, and is listed in
+  [What stays on the device](#what-stays-on-the-device): an armed alert's
+  minutes, the [too-far flag](#the-too-far-flag), the trip memory and the
+  decision. During an `On my way` trip the engine's claim is also in the Live
+  Activity or the trip notification. None of these holds a coordinate. With
+  [`More exact times`](#more-exact-times) on, the point rounded to about 50 m
+  is kept with its answer. The stores that write all this are outside the
+  location code, which the source check below covers.
 - **Tests.**
   - Redaction unit tests on both platforms: string interpolation,
     `print`/`dump`/`Mirror`, `String(reflecting:)` and `toString()`.
-  - A source check that fails if any of those persistence APIs appears in
-    the `here` packages.
-- **Acceptance:**
+  - A source check that fails if any of those persistence APIs, or a log,
+    appears in the location code: `noPersistenceOrLogsInTheLocationCode` in
+    `HereChecksTests`, `theLocationCodeHasNoPersistencePathAndNoLog` in
+    `HerePrivacyTest`.
+- **Acceptance**, with `More exact times` off:
   1. Inject a fix with distinctive digits (for example 37.812345,
      −122.276543) with `xcrun simctl location … set` and `adb emu geo fix`.
   2. Use the feature and arm an alert.
