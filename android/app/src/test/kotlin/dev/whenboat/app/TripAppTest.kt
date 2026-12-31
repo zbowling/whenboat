@@ -217,16 +217,21 @@ class TripAppTest {
                 .update { it.copy(seed = seed) }
         }
 
-        fun picked(link: String): Pair<String, String>? {
+        // The pick is stored before it shows, so wait for it, not only for the link to be handled.
+        fun opens(
+            link: String,
+            pick: Pair<String, String>,
+        ) {
             val opened = assertNotNull(vm.handleLink(Uri.parse(link)))
-            runMainUntil { opened.isCompleted }
-            shadowOf(Looper.getMainLooper()).idle()
-            return vm.trips.memory.value.pick
-                ?.let { it.from to it.to }
+            runMainUntil {
+                opened.isCompleted &&
+                    vm.trips.memory.value.pick
+                        ?.let { it.from to it.to } == pick
+            }
         }
-        assertEquals(seed.from to seed.to, picked("whenboat://commute/morning"))
-        assertEquals(seed.to to seed.from, picked("whenboat://commute/evening"))
-        assertEquals(seed.from to seed.to, picked("whenboat://commute/morning"))
+        opens("whenboat://commute/morning", seed.from to seed.to)
+        opens("whenboat://commute/evening", seed.to to seed.from)
+        opens("whenboat://commute/morning", seed.from to seed.to)
     }
 
     /** With no first trip there is nothing to go to or back from: the app opens on its own choice. */
