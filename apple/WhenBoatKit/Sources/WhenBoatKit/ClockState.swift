@@ -237,8 +237,22 @@ public struct ClockState: Sendable {
     /// speaks `track(now:).panelSpoken` and shows its `Likely boarding`.
     public func rail(now: Date, slowestMinutes: Int? = nil, noun: L10n.Noun = .ferry) -> Rail {
         Engine.continuum(
-            answer: answer, board: board, plan: plan, here: here, now: now, style: style, lang: lang, noun: noun,
+            answer: answer, board: board, plan: plan, here: railHere, now: now, style: style, lang: lang, noun: noun,
             slowestMinutes: slowestMinutes)
+    }
+
+    /// The location the rail's buoy is worded from (track-continuum.md §3.4):
+    /// in the way the answer's estimate was made, even once its band is gone,
+    /// and none when the drive figure or the straight line sets the minutes.
+    private var railHere: Here? {
+        switch answer.travelBasis {
+        case .band(let mode, _, _, _):
+            var here = here
+            here?.mode = mode
+            return here
+        case .driveFloor: return nil
+        case .usual, .atTerminal, nil: return here
+        }
     }
 
     /// Until when the panel's words and track stay as shown: the earlier of
