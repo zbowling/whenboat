@@ -54,7 +54,7 @@ jobs:
       - name: Lint (swift-format + SwiftLint)
         working-directory: apple
         run: |
-          xcrun swift-format lint --strict --recursive --configuration .swift-format WhenBoat WhenBoatDirect WhenBoatWatch Shared Woodstock WoodstockWidgets WhenBoatKit/Sources WhenBoatKit/Tests WhenBoatKit/Package.swift
+          xcrun swift-format lint --strict --recursive --configuration .swift-format WhenBoat WhenBoatDirect WhenBoatWatch Shared Woodstock WoodstockWidgets WhenBoatUITests WoodstockUITests WhenBoatWatchUITests WhenBoatKit/Sources WhenBoatKit/Tests WhenBoatKit/Package.swift
           mise exec -- swiftlint lint --strict --quiet --reporter github-actions-logging
 
       - name: Project is in sync with project.yml

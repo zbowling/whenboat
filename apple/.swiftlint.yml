@@ -7,6 +7,9 @@ included:
   - Shared
   - Woodstock
   - WoodstockWidgets
+  - WhenBoatUITests
+  - WoodstockUITests
+  - WhenBoatWatchUITests
   - WhenBoatKit/Sources
   - WhenBoatKit/Tests
 excluded:

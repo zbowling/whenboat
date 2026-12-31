@@ -7,7 +7,7 @@ import XCTest
 /// remembered on the device. `-WBSetup done`: a rider who has answered the
 /// first-run ask (a fresh simulator would show it over everything).
 @MainActor
-final class WoodstockFlowTests: XCTestCase {
+final class WoodstockFlowTests: XCTestCase, UITestSupport {
     override func setUp() async throws { continueAfterFailure = false }
 
     /// `docks`: the minutes to Alameda Landing, then to Jack London Square.
@@ -29,7 +29,7 @@ final class WoodstockFlowTests: XCTestCase {
             app.otherElements[
                 "From Alameda Landing, Alameda Bohol Circle Dock, to Jack London Square, Jack London Square Water Shuttle Dock"
             ].exists, "the route speaks the dock labels and the official names")
-        XCTAssertTrue(answer(app, containing: "Leave here in 12 minutes. Leave by 5:16 PM for the 5:26 PM ferry").exists)
+        XCTAssertTrue(element(app, "Leave here in 12 minutes. Leave by 5:16 PM for the 5:26 PM ferry").exists)
         XCTAssertEqual(rows(app).count, 3, "three rows on a day with boats")
         XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Remind'")).firstMatch.exists, "the remind action")
         XCTAssertTrue(app.staticTexts["Woodstock by WhenBoat"].exists, "the masthead is one heading")
@@ -42,7 +42,7 @@ final class WoodstockFlowTests: XCTestCase {
             app.otherElements[
                 "From Jack London Square, Jack London Square Water Shuttle Dock, to Alameda Landing, Alameda Bohol Circle Dock"
             ].waitForExistence(timeout: 5))
-        XCTAssertTrue(answer(app, containing: "for the 5:15 PM ferry").exists)
+        XCTAssertTrue(element(app, "for the 5:15 PM ferry").exists)
         attach("flow-1-towards-alameda")
 
         // Tapping the chosen half does nothing.
@@ -70,7 +70,7 @@ final class WoodstockFlowTests: XCTestCase {
         let app = launch(["-WBWay", "outbound"], now: "2027-01-04T09:12:00-08:00")
         let words = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'No boats today'")).firstMatch
         XCTAssertTrue(words.waitForExistence(timeout: 10), "the engine's answer for a day with no boats")
-        XCTAssertTrue(answer(app, containing: "Next: tomorrow 7:20 AM ferry").exists)
+        XCTAssertTrue(element(app, "Next: tomorrow 7:20 AM ferry").exists)
         XCTAssertTrue(app.segmentedControls["direction"].buttons["Towards Oakland"].isSelected, "the switch stays")
         XCTAssertTrue(
             app.otherElements[
@@ -83,7 +83,7 @@ final class WoodstockFlowTests: XCTestCase {
         let link = app.buttons["Full timetable"]
         XCTAssertTrue(link.exists, "Full timetable stays")
         // The footer, as heard: the engine's spoken footnote.
-        XCTAssertTrue(answer(app, containing: "8 minutes to the dock, plus 2 minutes early").exists, "the footer stays")
+        XCTAssertTrue(element(app, "8 minutes to the dock, plus 2 minutes early").exists, "the footer stays")
         // The words, 30 to the wave, the panel's foot (the track: the 34 pt wave box and the
         // caption lane under it, 28 + a 17 pt line + 5 = 50 pt at the default size), then 6 to the link.
         XCTAssertEqual(link.frame.minY - words.frame.maxY, 30 + 50 + 6, accuracy: 1, "words \(words.frame), link \(link.frame)")
@@ -107,8 +107,8 @@ final class WoodstockFlowTests: XCTestCase {
         let app = launch(["-WBWay", "outbound"])
         XCTAssertTrue(app.segmentedControls["direction"].waitForExistence(timeout: 10))
         XCTAssertEqual(rows(app).count, 3)
-        XCTAssertFalse(answer(app, containing: "For the").exists, "no line on the main screen's rows")
-        XCTAssertFalse(answer(app, containing: Self.note).exists, "no note on the main screen")
+        XCTAssertFalse(element(app, "For the").exists, "no line on the main screen's rows")
+        XCTAssertFalse(element(app, Self.note).exists, "no note on the main screen")
         app.buttons["Full timetable"].tap()
         XCTAssertTrue(app.buttons["Done"].waitForExistence(timeout: 5))
 
@@ -141,7 +141,7 @@ final class WoodstockFlowTests: XCTestCase {
         XCTAssertTrue(app.buttons["Done"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.collectionViews.buttons.matching(NSPredicate(format: "label BEGINSWITH '5:37 PM ferry'")).firstMatch.exists)
         XCTAssertFalse(app.staticTexts["timetable-connections-note"].exists, "towards Alameda: no note")
-        XCTAssertFalse(answer(app, containing: "For the").exists || answer(app, containing: "After the").exists, "and no line")
+        XCTAssertFalse(element(app, "For the").exists || element(app, "After the").exists, "and no line")
         attach("connections-2-towards-alameda")
         app.buttons["Done"].tap()
         control.buttons["Towards Oakland"].tap()
@@ -155,14 +155,14 @@ final class WoodstockFlowTests: XCTestCase {
     func testTheBoatYouAreOnKeepsItsLineInTheFullTimetable() throws {
         let app = launch(["-WBWay", "outbound"], now: "2027-01-05T18:11:00-08:00")
         XCTAssertTrue(app.segmentedControls["direction"].waitForExistence(timeout: 10))
-        XCTAssertFalse(answer(app, containing: "departed").exists, "no departed row on Woodstock's main screen")
+        XCTAssertFalse(element(app, "departed").exists, "no departed row on Woodstock's main screen")
         app.buttons["Full timetable"].tap()
         XCTAssertTrue(app.buttons["Done"].waitForExistence(timeout: 5))
         let list = app.collectionViews.firstMatch
         let row = list.descendants(matching: .any).matching(identifier: "departed-row").firstMatch
         XCTAssertTrue(row.waitForExistence(timeout: 5), "the boat you're on is listed")
         XCTAssertEqual(row.label, "6:10 PM ferry, departed. For the 6:30 PM ferry to San Francisco")
-        XCTAssertFalse(answer(app, containing: "arrives").exists, "Woodstock shows no arrivals")
+        XCTAssertFalse(element(app, "arrives").exists, "Woodstock shows no arrivals")
         XCTAssertFalse(rows(app).matching(NSPredicate(format: "label BEGINSWITH '6:10 PM ferry'")).firstMatch.exists, "not a button")
         XCTAssertTrue(app.staticTexts["timetable-connections-note"].exists, "its line counts for the note")
         let next = rows(app).firstMatch
@@ -242,7 +242,7 @@ final class WoodstockFlowTests: XCTestCase {
         attach("ax5-0-stacked")
         alameda.tap()
         XCTAssertTrue(alameda.waitForSelection())
-        XCTAssertTrue(answer(app, containing: "for the 5:15 PM ferry").waitForExistence(timeout: 5))
+        XCTAssertTrue(element(app, "for the 5:15 PM ferry").waitForExistence(timeout: 5))
         attach("ax5-1-towards-alameda")
     }
 
@@ -275,17 +275,17 @@ final class WoodstockFlowTests: XCTestCase {
         let control = app.segmentedControls["direction"]
         XCTAssertTrue(control.waitForExistence(timeout: 5))
         XCTAssertTrue(control.buttons["Towards Alameda"].isSelected, "the switch shows the alert's direction")
-        XCTAssertTrue(answer(app, containing: "Leave by 5:15 PM for the 5:37 PM ferry").waitForExistence(timeout: 5))
-        XCTAssertTrue(answer(app, containing: "20 minutes to the dock, plus 2 minutes early").exists, "Jack London Square's minutes")
+        XCTAssertTrue(element(app, "Leave by 5:15 PM for the 5:37 PM ferry").waitForExistence(timeout: 5))
+        XCTAssertTrue(element(app, "20 minutes to the dock, plus 2 minutes early").exists, "Jack London Square's minutes")
         // The spoken answer still names the 5:15, in its note (`Past your
         // usual leave time for the 5:15 PM ferry`), never as the boat to leave for.
-        XCTAssertFalse(answer(app, containing: "Leave by 5:05 PM for the 5:15 PM ferry").exists, "never Alameda Landing's 8 minutes")
+        XCTAssertFalse(element(app, "Leave by 5:05 PM for the 5:15 PM ferry").exists, "never Alameda Landing's 8 minutes")
         attach("transient-0-alert")
 
         control.buttons["Towards Oakland"].tap()
         XCTAssertTrue(control.buttons["Towards Oakland"].waitForSelection(), "the remembered half goes back at once")
-        XCTAssertTrue(answer(app, containing: "Leave by 5:16 PM for the 5:26 PM ferry").waitForExistence(timeout: 5))
-        XCTAssertTrue(answer(app, containing: "8 minutes to the dock, plus 2 minutes early").exists)
+        XCTAssertTrue(element(app, "Leave by 5:16 PM for the 5:26 PM ferry").waitForExistence(timeout: 5))
+        XCTAssertTrue(element(app, "8 minutes to the dock, plus 2 minutes early").exists)
         attach("transient-1-back")
     }
 
@@ -311,7 +311,7 @@ final class WoodstockFlowTests: XCTestCase {
 
     private func expectNoOtherRoute(_ app: XCUIApplication) {
         for text in ["San Francisco", "Alameda Seaplane", "Leave by", "min to the dock"] {
-            XCTAssertFalse(answer(app, containing: text).exists, "\(text): another route's answer")
+            XCTAssertFalse(element(app, text).exists, "\(text): another route's answer")
         }
         XCTAssertFalse(app.buttons["Remind me to leave"].exists, "no alert for another route's boat")
     }
@@ -331,7 +331,7 @@ final class WoodstockFlowTests: XCTestCase {
         }
         app.swipeUp()  // the Reset footer sits under the button
         XCTAssertTrue(reset.exists, "scrolled to Reset")
-        XCTAssertTrue(answer(app, containing: "the trips Woodstock remembers").exists, "the footer says what Reset removes")
+        XCTAssertTrue(element(app, "the trips Woodstock remembers").exists, "the footer says what Reset removes")
         XCTAssertEqual(mentions.count, 0, "nothing about route counts")
         XCTAssertFalse(app.switches["Share anonymous route counts"].exists, "no route counts switch")
         attach("settings-no-route-counts")
@@ -370,15 +370,15 @@ final class WoodstockFlowTests: XCTestCase {
                 prompt.buttons[label].tap()
                 break
             }
-        } else if !answer(app, containing: "so no alert was set").exists {
+        } else if !element(app, "so no alert was set").exists {
             removeLeftoverAlert(app)
             throw XCTSkip("Notifications were already allowed for Woodstock here: run on a fresh simulator (woodstock-acceptance.sh)")
         }
-        XCTAssertTrue(answer(app, containing: "Notifications are off for Woodstock, so no alert was set.").waitForExistence(timeout: 10))
+        XCTAssertTrue(element(app, "Notifications are off for Woodstock, so no alert was set.").waitForExistence(timeout: 10))
         app.buttons["Close"].tap()
 
         app.buttons["Settings"].firstMatch.tap()
-        let row = answer(app, containing: "Notifications are off for Woodstock, so your leave alerts can't sound.")
+        let row = element(app, "Notifications are off for Woodstock, so your leave alerts can't sound.")
         // Leave alerts sit below Your timing and the location rows, past the
         // first screen: the Form draws a row only once it is scrolled to.
         XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 5))
@@ -464,12 +464,12 @@ final class WoodstockFlowTests: XCTestCase {
         let remind = app.buttons["Remind me to leave"]
         XCTAssertTrue(remind.waitForExistence(timeout: 10))
         remind.tap()
-        XCTAssertTrue(answer(app, containing: "Alameda Landing").waitForExistence(timeout: 5), "From uses the dock label")
-        XCTAssertTrue(answer(app, containing: "Time to Alameda Landing: 8 min").exists)
-        XCTAssertTrue(answer(app, containing: "alert at 5:11 PM").exists, "the planner's summary")
+        XCTAssertTrue(element(app, "Alameda Landing").waitForExistence(timeout: 5), "From uses the dock label")
+        XCTAssertTrue(element(app, "Time to Alameda Landing: 8 min").exists)
+        XCTAssertTrue(element(app, "alert at 5:11 PM").exists, "the planner's summary")
         // The card names the docks as the From and To rows do, never the data's names.
-        XCTAssertTrue(answer(app, containing: "Alameda Landing → Jack London Square").exists, "the summary uses the dock labels")
-        XCTAssertFalse(answer(app, containing: "Bohol Circle →").exists, "not the data's names")
+        XCTAssertTrue(element(app, "Alameda Landing → Jack London Square").exists, "the summary uses the dock labels")
+        XCTAssertFalse(element(app, "Bohol Circle →").exists, "not the data's names")
         attach("alert-0-sheet")
         XCTAssertFalse(app.buttons["Show on Lock Screen"].exists, "no Live Activity in v1")
         app.buttons["Set leave alert"].tap()
@@ -481,13 +481,13 @@ final class WoodstockFlowTests: XCTestCase {
             }
         }
         XCTAssertTrue(
-            answer(app, containing: "Boat horn set for 5:11 PM").waitForExistence(timeout: 10), "confirmed once the OS accepted it")
+            element(app, "Boat horn set for 5:11 PM").waitForExistence(timeout: 10), "confirmed once the OS accepted it")
         attach("alert-1-armed")
         app.buttons["Close"].tap()
         let set = app.buttons["Reminder set · 5:11 PM"]
         XCTAssertTrue(set.waitForExistence(timeout: 5), "the panel's action says so at once (a filled bell)")
         XCTAssertFalse(app.buttons["Remind me to leave"].exists)
-        XCTAssertTrue(answer(app, containing: "Reminder set for 5:11 PM").exists, "the row's bell")
+        XCTAssertTrue(element(app, "Reminder set for 5:11 PM").exists, "the row's bell")
         attach("alert-2-main")
         // Its row in Settings opens the same sheet.
         app.buttons["Settings"].firstMatch.tap()
@@ -496,7 +496,7 @@ final class WoodstockFlowTests: XCTestCase {
         XCTAssertTrue(row.label.contains("Alameda Landing"), row.label)
         row.tap()
         XCTAssertTrue(app.buttons["Update leave alert"].waitForExistence(timeout: 5), "the sheet edits the alert")
-        XCTAssertTrue(answer(app, containing: "Time to Alameda Landing: 8 min").exists)
+        XCTAssertTrue(element(app, "Time to Alameda Landing: 8 min").exists)
         attach("alert-3-from-settings")
         // The Siri tip in Settings under the sheet has a Close too.
         app.navigationBars["Remind me to leave"].buttons["Close"].tap()
@@ -508,7 +508,7 @@ final class WoodstockFlowTests: XCTestCase {
         remove.tap()
         app.buttons["Close"].tap()
         XCTAssertTrue(app.buttons["Remind me to leave"].waitForExistence(timeout: 5), "and back after Remove reminder")
-        XCTAssertFalse(answer(app, containing: "Reminder set").exists)
+        XCTAssertFalse(element(app, "Reminder set").exists)
     }
 
     /// Removes the panel sailing's alert if one is armed (a run that stopped
@@ -527,10 +527,6 @@ final class WoodstockFlowTests: XCTestCase {
     /// The main screen's rows: buttons spoken `5:26 PM ferry, leave by 5:16 PM`.
     private func rows(_ app: XCUIApplication) -> XCUIElementQuery {
         app.buttons.matching(NSPredicate(format: "label CONTAINS ' ferry'"))
-    }
-
-    private func answer(_ app: XCUIApplication, containing text: String) -> XCUIElement {
-        app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch
     }
 
     private func attach(_ name: String) {

@@ -544,6 +544,9 @@ targets:
       - path: WhenBoatUITests/LiveActivityScreens.swift
       - path: WhenBoatUITests/AccessibilityAudit.swift
       - path: WhenBoatUITests/StoreScreenshots.swift
+      - path: WhenBoatUITests/StoreLaunch.swift
+      - path: WhenBoatUITests/StoreEdges.swift
+      - path: WhenBoatUITests/StoreEdgeChecks.swift
       - path: WhenBoatUITests/UITestSupport.swift
     dependencies:
       - target: Woodstock

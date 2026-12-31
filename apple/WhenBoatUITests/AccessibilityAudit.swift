@@ -33,7 +33,7 @@ struct A11yRecord: Codable, Hashable, Sendable {
             + (label.isEmpty && identifier.isEmpty ? ["\(page)"] : [])
     }
     /// The same element at any scroll position.
-    func isSameText(as other: A11yRecord) -> Bool {
+    func isSameText(as other: Self) -> Bool {
         element == other.element && label == other.label && identifier == other.identifier
     }
     static func == (a: Self, b: Self) -> Bool { a.key == b.key }
@@ -299,9 +299,8 @@ extension XCTestCase {
                     screen: screen, type: "label", element: "\(el.elementType.rawValue)", label: el.label, identifier: el.identifier,
                     frame: Self.describe(el.frame), issue: what))
         }
-        let symbol = try! NSRegularExpression(pattern: "^[a-z0-9]+(\\.[a-z0-9]+)+$")
         func looksLikeSymbol(_ s: String) -> Bool {
-            symbol.firstMatch(in: s, range: NSRange(s.startIndex..., in: s)) != nil
+            s.range(of: "^[a-z0-9]+(\\.[a-z0-9]+)+$", options: .regularExpression) != nil
         }
         let h12 = app.launchArguments.contains("h12")
         let containers: Set<XCUIElement.ElementType> = [.button, .cell, .link, .switch, .segmentedControl, .stepper, .slider]
@@ -364,7 +363,7 @@ extension XCTestCase {
     static func json(_ r: A11yRecord) -> String {
         let enc = JSONEncoder()
         enc.outputFormatting = .sortedKeys
-        return String(decoding: (try? enc.encode(r)) ?? Data(), as: UTF8.self)
+        return (try? enc.encode(r)).flatMap { String(bytes: $0, encoding: .utf8) } ?? ""
     }
 
     static func describe(_ r: CGRect) -> String {
