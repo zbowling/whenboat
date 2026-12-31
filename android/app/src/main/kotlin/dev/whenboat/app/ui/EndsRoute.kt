@@ -50,6 +50,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.whenboat.app.trips.FromChoice
 import dev.whenboat.app.trips.PlaceChoice
+import dev.whenboat.app.trips.TripEnds
 import dev.whenboat.app.ui.theme.Space
 import dev.whenboat.app.ui.theme.WB
 import dev.whenboat.core.engine.GettingThere
@@ -243,7 +244,7 @@ private fun ColumnScope.Modes(
     val place = Modifier.padding(start = RAIL_TO_TEXT - CAPSULE_INSET, bottom = TO_FROM)
     val from = state.ends?.from
     if (from is FromEnd.Place) {
-        PlaceModeRow(from, { actions.ends.onLeave(FromChoice.Place(it)) }, place)
+        PlaceModeRow(from, state.placeMinutes, { actions.ends.onLeave(FromChoice.Place(it)) }, place)
     } else if (state.gettingThere != null || state.locationOff) {
         GettingThereRow(
             state.gettingThere,
@@ -257,10 +258,15 @@ private fun ColumnScope.Modes(
     }
 }
 
-/** The ways between a saved place and the ferry. `Custom time` asks for the minutes. */
+/**
+ * The ways between a saved place and the ferry. `Custom time` asks for the
+ * minutes; until the rider picks them the way in use stays, unless [own] from
+ * before bring it back.
+ */
 @Composable
 private fun PlaceModeRow(
     from: FromEnd.Place,
+    own: Int?,
     onChoose: (PlaceChoice) -> Unit,
     modifier: Modifier,
 ) {
@@ -269,7 +275,7 @@ private fun PlaceModeRow(
     TravelModeRow(
         from.mode,
         { way ->
-            onChoose(PlaceChoice(from.place.id, way))
+            if (way != GettingThere.Other || own != null) onChoose(PlaceChoice(from.place.id, way))
             if (way == GettingThere.Other) asking = true
         },
         modifier,
@@ -277,12 +283,13 @@ private fun PlaceModeRow(
     if (asking) {
         MinutesDialog(
             tr(lang, "ends.howLongTo", "place" to from.place.label(lang)),
-            from.minutes,
+            own,
             onChoose = {
                 onChoose(PlaceChoice(from.place.id, GettingThere.Other, it))
                 asking = false
             },
             onDismiss = { asking = false },
+            choices = TripEnds.MINUTE_CHOICES,
         )
     }
 }
