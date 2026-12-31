@@ -93,7 +93,9 @@ Not on: Web. The board sends no usage data and has no such choice.
   platform and the app version. It is one of a fixed list: `On my way`,
   reminders, route alerts, the widget, Live boats, the timetable, directions
   and location. Opening the app counts the same way, and once a month too, so
-  a day's or a month's count is how many devices share.
+  a day's or a month's count is how many devices share. An open waits for
+  [the store's answer about age](age.md), and counts if the app is still on
+  screen when it comes.
 - **A rough distance** when `On my way` starts: the terminal and a range in
   miles, in a straight line. It comes from the fix the leave time already
   uses; with none recent enough, nothing is sent and none is taken for it.

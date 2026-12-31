@@ -85,8 +85,9 @@ Not on: Web. The board ships its rules with each deploy.
 
 ### Check for a newer app pack
 
-After a sync (on Android, only one that worked), the app asks WhenBoat's API
-whether there is a newer app pack, and saves it for the next start. Any failure leaves the copy in use.
+After a sync that worked, in the open app or in the background, the app asks
+WhenBoat's API whether there is a newer app pack, and saves it for the next
+start. Any failure leaves the copy in use.
 It doesn't ask while the device is saving data.
 [Rules](../domain/content-packs.md#when-the-apps-look).
 Not on: Web. The board ships its words with each deploy.

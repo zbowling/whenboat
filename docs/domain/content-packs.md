@@ -201,7 +201,8 @@ Android asks again only when something other than the time has changed.
 
 The 3D map loads the newest Bay pack the device holds, then looks for a newer
 one in the background. The apps look for newer region and app packs after a
-timetable sync, whatever the location settings are. A new pack is used the next time the
+timetable sync that worked, in the open app or in the background, whatever the
+location settings are. A new pack is used the next time the
 app starts, so nothing changes under a rider's finger. Only files whose
 SHA-256 the device doesn't have are fetched. The files of the pack in use stay
 until a later update has replaced it.
