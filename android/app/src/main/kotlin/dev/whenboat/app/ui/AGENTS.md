@@ -173,6 +173,7 @@ Up: [android](../../../../../../../../AGENTS.md)
 ### [Route alerts: a notification when a route has a problem](../../../../../../../../../docs/domain/route-alerts.md)
 
 - [RouteAlertsSection.kt](RouteAlertsSection.kt): Settings → Route alerts: the switch, off until the rider turns it on, and the routes it is about
+- [RouteBell.kt](RouteBell.kt): The bell after TO's name: route alerts for the route on screen, filled while they are on
 
 ### [Travel time from where you are](../../../../../../../../../docs/domain/travel-time.md)
 

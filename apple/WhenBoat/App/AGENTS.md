@@ -142,7 +142,7 @@ Up: [apple/WhenBoat](../AGENTS.md)
 
 ### [Route alerts: a notification when a route has a problem](../../../docs/domain/route-alerts.md)
 
-- [AppModel+RouteAlerts.swift](AppModel+RouteAlerts.swift): Route alerts: opt-in, from Settings only
+- [AppModel+RouteAlerts.swift](AppModel+RouteAlerts.swift): Route alerts: opt-in, from Settings or a route's bell
 
 ### [Travel time from where you are](../../../docs/domain/travel-time.md)
 

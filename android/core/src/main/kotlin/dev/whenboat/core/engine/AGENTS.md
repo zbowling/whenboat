@@ -105,6 +105,7 @@ Up: [android](../../../../../../../../AGENTS.md)
 ### [Route alerts: a notification when a route has a problem](../../../../../../../../../docs/domain/route-alerts.md)
 
 - [RouteAlerts.kt](RouteAlerts.kt): Route alerts: the routes a rider can pick, the ids and topics they stand for, and the route a notification opens
+- [RouteBell.kt](RouteBell.kt): The bell beside a route: what a tap does to the Route alerts switch and its picks, and its words
 
 ### [Siri, Shortcuts and Spotlight (phase 1)](../../../../../../../../../docs/domain/siri.md)
 
