@@ -316,23 +316,6 @@ struct GlanceFixtureTests {
         #expect(
             heard == SpokenGlance(title: spoken["title"] as! String, detail: spoken["detail"] as! String, next: spoken["next"] as? String))
     }
-
-    @Test(arguments: StyledCase.all(Fixtures.ids(doc["live"])))
-    func live(_ sc: StyledCase) throws {
-        let c = Fixtures.find(Self.doc["live"], sc.id)
-        let p = c["plan"] as! [String: Any]
-        let now = try #require(Fixtures.date(c["now"]))
-        let g = try #require(
-            CatchGlance.make(
-                board: Fixtures.decode(DepartureBoard.self, c["board"]!), sailingId: c["sailingId"] as! String,
-                plan: Plan(accessMinutes: p["accessMinutes"] as! Int, marginMinutes: p["marginMinutes"] as! Int, placeLabel: nil),
-                now: now, style: sc.style))
-        let e = c["expect"] as! [String: Any]
-        #expect(Fixtures.millis(g.leaveBy) == Fixtures.millis(Fixtures.date(e["leaveBy"])))
-        let t = e[sc.style.rawValue] as! [String: String]
-        #expect(g.line == t["line"])
-        #expect(g.route == t["route"])
-    }
 }
 
 @Suite("Advisories")

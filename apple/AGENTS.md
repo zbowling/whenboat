@@ -332,8 +332,7 @@ its flows).
   `LiveEngine`, `LiveWords`, `LiveCountdown` and `LiveTrip` beside it), the
   countdown and On my way in one object with its fallback, pinned by
   `service/fixtures/live/cases.json` (`LiveFixtureTests`). The app's
-  Live Activity uses it (above); `CatchGlance` stays for its glance tests
-  and the two-operator state test only.
+  Live Activity uses it (above).
 - Boat progress, the track continuum (the stable rail, spec
   [docs/design/track-continuum.md](../docs/design/track-continuum.md),
   [docs/platforms/apple.md](../docs/platforms/apple.md#boat-progress-the-answer-panels-track-iphone-ipad-mac)):

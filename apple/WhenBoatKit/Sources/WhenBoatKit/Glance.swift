@@ -1,93 +1,9 @@
 import Foundation
 
 // Text and small decisions for the surfaces beyond the main screen
-// (docs/design/surfaces.md): the Live Activity and Dynamic Island, the
-// widgets' flip button and the App Intents. Built here, beside the engine,
+// (docs/design/surfaces.md): the widgets and complications, when a Live
+// Activity starts, and the App Intents. Built here, beside the engine,
 // so views and intents only lay the strings out and never compose them.
-
-/// One sailing the rider is catching, as the Live Activity shows it:
-/// `San Francisco → Alameda Seaplane`, `Leave by 5:00 · 5:20 ferry`, and a
-/// system timer to leave-by. After leave-by it says `Time to leave` until the
-/// boat leaves; a cancellation says `5:20 ferry cancelled`.
-public struct CatchGlance: Hashable, Sendable {
-    public enum Phase: String, Codable, Hashable, Sendable {
-        /// Counting down to leave-by.
-        case leave
-        /// Leave-by has passed and the boat hasn't left yet.
-        case timeToLeave
-        /// Cancelled, skipping this stop, or no longer boarding here.
-        case cancelled
-        /// The boat has left: the activity ends.
-        case departed
-    }
-
-    /// Shown once leave-by has passed, until departure.
-    public static let timeToLeave = "Time to leave"
-    /// The lead before a countdown, as in the engine's `Leave here in 12 min`
-    /// (`HeadlineParts.lead`), so the timer never reads as a time of day.
-    public static let countdownLead = "Leave here in"
-    /// How long a cancelled sailing stays on the Lock Screen before it ends.
-    public static let cancelledLinger: TimeInterval = 600
-
-    public var phase: Phase
-    /// The engine's conservative leave-by (a fresh earlier estimate moves it
-    /// earlier; a delay never moves it later).
-    public var leaveBy: Date
-    /// When the boat really leaves: the timetable time, or a fresh later estimate.
-    public var departure: Date
-    /// Short terminal names.
-    public var from: String
-    public var to: String
-    /// `Leave by 5:00`.
-    public var leaveByText: String
-    /// `5:20`: the timetable departure, compact.
-    public var departureTime: String
-    /// `5:20 ferry`.
-    public var ferry: String { "\(departureTime) ferry" }
-    /// `Time to leave`, `5:20 ferry cancelled`, `5:20 ferry skips this stop`;
-    /// nil while counting down.
-    public var message: String?
-    public var synthetic: Bool
-
-    /// `San Francisco → Alameda Seaplane`.
-    public var route: String { "\(from) → \(to)" }
-    /// `Leave by 5:00 · 5:20 ferry`.
-    public var line: String { "\(leaveByText) · \(ferry)" }
-
-    /// Nil when the board doesn't list the sailing (missing data is not a
-    /// cancellation: the caller keeps what it showed).
-    public static func make(board: DepartureBoard, sailingId: String, plan: Plan, now: Date, style: ClockStyle) -> Self? {
-        guard let s = board.sailings.first(where: { $0.id == sailingId }) else { return nil }
-        let e = Engine.evaluate(s, now: now, plan: plan)
-        let tz = board.timeZone
-        let time = WBTime.clock(e.scheduled, tz, style)
-        let ferry = "\(time) ferry"
-        var phase = Phase.leave
-        var message: String?
-        if s.status == .cancelled {
-            phase = .cancelled
-            message = "\(ferry) cancelled"
-        } else if s.status == .skipped {
-            phase = .cancelled
-            message = "\(ferry) skips this stop"
-        } else if s.boarding == .none {
-            phase = .cancelled
-            message = "\(ferry) · no boarding here"
-        } else if s.alighting == .none {
-            phase = .cancelled
-            message = "\(ferry) · no drop-off at \(board.to.shortName)"
-        } else if e.retainUntil <= now {
-            phase = .departed
-        } else if e.leaveBy <= now {
-            phase = .timeToLeave
-            message = timeToLeave
-        }
-        return Self(
-            phase: phase, leaveBy: e.leaveBy, departure: e.retainUntil, from: board.from.shortName, to: board.to.shortName,
-            leaveByText: "Leave by \(WBTime.clock(e.leaveBy, tz, style))", departureTime: time, message: message,
-            synthetic: board.schedule.synthetic)
-    }
-}
 
 /// A glance's lines as heard, with day periods: `Leave 5:00 PM`, `5:20 PM
 /// ferry`, `Next option: leave 5:45 PM`. In leave states `detail` is the

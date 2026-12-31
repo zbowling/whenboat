@@ -132,7 +132,7 @@ struct TrackedTextTests {
                 // The reminder sheet's alert time (`wbAlertTime`, 40 pt at the default size).
                 Self.expectInkInside(Text("\(time) PM", innerTracking: -0.8).font(bold(40).monospacedDigit()), "alert \(time) PM")
                 Self.expectInkInside(Text(time, innerTracking: -0.8).font(bold(40).monospacedDigit()), "alert \(time)")
-                // The Live Activity's cancellation (`CatchGlance`).
+                // The Live Activity's cancellation.
                 Self.expectInkInside(Text("\(time) ferry · no boarding here", innerTracking: -0.5).font(bold(26)), "cancelled \(time)")
             }
         }

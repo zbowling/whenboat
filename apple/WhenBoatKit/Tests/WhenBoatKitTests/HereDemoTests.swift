@@ -104,9 +104,16 @@ struct HereDemoTests {
             }
             // The Live Activity and the reminder planner: the plan they are given.
             let id = try #require(typed.answer.primary?.sailing.id)
-            #expect(
-                CatchGlance.make(board: main.board, sailingId: id, plan: typed.plan, now: screen.now, style: .h12)
-                    == CatchGlance.make(board: typed.board, sailingId: id, plan: typed.plan, now: screen.now, style: .h12))
+            let live = { (board: DepartureBoard) in
+                LiveContent.make(
+                    board: board, follow: LiveFollow(picked: id), now: screen.now,
+                    settings: LiveSettings(
+                        accessMinutes: typed.plan.accessMinutes, marginMinutes: typed.plan.marginMinutes, mode: .walk, pace: "usual",
+                        variant: screen.pair == nil ? .whenboat : .woodstock, noun: screen.pair == nil ? "ferry" : "shuttle",
+                        deviceZone: DemoData.zone, style: .h12))
+            }
+            #expect(live(typed.board).content != nil)
+            #expect(live(main.board) == live(typed.board))
             #expect(
                 Engine.catchable(main.board, now: screen.now, plan: main.plan).map(\.leaveBy)
                     == Engine.catchable(typed.board, now: screen.now, plan: typed.plan).map(\.leaveBy))

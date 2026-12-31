@@ -2718,10 +2718,9 @@ CI (the `apple` workflow) builds it and passes the English fixtures and
   Activity's tags included; `Demo timetable` markers are `operator.demo`.
 - **Still English, by design:** the short forms with no catalog
   key (`Answer.absoluteTitle` `Leave 5:00` and `ClockState.compactTitle`
-  fall back to `answer.leaveAt` and the headline in other languages),
+  fall back to `answer.leaveAt` and the headline in other languages) and
   the widgets' `Leave` above the time (an app-chrome string, translated in
-  the widgets' String Catalog, where Android reads `glanceLeaveLayout`),
-  and `CatchGlance` (tests only). The Live Activity's
+  the widgets' String Catalog, where Android reads `glanceLeaveLayout`). The Live Activity's
   engine sentence (`LiveEngine`) joins with `. ` too, pinned by `live/`.
 
 ## Platform differences

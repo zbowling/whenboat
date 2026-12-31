@@ -222,8 +222,7 @@ struct LiveFixtureTests {
         #expect(r.got["memory"] == r.want["memory"])
     }
 
-    /// `LiveContent.make` replaces `CatchGlance`'s line, whose glance/cases.json
-    /// `live` line and route it reproduces exactly.
+    /// glance/cases.json `live`: the line and the route of a countdown.
     @Test(arguments: ClockStyle.allCases)
     func glanceLive(_ style: ClockStyle) {
         for g in Fixtures.json("glance/cases.json")["live"] as! [[String: Any]] {

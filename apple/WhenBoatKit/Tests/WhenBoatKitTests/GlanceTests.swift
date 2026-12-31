@@ -3,13 +3,11 @@ import Testing
 
 @testable import WhenBoatKit
 
-/// The Live Activity's and the widgets' text (docs/design/surfaces.md),
-/// checked against the demo timetable at the screenshot instant: evening
-/// commute, 15 min walk + 5 min margin, the 5:20 ferry from San Francisco.
-@Suite("Glance surfaces: Live Activity text, widgets, intents")
+/// The widgets' and the intents' text (docs/design/surfaces.md). The Live
+/// Activity's is `LiveContent.make`'s (`LiveFixtureTests`).
+@Suite("Glance surfaces: widgets, intents")
 struct GlanceTests {
     let dir = FileManager.default.temporaryDirectory.appendingPathComponent("wb-glance-\(UUID().uuidString)")
-    let evening = Plan(accessMinutes: 15, marginMinutes: 5, placeLabel: "work")
     let id520 = "sfbay:2026-12-07:SEA-sf--1720:sf-ferry-building:alameda-seaplane"
 
     private func store() -> SnapshotStore {
@@ -18,81 +16,7 @@ struct GlanceTests {
         return store
     }
 
-    private func board(_ store: SnapshotStore) throws -> DepartureBoard {
-        try #require(
-            store.board(
-                from: "sf-ferry-building", to: "alameda-seaplane", windowStart: "2026-12-06", days: 3, now: DemoData.screenshotInstant))
-    }
-
     private func at(_ s: String) -> Date { WBTime.parse(s)! }
-
-    @Test func countsDownToLeaveByForThe520() throws {
-        let b = try board(store())
-        let g = try #require(CatchGlance.make(board: b, sailingId: id520, plan: evening, now: DemoData.screenshotInstant, style: .h12))
-        #expect(g.phase == .leave)
-        #expect(g.route == "San Francisco → Alameda Seaplane")
-        #expect(g.leaveByText == "Leave by 5:00")
-        #expect(g.ferry == "5:20 ferry")
-        #expect(g.departureTime == "5:20")
-        #expect(g.line == "Leave by 5:00 · 5:20 ferry")
-        #expect(g.message == nil)
-        #expect(g.synthetic)
-        #expect(g.leaveBy == at("2026-12-07T17:00:00-08:00"))
-        #expect(g.departure == at("2026-12-07T17:20:00-08:00"))
-        try? FileManager.default.removeItem(at: dir)
-    }
-
-    @Test func saysTimeToLeaveAfterLeaveByThenEndsAtDeparture() throws {
-        let b = try board(store())
-        let late = try #require(
-            CatchGlance.make(board: b, sailingId: id520, plan: evening, now: at("2026-12-07T17:00:00-08:00"), style: .h12))
-        #expect(late.phase == .timeToLeave)
-        #expect(late.message == "Time to leave")
-        let gone = try #require(
-            CatchGlance.make(board: b, sailingId: id520, plan: evening, now: at("2026-12-07T17:20:00-08:00"), style: .h12))
-        #expect(gone.phase == .departed)
-        try? FileManager.default.removeItem(at: dir)
-    }
-
-    /// The Live Activity's lead before its timer is the engine's own countdown lead.
-    @Test func theCountdownLeadIsTheEnginesLead() {
-        #expect(CatchGlance.countdownLead == HeadlineParts(headline: "Leave here in 12 min")?.lead)
-    }
-
-    @Test func usesTheRidersClockStyle() throws {
-        let b = try board(store())
-        let g = try #require(CatchGlance.make(board: b, sailingId: id520, plan: evening, now: DemoData.screenshotInstant, style: .h24))
-        #expect(g.line == "Leave by 17:00 · 17:20 ferry")
-        try? FileManager.default.removeItem(at: dir)
-    }
-
-    @Test func aCancellationSaysSoAndAMissingSailingIsNotACancellation() throws {
-        var b = try board(store())
-        #expect(
-            CatchGlance.make(board: b, sailingId: "sfbay:2026-12-07:nope:a:b", plan: evening, now: DemoData.screenshotInstant, style: .h12)
-                == nil)
-        let i = try #require(b.sailings.firstIndex { $0.id == id520 })
-        b.sailings[i].status = .cancelled
-        let g = try #require(CatchGlance.make(board: b, sailingId: id520, plan: evening, now: DemoData.screenshotInstant, style: .h12))
-        #expect(g.phase == .cancelled)
-        #expect(g.message == "5:20 ferry cancelled")
-        b.sailings[i].status = .skipped
-        #expect(
-            CatchGlance.make(board: b, sailingId: id520, plan: evening, now: DemoData.screenshotInstant, style: .h12)?.message
-                == "5:20 ferry skips this stop")
-        try? FileManager.default.removeItem(at: dir)
-    }
-
-    @Test func aFreshDelayKeepsLeaveByButMovesTheEnd() throws {
-        var b = try board(store())
-        let i = try #require(b.sailings.firstIndex { $0.id == id520 })
-        b.sailings[i].predictedDeparture = "2026-12-07T17:30:00-08:00"
-        b.sailings[i].predictionObservedAt = "2026-12-07T16:47:00-08:00"
-        let g = try #require(CatchGlance.make(board: b, sailingId: id520, plan: evening, now: DemoData.screenshotInstant, style: .h12))
-        #expect(g.leaveBy == at("2026-12-07T17:00:00-08:00"))  // delays never add time
-        #expect(g.departure == at("2026-12-07T17:30:00-08:00"))  // but the boat is still there
-        try? FileManager.default.removeItem(at: dir)
-    }
 
     @Test func readsTheSailingAddressBack() throws {
         let a = try #require(SailingAddress(sailingId: id520))

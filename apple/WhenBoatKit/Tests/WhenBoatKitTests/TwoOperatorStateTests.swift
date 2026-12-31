@@ -5,7 +5,7 @@ import Testing
 
 /// Two operators in one region, as the screens read it: `ClockState` (what
 /// the clock, the Mac menu bar, the watch and each widget timeline entry
-/// draw) and the Live Activity's `CatchGlance`, built from a store that holds
+/// draw) and the Live Activity's `LiveContent`, built from a store that holds
 /// the shared fixture's "standing" world (`operators/cases.json`) as real
 /// data: the operators' real names, `synthetic: false`. San Francisco Bay
 /// Ferry covers the winter; Golden Gate Ferry's feed ends Sat 2026-12-12, its
@@ -235,12 +235,15 @@ struct TwoOperatorStateTests {
         let now = try #require(WBTime.parse("\(Self.mon)T16:51:00-08:00"))
         let s = try state("\(Self.mon)T16:51:00-08:00", to: "larkspur")
         let id = try #require(s.answer.primary?.sailing.id)
-        let g = try #require(
-            CatchGlance.make(
-                board: s.board, sailingId: id, plan: Plan(accessMinutes: 10, marginMinutes: 5, placeLabel: nil), now: now, style: .h12))
-        #expect(g.route == "San Francisco → Larkspur")
-        #expect(g.line == "Leave by 5:13 · 5:28 ferry")
-        #expect(!g.synthetic)
+        let live = LiveContent.make(
+            board: s.board, follow: LiveFollow(picked: id), now: now,
+            settings: LiveSettings(
+                accessMinutes: 10, marginMinutes: 5, mode: .walk, pace: "usual", variant: .whenboat, noun: "ferry",
+                deviceZone: s.board.timeZone, style: .h12))
+        let face = try #require(live.content?.face)
+        #expect(face.route.text == "San Francisco → Larkspur")
+        #expect(face.lines[0]?.text == "Leave by 5:13 · 5:28 ferry")
+        #expect(face.demo != true && face.tags.isEmpty)
     }
 
     /// Settings → About: each operator's own last date, in the engine's words.
