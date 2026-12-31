@@ -39,7 +39,7 @@ extension AppModel {
                 (entry.from, entry.to) = followedPair(entry.from, entry.to)
                 return entry
             }
-            await routeAlerts.turnOn(memory: memory)
+            await routeAlerts.turnOn(memory: memory, shown: state.map { RoutePair($0.from.id, $0.to.id) })
             _ = await scheduler.requestPermission()
         } else {
             routeAlerts.turnOff()

@@ -83,6 +83,8 @@ data class RouteAlertsUi(
 internal fun rememberRouteAlerts(
     profile: Profile,
     snapshot: TimetableSnapshot,
+    /** The route on the main screen: what turning alerts on picks when no trip is remembered. */
+    shown: RouteContext? = null,
 ): RouteAlertsUi? {
     val context = LocalContext.current
     val alerts = context.graph.routeAlerts
@@ -94,7 +96,7 @@ internal fun rememberRouteAlerts(
     val turnOn: () -> Unit = {
         scope.launch {
             val memory = profile.trips.load().memory
-            alerts.turnOn(snapshot.currentTrips(memory))
+            alerts.turnOn(snapshot.currentTrips(memory), shown?.let { RoutePair.of(it.from.id, it.to.id) })
         }
     }
     // Allowed or not, the switch does what the rider asked; the section then says when notifications are off.

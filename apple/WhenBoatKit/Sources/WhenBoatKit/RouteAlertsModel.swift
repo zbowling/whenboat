@@ -138,14 +138,14 @@ public final class RouteAlertsModel {
         choices = RouteAlerts.choices(t.trips).filter { !picked.contains($0) }
     }
 
-    /// The rider turned the switch on, with the remembered trips' routes picked.
+    /// The rider turned the switch on, with the remembered trips' routes picked, or the one on screen (`shown`).
     /// Flow: docs/flows/route-alerts.md#pick-routes
-    public func turnOn(memory: [TripEntry]) async {
+    public func turnOn(memory: [TripEntry], shown: RoutePair? = nil) async {
         update { $0.on = true }
         if let fixed = app.fixed {
             update { $0.picked = [fixed] }
         } else if state.picked.isEmpty, let t = await readTimetable() {
-            let suggested = RouteAlerts.suggested(t.trips, memory: memory)
+            let suggested = RouteAlerts.suggested(t.trips, memory: memory, shown: shown?.current(in: t.terminals))
             // The rider may have picked one meanwhile.
             if state.picked.isEmpty { update { $0.picked = suggested } }
         }

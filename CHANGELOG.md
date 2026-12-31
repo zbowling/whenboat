@@ -582,6 +582,8 @@ Landing → Jack London Square`.
 
 ### Fixed
 
+- Turning on `Route alerts` right after installing no longer leaves it on
+  with no route: it starts with the route on the main screen.
 - Alameda's shore along the estuary no longer turns to water when you zoom in
   on the web's 3D map.
 - The 3D map in the iPhone, iPad, Mac and Android apps has the web's look close

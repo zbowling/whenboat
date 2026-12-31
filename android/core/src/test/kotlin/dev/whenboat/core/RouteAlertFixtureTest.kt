@@ -58,7 +58,7 @@ class RouteAlertFixtureTest {
                     val at = m["lastAt"]!!.jsonPrimitive.int
                     TripEntry(m["date"].str!!, null, m["from"].str!!, m["to"].str!!, at, at, null, true, false, null, false)
                 }
-            assertEquals(pairs(c["expect"]), suggestedRouteAlerts(days, memory), c["id"].str)
+            assertEquals(pairs(c["expect"]), suggestedRouteAlerts(days, memory, c["shown"]?.let(::pair)), c["id"].str)
         }
 
     @Test
