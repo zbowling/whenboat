@@ -594,6 +594,8 @@ for (const width of [390, 1280]) {
   test(`the alert over the map covers neither its buttons nor the list, and the map takes taps around it (${width} px)`, async ({
     page,
   }) => {
+    // Without a GPU each frame of the 3D map is drawn in software.
+    test.slow();
     await page.setViewportSize({ width, height: 844 });
     await instrument(page);
     // The map is there only with real data. The 5:28 to Larkspur, 10 + 5 min: an alert at 5:08 PM.
@@ -610,12 +612,12 @@ for (const width of [390, 1280]) {
     await expect(page.locator("#r-confirm")).toHaveText("Boat horn set for 5:08 PM");
     await page.keyboard.press("Escape");
     await page.locator("#tab-live").click();
-    await expect(page.locator("#live-views")).toBeVisible();
+    await expect(page.locator("#live-model canvas[role=img]")).toBeVisible();
     await page.clock.runFor(60_000);
     await expect(page.locator("#alert-title")).toBeVisible();
     const box = async (selector: string) => (await page.locator(selector).boundingBox())!;
     const card = await box("#alert-banner");
-    for (const other of [await box("#live-views"), await box("#live-panel")]) {
+    for (const other of [await box("#live-views"), await box(".bay-zoom"), await box("#live-panel")]) {
       const apart =
         other.y + other.height <= card.y ||
         card.y + card.height <= other.y ||
@@ -626,7 +628,7 @@ for (const width of [390, 1280]) {
     expect(card.x).toBeGreaterThanOrEqual(0);
     expect(card.x + card.width).toBeLessThanOrEqual(width);
     const under = await page.evaluate(
-      ([x, y]) => document.elementFromPoint(x!, y!)?.closest("#live-map") !== null,
+      ([x, y]) => document.elementFromPoint(x!, y!)?.closest("#live-model") !== null,
       [card.x + card.width / 2, card.y + card.height + 8],
     );
     expect(under).toBe(true);
@@ -637,6 +639,8 @@ for (const width of [390, 1280]) {
 
 // The tallest notice on a short phone window, over a list with enough boats to open fully.
 test("a removal notice over the map leaves the open list's handle free, and covers no button", async ({ page }) => {
+  // Without a GPU each frame of the 3D map is drawn in software.
+  test.slow();
   await page.setViewportSize({ width: 390, height: 664 });
   await instrument(page);
   const world = { manifest: twoOperatorManifest(), catalog: twoOperatorCatalog(), day: twoOperatorDay };
@@ -668,6 +672,7 @@ test("a removal notice over the map leaves the open list's handle free, and cove
   const gone = await page.locator("#remind-answer").getAttribute("data-sailing");
   await page.locator("#tab-live").click();
   await expect(page.locator("#live-list li").nth(7)).toBeAttached();
+  await expect(page.locator(".bay-zoom")).toBeVisible();
 
   // A new timetable without that boat.
   const manifest = twoOperatorManifest();
@@ -713,7 +718,7 @@ test("a removal notice over the map leaves the open list's handle free, and cove
   await expect(handle).toHaveAttribute("aria-expanded", "true");
   await page.clock.runFor(1_000);
   await expect.poll(around).toEqual({ handle: true, covered: 0 });
-  // Dismissed, the list opens to its full height again.
+  // Dismissed, the list opens to its full height again, and part open the zoom buttons are back.
   await page.locator("#alert-dismiss").click();
   await expect
     .poll(() =>
@@ -723,6 +728,8 @@ test("a removal notice over the map leaves the open list's handle free, and cove
       }),
     )
     .toBeGreaterThan(0.75);
+  await handle.click();
+  await expect(page.locator(".bay-zoom")).toBeVisible();
 });
 
 // Reconcile rule 1: never "Leave now" for a boat that has gone. A sounded or
