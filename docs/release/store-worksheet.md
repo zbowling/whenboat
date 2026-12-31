@@ -625,15 +625,18 @@ nor the answer
   - Background: no background permission. On my way's foreground
     service runs only during a trip the rider starts (above), which
     Android treats as foreground access (check how the form words this).
-  - Data use: the device's position is used on device only, in memory; not
-    collected, not shared. The Precise location row in Data safety is for
-    places a rider sets with a pin, not for this permission.
+  - Data use: the device's position is processed on the device and kept in
+    memory only, unless the rider turns on `More exact times`. With it on,
+    the app sends the position, rounded to about 50 m, to WhenBoat's service
+    to time the trip. The service doesn't keep it; the app keeps the rounded
+    position on the device for up to 30 days.
   - Alternative considered: `ACCESS_COARSE_LOCATION` only (decision 12 in
     travel-time.md chose coarse + fine), and the location button at
     targetSdk 37 (later).
-- Data safety: the location permission adds no row (see above). The one
-  location-derived value stored is an armed alert's minutes, on the device
-  and excluded from backup.
+- Data safety: the location permission adds a row only through `More exact
+  times` and the rough distance (the table above). What is stored from a
+  location is an armed alert's minutes and, with `More exact times` on, the
+  rounded positions and their answers: on the device, outside backups.
 - Data safety with directions (1.1, build 6; no change): a tap starts an `ACTION_VIEW` intent that hands the system's maps
   app (or a browser) the FROM terminal's public coordinates and the way of
   getting there, never a position; the app stores nothing for it and adds
