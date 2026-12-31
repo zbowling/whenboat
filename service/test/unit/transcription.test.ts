@@ -206,7 +206,7 @@ describe("the region's transcribed operators", () => {
   });
 });
 
-describe("Treasure Island Ferry, as https://www.tisf.com/ferry prints it (read 2026-12-08)", () => {
+describe("Treasure Island Ferry, as https://www.tisf.com/ferry prints it (read 2026-12-31)", () => {
   // The page's own rows, written out again: each is the island's departure, then San Francisco's.
   const WEEKDAY_TI = "7:30 8:10 8:45 10:20 11:30 12:15 13:00 15:00 15:55 16:35 17:50 18:30 19:15 20:00";
   const WEEKDAY_SF = "7:50 8:25 9:05 10:40 11:50 12:35 13:20 15:20 16:15 16:55 18:10 18:50 19:35 20:20";
@@ -256,7 +256,7 @@ describe("Treasure Island Ferry, as https://www.tisf.com/ferry prints it (read 2
   });
 });
 
-describe("Angel Island Tiburon Ferry, as https://angelislandferry.com/schedule prints it (read 2026-12-08)", () => {
+describe("Angel Island Tiburon Ferry, as https://angelislandferry.com/schedule prints it (read 2026-12-31)", () => {
   // Saturdays/Sundays: Depart TIBURON 10 am, 11 am, 1 pm (and 3 pm, campers only: left out);
   // Depart Angel Island 10:20 am, 11:20 am, 1:20 pm, 3:20 pm.
   const WEEKEND = [
@@ -281,7 +281,7 @@ describe("Angel Island Tiburon Ferry, as https://angelislandferry.com/schedule p
     expect(rows(s, "2026-12-12").some((r) => r.startsWith("15:00"))).toBe(false);
   });
 
-  it("is closed on Christmas Day, runs on New Year's Day and Martin Luther King Jr. Day, and stops after January", async () => {
+  it("is closed on Christmas Day, runs on the winter holidays, and stops after March", async () => {
     const s = await importAlone(ai);
     expect(day(s, "2026-12-25")?.trips).toEqual([]);
     expect(day(s, "2026-12-26")?.trips).toHaveLength(7);
@@ -289,10 +289,14 @@ describe("Angel Island Tiburon Ferry, as https://angelislandferry.com/schedule p
     expect(rows(s, "2027-01-18")).toEqual(WEEKEND);
     expect(day(s, "2027-01-19")?.trips).toEqual([]);
     expect(rows(s, "2027-01-31")).toEqual(WEEKEND);
-    // February is "Coming Soon!": not covered, so its pairs read "Timetable expired", never "No boats".
-    expect(s.meta.schedule.coverage?.end).toBe("2027-02-01");
-    expect(day(s, "2027-02-06")).toBeUndefined();
-    expect(lastServiceDate(ANGEL_ISLAND_TIBURON_FERRY)).toBe("2027-01-31");
+    expect(rows(s, "2027-02-15")).toEqual(WEEKEND);
+    expect(day(s, "2027-02-16")?.trips).toEqual([]);
+    expect(rows(s, "2027-03-28")).toEqual(WEEKEND);
+    // April's table is another one and isn't copied in: not covered, so its pairs
+    // read "Timetable expired", never "No boats".
+    expect(s.meta.schedule.coverage?.end).toBe("2027-04-01");
+    expect(day(s, "2027-04-03")).toBeUndefined();
+    expect(lastServiceDate(ANGEL_ISLAND_TIBURON_FERRY)).toBe("2027-03-28"); // the last Sunday
   });
 
   it("runs between its own Tiburon dock and the Angel Island landing Golden Gate Ferry also uses", async () => {
@@ -301,7 +305,7 @@ describe("Angel Island Tiburon Ferry, as https://angelislandferry.com/schedule p
       ["angel-island", "Angel Island Ferry Landing", "Angel Island", ["tiburon-21-main"]],
       ["tiburon-21-main", "Tiburon, 21 Main Street", "Tiburon, 21 Main St", ["angel-island"]],
     ]);
-    expect(addDays("2027-01-31", 1)).toBe(s.meta.schedule.coverage?.end);
+    expect(addDays("2027-03-31", 1)).toBe(s.meta.schedule.coverage?.end);
   });
 });
 

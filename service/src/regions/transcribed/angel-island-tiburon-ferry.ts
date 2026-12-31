@@ -1,23 +1,25 @@
 // Angel Island Tiburon Ferry (Tiburon, 21 Main Street ↔ Angel Island, Ayala
 // Cove), transcribed by hand from the operator's page,
 // https://angelislandferry.com/schedule ("Ferry Schedule 2026/2027"), read
-// 2026-12-08. The operator publishes no GTFS of its own. The Mobility
+// 2026-12-31. The operator publishes no GTFS of its own. The Mobility
 // Database's Trillium feed (mdb-595) stopped in 2021, and 511's copy is never
 // used. The page prints its schedule by month:
 //
-//   November & December 2026, and January 2027:
+//   December 2026 through March 2027:
 //     Mondays - Tuesday: No ferry service.
 //     Wednesdays - Fridays: No regularly scheduled service (school-group
 //       trips only, posted separately; not included).
 //     Saturdays/Sundays: Depart TIBURON: 10 am, 11 am, 1 pm, (3 pm – campers
 //       only); Depart Angel Island: 10:20 am, 11:20 am, 1:20 pm, 3:20 pm.
-//     "We are closed on Thanksgiving Day and Christmas Day."
+//     "We are closed on Christmas Day."
 //     January: "New Years Day - Jan. 1, 27 & Martin Luther King Jr. Day - Jan.
 //       18, 27", the same times.
-//   February and March 2027: "Coming Soon!"
+//     February: "Presidents' Day - Feb. 15, 27", the same times.
+//   April 2027: boats on Thursdays and Fridays too, and more at weekends.
+//   May 2027: "Coming Soon!"
 //
-// So `through` is the last day of January: from 2027-02-01 its pairs read
-// "Timetable expired" until the next month is copied in.
+// `through` is the last day of March, before the April schedule: from
+// 2027-04-01 its pairs read "Timetable expired" until April is copied in.
 //
 // Choices (docs/data-pipeline.md "Transcribed timetables"):
 // - The 3 pm boat from Tiburon is for campers only, so it is left out; the
@@ -52,10 +54,10 @@ export const ANGEL_ISLAND_FERRY_PAGE = "https://angelislandferry.com/schedule";
 
 export const ANGEL_ISLAND_TIBURON_FERRY: Transcription = {
   page: ANGEL_ISLAND_FERRY_PAGE,
-  checked: "2026-12-08",
+  checked: "2026-12-31",
   dated: true,
   start: "2026-12-08",
-  through: "2027-01-31",
+  through: "2027-03-31",
   agency: { name: "Angel Island Tiburon Ferry", url: "https://angelislandferry.com", phone: "(415) 435-2131" },
   stops: [
     { id: "tiburon", name: "Tiburon, 21 Main Street", lat: "37.8725181", lon: "-122.4555198" },
@@ -76,5 +78,6 @@ export const ANGEL_ISLAND_TIBURON_FERRY: Transcription = {
     { date: "2026-12-25", name: "Christmas Day", runs: "none" },
     { date: "2027-01-01", name: "New Year's Day", runs: "weekend" },
     { date: "2027-01-18", name: "Martin Luther King Jr. Day", runs: "weekend" },
+    { date: "2027-02-15", name: "Presidents' Day", runs: "weekend" },
   ],
 };

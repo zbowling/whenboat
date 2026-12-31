@@ -1,6 +1,6 @@
 // Treasure Island Ferry (San Francisco Ferry Building, Gate B ↔ Treasure
 // Island), transcribed by hand from the operator's page, https://www.tisf.com/ferry,
-// read 2026-12-08. The operator publishes no GTFS; the only GTFS copy is 511's,
+// read 2026-12-31. The operator publishes no GTFS; the only GTFS copy is 511's,
 // which WhenBoat never uses. Each row below is one row of the page's tables,
 // copied as printed: "DEPART TREASURE ISLAND", "ARRIVE DOWNTOWN SF/GATE B",
 // "DEPART DOWNTOWN SF/GATE B", "ARRIVE TREASURE ISLAND". The Saturday and Sunday
@@ -70,7 +70,7 @@ export const TREASURE_ISLAND_FERRY_PAGE = "https://www.tisf.com/ferry";
 
 export const TREASURE_ISLAND_FERRY: Transcription = {
   page: TREASURE_ISLAND_FERRY_PAGE,
-  checked: "2026-12-08",
+  checked: "2026-12-31",
   dated: false,
   start: "2026-12-08",
   through: "2027-01-17",
