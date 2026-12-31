@@ -97,7 +97,7 @@ extension AppModel {
 
     /// Debug only: `-WBFixedLocation <latE6>,<lonE6>,<accuracy>` (or `denied`,
     /// `approximate`) injects a `Demo location` in place of the OS's and, in
-    /// demo mode, turns `Estimate from my location` on (screenshots); nil
+    /// demo mode, turns `Use my location` on (screenshots); nil
     /// otherwise. App only: the widget extension never reads it.
     static var debugFixedLocation: InjectedLocationProvider.Spec? {
         #if DEBUG

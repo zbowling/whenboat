@@ -153,8 +153,8 @@ struct TrackedTextTests {
         }
     }
 
-    /// The Live Activity's system timer (`CatchTimer`) is the one text that
-    /// keeps `.tracking(-…)`. At both sizes it is drawn (the expanded island's 36, the Lock
+    /// The Live Activity's system timer (`Text.leaveTimer(_:size:)`) is the one
+    /// text that keeps `.tracking(-…)`. At both sizes it is drawn (the expanded island's 36, the Lock
     /// Screen's 44), with minutes and with hours, every last digit, hugging
     /// its text and in the width it is offered: its ink ends inside its
     /// frame, to within one pixel at 3x. (Its frame is its tracked width; a

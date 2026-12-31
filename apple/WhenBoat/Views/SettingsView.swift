@@ -13,7 +13,7 @@ struct SettingsView: View {
         @Bindable var model = model
         NavigationStack {
             Form {
-                // `Your timing` replaces the commutes and the browse steppers (commute-model.md "Settings").
+                // `Your timing` (commute-model.md "Settings").
                 TimingSettingsSection()
                 LeaveAlertsSection(soundTitle: "Default sound")
                 RouteAlertsSection()

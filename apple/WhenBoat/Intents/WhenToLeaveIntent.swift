@@ -18,7 +18,7 @@ struct WhenToLeaveIntent: AppIntent {
     @MainActor
     func perform() async throws -> some IntentResult & ProvidesDialog & ShowsSnippetView {
         let ctx = IntentContext.load()
-        // The trip the app would show (no saved commutes to choose between any more).
+        // The trip the app would show.
         let reply = IntentAnswers.whenToLeave(ctx.inputs(settings: ctx.settingsStore.load()))
         return .result(dialog: IntentDialog(reply.dialog), view: IntentSnippet(reply.shown, ctx: ctx))
     }

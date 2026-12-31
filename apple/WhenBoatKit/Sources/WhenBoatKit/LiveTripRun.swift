@@ -21,7 +21,7 @@ public enum LiveTripGate {
         case departed
         /// 90 minutes after On my way.
         case cap
-        /// `Estimate from my location` is off.
+        /// `Use my location` is off.
         case switchOff
         /// The grant isn't When In Use with precise location.
         case notPrecise

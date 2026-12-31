@@ -7,8 +7,7 @@ import WhenBoatKit
 // no controls, no Spotlight terminals, no other phrases; its one entity is a
 // direction to choose between, never indexed. Words are the
 // engine's (`Voice.shuttle`, `Voice.reminded`) with the data's short names and
-// the noun `ferry` until decided otherwise. Spoken only: Woodstock
-// adds no new layouts, so no snippet.
+// the noun `ferry`. Spoken only: Woodstock adds no new layouts, so no snippet.
 
 /// "When's the next shuttle?": riders catch whichever boat comes next and
 /// often don't say which way, so both directions, the one the app shows

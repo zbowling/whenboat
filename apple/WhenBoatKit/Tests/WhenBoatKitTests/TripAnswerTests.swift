@@ -42,7 +42,7 @@ struct TripAnswerTests {
         s.bufferMinutes = 0
         let plain = Self.footnote(try Self.state(s))
         #expect(plain.hasPrefix("12 min to the terminal") && !plain.contains("early"))
-        // A new install: the default 10 minutes and the default 5 early (2026-12-07).
+        // A new install: the default 10 minutes and the default 5 early.
         #expect(Self.footnote(try Self.state(UserSettings())).hasPrefix("10 min to the terminal + 5 min early"))
     }
 

@@ -451,7 +451,7 @@ enum A11yFindings {
         if r.type == "contrast", r.screen.hasPrefix("ws-timetable@"), r.page == 0,
             r.label.range(of: #"^(TODAY · |TOMORROW · )?[A-Z]{3} [A-Z]{3} \d{1,2}$"#, options: .regularExpression) != nil
         {
-            // Measured from the run's own screenshots (2026-12-08, iPhone 17 Pro, iOS 27.2): the
+            // Measured from the run's own screenshots (iPhone 17 Pro, iOS 27.2): the
             // header's frame holds only its words and the page, opaque since A11Y-IOS-05; WhenBoat's
             // identical header is not flagged.
             return "Woodstock's day header at rest: #525C6C on #FFFFFF, 6.76:1 light; #9DAABD on #0B1626, 7.7:1 dark"
@@ -492,7 +492,7 @@ enum A11yFindings {
     }
 
     /// Texts the textClipped check names that this run's screenshots show
-    /// drawn whole (2026-12-08, iPhone 17 Pro, iOS 27.2), by label prefix.
+    /// drawn whole (iPhone 17 Pro, iOS 27.2), by label prefix.
     /// Any other named textClipped issue fails.
     static let drawnWhole: [String: String] = [
         "Location is off": "the trip picker's `Closest to me` subtitle, drawn whole",

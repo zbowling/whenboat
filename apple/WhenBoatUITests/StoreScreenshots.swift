@@ -1091,10 +1091,9 @@ final class StoreScreenshots: XCTestCase {
 
 /// The edge rules on recorded cases, no app needed: `StoreScreenshots` runs
 /// `failure()` before its scenes, so a run whose check would miss a cut
-/// shoots nothing. The first case is the timetable of run
-/// 20261209T002948-94184 (iPhone 16 Plus, points), whose `9:25 departed ·
-/// arrives 10:00` row sat half under the pinned `TODAY · TUE DEC 8` and
-/// passed: the old check's top was the status bar's bottom.
+/// shoots nothing. The first case is a timetable on an iPhone 16 Plus (points)
+/// whose `9:25 departed · arrives 10:00` row sits half under the pinned
+/// `TODAY · TUE DEC 8`: a check from the status bar's bottom would pass it.
 @MainActor
 final class StoreEdgeChecks: XCTestCase {
     typealias Piece = StoreScreenshots.Piece

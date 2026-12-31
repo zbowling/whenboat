@@ -24,7 +24,7 @@ public struct LiveActivityState: Codable, Hashable, Sendable {
     public var postedAt: Date?
     /// The way of getting there a trip with location reads it for, chosen at
     /// the rider's tap (`LiveTripMode`): a mode, never a location. A relaunch
-    /// resumes location only with it (`LiveTripSession.resumeMode`), so a
+    /// resumes location only with it (`LiveTripSession.resume(_:)`), so a
     /// trip never changes mode with the settings (a drive is never resumed
     /// as a walk). Nil without a trip, or posted by an older build.
     public var tripMode: TravelMode?
