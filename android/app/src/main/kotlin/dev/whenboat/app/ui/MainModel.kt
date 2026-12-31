@@ -311,6 +311,9 @@ data class MainUiState(
         to: String,
     ): Boolean = ends?.from is FromEnd.Place && startsElsewhere(from, to)
 
+    /** The answer starts from where the rider is, not from a saved place or a cleared start. */
+    val startsHere: Boolean get() = ends?.from?.followsRider != false
+
     /** Both ends' sheets have nothing to show: this trip has neither end. */
     val noEnds: Boolean get() = hasData && ends == null
 }

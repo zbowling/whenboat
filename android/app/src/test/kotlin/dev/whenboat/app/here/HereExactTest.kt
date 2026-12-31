@@ -1,7 +1,14 @@
 package dev.whenboat.app.here
 
+import dev.whenboat.app.EndsDemo
+import dev.whenboat.app.TripDemo
 import dev.whenboat.app.data.DemoTravel
+import dev.whenboat.app.trips.FromChoice
 import dev.whenboat.app.trips.PlaceRoutes
+import dev.whenboat.app.trips.TripEnds
+import dev.whenboat.app.ui.exactRoute
+import dev.whenboat.app.ui.keepAsking
+import dev.whenboat.app.ui.mainUiState
 import dev.whenboat.core.engine.Fix
 import dev.whenboat.core.engine.GettingThere
 import dev.whenboat.core.engine.PaceEstimate
@@ -12,6 +19,14 @@ import dev.whenboat.core.engine.TravelMode
 import dev.whenboat.core.engine.UsualSource
 import dev.whenboat.core.engine.UsualTime
 import dev.whenboat.core.engine.parseInstant
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 import java.time.Duration
@@ -23,6 +38,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /** What the router is asked about where the rider is, and what its answer does (docs/domain/travel-time.md "More exact times"). */
+@OptIn(ExperimentalCoroutinesApi::class)
 class HereExactTest {
     private val now: Instant = parseInstant("2026-12-07T16:36:00-08:00")
     private val ferryBuilding = "sf-ferry-building"
@@ -110,6 +126,69 @@ class HereExactTest {
             val paced = s.state.value.travel(route, s.access.value, on = true, now = now)
             assertFalse(paced.paced.basis < before.floorMinutes)
         }
+
+    private val question = HereQuestion(ferryBuilding, point)
+
+    /** What went to the router while [due] stood, one question a line, with the seconds since the start. */
+    private fun TestScope.asking(
+        due: Flow<Pair<HereQuestion, Boolean>?>,
+        offered: () -> Unit = {},
+        still: () -> Boolean = { true },
+        answer: (HereQuestion) -> Unit = {},
+    ): List<Pair<Long, HereQuestion>> {
+        val asked = mutableListOf<Pair<Long, HereQuestion>>()
+        backgroundScope.launch {
+            keepAsking(due, offered, { still() }) {
+                asked += currentTime / 1_000 to it
+                answer(it)
+            }
+        }
+        return asked
+    }
+
+    @Test
+    fun aQuestionWithNoAnswerIsAskedAgainAMinuteLater() =
+        runTest {
+            val due = MutableStateFlow<Pair<HereQuestion, Boolean>?>(question to true)
+            // The second try brings the answer, and with it the question goes.
+            var tries = 0
+            val asked = asking(due) { if (++tries == 2) due.value = null }
+            advanceTimeBy(300_000)
+            assertEquals(listOf(0L to question, 60L to question), asked)
+        }
+
+    @Test
+    fun aNewPointIsAskedAboutAtOnceAndTheOldOneNoMore() =
+        runTest {
+            val due = MutableStateFlow<Pair<HereQuestion, Boolean>?>(question to true)
+            val asked = asking(due)
+            advanceTimeBy(30_000)
+            val next = question.copy(point = PointE6(37_796_000, -122_409_500))
+            due.value = next to true
+            advanceTimeBy(70_000)
+            assertEquals(listOf(0L to question, 30L to next, 90L to next), asked)
+        }
+
+    @Test
+    fun nothingIsAskedBeforeAYesOrAboutAnOldFix() =
+        runTest {
+            var offers = 0
+            assertEquals(emptyList(), asking(flowOf(question to false), offered = { offers++ }).also { advanceTimeBy(130_000) })
+            assertEquals(1, offers)
+            assertEquals(emptyList(), asking(flowOf(question to true), still = { false }).also { advanceTimeBy(130_000) })
+        }
+
+    /** From a saved place or a cleared start, where the rider is isn't asked about; the fix and the hold stay. */
+    @Test
+    fun aTripThatStartsElsewhereAsksNothing() {
+        fun shown(ends: TripEnds) = mainUiState(EndsDemo.inputs(ends, settings = TripDemo.located, spot = TripDemo.downtown), null)
+        val cleared = EndsDemo.places.leaving(EndsDemo.SF, FromChoice.None)
+        assertNotNull(shown(EndsDemo.places).exactRoute())
+        listOf(EndsDemo.fromHome, cleared).forEach {
+            assertNotNull(shown(it).hereRoute)
+            assertNull(shown(it).exactRoute())
+        }
+    }
 
     /** The kept answers belong to the device, not to the fix: forgetting the fix keeps them for the next one. */
     @Test

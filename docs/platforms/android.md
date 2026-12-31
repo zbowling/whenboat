@@ -2154,7 +2154,10 @@ place the rider).
 - **`More exact times`** ([travel-time.md](../domain/travel-time.md#more-exact-times)):
   `data/ExactTimes.kt` keeps the choice and the answers on this device,
   `HereController` asks while the main screen shows, `here/HereState.kt`
-  narrows the estimate and `ui/ExactAsk.kt` is the question. Tests:
+  narrows the estimate and `ui/ExactAsk.kt` is the question. A question with
+  no answer goes out again a minute later while the rider still stands there
+  (`keepAsking`). Neither the card nor a request comes up while the answer
+  starts from a saved place or a cleared start (`exactRoute`). Tests:
   `ExactTimesTest`, `HereExactTest`, `HereScreenshotTest.exactAsk`.
 - **The travel table** (`here/TravelTables.kt`): the region pack's `travel`
   file (`data/RegionPack.kt`), either `assets/travel/sfbay-travel.deflate` or a
