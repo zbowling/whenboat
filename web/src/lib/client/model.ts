@@ -58,7 +58,7 @@ export interface RowVM {
    * now, might make it`), and a fresh estimate (`estimated 5:28 PM`).
    */
   spoken: { dep: string; label: string; estimate: string | null; arrival: string | null };
-  /** `est. 5:28`, for a boat that runs while its estimate is fresh and isn't the timetable's time. */
+  /** `est. 5:28`, for a boat the rider can take while its estimate is fresh and isn't the timetable's time. */
   estimate: string | null;
   kind: RowKind;
   /** The engine's `cannot`: its leave time has passed and it can't be reached (`can't walk there in time`). */
@@ -176,7 +176,7 @@ export function rowsFor(
     const runs = s.status === "scheduled" && !s.suspension;
     const boat = runs ? boatOf(s) : null;
     const estimated =
-      runs && e.estimate === "fresh" && e.predicted !== null && e.predicted !== e.scheduled ? e.predicted : null;
+      e.usable && e.estimate === "fresh" && e.predicted !== null && e.predicted !== e.scheduled ? e.predicted : null;
     return {
       sailingId: s.id,
       serviceDate: s.serviceDate,
