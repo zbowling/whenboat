@@ -14,11 +14,13 @@ import dev.whenboat.core.engine.arriveByLabel
 import dev.whenboat.core.engine.computeAnswer
 import dev.whenboat.core.engine.computeArriving
 import dev.whenboat.core.engine.firstTime
+import dev.whenboat.core.engine.likelyWay
 import dev.whenboat.core.engine.nextTimeOfDay
 import dev.whenboat.core.engine.parseInstant
 import dev.whenboat.core.engine.placeMinutes
 import dev.whenboat.core.engine.routedMinutes
 import dev.whenboat.core.engine.routerPoint
+import dev.whenboat.core.engine.stepTime
 import dev.whenboat.core.engine.useInstead
 import dev.whenboat.core.engine.useLabel
 import dev.whenboat.core.model.DepartureBoard
@@ -28,6 +30,7 @@ import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.int
+import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -240,6 +243,23 @@ class ArriveFixtureTest {
                 nextTimeOfDay(h, m, parseInstant(c["now"].str!!), "America/Los_Angeles"),
                 c["id"].str,
             )
+        }
+    }
+
+    @Test
+    fun earlierAndLater() {
+        for (c in group("step")) {
+            val (at, now) = listOf("at", "now").map { parseInstant(c[it].str!!) }
+            val to = stepTime(at, c["minutes"]!!.jsonPrimitive.int, now, "America/Los_Angeles")
+            assertEquals(c["expect"].str?.let(::parseInstant), to, c["id"].str)
+        }
+    }
+
+    @Test
+    fun theWayAPlaceStartsOn() {
+        for (c in group("likelyWay")) {
+            val (walk, bike, drive) = listOf("walk", "bike", "drive").map { c[it]!!.jsonPrimitive.intOrNull }
+            assertEquals(c["expect"].str, likelyWay(walk, bike, drive)?.wire, c["id"].str)
         }
     }
 }

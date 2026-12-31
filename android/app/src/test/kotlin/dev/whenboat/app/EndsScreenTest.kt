@@ -133,11 +133,21 @@ class EndsScreenTest {
         fails: Boolean = false,
         ready: Boolean = !fails,
         ask: (suspend (RouteQuestion) -> PlaceRoutes?)? = { null },
+        inUse: SavedPlace? = null,
         onUse: (SavedPlace, GettingThere) -> Unit = { _, _ -> },
     ) {
         val ferry = DirectionsPoint(37_795_500, -122_393_700)
         PinScreen(
-            PinUi(PlaceLeg.To, sf, "San Francisco", ferry, PlaceTable(DemoTravel.table), "normal", ask),
+            PinUi(
+                PlaceLeg.To,
+                sf,
+                "San Francisco",
+                ferry,
+                PlaceTable(DemoTravel.table),
+                "normal",
+                ask,
+                inUse = inUse?.let { DirectionsPoint(it.latE6, it.lonE6) },
+            ),
             onUse,
             {},
         ) { modifier, _, events ->
@@ -525,7 +535,7 @@ class EndsScreenTest {
     fun aPinIsSavedAndChosen() {
         show {
             Sheet {
-                LeavingFromContent(EndsDemo.sheet(EndsDemo.inputs(ends)), sheetActions) { _, _, onUse, _ ->
+                LeavingFromContent(EndsDemo.sheet(EndsDemo.inputs(ends)), sheetActions) { _, _, _, onUse, _ ->
                     Box(Modifier.background(WB.colors.bg)) { Pin(onUse = onUse) }
                 }
             }
@@ -536,6 +546,63 @@ class EndsScreenTest {
         val gym = ends.places.single { it.name == "Gym" }
         assertEquals(gym.id, (ends.from[sf] as FromChoice.Place).choice.place)
         compose.onNodeWithTag("place-Gym").assertIsSelected()
+    }
+
+    /** The pin starts at the place in use; with its name, it moves it, and the minutes picked for the old spot go. */
+    @OptIn(ExperimentalTestApi::class)
+    @Test
+    fun aPinWithTheNameOfThePlaceInUseMovesIt() {
+        ends = ends.leaving(sf, FromChoice.Place(PlaceChoice("home", GettingThere.Other, 20)))
+        show {
+            Sheet {
+                LeavingFromContent(EndsDemo.sheet(EndsDemo.inputs(ends)), sheetActions) { _, _, inUse, onUse, _ ->
+                    Box(Modifier.background(WB.colors.bg)) { Pin(inUse = inUse, onUse = onUse) }
+                }
+            }
+        }
+        compose.onNodeWithTag("ends-drop-pin").performScrollTo().performClick()
+        compose.onNodeWithTag("pin-map").performSemanticsAction(SemanticsActions.RequestFocus)
+        compose.onNodeWithTag("pin-map").performKeyInput { pressKey(Key.DirectionUp) }
+        compose.onNodeWithTag("pin-name").performScrollTo().performTextInput("Home")
+        compose.onNodeWithTag("use-pin").performScrollTo().performClick()
+        assertEquals(listOf("home", "work"), ends.places.map { it.id })
+        assertEquals(EndsDemo.home.latE6 + 450 to EndsDemo.home.lonE6, ends.places.first().let { it.latE6 to it.lonE6 })
+        assertEquals(PlaceChoice("home", GettingThere.Walk), (ends.from[sf] as FromChoice.Place).choice)
+        compose.onNodeWithTag("place-Home").assertIsSelected()
+    }
+
+    /** The minutes picked in Arrive by's draft were for the old spot too. */
+    @Test
+    fun aMovedPlaceTakesNoMinutesFromTheDraft() {
+        show {
+            Sheet {
+                ArriveByContent(EndsDemo.sheet(EndsDemo.inputs(ends)), sheetActions) { _, _, inUse, onUse, _ ->
+                    Box(Modifier.background(WB.colors.bg)) { Pin(inUse = inUse, onUse = onUse) }
+                }
+            }
+        }
+        compose.onNodeWithTag("place-Work").performScrollTo().performClick()
+        compose.onNodeWithContentDescription("Custom time").performScrollTo().performClick()
+        compose.onNodeWithTag("minutes-45").performScrollTo().performClick()
+        compose.onNodeWithTag("ends-drop-pin").performScrollTo().performClick()
+        compose.onNodeWithTag("pin-name").performScrollTo().performTextInput("Work")
+        compose.onNodeWithTag("use-pin").performScrollTo().performClick()
+        compose.onNodeWithTag("ends-done").performClick()
+        val choice = (ends.to[alameda] as ToChoice.Place).choice
+        assertEquals("work", choice.place)
+        assertNull(choice.minutes)
+        assertNull(ends.ownMinutes("work", alameda, PlaceLeg.After))
+    }
+
+    /** 4:45 PM has passed at 4:48 PM, so nothing is earlier than 5:00 PM. */
+    @Test
+    fun earlierIsOffWhenThatTimeHasPassed() {
+        show { Sheet { BySheet("17:00") } }
+        compose.onNodeWithContentDescription("15 minutes earlier").performScrollTo().assertIsNotEnabled()
+        compose.onNodeWithContentDescription("15 minutes later").performClick()
+        compose.onNodeWithTag("ends-time").assertContentDescriptionEquals("Be there by, 5:15 PM")
+        compose.onNodeWithContentDescription("15 minutes earlier").assertIsEnabled().performClick()
+        compose.onNodeWithTag("ends-time").assertContentDescriptionEquals("Be there by, 5:00 PM")
     }
 
     /** Online, but the map can't load: it says so, and there is no pin to use. */

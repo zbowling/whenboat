@@ -75,7 +75,9 @@ import dev.whenboat.core.engine.arriveByLabel
 import dev.whenboat.core.engine.computeArriving
 import dev.whenboat.core.engine.firstTime
 import dev.whenboat.core.engine.fullTime
+import dev.whenboat.core.engine.nextTimeOfDay
 import dev.whenboat.core.engine.said
+import dev.whenboat.core.engine.stepTime
 import dev.whenboat.core.engine.tr
 import dev.whenboat.core.engine.useInstead
 import dev.whenboat.core.engine.useLabel
@@ -213,9 +215,15 @@ data class EndsSheetActions(
     val onDismiss: () -> Unit = {},
 )
 
-/** The pin screen, over a sheet: the end it is for, the way picked there, what to do with the place, and how to leave it. */
+/** The pin screen, over a sheet: the end it is for, the way and place chosen there, what to do with its place, and how to leave it. */
 typealias PinScreenSlot =
-    @Composable (leg: PlaceLeg, way: GettingThere?, onUse: (SavedPlace, GettingThere) -> Unit, onBack: () -> Unit) -> Unit
+    @Composable (
+        leg: PlaceLeg,
+        way: GettingThere?,
+        inUse: SavedPlace?,
+        onUse: (SavedPlace, GettingThere) -> Unit,
+        onBack: () -> Unit,
+    ) -> Unit
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -247,7 +255,7 @@ fun EndsSheetHost(
 internal fun LeavingFromContent(
     ui: EndsSheetUi,
     actions: EndsSheetActions,
-    pin: PinScreenSlot = { _, _, _, _ -> },
+    pin: PinScreenSlot = { _, _, _, _, _ -> },
 ) {
     val lang = rememberEngineLanguage()
     var pinning by rememberSaveable { mutableStateOf(false) }
@@ -267,8 +275,9 @@ internal fun LeavingFromContent(
     fun choose(
         place: SavedPlace,
         by: GettingThere,
+        saved: EndsSheetUi = ui,
     ) {
-        val choice = ui.by(by, place, PlaceLeg.To)
+        val choice = saved.by(by, place, PlaceLeg.To)
         // The minutes kept for a place are found again when its way has none.
         actions.onLeave(FromChoice.Place(if (choice.mode == GettingThere.Other) choice else choice.copy(minutes = null)))
     }
@@ -339,10 +348,12 @@ internal fun LeavingFromContent(
         pin(
             PlaceLeg.To,
             way.takeUnless { it == GettingThere.Other },
-            { place, mode ->
+            chosen?.place,
+            { pinned, mode ->
+                val place = ui.set.ends.stored(pinned)
                 actions.onSave(place)
                 picked = mode
-                choose(place, mode)
+                choose(place, mode, ui.copy(set = ui.set.saving(place)))
                 pinning = false
             },
             { pinning = false },
@@ -388,11 +399,11 @@ private val ChoiceSaver =
 internal fun ArriveByContent(
     ui: EndsSheetUi,
     actions: EndsSheetActions,
-    pin: PinScreenSlot = { _, _, _, _ -> },
+    pin: PinScreenSlot = { _, _, _, _, _ -> },
 ) {
     val lang = rememberEngineLanguage()
     var pinning by rememberSaveable { mutableStateOf(false) }
-    var draft by rememberSaveable(stateSaver = ChoiceSaver) { mutableStateOf(ui.set.ends.goingTo(ui.toId, ui.usual)) }
+    var draft by rememberSaveable(stateSaver = ChoiceSaver) { mutableStateOf(ui.set.goingTo(ui.toId, ui.pace, ui.usual)) }
     // A place removed while it was the draft's leaves the terminal.
     val choice = draft.takeUnless { it is ToChoice.Place && ui.set.ends.place(it.choice.place) == null } ?: ToChoice.Terminal
     val end = ui.set.toEnd(choice, ui.toId, ui.pace, ui.usual)
@@ -518,10 +529,13 @@ internal fun ArriveByContent(
         pin(
             PlaceLeg.After,
             way.takeUnless { it == GettingThere.Other },
-            { place, mode ->
+            chosen?.place,
+            { pinned, mode ->
+                val place = ui.set.ends.stored(pinned)
                 actions.onSave(place)
                 picked = mode
-                choose(place, mode)
+                // Minutes picked in this draft were for where the place was.
+                draft = ToChoice.Place(ui.copy(set = ui.set.saving(place)).by(mode, place, PlaceLeg.After))
                 pinning = false
             },
             { pinning = false },
@@ -544,9 +558,17 @@ private fun BeThereBy(
     var picking by rememberSaveable { mutableStateOf(false) }
     val time = fullTime(at, zone, ui.clock, lang)
 
-    fun step(minutes: Int) = onChange(TripEnds.step(at, minutes, ui.now, zone))
+    val earlier = stepTime(at, -STEP_MINUTES, ui.now, zone)
+    val later = stepTime(at, STEP_MINUTES, ui.now, zone)
     Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        CircleButton(WhenBoatIcons.Minus, tr(lang, "ends.earlier"), { step(-STEP_MINUTES) }, filled = false, state = time)
+        CircleButton(
+            WhenBoatIcons.Minus,
+            tr(lang, "ends.earlier"),
+            { earlier?.let(onChange) },
+            enabled = earlier != null,
+            filled = false,
+            state = time,
+        )
         Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
             TextLink(
                 time.keepNumbersWhole(),
@@ -558,7 +580,14 @@ private fun BeThereBy(
                 inset = 12.dp,
             )
         }
-        CircleButton(WhenBoatIcons.Plus, tr(lang, "ends.later"), { step(STEP_MINUTES) }, filled = false, state = time)
+        CircleButton(
+            WhenBoatIcons.Plus,
+            tr(lang, "ends.later"),
+            { later?.let(onChange) },
+            enabled = later != null,
+            filled = false,
+            state = time,
+        )
     }
     val day = arriveByLabel(at, ui.now, zone, ui.clock, lang, always = true)
     Text(
@@ -580,8 +609,7 @@ private fun BeThereBy(
             confirmButton = {
                 TextButton({
                     picking = false
-                    val picked = local.withHour(state.hour).withMinute(state.minute).toInstant()
-                    onChange(TripEnds.step(picked, 0, ui.now, zone))
+                    onChange(nextTimeOfDay(state.hour, state.minute, ui.now, zone))
                 }) { Text(stringResource(R.string.ok)) }
             },
             dismissButton = { TextButton({ picking = false }) { Text(stringResource(R.string.cancel)) } },

@@ -26,6 +26,9 @@ object ArriveTuning {
 
     /** How exactly a pin places a door. */
     const val PIN_ACCURACY_METERS = 10.0
+
+    /** A walk of up to this many minutes comes before a drive. */
+    const val WALK_FIRST_MINUTES = 25
 }
 
 /** The time a rider set. On this device only. */
@@ -260,6 +263,50 @@ private fun repeatedInstant(
         .toInstant()
         .takeIf { it > first.toInstant() }
 }
+
+/** Two hours of − and + is more than any clock change. */
+private const val STEPS_OVER_A_CHANGE = 8
+
+/**
+ * The time set after a tap on − or +: [minutes] along the clock's own reading,
+ * at the next time it reads that. A reading a clock change skips is stepped
+ * over. Null when that isn't earlier for −, or later for +.
+ * Flow: docs/flows/arrive-by.md#set-the-time
+ */
+fun stepTime(
+    at: Instant,
+    minutes: Int,
+    now: Instant,
+    timeZone: String,
+): Instant? {
+    val clock = at.atZone(zone(timeZone)).toLocalTime()
+    return (1..STEPS_OVER_A_CHANGE)
+        .firstNotNullOfOrNull { i ->
+            val wall = clock.plusMinutes(minutes.toLong() * i)
+            nextTimeOfDay(wall.hour, wall.minute, now, timeZone).takeIf {
+                val read = it.atZone(zone(timeZone))
+                read.hour == wall.hour && read.minute == wall.minute
+            }
+        }?.takeIf { if (minutes < 0) it < at else it > at }
+}
+
+/**
+ * The way a place starts on, from the minutes each way takes: a walk of up to
+ * 25 minutes, else a drive, else a longer walk, else a bike ride. Null when no
+ * way has a time.
+ */
+fun likelyWay(
+    walk: Int?,
+    bike: Int?,
+    drive: Int?,
+): GettingThere? =
+    when {
+        walk != null && walk <= ArriveTuning.WALK_FIRST_MINUTES -> GettingThere.Walk
+        drive != null -> GettingThere.Drive
+        walk != null -> GettingThere.Walk
+        bike != null -> GettingThere.Bike
+        else -> null
+    }
 
 /** The latest boat to leave; of two that leave together, the one that gets there first. */
 private fun List<Candidate>.latest(): Candidate? =
