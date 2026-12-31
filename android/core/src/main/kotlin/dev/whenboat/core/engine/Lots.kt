@@ -1,6 +1,8 @@
 // How busy a ferry terminal's parking lot looks on the 3D Bay (docs/flows/parked-cars.md).
 // Pure; pinned by service/fixtures/lots/cases.json. It is scenery: riders aren't cars, so it
 // never says how many are parked or whether there is room.
+@file:Suppress("MagicNumber", "MatchingDeclarationName") // Hours in minutes, and a curve; the file is named as on the other platforms.
+
 package dev.whenboat.core.engine
 
 import dev.whenboat.core.model.BusyDoc
@@ -106,6 +108,9 @@ private class Day(
     fun gone(minute: Int): Double = if (runs) maxOf(0.0, by(out, minute + EARLY + SPREAD) - by(home, minute)) * left else 0.0
 }
 
+/** Whether past days say something about a date. */
+private fun BusyDoc.covers(date: String) = !synthetic && date !in notOn && daysBetween(to, date) in 1..BUSY_MAX_DAYS
+
 /**
  * From 0 to 1, how much of its usual most a lot holds: by the counts of past days like this one, against
  * the fullest hour of the week, or an ordinary day's shape where they say nothing.
@@ -122,11 +127,10 @@ fun lotShare(
     val date = localDate(at, timeZone)
     val now = local.hour * IN_HOUR + local.minute
     val day = isoWeekday(date)
-    val off = doc != null && date in doc.notOn
-    if (doc != null && !doc.synthetic && !off && daysBetween(doc.to, date) in 1..BUSY_MAX_DAYS) {
+    if (doc != null && doc.covers(date)) {
         val days = (1..WEEK).map { Day(doc, rule, it) }
         val most = days.maxOf { d -> OPEN.maxOf(d::gone) }
         if (most > 0) return minOf(1.0, days[day - 1].gone(now) / most)
     }
-    return usual(off || day > FRIDAY, now)
+    return usual(day > FRIDAY || doc?.notOn?.contains(date) == true, now)
 }

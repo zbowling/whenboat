@@ -64,5 +64,5 @@ day and changes at 3 AM in winter, 4 AM in summer.
 <!-- code -->
 - Web: `update` in [bay-lots.ts](../../web/src/lib/client/bay-lots.ts)
 - Apple: `park` in [BayRenderer.swift](../../apple/WhenBoat/Views/BayRenderer.swift)
-- Android: `park` in [FilamentBay.kt](../../android/app/src/phone/kotlin/dev/whenboat/app/ui/bay/FilamentBay.kt)
+- Android: `update` in [ParkedLots.kt](../../android/app/src/phone/kotlin/dev/whenboat/app/ui/bay/ParkedLots.kt)
 <!-- /code -->
