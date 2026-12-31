@@ -566,8 +566,8 @@ turns `:core planReminder` into side effects.
     verifies its date): the alarm goes, a notice with up to two
     alternatives, from the same nine days, is stored and posted on the
     quiet channel. Alternatives are named by `:core alternativeLabel` (`Use the 6:05 PM ferry`, `Use the
-    7:10 AM ferry tomorrow`), relative to now when shown; nothing re-arms
-    automatically. This also reaches a rider whose alert has already sounded.
+    7:10 AM ferry tomorrow`), relative to now when shown, and one that has
+    left is no longer offered (`noticeUi`); nothing re-arms automatically. This also reaches a rider whose alert has already sounded.
   - `fireNow` (a fresh earlier estimate pulled the deadline into the past):
     the engine's title and body, once, now.
   - `moveEarlier`: the alarm is replaced; only once AlarmManager accepted it,
@@ -1217,7 +1217,9 @@ and say so. Settings follow the same switch, in both flavors: with
 with the engine's full option list; the legacy `LocationSection`
 (`ui/LocationSettings.kt`, Walk or Drive only, `browse.mode`) shows only for
 a code-built `AppSettings()`. Woodstock's `WoodstockSettingsScreen.kt` does
-the same, so a new option reaches it through `TimingSection`.
+the same, so a new option reaches it through `TimingSection`. Both show the
+timetable's version, its dates and `Update now` in About (`TimetableAbout`).
+Woodstock names only the shuttle's operator there (`shuttleTimetable`).
 
 | Piece | Where |
 |---|---|
@@ -3201,7 +3203,9 @@ Branch `motion-track`, debug APKs of both flavors, demo extras. The AVD was crea
 | `:app` WidgetRouteGapTest (medium widget RemoteViews reapplied onto the same views, as a launcher does: after `Set up your commute` the TO name has no gap under its caption; a route without captions gets 8 dp and loses it with captions) | 2 | pass |
 | `:app` WidgetNumberClipTest (the widgets' tracked number, small, medium and picker preview, every first and last digit at font scales 1 and 2: drawn whole as this platform lays it out, and whole with half the tracking outside each end as Android 10–14 lay it out, through the view tree's real clip) | 6 | pass |
 | `:app` TimetableReviewTest (timetable rows are the engine's row words with no day period in any column, in h12 and h24, a fresh estimate under the departure on both screens, past the leave time and with none too, never on a cancelled boat; the list stops a week ahead; the boat you're on keeps its connection line and the note; a tie across two day boards picks the engine's boat) | 8 | pass |
-| `:app` RowsFixtureTest: `rows/cases.json` `cases` (16: the rows listed, the one highlighted and the ones a tap shows, on the main screen and in the full timetable) and `timetableDates` (6) | 2 | pass |
+| `:app` RowsFixtureTest: `rows/cases.json` `cases` (16: the rows listed, the one highlighted and the ones a tap shows, on the main screen and in the full timetable) and `timetableDates` (6); `estimates` (10: the estimate shown and where it is heard, h12/h24, on both screens and the row for the boat you're on) | 3 | pass |
+| `:app` ParkingDrivesFixtureTest (`parking/cases.json` `drives`: who counts as driving, 12 cases) | 1 | pass |
+| `:app` WoodstockAboutTest (Settings → About names the shuttle's operator, the timetable's version and when it was updated; `Update now` asks for a sync, waits while one runs and says when it failed; none for the demo) | 4 | pass |
 | `:app` RetiredTerminalTest (`retired[].replacedBy` followed for at most 4 hops, only to a terminal the catalog has; the saved commute, browsed pair and minutes follow; merged ends and no rename change nothing; a sync through a real `AppGraph` rewrites the stored commute) | 6 | pass |
 | `:app` LicensesTest (the Apache 2.0 and OFL texts are in the APK in full and are all of `assets/licenses`; the OFL's copyright line is the font's own; Settings shows both texts without opening a browser and Back closes them; no packaging rule strips a license file; `versionName` is Apple's `MARKETING_VERSION`) | 4 | pass |
 
