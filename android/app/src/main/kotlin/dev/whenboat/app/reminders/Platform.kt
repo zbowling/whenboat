@@ -3,6 +3,7 @@
 package dev.whenboat.app.reminders
 
 import dev.whenboat.core.engine.ReminderSound
+import java.time.Duration
 import java.time.Instant
 
 enum class ScheduleResult { Exact, Inexact, Failed }
@@ -43,10 +44,15 @@ interface ReminderPoster {
         at: Instant,
     )
 
+    /** [lasts]: Android takes it down by itself after this long, so it can't be read on another day. Null: never. */
     fun postNotice(
         reminder: ArmedReminder,
         message: String,
+        lasts: Duration?,
     )
+
+    /** Takes down what [postNotice] posted for the reminder with this notification id. */
+    fun withdraw(notificationId: Int)
 
     /**
      * A new timetable renamed the trip of a reminder whose alert has already

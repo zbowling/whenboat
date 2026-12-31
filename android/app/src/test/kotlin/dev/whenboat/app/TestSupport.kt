@@ -11,6 +11,7 @@ import dev.whenboat.core.engine.ReminderSound
 import dev.whenboat.core.model.DepartureBoard
 import kotlinx.serialization.json.jsonObject
 import java.io.File
+import java.time.Duration
 import java.time.Instant
 
 /** The shared golden fixtures (service/fixtures), read by relative path. */
@@ -75,6 +76,12 @@ class RecordingPoster : ReminderPoster {
     /** The reminder each notice was posted for (its notification id says which alert it replaces). */
     val noticedFor = mutableListOf<ArmedReminder>()
 
+    /** How long each notice's notification may stay. */
+    val lasting = mutableListOf<Duration?>()
+
+    /** The notification ids taken down. */
+    val withdrawn = mutableListOf<Int>()
+
     /** Sounded reminders whose showing alert was pointed at a renamed sailing. */
     val retargeted = mutableListOf<ArmedReminder>()
 
@@ -91,9 +98,15 @@ class RecordingPoster : ReminderPoster {
     override fun postNotice(
         reminder: ArmedReminder,
         message: String,
+        lasts: Duration?,
     ) {
         notices += message
         noticedFor += reminder
+        lasting += lasts
+    }
+
+    override fun withdraw(notificationId: Int) {
+        withdrawn += notificationId
     }
 
     override fun retarget(reminder: ArmedReminder) {

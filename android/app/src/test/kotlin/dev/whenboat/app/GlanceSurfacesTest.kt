@@ -447,7 +447,7 @@ class GlanceSurfacesTest {
         )
 
         // The renamed sailing is cancelled: its notice takes the alert's place, never beside it.
-        poster.postNotice(renamed, "The 5:20 PM ferry was cancelled, so its reminder was removed.")
+        poster.postNotice(renamed, "The 5:20 PM ferry was cancelled, so its reminder was removed.", lasts = Duration.ofHours(7))
         val notice = nm.activeNotifications.single()
         assertEquals(Channels.LEAVE_QUIET, notice.notification.channelId)
         assertEquals(
@@ -456,6 +456,9 @@ class GlanceSurfacesTest {
                 .getCharSequence(Notification.EXTRA_TEXT)
                 .toString(),
         )
+        assertEquals(Duration.ofHours(7).toMillis(), notice.notification.timeoutAfter)
+        poster.withdraw(renamed.notificationId)
+        assertTrue(nm.activeNotifications.isEmpty())
 
         // An alert the rider dismissed isn't brought back.
         nm.cancelAll()

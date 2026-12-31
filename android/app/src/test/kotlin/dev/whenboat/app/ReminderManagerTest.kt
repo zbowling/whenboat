@@ -10,6 +10,7 @@ import dev.whenboat.app.reminders.ReconcileAction
 import dev.whenboat.app.reminders.ReminderManager
 import dev.whenboat.app.reminders.boardFor
 import dev.whenboat.app.reminders.holds
+import dev.whenboat.app.reminders.lasts
 import dev.whenboat.app.reminders.request
 import dev.whenboat.core.engine.ClockFormat
 import dev.whenboat.core.engine.MutableClock
@@ -23,6 +24,7 @@ import dev.whenboat.core.model.DepartureBoard
 import dev.whenboat.core.model.SailingStatus
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
+import java.time.Duration
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
@@ -198,14 +200,64 @@ class ReminderManagerTest {
             manager.reconcile({ cancelled }, ClockFormat.H12)
             val notice = store.current().notices.single()
             assertEquals("2026-12-07T17:20:00-08:00", notice.departure)
-            val moved = notice.copy(key = "another", kind = NoticeKind.Moved)
+            val moved = notice.copy(key = "another", kind = NoticeKind.Moved, notificationId = null)
             store.update { it.copy(notices = it.notices + moved) }
 
             suspend fun endAt(now: String) = manager.endNotices { it.holds(2, parseInstant(now), "America/Los_Angeles") }
             endAt("2026-12-07T23:59:59-08:00")
             assertEquals(listOf(notice, moved), store.current().notices)
+            assertTrue(poster.withdrawn.isEmpty())
             endAt("2026-12-08T00:00:00-08:00")
             assertEquals(listOf(moved), store.current().notices)
+            assertEquals(listOf(notice.notificationId), poster.withdrawn)
+        }
+
+    /** With the app closed Android ends it: at midnight on the boat's day, 7 h 50 min after 4:10 PM. */
+    @Test
+    fun aRemovalsNotificationEndsWithItsBoatsDay() =
+        runTest {
+            arm()
+            clock.set(parseInstant("2026-12-07T16:10:00-08:00"))
+            manager.reconcile({ withT1720 { it.copy(status = SailingStatus.Cancelled) } }, ClockFormat.H12)
+            assertEquals(listOf<Duration?>(Duration.ofMinutes(470)), poster.lasting)
+            // With no other boat to offer it ends as the 5:20 would have left.
+            val alone =
+                store
+                    .current()
+                    .notices
+                    .single()
+                    .copy(alternatives = emptyList())
+            assertEquals(Duration.ofMinutes(70), alone.lasts(clock.instant(), "America/Los_Angeles"))
+        }
+
+    @Test
+    fun aRemovalsNotificationGoesWhenTheRiderDismissesItsNoticeOrResets() =
+        runTest {
+            val cancelled = withT1720 { it.copy(status = SailingStatus.Cancelled) }
+            arm()
+            manager.reconcile({ cancelled }, ClockFormat.H12)
+            val notice = store.current().notices.single()
+            manager.dismissNotice(notice.key)
+            assertEquals(listOf(notice.notificationId), poster.withdrawn)
+
+            arm()
+            manager.reconcile({ cancelled }, ClockFormat.H12)
+            manager.clearAll()
+            assertEquals(listOf(notice.notificationId, notice.notificationId), poster.withdrawn)
+        }
+
+    /** The boat runs again and its new alert has sounded: that alert shows under the same id, so it stays. */
+    @Test
+    fun aSoundedAlertIsNotTakenDownWithAnOldNotice() =
+        runTest {
+            arm()
+            manager.reconcile({ withT1720 { it.copy(status = SailingStatus.Cancelled) } }, ClockFormat.H12)
+            val notice = store.current().notices.single()
+            arm()
+            store.update { st -> st.copy(reminders = st.reminders.map { it.copy(sounded = true) }, notices = listOf(notice)) }
+            poster.withdrawn.clear()
+            manager.dismissNotice(notice.key)
+            assertTrue(poster.withdrawn.isEmpty())
         }
 
     /** The demo's boats run on weekdays only. */
