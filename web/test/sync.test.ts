@@ -6,6 +6,7 @@ import type { Fetched } from "../src/lib/client/api";
 import { boardFromCache, DataCache } from "../src/lib/client/cache";
 import { MemoryKV } from "../src/lib/client/storage";
 import { FULL_SYNC_EVERY_MS, MANIFEST_POLL_MS, TimetableSync } from "../src/lib/client/sync";
+import type { DayFile } from "../src/lib/engine/board";
 import { localDate } from "../src/lib/engine/time";
 import { catalog, dayFile, manifest, type MockOptions, realtime, T0, TZ } from "../e2e/support/mock-data";
 
@@ -32,7 +33,8 @@ const WEEK = [
 ];
 
 function harness(initial: MockOptions = {}) {
-  const cache = new DataCache(new MemoryKV());
+  const kv = new MemoryKV();
+  const cache = new DataCache(kv);
   const h = {
     now: Date.parse(T0),
     online: true,
@@ -91,7 +93,7 @@ function harness(initial: MockOptions = {}) {
   const dayAsks = () => h.asked.flatMap((u) => DAY.exec(u)?.[1] ?? []);
   const asks = (path: string) => h.asked.filter((u) => u === `/v1/regions/sfbay/${path}`).length;
   const cached = () => [...cache.versions().values()].flat().sort();
-  return { h, cache, sync, dayAsks, asks, cached };
+  return { h, kv, get, cache, sync, dayAsks, asks, cached };
 }
 
 describe("timetable sync", () => {
@@ -118,6 +120,74 @@ describe("timetable sync", () => {
     expect(sync.fullDue()).toBe(false);
     h.now += 30_000;
     expect(sync.fullDue()).toBe(true);
+  });
+
+  it("a day file that can't be used is a miss: the days before it are used, and it is asked for again", async () => {
+    const spoil = {
+      time: (d: DayFile) => (d.trips[0]!.stops[0]!.departure = "soon"),
+      region: (d: DayFile) => (d.region = "elsewhere"),
+      version: (d: DayFile) => (d.schedule.version = "other"),
+      date: (d: DayFile) => (d.date = "2026-12-11"),
+    };
+    for (const [what, change] of Object.entries(spoil)) {
+      const { h, cache, sync, cached } = harness();
+      const bad = structuredClone(dayFile("2026-12-09")!);
+      change(bad);
+      h.day = (d) => (d === "2026-12-09" ? { kind: "ok", body: bad as never, etag: null } : "file");
+      expect(await sync.run(), what).toEqual({ net: "error", fallback: false, incomplete: true });
+      expect(cached(), what).toEqual(WEEK.filter((d) => d !== "2026-12-09"));
+      expect(cache.hasDay(bad.schedule.version, "2026-12-09"), what).toBe(false);
+      h.day = () => "file";
+      h.now += sync.pollDelay();
+      expect(await sync.run(), what).toEqual({ net: "online", fallback: false, incomplete: false });
+      expect(cached(), what).toEqual(WEEK);
+    }
+  });
+
+  it("a saved day file that can't be used is dropped when it is read, and its day is never one without boats", async () => {
+    const { h, kv, get, cache, sync, cached } = harness();
+    await sync.run();
+    const { version } = cache.manifest!.body.schedule;
+    const bad = structuredClone(dayFile("2026-12-09")!);
+    bad.trips[0]!.stops[0]!.departure = "soon";
+    cache.putDay(version, "2026-12-09", bad);
+    const reopened = new DataCache(kv);
+    const view = {
+      manifest: reopened.manifest!.body,
+      versions: reopened.versions(),
+      getDay: (v: string, d: string) => reopened.getDay(v, d),
+      realtime: null,
+    };
+    const terminal = (id: string) => catalog().terminals.find((t) => t.id === id)!;
+    const board = boardFromCache(view, terminal("sf-ferry-building"), terminal("alameda-seaplane"), h.now, "sfbay");
+    const status = Object.fromEntries(board.dates.map((d) => [d.date, d.status]));
+    expect(status["2026-12-07"]).toBe("service");
+    expect(status["2026-12-08"]).toBe("noService");
+    expect(status["2026-12-09"]).toBe("notCovered");
+    expect(status["2026-12-10"]).toBe("notCovered");
+    expect(reopened.hasDay(version, "2026-12-09")).toBe(false);
+    const again = new TimetableSync({
+      region: "sfbay",
+      cache: reopened,
+      get,
+      now: () => h.now,
+      online: () => true,
+    });
+    expect((await again.run()).net).toBe("online");
+    expect(cached()).toEqual(WEEK);
+  });
+
+  it("a saved day file that can't be used isn't kept by a sync: that day is asked for at once", async () => {
+    const { h, kv, get, cache, sync, dayAsks } = harness();
+    await sync.run();
+    const { version } = cache.manifest!.body.schedule;
+    cache.putDay(version, "2026-12-07", { ...dayFile("2026-12-07")!, region: "elsewhere" });
+    h.asked = [];
+    const reopened = new DataCache(kv);
+    const next = new TimetableSync({ region: "sfbay", cache: reopened, get, now: () => h.now, online: () => true });
+    expect(await next.run()).toEqual({ net: "online", fallback: false, incomplete: false });
+    expect(dayAsks()).toEqual(["2026-12-07"]);
+    expect(reopened.getDay(version, "2026-12-07")?.region).toBe("sfbay");
   });
 
   it("an in-coverage miss is never remembered: the retry asks for the same days and takes them once they're there", async () => {

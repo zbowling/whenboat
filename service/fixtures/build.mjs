@@ -2701,7 +2701,7 @@ const boards = {
       id: "a-realtime-document-of-unreadable-age-is-none",
       // Nothing says how old the document is, so the board has no realtime
       // status. A4 is still cancelled. A5's estimate has a time of its own; A7's
-      // has none, so its age is unknown.
+      // names no zone, so it is no time and its age is unknown.
       now: at(MON, "20:00"),
       from: SF.id,
       to: SEA.id,
@@ -2714,7 +2714,7 @@ const boards = {
         trips: [
           { serviceDate: MON, tripId: "A4", status: "cancelled", observedAt: null, stops: [] },
           { serviceDate: MON, tripId: "A5", status: "scheduled", observedAt: at(MON, "19:58"), stops: [{ terminal: SF.id, predictedDeparture: at(MON, "20:18"), skipped: false }] },
-          { serviceDate: MON, tripId: "A7", status: "scheduled", observedAt: null, stops: [{ terminal: SF.id, predictedDeparture: at(MON, "21:10"), skipped: false }] },
+          { serviceDate: MON, tripId: "A7", status: "scheduled", observedAt: "2026-12-07T19:58:00", stops: [{ terminal: SF.id, predictedDeparture: at(MON, "21:10"), skipped: false }] },
         ],
       },
       expect: builtBoard(SF, SEA, {

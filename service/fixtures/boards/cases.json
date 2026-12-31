@@ -1919,7 +1919,7 @@
             "serviceDate": "2026-12-07",
             "tripId": "A7",
             "status": "scheduled",
-            "observedAt": null,
+            "observedAt": "2026-12-07T19:58:00",
             "stops": [
               {
                 "terminal": "sf-ferry-building",

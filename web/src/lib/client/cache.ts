@@ -19,7 +19,7 @@
 import { buildBoard, type DayFile, pairOperators, type PairTerminal, type RealtimeDoc } from "../engine/board";
 import type { BusyDoc } from "../engine/busy";
 import type { ParkingDoc } from "../engine/parking";
-import { addDays, localDate, localParts } from "../engine/time";
+import { addDays, localDate, localParts, readableInstant } from "../engine/time";
 import type { DepartureBoard } from "../engine/types";
 import type { AlertsDoc, Coverage, Manifest, TerminalCatalog } from "./contract";
 import { isBusyDoc } from "./busy";
@@ -62,7 +62,7 @@ const isKeptCatalog = (b: Record<string, unknown>) =>
   Array.isArray(b.terminals) && typeof b.scheduleVersion === "string";
 
 export class DataCache {
-  private days = new Map<string, DayFile | null>();
+  private days = new Map<string, DayFile>();
   constructor(private kv: KV) {
     if (readJSON(kv, K.schema) !== CACHE_SCHEMA) {
       for (const k of keysWithPrefix(kv, P)) kv.removeItem(k);
@@ -197,19 +197,21 @@ export class DataCache {
   }
 
   hasDay(version: string, date: string): boolean {
-    return this.kv.getItem(K.day(version, date)) !== null;
+    return this.getDay(version, date) !== null;
   }
 
+  /** One that can't be used is dropped, so the next sync asks for that day again. */
   getDay(version: string, date: string): DayFile | null {
     const key = K.day(version, date);
-    if (!this.days.has(key)) {
-      const x = readJSON(this.kv, key);
-      this.days.set(
-        key,
-        isRecord(x) && Array.isArray(x.trips) && isRecord(x.schedule) ? (x as unknown as DayFile) : null,
-      );
+    const read = this.days.get(key);
+    if (read) return read;
+    const x = readJSON(this.kv, key);
+    if (!isUsableDay(x, { date, version, region: this.manifest?.body.region })) {
+      this.kv.removeItem(key);
+      return null;
     }
-    return this.days.get(key) ?? null;
+    this.days.set(key, x);
+    return x;
   }
 
   /** Stores a day file; on a full quota, drops the farthest-out days first. */
@@ -255,6 +257,25 @@ export class DataCache {
 }
 
 // ---------- pure helpers (unit-tested) ----------
+
+/**
+ * Whether this is the region's day file for this date and version, with every stop's times readable: the board relies on
+ * both. Checked when a file comes, before a sync keeps one it finds, and when it is read back.
+ * Flow: docs/flows/timetable-data.md#sync-the-timetable
+ */
+export function isUsableDay(
+  x: unknown,
+  want: { date: string; version: string; region: string | undefined },
+): x is DayFile {
+  if (!isRecord(x) || !Array.isArray(x.trips) || !isRecord(x.schedule)) return false;
+  if (x.date !== want.date || x.schedule.version !== want.version) return false;
+  if (want.region !== undefined && x.region !== want.region) return false;
+  const readable = (time: string | null | undefined) =>
+    time === null || time === undefined || readableInstant(time) !== null;
+  return (x as unknown as DayFile).trips.every(
+    (t) => Array.isArray(t.stops) && t.stops.every((s) => readable(s.arrival) && readable(s.departure)),
+  );
+}
 
 /** Prefer the manifest's version; fall back to any version that has today. */
 export function chooseVersion(
@@ -358,7 +379,9 @@ export function boardFromCache(
     c.manifest !== null && version === c.manifest.schedule.version
       ? (c.manifest.schedule.operators ?? null)
       : (anyDay?.schedule.operators ?? null);
-  const cached = cachedRange(cachedDates, windowDates, feedCoverage?.end ?? null, today);
+  // A file that can't be used is a gap, never a day without boats.
+  const held = cachedDates.filter((d) => d in days || !windowDates.includes(d));
+  const cached = cachedRange(held, windowDates, feedCoverage?.end ?? null, today);
   // The latest realtime document is used at any age, like the native apps:
   // buildBoard recomputes freshness from its observedAt (older than 10 min is
   // "stale", so its estimates never move a leave time), and its trips only
