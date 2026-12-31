@@ -233,7 +233,7 @@ class WoodstockScreenshotTest {
                 WhenBoatTheme(dark = false) { WoodstockMainScreen(ui, syncing = false, reduceMotion = true, actions = MainActions()) }
             }
         }
-        compose.onNodeWithText("8 minutes to the dock, plus 2 minutes' margin. Demo timetable").assertExists()
+        compose.onNodeWithText("8 minutes to the dock, plus 2 minutes early. Demo timetable").assertExists()
     }
 
     @Test fun mainHighContrast() = main("main_high_contrast", highContrast = true)

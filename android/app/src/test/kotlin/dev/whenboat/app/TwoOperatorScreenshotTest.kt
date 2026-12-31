@@ -53,7 +53,7 @@ class TwoOperatorScreenshotTest {
         val now = parseInstant(instant)
         val state =
             mainUiState(
-                UiInputs(TwoOperators.snapshot(now), TwoOperators.browsing(to), emptyList(), now, "America/Los_Angeles", ClockFormat.H12),
+                UiInputs(TwoOperators.snapshot(now), TwoOperators.trip(to), emptyList(), now, "America/Los_Angeles", ClockFormat.H12),
                 null,
             )
         shot(name) { MainScreen(state, syncing = false, reduceMotion = true, actions = MainActions()) }
@@ -64,7 +64,7 @@ class TwoOperatorScreenshotTest {
     fun carriedForwardDate() {
         main("two_operators_carried_w320", "${TwoOperators.MON14}T16:51:00-08:00")
         // TalkBack hears the footnote in the engine's spoken words (its semantics text).
-        compose.onNodeWithText("10 minutes to the terminal, plus 5 minutes' margin. Golden Gate Ferry usual schedule").assertExists()
+        compose.onNodeWithText("10 minutes to the terminal, plus 5 minutes early. Golden Gate Ferry usual schedule").assertExists()
     }
 
     /** The second operator has lapsed: Timetable expired, never No boats today. */
@@ -78,7 +78,7 @@ class TwoOperatorScreenshotTest {
         val now = parseInstant("${TwoOperators.MON}T16:51:00-08:00")
         shot("two_operators_settings_w320") {
             SettingsScreen(
-                settings = TwoOperators.browsing("larkspur"),
+                settings = TwoOperators.trip("larkspur"),
                 snapshot = TwoOperators.snapshot(now),
                 now = now,
                 clock = ClockFormat.H12,

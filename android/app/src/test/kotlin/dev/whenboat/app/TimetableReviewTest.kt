@@ -168,7 +168,7 @@ class TimetableReviewTest {
 
         fun at(now: Instant) =
             timetableUiState(
-                UiInputs(snap, AppSettings(), emptyList(), now, ZONE, ClockFormat.H12, connections = ConnectionTimetable.configRules),
+                UiInputs(snap, AppSettings.fresh(), emptyList(), now, ZONE, ClockFormat.H12, connections = ConnectionTimetable.configRules),
                 BOHOL,
                 JACK_LONDON,
                 null,
@@ -230,9 +230,9 @@ class TimetableReviewTest {
                 realtime = estimate("2026-12-07", "T2415", "2026-12-08T00:10:00-08:00", "2026-12-08T00:06:00-08:00"),
             )
         val now = parseInstant("2026-12-08T00:16:00-08:00")
-        val main = mainUiState(inputs(now = now, snapshot = snap, settings = AppSettings()), BrowseRoute(sf, seaplane))
+        val main = mainUiState(inputs(now = now, snapshot = snap, settings = AppSettings.fresh()), BrowseRoute(sf, seaplane))
         val onMain = assertNotNull(main.departed).sailingId
-        val t = timetableUiState(inputs(now = now, snapshot = snap, settings = AppSettings()), sf, seaplane, null)
+        val t = timetableUiState(inputs(now = now, snapshot = snap, settings = AppSettings.fresh()), sf, seaplane, null)
         val departed = t.sections.flatMap { it.rows }.filter { it.middle == "departed" }
         assertTrue(onMain.contains(":T2415:"), onMain)
         assertEquals(listOf(onMain), departed.map { it.sailingId })

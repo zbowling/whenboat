@@ -500,7 +500,7 @@ class AccessibilityTest {
             flip.getOrNull(SemanticsActions.OnClick)?.label,
         )
         for ((stop, hint) in listOf(
-            "Evening, automatic. From San Francisco Ferry Building" to "change where you're leaving from",
+            "From San Francisco Ferry Building" to "change where you're leaving from",
             "To Alameda Seaplane Lagoon Ferry Terminal" to "change where you're going",
         )) {
             assertEquals(androidx.compose.ui.semantics.LiveRegionMode.Polite, config(stop).getOrNull(SemanticsProperties.LiveRegion))
@@ -509,7 +509,7 @@ class AccessibilityTest {
         // The answer itself is never a live region: it would be re-read every minute.
         assertNull(
             config(
-                "Leave here in 12 minutes. Leave work by 5:00 PM for the 5:20 PM ferry. Next option: leave at 5:45 PM.",
+                "Leave here in 12 minutes. Leave by 5:00 PM for the 5:20 PM ferry. Next option: leave at 5:45 PM.",
             ).getOrNull(SemanticsProperties.LiveRegion),
         )
     }
@@ -579,7 +579,7 @@ class AccessibilityTest {
         val snap = Demo.snapshot()
         val main = mainUiState(UiInputs(snap, Demo.settings, emptyList(), Demo.now, tz, ClockFormat.H12), null)
         val nav = Navigator()
-        val commute = Demo.settings.commutes.single()
+        val commute = Demo.commuteSettings.commutes.single()
         var settingsTab by mutableStateOf(true)
         compose.setContent {
             val stack by nav.stack.collectAsState()
@@ -591,7 +591,7 @@ class AccessibilityTest {
                     Screen.Main -> {
                         if (settingsTab) {
                             SettingsScreen(
-                                Demo.settings,
+                                Demo.commuteSettings,
                                 snap,
                                 Demo.now,
                                 ClockFormat.H12,
@@ -686,7 +686,7 @@ class AccessibilityTest {
 
     @Test
     fun aCommuteWindowsTimesSayWhatTheySetAndAProblemIsAlwaysALiveRegion() {
-        var draft = Demo.settings.commutes.single()
+        var draft = Demo.commuteSettings.commutes.single()
         compose.setContent {
             WhenBoatTheme(dark = false, highContrast = false) {
                 CommuteEditor(

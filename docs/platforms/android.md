@@ -653,7 +653,7 @@ panel (`panel`, system corner radius), no border.
 - **Medium (from 300 × 180 dp, more at larger text sizes; `mediumMinSize`
   below):** the same stack on the left; on the right FROM/TO in the route style
   (hollow and filled dots joined by the dashed line, short names,
-  `EVENING · FROM`) and the engine's next line (`Next option: leave 5:45`).
+  `FROM` and `TO` above them) and the engine's next line (`Next option: leave 5:45`).
 - Other states (`No more boats today`, `Timetable expired`, `Pick your
   terminal`, `No timetable yet`) show the headline at 24 sp over its detail.
   `Departs at 5:20`, with no time to the terminal, is over where the boat goes
@@ -1221,11 +1221,14 @@ upgrade over an installed build are all unverified.
 file is the commute model (schema v10: v7 the commute model, v8 the
 one-time `Arrive early` reset, v10 the way of getting there per terminal;
 a new install is
-`AppSettings.fresh()`), so that is what riders run. `AppSettings()` built in
-code is still the commute-era shape: the commute editor, `chooseDirection`,
-the heads-up planner and their tests remain until the cleanup step the spec
-plans. Tests that exercise that path through the app set `tripModel = false`
-and say so. Settings follow the same switch, in both flavors: with
+`AppSettings.fresh()`), so that is what riders run. The field defaults to
+false because a file from before v7 has no such key, and the migration reads
+its commutes only while it decodes as false. The commute editor,
+`chooseDirection`, the heads-up planner and their tests remain until the
+cleanup step the spec plans. Tests draw a rider's trip (`Demo.settings`,
+`Demo.trip`, `ShuttleFixture.settings`); one about the older shape sets
+`tripModel = false` (`Demo.commuteSettings`, `ShuttleFixture.dockSettings`).
+Settings follow the same switch, in both flavors: with
 `tripModel` on, `Getting there` is `TimingSection` (`ui/TripSettings.kt`)
 with the engine's full option list; the legacy `LocationSection`
 (`ui/LocationSettings.kt`, Walk or Drive only, `browse.mode`) shows only for

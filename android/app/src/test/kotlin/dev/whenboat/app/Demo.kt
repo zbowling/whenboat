@@ -8,6 +8,8 @@ import dev.whenboat.app.data.TimetableSnapshot
 import dev.whenboat.app.data.WireJson
 import dev.whenboat.app.reminders.ArmedReminder
 import dev.whenboat.app.settings.AppSettings
+import dev.whenboat.app.settings.TerminalTime
+import dev.whenboat.app.settings.TripSeed
 import dev.whenboat.core.engine.ReminderSound
 import dev.whenboat.core.engine.parseInstant
 import kotlinx.serialization.json.jsonArray
@@ -19,7 +21,23 @@ object Demo {
     fun snapshot(config: DemoConfig = DemoConfig()): TimetableSnapshot =
         DemoTimetable.build(TestFixtures.text("scenarios/evening-12-min.json"), TestFixtures.text("boards/cases.json"), config)
 
-    val settings = AppSettings(commutes = listOf(DemoTimetable.commute), defaultCommuteId = DemoTimetable.commute.id)
+    /** A rider's own trip, [minutes] typed to its first terminal, `Arrive early` 5, location off. */
+    fun trip(
+        from: String,
+        to: String,
+        minutes: Int = 10,
+    ): AppSettings = AppSettings.fresh().copy(seed = TripSeed(from, to), terminals = mapOf(from to TerminalTime(typedMinutes = minutes)))
+
+    /** San Francisco to Alameda as the rider's own trip, 15 minutes typed to each terminal, `Arrive early` 5, location off. */
+    val settings: AppSettings =
+        AppSettings.fresh().copy(
+            seed = TripSeed("sf-ferry-building", "alameda-seaplane"),
+            terminals = listOf("sf-ferry-building", "alameda-seaplane").associateWith { TerminalTime(typedMinutes = 15) },
+        )
+
+    /** A commute and no trip model: the shape a file from before v7 decodes to, for the tests about commutes. */
+    val commuteSettings =
+        AppSettings(tripModel = false, commutes = listOf(DemoTimetable.commute), defaultCommuteId = DemoTimetable.commute.id)
 
     /** A reminder armed for the 5:20 so the bell shows, as in the design study: 5 minutes before its 5:00 leave time. */
     val reminder =

@@ -41,6 +41,9 @@ object TripDemo {
     /** About 1.4 km up Market Street from the Ferry Building: a walk. */
     val downtown = DemoLocation(37_795_500, -122_409_600, 10.0)
 
+    /** About 2.2 km inland of the Ferry Building: at 5:10 PM the 5:20 can't be walked to. */
+    val upTheHill = DemoLocation(37_795_500, -122_418_700, 10.0)
+
     /** About 6 km west of the Ferry Building: beyond the walk table, inside the bike table. */
     val sixKmWest = DemoLocation(37_795_500, -122_462_000, 10.0)
 

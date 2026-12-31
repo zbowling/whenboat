@@ -18,7 +18,6 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import dev.whenboat.app.AccessibilityAudit
 import dev.whenboat.app.AccessibilityAudit.Finding
 import dev.whenboat.app.AccessibilityAudit.Look
-import dev.whenboat.app.HereDemo
 import dev.whenboat.app.R
 import dev.whenboat.app.here.LocationAccess
 import dev.whenboat.app.reminders.ArmOutcome
@@ -146,9 +145,7 @@ class WoodstockAccessibilityAuditTest {
     fun mainLocationOn() =
         main(
             "main-location-on",
-            ShuttleFixture.ui(
-                HereDemo.located(ShuttleFixture.inputs(settings = ShuttleFixture.settings().copy(estimateFromLocation = true))),
-            ),
+            ShuttleFixture.ui(ShuttleFixture.tripScene(ShuttleFixture.aWalkAway)),
         )
 
     /**
@@ -210,7 +207,7 @@ class WoodstockAccessibilityAuditTest {
             AccessibilityAudit.compose(compose, "settings-location") {
                 Column(Modifier.fillMaxSize().background(WB.colors.bg).padding(horizontal = Space.gutter)) {
                     LocationSection(
-                        ShuttleFixture.settings().copy(estimateFromLocation = true),
+                        ShuttleFixture.dockSettings().copy(estimateFromLocation = true),
                         LocationUi(LocationAccess.Precise),
                         {},
                         {},

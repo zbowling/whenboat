@@ -20,6 +20,7 @@ import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.RoborazziOptions
 import com.github.takahirom.roborazzi.captureRoboImage
+import dev.whenboat.app.data.DemoLocation
 import dev.whenboat.app.here.LocationAccess
 import dev.whenboat.app.settings.AccessMode
 import dev.whenboat.app.settings.AppSettings
@@ -61,7 +62,7 @@ class HereScreenshotTest {
     @get:Rule val compose = createComposeRule()
 
     private val options = RoborazziOptions(compareOptions = RoborazziOptions.CompareOptions(changeThreshold = 0.01f))
-    private val on = Demo.settings.copy(estimateFromLocation = true)
+    private val on = Demo.commuteSettings.copy(estimateFromLocation = true)
     private val at1636: Instant = parseInstant("2026-12-07T16:36:00-08:00")
     private val at1710: Instant = parseInstant("2026-12-07T17:10:00-08:00")
 
@@ -85,7 +86,7 @@ class HereScreenshotTest {
         }
     }
 
-    @Test fun settingsOff() = section("here_settings_off", Demo.settings, LocationUi())
+    @Test fun settingsOff() = section("here_settings_off", Demo.commuteSettings, LocationUi())
 
     /** On, precise location granted, browsing by car: no parking stepper (the table's usual minutes apply). */
     @Test
@@ -104,7 +105,10 @@ class HereScreenshotTest {
 
     @Test fun settingsApproximate() = section("here_settings_approximate", on, LocationUi(LocationAccess.Approximate))
 
-    private fun inputs(now: Instant) = UiInputs(Demo.snapshot(), on, emptyList(), now, "America/Los_Angeles", ClockFormat.H12)
+    private fun inputs(
+        now: Instant,
+        spot: DemoLocation = TripDemo.downtown,
+    ) = TripDemo.inputs(now, spot = spot)
 
     private fun main(
         name: String,
@@ -117,27 +121,27 @@ class HereScreenshotTest {
     }
 
     /** `Want more exact times?`, under the answer. */
-    @Test fun exactAsk() = main("here_exact_ask", HereDemo.located(inputs(at1636)), actions = MainActions(onExact = {}))
+    @Test fun exactAsk() = main("here_exact_ask", inputs(at1636), actions = MainActions(onExact = {}))
 
     @Test
-    fun exactAskDark() = main("here_exact_ask_dark", HereDemo.located(inputs(at1636)), dark = true, actions = MainActions(onExact = {}))
+    fun exactAskDark() = main("here_exact_ask_dark", inputs(at1636), dark = true, actions = MainActions(onExact = {}))
 
     /** 4:36 PM, about 1.4 km from the Ferry Building: `Leave here by 4:42`, the band label, the attribution and the demo markers. */
-    @Test fun mainFromHere() = main("here_main", HereDemo.located(inputs(at1636)))
+    @Test fun mainFromHere() = main("here_main", inputs(at1636))
 
-    @Test fun mainFromHereDark() = main("here_main_dark", HereDemo.located(inputs(at1636)), dark = true)
+    @Test fun mainFromHereDark() = main("here_main_dark", inputs(at1636), dark = true)
 
     /** 5:10 PM, about 2.2 km away: `Can't walk to the 5:20 ferry in time`, and its row says so. */
     @Test
     fun mainCantMakeIt() {
-        val located = HereDemo.located(inputs(at1710), HereDemo.far)
+        val located = inputs(at1710, TripDemo.upTheHill)
         assertEquals(listOf("Can't walk to the 5:20 ferry in time"), mainUiState(located, null).answer!!.text.notes)
         main("here_main_cant_make_it", located)
     }
 
     /** The sheet's state for the 5:20 at 4:36 under the hold. */
     private fun sheetFromHere(): SheetView {
-        val located = HereDemo.located(inputs(at1636))
+        val located = inputs(at1636)
         val m = mainUiState(located, null)
         val snap = Demo.snapshot()
         val board = snap.dayBoard("sf-ferry-building", "alameda-seaplane", "2026-12-07", at1636)!!
@@ -180,7 +184,7 @@ class HereScreenshotTest {
     }
 
     /**
-     * TalkBack hears [spoken], the engine's spoken forms (no en dash, no `©`),
+     * TalkBack hears [spoken], the engine's spoken forms (minutes in words, no `©`),
      * as one node; the attribution is a link in it and an action named by its
      * spoken words that opens https://www.openstreetmap.org/copyright.
      */
@@ -206,9 +210,9 @@ class HereScreenshotTest {
 
     @Test
     fun theFootnoteReadsTheEngineSpokenForms() {
-        val state = mainUiState(HereDemo.located(inputs(at1636)), null)
+        val state = mainUiState(inputs(at1636), null)
         assertSpoken(
-            "17 to 33 minutes' walk from here, plus 5 minutes' margin. Demo timetable. " +
+            "33 minutes' walk from here, plus 5 minutes early. Demo timetable. " +
                 "Copyright OpenStreetMap contributors. Demo location. Demo travel times",
         ) { MainScreen(state, syncing = false, reduceMotion = true, actions = MainActions()) }
     }
@@ -216,7 +220,7 @@ class HereScreenshotTest {
     @Test
     fun theSheetCaptionReadsTheEngineSpokenForms() {
         val view = sheetFromHere()
-        assertSpoken("17 to 33 minutes' walk from here. Copyright OpenStreetMap contributors. Demo location. Demo travel times") {
+        assertSpoken("33 minutes' walk from here. Copyright OpenStreetMap contributors. Demo location. Demo travel times") {
             ReminderSheetContent(view, {}, {}, {}, {})
         }
     }

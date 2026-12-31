@@ -1,6 +1,7 @@
 package dev.whenboat.app
 
 import dev.whenboat.app.data.DemoConfig
+import dev.whenboat.app.settings.TripSeed
 import dev.whenboat.app.ui.BrowseRoute
 import dev.whenboat.app.ui.Countdown
 import dev.whenboat.app.ui.FerryParts
@@ -51,19 +52,19 @@ class ModelTest {
     @Test
     fun mainScreenMatchesTheDesignStudy() {
         val s = mainUiState(UiInputs(snap, Demo.settings, listOf(Demo.reminder), Demo.now, tz, ClockFormat.H12), null)
-        assertEquals("EVENING · AUTOMATIC", s.caption)
+        assertEquals("", s.caption)
         assertEquals("San Francisco Ferry Building", s.fromName)
         assertEquals("Leave here in 12 min", s.answer!!.text.headline)
-        assertEquals("Leave work by 5:00 · 5:20 ferry", s.answer!!.text.detail)
+        assertEquals("Leave by 5:00 · 5:20 ferry", s.answer!!.text.detail)
         assertEquals("Next option: leave 5:45", s.answer!!.text.next)
         assertEquals(listOf("5:20", "6:05", "7:00"), s.rows.map { it.departs })
         assertEquals(listOf("leave 5:00", "leave 5:45", "leave 6:40"), s.rows.map { it.leave })
         assertEquals("4:55 PM", s.rows.first().reminderAt)
-        assertEquals("Walk 15 min + 5 min margin · Demo timetable", s.footnote)
+        assertEquals("15 min to the terminal + 5 min early · Demo timetable", s.footnote)
         // The design's three levels, laid out from the engine's headline without rewording it.
         assertEquals(Countdown("Leave here in", listOf(Quantity("12", "min"))), s.countdown)
         assertEquals("4:55 PM", s.reminderAt)
-        assertEquals("Leave here in 12 minutes. Leave work by 5:00 PM for the 5:20 PM ferry. Next option: leave at 5:45 PM.", s.spoken)
+        assertEquals("Leave here in 12 minutes. Leave by 5:00 PM for the 5:20 PM ferry. Next option: leave at 5:45 PM.", s.spoken)
         assertTrue(s.demo)
         // Only one wake-up is scheduled: the next minute boundary.
         assertEquals(Demo.now.plusMillis(1), s.nextChange)
@@ -71,9 +72,9 @@ class ModelTest {
 
     @Test
     fun manualFlipShowsUntilAndBrowsingIsLabelled() {
-        val flipped = Demo.settings.copy(overrides = mapOf("demo-commute" to Override(Direction.Morning, Demo.now.toEpochMilli())))
+        val flipped = Demo.commuteSettings.copy(overrides = mapOf("demo-commute" to Override(Direction.Morning, Demo.now.toEpochMilli())))
         assertEquals("MORNING · UNTIL 7:30", main(settings = flipped).caption)
-        val browse = main(browse = BrowseRoute("oakland", "sf-ferry-building"))
+        val browse = main(settings = Demo.commuteSettings, browse = BrowseRoute("oakland", "sf-ferry-building"))
         assertEquals("BROWSING", browse.caption)
         assertTrue(browse.browsingAwayFromCommute)
     }
@@ -82,17 +83,18 @@ class ModelTest {
     fun outsideCommuteHoursIsCaptionedNotBrowsing() {
         // Monday noon: the evening direction, but outside its window.
         val noon = parseInstant("2026-12-07T12:00:00-08:00")
-        assertEquals("EVENING · OUTSIDE COMMUTE HOURS", main(now = noon).caption)
+        assertEquals("EVENING · OUTSIDE COMMUTE HOURS", main(settings = Demo.commuteSettings, now = noon).caption)
         // Saturday is not a commute day.
-        assertEquals("EVENING · OUTSIDE COMMUTE HOURS", main(now = parseInstant("2026-12-12T17:00:00-08:00")).caption)
+        val saturday = parseInstant("2026-12-12T17:00:00-08:00")
+        assertEquals("EVENING · OUTSIDE COMMUTE HOURS", main(settings = Demo.commuteSettings, now = saturday).caption)
         // A route the rider picked without a commute.
-        val none = Demo.settings.copy(commutes = emptyList(), defaultCommuteId = null)
+        val none = Demo.commuteSettings.copy(commutes = emptyList(), defaultCommuteId = null)
         assertEquals("BROWSING", main(settings = none).caption)
     }
 
     @Test
     fun manualFlipCaptionUsesTheClockFormat() {
-        val flipped = Demo.settings.copy(overrides = mapOf("demo-commute" to Override(Direction.Morning, Demo.now.toEpochMilli())))
+        val flipped = Demo.commuteSettings.copy(overrides = mapOf("demo-commute" to Override(Direction.Morning, Demo.now.toEpochMilli())))
         val s = mainUiState(UiInputs(snap, flipped, emptyList(), Demo.now, tz, ClockFormat.H24), null)
         assertEquals("MORNING · UNTIL 19:30", s.caption)
     }
@@ -107,7 +109,7 @@ class ModelTest {
 
     @Test
     fun commuteValidationUsesTheEngineMessages() {
-        val c = Demo.settings.commutes.single()
+        val c = Demo.commuteSettings.commutes.single()
         assertEquals(emptyList(), c.problems())
         val crossesMidnight = c.copy(evening = c.evening.copy(start = "22:00", end = "01:00"))
         assertEquals(listOf("The evening window must end after it starts, on the same day"), crossesMidnight.problems())
@@ -119,7 +121,7 @@ class ModelTest {
     @Test
     fun twentyFourHourClock() {
         val s = mainUiState(UiInputs(snap, Demo.settings, emptyList(), Demo.now, tz, ClockFormat.H24), null)
-        assertEquals("Leave work by 17:00 · 17:20 ferry", s.answer!!.text.detail)
+        assertEquals("Leave by 17:00 · 17:20 ferry", s.answer!!.text.detail)
     }
 
     @Test
@@ -130,7 +132,7 @@ class ModelTest {
         assertEquals("Next option: leave 5:45", w.next)
         assertEquals(LeaveParts("Leave", "5:00"), w.leave)
         assertEquals(FerryParts("5:20 ferry", "to Alameda Seaplane"), w.ferry)
-        assertEquals("EVENING · FROM", w.fromLabel)
+        assertEquals("FROM", w.fromLabel)
         assertEquals("San Francisco" to "Alameda Seaplane", w.fromName to w.toName)
         // Redraws once, just after the 5:00 leave-by passes. No polling.
         assertEquals(parseInstant("2026-12-07T17:00:00.001-08:00"), w.nextUpdate)
@@ -139,7 +141,7 @@ class ModelTest {
 
     @Test
     fun widgetWithoutACommuteAsksForOne() {
-        val none = Demo.settings.copy(commutes = emptyList(), defaultCommuteId = null)
+        val none = Demo.commuteSettings.copy(commutes = emptyList(), defaultCommuteId = null)
         assertEquals("Set up your commute", widgetUiState(inputs(settings = none)).headline)
     }
 
@@ -206,11 +208,11 @@ class ModelTest {
         // Outside leave states there's no dayless `7:10 ferry`: the engine's own detail instead.
         val late =
             dev.whenboat.app.ui
-                .widgetUiState(inputs(now = parseInstant("2026-12-07T21:00:00-08:00")))
+                .widgetUiState(inputs(now = parseInstant("2026-12-07T21:30:00-08:00")))
         assertNull(late.ferry)
         assertEquals("No more boats today", late.headline)
-        assertEquals(main(now = parseInstant("2026-12-07T21:00:00-08:00")).answer!!.text.detail, late.detail)
-        assertEquals("Next: tomorrow 7:00 AM ferry · leave by 6:43 AM", late.detail)
+        assertEquals(main(now = parseInstant("2026-12-07T21:30:00-08:00")).answer!!.text.detail, late.detail)
+        assertEquals("Next: tomorrow 7:10 AM ferry · leave by 6:50 AM", late.detail)
     }
 
     @Test
@@ -334,7 +336,7 @@ class ModelTest {
             )
         val withEstimate = snap.copy(realtime = estimate)
         val expires = parseInstant("2026-12-07T13:08:01-08:00")
-        // The evening commute's direction: 15 min + 5 min margin.
+        // 15 min to the terminal + 5 min early.
         val s = main(browse = sf, now = noon, snapshot = withEstimate)
         assertEquals("Leave at 4:15", s.answer!!.text.headline)
         assertEquals("Next option: leave 4:55", s.answer!!.text.next)
@@ -356,16 +358,10 @@ class ModelTest {
 
     @Test
     fun aRouteNamingAnUnknownTerminalFallsBackInsteadOfHidingTheTimetable() {
-        val none =
-            dev.whenboat.app.settings
-                .AppSettings()
-        val savedBadPair = none.copy(browse = none.browse.copy(from = "pier-41", to = "alameda-seaplane"))
-        val a = main(settings = savedBadPair)
+        val gone = Demo.settings.copy(seed = TripSeed("pier-41", "alameda-seaplane"))
+        val a = main(settings = gone)
         assertTrue(a.hasData)
         assertEquals("San Francisco Ferry Building", a.fromName)
-        assertEquals("BROWSING", a.caption)
-        val retired = Demo.settings.copy(commutes = Demo.settings.commutes.map { it.copy(home = "pier-41") })
-        assertTrue(main(settings = retired).hasData)
         assertTrue(main(browse = BrowseRoute("bogus", "nowhere")).hasData)
     }
 
@@ -499,8 +495,8 @@ class ModelTest {
     @Test
     fun aDriveFootnoteNamesParkingOnlyWhenTheRiderSaidTheMinutesLeaveItOut() {
         fun footnote(evening: dev.whenboat.app.settings.WindowSettings): String {
-            val commute = Demo.settings.commutes.single()
-            return main(settings = Demo.settings.copy(commutes = listOf(commute.copy(evening = evening)))).footnote
+            val commute = Demo.commuteSettings.commutes.single()
+            return main(settings = Demo.commuteSettings.copy(commutes = listOf(commute.copy(evening = evening)))).footnote
         }
         val drive =
             dev.whenboat.app.settings.WindowSettings(
@@ -531,7 +527,7 @@ class ModelTest {
      */
     @Test
     fun aDrivesParkingLeftAtTheEditorsFiveCountsThoseFiveMinutes() {
-        val commute = Demo.settings.commutes.single()
+        val commute = Demo.commuteSettings.commutes.single()
         val drive =
             dev.whenboat.app.settings.WindowSettings(
                 start = "16:00",
@@ -541,21 +537,21 @@ class ModelTest {
                 includesParkingAndWalk = false,
                 parkingAndWalkMinutes = null,
             )
-        val s = main(settings = Demo.settings.copy(commutes = listOf(commute.copy(evening = drive))))
+        val s = main(settings = Demo.commuteSettings.copy(commutes = listOf(commute.copy(evening = drive))))
         assertEquals("Leave work by 5:00 · 5:20 ferry", s.answer!!.text.detail)
         assertEquals("Drive 10 min + 5 min parking + 5 min margin · Demo timetable", s.footnote)
         assertEquals(15, drive.totalAccessMinutes)
     }
 
     @Test
-    fun browsingWithoutACommuteAssumesTenPlusFiveLikeAppleAndTheWeb() {
+    fun aDeviceWithNoLocationAssumesTenPlusFiveLikeAppleAndTheWeb() {
         val s =
             main(
                 settings =
-                    dev.whenboat.app.settings
-                        .AppSettings(),
+                    dev.whenboat.app.settings.AppSettings
+                        .fresh(),
             )
-        assertEquals("10 min to the terminal + 5 min margin · Demo timetable", s.footnote)
+        assertEquals("10 min to the terminal + 5 min early · Demo timetable", s.footnote)
     }
 
     @Test
@@ -633,7 +629,7 @@ class ModelTest {
                 ),
                 dev.whenboat.app.ui.SavedSheet
                     .of(sheet),
-                Demo.settings.commutes.single(),
+                Demo.commuteSettings.commutes.single(),
             )
         val back =
             dev.whenboat.app.ui.SavedUi

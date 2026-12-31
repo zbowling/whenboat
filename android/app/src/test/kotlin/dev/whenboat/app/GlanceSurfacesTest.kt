@@ -128,9 +128,9 @@ class GlanceSurfacesTest {
     }
 
     @Test
-    fun tileWithoutACommuteOrABoatSaysSoAndOpensTheApp() {
-        val none = tileUiState(inputs(settings = AppSettings()))
-        assertEquals("Set up your commute", none.label)
+    fun tileWithoutATripOrABoatSaysSoAndOpensTheApp() {
+        val none = tileUiState(inputs(settings = AppSettings.fresh()))
+        assertEquals("Pick your terminal", none.label)
         assertNull(none.sailingId)
         val late = tileUiState(inputs(now = at("2026-12-07T23:30:00-08:00")))
         assertNull(late.sailingId)
@@ -164,16 +164,16 @@ class GlanceSurfacesTest {
     @Test
     fun commuteShortcutsFlipLikeTheButton() {
         // Monday 16:48: the evening window. "Evening commute" leaves it automatic.
-        val evening = withDirection(Demo.settings, tz, Direction.Evening, Demo.now)
+        val evening = withDirection(Demo.commuteSettings, tz, Direction.Evening, Demo.now)
         assertEquals(emptyMap(), evening.overrides)
         assertEquals("EVENING · AUTOMATIC", mainUiState(inputs(settings = evening), null).caption)
         // "Morning commute" flips until the next window end, exactly like the flip button.
-        val morning = withDirection(Demo.settings, tz, Direction.Morning, Demo.now)
+        val morning = withDirection(Demo.commuteSettings, tz, Direction.Morning, Demo.now)
         assertEquals("MORNING · UNTIL 7:30", mainUiState(inputs(settings = morning), null).caption)
         // Asking for the automatic direction again clears the flip.
         assertEquals(emptyMap(), withDirection(morning, tz, Direction.Evening, Demo.now).overrides)
         // No commute: nothing to change (the app opens the commute setup instead).
-        assertEquals(AppSettings(), withDirection(AppSettings(), tz, Direction.Evening, Demo.now))
+        assertEquals(AppSettings.fresh(), withDirection(AppSettings.fresh(), tz, Direction.Evening, Demo.now))
     }
 
     @Test
@@ -303,7 +303,7 @@ class GlanceSurfacesTest {
             val expect = c["expect"]!!.jsonObject
             for ((clock, h) in listOf(ClockFormat.H12 to "h12", ClockFormat.H24 to "h24")) {
                 val now = at(c["now"]!!.jsonPrimitive.content)
-                val settings = LiveUpdate.settings(armed.accessMinutes, armed.marginMinutes, TravelMode.Walk, AppSettings(), clock)
+                val settings = LiveUpdate.settings(armed.accessMinutes, armed.marginMinutes, TravelMode.Walk, AppSettings.fresh(), clock)
                 val face =
                     liveContent(
                         board,

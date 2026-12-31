@@ -259,7 +259,7 @@ class LocalizationTest {
             )
         val main = mainUiState(inputs, null)
         assertEquals("下午5:20 的渡輪，下午5:00 前出發，下午5:45 抵達", main.rows.first().spokenDeparture)
-        assertEquals("步行 15 分鐘，再加 5 分鐘緩衝。示範時刻表", main.footnoteSpoken)
+        assertEquals("到碼頭 15 分鐘，再提前 5 分鐘。示範時刻表", main.footnoteSpoken)
         val row =
             timetableUiState(inputs, "sf-ferry-building", "alameda-seaplane", null).sections.flatMap { it.rows }.first {
                 it.reminderAt !=
@@ -267,7 +267,7 @@ class LocalizationTest {
             }
         assertEquals("下午5:20 的渡輪，下午5:00 前出發，下午5:45 抵達，已設定下午4:55 的提醒", row.spoken)
         // Nothing heard keeps an English join.
-        val route = spokenFromStop(main.caption, main.fromName, lang = "zh-Hant")
+        val route = spokenFromStop("回程", main.fromName, lang = "zh-Hant")
         for (heard in listOf(route, widgetUiState(inputs).spoken, tileUiState(inputs).description, row.spoken)) {
             assertFalse(heard, Regex(", |\\. ").containsMatchIn(heard))
             assertTrue(heard, Regex("[，。]").containsMatchIn(heard))

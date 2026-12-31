@@ -11,7 +11,7 @@ import kotlin.test.assertNull
 class HeadsUpTest {
     private val snap = Demo.snapshot()
     private val commute =
-        Demo.settings.commutes
+        Demo.commuteSettings.commutes
             .single()
             .toCommute(snap.timeZone)
 

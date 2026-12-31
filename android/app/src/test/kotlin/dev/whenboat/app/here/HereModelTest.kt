@@ -34,7 +34,8 @@ import kotlin.test.assertNull
 class HereModelTest {
     private val snap = Demo.snapshot()
     private val tz = "America/Los_Angeles"
-    private val on = Demo.settings.copy(estimateFromLocation = true)
+    private val off = Demo.commuteSettings
+    private val on = off.copy(estimateFromLocation = true)
     private val at1636: Instant = parseInstant("2026-12-07T16:36:00-08:00")
 
     /** About 1.4 km inland of the Ferry Building: `17–33 min walk from here`. */
@@ -70,7 +71,7 @@ class HereModelTest {
         from: HereState = HereState.Empty,
     ): HereState = from.located(fix, DemoTravel.table, route(now), now)
 
-    private fun typed(now: Instant) = mainUiState(inputs(now, Demo.settings), null)
+    private fun typed(now: Instant) = mainUiState(inputs(now, off), null)
 
     private fun assertTyped(
         m: MainUiState,
@@ -87,7 +88,7 @@ class HereModelTest {
     @Test
     fun theSwitchOffIsExactlyTheTypedAnswerWhateverIsInMemory() {
         val held = located(at1636)
-        val off = main(at1636, held, settings = Demo.settings)
+        val off = main(at1636, held, settings = off)
         assertTyped(off, at1636)
         assertNull(off.hereRoute)
         assertNull(off.here)
@@ -203,7 +204,7 @@ class HereModelTest {
     fun aHoldIsForItsOwnRouteModeAndMinutes() {
         val held = located(at1636)
         val other = BrowseRoute("alameda-seaplane", "sf-ferry-building")
-        assertEquals(mainUiState(inputs(at1636, Demo.settings), other).answer!!.text, main(at1636, held, browse = other).answer!!.text)
+        assertEquals(mainUiState(inputs(at1636, off), other).answer!!.text, main(at1636, held, browse = other).answer!!.text)
         // The same route driving: another key, and the drive table's own band for it.
         val drive = on.copy(commutes = on.commutes.map { c -> c.copy(evening = c.evening.copy(mode = AccessMode.Drive)) })
         assertEquals(TravelMode.Drive, route(at1636, drive).mode)
@@ -244,7 +245,7 @@ class HereModelTest {
         for (r in m.rows) assertEquals(r.leave, listed.first { it.sailingId == r.sailingId }.middle)
         // The other direction is not the main screen's pair: typed, no location.
         val back = timetableUiState(inputs, route.to.id, route.from.id, null, m)
-        assertEquals(timetableUiState(inputs(at1648, Demo.settings), route.to.id, route.from.id, null).sections, back.sections)
+        assertEquals(timetableUiState(inputs(at1648, off), route.to.id, route.from.id, null).sections, back.sections)
     }
 
     @Test

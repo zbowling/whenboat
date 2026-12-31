@@ -51,7 +51,7 @@ class CommuteEditorTest {
      */
     @Test
     fun answeringNoCountsTheStepperButLeavesTheBandTheTablesParking() {
-        val start = Demo.settings.commutes.single()
+        val start = Demo.commuteSettings.commutes.single()
         var draft: CommuteSettings = start.copy(evening = start.evening.copy(mode = AccessMode.Drive, minutes = 10))
         compose.setContent {
             WhenBoatTheme(dark = false, highContrast = false) {
@@ -100,7 +100,7 @@ class CommuteEditorTest {
      */
     @Test
     fun answeringNoStartsAtTheTerminalsUsualParking() {
-        val start = Demo.settings.commutes.single()
+        val start = Demo.commuteSettings.commutes.single()
         var draft by mutableStateOf(start.copy(morning = start.morning.copy(mode = AccessMode.Drive, minutes = 4)))
         compose.setContent {
             WhenBoatTheme(dark = false, highContrast = false) {

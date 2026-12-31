@@ -229,7 +229,7 @@ class AccessibilityAuditTest {
 
     // ---- Main --------------------------------------------------------------------------------------
 
-    /** Mon 4:48 PM, the evening commute, a reminder set for the 5:20: `Leave here in 12 min`. */
+    /** Mon 4:48 PM, the trip home, a reminder set for the 5:20: `Leave here in 12 min`. */
     @Test fun mainCommute() = audit("main-commute", mainUiState(inputs(reminders = true), null))
 
     /** 5:05 PM: the 5:20 is past its leave time (a plain row), the 6:05 is next. */
@@ -290,9 +290,7 @@ class AccessibilityAuditTest {
     /** 5:10 PM, 2.2 km away: `Can't walk to the 5:20 ferry in time`. */
     @Test
     fun mainCantMakeIt() {
-        val on = Demo.settings.copy(estimateFromLocation = true)
-        val located = HereDemo.located(UiInputs(Demo.snapshot(), on, emptyList(), at("17:10:00"), tz, ClockFormat.H12), HereDemo.far)
-        audit("main-cant-make-it", mainUiState(located, null))
+        audit("main-cant-make-it", mainUiState(TripDemo.inputs(at("17:10:00"), spot = TripDemo.upTheHill), null))
     }
 
     // Both ends of the trip (docs/design/arrive-by.md).
@@ -442,7 +440,7 @@ class AccessibilityAuditTest {
             AccessibilityAudit.compose(compose, "settings-location-denied") {
                 Column(Modifier.fillMaxSize().background(WB.colors.bg).padding(horizontal = Space.gutter)) {
                     LocationSection(
-                        Demo.settings.copy(estimateFromLocation = true),
+                        Demo.commuteSettings.copy(estimateFromLocation = true),
                         LocationUi(LocationAccess.Denied),
                         {},
                         {},
@@ -461,7 +459,7 @@ class AccessibilityAuditTest {
         baseline.check(
             "commute-editor",
             AccessibilityAudit.compose(compose, "commute-editor") {
-                CommuteEditor(Demo.settings.commutes.single(), Demo.snapshot(), ClockFormat.H12, false, true, {}, {}, {}, {})
+                CommuteEditor(Demo.commuteSettings.commutes.single(), Demo.snapshot(), ClockFormat.H12, false, true, {}, {}, {}, {})
             },
         )
 

@@ -247,7 +247,7 @@ class TrackTapTest {
         val s = show()
         tapAt(s, assertNotNull(foot(s).first.buoyX))
         compose.mainClock.advanceTimeBy(SETTLED)
-        assertEquals("Leave by 5:00 · Walk 15 min + 5 min margin", captionShown())
+        assertEquals("Leave by 5:00 · 15 min to the terminal + 5 min margin", captionShown())
     }
 
     /** The boat that left can be tapped: it says `departed`. */

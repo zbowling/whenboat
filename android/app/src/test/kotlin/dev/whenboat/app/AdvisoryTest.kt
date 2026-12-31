@@ -265,8 +265,8 @@ class AdvisoryTest {
 
     @Test
     fun theBannerRedrawsWhenAnAdvisoryEndsEvenWithNothingElseChanging() {
-        // 9:30 PM, after the last boat: the answer's next change is midnight, but this advisory ends at 11 PM.
-        val late = parseInstant("2026-12-07T21:30:00-08:00")
+        // 9:45 PM, after the last boat has arrived: the answer's next change is midnight, but this advisory ends at 11 PM.
+        val late = parseInstant("2026-12-07T21:45:00-08:00")
         val ending =
             WireJson
                 .parseToJsonElement(

@@ -2,8 +2,6 @@ package dev.whenboat.app
 
 import dev.whenboat.app.data.TimetableSnapshot
 import dev.whenboat.app.data.WireJson
-import dev.whenboat.app.settings.AppSettings
-import dev.whenboat.app.settings.BrowseSettings
 import dev.whenboat.core.engine.addDays
 import dev.whenboat.core.engine.localDate
 import dev.whenboat.core.model.DayFile
@@ -119,6 +117,6 @@ object TwoOperators {
         )
     }
 
-    /** Browsing from the shared terminal, 10 min to the terminal + 5 min margin. */
-    fun browsing(to: String) = AppSettings(browse = BrowseSettings(from = "sf-ferry-building", to = to))
+    /** A trip from the shared terminal, 10 min typed to the terminal + 5 min early. */
+    fun trip(to: String) = Demo.trip("sf-ferry-building", to)
 }

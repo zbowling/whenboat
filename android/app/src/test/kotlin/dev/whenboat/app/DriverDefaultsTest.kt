@@ -7,11 +7,12 @@ import dev.whenboat.app.reminders.HeadsUp
 import dev.whenboat.app.settings.AccessMode
 import dev.whenboat.app.settings.AppSettings
 import dev.whenboat.app.settings.DEFAULT_PARKING_AND_WALK_MINUTES
+import dev.whenboat.app.settings.TerminalTime
+import dev.whenboat.app.settings.TripSeed
 import dev.whenboat.app.settings.WindowSettings
 import dev.whenboat.app.trips.TripDevice
 import dev.whenboat.app.trips.device
 import dev.whenboat.app.trips.file
-import dev.whenboat.app.ui.BrowseRoute
 import dev.whenboat.app.ui.DrivingDefaults
 import dev.whenboat.app.ui.UiInputs
 import dev.whenboat.app.ui.mainUiState
@@ -56,9 +57,14 @@ class DriverDefaultsTest {
     /** 6:31: 29 minutes before the 7:00, the real trip's own lead. */
     private val at0631 = parseInstant("2026-12-07T06:31:00-08:00")
 
+    /** A drive of 16 minutes to Seaplane, parking included: the rider's own time there. */
+    private val drive16 = TerminalTime(typedMinutes = 16, drove = true, gettingThere = "drive")
+
+    private fun settings(): AppSettings = Demo.settings.copy(seed = TripSeed(seaplane, sf), terminals = mapOf(seaplane to drive16))
+
     /** The demo commute, its morning a 4 min drive with 12 min parking apart (the pinned real trip's plan). */
-    private fun settings(morning: WindowSettings = drive()): AppSettings =
-        Demo.settings.copy(commutes = Demo.settings.commutes.map { it.copy(morning = morning) })
+    private fun commute(morning: WindowSettings = drive()): AppSettings =
+        Demo.commuteSettings.copy(commutes = Demo.commuteSettings.commutes.map { it.copy(morning = morning) })
 
     private fun drive(
         minutes: Int = 4,
@@ -104,8 +110,8 @@ class DriverDefaultsTest {
     fun aCommuteHourBoatGetsTheNoteAndNoMinutes() {
         val s = mainUiState(inputs(), null)
         assertEquals("Leave here in 8 min", s.answer!!.text.headline)
-        assertEquals("Leave home by 6:39 · 7:00 ferry", s.answer!!.text.detail)
-        assertEquals("Drive 4 min + 12 min parking + 5 min margin", footnote(inputs()))
+        assertEquals("Leave by 6:39 · 7:00 ferry", s.answer!!.text.detail)
+        assertEquals("16 min to the terminal + 5 min early", footnote(inputs()))
         val note = s.answer!!.footnote[1]
         assertEquals(FootnoteKind.Line, note.kind)
         assertEquals("boarding line may be long at this time", note.text)
@@ -119,24 +125,24 @@ class DriverDefaultsTest {
     fun withoutDefaultsTheSameLeaveByAndNoNote() {
         val s = mainUiState(inputs(defaults = DriverDefaults.None), null)
         assertEquals("Leave here in 8 min", s.answer!!.text.headline)
-        assertEquals("Drive 4 min + 12 min parking + 5 min margin", footnote(inputs(defaults = DriverDefaults.None)))
+        assertEquals("16 min to the terminal + 5 min early", footnote(inputs(defaults = DriverDefaults.None)))
         assertTrue(s.answer!!.footnote.none { it.kind == FootnoteKind.Line })
     }
 
     @Test
     fun theRidersOwnTotalsAreTheirs() {
         // "Yes, it includes parking", an unanswered question, a walker and a cyclist: the minutes are theirs.
-        assertEquals("Drive 16 min + 5 min margin", footnote(inputs(settings(drive(minutes = 16, includes = true, parking = null)))))
-        assertEquals("Drive 16 min + 5 min margin", footnote(inputs(settings(drive(minutes = 16, includes = null, parking = null)))))
+        assertEquals("Drive 16 min + 5 min margin", footnote(inputs(commute(drive(minutes = 16, includes = true, parking = null)))))
+        assertEquals("Drive 16 min + 5 min margin", footnote(inputs(commute(drive(minutes = 16, includes = null, parking = null)))))
         val walk = WindowSettings(start = "06:30", end = "10:00", mode = AccessMode.Walk, minutes = 16)
-        assertEquals("Walk 16 min + 5 min margin", footnote(inputs(settings(walk))))
-        assertEquals("Bike 12 min + 5 min margin", footnote(inputs(Demo.settings)))
+        assertEquals("Walk 16 min + 5 min margin", footnote(inputs(commute(walk))))
+        assertEquals("Bike 12 min + 5 min margin", footnote(inputs(Demo.commuteSettings)))
     }
 
     /** A saved commute keeps the parking it has (here the editor's old unsaved 5). */
     @Test
     fun aSavedCommuteKeepsItsParking() {
-        val i = inputs(settings(drive(minutes = 6, parking = null)))
+        val i = inputs(commute(drive(minutes = 6, parking = null)))
         assertEquals("Drive 6 min + 5 min parking + 5 min margin", footnote(i))
         assertEquals("Leave here in 13 min", mainUiState(i, null).answer!!.text.headline)
     }
@@ -144,9 +150,10 @@ class DriverDefaultsTest {
     /** The evening boats from San Francisco have no window: the same drive plan, no note. */
     @Test
     fun aTerminalWithoutAnAllowanceAddsNothing() {
-        val evening = drive().copy(start = "16:00", end = "19:30")
-        val s = Demo.settings.copy(commutes = Demo.settings.commutes.map { it.copy(evening = evening) })
-        assertEquals("Drive 4 min + 12 min parking + 5 min margin", footnote(inputs(s, now = Demo.now)))
+        val evening = Demo.settings.copy(seed = TripSeed(sf, seaplane), terminals = mapOf(sf to drive16))
+        val s = mainUiState(inputs(evening, now = Demo.now), null)
+        assertEquals("16 min to the terminal + 5 min early", footnote(inputs(evening, now = Demo.now)))
+        assertTrue(s.answer!!.footnote.none { it.kind == FootnoteKind.Line })
     }
 
     /** The widget and the tile answer with the app's plan. */
@@ -170,7 +177,7 @@ class DriverDefaultsTest {
         assertEquals("leave 6:39", row.middle)
     }
 
-    /** The reminder sheet's plan and an arbitrary pair's: the commute direction's, with the from-terminal's line. */
+    /** The reminder sheet's plan has the from-terminal's line. */
     @Test
     fun planForCarriesTheFromTerminalsLine() {
         val line = inputs().lineFrom(seaplane)
@@ -178,30 +185,29 @@ class DriverDefaultsTest {
         assertEquals(line, planFor(settings(), seaplane, sf, at0631, tz, line).first.line)
         assertEquals(
             line,
-            settings()
+            commute()
                 .commutes
                 .single()
                 .plan(Direction.Morning, driver, tz)
                 .line,
         )
         assertNull(
-            settings()
+            commute()
                 .commutes
                 .single()
                 .plan(Direction.Evening, driver, tz)
                 .line,
         )
-        // Browsing: the plan carries it too; the minutes are the generic ones.
-        val browsing = inputs(AppSettings())
-        val s = mainUiState(browsing, BrowseRoute(seaplane, sf))
+        // With no time of the rider's own the plan carries it too; the minutes are the default.
+        val s = mainUiState(inputs(AppSettings.fresh().copy(seed = TripSeed(seaplane, sf))), null)
         assertEquals(line, s.route!!.plan.line)
-        assertEquals("10 min to the terminal + 5 min margin", s.footnote.substringBefore(" · "))
+        assertEquals("10 min to the terminal + 5 min early", s.footnote.substringBefore(" · "))
     }
 
     /** The routine heads-up plans with the app's plan. */
     @Test
     fun theHeadsUpUsesTheSamePlan() {
-        val c = settings().commutes.single()
+        val c = commute().commutes.single()
         val commute = c.toCommute(tz)
         val now = parseInstant("2026-12-07T06:30:00-08:00")
         val m = HeadsUp.message(commute, snap, now, emptySet(), ClockFormat.H12) { c.plan(it, driver, tz) }!!

@@ -37,7 +37,7 @@ class GateRowsTest {
     @Test
     fun theAnswerAndTheRowsNameIt() {
         val main = mainUiState(inputs(gated), null)
-        assertEquals("Leave work by 5:00 · 5:20 ferry · Gate G", main.answer?.text?.detail)
+        assertEquals("Leave by 5:00 · 5:20 ferry · Gate G", main.answer?.text?.detail)
         assertEquals("5:20 PM ferry, Gate G, leave by 5:00 PM, arrives at 5:45 PM", main.rows.first().spokenDeparture)
         assertTrue(main.rows.all { it.gate == "Gate G" })
         assertNull(main.departed?.gate)

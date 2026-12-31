@@ -7,8 +7,6 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.RoborazziOptions
 import com.github.takahirom.roborazzi.captureRoboImage
 import dev.whenboat.app.data.SuspendedBoats
-import dev.whenboat.app.settings.AppSettings
-import dev.whenboat.app.settings.BrowseSettings
 import dev.whenboat.app.ui.MainActions
 import dev.whenboat.app.ui.MainScreen
 import dev.whenboat.app.ui.UiInputs
@@ -47,7 +45,7 @@ class SuspendedScreenshotTest {
         val now = ConnectionTimetable.TUE_MORNING.plus(Duration.ofHours(3))
         val timetable = ConnectionTimetable.snapshot()
         val off = Suspension("FX", null, now.plus(Duration.ofHours(2)), BoatSuspension(state, SuspendedService.Shuttle))
-        val settings = AppSettings(browse = BrowseSettings(from = ConnectionTimetable.JACK_LONDON, to = ConnectionTimetable.BOHOL))
+        val settings = Demo.trip(ConnectionTimetable.JACK_LONDON, ConnectionTimetable.BOHOL)
         val marked = timetable.copy(suspended = SuspendedBoats(listOf(off), now.plus(Duration.ofDays(1))))
         val ui = mainUiState(UiInputs(marked, settings, emptyList(), now, ConnectionTimetable.ZONE, ClockFormat.H12), null)
         compose.setContent {

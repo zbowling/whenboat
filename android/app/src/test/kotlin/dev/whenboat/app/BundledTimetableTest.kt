@@ -105,7 +105,7 @@ class BundledTimetableTest {
             assertEquals(15, s.days.size, "yesterday through today + 13")
             val main =
                 mainUiState(
-                    UiInputs(s, AppSettings(), emptyList(), now, "America/Los_Angeles", ClockFormat.H12),
+                    UiInputs(s, AppSettings.fresh(), emptyList(), now, "America/Los_Angeles", ClockFormat.H12),
                     null,
                 )
             assertTrue(main.hasData)
@@ -153,7 +153,7 @@ class BundledTimetableTest {
             assertFalse(File(dir, "manifest.etag").exists())
             val main =
                 mainUiState(
-                    UiInputs(s, AppSettings(), emptyList(), monday, "America/Los_Angeles", ClockFormat.H12),
+                    UiInputs(s, AppSettings.fresh(), emptyList(), monday, "America/Los_Angeles", ClockFormat.H12),
                     BrowseRoute("sf-ferry-building", "alameda-seaplane"),
                 )
             assertEquals(AnswerState.Leave, main.answer!!.state)
@@ -189,7 +189,7 @@ class BundledTimetableTest {
                 assertTrue(r.installBundled())
                 val main =
                     mainUiState(
-                        UiInputs(r.snapshot.value, AppSettings(), emptyList(), now, "America/Los_Angeles", ClockFormat.H12),
+                        UiInputs(r.snapshot.value, AppSettings.fresh(), emptyList(), now, "America/Los_Angeles", ClockFormat.H12),
                         BrowseRoute("sf-ferry-building", "alameda-seaplane"),
                     )
                 assertEquals(AnswerState.Expired, main.answer!!.state, at)

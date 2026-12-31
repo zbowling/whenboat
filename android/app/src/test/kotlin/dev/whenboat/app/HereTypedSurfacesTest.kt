@@ -27,7 +27,7 @@ import kotlin.test.assertTrue
  */
 class HereTypedSurfacesTest {
     private val now = parseInstant("2026-12-07T16:36:00-08:00")
-    private val settings = Demo.settings.copy(estimateFromLocation = true)
+    private val settings = Demo.commuteSettings.copy(estimateFromLocation = true)
     private val typed = UiInputs(Demo.snapshot(), settings, listOf(Demo.reminder), now, "America/Los_Angeles", ClockFormat.H12)
 
     /** The same inputs with a band and a hold in memory, as the main screen has them. */

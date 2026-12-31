@@ -22,8 +22,8 @@ import kotlin.test.assertNull
  * The medium widget's TO name sits right under its `TO` caption, as it did
  * before Woodstock. A launcher reapplies each update to the views it already
  * shows, so the small gap a route without captions gets (Woodstock's) has to
- * be taken off again, or WhenBoat's first-run `Set up your commute` would
- * leave TO about 8 dp low once a commute is set, until the launcher inflated
+ * be taken off again, or WhenBoat's first-run `Pick your terminal` would
+ * leave TO about 8 dp low once a trip is picked, until the launcher inflated
  * the widget afresh.
  */
 @RunWith(AndroidJUnit4::class)
@@ -40,33 +40,33 @@ class WidgetRouteGapTest {
     private fun View.toName(): View = findViewById(R.id.widget_to_name)
 
     @Test
-    fun aCommuteSetUpAfterTheFirstRunMessageKeepsToUnderItsCaption() {
-        val setUp = state(AppSettings())
-        assertEquals("Set up your commute", setUp.headline)
-        assertNull(setUp.fromLabel)
-        val commute = state(Demo.settings)
-        assertNotNull(commute.fromLabel)
+    fun aTripPickedAfterTheFirstRunMessageKeepsToUnderItsCaption() {
+        val none = state(AppSettings.fresh())
+        assertEquals("Pick your terminal", none.headline)
+        assertNull(none.fromLabel)
+        val trip = state(Demo.settings)
+        assertNotNull(trip.fromLabel)
 
-        val fresh = render(commute).apply(context, FrameLayout(context))
+        val fresh = render(trip).apply(context, FrameLayout(context))
         assertEquals(0, fresh.toName().paddingTop)
 
-        // The same views, as a launcher keeps them: first the message, then the commute.
-        val shown = render(setUp).apply(context, FrameLayout(context))
-        render(commute).reapply(context, shown)
+        // The same views, as a launcher keeps them: first the message, then the trip.
+        val shown = render(none).apply(context, FrameLayout(context))
+        render(trip).reapply(context, shown)
         assertEquals(View.VISIBLE, shown.findViewById<View>(R.id.widget_to_label).visibility)
         assertEquals(fresh.toName().paddingTop, shown.toName().paddingTop)
     }
 
     @Test
     fun aRouteWithoutCaptionsGetsTheGapAndLosesItWithCaptions() {
-        val commute = state(Demo.settings)
-        val uncaptioned = commute.copy(fromLabel = null)
+        val trip = state(Demo.settings)
+        val uncaptioned = trip.copy(fromLabel = null)
 
         val shown = render(uncaptioned).apply(context, FrameLayout(context))
         assertEquals(View.GONE, shown.findViewById<View>(R.id.widget_to_label).visibility)
         assertEquals(gap, shown.toName().paddingTop)
 
-        render(commute).reapply(context, shown)
+        render(trip).reapply(context, shown)
         assertEquals(0, shown.toName().paddingTop)
 
         render(uncaptioned).reapply(context, shown)

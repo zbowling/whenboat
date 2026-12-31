@@ -14,7 +14,6 @@ import dev.whenboat.app.ConnectionTimetable.ZONE
 import dev.whenboat.app.data.TimetableSnapshot
 import dev.whenboat.app.reminders.ArmedReminder
 import dev.whenboat.app.settings.AppSettings
-import dev.whenboat.app.settings.BrowseSettings
 import dev.whenboat.app.ui.BrowseRoute
 import dev.whenboat.app.ui.RowState
 import dev.whenboat.app.ui.TimetableRowUi
@@ -59,7 +58,7 @@ class ConnectionsTest {
         clock: ClockFormat = ClockFormat.H12,
         snapshot: TimetableSnapshot = snap,
         reminders: List<ArmedReminder> = emptyList(),
-        settings: AppSettings = AppSettings(),
+        settings: AppSettings = AppSettings.fresh(),
     ) = UiInputs(snapshot, settings, reminders, now, ZONE, clock, connections = ConnectionTimetable.configRules)
 
     private fun timetable(
@@ -266,7 +265,7 @@ class ConnectionsTest {
     /** Never on the main screen's answer or rows (connections.md, Where it shows). */
     @Test
     fun theMainScreenNeverCarriesALabelOrTheNote() {
-        val settings = AppSettings(browse = BrowseSettings(from = BOHOL, to = JACK_LONDON))
+        val settings = Demo.trip(BOHOL, JACK_LONDON)
         for (now in listOf(parseInstant("2026-12-08T07:30:00-08:00"), parseInstant("2026-12-11T08:20:00-08:00"))) {
             val main = mainUiState(inputs(now = now, settings = settings), BrowseRoute(BOHOL, JACK_LONDON)).toString()
             assertTrue("Alameda Bohol Circle" in main, "the shuttle's main screen")

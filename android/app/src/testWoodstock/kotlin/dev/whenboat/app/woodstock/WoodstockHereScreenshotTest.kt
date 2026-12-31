@@ -17,7 +17,6 @@ import androidx.compose.ui.test.onRoot
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.RoborazziOptions
 import com.github.takahirom.roborazzi.captureRoboImage
-import dev.whenboat.app.HereDemo
 import dev.whenboat.app.here.LocationAccess
 import dev.whenboat.app.ui.LocationSection
 import dev.whenboat.app.ui.LocationUi
@@ -45,7 +44,7 @@ class WoodstockHereScreenshotTest {
     @get:Rule val compose = createComposeRule()
 
     private val options = RoborazziOptions(compareOptions = RoborazziOptions.CompareOptions(changeThreshold = 0.01f))
-    private val on = ShuttleFixture.settings().copy(estimateFromLocation = true)
+    private val on = ShuttleFixture.dockSettings().copy(estimateFromLocation = true)
 
     private fun capture(
         name: String,
@@ -74,7 +73,7 @@ class WoodstockHereScreenshotTest {
         name: String,
         dark: Boolean,
     ) {
-        val ui = ShuttleFixture.ui(HereDemo.located(ShuttleFixture.inputs(settings = on)))
+        val ui = ShuttleFixture.ui(ShuttleFixture.tripScene(ShuttleFixture.aWalkAway))
         capture(name, dark) { WoodstockMainScreen(ui, syncing = false, reduceMotion = true, actions = MainActions()) }
     }
 
@@ -90,7 +89,7 @@ class WoodstockHereScreenshotTest {
      */
     @Test
     fun theFooterReadsTheEngineSpokenForms() {
-        val ui = ShuttleFixture.ui(HereDemo.located(ShuttleFixture.inputs(settings = on)))
+        val ui = ShuttleFixture.ui(ShuttleFixture.tripScene(ShuttleFixture.aWalkAway))
         val opened = mutableListOf<String>()
         val uri =
             object : UriHandler {
@@ -107,7 +106,7 @@ class WoodstockHereScreenshotTest {
         }
         val node = compose.onNodeWithText(ui.footerSpoken).fetchSemanticsNode()
         val text = node.config[SemanticsProperties.Text].single()
-        assertTrue("minutes' walk from here, plus 2 minutes' margin. Demo timetable. Copyright OpenStreetMap contributors" in text.text)
+        assertTrue("minutes' walk from here, plus 2 minutes early. Demo timetable. Copyright OpenStreetMap contributors" in text.text)
         assertTrue("–" !in text.text && "©" !in text.text, text.text)
         val link = text.getLinkAnnotations(0, text.length).single()
         assertEquals("Copyright OpenStreetMap contributors", text.text.substring(link.start, link.end))

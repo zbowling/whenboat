@@ -16,6 +16,8 @@ import dev.whenboat.app.here.grant
 import dev.whenboat.app.reminders.ArmedReminder
 import dev.whenboat.app.settings.AppSettings
 import dev.whenboat.app.settings.BrowseSettings
+import dev.whenboat.app.settings.TerminalTime
+import dev.whenboat.app.settings.TripSeed
 import dev.whenboat.app.trips.tripInput
 import dev.whenboat.app.ui.FALLBACK_ATTRIBUTION
 import dev.whenboat.app.ui.HereInputs
@@ -38,7 +40,7 @@ import java.time.Instant
 /**
  * Woodstock's test data: the debug demo's synthetic shuttle week (built from
  * the golden fixtures, as on the emulator) with the study's example timing,
- * 8 min to each dock + 2 min margin.
+ * 8 min to each dock + 2 min early.
  */
 object ShuttleFixture {
     /** Tue 2026-12-08 5:04 PM, the study's light and dark screens. */
@@ -80,10 +82,19 @@ object ShuttleFixture {
         toAlameda: Int = 8,
         toJackLondon: Int = 8,
         margin: Int = 2,
-    ) = AppSettings(
-        browse = BrowseSettings(from = direction.from, to = direction.to, marginMinutes = margin),
-        minutesToTerminal = mapOf(Docks.ALAMEDA to toAlameda, Docks.JACK_LONDON to toJackLondon),
+    ) = AppSettings.fresh().copy(
+        bufferMinutes = margin,
+        seed = TripSeed(direction.from, direction.to),
+        terminals = mapOf(Docks.ALAMEDA to TerminalTime(toAlameda), Docks.JACK_LONDON to TerminalTime(toJackLondon)),
     )
+
+    /** The same docks and minutes with no trip model: the shape a file from before v7 decodes to. */
+    fun dockSettings(direction: ShuttleDirection = ShuttleDirection.TowardsOakland) =
+        AppSettings(
+            tripModel = false,
+            browse = BrowseSettings(from = direction.from, to = direction.to, marginMinutes = 2),
+            minutesToTerminal = mapOf(Docks.ALAMEDA to 8, Docks.JACK_LONDON to 8),
+        )
 
     fun inputs(
         now: Instant = TUE,
@@ -93,7 +104,7 @@ object ShuttleFixture {
         advisories: AdvisoryState = AdvisoryState(),
     ) = UiInputs(snapshot(now), settings, reminders, now, ZONE, clock, advisories = advisories)
 
-    /** The main screen as a cold start computes it: the browse flow is empty, so the remembered direction decides. */
+    /** The main screen as a cold start computes it: nothing is browsed, so the remembered direction decides. */
     fun main(inputs: UiInputs = inputs()): MainUiState = mainUiState(inputs, null)
 
     fun ui(inputs: UiInputs = inputs()): WoodstockUiState = woodstockUiState(main(inputs), inputs.settings, inputs.snapshot, inputs.now)

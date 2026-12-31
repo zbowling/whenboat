@@ -52,8 +52,8 @@ class ConnectionScreenshotTest {
         val inputs =
             UiInputs(
                 ConnectionTimetable.snapshot(),
-                dev.whenboat.app.settings
-                    .AppSettings(),
+                dev.whenboat.app.settings.AppSettings
+                    .fresh(),
                 emptyList(),
                 now,
                 ConnectionTimetable.ZONE,

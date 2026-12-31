@@ -202,9 +202,10 @@ data class AppSettings(
      * the buffer and the usual time, and [commutes], [defaultCommuteId],
      * [overrides], [browse], [minutesToTerminal], [estimateFromLocation] and
      * [headsUp] above are a legacy passthrough, kept for a downgrade and not
-     * read. Every stored file has it on (the v7 migration and [fresh]); only
-     * an `AppSettings()` built in code (the commute-era tests) has the old
-     * shape.
+     * read. Every stored file has it on (the v7 migration and [fresh]). The
+     * default stays false: a file from before v7 has no such key, and the
+     * migration (`SettingsSerializer.v6ToV7`) reads its commutes only while
+     * this decodes as false.
      */
     val tripModel: Boolean = false,
     /** `Use my location`: the rider's wish. The OS grant is never stored; the switch reads on only with both. */

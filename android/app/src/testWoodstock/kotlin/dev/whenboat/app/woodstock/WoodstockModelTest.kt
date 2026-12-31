@@ -5,6 +5,7 @@ import androidx.compose.ui.graphics.toArgb
 import dev.whenboat.app.Variant
 import dev.whenboat.app.data.TimetableSnapshot
 import dev.whenboat.app.settings.AppSettings
+import dev.whenboat.app.settings.TripSeed
 import dev.whenboat.app.ui.BrowseRoute
 import dev.whenboat.app.ui.DeepLink
 import dev.whenboat.app.ui.RouteContext
@@ -70,9 +71,9 @@ class WoodstockModelTest {
 
     @Test
     fun firstLaunchAndResetShowTowardsOaklandAndTheChoiceIsRemembered() {
-        // AppSettings() is what Reset leaves.
-        assertEquals(ShuttleDirection.TowardsOakland, ShuttleDirection.remembered(AppSettings()))
-        val first = ShuttleFixture.ui(ShuttleFixture.inputs(settings = AppSettings()))
+        // AppSettings.fresh() is what Reset leaves.
+        assertEquals(ShuttleDirection.TowardsOakland, ShuttleDirection.remembered(AppSettings.fresh()))
+        val first = ShuttleFixture.ui(ShuttleFixture.inputs(settings = AppSettings.fresh()))
         assertEquals(ShuttleDirection.TowardsOakland, first.direction)
         assertEquals(
             Docks.ALAMEDA,
@@ -112,8 +113,8 @@ class WoodstockModelTest {
             "From Alameda Landing, Alameda Bohol Circle Dock, to Jack London Square, Jack London Square Water Shuttle Dock.",
             ui.spokenRoute,
         )
-        assertEquals("8 min to the dock + 2 min margin · Demo timetable", ui.footer)
-        assertEquals("8 minutes to the dock, plus 2 minutes' margin. Demo timetable", ui.footerSpoken)
+        assertEquals("8 min to the dock + 2 min early · Demo timetable", ui.footer)
+        assertEquals("8 minutes to the dock, plus 2 minutes early. Demo timetable", ui.footerSpoken)
     }
 
     /** Chinese has its own comma and full stop, and what TalkBack hears is joined with them. */
@@ -121,7 +122,7 @@ class WoodstockModelTest {
     fun heardListsAreJoinedWithTheLanguagesPunctuation() {
         val inputs = ShuttleFixture.inputs().copy(lang = "zh-Hant")
         val ui = woodstockUiState(mainUiState(inputs, null), inputs.settings, inputs.snapshot, inputs.now, lang = "zh-Hant")
-        assertEquals("到碼頭 8 分鐘，再加 2 分鐘緩衝。示範時刻表", ui.footerSpoken)
+        assertEquals("到碼頭 8 分鐘，再提前 2 分鐘。示範時刻表", ui.footerSpoken)
         assertTrue(ui.spokenRoute.startsWith("From Alameda Landing，Alameda Bohol Circle Dock"), ui.spokenRoute)
         val widget = woodstockWidgetUiState(inputs).spoken
         assertTrue("。" in widget && ". " !in widget, widget)
@@ -163,16 +164,20 @@ class WoodstockModelTest {
 
         // The rider's own time to the dock (ownMinutes), named `to the dock` in the footer.
         fun own(minutes: Int) = Plan(minutes, 3, null, ownMinutes = true, accessTo = AccessTo.Dock)
-        assertEquals(own(12), ui.main?.route?.plan)
-        assertEquals("12 min to the dock + 3 min margin · Demo timetable", ui.footer)
-        // The reminder sheet's pre-filled minutes come from the same place.
-        assertEquals(own(8), planFor(settings, Docks.ALAMEDA, Docks.JACK_LONDON, ShuttleFixture.TUE, ShuttleFixture.ZONE).first)
-        // No time set for a dock yet: WhenBoat's browse defaults (10 + 5), not the study's examples. Woodstock's
-        // dock time still counts as the rider's own (travel-time.md "Inputs"), as on Apple.
         assertEquals(
-            Plan(10, 5, null, ownMinutes = true, accessTo = AccessTo.Dock),
-            planFor(AppSettings(), Docks.JACK_LONDON, Docks.ALAMEDA, ShuttleFixture.TUE, ShuttleFixture.ZONE).first,
+            own(12),
+            ui.main
+                ?.route
+                ?.plan
+                ?.copy(paced = null),
         )
+        assertEquals("12 min to the dock + 3 min early · Demo timetable", ui.footer)
+        // The reminder sheet's pre-filled minutes come from the same place.
+        val back = planFor(settings, Docks.ALAMEDA, Docks.JACK_LONDON, ShuttleFixture.TUE, ShuttleFixture.ZONE).first
+        assertEquals(own(8), back.copy(paced = null))
+        // No time set for a dock yet: the default 10 and Woodstock's own `Arrive early` 2, not the study's examples.
+        val fresh = planFor(AppSettings.fresh(), Docks.JACK_LONDON, Docks.ALAMEDA, ShuttleFixture.TUE, ShuttleFixture.ZONE).first
+        assertEquals(Plan(10, 2, null, ownMinutes = true, accessTo = AccessTo.Dock), fresh.copy(paced = null))
     }
 
     @Test
@@ -296,15 +301,14 @@ class WoodstockModelTest {
     }
 
     /**
-     * A pair that isn't the shuttle, stored in settings.browse (as an unchecked
-     * board link could leave it) or handed in as the browsed
+     * A pair that isn't the shuttle, stored as the seed or handed in as the browsed
      * pair, is skipped: Towards Oakland shows, never SF → Oakland under the
      * shuttle's labels.
      */
     @Test
     fun aStoredOrBrowsedPairThatIsntTheShuttleFallsBackToTowardsOakland() {
         val snap = ShuttleFixture.snapshot().let { it.withTerminals(it.terminals + sf + oakland) }
-        val stored = ShuttleFixture.settings().let { it.copy(browse = it.browse.copy(from = sf.id, to = oakland.id)) }
+        val stored = ShuttleFixture.settings().copy(seed = TripSeed(sf.id, oakland.id))
         assertEquals(ShuttleDirection.TowardsOakland, ShuttleDirection.remembered(stored))
         for (browse in listOf(null, sfToOakland)) {
             val route = assertNotNull(resolveRoute(snap, stored, browse, ShuttleFixture.TUE))
@@ -338,9 +342,9 @@ class WoodstockModelTest {
     fun aTimetableWithoutTheShuttleShowsNoRouteRatherThanAnother() {
         val snap = ShuttleFixture.snapshot().withTerminals(listOf(sf, oakland))
         assertNull(defaultPair(snap))
-        assertNull(resolveRoute(snap, AppSettings(), null, ShuttleFixture.TUE))
-        val inputs = UiInputs(snap, AppSettings(), emptyList(), ShuttleFixture.TUE, ShuttleFixture.ZONE, ClockFormat.H12)
-        val ui = woodstockUiState(mainUiState(inputs, null), AppSettings(), snap, inputs.now)
+        assertNull(resolveRoute(snap, AppSettings.fresh(), null, ShuttleFixture.TUE))
+        val inputs = UiInputs(snap, AppSettings.fresh(), emptyList(), ShuttleFixture.TUE, ShuttleFixture.ZONE, ClockFormat.H12)
+        val ui = woodstockUiState(mainUiState(inputs, null), AppSettings.fresh(), snap, inputs.now)
         assertEquals(false, ui.main?.hasData)
         assertEquals("Alameda Landing" to "Jack London Square", ui.fromLabel to ui.toLabel)
         assertEquals("No timetable yet", woodstockWidgetUiState(inputs).headline)
@@ -369,7 +373,7 @@ class WoodstockModelTest {
         assertNull(w.fromLabel, "the route has no captions")
         assertEquals("Next option: leave 5:38", w.next)
         assertTrue(w.demo)
-        assertEquals("woodstock://board?from=${Docks.ALAMEDA}&to=${Docks.JACK_LONDON}", w.deepLink)
+        assertEquals("woodstock://board?from=${Docks.ALAMEDA}&to=${Docks.JACK_LONDON}&auto=1", w.deepLink)
         assertEquals("Leave 5:16 PM. 5:26 PM ferry. Towards Oakland", w.spoken)
         // Never a countdown: it redraws once, just after leave-by, when `Leave 5:16` stops being true.
         val leaveBy = parseInstant("2026-12-08T17:16:00-08:00")
@@ -383,8 +387,8 @@ class WoodstockModelTest {
 
     /**
      * As Apple's widgets: with the device in another zone the widget's last
-     * line is the engine's zone note; and in the commute model the widget
-     * redraws at the decision's next leg, so it turns to the other side
+     * line is the engine's zone note; and the widget redraws at the
+     * decision's next leg, so it turns to the other side
      * without the app.
      */
     @Test
@@ -404,11 +408,7 @@ class WoodstockModelTest {
                     DecisionLeg(turn, Docks.JACK_LONDON, Docks.ALAMEDA, 8, null),
                 ),
             )
-        val base = ShuttleFixture.inputs()
-        val trips = base.copy(settings = base.settings.copy(tripModel = true), trips = TripsInputs(decision = decision))
-        assertEquals(turn, widget(trips).nextUpdate)
-        // Not in the legacy model: the decision isn't read there.
-        assertTrue(widget(base.copy(trips = TripsInputs(decision = decision))).nextUpdate != turn)
+        assertEquals(turn, widget(ShuttleFixture.inputs().copy(trips = TripsInputs(decision = decision))).nextUpdate)
     }
 
     /** With no time to the dock the boat still in port is the answer, and the line under it is where that boat goes. */

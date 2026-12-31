@@ -323,8 +323,9 @@ banner on a device, serve `/alerts` to the debug build
   settings are schema v10 (v8 added the one-time `Arrive early` reset, v10
   the way of getting there per terminal) with `tripModel` on, and the main screen shows the
   engine's trip (`ui/TripController.kt`), not a commute. `AppSettings()` in
-  code is the commute-era shape, kept with its tests; use
-  `AppSettings.fresh()` for a new install. The trip memory, the
+  code is the shape of a file from before v7, which the migration reads; use
+  `AppSettings.fresh()` for a new install and `Demo.settings` for a test's
+  rider. The trip memory, the
   pick and the decision live in `trips/TripStore.kt` under
   `noBackupFilesDir`: never in settings, never in a backup, never a
   coordinate. Widgets and the tile follow the decision, never the in-memory

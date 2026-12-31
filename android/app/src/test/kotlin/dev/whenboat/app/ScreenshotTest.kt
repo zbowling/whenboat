@@ -448,7 +448,7 @@ class ScreenshotTest {
     fun commuteEditor() =
         screen("commute_editor") {
             CommuteEditor(
-                draft = Demo.settings.commutes.single(),
+                draft = Demo.commuteSettings.commutes.single(),
                 snapshot = Demo.snapshot(),
                 clock = ClockFormat.H12,
                 isNew = false,

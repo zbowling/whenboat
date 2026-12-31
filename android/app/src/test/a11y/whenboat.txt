@@ -52,7 +52,7 @@ timetable | light-200 | ATF DuplicateSpeakableTextCheck | Button "9:05 PM ferry,
 widget | dark | ATF TextSizeCheck | medium: TextView "5:20 ferry"  # This text is small and may be difficult for some users to read. Consider using a larger size or specifying the text size in scaled pixels (sp). @[54,374,249,439]px
 widget | dark | ATF TextSizeCheck | medium: TextView "Alameda Seaplane"  # This text is small and may be difficult for some users to read. Consider using a larger size or specifying the text size in scaled pixels (sp). @[621,322,1008,387]px
 widget | dark | ATF TextSizeCheck | medium: TextView "Demo timetable"  # This text is small and may be difficult for some users to read. Consider using a larger size or specifying the text size in scaled pixels (sp). @[202,144,525,192]px
-widget | dark | ATF TextSizeCheck | medium: TextView "EVENING · FROM"  # This text is small and may be difficult for some users to read. Consider using a larger size or specifying the text size in scaled pixels (sp). @[621,159,931,196]px
+widget | dark | ATF TextSizeCheck | medium: TextView "FROM"  # This text is small and may be difficult for some users to read. Consider using a larger size or specifying the text size in scaled pixels (sp). @[621,159,726,196]px
 widget | dark | ATF TextSizeCheck | medium: TextView "Leave"  # This text is small and may be difficult for some users to read. Consider using a larger size or specifying the text size in scaled pixels (sp). @[54,143,178,194]px
 widget | dark | ATF TextSizeCheck | medium: TextView "Next option: leave 5:45"  # This text is small and may be difficult for some users to read. Consider using a larger size or specifying the text size in scaled pixels (sp). @[561,423,966,480]px
 widget | dark | ATF TextSizeCheck | medium: TextView "San Francisco"  # This text is small and may be difficult for some users to read. Consider using a larger size or specifying the text size in scaled pixels (sp). @[621,202,915,267]px
@@ -65,7 +65,7 @@ widget | dark | ATF TextSizeCheck | small: TextView "to Alameda Seaplane"  # Thi
 widget | dark-200 | ATF TextSizeCheck | medium: TextView "5:20 ferry"  # Consider specifying the text size in scaled pixels (sp). @[54,426,302,511]px
 widget | dark-200 | ATF TextSizeCheck | medium: TextView "Alameda Seaplane"  # Consider specifying the text size in scaled pixels (sp). @[621,264,1032,414]px
 widget | dark-200 | ATF TextSizeCheck | medium: TextView "Demo"  # This text is small and may be difficult for some users to read. Consider using a larger size or specifying the text size in scaled pixels (sp). @[237,129,525,191]px
-widget | dark-200 | ATF TextSizeCheck | medium: TextView "EVENING · FROM"  # This text is small and may be difficult for some users to read. Consider using a larger size or specifying the text size in scaled pixels (sp). @[621,59,1016,107]px
+widget | dark-200 | ATF TextSizeCheck | medium: TextView "FROM"  # This text is small and may be difficult for some users to read. Consider using a larger size or specifying the text size in scaled pixels (sp). @[621,59,756,107]px
 widget | dark-200 | ATF TextSizeCheck | medium: TextView "Leave"  # Consider specifying the text size in scaled pixels (sp). @[54,128,213,193]px
 widget | dark-200 | ATF TextSizeCheck | medium: TextView "Next option: leave 5:45"  # Consider specifying the text size in scaled pixels (sp). @[561,450,1032,580]px
 widget | dark-200 | ATF TextSizeCheck | medium: TextView "San Francisco"  # Consider specifying the text size in scaled pixels (sp). @[621,113,998,198]px
@@ -76,7 +76,7 @@ widget | dark-200 | ATF TextSizeCheck | small: TextView "Leave"  # Consider spec
 widget | light | ATF TextSizeCheck | medium: TextView "5:20 ferry"  # This text is small and may be difficult for some users to read. Consider using a larger size or specifying the text size in scaled pixels (sp). @[54,374,249,439]px
 widget | light | ATF TextSizeCheck | medium: TextView "Alameda Seaplane"  # This text is small and may be difficult for some users to read. Consider using a larger size or specifying the text size in scaled pixels (sp). @[621,322,1008,387]px
 widget | light | ATF TextSizeCheck | medium: TextView "Demo timetable"  # This text is small and may be difficult for some users to read. Consider using a larger size or specifying the text size in scaled pixels (sp). @[202,144,525,192]px
-widget | light | ATF TextSizeCheck | medium: TextView "EVENING · FROM"  # This text is small and may be difficult for some users to read. Consider using a larger size or specifying the text size in scaled pixels (sp). @[621,159,931,196]px
+widget | light | ATF TextSizeCheck | medium: TextView "FROM"  # This text is small and may be difficult for some users to read. Consider using a larger size or specifying the text size in scaled pixels (sp). @[621,159,726,196]px
 widget | light | ATF TextSizeCheck | medium: TextView "Leave"  # This text is small and may be difficult for some users to read. Consider using a larger size or specifying the text size in scaled pixels (sp). @[54,143,178,194]px
 widget | light | ATF TextSizeCheck | medium: TextView "Next option: leave 5:45"  # This text is small and may be difficult for some users to read. Consider using a larger size or specifying the text size in scaled pixels (sp). @[561,423,966,480]px
 widget | light | ATF TextSizeCheck | medium: TextView "San Francisco"  # This text is small and may be difficult for some users to read. Consider using a larger size or specifying the text size in scaled pixels (sp). @[621,202,915,267]px
@@ -89,7 +89,7 @@ widget | light | ATF TextSizeCheck | small: TextView "to Alameda Seaplane"  # Th
 widget | light-200 | ATF TextSizeCheck | medium: TextView "5:20 ferry"  # Consider specifying the text size in scaled pixels (sp). @[54,426,302,511]px
 widget | light-200 | ATF TextSizeCheck | medium: TextView "Alameda Seaplane"  # Consider specifying the text size in scaled pixels (sp). @[621,264,1032,414]px
 widget | light-200 | ATF TextSizeCheck | medium: TextView "Demo"  # This text is small and may be difficult for some users to read. Consider using a larger size or specifying the text size in scaled pixels (sp). @[237,129,525,191]px
-widget | light-200 | ATF TextSizeCheck | medium: TextView "EVENING · FROM"  # This text is small and may be difficult for some users to read. Consider using a larger size or specifying the text size in scaled pixels (sp). @[621,59,1016,107]px
+widget | light-200 | ATF TextSizeCheck | medium: TextView "FROM"  # This text is small and may be difficult for some users to read. Consider using a larger size or specifying the text size in scaled pixels (sp). @[621,59,756,107]px
 widget | light-200 | ATF TextSizeCheck | medium: TextView "Leave"  # Consider specifying the text size in scaled pixels (sp). @[54,128,213,193]px
 widget | light-200 | ATF TextSizeCheck | medium: TextView "Next option: leave 5:45"  # Consider specifying the text size in scaled pixels (sp). @[561,450,1032,580]px
 widget | light-200 | ATF TextSizeCheck | medium: TextView "San Francisco"  # Consider specifying the text size in scaled pixels (sp). @[621,113,998,198]px

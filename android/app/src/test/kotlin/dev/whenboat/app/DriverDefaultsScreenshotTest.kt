@@ -14,6 +14,8 @@ import dev.whenboat.app.data.DemoTravel
 import dev.whenboat.app.data.DriverDefaults
 import dev.whenboat.app.here.LocationAccess
 import dev.whenboat.app.settings.AccessMode
+import dev.whenboat.app.settings.TerminalTime
+import dev.whenboat.app.settings.TripSeed
 import dev.whenboat.app.settings.WindowSettings
 import dev.whenboat.app.ui.CommuteEditor
 import dev.whenboat.app.ui.LocationSection
@@ -51,7 +53,7 @@ class DriverDefaultsScreenshotTest {
 
     /** The demo commute with its morning a 4 min drive and 12 min parking apart: the pinned real trip's plan. */
     private val commute =
-        Demo.settings.commutes.single().copy(
+        Demo.commuteSettings.commutes.single().copy(
             morning =
                 WindowSettings(
                     start = "06:30",
@@ -62,7 +64,13 @@ class DriverDefaultsScreenshotTest {
                     parkingAndWalkMinutes = 12,
                 ),
         )
-    private val settings = Demo.settings.copy(commutes = listOf(commute))
+
+    /** The same drive as the rider's own time to the terminal: 16 min, parking included. */
+    private val settings =
+        Demo.settings.copy(
+            seed = TripSeed(TripDemo.SEAPLANE, TripDemo.SF),
+            terminals = mapOf(TripDemo.SEAPLANE to TerminalTime(typedMinutes = 16, drove = true, gettingThere = "drive")),
+        )
 
     private fun main(
         name: String,
@@ -113,7 +121,7 @@ class DriverDefaultsScreenshotTest {
     /** Browsing by car from that terminal: no parking stepper (the table's usual minutes apply), and no line caption. */
     @Test
     fun settingsDriveLine() {
-        val on = Demo.settings.copy(estimateFromLocation = true)
+        val on = Demo.commuteSettings.copy(estimateFromLocation = true)
         val driving = on.copy(browse = on.browse.copy(mode = AccessMode.Drive))
         compose.setContent {
             WhenBoatTheme(dark = false, highContrast = false) {

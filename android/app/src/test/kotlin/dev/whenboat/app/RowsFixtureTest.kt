@@ -81,7 +81,7 @@ class RowsFixtureTest {
         clock: ClockFormat = ClockFormat.H12,
     ): UiInputs {
         val snapshot = snapshotOf(board).copy(suspended = SuspendedBoats(suspensions, Instant.MAX))
-        return UiInputs(snapshot, AppSettings(), emptyList(), now, board.timeZone, clock)
+        return UiInputs(snapshot, AppSettings.fresh(), emptyList(), now, board.timeZone, clock)
     }
 
     @Test

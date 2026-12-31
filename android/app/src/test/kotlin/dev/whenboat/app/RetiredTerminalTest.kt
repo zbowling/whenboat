@@ -35,15 +35,14 @@ import org.robolectric.annotation.Config
 import java.io.File
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
-import kotlin.test.assertNotEquals
 import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /**
  * A terminal the feed renamed (`retired[].replacedBy` in the terminal
- * catalog) keeps the rider's saved commute, browsed pair and minutes, as on
- * the web; otherwise the commute falls back to the browsing defaults.
+ * catalog) keeps the rider's saved trip and their minutes to it, as on the
+ * web; otherwise the trip falls back to the default pair.
  */
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [36])
@@ -59,13 +58,19 @@ class RetiredTerminalTest {
     private fun snapshot(vararg pairs: Pair<String, String?>): TimetableSnapshot =
         Demo.snapshot().let { s -> s.copy(catalog = s.catalog!!.copy(retired = retired(*pairs))) }
 
-    /** The demo commute as saved before the rename: its home is the old id. */
-    private val saved = Demo.settings.copy(commutes = Demo.settings.commutes.map { it.copy(home = old) })
+    /** A trip from the terminal, as saved after the rename and as saved before it, under the old id. */
+    private val trip = Demo.trip(seaplane, sf, 12)
+    private val saved = Demo.trip(old, sf, 12)
 
     private fun main(
         settings: AppSettings,
         snapshot: TimetableSnapshot,
     ) = mainUiState(UiInputs(snapshot, settings, emptyList(), Demo.now, "America/Los_Angeles", ClockFormat.H12), null)
+
+    private fun from(
+        settings: AppSettings,
+        snapshot: TimetableSnapshot,
+    ) = main(settings, snapshot).route?.from?.id
 
     /** A remembered trip keeps counting after a rename: its ids are read as the catalog names them now. */
     @Test
@@ -106,19 +111,17 @@ class RetiredTerminalTest {
         assertEquals(old, snapshot(old to "other", "other" to old).currentId(old))
     }
 
-    /** Unfollowed, this commute would show San Francisco's default pair under BROWSING. */
+    /** Unfollowed, this trip would show the default pair, from San Francisco. */
     @Test
-    fun aSavedCommuteFollowsItsRenamedTerminal() {
+    fun aSavedTripFollowsItsRenamedTerminal() {
         val renamed = snapshot(old to seaplane)
-        // Without following, the main screen has only the browsing fallback.
-        assertEquals("BROWSING", main(saved, renamed).caption)
+        // Without following, the main screen has only the fallback.
+        assertEquals(sf, from(saved, renamed))
 
         val followed = saved.following(renamed)
-        assertEquals(Demo.settings, followed)
-        val ui = main(followed, renamed)
-        assertEquals(main(Demo.settings, Demo.snapshot()).caption, ui.caption)
-        assertNotEquals("BROWSING", ui.caption)
-        assertEquals("Leave here in 12 min", ui.answer!!.text.headline)
+        assertEquals(trip, followed)
+        assertEquals(seaplane, from(followed, renamed))
+        assertEquals("12 min to the terminal + 5 min early · Demo timetable", main(followed, renamed).footnote)
     }
 
     @Test
@@ -141,13 +144,13 @@ class RetiredTerminalTest {
         assertSame(Demo.settings, Demo.settings.following(Demo.snapshot()))
         assertSame(Demo.settings, Demo.settings.following(snapshot("pier-41" to sf)))
         assertSame(saved, saved.following(snapshot(old to null)))
-        // The commute's two terminals merged into one id: it can't be a commute, so it is left for the fallback.
+        // The trip's two terminals merged into one id: it can't be a trip, so it is left for the fallback.
         val merged = saved.following(snapshot(old to sf))
-        assertEquals(saved.commutes, merged.commutes)
+        assertEquals(saved.seed, merged.seed)
     }
 
     /**
-     * End to end: a sync brings a catalog that retires the saved home. Every
+     * End to end: a sync brings a catalog that retires the saved terminal. Every
      * surface reads the settings followed (`Profile.settingsNow`, `settingsData`),
      * and what is stored stays as the rider saved it.
      */
@@ -172,19 +175,19 @@ class RetiredTerminalTest {
                     g.live.timetable.snapshot.value.catalog
                         ?.retired,
                 )
-                assertEquals(Demo.settings.commutes, g.live.settingsNow().commutes)
+                assertEquals(trip.seed, g.live.settingsNow().seed)
                 assertEquals(
-                    Demo.settings.commutes,
+                    trip.terminals,
                     g.live.settingsData
                         .first()
-                        .commutes,
+                        .terminals,
                 )
-                // The stored commute keeps the id it was saved with.
+                // The stored trip keeps the id it was saved with.
                 assertEquals(
-                    saved.commutes,
+                    saved.seed,
                     g.live.settings
                         .current()
-                        .commutes,
+                        .seed,
                 )
             } finally {
                 val job = g.scope.coroutineContext[Job]!!
@@ -197,29 +200,27 @@ class RetiredTerminalTest {
      * The rename is never written into the stored settings, which would only
      * go forward. Android accepts an older service version (a rollback, or
      * ingest that lags the APK), and on the catalog from before the rename a
-     * rewritten commute would name a terminal that catalog neither knows nor
-     * retires: BROWSING, for good. Followed as it is read, the saved id is
-     * still the one the older catalog knows.
+     * rewritten trip would name a terminal that catalog neither knows nor
+     * retires: the default pair, for good. Followed as it is read, the saved id
+     * is still the one the older catalog knows.
      */
     @Test
-    fun anOlderCatalogAfterTheRenameStillShowsTheCommute() {
+    fun anOlderCatalogAfterTheRenameStillShowsTheTrip() {
         val renamed = snapshot(old to seaplane)
         // The timetable from before the rename: the terminal under its old id, nothing retired.
         val before =
             Demo.snapshot().let { s ->
                 s.copy(catalog = s.catalog!!.copy(terminals = s.terminals.map { if (it.id == seaplane) it.copy(id = old) else it }))
             }
-        val commute = main(Demo.settings, Demo.snapshot()).caption
-        assertNotEquals("BROWSING", commute)
         // The new timetable answers: followed, as read.
-        assertEquals(commute, main(saved.following(renamed), renamed).caption)
-        // With the followed ids saved instead, the older catalog loses the commute.
-        assertEquals("BROWSING", main(saved.following(renamed), before).caption)
+        assertEquals(seaplane, from(saved.following(renamed), renamed))
+        // With the followed ids saved instead, the older catalog loses the trip.
+        assertEquals(sf, from(saved.following(renamed), before))
         // Read-time: the stored settings meet the older catalog as they were saved.
         assertSame(saved, saved.following(before))
-        assertEquals(commute, main(saved.following(before), before).caption)
+        assertEquals(old, from(saved.following(before), before))
         // And forward again when the renamed timetable is back.
-        assertEquals(commute, main(saved.following(renamed), renamed).caption)
+        assertEquals(seaplane, from(saved.following(renamed), renamed))
     }
 
     /** No surface reads the stored settings past the timetable: they go through the profile's followed view. */

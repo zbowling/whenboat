@@ -27,7 +27,7 @@ class WoodstockHereTest {
         direction: ShuttleDirection = ShuttleDirection.TowardsOakland,
         mode: AccessMode = AccessMode.Walk,
     ): AppSettings =
-        ShuttleFixture.settings(direction).let { s -> s.copy(estimateFromLocation = true, browse = s.browse.copy(mode = mode)) }
+        ShuttleFixture.dockSettings(direction).let { s -> s.copy(estimateFromLocation = true, browse = s.browse.copy(mode = mode)) }
 
     private fun located(
         inputs: UiInputs,
@@ -97,6 +97,7 @@ class WoodstockHereTest {
     fun aFreshInstallsDefaultDockTimeIsTheRidersOwn() {
         val fresh =
             AppSettings(
+                tripModel = false,
                 browse = BrowseSettings(from = Docks.ALAMEDA, to = Docks.JACK_LONDON),
                 estimateFromLocation = true,
             )
@@ -129,8 +130,14 @@ class WoodstockHereTest {
     fun withTheSwitchOffTheFooterIsTheDockTime() {
         val inputs = located(ShuttleFixture.inputs(settings = on()), demoSpot)
         val off = inputs.copy(settings = inputs.settings.copy(estimateFromLocation = false))
-        assertEquals(ShuttleFixture.ui(ShuttleFixture.inputs()).footer, ShuttleFixture.ui(off).footer)
-        assertEquals(ShuttleFixture.ui(ShuttleFixture.inputs()).footerSpoken, ShuttleFixture.ui(off).footerSpoken)
+        assertEquals(
+            ShuttleFixture.ui(ShuttleFixture.inputs(settings = ShuttleFixture.dockSettings())).footer,
+            ShuttleFixture.ui(off).footer,
+        )
+        assertEquals(
+            ShuttleFixture.ui(ShuttleFixture.inputs(settings = ShuttleFixture.dockSettings())).footerSpoken,
+            ShuttleFixture.ui(off).footerSpoken,
+        )
         assertEquals(emptyList(), ShuttleFixture.ui(off).footerLinks)
     }
 

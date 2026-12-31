@@ -54,7 +54,10 @@ class TimetableStorageTest {
     ) = repo(dir, api, shipped = shipped).also { it.load() }
 
     private fun answer(r: TimetableRepository) =
-        mainUiState(UiInputs(r.snapshot.value, AppSettings(), emptyList(), monday, "America/Los_Angeles", ClockFormat.H12), null).answer
+        mainUiState(
+            UiInputs(r.snapshot.value, AppSettings.fresh(), emptyList(), monday, "America/Los_Angeles", ClockFormat.H12),
+            null,
+        ).answer
 
     @Test
     fun aDiskThatCantBeWrittenNeverCrashesAndStillAnswersFromTheBundle() =
