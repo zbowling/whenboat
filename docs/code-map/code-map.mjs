@@ -115,6 +115,15 @@ const above = (dir, all) => {
   return null;
 };
 
+/** What a guide says its folder is for: the first sentence under its title, without links that only work from there. */
+export function purpose(text) {
+  const [first = ""] = text
+    .replace(/^#[^\n]*\n+/, "")
+    .split(/\n\s*\n/)
+    .filter((p) => !/^(#|<!--|TODO:|[-|>])/.test(p));
+  return summary(first.replace(/\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/\s+/g, " "), 160);
+}
+
 /** The generated part of a folder's guide: the way up, the guides below, and its files under the doc each one names. */
 export function filesBlock(dir, all, texts) {
   const here = `${dir}/${GUIDE}`;
@@ -123,7 +132,10 @@ export function filesBlock(dir, all, texts) {
   const below = [...all.keys()].filter((d) => above(d, all) === dir);
   if (below.length) {
     out.push("", "## Folders with their own guide", "");
-    for (const d of below) out.push(`- [${posix.relative(dir, d)}](${link(here, `${d}/${GUIDE}`)}): ${all.get(d).length} files`);
+    for (const d of below) {
+      const said = purpose(texts.get(`${d}/${GUIDE}`) ?? "");
+      out.push(`- [${posix.relative(dir, d)}](${link(here, `${d}/${GUIDE}`)})${said ? `: ${said}` : ""}`);
+    }
   }
   const groups = new Map();
   for (const f of all.get(dir)) {

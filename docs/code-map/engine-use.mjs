@@ -8,7 +8,7 @@
 // It compares names, not types, so a name used twice for different things can
 // hide one. Node's standard library only, so it runs without an install.
 import { execFileSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { declares } from "../flows/flows.mjs";
@@ -33,6 +33,9 @@ export const ENGINES = [
   },
 ];
 
+/** Names the language itself calls. */
+const CALLED_BY_LANGUAGE = new Set(["customMirror"]);
+
 const isComment = (line) => /^\s*(\/\/|\/\*|\*)/.test(line);
 
 /** The code without its comments. Strings stay, because an interpolation calls code. */
@@ -54,7 +57,7 @@ export function declared(text, open) {
     // An annotation sits between a comment and what it describes.
     if (/^\s*@\w+(\([^)]*\))?\s*$/.test(line)) return;
     const name = open(line) ? declares(line) : null;
-    if (name) out.push({ name, line: i + 1, excused: wholeFile || comment.includes(EXCUSE) });
+    if (name && !CALLED_BY_LANGUAGE.has(name)) out.push({ name, line: i + 1, excused: wholeFile || comment.includes(EXCUSE) });
     comment = "";
   });
   return out;
@@ -84,7 +87,7 @@ function main() {
   const texts = new Map(
     execFileSync("git", ["ls-files", "-z"], { cwd: ROOT, encoding: "utf8", maxBuffer: 1 << 28 })
       .split("\0")
-      .filter((f) => ENGINES.some((e) => e.code.test(f)))
+      .filter((f) => ENGINES.some((e) => e.code.test(f)) && existsSync(join(ROOT, f)))
       .map((f) => [f, readFileSync(join(ROOT, f), "utf8")]),
   );
   const found = problems(texts);
