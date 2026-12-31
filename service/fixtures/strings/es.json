@@ -344,6 +344,8 @@
     "footnote.spoken.noEstimate": "Sin estimación desde aquí",
     "footnote.demoLocation": "Ubicación de demostración",
     "footnote.demoTravelTimes": "Tiempos de viaje de demostración",
+    "footnote.realtime": "Data provided by 511.org",
+    "footnote.spoken.realtime": "Data provided by 511.org",
     "footnote.osm": "© colaboradores de OpenStreetMap",
     "footnote.spoken.osm": "Copyright, colaboradores de OpenStreetMap",
     "band.exact": "{hi} min",

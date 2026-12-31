@@ -543,8 +543,16 @@ export function demoSegments(
   return out;
 }
 
+const REALTIME_CREDIT_URL = "https://511.org";
+
 export const attributionSegment = (lang: Lang = "en"): FootnoteSegment =>
   segment("attribution", tr(lang, "footnote.osm"), tr(lang, "footnote.spoken.osm"), OSM_ATTRIBUTION.url);
+
+/** The credit for delays and cancellations, while the board carries them. */
+export const realtimeSegment = (board: DepartureBoard, lang: Lang = "en"): FootnoteSegment | null =>
+  board.realtime.status === "fresh" || board.realtime.status === "stale"
+    ? segment("realtime", tr(lang, "footnote.realtime"), tr(lang, "footnote.spoken.realtime"), REALTIME_CREDIT_URL)
+    : null;
 
 // ─── The answer ───
 
@@ -1010,7 +1018,7 @@ export function computeAnswer(args: {
     });
   const reachShown = rows.some((r) => r.reach !== null);
 
-  // The footnote: plan, at most one `here`, the operator placeholder, attribution, demo markers.
+  // The footnote: plan, at most one `here`, the operator placeholder, the realtime credit, attribution, demo markers.
   const footnote: FootnoteSegment[] = [];
   let bandShown = false;
   let locationShown = false;
@@ -1081,6 +1089,8 @@ export function computeAnswer(args: {
   if (primary && inLineWindow(plan.line, primary.scheduled))
     footnote.push(segment("line", tr(lang, "footnote.lineNote"), tr(lang, "footnote.spoken.lineNote")));
   footnote.push(segment("operator", null, null));
+  const credit = realtimeSegment(board, lang);
+  if (credit) footnote.push(credit);
   if (bandShown) footnote.push(attributionSegment(lang));
   footnote.push(...demoSegments(tooFar ?? here, locationShown, bandShown, lang));
 

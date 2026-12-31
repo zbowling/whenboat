@@ -334,25 +334,15 @@ struct TrackSourceChecks {
         #expect(rails == ["WhenBoat/App/AppModel+Pick.swift"])
     }
 
-    /// Spec §10.3: the word `live` must never sit under a moving boat. The
-    /// apps' realtime footnote still says `live estimates` (latent: the
-    /// service publishes no realtime in v1, and renaming it is open
-    /// question 9). While that word is in the sources of a screen that draws
-    /// the track, the release checklist's realtime item must say to rename
-    /// it before realtime is switched on.
-    @Test func theLiveFootnoteIsRenamedBeforeRealtimeShipsBesideTheTrack() throws {
+    /// Spec §10.3: the word `live` must never sit under a moving boat, so the
+    /// footnote of a screen that draws the track never says it.
+    @Test func theFootnoteBesideTheTrackNeverSaysLive() throws {
         let screen = try Src.read("WhenBoat/Views/ClockScreen.swift")
-        let drawsTrack = Src.code(screen).contains("TrackFootInput(")
-        let saysLive = screen.contains("\"live estimates\"")
-        #expect(drawsTrack)
-        guard saysLive else { return }
-        let checklist = try String(contentsOf: Src.apple.appendingPathComponent("../docs/release/checklist.md"), encoding: .utf8)
-        let item = try #require(checklist.range(of: "**511.org realtime.**"))
-        let rest = checklist[item.upperBound...]
-        let end = rest.range(of: "\n- [")?.lowerBound ?? rest.endIndex
-        let text = rest[..<end].replacingOccurrences(of: "\n ", with: "")
-        #expect(text.contains("**Before enabling it**, rename the apps' `live estimates` footnote"))
-        #expect(text.contains("the word `live` must never sit under a moving boat"))
+        #expect(Src.code(screen).contains("TrackFootInput("))
+        for source in [screen, try Src.read("WhenBoat/Views/Footnote.swift")] {
+            #expect(!source.contains("live estimates"))
+        }
+        #expect(!L10n.tr("en", "footnote.realtime").lowercased().contains("live"))
     }
 
     @Test func theTrackIsNeverAProgressBarAndSaysNothingOfTracking() throws {

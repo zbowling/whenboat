@@ -1068,12 +1068,14 @@ const SPOKEN = {
 
 // The footnote, as segments in order: the plan, at most one `here` segment,
 // the platform's own segments (`operator`: its operator timetable or `Demo
-// timetable`, and Apple's realtime word, each unchanged and not pinned), the
+// timetable`, unchanged and not pinned), the credit for delays and
+// cancellations while the board carries them (withRealtime), the
 // OpenStreetMap attribution, the demo markers. footnoteSpoken is the same list
 // as heard; null where the operator segment is.
 const both = (v) => (v !== null && typeof v === "object" ? v : { h12: v, h24: v });
 const seg = (kind, text, spoken, url = null) => ({ kind, text: both(text), spoken: both(spoken), url });
 const OPERATOR_SEG = seg("operator", null, null);
+const REALTIME_SEG = seg("realtime", "Data provided by 511.org", "Data provided by 511.org", "https://511.org");
 const OSM_SEG = seg("attribution", "© OpenStreetMap contributors", "Copyright OpenStreetMap contributors", "https://www.openstreetmap.org/copyright");
 function footnote(...segs) {
   const segments = (c) => segs.map((s) => ({ kind: s.kind, text: s.text[c], url: s.url }));
@@ -1081,6 +1083,17 @@ function footnote(...segs) {
   return {
     footnoteSegments: { h12: segments("h12"), h24: segments("h24") },
     footnoteSpoken: { h12: spoken("h12"), h24: spoken("h24") },
+  };
+}
+/** The same footnote on a board whose realtime document counts (fresh or stale): the 511.org credit follows the operator. */
+function withRealtime(foot, board) {
+  if (!["fresh", "stale"].includes(board.realtime.status)) return foot;
+  const add = (list, item) => list.toSpliced(foot.footnoteSegments.h12.findIndex((s) => s.kind === "operator") + 1, 0, item);
+  const each = (of) => ({ h12: of("h12"), h24: of("h24") });
+  const { kind, text, spoken, url } = REALTIME_SEG;
+  return {
+    footnoteSegments: each((c) => add(foot.footnoteSegments[c], { kind, text: text[c], url })),
+    footnoteSpoken: each((c) => add(foot.footnoteSpoken[c], spoken[c])),
   };
 }
 const PLAN_WALK_15 = seg("plan", "Walk 15 min + 5 min margin", "Walk 15 minutes, plus 5 minutes' margin");
@@ -9917,6 +9930,7 @@ const index = [];
 for (const s of scenarios) {
   const { spoken, footnoteSegments, footnoteSpoken, rows, ...core } = s.expect;
   const foot = footnoteSegments ? { footnoteSegments, footnoteSpoken } : (FOOTNOTES[s.id] ?? TYPED_FOOTNOTE.get(s.plan));
+  if (!foot) throw new Error(`missing footnote for ${s.id}`);
   const listed = rows ?? ROWS[s.id];
   const departed = DEPARTED[s.id];
   if (listed && departed === undefined) throw new Error(`missing DEPARTED for ${s.id}`);
@@ -9930,11 +9944,10 @@ for (const s of scenarios) {
     here: s.here ?? null,
     tooFar: s.tooFar ?? null,
     board: s.board,
-    expect: { ...core, nextChange: NEXT_CHANGE[s.id], spoken: spoken ?? SPOKEN[s.id], ...foot, ...(listed ? { rows: listed, departed } : {}) },
+    expect: { ...core, nextChange: NEXT_CHANGE[s.id], spoken: spoken ?? SPOKEN[s.id], ...withRealtime(foot, s.board), ...(listed ? { rows: listed, departed } : {}) },
   };
   if (!NEXT_CHANGE[s.id]) throw new Error(`missing NEXT_CHANGE for ${s.id}`);
   if (!doc.expect.spoken) throw new Error(`missing spoken for ${s.id}`);
-  if (!foot) throw new Error(`missing footnote for ${s.id}`);
   emit(`scenarios/${s.id}.json`, doc);
   index.push(s.id);
 }

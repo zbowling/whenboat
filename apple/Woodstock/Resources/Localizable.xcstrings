@@ -7701,46 +7701,6 @@
         }
       }
     },
-    "live estimates" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "estimaciones en vivo"
-          }
-        },
-        "fil" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "live na tantiya"
-          }
-        },
-        "tl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "live na tantiya"
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ước tính trực tiếp"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "实时预估"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "即時預估"
-          }
-        }
-      }
-    },
     "nearest %@" : {
       "comment" : "Remembered trips: the terminal the rider was nearest",
       "localizations" : {

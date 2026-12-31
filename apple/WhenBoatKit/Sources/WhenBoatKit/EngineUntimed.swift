@@ -154,6 +154,7 @@ extension Engine {
         var out = [FootnoteSegment(kind: .plan, text: words, spoken: words)]
         if lineNote { out.append(lineNoteSegment(lang)) }
         out.append(.operatorPlaceholder)
+        if let credit = realtimeCredit(ctx.board, lang) { out.append(credit) }
         guard let far else { return out }
         out.append(attribution(lang))
         if far.demo.location { out.append(demoMarker(lang, "footnote.demoLocation")) }

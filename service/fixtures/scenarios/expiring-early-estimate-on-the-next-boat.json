@@ -205,6 +205,11 @@
           "kind": "operator",
           "text": null,
           "url": null
+        },
+        {
+          "kind": "realtime",
+          "text": "Data provided by 511.org",
+          "url": "https://511.org"
         }
       ],
       "h24": [
@@ -217,17 +222,24 @@
           "kind": "operator",
           "text": null,
           "url": null
+        },
+        {
+          "kind": "realtime",
+          "text": "Data provided by 511.org",
+          "url": "https://511.org"
         }
       ]
     },
     "footnoteSpoken": {
       "h12": [
         "Walk 15 minutes, plus 5 minutes' margin",
-        null
+        null,
+        "Data provided by 511.org"
       ],
       "h24": [
         "Walk 15 minutes, plus 5 minutes' margin",
-        null
+        null,
+        "Data provided by 511.org"
       ]
     },
     "rows": {

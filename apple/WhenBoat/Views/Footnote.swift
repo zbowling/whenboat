@@ -85,10 +85,17 @@ struct Footnote: View {
         return c
     }
 
-    /// `live estimates` or `estimates delayed` while the overlay is on.
+    /// `Data provided by 511.org` with its link, for a screen that shows delays
+    /// and cancellations apart from the answer; nil on a board without them.
+    nonisolated static func realtimeCredit(_ state: ClockState) -> Content? {
+        guard let s = state.answer.footnote.first(where: { $0.kind == .realtime }), let text = s.text else { return nil }
+        return Content(text: text, spoken: s.spoken ?? text, links: links([s]))
+    }
+
+    /// `estimates delayed` while the operator's estimates are old. Fresh ones
+    /// need no word: the engine's 511.org credit follows.
     nonisolated static func realtime(_ state: ClockState) -> String? {
         switch state.board.realtime.status {
-        case .fresh: String(localized: "live estimates")
         case .stale: String(localized: "estimates delayed")
         default: nil
         }

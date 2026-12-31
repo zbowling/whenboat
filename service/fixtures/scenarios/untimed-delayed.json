@@ -206,6 +206,11 @@
           "kind": "operator",
           "text": null,
           "url": null
+        },
+        {
+          "kind": "realtime",
+          "text": "Data provided by 511.org",
+          "url": "https://511.org"
         }
       ],
       "h24": [
@@ -218,17 +223,24 @@
           "kind": "operator",
           "text": null,
           "url": null
+        },
+        {
+          "kind": "realtime",
+          "text": "Data provided by 511.org",
+          "url": "https://511.org"
         }
       ]
     },
     "footnoteSpoken": {
       "h12": [
         "Your time to the terminal isn't set",
-        null
+        null,
+        "Data provided by 511.org"
       ],
       "h24": [
         "Your time to the terminal isn't set",
-        null
+        null,
+        "Data provided by 511.org"
       ]
     },
     "rows": {

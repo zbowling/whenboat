@@ -241,7 +241,10 @@ describe("the board's footnote is the engine's segments", () => {
         );
         // Without location, the line is exactly today's (with no time to the terminal, its own words).
         if (sc.here === null && a.state !== "untimed" && !sc.plan.untimed) {
-          expect(after).toEqual([]);
+          // Only the credit for delays and cancellations, on a board that carries them.
+          expect(after.map((f) => f.text)).toEqual(
+            ["fresh", "stale"].includes(sc.board.realtime.status) ? ["Data provided by 511.org"] : [],
+          );
           expect(lead).toBe(
             assumptions({
               mode: sc.plan.mode ?? null,

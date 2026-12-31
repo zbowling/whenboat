@@ -29,6 +29,7 @@ import dev.whenboat.core.engine.fullTime
 import dev.whenboat.core.engine.localDate
 import dev.whenboat.core.engine.nextMidnight
 import dev.whenboat.core.engine.parseInstant
+import dev.whenboat.core.engine.realtimeSegment
 import dev.whenboat.core.engine.sentences
 import dev.whenboat.core.engine.tr
 import dev.whenboat.core.model.DateStatus
@@ -132,6 +133,8 @@ data class TimetableUiState(
     val advisory: AdvisoryUi? = null,
     /** :core [connectionsNote] in the engine's language, once at the top of the list, when any listed row has a connection. */
     val connectionsNote: String? = null,
+    /** :core [realtimeSegment]: the credit for delays and cancellations, under the title while the board carries them. */
+    val realtimeCredit: FootnoteLink? = null,
 )
 
 /** `Today`, `Tomorrow`, `Yesterday`, or null for other dates. */
@@ -591,6 +594,11 @@ fun timetableUiState(
             ).filter { it > inputs.now }
                 .minOrNull(),
         advisory = advisory.ui,
+        realtimeCredit =
+            snapshot
+                .dayBoard(fromId, toId, today, inputs.now)
+                ?.let { realtimeSegment(it, inputs.lang) }
+                ?.let { footnoteLinks(listOf(it)).firstOrNull() },
         connectionsNote = connectionsNote(inputs.lang).takeIf { sections.any { s -> s.rows.any { it.connection != null } } },
     )
 }

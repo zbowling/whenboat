@@ -344,6 +344,8 @@
     "footnote.spoken.noEstimate": "Không ước tính được từ đây",
     "footnote.demoLocation": "Vị trí demo",
     "footnote.demoTravelTimes": "Thời gian di chuyển demo",
+    "footnote.realtime": "Data provided by 511.org",
+    "footnote.spoken.realtime": "Data provided by 511.org",
     "footnote.osm": "© Những người đóng góp OpenStreetMap",
     "footnote.spoken.osm": "Bản quyền, những người đóng góp OpenStreetMap",
     "band.exact": "{hi} phút",

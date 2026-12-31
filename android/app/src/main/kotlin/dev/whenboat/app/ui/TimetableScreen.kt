@@ -126,6 +126,17 @@ fun TimetableScreen(
                             color = WB.colors.ink2,
                         )
                     }
+                    // Whose delays and cancellations the rows show.
+                    state.realtimeCredit?.let { credit ->
+                        FootnoteText(
+                            credit.text,
+                            credit.spoken,
+                            listOf(credit),
+                            style = WB.type.footnote,
+                            color = WB.colors.ink2,
+                            modifier = Modifier.padding(top = 4.dp),
+                        )
+                    }
                 }
             }
             // One advisory banner, above the list (never part of the rows).

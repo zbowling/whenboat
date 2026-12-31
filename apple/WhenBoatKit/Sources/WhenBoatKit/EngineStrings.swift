@@ -8,10 +8,11 @@ import Foundation
 
 /// One piece of the footnote under the answer, in order: the plan, at most
 /// one location segment, the platform's own `operator` segment (a
-/// placeholder: each surface writes its timetable and realtime words there),
+/// placeholder: each surface writes its timetable words there), the credit for
+/// delays and cancellations with its link,
 /// the OpenStreetMap attribution with its link, and the demo markers.
 public struct FootnoteSegment: Hashable, Sendable {
-    public enum Kind: String, Hashable, Sendable { case plan, here, line, `operator`, attribution, demo }
+    public enum Kind: String, Hashable, Sendable { case plan, here, line, `operator`, realtime, attribution, demo }
     public var kind: Kind
     /// Nil only for the `operator` placeholder.
     public var text: String?
@@ -298,12 +299,22 @@ extension Engine {
         }
         if lineNote { segments.append(lineNoteSegment(lang)) }
         segments.append(.operatorPlaceholder)
+        if let credit = realtimeCredit(ctx.board, lang) { segments.append(credit) }
         if bandLabel { segments.append(attribution(lang)) }
         if let demo = ctx.here?.demo {
             if demo.location, location { segments.append(demoMarker(lang, "footnote.demoLocation")) }
             if demo.table, bandLabel { segments.append(demoMarker(lang, "footnote.demoTravelTimes")) }
         }
         return (segments, bandInText, travelBasis)
+    }
+
+    /// `Data provided by 511.org`, with its link, while the board carries
+    /// delays and cancellations; nil while it doesn't.
+    static func realtimeCredit(_ board: DepartureBoard, _ lang: String) -> FootnoteSegment? {
+        guard board.realtime.status == .fresh || board.realtime.status == .stale else { return nil }
+        return FootnoteSegment(
+            kind: .realtime, text: L10n.tr(lang, "footnote.realtime"), spoken: L10n.tr(lang, "footnote.spoken.realtime"),
+            url: "https://511.org")
     }
 
     /// `© OpenStreetMap contributors`, with its link.
