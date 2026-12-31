@@ -206,4 +206,22 @@ struct ArriveFixtureTests {
             #expect(got == Fixtures.date(c["expect"]), "\(c["id"] as! String)")
         }
     }
+
+    @Test("− and + move the clock, or do nothing")
+    func step() throws {
+        for c in Self.group("step") {
+            let got = Engine.stepTime(
+                try #require(Fixtures.date(c["at"])), minutes: c["minutes"] as! Int, now: try #require(Fixtures.date(c["now"])),
+                zone: "America/Los_Angeles")
+            #expect(got == Fixtures.date(c["expect"]), "\(c["id"] as! String)")
+        }
+    }
+
+    @Test("The way a place starts on")
+    func likelyWay() {
+        for c in Self.group("likelyWay") {
+            let got = Engine.likelyWay(walk: c["walk"] as? Int, bike: c["bike"] as? Int, drive: c["drive"] as? Int)
+            #expect(got?.rawValue == c["expect"] as? String, "\(c["id"] as! String)")
+        }
+    }
 }

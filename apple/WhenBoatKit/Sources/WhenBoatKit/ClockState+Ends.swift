@@ -86,6 +86,24 @@ extension TripEnds {
         return c.minutes.map { (.other, $0) } ?? (c.mode, nil)
     }
 
+    /// The way a place starts on (`Engine.likelyWay`); `other` when no way has a time.
+    public static func likelyMode(
+        _ place: SavedPlace, terminal: String, leg: PlaceLeg, table: PlaceTable, pace: String
+    ) -> GettingThere {
+        func time(_ way: GettingThere) -> Int? {
+            minutes(PlaceChoice(place: place.id, mode: way), place, terminal: terminal, leg: leg, table: table, pace: pace).minutes
+        }
+        let way = Engine.likelyWay(walk: time(.walk), bike: time(.bike), drive: time(.drive))
+        return way.flatMap { GettingThere(rawValue: $0.rawValue) } ?? .other
+    }
+
+    /// `Custom time` with no minutes, as for a place that has moved: its likely way, or a walk when none has a time.
+    func settled(_ c: PlaceChoice, _ terminal: String, _ leg: PlaceLeg, table: PlaceTable, pace: String) -> PlaceChoice {
+        guard c.mode == .other, c.minutes == nil, let place = place(c.place) else { return c }
+        let way = Self.likelyMode(place, terminal: terminal, leg: leg, table: table, pace: pace)
+        return PlaceChoice(place: c.place, mode: way == .other ? .walk : way)
+    }
+
     /// The longest of a place's minutes to `terminal`: every way the table has, the rider's own, and the `inUse` ones.
     public func slowest(from place: SavedPlace, inUse: Int?, terminal: String, table: PlaceTable, pace: String) -> Int? {
         let ways = [GettingThere.walk, .bike, .drive].map {
@@ -101,7 +119,9 @@ extension TripEnds {
         case .place(let c)?:
             // A place that was removed leaves no choice behind.
             guard let place = place(c.place) else { break }
-            let found = Self.minutes(c, place, terminal: terminal, leg: .to, table: input.table, pace: input.pace)
+            let found = Self.minutes(
+                settled(c, terminal, .to, table: input.table, pace: input.pace), place, terminal: terminal, leg: .to, table: input.table,
+                pace: input.pace)
             return .place(place, mode: found.mode, minutes: found.minutes)
         case nil: break
         }
@@ -116,7 +136,8 @@ extension TripEnds {
 
     /// The row below TO. `usual`: the learned time to that terminal, when there is one.
     public func toEnd(_ terminal: String, table: PlaceTable, pace: String, usual: Int?) -> ToEnd {
-        resolve(goingTo(terminal, usual: usual), terminal, table: table, pace: pace, usual: usual)
+        resolve(
+            goingTo(terminal, table: table, pace: pace, usual: usual), terminal, table: table, pace: pace, usual: usual)
     }
 
     /// What to ask the router for the trip on screen: about the places in use at either end.
@@ -136,7 +157,8 @@ extension TripEnds {
         case .usual: return usual.map { .usual($0) } ?? .terminal
         case .place(let c):
             guard let place = place(c.place) else { return .terminal }
-            let found = Self.minutes(c, place, terminal: terminal, leg: .after, table: table, pace: pace)
+            let found = Self.minutes(
+                settled(c, terminal, .after, table: table, pace: pace), place, terminal: terminal, leg: .after, table: table, pace: pace)
             return .place(place, mode: found.mode, minutes: found.minutes)
         }
     }
@@ -194,6 +216,15 @@ extension ClockState {
         s.nextChange = min(nextChange, Engine.nextTextChange(found.answer, now: now))
         if arriveBy.at > now { s.nextChange = min(s.nextChange, arriveBy.at) }
         return (s, found.arrive)
+    }
+
+    /// The footnote with the credit for the map a saved place's minutes come from: once, before the demo markers.
+    public func creditingTheMap() -> Self {
+        guard !answer.footnote.contains(where: { $0.kind == .attribution }) else { return self }
+        var s = self
+        let end = answer.footnote.firstIndex { $0.kind == .demo } ?? answer.footnote.endIndex
+        s.answer.footnote.insert(Engine.attribution(lang), at: end)
+        return s
     }
 
     /// The time to offer when one can't be met.

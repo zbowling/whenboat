@@ -15,6 +15,9 @@ struct PinScreen: View {
     let terminal: TerminalRef
     /// The way picked in the sheet; nil for the likely one.
     var way: GettingThere?
+    /// The place at this end now, where the pin starts; nil for the terminal.
+    var inUse: SavedPlace?
+    /// The place as it was saved, and the way.
     let use: (SavedPlace, GettingThere) -> Void
 
     @State private var pin: DirectionsPoint?
@@ -74,13 +77,14 @@ struct PinScreen: View {
         guard pin == nil else { return }
         mode = way
         let ferry = ferry
+        let known = inUse.map { DirectionsPoint(latE6: $0.latE6, lonE6: $0.lonE6) } ?? ferry
         // A little inland of the bay's middle when the table lacks the terminal.
-        pin = ferry ?? DirectionsPoint(latE6: 37_800_000, lonE6: -122_270_000)
+        pin = known ?? DirectionsPoint(latE6: 37_800_000, lonE6: -122_270_000)
         guard let pin else { return }
         position = .region(
             MKCoordinateRegion(
                 center: pin.coordinate,
-                span: MKCoordinateSpan(latitudeDelta: ferry == nil ? 0.3 : 0.04, longitudeDelta: ferry == nil ? 0.3 : 0.04)))
+                span: MKCoordinateSpan(latitudeDelta: known == nil ? 0.3 : 0.04, longitudeDelta: known == nil ? 0.3 : 0.04)))
     }
 
     /// Flow: docs/flows/arrive-by.md#ask-the-router
@@ -215,7 +219,7 @@ struct PinScreen: View {
                 Text(tr("ends.pinSent")).font(.wbZone).foregroundStyle(WB.ink2).accessibilityIdentifier("pin-sent")
             }
             Button(tr("ends.usePin")) {
-                if let place = self.place(id: UUID().uuidString) { use(place, way) }
+                if let place = self.place(id: UUID().uuidString), let kept = model.save(place) { use(kept, way) }
             }
             .buttonStyle(WBPrimaryButtonStyle())
             .accessibilityIdentifier("use-pin")

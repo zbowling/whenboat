@@ -175,7 +175,24 @@ extension AppModel {
         tripDevice.ends.time = nil
     }
 
-    func save(_ place: SavedPlace) { updateEnds { $0.add(place) } }
+    /// The place as stored: one with a saved place's name has moved that place. Nil when there are 12 already.
+    func save(_ place: SavedPlace) -> SavedPlace? {
+        var kept: SavedPlace?
+        updateEnds { kept = $0.add(place) }
+        return kept
+    }
+
+    /// Where the trip on screen goes after the ferry, saved or not.
+    func goingTo(_ terminal: String) -> ToChoice {
+        ends.goingTo(terminal, table: placesTable(at: terminal), pace: settings.pace, usual: learnedMinutes(terminal))
+    }
+
+    /// The time picker's clock is the app's setting, not the device's.
+    var pickerLocale: Locale {
+        var parts = Locale.Components(locale: .current)
+        parts.hourCycle = settings.clockStyle == .h24 ? .zeroToTwentyThree : .oneToTwelve
+        return Locale(components: parts)
+    }
 
     // MARK: Travel times for a pin
 
@@ -248,18 +265,8 @@ extension AppModel {
         return way == .other ? .walk : way
     }
 
-    /// The quickest sensible way between a new place and the ferry: a walk of
-    /// up to 25 minutes, else a drive, else a longer walk, else the rider's own minutes.
+    /// The way a new place starts on, `other` when none has a time.
     func likelyMode(_ place: SavedPlace, _ terminal: String, _ leg: PlaceLeg) -> GettingThere {
-        let table = placesTable(at: terminal)
-        func minutes(_ way: GettingThere) -> Int? {
-            let found = TripEnds.minutes(
-                PlaceChoice(place: place.id, mode: way), place, terminal: terminal, leg: leg, table: table, pace: settings.pace)
-            return found.minutes
-        }
-        let walk = minutes(.walk)
-        if let walk, walk <= 25 { return .walk }
-        if minutes(.drive) != nil { return .drive }
-        return walk == nil ? .other : .walk
+        TripEnds.likelyMode(place, terminal: terminal, leg: leg, table: placesTable(at: terminal), pace: settings.pace)
     }
 }

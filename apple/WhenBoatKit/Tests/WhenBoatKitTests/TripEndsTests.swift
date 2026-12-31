@@ -75,7 +75,7 @@ import Testing
         for i in 0..<12 { ends.add(SavedPlace(id: "\(i)", name: "P\(i)", latE6: 0, lonE6: 0)) }
         #expect(ends.isFull)
         let added = ends.add(Self.home)
-        #expect(!added)
+        #expect(added == nil)
         #expect(ends.places.count == 12)
         #expect(SavedPlace(name: "  " + String(repeating: "a", count: 60), latE6: 0, lonE6: 0).name.count == SavedPlace.nameLength)
         #expect(SavedPlace(name: " ", latE6: 0, lonE6: 0).label("en") == "Pinned spot")
@@ -182,14 +182,17 @@ import Testing
     // MARK: Below TO
 
     @Test func theFirstPlaceBelowTo() {
+        func goingTo(_ ends: TripEnds, _ usual: Int?) -> ToChoice {
+            ends.goingTo(Self.sf, table: table, pace: "normal", usual: usual)
+        }
         var ends = TripEnds()
-        #expect(ends.goingTo(Self.sf, usual: nil) == .terminal)
-        #expect(ends.goingTo(Self.sf, usual: 12) == .usual)
+        #expect(goingTo(ends, nil) == .terminal)
+        #expect(goingTo(ends, 12) == .usual)
         ends.add(Self.home)
         ends.leave(from: Self.sf, .place(PlaceChoice(place: "home", mode: .walk)))
-        #expect(ends.goingTo(Self.sf, usual: 12) == .place(PlaceChoice(place: "home", mode: .walk)))
+        #expect(goingTo(ends, 12) == .place(PlaceChoice(place: "home", mode: .walk)))
         ends.go(after: Self.sf, .terminal)
-        #expect(ends.goingTo(Self.sf, usual: 12) == .terminal)
+        #expect(goingTo(ends, 12) == .terminal)
     }
 
     @Test func minutesAfterTheFerry() {
@@ -211,24 +214,13 @@ import Testing
         #expect(ends.time(to: Self.alameda, now: Self.now.addingTimeInterval(3600)) == nil)
     }
 
-    @Test func stepsWrapToTheNextTimeTheClockReadsIt() throws {
-        let at = try #require(WBTime.parse("2026-12-07T17:00:00-08:00"))
-        let earlier = TripEnds.step(at, minutes: -15, now: Self.now, zone: DemoData.zone)
-        #expect(WBTime.rfc3339(earlier, DemoData.zone).hasPrefix("2026-12-08T16:45"))
-        let later = TripEnds.step(at, minutes: 15, now: Self.now, zone: DemoData.zone)
-        #expect(WBTime.rfc3339(later, DemoData.zone).hasPrefix("2026-12-07T17:15"))
-    }
-
-    @Test func aStepMovesTheTerminalsClockAcrossAClockChange() throws {
-        func step(_ at: String, _ minutes: Int, now: String) throws -> Date {
-            TripEnds.step(
-                try #require(WBTime.parse(at)), minutes: minutes, now: try #require(WBTime.parse(now)), zone: DemoData.zone)
-        }
-        let autumn = "2027-11-07T00:10:00-07:00", spring = "2027-03-14T00:10:00-08:00"
-        #expect(try step("2027-11-07T01:45:00-07:00", 15, now: autumn) == WBTime.parse("2027-11-07T02:00:00-08:00"))
-        #expect(try step("2027-11-07T02:00:00-08:00", -15, now: autumn) == WBTime.parse("2027-11-07T01:45:00-07:00"))
-        #expect(try step("2027-03-14T01:45:00-08:00", 15, now: spring) == WBTime.parse("2027-03-14T03:00:00-07:00"))
-        #expect(try step("2027-03-14T03:00:00-07:00", -15, now: spring) == WBTime.parse("2027-03-14T01:45:00-08:00"))
+    /// The picker's time has no day: it is the next one the clock reads, today or tomorrow.
+    @Test func aPickedTimeIsTheNextTimeTheClockReadsIt() throws {
+        let zone = DemoData.zone
+        let five = try #require(WBTime.parse("2026-12-07T17:00:00-08:00")), four = try #require(WBTime.parse("2026-12-07T16:00:00-08:00"))
+        #expect(Engine.nextReading(of: five, now: Self.now, zone: zone) == five)
+        #expect(Engine.nextReading(of: four, now: Self.now, zone: zone) == WBTime.parse("2026-12-08T16:00:00-08:00"))
+        #expect(Engine.nextReading(of: five.addingTimeInterval(86_400), now: Self.now, zone: zone) == five)
     }
 
     @Test func aRenamedTerminalKeepsWhatWasSetUnderTodaysId() throws {
@@ -408,5 +400,103 @@ import Testing
         let eight = try #require(WBTime.parse("2026-12-07T20:00:00-08:00"))
         #expect(s.firstTime(keeping: six, afterMinutes: 90, now: Self.now) == eight)
         #expect(s.firstTime(keeping: eight, afterMinutes: 0, now: Self.now) == eight, "it never moves back")
+    }
+}
+
+// MARK: A place that moves, and the way back to it
+
+extension TripEndsTests {
+    @Test func aNameIsOneLineAndNoCharacterIsCutInHalf() {
+        func kept(_ name: String) -> String { SavedPlace(name: name, latE6: 0, lonE6: 0).name }
+        #expect(kept("  My \n\t house ") == "My house")
+        // The 24th character is a space.
+        #expect(kept("Grandmother and grandpa's big house") == "Grandmother and grandpa'")
+        #expect(kept("Grandmother and grandpas big house") == "Grandmother and grandpas")
+        #expect(kept("Grandmother and grandpa big house") == "Grandmother and grandpa")
+        let family = "👨‍👩‍👧"
+        #expect(kept(String(repeating: "a", count: 23) + family + "b") == String(repeating: "a", count: 23) + family)
+    }
+
+    /// A pin with a saved place's name moves that place, wherever it is used.
+    @Test func aPinWithASavedPlacesNameMovesIt() throws {
+        var ends = pinned()
+        ends.add(Self.work)
+        ends.keep(Self.routes, for: RouteQuestion(latE6: Self.home.latE6, lonE6: Self.home.lonE6, terminal: Self.sf, leg: .to))
+        ends.leave(from: Self.sf, .place(PlaceChoice(place: "home", mode: .walk, minutes: 9)))
+        ends.go(after: Self.alameda, .place(PlaceChoice(place: "home", mode: .other, minutes: 33)))
+        ends.leave(from: Self.alameda, .place(PlaceChoice(place: "work", mode: .other, minutes: 12)))
+        let kept = ends.add(SavedPlace(id: "new", name: " Home ", latE6: 37_800_000, lonE6: -122_270_000, asks: true))
+        #expect(kept?.id == "home")
+        #expect(ends.places.map(\.id) == ["home", "work"])
+        #expect(ends.place("home")?.latE6 == 37_800_000 && ends.place("home")?.routes.isEmpty == true)
+        #expect(ends.from[Self.sf] == .place(PlaceChoice(place: "home", mode: .walk)))
+        #expect(ends.ownMinutes("home", Self.sf, .to) == nil && ends.ownMinutes("home", Self.alameda, .after) == nil)
+        #expect(ends.ownMinutes("work", Self.alameda, .to) == 12)
+        // Their own minutes were for the old spot: the place is on its likely way from the new one.
+        let way = TripEnds.likelyMode(try #require(kept), terminal: Self.alameda, leg: .after, table: table, pace: "normal")
+        #expect(way != .other)
+        guard case .place(_, way, _?) = ends.toEnd(Self.alameda, table: table, pace: "normal", usual: nil) else {
+            Issue.record("no minutes from the table")
+            return
+        }
+        // Without a name it is always another place.
+        ends.add(SavedPlace(id: "a", name: "", latE6: 0, lonE6: 0))
+        ends.add(SavedPlace(id: "b", name: "", latE6: 0, lonE6: 0))
+        #expect(ends.places.map(\.id) == ["home", "work", "a", "b"])
+        // Twelve places are still 12 after a move.
+        for i in 0..<8 { ends.add(SavedPlace(id: "\(i)", name: "P\(i)", latE6: 0, lonE6: 0)) }
+        #expect(ends.isFull && ends.add(Self.home)?.id == "home" && ends.places.count == 12)
+        #expect(ends.place("home")?.latE6 == Self.home.latE6)
+    }
+
+    /// The rider's own minutes to the ferry say nothing about the way from it.
+    @Test func ownMinutesToTheFerryAreNotForTheWayBack() throws {
+        func timed(_ place: SavedPlace, _ way: GettingThere) throws -> Int {
+            let choice = PlaceChoice(place: place.id, mode: way)
+            return try #require(TripEnds.minutes(choice, place, terminal: Self.sf, leg: .after, table: table, pace: "normal").minutes)
+        }
+        // A short walk, then one too long to come first.
+        let near = SavedPlace(id: "near", name: "Near", latE6: 37_791_000, lonE6: -122_398_000)
+        #expect(try timed(near, .walk) <= 25 && timed(Self.home, .walk) > 25)
+        for (place, way) in [(near, GettingThere.walk), (Self.home, .drive)] {
+            var ends = TripEnds()
+            ends.add(place)
+            ends.leave(from: Self.sf, .place(PlaceChoice(place: place.id, mode: .other, minutes: 20)))
+            #expect(ends.goingTo(Self.sf, table: table, pace: "normal", usual: nil) == .place(PlaceChoice(place: place.id, mode: way)))
+            let minutes = try timed(place, way)
+            #expect(ends.toEnd(Self.sf, table: table, pace: "normal", usual: nil) == .place(place, mode: way, minutes: minutes))
+            // Nothing has a time without a table: a walk, whose minutes the rider picks.
+            #expect(ends.toEnd(Self.sf, table: PlaceTable(nil), pace: "normal", usual: nil) == .place(place, mode: .walk, minutes: nil))
+            // Minutes they gave it from the ferry too are used.
+            ends.go(after: Self.sf, .place(PlaceChoice(place: place.id, mode: .other, minutes: 35)))
+            #expect(ends.toEnd(Self.sf, table: table, pace: "normal", usual: nil) == .place(place, mode: .other, minutes: 35))
+        }
+    }
+
+    /// Kept from another time, with the terminal's choice since forgotten.
+    @Test func minutesKeptForTheWayBackAreUsed() throws {
+        var ends = TripEnds()
+        ends.add(Self.home)
+        ends.leave(from: Self.sf, .place(PlaceChoice(place: "home", mode: .other, minutes: 20)))
+        ends.go(after: Self.sf, .place(PlaceChoice(place: "home", mode: .other, minutes: 35)))
+        var raw = try #require(JSONSerialization.jsonObject(with: JSONEncoder().encode(ends)) as? [String: Any])
+        raw["to"] = nil
+        let kept = try JSONDecoder().decode(TripEnds.self, from: JSONSerialization.data(withJSONObject: raw))
+        #expect(
+            kept.goingTo(Self.sf, table: table, pace: "normal", usual: nil)
+                == .place(PlaceChoice(place: "home", mode: .other, minutes: 35)))
+    }
+
+    @Test func theMapIsCreditedOnceInTheRidersLanguage() throws {
+        var s = try state()
+        s.lang = "es"
+        #expect(!s.answer.footnote.contains { $0.kind == .attribution })
+        s.answer.footnote.append(Engine.demoMarker("es", "footnote.demoTravelTimes"))
+        let credited = s.creditingTheMap()
+        #expect(credited.answer.footnote.suffix(2).map(\.kind) == [.attribution, .demo])
+        let credit = try #require(credited.answer.footnote.first { $0.kind == .attribution })
+        #expect(credit.text == "© colaboradores de OpenStreetMap" && credit.url == TravelConstants.attributionUrl)
+        #expect(credit.spoken == "Copyright, colaboradores de OpenStreetMap")
+        #expect(credited.creditingTheMap().answer.footnote == credited.answer.footnote)
     }
 }

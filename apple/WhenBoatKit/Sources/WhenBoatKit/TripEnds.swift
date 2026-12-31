@@ -23,7 +23,7 @@ public struct SavedPlace: Codable, Hashable, Identifiable, Sendable, LocationRed
         id: String = UUID().uuidString, name: String, latE6: Int, lonE6: Int, asks: Bool = false, routes: [String: PlaceRoutes] = [:]
     ) {
         self.id = id
-        self.name = String(name.trimmingCharacters(in: .whitespacesAndNewlines).prefix(Self.nameLength))
+        self.name = Self.kept(name)
         self.latE6 = latE6
         self.lonE6 = lonE6
         self.asks = asks
@@ -51,6 +51,12 @@ public struct SavedPlace: Codable, Hashable, Identifiable, Sendable, LocationRed
 
     /// The longest name kept: it has to fit the headline.
     public static let nameLength = 24
+
+    /// One line, trimmed, with one space between words. No character is cut in half.
+    private static func kept(_ name: String) -> String {
+        let words = name.unicodeScalars.split { $0.properties.isWhitespace || $0.properties.generalCategory == .control }
+        return words.map { String($0) }.joined(separator: " ").prefix(nameLength).trimmingCharacters(in: .whitespaces)
+    }
 
     /// `Home`, or `Pinned spot`.
     public func label(_ lang: String) -> String { name.isEmpty ? L10n.tr(lang, "ends.pinned") : name }
@@ -138,12 +144,26 @@ public struct TripEnds: Codable, Hashable, Sendable, LocationRedacted {
 
     public func place(_ id: String) -> SavedPlace? { places.first { $0.id == id } }
 
-    /// False when there are 12 already.
+    /// The place as stored, or nil when there are 12 already. One with the name
+    /// of a saved place moves that place, at every terminal that uses it, and
+    /// the rider's own minutes for the old spot go. No name is always another place.
     @discardableResult
-    public mutating func add(_ place: SavedPlace) -> Bool {
-        guard !isFull else { return false }
-        places.append(place)
-        return true
+    public mutating func add(_ place: SavedPlace) -> SavedPlace? {
+        guard !place.name.isEmpty, let i = places.firstIndex(where: { $0.name == place.name }) else {
+            guard !isFull else { return nil }
+            places.append(place)
+            return place
+        }
+        var moved = place
+        moved.id = places[i].id
+        places[i] = moved
+        minutes = minutes.filter { !$0.key.hasPrefix("\(moved.id)|") }
+        func without(_ c: PlaceChoice) -> PlaceChoice {
+            c.place == moved.id ? PlaceChoice(place: c.place, mode: c.mode) : c
+        }
+        from = from.mapValues { if case .place(let c) = $0 { .place(without(c)) } else { $0 } }
+        to = to.mapValues { if case .place(let c) = $0 { .place(without(c)) } else { $0 } }
+        return moved
     }
 
     /// The place, and every choice and time of the rider's that used it.
@@ -206,11 +226,14 @@ public struct TripEnds: Codable, Hashable, Sendable, LocationRedacted {
     }
 
     /// Below TO: the rider's choice, else the place they leave from when this
-    /// terminal is FROM, else their usual time, else the terminal.
-    public func goingTo(_ terminal: String, usual: Int?) -> ToChoice {
+    /// terminal is FROM, else their usual time, else the terminal. Their own
+    /// minutes to the ferry say nothing about the way from it, so the place
+    /// then starts on its likely way, unless they gave it minutes this way too.
+    public func goingTo(_ terminal: String, table: PlaceTable, pace: String, usual: Int?) -> ToChoice {
         if let chosen = to[terminal] { return chosen }
         if case .place(let c)? = from[terminal] {
-            return .place(PlaceChoice(place: c.place, mode: c.mode, minutes: ownMinutes(c.place, terminal, .after)))
+            let back = PlaceChoice(place: c.place, mode: c.mode, minutes: ownMinutes(c.place, terminal, .after))
+            return .place(settled(back, terminal, .after, table: table, pace: pace))
         }
         return usual == nil ? .terminal : .usual
     }
@@ -220,21 +243,6 @@ public struct TripEnds: Codable, Hashable, Sendable, LocationRedacted {
     /// The time set for going `to`, from any terminal, while it is still to come.
     public func time(to: String, now: Date) -> ArriveTime? {
         time.flatMap { $0.to == to && $0.at > now ? $0 : nil }
-    }
-
-    /// `minutes` earlier or later on the terminal's clock, as the next time it
-    /// reads that. A time a clock change skips is stepped over.
-    /// Flow: docs/flows/arrive-by.md#set-the-time
-    public static func step(_ at: Date, minutes: Int, now: Date, zone: String) -> Date {
-        let clock = WBTime.parts(at, zone), day = 24 * 60
-        // Two hours of steps is more than any clock change.
-        for i in 1...8 {
-            let wall = (((clock.hour * 60 + clock.minute + minutes * i) % day) + day) % day
-            let to = Engine.nextTimeOfDay(hour: wall / 60, minute: wall % 60, now: now, zone: zone)
-            let read = WBTime.parts(to, zone)
-            if read.hour * 60 + read.minute == wall { return to }
-        }
-        return at
     }
 
     // MARK: Renamed terminals

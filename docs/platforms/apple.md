@@ -2254,7 +2254,17 @@ and only the main screen reads `panelPick.ends` (`MainEnds`).
 - **The sheets:** `LeavingFromSheet` applies each tap; `ArriveBySheet` is a
   draft until `Done`, with the boat it finds in a box. `PinScreen` is a MapKit
   map in the Live boats 2D style. A tap, a drag or the arrow keys move the pin.
-  Its card scrolls, in 62 % of the space above the keyboard at most.
+  Its card scrolls, in 62 % of the space above the keyboard at most. − and + are
+  off where `Engine.stepTime` gives nothing, and the picker takes
+  `Engine.nextReading`.
+- **A pin with a saved place's name** moves that place: `TripEnds.add` gives back
+  the place as stored, which the sheets then choose. The pin starts at the place
+  in use (`PinScreen.inUse`).
+- **The way a place starts on** is `TripEnds.likelyMode`. The place below TO takes
+  it when the rider gave only the way there their own minutes, and so does a
+  place whose own minutes went with a move (`TripEnds.settled`).
+- **The credit:** `ClockState.creditingTheMap` adds the map's to the footnote when
+  a place's minutes come from it (`MainEnds.usesTable`), once.
 - **No connection:** `OnlineWatch` (`NWPathMonitor`) runs while a sheet is
   open. Offline, one line takes the pin row's place.
 - **`Custom time` beside a saved place** (`PlaceModeRow`) opens the minutes, 5 to
