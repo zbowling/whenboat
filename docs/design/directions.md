@@ -375,7 +375,7 @@ the glyph has the flip button's column. Detail and tests:
   clears it with every `wb:` key.
 - **The point:** the board fetches `/data/sfbay-travel.deflate` once per
   page load when it first draws the button (from the same origin, the same
-  file and HTTP cache as `Estimate from my location`), whether or not
+  file and HTTP cache as `Use my location`), whether or not
   location is on. Until it arrives (or if it fails) there's no button.
   This changes the inventory row for that request ([Privacy](#privacy)).
 - No JavaScript on the click: the `href` is the link, so middle-click,
@@ -383,7 +383,7 @@ the glyph has the flip button's column. Detail and tests:
 
 **Built on the web board (step 2, 2026-12-08, headless Chromium only):**
 `client/directions-ui.ts` (the markup and the app), `drawDirections` in
-`client/main.ts` (both placements, on every render), the Settings row in
+`client/journey-ui.ts` (both placements, on every render), the Settings row in
 `SettingsDialog.astro` and `settings-ui.ts`, `prefs.directionsApp`, and one
 travel-table loader shared with the location session (`travel-table.ts`).
 Detail and tests:

@@ -40,9 +40,8 @@ without opening Settings. Settings keeps the spelled-out choices.
 **Core moment** ([product.md](../product.md) §3): "how much longer can I
 stay?" and "when do I leave?". The leave time depends on how the rider
 gets to the terminal, and riders change that day to day (drive in the
-rain, bike when it's dry). Before the row that was a trip into Settings,
-or the one-time `Not walking?` link. The row makes it one tap, and the answer
-changes in place.
+rain, bike when it's dry). The row makes that one tap instead of a trip into
+Settings, and the answer changes in place.
 
 ## What it is
 
@@ -92,7 +91,7 @@ and stroke widths stay.
 
 | Screen                                                                                                               | Order (top to bottom)                                                                                                                                                   | Spacing                                                                                                                       |
 | -------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| WhenBoat, iPhone, Android, web phone                                                                                 | masthead, `You` line, **mode row**, FROM and TO, `Not your trip? Tap to change.`, `Back to my commute`, advisory banner, answer panel, rows, `Full timetable`, footnote | `You` line → row target 2 (6 dp on Android), row target → FROM 4 (8 px on the web); route → panel 34, with or without the row |
+| WhenBoat, iPhone, Android, web phone                                                                                 | masthead, `You` line, **mode row**, FROM and TO, `Not your trip? Tap to change.`, `Back to my commute` (iPhone), advisory banner, answer panel, rows, `Full timetable`, footnote | `You` line → row target 2 (6 dp on Android), row target → FROM 4 (8 px on the web); route → panel 34, with or without the row |
 | WhenBoat, iPad and the web board from 720 px                                                                         | the left column as above; the timetable column is unchanged                                                                                                             | as above                                                                                                                      |
 | Woodstock (iPhone, iPad, Android)                                                                                    | masthead, direction switch, `You` line, **mode row**, the docks, banner, panel, …                                                                                       | row target → FROM's dock 8; route → panel 24                                                                                  |
 | Accessibility text sizes (Apple AX1+; Android's `answerFirst`: an accessibility font scale or a window under 480 dp) | the answer first, then the route with the row in it. Woodstock's direction switch stays on top.                                                                         | as above                                                                                                                      |
@@ -240,17 +239,13 @@ estimate` make. The rider asked for an estimate here; giving one is what
 to {name}`, one row per `{n} min` with the current minutes checked; a
     tap outside closes it (iOS 27 draws a `confirmationDialog` as a
     popover too, with no Cancel and no way to mark the current value).
-  - Android: an `AlertDialog` with radio rows (`GettingTherePicker`'s
-    pattern), title `trip_time_to`, rows `{n} min`, `cancel`.
+  - Android: an `AlertDialog` with radio rows (`TypedTimeDialog`), title
+    `trip_time_to`, rows `{n} min`, `cancel`.
   - Web: the board has one dialog, Settings; it opens with focus on the
     `Time to {name}` select (`settings.open("time")`, a new `SettingsFocus`
     value beside `"getting-there"`).
-- **`Not walking?` goes.** It existed to ask once how a rider gets there
-  after a long walk. It can only show while a drive band is usable, which
-  needs location in use, which is exactly when the row is on screen, so
-  the row answers it. The main-screen action is removed on all three
-  platforms. A row tap still sets `gettingThereAsked`. The engines'
-  `askMode` was dropped, fixtures first, in 1.1 with `Walk or drive`.
+- **Nothing else asks how the rider gets there.** A row tap sets
+  `gettingThereAsked`, as a choice in Settings does.
 
 ## Accessibility
 
@@ -375,23 +370,15 @@ per-terminal choice, is the engine's `gettingThere.from`):
 | `Time to {name}`           | `TimingSettingsSection.typedRow`                    | `R.string.trip_time_to`                                                                                   | `settings-ui.ts` time label                                                                                                   |
 | `{n} min`, `Cancel`        | `TimingSettingsSection.typedRow`, existing `Cancel` | `R.string.minutes_short` (Settings' `TimeToRow` and the row's `TypedTimeDialog` alike), `R.string.cancel` | the Settings select's options                                                                                                 |
 
-**Removed:** `Not walking?` and its spoken form `Not walking? Change how
-you get there.` (Apple `NotWalkingAction` in `ClockScreen.swift`; Android
-`R.string.trip_not_walking`; web `#not-walking` in `index.astro`, `foot.notWalking` and
-`foot.notWalkingLabel` in `ui-strings.ts`), and
-with them the dialog-only use of the labels in Android's
-`GettingTherePicker`. Their keys are deleted from every language's
-catalog on all three platforms, not translated.
-
-## Files to change
+## Files
 
 ### Apple (iPhone, iPad; Woodstock iPhone and iPad)
 
-- **New** `apple/WhenBoatKit/Sources/WhenBoatUI/TravelModeRow.swift`: the
+- `apple/WhenBoatKit/Sources/WhenBoatUI/TravelModeRow.swift`: the
   drawn row (`TravelModeRow(options:selected:label:onChoose:)`: the
   engine's choices and the group's name in the rider's language), its segmented
   `accessibilityRepresentation`, and `static func symbol(_ way:
-GettingThere) -> String` (moved here from `TimingSettingsSection`). A
+GettingThere) -> String`. A
   package source, so no XcodeGen change and Woodstock gets it through the
   package.
 - `apple/WhenBoat/App/AppModel+Trip.swift`: `var choosesGettingThere:
@@ -399,23 +386,19 @@ Bool` (the rule above); `var shownGettingThere: GettingThere` (`.other`
   when FROM's `ownTime`, else the setting); `func chooseGettingThere(_ way:
 GettingThere)` (calls `answerGettingThere`, and clears FROM's `ownTime`
   for any way but `.other`).
-- `apple/WhenBoat/Views/ClockScreen.swift`: a small `GettingThereRow` view
-  (the row plus the `Time to {name}` dialog, reading `AppModel`) that
-  `ClockBody` passes to `RouteView` (`modes`), which draws it between the You
-  line and FROM, only with `showsJourney &&
-model.choosesGettingThere`; delete `NotWalkingAction` and its line in
-  `ClockFooter`.
+- `apple/WhenBoat/Views/GettingThereRow.swift`: the row plus the `Time to
+  {name}` dialog, reading `AppModel`. `ClockBody` (`ClockScreen.swift`)
+  passes it to `RouteView` (`modes`), which draws it between the You line and
+  FROM, only with `showsJourney && model.choosesGettingThere`.
 - `apple/Woodstock/Views/WoodstockScreen.swift`: `GettingThereRow` inside
   `DockRoute`, between the You line and FROM.
 - `apple/WhenBoat/Views/TimingSettingsSection.swift`: `on` reads
   `model.choosesGettingThere`; `symbol` forwards to
   `TravelModeRow.symbol`.
-- `apple/WhenBoat/App/AppModel.swift`: drop `askMode` (the kit's went
-  too, in 1.1).
 
 ### Android (WhenBoat and the Woodstock flavor)
 
-- **New** `android/app/src/main/kotlin/dev/whenboat/app/ui/TravelModeRow.kt`:
+- `android/app/src/main/kotlin/dev/whenboat/app/ui/TravelModeRow.kt`:
   `TravelModeRow(current, onChoose)`, `TypedTimeDialog(name, minutes,
 onChoose, onDismiss)` and `GettingThereRow(current, fromName,
 fromMinutes, onChoose, onTypedTime, inset)`, the two as both main
@@ -423,21 +406,17 @@ fromMinutes, onChoose, onTypedTime, inset)`, the two as both main
 - `android/app/src/main/kotlin/dev/whenboat/app/ui/MainModel.kt`:
   `MainUiState.gettingThere: GettingThere?` (null: hidden; `Other` for an
   own-time FROM) and `fromMinutes: Int?` (FROM's typed time, null when it
-  has none of its own). The app's `askMode` (`MainUiState`, `HereTravel`)
-  is gone; the engine's went too, in 1.1.
+  has none of its own).
 - `android/app/src/main/kotlin/dev/whenboat/app/ui/MainScreen.kt`:
-  `MainContent` places the row after `Route(...)` in both orders; remove
-  the `trip_not_walking` link and its footnote padding switch.
+  `MainContent` places the row after `Route(...)` in both orders.
 - `android/app/src/main/kotlin/dev/whenboat/app/ui/ScreenActions.kt`:
-  `onNotWalking` becomes `onGettingThere: (GettingThere) -> Unit` and
+  `onGettingThere: (GettingThere) -> Unit` and
   `onTypedTime: (Int) -> Unit`.
 - `android/app/src/main/kotlin/dev/whenboat/app/ui/TripController.kt`:
   `gettingThere(choice, from)` also clears FROM's `ownTime` for any choice
   but `Other`; `typedMinutes(terminal, minutes)` for the dialog.
-- `android/app/src/main/kotlin/dev/whenboat/app/MainActivity.kt`: wire
-  both; the `gettingTherePicker` state becomes the time dialog's.
-- Delete `android/app/src/main/kotlin/dev/whenboat/app/ui/GettingTherePicker.kt`
-  (its only caller was `Not walking?`).
+- `android/app/src/main/kotlin/dev/whenboat/app/MainActivity.kt`: wires
+  both.
 - `android/app/src/woodstock/kotlin/dev/whenboat/app/woodstock/WoodstockMainScreen.kt`:
   the row after the dock route, both orders.
 - `android/app/src/main/kotlin/dev/whenboat/app/ui/TripSettings.kt`: no
@@ -445,21 +424,19 @@ fromMinutes, onChoose, onTypedTime, inset)`, the two as both main
 
 ### Web board
 
-- `web/src/pages/index.astro`: the row after the route notes inside
+- `web/src/components/Board.astro`: the row after the route notes inside
   `.route-block` (`#modes`, built `hidden`, four buttons from
-  `GETTING_THERE` with the inline glyphs); remove `#not-walking`.
+  `GETTING_THERE` with the inline glyphs).
 - `web/src/lib/client/main.ts`: show and fill the row in `render` under
   `locationInUse`; `aria-pressed` and roving `tabindex`; a click calls
   `setPrefs` (and `setTerminal` to clear an own-time FROM); `Custom
-time` without a typed time calls `settings.open("time")`; remove the
-  `notWalking` handler.
-- `web/src/lib/client/settings-ui.ts`: export `locationInUse`; add the
-  `"time"` focus.
+time` without a typed time calls `settings.open("time")`.
+- `web/src/lib/client/settings-ui.ts`: `locationInUse` and the `"time"`
+  focus.
 - `web/src/styles/board.css`: `.modes` (a four-column grid, the panel's
-  inset, 44 px rows, the capsule on `[aria-pressed="true"]`); remove the
-  `#not-walking` rules.
+  inset, 44 px rows, the capsule on `[aria-pressed="true"]`).
 
-## Tests and screenshots to add
+## Tests and screenshots
 
 Every platform: the row is greyed with location off (once FROM has a time)
 and usable with it;
@@ -469,22 +446,28 @@ fixed instant Mon 2026-12-07 16:48 PT and the demo location: `Drive`
 changes the footnote from the walk to `… drive from here`); Settings then
 shows the same choice; `Custom time` with no typed time opens
 `Time to {FROM}`, and `20 min` makes the footnote say `20 min to the
-terminal`; an own-time FROM shows Bus selected and `Walk` clears it;
-`Not walking?` is gone.
+terminal`; an own-time FROM shows `Custom time` selected and `Walk` clears it.
 
-| Platform | Tests                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | Screenshots (open every one)                                                                                                                                                                                                                                                                                                               |
-| -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Apple    | `apple/WhenBoatUITests/LocationTests.swift`: replace the `not-walking` checks; add `testGettingThereRow` (the cases above, through `app.segmentedControls["Getting there"]`), `testGettingThereRowBusAsksTheTime`, `testGettingThereRowAtTheLargestText` (AX5: after the panel, nothing clipped). `AccessibilityAuditTests.testMainLocationOn` waits for the row instead of `not-walking`. `apple/WoodstockUITests/WoodstockLocationTests.swift`: the row under the dock route with Woodstock's labels.                           | `apple/scripts/location-acceptance.sh` → `docs/screenshots/ios/getting-there-{light,dark,ax5,bus-time}.png`, `docs/screenshots/ipad/getting-there.png`; `apple/scripts/woodstock-acceptance.sh` → `docs/screenshots/woodstock/ios/getting-there-{light,dark}.png`                                                                          |
-| Android  | **New** `app/src/test/…/TravelModeRowTest.kt` (semantics: group, four radio buttons, selected, 48 dp; clicks reach `onGettingThere`; Bus without a typed time shows the dialog). `TripModelTest` / `JourneyModelTest`: `gettingThere` is null off, denied, approximate; the setting when precise; `Other` for an own-time FROM. Update `BikeTripTest` (its `Not walking?` check). `AccessibilityAuditTest` and `wsTest/WoodstockAccessibilityAuditTest` with the row on screen. `wsTest/WoodstockHereTest`: the row in Woodstock. | Roborazzi: `HereScreenshotTest` adds the row in light, dark, font scale 2.0 and a 320 dp width; `wsTest/WoodstockHereScreenshotTest` light and dark; re-record `recordRoborazziWhenboatDebug` and `…WoodstockDebug`; copies to `docs/screenshots/android/getting-there-*.png` and `docs/screenshots/woodstock/android/getting-there-*.png` |
-| Web      | **New** `web/e2e/mode-row.spec.ts` (with Playwright's granted geolocation at the demo location: the cases above; arrow keys move focus without choosing; Enter chooses; Bus opens Settings focused on the time select; no horizontal overflow at 320). Update `web/e2e/location.spec.ts` and `commute.spec.ts` (their `#not-walking` steps). `a11y.spec.ts`: an axe pass with the row shown, light and dark.                                                                                                                      | `web/e2e/screenshots.spec.ts` → `docs/screenshots/web/getting-there-{light,dark,320,large-text,desktop}.png`                                                                                                                                                                                                                               |
+- **Apple:** `LocationTests` (`testGettingThereRow` and the other
+  `testGettingThereRow…` cases), `AccessibilityAuditTests.testMainLocationOn`
+  and `WoodstockLocationTests.testGettingThereRowInTheDockRoute`. Screenshots:
+  `apple/scripts/location-acceptance.sh` and `woodstock-acceptance.sh`.
+- **Android:** `TravelModeRowTest`, `TripModelTest`, `JourneyModelTest`,
+  `BikeTripTest`, both accessibility audits and `wsTest/WoodstockHereTest`.
+  Screenshots: `HereScreenshotTest` and `wsTest/WoodstockHereScreenshotTest`
+  (Roborazzi), with copies in `docs/screenshots/`.
+- **Web:** `web/e2e/mode-row.spec.ts`, and an axe pass with the row shown in
+  `a11y.spec.ts`. Screenshots: `web/e2e/screenshots.spec.ts`.
+
+The pictures are `getting-there*.png` in each platform's folder of
+`docs/screenshots/`.
 
 Verify each product with `whenboat-verify` (`apple`, `android`, `web`).
 `make test-contracts` needs no change: no fixture moves.
 
 ## Docs that describe it
 
-- [commute-model.md](../domain/commute-model.md): `Getting there` (the row
-  replaces `Not walking?`), the
+- [commute-model.md](../domain/commute-model.md): `Getting there`, the
   Settings table (shown in two places under one rule), Accessibility.
 - [components.md](components.md): a "Getting there row" section from this
   page; [README.md](README.md): the screen list gains the row under the
