@@ -22,7 +22,7 @@
 | Store releases (App Store, Play) | — | — | WhenBoat and Woodstock went live on the App Store on 2026-12-08 (both listings load; the build each one carries isn't recorded here). How: [release/ship-a-build.md](release/ship-a-build.md). Google Play: both listings load (checked 2026-12-12). Store links: whenboat.com's `web/site/lib/stores.ts` (words in `web/site/i18n/strings/<lang>.ts`, `stores`) shows Apple's and Google's badges for both apps ([marketing/site.md](marketing/site.md#store-links)); the board's `web/src/data/store-links.json` has both links |
 | **Departure board** | any browser | <https://whenboat.app> | Live; deploys from `main` after the web workflow passes |
 | **Marketing site** | any browser | <https://whenboat.com> | Live, with the private beta sign-up, in English, Spanish, Chinese (Traditional, Simplified), Tagalog and Vietnamese ([localization.md](localization.md)). Store badges for both apps on both stores ([marketing/site.md](marketing/site.md#store-links)). Deploys from `main` with the board |
-| **API and ingest** | Cloudflare Workers + R2 | `https://api.whenboat.com` | Live since 2026-12-06; Live boats and its basemap since 2026-12-20, the rate limit since 2026-12-21, likely boats since 2026-12-23, past passenger counts, delays and cancellations since 2026-12-31. Deployed by hand; the API Worker last from `decdf12f` on 2026-12-31 and the ingest Worker from `485eb9b0` on 2026-12-26. Source: `wrangler deploy` and requests to the live API, 2026-12-31 |
+| **API and ingest** | Cloudflare Workers + R2 | `https://api.whenboat.com` | Live since 2026-12-06; Live boats and its basemap since 2026-12-20, the rate limit since 2026-12-21, likely boats since 2026-12-23, past passenger counts, delays and cancellations since 2026-12-31. Deployed by hand; the API Worker last from `decdf12f` on 2026-12-31 and the ingest Worker from `f5118799` on 2026-12-31. Source: `wrangler deploy` and requests to the live API, 2026-12-31 |
 | **For AI assistants** | the `whenboat` command (npm), an agent skill, an MCP server | `npx whenboat`, `https://mcp.whenboat.app/mcp`, <https://whenboat.com/assistants> | Live since 2026-12-21; npm serves 0.1.1 since 2026-12-31 (UTC), released by `npm-release.yml` ([release/npm.md](release/npm.md)). Source: the npm registry, 2026-12-31 |
 
 The [Quest debug study](design/studies/bay/README.md) adds a Spatial SDK
@@ -58,8 +58,8 @@ activity for Live boats. Device coverage is in [testing.md](testing.md).
   Delays and cancellations are on since 2026-12-31, for every app version:
   production's API leaves `REALTIME_TRIPS` out. The web
   board shows the 511.org line beside them, and so do app builds after 35.
-  No real cancellation has been seen
-  through the apps yet. The poller is checked
+  A real late boat showed its estimate on the web board the same day; no real
+  cancellation has been seen yet. The poller is checked
   against 511's spec and live feeds (2026-12-08): per-feed schedule, a
   refused key or feed stops instead of retrying, alerts placed only on
   published routes ([data-pipeline.md](data-pipeline.md#511-requests)).
