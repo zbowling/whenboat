@@ -270,4 +270,18 @@ struct TripFixtureTests {
         let back = try JSONDecoder().decode([TripEntry].self, from: JSONEncoder().encode([entry]))
         Fixtures.expectEntries(back, [entry])
     }
+
+    /// A link or an alert opens only a pair with boats, and in Woodstock only the shuttle.
+    @Test func aSceneServesOnlyThePairsTheTimetableHas() throws {
+        let store = TripWiring.store()
+        let all = try #require(TripScene.make(store: store, now: TripWiring.morning))
+        func pair(_ from: String, _ to: String) -> TripPair { TripPair(from: from, to: to) }
+        #expect(all.serves(pair("sf-ferry-building", "alameda-seaplane")) && all.serves(pair("harbor-bay", "sf-ferry-building")))
+        #expect(!all.serves(pair("harbor-bay", "alameda-seaplane")), "no boats between them")
+        #expect(!all.serves(pair("gone", "sf-ferry-building")) && !all.serves(pair("sf-ferry-building", "gone")))
+        #expect(!all.serves(pair("sf-ferry-building", "sf-ferry-building")))
+        let two = FixedPair(region: "sfbay", a: "sf-ferry-building", b: "alameda-seaplane")
+        let one = try #require(TripScene.make(store: store, now: TripWiring.morning, only: two))
+        #expect(one.serves(pair("alameda-seaplane", "sf-ferry-building")) && !one.serves(pair("harbor-bay", "sf-ferry-building")))
+    }
 }

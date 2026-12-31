@@ -14,12 +14,13 @@ import XCTest
 final class RoutePickerTests: XCTestCase {
     override func setUp() async throws { continueAfterFailure = false }
 
+    private static let demo = [
+        "-WBDemo", "YES", "-WBDemoFresh", "YES", "-WBFixedNow", "2026-12-07T16:48:00-08:00", "-WBClock", "h12", "-WBTrackStill", "YES",
+    ]
+
     private func launch() -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = [
-            "-WBDemo", "YES", "-WBDemoFresh", "YES", "-WBFixedNow", "2026-12-07T16:48:00-08:00", "-WBClock", "h12", "-WBTrackStill", "YES",
-            "-WBOpen", "route",
-        ]
+        app.launchArguments = Self.demo + ["-WBOpen", "route"]
         app.launch()
         XCTAssertTrue(app.navigationBars["Leaving from"].waitForExistence(timeout: 15))
         return app
@@ -46,6 +47,21 @@ final class RoutePickerTests: XCTestCase {
         shot.name = name
         shot.lifetime = .keepAlways
         add(shot)
+    }
+
+    /// A link to a terminal that has closed, or to a pair with no boats, keeps the trip on screen and opens nothing.
+    func testALinkToAPairNobodyRunsChangesNothing() {
+        for link in [
+            "board?from=gone&to=sf-ferry-building", "board?from=harbor-bay&to=alameda-seaplane",
+            "sailing/x?from=gone&to=sf-ferry-building", "remind/x?from=sf-ferry-building&to=gone",
+        ] {
+            let app = XCUIApplication()
+            app.launchArguments = Self.demo + ["-WBOpenURL", "whenboat://\(link)"]
+            app.launch()
+            XCTAssertTrue(shows(app, "route-from", "San Francisco"), link)
+            XCTAssertTrue(shows(app, "route-to", "Alameda Seaplane"), link)
+            XCTAssertFalse(app.buttons["Done"].waitForExistence(timeout: 2), "no sheet: \(link)")
+        }
     }
 
     /// From a terminal with one destination: To becomes it, and the board is that route.
