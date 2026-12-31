@@ -21,7 +21,7 @@ stored `auto` became walk, with Drive at each terminal the rider drove to
 
 | Scope | What riders get | What it needs |
 |---|---|---|
-| **A. Typed minutes only** | A new `Getting there` choice (or the mode folded into `Bike, bus or another way`). The rider's typed or learned minutes; no estimate from location. | Spec, fixtures, the three engines' `GettingThere`, the footnote word, settings. No table change. |
+| **A. Typed minutes only** | A new `Getting there` choice (or the mode folded into `Custom time`). The rider's typed or learned minutes; no estimate from location. | Spec, fixtures, the three engines' `GettingThere`, the footnote word, settings. No table change. |
 | **B. Estimated** | An estimate from where you are, like walk and drive. | Everything in A, plus a new travel-table layer built with GraphHopper (runs only on the owner's machine, so an agent can't build it), new lookup constants, a location-quality setting per platform, its data sources listed and a table-size check. Each needs the owner's sign-off. |
 
 ## Three different "mode" types
@@ -32,7 +32,7 @@ This is the main trap: three types share the word "mode".
 |---|---|---|---|---|
 | `GettingThere` (setting) | walk, bike, drive, other (a stored `auto` from before 1.1 becomes walk, with Drive at each terminal the rider drove to) | `web/src/lib/engine/pace.ts` | `apple/WhenBoatKit/Sources/WhenBoatKit/Pace.swift` | `android/core/src/main/kotlin/dev/whenboat/core/engine/Pace.kt` |
 | `TravelMode` (estimate) | walk, drive, bike | `web/src/lib/engine/travel.ts` | `apple/WhenBoatKit/Sources/WhenBoatKit/Travel.swift` | `android/core/src/main/kotlin/dev/whenboat/core/engine/Travel.kt` has **five** values (walk, bike, drive, transit, other) with an `estimated` flag: same name, different meaning |
-| `AccessMode` (footnote word, legacy commutes, browse) | walk, bike, drive, transit, other | `web/src/lib/engine/types.ts`; the board's `Mode`, `MODES` and `BrowseMode` in `web/src/lib/client/prefs.ts` | `apple/WhenBoatKit/Sources/WhenBoatKit/Direction.swift` (still used by the live engine: `Plan.mode`, the footnote words) | a second copy in the app: `android/app/src/main/kotlin/dev/whenboat/app/settings/AppSettings.kt` |
+| `AccessMode` (the footnote's word, and the way stored in an older version's commutes) | walk, bike, drive, transit, other | `web/src/lib/engine/types.ts`; the board's `Mode`, `MODES` and `BrowseMode` in `web/src/lib/client/prefs.ts` (stored values from before trips, read by the migration) | `apple/WhenBoatKit/Sources/WhenBoatKit/Direction.swift` (still used by the live engine: `Plan.mode`, the footnote words) | a second copy in the app: `android/app/src/main/kotlin/dev/whenboat/app/settings/AppSettings.kt` |
 
 Unknown `gettingThere` values fall back to walk in all three engines
 (`service/fixtures/pace/cases.json`). Every settings UI renders the
@@ -44,7 +44,7 @@ no labels on screen, so the glyph is the whole visible choice (and a fifth
 or sixth segment still fits at 320: 48 each). The glyph maps are exhaustive, so
 the compiler finds them: Apple `TravelModeRow.symbol` (WhenBoatUI, also
 Settings' glyph), Android `gettingThereGlyph` (`ui/TripSettings.kt`,
-Settings and the row), and the web's `GLYPHS` in `web/src/pages/index.astro`
+Settings and the row), and the web's `GLYPHS` in `web/src/lib/build/mode-glyphs.ts`
 (a `Record<GettingThere, …>`, so `astro check` fails until it has one;
 Android's line icon's own paths, drawn inline).
 
@@ -70,7 +70,6 @@ new mode down the walk or drive path:
   mode
 - `apple/WhenBoat/Services/CoreLocationProvider.swift`:
   `.automotiveNavigation` vs `.fitness`
-- `web/src/lib/client/prefs.ts`: the browse mode
 - `service/src/lib/travel/format.ts` (fixed `walk` and `drive` layers,
   `checkTable`) and `service/tools/lib/travel-build.ts` (`PROFILES`)
 - Two that bike's journey line hit: its leg
@@ -158,10 +157,8 @@ choices).
    - Woodstock: Apple reuses `TimingSettingsSection(companion: true)` (it
      is in Woodstock's `sources` in `apple/project.yml`), so a new option
      reaches WS automatically, and its mode row is the shared
-     `GettingThereRow`. Android WS shows `TimingSection` when
-     `tripModel` is on, which every stored settings file is; the legacy
-     `LocationSection` with only Walk/Drive (`browse.mode`) is reached only
-     by code-built `AppSettings()` in tests.
+     `GettingThereRow`. Android WS shows WhenBoat's `TimingSection` and
+     `GettingThereRow` (`ui/TravelModeRow.kt`).
 7. **Copy that lists the modes in words:** `web/src/pages/privacy.md`
    ("walk, bike, drive, or bus or another way", "whether it was a walk or
    a drive"),

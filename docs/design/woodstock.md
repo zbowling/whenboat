@@ -66,10 +66,8 @@ What this means for design (guidance; nothing here is built unless it
 says so):
 
 - **The answer is "whichever boat comes next".** There is no "your boat"
-  and no "usual" boat. Woodstock already has no commutes or windows; keep
-  it that way, and keep "usual" wording (for example `Past your usual
-  leave time`) off Woodstock screens. The engine's browsing answer is the
-  right one.
+  and no "usual" boat. Keep "usual" wording (for example `Past your usual
+  leave time`) off Woodstock screens.
   **Not done (deferred):** the engine's rule-2
   note still reads `Past your usual leave time for the 5:04 ferry` in
   Woodstock, visibly and in the panel's spoken label, and the boat-progress
@@ -88,7 +86,8 @@ says so):
 - **"From here" fits best.** Riders decide on the spot, so the location
   estimate ([../domain/travel-time.md](../domain/travel-time.md)) is
   especially useful in Woodstock. Built in Woodstock on iOS and
-  Android: Settings, `From where you are`, opt-in and off by default.
+  Android: `Use my location`, asked on the first run and in Settings, and off
+  until the rider turns it on.
 - **Reminders are secondary.** Keep them (someone may still plan a
   specific boat), but don't push them.
 - **Possible engine addition (open decision):** a frequency hint such as
@@ -115,8 +114,8 @@ rules; the horn; the status-bar icon; the Demo markers.
 |---|---|---|
 | Palette | `bg panel ink ink2 blue rule` | `bg panel ink ink2 num boat edge sea rule` ([Tokens](#tokens)) |
 | Masthead | mark + `WhenBoat` | mark + `Woodstock` + `by WhenBoat` ([Masthead](#masthead)) |
-| Route choice | route pickers, commutes, automatic morning/evening, flip button | the [direction switch](#direction-switch); no commutes, no windows, no flip |
-| Route block | 3 columns with `EVENING · FROM` / `TO` captions and the flip | 2 columns, [dock labels](#dock-labels), [ride line](#ride-line) between the stops |
+| Route choice | the trip picked for the rider, the FROM and TO pickers, the flip button | the side picked for the rider, and the [direction switch](#direction-switch); no pickers, no flip |
+| Route block | 3 columns with `NEAR YOU · FROM` / `TO` captions and the flip | 2 columns, [dock labels](#dock-labels), [ride line](#ride-line) between the stops |
 | Accent | `blue` for text and graphics | none for text: actions are `ink` semibold; `sea` is graphic only |
 | Number | `ink` | `num`: yellow in dark, `ink` in light |
 | Boat | `ink` mark, `blue` speed dash | yellow mark (`boat`) outlined in `edge`, speed dash in `sea` |
@@ -233,8 +232,7 @@ shared components stay unchanged:
 
 ### Direction switch
 
-A two-way segmented control. It replaces the route pickers, the commute
-and the flip.
+A two-way segmented control, in place of the route pickers and the flip.
 
 | Segment | From | To |
 |---|---|---|
@@ -311,7 +309,7 @@ The WhenBoat transit route, with no captions and no flip.
   wrap and never truncate.
 - **Ride line** between them: `7 min ride`, 13/18 regular `ink2`, 3 pt
   above and below.
-- No `EVENING · FROM` / `TO` labels: there are no commutes.
+- No `FROM` / `TO` labels.
 - **Journey line:** as WhenBoat's
   ([components.md](components.md#the-journey-line)):
   the engine's `You · 0.3 mi away · 6 min walk` above FROM with a dimmed
@@ -512,12 +510,9 @@ under the same rule, writing the same setting):
   WhenBoat's `TimingSettingsSection(companion: true)` (listed in
   Woodstock's `sources` in `apple/project.yml`). A new `Getting there`
   option reaches Woodstock automatically.
-- **Android:** `WoodstockSettingsScreen.kt` shows `TimingSection` when
-  `tripModel` is on, which every stored settings file is
-  (`AppSettings.fresh()` and the migration set it). The `else` branch, the
-  per-dock steppers and the legacy `LocationSection` with only Walk and
-  Drive (`browse.mode`), is reached only by code-built `AppSettings()` in
-  tests. A new option reaches Woodstock through `TimingSection` too.
+- **Android:** `WoodstockSettingsScreen.kt` shows WhenBoat's
+  `TimingSection` (`ui/TripSettings.kt`). A new option reaches Woodstock
+  automatically there too.
 
 Adding a mode: [guides/travel-mode.md](../guides/travel-mode.md).
 
