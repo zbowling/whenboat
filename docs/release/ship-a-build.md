@@ -1,6 +1,8 @@
 # Ship a build
 
 How a WhenBoat build reaches TestFlight, the App Store and Google Play.
+For a whole version on every channel, start at the
+[release runbook](runbook.md); this page has the detail of its store steps.
 The runnable parts are in the
 [`whenboat-release`](../../.agents/skills/whenboat-release/SKILL.md)
 skill. Related pages, not repeated here:
