@@ -1,5 +1,6 @@
 package dev.whenboat.app
 
+import androidx.compose.ui.geometry.Offset
 import dev.whenboat.app.data.LiveBoatsScope
 import dev.whenboat.app.data.LiveTerminal
 import dev.whenboat.app.data.Vessel
@@ -7,6 +8,7 @@ import dev.whenboat.app.data.VesselTrip
 import dev.whenboat.app.data.VesselsDoc
 import dev.whenboat.app.data.WireJson
 import dev.whenboat.app.ui.hull
+import dev.whenboat.app.ui.nearestBoat
 import dev.whenboat.app.ui.tilt
 import dev.whenboat.app.ui.untilNextPoll
 import kotlinx.serialization.json.decodeFromJsonElement
@@ -72,6 +74,24 @@ class LiveBoatsTest {
         assertEquals(1, untilNextPoll(16_000, 15_200))
         assertEquals(null, untilNextPoll(16_000, 16_000))
         assertEquals(null, untilNextPoll(null, 1_000))
+    }
+
+    /** As on iPhone and the web: 26 points around the boat, and the nearest of two. */
+    @Test
+    fun aTapBesideABoatPicksTheNearest() {
+        val boats = listOf("Argo" to Offset(100f, 100f), "Vela" to Offset(130f, 100f))
+
+        fun tap(
+            x: Float,
+            y: Float,
+        ) = nearestBoat(Offset(x, y), boats, reach = 26f)
+        assertEquals("Argo", tap(100f, 126f))
+        assertEquals(null, tap(100f, 126.5f))
+        assertEquals("Argo", tap(114f, 100f))
+        assertEquals("Vela", tap(116f, 100f))
+        // The corner of a square that wide is out of reach.
+        assertEquals(null, tap(80f, 80f))
+        assertEquals(null, nearestBoat(Offset.Zero, emptyList(), reach = 26f))
     }
 
     @Test

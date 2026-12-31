@@ -23,6 +23,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asAndroidPath
 import androidx.compose.ui.graphics.lerp
@@ -83,6 +84,9 @@ private const val FULL_TURN = 360.0
 
 /** A boat's width in dp, drawn at the screen's density. */
 private const val BOAT_DP = 36
+
+/** How far from a boat a tap still picks it, in dp. */
+private const val TAP_REACH_DP = 26
 
 /** One pick of a boat in the list, to centre on the map once: a new one for each tap, the same boat again included. */
 class BoatFocus(
@@ -271,6 +275,7 @@ private fun MapContent(
     // The listeners below outlive the callbacks they were made with: they call the current ones.
     val pickNow by rememberUpdatedState(onPick)
     val viewNow by rememberUpdatedState(onView)
+    val boatsNow by rememberUpdatedState(vessels)
     // True while the camera moves to a boat the rider picked: that view is theirs too.
     val picking = remember { mutableStateOf(false) }
     // Where that move is heading, so a change in the list's size can send it on to the same boat.
@@ -300,8 +305,9 @@ private fun MapContent(
                 addLayers(s, mapColors)
                 // A boat tapped on the map: the list shows its entry. A tap on none unselects.
                 m.addOnMapClickListener { point ->
-                    val hit = m.queryRenderedFeatures(m.projection.toScreenLocation(point), "boats").firstOrNull()
-                    val id = hit?.getStringProperty("id")
+                    val screen = { at: LatLng -> m.projection.toScreenLocation(at).let { Offset(it.x, it.y) } }
+                    val boats = boatsNow.map { it.id to screen(LatLng(it.lat, it.lon)) }
+                    val id = nearestBoat(screen(point), boats, TAP_REACH_DP * density.density)
                     pickNow(id)
                     id != null
                 }
@@ -455,6 +461,18 @@ internal fun showTerminals(
     s.getSourceAs<GeoJsonSource>(TERMINALS)?.setGeoJson(terminalFeatures(terminals))
 }
 
+/** The id of the boat nearest a [tap] and no more than [reach] from it, all in one unit; null on open water. */
+internal fun nearestBoat(
+    tap: Offset,
+    boats: List<Pair<String, Offset>>,
+    reach: Float,
+): String? =
+    boats
+        .map { (id, at) -> id to (at - tap).getDistance() }
+        .filter { (_, far) -> far <= reach }
+        .minByOrNull { (_, far) -> far }
+        ?.first
+
 /**
  * How far a moving boat is turned to its heading, in degrees clockwise: the mark
  * faces east (90°), or west (270°) when mirrored, so the boat points where it's
@@ -507,7 +525,6 @@ private fun boatFeatures(vessels: List<Vessel>) =
                         west,
                     ),
                 )
-                addStringProperty("id", v.id)
                 addNumberProperty("tilt", tilt(v))
             }
         },
