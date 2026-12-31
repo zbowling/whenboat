@@ -11,7 +11,7 @@ import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
@@ -26,6 +26,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
@@ -198,7 +199,8 @@ internal fun WithBell(
             val half = with(LocalDensity.current) { (Space.target / 2).toPx() }
             Box(
                 Modifier
-                    .offset { IntOffset((centre.x - half).roundToInt(), (centre.y - half).roundToInt()) }
+                    .align(AbsoluteAlignment.TopLeft)
+                    .absoluteOffset { IntOffset((centre.x - half).roundToInt(), (centre.y - half).roundToInt()) }
                     .size(Space.target)
                     .clip(CircleShape)
                     .toggleable(bell.on, role = Role.Switch) { bell.onTap() }
