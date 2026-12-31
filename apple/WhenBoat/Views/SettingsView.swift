@@ -95,8 +95,7 @@ struct SettingsView: View {
                         } else {
                             ForEach(ranges, id: \.self) { Text($0) }
                         }
-                        WBValueRow(String(localized: "Timetable version"), value: m.schedule.version)
-                        if !m.schedule.synthetic { UpdateNowRow() }
+                        TimetableVersionRows(schedule: m.schedule)
                         ForEach(m.operators, id: \.id) { op in Text(op.attribution).font(.wbZone).foregroundStyle(WB.ink2) }
                     }
                     Text(
@@ -121,28 +120,6 @@ struct SettingsView: View {
             .confirmationDialog("Reset everything on this device?", isPresented: $confirmReset) {
                 Button("Reset", role: .destructive) { model.resetEverything() }
             }
-        }
-    }
-}
-
-/// Settings → About: asks for the timetable now, and says when it last came.
-private struct UpdateNowRow: View {
-    @Environment(AppModel.self) private var model
-
-    var body: some View {
-        // The store is files, which SwiftUI can't observe: `syncing` and `now` change with every refresh.
-        let status = model.store.syncStatus(syncing: model.syncing, now: model.now, style: model.settings.clockStyle, lang: model.lang)
-        VStack(alignment: .leading, spacing: 4) {
-            Button("Update now") { Task { await model.refresh() } }.disabled(model.syncing)
-            if let status { words(status).font(.wbZone).foregroundStyle(WB.ink2) }
-        }
-    }
-
-    private func words(_ status: SyncStatus) -> Text {
-        switch status {
-        case .updating: Text("Updating…")
-        case .failed: Text("Couldn't update. The saved timetable still works.")
-        case .updated(let day, let time): Text("Updated \(day ?? String(localized: "Today")), \(time)")
         }
     }
 }

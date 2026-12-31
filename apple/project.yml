@@ -384,6 +384,8 @@ targets:
       - path: WhenBoat/Views/TripSetupView.swift
       - path: WhenBoat/Views/MapLightPicker.swift
       - path: WhenBoat/Views/WaveMotionToggle.swift
+      # Settings → About: the timetable's version and Update now.
+      - path: WhenBoat/Views/TimetableVersionRows.swift
       # Settings: who makes WhenBoat, and the photo.
       - path: WhenBoat/Views/AuthorSection.swift
       - path: WhenBoat/Resources/Author.xcassets

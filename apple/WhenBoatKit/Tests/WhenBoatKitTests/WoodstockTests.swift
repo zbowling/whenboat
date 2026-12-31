@@ -171,6 +171,24 @@ struct WoodstockTests {
         #expect(config.contains("#if WOODSTOCK\n        Woodstock.dockLabels\n        #else\n        [:]"))
     }
 
+    /// Settings → About shows the timetable's version and `Update now` in both
+    /// apps, and Woodstock's own catalog has their words in every language.
+    @Test func bothAboutsShowTheTimetablesVersion() throws {
+        for rel in ["WhenBoat/Views/SettingsView.swift", "Woodstock/Views/WoodstockSettingsView.swift"] {
+            let text = HereSourceChecks.code(try HereSourceChecks.read(rel))
+            #expect(text.contains("TimetableVersionRows(schedule: m.schedule)"), "\(rel)")
+        }
+        let data = Data(try HereSourceChecks.read("Woodstock/Resources/Localizable.xcstrings").utf8)
+        let catalog = try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        let strings = try #require(catalog["strings"] as? [String: [String: Any]])
+        for key in [
+            "Timetable version", "Update now", "Updating…", "Updated %@, %@", "Today", "Couldn't update. The saved timetable still works.",
+        ] {
+            let said = try #require(strings[key]?["localizations"] as? [String: Any], "\(key)")
+            for lang in ["es", "fil", "tl", "vi", "zh-Hans", "zh-Hant"] { #expect(said[lang] != nil, "\(key) in \(lang)") }
+        }
+    }
+
     @Test func keepsAnyOtherRouteOnThePair() {
         var s = UserSettings()
         s.browseRoute = .init(from: "sf-ferry-building", to: "oakland")
