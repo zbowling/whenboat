@@ -407,7 +407,7 @@ Client-visible changes for SF Bay Ferry once Golden Gate is on, all additive: `o
 
 ## Transcribed timetables
 
-**Built, and on in the config for staging and production in a commit of its own** (as Golden Gate Ferry's was; it reaches riders at the owner's run with `add_sources`, "A new operator waits for a deliberate run"). Two operators publish no GTFS of their own, and the only GTFS copy of either is 511's, which WhenBoat never uses: the **Angel Island Tiburon Ferry** (Tiburon, 21 Main Street ↔ Angel Island) and the **Treasure Island Ferry** (the Ferry Building's Gate B ↔ Treasure Island). Their timetables are copied by hand from each operator's schedule page into the region config, and the import builds a small GTFS feed from that copy instead of downloading one. From there everything is the same importer: validation, coverage, ids, the version hash, publishing.
+**Built, and on in the config for staging and production in a commit of its own** (as Golden Gate Ferry's was), and published on the production API since 2026-12-31 by a run with `add_sources` ("A new operator waits for a deliberate run"). Two operators publish no GTFS of their own, and the only GTFS copy of either is 511's, which WhenBoat never uses: the **Angel Island Tiburon Ferry** (Tiburon, 21 Main Street ↔ Angel Island) and the **Treasure Island Ferry** (the Ferry Building's Gate B ↔ Treasure Island). Their timetables are copied by hand from each operator's schedule page into the region config, and the import builds a small GTFS feed from that copy instead of downloading one. From there everything is the same importer: validation, coverage, ids, the version hash, publishing.
 
 ### How it works
 

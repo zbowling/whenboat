@@ -22,7 +22,7 @@
 | Store releases (App Store, Play) | — | — | WhenBoat and Woodstock went live on the App Store on 2026-12-08 (both listings load; the build each one carries isn't recorded here). How: [release/ship-a-build.md](release/ship-a-build.md). Google Play: both listings load (checked 2026-12-12). Store links: whenboat.com's `web/site/lib/stores.ts` (words in `web/site/i18n/strings/<lang>.ts`, `stores`) shows Apple's and Google's badges for both apps ([marketing/site.md](marketing/site.md#store-links)); the board's `web/src/data/store-links.json` has both links |
 | **Departure board** | any browser | <https://whenboat.app> | Live; deploys from `main` after the web workflow passes |
 | **Marketing site** | any browser | <https://whenboat.com> | Live, with the private beta sign-up, in English, Spanish, Chinese (Traditional, Simplified), Tagalog and Vietnamese ([localization.md](localization.md)). Store badges for both apps on both stores ([marketing/site.md](marketing/site.md#store-links)). Deploys from `main` with the board |
-| **API and ingest** | Cloudflare Workers + R2 | `https://api.whenboat.com` | Live since 2026-12-06; Live boats and its basemap since 2026-12-20, the rate limit since 2026-12-21, likely boats since 2026-12-23. Deployed by hand; the API Worker last from `893f1bf0` and the ingest Worker from `485eb9b0`, both on 2026-12-26. Source: `wrangler deploy` and requests to the live API, 2026-12-26 |
+| **API and ingest** | Cloudflare Workers + R2 | `https://api.whenboat.com` | Live since 2026-12-06; Live boats and its basemap since 2026-12-20, the rate limit since 2026-12-21, likely boats since 2026-12-23, past passenger counts since 2026-12-31. Deployed by hand; the API Worker last from `919e0b9a` on 2026-12-31 and the ingest Worker from `485eb9b0` on 2026-12-26. Source: `wrangler deploy` and requests to the live API, 2026-12-31 |
 | **For AI assistants** | the `whenboat` command (npm), an agent skill, an MCP server | `npx whenboat`, `https://mcp.whenboat.app/mcp`, <https://whenboat.com/assistants> | Live since 2026-12-21; 0.1.0 is on npm since 2026-12-31 (UTC). Source: the npm registry, 2026-12-31 |
 
 The [Quest debug study](design/studies/bay/README.md) adds a Spatial SDK
@@ -46,8 +46,8 @@ activity for Live boats. Device coverage is in [testing.md](testing.md).
   checked 2026-12-31: the Angel Island ferry through 2027-03-31 (before
   its April schedule), Treasure Island through 2027-01-17
   ([data-pipeline.md](data-pipeline.md), "Transcribed timetables"). On in
-  the config for staging and production, and in the bundled timetable; they reach the API at the owner's
-  `add_sources` run. Store listings are unchanged (a draft is in the store
+  the config and in the bundled timetable, and on the production API since
+  2026-12-31. Store listings are unchanged (a draft is in the store
   worksheet). The travel table holds their terminals (`treasure-island`,
   `tiburon-21-main`, and Treasure Island Ferry's Gate B as
   `sf-ferry-building@treasureislandferry`).

@@ -268,6 +268,8 @@ describe("committed sfbay snapshot (the real timetable the apps ship)", () => {
       day: `/v1/regions/sfbay/versions/${schedule.version}/days/{date}`,
       realtime: "/v1/regions/sfbay/realtime",
       alerts: "/v1/regions/sfbay/alerts",
+      parking: "/v1/regions/sfbay/parking",
+      busy: "/v1/regions/sfbay/busy",
     });
   });
 
