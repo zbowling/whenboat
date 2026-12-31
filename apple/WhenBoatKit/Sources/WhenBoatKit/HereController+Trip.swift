@@ -332,9 +332,8 @@ extension HereController {
             follow(nil)
             return nil
         }
-        let own = settings.terminals[from]?.ownTime == true
         // The way of getting to this FROM: its own choice, else the default.
-        let setting = own ? GettingThere.other.rawValue : settings.gettingThere(from: from).rawValue
+        let setting = (settings.terminals[from]?.ownTime == true ? .other : settings.gettingThere(from: from)).rawValue
         let demo = TravelDemo(table: table?.synthetic == true, location: provider?.injected == true)
         func none(_ reason: TravelOffReason) -> TripHere {
             TripHere(
@@ -346,6 +345,7 @@ extension HereController {
             return none(.noTable)
         }
         let way = GettingThere(setting: setting)
+        riderWay = TravelMode(way) ?? .walk
         // The first fix, or the next once the last stopped counting, is on its way.
         let finding = pending || (self.fix == nil && !failed)
         var placing = TripHere.Placing(estimates: TravelMode(way).map { terminal.layer($0) != nil } ?? false, way: way)

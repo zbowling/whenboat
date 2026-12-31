@@ -52,6 +52,8 @@ public final class HereController {
     /// lookups from before it. The ask's end puts them back, so an early
     /// reading changes no terminal, trip, hold or remembered look.
     @ObservationIgnored var beforeEarly: BeforeEarly?
+    /// The rider's way to the terminal on screen, as last asked for (`tripHere`); walk for `Custom time`.
+    @ObservationIgnored var riderWay = TravelMode.walk
     /// A fix request is in flight.
     @ObservationIgnored private(set) var pending = false
     /// The last attempt gave no fix.
@@ -469,11 +471,14 @@ public final class HereController {
     /// The roughest reading worth showing while a sharper one is on its way, as on Android.
     static let earlyMeters: Double = 100
 
-    /// With no fix that counts, the first usable reading of the ask in flight
-    /// shows the distance and the time at once; the ask goes on for its fix.
+    /// With no fix that counts, the first reading of the ask in flight that
+    /// counts in the rider's way (a drive has no speed limit) shows the
+    /// distance and the time at once; the ask goes on for its fix.
     /// Flow: docs/flows/where-you-are.md#show-the-first-reading
     func showEarly(_ reading: HereFix) {
-        guard attempt != nil, pending, beforeEarly == nil, recentOnMap() == nil, reading.accuracyMeters <= Self.earlyMeters else { return }
+        guard attempt != nil, pending, beforeEarly == nil, recentOnMap() == nil, reading.accuracyMeters <= Self.earlyMeters,
+            Journey.youLocation(grant: .precise, fix: reading, mode: riderWay, now: clock.now()).location == .fresh
+        else { return }
         beforeEarly = BeforeEarly(fix: fix, lookups: lookups)
         fix = reading
         lookups = [:]
