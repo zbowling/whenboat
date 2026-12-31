@@ -21,21 +21,7 @@ struct SettingsView: View {
                         Text("Quiet").tag(ReminderSound.quiet)
                     }
                     Button("Preview boat horn", action: playHorn)
-                    if !model.armedReminders.isEmpty {
-                        ForEach(model.armedReminders) { r in
-                            HStack {
-                                Image(systemName: "bell.fill").foregroundStyle(WB.blue)
-                                // The engine's line (`reminder.line`), so each time carries its own article.
-                                Text(
-                                    ReminderPlanner.line(
-                                        from: r.from.shortName, to: r.to.shortName, departure: r.scheduledDeparture, fireAt: r.fireAt,
-                                        timeZone: r.timeZone, style: model.settings.clockStyle, lang: model.lang)
-                                )
-                                .font(.wbNote)
-                            }
-                            .swipeActions { Button("Remove", role: .destructive) { model.removeReminder(key: r.key) } }
-                        }
-                    }
+                    ForEach(model.waitingReminders) { LeaveAlertRow(alert: $0) }
                 } header: {
                     Text("Leave alerts").wbFormNote()
                 }

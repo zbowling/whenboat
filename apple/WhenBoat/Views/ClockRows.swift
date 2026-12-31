@@ -157,7 +157,7 @@ struct ClockMoves: ViewModifier {
         all += s.rows(limit: 3, armed: [], alerts: [:], now: model.now).map(\.id)
         all += [model.advisories.banner?.dismissKey, model.notice, model.reminderToast?.message].map { $0 ?? "" }
         all += model.reminderNotices.map(\.id)
-        all += model.armedReminders.map(\.key)
+        all += model.waitingReminders.map(\.key)
         all += model.lockScreenTrips.map(\.sailingId) + model.lockScreenCountdowns.map(\.sailingId)
         all += [
             model.panelBoat(s)?.line ?? "", "\(s.answer.picked)", "\(model.panelPick.ends?.arrive?.problem?.title.text ?? "")",

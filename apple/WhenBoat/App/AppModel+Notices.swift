@@ -48,11 +48,15 @@ extension AppModel {
         return true
     }
 
-    var armedKeys: Set<String> { Set(armedReminders.map(\.key)) }
+    /// The alerts that have yet to sound: the ones shown as set (the rows'
+    /// bells, `Reminder set`, the sheet, Settings).
+    var waitingReminders: [ArmedReminder] { ReminderPlanner.waiting(armedReminders, now: now) }
 
-    /// When each armed alert sounds, by its key: the rows say `Reminder set
-    /// for 4:50 PM` with the alert's own time (`ClockState.rows`).
-    var armedAlerts: [String: Date] { Dictionary(armedReminders.map { ($0.key, $0.fireAt) }, uniquingKeysWith: { first, _ in first }) }
+    var armedKeys: Set<String> { Set(waitingReminders.map(\.key)) }
+
+    /// When each alert still to come sounds, by its key: the rows say `Reminder
+    /// set for 4:50 PM` with the alert's own time (`ClockState.rows`).
+    var armedAlerts: [String: Date] { Dictionary(waitingReminders.map { ($0.key, $0.fireAt) }, uniquingKeysWith: { first, _ in first }) }
 
     /// A tapped alert or Live Activity: that sailing in the timetable. Its
     /// pair is a pick (commute-model.md "A manual pick": a notification for
@@ -66,9 +70,19 @@ extension AppModel {
         presentedSheet = .timetable
     }
 
+    /// A tap on an alert in Settings: its boat's reminder sheet, with the boat's trip behind it. On the Mac the
+    /// sheet is the main window's.
+    func openAlert(_ alert: ArmedReminder) {
+        show(from: alert.from.id, to: alert.to.id)
+        presentedSheet = .reminder(sailingId: alert.sailingId)
+        #if os(macOS)
+        MenuBarContextMenu.shared.showMain()
+        #endif
+    }
+
     /// `Boat horn set for 5:00 PM` under the panel once the OS accepted the
     /// request. It ends with the alert it confirms (removed, re-armed,
-    /// sounded early, gone).
+    /// sounded, gone).
     func showArmedConfirmation(_ text: String, key: String) {
         let alert = scheduler.armed.first { $0.key == key }
         reminderToast = ReminderNotice(id: "armed", message: text, symbol: .bell, confirms: alert)
@@ -76,10 +90,10 @@ extension AppModel {
     }
 
     /// A confirmation (`Boat horn set for 4:57 PM`) is shown only while the
-    /// alert it states is armed as stated and its boat hasn't gone
-    /// (`ReminderPlanner.confirmationHolds`): removing or re-arming the
-    /// reminder, its end (rule 1) or Reset take it away. Returns when the
-    /// first one left ends.
+    /// alert it states is armed as stated and has yet to sound, and its boat
+    /// hasn't gone (`ReminderPlanner.confirmationHolds`): removing or re-arming
+    /// the reminder, its end (rule 1) or Reset take it away too. Returns when
+    /// the first one left ends.
     func endStaleConfirmations() -> Date? {
         let confirming = ([reminderToast].compactMap { $0 } + reminderNotices).compactMap(\.confirms)
         guard !confirming.isEmpty else { return nil }
@@ -92,8 +106,8 @@ extension AppModel {
                 stale.insert(c)
                 continue
             }
-            let gone = ReminderPlanner.departure(c, board: board, now: now)
-            end = min(end ?? gone, gone)
+            let ends = ReminderPlanner.confirmationEnd(c, board: board, now: now)
+            end = min(end ?? ends, ends)
         }
         let isStale = { (n: ReminderNotice) in n.confirms.map(stale.contains) ?? false }
         if let t = reminderToast, isStale(t) { reminderToast = nil }

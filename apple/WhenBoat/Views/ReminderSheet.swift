@@ -18,24 +18,55 @@ struct ReminderSheet: View {
     @State private var outcome: ReminderScheduler.Outcome?
     @State private var working = false
     @State private var loaded = false
+    /// The sailing as a timetable last listed it: it may be renamed or dropped while the sheet is open.
+    @State private var seen: SeenSailing?
+
+    /// The sheet's sailing as the newest timetable has it, under its new id after a rename; nil when it isn't there.
+    private var listed: SeenSailing? {
+        guard let s = state else { return nil }
+        return ReminderPlanner.sameSailing(seen ?? SeenSailing(sailingId: sailingId), board: s.board).map(SeenSailing.init)
+    }
+
+    /// The alert as it would be set now. For a sailing that is gone, the engine's words for that and the boats after it.
+    private func plan(_ s: ClockState, _ boat: SeenSailing) -> ReminderPlan {
+        // The alert card names the terminals as the From and To rows do (Woodstock's dock labels).
+        var plan = ReminderPlanner.plan(
+            board: s.board.named(labels), sailingId: boat.sailingId, now: model.now, accessMinutes: access,
+            marginMinutes: margin, sound: sound, style: s.style, lang: s.lang)
+        if plan.result == .unknownSailing {
+            plan.alternatives = ReminderPlanner.alternatives(
+                to: boat, board: s.board, now: model.now,
+                plan: Plan(accessMinutes: access, marginMinutes: margin, placeLabel: nil))
+        }
+        return plan
+    }
+
+    /// What the OS answered, while it is still so: a confirmation goes when its alert is no longer the one set.
+    private func said(_ plan: ReminderPlan, _ armed: ArmedReminder?) -> ReminderScheduler.Outcome? {
+        switch outcome {
+        case .armed, .armedSilently:
+            guard plan.result == .armed, let armed, armed.accessMinutes == access, armed.marginMinutes == margin, armed.sound == sound
+            else { return nil }
+            return outcome
+        default: return outcome
+        }
+    }
 
     var body: some View {
         NavigationStack {
             Form {
-                if let s = state, let sailing = s.board.sailings.first(where: { $0.id == sailingId }) {
-                    // The alert card names the terminals as the From and To rows do (Woodstock's dock labels).
-                    let plan = ReminderPlanner.plan(
-                        board: s.board.named(labels), sailingId: sailingId, now: model.now, accessMinutes: access,
-                        marginMinutes: margin, sound: sound, style: s.style, lang: s.lang)
-                    let armed = model.armedReminders.first { $0.key == plan.key }
+                if let s = state, let boat = listed ?? seen, let departure = boat.scheduledDeparture, let date = boat.serviceDate {
+                    let sailingId = boat.sailingId
+                    let plan = plan(s, boat)
+                    let armed = model.waitingReminders.first { $0.key == plan.key || $0.sailingId == sailingId }
                     Section {
                         WBValueRow(String(localized: "From"), value: s.from.label(labels))
                             .accessibilityIdentifier("reminder-from")
                         WBValueRow(String(localized: "To"), value: s.to.label(labels))
                         WBValueRow(
                             String(localized: "Ferry"),
-                            value: WBTime.full(WBTime.parse(sailing.scheduledDeparture)!, s.board.timeZone, s.style, lang: s.lang) + " · "
-                                + WBTime.absoluteDate(sailing.serviceDate, lang: s.lang))
+                            value: WBTime.full(departure, s.board.timeZone, s.style, lang: s.lang) + " · "
+                                + WBTime.absoluteDate(date, lang: s.lang))
                     }
                     .listRowBackground(WB.panel)
                     let sheetDefault = s.reminderTiming(sailingId: sailingId, armed: armed, now: model.now)
@@ -78,7 +109,7 @@ struct ReminderSheet: View {
                         board: s.board, sailingId: sailingId, plan: s.leavePlan, here: s.here, now: model.now, style: s.style, lang: s.lang)
                     Section {
                         // Inset from the section's own rounded clip so the block keeps radius 18.
-                        AlertBlock(plan: plan, state: s, outcome: outcome, cannot: cannot)
+                        AlertBlock(plan: plan, state: s, outcome: said(plan, armed), cannot: cannot)
                             .padding(.vertical, 6)
                             .listRowInsets(EdgeInsets())
                             .listRowBackground(Color.clear)
@@ -115,9 +146,7 @@ struct ReminderSheet: View {
                                     Button("Remove from Lock Screen") { model.stopCountdown(countdown) }
                                         .buttonStyle(WBLinkButtonStyle())
                                         .accessibilityIdentifier("reminder-remove-lock-screen")
-                                } else if plan.result == .armed, let departure = WBTime.parse(sailing.scheduledDeparture),
-                                    model.canShowOnLockScreen(departure: departure)
-                                {
+                                } else if plan.result == .armed, model.canShowOnLockScreen(departure: departure) {
                                     Button("Show on Lock Screen") {
                                         Task { await model.showOnLockScreen(sailingId: sailingId, access: access, margin: margin) }
                                     }
@@ -175,6 +204,11 @@ struct ReminderSheet: View {
         // On the sheet itself, never on a section: a form's lower sections appear only once scrolled to.
         .onAppear(perform: start)
         .onChange(of: state == nil) { start() }
+        .onChange(of: listed, initial: true) { _, now in seen = now ?? seen }
+        // The words are about the minutes and the sound that were set, not the ones on screen now.
+        .onChange(of: access) { outcome = nil }
+        .onChange(of: margin) { outcome = nil }
+        .onChange(of: sound) { outcome = nil }
     }
 
     /// The rider's minutes and sound, once, as the sheet opens (or as soon as there is a timetable).
@@ -182,7 +216,7 @@ struct ReminderSheet: View {
         guard !loaded, let s = state, let sailing = s.board.sailings.first(where: { $0.id == sailingId }) else { return }
         let key = ReminderPlanner.key(
             region: s.board.region, serviceDate: sailing.serviceDate, tripId: sailing.tripId, originId: s.from.id)
-        let armed = model.armedReminders.first { $0.key == key }
+        let armed = model.waitingReminders.first { $0.key == key }
         let timing = s.reminderTiming(sailingId: sailingId, armed: armed, now: model.now)
         access = timing.access.minutes
         margin = timing.margin
@@ -240,7 +274,7 @@ struct AlertBlock: View {
                 }
             }
             if let outcome {
-                OutcomeText(outcome: outcome).padding(.top, 14)
+                OutcomeText(outcome: outcome).padding(.top, 14).accessibilityIdentifier("reminder-outcome")
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -280,4 +314,43 @@ struct OutcomeText: View {
         }
         .accessibilityElement(children: .combine)
     }
+}
+
+/// A leave alert still to come, in Settings: a tap opens its boat's sheet,
+/// where it can be changed or removed.
+struct LeaveAlertRow: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.terminalLabels) private var labels
+    let alert: ArmedReminder
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline) {
+            Button {
+                model.openAlert(alert)
+            } label: {
+                HStack {
+                    Image(systemName: "bell.fill").foregroundStyle(WB.accent).accessibilityHidden(true)
+                    // The engine's line (`reminder.line`), so each time carries its own article.
+                    Text(
+                        ReminderPlanner.line(
+                            from: alert.from.label(labels, short: true), to: alert.to.label(labels, short: true),
+                            departure: alert.scheduledDeparture, fireAt: alert.fireAt, timeZone: alert.timeZone,
+                            style: model.settings.clockStyle, lang: model.lang)
+                    )
+                    .font(.wbNote).foregroundStyle(WB.ink)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("settings-alert")
+            #if os(macOS)
+            Button("Remove reminder", action: remove).buttonStyle(WBLinkButtonStyle())
+            #endif
+        }
+        .swipeActions { Button("Remove", role: .destructive, action: remove) }
+        .contextMenu { Button("Remove reminder", role: .destructive, action: remove) }
+    }
+
+    private func remove() { model.removeReminder(key: alert.key) }
 }

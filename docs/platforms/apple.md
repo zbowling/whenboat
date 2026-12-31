@@ -217,8 +217,8 @@ the panel puts 30 pt between its words and the wave
 (`ClockPanel(waveGap:)`, the study's `.quiet .wave`), with no `Remind me to
 leave`, which the panel offers only in the leave states, UI test `testMondayShowsNoRowsAndNoRemindAction`; WhenBoat keeps
 its rows and 32 pt in every state; the panel's
-`Reminder set · 5:00 PM` reads `AppModel.armedReminders`, the observable
-mirror of the scheduler's saved list that every arm, removal, reconcile and
+`Reminder set · 5:00 PM` reads `AppModel.waitingReminders`, the alerts still
+to come of `armedReminders`, the observable mirror of the scheduler's saved list that every arm, removal, reconcile and
 delivery refreshes through `recompute`, because SwiftUI can't observe
 `ReminderScheduler.armed`), and the
 footer `8 min to the dock + 2 min margin` at the foot of the screen. iPad:
@@ -426,12 +426,28 @@ Activity, controls, App Shortcuts, live boat position.
   the sheet says so and offers Settings.
 - A confirmation on the main screen (after arming, or after reconcile moved
   the alert earlier) is shown only while the alert it states is armed as
-  stated (`ReminderNotice.confirms`, checked with the engine's
-  `ReminderPlanner.confirmationHolds` at every recompute): Remove reminder
-  (the sheet or Settings), arming the sailing again with other minutes or
-  another sound, an alert sounded early (`fireNow`), a cancellation, Reset
-  or the reminder's end (rule 1, `ReminderPlanner.departure`: the app also
-  wakes then) take it away, along with the bell. ✕ dismisses it sooner.
+  stated and has yet to sound (`ReminderNotice.confirms`, checked with the
+  engine's `ReminderPlanner.confirmationHolds` at every recompute): Remove
+  reminder (the sheet or Settings), arming the sailing again with other
+  minutes or another sound, the alert sounding, a cancellation, Reset or the
+  reminder's end (rule 1) take it away, along with the bell. The app wakes at
+  the first of the last two (`ReminderPlanner.confirmationEnd`). ✕ dismisses
+  it sooner.
+- **An alert that has sounded is no longer set.** The bells, `Reminder set`,
+  the sheet and Settings read `AppModel.waitingReminders`
+  (`ReminderPlanner.waiting`: the alerts still to come). The reminder itself
+  stays saved until its boat leaves (`AppModel.armedReminders`): the panel
+  holds its boat, and reconcile still says a cancellation.
+- **The sheet.** The confirmation in it goes when the travel time, the margin
+  or the sound changes, and when its alert is no longer the one set. An open
+  sheet follows a renamed trip (`ReminderPlanner.sameSailing`). When the boat
+  is gone it keeps its rows, says so, and offers up to two boats after the
+  departure it last showed (`ReminderPlanner.alternatives(to:)`).
+- **In Settings** each alert still to come is a row (`LeaveAlertRow`, in
+  Woodstock too). A tap opens its boat's sheet: over the Settings tab on
+  iPhone and iPad, in the main window on the Mac. It can be removed there, by
+  a swipe or from the row's menu, and on the Mac with `Remove reminder` in the
+  row.
 - The same key replaces the earlier request, so repeated taps never
   duplicate. A routine heads-up for the same sailing is removed when a
   one-off reminder is armed.
@@ -449,8 +465,9 @@ Activity, controls, App Shortcuts, live boat position.
     verifies its date): the request is removed. The main screen shows the
     engine's message and its alternatives as one-tap actions in the
     engine's words (`Use the 6:05 PM ferry`, `Use the 7:10 AM ferry
-    tomorrow`, `Labels.alternative`). Nothing re-arms by itself. The
-    message is shown even after the alert sounded.
+    tomorrow`, `Labels.alternative`), looked for over nine days from the
+    sailing's own (`ReminderPlanner.alternativeDays`). Nothing re-arms by
+    itself. The message is shown even after the alert sounded.
   - `fireNow` (a revised deadline already passed while the saved alert is
     still ahead): delivered once, now (a 1 s trigger), with the engine's
     title and body; the saved alert time becomes now, so the same data

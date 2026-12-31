@@ -10,7 +10,6 @@ import WhenBoatUI
 /// follows the system.
 struct WoodstockSettingsView: View {
     @Environment(AppModel.self) private var model
-    @Environment(\.terminalLabels) private var labels
     @Environment(\.scenePhase) private var phase
     @State private var confirmReset = false
     /// The OS's notification permission is denied. It changes only in iOS
@@ -40,20 +39,7 @@ struct WoodstockSettingsView: View {
                             Button("Turn on notifications") { Task { await model.turnOnNotifications() } }
                         }
                     }
-                    ForEach(model.armedReminders) { r in
-                        HStack {
-                            Image(systemName: "bell.fill").foregroundStyle(WB.accent).accessibilityHidden(true)
-                            // The engine's line (`reminder.line`), so each time carries its own article.
-                            Text(
-                                ReminderPlanner.line(
-                                    from: r.from.label(labels, short: true), to: r.to.label(labels, short: true),
-                                    departure: r.scheduledDeparture, fireAt: r.fireAt, timeZone: r.timeZone,
-                                    style: model.settings.clockStyle, lang: model.lang)
-                            )
-                            .font(.wbNote)
-                        }
-                        .swipeActions { Button("Remove", role: .destructive) { model.removeReminder(key: r.key) } }
-                    }
+                    ForEach(model.waitingReminders) { LeaveAlertRow(alert: $0) }
                 } header: {
                     Text("Leave alerts").wbFormNote()
                 }

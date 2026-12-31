@@ -137,7 +137,25 @@ final class ReminderAcceptanceTests: XCTestCase {
         let panel = expect(app.buttons["Reminder set · 4:55 PM"], "the panel's action once armed")
         XCTAssertFalse(app.buttons["Remind me to leave"].exists, "the panel still offered to remind")
         attach("panel-reminder-set")
+
+        // Its row in Settings opens the same sheet.
+        app.buttons["Settings"].firstMatch.tap()
+        let row = app.buttons["settings-alert"]
+        for _ in 0..<4 where !(row.waitForExistence(timeout: 2) && row.isHittable) { app.swipeUp() }
+        row.tap()
+        expect(element(containing: "Ferry, 5:20 PM · Mon Dec 7"), "the alert's boat in the sheet")
+        expect(app.buttons["Update leave alert"], "the sheet edits the alert")
+        attach("settings-alert-opens-the-sheet")
+        app.buttons["Close"].tap()
+        app.buttons["Next boat"].firstMatch.tap()
+
+        // A confirmation is about the minutes it was set with: one more takes it out of the sheet.
         panel.tap()
+        expect(app.buttons["Update leave alert"], "Update leave alert").tap()
+        let said = app.descendants(matching: .any)["reminder-outcome"]
+        expect(said, "the confirmation in the sheet")
+        app.steppers.firstMatch.buttons["Increment"].firstMatch.tap()
+        expectGone(said, "the confirmation after the minutes changed")
         expect(app.buttons["Remove reminder"], "Remove reminder").tap()
         expectGone(app.buttons["Remove reminder"], "Remove reminder after tapping it")
         app.buttons["Close"].tap()
