@@ -14,7 +14,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { deflateRawSync } from "node:zlib";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
-import { toReal } from "../../src/lib/client/bay-bridge.ts";
+import { isRamp, toReal } from "../../src/lib/client/bay-bridge.ts";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const tiles = join(here, "tiles");
@@ -270,7 +270,7 @@ const [NONE, CUT] = [65534, 65535];
 
 /**
  * Writes the map's own land in parts, and lists them: each layer without what a block stands in for, then what it has under
- * each block, and the Bay Bridge at the map's size.
+ * each block, and the Bay Bridge at the map's size with its ramp, which is longer than a tile.
  */
 function writeLand(table) {
   const { doc, read } = open(join(here, "bay.glb"));
@@ -303,7 +303,8 @@ function writeLand(table) {
       const three = [...order.subarray(t * 3, t * 3 + 3)];
       // A few corners of the model lie far off the table, further than a packed step reaches.
       if (three.some((i) => of(at, i).some((v) => Math.abs(v) > 1))) return;
-      const name = tile === NONE && layer === "bay" && three.every(isBridge) ? "bridge" : home(tile);
+      const ramp = three.some((i) => isRamp(...of(at, i)));
+      const name = (tile === NONE || ramp) && layer === "bay" && three.every(isBridge) ? "bridge" : home(tile);
       for (const i of three) vertex(name, i, of(at, i), of(normals, i), of(colors, i));
     });
     split.pieces
@@ -312,7 +313,8 @@ function writeLand(table) {
         const [i, j, k] = order.subarray(triangle * 3, triangle * 3 + 3);
         const a = of(at, i);
         const [b, c] = [j, k].map((v) => of(at, v).map((q, w) => q - a[w]));
-        const name = tile === NONE && layer === "bay" && [i, j, k].every(isBridge) ? "bridge" : home(tile);
+        const ramp = [i, j, k].some((v) => isRamp(...of(at, v)));
+        const name = (tile === NONE || ramp) && layer === "bay" && [i, j, k].every(isBridge) ? "bridge" : home(tile);
         const up = [b[1] * c[2] - b[2] * c[1], b[2] * c[0] - b[0] * c[2], b[0] * c[1] - b[1] * c[0]];
         for (let w = 0; w < 6; w += 2) {
           const [x, z] = [corners[w], corners[w + 1]];

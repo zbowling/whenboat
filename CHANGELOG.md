@@ -360,7 +360,7 @@ shipped alongside.
 - The 3D map in the iPhone, iPad, Mac and Android apps has the web's city from
   laser scans: real buildings, streets, trees and hills around the Bay, finest
   beside the ferry docks, and the Bay Bridge at its real size close in. It is in
-  the app and works offline, which adds about 55 MB to the download.
+  the app and works offline, which makes the app about 37 MB bigger.
 - In the iPhone, iPad, Mac and Android apps, the 3D map gets sharper as you come
   closer, everywhere around the Bay: roofs, streets and trees download for the
   part you look at and stay on the device for the next time. Not in Low Data
@@ -562,6 +562,8 @@ Landing → Jack London Square`.
 
 ### Fixed
 
+- On the 3D map, two dark slabs no longer float over San Francisco beside the
+  start of the Bay Bridge.
 - On the Mac, a shared boat link opens in the window that is already there.
   Each link used to open another window with a 3D map of its own.
 - On the web, a tap on **Where you are now** opens its choices. Most of it
