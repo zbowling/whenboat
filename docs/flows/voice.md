@@ -54,8 +54,9 @@ the one with the most sailings. The rest are named after the answer.
 
 ### Say the alert is set
 
-The confirmation is spoken only after the system accepted the alert.
-[Rules](../domain/siri.md#reminders).
+The confirmation is spoken only after the system accepted the alert. For a
+chosen boat the timetable doesn't list, it says the boat is gone, or that the
+day has no verified timetable. [Rules](../domain/siri.md#reminders).
 
 <!-- code -->
 - Web: `reminded` in [voice.ts](../../web/src/lib/engine/voice.ts)
