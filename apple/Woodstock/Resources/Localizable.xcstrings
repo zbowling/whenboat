@@ -1099,42 +1099,42 @@
         }
       }
     },
-    "Back to my commute" : {
+    "Back to my trip" : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Volver a mi trayecto"
+            "value" : "Volver a mi viaje"
           }
         },
         "fil" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bumalik sa commute ko"
+            "value" : "Bumalik sa biyahe ko"
           }
         },
         "tl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bumalik sa commute ko"
+            "value" : "Bumalik sa biyahe ko"
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Quay lại lộ trình đi làm"
+            "value" : "Quay lại chuyến đi của tôi"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "回到我的通勤"
+            "value" : "回到我的行程"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "回到我的通勤"
+            "value" : "回到我的行程"
           }
         }
       }

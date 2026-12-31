@@ -309,7 +309,7 @@ pass `at` = null today, so Siri always asks.
 
 Terminals are indexed (`IndexedEntity`) and open the app on that terminal
 (`OpenIntent`): from it to `terminalChoice`'s pick for `from`, shown for a
-moment like a tapped alert's pair (never a pick; `Back to my commute`
+moment like a tapped alert's pair (never a pick; `Back to my trip`
 returns). Indexed only for the real timetable, never in demo mode, again
 when the catalog's terminals change. Only terminals: public catalog data. Never sailings,
 departure times, trips, reminders or history (a stale indexed time could be

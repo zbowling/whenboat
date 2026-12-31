@@ -181,8 +181,8 @@ struct ClockBody: View {
                     .accessibilityHidden(true)
                     .accessibilityIdentifier("trip-hint")
             }
-            if model.isAwayFromCommute {
-                Button("Back to my commute") { model.returnToCommute() }
+            if model.showsAnotherPair {
+                Button("Back to my trip") { model.returnToTrip() }
                     .buttonStyle(WBLinkButtonStyle(font: .wbAction))
                     .padding(.leading, 30)
             }
