@@ -1238,7 +1238,11 @@ only.
   (`askRouter`). The answers are in the place's `routes`.
 - **`More exact times`** ([travel-time.md](../domain/travel-time.md#more-exact-times)):
   `#exact-ask` comes after the answer, and the switch is in Settings. The
-  board asks in the background while it is in front of the rider. Tests:
+  board asks in the background while it is in front of the rider and the trip
+  starts from where they are (`HereDeps.exact.startsHere`): with a saved place
+  or a cleared start the question hides and nothing is sent. The question
+  doesn't wait for a connection, and `router.ts` sends nothing until there is
+  one. Tests:
   `test/exact.test.ts`, `e2e/exact.spec.ts`.
 - **The mode row** shows once there is a place, their own time, or location.
   Beside a saved place it changes that place's way, and `Custom time` opens
@@ -1412,13 +1416,13 @@ timetable`), with the shown words aria-hidden and the
     off, Chrome on Android with approximate only, and desktops on IP or
     Wi-Fi location all report a large accuracy: `rough`, so `no estimate
 from here` near departure, and no `Precise Location is off` row.
-  - **`prompt` doesn't turn the switch off.** The apps' switch reads off
-    once an Allow Once grant lapses. On the web `prompt` doesn't prove a
-    lapse (Safari reports `prompt` until a page has used the API, so after
-    every reload; Chrome's "Allow this time" and Firefox's temporary grant
-    lapse to it, and Firefox may not report its temporary grant at all), so
-    the switch stays on, no fix is taken without a tap, the board stays
-    typed, and Settings offers `Use my location`.
+  - **`prompt` doesn't prove a lapse.** As in the apps, the switch reads off
+    once a one-time grant lapses, and the rider's wish stays. On the web it
+    also reads off after a reload (Safari reports `prompt` until a page has
+    used the API; Chrome's "Allow this time" and Firefox's temporary grant
+    lapse to it, and Firefox may not report its temporary grant at all). No
+    fix is taken without a tap, the answer has no estimate, and Settings
+    offers `Use my location`.
   - **No `Open Settings`.** A page can't open the browser's site settings;
     the denied row says where instead.
   - **No pull to refresh**, no Quick Settings tile or `Remind me`

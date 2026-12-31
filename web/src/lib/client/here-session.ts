@@ -34,7 +34,7 @@ import { commutePlan } from "../engine/commute";
 import { type Located, type NearOff, nearestTerminal } from "../engine/near";
 import { knownGettingThere, lookEstimate, unplaced, type Usual, usualTakesLine } from "../engine/pace";
 import { type Here, planLine, type TravelMode, type TravelTable } from "../engine/travel";
-import type { TripFix } from "../engine/trip";
+import type { TripFix, TripPair } from "../engine/trip";
 import type { DepartureBoard, Plan, PlanLine } from "../engine/types";
 import type { PointE6 } from "../engine/exact";
 import type { KeptAnswer } from "./exact";
@@ -135,6 +135,8 @@ export interface HereDeps {
   /** `More exact times`: the router's kept answers (the same array until they change) and the question, asked in the background. */
   exact?: {
     on(): boolean;
+    /** The answer for this trip starts from where the rider is, not from a saved place or a cleared start. */
+    startsHere(trip: TripPair): boolean;
     answers(): readonly KeptAnswer[];
     ask(q: { terminal: string; point: PointE6 }): void;
   };
@@ -480,9 +482,14 @@ export class HereSession {
     if (q && this.#d.exact?.on()) this.#d.exact.ask(q);
   }
 
-  /** What the router would be asked now about where the rider is, whether or not they let it be (null: nothing). */
+  /**
+   * What the router would be asked now about where the rider is, whether or not they let it be. Null: nothing, or
+   * the answer doesn't start from where they are.
+   */
   question(): { terminal: string; point: PointE6 } | null {
-    return this.#route && this.#live() ? this.#state.question(this.#route, this.#d.now()) : null;
+    const r = this.#route;
+    if (!r || !this.#live() || this.#d.exact?.startsHere(r) === false) return null;
+    return this.#state.question(r, this.#d.now());
   }
 
   /**

@@ -77,6 +77,70 @@ test("No thanks is kept, and the table's time stands", async ({ page }) => {
   expect(asked).toEqual([]);
 });
 
+/** On the mock table: 12 to 30 minutes on foot from the Ferry Building. */
+const HOME = { id: "home", name: "Home", latE6: 37_806_875, lonE6: -122_398_575 };
+const leavingFrom = (from: object) => ({
+  "wb:prefs": { schema: 9, useLocation: true, bufferMinutes: 5, ends: { places: [HOME], from } },
+});
+const STARTS = {
+  "a saved place": { [ROUTE.from]: { place: "home", mode: "other", minutes: 5 } },
+  "a cleared start": { [ROUTE.from]: "none" },
+};
+for (const [start, from] of Object.entries(STARTS)) {
+  test(`leaving from ${start}: no question, and nothing is sent with the switch on`, async ({ page }) => {
+    const asked = await open(page, leavingFrom(from));
+    await expect.poll(() => page.evaluate(() => window.__geo.waiting.length)).toBe(0);
+    await expect(headline(page)).toHaveText(start === "a saved place" ? /^Leave Home / : /^Departs in /);
+    await expect(card(page)).toBeHidden();
+    await page.locator("#open-settings").click();
+    await page.getByRole("switch", { name: "More exact times" }).check();
+    await page.locator("#s-done").click();
+    await page.clock.runFor(2_000);
+    expect(asked).toEqual([]);
+  });
+}
+
+test("the question hides while the trip starts from a saved place, and comes back with where you are", async ({
+  page,
+}) => {
+  await open(page, leavingFrom({}));
+  await expect(card(page)).toBeVisible();
+  const from = page.getByRole("dialog", { name: "Leaving from" });
+  await page.locator("#from-end-open").click();
+  await from.getByRole("button", { name: /^Home/ }).click();
+  await from.getByRole("button", { name: "Done" }).click();
+  await expect(page.locator("#from-end")).toContainText("Home");
+  await expect(card(page)).toBeHidden();
+  await page.locator("#from-end-open").click();
+  await from.getByRole("button", { name: /^Where you are now/ }).click();
+  await from.getByRole("button", { name: "Done" }).click();
+  await expect(card(page)).toBeVisible();
+});
+
+test("the question comes without a connection, and a yes waits for one", async ({ page, context }) => {
+  await stubGeolocation(page, { state: "granted" });
+  await serveTravelTable(page);
+  await seedStorage(page, tripStorage({ route: ROUTE }));
+  await openBoard(page);
+  const asked: string[] = [];
+  await page.route("**/v1/regions/sfbay/travel", async (route) => {
+    asked.push(route.request().postData() ?? "");
+    await route.fulfill({ status: 503, headers: { "access-control-allow-origin": "*" } });
+  });
+  // The table came with the first look; then the signal goes.
+  await expect.poll(() => page.evaluate(() => window.__geo.waiting.length)).toBe(1);
+  await context.setOffline(true);
+  await answerFix(page, NEAR_GATE);
+  await expect(card(page)).toBeVisible();
+  await card(page).getByRole("button", { name: "Yes, use it" }).click();
+  await expect(card(page)).toBeHidden();
+  expect(await stored(page, "wb:exact")).toEqual({ on: true });
+  await page.clock.runFor(2_000);
+  expect(asked).toEqual([]);
+  await context.setOffline(false);
+  await expect.poll(() => asked.length).toBe(1);
+});
+
 test("turning it off in Settings deletes the answers", async ({ page }) => {
   const asked = await open(page, { "wb:exact": { on: true } });
   await expect.poll(() => asked.length).toBe(1);
