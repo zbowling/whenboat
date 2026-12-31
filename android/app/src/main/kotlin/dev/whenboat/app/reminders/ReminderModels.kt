@@ -106,6 +106,8 @@ data class ReminderNotice(
     val kind: NoticeKind = NoticeKind.Removed,
     /** [NoticeKind.Moved]: the engine's summary (`San Francisco → … · alert at 4:57 PM`). */
     val detail: String? = null,
+    /** [NoticeKind.Removed]: the boat's timetable departure (RFC 3339). Null in one saved before this field existed. */
+    val departure: String? = null,
 )
 
 @Serializable

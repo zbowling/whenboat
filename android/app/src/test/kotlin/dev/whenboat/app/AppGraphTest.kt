@@ -95,6 +95,22 @@ class AppGraphTest {
         writeStore(root, "telemetry.json", """{"sent":["2026-12-05|sfbay|sf-ferry-building|alameda-seaplane"]}""")
     }
 
+    /** The main screen can ask before the saved timetable is read, when a notice would seem to offer no boat. */
+    @Test
+    fun aNoticeIsJudgedOnlyOnceTheTimetableIsRead() =
+        runBlocking {
+            val root = tmp.newFolder()
+            close(open(root, FakeService()).also { it.start() })
+            val g = open(root, FakeService())
+            assertFalse(
+                g.live.timetable.snapshot.value.hasData,
+            )
+            g.endNotices(g.live)
+            assertTrue(
+                g.live.timetable.snapshot.value.hasData,
+            )
+        }
+
     /** No telemetry in v1. */
     @Test
     fun v1HasNoRouteCounter() =

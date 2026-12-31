@@ -78,6 +78,8 @@ import dev.whenboat.app.reminders.LiveUpdate
 import dev.whenboat.app.reminders.ReminderManager
 import dev.whenboat.app.reminders.ReminderStore
 import dev.whenboat.app.reminders.boardFor
+import dev.whenboat.app.reminders.holds
+import dev.whenboat.app.reminders.offers
 import dev.whenboat.app.review.StoreReviews
 import dev.whenboat.app.settings.AppSettings
 import dev.whenboat.app.settings.ClockPreference
@@ -927,6 +929,18 @@ class AppGraph(
             HeadsUp.reschedule(app, p, s, loadDriverDefaults(p))
             refreshLiveUpdate(p)
         }
+        endNotices(p)
+    }
+
+    /** Deletes the notices of removed reminders that have ended: the main screen no longer shows them. */
+    suspend fun endNotices(p: Profile) {
+        // Until the timetable is read, a notice looks as if it offered no boat.
+        p.timetable.load()
+        val now = p.now()
+        val snapshot =
+            p.timetable.snapshot.value
+                .marked(p.advisories.current())
+        p.reminders.endNotices { it.holds(it.offers(snapshot, now).size, now, snapshot.timeZone) }
     }
 
     /**

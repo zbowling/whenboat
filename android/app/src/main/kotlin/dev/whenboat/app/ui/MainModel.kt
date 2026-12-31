@@ -7,6 +7,8 @@ import dev.whenboat.app.here.HereTravel
 import dev.whenboat.app.reminders.ArmedReminder
 import dev.whenboat.app.reminders.NoticeKind
 import dev.whenboat.app.reminders.ReminderNotice
+import dev.whenboat.app.reminders.holds
+import dev.whenboat.app.reminders.offers
 import dev.whenboat.app.settings.shownGettingThere
 import dev.whenboat.app.settings.typedTime
 import dev.whenboat.core.engine.Answer
@@ -17,7 +19,6 @@ import dev.whenboat.core.engine.BoatLabel
 import dev.whenboat.core.engine.BusyRow
 import dev.whenboat.core.engine.BusyText
 import dev.whenboat.core.engine.ClockFormat
-import dev.whenboat.core.engine.DateWindow
 import dev.whenboat.core.engine.ENGLISH
 import dev.whenboat.core.engine.GettingThere
 import dev.whenboat.core.engine.Here
@@ -170,6 +171,8 @@ data class NoticeUi(
     /** Moved: `4:57 PM`, and how the moved alert can actually arrive. */
     val at: String? = null,
     val delivery: ReminderDelivery = ReminderDelivery.OnTime,
+    /** Removed: when its boat or one it offers leaves, whichever is next. */
+    val nextChange: Instant? = null,
 )
 
 data class MainUiState(
@@ -552,9 +555,9 @@ fun spokenReminder(
 /**
  * Notices about reminders: removed ones with the alternatives the rider may
  * pick (named by the engine's alternativeLabel, relative to now; one that has
- * left, or no longer runs, isn't offered), and an alert a fresh earlier
- * estimate moved earlier (shown only while that reminder is still waiting to
- * sound).
+ * left, or no longer runs, isn't offered) until they end
+ * ([ReminderNotice.holds]), and an alert a fresh earlier estimate moved
+ * earlier (shown only while that reminder is still waiting to sound).
  */
 fun noticeUi(
     notices: List<ReminderNotice>,
@@ -582,31 +585,20 @@ fun noticeUi(
             }
 
             NoticeKind.Removed -> {
-                val alts =
-                    n.alternatives.mapNotNull { id ->
-                        val date = id.split(":").getOrNull(1)
-                        val s =
-                            date
-                                ?.let {
-                                    snapshot.board(
-                                        n.fromId,
-                                        n.toId,
-                                        DateWindow(it, 1),
-                                        now,
-                                    )
-                                }?.sailings
-                                ?.firstOrNull { it.id == id }
-                                ?.takeIf { it.canStillLeave(now) }
-                        s?.let { id to alternativeLabel(parseInstant(it.scheduledDeparture), now, snapshot.timeZone, clock, lang) }
-                    }
-                NoticeUi(n.key, n.message, alts)
+                val offers = n.offers(snapshot, now)
+                if (!n.holds(offers.size, now, snapshot.timeZone)) return@mapNotNull null
+                NoticeUi(
+                    n.key,
+                    n.message,
+                    offers.map { it.sailing.id to alternativeLabel(it.scheduled, now, snapshot.timeZone, clock, lang) },
+                    nextChange =
+                        (offers.map { it.effectiveDeparture } + listOfNotNull(n.departure?.let(::parseInstant)))
+                            .filter { it > now }
+                            .minOrNull(),
+                )
             }
         }
     }
-
-/** Whether a boat runs and has yet to leave, by a fresh earlier estimate or else the timetable. */
-private fun Sailing.canStillLeave(now: Instant): Boolean =
-    evaluate(this, now, Plan(accessMinutes = 0, marginMinutes = 0)).let { it.usable && it.effectiveDeparture > now }
 
 /**
  * The earliest instant the screen can change without new data. nextTextChange
@@ -835,6 +827,17 @@ fun mainUiState(
             .takeIf { both?.ends?.picked ?: answer.picked }
     val advisory =
         advisoryPick(snapshot, inputs.advisories, BrowseRoute(route.from.id, route.to.id), now, inputs.clock, inputs.words, inputs.lang)
+    val notices =
+        noticeUi(
+            inputs.notices,
+            inputs.reminders,
+            snapshot,
+            now,
+            inputs.clock,
+            inputs.silencedSounds,
+            inputs.backgroundRestricted,
+            inputs.lang,
+        )
     return MainUiState(
         hasData = true,
         demo = snapshot.synthetic,
@@ -864,17 +867,7 @@ fun mainUiState(
         footnote = footnoteLine(footnote, operatorFootnote(snapshot, board, answer, now, inputs.lang)),
         footnoteSpoken = footnoteSpoken(footnote, operatorFootnote(snapshot, board, answer, now, inputs.lang), inputs.lang),
         footnoteLinks = footnoteLinks(footnote),
-        notices =
-            noticeUi(
-                inputs.notices,
-                inputs.reminders,
-                snapshot,
-                now,
-                inputs.clock,
-                inputs.silencedSounds,
-                inputs.backgroundRestricted,
-                inputs.lang,
-            ),
+        notices = notices,
         advisory = advisory.ui,
         hasCommute = inputs.settings.commutes.isNotEmpty(),
         browsingAwayFromCommute = browse != null && inputs.settings.commutes.isNotEmpty(),
@@ -888,6 +881,7 @@ fun mainUiState(
                 advisory,
                 now,
                 departedChanges(board, answer, route.plan, inputs) +
+                    notices.mapNotNull { it.nextChange } +
                     listOfNotNull(
                         journey?.takeIf { it.line != null }?.until,
                         nextTextChange(nextAnswer, now).takeIf { answer.picked || !followsRider },

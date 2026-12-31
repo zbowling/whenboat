@@ -11,6 +11,7 @@ import dev.whenboat.app.data.LikelyBoat
 import dev.whenboat.app.data.SavedParking
 import dev.whenboat.app.data.StoreJson
 import dev.whenboat.app.data.demoBusy
+import dev.whenboat.app.reminders.ReminderNotice
 import dev.whenboat.app.settings.CommuteSettings
 import dev.whenboat.app.settings.WindowSettings
 import dev.whenboat.app.ui.AppViewModel
@@ -442,6 +443,50 @@ class AppViewModelTest {
             vm.sheets.state.value
                 ?.scheduledDeparture,
         )
+    }
+
+    /** Three days later the notice of Monday's cancelled 5:20 is gone, from the device too. */
+    @Test
+    fun aCancelledBoatsNoticeIsGoneDaysLater() {
+        val monday =
+            ReminderNotice(
+                key = Demo.reminder.key,
+                sailingId = Demo.reminder.sailingId,
+                fromId = Demo.reminder.fromId,
+                toId = Demo.reminder.toId,
+                message = "The 5:20 PM ferry was cancelled, so its reminder was removed.",
+                alternatives = listOf("sfbay:2026-12-07:T1805:sf-ferry-building:alameda-seaplane"),
+                createdAt = parseInstant("2026-12-07T15:00:00-08:00").toEpochMilli(),
+                departure = Demo.reminder.scheduledDeparture,
+            )
+
+        fun saved() =
+            runBlocking {
+                app.graph.current.reminderStore
+                    .current()
+                    .notices
+            }
+
+        fun openAt(now: String): AppViewModel {
+            runBlocking {
+                app.graph.setDemo(DemoConfig(fixedNow = parseInstant(now)))
+                app.graph.current.reminderStore
+                    .update { it.copy(notices = listOf(monday)) }
+            }
+            return viewModel()
+        }
+        val sameDay = openAt("2026-12-07T15:30:00-08:00")
+        runMainUntil {
+            sameDay.main.value
+                ?.notices
+                ?.singleOrNull()
+                ?.message == monday.message
+        }
+        assertEquals(listOf(monday), saved())
+        val thursday = openAt("2026-12-10T16:40:00-08:00")
+        runMainUntil { saved().isEmpty() }
+        runMainUntil { thursday.main.value?.answer != null }
+        assertEquals(emptyList(), thursday.main.value?.notices)
     }
 
     /** A tap on the boat the panel already shows keeps it there: no pick, no reminder sheet, and the panel comes into view. */

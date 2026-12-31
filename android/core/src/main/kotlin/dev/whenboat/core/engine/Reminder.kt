@@ -485,6 +485,18 @@ private fun removal(
     )
 }
 
+/**
+ * Whether a removal's message still shows. It names a time and no day, so it ends with the day its boat
+ * departs, and from the boat's timetable [departure] it stays only while it [offers] a boat still to leave.
+ * Pinned by service/fixtures/reminders/cases.json `removalNotice`.
+ */
+fun removalHolds(
+    departure: Instant,
+    offers: Int,
+    now: Instant,
+    timeZone: String,
+): Boolean = localDate(now, timeZone) <= localDate(departure, timeZone) && (now < departure || offers > 0)
+
 /** 5–6. The alert's new instant against the saved one: fire once now, move earlier, or keep. Never later. */
 @Suppress("LongParameterList") // The reminder, the data, the instant, the clock and the language.
 private fun deadline(

@@ -461,6 +461,8 @@ class AppViewModel(
         }
         // The too-far flag for the surfaces without location: saved, refreshed or cleared after each answer.
         scope.launch { main.filterNotNull().collect { g.syncTooFarFlag(profile.value, it) } }
+        // A removed reminder's notice that has ended is deleted, not only hidden.
+        scope.launch { main.filterNotNull().collect { g.endNotices(profile.value) } }
         // Anonymous route counts: only in a build with the counter (none in
         // v1), then live data only, opted in, once per pair per day.
         if (g.telemetryAvailable) {
