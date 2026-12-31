@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { computeAnswer, departedRow, footnotePlan, inLineWindow, nextTextChange } from "../src/lib/engine/answer";
 import { chooseDirection, directionCaption, validateCommute } from "../src/lib/engine/direction";
 import {
+  alternativesAfter,
   deliver,
   planReminder,
   reconcile,
@@ -203,6 +204,24 @@ describe("delivering a due alert, maybe late", () => {
       });
     }
   }
+});
+
+describe("an open reminder sheet whose timetable changes", () => {
+  const doc = loadJSON("reminders/cases.json");
+  for (const c of doc.sheetSailing.cases)
+    it(c.id, () => {
+      const { sailingId, serviceDate, scheduledDeparture } = c.seen;
+      const scheduled = inst(scheduledDeparture);
+      // A sheet that never saw its sailing has only the id to find it by, and no departure to look after.
+      const sailing =
+        scheduled === null
+          ? c.board.sailings.find((s: Json) => s.id === sailingId)
+          : sameSailing(c.board, { sailingId, serviceDate, scheduled });
+      expect(sailing?.id ?? null).toBe(c.expect.sailingId);
+      if (sailing || scheduled === null) return;
+      const after = alternativesAfter(c.board, parseInstant(c.now), c.plan, { id: sailingId, scheduled });
+      expect(after.map((x) => x.sailing.id)).toEqual(c.expect.alternatives);
+    });
 });
 
 describe("the reminder sheet's default travel minutes", () => {
