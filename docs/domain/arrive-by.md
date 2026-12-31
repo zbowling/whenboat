@@ -26,8 +26,11 @@ always shows AM or PM. The setting ends when its time comes, and the answer goes
 the next boat.
 
 − and + move the clock's reading by 15 minutes: from `7:57`, + goes to `8:12`.
-From `1:45` on the night the clocks go back it goes to `2:00`, and a time the
-spring change skips is stepped over. A step that has no later (+) or earlier (−)
+From `1:45` on the night the clocks go back it goes to `2:00`. In the hour that
+repeats that night, a step takes the first of the two times still ahead that is
+later (+) or earlier (−) than the time set: from the second `1:30`, + goes to
+the second `1:45` even while the first is still to come. A time the spring
+change skips is stepped over. A step that has no later (+) or earlier (−)
 time to give is off: at 4:48 PM, − does nothing from `5:00 PM`, because the next
 `4:45 PM` is tomorrow's.
 

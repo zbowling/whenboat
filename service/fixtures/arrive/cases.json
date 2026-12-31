@@ -3952,7 +3952,7 @@
     ]
   },
   "step": {
-    "description": "stepTime(at, minutes, now, timeZone): the arrive-by time after a tap on − (minutes -15) or + (15). It moves the clock's reading, and the answer is the next time the clock reads that, after now. A reading a clock change skips is stepped over. null when the answer isn't earlier than `at` for −, or later for +: that button is off. Pacific.",
+    "description": "stepTime(at, minutes, now, timeZone): the arrive-by time after a tap on − (minutes -15) or + (15). It moves the clock's reading, and the answer is the next time the clock reads that, after now. In the hour that repeats in autumn, it is the first of the two still ahead that is earlier than `at` for −, or later for +. A reading a clock change skips is stepped over. null when no such time is earlier for −, or later for +: that button is off. Pacific.",
     "cases": [
       {
         "id": "later",
@@ -4036,6 +4036,45 @@
         "minutes": -15,
         "now": "2027-11-07T00:10:00-07:00",
         "expect": "2027-11-07T01:45:00-07:00"
+      },
+      {
+        "id": "later-from-the-first-1-30",
+        "note": "The first 1:30 is 08:30 UTC. The first 1:45 is 15 minutes after it.",
+        "at": "2027-11-07T01:30:00-07:00",
+        "minutes": 15,
+        "now": "2027-11-07T00:10:00-07:00",
+        "expect": "2027-11-07T01:45:00-07:00"
+      },
+      {
+        "id": "earlier-from-the-first-1-30",
+        "at": "2027-11-07T01:30:00-07:00",
+        "minutes": -15,
+        "now": "2027-11-07T00:10:00-07:00",
+        "expect": "2027-11-07T01:15:00-07:00"
+      },
+      {
+        "id": "later-from-the-second-1-30",
+        "note": "1:40 AM, before the clocks go back (08:40 UTC), with 1:30 set: that is the second one, 09:30 UTC. The first 1:45 is 5 minutes away (08:45 UTC), before the time set, so + goes to the second (09:45 UTC).",
+        "at": "2027-11-07T01:30:00-08:00",
+        "minutes": 15,
+        "now": "2027-11-07T01:40:00-07:00",
+        "expect": "2027-11-07T01:45:00-08:00"
+      },
+      {
+        "id": "earlier-from-the-second-1-30",
+        "note": "The first 1:15 has passed (08:15 UTC). The second is 09:15 UTC, still ahead and before the time set.",
+        "at": "2027-11-07T01:30:00-08:00",
+        "minutes": -15,
+        "now": "2027-11-07T01:40:00-07:00",
+        "expect": "2027-11-07T01:15:00-08:00"
+      },
+      {
+        "id": "earlier-from-the-second-1-30-has-passed",
+        "note": "1:20 AM after the clocks went back: both 1:15s have passed.",
+        "at": "2027-11-07T01:30:00-08:00",
+        "minutes": -15,
+        "now": "2027-11-07T01:20:00-08:00",
+        "expect": null
       },
       {
         "id": "later-over-the-skipped-hour",
