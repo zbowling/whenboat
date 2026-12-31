@@ -1,35 +1,42 @@
 package dev.whenboat.app.ui
 
+import android.content.Context
 import android.net.ConnectivityManager
 import android.net.Network
-import android.os.Handler
-import android.os.Looper
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.produceState
 import androidx.compose.ui.platform.LocalContext
+import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.flowOf
 
-/** Whether the phone has a connection, while this is on screen: the pin's map needs one. It asks nothing of the network. */
-@Composable
-internal fun rememberOnline(): Boolean {
-    val manager = LocalContext.current.getSystemService(ConnectivityManager::class.java) ?: return true
-    var online by remember { mutableStateOf(manager.activeNetwork != null) }
-    DisposableEffect(manager) {
+/** Whether the phone has a connection: as it is, then at each change. It asks nothing of the network. */
+internal fun Context.online(): Flow<Boolean> {
+    val manager = getSystemService(ConnectivityManager::class.java) ?: return flowOf(true)
+    return callbackFlow {
+        trySend(manager.activeNetwork != null)
         val watch =
             object : ConnectivityManager.NetworkCallback() {
                 override fun onAvailable(network: Network) {
-                    online = true
+                    trySend(true)
                 }
 
                 override fun onLost(network: Network) {
-                    online = false
+                    trySend(false)
                 }
             }
-        manager.registerDefaultNetworkCallback(watch, Handler(Looper.getMainLooper()))
-        onDispose { manager.unregisterNetworkCallback(watch) }
+        manager.registerDefaultNetworkCallback(watch)
+        awaitClose { manager.unregisterNetworkCallback(watch) }
     }
+}
+
+/** [online] while this is on screen: the pin's map needs a connection. */
+@Composable
+internal fun rememberOnline(): Boolean {
+    val context = LocalContext.current
+    val manager = context.getSystemService(ConnectivityManager::class.java)
+    val online by produceState(manager == null || manager.activeNetwork != null, context) { context.online().collect { value = it } }
     return online
 }

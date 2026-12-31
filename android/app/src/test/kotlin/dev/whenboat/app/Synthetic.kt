@@ -127,6 +127,11 @@ class FakeService(
     /** The catalog's `retired` entries, as JSON objects. */
     var retired: String = "",
 ) : WhenBoatApi {
+    /** Covered days it has no file for. */
+    var missingDays: Set<String> = emptySet()
+
+    /** The seconds it asks to be left alone for while [offline]. */
+    var retryAfter: Long? = null
     val requests = mutableListOf<String>()
     val telemetry = mutableListOf<TelemetryBatch>()
 
@@ -143,7 +148,7 @@ class FakeService(
         arrived?.complete(path)
         gate?.await()
         requests += "$path${etag?.let { " If-None-Match=$it" }.orEmpty()}"
-        if (offline) return Fetch.Failed("offline")
+        if (offline) return Fetch.Failed("offline", retryAfter)
         val tag = "\"$version\""
         return when {
             path.endsWith("/manifest") -> {
@@ -161,7 +166,7 @@ class FakeService(
 
             "/days/" in path -> {
                 val date = path.substringAfterLast('/')
-                if (date >= coverageEnd) {
+                if (date >= coverageEnd || date in missingDays) {
                     Fetch.NotFound("""{"error":{"code":"not_covered","message":""}}""")
                 } else {
                     Fetch.Ok(Synthetic.day(date), "\"$date\"")

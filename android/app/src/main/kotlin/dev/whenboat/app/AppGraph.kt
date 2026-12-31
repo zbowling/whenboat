@@ -39,6 +39,7 @@ import dev.whenboat.app.data.TimetableSource
 import dev.whenboat.app.data.WhenBoatApi
 import dev.whenboat.app.data.asset
 import dev.whenboat.app.data.fetchLikelyBoats
+import dev.whenboat.app.data.sameTimetable
 import dev.whenboat.app.data.savingData
 import dev.whenboat.app.here.AndroidLocationAccess
 import dev.whenboat.app.here.AndroidLocationSource
@@ -885,8 +886,12 @@ class AppGraph(
     }
 
     suspend fun liveSync(): SyncOutcome {
+        liveTimetable.load()
+        val before = liveTimetable.snapshot.value
         val outcome = liveTimetable.sync()
-        if (outcome !is SyncOutcome.Failed) {
+        val worked = outcome !is SyncOutcome.Failed
+        // One that failed can still have brought some of its files. One that brought nothing changes nothing.
+        if (worked || !liveTimetable.snapshot.value.sameTimetable(before)) {
             try {
                 // The boats the operator's alerts call suspended, for the widget and the reminders.
                 live.advisories.refresh()
@@ -895,8 +900,8 @@ class AppGraph(
             }
             afterDataChange(live)
             routeAlerts.timetableChanged()
-            checkContent()
         }
+        if (worked) checkContent()
         return outcome
     }
 

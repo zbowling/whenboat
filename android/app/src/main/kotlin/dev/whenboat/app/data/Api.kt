@@ -43,6 +43,8 @@ sealed interface Fetch {
 
     data class Failed(
         val reason: String,
+        /** The seconds a refusal asks to be left alone for (`Retry-After`). */
+        val retryAfterSeconds: Long? = null,
     ) : Fetch
 }
 
@@ -109,7 +111,7 @@ class HttpWhenBoatApi(
                     }
 
                     else -> {
-                        Fetch.Failed("HTTP $code")
+                        Fetch.Failed("HTTP $code", conn.retryAfterSeconds())
                     }
                 }
             } catch (e: IOException) {
@@ -148,7 +150,7 @@ class HttpWhenBoatApi(
                 when (conn.responseCode) {
                     HTTP_OK -> TravelReply.Ok(conn.inputStream.bufferedReader().use { it.readText() })
                     HTTP_BAD_REQUEST, HTTP_NOT_FOUND -> TravelReply.Refused
-                    else -> TravelReply.Later(conn.getHeaderField("Retry-After")?.toLongOrNull())
+                    else -> TravelReply.Later(conn.retryAfterSeconds())
                 }
             } catch (_: IOException) {
                 TravelReply.Later()
@@ -156,6 +158,8 @@ class HttpWhenBoatApi(
                 conn.disconnect()
             }
         }
+
+    private fun HttpURLConnection.retryAfterSeconds(): Long? = getHeaderField("Retry-After")?.toLongOrNull()
 
     private fun HttpURLConnection.send(body: String) {
         requestMethod = "POST"

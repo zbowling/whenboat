@@ -1,6 +1,7 @@
 package dev.whenboat.app
 
 import dev.whenboat.app.data.Fetch
+import dev.whenboat.app.data.SyncFailure
 import dev.whenboat.app.data.SyncOutcome
 import dev.whenboat.app.data.TimetableCache
 import dev.whenboat.app.data.TimetableRepository
@@ -17,8 +18,10 @@ import kotlinx.serialization.json.jsonObject
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
+import java.time.Duration
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /** Offline-first sync against a fake service that serves the golden fixture data. */
@@ -37,6 +40,12 @@ class TimetableRepositoryTest {
         /** The manifest's `realtime.supported`, and more of its links as JSON. */
         var supported = true
         var trips = ""
+
+        /** A covered day the service has no file for. */
+        var missingDay: String? = null
+
+        /** The seconds a 503 asks to be left alone for. */
+        var retryAfter: Long? = null
 
         /** The catalog's own version when the service published again between the manifest and catalog requests. */
         var terminalsVersion: String? = null
@@ -90,8 +99,8 @@ class TimetableRepositoryTest {
                 "/days/" in path -> {
                     val date = path.substringAfterLast('/')
                     when {
-                        failDaysFrom != null && date >= failDaysFrom!! -> Fetch.Failed("HTTP 503")
-                        date >= "2026-12-12" -> Fetch.NotFound("""{"error":{"code":"not_covered","message":""}}""")
+                        failDaysFrom != null && date >= failDaysFrom!! -> Fetch.Failed("HTTP 503", retryAfter)
+                        date == missingDay || date >= "2026-12-12" -> Fetch.NotFound("""{"error":{"code":"not_covered","message":""}}""")
                         else -> Fetch.Ok(day(date), "\"$date\"")
                     }
                 }
@@ -192,6 +201,75 @@ class TimetableRepositoryTest {
                 r.snapshot.value.lastSyncError!!
                     .contains("503"),
             )
+        }
+
+    /** The coverage promised the day: the days that came are kept, and the day is asked for again. */
+    @Test
+    fun aCoveredDayTheServiceLacksIsAFailedSync() =
+        runTest {
+            api.missingDay = "2026-12-10"
+            val r = repo()
+            assertIs<SyncOutcome.Failed>(r.sync())
+            val snap = r.snapshot.value
+            assertEquals((6..9).map { "2026-12-%02d".format(it) }, snap.days.keys.sorted())
+            assertEquals("v1", snap.manifest!!.schedule.version)
+            assertEquals("day not found", snap.lastSyncError)
+            assertNull(snap.lastSyncAt, "no sync has worked")
+            api.requests.clear()
+            api.missingDay = null
+            assertEquals(SyncOutcome.Updated, r.sync())
+            assertEquals(
+                listOf("10", "11").map { "/v1/regions/sfbay/versions/v1/days/2026-12-$it" },
+                api.requests.filter { "/days/" in it },
+            )
+            assertEquals(clock.instant(), r.snapshot.value.lastSyncAt)
+            assertNull(r.snapshot.value.lastSyncError)
+        }
+
+    /** Last night's boats are gone from the service, today's aren't. */
+    @Test
+    fun withoutYesterdaysFileTodaysStillComes() =
+        runTest {
+            api.missingDay = "2026-12-06"
+            val r = repo()
+            assertIs<SyncOutcome.Failed>(r.sync())
+            assertEquals(
+                (7..11).map { "2026-12-%02d".format(it) },
+                r.snapshot.value.days.keys
+                    .sorted(),
+            )
+        }
+
+    @Test
+    fun aNewVersionWithoutTodaysFileLeavesTheOldOneInUse() =
+        runTest {
+            val r = repo()
+            r.sync()
+            val worked = r.snapshot.value.lastSyncAt
+            clock.advance(Duration.ofHours(4))
+            api.version = "v2"
+            api.missingDay = "2026-12-07"
+            assertIs<SyncOutcome.Failed>(r.sync())
+            assertOneVersion(r, "v1")
+            assertEquals(worked, r.snapshot.value.lastSyncAt, "the last good sync")
+        }
+
+    @Test
+    fun failuresAreCountedUntilASyncWorks() =
+        runTest {
+            val r = repo()
+            assertNull(r.failure.value)
+            api.failDaysFrom = "2026-12-01"
+            r.sync()
+            assertEquals(SyncFailure(1), r.failure.value)
+            api.retryAfter = 300
+            r.sync()
+            assertEquals(SyncFailure(2, retryAfterSeconds = 300), r.failure.value)
+            // The app starts again: the saved failure still stands.
+            assertEquals(SyncFailure(1), repo().also { it.load() }.failure.value)
+            api.failDaysFrom = null
+            r.sync()
+            assertNull(r.failure.value)
         }
 
     @Test
