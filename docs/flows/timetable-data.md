@@ -128,8 +128,10 @@ Not on: Web. The board ships both with each deploy.
 ### Read the realtime document
 
 The realtime document is fetched only while someone is looking, at the pace
-the manifest gives and never faster than every 15 seconds. The web board's sync
-when the connection comes back asks for it once, in a hidden tab too.
+the manifest gives and never faster than every 15 seconds. Behind the web's Live
+boats it is fetched only for a leave alert, which a cancellation removes and an
+earlier estimate moves. The web board's sync when the connection comes back asks
+for it once, in a hidden tab too.
 [Rules](../api.md#realtime-semantics).
 
 <!-- code -->

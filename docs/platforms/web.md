@@ -216,7 +216,8 @@ timetable built into this site on Sat Dec 5.` (`Offline.` when offline,
     realtime answers; only a completed full sync reports `online`.
 - Realtime: only if `manifest.realtime.supported`, every
   `realtime.pollSeconds` while the page is visible (60 when the manifest gives
-  none), never faster than every 15 seconds. While the manifest says realtime
+  none), never faster than every 15 seconds. Behind Live boats it is read only
+  while a leave alert is set or its notice is up. While the manifest says realtime
   isn't supported there is no live-updates line at all: the footnote names the
   timetable (`San Francisco Bay Ferry timetable`), and `/support` says so (it
   quotes only what the board shows; `e2e/board.spec.ts` checks every quote on
@@ -894,7 +895,10 @@ Alameda Seaplane.`, with `Edit alert`. That button (or the panel's action)
   rows with the board. It is one element: `#alert-region`, the live region
   around it, is never hidden and moves with the tab (`placeNotice` in
   `live-boats.ts`), so a screen reader has it before it has any words. The
-  card takes no focus, and the map takes taps around it.
+  card takes no focus, and the map takes taps around it. On a phone the list
+  stops below the card, so its handle stays free, and the 3D map's zoom
+  buttons go while there is no room for them between the two. On demo data the
+  notice says `Demo timetable`.
 - More than 2 min late, with the boat still in port: the same notice, the
   same words (`Time to leave for the ferry` / `Leave now for the 5:20 PM
 ferry from …`), the same tab title and notification, but no horn, and one

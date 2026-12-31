@@ -444,7 +444,16 @@ export function bootLiveBoats(deps: LiveBoatsDeps): SelectTab {
     sheet.dataset.low = String(at === "low");
     handle.setAttribute("aria-expanded", String(at === "open"));
   };
-  dragSheet(handle, sheet, panel, () => stop, rest);
+  /** Where the leave alert's card ends, from the top of the tab, in px; 0 with none. */
+  let noticeEnd = 0;
+  dragSheet(
+    handle,
+    sheet,
+    panel,
+    () => stop,
+    rest,
+    () => noticeEnd,
+  );
   // Moving the map takes the sheet out of the way, and browsing the list opens it.
   const phone = (at: SheetStop) => () => {
     if (!wide.matches && stop !== at) rest(at);
@@ -902,6 +911,20 @@ export function bootLiveBoats(deps: LiveBoatsDeps): SelectTab {
     next.before(notice);
     if (focused instanceof HTMLElement) focused.focus({ preventScroll: true });
   };
+
+  /** The sheet stops below the card, and the zoom buttons go while there is no room for them between the two. */
+  const aroundNotice = () => {
+    const card = open ? notice.offsetHeight : 0;
+    noticeEnd = card ? notice.offsetTop + card + 8 : 0;
+    panel.style.setProperty("--notice", `${String(noticeEnd)}px`);
+    // The buttons' top edge, as live.css places them above the sheet.
+    const zoom = panel.offsetHeight - insets().cover - 144;
+    panel.toggleAttribute("data-tight", card > 0 && zoom < noticeEnd);
+  };
+  const around = new ResizeObserver(aroundNotice);
+  around.observe(notice);
+  around.observe(sheet);
+  around.observe(panel);
 
   const select = (tab: string, focus = false, quiet = false) => {
     open = tab === "live";

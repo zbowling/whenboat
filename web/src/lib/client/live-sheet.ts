@@ -63,6 +63,8 @@ export function dragSheet(
   area: HTMLElement,
   stop: () => SheetStop,
   rest: (at: SheetStop) => void,
+  /** What something above the sheet takes of the tab's height, in px (live.css `--notice`). */
+  taken: () => number = () => 0,
 ): void {
   let from: { y: number; height: number } | null = null;
   let dragging = false;
@@ -87,7 +89,7 @@ export function dragSheet(
     if (!dragging && Math.abs(up) < SLOP) return;
     dragging = dragged = true;
     const whole = area.getBoundingClientRect().height;
-    const height = Math.min(Math.max(from.height + up, SHARE.low * whole), SHARE.open * whole);
+    const height = Math.min(Math.max(from.height + up, SHARE.low * whole), SHARE.open * whole, whole - taken());
     sheet.style.transition = "none";
     sheet.style.maxHeight = `${String(Math.round(height))}px`;
   });
