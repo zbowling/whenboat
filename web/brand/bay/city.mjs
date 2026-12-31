@@ -5,14 +5,15 @@
 // apps draw under them, cut where a block stands in for it. The near models of all
 // other tiles go in detail/, a file for each block and level, which the apps download as the
 // view comes close. That folder isn't committed: its files are named in city.json
-// by their hashes, and are the same each time they are packed with this Node.
+// by their hashes, and are the same each time they are packed with this Node. What the buildings' walls are, from
+// docs/design/studies/bay/tiles/facades.py, goes beside the near models: in the block's file, or in a small one in detail/.
 //
 //   node web/brand/bay/city.mjs     needs web's packages; make assets copies what it writes
 import { createHash } from "node:crypto";
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { deflateRawSync } from "node:zlib";
+import { crc32, deflateRawSync, inflateRawSync } from "node:zlib";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { isRamp, toReal } from "../../src/lib/client/bay-bridge.ts";
 
@@ -192,12 +193,29 @@ function pack({ at, normals, colors, indices }, [x, z], step) {
   head.writeFloatLE(by, 12);
   low.forEach((n, i) => head.writeInt32LE(n, 16 + i * 4));
   const palette = Buffer.from(Uint16Array.from([...paints.keys()].flatMap((key) => key.split(",").map(Number))).buffer);
+  const whole = Buffer.concat([head, palette, ...parts]);
   return {
-    bytes: deflateRawSync(Buffer.concat([head, palette, ...parts]), { level: 9 }),
+    bytes: deflateRawSync(whole, { level: 9 }),
+    sum: crc32(whole),
     triangles: order.length / 3,
     tall: kept.reduce((most, v) => Math.max(most, v[1]), 0) * by,
   };
 }
+
+/** What a tile's walls are, for its near model; undefined when it has no buildings. */
+function fronts(name, { sum, triangles }) {
+  const file = join(tiles, "fronts", `${name}.bin`);
+  if (!existsSync(file)) return undefined;
+  const bytes = readFileSync(file);
+  const read = inflateRawSync(bytes);
+  if (read.readUInt32LE(0) !== triangles || read.readUInt32LE(8) !== sum) {
+    stale.push(name);
+    return undefined;
+  }
+  return { bytes };
+}
+/** Tiles whose near model changed after facades.py read it. */
+const stale = [];
 
 /** A file of packed meshes: how many, where each starts, and where the last ends. */
 function bundle(name, meshes, folder = out) {
@@ -227,7 +245,7 @@ function writeBlocks(table, docks) {
   return table.blocks.map(({ name, at, tiles: members }) => {
     const own = pack(flat(name), at, STEP.block);
     const meshes = [own];
-    const finer = [];
+    const [finer, walls] = [[], []];
     const entries = members.map((i) => {
       const tile = table.tiles[i];
       const far = pack(flat(`${tile.name}.far`), tile.at, STEP.far);
@@ -237,15 +255,20 @@ function writeBlocks(table, docks) {
         entry.near = meshes.push(near) - 1;
         entry.tall = Math.max(entry.tall, near.tall);
         entry.triangles.push(near.triangles);
+        const own = fronts(tile.name, near);
+        if (own) entry.fronts = meshes.push(own) - 1;
       } else {
         const more = pack(flat(`${tile.name}.near`), tile.at, STEP.detail);
         entry.more = [{ file: 0, part: finer.push(more) - 1, error: NEAR, triangles: more.triangles }];
+        const own = fronts(tile.name, more);
+        if (own) entry.more[0].fronts = { file: 1, part: walls.push(own) - 1 };
         entry.tall = Math.max(entry.tall, more.tall);
       }
       return { ...entry, tall: round(entry.tall) };
     });
     bundle(name, meshes);
-    const more = finer.length ? { detail: [bundle(`${name}.0`, finer, detail)] } : {};
+    const files = [finer, walls].filter((parts) => parts.length).map((parts, n) => bundle(`${name}.${n}`, parts, detail));
+    const more = files.length ? { detail: files } : {};
     return { file: name, triangles: own.triangles, ...more, tiles: entries };
   });
 }
@@ -370,3 +393,4 @@ writeFileSync(
   join(out, "city.json"),
   `{\n"land": ${lines(land)},\n"bridge": ${JSON.stringify(BRIDGE)},\n"blocks": ${lines(blocks)},\n"lit": ${JSON.stringify(lit)}\n}\n`,
 );
+if (stale.length) console.warn(`Plain walls until facades.py has read these again: ${stale.join(" ")}`);

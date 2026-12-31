@@ -12,6 +12,8 @@ roof, street and tree. Four close models, a quarter tile each, add what shows fr
 | Ground, roofs, building heights, trees, bridge decks | [USGS 3DEP](https://www.usgs.gov/3d-elevation-program) laser scans: San Francisco 2023, Alameda County 2021, and the coast in 2010 where that one has holes |
 | Roof colors, and the woods and grass of open ground | [USGS aerial photos](https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer) |
 | Roads, highways, railways, crossings, parks, piers | [OpenStreetMap](https://www.openstreetmap.org/copyright), by [county](https://download.openstreetmap.fr/extracts/north-america/us-west/california/) |
+| Lots, and what they are used for, checked 2026-12-30 | [San Francisco lots](https://data.sfgov.org/d/acdm-wktn) and [assessor's roll](https://data.sfgov.org/d/wv5m-vpq2), and the parcel layers of Alameda, Contra Costa, Solano and Marin counties |
+| Building styles | The table of the South Mission Historic Resource Survey, [San Francisco Planning](https://sfplanning.org) |
 
 ## Build them
 
@@ -173,6 +175,34 @@ much as there is (`beaches`), with its path, dry grass beside it and wet sand at
 
 A close model's name ends in the start of its SHA-256, and `close.json` lists those the map has. The web takes one from this
 folder if it is here, and from `/tiles/` if not.
+
+## Building fronts
+
+`facades.py` tells the shader what each wall is
+([how it is drawn and stored](../../../../domain/content-packs.md#building-fronts)).
+It reads the packed near models, and never changes them:
+
+```bash
+python3 lots.py LOTS                 # once: one list of lots from the counties' files
+python3 facades.py look LOTS WORK    # measure every building, about 2 minutes
+python3 facades.py learn LOTS WORK   # learn the styles
+python3 facades.py write LOTS WORK   # write web/brand/bay/tiles/fronts/, about 3 minutes
+```
+
+`lots.py` names the files in LOTS and the fields it uses: a lot's shape, use, year
+and floors. WORK is a scratch folder. Add tile names to do only those.
+
+- **Walls.** Triangles in one plane that touch or overlap are one wall, with its gable.
+  A side that a neighbor covers by more than half is blank. The door is on the narrower
+  of a lot's street sides, at the height of the pavement or lawn in front.
+- **Styles.** A lot in the survey has the survey's style. Shops, warehouses, offices
+  and schools go by their use, and what is over 32 m or newer than 1955 is modern.
+  A warehouse over 24 m gets an office's front. The other homes in San Francisco get the best guess of a random forest trained on
+  the 2,010 surveyed lots. Tried on blocks it hadn't seen, it names the style right
+  for 55% of them and its family (Victorian, Edwardian, stucco and so on) for 75%.
+- **Elsewhere** a few rules pick the style by year, roof and height. Nothing has
+  been measured there. Alameda and Marin counties list no years, and Contra Costa few.
+- **Year 1900** in San Francisco's roll stands for an unknown year, and is left out.
 
 ## What gets evened out
 

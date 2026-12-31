@@ -23,10 +23,13 @@ public struct BayPieces: Sendable {
     }
 
     /// One of its meshes, or nil when it is damaged.
-    public func mesh(_ n: Int, name: String) -> BayMesh? {
+    public func mesh(_ n: Int, name: String) -> BayMesh? { part(n).flatMap { BayMesh.unpack($0, name: name) } }
+
+    /// One of its parts, inflated.
+    func part(_ n: Int) -> [UInt8]? {
         guard (0..<count).contains(n) else { return nil }
         let packed = Data(data[data.startIndex + starts[n]..<data.startIndex + starts[n + 1]])
-        return (try? (packed as NSData).decompressed(using: .zlib) as Data).flatMap { BayMesh.unpack([UInt8]($0), name: name) }
+        return (try? (packed as NSData).decompressed(using: .zlib) as Data).map { [UInt8]($0) }
     }
 }
 

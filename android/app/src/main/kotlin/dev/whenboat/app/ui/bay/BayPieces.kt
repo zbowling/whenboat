@@ -20,7 +20,10 @@ internal class BayPieces private constructor(
     fun mesh(
         n: Int,
         name: String,
-    ): BayMesh? = if (n in 0 until count) inflate(file.copyOfRange(starts[n], starts[n + 1]))?.let { unpack(it, name) } else null
+    ): BayMesh? = part(n)?.let { unpack(it, name) }
+
+    /** One of its parts, inflated. */
+    fun part(n: Int): ByteArray? = if (n in 0 until count) inflate(file.copyOfRange(starts[n], starts[n + 1])) else null
 
     companion object {
         private const val HEAD = 28

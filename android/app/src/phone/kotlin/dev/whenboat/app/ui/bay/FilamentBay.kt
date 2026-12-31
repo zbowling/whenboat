@@ -65,7 +65,7 @@ internal suspend fun bayRenderer(
                     models.land.map { shape(it, true) },
                     models.fleet.values.map { shape(it, false) },
                     asset("bay/waves.bin"),
-                    listOf("land", "water", "backdrop", "lamp").associateWith { asset("materials/$it.filamat") },
+                    listOf("land", "town", "water", "backdrop", "lamp").associateWith { asset("materials/$it.filamat") },
                 )
             }
         FilamentBay(Engine.Builder().backend(Engine.Backend.OPENGL).build(), ready, models.kept)
@@ -96,6 +96,7 @@ private class FilamentBay(
      * A model on the GPU. It keeps nothing of its [BayShape] but the parts: Android counts a direct buffer as the
      * app's own memory, and the city's would fill it.
      */
+    @Suppress("LongParameterList")
     private class Model(
         val vertices: VertexBuffer,
         val indices: IndexBuffer,
@@ -103,6 +104,8 @@ private class FilamentBay(
         val land: Boolean,
         val parts: List<BayShape.Part>,
         val lamps: Lamps?,
+        /** What its walls are is known. */
+        val fronts: Boolean,
     ) {
         class Lamps(
             val vertices: VertexBuffer,
@@ -131,6 +134,7 @@ private class FilamentBay(
     private val looks = mutableListOf<MaterialInstance>()
     private val materials = ready.materials.mapValues { (_, b) -> Material.Builder().payload(b, b.remaining()).build(engine) }
     private val land = instance("land")
+    private val town = instance("town")
     private val boat = instance("land").apply { setParameter("own", 1f) }
     private val ring =
         instance("land").apply {
@@ -245,7 +249,11 @@ private class FilamentBay(
     /** The mist and the sky behind it all. */
     private fun backdrop() {
         val corners = floatArrayOf(-1f, -1f, 1f, 3f, -1f, 1f, -1f, 3f, 1f)
-        val v = buffer(3, direct(36) { b -> corners.forEach(b::putFloat) }) { attribute(VertexAttribute.POSITION, 0, AttributeType.FLOAT3) }
+        val v =
+            buffer(
+                3,
+                listOf(direct(36) { b -> corners.forEach(b::putFloat) }),
+            ) { attribute(VertexAttribute.POSITION, 0, AttributeType.FLOAT3) }
         val order = indices(3, direct(12) { b -> for (k in 0..2) b.putInt(k) })
         scene.addEntity(
             entity(v, order, 0, 3, behind) {
@@ -256,7 +264,7 @@ private class FilamentBay(
 
     private fun buffer(
         count: Int,
-        vararg data: ByteBuffer,
+        data: List<ByteBuffer>,
         attributes: VertexBuffer.Builder.() -> Unit,
     ) = VertexBuffer.Builder().vertexCount(count).bufferCount(data.size).apply(attributes).build(engine).also { v ->
         data.forEachIndexed { i, b -> v.setBufferAt(engine, i, b) }
@@ -294,15 +302,19 @@ private class FilamentBay(
 
     private fun model(s: BayShape): Model {
         val vertices =
-            buffer(s.vertices, s.at, s.turn, s.color) {
+            buffer(s.vertices, listOfNotNull(s.at, s.turn, s.color, s.spots, s.facts)) {
                 attribute(VertexAttribute.POSITION, 0, AttributeType.FLOAT3)
                 attribute(VertexAttribute.TANGENTS, 1, AttributeType.SHORT4).normalized(VertexAttribute.TANGENTS)
                 attribute(VertexAttribute.COLOR, 2, AttributeType.UBYTE4).normalized(VertexAttribute.COLOR)
+                if (s.spots != null) {
+                    attribute(VertexAttribute.CUSTOM0, 3, AttributeType.SHORT4)
+                    attribute(VertexAttribute.CUSTOM1, 4, AttributeType.UBYTE4)
+                }
             }
         val lamps =
             s.lamps?.let { l ->
                 val squares =
-                    buffer(l.vertices, l.at, l.tint, l.corner, l.size) {
+                    buffer(l.vertices, listOf(l.at, l.tint, l.corner, l.size)) {
                         attribute(VertexAttribute.POSITION, 0, AttributeType.FLOAT3)
                         attribute(VertexAttribute.COLOR, 1, AttributeType.UBYTE4).normalized(VertexAttribute.COLOR)
                         attribute(VertexAttribute.UV0, 2, AttributeType.FLOAT2)
@@ -310,7 +322,7 @@ private class FilamentBay(
                     }
                 Model.Lamps(squares, indices(l.count, l.order), l.count)
             }
-        return Model(vertices, indices(s.count, s.order), s.name, s.land, s.parts, lamps)
+        return Model(vertices, indices(s.count, s.order), s.name, s.land, s.parts, lamps, s.spots != null)
     }
 
     private fun copy(m: Model): Copy {
@@ -320,6 +332,7 @@ private class FilamentBay(
                 val paint =
                     when {
                         p.water -> water
+                        m.fronts -> town
                         m.land -> land
                         flat -> ring
                         else -> boat
@@ -663,7 +676,7 @@ private class FilamentBay(
         sun(l, eye)
         val drift = (at.toEpochMilli() / 1000.0 * 0.00035 % 512).toFloat()
         val cloud = l.key * 0.13 + l.sky * 0.36
-        for (m in listOf(land, boat, ring, water, behind)) {
+        for (m in listOf(land, town, boat, ring, water, behind)) {
             m.set("mistDense", l.mist)
             m.set("mistThin", l.thin)
             m.set("high", l.high)
@@ -676,9 +689,11 @@ private class FilamentBay(
             m.set("toward", l.toward)
         }
         water.setParameter("ripple", ripple)
-        land.setParameter("ripple", ripple)
-        // Which picture the top of Salesforce Tower starts with.
-        land.setParameter("scene", (at.toEpochMilli() / 600_000 % 5).toFloat())
+        for (m in listOf(land, town)) {
+            m.setParameter("ripple", ripple)
+            // Which picture the top of Salesforce Tower starts with.
+            m.setParameter("scene", (at.toEpochMilli() / 600_000 % 5).toFloat())
+        }
         // A pixel's size a metre from the camera.
         val metres = ((eye.edges[3] - eye.edges[2]) / height).toFloat()
         val from = eye.at.floats()
@@ -802,7 +817,7 @@ private class FilamentBay(
 
         /** The most triangles of the city in one picture, and kept on the GPU. */
         const val MOST = 1_500_000
-        const val ROOM = 2_500_000
+        const val ROOM = 2_000_000
 
         /** Texels along a side of the wave tile. */
         const val WAVES = 256

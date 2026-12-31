@@ -6,7 +6,7 @@
 #if TARGET_OS_OSX && !defined(__arm64__)
 
 @implementation BayShape
-- (instancetype)initWithVertices:(NSData *)v indices:(NSData *)i paints:(NSData *)p lamps:(NSData *)l land:(BOOL)land { return [super init]; }
+- (instancetype)initWithVertices:(NSData *)v indices:(NSData *)i paints:(NSData *)p lamps:(NSData *)l spots:(NSData *)s facts:(NSData *)f land:(BOOL)land { return [super init]; }
 @end
 
 @implementation BayEngine
@@ -93,13 +93,16 @@ short4 frame(float3 n) {
     std::vector<float3> _at;
     std::vector<short4> _turn;
     std::vector<ubyte4> _color;
+    std::vector<short4> _spots;
+    std::vector<ubyte4> _facts;
     std::vector<uint32_t> _order;
     std::vector<Part> _parts;
     Glow _glow;
     BOOL _land;
 }
 
-- (instancetype)initWithVertices:(NSData *)vertices indices:(NSData *)indices paints:(NSData *)paints lamps:(NSData *)lamps land:(BOOL)land {
+- (instancetype)initWithVertices:(NSData *)vertices indices:(NSData *)indices paints:(NSData *)paints lamps:(NSData *)lamps
+                           spots:(NSData *)spots facts:(NSData *)facts land:(BOOL)land {
     self = [super init];
     _land = land;
     const auto* v = static_cast<const float*>(vertices.bytes);
@@ -107,6 +110,12 @@ short4 frame(float3 n) {
     const auto* paint = static_cast<const float4*>(paints.bytes);
     const size_t count = vertices.length / 36, total = indices.length / 4, shades = paints.length / 16;
     std::vector<uint8_t> kinds(count);
+    if (spots.length == count * sizeof(short4) && facts.length == count * sizeof(ubyte4)) {
+        const auto* s = static_cast<const short4*>(spots.bytes);
+        const auto* f = static_cast<const ubyte4*>(facts.bytes);
+        _spots.assign(s, s + count);
+        _facts.assign(f, f + count);
+    }
     _at.resize(count);
     _turn.resize(count);
     _color.resize(count);
@@ -169,6 +178,8 @@ struct Model {
     IndexBuffer* lampOrder = nullptr;
     size_t lampCount = 0;
     bool land, ring;
+    /// What its walls are is known.
+    bool fronts = false;
 };
 /// A model on the map: a layer of the land, or a boat.
 struct Copy {
@@ -186,8 +197,8 @@ struct Copy {
     View* _view;
     Camera* _camera;
     Entity _sun;
-    Material *_paint, *_sea, *_far, *_lamp;
-    MaterialInstance *_land, *_boat, *_ring, *_water, *_behind;
+    Material *_paint, *_fronts, *_sea, *_far, *_lamp;
+    MaterialInstance *_land, *_town, *_boat, *_ring, *_water, *_behind;
     Texture* _mirror;
     IndirectLight* _ambient;
     BayFrame _lit;
@@ -203,7 +214,7 @@ struct Copy {
 
 + (instancetype)engineWithWaves:(NSData *)waves side:(int)side {
     NSMutableDictionary<NSString *, NSData *>* read = [NSMutableDictionary dictionary];
-    for (NSString *name in @[ @"land", @"water", @"backdrop", @"lamp" ]) {
+    for (NSString *name in @[ @"land", @"town", @"water", @"backdrop", @"lamp" ]) {
         NSURL *url = [SWIFTPM_MODULE_BUNDLE URLForResource:name withExtension:@"filamat" subdirectory:@"Materials"];
         NSData *data = url ? [NSData dataWithContentsOfURL:url] : nil;
         if (!data) return nil;
@@ -228,17 +239,19 @@ struct Copy {
     _view->setCamera(_camera);
     const auto material = [&](NSString *name) { return Material::Builder().package(materials[name].bytes, materials[name].length).build(*engine); };
     _paint = material(@"land");
+    _fronts = material(@"town");
     _sea = material(@"water");
     _far = material(@"backdrop");
     _lamp = material(@"lamp");
     // One with no shaders for this GPU: the 2D map takes over.
-    if (!_paint || !_sea || !_far || !_lamp) return nil;
+    if (!_paint || !_fronts || !_sea || !_far || !_lamp) return nil;
     _land = _paint->createInstance();
+    _town = _fronts->createInstance();
     _boat = _paint->createInstance();
     _ring = _paint->createInstance();
     _water = _sea->createInstance();
     _behind = _far->createInstance();
-    _looks = { _land, _boat, _ring, _water, _behind };
+    _looks = { _land, _town, _boat, _ring, _water, _behind };
     _boat->setParameter("own", 1.0f);
     _ring->setParameter("own", 2.0f);
     // Over the land whatever its height, and no boat is hidden behind it.
@@ -322,13 +335,23 @@ struct Copy {
 
 - (int)add:(BayShape *)shape ring:(BOOL)ring {
     Model model { .parts = shape->_parts, .land = bool(shape->_land), .ring = bool(ring) };
-    model.vertices = VertexBuffer::Builder().vertexCount(uint32_t(shape->_at.size())).bufferCount(3)
+    model.fronts = !shape->_spots.empty();
+    auto builder = VertexBuffer::Builder();
+    builder.vertexCount(uint32_t(shape->_at.size())).bufferCount(model.fronts ? 5 : 3)
         .attribute(VertexAttribute::POSITION, 0, VertexBuffer::AttributeType::FLOAT3)
         .attribute(VertexAttribute::TANGENTS, 1, VertexBuffer::AttributeType::SHORT4).normalized(VertexAttribute::TANGENTS)
-        .attribute(VertexAttribute::COLOR, 2, VertexBuffer::AttributeType::UBYTE4).normalized(VertexAttribute::COLOR).build(*_engine);
+        .attribute(VertexAttribute::COLOR, 2, VertexBuffer::AttributeType::UBYTE4).normalized(VertexAttribute::COLOR);
+    if (model.fronts)
+        builder.attribute(VertexAttribute::CUSTOM0, 3, VertexBuffer::AttributeType::SHORT4)
+            .attribute(VertexAttribute::CUSTOM1, 4, VertexBuffer::AttributeType::UBYTE4);
+    model.vertices = builder.build(*_engine);
     model.vertices->setBufferAt(*_engine, 0, keep(std::move(shape->_at)));
     model.vertices->setBufferAt(*_engine, 1, keep(std::move(shape->_turn)));
     model.vertices->setBufferAt(*_engine, 2, keep(std::move(shape->_color)));
+    if (model.fronts) {
+        model.vertices->setBufferAt(*_engine, 3, keep(std::move(shape->_spots)));
+        model.vertices->setBufferAt(*_engine, 4, keep(std::move(shape->_facts)));
+    }
     model.indices = [self indices:std::move(shape->_order)];
     if (Glow& g = shape->_glow; !g.order.empty()) {
         model.lamps = VertexBuffer::Builder().vertexCount(uint32_t(g.at.size())).bufferCount(4)
@@ -362,7 +385,7 @@ struct Copy {
         Entity e = all.create();
         RenderableManager::Builder(1)
             .geometry(0, RenderableManager::PrimitiveType::TRIANGLES, model.vertices, model.indices, p.offset, p.count)
-            .material(0, p.water ? _water : model.land ? _land : model.ring ? _ring : _boat)
+            .material(0, p.water ? _water : model.fronts ? _town : model.land ? _land : model.ring ? _ring : _boat)
             .boundingBox(p.box).castShadows(!p.water && !model.ring).receiveShadows(!model.ring).priority(4).culling(model.land)
             .channel(model.ring ? RING : model.land ? GROUND : BOATS).build(*_engine, e);
         _engine->getTransformManager().create(e);
@@ -538,7 +561,7 @@ struct Copy {
     lights.setColor(sun, LinearColor(f3(f.key) / power));
     lights.setIntensity(sun, power);
     const float3 cloud = f3(f.key) * 0.13f + f3(f.sky) * 0.36f;
-    for (MaterialInstance* m : { _land, _boat, _ring, _water, _behind }) {
+    for (MaterialInstance* m : { _land, _town, _boat, _ring, _water, _behind }) {
         m->setParameter("mistDense", f3(f.mist));
         m->setParameter("mistThin", f3(f.thin));
         m->setParameter("high", f3(f.high));
@@ -550,8 +573,10 @@ struct Copy {
         m->setParameter("toward", f3(f.toward));
     }
     _water->setParameter("ripple", f.ripple);
-    _land->setParameter("ripple", f.ripple);
-    _land->setParameter("scene", f.scene);
+    for (MaterialInstance* m : { _land, _town }) {
+        m->setParameter("ripple", f.ripple);
+        m->setParameter("scene", f.scene);
+    }
 
     // A pixel's size a metre from the camera.
     const float metres = (f.edges.w - f.edges.z) / float(height);

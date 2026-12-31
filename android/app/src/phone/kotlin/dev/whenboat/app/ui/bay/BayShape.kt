@@ -83,6 +83,10 @@ internal class BayShape(
                 b.put((kinds[i] * 32 + ((house - floor(house)) * 32).toInt()).toByte())
             }
         }
+
+    /** What each vertex's wall is, where that is known. */
+    val spots = mesh.walls?.let { w -> direct(vertices * 8) { b -> w.spots.forEach(b::putShort) } }
+    val facts = mesh.walls?.let { w -> direct(vertices * 4) { b -> b.put(w.facts) } }
     val parts = mutableListOf<Part>()
     val order = direct(count * 4) { cut(mesh.indices, it) }
     val lamps = if (lamps.isEmpty()) null else Lamps(lamps)

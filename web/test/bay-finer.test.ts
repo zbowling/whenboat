@@ -7,7 +7,7 @@ import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { afterEach, expect, it, vi } from "vitest";
 import { blocks } from "../brand/bay/city/city.json";
 import table from "../brand/bay/tiles/tiles.json";
-import { finer, loadShape, partial } from "../src/lib/client/bay-finer";
+import { finer, loadShape, partial, type Shape, withWalls } from "../src/lib/client/bay-finer";
 import { BayTree } from "../src/lib/client/bay-tree";
 
 /** Serves the site's own files, and the API's as `api` says. */
@@ -78,19 +78,21 @@ it("shows the far model where a finer one doesn't come, and rests before it asks
   for (const n of [0, 1, 2, 3]) all += triangles((await show(n))!);
   expect(all).toBeGreaterThan(100);
   const api = asked.filter((url) => url.includes("/v1/"));
-  expect(api).toHaveLength(1);
+  // The model, and what its walls are.
+  expect(api).toHaveLength(2);
   // Only the file's name, which many tiles share.
   expect(new URL(api[0]!).search).toBe("");
   vi.advanceTimersByTime(60_000);
   await show(0);
-  expect(asked.filter((url) => url.includes("/v1/"))).toHaveLength(2);
+  expect(asked.filter((url) => url.includes("/v1/"))).toHaveLength(4);
 });
 
 it("rests from a file that failed, whatever else is asked for meanwhile", async () => {
   vi.useFakeTimers({ toFake: ["setTimeout"] });
   const asked = serve(() => new Response(null, { status: 503 }));
   // One tile of each of many files.
-  const some = [...new Map(finer.flatMap((l) => l.filter((m) => m.deflated)).map((m) => [m.url, m])).values()];
+  const downloads = finer.flatMap((l) => l.filter((m) => m.deflated)).map((m) => ({ ...m, fronts: undefined }));
+  const some = [...new Map(downloads.map((m) => [m.url, m])).values()];
   const ten = some.slice(20, 30);
   for (const model of ten) await expect(loadShape(model)).rejects.toThrow();
   await expect(loadShape(ten[0]!)).rejects.toThrow();
@@ -133,4 +135,43 @@ it("puts the finer model in once it comes", async () => {
   await vi.waitFor(() => expect(removed).toHaveLength(1));
   expect(removed[0]).toBe(seen);
   expect(events).toEqual(["needs-update"]);
+});
+
+/** The numbers are the same in `BayCityTests` on Apple and `BayCityTest` on Android. */
+it("tells each corner what its wall is", () => {
+  // A wall that faces south, and a roof that shares two of its corners. A step is a ten-thousandth of the table's metre.
+  const shape: Shape = {
+    step: 1e-4,
+    low: [0, 0, -10],
+    at: new Uint32Array([0, 0, 10, 10, 0, 10, 0, 5, 10, 10, 5, 0]),
+    normals: new Int8Array([0, 0, 127, 0, 0, 127, 0, 0, 127, 0, 127, 0]),
+    colors: new Uint16Array(12),
+    indices: new Uint32Array([0, 1, 2, 2, 1, 3]),
+  };
+  const file = new Uint8Array([
+    2, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 2, 2, 0, 0, 40, 39, 0, 0, 12, 0, 1, 0, 2, 2, 4, 0, 3, 9, 7, 7,
+  ]);
+  const walled = withWalls(shape, file.buffer);
+  expect([...walled.indices]).toEqual([0, 1, 2, 3, 4, 5]);
+  expect([...walled.at]).toEqual([0, 0, 10, 10, 0, 10, 0, 5, 10, 0, 5, 10, 10, 0, 10, 10, 5, 0]);
+  expect([...walled.walls!.spots]).toEqual([
+    1800, -50, 1800, 670, 0, -50, 1800, 670, 1800, 670, 1800, 670, -18_000, -16_200, 0, 0, -16_200, -16_200, 0, 0,
+    -16_200, -18_000, 0, 0,
+  ]);
+  expect([...walled.walls!.facts]).toEqual([2, 4, 3, 7, 2, 4, 3, 7, 2, 4, 3, 7, 2, 0, 9, 7, 2, 0, 9, 7, 2, 0, 9, 7]);
+  // Another model's, or a damaged one.
+  expect(withWalls(shape, file.slice(0, -1).buffer).walls).toBeUndefined();
+  expect(withWalls({ ...shape, indices: shape.indices.slice(3) }, file.buffer).walls).toBeUndefined();
+});
+
+it("draws plain walls when what they are doesn't come", async () => {
+  vi.spyOn(console, "warn").mockImplementation(() => undefined);
+  serve(() => new Response(null, { status: 503 }));
+  const model = docks.map((tile) => finer[tile]![0]!).find((m) => m.fronts)!;
+  const walled = await loadShape(model);
+  expect(walled.walls!.spots).toHaveLength((walled.at.length / 3) * 4);
+  expect(new Set(walled.walls!.facts).size).toBeGreaterThan(10);
+  const plain = await loadShape({ ...model, fronts: { url: "https://api.invalid/v1/none", part: 0 } });
+  expect(plain.walls).toBeUndefined();
+  expect(plain.indices).toHaveLength(walled.indices.length);
 });

@@ -42,7 +42,9 @@ typedef struct {
 NS_SWIFT_SENDABLE @interface BayShape : NSObject
 /// Nine floats a vertex: a position, a normal and a linear color. `paints` are the linear colors that
 /// light up or are water, each with its kind. `lamps` have eight floats each: a place, a color, a power and a size.
-- (instancetype)initWithVertices:(NSData *)vertices indices:(NSData *)indices paints:(NSData *)paints lamps:(NSData *)lamps land:(BOOL)land;
+/// `spots` and `facts` are what each vertex's wall is (`BayWalls`), four 16-bit numbers and four bytes; nil when it isn't known.
+- (instancetype)initWithVertices:(NSData *)vertices indices:(NSData *)indices paints:(NSData *)paints lamps:(NSData *)lamps
+                           spots:(nullable NSData *)spots facts:(nullable NSData *)facts land:(BOOL)land;
 - (instancetype)init NS_UNAVAILABLE;
 @end
 

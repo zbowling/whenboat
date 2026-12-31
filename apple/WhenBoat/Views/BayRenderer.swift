@@ -17,7 +17,7 @@ import UIKit
 
     /// The most triangles of the city in one picture, and kept on the GPU. A phone's screen shows fewer.
     private static let most = large ? 3_000_000 : 1_500_000
-    private static let room = large ? 5_000_000 : 2_500_000
+    private static let room = large ? 4_000_000 : 2_000_000
     #if os(macOS)
     private static let large = true
     #else
@@ -229,7 +229,7 @@ private func shape(_ mesh: BayMesh, _ pack: BayPack, land: Bool) -> BayShape {
     let paints = pack.glow.map { SIMD4(Float($0.color.x), Float($0.color.y), Float($0.color.z), Float($0.kind)) }
     return BayShape(
         vertices: data(mesh.vertices), indices: data(mesh.indices), paints: data(paints), lamps: data(pack.lights(of: mesh.name)),
-        land: land)
+        spots: mesh.walls.map { data($0.spots) }, facts: mesh.walls.map { data($0.facts) }, land: land)
 }
 
 private func data<T>(_ values: [T]) -> Data { values.withUnsafeBytes { Data($0) } }

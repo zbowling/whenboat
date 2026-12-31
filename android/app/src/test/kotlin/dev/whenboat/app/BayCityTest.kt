@@ -5,9 +5,11 @@ import dev.whenboat.app.ui.bay.BayCamera
 import dev.whenboat.app.ui.bay.BayCity
 import dev.whenboat.app.ui.bay.BayCity.Piece
 import dev.whenboat.app.ui.bay.BayCity.Plan
+import dev.whenboat.app.ui.bay.BayMesh
 import dev.whenboat.app.ui.bay.BayPieces
 import dev.whenboat.app.ui.bay.BayPoint
 import dev.whenboat.app.ui.bay.BayShelf
+import dev.whenboat.app.ui.bay.BayWalls
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -153,6 +155,85 @@ class BayCityTest {
         // A device with less room has the coarser one.
         val less = wide(160.0, most = 3000, has = files).load
         assertTrue(west[3] in less && close !in less)
+    }
+
+    @Test
+    fun aModelWithPlainWallsStaysUntilTheOneWithItsWallsIsHere() {
+        val (first, second) = wide.blocks[0].tiles
+        val tiles = listOf(first.copy(fronts = 4), second.copy(more = listOf(second.more[0].copy(fronts = BayCity.Fronts(1, 0)))))
+        val city = wide.copy(blocks = listOf(wide.blocks[0].copy(tiles = tiles), wide.blocks[1]))
+        val far = west.take(3)
+
+        fun plan(
+            has: Set<PackFile>,
+            vararg ready: Piece,
+        ) = plan(40.0, *far.toTypedArray(), *ready, city = city, has = has)
+        // The app comes with the first tile's walls. Those of the second are fetched before its model.
+        val own = Piece("west", 3, walled = true)
+        val walled = near.copy(walled = true)
+        assertEquals(listOf(files[1], files[0]), plan(emptySet()).fetch)
+        assertTrue(own in plan(emptySet()).load)
+        assertEquals(near, plan(setOf(files[0])).load.last())
+        assertEquals(listOf(files[1]), plan(setOf(files[0])).fetch)
+        val both = plan(files.toSet(), near)
+        assertTrue(near in both.show)
+        assertEquals(walled, both.load.last())
+        assertTrue(walled in plan(files.toSet(), near, walled).show)
+        assertEquals(null to 4, city.fronts(own))
+        assertEquals(files[1] to 0, city.fronts(walled))
+        assertNull(city.fronts(near))
+    }
+
+    /** The numbers are the same in `BayCityTests` on Apple and web/test/bay-finer.test.ts. */
+    @Test
+    fun aModelLearnsWhatItsWallsAre() {
+        // A wall that faces south, and a roof that shares two of its corners.
+        val south = floatArrayOf(0f, 0f, 1f, 0.5f, 0.5f, 0.5f)
+        val up = floatArrayOf(0f, 1f, 0f, 0.5f, 0.5f, 0.5f)
+        val vertices =
+            floatArrayOf(0f, 0f, 0f) + south + floatArrayOf(0.001f, 0f, 0f) + south +
+                floatArrayOf(0f, 0.0005f, 0f) + south + floatArrayOf(0.001f, 0.0005f, -0.001f) + up
+        val mesh = BayMesh("a", vertices, intArrayOf(0, 1, 2, 2, 1, 3))
+        val file = byteArrayOf(2, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 2, 2, 0, 0, 40, 39, 0, 0, 12, 0, 1, 0, 2, 2, 4, 0, 3, 9, 7, 7)
+        val walled = BayWalls.on(mesh, file)!!
+        assertArrayEquals(IntArray(6) { it }, walled.indices)
+        val moved = vertices.copyOfRange(18, 27) + vertices.copyOfRange(9, 18) + vertices.copyOfRange(27, 36)
+        assertArrayEquals(vertices.copyOf(27) + moved, walled.vertices, 0f)
+        val spots =
+            listOf(
+                1800,
+                -50,
+                1800,
+                670,
+                0,
+                -50,
+                1800,
+                670,
+                1800,
+                670,
+                1800,
+                670,
+                -18_000,
+                -16_200,
+                0,
+                0,
+                -16_200,
+                -16_200,
+                0,
+                0,
+                -16_200,
+                -18_000,
+                0,
+                0,
+            )
+        assertEquals(spots, walled.walls!!.spots.map { it.toInt() })
+        assertEquals(
+            listOf(2, 4, 3, 7, 2, 4, 3, 7, 2, 4, 3, 7, 2, 0, 9, 7, 2, 0, 9, 7, 2, 0, 9, 7),
+            walled.walls!!.facts.map { it.toInt() },
+        )
+        // Another model's, or a damaged one.
+        assertNull(BayWalls.on(mesh, file.copyOf(file.size - 1)))
+        assertNull(BayWalls.on(BayMesh("a", vertices, intArrayOf(0, 1, 2)), file))
     }
 
     @Test

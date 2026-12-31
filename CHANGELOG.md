@@ -39,6 +39,11 @@ shipped alongside.
   Berkeley's Greek Theatre and the Hunters Point crane have their own shapes,
   the ports' cranes stand at their berths, and tanks and solar canopies no
   longer look like buildings.
+- Close in on the 3D map, buildings have fronts that fit their type and age:
+  Victorians with bay windows and cornices, bungalows with porches, stucco homes
+  over garages, shops with awnings, brick warehouses and glass offices. Walls
+  show their siding, shingles or brick, and windows light up after dark. On the
+  web board, iPhone, iPad, Mac and Android.
 - The Posey and Webster Street tubes have their entrances on the web's 3D
   map, with roads that go down into them, in Alameda and Oakland.
 - On the web's 3D map, Oakland's and Berkeley's streets pass under the

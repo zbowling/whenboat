@@ -32,7 +32,9 @@ import {
 import boatLamps from "../../../brand/bay/boat-lamps.json";
 import landLamps from "../../../brand/bay/lamps.json";
 import { glow, lamps as kinds } from "../../../brand/bay/look.json";
+import FRONT from "../../../brand/bay/materials/front.glsl?raw";
 import { type BayLight, clouded, lightAt, type MapLight, overcast, rgb, type Rgb } from "./bay-light";
+import { SPOT } from "./bay-finer";
 import { STEEPEST, WAVES, waveTile } from "./bay-waves";
 
 const SHADOW_SIZE = 2048;
@@ -141,6 +143,10 @@ const MODEL_VERTEX = `
 in vec3 color;
 /** What the paint does after dark: 0 for nothing. */
 in float lights;
+/** What a wall or a roof is, where that is known (bay-finer.ts). */
+in vec4 wall, trade;
+out vec4 onWall;
+flat out vec4 ofWall;
 uniform vec4 sunX, sunY, sunZ;
 out vec3 at, facing, albedo, sunlit;
 flat out float glowing;
@@ -163,6 +169,8 @@ void main() {
   sunlit = vec3(dot(sunX, p), dot(sunY, p), dot(sunZ, p));
   albedo = color;
   glowing = lights;
+  onWall = wall * ${SPOT.toFixed(2)};
+  ofWall = trade;
   house = fract(dot(color, vec3(37.7, 91.3, 531.0)));
   gl_Position = projectionMatrix * viewMatrix * p;
 }
@@ -183,6 +191,8 @@ uniform float scene;
 /** Seconds, for the ripples and the pictures. */
 uniform float ripple;
 in vec3 at, facing, albedo, sunlit;
+in vec4 onWall;
+flat in vec4 ofWall;
 flat in float glowing, house;
 out vec4 color;
 ${MIST}
@@ -310,14 +320,30 @@ vec3 water(vec3 v, float open) {
   float glint = a2 / (3.14159265 * d * d) * (0.02 + 0.98 * pow(1.0 - max(dot(v, h), 0.0), 5.0)) * 0.25 / max(nv, 0.1);
   return c + key * open * 0.3 * glint / (glint + 0.3);
 }
+${FRONT}
 void main() {
   vec3 v = toEyeFrom(at), n = normalize(facing), h = normalize(toward + v);
   if (dot(n, v) < 0.0) n = -n;
   float hidden = own > 0.5 ? 0.0 : cover(at.xz);
+  spot = onWall;
+  fact = ofWall;
+  sunward = toward;
+  skyLow = mistThin;
+  skyHigh = high;
+  bool made = own < 0.5 && spot.w > 0.0 && fact.y > 0.5;
+  Front face = Front(albedo, n, 1.0, 0.0, vec3(0), 0.0);
+  vec3 plain = n;
+  if (made) {
+    face = fronted(albedo, n, v);
+    n = face.n;
+  } else if (own < 0.5 && fact.z > 7.5) face.paint = roofed(albedo, fact.z - 8.0, n);
+  vec3 paint = face.paint;
   float nl = clamp(dot(n, toward), 0.0, 1.0), nv = clamp(dot(n, v), 0.0, 1.0), nh = clamp(dot(n, h), 0.0, 1.0);
   // Hills and trees are shaded rounder than they are: the steeper of the two slopes keeps stripes off them.
   float flat_ = min(nl, abs(dot(normalize(cross(dFdx(at), dFdy(at))), toward)));
   float open = own > 1.5 ? 1.0 : sun(min(sqrt(1.0 - flat_ * flat_) / max(flat_, 0.05), 12.0));
+  open *= face.open;
+  if (made && dot(plain, toward) <= 0.0) open = 0.0;
   if (cloudy > 0.0) open *= 1.0 - 0.45 * cloud(at.xz + toward.xz * (CLOUD_HEIGHT - at.y) / toward.y);
   const float a2 = 0.0625;
   float fresnel = 0.04 + 0.96 * pow(1.0 - clamp(dot(v, h), 0.0, 1.0), 5.0);
@@ -327,13 +353,14 @@ void main() {
   // A boat's own deck lights keep it easy to find.
   if (own > 0.5) light += lamps * vec3(1.0, 0.9, 0.74) * (0.9 + 0.5 * n.y);
   vec3 shine = key * open * nl * fresnel * shade * a2 / (d * d);
-  vec3 c = (albedo * light + shine) / 3.14159265;
+  vec3 c = (paint * light + shine) / 3.14159265;
   int kind = int(glowing + 0.5);
   // Roofs are dark and a little blue after dark, against the orange streets.
   if (own < 0.5 && kind == 0 && n.y > 0.995 && at.y > 0.0005) c *= mix(vec3(1), vec3(0.42, 0.42, 0.5), lamps);
+  if (made) c = mix(c, face.inside * (1.0 - 0.95 * lamps), face.glass);
   // Windows by day, too small to model: wide bands on glass towers and single ones on other walls. From afar they
   // blend into an even tone. The foot of a wall is a little darker.
-  if (own < 0.5 && kind == 2 && abs(n.y) < 0.3 && lamps < 1.0) {
+  if (!made && own < 0.5 && kind == 2 && abs(n.y) < 0.3 && lamps < 1.0) {
     vec2 out_ = normalize(n.xz), p = vec2(dot(at.xz, vec2(-out_.y, out_.x)), at.y);
     float glass = step(albedo.r * 1.12, albedo.b);
     vec2 size = mix(vec2(0.000088, 0.000118), vec2(0.00005, 0.000135), glass);
@@ -346,14 +373,17 @@ void main() {
     c = mix(c * 1.04, mirror, mix(4.0 * pane.x * pane.y, edge.x * edge.y, near) * 0.8 * (1.0 - lamps));
     c *= 1.0 - 0.28 * exp(-max(at.y - 0.00036, 0.0) / 0.00016);
   }
-  if (lamps > 0.0 && kind > 0 && kind != 6) {
+  if (lamps > 0.0 && (kind > 0 || made) && kind != 6) {
     vec3 lit = vec3(0);
     // The pale city ground darkens more than the hills, so its lights stand out. They gather in places.
     float busy = smoothstep(0.25, 0.75, noise(at.xz * 34.0));
     bool tower = distance(at.xz, TOWER) < 0.0015, pyramid = distance(at.xz, PYRAMID) < 0.0012;
     if (kind == 3 || kind == 5 || kind == 7) c *= 1.0 - 0.6 * lamps;
     if (kind == 1) lit = vec3(1.0, 0.66, 0.3) * (own > 0.5 ? 0.95 : 0.6);
-    else if (kind == 2 && abs(n.y) < 0.3) {
+    else if (made) {
+      lit = paint * (vec3(0.045, 0.034, 0.032) + vec3(0.6, 0.24, 0.048) * exp(-max(spot.y, 0.0) / 5.0));
+      lit = mix(lit, face.glow * vec3(1.0, 0.62, 0.28) * 0.95, face.glass);
+    } else if (kind == 2 && abs(n.y) < 0.3) {
       vec2 out_ = normalize(n.xz);
       // The city lights a wall from the street up, and one side of each building more than the other.
       float side = 0.65 + 0.35 * dot(out_, vec2(0.8, 0.6));
