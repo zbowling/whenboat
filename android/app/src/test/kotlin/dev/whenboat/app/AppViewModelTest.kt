@@ -418,6 +418,40 @@ class AppViewModelTest {
         }
     }
 
+    /** The rider flipped to the way home, or picked a later boat. `On my way` on the alert shows the trip it starts. */
+    @Test
+    fun onMyWayFromAnAlertBringsItsBoatBack() {
+        runBlocking {
+            app.graph.setDemo(DemoConfig(fixedNow = parseInstant("2026-12-07T17:02:00-08:00")))
+            app.graph.current.reminderStore
+                .update { it.copy(reminders = listOf(Demo.reminder.copy(sounded = true))) }
+        }
+        val vm = viewModel()
+
+        fun panel() = vm.main.value?.let { m -> Triple(m.route?.from?.id, m.route?.to?.id, m.answer?.primary?.sailingId) }
+        val alerts = Triple<String?, String?, String?>(Demo.reminder.fromId, Demo.reminder.toId, Demo.reminder.sailingId)
+        runMainUntil { panel() == alerts }
+        val leaving =
+            listOf<() -> Unit>(
+                { vm.flipDirection() },
+                { vm.showBoat(null) },
+                {
+                    vm.showBoat(
+                        vm.main.value!!
+                            .rows
+                            .last { it.shows }
+                            .sailingId,
+                    )
+                },
+            )
+        for (leave in leaving) {
+            leave()
+            runMainUntil { panel()?.third != null && panel()?.third != alerts.third }
+            vm.onMyWay(app.graph.current.kind.key, Demo.reminder.key)
+            runMainUntil { panel() == alerts }
+        }
+    }
+
     /** Opened from the tile on a day the timetable lacks: the sheet knows the boat from what its alert saved. */
     @Test
     fun aSheetStartsFromWhatItsAlertSaved() {
