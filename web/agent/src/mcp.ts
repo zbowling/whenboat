@@ -15,6 +15,7 @@ import {
   dayTrip,
   LIMITS,
   MAX_DAYS_AHEAD,
+  readInstant,
   serviceNotices,
   terminalInfo,
   terminals,
@@ -281,6 +282,15 @@ const fail = (id: Id, code: number, message: string, data?: unknown): Reply => (
   error: { code, message, ...(data !== undefined ? { data } : {}) },
 });
 
+/** The key in a request's `_meta` that names its protocol version (2026-07-28). */
+const META_VERSION = "io.modelcontextprotocol/protocolVersion";
+/** The JSON-RPC code of UnsupportedProtocolVersionError. Over HTTP its status is 400. */
+export const UNSUPPORTED_VERSION = -32022;
+export const isSupported = (version: string) => (PROTOCOL_VERSIONS as readonly string[]).includes(version);
+/** The protocol's UnsupportedProtocolVersionError: a client picks a version from `supported` and asks again. */
+export const unsupportedVersion = (id: Id, requested: string): Reply =>
+  fail(id, UNSUPPORTED_VERSION, "Unsupported protocol version", { supported: [...PROTOCOL_VERSIONS], requested });
+
 function str(args: Record<string, unknown>, key: string): string | undefined {
   const v = args[key];
   if (v === undefined || v === null) return undefined;
@@ -298,9 +308,8 @@ function int(args: Record<string, unknown>, key: string): number | undefined {
 function instant(args: Record<string, unknown>, key: string, now: number, days: number): number | undefined {
   const v = str(args, key);
   if (v === undefined) return undefined;
-  const t = Date.parse(v);
-  if (!Number.isFinite(t) || !/(?:[zZ]|[+-]\d{2}:?\d{2})$/.test(v))
-    throw new UsageError(`${key} must be an RFC 3339 instant with an offset`);
+  const t = readInstant(v);
+  if (t === null) throw new UsageError(`${key} must be an RFC 3339 instant with an offset`);
   if (t < now - 86_400_000 || t > now + days * 86_400_000)
     throw new UsageError(`${key} must be within a day ago and ${days} days ahead`);
   return t;
@@ -366,8 +375,18 @@ const textResult = (text: string, structured?: unknown, isError = false) => ({
   ...(isError ? { isError: true } : {}),
 });
 
+/** Refuses an argument the tool doesn't take: dropped in silence, a wrong name would answer another question. */
+function checkNames(name: string, args: Record<string, unknown>) {
+  const tool = TOOLS.find((t) => t.name === name);
+  if (!tool) return;
+  const takes = Object.keys(tool.inputSchema.properties);
+  const extra = Object.keys(args).filter((k) => args[k] !== undefined && args[k] !== null && !takes.includes(k));
+  if (extra.length) throw new UsageError(`${name} doesn't take ${extra.join(", ")}. It takes ${takes.join(", ")}`);
+}
+
 async function callTool(name: string, args: Record<string, unknown>, ctx: Context) {
   try {
+    checkNames(name, args);
     switch (name) {
       case "find_terminals": {
         const query = str(args, "query");
@@ -463,12 +482,13 @@ export async function handle(message: unknown, ctx: Context): Promise<Reply | nu
   if (isNotification) return null;
   const id = message.id ?? null;
   const params = message.params ?? {};
+  const version = (params._meta as Record<string, unknown> | null | undefined)?.[META_VERSION];
+  if (typeof version === "string" && !isSupported(version)) return unsupportedVersion(id, version);
   try {
     switch (message.method) {
       case "initialize": {
         const asked = typeof params.protocolVersion === "string" ? params.protocolVersion : HANDSHAKE_LATEST;
-        const protocolVersion =
-          (PROTOCOL_VERSIONS as readonly string[]).includes(asked) && asked !== "2026-07-28" ? asked : HANDSHAKE_LATEST;
+        const protocolVersion = isSupported(asked) && asked !== "2026-07-28" ? asked : HANDSHAKE_LATEST;
         return ok(id, {
           protocolVersion,
           capabilities: capabilities(),

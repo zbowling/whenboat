@@ -6,8 +6,17 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { addDays, localDate, parseInstant } from "../src/lib/engine/time";
 import type { DepartureBoard } from "../src/lib/engine/types";
-import { dayTrip, isCalendarDate, planOf, whenToLeave, timetable, terminals, UsageError } from "../agent/src/core";
-import { handle, TOOLS } from "../agent/src/mcp";
+import {
+  dayTrip,
+  isCalendarDate,
+  planOf,
+  readInstant,
+  whenToLeave,
+  timetable,
+  terminals,
+  UsageError,
+} from "../agent/src/core";
+import { handle, PROTOCOL_VERSIONS, TOOLS } from "../agent/src/mcp";
 import { renderDayTrip, renderLeave } from "../agent/src/render";
 import type { Source, TerminalEntry } from "../agent/src/source";
 import { liveSource, only, withFallback, SourceError } from "../agent/src/source";
@@ -381,6 +390,26 @@ describe("pairs and ranges", () => {
     expect(isCalendarDate("2027-02-31")).toBe(false);
     expect(isCalendarDate("2027-2-3")).toBe(false);
   });
+  it("reads only a whole, real instant", () => {
+    const morning = Date.parse("2027-01-15T17:00:00.000Z");
+    for (const same of [
+      "2027-01-15T09:00-08:00",
+      "2027-01-15T09:00:00-0800",
+      "2027-01-15 09:00:00-08:00",
+      "2027-01-15t17:00:00z",
+      "2027-01-15T17:00:00.000Z",
+    ])
+      expect(readInstant(same), same).toBe(morning);
+    for (const bad of [
+      "2027-02-31T08:00:00-08:00",
+      "2027-02-28T24:00:00-08:00",
+      "2027-01-15T09:00:00+99:00",
+      "2027-01-15T09:00",
+      "2027-01-15",
+      "Jan 15 2027 09:00 -0800",
+    ])
+      expect(readInstant(bad), bad).toBeNull();
+  });
   it("lists terminals with their destinations", async () => {
     const { source, terminals: list } = await terminals(src);
     expect(source).toBe("live");
@@ -596,6 +625,36 @@ describe("MCP server", () => {
       })) as Json
     ).result;
     expect(named.content[0].text).toMatch(/at must be an RFC 3339 instant/);
+    // Within the days ahead a question may ask about, so only the date gives it away.
+    const now = () => Date.parse("2027-02-26T08:00:00-08:00");
+    const params = { name: "when_to_leave", arguments: { ...pair, at: "2027-02-29T08:00:00-08:00" } };
+    const leap = (await handle({ jsonrpc: "2.0", id: 1, method: "tools/call", params }, { ...ctx, now })) as Json;
+    expect(leap.result.content[0].text).toMatch(/at must be an RFC 3339 instant/);
+  });
+  it("refuses an argument the tool doesn't take, and names the ones it does", async () => {
+    const r = await tool("when_to_leave", { ...pair, minutes: 20 });
+    expect(r.isError).toBe(true);
+    expect(r.content[0].text).toMatch(/^when_to_leave doesn't take minutes\. It takes from, to, minutes_to_terminal, /);
+    const at = new Date(parseInstant(sc.now) + 3 * 3_600_000).toISOString();
+    expect((await tool("when_to_leave", { ...pair, there_by: at })).isError).toBe(true);
+    expect((await tool("arrive_by", { ...pair, there_by: at, at })).isError).toBe(true);
+    // A null is an argument left out.
+    expect((await tool("when_to_leave", { ...pair, there_by: null })).isError).toBeUndefined();
+  });
+  it("refuses a request in a protocol version it doesn't speak, and lists the ones it does", async () => {
+    const meta = (v: string) => ({ _meta: { "io.modelcontextprotocol/protocolVersion": v } });
+    for (const method of ["tools/list", "server/discover"])
+      expect(await call(method, meta("1900-01-01"))).toEqual({
+        jsonrpc: "2.0",
+        id: 1,
+        error: {
+          code: -32022,
+          message: "Unsupported protocol version",
+          data: { supported: [...PROTOCOL_VERSIONS], requested: "1900-01-01" },
+        },
+      });
+    expect(((await call("tools/list", meta("2026-07-28"))) as Json).result.tools).toHaveLength(TOOLS.length);
+    expect(((await call("tools/list", { _meta: {} })) as Json).result.tools).toHaveLength(TOOLS.length);
   });
   it("answers each call whole from one source, and says which", async () => {
     const bundled: Source = { ...boardSource(sc.board), kind: "bundled", alerts: () => Promise.resolve(null) };
@@ -678,9 +737,16 @@ describe("hosted Worker", () => {
     expect((await post({ jsonrpc: "2.0", method: "notifications/initialized" })).status).toBe(202);
   });
   it("refuses an unknown protocol version, a GET stream and bad JSON", async () => {
-    expect(
-      (await post({ jsonrpc: "2.0", id: 1, method: "tools/list" }, { "mcp-protocol-version": "1999-01-01" })).status,
-    ).toBe(400);
+    const list = { jsonrpc: "2.0", id: 1, method: "tools/list" };
+    const params = { _meta: { "io.modelcontextprotocol/protocolVersion": "1999-01-01" } };
+    // Named in the header, or in the request itself.
+    for (const r of [await post(list, { "mcp-protocol-version": "1999-01-01" }), await post({ ...list, params })]) {
+      expect(r.status).toBe(400);
+      expect(((await r.json()) as Json).error).toMatchObject({
+        code: -32022,
+        data: { supported: [...PROTOCOL_VERSIONS], requested: "1999-01-01" },
+      });
+    }
     expect((await worker.fetch(new Request("https://mcp.example/mcp"), env)).status).toBe(405);
     expect(
       (await worker.fetch(new Request("https://mcp.example/mcp", { method: "POST", body: "{" }), env)).status,
@@ -722,6 +788,10 @@ describe("CLI", () => {
     expect(at("9:00")).toBe(Date.parse("2026-12-22T09:00:00-08:00"));
     expect(at("2026-12-23T08:00-08:00")).toBe(Date.parse("2026-12-23T08:00:00-08:00"));
     expect(() => at("25:00")).toThrow(UsageError);
+    // A date alone, or a time with no offset, would be read in some other zone.
+    expect(() => at("2027-01-15")).toThrow(/--by must be HH:MM or an instant/);
+    expect(() => at("2027-01-15T09:00")).toThrow(UsageError);
+    expect(() => at("2027-02-31T08:00:00-08:00")).toThrow(UsageError);
     expect(timeFlag(new Map(), "by", from)).toBeUndefined();
   });
   it("keeps the package version in step", () => {

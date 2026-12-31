@@ -396,6 +396,20 @@ export function isCalendarDate(date: string): boolean {
 }
 
 /**
+ * A whole instant (RFC 3339, its seconds optional) as epoch ms, or null.
+ * `Date.parse` alone turns `2027-02-31` into March 3 and 24:00 into the next
+ * day, and reads a time with no offset in this computer's own zone.
+ */
+export function readInstant(text: string): number | null {
+  const m = /^(\d{4}-\d{2}-\d{2})[Tt ](?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d+)?)?(?:[Zz]|[+-]\d{2}:?\d{2})$/.exec(
+    text,
+  );
+  if (!m?.[1] || !isCalendarDate(m[1])) return null;
+  const t = Date.parse(text);
+  return Number.isFinite(t) ? t : null;
+}
+
+/**
  * The board's upcoming rows, kept so the headline's boat is always in
  * them: a long trip to the terminal, or boats that don't run, can leave more
  * before it than there are rows.

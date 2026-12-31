@@ -16,6 +16,7 @@ import { parseSnapshot } from "../../src/lib/client/snapshot";
 import { systemNow } from "./clock";
 import {
   dayTrip,
+  readInstant,
   REGION,
   serviceNotices,
   terminalInfo,
@@ -117,8 +118,8 @@ export function timeFlag(f: Args["flags"], name: string, from: number): number |
   if (typeof v !== "string") return undefined;
   const hm = /^([01]?\d|2[0-3]):([0-5]\d)$/.exec(v);
   if (hm) return nextTimeOfDay(Number(hm[1]), Number(hm[2]), from, DEFAULT_TIME_ZONE);
-  const t = Date.parse(v);
-  if (!Number.isFinite(t)) throw new UsageError(`--${name} must be HH:MM or an instant, e.g. 2026-12-21T08:00-08:00`);
+  const t = readInstant(v);
+  if (t === null) throw new UsageError(`--${name} must be HH:MM or an instant, e.g. 2026-12-21T08:00-08:00`);
   return t;
 }
 
