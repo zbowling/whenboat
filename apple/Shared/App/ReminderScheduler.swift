@@ -2,33 +2,6 @@ import Foundation
 import UserNotifications
 import WhenBoatKit
 
-/// Something reconcile tells the rider: what changed and, after a
-/// cancellation, the next sailings as one-tap reminder actions.
-struct ReminderNotice: Identifiable, Hashable, Sendable {
-    struct Alternative: Hashable, Sendable {
-        var sailingId: String
-        /// The engine's `Use the 6:05 PM ferry` (`Labels.alternative`).
-        var label: String
-    }
-    enum Action: Hashable, Sendable { case none, turnOnNotifications }
-    enum Symbol: Hashable, Sendable { case info, bell }
-
-    var id: String
-    var message: String
-    /// A quiet second line: the planner's summary after an alert moved earlier.
-    var detail: String?
-    var symbol: Symbol = .info
-    /// The pair the alternatives belong to.
-    var from: String?
-    var to: String?
-    var alternatives: [Alternative] = []
-    var action: Action = .none
-    /// For a confirmation (`Boat horn set for 4:57 PM`): the alert it states.
-    /// It's shown only while that alert is armed as stated and its boat hasn't
-    /// gone (`ReminderPlanner.confirmationHolds`).
-    var confirms: ArmedReminder?
-}
-
 /// Local "Catch this boat" alerts. Works with the app closed and offline:
 /// requests are handed to the system with a calendar trigger pinned to the
 /// terminal's zone, so it fires at the absolute instant even if the device
@@ -322,7 +295,7 @@ final class ReminderScheduler {
             withdraw([saved.key, r.key], &pass)
         case .remove:
             withdraw([saved.key, r.key], &pass)
-            pass.found.notices.append(Self.removal(r, out.alternatives, out.text))
+            pass.found.notices.append(ReminderNotice(removed: r, message: out.text.message ?? "", alternatives: out.alternatives))
         case .fireNow:
             // Once, now, with the engine's words; the saved alert becomes now,
             // so the same data again keeps it.
@@ -353,8 +326,7 @@ final class ReminderScheduler {
                 // Said only after the OS accepted the new request.
                 pass.found.notices.append(
                     ReminderNotice(
-                        id: earlier.key, message: out.text.confirmation ?? "", detail: out.text.summary, symbol: .bell,
-                        confirms: earlier))
+                        id: earlier.key, message: out.text.confirmation ?? "", detail: out.text.summary, confirms: earlier))
             } else {
                 pass.outcome[saved.key] = saved  // kept and listed; moved once the OS lets us
             }
@@ -395,10 +367,21 @@ final class ReminderScheduler {
         if await place(new, .at(new.fireAt, zone: new.timeZone), &pass) { pass.outcome[key] = new }
     }
 
-    /// Reconcile's removal: its message, with the next sailings as one-tap reminders.
-    private static func removal(_ r: ArmedReminder, _ ids: [String], _ text: ReminderReconcile.Text) -> ReminderNotice {
-        let alternatives = zip(ids, text.alternatives).map { ReminderNotice.Alternative(sailingId: $0, label: $1) }
-        return ReminderNotice(id: r.key, message: text.message ?? "", from: r.from.id, to: r.to.id, alternatives: alternatives)
+    /// Says a removal outside the app, without a sound, in place of its alert
+    /// if that one is still showing. Nothing while notifications are off.
+    func post(_ removal: ReminderNotice) async {
+        guard Self.allows(await authorizationStatus()) else { return }
+        try? await center.add(Self.request(removal))
+    }
+
+    /// A tap opens the boat's timetable, as on a leave alert. It carries no
+    /// reminder: there is nothing left to judge when it arrives.
+    nonisolated static func request(_ removal: ReminderNotice) -> UNNotificationRequest {
+        let content = UNMutableNotificationContent()
+        content.body = removal.message
+        content.threadIdentifier = "leave-alerts"
+        content.userInfo = ["sailingId": removal.sailingId, "from": removal.from, "to": removal.to].compactMapValues { $0 }
+        return UNNotificationRequest(identifier: removal.id, content: content, trigger: nil)
     }
 
     // MARK: Delivery
@@ -451,7 +434,7 @@ final class ReminderScheduler {
         case .remove:
             center.removePendingNotificationRequests(withIdentifiers: [saved.key, r.key])
             reminders.remove([saved.key, r.key])
-            return .replace(Self.removal(r, out.alternatives, out.text))
+            return .replace(ReminderNotice(removed: r, message: out.text.message ?? "", alternatives: out.alternatives))
         }
     }
 

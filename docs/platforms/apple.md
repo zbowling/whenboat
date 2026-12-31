@@ -467,7 +467,11 @@ Activity, controls, App Shortcuts, live boat position.
     engine's words (`Use the 6:05 PM ferry`, `Use the 7:10 AM ferry
     tomorrow`, `Labels.alternative`), looked for over nine days from the
     sailing's own (`ReminderPlanner.alternativeDays`). Nothing re-arms by
-    itself. The message is shown even after the alert sounded.
+    itself. The message is shown even after the alert sounded. With WhenBoat
+    closed on iPhone and iPad (a background refresh), the same words are also
+    a notification without a sound, under the alert's own identifier, so they
+    replace an alert that is still showing; a tap opens the boat's timetable
+    (`ReminderScheduler.post`).
   - `fireNow` (a revised deadline already passed while the saved alert is
     still ahead): delivered once, now (a 1 s trigger), with the engine's
     title and body; the saved alert time becomes now, so the same data
@@ -476,6 +480,11 @@ Activity, controls, App Shortcuts, live boat position.
     the earlier instant, and only after the OS accepted it a notice shows
     the engine's confirmation (`Boat horn set for 4:57 PM`, with the bell)
     and summary. Checked by the reminder acceptance run (see below).
+  - What these say (`ReminderNotice`) is saved in the App Group defaults
+    (`SavedNotices`) until the rider dismisses it, so it is still there when
+    the app was ended in between. The labels of the boats offered are made
+    when they are drawn (`ReminderNotice.offers`), and one that has left is no
+    longer offered. A removal also goes once its boat has an alert again.
   - `keep` (a delay, an estimate that went stale or away, data that doesn't
     verify the date, the same data again): nothing changes and nothing is
     said; a request the OS no longer has (a restore) is re-submitted
@@ -2770,7 +2779,9 @@ CI (the `apple` workflow) builds it and passes the English fixtures and
   settings change and reminder change.
 - **Mac.** No background refresh; the app refreshes when its window
   appears or the menu-bar popover opens, and its desktop and Notification
-  Center widgets read what it downloaded. Realtime polling follows the
+  Center widgets read what it downloaded. So it learns only then that a
+  reminder's boat was cancelled, and says so in its window, never as a
+  notification. Realtime polling follows the
   window and the popover (`WindowVisibility`). Checked against a local
   stub: launched in menu-bar mode with neither open, it made no request in
   75 s. Opening and closing the window or the popover could not be driven
