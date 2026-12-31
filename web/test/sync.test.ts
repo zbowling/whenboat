@@ -178,16 +178,41 @@ describe("timetable sync", () => {
   });
 
   it("a saved day file that can't be used isn't kept by a sync: that day is asked for at once", async () => {
-    const { h, kv, get, cache, sync, dayAsks } = harness();
-    await sync.run();
-    const { version } = cache.manifest!.body.schedule;
-    cache.putDay(version, "2026-12-07", { ...dayFile("2026-12-07")!, region: "elsewhere" });
-    h.asked = [];
-    const reopened = new DataCache(kv);
-    const next = new TimetableSync({ region: "sfbay", cache: reopened, get, now: () => h.now, online: () => true });
-    expect(await next.run()).toEqual({ net: "online", fallback: false, incomplete: false });
-    expect(dayAsks()).toEqual(["2026-12-07"]);
-    expect(reopened.getDay(version, "2026-12-07")?.region).toBe("sfbay");
+    const wrong = { region: { region: "elsewhere" }, trip: { trips: [null] }, stop: { trips: [{ stops: [null] }] } };
+    for (const [what, change] of Object.entries(wrong)) {
+      const { h, kv, get, cache, sync, dayAsks } = harness();
+      await sync.run();
+      const { version } = cache.manifest!.body.schedule;
+      cache.putDay(version, "2026-12-07", { ...dayFile("2026-12-07")!, ...change } as DayFile);
+      h.asked = [];
+      const reopened = new DataCache(kv);
+      expect(reopened.hasDay(version, "2026-12-07"), what).toBe(false);
+      expect(reopened.versions().get(version), what).not.toContain("2026-12-07");
+      const next = new TimetableSync({ region: "sfbay", cache: reopened, get, now: () => h.now, online: () => true });
+      expect(await next.run(), what).toEqual({ net: "online", fallback: false, incomplete: false });
+      expect(dayAsks(), what).toEqual(["2026-12-07"]);
+      expect(reopened.hasDay(version, "2026-12-07"), what).toBe(true);
+    }
+  });
+
+  it("on a full disk, a new version's day that isn't saved never replaces the old version's", () => {
+    class Full extends MemoryKV {
+      full = false;
+      override setItem(k: string, v: string) {
+        if (this.full) throw new DOMException("full", "QuotaExceededError");
+        super.setItem(k, v);
+      }
+    }
+    const kv = new Full();
+    const cache = new DataCache(kv);
+    const today = "2026-12-07";
+    expect(cache.putDay("v1", today, dayFile(today, { version: "v1" })!)).toBe(true);
+    kv.full = true;
+    expect(cache.putDay("v2", today, dayFile(today, { version: "v2" })!)).toBe(false);
+    expect(cache.hasDay("v2", today)).toBe(false);
+    cache.prune(today, "v2");
+    expect([...cache.versions()]).toEqual([["v1", [today]]]);
+    expect([...new DataCache(kv).versions()]).toEqual([["v1", [today]]]);
   });
 
   it("an in-coverage miss is never remembered: the retry asks for the same days and takes them once they're there", async () => {

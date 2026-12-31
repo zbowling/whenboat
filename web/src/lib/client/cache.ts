@@ -196,8 +196,9 @@ export class DataCache {
     return out;
   }
 
+  /** Whether the day is saved and can be used: one only in memory is gone when the page closes. */
   hasDay(version: string, date: string): boolean {
-    return this.getDay(version, date) !== null;
+    return this.kv.getItem(K.day(version, date)) !== null && this.getDay(version, date) !== null;
   }
 
   /** One that can't be used is dropped, so the next sync asks for that day again. */
@@ -217,9 +218,11 @@ export class DataCache {
   /** Stores a day file; on a full quota, drops the farthest-out days first. */
   putDay(version: string, date: string, day: DayFile): boolean {
     const key = K.day(version, date);
-    this.days.set(key, day);
     for (let attempt = 0; attempt < 6; attempt++) {
-      if (writeJSON(this.kv, key, day)) return true;
+      if (writeJSON(this.kv, key, day)) {
+        this.days.set(key, day);
+        return true;
+      }
       const victims = keysWithPrefix(this.kv, `${P}day:`)
         .filter((k) => k !== key && k.slice(-10) > date)
         .sort((a, b) => (a.slice(-10) < b.slice(-10) ? 1 : -1));
@@ -270,10 +273,13 @@ export function isUsableDay(
   if (!isRecord(x) || !Array.isArray(x.trips) || !isRecord(x.schedule)) return false;
   if (x.date !== want.date || x.schedule.version !== want.version) return false;
   if (want.region !== undefined && x.region !== want.region) return false;
-  const readable = (time: string | null | undefined) =>
-    time === null || time === undefined || readableInstant(time) !== null;
-  return (x as unknown as DayFile).trips.every(
-    (t) => Array.isArray(t.stops) && t.stops.every((s) => readable(s.arrival) && readable(s.departure)),
+  const readable = (time: unknown) =>
+    time === null || time === undefined || (typeof time === "string" && readableInstant(time) !== null);
+  return x.trips.every(
+    (t: unknown) =>
+      isRecord(t) &&
+      Array.isArray(t.stops) &&
+      t.stops.every((s: unknown) => isRecord(s) && readable(s.arrival) && readable(s.departure)),
   );
 }
 
