@@ -285,8 +285,8 @@ fun WoodstockMainScreen(
 
 /**
  * `Show on Lock Screen` under the answer (docs/domain/live-activity.md,
- * "Woodstock: the next shuttle", decision 13a): the countdown for the next
- * shuttle and the one after, in notifications. Built but off
+ * "Woodstock: the next shuttle"): the countdown for the next shuttle and the
+ * one after, in notifications. Built but off
  * (docs/design/woodstock.md "Not in v1"), as on iOS.
  */
 @Composable

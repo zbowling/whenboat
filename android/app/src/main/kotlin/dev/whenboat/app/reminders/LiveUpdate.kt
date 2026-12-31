@@ -7,7 +7,7 @@
 //
 // It starts when a leave alert is armed (three hours before leave-by for a
 // later one, WhenBoat only), or from `Show on Lock Screen` with no alert
-// (decision 16; Woodstock's next shuttle, 13a). It follows the engine:
+// (in Woodstock, for the next shuttle). It follows the engine:
 // `Leave here in` to leave-by, `Leave now` until last call, then the next boat
 // with the old one named until it leaves; a cancelled boat rolls with its
 // note; the last boat says `No more boats today`. The horn alert and a

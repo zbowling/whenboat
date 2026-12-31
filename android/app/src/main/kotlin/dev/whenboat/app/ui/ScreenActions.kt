@@ -51,7 +51,7 @@ data class MainActions(
     /** The location sheet's `Set a custom time`: the row's dialog opens once, then [onCustomTimeAsked]. */
     val customTimeAsked: Boolean = false,
     val onCustomTimeAsked: () -> Unit = {},
-    /** Woodstock's `Show on Lock Screen` under the answer: the countdown for the next shuttle (decision 13a). */
+    /** Woodstock's `Show on Lock Screen` under the answer: the countdown for the next shuttle. */
     val onShowOnLockScreen: () -> Unit = {},
     /** The directions button (docs/design/directions.md): the activity's [openDirections]; tests pass a fake. */
     val onDirections: (DirectionsUi) -> Unit = {},

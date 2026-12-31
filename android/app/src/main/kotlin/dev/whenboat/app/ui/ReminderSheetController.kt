@@ -106,9 +106,9 @@ class ReminderSheetController(
     val state: StateFlow<SheetState?> = sheet.asStateFlow()
 
     /**
-     * Pre-fills the direction's saved minutes (or an existing reminder's). Works
-     * without a commute. A cold start from a shortcut or the tile passes the
-     * stores' loaded values, since the screen's flows may still hold defaults.
+     * Pre-fills the direction's saved minutes (or an existing reminder's). A
+     * cold start from a shortcut or the tile passes the stores' loaded values,
+     * since the screen's flows may still hold defaults.
      */
     @Suppress("LongParameterList") // The sheet's sailing, and the stores and location a cold start passes in.
     fun open(
@@ -333,7 +333,7 @@ class ReminderSheetController(
     /** What the sheet offers for [st] now: `Show on Lock Screen` (or Remove) and, in WhenBoat, `On my way`. */
     @Suppress("ReturnCount") // No board, no sailing, too far ahead: nothing to offer.
     fun liveOffer(st: SheetState): LiveOffer? {
-        // Woodstock's countdown (decision 13a) is off, as on iOS.
+        // Off while docs/design/woodstock.md lists the live update under "Not in v1", as on iOS.
         if (Variant.current == Variant.Woodstock && !LiveFeatures.WOODSTOCK_COUNTDOWN) return null
         onTrip.value?.let {
             return if (it == st.sailingId) LiveOffer(showing = false, onMyWay = false, onTrip = true) else null

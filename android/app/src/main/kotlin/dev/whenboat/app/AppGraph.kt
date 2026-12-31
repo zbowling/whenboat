@@ -185,7 +185,7 @@ class Profile(
      * now names it (settings/RetiredTerminals.kt). Read-time only and never
      * saved back, as on Apple and the web: the stored ids stay as the rider
      * saved them, so a timetable from before the rename (a rollback, or
-     * ingest that lags the APK) still finds the commute under the id it
+     * ingest that lags the APK) still finds the trip under the id it
      * knows. Every surface reads settings through this or [settingsData];
      * [settings] itself is for writes and for what no timetable touches.
      */
@@ -968,9 +968,9 @@ class AppGraph(
     val tripChecks by lazy { TripChecks(app, ::elapsedMillis) }
 
     /**
-     * `Show on Lock Screen`: the countdown with no alert (decision 16;
-     * Woodstock's next shuttle, 13a). False when nothing was shown
-     * (notifications not allowed, or a trip owns the notification).
+     * `Show on Lock Screen`: the countdown with no alert (in Woodstock, for
+     * the next shuttle). False when nothing was shown (notifications not
+     * allowed, or a trip owns the notification).
      */
     suspend fun showOnLockScreen(start: LiveStart): Boolean {
         val p = current

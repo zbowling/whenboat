@@ -608,7 +608,7 @@ only a rider who uses them finds them in the phone's settings.
 |---|---|---|---|
 | `leave_alerts` | Leave alerts | HIGH | `android.resource://<pkg>/raw/whenboat_horn`, USAGE_NOTIFICATION |
 | `leave_alerts_quiet` | Leave alerts (quiet) | HIGH | none (vibration on); also carries cancellation notices |
-| `leave_countdown` | Leave countdown | DEFAULT | none, no vibration, no badge; the ongoing countdown (DEFAULT keeps its status-bar icon and its eligibility for promotion). WhenBoat; Woodstock's Show on Lock Screen (decision 13a) is built but off |
+| `leave_countdown` | Leave countdown | DEFAULT | none, no vibration, no badge; the ongoing countdown (DEFAULT keeps its status-bar icon and its eligibility for promotion). WhenBoat; Woodstock's Show on Lock Screen is built but off |
 | `on_my_way` | On my way | HIGH | default sound and vibration, no badge; WhenBoat only. Every trip post is silent and alert-once except the one `cannot` alert per trip |
 | `after_trip` | After your trip | DEFAULT | the phone's own; WhenBoat only: whether the rider made the boat, and the parking reminder |
 | `route_alerts` | Route alerts | DEFAULT | the phone's own |
@@ -823,11 +823,10 @@ hardware. The chip, promotion and the Lock Screen aren't checked.
 **Layer 1, the countdown** (`reminders/LiveUpdate.kt`, typed only):
 
 - **Starts** when a leave alert is armed (WhenBoat; 3 hours before leave-by
-  for a later one, as before), or from **Show on Lock Screen** with no alert
-  (owner decision 16): a link in the reminder sheet (`Remove from Lock Screen`
-  once it shows), for a boat leaving within 8 hours, as on iOS. Woodstock:
-  **Show on Lock Screen** under the answer starts it for the next shuttle
-  (decision 13a), built but off until the owner approves it
+  for a later one), or from **Show on Lock Screen** with no alert: a link in
+  the reminder sheet (`Remove from Lock Screen` once it shows), for a boat
+  leaving within 8 hours, as on iOS. Woodstock: **Show on Lock Screen** under
+  the answer starts it for the next shuttle, built but off
   (`LiveFeatures.WOODSTOCK_COUNTDOWN`); Woodstock's alerts don't start one.
 - **One session** (`reminders/LiveSession.kt`): the boat it follows, its
   minutes and margin, and the engine's `follow` (the floors and the latched
@@ -848,7 +847,7 @@ hardware. The chip, promotion and the Lock Screen aren't checked.
   chronometer to the big row's target, else the compact timer's;
   `setShortCriticalText("Now")` in `leaveNow`; `setTimeoutAfter` at `endAt`
   (final content: `dismissAt`); ongoing and `setRequestPromotedOngoing`
-  except final content; `setLocalOnly(true)` (owner decision 16: kept off
+  except final content; `setLocalOnly(true)` (kept off
   watches); `On my way` as its action when the engine offers it (WhenBoat).
 - **The bar** (Android 16): `ProgressStyle` segments `start → marks → end`
   in whole minutes (each at least 1, sorted, more than 10 collapse into
@@ -944,7 +943,8 @@ hardware. The chip, promotion and the Lock Screen aren't checked.
   `Stop` or a swipe (it stays ended: the countdown for that boat doesn't come
   back), on Reset and when leaving the demo.
 
-**Woodstock** (13a; built, **off** until the owner approves it:
+**Woodstock** (built, **off** while
+[woodstock.md](../design/woodstock.md) lists it under "Not in v1":
 `LiveFeatures.WOODSTOCK_COUNTDOWN` is false, so the link never shows and
 the flavor manifest removes `POST_PROMOTED_NOTIFICATIONS` again): the
 countdown only, with `Show on Lock Screen` under the answer (not on a
@@ -1517,7 +1517,7 @@ location off), `TripModelTest` (`theRowShowsOnlyWithLocationInUse`,
 goldens `trip_main_getting_there{,_dark,_font_200,_w320,_bus_time}.png` and
 Woodstock's `trip_getting_there{,_dark}.png`, copied to
 `docs/screenshots/android/getting-there-*.png` and
-`docs/screenshots/woodstock/android/getting-there-*.png`. **Glyphs** (decision B14): Settings' `Getting there` list draws a quiet `ink2` glyph
+`docs/screenshots/woodstock/android/getting-there-*.png`. **Glyphs**: Settings' `Getting there` list draws a quiet `ink2` glyph
 beside each choice, as Apple's SF Symbols (`figure.walk`, `bicycle`,
 `car`, `bus`), in the app's own line-icon set
 (`WhenBoatIcons.Walk`, `Bike`, `Car`, `Bus`; the fork `Branch` went with
@@ -2247,7 +2247,7 @@ Symbols `directions`, drawn in the house line style), `ink2`, no label.
 | `POST_NOTIFICATIONS` | Leave alerts. Requested in context when setting a reminder. |
 | `SCHEDULE_EXACT_ALARM` | On-time alerts. Optional: denied means inexact, and the app says so. `USE_EXACT_ALARM` is not used. |
 | `RECEIVE_BOOT_COMPLETED` | Re-arm alerts, the widget refresh and the countdown after a reboot. |
-| `POST_PROMOTED_NOTIFICATIONS` | Android 16+: lets the leave countdown (and a trip) show as a Live Update (status-bar chip). A normal permission granted at install; riders can switch Live Updates off per app. WhenBoat only: Woodstock's manifest removes it while its countdown (decision 13a) is off. |
+| `POST_PROMOTED_NOTIFICATIONS` | Android 16+: lets the leave countdown (and a trip) show as a Live Update (status-bar chip). A normal permission granted at install; riders can switch Live Updates off per app. WhenBoat only: Woodstock's manifest removes it while its countdown is off. |
 | `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_LOCATION` | WhenBoat only: the On my way trip's one `location` foreground service, started from the visible app after the rider's tap, stopped by the gate. Woodstock's manifest removes both. Play's foreground-service declaration is still to write. |
 | `ACCESS_COARSE_LOCATION` + `ACCESS_FINE_LOCATION` | `Use my location` (`Estimate from my location` before the commute model), off by default: asked together, only from a tap on it (the first run's ask or the Settings switch), never at launch. One-shot fixes while the app is visible; in WhenBoat, also continuous fixes during an On my way trip the rider started (the `location` foreground service above). Precise location is needed for walking: approximate (about 3 km²) always fails the 300 m radius. Both flavors. |
 
@@ -2394,8 +2394,8 @@ translations; Spanish has had a first native speaker's review
   96 sp number stays near 100 dp instead of reaching the 132 dp cap.
 - **Live countdown vs the iOS Live Activity** (see
   [Live countdown (Live Update)](#live-countdown-live-update)).
-  The horn alert takes the countdown's place 5 minutes before leave-by (owner decision
-  16) and the countdown comes back when the horn is dismissed or the app
+  The horn alert takes the countdown's place 5 minutes before leave-by
+  and the countdown comes back when the horn is dismissed or the app
   opens; a cancelled alerted boat's `Reminder removed` notice takes its place
   too. Android draws one chronometer, so the old boat's timed line shows its
   plain form (`Past your leave time for the 5:20 ferry`), and `Likely
@@ -2486,7 +2486,7 @@ shared code. The shuttle keeps working in WhenBoat unchanged.
 | `app/src/{whenboat,woodstock}/kotlin/.../variant/VariantUi.kt` | The bridge: the same five functions in each flavor, plus `variantRoutes` (WhenBoat `null`: every pair; Woodstock the two shuttle directions, `Towards Oakland` first). MainActivity and the widget call them; WhenBoat's call its existing screens with the same arguments. `BrowseRoute.inProduct` and `defaultPair` (`RouteModel.kt`) read `variantRoutes`. |
 | `app/src/woodstock/kotlin/.../woodstock/` | `Shuttle.kt` (directions by terminal id, dock labels, footer, `woodstockUiState`), `WoodstockMainScreen.kt` (masthead, direction switch, route block, then the shared `AnswerPanel`, `Rows`, `Notice`, `AdvisoryBanner`, `EmptyPanel`), `WoodstockSettingsScreen.kt`, `WoodstockWidget.kt`. |
 | `app/src/woodstock/res/` | `app_name` and the strings that name the app, widget gallery copy, `values/colors.xml` (window chrome tokens; the widget's always-dark `widget_*` set in `values/` only), `values-night/colors.xml`, `dimens.xml` (wave and route line at 100 %), and the generated launcher icons (`make assets`). |
-| `app/src/woodstock/AndroidManifest.xml` | Removes every intent filter of `MainActivity` but the launcher's (no `whenboat://`, no verified https host, no scheme of its own), the app shortcuts, the Quick Settings tile, and On my way (the trip's location service, its two permissions, its receiver and the `.OnMyWay` alias). It removes `POST_PROMOTED_NOTIFICATIONS` while the next shuttle's countdown (decision 13a) is off. |
+| `app/src/woodstock/AndroidManifest.xml` | Removes every intent filter of `MainActivity` but the launcher's (no `whenboat://`, no verified https host, no scheme of its own), the app shortcuts, the Quick Settings tile, and On my way (the trip's location service, its two permissions, its receiver and the `.OnMyWay` alias). It removes `POST_PROMOTED_NOTIFICATIONS` while the next shuttle's countdown is off. |
 | `app/src/debug/.../ShuttleDemoTimetable.kt` | Woodstock's debug demo: a synthetic shuttle week from the fixtures' facts (dock names, 7-minute ride, no Monday boats), every 22 min from 7:10 AM to 8:00 PM, back 11 min later; the demo profile gets the study's example timing (8 min to each dock + 2 min margin). |
 
 **Shared code changes that keep WhenBoat identical.** The widget layouts and
@@ -2603,12 +2603,11 @@ connection lines and the note, from the shared timetable
 place names from the catalog (never the dock labels). Towards Alameda has
 none in v1. Never on the main screen or the widget.
 
-**Not in Woodstock v1 on Android:** On my way (trips with location,
-decision 13b, Later), app shortcuts,
-the Quick Settings tile, the ride line (no engine string yet), live boat
-position. The countdown is in (decision 13a): `Show on Lock
-Screen` under the answer, the next shuttle and the one after ([Live countdown
-(Live Update)](#live-countdown-live-update)).
+**Not in Woodstock v1 on Android:** On my way (trips with location),
+app shortcuts, the Quick Settings tile, the ride line (no engine string yet),
+live boat position. The countdown, `Show on Lock Screen` under the answer for
+the next shuttle and the one after, is built but off ([Live countdown (Live
+Update)](#live-countdown-live-update)).
 
 **Differences from the design doc:** one on the main screen, and WhenBoat
 has it too. woodstock.md lists `DotSeparatedText` under "Identical, through

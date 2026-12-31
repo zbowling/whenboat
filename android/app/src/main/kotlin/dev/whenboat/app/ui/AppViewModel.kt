@@ -826,7 +826,7 @@ class AppViewModel(
         picked.value = null
     }
 
-    /** Woodstock's `Show on Lock Screen` under the answer: the next shuttle and the one after (decision 13a; built but off). */
+    /** Woodstock's `Show on Lock Screen` under the answer: the next shuttle and the one after ([LiveFeatures]). */
     @Suppress("ReturnCount") // No answer, no primary, no route: nothing to show.
     fun showNextOnLockScreen() {
         if (!LiveFeatures.WOODSTOCK_COUNTDOWN) return

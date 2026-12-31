@@ -37,9 +37,9 @@ import kotlin.test.assertTrue
 
 /**
  * Woodstock's `Show on Lock Screen` (docs/domain/live-activity.md, "Woodstock:
- * the next shuttle", decision 13a): the countdown for the next shuttle and the
- * one after, no On my way, and missing one is calm (no old-boat line). The
- * notification is drawn with Robolectric's Android 16 templates.
+ * the next shuttle"): the countdown for the next shuttle and the one after, no
+ * On my way, and missing one is calm (no old-boat line). The notification is
+ * drawn with Robolectric's Android 16 templates.
  */
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -68,7 +68,7 @@ class WoodstockLiveTest {
     fun theNextShuttleAndTheOneAfterWithNoOnMyWay() {
         val now = ShuttleFixture.TUE
         val face = assertNotNull(content(now).content).face
-        assertFalse(face.onMyWay, "no trips in Woodstock v1 (13b)")
+        assertFalse(face.onMyWay, "no trips in Woodstock")
         val p = LiveNotification.parts(face, now, final = false)
         assertTrue(p.title.startsWith("Leave by "), p.title)
         assertTrue(p.text!!.contains("Then "), p.text)

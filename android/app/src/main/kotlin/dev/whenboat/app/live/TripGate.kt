@@ -31,7 +31,7 @@ enum class GateStop {
     /** 90 minutes since On my way. */
     Cap,
 
-    /** `Estimate from my location` (`Use my location`) is off. */
+    /** `Use my location` is off. */
     SwitchOff,
 
     /** No fine, precise grant (or the device's location is off). */

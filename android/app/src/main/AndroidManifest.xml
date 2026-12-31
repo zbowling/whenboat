@@ -16,10 +16,12 @@
          Update (status-bar chip). Normal permission, granted at install; riders can turn
          Live Updates off per app. Ignored by older versions. -->
     <uses-permission android:name="android.permission.POST_PROMOTED_NOTIFICATIONS" />
-    <!-- `Estimate from my location` (docs/domain/travel-time.md, "Opt-in and permissions"):
-         optional and off by default, asked only from that Settings switch, never at launch.
-         One-shot fixes while the app is visible, from the platform LocationManager (no Play
-         services); the position stays in memory and is never stored, logged or sent.
+    <!-- `Use my location` (docs/domain/travel-time.md, "Opt-in and permissions"): optional,
+         and Android's own question comes only after a tap (setup's `Use my location`, the
+         location sheet, `Closest to me` or the switch in Settings). One-shot fixes while the
+         app is visible, from the platform LocationManager (no Play services); the position
+         stays in memory and is never stored or logged. It is sent only with `More exact
+         times` on, rounded to about 50 m.
          Coarse and fine are requested together. Precise location is needed because the
          estimate is a walk or a drive to one terminal: approximate location (about 3 km²)
          always fails the 300 m walking radius and gives no estimate, which Settings says

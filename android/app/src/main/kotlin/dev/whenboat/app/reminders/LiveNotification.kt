@@ -225,7 +225,7 @@ object LiveNotification {
                 .setOngoing(parts.ongoing)
                 .setOnlyAlertOnce(!alert)
                 .setSilent(!alert)
-                // Kept off watches (decision 16): a bridged copy wouldn't follow the reposts.
+                // Kept off watches: a bridged copy wouldn't follow the reposts.
                 .setLocalOnly(true)
                 .setContentIntent(contentIntent)
                 .setVisibility(if (private) NotificationCompat.VISIBILITY_PRIVATE else NotificationCompat.VISIBILITY_PUBLIC)

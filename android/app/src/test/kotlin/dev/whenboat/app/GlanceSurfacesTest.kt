@@ -305,9 +305,9 @@ class GlanceSurfacesTest {
     }
 
     /**
-     * Decision 16: the horn at leave-by takes the countdown's place; while
-     * it shows, a look never brings the countdown back over it. Dismissed, the
-     * countdown comes back following the boat the engine names.
+     * The horn takes the countdown's place; while it shows, a look never brings
+     * the countdown back over it. Dismissed, the countdown comes back following
+     * the boat the engine names.
      */
     @Test
     fun theCountdownComesBackWhenTheHornIsDismissed() =
@@ -345,7 +345,7 @@ class GlanceSurfacesTest {
             assertEquals("Leave by 5:00 · 5:20 ferry", back.notification.extras.getString(Notification.EXTRA_TITLE))
         }
 
-    /** Decision 16: `Show on Lock Screen` starts the countdown with no alert at all. */
+    /** `Show on Lock Screen` starts the countdown with no alert at all. */
     @Test
     fun showOnLockScreenNeedsNoAlert() =
         runBlocking {

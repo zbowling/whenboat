@@ -182,7 +182,7 @@ object Channels {
     /**
      * Silent and not a heads-up; DEFAULT (not LOW or MIN) so the countdown keeps
      * its status-bar icon and stays eligible for promotion to a Live Update.
-     * Both products: Woodstock's `Show on Lock Screen` (decision 13a) uses it too.
+     * Both products: Woodstock's `Show on Lock Screen` uses it too.
      */
     private fun ensureCountdown(
         context: Context,

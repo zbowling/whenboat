@@ -33,12 +33,13 @@ fun liveTripMode(
         }
     }
 
-/** Built but off (docs/domain/live-activity.md "Open decisions"). */
+/** Built but off. */
 object LiveFeatures {
     /**
-     * Woodstock's next-shuttle countdown (decision 13a): off while
-     * docs/design/woodstock.md lists the live update under "Not in v1". iOS
-     * reads the same switch (`LiveFeatures.woodstockCountdown`).
+     * Woodstock's next-shuttle countdown (docs/domain/live-activity.md,
+     * "Woodstock: the next shuttle"): off while docs/design/woodstock.md lists
+     * the live update under "Not in v1". iOS reads the same switch
+     * (`LiveFeatures.woodstockCountdown`).
      */
     const val WOODSTOCK_COUNTDOWN = false
 }

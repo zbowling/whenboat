@@ -308,9 +308,9 @@ private fun Root(vm: AppViewModel) {
     val driver by vm.driver.collectAsStateWithLifecycle()
     val region by produceState<RegionContent?>(null) { value = context.graph.region() }
     val rowFacts by vm.rowFacts.collectAsStateWithLifecycle()
-    // `Estimate from my location` is the only thing that asks for location: coarse and fine together,
-    // never background. Turning it on without a grant asks; the switch stays on whatever the answer,
-    // and Settings then says what's off, with `Open Settings`.
+    // Android's question about location for the switch, the location sheet and `Closest to me`, all through
+    // `onLocation` (setup has its own, `askPermission`): coarse and fine together, never background. The
+    // switch stays on whatever the answer, and Settings then says what's off, with `Open Settings`.
     var locationAnswers by remember { mutableIntStateOf(0) }
     val locationPermission =
         rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {

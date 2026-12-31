@@ -113,7 +113,7 @@ class WoodstockSurfacesTest {
                 .requestedPermissions
                 .orEmpty()
                 .toList()
-        // The next shuttle's Live Update (decision 13a) is off; On my way with location isn't in Woodstock (13b).
+        // The next shuttle's Live Update is off, and On my way with location isn't in Woodstock.
         assertTrue(!LiveFeatures.WOODSTOCK_COUNTDOWN)
         assertTrue("android.permission.POST_PROMOTED_NOTIFICATIONS" !in requested, "the Live Update permission")
         assertTrue("android.permission.FOREGROUND_SERVICE_LOCATION" !in requested, "a location foreground service")
@@ -133,7 +133,7 @@ class WoodstockSurfacesTest {
         val horn = assertNotNull(nm.getNotificationChannel(Channels.LEAVE_HORN))
         assertEquals(Channels.hornUri(app), horn.sound)
         assertNotNull(nm.getNotificationChannel(Channels.LEAVE_QUIET))
-        // The next shuttle on the Lock Screen (decision 13a); no heads-up, no On my way.
+        // The next shuttle on the Lock Screen; no heads-up, no On my way.
         assertNotNull(nm.getNotificationChannel(Channels.COUNTDOWN))
         assertNull(nm.getNotificationChannel(Channels.HEADS_UP))
         assertNull(nm.getNotificationChannel(Channels.ON_MY_WAY))
