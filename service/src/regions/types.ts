@@ -318,7 +318,7 @@ export interface LineWindow {
   to: string;
 }
 
-/** The minutes are placeholders from the spec's table (decision 5). */
+/** The minutes are provisional (docs/domain/travel-time.md "Access points (region config)"). */
 export interface TerminalAccess {
   /** Every boarding gate. Walking routes to each; the table takes lo = min and hi = max over gates. */
   walk: AccessPoint[];
@@ -352,8 +352,8 @@ export interface TerminalAccess {
   bike?: AccessPoint[] | null;
   /**
    * Bike: dismount and wheel the bike to the bike line, added to both bounds
-   * of the bike band as drop-off and parking are to a drive's. Absent: 1
-   * (open question B1a).
+   * of the bike band as drop-off and parking are to a drive's. Absent: 1,
+   * provisional (docs/domain/travel-time.md "Region config (bike)").
    */
   bikeBoardingMinutes?: number;
   /** Date the points were last checked against their sources (YYYY-MM-DD). */

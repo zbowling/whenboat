@@ -1328,7 +1328,7 @@ describe("sfbay access points (region config)", () => {
       vallejo: [2, 5, 0, 0],
       "harbor-bay": [1, 4, 0, 0],
       "main-street-alameda": [1, 4, 0, 0],
-      // The owner's figure (travel-time.md "Driver defaults").
+      // Set by hand, not from the lot type (travel-time.md "Parking by terminal").
       "alameda-seaplane": [1, 3, 0, 0],
       "alameda-bohol-circle": [1, 6, 0, 0],
       richmond: [1, 4, 0, 0],
