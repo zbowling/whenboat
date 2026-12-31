@@ -48,6 +48,11 @@ public enum Voice {
         L10n.tr(lang, "voice.notificationsOff", ["app": appName])
     }
 
+    /// `Remind me to leave` has no leave time to work from, and can't open the app.
+    public static func minutesNeeded(appName: String, lang: String = "en") -> String {
+        L10n.tr(lang, "voice.minutesNeeded", ["app": appName])
+    }
+
     public static func sameTerminal(_ t: TerminalRef, lang: String = "en") -> String {
         L10n.tr(lang, "voice.sameTerminal", ["terminal": t.shortName])
     }

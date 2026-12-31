@@ -123,6 +123,9 @@ struct VoiceFixtureTests {
         for c in Fixtures.cases(m["pickTerminal"]) {
             #expect(Voice.pickTerminal(appName: c["appName"] as! String) == c["expect"] as! String)
         }
+        for c in Fixtures.cases(m["minutesNeeded"]) {
+            #expect(Voice.minutesNeeded(appName: c["appName"] as! String) == c["expect"] as! String)
+        }
         for c in Fixtures.cases(m["notificationsOff"]) {
             #expect(Voice.notificationsOff(appName: c["appName"] as! String) == c["expect"] as! String)
         }

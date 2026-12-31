@@ -563,6 +563,7 @@
     "voice.needsTimetable": "Open {app} once to download the timetable.",
     "voice.pickTerminal": "Open {app} and pick your terminal.",
     "voice.notificationsOff": "Notifications are off for {app}, so no alert was set.",
+    "voice.minutesNeeded": "No alert was set. Open {app} and pick your minutes.",
     "voice.sameTerminal": "From and To are both {terminal}. Choose two different terminals.",
     "voice.noRoute": "The timetable on this device has no boats from {from} to {to}.",
     "voice.noTimetableFrom": "There's no timetable for boats from {terminal} on this device.",

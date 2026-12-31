@@ -12,6 +12,7 @@ import {
   needsTimetable,
   nextFerriesDialog,
   noRoute,
+  minutesNeeded,
   notificationsOff,
   pickTerminal,
   reminded,
@@ -126,6 +127,7 @@ describe("siri messages", () => {
     for (const c of m.needsTimetable) expect(needsTimetable(c.appName)).toBe(c.expect);
     for (const c of m.pickTerminal) expect(pickTerminal(c.appName)).toBe(c.expect);
     for (const c of m.notificationsOff) expect(notificationsOff(c.appName)).toBe(c.expect);
+    for (const c of m.minutesNeeded) expect(minutesNeeded(c.appName)).toBe(c.expect);
     for (const c of m.sameTerminal) expect(sameTerminal(c.terminal)).toBe(c.expect);
     for (const c of m.noRoute) expect(noRoute(c.from, c.to)).toBe(c.expect);
     expect(SAILING_GONE).toBe(m.sailingGone);

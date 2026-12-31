@@ -133,7 +133,7 @@ enum ReminderActions {
         // The Mac's intent already runs in the open app.
         if let open { IntentOpen.request(.reminder(sailingId: open)) }
         #else
-        // Before iOS 18.2 a result can't choose to open the app: it only says when the boat departs.
+        // Before iOS 18.2 a result can't choose to open the app: `remind` says so instead.
         if let open, #available(iOS 18.2, *) { return .result(opensIntent: OpenReminderIntent(sailingId: open), dialog: dialog) }
         #endif
         return .result(dialog: dialog)
@@ -149,7 +149,9 @@ enum ReminderActions {
         let settings = ctx.settingsStore.load()
         switch IntentAnswers.remind(ctx.inputs(settings: settings), sailingId: sailingId, pair: pair) {
         case .say(let dialog): return (dialog, nil)
-        case .open(let id, let dialog): return (dialog, id)
+        case .open(let id, let dialog):
+            if #available(iOS 18.2, *) { return (dialog, id) }
+            return (.said(Voice.minutesNeeded(appName: ctx.config.appName, lang: ctx.lang)), nil)
         case .arm(let state, let sailing, let plan):
             return (await arm(state.board, sailing, plan, ctx: ctx, settings: settings), nil)
         }

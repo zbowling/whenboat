@@ -563,6 +563,7 @@
     "voice.needsTimetable": "Mở {app} một lần để tải lịch phà.",
     "voice.pickTerminal": "Mở {app} và chọn bến phà của bạn.",
     "voice.notificationsOff": "Thông báo của {app} đang tắt, nên chưa đặt lời nhắc.",
+    "voice.minutesNeeded": "Chưa đặt lời nhắc. Mở {app} và chọn số phút của bạn.",
     "voice.sameTerminal": "Điểm đi và điểm đến đều là {terminal}. Hãy chọn hai bến phà khác nhau.",
     "voice.noRoute": "Lịch phà trên thiết bị này không có chuyến từ {from} đến {to}.",
     "voice.noTimetableFrom": "Thiết bị này không có lịch phà đi từ {terminal}.",
