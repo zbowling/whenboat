@@ -83,6 +83,8 @@ struct TripSetupView: View {
     /// and only `Continue` stays pinned.
     private var ask: some View {
         let large = typeSize.isAccessibilitySize
+        // Looks and reads as off while the system takes the tap, so it never looks ready and does nothing.
+        let ready = !model.age.takesTouches
         return SetupColumn(name: app, dots: true) {
             VStack(alignment: .leading, spacing: 0) {
                 SkyPanel(showsWave: !large) {
@@ -112,7 +114,11 @@ struct TripSetupView: View {
             VStack(spacing: 12) {
                 if !large { askedNext }
                 Button(L10n.tr(model.lang, "welcome.continue")) { model.setupUseLocation() }
-                    .buttonStyle(WBPrimaryButtonStyle())
+                    .buttonStyle(WBPrimaryButtonStyle(looksOff: !ready))
+                    .wbGlides(ready)
+                    .accessibilityRepresentation {
+                        Button(L10n.tr(model.lang, "welcome.continue")) { model.setupUseLocation() }.disabled(!ready)
+                    }
                     .accessibilityHint("Asks for your location.")
                     .accessibilityIdentifier("setup-use-location")
             }

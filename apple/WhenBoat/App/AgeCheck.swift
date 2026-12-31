@@ -15,6 +15,8 @@ import WhenBoatKit
 @Observable
 final class AgeCheck {
     private(set) var group = AgeGroup.unanswered
+    /// The system is asked for the age range right now, and takes the screen's touches while it is.
+    private(set) var takesTouches = false
     @ObservationIgnored private var asking = false
 
     /// `answer` returns nil where the store doesn't share an age by itself.
@@ -24,6 +26,22 @@ final class AgeCheck {
         asking = true
         defer { asking = false }
         group = AgeGroup(await answer() ?? .notShared)
+    }
+
+    /// Runs the system's request with `takesTouches` set: a moment before, so a button that turns off for it
+    /// is seen off first, and never for more than three seconds, however long the store takes.
+    func takingTouches<Answer>(_ request: () async throws -> Answer) async rethrows -> Answer {
+        takesTouches = true
+        let limit = Task {
+            try await Task.sleep(for: .seconds(3))
+            takesTouches = false
+        }
+        defer {
+            limit.cancel()
+            takesTouches = false
+        }
+        try? await Task.sleep(for: .milliseconds(100))
+        return try await request()
     }
 }
 
@@ -84,7 +102,10 @@ private struct StoreAgeCheck: ViewModifier {
         guard let required = try? await AgeRangeService.shared.requiredRegulatoryFeatures else { return .unavailable }
         guard required.contains(.declaredAgeRangeRequired) else { return nil }
         do {
-            switch try await requestAgeRange(ageGates: AgeGroup.teenFrom, AgeGroup.adultFrom) {
+            let range = try await age.takingTouches {
+                try await requestAgeRange(ageGates: AgeGroup.teenFrom, AgeGroup.adultFrom)
+            }
+            switch range {
             case .sharing(let range): return .range(lower: range.lowerBound, upper: range.upperBound)
             case .declinedSharing: return .notShared
             @unknown default: return .notShared
