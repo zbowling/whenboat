@@ -9,7 +9,6 @@
     <color name="ink">#0B1626</color>
     <color name="ink2">#525C6C</color>
     <color name="blue">#0B1626</color>
-    <color name="rule">#E2E8F0</color>
 
     <!-- The widget is always the dark set, in both appearances (values/ only, so
          night mode doesn't change it): navy panel, warm-white text, the yellow

@@ -210,7 +210,6 @@
     <string name="trip_buffer_more">Thêm một phút</string>
     <string name="trip_getting_there">Cách đến bến</string>
     <string name="trip_time_to">Thời gian đến %1$s</string>
-    <string name="trip_time_to_terminal">Thời gian đến bến phà</string>
     <string name="trip_privacy_footer">WhenBoat dùng vị trí của bạn trên thiết bị này khi ứng dụng đang mở và trong chuyến đi bạn bắt đầu bằng Tôi đang đến, để tìm bến phà gần bạn nhất và tính khi nào bạn cần đi. Để đoán chuyến đi tiếp theo, ứng dụng ghi nhớ bạn đi giữa những bến nào, vào khoảng lúc nào, bến nào gần bạn nhất và bạn cách đó khoảng bao nhiêu phút. Ứng dụng không giữ tọa độ nào và không gửi vị trí của bạn đi đâu cả, trừ khi bạn bật Thời gian chính xác hơn. Chuyến được chọn sẽ hiện trên các tiện ích của bạn.</string>
     <string name="trip_privacy_data">Thời gian di chuyển lấy từ dữ liệu OpenStreetMap.</string>
     <string name="trip_memory">Các chuyến WhenBoat ghi nhớ</string>

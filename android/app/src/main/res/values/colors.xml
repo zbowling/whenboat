@@ -8,7 +8,6 @@
     <color name="ink">#0B2545</color>
     <color name="ink2">#5B6B82</color>
     <color name="blue">#1B6CD8</color>
-    <color name="rule">#E4ECF6</color>
 
     <!-- The widget's colours, by role. WhenBoat's are these tokens, so its widget
          follows light and dark mode. The woodstock flavor gives them its

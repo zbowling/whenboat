@@ -211,7 +211,6 @@
     <string name="trip_buffer_more">Dagdagan ng isang minuto</string>
     <string name="trip_getting_there">Paano ka pupunta</string>
     <string name="trip_time_to">Oras papunta sa %1$s</string>
-    <string name="trip_time_to_terminal">Oras papunta sa terminal</string>
     <string name="trip_privacy_footer">Ginagamit ng WhenBoat ang lokasyon mo sa device na ito habang nakabukas ito at habang may biyaheng sinimulan mo gamit ang Papunta na ako, para mahanap ang pinakamalapit mong terminal at makalkula kung kailan ka dapat umalis. Para hulaan ang susunod mong biyahe, tinatandaan nito kung saang mga terminal ka bumibiyahe, humigit-kumulang kung kailan, aling terminal ang pinakamalapit sa iyo at mga ilang minuto ang layo mo. Hindi ito nag-iimbak ng mga coordinate at hindi nito ipinapadala kahit saan ang lokasyon mo, maliban kung i-on mo ang Mas eksaktong oras. Ipinapakita sa mga widget mo ang biyaheng pinipili nito.</string>
     <string name="trip_privacy_data">Galing sa data ng OpenStreetMap ang mga oras ng biyahe.</string>
     <string name="trip_memory">Mga biyaheng naaalala ng WhenBoat</string>

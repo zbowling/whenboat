@@ -28,7 +28,6 @@
     <string name="trip_pace_scales">Woodstock điều chỉnh ước tính theo vị trí của bạn.</string>
     <string name="trip_buffer_spoken">Đến bến sớm</string>
     <string name="trip_buffer_footer">Thêm vài phút ở bến, phòng khi hàng chờ dài.</string>
-    <string name="trip_time_to_terminal">Thời gian đến bến</string>
     <string name="trip_privacy_footer">Woodstock dùng vị trí của bạn trên thiết bị này khi ứng dụng đang mở, để biết bạn gần bến nào hơn và tính khi nào bạn cần đi. Để đoán chuyến đi tiếp theo, ứng dụng ghi nhớ bạn đi giữa những bến nào, vào khoảng lúc nào, bến nào gần bạn nhất và bạn cách đó khoảng bao nhiêu phút. Ứng dụng không giữ tọa độ nào và không gửi vị trí của bạn đi đâu cả, trừ khi bạn bật Thời gian chính xác hơn. Chuyến được chọn sẽ hiện trên các tiện ích của bạn.</string>
     <string name="trip_memory">Các chuyến Woodstock ghi nhớ</string>
     <string name="trip_memory_footer">Lưu trên thiết bị này trong 8 tuần. Không có trong bản sao lưu. Không bao giờ gửi cho WhenBoat hay bất kỳ ai. Chuyến tiếp theo Woodstock chọn từ đây sẽ hiện trên các tiện ích của bạn.</string>

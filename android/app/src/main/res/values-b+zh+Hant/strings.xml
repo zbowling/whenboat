@@ -210,7 +210,6 @@
     <string name="trip_buffer_more">增加 1 分鐘</string>
     <string name="trip_getting_there">前往方式</string>
     <string name="trip_time_to">到 %1$s 的時間</string>
-    <string name="trip_time_to_terminal">到碼頭的時間</string>
     <string name="trip_privacy_footer">WhenBoat 在 App 開啟時以及你以「我在路上」開始的行程中，於此裝置上使用你的位置，找出離你最近的碼頭並算出你該何時出發。為了猜測你的下一趟行程，它會記住你往返哪些碼頭、大約什麼時間、你離哪個碼頭最近，以及大約相距幾分鐘。它不保留任何座標，也不會把你的位置傳送到任何地方，除非你開啟「更準確的時間」。它選出的行程會顯示在你的小工具上。</string>
     <string name="trip_privacy_data">交通時間來自 OpenStreetMap 資料。</string>
     <string name="trip_memory">WhenBoat 記住的行程</string>

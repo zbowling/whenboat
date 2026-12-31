@@ -212,7 +212,6 @@
     <string name="trip_buffer_more">Un minuto más</string>
     <string name="trip_getting_there">Cómo llegas</string>
     <string name="trip_time_to">Tiempo hasta %1$s</string>
-    <string name="trip_time_to_terminal">Tiempo hasta la terminal</string>
     <string name="trip_privacy_footer">WhenBoat usa tu ubicación en este dispositivo mientras está abierta y durante un viaje que inicias con Voy en camino, para encontrar tu terminal más cercana y calcular cuándo tienes que salir. Para adivinar tu próximo viaje recuerda entre qué terminales viajas, más o menos cuándo, de qué terminal estabas más cerca y a cuántos minutos aproximadamente. No guarda coordenadas y no envía tu ubicación a ningún lado, a menos que actives Tiempos más exactos. El viaje que elige aparece en tus widgets.</string>
     <string name="trip_privacy_data">Los tiempos de viaje vienen de datos de OpenStreetMap.</string>
     <string name="trip_memory">Viajes que WhenBoat recuerda</string>

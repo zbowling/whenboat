@@ -28,7 +28,6 @@
     <string name="trip_pace_scales">Woodstock ajusta su cálculo desde donde estás.</string>
     <string name="trip_buffer_spoken">Llegar antes al muelle</string>
     <string name="trip_buffer_footer">Minutos extra en el muelle, por si la fila se hace larga.</string>
-    <string name="trip_time_to_terminal">Tiempo hasta el muelle</string>
     <string name="trip_privacy_footer">Woodstock usa tu ubicación en este dispositivo mientras está abierta, para saber de qué muelle estás más cerca y calcular cuándo tienes que salir. Para adivinar tu próximo viaje recuerda entre qué muelles viajas, más o menos cuándo, de qué muelle estabas más cerca y a cuántos minutos aproximadamente. No guarda coordenadas y no envía tu ubicación a ningún lado, a menos que actives Tiempos más exactos. El viaje que elige aparece en tus widgets.</string>
     <string name="trip_memory">Viajes que Woodstock recuerda</string>
     <string name="trip_memory_footer">Se guardan en este dispositivo durante 8 semanas. No están en tus copias de seguridad. Nunca se envían a WhenBoat ni a nadie más. El próximo viaje que Woodstock elige de estos aparece en tus widgets.</string>
