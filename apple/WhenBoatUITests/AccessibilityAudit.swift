@@ -101,7 +101,13 @@ extension XCTestCase {
     /// A contrast issue on text under the glass tab bar is held, not let
     /// through: `recheck` must audit the same text clear of the bar and find
     /// nothing. One still held at the end fails.
-    func audit(_ app: XCUIApplication, _ screen: String, pages: Int = 0, file: StaticString = #filePath, line: UInt = #line) {
+    ///
+    /// `sheet` covers the screen behind it down to the edge. The audit's own text size changes can move that
+    /// screen's text wholly behind the sheet, where no one sees it: its contrast doesn't count there.
+    func audit(
+        _ app: XCUIApplication, _ screen: String, pages: Int = 0, sheet: XCUIElement? = nil, file: StaticString = #filePath,
+        line: UInt = #line
+    ) {
         var seen = Set<A11yRecord>()
         var held: [A11yRecord] = []
         var page = 0
@@ -111,7 +117,14 @@ extension XCTestCase {
             shot.name = "a11y-\(screen)-\(page)"
             shot.lifetime = .keepAlways
             add(shot)
-            let audited = steadyAudit(app, screen)
+            var audited = steadyAudit(app, screen)
+            if let sheet, let shown = try? sheet.snapshot() {
+                let own = Self.labels(in: shown)
+                audited?.removeAll {
+                    $0.type == "contrast" && !$0.label.isEmpty && !own.contains($0.label)
+                        && (A11yFindings.rect($0.frame)?.minY ?? 0) >= shown.frame.minY
+                }
+            }
             for var record in (audited ?? []) + labelChecks(app, screen) {
                 record.page = page
                 if seen.insert(record).inserted { report(record, file: file, line: line) }
@@ -189,6 +202,10 @@ extension XCTestCase {
             }
             if held.isEmpty || !drag(from: 0.75, to: 0.35) { break }
         }
+    }
+
+    private static func labels(in element: any XCUIElementSnapshot) -> Set<String> {
+        element.children.reduce(into: [element.label]) { $0.formUnion(labels(in: $1)) }
     }
 
     /// Every element in the tree with its frame, as records an audit's can be matched against.

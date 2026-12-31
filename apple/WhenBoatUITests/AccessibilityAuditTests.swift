@@ -243,7 +243,9 @@ final class AccessibilityAuditTests: XCTestCase {
                 let app = launch(v, ["-WBWelcome", step, "-WBDemoRouteAlerts", "YES"])
                 wait(app.buttons[step == "clips" ? "welcome-done" : "welcome-not-now"], step)
                 // The sheet scrolls only at the largest size: before that, a swipe moves the main screen behind it.
-                audit(app, "welcome-\(step)@\(v.rawValue)", pages: v.largest ? 3 : step == "news" ? 0 : 1)
+                audit(
+                    app, "welcome-\(step)@\(v.rawValue)", pages: v.largest ? 3 : step == "news" ? 0 : 1,
+                    sheet: step == "news" ? app.descendants(matching: .any)["welcome-news"].firstMatch : nil)
                 app.terminate()
             }
         }
