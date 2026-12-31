@@ -2137,7 +2137,8 @@ place the rider).
   (`keepAsking`). Neither the card nor a request comes up while the answer
   starts from a saved place or a cleared start (`exactRoute`). On a full disk
   a save that deletes answers writes over the old file, so they don't come back
-  at the next start (`writeText`'s `erases`). Tests:
+  at the next start (`writeText`'s `erases`; `TripStore` does the same for
+  forgotten trips and a removed place). Tests:
   `ExactTimesTest`, `HereExactTest`, `HereScreenshotTest.exactAsk`.
 - **The travel table** (`here/TravelTables.kt`): the region pack's `travel`
   file (`data/RegionPack.kt`), either `assets/travel/sfbay-travel.deflate` or a

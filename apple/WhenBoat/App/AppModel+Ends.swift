@@ -121,8 +121,9 @@ extension AppModel {
         var ends = ends
         change(&ends)
         guard ends != tripDevice.ends else { return }
+        let removed = tripDevice.ends.places.contains { place in !ends.places.contains { $0.id == place.id } }
         tripDevice.ends = ends
-        saveDevice()
+        saveDevice(erases: removed)
         recompute()
     }
 

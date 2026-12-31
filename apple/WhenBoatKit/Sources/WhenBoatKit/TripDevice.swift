@@ -172,11 +172,20 @@ public final class TripFileStore<Value: Codable & Sendable>: @unchecked Sendable
 
     /// Writes atomically, then marks the file excluded from backup (an
     /// atomic write replaces the file, so the flag is set again every time).
-    public func save(_ value: Value) {
+    /// On a full disk the old file stays and the app answers from memory, unless
+    /// `erases`: the old file holds what the rider deleted, so the value is
+    /// written over it, which needs no more room, or the file goes.
+    public func save(_ value: Value, erases: Bool = false) {
         lock.withLock {
             try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
             guard let data = try? JSONEncoder.wb.encode(value) else { return }
-            guard (try? data.write(to: url, options: .atomic)) != nil else { return }
+            if (try? data.write(to: url, options: .atomic)) == nil {
+                guard erases else { return }
+                guard (try? data.write(to: url)) != nil else {
+                    try? FileManager.default.removeItem(at: url)
+                    return
+                }
+            }
             var target = url
             var values = URLResourceValues()
             values.isExcludedFromBackup = true

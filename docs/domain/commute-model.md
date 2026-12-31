@@ -1161,6 +1161,8 @@ recordLook(memory, look, now) → memory
   picked (`wb:route`). Reset does that and everything
   else. Turning `Use my location` off keeps the memory (it's also how a
   rider without location gets the way back), and its footer says so.
+  On a full disk the apps write over the old file, so forgotten trips, a
+  removed place and deleted exact times don't come back at the next start.
 - **It works with location off**, from picks and looks alone (`near` is
   null, `est` is null).
 - **The list shows all of it.** `Trips WhenBoat remembers` prints every

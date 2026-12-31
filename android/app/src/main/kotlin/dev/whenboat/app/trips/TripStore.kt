@@ -130,6 +130,11 @@ data class TripDevice(
 ) {
     override fun toString(): String = "TripDevice(redacted)"
 
+    /** Whether the rider deleted something [before] has: a saved place, or every trip. */
+    internal fun deletesFrom(before: TripDevice): Boolean =
+        before.ends.places.any { ends.place(it.id) == null } ||
+            (memory.isEmpty() && (before.memory.isNotEmpty() || (before.pick != null && pick == null)))
+
     /**
      * Learned usual times come from the trips' estimates, which are only as
      * good as the travel table that gave them (travel-time.md "Usual time and
@@ -240,14 +245,16 @@ class TripStore(
             deviceState.value
         }
 
-    /** Changes the device file. A write that fails (a full disk) keeps the change in memory. */
+    /** Changes the device file. A write that fails (a full disk) keeps the change in memory; what the rider deleted leaves the file too. */
     suspend fun update(transform: (TripDevice) -> TripDevice): TripDevice {
         load()
         return lock.withLock {
-            val next = transform(deviceState.value)
-            if (next != deviceState.value) {
+            val before = deviceState.value
+            val next = transform(before)
+            if (next != before) {
                 deviceState.value = next
-                withContext(Dispatchers.IO) { writeText(file, StoreJson.encodeToString(TripFile.serializer(), next.file())) }
+                val text = StoreJson.encodeToString(TripFile.serializer(), next.file())
+                withContext(Dispatchers.IO) { writeText(file, text, erases = next.deletesFrom(before)) }
             }
             next
         }

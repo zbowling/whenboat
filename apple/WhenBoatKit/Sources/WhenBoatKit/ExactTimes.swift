@@ -69,14 +69,14 @@ public final class ExactTimes {
         let saved = store.load() ?? ExactState()
         on = saved.on
         answers = saved.on == true ? current(saved.answers) : []
-        if answers.count < saved.answers.count { save() }
+        if answers.count < saved.answers.count { save(erases: true) }
     }
 
     /// The question's answer, or Settings' switch. Off deletes every kept answer.
     public func choose(_ on: Bool) {
         self.on = on
         if !on { drop() }
-        save()
+        save(erases: !on)
         onChange?()
     }
 
@@ -85,7 +85,7 @@ public final class ExactTimes {
         let kept = !answers.isEmpty
         drop()
         guard kept else { return }
-        save()
+        save(erases: true)
         onChange?()
     }
 
@@ -172,10 +172,11 @@ public final class ExactTimes {
         return answer.at <= now && now.timeIntervalSince(answer.at) < Self.keptFor
     }
 
-    private func save() {
+    /// `erases`: the file holds answers that must go, also when the disk is full.
+    private func save(erases: Bool = false) {
         var state = ExactState()
         state.on = on
         state.answers = answers
-        store?.save(state)
+        store?.save(state, erases: erases)
     }
 }

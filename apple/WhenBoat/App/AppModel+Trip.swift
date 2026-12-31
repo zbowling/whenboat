@@ -116,7 +116,7 @@ extension AppModel {
         return .ask
     }
 
-    func saveDevice() { deviceStore.save(tripDevice) }
+    func saveDevice(erases: Bool = false) { deviceStore.save(tripDevice, erases: erases) }  // `TripFileStore.save`
 
     /// After Reset: the first run again (demo mode keeps its trip and never asks).
     func resetStage() -> SetupStage { firstStage() }
@@ -357,7 +357,7 @@ extension AppModel {
         tripDevice.trips = TripMemory.forgotten
         location.exact.forget()
         tripDevice.pick = nil
-        saveDevice()
+        saveDevice(erases: true)
         visitSlot = nil
         decisionStore.remove()
         resetTooFarFlag()

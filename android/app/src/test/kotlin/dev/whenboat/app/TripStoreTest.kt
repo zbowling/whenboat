@@ -1,6 +1,8 @@
 package dev.whenboat.app
 
+import dev.whenboat.app.trips.SavedPlace
 import dev.whenboat.app.trips.StoredHint
+import dev.whenboat.app.trips.TripEnds
 import dev.whenboat.app.trips.TripStore
 import dev.whenboat.core.engine.Decision
 import dev.whenboat.core.engine.DecisionLeg
@@ -46,6 +48,8 @@ class TripStoreTest {
         )
     private val pick = Pick("sf-ferry-building", "alameda-seaplane", now, now.plusSeconds(30), listOf("sf-ferry-building"))
     private val decision = Decision(now, listOf(DecisionLeg(now, "sf-ferry-building", "alameda-seaplane", 15, TravelMode.Walk)))
+
+    private val home = SavedPlace("home", "Home", 37790500, -122399500)
 
     private fun store(dir: File = tmp.root) = TripStore(File(dir, "trips.json"), File(dir, "trip-decision.json"))
 
@@ -122,6 +126,47 @@ class TripStoreTest {
             assertNull(d.pick)
             assertEquals(now, d.askedAt)
             assertFalse(File(tmp.root, "trip-decision.json").exists())
+        }
+
+    /** A full disk: the temporary file can't be written. */
+    private fun noRoomForTheTemporaryFile() = assertTrue(File(tmp.root, "trips.json.tmp/taken").mkdirs())
+
+    @Test
+    fun forgottenTripsNeverComeBackOnAFullDisk() =
+        runTest {
+            val s = store()
+            s.update { it.copy(askedAt = now, memory = listOf(entry), pick = pick, ends = TripEnds(places = listOf(home))) }
+            noRoomForTheTemporaryFile()
+            s.forget()
+            val d = store().load()
+            assertEquals(emptyList(), d.memory)
+            assertNull(d.pick)
+            assertEquals(listOf(home), d.ends.places, "the saved places stay")
+            assertEquals(now, d.askedAt)
+        }
+
+    @Test
+    fun aRemovedPlaceNeverComesBackOnAFullDisk() =
+        runTest {
+            val s = store()
+            s.update { it.copy(memory = listOf(entry), ends = TripEnds(places = listOf(home))) }
+            noRoomForTheTemporaryFile()
+            s.update { it.copy(ends = TripEnds()) }
+            val d = store().load()
+            assertEquals(emptyList(), d.ends.places)
+            assertEquals(listOf(entry), d.memory, "the trips stay")
+        }
+
+    /** Nothing was deleted, so the file is left whole and the change is kept in memory only. */
+    @Test
+    fun anotherChangeOnAFullDiskLeavesTheFileAlone() =
+        runTest {
+            val s = store()
+            s.update { it.copy(memory = listOf(entry), pick = pick) }
+            noRoomForTheTemporaryFile()
+            s.update { it.copy(pick = null) }
+            assertNull(s.device.value.pick)
+            assertEquals(pick, store().load().pick)
         }
 
     @Test
