@@ -13,6 +13,9 @@ Before any user-visible change, read [docs/product.md](docs/product.md)
 - [docs/flows/](docs/flows/README.md): the logic as short flows, one rider
   question per page. Each step links to its rules and its code on every
   platform, and the code links back with a `Flow:` comment.
+- [docs/code-map/](docs/code-map/README.md): how to find the code. Read down
+  from here: the product's `AGENTS.md`, the folder's, then the file. A
+  folder's guide holds the rules that matter only there.
 - [docs/guides/add-a-feature.md](docs/guides/add-a-feature.md): the recipe
   and parity checklist for changing behavior on every surface.
 
@@ -137,6 +140,7 @@ verify, then one integration branch:
 make help            # everything
 make fixtures        # regenerate fixture JSON from service/fixtures/build.mjs
 make flows           # update and check the links between docs/flows and the code
+make code-map        # rewrite each folder guide's file list and each docs page's code list, then check them
 make demo            # seed local API with synthetic demo data
 make test-contracts  # fixtures in sync + service + web against fixtures/OpenAPI
 make dev             # API :8787 + web board :4321
@@ -160,6 +164,9 @@ make assets          # brand assets from web/brand into every platform
 - Docs: put a short summary in the nearest AGENTS.md and the detail in
   `docs/`. Keep both accurate to what's built, and list what is unverified
   in `docs/testing.md` or `docs/state.md`.
+- Every source file opens with a sentence that says what it does and names the
+  docs page it follows. Run `make code-map` after you add, move or rename one;
+  CI fails on a file, folder or page that isn't linked.
 - Writing: follow [`whenboat-writing`](.agents/skills/whenboat-writing/SKILL.md)
   for every README, doc, comment, commit message and changelog entry, and
   run its `slop-scan.py` on what you touched.
