@@ -112,7 +112,7 @@ boats in that direction, whichever comes.
   `resolvedPair` ignores a link whose two ends became one terminal. A pair
   opened from a link is [a manual pick](commute-model.md#a-manual-pick). The share button, `Copy link to this route`, uses the
   clipboard only (`Link copied.`); only a shared boat goes through
-  `navigator.share`. The static HTML of `index.astro` shows `Choose a terminal` and `Getting the
+  `navigator.share`. The static HTML of `Board.astro` shows `Choose a terminal` and `Getting the
   timetable…` until the script runs. Its meta description says "Works
   offline once loaded", but the board has no service worker, so only an
   open page keeps working offline ([web.md](../platforms/web.md)).
@@ -486,7 +486,7 @@ Evaluate in order. The first match wins.
   `src/pages/from/[from]/to/[to].astro` over every ordered pair in
   `src/data/sfbay-terminals.json`: 13 × 12 = 156 pages of about 27 KB, plus
   `/woodstock`, `/woodstock/to-oakland` and `/woodstock/to-alameda`. Each
-  renders the same board, with `index.astro` refactored into a component.
+  renders `Board.astro`, as `/` and `/boat/<boat>` do.
 - **No empty flash.** Each page renders its route into the static HTML
   (the selected options, the route names), instead of `Choose a terminal`.
   `Getting the timetable…` stays only for the answer itself.
@@ -1156,7 +1156,7 @@ of [owner decision 5](#owner-decisions).
 
 | Who | What they see | New? |
 |---|---|---|
-| whenboat.app (Cloudflare as host) | A link opened in a browser requests that page: the route is in the path, and `at` in the query form | The route isn't new: today's `/?from&to` already puts it in the URL. `at` is new (query form only). whenboat.app has no Worker script and Workers Logs is off, so WhenBoat keeps no request log. Cloudflare processes request metadata as the host, as the privacy policy already says. Whether zone analytics keep top paths on the owner's plan is not checked. |
+| whenboat.app (Cloudflare as host) | A link opened in a browser requests that page: the route is in the path, and `at` in the query form | The route isn't new: today's `/?from&to` already puts it in the URL. `at` is new (query form only). whenboat.app's one Worker script answers only `/tiles/*`, and Workers Logs is off, so WhenBoat keeps no request log. Cloudflare processes request metadata as the host, as the privacy policy already says. Whether zone analytics keep top paths on the owner's plan is not checked. |
 | The receiving chat app, when a link is shared | Something fetches the whenboat.app page, with the route and `at`, to build the preview: the service's servers (Slack, WhatsApp, Meta, X), or a device. Which device fetches for Messages (sender or recipient) isn't stated in TN3156: not checked. | A request for a route page, from a bot or a device. Nothing about the sharer beyond what they chose to post. |
 | The app or clip opening a link | The app parses the URL on the device and fetches nothing for it. The clip then makes the **same** region requests to `api.whenboat.com` as the app (manifest, catalog, day files, realtime, alerts), none of which names a route; Cloudflare sees their request metadata (IP, user agent) as it does for the app. | No |
 | Apple, at launch | "When you launch an App Clip, your device sends to Apple information about which App Clip to retrieve and download to your device. This information does not reveal what link, tag, or code you interacted with to launch the App Clip." (Apple Support 102093) | Apple's platform behavior; the privacy policy says so. Whether rendering the card's metadata is a separate fetch that reveals the URL: not checked. |
@@ -1694,7 +1694,8 @@ The service passes nothing: it serves no link.
    - release/checklist.md (App IDs and prefix, link host, assetlinks, Bot
      Fight Mode for the zone) and the notices (App Clips carry the snapshot), and
      store-worksheet.md (both reviewer notes, the App Clip URLs);
-   - the AGENTS.md summaries (web: "URLs carry from/to only");
+   - the AGENTS.md summaries (web: what a URL carries, in
+     `web/src/lib/client/AGENTS.md` "Storage and links");
    - the `whenboat-design` skill: the shared-boat block, the share
      placements.
 8. **Owner** ([Store and review](#app-store-connect-and-the-developer-account-owner-only)):

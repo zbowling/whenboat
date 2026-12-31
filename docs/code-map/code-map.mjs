@@ -71,7 +71,7 @@ export function openingComment(text) {
 }
 
 /** The first sentence of a comment, without its links to docs, short enough for a list. */
-export function summary(comment, most = 130) {
+export function summary(comment, most = 160) {
   const plain = comment
     .replace(/\s*\((?:see )?(?:docs|service|\.agents)\/(?:[^()]|\([^()]*\))*\)/g, "")
     .replace(/\s*Rules: (?:docs|service)\/.*$/, "")
@@ -125,7 +125,7 @@ export function purpose(text) {
     .replace(/^#[^\n]*\n+/, "")
     .split(/\n\s*\n/)
     .filter((p) => !/^(#|<!--|TODO:|[-|>])/.test(p));
-  return summary(first.replace(/\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/\s+/g, " "), 160);
+  return summary(first.replace(/\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/\s+/g, " "));
 }
 
 /** The generated part of a folder's guide: the way up, the guides below, and its files under the doc each one names. */

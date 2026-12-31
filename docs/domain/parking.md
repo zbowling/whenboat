@@ -109,9 +109,9 @@ is never stored as a record.
 - **The method limits the count.** A sensor counts spaces. A gate or a person
   counts spaces, arrivals or departures. Payments count sessions. Any other
   pair is refused.
-- **Refused:** an unknown lot, no number, a fraction, a time with no zone, an
-  date that doesn't exist, an interval that ends before it starts, or a count more than a minute in the
-  future. No count is never read as zero.
+- **Refused:** an unknown lot, no number, a fraction, a time with no zone, a
+  date that doesn't exist, an interval that ends before it starts, or a count
+  more than a minute in the future. No count is never read as zero.
 - **Suspect:** more cars than `effectiveCapacity`, the spaces in use that
   day. The record is kept and never served. Sessions can outnumber spaces,
   since a car may leave before its session ends.

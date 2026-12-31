@@ -12,7 +12,8 @@ trailing. The phone and tablet apps have the same gear in the tab bar.
 
 The gear is an **eight-tooth outline gear with a round hub**: SF Symbol
 `gearshape` on Apple, and the same silhouette drawn as one closed path on
-Android (`WhenBoatIcons.Settings`) and the web (`index.astro`). Never use a
+Android (`WhenBoatIcons.Settings`) and the web
+(`web/src/components/Board.astro`). Never use a
 circle with separate rays: it reads as a sun, which riders take for a
 light/dark toggle.
 
@@ -91,19 +92,26 @@ comes after. Spec and states:
   the chevrons, the swap button and `Not your trip? Tap to change.` stay.
 
 ## Getting there row (the mode row)
-On iPhone, iPad, Android and the web board, in WhenBoat and Woodstock.
-Spec, rules and files:
+On iPhone, iPad, Android and the web board, in WhenBoat and Woodstock, and in
+the Mac window beside a saved place. Spec, rules and files:
 [mode-picker.md](mode-picker.md).
 
-- **When:** exactly when Settings shows `Getting there` (location in use:
-  the wish, the grant, Precise Location on Apple and Android). Never on
-  the Mac, the menu-bar popover, the watch, widgets or other glance
-  surfaces.
+- **When:** in three cases, once a trip shows.
+  - Location is in use: the wish, the grant, and Precise Location on Apple and
+    Android. Settings shows its own `Getting there` in this case only.
+  - Location is off on a device or browser that has it: Walk, Bike and Drive are
+    greyed and open the location sheet, and `Custom time` works. WhenBoat waits
+    until FROM has a typed or learned time; Woodstock always shows the row
+    ([With location off](mode-picker.md#with-location-off)).
+  - The rider leaves from [a saved place](arrive-by.md#where-they-leave-from)
+    (WhenBoat): the row sets that place's way, with location on or off.
+
+  Never in the menu-bar popover, the watch, widgets or other glance surfaces.
 - **Where:** between the `You` line and FROM, right of the dots (Woodstock's dock
   route too). The dotted leg runs on past it. At accessibility text sizes
   it moves with the route below the answer.
-- **Look:** four equal segments (Walk, Bike, Drive, Custom time;
-  `Walk or drive` was removed in 1.1), one per `Getting there` choice in the engine's order,
+- **Look:** four equal segments (Walk, Bike, Drive, Custom time), one per
+  `Getting there` choice in the engine's order,
   at most 64 wide each, starting on the names' edge; 44 pt / 48 dp / 44 px tall; no track, dividers
   or labels. Settings' glyph for each choice at 18 pt / 28 dp / 20 px
   (Android in a heavier line, to match the SF Symbols' size and weight),
@@ -115,7 +123,8 @@ Spec, rules and files:
   answer changes in place. The current segment does nothing, except `Custom
   time`, which asks `Time to {FROM}` (Apple a popover from the
   segment, Android a dialog of radio rows, the web Settings focused on the
-  time) on every tap, the first one too.
+  time) on every tap, the first one too. Beside a saved place it asks the
+  place's minutes instead, on the web in the `Leaving from` sheet.
 - **Accessibility:** one group named `Getting there` (Apple a segmented
   picker, Android a selectable group of radio buttons, the web a toolbar
   with one tab stop and arrow keys that move without choosing); each

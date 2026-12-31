@@ -144,6 +144,8 @@ answers out with the values built into it, and every surface has to agree.
 
 The watch has no app pack, so new words reach it with an app update.
 
+Steps and code: [app-content.md](../flows/app-content.md).
+
 ### Switching a setting
 
 The [admin API](../operations.md#admin-api) can set a **switch** for a setting,
@@ -165,8 +167,6 @@ Taking it off brings back the pack's value, or the built-in one.
   start. It isn't an instant stop.
 
 Steps and code: [app-content.md](../flows/app-content.md#switch-a-setting).
-
-Steps and code: [app-content.md](../flows/app-content.md).
 
 ## The rules
 

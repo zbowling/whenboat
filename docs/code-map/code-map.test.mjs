@@ -54,7 +54,7 @@ test("sums a comment up in its first sentence, without its links", () => {
   assert.equal(summary('Colors (docs/design/a.md, "Ink (dark)"), in pairs: text, fill. More.'), "Colors, in pairs: text, fill");
   assert.equal(summary("The pace of a boat. Rules: docs/domain/pace.md."), "The pace of a boat");
   assert.equal(summary("Rounds to 5 min, e.g. 12 to 10. More."), "Rounds to 5 min, e.g. 12 to 10");
-  assert.match(summary("word ".repeat(60)), /^.{1,131}…$/);
+  assert.match(summary("word ".repeat(60)), /^.{1,161}…$/);
 });
 
 test("puts the doc of the opening comment before the ones named more often", () => {

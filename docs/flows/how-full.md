@@ -8,9 +8,10 @@ shows people on every row it knows. It never changes an answer, a row's words
 or a reminder.
 
 **State:** the service, the web board and WhenBoat for iPhone, iPad, Mac and
-Android have it, wherever the service holds the counts. Woodstock, the widgets,
-the watch, the Live Activity, the Mac's menu-bar popover, Siri and
-notifications never have it.
+Android have it, wherever the service holds the counts. The answer and rows in
+the Mac's menu-bar popover don't, but the full timetable it opens does.
+Woodstock, the widgets, the watch, the Live Activity, Siri and notifications
+never have it.
 
 ```mermaid
 flowchart TD
