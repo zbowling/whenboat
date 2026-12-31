@@ -21,11 +21,10 @@ import dev.whenboat.core.engine.PaceTuning
 import dev.whenboat.core.engine.RefixBand
 import dev.whenboat.core.engine.RowTravel
 import dev.whenboat.core.engine.Spoken
-import dev.whenboat.core.engine.TerminalTiming
-import dev.whenboat.core.engine.TimingSettings
 import dev.whenboat.core.engine.TravelBasis
 import dev.whenboat.core.engine.TravelMode
 import dev.whenboat.core.engine.TravelTuning
+import dev.whenboat.core.engine.UnbandedBasis
 import dev.whenboat.core.engine.UsualSource
 import dev.whenboat.core.engine.UsualTime
 import dev.whenboat.core.engine.atFrom
@@ -46,6 +45,7 @@ import dev.whenboat.core.engine.rowBasis
 import dev.whenboat.core.engine.rowTravel
 import dev.whenboat.core.engine.scaleMinutes
 import dev.whenboat.core.engine.travelFootnote
+import dev.whenboat.core.engine.unbandedBasis
 import dev.whenboat.core.engine.unplaced
 import dev.whenboat.core.engine.untimed
 import dev.whenboat.core.engine.usualMinutes
@@ -91,6 +91,7 @@ class PaceFixtureTest(
                 "candidate",
                 "hold",
                 "basis",
+                "unbanded",
                 "rowBasis",
                 "usualLine",
                 "rowTravel",
@@ -156,6 +157,7 @@ class PaceFixtureTest(
             "candidate" to ::candidate,
             "hold" to ::hold,
             "basis" to ::basis,
+            "unbanded" to ::unbanded,
             "rowBasis" to ::row,
             "usualLine" to ::usualLine,
             "rowTravel" to ::rowTravelCase,
@@ -187,14 +189,15 @@ class PaceFixtureTest(
         assertEquals(c["expect"].flag, got)
     }
 
+    private fun basisSource(e: JsonElement?) = BasisSource.entries.first { it.name.replaceFirstChar(Char::lowercase) == e.str }
+
     private fun rowTravelCase() {
-        val source = BasisSource.entries.first { it.name.replaceFirstChar(Char::lowercase) == c["source"].str }
         val got =
             rowTravel(
                 c["today"].flag,
                 c["basis"].number,
                 c["T"].number,
-                source,
+                basisSource(c["source"]),
                 CommuteFixtures.mode(c["bandMode"]),
                 c["usualDrives"].flag,
                 at("effectiveDeparture"),
@@ -277,18 +280,9 @@ class PaceFixtureTest(
         )
 
     private fun usual() {
-        val s = c["settings"]!!.jsonObject
-        val terminals =
-            s["terminals"]!!.jsonObject.mapValues { (_, t) ->
-                TerminalTiming(
-                    t.jsonObject["typedMinutes"].numberOrNull,
-                    t.jsonObject["ownTime"]?.flag ?: false,
-                    t.jsonObject["gettingThere"].str,
-                )
-            }
-        val settings = TimingSettings(s["locationOn"].flag, GettingThere.of(s["gettingThere"].str), terminals)
-        val got =
-            usualMinutes(c["terminal"].str!!, settings, CommuteFixtures.memory(c["memory"]), c["pace"].str, at("now"), c["timeZone"].str!!)
+        val timing = CommuteFixtures.timing(c["settings"])
+        val memory = CommuteFixtures.memory(c["memory"])
+        val got = usualMinutes(c["terminal"].str!!, timing, memory, c["pace"].str, at("now"), c["timeZone"].str!!)
         assertEquals(usualTime(c["expect"]!!.jsonObject), got)
     }
 
@@ -334,6 +328,20 @@ class PaceFixtureTest(
         val got = paceBasis(c["near"].flag, held(c["held"]), c["T"].number, CommuteFixtures.paceBand(c["hereBand"]))
         val e = c["expect"]!!.jsonObject
         assertEquals(e["basis"].number to e["fromBand"].flag, got.basis to got.fromBand)
+    }
+
+    private fun unbanded() {
+        val got =
+            unbandedBasis(
+                c["near"].flag,
+                held(c["held"]),
+                c["T"].number,
+                c["pace"].str,
+                CommuteFixtures.estimate(c["driveBand"]),
+                c["straight"].numberOrNull,
+            )
+        val e = c["expect"]!!.jsonObject
+        assertEquals(UnbandedBasis(e["basis"].number, basisSource(e["source"])), got)
     }
 
     private fun travelBasis(o: JsonObject): TravelBasis =

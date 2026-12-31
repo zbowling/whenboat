@@ -1,6 +1,7 @@
 package dev.whenboat.core
 
 import dev.whenboat.core.engine.Fix
+import dev.whenboat.core.engine.GettingThere
 import dev.whenboat.core.engine.Located
 import dev.whenboat.core.engine.NearChallenger
 import dev.whenboat.core.engine.NearHold
@@ -9,6 +10,8 @@ import dev.whenboat.core.engine.NearVia
 import dev.whenboat.core.engine.Nearest
 import dev.whenboat.core.engine.PaceBand
 import dev.whenboat.core.engine.PaceEstimate
+import dev.whenboat.core.engine.TerminalTiming
+import dev.whenboat.core.engine.TimingSettings
 import dev.whenboat.core.engine.TravelDemo
 import dev.whenboat.core.engine.TravelMode
 import dev.whenboat.core.engine.TripEntry
@@ -118,6 +121,20 @@ object CommuteFixtures {
     fun mode(e: JsonElement?): TravelMode? = TravelMode.of(e.str)
 
     fun tripEstimate(e: JsonElement?): TripEstimate? = e.obj?.let { TripEstimate(mode(it["mode"])!!, it["hi"].number, it["floor"].number) }
+
+    /** What `usualMinutes` reads of the settings. */
+    fun timing(e: JsonElement?): TimingSettings {
+        val s = e!!.jsonObject
+        val terminals =
+            s["terminals"]!!.jsonObject.mapValues { (_, t) ->
+                TerminalTiming(
+                    t.jsonObject["typedMinutes"].numberOrNull,
+                    t.jsonObject["ownTime"]?.flag ?: false,
+                    t.jsonObject["gettingThere"].str,
+                )
+            }
+        return TimingSettings(s["locationOn"].flag, GettingThere.of(s["gettingThere"].str), terminals)
+    }
 
     fun entry(o: JsonObject) =
         TripEntry(

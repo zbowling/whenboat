@@ -4,13 +4,16 @@
 // fix that is current; within a visit a band-based basis only rises, with two
 // pinned exceptions. In memory only. `holdBasis` stays beside it unchanged.
 // Pinned by service/fixtures/pace/cases.json (candidate, hold, basis,
-// rowBasis, leaveBy).
+// unbanded, rowBasis, leaveBy).
 package dev.whenboat.core.engine
 
 import java.time.Duration
 import java.time.Instant
 
-/** What a paced hold is for: the from-terminal, the mode (null: none), the usual time `T` and the pace. */
+/**
+ * What a paced hold is for: the from-terminal, the rider's way there (null:
+ * `Custom time`, which holds nothing), the usual time `T` and the pace.
+ */
 data class PaceHoldKey(
     val terminal: String,
     val mode: TravelMode?,
@@ -147,6 +150,37 @@ fun paceBasis(
         basis = if (standing) held.minutes else usualMinutes,
         fromBand = standing && held.source == HoldSource.Band,
     )
+}
+
+/** [unbandedBasis]'s minutes and what set them. */
+data class UnbandedBasis(
+    val basis: Int,
+    val source: BasisSource,
+)
+
+/**
+ * The basis while no band in the rider's way is usable: the longest of the
+ * usual time, the hold, the drive figure beyond the walk table ([driveBand])
+ * and the straight line near departure ([straight], never scaled by the
+ * pace). A tie keeps the one before it. [held] is the hold whose key matches.
+ * Flow: docs/flows/time-to-terminal.md#hold-the-estimate
+ */
+@Suppress("LongParameterList") // The fixture's inputs, one each.
+fun unbandedBasis(
+    near: Boolean,
+    held: PaceHeld?,
+    usualMinutes: Int,
+    pace: String?,
+    driveBand: PaceEstimate?,
+    straight: Int?,
+): UnbandedBasis {
+    val hold = paceBasis(near, held, usualMinutes, hereBand = null)
+    val floor = maxOf(driveBand?.let { pacedMinutes(it, pace) } ?: 0, straight ?: 0)
+    return when {
+        floor > hold.basis -> UnbandedBasis(floor, BasisSource.DriveFloor)
+        hold.fromBand -> UnbandedBasis(hold.basis, BasisSource.Band)
+        else -> UnbandedBasis(hold.basis, BasisSource.Usual)
+    }
 }
 
 /**

@@ -1287,7 +1287,12 @@ its arrival (`arrives 5:45`), in Woodstock too.
 basis (`paceHold` → `paceBasis`, today's rows through `rowBasis`), at FROM's
 gate the `atTerminal` answer (`Departs in 8 min`), and beyond the walk table
 the drive figure as a floor (every one of today's boats; the reminder sheet
-defaults to it too). The buffer is `Plan.marginMinutes`. The line: the usual
+defaults to it too). With no band in the rider's way (it expired, or the next
+fix failed, was rough or moving) `unbandedBasis` answers: the longest of the
+usual time, the hold, the drive figure and the straight line. The hold's key
+is the rider's way, so the answer, its footnote (`from where you were at
+4:48`) and the reminder sheet keep the held minutes (`HeldTravelTest`).
+The buffer is `Plan.marginMinutes`. The line: the usual
 time takes it by `usualTakesLine` (a learned drive time, `drove`, or a typed
 or default time under `Drive`, never for an own-way
 terminal), kept in `PacedPlan.usualDrive`; each row takes its own by
