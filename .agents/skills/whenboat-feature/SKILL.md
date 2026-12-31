@@ -82,6 +82,8 @@ rule change is:
 Give the code for a new or moved step its marker,
 `Flow: docs/flows/<page>.md#<step>`, on each platform and run `make flows`.
 `make flows-drift` lists the steps you changed on some platforms only.
+A new file opens with what it does and the page it follows; then run
+`make code-map` ([code map](../../../docs/code-map/README.md)).
 
 Then every surface in [docs/surfaces.md](../../../docs/surfaces.md). On
 Apple that is more than `apple/WhenBoat`: `apple/Shared/App` (intents, Live

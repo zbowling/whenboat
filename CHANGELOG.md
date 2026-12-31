@@ -370,6 +370,10 @@ shipped alongside.
   The app saves only the terminal, the way and the time: never where you are.
 - Android: Settings → Leave alerts lists the reminders you have set, each
   with `Remove reminder`.
+- For contributors: every sizeable code folder has a guide that says what it is
+  for, its own rules and what each file does, and each docs page lists the code
+  that follows it. `make code-map` keeps them in step
+  ([docs/code-map/](docs/code-map/README.md)).
 - For contributors: the product's logic as short flow pages, each step linked
   to its code on the web, Apple and Android, with a check that the links hold
   and a list of steps changed on some platforms only, or without their page

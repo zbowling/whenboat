@@ -10,6 +10,8 @@ on:
       - "apple/**"
       - "android/**"
       - "service/**"
+      - "**/AGENTS.md"
+      - ".agents/**"
       - ".github/workflows/flows.yml"
   push:
     branches: [main, "release/**"]
@@ -19,6 +21,8 @@ on:
       - "apple/**"
       - "android/**"
       - "service/**"
+      - "**/AGENTS.md"
+      - ".agents/**"
       - ".github/workflows/flows.yml"
 
 permissions:

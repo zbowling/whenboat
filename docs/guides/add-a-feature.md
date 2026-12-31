@@ -110,6 +110,7 @@ Which surfaces show which lines today is the "Answer lines" rule in
 ```markdown
 - [ ] Domain prose updated (exact strings, 12 h and 24 h)
 - [ ] Flow step updated; `make flows` clean; every step `make flows-drift` lists was compared
+- [ ] New files say what they do and name their page; `make code-map` clean
 - [ ] Fixtures written by hand; `make fixtures`; `build.mjs --check` clean
 - [ ] TypeScript engine passes (`cd web && npm test`)
 - [ ] Swift engine passes (`make test-apple`)
