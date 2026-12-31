@@ -130,7 +130,7 @@ public final class ExactTimes {
     func consider(table: TravelTable, terminal: String, fix: HereFix, near: Bool, banded: Bool) {
         if answers.contains(where: { !isCurrent($0) }) {
             answers = current(answers)
-            save()
+            save(erases: true)
         }
         guard allowed, store != nil, on != false,
             Engine.asksHere(
