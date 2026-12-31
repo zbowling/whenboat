@@ -318,8 +318,10 @@ public extension Engine {
     }
 
     /// The time set after a tap on − or +: `minutes` along the clock's own
-    /// reading, at the next time it reads that. A reading a clock change skips
-    /// is stepped over. Nil when that isn't earlier for −, or later for +.
+    /// reading, at the next time it reads that. In an hour that repeats, that is
+    /// the first of the two still ahead on the right side of `at`. A reading a
+    /// clock change skips is stepped over. Nil when none is earlier for −, or
+    /// later for +.
     /// Flow: docs/flows/arrive-by.md#set-the-time
     static func stepTime(_ at: Date, minutes: Int, now: Date, zone: String) -> Date? {
         let clock = WBTime.parts(at, zone), day = 24 * 60
@@ -328,7 +330,9 @@ public extension Engine {
             let wall = (((clock.hour * 60 + clock.minute + minutes * i) % day) + day) % day
             let to = nextTimeOfDay(hour: wall / 60, minute: wall % 60, now: now, zone: zone)
             let read = WBTime.parts(to, zone)
-            if read.hour * 60 + read.minute == wall { return (minutes < 0 ? to < at : to > at) ? to : nil }
+            guard read.hour * 60 + read.minute == wall else { continue }
+            let again = WBTime.repeated(date: WBTime.localDate(to, zone), hour: read.hour, minute: read.minute, zone: zone)
+            return [to, again].compactMap { $0 }.first { minutes < 0 ? $0 < at : $0 > at }
         }
         return nil
     }
