@@ -313,8 +313,8 @@ schedules are transcribed by hand (`service/src/regions/transcribed/`;
   ([../testing.md](../testing.md#screenshots)). Re-shoot on the production
   timetable before submission. There is no Mac screenshot (it needs
   Screen Recording permission on your Mac).
-- [ ] **Reviewer notes**, including how to see data without a commute: the
-  app opens straight into browsing.
+- [ ] **Reviewer notes**, including how to see an answer without giving a
+  location: `Pick a terminal myself` on the first screen.
 
 ## Checks only hardware or your accounts can do
 
@@ -363,12 +363,7 @@ These are the owner's; the builds record what exists.
   Before release: all three platforms released together, with the
   rebuilt travel table (`TRAVEL_VERSION` 7). Open: time a trip at each
   terminal whose parking is provisional (D4), paid-parking days at
-  Seaplane (D6), and a driver who only browses (D7).
-- [ ] Route caption wording: `EVENING · AUTOMATIC` vs `EVENING · FROM`.
-  The commute model's captions (`NEAR YOU · FROM` and the rest,
-  [../domain/commute-model.md](../domain/commute-model.md#captions-engine-strings))
-  replaced these on the main screen; the old ones remain only on the
-  legacy commute path.
+  Seaplane (D6), and a driver with no estimate and no time of their own (D7).
 - [ ] Plan-ahead ([../design/studies/plan-ahead/spec-draft.md](../design/studies/plan-ahead/spec-draft.md) is a draft).
 - [ ] Masthead: wordmark or icon only.
 - [ ] Live Activity (iOS) and Live Update (Android) lifecycle difference: an
@@ -441,13 +436,8 @@ wording and the shared behaviour):
   `Time to leave for the ferry`) and in the widget gallery copy (`Leave for
   the ferry`).
 - [ ] Light or dark by default. Woodstock follows the system setting.
-- [ ] Mondays and other no-service days. Woodstock (Apple and Android)
-  shows tomorrow's first boats under `No boats today`, each with `tomorrow`
-  under its time (the shared row rule; WhenBoat shows the shuttle the same
-  way). Study D draws no rows.
-- [ ] Default dock times and margin before the rider sets any: WhenBoat's
-  browse defaults (10 min to each dock, 5 min margin). The study's
-  8 + 2 appear only in demo mode.
+- [ ] Default dock times before the rider sets any: 10 minutes to each dock
+  and 2 early. The study's 8 + 2 appear only in demo mode.
 - [ ] Attribution in About only (`Timetable data from San Francisco Bay
   Ferry.` next to `Not affiliated with San Francisco Bay Ferry.`): the
   approved footer drops WhenBoat's operator segment.

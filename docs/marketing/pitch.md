@@ -157,9 +157,9 @@ has it.
 | Feature | Status | On the page |
 |---|---|---|
 | Leave time for this boat and the next few | Built | Yes |
-| Walk, bike, or drive and park, with parking counted | Built (typed minutes; a commute's Drive asks about parking) | Yes |
+| Walk, bike, or drive and park, with parking counted | Built (an estimate from where you are, or your own minutes) | Yes |
 | Commute: morning to work, evening home, by time of day; one tap flips it | Replaced by the commute model (a trip picked for you) | No |
-| Time your walk once (apps) | Built | Yes |
+| Time your walk once (apps) | Not in the apps: they have no stopwatch | No |
 | Leave alerts with the boat horn | Built (horn on real hardware untested, #14) | Yes |
 | Widgets, Lock Screen, Live Activity countdown, watch, Mac menu bar, Android tile | Built | Yes |
 | Estimate from where you are (location, on the device) | Built in the apps (When In Use, and during a trip you start with On my way) and on the web board ([web.md](../platforms/web.md#from-where-you-are-location)) | Yes, with the privacy lines B1 and B2 |
@@ -495,9 +495,9 @@ What it would *not* cover (for the owner):
 > few.
 >
 > **I drive to the terminal. Does that work? [new]**
-> Yes. Give it your minutes from door to gate. In the apps, set up a commute
-> with Drive and WhenBoat asks whether your minutes include parking and the
-> walk to the gate. If they don't, add those minutes and it counts them.
+> Yes. Choose Drive. With your location on, WhenBoat estimates the drive, the
+> parking and the walk to the gate. Or give it your own minutes from door to
+> gate.
 >
 > **Is WhenBoat official?**
 > No. WhenBoat is an independent project. It isn't affiliated with or
@@ -647,7 +647,7 @@ line.
 | 9 | Timetable built into the apps; answers from the first launch, offline | [docs/platforms/apple.md](../platforms/apple.md) (Data flow, step 0); [docs/platforms/android.md](../platforms/android.md) (Bundled snapshot) | OK, caveat: the watch carries 8 days and the phone the full bundle (87 days when written). Once it runs out, it says expired. |
 | 10 | The web board keeps working after load and remembers about a week | [docs/platforms/web.md](../platforms/web.md) (Offline cache); [web/src/pages/support.md](../../web/src/pages/support.md) | OK, caveat: there's no service worker, so a reload with the site itself unreachable won't load the page. |
 | 11 | Commute mode: morning points to work, evening points home, automatically; one tap flips it | docs/domain/leave-time.md (Direction) | Out of date: the commute model replaced saved commutes in build 3 ([commute-model.md](../domain/commute-model.md)). Use [C1](#c-when-the-commute-model-ships) instead. |
-| 12 | In the apps you can time your walk | [docs/privacy/inventory.md](../privacy/inventory.md) (Stopwatch samples); web/src/pages/apps.astro | OK. Re-check against commute-model.md when it's approved. |
+| 12 | In the apps you can time your walk | [docs/privacy/inventory.md](../privacy/inventory.md) (Stopwatch samples) | NOT TRUE: the apps have no stopwatch. Don't use it. |
 | 13 | Leave alerts play a real boat-horn recording, "toot-toot"; Quiet option | [web/brand/horn/PROVENANCE.md](../../web/brand/horn/PROVENANCE.md); docs/domain/leave-time.md (Catch this boat) | OK |
 | 14 | Alerts go off with the app closed and no signal | docs/platforms/apple.md (Reminders); docs/platforms/android.md (`RECEIVE_BOOT_COMPLETED`, exact alarms) | OWNER TO CONFIRM: built, but the audible horn on real hardware isn't tested yet ([docs/testing.md](../testing.md)). Test before launch. |
 | 15 | Says `Boat horn set…` only after the phone accepted it | docs/domain/leave-time.md; docs/platforms/apple.md; docs/platforms/android.md | OK |
@@ -682,7 +682,7 @@ line.
 | 44 | Trip planners look for the quickest door-to-door trip; many don't plan for driving and parking; a poor bus connection can drop the ferry | [product.md](../product.md#1-the-problem-ferry-first-commuters) | OK, caveat: an opinion, not a measured claim. Keep it general and hedged ("don't always", "many", "can"), and never name an app. |
 | 45 | A boat every 30 to 60 minutes (at commute times, depending on the route) | Bundled timetable `sb-2026-12-04-e226a46c`, weekday Tue 2026-12-08: median gap between departures 6–10 AM and 4–8 PM. Seaplane → SF 30 / 42, SF → Seaplane 55 / 50, Oakland → SF 40 / 65, SF → Oakland 35 / 65, Harbor Bay → SF 60 / 60, Richmond → SF 58 / 60, Vallejo → SF 75 / 40. | OK, caveat: true of most routes at commute times. Vallejo's morning and some evening gaps are longer, and outside commute hours gaps reach 1.5 to 3 hours. Never write "every 30 minutes". Re-check when the timetable changes. |
 | 46 | WhenBoat assumes you're taking the boat; it doesn't compare modes or route around the ferry | [product.md](../product.md#1-the-problem-ferry-first-commuters) ("What follows for the product"); the engine has no trip planner | OK |
-| 47 | Walk, bike, or drive and park; a commute's Drive asks whether your minutes include parking and the walk to the gate, and counts them if not | docs/domain/leave-time.md (Inputs, Footnote `+ 6 min parking`, Access estimates "Drive"); `apple/WhenBoat/Views/CommuteSetupView.swift`; `android/app/src/main/kotlin/dev/whenboat/app/ui/CommuteEditor.kt` | OK. On the web board and while browsing it's typed minutes only, so the page says "your minutes", and the FAQ names the apps' commute setup. |
+| 47 | Walk, bike, or drive and park; a drive's estimate counts parking and the walk to the gate | [travel-time.md](../domain/travel-time.md#parking-by-terminal) (parking by terminal); [commute-model.md](../domain/commute-model.md#getting-there) (`Getting there`) | OK. The estimate needs location on; without it the rider's own minutes count, so the FAQ answer names both. |
 | 48 | The next boats are listed, each with its own leave time | docs/domain/leave-time.md (Row status: `leave 5:00`); the screenshots' alt text on whenboat.com; the hero clock's rows | OK |
 | 49 | Woodstock: it comes often, Tuesday to Sunday; the app shows the next shuttle, the one after, and when to leave for each | Bundled timetable: no Monday trips (and none on Dec 25 and Jan 1); Tuesday (Tue 2026-12-08) 24 trips each way, mostly 22 or 36 min apart, with longer breaks (8:48 → 10:26 AM, 10:26 → 11:34 AM, 3:34 → 4:42 PM from Alameda); Saturday and Sunday 34 trips, 22 to 40 min apart. [woodstock.md](../design/woodstock.md) (rows); the Woodstock screenshot's alt text | OK, caveat: "often" is deliberate. Don't put a number on the page. Re-check when the timetable changes. |
 | 50 | Location is optional, used on your device only while the app is open to estimate your trip to the terminal, never sent or saved | [travel-time.md](../domain/travel-time.md) (built in the apps and on the web board), its Settings footer | OK, with "or during a trip you start" for On my way (build 3). The privacy lines B1 and B2 are on whenboat.com. Replaces #26. |
@@ -751,7 +751,7 @@ line breaks joined. Engine strings in `<span class="str">` stay as they are.
 | A8 | index.astro L376, Free `<p>` | `No price, no subscription, no ads. WhenBoat is a small, independent project for people who ride the boat.` | `No price, no subscription, no ads. WhenBoat is a small, independent project for people who'd rather take the boat.` (optional) |
 | A9 | index.astro L389–392, Woodstock aside `<p>` | `The Oakland–Alameda Water Shuttle is one little yellow boat: the Woodstock. So it gets its own little yellow app. One tap for your direction, one answer for when to leave. Coming soon.` | `The Oakland–Alameda Water Shuttle is one little yellow boat: the Woodstock. It comes often, Tuesday to Sunday, so you don't plan your day around it. You just want to know: do I wrap up quickly? Its own little yellow app shows the next shuttle, the one after, and when to leave for each. Coming soon.` |
 | A10 | index.astro FAQ, a **new `<details>`** after "Which ferries does it cover?" (after L454) | (none) | Q `Why not just use a trip planner?` A `Do, for trips you don't know. WhenBoat is for the trip you make most days by boat. It doesn't weigh the ferry against the bus or the train: you've already chosen it. It counts how you get to the terminal, driving and parking included, and tells you when to leave for this boat and the next few.` |
-| A11 | index.astro FAQ, a **new `<details>`** after A10 | (none) | Q `I drive to the terminal. Does that work?` A `Yes. Give it your minutes from door to gate. In the apps, set up a commute with Drive and WhenBoat asks whether your minutes include parking and the walk to the gate. If they don't, add those minutes and it counts them.` |
+| A11 | index.astro FAQ, a **new `<details>`** after A10 | (none) | Q `I drive to the terminal. Does that work?` A `Yes. Choose Drive. With your location on, WhenBoat estimates the drive, the parking and the walk to the gate. Or give it your own minutes from door to gate.` |
 | A12 | index.astro L477–479, FAQ "Where do the times come from…", last sentence | `Your leave time is only as good as the minutes you give it, so time your walk once.` | `Your leave time is only as good as your minutes to the terminal, so time your walk once, and count parking if you drive.` |
 
 Part A keeps the `<h1>` ("Not when the boat leaves. When you do."), so
