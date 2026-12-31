@@ -159,10 +159,46 @@ struct IntentAnswersTests {
     }
 
     @Test func remindingForABoatThatIsGoneSaysSo() {
-        for id in ["not-a-boat", "sf-bay:2026-12-01:gone:oakland:\(Self.sf)", "sf-bay:2026-12-07:x:oakland:nowhere"] {
+        for id in [
+            "not-a-boat", "sf-bay:2026-12-01:gone:oakland:\(Self.sf)", "sf-bay:2026-12-07:gone:oakland:\(Self.sf)",
+            "sf-bay:2026-12-07:x:oakland:nowhere",
+        ] {
             guard case .say(let said) = IntentAnswers.remind(Self.inputs(), sailingId: id) else { Issue.record("\(id)"); continue }
             #expect(said.full == "That sailing is no longer in the timetable.")
         }
+    }
+
+    /// A day the device has no timetable for: the chosen boat may still run, so
+    /// it isn't gone, no alert is set, and the next boat never takes its place.
+    @Test func remindingForABoatOnADayWithNoTimetableSaysWhatIsMissing() throws {
+        let store = Self.store()
+        let i = Self.inputs(store: store)
+        for (pair, date, words) in [
+            (TripPair(from: "oakland", to: Self.sf), "2026-12-10", "Thu"),
+            (TripPair(from: Self.sf, to: "alameda-seaplane"), "2026-12-08", "tomorrow"),
+        ] {
+            let board = try #require(store.board(from: pair.from, to: pair.to, windowStart: date, days: 1, now: Self.now))
+            let boat = try #require(board.sailings.first { $0.serviceDate == date }).id
+            guard case .arm = IntentAnswers.remind(i, sailingId: boat) else { Issue.record("\(date): listed"); continue }
+            store.removeDays(from: date)
+            guard case .say(let said) = IntentAnswers.remind(i, sailingId: boat) else { Issue.record("\(date): say"); continue }
+            let missing = "No verified timetable for \(words) yet."
+            #expect(said == VoiceDialog(full: missing, supporting: missing))
+            // The Shortcut still has its boat, with what is missing under the route.
+            let after = store.board(from: pair.from, to: pair.to, windowStart: date, days: 2, now: Self.now)
+            let kept = Voice.missingEntity(boat, board: after, now: Self.now)
+            #expect(kept.title == Labels.routeLine(from: board.from, to: board.to).text && kept.subtitle == missing)
+        }
+        let nowhere = Voice.missingEntity("not-a-boat", board: nil, now: Self.now)
+        #expect(nowhere.title == "That sailing is no longer in the timetable." && nowhere.subtitle.isEmpty)
+    }
+
+    /// With no boat found, the system runs the intent with no ferry, which is the next boat: a Shortcut would
+    /// set an alert for a boat nobody chose. So the query answers every id.
+    @Test func aShortcutsBoatIsNeverReplacedByTheNextOne() throws {
+        let intents = HereSourceChecks.code(try HereSourceChecks.read("Shared/App/SharedIntents.swift"))
+        #expect(intents.contains("static func find(_ id: String) -> Self {"))
+        #expect(intents.contains("identifiers.map(SailingEntity.find)"))
     }
 
     /// Woodstock's direction: the shuttle that way, or its sheet with no time to the dock.

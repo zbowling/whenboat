@@ -181,6 +181,25 @@ public enum Voice {
         L10n.sentences(lang, [Labels.routeLine(from: from, to: to, lang: lang).spoken, text])
     }
 
+    /// What `Remind me to leave` says for a chosen boat of `date` that its
+    /// pair's `board` doesn't list. It is gone on a date the board verifies,
+    /// and once every boat of `date` has left. On any other date it may still
+    /// run, so the sentence is the date's own line.
+    /// Flow: docs/flows/voice.md#say-the-alert-is-set
+    public static func missingSailing(on date: String, board: DepartureBoard, now: Date, lang: String = "en") -> String {
+        let today = WBTime.localDate(now, board.timeZone)
+        guard date >= WBTime.addDays(today, -1), !ReminderPlanner.verifies(board, date),
+            let line = Labels.dateLine(date: date, status: .notCovered, today: today, lang: lang)
+        else { return sentences(lang).sailingGone }
+        return L10n.sentences(lang, [line])
+    }
+
+    /// The same for a sailing's id. One that can't be read is gone.
+    public static func missingSailing(_ sailingId: String, board: DepartureBoard, now: Date, lang: String = "en") -> String {
+        guard let date = SailingAddress(sailingId: sailingId)?.serviceDate else { return sentences(lang).sailingGone }
+        return missingSailing(on: date, board: board, now: now, lang: lang)
+    }
+
     /// An armed alert as `cancelChoice` reads it.
     public struct ArmedAlert: Hashable, Sendable {
         public var key: String
@@ -257,6 +276,19 @@ public enum Voice {
         return sailingEntity(
             departure: e.scheduled, leaveBy: plan.untimed ? nil : e.leaveBy, now: now, timeZone: board.timeZone, from: board.from,
             to: board.to, style: style, lang: lang)
+    }
+
+    /// The same for a boat a Shortcut kept that `board` doesn't list: its
+    /// route, over what `missingSailing` says. With no board for its pair, the
+    /// sentence alone.
+    public static func missingEntity(
+        _ sailingId: String, board: DepartureBoard?, now: Date, lang: String = "en"
+    ) -> (title: String, subtitle: String) {
+        guard let board else { return (sentences(lang).sailingGone, "") }
+        return (
+            Labels.routeLine(from: board.from, to: board.to, lang: lang).text,
+            missingSailing(sailingId, board: board, now: now, lang: lang)
+        )
     }
 
     // MARK: Woodstock

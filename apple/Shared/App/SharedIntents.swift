@@ -93,6 +93,7 @@ struct SailingEntity: AppEntity {
     /// `5:20 PM ferry`.
     let title: String
     /// `today · San Francisco → Alameda Seaplane · leave by 5:00 PM`, or the day and the route when there is no leave time.
+    /// For a boat the timetable doesn't list, what is missing.
     let subtitle: String
 
     var displayRepresentation: DisplayRepresentation { DisplayRepresentation(title: "\(title)", subtitle: "\(subtitle)") }
@@ -102,15 +103,22 @@ struct SailingEntity: AppEntity {
         (title, subtitle) = Voice.sailingEntity(sailing, board: board, plan: plan, now: now, style: style, lang: EngineLanguage.current)
     }
 
+    private init(missing id: String, board: DepartureBoard?, now: Date) {
+        self.id = id
+        (title, subtitle) = Voice.missingEntity(id, board: board, now: now, lang: EngineLanguage.current)
+    }
+
+    /// The boat a Shortcut kept, also when the timetable no longer lists it: with none
+    /// found, the system runs the intent with no ferry, which is the next boat.
     @MainActor
-    static func find(_ id: String) -> Self? {
-        guard let address = SailingAddress(sailingId: id) else { return nil }
+    static func find(_ id: String) -> Self {
         let ctx = IntentContext.load()
         let settings = ctx.settingsStore.load()
-        guard let board = ctx.store.board(from: address.from, to: address.to, windowStart: address.serviceDate, days: 2, now: ctx.now),
-            let s = board.sailings.first(where: { $0.id == id })
-        else { return nil }
-        let plan = ctx.plan(from: address.from, to: address.to, settings: settings)
+        let board = SailingAddress(sailingId: id).flatMap {
+            ctx.store.board(from: $0.from, to: $0.to, windowStart: $0.serviceDate, days: 2, now: ctx.now)
+        }
+        guard let board, let s = board.sailings.first(where: { $0.id == id }) else { return Self(missing: id, board: board, now: ctx.now) }
+        let plan = ctx.plan(from: board.from.id, to: board.to.id, settings: settings)
         return Self(s, board: board, plan: plan, now: ctx.now, style: settings.clockStyle)
     }
 
@@ -128,7 +136,7 @@ struct SailingEntity: AppEntity {
 
 struct SailingQuery: EntityQuery {
     func entities(for identifiers: [String]) async throws -> [SailingEntity] {
-        await MainActor.run { identifiers.compactMap(SailingEntity.find) }
+        await MainActor.run { identifiers.map(SailingEntity.find) }
     }
 
     func suggestedEntities() async throws -> [SailingEntity] {

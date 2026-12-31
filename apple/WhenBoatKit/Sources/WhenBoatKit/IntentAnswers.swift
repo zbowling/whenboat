@@ -128,7 +128,9 @@ public enum IntentAnswers {
             // No boat to catch: the engine's spoken `No more boats today. Next: …`.
             return .say(answer(state))
         }
-        guard let sailing = state.board.sailings.first(where: { $0.id == target }) else { return gone }
+        guard let sailing = state.board.sailings.first(where: { $0.id == target }) else {
+            return say(Voice.missingSailing(target, board: state.board, now: i.now, lang: i.lang))
+        }
         guard !Engine.planNow(board: state.board, now: i.now, plan: state.plan).untimed else {
             return .open(sailingId: target, dialog: opening(state, sailing))
         }
