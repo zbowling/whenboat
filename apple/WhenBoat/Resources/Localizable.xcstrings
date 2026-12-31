@@ -5785,42 +5785,42 @@
         }
       }
     },
-    "No account, no ads, no advertising or tracking SDKs. Your location stays on your device unless you turn on More exact times. The trip it picks is shown on your widgets and your Apple Watch." : {
+    "No account, no ads, no advertising or tracking SDKs. The trip it picks is shown on your widgets and your Apple Watch." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sin cuenta, sin anuncios, sin SDK de publicidad ni de rastreo. Tu ubicación se queda en tu dispositivo, a menos que actives Tiempos más exactos. El viaje que elige se muestra en tus widgets y en tu Apple Watch."
+            "value" : "Sin cuenta, sin anuncios, sin SDK de publicidad ni de rastreo. El viaje que elige se muestra en tus widgets y en tu Apple Watch."
           }
         },
         "fil" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Walang account, walang ad, walang SDK para sa advertising o tracking. Nananatili sa device mo ang lokasyon mo, maliban kung i-on mo ang Mas eksaktong oras. Ang biyaheng pinili nito ay ipinapakita sa iyong mga widget at sa Apple Watch mo."
+            "value" : "Walang account, walang ad, walang SDK para sa advertising o tracking. Ang biyaheng pinili nito ay ipinapakita sa iyong mga widget at sa Apple Watch mo."
           }
         },
         "tl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Walang account, walang ad, walang SDK para sa advertising o tracking. Nananatili sa device mo ang lokasyon mo, maliban kung i-on mo ang Mas eksaktong oras. Ang biyaheng pinili nito ay ipinapakita sa iyong mga widget at sa Apple Watch mo."
+            "value" : "Walang account, walang ad, walang SDK para sa advertising o tracking. Ang biyaheng pinili nito ay ipinapakita sa iyong mga widget at sa Apple Watch mo."
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Không tài khoản, không quảng cáo, không SDK quảng cáo hay theo dõi. Vị trí của bạn ở lại trên thiết bị, trừ khi bạn bật Thời gian chính xác hơn. Chuyến được chọn sẽ hiện trên tiện ích và Apple Watch của bạn."
+            "value" : "Không tài khoản, không quảng cáo, không SDK quảng cáo hay theo dõi. Chuyến được chọn sẽ hiện trên tiện ích và Apple Watch của bạn."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "没有账号、没有广告，也没有广告或跟踪 SDK。你的位置会留在你的设备上，除非你开启“更准确的时间”。它选出的行程会显示在你的小组件和 Apple Watch 上。"
+            "value" : "没有账号、没有广告，也没有广告或跟踪 SDK。它选出的行程会显示在你的小组件和 Apple Watch 上。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "沒有帳號、沒有廣告，也沒有廣告或追蹤 SDK。你的位置會留在你的裝置上，除非你開啟「更準確的時間」。它選出的行程會顯示在你的小工具和 Apple Watch 上。"
+            "value" : "沒有帳號、沒有廣告，也沒有廣告或追蹤 SDK。它選出的行程會顯示在你的小工具和 Apple Watch 上。"
           }
         }
       }
@@ -9214,88 +9214,6 @@
         }
       }
     },
-    "To time the way to a place you save, its location, rounded to about 50 m. WhenBoat doesn't keep it." : {
-      "comment" : "Settings, Privacy summary",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Para calcular cuánto se tarda en llegar a un lugar que guardas, su ubicación, redondeada a unos 50 metros. WhenBoat no la guarda."
-          }
-        },
-        "fil" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Para malaman ang tagal ng punta sa lugar na sine-save mo, ang lokasyon nito, na ni-round sa humigit-kumulang 50 metro. Hindi ito iniimbak ng WhenBoat."
-          }
-        },
-        "tl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Para malaman ang tagal ng punta sa lugar na sine-save mo, ang lokasyon nito, na ni-round sa humigit-kumulang 50 metro. Hindi ito iniimbak ng WhenBoat."
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Để tính thời gian đi đến một địa điểm bạn lưu, vị trí của địa điểm đó, làm tròn đến khoảng 50 mét. WhenBoat không lưu lại."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "为了计算到你所保存地点的路程时间，会发送该地点的位置，取整到约 50 米。WhenBoat 不会保留它。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "為了計算到你所儲存地點的路程時間，會傳送該地點的位置，取整到約 50 公尺。WhenBoat 不會保留它。"
-          }
-        }
-      }
-    },
-    "To time the way to a place you save, its location, rounded to about 50 m. With More exact times on, the same for where you are. WhenBoat doesn't keep it." : {
-      "comment" : "Settings, Privacy summary",
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Para calcular cuánto se tarda en llegar a un lugar que guardas, su ubicación, redondeada a unos 50 metros. Con Tiempos más exactos activado, lo mismo con el lugar donde estás. WhenBoat no la guarda."
-          }
-        },
-        "fil" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Para malaman ang tagal ng punta sa lugar na sine-save mo, ang lokasyon nito, na ni-round sa humigit-kumulang 50 metro. Kapag naka-on ang Mas eksaktong oras, ganoon din ang kinaroroonan mo. Hindi ito iniimbak ng WhenBoat."
-          }
-        },
-        "tl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Para malaman ang tagal ng punta sa lugar na sine-save mo, ang lokasyon nito, na ni-round sa humigit-kumulang 50 metro. Kapag naka-on ang Mas eksaktong oras, ganoon din ang kinaroroonan mo. Hindi ito iniimbak ng WhenBoat."
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Để tính thời gian đi đến một địa điểm bạn lưu, vị trí của địa điểm đó, làm tròn đến khoảng 50 mét. Khi bật Thời gian chính xác hơn, nơi bạn đang ở cũng được gửi như vậy. WhenBoat không lưu lại."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "为了计算到你所保存地点的路程时间，会发送该地点的位置，取整到约 50 米。开启“更准确的时间”后，也会同样发送你所在的位置。WhenBoat 不会保留它。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "為了計算到你所儲存地點的路程時間，會傳送該地點的位置，取整到約 50 公尺。開啟「更準確的時間」後，也會同樣傳送你所在的位置。WhenBoat 不會保留它。"
-          }
-        }
-      }
-    },
     "Travel times come from OpenStreetMap data." : {
       "localizations" : {
         "es" : {
@@ -9816,6 +9734,47 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "核實至"
+          }
+        }
+      }
+    },
+    "We avoid sending your location, or the places you search for or set, when your device can do the work itself. When a feature needs our server, we don't store it, except for a limited time to diagnose a problem, and only if you opt in. We never link it to you or to any other data about you, and we don't share it with any third party." : {
+      "comment" : "Settings, Privacy summary",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Evitamos enviar tu ubicación, o los lugares que buscas o fijas, cuando tu dispositivo puede hacer el trabajo por sí mismo. Cuando una función necesita nuestro servidor, no la guardamos, salvo por un tiempo limitado para diagnosticar un problema y solo si lo aceptas. Nunca la vinculamos contigo ni con otros datos sobre ti, y no la compartimos con terceros."
+          }
+        },
+        "fil" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Iniiwasan naming ipadala ang lokasyon mo, o ang mga lugar na hinahanap o itinatakda mo, kapag kaya itong gawin ng device mo. Kapag kailangan ng isang feature ang server namin, hindi namin ito iniimbak, maliban sa limitadong panahon para matukoy ang isang problema, at kung papayag ka lang. Hindi namin ito kailanman iniuugnay sa iyo o sa iba pang data tungkol sa iyo, at hindi namin ito ibinabahagi sa anumang third party."
+          }
+        },
+        "tl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Iniiwasan naming ipadala ang lokasyon mo, o ang mga lugar na hinahanap o itinatakda mo, kapag kaya itong gawin ng device mo. Kapag kailangan ng isang feature ang server namin, hindi namin ito iniimbak, maliban sa limitadong panahon para matukoy ang isang problema, at kung papayag ka lang. Hindi namin ito kailanman iniuugnay sa iyo o sa iba pang data tungkol sa iyo, at hindi namin ito ibinabahagi sa anumang third party."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chúng tôi tránh gửi vị trí của bạn, hoặc những địa điểm bạn tìm hay đặt, khi thiết bị của bạn có thể tự xử lý. Khi một tính năng cần đến máy chủ của chúng tôi, chúng tôi không lưu thông tin này, trừ một thời gian giới hạn để chẩn đoán sự cố và chỉ khi bạn đồng ý. Chúng tôi không bao giờ liên kết thông tin này với bạn hay với dữ liệu nào khác về bạn, và không chia sẻ với bên thứ ba nào."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "只要你的设备自己能完成，我们就避免发送你的位置，或你搜索、设置的地点。当某项功能需要我们的服务器时，我们不会存储这些信息，除非是为了诊断问题而在有限时间内保留，而且仅在你同意时才会这样做。我们绝不会把它与你或任何其他关于你的数据关联，也不会与任何第三方分享。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "只要你的裝置自己能完成，我們就避免傳送你的位置，或你搜尋、設定的地點。當某項功能需要我們的伺服器時，我們不會儲存這些資訊，除非是為了診斷問題而在有限時間內保留，而且僅在你同意時才會這樣做。我們絕不會把它與你或任何其他關於你的資料連結，也不會與任何第三方分享。"
           }
         }
       }
