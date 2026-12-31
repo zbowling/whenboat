@@ -215,10 +215,6 @@ struct AppLogicTests {
         #expect(state.plan.accessMinutes == 20 && state.plan.marginMinutes == 0)
     }
 
-    @Test func theDemoCommuteIsValid() {
-        #expect(DemoData.commute.validationErrors.isEmpty)
-    }
-
     /// Android's semantics: one per window on commute days, ten minutes before
     /// the first boat catchable once the window opens, with the engine's text.
     @Test func routineHeadsUpsFollowTheCommuteWindows() throws {

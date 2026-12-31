@@ -21,8 +21,8 @@ struct DriverDefaultsTests {
     static var driver: Commute {
         var c = DemoData.commute
         c.morning.mode = .drive
-        c.morning.accessMinutes = 4
-        c.morning = c.morning.addingParking(12)
+        c.morning.accessMinutes = 16
+        c.morning.parkingMinutes = 12
         return c
     }
 
@@ -67,39 +67,24 @@ struct DriverDefaultsTests {
         #expect(DriverDefaults.planLine(nil, terminal: "t-dock", timeZone: "America/Los_Angeles") == nil)
     }
 
-    /// The commute editor's `Parking and walk` starts at the terminal's usual
-    /// minutes only where its driver defaults list a line window (open
-    /// question D3), never under 5, and at 5 at every other terminal.
-    @Test func theEditorsParkingStartsAtAnApprovedTerminalsAndNeverUnderFive() {
-        #expect(DriverDefaults.commuteUsual(Self.defaults, terminal: "alameda-seaplane") == 3)
-        #expect(DriverDefaults.parkingStart(Self.defaults, terminal: "alameda-seaplane") == 5)
-        var high = Self.defaults
-        high.parking["alameda-seaplane"] = 12
-        #expect(DriverDefaults.parkingStart(high, terminal: "alameda-seaplane") == 12)
-        #expect(DriverDefaults.commuteUsual(Self.defaults, terminal: "sf-ferry-building") == nil)
-        #expect(DriverDefaults.parkingStart(Self.defaults, terminal: "sf-ferry-building") == 5)
-        #expect(DriverDefaults.parkingStart(Self.defaults, terminal: "mare-island") == 5)
-        #expect(DriverDefaults.parkingStart(Self.defaults, terminal: "unknown") == 5)
-        #expect(DriverDefaults.parkingStart(nil, terminal: "alameda-seaplane") == 5)
-        var low = Self.defaults
-        low.parking["alameda-seaplane"] = 4
-        #expect(DriverDefaults.parkingStart(low, terminal: "alameda-seaplane") == 5)
-    }
+    // MARK: A saved commute's parking
 
-    /// The editor's help line: the same words as Android. No line help: the line adds no minutes.
-    @Test func theEditorsHelpLineNamesTheUsual() {
-        var high = Self.defaults
-        high.parking["alameda-seaplane"] = 12
-        func help(_ terminal: String, _ parking: Int?) -> String? {
-            DriverDefaults.editorHelp(high, terminal: terminal, name: "Alameda Seaplane", parking: parking)
-        }
-        #expect(help("alameda-seaplane", 12) == nil)
-        #expect(help("alameda-seaplane", 6) == "WhenBoat’s usual for Alameda Seaplane is 12 min.")
-        // The rider's own total (nil): nothing.
-        #expect(help("alameda-seaplane", nil) == nil)
-        // Every other terminal: nothing.
-        #expect(help("sf-ferry-building", 5) == nil)
-        #expect(DriverDefaults.editorHelp(nil, terminal: "alameda-seaplane", name: "Alameda Seaplane", parking: 6) == nil)
+    /// A saved drive whose parking outgrew its minutes counts no more than
+    /// the minutes; the number is kept for another way there, and not counted.
+    @Test func aSavedDrivesParkingIsNeverMoreThanItsMinutes() throws {
+        var w = Self.driver.morning
+        #expect(w.driveParkingMinutes == 12)
+        w = try JSONDecoder().decode(CommuteWindow.self, from: JSONEncoder().encode(w))
+        #expect(w == Self.driver.morning)
+        w.accessMinutes = 10
+        #expect(w.driveParkingMinutes == 10)
+        w.parkingMinutes = -3
+        #expect(w.driveParkingMinutes == 0)
+        w.parkingMinutes = nil
+        #expect(w.driveParkingMinutes == nil)
+        w = Self.driver.morning
+        w.mode = .walk
+        #expect(w.driveParkingMinutes == nil && w.parkingMinutes == 12)
     }
 
     // MARK: A new table and the learned usual time
@@ -202,8 +187,8 @@ struct DriverDefaultsTests {
         defer { try? FileManager.default.removeItem(at: dir) }
         var c = Self.driver
         c.evening.mode = .drive
-        c.evening.accessMinutes = 10
-        c.evening = c.evening.addingParking(15)
+        c.evening.accessMinutes = 25
+        c.evening.parkingMinutes = 15
         let evening = try #require(WBTime.parse("2026-12-08T16:30:00-08:00"))
         let state = try #require(ClockState.make(settings: Self.settings(c), store: store, now: evening, deviceTimeZone: DemoData.zone))
         #expect(state.from.id == "sf-ferry-building")

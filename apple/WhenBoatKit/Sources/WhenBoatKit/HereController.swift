@@ -144,13 +144,6 @@ public final class HereController {
         }
     }
 
-    /// The terminal's usual parking and walk to the gate (the table's), for
-    /// the Settings stepper; nil without a table entry.
-    public func parkAndWalkDefault(terminal: String) -> Int? {
-        guard enabled else { return nil }
-        return currentTable()?.terminals[terminal]?.parkAndWalkMinutes
-    }
-
     // MARK: Events
 
     /// The switch changed (a tap, a restored setting, Reset). Off forgets

@@ -68,7 +68,7 @@ final class TerminalChoiceTests: XCTestCase {
     }
 
     /// A terminal the catalog doesn't hold (a saved one that is gone, or no
-    /// catalog yet) changes nothing: the editor keeps what was saved.
+    /// catalog yet) changes nothing: what was saved stays.
     func testAnUnknownFromChangesNothing() {
         XCTAssertEqual(TerminalChoice.destination("oakland", from: "old-pier-9", in: catalog), "oakland")
         XCTAssertEqual(TerminalChoice.destination("oakland", from: "larkspur", in: []), "oakland")

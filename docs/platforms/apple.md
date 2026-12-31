@@ -2023,9 +2023,7 @@ started with On my way on an iPhone, whose claim the Live Activity shows
   (`TimingSettingsSection`), asked once on first run, and the estimate
   feeds the commute model's pace and hold
   ([The commute model](#the-commute-model-which-trip-your-timing-trip-memory)).
-  `HereSettingsSection`, `Getting there when browsing` and `Parking and
-  walk to the gate` are gone; the permission, in-memory and one-shot rules
-  below are unchanged. The purpose string is now `WhenBoat uses your
+  The purpose string is `WhenBoat uses your
   location on this device to find your closest terminal and work out when
   you need to leave. Your location stays on this device unless you turn on
   More exact times.` (Woodstock:
@@ -2037,22 +2035,10 @@ started with On my way on an iPhone, whose claim the Live Activity shows
   switch under `Use my location`. While the trip starts from a saved place or a
   cleared start (`TripEnds.startsHere`) the question hides and nothing is asked.
   Not on the Mac, which never reads location. Tests: `HereExactTests`.
-- **Before: opt-in, off by default.** Settings had one section, `From where you
-  are`, after `Browsing other routes` (Woodstock: after `Your timing`),
-  shared as `HereSettingsSection` (iOS only, so the Mac's Settings window
-  never shows it): the switch `Estimate from my location`; with it on,
-  `Getting there when browsing` (Woodstock: `Getting there`), Walk or
-  Drive; with Drive, `Parking and walk to the gate`, starting at the
-  terminal's usual value from the table and stored only once the rider
-  changes it (`UserSettings.parkAndWalkMinutes`, nil until then); and a
-  status row with `Open Settings` when iOS has location off (`Location is
-  off for WhenBoat`, also after a restore, which brings back the switch
-  but not the permission) or Precise Location off (`Precise Location is
-  off`). The footer is the owner's copy (Woodstock says Woodstock and the
-  dock, and has no commutes). `About this data`
-  (whenboat.com/licenses#travel) is the section's last row, a whole tap
-  target tall (build 4 accessibility audit, A11Y-IOS-02; it was a 15 pt
-  footer link). With location off the
+- **With location off.** While iOS has location off for the app, also after a
+  restore, which brings back the switch but not the permission, Settings shows
+  a status row with `Open Settings` (`Location is off for WhenBoat`, or
+  `Precise Location is off`). The
   main screen greys what needs it and explains on a tap
   (`LocationSheet`, `AppModel+LocationOff`;
   [mode-picker.md](../design/mode-picker.md#with-location-off)).
