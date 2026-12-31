@@ -5,6 +5,7 @@ import { inflateRawSync } from "node:zlib";
 import { BufferAttribute, InstancedMesh, Mesh, Vector3 } from "three";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { readShape } from "../src/lib/client/bay-finer";
 import { readSplit } from "../src/lib/client/bay-tiles";
 import table from "../brand/bay/tiles/tiles.json";
 
@@ -117,27 +118,13 @@ export async function web(): Promise<Bay> {
 /** One of the meshes `pack` in city.mjs writes. */
 function unpack(bytes: Uint8Array): Triangles {
   const b = inflateRawSync(bytes);
-  const [count, size, colors] = [0, 4, 8].map((k) => b.readUInt32LE(k)) as [number, number, number];
-  const step = b.readFloatLE(12);
-  const start = 28 + colors * 6;
-  const at = [0, 1, 2].map((k) => {
-    let value = b.readInt32LE(16 + k * 4);
-    const from = start + 3 * count * k;
-    return Float32Array.from({ length: count }, (_, i) => {
-      const v = b[from + i]! | (b[from + count + i]! << 8) | (b[from + 2 * count + i]! << 16);
-      value += (v >>> 1) ^ -(v & 1);
-      return value * step;
-    });
+  const { step, low, at, indices } = readShape(
+    b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer,
+  );
+  const out = new Float32Array(indices.length * 3);
+  indices.forEach((corner, i) => {
+    for (let k = 0; k < 3; k++) out[i * 3 + k] = (low[k]! + at[corner * 3 + k]!) * step;
   });
-  const from = start + 14 * count;
-  const out = new Float32Array(size * 3);
-  let next = 0;
-  for (let i = 0; i < size; i++) {
-    const back = b[from + i]! | (b[from + size + i]! << 8) | (b[from + 2 * size + i]! << 16);
-    const corner = next - back;
-    if (back === 0) next++;
-    for (let k = 0; k < 3; k++) out[i * 3 + k] = at[k]![corner]!;
-  }
   return out;
 }
 

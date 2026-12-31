@@ -3,7 +3,7 @@
 import { Box3, BufferAttribute, BufferGeometry, Vector3 } from "three";
 import closes from "../../../brand/bay/tiles/close.json";
 
-const urls = import.meta.glob<string>("../../../brand/bay/tiles/*.glb", {
+const urls = import.meta.glob<string>(["../../../brand/bay/tiles/*.glb", "!../../../brand/bay/tiles/*.near.glb"], {
   eager: true,
   query: "?url",
   import: "default",

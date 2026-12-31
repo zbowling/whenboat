@@ -330,8 +330,9 @@ used only to hold back data sharing and route alerts.
   ([rules](../domain/content-packs.md#finer-models)). With location on, the
   3D map opens on the rider and their closest dock, so the files asked for tell
   which part of the Bay that is; the position itself is never sent, and the
-  API neither keeps nor logs which files were asked for. The board loads its
-  finer models by view in the same way, in squares of 720 m, from its own site.
+  API neither keeps nor logs which files were asked for. The board asks
+  the API for the same files, but for those around the ferry docks, which are on
+  its own origin, and the browser caches them.
   For 2D, the board and Android use MapLibre from
   WhenBoat's own API (`/v1/basemap/`: an OpenStreetMap extract of the Bay,
   its styles and glyphs), fetched only while that tab is open; no third
