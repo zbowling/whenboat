@@ -777,6 +777,71 @@ export function siriFixtures({ board, sailing }) {
   };
 
   // ---- Failure and other fixed messages ----------------------------------
+  // ---- A chosen boat the board doesn't list (RemindMeToLeaveIntent with a SailingEntity)
+  const GONE = "That sailing is no longer in the timetable.";
+  const WED = "2026-12-09";
+  const dated = (...dates) => board({ dates: dates.map(([date, status]) => ({ date, status })), sailings: [] });
+  const missingSailings = {
+    description:
+      "missingSailing(board, serviceDate, now): what `Remind me to leave` says for a chosen boat its pair's board doesn't list. serviceDate is the one in the sailing's id. The rule is reminders/cases.json `sheetSailing`'s, as a sentence: the boat is gone only on a date the board verifies (`service` or `noService`). On any other date, or one that isn't on the board, it may still run, and the sentence is that date's dateLine for `notCovered` with punct.sentenceEnd. A boat dated before yesterday is gone whatever the board says, since every boat of that date has left: a Shortcut can keep a boat for weeks. Dates are the board's timeZone. The same in 12 h and 24 h.",
+    cases: [
+      {
+        id: "gone",
+        note: "Monday is verified and the boat isn't on it.",
+        now: at(MON, "16:10"),
+        serviceDate: MON,
+        board: dated([MON, "service"], [TUE, "service"]),
+        expect: GONE,
+      },
+      {
+        id: "gone-no-boats-that-day",
+        note: "`noService` is verified too.",
+        now: at(MON, "16:10"),
+        serviceDate: MON,
+        board: dated([MON, "noService"], [TUE, "service"]),
+        expect: GONE,
+      },
+      {
+        id: "today-not-verified",
+        now: at(MON, "16:10"),
+        serviceDate: MON,
+        board: dated([MON, "unknown"], [TUE, "service"]),
+        expect: "No verified timetable for today yet.",
+      },
+      {
+        id: "tomorrow-not-covered",
+        note: "Tuesday's file is missing, between two verified days: Tuesday's boat may still run.",
+        now: at(MON, "21:00"),
+        serviceDate: TUE,
+        board: dated([MON, "service"], [TUE, "notCovered"], [WED, "service"]),
+        expect: "No verified timetable for tomorrow yet.",
+      },
+      {
+        id: "date-not-on-the-board",
+        note: "The board ends on Tuesday. Dec 11 is four days ahead, so it is named by its weekday.",
+        now: at(MON, "16:10"),
+        serviceDate: "2026-12-11",
+        board: dated([MON, "service"], [TUE, "service"]),
+        expect: "No verified timetable for Fri yet.",
+      },
+      {
+        id: "yesterday-not-covered",
+        note: "12:10 AM on Tuesday: a boat dated Monday can still leave after midnight.",
+        now: at(TUE, "00:10"),
+        serviceDate: MON,
+        board: dated([MON, "notCovered"], [TUE, "service"]),
+        expect: "No verified timetable for Mon Dec 7 yet.",
+      },
+      {
+        id: "before-yesterday",
+        note: "12:10 AM on Wednesday: Monday's last boats left by Tuesday. The board starts at yesterday, so it doesn't list Monday.",
+        now: at(WED, "00:10"),
+        serviceDate: MON,
+        board: dated([TUE, "service"], [WED, "service"]),
+        expect: GONE,
+      },
+    ],
+  };
   const messages = {
     description:
       "Fixed sentences: needsTimetable(appName), pickTerminal(appName) (a timetable is there, but no trip is known: never an answer for a pair nobody chose; Woodstock always has its own), notificationsOff(appName), sameTerminal(terminal), noRoute(from, to), and the constants sailingGone, terminalGone (a terminal a phrase, Shortcut or Spotlight result names that the device's timetable no longer lists: never `Open WhenBoat once…` when a timetable is there), whichWay (Woodstock's remind intent asks it, with both directions to choose from, when the side the rider is on is unknown), noAlert and demo. appName is the app's display name (WhenBoat or Woodstock); terminals by short name.",
@@ -791,7 +856,7 @@ export function siriFixtures({ board, sailing }) {
     ],
     sameTerminal: [{ terminal: SF, expect: "From and To are both San Francisco. Choose two different terminals." }],
     noRoute: [{ from: LARK, to: VAL, expect: "The timetable on this device has no boats from Larkspur to Vallejo." }],
-    sailingGone: "That sailing is no longer in the timetable.",
+    sailingGone: GONE,
     terminalGone: "That terminal is no longer in the timetable.",
     whichWay: "Which way are you going?",
     noAlert: "No leave alert is set.",
@@ -942,6 +1007,7 @@ export function siriFixtures({ board, sailing }) {
     reminded,
     cancel,
     sailingEntities,
+    missingSailings,
     messages,
     shuttle,
   };

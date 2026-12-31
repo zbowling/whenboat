@@ -183,6 +183,22 @@ rider picks the minutes there
 the boat of the trip shown, a boat chosen in Shortcuts on any pair, Woodstock's
 remind phrase and the control, which can show no dialog.
 
+**A chosen boat the timetable doesn't list.** `missingSailing(board,
+serviceDate, now)` is all the intent says, and no alert is set. The rule is the
+reminder sheet's ([leave-time.md](leave-time.md#catch-this-boat-one-off-reminders)):
+a boat is gone only on a verified date.
+
+- On a `service` or `noService` date: `That sailing is no longer in the
+  timetable.`
+- On any other date the boat may still run, so the sentence is the date's own
+  line: `No verified timetable for tomorrow yet.`
+- A boat dated before yesterday is gone, whatever the board says: all of that
+  date's boats have left. A Shortcut can keep a boat for weeks.
+- A sailing id that can't be read, or one that names a terminal the timetable
+  doesn't list, is gone too.
+
+Pinned by `siri/cases.json` `missingSailings`.
+
 ### No trip known
 
 The trip an intent answers for is the one the widgets show: the trip
@@ -237,7 +253,7 @@ subtitle }` for `SailingEntity`'s display (Shortcuts' ferry picker):
 | `needsTimetable(appName)` | `Open WhenBoat once to download the timetable.` (`Open Woodstock once …`) |
 | `pickTerminal(appName)` | `Open WhenBoat and pick your terminal.` ([no trip known](#no-trip-known)) |
 | `notificationsOff(appName)` | `Notifications are off for WhenBoat, so no alert was set.` |
-| `SAILING_GONE` | `That sailing is no longer in the timetable.` |
+| `SAILING_GONE` | `That sailing is no longer in the timetable.` ([on a verified date](#reminders)) |
 | `NO_ALERT` | `No leave alert is set.` |
 | `TERMINAL_GONE` | `That terminal is no longer in the timetable.` |
 | `WHICH_WAY` | `Which way are you going?` (Woodstock's remind intent) |

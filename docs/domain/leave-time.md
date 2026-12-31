@@ -505,7 +505,9 @@ its own access minutes, margin, mode and place label.
   [reconcile](#reconcile-new-data-for-an-armed-reminder). On any other date it
   may still run. The sheet keeps it, says the date's line (`No verified
   timetable for tomorrow yet`,
-  [`dateLine`](#timetable-lines-and-alternatives)) and offers nothing. An alert
+  [`dateLine`](#timetable-lines-and-alternatives)) and offers nothing. `Set
+  alert` answers with the same line when the timetable drops the boat as it is
+  pressed, and so do [Siri and Shortcuts](siri.md#reminders). An alert
   already set stays set, and the rider can still remove it. A sheet opened from
   an alert starts from the boat the alert saved, so it shows that boat's time
   and day although the timetable doesn't list it.
