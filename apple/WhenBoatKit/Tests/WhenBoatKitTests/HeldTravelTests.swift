@@ -27,7 +27,6 @@ struct HeldTravelTests {
             self.time = time
             fake.fixes = [screen.fix(north: 1600)]
             controller = HereController(provider: fake, clock: WBClock { time.now }, loadTable: { DemoTravel.table(.bay) })
-            controller.findsTerminal = true
             controller.confirmDelay = .seconds(3600)
             controller.refixFloor = .seconds(3600)
             controller.setEnabled(true)

@@ -277,7 +277,6 @@ struct TripHereTests {
         let fake = FakeLocationProvider(.granted(precise: true))
         fake.fixes = [screen.fix(north: metres), screen.fix(north: metres), screen.fix(north: metres)]
         let c = HereController(provider: fake, clock: .fixed(screen.now), loadTable: { table })
-        c.findsTerminal = true
         c.setEnabled(true)
         c.show()
         await c.settle()
@@ -419,7 +418,6 @@ struct TripHereTests {
         let fake = FakeLocationProvider(.granted(precise: true))
         fake.fixes = [screen.fix(north: 0)]
         let c = HereController(provider: fake, clock: .fixed(screen.now), loadTable: { DemoTravel.table(.bay) })
-        c.findsTerminal = true
         c.setEnabled(true)
         c.show()
         await c.settle()
@@ -436,7 +434,6 @@ struct TripHereTests {
         let screen = DemoScreen(at: "2026-12-07T16:48:00-08:00")
         let fake = FakeLocationProvider(.granted(precise: true))
         let c = HereController(provider: fake, clock: .fixed(screen.now), loadTable: { DemoTravel.table(.bay) })
-        c.findsTerminal = true
         c.setEnabled(true)
         c.show()
         await c.settle()
@@ -487,7 +484,6 @@ struct TripHereTests {
         let fake = FakeLocationProvider(.granted(precise: true))
         fake.fixes = [screen.fix(north: 8000), screen.fix(north: 8000), screen.fix(north: 8000)]
         let c = HereController(provider: fake, clock: .fixed(screen.now), loadTable: { DemoTravel.table(.bay) })
-        c.findsTerminal = true
         c.setEnabled(true)
         c.show()
         await c.settle()

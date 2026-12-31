@@ -20,8 +20,6 @@ extension AppModel {
     func makeLocation() -> HereController {
         let config = config
         let c = HereController(provider: Self.locationProvider(config), clock: config.clock, loadTable: { Self.loadTravelTable(config) })
-        // The commute model: a fix whenever the switch is on, and each one finds the closest terminal.
-        c.findsTerminal = true
         c.onlyBetween = config.fixedPair
         c.setEnabled(settings.useLocation && tripDevice.setup.askedAt != nil)
         // Before `onChange`: this may already report one.

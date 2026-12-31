@@ -34,7 +34,6 @@ struct HereExactTests {
         let provider = FakeLocationProvider(.granted(precise: true))
         provider.fixes = [screen.fix(north: 1600)]
         let c = HereController(provider: provider, clock: .fixed(screen.now), loadTable: { DemoTravel.table(.bay) })
-        c.findsTerminal = true
         c.confirmDelay = .seconds(3600)
         c.exact.start(
             store: store, now: { [screen] in screen.now },

@@ -39,7 +39,6 @@ struct HereEarlyReadingTests {
 
     func controller(_ provider: any LocationProvider) -> HereController {
         let c = HereController(provider: provider, clock: .fixed(screen.now), loadTable: { DemoTravel.table(.bay) })
-        c.findsTerminal = true
         c.confirmDelay = .seconds(3600)
         c.setEnabled(true)
         return c

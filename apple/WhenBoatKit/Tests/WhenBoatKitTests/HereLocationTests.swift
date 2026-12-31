@@ -127,7 +127,6 @@ struct DemoScreen {
 
     func controller(_ provider: (any LocationProvider)?, clock: WBClock? = nil, table: TravelTable?) -> HereController {
         let c = HereController(provider: provider, clock: clock ?? .fixed(now), loadTable: { table })
-        c.findsTerminal = true
         c.onlyBetween = pair
         c.confirmDelay = .seconds(3600)
         c.refixFloor = .seconds(3600)

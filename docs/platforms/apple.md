@@ -2090,7 +2090,7 @@ started with On my way on an iPhone, whose claim the Live Activity shows
   `kCLLocationAccuracyHundredMeters` and settle for 100 m. A `rough` fix gets
   one retry at `kCLLocationAccuracyBest`; 15 s timeout. **Finding the terminal, an
   imprecise fix near close terminals gets that retry too**
-  (`HereController.wantsPrecise`): with `findsTerminal`, a first fix that
+  (`HereController.wantsPrecise`): a first fix that
   `nearestTerminal` (or a companion's `nearerEnd`) calls `close` and not
   `precise` (over `TravelConstants.preciseAccuracyMeters`, 30 m) is one the
   near hold counts for nothing, so an indoor 40–150 m Wi-Fi answer (not
@@ -2108,8 +2108,7 @@ started with On my way on an iPhone, whose claim the Live Activity shows
   65 m then 8 m on each ask finds and confirms the terminal;
   `aRougherRetryKeepsTheFirstFix`;
   `farFromCloseTerminalsAnImpreciseFixGetsNoRetry`;
-  `notFindingTheTerminalAnImpreciseCloseFixGetsNoRetry`: a typed route's
-  band never waits; `aCompanionJudgesCloseByItsOwnTwoEnds`: Woodstock's
+  `aCompanionJudgesCloseByItsOwnTwoEnds`: Woodstock's
   `nearerEnd` decides `close`). Not checked on a real iPhone: how soon the
   first reading within 100 m comes, how often an ask at ten metres answers over 30 m indoors, and whether
   best then gets under it, aren't checked. A fix is a reading taken at or
@@ -2127,7 +2126,7 @@ started with On my way on an iPhone, whose claim the Live Activity shows
   screen shows, whatever the way
   ([commute-model.md](../domain/commute-model.md#when-fixes-are-taken)): when it
   appears with the switch on, a precise grant and no usable band; on pull to
-  refresh; when the screen turns to a new route (from-terminal, mode or parking)
+  refresh; when the screen turns to a new route (from-terminal or mode)
   with no usable band; and before the band, or a fix that gave none, stops
   counting (`Pace.refixAt`: 45 s early, so 75 s walk, 45 s drive and bike). A usable band is one the route on screen gets from the fix:
   a fresh reading that is rough, stale, from the future or out of the
@@ -2144,16 +2143,14 @@ started with On my way on an iPhone, whose claim the Live Activity shows
   (pinned by reminders `sheetCannot`).
 - **The engine's input.** `HereController` (WhenBoatKit, owned by
   `AppModel` through `AppModel+Location.swift`) keeps the fix, each
-  terminal's lookup and the hold in memory only, and builds the engine's
-  `here` for the main screen's state alone (`ClockState.located`, called
-  only by `AppModel.mainState`): the band to the from-terminal and to the
-  other one (the other-end rule), the hold's `lookup` event at each
-  recompute and its `show` event when the screen appears, the off reasons
-  (`noFix`, `noTable`, `denied`, `approximate`, and the lookup's). A commute
-  window uses its own mode (bike, transit and other keep typed minutes,
-  `here` nil) and, for a drive, the parking the rider gave apart
-  (`Plan.parkingMinutes`), else the table's park-and-walk; browsing and
-  Woodstock use `Getting there` and the rider's parking. The answer, rows, footnote
+  terminal's lookup and the hold in memory only. Its `tripHere` gives the main
+  screen's state alone what the fix says (`ClockState.tripLocated`, called
+  only by `AppModel.tripState`): the band to the from-terminal and to the
+  other one (the other-end rule), the hold (`PaceHold`), whether the rider is
+  at the terminal, and why there is no band (`noFix`, `noTable` or the
+  lookup's reason); nil while location is off, denied or approximate. The way
+  is FROM's own `Getting there` (`Custom time` takes no band), and a drive
+  uses the table's park-and-walk. The answer, rows, footnote
   (with `© OpenStreetMap contributors` linked to
   openstreetmap.org/copyright, and a VoiceOver action) and the reminder
   sheet's default (`ReminderPlanner.sheetAccessMinutes`, with its caption
@@ -2169,14 +2166,14 @@ started with On my way on an iPhone, whose claim the Live Activity shows
   there by `npm run travel -- ship`. The table shipped on 2026-12-06
   (`tt-261205-b30d9b2a`), and the regenerated project (`make
   apple-project`) has both files in WhenBoat's and Woodstock's Copy Bundle
-  Resources. A build without them has no table: near departure the footnote
-  says `no estimate from here` (`noTable`), never an error. The Mac app
+  Resources. A build without them has no table: the rider's usual time
+  answers (`noTable`), never an error. The Mac app
   reads only the terminals' facts from it (the driver defaults and the
   directions points), never with a position; the watch and the widget
   extensions don't carry it.
 - **Typed-only surfaces.** Widgets, complications, the watch, the Mac menu
   bar, App Intents, Siri, Shortcuts, the control and the Live Activity
-  plan with `ClockState.make`, which takes no `here`, so they can say
+  plan with `TripSurface.state`, which takes no `here`, so they can say
   `Leave by 5:00` while the app says `Leave here by 4:39` (the spec's known
   disagreement). The Live Activity and an armed alert keep the minutes the
   rider armed (possibly the sheet's band default), never the position. The
@@ -2205,11 +2202,12 @@ started with On my way on an iPhone, whose claim the Live Activity shows
   fixed clocks with normal, zero and negative ages and a pinned now; the
   switch, prompts, denied, approximate, a lapsed Allow Once, the rough
   retry, no fix, no table, pending and cancel on hide, the re-fix, the hold
-  across hide and show and its release, redaction),
+  across hide and show and its release, a new Woodstock dock's default
+  minutes, redaction),
   `HereFindPrecisionTests` (finding the terminal: the retry at best near
   close terminals, a companion's own two ends), `HereRouteTests` (no
-  fix for a bike window, a rough reading never counts as usable, a drive
-  commute's own parking in its band), `HereDemoTests` (demo
+  estimate for a terminal the table lacks, a rough reading never counts as
+  usable), `HereDemoTests` (demo
   screens, every typed surface planning the typed answer with a hold in
   memory, the bundled table's sidecar checks and the real table when the
   pipeline has built it), `HereChecksTests` (the two alignments below, and
@@ -2446,9 +2444,9 @@ only adds the footnote's note.
   `Remind me to leave` from Siri, Shortcuts, a widget or the control arms
   with the same default (`ReminderActions.remind`), and its Live Activity
   takes those minutes. An armed alert keeps the minutes it was armed with.
-- **Settings.** Browsing by car has no parking stepper: the location
-  route passes no parking (`HereController.route`), so the band takes the
-  table's value, as on Android and the web. `UserSettings.parkAndWalkMinutes`
+- **Settings.** Driving has no parking stepper: `HereController.lookup`
+  passes no parking, so the band takes the table's value, as on Android and
+  the web. `UserSettings.parkAndWalkMinutes`
   is still decoded so older settings load, and nothing reads it.
 - **Not covered.** A terminal renamed after the table was built has no
   entry under its new id until the table is rebuilt (no line). A watch has

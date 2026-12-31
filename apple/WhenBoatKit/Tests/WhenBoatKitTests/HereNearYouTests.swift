@@ -29,7 +29,6 @@ struct HereNearYouTests {
     /// A controller on the City Hall slice whose first fix has landed.
     static func located(_ fake: FakeLocationProvider) async -> HereController {
         let c = HereController(provider: fake, clock: .fixed(now), loadTable: { Fixtures.nearTable("alamedaCityHall") })
-        c.findsTerminal = true
         c.confirmDelay = .seconds(3600)
         c.setEnabled(true)
         c.show()

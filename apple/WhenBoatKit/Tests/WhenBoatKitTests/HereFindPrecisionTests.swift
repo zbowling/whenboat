@@ -32,7 +32,6 @@ struct HereFindPrecisionTests {
             Self.westAlameda(accuracy: 65, at: later), Self.westAlameda(accuracy: 8, at: later),
         ]
         let c = HereController(provider: fake, clock: WBClock { now.value }, loadTable: { DemoTravel.table(.bay) })
-        c.findsTerminal = true
         c.confirmDelay = .seconds(3600)  // the test sends the confirming fix itself
         #expect(c.nearest(Self.westAlameda(accuracy: 65, at: screen.now)).close, "the spot is near close terminals")
         c.setEnabled(true)
@@ -64,7 +63,6 @@ struct HereFindPrecisionTests {
         // One for the cancelled request, one for the next.
         fake.fixes = [Self.westAlameda(accuracy: 8, at: screen.now), Self.westAlameda(accuracy: 8, at: screen.now)]
         let c = HereController(provider: fake, clock: .fixed(screen.now), loadTable: { DemoTravel.table(.bay) })
-        c.findsTerminal = true
         c.confirmDelay = .seconds(3600)
         c.setEnabled(true)
         c.show()
@@ -86,7 +84,6 @@ struct HereFindPrecisionTests {
         let fake = FakeLocationProvider(.granted(precise: true))
         fake.fixes = [Self.westAlameda(accuracy: 65, at: screen.now), Self.westAlameda(accuracy: 65, at: screen.now)]
         let c = HereController(provider: fake, clock: .fixed(screen.now), loadTable: { DemoTravel.table(.bay) })
-        c.findsTerminal = true
         c.confirmDelay = .seconds(3600)
         c.setEnabled(true)
         c.show()
@@ -118,7 +115,6 @@ struct HereFindPrecisionTests {
         let fake = FakeLocationProvider(.granted(precise: true))
         fake.fixes = [Self.westAlameda(accuracy: 65, at: screen.now), Self.westAlameda(accuracy: 90, at: screen.now)]
         let c = HereController(provider: fake, clock: .fixed(screen.now), loadTable: { DemoTravel.table(.bay) })
-        c.findsTerminal = true
         c.setEnabled(true)
         c.show()
         await c.settle(until: { c.fix != nil })
@@ -134,7 +130,6 @@ struct HereFindPrecisionTests {
         let far = screen.fix(north: 1600, accuracy: 65)
         fake.fixes = [far, screen.fix(north: 1600, accuracy: 8)]
         let c = HereController(provider: fake, clock: .fixed(screen.now), loadTable: { DemoTravel.table(.bay) })
-        c.findsTerminal = true
         #expect(!c.nearest(far).close, "only San Francisco's walk grid holds the spot")
         c.setEnabled(true)
         c.show()
@@ -157,7 +152,6 @@ struct HereFindPrecisionTests {
         let shuttle = FakeLocationProvider(.granted(precise: true))
         shuttle.fixes = [between(65), between(8)]
         let w = HereController(provider: shuttle, clock: .fixed(screen.now), loadTable: { DemoTravel.table(.waterShuttle) })
-        w.findsTerminal = true
         w.onlyBetween = .waterShuttle
         w.confirmDelay = .seconds(3600)  // no confirming fix mid-test on a slow runner
         #expect(w.nearest(between(65)).close)
@@ -174,7 +168,6 @@ struct HereFindPrecisionTests {
         let fake = FakeLocationProvider(.granted(precise: true))
         fake.fixes = [west, Self.westAlameda(accuracy: 8, at: screen.now)]
         let c = HereController(provider: fake, clock: .fixed(screen.now), loadTable: { DemoTravel.table(.bay) })
-        c.findsTerminal = true
         #expect(c.nearest(west).close, "every terminal: close")
         c.onlyBetween = FixedPair(region: "sfbay", a: "alameda-seaplane", b: "harbor-bay")
         #expect(!c.nearest(west).close, "its own two ends: not close")
