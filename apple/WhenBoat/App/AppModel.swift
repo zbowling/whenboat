@@ -112,6 +112,7 @@ final class AppModel {
     private(set) var remindersDeliverable = true
     /// `Boat horn set for 5:00 PM` after arming, shown while that alert is set.
     var reminderToast: ReminderNotice?
+    /// The boat a tapped alert or link opened the timetable at, marked in it while that timetable is open.
     var focusedSailingId: String?
     /// Something that went well, waiting for a calm screen to ask for a rating (`reviewReady`). In memory only.
     var reviewMoment: ReviewMoment?
@@ -135,6 +136,7 @@ final class AppModel {
             // (`shownInstead`); opening the timetable acts on the trip (a look at once).
             let closed = presentedSheet == nil && oldValue != nil
             if closed, tripScreen.heldAnnouncement != nil || oldValue?.sailingId != nil { recompute() }
+            if presentedSheet == .timetable, oldValue != .timetable { focusedSailingId = nil }
             if mainVisible, presentedSheet == .timetable, oldValue != .timetable {
                 actedOnTrip()
                 used(.timetable)

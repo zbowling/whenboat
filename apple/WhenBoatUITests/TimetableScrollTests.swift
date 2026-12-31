@@ -48,6 +48,17 @@ final class TimetableScrollTests: XCTestCase {
         RunLoop.current.run(until: Date().addingTimeInterval(1.5))
         XCTAssertTrue(isInView(row, list), "still on screen")
         attach(app, "timetable-4-alert-far-down")
+
+        // Closed and opened from the main screen, it is about the answer's boat again.
+        app.buttons["Done"].tap()
+        XCTAssertTrue(app.buttons["Done"].waitForNonExistence(timeout: 5), "the sheet has closed")
+        app.buttons["Full timetable"].tap()
+        XCTAssertTrue(app.buttons["Done"].waitForExistence(timeout: 5), "the timetable again")
+        RunLoop.current.run(until: Date().addingTimeInterval(1.5))
+        XCTAssertFalse(isInView(row, list), "not at the alert's boat")
+        let today = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'timetable-row-sfbay:2026-12-07:'")).firstMatch
+        XCTAssertTrue(isInView(today, list), "at the answer's boat, the first one listed")
+        attach(app, "timetable-5-opened-again")
     }
 
     /// 5:12 PM: the 5:20 is still in port (`past leave time`) above the 6:05,
