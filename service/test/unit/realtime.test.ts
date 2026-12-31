@@ -1032,6 +1032,25 @@ describe("stop matching", () => {
     return normalizeTripUpdates(feed, ctx).trips[0]!.stops.map((x) => [x.terminal, x.predictedDeparture, x.skipped]);
   };
 
+  it("ignores a time or delay more than a day from the timetable", () => {
+    const late = upd({ stopSequence: 10, departure: { time: secs("17:02"), delay: null } });
+    const rest = [
+      ["alpha", T("17:02"), false],
+      ["bravo", T("17:17"), false],
+      ["alpha", T("17:32"), false],
+      ["charlie", T("17:52"), false],
+    ];
+    // Seconds after 1970, milliseconds sent as seconds, past the last date JavaScript holds, a negative int64.
+    for (const time of [1, secs("17:16") * 1000, 1e14, 2 ** 64])
+      expect(predict(true, [late, upd({ stopSequence: 20, departure: { time, delay: null } })])).toEqual(rest);
+    for (const delay of [-(2 ** 31), 86_401])
+      expect(predict(true, [late, upd({ stopSequence: 20, departure: { time: null, delay } })])).toEqual(rest);
+    // A usable delay beside an unusable time still counts.
+    expect(predict(true, [upd({ stopSequence: 40, departure: { time: 1e14, delay: 120 } })])).toEqual([
+      ["charlie", T("17:52"), false],
+    ]);
+  });
+
   it("puts an update for the second visit on the second visit, not the first", () => {
     const second = upd({ stopSequence: 30, stopId: "a", departure: { time: secs("17:31"), delay: null } });
     expect(predict(true, [second])).toEqual([
