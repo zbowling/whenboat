@@ -66,7 +66,7 @@ park-and-walk minutes, and never earlier than now (`reaches`). An estimate
 doesn't change it. A tap opens the details.
 
 <!-- code -->
-- Web: `drawParkingLine` in [main.ts](../../web/src/lib/client/main.ts)
+- Web: `drawParkingLine` in [main.ts](../../web/src/lib/client/main.ts); `drivesToLot` in [parking.ts](../../web/src/lib/engine/parking.ts)
 - Apple: `line` in [ParkingModel.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/ParkingModel.swift)
 - Android: `parkingLine` in [ParkingLine.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/ParkingLine.kt); `reachesLotAt` in [Parking.kt](../../android/core/src/main/kotlin/dev/whenboat/core/engine/Parking.kt)
 <!-- /code -->
