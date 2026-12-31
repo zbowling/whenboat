@@ -9,7 +9,9 @@
 | watchOS | **11.0** | WidgetKit complications (accessory families) and SwiftUI `containerBackground`; pairs with iOS 18. |
 
 Built with Xcode 27.2 (Swift 6.4, `SWIFT_VERSION = 6.0` language mode,
-strict concurrency complete).
+strict concurrency complete). Rules of the next language mode are on in
+`project.yml` and `WhenBoatKit/Package.swift`, the same list in both:
+`ExistentialAny`, `InferIsolatedConformances` and `MemberImportVisibility`.
 
 ## Structure
 

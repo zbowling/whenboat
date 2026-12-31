@@ -1,5 +1,6 @@
 import AppIntents
 import Foundation
+import SwiftUI
 import WhenBoatKit
 
 // Siri, Shortcuts and Spotlight (docs/domain/siri.md). Every answer comes from

@@ -195,7 +195,7 @@ extension XCTestCase {
     private func shownElements(_ app: XCUIApplication) -> [A11yRecord] {
         guard let root = try? app.snapshot() else { return [] }
         var out: [A11yRecord] = []
-        func walk(_ el: XCUIElementSnapshot) {
+        func walk(_ el: any XCUIElementSnapshot) {
             out.append(
                 A11yRecord(
                     screen: "", type: "", element: "\(el.elementType.rawValue)", label: el.label, identifier: el.identifier,
@@ -293,7 +293,7 @@ extension XCTestCase {
     private func labelChecks(_ app: XCUIApplication, _ screen: String) -> [A11yRecord] {
         guard let root = try? app.snapshot() else { return [] }
         var out: [A11yRecord] = []
-        func add(_ el: XCUIElementSnapshot, _ what: String) {
+        func add(_ el: any XCUIElementSnapshot, _ what: String) {
             out.append(
                 A11yRecord(
                     screen: screen, type: "label", element: "\(el.elementType.rawValue)", label: el.label, identifier: el.identifier,
@@ -304,7 +304,7 @@ extension XCTestCase {
         }
         let h12 = app.launchArguments.contains("h12")
         let containers: Set<XCUIElement.ElementType> = [.button, .cell, .link, .switch, .segmentedControl, .stepper, .slider]
-        func walk(_ el: XCUIElementSnapshot, inside: Bool) {
+        func walk(_ el: any XCUIElementSnapshot, inside: Bool) {
             if el.elementType == .button, el.label.trimmingCharacters(in: .whitespaces).isEmpty { add(el, "button without a label") }
             if el.elementType == .button, looksLikeSymbol(el.label) { add(el, "button reads an SF Symbol name") }
             if !inside {
@@ -336,7 +336,7 @@ extension XCTestCase {
     private func fingerprint(_ app: XCUIApplication) -> String {
         guard let root = try? app.snapshot() else { return "" }
         var parts: [String] = []
-        func walk(_ el: XCUIElementSnapshot) {
+        func walk(_ el: any XCUIElementSnapshot) {
             if !el.label.isEmpty { parts.append("\(el.label)@\(Int(el.frame.minY))") }
             el.children.forEach(walk)
         }
