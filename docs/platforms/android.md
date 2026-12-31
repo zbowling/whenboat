@@ -1575,6 +1575,9 @@ tile, the shortcuts or the live countdown, which stay on the next boat: only
   and, for a pin with no answer yet, from the main screen
   (`EndsController.askFor`). The answers are in `SavedPlace.routes`. The demo
   asks nothing.
+- **`Custom time` beside a saved place** opens the sheet's minutes, 5 to 90.
+  Until the rider picks some the way in use stays, unless they gave that place
+  minutes before (`MainUiState.placeMinutes`).
 - **`Where you are now`** with location off asks for it. Where Android won't ask
   again, or the phone's location is off, the sheet with the steps opens.
 - **Tests:** `TripEndsTest`, `EndsScreenTest` (with the `ends_*` goldens) and

@@ -261,6 +261,8 @@ data class MainUiState(
     val locationOff: Boolean = false,
     /** FROM's typed time (`Time to …`), null when it has none of its own: the row's `Custom time` asks for one. */
     val fromMinutes: Int? = null,
+    /** The rider's own minutes from the saved place they leave from, in use or not; null when they gave none. */
+    val placeMinutes: Int? = null,
     /** The estimate from here a look may remember (hi and floor minutes and a mode: never where). */
     val est: TripEstimate? = null,
     /** The band the pace footer in Settings shows (`From here now: 21 min → 17 min.`). */
@@ -812,11 +814,9 @@ fun mainUiState(
     val boat = if (arrive == null) inputs.panelBoat(route) else answer.primary?.sailingId
     // The ways the row offers from here say nothing about a trip that starts elsewhere.
     val ways = if (followsRider) offered(inputs, browse, route, boat) else emptyList()
+    val placeMinutes = (from as? FromEnd.Place)?.let { set.ends.ownMinutes(it.place.id, route.from.id, PlaceLeg.To) }
     val slowest =
-        (from as? FromEnd.Place)?.let {
-            val own = set.ends.ownMinutes(it.place.id, route.from.id, PlaceLeg.To)
-            it.slowest(route.from.id, set.tableAt(route.from.id), inputs.settings.pace, own)
-        }
+        (from as? FromEnd.Place)?.slowest(route.from.id, set.tableAt(route.from.id), inputs.settings.pace, placeMinutes)
     val (trackUi, boats) = trackUi(answer, board, route, inputs, here, ways, slowest?.let { it + routed.usual.marginMinutes })
     val journey = travel?.takeIf { followsRider }?.let { journeyUi(inputs, route, answer, it.first, it.second) }
     val there = ThereRows.of(arrive, answer)
@@ -910,6 +910,7 @@ fun mainUiState(
             },
         locationOff = route.trip != null && inputs.trips.locationOff,
         fromMinutes = inputs.settings.typedTime(route.from.id)?.typedMinutes,
+        placeMinutes = placeMinutes,
         est = travel?.second?.est,
         paceEffect = travel?.second?.effect,
         journey = journey,

@@ -20,14 +20,19 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.assertTextContains
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.isDialog
+import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
@@ -43,6 +48,7 @@ import dev.whenboat.app.data.DemoTravel
 import dev.whenboat.app.settings.AppSettings
 import dev.whenboat.app.trips.ArriveTime
 import dev.whenboat.app.trips.FromChoice
+import dev.whenboat.app.trips.PlaceChoice
 import dev.whenboat.app.trips.PlaceRoutes
 import dev.whenboat.app.trips.RouteQuestion
 import dev.whenboat.app.trips.SavedPlace
@@ -242,6 +248,45 @@ class EndsScreenTest {
     fun withATimeTheLineUnderTheAnswerSaysWhen() {
         show { Main(EndsDemo.by("19:00")) }
         compose.onAllNodesWithText("There about", substring = true, useUnmergedTree = true).assertCountEquals(1)
+    }
+
+    /** `Custom time` beside a saved place, with [ends] kept as the rider changes them. */
+    private fun custom(ends: TripEnds): () -> TripEnds {
+        var kept by mutableStateOf(ends)
+        show { Main(kept, actions = EndsActions(onLeave = { kept = kept.leaving(sf, it) })) }
+        compose.onNodeWithContentDescription("Custom time").performScrollTo().performClick()
+        return { kept }
+    }
+
+    /** Closing the list without a choice leaves the way and the answer as they were. */
+    @Test
+    fun customTimeBesideAPlaceWaitsForTheMinutes() {
+        val before = EndsDemo.state(EndsDemo.inputs(EndsDemo.fromHome))
+        val kept = custom(EndsDemo.fromHome)
+        assertEquals(EndsDemo.fromHome, kept())
+        // Nothing is checked: the walk's minutes are the table's, not the rider's.
+        compose.onAllNodes(isSelected() and hasAnyAncestor(isDialog())).assertCountEquals(0)
+        compose.onNodeWithText("Cancel").performClick()
+        assertEquals(EndsDemo.fromHome, kept())
+        assertEquals(before.answer?.text, EndsDemo.state(EndsDemo.inputs(kept())).answer?.text)
+    }
+
+    /** As in the sheet, up to 90 minutes. */
+    @Test
+    fun customTimeBesideAPlaceTakesTheMinutesPicked() {
+        val kept = custom(EndsDemo.fromHome)
+        compose.onNodeWithText("90 min").performScrollTo().performClick()
+        assertEquals(FromChoice.Place(PlaceChoice("home", GettingThere.Other, 90)), kept().from[sf])
+        compose.onNode(isDialog()).assertDoesNotExist()
+    }
+
+    /** Minutes the rider gave that place before count at once, checked in the list. */
+    @Test
+    fun customTimeBesideAPlaceBringsItsMinutesBack() {
+        val own = EndsDemo.fromHome.leaving(sf, FromChoice.Place(PlaceChoice("home", GettingThere.Other, 45)))
+        val kept = custom(own.leaving(sf, FromChoice.Place(PlaceChoice("home", GettingThere.Walk))))
+        assertEquals(FromChoice.Place(PlaceChoice("home", GettingThere.Other, 45)), kept().from[sf])
+        compose.onNode(isSelected() and hasAnyAncestor(isDialog())).assertTextContains("45 min")
     }
 
     /** `Your own time` keeps the ways above FROM, greyed with location off. */
