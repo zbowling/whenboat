@@ -10,6 +10,7 @@ import { shareable } from "../src/lib/client/share-sheet";
 import {
   byRoute,
   keepsReport,
+  onItsWay,
   parseView,
   portrait,
   reportAge,
@@ -137,6 +138,15 @@ describe("special event service", () => {
     expect(line({ state: "underway", event: left })).toBe("From Pier 48 · special event service");
     expect(line({ at: "alameda", event: left })).toBe("Docked at Alameda");
     expect(line({ state: "underway", event: null })).toBe("Not on a timetable sailing");
+  });
+});
+
+describe("the names on the 2D map", () => {
+  it("are of the boats under way on a sailing", () => {
+    const sailing = trip("r1", "Richmond – San Francisco");
+    expect(onItsWay(boat("Argo", { state: "underway", trip: sailing }))).toBe(true);
+    expect(onItsWay(boat("Argo", { state: "docked", trip: sailing }))).toBe(false);
+    expect(onItsWay(boat("Argo", { state: "underway" }))).toBe(false);
   });
 });
 

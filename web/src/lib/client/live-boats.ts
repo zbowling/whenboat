@@ -232,6 +232,9 @@ const docksOf = ({ terminals }: VesselsDoc): VesselsDoc => ({
   vessels: [],
 });
 
+/** Under way on a sailing: the boats the 2D map names. */
+export const onItsWay = (v: Vessel): boolean => v.trip !== null && v.state === "underway";
+
 /**
  * How far a moving boat is turned to its heading, in degrees clockwise. The mark
  * faces east (90°), or west (270°) when mirrored, so the tilt is the heading less
