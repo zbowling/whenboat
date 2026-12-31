@@ -22,9 +22,13 @@ import dev.whenboat.app.ui.TAB_LIVE
 import dev.whenboat.app.ui.TAB_NEXT
 import dev.whenboat.app.ui.TAB_SETTINGS
 import dev.whenboat.app.ui.defaultPair
+import dev.whenboat.core.engine.AgeAnswer
 import dev.whenboat.core.engine.DateWindow
+import dev.whenboat.core.engine.SharingChoice
 import dev.whenboat.core.engine.addDays
 import dev.whenboat.core.engine.parseInstant
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
@@ -219,6 +223,25 @@ class AppViewModelTest {
     /** The app may have been open for minutes: the tapped notice's banner needs the newest list. */
     @Test
     fun aRouteAlertFetchesTheAdvisories() {
+        withoutAService { asked ->
+            val vm = viewModel()
+            val pair = assertNotNull(defaultPair(app.graph.current.timetable.snapshot.value))
+            // The screen asked a moment ago, before the notice.
+            // Not `runBlocking`: the screen's own request may hold the list, and it needs this thread to finish.
+            val first =
+                app.graph.scope.launch {
+                    app.graph.current.advisories
+                        .refresh(force = true)
+                }
+            runMainUntil { first.isCompleted }
+            asked.clear()
+            assertNotNull(vm.handleLink(Uri.parse(DeepLink.boardLink(pair.from, pair.to, eitherWay = true))))
+            runMainUntil { asked.any { it.endsWith("/alerts") } }
+        }
+    }
+
+    /** Runs [test] with every request refused at once, and the paths it asked for. */
+    private fun withoutAService(test: (asked: MutableList<String>) -> Unit) {
         val asked = CopyOnWriteArrayList<String>()
         val before = ProxySelector.getDefault()
         // A closed port refuses at once. The service's own address can hang until the timeout.
@@ -238,23 +261,65 @@ class AppViewModelTest {
             },
         )
         try {
-            val vm = viewModel()
-            val pair = assertNotNull(defaultPair(app.graph.current.timetable.snapshot.value))
-            // The screen asked a moment ago, before the notice.
-            // Not `runBlocking`: the screen's own request may hold the list, and it needs this thread to finish.
-            val first =
-                app.graph.scope.launch {
-                    app.graph.current.advisories
-                        .refresh(force = true)
-                }
-            runMainUntil { first.isCompleted }
-            asked.clear()
-            assertNotNull(vm.handleLink(Uri.parse(DeepLink.boardLink(pair.from, pair.to, eitherWay = true))))
-            runMainUntil { asked.any { it.endsWith("/alerts") } }
+            test(asked)
         } finally {
             ProxySelector.setDefault(before)
         }
     }
+
+    /** The app on screen, of a rider who shares feature counts, before the store has answered about age. */
+    private fun shownToASharer(): Job {
+        runBlocking {
+            app.graph.start()
+            app.graph.live.settings
+                .update { it.copy(sharing = SharingChoice(SharingChoice.Choice.Recommended, version = 1, offered = 1)) }
+        }
+        val vm = AppViewModel(app, SavedStateHandle())
+        val visible = CoroutineScope(Dispatchers.Main).launch { vm.whileVisible() }
+        runMainUntil {
+            app.graph.live.timetable.failure.value != null
+        }
+        return visible
+    }
+
+    private fun answerAge(answer: AgeAnswer) {
+        runBlocking { app.graph.age.ask { answer } }
+        // Long enough for a count to be marked and sent, which is off the main thread.
+        val until = System.currentTimeMillis() + 500
+        while (System.currentTimeMillis() < until) {
+            shadowOf(Looper.getMainLooper()).idle()
+            Thread.sleep(5)
+        }
+    }
+
+    /** The store's answer about age comes after the screen: the open counts then, once for the day and once for the month. */
+    @Test
+    fun anOpenCountsWhenTheStoreAnswers() =
+        withoutAService { asked ->
+            val visible = shownToASharer()
+            assertEquals(0, asked.count { it == "/v1/sharing" }, "nothing before the answer")
+            answerAge(AgeAnswer.Range(18, null))
+            assertEquals(2, asked.count { it == "/v1/sharing" })
+            visible.cancel()
+        }
+
+    @Test
+    fun anOpenIsNotCountedOnceTheAppIsHidden() =
+        withoutAService { asked ->
+            shownToASharer().cancel()
+            shadowOf(Looper.getMainLooper()).idle()
+            answerAge(AgeAnswer.Range(18, null))
+            assertEquals(0, asked.count { it == "/v1/sharing" }, "hidden before the answer")
+        }
+
+    @Test
+    fun aTeensOpenIsNeverCounted() =
+        withoutAService { asked ->
+            val visible = shownToASharer()
+            answerAge(AgeAnswer.Range(13, 17))
+            assertEquals(0, asked.count { it == "/v1/sharing" })
+            visible.cancel()
+        }
 
     /** A tap that opens the app: the default pair stands in until the trip is read, and isn't the rider's route. */
     @Test

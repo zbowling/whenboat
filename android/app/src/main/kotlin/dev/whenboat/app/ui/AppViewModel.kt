@@ -508,13 +508,13 @@ class AppViewModel(
         // The widget's text sizes follow the system font size when it is drawn: coming back
         // from Settings → Font size, redraw it now rather than at its next change.
         WidgetUpdater.updateAll(getApplication())
-        countWhatIsOn(p)
         if (p.settingsNow().tripModel && mainTab.value != TAB_LIVE) {
             trips.onShow(p)
             // The rider may have opened Live boats while the trips were loading.
             if (mainTab.value == TAB_LIVE) trips.onHide()
         }
         coroutineScope {
+            launch { countOnceAgeIsKnown(p) }
             // Location: a fix on show when there's no usable band, then one before each band expires.
             launch { here.whileVisible(p) }
             // Advisories: as the view becomes visible (if the last try was ≥ 60 s ago), then every 5 minutes.
@@ -538,8 +538,12 @@ class AppViewModel(
         }
     }
 
-    /** The app came forward: that is an open, and the widget, location and route alerts count as used while they are on. */
-    private suspend fun countWhatIsOn(p: Profile) {
+    /**
+     * The app came forward: that is an open, and the widget, location and route alerts count as used while they are on.
+     * The store's answer about age can come after the screen; nothing is counted if the app is hidden by then.
+     */
+    private suspend fun countOnceAgeIsKnown(p: Profile) {
+        g.age.group.first { it != AgeGroup.Unanswered }
         used(SharedFeature.Open)
         used(SharedFeature.OpenMonth)
         if (WidgetUpdater.placed(getApplication())) used(SharedFeature.Widget)
