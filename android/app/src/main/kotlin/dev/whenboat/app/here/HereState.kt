@@ -338,10 +338,11 @@ class HereState private constructor(
     fun attempting(): HereState = settledFix.copy(attempting = true)
 
     /**
-     * With no fix that counts, the first usable reading of the fix on its way
-     * shows the distance and the time at once. The fix, a miss or a
-     * cancel goes on from the state before it, so an early reading changes
-     * no terminal, trip, hold or remembered look.
+     * With no fix that counts, the first reading of the fix on its way that
+     * counts in the rider's way (a drive has no speed limit) shows the
+     * distance and the time at once. The fix, a miss or a cancel goes on from
+     * the state before it, so an early reading changes no terminal, trip, hold
+     * or remembered look.
      * Flow: docs/flows/where-you-are.md#show-the-first-reading
      */
     fun early(
@@ -352,7 +353,7 @@ class HereState private constructor(
     ): HereState {
         val usable =
             fix.accuracyMeters <= EARLY_METERS &&
-                youLocation(LocationGrant.Precise, fix, TravelMode.Walk, now).location == YouLocation.Fresh
+                youLocation(LocationGrant.Precise, fix, route.mode, now).location == YouLocation.Fresh
         val wanted = attempting && before == null && recentFix(now) == null
         if (!wanted || !usable) return this
         return copy(

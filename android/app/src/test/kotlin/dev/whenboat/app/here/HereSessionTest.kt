@@ -109,6 +109,28 @@ class HereSessionTest {
             assertNotNull(s.state.value.tripFix())
         }
 
+    /** At car speed the first reading says nothing about a walk, and counts for a drive. */
+    @Test
+    fun anEarlyReadingCountsByTheRidersOwnWay() =
+        runTest {
+            suspend fun early(setting: GettingThere): YouLocation {
+                val mode = TravelMode.of(setting.wire)!!
+                val at = tripRoute.copy(mode = mode, trip = tripRoute.trip!!.copy(setting = setting))
+                val s = session()
+                val source = EarlySource(fix.copy(accuracyMeters = 65.0, speedMps = 15.0), null, CompletableDeferred())
+                val pending = launch(start = CoroutineStart.UNDISPATCHED) { s.locate(source, table, { at }, { now }, trips = true) }
+                val shown =
+                    s.state.value
+                        .journey(at, s.access.value, wanted = true, mode, now)
+                        .location
+                pending.cancel()
+                pending.join()
+                return shown
+            }
+            assertEquals(YouLocation.Fresh, early(GettingThere.Drive))
+            assertEquals(YouLocation.Finding, early(GettingThere.Walk))
+        }
+
     @Test
     fun aCancelledFixTakesItsEarlyReadingWithIt() =
         runTest {
