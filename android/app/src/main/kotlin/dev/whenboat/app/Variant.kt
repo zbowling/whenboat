@@ -38,7 +38,7 @@ enum class Variant(
      * The timetable arrival on main rows and timetable rows (`leave 5:00 ·
      * arrives 5:45`) and the boat you're on (`departed · arrives 5:45`),
      * docs/domain/commute-model.md section 4. Woodstock leaves both out by
-     * layout: its ride is 7 minutes (open question 9).
+     * layout: its ride is 7 minutes.
      */
     val arrivals: Boolean,
     /**

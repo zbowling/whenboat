@@ -93,7 +93,7 @@ class DriverDefaultsTest {
         // A terminal without a window, one the table doesn't list, and no table at all: nothing.
         assertNull(driver.line(sf, tz))
         assertNull(driver.parking("vallejo"))
-        // The commute editor takes only an approved terminal's parking (one that lists a line): open question D3.
+        // The commute editor takes only the parking of a terminal that lists a line.
         assertEquals(12, driver.commuteUsual(seaplane))
         assertNull(driver.commuteUsual(sf))
         assertNull(driver.startParking(sf, DEFAULT_PARKING_AND_WALK_MINUTES))

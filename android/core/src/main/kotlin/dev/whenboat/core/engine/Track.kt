@@ -17,7 +17,7 @@ import java.time.Instant
  */
 const val BOARDING_LEAD_MINUTES = 10
 
-/** Routes that differ. 77075 (the water shuttle) has no boarding phase (spec open question 3). */
+/** Routes that differ. 77075 (the water shuttle) has no boarding phase (spec §4.1). */
 val BOARDING_LEAD_MINUTES_BY_ROUTE: Map<String, Int?> = mapOf("77075" to null)
 
 const val TRACK_MIN_WINDOW_MINUTES = 60
@@ -150,7 +150,7 @@ internal fun phaseOf(
 ): BoatPhase? {
     if (!e.usable) return null
     val t = timing(e)
-    // A fresh later estimate: the boat may not be there yet, so no boarding claim (spec §4.1, open question 10).
+    // A fresh later estimate: the boat may not be there yet, so no boarding claim (spec §4.1).
     val later = e.estimate == EstimateKind.Fresh && e.predicted != null && e.predicted > e.scheduled
     return when {
         now >= t.departsAt -> BoatPhase.Departed

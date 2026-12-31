@@ -53,10 +53,9 @@ data class DriverDefaults(
 
     /**
      * The terminal's usual parking as a commute editor may use it, or null.
-     * Only a terminal whose driver defaults were approved counts: one that
-     * lists a boarding line (Alameda Seaplane alone). Every other terminal's
-     * number is the band's estimate and nothing more, so its editor keeps the
-     * 5 it always had (open question D3).
+     * Only a terminal whose driver defaults list a boarding line counts
+     * (Alameda Seaplane alone). Every other terminal's number is the band's
+     * estimate and nothing more, so its editor keeps 5.
      */
     fun commuteUsual(terminal: String): Int? = parking(terminal)?.takeIf { terminals[terminal]?.line?.isNotEmpty() == true }
 

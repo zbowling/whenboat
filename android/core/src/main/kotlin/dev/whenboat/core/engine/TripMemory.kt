@@ -9,7 +9,7 @@ package dev.whenboat.core.engine
 import java.time.Instant
 
 /**
- * The shape of the trip memory (commute-model.md open question 4).
+ * The shape of the trip memory (commute-model.md "Trip memory").
  * [NearAndEst] keeps the terminal the rider was nearest and the estimate's minutes;
  * [PairsAndTimes], the stricter alternative, drops both, and habit is then
  * keyed by FROM. The choice is [TripTuning.MEMORY_SHAPE], in one place; only

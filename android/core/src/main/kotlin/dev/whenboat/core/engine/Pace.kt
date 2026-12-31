@@ -52,9 +52,8 @@ data class PaceStep(
 )
 
 /**
- * Three pace steps (commute-model.md open question 1, label set A). The
- * arithmetic is pinned per percent, so other steps are an edit to this table
- * alone.
+ * Three pace steps (commute-model.md "Pace"). The arithmetic is pinned per
+ * percent, so other steps are an edit to this table alone.
  */
 object PaceSteps {
     val ALL =
@@ -401,6 +400,6 @@ fun usualMinutes(
     val past = longestOf(entries.filter { it.date < today })
     val pastGives = past != null && past.mode == est.mode && pacedMinutes(PaceEstimate(past.hi, past.floor), pace) == minutes
     val learned = UsualTime(minutes, UsualSource.Learned, est.mode, pastDate = pastGives)
-    // With five dates the learned time replaces a typed or default one, shorter or not (commute-model.md open question 18).
+    // With five dates the learned time replaces a typed or default one, shorter or not (commute-model.md section 3).
     return if (dates.size >= PaceTuning.USUAL_DATES || learned.minutes > base.minutes) learned else base
 }
