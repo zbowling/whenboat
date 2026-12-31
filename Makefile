@@ -63,7 +63,7 @@ assets: ## Re-render icons, marks and copy the horn into every platform (from we
 	cd web && node brand/sync-assets.mjs
 
 .PHONY: bundle-timetable
-bundle-timetable: ## Rebuild the timetable snapshot every app bundles, from the LIVE operator feed (network)
+bundle-timetable: ## Rebuild the timetable snapshot every app bundles, from every source production has on (network)
 	cd service && npm run bundle
 
 .PHONY: travel-table

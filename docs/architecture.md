@@ -1,11 +1,13 @@
 # Architecture
 
 ```
- operator GTFS ZIP ──┐                      ┌──────────── R2 (immutable, versioned) ────────────┐
- (sfbayferry.com)    │  whenboat-ingest     │ regions/sfbay/current.json   ← CAS pointer        │
- 511 GTFS-RT ────────┼─ (cron; or GitHub ──►│ regions/sfbay/versions/<v>/{manifest,terminals,   │
- (later, w/ token)   │   Actions fallback)  │   days/YYYY-MM-DD}.json                           │
-                     ┘                      │ regions/sfbay/realtime.json                        │
+ operator GTFS ZIP                          ┌──────────── R2 (immutable, versioned) ────────────┐
+ (sfbayferry.com) ────── daily import ─────►│ regions/sfbay/current.json   ← CAS pointer        │
+                         (GitHub Actions)   │ regions/sfbay/versions/<v>/{version,terminals,    │
+                                            │   days/YYYY-MM-DD}.json                           │
+ 511 GTFS-RT ─────────── whenboat-ingest ──►│ regions/sfbay/realtime.json                       │
+ (alerts, delays,        (Worker, every     │                                                   │
+  cancellations)          3 min in service) │                                                   │
                                             └───────────────────────┬───────────────────────────┘
                                                                     │ read-only
                                                          whenboat-api (Worker, no secrets)
@@ -26,7 +28,9 @@ timetable snapshot and travel-time table bundled in every app and in
 `web/public/data/`, so a fresh install answers offline; the Woodstock
 builds (same engine, same data); whenboat.com (`web/site`), whose only server code is the beta
 sign-up Worker (D1 and Cloudflare Email Service, never joined with app
-data). Every surface the clients draw, from widgets to the Live Activity,
+data). `STATIC_IMPORT_IN_WORKER` moves the daily import into whenboat-ingest
+([where it runs](data-pipeline.md#where-the-static-import-runs--measured-then-decided)).
+Every surface the clients draw, from widgets to the Live Activity,
 is in [surfaces.md](surfaces.md). The apps also download newer 3D models,
 travel times, words, settings and rules:
 [architecture-downloads.md](architecture-downloads.md).
@@ -55,11 +59,13 @@ travel times, words, settings and rules:
   `service/fixtures/` keep them identical. This is deliberate: there's no
   shared runtime library and no fifth "common" product.
 - **No rider state on servers.** Trip memory, the trip decision, access
-  times, pace and reminders stay on the device (location only in memory),
-  and v1 sends nothing about the rider: no route counts (each platform's
-  build flag is off). A later version may
-  add an anonymous per-route daily count, opt-in only; see
-  [privacy/telemetry.md](privacy/telemetry.md).
+  times, pace and reminders stay on the device (location only in memory).
+  No route counts are sent: each platform's build flag is off
+  ([privacy/telemetry.md](privacy/telemetry.md)). What a rider can turn on,
+  each off until they do: `More exact times`
+  ([rules](domain/travel-time.md#more-exact-times)), route alerts
+  ([rules](domain/route-alerts.md)) and helping improve WhenBoat
+  ([flow](flows/sharing.md)).
 
 ## Data shapes (see `service/contracts/openapi.yaml`)
 
@@ -73,6 +79,14 @@ travel times, words, settings and rules:
 
 ## Time
 
+- The clock is injected. Only the clock provider reads the system clock, and
+  everything else is handed the time or the provider. The provider is
+  `WBClock` in `WhenBoatKit` on Apple, `AppGraph.systemClock` on Android and
+  `web/site/lib/clock-provider.ts` on whenboat.com. The board's page code
+  has none: it reads `Date.now()` and hands it to the engine, and the
+  browser tests set the page's clock. The service's library
+  takes `now` or `clock` as an argument. The engines never read a clock, so a
+  test can pin any moment.
 - Service dates and GTFS times are expanded into instants by the importer,
   using the noon-minus-12h rule in the agency zone. This handles times past
   24:00 and DST.
@@ -89,6 +103,15 @@ travel times, words, settings and rules:
 | Offline board | `BoardBuilder.swift` | `core/…/engine/Board.kt` | `src/lib/engine/board.ts` | `src/lib/board.ts` |
 | Local cache | `SnapshotStore` (App Group) | app files dir | localStorage | — |
 | Reminders | `UNUserNotificationCenter` | `AlarmManager` + channel | page-open timer | — |
+
+Three small helpers the service shares:
+
+- `service/src/lib/errors.ts` cuts an error's message to 300 characters, for a
+  log line or a stored status.
+- `service/src/lib/bytes.ts` reads a request body or a download, and stops as
+  soon as it passes a size limit.
+- `service/tools/lib/paths.ts` says where `service/` is, so a tool finds its
+  files from any folder.
 
 Every other concern, file by file: the `whenboat-feature` skill's
 [platform map](../.agents/skills/whenboat-feature/references/platform-map.md).

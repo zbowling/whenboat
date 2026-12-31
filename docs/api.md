@@ -6,6 +6,7 @@ rider's answer and never fetches upstream data while serving a request.
 
 - Contract (source of truth): [`service/contracts/openapi.yaml`](../service/contracts/openapi.yaml)
 - Implementation: [`service/src/api/`](../service/src/api/) — `app.ts` routes, `telemetry.ts`
+- A client ignores fields it doesn't know, so a `/v1` response can gain one. The indexes of the downloaded packs follow the same rule ([api-downloads.md](api-downloads.md#what-every-index-has)).
 - Base URLs: `http://localhost:8787` (local, `npm run dev`), `https://api.whenboat.com` (production). Staging runs on its workers.dev URL. The production Worker route (`service/wrangler.api.jsonc`), the contract's `servers` and every release client (`apple/Config/Base.xcconfig` `WB_API_BASE`, `android/gradle.properties` `whenboat.apiBase.release`, `web/src/data/domains.json` `apiBase`) must name the same host; `service/test/unit/config.test.ts` fails when they drift.
 
 ## Quick tour
@@ -98,7 +99,7 @@ Rules and client behavior: [domain/advisories.md](domain/advisories.md) (pinned 
 
 - `/alerts` covers the whole region; clients filter by route and terminal on the device, so the service never learns which route anyone views. Operator alerts come first, in realtime-document order, plus `source: "operator"`. Advisories follow by `id`, with `source: "whenboat"` and `updatedAt`. Clients must not rely on the order.
 - `suspensions` lists the routes the operator's own alerts call suspended, and until when ([domain/suspensions.md](domain/suspensions.md)). The poller keeps it, so an alert that goes early stays `unconfirmed` until its stated end.
-- Advisories live in `regions/{r}/advisories.json` in the API's bucket, written only by the owner CLI. The API re-validates the document on every read (it's cached for 30 s), re-renders instants in the region's offset, and leaves out `createdAt`.
+- Advisories live in `regions/{r}/advisories.json` in the API's bucket, written by `npm run advisory` and by the [admin API](operations.md#admin-api). The API re-validates the document on every read (it's cached for 30 s), re-renders instants in the region's offset, and leaves out `createdAt`.
 - At serve time the API drops advisories whose every period has ended (`end ≤ now`) and keeps ones that start later, so offline clients show them on time. The ETag changes when one drops out.
 - A document that's unusable as a whole answers `503 unavailable` with `Retry-After: 300`. That covers invalid JSON, a non-object, `schema` ≠ 1, the wrong `region`, a non-array `advisories` or unknown top-level fields. It's never an empty 200, so clients keep their cached advisories. The log line is `advisories (sfbay): <reason>; answering 503`.
 - An invalid item inside a valid document is dropped, and its id is logged (`advisories (sfbay): dropped <id>: <rules>`), never its text. For a repeated id, the first item wins. At most 20 are served. A missing object means no advisories (200).
@@ -121,17 +122,17 @@ Errors are `{"error":{"code","message"}}` with `Cache-Control: no-store` and COR
 - Day files and terminal catalogs use the stored object's content hash; other responses hash their body. `/departures` excludes `generatedAt` from its ETag so an unchanged board revalidates.
 - The API keeps a Cache API copy per data center keyed by the **normalized** request (lowercased ids, sorted parameters, defaults filled — `?to=B&from=A` and `?from=a&to=b&days=2&date=<today>` share one entry). Errors are not cached.
 - `/days/{date}` (alias) can lag a new version by up to 5 minutes; the body's `schedule.version` says which version it is.
-- `/v1/basemap/` keeps each answer to a GET in the same cache, keyed by file and byte range (`?range=a-b`), since every map reader asks for the same ranges. A range is stored as a 200 and answered as a 206 again. Whole files over 8 MiB aren't kept.
+- `/v1/basemap/` and `/v1/content/` keep each answer to a GET in the same cache, keyed by file and byte range (`?range=a-b`), since every reader asks for the same ones. A range is stored as a 200 and answered as a 206 again. Whole files over 8 MiB aren't kept, and a `HEAD` always goes to storage.
 
 ## Rate limit
 
-The API limits each client's uncached work: a request that misses the edge cache and reads storage, asks the vehicle-positions poller, reads a basemap range or posts telemetry. Answers from the edge cache never count, so riders behind one address (a ferry's Wi-Fi, a carrier's NAT) share cached answers freely.
+The API limits each client's uncached work: a request that misses the edge cache and reads storage (basemap and content files included) or asks the vehicle-positions poller, and each accepted post to `/telemetry`, `/sharing`, `/travel` or `/search`, which is never cached. `/health` always counts. Answers from the edge cache never count, so riders behind one address (a ferry's Wi-Fi, a carrier's NAT) share cached answers freely.
 
 - Workers rate limiting binding `API_LIMIT` (`service/src/api/limit.ts`), keyed by `CF-Connecting-IP`: an IPv4 address as it is, an IPv6 address cut to its /64. The address is the key only, never stored or logged.
 - Production and staging (and pull request previews): 200 uncached requests per 60 s per client, in each Cloudflare location. Local development: 1,000. The counts are approximate and per location ([Cloudflare's rate limiting binding](https://developers.cloudflare.com/workers/runtime-apis/bindings/rate-limit/)).
 - `/travel` has a second, smaller allowance (`TRAVEL_LIMIT`: 20 per 60 s), and the router behind it answers 5,000 questions a day in all, then `503` until midnight UTC ([domain/travel-router.md](domain/travel-router.md#how-much-it-answers)).
 - Over the limit, any route answers `429 rate_limited` with `Retry-After: 60`, CORS and `no-store`. Clients treat it like a 503: keep using cached data and retry later. The web board waits `Retry-After`.
-- Requests that fail before any work (400, 413, unknown routes, preflight, a malformed basemap `Range`), telemetry sent with `Sec-GPC: 1` and requests without `CF-Connecting-IP` (an internal caller over a service binding) aren't counted. If the limiter itself fails, the request goes through.
+- Requests that fail before any work (400, 413, unknown routes, preflight, a malformed `Range`), telemetry sent with `Sec-GPC: 1` and requests without `CF-Connecting-IP` (an internal caller over a service binding) aren't counted. If the limiter itself fails, the request goes through.
 - A Worker's request from another zone arrives from Cloudflare's one Workers address (`2a06:98c0:3600::103`) with `CF-Worker` naming its zone. Those are keyed per zone (`worker:<zone>`), so one zone's Workers can't use up another's allowance. WhenBoat's own zones (`whenboat.app`, `whenboat.com`: the MCP server, the web board, whenboat.com) aren't limited, because the MCP server answers many people from that one address.
 - Raw request volume, cached or not, is for the zone's WAF rate limiting rule in front of the Worker ([operations.md](operations.md#abuse-and-rate-limits)).
 

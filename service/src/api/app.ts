@@ -104,7 +104,7 @@ export interface ApiDeps {
   routerUse?: RouterSink | null;
   /**
    * Admits one request that does uncached work (a storage read, the poller, a
-   * basemap range, a telemetry or sharing post): false once this client has used its
+   * basemap or content file, or a post): false once this client has used its
    * allowance, and the request answers 429. Cache hits never ask. Absent: no
    * limit (local development, tests, internal callers).
    */

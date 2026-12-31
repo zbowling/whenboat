@@ -20,9 +20,6 @@ docs/guides/agent-workflows.md legal no legal opinions
 # The marketing pitch lists words the copy must avoid.
 docs/marketing/pitch.md puffery avoid "real-time"
 
-# A fact about old version ids, needed to read them.
-docs/data-pipeline.md build-history until 2026-12-07, before any multi-operator
-
 # The agent package is a product, not an author.
 web/eslint.config.js agent The agent package (agent/: the `whenboat` CLI
 web/site/lib/assistants.ts agent page states about the agent package

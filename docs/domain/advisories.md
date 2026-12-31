@@ -2,7 +2,7 @@
 
 Built in the service, the CLI, the web board and both apps:
 the service read path (validation on read, the `/alerts` merge, the
-`manifest.links.alerts` link), the owner CLI (`npm run advisory`, run
+`manifest.links.alerts` link), the admin API and the owner CLI (`npm run advisory`, run
 against local miniflare state; not run against staging or production
 through `wrangler --remote`), the web board's banner and list
 (`web/src/lib/engine/advisory.ts`), and the Android banner, list and
