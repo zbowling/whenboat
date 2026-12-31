@@ -25,6 +25,7 @@ import dev.whenboat.app.passengerCounts
 import dev.whenboat.app.reminders.AndroidNotificationGate
 import dev.whenboat.app.reminders.LiveStart
 import dev.whenboat.app.reminders.ReminderState
+import dev.whenboat.app.riders
 import dev.whenboat.app.settings.AppSettings
 import dev.whenboat.app.sharing.SharingPrompt
 import dev.whenboat.app.shortcuts.Shortcuts
@@ -434,6 +435,8 @@ class AppViewModel(
                 }
             }
         }
+        // The cars in the 3D map's parking lots follow them.
+        liveBay?.let { bay -> viewModelScope.launch { profile.flatMapLatest(g::riders).collect { bay.riders = it } } }
         // Read once per profile, off the main thread; the main screen recomputes when they arrive.
         scope.launch { profile.collect { g.loadDriverDefaults(it) } }
         // Where the rider was, if Android ended the process while the app was in the background.

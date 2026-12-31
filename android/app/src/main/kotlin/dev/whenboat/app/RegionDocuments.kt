@@ -17,6 +17,10 @@ fun AppGraph.passengerCounts(profile: Profile): Flow<BusyDoc?> =
         else -> demoBusy
     }
 
+/** The same while the manifest lists it, for the cars in the 3D map's parking lots (docs/flows/parked-cars.md). */
+fun AppGraph.riders(profile: Profile): Flow<BusyDoc?> =
+    combine(passengerCounts(profile), profile.timetable.snapshot) { doc, t -> doc.takeIf { t.manifest?.links?.busy != null } }
+
 /** Asks while the answer's rows or the timetable are [shown] and the manifest lists it; never beside demo data. */
 suspend fun AppGraph.askForPassengerCounts(
     profile: Profile,

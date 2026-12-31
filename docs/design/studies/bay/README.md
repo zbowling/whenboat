@@ -9,7 +9,8 @@ The Quest study is the next paragraph,
 [build and inspect](#build-and-inspect). The measurements and the fleet are in
 [how the scene works](#how-the-scene-works), and the models are built in
 [rebuild the assets](#rebuild-the-assets), with a
-[guide to landmarks](../../../guides/building-models.md).
+[guide to landmarks](../../../guides/building-models.md). The parking lots and
+their cars have [their own page](lots.md).
 
 On Quest, the Live boats panel stays the entry point. The debug build can open
 a fixed model of San Francisco Bay and return to the panel. The map shows

@@ -33,6 +33,7 @@ import com.google.android.filament.VertexBuffer.VertexAttribute
 import com.google.android.filament.View
 import com.google.android.filament.Viewport
 import com.google.android.filament.android.UiHelper
+import dev.whenboat.core.model.BusyDoc
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -69,6 +70,8 @@ internal suspend fun bayRenderer(
                     models.fleet.values.map { shape(it, false) },
                     asset("bay/waves.bin"),
                     listOf("land", "town", "water", "backdrop", "lamp").associateWith { asset("materials/$it.filamat") },
+                    // Without them the lots stay empty ground.
+                    BayLots.read(context.text("bay/lots.json"), context.text("bay/cars.json")),
                 )
             }
         FilamentBay(Engine.Builder().backend(Engine.Backend.OPENGL).build(), ready, models.kept)
@@ -77,11 +80,14 @@ internal suspend fun bayRenderer(
         if (it is CancellationException) throw it
     }.getOrNull()
 
+private fun Context.text(name: String) = assets.open(name).use { it.readBytes().decodeToString() }
+
 private class Ready(
     val land: List<BayShape>,
     val fleet: List<BayShape>,
     val waves: ByteBuffer,
     val materials: Map<String, ByteBuffer>,
+    val lots: BayLots?,
 )
 
 /**
@@ -124,6 +130,14 @@ private class FilamentBay(
         val lamps: List<MaterialInstance>,
     ) {
         var shown = true
+    }
+
+    /** A lot on the map: the cars in it, and the minute they were last counted in. */
+    private class Parked {
+        var minute: Long? = null
+        var cars: Pair<Int, Int>? = null
+        var drawn: Pair<Model, Copy>? = null
+        var counting = false
     }
 
     private val renderer = engine.createRenderer()
@@ -171,6 +185,15 @@ private class FilamentBay(
             field = value
         }
     private var drawn: BayLight? = null
+
+    /** The ferry lots seen up close, each with its cars. */
+    private val lots = ready.lots
+    private val parked = mutableMapOf<BayLots.Lot, Parked>()
+    override var riders: BusyDoc? = null
+        set(value) {
+            if (field != value) parked.values.forEach { it.minute = null }
+            field = value
+        }
 
     /** The land's layers, and as many copies of each boat as were ever needed at once. */
     private val layers: Map<String, Copy>
@@ -503,6 +526,7 @@ private class FilamentBay(
         val c = frame.camera
         val replaced = city(BayCity.Look(c))
         for ((name, layer) in layers) show(layer, name.substringBefore(' ') !in frame.hidden && name !in replaced)
+        park(c, at)
         place(frame.boats)
         val eye = Eye(c.right, c.up, c.back, c.eye, c.edges, c.near..c.far, c.shade, still = false)
         // The clouds part as the view comes closer.
@@ -530,6 +554,52 @@ private class FilamentBay(
         val shown = plan.show.toSet()
         for ((piece, held) in city) show(held.second, piece in shown)
         return plan.hide
+    }
+
+    /**
+     * Shows the lots whose cars are large enough to see, and has their cars counted again each minute.
+     *
+     * Flow: docs/flows/parked-cars.md#draw-the-lots-up-close
+     */
+    private fun park(
+        camera: BayCamera,
+        at: Instant,
+    ) {
+        val lots = lots ?: return
+        for (lot in lots.lots) {
+            val near = lots.near(lot, camera)
+            val here = if (near) parked.getOrPut(lot, ::Parked) else parked[lot] ?: continue
+            here.drawn?.let { show(it.second, near) }
+            val minute = at.epochSecond / 60
+            if (!near || here.counting || here.minute == minute) continue
+            here.counting = true
+            here.minute = minute
+            reading.launch { count(lots, lot, here, at) }
+        }
+    }
+
+    private suspend fun count(
+        lots: BayLots,
+        lot: BayLots.Lot,
+        here: Parked,
+        at: Instant,
+    ) {
+        val doc = riders
+        val shape =
+            withContext(Dispatchers.Default) {
+                val cars = BayLots.day(at) to lots.taken(lot, doc, at)
+                if (cars == here.cars) {
+                    null
+                } else {
+                    cars to BayShape(lots.mesh(lot, cars.second, cars.first), models.pack.glow, FloatArray(0), land = true)
+                }
+            }
+        here.counting = false
+        if (shape == null) return
+        here.drawn?.let { (model, copy) -> free(model, copy) }
+        here.cars = shape.first
+        here.drawn = model(shape.second).let { it to copy(it) }
+        changed()
     }
 
     private fun plan(
@@ -623,6 +693,7 @@ private class FilamentBay(
         runCatching {
             val replaced = city(look)
             for ((name, layer) in layers) show(layer, name !in replaced)
+            for (lot in parked.values) lot.drawn?.let { show(it.second, false) }
             place(listOf(shot.boat))
             val away = shot.distance
             // The shadows reach five times as far as the boat: the smaller, the sharper.

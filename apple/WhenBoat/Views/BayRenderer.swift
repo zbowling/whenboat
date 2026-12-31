@@ -35,6 +35,13 @@ import UIKit
     /// The scanned city, whose models are read as the view needs them.
     private var city: [BayCity.Piece: Int32] = [:]
     private var shelf = BayShelf(room: BayRenderer.room)
+    /// The ferry lots seen up close, each with its cars: the minute they were last counted in, how many, and their model.
+    private let lots: BayLots?
+    private var parked: [String: Parked] = [:]
+    /// Past counts of riders, which the cars follow.
+    var riders: BusyDoc? {
+        didSet { if riders != oldValue { for lot in parked.keys { parked[lot]?.minute = nil } } }
+    }
     private let read: @Sendable (BayCity.Piece) -> BayMesh?
     /// Downloads the near models that the app doesn't come with; nil in demo mode.
     private let detail: BayDetail?
@@ -50,20 +57,24 @@ import UIKit
             return (
                 land: models.land.map { ($0.name, shape($0, pack, land: true)) },
                 fleet: models.fleet.map { ($0.key, shape($0.value, pack, land: false)) },
-                waves: Bundle.main.resourceURL.flatMap { try? Data(contentsOf: $0.appendingPathComponent("Bay/waves.bin")) }
+                waves: file("waves.bin"),
+                // Without them the lots stay empty ground.
+                lots: file("lots.json").flatMap { lots in file("cars.json").flatMap { BayLots(lots: lots, cars: $0) } }
             )
         }.value
         guard let waves = ready.waves, let engine = BayEngine(waves: waves, side: 256) else { return nil }
-        return BayRenderer(engine, models, detail, land: ready.land, fleet: ready.fleet)
+        return BayRenderer(engine, models, detail, land: ready.land, fleet: ready.fleet, lots: ready.lots)
     }
 
     private init(
-        _ engine: BayEngine, _ models: BayModels, _ detail: BayDetail?, land: [(String, BayShape)], fleet: [(String, BayShape)]
+        _ engine: BayEngine, _ models: BayModels, _ detail: BayDetail?, land: [(String, BayShape)], fleet: [(String, BayShape)],
+        lots: BayLots?
     ) {
         self.engine = engine
         pack = models.pack
         read = models.piece
         self.detail = detail
+        self.lots = lots
         self.land = land.map { ($0.0, engine.add($0.1, ring: false)) }
         self.fleet = Dictionary(uniqueKeysWithValues: fleet.map { ($0.0, engine.add($0.1, ring: $0.0 == BayPack.ring)) })
         detail?.onArrival = { [weak self] in self?.onArrival?() }
@@ -93,6 +104,7 @@ import UIKit
         guard c.width > 1, c.height > 1 else { return true }
         let hidden = city(BayCity.Look(c))
         for l in land { engine.show(l.id, visible: scene.shows(land: l.name) && !hidden.contains(l.name)) }
+        park(c, at: date)
         place(scene.instances())
         var frame = frame(at: date, picked: picked)
         frame.right = c.right.simd
@@ -124,6 +136,47 @@ import UIKit
         for (piece, id) in city { engine.show(id, visible: shown.contains(piece)) }
         for piece in needed { Task { await fetch(piece) } }
         return plan.hide
+    }
+
+    private struct Parked {
+        var minute: Int?
+        var cars: (day: Int, taken: Int)?
+        var model: Int32?
+        var counting = false
+    }
+
+    /// Shows the lots whose cars are large enough to see, and has their cars counted again each minute.
+    ///
+    /// Flow: docs/flows/parked-cars.md#draw-the-lots-up-close
+    private func park(_ camera: BayCamera, at date: Date) {
+        guard let lots else { return }
+        let minute = Int((date.timeIntervalSince1970 / 60).rounded(.down))
+        for lot in lots.lots {
+            let near = lots.near(lot, camera)
+            guard near || parked[lot.at] != nil else { continue }
+            var here = parked[lot.at] ?? Parked()
+            if let model = here.model { engine.show(model, visible: near) }
+            if near, !here.counting, here.minute != minute {
+                (here.counting, here.minute) = (true, minute)
+                Task { await count(lots, lot, at: date) }
+            }
+            parked[lot.at] = here
+        }
+    }
+
+    private func count(_ lots: BayLots, _ lot: BayLots.Lot, at date: Date) async {
+        let (riders, pack, last) = (riders, pack, parked[lot.at]?.cars)
+        let ready = await Task.detached(priority: .userInitiated) { () -> (day: Int, taken: Int, shape: BayShape)? in
+            let (day, taken) = (BayLots.day(date), lots.taken(lot, riders, at: date))
+            if let last, last == (day, taken) { return nil }
+            return (day, taken, shape(lots.mesh(lot, taken: taken, day: day), pack, land: true))
+        }.value
+        parked[lot.at]?.counting = false
+        guard let ready else { return }
+        if let old = parked[lot.at]?.model { engine.remove(old) }
+        parked[lot.at]?.cars = (ready.day, ready.taken)
+        parked[lot.at]?.model = engine.add(ready.shape, ring: false)
+        onArrival?()
     }
 
     private func plan(_ city: BayCity, _ look: BayCity.Look) -> BayCity.Plan {
@@ -177,6 +230,7 @@ import UIKit
     func picture(_ shot: BayShot, width: Int, height: Int, at date: Date, picked: MapLight) -> CGImage? {
         let hidden = city(Self.look(shot, width, height))
         for l in land { engine.show(l.id, visible: !hidden.contains(l.name)) }
+        for model in parked.values.compactMap(\.model) { engine.show(model, visible: false) }
         place([shot.boat])
         let (across, up) = (Float(BayShot.lens * Double(width) / Double(height)), BayShot.lens)
         var frame = frame(at: date, picked: picked)
@@ -225,6 +279,11 @@ import UIKit
         f.scene = Float((date.timeIntervalSince1970 / 600).rounded(.down).truncatingRemainder(dividingBy: 5))
         return f
     }
+}
+
+/// One of the map's files in the app.
+private func file(_ name: String) -> Data? {
+    Bundle.main.resourceURL.flatMap { try? Data(contentsOf: $0.appendingPathComponent("Bay/\(name)")) }
 }
 
 /// A mesh made ready for the GPU.

@@ -32,6 +32,7 @@ then the fixtures, then the code. Stop when you know enough.
 | [The likely boat](likely-boat.md) | Guessing which boat runs each sailing in the timetable |
 | [How full the boat usually is](how-full.md) | Past passenger counts beside the likely boat, and the bike spots warning |
 | [Parking](parking.md) | The price or the live count at the terminal's lot |
+| [Cars in the ferry lots](parked-cars.md) | How busy the terminals' lots look on the 3D map, as scenery |
 | [Voice](voice.md) | What Siri and Shortcuts say |
 | [The store review](store-review.md) | When the apps ask for a rating |
 | [The age range](age.md) | What the app store says about age, and what is held back |

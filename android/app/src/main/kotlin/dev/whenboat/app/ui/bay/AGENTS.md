@@ -57,4 +57,8 @@ Up: [android/app/src/main/kotlin/dev/whenboat/app/ui](../AGENTS.md)
 - [BayScene.kt](BayScene.kt): The boats on the tabletop Bay and the view of them: the rules of the web board's 3D view (web/src/lib/client/live-model.ts, live-motion.ts)
 - [BayStore.kt](BayStore.kt): A pack with its models read
 
+### [Cars in the ferry lots](../../../../../../../../../../docs/flows/parked-cars.md)
+
+- [BayLots.kt](BayLots.kt): The cars parked at the ferry terminals on the 3D Bay: scenery that fills through the morning and empties as the evening's boats land
+
 <!-- /files -->

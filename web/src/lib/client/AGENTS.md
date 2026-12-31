@@ -270,6 +270,10 @@ Up: [web](../../../AGENTS.md)
 - [live-model.ts](live-model.ts): Draws the Live boats report on the 3D Bay
 - [live-opening.ts](live-opening.ts): Where the Live boats map opens when it knows where the rider is, and what the 3D map covers
 
+### [Cars in the ferry lots](../../../../docs/flows/parked-cars.md)
+
+- [bay-lots.ts](bay-lots.ts): The cars parked at the ferry terminals on the 3D Bay: scenery that fills through the morning and empties as the evening's boats land
+
 ### [Parking at the terminal](../../../../docs/flows/parking.md)
 
 - [parking.ts](parking.ts): The parking line under the answer: when `/parking` is asked for, and the line with its details

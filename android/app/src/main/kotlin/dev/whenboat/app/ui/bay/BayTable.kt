@@ -85,6 +85,7 @@ import dev.whenboat.app.ui.WhenBoatIcons
 import dev.whenboat.app.ui.theme.Arimo
 import dev.whenboat.app.ui.theme.WB
 import dev.whenboat.core.engine.LiveOpening
+import dev.whenboat.core.model.BusyDoc
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -145,6 +146,9 @@ class BayStage internal constructor(
 
     /** The light the rider picked in Settings. */
     var light by mutableStateOf(MapLight.Day)
+
+    /** Past counts of riders, which the cars in the parking lots follow. */
+    var riders by mutableStateOf<BusyDoc?>(null)
 
     /** Seconds the water has been moving. It moves only while the map does anyway. */
     internal var ripple = 0.0
@@ -412,8 +416,10 @@ private fun BoxScope.BaySurface(
     }
     val frame = stage.frame
     val light = stage.light
-    LaunchedEffect(frame, asked, light) {
+    val riders = stage.riders
+    LaunchedEffect(frame, asked, light, riders) {
         renderer.picked = light
+        renderer.riders = riders
         if (renderer.draw(frame, time(), stage.ripple, density)) return@LaunchedEffect
         withFrameNanos { asked++ }
     }

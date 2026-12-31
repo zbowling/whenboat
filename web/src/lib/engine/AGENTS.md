@@ -127,6 +127,10 @@ Up: [web](../../../AGENTS.md)
 
 - [busy.ts](busy.ts): How full a boat usually is, from past counts
 
+### [Cars in the ferry lots](../../../../docs/flows/parked-cars.md)
+
+- [lots.ts](lots.ts): How busy a ferry terminal's parking lot looks on the 3D Bay
+
 ### [The reminder: a horn before it's time to go](../../../../docs/flows/reminder.md)
 
 - [reminder.ts](reminder.ts): "Catch this boat" planning, reconciling and delivering, and the reminder sheet's default travel minutes

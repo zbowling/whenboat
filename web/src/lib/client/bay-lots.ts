@@ -1,7 +1,7 @@
 // The cars parked at the ferry terminals on the 3D Bay (docs/flows/parked-cars.md): scenery that fills through the
 // morning and empties as the evening's boats land. It is never a count of cars or of free spaces.
 import { BufferAttribute, BufferGeometry, Group, Mesh, ShapeUtils, Vector2, Vector3 } from "three";
-import { cars, paints } from "../../../brand/bay/cars.json";
+import { cars, coats, paints } from "../../../brand/bay/cars.json";
 import data from "../../../brand/bay/lots.json";
 import { rgb } from "./bay-light";
 import type { BusyDoc } from "../engine/busy";
@@ -18,20 +18,6 @@ const PATCH = 8;
 /** How wide a painted line is, and how high paint lies over the asphalt, in metres. */
 const [LINE, OVER] = [0.12, 0.08];
 const [ASPHALT, WHITE] = ["87929a", "f1f0e6"];
-/** What people drive, by how many of a hundred. */
-const COATS: [string, number][] = [
-  ["eef0ef", 24],
-  ["22272d", 19],
-  ["596169", 17],
-  ["b9c0c5", 14],
-  ["2f5688", 9],
-  ["9c3a34", 6],
-  ["1d3350", 4],
-  ["6d8fa8", 3],
-  ["4d6354", 2],
-  ["c9b99a", 1],
-  ["c98a48", 0.4],
-];
 
 interface Lot {
   at: string;
@@ -68,7 +54,8 @@ export function height({ up, rise }: Lot, x: number, z: number): number {
   if (!rise) return up;
   const { box, wide, deep, cm } = rise;
   const [from, to] = [onTable(box[0], box[3]), onTable(box[2], box[1])];
-  const within = (at: number, a: number, b: number, n: number) => Math.min(n - 1.001, Math.max(0, ((at - a) / (b - a)) * (n - 1)));
+  const within = (at: number, a: number, b: number, n: number) =>
+    Math.min(n - 1.001, Math.max(0, ((at - a) / (b - a)) * (n - 1)));
   const [u, v] = [within(x, from.x, to.x, wide), within(z, from.y, to.y, deep)];
   const [i, j] = [Math.floor(u), Math.floor(v)];
   const on = (row: number) => {
@@ -99,7 +86,10 @@ export function spacesOf(lot: Lot): Space[] {
       const along = to.clone().sub(from).divideScalar(count);
       const out = new Vector2(-along.y, along.x).normalize().multiplyScalar(side);
       return Array.from({ length: count }, (_, i) => {
-        const p = from.clone().addScaledVector(along, i + 0.5).addScaledVector(out, (DEEP / 2) * METRE);
+        const p = from
+          .clone()
+          .addScaledVector(along, i + 0.5)
+          .addScaledVector(out, (DEEP / 2) * METRE);
         return { x: p.x, z: p.y, way: Math.atan2(-out.y, out.x), far: p.distanceTo(gate) / METRE };
       });
     })
@@ -126,7 +116,10 @@ function ground(lot: Lot): Mesh {
   const asphalt = (a: Vector2, b: Vector2, c: Vector2) => {
     const [ab, bc, ca] = [a.distanceTo(b), b.distanceTo(c), c.distanceTo(a)];
     const long = Math.max(ab, bc, ca);
-    if (!lot.rise || long < PATCH * METRE) return tri(ASPHALT, 0, a, b, c);
+    if (!lot.rise || long < PATCH * METRE) {
+      tri(ASPHALT, 0, a, b, c);
+      return;
+    }
     const [p, q, r] = long === ab ? [a, b, c] : long === bc ? [b, c, a] : [c, a, b];
     const half = p.clone().add(q).multiplyScalar(0.5);
     asphalt(p, half, r);
@@ -169,7 +162,7 @@ export function parked(lot: Lot, day: number): { geometry: BufferGeometry; ends:
   const chosen = spaces.map((space, i) => {
     const seed = Math.imul(day, 7919) + i * 4;
     const kind = shapes[cars.indexOf(pick(cars, (c) => c.share, chance(seed)))] ?? shapes[0];
-    return { ...space, seed, kind, coat: pick(COATS, ([, n]) => n, chance(seed + 1))[0] };
+    return { ...space, seed, kind, coat: pick(coats, (c) => c.share, chance(seed + 1)).paint };
   });
   const count = chosen.reduce((n, { kind }) => n + (kind?.corners ?? 0), 0);
   const position = new Float32Array(count * 3);
@@ -190,14 +183,19 @@ export function parked(lot: Lot, day: number): { geometry: BufferGeometry; ends:
     const own = rgb(coat);
     // It stands on all four wheels: how much the ground climbs for each metre forward and to its side.
     const flat = height(lot, x, z);
-    const climb = (dx: number, dz: number) => (height(lot, x + dx * METRE, z + dz * METRE) - height(lot, x - dx * METRE, z - dz * METRE)) / 2;
+    const climb = (dx: number, dz: number) =>
+      (height(lot, x + dx * METRE, z + dz * METRE) - height(lot, x - dx * METRE, z - dz * METRE)) / 2;
     const [ahead, aside] = [climb(c, -s), climb(s, c)];
     for (let f = 0; f < kind.faces.length; f += 5) {
       corner.forEach((p, k) => {
         const i = (kind.faces[f + k] ?? 0) * 3;
         const [u, y, v] = [kind.points[i] ?? 0, kind.points[i + 1] ?? 0, kind.points[i + 2] ?? 0];
         const forward = u / 100 + slip;
-        p.set(x + (forward * c + (v / 100) * s) * METRE, (flat + y / 100 + forward * ahead + (v / 100) * aside) * METRE, z + ((v / 100) * c - forward * s) * METRE);
+        p.set(
+          x + (forward * c + (v / 100) * s) * METRE,
+          (flat + y / 100 + forward * ahead + (v / 100) * aside) * METRE,
+          z + ((v / 100) * c - forward * s) * METRE,
+        );
       });
       // Across both diagonals, which holds for a face of three corners too.
       n.subVectors(corner[2], corner[0]).cross(side.subVectors(corner[3], corner[1])).normalize();
@@ -205,7 +203,10 @@ export function parked(lot: Lot, day: number): { geometry: BufferGeometry; ends:
       for (const [k, p] of corner.entries()) {
         p.toArray(position, (at + k) * 3);
         normal.set([n.x * 127, n.y * 127, n.z * 127], (at + k) * 4);
-        color.set(paint.map((v) => v * 65535), (at + k) * 4);
+        color.set(
+          paint.map((v) => v * 65535),
+          (at + k) * 4,
+        );
       }
       index.set([at, at + 1, at + 2, at, at + 2, at + 3], (at / 4) * 6);
       at += 4;
@@ -223,7 +224,11 @@ export function parked(lot: Lot, day: number): { geometry: BufferGeometry; ends:
 
 export class BayLots {
   readonly group = new Group();
-  private readonly lots: { lot: Lot; middle: Vector3; built: { ground: Mesh; cars: Mesh; ends: number[]; day: number; minute: number } | null }[];
+  private readonly lots: {
+    lot: Lot;
+    middle: Vector3;
+    built: { ground: Mesh; cars: Mesh; ends: number[]; day: number; minute: number } | null;
+  }[];
 
   constructor(
     private readonly dress: (model: Group) => void,
@@ -237,7 +242,11 @@ export class BayLots {
     });
   }
 
-  /** Shows the lots whose cars are large enough to see. `pixels` tells how many CSS pixels a table's metre has at a place. */
+  /**
+   * Shows the lots whose cars are large enough to see. `pixels` tells how many CSS pixels a table's metre has at a place.
+   *
+   * Flow: docs/flows/parked-cars.md#draw-the-lots-up-close
+   */
   update(ms: number, pixels: (place: Vector3) => number) {
     for (const entry of this.lots) {
       const near = pixels(entry.middle) * CAR * METRE > LONG;
@@ -256,7 +265,7 @@ export class BayLots {
         }
         const { built } = entry;
         const minute = Math.floor(ms / 60_000);
-        if (built && built.minute !== minute) {
+        if (built.minute !== minute) {
           built.minute = minute;
           built.cars.geometry.setDrawRange(0, built.ends[places(lot, this.share(lot.at, ms))] ?? 0);
         }

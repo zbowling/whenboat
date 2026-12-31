@@ -74,10 +74,10 @@ data class BusyPast(
 )
 
 /** Fewer trips than this say nothing. */
-private const val TRIPS = 4
+internal const val BUSY_TRIPS = 4
 
 /** A date later than this many days after the last count has no level. */
-private const val MAX_DAYS = 90
+internal const val BUSY_MAX_DAYS = 90
 private const val ICONS = 10
 private const val ROW_ICONS = 5
 private const val WHOLE = 100
@@ -113,12 +113,12 @@ private fun tripOf(
     departure: Instant,
 ): BusyTrip? {
     val date = localDate(departure, doc.timeZone)
-    if (daysBetween(doc.to, date) !in 1..MAX_DAYS || date in doc.notOn) return null
+    if (daysBetween(doc.to, date) !in 1..BUSY_MAX_DAYS || date in doc.notOn) return null
     val departs = clockTime(departure, doc.timeZone, ClockFormat.H24)
     val day = isoWeekday(date)
     return doc.trips
         .firstOrNull { it.day == day && it.departs == departs && it.from == from && to in it.to }
-        ?.takeIf { it.people.size >= TRIPS }
+        ?.takeIf { it.people.size >= BUSY_TRIPS }
 }
 
 /**

@@ -15,6 +15,8 @@ export interface LotRule {
   rows: number[][];
 }
 
+type Riders = Pick<LotRule, "at" | "away" | "back">;
+
 /** Riders are parked this long before their boat leaves, and come over about this long. */
 const EARLY = 8;
 const SPREAD = 14;
@@ -36,7 +38,7 @@ const usual = (rest: boolean, minute: number) =>
     : smooth(360, 560, minute) - smooth(945, 1170, minute);
 
 /** The riders who have left on boats and those back from them, by the minute of one weekday. */
-function riders(doc: BusyDoc, rule: LotRule, day: number) {
+function riders(doc: BusyDoc, rule: Riders, day: number) {
   const boats = (from: (at: string) => boolean, to: (at: string) => boolean) => {
     // A boat with several stops has a trip for each: the fullest of them counts once.
     const most = new Map<string, [number, number]>();
@@ -61,7 +63,7 @@ const by = (boats: [number, number][], minute: number, all: number) =>
 const total = (boats: [number, number][]) => boats.reduce((sum, [, n]) => sum + n, 0);
 
 /** How many riders are away on boats at a minute of a day, when everyone who leaves also comes back. */
-function gone(doc: BusyDoc, rule: LotRule, day: number, minute: number): number {
+function gone(doc: BusyDoc, rule: Riders, day: number, minute: number): number {
   const { out, home } = riders(doc, rule, day);
   const [left, back] = [total(out), total(home)];
   if (!left || !back) return 0;
@@ -74,7 +76,7 @@ function gone(doc: BusyDoc, rule: LotRule, day: number, minute: number): number 
  *
  * Flow: docs/flows/parked-cars.md#follow-the-riders
  */
-export function lotShare(rule: LotRule, doc: BusyDoc | null, timeZone: string, ms: number): number {
+export function lotShare(rule: Riders, doc: BusyDoc | null, timeZone: string, ms: number): number {
   const date = localDate(ms, timeZone);
   const { hour, minute } = localParts(ms, timeZone);
   const now = hour * 60 + minute;

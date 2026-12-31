@@ -435,6 +435,8 @@ for (const file of ["bay.glb", ...packedFiles().map((f) => basename(f)).filter((
   writeFileSync(join(androidModels("questDebug"), file), inFloats(readFileSync(join(brand, "bay", file))));
 // The water's wave tile, which the pack leaves out.
 for (const to of bundles) copy(join(brand, "bay", "waves.bin"), join(to, "waves.bin"));
+// The ferry lots and their cars (docs/design/studies/bay/lots.md), which every platform puts together as it draws.
+for (const file of ["lots.json", "cars.json"]) for (const to of bundles) copy(join(brand, "bay", file), join(to, file));
 // The index the apps read them by, from bay/tables.json.
 writePack();
 

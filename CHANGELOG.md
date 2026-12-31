@@ -400,6 +400,10 @@ shipped alongside.
   ([docs/flows/](docs/flows/README.md)).
 - Pull requests fail a check when a commit, the title or the description
   carries AI attribution (`.github/scripts/no-ai-check.sh`).
+- The parking lots at seven ferry terminals fill with cars on the 3D map
+  through the morning and empty in the evening, on the web, iPhone, iPad, Mac
+  and Android. They follow how many riders are usually away. It is scenery,
+  not a count of free spaces.
 
 ### Changed
 
