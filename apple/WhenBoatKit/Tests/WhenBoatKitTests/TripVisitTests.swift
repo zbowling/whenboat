@@ -146,6 +146,40 @@ struct TripVisitTests {
         }
     }
 
+    /// A fix that turns the trip while a reminder sheet is open leaves the sheet's boat on screen until it closes.
+    @Test func anOpenReminderSheetKeepsItsBoatWhenTheTripTurns() throws {
+        func board(_ pair: TripPair?) throws -> DepartureBoard {
+            let pair = try #require(pair)
+            return try TripAnswerTests.state(settings, from: pair.from, to: pair.to).board
+        }
+        var visit = TripVisit()
+        visit.show()
+        let now = TripWiring.morning
+        let drawn = try #require(visit.choose(input(now), data: "v", locationOn: true, visible: true).choice.pair)
+        let boat = try #require(try board(drawn).sailings.first)
+        let turned = try #require(
+            visit.choose(input(now, located: located(drawn.to)), data: "v", locationOn: true, visible: true).choice.pair)
+        #expect(turned == drawn.reversed)
+        #expect(ReminderPlanner.sameSailing(SeenSailing(boat), board: try board(turned)) == nil, "the way back doesn't list it")
+
+        let shown = scene.shownInstead(of: turned, moment: nil, sheet: boat.id)
+        #expect(shown == drawn)
+        #expect(ReminderPlanner.sameSailing(SeenSailing(boat), board: try board(shown))?.id == boat.id)
+        #expect(scene.shownInstead(of: turned, moment: nil, sheet: nil) == nil, "closed: the trip")
+        #expect(scene.shownInstead(of: drawn, moment: nil, sheet: boat.id) == nil, "the trip's own boat: the trip, with its caption")
+        // A pair shown for a moment stays its own, and gives way to the sheet's.
+        let moment = UserSettings.Route(from: turned.from, to: turned.to)
+        #expect(scene.shownInstead(of: drawn, moment: moment, sheet: nil) == turned)
+        #expect(scene.shownInstead(of: drawn, moment: moment, sheet: boat.id) == drawn)
+        // A boat between terminals the timetable no longer has holds nothing.
+        #expect(scene.shownInstead(of: turned, moment: nil, sheet: "sfbay:2026-12-07:1:gone:lost") == nil)
+        // The main screen reads it on every recompute, and once more when the sheet closes.
+        let trips = HereSourceChecks.code(try HereSourceChecks.read("WhenBoat/App/AppModel+Trip.swift"))
+        #expect(trips.contains("scene.shownInstead(of: choice.pair, moment: transientRoute, sheet: presentedSheet?.sailingId)"))
+        let model = HereSourceChecks.code(try HereSourceChecks.read("WhenBoat/App/AppModel.swift"))
+        #expect(model.contains("tripScreen.heldAnnouncement != nil || oldValue?.sailingId != nil { recompute() }"))
+    }
+
     /// Location changes the trip within a visit: said once, politely; a
     /// second change in the same visit is silent, and a rider's pick never is said.
     @Test func locationIsAnnouncedOncePerVisit() throws {

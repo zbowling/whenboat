@@ -131,8 +131,10 @@ final class AppModel {
     var presentedSheet: Sheet? {
         didSet {
             if presentedSheet != oldValue { followBoats() }
-            // A held announcement may go once a sheet closes; opening the timetable acts on the trip (a look at once).
-            if presentedSheet == nil, oldValue != nil, tripScreen.heldAnnouncement != nil { recompute() }
+            // Once a sheet closes a held announcement may go, and the trip may change that a reminder sheet kept
+            // (`shownInstead`); opening the timetable acts on the trip (a look at once).
+            let closed = presentedSheet == nil && oldValue != nil
+            if closed, tripScreen.heldAnnouncement != nil || oldValue?.sailingId != nil { recompute() }
             if mainVisible, presentedSheet == .timetable, oldValue != .timetable {
                 actedOnTrip()
                 used(.timetable)

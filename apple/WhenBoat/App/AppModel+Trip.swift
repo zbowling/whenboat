@@ -180,7 +180,7 @@ extension AppModel {
             saveDevice()
         }
         let choice = outcome.choice
-        let shownTransient = transientRoute.map { TripPair(from: $0.from, to: $0.to) }
+        let shownTransient = scene.shownInstead(of: choice.pair, moment: transientRoute, sheet: presentedSheet?.sailingId)
         let pair = shownTransient ?? choice.pair ?? fallbackPair
         let usual = settings.usualTime(
             terminal: pair.from, memory: tripDevice.trips, locationOn: on, catalog: store.terminals, now: now, timeZone: scene.timeZone)

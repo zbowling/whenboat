@@ -1564,7 +1564,9 @@ a simulator.
   (`TripDevice.Hint`, WhenBoat only); the first frame (the trip at once,
   its caption held until the first fix or 1 s: `TripFirstFrame`); the
   announcement held while a sheet or setup covers the main screen and
-  dropped if the trip changed; opening the alert sheet is no longer a
+  dropped if the trip changed; a reminder sheet keeps its boat's pair on
+  screen until it closes, whatever turns the trip meanwhile
+  (`TripScene.shownInstead`); opening the alert sheet is no longer a
   look (opening the timetable is, and a set alert is a picked look); the
   default pair is never a look; widgets with no decision, no pending
   migration and no seed show `Pick your terminal` / `Tap to choose where

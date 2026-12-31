@@ -282,6 +282,17 @@ public struct TripScene: Hashable, Sendable {
     /// Whether the timetable has boats for `pair`: a link to any other changes nothing.
     public func serves(_ pair: TripPair) -> Bool { catalog.pairs.contains(pair) }
 
+    /// The pair on screen instead of the rider's `trip`, or nil for the trip:
+    /// the one shown for a `moment`, but while a reminder sheet is open its
+    /// `boat`'s own, so the trip never changes under the sheet.
+    /// Flow: docs/flows/trip.md#hold-the-trip-on-screen
+    public func shownInstead(of trip: TripPair?, moment: UserSettings.Route?, sheet boat: String?) -> TripPair? {
+        let moment = moment.map { TripPair(from: $0.from, to: $0.to) }
+        guard let boat, let at = SailingAddress(sailingId: boat) else { return moment }
+        let own = TripPair(from: catalog.current(at.from), to: catalog.current(at.to))
+        return serves(own) && own != moment ?? trip ? own : moment
+    }
+
     /// A key that changes when the scene can: the timetable version and the day.
     /// The timetable alone, without the day: a new one chooses the trip again; midnight doesn't.
     public static func dataKey(store: SnapshotStore) -> String {
