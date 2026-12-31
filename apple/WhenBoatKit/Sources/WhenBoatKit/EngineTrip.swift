@@ -52,8 +52,9 @@ extension Engine {
 
     /// Today's rows for a trip ("The candidate, the hold and the basis"):
     /// basis 0 at the terminal (no pace, no buffer), else the usual
-    /// time, the held estimate near departure, or the drive figure beyond the
-    /// walk table, which can only add time.
+    /// time or the held estimate near departure. With no usable band, the
+    /// drive figure beyond the walk table and the straight line can only add
+    /// time to either.
     static func tripRows(
         _ trip: TripPlan, board: DepartureBoard, now: Date, plan: Plan, near: Bool, typed: [Evaluated],
         departsToday: (Evaluated) -> Bool
@@ -65,26 +66,21 @@ extension Engine {
             gate.line = nil
             return ((0, false, false, false), typed.map { departsToday($0) ? Self.evaluate($0.sailing, now: now, plan: gate) : $0 })
         }
-        let key = trip.held.map { PaceHoldKey(terminal: board.from.id, mode: $0.key.mode, usualMinutes: t, pace: trip.pace) }
-        let held = trip.held.flatMap { $0.key == key && $0.key.mode == trip.mode ? $0 : nil }
-        var b = PaceHold.basis(near: near, held: held, usual: t, hereBand: trip.hereBand)
-        var floor = false
-        // Beyond the walk table at any hour (not only near departure, as on Android and the web): the drive
-        // figure can only add time.
-        if !b.fromBand, trip.mode == nil, let drive = trip.driveFloor {
-            let beyond = Pace.beyondWalkBasis(usual: t, driveBand: drive, pace: trip.pace)
-            if beyond.source == .driveFloor {
-                b = PaceHold.Basis(basis: beyond.minutes, fromBand: false)
-                floor = true
-            }
+        // With no usable band the way isn't known here (`mode` nil): the hold's key names its own.
+        let held = trip.held.flatMap { h in
+            h.key == PaceHoldKey(terminal: board.from.id, mode: trip.mode ?? h.key.mode, usualMinutes: t, pace: trip.pace) ? h : nil
         }
-        // No estimate in the rider's way: never below the straight line (travel-time.md "Too far from here").
-        if !b.fromBand, trip.mode == nil, let line = trip.straightFloor, line > b.basis {
-            b = PaceHold.Basis(basis: line, fromBand: false)
-            floor = true
+        // Beyond the walk table the drive figure counts at any hour (not only near departure, as on Android and the web).
+        let b: (basis: Int, source: Pace.BasisSource)
+        if trip.mode == nil {
+            b = PaceHold.unbandedBasis(
+                near: near, held: held, usual: t, pace: trip.pace, driveBand: trip.driveFloor, straight: trip.straightFloor)
+        } else {
+            let banded = PaceHold.basis(near: near, held: held, usual: t, hereBand: trip.hereBand)
+            b = (banded.basis, banded.fromBand ? .band : .usual)
         }
         // pace/cases.json `rowTravel`: the minutes each of today's rows uses.
-        let source: Pace.BasisSource = b.fromBand ? .band : floor ? .driveFloor : .usual
+        let source = b.source
         let bandMode = held?.key.mode ?? trip.mode
         let drives = source == .band ? bandMode == .drive : source == .driveFloor ? true : trip.line
         let all = typed.map { e -> Evaluated in
@@ -93,7 +89,7 @@ extension Engine {
                 effectiveDeparture: e.effectiveDeparture, now: now)
             return r.minutes == t ? e : Self.evaluate(e.sailing, now: now, plan: plan.with(accessMinutes: r.minutes))
         }
-        return ((b.basis, b.fromBand, floor, drives), all)
+        return ((b.basis, source == .band, source == .driveFloor, drives), all)
     }
 
     /// `Departs in 8 min`, `You're at the terminal · 5:20 ferry`, and the next boat the same day.

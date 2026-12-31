@@ -341,9 +341,17 @@ extension HereController {
         // The first fix, or the next once the last stopped counting, is on its way.
         let finding = pending || (self.fix == nil && !failed)
         var placing = TripHere.Placing(estimates: TravelMode(way).map { terminal.layer($0) != nil } ?? false, way: way)
+        // By the rider's way, so a hold outlives its band, a fix that gives none and a time without location.
+        func hold(_ band: PaceBand?) -> PaceHold? {
+            TravelMode(way).flatMap {
+                holdPace(PaceHoldKey(terminal: from, mode: $0, usualMinutes: t, pace: settings.pace), near: near, band: band)
+            }
+        }
         guard let fix else {
             follow(Route(terminal: from, mode: .walk, parking: nil))
             var out = none(.noFix)
+            out.held = hold(nil)
+            placing.placed = out.held != nil
             out.placing = placing
             if finding { out.you = .finding }
             return out
@@ -372,9 +380,7 @@ extension HereController {
         let at = Pace.atFrom(mode: choice.mode, band: used?.pace, atTerminal: gate, from: from)
         if gate != from { considerExact(table, terminal: from, fix: fix, near: near, banded: used != nil) }
         let gateUntil = gate.map { _ in fix.observedAt.addingTimeInterval(Double(NearConstants.maxAgeSeconds) + 0.001) }
-        let held = choice.mode.flatMap {
-            holdPace(PaceHoldKey(terminal: from, mode: $0, usualMinutes: t, pace: settings.pace), near: near, band: used?.pace)
-        }
+        let held = hold(used?.pace)
         // No band in the rider's way: what the fix says in a straight line (travel-time.md "Too far from here").
         let straight = choice.mode == nil ? Self.straight(table: table, from: from, setting: setting, fix: fix, now: now) : nil
         let tooFar = straight.flatMap { Self.tooFar($0.mode, $0.line, demo: demo) }
@@ -395,7 +401,11 @@ extension HereController {
             here = Here(mode: choice.mode ?? .walk, status: .off, offReason: reason ?? .notEstimated, demo: demo)
         }
         if setting == GettingThere.other.rawValue { here.offReason = .notEstimated }
-        let you = Self.you(fix, mode: choice.mode, driveFloor: beyond, usual: t, pace: settings.pace, now: now)
+        let floorWins =
+            choice.mode == nil
+            && PaceHold.unbandedBasis(near: near, held: held, usual: t, pace: settings.pace, driveBand: beyond, straight: nil).source
+                == .driveFloor
+        let you = Self.you(fix, mode: choice.mode, floorWins: floorWins, now: now)
         let crow = you.location == .fresh ? Journey.crowMm(table: table, terminal: from, fix: fix) : nil
         placing.placed = used != nil || held != nil || beyond != nil || gate == from
         placing.straight = straight != nil
@@ -453,16 +463,12 @@ extension HereController {
 
     /// The journey line's fix, by the limits of the lookup the answer's number
     /// came from (labels `youLocations` `mode`): a drive estimate, or the drive
-    /// floor when it sets the leave time (EngineTrip `tripRows`: no chosen mode
-    /// and the drive figure beats the usual time), counts it by the drive's, a
-    /// bike estimate by the bike's; else the walk's (the stricter), as on
-    /// Android and the web.
-    nonisolated private static func you(
-        _ fix: HereFix, mode: TravelMode?, driveFloor: PaceMinutes?, usual: Int, pace: String, now: Date
-    ) -> YouFix {
-        let floorWins =
-            mode == nil && driveFloor.map { Pace.beyondWalkBasis(usual: usual, driveBand: $0, pace: pace).source == .driveFloor } == true
-        return Journey.youLocation(grant: .precise, fix: fix, mode: floorWins ? .drive : (mode ?? .walk), now: now)
+    /// floor when it sets the leave time (`floorWins`: no chosen mode, and the
+    /// drive figure beats the usual time and the hold), counts it by the
+    /// drive's, a bike estimate by the bike's; else the walk's (the stricter),
+    /// as on Android and the web.
+    nonisolated private static func you(_ fix: HereFix, mode: TravelMode?, floorWins: Bool, now: Date) -> YouFix {
+        Journey.youLocation(grant: .precise, fix: fix, mode: floorWins ? .drive : (mode ?? .walk), now: now)
     }
 
     /// The straight line from `fix` to `from` in the rider's way (walk, bike or drive; nil for `Custom time`).

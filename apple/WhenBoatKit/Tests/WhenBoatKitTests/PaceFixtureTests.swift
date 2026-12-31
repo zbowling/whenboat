@@ -269,6 +269,17 @@ struct PaceFixtureTests {
         #expect(got.fromBand == e["fromBand"] as! Bool)
     }
 
+    @Test(arguments: Fixtures.ids(group("unbanded")))
+    func unbanded(_ id: String) {
+        let c = Fixtures.find(Self.group("unbanded"), id)
+        let got = PaceHold.unbandedBasis(
+            near: c["near"] as! Bool, held: Fixtures.paceHold(c["held"]), usual: c["T"] as! Int, pace: c["pace"] as! String,
+            driveBand: Fixtures.paceMinutes(c["driveBand"]), straight: c["straight"] as? Int)
+        let e = c["expect"] as! [String: Any]
+        #expect(got.basis == e["basis"] as! Int)
+        #expect(got.source.rawValue == e["source"] as! String)
+    }
+
     @Test(arguments: Fixtures.ids(group("rowBasis")))
     func rowBasis(_ id: String) throws {
         let c = Fixtures.find(Self.group("rowBasis"), id)
