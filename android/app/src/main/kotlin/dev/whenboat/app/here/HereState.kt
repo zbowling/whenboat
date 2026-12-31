@@ -8,7 +8,7 @@
 package dev.whenboat.app.here
 
 import dev.whenboat.core.engine.Band
-import dev.whenboat.core.engine.BeyondWalkSource
+import dev.whenboat.core.engine.BasisSource
 import dev.whenboat.core.engine.Fix
 import dev.whenboat.core.engine.GettingThere
 import dev.whenboat.core.engine.Held
@@ -41,6 +41,7 @@ import dev.whenboat.core.engine.TravelMode
 import dev.whenboat.core.engine.TravelTuning
 import dev.whenboat.core.engine.TripEstimate
 import dev.whenboat.core.engine.TripFix
+import dev.whenboat.core.engine.UnbandedBasis
 import dev.whenboat.core.engine.UsualSource
 import dev.whenboat.core.engine.UsualTime
 import dev.whenboat.core.engine.YouLocation
@@ -48,7 +49,6 @@ import dev.whenboat.core.engine.asksHere
 import dev.whenboat.core.engine.atFrom
 import dev.whenboat.core.engine.atTerminal
 import dev.whenboat.core.engine.bandUsable
-import dev.whenboat.core.engine.beyondWalkBasis
 import dev.whenboat.core.engine.chooseMode
 import dev.whenboat.core.engine.crowMm
 import dev.whenboat.core.engine.exactBand
@@ -68,6 +68,7 @@ import dev.whenboat.core.engine.refixAt
 import dev.whenboat.core.engine.routerPointE6
 import dev.whenboat.core.engine.straightFromHere
 import dev.whenboat.core.engine.travelBand
+import dev.whenboat.core.engine.unbandedBasis
 import dev.whenboat.core.engine.unplaced
 import dev.whenboat.core.engine.usualTakesLine
 import dev.whenboat.core.engine.youLocation
@@ -123,7 +124,10 @@ data class TripSide(
     val typedDrive: Boolean = false,
     /** The rider reaches this terminal their own way (a bike or bus leg): its typed time is never a drive's from the setting. */
     val ownTime: Boolean = false,
-)
+) {
+    /** The way [setting] estimates; null for `Custom time`. */
+    val way: TravelMode? get() = TravelMode.entries.firstOrNull(setting::gives)
+}
 
 /**
  * The commute model's travel for one answer, from the in-memory state: the
@@ -593,6 +597,9 @@ class HereState private constructor(
         val bike: PaceBand?,
         val key: PaceHoldKey,
     ) {
+        /** The drive figure a walk beyond the walk table counts. */
+        fun beyondWalk(side: TripSide): PaceBand? = drive?.takeIf { side.setting == GettingThere.Walk && walk == null }
+
         /**
          * The other ways from the same fix, as a tap on each would start from (leave-time.md "A boat still in port"):
          * each one's hold candidate, so an unfirm band never counts for less than the usual time.
@@ -641,25 +648,21 @@ class HereState private constructor(
             drive,
             walk,
             bike,
-            PaceHoldKey(route.from, choice.mode, side.usual.minutes, side.pace),
+            // By the rider's way, so a hold outlives its band and a fix that gives none.
+            PaceHoldKey(route.from, side.way, side.usual.minutes, side.pace),
         )
     }
-
-    /** The drive figure as a floor beyond the walk table, or null when the usual time is already longer. */
-    private fun driveFloor(
-        side: TripSide,
-        drive: PaceBand,
-    ) = beyondWalkBasis(side.usual.minutes, drive.estimate, side.pace).takeIf { it.source == BeyondWalkSource.DriveFloor }
 
     /**
      * The commute model's travel for [route] (commute-model.md section 3):
      * the usual time unless location is on with precise access; then the
-     * paced basis near departure, the gate, and beyond the walk table the
-     * drive figure as a floor. Every branch can only keep `T` or follow the
-     * engine's own rule. [listed]: the travel table lists FROM in the rider's way, or is still loading.
+     * paced basis near departure and the gate. With no band in the rider's
+     * way the hold stands, and the drive figure beyond the walk table and the
+     * straight line can only add time to it. [listed]: the travel table lists
+     * FROM in the rider's way, or is still loading.
      * Flow: docs/flows/time-to-terminal.md#put-the-plan-together
      */
-    @Suppress("CyclomaticComplexMethod", "ReturnCount") // The spec's table, row by row: off, the gate, a band, beyond the walk table.
+    @Suppress("CyclomaticComplexMethod", "ReturnCount") // The spec's table, row by row: off, the gate, a band, none.
     fun travel(
         route: HereRoute,
         access: LocationAccess,
@@ -685,41 +688,37 @@ class HereState private constructor(
         if (fix == null) return HereTravel(plain, null, null, null, unplaced = unplaced(placed = false, straight = false))
         val c = chosen(route, side, now)
         val held = trip.paced?.takeIf { it.key == c.key }
-        val pb = paceBasis(route.near, held, side.usual.minutes, c.band)
         val standing = gateAt(now)
         val gate = atFrom(c.mode, c.band, standing, route.from)
-        val beyondWalk = c.drive?.takeIf { side.setting == GettingThere.Walk && c.walk == null }
-        val beyond = beyondWalk?.let { driveFloor(side, it) }
+        val beyondWalk = c.beyondWalk(side)
         // No band in the rider's way: what the fix says in a straight line (travel-time.md "Too far from here").
         val straight = straight(route, side, c, now)
-        val line = straight?.second?.minutes?.takeIf { route.near && it > (beyond?.minutes ?: pb.basis) }
+        val (basis, source) = basis(route, side, c, held, straight?.second)
+        val estimate = held?.takeIf { source == BasisSource.Band }
         val paced =
             when {
-                pb.fromBand && held != null -> {
-                    val from = held.band.observedAt.takeIf { c.band?.observedAt != it }
-                    val mode = held.key.mode ?: TravelMode.Walk
+                estimate != null -> {
+                    val from = estimate.band.observedAt.takeIf { c.band?.observedAt != it }
+                    val mode = estimate.key.mode ?: TravelMode.Walk
                     plain.copy(
-                        basis = pb.basis,
+                        basis = basis,
                         fromBand = true,
-                        travel = TravelBasis.Estimate(mode, held.band.estimate, side.pace, from),
+                        travel = TravelBasis.Estimate(mode, estimate.band.estimate, side.pace, from),
                         drive = mode == TravelMode.Drive,
                     )
                 }
 
-                line != null -> {
-                    plain.copy(basis = line, travel = TravelBasis.DriveFloor(line), drive = beyond != null)
-                }
-
-                beyond != null -> {
-                    plain.copy(basis = beyond.minutes, travel = TravelBasis.DriveFloor(beyond.minutes), drive = true)
+                source == BasisSource.DriveFloor -> {
+                    plain.copy(basis = basis, travel = TravelBasis.DriveFloor(basis), drive = beyondWalk != null)
                 }
 
                 else -> {
-                    plain.copy(basis = pb.basis)
+                    plain.copy(basis = basis)
                 }
             }
+        // With no band the hold's own way, while it counts: the reminder sheet starts from its minutes.
         val here =
-            c.mode?.let { m ->
+            (c.mode ?: estimate?.key?.mode)?.let { m ->
                 val other = (lookups[LayerKey(route.to, m, null)] as? TravelLookup.Found)?.band
                 c.raw?.let { Here(m, HereStatus.Band, band = it, other = other, demo = demo, ways = c.ways(m, side)) }
                     ?: Here(m, HereStatus.Pending, demo = demo, ways = c.ways(m, side))
@@ -734,6 +733,22 @@ class HereState private constructor(
         )
     }
 
+    /** The minutes before the buffer, and what gives them: with a usable band in the rider's way, and with none. */
+    private fun basis(
+        route: HereRoute,
+        side: TripSide,
+        c: Chosen,
+        held: PaceHeld?,
+        straight: Straight?,
+    ): UnbandedBasis {
+        if (c.mode == null) {
+            val line = straight?.minutes?.takeIf { route.near }
+            return unbandedBasis(route.near, held, side.usual.minutes, side.pace, c.beyondWalk(side)?.estimate, line)
+        }
+        val pb = paceBasis(route.near, held, side.usual.minutes, c.band)
+        return UnbandedBasis(pb.basis, if (pb.fromBand) BasisSource.Band else BasisSource.Usual)
+    }
+
     /** The straight line to FROM in the rider's way (walk, bike, drive) from the current fix, while it counts and no band is chosen. */
     private fun straight(
         route: HereRoute,
@@ -741,13 +756,7 @@ class HereState private constructor(
         c: Chosen,
         now: Instant,
     ): Pair<TravelMode, Straight>? {
-        val way =
-            when (side.setting) {
-                GettingThere.Walk -> TravelMode.Walk
-                GettingThere.Bike -> TravelMode.Bike
-                GettingThere.Drive -> TravelMode.Drive
-                GettingThere.Other -> null
-            }?.takeIf { c.mode == null } ?: return null
+        val way = side.way?.takeIf { c.mode == null } ?: return null
         val key = tripLayers(route).first { it.mode == way }
         val s = trip.straights[key]?.takeIf { Duration.between(it.observedAt, now) <= TravelTuning.maxAge(way) }
         return s?.let { way to it }

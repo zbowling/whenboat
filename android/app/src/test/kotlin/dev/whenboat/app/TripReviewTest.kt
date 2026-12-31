@@ -108,10 +108,16 @@ class TripReviewTest {
             val m = main(gateLater(later))
             val answer = assertNotNull(m.answer, "+$minutes min")
             assertFalse(answer.atTerminal, "+$minutes min")
-            // Nothing says how long the rider takes from wherever they are now: the boat, and no leave time.
-            assertEquals(AnswerState.Untimed, answer.state, "+$minutes min")
             assertFalse("at the terminal" in answer.text.detail, answer.text.detail)
-            assertTrue(m.footnote.startsWith("No estimate from here"), m.footnote)
+            if (minutes < 15) {
+                // The gate's own band is held for 15 minutes: it places the rider within the usual time.
+                assertEquals(AnswerState.Leave, answer.state, "+$minutes min")
+                assertTrue(m.footnote.startsWith("10 min to the terminal"), m.footnote)
+            } else {
+                // Nothing says how long the rider takes from wherever they are now: the boat, and no leave time.
+                assertEquals(AnswerState.Untimed, answer.state, "+$minutes min")
+                assertTrue(m.footnote.startsWith("No estimate from here"), m.footnote)
+            }
         }
     }
 
