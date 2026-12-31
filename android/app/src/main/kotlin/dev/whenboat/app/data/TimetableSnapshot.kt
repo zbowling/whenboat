@@ -7,11 +7,15 @@ import dev.whenboat.core.engine.buildBoard
 import dev.whenboat.core.engine.cachedRange
 import dev.whenboat.core.engine.localDate
 import dev.whenboat.core.engine.marked
+import dev.whenboat.core.engine.pairOperators
 import dev.whenboat.core.model.Coverage
 import dev.whenboat.core.model.DayFile
 import dev.whenboat.core.model.DepartureBoard
 import dev.whenboat.core.model.Manifest
+import dev.whenboat.core.model.ManifestSchedule
 import dev.whenboat.core.model.RealtimeDoc
+import dev.whenboat.core.model.ScheduleInfo
+import dev.whenboat.core.model.ScheduleSource
 import dev.whenboat.core.model.Terminal
 import dev.whenboat.core.model.TerminalCatalog
 import java.time.Instant
@@ -99,21 +103,25 @@ data class TimetableSnapshot(
         val to = terminal(toId)
         // A date that isn't a real calendar date (a malformed link) has no board.
         if (from == null || to == null || !isIsoDate(window.start)) return null
-        return buildBoard(
-            BuildInput(
-                region = region,
-                timeZone = timeZone,
-                from = from.pairTerminal(),
-                to = to.pairTerminal(),
-                feedCoverage = manifest?.schedule?.coverage,
-                operators = manifest?.schedule?.operators,
-                cached = cached(now),
-                days = days,
-                window = window,
-                realtime = realtime,
-                now = now,
-            ),
-        ).marked(suspended?.at(now).orEmpty())
+        val board =
+            buildBoard(
+                BuildInput(
+                    region = region,
+                    timeZone = timeZone,
+                    from = from.pairTerminal(),
+                    to = to.pairTerminal(),
+                    feedCoverage = manifest?.schedule?.coverage,
+                    operators = manifest?.schedule?.operators,
+                    cached = cached(now),
+                    days = days,
+                    window = window,
+                    realtime = realtime,
+                    now = now,
+                ),
+            )
+        // With no day file to hand, the manifest says whose timetable it is, and whether it is synthetic.
+        val named = if (days.isEmpty() && manifest != null) board.copy(schedule = manifest.schedule.forPair(from, to, board)) else board
+        return named.marked(suspended?.at(now).orEmpty())
     }
 
     /** The main-screen board: yesterday (for trips past midnight) through a week ahead. */
@@ -137,6 +145,22 @@ data class TimetableSnapshot(
             synthetic -> null
             else -> manifest.operators.firstOrNull()?.name ?: manifest.schedule.source.name
         }
+}
+
+/** The manifest's schedule as [board] carries one: the pair's operators only, in pair order, and the board's own coverage. */
+private fun ManifestSchedule.forPair(
+    from: Terminal,
+    to: Terminal,
+    board: DepartureBoard,
+): ScheduleInfo {
+    val pair = pairOperators(from.pairTerminal(), to.pairTerminal())
+    return ScheduleInfo(
+        version = version,
+        synthetic = synthetic,
+        source = ScheduleSource(source.id, source.name, source.feedVersion, source.url),
+        coverage = board.schedule.coverage,
+        operators = operators?.let { all -> pair?.flatMap { id -> all.filter { it.id == id } } ?: all },
+    )
 }
 
 /**

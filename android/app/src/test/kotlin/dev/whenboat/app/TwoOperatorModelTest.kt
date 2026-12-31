@@ -122,6 +122,25 @@ class TwoOperatorModelTest {
         assertTrue(running.footnote.endsWith(" · San Francisco Bay Ferry timetable"))
     }
 
+    /** A manifest and a catalog with no day file to hand: the footnote still names the pair's own operator, from the manifest. */
+    @Test
+    fun withNoDayFileTheFootnoteStillNamesThePairsOperator() {
+        fun bare(
+            to: String,
+            lang: String = "en",
+        ) = inputs("${TwoOperators.MON}T16:51:00-08:00", TwoOperators.trip(to))
+            .let { it.copy(snapshot = it.snapshot.copy(days = emptyMap()), lang = lang) }
+        val s = mainUiState(bare("larkspur"), null)
+        assertEquals("Timetable unverified", s.answer!!.text.headline)
+        assertEquals("10 min to the terminal + 5 min early · Golden Gate Ferry timetable", s.footnote)
+        assertEquals("10 minutes to the terminal, plus 5 minutes early. Golden Gate Ferry timetable", s.footnoteSpoken)
+        val schedule = s.board!!.schedule
+        assertEquals(listOf("goldengateferry"), schedule.operators?.map { it.id })
+        assertNull(schedule.coverage)
+        assertTrue(mainUiState(bare("oakland"), null).footnote.endsWith(" · San Francisco Bay Ferry timetable"))
+        assertTrue(mainUiState(bare("larkspur", "es"), null).footnote.endsWith(" · Horario de Golden Gate Ferry"))
+    }
+
     /** The widget follows: a trip to Larkspur reads the second operator's boats, with no demo marker. */
     @Test
     fun theWidgetReadsTheSecondOperatorsBoats() {
