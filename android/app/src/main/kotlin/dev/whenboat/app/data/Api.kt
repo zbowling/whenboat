@@ -78,11 +78,18 @@ class HttpWhenBoatApi(
     /** Resolves `/v1/...` (as the manifest's links are written) against the API base. */
     fun resolve(path: String): URL = URI(baseUrl.trimEnd('/') + "/").resolve(path.trimStart('/')).toURL()
 
-    private fun open(path: String): HttpURLConnection =
-        (resolve(path).openConnection() as HttpURLConnection).apply {
-            connectTimeout = CONNECT_TIMEOUT_MS
-            readTimeout = READ_TIMEOUT_MS
-            setRequestProperty("User-Agent", userAgent)
+    /** Null when [path], such as a link in the manifest, isn't an address that can be asked. */
+    private fun open(path: String): HttpURLConnection? =
+        try {
+            (resolve(path).openConnection() as? HttpURLConnection)?.apply {
+                connectTimeout = CONNECT_TIMEOUT_MS
+                readTimeout = READ_TIMEOUT_MS
+                setRequestProperty("User-Agent", userAgent)
+            }
+        } catch (_: IllegalArgumentException) {
+            null
+        } catch (_: IOException) {
+            null
         }
 
     override suspend fun get(
@@ -90,7 +97,7 @@ class HttpWhenBoatApi(
         etag: String?,
     ): Fetch =
         withContext(Dispatchers.IO) {
-            val conn = open(path)
+            val conn = open(path) ?: return@withContext Fetch.Failed("bad link")
             try {
                 conn.setRequestProperty("Accept", "application/json")
                 if (etag != null) conn.setRequestProperty("If-None-Match", etag)
@@ -125,7 +132,7 @@ class HttpWhenBoatApi(
 
     override suspend fun bytes(path: String): ByteArray? =
         withContext(Dispatchers.IO) {
-            val conn = open(path)
+            val conn = open(path) ?: return@withContext null
             try {
                 if (conn.responseCode == HTTP_OK) conn.inputStream.use { it.readBytes() } else null
             } catch (_: IOException) {
@@ -146,7 +153,7 @@ class HttpWhenBoatApi(
         body: String,
     ): TravelReply =
         withContext(Dispatchers.IO) {
-            val conn = open(path)
+            val conn = open(path) ?: return@withContext TravelReply.Later()
             try {
                 conn.send(body)
                 when (conn.responseCode) {
@@ -176,7 +183,7 @@ class HttpWhenBoatApi(
         body: String,
     ): Boolean =
         withContext(Dispatchers.IO) {
-            val conn = open(path)
+            val conn = open(path) ?: return@withContext false
             try {
                 conn.send(body)
                 conn.responseCode in HTTP_SUCCESS
