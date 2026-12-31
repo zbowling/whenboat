@@ -574,6 +574,8 @@ Landing → Jack London Square`.
 
 ### Fixed
 
+- Alameda's shore along the estuary no longer turns to water when you zoom in
+  on the web's 3D map.
 - The 3D map in the iPhone, iPad, Mac and Android apps has the web's look close
   in: windows on the walls by day, the same colors, and lit streets after dark.
 - On the 3D map, two dark slabs no longer float over San Francisco beside the

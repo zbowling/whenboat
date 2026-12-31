@@ -30,24 +30,26 @@ export interface Finer {
 interface Block {
   file: string;
   detail?: { sha256: string }[];
+  /** In the order that the block has them in tiles.json. */
   tiles: {
-    at: number[];
     near?: number;
     fronts?: number;
     more?: { file: number; part: number; error: number; fronts?: { file: number; part: number } }[];
   }[];
 }
 
-const key = (at: readonly number[]) => at.map((v) => v.toFixed(3)).join();
-
-/** Each tile's models past its far one, by the tile's number, each finer than the one before. */
+/**
+ * Each tile's models past its far one, by the tile's number, each finer than the one before. Two tiles can have one
+ * place, a shore each, so a place doesn't tell which is which.
+ */
 export const finer: Finer[][] = (() => {
-  const all = new Map<string, Finer[]>();
+  const all = table.tiles.map((): Finer[] => []);
+  const members = new Map(table.blocks.map(({ name, tiles }) => [name, tiles]));
   for (const { file, detail = [], tiles } of blocks as Block[]) {
     const here = packed[`../../../brand/bay/city/${file}.bin`] ?? "";
     const there = (n: number) => `${API_BASE}/v1/content/files/${detail[n]?.sha256 ?? ""}.deflate`;
-    for (const { at, near, fronts, more = [] } of tiles)
-      all.set(key(at), [
+    tiles.forEach(({ near, fronts, more = [] }, i) => {
+      all[members.get(file)?.[i] ?? -1] = [
         ...(near === undefined
           ? []
           : [
@@ -66,9 +68,10 @@ export const finer: Finer[][] = (() => {
           error,
           ...(own ? { fronts: { url: there(own.file), part: own.part } } : {}),
         })),
-      ]);
+      ];
+    });
   }
-  return table.tiles.map(({ at }) => all.get(key(at)) ?? []);
+  return all;
 })();
 
 const inflate = (bytes: BlobPart) =>

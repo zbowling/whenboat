@@ -42,6 +42,32 @@ it("has finer models for every tile, each finer than the one before", () => {
   expect(docks.length).toBeGreaterThan(20);
 });
 
+it("gives each tile its own model, also where two share a place", async () => {
+  const models = finer.flatMap((levels) => levels.map(({ url, part }) => `${url}#${part}`));
+  expect(new Set(models).size).toBe(models.length);
+  // Alameda's shore and Oakland's across from it, each as large as its far model says.
+  serve(() => new Response(null, { status: 500 }));
+  const listed = Object.fromEntries(
+    table.blocks.flatMap(({ name, tiles }) => {
+      const block = (blocks as { file: string; tiles: { triangles: number[] }[] }[]).find((b) => b.file === name)!;
+      return tiles.map((tile, i) => [tile, block.tiles[i]!.triangles[1]]);
+    }),
+  );
+  const [first, second] = ["al-9--16", "ok-9--16"].map((name) => table.tiles.findIndex((t) => t.name === name));
+  expect(table.tiles[first!]!.at).toEqual(table.tiles[second!]!.at);
+  expect(listed[first!]).not.toBe(listed[second!]);
+  for (const tile of [first!, second!])
+    expect((await loadShape(finer[tile]![0]!)).indices.length / 3).toBe(listed[tile]);
+  // The two lists that this rests on have the same tiles in the same order.
+  for (const { name, tiles } of table.blocks) {
+    const block = (blocks as { file: string; tiles: { at: number[] }[] }[]).find((b) => b.file === name)!;
+    expect(block.tiles).toHaveLength(tiles.length);
+    tiles.forEach((tile, i) =>
+      block.tiles[i]!.at.forEach((v, k) => expect(v).toBeCloseTo(table.tiles[tile]!.at[k]!, 4)),
+    );
+  }
+});
+
 it("reads a dock's model from the site, in quarters that hold each triangle once", async () => {
   const asked = serve(() => new Response(null, { status: 500 }));
   const tile = docks[0]!;
