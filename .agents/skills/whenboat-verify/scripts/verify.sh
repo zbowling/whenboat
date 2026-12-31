@@ -1,6 +1,10 @@
 #!/usr/bin/env bash
-# WhenBoat verification runner. Runs the same checks CI runs, per product, and
+# WhenBoat verification runner. Runs the checks CI runs, per product, and
 # prints one summary table at the end. Safe to run repeatedly; it never deploys.
+# Three Apple checks run only in CI (.github/workflows/apple.yml): every string
+# translated (run apple/scripts/check-localizations.sh by hand after changing
+# the apps' strings), the WhenBoatDirect build, and no Sparkle in the App Store
+# Mac build.
 #
 #   .agents/skills/whenboat-verify/scripts/verify.sh            # products touched vs origin/main (+ uncommitted)
 #   .agents/skills/whenboat-verify/scripts/verify.sh all        # everything this machine can run
