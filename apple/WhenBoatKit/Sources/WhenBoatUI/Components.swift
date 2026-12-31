@@ -108,11 +108,14 @@ public struct SkyPanel<Content: View>: View {
     }
 }
 
-/// Where the countdown and the words under it end, down the column named `column`: the same however far it is scrolled.
-public struct AnswerEnd: PreferenceKey {
+/// Where the countdown and the words under it are, in the column named `column`: the same however far it is scrolled.
+public struct AnswerFrame: PreferenceKey {
     public static let column = "answer-column"
-    public static let defaultValue: CGFloat = 0
-    public static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = max(value, nextValue()) }
+    public static let defaultValue = CGRect.zero
+    public static func reduce(value: inout CGRect, nextValue: () -> CGRect) {
+        let next = nextValue()
+        if next != .zero { value = next }
+    }
 }
 
 /// The answer in three levels of attention, inside the sky panel: the lead,
@@ -157,7 +160,7 @@ public struct AnswerPanel<Action: View>: View {
             VStack(alignment: .leading, spacing: 0) {
                 AnswerText(answer: answer, style: style, lang: lang, narrow: narrow, spoken: track?.panelSpoken, arrive: arrive)
                     .background {
-                        GeometryReader { Color.clear.preference(key: AnswerEnd.self, value: $0.frame(in: .named(AnswerEnd.column)).maxY) }
+                        GeometryReader { Color.clear.preference(key: AnswerFrame.self, value: $0.frame(in: .named(AnswerFrame.column))) }
                     }
                 // Stops growing where the detail does, so at the largest sizes
                 // the panel still reads number, detail, then the action.

@@ -29,7 +29,7 @@ struct WoodstockScreen: View {
                 }
             }
             .padding(.bottom, 24)
-            .coordinateSpace(.named(AnswerEnd.column))
+            .coordinateSpace(.named(AnswerFrame.column))
             .frame(minHeight: height, alignment: .top)
         }
         .onGeometryChange(for: CGSize.self) {
@@ -69,7 +69,7 @@ struct WideWoodstockScreen: View {
                     }
                 }
                 .padding(.bottom, 32)
-                .coordinateSpace(.named(AnswerEnd.column))
+                .coordinateSpace(.named(AnswerFrame.column))
                 .frame(maxWidth: 480, alignment: .leading)
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
