@@ -1,6 +1,7 @@
 name: flows
 
-# The flow pages and the code link to each other (docs/flows/README.md).
+# The flow pages and the code link to each other (docs/flows/README.md), and so
+# do the folder guides, the docs and the files (docs/code-map/README.md).
 on:
   pull_request:
     paths:
@@ -42,6 +43,7 @@ jobs:
         with:
           node-version: 24.22.3 # keep in sync with service/mise.toml
       - run: make flows-check
+      - run: make code-map-check
       # Information only: a fix to one platform can be right.
       - name: Steps to compare across platforms
         if: github.event_name == 'pull_request'

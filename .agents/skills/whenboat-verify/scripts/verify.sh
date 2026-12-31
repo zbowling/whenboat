@@ -111,6 +111,7 @@ for product in "$@"; do
     flows)
       if ! command -v node >/dev/null; then record flows "node toolchain" "SKIPPED (no node)"; continue; fi
       step flows "docs/flows and code linked both ways" make -s flows-check
+      step flows "guides, docs and code linked both ways" make -s code-map-check
       # Information only: a change on one platform can be right.
       note "flows: steps to compare across platforms"; make -s flows-drift || true
       ;;

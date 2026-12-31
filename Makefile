@@ -48,6 +48,16 @@ flows-check: ## Check that docs/flows and the code link to each other (what CI r
 flows-drift: ## List flow steps whose code changed on some platforms only (vs origin/main)
 	node docs/flows/flows.mjs drift
 
+.PHONY: code-map
+code-map: ## Rewrite the file lists in each code folder's guide and at the end of the docs pages, then check them
+	node docs/code-map/code-map.mjs
+
+.PHONY: code-map-check
+code-map-check: ## Check the guides, the links between docs and code, and engine code only tests call (what CI runs)
+	node --test docs/code-map/code-map.test.mjs
+	node docs/code-map/code-map.mjs --check
+	node docs/code-map/engine-use.mjs
+
 .PHONY: assets
 assets: ## Re-render icons, marks and copy the horn into every platform (from web/brand)
 	cd web && node brand/sync-assets.mjs
