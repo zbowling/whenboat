@@ -358,7 +358,7 @@ internal fun UiInputs.cells(
  * engine's `departed` and its arrival, heard `5:20 PM ferry, departed,
  * arrives at 5:45 PM`. Never a button: it has no leave-by or reminder.
  */
-private fun departedRow(
+internal fun departedRow(
     board: DepartureBoard,
     answer: Answer,
     inputs: UiInputs,
@@ -551,9 +551,10 @@ fun spokenReminder(
 
 /**
  * Notices about reminders: removed ones with the alternatives the rider may
- * pick (named by the engine's alternativeLabel, relative to now), and an alert
- * a fresh earlier estimate moved earlier (shown only while that reminder is
- * still waiting to sound).
+ * pick (named by the engine's alternativeLabel, relative to now; one that has
+ * left, or no longer runs, isn't offered), and an alert a fresh earlier
+ * estimate moved earlier (shown only while that reminder is still waiting to
+ * sound).
  */
 fun noticeUi(
     notices: List<ReminderNotice>,
@@ -595,12 +596,17 @@ fun noticeUi(
                                     )
                                 }?.sailings
                                 ?.firstOrNull { it.id == id }
+                                ?.takeIf { it.canStillLeave(now) }
                         s?.let { id to alternativeLabel(parseInstant(it.scheduledDeparture), now, snapshot.timeZone, clock, lang) }
                     }
                 NoticeUi(n.key, n.message, alts)
             }
         }
     }
+
+/** Whether a boat runs and has yet to leave, by a fresh earlier estimate or else the timetable. */
+private fun Sailing.canStillLeave(now: Instant): Boolean =
+    evaluate(this, now, Plan(accessMinutes = 0, marginMinutes = 0)).let { it.usable && it.effectiveDeparture > now }
 
 /**
  * The earliest instant the screen can change without new data. nextTextChange

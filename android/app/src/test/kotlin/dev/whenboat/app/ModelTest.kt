@@ -261,6 +261,18 @@ class ModelTest {
                 .noticeUi(listOf(removed), emptyList(), snap, Demo.now, ClockFormat.H24)
                 .single()
         assertEquals(listOf("Use the 18:05 ferry", "Use the 07:10 ferry tomorrow"), h24.alternatives.map { it.second })
+        // Opened again later: a boat that has left is no longer offered.
+        val offeredAt = { now: String ->
+            dev.whenboat.app.ui
+                .noticeUi(listOf(removed), emptyList(), snap, parseInstant(now), ClockFormat.H12)
+                .single()
+                .alternatives
+                .map { it.second }
+        }
+        assertEquals(listOf("Use the 6:05 PM ferry", "Use the 7:10 AM ferry tomorrow"), offeredAt("2026-12-07T18:04:59-08:00"))
+        assertEquals(listOf("Use the 7:10 AM ferry tomorrow"), offeredAt("2026-12-07T18:05:00-08:00"))
+        assertEquals(listOf("Use the 7:10 AM ferry"), offeredAt("2026-12-08T06:00:00-08:00"))
+        assertEquals(emptyList(), offeredAt("2026-12-08T07:10:00-08:00"))
 
         val moved =
             removed.copy(
