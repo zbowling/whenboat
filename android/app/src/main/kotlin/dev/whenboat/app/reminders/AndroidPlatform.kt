@@ -224,6 +224,7 @@ class AndroidReminderPoster(
     override fun postNotice(
         reminder: ArmedReminder,
         message: String,
+        lasts: Duration?,
     ) {
         if (!allowed()) return
         Channels.ensure(context)
@@ -238,9 +239,12 @@ class AndroidReminderPoster(
                 .setCategory(NotificationCompat.CATEGORY_REMINDER)
                 .setAutoCancel(true)
                 .setContentIntent(openSailing(reminder))
+                .apply { lasts?.let { setTimeoutAfter(it.toMillis()) } }
                 .build()
         notify(reminder, n)
     }
+
+    override fun withdraw(notificationId: Int) = NotificationManagerCompat.from(context).cancel(notificationId)
 
     /**
      * Rebuilds the alert still on screen with the renamed sailing's tap

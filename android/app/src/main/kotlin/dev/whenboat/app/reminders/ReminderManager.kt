@@ -245,7 +245,7 @@ class ReminderManager(
                 .firstOrNull { it.key == armed.key }
                 ?.let { armed.copy(notificationId = it.notificationId) }
                 ?: armed
-        store.update { st ->
+        endingNotices { st ->
             st.copy(
                 reminders = st.reminders.filterNot { it.key == reminder.key } + reminder,
                 notices = st.notices.filterNot { it.key == reminder.key },
@@ -295,20 +295,30 @@ class ReminderManager(
         }
     }
 
-    suspend fun dismissNotice(key: String) {
-        store.update { st -> st.copy(notices = st.notices.filterNot { it.key == key }) }
-    }
+    suspend fun dismissNotice(key: String) = endingNotices { st -> st.copy(notices = st.notices.filterNot { it.key == key }) }
 
     /** Deletes the notices that no longer [hold][holds]. */
     suspend fun endNotices(holds: (ReminderNotice) -> Boolean) {
         if (store.current().notices.all(holds)) return
-        store.update { st -> st.copy(notices = st.notices.filter(holds)) }
+        endingNotices { st -> st.copy(notices = st.notices.filter(holds)) }
+    }
+
+    /**
+     * An update that may end removal notices: what each posted goes with it. An alert set again for the same boat
+     * has the same notification id, so once it has sounded it stays.
+     */
+    private suspend fun endingNotices(change: (ReminderState) -> ReminderState) {
+        val before = store.current().notices
+        val after = store.update(change)
+        val sounded = after.reminders.filter { it.sounded }.map { it.notificationId }
+        val kept = after.notices.map { it.notificationId }
+        before.mapNotNull { it.notificationId }.filterNot { it in sounded || it in kept }.forEach(poster::withdraw)
     }
 
     suspend fun clearAll() =
         lock.withLock {
             store.current().reminders.forEach { scheduler.cancel(it.key) }
-            store.update { ReminderState() }
+            endingNotices { ReminderState() }
         }
 
     /**
@@ -348,7 +358,7 @@ class ReminderManager(
 
             ReconcileKind.Remove -> {
                 val message = out.text.message.orEmpty()
-                drop(r, message, out.alternatives, now)
+                drop(r, message, out.alternatives, board, now)
                 ReconcileAction.Removed(r.key, message, out.alternatives)
             }
 
@@ -545,7 +555,7 @@ class ReminderManager(
         val r = out.rekey?.let { rekey(stored, it, board, alarm = false) } ?: stored
         when (out.action) {
             DeliverKind.Drop -> removeLocked(r.key)
-            DeliverKind.Remove -> drop(r, out.text.message.orEmpty(), out.alternatives, now)
+            DeliverKind.Remove -> drop(r, out.text.message.orEmpty(), out.alternatives, board, now)
             DeliverKind.Show -> fire(r, out.text.title ?: r.title, out.text.body ?: r.body, now)
         }
     }
@@ -580,6 +590,7 @@ class ReminderManager(
         r: ArmedReminder,
         message: String,
         alternatives: List<String>,
+        board: DepartureBoard?,
         now: Instant,
     ) {
         scheduler.cancel(r.key)
@@ -593,6 +604,7 @@ class ReminderManager(
                 alternatives,
                 now.toEpochMilli(),
                 departure = r.scheduledDeparture,
+                notificationId = r.notificationId,
             )
         store.update { st ->
             st.copy(
@@ -600,6 +612,6 @@ class ReminderManager(
                 notices = st.notices.filterNot { it.key == r.key } + notice,
             )
         }
-        poster.postNotice(r, message)
+        poster.postNotice(r, message, board?.let { notice.lasts(now, it.timeZone) })
     }
 }

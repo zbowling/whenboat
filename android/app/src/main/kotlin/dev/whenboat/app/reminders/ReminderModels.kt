@@ -108,6 +108,8 @@ data class ReminderNotice(
     val detail: String? = null,
     /** [NoticeKind.Removed]: the boat's timetable departure (RFC 3339). Null in one saved before this field existed. */
     val departure: String? = null,
+    /** [NoticeKind.Removed]: the notification that says the same. Null in one saved before this field existed. */
+    val notificationId: Int? = null,
 )
 
 @Serializable

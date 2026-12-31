@@ -7,8 +7,10 @@ import dev.whenboat.core.engine.Evaluated
 import dev.whenboat.core.engine.Plan
 import dev.whenboat.core.engine.evaluate
 import dev.whenboat.core.engine.localDate
+import dev.whenboat.core.engine.nextMidnight
 import dev.whenboat.core.engine.parseInstant
 import dev.whenboat.core.engine.removalHolds
+import java.time.Duration
 import java.time.Instant
 
 /** A sailing id's service date: `{region}:{serviceDate}:…`. */
@@ -43,3 +45,13 @@ fun ReminderNotice.holds(
         departure != null -> removalHolds(parseInstant(departure), offers, now, timeZone)
         else -> localDate(now, timeZone) <= serviceDate(sailingId).orEmpty()
     }
+
+/** When a removal's notification ends with the app closed: with the boat's day, or as it departs with nothing to offer. */
+fun ReminderNotice.lasts(
+    now: Instant,
+    timeZone: String,
+): Duration? {
+    val departs = departure?.let(::parseInstant) ?: return null
+    val end = if (alternatives.isEmpty()) departs else nextMidnight(departs, timeZone)
+    return Duration.between(now, end).takeIf { it > Duration.ZERO }
+}

@@ -583,7 +583,11 @@ turns `:core planReminder` into side effects.
     after its boat's departure, whichever is first. The screen wakes for each,
     and `AppGraph.endNotices` deletes it from the store then and on every data
     refresh. A notice saved without the departure ends with the service date in
-    its sailing's id.
+    its sailing's id. The notification that said the same goes with it
+    (`ReminderManager.endingNotices`), also when the rider dismisses the notice,
+    sets a new alert for the boat or resets. With the app closed Android takes
+    it down at that midnight, or at the departure when there was nothing to
+    offer (`ReminderNotice.lasts`).
   - `fireNow` (a fresh earlier estimate pulled the deadline into the past):
     the engine's title and body, once, now.
   - `moveEarlier`: the alarm is replaced; only once AlarmManager accepted it,
