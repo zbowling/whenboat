@@ -5,10 +5,9 @@
 // worked out from the spec's rules, with the arithmetic in its note. Nothing
 // here is computed by a WhenBoat implementation.
 //
-// THE OPEN CHOICES LIVE IN ONE PLACE EACH (commute-model.md "Open
-// questions"): PACES (question 1: label set A, three steps at 80 / 100 / 125),
-// GETTING_THERE (question 6) and CONSTANTS. A later pick edits those tables,
-// not the cases: the arithmetic is pinned per percent in `percent`.
+// EACH CHOICE LIVES IN ONE PLACE: PACES (three steps at 80 / 100 / 125),
+// GETTING_THERE and CONSTANTS. Changing one edits those tables, not the cases:
+// the arithmetic is pinned per percent in `percent`.
 
 const PT = "America/Los_Angeles";
 const MON = "2026-12-07";
@@ -16,27 +15,26 @@ const at = (hhmm, date = MON, offset = "-08:00") => `${date}T${hhmm.length === 5
 const both = (v) => (v !== null && typeof v === "object" ? v : { h12: v, h24: v });
 const said = (text, spoken) => ({ text: both(text), spoken: both(spoken) });
 
-// Open question 1. Set A, plain (recommended). The ids are stored; the labels
-// and lines are UI copy, kept here so one table holds the whole choice.
+// `Your pace` (commute-model.md "Pace"). The ids are stored; the labels and
+// lines are UI copy, kept here so one table holds the whole choice.
 const PACES = [
   { id: "quick", percent: 80, label: "I'm quick", line: "I get going and don't hang about.", default: false },
   { id: "usual", percent: 100, label: "About right", line: "WhenBoat's estimate suits me.", default: true },
   { id: "unhurried", percent: 125, label: "I need a few more minutes", line: "Stairs, bags, kids or a slow elevator.", default: false },
 ];
-// Open question 6.
+// The ways of getting there (commute-model.md "Getting there").
 const GETTING_THERE = [
   { id: "walk", label: "Walk", line: null, default: true },
-  // Bike (travel-time.md "Bike", decision B4 default): estimated from the bike layer like walk and drive.
-  // `Walk or drive` (id `auto`) was here until 1.1 (commute-model.md "Getting there"). A stored
-  // `auto` is migrated to walk once on every platform, and any value this list
-  // doesn't hold reads as walk (`mode-stored-auto-is-walk`).
+  // Bike (travel-time.md "Bike"): estimated from the bike layer like walk and drive.
+  // A stored `auto` (`Walk or drive`) is migrated to walk once on every platform,
+  // and any value this list doesn't hold reads as walk (`mode-stored-auto-is-walk`).
   { id: "bike", label: "Bike", line: null, default: false },
   { id: "drive", label: "Drive", line: null, default: false },
-  // Was `Bike, bus or another way` before bike had an estimate; the id is unchanged.
+  // Any other way: the rider's own minutes, never an estimate.
   { id: "other", label: "Custom time", line: "You choose the time.", default: false },
 ];
 const CONSTANTS = {
-  note: "Pinned tuning, all UNVERIFIED. Engines hard-code it; the cases pin each value at its boundary.",
+  note: "Pinned tuning, all provisional. Engines hard-code it; the cases pin each value at its boundary.",
   agePadMinutes: 3,
   defaultMinutes: 10,
   typedChoices: [5, 10, 15, 20, 30, 45, 60],
@@ -104,13 +102,13 @@ const heardGate = (headline12, headline24 = headline12) => ({
 export function paceFixtures() {
   return {
     description:
-      "The time to the terminal (docs/domain/commute-model.md section 3, DRAFT revision 3, built on the recommended defaults: pace label set A, three steps). Clients: Apple, Android, web. Pure functions that take today's band and plan values as inputs, so they sit beside the built engine without changing it. A band here is { loMinutes, hiMinutes, reachMinutes, floorMinutes, precise, agrees, observedAt }: travelBand's minutes plus the three outputs section 3 adds. A `band: null` input means no usable band (the caller applies maxAge). firm(b) = b.precise AND b.agrees. ⌈a / b⌉ is ceilDiv. Strings are engine strings, with h12, h24 and spoken forms; instants are compared as instants.",
+      "The time to the terminal (docs/domain/commute-model.md section 3). Clients: Apple, Android, web. Pure functions that take today's band and plan values as inputs, so they sit beside the built engine without changing it. A band here is { loMinutes, hiMinutes, reachMinutes, floorMinutes, precise, agrees, observedAt }: travelBand's minutes plus the three outputs section 3 adds. A `band: null` input means no usable band (the caller applies maxAge). firm(b) = b.precise AND b.agrees. ⌈a / b⌉ is ceilDiv. Strings are engine strings, with h12, h24 and spoken forms; instants are compared as instants.",
     constants: CONSTANTS,
     paces: {
-      note: "Open question 1, set A (recommended). Step ids are stored; `percent` scales the estimate; label and line are UI copy. The default is the step a rider who never opens Settings has.",
+      note: "Step ids are stored; `percent` scales the estimate; label and line are UI copy. The default is the step a rider who never opens Settings has.",
       steps: PACES,
     },
-    gettingThere: { note: "Open question 6 (recommended: start at walk, never assume a car). label and line are UI copy. `bike` is travel-time.md open question B4 (built as the default: Bike second, its own estimate; `other` relabelled `Custom time`, its stored id unchanged). Four explicit choices since 1.1: `Walk or drive` (`auto`) was removed by decision 2026-12-08, and a stored `auto` becomes walk.", options: GETTING_THERE },
+    gettingThere: { note: "Start at walk, never assume a car. label and line are UI copy. `bike` has its own estimate (travel-time.md \"Bike\"); `other` is the stored id of `Custom time`. Four explicit choices: a stored `auto` (`Walk or drive`) becomes walk.", options: GETTING_THERE },
 
     floor: {
       description:
@@ -199,7 +197,7 @@ export function paceFixtures() {
 
     gettingThereFor: {
       description:
-        "gettingThereFor({ gettingThere, terminals }, terminal) → walk | bike | drive | other: the way of getting to `terminal` (decision 2026-12-08, \"Yes, per terminal\"; a rider may drive to Alameda Seaplane and walk on the San Francisco side). terminals[terminal].gettingThere when the terminal has one (not null, not absent), else the app-wide gettingThere, which is the DEFAULT for every terminal with no choice of its own (a new install: walk). Either way through the rule a setting always follows: a value this build doesn't know is walk, `auto` included (the `Walk or drive` removed in 1.1), so a terminal's own unknown value is the walk and never falls through to the default. Every reader of the setting reads it through this for the leg's FROM: chooseMode's `setting`, usualMinutes, usualTakesLine, refixAt, the journey line, the footnote, On my way's mode (a running trip keeps the mode it started with), the decision the widgets and the watch follow. Choosing a way (the main screen's row or Settings) writes terminals[FROM].gettingThere only.",
+        "gettingThereFor({ gettingThere, terminals }, terminal) → walk | bike | drive | other: the way of getting to `terminal` (a rider may drive to Alameda Seaplane and walk on the San Francisco side). terminals[terminal].gettingThere when the terminal has one (not null, not absent), else the app-wide gettingThere, which is the DEFAULT for every terminal with no choice of its own (a new install: walk). Either way through the rule a setting always follows: a value this build doesn't know is walk, `auto` (`Walk or drive`) included, so a terminal's own unknown value is the walk and never falls through to the default. Every reader of the setting reads it through this for the leg's FROM: chooseMode's `setting`, usualMinutes, usualTakesLine, refixAt, the journey line, the footnote, On my way's mode (a running trip keeps the mode it started with), the decision the widgets and the watch follow. Choosing a way (the main screen's row or Settings) writes terminals[FROM].gettingThere only.",
       cases: [
         { id: "for-new-install", note: "Nothing chosen anywhere: walk.", settings: { gettingThere: "walk", terminals: {} }, terminal: F, expect: "walk" },
         { id: "for-default-drive", note: "A rider whose app-wide choice was Drive before 1.1 and who has chosen nothing per terminal: Drive everywhere (the migration keeps a non-auto choice as the default).", settings: { gettingThere: "drive", terminals: {} }, terminal: F, expect: "drive" },
@@ -303,7 +301,7 @@ export function paceFixtures() {
         usual("usual-five-dates-unhurried", "125%: 26.25 → 27.", { settings: settings({ terminals: typed(25) }), memory: FIVE, pace: "unhurried" }, U(27, "learned", "walk", true)),
         usual(
           "usual-five-low-dates-replace",
-          "The spec's rule at its least conservative, pinned so it is visible (open question 18): five dates of looks from about 200 m out (2–4, floor 4) replace a typed 25 with 4. Looks made AT the terminal never get here: they carry no estimate.",
+          "The spec's rule at its least conservative, pinned so it is visible: five dates of looks from about 200 m out (2–4, floor 4) replace a typed 25 with 4. Looks made AT the terminal never get here: they carry no estimate.",
           { settings: settings({ terminals: typed(25) }), memory: ["2026-12-04", "2026-12-03", "2026-12-02", "2026-12-01", "2026-11-30"].map((d) => est(d, 4, 4)) },
           U(4, "learned", "walk", true),
         ),
@@ -346,13 +344,13 @@ export function paceFixtures() {
         usual("usual-raise-follows-the-pace-not-enough", "The same over a typed 18: 17 doesn't raise it.", { settings: settings({ terminals: typed(18) }), memory: [est("2026-12-04", 21, 14)], pace: "quick" }, U(18, "typed")),
         usual("usual-bike-learned", "Bike and five dates of bike estimates: the longest, 10 (floor 7).", { settings: settings({ gettingThere: "bike" }), memory: BIKE_FIVE }, U(10, "learned", "bike", true)),
         usual("usual-bike-learned-quick", "The same at the quick pace: max(7, 8) = 8.", { settings: settings({ gettingThere: "bike" }), memory: BIKE_FIVE, pace: "quick" }, U(8, "learned", "bike", true)),
-        usual("usual-bike-replaces-typed", "Five bike dates replace a typed 20 (open question 18's rule, as for walk).", { settings: settings({ gettingThere: "bike", terminals: typed(20) }), memory: BIKE_FIVE }, U(10, "learned", "bike", true)),
+        usual("usual-bike-replaces-typed", "Five bike dates replace a typed 20, as five walk dates do.", { settings: settings({ gettingThere: "bike", terminals: typed(20) }), memory: BIKE_FIVE }, U(10, "learned", "bike", true)),
         usual("usual-bike-one-date-raises", "One bike date of 10 over a typed 8: an estimate may only add time.", { settings: settings({ gettingThere: "bike", terminals: typed(8) }), memory: [est("2026-12-04", 10, 7, "bike")] }, U(10, "learned", "bike", true)),
         usual("usual-bike-ignores-walks", "Bike and five dates of walk estimates: no date counts, the default.", { settings: settings({ gettingThere: "bike" }), memory: FIVE }, U(10, "default")),
         usual("usual-walk-ignores-bikes", "Walk and five dates of bike estimates: no date counts.", { memory: BIKE_FIVE }, U(10, "default")),
         usual(
           "usual-bike-own-time",
-          "A migrated bike leg (ownTime, typed 12) under the Bike setting with five bike dates: the rider's own 12 stays until they opt in to the estimate (travel-time.md open question B4), at every pace.",
+          "A migrated bike leg (ownTime, typed 12) under the Bike setting with five bike dates: the rider's own 12 stays until they opt in to the estimate (travel-time.md \"Bike\"), at every pace.",
           { settings: settings({ gettingThere: "bike", terminals: typed(12, true) }), memory: BIKE_FIVE, pace: "quick" },
           U(12, "typed"),
         ),

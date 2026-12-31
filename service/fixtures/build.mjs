@@ -4089,14 +4089,14 @@ for (const { departed, nextChange, ...scenario } of untimedFixtures({
 }
 
 // ---------------------------------------------------------------------------
-// Arrivals (docs/domain/commute-model.md section 4, open question 9's
-// recommended answers): every row the rider could still take shows its
-// timetable arrival, and the boat you're on stays as a departed row until
-// its timetable arrival. Neither changes the answer. Written by hand.
+// Arrivals (docs/domain/commute-model.md section 4): every row the rider
+// could still take shows its timetable arrival, and the boat you're on stays
+// as a departed row until its timetable arrival. Neither changes the answer.
+// Written by hand.
 // ---------------------------------------------------------------------------
 // B0 with the 17:20 going via Oakland (arrives 18:10) and a direct 17:35
 // (arrives 18:00): the later boat arrives first. Both rows show their own
-// arrival, nothing marks it (open question 9: not marked), and the answer is
+// arrival, nothing marks it, and the answer is
 // the 17:20 as in evening-12-min, next the 17:35.
 const V1720 = id(MON, "V1720");
 const D1735 = id(MON, "D1735");
@@ -6624,8 +6624,9 @@ const TO_FERRY = {
   transferMinutes: 7,
   maxWaitMinutes: 25,
 };
-// Towards Alameda is WhenBoat's own rule and off in v1 (open question Q5), so
-// it isn't in `config`. The engines pass its cases all the same.
+// Towards Alameda is WhenBoat's own rule and off (docs/domain/connections.md
+// "Towards Alameda"), so it isn't in `config`. The engines pass its cases all
+// the same.
 const FROM_FERRY = {
   kind: "fromFerry",
   shown: { from: JLWS.id, to: BOHOL.id },
@@ -7816,15 +7817,15 @@ const connections = {
 // from the spec's rules:
 //   T             = plan.accessMinutes + plan.marginMinutes (typed, never the location basis)
 //   W             = max(60, ceil10(T + 20))
-//   B             = 10 on every route, null on 77075 (open question 3)
+//   B             = 10 on every route, null on 77075 (§4.1)
 //   dockAt        = effectiveDeparture − (B ?? 0) min
 //   boardingEnd   = effectiveDeparture (null when B is null)
 //   departsAt     = retainUntil
 //   gridNow       = primary.leaveBy − 60 s × floor((primary.leaveBy − now) / 60 s) in leave and leaveNow, else now
 //   minutesToDock = min(W, max(0, floor((dockAt − gridNow) / 60 s)))
 //   lingerUntil   = departsAt + TRACK_LINGER_MINUTES (2) min: a departed boat is on `departing`, never on `boats`
-// Scenarios with a fresh estimate wait for open question 10 (§4.1, §10.4),
-// and Woodstock's for question 3 and the rule-2 wording (§10.3): `pending`.
+// Not pinned, and marked `pending`: scenarios with a fresh estimate (§4.1,
+// §10.4), and Woodstock's (77075's boarding lead and the rule-2 wording, §10.3).
 // ---------------------------------------------------------------------------
 const TK_W = 60;
 /** A fraction pinned to 4 decimals for readers (`1 − minutes / W`); the integers are authoritative. */
@@ -8817,8 +8818,8 @@ TRACK_SCENARIOS["too-far-fix-expired"] = tkTrack({
   nextChange: at(MON, "20:22:00.001"),
 });
 
-const ESTIMATE_PENDING = "A fresh estimate: phase, boardingEnd and boarding wait for open question 10 (spec §4.1, §10.4).";
-const WOODSTOCK_PENDING = "Woodstock: waits for open question 3 (77075's boarding lead) and the rule-2 wording (spec §10.3, question 8).";
+const ESTIMATE_PENDING = "A fresh estimate: phase, boardingEnd and boarding aren't pinned (spec §4.1, §10.4).";
+const WOODSTOCK_PENDING = "Woodstock: 77075's boarding lead and the rule-2 wording aren't pinned (spec §4.1, §10.3).";
 const TRACK_PENDING = {
   "evening-delay-keeps-leave-time": ESTIMATE_PENDING,
   "early-departure-moves-deadline": ESTIMATE_PENDING,
@@ -10044,14 +10045,14 @@ const shuttle0742 = { ...sailing(BOHOL, JLWS, TUE, "WT742", at(TUE, "07:42")), r
 const phaseCase = (id, title, s, now, expect) => ({ id, title, sailing: s, plan: { accessMinutes: 15, marginMinutes: 5 }, now, expect });
 const track = {
   description:
-    "Boat progress: the answer panel's track (docs/design/studies/motion/spec-draft.md, revision 2, DRAFT). Every panel draws the stable rail from track/continuum.json (docs/design/track-continuum.md, approved 2026-12-08) and takes only `boarding` and `panelSpoken` from track(); track()'s boats (pinned per scenario below) are what `boarding` is chosen from, and no panel draws them. `windows` pins trackWindowMinutes, which the Live Activity's bar also uses (live/cases.json). Each boat is a sailing in the timetable, never a vessel's position. track(answer, board, plan, here, now, clock) → { mode, windowMinutes, leaveMarkMinutes, leaveMark, boats, departing, boarding, panelSpoken, nextChange }. mode is `rest` for expired, unverified, and a leave or leaveNow answer whose board coverage is null; there boats and departing are [], leaveMarkMinutes, leaveMark, boarding and nextChange are null and panelSpoken is the answer's spoken. Otherwise `countdown`. T = plan.accessMinutes + plan.marginMinutes (typed); windowMinutes W = max(60, ceil10(T + 20)). Per sailing (evaluated as the answer evaluates it, location basis included): B = boardingLeadMinutes(routeId); dockAt = effectiveDeparture − (B ?? 0) min; boardingEnd = effectiveDeparture, null when B is null; departsAt = retainUntil. gridNow = primary.leaveBy − 60 s × floor((primary.leaveBy − now) / 60 s) in leave and leaveNow, else now. minutesToDock = min(W, max(0, floor((dockAt − gridNow) / 60 s))); progress = 1 − minutesToDock / W. boats, in order: `pastLeave`, every usable sailing with leaveBy < now < departsAt in departure order, noted when it is the answer's missed sailing, reach its row's reach class; `primary`, the answer's primary in leave and leaveNow; `next`, the answer's next in leave and leaveNow when it has the primary's service date and its minutesToDock < W. phase: approaching (now < dockAt), boarding (dockAt ≤ now < boardingEnd, B not null, no fresh later estimate), atDock (dockAt ≤ now < departsAt otherwise), departed (now ≥ departsAt; never listed in boats). departing (spec §17.2, the lingering departed boat): every usable sailing with departsAt ≤ now < lingerUntil, in departure order, each { sailingId, departedAt = departsAt, lingerUntil = departsAt + TRACK_LINGER_MINUTES min }; a cancelled or otherwise unusable sailing never lingers. A lingering boat is never one of the boats, never takes the boarding label, is never spoken, and never changes the answer, the primary or any other field: the next boat is the primary from the instant of departure. Where the rows name the boat you're on (`departed`), it is the last of departing while it lingers. leaveMarkMinutes, in leave and leaveNow: max(0, (primary.dockAt − primary.leaveBy) / 60 s), null when it is W or more; leaveMark = 1 − leaveMarkMinutes / W. A line window (plan.line, docs/domain/travel-time.md \"Driver defaults\") changes nothing here: not T, W, any leaveBy, the leave mark or when a boat is pastLeave. boarding: the first boat whose phase is boarding among the primary, the noted boat, the other pastLeave boats (latest departure first) and the next; under No more boats today and No boats today only a boat with a reach class; glyph `warning` (a small warning sign drawn just before the label, in the label's own color and size; decorative, hidden from screen readers), label `Likely boarding` in both clocks (no time: the boat at the pier and the spoken sentence name the sailing), spoken `The {departure with day period} ferry is likely boarding`. panelSpoken is the answer's spoken with the boarding sentence added after the notes and before the zone note (equal to spoken when boarding is null; pinned only where boarding is not null). nextChange: the earliest instant after now among: the next minute step of any listed boat (gridNow + 1 ms while 1 ≤ floor((dockAt − gridNow) / 60 s) ≤ W; with no headline grid, its own minute, dockAt − floor((dockAt − now) / 60 s) × 60 s + 1 ms), the instant a parked boat or the not-yet-listed next enters the window (the last grid instant at or before dockAt − W, plus 1 ms; with no headline grid, dockAt − W + 1 ms), each listed boat's dockAt, boardingEnd and departsAt, and each departing boat's lingerUntil; null when there is none. Fractions are pinned to 4 decimals; compare within 0.00005. Instants compare as instants.",
+    "Boat progress: the answer panel's track (docs/design/studies/motion/spec-draft.md). Every panel draws the stable rail from track/continuum.json (docs/design/track-continuum.md) and takes only `boarding` and `panelSpoken` from track(); track()'s boats (pinned per scenario below) are what `boarding` is chosen from, and no panel draws them. `windows` pins trackWindowMinutes, which the Live Activity's bar also uses (live/cases.json). Each boat is a sailing in the timetable, never a vessel's position. track(answer, board, plan, here, now, clock) → { mode, windowMinutes, leaveMarkMinutes, leaveMark, boats, departing, boarding, panelSpoken, nextChange }. mode is `rest` for expired, unverified, and a leave or leaveNow answer whose board coverage is null; there boats and departing are [], leaveMarkMinutes, leaveMark, boarding and nextChange are null and panelSpoken is the answer's spoken. Otherwise `countdown`. T = plan.accessMinutes + plan.marginMinutes (typed); windowMinutes W = max(60, ceil10(T + 20)). Per sailing (evaluated as the answer evaluates it, location basis included): B = boardingLeadMinutes(routeId); dockAt = effectiveDeparture − (B ?? 0) min; boardingEnd = effectiveDeparture, null when B is null; departsAt = retainUntil. gridNow = primary.leaveBy − 60 s × floor((primary.leaveBy − now) / 60 s) in leave and leaveNow, else now. minutesToDock = min(W, max(0, floor((dockAt − gridNow) / 60 s))); progress = 1 − minutesToDock / W. boats, in order: `pastLeave`, every usable sailing with leaveBy < now < departsAt in departure order, noted when it is the answer's missed sailing, reach its row's reach class; `primary`, the answer's primary in leave and leaveNow; `next`, the answer's next in leave and leaveNow when it has the primary's service date and its minutesToDock < W. phase: approaching (now < dockAt), boarding (dockAt ≤ now < boardingEnd, B not null, no fresh later estimate), atDock (dockAt ≤ now < departsAt otherwise), departed (now ≥ departsAt; never listed in boats). departing (spec §17.2, the lingering departed boat): every usable sailing with departsAt ≤ now < lingerUntil, in departure order, each { sailingId, departedAt = departsAt, lingerUntil = departsAt + TRACK_LINGER_MINUTES min }; a cancelled or otherwise unusable sailing never lingers. A lingering boat is never one of the boats, never takes the boarding label, is never spoken, and never changes the answer, the primary or any other field: the next boat is the primary from the instant of departure. Where the rows name the boat you're on (`departed`), it is the last of departing while it lingers. leaveMarkMinutes, in leave and leaveNow: max(0, (primary.dockAt − primary.leaveBy) / 60 s), null when it is W or more; leaveMark = 1 − leaveMarkMinutes / W. A line window (plan.line, docs/domain/travel-time.md \"Driver defaults\") changes nothing here: not T, W, any leaveBy, the leave mark or when a boat is pastLeave. boarding: the first boat whose phase is boarding among the primary, the noted boat, the other pastLeave boats (latest departure first) and the next; under No more boats today and No boats today only a boat with a reach class; glyph `warning` (a small warning sign drawn just before the label, in the label's own color and size; decorative, hidden from screen readers), label `Likely boarding` in both clocks (no time: the boat at the pier and the spoken sentence name the sailing), spoken `The {departure with day period} ferry is likely boarding`. panelSpoken is the answer's spoken with the boarding sentence added after the notes and before the zone note (equal to spoken when boarding is null; pinned only where boarding is not null). nextChange: the earliest instant after now among: the next minute step of any listed boat (gridNow + 1 ms while 1 ≤ floor((dockAt − gridNow) / 60 s) ≤ W; with no headline grid, its own minute, dockAt − floor((dockAt − now) / 60 s) × 60 s + 1 ms), the instant a parked boat or the not-yet-listed next enters the window (the last grid instant at or before dockAt − W, plus 1 ms; with no headline grid, dockAt − W + 1 ms), each listed boat's dockAt, boardingEnd and departsAt, and each departing boat's lingerUntil; null when there is none. Fractions are pinned to 4 decimals; compare within 0.00005. Instants compare as instants.",
   constants: {
     BOARDING_LEAD_MINUTES: 10,
     BOARDING_LEAD_MINUTES_BY_ROUTE: { [SHUTTLE]: null },
     TRACK_MIN_WINDOW_MINUTES: 60,
     TRACK_LEAD_ROOM_MINUTES: 20,
     TRACK_LINGER_MINUTES: 2,
-    basis: "BOARDING_LEAD_MINUTES is STATED 2026-12-06 and UNVERIFIED (`Boats usually start boarding ten minutes before departure (not always)`). 77075 has no boarding phase until question 3 is answered. TRACK_LINGER_MINUTES is PROPOSED 2026-12-06 from `there for a minute or 3 after departure time`, not yet confirmed.",
+    basis: "BOARDING_LEAD_MINUTES is provisional: boats usually start boarding ten minutes before departure, not always, and it isn't checked against data. 77075 has no boarding phase (spec §4.1). TRACK_LINGER_MINUTES is provisional tuning (spec §17.2).",
   },
   leads: [
     { routeId: "FX", expect: 10 },
@@ -10202,7 +10203,7 @@ const said = (text, spoken) => ({ text, spoken });
 
 labels.distanceUnits = {
   description:
-    "distanceUnits(region) → `mi` | `km`: the units the journey line's distance is shown in. No app has a units setting (open question 5 of the study: the device's region decides). region is the device's region code (ISO 3166-1 alpha-2, or a UN M.49 number), case-insensitive. Miles for US, GB, LR and MM; kilometres for every other region. null or empty (no region known) reads as miles: every terminal WhenBoat serves is in the United States. Apple may use `Locale.current.measurementSystem` instead (`.us` and `.uk` are miles), which agrees with this table.",
+    "distanceUnits(region) → `mi` | `km`: the units the journey line's distance is shown in. No app has a units setting: the device's region decides. region is the device's region code (ISO 3166-1 alpha-2, or a UN M.49 number), case-insensitive. Miles for US, GB, LR and MM; kilometres for every other region. null or empty (no region known) reads as miles: every terminal WhenBoat serves is in the United States. Apple may use `Locale.current.measurementSystem` instead (`.us` and `.uk` are miles), which agrees with this table.",
   cases: [
     { id: "us", region: "US", expect: "mi" },
     { id: "gb", region: "GB", expect: "mi" },

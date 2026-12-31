@@ -159,9 +159,9 @@ export function tripFixtures(h) {
 
   const out = {
     description:
-      "Which trip is on screen (docs/domain/commute-model.md sections 1 and 2, DRAFT revision 3, built on the recommended defaults: the trip memory keeps `near` and `est`). Clients: Apple, Android, web. All pure, with the injected `now`; every date and time of day is the terminal's (timeZone), never the device's. Instants are compared as instants. Terminal ids are followed through catalog.replacedBy wherever a stored id is read. `catalogs` and `boards` hold the shared inputs: a case's `catalog` and `boards` are keys into them.",
+      "Which trip is on screen (docs/domain/commute-model.md sections 1 and 2). Clients: Apple, Android, web. All pure, with the injected `now`; every date and time of day is the terminal's (timeZone), never the device's. Instants are compared as instants. Terminal ids are followed through catalog.replacedBy wherever a stored id is read. `catalogs` and `boards` hold the shared inputs: a case's `catalog` and `boards` are keys into them.",
     constants: {
-      note: "Pinned tuning, all UNVERIFIED. Engines hard-code it; the cases pin each value at its boundary. memoryShape is open question 4: `nearAndEst` (recommended) keeps the terminal the rider was nearest and the estimate's minutes; the stricter `pairsAndTimes` would drop both.",
+      note: "Pinned tuning, all provisional. Engines hard-code it; the cases pin each value at its boundary. memoryShape: `nearAndEst` keeps the terminal the rider was nearest and the estimate's minutes; the stricter `pairsAndTimes` would drop both.",
       memoryShape: "nearAndEst",
       keepHours: 2,
       pickGraceMinutes: 15,

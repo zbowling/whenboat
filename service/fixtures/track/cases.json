@@ -1,5 +1,5 @@
 {
-  "description": "Boat progress: the answer panel's track (docs/design/studies/motion/spec-draft.md, revision 2, DRAFT). Every panel draws the stable rail from track/continuum.json (docs/design/track-continuum.md, approved 2026-12-08) and takes only `boarding` and `panelSpoken` from track(); track()'s boats (pinned per scenario below) are what `boarding` is chosen from, and no panel draws them. `windows` pins trackWindowMinutes, which the Live Activity's bar also uses (live/cases.json). Each boat is a sailing in the timetable, never a vessel's position. track(answer, board, plan, here, now, clock) → { mode, windowMinutes, leaveMarkMinutes, leaveMark, boats, departing, boarding, panelSpoken, nextChange }. mode is `rest` for expired, unverified, and a leave or leaveNow answer whose board coverage is null; there boats and departing are [], leaveMarkMinutes, leaveMark, boarding and nextChange are null and panelSpoken is the answer's spoken. Otherwise `countdown`. T = plan.accessMinutes + plan.marginMinutes (typed); windowMinutes W = max(60, ceil10(T + 20)). Per sailing (evaluated as the answer evaluates it, location basis included): B = boardingLeadMinutes(routeId); dockAt = effectiveDeparture − (B ?? 0) min; boardingEnd = effectiveDeparture, null when B is null; departsAt = retainUntil. gridNow = primary.leaveBy − 60 s × floor((primary.leaveBy − now) / 60 s) in leave and leaveNow, else now. minutesToDock = min(W, max(0, floor((dockAt − gridNow) / 60 s))); progress = 1 − minutesToDock / W. boats, in order: `pastLeave`, every usable sailing with leaveBy < now < departsAt in departure order, noted when it is the answer's missed sailing, reach its row's reach class; `primary`, the answer's primary in leave and leaveNow; `next`, the answer's next in leave and leaveNow when it has the primary's service date and its minutesToDock < W. phase: approaching (now < dockAt), boarding (dockAt ≤ now < boardingEnd, B not null, no fresh later estimate), atDock (dockAt ≤ now < departsAt otherwise), departed (now ≥ departsAt; never listed in boats). departing (spec §17.2, the lingering departed boat): every usable sailing with departsAt ≤ now < lingerUntil, in departure order, each { sailingId, departedAt = departsAt, lingerUntil = departsAt + TRACK_LINGER_MINUTES min }; a cancelled or otherwise unusable sailing never lingers. A lingering boat is never one of the boats, never takes the boarding label, is never spoken, and never changes the answer, the primary or any other field: the next boat is the primary from the instant of departure. Where the rows name the boat you're on (`departed`), it is the last of departing while it lingers. leaveMarkMinutes, in leave and leaveNow: max(0, (primary.dockAt − primary.leaveBy) / 60 s), null when it is W or more; leaveMark = 1 − leaveMarkMinutes / W. A line window (plan.line, docs/domain/travel-time.md \"Driver defaults\") changes nothing here: not T, W, any leaveBy, the leave mark or when a boat is pastLeave. boarding: the first boat whose phase is boarding among the primary, the noted boat, the other pastLeave boats (latest departure first) and the next; under No more boats today and No boats today only a boat with a reach class; glyph `warning` (a small warning sign drawn just before the label, in the label's own color and size; decorative, hidden from screen readers), label `Likely boarding` in both clocks (no time: the boat at the pier and the spoken sentence name the sailing), spoken `The {departure with day period} ferry is likely boarding`. panelSpoken is the answer's spoken with the boarding sentence added after the notes and before the zone note (equal to spoken when boarding is null; pinned only where boarding is not null). nextChange: the earliest instant after now among: the next minute step of any listed boat (gridNow + 1 ms while 1 ≤ floor((dockAt − gridNow) / 60 s) ≤ W; with no headline grid, its own minute, dockAt − floor((dockAt − now) / 60 s) × 60 s + 1 ms), the instant a parked boat or the not-yet-listed next enters the window (the last grid instant at or before dockAt − W, plus 1 ms; with no headline grid, dockAt − W + 1 ms), each listed boat's dockAt, boardingEnd and departsAt, and each departing boat's lingerUntil; null when there is none. Fractions are pinned to 4 decimals; compare within 0.00005. Instants compare as instants.",
+  "description": "Boat progress: the answer panel's track (docs/design/studies/motion/spec-draft.md). Every panel draws the stable rail from track/continuum.json (docs/design/track-continuum.md) and takes only `boarding` and `panelSpoken` from track(); track()'s boats (pinned per scenario below) are what `boarding` is chosen from, and no panel draws them. `windows` pins trackWindowMinutes, which the Live Activity's bar also uses (live/cases.json). Each boat is a sailing in the timetable, never a vessel's position. track(answer, board, plan, here, now, clock) → { mode, windowMinutes, leaveMarkMinutes, leaveMark, boats, departing, boarding, panelSpoken, nextChange }. mode is `rest` for expired, unverified, and a leave or leaveNow answer whose board coverage is null; there boats and departing are [], leaveMarkMinutes, leaveMark, boarding and nextChange are null and panelSpoken is the answer's spoken. Otherwise `countdown`. T = plan.accessMinutes + plan.marginMinutes (typed); windowMinutes W = max(60, ceil10(T + 20)). Per sailing (evaluated as the answer evaluates it, location basis included): B = boardingLeadMinutes(routeId); dockAt = effectiveDeparture − (B ?? 0) min; boardingEnd = effectiveDeparture, null when B is null; departsAt = retainUntil. gridNow = primary.leaveBy − 60 s × floor((primary.leaveBy − now) / 60 s) in leave and leaveNow, else now. minutesToDock = min(W, max(0, floor((dockAt − gridNow) / 60 s))); progress = 1 − minutesToDock / W. boats, in order: `pastLeave`, every usable sailing with leaveBy < now < departsAt in departure order, noted when it is the answer's missed sailing, reach its row's reach class; `primary`, the answer's primary in leave and leaveNow; `next`, the answer's next in leave and leaveNow when it has the primary's service date and its minutesToDock < W. phase: approaching (now < dockAt), boarding (dockAt ≤ now < boardingEnd, B not null, no fresh later estimate), atDock (dockAt ≤ now < departsAt otherwise), departed (now ≥ departsAt; never listed in boats). departing (spec §17.2, the lingering departed boat): every usable sailing with departsAt ≤ now < lingerUntil, in departure order, each { sailingId, departedAt = departsAt, lingerUntil = departsAt + TRACK_LINGER_MINUTES min }; a cancelled or otherwise unusable sailing never lingers. A lingering boat is never one of the boats, never takes the boarding label, is never spoken, and never changes the answer, the primary or any other field: the next boat is the primary from the instant of departure. Where the rows name the boat you're on (`departed`), it is the last of departing while it lingers. leaveMarkMinutes, in leave and leaveNow: max(0, (primary.dockAt − primary.leaveBy) / 60 s), null when it is W or more; leaveMark = 1 − leaveMarkMinutes / W. A line window (plan.line, docs/domain/travel-time.md \"Driver defaults\") changes nothing here: not T, W, any leaveBy, the leave mark or when a boat is pastLeave. boarding: the first boat whose phase is boarding among the primary, the noted boat, the other pastLeave boats (latest departure first) and the next; under No more boats today and No boats today only a boat with a reach class; glyph `warning` (a small warning sign drawn just before the label, in the label's own color and size; decorative, hidden from screen readers), label `Likely boarding` in both clocks (no time: the boat at the pier and the spoken sentence name the sailing), spoken `The {departure with day period} ferry is likely boarding`. panelSpoken is the answer's spoken with the boarding sentence added after the notes and before the zone note (equal to spoken when boarding is null; pinned only where boarding is not null). nextChange: the earliest instant after now among: the next minute step of any listed boat (gridNow + 1 ms while 1 ≤ floor((dockAt − gridNow) / 60 s) ≤ W; with no headline grid, its own minute, dockAt − floor((dockAt − now) / 60 s) × 60 s + 1 ms), the instant a parked boat or the not-yet-listed next enters the window (the last grid instant at or before dockAt − W, plus 1 ms; with no headline grid, dockAt − W + 1 ms), each listed boat's dockAt, boardingEnd and departsAt, and each departing boat's lingerUntil; null when there is none. Fractions are pinned to 4 decimals; compare within 0.00005. Instants compare as instants.",
   "constants": {
     "BOARDING_LEAD_MINUTES": 10,
     "BOARDING_LEAD_MINUTES_BY_ROUTE": {
@@ -8,7 +8,7 @@
     "TRACK_MIN_WINDOW_MINUTES": 60,
     "TRACK_LEAD_ROOM_MINUTES": 20,
     "TRACK_LINGER_MINUTES": 2,
-    "basis": "BOARDING_LEAD_MINUTES is STATED 2026-12-06 and UNVERIFIED (`Boats usually start boarding ten minutes before departure (not always)`). 77075 has no boarding phase until question 3 is answered. TRACK_LINGER_MINUTES is PROPOSED 2026-12-06 from `there for a minute or 3 after departure time`, not yet confirmed."
+    "basis": "BOARDING_LEAD_MINUTES is provisional: boats usually start boarding ten minutes before departure, not always, and it isn't checked against data. 77075 has no boarding phase (spec §4.1). TRACK_LINGER_MINUTES is provisional tuning (spec §17.2)."
   },
   "leads": [
     {
@@ -3128,55 +3128,55 @@
   "pending": [
     {
       "scenario": "evening-delay-keeps-leave-time",
-      "reason": "A fresh estimate: phase, boardingEnd and boarding wait for open question 10 (spec §4.1, §10.4)."
+      "reason": "A fresh estimate: phase, boardingEnd and boarding aren't pinned (spec §4.1, §10.4)."
     },
     {
       "scenario": "early-departure-moves-deadline",
-      "reason": "A fresh estimate: phase, boardingEnd and boarding wait for open question 10 (spec §4.1, §10.4)."
+      "reason": "A fresh estimate: phase, boardingEnd and boarding aren't pinned (spec §4.1, §10.4)."
     },
     {
       "scenario": "missed-with-delay-estimate",
-      "reason": "A fresh estimate: phase, boardingEnd and boarding wait for open question 10 (spec §4.1, §10.4)."
+      "reason": "A fresh estimate: phase, boardingEnd and boarding aren't pinned (spec §4.1, §10.4)."
     },
     {
       "scenario": "expiring-early-estimate-on-the-last-boat",
-      "reason": "A fresh estimate: phase, boardingEnd and boarding wait for open question 10 (spec §4.1, §10.4)."
+      "reason": "A fresh estimate: phase, boardingEnd and boarding aren't pinned (spec §4.1, §10.4)."
     },
     {
       "scenario": "still-in-port-delayed-last-boat",
-      "reason": "A fresh estimate: phase, boardingEnd and boarding wait for open question 10 (spec §4.1, §10.4)."
+      "reason": "A fresh estimate: phase, boardingEnd and boarding aren't pinned (spec §4.1, §10.4)."
     },
     {
       "scenario": "still-in-port-after-a-later-boat-left",
-      "reason": "A fresh estimate: phase, boardingEnd and boarding wait for open question 10 (spec §4.1, §10.4)."
+      "reason": "A fresh estimate: phase, boardingEnd and boarding aren't pinned (spec §4.1, §10.4)."
     },
     {
       "scenario": "here-last-boat-slack-after-a-later-boat-left",
-      "reason": "A fresh estimate: phase, boardingEnd and boarding wait for open question 10 (spec §4.1, §10.4)."
+      "reason": "A fresh estimate: phase, boardingEnd and boarding aren't pinned (spec §4.1, §10.4)."
     },
     {
       "scenario": "still-in-port-another-way-could-late-boat",
-      "reason": "A fresh estimate: phase, boardingEnd and boarding wait for open question 10 (spec §4.1, §10.4)."
+      "reason": "A fresh estimate: phase, boardingEnd and boarding aren't pinned (spec §4.1, §10.4)."
     },
     {
       "scenario": "expiring-early-estimate-on-the-next-boat",
-      "reason": "A fresh estimate: phase, boardingEnd and boarding wait for open question 10 (spec §4.1, §10.4)."
+      "reason": "A fresh estimate: phase, boardingEnd and boarding aren't pinned (spec §4.1, §10.4)."
     },
     {
       "scenario": "here-cannot-delay-reopens",
-      "reason": "A fresh estimate: phase, boardingEnd and boarding wait for open question 10 (spec §4.1, §10.4)."
+      "reason": "A fresh estimate: phase, boardingEnd and boarding aren't pinned (spec §4.1, §10.4)."
     },
     {
       "scenario": "here-departs-today-by-estimate",
-      "reason": "A fresh estimate: phase, boardingEnd and boarding wait for open question 10 (spec §4.1, §10.4)."
+      "reason": "A fresh estimate: phase, boardingEnd and boarding aren't pinned (spec §4.1, §10.4)."
     },
     {
       "scenario": "here-woodstock",
-      "reason": "Woodstock: waits for open question 3 (77075's boarding lead) and the rule-2 wording (spec §10.3, question 8)."
+      "reason": "Woodstock: 77075's boarding lead and the rule-2 wording aren't pinned (spec §4.1, §10.3)."
     },
     {
       "scenario": "here-woodstock-other-end",
-      "reason": "Woodstock: waits for open question 3 (77075's boarding lead) and the rule-2 wording (spec §10.3, question 8)."
+      "reason": "Woodstock: 77075's boarding lead and the rule-2 wording aren't pinned (spec §4.1, §10.3)."
     }
   ],
   "cases": [
