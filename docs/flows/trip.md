@@ -66,7 +66,7 @@ rider taps `Use my location` shows at once, and the location updates it.
 
 <!-- code -->
 - Web: `chooseByRules` in [trip.ts](../../web/src/lib/engine/trip.ts)
-- Apple: `tripLocated` in [AppModel+Location.swift](../../apple/WhenBoat/App/AppModel+Location.swift); `near` in [TripChooser.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/TripChooser.swift)
+- Apple: `tripLocated`, `setupUseLocation` in [AppModel+Location.swift](../../apple/WhenBoat/App/AppModel+Location.swift); `near` in [TripChooser.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/TripChooser.swift)
 - Android: `tripLocated` in [TripController.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/TripController.kt); `near` in [Trip.kt](../../android/core/src/main/kotlin/dev/whenboat/core/engine/Trip.kt)
 <!-- /code -->
 
@@ -145,6 +145,6 @@ the next time the screen is shown.
 
 <!-- code -->
 - Web: `current` in [main.ts](../../web/src/lib/client/main.ts)
-- Apple: `choose` in [TripVisit.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/TripVisit.swift)
+- Apple: `shownInstead` in [TripDevice.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/TripDevice.swift); `choose` in [TripVisit.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/TripVisit.swift)
 - Android: `choose` in [TripController.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/TripController.kt)
 <!-- /code -->
