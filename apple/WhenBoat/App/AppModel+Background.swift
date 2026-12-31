@@ -33,11 +33,12 @@ extension AppModel {
     /// The system-scheduled refresh ("a few times a day"): new timetable data,
     /// reminder reconcile (a cancellation removes its alert even while the app
     /// is closed), heads-ups, the decision the widgets and the watch follow
-    /// (from the memory and the clock: it never takes a fix), and widget
-    /// timelines.
+    /// (from the memory and the clock: it never takes a fix), widget
+    /// timelines, and after a sync that worked the newer region and app packs.
     func backgroundRefresh() async {
+        var worked = false
         if !config.demo {
-            _ = await sync.refresh(now: config.clock.now())
+            if case .failed = await sync.refresh(now: config.clock.now()) {} else { worked = true }
             // The operator's alerts: a suspended boat's reminder says it may not run.
             await sync.refreshAdvisories(now: config.clock.now())
         }
@@ -47,6 +48,8 @@ extension AppModel {
         reloadWidgets()
         await routeAlerts?.sync()
         scheduleBackgroundRefresh()
+        // Last: iOS may end the task before it is done.
+        if worked { await Self.updateContent(from: config.apiBase) }
     }
 
     func reloadWidgets() {

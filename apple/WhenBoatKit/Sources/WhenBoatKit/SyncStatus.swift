@@ -1,0 +1,24 @@
+import Foundation
+
+/// What Settings says under `Update now`. The words are the app's own.
+public enum SyncStatus: Equatable, Sendable {
+    case updating
+    /// The last try failed. The timetable on the device goes on answering.
+    case failed
+    /// The last good sync: its day in the timetable's zone (nil: today) and its time.
+    case updated(day: String?, time: String)
+}
+
+extension SnapshotStore {
+    /// Nil before the first sync, when there is nothing to say.
+    public func syncStatus(syncing: Bool, now: Date, style: ClockStyle, lang: String) -> SyncStatus? {
+        if syncing { return .updating }
+        let state = state
+        if state.lastSyncError != nil { return .failed }
+        guard let last = state.lastSync, let zone = manifest?.timeZone else { return nil }
+        let date = WBTime.localDate(last, zone)
+        return .updated(
+            day: date == WBTime.localDate(now, zone) ? nil : WBTime.absoluteDate(date, lang: lang),
+            time: WBTime.full(last, zone, style, lang: lang))
+    }
+}

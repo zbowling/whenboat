@@ -3,18 +3,6 @@ import Testing
 
 @testable import WhenBoatKit
 
-private func tempStore() -> SnapshotStore {
-    SnapshotStore(directory: FileManager.default.temporaryDirectory.appendingPathComponent("wb-sync-\(UUID().uuidString)"))
-}
-
-private func commuteSettings() -> UserSettings {
-    var s = UserSettings()
-    s.commutes = [DemoData.commute]
-    s.defaultCommuteId = DemoData.commute.id
-    s.clock = .h12
-    return s
-}
-
 private func browsing(_ from: String, _ to: String) -> UserSettings {
     var s = UserSettings()
     s.browseRoute = .init(from: from, to: to)

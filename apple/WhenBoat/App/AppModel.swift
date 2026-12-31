@@ -103,7 +103,7 @@ final class AppModel {
     /// them; nothing in them depends on the clock. Only `TimetableView` reads them.
     var connections: [String: ConnectionRow] = [:]
     private(set) var now: Date
-    private(set) var syncing = false
+    var syncing = false
     var notice: String?
     /// What reconcile has to say (cancellations with their alternatives, permission problems, an alert moved
     /// earlier). Saved, and shown until dismissed; a confirmation also ends with its alert.
@@ -184,7 +184,9 @@ final class AppModel {
     private(set) var visibleSurfaces: Set<String> = []
     /// The menu-bar popover is on its clock or the timetable, not a picker, a reminder or the notices.
     @ObservationIgnored var popoverShowsRows = true { didSet { if popoverShowsRows != oldValue { followBoats() } } }
-    private var realtimePoll: Task<Void, Never>?
+    var realtimePoll: Task<Void, Never>?
+    /// Tries a failed timetable sync again while something shows the answer (`AppModel+Sync`).
+    var syncRetry: Task<Void, Never>?
     /// The activation in progress: another that arrives meanwhile joins it.
     private var activation: Task<Void, Never>?
 
@@ -328,8 +330,8 @@ final class AppModel {
     /// A surface showing the answer appeared or went away: `scene` (the
     /// iPhone or iPad scene while active, or the Mac's main window while it is
     /// on screen) and `popover` (the Mac menu-bar window while it is open). The
-    /// overlay is polled at the manifest's interval while any is visible, and
-    /// not at all otherwise.
+    /// overlay is polled at the manifest's interval while any is visible, and a
+    /// failed timetable sync tried again; not at all otherwise.
     func setVisible(_ surface: String, _ visible: Bool) {
         // A surface that comes into view is a new visit: clock rules apply again, and a pick it shows is renewed.
         if visible, !visibleSurfaces.contains(surface) { showVisit() }
@@ -341,33 +343,12 @@ final class AppModel {
         if visibleSurfaces.isEmpty {
             realtimePoll?.cancel()
             realtimePoll = nil
-        } else if realtimePoll == nil {
+            syncRetry?.cancel()
+        } else if !wasSeen {
             startRealtimePolling()
+            retryFailedSync()
         }
         followBoats()
-    }
-
-    /// (Re)starts polling: after a manifest sync, the region may have gained
-    /// realtime (the bundled manifest has none) or a new interval. Demo mode
-    /// never polls, and offline a failed fetch just waits for the next turn.
-    private func startRealtimePolling() {
-        realtimePoll?.cancel()
-        realtimePoll = nil
-        guard !config.demo, !visibleSurfaces.isEmpty else { return }
-        let sync = sync
-        realtimePoll = Task { [weak self] in
-            let model = self
-            await sync.pollRealtime { [weak model] in await model?.realtimeChanged() }
-        }
-    }
-
-    /// New estimates, cancellations or alerts: the answer, reminders, Live
-    /// Activities and widgets follow, exactly as after a timetable change.
-    private func realtimeChanged() async {
-        store.invalidate()
-        recompute()
-        await reconcileReminders()
-        reloadWidgets()
     }
 
     /// Picks up what another process saved (an App Intent). Demo mode keeps its own settings.
@@ -395,35 +376,6 @@ final class AppModel {
 
     /// Moves Live Activity timers onto the real clock while the app's clock is pinned or offset; else 0.
     var timerOffset: TimeInterval { config.timerOffset }
-
-    func refresh() async {
-        guard !config.demo, !syncing else { return }
-        syncing = true
-        defer { syncing = false }
-        let outcome = await sync.refresh(now: config.clock.now())
-        if case .failed = outcome, store.isEmpty {
-            notice = String(
-                localized: "Couldn't download the timetable. Check your connection — \(config.appName) works offline once it has one.")
-        }
-        checkContent()
-        // The manifest may have just advertised realtime (or a new interval).
-        if case .failed = outcome {} else { startRealtimePolling() }
-        await afterDataChange()
-    }
-
-    private func afterDataChange() async {
-        recompute()
-        await reconcileReminders()
-        reloadWidgets()
-        await routeAlerts?.sync()
-        // Route counts: never in v1 (`Telemetry.available` is false), opt-in when a build has them (`routeUsed`
-        // checks both), never in demo mode; the unordered pair, never whether location or a pick chose it.
-        if Telemetry.available, settings.shareRouteCounts, age.group.allowsSharing, !config.demo, let s = state {
-            await telemetry.routeUsed(
-                region: s.board.region, between: s.from.id, and: s.to.id, today: WBTime.localDate(now, s.board.timeZone),
-                enabled: settings.shareRouteCounts)
-        }
-    }
 
     func reconcileReminders() async {
         let result = await scheduler.reconcile(store: store, now: config.clock.now(), style: settings.clockStyle)

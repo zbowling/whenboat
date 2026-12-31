@@ -333,6 +333,7 @@ targets:
       - path: WhenBoat/App/AppModel+Busy.swift
       - path: WhenBoat/App/AppModel+Sharing.swift
       - path: WhenBoat/App/AppModel+Support.swift
+      - path: WhenBoat/App/AppModel+Sync.swift
       - path: WhenBoat/App/SceneSupport.swift
       - path: WhenBoat/Views/ClockRows.swift
       - path: WhenBoat/Views/ClockScreen.swift

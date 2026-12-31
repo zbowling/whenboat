@@ -14,15 +14,18 @@ extension AppModel {
     nonisolated static let content: RegionContent? =
         UserDefaults.standard.bool(forKey: "WBDemo") ? contentStore.loadBundled() : contentStore.load()
 
-    /// Looks for newer packs in the background, for the next start. Every rider's app asks, whatever its settings,
-    /// so asking says nothing about them. Never in demo mode.
+    /// After a sync that worked: looks for newer packs in the background. Never in demo mode.
     func checkContent() {
         guard !config.demo else { return }
         let api = config.apiBase
-        Task.detached(priority: .background) {
-            if let pack = Self.content?.pack { await Self.contentStore.update(from: api, current: pack) }
-            if let pack = AppContent.pack { await AppContent.store.update(from: api, current: pack) }
-        }
+        Task.detached(priority: .background) { await Self.updateContent(from: api) }
+    }
+
+    /// Looks for newer packs, for the next start. Every rider's app asks, whatever its settings, so asking says
+    /// nothing about them.
+    nonisolated static func updateContent(from api: URL) async {
+        if let pack = content?.pack { await contentStore.update(from: api, current: pack) }
+        if let pack = AppContent.pack { await AppContent.store.update(from: api, current: pack) }
     }
 
     /// The timetable's rows that meet a ferry, by sailing id.

@@ -2,6 +2,18 @@ import Foundation
 
 @testable import WhenBoatKit
 
+func tempStore() -> SnapshotStore {
+    SnapshotStore(directory: FileManager.default.temporaryDirectory.appendingPathComponent("wb-sync-\(UUID().uuidString)"))
+}
+
+func commuteSettings() -> UserSettings {
+    var s = UserSettings()
+    s.commutes = [DemoData.commute]
+    s.defaultCommuteId = DemoData.commute.id
+    s.clock = .h12
+    return s
+}
+
 /// A fake WhenBoat service behind `URLProtocol`: each instance answers on its
 /// own `.test` host, so tests run in parallel without sharing routes.
 final class FakeService: @unchecked Sendable {
@@ -43,9 +55,11 @@ final class FakeService: @unchecked Sendable {
 
     func serveAlerts(_ data: Data, at path: String = "/v1/regions/sfbay/alerts") { lock.withLock { routes[path] = data } }
 
-    /// Paths answered with this status (and no body), like a 503 from the service.
-    private var statuses: [String: Int] = [:]
-    func answer(_ path: String, status: Int) { lock.withLock { statuses[path] = status } }
+    /// Paths answered with this status (and no body), like a 503 from the service; nil serves the path again.
+    private var statuses: [String: (code: Int, retryAfter: Int?)] = [:]
+    func answer(_ path: String, status: Int?, retryAfter: Int? = nil) {
+        lock.withLock { statuses[path] = status.map { ($0, retryAfter) } }
+    }
 
     /// Requests whose path matches fail like a dropped connection; `onFail`
     /// runs first (the moment of the interruption).
@@ -58,7 +72,14 @@ final class FakeService: @unchecked Sendable {
 
     func offline() { fail(when: { _ in true }) }
 
-    func respond(_ request: URLRequest) -> (status: Int, body: Data?, etag: String?)? {
+    struct Reply {
+        var status: Int
+        var body: Data?
+        var etag: String?
+        var retryAfter: Int?
+    }
+
+    func respond(_ request: URLRequest) -> Reply? {
         let path = request.url?.path ?? ""
         let (fails, hook, body, status) = lock.withLock {
             requests.append(path)
@@ -68,11 +89,11 @@ final class FakeService: @unchecked Sendable {
             hook?(path)
             return nil
         }
-        if let status { return (status, nil, nil) }
-        guard let body else { return (404, Data("{}".utf8), nil) }
+        if let status { return Reply(status: status.code, retryAfter: status.retryAfter) }
+        guard let body else { return Reply(status: 404, body: Data("{}".utf8)) }
         let etag = "\"\(BundledTimetable.sha256(body).prefix(16))\""
-        if request.value(forHTTPHeaderField: "If-None-Match") == etag { return (304, nil, etag) }
-        return (200, body, etag)
+        if request.value(forHTTPHeaderField: "If-None-Match") == etag { return Reply(status: 304, etag: etag) }
+        return Reply(status: 200, body: body, etag: etag)
     }
 }
 
@@ -87,6 +108,7 @@ final class StubProtocol: URLProtocol, @unchecked Sendable {
         }
         var headers = ["Content-Type": "application/json"]
         if let etag = reply.etag { headers["ETag"] = etag }
+        if let seconds = reply.retryAfter { headers["Retry-After"] = "\(seconds)" }
         let response = HTTPURLResponse(url: url, statusCode: reply.status, httpVersion: "HTTP/1.1", headerFields: headers)!
         client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
         if let body = reply.body { client?.urlProtocol(self, didLoad: body) }
@@ -137,6 +159,15 @@ struct ServiceTimetable {
         }
         return Self(
             version: version, manifest: try JSONEncoder.wb.encode(manifest), terminals: try JSONEncoder.wb.encode(catalog), days: days)
+    }
+
+    /// The same version with another coverage in its manifest.
+    func covering(_ coverage: Coverage?) throws -> Self {
+        var manifest = try JSONDecoder.wb.decode(Manifest.self, from: manifest)
+        manifest.schedule.coverage = coverage
+        var copy = self
+        copy.manifest = try JSONEncoder.wb.encode(manifest)
+        return copy
     }
 
     /// The bundled snapshot as the live service would serve the same version,

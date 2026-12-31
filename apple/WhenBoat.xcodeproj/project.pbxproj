@@ -12,6 +12,7 @@
 		0158AF37D0D0FEA312962D27 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = F0D1DDCB25473B494AB5788A /* Localizable.xcstrings */; };
 		01A6D2D6878176235E84A615 /* AppModel+LocationOff.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7AD2A89A705EF6E307F21D0F /* AppModel+LocationOff.swift */; };
 		01B2CF9C18FC4C7AA066180D /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F29E87E07CC6618BCA508E85 /* SettingsView.swift */; };
+		01CFDF5A2DA447F52131C253 /* AppModel+Sync.swift in Sources */ = {isa = PBXBuildFile; fileRef = B84D64CED744ABB5A8D977CE /* AppModel+Sync.swift */; };
 		022A55C4EC65DAF110099994 /* GettingThereRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 71C98DC5DECD4B231E5D8F58 /* GettingThereRow.swift */; };
 		03D4BEB0EEF88B796070EE1B /* MapLightPicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = F548277274A8435419317B4A /* MapLightPicker.swift */; };
 		04DD490DA78BC67E4BB775DB /* app.json in Resources */ = {isa = PBXBuildFile; fileRef = 4ED1A84EBFE384715A3C2EE4 /* app.json */; };
@@ -125,6 +126,7 @@
 		451228F0E338BDDEC958770D /* NoticesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A31A6482B65DA8041A9CEA4A /* NoticesView.swift */; };
 		45AED0FE28A824828DBA96E8 /* AppModel+Pick.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A342117B00DCCD890EDD682 /* AppModel+Pick.swift */; };
 		45B33E8AB90A792323CE97EF /* MenuBarContextMenu.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6CFB300DD1D0D804D807A4F9 /* MenuBarContextMenu.swift */; };
+		4699412056187528879361FC /* AppModel+Sync.swift in Sources */ = {isa = PBXBuildFile; fileRef = B84D64CED744ABB5A8D977CE /* AppModel+Sync.swift */; };
 		46B21D645A6CD4B9F4311E1D /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = F2AFE16DB08F22DDFE3935AB /* Localizable.xcstrings */; };
 		4813BC33D94CCF64D1041024 /* BusyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 129EA12AE77E070DE92F642B /* BusyTests.swift */; };
 		4A1226F276073A15E44AA975 /* Sparkle in Frameworks */ = {isa = PBXBuildFile; productRef = 487A0D596191521F0CEDFAB2 /* Sparkle */; };
@@ -187,6 +189,7 @@
 		72AE3341FA99739C58560FE6 /* WhenBoatUI in Frameworks */ = {isa = PBXBuildFile; productRef = 194591D945889725650F843C /* WhenBoatUI */; };
 		72EFAF79E67F566AEBC78C8D /* LiveBoatsStatus.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7D2F1EFED7821EF879EDDEAE /* LiveBoatsStatus.swift */; };
 		730AC99C06A0188F101F8AFF /* LiveActivities.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4419076AD28229E0B638AE1A /* LiveActivities.swift */; };
+		744B8D65ADB48D7E2AFC93F1 /* AppModel+Sync.swift in Sources */ = {isa = PBXBuildFile; fileRef = B84D64CED744ABB5A8D977CE /* AppModel+Sync.swift */; };
 		752E25896CCA9DAD41FE045A /* WoodstockTrackTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5066E360D08129A67E1D371D /* WoodstockTrackTests.swift */; };
 		758442619E5B69C3DB2E32A6 /* WatchCountdownFace.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7B823F7A3037E808219CD2F /* WatchCountdownFace.swift */; };
 		75C6D670D2BB47E794D21388 /* WoodstockWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = A3779307A765D6F065A3B417 /* WoodstockWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
@@ -650,6 +653,7 @@
 		B1E3163A702AD54BEAA2213C /* MenuBar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MenuBar.swift; sourceTree = "<group>"; };
 		B4DAA070AC2DEB97A7A08D10 /* DirectionsOpener.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DirectionsOpener.swift; sourceTree = "<group>"; };
 		B5BEFBEEE4B2194880222A6E /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		B84D64CED744ABB5A8D977CE /* AppModel+Sync.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AppModel+Sync.swift"; sourceTree = "<group>"; };
 		B8A5CC1EC9F122E58BCA24BA /* ShareCaption.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShareCaption.swift; sourceTree = "<group>"; };
 		BA754082E45595F204704740 /* TopBandTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TopBandTests.swift; sourceTree = "<group>"; };
 		C0A8826F6A33A37C13E71B4A /* ClockRows.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClockRows.swift; sourceTree = "<group>"; };
@@ -1033,6 +1037,7 @@
 				9483876437261A689E197B97 /* AppModel+RouteAlerts.swift */,
 				8EB031A8D0C294E2DFD7B22B /* AppModel+Sharing.swift */,
 				14484CB6FE11436A2DDA4933 /* AppModel+Support.swift */,
+				B84D64CED744ABB5A8D977CE /* AppModel+Sync.swift */,
 				7E355ECD9C71E8D05901E40A /* AppModel+TooFar.swift */,
 				47D9AD22D3D9DD76F4796FAE /* AppModel+Trip.swift */,
 				76AE0E13B5751F78694F2F57 /* LiveTripController.swift */,
@@ -1703,6 +1708,7 @@
 				BCB7DE6978C188AB5C8DDF80 /* AppModel+RouteAlerts.swift in Sources */,
 				2232D97B6D075161B8ADDA38 /* AppModel+Sharing.swift in Sources */,
 				FD1E21330A4729D94F1FC039 /* AppModel+Support.swift in Sources */,
+				744B8D65ADB48D7E2AFC93F1 /* AppModel+Sync.swift in Sources */,
 				A2FA1F97D106A677FB4A7699 /* AppModel+TooFar.swift in Sources */,
 				8A3D7DC95940F016BB704C3A /* AppModel+Trip.swift in Sources */,
 				AB4CB765B17D45086E762CCB /* AppModel.swift in Sources */,
@@ -1776,6 +1782,7 @@
 				1474DF992F8152200B7BF91D /* AppModel+RouteAlerts.swift in Sources */,
 				102CA1020A938CBE2B3B710A /* AppModel+Sharing.swift in Sources */,
 				80F72FCE6249ED08B925D478 /* AppModel+Support.swift in Sources */,
+				4699412056187528879361FC /* AppModel+Sync.swift in Sources */,
 				89742481F183AB8BED532FDD /* AppModel+TooFar.swift in Sources */,
 				BFE34BF0433DE8B0219D8292 /* AppModel+Trip.swift in Sources */,
 				B482919B4F65E12712041054 /* AppModel.swift in Sources */,
@@ -1944,6 +1951,7 @@
 				185D2150CE662AB1F09F4599 /* AppModel+RouteAlerts.swift in Sources */,
 				0D29B783A9BEF2E60A551908 /* AppModel+Sharing.swift in Sources */,
 				F027FE592394225F6C578568 /* AppModel+Support.swift in Sources */,
+				01CFDF5A2DA447F52131C253 /* AppModel+Sync.swift in Sources */,
 				2508EB0C0A629D5DA2EDEA42 /* AppModel+TooFar.swift in Sources */,
 				5871CCD012E4AC8A42BC680D /* AppModel+Trip.swift in Sources */,
 				32A5313B79560CFED47439EA /* AppModel.swift in Sources */,

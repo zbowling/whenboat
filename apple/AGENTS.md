@@ -183,6 +183,9 @@ its flows).
   replace it: Reset uses `BundledTimetable.reinstall`.
 - Realtime is polled only while the answer is visible (`AppModel.setVisible`,
   `SyncEngine.pollRealtime`), at the manifest's interval; never in demo mode.
+- A failed sync (a covered day that answers 404 included) is tried again only
+  while the answer is visible: `SyncEngine.retryFailed`, in the app and the
+  watch. One that brought nothing (`changed: false`) reloads no widgets.
 - Advisories (`docs/domain/advisories.md`): `/alerts` is fetched while
   the main view is visible (`AdvisoryModel`, `SyncEngine.pollAdvisories`),
   and in a background refresh, never in demo mode; `Advisories.select` (WhenBoatKit)
