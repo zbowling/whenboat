@@ -226,13 +226,14 @@ its rows and 32 pt in every state; the panel's
 to come of `armedReminders`, the observable mirror of the scheduler's saved list that every arm, removal, reconcile and
 delivery refreshes through `recompute`, because SwiftUI can't observe
 `ReminderScheduler.armed`), and the
-footer `8 min to the dock + 2 min margin` at the foot of the screen. iPad:
+footer `8 min to the dock + 2 min early` at the foot of the screen. iPad:
 WhenBoat's two columns. Sheets: WhenBoat's timetable, reminder sheet and
 notices list, which take the dock labels from the `terminalLabels`
 environment value (empty in WhenBoat), and `WoodstockSettingsView` (your
 timing per dock, leave alerts, Display with `Wave motion` alone, privacy, who makes the app (`AuthorSection`), About with `Timetable data from San
 Francisco Bay Ferry. Not affiliated with San Francisco Bay Ferry.`, Reset).
-Its `Notifications are off for Woodstock` row reads the permission again
+Leave alerts is `LeaveAlertsSection`, shared with WhenBoat. Its
+`Notifications are off for Woodstock` row reads the permission again
 each time the scene becomes active (`.task(id: scenePhase)`), so it follows
 a change made in iOS Settings, where its own `Turn on notifications` goes,
 while the sheet stays open (UI test
@@ -303,7 +304,8 @@ Activity, controls, App Shortcuts, live boat position.
    timetable…`, the error and `Try again`) remains only for a bundle that
    can't be read.
 1. `SyncEngine` downloads the manifest (`If-None-Match`), the terminal
-   catalog, and day files from yesterday through 14 days out. Files go into
+   catalog, and day files from yesterday through 13 days after today (the
+   watch: 6). Files go into
    `SnapshotStore` inside the **App Group container** `group.<prefix>.shared`,
    so widgets read exactly what the app downloaded.
    - **The store.** `state.json` (and `realtime.json`) sit at the top; each
@@ -332,13 +334,25 @@ Activity, controls, App Shortcuts, live boat position.
    - **New version**: it is downloaded into `versions/<version>.staging`
      (catalog first, then the window's days, each checked against the
      manifest's version) and readers switch to it in one atomic write of
-     `state.json`, only once its manifest, catalog and at least one day
-     agree. An interrupted download (a dropped connection after the first
+     `state.json`, only once its manifest, catalog and today's file are
+     here (a coverage that ends before today has none to wait for). An
+     interrupted download (a dropped connection after the first
      new day) leaves the previous timetable in use by the app and every
      widget, and the next refresh resumes the staged days; a new version
-     with no published day yet never replaces a working one. The generation
+     without today's file never replaces a working one. The generation
      just replaced is kept until the next switch (a widget may still be
      reading it); older ones are removed.
+   - **A failed refresh.** A day inside the coverage that answers 404 is a
+     failure like a dropped connection: `.failed(_, changed:)`, where
+     `changed` says that some of it came. The days that came are kept,
+     `lastSync` doesn't move and `lastSyncError` is set. While the answer is
+     on screen (the same surfaces as realtime, and the watch app while active)
+     `SyncEngine.retryFailed` tries again: after 30 s, then twice as long each
+     time up to 5 minutes, at least what a `Retry-After` asks for (up to 15
+     minutes), and at once when `NWPathMonitor` says the connection is back.
+     A try that brings nothing redraws nothing. Settings says so under
+     `Update now` (`SnapshotStore.syncStatus`), which asks at once. Unit
+     tests: `SyncMissingDayTests`, `SyncRetryTests`.
    - **Realtime while visible.** The overlay is polled at the manifest's
      `realtime.pollSeconds` (at least 15 s; 60 s when it names none) only
      while the answer is on screen: the iPhone and iPad scene while active,
@@ -402,7 +416,8 @@ Activity, controls, App Shortcuts, live boat position.
    apart, so the system runs it a few times a day. Each run syncs, asks for
    the operator's alerts, reconciles reminders (a cancellation removes its
    alert even while the app is closed), re-plans heads-ups and reloads widget
-   timelines. The watch schedules `WKApplication` background refreshes the
+   timelines. After a sync that worked it looks for newer region and app packs
+   last, since iOS may end the run early. The watch schedules `WKApplication` background refreshes the
    same way, and syncs its own window and the alerts. The Mac app refreshes
    when it becomes active; it has no background refresh. Demo mode never
    schedules one.
@@ -500,8 +515,8 @@ Activity, controls, App Shortcuts, live boat position.
     said; a request the OS no longer has (a restore) is re-submitted
     unchanged, never in the past.
   - Notifications turned off: reminders stay listed, the bell reads
-    `Reminder set · notifications are off`, and a notice offers to turn them
-    on. Nothing is re-armed until they are.
+    `Reminder set · notifications are off`, and a notice and Settings → Leave
+    alerts offer to turn them on. Nothing is re-armed until they are.
   A reminder armed while reconcile runs is merged in, never overwritten.
   The saved list and its edit record are one store (`SavedReminders`,
   WhenBoatKit, in the App Group defaults): every writer (the app's
@@ -1154,7 +1169,7 @@ WhenBoat", "Switch direction in WhenBoat" (two or more phrases each). The
 provider is compiled into the iOS and Mac app alike (Apple's API is macOS
 13+; on the Mac the shortcuts appear in Spotlight and Shortcuts, not tried
 by voice). Settings on iPhone and iPad shows a `SiriTipView` for the first
-(closing it sticks: `@AppStorage("siriTipShown")`) and a `ShortcutsLink`;
+(closed, it stays away until Reset: `@AppStorage("siriTipShown")`) and a `ShortcutsLink`;
 both views are unavailable on macOS, so the Mac's Settings has neither.
 
 A Spotlight terminal that cold-launches the Mac app opens its window once
@@ -1183,7 +1198,7 @@ going?` between the two ways (`requestDisambiguation` over
 shown is only where the rider went last; then `ReminderActions.remind` for
 that way; a Shortcut can set `Direction`; no countdown, decision 13a). No
 controls, Spotlight or indexed entities. Its Settings shows a `SiriTipView`
-(closing it sticks).
+(closed, it stays away until Reset).
 
 **Verified** (iPhone 17 simulator, iOS 27.2, 2026-12-07, through
 AppIntentsTesting in `SiriTests` and `WoodstockSiriTests`): Spotlight finds
@@ -1791,7 +1806,7 @@ one, which `ReminderAcceptanceTests.testRenamedTripThenLateDelivery` covers.
 - The footnote is the engine's segments (`Answer.footnote`, pinned by every
   scenario): `Walk 15 min + 5 min margin` (also `Bike`, `Drive`, `Transit`,
   `Other`), `10 min to the terminal + …` while browsing, Woodstock's `8 min
-  to the dock + 2 min margin`. Where the engine leaves its `operator`
+  to the dock + 2 min early`. Where the engine leaves its `operator`
   placeholder the app puts its own words: `San Francisco Bay Ferry
   timetable` (Woodstock: none), or `Demo timetable` as the visible synthetic
   marker, plus `estimates delayed` when realtime is stale. While the board
@@ -2590,9 +2605,11 @@ later instant (`Diagnostics.startLiveDemoIfAsked`).
   - no switch and no words about route counts: the `Share anonymous route
     counts` switch and its footer (WhenBoat's `SettingsView`, which is also
     the Mac's Settings window, and `WoodstockSettingsView`) show only when
-    the flag is on, the Reset footers no longer mention them, and the
-    privacy summary (`What stays on this device`) lists only the timetable
-    requests.
+    the flag is on, and the Reset footers and the privacy summary (`What
+    stays on this device`) don't mention them. The summary names what the app
+    stores and sends: the timetable requests, the rounded places it asks about
+    for travel times, route alerts, and what the rider chose to share under
+    `Help improve WhenBoat`.
   - stored settings from earlier builds can't opt anyone in. Those builds
     stored `telemetryEnabled`, on by default; the setting is now
     `UserSettings.shareRouteCounts`, off by default, and the old key is
@@ -2613,7 +2630,8 @@ later instant (`Diagnostics.startLiveDemoIfAsked`).
 - Reset removes the trip memory, the pick, the decision and the record of
   having asked (the first run comes back), reminders, preferences, the cache,
   the cached advisories and parking, the advisory dismissals and any once-a-day
-  route-count markers. `SettingsStore.reset()` writes every setting at its
+  route-count markers, and shows a closed Siri tip again.
+  `SettingsStore.reset()` writes every setting at its
   default (route counts off) in the same step, never leaving the store
   empty, so whatever loads next (activation, the next launch, the Mac's
   popover or window, which share `AppModel`) reads what Reset wrote (unit
