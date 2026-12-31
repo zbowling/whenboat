@@ -58,11 +58,11 @@ class ModelTest {
         assertEquals("Next option: leave 5:45", s.answer!!.text.next)
         assertEquals(listOf("5:20", "6:05", "7:00"), s.rows.map { it.departs })
         assertEquals(listOf("leave 5:00", "leave 5:45", "leave 6:40"), s.rows.map { it.leave })
-        assertEquals("5:00 PM", s.rows.first().reminderAt)
+        assertEquals("4:55 PM", s.rows.first().reminderAt)
         assertEquals("Walk 15 min + 5 min margin · Demo timetable", s.footnote)
         // The design's three levels, laid out from the engine's headline without rewording it.
         assertEquals(Countdown("Leave here in", listOf(Quantity("12", "min"))), s.countdown)
-        assertEquals("5:00 PM", s.reminderAt)
+        assertEquals("4:55 PM", s.reminderAt)
         assertEquals("Leave here in 12 minutes. Leave work by 5:00 PM for the 5:20 PM ferry. Next option: leave at 5:45 PM.", s.spoken)
         assertTrue(s.demo)
         // Only one wake-up is scheduled: the next minute boundary.
@@ -235,22 +235,24 @@ class ModelTest {
         assertEquals(timetableUiState(inputs(), "sf-ferry-building", "alameda-seaplane", "2026-12-09").focusDate, "2026-12-09")
     }
 
+    /** The notice for a cancelled 5:20: it offers the 6:05 and tomorrow's 7:10. */
+    private val removed =
+        dev.whenboat.app.reminders.ReminderNotice(
+            key = "k",
+            sailingId = Demo.reminder.sailingId,
+            fromId = "sf-ferry-building",
+            toId = "alameda-seaplane",
+            message = "The 5:20 PM ferry was cancelled, so its reminder was removed.",
+            alternatives =
+                listOf(
+                    "sfbay:2026-12-07:T1805:sf-ferry-building:alameda-seaplane",
+                    "sfbay:2026-12-08:T0710:sf-ferry-building:alameda-seaplane",
+                ),
+            createdAt = 0,
+        )
+
     @Test
     fun noticesNameAlternativesInTheEngineWordsAndMovesSayHowTheyWillArrive() {
-        val removed =
-            dev.whenboat.app.reminders.ReminderNotice(
-                key = "k",
-                sailingId = Demo.reminder.sailingId,
-                fromId = "sf-ferry-building",
-                toId = "alameda-seaplane",
-                message = "The 5:20 PM ferry was cancelled, so its reminder was removed.",
-                alternatives =
-                    listOf(
-                        "sfbay:2026-12-07:T1805:sf-ferry-building:alameda-seaplane",
-                        "sfbay:2026-12-08:T0710:sf-ferry-building:alameda-seaplane",
-                    ),
-                createdAt = 0,
-            )
         val ui =
             dev.whenboat.app.ui
                 .noticeUi(listOf(removed), emptyList(), snap, Demo.now, ClockFormat.H12)
@@ -261,18 +263,6 @@ class ModelTest {
                 .noticeUi(listOf(removed), emptyList(), snap, Demo.now, ClockFormat.H24)
                 .single()
         assertEquals(listOf("Use the 18:05 ferry", "Use the 07:10 ferry tomorrow"), h24.alternatives.map { it.second })
-        // Opened again later: a boat that has left is no longer offered.
-        val offeredAt = { now: String ->
-            dev.whenboat.app.ui
-                .noticeUi(listOf(removed), emptyList(), snap, parseInstant(now), ClockFormat.H12)
-                .single()
-                .alternatives
-                .map { it.second }
-        }
-        assertEquals(listOf("Use the 6:05 PM ferry", "Use the 7:10 AM ferry tomorrow"), offeredAt("2026-12-07T18:04:59-08:00"))
-        assertEquals(listOf("Use the 7:10 AM ferry tomorrow"), offeredAt("2026-12-07T18:05:00-08:00"))
-        assertEquals(listOf("Use the 7:10 AM ferry"), offeredAt("2026-12-08T06:00:00-08:00"))
-        assertEquals(emptyList(), offeredAt("2026-12-08T07:10:00-08:00"))
 
         val moved =
             removed.copy(
@@ -303,6 +293,22 @@ class ModelTest {
                 .noticeUi(listOf(moved), emptyList(), snap, Demo.now, ClockFormat.H12)
                 .isEmpty(),
         )
+    }
+
+    /** The notice opened again later. */
+    @Test
+    fun aRemovedRemindersNoticeOffersNoBoatThatHasLeft() {
+        val offeredAt = { now: String ->
+            dev.whenboat.app.ui
+                .noticeUi(listOf(removed), emptyList(), snap, parseInstant(now), ClockFormat.H12)
+                .single()
+                .alternatives
+                .map { it.second }
+        }
+        assertEquals(listOf("Use the 6:05 PM ferry", "Use the 7:10 AM ferry tomorrow"), offeredAt("2026-12-07T18:04:59-08:00"))
+        assertEquals(listOf("Use the 7:10 AM ferry tomorrow"), offeredAt("2026-12-07T18:05:00-08:00"))
+        assertEquals(listOf("Use the 7:10 AM ferry"), offeredAt("2026-12-08T06:00:00-08:00"))
+        assertEquals(emptyList(), offeredAt("2026-12-08T07:10:00-08:00"))
     }
 
     @Test
@@ -488,11 +494,11 @@ class ModelTest {
         val m = mainUiState(inputs, null)
         assertEquals(dev.whenboat.app.ui.ReminderDelivery.Restricted, m.reminderDelivery)
         assertEquals(
-            "reminder set for 5:00 PM, but battery use is restricted",
+            "reminder set for 4:55 PM, but battery use is restricted",
             m.rows.first { it.sailingId == Demo.reminder.sailingId }.spokenReminder,
         )
         assertEquals(
-            "Reminder set for 5:00 PM, but battery use is restricted",
+            "Reminder set for 4:55 PM, but battery use is restricted",
             dev.whenboat.app.ui
                 .tileUiState(inputs)
                 .stateDescription,
@@ -551,17 +557,17 @@ class ModelTest {
         ).sections
             .flatMap { it.rows }
             .first { it.sailingId == r.sailingId }
-        assertEquals("reminder set for 5:00 PM", row(Demo.reminder).spokenReminder)
-        assertEquals("reminder set for about 5:00 PM", row(Demo.reminder.copy(exact = false)).spokenReminder)
-        assertEquals("reminder set for 5:00 PM, but notifications are off", row(Demo.reminder, all).spokenReminder)
+        assertEquals("reminder set for 4:55 PM", row(Demo.reminder).spokenReminder)
+        assertEquals("reminder set for about 4:55 PM", row(Demo.reminder.copy(exact = false)).spokenReminder)
+        assertEquals("reminder set for 4:55 PM, but notifications are off", row(Demo.reminder, all).spokenReminder)
         assertEquals(dev.whenboat.app.ui.ReminderDelivery.NotificationsOff, row(Demo.reminder, all).reminderDelivery)
-        assertEquals("5:20 PM ferry, leave by 5:00 PM, arrives at 5:45 PM, reminder set for 5:00 PM", timetableRow(Demo.reminder).spoken)
+        assertEquals("5:20 PM ferry, leave by 5:00 PM, arrives at 5:45 PM, reminder set for 4:55 PM", timetableRow(Demo.reminder).spoken)
         assertEquals(
-            "5:20 PM ferry, leave by 5:00 PM, arrives at 5:45 PM, reminder set for 5:00 PM, but notifications are off",
+            "5:20 PM ferry, leave by 5:00 PM, arrives at 5:45 PM, reminder set for 4:55 PM, but notifications are off",
             timetableRow(Demo.reminder, all).spoken,
         )
         assertEquals(
-            "5:20 PM ferry, leave by 5:00 PM, arrives at 5:45 PM, reminder set for about 5:00 PM",
+            "5:20 PM ferry, leave by 5:00 PM, arrives at 5:45 PM, reminder set for about 4:55 PM",
             timetableRow(Demo.reminder.copy(exact = false)).spoken,
         )
     }

@@ -451,7 +451,7 @@ class ParkingLineTest {
                 )
             }
         val row = timetable(both).sections.flatMap { it.rows }.single { it.sailingId == Demo.reminder.sailingId }
-        val order = listOf("likely the Argo", "Parking: usually", assertNotNull(row.busy).spoken, "Reminder set for 5:00 PM")
+        val order = listOf("likely the Argo", "Parking: usually", assertNotNull(row.busy).spoken, "Reminder set for 4:55 PM")
         assertEquals(order.map { row.spoken.indexOf(it) }.sorted(), order.map { row.spoken.indexOf(it) }, row.spoken)
         assertTrue(order.all { it in row.spoken }, row.spoken)
     }

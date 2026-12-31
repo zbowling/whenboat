@@ -186,15 +186,15 @@ class AccessibilityTest {
     @Test
     fun aReminderThatCantSoundIsNeverReadAsJustSet() {
         main(reminders = listOf(Demo.reminder), silenced = allSounds)
-        config("5:20 PM ferry, leave by 5:00 PM, arrives at 5:45 PM, reminder set for 5:00 PM, but notifications are off")
+        config("5:20 PM ferry, leave by 5:00 PM, arrives at 5:45 PM, reminder set for 4:55 PM, but notifications are off")
         compose.onAllNodes(hasPlainText("Reminder set · notifications are off")).assertCountEquals(1)
     }
 
     @Test
     fun anInexactReminderIsReadAsAbout() {
         main(reminders = listOf(Demo.reminder.copy(exact = false)))
-        config("5:20 PM ferry, leave by 5:00 PM, arrives at 5:45 PM, reminder set for about 5:00 PM")
-        compose.onAllNodes(hasPlainText("Reminder set · about 5:00 PM")).assertCountEquals(1)
+        config("5:20 PM ferry, leave by 5:00 PM, arrives at 5:45 PM, reminder set for about 4:55 PM")
+        compose.onAllNodes(hasPlainText("Reminder set · about 4:55 PM")).assertCountEquals(1)
     }
 
     private fun sheet(
@@ -300,15 +300,15 @@ class AccessibilityTest {
     @Test
     fun theSheetConfirmsAnExistingReminderOnlyWhenItWillSoundOnTime() {
         sheet(ReminderDelivery.OnTime)
-        compose.onAllNodes(hasPlainText("Reminder set for 5:00 PM")).assertCountEquals(1)
+        compose.onAllNodes(hasPlainText("Reminder set for 4:55 PM")).assertCountEquals(1)
     }
 
     @Test
     fun theSheetSaysAnExistingReminderCantSound() {
         sheet(ReminderDelivery.NotificationsOff)
-        compose.onAllNodes(hasPlainText("Reminder set for 5:00 PM")).assertCountEquals(0)
+        compose.onAllNodes(hasPlainText("Reminder set for 4:55 PM")).assertCountEquals(0)
         compose
-            .onAllNodes(hasPlainText("Reminder set for 5:00 PM, but notifications are off for this alert, so it can't sound."))
+            .onAllNodes(hasPlainText("Reminder set for 4:55 PM, but notifications are off for this alert, so it can't sound."))
             .assertCountEquals(1)
         compose.onAllNodesWithText("Open notification settings").assertCountEquals(1)
     }
@@ -326,9 +326,9 @@ class AccessibilityTest {
     @Test
     fun theSheetSaysAnExistingInexactReminderMayComeEarly() {
         sheet(ReminderDelivery.About)
-        compose.onAllNodes(hasPlainText("Reminder set for 5:00 PM")).assertCountEquals(0)
+        compose.onAllNodes(hasPlainText("Reminder set for 4:55 PM")).assertCountEquals(0)
         compose
-            .onAllNodes(hasText("Alert set for about 5:00", substring = true))
+            .onAllNodes(hasText("Alert set for about 4:55", substring = true))
             .assertCountEquals(1)
     }
 
@@ -527,7 +527,7 @@ class AccessibilityTest {
     @Test
     fun aRestrictedReminderIsNeverConfirmedInTheSheet() {
         sheet(ReminderDelivery.Restricted)
-        compose.onAllNodes(hasPlainText("Reminder set for 5:00 PM")).assertCountEquals(0)
+        compose.onAllNodes(hasPlainText("Reminder set for 4:55 PM")).assertCountEquals(0)
         compose.onAllNodes(hasText("battery use for WhenBoat is restricted", substring = true)).assertCountEquals(1)
         compose.onAllNodesWithText("Allow background battery use").assertCountEquals(1)
     }

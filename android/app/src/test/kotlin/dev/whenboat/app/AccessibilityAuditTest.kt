@@ -509,8 +509,8 @@ class AccessibilityAuditTest {
                         if (armed) {
                             ArmOutcome.Armed(
                                 Demo.reminder,
-                                "Boat horn set for 5:00 PM",
-                                "5:00 PM",
+                                "Boat horn set for 4:55 PM",
+                                "4:55 PM",
                                 exact = true,
                                 channel = ChannelState.Enabled,
                             )

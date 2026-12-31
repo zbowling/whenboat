@@ -196,7 +196,7 @@ class ScreenshotTest {
     @Test
     fun mainAdvisoryLargeFont() = main("main_advisory_font_200", fontScale = 2f, advisories = Demo.advisories)
 
-    /** A fresh earlier estimate moved the alert to 4:57: the engine's confirmation and summary under the panel. */
+    /** A fresh earlier estimate moved the alert to 4:55: the engine's confirmation and summary under the panel. */
     @Config(qualifiers = "w393dp-h1000dp-xxhdpi")
     @Test
     fun mainMovedNotice() =
@@ -209,11 +209,11 @@ class ScreenshotTest {
                         sailingId = Demo.reminder.sailingId,
                         fromId = Demo.reminder.fromId,
                         toId = Demo.reminder.toId,
-                        message = "Boat horn set for 5:00 PM",
+                        message = "Boat horn set for 4:55 PM",
                         alternatives = emptyList(),
                         createdAt = Demo.now.toEpochMilli(),
                         kind = NoticeKind.Moved,
-                        detail = "San Francisco → Alameda Seaplane · 5:20 PM ferry · 15 min travel + 5 min margin · alert at 5:00 PM",
+                        detail = "San Francisco → Alameda Seaplane · 5:20 PM ferry · 15 min travel + 5 min margin · alert at 4:55 PM",
                     ),
                 ),
         )
@@ -371,7 +371,7 @@ class ScreenshotTest {
             )
         }
 
-    /** The reminder sheet after the OS accepted the 5:00 PM horn alert for the 5:20. */
+    /** The reminder sheet after the OS accepted the 4:55 PM horn alert for the 5:20. */
     private fun sheet(
         name: String,
         dark: Boolean,
@@ -392,8 +392,8 @@ class ScreenshotTest {
                 outcome =
                     ArmOutcome.Armed(
                         Demo.reminder,
-                        "Boat horn set for 5:00 PM",
-                        "5:00 PM",
+                        "Boat horn set for 4:55 PM",
+                        "4:55 PM",
                         exact = true,
                         channel = ChannelState.Enabled,
                     ),

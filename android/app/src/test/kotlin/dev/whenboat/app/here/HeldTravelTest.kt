@@ -33,6 +33,7 @@ class HeldTravelTest {
             settings = TripDemo.located.copy(gettingThere = way, seed = TripSeed(TripDemo.SF, TripDemo.SEAPLANE)),
             spot = TripDemo.downtown,
         )
+
     private val held = checkNotNull(minutes(main(first))) { "the walk is held" }
 
     private fun main(inputs: UiInputs) = mainUiState(inputs, null)

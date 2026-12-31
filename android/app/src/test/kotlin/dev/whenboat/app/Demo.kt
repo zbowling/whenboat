@@ -21,7 +21,7 @@ object Demo {
 
     val settings = AppSettings(commutes = listOf(DemoTimetable.commute), defaultCommuteId = DemoTimetable.commute.id)
 
-    /** A reminder armed for the 5:20 so the bell shows, as in the design study. */
+    /** A reminder armed for the 5:20 so the bell shows, as in the design study: 5 minutes before its 5:00 leave time. */
     val reminder =
         ArmedReminder(
             key = "sfbay|2026-12-07|T1720|sf-ferry-building",
@@ -33,9 +33,10 @@ object Demo {
             toId = "alameda-seaplane",
             timeZone = "America/Los_Angeles",
             scheduledDeparture = "2026-12-07T17:20:00-08:00",
-            fireAt = parseInstant("2026-12-07T17:00:00-08:00").toEpochMilli(),
+            fireAt = parseInstant("2026-12-07T16:55:00-08:00").toEpochMilli(),
             accessMinutes = 15,
             marginMinutes = 5,
+            leadMinutes = 5,
             sound = ReminderSound.Horn,
             exact = true,
             title = "Time to leave for the ferry",
