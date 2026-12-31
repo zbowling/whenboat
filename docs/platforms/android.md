@@ -420,8 +420,8 @@ crashed the app on every launch there.
    `terminals.json` only while it matches the manifest's version.
 5. Realtime is fetched only while the app is visible (`VisibleRefresh`): it
    first waits for a sync of stale data, then follows the manifest, polling at
-   its `realtime.pollSeconds` (minimum 30 s) and starting or stopping whenever
-   a newer manifest turns realtime on or off. A first launch on the bundle
+   its `realtime.pollSeconds` (minimum 15 s; 60 s when it names none) and
+   starting or stopping whenever a newer manifest turns realtime on or off. A first launch on the bundle
    (which advertises no realtime) therefore starts polling as soon as the live
    manifest arrives. Each new document reconciles reminders and redraws the
    widget; leaving the app cancels it. A poll holds the repository lock, so a
@@ -3127,7 +3127,7 @@ Branch `motion-track`, debug APKs of both flavors, demo extras. The AVD was crea
 | `:app` AdvisoryTest (fetch: 200 cached with ETag and confirmed now, 304 confirms with `If-None-Match`, offline/4xx/5xx/wrong region/invalid document leave the cache untouched, 60 s gap, `links.alerts`; dismissals at most 50, pruned after a 200 for this region only, cleared by reset; the banner never changes the answer, rows or notices; the timetable gets the same banner, the widget and tile never; dismissed, 48 h old or never-confirmed lists show nothing; the view redraws when an advisory ends) | 8 | pass |
 | `:app` SettingsMigrationTest (incl. reset keeps the route-count opt-out; v3 → v4 turns every stored route-count "on" off, a v4 opt-in round-trips) | 9 | pass |
 | `:app` TelemetryReporterTest | 3 | pass |
-| `:app` TimetableRepositoryTest (fake service on fixture data) | 5 | pass |
+| `:app` TimetableRepositoryTest (fake service on fixture data; the realtime pace) | 9 | pass |
 | `:app` TimetableStorageTest (Robolectric: unwritable disk answers from memory and never throws; unwritable status file; an older service version replaces the bundle once, no ping-pong, ETag kept; an app update's newer bundle clears the sync time; corrupt day and catalog files repaired from the bundle, and a lost catalog on its own; nothing read until `load()`; Reset waits for a running sync and for a realtime poll) | 9 | pass |
 | `:app` BundledTimetableTest (the shipped asset against its sidecar: sha256, sizes, version, day count and range, an offline answer inside its own coverage, early stop; a synthetic bundle with fixed dates: first launch offline, only wanted days inflated, roll-forward, expired fresh install says `Timetable expired`, offline sync, newer kept / older replaced / never re-installed over the service) | 9 | pass |
 | `:app` VisibleRefreshTest (first launch on the bundle, then the live manifest enables realtime → manifest synced first, then realtime every 30 s with a reconcile each, nothing after hiding; a later manifest turning realtime on starts it) | 2 | pass |
