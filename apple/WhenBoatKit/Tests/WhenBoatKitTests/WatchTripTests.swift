@@ -208,13 +208,13 @@ struct WatchTripTests {
     @Test func thePickerOffersOnlyServedDestinations() throws {
         let store = TripWiring.store()
         let catalog = store.terminals
-        #expect(WatchTrip.origins(catalog: catalog).map(\.id) == [Self.sf, Self.seaplane, Self.mainStreet, Self.oakland, Self.harborBay])
+        // By name (Alameda Seaplane, Harbor Bay, Main Street, Oakland, San Francisco), never FROM itself.
+        #expect(WatchTrip.origins(catalog: catalog).map(\.id) == [Self.seaplane, Self.harborBay, Self.mainStreet, Self.oakland, Self.sf])
         #expect(WatchTrip.destinations(from: Self.seaplane, catalog: catalog).map(\.id) == [Self.sf])
-        // In the catalog's order, never FROM itself.
-        #expect(WatchTrip.destinations(from: Self.oakland, catalog: catalog).map(\.id) == [Self.sf, Self.mainStreet])
+        #expect(WatchTrip.destinations(from: Self.oakland, catalog: catalog).map(\.id) == [Self.mainStreet, Self.sf])
         #expect(
             WatchTrip.destinations(from: Self.sf, catalog: catalog).map(\.id)
-                == [Self.seaplane, Self.mainStreet, Self.oakland, Self.harborBay])
+                == [Self.seaplane, Self.harborBay, Self.mainStreet, Self.oakland])
         #expect(WatchTrip.destinations(from: "nowhere", catalog: catalog).isEmpty)
         #expect(WatchTrip.origins(catalog: nil).isEmpty && WatchTrip.destinations(from: Self.sf, catalog: nil).isEmpty)
     }

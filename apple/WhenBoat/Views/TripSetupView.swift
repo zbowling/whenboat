@@ -243,7 +243,7 @@ private struct SetupColumn<Content: View>: View {
 /// only: never minutes, a distance or a way of getting there. `Leaving from`
 /// has `Closest to me`, then `Near you` while location has placed the rider
 /// (`HereController.nearYou`, commute-model.md "Near you: the picker's
-/// closest terminals"), then `All terminals`, every one in the catalog's order.
+/// closest terminals"), then `All terminals`, every one by name.
 struct TripPickerSheet: View {
     enum Stop { case from, to }
 
@@ -258,8 +258,8 @@ struct TripPickerSheet: View {
         let located = model.locationOn ? model.location.located : nil
         let listed =
             stop == .from
-            ? all.filter { !$0.destinations.isEmpty }
-            : all.filter { t in all.first { $0.id == from }?.destinations.contains(t.id) ?? false }
+            ? TerminalChoice.byName(all.filter { !$0.destinations.isEmpty })
+            : TerminalChoice.destinations(from: from, in: all)
         // `Near you` (the engine's `nearYou`): the closest terminals, quickest first, at most 4, none when that
         // is one terminal or every terminal listed. `All terminals` lists every one, these included.
         let nearIds = stop == .from && model.locationOn ? model.location.nearYou(listed: listed.map(\.id)) : []

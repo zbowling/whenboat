@@ -1,7 +1,8 @@
 import Foundation
 
-/// What the terminal pickers list and select (Choose terminals, the commute
-/// editor). The web board's pickers follow the same rules.
+/// What the terminal pickers list and select: the picker on a stop, the first
+/// run's list, the watch's lists and Siri's. The web board's pickers follow
+/// the same rules.
 public enum TerminalChoice {
     /// Terminals in the order every picker lists them: by display name, in
     /// code-unit order (never by locale, like the operators' names). The
