@@ -9,11 +9,14 @@ import dev.whenboat.app.data.VesselsDoc
 import dev.whenboat.app.data.WireJson
 import dev.whenboat.app.ui.hull
 import dev.whenboat.app.ui.nearestBoat
+import dev.whenboat.app.ui.onItsWay
 import dev.whenboat.app.ui.tilt
 import dev.whenboat.app.ui.untilNextPoll
 import kotlinx.serialization.json.decodeFromJsonElement
 import kotlinx.serialization.json.jsonObject
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 internal fun fleetHulls(): Map<String, List<String>> {
@@ -92,6 +95,14 @@ class LiveBoatsTest {
         // The corner of a square that wide is out of reach.
         assertEquals(null, tap(80f, 80f))
         assertEquals(null, nearestBoat(Offset.Zero, emptyList(), reach = 26f))
+    }
+
+    @Test
+    fun theMapNamesOnlyBoatsUnderWayOnASailing() {
+        val argo = boat("Argo", trip = VesselTrip(routeId = "r", routeName = "x"))
+        assertTrue(onItsWay(argo))
+        for (state in listOf("docked", "stopped")) assertFalse(onItsWay(argo.copy(state = state)))
+        assertFalse(onItsWay(argo.copy(trip = null)))
     }
 
     @Test
