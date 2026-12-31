@@ -3,7 +3,7 @@ import Network
 
 /// How long a failed timetable sync waits before it is tried again.
 public enum SyncRetry {
-    private static let first: TimeInterval = 30
+    static let first: TimeInterval = 30
     private static let longest: TimeInterval = 300
     /// The most that a `Retry-After` holds the next try back.
     private static let longestHold: TimeInterval = 900

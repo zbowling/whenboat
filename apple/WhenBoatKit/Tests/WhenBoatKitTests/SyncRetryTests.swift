@@ -125,6 +125,31 @@ struct SyncRetryTests {
         #expect(results.values == ["updated"])
     }
 
+    /// The app was ended after a failed sync, which its store still says: the
+    /// next launch tries again after the first wait, then as after any failure.
+    @Test func theNextLaunchTriesAgain() async throws {
+        let service = FakeService()
+        let store = await (try failed(service, FakeUptime())).store
+        let uptime = FakeUptime()
+        let sync = SyncEngine(config: .init(baseURL: service.baseURL), store: store, session: service.session, uptime: uptime.read)
+        #expect(await sync.retryWait == 30)
+        let sleeps = Seen()
+        let results = Seen()
+        await sync.retryFailed(
+            now: { DemoData.screenshotInstant }, connection: Self.steady,
+            sleep: { seconds in
+                sleeps.add("\(Int(seconds.rounded()))")
+                uptime.advance(seconds)
+                if sleeps.values.count == 2 { service.fail(when: { _ in false }) }
+            }, onResult: { results.add($0 == .updated(version: "v-a") ? "updated" : "failed") })
+        #expect(sleeps.values == ["30", "60"])
+        #expect(results.values == ["failed", "updated"])
+
+        // One whose last sync worked has nothing to try.
+        let after = SyncEngine(config: .init(baseURL: service.baseURL), store: store, session: service.session)
+        #expect(await after.retryWait == nil)
+    }
+
     /// Settings, under `Update now`.
     @Test func settingsSaysWhenTheTimetableLastCame() async throws {
         let service = FakeService()

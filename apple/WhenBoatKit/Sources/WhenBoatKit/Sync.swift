@@ -34,6 +34,11 @@ public actor SyncEngine {
         self.store = store
         self.session = session
         self.uptime = uptime
+        // An earlier launch's last refresh failed: this one tries again, as if it had just failed.
+        if store.state.lastSyncError != nil {
+            failures = 1
+            retryAt = uptime() + SyncRetry.first
+        }
     }
 
     /// Seconds since this process started using it, on `ContinuousClock`.
