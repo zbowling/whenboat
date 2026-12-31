@@ -278,21 +278,32 @@ struct TrackDrawingTests {
     }
 
     /// Frozen at phase 0 (screenshot tests, Reduce Motion), two renders of
-    /// the same frame are the same pixels.
+    /// the same frame are the same pixels. Drawn into a bitmap, because
+    /// `ImageRenderer.cgImage` rounds some colors one level differently after
+    /// a process's first renders.
     @MainActor
     @Test func aStillFrameRendersTheSameEveryTime() throws {
         var scene = TrackScene()
         try apply(&scene, "07T17:12:00", at: t0, style: .snap)
         scene.tie(.buoy, at: t0, fade: 0)
         let f = scene.frame(at: t0 + 100, ambient: AmbientWave())
-        func pixels() -> [UInt8]? {
-            let r = ImageRenderer(content: TrackDrawing(frame: f, above: 26).frame(width: f.width, height: 74))
-            r.scale = 2
-            return r.cgImage.flatMap(Self.rgba)
+        func pixels() throws -> [UInt8] {
+            let (width, height) = (Int(f.width * 2), 74 * 2)
+            let ctx = try #require(
+                CGContext(
+                    data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,
+                    space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+            ctx.scaleBy(x: 2, y: 2)
+            ImageRenderer(content: TrackDrawing(frame: f, above: 26).frame(width: f.width, height: 74))
+                .render(rasterizationScale: 2) { _, draw in draw(ctx) }
+            return Array(UnsafeRawBufferPointer(start: try #require(ctx.data), count: width * height * 4))
         }
-        let a = pixels()
-        let b = pixels()
-        #expect(a != nil && a == b, "\(zip(a ?? [], b ?? []).filter { $0 != $1 }.count) bytes differ")
+        let a = try pixels()
+        #expect(a.contains { $0 != 0 }, "the track is drawn")
+        for _ in 0..<3 {
+            let b = try pixels()
+            #expect(a == b, "\(zip(a, b).filter { $0 != $1 }.count) bytes differ")
+        }
     }
 }
 
