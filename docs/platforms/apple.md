@@ -662,6 +662,14 @@ the menu-bar title):
   timetable's rows do too. Rows that can't be taken (`cancelled`, `skips
   this stop`, `no boarding here`, `no drop-off at …`, `can't walk there in
   time`) have none; the engine decides. Timetable times only.
+- **A boat's estimate** (`SailingRowData.estimate`, the engine's `est. 5:30`)
+  is under its time while it is fresh and differs from the timetable, on the
+  main screen and in the timetable, in WhenBoat and Woodstock: never on a boat
+  that doesn't run ([components.md](../design/components.md#rows)). VoiceOver
+  hears it before the arrival, `5:20 PM ferry, leave by 5:00 PM, estimated
+  5:30 PM, arrives at 5:45 PM`; `estimated` is WhenBoatUI's own string. Siri's
+  list and the widgets leave it out. `RowsFixtureTests` runs `rows/cases.json`
+  `estimates`.
 - **The boat you're on** (`ClockState.departedRow`, the engine's
   `Engine.departedRow`) is one quiet row, `4:35  departed · arrives 5:00`,
   above the main screen's rows and first in its date's section of the
@@ -1321,8 +1329,9 @@ a simulator.
   remembered takes it up at the next launch, `startTrips`; a fix that lands while that list shows still
   moves to the main screen), and the main screen, or the fallback list `Where do you catch the boat?` with one
   line above it for approximate location, no fix, or too far (none for a
-  refusal). A rider who already has a trip (a migrated commute, a restore)
-  never sees the list. The Mac has no location in v1: the list with no ask,
+  refusal). A rider who already has a trip (remembered, picked, a migrated
+  commute or a restore, `TripDevice.knowsTrip`) sees neither: `Use my location`
+  shows that trip at once, and the location updates it. The Mac has no location in v1: the list with no ask,
   and nothing at all for a rider with a trip. Demo mode never asks. Refusal
   keeps the stored wish, so Settings shows `Location is off for WhenBoat`
   with `Open Settings`; the switch shows the wish AND a precise grant
