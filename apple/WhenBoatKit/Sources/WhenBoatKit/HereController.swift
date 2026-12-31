@@ -193,10 +193,9 @@ public final class HereController {
     }
 
     /// The main screen became visible: a hold older than 15 minutes goes
-    /// (`show`), and a fix is taken when the switch is on, the grant stands,
-    /// the route on screen has an estimate (never for bike, transit or other)
-    /// and no band to it is usable (a rough, stale or out-of-area reading is
-    /// none, however fresh).
+    /// (`show`), and a fix is taken when the switch is on, the grant stands
+    /// and no band to the route on screen is usable (a rough, stale or
+    /// out-of-area reading is none, however fresh).
     public func show() {
         visible = true
         guard available, enabled else { return }
@@ -431,11 +430,10 @@ public final class HereController {
         onChange?()
     }
 
-    /// One attempt at a time, only while visible, with the switch on, a
-    /// precise grant, a route with an estimate (never bike, transit or other)
-    /// and a table that has the route's terminal: without its entry there is
-    /// no band to work out, so no position is asked for (as on Android,
-    /// `HereSession.attempt`). A `rough` fix gets one retry
+    /// One attempt at a time, only while visible, with the switch on and a
+    /// precise grant. Finding the terminal (`findsTerminal`) asks whatever the
+    /// way, at the walk's accuracy; without it, only a route with an estimate
+    /// and a table that has its terminal asks. A `rough` fix gets one retry
     /// at the best accuracy, and so does, when finding the terminal, a fix
     /// over 30 m near close terminals (`wantsPrecise`, which `nearHold` would
     /// count for nothing). The more accurate of the two is kept (the retry on
