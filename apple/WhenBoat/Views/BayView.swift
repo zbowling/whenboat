@@ -1,3 +1,6 @@
+// The 3D Live boats map, with its state, the names over it and the switch to the 2D map
+// (docs/design/studies/bay/README.md).
+
 import CoreText
 import QuartzCore
 import SwiftUI
@@ -154,8 +157,8 @@ struct RiderPlace: Equatable {
     }
 }
 
-/// The miniature Bay (docs/design/studies/bay/README.md): the operator's boats
-/// as models where they last reported. One finger pans, a pinch zooms, a twist
+/// The miniature Bay: the operator's boats as models where they last
+/// reported. One finger pans, a pinch zooms, a twist
 /// turns the table and two fingers up or down tilt it. A tap picks a boat,
 /// and a tap on none unselects it.
 struct BayView: View {

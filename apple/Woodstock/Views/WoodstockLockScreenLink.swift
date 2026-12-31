@@ -2,10 +2,10 @@ import SwiftUI
 import WhenBoatKit
 import WhenBoatUI
 
-/// Woodstock (decision 13a, docs/domain/live-activity.md "Woodstock: the next
-/// shuttle"): `Show on Lock Screen` under the answer, for the next shuttle
-/// with the answer's own minutes; the activity then follows each next
-/// shuttle. UI labels; the activity's words are the engine's.
+/// `Show on Lock Screen` under Woodstock's answer, for the next shuttle with
+/// the answer's own minutes (docs/domain/live-activity.md "Woodstock: the next
+/// shuttle", decision 13a). The activity then follows each next shuttle. UI
+/// labels; the activity's words are the engine's.
 struct WoodstockLockScreenLink: View {
     @Environment(AppModel.self) private var model
     let state: ClockState

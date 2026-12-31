@@ -1,10 +1,11 @@
 import Foundation
 import WhenBoatKit
 
-/// Build-time configuration (Config/Base.xcconfig → Info.plist) and launch
-/// arguments used for demo mode, previews and screenshots. Shared by the app
-/// and its widget extension (App Intents run in either), which read the same
-/// App Group: `group.com.whenboat.shared` on iOS and macOS alike, and
+/// Build-time configuration (Config/Base.xcconfig → Info.plist) and the launch
+/// arguments for demo mode, previews and screenshots
+/// (docs/platforms/apple.md "Launch arguments"). Shared by the app and its
+/// widget extension (App Intents run in either), which read the same App Group:
+/// `group.com.whenboat.shared` on iOS and macOS alike, and
 /// `group.com.whenboat.woodstock` for Woodstock by WhenBoat, which sets
 /// `WBVariant` (docs/design/woodstock.md).
 struct AppConfig: Sendable {

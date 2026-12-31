@@ -6,6 +6,7 @@
 // The first form writes <out prefix>-<seconds>.png for each time. The second
 // stacks the same horizontal band of several stills (pixels from the top), so
 // a transition reads top to bottom.
+// `track-motion.sh` runs it on what docs/design/track-continuum.md describes.
 import AVFoundation
 import AppKit
 

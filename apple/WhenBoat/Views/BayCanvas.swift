@@ -4,6 +4,7 @@ import WhenBoatKit
 
 /// The map's Metal layer and its gestures. It draws when the scene changes, and
 /// every frame only while a boat glides or the camera moves.
+/// Rules: docs/design/studies/bay/README.md.
 @MainActor struct BayCanvas {
     let stage: BayStage
     /// Passed, like the light, so that a change to it updates the view.

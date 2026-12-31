@@ -3,6 +3,7 @@ import Foundation
 /// Which way a boat on the tabletop Bay points. The feed has no bearing for a
 /// boat that is stopped, so one at a dock lies along its berth (the web
 /// board's live-motion.ts and Android's `BayCourse` have the same rules).
+/// Rules: docs/design/studies/bay/README.md.
 enum BayCourse {
     /// The float it lies beside (`way`); else the berth it is docked at; else the reported bearing; else the
     /// berth it is stopped at; else the way it moved between its last two reports, or last pointed; else the nearest berth's; else east.

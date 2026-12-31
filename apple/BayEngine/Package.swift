@@ -2,6 +2,7 @@
 // The 3D Live boats map's renderer: Filament behind a small Objective-C interface.
 // `scripts/filament.sh` puts Filament.xcframework here; the materials are
 // compiled from web/brand/bay/materials by `make materials`.
+// Rules: docs/design/studies/bay/README.md "On iPhone, iPad, Mac and Android".
 import PackageDescription
 
 let package = Package(

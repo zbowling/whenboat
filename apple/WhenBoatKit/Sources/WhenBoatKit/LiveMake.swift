@@ -1,5 +1,8 @@
 import Foundation
 
+// Makes everything a Live Activity shows for the followed boat at one instant
+// (docs/domain/live-activity.md "The engine: `liveContent`").
+
 extension LiveContent {
     /// The Live Activity's content for the followed sailing at `now`. Pure and
     /// idempotent: passing back the `follow` and `memory` it returned gives the

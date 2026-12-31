@@ -3,6 +3,7 @@ import Foundation
 /// A synthetic, clearly-labelled SF Bay–style timetable for demo mode,
 /// previews, screenshots and the simulator. Never mixed with real data
 /// (it lives in its own SnapshotStore directory) and always `synthetic: true`.
+/// Rules: docs/platforms/apple.md "Launch arguments".
 public enum DemoData {
     public static let zone = "America/Los_Angeles"
     public static let screenshotInstant = WBTime.parse("2026-12-07T16:48:00-08:00")!

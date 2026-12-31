@@ -1,3 +1,5 @@
+// Registers with Apple's push service, for route alerts only (docs/domain/route-alerts.md).
+
 import Foundation
 import WhenBoatKit
 
@@ -7,7 +9,6 @@ import AppKit
 import UIKit
 #endif
 
-/// Apple's push service, for route alerts only (docs/domain/route-alerts.md).
 /// `RouteAlertsModel` registers while the rider's switch is on. The app
 /// delegate hears the token and hands it here.
 @MainActor

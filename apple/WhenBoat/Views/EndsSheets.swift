@@ -1,9 +1,12 @@
+// The `Leaving from` and `Arrive by` sheets, which set where the trip starts, where it ends
+// and by when (docs/design/arrive-by.md "The sheets").
+
 import SwiftUI
 import WhenBoatKit
 import WhenBoatUI
 
-/// `Leaving from` (docs/design/arrive-by.md "The sheets"): each tap counts at
-/// once, and the answer behind the sheet follows.
+/// `Leaving from`: each tap counts at once, and the answer behind the sheet
+/// follows.
 struct LeavingFromSheet: View {
     @Environment(AppModel.self) private var model
     private var dismiss = CloseSheet()

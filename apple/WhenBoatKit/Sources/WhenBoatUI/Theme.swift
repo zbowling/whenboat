@@ -1,3 +1,6 @@
+// The design tokens in Swift: colors, type, space, and the parts of each that Woodstock
+// changes (docs/design/tokens.md).
+
 import SwiftUI
 import WhenBoatKit
 

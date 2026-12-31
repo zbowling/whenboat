@@ -1,3 +1,6 @@
+// The app's tabs, sheets and keyboard commands, and on the Mac its menu bar and its
+// Settings window (docs/surfaces.md "Tabs").
+
 import SwiftUI
 import UserNotifications
 import WhenBoatKit

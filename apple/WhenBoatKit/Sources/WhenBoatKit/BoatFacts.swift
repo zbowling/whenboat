@@ -1,6 +1,6 @@
 import Foundation
 
-/// `/vessels` `facts`: a boat's own facts. Nil where no source gives one.
+/// A boat's own facts, from `/vessels`. Nil where no source gives one.
 public struct BoatFacts: Codable, Sendable, Equatable {
     public var people: Int?
     public var bikes: Int?

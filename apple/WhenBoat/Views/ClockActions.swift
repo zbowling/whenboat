@@ -1,3 +1,6 @@
+// The answer panel's buttons for the reminder, `On my way` and the countdown on the Lock
+// Screen (docs/domain/live-activity.md "Starting a trip").
+
 import SwiftUI
 import WhenBoatKit
 import WhenBoatUI

@@ -2,13 +2,14 @@ import SwiftUI
 import WhenBoatKit
 import WhenBoatUI
 
-/// The full timetable for the current pair, one section per service date,
-/// with `Demo timetable` under the subtitle for synthetic data. A sheet on
-/// iPhone; the right-hand column on iPad and the Mac window. For the water
-/// shuttle towards Oakland (Woodstock's `Full timetable`, and WhenBoat's when
-/// the pair is the shuttle), a row that connects with a ferry carries the
-/// engine's line (`For the 8:40 ferry to San Francisco`), and the engine's
-/// note is the list's first row (docs/domain/connections.md).
+/// The full timetable for the current pair, one section per service date
+/// (docs/platforms/apple.md "Timetable"), with `Demo timetable` under the
+/// subtitle for synthetic data. A sheet on iPhone; the right-hand column on
+/// iPad and the Mac window. For the water shuttle towards Oakland (Woodstock's
+/// `Full timetable`, and WhenBoat's when the pair is the shuttle), a row that
+/// connects with a ferry carries the engine's line (`For the 8:40 ferry to San
+/// Francisco`), and the engine's note is the list's first row
+/// (docs/domain/connections.md).
 ///
 /// The list is its own scroll area under the heading, so days of rows never
 /// lengthen the screen (beside the answer it's as tall as the window). It

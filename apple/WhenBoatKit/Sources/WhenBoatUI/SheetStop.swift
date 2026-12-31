@@ -3,6 +3,7 @@ import CoreGraphics
 /// Where the Live boats sheet rests over the map on a phone, as a share of
 /// the tab's height (Android's `SheetStop` and the web board's `live-sheet.ts`
 /// have the same stops).
+/// Rules: docs/surfaces.md "Live boats".
 public enum SheetStop: CaseIterable, Sendable {
     case low, part, open
 

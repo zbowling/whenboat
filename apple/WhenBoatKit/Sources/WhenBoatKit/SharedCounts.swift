@@ -1,3 +1,5 @@
+// Sends what the rider chose to share, one anonymous count at a time (docs/flows/sharing.md).
+
 import Foundation
 
 #if canImport(FoundationNetworking)

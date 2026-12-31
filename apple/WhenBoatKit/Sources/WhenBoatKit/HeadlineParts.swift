@@ -1,17 +1,17 @@
 import Foundation
 
-/// The engine's leave headline cut into the pieces the answer panel lays out:
-/// a small lead (`Leave here in`, `Sal de aquí en`) and one or more number + unit figures
-/// (`12` `min`, `1` `hr` `15` `min`). Pure layout: joining the pieces with
-/// single spaces gives the engine's string back exactly, so nothing is
-/// rephrased.
+/// The engine's leave headline cut into the pieces the answer panel lays out
+/// (docs/platforms/apple.md): a small lead (`Leave here in`, `Sal de aquí en`)
+/// and one or more number + unit figures (`12` `min`, `1` `hr` `15` `min`). Pure
+/// layout: joining the pieces with single spaces gives the engine's string back
+/// exactly, so nothing is rephrased.
 ///
 /// The split is read back from the catalog's own templates in the headline's
 /// language (`answer.leaveIn…`, `answer.leavePlaceIn…`,
-/// `answer.leaveElsewhereIn…`, `answer.leaveAt`), as Android's `countdownLayout` and the web board's
-/// `headlineLayout` do, so `Sal de aquí en 12 min` and `Đi từ đây sau 2 giờ` split like
-/// `Leave here in 12 min`, and a language whose headline starts with its number
-/// (`12 分鐘後從這裡出發`, `18:50 出發`) stays one line.
+/// `answer.leaveElsewhereIn…`, `answer.leaveAt`), as Android's `countdownLayout`
+/// and the web board's `headlineLayout` do, so `Sal de aquí en 12 min` and `Đi từ
+/// đây sau 2 giờ` split like `Leave here in 12 min`, and a language whose headline
+/// starts with its number (`12 分鐘後從這裡出發`, `18:50 出發`) stays one line.
 public struct HeadlineParts: Hashable, Sendable {
     public struct Figure: Hashable, Sendable {
         public var number: String

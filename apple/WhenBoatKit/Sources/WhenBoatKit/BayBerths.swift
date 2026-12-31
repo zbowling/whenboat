@@ -5,6 +5,7 @@ import Foundation
 /// Android's `BayBerths` have the same rules). The floats come with the models
 /// (`BayPack.docks`). The docks are drawn larger than scale, so a boat at one
 /// lies beside its float at its own size, not at its reported place.
+/// Rules: docs/design/studies/bay/README.md.
 enum BayBerths {
     /// A float in the water. `half` its width, its `length` and `reach` are in table millimetres (36 m each).
     struct Float: Sendable, Equatable, Decodable {

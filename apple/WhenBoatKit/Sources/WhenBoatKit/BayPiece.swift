@@ -2,6 +2,7 @@ import Foundation
 
 /// A file of packed meshes (web/brand/bay/city.mjs): how many, where each starts and
 /// where the last ends, then each mesh deflated. `BayPiece` on Android reads the same.
+/// Rules: docs/domain/content-packs.md "Finer models".
 public struct BayPieces: Sendable {
     private let data: Data
     private let starts: [Int]

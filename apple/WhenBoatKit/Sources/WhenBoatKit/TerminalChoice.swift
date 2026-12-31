@@ -2,7 +2,7 @@ import Foundation
 
 /// What the terminal pickers list and select: the picker on a stop, the first
 /// run's list, the watch's lists and Siri's. The web board's pickers follow
-/// the same rules.
+/// the same rules (docs/domain/commute-model.md "The one-tap override").
 public enum TerminalChoice {
     /// Terminals in the order every picker lists them: by display name, in
     /// code-unit order (never by locale, like the operators' names). The

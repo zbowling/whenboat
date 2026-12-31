@@ -1,3 +1,6 @@
+// Arms, removes and follows the leave alerts, shows what became of them, and picks
+// the moment to ask for a rating (docs/flows/reminder.md, docs/flows/store-review.md).
+
 import Foundation
 import UserNotifications
 import WhenBoatKit

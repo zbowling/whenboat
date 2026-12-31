@@ -1,7 +1,8 @@
 import Foundation
 
 // Asks for a region-wide document (`/parking`, `/busy`) while its screen shows,
-// for the model that keeps the copy: `ParkingModel` and `BusyModel`.
+// for the model that keeps the copy: `ParkingModel` and `BusyModel`
+// (docs/flows/parking.md, docs/flows/how-full.md).
 
 /// What one request for a region-wide document (`/parking`, `/busy`) gave.
 public enum DocumentReply: Sendable, Equatable {

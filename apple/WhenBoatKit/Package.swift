@@ -13,11 +13,11 @@ let package = Package(
     ],
     targets: [
         // Pure domain + data: no UI, no global clock. Tested against service/fixtures.
-        .target(name: "WhenBoatKit", swiftSettings: [.enableUpcomingFeature("ExistentialAny")]),
+        .target(name: "WhenBoatKit", exclude: ["AGENTS.md"], swiftSettings: [.enableUpcomingFeature("ExistentialAny")]),
         // Design tokens and views shared by the app, widgets, menu bar and watch.
         // Its chrome strings (route labels, row fallbacks) are in Resources/Localizable.xcstrings,
         // looked up with `bundle: .module` (docs/localization.md).
-        .target(name: "WhenBoatUI", dependencies: ["WhenBoatKit"], resources: [.process("Resources")]),
+        .target(name: "WhenBoatUI", dependencies: ["WhenBoatKit"], exclude: ["AGENTS.md"], resources: [.process("Resources")]),
         .testTarget(name: "WhenBoatKitTests", dependencies: ["WhenBoatKit", "WhenBoatUI"]),
     ]
 )

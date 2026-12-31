@@ -5,7 +5,8 @@ import WidgetKit
 // MARK: Route
 
 /// Two stops joined by a dashed ferry line (hollow FROM dot, filled TO dot),
-/// with the direction caption on the FROM label and the round flip button.
+/// with the direction caption on the FROM label and the round flip button
+/// (docs/design/components.md "Route").
 public struct RouteView: View {
     let caption: String?
     let from: String

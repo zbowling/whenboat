@@ -1,3 +1,6 @@
+// `Your timing` in Settings, with the time to the terminal, the pace, the buffer, location
+// and the trips WhenBoat remembers (docs/domain/commute-model.md "Settings").
+
 import SwiftUI
 import WhenBoatKit
 import WhenBoatUI

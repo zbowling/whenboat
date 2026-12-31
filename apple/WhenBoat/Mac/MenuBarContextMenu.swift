@@ -10,6 +10,7 @@ import AppKit
 /// event monitor catches the click on WhenBoat's own status-bar window and
 /// pops the menu under the icon. Only WhenBoat's own status item is in that
 /// window, so no other app's click is ever seen.
+/// Listed in docs/surfaces.md "Mac: window, menu-bar popover, menu-bar label".
 @MainActor
 final class MenuBarContextMenu: NSObject {
     static let shared = MenuBarContextMenu()

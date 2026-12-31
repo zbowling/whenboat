@@ -1,3 +1,6 @@
+// The injected clock, and how every surface reads and writes a time in the terminal's zone
+// (docs/domain/leave-time.md).
+
 import Foundation
 
 /// The single source of "now". Production uses `.system`; tests, previews,

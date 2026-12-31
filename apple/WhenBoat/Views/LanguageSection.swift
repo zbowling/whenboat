@@ -1,3 +1,6 @@
+// Shows the app's language in Settings, and opens the system's page that changes it
+// (docs/localization.md).
+
 import SwiftUI
 import WhenBoatUI
 
@@ -5,8 +8,8 @@ import WhenBoatUI
 import UIKit
 #endif
 
-/// Settings → Language (WhenBoat and Woodstock; docs/localization.md,
-/// docs/platforms/apple.md "Language"). The app keeps no language setting of
+/// `Language`, in WhenBoat and Woodstock (docs/platforms/apple.md
+/// "Language and localized chrome"). The app keeps no language setting of
 /// its own: the system's per-app language is the one choice. iPhone and iPad
 /// open that page (Settings → the app → Language), Apple's recommended way; the
 /// Mac says where the same choice lives in System Settings and opens it.

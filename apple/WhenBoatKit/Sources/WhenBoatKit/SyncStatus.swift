@@ -1,6 +1,7 @@
 import Foundation
 
 /// What Settings says under `Update now`. The words are the app's own.
+/// Rules: docs/design/components.md "Settings".
 public enum SyncStatus: Equatable, Sendable {
     case updating
     /// The last try failed. The timetable on the device goes on answering.

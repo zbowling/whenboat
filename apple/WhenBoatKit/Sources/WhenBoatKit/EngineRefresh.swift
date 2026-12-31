@@ -1,5 +1,8 @@
 import Foundation
 
+// When the answer's text can next change, so a surface wakes once then and never polls
+// (docs/flows/answer.md).
+
 extension Engine {
     // MARK: Refresh
 

@@ -11,6 +11,7 @@ import WhenBoatUI
 /// them. One checkmark at most: `Use iPhone's trip`, or the watch's own
 /// choice; `Leaving from` rows only open the next list and are never checked.
 /// The Digital Crown scrolls the list.
+/// Rules: docs/platforms/apple.md "The watch's own choice (swap and trip picker)".
 struct WatchTripPicker: View {
     @Environment(WatchModel.self) private var model
     @Environment(\.dismiss) private var dismiss

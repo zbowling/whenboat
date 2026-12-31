@@ -3,7 +3,8 @@ import Network
 import Observation
 
 /// Whether the device has a connection, for the map a pin is dropped on.
-/// Watches only while a view holds it.
+/// Watches only while a view holds it. What the map does without one:
+/// docs/design/arrive-by.md.
 @MainActor @Observable
 final class OnlineWatch {
     private(set) var online = true

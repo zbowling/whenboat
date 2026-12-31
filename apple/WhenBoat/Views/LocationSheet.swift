@@ -2,9 +2,10 @@ import SwiftUI
 import WhenBoatKit
 import WhenBoatUI
 
-/// `Turn on location` (docs/design/mode-picker.md "With location off"): why a
-/// greyed control needs it, how to allow it in the Settings app, and a custom
-/// time without it. The words are the engine's (`location.*`).
+/// Says why a greyed control needs location, how to allow it in the Settings
+/// app, and offers a custom time without it (docs/design/mode-picker.md "With
+/// location off"). The title is `Turn on location`. The words are the engine's
+/// (`location.*`).
 /// Flow: docs/flows/time-to-terminal.md#invite-the-rider-to-turn-location-on
 struct LocationSheet: View {
     @Environment(AppModel.self) private var model

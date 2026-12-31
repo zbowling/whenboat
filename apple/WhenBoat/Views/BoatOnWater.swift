@@ -3,6 +3,7 @@ import WhenBoatKit
 import WhenBoatUI
 
 /// The boat, large, afloat on a still wave that runs edge to edge, over what is known of it.
+/// Rules: docs/design/components.md "Boat on the water".
 struct BoatOnWater: View {
     let hull: String
     let facts: Labels.BoatFactsLabel

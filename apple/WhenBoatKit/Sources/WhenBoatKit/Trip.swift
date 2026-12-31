@@ -1,9 +1,8 @@
 import Foundation
 
 // Which trip is on screen (docs/domain/commute-model.md sections 1 and 2):
-// the shapes, the captions, the
-// manual pick, the default destination, the last departure, the one spoken
-// announcement and setup. `TripChooser.choose` itself is in
+// the shapes, the captions, the manual pick, the default destination, the last
+// departure, the one spoken announcement and setup. `TripChooser.choose` itself is in
 // TripChooser.swift. Pure, with the injected `now`; every date and time of
 // day is the terminal's (`timeZone`), never the device's. Pinned by
 // service/fixtures/trip/cases.json.

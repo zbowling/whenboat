@@ -1,8 +1,9 @@
 import Foundation
 
-// Where you are (docs/domain/commute-model.md section 2): at a terminal, which of two terminals is nearer and
-// the closest terminal across the whole travel table. Pure functions over the
-// bundled table and one fix, with the injected `now`; integer arithmetic only.
+// Whether the rider is at a terminal, which of two terminals is nearer and the closest
+// one across the whole travel table (docs/domain/commute-model.md section 2). Pure
+// functions over the bundled table and one fix, with the injected `now`; integer
+// arithmetic only.
 // Pinned by service/fixtures/near/cases.json.
 //
 // Like every location type, the results print redacted and live in process memory only.

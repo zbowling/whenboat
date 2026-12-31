@@ -1,3 +1,6 @@
+// The button that shares a boat, and the sheet with its picture, caption and link
+// (docs/flows/share-a-boat.md).
+
 import SwiftUI
 import WhenBoatKit
 import WhenBoatUI

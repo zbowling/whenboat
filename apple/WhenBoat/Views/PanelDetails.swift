@@ -2,8 +2,9 @@ import SwiftUI
 import WhenBoatKit
 import WhenBoatUI
 
-/// Under the answer panel: what parking costs at the terminal, for a rider who
-/// drives, then how full the ferry usually is.
+/// What parking costs at the terminal, for a rider who drives, then how full
+/// the ferry usually is, under the answer panel.
+/// Rules: docs/design/components.md "Parking" and "How full the boat usually is".
 struct PanelDetails: View {
     /// Which are open. The screen's, so a change of its layout (the text size, a turn) keeps them open.
     struct Open {

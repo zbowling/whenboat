@@ -1,6 +1,9 @@
 import SwiftUI
 import WhenBoatKit
 
+// One end of the trip on the main screen, where the rider leaves from or when they need
+// to be there (docs/design/arrive-by.md "The route block").
+
 #if !os(watchOS)
 public enum RouteEnd { case from, to }
 

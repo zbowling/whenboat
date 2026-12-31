@@ -1,3 +1,13 @@
+// The answer panel's foot, drawn as the track continuum
+// (docs/design/track-continuum.md): the wave, every sailing in the window by
+// time alone, the leave-by buoy, the plank pier, and the caption lane under
+// the wave. One `TimelineView` around a `Canvas`, paused whenever nothing
+// moves. A tap (or a resting pointer) on a boat or the buoy shows the
+// engine's caption, tied to its glyph; the rail is a group labelled with the
+// engine's words, one element per drawn glyph speaking its sentence. Widgets,
+// the Live Activity, the watch, Siri and the menu-bar label keep the static
+// `WaveFoot`.
+
 import CoreText
 import Foundation
 import SwiftUI
@@ -6,16 +16,6 @@ import WhenBoatKit
 #if canImport(UIKit)
 import UIKit
 #endif
-
-// The answer panel's foot as the track continuum (the stable rail,
-// docs/design/track-continuum.md): the wave, every sailing in the window by
-// time alone, the leave-by buoy, the plank pier, and the caption lane under
-// the wave. One `TimelineView` around a `Canvas`, paused whenever nothing
-// moves. A tap (or a resting pointer) on a boat or the buoy shows the
-// engine's caption, tied to its glyph; the rail is a group labelled with the
-// engine's words, one element per drawn glyph speaking its sentence. Widgets,
-// the Live Activity, the watch, Siri and the menu-bar label keep the static
-// `WaveFoot`.
 
 /// What the panel's track draws: the engine's `Rail`, the resting `Likely
 /// boarding` and the panel's spoken label (both `Track`'s), the buoy

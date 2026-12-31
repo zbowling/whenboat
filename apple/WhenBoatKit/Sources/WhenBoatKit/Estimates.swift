@@ -2,6 +2,7 @@ import Foundation
 
 // Optional manual access-time helpers. Never uses coordinates or straight-line
 // distance. Pinned by service/fixtures/estimates/cases.json.
+// Rules: docs/domain/leave-time.md "Access estimates (optional)".
 
 public struct WalkEstimate: Hashable, Sendable {
     public enum Kind: String, Sendable { case range, single, askMinutes }

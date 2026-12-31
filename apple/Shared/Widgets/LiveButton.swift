@@ -9,6 +9,7 @@ import WhenBoatUI
 /// after the next-boat switch), then `Stop`, a ✕ beside it and the word when
 /// it is alone. On a trip: `Stop`. `On my way` only opens the reminder sheet;
 /// `Stop` ends the activity (`StopTripIntent`), and location with it.
+/// Rules: docs/domain/live-activity.md "What each surface shows".
 struct LiveButton: View {
     /// The island draws the ✕ on its own, beside the lines: next to
     /// `On my way` it would take the big row's lead's room.

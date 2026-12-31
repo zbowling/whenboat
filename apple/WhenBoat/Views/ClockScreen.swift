@@ -2,8 +2,10 @@ import SwiftUI
 import WhenBoatKit
 import WhenBoatUI
 
-/// The compact screen (iPhone, Mac popover): masthead, route, the sky answer
-/// panel, three rows, the timetable link and the footnote.
+/// The main screen's layouts, compact here and wide below
+/// (docs/design/components.md). Compact, for the iPhone and the Mac's popover:
+/// masthead, route, the sky answer panel, three rows, the timetable link and
+/// the footnote.
 struct ClockScreen: View {
     @Environment(AppModel.self) private var model
     #if os(macOS)

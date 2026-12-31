@@ -1,13 +1,14 @@
 import Foundation
 
 // The main screen's trip across one visit (docs/domain/commute-model.md
-// section 1, "Nothing changes under the rider's thumb", and "A manual pick").
+// section 2, "Nothing changes under the rider's thumb", and "A manual pick").
 //
 // - The trip is chosen again only when something the rider can see happen
 //   changes: a new visit (the screen was shown), a newly located terminal or
 //   a new fix (rule 5 reads it), a pick or `Closest to me`, the trip memory,
-//   the seed, location turned on or off, or a new timetable. Never on a clock tick: rules that turn with the
-//   clock (the way back, noon) apply the next time the screen is shown.
+//   the seed, location turned on or off, or a new timetable. Never on a clock
+//   tick: rules that turn with the clock (the way back, noon) apply the next
+//   time the screen is shown.
 // - Each visit that shows a pick renews its `lastShownAt`, so a pick stays
 //   while the rider keeps coming back to it, and lapses two hours after the
 //   last visit that showed it.

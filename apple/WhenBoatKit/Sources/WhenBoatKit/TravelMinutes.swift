@@ -1,8 +1,8 @@
 import Foundation
 
-// The minute conversions of travel-time.md "Lookup: fix → band" and "Lookup
-// (bike)", per mode, from the disc's cells and the straight line. Pinned by
-// service/fixtures/travel/cases.json `lookup`.
+// Turns the travel table's cells and the straight line into minutes, for each way of
+// getting there. Rules: docs/domain/travel-time.md "Lookup: fix → band" and
+// "Lookup (bike)". Pinned by service/fixtures/travel/cases.json `lookup`.
 
 extension Travel {
     /// `reach`, `lo` and `hi` before `lo = max(lo, reach); hi = max(hi, lo)`,
