@@ -115,6 +115,33 @@ struct SuspensionFixtureTests {
         #expect(off.mayNotRun == nil)
     }
 
+    /// The Live Activity and On my way keep following the boat the rider chose:
+    /// with the marks its boat would read as cancelled and the countdown would
+    /// move to another for good.
+    @Test func aLiveActivityFollowsASuspendedBoat() throws {
+        let sc = Fixtures.json("scenarios/evening-12-min.json")
+        let marked = Self.board(sc, Self.cases("reminders")[0])
+        #expect(marked.unmarked == Fixtures.decode(DepartureBoard.self, sc["board"]!))
+        let boat = "fx:2026-12-07:T1720:sf-ferry-building:alameda-seaplane"
+        let content = { (board: DepartureBoard) in
+            LiveContent.make(
+                board: board, follow: LiveFollow(picked: boat), now: WBTime.parse("2026-12-07T16:48:00-08:00")!,
+                settings: LiveSettings(
+                    accessMinutes: 15, marginMinutes: 5, mode: .walk, pace: "usual", variant: .whenboat, noun: "ferry",
+                    deviceZone: board.timeZone, style: .h12))
+        }
+        let followed = content(marked.unmarked)
+        #expect(followed.status == .show)
+        #expect(followed.follow.sailingId == boat && followed.follow.rolls.isEmpty)
+        #expect(content(marked).follow.sailingId != boat)
+
+        // Whatever board a screen hands over, its marks go before the activity is evaluated.
+        let model = HereSourceChecks.code(try HereSourceChecks.read("WhenBoat/App/AppModel+Live.swift"))
+        #expect(model.contains("key: key, board: board.unmarked, sailingId: sailingId"))
+        let trips = HereSourceChecks.code(try HereSourceChecks.read("WhenBoat/App/LiveTripController.swift"))
+        #expect(trips.components(separatedBy: "let board = board.unmarked").count == 3)
+    }
+
     @Test("Keeps the well-formed entries, and none from an older server")
     func received() {
         let good = #"{"route":"FX","service":"ferry","start":null,"until":"2026-12-07T19:10:00-08:00","state":"suspended"}"#

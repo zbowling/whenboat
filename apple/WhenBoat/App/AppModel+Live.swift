@@ -49,11 +49,13 @@ extension AppModel {
         #endif
     }
 
+    /// Starts or updates a boat's activity, which follows the boat also while an operator's alert says it is suspended.
     @discardableResult
     func showLiveActivity(key: String, board: DepartureBoard, sailingId: String, access: Int, margin: Int) async -> Bool {
         #if os(iOS)
         let shown = await LiveActivities.show(
-            key: key, board: board, sailingId: sailingId, plan: Plan(accessMinutes: access, marginMinutes: margin, placeLabel: nil),
+            key: key, board: board.unmarked, sailingId: sailingId,
+            plan: Plan(accessMinutes: access, marginMinutes: margin, placeLabel: nil),
             pace: settings.pace, way: settings.gettingThere(from: board.from.id),
             routeLabel: liveRouteLabel(from: board.from.id, to: board.to.id),
             armed: scheduler.armed, at: liveMoment, defaults: defaults)

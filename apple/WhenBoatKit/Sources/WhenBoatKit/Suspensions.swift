@@ -68,6 +68,14 @@ public extension DepartureBoard {
         }
         return out
     }
+
+    /// The board without marks, for what follows one boat the rider already
+    /// chose (the Live Activity, On my way), as `SnapshotStore.board(marked: false)`.
+    var unmarked: Self {
+        var out = self
+        for i in out.sailings.indices { out.sailings[i].suspension = nil }
+        return out
+    }
 }
 
 public extension SnapshotStore {
