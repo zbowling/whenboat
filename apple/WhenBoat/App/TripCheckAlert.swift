@@ -1,4 +1,5 @@
 #if os(iOS) && !WOODSTOCK
+import ActivityKit
 import Foundation
 import UserNotifications
 import WhenBoatKit

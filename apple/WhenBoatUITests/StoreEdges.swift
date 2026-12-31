@@ -88,10 +88,10 @@ extension StoreScreenshots {
         let scrollers: Set<XCUIElement.ElementType> = [.collectionView, .table, .scrollView]
         let width = snap.frame.width
         var out: [Piece] = []
-        func hasText(_ e: XCUIElementSnapshot) -> Bool {
+        func hasText(_ e: any XCUIElementSnapshot) -> Bool {
             e.children.contains { kinds.contains($0.elementType) || hasText($0) }
         }
-        func walk(_ e: XCUIElementSnapshot, block: CGRect?) {
+        func walk(_ e: any XCUIElementSnapshot, block: CGRect?) {
             if bars.contains(e.elementType) { return }
             let labelled = !e.label.isEmpty && [.other, .image].contains(e.elementType) && !hasText(e)
             // A list row that is one button, as tall as its row (the timetable's): the

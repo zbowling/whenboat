@@ -68,10 +68,11 @@ extension View {
         #endif
         return background {
             GeometryReader { safe in
+                let insets = safe.safeAreaInsets
                 // Regions are reported only where they overlap the view, so it covers the whole screen.
                 Color.clear
                     .onGeometryChange(for: TopBand.self) { screen in
-                        TopBand(width: screen.size.width, insets: safe.safeAreaInsets, occlusions: screen.occlusions, phone: phone)
+                        TopBand(width: screen.size.width, insets: insets, occlusions: screen.occlusions, phone: phone)
                     } action: {
                         band.wrappedValue = $0
                     }

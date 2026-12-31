@@ -144,7 +144,7 @@ public final class ExactTimes {
         guard asking != question else { return }
         asking = question
         let deletions = deletions
-        Task {
+        Task { [self] in
             let sent = RouteQuestion(latE6: question.point.latE6, lonE6: question.point.lonE6, terminal: terminal, leg: .to)
             // Turned off or forgotten meanwhile: not sent, or its answer is dropped.
             let still: @MainActor () -> Bool = { [weak self] in self?.deletions == deletions }

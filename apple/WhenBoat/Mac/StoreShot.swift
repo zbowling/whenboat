@@ -1,6 +1,7 @@
 #if os(macOS) && DEBUG
 import AppKit
 import SwiftUI
+import WhenBoatKit
 
 /// Draws the Mac's store screenshots, in debug builds only.
 /// `store-screenshots-mac.sh` (`.agents/skills/whenboat-release/scripts/`)

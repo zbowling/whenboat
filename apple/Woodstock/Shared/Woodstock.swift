@@ -1,3 +1,4 @@
+import Foundation
 import WhenBoatKit
 
 /// Woodstock by WhenBoat's fixed configuration (docs/design/woodstock.md):

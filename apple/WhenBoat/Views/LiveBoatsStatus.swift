@@ -131,7 +131,7 @@ extension LiveBoatsView {
     /// The list's width as a sidebar (iPad, Mac).
     static let sidebarWidth: CGFloat = 380
     /// From this width the map keeps enough room beside the list (as on Android and the web).
-    static let sidebarFrom: CGFloat = 720
+    nonisolated static let sidebarFrom: CGFloat = 720
     /// Seconds from one answer to the next request.
     static let poll: TimeInterval = 15
 
