@@ -501,6 +501,14 @@ its own access minutes, margin, mode and place label.
   offers up to two catchable boats after the departure it last showed. A boat
   before that departure is never offered, and nothing is when no departure was
   ever known. Pinned by `reminders/cases.json` `sheetSailing`.
+- **A boat is gone only on a verified date** (`service` or `noService`), as in
+  [reconcile](#reconcile-new-data-for-an-armed-reminder). On any other date it
+  may still run. The sheet keeps it, says the date's line (`No verified
+  timetable for tomorrow yet`,
+  [`dateLine`](#timetable-lines-and-alternatives)) and offers nothing. An alert
+  already set stays set, and the rider can still remove it. A sheet opened from
+  an alert starts from the boat the alert saved, so it shows that boat's time
+  and day although the timetable doesn't list it.
 - **The sheet's numbers.** Travel time goes from 0 to 180 minutes. The web board
   takes up to 240, a typed time plus parking. The boarding margin goes from 0 to
   60. A default outside its range shows as it is and can be stepped back: it is

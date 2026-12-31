@@ -71,7 +71,8 @@ takes the line away until the alert is set again.
 A new timetable can rename a trip. The alert follows its boat when exactly
 one sailing has the same service date and scheduled departure. Otherwise it
 follows none. A reminder sheet that is open follows its boat the same way, and
-offers the boats after it when it is gone.
+offers the boats after it when it is gone. On a date with no verified timetable
+the boat isn't gone: the sheet says the timetable is missing and offers nothing.
 [Rules](../domain/leave-time.md#reconcile-new-data-for-an-armed-reminder).
 
 <!-- code -->
