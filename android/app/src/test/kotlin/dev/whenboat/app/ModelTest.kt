@@ -438,10 +438,12 @@ class ModelTest {
 
     @Test
     fun theFullTimetableSaysWhereTheSavedDaysStop() {
-        val t = timetableUiState(inputs(), "sf-ferry-building", "alameda-seaplane", null)
+        // Saved through Thursday: the week's list ends with the first day it can't show.
+        val saved = snap.copy(days = snap.days.filterKeys { it <= "2026-12-10" })
+        val t = timetableUiState(inputs(snapshot = saved), "sf-ferry-building", "alameda-seaplane", null)
         val last = t.sections.last()
-        assertEquals("2027-01-04", last.date)
-        assertEquals("No verified timetable for Mon Jan 4 yet", last.message)
+        assertEquals("2026-12-11", last.date)
+        assertEquals("No verified timetable for Fri yet", last.message)
         assertTrue(last.rows.isEmpty())
         // And it recomputes when a row next changes: the 4:35 on the water arrives at 5:00:00.000
         // and leaves the list, 1 ms before the 5:20's leave-by passes.

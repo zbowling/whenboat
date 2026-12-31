@@ -134,6 +134,8 @@ data class RowUi(
     val boat: BoatLabel? = null,
     /** The gate it leaves from, `Gate G`; part of [spokenDeparture]. */
     val gate: String? = null,
+    /** `est. 5:30`, under the departure ([UiInputs.estimate]); its heard form is part of [spokenDeparture]. */
+    val estimate: String? = null,
     /** How full the boat usually is; heard after [spokenDeparture]. */
     val busy: BusyRow? = null,
 ) {
@@ -339,15 +341,6 @@ private fun RowKind.state(): RowState =
         RowKind.Departed -> RowState.PastLeaveTime
     }
 
-/** The heard row: `5:20 PM ferry, leave by 5:00 PM, arrives at 5:45 PM` (the arrival only when shown), then its likely boat. */
-private fun spokenRow(
-    ferry: String,
-    row: RowStatus,
-    arrivals: Boolean,
-    boat: BoatLabel?,
-): String =
-    listOfNotNull(ferry, row.spoken.takeIf { it.isNotEmpty() }, row.arrivalSpoken?.takeIf { arrivals }, boat?.spoken).joinToString(", ")
-
 /** [row] in the timetable's columns. */
 internal fun UiInputs.cells(
     row: RowStatus,
@@ -370,6 +363,7 @@ private fun departedRow(
     val scheduled = parseInstant(sailing.scheduledDeparture)
     val day = rowDay(scheduled, inputs.now, board.timeZone, inputs.lang)
     val boat = inputs.boat(sailing)
+    val estimate = inputs.estimate(sailing)
     return RowUi(
         sailingId = row.sailingId,
         departs = clockTime(scheduled, board.timeZone, inputs.clock),
@@ -378,12 +372,13 @@ private fun departedRow(
         selected = false,
         reminderAt = null,
         spokenDeparture =
-            spokenRow(spokenSailing(scheduled, day, inputs, board.timeZone), row, arrivals = true, boat),
+            inputs.spokenRow(spokenSailing(scheduled, day, inputs, board.timeZone), row, estimate, boat),
         state = row.kind.state(),
         arrival = row.arrival,
         cells = inputs.cells(row, sailing, board.timeZone),
         tableDay = tableDay(scheduled, inputs.now, board.timeZone, inputs.lang),
         boat = boat,
+        estimate = estimate?.text,
         busy = inputs.busy(sailing, board.from.id, board.to.id)?.row,
     )
 }
@@ -397,12 +392,17 @@ private fun departedRow(
 internal val RowKind.canShow: Boolean
     get() = this == RowKind.Leave || this == RowKind.NoLeaveTime || this == RowKind.MightMakeIt || this == RowKind.PastLeaveTime
 
+/**
+ * The boat the panel says when to leave for, or counts to at the terminal or
+ * with no time to it: its row is the highlighted one. Null while the panel
+ * says anything else (`No more boats today`, `Suspended`), whatever boat comes next.
+ */
+internal val Answer.leavingFor: String?
+    get() = primary?.sailingId?.takeIf { state == AnswerState.Leave || state == AnswerState.LeaveNow || state == AnswerState.Untimed }
+
 /** The sailings a tap shows in the panel. */
-private fun showable(answer: Answer): Set<String> =
-    answer.rows
-        .filter { it.kind.canShow }
-        .map { it.sailingId }
-        .toSet()
+internal val Answer.showable: Set<String>
+    get() = rows.filter { it.kind.canShow }.map { it.sailingId }.toSet()
 
 /**
  * Up to three sailings still in port, in timetable order (as on Apple): the one
@@ -410,20 +410,21 @@ private fun showable(answer: Answer): Set<String> =
  * hasn't left, so the "Past your usual leave time" note has its row, and a
  * cancelled or skipped boat shows the word. The words, as shown and heard, are
  * the engine's row status ([Answer.rows]); this adds the time, day and reminder.
+ * Flow: docs/flows/answer.md#list-the-rows
  */
-private fun rows(
+internal fun rows(
     board: DepartureBoard,
     answer: Answer,
     inputs: UiInputs,
-    there: ThereRows?,
+    there: ThereRows? = null,
 ): List<RowUi> {
     val tz = board.timeZone
     val clock = inputs.clock
     val now = inputs.now
     val armed = inputs.reminders.associateBy { it.sailingId }
     val sailings = board.sailings.associateBy { it.id }
-    val leaving = answer.state in setOf(AnswerState.Leave, AnswerState.LeaveNow, AnswerState.Untimed)
-    val showable = showable(answer)
+    val leavingFor = answer.leavingFor
+    val showable = answer.showable
     return (if (there == null) answer.rows.take(UPCOMING_ROWS) else there.around(answer.rows, answer.primary?.sailingId))
         .mapNotNull { listed ->
             val sailing = sailings[listed.sailingId] ?: return@mapNotNull null
@@ -438,15 +439,15 @@ private fun rows(
             val day = rowDay(scheduled, now, tz, inputs.lang)
             val boat = inputs.boat(sailing)
             val gate = inputs.gate(sailing, row.kind.state())
-            val heard = listOfNotNull(spokenSailing(scheduled, day, inputs, tz), gate).joinToString(", ")
+            val estimate = inputs.estimate(sailing)
             RowUi(
                 sailingId = row.sailingId,
                 departs = clockTime(scheduled, tz, clock),
                 day = day,
                 leave = row.text,
-                selected = leaving && row.sailingId == answer.primary?.sailingId,
+                selected = row.sailingId == leavingFor,
                 reminderAt = reminder?.let { fullTime(Instant.ofEpochMilli(it.fireAt), tz, clock, inputs.lang) },
-                spokenDeparture = spokenRow(heard, row, inputs.arrivals, boat),
+                spokenDeparture = inputs.spokenRow(spokenSailing(scheduled, day, inputs, tz), row, estimate, boat, gate),
                 state = row.kind.state(),
                 shows = row.sailingId in showable,
                 reminderDelivery =
@@ -456,6 +457,7 @@ private fun rows(
                 tableDay = tableDay(scheduled, now, tz, inputs.lang),
                 boat = boat,
                 gate = gate,
+                estimate = estimate?.text,
                 busy = inputs.busy(sailing, board.from.id, board.to.id)?.row,
             )
         }
@@ -839,7 +841,7 @@ fun mainUiState(
         answer = answer,
         nextAnswer = nextAnswer,
         back = back,
-        showable = showable(answer),
+        showable = answer.showable,
         countdown = countdown(answer.text.headline, inputs.lang, departs = answer.state == AnswerState.Untimed),
         reminderAt =
             armedForAnswer?.let {

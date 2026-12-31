@@ -102,7 +102,7 @@ internal fun RowUi.line() =
     TableLine(
         departs = departs,
         cells = cells,
-        notes = listOfNotNull(gate),
+        notes = listOfNotNull(estimate, gate),
         boat = boat,
         status = leave,
         arrival = arrival,
@@ -121,6 +121,7 @@ internal fun TimetableRowUi.line() =
         status = middle,
         arrival = arrival,
         state = state,
+        selected = selected,
         connection = connection?.keepPhrasesTogether(connectionPlaces),
         parking = parking,
         busy = busy,

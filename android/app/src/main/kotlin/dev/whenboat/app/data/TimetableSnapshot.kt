@@ -25,8 +25,11 @@ fun isIsoDate(s: String): Boolean = s.length == ISO_DATE_LENGTH && runCatching {
 private const val ISO_DATE_LENGTH = 10
 const val DEFAULT_TIME_ZONE = "America/Los_Angeles"
 
-/** Yesterday (trips past midnight) + today + a week ahead. */
-private const val MAIN_WINDOW_DAYS = 9
+/** The full timetable lists today and this many days after it. */
+const val TIMETABLE_DAYS_AHEAD = 7
+
+/** Yesterday (trips past midnight) and the full timetable's days, so the panel can show every boat it lists. */
+private const val MAIN_WINDOW_DAYS = TIMETABLE_DAYS_AHEAD + 2
 
 /**
  * Everything the app knows about the timetable, read from local storage.
@@ -76,13 +79,13 @@ data class TimetableSnapshot(
 
     fun cached(now: Instant): Coverage? = cachedRange(days.keys, today(now))
 
-    /** Dates a rider can pick in the full timetable: cached and inside feed coverage. */
+    /** Dates the full timetable can list: cached, inside feed coverage, yesterday through [TIMETABLE_DAYS_AHEAD] days ahead. */
     fun browsableDates(now: Instant): List<String> {
         val feed = manifest?.schedule?.coverage
         val c = cached(now)
         if (feed == null || c == null) return emptyList()
         val start = maxOf(feed.start, c.start, addDays(today(now), -1))
-        val end = minOf(feed.end, c.end)
+        val end = minOf(feed.end, c.end, addDays(today(now), TIMETABLE_DAYS_AHEAD + 1L))
         return generateSequence(start) { addDays(it, 1) }.takeWhile { it < end }.toList()
     }
 

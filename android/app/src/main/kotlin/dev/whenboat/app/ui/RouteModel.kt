@@ -30,10 +30,15 @@ import dev.whenboat.core.engine.Direction
 import dev.whenboat.core.engine.DirectionChoice
 import dev.whenboat.core.engine.DistanceUnits
 import dev.whenboat.core.engine.ENGLISH
+import dev.whenboat.core.engine.EstimateKind
 import dev.whenboat.core.engine.Override
+import dev.whenboat.core.engine.ParkingRow
 import dev.whenboat.core.engine.Plan
 import dev.whenboat.core.engine.PlanLine
 import dev.whenboat.core.engine.ReminderSound
+import dev.whenboat.core.engine.RowKind
+import dev.whenboat.core.engine.RowStatus
+import dev.whenboat.core.engine.Spoken
 import dev.whenboat.core.engine.TravelMode
 import dev.whenboat.core.engine.TripChoice
 import dev.whenboat.core.engine.boatLabel
@@ -41,13 +46,17 @@ import dev.whenboat.core.engine.browsingCaption
 import dev.whenboat.core.engine.busyText
 import dev.whenboat.core.engine.captionName
 import dev.whenboat.core.engine.chooseDirection
+import dev.whenboat.core.engine.clockTime
 import dev.whenboat.core.engine.directionCaption
 import dev.whenboat.core.engine.estimates
+import dev.whenboat.core.engine.evaluate
+import dev.whenboat.core.engine.fullTime
 import dev.whenboat.core.engine.gateLabel
 import dev.whenboat.core.engine.localDate
 import dev.whenboat.core.engine.operatorLine
 import dev.whenboat.core.engine.operatorWords
 import dev.whenboat.core.engine.parseInstant
+import dev.whenboat.core.engine.tr
 import dev.whenboat.core.model.BusyDoc
 import dev.whenboat.core.model.DepartureBoard
 import dev.whenboat.core.model.Sailing
@@ -148,6 +157,40 @@ data class UiInputs(
         sailing: Sailing,
         state: RowState,
     ): String? = sailing.gate?.takeIf { state == RowState.Catchable || state == RowState.PastLeaveTime }?.let { gateLabel(it, lang) }
+
+    /**
+     * `est. 5:30`, heard `estimated 5:30 PM`, on the row of a boat that runs
+     * while its estimate is fresh and differs from the timetable; else null.
+     */
+    fun estimate(sailing: Sailing): Spoken? {
+        val e = evaluate(sailing, now, Plan(accessMinutes = 0, marginMinutes = 0))
+        val at = e.predicted?.takeIf { e.usable && e.estimate == EstimateKind.Fresh && it != e.scheduled } ?: return null
+        return Spoken(
+            tr(lang, "note.estimated", "note" to "", "time" to clockTime(at, snapshot.timeZone, clock)).removePrefix(ROW_DOT),
+            words.estimated(fullTime(at, snapshot.timeZone, clock, lang)),
+        )
+    }
+
+    /**
+     * A row as TalkBack hears it, on the main screen and in the full timetable,
+     * in the order of docs/design/components.md "Rows": `5:20 PM ferry, Gate G,
+     * leave by 5:00 PM, estimated 5:30 PM, arrives at 5:45 PM` (the arrival only
+     * when shown), then its likely boat and the parking. With no leave time the
+     * status is the arrival, so the estimate comes before it.
+     */
+    fun spokenRow(
+        ferry: String,
+        row: RowStatus,
+        estimate: Spoken?,
+        boat: BoatLabel?,
+        gate: String? = null,
+        parking: ParkingRow? = null,
+    ): String {
+        val status = listOf(row.spoken, estimate?.spoken).let { if (row.kind == RowKind.NoLeaveTime) it.reversed() else it }
+        return (listOf(ferry, gate) + status + listOf(row.arrivalSpoken.takeIf { arrivals }, boat?.spoken, parking?.label))
+            .filterNot { it.isNullOrEmpty() }
+            .joinToString(tr(lang, "punct.spokenSeparator"))
+    }
 }
 
 /**
