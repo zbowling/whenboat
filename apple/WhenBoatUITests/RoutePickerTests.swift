@@ -11,7 +11,7 @@ import XCTest
 ///   xcodebuild test -project WhenBoat.xcodeproj -scheme WhenBoatUITests \
 ///     -destination 'platform=iOS Simulator,name=iPhone 17' -only-testing:WhenBoatUITests/RoutePickerTests
 @MainActor
-final class RoutePickerTests: XCTestCase {
+final class RoutePickerTests: XCTestCase, UITestSupport {
     override func setUp() async throws { continueAfterFailure = false }
 
     private static let demo = [
@@ -41,13 +41,6 @@ final class RoutePickerTests: XCTestCase {
     }
 
     private func pick(_ app: XCUIApplication, _ id: String) { scrolled(app, "pick-\(id)").tap() }
-
-    private func attach(_ app: XCUIApplication, _ name: String) {
-        let shot = XCTAttachment(screenshot: app.screenshot())
-        shot.name = name
-        shot.lifetime = .keepAlways
-        add(shot)
-    }
 
     /// A link to a terminal that has closed, or to a pair with no boats, keeps the trip on screen and opens nothing.
     func testALinkToAPairNobodyRunsChangesNothing() {

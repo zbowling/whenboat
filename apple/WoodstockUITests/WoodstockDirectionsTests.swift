@@ -6,13 +6,13 @@ import XCTest
 /// installed map apps and a tap only notes its link, so no real app opens.
 /// The dock route is one element; the button is its own, after it.
 @MainActor
-final class WoodstockDirectionsTests: XCTestCase {
+final class WoodstockDirectionsTests: XCTestCase, DirectionsTestSupport {
     /// About 1 km south of the demo Alameda dock (DemoTravel.waterShuttleLocation).
     static let demoLocation = "37782000,-122288900,10"
 
     override func setUp() async throws { continueAfterFailure = false }
 
-    private func launch(_ extra: [String]) -> XCUIApplication {
+    func launch(_ extra: [String]) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments =
             ["-WBDemo", "YES", "-WBDemoFresh", "YES", "-WBFixedNow", "2026-12-08T17:04:00-08:00", "-WBClock", "h12"] + extra
@@ -69,56 +69,6 @@ final class WoodstockDirectionsTests: XCTestCase {
     /// `TEST_RUNNER_WB_SHOT_LANG` names, the button after FROM, the sheet, on
     /// the You line, and the Settings row. Skipped without it.
     func testScreenshots() throws {
-        guard let lang = ProcessInfo.processInfo.environment["WB_SHOT_LANG"] else { throw XCTSkip("screenshots only") }
-        let words = ["-AppleLanguages", "(\(lang))", "-AppleLocale", lang == "en" ? "en_US" : lang.replacingOccurrences(of: "-", with: "_")]
-        var app = launch(["-WBMapApps", "googleMaps"] + words)
-        let button = inView(app, directions(app))
-        attach(app, "after-from")
-        button.tap()
-        sleep(1)
-        attach(app, "sheet")
-        app.terminate()
-        app = launch(["-WBFixedLocation", Self.demoLocation, "-WBMapApps", "googleMaps"] + words)
-        _ = inView(app, directions(app))
-        attach(app, "you-line")
-        app.terminate()
-        app = launch(["-WBMapApps", "googleMaps", "-WBOpen", "settings"] + words)
-        let row = app.descendants(matching: .any)["timing-directions"]
-        XCTAssertTrue(app.descendants(matching: .any)["timing-buffer"].waitForExistence(timeout: 10))
-        for _ in 0..<12 where !(row.exists && row.isHittable) { app.swipeUp() }
-        attach(app, "settings")
-    }
-
-    /// At accessibility sizes the route follows the panel: scrolled up until the button is in the upper part of the screen.
-    private func inView(_ app: XCUIApplication, _ button: XCUIElement) -> XCUIElement {
-        for _ in 0..<4 where button.frame.maxY > app.frame.height * 0.7 { app.swipeUp() }
-        return button
-    }
-
-    private func directions(_ app: XCUIApplication) -> XCUIElement {
-        let b = app.buttons["directions"]
-        if !b.waitForExistence(timeout: 10) {
-            add(XCTAttachment(string: app.debugDescription))
-            XCTFail("no directions button")
-        }
-        return b
-    }
-
-    private func choice(_ app: XCUIApplication, _ name: String) -> XCUIElement {
-        app.buttons.matching(NSPredicate(format: "label == %@ AND identifier != 'directions'", name)).firstMatch
-    }
-
-    private func opened(_ app: XCUIApplication, _ count: Int, _ prefix: String) {
-        let marker = app.descendants(matching: .any)["directions-opened"]
-        let want = "\(count): \(prefix)"
-        let done = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label BEGINSWITH %@", want), object: marker)
-        if XCTWaiter.wait(for: [done], timeout: 5) != .completed { XCTFail("opened \(marker.label), not \(want)") }
-    }
-
-    private func attach(_ app: XCUIApplication, _ name: String) {
-        let shot = XCTAttachment(screenshot: app.screenshot())
-        shot.name = name
-        shot.lifetime = .keepAlways
-        add(shot)
+        try directionsScreenshots()
     }
 }

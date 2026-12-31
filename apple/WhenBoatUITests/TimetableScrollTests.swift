@@ -11,7 +11,7 @@ import XCTest
 /// place is kept, the iPhone one that a far row is really scrolled to.
 /// Screenshots: apple/scripts/timetable-screenshots.sh, light and dark.
 @MainActor
-final class TimetableScrollTests: XCTestCase {
+final class TimetableScrollTests: XCTestCase, UITestSupport {
     override func setUp() async throws {
         continueAfterFailure = false
     }
@@ -147,13 +147,5 @@ final class TimetableScrollTests: XCTestCase {
             RunLoop.current.run(until: Date().addingTimeInterval(0.2))
         }
         return condition()
-    }
-
-    /// `TEST_RUNNER_WB_SHOT_SUFFIX` (e.g. `-dark`) names a second run's screenshots.
-    private func attach(_ app: XCUIApplication, _ name: String) {
-        let shot = XCTAttachment(screenshot: app.screenshot())
-        shot.name = name + (ProcessInfo.processInfo.environment["WB_SHOT_SUFFIX"] ?? "")
-        shot.lifetime = .keepAlways
-        add(shot)
     }
 }

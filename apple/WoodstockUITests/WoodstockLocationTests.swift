@@ -6,7 +6,7 @@ import XCTest
 /// synthetic table. The same rules, strings and controls as WhenBoat's, with
 /// `Getting there` and the dock.
 @MainActor
-final class WoodstockLocationTests: XCTestCase {
+final class WoodstockLocationTests: XCTestCase, UITestSupport {
     /// About 1 km south of the demo Alameda dock (DemoTravel.waterShuttleLocation).
     static let demoLocation = "37782000,-122288900,10"
 
@@ -102,37 +102,5 @@ final class WoodstockLocationTests: XCTestCase {
         expect(app, "Location is off for Woodstock")
         XCTAssertTrue(app.buttons["Open Settings"].exists)
         attach(app, "location-denied")
-    }
-
-    // MARK: Helpers
-
-    @discardableResult
-    private func expect(_ app: XCUIApplication, _ text: String, timeout: TimeInterval = 10) -> XCUIElement {
-        let el = element(app, text)
-        if !el.waitForExistence(timeout: timeout) {
-            attach(app, "missing")
-            let tree = XCTAttachment(string: app.debugDescription)
-            tree.lifetime = .keepAlways
-            add(tree)
-            XCTFail("missing: \(text)")
-        }
-        return el
-    }
-
-    private func element(_ app: XCUIApplication, _ text: String) -> XCUIElement {
-        app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch
-    }
-
-    private func scrollTo(_ app: XCUIApplication, _ el: XCUIElement) -> XCUIElement {
-        for _ in 0..<10 where !(el.exists && el.isHittable) { app.swipeUp() }
-        XCTAssertTrue(el.exists && el.isHittable, "scrolled to \(el)")
-        return el
-    }
-
-    private func attach(_ app: XCUIApplication, _ name: String) {
-        let shot = XCTAttachment(screenshot: app.screenshot())
-        shot.name = name
-        shot.lifetime = .keepAlways
-        add(shot)
     }
 }

@@ -9,7 +9,7 @@ import XCTest
 /// (`xcrun simctl location … set`). The switch is `Use my location`, and a
 /// rider's typed time is one number per terminal.
 @MainActor
-final class LocationTests: XCTestCase {
+final class LocationTests: XCTestCase, UITestSupport {
     /// About 1.7 km from the demo San Francisco terminal (DemoTravel.bayLocation).
     static let demoLocation = "37780000,-122396000,10"
     /// 42 miles away: beyond the walk and bike tables.
@@ -474,19 +474,6 @@ final class LocationTests: XCTestCase {
 
     // MARK: Helpers
 
-    @discardableResult
-    private func expect(_ app: XCUIApplication, _ text: String, timeout: TimeInterval = 10) -> XCUIElement {
-        let el = element(app, text)
-        if !el.waitForExistence(timeout: timeout) {
-            attach(app, "missing")
-            let tree = XCTAttachment(string: app.debugDescription)
-            tree.lifetime = .keepAlways
-            add(tree)
-            XCTFail("missing: \(text)")
-        }
-        return el
-    }
-
     /// The mode row, heard as one segmented `Getting there` control.
     private func modes(_ app: XCUIApplication) -> XCUIElement { app.segmentedControls["getting-there"] }
 
@@ -494,24 +481,5 @@ final class LocationTests: XCTestCase {
     private func selected(_ el: XCUIElement) -> Bool {
         let done = XCTNSPredicateExpectation(predicate: NSPredicate(format: "isSelected == true"), object: el)
         return XCTWaiter.wait(for: [done], timeout: 5) == .completed
-    }
-
-    private func element(_ app: XCUIApplication, _ text: String) -> XCUIElement {
-        app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch
-    }
-
-    /// Scrolls the Settings form until `el` can be tapped.
-    @discardableResult
-    private func scrollTo(_ app: XCUIApplication, _ el: XCUIElement) -> XCUIElement {
-        for _ in 0..<10 where !(el.exists && el.isHittable) { app.swipeUp() }
-        XCTAssertTrue(el.exists && el.isHittable, "scrolled to \(el)")
-        return el
-    }
-
-    private func attach(_ app: XCUIApplication, _ name: String) {
-        let shot = XCTAttachment(screenshot: app.screenshot())
-        shot.name = name
-        shot.lifetime = .keepAlways
-        add(shot)
     }
 }

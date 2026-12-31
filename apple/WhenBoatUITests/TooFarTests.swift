@@ -4,7 +4,7 @@ import XCTest
 /// in demo mode at 4:48 PM with an injected `Demo location`: the 5:20 is the
 /// next boat, the 6:05 the one after.
 @MainActor
-final class TooFarTests: XCTestCase {
+final class TooFarTests: XCTestCase, UITestSupport {
     override func setUp() async throws { continueAfterFailure = false }
 
     private func launch(_ extra: [String]) -> XCUIApplication {
@@ -73,23 +73,6 @@ final class TooFarTests: XCTestCase {
 
     // MARK: Helpers
 
-    private func expect(_ app: XCUIApplication, _ text: String) {
-        let found = element(app, text).waitForExistence(timeout: 10)
-        if !found { attach(app, "missing") }
-        XCTAssertTrue(found, "missing: \(text)")
-    }
-
     /// The mode row, heard as one segmented `Getting there` control.
     private func modes(_ app: XCUIApplication) -> XCUIElement { app.segmentedControls["getting-there"] }
-
-    private func element(_ app: XCUIApplication, _ text: String) -> XCUIElement {
-        app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch
-    }
-
-    private func attach(_ app: XCUIApplication, _ name: String) {
-        let shot = XCTAttachment(screenshot: app.screenshot())
-        shot.name = name
-        shot.lifetime = .keepAlways
-        add(shot)
-    }
 }

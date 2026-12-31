@@ -7,7 +7,7 @@ import XCTest
 /// open a real app. Run by apple/scripts/directions-acceptance.sh on a new
 /// simulator, which also takes the screenshots.
 @MainActor
-final class DirectionsTests: XCTestCase {
+final class DirectionsTests: XCTestCase, DirectionsTestSupport {
     /// About 1.7 km from the demo San Francisco terminal (DemoTravel.bayLocation).
     static let demoLocation = "37780000,-122396000,10"
     /// The demo terminal's made-up access point (DemoTravel.points).
@@ -15,7 +15,7 @@ final class DirectionsTests: XCTestCase {
 
     override func setUp() async throws { continueAfterFailure = false }
 
-    private func launch(_ extra: [String]) -> XCUIApplication {
+    func launch(_ extra: [String]) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments =
             ["-WBDemo", "YES", "-WBDemoFresh", "YES", "-WBFixedNow", "2026-12-07T16:48:00-08:00", "-WBClock", "h12"] + extra
@@ -153,42 +153,10 @@ final class DirectionsTests: XCTestCase {
     /// `TEST_RUNNER_WB_SHOT_LANG` names, the button after FROM, the sheet, on
     /// the You line, and the Settings row. Skipped without it.
     func testScreenshots() throws {
-        guard let lang = ProcessInfo.processInfo.environment["WB_SHOT_LANG"] else { throw XCTSkip("screenshots only") }
-        let words = ["-AppleLanguages", "(\(lang))", "-AppleLocale", lang == "en" ? "en_US" : lang.replacingOccurrences(of: "-", with: "_")]
-        var app = launch(["-WBMapApps", "googleMaps"] + words)
-        let button = inView(app, directions(app))
-        attach(app, "after-from")
-        button.tap()
-        sleep(1)
-        attach(app, "sheet")
-        app.terminate()
-        app = launch(["-WBFixedLocation", Self.demoLocation, "-WBMapApps", "googleMaps"] + words)
-        _ = inView(app, directions(app))
-        attach(app, "you-line")
-        app.terminate()
-        app = launch(["-WBMapApps", "googleMaps", "-WBOpen", "settings"] + words)
-        let row = app.descendants(matching: .any)["timing-directions"]
-        XCTAssertTrue(app.descendants(matching: .any)["timing-buffer"].waitForExistence(timeout: 10))
-        for _ in 0..<12 where !(row.exists && row.isHittable) { app.swipeUp() }
-        attach(app, "settings")
-    }
-
-    /// At accessibility sizes the route follows the panel: scrolled up until the button is in the upper part of the screen.
-    private func inView(_ app: XCUIApplication, _ button: XCUIElement) -> XCUIElement {
-        for _ in 0..<4 where button.frame.maxY > app.frame.height * 0.7 { app.swipeUp() }
-        return button
+        try directionsScreenshots()
     }
 
     // MARK: Helpers
-
-    private func directions(_ app: XCUIApplication) -> XCUIElement {
-        let b = app.buttons["directions"]
-        if !b.waitForExistence(timeout: 10) {
-            add(XCTAttachment(string: app.debugDescription))
-            XCTFail("no directions button")
-        }
-        return b
-    }
 
     /// `Open directions in` with exactly these apps (a sheet on iPhone, a popover on iPad).
     @discardableResult
@@ -199,10 +167,6 @@ final class DirectionsTests: XCTestCase {
             XCTAssertEqual(choice(app, name).exists, apps.contains(name), name)
         }
         return title
-    }
-
-    private func choice(_ app: XCUIApplication, _ name: String) -> XCUIElement {
-        app.buttons.matching(NSPredicate(format: "label == %@ AND identifier != 'directions'", name)).firstMatch
     }
 
     /// Cancel: the sheet's button on iPhone, a tap outside the popover on iPad.
@@ -216,30 +180,8 @@ final class DirectionsTests: XCTestCase {
         XCTAssertTrue(title.waitForNonExistence(timeout: 5), "the sheet went away")
     }
 
-    /// `count` links opened so far, the last beginning `prefix` (`DirectionsOpenedMarker`).
-    private func opened(_ app: XCUIApplication, _ count: Int, _ prefix: String) {
-        let marker = app.descendants(matching: .any)["directions-opened"]
-        let want = "\(count): \(prefix)"
-        let done = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label BEGINSWITH %@", want), object: marker)
-        if XCTWaiter.wait(for: [done], timeout: 5) != .completed { XCTFail("opened \(marker.label), not \(want)") }
-    }
-
     private func expectText(_ app: XCUIApplication, _ text: String) {
         let el = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch
         XCTAssertTrue(el.waitForExistence(timeout: 5), text)
-    }
-
-    @discardableResult
-    private func scrollTo(_ app: XCUIApplication, _ el: XCUIElement) -> XCUIElement {
-        for _ in 0..<10 where !(el.exists && el.isHittable) { app.swipeUp() }
-        XCTAssertTrue(el.exists && el.isHittable, "scrolled to \(el)")
-        return el
-    }
-
-    private func attach(_ app: XCUIApplication, _ name: String) {
-        let shot = XCTAttachment(screenshot: app.screenshot())
-        shot.name = name
-        shot.lifetime = .keepAlways
-        add(shot)
     }
 }

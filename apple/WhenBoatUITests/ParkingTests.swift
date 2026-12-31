@@ -4,7 +4,7 @@ import XCTest
 /// 4:48 PM on Mon 2026-12-07 with an invented lot at San Francisco
 /// (`-WBDemoParking rules|live|usual`). The simulator's own appearance and text size apply.
 @MainActor
-final class ParkingTests: XCTestCase {
+final class ParkingTests: XCTestCase, UITestSupport {
     override func setUp() async throws { continueAfterFailure = false }
 
     private func launch(_ parking: String?, way: String = "drive", _ more: [String] = []) -> XCUIApplication {
@@ -16,22 +16,6 @@ final class ParkingTests: XCTestCase {
             ] + (parking.map { ["-WBDemoParking", $0] } ?? []) + more
         app.launch()
         return app
-    }
-
-    private func attach(_ app: XCUIApplication, _ name: String) {
-        let shot = XCTAttachment(screenshot: app.screenshot())
-        shot.name = name
-        shot.lifetime = .keepAlways
-        add(shot)
-    }
-
-    private func text(_ app: XCUIApplication, _ words: String) -> XCUIElement {
-        app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", words)).firstMatch
-    }
-
-    /// The largest text sizes put the line below the first screenful.
-    private func scroll(_ app: XCUIApplication, to element: XCUIElement) {
-        for _ in 0..<12 where !element.isHittable { app.swipeUp(velocity: .slow) }
     }
 
     private func line(_ app: XCUIApplication) -> XCUIElement {
@@ -48,12 +32,12 @@ final class ParkingTests: XCTestCase {
         XCTAssertFalse(line.label.contains("Demo"), line.label)
         XCTAssertEqual(line.value as? String, "Collapsed")
         XCTAssertGreaterThanOrEqual(line.frame.height, 43.5)
-        XCTAssertFalse(text(app, "How to pay").exists)
+        XCTAssertFalse(element(app, "How to pay").exists)
         attach(app, "parking-closed")
         line.tap()
         XCTAssertEqual(line.value as? String, "Expanded")
         for words in ["Price", "How to pay", "Text PARK to 00000, zone ID DEMO", "Spaces", "How full", "No current parking data"] {
-            XCTAssertTrue(text(app, words).waitForExistence(timeout: 5), words)
+            XCTAssertTrue(element(app, words).waitForExistence(timeout: 5), words)
         }
         let source = app.descendants(matching: .any)["parking-source"].firstMatch
         XCTAssertTrue(source.exists)
@@ -63,7 +47,7 @@ final class ParkingTests: XCTestCase {
         attach(app, "parking-open-end")
         for _ in 0..<12 where !line.isHittable { app.swipeDown(velocity: .slow) }
         line.tap()
-        XCTAssertFalse(text(app, "How to pay").exists)
+        XCTAssertFalse(element(app, "How to pay").exists)
     }
 
     func testAnInventedCountIsMarkedDemo() {
@@ -73,7 +57,7 @@ final class ParkingTests: XCTestCase {
         XCTAssertTrue(line.label.hasSuffix(", Demo"), line.label)
         attach(app, "parking-live-closed")
         line.tap()
-        XCTAssertTrue(text(app, "How full").waitForExistence(timeout: 5))
+        XCTAssertTrue(element(app, "How full").waitForExistence(timeout: 5))
         attach(app, "parking-live-open")
     }
 
@@ -86,7 +70,7 @@ final class ParkingTests: XCTestCase {
         attach(app, "parking-usual-closed")
         line.tap()
         for words in ["You get there about", "Counted on 8 days", "4:00 PM, almost full. 5:00 PM, full"] {
-            XCTAssertTrue(text(app, words).waitForExistence(timeout: 5), words)
+            XCTAssertTrue(element(app, words).waitForExistence(timeout: 5), words)
         }
         attach(app, "parking-usual-open-top")
         scroll(app, to: app.descendants(matching: .any)["parking-source"].firstMatch)

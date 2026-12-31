@@ -4,7 +4,7 @@ import XCTest
 /// (docs/domain/leave-time.md "A picked sailing"), in demo mode at 4:48 PM:
 /// the 5:20 is the next boat, the 6:05 the one after.
 @MainActor
-final class BrowseFerriesTests: XCTestCase {
+final class BrowseFerriesTests: XCTestCase, UITestSupport {
     override func setUp() async throws { continueAfterFailure = false }
 
     private func launch(_ extra: [String] = []) -> XCUIApplication {
@@ -210,12 +210,5 @@ final class BrowseFerriesTests: XCTestCase {
     private func expect(_ app: XCUIApplication, _ spoken: String) {
         let el = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", spoken)).firstMatch
         XCTAssertTrue(el.waitForExistence(timeout: 10), spoken)
-    }
-
-    private func attach(_ app: XCUIApplication, _ name: String) {
-        let shot = XCTAttachment(screenshot: app.screenshot())
-        shot.name = name
-        shot.lifetime = .keepAlways
-        add(shot)
     }
 }

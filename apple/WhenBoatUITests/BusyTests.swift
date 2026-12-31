@@ -4,7 +4,7 @@ import XCTest
 /// 4:48 PM on Mon 2026-12-07 with invented counts (`-WBDemoBusy YES`). The
 /// simulator's own appearance and text size apply.
 @MainActor
-final class BusyTests: XCTestCase {
+final class BusyTests: XCTestCase, UITestSupport {
     override func setUp() async throws { continueAfterFailure = false }
 
     private func launch(_ more: [String] = ["-WBDemoBusy", "YES", "-WBDemoBoats", "YES"]) -> XCUIApplication {
@@ -18,22 +18,6 @@ final class BusyTests: XCTestCase {
         return app
     }
 
-    private func attach(_ app: XCUIApplication, _ name: String) {
-        let shot = XCTAttachment(screenshot: app.screenshot())
-        shot.name = name
-        shot.lifetime = .keepAlways
-        add(shot)
-    }
-
-    private func text(_ app: XCUIApplication, _ words: String) -> XCUIElement {
-        app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", words)).firstMatch
-    }
-
-    /// The largest text sizes put the line below the first screenful.
-    private func scroll(_ app: XCUIApplication, to element: XCUIElement) {
-        for _ in 0..<12 where !element.isHittable { app.swipeUp(velocity: .slow) }
-    }
-
     func testATapOpensThePastTripsUnderTheAnswer() {
         let app = launch()
         let section = app.buttons["how-full"]
@@ -42,14 +26,14 @@ final class BusyTests: XCTestCase {
         XCTAssertTrue(section.label.hasPrefix("On past Mondays, Demo, Usually"), section.label)
         XCTAssertEqual(section.value as? String, "Collapsed")
         XCTAssertGreaterThanOrEqual(section.frame.height, 43.5)
-        XCTAssertFalse(text(app, "Demo operator").exists)
-        XCTAssertFalse(text(app, "People on board").exists)
+        XCTAssertFalse(element(app, "Demo operator").exists)
+        XCTAssertFalse(element(app, "People on board").exists)
         attach(app, "busy-closed")
         section.tap()
         XCTAssertEqual(section.value as? String, "Expanded")
-        XCTAssertTrue(text(app, "People on board").waitForExistence(timeout: 5))
+        XCTAssertTrue(element(app, "People on board").waitForExistence(timeout: 5))
         attach(app, "busy-open")
-        scroll(app, to: text(app, "Demo operator"))
+        scroll(app, to: element(app, "Demo operator"))
         attach(app, "busy-open-end")
     }
 
@@ -61,22 +45,22 @@ final class BusyTests: XCTestCase {
         XCTAssertTrue(section.waitForExistence(timeout: 15))
         scroll(app, to: section)
         section.tap()
-        XCTAssertTrue(text(app, "People on board").waitForExistence(timeout: 5))
+        XCTAssertTrue(element(app, "People on board").waitForExistence(timeout: 5))
         for time in ["6:05", "5:20"] {
             scroll(app, to: row(time))
             row(time).tap()
-            XCTAssertTrue(text(app, "People on board").waitForNonExistence(timeout: 5), time)
+            XCTAssertTrue(element(app, "People on board").waitForNonExistence(timeout: 5), time)
             XCTAssertTrue(section.waitForExistence(timeout: 5), time)
             XCTAssertEqual(section.value as? String, "Collapsed", time)
         }
         for _ in 0..<12 where !section.isHittable { app.swipeDown(velocity: .slow) }
         section.tap()
-        XCTAssertTrue(text(app, "People on board").waitForExistence(timeout: 5))
+        XCTAssertTrue(element(app, "People on board").waitForExistence(timeout: 5))
         app.terminate()
         app.launch()
         XCTAssertTrue(section.waitForExistence(timeout: 15))
         XCTAssertEqual(section.value as? String, "Collapsed")
-        XCTAssertFalse(text(app, "People on board").exists)
+        XCTAssertFalse(element(app, "People on board").exists)
     }
 
     func testEveryRowWithAHistorySaysItsLevel() {

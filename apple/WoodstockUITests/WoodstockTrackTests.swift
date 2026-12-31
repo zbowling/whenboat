@@ -9,7 +9,7 @@ import XCTest
 /// the engine's caption, which names the shuttle. The ambient is frozen at
 /// phase 0 (`-WBTrackStill YES`). Run by apple/scripts/track-screenshots.sh.
 @MainActor
-final class WoodstockTrackTests: XCTestCase {
+final class WoodstockTrackTests: XCTestCase, UITestSupport {
     override func setUp() async throws { continueAfterFailure = false }
 
     private func launch(_ time: String, _ extra: [String] = []) -> XCUIApplication {
@@ -98,21 +98,5 @@ final class WoodstockTrackTests: XCTestCase {
         let el = app.buttons.matching(identifier: "track-boat").matching(NSPredicate(format: "label BEGINSWITH %@", prefix)).firstMatch
         if !el.waitForExistence(timeout: 10) { attach(app, "missing-boat") }
         return el
-    }
-
-    private func answer(_ app: XCUIApplication, _ text: String) -> XCUIElement {
-        let el = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", text)).firstMatch
-        if !el.waitForExistence(timeout: 10) {
-            attach(app, "missing")
-            XCTFail("missing: \(text)")
-        }
-        return el
-    }
-
-    private func attach(_ app: XCUIApplication, _ name: String) {
-        let shot = XCTAttachment(screenshot: app.screenshot())
-        shot.name = name + (ProcessInfo.processInfo.environment["WB_SHOT_SUFFIX"] ?? "")
-        shot.lifetime = .keepAlways
-        add(shot)
     }
 }

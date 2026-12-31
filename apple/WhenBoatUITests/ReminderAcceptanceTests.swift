@@ -532,7 +532,7 @@ final class AdvisoryBannerTests: XCTestCase {
 /// screen to act on, and `Pick a terminal myself` leads to the list; a pick
 /// is the trip, at the default 10 minutes.
 @MainActor
-final class TripSetupTests: XCTestCase {
+final class TripSetupTests: XCTestCase, UITestSupport {
     func testTheAskThenPickingATerminal() throws {
         continueAfterFailure = false
         let app = XCUIApplication()
@@ -583,13 +583,6 @@ final class TripSetupTests: XCTestCase {
         XCTAssertLessThan(pick.frame.maxY, use.frame.minY + 1, "the quiet button is in the column, above the pinned one")
         attach(app, "setup-ask-largest-text")
     }
-
-    private func attach(_ app: XCUIApplication, _ name: String) {
-        let shot = XCTAttachment(screenshot: app.screenshot())
-        shot.name = name
-        shot.lifetime = .keepAlways
-        add(shot)
-    }
 }
 
 /// Synthetic data always shows a visible Demo marker (AGENTS.md invariant 6):
@@ -637,7 +630,7 @@ final class TimetableDemoMarkerTests: XCTestCase {
 /// other pair has neither. Opened as a tapped alert would (`-WBOpenURL`), so
 /// nothing is persisted.
 @MainActor
-final class TimetableConnectionTests: XCTestCase {
+final class TimetableConnectionTests: XCTestCase, UITestSupport {
     override func setUp() async throws { continueAfterFailure = false }
 
     /// `near`: a rider with location on, on foot at this place, so the rows have a leave-by.
@@ -685,13 +678,6 @@ final class TimetableConnectionTests: XCTestCase {
         attach(app, "timetable-shuttle-connections-behind")
     }
 
-    private func attach(_ app: XCUIApplication, _ name: String) {
-        let shot = XCTAttachment(screenshot: app.screenshot())
-        shot.name = name
-        shot.lifetime = .keepAlways
-        add(shot)
-    }
-
     func testOtherPairsHaveNoConnections() throws {
         for (from, to) in [("jack-london-water-shuttle", "alameda-bohol-circle"), ("oakland", "sf-ferry-building")] {
             let app = openTimetable(from: from, to: to)
@@ -713,7 +699,7 @@ final class TimetableConnectionTests: XCTestCase {
 /// About has the app's version, the timetable's and `Update now`. Real data, on
 /// whatever the simulator holds: a Reset first gives the known defaults.
 @MainActor
-final class SettingsResetTests: XCTestCase {
+final class SettingsResetTests: XCTestCase, UITestSupport {
     override func setUp() async throws { continueAfterFailure = false }
 
     private func openSettings() -> XCUIApplication {
@@ -767,13 +753,6 @@ final class SettingsResetTests: XCTestCase {
         }
         XCTAssertEqual(routeCountMentions(app).count, 0, "the privacy summary says nothing about route counts")
         attach(app, "settings-privacy-summary")
-    }
-
-    private func attach(_ app: XCUIApplication, _ name: String) {
-        let shot = XCTAttachment(screenshot: app.screenshot())
-        shot.name = name
-        shot.lifetime = .keepAlways
-        add(shot)
     }
 
     private func marginStepper(_ app: XCUIApplication, minutes: Int) -> XCUIElement {

@@ -11,7 +11,7 @@ import XCTest
 /// A tap on a boat or the buoy shows its caption. Run by
 /// apple/scripts/track-screenshots.sh on fresh simulators (light, then dark).
 @MainActor
-final class TrackTests: XCTestCase {
+final class TrackTests: XCTestCase, UITestSupport {
     /// About 1.7 km from the demo San Francisco terminal (as LocationTests): the mode row shows.
     static let demoLocation = "37780000,-122396000,10"
     static let groupLabel = "Today's boats on the timetable. Their places aren't tracked."
@@ -300,23 +300,5 @@ final class TrackTests: XCTestCase {
         let el = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@ AND identifier != 'track-boat'", text)).firstMatch
         XCTAssertTrue(el.waitForExistence(timeout: 10), "row \(text)")
         return el
-    }
-
-    /// The answer panel: one element whose label starts with `text`.
-    private func answer(_ app: XCUIApplication, _ text: String) -> XCUIElement {
-        let el = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", text)).firstMatch
-        if !el.waitForExistence(timeout: 10) {
-            attach(app, "missing")
-            XCTFail("missing: \(text)")
-        }
-        return el
-    }
-
-    /// `TEST_RUNNER_WB_SHOT_SUFFIX` (e.g. `-dark`) names a second run's screenshots.
-    private func attach(_ app: XCUIApplication, _ name: String) {
-        let shot = XCTAttachment(screenshot: app.screenshot())
-        shot.name = name + (ProcessInfo.processInfo.environment["WB_SHOT_SUFFIX"] ?? "")
-        shot.lifetime = .keepAlways
-        add(shot)
     }
 }
