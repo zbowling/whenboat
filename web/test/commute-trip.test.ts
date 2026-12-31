@@ -126,6 +126,7 @@ describe("trip fixtures: setup", () => {
 
 describe("trip fixtures: every case ran", () => {
   it("has the counts the fixtures were written with", () => {
+    // `decision` isn't here: it is what the apps' widgets and watch follow, and the web board has neither.
     const groups = [
       "captions",
       "chooseTrip",

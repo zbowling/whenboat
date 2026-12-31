@@ -309,7 +309,7 @@ const MIGRATIONS: Record<number, (old: Raw) => Raw> = {
 
 /** What the step to the commute model reads beside the stored preferences. */
 export interface MigrationContext {
-  /** The pair last shown (`wb:route`), or null. */
+  /** The last trip picked (`wb:route`), or null. */
   lastRoute: { from: string; to: string } | null;
   /** The feed's retired ids: old → new. */
   replacedBy: Record<string, string>;

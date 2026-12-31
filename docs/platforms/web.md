@@ -648,7 +648,8 @@ request or the console):
 | `wb:pick`             | The manual pick (`from`, `to`, `setAt`, `lastShownAt`, `at`), erased when it lapses (2 hours after it was last shown).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                | `client/trips.ts` |
 | `wb:hint`             | `Not your trip? Tap to change.`: the visits it has shown on and whether the rider has used the picker (two numbers; nothing about a trip).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | `client/trips.ts` |
 | `wb:asked`            | When this browser was asked for location (the card or a tap).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | `client/trips.ts` |
-| `wb:route`            | The last trip shown.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | `client/route.ts` |
+| `wb:tripsTable`       | The version of the travel table the remembered trips' estimates came from ([travel-time.md](../domain/travel-time.md#usual-time-and-the-travel-table)).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | `client/trips.ts` |
+| `wb:route`            | The last trip the rider picked, or a migrated commute's: the seed when nothing is remembered. `Forget my trips` erases it.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | `client/route.ts` |
 
 Every read is tolerant: a value this build can't read is dropped field by
 field or entry by entry, never thrown on. Reset removes every `wb:` key and
@@ -704,11 +705,10 @@ fix's straight lines, speed and `onLand` (`HereState.tripFix`; rule 5,
 [commute-model.md](../domain/commute-model.md#never-towards-where-you-are-rule-5)).
 It runs again only when the page is shown, the rider taps, the located
 terminal changes, a new fix turns the trip on screen round
-(`neverTowardsHere`) or the data changes, never on a timer tick. A pick is renewed once a visit,
-when the visit first shows it. A new timetable version chooses again but is
-never announced. The caption above the route is
-the engine's (`NEAR YOU`, `YOUR WAY BACK`, `YOUR USUAL`,
-`DEMO LOCATION` for a synthetic table; none for a pick), heard as a prefix of the From
+(`neverTowardsHere`) or the data changes, never on a timer tick, a setting or
+a route answer. A pick is renewed once a visit, when the visit first shows it.
+A new timetable version chooses again but is never announced. The caption
+above the route is the engine's (`NEAR YOU`, `YOUR WAY BACK`, `DEMO LOCATION` for a synthetic table; none for a pick), heard as a prefix of the From
 picker's name (`Near you. From`); a change the rider didn't make is said
 once in `#live` with the engine's `tripAnnouncement`, in the same write as
 the answer's own words when the answer moves too (`Now showing … to …. Leave
@@ -718,8 +718,10 @@ picked itself (located, or from real remembered trips) one quiet line,
 most three visits and goes for good at the rider's first pick (`wb:hint`).
 A flip, either picker,
 a share link and a notification click are picks: the pick is stored and
-recorded in the memory at once and always wins until it lapses. A look
-recorded later by the 10 s timer is never `picked`, even under a pick. `Closest to
+recorded in the memory at once and always wins until it lapses. A From with
+no boat to the old To gets the engine's `defaultDestination`. A pick replaces
+the look the board recorded by itself in the same visit, never an earlier
+visit's. A look recorded later by the 10 s timer is never `picked`, even under a pick. `Closest to
 me (…)`, the first option of the From picker where location is available,
 names the located terminal, `Not found yet` or `Location is off` in its
 brackets, drops the pick and goes back to automatic; while the browser blocks location for
@@ -766,8 +768,8 @@ this browser.`) and the whole of what location does once it is in use;
 - `Trips WhenBoat remembers`: every stored field of every entry in words,
   with full terminal names, newest first under day headings (`Today`,
   `Yesterday`, else the date), the pick while one is stored, the
-  retention line, and `Forget my trips` (asks once, then erases `wb:trips`
-  and `wb:pick`). It works with location off.
+  retention line, and `Forget my trips` (asks once, then erases `wb:trips`,
+  `wb:pick` and `wb:route`). It works with location off.
 
 Then Display (clock, Wave motion), Privacy, About, Reset. There is no
 separate Leave alerts section on the web: its one alert is set from the
@@ -1376,9 +1378,8 @@ answers change before that build ships; see
 
 ## Platform differences
 
-- **No routine heads-up.** The optional quiet heads-up before routine
-  commutes exists only in the Apple and Android apps; the web has only the
-  foreground "Remind me to leave" alert.
+- **One alert, in the foreground.** The web's only alert is `Remind me`, and
+  it sounds only while the board is open.
 - **No horn for a late alert.** `deliver()` decides what a due alert shows,
   not whether it sounds. The web treats a horn more than two minutes late
   as obsolete: a late alert shows the same words with no horn, and says so.
@@ -1409,8 +1410,8 @@ timetable`), with the shown words aria-hidden and the
     off, Chrome on Android with approximate only, and desktops on IP or
     Wi-Fi location all report a large accuracy: `rough`, so `no estimate
 from here` near departure, and no `Precise Location is off` row.
-  - **`prompt` doesn't turn the switch off.** The apps turn the switch off
-    when an Allow Once grant lapses. On the web `prompt` doesn't prove a
+  - **`prompt` doesn't turn the switch off.** The apps' switch reads off
+    once an Allow Once grant lapses. On the web `prompt` doesn't prove a
     lapse (Safari reports `prompt` until a page has used the API, so after
     every reload; Chrome's "Allow this time" and Firefox's temporary grant
     lapse to it, and Firefox may not report its temporary grant at all), so
@@ -1427,9 +1428,8 @@ from here` near departure, and no `Precise Location is off` row.
     finer level to ask for).
   - **Links open a new tab.** The OpenStreetMap attribution and `About
 this data` open in a new tab: leaving the board would be process death
-    for its fix and hold (unless the back/forward cache restores the page)
-    and would lose an unsaved Settings draft. The apps open the browser and
-    keep their memory.
+    for its fix and hold (unless the back/forward cache restores the page).
+    The apps open the browser and keep their memory.
   - **Timing.** Re-fix timers stop while hidden; browsers also hold a
     hidden page's requests, so a pending fix's answer is dropped on hide.
 - **One advisory banner per view, and the board is one page.** From
@@ -1561,7 +1561,9 @@ of it runs in headless Chromium and Node only (not on a real device).
   gate); a long walk and the mode row; far from every terminal; refused;
   `Not now`; a share link; the way back in the evening; a pick and
   `Closest to me`; the pace and the buffer in Settings; the memory list
-  and `Forget my trips`; a migrated commute (the same answer, the ask
+  and `Forget my trips` (the last trip picked included); a new From's likely
+  destination; a setting that leaves the trip alone; a pick that keeps an
+  earlier visit's look; a migrated commute (the same answer, the ask
   once, the note). With `CM_DEMO_DIR` set it also saves a picture of each
   situation (`CM_DEMO_VIEW`, `CM_DEMO_SCHEME`).
 - `e2e/settings.spec.ts`: every control acts and is saved at once; `Arrive

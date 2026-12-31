@@ -17,7 +17,7 @@ import { isTravelMode, modeWord, type TravelMode } from "../engine/travel";
 import type { Entry, TripPick } from "../engine/trip";
 import { TRIP } from "../engine/trip";
 import type { Clock } from "../engine/types";
-import { saveLastRoute } from "./route";
+import { forgetLastRoute, saveLastRoute } from "./route";
 import { isRecord, type KV, readJSON, writeJSON } from "./storage";
 
 export const TRIPS_KEY = "wb:trips";
@@ -149,10 +149,11 @@ export function markEstimates(kv: KV, version: string): void {
   if (readJSON(kv, TRIPS_TABLE_KEY) !== version) writeJSON(kv, TRIPS_TABLE_KEY, version);
 }
 
-/** `Forget my trips`: the memory and the pick (the web board has no decision file). */
+/** `Forget my trips`: the memory, the pick and the last trip picked (the web board has no decision file). */
 export function forgetDevice(kv: KV): void {
   kv.removeItem(TRIPS_KEY);
   kv.removeItem(PICK_KEY);
+  forgetLastRoute(kv);
 }
 
 /**
