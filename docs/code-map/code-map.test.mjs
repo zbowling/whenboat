@@ -42,6 +42,8 @@ test("reads the comment a file opens with, in each language and past the imports
     ['@file:Suppress("X")\n\npackage a\n\nimport b.c\n\n/**\n * One.\n * Two.\n */\nclass D\n', "One. Two."],
     ["---\n// One.\nimport a from './a';\n---\n<p />\n", "One."],
     ["// swiftlint:disable file_length\nimport SwiftUI\n\n/// One.\nstruct A {}\n", "One."],
+    ["#if os(iOS)\nimport UIKit\n#else\nimport AppKit\n#endif\n\n/// One.\nstruct A {}\n", "One."],
+    ["// swift-tools-version: 6.0\n// One.\nlet a = 1\n", "One."],
     ["export const a = 1;\n// Later.\n", null],
   ])
     assert.equal(openingComment(text), said, text);
@@ -49,6 +51,8 @@ test("reads the comment a file opens with, in each language and past the imports
 
 test("sums a comment up in its first sentence, without its links", () => {
   assert.equal(summary("Picks the boat (docs/domain/pace.md). Then more."), "Picks the boat");
+  assert.equal(summary('Colors (docs/design/a.md, "Ink (dark)"), in pairs: text, fill. More.'), "Colors, in pairs: text, fill");
+  assert.equal(summary("The pace of a boat. Rules: docs/domain/pace.md."), "The pace of a boat");
   assert.equal(summary("Rounds to 5 min, e.g. 12 to 10. More."), "Rounds to 5 min, e.g. 12 to 10");
   assert.match(summary("word ".repeat(60)), /^.{1,131}…$/);
 });
