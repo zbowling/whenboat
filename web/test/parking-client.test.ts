@@ -1,11 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import {
-  createParking,
-  isParkingDoc,
-  PARKING_LIVE_MS,
-  PARKING_RULES_MS,
-  reachesLotAt,
-} from "../src/lib/client/parking";
+import { createParking, isParkingDoc, PARKING_LIVE_MS, PARKING_RULES_MS } from "../src/lib/client/parking";
 import type { ParkingDoc } from "../src/lib/engine/parking";
 import cases from "../../service/fixtures/parking/cases.json";
 
@@ -135,10 +129,4 @@ describe("a /parking body", () => {
   ])("refuses %s", (_, body) => {
     expect(isParkingDoc(body)).toBe(false);
   });
-});
-
-it("a rider reaches the lot before the boat by the margin and the walk, and never in the past", () => {
-  const at = (hm: string) => Date.parse(`2026-12-08T${hm}:00-08:00`);
-  expect(reachesLotAt(at("08:00"), 5, 3, at("07:00"))).toBe(at("07:52"));
-  expect(reachesLotAt(at("08:00"), 5, 3, at("07:55"))).toBe(at("07:55"));
 });

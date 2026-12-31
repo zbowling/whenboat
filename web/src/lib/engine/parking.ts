@@ -502,6 +502,21 @@ export interface ParkingRows {
 }
 
 /**
+ * When a rider who drives reaches the lot: before the scheduled departure by
+ * the margin and the park-and-walk minutes (null: none known), and never in
+ * the past. `now` is null once the trip is over.
+ */
+export function reachesLotAt(
+  scheduledDeparture: number,
+  marginMinutes: number,
+  parkAndWalkMinutes: number | null,
+  now: number | null,
+): number {
+  const at = scheduledDeparture - (marginMinutes + (parkAndWalkMinutes ?? 0)) * MINUTE;
+  return now === null ? at : Math.max(now, at);
+}
+
+/**
  * The usual level for each boat of one day of the timetable. `ats`: when the
  * rider reaches the lot for each, in order; null for a boat they can't take.
  *

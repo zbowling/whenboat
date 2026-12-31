@@ -132,6 +132,33 @@ test("only for a rider who drives, and from a terminal with a listed lot", async
   expect(asked(api.urls)).toBe(1);
 });
 
+/** Home is close, on foot and by car; `minutes` are the rider's own. */
+const fromHome = (mode: string, minutes: number | null = null) => {
+  const path = { quickest: { seconds: 300, meters: 1000 }, slowest: { seconds: 300, meters: 1000 } };
+  const routes = { "to|sf-ferry-building": { walk: path, bike: null, drive: path } };
+  return {
+    places: [{ id: "home", name: "Home", latE6: 37_806_875, lonE6: -122_398_575, asks: true, routes }],
+    from: { "sf-ferry-building": { place: "home", mode, minutes } },
+  };
+};
+for (const [from, terminal, ends, shows] of [
+  ["a place they drive from", "walk", fromHome("drive"), true],
+  ["a place they walk from", "drive", fromHome("walk"), false],
+  ["a place with their own minutes", "drive", fromHome("other", 10), false],
+] as const)
+  test(`${from}, with ${terminal} as the terminal's way: ${shows ? "a line and bars" : "neither"}`, async ({
+    page,
+  }) => {
+    await openBoard(page, {
+      path: PATH,
+      prefs: { ...DRIVES, gettingThere: terminal, ends },
+      mock: { parking: USUAL },
+    });
+    await expect(headline(page)).toHaveText(/^Leave Home /);
+    await expect(parking(page)).toBeVisible({ visible: shows });
+    await expect(page.locator("#tt-days .lot").first()).toBeVisible({ visible: shows });
+  });
+
 test("the other way, from a terminal with no lot, there is no line", async ({ page }) => {
   const { api } = await openBoard(page, {
     path: "/?from=alameda-seaplane&to=sf-ferry-building",

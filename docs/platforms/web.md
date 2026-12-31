@@ -1262,7 +1262,7 @@ only.
   question.
 - **The table** takes its boats from `arrive.listed` (`arrivingRows`) and their
   arrivals from `arrive.rows`; with no boat left in port it shows the usual
-  table. The likely boat gives up its column.
+  table. The likely boat and how full it usually is give up their column.
 - **Back** from a tapped boat reads `Arrive by 6:45` while a time is set.
 - **Tests.** `test/ends.test.ts`, `test/router.test.ts`, `test/arrive.test.ts`,
   `e2e/ends.spec.ts`, `e2e/untimed.spec.ts`.
@@ -1443,10 +1443,10 @@ from here` near departure, and no `Precise Location is off` row.
     retries a `rough` one once at best accuracy; the web asks
     `enableHighAccuracy` every time and doesn't retry (a browser has no
     finer level to ask for).
-  - **Links open a new tab.** The OpenStreetMap attribution and `About
-this data` open in a new tab: leaving the board would be process death
-    for its fix and hold (unless the back/forward cache restores the page).
-    The apps open the browser and keep their memory.
+  - **Links open a new tab.** The OpenStreetMap attribution,
+    `About this data` and a notice's `Details` open in a new tab: leaving the
+    board would be process death for its fix and hold (unless the back/forward
+    cache restores the page). The apps open the browser and keep their memory.
   - **Timing.** Re-fix timers stop while hidden; browsers also hold a
     hidden page's requests, so a pending fix's answer is dropped on hide.
 - **One advisory banner per view, and the board is one page.** From
