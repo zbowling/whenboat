@@ -359,9 +359,8 @@ internal fun rowSpoken(
  * region's rule for this pair, over ferry boards built from the same cached
  * day files, so it works offline. Worked out on the whole day's [shown]
  * board, departed boats included, as the rule needs; the timetable then shows
- * it on the rows it lists. Empty for a pair no rule shows, so towards Alameda
- * (off in v1) gets none. Nothing in it depends on the clock: it changes only
- * with the data.
+ * it on the rows it lists. Empty for a pair no rule shows, as towards
+ * Alameda. Nothing in it depends on the clock: it changes only with the data.
  */
 private fun connectionsOn(
     inputs: UiInputs,

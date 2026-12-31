@@ -1048,8 +1048,7 @@ min` under it.
 ## Arrivals (main rows, full timetable)
 
 Built from [docs/domain/commute-model.md](../domain/commute-model.md)
-section 4, with owner question 9's recommended answers only (no route
-model, adjustment or direction changes).
+section 4 (no route model, adjustment or direction changes).
 
 - **Rows.** Main rows and timetable rows are one table (`ui/SailingTable.kt`,
   [components.md](../design/components.md#rows)). At a font scale of 1.5 and
@@ -1110,7 +1109,7 @@ model, adjustment or direction changes).
   (`Reminder set · 5:00 PM`, a confirmation). Section headers say the day;
   a boat past midnight says `tomorrow` under its time.
 - **Not marked:** a later boat that arrives first is shown with both
-  arrivals and nothing else (owner question 9, recommended).
+  arrivals and nothing else.
 - Tests: `ArrivalsModelTest` (rows and timetable carry the engine's arrival
   in h12/h24, none on a cancelled boat, the departed row's words, state,
   spoken form and redraw instant, none without arrivals), AccessibilityTest

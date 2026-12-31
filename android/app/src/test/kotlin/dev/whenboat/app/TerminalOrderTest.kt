@@ -9,11 +9,10 @@ import org.junit.Test
 import kotlin.test.assertEquals
 
 /**
- * The pickers' order (Choose terminals, the commute editor, the first run's
- * list, the route picker's `Near you`): by display name, except `Near you`,
- * which keeps the engine's order.
- * The catalog is sorted by id, and with Golden Gate Ferry's terminals that is
- * no longer the names' order: `sausalito` sorts before `sf-ferry-building`.
+ * The pickers' order (the first run's list, and the route picker's stops and
+ * `Near you`): by display name, except `Near you`, which keeps the engine's
+ * order. The catalog is sorted by id, which isn't the names' order:
+ * `sausalito` sorts before `sf-ferry-building`.
  */
 class TerminalOrderTest {
     private fun terminal(

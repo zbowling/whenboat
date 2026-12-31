@@ -82,7 +82,7 @@ class ConnectionsTest {
     fun theBundledRulesAreTheFixturesConfig() {
         val pack = assertNotNull(bundledRegion()).pack
         assertEquals(ConnectionTimetable.configRules, pack.connections("sfbay"))
-        // Towards Alameda is off in v1 (Q5): no fromFerry rule.
+        // No rule for boats towards Alameda.
         assertTrue(pack.connections("sfbay").none { it.kind == ConnectionKind.FromFerry })
         assertEquals(emptyList(), pack.connections("goldengate"))
     }
@@ -129,13 +129,13 @@ class ConnectionsTest {
     fun theNoteShowsOnceForTheShuttleTowardsOaklandAndNowhereElse() {
         assertEquals(CONNECTIONS_NOTE, timetable().connectionsNote)
         assertEquals("WhenBoat's connections, from the timetable. Not guaranteed.", timetable().connectionsNote)
-        // Towards Alameda is off in v1, and other pairs are never labelled.
+        // Towards Alameda has none, and other pairs are never labelled.
         assertNull(timetable(JACK_LONDON, BOHOL).connectionsNote)
         assertNull(timetable(OAKLAND, SF).connectionsNote)
         assertTrue(timetable(OAKLAND, SF).sections.flatMap { it.rows }.none { it.connection != null })
     }
 
-    /** The reverse would label rows on these very boards (T 9, M 25), but it's off in v1. */
+    /** The reverse would label rows on these very boards (T 9, M 25), but no rule shows it. */
     @Test
     fun towardsAlamedaIsOffInV1() {
         val t = timetable(JACK_LONDON, BOHOL)

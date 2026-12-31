@@ -44,7 +44,7 @@ class TripService : Service() {
 
     override fun onBind(intent: Intent?): IBinder? = null
 
-    // Woodstock's manifest removes this service (no trips there, decision 13b), so its lint sees no type.
+    // Woodstock's manifest removes this service (no trips there), so its lint sees no type.
     @SuppressLint("ForegroundServiceType")
     @Suppress("ReturnCount") // No trip wants it, Android refused it, or it runs.
     override fun onStartCommand(
