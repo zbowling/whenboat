@@ -173,7 +173,7 @@ UI labels are owner copy, not engine strings:
 | Allowed, but **no fix in 15 s** (indoors) | The fallback with `Couldn't find you just now. Pick a terminal and WhenBoat will try again next time.` A fix cancelled because the app went away for a moment (iOS does this as its prompt closes) is not a miss: the panel keeps reading `Finding your terminal…` and the fix is taken again. | The next visit takes a fix as usual. |
 | Allowed, and the rider is **far from every terminal** or outside the table | The fallback with `You're a long way from the ferry right now. Pick the terminal you'll use.` | Location stays on; it decides once the rider is in the area. |
 | The rider dismisses the prompt without choosing (Android back, web) | As Don't Allow, except `Closest to me` can still ask. | |
-| **A restore to a new phone, or a reinstall** (settings come back, `askedAt` and the grant don't) | The ask, once, exactly as on a first run. Until it's answered the app uses the restored settings with no location: the restored typed times, pace and buffer. | `Use my location` answers as any row above. `Pick a terminal myself` turns the restored `useLocation` off, so the switch and the stored wish agree. |
+| **A restore to a new phone, or a reinstall** (settings come back, `askedAt` and the grant don't) | The ask, once, exactly as on a first run. Until it's answered the app uses the restored settings with no location: the restored typed times, pace and buffer. | `Use my location` answers as [a known trip](#a-trip-already-known) when the settings brought one back, else as any row above. `Pick a terminal myself` turns the restored `useLocation` off, so the switch and the stored wish agree. |
 
 While `Finding your terminal…` shows, `Pick a terminal myself` (Woodstock on
 iPhone: `I'll pick`) opens the list at once. Location stays on, and the
@@ -185,10 +185,13 @@ trip was remembered (a look takes [10 seconds](#trip-memory)) knows no trip
 when it is opened again. With location on it shows `Finding your terminal…`
 again and starts from the terminal the first fix names, as in the first row
 above, never on the region's default pair. The rows for no fix and for a
-rider far away hold too. `setupState`'s `find` says when: the ask is
-answered, location is on, and no trip is remembered, picked or set up. The
-same is true after `Forget my trips`, from the next launch. In the apps: the
-web board has no `Finding…` screen, and says so in its note under the route.
+rider far away hold too. The same is true after `Forget my trips`, from the
+next launch.
+
+`setupState`'s `find` says when to look for a terminal, right after the tap
+and at a launch alike: the ask is answered, location is on, and no trip is
+remembered, picked or set up. This is for the apps. The web board has no
+`Finding…` screen, and says so in its note under the route.
 
 The main screen **never** raises a location prompt by itself. With location
 off and no time typed or learned for FROM, WhenBoat shows only the blue
@@ -198,6 +201,15 @@ with `Turn on location` above it. A tap on that line, on a greyed way or on the
 greyed `On my way` opens a sheet that says why and how
 ([mode-picker.md, "With location off"](../design/mode-picker.md#with-location-off)).
 Settings and the picker's `Closest to me` row offer it too.
+
+### A trip already known
+
+The answers above are for a rider with no trip. When one is remembered, picked
+or set up on this device, `Use my location` goes straight to the main screen
+with that trip, and the location updates it when it lands, as on any later
+visit. `Finding your terminal…` and the list never show. With a refusal, an
+approximate position, no fix, or a rider far away, the known trip stays, with
+its usual time.
 
 ### The fallback: pick a terminal
 
@@ -3621,10 +3633,10 @@ both platforms"):
   later. Should the browse time also be a floor there?
 - E. The re-fix at a gate with no band, and its cap. Also `Bike, bus or
   another way` at the gate.
-- F. Whether `Finding…` blocks a rider who already has a trip, and its cap
-  (built: the first fix ends it on both apps; with no fix, 15 s, or 30 s on
-  Apple when the first fix gets its retry). Also which pair a
-  no-trip visit shows (built: San Francisco Ferry Building to Alameda
+- F. The cap on `Finding…` (built: the first fix ends it on both apps; with
+  no fix, 15 s, or 30 s on Apple when the first fix gets its retry). A rider
+  who [already has a trip](#a-trip-already-known) never sees it. Also which
+  pair a no-trip visit shows (built: San Francisco Ferry Building to Alameda
   Seaplane Lagoon on all three, the web board included).
 - G. The widget with no decision (built: the seed or the migrated commute,
   else `Pick your terminal`; the spec's older `Open WhenBoat` breaks the

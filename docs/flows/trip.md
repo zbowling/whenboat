@@ -60,7 +60,8 @@ ends a pick in its first 15 minutes.
 The trip starts where the rider is. Its other end is today's way back when
 they came in that way, else their habit from there, else the likely
 destination. On a first run, with no trip known yet, the first fix's terminal
-starts the trip before a second fix confirms it.
+starts the trip before a second fix confirms it. A trip already known when the
+rider taps `Use my location` shows at once, and the location updates it.
 [Rules](../domain/commute-model.md#likely-destination).
 
 <!-- code -->
