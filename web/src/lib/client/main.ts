@@ -3600,14 +3600,10 @@ export function boot() {
   addEventListener("focus", () => {
     render();
   });
+  // Back through the back/forward cache: `visibilitychange` fires first and is
+  // the visit, so this only asks for fresh data.
   addEventListener("pageshow", (e) => {
     if (!e.persisted) return;
-    showSeq++;
-    visitAuto = null;
-    announced = false;
-    here.shown();
-    startFirstFrame();
-    render();
     void sync();
     void syncAdvisories();
   });

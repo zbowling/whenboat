@@ -1031,9 +1031,9 @@ Travel times come from OpenStreetMap data.` and `About this data` →
   that may raise the browser's prompt, made synchronously in the tap.
   Otherwise only while the board is visible, the switch is on, the ask has
   been answered and the Permissions API says `granted`: on a show (first
-  render, `visibilitychange`, a `pageshow` from the back/forward cache), on
-  a new from-terminal or way of getting there with no usable band, the
-  confirming fix, and the re-fix from `refixAt` (pace/cases.json: 45 s
+  render, or `visibilitychange`, which a return through the back/forward
+  cache fires too), on a new from-terminal or way of getting there with no
+  usable band, the confirming fix, and the re-fix from `refixAt` (pace/cases.json: 45 s
   before the band the answer uses expires, the drive floor's beyond the
   walk table; for a fix with no band in the rider's way, 45 s before it stops
   counting; and 75 s after a gate fix with no band; never sooner than

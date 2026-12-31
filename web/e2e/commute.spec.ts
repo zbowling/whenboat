@@ -48,6 +48,21 @@ const caption = (page: Page) => page.locator("#caption-text");
 const foot = (page: Page) => page.locator("#assume");
 const ask = (page: Page) => page.getByRole("region", { name: "Use your location" });
 
+/** This morning's trip in the memory: in the evening the board picks the way back. */
+const MORNING = {
+  date: "2026-12-07",
+  near: null,
+  from: "alameda-seaplane",
+  to: "sf-ferry-building",
+  firstAt: 405,
+  lastAt: 420,
+  boatAt: 435,
+  picked: true,
+  guessed: false,
+  est: null,
+  seeded: false,
+};
+
 /**
  * Two fixes on the gate, 21 seconds apart: the test table's two terminals
  * are close, so the engine's hold confirms one only on the second (the
@@ -199,27 +214,7 @@ test("a shared link: no card, one quiet way to set where they leave from, and th
 
 test("the way back in the evening, without location", async ({ page }) => {
   // This morning the rider looked at Alameda Seaplane → San Francisco.
-  await seedStorage(
-    page,
-    tripStorage({
-      on: false,
-      trips: [
-        {
-          date: "2026-12-07",
-          near: null,
-          from: "alameda-seaplane",
-          to: "sf-ferry-building",
-          firstAt: 405,
-          lastAt: 420,
-          boatAt: 435,
-          picked: true,
-          guessed: false,
-          est: null,
-          seeded: false,
-        },
-      ],
-    }),
-  );
+  await seedStorage(page, tripStorage({ on: false, trips: [MORNING] }));
   await openBoard(page);
   await expect(page.locator("#from")).toHaveValue("sf-ferry-building");
   await expect(page.locator("#to")).toHaveValue("alameda-seaplane");
@@ -405,27 +400,7 @@ test("a new Leaving from with no boat to the old Going to: the destination with 
 });
 
 test("a setting changed during a visit never turns the trip round; the next show does", async ({ page }) => {
-  await seedStorage(
-    page,
-    tripStorage({
-      on: false,
-      trips: [
-        {
-          date: "2026-12-07",
-          near: null,
-          from: "alameda-seaplane",
-          to: "sf-ferry-building",
-          firstAt: 405,
-          lastAt: 420,
-          boatAt: 435,
-          picked: true,
-          guessed: false,
-          est: null,
-          seeded: false,
-        },
-      ],
-    }),
-  );
+  await seedStorage(page, tripStorage({ on: false, trips: [MORNING] }));
   await openBoard(page, { at: "2026-12-07T08:50:00-08:00" });
   await expect(page.locator("#from")).toHaveValue("alameda-seaplane");
   // Two hours after the last look at the way out, the next show is the way back.
@@ -601,20 +576,7 @@ test("Closest to me while the browser blocks location: one line, nothing asked, 
 test("`Not your trip? Tap to change.` under a trip the board picked, until the first pick or the third visit", async ({
   page,
 }) => {
-  const morning = {
-    date: "2026-12-07",
-    near: null,
-    from: "alameda-seaplane",
-    to: "sf-ferry-building",
-    firstAt: 405,
-    lastAt: 420,
-    boatAt: 435,
-    picked: true,
-    guessed: false,
-    est: null,
-    seeded: false,
-  };
-  await seedStorage(page, tripStorage({ on: false, trips: [morning] }));
+  await seedStorage(page, tripStorage({ on: false, trips: [MORNING] }));
   await openBoard(page);
   const hint = page.locator("#trip-hint");
   await expect(caption(page)).toHaveText("YOUR WAY BACK");
@@ -636,28 +598,23 @@ test("`Not your trip? Tap to change.` under a trip the board picked, until the f
   expect(await stored(page, "wb:hint")).toEqual({ visits: 3, done: false });
 });
 
+test("coming back through the back/forward cache is one visit, not two", async ({ page }) => {
+  await seedStorage(page, tripStorage({ on: false, trips: [MORNING] }));
+  await openBoard(page);
+  await expect(page.locator("#trip-hint")).toBeVisible();
+  expect(await stored(page, "wb:hint")).toEqual({ visits: 1, done: false });
+  // A browser fires both on the way back, in this order.
+  await setVisible(page, false);
+  await setVisible(page, true);
+  await page.evaluate(() => {
+    dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true }));
+  });
+  await expect(page.locator("#trip-hint")).toBeVisible();
+  expect(await stored(page, "wb:hint")).toEqual({ visits: 2, done: false });
+});
+
 test("the hint goes for good after the rider's first pick", async ({ page }) => {
-  await seedStorage(
-    page,
-    tripStorage({
-      on: false,
-      trips: [
-        {
-          date: "2026-12-07",
-          near: null,
-          from: "alameda-seaplane",
-          to: "sf-ferry-building",
-          firstAt: 405,
-          lastAt: 420,
-          boatAt: 435,
-          picked: true,
-          guessed: false,
-          est: null,
-          seeded: false,
-        },
-      ],
-    }),
-  );
+  await seedStorage(page, tripStorage({ on: false, trips: [MORNING] }));
   await openBoard(page);
   await expect(page.locator("#trip-hint")).toBeVisible();
   await page.locator("#flip").click();
