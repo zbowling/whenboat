@@ -628,12 +628,15 @@ panel (`panel`, system corner radius), no border.
   and the wave along the bottom edge with the boat on its second crest. The
   boat is dropped below 120 dp of width. `Demo timetable` sits at the end of
   the `Leave` line when the data is synthetic.
-- **Medium (≥ 250 dp wide):** the same stack on the left; on the right FROM/TO
-  in the route style (hollow and filled dots joined by the dashed line, short
-  names, `EVENING · FROM`) and the engine's next line (`Next option: leave
-  5:45`).
-- Other states (`No more boats today`, `Timetable expired`, `Set up your
-  commute`, `No timetable yet`) show the headline at 24 sp over its detail.
+- **Medium (from 300 × 180 dp, more at larger text sizes; `mediumMinSize`
+  below):** the same stack on the left; on the right FROM/TO in the route style
+  (hollow and filled dots joined by the dashed line, short names,
+  `EVENING · FROM`) and the engine's next line (`Next option: leave 5:45`).
+- Other states (`No more boats today`, `Timetable expired`, `Pick your
+  terminal`, `No timetable yet`) show the headline at 24 sp over its detail.
+  `Departs at 5:20`, with no time to the terminal, is over where the boat goes
+  (`to Alameda Seaplane`).
+  `Set up your commute` is only for settings from before the commute model.
 - The content is centred in the space above the wave, so a taller cell (a
   real 4×2 is taller than 2 rows of the golden) has no empty band.
 - **Large text:** a widget's box is fixed, so its text follows the system
@@ -653,12 +656,12 @@ The widget text is the engine's glance text (`:core glanceText`, pinned by
 `glance/cases.json`): the title `Leave 5:00` (split only for layout;
 `leaveParts` must rejoin to it exactly) and the ferry `5:20 ferry`, the
 scheduled departure, never the estimate. The `to Alameda Seaplane` line is
-the widget's own join (whether to keep it is an owner decision). Outside
-leave states there is no ferry line, so tomorrow's boat never shows as a
-dayless `7:10 ferry`: the widget shows the engine's headline over its detail. A
-title whose time comes first (`09:35 出发`) is shown as a headline too, and a
-headline of words wraps only at its spaces: a Chinese word's characters are
-held together with word joiners (`wordsWhole`, `WidgetWordsWholeTest`),
+the widget's own join. Outside leave states there is no ferry line, so
+tomorrow's boat never shows as a dayless `7:10 ferry`: the widget shows the
+engine's headline over its detail, or over the destination with no leave time
+(`TooFarFlagSurfacesTest`). A title whose time comes first (`09:35 出发`) is
+shown as a headline too, and a headline of words wraps only at its spaces: a
+Chinese word's characters are held together with word joiners (`wordsWhole`, `WidgetWordsWholeTest`),
 so zh-Hans on a 24-hour clock never draws `09:35 出` / `发`. The small
 stack's leave time is one line sized to the widget's own width
 (`fitTime`, `WidgetTimeFitTest`). A five-character time (`09:35` on a
@@ -668,9 +671,11 @@ does the medium layout. It never shows a countdown. On Android 12+ it uses
 responsive `RemoteViews(Map<SizeF, RemoteViews>)` (narrow, small, medium); on
 10–11 it picks a layout from the widget options. `updatePeriodMillis="0"`:
 the widget redraws on data changes and once at the earliest of
-`glanceNextChange` (the next terminal-local midnight, or just after the
-leave-by passes), the next direction change or the override expiry, via a
-non-waking `AlarmManager.RTC` alarm that is exact when exact alarms are
+`glanceNextChange` (the next terminal-local midnight, just after the leave-by
+passes, a fresh estimate going stale, a suspended boat's leave-by, a boat in
+port leaving), the end of the too-far flag and the trip decision's next leg
+(before the commute model, the next direction change or the override expiry),
+via a non-waking `AlarmManager.RTC` alarm that is exact when exact alarms are
 allowed, always with a 10-minute window alarm as a backup (Android's default
 inexact window can run an hour, leaving `Leave 5:00` up after 5:00). Revoking
 "Alarms & reminders" removes the exact alarm and ends the process without a
@@ -678,9 +683,9 @@ broadcast; the window survives, so the widget still moves on within 10 minutes.
 Each redraw sets both again for the next change, so the backup only fires when
 the exact alarm didn't. It never polls.
 
-A tap opens `whenboat://board?from&to&commute`, which shows the automatic
-commute view when it still matches. Android 12+ uses `res/layout/widget_preview.xml`
-(the small layout with example values) in the picker; 10–11 use
+A tap opens `whenboat://board?from&to&auto=1`: the trip the app chooses, never a
+pick. Android 12+ uses `res/layout/widget_preview.xml` (the small layout with
+example values) in the picker; 10–11 use
 `widget_preview_image`. Settings → "Add the widget to your home screen" uses
 `requestPinAppWidget`.
 
@@ -736,12 +741,13 @@ app has ever run:
 
 | Id | Label (long / short) | Opens |
 |---|---|---|
-| `evening` | Your way back / Way back | a pick of the seed reversed (commute model); before it, the default commute in the evening direction |
-| `morning` | Your trip / Your trip | a pick of the seed, the rider's first trip (commute model); before it, the default commute in the morning direction |
+| `evening` | Your way back / Way back | a pick of the seed reversed |
+| `morning` | Your trip / Your trip | a pick of the seed, the rider's first trip |
 | `remind_next` | Remind me for the next boat / Remind me | the reminder sheet for the boat the main screen answers with |
 
-- **Commute shortcuts** without the commute model (a path the app no longer
-  takes; with it both are picks, as in the table) do what the flip button does
+- **`Your trip` and `Your way back`** with no seed open the trip the app
+  chooses, never a pair nobody chose (`showCommute` in `AppViewModel.kt`).
+  Settings from before the commute model do what the flip button does
   (`withDirection` in `RouteModel.kt`): asking for the automatic direction
   clears a manual flip, asking for the other one flips until the next window
   end (`MORNING · UNTIL 7:30`). With no commute they open the commute setup.
@@ -749,7 +755,7 @@ app has ever run:
   the rider taps `Set leave alert`. With no boat to catch, the main screen's
   honest answer is all that shows. A cold start waits for the bundled
   timetable and reads the stores, so the sheet is pre-filled with the
-  commute's minutes, not defaults.
+  trip's minutes, not defaults.
 - **Assistant:** the same file declares the `actions.intent.OPEN_APP_FEATURE`
   capability, with each shortcut's names (`res/values/strings.xml`
   `shortcut_*_names`) as inline inventory: "Hey Google, open evening commute
@@ -781,8 +787,9 @@ editor, with the mark (`ic_stat_whenboat`) as its icon.
 
 - **Label** `Leave 5:00`, **subtitle** `5:20 ferry`: the engine's glance title and ferry
   (`tileUiState` in `WidgetUiState.kt`, from `widgetUiState`), so it never
-  counts down. Other states show the engine's headline and detail (`No more
-  boats today`, `Set up your commute`).
+  counts down. With no time to the terminal it is `Departs at 5:20` over
+  `5:20 ferry`. Other states show the engine's headline and detail (`No more
+  boats today`, `Pick your terminal`).
 - It's computed from local data when the panel opens, and follows the stores
   while it listens, so setting or removing an alert from the sheet it opened
   shows at once. Nothing polls.
