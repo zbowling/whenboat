@@ -10,6 +10,7 @@ import dev.whenboat.core.engine.ParkingText
 import dev.whenboat.core.engine.parkingRows
 import dev.whenboat.core.engine.parkingText
 import dev.whenboat.core.engine.parseInstant
+import dev.whenboat.core.engine.reachesLotAt
 import dev.whenboat.core.model.ParkingDoc
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
@@ -17,6 +18,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.boolean
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.int
+import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -24,7 +26,7 @@ import org.junit.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
-/** parking/cases.json `text`: what a rider reads (docs/domain/parking.md). */
+/** parking/cases.json: what a rider reads, and when they reach the lot (docs/domain/parking.md). */
 class ParkingFixtureTest {
     private val fixtures = Fixtures.load("parking/cases.json")
 
@@ -132,6 +134,22 @@ class ParkingFixtureTest {
                 assertEquals(divider, got.divider, label)
                 assertEquals(expect.flag("demo"), got.demo, label)
             }
+        }
+    }
+
+    @Test
+    fun reaches() {
+        for (c in cases("reaches")) {
+            assertEquals(
+                parseInstant(c.text("expect")!!),
+                reachesLotAt(
+                    parseInstant(c.text("scheduledDeparture")!!),
+                    c["marginMinutes"]!!.jsonPrimitive.int,
+                    c["parkAndWalkMinutes"]!!.jsonPrimitive.intOrNull,
+                    c.text("now")?.let(::parseInstant),
+                ),
+                c.text("id"),
+            )
         }
     }
 

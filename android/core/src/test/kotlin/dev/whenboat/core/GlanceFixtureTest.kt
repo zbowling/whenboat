@@ -4,11 +4,14 @@ import dev.whenboat.core.engine.ClockFormat
 import dev.whenboat.core.engine.Plan
 import dev.whenboat.core.engine.ReminderSound
 import dev.whenboat.core.engine.SavedReminder
+import dev.whenboat.core.engine.SpokenGlance
 import dev.whenboat.core.engine.computeAnswer
 import dev.whenboat.core.engine.evaluate
+import dev.whenboat.core.engine.glanceNextChange
 import dev.whenboat.core.engine.glanceText
 import dev.whenboat.core.engine.liveCountdownText
 import dev.whenboat.core.engine.parseInstant
+import dev.whenboat.core.engine.spokenGlance
 import dev.whenboat.core.model.DepartureBoard
 import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonArray
@@ -21,8 +24,8 @@ import java.time.Duration
 import kotlin.test.assertEquals
 
 /**
- * glance/cases.json: the absolute title and ferry of a scenario's answer, and
- * the live countdown line from the function the app's countdown calls
+ * glance/cases.json: what a glance surface shows and speaks for a scenario's
+ * answer and when it redraws, and the live countdown line from the function the app's countdown calls
  * ([liveCountdownText]) for an alert armed on that sailing with the case's
  * minutes.
  */
@@ -60,13 +63,19 @@ class GlanceFixtureTest(
         val c = doc["answers"]!!.jsonArray.map { it.jsonObject }.first { it["scenario"].str == id }
         val sc = Fixtures.load("scenarios/$id.json")
         val board = Fixtures.json.decodeFromJsonElement(DepartureBoard.serializer(), sc["board"]!!)
-        val answer = computeAnswer(board, parseInstant(sc["now"].str!!), Fixtures.scenarioPlan(sc), sc["deviceTimeZone"].str!!, clock)
+        val now = parseInstant(sc["now"].str!!)
+        val plan = Fixtures.scenarioPlan(sc)
+        val answer = computeAnswer(board, now, plan, sc["deviceTimeZone"].str!!, clock)
         val g = glanceText(answer, clock)
         val e = c["expect"]!!.jsonObject[h]!!.jsonObject
         assertEquals(e["title"].str, g.title, "title")
         assertEquals(e["ferry"].str, g.ferry, "ferry")
-        e["detail"].str?.let { assertEquals(it, g.detail, "detail") }
+        if (g.ferry == null) assertEquals(e["detail"].str, g.detail, "detail")
         e["third"].str?.let { assertEquals(it, g.next ?: g.detail, "third") }
+        val heard = e["spoken"]!!.jsonObject
+        val spoken = SpokenGlance(heard["title"].str!!, heard["detail"].str!!, heard["next"].str)
+        assertEquals(spoken, spokenGlance(answer, board, plan, clock, now), "spoken")
+        c["nextChange"].str?.let { assertEquals(parseInstant(it), glanceNextChange(answer, now), "nextChange") }
     }
 
     private fun live() {

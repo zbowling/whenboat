@@ -107,6 +107,12 @@ object Voice {
         lang: String = ENGLISH,
     ) = tr(lang, "voice.needsTimetable", "app" to appName)
 
+    /** A timetable is there, but no trip is known: never an answer for a pair nobody chose. */
+    fun pickTerminal(
+        appName: String,
+        lang: String = ENGLISH,
+    ) = tr(lang, "voice.pickTerminal", "app" to appName)
+
     fun notificationsOff(
         appName: String,
         lang: String = ENGLISH,
