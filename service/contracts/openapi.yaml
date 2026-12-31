@@ -1461,7 +1461,7 @@ components:
                   scheduledDeparture: { type: string, format: date-time }
               event:
                 type: [object, "null"]
-                description: "Special event service, which the timetable doesn't have: a boat with no trip and no nextSailing, at a dock used for special events only, or seen at one within 90 min."
+                description: "Special event service, which the timetable doesn't have: a boat with no trip and no nextSailing, at a dock used for special events only, or seen at one within 90 min. A boat known by AIS (Golden Gate Ferry's) has it only while it is at the dock."
                 required: [dock, name, docked]
                 properties:
                   dock: { type: string, description: "The event dock's id. Not one of `terminals`." }

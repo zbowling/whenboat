@@ -117,8 +117,10 @@ dock used for those only (`vessels.eventDocks`: Pier 48 and Oracle Park) is on
 special event service, and so is one the poller saw there in the last 90
 minutes, until it ties up at a yard or a published sailing takes over. The
 poller runs while riders are asking, so a boat nobody watched at the dock
-isn't known once it has left. A boat on its way to the event isn't either:
-nothing in the feed says where it is going.
+isn't known once it has left. Nor is a boat known by AIS (Golden Gate
+Ferry's), since the poller records docks from the operator's feed only. A boat
+on its way to the event isn't known either: nothing in the feed says where it
+is going.
 Not on: Web, Apple, Android. The service sends it as `event`.
 
 <!-- code -->

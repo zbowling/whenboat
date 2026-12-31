@@ -1,10 +1,11 @@
 // The vehicle-positions poller (src/lib/live/poll.ts): one request, stored for `/vessels`.
 import { describe, expect, it } from "vitest";
+import type { Sightings } from "../../src/lib/live/boats.ts";
 import { pollVehicles, REFUSED_BACKOFF_MS } from "../../src/lib/live/poll.ts";
 import type { StoredVehicles } from "../../src/lib/live/vessels.ts";
 import { keys } from "../../src/lib/publish/layout.ts";
 import { MemoryStore } from "../../src/lib/store/memory.ts";
-import { getJSON } from "../../src/lib/store/types.ts";
+import { getJSON, putJSON } from "../../src/lib/store/types.ts";
 import { sfbay } from "../../src/regions/sfbay.ts";
 
 const NOW = Date.parse("2026-12-20T02:30:00Z");
@@ -17,6 +18,17 @@ function poll(answer: () => Response | Promise<Response>) {
     return answer();
   }) as typeof globalThis.fetch;
   return { store, calls, run: () => pollVehicles({ store, region: sfbay, apiKey: "k", now: () => NOW, fetch }) };
+}
+
+const STORED: StoredVehicles = { schema: 1, fetchedAt: NOW - 10_000, feed: { entity: [{ id: "before" }] } };
+
+/** The poll's result, once the feed stored before it is known to be there still, unchanged. */
+async function keepsStored(answer: () => Response | Promise<Response>) {
+  const p = poll(answer);
+  await putJSON(p.store, keys.vehicles("sfbay"), STORED);
+  const result = await p.run();
+  expect((await getJSON(p.store, keys.vehicles("sfbay")))?.value).toEqual(STORED);
+  return result;
 }
 
 describe("pollVehicles", () => {
@@ -43,18 +55,44 @@ describe("pollVehicles", () => {
     });
   });
 
-  it("waits long after a refused key and stores nothing", async () => {
-    const p = poll(() => new Response("no", { status: 401 }));
-    expect(await p.run()).toEqual({ status: "refused", detail: "HTTP 401", nextMs: REFUSED_BACKOFF_MS });
-    expect(await getJSON(p.store, keys.vehicles("sfbay"))).toBeNull();
+  it("records nothing from a report stamped more than a minute ahead", async () => {
+    const T = NOW / 1000;
+    // Tied up at Pier 48, so each report gives a sailing, an event dock and a stop.
+    const boat = (id: string, timestamp?: number) => ({
+      vehicle: {
+        trip: { tripId: `t-${id}`, startDate: "20261219" },
+        position: { latitude: 37.77492, longitude: -122.38655, speed: 0 },
+        vehicle: { id, label: id },
+        ...(timestamp !== undefined && { timestamp }),
+      },
+    });
+    const feed = {
+      header: { timestamp: T + 3600 },
+      entity: [boat("Argo", T + 60), boat("Lyra", T + 61), boat("Vela")],
+    };
+    const p = poll(() => Response.json(feed));
+    await p.run();
+    const seen = (await getJSON<Sightings>(p.store, keys.sightings("sfbay")))!.value;
+    expect(Object.keys(seen.dates["2026-12-19"]!)).toEqual(["t-Argo"]);
+    for (const record of [seen.boats, seen.events, seen.stops]) expect(Object.keys(record!)).toEqual(["Argo"]);
+    // The stored feed stays as it came.
+    expect((await getJSON<StoredVehicles>(p.store, keys.vehicles("sfbay")))?.value.feed).toEqual(feed);
+  });
+
+  it("waits long after a refused key and keeps the stored feed", async () => {
+    expect(await keepsStored(() => new Response("no", { status: 401 }))).toEqual({
+      status: "refused",
+      detail: "HTTP 401",
+      nextMs: REFUSED_BACKOFF_MS,
+    });
   });
 
   it("keeps the stored feed when the answer isn't a feed, or when storing it fails", async () => {
-    const bad = poll(() => Response.json({ entity: {} }));
-    expect(await bad.run()).toMatchObject({ status: "failed", detail: "not a vehicle-positions feed" });
-    expect(await getJSON(bad.store, keys.vehicles("sfbay"))).toBeNull();
-    const nul = poll(() => Response.json(null));
-    expect(await nul.run()).toMatchObject({ status: "failed" });
+    expect(await keepsStored(() => Response.json({ entity: {} }))).toMatchObject({
+      status: "failed",
+      detail: "not a vehicle-positions feed",
+    });
+    expect(await keepsStored(() => Response.json(null))).toMatchObject({ status: "failed" });
     const full = poll(() => Response.json({ entity: [] }));
     full.store.put = () => Promise.reject(new Error("R2 down"));
     expect(await full.run()).toEqual({
@@ -65,9 +103,13 @@ describe("pollVehicles", () => {
   });
 
   it("backs off on 429 and keeps the last stored feed on any failure", async () => {
-    const p = poll(() => new Response("slow down", { status: 429 }));
-    expect(await p.run()).toMatchObject({ status: "failed", nextMs: 4 * sfbay.vessels!.pollSeconds * 1000 });
-    const down = poll(() => Promise.reject(new Error("network")));
-    expect(await down.run()).toMatchObject({ status: "failed", detail: "network" });
+    expect(await keepsStored(() => new Response("slow down", { status: 429 }))).toMatchObject({
+      status: "failed",
+      nextMs: 4 * sfbay.vessels!.pollSeconds * 1000,
+    });
+    expect(await keepsStored(() => Promise.reject(new Error("network")))).toMatchObject({
+      status: "failed",
+      detail: "network",
+    });
   });
 });

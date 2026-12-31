@@ -113,6 +113,12 @@ describe("special event service", () => {
     expect(carina(feed(BAY, 10, T + 120), ran, NOW + 120_000).event).toBeNull();
     const unlisted = recordSightings(atPier, feed(BAY, 10, T + 60, "game"), places)!;
     expect(carina(feed(BAY, 10, T + 120), unlisted, NOW + 120_000).event).toEqual(left);
+    // The published sailing still ended it when a trip the timetable doesn't have comes after.
+    const both = recordSightings(ran, feed(BAY, 10, T + 90, "game"), places)!;
+    expect(carina(feed(BAY, 10, T + 120), both, NOW + 120_000).event).toBeNull();
+    // At the dock again after that sailing, it is on a new event.
+    const back = recordSightings(both, feed(PIER_48, 0, T + 600), places)!;
+    expect(carina(feed(BAY, 10, T + 660), back, NOW + 660_000).event).toEqual(left);
   });
 
   it("goes on at Main Street, beside the Bay Ship & Yacht yard", () => {

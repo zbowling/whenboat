@@ -87,6 +87,19 @@ export interface EventInput {
 }
 
 /**
+ * Whether the boat has reported a published sailing after `at`. Its last trip
+ * alone can't say: a trip the timetable doesn't have may have followed. Nor can
+ * the sailings alone: another boat may have taken that one over.
+ */
+function ranSince(id: string, at: number, { sightings, published }: EventInput): boolean {
+  const last = sightings?.boats[id];
+  if (last && last.at > at && published(last.date, last.tripId)) return true;
+  return Object.entries(sightings?.dates ?? {}).some(([date, trips]) =>
+    Object.entries(trips).some(([tripId, s]) => s.id === id && s.at > at && published(date, tripId)),
+  );
+}
+
+/**
  * Sets `event` on the boats of special event service: at an event dock, or
  * seen at one within EVENT_MINUTES. A published sailing always wins: the one
  * the boat reports, one it has reported since, or the one it waits for.
@@ -103,8 +116,7 @@ export function markEvents(vessels: Vessel[], input: EventInput): void {
     const seen = input.sightings?.events?.[v.id];
     const dock = input.docks.find((d) => d.id === seen?.dock);
     if (!seen || !dock || input.now / 1000 - seen.at > EVENT_MINUTES * 60) continue;
-    const since = input.sightings?.boats[v.id];
-    if (since && since.at > seen.at && input.published(since.date, since.tripId)) continue;
+    if (ranSince(v.id, seen.at, input)) continue;
     v.event = { dock: dock.id, name: dock.name, docked: false };
   }
 }
