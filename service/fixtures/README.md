@@ -122,7 +122,7 @@ depends on them, and no case has a `now`. The web runs them in
 and Apple in `apple/WhenBoatKit/Tests/WhenBoatKitTests/ConnectionTests.swift`.
 The service doesn't check `config` against `sfbay.ts`: the rule isn't in
 the region config or the terminal catalog
-([connections.md](../../docs/domain/connections.md#build-order), step 3).
+([connections.md](../../docs/domain/connections.md#not-built)).
 
 - `boarding-starts` (track): at 5:10:00, exactly 10 minutes before the 5:20, the boat you're past your leave time for
   reaches the pier and the label says `Likely boarding` (no time; `glyph: warning`, a small warning sign before it); the panel's spoken label adds `The 5:20 PM ferry is likely

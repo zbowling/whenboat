@@ -8,11 +8,11 @@ export const REGION = "sfbay";
 /**
  * Shuttle-to-ferry connection rules (docs/domain/connections.md), with the
  * spec's v1 defaults: towards Oakland only (towards Alameda is off, Q5),
- * T 7 and M 25, San Francisco and South San Francisco. The spec publishes
- * these six fields in the terminal catalog (`connections`, Build order step
- * 3). The catalog doesn't carry them, so the board's full timetable uses
- * this copy, and `test/timetable-connections.test.ts` keeps it equal to the
- * fixtures' `config` (service/fixtures/connections/cases.json).
+ * T 7 and M 25, San Francisco and South San Francisco. The terminal catalog
+ * doesn't carry these six fields (connections.md "Not built"), so the
+ * board's full timetable uses this copy, and
+ * `test/timetable-connections.test.ts` keeps it equal to the fixtures'
+ * `config` (service/fixtures/connections/cases.json).
  */
 export const CONNECTION_RULES: readonly ConnectionRule[] = [
   {

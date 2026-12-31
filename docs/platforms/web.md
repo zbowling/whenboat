@@ -307,8 +307,9 @@ answer, a row's words, the reminder sheet, an alert or a notification.
   reminder sheet or the alert. Towards Alameda has no rule in v1, so Jack
   London → Alameda Bohol Circle shows nothing.
 - **The rule.** `CONNECTION_RULES` in `src/lib/config.ts` holds the six
-  catalog fields. The terminal catalog doesn't publish `connections` yet
-  (the spec's Build order step 3), so the board carries this copy.
+  catalog fields. The terminal catalog doesn't publish `connections`
+  ([not built](../domain/connections.md#not-built)), so the board carries
+  this copy.
   `test/timetable-connections.test.ts` keeps it equal to the fixtures'
   `config`. Once the catalog publishes the field, the board should read it
   from there instead, and a catalog without the field then gives no lines.

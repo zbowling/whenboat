@@ -1,18 +1,15 @@
 # Connections: the water shuttle and the Oakland ferry
 
-> **Partly built.** Built and passing: the fixtures
+> **Partly built.** All three engines pass the fixtures
 > (`service/fixtures/connections/cases.json`, every section of the
-> [Fixture plan](#fixture-plan) except the three Q5 `ours-*` cases), the
-> engine functions and strings in all three engines (Build order steps 2
-> and 4), and the surfaces (step 6) in all three clients: Woodstock's
-> `Full timetable` and WhenBoat's shuttle timetable on Apple and Android,
-> and the whenboat.com board's timetable list. Surfaces are timetables
-> only, towards Oakland only: the engine's line in `ink2` and the note at
-> the top, with no glyph. They use this page's defaults (T 7, M 25, South
-> San Francisco included, towards Alameda off). Not done: the design study
-> (step 5) was not run, so the glyph is open
-> ([Q15](#owner-questions)); and the service rule, catalog field and
-> OpenAPI (step 3) are unbuilt. The apps read the six
+> [Fixture plan](#fixture-plan) except the three Q5 `ours-*` cases), and
+> three timetables show connections: Woodstock's `Full timetable` and
+> WhenBoat's shuttle timetable on Apple and Android, and the whenboat.app
+> board's timetable list. Each shows the engine's line in `ink2` and the
+> note at the top, towards Oakland only, with no glyph, on this page's
+> defaults (T 7, M 25, South San Francisco included, towards Alameda off).
+> The rule in the service's region config, the terminal catalog's field and
+> the design study are [not built](#not-built). The apps read the six
 > published fields from the [region pack](content-packs.md#the-region-pack);
 > the web board keeps them in `CONNECTION_RULES` (`web/src/lib/config.ts`).
 > A test in each pins the shipped copy to the fixtures' `config`. The numbers come from the bundled timetable
@@ -78,7 +75,7 @@ fixtures disagree, the fixtures win.
 
 - **Where:** only in timetables in v1: Woodstock's `Full timetable`,
   WhenBoat's timetable when the shown pair is the shuttle, and the
-  whenboat.com board's timetable list. It isn't shown on main-screen rows,
+  whenboat.app board's timetable list. It isn't shown on main-screen rows,
   widgets, notifications, Live Activities or reminders.
 - **Towards Alameda** (the ferry first, then the shuttle) is specified here,
   but it's **off in v1 unless the owner opts in** (Q5). The operator marks
@@ -826,7 +823,7 @@ v1 highlights these in the timetable and nowhere else.
 | Woodstock `Full timetable`, Towards Oakland | **Yes**: the label line on each connecting row, plus the note |
 | Woodstock `Full timetable`, Towards Alameda | Only if the owner opts in (Q5) |
 | WhenBoat's timetable when the shown pair is the shuttle | **Yes**, the same, with the same Q5 rule for Jack London → Alameda Landing |
-| whenboat.com board's timetable list, when the selected pair is the shuttle | **Yes**, the same |
+| whenboat.app board's timetable list, when the selected pair is the shuttle | **Yes**, the same |
 | Main-screen rows: Woodstock's, WhenBoat's and the web board's upcoming rows | **No** in v1. A follow-up for a study (Q7). |
 | The answer panel, headline, detail, next line, spoken answer, footnote | No |
 | Widgets, Lock Screen, Live Activity, Android live update, watch, menu bar | **No, unless the owner says so** |
@@ -861,7 +858,7 @@ It all works offline, and nothing about the rider leaves the device.
   `ink2`. An optional small connector glyph may lead the line, in `sea` in
   Woodstock and `blue` in WhenBoat. It's graphic only and hidden from
   assistive tech, and the words carry the meaning. Whether it's used is
-  decided in the study (Build order step 5).
+  decided in a study ([Q15](#owner-questions)).
 - **Quiet.** Close to half the rows on a day carry the line (11 of 24 on
   Tuesday to Thursday, 15 of 34 on Friday, 14 of 34 on Saturday and
   Sunday), so it must be the quietest text in the row. The operator uses a
@@ -896,9 +893,8 @@ It all works offline, and nothing about the rider leaves the device.
   name `rowDay` yet either. That's an existing gap,
   [components.md](../design/components.md).)
 - The note is plain text, read once before the first section header.
-- After the build, record the actual VoiceOver, TalkBack and web screen
-  reader announcements in `docs/platforms/apple.md`, `android.md` and
-  `web.md` (Build order step 7).
+- What VoiceOver, TalkBack and a web screen reader are given is recorded in
+  `docs/platforms/apple.md`, `android.md` and `web.md`.
 
 ## Location and reminders
 
@@ -1201,42 +1197,23 @@ shape (no operator marks, so no `marks` or `differences`):
 | `ours-friday-from-ferry` | Fri. Shuttles back: 7:31, 7:53, 8:15, 8:37, 9:13, 9:35, 9:57, 10:19, 10:55, 11:17, 11:39, 12:15, 12:37, 12:59, 13:35, 13:57, 14:19, 14:41, 15:03, 15:39, 16:01, 16:37, 16:59, 17:39, 18:01, 18:23, 18:45, 19:21, 19:43, 20:05, 20:27, 21:03, 21:25. Ferries as Tue. | 7:53 ← SF 7:05; 8:15 ← SF 7:30; 9:13 ← SF 8:35; 10:19 ← SF 9:35; 10:55 ← SF 10:05; 11:39 ← SF 11:00; 12:15 ← SF 11:25; 12:59 ← SF 12:25; 14:19 ← SF 13:35; 16:59 ← SF 16:25; 18:23 ← SSF 17:30; 18:45 ← SF 18:00; 19:43 ← SF 19:05; 21:03 ← SF 20:25. The other 19: none. |
 | `ours-sat-sun-from-ferry` | Sat. Shuttles back as Fri. From SF: 9:20, 10:35, 11:30, 12:50, 13:45, 14:10, 14:30, 15:30, 16:30, 17:00, 17:50, 19:10, 20:30, 22:15, each arriving 35 min later. 13 of them are through trips, so use `+` ids. | 10:19 ← 9:20; 12:15 ← 11:30; 13:35 ← 12:50; 14:41 ← 13:45; 15:03 ← 14:10; 18:45 ← 17:50; 20:05 ← 19:10; 21:25 ← 20:30. The other 25: none. |
 
-## Build order
+## Not built
 
-1. **Owner answers** to Q1–Q6 below, or acceptance of the defaults.
-2. **Fixtures:** `connections/cases.json` from `build.mjs` (`config`,
-   `cases`, `operator`, `labels`), the operator check in `build.mjs`, the
-   README row, then `make fixtures` and `make test-contracts`.
-3. **Service:**
-   - a `ConnectionRule` type and `connections` in `sfbay.ts`, with
-     `endpoints`, `checked` and `evidence`;
-   - the moved-stop check in the importer, with its test;
-   - the catalog field (the six published fields only), OpenAPI and the
-     version hash, and an `IMPORTER_VERSION` bump;
-   - a test against `config`;
-   - rebuild the bundled snapshot (web and both apps' copies).
-4. **Engines,** web first: `connections()` and the label, heard and note
-   strings in `web/src/lib/engine`, then `android/core`, then
-   `apple/WhenBoatKit`. All three must pass every section.
-5. **Design study,** with the `whenboat-design` skill, before any surface:
-   the Tuesday-to-Thursday and Friday timetables in Woodstock's Harbor
-   night (light and dark) and in WhenBoat's Sky panel, at the default text
-   size and at AX1, with the label line, the optional glyph and the note.
-   Get it approved.
-6. **Surfaces** (timetables only):
-   - the boards for the ferry pairs, from the cached day files;
-   - Woodstock's `Full timetable` (Apple and Android);
-   - WhenBoat's timetable for the shuttle pair;
-   - the web board's timetable list for the shuttle pair, with the row
-     button's `aria-label`;
-   - the row's accessibility element, as in [Screen readers](#screen-readers).
-7. **Verify** with the `whenboat-verify` skill (screenshots of the
-   Tue–Thu and Friday timetables in both apps and on the web). Record the
-   actual VoiceOver, TalkBack and web announcements in
-   `docs/platforms/apple.md`, `android.md` and `web.md`. Then update
-   [woodstock.md](../design/woodstock.md), a pointer from
-   [leave-time.md](leave-time.md), [docs/README.md](../README.md) and the
-   fixtures README. Mark this page built.
+- **The rule in the service's region config:** a `ConnectionRule` type and
+  `connections` in `service/src/regions/sfbay.ts`, with `endpoints`,
+  `checked` and `evidence`, the importer's moved-stop check, and a test of
+  that copy against the fixtures' `config`
+  ([Where the rule lives](#where-the-rule-lives)).
+- **The published field:** `connections` in the terminal catalog and its
+  OpenAPI schema. The apps read the six fields from the region pack, and
+  the web board from `CONNECTION_RULES`.
+- **The design study and the glyph** ([Q15](#owner-questions)): the
+  Tuesday-to-Thursday and Friday timetables in Woodstock's Harbor night
+  (light and dark) and in WhenBoat's Sky panel, at the default text size and
+  at AX1, with the label line, the note, and the glyph both ways.
+
+Towards Alameda is off by choice (Q5), not unbuilt: the engines and the
+fixtures' `cases` have both directions.
 
 ## Owner questions
 
@@ -1307,8 +1284,8 @@ Each has a default, so building can start without the answers.
     `ferry`. The label always names the destination, and never uses a bare
     `8:00 ferry`, so the visible text stays unambiguous either way.
 15. **The glyph:** an optional connector glyph before the label (`sea` in
-    Woodstock, `blue` in WhenBoat). The study (Build order step 5) shows it
-    both ways for your approval.
+    Woodstock, `blue` in WhenBoat). A study that shows it both ways
+    decides whether it's used.
 
 ## How these numbers were made
 
@@ -1326,11 +1303,7 @@ Each has a default, so building can start without the answers.
   raw GTFS (its own calendar and stay-aboard handling). They agree on
   Tuesday, Friday, Saturday and Sunday in both directions, South San
   Francisco, the T and M sweeps, the medians, the five date patterns and
-  Pier 41's zero calls, at T = 6/8 and at T = 7/9. The scripts are
-  analysis-only scratch scripts (not in the repo):
-  `conn3/analysis.mjs`, `conn3/alldates.mjs`, `conn3/windows.mjs`,
-  `conn3/measure.swift`, `critique/rule.js`, `critique-gt/gt.py` (with
-  `conn3/gt79.py` to run it at T = 7/9) and `connections/fit.py`.
+  Pier 41's zero calls, at T = 6/8 and at T = 7/9.
 - **The fixture expectations are not their output.** Each is written by
   hand from the rule, the marks and the D-list on this page.
 - **A new feed version** can change every table here. It can't change the
