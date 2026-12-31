@@ -4,10 +4,11 @@ import dev.whenboat.app.data.SuspendedBoats
 import dev.whenboat.app.data.TimetableSnapshot
 import dev.whenboat.app.data.WireJson
 import dev.whenboat.app.settings.AppSettings
+import dev.whenboat.app.ui.BrowseRoute
 import dev.whenboat.app.ui.MainUiState
 import dev.whenboat.app.ui.RouteContext
 import dev.whenboat.app.ui.UiInputs
-import dev.whenboat.app.ui.departedRow
+import dev.whenboat.app.ui.mainUiState
 import dev.whenboat.app.ui.rows
 import dev.whenboat.app.ui.showable
 import dev.whenboat.app.ui.timetableUiState
@@ -131,8 +132,9 @@ class RowsFixtureTest {
                 val plan = plan(scenario, atFrom = false)
                 val answer = computeAnswer(board, now, plan, scenario.text("deviceTimeZone")!!, clock)
                 val inputs = inputs(board, now, suspensions, clock)
+                val departed = mainUiState(inputs, BrowseRoute(board.from.id, board.to.id)).departed
                 val main =
-                    (listOfNotNull(departedRow(board, answer, inputs)) + rows(board, answer, inputs))
+                    (listOfNotNull(departed) + rows(board, answer, inputs))
                         .associate { it.sailingId to (it.estimate to it.spokenDeparture) }
                 val terminals = inputs.snapshot.terminals
                 val route = RouteContext(terminals[0], terminals[1], plan, null, null, null, TelemetrySource.Browse)
