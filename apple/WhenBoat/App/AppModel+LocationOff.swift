@@ -46,6 +46,8 @@ extension AppModel {
 
     /// A sheet over the main screen has closed.
     func sheetClosed() {
+        // Beside the answer the timetable stays, without the mark (`openSailing`).
+        if presentedSheet != .timetable { focusedSailingId = nil }
         guard customTimeAsk == .afterSheet else { return }
         // Woodstock's mode row asks; WhenBoat's minutes are in `Leaving from`.
         customTimeAsk = config.fixedPair == nil ? .none : .now

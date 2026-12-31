@@ -79,8 +79,9 @@ extension AppModel {
     func openSailing(_ id: String, from: String?, to: String?) {
         if let from, let to, !browse(from: from, to: to) { return }
         holdBoat(id)
-        focusedSailingId = id
+        // The sheet first: a timetable that opens starts with no boat marked.
         presentedSheet = .timetable
+        focusedSailingId = id
     }
 
     /// A tap on an alert in Settings: its boat's reminder sheet, with the boat's trip behind it. On the Mac the

@@ -745,7 +745,9 @@ heading: beside the answer on iPad and in the Mac window it is as tall as
 the window, and on iPhone it fills the sheet.
 
 - **Which row** (`TimetableCentering.target`): a tapped alert's sailing
-  when listed, else the answer's boat, else the first row.
+  when listed, else the answer's boat, else the first row. The alert's sailing
+  is marked only in the timetable it opened: closing that sheet, or opening the
+  timetable from the main screen, clears it (`AppModel.focusedSailingId`).
 - **When it moves** (`TimetableCentering.update`, the web's
   `CenterPolicy` rule): on open (a jump), on a new trip or a new tapped
   alert (a glide), and, until the rider scrolls, when that row changes
