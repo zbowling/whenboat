@@ -137,6 +137,31 @@ class ExactTimesTest {
         }
 
     @Test
+    fun aSaveNeverCutsTheOldFileShort() =
+        runTest {
+            val s = store()
+            s.choose(true)
+            // Open before the save: it still reads the old file whole, so the save never wrote into it.
+            val old = file.readText()
+            file.reader().use { open ->
+                s.ask(question(0)) { routes }
+                assertEquals(old, open.readText())
+            }
+            assertEquals(s.load(), store().load())
+            assertEquals(listOf(file.name), file.parentFile!!.list()!!.toList(), "no temporary file is left")
+        }
+
+    @Test
+    fun whatACutOffSaveLeftGoesAtTheNextStart() =
+        runTest {
+            val left = File(file.path + ".tmp")
+            left.parentFile!!.mkdirs()
+            left.writeText("37789500")
+            assertEquals(ExactState(), store().load())
+            assertFalse(left.exists())
+        }
+
+    @Test
     fun aDamagedFileAsksAgain() =
         runTest {
             file.parentFile!!.mkdirs()

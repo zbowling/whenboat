@@ -16,9 +16,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.SerializationException
 import java.io.File
-import java.io.IOException
 import java.time.Duration
 import java.time.Instant
 
@@ -121,35 +119,20 @@ class ExactTimes(
     }
 
     private fun read(): ExactState {
-        val stored =
-            try {
-                if (file.exists()) StoreJson.decodeFromString(StoredExact.serializer(), file.readText()) else StoredExact()
-            } catch (_: IOException) {
-                StoredExact()
-            } catch (_: SerializationException) {
-                StoredExact()
-            } catch (_: IllegalArgumentException) {
-                StoredExact()
-            }
+        val stored = readJson(file) { StoreJson.decodeFromString(StoredExact.serializer(), it) } ?: StoredExact()
         val answers = stored.answers.map { KeptAnswer(it.terminal, PointE6(it.latE6, it.lonE6), it.routes, Instant.ofEpochMilli(it.at)) }
         val state = ExactState(stored.on, if (stored.on == true) answers.current() else emptyList())
         if (state.answers.size < answers.size) write(state)
         return state
     }
 
-    /** A write that fails (a full disk) keeps the change in memory. */
     private fun write(s: ExactState) {
-        try {
-            if (s == ExactState()) {
-                file.delete()
-                return
-            }
-            file.parentFile?.mkdirs()
-            val answers = s.answers.map { StoredAnswer(it.terminal, it.point.latE6, it.point.lonE6, it.routes, it.at.toEpochMilli()) }
-            file.writeText(StoreJson.encodeToString(StoredExact.serializer(), StoredExact(s.on, answers)))
-        } catch (_: IOException) {
-            // The next write tries again.
+        if (s == ExactState()) {
+            file.delete()
+            return
         }
+        val answers = s.answers.map { StoredAnswer(it.terminal, it.point.latE6, it.point.lonE6, it.routes, it.at.toEpochMilli()) }
+        writeText(file, StoreJson.encodeToString(StoredExact.serializer(), StoredExact(s.on, answers)))
     }
 
     companion object {
