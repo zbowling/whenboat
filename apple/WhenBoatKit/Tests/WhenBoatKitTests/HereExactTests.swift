@@ -57,11 +57,11 @@ struct HereExactTests {
     }
 
     @discardableResult
-    private func here(_ c: HereController, near: Bool = true) throws -> TripHere {
+    private func here(_ c: HereController, near: Bool = true, startsHere: Bool = true) throws -> TripHere {
         try #require(
             c.tripHere(
-                from: "sf-ferry-building", to: "alameda-seaplane", usualMinutes: 10, settings: screen.settings, near: near, now: screen.now)
-        )
+                from: "sf-ferry-building", to: "alameda-seaplane", usualMinutes: 10, settings: screen.settings, near: near, now: screen.now,
+                startsHere: startsHere))
     }
 
     private func band(_ c: HereController) throws -> PaceBand { try #require(here(c).hereBand) }
@@ -77,6 +77,22 @@ struct HereExactTests {
         try here(c)
         await c.settle()
         #expect(router.asked.isEmpty)
+    }
+
+    /// The answer starts from a saved place or a cleared start: nothing on screen would use the minutes from here.
+    @Test func neverForATripThatStartsElsewhere() async throws {
+        let c = await located()
+        let elsewhere = try here(c, startsHere: false)
+        await c.settle()
+        #expect(!c.exact.due && router.asked.isEmpty)
+        c.exact.choose(true)
+        try here(c, startsHere: false)
+        await c.settle()
+        #expect(router.asked.isEmpty)
+        // The band and the hold are the same, and it asks once the trip starts here again.
+        #expect(try here(c) == elsewhere)
+        await c.settle(until: { !router.asked.isEmpty })
+        #expect(router.asked.count == 1)
     }
 
     @Test func neverForAChild() async throws {

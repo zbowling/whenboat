@@ -322,8 +322,12 @@ extension HereController {
     /// of getting there `chooseMode` picks, the pace hold, and whether the
     /// rider is at the terminal. Nil when location isn't in use. Idempotent
     /// between fixes. `near` is `Engine.near` for the trip's board and plan.
+    /// `startsHere` false: the trip starts from a saved place or a cleared
+    /// start, so no more exact time is asked for.
     /// Flow: docs/flows/time-to-terminal.md#put-the-plan-together
-    public func tripHere(from: String, to: String, usualMinutes t: Int, settings: UserSettings, near: Bool, now: Date) -> TripHere? {
+    public func tripHere(
+        from: String, to: String, usualMinutes t: Int, settings: UserSettings, near: Bool, now: Date, startsHere: Bool = true
+    ) -> TripHere? {
         guard available, enabled, permission == .granted(precise: true) else {
             follow(nil)
             return nil
@@ -376,7 +380,7 @@ extension HereController {
         let gate = Travel.atTerminal(table: table, fix: fix, grant: .precise, now: now)
         atTerminalId = gate
         let at = Pace.atFrom(mode: choice.mode, band: used?.pace, atTerminal: gate, from: from)
-        if gate != from { considerExact(table, terminal: from, fix: fix, near: near, banded: used != nil) }
+        if startsHere, gate != from { considerExact(table, terminal: from, fix: fix, near: near, banded: used != nil) }
         let gateUntil = gate.map { _ in fix.observedAt.addingTimeInterval(Double(NearConstants.maxAgeSeconds) + 0.001) }
         let held = holdPace(way, from: from, usual: t, pace: settings.pace, near: near, band: used?.pace)
         // No band in the rider's way: what the fix says in a straight line (travel-time.md "Too far from here").

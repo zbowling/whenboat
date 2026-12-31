@@ -77,8 +77,11 @@ extension AppModel {
     /// band and hold in memory (so does Reset, which turns it off).
     func setEstimateFromLocation(_ on: Bool) { setUseLocation(on) }
 
-    /// `Want more exact times?` is on screen: unanswered, with location in use, once there was something to ask.
-    var asksExactTimes: Bool { offersExactTimes && location.exact.on == nil && location.exact.due }
+    /// `Want more exact times?` is on screen: unanswered, with location in use, once there was something to ask,
+    /// and only while the answer starts from where the rider is.
+    var asksExactTimes: Bool {
+        offersExactTimes && location.exact.on == nil && location.exact.due && state.map { ends.startsHere($0.from.id) } != false
+    }
 
     /// `More exact times` has a switch in Settings: with location in use, and never for a child, by the store's age.
     var offersExactTimes: Bool { choosesGettingThere && location.exact.allowed }
