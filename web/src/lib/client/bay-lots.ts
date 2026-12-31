@@ -13,6 +13,8 @@ const LONG = 3;
 const CAR = 4.6;
 /** A space is this deep, in metres. */
 const DEEP = 5.2;
+/** The longest side of a piece of asphalt on a slope, in metres. */
+const PATCH = 8;
 /** How wide a painted line is, and how high paint lies over the asphalt, in metres. */
 const [LINE, OVER] = [0.12, 0.08];
 const [ASPHALT, WHITE] = ["87929a", "f1f0e6"];
@@ -31,7 +33,21 @@ const COATS: [string, number][] = [
   ["c98a48", 0.4],
 ];
 
-type Lot = (typeof data.lots)[number];
+interface Lot {
+  at: string;
+  away: string[];
+  back: number;
+  most: number;
+  /** Metres over the water, of all of it or of its lowest spot. */
+  up: number;
+  /** Where the ground slopes: centimetres over `up` on a grid, row by row from the north-west. */
+  rise?: { box: number[]; wide: number; deep: number; cm: number[] };
+  gate: number[];
+  edge: number[][];
+  walks: number[][];
+  rows: number[][];
+}
+const lots: Lot[] = data.lots;
 interface Space {
   /** Its middle, on the table, and the way out of it. */
   x: number;
@@ -41,11 +57,26 @@ interface Space {
 
 /** How busy a terminal's lot looks, from past counts of its riders where there are any. */
 export function shareOf(terminal: string, doc: BusyDoc | null, ms: number): number {
-  const lot = data.lots.find((l) => l.at === terminal);
+  const lot = lots.find((l) => l.at === terminal);
   return lot ? lotShare(lot, doc, "America/Los_Angeles", ms) : 0;
 }
 
 const onTable = (lon = 0, lat = 0) => new Vector2((lon + 122.35) * 2.44, (37.89 - lat) * 3.09);
+
+/** How high a lot is at a place on the table, in metres. */
+export function height({ up, rise }: Lot, x: number, z: number): number {
+  if (!rise) return up;
+  const { box, wide, deep, cm } = rise;
+  const [from, to] = [onTable(box[0], box[3]), onTable(box[2], box[1])];
+  const within = (at: number, a: number, b: number, n: number) => Math.min(n - 1.001, Math.max(0, ((at - a) / (b - a)) * (n - 1)));
+  const [u, v] = [within(x, from.x, to.x, wide), within(z, from.y, to.y, deep)];
+  const [i, j] = [Math.floor(u), Math.floor(v)];
+  const on = (row: number) => {
+    const [a = 0, b = 0] = cm.slice(row * wide + i, row * wide + i + 2);
+    return a + (b - a) * (u - i);
+  };
+  return up + (on(j) + (on(j + 1) - on(j)) * (v - j)) / 100;
+}
 
 /** The same number from 0 to 1 for the same seed, every time and on every platform. */
 export function chance(seed: number): number {
@@ -82,7 +113,7 @@ function ground(lot: Lot): Mesh {
   const [points, colors]: [number[], number[]] = [[], []];
   const tri = (paint: string, up: number, ...corners: Vector2[]) => {
     for (const p of corners) {
-      points.push(p.x, (lot.up + up) * METRE, p.y);
+      points.push(p.x, (height(lot, p.x, p.y) + up) * METRE, p.y);
       colors.push(...rgb(paint));
     }
   };
@@ -91,9 +122,19 @@ function ground(lot: Lot): Mesh {
     const [a, b, c, d] = [from.clone().add(n), to.clone().add(n), to.clone().sub(n), from.clone().sub(n)];
     tri(WHITE, up, a, b, c, a, c, d);
   };
+  // Small enough to follow the slope, and cut at the same spots on both sides of an edge, so that no gaps open.
+  const asphalt = (a: Vector2, b: Vector2, c: Vector2) => {
+    const [ab, bc, ca] = [a.distanceTo(b), b.distanceTo(c), c.distanceTo(a)];
+    const long = Math.max(ab, bc, ca);
+    if (!lot.rise || long < PATCH * METRE) return tri(ASPHALT, 0, a, b, c);
+    const [p, q, r] = long === ab ? [a, b, c] : long === bc ? [b, c, a] : [c, a, b];
+    const half = p.clone().add(q).multiplyScalar(0.5);
+    asphalt(p, half, r);
+    asphalt(half, q, r);
+  };
   const edge = lot.edge.map(([lon, lat]) => onTable(lon, lat));
-  for (const t of ShapeUtils.triangulateShape(edge, []))
-    tri(ASPHALT, 0, ...t.map((i) => edge[i] ?? new Vector2()));
+  for (const [a = 0, b = 0, c = 0] of ShapeUtils.triangulateShape(edge, []))
+    asphalt(edge[a] ?? new Vector2(), edge[b] ?? new Vector2(), edge[c] ?? new Vector2());
   for (const [a = 0, b = 0, c = 0, d = 0, count = 0, side = 1] of lot.rows) {
     const [from, to] = [onTable(a, b), onTable(c, d)];
     const along = to.clone().sub(from);
@@ -101,8 +142,8 @@ function ground(lot: Lot): Mesh {
     for (let i = 0; i <= count; i++) {
       const p = from.clone().addScaledVector(along, i / count);
       strip(OVER, p, p.clone().add(out), LINE);
+      if (i) strip(OVER, from.clone().addScaledVector(along, (i - 1) / count), p, LINE);
     }
-    strip(OVER, from, to, LINE);
   }
   for (const [a = 0, b = 0, c = 0, d = 0, wide = 3] of lot.walks) {
     const [from, to] = [onTable(a, b), onTable(c, d)];
@@ -147,12 +188,16 @@ export function parked(lot: Lot, day: number): { geometry: BufferGeometry; ends:
     const [c, s] = [Math.cos(turn), Math.sin(turn)];
     const slip = (chance(seed + 5) - 0.5) * 0.5;
     const own = rgb(coat);
+    // It stands on all four wheels: how much the ground climbs for each metre forward and to its side.
+    const flat = height(lot, x, z);
+    const climb = (dx: number, dz: number) => (height(lot, x + dx * METRE, z + dz * METRE) - height(lot, x - dx * METRE, z - dz * METRE)) / 2;
+    const [ahead, aside] = [climb(c, -s), climb(s, c)];
     for (let f = 0; f < kind.faces.length; f += 5) {
       corner.forEach((p, k) => {
         const i = (kind.faces[f + k] ?? 0) * 3;
         const [u, y, v] = [kind.points[i] ?? 0, kind.points[i + 1] ?? 0, kind.points[i + 2] ?? 0];
         const forward = u / 100 + slip;
-        p.set(x + (forward * c + (v / 100) * s) * METRE, (lot.up + y / 100) * METRE, z + ((v / 100) * c - forward * s) * METRE);
+        p.set(x + (forward * c + (v / 100) * s) * METRE, (flat + y / 100 + forward * ahead + (v / 100) * aside) * METRE, z + ((v / 100) * c - forward * s) * METRE);
       });
       // Across both diagonals, which holds for a face of three corners too.
       n.subVectors(corner[2], corner[0]).cross(side.subVectors(corner[3], corner[1])).normalize();
@@ -186,9 +231,9 @@ export class BayLots {
     private readonly share: (terminal: string, ms: number) => number,
   ) {
     this.group.name = "lots";
-    this.lots = data.lots.map((lot) => {
+    this.lots = lots.map((lot) => {
       const p = lot.edge.reduce((sum, [a, b]) => sum.add(onTable(a, b)), new Vector2()).divideScalar(lot.edge.length);
-      return { lot, middle: new Vector3(p.x, lot.up * METRE, p.y), built: null };
+      return { lot, middle: new Vector3(p.x, height(lot, p.x, p.y) * METRE, p.y), built: null };
     });
   }
 
