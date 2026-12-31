@@ -91,9 +91,13 @@ Every platform implements one pure function over plain data:
 
 - `now`: the injected instant.
 - `timeZone`: the board's zone. `clock`: `h12` or `h24`.
-- `operatorName`: the manifest's operator name when it lists exactly one
-  operator, otherwise `Operator`.
-- `view`: `region`, `from`, `to` and `routeIds` (below).
+- `lang`: the language of the words WhenBoat adds (attribution, count).
+- `operatorName`: the pair's one operator with realtime. Otherwise the
+  manifest's operator name when it lists exactly one operator, else
+  `Operator`.
+- `view`: `region`, `from`, `to`, `routeIds` (below) and `operatorAlerts`.
+  The last is false only when the pair's board lists operators and none has
+  realtime ([leave-time.md](leave-time.md#several-operators), rule 6).
 - `fetchedAt`: when the cached list was last confirmed by a 200 or 304
   (null if never).
 - `alerts`: the cached `alerts` array, exactly as received. Nothing is
@@ -134,6 +138,8 @@ Evaluate in this order.
    - `routes` and `terminals` are both empty (region-wide).
 
    A route-scoped item doesn't leak to another route that shares a terminal.
+   Items with `source: "operator"` are dropped when `view.operatorAlerts` is
+   false, region-wide ones included. WhenBoat advisories are unaffected.
 4. **Dismissed.** Drop items whose dismissal key is in `dismissed`.
 5. **Ended.** Drop items that have periods and whose every period has
    `end ≤ now`. The survivors are the **candidates**.
@@ -174,7 +180,7 @@ Evaluate in this order.
 |---|---|
 | Sentence | The item's `header`, verbatim |
 | Detail (list only) | `description`, verbatim, when present |
-| Link | `Details`, opening `url` in the browser. Only a URL that starts with `https://` (lowercase) followed directly by a host, has no whitespace, `\` or control characters, and parses with a non-empty host. Anything else (`http:`, `https:/host` with one slash, `https:host`, `https:///host`, `https:\\host`) is treated as null and the item stays. Forgiving parsers repair those typos in different ways, so a link would work on one platform and open nothing on another. |
+| Link | `Details`, opening `url` in the browser (a new tab on the web), so the answer stays. Only a URL that starts with `https://` (lowercase) followed directly by a host, has no whitespace, `\` or control characters, and parses with a non-empty host. Anything else (`http:`, `https:/host` with one slash, `https:host`, `https:///host`, `https:\\host`) is treated as null and the item stays. Forgiving parsers repair those typos in different ways, so a link would work on one platform and open nothing on another. |
 | Attribution, `whenboat` | `WhenBoat advisory · updated 9:12 AM` (`09:12` in h24) when `updatedAt` falls on the local date of `now`, else `WhenBoat advisory · updated Mon Nov 30`. No `updatedAt`: `WhenBoat advisory`. |
 | Attribution, `operator` | `{operatorName} alert`, e.g. `San Francisco Bay Ferry alert` |
 | Count | `1 other notice`, `2 other notices`, … |
@@ -246,7 +252,9 @@ The existing **Notice** component ([components](../design/components.md),
   5 minutes while it stays visible, with `If-None-Match`. In the apps, also
   at once when the rider taps a [route alert](route-alerts.md), and in
   a background refresh, because widgets and reminders use the list's
-  [suspended boats](suspensions.md). No glance surface shows a banner.
+  [suspended boats](suspensions.md). The watch app fetches it for them too, by
+  the same rule while it is active and in its own background refresh. No glance
+  surface and no watch screen shows a banner.
 - **200** with a valid document: replace the cached list and ETag, and set
   `fetchedAt = now`. **304:** set `fetchedAt = now`. **Anything else**
   (offline, any 4xx or 5xx, an invalid document): keep the cache untouched.

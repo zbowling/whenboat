@@ -58,7 +58,8 @@ hours. [Rules](../domain/advisories.md#fetching-and-offline-cache).
 
 Items for this pair's routes or terminals, active at this moment and not
 dismissed, are ordered by severity, then by the newest start. The first is
-the banner, and the rest are a count.
+the banner, and the rest are a count. The operator's alerts are left out on a
+pair none of whose operators has realtime.
 [Rules](../domain/advisories.md#rules).
 
 <!-- code -->
