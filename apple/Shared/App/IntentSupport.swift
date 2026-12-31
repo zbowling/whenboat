@@ -174,7 +174,6 @@ enum ReminderActions {
             sound: settings.reminderSound, now: ctx.now)
         switch outcome {
         case .armed(let text), .armedSilently(let text):
-            await scheduler.rescheduleHeadsUps(settings: settings, store: ctx.store, now: ctx.now)
             #if os(iOS) && !WOODSTOCK
             // Woodstock's countdown is off (decision 13a), as in its app.
             await LiveActivities.show(
@@ -207,7 +206,6 @@ enum ReminderActions {
         if let ask = choice.ask { try await confirm(ask) }
         let sailingId = armed.first { $0.key == key }?.sailingId
         scheduler.remove(key: key)
-        await scheduler.rescheduleHeadsUps(settings: settings, store: ctx.store, now: ctx.now)
         #if os(iOS)
         for k in LiveActivities.keys(endingWithAlert: key, sailingId: sailingId) { await LiveActivities.end(key: k) }
         #endif

@@ -45,7 +45,7 @@ public struct UserSettings: Codable, Hashable, Sendable {
     public var directionOverride: DirectionOverride?
     public var clock: ClockPreference = .system
     public var reminderSound: ReminderSound = .horn
-    /// Optional quiet heads-up before routine commute departures (off by default).
+    /// The retired routine heads-up's switch, kept for the note that it is gone (`TripSetup`).
     public var routineHeadsUp: Bool = false
     /// Anonymous route counts, opt-in: off until the rider turns them on, and
     /// read only when the build has them (`Telemetry.available`, false in v1).
@@ -83,7 +83,7 @@ public struct UserSettings: Codable, Hashable, Sendable {
     /// Not a choice: each terminal's usual parking and boarding-line windows,
     /// copied from the travel table by the app (`DriverDefaults`,
     /// travel-time.md "Driver defaults") and kept here so the widgets, the
-    /// watch, App Intents and the heads-up plan with the same numbers as the
+    /// watch and App Intents plan with the same numbers as the
     /// main screen. Nil until an app with a table has run; nil is never encoded.
     public var driverDefaults: DriverDefaults?
 

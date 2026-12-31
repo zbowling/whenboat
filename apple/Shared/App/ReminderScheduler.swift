@@ -6,7 +6,7 @@ import WhenBoatKit
 /// requests are handed to the system with a calendar trigger pinned to the
 /// terminal's zone, so it fires at the absolute instant even if the device
 /// changes zone. Confirmation text is shown only after the system accepted
-/// the request. Also plans the optional routine heads-ups.
+/// the request.
 @MainActor
 final class ReminderScheduler {
     enum Outcome: Equatable {
@@ -52,8 +52,7 @@ final class ReminderScheduler {
         return status == .authorized || status == .provisional
     }
 
-    /// Asked in context, right when the rider arms their first reminder or
-    /// turns on the routine heads-up.
+    /// Asked in context, right when the rider arms their first reminder.
     func requestPermission() async -> Bool {
         let status = await authorizationStatus()
         if Self.allows(status) { return true }
@@ -157,7 +156,7 @@ final class ReminderScheduler {
 
     func removeAll() async {
         let routine = await center.pendingNotificationRequests().map(\.identifier).filter {
-            $0.hasPrefix(HeadsUpPlanner.identifierPrefix)
+            $0.hasPrefix(RetiredHeadsUp.identifierPrefix)
         }
         let keys = armed.map(\.key)
         center.removePendingNotificationRequests(withIdentifiers: keys + routine)
@@ -416,7 +415,7 @@ final class ReminderScheduler {
     /// judge (a request from an older build), as before delivery was judged.
     /// Flow: docs/flows/reminder.md#check-again-when-its-due
     func deliver(key: String, carried: ArmedReminder?, store: SnapshotStore, now: Date, style: ClockStyle) -> Delivery {
-        if key.hasPrefix(HeadsUpPlanner.identifierPrefix) { return .present(nil) }
+        if key.hasPrefix(RetiredHeadsUp.identifierPrefix) { return .present(nil) }
         guard let saved = ReminderPlanner.delivered(key, armed: armed, carried: carried) else { return .present(nil) }
         let labels = AppConfig.current.terminalLabels
         // Its words name the terminals as the app shows them (Woodstock's dock
@@ -453,11 +452,11 @@ final class ReminderScheduler {
 
     /// The routine heads-up is retired with the commute windows it needed
     /// (docs/domain/commute-model.md section 8): every pending request of an
-    /// earlier build is removed, and none is planned. The stored flag stays,
-    /// unused, for one release. One-off leave alerts are unchanged.
-    func rescheduleHeadsUps(settings: UserSettings, store: SnapshotStore, now: Date) async {
+    /// earlier build is removed. The stored flag stays, unused, for one
+    /// release.
+    func removeRetiredHeadsUps() async {
         let stale = await center.pendingNotificationRequests().map(\.identifier).filter {
-            $0.hasPrefix(HeadsUpPlanner.identifierPrefix)
+            $0.hasPrefix(RetiredHeadsUp.identifierPrefix)
         }
         center.removePendingNotificationRequests(withIdentifiers: stale)
     }

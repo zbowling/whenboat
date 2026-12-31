@@ -133,28 +133,6 @@ struct RenamedTerminalTests {
         #expect(TripSurface.plan(settings: typed, store: store, decision: nil, from: "alameda-seaplane") == plan)
     }
 
-    /// The routine heads-up plans the followed commute: its boards exist
-    /// under the new id. With the commute as saved there is no board, and no
-    /// heads-up at all.
-    @Test func theHeadsUpFollowsTheRename() throws {
-        let store = try Self.store(retired: [.init(id: "alameda-point", replacedBy: "alameda-seaplane")])
-        func plans(_ c: Commute) -> [HeadsUp] {
-            HeadsUpPlanner.plan(commute: c, now: Self.now, deviceTimeZone: DemoData.zone, style: .h12, armedKeys: []) {
-                store.board(from: $0, to: $1, windowStart: $2, days: $3, now: $4)
-            }
-        }
-        let saved = try #require(Self.settings.defaultCommute)
-        #expect(plans(saved).isEmpty, "no board under the retired id")
-        let followed = try #require(Self.settings.following(store.terminals).defaultCommute)
-        let found = plans(followed)
-        #expect(!found.isEmpty)
-        #expect(found == plans(DemoData.commute), "the same heads-ups as a commute saved after the rename")
-        #expect(found.allSatisfy { [$0.from, $0.to].contains("alameda-seaplane") })
-        let scheduler = HereSourceChecks.code(try HereSourceChecks.read("Shared/App/ReminderScheduler.swift"))
-        // The routine heads-up is retired with the commute windows (commute-model.md section 8): the scheduler plans none.
-        #expect(!scheduler.contains("HeadsUpPlanner.plan("))
-    }
-
     // MARK: Armed reminders
 
     /// A reminder armed for the first boat at least half an hour ahead on

@@ -215,36 +215,6 @@ struct AppLogicTests {
         #expect(state.plan.accessMinutes == 20 && state.plan.marginMinutes == 0)
     }
 
-    /// Android's semantics: one per window on commute days, ten minutes before
-    /// the first boat catchable once the window opens, with the engine's text.
-    @Test func routineHeadsUpsFollowTheCommuteWindows() throws {
-        let (store, dir) = demoStore()
-        defer { try? FileManager.default.removeItem(at: dir) }
-        let noon = try #require(WBTime.parse("2026-12-07T12:00:00-08:00"))
-        let lookup: HeadsUpPlanner.BoardLookup = { store.board(from: $0, to: $1, windowStart: $2, days: $3, now: $4) }
-        let all = HeadsUpPlanner.plan(
-            commute: DemoData.commute, now: noon, deviceTimeZone: DemoData.zone, style: .h12, armedKeys: [], board: lookup)
-        #expect(
-            all.map { WBTime.rfc3339($0.fireAt, DemoData.zone) } == [
-                "2026-12-07T16:05:00-08:00", "2026-12-08T06:33:00-08:00", "2026-12-08T16:05:00-08:00",
-                "2026-12-09T06:33:00-08:00", "2026-12-09T16:05:00-08:00",
-            ])
-        let first = try #require(all.first)
-        #expect(first.title == "Leave here in 10 min")
-        #expect(first.body == "Leave work by 4:15 · 4:35 ferry")
-        #expect(first.identifier == "routine|sfbay|2026-12-07|SEA-sf--1635|sf-ferry-building")
-        #expect(all[1].body == "Leave home by 6:43 · 7:00 ferry")
-        // Never alongside a one-off reminder for the same sailing.
-        let skipped = HeadsUpPlanner.plan(
-            commute: DemoData.commute, now: noon, deviceTimeZone: DemoData.zone, style: .h12, armedKeys: [first.key], board: lookup)
-        #expect(skipped.count == 4 && !skipped.contains { $0.key == first.key })
-        // Saturday and Sunday are not commute days.
-        let friday = try #require(WBTime.parse("2026-12-11T20:00:00-08:00"))
-        let weekend = HeadsUpPlanner.plan(
-            commute: DemoData.commute, now: friday, deviceTimeZone: DemoData.zone, style: .h12, armedKeys: [], board: lookup)
-        #expect(weekend.isEmpty)
-    }
-
     @Test func aDelayedSailingStaysListedUntilItLeaves() throws {
         let sc = Fixtures.json("scenarios/missed-with-delay-estimate.json")
         let board = Fixtures.decode(DepartureBoard.self, sc["board"]!)

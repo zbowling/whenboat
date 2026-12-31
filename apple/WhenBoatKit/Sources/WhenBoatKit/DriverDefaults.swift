@@ -4,7 +4,7 @@ import Foundation
 // travel table says about parking and the boarding line at each terminal,
 // kept beside the rider's settings so every surface plans with it. The table
 // itself is in the app only (and its grids load only for a location
-// estimate); the widgets, the watch, App Intents and the routine heads-up
+// estimate); the widgets, the watch and App Intents
 // read these few numbers from the settings they already share. A surface
 // without them would answer later than the app.
 

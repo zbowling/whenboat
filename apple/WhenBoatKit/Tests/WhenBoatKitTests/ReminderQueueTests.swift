@@ -74,7 +74,7 @@ struct ReminderQueueTests {
         let queue = FakeAlertQueue()
         let old = Self.reminder("T1720", departs: "17:20", fires: "17:00")
         var headsUp = old
-        headsUp.key = HeadsUpPlanner.identifierPrefix + old.key
+        headsUp.key = RetiredHeadsUp.identifierPrefix + old.key
         try? await queue.add(headsUp, trigger: .at(old.fireAt, zone: Self.zone))
         _ = await ReminderQueue.schedule(old, trigger: .at(old.fireAt, zone: Self.zone), in: queue)
         var edited = old
@@ -89,7 +89,7 @@ struct ReminderQueueTests {
         let queue = FakeAlertQueue()
         let r = Self.reminder("T1720", departs: "17:20", fires: "17:00")
         var headsUp = r
-        headsUp.key = HeadsUpPlanner.identifierPrefix + r.key
+        headsUp.key = RetiredHeadsUp.identifierPrefix + r.key
         try? await queue.add(headsUp, trigger: .at(r.fireAt, zone: Self.zone))
         queue.refuse = true
         #expect(await ReminderQueue.schedule(r, trigger: .at(r.fireAt, zone: Self.zone), in: queue) != nil)

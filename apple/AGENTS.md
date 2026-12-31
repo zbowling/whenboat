@@ -114,7 +114,7 @@ its flows).
   a stored `Walk or drive` into per-terminal ways, `SettingsCodec.toV6`; 5
   was never released); add a `SettingsCodec.steps` entry for every new
   schema, and never rewrite the legacy keys' meaning (migration reads
-  them for one release). `Commute`, `HeadsUpPlanner` and
+  them for one release). `Commute` and
   `ClockState.make(settings:store:now:routeOverride:only:)` stay for that
   release and for the older fixtures: new surfaces use `TripSurface`.
 - The picker sheet (`TripPickerSheet`) lists terminals by name, with names

@@ -39,7 +39,7 @@ public enum ReminderQueue {
         } catch {
             return "Couldn't set the alert: \(error.localizedDescription)"
         }
-        queue.remove([HeadsUpPlanner.identifierPrefix + r.key])
+        queue.remove([RetiredHeadsUp.identifierPrefix + r.key])
         guard await queue.pending().contains(r.key) else { return "The system didn't keep the alert. Try again." }
         return nil
     }

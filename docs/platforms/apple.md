@@ -160,7 +160,7 @@ shown for a moment uses its own FROM dock's usual time through
 `FixedPair.shape` and `choosing` for one release, and migration reads
 them. `FixedPair.waterShuttle` (WhenBoatKit) kept
 the rider's choices in the shared `UserSettings`, so the engine, reminders,
-heads-ups, background refresh and the widgets read them unchanged:
+background refresh and the widgets read them unchanged:
 `browseRoute` is the direction last chosen (remembered in the App Group,
 Towards Oakland before any and after Reset), `browseAccessMinutes` the time to
 that direction's FROM dock, kept per dock in `accessMinutesByTerminal`
@@ -420,7 +420,7 @@ Activity, controls, App Shortcuts, live boat position.
    (`BGAppRefreshTask`, `UIBackgroundModes: fetch`), asked for at least 4 h
    apart, so the system runs it a few times a day. Each run syncs, asks for
    the operator's alerts, reconciles reminders (a cancellation removes its
-   alert even while the app is closed), re-plans heads-ups and reloads widget
+   alert even while the app is closed) and reloads widget
    timelines. After a sync that worked it looks for newer region and app packs
    last, since iOS may end the run early. The watch schedules `WKApplication` background refreshes the
    same way, and syncs its own window and the alerts. The Mac app refreshes
@@ -485,8 +485,7 @@ Activity, controls, App Shortcuts, live boat position.
   a swipe or from the row's menu, and on the Mac with `Remove reminder` in the
   row.
 - The same key replaces the earlier request, so repeated taps never
-  duplicate. A routine heads-up for the same sailing is removed when a
-  one-off reminder is armed.
+  duplicate.
 - On every data refresh (foreground and background, a realtime poll, a
   cache load), `ReminderScheduler.reconcile` runs the engine's pure
   `ReminderPlanner.reconcile(reminder, board, now)` for each armed reminder
@@ -627,22 +626,16 @@ Activity, controls, App Shortcuts, live boat position.
   (`ArmedReminder.userInfoValue`, `ReminderPlanner.delivered`), so an alert
   under the old key of a trip renamed the second it was due, or one whose
   saved reminders a later build can't read, is still judged (shown while
-  the boat is in port, nothing once it has gone). A routine heads-up, and a
-  leave alert with no reminder to judge (a request from a build before
-  this one), is presented unchanged, as before delivery was judged. When
+  the boat is in port, nothing once it has gone). A retired routine
+  heads-up, and a leave alert with no reminder to judge (a request from an
+  older build), is presented unchanged. When
   WhenBoat isn't in front, iOS and macOS present the alert themselves
   without running app code (see Platform differences).
 - **Routine heads-up: retired** with the commute windows it
-  needed (commute-model.md section 8). `rescheduleHeadsUps` now only
-  removes an earlier build's pending requests; `HeadsUpPlanner` stays in
-  WhenBoatKit, unused. A rider who had it on is told once. Before: same semantics as
-  Android: on commute days only, one per commute window, 10 minutes before
-  the leave-by of the first boat catchable once the window opens (never
-  before the window opens, and only inside it). The text is the engine's
-  answer at that instant (`Leave here in 10 min` / `Leave work by 4:15 · 4:35
-  ferry`). It is quiet (no sound, `.passive`) and is skipped for a sailing
-  that has a one-off reminder. Turning it on asks for notification
-  permission in context. `HeadsUpPlanner` (pure, `WhenBoatKit`) plans it.
+  needed (commute-model.md section 8), and nothing plans one. Each reconcile
+  calls `ReminderScheduler.removeRetiredHeadsUps`, which removes the
+  requests an older build left pending (`RetiredHeadsUp.identifierPrefix`).
+  A rider who had it on is told once.
 - The watch receives the phone's notifications through the system's normal
   routing, with a haptic. The custom horn plays on the phone; the watch
   plays its own system sound.
@@ -2396,8 +2389,8 @@ only adds the footnote's note.
   (`UserSettings.driverDefaults`, nil until an app with a table has run and
   never encoded while nil). The table itself is in the app only, and its
   grids still load only while `Estimate from my location` is on. The
-  settings are what the widgets, the watch (over `WatchBridge`), App
-  Intents and the routine heads-up already read, so every surface plans
+  settings are what the widgets, the watch (over `WatchBridge`) and App
+  Intents already read, so every surface plans
   with the same numbers.
   These are terminal facts from a bundled file, never a rider's choice and
   never from location; they are backed up with the settings like any other
@@ -2414,8 +2407,7 @@ only adds the footnote's note.
 - **Every plan carries the windows.** `ClockState.make` puts the board's
   from-terminal's windows on the plan (`Plan.line`, in the board's zone),
   for a commute and while browsing, and never for Woodstock's dock.
-  `UserSettings.plan(from:to:catalog:)` (App Intents) and
-  `HeadsUpPlanner.plan(commute:driverDefaults:…)` do the same through
+  `UserSettings.plan(from:to:catalog:)` (App Intents) does the same through
   `Commute.plan(_:driverDefaults:)`. The engine alone decides whether the
   answer's sailing is in one (`Engine.inLineWindow`), for any way of
   getting there.
@@ -2442,7 +2434,7 @@ only adds the footnote's note.
   main state with and without the numbers (the same leave-by, with the
   note on a commute-hour boat for every way of getting there; the other
   terminal and Woodstock have none), the sheet default and its alert
-  time, an intent's plan, the heads-up, and the estimate reset on a new
+  time, an intent's plan, and the estimate reset on a new
   table (`aNewTableDropsTheTripsEstimatesOnce`).
   No UI test covers the line and parking reaching an answer through the trip
   engine (unverified in the running app).
@@ -2729,7 +2721,7 @@ CI (the `apple` workflow) builds it and passes the English fixtures and
   fall back to `answer.leaveAt` and the headline in other languages),
   the widgets' `Leave` above the time (an app-chrome string, translated in
   the widgets' String Catalog, where Android reads `glanceLeaveLayout`),
-  `HeadsUp` (retired) and `CatchGlance` (tests only). The Live Activity's
+  and `CatchGlance` (tests only). The Live Activity's
   engine sentence (`LiveEngine`) joins with `. ` too, pinned by `live/`.
 
 ## Platform differences
@@ -2750,12 +2742,6 @@ CI (the `apple` workflow) builds it and passes the English fixtures and
   leave early, cancelled or gone. Whether iOS or macOS ever hands over a
   missed calendar alert late (after the device was off or the Mac asleep at
   its time) is not verified.
-- **Heads-up planning (retired with the routine heads-up; kept as a
-  record).** Android set one inexact alarm and computed the
-  text when it fired. iOS can't run code at fire time, so it planned every
-  heads-up for today and the next two days ahead, with the text computed for
-  that instant from local data, and re-planned on every data refresh,
-  settings change and reminder change.
 - **Mac.** No background refresh; the app refreshes when its window
   appears or the menu-bar popover opens, and its desktop and Notification
   Center widgets read what it downloaded. So it learns only then that a
@@ -2797,7 +2783,7 @@ CI (the `apple` workflow) builds it and passes the English fixtures and
   iPad and Mac only.
 - **Watch.** A swap button and a trip picker whose choice stays on the watch
   ([The watch's own choice](#the-watchs-own-choice-swap-and-trip-picker));
-  Android has no watch app. No routine heads-ups of its own; phone notifications are
+  Android has no watch app. Phone notifications are
   forwarded by the system. It fetches the realtime overlay itself while the
   watch app is active (at the manifest's interval, like the phone), not in
   its background refreshes. One trigger per activation (the scene phase,

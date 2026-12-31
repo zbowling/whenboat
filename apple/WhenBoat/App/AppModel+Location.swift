@@ -183,7 +183,7 @@ extension AppModel {
 
     /// Copies the table's driver defaults (each terminal's usual parking and
     /// its boarding-line windows) into the settings, where the widgets, the
-    /// watch, App Intents and the heads-up read them. Once per launch
+    /// watch and App Intents read them. Once per launch
     /// (`makeLocation`), off the main thread, and whether or not `Estimate
     /// from my location` is on: these are terminal facts from a bundled file,
     /// and a typed drive needs them with location off. Nothing here uses

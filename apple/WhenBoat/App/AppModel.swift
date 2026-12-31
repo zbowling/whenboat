@@ -48,11 +48,10 @@ final class AppModel {
             // Demo mode never reaches the rider's real watch.
             if !config.demo { WatchBridge.shared.push(settings: settings) }
             #endif
-            // Widgets, the Lock Screen and the heads-ups read these settings too.
+            // Widgets and the Lock Screen read these settings too.
             reloadWidgets()
             // The pace, a typed time or the seed changed what the widgets and the watch follow.
             if tripsStarted { writeDecision() }
-            Task { await rescheduleHeadsUps() }
         }
     }
 
@@ -391,7 +390,7 @@ final class AppModel {
         let ids = Set(found.map(\.id))
         reminderNotices = found + reminderNotices.filter { !ids.contains($0.id) && $0.action == .none }
         await post(found)
-        await rescheduleHeadsUps()
+        await scheduler.removeRetiredHeadsUps()
         #if os(iOS)
         // The same data moves, ends or cancels the Lock Screen activities.
         await reconcileLiveActivities()
@@ -400,10 +399,6 @@ final class AppModel {
         #if DEBUG
         await Diagnostics.dumpPendingNotifications()
         #endif
-    }
-
-    private func rescheduleHeadsUps() async {
-        await scheduler.rescheduleHeadsUps(settings: settings, store: store, now: config.clock.now())
     }
 
     // MARK: Intent
@@ -448,7 +443,6 @@ final class AppModel {
         default: break
         }
         recompute()
-        await rescheduleHeadsUps()
         #if DEBUG
         await Diagnostics.dumpPendingNotifications()
         #endif
@@ -460,7 +454,6 @@ final class AppModel {
         scheduler.remove(key: key)
         recompute()
         Task {
-            await rescheduleHeadsUps()
             // That boat's countdown goes with its alert, whichever started it, also one that moved on to it
             // after a next-boat switch; a trip the rider started goes on (as on Android).
             await endLiveActivities(withAlert: key, sailingId: sailingId)

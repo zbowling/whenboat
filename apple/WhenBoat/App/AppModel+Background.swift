@@ -32,9 +32,9 @@ extension AppModel {
 
     /// The system-scheduled refresh ("a few times a day"): new timetable data,
     /// reminder reconcile (a cancellation removes its alert even while the app
-    /// is closed), heads-ups, the decision the widgets and the watch follow
-    /// (from the memory and the clock: it never takes a fix), widget
-    /// timelines, and after a sync that worked the newer region and app packs.
+    /// is closed), the decision the widgets and the watch follow (from the
+    /// memory and the clock: it never takes a fix), widget timelines, and
+    /// after a sync that worked the newer region and app packs.
     func backgroundRefresh() async {
         var worked = false
         if !config.demo {

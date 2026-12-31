@@ -226,7 +226,7 @@ struct DriverDefaultsTests {
         #expect(state.plan.line == nil)
     }
 
-    // MARK: App Intents and the routine heads-up
+    // MARK: App Intents
 
     @Test func anIntentsPlanCarriesTheLine() {
         let s = Self.settings(Self.driver)
@@ -236,21 +236,5 @@ struct DriverDefaultsTests {
         #expect(s.plan(from: "sf-ferry-building", to: "alameda-seaplane", catalog: nil).line == nil)
         // Another pair plans with the browsing minutes and has no windows.
         #expect(s.plan(from: "alameda-seaplane", to: "oakland", catalog: nil).line == nil)
-    }
-
-    @Test func theHeadsUpSaysTheSameLeaveByAsTheMainScreen() throws {
-        let (store, dir) = demoStore()
-        defer { try? FileManager.default.removeItem(at: dir) }
-        let lookup: HeadsUpPlanner.BoardLookup = { store.board(from: $0, to: $1, windowStart: $2, days: $3, now: $4) }
-        let plans = { (d: DriverDefaults?) in
-            HeadsUpPlanner.plan(
-                commute: Self.driver, driverDefaults: d, now: Self.early, deviceTimeZone: DemoData.zone, style: .h12, armedKeys: [],
-                board: lookup
-            ).first { $0.direction == .morning }
-        }
-        let with = try #require(plans(Self.defaults)), without = try #require(plans(nil))
-        #expect(without.body == "Leave home by 6:39 · 7:00 ferry")
-        #expect(with.body == "Leave home by 6:39 · 7:00 ferry")
-        #expect(with.fireAt == without.fireAt)
     }
 }
