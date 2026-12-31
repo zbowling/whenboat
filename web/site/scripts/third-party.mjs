@@ -1,6 +1,6 @@
 // @ts-check
-// whenboat.com sends open-source code to the browser (React, a few shadcn/ui
-// helpers, Tailwind's generated CSS). MIT asks for the copyright and
+// Lists the open-source code whenboat.com sends to browsers, with its licenses, in /third-party-notices.txt.
+// That code is React, a few shadcn/ui helpers and Tailwind's generated CSS. MIT asks for the copyright and
 // permission notice in every copy, Apache-2.0 for the license text and any
 // NOTICE file. This integration makes that list from the build itself, never
 // by hand:
@@ -20,6 +20,7 @@
 // The libraries' own `@license` banners also stay in the JavaScript
 // (comments.legal in astro.site.config.mjs). /licenses links to the file;
 // site/e2e/licenses.spec.ts checks all of it.
+// Rules: docs/marketing/site.md, "Third-party notices".
 import { existsSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";

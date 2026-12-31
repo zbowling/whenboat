@@ -1,7 +1,7 @@
-// Plain text for a terminal or a chat: the engine's words laid out as the
-// board lays them out. What is added is layout (line
-// breaks, the board's ` · ` join, a marker on the answer's row) and, in English,
-// the labels of facts that have no engine words.
+// Writes a result as plain text for a terminal or a chat, in the engine's words and the board's
+// order. What is added is layout (line breaks, the board's ` · ` join, a marker on the
+// answer's row) and, in English, the labels of facts that have no engine words.
+// Rules: docs/platforms/agents.md, "Rules".
 
 import { tr } from "../../src/lib/engine/i18n";
 import type {

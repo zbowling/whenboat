@@ -1,5 +1,6 @@
-// The 3D map's closest tiles, from the R2 bucket bound as TILES. A name holds a hash of the file's content, so a file
+// Serves the 3D map's closest tiles from the R2 bucket bound as TILES. A name holds a hash of the file's content, so a file
 // never changes and a page that was open during a deploy still finds its own.
+// Rules: docs/platforms/web.md, "Domains and deployment".
 
 interface Stored {
   body: ReadableStream | null;

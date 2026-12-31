@@ -1,7 +1,8 @@
-// Build-time (Node) reader for the bundled timetable, public/data/sfbay-snapshot.deflate,
+// Reads the bundled timetable at build time, in Node. It is public/data/sfbay-snapshot.deflate,
 // the same file the browser fetches and inflates with DecompressionStream("deflate-raw").
 // Used by the page to server-render the hero clock, and by the tests to compute the
 // answers the clock must show.
+// Rules: docs/marketing/site.md, "The hero clock".
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { inflateRawSync } from "node:zlib";

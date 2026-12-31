@@ -1,4 +1,5 @@
 // The travel time router's numbers in words.
+// Rules: docs/domain/travel-router.md, "Watching it".
 import type { Router } from "./api";
 
 export const sum = (counts: number[]): number => counts.reduce((a, b) => a + b, 0);

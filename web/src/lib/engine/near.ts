@@ -1,7 +1,7 @@
-// Where you are (docs/domain/commute-model.md section 2): at a terminal,
-// which of two is nearer, the closest
-// terminal across the whole travel table, and the hold that keeps one-shot
-// fixes from flipping the screen. Pure: no I/O, no clock (`now` is always
+// Which terminal the rider is at or nearest to (docs/domain/commute-model.md
+// section 2): at a terminal, which of two is nearer, the closest terminal across
+// the whole travel table, and the hold that keeps one-shot fixes from flipping
+// the screen. Pure: no I/O, no clock (`now` is always
 // passed in), integer arithmetic only except `r = ⌈2 × accuracy⌉`. Pinned by
 // service/fixtures/near/cases.json; Swift and Kotlin implement the same rules.
 //

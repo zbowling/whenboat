@@ -1,5 +1,6 @@
-// The 3D Bay's own page (src/pages/map/sf.astro): the scene and files Live boats draws, so it always shows the
-// newest map. It is lit as by day at any hour, has no boats and asks the API for nothing.
+// Runs the 3D Bay's own page (src/pages/map/sf.astro) with the scene and files Live boats draws,
+// so it always shows the same map. It is lit as by day at any hour, has no boats and asks the API for nothing.
+// Rules: docs/platforms/web.md, "Pages".
 import { docks, places } from "../../../brand/bay/tables.json";
 import catalog from "../../data/sfbay-terminals.json";
 import { $ } from "./dom";

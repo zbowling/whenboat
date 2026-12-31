@@ -4,6 +4,7 @@
 // reads the timetable bundled with the CLI, the board's own last fallback,
 // through the board's own `boardFromCache`; it has no realtime and no
 // notices, and never invents either.
+// Rules: docs/platforms/agents.md, "Architecture".
 
 import type { PairTerminal } from "../../src/lib/engine/board";
 import type { ParkingDoc } from "../../src/lib/engine/parking";

@@ -1,4 +1,5 @@
-// whenboat.com's private-beta API (the only routes the site's Worker runs):
+// whenboat.com's private-beta API (docs/marketing/beta-signup.md). These are
+// the only routes the site's Worker runs:
 //
 //   POST /api/beta                    sign up (a plain form, or JSON from the
 //                                     page's script)
@@ -14,7 +15,6 @@
 //
 // Every dependency is passed in (the D1 list, the email binding, the rate
 // limiter, the clock, the token source), so tests run it without a runtime.
-// Docs: docs/marketing/beta-signup.md.
 import { sendOne, type EmailBinding, type Sender } from "./email.ts";
 import { PLATFORMS, TOKEN_RE, parsePlatforms, unsubscribeUrl, welcomeMessage, type Platform } from "./message.ts";
 import {

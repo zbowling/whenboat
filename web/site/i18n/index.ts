@@ -1,5 +1,6 @@
 // The site's words by language (./strings/*.ts) and the helpers the pages
 // use to put them on the page.
+// Rules: docs/localization.md.
 import { BOARD_URL } from "../lib/clock";
 import { STORE_SLOTS } from "../lib/stores";
 import type { Lang } from "./locales";

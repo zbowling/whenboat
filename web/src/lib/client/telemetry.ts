@@ -4,6 +4,7 @@
 // `route` event per terminal pair per day, only when the rider turned it on,
 // never when the browser sends Global Privacy Control. JSON body only — no
 // query strings, no identifiers, no cookies.
+// Rules: docs/privacy/telemetry.md.
 
 import { TELEMETRY_AVAILABLE } from "../config";
 import type { TelemetryBatch } from "./contract";

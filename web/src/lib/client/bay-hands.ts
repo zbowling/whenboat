@@ -1,5 +1,6 @@
 // Moves the 3D Bay by mouse and fingers: 3d-tiles-renderer's controls pan, pinch, tilt and turn around the ground that
 // is under them. Around a boat the camera stays on, they turn and zoom around the boat instead.
+// Rules: docs/design/studies/bay/README.md, "Try the web view" and "Following a picked boat".
 import { MathUtils, Raycaster, Vector2, type Vector3 } from "three";
 import { EnvironmentControls } from "3d-tiles-renderer/three";
 import { type BayCamera, LOWEST, OVER } from "./bay-camera";

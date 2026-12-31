@@ -1,7 +1,8 @@
-// Build-time terminal catalog for the route pickers in the static HTML.
+// Reads the terminals for the route pickers in the static HTML, at build time.
 // Tries the live API (PUBLIC_API_BASE) briefly; falls back to the committed
 // src/data/sfbay-terminals.json so builds work offline and in CI. Either way
 // the list is in the pickers' order, by display name (`byName`).
+// Rules: docs/platforms/web.md, "How the board works".
 
 import fallback from "../../data/sfbay-terminals.json";
 import { API_BASE, REGION } from "../config";

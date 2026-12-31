@@ -1,5 +1,6 @@
-// Which way is the rider going right now? Pure; pinned by service/fixtures/direction/cases.json.
+// Picks between a saved commute's two legs. Pure; pinned by service/fixtures/direction/cases.json.
 // Not called by the app: the board's trip comes from `chooseTrip` (trip.ts), and no screen edits a commute.
+// Rules: docs/domain/leave-time.md, "The commute direction".
 
 import { type Lang, tr } from "./i18n";
 import { addDays, clockTime, isoWeekday, localDate, localParts, zonedInstant } from "./time";

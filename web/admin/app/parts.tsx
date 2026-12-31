@@ -1,4 +1,5 @@
-// The few pieces every page shares.
+// The few pieces every page shares: sections, tables, and what a page says while it waits or when a read fails.
+// Rules: docs/platforms/admin.md.
 import type { ReactNode } from "react";
 import type { ApiError } from "../lib/api";
 import { ago, day } from "../lib/time";

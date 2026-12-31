@@ -8,6 +8,7 @@
 // asker kept between calls (AGENTS.md invariant 5). It speaks the
 // handshake-based revisions (initialize) and the stateless 2026-07-28 one
 // (server/discover, per-request `_meta`) with the same tool set.
+// Rules: docs/platforms/agents.md, "The MCP server".
 
 import { LANGUAGES, isLang } from "../../src/lib/engine/i18n";
 import {

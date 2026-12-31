@@ -1,5 +1,6 @@
-// The 3D Bay's camera: what it looks at, from how far and from where. It is in the middle of what a sheet or a list
+// Moves the 3D Bay's camera: what it looks at, from how far and from where. It is in the middle of what a sheet or a list
 // leaves of the map.
+// Rules: docs/design/studies/bay/README.md, "Try the web view".
 import { MathUtils, PerspectiveCamera, Quaternion, Raycaster, Vector3 } from "three";
 import { Floor, type Ground } from "./bay-shade";
 

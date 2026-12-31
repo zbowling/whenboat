@@ -1,7 +1,8 @@
-// whenboat.com's Worker. It runs only for /api/* (assets.run_worker_first in
+// whenboat.com's Worker, which answers the beta form. It runs only for /api/* (assets.run_worker_first in
 // wrangler.site.jsonc); every page is served straight from Static Assets.
 // The routes and rules are in beta.ts; this file only wires the bindings
 // (types from `npm run types:site`, worker-configuration.d.ts).
+// Rules: docs/marketing/beta-signup.md.
 import { randomToken, route } from "./beta.ts";
 import { systemNow } from "./clock.ts";
 import { DEFAULT_FROM, DEFAULT_SITE_URL, FROM_NAME } from "./message.ts";

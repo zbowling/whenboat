@@ -1,9 +1,9 @@
-// The time to the terminal (docs/domain/commute-model.md section 3): the
-// rider's pace on the estimate, the
-// floor it can never go below, the way of getting there, the usual time, the
-// hold and the basis, the buffer, and the footnote and at-the-terminal
-// strings. Pure: no I/O, no clock (`now` is always passed in). Pinned by
-// service/fixtures/pace/cases.json; Swift and Kotlin implement the same rules.
+// How many minutes the rider needs to the terminal (docs/domain/commute-model.md
+// section 3): their pace on the estimate, the floor it can never go below, the
+// way of getting there, the usual time, the hold and the basis, the buffer, and
+// the footnote and at-the-terminal strings. Pure: no I/O, no clock (`now` is
+// always passed in). Pinned by service/fixtures/pace/cases.json; Swift and
+// Kotlin implement the same rules.
 // travel.ts has its own `holdCandidate` and `holdBasis`.
 //
 // Each choice lives in one place: `PACES` (the pace steps), `GETTING_THERE`

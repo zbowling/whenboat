@@ -1,11 +1,12 @@
 ---
-// One app's store badges: Apple's App Store badge and Google's Google Play
-// badge, in the page's language, each a link to the app's listing
+// Draws one app's store badges, Apple's App Store badge and Google's Google Play
+// badge. They are in the page's language, each a link to the app's listing
 // (lib/stores.ts). Both are drawn the same height (Google asks for its badge
 // to be at least as big as the others) with a quarter of that height of
 // clear space between them. The App Store badge is white on the dark page,
 // black on the light one; Google's one badge has its own edge for both.
 // The badge's alt text names the link: "WhenBoat on the App Store".
+// Rules: docs/marketing/site.md, "Store badges".
 import type { Lang } from "../i18n/locales";
 import { STRINGS } from "../i18n";
 import { badges, type App, type BadgeHeight } from "../lib/stores";

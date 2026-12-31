@@ -1,5 +1,5 @@
-// Boat progress: the answer panel's track. Each boat is a sailing in the
-// timetable, never a vessel's position. `track` (pinned by
+// The answer panel's track, which shows boat progress. Each boat is a sailing in
+// the timetable, never a vessel's position. `track` (pinned by
 // service/fixtures/track/cases.json) gives the panels the resting `Likely
 // boarding` label and the panel's spoken label; `continuum` and
 // `continuumLayout` below (track/continuum.json, docs/design/track-continuum.md)

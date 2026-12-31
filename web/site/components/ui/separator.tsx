@@ -1,4 +1,5 @@
-// shadcn/ui Separator: the page's hairlines, in the rule token.
+// The page's hairlines, shadcn/ui's Separator in the rule token.
+// Rules: docs/marketing/site.md, "Tailwind v4 and shadcn/ui on calm v3".
 import * as SeparatorPrimitive from "@radix-ui/react-separator";
 import type { ComponentProps } from "react";
 import { cn } from "../../lib/utils";

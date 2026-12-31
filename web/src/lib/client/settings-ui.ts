@@ -1,4 +1,4 @@
-// Settings dialog (docs/domain/commute-model.md, "Settings"). Every control
+// Runs the Settings dialog (docs/domain/commute-model.md, "Settings"). Every control
 // acts and is saved at once, as in the apps: there is no working copy and
 // nothing to save or cancel. Out of the reading path; nothing here is ever
 // placed in a URL. The option labels are the engine's (pace.ts); the rest are

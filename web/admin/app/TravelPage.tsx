@@ -1,3 +1,5 @@
+// The Travel times page shows what the router was asked, how long answers took and how its container is doing.
+// Rules: docs/domain/travel-router.md, "Watching it".
 import { CircleAlert } from "lucide-react";
 import { useState } from "react";
 import type { Router, Routers } from "../lib/api";

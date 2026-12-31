@@ -1,4 +1,5 @@
 // The ground of the 3D Bay, and the part of it a camera sees, which is where shadows must fall.
+// Rules: docs/design/studies/bay/README.md, "Light, water and clouds on the web".
 import { type Intersection, Object3D, type PerspectiveCamera, type Raycaster, Vector3 } from "three";
 
 /** The highest ground, and the size of the squares its height is kept in. */

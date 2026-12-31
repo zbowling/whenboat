@@ -1,3 +1,5 @@
+// The Overview page says what needs a look, which features are off, how many devices share, and the week's use.
+// Rules: docs/platforms/admin.md, "Pages".
 import { CircleAlert, CircleCheck } from "lucide-react";
 import type { Flags, Status, Stores, Usage } from "../lib/api";
 import { headline, lines } from "../lib/health";

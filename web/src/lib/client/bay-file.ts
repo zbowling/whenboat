@@ -4,6 +4,7 @@ import type { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 /**
  * Loads a file of the map. The build stores them gzipped (astro.config.mjs), because the
  * host sends this type of file as it is. The dev server's copies are plain.
+ * Rules: docs/design/studies/bay/README.md, "On iPhone, iPad, Mac and Android".
  */
 export async function loadBytes(url: string): Promise<ArrayBuffer> {
   const response = await fetch(url);

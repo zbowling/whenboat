@@ -1,5 +1,7 @@
-// The 3D Bay's land: its tiles, which 3d-tiles-renderer picks by how large their error is on the screen, and the map's
-// own under them wherever none is here yet. Close in, the Bay Bridge's own model stands in for the map's.
+// Draws the 3D Bay's land from its tiles, and the map's own land wherever no tile is here yet.
+// 3d-tiles-renderer picks the tiles by how large their error is on the screen. Close in, the Bay Bridge's own
+// model stands in for the map's.
+// Rules: docs/design/studies/bay/tiles/README.md, "On the web".
 import {
   Box3,
   Frustum,

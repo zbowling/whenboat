@@ -1,6 +1,7 @@
 // The header's language menu (components/LangMenu.astro) is a native
 // <details>; this adds what a menu button is expected to do: Escape closes
 // it and returns focus to its button, and a click or focus outside closes it.
+// Rules: docs/localization.md.
 for (const menu of document.querySelectorAll<HTMLDetailsElement>("details[data-lang-menu]")) {
   const summary = menu.querySelector("summary");
   menu.addEventListener("keydown", (event) => {

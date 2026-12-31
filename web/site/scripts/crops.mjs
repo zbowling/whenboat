@@ -1,6 +1,6 @@
 // @ts-check
-// The home page's crops of app screenshots, cut at build time from the files
-// in docs/screenshots/ (never copied into git). astro.site.config.mjs runs
+// Cuts the home page's crops of app screenshots at build time. They come from the files
+// in docs/screenshots/ and are never copied into git. astro.site.config.mjs runs
 // cropScreens() before Astro starts (build, dev and check), and the page
 // imports the results from site/assets/crops/ (gitignored); Astro's image
 // pipeline then makes the AVIF and WebP from them like any other picture.
@@ -16,6 +16,7 @@
 // The source files are pinned by hash in site/e2e/screens.spec.ts: a
 // recapture fails that test until someone re-checks these rectangles and
 // the page's alt text and captions.
+// Rules: docs/marketing/site.md, "Screenshots on the home page".
 import sharp from "sharp";
 import { mkdirSync } from "node:fs";
 import { dirname, join } from "node:path";

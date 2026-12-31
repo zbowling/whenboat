@@ -1,3 +1,5 @@
+// Reads an answer of the admin API, and reads it again every 15 seconds while the page is in view.
+// Rules: docs/platforms/admin.md, "Pages".
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ApiError, ask } from "../lib/api";
 import { systemNow } from "../lib/time";

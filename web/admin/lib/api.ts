@@ -1,5 +1,6 @@
 // What the dashboard reads and writes: the admin API's answers
 // (service/contracts/admin.yaml), through this site's Worker at /api.
+// Rules: docs/platforms/admin.md (the API: docs/operations.md, "Admin API").
 
 export type FlagValue = boolean | number;
 

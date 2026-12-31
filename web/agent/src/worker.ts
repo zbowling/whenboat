@@ -3,6 +3,7 @@
 // Each request is answered on its own: the server keeps no session, stores
 // nothing and logs no question (Workers Logs are off). Its only outbound
 // calls are the public API's GETs for the pair asked about.
+// Rules: docs/platforms/agents.md, "The MCP server".
 
 import { systemNow } from "./clock";
 import { handle, PROTOCOL_VERSIONS, type Reply, TOOLS } from "./mcp";

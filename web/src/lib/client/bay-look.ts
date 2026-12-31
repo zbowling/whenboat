@@ -1,6 +1,7 @@
-// How the 3D Bay is drawn: the light of the hour, the mist that hides the table's edge, and the lamps and lit
+// Lights and draws the 3D Bay: the light of the hour, the mist that hides the table's edge, and the lamps and lit
 // windows after dark. It works for any camera: call `dress` on each loaded model, add `backdrop` to the scene, and
 // `render` with the time.
+// Rules: docs/design/studies/bay/README.md, "Light, water and clouds on the web".
 import {
   AdditiveBlending,
   BufferAttribute,

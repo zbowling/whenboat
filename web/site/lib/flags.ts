@@ -1,5 +1,6 @@
 // Build flags for whenboat.com (set in astro.site.config.mjs from the
 // environment at build time).
+// Rules: docs/marketing/site.md, "Flags and hosting".
 declare const __WB_SHOW_OSS__: boolean;
 declare const __WB_SOURCE_URL__: string;
 

@@ -8,6 +8,7 @@
 // read-only tools and tells the assistant what the card shows. The buttons
 // at the bottom open whenboat.app (ui/open-link). Colors are the Calm v3
 // tokens (src/styles/tokens.css); test/agent.test.ts keeps the copy in step.
+// Rules: docs/platforms/agents.md, "The MCP server".
 
 import { LANGUAGES, type Lang, tr } from "../../src/lib/engine/i18n";
 import { uiIn } from "../../src/lib/client/i18n";

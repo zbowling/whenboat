@@ -1,6 +1,7 @@
-// The Bay Bridge: a model of its own, at its real size close in. Zoomed out it grows bit by bit, so that it stays a few
+// Draws the Bay Bridge from a model of its own, at its real size close in. Zoomed out it grows bit by bit, so that it stays a few
 // pixels wide, up to the size the map's own model has. It takes that model's place, and moves that one's lamps along.
 // How it is made: docs/design/studies/bay/tiles/bridge.py.
+// Rules: docs/design/studies/bay/tiles/README.md, "The Bay Bridge".
 import { type BufferAttribute, type BufferGeometry, Color, type Group, Mesh, Points } from "three";
 
 /** Its middle, in thousandths of the table's metres, x and z, its road's height, as `bridges` in models.py has it, and its

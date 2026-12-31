@@ -2,6 +2,7 @@
 // Conditional requests use the ETag we stored; If-None-Match is not a
 // CORS-safelisted header, so if the API's preflight rejects it we fall back
 // to plain GETs for the rest of the session rather than going dark.
+// Rules: docs/api.md, "Caching and validators".
 
 export type Fetched<T> =
   | { kind: "ok"; body: T; etag: string | null }

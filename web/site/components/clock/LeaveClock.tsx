@@ -17,6 +17,7 @@
 // ("Example: Mon 5:53 PM" or "Now: Mon 4:48 PM", plus "PT" for a visitor in
 // another zone), and the switch says whether that's the weekday example (on)
 // or the real time (off, the default once the timetable is in).
+// Rules: docs/marketing/site.md, "The hero clock".
 
 import { Fragment, useEffect, useState, type ReactNode } from "react";
 import {

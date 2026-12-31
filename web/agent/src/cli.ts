@@ -1,8 +1,9 @@
-// `whenboat`: ferry leave times in a terminal, for people and for agents
+// The `whenboat` command shows ferry leave times in a terminal, for people and for agents
 // with a shell. `whenboat mcp` runs the same tools as a local MCP server
 // over stdio. Answers come from the live WhenBoat API; when it can't be
 // reached, from the timetable bundled with the package (no realtime, no
 // notices), and the output says so.
+// Rules: docs/platforms/agents.md.
 
 import { spawn } from "node:child_process";
 import { readFileSync } from "node:fs";

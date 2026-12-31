@@ -1,4 +1,4 @@
-// Pure view model: board + answer → what the page shows. All rider-facing
+// Turns a board and an answer into what the page shows. Pure. All rider-facing
 // answer strings come from the engine, row status words and the footnote's
 // segments included; this file only lays them out with captions and the
 // operator's name around them.

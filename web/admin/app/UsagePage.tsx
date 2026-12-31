@@ -1,3 +1,5 @@
+// The Usage page shows the devices that share counts, per day, by feature, platform or app version.
+// Rules: docs/platforms/admin.md, "Pages" (what is counted: docs/flows/sharing.md).
 import { useState } from "react";
 import type { Usage, UsageBy } from "../lib/api";
 import { day } from "../lib/time";

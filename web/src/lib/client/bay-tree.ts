@@ -1,6 +1,7 @@
 // The 3D Bay's tiles as a 3D Tiles tree, for 3d-tiles-renderer to pick from by how large their error is on the screen.
 // A block and its far tiles are files of the web's own (bay-tiles.ts), as is what is added close in. The levels between
 // are the ones every platform reads (bay-finer.ts), each cut in four quarters.
+// Rules: docs/design/studies/bay/tiles/README.md, "On the web".
 import {
   BufferAttribute,
   BufferGeometry,

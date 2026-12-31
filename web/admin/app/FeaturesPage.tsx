@@ -1,5 +1,6 @@
 // The features' switches and numbers. A change is asked about first, with the
 // API's own preview, then written.
+// Rules: docs/domain/content-packs.md, "Switching a setting".
 import { useEffect, useRef, useState } from "react";
 import { Button } from "../../site/components/ui/button";
 import { Switch } from "../../site/components/ui/switch";

@@ -1,4 +1,5 @@
 // Times as the dashboard shows them, in the region's time zone.
+// Rules: docs/architecture.md, "Time".
 
 /** The page's one clock. */
 export const systemNow = (): number => Date.now();

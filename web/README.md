@@ -65,7 +65,7 @@ before previewing or deploying.
 `site/` is a second Astro build: the marketing page with a working clock
 (the real engine on the bundled timetable), plus the legal and support
 pages rendered from the same Markdown as the board. Tailwind v4, React and
-shadcn/ui are used there only. Details: [`../docs/marketing/site.md`](../docs/marketing/site.md).
+shadcn/ui are used there and in `admin/`, never on the board. Details: [`../docs/marketing/site.md`](../docs/marketing/site.md).
 
 | Command                    | What it does                                                                                            |
 | -------------------------- | ------------------------------------------------------------------------------------------------------- |

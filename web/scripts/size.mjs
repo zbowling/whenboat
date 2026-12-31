@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Reports what the built site sends to browsers: client JS and CSS, raw /
 // gzip / brotli. Run after `npm run build`.
+// Rules: docs/platforms/web.md, "Size and first paint".
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { brotliCompressSync, gzipSync } from "node:zlib";

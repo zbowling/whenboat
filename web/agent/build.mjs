@@ -3,6 +3,7 @@
 // beside it, and the repository's LICENSE and NOTICE. Run from web/:
 //   node agent/build.mjs
 // The package has no runtime dependencies.
+// Rules: docs/release/npm.md.
 import { build } from "esbuild";
 import { copyFileSync, mkdirSync, rmSync } from "node:fs";
 import { dirname, join } from "node:path";

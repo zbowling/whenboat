@@ -1,4 +1,5 @@
 // Build-time configuration shared by pages and the board script.
+// Rules: docs/platforms/web.md, "Domains and deployment".
 import { version } from "../../package.json";
 import { apiBase, devApiBase, site } from "../data/domains.json";
 import type { ConnectionRule } from "./engine/connections";
