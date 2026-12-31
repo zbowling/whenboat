@@ -145,7 +145,8 @@ capitalizes `Chuyến phà` / `Chuyến tàu đưa đón` for `timeStart` and
 `timeSubject`; the other languages copy `time`;
 `said(lang, s)` turns a shown ` · ` into `punct.spokenSeparator`;
 `sentences(lang, parts)` joins with `punct.sentenceJoin` and ends with
-`punct.sentenceEnd` unless the last part already ends with it;
+`punct.sentenceEnd`, and a part that already ends with the mark takes no
+second one;
 `firstSentence(lang, spoken)` splits at the first join that is not inside a
 day period (`p. m.`); `listOf(lang, items)` uses `list.separator` and
 `list.and`. `time.ts` adds `dayKind`, `dayTime` (`dayTime.same`, `.today`,
