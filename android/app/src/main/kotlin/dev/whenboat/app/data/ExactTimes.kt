@@ -98,7 +98,7 @@ class ExactTimes(
             val next = change(before)
             if (next == before) return
             value.value = next
-            withContext(Dispatchers.IO) { write(next) }
+            withContext(Dispatchers.IO) { write(next, erases = deletes) }
         }
     }
 
@@ -108,7 +108,7 @@ class ExactTimes(
         val current = known.copy(answers = known.answers.current())
         if (current != known) {
             value.value = current
-            withContext(Dispatchers.IO) { write(current) }
+            withContext(Dispatchers.IO) { write(current, erases = true) }
         }
         return current
     }
@@ -122,17 +122,21 @@ class ExactTimes(
         val stored = readJson(file) { StoreJson.decodeFromString(StoredExact.serializer(), it) } ?: StoredExact()
         val answers = stored.answers.map { KeptAnswer(it.terminal, PointE6(it.latE6, it.lonE6), it.routes, Instant.ofEpochMilli(it.at)) }
         val state = ExactState(stored.on, if (stored.on == true) answers.current() else emptyList())
-        if (state.answers.size < answers.size) write(state)
+        if (state.answers.size < answers.size) write(state, erases = true)
         return state
     }
 
-    private fun write(s: ExactState) {
+    /** [erases]: the file on disk holds answers that must go, also when the disk is full. */
+    private fun write(
+        s: ExactState,
+        erases: Boolean,
+    ) {
         if (s == ExactState()) {
             file.delete()
             return
         }
         val answers = s.answers.map { StoredAnswer(it.terminal, it.point.latE6, it.point.lonE6, it.routes, it.at.toEpochMilli()) }
-        writeText(file, StoreJson.encodeToString(StoredExact.serializer(), StoredExact(s.on, answers)))
+        writeText(file, StoreJson.encodeToString(StoredExact.serializer(), StoredExact(s.on, answers)), erases)
     }
 
     companion object {

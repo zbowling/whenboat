@@ -161,6 +161,64 @@ class ExactTimesTest {
             assertFalse(left.exists())
         }
 
+    /** A full disk: the temporary file can't be written, and what was saved before stays. */
+    private fun noRoomForTheTemporaryFile() {
+        val taken = File(file.path + ".tmp")
+        assertTrue(File(taken, "taken").mkdirs())
+    }
+
+    @Test
+    fun whatTheRiderDeletedNeverComesBackOnAFullDisk() =
+        runTest {
+            val s = store()
+            s.choose(true)
+            s.ask(question(0)) { routes }
+            noRoomForTheTemporaryFile()
+
+            s.forget()
+            assertEquals(ExactState(on = true), store().load())
+            s.choose(false)
+            assertEquals(ExactState(on = false), store().load())
+            s.clear()
+            assertEquals(ExactState(), store().load())
+        }
+
+    @Test
+    fun anAnswerTooOldGoesOnAFullDiskToo() =
+        runTest {
+            val s = store()
+            s.choose(true)
+            s.ask(question(0)) { routes }
+            noRoomForTheTemporaryFile()
+            now += ExactTimes.KEPT_FOR
+            // The start that finds it too old, before anything else is saved.
+            assertEquals(ExactState(on = true), store().load())
+            assertFalse("37789500" in file.readText())
+        }
+
+    @Test
+    fun aNewAnswerNeverCostsTheOldFileOnAFullDisk() =
+        runTest {
+            val s = store()
+            s.choose(true)
+            val old = file.readText()
+            noRoomForTheTemporaryFile()
+            s.ask(question(0)) { routes }
+            assertEquals(1, s.load().answers.size, "kept in memory")
+            assertEquals(old, file.readText())
+        }
+
+    @Test
+    fun aFailedSaveLeavesNoPointsBehind() =
+        runTest {
+            // A directory in the file's place: the temporary file is written, and neither the swap nor the save in place works.
+            assertTrue(File(file, "taken").mkdirs())
+            val s = store()
+            s.choose(true)
+            s.ask(question(0)) { routes }
+            assertFalse(File(file.path + ".tmp").exists())
+        }
+
     @Test
     fun aDamagedFileAsksAgain() =
         runTest {

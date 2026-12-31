@@ -29,21 +29,37 @@ internal fun <T> readJson(
 /**
  * Replaces [file] with [text], through a temporary file, so a process that
  * ends meanwhile leaves the old file or the new one, never half of either.
+ * On a full disk the old file stays and the app answers from memory, unless
+ * [erases]: the old file holds what the rider deleted, so [text] is written
+ * over it, which needs no more room, or the file goes.
  */
 internal fun writeText(
     file: File,
     text: String,
+    erases: Boolean = false,
 ) {
+    val tmp = file.temporary()
     try {
         file.parentFile?.mkdirs()
-        val tmp = file.temporary()
         tmp.writeText(text)
         if (!tmp.renameTo(file)) {
             file.writeText(text)
             tmp.delete()
         }
     } catch (_: IOException) {
-        // A full disk: the app keeps answering from memory.
+        tmp.delete()
+        if (erases) writeOver(file, text)
+    }
+}
+
+private fun writeOver(
+    file: File,
+    text: String,
+) {
+    try {
+        file.writeText(text)
+    } catch (_: IOException) {
+        file.delete()
     }
 }
 
