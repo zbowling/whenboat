@@ -20,13 +20,13 @@ Chinese Traditional and Simplified, Vietnamese and, on Play only,
 Filipino) is in [store-listing/](store-listing/README.md), one JSON per
 app and locale, checked by `listing-check.mjs`. The privacy and age
 answers below still apply. The review notes are in
-[App Review notes for 1.2](#app-review-notes-for-12).
+[App Review notes for 1.2 and the Mac's 1.4](#app-review-notes-for-12-and-the-macs-14).
 
 The Quest debug study includes Meta Spatial SDK and hand tracking.
 The release flavors omit both. Check the input and SDK disclosures before
 distributing a build that contains the study.
 
-## App Review notes for 1.2
+## App Review notes for 1.2 and the Mac's 1.4
 
 The full notes for each App Store version. The copies under
 [Listing copy](#listing-copy) are the 1.0 text.
@@ -72,7 +72,7 @@ DATA
 Timetables are the public GTFS feeds of San Francisco Bay Ferry and Golden Gate Ferry and the posted schedules of Angel Island Tiburon Ferry and Treasure Island Ferry, built in and refreshed from our server, api.whenboat.com. Travel estimates use OpenStreetMap data (ODbL). WhenBoat isn't affiliated with or endorsed by any operator. Leave times use the timetable only: no delays or cancellations.
 ```
 
-### WhenBoat, macOS, for 1.4 (3977/4000)
+### WhenBoat, macOS, for 1.4 (3991/4000)
 
 ```text
 No account, no sign-in and no demo login are needed: everything works on first launch. There are no in-app purchases.
@@ -91,7 +91,7 @@ WIDGETS
 Desktop and Notification Center widgets are in the widget gallery under WhenBoat.
 
 LOCATION
-The Mac app never asks for location and never uses it. The location purpose string and background modes in the app's shared Info.plist apply only to iPhone and iPad, and the Mac sandbox has no location entitlement. Apart from a pin and the two options below, our server gets only requests for public ferry data.
+The Mac app never asks for location and never uses it. The location purpose string and background modes in the app's shared Info.plist apply only to iPhone and iPad, and the Mac sandbox has no location entitlement. Apart from a pin and the two options below, our server gets only requests for public ferry data and map files.
 
 LEAVING FROM AND ARRIVE BY (NEW)
 1. Click "Set where you're leaving from". Choose walk, bike, drive or "Custom time", then "Drop a pin on the map" (Apple Maps), click a spot and "Use this pin".
