@@ -42,6 +42,10 @@ public struct SailingRowModel: Identifiable, Hashable, Sendable {
     public var spokenArrival: String?
     /// The boat likely to run the sailing; the main rows and the timetable only.
     public var boat: Labels.Boat?
+    /// The engine's `est. 5:30` under the time; nil when the row has none or the surface leaves it out (Siri's list).
+    public var estimate: String?
+    /// The same as heard, after the status and before the arrival: `estimated 5:30 PM`.
+    public var spokenEstimate: String?
     /// The gate a boat still to board leaves from (`Gate G`), under its time; nil where the terminal has none.
     public var gate: String?
     /// How full the lot usually is for this boat; the full timetable only.
@@ -55,7 +59,8 @@ public struct SailingRowModel: Identifiable, Hashable, Sendable {
         id: String, departure: String, day: String? = nil, leaveBy: String, status: String?, statusText: String? = nil,
         spokenStatus: String? = nil, struck: Bool = false, selected: Bool, armed: Bool, spokenDeparture: String, spokenRow: String? = nil,
         spokenLeaveBy: String, armedAt: String?, connection: String? = nil, spokenConnection: String? = nil,
-        arrival: String? = nil, spokenArrival: String? = nil, boat: Labels.Boat? = nil, gate: String? = nil, lang: String = "en"
+        arrival: String? = nil, spokenArrival: String? = nil, estimate: String? = nil, spokenEstimate: String? = nil,
+        boat: Labels.Boat? = nil, gate: String? = nil, lang: String = "en"
     ) {
         self.id = id
         self.departure = departure
@@ -75,6 +80,8 @@ public struct SailingRowModel: Identifiable, Hashable, Sendable {
         self.spokenConnection = spokenConnection
         self.arrival = arrival
         self.spokenArrival = spokenArrival
+        self.estimate = estimate
+        self.spokenEstimate = spokenEstimate
         self.boat = boat
         self.gate = gate
         self.lang = lang
@@ -87,7 +94,8 @@ public struct SailingRowModel: Identifiable, Hashable, Sendable {
 
     /// The row's one accessibility element: `5:20 PM ferry, leave by 5:00 PM,
     /// arrives at 5:45 PM, Reminder set for 5:00 PM` (`4:35 PM ferry,
-    /// departed, arrives at 5:00 PM`). A likely boat is heard after the
+    /// departed, arrives at 5:00 PM`). An estimate comes before the arrival
+    /// (`leave by 5:00 PM, estimated 5:30 PM, arrives at 5:45 PM`). A likely boat is heard after the
     /// arrival (`likely the Argo, up to 400 people and 50 bikes`), then the
     /// parking lot (`Parking: usually almost full`), and a gate after the
     /// ferry (`5:20 PM ferry, Gate G, leave by 5:00 PM`). How full the boat
@@ -104,7 +112,7 @@ public struct SailingRowModel: Identifiable, Hashable, Sendable {
         let comma = L10n.tr(lang, "punct.spokenSeparator")
         let status = [gate, spokenStatus].compactMap { $0 }.joined(separator: comma)
         let row = spokenRow ?? L10n.tr(lang, "voice.row", ["time": spokenDeparture, "status": status])
-        let head = [row, spokenArrival, boat?.spoken, parking?.label].compactMap { $0 }.joined(separator: comma)
+        let head = [row, spokenEstimate, spokenArrival, boat?.spoken, parking?.label].compactMap { $0 }.joined(separator: comma)
         // A translation that puts an article before the time says `{time|art}`
         // (Spanish `para la 1:00`, `para las 5:00`): the engine fills it.
         let reminder = armedAt.map { L10n.fill(lang, String(localized: "Reminder set for \($0)", bundle: .module), ["time": $0]) }
@@ -115,7 +123,8 @@ public struct SailingRowModel: Identifiable, Hashable, Sendable {
 
 /// A 48 pt row, columns `64 | flex | 28`, with a `rule` hairline. A boat on
 /// another day carries its day under the time (`5:20` over `tomorrow`), so a
-/// time never describes another day's boat unlabelled. At accessibility
+/// time never describes another day's boat unlabelled. Its estimate and its
+/// gate are there too. At accessibility
 /// sizes the time sits above the leave-by so nothing truncates. In the full
 /// timetable a row may carry the engine's connection line under everything
 /// else, and then grows by that line (docs/domain/connections.md, How it looks).
@@ -187,7 +196,7 @@ public struct SailingRow: View {
                         .font(.wbRowTime)
                         .foregroundStyle(row.status == nil ? WB.ink : WB.ink2)
                         .strikethrough(row.struck)
-                    ForEach([row.day, row.gate].compactMap { $0 }, id: \.self) { note in
+                    ForEach([row.day, row.estimate, row.gate].compactMap { $0 }, id: \.self) { note in
                         Text(note).font(.wbFootnote).foregroundStyle(WB.ink2).fixedSize(horizontal: false, vertical: true)
                     }
                 }
@@ -211,18 +220,28 @@ extension SailingRowData {
     /// docs/domain/connections.md, Where it shows). `arrivals: false` leaves
     /// the arrival out, shown and heard: glanceable surfaces, and every row
     /// in Woodstock, whose `departed` row then reads `departed` alone, with
-    /// its connection line.
-    public func rowModel(day: String?, connection: ConnectionRow? = nil, arrivals: Bool) -> SailingRowModel {
+    /// its connection line. `estimates: false` leaves the estimate out:
+    /// glanceable surfaces.
+    public func rowModel(
+        day: String?, connection: ConnectionRow? = nil, arrivals: Bool, estimates: Bool = true
+    ) -> SailingRowModel {
         // No leave time: the status is the arrival, which a product without arrivals (Woodstock) leaves out.
         let hidden = kind == .noLeaveTime && !arrivals
+        let estimated = estimates ? estimatedAt.map { String(localized: "estimated \($0)", bundle: .module) } : nil
+        // Where the status is the arrival, the estimate is heard before it, inside the engine's sentence.
+        let first = !hidden && [.noLeaveTime, .atTerminal].contains(kind) ? estimated : nil
+        let heard = [first, spokenStatus].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: L10n.tr(lang, "punct.spokenSeparator"))
         return SailingRowModel(
             id: id, departure: departure, day: day, leaveBy: leaveBy, status: hidden ? "" : status, statusText: hidden ? "" : statusText,
-            spokenStatus: hidden ? "" : spokenStatus,
+            spokenStatus: hidden ? "" : heard,
             struck: sailing.status == .cancelled || sailing.status == .skipped,
             selected: selected, armed: armed, spokenDeparture: spokenDeparture,
-            spokenRow: hidden ? L10n.vehicle(lang, .ferry, .time, time: spokenDeparture) : day == nil ? nil : spoken,
+            spokenRow: hidden
+                ? L10n.vehicle(lang, .ferry, .time, time: spokenDeparture)
+                : day == nil ? nil : spoken.replacingOccurrences(of: spokenStatus, with: heard),
             spokenLeaveBy: spokenLeaveBy, armedAt: armed ? armedAt ?? spokenLeaveBy : nil, connection: connection?.label,
             spokenConnection: connection?.spoken, arrival: arrivals ? arrival : nil,
-            spokenArrival: arrivals ? spokenArrival : nil, gate: gate, lang: lang)
+            spokenArrival: arrivals ? spokenArrival : nil, estimate: estimates ? estimate : nil,
+            spokenEstimate: first == nil ? estimated : nil, gate: gate, lang: lang)
     }
 }
