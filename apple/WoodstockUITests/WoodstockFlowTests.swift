@@ -485,7 +485,8 @@ final class WoodstockFlowTests: XCTestCase {
         XCTAssertTrue(app.buttons["Update leave alert"].waitForExistence(timeout: 5), "the sheet edits the alert")
         XCTAssertTrue(answer(app, containing: "Time to Alameda Landing: 8 min").exists)
         attach("alert-3-from-settings")
-        app.buttons["Close"].tap()
+        // The Siri tip in Settings under the sheet has a Close too.
+        app.navigationBars["Remind me to leave"].buttons["Close"].tap()
         app.buttons["Next boat"].firstMatch.tap()
         XCTAssertTrue(set.waitForExistence(timeout: 5))
         set.tap()

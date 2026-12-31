@@ -151,7 +151,8 @@ final class ReminderAcceptanceTests: XCTestCase {
         expect(element(containing: "Ferry, 5:20 PM · Mon Dec 7"), "the alert's boat in the sheet")
         expect(app.buttons["Update leave alert"], "the sheet edits the alert")
         attach("settings-alert-opens-the-sheet")
-        app.buttons["Close"].tap()
+        // The Siri tip in Settings under the sheet has a Close too.
+        app.navigationBars["Remind me to leave"].buttons["Close"].tap()
         app.buttons["Next boat"].firstMatch.tap()
 
         // A confirmation is about the minutes it was set with: one more takes it out of the sheet.
@@ -377,8 +378,10 @@ final class ReminderAcceptanceTests: XCTestCase {
         attach("denied")
         closeSheets()
         app.buttons["Settings"].firstMatch.tap()
+        let turnOn = app.buttons["Turn on notifications"]
+        for _ in 0..<4 where !(turnOn.waitForExistence(timeout: 2) && turnOn.isHittable) { app.swipeUp() }
         expect(element(containing: "Notifications are off for WhenBoat, so your leave alerts can't sound."), "Settings says so too")
-        XCTAssertTrue(app.buttons["Turn on notifications"].exists)
+        XCTAssertTrue(turnOn.isHittable)
         attach("denied-settings")
     }
 
