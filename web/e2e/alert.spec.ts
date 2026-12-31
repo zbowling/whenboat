@@ -245,6 +245,25 @@ test("edit and cancel an armed alert from the answer", async ({ page }) => {
   expect(await audible(page)).toBe(0);
 });
 
+test("an alert removed in another tab takes its confirmation with it", async ({ page }) => {
+  await instrument(page);
+  await openBoard(page, { prefs: COMMUTE_PREFS, at: "2026-12-07T15:30:00-08:00" });
+  await openReminder(page);
+  await page.locator("#r-arm").click();
+  await expect(page.locator("#r-confirm")).toHaveText("Boat horn set for 4:55 PM");
+  await page.evaluate(() => {
+    localStorage.removeItem("wb:alert");
+    window.dispatchEvent(new StorageEvent("storage", { key: "wb:alert", newValue: null }));
+  });
+  await expect(page.locator("#r-cancel")).toBeHidden();
+  await expect(page.locator("#r-confirm")).toBeEmpty();
+  // Removed here, the sheet says so.
+  await page.locator("#r-arm").click();
+  await expect(page.locator("#r-confirm")).toHaveText("Boat horn set for 4:55 PM");
+  await page.locator("#r-cancel").click();
+  await expect(page.locator("#r-confirm")).toHaveText("Reminder removed.");
+});
+
 test("uses the Notification API only when already granted", async ({ page }) => {
   await instrument(page, "granted");
   await openBoard(page, { prefs: COMMUTE_PREFS, at: "2026-12-07T15:30:00-08:00" });

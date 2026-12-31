@@ -79,7 +79,8 @@ export function createReminderSheet(deps: SheetDeps) {
   const pickedSound = (): "horn" | "quiet" =>
     soundInputs().find((r) => r.checked)?.value === "quiet" ? "quiet" : "horn";
   const minutesNow = () => ({
-    accessMinutes: minutes(access, LIMITS.total[1]),
+    // A default over the stepper's top counts in full: cut down, the alert would come later.
+    accessMinutes: minutes(access, Math.max(LIMITS.total[1], Number(defaultMinutes))),
     marginMinutes: minutes(margin, LIMITS.margin[1]),
   });
 
@@ -252,6 +253,8 @@ export function createReminderSheet(deps: SheetDeps) {
       message.dataset.said = key;
     }
     const here = armedHere();
+    // `Boat horn set for 4:55 PM` is about an alert that is set.
+    if ((!here || plan.result !== "armed") && confirm.dataset.text?.endsWith("|true")) setConfirm("");
     // Disabling the focused button would drop the focus to <body> inside the
     // modal dialog: it moves to the first offered boat, else to Close.
     const focused = document.activeElement === armBtn;
