@@ -92,7 +92,7 @@ def main(work, only):
         list(pool.map(lambda p: run("build.py", data, scans, out, p[0], *p[1]), parts))
         run("bridge.py", out)
         (BAY / "tiles").mkdir(exist_ok=True)
-        files = [p for a, i, j in jobs for p in out.glob(f"{a}-{i}-{j}.*.glb")] + [out / "bridge.glb"]
+        files = [p for a, i, j in jobs for p in out.glob(f"{a}-{i}-{j}.*.glb") if ".mass." not in p.name] + [out / "bridge.glb"]
         marks = dict(filter(None, pool.map(lambda p: pack(p, BAY / "tiles"), files)))
     index = BAY / "tiles/close.json"
     marks = {**(json.loads(index.read_text()) if index.exists() else {}), **marks}

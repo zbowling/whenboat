@@ -3,7 +3,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import tables from "../brand/bay/tables.json";
 import list from "../brand/bay/spots.json";
-import { apps, measure, onTable, tilesAt, web, type Bay, type Detail, type Drawn } from "./bay-spots";
+import { apps, measure, onTable, standing, tilesAt, web, type Bay, type Detail, type Drawn } from "./bay-spots";
 
 interface Spot {
   name: string;
@@ -14,6 +14,8 @@ interface Spot {
   count?: number;
   top?: number[];
   water?: boolean;
+  /** How many buildings stand by themselves, in every model. */
+  homes?: number;
 }
 const spots: Spot[] = list.spots;
 const STUDY = new URL("../../docs/design/studies/bay/tiles/", import.meta.url);
@@ -31,7 +33,7 @@ async function tiled(bay: Bay, at: readonly [number, number], across: number, de
 }
 
 /** What is wrong at a spot, in words. */
-async function wrong(bay: Bay, { name, at: place, across = 10, by, count = 0, top, water }: Spot) {
+async function wrong(bay: Bay, { name, at: place, across = 10, by, count = 0, top, water, homes = 0 }: Spot) {
   const at = onTable(place);
   const map = measure(bay.map, at, across);
   const out: string[] = [];
@@ -41,6 +43,12 @@ async function wrong(bay: Bay, { name, at: place, across = 10, by, count = 0, to
     if (water) {
       const over = Math.max(tile.over, map.over);
       if (over > 1) out.push(`${name} (${detail}): land ${over.toFixed(1)} m over the water`);
+      continue;
+    }
+    if (homes) {
+      const tiles = await Promise.all(tilesAt(at, across).map((n) => bay.tile(n, detail)));
+      const alone = tiles.reduce((n, t) => n + standing(t!, at, across), 0);
+      if (alone < homes) out.push(`${name} (${detail}): ${alone} buildings by themselves, not ${homes}`);
       continue;
     }
     const drawn = by === "map" ? map : tile;

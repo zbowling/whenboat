@@ -199,6 +199,44 @@ export function measure(triangles: Triangles, [x, z]: readonly [number, number],
   return { count: out.count, top: out.top * METRES, low: out.low * METRES, over: out.over * METRES };
 }
 
+/** How many things stand by themselves within `across` real metres of a place: triangles that share corners, 3 m high or more. */
+export function standing(triangles: Triangles, [x, z]: readonly [number, number], across: number) {
+  const reach = across / METRES;
+  const ids = new Map<string, number>();
+  const parent: number[] = [];
+  const box: { low: number; top: number }[] = [];
+  const root = (n: number): number => {
+    while (parent[n] !== n) n = parent[n] = parent[parent[n]!]!;
+    return n;
+  };
+  const corner = (i: number) => {
+    const [cx, y, cz] = triangles.subarray(i, i + 3) as unknown as [number, number, number];
+    // By where it is on the ground, so that a wall holds its roof.
+    const key = `${Math.round(cx * METRES * 4)} ${Math.round(cz * METRES * 4)}`;
+    let n = ids.get(key);
+    if (n === undefined) {
+      ids.set(key, (n = parent.length));
+      parent.push(n);
+      box.push({ low: y, top: y });
+    }
+    box[n]!.low = Math.min(box[n]!.low, y);
+    box[n]!.top = Math.max(box[n]!.top, y);
+    return n;
+  };
+  for (let i = 0; i < triangles.length; i += 9) {
+    if (Math.hypot(triangles[i]! - x, triangles[i + 2]! - z) > reach) continue;
+    // Walls alone: a roof's corners are over a wall's, and the ground goes under everything.
+    const [a, b, c] = [0, 3, 6].map((k) => triangles.subarray(i + k, i + k + 3)) as [Triangles, Triangles, Triangles];
+    const up = Math.abs((b[2]! - a[2]!) * (c[0]! - a[0]!) - (b[0]! - a[0]!) * (c[2]! - a[2]!));
+    if (up * METRES * METRES > 0.5 || Math.max(a[1]!, b[1]!, c[1]!) - Math.min(a[1]!, b[1]!, c[1]!) < 3 / METRES)
+      continue;
+    const [p, q, r] = [root(corner(i)), root(corner(i + 3)), root(corner(i + 6))];
+    parent[q] = p;
+    parent[root(r)] = p;
+  }
+  return new Set(parent.map((_, n) => root(n))).size;
+}
+
 /** The tiles that a circle of `across` real metres touches. */
 export const tilesAt = ([x, z]: readonly [number, number], across: number) =>
   [...table.tiles.keys()].filter((n) => {

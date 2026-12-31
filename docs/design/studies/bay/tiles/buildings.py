@@ -375,6 +375,11 @@ def draw(m, b, plain=False):
     pitched(m, b, z, side)
 
 
+def simply(m, b):
+    """A building for the far model: a pitched roof stays, and a flat one has a single height."""
+    draw(m, b, b["kind"] in ("flat", "tank", "canopy"))
+
+
 def pitched(m, b, z, side):
     x0, y0, x1, y1 = b["box"]
     ox, oy = b["middle"]

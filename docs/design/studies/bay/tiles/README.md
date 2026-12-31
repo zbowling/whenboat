@@ -1,7 +1,7 @@
 # The Bay from laser scans
 
 San Francisco from the Presidio to Candlestick Point, Treasure Island, Yerba Buena, Alameda, the west of Oakland, its airport, San Leandro's
-shore, Emeryville and Berkeley to Richmond, Marin from Sausalito to Larkspur, Angel Island, Alcatraz and the small islands, Vallejo and Mare Island on the web's 3D map are built from public data, as tiles 720 m on a side. Each has a far model, with low blocks as single masses, and a near one with every building,
+shore, Emeryville and Berkeley to Richmond, Marin from Sausalito to Larkspur, Angel Island, Alcatraz and the small islands, Vallejo and Mare Island on the web's 3D map are built from public data, as tiles 720 m on a side. Each has a far model, with every building by itself on simpler ground, and a near one with every
 roof, street and tree. Four close models, a quarter tile each, add what shows from the street. The apps draw the blocks, the far tiles and the near ones beside the ferry docks.
 
 ## Where the shapes come from
@@ -61,7 +61,7 @@ Then pack the tiles for the apps ([how](../../../../domain/content-packs.md#chan
 | `shapes.py` | Meshes, paint and the GLB writer |
 | `build.py` | One tile, near, far and close |
 | `split.py` | Which triangles of `bay.glb` each tile replaces |
-| `blocks.py` | The far tiles merged by fours each way and simplified, for the view from farthest out |
+| `blocks.py` | The tiles merged by fours each way and simplified, with low buildings joined into masses, for the view from farthest out |
 
 ## Landmarks stay
 
@@ -104,6 +104,7 @@ files packed for the apps. It also checks the dock at every ferry terminal.
 | `count` | At least this many triangles, about half of a good build's |
 | `top` | The highest corner, from the lowest to the highest it may be, in metres as drawn (buildings are 1.25 times as tall) |
 | `water` | Open water, with nothing over it |
+| `homes` | At least this many buildings that stand by themselves, in the far tiles too |
 
 Add a spot with each fix that a new build could undo, in the same pull request. A new file in `landmarks/` needs one under its
 name (`landmark`), and so does each new place in `KEEP`: the test fails without them. When a spot fails, look at the place on
@@ -197,8 +198,8 @@ sharper than what is far. A coarser one stays until all that replace it have loa
 wherever no tile is here. `split.bin` says which of the map's triangles each tile replaces, with those that cross an edge
 cut in two. Up to 400 MB of models stay in memory.
 
-Tiles are packed with meshopt, and the trees are four shapes drawn many times over. The blocks are 3.6 MB in all, the far tiles
-15 MB and the near ones 49 MB, sent only as they come into view. Positions are kept to 4.5 cm.
+Tiles are packed with meshopt, and the trees are four shapes drawn many times over. The blocks are 11 MB in all, the far tiles
+90 MB and the near ones 154 MB, sent only as they come into view. Positions are kept to 4.5 cm.
 gltfpack has one step for all the meshes of a file, a share of the largest, so a tree's shape has to stay
 smaller than the tile.
 
