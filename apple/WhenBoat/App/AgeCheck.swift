@@ -37,6 +37,8 @@ struct AgeCheckPrompt: ViewModifier {
         .onChange(of: model.age.group) { model.allowExactTimes(model.location) }
         .onChange(of: model.settings.sharing, initial: true) { model.followCrashReports() }
         .onChange(of: model.age.group) { model.followCrashReports() }
+        // The app opened before the store answered.
+        .onChange(of: model.age.group) { if model.mainVisible { model.countWhatIsOn() } }
     }
 
     @ViewBuilder
