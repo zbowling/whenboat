@@ -185,6 +185,22 @@ function build({ wheels, body, cab, bed }) {
   return { points: points.flat(), faces: faces.flat() };
 }
 
+/** What people paint them, by how many of a hundred. */
+const COATS = [
+  ["eef0ef", 24],
+  ["22272d", 19],
+  ["596169", 17],
+  ["b9c0c5", 14],
+  ["2f5688", 9],
+  ["9c3a34", 6],
+  ["1d3350", 4],
+  ["6d8fa8", 3],
+  ["4d6354", 2],
+  ["c9b99a", 1],
+  ["c98a48", 0.4],
+];
+const coats = COATS.map(([paint, share]) => ({ paint, share }));
+
 const cars = CARS.map((c) => ({ name: c.name, share: c.share, ...build(c) }));
-writeFileSync(new URL("cars.json", import.meta.url), JSON.stringify({ paints: PAINTS, cars }) + "\n");
+writeFileSync(new URL("cars.json", import.meta.url), JSON.stringify({ paints: PAINTS, coats, cars }) + "\n");
 for (const c of cars) console.log(c.name, c.faces.length / 5, "faces");

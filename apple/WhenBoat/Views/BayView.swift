@@ -32,6 +32,8 @@ struct RiderPlace: Equatable {
     private(set) var me: RiderPlace?
     /// The light the rider picked in Settings.
     var light = MapLight.day
+    /// Past counts of riders, which the cars in the parking lots follow.
+    var riders: BusyDoc? { didSet { renderer?.riders = riders } }
     /// The tab is the one on screen.
     var onTab = false
     private var live = false
@@ -138,6 +140,7 @@ struct RiderPlace: Equatable {
         }
         scene.use(models.pack, ground: models.ground)
         self.models = models
+        drawn.riders = riders
         renderer = drawn
         if live { opened = true }
         // A newer pack is drawn the next time the app opens the map from the start.
@@ -163,6 +166,8 @@ struct RiderPlace: Equatable {
 /// and a tap on none unselects it.
 struct BayView: View {
     let stage: BayStage
+    /// Past counts of riders, which the cars in the parking lots follow.
+    let riders: BusyDoc?
     /// The time, which sets the light.
     let now: () -> Date
     /// What the list and the system's bars cover on each side. The map is drawn under them and framed in the rest.
@@ -197,6 +202,7 @@ struct BayView: View {
         .onGeometryChange(for: CGSize.self, of: \.size) { fit($0) }
         .onChange(of: covered) { fit(nil) }
         .onChange(of: cover) { fit(nil) }
+        .onChange(of: riders, initial: true) { stage.riders = riders }
         .task { await stage.load() }
         .onDisappear { stage.change { $0.pause() } }
     }

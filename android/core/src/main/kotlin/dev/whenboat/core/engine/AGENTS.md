@@ -145,6 +145,10 @@ Up: [android](../../../../../../../../AGENTS.md)
 - [BoatFacts.kt](BoatFacts.kt): A boat's own facts in Live boats: capacity, speed, class, year and name
 - [LiveOpening.kt](LiveOpening.kt): Where the Live boats map opens when the app knows where the rider is
 
+### [Cars in the ferry lots](../../../../../../../../../docs/flows/parked-cars.md)
+
+- [Lots.kt](Lots.kt): How busy a ferry terminal's parking lot looks on the 3D Bay
+
 ### [The reminder: a horn before it's time to go](../../../../../../../../../docs/flows/reminder.md)
 
 - [Reminder.kt](Reminder.kt): "Catch this boat" planning and reconciling

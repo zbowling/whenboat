@@ -6,6 +6,7 @@
 import { type MapLight } from "./bay-light";
 import { boats as models } from "../../../brand/bay/tables.json";
 import { API_BASE, REGION } from "../config";
+import type { BusyDoc } from "../engine/busy";
 import { afterGate, tr } from "../engine/i18n";
 import { boatFacts, type BoatFacts, type BoatFactsLabel, type BoatLabel, findBoat } from "../engine/labels";
 import { clockTime, readableInstant } from "../engine/time";
@@ -149,6 +150,8 @@ export interface LiveBoatsDeps {
     /** One new fix. */
     now: () => Promise<Place | null>;
   };
+  /** Past counts of riders, which the cars in the 3D map's parking lots follow. Null where there are none. */
+  riders?: () => BusyDoc | null;
   /** False until the board knows its timetable is real (not synthetic): positions are asked for only then. */
   positionsAllowed?: () => boolean;
   /** Called after the tab changes, so the board can pause what only counts while it is on screen. */
@@ -855,8 +858,8 @@ export function bootLiveBoats(deps: LiveBoatsDeps): SelectTab {
     resetBtn.disabled = true;
     three.disabled = true;
     three.setAttribute("aria-busy", "true");
-    import("./live-model")
-      .then((m) =>
+    Promise.all([import("./live-model"), import("./bay-lots")])
+      .then(([m, { shareOf: lots }]) =>
         m.createModel(
           model,
           sheet,
@@ -872,6 +875,7 @@ export function bootLiveBoats(deps: LiveBoatsDeps): SelectTab {
           () => {
             keepOn(false);
           },
+          { lots: (at, ms) => lots(at, deps.riders?.() ?? null, ms) },
         ),
       )
       .then((result) => {

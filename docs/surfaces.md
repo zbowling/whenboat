@@ -860,8 +860,12 @@ row, the row again, a click on open water, Escape and `Whole bay` unselect
 a boat. The 3D map follows the picked boat, and a pushpin keeps it there
 ([flow](flows/live-boats.md#follow-the-picked-boat)).
 
+The parking lots at the ferry terminals fill and empty with the day, as
+scenery ([flow](flows/parked-cars.md), `bay-lots.ts`, `web/test/lots.test.ts`).
+
 The same 3D map has a page of its own, `/map/sf`: always daylight, without
-boats (`bay-page.ts`, `web/e2e/map-page.spec.ts`).
+boats (`bay-page.ts`, `web/e2e/map-page.spec.ts`). Its lots follow an ordinary
+day, not the counts.
 
 The picked row has `Share` beside its ✕: a picture of the boat on the 3D Bay,
 a caption to edit and a link to it ([flow](flows/share-a-boat.md),
@@ -1023,6 +1027,7 @@ The API and ingest publish data; they never compute a rider's answer.
 | Time to be there, and saved places | `Arrive.swift` | `Arrive.kt` | `arrive.ts` | `arrive/` | main screen, timetable and board (WhenBoat only) |
 | Parking lines | `Parking.swift` | `Parking.kt` | `parking.ts` | `parking/` | main screen, timetable, the notification after On my way, board, the CLI and the MCP server |
 | How full a boat usually is | `Busy.swift` | `Busy.kt` | `busy.ts` | `busy/` | main screen, timetable and board (WhenBoat only) |
+| Cars in the ferry lots | `Lots.swift`, `BayLots.swift` | `Lots.kt`, `BayLots.kt` | `lots.ts`, `bay-lots.ts` | `lots/` | the 3D map in Live boats, and `/map/sf` |
 | Likely boat | `Labels.Boat`, `LikelyBoats.swift` | `boatLabel` | `boatLabel` | `labels/` (`boats`, `boatFinds`) | main screen, timetable and board (WhenBoat only) |
 | A shared boat's caption, link and picture | `BoatShare.swift` | `BoatShare.kt` | `boat-share.ts` | `boat-share/`, `live-map/rows.json` (`shareable`) | Live boats |
 | Live boats rows and status line | `Vessels.swift` | `app/data/Vessels.kt`, `app/ui/LiveBoatsScreen.kt` | `client/live-boats.ts` | `live-map/rows.json` | Live boats |

@@ -398,6 +398,11 @@ Up: [apple](../../../AGENTS.md)
 - [LiveOpening.swift](LiveOpening.swift): Where the Live boats map opens when it knows where the rider is
 - [Vessels.swift](Vessels.swift): Live boat positions: the API's `/v1/regions/{region}/vessels` (the operator's GTFS-realtime vehicle positions joined to the timetable)
 
+### [Cars in the ferry lots](../../../../docs/flows/parked-cars.md)
+
+- [BayLots.swift](BayLots.swift): The cars parked at the ferry terminals on the 3D Bay: scenery that fills through the morning and empties as the evening's boats land
+- [Lots.swift](Lots.swift): How busy a ferry terminal's parking lot looks on the 3D Bay
+
 ### [Parking at the terminal](../../../../docs/flows/parking.md)
 
 - [DocumentPoller.swift](DocumentPoller.swift): Asks for a region-wide document (`/parking`, `/busy`) while its screen shows, for the model that keeps the copy: `ParkingModel` and `BusyModel`

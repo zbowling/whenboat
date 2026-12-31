@@ -45,6 +45,7 @@ import { rowsFixtures } from "./rows.mjs";
 // The boat that gets a rider there by a time (docs/domain/arrive-by.md).
 import { arriveFixtures } from "./arrive.mjs";
 import { busyFixtures } from "./busy.mjs";
+import { lotsFixtures } from "./lots.mjs";
 import { parkingFixtures } from "./parking.mjs";
 // The notification after an On my way trip (docs/flows/trip-check.md).
 import { tripCheckFixtures } from "./trip-check.mjs";
@@ -10600,6 +10601,7 @@ emit("content/rules.json", rulesFixtures());
 emit("flag/cases.json", tooFarFlagFixtures({ at, MON, TUE }));
 emit("parking/cases.json", parkingFixtures());
 emit("busy/cases.json", busyFixtures());
+emit("lots/cases.json", lotsFixtures());
 emit("trip-check/cases.json", tripCheckFixtures());
 const picked = pickedFixtures({ at, MON, TUE, id });
 for (const c of picked.cases) if (!scenarios.some((s) => s.id === c.scenario)) throw new Error(`picked names unknown scenario ${c.scenario}`);

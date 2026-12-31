@@ -325,6 +325,7 @@ export function boot() {
     waveMotion: () => prefs.waveMotion,
     mapLight: () => prefs.mapLight ?? "day",
     mapWeather: () => prefs.mapWeather === true,
+    riders: () => (busyServed() ? busy.doc() : null),
     clock,
     timeZone: tz,
     place: {

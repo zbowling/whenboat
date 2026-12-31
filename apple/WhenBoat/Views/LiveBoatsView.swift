@@ -318,10 +318,7 @@ struct LiveBoatsView: View {
         if solid || (own && doc.map { !terminals($0).isEmpty } == true) {
             MapIconButton(symbol: "map", label: scope == nil ? Text("Whole bay") : Text("Both docks")) {
                 unpick()
-                if solid {
-                    bay.reset(animated: !reduceMotion)
-                    return
-                }
+                if solid { return bay.reset(animated: !reduceMotion) }
                 (own, picking, nearMe, opens) = (false, false, false, false)
                 savedView = ""
                 if let d = doc { move(.easeInOut(duration: 0.4)) { position = .region(fit(d)) } }
@@ -334,7 +331,8 @@ struct LiveBoatsView: View {
         var covered = geo.safeAreaInsets
         if sidebar { covered.leading += Self.sidebarWidth + 16 } else { covered.bottom += framed }
         return BayView(
-            stage: bay, now: model.config.clock.now, covered: covered, cover: geo.safeAreaInsets.bottom + (sidebar ? 0 : sheet),
+            stage: bay, riders: model.busy.doc, now: model.config.clock.now, covered: covered,
+            cover: geo.safeAreaInsets.bottom + (sidebar ? 0 : sheet),
             controls: controls.offsetBy(dx: geo.safeAreaInsets.leading, dy: geo.safeAreaInsets.top), label: mapLabel
         ) { id in
             guard let id else { return unpick() }

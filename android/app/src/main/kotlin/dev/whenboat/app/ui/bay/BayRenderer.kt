@@ -4,6 +4,7 @@ package dev.whenboat.app.ui.bay
 
 import android.graphics.Bitmap
 import android.view.SurfaceView
+import dev.whenboat.core.model.BusyDoc
 import java.time.Instant
 
 /** What one frame draws. */
@@ -35,6 +36,9 @@ internal interface BayRenderer {
 
     /** The light the rider picked. */
     var picked: MapLight
+
+    /** Past counts of riders, which the cars in the parking lots follow. */
+    var riders: BusyDoc?
 
     /** The hour's light, or the one [picked]. */
     fun light(at: Instant): BayLight
