@@ -21,6 +21,8 @@ extension AppModel {
         /// `Turn on location` (`LocationSheet`).
         case turnOnLocation(LocationReason)
         var id: String { "\(self)" }
+        /// The boat a reminder sheet is for.
+        var sailingId: String? { if case .reminder(let id) = self { id } else { nil } }
     }
 
     /// Debug only, `-WBTrackStill YES`: the track's ambient holds at phase 0
