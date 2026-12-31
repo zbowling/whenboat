@@ -136,6 +136,39 @@ class ReminderSheetTest {
         assertEquals(listOf(id("T1805")), picked)
     }
 
+    /** Monday 9 PM, and Tuesday's file didn't come with the timetable: its 7:10 may still run, and its alert stays. */
+    @Test
+    fun aDayWithNoTimetableIsNotAGoneBoat() {
+        val tuesday = "2026-12-08"
+        val night = parseInstant("2026-12-07T21:00:00-08:00")
+        val alert =
+            Demo.reminder.copy(
+                key = "sfbay|$tuesday|T0710|$sf",
+                serviceDate = tuesday,
+                tripId = "T0710",
+                sailingId = id("T0710", tuesday),
+                scheduledDeparture = "${tuesday}T07:10:00-08:00",
+                fireAt = parseInstant("${tuesday}T06:45:00-08:00").toEpochMilli(),
+            )
+        val open = sheet("T0710").copy(date = tuesday, sailingId = alert.sailingId, scheduledDeparture = alert.scheduledDeparture)
+        val missing = Demo.snapshot().run { copy(days = days - tuesday) }.boardFrom(sf, seaplane, tuesday, night)!!
+        assertEquals(open, open.following(missing))
+        assertEquals(emptyList(), offers(open, missing, night), "not Wednesday's 7:10")
+        val removed = mutableListOf<String>()
+        compose.setContent {
+            WhenBoatTheme(dark = false, highContrast = false) {
+                val view = SheetView(open, missing, night, ClockFormat.H12, alert, offers(open, missing, night))
+                ReminderSheetContent(view, {}, {}, { removed += it }, {})
+            }
+        }
+        compose.onNodeWithText("7:10\u00A0AM", substring = true).assertExists()
+        compose.onNodeWithText("No verified timetable for tomorrow yet").assertExists()
+        compose.onNodeWithText("no longer in the timetable", substring = true).assertDoesNotExist()
+        compose.onNodeWithText("Reminder set for 6:45\u00A0AM").assertExists()
+        compose.onNodeWithText("Remove reminder").performScrollTo().performClick()
+        assertEquals(listOf(alert.key), removed)
+    }
+
     /** The margin goes to 60 minutes. A higher one shows as it is, and only goes down. */
     @Test
     fun theMarginStopsAtAnHour() {

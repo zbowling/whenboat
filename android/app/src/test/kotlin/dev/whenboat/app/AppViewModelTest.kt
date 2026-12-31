@@ -417,6 +417,33 @@ class AppViewModelTest {
         }
     }
 
+    /** Opened from the tile on a day the timetable lacks: the sheet knows the boat from what its alert saved. */
+    @Test
+    fun aSheetStartsFromWhatItsAlertSaved() {
+        val missing = "2027-01-20"
+        val alert =
+            Demo.reminder.copy(
+                key = "sfbay|$missing|T0710|sf-ferry-building",
+                serviceDate = missing,
+                sailingId = "sfbay:$missing:T0710:sf-ferry-building:alameda-seaplane",
+                scheduledDeparture = "${missing}T07:10:00-08:00",
+                fireAt = parseInstant("${missing}T06:45:00-08:00").toEpochMilli(),
+            )
+        runBlocking {
+            app.graph.setDemo(DemoConfig())
+            app.graph.current.reminderStore
+                .update { it.copy(reminders = listOf(alert)) }
+        }
+        val vm = viewModel()
+        assertNotNull(vm.handleLink(Uri.parse("whenboat://remind?sailing=${Uri.encode(alert.sailingId)}")))
+        runMainUntil { vm.sheets.state.value != null }
+        assertEquals(
+            alert.scheduledDeparture,
+            vm.sheets.state.value
+                ?.scheduledDeparture,
+        )
+    }
+
     /** A tap on the boat the panel already shows keeps it there: no pick, no reminder sheet, and the panel comes into view. */
     @Test
     fun aRowTapNeverOpensAReminder() {

@@ -79,7 +79,7 @@ data class SheetState(
      * sheet is never saved.
      */
     val chosenByLocation: Boolean = false,
-    /** The timetable departure the sheet last showed; null until a board has listed the sailing. */
+    /** The timetable departure the sheet last showed, or its alert saved; null until a board has listed the sailing. */
     val scheduledDeparture: String? = null,
 ) {
     /** The sailing as last shown, to find it, or the boats after it, on another board. */
