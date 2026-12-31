@@ -58,8 +58,41 @@ function level(y: number, along: number, long: number): number {
   return y > LOWER.was ? low + ((y - LOWER.was) / (road - LOWER.was)) * LOWER.under : (y / LOWER.was) * low;
 }
 
+/** The map's ramp from the hill in San Francisco to the first pier, in thousandths of the table's metres: which way it goes
+ *  from the pier, how long and half as wide, the heights the street under it has, and where the real road meets the hill. */
+const RAMP = {
+  dx: -Math.SQRT1_2,
+  dz: Math.SQRT1_2,
+  long: 22,
+  half: 2,
+  street: [0, 0.35],
+  foot: 0.6,
+  hill: { at: 11.4, high: 1.78 },
+} as const;
+
+/** How far along the ramp a point of it is and to which side, or null. */
+function onRamp(x: number, y: number, z: number): { along: number; across: number } | null {
+  const [[u, v]] = PATH;
+  const [a, high, b] = [x * 1000 - u, y * 1000, z * 1000 - v];
+  const along = a * RAMP.dx + b * RAMP.dz;
+  const across = a * RAMP.dz - b * RAMP.dx;
+  if (along < 0 || along > RAMP.long || Math.abs(across) > RAMP.half) return null;
+  return high < RAMP.street[0] || high > RAMP.street[1] ? { along, across } : null;
+}
+
+/** Whether a point is on the map's ramp up to the bridge. The tiles have the hill under it, and the bridge's own model the road. */
+export const isRamp = (x: number, y: number, z: number) => onRamp(x, y, z) !== null;
+
 /** How far a point of the map's bridge is from its real place. Null when it is no part of the bridge. */
 export function toReal(x: number, y: number, z: number): { x: number; y: number; z: number } | null {
+  const ramp = onRamp(x, y, z);
+  if (ramp) {
+    const [, , pier] = PATH[0];
+    const road = pier + ((RAMP.foot - pier) * ramp.along) / RAMP.long;
+    const real = PIER + (RAMP.hill.high - PIER) * Math.min(1, ramp.along / RAMP.hill.at);
+    const off = -ramp.across * (1 - WEST.slim);
+    return { x: (off * RAMP.dz) / 1000, y: (real - road) / 1000, z: (off * -RAMP.dx) / 1000 };
+  }
   [x, y, z] = [x * 1000, y * 1000, z * 1000];
   // The shore is at 0, and the bridge's foundations reach below it.
   if ((y > -1.1 && y < 0.02) || x < -97 || x > 63 || z < 206 || z > 318) return null;

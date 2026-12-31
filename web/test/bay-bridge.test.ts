@@ -1,7 +1,11 @@
 // The Bay Bridge's own model takes the place of the map's, whose lamps move along.
+import { readFileSync } from "node:fs";
+import { inflateRawSync } from "node:zlib";
 import { BufferGeometry, Color, Float32BufferAttribute, Group, Mesh, MeshBasicMaterial, Points } from "three";
 import { describe, expect, it } from "vitest";
-import { BayBridge, clear, PIER, size, toReal } from "../src/lib/client/bay-bridge";
+import city from "../brand/bay/city/city.json";
+import { BayBridge, clear, isRamp, PIER, size, toReal } from "../src/lib/client/bay-bridge";
+import { readShape } from "../src/lib/client/bay-finer";
 
 const LONG = Math.hypot(53, 63);
 const [DX, DZ] = [53 / LONG, -63 / LONG];
@@ -77,6 +81,44 @@ describe("the Bay Bridge", () => {
     mesh.name = "bay";
     expect(clear(new Group().add(mesh))).toBe(1);
     expect([...(geometry.index?.array ?? [])]).toEqual([0, 0, 0, 3, 4, 5]);
+  });
+
+  /** A point of the ramp to the hill, back from the first pier. */
+  const ramp = (back: number, side: number, up: number) =>
+    [(-94 - (back - side) * Math.SQRT1_2) / 1000, up / 1000, (315 + (back + side) * Math.SQRT1_2) / 1000] as const;
+
+  it("takes the map's ramp to the hill away with it, and leaves the street under the ramp", () => {
+    const geometry = new BufferGeometry();
+    const wall = [...ramp(0.1, 1.8, 3.8), ...ramp(21.3, 1.8, 0.6), ...ramp(21.3, 1.8, -0.05)];
+    const street = [...ramp(6, 1, 0.3), ...ramp(19, 1, 0.3), ...ramp(19, -1, 0.3)];
+    geometry.setAttribute("position", new Float32BufferAttribute([...wall, ...street], 3));
+    geometry.setAttribute("color", new Float32BufferAttribute(Array(18).fill(0.3), 3));
+    geometry.setIndex([0, 1, 2, 3, 4, 5]);
+    const mesh = new Mesh(geometry);
+    mesh.name = "bay";
+    expect(clear(new Group().add(mesh))).toBe(1);
+    expect([...(geometry.index?.array ?? [])]).toEqual([0, 0, 0, 3, 4, 5]);
+  });
+
+  it("keeps the ramp in the apps' files with the map's bridge, not with the land under a block", () => {
+    const file = readFileSync(new URL("../brand/bay/city/bay.bin", import.meta.url));
+    const onRamp = city.land.map(({ layer }, n) => {
+      if (layer !== "bay" && layer !== "bridge") return 0;
+      const part = inflateRawSync(file.subarray(file.readUInt32LE(4 + n * 4), file.readUInt32LE(8 + n * 4)));
+      const { step, low, at, indices } = readShape(new Uint8Array(part).buffer);
+      const corner = (i: number) =>
+        [0, 1, 2].map((k) => ((at[indices[i]! * 3 + k] ?? 0) + (low[k] ?? 0)) * step) as [number, number, number];
+      let count = 0;
+      for (let i = 0; i < indices.length; i += 3) {
+        const three = [i, i + 1, i + 2].map(corner);
+        if (three.every((c) => toReal(...c)) && three.some((c) => isRamp(...c))) count++;
+      }
+      return count;
+    });
+    city.land.forEach(({ layer }, n) => {
+      if (layer === "bridge") expect(onRamp[n]).toBeGreaterThan(100);
+      else expect(onRamp[n]).toBe(0);
+    });
   });
 
   it("moves the lamps and its model together", () => {
