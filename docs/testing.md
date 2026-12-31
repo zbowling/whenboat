@@ -217,7 +217,7 @@ simulator, never the app) is in
 [platforms/apple.md](platforms/apple.md#reminder-acceptance-ios).
 
 ```bash
-apple/scripts/reminder-acceptance.sh   # grant, panel, rename + late delivery, Lock Screen choice, deny; prints the OS queue after each step
+apple/scripts/reminder-acceptance.sh   # grant, panel, rename + late delivery, Lock Screen choice, a cancelled boat's notice and notification, a day with no timetable, deny; prints the OS queue after each step
 ```
 
 ## Bay study

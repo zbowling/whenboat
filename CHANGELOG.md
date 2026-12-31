@@ -18,7 +18,7 @@ shipped alongside.
   iPhone, iPad and Mac, on the main screen and in the full timetable. In
   Woodstock too.
 - Woodstock's Settings on iPhone, iPad and Android shows the timetable's
-  version and `Update now`.
+  version, how far it goes and `Update now`.
 - The Apple Watch app and its complications mark suspended boats.
 - Routine checks by AI assistants speak up when ferry service is suspended,
   and their rows include cancelled and suspended boats still in port.
@@ -409,6 +409,9 @@ shipped alongside.
   WhenBoat has no leave time for you, instead of setting an alert from a
   usual time. Before you pick a terminal, Siri, the control and the Apple
   Watch ask for one.
+- `Remind me to leave` in Shortcuts no longer sets an alert for the next boat
+  when the one you chose has left the timetable, and says when that day's
+  timetable is only missing.
 - Widgets and complications name the next boat and its day once today's have
   gone, and small complications show when the boat departs when there is no
   leave time, never a dash.
@@ -634,7 +637,8 @@ Landing → Jack London Square`.
 - When a leave alert's boat is cancelled or dropped while the iPhone or iPad
   app is closed, a silent notification says so. The message waits in the app
   until you dismiss it, at the latest until midnight on that boat's day, so
-  it can't be taken for another day's boat. On every platform.
+  it can't be taken for another day's boat. On every platform. On iPhone,
+  iPad and Android the notification goes with it.
 - The reminder sheet no longer says a boat has left the timetable when that
   day's timetable is only missing. It says `No verified timetable for
   tomorrow yet`, and an alert you set stays set. On every platform.
@@ -662,7 +666,10 @@ Landing → Jack London Square`.
   you tapped, and `Forget my trips` also forgets the last trip you picked.
 - On the web, the box in Arrive by shows the boat for the time you set, also
   after a leave alert has sounded or with another boat tapped. With a
-  keyboard, you keep your place when minus or plus turns itself off.
+  keyboard, you keep your place when a button hides or turns itself off, and
+  when the sheet closes.
+- On the web, a boat you can't board or get off here no longer shows an
+  estimated departure.
 - On iPhone, iPad and Mac, a link to two terminals with no boats between
   them leaves your trip as it was, and tomorrow's first boat is no longer
   highlighted until you pick it.
@@ -683,8 +690,8 @@ Landing → Jack London Square`.
 - VoiceOver, TalkBack and other screen readers use Chinese punctuation when
   WhenBoat is in Chinese, and VoiceOver reads each widget and complication
   as one sentence. The Lock Screen and live countdowns are read the same way,
-  and without doubled full stops in Spanish. With no leave time set, a boat's
-  estimated departure is heard before its arrival.
+  and without doubled full stops in Spanish. With no leave time set,
+  or at the terminal, a boat's estimated departure is heard before its arrival.
 - On iPhone, iPad and Mac, the buoy no longer calls a drive a walk, and names
   no way when WhenBoat only knows the trip takes at least that long. If you
   walk or bike and the first rough reading comes at car speed, WhenBoat keeps

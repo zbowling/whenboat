@@ -59,9 +59,9 @@ chosen boat the timetable doesn't list, it says the boat is gone, or that the
 day has no verified timetable. [Rules](../domain/siri.md#reminders).
 
 <!-- code -->
-- Web: `reminded` in [voice.ts](../../web/src/lib/engine/voice.ts)
-- Apple: `reminded` in [Voice.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/Voice.swift)
-- Android: `reminded` in [Voice.kt](../../android/core/src/main/kotlin/dev/whenboat/core/engine/Voice.kt)
+- Web: `reminded`, `missingSailing` in [voice.ts](../../web/src/lib/engine/voice.ts)
+- Apple: `reminded`, `missingSailing` in [Voice.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/Voice.swift)
+- Android: `reminded`, `missingSailing` in [Voice.kt](../../android/core/src/main/kotlin/dev/whenboat/core/engine/Voice.kt)
 <!-- /code -->
 
 ### Cancel an alert
