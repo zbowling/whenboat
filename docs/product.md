@@ -350,7 +350,7 @@ just do everything" didn't cover them ([§4](#4-principles)).
   on the operators' pages, credited "Timetable data from Angel Island
   Tiburon Ferry." and "Timetable data from Treasure Island Ferry."
   ([data-pipeline.md](data-pipeline.md), "Transcribed timetables"). On in
-  the config and the bundled timetable, and on the API since 2026-12-31.
+  the config, the bundled timetable and the API.
 
 ## 8. Where the specs live
 
