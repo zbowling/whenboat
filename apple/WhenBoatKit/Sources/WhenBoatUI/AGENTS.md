@@ -132,6 +132,10 @@ Up: [apple](../../../AGENTS.md)
 - [LiveGlyphs.swift](LiveGlyphs.swift): The Live Activity's compact glyph: it says what the number beside it counts to, so the meaning never changes without a visible sign
 - [LivePalette.swift](LivePalette.swift): The Live Activity's colors: one set of plain sRGB values, chosen once per presentation from one reading of the appearance, and handed to every view in it with…
 
+### [Route alerts: a notification when a route has a problem](../../../../docs/domain/route-alerts.md)
+
+- [RouteBell.swift](RouteBell.swift): The bell after TO's name: route alerts for the route on screen, filled while they are on
+
 ### [Arrive by: the boat for a time](../../../../docs/flows/arrive-by.md)
 
 - [ArriveProblem.swift](ArriveProblem.swift): Over the answer when no boat gets the rider there in time: why, and the boat they may be on
