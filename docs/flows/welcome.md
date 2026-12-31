@@ -38,7 +38,9 @@ Fixtures: `service/fixtures/welcome/`.
 
 ### Choose the screens
 
-After the first question is answered, the screens are, in order: the ferries
+The first question's `Continue` is off for a moment while the system handles
+the [age range request](age.md#ask-the-store). After it is answered, the
+screens are, in order: the ferries
 to pin (Woodstock: its alerts), [sharing](sharing.md) and what else the app
 can do. Leave out alerts where the build, the device or the
 [age group](age.md#decide-what-to-offer) has none, and then the ferries screen

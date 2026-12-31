@@ -442,9 +442,13 @@ public struct WaveShape: Shape {
 /// light mode), radius 14, 50 tall.
 public struct WBPrimaryButtonStyle: ButtonStyle {
     @Environment(\.isEnabled) private var isEnabled
-    public init() {}
+    private let looksOff: Bool
+
+    /// `looksOff` draws it off and leaves it working: `.disabled` drops a press that has already begun.
+    public init(looksOff: Bool = false) { self.looksOff = looksOff }
 
     public func makeBody(configuration: Configuration) -> some View {
+        let isEnabled = isEnabled && !looksOff
         configuration.label
             .font(.wbButton)
             // Off, its words still read: they can say what to do first.
