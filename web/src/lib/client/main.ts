@@ -210,7 +210,7 @@ import { createJourney } from "./journey-ui";
 import { createLocationSheet } from "./location-sheet";
 import { createNotices, NO_ADVISORIES } from "./notices-ui";
 import { createMoves } from "./moves";
-import { createSettings, locationInUse, locationOff, type SettingsDeps } from "./settings-ui";
+import { createSettings, locationDenied, locationInUse, locationOff, type SettingsDeps } from "./settings-ui";
 import { loadTravelTable, travelPath } from "./travel-table";
 import { cacheCoversToday, loadSnapshot, type Snapshot, snapshotPath, snapshotVersion, withSnapshot } from "./snapshot";
 import { openStorage } from "./storage";
@@ -2247,7 +2247,7 @@ export function boot() {
    */
   function drawLocation() {
     const st = here.status();
-    const denied = st.access === "denied" || st.refused;
+    const denied = locationDenied(st);
     const card = here.supported && askedAt === null && !viaLink;
     // One tap from the browser's own question, or by way of the sheet.
     asksAtOnce = !denied && (askedAt === null || prefs.useLocation);
@@ -2506,7 +2506,7 @@ export function boot() {
       if (locationOff(settingsLocation)) {
         const st = here.status();
         // The browser won't ask again for this site: the location sheet says how to allow it.
-        if (st.access === "denied" || st.refused) locationSheet.open();
+        if (locationDenied(st)) locationSheet.open();
         else useLocationTap();
       }
     },
@@ -2757,7 +2757,7 @@ export function boot() {
   });
 
   const locationSheet = createLocationSheet({
-    blocked: () => here.status().access === "denied" || here.status().refused,
+    blocked: () => locationDenied(here.status()),
     off: () => locationOff(settingsLocation),
     use: useLocationTap,
     custom: () => {
@@ -2773,7 +2773,7 @@ export function boot() {
       pickRoute(null);
       closestTapped = true;
       const st = here.status();
-      if (st.access === "denied" || st.refused) {
+      if (locationDenied(st)) {
         // The browser has said no for this site: no fix can come, so nothing is asked and the wish
         // isn't stored; the one line under the route says where location is off.
         render();

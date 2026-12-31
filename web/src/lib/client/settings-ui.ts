@@ -86,6 +86,10 @@ export interface SettingsDeps {
  */
 export type SettingsFocus = "moved" | "getting-there" | "time";
 
+/** The browser said no, to the site or to the last ask. */
+export const locationDenied = (st: Pick<HereStatus, "access" | "refused">): boolean =>
+  st.access === "denied" || st.refused;
+
 /**
  * Location is in use: the rider's wish, no refusal and the browser's grant.
  * The one test for `Your timing`'s location rows (`Getting there`, the pace)
@@ -93,8 +97,7 @@ export type SettingsFocus = "moved" | "getting-there" | "time";
  */
 export function locationInUse(loc: Pick<SettingsDeps["location"], "supported" | "on" | "status" | "granted">): boolean {
   const on = loc.supported && loc.on();
-  const st = loc.status();
-  return on && !(st.access === "denied" || st.refused) && loc.granted();
+  return on && !locationDenied(loc.status()) && loc.granted();
 }
 
 /**
@@ -106,8 +109,7 @@ export function locationInUse(loc: Pick<SettingsDeps["location"], "supported" | 
 export function locationOff(loc: Pick<SettingsDeps["location"], "supported" | "on" | "status" | "granted">): boolean {
   if (!loc.supported || locationInUse(loc)) return false;
   const st = loc.status();
-  const denied = st.access === "denied" || st.refused;
-  return !loc.on() || denied || (st.known && !st.attempting);
+  return !loc.on() || locationDenied(st) || (st.known && !st.attempting);
 }
 
 /**
@@ -193,7 +195,7 @@ export function createSettings(deps: SettingsDeps) {
     const p = deps.prefs();
     const on = deps.location.supported && deps.location.on();
     const st = deps.location.status();
-    const denied = on && (st.access === "denied" || st.refused);
+    const denied = on && locationDenied(st);
     // The switch reads on only with the wish AND the grant (trip/cases.json `setup`'s locationOn): while the
     // browser hasn't granted yet (Safari's prompt, a lapsed "Allow this time") the board uses the usual time,
     // so the rows that need an estimate stay hidden and the Time row stays changeable.
