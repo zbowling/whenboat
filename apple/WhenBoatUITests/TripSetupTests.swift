@@ -10,7 +10,7 @@ final class TripSetupTests: XCTestCase, UITestSupport {
         continueAfterFailure = false
         let app = XCUIApplication()
         app.launchArguments = [
-            "-WBDemo", "YES", "-WBDemoFresh", "YES", "-WBFixedNow", "2026-12-07T16:48:00-08:00", "-WBClock", "h12", "-WBSetup", "ask",
+            "-WBDemo", "YES", "-WBDemoFresh", "YES", "-WBFixedNow", "2026-12-07T08:20:00-08:00", "-WBClock", "h12", "-WBSetup", "ask",
         ]
         app.launch()
         XCTAssertTrue(app.staticTexts["Where are you leaving from?"].waitForExistence(timeout: 10), "the ask")
@@ -27,7 +27,7 @@ final class TripSetupTests: XCTestCase, UITestSupport {
         XCTAssertTrue(from.firstMatch.waitForExistence(timeout: 10), "the pick is where the trip leaves from")
         XCTAssertFalse(app.buttons["setup-use-location"].exists, "setup is over")
         XCTAssertTrue(app.buttons["Live boats"].firstMatch.waitForExistence(timeout: 5), "the tab bar is back")
-        expect(app, "Departs in ")
+        expect(app, "Departs in 20 minutes")
         expect(app, "Your time to the terminal isn't set")
         XCTAssertFalse(element(app, "Leave here in").exists, "and no leave time shows")
         attach(app, "setup-picked")
