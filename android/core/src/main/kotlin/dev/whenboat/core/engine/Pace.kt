@@ -296,7 +296,6 @@ data class BeyondWalk(
  * Beyond the walk table (the walk setting, no usable walk band, a usable
  * drive band): the usual time, raised to the paced drive figure when that is
  * longer. The drive figure can only add time; a tie is the usual time.
- * Not called by the app: [unbandedBasis] compares the same paced figure with the hold.
  * Flow: docs/flows/time-to-terminal.md#know-when-its-too-far
  */
 fun beyondWalkBasis(

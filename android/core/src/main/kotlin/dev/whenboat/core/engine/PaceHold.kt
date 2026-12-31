@@ -177,7 +177,8 @@ fun unbandedBasis(
     straight: Int?,
 ): UnbandedBasis {
     val hold = paceBasis(near, held, usualMinutes, hereBand = null)
-    val floor = maxOf(driveBand?.let { pacedMinutes(it, pace) } ?: 0, straight ?: 0)
+    val beyond = driveBand?.let { beyondWalkBasis(hold.basis, it, pace) }
+    val floor = maxOf(beyond?.minutes ?: 0, straight ?: 0)
     return when {
         floor > hold.basis -> UnbandedBasis(floor, BasisSource.DriveFloor)
         hold.fromBand -> UnbandedBasis(hold.basis, BasisSource.Band)
