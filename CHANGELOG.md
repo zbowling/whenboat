@@ -13,8 +13,7 @@ shipped alongside.
 
 - How full each boat usually is, on the web board, iPhone, iPad, Mac and
   Android: people under the answer and on every timetable row, from past
-  passenger counts, with a warning where bike parking often runs out. Not
-  on in production.
+  passenger counts, with a warning where bike parking often runs out.
 - `More exact times`: WhenBoat asks once whether it may send your location,
   rounded to about 50 meters, to time your way to the ferry. With a yes, the
   time to the terminal tightens a moment after it shows. Off until you say

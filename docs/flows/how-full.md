@@ -8,9 +8,8 @@ shows people on every row it knows. It never changes an answer, a row's words
 or a reminder.
 
 **State:** the service, the web board and WhenBoat for iPhone, iPad, Mac and
-Android have it. The service serves it in development and staging only, and the
-manifest names it only there, so the released apps show nothing yet. Woodstock,
-the widgets, the watch, the Live Activity, the Mac's menu-bar popover, Siri and
+Android have it, wherever the service holds the counts. Woodstock, the widgets,
+the watch, the Live Activity, the Mac's menu-bar popover, Siri and
 notifications never have it.
 
 ```mermaid

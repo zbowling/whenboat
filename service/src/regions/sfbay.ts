@@ -104,7 +104,7 @@ export const sfbay: RegionConfig = {
   },
   // Past passenger counts, one row for each leg between two stops, from San Francisco Bay Ferry.
   busy: {
-    enabledIn: ["development", "staging"],
+    enabledIn: ["development", "staging", "production"],
     source: "San Francisco Bay Ferry",
     stops: {
       "SF Ferry Building": "sf-ferry-building",
