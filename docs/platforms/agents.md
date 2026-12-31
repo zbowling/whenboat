@@ -75,6 +75,11 @@ map and the apps.
   `#live-boats` (`links.ts`). An answer about no pair links to the board.
 - **An arrive-by time is set when it is asked.** The engine's `setAt` is
   the moment of the question, because the server remembers no earlier one.
+- **A day with nothing to offer says so.** For a time on another day with no
+  boat to offer, the result has that day's line as its `headline` (`No boats
+  tomorrow`), no rows and a null `leaveBy`, never the next boat now. A day
+  trip's way back does the same, counted from now: once that day's boats have
+  gone it names the last one.
 
 ## Architecture
 

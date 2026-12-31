@@ -640,6 +640,9 @@ Landing → Jack London Square`.
 
 ### Fixed
 
+- Asked to get you somewhere on a day with no boats, AI assistants and the
+  `whenboat` command say so. They offered the next boat today without saying
+  it was today's, and a day trip's way back listed the day after's boats.
 - Turning on `Route alerts` right after installing no longer leaves it on
   with no route: it starts with the route on the main screen.
 - `Forget my trips`, a place you remove and exact times you turn off stay gone

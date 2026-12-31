@@ -336,11 +336,8 @@ The `whenboat` CLI, its agent skill and the MCP server
 ([platforms/agents.md](platforms/agents.md)) are tested against the
 golden scenarios, run against the production API, and checked with the
 official MCP TypeScript SDK client over HTTP (local `wrangler dev`) and
-stdio. The npm package and the server at `mcp.whenboat.app` are live. The
-package has every command and all seven tools. The server has the first
-three tools (`find_terminals`, `when_to_leave`, `ferry_timetable`) and the
-first card; `arrive_by`, `plan_day_trip`, `service_notices`,
-`terminal_info` and the interactive card wait for a Worker deploy. The
+stdio. The npm package and the server at `mcp.whenboat.app` are live, with
+all seven tools and the interactive card (the server since 2026-12-31). The
 npm release workflow ([release/npm.md](release/npm.md)) released its first
 version, 0.1.1, on 2026-12-31 (UTC). Not done: a privacy-policy section for the server, and the directory
 submissions. UNVERIFIED: the answer card inside a real MCP Apps
