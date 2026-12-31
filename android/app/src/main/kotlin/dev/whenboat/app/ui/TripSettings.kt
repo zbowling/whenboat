@@ -67,6 +67,7 @@ import dev.whenboat.core.engine.absoluteDate
 import dev.whenboat.core.engine.fullTime
 import dev.whenboat.core.engine.modeWord
 import dev.whenboat.core.engine.paceEffect
+import dev.whenboat.core.engine.sentences
 import dev.whenboat.core.engine.tr
 import java.time.LocalDate
 import java.time.ZoneId
@@ -200,14 +201,21 @@ fun tripRows(
             detail = (common + listOfNotNull(away, source)).joinToString(" · "),
             day = dayHeading(e.date, today, res, lang),
             spoken =
-                (
+                spokenTrip(
                     listOf(
                         res.getString(R.string.trip_row_pair_spoken, name(e.from), name(e.to)),
-                    ) + common + listOfNotNull(awaySpoken, source)
-                ).joinToString(", ", postfix = "."),
+                    ) + common + listOfNotNull(awaySpoken, source),
+                    lang,
+                ),
         )
     }
 }
+
+/** A remembered trip as TalkBack hears it: its [parts] as one sentence in [lang]. */
+private fun spokenTrip(
+    parts: List<String>,
+    lang: String,
+): String = sentences(lang, listOf(parts.joinToString(tr(lang, "punct.spokenSeparator"))))
 
 /**
  * The stored pick, while there is one: device data like the memory, so the
@@ -237,12 +245,7 @@ fun pickRow(
         title = "${name(pick.from)} → ${name(pick.to)}",
         detail = parts.joinToString(" · "),
         day = res.getString(R.string.trip_pick_heading),
-        spoken =
-            (
-                listOf(
-                    res.getString(R.string.trip_row_pair_spoken, name(pick.from), name(pick.to)),
-                ) + parts
-            ).joinToString(", ", postfix = "."),
+        spoken = spokenTrip(listOf(res.getString(R.string.trip_row_pair_spoken, name(pick.from), name(pick.to))) + parts, lang),
     )
 }
 

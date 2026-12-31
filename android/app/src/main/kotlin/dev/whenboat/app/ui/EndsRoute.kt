@@ -85,7 +85,7 @@ internal fun fromContent(
     state: MainUiState,
     lang: String,
 ): EndContent? {
-    fun said(vararg parts: String?) = EndsText.heard(listOfNotNull(tr(lang, "ends.from"), *parts).joinToString(", "), lang)
+    fun said(vararg parts: String?) = EndsText.heard(listOfNotNull(tr(lang, "ends.from"), *parts).joinToString(DOT_SEPARATOR), lang)
 
     fun own(
         key: String,
@@ -151,7 +151,7 @@ internal fun toContent(
     return EndContent(
         by.text,
         detail,
-        EndsText.heard(listOfNotNull(by.spoken, problem?.soonest?.spoken, detail).joinToString(", "), lang),
+        EndsText.heard(listOfNotNull(by.spoken, problem?.soonest?.spoken, detail).joinToString(DOT_SEPARATOR), lang),
         counted = (minutes ?: 0) > 0,
         asks = minutes == null,
         soonest = problem?.soonest?.text,

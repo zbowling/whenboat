@@ -45,6 +45,7 @@ import dev.whenboat.app.ui.theme.WB
 import dev.whenboat.core.engine.BusyLimit
 import dev.whenboat.core.engine.BusyPast
 import dev.whenboat.core.engine.BusyRow
+import dev.whenboat.core.engine.tr
 
 /** A head over shoulders, 10 by 14. */
 private const val PERSON = "M7.6 2.6a2.6 2.6 0 1 1-5.2 0a2.6 2.6 0 1 1 5.2 0ZM0 14V9.6C0 7.4 1.7 6.2 5 6.2s5 1.2 5 3.4V14Z"
@@ -174,7 +175,7 @@ private fun TripChart(
                 .toDp()
         }
     val line = WB.colors.ink2.copy(alpha = 0.6f)
-    val said = (listOf(limit.title, limit.limit) + heard).joinToString(". ")
+    val said = (listOf(limit.title, limit.limit) + heard).joinToString(tr(rememberEngineLanguage(), "punct.sentenceJoin"))
     Column(Modifier.clearAndSetSemantics { contentDescription = said }) {
         FlowRow(Modifier.fillMaxWidth().padding(bottom = 8.dp), horizontalArrangement = Arrangement.SpaceBetween) {
             Text(limit.title, style = WB.type.footnote.copy(fontWeight = FontWeight.Bold), color = WB.colors.ink)

@@ -2301,6 +2301,8 @@ translations; Spanish has had a first native speaker's review
   never in strings.xml; the engine's own catalog localizes them
   ([The engine's language](#languages-app-chrome), below). Timetable data (terminal, route and operator names,
   the operators' attribution) and the dock labels are never translated.
+  What TalkBack hears as a list is joined with the catalog's `punct.*` marks
+  (`，` and `。` in Chinese), never a literal comma or full stop.
 - **Pure models.** `*Model.kt` and `WidgetUiState.kt` have no Context, so
   the app's own words they need travel in `UiInputs.words`
   (`ui/ChromeWords.kt`: English defaults for plain JVM tests,

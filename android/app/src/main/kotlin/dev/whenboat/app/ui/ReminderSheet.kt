@@ -164,7 +164,7 @@ fun ReminderSheetContent(
             if (st.caption.isNotEmpty()) {
                 FootnoteText(
                     footnoteLine(st.caption, operator = null),
-                    footnoteSpoken(st.caption, operator = null),
+                    footnoteSpoken(st.caption, operator = null, lang),
                     footnoteLinks(st.caption),
                     style = WB.type.zoneNote,
                     color = WB.colors.ink2,

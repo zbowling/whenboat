@@ -114,6 +114,17 @@ class WoodstockModelTest {
         assertEquals("8 minutes to the dock, plus 2 minutes' margin. Demo timetable", ui.footerSpoken)
     }
 
+    /** Chinese has its own comma and full stop, and what TalkBack hears is joined with them. */
+    @Test
+    fun heardListsAreJoinedWithTheLanguagesPunctuation() {
+        val inputs = ShuttleFixture.inputs().copy(lang = "zh-Hant")
+        val ui = woodstockUiState(mainUiState(inputs, null), inputs.settings, inputs.snapshot, inputs.now, lang = "zh-Hant")
+        assertEquals("到碼頭 8 分鐘，再加 2 分鐘緩衝。示範時刻表", ui.footerSpoken)
+        assertTrue(ui.spokenRoute.startsWith("From Alameda Landing，Alameda Bohol Circle Dock"), ui.spokenRoute)
+        val widget = woodstockWidgetUiState(inputs).spoken
+        assertTrue("。" in widget && ". " !in widget, widget)
+    }
+
     /**
      * Monday: the engine's per-pair `No boats today`. The rows are WhenBoat's
      * (shared, docs/design/components.md "A row from another day"): tomorrow's

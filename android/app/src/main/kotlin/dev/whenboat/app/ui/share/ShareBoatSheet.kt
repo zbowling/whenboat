@@ -70,6 +70,7 @@ import dev.whenboat.core.engine.ShareKind
 import dev.whenboat.core.engine.SharedBoat
 import dev.whenboat.core.engine.shareCard
 import dev.whenboat.core.engine.shareMessage
+import dev.whenboat.core.engine.tr
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -259,7 +260,7 @@ private fun Picture(
                         card.lead,
                         listOfNotNull(card.value, card.period).joinToString(" "),
                         card.detail,
-                    ).joinToString(", "),
+                    ).joinToString(tr(rememberEngineLanguage(), "punct.spokenSeparator")),
                 modifier =
                     Modifier
                         .fillMaxSize()

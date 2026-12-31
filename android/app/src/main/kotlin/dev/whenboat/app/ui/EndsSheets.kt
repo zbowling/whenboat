@@ -75,6 +75,7 @@ import dev.whenboat.core.engine.arriveByLabel
 import dev.whenboat.core.engine.computeArriving
 import dev.whenboat.core.engine.firstTime
 import dev.whenboat.core.engine.fullTime
+import dev.whenboat.core.engine.said
 import dev.whenboat.core.engine.tr
 import dev.whenboat.core.engine.useInstead
 import dev.whenboat.core.engine.useLabel
@@ -552,7 +553,7 @@ private fun BeThereBy(
                 { picking = true },
                 Modifier
                     .testTag("ends-time")
-                    .semantics { contentDescription = "${tr(lang, "ends.thereBy")}, $time" },
+                    .semantics { contentDescription = said(lang, "${tr(lang, "ends.thereBy")} · $time") },
                 style = WB.type.detail,
                 inset = 12.dp,
             )

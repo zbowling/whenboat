@@ -9,9 +9,17 @@ import dev.whenboat.app.locale.AppLanguage
 import dev.whenboat.app.locale.engineLanguage
 import dev.whenboat.app.ui.ChromeWords
 import dev.whenboat.app.ui.ReminderDelivery
+import dev.whenboat.app.ui.UiInputs
+import dev.whenboat.app.ui.mainUiState
 import dev.whenboat.app.ui.spokenReminder
+import dev.whenboat.app.ui.spokenRoute
+import dev.whenboat.app.ui.tileUiState
+import dev.whenboat.app.ui.timetableUiState
+import dev.whenboat.app.ui.widgetUiState
 import dev.whenboat.app.ui.withTimeArticle
+import dev.whenboat.core.engine.ClockFormat
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -232,6 +240,38 @@ class LocalizationTest {
         // English has no article: its words come back as they are.
         assertEquals("reminder set for 1:00 PM", spokenReminder("1:00 PM", ReminderDelivery.OnTime, ChromeWords.English))
         assertEquals("Reminder set for 1:00 PM", withTimeArticle("en", app.getString(R.string.reminder_set_for, "1:00 PM"), "1:00 PM"))
+    }
+
+    /** Chinese has its own comma and full stop, and what TalkBack hears is joined with them, never with English ones. */
+    @Test fun heardListsAreJoinedWithTheLanguagesPunctuation() {
+        val config = Configuration(app.resources.configuration).apply { setLocales(LocaleList.forLanguageTags("zh-Hant")) }
+        val words = ChromeWords.from(app.createConfigurationContext(config).resources)
+        val inputs =
+            UiInputs(
+                Demo.snapshot(),
+                Demo.settings,
+                listOf(Demo.reminder),
+                Demo.now,
+                "America/Los_Angeles",
+                ClockFormat.H12,
+                words = words,
+                lang = "zh-Hant",
+            )
+        val main = mainUiState(inputs, null)
+        assertEquals("下午5:20 的渡輪，下午5:00 前出發，下午5:45 抵達", main.rows.first().spokenDeparture)
+        assertEquals("步行 15 分鐘，再加 5 分鐘緩衝。示範時刻表", main.footnoteSpoken)
+        val row =
+            timetableUiState(inputs, "sf-ferry-building", "alameda-seaplane", null).sections.flatMap { it.rows }.first {
+                it.reminderAt !=
+                    null
+            }
+        assertEquals("下午5:20 的渡輪，下午5:00 前出發，下午5:45 抵達，已設定下午5:00 的提醒", row.spoken)
+        // Nothing heard keeps an English join.
+        val route = spokenRoute(main.caption, main.fromName, main.toName, null, words)
+        for (heard in listOf(route, widgetUiState(inputs).spoken, tileUiState(inputs).description, row.spoken)) {
+            assertFalse(heard, Regex(", |\\. ").containsMatchIn(heard))
+            assertTrue(heard, Regex("[，。]").containsMatchIn(heard))
+        }
     }
 
     @Test fun theModelsEnglishWordsAreTheDefaultStrings() {

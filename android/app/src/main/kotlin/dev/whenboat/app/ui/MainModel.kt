@@ -859,7 +859,7 @@ fun mainUiState(
         // With a time the list starts one boat before the answer's.
         departed = departedRow(board, answer, inputs).takeIf { there == null },
         footnote = footnoteLine(footnote, operatorFootnote(snapshot, board, answer, now, inputs.lang)),
-        footnoteSpoken = footnoteSpoken(footnote, operatorFootnote(snapshot, board, answer, now, inputs.lang)),
+        footnoteSpoken = footnoteSpoken(footnote, operatorFootnote(snapshot, board, answer, now, inputs.lang), inputs.lang),
         footnoteLinks = footnoteLinks(footnote),
         notices =
             noticeUi(
