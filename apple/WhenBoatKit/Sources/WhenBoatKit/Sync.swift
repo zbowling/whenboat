@@ -69,6 +69,8 @@ public actor SyncEngine {
     /// Failed refreshes in a row, and when the next try is due (`uptime`): `SyncRetry`.
     private var failures = 0
     private var retryAt: TimeInterval?
+    /// Until when (`uptime`) the service asked not to be asked again.
+    private var heldUntil: TimeInterval?
 
     /// Refreshes the manifest, terminals and the day-file window. Safe to call often:
     /// a 304 manifest with a complete window costs one tiny request.
@@ -148,17 +150,23 @@ public actor SyncEngine {
             }
             failures = 0
             retryAt = nil
+            heldUntil = nil
             return replace ? .updated(version: version) : .unchanged
         } catch {
             store.updateState { $0.lastSyncError = String(describing: error) }
             failures += 1
             retryAt = uptime() + SyncRetry.wait(failures: failures, after: error)
+            heldUntil = SyncRetry.hold(after: error).map { uptime() + $0 }
             return .failed(String(describing: error), changed: changed)
         }
     }
 
     /// Seconds until a failed refresh is due again, 0 once it is; nil when the last one worked.
     var retryWait: TimeInterval? { retryAt.map { max(0, $0 - uptime()) } }
+
+    /// Whether the service's `Retry-After` still runs: opening the app doesn't
+    /// ask it again before then; the rider and a new connection do.
+    public var held: Bool { heldUntil.map { uptime() < $0 } ?? false }
 
     /// Downloads the days of `start ..< end` that aren't here. Returns the first one the service doesn't have.
     private func download(

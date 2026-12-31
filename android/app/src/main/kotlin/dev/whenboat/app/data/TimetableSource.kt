@@ -31,7 +31,11 @@ data class SyncFailure(
             return maxOf(backoff, minOf(retryAfterSeconds ?: 0, LONGEST_HOLD_SECONDS))
         }
 
+    /** Until when, on the same clock, the service asked not to be asked again: only the rider or a new connection does. */
+    val heldUntilMillis: Long get() = atMillis + minOf(retryAfterSeconds ?: 0, LONGEST_HOLD_SECONDS) * MILLIS_PER_SECOND
+
     private companion object {
+        const val MILLIS_PER_SECOND = 1000L
         const val FIRST_WAIT_SECONDS = 30L
         const val MAX_DOUBLINGS = 4
         const val LONGEST_WAIT_SECONDS = 300L
@@ -54,6 +58,9 @@ interface TimetableSource {
 
     /** Milliseconds until a failed sync is due again, 0 once it is; null when the last one worked. */
     fun retryWaitMillis(): Long? = null
+
+    /** Whether the service's `Retry-After` still runs: opening the app doesn't ask it again before then. */
+    val held: Boolean get() = false
 
     /** Fetches realtime once. Callers pace it with [realtimePollSeconds]. */
     suspend fun refreshRealtime(): Boolean

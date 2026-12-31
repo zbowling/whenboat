@@ -75,12 +75,18 @@ struct SyncRetryTests {
         service.answer(manifest, status: 503, retryAfter: 300)
         #expect(await sync.refresh(now: now) == .failed(String(describing: SyncEngine.SyncError.refused(status: 503, retryAfter: 300))))
         #expect(await sync.retryWait == 300)
+        #expect(await sync.held, "opening the app leaves the service alone")
+        uptime.advance(299)
+        #expect(await sync.held)
+        uptime.advance(1)
+        #expect(await !sync.held, "and asks once the time is up")
         service.answer(manifest, status: 404)
         guard case .failed = await sync.refresh(now: now) else {
             Issue.record("no manifest is a failure")
             return
         }
         #expect(await sync.retryWait == 120, "the third in a row, with no Retry-After")
+        #expect(await !sync.held)
     }
 
     /// The connection comes back while it waits: it asks at once, and the wait is over.

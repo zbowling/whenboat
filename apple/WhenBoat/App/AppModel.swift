@@ -305,7 +305,7 @@ final class AppModel {
         recompute()
         if !config.demo {
             let stale = store.state.lastSync.map { now.timeIntervalSince($0) > 3 * 3600 } ?? true
-            if stale || store.isEmpty { await refresh() }
+            if stale || store.isEmpty, await !sync.held { await refresh() }
         }
         await afterDataChange()
         #if !WOODSTOCK

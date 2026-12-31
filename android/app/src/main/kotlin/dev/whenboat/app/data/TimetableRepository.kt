@@ -115,6 +115,8 @@ class TimetableRepository(
     override fun retryWaitMillis(): Long? =
         failed.value?.let { (it.atMillis + it.waitSeconds * MILLIS_PER_SECOND - elapsedMillis()).coerceAtLeast(0) }
 
+    override val held: Boolean get() = failed.value?.let { elapsedMillis() < it.heldUntilMillis } ?: false
+
     /** Flow: docs/flows/timetable-data.md#read-the-realtime-document */
     override fun realtimePollSeconds(): Long? {
         val m = state.value.manifest?.takeIf { it.realtimeLink != null } ?: return null

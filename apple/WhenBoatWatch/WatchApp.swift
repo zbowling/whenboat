@@ -305,7 +305,7 @@ final class WatchModel: NSObject, WCSessionDelegate, UNUserNotificationCenterDel
             }
         }
         let stale = store.state.lastSync.map { clock.now().timeIntervalSince($0) > 3 * 3600 } ?? true
-        if stale || store.isEmpty { await refresh() }
+        if stale || store.isEmpty, await sync?.held != true { await refresh() }
         startPolling()
         scheduleBackgroundRefresh()
     }
