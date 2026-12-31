@@ -159,6 +159,28 @@ for (const [from, terminal, ends, shows] of [
     await expect(page.locator("#tt-days .lot").first()).toBeVisible({ visible: shows });
   });
 
+/** Minutes carried over from a drive to the terminal, from before the rider set any of this. */
+const DROVE = { typedMinutes: 15, ownTime: false, drove: true };
+for (const [title, more, shows] of [
+  ["minutes from an old drive", { terminals: { "sf-ferry-building": DROVE } }, true],
+  ["those minutes, on foot from a place", { terminals: { "sf-ferry-building": DROVE }, ends: fromHome("walk") }, false],
+  [
+    "those minutes, with Walk chosen since",
+    { terminals: { "sf-ferry-building": { ...DROVE, gettingThere: "walk" } } },
+    false,
+  ],
+] as const)
+  test(`${title}: ${shows ? "a line and bars" : "neither"}`, async ({ page }) => {
+    await openBoard(page, {
+      path: PATH,
+      prefs: { ...DRIVES, gettingThere: "walk", ...more },
+      mock: { parking: USUAL },
+    });
+    await expect(headline(page)).toHaveText(/^Leave /);
+    await expect(parking(page)).toBeVisible({ visible: shows });
+    await expect(page.locator("#tt-days .lot").first()).toBeVisible({ visible: shows });
+  });
+
 test("the other way, from a terminal with no lot, there is no line", async ({ page }) => {
   const { api } = await openBoard(page, {
     path: "/?from=alameda-seaplane&to=sf-ferry-building",
