@@ -160,7 +160,7 @@ body[data-tab="live"] {
 }
 
 .live-panel[data-open="true"] {
-  max-height: 88%;
+  max-height: 80%;
 }
 
 .live-panel[data-low="true"] {
@@ -234,7 +234,8 @@ body[data-tab="live"] {
 /* A boat on the map (live-map.ts): the mark's boat with a halo, wake tails behind it while it moves. */
 .map-marker {
   display: block;
-  padding: 0;
+  /* 24 px tall. The same on both sides, since the map puts the button's middle on the boat. */
+  padding: 3px;
   border: 0;
   background: none;
   cursor: pointer;

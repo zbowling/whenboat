@@ -4,7 +4,7 @@
 export type SheetStop = "low" | "part" | "open";
 
 /** Each stop as a share of the tab's height, as in live.css. */
-export const SHARE: Record<SheetStop, number> = { low: 0.2, part: 0.42, open: 0.88 };
+export const SHARE: Record<SheetStop, number> = { low: 0.2, part: 0.42, open: 0.8 };
 
 /** A tap on the handle: all the way up, or back to part open. */
 export const tapped = (stop: SheetStop): SheetStop => (stop === "part" ? "open" : "part");

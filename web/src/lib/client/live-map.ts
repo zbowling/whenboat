@@ -17,6 +17,8 @@ const LOAD_TIMEOUT_MS = 20_000;
 const ZOOMED_IN = 0.5;
 /** How far a pick zooms in from the whole bay, in zoom levels. */
 const PICK_ZOOM_IN = 2.5;
+/** How far from a boat a tap still picks it, in pixels. */
+const TAP_REACH = 26;
 
 interface TerminalFeatures {
   type: "FeatureCollection";
@@ -254,9 +256,18 @@ export async function createBayMap(
   let own = start !== null;
   // Where a picked boat's move is heading, while it is under way.
   let goal: { center: [number, number]; zoom: number } | null = null;
-  // A boat's marker keeps its click to itself.
-  map.on("click", () => {
-    onPick(null);
+  const pickBoat = (id: string) => {
+    opens = false;
+    onPick(id);
+  };
+  // A boat's marker keeps its click to itself. Beside one, the nearest within reach.
+  map.on("click", (e) => {
+    const near = lastVessels
+      .map((v) => ({ id: v.id, away: map.project([v.lon, v.lat]).dist(e.point) }))
+      .filter((v) => v.away <= TAP_REACH)
+      .sort((a, b) => a.away - b.away)[0];
+    if (near) pickBoat(near.id);
+    else onPick(null);
   });
   map.on("moveend", (e) => {
     // The pick is over once the map is at the boat or the rider moves it; a move stopped to
@@ -381,10 +392,7 @@ export async function createBayMap(
         }
         had?.marker.remove();
         const marker = new maplibregl.Marker({
-          element: boatElement(v, (id) => {
-            opens = false;
-            onPick(id);
-          }),
+          element: boatElement(v, pickBoat),
           rotation: tilt(v),
           rotationAlignment: "map",
         })

@@ -14,7 +14,7 @@ import { $, h, setText, shareSvg, show, waterSvg } from "./dom";
 import { ui, uiLang } from "./i18n";
 import { keepLetter } from "./model";
 import type { BayMap, BayModel, MapView, Place } from "./live-map";
-import { type LiveOpening, liveOpening } from "./live-opening";
+import { type LiveOpening, liveOpening, on3DMap } from "./live-opening";
 import { type BoatLink, boatSlug, sharedTrip } from "../engine/boat-share";
 import { createShareSheet } from "./share-sheet";
 import stores from "../../data/store-links.json";
@@ -124,6 +124,10 @@ export interface VesselsDoc {
 const POLL_MS = 15_000;
 /** While the board's timetable is still loading: how soon to look again. */
 const WAIT_MS = 1_000;
+/** Boats too old to show stay this long after the rider comes back, so that a quick answer takes their place. */
+const LATE_MS = 1_000;
+/** With no newer report, the last one is shown this long after it came, and only up to this age of its newest position. */
+const KEEP_MS = { fetched: 120_000, observed: 300_000 };
 const SVG_NS = "http://www.w3.org/2000/svg";
 
 export interface LiveBoatsDeps {
@@ -205,6 +209,30 @@ export function withAge(line: string, observedAt: string, now: number): string {
 }
 
 /**
+ * The whole seconds since the newest report, by the device's clock.
+ * Flow: docs/flows/live-boats.md#say-how-old-a-boats-report-is
+ */
+export const reportAge = (observedAt: string, now: number): number =>
+  Math.max(0, Math.floor((now - Date.parse(observedAt)) / 1000));
+
+/**
+ * Whether the last report may still be shown when no newer one has come. `fetchedAt`: when it came. `observedAt`: its
+ * newest position; null, when it gives none, holds nothing back.
+ * Flow: docs/flows/live-boats.md#poll-while-the-tab-is-open
+ */
+export const keepsReport = (fetchedAt: number, observedAt: string | null, now: number): boolean =>
+  now - fetchedAt <= KEEP_MS.fetched && (observedAt === null || now - Date.parse(observedAt) <= KEEP_MS.observed);
+
+/** What stays of a report too old to show: its docks. */
+const docksOf = ({ terminals }: VesselsDoc): VesselsDoc => ({
+  status: "unavailable",
+  observedAt: null,
+  attribution: null,
+  terminals,
+  vessels: [],
+});
+
+/**
  * How far a moving boat is turned to its heading, in degrees clockwise. The mark
  * faces east (90°), or west (270°) when mirrored, so the tilt is the heading less
  * that: the boat points where it's going and is never upside down. A boat at
@@ -273,7 +301,7 @@ export function byRoute(
   vessels: readonly Vessel[],
   operators: readonly Operator[] = [],
 ): {
-  routes: { name: string; color: string | null; operator: string | null; boats: Vessel[] }[];
+  routes: { id: string; name: string; color: string | null; operator: string | null; boats: Vessel[] }[];
   /** On special event service: one group, or one for each operator. */
   events: { operator: string | null; boats: Vessel[] }[];
   /** The rest, grouped alike. */
@@ -281,7 +309,10 @@ export function byRoute(
 } {
   const operatorOf = (v: Vessel) =>
     operators.length > 1 ? (operators.find((o) => o.id === v.operator)?.name ?? null) : null;
-  const groups = new Map<string, { name: string; color: string | null; operator: string | null; boats: Vessel[] }>();
+  const groups = new Map<
+    string,
+    { id: string; name: string; color: string | null; operator: string | null; boats: Vessel[] }
+  >();
   const rest: Vessel[] = [];
   for (const v of vessels) {
     const r = routeOf(v);
@@ -290,6 +321,7 @@ export function byRoute(
       continue;
     }
     const g = groups.get(r.routeId) ?? {
+      id: r.routeId,
       name: r.routeName,
       color: r.routeColor ?? null,
       operator: operatorOf(v),
@@ -305,7 +337,8 @@ export function byRoute(
       return boats.length > 0 ? [{ operator, boats }] : [];
     });
   return {
-    routes: [...groups.values()].sort((a, b) => a.name.localeCompare(b.name)),
+    // By character code, the same on every device.
+    routes: [...groups.values()].sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0)),
     events: byOperator(rest.filter((v) => v.event)),
     idle: byOperator(rest.filter((v) => !v.event)),
   };
@@ -550,6 +583,11 @@ export function bootLiveBoats(deps: LiveBoatsDeps): SelectTab {
 
   /** A boat clicked on the map: its entry in the list, scrolled to and marked (3D leaves room for the boat on a phone). */
   let picked: string | null = null;
+  /** Goes to a boat on the map that is up. One past the edge of the 3D map is shown on the 2D one. */
+  const goTo = (v: Vessel) => {
+    if (requested && !on3DMap(v)) displayModel(false);
+    activeMap()?.focus(v.id);
+  };
   const mark = () => {
     for (const r of list.querySelectorAll<HTMLElement>("[data-vessel]")) {
       const on = r.dataset.vessel === picked;
@@ -606,12 +644,12 @@ export function bootLiveBoats(deps: LiveBoatsDeps): SelectTab {
       if (v) {
         sought = null;
         pick(v.id);
-        activeMap()?.focus(v.id);
+        goTo(v);
       } else sought.missed = true;
     }
     drawMissing();
   };
-  /** The link this page was opened from. */
+  /** The link this page was opened from, until the rider leaves the tab. */
   let link: BoatLink | null = null;
   /** What the link says now, over the list, with the way to the app. */
   const drawShared = () => {
@@ -665,7 +703,8 @@ export function bootLiveBoats(deps: LiveBoatsDeps): SelectTab {
       rest("part");
       row.scrollIntoView({ block: "start" });
     }
-    activeMap()?.focus(row.dataset.vessel);
+    const v = doc?.vessels.find((x) => x.id === picked);
+    if (v) goTo(v);
     return true;
   };
   list.addEventListener("click", (e) => {
@@ -751,7 +790,6 @@ export function bootLiveBoats(deps: LiveBoatsDeps): SelectTab {
     show(model, on);
     show(resetBtn, on || customView !== null || nearMe);
     drawPin();
-    drawKeep();
     if (me) activeMap()?.showMe(me, false);
     flat.setAttribute("aria-pressed", String(!on));
     three.setAttribute("aria-pressed", String(on));
@@ -762,6 +800,7 @@ export function bootLiveBoats(deps: LiveBoatsDeps): SelectTab {
       if (!bay) showMap(doc?.terminals ?? [], doc?.status === "live" ? doc.vessels : []);
       bay?.refit();
     }
+    drawKeep();
   }
   function fallback() {
     const hadFocus = views.contains(document.activeElement) || model.contains(document.activeElement);
@@ -847,6 +886,8 @@ export function bootLiveBoats(deps: LiveBoatsDeps): SelectTab {
       hideMe(true);
       sought = null;
       drawMissing();
+      link = null;
+      drawShared();
     }
     for (const t of tabs) {
       const on = t.dataset.tab === tab;
@@ -869,7 +910,7 @@ export function bootLiveBoats(deps: LiveBoatsDeps): SelectTab {
     // An open tab's refresh schedules the next one itself; a closed one stops.
     if (open) {
       void findMe();
-      void refresh();
+      back();
     } else schedule();
     if (!quiet) deps.onTab?.(open ? "live" : "next");
   };
@@ -903,18 +944,18 @@ export function bootLiveBoats(deps: LiveBoatsDeps): SelectTab {
 
   /** The line over the list: how old the newest report is, and when the next request goes out. Runs every second. */
   function drawStatus() {
-    const live = doc?.status === "live";
+    const live = doc?.status === "live" && !late;
     status.dataset.state = live ? "live" : "down";
     show(beacon, live);
     show(upcoming, live);
     if (!live) {
-      const why = ui(doc?.status === "off" ? "live.off" : "live.unavailable");
+      const why = ui(late ? "live.updating" : doc?.status === "off" ? "live.off" : "live.unavailable");
       setText(ago, why);
       setText(heard, why);
       return;
     }
     const at = doc?.observedAt ?? null;
-    const age = at ? Math.max(0, Math.round((now() - Date.parse(at)) / 1000)) : null;
+    const age = at ? reportAge(at, now()) : null;
     setText(
       ago,
       at === null || age === null
@@ -939,9 +980,28 @@ export function bootLiveBoats(deps: LiveBoatsDeps): SelectTab {
 
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) table?.pause();
-    if (open && !document.hidden && now() - fetchedAt > POLL_MS) void refresh();
+    if (open && !document.hidden && (now() - fetchedAt > POLL_MS || tooOld())) back();
     else schedule();
   });
+
+  const tooOld = () => doc !== null && !keepsReport(fetchedAt, doc.observedAt, now());
+  /** The rider came back to a report too old to show, and the request for a newer one hasn't answered. */
+  let late = false;
+  let lateTimer: number | undefined;
+  /** The rider opened the tab or came back to it: asks at once. */
+  function back() {
+    if (doc?.status === "live" && tooOld()) {
+      late = true;
+      drawStatus();
+      window.clearTimeout(lateTimer);
+      lateTimer = window.setTimeout(() => {
+        if (!late || !doc) return;
+        doc = docksOf(doc);
+        render();
+      }, LATE_MS);
+    }
+    void refresh();
+  }
 
   // One request at a time, so an older answer never lands after a newer one.
   let inFlight = false;
@@ -951,6 +1011,7 @@ export function bootLiveBoats(deps: LiveBoatsDeps): SelectTab {
     if (deps.positionsAllowed && !deps.positionsAllowed()) {
       // Not yet known (or demo data): look again in a second, without asking.
       doc = null;
+      late = false;
       render();
       schedule(WAIT_MS);
       return;
@@ -964,11 +1025,12 @@ export function bootLiveBoats(deps: LiveBoatsDeps): SelectTab {
         doc = r.body;
         fetchedAt = now();
         if (unsure) void recover();
-      } else if (r.kind !== "notModified") doc = doc && now() - fetchedAt < 120_000 ? doc : null;
+      } else if (doc && r.kind !== "notModified" && tooOld()) doc = docksOf(doc);
     } catch {
-      if (now() - fetchedAt > 120_000) doc = null;
+      if (doc && tooOld()) doc = docksOf(doc);
     } finally {
       inFlight = false;
+      late = false;
     }
     render();
     seek();
@@ -1002,7 +1064,6 @@ export function bootLiveBoats(deps: LiveBoatsDeps): SelectTab {
     drawShared();
     show(views, !failed && (doc?.status === "live" || Boolean(table)));
     if (open && requested && model.hidden && !three.disabled && doc?.status === "live") loadModel();
-    if (picked && !doc?.vessels.some((v) => v.id === picked)) picked = null;
     if (!model.hidden) table?.update(doc?.terminals ?? [], doc?.status === "live" ? doc.vessels : []);
     list.replaceChildren();
     drawStatus();
@@ -1012,6 +1073,7 @@ export function bootLiveBoats(deps: LiveBoatsDeps): SelectTab {
     setText(credit, credits);
     show(credit, credits !== "");
     if (doc?.status !== "live") {
+      drawKeep();
       showMap(doc?.terminals ?? [], []);
       return;
     }

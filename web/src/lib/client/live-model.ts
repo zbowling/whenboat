@@ -14,6 +14,7 @@ import { between, boatLength, course, type Fix, GLIDE_MS, glides, PICKED, SAILIN
 import { h } from "./dom";
 import { ui, type UiKey } from "./i18n";
 import type { BayModel } from "./live-map";
+import { on3DMap } from "./live-opening";
 import type { LiveTerminal, Vessel } from "./live-boats";
 
 /** What the board calls the models' extra docks; one that isn't here has its own name. */
@@ -590,6 +591,9 @@ export async function createModel(
     subject = null;
     back = null;
     letGo();
+    unpin();
+  }
+  function unpin() {
     if (!pinned) return;
     pinned = false;
     freed();
@@ -597,8 +601,8 @@ export async function createModel(
   /** The pick is over. The view goes back to where it was, unless the boat is `gone` from the report. */
   function release(gone: boolean) {
     subject = null;
-    pinned = false;
     letGo();
+    unpin();
     const to = back;
     back = null;
     if (!to || gone) return;
@@ -775,9 +779,11 @@ export async function createModel(
     const current = boats.find((b) => b.id === picked());
     if (current) place("selection", current);
     for (const b of boats) place(hull(b.name), b);
-    if (subject !== null && picked() !== subject) {
-      if (picked() === null) release(!boats.some((b) => b.id === subject));
-      else letGo();
+    if (subject !== null) {
+      // The boat may come back picked, but the camera no longer goes with it.
+      if (!boats.some((b) => b.id === subject)) release(true);
+      else if (picked() === null) release(false);
+      else if (picked() !== subject) letGo();
     }
     draw();
   }
@@ -936,9 +942,7 @@ export async function createModel(
     update(ts, vessels) {
       terminals = ts;
       const visible = !document.hidden && canvas.clientHeight > 0;
-      const next = vessels
-        .filter((b) => Math.abs(b.lon + 122.35) * 2.44 <= 0.56 && Math.abs(b.lat - 37.89) * 3.09 <= 0.8)
-        .sort((a, b) => a.name.localeCompare(b.name));
+      const next = vessels.filter(on3DMap).sort((a, b) => a.name.localeCompare(b.name));
       // A second render of the same response can arrive when MapLibre finishes loading.
       if (next.length === boats.length && next.every((b, i) => b === boats[i])) {
         paused = !visible;

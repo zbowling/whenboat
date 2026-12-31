@@ -63,13 +63,13 @@ const stubShare = (page: Page) =>
   });
 const given = (page: Page) => page.evaluate(() => (window as unknown as { given: unknown[] }).given);
 
-async function open(page: Page, path = "/?x#live-boats", when = at) {
+async function open(page: Page, path = "/?x#live-boats", when = at, boat = vela) {
   const opened = await openBoard(page, { at: when, mock: { world } });
   // After the board's own mocks, so this answers first.
   await page.route("**/vessels", (route) =>
     route.fulfill({
       headers: { "access-control-allow-origin": "*" },
-      json: { status: "live", observedAt: when, terminals, vessels: [vela, dorado], attribution: "Demo" },
+      json: { status: "live", observedAt: when, terminals, vessels: [boat, dorado], attribution: "Demo" },
     }),
   );
   await page.goto(path);
@@ -190,6 +190,26 @@ for (const [name, when, says] of [
     await expect(page.locator("#live-get")).toBeVisible();
     expect(problems).toEqual([]);
   });
+
+test("what the link says stays until the rider leaves the tab", async ({ page }) => {
+  await open(page, LINK);
+  const said = page.locator("#live-shared");
+  await page.locator('[data-vessel="Dorado"]').click();
+  await expect(said).toBeVisible();
+  await page.locator("#tab-next").click();
+  await page.locator("#tab-live").click();
+  await expect(page.locator('[data-vessel="Dorado"]')).toBeVisible();
+  await expect(said).toBeHidden();
+});
+
+test("a shared boat past the edge of the 3D map opens on the 2D one", async ({ page }) => {
+  await open(page, "/boat/vela", at, { ...vela, lat: 37.51, lon: -122.21 });
+  await expect(page.locator('[data-vessel="Vela"]')).toHaveClass(/picked/);
+  await expect(page.locator("#view-flat")).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("#view-bay")).toBeEnabled();
+  await expect(page.locator("#live-map")).toBeVisible();
+  await expect(page.locator("#live-model")).toBeHidden();
+});
 
 test("a boat that isn't reporting says so", async ({ page }) => {
   await open(page, "/boat/mare-island");

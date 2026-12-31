@@ -1,5 +1,5 @@
 // Where the Live boats map opens when it knows where the rider is
-// (service/fixtures/live-map/cases.json).
+// (service/fixtures/live-map/cases.json), and what the 3D map covers.
 
 /** What this file reads of a terminal. */
 export interface Dock {
@@ -25,6 +25,10 @@ const KM_EAST = 87.84;
 const REACHES = [1, 2, 4, 8, 16];
 /** How far out in the view the rider may be. */
 const WITHIN = 0.9;
+
+/** Whether a place is on the 3D map: boats can also report from past its edge. */
+export const on3DMap = ({ lat, lon }: { lat: number; lon: number }): boolean =>
+  Math.abs(lon + 122.35) * 2.44 <= 0.56 && Math.abs(lat - 37.89) * 3.09 <= 0.8;
 
 const middle = (xs: number[]) => (Math.min(...xs) + Math.max(...xs)) / 2;
 
