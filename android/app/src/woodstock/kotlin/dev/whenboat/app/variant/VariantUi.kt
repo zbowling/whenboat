@@ -58,7 +58,6 @@ fun VariantMainScreen(
     )
 }
 
-@Suppress("UnusedParameter") // The same signature as WhenBoat's, which shows the last sync time.
 @Composable
 fun VariantSettingsScreen(
     settings: AppSettings,
@@ -75,7 +74,10 @@ fun VariantSettingsScreen(
     WoodstockSettingsScreen(
         settings = settings,
         snapshot = snapshot,
+        now = now,
+        clock = clock,
         demoOn = demoOn,
+        syncing = syncing,
         actions = actions,
         returnedFrom = returnedFrom,
         onFocusReturned = onFocusReturned,

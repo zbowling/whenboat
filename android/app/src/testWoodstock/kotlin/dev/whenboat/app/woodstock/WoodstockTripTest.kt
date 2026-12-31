@@ -350,7 +350,10 @@ class WoodstockTripTest {
             WoodstockSettingsScreen(
                 settings = byBike,
                 snapshot = snapshot,
+                now = now,
+                clock = ClockFormat.H12,
                 demoOn = false,
+                syncing = false,
                 actions = SettingsActions({}, {}, {}, {}, {}, {}),
                 location = LocationUi(LocationAccess.Precise, trips = TripSettingsUi(terminals = docks())),
             )
@@ -367,7 +370,10 @@ class WoodstockTripTest {
             WoodstockSettingsScreen(
                 settings = AppSettings.fresh(),
                 snapshot = snapshot,
+                now = now,
+                clock = ClockFormat.H12,
                 demoOn = false,
+                syncing = false,
                 actions = SettingsActions({}, {}, {}, {}, {}, {}),
                 location = LocationUi(LocationAccess.Denied, trips = TripSettingsUi(terminals = docks())),
             )

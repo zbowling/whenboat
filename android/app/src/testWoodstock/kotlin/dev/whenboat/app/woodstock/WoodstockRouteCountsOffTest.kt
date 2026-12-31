@@ -13,6 +13,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import dev.whenboat.app.BuildConfig
 import dev.whenboat.app.ui.SettingsActions
 import dev.whenboat.app.ui.theme.WhenBoatTheme
+import dev.whenboat.core.engine.ClockFormat
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -41,7 +42,10 @@ class WoodstockRouteCountsOffTest {
                 WoodstockSettingsScreen(
                     settings = ShuttleFixture.settings().copy(telemetryEnabled = true),
                     snapshot = ShuttleFixture.withOperatorAttribution(),
+                    now = ShuttleFixture.TUE,
+                    clock = ClockFormat.H12,
                     demoOn = false,
+                    syncing = false,
                     actions = SettingsActions({}, {}, {}, {}, {}, {}),
                 )
             }

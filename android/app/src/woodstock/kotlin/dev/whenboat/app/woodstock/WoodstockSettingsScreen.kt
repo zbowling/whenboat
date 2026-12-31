@@ -61,6 +61,7 @@ import dev.whenboat.app.ui.SettingsActions
 import dev.whenboat.app.ui.SettingsRow
 import dev.whenboat.app.ui.SharingSection
 import dev.whenboat.app.ui.Stepper
+import dev.whenboat.app.ui.TimetableAbout
 import dev.whenboat.app.ui.TimingSection
 import dev.whenboat.app.ui.Toggle
 import dev.whenboat.app.ui.WaveMotionToggle
@@ -68,12 +69,17 @@ import dev.whenboat.app.ui.WhenBoatIcons
 import dev.whenboat.app.ui.theme.MAX_COLUMN
 import dev.whenboat.app.ui.theme.Space
 import dev.whenboat.app.ui.theme.WB
+import dev.whenboat.core.engine.ClockFormat
+import java.time.Instant
 
 @Composable
 fun WoodstockSettingsScreen(
     settings: AppSettings,
     snapshot: TimetableSnapshot,
+    now: Instant,
+    clock: ClockFormat,
     demoOn: Boolean,
+    syncing: Boolean,
     actions: SettingsActions,
     returnedFrom: Screen? = null,
     onFocusReturned: () -> Unit = {},
@@ -171,7 +177,7 @@ fun WoodstockSettingsScreen(
 
             MakerCard()
 
-            // 6. About: the name and version, the one attribution wording with "not affiliated" right after it.
+            // 6. About: the name and version, the timetable, the one attribution wording with "not affiliated" right after it.
             Section(stringResource(R.string.about))
             Text(
                 "${stringResource(R.string.woodstock_full_name)} ${BuildConfig.VERSION_NAME}",
@@ -179,6 +185,7 @@ fun WoodstockSettingsScreen(
                 style = WB.type.body,
                 color = WB.colors.ink,
             )
+            TimetableAbout(shuttleTimetable(snapshot), syncing, now, clock, actions.onSyncNow)
             Text(
                 "${attributionOf(snapshot)} ${stringResource(R.string.not_affiliated)}",
                 Modifier.padding(vertical = 8.dp),
@@ -204,6 +211,14 @@ fun WoodstockSettingsScreen(
     }
     if (showLicenses) LicensesDialog(onDismiss = { showLicenses = false })
     if (confirmReset) ResetDialog(onReset = actions.onReset, onDismiss = { confirmReset = false })
+}
+
+/** [snapshot] with the dates of the shuttle's operator alone, though the timetable holds every operator's. */
+internal fun shuttleTimetable(snapshot: TimetableSnapshot): TimetableSnapshot {
+    val manifest = snapshot.manifest
+    val id = manifest?.operators?.firstOrNull()?.id
+    val own = manifest?.schedule?.operators?.firstOrNull { it.id == id } ?: return snapshot
+    return snapshot.copy(manifest = manifest.copy(schedule = manifest.schedule.copy(coverage = own.coverage, operators = null)))
 }
 
 /**
