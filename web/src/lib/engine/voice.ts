@@ -4,8 +4,8 @@
 // it as the reference engine.
 
 import { firstSentence, type Lang, listOf, sentences, tr } from "./i18n";
-import { routeLine } from "./labels";
-import { dayKind, dayLabel, dayTime, fullTime, localDate, parseInstant } from "./time";
+import { dateLine, routeLine } from "./labels";
+import { addDays, dayKind, dayLabel, dayTime, fullTime, localDate, parseInstant } from "./time";
 import type { Answer, Clock, DepartureBoard, RowStatus, TerminalRef } from "./types";
 
 type Named = Pick<TerminalRef, "shortName">;
@@ -188,6 +188,25 @@ export function reminded(from: Named, to: Named, text: string, lang: Lang = "en"
   return sentences(lang, [routeLine(from, to, lang).spoken, text]);
 }
 
+/**
+ * What `Remind me to leave` says for a chosen boat its pair's board doesn't list. `serviceDate` is the one in the
+ * sailing's id. The boat is gone only on a date the board verifies (`sheetUnlisted`'s rule); on any other date it may
+ * still run, so the sentence is the date's own line. A boat dated before yesterday has left, whatever the board says.
+ * Flow: docs/flows/voice.md#say-the-alert-is-set
+ */
+export function missingSailing(
+  board: Pick<DepartureBoard, "dates" | "timeZone">,
+  serviceDate: string,
+  now: number,
+  lang: Lang = "en",
+): string {
+  const today = localDate(now, board.timeZone);
+  const status = board.dates.find((d) => d.date === serviceDate)?.status ?? "notCovered";
+  const verified = status === "service" || status === "noService";
+  const line = verified || serviceDate < addDays(today, -1) ? null : dateLine(serviceDate, status, today, lang);
+  return line === null ? tr(lang, "voice.sailingGone") : sentences(lang, [line]);
+}
+
 export interface VoiceAlert {
   key: string;
   scheduledDeparture: number;
@@ -231,10 +250,13 @@ export function cancelChoice(
   };
 }
 
-/** `SailingEntity`'s display: `5:20 PM ferry` over `today · San Francisco → Alameda Seaplane · leave by 5:00 PM`. */
+/**
+ * `SailingEntity`'s display: `5:20 PM ferry` over `today · San Francisco → Alameda Seaplane · leave by 5:00 PM`. With
+ * no leave time (`leaveBy` null) the second line ends at the route.
+ */
 export function sailingEntity(args: {
   departure: number;
-  leaveBy: number;
+  leaveBy: number | null;
   now: number;
   timeZone: string;
   from: Named;
@@ -246,15 +268,13 @@ export function sailingEntity(args: {
   const lang = args.lang ?? "en";
   const today = localDate(now, tz);
   const depDate = localDate(departure, tz);
+  const title = tr(lang, "voice.entityTitle", { time: fullTime(departure, tz, clock, lang) });
+  const day = dayLabel(depDate, today, lang);
+  const route = routeLine(args.from, args.to, lang).text;
+  if (leaveBy === null) return { title, subtitle: `${day} · ${route}` };
   const leaveDate = localDate(leaveBy, tz);
-  return {
-    title: tr(lang, "voice.entityTitle", { time: fullTime(departure, tz, clock, lang) }),
-    subtitle: tr(lang, "voice.entitySubtitle", {
-      day: dayLabel(depDate, today, lang),
-      route: routeLine(args.from, args.to, lang).text,
-      leave: dayTime(fullTime(leaveBy, tz, clock, lang), leaveDate === depDate ? null : leaveDate, today, lang),
-    }),
-  };
+  const leave = dayTime(fullTime(leaveBy, tz, clock, lang), leaveDate === depDate ? null : leaveDate, today, lang);
+  return { title, subtitle: tr(lang, "voice.entitySubtitle", { day, route, leave }) };
 }
 
 /** One direction of the shuttle: its answer and its ends. */
