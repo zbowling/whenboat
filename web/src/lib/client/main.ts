@@ -189,6 +189,7 @@ import { createTrackFoot } from "./track-foot";
 import {
   arriveByFor,
   type EndContext,
+  type Ends,
   followingEnds,
   type FromEnd,
   fromEnd,
@@ -198,6 +199,7 @@ import {
   slowestEnd,
   type ToEnd,
   toEnd,
+  withCredit,
   withFrom,
   withRoutes,
 } from "./ends";
@@ -713,7 +715,7 @@ export function boot() {
     if (!route) return;
     closestTapped = false;
     actNow = { picked: true };
-    const kept = onlyFor(tripEnds(), resolvedPair(route) ?? route);
+    const kept = onlyFor(storedEnds(), resolvedPair(route) ?? route);
     if (kept.arriveBy === null && prefs.ends.arriveBy !== null) {
       prefs = { ...prefs, ends: kept };
       savePrefs(kv, prefs);
@@ -1749,13 +1751,13 @@ export function boot() {
       list.querySelector<HTMLElement>(`[data-sailing="${CSS.escape(focused)}"]`)?.focus();
   }
 
-  function drawFoot(board: DepartureBoard, answer: Answer, now: number) {
+  function drawFoot(board: DepartureBoard, answer: Answer, now: number, footnote = answer.footnote) {
     const m = cacheView().manifest;
     const operators = m?.operators.length ? m.operators : null;
     // The one footnote line (docs/design/README.md): the engine's segments
     // (the plan, or with location the band label or `no estimate from
-    // here`), the operator's words, then with a band label the
-    // OpenStreetMap attribution and the location's demo markers.
+    // here`), the operator's words, then with a band label or a place's
+    // minutes the OpenStreetMap attribution, and the location's demo markers.
     // Screen readers hear the engine's spoken segments (#foot-heard); the
     // shown words are aria-hidden, except the attribution link, which is
     // named by its spoken words.
@@ -1765,7 +1767,7 @@ export function boot() {
     // board with no timetable at all (no day file and no manifest) has none.
     const footDate = answer.primary?.sailing.serviceDate ?? localDate(now, board.timeZone);
     const words = board.schedule.version === "none" ? null : operatorLine(board, footDate, uiLang());
-    const foot = footnoteParts(answer.footnote, words, uiLang());
+    const foot = footnoteParts(footnote, words, uiLang());
     // A no-break space keeps each "·" off the start of a wrapped line (layout only).
     setText($("assume"), keepDots(foot.lead));
     const after = drawFootAfter(foot.after);
@@ -2346,8 +2348,9 @@ export function boot() {
     const untapped = arriveBy ? computeArriving({ ...inputs, arriveBy, picked: null }) : null;
     const rowIds = [...nextAnswer.rows, ...(untapped?.arrive?.rows ?? [])];
     if (browsed && (browsed.route !== `${route.from}|${route.to}` || !rowIds.some(isBrowsed))) browsed = null;
-    // Without a pick, the boat of a leave alert that has sounded.
-    const boat = browsed?.id ?? heldBoat(alert, route, released);
+    // Without a pick, the boat of a leave alert that has sounded. What `Arrive by` sets is about the time's boat, and
+    // the tapped one is back when it closes with nothing set.
+    const boat = (ends.draft() ? null : browsed?.id) ?? heldBoat(alert, route, released);
     const arriving = arriveBy && boat ? computeArriving({ ...inputs, arriveBy, picked: boat }) : untapped;
     const arrive = arriving?.arrive ?? null;
     const answer = arriving ? arriving.answer : boat ? answering(boat) : nextAnswer;
@@ -2433,7 +2436,7 @@ export function boot() {
     busy.refresh();
     targets.push(drawParkingLine(answer, pc.plan, route.from, now));
     drawBusySection(answer, route.from, route.to);
-    drawFoot(board, answer, now);
+    drawFoot(board, answer, now, withCredit(answer.footnote, origin, goingTo, arrive !== null, uiLang()));
     drawLocation();
     ends.draw({
       route,
@@ -2750,7 +2753,7 @@ export function boot() {
       const own = way === "other" ? ownMinutes(tripEnds(), origin.place.id, "to", r.from) : null;
       const mode = way === "other" ? origin.end.mode : way;
       if (way !== "other" || own !== null)
-        setPrefs({ ends: withFrom(tripEnds(), r.from, { ...origin.end, mode, minutes: own }) });
+        setPrefs({ ends: withFrom(storedEnds(), r.from, { ...origin.end, mode, minutes: own }) });
       if (way === "other") ends.open("from", way);
       return;
     }
@@ -2781,7 +2784,9 @@ export function boot() {
 
   // ---------- both ends of the trip (docs/design/arrive-by.md) ----------
   /** What is stored, with every terminal as the catalog names it now. */
-  const tripEnds = () => followingEnds(prefs.ends, (id) => resolveId(id) ?? id);
+  const storedEnds = () => followingEnds(prefs.ends, (id) => resolveId(id) ?? id);
+  /** What the board answers for: what is stored, and what the open `Arrive by` sheet has set. */
+  const tripEnds = (): Ends => ({ ...storedEnds(), ...ends.draft() });
   /** Whether the table holds the gates at `terminal` that the boats between it and `other` use. */
   const tableApplies = (terminal: string, other: string) =>
     locationApplies(terms.get(terminal) ?? ref(terminal), terms.get(other) ?? ref(other));
@@ -2802,17 +2807,21 @@ export function boot() {
     });
 
   /** Where the rider leaves from for a trip out of `from`: a place, where they are, their own minutes, or nothing. */
-  const originOf = ({ from, to }: Route): FromEnd =>
-    fromEnd(
+  const originOf = ({ from, to }: Route): FromEnd => {
+    const usual = usualFor(from, Date.now());
+    // Custom time chosen and nothing typed yet stands on the default, as it does in Settings.
+    const standIn = usual.source === "default" && !isUntimed(from) ? usual.minutes : null;
+    return fromEnd(
       tripEnds(),
       from,
       {
         here: here.supported && !locationOff(settingsLocation) && settingFor(from) !== "other",
-        // Custom time chosen and nothing typed yet stands on the default, as it does in Settings.
-        typed: timeFor(from)?.typedMinutes ?? (isUntimed(from) ? null : usualFor(from, Date.now()).minutes),
+        typed: timeFor(from)?.typedMinutes ?? standIn,
+        learned: usual.source === "learned" ? usual.minutes : null,
       },
       endContext({ from, to }),
     );
+  };
 
   /** Whether the answer for a trip starts from where the rider is. */
   const startsHere = (route: Route) => originOf(route).kind === "here";
@@ -2862,7 +2871,7 @@ export function boot() {
 
   /** `12 min walk to the ferry`, for an end the journey line has no words for; null when nobody knows the minutes. */
   function fromWords(origin: FromEnd): string | null {
-    if (origin.kind === "minutes") return endTime("to", "other", origin.minutes);
+    if (origin.kind === "minutes" || origin.kind === "usual") return endTime("to", "other", origin.minutes);
     if (origin.kind !== "place") return null;
     return origin.minutes === null ? tr(uiLang(), "ends.setMinutes") : endTime("to", origin.mode, origin.minutes);
   }
@@ -2887,17 +2896,19 @@ export function boot() {
   function askRouter(route: Route, origin: FromEnd, goingTo: ToEnd) {
     for (const q of openQuestions(route, origin, goingTo))
       void router.ask(q).then((routes) => {
-        if (routes) setPrefs({ ends: withRoutes(tripEnds(), q, routes) });
+        if (routes) setPrefs({ ends: withRoutes(storedEnds(), q, routes) });
       });
   }
 
   const ends = createEnds({
     router,
     ends: tripEnds,
+    stored: storedEnds,
     save: (next) => {
       browsed = null;
       setPrefs({ ends: next });
     },
+    redraw: render,
     ctx: endContext,
     table: loadTravel,
     clock,

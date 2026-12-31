@@ -279,6 +279,15 @@
   color: var(--bg);
 }
 
+/* Two buttons after the title: `Close`, then `Done`. */
+.ends .sheet-head {
+  gap: 20px;
+}
+
+.ends .sheet-head h2 {
+  flex: 1;
+}
+
 /* The time first, then the place. */
 .ends .sheet-head + .group {
   margin-top: 0;

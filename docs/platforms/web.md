@@ -817,9 +817,11 @@ now`, and a fix that lands under it brings the cannot line, without
   rider's and are never rewritten by a redraw. When a redraw disables
   `Set leave alert` while it has the focus, the focus moves to the first
   offered boat's button, or to Close when none is offered, never to the
-  page behind the dialog. When the sheet's own alert sounds (or is removed)
-  while it is open, the `Boat horn set for 5:00 PM` line is cleared, so it
-  never sits under `Time to leave now`.
+  page behind the dialog. When the sheet's own alert sounds (or is removed,
+  also in another tab) while it is open, the `Boat horn set for 5:00 PM` line
+  is cleared, so it never sits under `Time to leave now`.
+- **Travel minutes** go up to 240, or to the default the sheet opened with when
+  that is more, such as a long drive from a saved place.
 - **The alert's terminals are saved ids like any other**: before each
   reconcile they are read through `resolveId`, so a new timetable that
   renames a terminal keeps the alert on its boat under the new id
@@ -1223,13 +1225,22 @@ Built from [design/arrive-by.md](../design/arrive-by.md); rules in
 only.
 
 - **Code.** `client/ends.ts` (pure: the stored shape, `readEnds`, `fromEnd`,
-  `toEnd`, `arriveByFor`), `client/ends-ui.ts` (the lines on the board and the
-  sheets in `EndsSheets.astro`), `client/pin-map.ts` (loaded on the first tap
-  on `Drop a pin on the map`), `styles/ends.css`. `main.ts` calls
-  `computeArriving` in place of `computeAnswer` while a time is set.
+  `toEnd`, `arriveByFor`, `withPlace`, `withCredit`), `client/ends-ui.ts` (the
+  lines on the board and the sheets in `EndsSheets.astro`), `client/pin-map.ts`
+  (loaded on the first tap on `Drop a pin on the map`), `styles/ends.css`.
+  `main.ts` calls `computeArriving` in place of `computeAnswer` while a time is
+  set.
 - **Stored.** `ends` in `wb:prefs`: places, choices, the time, and the minutes
   typed for each place, terminal and end, which go when the place is removed. An
   older build ignores it and drops it on its next save.
+- **`Arrive by` is a draft** in `ends-ui.ts` memory until `Done`: `tripEnds()`
+  lays it over what is stored (`storedEnds()`), so the board behind answers for
+  it, for the time's boat even when the rider had tapped another. Closing the
+  sheet, Esc, a reload or another destination drops it. A place added, moved or
+  removed is stored at once (`changePlaces`).
+- **A name** is cut after 24 characters as `Intl.Segmenter` counts them, else
+  code points. The field cuts as the rider types, with no `maxlength`, which
+  counts UTF-16 units.
 - **The pin map** waits 20 s at most for its style. `Use this pin` is off until
   the map is drawn. Closing its sheet or changing the trip ends it, also while
   the travel table still loads.
