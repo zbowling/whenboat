@@ -2,8 +2,7 @@
 // "Widgets, the watch and the Mac"): the trip the app would show with no
 // location, now and at each instant a clock rule turns it, with the usual
 // time to each from-terminal. Terminal ids, minutes and a mode: never a
-// coordinate, a distance or a fix time. No fixture pins it: it is built from
-// the pinned [chooseTrip], [settlePick] and [usualMinutes] only.
+// coordinate, a distance or a fix time. Pinned by trip/cases.json `decision`.
 package dev.whenboat.core.engine
 
 import java.time.Instant
@@ -32,10 +31,13 @@ data class Decision(
 
 const val DECISION_MAX_LEGS = 4
 
+/** The most instants looked at for them: a step that keeps the trip adds no leg. */
+private const val DECISION_MAX_STEPS = 12
+
 /**
  * [chooseTrip] with no located terminal at `input.now`, then again at each
- * `nextChange`, at most four legs. `minutes` is [usualMinutes], never a live
- * estimate.
+ * `nextChange`, at most [DECISION_MAX_LEGS] legs or [DECISION_MAX_STEPS]
+ * steps. `minutes` is [usualMinutes], never a live estimate.
  */
 fun tripDecision(
     input: TripInput,
@@ -45,7 +47,7 @@ fun tripDecision(
     val legs = mutableListOf<DecisionLeg>()
     var at: Instant? = input.now
     var steps = 0
-    while (at != null && legs.size < DECISION_MAX_LEGS && steps < DECISION_MAX_LEGS * 2) {
+    while (at != null && legs.size < DECISION_MAX_LEGS && steps < DECISION_MAX_STEPS) {
         steps++
         val choice = chooseTrip(input.copy(now = at, located = null, trip = null, pick = settlePick(input.pick, null, at)))
         val from = choice.from

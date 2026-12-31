@@ -27,6 +27,7 @@ import dev.whenboat.core.engine.settlePick
 import dev.whenboat.core.engine.setupState
 import dev.whenboat.core.engine.tripAnnouncement
 import dev.whenboat.core.engine.tripCaption
+import dev.whenboat.core.engine.tripDecision
 import dev.whenboat.core.model.DateStatus
 import dev.whenboat.core.model.DepartureBoard
 import dev.whenboat.core.model.TerminalRef
@@ -64,6 +65,7 @@ class TripFixtureTest(
                 "lastDeparture",
                 "tripAnnouncement",
                 "setup",
+                "decision",
             )
 
         @JvmStatic
@@ -87,6 +89,7 @@ class TripFixtureTest(
             "lastDeparture" to ::last,
             "tripAnnouncement" to ::announcement,
             "setup" to ::setup,
+            "decision" to ::decision,
             "constants" to ::constants,
         )
 
@@ -216,6 +219,17 @@ class TripFixtureTest(
         val e = c["expect"]!!.jsonObject
         assertEquals(e["ask"].flag to e["locationOn"].flag, got.ask to got.locationOn)
         assertEquals(e["find"].flag, got.find)
+    }
+
+    private fun decision() {
+        val i = c["input"]!!.jsonObject
+        val got = tripDecision(input(i), CommuteFixtures.timing(i["settings"]), i["pace"].str)
+        val expected =
+            c["expect"]!!.jsonArray.map { it.jsonObject }.map { e ->
+                listOf(e["at"].instant, e["from"].str, e["to"].str, e["minutes"].number, CommuteFixtures.mode(e["mode"]))
+            }
+        // Field by field: a leg prints redacted.
+        assertEquals(expected, got.timeline.map { listOf(it.at, it.from, it.to, it.minutes, it.mode) })
     }
 
     /** The engine hard-codes the tuning; this pins it to the fixture's one table of constants. */
