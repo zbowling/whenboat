@@ -13,7 +13,6 @@ import dev.whenboat.app.Variant
 import dev.whenboat.app.askForParking
 import dev.whenboat.app.askForPassengerCounts
 import dev.whenboat.app.data.DriverDefaults
-import dev.whenboat.app.data.SavedParking
 import dev.whenboat.app.data.TimetableSnapshot
 import dev.whenboat.app.data.VisibleRefresh
 import dev.whenboat.app.graph
@@ -50,7 +49,6 @@ import dev.whenboat.core.engine.boatSlug
 import dev.whenboat.core.engine.chooseDirection
 import dev.whenboat.core.engine.findBoat
 import dev.whenboat.core.engine.routeAlertWay
-import dev.whenboat.core.model.BusyDoc
 import dev.whenboat.core.model.TelemetrySource
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -71,6 +69,7 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapNotNull
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
@@ -179,12 +178,17 @@ class AppViewModel(
     /** The cached advisory list and dismissals: banners only, never the answer. */
     val advisories = AdvisoryController(profile, viewModelScope, scope, g::afterDataChange)
 
-    /** The saved parking document: a line under the answer, never the answer. The answer doesn't wait for it to be read. */
-    private val parking: StateFlow<SavedParking?> =
-        (if (g.offersParking) g.parking.saved else flowOf(null)).stateIn(viewModelScope, SharingStarted.Eagerly, null)
-
-    /** The past passenger counts, saved or the demo's: how full each boat usually is, never the answer. */
-    val busy: StateFlow<BusyDoc?> = profile.flatMapLatest { g.passengerCounts(it) }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+    /**
+     * The likely boats, the saved parking document and the past passenger counts, saved or the demo's.
+     * The answer doesn't wait for them to be read.
+     */
+    val rowFacts: StateFlow<RowFacts> =
+        combine(
+            g.boats.sailings,
+            (if (g.offersParking) g.parking.saved else flowOf(null)).onStart { emit(null) },
+            profile.flatMapLatest { g.passengerCounts(it) }.onStart { emit(null) },
+            ::RowFacts,
+        ).stateIn(viewModelScope, SharingStarted.Eagerly, RowFacts())
 
     private val browse = MutableStateFlow<BrowseRoute?>(null)
 
@@ -358,7 +362,7 @@ class AppViewModel(
             combine(profile, snapshot, settings, g.languageVersion) { p, snap, s, _ -> Triple(p, snap, s) },
             reminders,
             browse,
-            combine(clockTick, g.boats.sailings, parking, busy) { _, boats, lots, counts -> Triple(boats, lots, counts) },
+            combine(clockTick, rowFacts) { _, facts -> facts },
             combine(
                 advisories.state,
                 hereInputs,
@@ -368,7 +372,7 @@ class AppViewModel(
             ) { adv, located, d, t, boat ->
                 Triple(adv, located, d) to (t to boat)
             },
-        ) { (p, snap, s), r, b, (boats, lots, counts), (rest, shown) ->
+        ) { (p, snap, s), r, b, facts, (rest, shown) ->
             val (t, boat) = shown
             val (adv, located, d) = rest
             val inputs =
@@ -391,13 +395,10 @@ class AppViewModel(
                     // Read each time too: the app's language can change while the model lives.
                     words = ChromeWords.from(getApplication<Application>().resources),
                     lang = currentEngineLanguage(getApplication()),
-                    boats = boats,
                     picked = boat.first,
                     held = heldBoats(r.reminders, boat.second),
-                    parking = lots,
-                    busy = counts,
                     ends = boat.third,
-                )
+                ).with(facts)
             mainUiState(inputs, b)
         }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 

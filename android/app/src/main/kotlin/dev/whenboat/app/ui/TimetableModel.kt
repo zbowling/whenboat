@@ -381,10 +381,11 @@ private fun connectionsOn(
     return connections(shown, ferries, rule, inputs.clock, inputs.lang).filter { it.label != null }.associateBy { it.sailingId }
 }
 
-/** What the rows are worked out with: the plan, and the location the main screen used for this pair (else none). */
+/** What the rows are worked out with: the plan, and the location and start the main screen used for this pair (else none). */
 private data class RowBasis(
     val plan: Plan,
     val here: Here?,
+    val from: FromEnd? = null,
 )
 
 /**
@@ -399,7 +400,7 @@ private fun rowBasis(
 ): RowBasis {
     val answered = main?.route?.takeIf { it.from.id == fromId && it.to.id == toId }
     return if (answered != null) {
-        RowBasis(answered.plan, main.here)
+        RowBasis(answered.plan, main.here, main.ends?.from)
     } else {
         val line = inputs.lineFrom(fromId)
         val plan =
@@ -442,7 +443,7 @@ private fun section(
     val inPort = evaluated.mapNotNull { e -> words[e.sailing.id]?.let { Listed(e, it, links[e.sailing.id]) } }
     val lot =
         lotRows(
-            inputs,
+            inputs.leavingFrom(basis.from, route.from),
             route.from,
             plan,
             inPort.map { l ->

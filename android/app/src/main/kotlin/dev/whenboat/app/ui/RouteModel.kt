@@ -67,6 +67,16 @@ import dev.whenboat.core.model.Terminal
 import dev.whenboat.core.model.TravelTable
 import java.time.Instant
 
+/** It is on the timetable and nothing says otherwise: not cancelled, skipped or in a suspension. */
+private val Sailing.runsAsListed: Boolean get() = status == SailingStatus.Scheduled && suspension == null
+
+/** What the rows say beyond their times: the same on the main screen and the full timetable, never the answer. */
+data class RowFacts(
+    val boats: Map<String, LikelyBoat> = emptyMap(),
+    val parking: SavedParking? = null,
+    val busy: BusyDoc? = null,
+)
+
 /** Everything a screen model is computed from. [reminders] are the ones still waiting to sound. */
 data class UiInputs(
     val snapshot: TimetableSnapshot,
@@ -121,22 +131,26 @@ data class UiInputs(
     val picked: PickedBoat? = null,
     /** The boats of leave alerts that have sounded, latest alert first ([heldBoats]). */
     val held: List<PickedBoat> = emptyList(),
-    /** The saved parking document (docs/flows/parking.md): the main screen's line only, never the answer. */
+    /** The saved parking document (docs/flows/parking.md): the main screen's line and the full timetable, never the answer. */
     val parking: SavedParking? = null,
     /** Past passenger counts (docs/flows/how-full.md): the main screen and the full timetable only, never the answer. */
     val busy: BusyDoc? = null,
     /** Both ends of the trip (docs/design/arrive-by.md): the main screen only. Null: this product or surface has neither. */
     val ends: EndsInputs? = null,
 ) {
+    fun with(facts: RowFacts): UiInputs = copy(boats = facts.boats, parking = facts.parking, busy = facts.busy)
+
     /** A plan's `line` for a board from [fromId]: that terminal's windows on the timetable's clock, or null. */
     fun lineFrom(fromId: String): PlanLine? = driver.line(fromId, snapshot.timeZone)
 
     /** The sailing the panel shows in place of the next boat on [route]: the rider's pick, else a held boat. */
     fun panelBoat(route: RouteContext): String? = picked?.on(route) ?: held.firstNotNullOfOrNull { it.on(route) }
 
-    /** The boat likely to run [sailing], in the timetable's words; null when none is known. */
+    /** The boat likely to run [sailing], in the timetable's words; null when none is known or it doesn't run. */
     fun boat(sailing: Sailing): BoatLabel? =
-        boats[likelyBoatKey(sailing.serviceDate, sailing.tripId)]?.let { boatLabel(it.name, it.people, it.bikes, lang) }
+        boats[likelyBoatKey(sailing.serviceDate, sailing.tripId)]
+            ?.takeIf { sailing.runsAsListed }
+            ?.let { boatLabel(it.name, it.people, it.bikes, lang) }
 
     /** How full [sailing]'s boat usually is; null where the counts say nothing, it doesn't run, or the manifest lists none. */
     fun busy(
@@ -148,7 +162,7 @@ data class UiInputs(
             snapshot.manifest
                 ?.links
                 ?.busy != null
-        val doc = busy?.takeIf { listed && sailing.status == SailingStatus.Scheduled && sailing.suspension == null } ?: return null
+        val doc = busy?.takeIf { listed && sailing.runsAsListed } ?: return null
         val boat = boats[likelyBoatKey(sailing.serviceDate, sailing.tripId)]
         return busyText(doc, from, to, parseInstant(sailing.scheduledDeparture), boat?.people, boat?.bikes, lang)
     }

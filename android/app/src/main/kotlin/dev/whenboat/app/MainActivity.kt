@@ -343,9 +343,7 @@ private fun Root(vm: AppViewModel) {
     val location by vm.here.location.collectAsStateWithLifecycle()
     val driver by vm.driver.collectAsStateWithLifecycle()
     val region by produceState<RegionContent?>(null) { value = context.graph.region() }
-    val boats by context.graph.boats.sailings
-        .collectAsStateWithLifecycle()
-    val busy by vm.busy.collectAsStateWithLifecycle()
+    val rowFacts by vm.rowFacts.collectAsStateWithLifecycle()
     // `Estimate from my location` is the only thing that asks for location: coarse and fine together,
     // never background. Turning it on without a grant asks; the switch stays on whatever the answer,
     // and Settings then says what's off, with `Open Settings`.
@@ -443,10 +441,8 @@ private fun Root(vm: AppViewModel) {
                 trips = tripsInputs,
                 words = rememberChromeWords(),
                 lang = rememberEngineLanguage(),
-                boats = boats,
-                busy = busy,
                 connections = region?.pack?.connections(snapshot.region).orEmpty(),
-            )
+            ).with(rowFacts)
         // The main screen's plan and location for its own pair, so a row reads as it does there.
         val state = variantTimetable(timetableUiState(inputs, from, to, day, main), from, to, snapshot)
         // The rows' next change (a leave-by or a departure passing) recomputes them.

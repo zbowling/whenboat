@@ -78,6 +78,15 @@ private fun UiInputs.parkingFrom(from: String): SavedParking? {
     return parking?.takeIf { listed && settings.drivesTo(from) }
 }
 
+/**
+ * These with the way of getting there of the place the rider leaves from,
+ * where that is what they set: at the lot it counts, not [terminal]'s own.
+ */
+internal fun UiInputs.leavingFrom(
+    end: FromEnd?,
+    terminal: String,
+): UiInputs = if (end is FromEnd.Place) copy(settings = settings.choosingGettingThere(end.mode, terminal)) else this
+
 /** When the rider reaches the lot for a boat. */
 private fun UiInputs.reachesLot(
     from: String,

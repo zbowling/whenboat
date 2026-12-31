@@ -1,9 +1,12 @@
 package dev.whenboat.app
 
+import dev.whenboat.app.data.DemoConfig
 import dev.whenboat.app.data.Fetch
 import dev.whenboat.app.data.LikelyBoat
 import dev.whenboat.app.data.LikelyBoats
 import dev.whenboat.app.data.LikelyBoatsDoc
+import dev.whenboat.app.data.SuspendedBoats
+import dev.whenboat.app.data.TimetableSnapshot
 import dev.whenboat.app.data.WhenBoatApi
 import dev.whenboat.app.data.fetchLikelyBoats
 import dev.whenboat.app.data.likelyBoatKey
@@ -12,7 +15,11 @@ import dev.whenboat.app.ui.UiInputs
 import dev.whenboat.app.ui.mainUiState
 import dev.whenboat.app.ui.timetableUiState
 import dev.whenboat.core.engine.ClockFormat
+import dev.whenboat.core.engine.Suspension
 import dev.whenboat.core.engine.parseInstant
+import dev.whenboat.core.model.BoatSuspension
+import dev.whenboat.core.model.SuspendedService
+import dev.whenboat.core.model.SuspensionState
 import dev.whenboat.core.model.TelemetryBatch
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -24,6 +31,7 @@ import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
+import java.time.Instant
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
@@ -140,10 +148,11 @@ class LikelyBoatsTest {
 
     private fun inputs(
         boats: List<LikelyBoat>,
-        now: java.time.Instant = Demo.now,
+        now: Instant = Demo.now,
         arrivals: Boolean = true,
+        snapshot: TimetableSnapshot = snap,
     ) = UiInputs(
-        snap,
+        snapshot,
         Demo.settings,
         listOf(Demo.reminder),
         now,
@@ -180,6 +189,25 @@ class LikelyBoatsTest {
         )
         // The same trip tomorrow has no name.
         assertEquals(1, rows.count { it.boat != null })
+    }
+
+    /** The API may still name a boat for a sailing that is cancelled or in a suspension. */
+    @Test
+    fun aBoatThatDoesNotRunHasNoName() {
+        val route = assertNotNull(mainUiState(inputs(emptyList()), null).answer?.primary).sailing.routeId
+        val off =
+            Suspension(route, null, Demo.now.plusSeconds(3_600), BoatSuspension(SuspensionState.Suspended, SuspendedService.Ferry))
+        val cancelled = Demo.snapshot(DemoConfig(cancelledTrips = setOf("T1720")))
+        for (snapshot in listOf(cancelled, snap.copy(suspended = SuspendedBoats(listOf(off), Instant.MAX)))) {
+            val named = inputs(listOf(argo), snapshot = snapshot)
+            val main = mainUiState(named, null)
+            assertTrue(main.rows.any { it.sailingId == Demo.reminder.sailingId })
+            // The one boat with a name doesn't run, so no row has one and the column isn't there.
+            assertTrue(main.rows.all { it.boat == null })
+            val rows = timetableUiState(named, "sf-ferry-building", "alameda-seaplane", null, main).sections.flatMap { it.rows }
+            assertNull(rows.single { it.sailingId == Demo.reminder.sailingId }.boat)
+            assertTrue(rows.none { "Argo" in it.spoken })
+        }
     }
 
     @Test
