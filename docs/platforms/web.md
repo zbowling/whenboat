@@ -2235,3 +2235,11 @@ fast and don't hang about.`) are the engine's and speak of walking under
   (the main screen never nags). Options: a quiet one-tap affordance on the
   board (as a share-link visit already has before the ask), or a Settings
   line saying the browser asks again on each visit.
+
+<!-- files -->
+
+## Code that follows this page
+
+- **Web:** [404.astro](../../web/src/pages/404.astro), [Base.astro](../../web/src/layouts/Base.astro), [Legal.astro](../../web/src/layouts/Legal.astro), [apps.astro](../../web/src/pages/apps.astro), [bay-page.ts](../../web/src/lib/client/bay-page.ts), [cache.ts](../../web/src/lib/client/cache.ts), [config.ts](../../web/src/lib/config.ts), [index.astro](../../web/src/pages/index.astro), [index.ts](../../web/worker/index.ts), [operators.ts](../../web/src/lib/build/operators.ts), [page-version.ts](../../web/src/lib/client/page-version.ts), [sf.astro](../../web/src/pages/map/sf.astro), [sitemap.xml.ts](../../web/src/pages/sitemap.xml.ts), [size.mjs](../../web/scripts/size.mjs), [terminals.ts](../../web/src/lib/build/terminals.ts), [tiles.ts](../../web/worker/tiles.ts), [tt-scroll.ts](../../web/src/lib/client/tt-scroll.ts)
+
+<!-- /files -->

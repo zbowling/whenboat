@@ -83,3 +83,41 @@ The contract is [`openapi.yaml`](../../contracts/openapi.yaml), and
 `/v1/basemap/` and `/v1/content/` keep each GET's answer in the Cache API, by file and
 byte range ([`files.ts`](files.ts)). An answer over 8 MiB isn't kept, and a HEAD always
 goes to storage.
+
+<!-- files -->
+
+Up: [service](../../AGENTS.md)
+
+## Files, by the doc they follow
+
+### [WhenBoat API](../../../docs/api.md)
+
+- [app.ts](app.ts): Every route of the public API
+- [data.ts](data.ts): Reads what a route answers from, once per request, and makes its JSON and ETag
+- [files.ts](files.ts): Serves the files of the map under the Live boats tab, and the content packs the apps download
+- [http.ts](http.ts): Response helpers shared by every API route: JSON bodies, error schema, CORS, ETag/If-None-Match handling
+- [index.ts](index.ts): Workers entrypoint for whenboat-api, the public API: it hands the bindings to app.ts, which has the routes
+- [limit.ts](limit.ts): Limits each client's uncached work on the API: a storage read, the vehicle-positions poller, a basemap range or content file, and a telemetry, sharing, travel…
+- [params.ts](params.ts): Strict query/path parameter parsing
+
+### [Address search](../../../docs/domain/address-search.md)
+
+- [search.ts](search.ts): Answers POST /v1/regions/{region}/search with addresses, streets and places while a rider types
+
+### [The router: travel times for a place a rider sets](../../../docs/domain/travel-router.md)
+
+- [travel.ts](travel.ts): Answers POST /v1/regions/{region}/travel with routed travel between a point and a terminal
+
+### [Live boats: where the boats are](../../../docs/flows/live-boats.md)
+
+- [vessels.ts](vessels.ts): Answers `/vessels` (where the boats are) and `/boats` (the likely boat of each sailing) from the feeds the ingest Worker's poller stores (lib/live)
+
+### [Helping improve WhenBoat: what a rider can share](../../../docs/flows/sharing.md)
+
+- [sharing.ts](sharing.ts): Answers POST /v1/sharing, one feature count or one rough distance a rider chose to share
+
+### [Telemetry: anonymous route counts](../../../docs/privacy/telemetry.md)
+
+- [telemetry.ts](telemetry.ts): POST /v1/telemetry → Workers Analytics Engine
+
+<!-- /files -->

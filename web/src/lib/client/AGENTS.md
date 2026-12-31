@@ -150,3 +150,163 @@ Version 1 sends none ([telemetry.md](../../../../docs/privacy/telemetry.md)). Wh
 the board never calls `/v1/telemetry`, keeps no log and builds no switch or copy about counts. `test/client.test.ts` pins the
 flag, and `e2e/data.spec.ts` checks for a request and a switch. If counts come back they are opt-in only, and the privacy policy,
 the inventory and the store answers change first.
+
+<!-- files -->
+
+Up: [web](../../../AGENTS.md)
+
+## Files, by the doc they follow
+
+### [WhenBoat API](../../../../docs/api.md)
+
+- [api.ts](api.ts): Network access to the WhenBoat public API (read-only, no credentials)
+- [basemap.ts](basemap.ts): Loads the API's own basemap into MapLibre for the 2D maps
+- [contract.ts](contract.ts): The API's response shapes that the engine types don't already cover
+
+### [Setting both ends of the trip](../../../../docs/design/arrive-by.md)
+
+- [ends-ui.ts](ends-ui.ts): Both ends of the trip on the board: the lines above FROM and below TO, the "Leaving from" and "Arrive by" sheets and the pin
+- [ends.ts](ends.ts): What a rider set for both ends of the trip: where they leave from, where they go after the ferry, and the time they need to be there
+- [pin-map.ts](pin-map.ts): The map a rider drops a pin on
+
+### [The shared boat card](../../../../docs/design/boat-card.md)
+
+- [share-card.ts](share-card.ts): The picture a rider shares: the 3D scene, then the engine's words on the water
+- [share-scene.ts](share-scene.ts): The picture on a shared card: one boat on the 3D Bay, close to, with the Bay behind it
+- [share-shot.ts](share-shot.ts): Where the camera stands for a shared card, apart from Three.js so it can be tested
+
+### [Components](../../../../docs/design/components.md)
+
+- [model.ts](model.ts): Turns a board and an answer into what the page shows
+- [rows-ui.ts](rows-ui.ts): The rows of the main screen's table and of the full timetable: a sailing's view model (model.ts) as table rows, with their column heads
+- [theme.ts](theme.ts): Applies the rider's theme from Settings → Display: Automatic (the system's), Light or Dark
+
+### [Directions to the terminal](../../../../docs/design/directions.md)
+
+- [directions-ui.ts](directions-ui.ts): The board's directions link: one quiet glyph that opens Apple Maps or Google Maps with a route preview to the FROM terminal, in the rider's way of getting there
+- [journey-ui.ts](journey-ui.ts): The journey line above FROM (or the line in its place, for an end the rider set) and the directions link beside it
+
+### [Motion and accessibility](../../../../docs/design/motion-accessibility.md)
+
+- [moves.ts](moves.ts): The board's small moves: what appears pops in, what goes away pops out, and what is left glides to its new place
+
+### [The 3D Bay](../../../../docs/design/studies/bay/README.md)
+
+- [bay-camera.ts](bay-camera.ts): Moves the 3D Bay's camera: what it looks at, from how far and from where
+- [bay-file.ts](bay-file.ts): Loads a file of the map
+- [bay-hands.ts](bay-hands.ts): Moves the 3D Bay by mouse and fingers: 3d-tiles-renderer's controls pan, pinch, tilt and turn around the ground that is under them
+- [bay-look.ts](bay-look.ts): Lights and draws the 3D Bay: the light of the hour, the mist that hides the table's edge, and the lamps and lit windows after dark
+- [bay-shade.ts](bay-shade.ts): The ground of the 3D Bay, and the part of it a camera sees, which is where shadows must fall
+- [bay-waves.ts](bay-waves.ts): Makes the 3D Bay's ripples: a small tile of waves that repeats without a seam
+- [live-motion.ts](live-motion.ts): How a boat moves on the 3D Bay between two reports, which way it points and how long it is drawn
+
+### [The Bay from laser scans](../../../../docs/design/studies/bay/tiles/README.md)
+
+- [bay-bridge.ts](bay-bridge.ts): Draws the Bay Bridge from a model of its own, at its real size close in
+- [bay-land.ts](bay-land.ts): Draws the 3D Bay's land from its tiles, and the map's own land wherever no tile is here yet
+- [bay-tiles.ts](bay-tiles.ts): The files of the 3D Bay's tiles, built from laser scans, and which of the map's own triangles each tile stands in for
+- [bay-tree.ts](bay-tree.ts): The 3D Bay's tiles as a 3D Tiles tree, for 3d-tiles-renderer to pick from by how large their error is on the screen
+
+### [The track continuum (the stable rail)](../../../../docs/design/track-continuum.md)
+
+- [track-foot.ts](track-foot.ts): The answer panel's foot as the stable rail: the wave, every boat on the timetable within the window at its own time, the lamp buoy (your cut-off), the plank…
+- [track-motion.ts](track-motion.ts): The answer panel's track, the stable rail: the motion model
+
+### [Advisories (owner-written banners)](../../../../docs/domain/advisories.md)
+
+- [advisories.ts](advisories.ts): Advisory banners on the web board: what goes into the engine's selectAdvisories(), and the device-only dismissal keys
+- [notices-ui.ts](notices-ui.ts): The advisory banner above the answer (and above the timetable on a phone), and the "Notices for this route" sheet it opens
+
+### [The commute model: where you are, where you're going and your time to the terminal](../../../../docs/domain/commute-model.md)
+
+- [main.ts](main.ts): Runs the departure board
+- [prefs.ts](prefs.ts): Rider preferences
+- [settings-ui.ts](settings-ui.ts): Runs the Settings dialog
+- [trips.ts](trips.ts): The device file of the commute model: the trip memory (`wb:trips`), the manual pick (`wb:pick`), the record of having asked for location (`wb:asked`) and how…
+
+### [Content packs](../../../../docs/domain/content-packs.md)
+
+- [bay-finer.ts](bay-finer.ts): The finer models of the 3D Bay's tiles, from the files that every platform reads: those beside the ferry docks come with the site, and the rest are downloaded…
+- [live-berths.ts](live-berths.ts): Where a boat lies at each dock on the 3D Bay
+
+### [Share links and the App Clip](../../../../docs/domain/share-links.md)
+
+- [route.ts](route.ts): Which pair the board shows, and a route's share link, which carries only `from` and `to`: never access time, place names or any preference
+
+### [The router: travel times for a place a rider sets](../../../../docs/domain/travel-router.md)
+
+- [router.ts](router.ts): Asks the service how long the way is between a place the rider pinned and a terminal
+
+### [Travel time from where you are](../../../../docs/domain/travel-time.md)
+
+- [dom.ts](dom.ts): Tiny DOM helpers
+- [driver-defaults.ts](driver-defaults.ts): Driver defaults the board needs without the travel table: each terminal's usual park-and-walk minutes and its boarding-line windows, bundled from the region…
+- [exact.ts](exact.ts): `More exact times`: the rider's yes or no, and the router's answers for the rounded points it was asked about
+- [here-session.ts](here-session.ts): The board's one location session
+- [here.ts](here.ts): The in-memory location state: the latest fix, its bands to the trip's terminals, the last usable band per terminal and mode (for `agrees`), the travel hold…
+- [location.ts](location.ts): Where the rider is, once
+- [reminder-ui.ts](reminder-ui.ts): The "Remind me to leave" sheet
+- [travel-table.ts](travel-table.ts): The OpenStreetMap travel-time table the board reads for `Estimate from my location`: the same region-wide file for everyone, served by the board's own origin…
+
+### [How full the boat usually is](../../../../docs/flows/how-full.md)
+
+- [busy.ts](busy.ts): How full each boat usually is: when `/busy` is asked for, and how it is drawn
+
+### [The likely boat: which one is coming](../../../../docs/flows/likely-boat.md)
+
+- [boats.ts](boats.ts): The boat likely to run each sailing, for the timetable's Likely boat column
+
+### [Live boats: where the boats are](../../../../docs/flows/live-boats.md)
+
+- [bay-light.ts](bay-light.ts): What lights the 3D Bay at an instant: the sun over the Bay, never the viewer's own time zone, and the colors between the steps in web/brand/bay/look.json
+- [live-boats.ts](live-boats.ts): The Live boats tab: where the operator's boats are now, from the API's `/vessels` (GTFS-realtime vehicle positions joined to the timetable)
+- [live-map.ts](live-map.ts): Draws Live boats' 2D map: MapLibre over the API's own basemap (`/v1/basemap/`: a PMTiles extract of the Bay from OpenStreetMap, its styles and glyphs), so no…
+- [live-model.ts](live-model.ts): Draws the Live boats report on the 3D Bay
+- [live-opening.ts](live-opening.ts): Where the Live boats map opens when it knows where the rider is, and what the 3D map covers
+
+### [Parking at the terminal](../../../../docs/flows/parking.md)
+
+- [parking.ts](parking.ts): The parking line under the answer: when `/parking` is asked for, and the line with its details
+
+### [The reminder: a horn before it's time to go](../../../../docs/flows/reminder.md)
+
+- [alert.ts](alert.ts): Foreground "Remind me to leave" alert
+
+### [Share a boat: show someone where it is](../../../../docs/flows/share-a-boat.md)
+
+- [share-sheet.ts](share-sheet.ts): The sheet a rider shares a boat from: the picture, what it says, then the device's own share sheet, or the link and the picture where there is none
+
+### [Time to the terminal: the minutes behind every leave-by](../../../../docs/flows/time-to-terminal.md)
+
+- [location-sheet.ts](location-sheet.ts): The "Turn on location" sheet, opened by a greyed way of getting there and by the link under the route
+
+### [Timetable data: an answer with no signal](../../../../docs/flows/timetable-data.md)
+
+- [snapshot.ts](snapshot.ts): The timetable bundled with the site (public/data/{region}-snapshot.deflate, built by `make bundle-timetable` from the operator's real feed)
+- [sync.ts](sync.ts): The timetable sync, apart from the page: which files to ask for, what each answer means, what the board reports afterwards, whether the bundled timetable has…
+
+### [Localization](../../../../docs/localization.md)
+
+- [i18n.ts](i18n.ts): The board's language: the first supported one among the browser's preferred languages, or the rider's pick in Settings → Display → Language, kept in…
+- [ui-strings.ts](ui-strings.ts): The board's own words (UI chrome) in each language the engine catalog has
+
+### [Web: the departure board and the public site](../../../../docs/platforms/web.md)
+
+- [bay-page.ts](bay-page.ts): Runs the 3D Bay's own page (src/pages/map/sf.astro) with the scene and files Live boats draws, so it always shows the same map
+- [cache.ts](cache.ts): Offline timetable cache in localStorage, mirroring what the native apps keep: the manifest (+ETag), the terminal catalog, immutable day files keyed by schedule…
+- [page-version.ts](page-version.ts): Reloads a page left open across a deploy: the files it loads on demand are named by their content, and only the current deploy's are served, so its own are gone
+- [tt-scroll.ts](tt-scroll.ts): The full timetable as its own scroll area beside the answer (from 720 px, the `45em` breakpoint), and the next boat centred when a phone follows `Full…
+
+### [Data inventory](../../../../docs/privacy/inventory.md)
+
+- [storage.ts](storage.ts): Reads and writes the board's localStorage
+
+### [Telemetry: anonymous route counts](../../../../docs/privacy/telemetry.md)
+
+- [telemetry.ts](telemetry.ts): Anonymous route counts (see /v1/telemetry in the API contract)
+
+### [Surface map: every place WhenBoat shows or speaks an answer](../../../../docs/surfaces.md)
+
+- [live-sheet.ts](live-sheet.ts): Moves the Live boats sheet on a phone: its handle drags it to any height, and it rests at the nearest of three stops (Apple's and Android's `SheetStop`)
+
+<!-- /files -->

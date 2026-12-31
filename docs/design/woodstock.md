@@ -749,3 +749,12 @@ These are noted here and not decided:
 | Icon master | `web/brand/icons/woodstock-icon-1024.png` |
 | Reused as is, no copies | the mark (`WhenBoatUI/MarkPaths.swift`, `res/drawable/whenboat_mark.xml`), `ic_stat_whenboat.xml`, the horn, the timetable snapshot |
 | Approved study | `web/brand/studies/woodstock/d-harbor-night.html`, `docs/design/studies/woodstock/d-harbor-night-*.png` |
+
+<!-- files -->
+
+## Code that follows this page
+
+- **Apple:** [FixedPair.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/FixedPair.swift), [Mark.swift](../../apple/WhenBoatKit/Sources/WhenBoatUI/Mark.swift), [SceneSupport.swift](../../apple/WhenBoat/App/SceneSupport.swift), [Woodstock.swift](../../apple/Woodstock/Shared/Woodstock.swift), [WoodstockApp.swift](../../apple/Woodstock/App/WoodstockApp.swift), [WoodstockIntents.swift](../../apple/Woodstock/Intents/WoodstockIntents.swift), [WoodstockScreen.swift](../../apple/Woodstock/Views/WoodstockScreen.swift), [WoodstockSettingsView.swift](../../apple/Woodstock/Views/WoodstockSettingsView.swift), [WoodstockWidget.swift](../../apple/WoodstockWidgets/WoodstockWidget.swift)
+- **Android:** [DotSeparatedText.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/DotSeparatedText.kt), [SettingsSections.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/SettingsSections.kt), [Shuttle.kt](../../android/app/src/woodstock/kotlin/dev/whenboat/app/woodstock/Shuttle.kt), [Variant.kt](../../android/app/src/main/kotlin/dev/whenboat/app/Variant.kt), [VariantUi.kt](../../android/app/src/whenboat/kotlin/dev/whenboat/app/variant/VariantUi.kt), [VariantUi.kt](../../android/app/src/woodstock/kotlin/dev/whenboat/app/variant/VariantUi.kt), [WoodstockMainScreen.kt](../../android/app/src/woodstock/kotlin/dev/whenboat/app/woodstock/WoodstockMainScreen.kt), [WoodstockSettingsScreen.kt](../../android/app/src/woodstock/kotlin/dev/whenboat/app/woodstock/WoodstockSettingsScreen.kt), [WoodstockWidget.kt](../../android/app/src/woodstock/kotlin/dev/whenboat/app/woodstock/WoodstockWidget.kt)
+
+<!-- /files -->

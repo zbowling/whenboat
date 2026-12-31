@@ -70,3 +70,80 @@ Every color in it comes from one `LivePalette`, read from the environment, never
 `WB.*` token. A dynamic token can resolve in another appearance than the ground
 behind it, and the words are then unreadable (`LivePaletteTests`;
 [live-activity.md](../../../../docs/domain/live-activity.md#colors)).
+
+<!-- files -->
+
+Up: [apple](../../../AGENTS.md)
+
+## Files, by the doc they follow
+
+### [Setting both ends of the trip](../../../../docs/design/arrive-by.md)
+
+- [RouteEndRow.swift](RouteEndRow.swift): One end of the trip on the main screen, where the rider leaves from or when they need to be there
+
+### [Components](../../../../docs/design/components.md)
+
+- [BusyPeople.swift](BusyPeople.swift): How full a boat usually is, drawn: people, the bike warning and the past trips
+- [Components.swift](Components.swift): Calm v3 "Sky panel" components
+- [DotSeparatedText.swift](DotSeparatedText.swift): An engine string whose parts are joined by ` · ` (`Leave work by 5:00 · 5:20 ferry`, `EVENING · OUTSIDE COMMUTE HOURS · FROM`), laid out so no line starts or…
+- [ParkingFill.swift](ParkingFill.swift): How full a lot is, drawn: the bar and the hour chart
+- [RouteViews.swift](RouteViews.swift): Two stops joined by a dashed ferry line (hollow FROM dot, filled TO dot), with the direction caption on the FROM label and the round flip button
+- [Rows.swift](Rows.swift): One upcoming sailing: departure, the engine's row words (`leave 5:00`, `cancelled`, `leave now · might make it`, …), optional bell
+- [SailingTable.swift](SailingTable.swift): The timetable as a table: Leave, Departs, Arrives and, when a listed row has one, Likely boat
+
+### [Directions to the terminal](../../../../docs/design/directions.md)
+
+- [DirectionsButton.swift](DirectionsButton.swift): The directions button: one quiet `ink2` glyph the size of the text beside it, at the right end of the journey line's row or after the FROM name's first line
+
+### [Getting there on the main screen (the mode row)](../../../../docs/design/mode-picker.md)
+
+- [TravelModeRow.swift](TravelModeRow.swift): The mode row: Settings' `Getting there` choices as four glyphs in the engine's order, each segment at most 64 pt wide, between the journey line and FROM…
+
+### [Motion and accessibility](../../../../docs/design/motion-accessibility.md)
+
+- [Moves.swift](Moves.swift): The small moves: what appears pops in, what goes away pops out, and what is left glides to its new place
+
+### [Tokens](../../../../docs/design/tokens.md)
+
+- [MarkPaths.swift](MarkPaths.swift): The boat mark's outlines
+- [Theme.swift](Theme.swift): The design tokens in Swift: colors, type, space, and the parts of each that Woodstock changes
+- [TrackedText.swift](TrackedText.swift): Tightens the space between a text's characters without cutting off the last one
+
+### [The track continuum (the stable rail)](../../../../docs/design/track-continuum.md)
+
+- [TrackCaption.swift](TrackCaption.swift): The caption lane's views: a tap's caption, `Likely boarding` at the berth, the still frame the render tests draw, the Core Text measurement that reserves the…
+- [TrackDrawing.swift](TrackDrawing.swift): The track's drawing (the stable rail, docs/design/track-continuum.md §4 and §5): one `TrackFrame` on a `Canvas`
+- [TrackFoot.swift](TrackFoot.swift): The answer panel's foot, drawn as the track continuum: the wave, every sailing in the window by time alone, the leave-by buoy, the plank pier, and the caption…
+- [TrackFrame.swift](TrackFrame.swift): The track scene's values (the stable rail, docs/design/track-continuum.md §4): how a change is shown, a glyph and the buoy as `TrackScene` keeps them, the…
+- [TrackMotion.swift](TrackMotion.swift): Boat progress on the answer panel's foot, the track continuum (the stable rail, docs/design/track-continuum.md §4): the motion model's values
+- [TrackPlay.swift](TrackPlay.swift): The tap on the track (the stable rail, docs/design/track-continuum.md §4 and §5, keeping the motion spec's §17.1 numbers): a tap on a boat or the buoy shows…
+- [TrackScene.swift](TrackScene.swift): The track's scene, the stable rail: the engine's successive rails turned into glyphs and tweens
+
+### [Woodstock by WhenBoat](../../../../docs/design/woodstock.md)
+
+- [Mark.swift](Mark.swift): The WhenBoat logo mark (supplied, web/brand/whenboat-wake.svg) as a native vector: crisp at every size, tintable, and usable in widgets, complications and the…
+
+### [Advisories (owner-written banners)](../../../../docs/domain/advisories.md)
+
+- [Advisory.swift](Advisory.swift): The advisory banner and the notices list
+
+### [Live Activity: the leave countdown and "On my way"](../../../../docs/domain/live-activity.md)
+
+- [LiveGlyphs.swift](LiveGlyphs.swift): The Live Activity's compact glyph: it says what the number beside it counts to, so the meaning never changes without a visible sign
+- [LivePalette.swift](LivePalette.swift): The Live Activity's colors: one set of plain sRGB values, chosen once per presentation from one reading of the appearance, and handed to every view in it with…
+
+### [Arrive by: the boat for a time](../../../../docs/flows/arrive-by.md)
+
+- [ArriveProblem.swift](ArriveProblem.swift): Over the answer when no boat gets the rider there in time: why, and the boat they may be on
+
+### [Apple: iPhone, iPad, Mac, widgets and watch](../../../../docs/platforms/apple.md)
+
+- [TimetableCentering.swift](TimetableCentering.swift): Which row the full timetable centers, and when it moves
+- [TopBand.swift](TopBand.swift): The strip beside a status area that covers only the top trailing corner: an iPhone Duo open and upright
+- [TwoColumns.swift](TwoColumns.swift): The answer column, a 1 pt rule and the full timetable, side by side
+
+### [Surface map: every place WhenBoat shows or speaks an answer](../../../../docs/surfaces.md)
+
+- [SheetStop.swift](SheetStop.swift): Where the Live boats sheet rests over the map on a phone, as a share of the tab's height (Android's `SheetStop` and the web board's `live-sheet.ts` have the…
+
+<!-- /files -->

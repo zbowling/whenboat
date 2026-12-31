@@ -79,3 +79,11 @@ From top to bottom:
 Implementing on a platform? Use the `whenboat-design` skill
 (`.agents/skills/whenboat-design/SKILL.md`). Every rider-facing string
 comes from the engine; see [../domain/leave-time.md](../domain/leave-time.md).
+
+<!-- files -->
+
+## Code that follows this page
+
+- **Android:** [MainScreen.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/MainScreen.kt)
+
+<!-- /files -->

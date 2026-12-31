@@ -40,3 +40,13 @@ scene at 1200 × 630 with no words, in `web/public/boats/`. It shows the boat
 near San Francisco, or in the estuary for the water shuttle, on a summer
 afternoon, not where it is now. After a change to the models, the lights or the camera, run
 `npm run boat-previews` in `web/`.
+
+<!-- files -->
+
+## Code that follows this page
+
+- **Apple:** [BayShot.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/BayShot.swift), [BoatCard.swift](../../apple/WhenBoat/Views/BoatCard.swift)
+- **Android:** [BayShot.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/bay/BayShot.kt), [BoatPicture.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/share/BoatPicture.kt)
+- **Web:** [share-card.ts](../../web/src/lib/client/share-card.ts), [share-scene.ts](../../web/src/lib/client/share-scene.ts), [share-shot.ts](../../web/src/lib/client/share-shot.ts)
+
+<!-- /files -->

@@ -24,3 +24,19 @@ Run these in `web/`.
 
 Both ship in the package and tell an assistant or a person how to use the command. When a command, a flag or a tool changes, they
 change with it.
+
+<!-- files -->
+
+Up: [web](../AGENTS.md)
+
+## Folders with their own guide
+
+- [src](src/AGENTS.md): This code answers an assistant's or a terminal's question about a ferry, in the board's own words
+
+## Files, by the doc they follow
+
+### [Release the npm package](../../docs/release/npm.md)
+
+- [build.mjs](build.mjs): Builds the npm package `whenboat` (web/agent/package.json) into dist/: one self-contained ES module with the engine bundled in, the bundled timetable beside…
+
+<!-- /files -->

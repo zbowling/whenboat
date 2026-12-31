@@ -149,3 +149,13 @@ The API limits each client's uncached work: a request that misses the edge cache
 
 - Production (`ENVIRONMENT=production`) never serves a `synthetic: true` version: the region answers 503 and versioned day files 404.
 - When imports fail, the last valid snapshot keeps being served; `/health` turns `degraded` and `coverage.end` in the manifest shows when data runs out.
+
+<!-- files -->
+
+## Code that follows this page
+
+- **Android:** [Api.kt](../android/app/src/main/kotlin/dev/whenboat/app/data/Api.kt)
+- **Web:** [api.ts](../web/src/lib/client/api.ts), [basemap.ts](../web/src/lib/client/basemap.ts), [contract.ts](../web/src/lib/client/contract.ts)
+- **Service:** [app.ts](../service/src/api/app.ts), [basemap.ts](../service/tools/basemap.ts), [bytes.ts](../service/src/lib/bytes.ts), [data.ts](../service/src/api/data.ts), [files.ts](../service/src/api/files.ts), [http.ts](../service/src/api/http.ts), [index.ts](../service/src/api/index.ts), [limit.ts](../service/src/api/limit.ts), [params.ts](../service/src/api/params.ts), [time.ts](../service/src/lib/time.ts), [types.ts](../service/src/lib/types.ts)
+
+<!-- /files -->

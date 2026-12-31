@@ -84,3 +84,25 @@ hash, so a bus edit never changes a ferry's version
 `fetchSource` in [`source.ts`](source.ts) zips a transcription's tables the same way
 each time, and answers 304 when nothing changed. So the rest of the import can't tell
 it from a download.
+
+<!-- files -->
+
+Up: [service/src/lib](../AGENTS.md)
+
+## Files, by the doc they follow
+
+### [Data pipeline](../../../../docs/data-pipeline.md)
+
+- [csv.ts](csv.ts): RFC 4180 CSV as GTFS uses it: optional UTF-8 BOM, CRLF or LF, quoted fields with doubled quotes, header names trimmed
+- [feed.ts](feed.ts): Parses only the GTFS tables and fields WhenBoat needs into typed records
+- [fetch.ts](fetch.ts): Conditional, size-bounded download of a static GTFS ZIP
+- [filter.ts](filter.ts): Route-type filter
+- [import.ts](import.ts): Turns the sources' GTFS ZIPs into one checked snapshot: the version's meta, the terminal catalog and a DayFile for each covered service date
+- [issues.ts](issues.ts): The problems an import finds: errors, which reject it, and warnings, which are published with the version
+- [services.ts](services.ts): Works out which dates each service runs on, from calendar.txt (optional) and calendar\_dates.txt
+- [source.ts](source.ts): A source's feed bytes: downloaded from the operator, or built from a transcription in the region config (lib/transcription.ts)
+- [templates.ts](templates.ts): Lists the parsed feeds' trips by service, before import.ts gives them dates, and the terminals they call at
+- [validate.ts](validate.ts): Checks a feed's tables against each other
+- [zip.ts](zip.ts): Unzips a feed's tables within size limits and checks each one's CRC-32, so a damaged ZIP is refused and never cut short
+
+<!-- /files -->

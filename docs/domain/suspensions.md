@@ -109,3 +109,14 @@ alert posted shortly before a reminder may not be in its words.
 What follows one boat the rider has chosen keeps following it: the Live
 Activity, `On my way`, Android's live countdown, the watch countdown, and the
 choice of trip. They show nothing about a suspension.
+
+<!-- files -->
+
+## Code that follows this page
+
+- **Apple:** [Suspensions.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/Suspensions.swift)
+- **Android:** [Suspension.kt](../../android/core/src/main/kotlin/dev/whenboat/core/engine/Suspension.kt)
+- **Web:** [suspension.ts](../../web/src/lib/engine/suspension.ts)
+- **Service:** [suspensions.ts](../../service/src/lib/suspensions.ts)
+
+<!-- /files -->

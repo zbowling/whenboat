@@ -364,3 +364,13 @@ the device (as the widgets read them); nothing is counted or logged.
   and queries Spotlight, but returns an intent's value, not its dialog; the
   words are pinned in `swift test` instead (`IntentAnswersTests`).
 - "Last boat tonight" and "first boat tomorrow" phrases, fixtures first.
+
+<!-- files -->
+
+## Code that follows this page
+
+- **Apple:** [Entities.swift](../../apple/WhenBoat/Intents/Entities.swift), [IntentAnswers.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/IntentAnswers.swift), [IntentSupport.swift](../../apple/Shared/App/IntentSupport.swift), [SharedIntents.swift](../../apple/Shared/App/SharedIntents.swift), [Snippets.swift](../../apple/WhenBoat/Intents/Snippets.swift), [Voice.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/Voice.swift), [WhenToLeaveIntent.swift](../../apple/WhenBoat/Intents/WhenToLeaveIntent.swift)
+- **Android:** [Voice.kt](../../android/core/src/main/kotlin/dev/whenboat/core/engine/Voice.kt)
+- **Web:** [voice.ts](../../web/src/lib/engine/voice.ts)
+
+<!-- /files -->

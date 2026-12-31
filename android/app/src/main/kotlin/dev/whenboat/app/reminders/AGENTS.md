@@ -42,3 +42,35 @@ The full rules are in [android.md](../../../../../../../../../docs/platforms/and
 - The horn takes the countdown's place and gains `On my way`. When the rider dismisses the horn, the countdown comes back.
 
 More: [android.md](../../../../../../../../../docs/platforms/android.md#live-countdown-live-update) and [live-activity.md](../../../../../../../../../docs/domain/live-activity.md#android-live-update).
+
+<!-- files -->
+
+Up: [android](../../../../../../../../AGENTS.md)
+
+## Files, by the doc they follow
+
+### [Live Activity: the leave countdown and "On my way"](../../../../../../../../../docs/domain/live-activity.md)
+
+- [LiveNotification.kt](LiveNotification.kt): The engine's live content as an Android notification
+- [LiveSession.kt](LiveSession.kt): The live countdown's one session: which boat it follows, with the minutes it plans with, and the engine's `follow` (the floors, the latched rolls)
+- [LiveUpdate.kt](LiveUpdate.kt): The live countdown: one ongoing, silent notification whose every word is :core liveContent's, with a system chronometer, and on Android 16 a ProgressStyle bar…
+
+### [Route alerts: a notification when a route has a problem](../../../../../../../../../docs/domain/route-alerts.md)
+
+- [Channels.kt](Channels.kt): Notification channels
+
+### [The reminder: a horn before it's time to go](../../../../../../../../../docs/flows/reminder.md)
+
+- [AndroidPlatform.kt](AndroidPlatform.kt): Sets leave alerts with AlarmManager, posts them, and reads what the phone lets WhenBoat do
+- [Platform.kt](Platform.kt): Seams between reminder logic and Android, so the logic runs in JVM tests with fakes and on devices with AlarmManager / NotificationManager
+- [Receivers.kt](Receivers.kt): Takes in what Android sends the reminders, from a leave alert falling due to a restart or a clock change that means setting them again
+- [ReminderManager.kt](ReminderManager.kt): "Catch this boat": arms, reconciles and fires one-off leave reminders
+- [ReminderModels.kt](ReminderModels.kt): A "catch this boat" reminder the OS accepted
+- [RemovalNotice.kt](RemovalNotice.kt): The boats a removed reminder's notice still offers, and how long the notice waits on the main screen
+
+### [Android](../../../../../../../../../docs/platforms/android.md)
+
+- [HeadsUp.kt](HeadsUp.kt): The retired commute heads-up: nothing schedules or posts one
+- [ReminderStore.kt](ReminderStore.kt): Keeps the armed reminders on this phone
+
+<!-- /files -->

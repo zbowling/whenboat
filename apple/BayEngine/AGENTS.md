@@ -19,3 +19,15 @@ numbers: [the miniature Bay](../../docs/design/studies/bay/README.md#on-iphone-i
   `make materials` compiles them for both apps. Never edit `Materials/` by hand.
 - **Intel Macs have the 2D map only.** Filament has no library for them, so the
   engine is never made there.
+
+<!-- files -->
+
+Up: [apple](../AGENTS.md)
+
+## Files, by the doc they follow
+
+### [The 3D Bay](../../docs/design/studies/bay/README.md)
+
+- [Package.swift](Package.swift): The 3D Live boats map's renderer: Filament behind a small Objective-C interface
+
+<!-- /files -->

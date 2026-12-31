@@ -117,3 +117,14 @@ configured retention (never the body).
 - **Retention:** whatever the Workers Analytics Engine plan retains. Verify
   the current retention on Cloudflare's docs at release time and state it.
   Don't guess.
+
+<!-- files -->
+
+## Code that follows this page
+
+- **Apple:** [Telemetry.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/Telemetry.swift)
+- **Android:** [Telemetry.kt](../../android/app/src/main/kotlin/dev/whenboat/app/telemetry/Telemetry.kt)
+- **Web:** [telemetry.ts](../../web/src/lib/client/telemetry.ts)
+- **Service:** [telemetry.ts](../../service/src/api/telemetry.ts)
+
+<!-- /files -->

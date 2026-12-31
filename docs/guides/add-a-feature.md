@@ -255,3 +255,11 @@ Which surfaces show which lines today is the "Answer lines" rule in
   ([release/open-source.md](../release/open-source.md#keep-it-clean)): no
   absolute local paths, personal data, account IDs or secrets, and no AI
   attribution lines.
+
+<!-- files -->
+
+## Code that follows this page
+
+- **Android:** [MutableClock.kt](../../android/core/src/main/kotlin/dev/whenboat/core/engine/MutableClock.kt)
+
+<!-- /files -->

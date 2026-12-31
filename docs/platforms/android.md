@@ -2809,3 +2809,11 @@ Reinstall the standard debug build afterwards.
   emulator.
 - A moved-earlier alert, fire-now and a cancellation after the alert sounded
   on a device (JVM tests and the reconcile fixtures only).
+
+<!-- files -->
+
+## Code that follows this page
+
+- **Android:** [AppViewModel.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/AppViewModel.kt), [DemoConfig.kt](../../android/app/src/main/kotlin/dev/whenboat/app/data/DemoConfig.kt), [DemoSupport.kt](../../android/app/src/debug/kotlin/dev/whenboat/app/data/DemoSupport.kt), [DemoSupport.kt](../../android/app/src/release/kotlin/dev/whenboat/app/data/DemoSupport.kt), [DemoTimetableFactory.kt](../../android/app/src/main/kotlin/dev/whenboat/app/data/DemoTimetableFactory.kt), [HeadsUp.kt](../../android/app/src/main/kotlin/dev/whenboat/app/reminders/HeadsUp.kt), [JsonFile.kt](../../android/app/src/main/kotlin/dev/whenboat/app/data/JsonFile.kt), [LicenseEntry.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/LicenseEntry.kt), [MainActivity.kt](../../android/app/src/main/kotlin/dev/whenboat/app/MainActivity.kt), [Navigation.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/Navigation.kt), [ReminderStore.kt](../../android/app/src/main/kotlin/dev/whenboat/app/reminders/ReminderStore.kt), [ReturnFocus.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/ReturnFocus.kt), [SettingsEditor.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/SettingsEditor.kt), [SettingsStore.kt](../../android/app/src/main/kotlin/dev/whenboat/app/settings/SettingsStore.kt), [ShuttleDemoTimetable.kt](../../android/app/src/debug/kotlin/dev/whenboat/app/data/ShuttleDemoTimetable.kt)
+
+<!-- /files -->

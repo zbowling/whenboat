@@ -54,3 +54,97 @@ One region can hold several operators' boats, such as Golden Gate Ferry beside S
 - The credits in the static HTML come from the bundled manifest ([`operators.ts`](../build/operators.ts)), and the live one
   replaces them.
 - `e2e/operators.spec.ts` tests the board on two operators' data (`e2e/support/two-operators.ts`).
+
+<!-- files -->
+
+Up: [web](../../../AGENTS.md)
+
+## Files, by the doc they follow
+
+### [Architecture](../../../../docs/architecture.md)
+
+- [time.ts](time.ts): Reads and words times for the engine
+
+### [Directions to the terminal](../../../../docs/design/directions.md)
+
+- [directions.ts](directions.ts): Directions to the terminal: the point, the link each map app opens, which app a tap opens, and the words
+
+### [The track continuum (the stable rail)](../../../../docs/design/track-continuum.md)
+
+- [track.ts](track.ts): The answer panel's track, which shows boat progress
+
+### [Advisories (owner-written banners)](../../../../docs/domain/advisories.md)
+
+- [advisory.ts](advisory.ts): Advisory banners: which notice a view shows, pinned by service/fixtures/advisories/cases.json
+
+### [Arrive by a time](../../../../docs/domain/arrive-by.md)
+
+- [arrive.ts](arrive.ts): The boat that gets a rider somewhere by a time they set
+
+### [The commute model: where you are, where you're going and your time to the terminal](../../../../docs/domain/commute-model.md)
+
+- [commute.ts](commute.ts): The commute model joined to the answer: the plan a trip's answer takes, built from the pace functions, the board summary chooseTrip reads, and the migration…
+- [journey.ts](journey.ts): The journey line: one quiet line above FROM, `You · 0.6 mi away · 15 min walk`
+- [near.ts](near.ts): Which terminal the rider is at or nearest to: at a terminal, which of two is nearer, the closest terminal across the whole travel table, and the hold that…
+- [pace.ts](pace.ts): How many minutes the rider needs to the terminal: their pace on the estimate, the floor it can never go below, the way of getting there, the usual time, the…
+- [trip.ts](trip.ts): Which trip is on screen: chooseTrip, the manual pick, the trip memory, the default destination, the last departure, the captions and the one spoken announcement
+- [types.ts](types.ts): Types mirror service/contracts/openapi.yaml (DepartureBoard) and the golden fixtures in service/fixtures
+
+### [Connections: the water shuttle and the Oakland ferry](../../../../docs/domain/connections.md)
+
+- [connections.ts](connections.ts): Shuttle-to-ferry connections: which ferry a water-shuttle row is for, as one visible and one heard line for the full timetable
+
+### [Leave-time rules](../../../../docs/domain/leave-time.md)
+
+- [answer.ts](answer.ts): The leave-time engine
+- [direction.ts](direction.ts): Picks between a saved commute's two legs
+- [estimate.ts](estimate.ts): Works out a walk's minutes from the length of a path
+- [labels.ts](labels.ts): One wording, with a day label, for a timetable date that has nothing to list, for a sailing offered instead of another, and for the day under a row from…
+
+### [Live Activity: the leave countdown and "On my way"](../../../../docs/domain/live-activity.md)
+
+- [live.ts](live.ts): The Live Activity's content
+
+### [Terminal parking](../../../../docs/domain/parking.md)
+
+- [parking.ts](parking.ts): What a rider reads about parking at a terminal
+
+### [Siri, Shortcuts and Spotlight (phase 1)](../../../../docs/domain/siri.md)
+
+- [voice.ts](voice.ts): What Siri, Shortcuts and Spotlight say
+
+### [Suspended boats](../../../../docs/domain/suspensions.md)
+
+- [suspension.ts](suspension.ts): Boats an operator's alert calls suspended
+
+### [Travel time from where you are](../../../../docs/domain/travel-time.md)
+
+- [exact.ts](exact.ts): The router's answer for where the rider is: when it is asked, and how an answer narrows the travel table's band
+- [flag.ts](flag.ts): The too-far flag: the one short value the app saves for the surfaces that never see a location (widgets, the watch, the Live Activity, the Android tile)
+- [travel.ts](travel.ts): Travel time from where you are: the bundled travel table, the lookup from a fix to a band of minutes, the band labels and the hold that keeps a leave-by from…
+
+### [How full the boat usually is](../../../../docs/flows/how-full.md)
+
+- [busy.ts](busy.ts): How full a boat usually is, from past counts
+
+### [The reminder: a horn before it's time to go](../../../../docs/flows/reminder.md)
+
+- [reminder.ts](reminder.ts): "Catch this boat" planning, reconciling and delivering, and the reminder sheet's default travel minutes
+
+### [Share a boat: show someone where it is](../../../../docs/flows/share-a-boat.md)
+
+- [boat-share.ts](boat-share.ts): What a rider shares from Live boats: the words on the picture, the message and the link, and what that link says later
+
+### [Timetable data: an answer with no signal](../../../../docs/flows/timetable-data.md)
+
+- [board.ts](board.ts): Offline board building: cached day files + optional realtime → DepartureBoard
+
+### [After an On my way trip](../../../../docs/flows/trip-check.md)
+
+- [trip-check.ts](trip-check.ts): After a trip started with `On my way`: one notification that asks whether the rider made the boat, and reminds a rider who drove to pay for parking on a day it…
+
+### [Localization](../../../../docs/localization.md)
+
+- [i18n.ts](i18n.ts): The engine's language input
+
+<!-- /files -->

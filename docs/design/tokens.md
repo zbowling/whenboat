@@ -131,3 +131,13 @@ track ([motion-accessibility.md](motion-accessibility.md)).
 - Where the wave must appear smaller (widgets, the Live Activity, the
   watch), keep the same path and scale it. Drop the boat below 120 pt of
   width.
+
+<!-- files -->
+
+## Code that follows this page
+
+- **Apple:** [MarkPaths.swift](../../apple/WhenBoatKit/Sources/WhenBoatUI/MarkPaths.swift), [Theme.swift](../../apple/WhenBoatKit/Sources/WhenBoatUI/Theme.swift), [TrackedText.swift](../../apple/WhenBoatKit/Sources/WhenBoatUI/TrackedText.swift)
+- **Android:** [Headlines.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/Headlines.kt), [WhenBoatTheme.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/theme/WhenBoatTheme.kt)
+- **Web:** [Mark.astro](../../web/src/components/Mark.astro)
+
+<!-- /files -->

@@ -198,3 +198,11 @@ Hosts without MCP Apps show the text block. Captures (in a test host):
   own; a routine asks again.
 - **The CLI's own words** are English only (its help, errors and the
   offline line); the answers follow `--lang`.
+
+<!-- files -->
+
+## Code that follows this page
+
+- **Web:** [assistants.astro](../../web/site/pages/assistants.astro), [assistants.ts](../../web/site/lib/assistants.ts), [bin.ts](../../web/agent/src/bin.ts), [cli.ts](../../web/agent/src/cli.ts), [clock.ts](../../web/agent/src/clock.ts), [core.ts](../../web/agent/src/core.ts), [errors.ts](../../web/agent/src/errors.ts), [links.ts](../../web/agent/src/links.ts), [mcp.ts](../../web/agent/src/mcp.ts), [render.ts](../../web/agent/src/render.ts), [source.ts](../../web/agent/src/source.ts), [terminals.ts](../../web/agent/src/terminals.ts), [ui.ts](../../web/agent/src/ui.ts), [worker.ts](../../web/agent/src/worker.ts)
+
+<!-- /files -->

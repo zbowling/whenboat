@@ -182,3 +182,14 @@ Deploying is the owner's step ([operations.md](../operations.md#the-router)).
 Staging's and production's APIs each have the `ROUTER` binding to their own
 router. The pull request previews' have none, so `/travel` answers `404`
 there.
+
+<!-- files -->
+
+## Code that follows this page
+
+- **Apple:** [PlaceRouter.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/PlaceRouter.swift), [Routed.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/Routed.swift)
+- **Android:** [PlaceRouter.kt](../../android/app/src/main/kotlin/dev/whenboat/app/data/PlaceRouter.kt), [PlaceRoutes.kt](../../android/app/src/main/kotlin/dev/whenboat/app/trips/PlaceRoutes.kt), [Routed.kt](../../android/core/src/main/kotlin/dev/whenboat/core/engine/Routed.kt)
+- **Web:** [TravelPage.tsx](../../web/admin/app/TravelPage.tsx), [router.ts](../../web/admin/lib/router.ts), [router.ts](../../web/src/lib/client/router.ts)
+- **Service:** [admin-router.ts](../../service/src/push/admin-router.ts), [cap.ts](../../service/src/lib/router/cap.ts), [index.ts](../../service/src/router/index.ts), [query.ts](../../service/src/lib/router/query.ts), [router-check.ts](../../service/tools/router-check.ts), [travel.ts](../../service/src/api/travel.ts), [use.ts](../../service/src/lib/router/use.ts)
+
+<!-- /files -->

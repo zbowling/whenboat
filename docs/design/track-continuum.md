@@ -420,3 +420,13 @@ Each is open, and built with the default named here.
   lit boat; Drive to Walk hops at the 5:20's crossing as the **old** one.
   Only one of the two can ever be crossed: the new lit boat is behind the new
   buoy and the old one behind the old buoy.
+
+<!-- files -->
+
+## Code that follows this page
+
+- **Apple:** [TrackCaption.swift](../../apple/WhenBoatKit/Sources/WhenBoatUI/TrackCaption.swift), [TrackContinuum.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/TrackContinuum.swift), [TrackDrawing.swift](../../apple/WhenBoatKit/Sources/WhenBoatUI/TrackDrawing.swift), [TrackFoot.swift](../../apple/WhenBoatKit/Sources/WhenBoatUI/TrackFoot.swift), [TrackFrame.swift](../../apple/WhenBoatKit/Sources/WhenBoatUI/TrackFrame.swift), [TrackMotion.swift](../../apple/WhenBoatKit/Sources/WhenBoatUI/TrackMotion.swift), [TrackPlay.swift](../../apple/WhenBoatKit/Sources/WhenBoatUI/TrackPlay.swift), [TrackScene.swift](../../apple/WhenBoatKit/Sources/WhenBoatUI/TrackScene.swift), [track-frames.swift](../../apple/scripts/track-frames.swift)
+- **Android:** [TrackAnimator.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/TrackAnimator.kt), [TrackContinuum.kt](../../android/core/src/main/kotlin/dev/whenboat/core/engine/TrackContinuum.kt), [TrackDrawing.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/TrackDrawing.kt), [TrackFoot.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/TrackFoot.kt), [TrackModel.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/TrackModel.kt), [TrackPlayful.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/TrackPlayful.kt), [TrackRules.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/TrackRules.kt)
+- **Web:** [track-foot.ts](../../web/src/lib/client/track-foot.ts), [track-motion.ts](../../web/src/lib/client/track-motion.ts), [track.ts](../../web/src/lib/engine/track.ts)
+
+<!-- /files -->

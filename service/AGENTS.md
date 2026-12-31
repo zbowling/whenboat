@@ -197,3 +197,37 @@ Staging runs on workers.dev.
   checks that `THIRD_PARTY_NOTICES.md` names every app folder and website that
   ships it, and every bundled font with the copyright record its file carries.
 - `.dev.vars`, or anything under `.data/` or `.wrangler/`.
+
+<!-- files -->
+
+Up: [the whole repository](../AGENTS.md)
+
+## Folders with their own guide
+
+- [src/api](src/api/AGENTS.md): Serves the public API that the apps and the web board read, from what the service has already stored
+- [src/lib](src/lib/AGENTS.md): Imports, publishes and polls, and holds the rules that the Workers and the tools share
+- [src/push](src/push/AGENTS.md): Sends route alert pushes to phones, and answers the admin API
+- [src/regions](src/regions/AGENTS.md): Says which operators, terminals, gates and parking lots a region has, and where a deployment turns each on
+- [test](test/AGENTS.md): Checks the service against the fixtures, the contract and its own rules, in Node and inside workerd
+- [tools](tools/AGENTS.md): Imports a timetable, posts an advisory and builds the files the apps ship, from a terminal or a CI job
+
+## Files, by the doc they follow
+
+### [Data pipeline](../docs/data-pipeline.md)
+
+- [src/ingest/index.ts](src/ingest/index.ts): Workers entrypoint for whenboat-ingest, which runs on a schedule and has no public address
+- [src/ingest/run.ts](src/ingest/run.ts): Runs what each of whenboat-ingest's crons asks for, runtime-neutral for tests
+
+### [The router: travel times for a place a rider sets](../docs/domain/travel-router.md)
+
+- [src/router/index.ts](src/router/index.ts): Workers entrypoint for whenboat-router: routed travel times between a point and a terminal
+
+### [Live boats: where the boats are](../docs/flows/live-boats.md)
+
+- [src/ingest/vessel-poller.ts](src/ingest/vessel-poller.ts): The Durable Object that polls for boat positions, one per environment and the only thing that talks to Swiftly
+
+### [Operating the WhenBoat service](../docs/operations.md)
+
+- [src/ingest/stores.ts](src/ingest/stores.ts): The read of the app stores' reports, daily and when asked
+
+<!-- /files -->

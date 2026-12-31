@@ -165,3 +165,34 @@ The acceptance runs, screenshots, translation check and accessibility audit are 
   or secrets.
 - Release talks to `https://api.whenboat.com`, Debug to `http://localhost:8787`. The
   site is `https://whenboat.com`.
+
+<!-- files -->
+
+Up: [the whole repository](../AGENTS.md)
+
+## Folders with their own guide
+
+- [BayEngine](BayEngine/AGENTS.md): A Swift package that puts Filament behind a small Objective-C interface, for the 3D Live boats map on iPhone, iPad and the Mac
+- [Shared](Shared/AGENTS.md): The config, reminders, Live Activity and intents that the app and its widget extension both compile, and the widgets themselves
+- [WhenBoat](WhenBoat/AGENTS.md): One app for iPhone, iPad and the Mac, with its Siri intents and bundled resources; Woodstock compiles most of its model, views and services too
+- [WhenBoatKit/Sources/WhenBoatKit](WhenBoatKit/Sources/WhenBoatKit/AGENTS.md): Works out every answer and its words, and keeps the timetable, settings and reminders it needs, for every Apple surface
+- [WhenBoatKit/Sources/WhenBoatUI](WhenBoatKit/Sources/WhenBoatUI/AGENTS.md): The colors, type, wave, boat, rows and track that the app, the widgets, the menu bar and the watch all draw with
+- [WhenBoatWatch](WhenBoatWatch/AGENTS.md): WhenBoat on Apple Watch, with the answer, a swap button, a trip picker and a countdown of its own
+- [Woodstock](Woodstock/AGENTS.md): The Oakland–Alameda water shuttle's own app for iPhone and iPad, built from WhenBoat's code with a fixed pair of docks
+- [scripts](scripts/AGENTS.md): Scripts that build, run, check and photograph the Apple apps on simulators, each explained in the comment it opens with
+
+## Files, by the doc they follow
+
+### [Woodstock by WhenBoat](../docs/design/woodstock.md)
+
+- [WoodstockWidgets/WoodstockWidget.swift](WoodstockWidgets/WoodstockWidget.swift): Woodstock by WhenBoat's widgets: WhenBoat's timeline (`LeaveProvider`) and glance strings in the direction remembered in the app, always in the dark…
+
+### [Apple: iPhone, iPad, Mac, widgets and watch](../docs/platforms/apple.md)
+
+- [WhenBoatKit/Package.swift](WhenBoatKit/Package.swift): WhenBoatKit: domain, data and shared SwiftUI for every Apple target
+
+### [WhenBoat for Mac as a direct download](../docs/release/mac-direct.md)
+
+- [WhenBoatDirect/Updates.swift](WhenBoatDirect/Updates.swift): Updates for the Developer ID build (the DMG), through Sparkle: a daily check of the appcast, and `Check for Updates…` in the menus
+
+<!-- /files -->

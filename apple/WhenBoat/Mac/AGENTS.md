@@ -34,3 +34,28 @@ app-wide scene phase can't tell on the Mac.
 Location never runs on the Mac, so there is no estimate from where the rider is. The
 mode row shows only beside a saved place, in the main window (`PlaceModeRow`).
 Directions open Apple Maps, and never ask which app.
+
+<!-- files -->
+
+Up: [apple/WhenBoat](../AGENTS.md)
+
+## Files, by the doc they follow
+
+### [Surfaces beyond the main screen](../../../docs/design/surfaces.md)
+
+- [MacActivation.swift](MacActivation.swift): WhenBoat on the Mac is a menu-bar app (LSUIElement) unless the rider turns on "Show in Dock", which makes it a regular app with a Dock icon and window
+- [MenuBar.swift](MenuBar.swift): The Mac's menu-bar icon with its short time, and the popover it opens
+
+### [Apple: iPhone, iPad, Mac, widgets and watch](../../../docs/platforms/apple.md)
+
+- [WindowVisibility.swift](WindowVisibility.swift): Reports whether the window holding this view shows it to the rider: on screen and not fully covered, minimized or hidden with the app
+
+### [Ship a build](../../../docs/release/ship-a-build.md)
+
+- [StoreShot.swift](StoreShot.swift): Draws the Mac's store screenshots, in debug builds only
+
+### [Surface map: every place WhenBoat shows or speaks an answer](../../../docs/surfaces.md)
+
+- [MenuBarContextMenu.swift](MenuBarContextMenu.swift): Right-click (or Control-click) on the menu-bar icon shows a short menu, as Mac menu-bar apps do, instead of the popover: Open WhenBoat, Settings…, Quit…
+
+<!-- /files -->

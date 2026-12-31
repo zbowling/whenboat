@@ -257,3 +257,14 @@ change is in use.
 
 After the merge, publish them, the finer models before an app that asks for them is out:
 [operations.md](../operations.md#publishing-a-content-pack).
+
+<!-- files -->
+
+## Code that follows this page
+
+- **Apple:** [AppModel+Content.swift](../../apple/WhenBoat/App/AppModel+Content.swift), [AppPack.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/AppPack.swift), [BayCity.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/BayCity.swift), [BayDetail.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/BayDetail.swift), [BayPack.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/BayPack.swift), [BayPiece.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/BayPiece.swift), [BayWalls.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/BayWalls.swift), [ContentStore.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/ContentStore.swift), [RegionPack.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/RegionPack.swift), [RuleScript.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/RuleScript.swift)
+- **Android:** [AppGraph.kt](../../android/app/src/main/kotlin/dev/whenboat/app/AppGraph.kt), [AppPack.kt](../../android/app/src/main/kotlin/dev/whenboat/app/data/AppPack.kt), [BayCity.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/bay/BayCity.kt), [BayDetail.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/bay/BayDetail.kt), [BayPack.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/bay/BayPack.kt), [BaySource.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/bay/BaySource.kt), [BayWalls.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/bay/BayWalls.kt), [ContentStore.kt](../../android/app/src/main/kotlin/dev/whenboat/app/data/ContentStore.kt), [FeatureSettings.kt](../../android/core/src/main/kotlin/dev/whenboat/core/engine/FeatureSettings.kt), [RegionPack.kt](../../android/app/src/main/kotlin/dev/whenboat/app/data/RegionPack.kt), [RuleScript.kt](../../android/core/src/main/kotlin/dev/whenboat/core/engine/RuleScript.kt), [SandboxRules.kt](../../android/app/src/main/kotlin/dev/whenboat/app/data/SandboxRules.kt)
+- **Web:** [FeaturesPage.tsx](../../web/admin/app/FeaturesPage.tsx), [bay-finer.ts](../../web/src/lib/client/bay-finer.ts), [index.ts](../../web/src/lib/rules/index.ts), [live-berths.ts](../../web/src/lib/client/live-berths.ts), [rules.mjs](../../web/scripts/rules.mjs)
+- **Service:** [admin-flags.ts](../../service/src/push/admin-flags.ts), [app.ts](../../service/src/lib/content/app.ts), [bay.ts](../../service/src/lib/content/bay.ts), [content-files.ts](../../service/tools/lib/content-files.ts), [content.ts](../../service/tools/content.ts), [flags.ts](../../service/src/lib/content/flags.ts), [pack.ts](../../service/src/lib/content/pack.ts), [region.ts](../../service/src/lib/content/region.ts)
+
+<!-- /files -->

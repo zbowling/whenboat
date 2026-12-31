@@ -1840,3 +1840,11 @@ The service passes nothing: it serves no link.
 - Cloudflare zone analytics keeping top paths.
 - Whether 21 days of bundled timetable is enough for the clip's first
   frame.
+
+<!-- files -->
+
+## Code that follows this page
+
+- **Web:** [route.ts](../../web/src/lib/client/route.ts)
+
+<!-- /files -->

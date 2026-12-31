@@ -40,3 +40,11 @@ authentication and disallow bypass 2fa tokens**.
 
 From `web/`, with Node 24: `npm run build:agent`, then `npm login` and
 `npm publish` in `web/agent/`.
+
+<!-- files -->
+
+## Code that follows this page
+
+- **Web:** [build.mjs](../../web/agent/build.mjs), [version.ts](../../web/agent/src/version.ts)
+
+<!-- /files -->

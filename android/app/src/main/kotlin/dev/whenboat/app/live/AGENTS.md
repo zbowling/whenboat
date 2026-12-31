@@ -12,3 +12,23 @@ The full rules are in [android.md](../../../../../../../../../docs/platforms/and
 - Location runs only inside `TripService`, and only while `TripGate` holds.
 - Nothing brings a trip with location back after the process ends.
 - `Variant.onMyWay` is false in Woodstock and on Horizon OS, whose manifests remove the service, its permissions, its receiver and the alias.
+
+<!-- files -->
+
+Up: [android](../../../../../../../../AGENTS.md)
+
+## Files, by the doc they follow
+
+### [Live Activity: the leave countdown and "On my way"](../../../../../../../../../docs/domain/live-activity.md)
+
+- [LiveTripMode.kt](LiveTripMode.kt): Which way of getting there a trip reads location for, and the features built but switched off
+- [LiveTrips.kt](LiveTrips.kt): "On my way": a trip the rider started, for one dated sailing, shown the whole time by one notification
+- [TripGate.kt](TripGate.kt): The gate: when location must stop
+- [TripReceiver.kt](TripReceiver.kt): The trip's own broadcasts, all from its PendingIntents (not exported): `Stop` and the rider swiping the notification away end it; its alarm makes it look again…
+- [TripService.kt](TripService.kt): The trip's location foreground service
+
+### [After an On my way trip](../../../../../../../../../docs/flows/trip-check.md)
+
+- [TripChecks.kt](TripChecks.kt): The notification after an On my way trip: it asks whether the rider made the boat and, for one who drove on a day parking costs, reminds them to pay
+
+<!-- /files -->

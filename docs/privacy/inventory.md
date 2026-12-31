@@ -407,3 +407,11 @@ the simulator, `http://10.0.2.2:8787` on the emulator); release builds use
   `/v1/telemetry`, which no v1 client sends, but not their bodies). If the
   owner enables it, the privacy policy must say so and state the retention
   before publication.
+
+<!-- files -->
+
+## Code that follows this page
+
+- **Web:** [storage.ts](../../web/src/lib/client/storage.ts)
+
+<!-- /files -->

@@ -132,3 +132,11 @@ icons and the wordmark in the [brand source](../../web/brand/).
 This study leaves the [v3 design](README.md) in force. A first comparison
 can change just the illustration, with identical engine output and no
 changes to layout, reminders or navigation.
+
+<!-- files -->
+
+## Code that follows this page
+
+- **Android:** [Fleet.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/Fleet.kt)
+
+<!-- /files -->

@@ -700,3 +700,11 @@ remembers and your alerts stay on your device too.` Both follow the
   the board may download `/data/sfbay-snapshot.deflate`. It could add that
   the home page's clock downloads the same file from whenboat.com when the
   page opens (once a day per browser).
+
+<!-- files -->
+
+## Code that follows this page
+
+- **Web:** [404.astro](../../web/site/pages/404.astro), [Chevron.astro](../../web/site/components/Chevron.astro), [Device.astro](../../web/site/components/Device.astro), [Home.astro](../../web/site/views/Home.astro), [LeaveClock.astro](../../web/site/components/clock/LeaveClock.astro), [LeaveClock.tsx](../../web/site/components/clock/LeaveClock.tsx), [Legal.astro](../../web/site/layouts/Legal.astro), [NotFound.astro](../../web/site/views/NotFound.astro), [Shot.astro](../../web/site/components/Shot.astro), [Site.astro](../../web/site/layouts/Site.astro), [StoreBadges.astro](../../web/site/components/StoreBadges.astro), [[legal].astro](../../web/site/pages/[legal].astro), [button.tsx](../../web/site/components/ui/button.tsx), [clock-provider.ts](../../web/site/lib/clock-provider.ts), [clock.ts](../../web/site/lib/clock.ts), [crops.mjs](../../web/site/scripts/crops.mjs), [flags.ts](../../web/site/lib/flags.ts), [index.astro](../../web/site/pages/index.astro), [mount.tsx](../../web/site/components/clock/mount.tsx), [seo.ts](../../web/site/lib/seo.ts), [separator.tsx](../../web/site/components/ui/separator.tsx), [sitemap.ts](../../web/src/lib/build/sitemap.ts), [sitemap.xml.ts](../../web/site/pages/sitemap.xml.ts), [snapshot-node.ts](../../web/site/lib/snapshot-node.ts), [stores.ts](../../web/site/lib/stores.ts), [switch.tsx](../../web/site/components/ui/switch.tsx), [third-party.mjs](../../web/site/scripts/third-party.mjs), [utils.ts](../../web/site/lib/utils.ts)
+
+<!-- /files -->

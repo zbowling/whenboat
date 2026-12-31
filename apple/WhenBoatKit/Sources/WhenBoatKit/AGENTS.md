@@ -193,3 +193,259 @@ The files that start with `Bay` hold the 3D map's camera, boats, docks, light an
 models, with no graphics library. Their rules match Android's `ui/bay/` and the web's
 `live-model.ts`: change all three
 ([the miniature Bay](../../../../docs/design/studies/bay/README.md#on-iphone-ipad-mac-and-android)).
+
+<!-- files -->
+
+Up: [apple](../../../AGENTS.md)
+
+## Files, by the doc they follow
+
+### [Architecture](../../../../docs/architecture.md)
+
+- [Models.swift](Models.swift): Wire types mirror service/contracts/openapi.yaml
+
+### [Setting both ends of the trip](../../../../docs/design/arrive-by.md)
+
+- [ClockState+Ends.swift](ClockState+Ends.swift): The main screen's answer with both ends of the trip set: the plan from a saved place, or none, and the boat for a time to be there by
+- [TripEnds.swift](TripEnds.swift): Both ends of the trip: the places a rider saved, where they leave from, where they go after the ferry and the time they need to be there
+
+### [The shared boat card](../../../../docs/design/boat-card.md)
+
+- [BayShot.swift](BayShot.swift): The camera behind a shared card's picture: a perspective view of one boat from close by
+
+### [Components](../../../../docs/design/components.md)
+
+- [SyncStatus.swift](SyncStatus.swift): What Settings says under `Update now`
+
+### [Directions to the terminal](../../../../docs/design/directions.md)
+
+- [Directions.swift](Directions.swift): Directions to the terminal: the point, the link each map app opens, which app a tap opens on iPhone and iPad, and the words
+- [DirectionsFlow.swift](DirectionsFlow.swift): The main screen's directions button, the part the apps share: where it goes (`DirectionsTarget`), which map apps the device has (`InstalledMapApps`, through…
+
+### [The 3D Bay](../../../../docs/design/studies/bay/README.md)
+
+- [BayBerths.swift](BayBerths.swift): Where a boat lies at each dock on the tabletop Bay
+- [BayCamera.swift](BayCamera.swift): The 3D Live boats map's camera: what it shows, how it pans, zooms, turns and tilts, and where a place lands on the screen
+- [BayCourse.swift](BayCourse.swift): Which way a boat on the tabletop Bay points
+- [BayGround.swift](BayGround.swift): The height of the 3D Bay's ground, under what is built on it: the rules of web/src/lib/client/bay-shade.ts, which `BayGround` on Android also has
+- [BayLabels.swift](BayLabels.swift): Where the 3D Live boats map writes the names of the docks, places and boats, so none overlap
+- [BayMesh.swift](BayMesh.swift): One mesh of a miniature (`web/brand/bay/*.glb`): a position, a normal and a linear color for each vertex, nine floats in a row, and its triangles
+- [BayPatience.swift](BayPatience.swift): When to draw a frame of the 3D Bay that the GPU isn't ready for: after half a second of refused frames, and once in each half second after that
+
+### [Surfaces beyond the main screen](../../../../docs/design/surfaces.md)
+
+- [Glance.swift](Glance.swift): Text and small decisions for the surfaces beyond the main screen: the widgets and complications, when a Live Activity starts, and the App Intents
+
+### [The track continuum (the stable rail)](../../../../docs/design/track-continuum.md)
+
+- [TrackContinuum.swift](TrackContinuum.swift): The track continuum, the stable rail: every sailing in the window keeps its place by time alone, a mode switch moves only the buoy, and every boat and the buoy…
+
+### [Woodstock by WhenBoat](../../../../docs/design/woodstock.md)
+
+- [FixedPair.swift](FixedPair.swift): The one route of a single-route companion app, defined by terminal ids, and how its choices live in `UserSettings`
+
+### [Advisories (owner-written banners)](../../../../docs/domain/advisories.md)
+
+- [Advisories.swift](Advisories.swift): Advisory banners: which notice a view shows
+- [AdvisoryModel.swift](AdvisoryModel.swift): WhenBoat advisories (and operator alerts) for the pair on screen: one banner above the answer panel, the rest behind `N other notices`
+- [AdvisoryStore.swift](AdvisoryStore.swift): Where advisories live on the device: the cached `/alerts` list in the timetable cache directory (re-downloadable, excluded from backups), and the dismissal…
+
+### [Arrive by a time](../../../../docs/domain/arrive-by.md)
+
+- [Arrive.swift](Arrive.swift): The boat that gets a rider somewhere by a time they set
+
+### [The commute model: where you are, where you're going and your time to the terminal](../../../../docs/domain/commute-model.md)
+
+- [ClockState.swift](ClockState.swift): Everything a surface (app, widget, menu bar, watch, App Intent) needs to render the answer, computed purely from settings + local data + now
+- [CommuteRules.swift](CommuteRules.swift): The commute model's small shared rules, pinned by service/fixtures/pace/cases.json `usualLine`, `rowTravel` and `refixAt` with the web's and Android's twins
+- [EngineTrip.swift](EngineTrip.swift): The commute model in the engine: what a plan carries for a trip, the basis of today's rows, and the answer at the terminal
+- [HeadsUp.swift](HeadsUp.swift): The routine heads-up, a quiet notification before a commute's boat, is retired and none is planned
+- [HereController+Trip.swift](HereController+Trip.swift): The commute model in the location controller: the closest terminal, the estimate to the trip's FROM and its hold
+- [Journey.swift](Journey.swift): The journey line: one quiet line above FROM, `You · 0.6 mi away · 15 min walk`
+- [Near.swift](Near.swift): Whether the rider is at a terminal, which of two terminals is nearer and the closest one across the whole travel table
+- [NearHold.swift](NearHold.swift): Hysteresis for the closest terminal
+- [NearRank.swift](NearRank.swift): Ranks the terminals near a rider, by their walk and drive or by the straight line
+- [Pace.swift](Pace.swift): The time to the terminal: the rider's pace on the estimate, the floor it can never go below, the way of getting there, the usual time, the buffer and whether…
+- [PaceHold.swift](PaceHold.swift): The candidate, the hold and the basis
+- [PaceText.swift](PaceText.swift): Words what the pace does to the estimate in hand, the footnote's travel segment and the answer at the terminal
+- [Settings.swift](Settings.swift): Everything the rider chose
+- [TerminalChoice.swift](TerminalChoice.swift): What the terminal pickers list and select: the picker on a stop, the first run's list, the watch's lists and Siri's
+- [Trip.swift](Trip.swift): Which trip is on screen: the shapes, the captions, the manual pick, the default destination, the last departure, the one spoken announcement and setup
+- [TripChooser.swift](TripChooser.swift): Chooses the trip on screen, FROM and TO
+- [TripDevice.swift](TripDevice.swift): The commute model's two device-only files: - the device file: whether setup was shown, the trip memory and the pick
+- [TripMemory.swift](TripMemory.swift): The trip memory: what the rider looked at, by terminal-local date, on this device only
+- [TripMemoryText.swift](TripMemoryText.swift): `Trips WhenBoat remembers`: every field of an entry in words, so nothing is stored that the list doesn't show
+- [TripSetup.swift](TripSetup.swift): Migration from the saved commutes: the saved commutes, the browse settings and Woodstock's dock times become the seed, the typed times, the buffer and the way…
+- [TripSurface.swift](TripSurface.swift): The commute model on every surface: a state for one leg (FROM, TO and the usual time to FROM), and the leg a surface without location follows: the decision the…
+- [TripVisit.swift](TripVisit.swift): The main screen's trip across one visit
+
+### [Connections: the water shuttle and the Oakland ferry](../../../../docs/domain/connections.md)
+
+- [Connections.swift](Connections.swift): Shuttle-to-ferry connections: which ferry a water-shuttle row is for, as one visible and one heard line for the full timetable
+- [TimetableConnections.swift](TimetableConnections.swift): The full timetable's connection lines: the rules this build applies, and the ferry boards the engine pairs the shown board with, built from the same cached day…
+
+### [Content packs](../../../../docs/domain/content-packs.md)
+
+- [AppPack.swift](AppPack.swift): The index of the words and settings that replace the ones built into the apps
+- [BayCity.swift](BayCity.swift): The laser-scanned city over the 3D Bay's own land: blocks of tiles, each block with a model of its own, one for each of its tiles, and finer ones, in the app…
+- [BayDetail.swift](BayDetail.swift): The finer models of the city that the app doesn't come with, in files of one block of about 3 km each
+- [BayPack.swift](BayPack.swift): The index of the 3D Bay's models and of the tables that match them
+- [BayPiece.swift](BayPiece.swift): A file of packed meshes (web/brand/bay/city.mjs): how many, where each starts and where the last ends, then each mesh deflated
+- [BayWalls.swift](BayWalls.swift): What the walls and roofs of a model are, for the shader that draws the buildings' fronts (web/brand/bay/materials/front.glsl): four numbers a vertex in each…
+- [ContentStore.swift](ContentStore.swift): What every content pack has in common
+- [RegionPack.swift](RegionPack.swift): The index of what the apps know of a region besides its timetable
+- [RuleScript.swift](RuleScript.swift): Runs the rules that came as a script in the app pack, with the system's own JavaScript engine
+
+### [Leave-time rules](../../../../docs/domain/leave-time.md)
+
+- [Direction.swift](Direction.swift): The ways to get to the terminal (`AccessMode`), and the older saved commutes: their two windows and which leg is on
+- [Engine.swift](Engine.swift): The leave-time engine: (board, now, plan, here) → Answer
+- [EngineStrings.swift](EngineStrings.swift): The engine's strings beyond the answer's own lines: the footnote's segments and the main screen's row words
+- [EngineUntimed.swift](EngineUntimed.swift): No time to the terminal: location is off and the rider hasn't set one, so the answer counts down to the boat and never says when to leave
+- [Estimates.swift](Estimates.swift): Optional manual access-time helpers
+- [Labels.swift](Labels.swift): One wording, with a day label, for a timetable date with nothing to list, for a sailing offered instead of another and for a main-screen row from another day
+- [OtherWay.swift](OtherWay.swift): Another way the rider could get to the terminal (`Here.ways`), the minutes a tap on it would start from, and its band's fix time
+- [ReminderNotices.swift](ReminderNotices.swift): Something reconcile tells the rider about a leave alert: it was removed, with the next sailings as one-tap reminders, it moved earlier, or none can sound
+- [ReminderText.swift](ReminderText.swift): The reminder's words, in the rider's language
+- [Time.swift](Time.swift): The injected clock, and how every surface reads and writes a time in the terminal's zone
+
+### [Live Activity: the leave countdown and "On my way"](../../../../docs/domain/live-activity.md)
+
+- [HereController+Live.swift](HereController+Live.swift): A trip's location: continuous updates, only while a trip the rider started with On my way runs, only in WhenBoat, and only after `LiveTripGate` passes
+- [Live.swift](Live.swift): The Live Activity's content
+- [LiveActivityRun.swift](LiveActivityRun.swift): What the app keeps in a Live Activity and what it does with each `LiveContent.make` result
+- [LiveCountdown.swift](LiveCountdown.swift): Layer 1, the countdown with no location
+- [LiveEngine.swift](LiveEngine.swift): liveContent's working state: the followed boats' instants, and the pieces every layer shares
+- [LiveMake.swift](LiveMake.swift): Makes everything a Live Activity shows for the followed boat at one instant
+- [LiveTrip.swift](LiveTrip.swift): Layer 2, on the way, with and without location
+- [LiveTripRun.swift](LiveTripRun.swift): A trip the rider started with On my way: the gate that says when location must stop, the 20-second evaluation spacing, and the bands each fix gives
+- [LiveWords.swift](LiveWords.swift): Every engine string the Live Activity uses, from the catalog in the content's language (`settings.lang`)
+
+### [Terminal parking](../../../../docs/domain/parking.md)
+
+- [Parking.swift](Parking.swift): What a rider reads about parking at a terminal
+- [UsualParking.swift](UsualParking.swift): How full a lot usually is: the level for a minute, and for each boat of the timetable
+
+### [Route alerts: a notification when a route has a problem](../../../../docs/domain/route-alerts.md)
+
+- [RouteAlerts.swift](RouteAlerts.swift): Route alerts: the routes a rider can pick, the route ids they stand for, and the route a notification opens
+- [RouteAlertsModel.swift](RouteAlertsModel.swift): Route alerts on this device: the rider's switch and routes, kept in step with the push Worker's row for this device
+
+### [Siri, Shortcuts and Spotlight (phase 1)](../../../../docs/domain/siri.md)
+
+- [IntentAnswers.swift](IntentAnswers.swift): What each App Intent answers, worked out from what an intent may read: the settings, the trip decision (never the trip memory), the timetable on the device and…
+- [Voice.swift](Voice.swift): What Siri, Shortcuts and Spotlight say
+
+### [Suspended boats](../../../../docs/domain/suspensions.md)
+
+- [Suspensions.swift](Suspensions.swift): Boats an operator's alert calls suspended
+
+### [The router: travel times for a place a rider sets](../../../../docs/domain/travel-router.md)
+
+- [PlaceRouter.swift](PlaceRouter.swift): Asks the service how long the way is between a place the rider pinned and a terminal
+- [Routed.swift](Routed.swift): The router's answer for a place the rider set: the point asked about, and a routed path as minutes
+
+### [Travel time from where you are](../../../../docs/domain/travel-time.md)
+
+- [DriverDefaults.swift](DriverDefaults.swift): Driver defaults: what the travel table says about parking and the boarding line at each terminal, kept beside the rider's settings so every surface plans with…
+- [Exact.swift](Exact.swift): The router's answer for where the rider is: when it is asked, and how an answer narrows the travel table's band
+- [ExactTimes.swift](ExactTimes.swift): `More exact times`: the rider's yes or no, and the router's answers for the rounded points it was asked about
+- [HereController.swift](HereController.swift): "From where you are" in the iPhone and iPad apps: the switch, the OS's answer, and one-shot fixes on show, pull to refresh and before a band expires
+- [HereLocation.swift](HereLocation.swift): The platform's side of "from where you are": what the OS allows, the one-shot fix behind a protocol injected like `WBClock`, the adapter's conversion to plain…
+- [TooFar.swift](TooFar.swift): Too far from here: what a fresh fix says when the travel table gives no estimate, and the answer's input when FROM is out of the way's reach
+- [TooFarFlag.swift](TooFarFlag.swift): The too-far flag: the one short value the app saves for the surfaces that never see a location (widgets, the watch, the Live Activity, intents)
+- [Travel.swift](Travel.swift): Travel time from where you are: the bundled travel table, the pure lookup fix → band, the band labels and the hold
+- [TravelBundle.swift](TravelBundle.swift): Where the apps get the travel table: the region pack's (`RegionContent.travel`), or demo mode's synthetic one
+- [TravelMinutes.swift](TravelMinutes.swift): Turns the travel table's cells and the straight line into minutes, for each way of getting there
+
+### [The age range: what the app may offer](../../../../docs/flows/age.md)
+
+- [AgeRule.swift](AgeRule.swift): The rider's age group, from the app store's answer, and what the app may offer them
+
+### [The answer: when do I leave, and for which boat](../../../../docs/flows/answer.md)
+
+- [EngineRefresh.swift](EngineRefresh.swift): When the answer's text can next change, so a surface wakes once then and never polls
+- [EngineText.swift](EngineText.swift): The answer's missed-boat note and its no-boats lines, in the answer's language
+- [WayBack.swift](WayBack.swift): The panel's link from a picked boat back to the one to leave for
+
+### [How full the boat usually is](../../../../docs/flows/how-full.md)
+
+- [Busy.swift](Busy.swift): How full a boat usually is, from past counts
+- [BusyModel.swift](BusyModel.swift): The saved `/busy` document: past passenger counts
+
+### [The likely boat: which one is coming](../../../../docs/flows/likely-boat.md)
+
+- [LikelyBoats.swift](LikelyBoats.swift): The boat likely to run each sailing: the API's `/v1/regions/{region}/boats`
+
+### [Live boats: where the boats are](../../../../docs/flows/live-boats.md)
+
+- [BayLight.swift](BayLight.swift): `Light on the 3D map` (Settings → Display): the light of the hour, or one that stays
+- [BayPilot.swift](BayPilot.swift): How a boat with no berth keeps clear of the docks on the tabletop Bay (`clear` and `pilot` in service/fixtures/live-map/berths.json; the web board's…
+- [BayScene.swift](BayScene.swift): The boats on the tabletop Bay and the view of them: the rules of the web board's 3D view (web/src/lib/client/live-model.ts, live-motion.ts)
+- [BayStore.swift](BayStore.swift): A pack with its models read
+- [BoatFacts.swift](BoatFacts.swift): A boat's own facts, from `/vessels`
+- [LiveOpening.swift](LiveOpening.swift): Where the Live boats map opens when it knows where the rider is
+- [Vessels.swift](Vessels.swift): Live boat positions: the API's `/v1/regions/{region}/vessels` (the operator's GTFS-realtime vehicle positions joined to the timetable)
+
+### [Parking at the terminal](../../../../docs/flows/parking.md)
+
+- [DocumentPoller.swift](DocumentPoller.swift): Asks for a region-wide document (`/parking`, `/busy`) while its screen shows, for the model that keeps the copy: `ParkingModel` and `BusyModel`
+- [ParkingModel.swift](ParkingModel.swift): The saved `/parking` document and the line made from it
+
+### [The reminder: a horn before it's time to go](../../../../docs/flows/reminder.md)
+
+- [ReminderSheet.swift](ReminderSheet.swift): The reminder sheet's travel stepper default and, when a band set it, why
+- [Reminders.swift](Reminders.swift): "Catch this boat": planning only
+
+### [Share a boat: show someone where it is](../../../../docs/flows/share-a-boat.md)
+
+- [BoatShare.swift](BoatShare.swift): What a rider shares from Live boats: the words on the picture, the message and the link, and what that link says later
+
+### [Helping improve WhenBoat: what a rider can share](../../../../docs/flows/sharing.md)
+
+- [CrashReportRule.swift](CrashReportRule.swift): When crash reports may leave the device
+- [SharedCounts.swift](SharedCounts.swift): Sends what the rider chose to share, one anonymous count at a time
+- [SharingRule.swift](SharingRule.swift): One kind of data a rider can choose to share
+
+### [The store review: when to ask for a rating](../../../../docs/flows/store-review.md)
+
+- [ReviewAsk.swift](ReviewAsk.swift): When the app may ask for a store rating: after something went well for a rider who has used it for a while, and rarely
+
+### [Timetable data: an answer with no signal](../../../../docs/flows/timetable-data.md)
+
+- [BoardBuilder.swift](BoardBuilder.swift): Offline board building: cached day files + optional realtime → DepartureBoard
+- [BundledTimetable.swift](BundledTimetable.swift): The real timetable snapshot every app ships, so it answers before it has ever reached the service (built by service/tools/bundle-snapshot.ts)
+- [SnapshotStore.swift](SnapshotStore.swift): The local timetable cache
+- [Sync.swift](Sync.swift): Downloads data
+- [SyncRetry.swift](SyncRetry.swift): How long a failed timetable sync waits before it is tried again
+
+### [The track: how close it is, as a picture](../../../../docs/flows/track.md)
+
+- [Track.swift](Track.swift): Boat progress: the answer panel's track
+
+### [After an On my way trip](../../../../docs/flows/trip-check.md)
+
+- [TripCheck.swift](TripCheck.swift): After a trip started with `On my way`: one notification that asks whether the rider made the boat, and reminds a rider who drove to pay for parking on a day it…
+
+### [Localization](../../../../docs/localization.md)
+
+- [EngineLanguage.swift](EngineLanguage.swift): The engine's language on this device: the localization the system picked for this bundle (it follows the per-app language in Settings), else the rider's…
+- [I18n.swift](I18n.swift): The engine's language input
+
+### [Apple: iPhone, iPad, Mac, widgets and watch](../../../../docs/platforms/apple.md)
+
+- [DemoData.swift](DemoData.swift): A synthetic, clearly-labelled SF Bay–style timetable for demo mode, previews, screenshots and the simulator
+- [HeadlineParts.swift](HeadlineParts.swift): The engine's leave headline cut into the pieces the answer panel lays out: a small lead (`Leave here in`, `Sal de aquí en`) and one or more number + unit…
+- [ReminderQueue.swift](ReminderQueue.swift): How the app's reminder scheduler keeps the OS's pending leave alerts and its saved list in step
+- [SavedReminders.swift](SavedReminders.swift): The armed leave alerts as saved, and one record of the changes made to them, both in the shared settings defaults (the App Group; demo mode has its own suite)…
+- [WatchTrip.swift](WatchTrip.swift): The Apple Watch's own trip choice: - the swap button reverses the trip on the wrist, and the picker (`Your trips`, then `Leaving from`, then `Going to`)…
+
+### [Telemetry: anonymous route counts](../../../../docs/privacy/telemetry.md)
+
+- [Telemetry.swift](Telemetry.swift): Anonymous route counts (`POST /v1/telemetry`, docs/privacy/telemetry.md): at most one event per terminal pair per day, no identifiers
+
+### [Surface map: every place WhenBoat shows or speaks an answer](../../../../docs/surfaces.md)
+
+- [WatchCountdown.swift](WatchCountdown.swift): The watch's countdown: a tap on a complication, or `Start countdown` in the watch app, follows the answer's boat
+
+<!-- /files -->

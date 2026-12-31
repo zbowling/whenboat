@@ -108,3 +108,11 @@ edit. Signing in ends on 8795, and the session works on both.
   admin API faked.
 - `npm run test:admin` runs the page in a browser on sample answers
   (`web/admin/e2e/`).
+
+<!-- files -->
+
+## Code that follows this page
+
+- **Web:** [AlertsPage.tsx](../../web/admin/app/AlertsPage.tsx), [App.tsx](../../web/admin/app/App.tsx), [OverviewPage.tsx](../../web/admin/app/OverviewPage.tsx), [UsagePage.tsx](../../web/admin/app/UsagePage.tsx), [api.ts](../../web/admin/lib/api.ts), [auth.ts](../../web/admin/worker/auth.ts), [charts.tsx](../../web/admin/app/charts.tsx), [health.ts](../../web/admin/lib/health.ts), [index.astro](../../web/admin/pages/index.astro), [index.ts](../../web/admin/worker/index.ts), [mount.tsx](../../web/admin/app/mount.tsx), [parts.tsx](../../web/admin/app/parts.tsx), [proxy.ts](../../web/admin/worker/proxy.ts), [use-live.ts](../../web/admin/app/use-live.ts)
+
+<!-- /files -->

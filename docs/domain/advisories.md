@@ -434,3 +434,14 @@ common: --env local|staging|production (default local), --yes (required for prod
 
 Apple, Android and web pass `hashVectors`, `dismissKeys`, `routeIds` and
 `cases`. The service passes `serve`.
+
+<!-- files -->
+
+## Code that follows this page
+
+- **Apple:** [Advisories.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/Advisories.swift), [Advisory.swift](../../apple/WhenBoatKit/Sources/WhenBoatUI/Advisory.swift), [AdvisoryModel.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/AdvisoryModel.swift), [AdvisoryStore.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/AdvisoryStore.swift), [NoticesView.swift](../../apple/WhenBoat/Views/NoticesView.swift)
+- **Android:** [Advisories.kt](../../android/app/src/main/kotlin/dev/whenboat/app/data/Advisories.kt), [Advisory.kt](../../android/core/src/main/kotlin/dev/whenboat/core/engine/Advisory.kt), [AdvisoryBanner.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/AdvisoryBanner.kt), [AdvisoryController.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/AdvisoryController.kt), [AdvisoryModel.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/AdvisoryModel.kt)
+- **Web:** [NoticesSheet.astro](../../web/src/components/NoticesSheet.astro), [advisories.ts](../../web/src/lib/client/advisories.ts), [advisory.ts](../../web/src/lib/engine/advisory.ts), [notices-ui.ts](../../web/src/lib/client/notices-ui.ts)
+- **Service:** [advisories.ts](../../service/src/lib/advisories.ts), [advisory-edit.ts](../../service/tools/lib/advisory-edit.ts), [advisory.ts](../../service/tools/advisory.ts)
+
+<!-- /files -->

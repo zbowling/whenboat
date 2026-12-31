@@ -108,3 +108,56 @@ What `../travel/` holds:
 `npm run router:check` asks a Valhalla on this machine what the router Worker would ask,
 around every terminal
 ([Checking the answers](../../docs/domain/travel-router.md#checking-the-answers)).
+
+<!-- files -->
+
+Up: [service](../AGENTS.md)
+
+## Folders with their own guide
+
+- [lib](lib/AGENTS.md): Gives the command line tools their local files, `wrangler`, a local router, and the formats of the files the apps ship
+
+## Files, by the doc they follow
+
+### [WhenBoat API](../../docs/api.md)
+
+- [basemap.ts](basemap.ts): The map under the Live boats tab: a PMTiles extract of the region from the Protomaps daily OpenStreetMap build, MapLibre styles (light and dark) from…
+
+### [Data pipeline](../../docs/data-pipeline.md)
+
+- [import.ts](import.ts): WhenBoat import CLI
+- [measure-import.ts](measure-import.ts): Measures what an import, a realtime poll and the API cost on the real feed, in Node
+
+### [Address search](../../docs/domain/address-search.md)
+
+- [address-search.ts](address-search.ts): The address search's index: the region's streets, house numbers and places from OpenStreetMap, with the public address lists and places that Overture Maps…
+
+### [Advisories (owner-written banners)](../../docs/domain/advisories.md)
+
+- [advisory.ts](advisory.ts): WhenBoat advisory CLI
+
+### [Content packs](../../docs/domain/content-packs.md)
+
+- [content.ts](content.ts): The content packs the apps download: the Bay pack from web/brand/bay, and the region and app packs from service/content
+
+### [The router: travel times for a place a rider sets](../../docs/domain/travel-router.md)
+
+- [router-check.ts](router-check.ts): Asks a Valhalla running on this machine the questions the router Worker asks, for every terminal with access points: from points about 1 km around it, both…
+
+### [Travel time from where you are](../../docs/domain/travel-time.md)
+
+- [travel-table.ts](travel-table.ts): Builds the travel-time table from a GraphHopper 11.1 server on this machine, and refuses any other
+
+### [How full the boat usually is](../../docs/flows/how-full.md)
+
+- [busy.ts](busy.ts): How full each boat usually is, from the operator's count of every leg, saved as CSV
+
+### [Timetable data: an answer with no signal](../../docs/flows/timetable-data.md)
+
+- [bundle-snapshot.ts](bundle-snapshot.ts): Builds the timetable snapshot every app bundles
+
+### [Operating the WhenBoat service](../../docs/operations.md)
+
+- [deploy-staging.ts](deploy-staging.ts): Prints the staging deploy plan
+
+<!-- /files -->

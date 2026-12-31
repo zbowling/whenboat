@@ -36,3 +36,44 @@ Start with [`bundle.ts`](bundle.ts) for the bundled timetable,
   sidecar records it.
 - CI checks the committed copies without a router
   ([CI](../../../docs/domain/travel-time.md#ci-no-routing)).
+
+<!-- files -->
+
+Up: [service/tools](../AGENTS.md)
+
+## Files, by the doc they follow
+
+### [Data pipeline](../../../docs/data-pipeline.md)
+
+- [fs-store.ts](fs-store.ts): ObjectStore over a local directory (CLI `--out`, tests)
+
+### [Address search](../../../docs/domain/address-search.md)
+
+- [search-rows.ts](search-rows.ts): Turns map features and address lists into the address search's rows: one per street, with its house numbers from every source, and one per place
+
+### [Advisories (owner-written banners)](../../../docs/domain/advisories.md)
+
+- [advisory-edit.ts](advisory-edit.ts): Builds and edits stored advisories for tools/advisory.ts, and checks their scope against what the target environment publishes
+
+### [Content packs](../../../docs/domain/content-packs.md)
+
+- [content-files.ts](content-files.ts): The content packs as they are committed (web/brand/bay, service/content) and as they are published
+
+### [Travel time from where you are](../../../docs/domain/travel-time.md)
+
+- [travel-build.ts](travel-build.ts): Computes the travel-time table
+- [travel-files.ts](travel-files.ts): Writes, copies and checks the travel table's three files
+- [travel-gh.ts](travel-gh.ts): A client for a local GraphHopper 11.1 server
+- [travel-validate.ts](travel-validate.ts): Validation for the travel table
+
+### [Timetable data: an answer with no signal](../../../docs/flows/timetable-data.md)
+
+- [bundle.ts](bundle.ts): Makes and reads the bundled timetable, one raw-DEFLATE JSON document per region
+
+### [Operating the WhenBoat service](../../../docs/operations.md)
+
+- [local-r2.ts](local-r2.ts): The R2 bucket `wrangler dev` uses locally, opened through getPlatformProxy with the same persistence directory (.wrangler/state/v3)
+- [paths.ts](paths.ts): Where service/ is on this machine, so a tool finds its files from any folder
+- [wrangler-r2.ts](wrangler-r2.ts): ObjectStore over `wrangler r2 object get/put`, for the CLIs that write to the API's bucket
+
+<!-- /files -->

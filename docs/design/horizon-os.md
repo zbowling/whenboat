@@ -113,3 +113,11 @@ Screenshots from Meta Spatial Simulator 210 (default headset profile):
 - Meta, "What's new in Meta VR Glasses":
   https://developers.meta.com/vr/documentation/android-apps/whats-new-in-glasses/
   (checked 2026-12-12).
+
+<!-- files -->
+
+## Code that follows this page
+
+- **Android:** [Panel.kt](../../android/app/src/phone/kotlin/dev/whenboat/app/panel/Panel.kt), [Panel.kt](../../android/app/src/quest/kotlin/dev/whenboat/app/panel/Panel.kt), [TwoColumns.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/TwoColumns.kt)
+
+<!-- /files -->

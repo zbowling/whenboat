@@ -49,3 +49,23 @@ The next shuttle's Live Activity is compiled into `WoodstockWidgets` and switche
 
 Use the `Woodstock` scheme, and `WoodstockUITests` or
 `apple/scripts/woodstock-acceptance.sh` for its flows.
+
+<!-- files -->
+
+Up: [apple](../AGENTS.md)
+
+## Files, by the doc they follow
+
+### [Woodstock by WhenBoat](../../docs/design/woodstock.md)
+
+- [App/WoodstockApp.swift](App/WoodstockApp.swift): Woodstock by WhenBoat: the WhenBoat app for the Oakland–Alameda Water Shuttle alone
+- [Intents/WoodstockIntents.swift](Intents/WoodstockIntents.swift): Woodstock's two App Shortcuts
+- [Shared/Woodstock.swift](Shared/Woodstock.swift): Woodstock by WhenBoat's fixed configuration: its one route, the two directions' labels and the dock labels
+- [Views/WoodstockScreen.swift](Views/WoodstockScreen.swift): The compact screen (iPhone), study D "Harbor night": masthead, direction switch, route, advisory, answer panel, three rows (none on a day with no boats), `Full…
+- [Views/WoodstockSettingsView.swift](Views/WoodstockSettingsView.swift): Woodstock's settings: your timing per dock, from where you are, leave alerts, display (Wave motion alone), privacy, about, reset
+
+### [Live Activity: the leave countdown and "On my way"](../../docs/domain/live-activity.md)
+
+- [Views/WoodstockLockScreenLink.swift](Views/WoodstockLockScreenLink.swift): `Show on Lock Screen` under Woodstock's answer, for the next shuttle with the answer's own minutes
+
+<!-- /files -->

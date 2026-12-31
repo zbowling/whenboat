@@ -164,3 +164,13 @@ kept with the place.
 
 Places, their names, the answers, minutes and the time are stored only on the
 device.
+
+<!-- files -->
+
+## Code that follows this page
+
+- **Apple:** [Arrive.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/Arrive.swift)
+- **Android:** [Arrive.kt](../../android/core/src/main/kotlin/dev/whenboat/core/engine/Arrive.kt)
+- **Web:** [arrive.ts](../../web/src/lib/engine/arrive.ts)
+
+<!-- /files -->
