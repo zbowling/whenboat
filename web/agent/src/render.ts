@@ -1,11 +1,27 @@
 // Plain text for a terminal or a chat: the engine's words laid out as the
-// board lays them out. The only things added are layout: line breaks, the
-// board's ` · ` join, and a marker on the answer's row.
+// board lays them out. What is added is layout (line
+// breaks, the board's ` · ` join, a marker on the answer's row) and, in English,
+// the labels of facts that have no engine words.
 
-import type { LeaveResult, NoticeView, Result, RowView, TerminalsResult, TimetableResult } from "./core";
+import { tr } from "../../src/lib/engine/i18n";
+import type {
+  DayTripResult,
+  LeaveResult,
+  NoticesResult,
+  NoticeView,
+  Result,
+  RowView,
+  TerminalResult,
+  TerminalsResult,
+  TimetableResult,
+} from "./core";
+import { uiIn } from "../../src/lib/client/i18n";
+import { linksOf } from "./links";
 
 const row = (r: RowView) => {
-  const words = [r.status, r.arrival, r.estimate].filter(Boolean).join(" · ");
+  const words = [r.status, r.there ? `${r.there.time} (${r.there.diff})` : r.arrival, r.estimate, r.gate]
+    .filter(Boolean)
+    .join(" · ");
   const day = r.day ? ` ${r.day}` : "";
   return `${r.isAnswer ? "▸" : " "} ${`${r.departs}${day}`.padEnd(14)} ${words}`;
 };
@@ -16,10 +32,17 @@ const notice = (n: NoticeView) =>
 /** The one line of the CLI's own: said whenever the API couldn't be reached. */
 export const BUNDLED_NOTE = "Offline: the timetable bundled with whenboat, without live times or notices.";
 
-const tail = (r: Result) => [...(r.source === "bundled" ? [BUNDLED_NOTE] : []), r.footnote.join(" · "), r.link];
+const tail = (r: Result) => [
+  ...(r.source === "bundled" ? [BUNDLED_NOTE] : []),
+  r.footnote.join(" · "),
+  r.link,
+  `${uiIn(r.lang, "live.title")}: ${linksOf(r.link).live}`,
+];
 
 export function renderLeave(r: LeaveResult): string {
   const lines = [r.route, "", r.headline, r.detail];
+  if (r.arrive) lines.splice(1, 0, r.arrive.by, ...r.arrive.problem);
+  if (r.arrive?.there) lines.push(r.arrive.there);
   if (r.next) lines.push(r.next);
   lines.push(...r.notes);
   if (r.zoneNote) lines.push(r.zoneNote);
@@ -34,8 +57,57 @@ export function renderTimetable(r: TimetableResult): string {
   if (r.dateNote) lines.push("", r.dateNote);
   if (r.notices.length) lines.push("", ...r.notices.flatMap(notice));
   if (r.rows.length) lines.push("", ...r.rows.map(row));
+  if (r.lastBoat) lines.push("", lastBoat(r.lastBoat, r.lang));
   lines.push("", ...tail(r));
   return lines.join("\n");
+}
+
+const lastBoat = (r: RowView, lang: Result["lang"]) =>
+  [r.departs, tr(lang, "answer.lastBoat"), r.arrival].filter(Boolean).join(" · ");
+
+export function renderDayTrip(r: DayTripResult): string {
+  const { back } = r;
+  const lines = [renderLeave(r.out), "", back.route, ""];
+  // The way back is hours off, so its countdown would mislead: the boats say when.
+  if (back.rows.some((x) => x.kind === "catchable")) lines.push(...back.rows.map(row));
+  else lines.push(back.headline, back.detail);
+  if (r.lastBoatBack) lines.push("", lastBoat(r.lastBoatBack, r.lang));
+  if (back.notices.length) lines.push("", ...back.notices.flatMap(notice));
+  lines.push("", back.link);
+  return lines.join("\n");
+}
+
+export function renderNotices(r: NoticesResult): string {
+  const lines = r.notices.flatMap((n) => [
+    ...notice(n),
+    ...(n.terminals.length ? [`Terminals: ${n.terminals.map((t) => t.name).join(", ")}`] : []),
+    "",
+  ]);
+  if (!r.known) lines.push("Notices could not be read, so there may be some.", "");
+  else if (r.notices.length === 0) lines.push("No notices in effect.", "");
+  return [...lines, r.link].join("\n");
+}
+
+export function renderTerminal(r: TerminalResult): string {
+  const { terminal: t, parking: p } = r;
+  const lines = [`${t.name} (${t.id})`, `Boats to: ${t.destinations.map((d) => d.name).join(", ")}`];
+  if (r.wheelchairBoarding !== null) lines.push(`Wheelchair boarding: ${r.wheelchairBoarding ? "yes" : "no"}`);
+  if (r.url) lines.push(r.url);
+  if (p) {
+    const { price, pay, spaces, full, source, sourceUrl } = p.facts;
+    lines.push(
+      "",
+      [p.title, p.detail].filter(Boolean).join(" · "),
+      ...price,
+      ...pay,
+      ...spaces,
+      ...full,
+      ...source,
+      sourceUrl,
+    );
+    if (p.demo) lines.push("Demo");
+  } else lines.push("", "Parking: WhenBoat has nothing listed here.");
+  return [...lines, "", r.link].join("\n");
 }
 
 export function renderTerminals(r: TerminalsResult): string {

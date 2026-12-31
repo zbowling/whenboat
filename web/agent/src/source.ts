@@ -6,11 +6,13 @@
 // notices, and never invents either.
 
 import type { PairTerminal } from "../../src/lib/engine/board";
+import type { ParkingDoc } from "../../src/lib/engine/parking";
 import { addDays, localDate } from "../../src/lib/engine/time";
 import type { DepartureBoard } from "../../src/lib/engine/types";
 import { boardFromCache, type CacheView, DEFAULT_TIME_ZONE } from "../../src/lib/client/cache";
 import type { Terminal, TerminalCatalog } from "../../src/lib/client/contract";
 import { withSnapshot, type Snapshot } from "../../src/lib/client/snapshot";
+import { isParkingDoc } from "../../src/lib/client/parking";
 import { isAlertsDoc } from "../../src/lib/client/advisories";
 
 export type TerminalEntry = Terminal & { destinations?: string[] };
@@ -30,6 +32,8 @@ export interface Source {
   retired(): Promise<{ id: string; replacedBy: string | null }[]>;
   board(from: PairTerminal, to: PairTerminal, now: number): Promise<DepartureBoard>;
   alerts(): Promise<AlertsInput | null>;
+  /** The region's parking, or null where it isn't served or can't be read. */
+  parking(): Promise<ParkingDoc | null>;
 }
 
 export class SourceError extends Error {
@@ -120,6 +124,14 @@ export function liveSource(o: LiveOptions): Source {
         return null;
       }
     },
+    async parking() {
+      try {
+        const doc = await get<unknown>(`/v1/regions/${region}/parking`);
+        return isParkingDoc(doc) ? doc : null;
+      } catch {
+        return null;
+      }
+    },
   };
 }
 
@@ -132,6 +144,7 @@ export function snapshotSource(snapshot: Snapshot): Source {
     retired: () => Promise.resolve(snapshot.terminals.retired),
     board: (from, to, now) => Promise.resolve(boardFromCache(cache, from, to, now, snapshot.region)),
     alerts: () => Promise.resolve(null),
+    parking: () => Promise.resolve(null),
   };
 }
 

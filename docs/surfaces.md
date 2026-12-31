@@ -861,19 +861,23 @@ Detail: [platforms/agents.md](platforms/agents.md).
 
 - **Shows:** the answer (headline, detail, next, notes, zone note), the
   spoken sentence, the answer's row and up to three after it with
-  arrivals, a day's rows (`ferry_timetable`, with the engine's
-  `dateLine`), advisories with their attribution, the footnote and the
-  board's share link: as text, as JSON, and in the MCP Apps answer card.
+  arrivals, the arrive-by line and why a time can't be made (`arrive_by`),
+  a day out with its boats back (`plan_day_trip`), a day's rows
+  (`ferry_timetable`, with the engine's `dateLine`), the region's notices,
+  a terminal's parking, advisories with their attribution, the footnote and
+  links to the board and Live boats: as text, as JSON, and in the MCP Apps
+  answer card, which can switch direction, minutes, boat and day.
 - **Engine inputs:** the API's `/departures` board for the pair (or the
   bundled snapshot through `boardFromCache` when the CLI is offline),
-  `/alerts`, a plan of the two typed numbers (browsing plan without them),
+  `/alerts`, `/parking`, a plan of the two typed numbers (browsing plan
+  without them), an arrive-by time and minutes after the ferry,
   `lang`, `clock`, the asker's zone. No location, no trip memory, no
   commute model.
 - **Code:** `web/agent/src/` (`core.ts`, `mcp.ts`, `ui.ts`, `worker.ts`,
   `cli.ts`); skill `web/agent/skills/whenboat/SKILL.md`; Worker config
   `web/wrangler.mcp.jsonc`.
-- **Tests:** `web/test/agent.test.ts` (every location-free scenario word
-  for word, the MCP protocol and tool annotations, the card).
+- **Tests:** `web/test/agent.test.ts` (every location-free scenario and
+  the arrive-by cases a question can express, word for word, the MCP protocol and tool annotations, the card).
 - **Differs:** no track, no reminders, no directions, no `Near you`, no
   journey line; advisories are listed beside the answer, not a dismissable
   banner. The CLI's own help, errors and offline line are English only.

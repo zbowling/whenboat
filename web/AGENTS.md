@@ -408,7 +408,8 @@ The `whenboat` npm package and the hosted MCP server (Worker
 - Stateless and silent: no session, no storage, no logging of arguments.
   Its requests are rows in `../docs/privacy/inventory.md`.
 - The answer card (`agent/src/ui.ts`) has no network and draws with
-  `textContent` only; its only link is the board (`https://whenboat.app/`).
+  `textContent` only; it links only to `https://whenboat.app/`, and asks
+  again only through the host (`tools/call`), never by itself.
 - Every tool keeps `title`, `readOnlyHint`, `destructiveHint`,
   `idempotentHint` and `openWorldHint` (the connector directories check
   them; the test does too).

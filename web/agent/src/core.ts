@@ -10,24 +10,27 @@
 // (invariant 3; the clock provider is clock.ts).
 
 import { computeAnswer } from "../../src/lib/engine/answer";
+import { computeArriving, type Arrive } from "../../src/lib/engine/arrive";
 import { markSuspended, readSuspensions } from "../../src/lib/engine/suspension";
-import { selectAdvisories } from "../../src/lib/engine/advisory";
+import { type AdvisoryItem, selectAdvisories } from "../../src/lib/engine/advisory";
 import { operatorAlerts } from "../../src/lib/engine/board";
 import { tr, type Lang } from "../../src/lib/engine/i18n";
 import { dateLine, operatorLine, routeLine } from "../../src/lib/engine/labels";
-import { absoluteDate, addDays, localDate } from "../../src/lib/engine/time";
+import { parkingText, type ParkingDoc, type ParkingText } from "../../src/lib/engine/parking";
+import { absoluteDate, addDays, localDate, parseInstant } from "../../src/lib/engine/time";
 import type { Answer, Clock, DepartureBoard, Plan } from "../../src/lib/engine/types";
-import { rowsFor, upcoming } from "../../src/lib/client/model";
+import { arrivingRows, dateOptions, rowsFor, upcoming } from "../../src/lib/client/model";
 import { byName, shareUrl } from "../../src/lib/client/route";
 import { uiIn } from "../../src/lib/client/i18n";
+import { DEFAULT_TIME_ZONE } from "../../src/lib/client/cache";
 import type { Source, TerminalEntry } from "./source";
 import { UsageError } from "./errors";
+import { BOARD_ORIGIN } from "./links";
 import { matchTerminals, resolveTerminal } from "./terminals";
 
 export { UsageError };
 
 export const REGION = "sfbay";
-export const BOARD_ORIGIN = "https://whenboat.app";
 
 /** The web board's defaults for a rider who has set nothing (prefs.ts). */
 export const DEFAULT_MINUTES_TO_TERMINAL = 10;
@@ -44,6 +47,8 @@ export interface TerminalView {
 }
 
 export interface RowView {
+  /** The sailing's id, to ask about this boat (`boat`). */
+  id: string;
   /** As the board shows it: `5:20 PM`. */
   departs: string;
   /** The timetable departure `departs` shows. */
@@ -58,6 +63,10 @@ export interface RowView {
   arrival: string | null;
   arrivesAt: string | null;
   kind: string;
+  /** The boarding gate (`Gate G`), or null where the terminal has none. */
+  gate: string | null;
+  /** With a time to be there: when this boat gets the rider there (`6:42`), and how early or late (`18 min early`). */
+  there: { time: string; diff: string; spoken: string } | null;
   /** The sailing the headline is about. */
   isAnswer: boolean;
   /** How a screen reader hears the row. */
@@ -97,7 +106,20 @@ export interface Result {
   link: string;
 }
 
+/** The lines beside an answer for a time to be somewhere (docs/domain/arrive-by.md), in the engine's words. */
+export interface ArriveView {
+  /** `Arrive by 9:00 AM` */
+  by: string;
+  /** `There about 8:52 · 8 min early`, or null when no boat is in time. */
+  there: string | null;
+  /** Why no boat gets there in time, then the soonest arrival; empty when one does. */
+  problem: string[];
+  /** When the answer's boat gets the rider there. */
+  thereAt: string | null;
+}
+
 export interface LeaveResult extends Result {
+  kind: "leave";
   state: Answer["state"];
   headline: string;
   detail: string;
@@ -107,17 +129,57 @@ export interface LeaveResult extends Result {
   /** One sentence for a voice assistant or screen reader. */
   spoken: string;
   leaveBy: string | null;
+  /** The time to be somewhere, when the question had one. */
+  arrive: ArriveView | null;
   /** The answer's boat and the boats after it, as the board's main rows. */
   rows: RowView[];
 }
 
 export interface TimetableResult extends Result {
+  kind: "timetable";
   date: string;
   /** The date in words, in the asked language: `Mon Dec 21`. */
   dateLabel: string;
   /** `No service on Sun`, `Not in the published timetable`…, or null on a service day. */
   dateNote: string | null;
+  /** The day's last boat a rider can board, or null. */
+  lastBoat: RowView | null;
+  /** The days a timetable can be asked for, today first, as the board's day picker words them. */
+  days: { date: string; label: string }[];
   rows: RowView[];
+}
+
+/** A day out by ferry: the boat there for a time, and the boats back. */
+export interface DayTripResult {
+  kind: "dayTrip";
+  lang: Lang;
+  out: LeaveResult;
+  back: LeaveResult;
+  /** The last boat back that day, or null when none runs after the time asked about. */
+  lastBoatBack: RowView | null;
+}
+
+export interface NoticesResult {
+  kind: "notices";
+  lang: Lang;
+  at: string;
+  /** False when the list couldn't be read: no notices is then not known. */
+  known: boolean;
+  notices: (NoticeView & { terminals: { id: string; name: string }[] })[];
+  link: string;
+}
+
+export interface TerminalResult {
+  kind: "terminal";
+  lang: Lang;
+  source: Source["kind"];
+  terminal: TerminalView;
+  wheelchairBoarding: boolean | null;
+  /** The operator's page for the terminal. */
+  url: string | null;
+  /** The price, spaces and ways to pay when the rider gets there; null where no lot is listed. */
+  parking: Pick<ParkingText, "title" | "detail" | "facts" | "demo"> | null;
+  link: string;
 }
 
 export interface AskOptions {
@@ -133,6 +195,8 @@ export interface AskOptions {
   deviceTimeZone?: string;
   /** A whole engine plan, in place of the two minute counts (tests run the golden scenarios through it). */
   plan?: Plan;
+  /** A sailing id: answer about this boat while it can still be caught. */
+  boat?: string;
 }
 
 const iso = (ms: number) => new Date(ms).toISOString();
@@ -189,9 +253,14 @@ async function pair(source: Source, from: string, to: string) {
   return { a, b };
 }
 
-function rowView(r: ReturnType<typeof rowsFor>[number], board: DepartureBoard): RowView {
+function rowView(
+  r: ReturnType<typeof rowsFor>[number],
+  board: DepartureBoard,
+  there: Arrive["rows"][number] | null = null,
+): RowView {
   const s = board.sailings.find((x) => x.id === r.sailingId);
   return {
+    id: r.sailingId,
     departs: r.dep,
     departsAt: s?.scheduledDeparture ?? "",
     estimate: r.estimate,
@@ -200,8 +269,12 @@ function rowView(r: ReturnType<typeof rowsFor>[number], board: DepartureBoard): 
     arrival: r.arrival,
     arrivesAt: r.arrival !== null ? (s?.scheduledArrival ?? null) : null,
     kind: r.kind,
+    gate: r.gate,
+    there: there ? { time: there.time, diff: there.diff, spoken: there.spoken } : null,
     isAnswer: r.isAnswer,
-    spoken: [r.spoken.dep, r.spoken.label, r.spoken.arrival, r.estimate].filter(Boolean).join(", "),
+    spoken: [r.spoken.dep, r.spoken.label, there ? there.spoken : r.spoken.arrival, r.estimate, r.gate]
+      .filter(Boolean)
+      .join(", "),
   };
 }
 
@@ -239,14 +312,16 @@ function notices(
     alerts: alerts.alerts,
     dismissed: [],
   });
-  return sel.list.map((i): NoticeView => ({
-    label: i.attribution,
-    header: i.header,
-    description: i.description,
-    url: i.url,
-    noService: i.glyph === "noService",
-  }));
+  return sel.list.map(noticeView);
 }
+
+const noticeView = (i: AdvisoryItem): NoticeView => ({
+  label: i.attribution,
+  header: i.header,
+  description: i.description,
+  url: i.url,
+  noService: i.glyph === "noService",
+});
 
 function footnote(answer: Answer, board: DepartureBoard, today: string, lang: Lang): string[] {
   // The board's footnote date: the answer's sailing's service date.
@@ -333,49 +408,101 @@ function answerRows(rows: ReturnType<typeof rowsFor>, answer: Answer, now: numbe
   return list.slice(start, start + count);
 }
 
-/** The headline answer for one pair: when to leave for the next boat you can catch, and the boats after it. */
-export async function whenToLeave(o: AskOptions, count = 4): Promise<LeaveResult> {
+/** Reads the pair's board, with what the operator's alerts suspend marked, and the notices. */
+async function read(o: AskOptions) {
+  const { a, b } = await pair(o.source, o.from, o.to);
+  const [plain, alerts] = await Promise.all([o.source.board(a, b, o.now), o.source.alerts()]);
+  return { board: markSuspended(plain, readSuspensions(alerts?.suspensions)), alerts };
+}
+
+/** A time to be somewhere: epoch ms, and the minutes from the arrival terminal to the place itself. */
+export interface ThereBy {
+  at: number;
+  afterMinutes?: number;
+}
+
+function arriveView(a: Arrive): ArriveView {
+  const p = a.problem;
+  return {
+    by: a.by.text,
+    there: p ? null : (a.there?.text ?? null),
+    problem: p ? [p.title, p.aboard, p.soonest].flatMap((x) => (x ? [x.text] : [])) : [],
+    thereAt: a.thereAt === null ? null : iso(a.thereAt),
+  };
+}
+
+/**
+ * The headline answer for one pair: when to leave for the next boat you can
+ * catch, or with `by` for the boat that gets there in time, and the boats
+ * around it.
+ */
+export async function whenToLeave(o: AskOptions & { by?: ThereBy }, count = 4): Promise<LeaveResult> {
   const lang = o.lang ?? "en";
   const clock = o.clock ?? "h12";
   const plan = planOf(o);
-  const { a, b } = await pair(o.source, o.from, o.to);
-  const [plain, alerts] = await Promise.all([o.source.board(a, b, o.now), o.source.alerts()]);
-  const board = markSuspended(plain, readSuspensions(alerts?.suspensions));
-  const answer = computeAnswer({
+  const { board, alerts } = await read(o);
+  const ask = {
     board,
     now: o.now,
     plan,
     deviceTimeZone: o.deviceTimeZone ?? board.timeZone,
     clock,
     lang,
-  });
+    picked: o.boat ?? null,
+  };
+  const arriving = o.by
+    ? computeArriving({
+        ...ask,
+        arriveBy: {
+          at: o.by.at,
+          setAt: o.now,
+          afterMinutes: clampMinutes(o.by.afterMinutes, 0, LIMITS.minutesToTerminal, "minutes after the ferry"),
+        },
+      })
+    : null;
+  const answer = arriving?.answer ?? computeAnswer(ask);
+  const arrive = arriving?.arrive ?? null;
   const rows = rowsFor(board, o.now, plan, clock, answer, null, lang);
   const { lead, detail, next, notes, zoneNote } = answer.text;
   const headline = lead
     ? tr(lang, "answer.spoken.halted", { lead, headline: answer.text.headline })
     : answer.text.headline;
+  const there = new Map(arrive?.rows.map((r) => [r.sailingId, r]));
+  const shown = arrive?.listed.length
+    ? arrivingRows(rows, arrive, answer.primary?.sailingId ?? null, count)
+    : answerRows(rows, answer, o.now, count);
   return {
+    kind: "leave",
     ...base(board, o.source, o.now, plan, answer, alerts, clock, lang),
     state: answer.state,
     headline,
     detail,
-    next,
+    next: arrive ? (arrive.next?.text ?? null) : next,
     notes,
     zoneNote,
-    spoken: answer.spoken,
+    spoken: arrive
+      ? [...(arrive.problem ? [arrive.problem.title.spoken] : []), answer.spoken, ...spokenThere(arrive)].join(" ")
+      : answer.spoken,
     leaveBy: answer.primary ? iso(answer.primary.leaveBy) : null,
-    rows: answerRows(rows, answer, o.now, count).map((r) => rowView(r, board)),
+    arrive: arrive && arriveView(arrive),
+    rows: shown.map((r) => rowView(r, board, there.get(r.sailingId) ?? null)),
   };
 }
+
+const spokenThere = (a: Arrive): string[] => {
+  const line = a.problem ? a.problem.soonest : a.there;
+  return line ? [line.spoken] : [];
+};
+
+/** Row kinds a rider can still board, or could have. */
+const RUNS: ReadonlySet<string> = new Set(["catchable", "missed", "departed"]);
 
 /** Every sailing for the pair on one service date, as the board's full timetable rows. */
 export async function timetable(o: AskOptions & { date?: string }): Promise<TimetableResult> {
   const lang = o.lang ?? "en";
   const clock = o.clock ?? "h12";
   const plan = planOf(o);
-  const { a, b } = await pair(o.source, o.from, o.to);
-  const [plain, alerts] = await Promise.all([o.source.board(a, b, o.now), o.source.alerts()]);
-  const board = markSuspended(plain, readSuspensions(alerts?.suspensions));
+  const { board, alerts } = await read(o);
   const today = localDate(o.now, board.timeZone);
   const date = o.date ?? today;
   // One live request covers yesterday through six days ahead (the API's
@@ -391,12 +518,125 @@ export async function timetable(o: AskOptions & { date?: string }): Promise<Time
     lang,
   });
   const status = board.dates.find((d) => d.date === date)?.status ?? "unknown";
-  const rows = rowsFor(board, o.now, plan, clock, answer, null, lang).filter((r) => r.serviceDate === date);
+  const rows = rowsFor(board, o.now, plan, clock, answer, null, lang)
+    .filter((r) => r.serviceDate === date)
+    .map((r) => rowView(r, board));
   return {
+    kind: "timetable",
     ...base(board, o.source, o.now, plan, answer, alerts, clock, lang),
     date,
     dateLabel: absoluteDate(date, lang),
     dateNote: dateLine(date, status, today, lang),
-    rows: rows.map((r) => rowView(r, board)),
+    days: dateOptions(board, o.now, lang)
+      .slice(0, MAX_DAYS_AHEAD + 1)
+      .map((d) => ({ date: d.date, label: d.label })),
+    lastBoat: rows.findLast((r) => RUNS.has(r.kind)) ?? null,
+    rows,
+  };
+}
+
+/**
+ * A day out: the boat that gets there by a time, and the boats back from
+ * another. `minutesBack` is how long the rider takes to return to the
+ * arrival terminal.
+ */
+export async function dayTrip(
+  o: AskOptions & { by: ThereBy; backAfter: number; minutesBack?: number },
+): Promise<DayTripResult> {
+  if (o.backAfter <= o.by.at) throw new UsageError("back_after must be later than there_by");
+  const home: AskOptions = {
+    source: o.source,
+    from: o.to,
+    to: o.from,
+    now: o.backAfter,
+    ...(o.minutesBack !== undefined ? { minutesToTerminal: o.minutesBack } : {}),
+    ...(o.marginMinutes !== undefined ? { marginMinutes: o.marginMinutes } : {}),
+    ...(o.lang ? { lang: o.lang } : {}),
+    ...(o.clock ? { clock: o.clock } : {}),
+    ...(o.deviceTimeZone ? { deviceTimeZone: o.deviceTimeZone } : {}),
+  };
+  const [out, back] = await Promise.all([whenToLeave(o), whenToLeave(home)]);
+  // A boat past midnight belongs to the service date before it, so the day asked about is the one its boats carry.
+  const first = back.rows.find((r) => r.kind === "catchable");
+  const date = first ? serviceDateOf(first.id) : null;
+  const day = date === null ? null : await timetable({ ...home, now: o.now, date });
+  const last = day?.lastBoat ?? null;
+  return {
+    kind: "dayTrip",
+    lang: o.lang ?? "en",
+    out,
+    // The day's own boats: the next day's are no way back from a day out.
+    back: date === null ? back : { ...back, rows: back.rows.filter((r) => serviceDateOf(r.id) === date) },
+    lastBoatBack: last && parseInstant(last.departsAt) >= o.backAfter ? last : null,
+  };
+}
+
+/** Sailing ids are `{region}:{service date}:{trip}:{from}:{to}` (service/src/lib/board.ts). */
+const serviceDateOf = (id: string): string => id.split(":")[1] ?? "";
+
+/** Every notice in effect at `now`, for the region or one terminal, each with the terminals it names. */
+export async function serviceNotices(
+  o: Pick<AskOptions, "source" | "now" | "lang" | "clock"> & { terminal?: string },
+): Promise<NoticesResult> {
+  const lang = o.lang ?? "en";
+  const all = await o.source.terminals();
+  const only = o.terminal ? resolveTerminal(all, o.terminal, { retired: await o.source.retired() }) : null;
+  const doc = await o.source.alerts();
+  const seen = new Set<string>();
+  const notices = (doc?.alerts ?? []).flatMap((raw) => {
+    const named = namedIn(raw, "terminals");
+    if (only && named.length > 0 && !named.includes(only.id)) return [];
+    // One alert at a time, seen from a trip it is about: the engine still checks it and says whether it is in effect.
+    const { list } = selectAdvisories({
+      now: o.now,
+      timeZone: DEFAULT_TIME_ZONE,
+      clock: o.clock ?? "h12",
+      lang,
+      operatorName: uiIn(lang, "advisory.operator"),
+      view: { region: REGION, from: named[0] ?? "", to: "", routeIds: namedIn(raw, "routes") },
+      fetchedAt: o.now,
+      alerts: [raw],
+      dismissed: [],
+    });
+    return list.flatMap((i) => {
+      if (seen.has(i.dismissKey)) return [];
+      seen.add(i.dismissKey);
+      return [
+        { ...noticeView(i), terminals: all.filter((t) => named.includes(t.id)).map(({ id, name }) => ({ id, name })) },
+      ];
+    });
+  });
+  return { kind: "notices", lang, at: iso(o.now), known: doc !== null, notices, link: BOARD_ORIGIN };
+}
+
+function namedIn(raw: unknown, key: "terminals" | "routes"): string[] {
+  const v = typeof raw === "object" && raw !== null ? (raw as Record<string, unknown>)[key] : null;
+  return Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : [];
+}
+
+/** What a rider needs to know about one terminal: where its boats go, boarding, and parking when they get there. */
+export async function terminalInfo(
+  o: Pick<AskOptions, "source" | "now" | "lang" | "clock"> & { terminal: string; realNow: number },
+): Promise<TerminalResult> {
+  const lang = o.lang ?? "en";
+  const all = await o.source.terminals();
+  const t = resolveTerminal(all, o.terminal, { retired: await o.source.retired() });
+  const doc: ParkingDoc | null = await o.source.parking();
+  const parking =
+    doc && parkingText(doc, t.id, { at: o.now, now: o.realNow, fetchedAt: o.realNow, clock: o.clock ?? "h12", lang });
+  const [view = { id: t.id, name: t.name, shortName: t.shortName, destinations: [] }] = terminalViews(
+    [t],
+    new Map(all.map((x) => [x.id, x])),
+  );
+  const to = view.destinations[0];
+  return {
+    kind: "terminal",
+    lang,
+    source: o.source.kind,
+    terminal: view,
+    wheelchairBoarding: t.wheelchairBoarding ?? null,
+    url: t.url ?? null,
+    parking: parking && { title: parking.title, detail: parking.detail, facts: parking.facts, demo: parking.demo },
+    link: to ? shareUrl(BOARD_ORIGIN, { from: t.id, to: to.id }) : BOARD_ORIGIN,
   };
 }
