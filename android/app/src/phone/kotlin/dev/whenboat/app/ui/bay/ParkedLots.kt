@@ -79,7 +79,11 @@ internal class ParkedLots<T : Any>(
                 if (cars == before) null else cars to shape(lots.mesh(lot, cars.second, cars.first))
             }
         here.counting = false
-        if (counted == null) return
+        if (counted == null) {
+            // New counts of riders came in meanwhile: another frame counts the cars by them.
+            if (here.minute == null) changed()
+            return
+        }
         here.drawn?.let(free)
         here.cars = counted.first
         here.drawn = draw(counted.second)

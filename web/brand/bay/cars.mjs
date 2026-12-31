@@ -141,7 +141,7 @@ function build({ wheels, body, cab, bed }) {
     face(SHINE, ...(front ? band.reverse() : band));
     const thick = front ? -9 : 11;
     const post = [e(0), e(line), [e(line)[0] + thick, e(line)[1], e(line)[2]], [e(0)[0] + thick, e(0)[1], e(0)[2]]].map(([x, y, z]) => [x, y, z + 1.2]);
-    both(OWN, ...(front ? post.reverse() : post));
+    both(OWN, ...(front ? post : post.reverse()));
   }
   for (const p of posts) both(OWN, at(p - 5, 0, 1.2), at(p + 5, 0, 1.2), at(p + 4, line, 1.2), at(p - 6, line, 1.2));
   // The roof is a little rounder than flat: its middle is higher than its sides.
@@ -156,15 +156,15 @@ function build({ wheels, body, cab, bed }) {
     const [a, b, wide, deep] = bed, rim = body[2][4];
     face(TRIM, [a, rim - 45, wide], [b, rim - 45, wide], [b, rim - 45, -wide], [a, rim - 45, -wide]);
     both(TRIM, [b, rim - 45, wide], [a, rim - 45, wide], [a, rim, wide], [b, rim, wide]);
-    face(TRIM, [a, rim - 45, -wide], [a, rim - 45, wide], [a, rim, wide], [a, rim, -wide]);
-    face(TRIM, [b, rim - 45, wide], [b, rim - 45, -wide], [b, rim, -wide], [b, rim, wide]);
+    face(TRIM, [a, rim - 45, wide], [a, rim - 45, -wide], [a, rim, -wide], [a, rim, wide]);
+    face(TRIM, [b, rim - 45, -wide], [b, rim - 45, wide], [b, rim, wide], [b, rim, -wide]);
     both(OWN, [body[0][0], rim - 1, 88], [0, rim, 89], [0, rim, wide], [body[0][0], rim - 1, wide]);
     face(OWN, [body[0][0], rim - 1, wide], [a, rim, wide], [a, rim, -wide], [body[0][0], rim - 1, -wide]);
     face(OWN, [b, rim, wide], [0, rim, wide], [0, rim, -wide], [b, rim, -wide]);
   }
   // Mirrors.
   const m = f1 - 22, up = topAt(m) + 8;
-  both(OWN, [m - 8, up, half + 4], [m + 6, up, half + 4], [m + 6, up + 6, half + 20], [m - 8, up + 6, half + 20]);
+  both(OWN, [m - 8, up + 6, half + 20], [m + 6, up + 6, half + 20], [m + 6, up, half + 4], [m - 8, up, half + 4]);
   both(TRIM, [m - 8, up - 4, half + 20], [m + 6, up - 4, half + 20], [m + 6, up + 6, half + 20], [m - 8, up + 6, half + 20]);
   // Wheels: a dark arch, the tyre and its hub, each a little farther out.
   const [backWheel, frontWheel, r] = wheels;
@@ -174,7 +174,7 @@ function build({ wheels, body, cab, bed }) {
       const t = (2 * Math.PI * (k + 0.5)) / sides;
       return [x + radius * Math.cos(t), Math.max(cut, y + radius * Math.sin(t)), out];
     });
-    for (let k = 1; k + 1 < sides; k += 2) both(paint, ring[0], ring[k + 1 < sides ? Math.min(k + 2, sides - 1) : k + 1], ring[k + 1], ring[k]);
+    for (let k = 1; k + 1 < sides; k += 2) both(paint, ring[0], ring[k], ring[k + 1], ring[Math.min(k + 2, sides - 1)]);
   };
   for (const x of [backWheel, frontWheel]) {
     disc(TYRE, x, r, r + 7, wide, 10, body[3][2]);
