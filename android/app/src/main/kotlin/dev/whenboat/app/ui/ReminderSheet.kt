@@ -11,19 +11,15 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.RadioButton
-import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -33,7 +29,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
@@ -42,7 +37,6 @@ import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import dev.whenboat.app.R
 import dev.whenboat.app.reminders.ArmOutcome
-import dev.whenboat.app.reminders.ArmedReminder
 import dev.whenboat.app.reminders.ChannelState
 import dev.whenboat.app.reminders.Channels
 import dev.whenboat.app.ui.theme.Space
@@ -207,10 +201,10 @@ fun ReminderSheetContent(
                 Hairline()
                 Text(stringResource(R.string.sound), Modifier.padding(top = 12.dp), style = WB.type.body, color = WB.colors.ink2)
                 Column(Modifier.selectableGroup()) {
-                    SoundOption(stringResource(R.string.sound_horn), st.sound == ReminderSound.Horn) {
+                    Choice(stringResource(R.string.sound_horn), st.sound == ReminderSound.Horn) {
                         onEdit { it.copy(sound = ReminderSound.Horn) }
                     }
-                    SoundOption(stringResource(R.string.sound_quiet), st.sound == ReminderSound.Quiet) {
+                    Choice(stringResource(R.string.sound_quiet), st.sound == ReminderSound.Quiet) {
                         onEdit { it.copy(sound = ReminderSound.Quiet) }
                     }
                 }
@@ -470,24 +464,5 @@ private fun Field(
             Text(value, style = WB.type.stopName, color = WB.colors.ink)
         }
         if (!last) Hairline()
-    }
-}
-
-@Composable
-private fun SoundOption(
-    label: String,
-    selected: Boolean,
-    onSelect: () -> Unit,
-) {
-    Row(
-        Modifier.fillMaxWidth().heightIn(min = 48.dp).selectable(selected = selected, role = Role.RadioButton, onClick = onSelect),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        RadioButton(
-            selected = selected,
-            onClick = null,
-            colors = RadioButtonDefaults.colors(selectedColor = WB.colors.blue, unselectedColor = WB.colors.ink2),
-        )
-        Text(label, Modifier.padding(start = 12.dp), style = WB.type.body, color = WB.colors.ink)
     }
 }

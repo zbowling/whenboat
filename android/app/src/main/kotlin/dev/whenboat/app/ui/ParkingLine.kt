@@ -3,19 +3,11 @@
 // `:core` parkingText. It never changes the answer, a row or a leave alert.
 package dev.whenboat.app.ui
 
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.snap
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -24,14 +16,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.collapse
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.expand
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
@@ -42,7 +28,6 @@ import dev.whenboat.app.settings.AppSettings
 import dev.whenboat.app.settings.TerminalTime
 import dev.whenboat.app.settings.gettingThereFrom
 import dev.whenboat.app.settings.typedTime
-import dev.whenboat.app.ui.theme.Space
 import dev.whenboat.app.ui.theme.WB
 import dev.whenboat.core.engine.Answer
 import dev.whenboat.core.engine.GettingThere
@@ -152,9 +137,6 @@ internal fun parkingLine(
     )
 }
 
-private const val CHEVRON_DOWN = 90f
-private const val CHEVRON_UP = -90f
-
 @Composable
 internal fun ParkingLine(
     text: ParkingText,
@@ -164,32 +146,14 @@ internal fun ParkingLine(
     var open by rememberSaveable { mutableStateOf(false) }
     val demo = stringResource(R.string.demo_marker_short).takeIf { text.demo }
     val heard = listOfNotNull(text.spoken, demo).joinToString(tr(rememberEngineLanguage(), "punct.spokenSeparator"))
-    val turned = if (open) CHEVRON_UP else CHEVRON_DOWN
-    val chevron by animateFloatAsState(turned, if (LocalMoves.current) springy() else snap(), label = "chevron")
-    Column(modifier.padding(horizontal = gutter).padding(top = 12.dp)) {
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .heightIn(min = Space.target)
-                .clickable(role = Role.Button) { open = !open }
-                .semantics {
-                    contentDescription = heard
-                    if (open) {
-                        collapse {
-                            open = false
-                            true
-                        }
-                    } else {
-                        expand {
-                            open = true
-                            true
-                        }
-                    }
-                }.padding(vertical = 8.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(Modifier.weight(1f).clearAndSetSemantics {}) {
+    OpeningRow(
+        open,
+        { open = it },
+        heard,
+        gutter,
+        modifier,
+        summary = {
+            Column(it) {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
                     Text(text.title.keepNumbersWhole(), style = WB.type.note.copy(fontWeight = FontWeight.Bold), color = WB.colors.ink)
                     demo?.let { Text(it, style = WB.type.footnote.copy(fontWeight = FontWeight.Bold), color = WB.colors.ink2) }
@@ -197,15 +161,9 @@ internal fun ParkingLine(
                 text.fill?.let { FillBar(it.percent, Modifier.fillMaxWidth().padding(top = 7.dp, bottom = 6.dp)) }
                 text.detail?.let { Text(it.keepNumbersWhole(), style = WB.type.footnote, color = WB.colors.ink2) }
             }
-            Icon(
-                WhenBoatIcons.Chevron,
-                contentDescription = null,
-                tint = WB.colors.blue,
-                modifier = Modifier.size(18.dp).rotate(chevron),
-            )
-        }
+        },
+    ) {
         Popping(text.takeIf { open }) { Facts(it) }
-        HorizontalDivider(color = WB.colors.rule)
     }
 }
 
