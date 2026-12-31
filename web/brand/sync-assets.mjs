@@ -13,7 +13,7 @@ import { copyFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "no
 import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { inFloats } from "./bay/floats.mjs";
-import { packedFiles, writePack } from "./bay/pack.mjs";
+import { nextIndex, packedFiles, writePack } from "./bay/pack.mjs";
 
 const brand = dirname(fileURLToPath(import.meta.url));
 const root = join(brand, "..", "..");
@@ -418,6 +418,9 @@ copy(join(brand, "splash", "splash.wav"), join(res, "raw", "whenboat_splash.wav"
 console.log("icons, mark and sounds synced to apple/, android/, web/public/ from web/brand/whenboat-wake.svg");
 console.log("Mac DMG background rendered to apple/WhenBoatDirect/dmg/");
 console.log("Woodstock icons synced to apple/Woodstock/, android/app/src/woodstock/, android/store/woodstock/ from web/brand/woodstock-harbor.svg");
+
+// A changed pack with an old revision stops here, while the apps' models are still whole.
+nextIndex();
 
 // The web board, the iPhone, iPad and Android apps and Quest use the same Blender exports.
 const fleet = ["breeze", "delnorte", "dorado", "ferry", "gemini", "hydrus", "intintoli", "karl", "mendocino", "napa", "peralta", "pyxis", "spaulding", "woodstock"];

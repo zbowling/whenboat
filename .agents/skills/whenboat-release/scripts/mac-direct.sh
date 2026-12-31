@@ -96,6 +96,23 @@ notarize() {
   fi
 }
 
+# signature_fits <file> <signature> <public key>: whether the EdDSA key (both
+# in base64) accepts the signature over the file, the check Sparkle makes on a
+# rider's Mac.
+signature_fits() {
+  xcrun --sdk macosx swift - "$@" <<'SWIFT'
+import CryptoKit
+import Foundation
+
+let given = Array(CommandLine.arguments.suffix(3))
+let file = try Data(contentsOf: URL(fileURLWithPath: given[0]))
+guard let signature = Data(base64Encoded: given[1]), let bytes = Data(base64Encoded: given[2]),
+      let key = try? Curve25519.Signing.PublicKey(rawRepresentation: bytes)
+else { exit(1) }
+exit(key.isValidSignature(signature, for: file) ? 0 : 1)
+SWIFT
+}
+
 # Every run checks CI, a publish of an earlier build included.
 if [ "${ALLOW_UNPUSHED:-0}" = 1 ]; then
   echo "note: trial build: CI is not checked" >&2
@@ -137,7 +154,7 @@ SHORT=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$PLIST")
 MINSYS=$(/usr/libexec/PlistBuddy -c 'Print :LSMinimumSystemVersion' "$PLIST")
 FEED=$(/usr/libexec/PlistBuddy -c 'Print :SUFeedURL' "$PLIST")
 [ "$FEED" = "$FEED_BASE/appcast.xml" ] || die "SUFeedURL is $FEED, expected $FEED_BASE/appcast.xml"
-[ -n "$(/usr/libexec/PlistBuddy -c 'Print :SUPublicEDKey' "$PLIST" 2>/dev/null)" ] \
+PUBLIC_KEY=$(/usr/libexec/PlistBuddy -c 'Print :SUPublicEDKey' "$PLIST" 2>/dev/null) && [ -n "$PUBLIC_KEY" ] \
   || die "SUPublicEDKey is empty: set WB_UPDATES_PUBLIC_KEY in apple/Config/Base.xcconfig (mac-direct.md)"
 [ -d "$APP/Contents/Frameworks/Sparkle.framework" ] || die "Sparkle.framework is missing from the app"
 
@@ -192,6 +209,9 @@ fi
 SIG=$(sed -nE 's/.*sparkle:edSignature="([^"]+)".*/\1/p' <<< "$ATTRS")
 LEN=$(sed -nE 's/.*length="([0-9]+)".*/\1/p' <<< "$ATTRS")
 [ -n "$SIG" ] && [ "$LEN" = "$(stat -f %z "$DMG")" ] || die "sign_update gave no signature for $NAME"
+# Installed copies refuse an update signed with any key but the app's own.
+signature_fits "$DMG" "$SIG" "$PUBLIC_KEY" \
+  || die "the app's SUPublicEDKey doesn't accept the signature of $NAME: SPARKLE_KEY_FILE or SPARKLE_ACCOUNT holds a different key"
 SUM=$(shasum -a 256 "$DMG" | awk '{ print $1 }')
 # What mac-publish.sh needs to put this DMG in the appcast, next to the DMG.
 # Nothing in it is secret: the signature and length go in the public feed.
@@ -207,8 +227,9 @@ if [ "$PUBLISH" != 1 ]; then
   exit 0
 fi
 
-# The GitHub Release v<version>-<build> on the commit, with the DMG attached
-# (a release that already has that tag gets the DMG added, never replaced).
+# The GitHub Release v<version>-<build> on the commit, with the DMG attached.
+# A published release that already has that tag gets the DMG added, never
+# replaced; one that has this same DMG (a publish run again) is left alone.
 # It comes first: if it fails, nothing is in the bucket or the feed yet.
 TAG="v$SHORT-$BUILD"
 # Once the release workflow ships this build number, publishing a release is
@@ -219,10 +240,30 @@ fi
 if [ -n "$FROM" ] && [ "$BUILD" -ge "$FROM" ]; then
   die "build $BUILD is at or above CI_RELEASE_FROM_BUILD ($FROM): publish a GitHub Release and let the release workflow ship it"
 fi
+# An existing tag stays where it is, whatever --target says, so it must be on
+# this commit. An annotated tag's own commit comes last (refs/tags/<tag>^{}).
+TAGGED=$(git -C "$WT" ls-remote origin "refs/tags/$TAG" "refs/tags/$TAG^{}") || die "could not read the tag $TAG on origin"
+TAGGED=$(awk 'END { print $1 }' <<< "$TAGGED")
+[ -z "$TAGGED" ] || [ "$TAGGED" = "$SHA" ] || die "the tag $TAG is on $TAGGED, not on $SHA, which this DMG was built from"
+# The first line says whether the release is a draft; the next, the digest of
+# the DMG it already has.
+if HAVE=$(cd "$WT" && gh release view "$TAG" --json isDraft,assets \
+    --jq ".isDraft, (.assets[] | select(.name == \"$NAME\") | \"has \" + (.digest // \"\"))" 2>&1); then
+  [ "$(sed -n 1p <<< "$HAVE")" = false ] || die "the GitHub Release $TAG is a draft: publish or delete it first"
+  case $(sed 1d <<< "$HAVE") in
+    "") RELEASE=attach ;;
+    "has sha256:$SUM") RELEASE=done ;;
+    *) die "the GitHub Release $TAG has a $NAME whose digest isn't this DMG's" ;;
+  esac
+else
+  case $HAVE in *"release not found"*) RELEASE=create ;; *) die "could not read the GitHub Release $TAG: $HAVE" ;; esac
+fi
 say "crash symbols"
 "$HERE/crash-symbols.sh" apple "$OUT/WhenBoatDirect.xcarchive"
 say "GitHub Release $TAG"
-if (cd "$WT" && gh release view "$TAG" >/dev/null 2>&1); then
+if [ "$RELEASE" = done ]; then
+  echo "it already has this $NAME"
+elif [ "$RELEASE" = attach ]; then
   (cd "$WT" && gh release upload "$TAG" "$DMG") || die "attaching $NAME to the release $TAG failed"
 else
   {

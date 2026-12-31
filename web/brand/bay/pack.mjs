@@ -46,8 +46,8 @@ export function packIndex() {
 /** Everything but the revision: two packs with the same contents need no new one. */
 const contents = (index) => JSON.stringify({ ...index, revision: 0 });
 
-/** The index to write. Contents that changed need a higher revision. */
-function nextIndex() {
+/** The index to write. Throws when the contents changed and the revision didn't go up. */
+export function nextIndex() {
   const next = packIndex();
   if (existsSync(INDEXES[0])) {
     const last = JSON.parse(readFileSync(INDEXES[0], "utf8"));

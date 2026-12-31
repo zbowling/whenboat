@@ -43,8 +43,10 @@ Contributions come in under the same license with a DCO sign-off
 On: secret scanning, push protection, private vulnerability reporting
 (SECURITY.md's preferred route), Dependabot alerts (alerts only, no
 automatic PRs), and protection for `main` against force pushes and
-deletion. There are no required reviews or checks, so direct pushes to
-`main` work. Changing a setting is the owner's call.
+deletion. There are no required reviews or checks, so GitHub doesn't stop a
+direct push to `main`. Changes still reach it through a pull request
+([agent-workflows.md](../guides/agent-workflows.md#worktrees-and-branches)).
+Changing a setting is the owner's call.
 
 ## Open items
 
@@ -148,5 +150,6 @@ the root `AGENTS.md`.
 
     The scan is a net, not a proof: it matches this page's own patterns, and
     it can't recognise a name or a coordinate. Read the diff as well.
-12. **Push only `main`.** Never `--mirror` or `--all`, and never publish a
-    copy of `.git`.
+12. **Push one branch or tag at a time**, by name: a pull request's branch, a
+    `release/<version>` branch or a release's tag. `main` changes through pull
+    requests. Never `--mirror` or `--all`, and never publish a copy of `.git`.
