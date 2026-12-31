@@ -465,8 +465,8 @@ or commute days.
 ### The commute direction (before the commute model)
 
 `chooseDirection` answers only for settings without a trip. It stays until the
-[cleanup step](commute-model.md#api-all-three-engines-typescript-is-the-reference),
-pinned by `service/fixtures/direction/cases.json` (`cases`, with captions, and
+[cleanup step](commute-model.md#the-cleanup-step), pinned by
+`service/fixtures/direction/cases.json` (`cases`, with captions, and
 `validation`).
 
 A commute has a home terminal, a work terminal, ISO commute days, and a

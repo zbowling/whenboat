@@ -3,9 +3,10 @@
 > **Built on its recommended options.** The apps (Apple and Android,
 > WhenBoat and Woodstock) and the web board run the commute model: the trip
 > picked for you, trip memory and the migration from saved commutes. The
-> **(recommended)** options are open under [Owner questions](#owner-questions),
-> so the page stays a draft. [Cross-platform parity](#cross-platform-parity)
-> lists how the three builds were made the same, and
+> **(recommended)** options are open under [Owner questions](#owner-questions).
+> Not built: the break line (`breakAfter`) and `onMyWayTarget`.
+> [Cross-platform parity](#cross-platform-parity) lists where the three
+> builds agree beyond the fixtures, and
 > [state.md](../state.md) what is built where. Every tuning number is
 > unchecked until fixtures pin it and real use confirms it. The geometry
 > numbers come from research on the beta travel table
@@ -123,9 +124,8 @@ without the rest.
 | Arrival (**built**) and the break line, which needs nothing else | On the way ([section 5](#5-on-the-way)) |
 | Widgets and the watch on the decision | The web board's ask card, if the owner picks it (question 14); location on the Mac |
 
-The approved rules this page reverses, and what an earlier draft proposed
-that is no longer built, are listed once, in
-[the appendix](#approved-rules-this-page-reverses).
+What an earlier draft proposed and is not built is listed once, in
+[Not built on purpose](#not-built-on-purpose).
 
 ## 1. Setting up
 
@@ -446,7 +446,7 @@ chooseTrip({
   a screen reader says so once and focus stays where it was
   ([Accessibility](#accessibility)).
 - The old `chooseDirection(commute, now, override)` stays beside it until
-  the cleanup step ([build order](#10-build-order)).
+  [the cleanup step](#the-cleanup-step).
 - **Pinned** (fixtures, 2026-12-07):
   - Every stored id is followed through the catalog's `replacedBy` before
     any rule reads it: the trip, the pick and its `at`, `located.terminal`
@@ -658,11 +658,9 @@ close   = the fix is inside the walk grids of two or more candidates
 - 55 pair comparisons per fix on the beta table's 11 terminals (136 on the
   17 terminals of `main`'s table); all integer arithmetic over the table already in
   memory. Not checked on the slowest supported phone.
-- The research measured `nearerEnd` on the 12 pairs with service. Running
-  it over all 55 pairs, and how often a rider at home or at work gets one
-  terminal rather than `ambiguous`, is not checked: **re-run the research
-  grid for `nearestTerminal` before build** ([build order](#10-build-order)
-  step 2).
+- The research grid measured `nearerEnd` only on the 12 pairs with service.
+  Over all 55 pairs, how often a rider at home or at work gets one terminal
+  rather than `ambiguous` is not checked.
 
 ### At a terminal: `atTerminal`
 
@@ -2579,8 +2577,45 @@ Settings at the largest text size (frames 4a and 4b).
 | **The web board's ask card** | the card | a region named `Use your location`; its heading, text, `Use my location` and `Not now` in that order | It never takes focus on load, and nothing is announced on load. After either button, focus goes to the route. |
 | **Woodstock** | the switch | the existing two-option control; `Near you` is part of the selected half's name | The ask is the same screen with its own words. |
 
-Acceptance for all of this is in [build order](#10-build-order) step 10,
-and the platform tests are in fixture plan I.
+The platform tests are in fixture plan I.
+
+### Checks by hand
+
+On the simulator, the emulator and the web, with the recipes of
+`whenboat-verify`:
+
+- a fresh install answered each way: Allow While Using, Allow Once
+  (then relaunch), Don't Allow, Precise off, Location Services off, no
+  fix; then confirm no second prompt ever appears unasked;
+- `xcrun simctl location … set` and `adb emu geo fix` at a home and a
+  work terminal on the same day (the return), at a hub with no history,
+  between Seaplane and Main Street (ambiguous), at both Woodstock
+  docks, at a gate, on the water, and far away;
+- a pick at home, then a fix at work (the pick ends; the return uses
+  it); **a pick tapped in the first second, before any fix** (it stays
+  when the fix lands), and a tap on Woodstock's switch inside the 20 s
+  wait (it stays);
+- **a restore:** back up, erase, restore (or `simctl` with a copied
+  settings blob and no device file): the ask appears once;
+- a first fix a 40-minute walk from the terminal: the walk estimate,
+  never a drive; then `Drive` on the mode row (the drive at once);
+- a look at 6:30 for a 9:00 boat with location off: the widget still
+  shows the way out at 8:35 and turns at 9:00;
+- each pace on the same fix; the floor; a buffer;
+- process death (no located terminal comes back; the memory and the
+  decision do);
+- the device file and the decision file are absent from an iCloud and
+  an Android backup, and from a backup of the watch; logs and
+  containers hold no coordinates;
+- **with VoiceOver and with TalkBack:** the ask, each answer, the
+  fallback, the picker, every Settings control and the memory list,
+  start to finish without sight of the screen; a located change 20 s
+  into a visit is announced once and focus doesn't move;
+- **at the largest text size** on each platform (AX5; font scale 2.0;
+  the web at 200% and 320 px): every screen of this page, compared with
+  frames 4a and 4b; Reduce Motion on; Voice Control by spoken label;
+- widgets and the watch after a located visit, and two hours later;
+- a TestFlight downgrade and re-upgrade.
 
 ## 8. Migration from today's commutes
 
@@ -2653,8 +2688,9 @@ whole-chain test and a test that every version has a step.
 
 ### API (all three engines; TypeScript is the reference)
 
-New names sit **beside** the old ones until the cleanup step, so every
-existing fixture keeps passing while platforms move one at a time.
+New names sit **beside** the old ones until
+[the cleanup step](#the-cleanup-step), so every existing fixture keeps
+passing.
 
 | Function | TypeScript (`web/src/lib/engine`) | Swift (`WhenBoatKit`) | Kotlin (`android/core` `engine`) |
 |---|---|---|---|
@@ -2697,10 +2733,6 @@ have` forms (`liveContent`), and the decision on Apple and Android
 (`TripDecision`; the web board writes none, so there is no TypeScript
 `tripDecision`). **Not built:** `breakAfter` (the break line) and
 `onMyWayTarget`.
-
-Removed **at the cleanup step only**: `autoDirection`, `nextAutoChange`,
-`inWindow`, `validateCommute`, the old `chooseDirection(commute, now,
-override)` and `directionCaption`, and the heads-up planners.
 
 ### Fixtures (`service/fixtures/build.mjs` first, by hand)
 
@@ -3173,7 +3205,7 @@ ids are followed on read, not by this function, so `retired-terminal` isn't
 a case; `idempotent` is each platform's own test. The dropped list's words
 are each platform's copy.
 
-#### I. Platform tests to rewrite (build order step 6)
+#### I. Platform tests to rewrite
 
 Apple `AppLogicTests` (`migratesV1SingleCommuteToV2List`,
 `roundTripsSettings`); Android `SettingsMigrationTest`, `HeadsUpTest.kt`,
@@ -3208,213 +3240,6 @@ screenshot `settings.png`; the web's `test/client.test.ts` and
   320 px) with no truncated or clipped label and the primary button on
   screen; every new target at least 44 pt or 48 dp; Reduce Motion;
 - downgrade, whole-chain and every-step migration tests.
-
-## 10. Build order
-
-Additive: every step can ship on its own, and every existing fixture passes
-after each step.
-
-1. **Owner decisions** ([below](#owner-questions)), from the study page:
-   the pace label set first, because its step ids are stored.
-2. **Re-run the geometry research for `nearestTerminal`** over all 55
-   pairs (how often one terminal wins at the places riders actually are,
-   wrong picks, the 254 gate cells), and fix what it finds before any
-   fixture is written.
-3. **Arrival** is built (engines and rows). Finish it on any surface that
-   lacks it.
-4. **Fixtures A, B, C, E, F, H as new keys and files** in `build.mjs`, then
-   `make fixtures`. Amend leave-time.md and travel-time.md in the same
-   change ([Docs to amend](#docs-to-amend-at-build-time)).
-5. **Engines:** TypeScript, Kotlin, Swift pass every file, old and new.
-6. **Platforms, [the first slice](#the-first-slice-and-what-waits) only,
-   one at a time, the web board first** (it's the reference and deploys on
-   its own), then Android, then Apple. What waits ships afterwards, each
-   piece as its own change with its fixtures:
-   - settings keys, the migration, dual write, the device file and the
-     decision file outside backups;
-   - the ask screen and the fallback picker; the picker sheet and `Closest
-     to me`; `Not walking?` (replaced by the mode row on 2026-12-08);
-   - the main screen: `nearestTerminal` and `nearHold` in the location
-     controller, `chooseTrip` before board resolution, captions, the pick,
-     at the terminal, the break line, the 10-second look;
-   - Settings: `Your pace`, `Arrive early`, `Getting there`, `Time to
-     the terminal`, `Use my location`, `Trips WhenBoat remembers`;
-   - accessibility for each of those, built with the screen and not after
-     it ([Accessibility](#accessibility));
-   - widgets, watch, intents, tile and Mac on the decision;
-   - the heads-up shim;
-   - redaction, the persistence source check, and the tests in fixture I.
-7. **Privacy page, permission strings, store, review and site copy**, in
-   the same release as step 6 on each platform.
-8. **On the way,** with live-activity.md's trip: fixture G, the `You have`
-   panel, the main-screen `On my way`.
-9. **Cleanup,** after the grace release: the old fixtures and engine
-   functions, the legacy keys, the heads-up shim and `CommuteEntity`.
-10. **Acceptance** (simulator, emulator and the web recipes of
-    `whenboat-verify`):
-    - a fresh install answered each way: Allow While Using, Allow Once
-      (then relaunch), Don't Allow, Precise off, Location Services off, no
-      fix; then confirm no second prompt ever appears unasked;
-    - `xcrun simctl location … set` and `adb emu geo fix` at a home and a
-      work terminal on the same day (the return), at a hub with no history,
-      between Seaplane and Main Street (ambiguous), at both Woodstock
-      docks, at a gate, on the water, and far away;
-    - a pick at home, then a fix at work (the pick ends; the return uses
-      it); **a pick tapped in the first second, before any fix** (it stays
-      when the fix lands), and a tap on Woodstock's switch inside the 20 s
-      wait (it stays);
-    - **a restore:** back up, erase, restore (or `simctl` with a copied
-      settings blob and no device file): the ask appears once;
-    - a first fix a 40-minute walk from the terminal: the walk estimate,
-      never a drive; then `Drive` on the mode row (the drive at once);
-    - a look at 6:30 for a 9:00 boat with location off: the widget still
-      shows the way out at 8:35 and turns at 9:00;
-    - each pace on the same fix; the floor; a buffer;
-    - process death (no located terminal comes back; the memory and the
-      decision do);
-    - the device file and the decision file are absent from an iCloud and
-      an Android backup, and from a backup of the watch; logs and
-      containers hold no coordinates;
-    - **with VoiceOver and with TalkBack:** the ask, each answer, the
-      fallback, the picker, every Settings control and the memory list,
-      start to finish without sight of the screen; a located change 20 s
-      into a visit is announced once and focus doesn't move; the set C
-      slider says its step's name at every stop;
-    - **at the largest text size** on each platform (AX5; font scale 2.0;
-      the web at 200% and 320 px): every new screen, compared with frames
-      4a and 4b; Reduce Motion on; Voice Control by spoken label;
-    - widgets and the watch after a located visit, and two hours later;
-    - a TestFlight downgrade and re-upgrade.
-
-## Docs to amend at build time
-
-### Approved rules this page reverses
-
-Each reversal is kept as narrow as it can be.
-
-| Approved rule today | Where | Now |
-|---|---|---|
-| Location is "off by default. The toggle is the only thing that can raise an OS prompt" | travel-time.md "Opt-in and permissions"; product.md §4 | Setup asks once, with the reason ([The first run](#the-first-run)). Never again on its own. |
-| "Location never picks the direction" | travel-time.md "Other end", "Interactions: Commutes" | Location picks the FROM terminal across all terminals, and memory picks TO. Never during a trip, never over a manual pick. |
-| "Location **never makes a leave-by later than the typed one**" | travel-time.md "Goal", "The basis and the hold", decision 8 | There's no typed time for a rider with location. The estimate, scaled by the pace, is the basis; it gives more time than the rider's usual time only from a **firm, current** fix, for boats within 90 minutes, never below the floor. |
-| A located result is in memory only; nothing derived from location is stored | travel-time.md "In memory only" | The **trip memory** stores terminal ids (the trip's and the one the rider was nearest), 15-minute times and the estimate's minutes, on the device, outside backups ([Trip memory](#trip-memory)); the decision, outside backups, goes to widgets and the rider's own watch. Coordinates, accuracy, distances and fix times are still never stored. |
-| Margin: default 5 min (Woodstock 2) | leave-time.md "Inputs"; woodstock.md | Renamed the **buffer** (`Arrive early`), default **0**, then **5** (Woodstock **2**). A rider who already has a margin keeps their number. |
-| "Commute: home and work terminals, ISO days, morning and evening windows" | leave-time.md "Direction" | No commutes, windows, days, home or work. One function, `chooseTrip`. |
-| Per-window typed minutes; browse minutes | leave-time.md "Inputs" | A typed time only for a rider without location, or who gets there by bike, bus or another way, or (for a migrated rider) until five days of estimates replace it ([Without an estimate](#without-an-estimate-your-usual-time)). |
-| The routine heads-up (one per window) | leave-time.md "Direction"; `HeadsUp.swift`, `HeadsUp.kt` | Retired in v1 ([Migration](#8-migration-from-todays-commutes)). |
-| Woodstock: the remembered direction is what shows; margin 2 | woodstock.md "Direction switch" | The same `chooseTrip` over its two docks; buffer default 0, then 2. |
-| On the way: `Be there in 14 min` (an earlier draft's recommendation) | live-activity.md wording decisions 2 and 3 | `You have 14 min`, with one line under it ([section 5](#5-on-the-way)). |
-
-
-Everything else in travel-time.md stays as approved: the table, the lookup
-(it gains three output fields), the constants, reach classes and "can't",
-the 90-minute horizon, the hold's lifetime, one-shot fixes while the app is
-open, and the reminder sheet's rule.
-
-### Not built, from an earlier draft
-
-So nobody builds them from the git history: `Your route` with a home
-terminal and an other end; per-terminal `Usual time` and `Faster or slower`
-steppers; the "unset adjustment" rule; `Make this my route`; the `BROWSING`
-state (every pair is now just a trip the rider picked); the `MORNING` /
-`EVENING` captions; the rule that a located terminal is never stored; an
-`Automatic` way of getting there that drove whenever the walk was long; a
-learned usual time that replaced a typed one after a single day; a decision
-kept in backed-up preferences.
-
-### The docs
-
-- **[travel-time.md](travel-time.md):**
-  - Header, "Goal" and decision 8: "never makes a leave-by later than the
-    typed one" becomes the firm, current, within-90-minutes rule over the
-    usual time.
-  - "Opt-in and permissions": setup asks once; the switch is `Use my
-    location`; `Getting there when browsing` becomes `Getting there`,
-    which starts at `Walk` and gains `Drive` (and, until 1.1, `Walk or drive`); the parking stepper
-    goes (owner question 6); the footer is
-    this page's; the grant table gains what each answer does in setup, and
-    its Allow Once rule changes from "the toggle turns itself off" to "the
-    switch stays on, and nothing asks until `Closest to me`".
-  - "When a fix is taken": the setup button and `Closest to me`; any way
-    of getting there; the confirming fix; the first frame.
-  - "Lookup": `floorMinutes`, `precise`, `agrees` on the band.
-  - "The basis and the hold": the candidate with the pace, the key,
-    `source`, rules 2–4, the below-`T` current rule, the per-row horizon,
-    `fromBand` replacing `basis > T`; `T` is the usual time.
-  - "Per sailing" and "Other end": generalised to `atTerminal`; "Location
-    still never picks the direction" reversed.
-  - "The footnote" and "Text": one number, `at your pace`, `at least`, `Your
-    usual`, ` + 5 min early`; the range form goes.
-  - "Interactions: Commutes" goes; "Why this is conservative" gains this
-    page's bounds.
-  - "In memory only" and "Privacy doc changes": the two allowed sinks (the
-    device file and the decision file, both outside backups); what's still
-    never stored.
-  - The web section: the ask card or the quiet `Use my location` action
-    under the route (owner question 14); `wb:trips`, `wb:asked`; the URL
-    rule.
-  - Fixture plan B and C: the shape changes. Owner decisions 8 and 16:
-    superseded.
-  - The 254 gate cells (walk four, Harbor Bay drive).
-- **[leave-time.md](leave-time.md):** "Inputs" (no commute; `pace`,
-  `bufferMinutes`, the usual time; `margin` renamed); "Text" (footnote
-  forms; `Leave by` / `Leave here by`); the answer state `atTerminal`; the
-  break next line; `onMyWayTarget`; "Direction" replaced by a summary of
-  section 2 and `trip/cases.json`; "Widgets" (`nextAutoChange` becomes the
-  decision's legs).
-- **[live-activity.md](live-activity.md):** wording decisions 2 and 3
-  settled (`You have`); the spare figure and the "Never shown" list; `hiA =
-  paced(band)`; `plan.accessMinutes` is the usual time; the buffer replaces
-  the margin in `beThereBy`; the buoy and pier; a trip pins FROM and TO and
-  is recorded in the memory.
-- **[woodstock.md](../design/woodstock.md):** the ask screen; "Direction
-  switch" (`chooseTrip`, `NEAR YOU`, the way back); Settings `Your timing`;
-  the footer forms; the buffer default; widgets follow the decision; the
-  break line; at the dock.
-- **Privacy page (`web/src/pages/privacy.md`) and `docs/privacy/inventory.md`:**
-  - The summary line and "No location unless you turn it on": WhenBoat asks
-    once when you set it up, and only if you tap `Use my location`.
-  - "Your location (optional)": what it's used for (the closest
-    terminal as well as the time to it); when it asks (setup, the switch,
-    `Closest to me`); Allow Once.
-  - **A new section, "Trips WhenBoat remembers":** what's kept (the two
-    terminals, the terminal you were nearest, the day, times rounded to 15
-    minutes including the boat you were shown, the estimate's minutes and
-    way of getting there), for how long (8 weeks), where (this device,
-    outside backups), what it's for, that it works with location off too,
-    and how to forget it.
-  - "Preferences" and "Backups": the pace, the buffer, `Getting there` and
-    typed times are backed up; the trip memory, the pick and when setup was
-    shown aren't; the decision isn't backed up either, and is shown on
-    widgets and sent to the rider's own Apple Watch.
-  - `docs/privacy/inventory.md`: two new rows (the device file; the
-    decision file), each with its Apple, Android and web store and "not
-    backed up"; the watch row gains the decision. Done 2026-12-07, with
-    Android's live countdown session file as its own row.
-  - Every "never sends or saves your location" becomes "your location stays
-    on your device, and WhenBoat keeps no coordinates" with a link to the
-    new section. Never "never saves where you are".
-  - The Woodstock paragraph: the same, for docks.
-  - `docs/privacy/telemetry.md`: the unordered pair (a deferred contract
-    change).
-- **Permission strings:** the table in [section 7](#permission-strings):
-  `apple/project.yml` (both targets), Android `strings.xml` (`here_toggle`,
-  `here_footer`, the rationale) in both flavors, the web board's Settings
-  copy.
-- **Plan-ahead draft:** [section 4](#with-plan-ahead)'s amendments.
-- **[product.md](../product.md):** §4 "Location stays opt-in and off by
-  default" and "don't prompt for it at launch" (reversed by the owner);
-  §5's open decisions 3 and 4 (settled here once approved).
-- **Store, review and site copy** (same release as each platform):
-  `android/store/listing.md`, `docs/release/store-worksheet.md` ("Set up
-  your commute once …", "You always confirm the minutes", the reviewer
-  notes), `docs/release/checklist.md`, `web/src/pages/apps.astro`,
-  `web/site/pages/index.astro` ("There's no account and no location").
-- **Elsewhere:** `docs/platforms/apple.md`, `android.md`, `web.md`;
-  `docs/design/components.md` (the ask screen, the picker sheet, Settings),
-  `surfaces.md`, `docs/design/accessibility.md` if there is one by then
-  (this page's [Accessibility](#accessibility) table); `docs/architecture.md`; `docs/testing.md`; the READMEs and
-  AGENTS files; `.agents/skills/whenboat-feature/references/platform-map.md`.
 
 ## Cross-platform parity
 
@@ -3496,9 +3321,9 @@ was picked, built on all three and listed under the owner questions below.
 - The legacy `estimateFromLocation` mirrors `useLocation` on every change,
   so a downgrade shows the rider's last choice.
 
-**Made the same in a second pass (2026-12-07)** (what the first pass left
-different; platform tests, no shared fixture: none of it is engine
-behavior or engine text):
+**The first run, widgets and the note after the move from commutes**
+(platform tests, no shared fixture: none of it is engine behavior or
+engine text):
 
 - **No trip yet.** Every surface that can show an answer shows the region's
   default pair, San Francisco Ferry Building to Alameda Seaplane Lagoon
@@ -3566,10 +3391,9 @@ behavior or engine text):
   until the terminal is confirmed. The web board shows its default pair
   under the note while it waits, so it keeps waiting for the confirming fix.
 
-**Made the same in a third pass (2026-12-07, after TestFlight build 3)**
-(platform tests, no shared fixture: none of it changes an engine rule or
-string; the trip-side items are in live-activity.md "Built: one rule on
-both platforms"):
+**Reminders, glance surfaces and the location footer** (platform tests, no
+shared fixture: none of it changes an engine rule or string; the trip-side
+items are in live-activity.md "Built: one rule on both platforms"):
 
 - **`Remind me to leave` on a day with no more boats.** The main screen's
   panel offers it (and its tap) whenever the engine has a primary: on `No
@@ -3656,9 +3480,9 @@ both platforms"):
 
 ## Arrive early defaults to 5
 
-The owner: "the default 'arrive early' on every platform should be 5
-minutes". Built on iPhone, iPad, Mac, Apple Watch, Android and the web
-board from one constant, `constants.buffer.default` = 5 in
+`Arrive early` starts at 5 minutes, because the line may be long. iPhone,
+iPad, Mac, Apple Watch, Android and the web board read it from one
+constant, `constants.buffer.default` = 5 in
 [`pace/cases.json`](../../service/fixtures/pace/cases.json)
 (`PaceConstants.bufferDefaultMinutes`, `PaceTuning.BUFFER_DEFAULT_MINUTES`,
 `PACE.buffer.default`). A new rider's footnote reads `10 min to the
@@ -3704,23 +3528,21 @@ can reach it. The engine's own guard is unchanged: `leaveBy` and
 `travelFootnote` read a null or negative buffer as 0, because the settings
 layer supplies the default before the engine sees it.
 
-**Woodstock defaults to 2.** The owner: "for woodstock there is no reason
-to arrive early typically. maybe do 1 minute.", then "2 minutes is fine"
-(2026-12-07). It shares the setting and, before this change, the
-constant, so it now has its own: `constants.buffer.woodstockDefault` = 2
+**Woodstock defaults to 2**, because its riders rarely need to arrive
+early. It shares the setting and has its own constant,
+`constants.buffer.woodstockDefault` = 2
 (`PaceConstants.woodstockBufferDefaultMinutes`, read through
 `UserSettings.newInstallBufferMinutes` from the bundle's `WBVariant`;
 Android's `Variant.Woodstock.bufferDefaultMinutes`). It takes the same
 cases as the table: a new install, Reset or a blob without the key reads 2
 in Woodstock, and so does a 0 stored before the change (once); any other
-stored value is kept. Owner question 21, decided.
+stored value is kept.
 
-Fixtures changed deliberately: the constants (`default` 0 → 5, new
-`woodstockDefault` 2); migration rule (6) (with no margin anywhere, the
-default instead of 0) with two new cases, `no-margin-anywhere` (5) and
-`zero-margins-everywhere-kept` (0); and the notes of `buffer-null-is-zero`
-and `buffer-null-is-none`, whose expectations stay 0 and no segment. No
-other case relied on the default: every case passes its buffer.
+Pinned by the constants (`default` 5, `woodstockDefault` 2); by migration
+rule (6) (with no margin anywhere, the default) in `no-margin-anywhere` (5)
+and `zero-margins-everywhere-kept` (0); and by `buffer-null-is-zero` and
+`buffer-null-is-none`, which expect 0 and no segment. Every other case
+passes its buffer.
 
 ## Owner questions
 
@@ -3875,6 +3697,29 @@ and 16.
 - Syncing the trip memory between a rider's devices.
 - Paid traffic data and school zones; motion, step or health sensors.
 
+### The cleanup step
+
+The older path stays beside the trip until one change removes it from every
+platform:
+
+- the engine's `autoDirection`, `nextAutoChange`, `inWindow`,
+  `validateCommute`, the old `chooseDirection(commute, now, override)` and
+  `directionCaption`, the heads-up planners, and their fixtures;
+- the legacy settings keys
+  ([Dual write and downgrades](#8-migration-from-todays-commutes)) and what
+  clears an older build's heads-up requests, alarms and channel.
+
+## Not built on purpose
+
+So nobody builds them from the git history: `Your route` with a home
+terminal and an other end; per-terminal `Usual time` and `Faster or slower`
+steppers; the "unset adjustment" rule; `Make this my route`; the `BROWSING`
+state (every pair is a trip the rider picked); the `MORNING` / `EVENING`
+captions; the rule that a located terminal is never stored; an `Automatic`
+way of getting there that drove whenever the walk was long; a learned usual
+time that replaced a typed one after a single day; a decision kept in
+backed-up preferences.
+
 ## Known issues found
 
 - **254 at dock gates (travel-time.md's table).** Walk lookups at the Bohol
@@ -3884,7 +3729,7 @@ and 16.
   decides there, but the estimate is off exactly at those docks. **Fix the
   254 gate cells before this ships.**
 - **`nearerEnd` was researched for pairs with service**, not for all 55
-  pairs ([build order](#10-build-order) step 2).
+  pairs.
 - **Apple and Android differ on fixes for a bike leg.** Apple takes one on
   show, Android doesn't. This page makes it intended on both.
 - **Android Woodstock's in-memory `browse` survives backgrounding.** The

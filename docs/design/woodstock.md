@@ -260,6 +260,8 @@ The direction is defined by terminal ids, never looked up from a label.
 
 **Behavior.**
 
+- The selected half is the trip's FROM: `chooseTrip` over the two docks
+  ([commute-model.md section 6](../domain/commute-model.md#6-woodstock-do-i-wrap-up-quickly)).
 - Tapping the unselected half selects it at once. Tapping the selected half
   does nothing. The capsule slides to the other half (at once with Reduce
   Motion, and where the halves stack).

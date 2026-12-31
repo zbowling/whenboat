@@ -158,6 +158,12 @@
   - With the terminal and the time it says roughly that the rider was far
     from that terminal then, and nothing else: no direction, place or
     distance.
+- **The trip memory and the decision are stored**, on the device and outside
+  backups: terminal ids (the trip's and the one the rider was nearest),
+  15-minute times and the estimate's minutes. The decision also goes to
+  widgets and the rider's own watch
+  ([commute-model.md](commute-model.md#trip-memory)). Neither holds a
+  coordinate, an accuracy, a distance or a fix time.
 - The travel table is **bundled** with the app. It is one region-wide file,
   the same bytes for everyone.
   - An estimate adds **no network call**, and no request is made or chosen
@@ -1291,7 +1297,8 @@ otherEnd  = here.other usable AND here.other.hiMinutes < here.band.reachMinutes
   at the route's **other** terminal, the reach classes are suppressed, and
   rule 2 falls back to its non-reach wording. Example: standing at the
   Bohol Circle dock while "Towards Alameda" (from Jack London) is shown.
-  Location still never picks the direction.
+  This rule doesn't change the trip:
+  [`chooseTrip`](commute-model.md#2-which-trip-choosetrip) picks it.
 
 ### Choosing the answer
 
@@ -2445,7 +2452,13 @@ scenario `expect.text`, `expect.spoken`, `footnoteSegments` and
 
 ## Interactions
 
-- **Commutes.**
+- **Trips.** Location picks the FROM terminal and the trip memory picks TO,
+  never while `On my way` runs and never over a manual pick
+  ([commute-model.md section 2](commute-model.md#2-which-trip-choosetrip)).
+  `Getting there` is `Walk`, `Bike`, `Drive` or `Custom time`, remembered per
+  departure terminal ([Getting there](commute-model.md#getting-there)).
+- **Commutes, for settings without a trip**
+  ([leave-time.md](leave-time.md#the-commute-direction-before-the-commute-model)).
   - Each window uses its own `mode` and minutes. `walk` and `drive` get
     estimates; `bike`, `transit` and `other` keep typed minutes. A saved
     window that bikes stays the rider's own minutes, as migration keeps them
@@ -2459,13 +2472,9 @@ scenario `expect.text`, `expect.spoken`, `footnoteSegments` and
     `inWindow`.
   - The routine heads-up is planned in the background, so it always uses
     typed minutes.
-- **Browsing.**
-  - Uses the new `Getting there when browsing` mode (Walk or Drive). There
-    is no browsing mode today, only `browseAccessMinutes`. (As built since
-    1.1: `Getting there` is Walk, Bike, Drive or `Custom time`,
-    remembered per departure terminal; commute-model.md "Getting there".)
-  - `ownMinutes` is false, so a usable band sets the basis to
-    `max(T, band.hi)`.
+- **Browsing, for settings without a trip.** It uses `Getting there when
+  browsing` (`Walk` or `Drive`). `ownMinutes` is false, so a usable band sets
+  the basis to `max(T, band.hi)`.
 - **Reminders.**
   - The sheet's travel stepper starts at `sheetAccessMinutes` (above). The
     caption under it shows the band label, the attribution and any demo
