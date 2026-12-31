@@ -625,6 +625,8 @@ const live = [
           spoken: "Luego, el ferry de las 6:05 p. m., sal a más tardar a las 5:45 p. m.",
         },
       ],
+      spoken:
+        "Sal a más tardar a las 5:00 p. m. para el ferry de las 5:20 p. m. Llegada a las 5:45 p. m. Luego, el ferry de las 6:05 p. m., sal a más tardar a las 5:45 p. m. Horario de demostración.",
     },
   },
   {
@@ -724,6 +726,7 @@ const live = [
         { text: "17:00 前出发 · 17:20 的渡轮", spoken: "17:00 前出发，搭乘17:20 的渡轮" },
         { text: "接着是18:05 的渡轮 · 17:45 前出发", spoken: "接着是18:05 的渡轮，17:45 前出发" },
       ],
+      spoken: "17:00 前出发，搭乘17:20 的渡轮。17:45 抵达。接着是18:05 的渡轮，17:45 前出发。演示时刻表。",
     },
   },
 ];
@@ -859,7 +862,7 @@ export function l10nFixtures() {
     },
     live: {
       description:
-        "liveContent with the live/cases.json case's input, settings.lang and `clock`: content.ferry, content.route, content.big.lead, content.arrival.line and content.lines, each as { text, spoken } (a line's timer and plain form are the English case's own).",
+        "liveContent with the live/cases.json case's input, settings.lang and `clock`: content.ferry, content.route, content.big.lead, content.arrival.line and content.lines, each as { text, spoken } (a line's timer and plain form are the English case's own). `spoken`, in the cases that have it, is content.spoken: the first line, the arrival, the second line and the tags, each its own sentence, joined by punct.sentenceJoin and ended by punct.sentenceEnd. A part that already ends with the mark (Spanish `p. m.`) takes no second one.",
       cases: live,
     },
     pace: { description: "paceEffect(band, pace, lang).", cases: pace },

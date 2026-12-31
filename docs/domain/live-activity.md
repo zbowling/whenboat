@@ -945,12 +945,15 @@ This surface keeps it:
 
 Display times have no day period in h12 (`5:20`); h24 swaps in `17:20`.
 Spoken text always has day periods (`5:20 PM`; h24 `17:20`), ` · ` becomes
-`, `, parts are joined with `. `, and the sentence ends with `.`. A line
-that names another day keeps day periods in display (`Next: tomorrow 7:10
-AM ferry`), as today. The alert uses day periods in display text too, as
-notifications do. `{noun}` is `ferry` (WhenBoat; and Woodstock until the
-owner decides) or `shuttle` (Woodstock, if decided). Examples use the 5:20
-(arrives 5:45), plan 15 + 5, next boat 6:05 (arrives 6:30).
+`, `. Each part is a sentence of its own, joined and ended with the language's
+own marks (`punct.sentenceJoin` and `punct.sentenceEnd`: `. ` and `.`, `。` in
+Chinese), and a part that already ends with the mark (Spanish `5:20 p. m.`)
+takes no second one. A line that names another day keeps day periods in
+display (`Next: tomorrow 7:10 AM ferry`), as today. The alert uses day periods
+in display text too, as notifications do. `{noun}` is `ferry` (WhenBoat; and
+Woodstock until the owner decides) or `shuttle` (Woodstock, if decided).
+Examples use the 5:20 (arrives 5:45), plan 15 + 5, next boat 6:05 (arrives
+6:30).
 
 | Field | h12 display | h24 display | Spoken (h12) | Status |
 |---|---|---|---|---|
