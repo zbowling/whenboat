@@ -54,7 +54,6 @@
     <string name="armed_restricted">Alerta programada para {time|art} %1$s, pero el uso de batería de WhenBoat está restringido, así que Android retiene la alerta hasta que abras la app.</string>
     <string name="open_battery_settings">Permitir uso de batería en segundo plano</string>
     <string name="armed_but_silent">Alerta programada para {time|art} %1$s, pero el canal Alertas de salida está en silencio en los ajustes del sistema, así que no sonará la bocina.</string>
-    <string name="notifications_off">Las notificaciones de WhenBoat están desactivadas, así que no se puso ningún recordatorio.</string>
     <string name="channel_off">Este canal de alertas está desactivado en los ajustes del sistema, así que no se programó ningún recordatorio.</string>
     <string name="schedule_failed">Android no aceptó la alarma, así que no se puso ningún recordatorio.</string>
     <string name="storage_full">El almacenamiento del teléfono está lleno, así que no se pudo guardar el recordatorio y no se programó ninguna alerta.</string>
@@ -142,7 +141,7 @@
     <string name="cancel">Cancelar</string>
     <string name="ok">OK</string>
     <string name="about">Acerca de</string>
-    <string name="privacy_policy">Privacidad</string>
+    <string name="privacy_policy">Política de privacidad</string>
     <string name="terms">Términos</string>
     <string name="licenses">Licencias de código abierto</string>
     <string name="licenses_intro">%1$s para Android incluye el software de código abierto que aparece abajo. El texto completo de cada licencia viene en la app, así que puedes leerlo aquí sin conexión.</string>
@@ -348,8 +347,8 @@
     <string name="summary_demo">Horario de demostración (sintético)</string>
     <string name="summary_ranges">%1$s · versión %2$s · %3$s</string>
     <string name="summary_verified">%1$s · versión %2$s · verificado %3$s · %4$s</string>
-    <string name="independent_one">WhenBoat es una app independiente y no está afiliada ni respaldada por el operador.</string>
-    <string name="independent_many">WhenBoat es una app independiente y no está afiliada ni respaldada por ningún operador de ferry.</string>
+    <string name="independent_one">WhenBoat es una app independiente y no está afiliada ni respaldada por el operador. Consulta siempre los avisos oficiales.</string>
+    <string name="independent_many">WhenBoat es una app independiente y no está afiliada ni respaldada por ningún operador de ferry. Consulta siempre los avisos oficiales.</string>
     <string-array name="weekdays_short">
         <item>lun</item>
         <item>mar</item>

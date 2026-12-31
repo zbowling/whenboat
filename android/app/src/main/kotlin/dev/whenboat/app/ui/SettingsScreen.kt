@@ -393,7 +393,7 @@ internal fun attribution(
     val whom = if (many) "any ferry operator" else "the operator"
     val independent =
         res?.getString(if (many) R.string.independent_many else R.string.independent_one)
-            ?: "WhenBoat is an independent app and is not affiliated with or endorsed by $whom."
+            ?: "WhenBoat is an independent app and is not affiliated with or endorsed by $whom. Always check official notices."
     // The operators' credits are the timetable's own words (never translated); the independence line is ours.
     return "${credits.joinToString(" ")} $independent"
 }

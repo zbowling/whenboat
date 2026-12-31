@@ -5,7 +5,6 @@
     <string name="no_data_body">Woodstock tải lịch phà một lần, sau đó dùng được khi không có mạng. Ứng dụng không bao giờ hiển thị giờ chưa được xác minh.</string>
     <string name="armed_inexact">Đã đặt lời nhắc khoảng %1$s. Woodstock không được phép đặt báo thức chính xác, nên Android có thể nhắc sớm tối đa 10 phút, hoặc trễ khi điện thoại ở chế độ chờ.</string>
     <string name="armed_restricted">Đã đặt lời nhắc lúc %1$s, nhưng pin của Woodstock bị hạn chế, nên Android giữ lời nhắc cho đến khi bạn mở ứng dụng.</string>
-    <string name="notifications_off">Thông báo của Woodstock đang tắt, nên chưa đặt lời nhắc nào.</string>
     <string name="status_notifications_off">Thông báo của Woodstock đang tắt.</string>
     <string name="status_restricted">Pin của Woodstock bị hạn chế, nên lời nhắc không thể kêu cho đến khi bạn mở ứng dụng.</string>
     <string name="notification_settings_explain">Âm thanh và rung cho lời nhắc giờ đi</string>

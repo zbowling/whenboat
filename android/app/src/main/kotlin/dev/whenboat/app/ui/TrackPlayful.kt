@@ -156,7 +156,7 @@ fun bobOf(
 
 /**
  * Whether a tap may splash (spec §17.1): the rider's `Default sound` isn't
- * `Quiet alert`, the ringer is on (never on vibrate or silent) and Do Not
+ * `Quiet`, the ringer is on (never on vibrate or silent) and Do Not
  * Disturb is off, the last splash was at least a second ago, and no leave
  * alert sounded in the last 3 s. [sinceSplashMs] and [sinceAlertMs] are null
  * when there has been none.

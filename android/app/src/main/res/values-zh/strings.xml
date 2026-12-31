@@ -45,7 +45,7 @@
     <string name="your_timing">你的时间</string>
     <string name="sound">声音</string>
     <string name="sound_horn">船笛</string>
-    <string name="sound_quiet">静音提醒</string>
+    <string name="sound_quiet">静音</string>
     <string name="set_reminder">设置出发提醒</string>
     <string name="update_reminder">更新出发提醒</string>
     <string name="remove_reminder">移除提醒</string>
@@ -54,7 +54,6 @@
     <string name="armed_restricted">已设置%1$s 的提醒，但 WhenBoat 的电池用量受限，因此 Android 会等到你打开应用才发出提醒。</string>
     <string name="open_battery_settings">允许后台电池用量</string>
     <string name="armed_but_silent">已设置%1$s 的提醒，但系统设置中的“出发提醒”通知渠道已静音，因此船笛不会响起。</string>
-    <string name="notifications_off">WhenBoat 的通知已关闭，因此未设置提醒。</string>
     <string name="channel_off">此提醒渠道已在系统设置中关闭，因此未设置提醒。</string>
     <string name="schedule_failed">Android 未能设置闹钟，因此未设置提醒。</string>
     <string name="storage_full">手机存储空间已满，无法保存提醒，也未设置提醒。</string>
@@ -142,7 +141,7 @@
     <string name="cancel">取消</string>
     <string name="ok">确定</string>
     <string name="about">关于</string>
-    <string name="privacy_policy">隐私</string>
+    <string name="privacy_policy">隐私政策</string>
     <string name="terms">条款</string>
     <string name="licenses">开源许可</string>
     <string name="licenses_intro">Android 版 %1$s 包含以下开源软件。每份许可的完整文本都在应用中，无需联网即可在此阅读。</string>
@@ -340,8 +339,8 @@
     <string name="summary_demo">演示时刻表（模拟数据）</string>
     <string name="summary_ranges">%1$s · 版本 %2$s · %3$s</string>
     <string name="summary_verified">%1$s · 版本 %2$s · 已核实 %3$s · %4$s</string>
-    <string name="independent_one">WhenBoat 是独立应用，与运营商无关，也未获其认可。</string>
-    <string name="independent_many">WhenBoat 是独立应用，与任何渡轮运营商无关，也未获其认可。</string>
+    <string name="independent_one">WhenBoat 是独立应用，与运营商无关，也未获其认可。请随时查看官方公告。</string>
+    <string name="independent_many">WhenBoat 是独立应用，与任何渡轮运营商无关，也未获其认可。请随时查看官方公告。</string>
     <string-array name="weekdays_short">
         <item>周一</item>
         <item>周二</item>

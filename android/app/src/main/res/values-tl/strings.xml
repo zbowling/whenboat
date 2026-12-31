@@ -45,7 +45,7 @@
     <string name="your_timing">Ang timing mo</string>
     <string name="sound">Tunog</string>
     <string name="sound_horn">Busina ng barko</string>
-    <string name="sound_quiet">Tahimik na alerto</string>
+    <string name="sound_quiet">Tahimik</string>
     <string name="set_reminder">Mag-set ng alerto sa pag-alis</string>
     <string name="update_reminder">I-update ang alerto sa pag-alis</string>
     <string name="remove_reminder">Alisin ang paalala</string>
@@ -54,7 +54,6 @@
     <string name="armed_restricted">May alerto para sa %1$s, pero limitado ang paggamit ng baterya ng WhenBoat, kaya pinipigilan muna ng Android ang alerto hanggang buksan mo ang app.</string>
     <string name="open_battery_settings">Payagan ang paggamit ng baterya sa background</string>
     <string name="armed_but_silent">May alerto para sa %1$s, pero tahimik ang channel na Mga alerto sa pag-alis sa mga setting ng system, kaya walang busina.</string>
-    <string name="notifications_off">Naka-off ang mga notification para sa WhenBoat, kaya walang paalalang na-set.</string>
     <string name="channel_off">Naka-off ang alert channel na ito sa mga setting ng system, kaya walang paalalang na-set.</string>
     <string name="schedule_failed">Hindi tinanggap ng Android ang alarm, kaya walang paalalang na-set.</string>
     <string name="storage_full">Puno na ang storage ng telepono, kaya hindi na-save ang paalala at walang alertong na-set.</string>
@@ -142,7 +141,7 @@
     <string name="cancel">Kanselahin</string>
     <string name="ok">OK</string>
     <string name="about">Tungkol dito</string>
-    <string name="privacy_policy">Privacy</string>
+    <string name="privacy_policy">Patakaran sa privacy</string>
     <string name="terms">Mga Tuntunin</string>
     <string name="licenses">Mga open-source na lisensya</string>
     <string name="licenses_intro">Kasama sa %1$s para sa Android ang open-source na software sa ibaba. Nasa app ang buong teksto ng bawat lisensya, kaya mababasa mo ito rito kahit walang koneksyon.</string>
@@ -344,8 +343,8 @@
     <string name="summary_demo">Demo na iskedyul (synthetic)</string>
     <string name="summary_ranges">%1$s · bersyon %2$s · %3$s</string>
     <string name="summary_verified">%1$s · bersyon %2$s · beripikado %3$s · %4$s</string>
-    <string name="independent_one">Ang WhenBoat ay isang independiyenteng app at hindi kaanib o inendorso ng operator.</string>
-    <string name="independent_many">Ang WhenBoat ay isang independiyenteng app at hindi kaanib o inendorso ng anumang ferry operator.</string>
+    <string name="independent_one">Ang WhenBoat ay isang independiyenteng app at hindi kaanib o inendorso ng operator. Laging tingnan ang mga opisyal na abiso.</string>
+    <string name="independent_many">Ang WhenBoat ay isang independiyenteng app at hindi kaanib o inendorso ng anumang ferry operator. Laging tingnan ang mga opisyal na abiso.</string>
     <string-array name="weekdays_short">
         <item>Lun</item>
         <item>Mar</item>

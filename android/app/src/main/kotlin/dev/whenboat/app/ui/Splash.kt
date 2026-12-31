@@ -49,7 +49,7 @@ class SplashGate(
  * Plays the splash through a SoundPool as `USAGE_ASSISTANCE_SONIFICATION`
  * (a touch sound: it mixes under the rider's music and never takes audio
  * focus), at [SPLASH_GAIN], and only when [gate] lets it: `Default sound`
- * isn't `Quiet alert`, the ringer mode is normal (never on vibrate or silent),
+ * isn't `Quiet`, the ringer mode is normal (never on vibrate or silent),
  * Do Not Disturb is off, a second since the last one, 3 s since a leave alert.
  * [prepare] loads the sound (call it off the main thread); a tap before it has
  * loaded is silent. [release] when the screen goes.

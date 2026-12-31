@@ -45,7 +45,7 @@
     <string name="your_timing">Thời gian của bạn</string>
     <string name="sound">Âm thanh</string>
     <string name="sound_horn">Còi tàu</string>
-    <string name="sound_quiet">Nhắc im lặng</string>
+    <string name="sound_quiet">Im lặng</string>
     <string name="set_reminder">Đặt lời nhắc giờ đi</string>
     <string name="update_reminder">Cập nhật lời nhắc giờ đi</string>
     <string name="remove_reminder">Xóa lời nhắc</string>
@@ -54,7 +54,6 @@
     <string name="armed_restricted">Đã đặt lời nhắc lúc %1$s, nhưng pin của WhenBoat bị hạn chế, nên Android giữ lời nhắc cho đến khi bạn mở ứng dụng.</string>
     <string name="open_battery_settings">Cho phép dùng pin trong nền</string>
     <string name="armed_but_silent">Đã đặt lời nhắc lúc %1$s, nhưng kênh Lời nhắc giờ đi đang im lặng trong cài đặt hệ thống nên còi tàu sẽ không kêu.</string>
-    <string name="notifications_off">Thông báo của WhenBoat đang tắt, nên chưa đặt lời nhắc nào.</string>
     <string name="channel_off">Kênh nhắc này đang tắt trong cài đặt hệ thống, nên chưa đặt lời nhắc nào.</string>
     <string name="schedule_failed">Android không nhận báo thức, nên chưa đặt lời nhắc nào.</string>
     <string name="storage_full">Bộ nhớ điện thoại đã đầy nên không lưu được lời nhắc và chưa đặt được lời nhắc nào.</string>
@@ -142,7 +141,7 @@
     <string name="cancel">Hủy</string>
     <string name="ok">OK</string>
     <string name="about">Giới thiệu</string>
-    <string name="privacy_policy">Quyền riêng tư</string>
+    <string name="privacy_policy">Chính sách quyền riêng tư</string>
     <string name="terms">Điều khoản</string>
     <string name="licenses">Giấy phép mã nguồn mở</string>
     <string name="licenses_intro">%1$s cho Android có dùng phần mềm mã nguồn mở bên dưới. Toàn văn từng giấy phép có sẵn trong ứng dụng, nên bạn có thể đọc tại đây khi không có mạng.</string>
@@ -340,8 +339,8 @@
     <string name="summary_demo">Lịch phà demo (dữ liệu mô phỏng)</string>
     <string name="summary_ranges">%1$s · phiên bản %2$s · %3$s</string>
     <string name="summary_verified">%1$s · phiên bản %2$s · đã xác minh %3$s · %4$s</string>
-    <string name="independent_one">WhenBoat là ứng dụng độc lập, không liên kết với và không được nhà vận hành bảo trợ.</string>
-    <string name="independent_many">WhenBoat là ứng dụng độc lập, không liên kết với và không được bất kỳ nhà vận hành phà nào bảo trợ.</string>
+    <string name="independent_one">WhenBoat là ứng dụng độc lập, không liên kết với và không được nhà vận hành bảo trợ. Hãy luôn xem thông báo chính thức.</string>
+    <string name="independent_many">WhenBoat là ứng dụng độc lập, không liên kết với và không được bất kỳ nhà vận hành phà nào bảo trợ. Hãy luôn xem thông báo chính thức.</string>
     <string-array name="weekdays_short">
         <item>T2</item>
         <item>T3</item>
