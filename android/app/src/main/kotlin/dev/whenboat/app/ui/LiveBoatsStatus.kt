@@ -68,6 +68,8 @@ internal fun LiveBoatsStatus(
     doc: VesselsDoc?,
     /** The first poll has finished. */
     loaded: Boolean,
+    /** The report is too old to show, and the answer to a newer request hasn't come. */
+    late: Boolean,
     /** When the next poll is due; null while one is running. */
     nextAt: Long?,
     now: () -> Long,
@@ -80,6 +82,10 @@ internal fun LiveBoatsStatus(
 ) {
     val colors = WB.colors
     val style = WB.type.next
+    if (late) {
+        Text(stringResource(R.string.live_updating), style = style, color = colors.ink2, modifier = modifier)
+        return
+    }
     if (doc == null || doc.status != "live") {
         val why =
             when {

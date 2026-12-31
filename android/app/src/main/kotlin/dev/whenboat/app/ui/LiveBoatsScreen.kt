@@ -1,7 +1,8 @@
-// The Live boats tab: where the operator's boats are now (data/Vessels.kt),
-// as a plain chart of the bay and a list. It polls only while the screen is
-// resumed. Positions are shown, never used: the answer still comes from the
-// timetable.
+// The Live boats tab: where the operator's boats are now (data/Vessels.kt), on
+// the miniature Bay or the 2D map, with the list over it. A plain chart stands
+// in for the 2D map until its basemap loads, or if it can't. It polls only
+// while the screen is resumed. Positions are shown, never used: the answer
+// still comes from the timetable.
 package dev.whenboat.app.ui
 
 import androidx.compose.foundation.Canvas
@@ -135,21 +136,33 @@ import kotlin.math.min
 import kotlin.math.roundToInt
 
 private const val POLL_MS = 15_000L
+
+/** How long the last report is shown without a newer one. */
 private const val KEEP_MS = 120_000L
 
-/** The API's limit for a live feed: a newest report older than this isn't shown as live. */
+/** The API's limit for a live feed: a newest position older than this isn't shown as live. */
 private const val FEED_STALE_MS = 300_000L
+
+/** How long the boats of a report too old to show wait for a newer one's answer. */
+private const val QUICK_ANSWER_MS = 1_000L
 
 /** From this age a boat's line says how old its report is. */
 private const val OLD_REPORT_MS = 120_000L
 private const val MINUTE_MS = 60_000L
 
-private fun stale(
-    d: VesselsDoc?,
+/**
+ * Whether the last report may still be shown when no newer one has come: for
+ * 2 minutes after it came, and only while its newest position ([observedAt],
+ * null when it gives none) is 5 minutes old or less.
+ * Flow: docs/flows/live-boats.md#poll-while-the-tab-is-open
+ */
+internal fun keepsReport(
+    fetchedAt: Long,
+    observedAt: String?,
     now: Long,
 ): Boolean {
-    val observed = d?.observedAt?.let { runCatching { parseInstant(it).toEpochMilli() }.getOrNull() } ?: return false
-    return now - observed > FEED_STALE_MS
+    val newest = observedAt?.let { runCatching { parseInstant(it).toEpochMilli() }.getOrNull() }
+    return now - fetchedAt <= KEEP_MS && (newest == null || now - newest <= FEED_STALE_MS)
 }
 
 /** From this width the list is a sidebar beside the map; narrower, a sheet over its bottom. */
@@ -284,7 +297,7 @@ private fun Vessel.route(): Triple<String, String, String?>? =
 
 /**
  * Boats by route (routes by name), then those on special event service, then the boats on no route:
- * the way riders look for a boat.
+ * the way riders look for a boat. A route is its id: a group has its first boat's name and color for it.
  * With boats of several operators, each group names its own.
  * Flow: docs/flows/live-boats.md#group-boats-by-route
  */
@@ -296,9 +309,11 @@ fun byRoute(
     val groups =
         vessels
             .mapNotNull { v -> v.route()?.let { it to v } }
-            .groupBy({ it.first }, { it.second })
-            .map { (route, boats) -> RouteGroup(route.first, route.second, route.third, operatorOf(boats.first()), boats) }
-            .sortedBy { it.name }
+            .groupBy { (route) -> route.first }
+            .map { (id, on) ->
+                val (route, first) = on.first()
+                RouteGroup(id, route.second, route.third, operatorOf(first), on.map { it.second })
+            }.sortedBy { it.name }
     // In the operators' order, so the groups keep their places as boats come and go.
     val byOperator = { boats: List<Vessel> ->
         val named = boats.groupBy(operatorOf)
@@ -380,19 +395,32 @@ fun LiveBoatsScreen(
     var polledAt by remember { mutableLongStateOf(0L) }
     // When the next one is due; null while one is running.
     var nextAt by remember { mutableStateOf<Long?>(null) }
+    // The rider came back to a report too old to show, and the answer to a newer request hasn't come.
+    var late by remember { mutableStateOf(false) }
+    val tooOld = { doc?.let { !keepsReport(fetchedAt, it.observedAt, now()) } == true }
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     LaunchedEffect(lifecycle) {
         lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            late = tooOld()
             while (true) {
                 nextAt = null
+                // A quick answer replaces an old report in place; without one its boats go and the docks stay.
+                val clearing =
+                    launch {
+                        if (late) {
+                            delay(QUICK_ANSWER_MS)
+                            doc = doc?.cleared
+                        }
+                    }
                 val got = load()
+                clearing.cancel()
                 if (got != null) {
                     doc = got
                     fetchedAt = now()
-                } else if (now() - fetchedAt > KEEP_MS || stale(doc, now())) {
-                    // Kept through a failed poll only while its newest report is still recent.
-                    doc = null
+                } else if (tooOld()) {
+                    doc = doc?.cleared
                 }
+                late = false
                 loaded = true
                 polledAt = now()
                 nextAt = polledAt + POLL_MS
@@ -654,11 +682,11 @@ fun LiveBoatsScreen(
                 focus = BoatFocus(it)
             }
         }
-        // The boat the answer led here, picked in the first live report. One that isn't there is said to be
-        // missing, and never moves the map later.
+        // The boat the answer led here, picked in the first live report that lands after the rider asked for it.
+        // One that isn't there is said to be missing, and never moves the map later.
         val found = if (d?.status == "live") sought?.let { s -> s.among(d.vessels.map { it.name }) } else null
-        LaunchedEffect(d, sought) {
-            if (d?.status != "live" || sought == null || sought.missed) return@LaunchedEffect
+        LaunchedEffect(d, fetchedAt, sought) {
+            if (d?.status != "live" || sought == null || sought.missed || fetchedAt < sought.since) return@LaunchedEffect
             val boat = found?.let { d.vessels[it] }
             if (boat == null) {
                 onSought(sought.copy(missed = true))
@@ -718,6 +746,7 @@ fun LiveBoatsScreen(
                 LiveBoatsStatus(
                     d,
                     loaded,
+                    late,
                     nextAt,
                     now,
                     time,

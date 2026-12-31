@@ -89,7 +89,10 @@ data class VesselsDoc(
     val vessels: List<Vessel> = emptyList(),
     /** The operators whose boats are in [vessels]. */
     val operators: List<LiveOperator> = emptyList(),
-)
+) {
+    /** What stays of a report too old to show: its docks. */
+    val cleared: VesselsDoc get() = copy(status = "unavailable", observedAt = null, vessels = emptyList())
+}
 
 /** What a one-route app shows of the live boats: its docks, and the boats at or between them. */
 data class LiveBoatsScope(
