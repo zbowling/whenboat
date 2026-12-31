@@ -86,22 +86,35 @@ struct HereEarlyReadingTests {
         #expect(try here(c).held == here(alone).held)
     }
 
-    /// In a moving car a drive's first reading shows the distance and the minutes at once: only a walk has a walker's speed limit.
-    @Test func aFirstReadingAtSpeedCountsForADrive() async throws {
-        var settings = screen.settings
-        settings.gettingThere = GettingThere.drive.rawValue
-        settings.gettingThereAsked = true
-        let provider = EarlyProvider()
-        provider.first = screen.fix(north: 1600, accuracy: 65)
-        provider.first?.speedMps = 15
-        let c = controller(provider)
-        c.show()
-        await c.settle(until: { c.beforeEarly != nil })
-        let early = try #require(
-            c.tripHere(from: "sf-ferry-building", to: "alameda-seaplane", usualMinutes: 10, settings: settings, near: true, now: screen.now)
-        )
-        #expect(c.pending && early.early, "the ask goes on")
-        #expect(early.you == .fresh && early.crowMm != nil && early.mode == .drive && early.hereBand != nil)
+    /// The first reading counts in the rider's own way: at car speed it shows the distance and the minutes to a
+    /// driver at once, and says nothing about a walk, whose fix is still being found.
+    @Test func aFirstReadingAtSpeedCountsForADriveOnly() async throws {
+        func early(_ way: GettingThere) async throws -> (here: TripHere, pending: Bool) {
+            var settings = screen.settings
+            settings.gettingThere = way.rawValue
+            settings.gettingThereAsked = true
+            let provider = EarlyProvider()
+            provider.first = screen.fix(north: 1600, accuracy: 65)
+            provider.first?.speedMps = 15
+            let c = controller(provider)
+            func here() throws -> TripHere {
+                try #require(
+                    c.tripHere(
+                        from: "sf-ferry-building", to: "alameda-seaplane", usualMinutes: 10, settings: settings, near: true,
+                        now: screen.now))
+            }
+            // The screen asks what is known before it shows, as `AppModel` does.
+            _ = try here()
+            c.show()
+            await c.settle(until: { provider.asked })
+            return (try here(), c.pending)
+        }
+        let drive = try await early(.drive)
+        #expect(drive.pending && drive.here.early, "the ask goes on")
+        #expect(drive.here.you == .fresh && drive.here.crowMm != nil && drive.here.mode == .drive && drive.here.hereBand != nil)
+        let walk = try await early(.walk)
+        #expect(walk.pending && walk.here.you == .finding && walk.here.crowMm == nil)
+        #expect(walk.here.driveFloor == nil && walk.here.tooFar == nil && !walk.here.early)
     }
 
     @Test func aCancelledFixTakesItsEarlyReadingWithIt() async throws {
