@@ -2916,6 +2916,9 @@ export function boot() {
     ends: tripEnds,
     stored: storedEnds,
     save: (next) => {
+      setPrefs({ ends: next });
+    },
+    saveTime: (next) => {
       browsed = null;
       setPrefs({ ends: next });
     },

@@ -327,6 +327,39 @@ test("a row still shows its own boat, with when it gets there", async ({ page })
   await expect(detail(page)).toContainText("6:05 ferry");
 });
 
+test("changing where they leave from keeps the boat they tapped, and a time set or cleared lets it go", async ({
+  page,
+}) => {
+  await open(page, { places: [HOME] });
+  const second = rows(page).nth(1);
+  await second.click();
+  await expect(detail(page)).toContainText("6:05");
+  await setFrom(page).click();
+  await from(page).getByRole("button", { name: /^Home/ }).click();
+  await expect(headline(page)).toHaveText(/^Leave Home /);
+  await expect(detail(page)).toContainText("6:05");
+  await from(page).getByRole("button", { name: "Drive", exact: true }).click();
+  await expect(detail(page)).toContainText("6:05");
+  await from(page).getByRole("button", { name: "Custom time", exact: true }).click();
+  await from(page).getByRole("button", { name: "5 min", exact: true }).click();
+  await expect(headline(page)).toHaveText("Leave Home in 1 hr 7 min");
+  await expect(detail(page)).toContainText("6:05");
+  await from(page).getByRole("button", { name: "Remove Home" }).click();
+  await expect(headline(page)).toHaveText("Departs in 1 hr 17 min");
+  await expect(detail(page)).toContainText("6:05");
+  await from(page).getByRole("button", { name: "Done" }).click();
+
+  // 6:00 is the 5:20's.
+  await setBy(page).click();
+  await expect(by(page).locator("#ends-time")).toHaveValue("18:00");
+  await by(page).getByRole("button", { name: "Done" }).click();
+  await expect(detail(page)).toContainText("5:20 ferry");
+  await second.click();
+  await expect(detail(page)).toContainText("6:05");
+  await page.getByRole("button", { name: "Clear arrive by time" }).click();
+  await expect(detail(page)).toContainText("5:20 ferry");
+});
+
 test("a time no boat meets says so, and offers the soonest", async ({ page }) => {
   await open(page, {
     to: { "alameda-seaplane": { minutes: 10 } },
