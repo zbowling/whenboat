@@ -14,7 +14,7 @@ export const LEAST_TRIPS = 4;
 const OLDEST_DAYS = 26 * 7;
 /**
  * Two trips of one boat are one ride when they leave within this many minutes,
- * at a stop in `stayAboard`. The file has no arrival times to measure a layover by.
+ * at a stop in `stayAboard`. Measured between departures, not as a layover.
  */
 const STAY_MINUTES = 45;
 /** Clients drop a level this many days after the last count. */
