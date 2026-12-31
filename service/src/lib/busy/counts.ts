@@ -12,7 +12,10 @@ export const TRIPS_KEPT = 8;
 export const LEAST_TRIPS = 4;
 /** Trips longer ago than this, at the last count, ran in another season. */
 const OLDEST_DAYS = 26 * 7;
-/** Two trips of one boat are one ride when they leave within this many minutes, at a stop in `stayAboard`. */
+/**
+ * Two trips of one boat are one ride when they leave within this many minutes,
+ * at a stop in `stayAboard`. The file has no arrival times to measure a layover by.
+ */
 const STAY_MINUTES = 45;
 /** Clients drop a level this many days after the last count. */
 export const BUSY_MAX_DAYS = 90;
@@ -139,12 +142,11 @@ export function busyFromCounts(
   if (runs.size === 0) throw new Error("the counts have no rows");
 
   const unusual = new Set([...unusualDates(from, to), ...Object.keys(config.skipDates)]);
+  const withoutGate = (name: string) => name.replace(/ Gate [A-Z]$/, "");
   const unknownStops: Record<string, number> = {};
   const slug = (name: string): string | null => {
-    const stop = name.replace(/ Gate [A-Z]$/, "");
-    const found = Object.hasOwn(config.stops, stop) ? (config.stops[stop] ?? null) : null;
-    if (found === null) unknownStops[stop] = (unknownStops[stop] ?? 0) + 1;
-    return found;
+    const stop = withoutGate(name);
+    return Object.hasOwn(config.stops, stop) ? (config.stops[stop] ?? null) : null;
   };
 
   /** One departure to one stop: another timetable's boat may go further. */
@@ -172,6 +174,11 @@ export function busyFromCounts(
     legs.forEach((leg, i) => {
       // A negative count is a mistake in the file, not a trip.
       if (!leg.counted || leg.people < 0 || leg.at >= 24 * 60 || config.skipRoutes.includes(leg.route)) return;
+      for (const name of [leg.origin, leg.destination]) {
+        if (slug(name) !== null) continue;
+        const stop = withoutGate(name);
+        unknownStops[stop] = (unknownStops[stop] ?? 0) + 1;
+      }
       const origin = slug(leg.origin);
       if (origin === null) return;
       const sized = !config.skipBoats.includes(leg.vessel) && Object.hasOwn(fleet, leg.vessel);
@@ -201,7 +208,7 @@ export function busyFromCounts(
   const trips = new Map<string, BusyTrip>();
   for (const past of departures.values()) {
     const kept = past.trips
-      .filter((t) => t.date > since)
+      .filter((t) => t.date >= since)
       .sort((a, b) => (a.date < b.date ? -1 : 1))
       .slice(-TRIPS_KEPT);
     if (kept.length < LEAST_TRIPS || (kept.at(-1)?.date ?? "") < oldest) continue;
@@ -242,7 +249,7 @@ function* ride(
       if (joined || !stays || leg.at - last.at > STAY_MINUTES) return;
       joined = true;
     }
-    if (!leg.counted) return;
+    if (!leg.counted || leg.people < 0) return;
     yield [i, leg];
     last = leg;
   }
