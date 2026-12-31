@@ -29,6 +29,15 @@ struct ParkingFixtureTests {
             here: h["here"] as! Bool, spoken: h["spoken"] as! String)
     }
 
+    @Test(arguments: Fixtures.ids(group("reaches")))
+    func reaches(_ id: String) throws {
+        let c = Fixtures.find(Self.group("reaches"), id)
+        let got = Parking.reachesLot(
+            scheduledDeparture: try #require(Fixtures.date(c["scheduledDeparture"])), marginMinutes: c["marginMinutes"] as! Int,
+            parkAndWalkMinutes: c["parkAndWalkMinutes"] as? Int, now: Fixtures.date(c["now"]))
+        #expect(got == Fixtures.date(c["expect"]))
+    }
+
     @Test(arguments: StyledCase.all(Fixtures.ids(group("rows"))))
     func rows(_ sc: StyledCase) {
         let c = Fixtures.find(Self.group("rows"), sc.id)

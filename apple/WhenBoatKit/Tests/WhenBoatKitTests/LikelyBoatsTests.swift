@@ -101,6 +101,20 @@ import Testing
         #expect(rows.dropFirst().allSatisfy { boats.boat($0.sailing, lang: "en") == nil })
     }
 
+    @Test func aBoatThatDoesNotRunHasNoName() throws {
+        var sailing = try rows()[0].sailing
+        let boats = LikelyBoats(now: { DemoData.screenshotInstant }, fetch: { _ in nil })
+        boats.show(argo(sailing).sailings)
+        #expect(boats.likely(sailing)?.name == "Argo")
+        sailing.suspension = BoatSuspension(state: .suspended, service: .ferry)
+        #expect(boats.likely(sailing) == nil)
+        sailing.suspension = nil
+        for status in [SailingStatus.cancelled, .skipped] {
+            sailing.status = status
+            #expect(boats.likely(sailing) == nil, "\(status)")
+        }
+    }
+
     @Test func decodesTheAPIDocument() throws {
         let json = """
             {"apiVersion":1,"region":"sfbay","status":"live","sailings":[

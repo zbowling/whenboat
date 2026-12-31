@@ -140,6 +140,13 @@ public enum Parking {
             full: L10n.tr(lang, "parking.labelFull"), source: L10n.tr(lang, "parking.labelSource"))
     }
 
+    /// When a rider who drives reaches the lot: before the scheduled departure by the margin and the terminal's
+    /// park-and-walk minutes (nil: none known), and never before `now` when it is given.
+    static func reachesLot(scheduledDeparture: Date, marginMinutes: Int, parkAndWalkMinutes: Int?, now: Date?) -> Date {
+        let at = scheduledDeparture.addingTimeInterval(-Double(marginMinutes + (parkAndWalkMinutes ?? 0)) * 60)
+        return now.map { max($0, at) } ?? at
+    }
+
     /// A saved copy older than this says no price.
     static let copyMax: TimeInterval = 14 * 86_400
     /// Nor does a lot whose source was last checked longer ago than this.

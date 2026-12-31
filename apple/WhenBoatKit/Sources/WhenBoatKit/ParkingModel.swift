@@ -226,9 +226,10 @@ public extension Parking {
         _ settings: UserSettings, saved: SavedParking, terminal: String, scheduled: Date, marginMinutes: Int
     ) -> TripCheck.Lot? {
         guard drives(settings, to: terminal) else { return nil }
-        let before = marginMinutes + (settings.driverDefaults?.parking[terminal] ?? 0)
-        return TripCheck.Lot(
-            doc: saved.doc, terminal: terminal, at: scheduled.addingTimeInterval(-Double(before) * 60), fetchedAt: saved.fetchedAt)
+        let at = reachesLot(
+            scheduledDeparture: scheduled, marginMinutes: marginMinutes, parkAndWalkMinutes: settings.driverDefaults?.parking[terminal],
+            now: nil)
+        return TripCheck.Lot(doc: saved.doc, terminal: terminal, at: at, fetchedAt: saved.fetchedAt)
     }
 
     /// How full the lot usually is for each of one day's boats, or nil for a
@@ -243,10 +244,19 @@ public extension Parking {
         return self.rows(saved.doc, terminal: s.from.id, ats: ats, style: s.style, lang: s.lang)
     }
 
-    /// Before the boat by the margin and the park-and-walk minutes, and never in the past.
     private static func reachesLot(_ s: ClockState, _ settings: UserSettings, departure: Date, now: Date) -> Date {
-        let before = s.plan.marginMinutes + (settings.driverDefaults?.parking[s.from.id] ?? 0)
-        return max(now, departure.addingTimeInterval(-Double(before) * 60))
+        reachesLot(
+            scheduledDeparture: departure, marginMinutes: s.plan.marginMinutes,
+            parkAndWalkMinutes: settings.driverDefaults?.parking[s.from.id], now: now)
+    }
+
+    /// The settings the line and the timetable's bars go by. From a saved place, its own way to `terminal` counts,
+    /// not the terminal's way or typed time.
+    static func settings(_ settings: UserSettings, from end: FromEnd?, terminal: String?) -> UserSettings {
+        guard case .place(_, let mode, _)? = end, let terminal else { return settings }
+        var out = settings
+        out.terminals[terminal] = TerminalTime(gettingThere: mode.rawValue)
+        return out
     }
 
     /// Whether the rider drives to `terminal`, by what they chose or typed for it, never by a learned time.

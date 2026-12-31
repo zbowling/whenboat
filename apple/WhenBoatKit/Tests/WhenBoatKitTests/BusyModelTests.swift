@@ -275,11 +275,19 @@ struct BusyRowTests {
         return (data.rowModel(day: nil, arrivals: true), data.cells)
     }
 
-    @Test func voiceOverHearsTheLevelLast() throws {
+    /// The one order for every platform (docs/design/components.md, Rows): the
+    /// likely boat, the lot, how full the boat is, then the reminder.
+    @Test func voiceOverHearsTheLevelAfterTheBoatAndTheLot() throws {
         var (row, _) = try model()
         let before = row.spokenLabel
         row.busy = busier
         #expect(row.spokenLabel == before + ". Usually busier. Bike spots often full")
+        row.boat = Labels.boat(name: "Argo", people: nil, bikes: nil, lang: "en")
+        row.parking = ParkingRows.Row(percent: 92, band: .almost, label: "Parking: usually almost full")
+        row.armedAt = "5:00 PM"
+        #expect(
+            row.spokenLabel == before + ", likely the Argo, Parking: usually almost full. Usually busier. Bike spots often full. "
+                + "Reminder set for 5:00 PM")
     }
 
     /// 345 pt is a 393 pt phone inside its gutters, 272 pt a 320 pt one.

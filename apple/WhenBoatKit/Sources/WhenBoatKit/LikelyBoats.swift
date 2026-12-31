@@ -115,9 +115,10 @@ public final class LikelyBoats {
 
     private static func key(_ date: String, _ trip: String) -> String { "\(date)|\(trip)" }
 
-    /// The boat likely to run a sailing; nil when none is known.
+    /// The boat likely to run a sailing; nil when none is known, and for a cancelled, skipped or suspended one.
     public func likely(_ sailing: Sailing) -> LikelyBoat? {
-        guard let fetchedAt, now().timeIntervalSince(fetchedAt) <= Self.maxAge else { return nil }
+        guard sailing.status == .scheduled, sailing.suspension == nil, let fetchedAt, now().timeIntervalSince(fetchedAt) <= Self.maxAge
+        else { return nil }
         return boats[Self.key(sailing.serviceDate, sailing.tripId)]
     }
 
