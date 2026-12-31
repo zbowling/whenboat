@@ -65,7 +65,8 @@ them for Beta App Review.
 | 1.4.0 (30) | 2026-12-29 | All three products from `main` at `75231e61`, approved and in the Public beta. Not on Google Play. |
 | 1.4.0 (32) | 2026-12-30 | All three products from `main` at `a238f2b3`. WhenBoat for iPhone and iPad and Woodstock are approved and in the Public beta. The Mac app is for the Team group and is submitted for Beta App Review (`WAITING_FOR_REVIEW`), so public testers on the Mac still have build 30. Android `versionCode` 32 is on both apps' closed testing track. Build 31 was not uploaded. |
 | 1.4.0 (33) | 2026-12-30 | All three products from `main` at `804aedac`. WhenBoat for iPhone and iPad and Woodstock are approved and in the Public beta. The Mac app is for the Team group only: Apple reviews one build of a version at a time, and build 32 was still waiting. Android `versionCode` 33 went out on both apps' closed testing track. |
-| 1.4.0 (34) | 2026-12-30 | All three products from `main` at `ff0043ff`, sent the same way as build 33. The Mac app is for the Team group only. Android `versionCode` 34 is on both apps' closed testing track. |
+| 1.4.0 (34) | 2026-12-30 | All three products from `main` at `ff0043ff`, sent the same way as build 33. The Mac app is for the Team group only. Android `versionCode` 34 went out on both apps' closed testing track. |
+| 1.4.0 (35) | 2026-12-31 | All three products from `main` at `4fcdb250`, sent the same way as build 33. The Mac app is for the Team group only. Android `versionCode` 35 is on both apps' closed testing track. |
 
 What each build added: [../state.md](../state.md#build-and-beta-history).
 Update both tables when a build ships.
