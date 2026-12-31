@@ -235,9 +235,10 @@ one 13 `ink2` line under the times.
   timetable, for a boat that runs while its estimate is fresh and differs from
   the timetable. A boat past its leave time, one with no leave time and the boat
   you're on show it too. A cancelled or suspended boat, or one that skips the
-  stop, never does. Heard as `estimated 5:30 PM`, before the arrival, also where
-  the arrival is the row's status: `5:20 PM ferry, estimated 5:30 PM, arrives at
-  5:45 PM`. Pinned by `rows/cases.json` `estimates`.
+  stop, never does. Heard as `estimated 5:30 PM`, before the arrival, also at the
+  terminal and with no leave time, where the arrival is the row's status: `5:20
+  PM ferry, estimated 5:30 PM, arrives at 5:45 PM`. Pinned by `rows/cases.json`
+  `estimates`.
 - **Gate.** Rows of boats still to board show it, where the terminal has gates
   ([leave-time.md](../domain/leave-time.md#the-gate)). It is heard after the
   ferry, so it isn't taken for the arrival's: `6:05 PM ferry, Gate G, leave
