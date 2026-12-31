@@ -118,6 +118,7 @@ pass before anything is pushed.
    (`git diff origin/main...HEAD`: [open-source.md](../release/open-source.md#keep-it-clean)),
    and a check that no commit message in `origin/main..HEAD` has an
    attribution line.
-6. With the owner's go-ahead only: `git -C <main checkout> merge --ff-only
-   <integration branch>`, push `main`, and watch CI on that commit until
-   it's green.
+6. Push the integration branch and open its pull request, ready for review.
+   With the owner's go-ahead only, merge it by rebase
+   (`gh pr merge <number> --rebase`). The rebase gives the commits new ids:
+   watch CI on `main`'s new head until it's green.

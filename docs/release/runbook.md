@@ -69,8 +69,8 @@ before the merge.
 
 - [ ] Write the tester notes and, for a store release, What's New in every
   language ([store-listing/](store-listing/README.md)).
-- [ ] Bump the build numbers and push the bump as the last commit
-  ([numbers](ship-a-build.md#2-bump-the-build-numbers)).
+- [ ] Bump the build numbers and merge the bump as the last commit of its pull
+  request ([numbers](ship-a-build.md#2-bump-the-build-numbers)).
 - [ ] Wait for green CI on that commit.
 - [ ] Make one clean worktree there. Build all three from it: the Apple
   archives ([section 3](ship-a-build.md#3-apple-archive-and-upload)), the
@@ -114,7 +114,7 @@ found here means a new build number: go back to step 3.
 - [ ] Take the store pictures again where the screens they show changed
   ([section 7](ship-a-build.md#7-screenshots)).
 - [ ] Update the listing text and the
-  [review notes](store-worksheet.md#app-review-notes-for-12-and-the-macs-14).
+  [review notes](store-worksheet.md#app-review-notes-for-14).
 - [ ] Submit all three App Store versions, with manual release: WhenBoat iOS,
   WhenBoat macOS and Woodstock iOS. Check that each has build `N` attached
   ([section 5](ship-a-build.md#5-app-store-the-version-screenshots-and-submission)).

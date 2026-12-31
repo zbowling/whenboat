@@ -143,7 +143,8 @@ SKIP_BUILD=1 $S/mac-direct.sh --publish <scratch>/release-N N <scratch>/mac-N  #
    (`apple/WhenBoatDirect/dmg/`, `make assets`), laid out by
    `apple/WhenBoatDirect/dmg/settings.py`. It signs the DMG when the keychain has the Developer ID identity, notarizes
    and staples it, and checks both with Gatekeeper (`spctl`).
-5. Signs the DMG with Sparkle's `sign_update` and writes
+5. Signs the DMG with Sparkle's `sign_update`, checks that the app's own
+   `SUPublicEDKey` accepts the signature, and writes
    `<dmg>.json` next to it: version, build, minimum macOS, the EdDSA
    signature, the length and the SHA-256. None of it is secret.
 6. Runs
@@ -152,13 +153,18 @@ SKIP_BUILD=1 $S/mac-direct.sh --publish <scratch>/release-N N <scratch>/mac-N  #
    [`appcast.py`](../../.agents/skills/whenboat-release/scripts/appcast.py)
    (refusing a build number the feed already has) into out-dir.
    `MAC_NOTES=<file>` adds plain-text release notes.
-7. With `--publish`: sends the build's
+7. With `--publish`: stops if the tag `v<version>-<build>` is on another
+   commit, or if its GitHub Release is a draft or has a different DMG. It
+   sends the build's
    [crash symbols](ship-a-build.md#symbols-for-crash-reports) to Firebase,
-   creates the GitHub Release `v<version>-<build>` on
+   creates the GitHub Release on
    the commit with the DMG attached (or adds the DMG to that release if it
    exists), then `mac-publish.sh` checks the DMG against its `.json` and
    uploads the numbered DMG, then `WhenBoat.dmg`, then the appcast, and
    checks they are served. `MAC_NOTES` also opens the release's notes.
+
+If publishing stops partway, run the same command again: a release that
+already has this DMG is left as it is, and the upload goes on.
 
 ### From a GitHub Release
 
@@ -181,6 +187,8 @@ publishing, so publish only with the owner's OK.
   from the DMG, publish N+1, then `Check for Updates…`).
 - The release workflow's `mac-direct` and `mac-publish` jobs have not
   run ([ci-release.md](ci-release.md#what-is-not-verified)).
+- `mac-direct.sh`'s checks of the signature (step 5) and of the tag and the
+  GitHub Release (step 7) have run on their own, not in a whole run.
 
 <!-- files -->
 

@@ -43,8 +43,9 @@ The Blender step takes a few seconds. It also rewrites `dot.glb` and
 `selection.glb`, which don't change with the buildings, so the `git checkout`
 line puts them back.
 
-`make assets` stops when the pack changed but its revision didn't. Raise
-`revision` in `web/brand/bay/tables.json` by one for each pull request.
+`make assets` stops, with the apps' models untouched, when the pack changed
+but its revision didn't. Raise `revision` in `web/brand/bay/tables.json` by one
+for each pull request.
 
 To run step 1, follow [Rebuild the assets](../design/studies/bay/README.md#rebuild-the-assets),
 then replace `land.json.gz`.

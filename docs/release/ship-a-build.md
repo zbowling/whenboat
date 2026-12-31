@@ -19,10 +19,10 @@ skill. Related pages, not repeated here:
 
 ## Ground rules
 
-- **The owner approves every outward step**: pushing `main`, each upload,
-  each review submission, Play's "Send for review", any public deploy and
-  any message. Ask in chat, naming the build and the products, and wait
-  for a yes.
+- **The owner approves every outward step**: merging to `main`, pushing a
+  release branch, each upload, each review submission, Play's "Send for
+  review", any public deploy and any message. Ask in chat, naming the build
+  and the products, and wait for a yes.
 - **Account values stay private.** The App Store Connect key id, issuer id
   and key file, the numeric app ids, the Play track details, tester
   addresses and the upload key's password never go in git, docs, commit
@@ -45,10 +45,10 @@ skill. Related pages, not repeated here:
 
 ## 1. Preconditions
 
-1. Everything for the build is merged to `main`, verified
+1. Everything for the build is verified
    ([whenboat-verify](../../.agents/skills/whenboat-verify/SKILL.md)) and
-   pushed. When `main` holds work for a later version, release from a
-   `release/<version>` branch instead: cut it from the last release's
+   merged to `main`. When `main` holds work for a later version, release
+   from a `release/<version>` branch instead: cut it from the last release's
    commit and cherry-pick the fixes from `main`. If that commit's
    workflows lack the `release/**` triggers, also cherry-pick the commit
    that added them, before the version bump. `apple`, `Android` and
@@ -58,9 +58,9 @@ skill. Related pages, not repeated here:
 2. GitHub Actions is green on that exact commit: every workflow that ran,
    `apple` for an Apple build and `Android` for a Play build. The scripts
    check this and refuse to upload otherwise. Both workflows are
-   path-filtered and run on the head commit of a push only, so release
-   from the bump commit, pushed as the last commit of its push
-   (section 2). The scheduled
+   path-filtered and run on the head commit of a push only (a merged pull
+   request is one push), so release from the bump commit, the last one of
+   its push (section 2). The scheduled
    workflows (`ingest`, `feed-smoke`, `bundle-timetable`) test the feeds,
    not the commit, and are left out (`CI_IGNORE`).
 3. The owner has said to ship, and has approved the tester notes ("What to
@@ -79,12 +79,14 @@ Before picking them, read the Android row of
 `versionCode` Play has seen when `main` is behind it.
 Commit `apple/project.yml`, `apple/WhenBoat.xcodeproj/project.pbxproj` and
 `android/app/build.gradle.kts` together, never the
-`WhenBoatWatch.xcscheme` churn. With the owner's go-ahead, push `main` (or
-the release branch) with the bump as the last commit of the push, so `apple`
-and `Android` run on exactly that commit, and wait for CI. A newer push
-doesn't cancel their runs. `gh workflow run apple.yml` runs on the head of
-`main`, so if `main` has moved on, rerun the release commit's own run
-instead (`gh run rerun <id>`).
+`WhenBoatWatch.xcscheme` churn. Make the bump the last commit of a pull
+request and, with the owner's go-ahead, merge it by rebase. `apple` and
+`Android` then run on exactly that commit of `main`; wait for them. The
+rebase gives the commit a new id, so release from the one on `main`, not the
+branch's. A `release/<version>` branch takes no pull request: push it with
+the bump as its last commit. A newer push doesn't cancel their runs.
+`gh workflow run apple.yml` runs on the head of `main`, so if `main` has moved
+on, rerun the release commit's own run instead (`gh run rerun <id>`).
 
 ## 3. Apple: archive and upload
 

@@ -2,7 +2,8 @@
 
 How the work is organized when one or many agents change this repo: where
 to work, the build, review, fix and verify stages, how branches come
-together into one push to `main`, and the pitfalls that cost the most time.
+together into one pull request to `main`, and the pitfalls that cost the
+most time.
 
 This page is about *process*. What to change for a feature is in
 [add-a-feature.md](add-a-feature.md); how to check it is the
@@ -146,14 +147,14 @@ CI=1 mise exec -- .agents/skills/whenboat-verify/scripts/verify.sh <products>
 ## Integrating many branches
 
 When several branches are ready, one agent merges them into one
-integration branch, verifies the whole, and only then is `main` moved. The
-procedure is [integrate-branches.md](integrate-branches.md): the merge
-order, the files never hand-merged (pbxproj, fixture JSON, goldens,
-`*.xcscheme`), the cross-branch checks a clean merge hides, the checks
-after each merge, and the last steps (re-record goldens, `verify.sh all`,
-the hygiene scan, moving `main` with the owner's go-ahead). With one
-branch, skip the merging: verify it, then take those last steps with the
-branch itself.
+integration branch, verifies the whole, and only then opens its pull request
+to `main`. The procedure is
+[integrate-branches.md](integrate-branches.md): the merge order, the files
+never hand-merged (pbxproj, fixture JSON, goldens, `*.xcscheme`), the
+cross-branch checks a clean merge hides, the checks after each merge, and
+the last steps (re-record goldens, `verify.sh all`, the hygiene scan,
+merging to `main` with the owner's go-ahead). With one branch, skip the
+merging: verify it, then take those last steps with the branch itself.
 
 ## Parity passes
 
