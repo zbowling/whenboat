@@ -19,7 +19,8 @@ flowchart LR
   L --> T[What became of the trip]
 ```
 
-Fixtures: `service/fixtures/boat-share/cases.json`. The picture's layout:
+Fixtures: `service/fixtures/boat-share/cases.json`, and `shareable` in
+`service/fixtures/live-map/rows.json`. The picture's layout:
 [boat-card.md](../design/boat-card.md).
 
 ## Steps
@@ -29,8 +30,11 @@ Fixtures: `service/fixtures/boat-share/cases.json`. The picture's layout:
 `Share` is at the end of the picked boat's row, beside the ✕ that unselects it.
 In Woodstock, with one boat, it is at the end of the title. A boat on its way to a stop, with a
 timetable time still to come, offers `When I'll arrive` first and `Where it
-is` second. Any other boat offers only where it is. An arrival whose time
-passes while the sheet is open is no longer offered.
+is` second. Any other boat offers only where it is (`shareable`). An arrival
+whose time passes while the sheet is open is no longer offered.
+
+The sheet keeps the boat as it was reported at the tap. A later report never
+closes it, even when the boat changes route, docks or leaves the list.
 Not on: Service.
 
 <!-- code -->
@@ -105,7 +109,8 @@ says nothing about who shared it. The board opens Live boats with that boat
 picked. A `to` or `due` that can't be read is left out, and the boat still
 opens. A boat without a page of its own opens Live boats. With WhenBoat
 installed on an iPhone, iPad or Android phone, the link opens the app. On the
-Mac, a window that is already open shows the boat.
+Mac, a window that is already open shows the boat. What the link says stays over
+the list until the rider leaves the tab.
 Not on: Service.
 
 <!-- code -->

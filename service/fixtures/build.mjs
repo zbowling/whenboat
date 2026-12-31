@@ -51,6 +51,7 @@ import { l10nFixtures } from "./l10n.mjs";
 import { liveBerthFixtures } from "./live-berths.mjs";
 import { appFixtures, contentFixtures, regionFixtures, rulesFixtures } from "./content.mjs";
 import { liveMapFixtures } from "./live-map.mjs";
+import { liveRowsFixtures } from "./live-rows.mjs";
 import { boatShareFixtures } from "./boat-share.mjs";
 import { liveSunFixtures } from "./live-sun.mjs";
 // The track continuum, the stable rail (docs/design/track-continuum.md).
@@ -10064,7 +10065,9 @@ const track = {
 };
 
 // ---------------------------------------------------------------------------
+const emitted = [];
 function emit(rel, value) {
+  emitted.push(rel);
   const path = join(here, rel);
   const text = JSON.stringify(value, null, 2) + "\n";
   mkdirSync(dirname(path), { recursive: true });
@@ -10375,6 +10378,7 @@ emit("siri/cases.json", siri);
 emit("l10n/cases.json", l10nFixtures());
 emit("directions/cases.json", directionsFixtures());
 emit("live-map/cases.json", liveMapFixtures());
+emit("live-map/rows.json", liveRowsFixtures());
 emit("boat-share/cases.json", boatShareFixtures());
 emit("live-map/berths.json", liveBerthFixtures());
 emit("live-map/sun.json", liveSunFixtures());
@@ -10408,6 +10412,12 @@ emit("push/cases.json", pushFixtures());
 
 const strings = buildStrings({ root: join(here, "..", ".."), check: CHECK });
 drift += strings.stale;
+
+if (CHECK) {
+  const readme = readFileSync(join(here, "README.md"), "utf8");
+  const unlisted = emitted.filter((rel) => !readme.includes(rel.startsWith("scenarios/") ? "scenarios/" : rel));
+  if (unlisted.length) { console.error(`no row in service/fixtures/README.md: ${unlisted.join(", ")}`); process.exit(1); }
+}
 
 if (CHECK && drift) { console.error(`${drift} fixture file(s) differ from build.mjs. Run: node service/fixtures/build.mjs`); process.exit(1); }
 console.log(CHECK ? "fixtures up to date" : `wrote ${scenarios.length} scenarios + direction/reminders/estimates/boards/advisories/labels/glance/stay-aboard/travel/connections/track/operators/near/pace/trip/migration/live/siri/directions/flag/picked/rows/review/age/suspensions/gates/push/content`);
