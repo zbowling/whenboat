@@ -125,16 +125,21 @@ export async function restSend(cfg, body, fetchImpl = fetch) {
   return `HTTP ${res.status}${codes ? ` (${codes})` : ""}`;
 }
 
+/** The longest pause a Node timer keeps, in milliseconds: it runs a longer one after 1 ms. */
+export const MAX_DELAY_MS = 2 ** 31 - 1;
+
 /**
- * An option's value as a whole number of at least `min`, or an error that
- * names the option.
+ * An option's value as a whole number from `min` to `max` (a safe integer
+ * when not given), or an error that names the option.
  * @param {string} name
  * @param {string} value
  * @param {number} min
+ * @param {number} [max]
  */
-export function wholeNumber(name, value, min) {
+export function wholeNumber(name, value, min, max = Number.MAX_SAFE_INTEGER) {
   const n = Number(value);
   if (!/^\d+$/.test(value) || n < min) throw new Error(`--${name} must be a whole number, at least ${min}`);
+  if (n > max) throw new Error(`--${name} must be at most ${max}`);
   return n;
 }
 

@@ -22,7 +22,7 @@ import { readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
 import { unsubscribeUrl, updateMessage, DEFAULT_SITE_URL } from "../worker/message.ts";
-import { d1, mask, restBody, restConfig, restSend, sleep, tokenOf, wholeNumber } from "./beta-lib.mjs";
+import { MAX_DELAY_MS, d1, mask, restBody, restConfig, restSend, sleep, tokenOf, wholeNumber } from "./beta-lib.mjs";
 
 /** Everyone who asked for updates and is still subscribed, oldest first. */
 export const UPDATE_SQL =
@@ -59,7 +59,7 @@ export async function run(argv, io = {}) {
   if (!subject || args.text === undefined)
     throw new Error('usage: beta-send-update.mjs --subject "…" --text update.txt [--html update.html] [--send]');
   const limit = args.limit === undefined ? Infinity : wholeNumber("limit", args.limit, 1);
-  const delay = args["delay-ms"] === undefined ? 1000 : wholeNumber("delay-ms", args["delay-ms"], 0);
+  const delay = args["delay-ms"] === undefined ? 1000 : wholeNumber("delay-ms", args["delay-ms"], 0, MAX_DELAY_MS);
   const text = read(args.text);
   const html = args.html === undefined ? undefined : read(args.html);
   const siteUrl = env.SITE_URL || DEFAULT_SITE_URL;

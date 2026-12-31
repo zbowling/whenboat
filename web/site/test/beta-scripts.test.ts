@@ -358,6 +358,8 @@ describe("both scripts' options", () => {
       expect(await send(name, ["--limit", "1"])).toMatchObject({ error: null, sent: 1 });
       expect(await send(name, ["--limit=1"])).toMatchObject({ error: null, sent: 1 });
       expect(await send(name, ["--delay-ms", "0"])).toMatchObject({ error: null, sent: 2, waits: [0] });
+      // The longest pause a Node timer keeps.
+      expect(await send(name, ["--delay-ms", "2147483647"])).toMatchObject({ error: null, waits: [2147483647] });
       expect(await send(name, [])).toMatchObject({ error: null, sent: 2, waits: [1000] });
     });
 
@@ -369,6 +371,10 @@ describe("both scripts' options", () => {
       [["--limit=-1"], /--limit must be a whole number, at least 1/],
       [["--limit="], /--limit must be a whole number, at least 1/],
       [["--delay-ms", "abc"], /--delay-ms must be a whole number, at least 0/],
+      [["--limit", "9007199254740992"], /--limit must be at most 9007199254740991/],
+      // Node would run a longer pause after 1 ms, and the emails would go out back to back.
+      [["--delay-ms", "2147483648"], /--delay-ms must be at most 2147483647/],
+      [["--delay-ms", "99999999999999999999"], /--delay-ms must be at most 2147483647/],
       [["5"], /5/],
     ])(`${name} refuses %j before it reads the list`, async (argv, why) => {
       const r = await send(name, argv);

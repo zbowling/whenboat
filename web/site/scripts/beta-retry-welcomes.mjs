@@ -22,7 +22,7 @@ import { pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
 import { systemNow } from "../worker/clock.ts";
 import { DEFAULT_SITE_URL, TOKEN_RE, parsePlatforms, unsubscribeUrl, welcomeMessage } from "../worker/message.ts";
-import { d1, mask, restBody, restConfig, restSend, sleep, tokenOf, wholeNumber } from "./beta-lib.mjs";
+import { MAX_DELAY_MS, d1, mask, restBody, restConfig, restSend, sleep, tokenOf, wholeNumber } from "./beta-lib.mjs";
 
 /** Everyone still waiting for their welcome, oldest first. */
 export const PENDING_SQL =
@@ -60,7 +60,7 @@ export async function run(argv, io = {}) {
     },
   });
   const limit = args.limit === undefined ? Infinity : wholeNumber("limit", args.limit, 1);
-  const delay = args["delay-ms"] === undefined ? 1000 : wholeNumber("delay-ms", args["delay-ms"], 0);
+  const delay = args["delay-ms"] === undefined ? 1000 : wholeNumber("delay-ms", args["delay-ms"], 0, MAX_DELAY_MS);
   const siteUrl = env.SITE_URL || DEFAULT_SITE_URL;
   const cfg = args.send ? restConfig(env) : null;
 
