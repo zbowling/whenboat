@@ -90,7 +90,10 @@ extension AppModel {
             return
         }
         await followRoutes([pair])
-        if await scheduler.authorizationStatus() == .denied {
+        let denied = await scheduler.authorizationStatus() == .denied
+        // A second tap may have turned it off again while this one waited.
+        guard routeAlerts?.follows(pair, catalog: store.terminals) == true else { return }
+        if denied {
             reminderNotices.append(
                 ReminderNotice(
                     id: notice, message: String(localized: "Notifications are off for \(config.appName)."), action: .turnOnNotifications))
@@ -166,3 +169,8 @@ private struct DemoPushDevice: PushDevice {
     func unregister() {}
 }
 #endif
+
+@MainActor extension ReminderNotice {
+    /// A crossed-out bell when a route's alerts were just turned off.
+    var toastSymbol: String { id == AppModel.bellOff ? "bell.slash" : "bell.fill" }
+}

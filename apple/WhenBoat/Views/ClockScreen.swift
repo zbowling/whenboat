@@ -454,8 +454,7 @@ struct ClockFooter: View {
             ReminderNoticeView(notice: n).padding(.top, 14).wbPops()
         }
         if let toast = model.reminderToast {
-            NoticeView(text: toast.message, symbol: toast.id == AppModel.bellOff ? "bell.slash" : "bell.fill") { model.reminderToast = nil }
-                .padding(.top, 14).wbPops()
+            NoticeView(text: toast.message, symbol: toast.toastSymbol) { model.reminderToast = nil }.padding(.top, 14).wbPops()
         }
     }
 }

@@ -1,5 +1,7 @@
 package dev.whenboat.app
 
+import android.app.Application
+import android.provider.Settings
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -43,6 +45,7 @@ import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.unit.Density
+import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.RoborazziOptions
 import com.github.takahirom.roborazzi.captureRoboImage
@@ -76,6 +79,7 @@ import dev.whenboat.core.engine.parseInstant
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.time.Instant
@@ -246,11 +250,23 @@ class EndsScreenTest {
     @Test
     fun theBellIsASwitchOfItsOwnBesideTheRoute() {
         var on by mutableStateOf(false)
-        show { Main(TripEnds(), EndsDemo.untimed, bell = RouteBellUi("Alerts for this route", on) { on = !on }) }
+        show { Main(TripEnds(), EndsDemo.untimed, bell = RouteBellUi("Alerts for this route", on, onTap = { on = !on })) }
         val bell = compose.onNodeWithTag(ROUTE_BELL_TAG)
         bell.assertContentDescriptionEquals("Alerts for this route").assertIsOff().performClick()
         assertTrue(on)
         bell.assertIsOn()
+    }
+
+    @Test
+    fun aBellWithNotificationsOffOffersTheirSettings() {
+        var silenced by mutableStateOf(true)
+        show { Main(TripEnds(), EndsDemo.untimed, bell = RouteBellUi("Alerts for this route", true, silenced, { silenced = false })) }
+        compose.onNodeWithText("Notifications are off for WhenBoat.").assertExists()
+        compose.onNodeWithText("Open notification settings").performClick()
+        assertFalse(silenced)
+        val opened = shadowOf(ApplicationProvider.getApplicationContext<Application>()).nextStartedActivity
+        assertEquals(Settings.ACTION_APP_NOTIFICATION_SETTINGS, opened.action)
+        compose.onNodeWithText("Notifications are off for WhenBoat.").assertDoesNotExist()
     }
 
     @Test

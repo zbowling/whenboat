@@ -14,10 +14,11 @@ If prose and fixtures disagree, the fixtures win. Fix the prose.
   A switch in Settings turns it on, or the bell beside a route.
 - Until it is on, the app creates no push token and contacts neither
   WhenBoat's push Worker nor, on Android, Google.
-- Turning the switch on suggests the routes of the trips the device remembers.
-  With none remembered yet, as on a new install, it picks the route on the
-  main screen. The rider can add or remove any route. Notification permission is asked for at
-  that moment.
+- Turning the switch on keeps the routes picked before. With none, it suggests
+  the routes of the trips the device remembers, and with none of those, as on
+  a new install, the route on the main screen. Only routes in the timetable
+  are suggested. The rider can add or remove any route. Notification
+  permission is asked for at that moment.
 - A pick is two terminals, in either direction, because route ids change
   with the timetable. A renamed terminal keeps its picks.
 - Woodstock has one route, so only the switch.
@@ -44,7 +45,7 @@ are on and the route on screen is picked, in either direction.
 - Tapping an empty bell turns alerts on for that route, and a confirmation
   names it, so it isn't taken for `Remind me to leave`. The notification
   permission is asked for at that tap. When notifications are off, the
-  confirmation says so instead.
+  confirmation says so instead and offers the way to turn them on.
 - With alerts off, only the tapped route is picked. Picks kept from before
   don't come back.
 - Tapping a filled bell takes the route out. With no route left, alerts go off

@@ -22,7 +22,7 @@ fun RoutePicks.following(pairs: List<RoutePair>): RoutePicks =
  * Tapping a filled bell: that route out, and alerts off with none left.
  * Flow: docs/flows/route-alerts.md#tap-the-bell
  */
-fun RoutePicks.unfollowing(pair: RoutePair): RoutePicks = (picked - pair).let { RoutePicks(on && it.isNotEmpty(), it) }
+fun RoutePicks.unfollowing(pair: RoutePair): RoutePicks = picked.filter { it != pair }.let { RoutePicks(on && it.isNotEmpty(), it) }
 
 /** The bell beside a route: its name, and what a tap on it says. */
 data class RouteBellWords(
