@@ -11,6 +11,12 @@ shipped alongside.
 
 ### Added
 
+- Settings on iPhone, iPad and Mac has `Update now`, says when the timetable
+  was last updated and which version it is, and says when notifications are
+  off so a leave alert can't sound.
+- The Apple Watch app and its complications mark suspended boats.
+- Routine checks by AI assistants speak up when ferry service is suspended,
+  and their rows include cancelled and suspended boats still in port.
 - AI assistants can ask WhenBoat which boat gets you somewhere by a time,
   plan a day out with the boats back, read service notices, and look up a
   terminal's parking and wheelchair boarding. The answer card is
@@ -370,6 +376,40 @@ shipped alongside.
 
 - The Angel Island Tiburon Ferry's timetable runs through March, Presidents'
   Day included.
+- On Android, tap From or To to change just that one.
+- Android's full timetable covers today and the next 7 days, as on the other
+  platforms, highlights the boat in the answer, and shows how full the
+  parking lot usually is where that is known. A boat's estimated departure
+  shows on the main screen too.
+- The web board's first rows keep a cancelled or suspended boat until it
+  would have left, and just after midnight the full timetable starts with
+  last night's boat while it is in port or on its way, as in the apps.
+- Arrive by on the web changes nothing until you tap `Done`. `Close` or Esc
+  puts back the time, the place and the minutes from before.
+- A new pin with a saved place's name moves that place, on every platform.
+  On the web a new pin never replaces another place: with 12 saved, remove
+  one to add another.
+- The minus and plus on an arrive-by time move by exactly 15 minutes and
+  turn off when there is no earlier or later time to pick.
+- `More exact times` is asked about, and your rounded position sent, only
+  when the answer starts from where you are, not from a saved place.
+- On Android, tapping a leave alert opens the timetable at your boat instead
+  of the reminder sheet.
+- On iPhone, iPad and Mac, tapping a leave alert in Settings opens its
+  boat's sheet. In WhenBoat and Woodstock.
+- `Remind me` from Siri or Control Center opens the reminder sheet when
+  WhenBoat has no leave time for you, instead of setting an alert from a
+  usual time. Before you pick a terminal, Siri, the control and the Apple
+  Watch ask for one.
+- Widgets and complications name the next boat and its day once today's have
+  gone, and small complications show when the boat departs when there is no
+  leave time, never a dash.
+- Terminals are listed by name in every picker on iPhone, iPad, Mac and
+  Apple Watch.
+- On the web's and Android's 2D map, a tap near a boat picks it, and boats
+  under way show their names.
+- The privacy summary in the iPhone, iPad and Mac apps also names saved
+  places, travel time requests and what you can choose to share.
 - In the iPhone, iPad, Mac and Android apps, the 3D map has perspective, as on
   the web: a pinch flies toward the place under your fingers, and what is far
   away is small.
@@ -578,6 +618,52 @@ Landing → Jack London Square`.
 
 ### Fixed
 
+- Close to departure, losing your location no longer moves your leave time
+  later. The last estimate stays for up to 15 minutes, and the note says
+  where you were and when. If you are now plainly farther away, the leave
+  time moves earlier. On every platform.
+- When a leave alert's boat is cancelled or dropped while the iPhone or iPad
+  app is closed, a silent notification says so, and the message waits in the
+  app until you dismiss it.
+- An alert that has sounded no longer shows as set, and an open reminder
+  sheet stays on its boat when the timetable changes. When the day's last
+  boat is gone, the reminder offers the next days' boats, never a suspended
+  one.
+- The Lock Screen countdown and `On my way` stay on your boat while its
+  service is suspended, and no longer call it cancelled.
+- An alert on Android that moves earlier says its new leave time, and
+  choosing `Quiet` for one alert no longer changes your default sound.
+- Turning route alerts off on Android, or `Reset` on iPhone and iPad, clears
+  the ones still showing.
+- `Custom time` beside a saved place keeps the answer until you pick the
+  minutes, which now run to 90.
+- The way back uses its own travel time, not the minutes you typed for the
+  way to the ferry. On iPhone, iPad, Mac and Android.
+- The parking line and how full the lot is follow how you get to the ferry
+  from a saved place. On every platform.
+- On the web, changing a setting no longer turns your trip around, a new
+  `Leaving from` picks that terminal's likely destination, and `Forget my
+  trips` also forgets the last trip you picked.
+- On iPhone, iPad and Mac, a link to two terminals with no boats between
+  them leaves your trip as it was, and tomorrow's first boat is no longer
+  highlighted until you pick it.
+- After a failed timetable update, the iPhone, iPad, Mac, Apple Watch and
+  Android apps try again while they are open and as soon as you are back
+  online. On Apple devices a new timetable is used only once today's boats
+  have arrived.
+- Coming back to Live boats never shows old positions as live. A boat opened
+  from a shared link on Android is looked for in new positions, and on
+  iPhone and iPad the share sheet stays open when they arrive.
+- On the web, a boat you picked in Live boats stays picked when it drops off
+  the map for a moment, and one past the edge of the 3D map shows on the 2D
+  map.
+- A cancelled or suspended boat no longer names a likely boat. On iPhone,
+  iPad, Mac and Android.
+- On Android, `More exact times` tries again after a failed request, and a
+  drive's distance and time show from the first reading.
+- VoiceOver, TalkBack and other screen readers use Chinese punctuation when
+  WhenBoat is in Chinese, and VoiceOver reads each widget and complication
+  as one sentence.
 - Alameda's shore along the estuary no longer turns to water when you zoom in
   on the web's 3D map.
 - The 3D map in the iPhone, iPad, Mac and Android apps has the web's look close
