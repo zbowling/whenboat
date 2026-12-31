@@ -416,12 +416,13 @@ make it · arrives 5:45` or `… arrives 12:10 tomorrow`. At 200 % zoom the
   2026-12-06): a row button says `5:20 PM ferry, leave by 5:00 PM, arrives
 at 5:45 PM. Show this ferry` (`…, arrives at 5:45 PM, reminder set
 for 4:58 PM. Show this ferry` once set), with a fresh estimate after the
-  status (`leave by 5:00 PM, estimated 5:28 PM, arrives at 5:45 PM`). The
-  whole order is in [components.md](../design/components.md#rows). A row
-  with no button is heard cell by cell: the departure with its `est. 5:28`,
-  the arrival, the words, then in the timetable the connection's heard line
-  from its own hidden span. The shown `·` and the time without a day period
-  are never heard. Real screen readers aren't checked.
+  status (`leave by 5:00 PM, estimated 5:28 PM, arrives at 5:45 PM`). With no
+  leave time the arrival is the status, and the estimate comes before it. The
+  whole order is in [components.md](../design/components.md#rows). A row with
+  no button is heard cell by cell: the departure with its `est. 5:28`, the
+  arrival, the words, then in the timetable the connection's heard line from
+  its own hidden span. The shown `·` and the time without a day period are
+  never heard. Real screen readers aren't checked.
 
 ### The timetable beside the answer
 
@@ -1764,7 +1765,8 @@ here`; no table asks nothing and isn't reloaded by renders; bike and
   17:45; none on rows the rider can't take), estimates, which rows are tap targets, leave-bys
   and the footnote's shown and spoken parts against every scenario, the
   `here-*` ones included. `test/rows.test.ts` runs `rows/cases.json`: which
-  rows are listed, highlighted and tap targets, and the timetable's dates.
+  rows are listed, highlighted and tap targets, each row's estimate and how the
+  whole row is heard, and the timetable's dates.
 - Driver defaults: `test/driver-defaults.test.ts` (`parkingDefault` is
   5 everywhere, Seaplane's 3 never lowering it; `lineFor` with and without
   the table's windows; `planFor` builds the fixtures' own plans for

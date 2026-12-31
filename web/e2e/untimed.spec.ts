@@ -39,6 +39,16 @@ test("a first visit counts to the boat and never says when to leave", async ({ p
   expect(problems).toEqual([]);
 });
 
+test("a boat's estimate is heard before its arrival, which is all its row says", async ({ page }) => {
+  await stubGeolocation(page, { state: "prompt" });
+  await openBoard(page, { path: LINK, unset: true, mock: { realtime: "fixture" } });
+  const row = page.locator('#rows tr[data-sailing-row*=":A1:"]');
+  await expect(row).toContainText("est. 5:28");
+  await expect(row.getByRole("button")).toHaveAccessibleName(
+    "5:20 PM ferry, estimated 5:28 PM, arrives at 5:45 PM. Show this ferry",
+  );
+});
+
 test("no modes and no dots until they set an end; `Where you are now` asks, inside the tap", async ({ page }) => {
   await stubGeolocation(page, { state: "prompt" });
   await serveTravelTable(page);

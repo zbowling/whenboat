@@ -150,6 +150,7 @@ import {
   keepDots,
   type RowVM,
   departedRow,
+  rowHeard,
   rowsFor,
   rowsOn,
   arrivingRows,
@@ -1632,13 +1633,7 @@ export function boot() {
       // it usually is, the connection and what a tap does (docs/design/components.md "Rows").
       const set = armed && alert ? fullTime(alert.fireAt, tz(), clock(), uiLang()) : null;
       // `6:05 PM ferry, Gate G, leave by 5:45 PM, arrives at 6:30 PM, likely the Argo. Show this ferry`.
-      const joined = (...parts: (string | null)[]) =>
-        parts.filter((x) => x !== null).join(tr(uiLang(), "punct.spokenSeparator"));
-      const sailing = joined(vehicle(uiLang(), "ferry", "time", r.spoken.dep), r.gate);
-      const words = joined(r.spoken.label, r.spoken.estimate);
-      const arrival = opts.there?.spoken ?? r.spoken.arrival;
-      const timed =
-        arrival !== null ? ui("row.buttonArrives", { sailing, words, arrival }) : ui("row.button", { sailing, words });
+      const timed = rowHeard(r, vehicle(uiLang(), "ferry", "time", r.spoken.dep), uiLang(), opts.there?.spoken);
       const named = r.boat ? ui("row.withBoat", { said: timed, boat: r.boat.spoken }) : timed;
       const parked = lot ? ui("row.withBoat", { said: named, boat: lot.label }) : named;
       const said = r.busy ? ui("row.withConnection", { said: parked, connection: r.busy.spoken }) : parked;
