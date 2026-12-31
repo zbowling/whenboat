@@ -67,6 +67,13 @@ test("switching to Español in Settings translates the answer, the page and Sett
 test.describe("a browser that prefers Traditional Chinese", () => {
   test.use({ locale: "zh-TW" });
 
+  test("the next boat is announced with Chinese punctuation", async ({ page }) => {
+    await openBoard(page, { path: LINK });
+    await page.clock.runFor("00:18:00"); // 17:06: past the 5:20's leave time
+    await expect(detail(page)).toHaveText("5:50 前出發 · 6:05 的渡輪");
+    await expect(page.locator("#live")).toHaveText(/^\d+ 分鐘後從這裡出發。5:50 前出發 · 6:05 的渡輪$/);
+  });
+
   test("answers in Traditional Chinese with no setting, and Settings names it Automatic", async ({ page }) => {
     const { problems } = await openBoard(page, { path: LINK });
     await expect(page.locator("html")).toHaveAttribute("lang", "zh-Hant");

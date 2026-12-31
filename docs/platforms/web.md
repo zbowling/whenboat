@@ -411,14 +411,13 @@ make it · arrives 5:45` or `… arrives 12:10 tomorrow`. At 200 % zoom the
 - **What a screen reader gets** (Chromium's accessibility tree,
   2026-12-06): a row button says `5:20 PM ferry, leave by 5:00 PM, arrives
 at 5:45 PM. Show this ferry` (`…, arrives at 5:45 PM, reminder set
-for 4:58 PM. Show this ferry` once set); a row with no button reads its
-  time, the shown words and a visually hidden `, arrives at 5:45 PM` (the
-  departed row: `5:20`, `departed, arrives at 5:45 PM`), in the order
-  shown: the words, the arrival straight after them, then `est. 5:28`,
-  then in the timetable the connection's heard line from its own hidden
-  span (never `past leave time est. 5:28, arrives at 5:45 PM`). The shown `·`
-  and the time without a day period are never heard. Real screen readers
-  aren't checked.
+for 4:58 PM. Show this ferry` once set), with a fresh estimate after the
+  status (`leave by 5:00 PM, estimated 5:28 PM, arrives at 5:45 PM`). The
+  whole order is in [components.md](../design/components.md#rows). A row
+  with no button is heard cell by cell: the departure with its `est. 5:28`,
+  the arrival, the words, then in the timetable the connection's heard line
+  from its own hidden span. The shown `·` and the time without a day period
+  are never heard. Real screen readers aren't checked.
 
 ### The timetable beside the answer
 
@@ -1728,7 +1727,7 @@ here`; no table asks nothing and isn't reloaded by renders; bike and
   arrivals (shown and heard, and the departed row, equal to the engine's
   `rows` / `departed` and to the hand-written scenario rows; B0 at 16:48
   in both clocks; the departed row until 17:44:59.999 and the timer at
-  17:45; none on rows the rider can't take), which rows are tap targets, leave-bys
+  17:45; none on rows the rider can't take), estimates, which rows are tap targets, leave-bys
   and the footnote's shown and spoken parts against every scenario, the
   `here-*` ones included. `test/rows.test.ts` runs `rows/cases.json`: which
   rows are listed, highlighted and tap targets, and the timetable's dates.

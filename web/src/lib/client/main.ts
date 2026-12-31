@@ -1484,7 +1484,9 @@ export function boot() {
       for (const n of box.querySelectorAll(".num")) n.removeAttribute("data-was");
       // A trip location just changed is said first, in the same sentence: two writes in one draw
       // would leave a polite region reading only the second, and the rider would never hear the new trip.
-      const said = [answer.text.lead, answer.text.headline, answer.text.detail].filter(Boolean).join(". ");
+      const said = [answer.text.lead, answer.text.headline, answer.text.detail]
+        .filter(Boolean)
+        .join(tr(uiLang(), "punct.sentenceJoin"));
       // Behind Live boats the answer is not on screen, so it is not read out either.
       if (document.body.dataset.tab !== "live") setText($("live"), liveTrip ? `${liveTrip} ${said}` : said);
       liveTrip = null;
@@ -1623,20 +1625,21 @@ export function boot() {
     if (button) {
       // The whole row is the button; the bell shows only once a reminder is set, which the panel's link edits.
       // Heard with the engine's spoken row words (`leave by 5:00 PM`, `leave now, might make it`),
-      // the likely boat, in the timetable the connection's heard line, then what a tap does.
+      // a fresh estimate, the arrival, the likely boat and the parking. Then, each its own sentence, how full
+      // it usually is, the connection and what a tap does (docs/design/components.md "Rows").
       const set = armed && alert ? fullTime(alert.fireAt, tz(), clock(), uiLang()) : null;
       // `6:05 PM ferry, Gate G, leave by 5:45 PM, arrives at 6:30 PM, likely the Argo. Show this ferry`.
-      const ferry = vehicle(uiLang(), "ferry", "time", r.spoken.dep);
-      const sailing = r.gate === null ? ferry : `${ferry}${tr(uiLang(), "punct.spokenSeparator")}${r.gate}`;
+      const joined = (...parts: (string | null)[]) =>
+        parts.filter((x) => x !== null).join(tr(uiLang(), "punct.spokenSeparator"));
+      const sailing = joined(vehicle(uiLang(), "ferry", "time", r.spoken.dep), r.gate);
+      const words = joined(r.spoken.label, r.spoken.estimate);
       const arrival = opts.there?.spoken ?? r.spoken.arrival;
       const timed =
-        arrival !== null
-          ? ui("row.buttonArrives", { sailing, words: r.spoken.label, arrival })
-          : ui("row.button", { sailing, words: r.spoken.label });
+        arrival !== null ? ui("row.buttonArrives", { sailing, words, arrival }) : ui("row.button", { sailing, words });
       const named = r.boat ? ui("row.withBoat", { said: timed, boat: r.boat.spoken }) : timed;
-      const said = r.busy ? ui("row.withConnection", { said: named, connection: r.busy.spoken }) : named;
-      const parked = lot ? ui("row.withConnection", { said, connection: lot.label }) : said;
-      const full = conn ? ui("row.withConnection", { said: parked, connection: conn.spoken }) : parked;
+      const parked = lot ? ui("row.withBoat", { said: named, boat: lot.label }) : named;
+      const said = r.busy ? ui("row.withConnection", { said: parked, connection: r.busy.spoken }) : parked;
+      const full = conn ? ui("row.withConnection", { said, connection: conn.spoken }) : said;
       const label = set ? ui("row.showReminderSet", { said: full, time: set }) : ui("row.show", { said: full });
       const btn = h(
         "button",

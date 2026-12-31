@@ -371,6 +371,10 @@ test("realtime overlay: estimates and cancellations are words", async ({ page })
   await expect(page.locator("#notes")).toContainText("Estimated 5:28 departure · still leave by 5:00");
   // The arrival stays the timetable's: a later estimate never moves it.
   expect(await rowTexts(page)).toEqual(["5:00 5:20 est. 5:28 5:45", "5:45 6:05 6:30", "– 7:00 – cancelled"]);
+  // Heard after the status, before the arrival.
+  await expect(page.locator('#rows tr[data-sailing-row*=":A1:"]').getByRole("button")).toHaveAccessibleName(
+    "5:20 PM ferry, leave by 5:00 PM, estimated 5:28 PM, arrives at 5:45 PM. Show this ferry",
+  );
   // Fresh live updates need no status line.
   await expect(page.locator("#net")).toBeHidden();
 });

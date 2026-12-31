@@ -11,6 +11,7 @@ import {
 } from "../engine/boat-share";
 import type { Clock } from "../engine/types";
 import { $, setText, show } from "./dom";
+import { tr } from "../engine/i18n";
 import { ui, uiLang } from "./i18n";
 import type { LiveTerminal, Vessel } from "./live-boats";
 import { CARD, paintCard } from "./share-card";
@@ -93,7 +94,9 @@ export function createShareSheet(deps: ShareSheetDeps) {
       file = new File([blob], `whenboat-${boatSlug(boat.name)}.jpg`, { type: blob.type });
       shown = URL.createObjectURL(file);
       picture.src = shown;
-      picture.alt = [words.lead, [words.value, words.period].filter(Boolean).join(" "), words.detail].join(", ");
+      picture.alt = [words.lead, [words.value, words.period].filter(Boolean).join(" "), words.detail].join(
+        tr(uiLang(), "punct.spokenSeparator"),
+      );
       save.href = shown;
       save.download = file.name;
       show(picture, true);

@@ -1,6 +1,9 @@
 // Tiny DOM helpers. Text is always set with textContent — never innerHTML —
 // so nothing from the network can inject markup.
 
+import { tr } from "../engine/i18n";
+import { uiLang } from "./i18n";
+
 /** Element by id, checked at runtime: `$("from", HTMLSelectElement)`. */
 export function $(id: string): HTMLElement;
 export function $<T extends HTMLElement>(id: string, type: new () => T): T;
@@ -80,7 +83,7 @@ export function pieces(parts: readonly Piece[], leadingDot = false): { heard: st
     heard: parts
       .slice(0, before)
       .map((p) => p.spoken)
-      .join(". "),
+      .join(tr(uiLang(), "punct.sentenceJoin")),
     shown,
   };
 }
