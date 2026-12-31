@@ -52,6 +52,7 @@ public struct DirectionsTarget: Hashable, Sendable {
 /// place to change), at each tap and when Settings appears; never stored.
 public struct InstalledMapApps: Hashable, Sendable {
     /// The `LSApplicationQueriesSchemes` WhenBoat and Woodstock declare, for detection only.
+    /// Not called by the app: a test checks both Info.plists against it.
     public static let querySchemes = ["comgooglemaps", "waze"]
 
     public var googleMaps: Bool

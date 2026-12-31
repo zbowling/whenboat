@@ -43,7 +43,7 @@ struct L10nCase: CustomTestStringConvertible, Sendable {
 @Suite("Localized engine text (l10n/cases.json)")
 struct L10nFixtureTests {
     @Test func listsTheCatalogsLanguages() {
-        #expect(L10nFixture.doc["languages"] as! [String] == L10n.languages)
+        #expect(L10nFixture.doc["languages"] as! [String] == engineLanguages)
     }
 
     // MARK: Answers
@@ -296,8 +296,6 @@ struct CatalogTests {
                     moreLink: Advisories.moreLink, dismiss: Advisories.dismiss, listTitle: Advisories.listTitle,
                     noServiceGlyph: Advisories.noServiceGlyph))
         #expect(Connections.connectionsNote("en") == Connections.note)
-        let wave = TrackConstants.waveMotionWords("en")
-        #expect(wave.label == TrackConstants.waveMotionLabel && wave.footer == TrackConstants.waveMotionFooter)
         #expect(
             Voice.sentences("en")
                 == Voice.Sentences(
@@ -312,6 +310,6 @@ struct CatalogTests {
     @Test func everyLanguageHasEveryKey() {
         func templates(_ lang: String) -> Set<String> { Set(engineCatalog[lang]!.keys.filter { !$0.hasPrefix("@") }) }
         let en = templates("en")
-        for lang in L10n.languages { #expect(templates(lang).isSuperset(of: en), "\(lang)") }
+        for lang in engineLanguages { #expect(templates(lang).isSuperset(of: en), "\(lang)") }
     }
 }

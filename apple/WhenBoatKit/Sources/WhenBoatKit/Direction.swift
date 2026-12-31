@@ -163,6 +163,7 @@ public enum DirectionChooser {
     /// window starts at or after the morning one ends. The ordering check runs
     /// only when both windows are individually valid. Pinned by the `validation`
     /// cases in service/fixtures/direction/cases.json.
+    /// Not called by the app: no screen edits a commute.
     public static func validateCommute(
         days: [Int], home: String, work: String, morning: CommuteWindow, evening: CommuteWindow, lang: String = "en"
     ) -> [String] {

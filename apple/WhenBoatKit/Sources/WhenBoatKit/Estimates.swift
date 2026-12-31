@@ -11,6 +11,7 @@ public struct WalkEstimate: Hashable, Sendable {
     public var text: String
 }
 
+/// Not called by the app: a time to the terminal is the rider's own or the travel table's.
 public enum AccessEstimator {
     public static let comfortableKmh = 4
     public static let briskKmh = 5

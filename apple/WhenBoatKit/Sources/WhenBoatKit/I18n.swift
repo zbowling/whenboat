@@ -13,9 +13,6 @@ import Foundation
 
 /// The engine's text, filled from the catalog.
 public enum L10n {
-    /// The catalog's languages, in selector order.
-    public static var languages: [String] { engineLanguages }
-
     /// The engine's templates, with the app pack's words laid over them.
     static let words = AppContent.pack.map { lay($0.text, over: engineCatalog) } ?? engineCatalog
 

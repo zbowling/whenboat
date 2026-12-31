@@ -88,12 +88,8 @@ public enum TrackConstants {
     /// §17.2, tuning). It is a look only: a lingering
     /// boat has left and can't be caught.
     public static let lingerMinutes = 2
-    /// The Wave motion setting's label (Settings → Display).
-    public static let waveMotionLabel = "Wave motion"
-    /// The Wave motion setting's footer: the one sentence that says what the boat is.
-    public static let waveMotionFooter =
-        "The wave drifts and the boat bobs while the times are current. The boat moves with the timetable. Its place isn't tracked."
-    /// The Wave motion setting's label and footer in `lang`.
+    /// The Wave motion setting's label and footer in `lang` (Settings → Display). The footer is the one
+    /// sentence that says what the boat is.
     public static func waveMotionWords(_ lang: String) -> (label: String, footer: String) {
         (L10n.tr(lang, "track.waveMotion"), L10n.tr(lang, "track.waveMotionFooter"))
     }
@@ -184,6 +180,7 @@ extension Engine {
     }
 
     /// A sailing's phase at `now`; nil when it isn't usable (cancelled, skips the stop, no boarding or drop-off).
+    /// Not called by the app: the track reads the same `phase` for the boats it draws.
     /// Flow: docs/flows/track.md#tell-each-boats-phase
     public static func boatPhase(_ s: Sailing, plan: Plan, now: Date) -> BoatPhase? {
         phase(evaluate(s, now: now, plan: plan), now: now)

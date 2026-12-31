@@ -23,6 +23,7 @@ public enum LiveConstants {
     public static let hereHorizonMinutes = TravelConstants.hereHorizonMinutes
     /// `That sailing is no longer in the timetable` is dismissed this long after it shows.
     public static let goneDismissMinutes = 10
+    /// Not called by the app: the engine reads `Engine.freshEstimateSeconds`.
     public static let estimateFreshSeconds = Engine.freshEstimateSeconds
 }
 

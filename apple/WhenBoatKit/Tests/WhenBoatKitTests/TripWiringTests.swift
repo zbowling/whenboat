@@ -386,7 +386,8 @@ struct TripFileTests {
         // What is written to the file (the type prints redacted, so its mirror shows nothing).
         let json = try #require(try JSONSerialization.jsonObject(with: JSONEncoder.wb.encode(entry)) as? [String: Any])
         let stored = Set(json.keys)
-        #expect(stored == TripMemoryText.printedFields, "a new field of TripEntry needs words in TripMemoryText.row")
+        let printed: Set = ["date", "near", "from", "to", "firstAt", "lastAt", "boatAt", "picked", "guessed", "est", "seeded"]
+        #expect(stored == printed, "a new field of TripEntry needs words in TripMemoryText.row")
         let row = TripMemoryText.row(
             entry, index: 0, name: { $0 == TripWiring.home ? "Seaplane" : "Ferry Building" }, appName: "WhenBoat",
             timeZone: TripWiring.zone, style: .h12)

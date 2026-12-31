@@ -81,8 +81,8 @@ struct TrackTests {
         #expect(TrackConstants.leadRoomMinutes == c["TRACK_LEAD_ROOM_MINUTES"] as! Int)
         #expect(TrackConstants.lingerMinutes == c["TRACK_LINGER_MINUTES"] as! Int)
         let s = TrackFixture.doc["strings"] as! [String: String]
-        #expect(TrackConstants.waveMotionLabel == s["waveMotionLabel"])
-        #expect(TrackConstants.waveMotionFooter == s["waveMotionFooter"])
+        let wave = TrackConstants.waveMotionWords("en")
+        #expect(wave.label == s["waveMotionLabel"] && wave.footer == s["waveMotionFooter"])
         for l in TrackFixture.list("leads") {
             #expect(Engine.boardingLeadMinutes(l["routeId"] as! String) == l["expect"] as? Int)
         }

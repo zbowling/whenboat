@@ -93,6 +93,7 @@ public enum TravelConstants {
     /// `© OpenStreetMap contributors`, linked, wherever a band label shows.
     public static let attributionText = "© OpenStreetMap contributors"
     public static let attributionUrl = "https://www.openstreetmap.org/copyright"
+    /// Not called by the app: the footnote says it in the rider's language (`footnote.spoken.osm`).
     public static let attributionSpoken = "Copyright OpenStreetMap contributors"
 }
 
@@ -214,11 +215,6 @@ public struct TravelLayer: Decodable, Sendable {
             stepE6.allSatisfy({ $0 > 0 }), !pointsE6.isEmpty, pointsE6.allSatisfy({ $0.count == 2 })
         else { throw DecodingError.dataCorruptedError(forKey: .lo, in: c, debugDescription: "layer shape") }
     }
-
-    /// `lo` and `hi` as rows of `cols` bytes, row 0 first.
-    public var loRows: [[Int]] { grid(lo) }
-    public var hiRows: [[Int]] { grid(hi) }
-    private func grid(_ b: [UInt8]) -> [[Int]] { (0..<rows).map { r in (0..<cols).map { Int(b[r * cols + $0]) } } }
 }
 
 // MARK: Fix and band
@@ -375,6 +371,7 @@ public struct Here: Hashable, Sendable {
     /// from here` like any terminal without a table, and a band to another
     /// operator's gates is never used. Pinned by `operators/cases.json`
     /// `pairHere`.
+    /// Not called by the app: it asks for no estimate where `applies` is false (`AppModel.tripState`).
     public static func forPair(_ here: Self?, applies: Bool) -> Self? {
         guard !applies, let here, !here.notInUse else { return here }
         return Self(mode: here.mode, status: .off, offReason: .noTable, demo: here.demo)
@@ -578,6 +575,7 @@ public enum Travel {
     /// still keeps `from here`; a lower one never replaces it); otherwise
     /// unchanged. `show`: released once `now` is more than 15 min after the
     /// held band's fix; otherwise unchanged.
+    /// Not called by the app: a trip holds its time with `PaceHold.next`.
     public static func holdBasis(
         _ held: HereHold?, band: TravelBand?, key: HereHoldKey, ownMinutes: Bool, near: Bool, now: Date, event: HoldEvent
     ) -> HereHold? {

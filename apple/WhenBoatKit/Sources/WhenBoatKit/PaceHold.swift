@@ -130,7 +130,8 @@ public struct PaceHold: Hashable, Sendable, LocationRedacted {
         near: Bool, held: Self?, usual: Int, pace: String, driveBand: PaceMinutes?, straight: Int?
     ) -> (basis: Int, source: Pace.BasisSource) {
         let hold = basis(near: near, held: held, usual: usual, hereBand: nil)
-        let floor = max(driveBand.map { Pace.pacedMinutes($0, pace: pace) } ?? 0, straight ?? 0)
+        let beyond = driveBand.map { Pace.beyondWalkBasis(usual: hold.basis, driveBand: $0, pace: pace) }
+        let floor = max(beyond?.minutes ?? 0, straight ?? 0)
         return floor > hold.basis ? (floor, .driveFloor) : (hold.basis, hold.fromBand ? .band : .usual)
     }
 }

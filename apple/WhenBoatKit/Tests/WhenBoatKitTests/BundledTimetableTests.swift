@@ -193,7 +193,7 @@ struct HeadlinePartsTests {
     /// Every countdown and leave-at headline the engine words, in every
     /// language, either splits into pieces that join back exactly or (a
     /// language that starts with its number) stays one line.
-    @Test(arguments: L10n.languages)
+    @Test(arguments: engineLanguages)
     func roundTripsTheEnginesWordsInEveryLanguage(_ lang: String) {
         let numberFirst = lang.hasPrefix("zh-")
         let times = ["6:50", "18:50", "1:20", "12:05"]

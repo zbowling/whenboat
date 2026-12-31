@@ -112,6 +112,7 @@ public enum Journey {
     /// The units from the device's region code; no region known reads as
     /// miles (every terminal is in the US). `Locale.current.measurementSystem`
     /// (`.us`, `.uk` → miles) agrees with this table.
+    /// Not called by the app: it reads the system's own units (`DistanceUnits.init(locale:)`).
     public static func distanceUnits(region: String?) -> DistanceUnits {
         guard let region, !region.isEmpty else { return .mi }
         return mileRegions.contains(region.uppercased()) ? .mi : .km

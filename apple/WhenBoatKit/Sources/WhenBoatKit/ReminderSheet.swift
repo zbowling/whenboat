@@ -111,6 +111,7 @@ extension ReminderPlanner {
     /// order that is catchable under the sheet's own default, and that
     /// default. Without `here` it is the typed choice, as today. Pinned by
     /// service/fixtures/reminders `remindTarget`.
+    /// Not called by the app: its sheets open for a boat already chosen, and `Remind me to leave` has no location.
     /// Flow: docs/flows/reminder.md#start-from-the-right-minutes
     public static func remindTarget(
         board: DepartureBoard, plan: Plan, here: Here?, armedMinutes: (Sailing) -> Int?, now: Date, style: ClockStyle,

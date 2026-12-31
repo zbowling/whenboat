@@ -14,6 +14,7 @@ public enum BundledTimetable {
 
     public struct Sidecar: Codable, Hashable, Sendable {
         public struct Bytes: Codable, Hashable, Sendable {
+            /// Not called by the app: the size of the .deflate file, which a test checks.
             public var compressed: Int
             public var raw: Int
         }

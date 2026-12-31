@@ -52,12 +52,6 @@ public struct TripMemoryWords: Sendable {
 }
 
 public enum TripMemoryText {
-    /// The stored fields the row has words for: a new field of `TripEntry`
-    /// must be added here and to `row` (`TripMemoryTextTests`).
-    public static let printedFields: Set<String> = [
-        "date", "near", "from", "to", "firstAt", "lastAt", "boatAt", "picked", "guessed", "est", "seeded",
-    ]
-
     /// `6:45 AM` for a minute of the day on a date (1440 is the next midnight).
     static func time(_ minutes: Int, date: String, zone: String, style: ClockStyle, lang: String = "en") -> String {
         let day = minutes >= 1440 ? WBTime.addDays(date, 1) : date

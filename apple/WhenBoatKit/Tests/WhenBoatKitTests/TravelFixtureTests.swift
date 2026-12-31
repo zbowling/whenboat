@@ -105,8 +105,10 @@ struct TravelFixtureTests {
         let e = c["expect"] as! [String: Any]
         #expect(layer.rows == e["rows"] as! Int)
         #expect(layer.cols == e["cols"] as! Int)
-        #expect(layer.loRows == e["lo"] as! [[Int]])
-        #expect(layer.hiRows == e["hi"] as! [[Int]])
+        // Rows of `cols` bytes, row 0 first.
+        func grid(_ b: [UInt8]) -> [[Int]] { (0..<layer.rows).map { r in (0..<layer.cols).map { Int(b[r * layer.cols + $0]) } } }
+        #expect(grid(layer.lo) == e["lo"] as! [[Int]])
+        #expect(grid(layer.hi) == e["hi"] as! [[Int]])
     }
 
     @Test(arguments: Fixtures.ids(lookupCases))

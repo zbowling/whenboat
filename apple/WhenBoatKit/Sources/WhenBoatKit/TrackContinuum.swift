@@ -106,6 +106,7 @@ public enum ContinuumConstants {
     public static let windowMaxMinutes = 150
     public static let windowLeadRoomMinutes = 20
     /// W wants room for this many typical headways.
+    /// Not called by the app: the window is worked out in whole numbers (`ceil10Quarter`).
     public static let windowHeadways = 2.5
     /// The slowest mode's buoy keeps this much rail behind it.
     public static let windowBuoyRoomMinutes = 10

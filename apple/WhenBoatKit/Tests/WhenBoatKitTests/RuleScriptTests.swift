@@ -18,7 +18,7 @@ import Testing
                 ? TripCheck.Ruling(afterMinutes: $0["afterMinutes"] as? Int, title: $0["title"] as! String, body: $0["body"] as? String)
                 : .nothing
         }
-        for lang in L10n.languages { #expect(RuleScript.tripCheck(answer, lang: lang) == expect) }
+        for lang in engineLanguages { #expect(RuleScript.tripCheck(answer, lang: lang) == expect) }
     }
 
     #if canImport(JavaScriptCore)
