@@ -439,6 +439,7 @@ export function boot() {
   const here = new HereSession({
     exact: {
       on: () => exact === true,
+      startsHere: (trip) => startsHere(trip),
       answers: () => {
         if (expired(answers, Date.now())) answers = loadAnswers(kv, Date.now());
         return answers;
@@ -2682,13 +2683,15 @@ export function boot() {
 
   /**
    * `Want more exact times?`, until either button answers it: with location in
-   * use, once there is something the router would be asked.
+   * use, once there is something the router would be asked, and only while the
+   * trip starts from where the rider is.
    * Flow: docs/flows/time-to-terminal.md#ask-for-a-more-exact-time
    */
   function drawExactAsk() {
     const may = exact === null && locationInUse(settingsLocation);
-    exactAsked = may && (exactAsked || (navigator.onLine && here.question() !== null));
-    show($("exact-ask"), exactAsked);
+    exactAsked = may && (exactAsked || here.question() !== null);
+    const r = current(Date.now()).route;
+    show($("exact-ask"), exactAsked && r !== null && startsHere(r));
   }
 
   const modesEl = $("modes");
@@ -2810,6 +2813,9 @@ export function boot() {
       },
       endContext({ from, to }),
     );
+
+  /** Whether the answer for a trip starts from where the rider is. */
+  const startsHere = (route: Route) => originOf(route).kind === "here";
 
   /** `otherWays`' window for a place: its longest way there and the buffer. */
   function slowestFrom(origin: FromEnd, route: Route): number | null {
