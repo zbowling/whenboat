@@ -226,6 +226,7 @@ struct L10nFixtureTests {
         #expect(k.arrival.map { Self.plain($0.line) } == L10nFixture.line(e["arrival"]).map(Self.plain))
         let lines = (e["lines"] as! [Any]).map { L10nFixture.line($0).map(Self.plain) }
         #expect(k.lines.map { $0.map(Self.plain) } == lines)
+        if let spoken = e["spoken"] as? String { #expect(k.spoken == spoken) }
     }
 
     /// A line's words only (its timer and plain form are the English case's own).
