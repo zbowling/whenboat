@@ -1212,6 +1212,10 @@ it stays in memory and applies again once location is back (pinned by
 `here-denied-ignores-hold`, `here-approximate-ignores-hold` and
 `sheet-denied-ignores-hold`).
 
+`mode` in the key is the rider's way for the terminal (walk, bike or drive),
+also while no band is usable; `Custom time` holds nothing. So a hold outlives
+its band and a fix that gives none.
+
 - The hold lives **in process memory across hide and show**. A quick
   reopen can't reset it, so GPS jitter (21 → 15 → 21 min) never moves a
   leave-by back and forth.
@@ -1220,7 +1224,11 @@ it stays in memory and applies again once location is back (pinned by
   - a change of from-terminal, mode or `T`;
   - process death. It is never restored.
 - While visible, nothing drops it, so within a visit a sailing's leave-by
-  only moves earlier.
+  only moves earlier. A fix that fails, or one the table has no band for,
+  leaves it as it is.
+- A later fix with no band can still say the way is longer than the hold: the
+  basis is then the straight line or the drive figure
+  ([The straight-line floor](#the-straight-line-floor-every-estimated-way)).
 - A rider who walked toward the terminal keeps the older, larger basis.
   The footnote then says `from where you were at 4:40`.
 - The basis comes **from a band** exactly when `basis > T`.
@@ -1381,9 +1389,10 @@ remindTarget(board, plan, here, armed, now) = the first sailing s (in order) wit
 |---|---|---|---|
 | Switch off; mode transit or other; `denied`; `approximate` | `T` (a hold in memory counts as none) | none | none (as today) |
 | Switch on, first fix still coming (`pending`, at most 15 s) | `T`, or the hold | none | none |
-| Attempt done, not usable, nothing held | `T` | none | `no estimate from here` (only when `near`) |
+| Attempt done, not usable, nothing held | `T`, typed or learned. With only the default, no leave time near departure ([No way to place the rider](#no-way-to-place-the-rider)) | none | `no estimate from here` (only when `near`) |
 | Usable band | the hold, when `near` | from `band.reach`, `cannot` only if confident | plan label, or the bare label when `T` wins and a reach class shows |
-| Band expired, hold > `T` | the hold | none | the plan label `from where you were at …` + attribution |
+| Band expired or the last fix gave none, hold > `T` | the hold | none | the plan label `from where you were at …` + attribution |
+| The same, and the last fix's straight line or drive figure is longer than both | that figure | none | `at least 45 min to the terminal` |
 | Band expired, hold = `T` | `T` | none | none |
 
 ### Why this is conservative (invariant 4)
@@ -1424,7 +1433,10 @@ when there is no answer. Steps:
 
 - Off until the rider says yes. `Want more exact times?` shows under the
   answer, on the main screen only, once there is something to ask. It stays
-  until answered and never comes back after `No thanks`.
+  until answered and never comes back after `No thanks`. It hides while the
+  answer starts from a saved place or a cleared start.
+- The question doesn't wait for a connection. A yes is kept on the device, and
+  the first request goes out when the service can be reached.
 - The switch is `More exact times`, under `Use my location` in Settings. It
   shows only while location is in use.
 - Never offered to a rider the app store says is under 13, in demo mode, or on
@@ -1437,6 +1449,8 @@ when there is no answer. Steps:
 All of these hold:
 
 - the answer's boat departs within 90 minutes;
+- the answer starts from where the rider is, not from a saved place or a
+  cleared start;
 - the table gave a band in the rider's way of getting there;
 - the fix is 50 m accurate or better, and not moving faster than 3 m/s;
 - no kept answer for this terminal is within 75 m;
@@ -1446,7 +1460,8 @@ All of these hold:
 It asks from the rider to the terminal, with the point rounded to the router's
 0.0005° grid. One question goes out at a time, and a refusal or a busy service
 is left alone as for pins ([arrive-by.md](arrive-by.md#what-is-asked-about-a-place)).
-A rider who walks asks about once a minute. An `On my way` trip in the
+A request that fails goes out again about a minute later while the rider still
+stands there. A rider who walks asks about once a minute. An `On my way` trip in the
 background asks nothing and reads the table.
 
 ### What an answer does (pinned by arrive/cases.json `exact`)
@@ -1595,10 +1610,14 @@ and no look has estimated the trip to that terminal in their way.
 Near departure, with no usable band in the rider's way (walk, bike or
 drive) and a fresh, accurate fix, the commute plan's basis is never below
 `straightFromHere`'s minutes. It joins the drive floor beyond the walk
-table: the basis is the largest of the usual time, the drive figure (walk
-only) and the straight line, and the footnote reads `at least {n} min to
-the terminal` when one of the two raised it. So a fix 7 miles away is
-never given a 14-minute walk. The floor needs the table's layer for FROM
+table: the basis is the largest of the usual time, the
+[hold](#the-basis-and-the-hold), the drive figure (walk only) and the straight
+line (`pace/cases.json` `unbanded`). So a fix 7 miles away is never given a
+14-minute walk, and a rider who got a lift away isn't left with the walk held
+before it. The footnote names the longest: the hold's `30 min walk from where
+you were at 4:48`, or `at least {n} min to the terminal` for the other two. On
+a tie the usual time comes first, then the hold. Too far still removes the
+leave time, whatever is held. The floor needs the table's layer for FROM
 in that way (every shipped terminal has walk, bike and drive): with no
 table, or one the engine can't read, the usual time answers, as with no
 fix.
@@ -2600,15 +2619,17 @@ While no fix counts and one is on its way, the
 location…`. On iPhone, iPad and Android, a request's first reading within 100 m
 is used at once for the distance, the estimate and the answer, and the line
 says `about 15 min walk`. The request goes on, and its fix replaces the
-reading and drops the `about`. An early reading never reaches `nearHold`, `chooseTrip`, the pace
+reading and drops the `about`. The reading counts in the rider's own way, with
+that way's speed limit: a drive has none, so a reading in a moving car counts.
+An early reading never reaches `nearHold`, `chooseTrip`, the pace
 hold or the trip memory: a hold only rises, so a rough reading would keep its
 extra minutes for 15 minutes. A hide or a cancel drops it. The browser gives
 one position per request, so the web board has no early reading.
 
 | Platform | v1 | How |
 |---|---|---|
-| iPhone, iPad (WhenBoat, Woodstock) | yes | **Permission:** When In Use only (never Always). WhenBoat adds `UIBackgroundModes` `location`, `CLBackgroundActivitySession` and `CLLocationUpdate.liveUpdates`, used only during a trip the rider started with On my way, on iPhone (never iPad), in `CoreLocationProvider` only. `NSLocationWhenInUseUsageDescription` in each target (draft: "WhenBoat uses your location on this device to estimate how long it takes you to get to the terminal. WhenBoat never sends or saves your location." Woodstock says "Woodstock" and "dock"). **Request:** `CLLocationManager.startUpdatingLocation()` until a reading is enough, then stopped, under `#if os(iOS)` in the app targets only, behind a protocol injected like `WBClock`. Enough is 30 m for a walk or a bike and 100 m for a drive, or, 8 s after the ask, the most accurate reading so far (`FixReadings`). A reading from before the ask is skipped, as the web's `maximumAge: 0`; when nothing newer comes within 3 s, `requestLocation()` asks for one instead. **Accuracy:** walk asks `kCLLocationAccuracyNearestTenMeters`, because waterfront Wi-Fi is sparse and a cell fix would be `rough` exactly where barriers matter; drive asks `kCLLocationAccuracyHundredMeters`; a `rough` result gets one retry at `kCLLocationAccuracyBest` (not checked how often it's needed), and so does, when finding the terminal (the commute model's `nearHold`), a result over `precise` (30 m) near close terminals, which the near hold would count for nothing (2026-12-07, parity with Android's walk request); far from close terminals the first result decides. The more accurate of the two is the fix (the first when the retry is rougher or brings nothing); each request keeps its own 15 s timeout. WhenBoatKit gets plain numbers and never imports CoreLocation. No `NSLocationDefaultAccuracyReduced`, and no temporary full accuracy in v1. **Grant states:** "Allow Once" works for that visit, and when the grant lapses the toggle turns itself off (never re-prompt). Denied: the toggle stays on and shows the status row. After a restore on a new device the toggle comes back but the permission doesn't, so the status row shows. **Known limitation (built, v1):** an Allow Once grant that lapses while the app isn't running isn't noticed after the relaunch (iOS then reports "not determined" to a process that never saw the grant), so the toggle stays on with `Location is off for WhenBoat` (or Woodstock) instead of turning itself off; it never prompts. |
-| Android phones (both flavors) | yes | **Permission:** manifest `ACCESS_COARSE_LOCATION` and `ACCESS_FINE_LOCATION`, requested together from the toggle. Never `ACCESS_BACKGROUND_LOCATION`. No location foreground service, except one of type `location` while a WhenBoat trip the rider started runs (Woodstock's manifest removes it). `uses-feature` `android.hardware.location.gps` and `.network` with `required="false"`. **Request:** one update request, `LocationManagerCompat.requestLocationUpdates` (androidx.core 1.18, already shipped), with no Play services. A walk's request ends with the first reading taken after the ask that is within the engine's `precise` (30 m, `PRECISE_ACCURACY_METERS`); without one by the 15 s timeout the most accurate new reading is the fix. Apple gets there with one retry at best instead: after a `rough` fix, and, finding the terminal, after one over 30 m near close terminals; Android waits for 30 m on every walk request, even far from close terminals. A drive's request ends with its first new reading. A new reading with no accuracy ends either request (as Apple's `noFix`) with the most accurate one kept so far, or none. A reading from before the ask (the platform's cache) is never a fix, as the web's `maximumAge: 0`; `getCurrentLocation` (no longer used) returned a last location under 30 s old, so the confirming fix was the first reading again (versionCode 3's `Couldn't find you just now`). Provider: walk takes `fused` if present, else `gps`, else `network`; drive takes `fused`, else `network`, else `gps`. Whether fused quality can be set without Play services is not checked. When location is off, send the rider to settings. "Only this time" works like Allow Once. **Play:** the precise-location declaration, per the "Minimum Scope" policy, opens in December 2026 and is mandatory from 2027-01-27. This was read through a fetch summary, so the wording, and whether it applies at targetSdk 36, are not checked. The location button comes with targetSdk 37. |
+| iPhone, iPad (WhenBoat, Woodstock) | yes | **Permission:** When In Use only (never Always). WhenBoat adds `UIBackgroundModes` `location`, `CLBackgroundActivitySession` and `CLLocationUpdate.liveUpdates`, used only during a trip the rider started with On my way, on iPhone (never iPad), in `CoreLocationProvider` only. `NSLocationWhenInUseUsageDescription` in each target (draft: "WhenBoat uses your location on this device to estimate how long it takes you to get to the terminal. WhenBoat never sends or saves your location." Woodstock says "Woodstock" and "dock"). **Request:** `CLLocationManager.startUpdatingLocation()` until a reading is enough, then stopped, under `#if os(iOS)` in the app targets only, behind a protocol injected like `WBClock`. The main screen asks as for a walk, whatever the way, because each fix also finds the closest terminal ([when fixes are taken](commute-model.md#when-fixes-are-taken)). Enough is 30 m for a walk or a bike and 100 m for a drive, or, 8 s after the ask, the most accurate reading so far (`FixReadings`). A reading from before the ask is skipped, as the web's `maximumAge: 0`; when nothing newer comes within 3 s, `requestLocation()` asks for one instead. **Accuracy:** walk asks `kCLLocationAccuracyNearestTenMeters`, because waterfront Wi-Fi is sparse and a cell fix would be `rough` exactly where barriers matter; drive asks `kCLLocationAccuracyHundredMeters`; a `rough` result gets one retry at `kCLLocationAccuracyBest` (not checked how often it's needed), and so does, when finding the terminal (the commute model's `nearHold`), a result over `precise` (30 m) near close terminals, which the near hold would count for nothing (2026-12-07, parity with Android's walk request); far from close terminals the first result decides. The more accurate of the two is the fix (the first when the retry is rougher or brings nothing); each request keeps its own 15 s timeout. WhenBoatKit gets plain numbers and never imports CoreLocation. No `NSLocationDefaultAccuracyReduced`, and no temporary full accuracy in v1. **Grant states:** "Allow Once" works for that visit, and when the grant lapses the toggle turns itself off (never re-prompt). Denied: the toggle stays on and shows the status row. After a restore on a new device the toggle comes back but the permission doesn't, so the status row shows. **Known limitation (built, v1):** an Allow Once grant that lapses while the app isn't running isn't noticed after the relaunch (iOS then reports "not determined" to a process that never saw the grant), so the toggle stays on with `Location is off for WhenBoat` (or Woodstock) instead of turning itself off; it never prompts. |
+| Android phones (both flavors) | yes | **Permission:** manifest `ACCESS_COARSE_LOCATION` and `ACCESS_FINE_LOCATION`, requested together from the toggle. Never `ACCESS_BACKGROUND_LOCATION`. No location foreground service, except one of type `location` while a WhenBoat trip the rider started runs (Woodstock's manifest removes it). `uses-feature` `android.hardware.location.gps` and `.network` with `required="false"`. **Request:** one update request, `LocationManagerCompat.requestLocationUpdates` (androidx.core 1.18, already shipped), with no Play services. The main screen asks as for a walk, whatever the way, because each fix also finds the closest terminal ([when fixes are taken](commute-model.md#when-fixes-are-taken)). A walk's request ends with the first reading taken after the ask that is within the engine's `precise` (30 m, `PRECISE_ACCURACY_METERS`); without one by the 15 s timeout the most accurate new reading is the fix. Apple gets there with one retry at best instead: after a `rough` fix, and, finding the terminal, after one over 30 m near close terminals; Android waits for 30 m on every walk request, even far from close terminals. A drive's request ends with its first new reading. A new reading with no accuracy ends either request (as Apple's `noFix`) with the most accurate one kept so far, or none. A reading from before the ask (the platform's cache) is never a fix, as the web's `maximumAge: 0`; `getCurrentLocation` (no longer used) returned a last location under 30 s old, so the confirming fix was the first reading again (versionCode 3's `Couldn't find you just now`). Provider: walk takes `fused` if present, else `gps`, else `network`; drive takes `fused`, else `network`, else `gps`. Whether fused quality can be set without Play services is not checked. When location is off, send the rider to settings. "Only this time" works like Allow Once. **Play:** the precise-location declaration, per the "Minimum Scope" policy, opens in December 2026 and is mandatory from 2027-01-27. This was read through a fetch summary, so the wording, and whether it applies at targetSdk 36, are not checked. The location button comes with targetSdk 37. |
 | Web board (whenboat.app) | **yes** | **Permission:** the browser's geolocation permission, on whenboat.app only (`Permissions-Policy: geolocation=(self)`); whenboat.com keeps `geolocation=()` and never asks. Secure contexts only: without `isSecureContext` and `navigator.geolocation` the section isn't shown. **Request:** `getCurrentPosition({ enableHighAccuracy: true, timeout: 15000, maximumAge: 0 })`, behind a provider interface with an injected clock (`web/src/lib/client/location.ts`). Only the switch's tap (and, in Settings, `Use my location`) may raise the browser's prompt: the call is made synchronously inside that tap. Every other fix (on show, at the re-fix time, a new route) is taken only while the Permissions API says `granted`, never on `prompt` or unknown. **Table:** the board's own `/data/sfbay-travel.deflate`, read for location only while the switch is on (also fetched once per page load with the switch off, for the directions link's point: [directions.md](../design/directions.md#web-board)), kept in page memory and the browser's HTTP cache (a day). **Grant states:** browsers have no precise/approximate grant, so a coarse fix (iOS Precise Location off, desktop IP or Wi-Fi location) is `rough`: no `Precise Location is off` row, and `no estimate from here` near departure. Denied (also a policy block): the switch stays on with `Location is off for WhenBoat` and a web line instead of `Open Settings` (a page can't open site settings). `prompt` after a reload (Safari reports `prompt` until the page uses the API; Chrome's "Allow this time" and Firefox's temporary grant lapse to it) doesn't turn the switch off, because `prompt` doesn't prove a lapse: no automatic fix, the main screen stays typed, and Settings shows `Not using your location yet` with `Use my location` (draft copy, owner to confirm) whenever the grant isn't `granted` (`prompt`, unknown, a dismissed prompt, a temporary grant the browser still reports as `prompt`) and there's no usable band for the route on screen. A no from the browser while it reports `granted` (the device or the browser blocking location) shows `Location is off for WhenBoat` with the help line, never `Use my location`. **Switch:** saved as it's switched, as in the apps; the rest of the dialog waits for Save. **Open (owner decision, not checked on real devices):** if Safari really reports `prompt` on every new visit, an iPhone rider gets no estimate on a visit until they open Settings and tap `Use my location`, since the main screen never nags; options are a one-tap affordance near departure or a Settings line saying the browser asks again each visit. **Memory:** a reload or a closed tab is process death; a hidden page never starts a fix and drops a pending one's result. |
 | Mac, Apple Watch, widgets, Lock Screen, Live Activity, complications, Quick Settings tile, menu bar, App Intents, Siri, Shortcuts, Control Center | never in v1, with one exception | Typed minutes. The Mac app reads only the table's terminal facts (the driver defaults and the directions points), never with a position. **Exception:** the Live Activity (and the watch's and CarPlay's mirrors of it) and the Android trip notification show the engine's claim during a WhenBoat trip the rider started; they never receive a fix, a band or a position. The widgets, watch, Siri, the Live Activity and the tile also read the [too-far flag](#the-too-far-flag) (a terminal, a way and a time). |
 

@@ -191,8 +191,11 @@ same is true after `Forget my trips`, from the next launch. In the apps: the
 web board has no `Finding…` screen, and says so in its note under the route.
 
 The main screen **never** raises a location prompt by itself. With location
-off, `Turn on location` sits above the greyed mode row, and a tap on it, on a
-greyed way or on the greyed `On my way` opens a sheet that says why and how
+off and no time typed or learned for FROM, WhenBoat shows only the blue
+`Set where you're leaving from`. With one, the mode row shows with Walk, Bike
+and Drive greyed, and nothing above it. Woodstock always shows the greyed row,
+with `Turn on location` above it. A tap on that line, on a greyed way or on the
+greyed `On my way` opens a sheet that says why and how
 ([mode-picker.md, "With location off"](../design/mode-picker.md#with-location-off)).
 Settings and the picker's `Closest to me` row offer it too.
 
@@ -1617,7 +1620,8 @@ holdCandidate(b, T, pace) → { minutes, source }
   minutes = firm(b) ? paced(b) : max(T, paced(b))
   source  = firm(b) OR paced(b) > T ? band : T        (an unfirm tie goes to T)
 
-key  = { terminal, mode, T, pace }
+key  = { terminal, mode, T, pace }                    mode is the rider's way for FROM (none for Custom time),
+                                                      also when no band is usable
 held = { key, minutes, source: band | T, band }
 
 fix, near departure, band b usable:
@@ -1636,13 +1640,24 @@ nowFirm      = here.band usable AND firm(here.band)
 basis        = near AND held ? (held.minutes ≥ T OR nowFirm ? held.minutes : T) : T
 rowBasis(s)  = basis < T AND s.effectiveDep > now + 90 min ? T : basis
 fromBand     = near AND held AND held.source = band AND (held.minutes ≥ T OR nowFirm)
+
+no usable band in the rider's way:
+basis        = the longest of  T, the hold as above, the drive figure (walk only), the straight line (near only)
 ```
 
 - **More time than the usual time needs a firm fix that is current.** One
   fix alone, however precise it says it is, never gives more time than
-  `T`, and agreement alone never does either. While the first fix is
-  pending, after a failed fix, and when the band expires (walk 120 s,
-  drive 90 s), the basis is `T`.
+  `T`, and agreement alone never does either. A hold below `T` counts for
+  nothing while the first fix is pending, after a failed fix, and once the
+  band expires (walk 120 s, drive 90 s): the basis is `T`.
+- **A hold from `T` up stays** through all three, so going indoors never
+  moves a leave-by later. Its footnote says when: `30 min walk from where you
+  were at 4:48`.
+- **A newer fix with no band can only add time.** Its straight line, or the
+  drive figure beyond the walk table, replaces the hold when it is longer,
+  and the footnote reads `at least 45 min to the terminal`. A tie keeps the
+  hold. [Too far](travel-time.md#too-far-from-here) still removes the leave
+  time. Pinned by `pace/cases.json` `unbanded`.
 - **A first-ever visit has no usual time**, so `T` is 10 and the first
   fix shows `max(10, paced)` until the confirming fix 20 s later.
 - **Rule 2** answers "did I leave too late?" on the main screen: walking
