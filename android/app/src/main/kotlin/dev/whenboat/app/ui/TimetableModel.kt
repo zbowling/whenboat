@@ -178,8 +178,8 @@ private fun armedFor(
  */
 private fun rowState(kind: RowKind): RowState =
     when (kind) {
-        // No time to the terminal: a boat the rider can still choose, shown with its arrival instead of a leave time.
-        RowKind.Leave, RowKind.NoLeaveTime -> RowState.Catchable
+        // At the terminal, or with no time to it: a boat the rider can still choose, shown with its arrival instead of a leave time.
+        RowKind.Leave, RowKind.NoLeaveTime, RowKind.AtTerminal -> RowState.Catchable
 
         RowKind.Cancelled -> RowState.Cancelled
 

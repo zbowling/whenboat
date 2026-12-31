@@ -188,7 +188,12 @@ enum class RowKind {
     MightMakeIt,
     CantMakeIt,
     Departed,
+
+    /** No time to the terminal: the words are the arrival, `arrives 5:45`. */
     NoLeaveTime,
+
+    /** The rider is at the terminal: the words are the arrival, `arrives 5:45`. */
+    AtTerminal,
 }
 
 /**

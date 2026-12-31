@@ -190,8 +190,8 @@ data class UiInputs(
      * A row as TalkBack hears it, on the main screen and in the full timetable,
      * in the order of docs/design/components.md "Rows": `5:20 PM ferry, Gate G,
      * leave by 5:00 PM, estimated 5:30 PM, arrives at 5:45 PM` (the arrival only
-     * when shown), then its likely boat and the parking. With no leave time the
-     * status is the arrival, so the estimate comes before it.
+     * when shown), then its likely boat and the parking. At the terminal, and
+     * with no leave time, the status is the arrival, so the estimate comes before it.
      */
     fun spokenRow(
         ferry: String,
@@ -201,7 +201,8 @@ data class UiInputs(
         gate: String? = null,
         parking: ParkingRow? = null,
     ): String {
-        val status = listOf(row.spoken, estimate?.spoken).let { if (row.kind == RowKind.NoLeaveTime) it.reversed() else it }
+        val arrives = row.kind == RowKind.NoLeaveTime || row.kind == RowKind.AtTerminal
+        val status = listOf(row.spoken, estimate?.spoken).let { if (arrives) it.reversed() else it }
         return (listOf(ferry, gate) + status + listOf(row.arrivalSpoken.takeIf { arrivals }, boat?.spoken, parking?.label))
             .filterNot { it.isNullOrEmpty() }
             .joinToString(tr(lang, "punct.spokenSeparator"))

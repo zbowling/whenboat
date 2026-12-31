@@ -129,7 +129,7 @@ class RowsFixtureTest {
             val suspensions = readSuspensions(c["suspensions"] as? JsonArray)
             val board = board(scenario["board"]!!.jsonObject.patched(c["sailings"]!!.jsonObject)).marked(suspensions)
             for ((clock, key) in listOf(ClockFormat.H12 to "h12", ClockFormat.H24 to "h24")) {
-                val plan = plan(scenario, atFrom = false)
+                val plan = plan(scenario, atFrom = c["atFrom"] != null)
                 val answer = computeAnswer(board, now, plan, scenario.text("deviceTimeZone")!!, clock)
                 val inputs = inputs(board, now, suspensions, clock)
                 val departed = mainUiState(inputs, BrowseRoute(board.from.id, board.to.id)).departed

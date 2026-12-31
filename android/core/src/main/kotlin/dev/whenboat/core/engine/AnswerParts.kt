@@ -319,7 +319,7 @@ internal fun gateAnswer(
             // A boat the rider can take from the gate: the arrival is the row's whole status (`arrives 5:45`), no leave-by.
             if (r.kind == RowKind.Leave || r.kind == RowKind.PastLeaveTime) {
                 r.copy(
-                    kind = RowKind.Leave,
+                    kind = RowKind.AtTerminal,
                     text = r.arrival.orEmpty(),
                     spoken = r.arrivalSpoken.orEmpty(),
                     arrival = null,

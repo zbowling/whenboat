@@ -330,8 +330,8 @@ data class MainUiState(
  */
 private fun RowKind.state(): RowState =
     when (this) {
-        // No time to the terminal: a boat the rider can still choose, shown with its arrival instead of a leave time.
-        RowKind.Leave, RowKind.NoLeaveTime -> RowState.Catchable
+        // At the terminal, or with no time to it: a boat the rider can still choose, shown with its arrival instead of a leave time.
+        RowKind.Leave, RowKind.NoLeaveTime, RowKind.AtTerminal -> RowState.Catchable
 
         RowKind.PastLeaveTime, RowKind.MightMakeIt, RowKind.CantMakeIt -> RowState.PastLeaveTime
 
@@ -398,7 +398,11 @@ private fun departedRow(
  * Flow: docs/flows/answer.md#tap-a-row
  */
 internal val RowKind.canShow: Boolean
-    get() = this == RowKind.Leave || this == RowKind.NoLeaveTime || this == RowKind.MightMakeIt || this == RowKind.PastLeaveTime
+    get() =
+        when (this) {
+            RowKind.Leave, RowKind.NoLeaveTime, RowKind.AtTerminal, RowKind.MightMakeIt, RowKind.PastLeaveTime -> true
+            else -> false
+        }
 
 /**
  * The boat the panel says when to leave for, or counts to at the terminal or
