@@ -229,25 +229,34 @@ public enum Voice {
     // MARK: Sailing entity
 
     /// `SailingEntity`'s display: `5:20 PM ferry` over `today · San Francisco
-    /// → Alameda Seaplane · leave by 5:00 PM`.
+    /// → Alameda Seaplane · leave by 5:00 PM`. With no `leaveBy` the line
+    /// ends at the route (`today · San Francisco → Alameda Seaplane`).
     public static func sailingEntity(
-        departure: Date, leaveBy: Date, now: Date, timeZone tz: String, from: TerminalRef, to: TerminalRef, style: ClockStyle,
+        departure: Date, leaveBy: Date?, now: Date, timeZone tz: String, from: TerminalRef, to: TerminalRef, style: ClockStyle,
         lang: String = "en"
     ) -> (title: String, subtitle: String) {
         let today = WBTime.localDate(now, tz)
         let depDate = WBTime.localDate(departure, tz)
+        let title = L10n.tr(lang, "voice.entityTitle", ["time": WBTime.full(departure, tz, style, lang: lang)])
+        let day = WBTime.dayLabel(depDate, today: today, lang: lang)
+        let route = Labels.routeLine(from: from, to: to, lang: lang).text
+        guard let leaveBy else { return (title, "\(day) · \(route)") }
         let leaveDate = WBTime.localDate(leaveBy, tz)
-        let leave = WBTime.full(leaveBy, tz, style, lang: lang)
-        return (
-            L10n.tr(lang, "voice.entityTitle", ["time": WBTime.full(departure, tz, style, lang: lang)]),
-            L10n.tr(
-                lang, "voice.entitySubtitle",
-                [
-                    "day": WBTime.dayLabel(depDate, today: today, lang: lang),
-                    "route": Labels.routeLine(from: from, to: to, lang: lang).text,
-                    "leave": WBTime.dayTime(leave, date: leaveDate == depDate ? nil : leaveDate, today: today, lang: lang),
-                ])
-        )
+        let leave = WBTime.dayTime(
+            WBTime.full(leaveBy, tz, style, lang: lang), date: leaveDate == depDate ? nil : leaveDate, today: today, lang: lang)
+        return (title, L10n.tr(lang, "voice.entitySubtitle", ["day": day, "route": route, "leave": leave]))
+    }
+
+    /// The same for a boat of `board`: no leave-by while the answer has none
+    /// (docs/domain/leave-time.md "No time to the terminal").
+    public static func sailingEntity(
+        _ sailing: Sailing, board: DepartureBoard, plan: Plan, now: Date, style: ClockStyle, lang: String = "en"
+    ) -> (title: String, subtitle: String) {
+        let plan = Engine.planNow(board: board, now: now, plan: plan)
+        let e = Engine.evaluate(sailing, now: now, plan: plan)
+        return sailingEntity(
+            departure: e.scheduled, leaveBy: plan.untimed ? nil : e.leaveBy, now: now, timeZone: board.timeZone, from: board.from,
+            to: board.to, style: style, lang: lang)
     }
 
     // MARK: Woodstock

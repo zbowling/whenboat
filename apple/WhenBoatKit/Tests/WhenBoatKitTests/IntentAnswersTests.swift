@@ -139,7 +139,16 @@ struct IntentAnswersTests {
             let later = try #require(answer.next?.sailing.id)
             guard case .open(later, let title) = IntentAnswers.remind(i, sailingId: later) else { Issue.record("\(why): later"); continue }
             #expect(title.full.hasSuffix(" PM ferry"), "\(title.full)")
+            // Nor does the list it was chosen from say when to leave for it.
+            let state = try #require(i.shown)
+            let boat = try #require(answer.primary?.sailing)
+            let listed = Voice.sailingEntity(boat, board: state.board, plan: state.plan, now: Self.now, style: .h12)
+            #expect(listed.title.hasSuffix(" PM ferry") && listed.subtitle == "today · San Francisco → Alameda Seaplane", "\(why)")
         }
+        let timed = try #require(Self.inputs().shown)
+        let usual = Voice.sailingEntity(
+            try #require(timed.answer.primary?.sailing), board: timed.board, plan: timed.plan, now: Self.now, style: .h12)
+        #expect(usual.subtitle.hasPrefix("today · San Francisco → Alameda Seaplane · leave by "))
         let i = Self.inputs(decision: off)
         let boat = try #require(i.state(from: "oakland", to: Self.sf)?.answer.primary?.sailing.id)
         guard case .open(boat, _) = IntentAnswers.remind(i, sailingId: boat) else { Issue.record("another pair"); return }
