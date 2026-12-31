@@ -338,8 +338,8 @@ export function boot() {
       // From the first change of tab on, the tab that opens fades in (moves.css).
       document.body.dataset.tabbed = "";
       if (tab === "live") {
-        // The answer is off screen: its realtime poll stops (alerts keep their own timers).
-        clearTimeout(pollTimer);
+        // The answer is off screen: its realtime poll stops, unless an alert needs it.
+        schedulePoll();
         boats.stop();
         parking.stop();
         busy.stop();
@@ -818,8 +818,9 @@ export function boot() {
 
   function schedulePoll() {
     clearTimeout(pollTimer);
-    // Realtime is polled only while the answer is on screen: not hidden, not behind Live boats.
-    if (document.visibilityState !== "visible" || document.body.dataset.tab === "live") return;
+    // Realtime is polled only while the answer is on screen, not hidden. Behind Live boats it is polled
+    // for a leave alert: a cancelled boat's alert must not sound, and an earlier estimate moves it.
+    if (document.visibilityState !== "visible" || (document.body.dataset.tab === "live" && !alert)) return;
     pollTimer = window.setTimeout(() => void poll(), timetable.pollDelay());
   }
 
@@ -1179,8 +1180,10 @@ export function boot() {
           : `${a.title} · ${ui("page.title")}`;
     if (!a) return;
     const alts = $("alert-alts");
-    alts.replaceChildren();
+    const b = boardFor(a.from, a.to, now);
+    show($("alert-demo"), b.schedule.synthetic);
     if (a.state === "fired" || a.state === "late") {
+      drawOffers(alts, []);
       // The engine's title and body as deliver() gave them, on time or late:
       // a late alert says the same thing, it just never plays the horn.
       setText($("alert-title"), a.title);
@@ -1191,7 +1194,6 @@ export function boot() {
       return;
     }
     show($("alert-sound"), false);
-    const b = boardFor(a.from, a.to, now);
     const ck = clock();
     // Up to two later boats, as the engine offers them; recomputed at each
     // render, so one whose leave time passes drops out.
@@ -1208,14 +1210,22 @@ export function boot() {
     setText($("alert-title"), a.message ?? plan.text.message ?? ui("alert.cancelled"));
     setText($("alert-body"), offered.length ? ui("alert.pickAnother") : ui("alert.noLater"));
     // The engine's label for each (`Use the 6:05 PM ferry`, `… tomorrow`); one tap arms it.
-    for (const c of offered) {
-      const btn = h(
-        "button",
-        { type: "button", class: "textbtn", "data-alt": c.sailing.id },
-        alternativeLabel(c.scheduled, now, b.timeZone, ck, uiLang()),
-      );
-      alts.append(h("li", {}, btn));
-    }
+    drawOffers(
+      alts,
+      offered.map((c) => [c.sailing.id, alternativeLabel(c.scheduled, now, b.timeZone, ck, uiLang())]),
+    );
+  }
+
+  /** The offers as buttons, drawn again only when they change: a render keeps the focus on one, and says nothing. */
+  function drawOffers(alts: HTMLElement, offers: [id: string, label: string][]) {
+    const key = JSON.stringify(offers);
+    if (alts.dataset.key === key) return;
+    alts.dataset.key = key;
+    alts.replaceChildren(
+      ...offers.map(([id, label]) =>
+        h("li", {}, h("button", { type: "button", class: "textbtn", "data-alt": id }, label)),
+      ),
+    );
   }
 
   // ---------- rendering ----------
@@ -3010,9 +3020,12 @@ export function boot() {
       // Back after a while, the first thing to see is the next boat.
       if (hiddenAt !== null && Date.now() - hiddenAt >= BROWSE_AWAY_MS) browsed = null;
       hiddenAt = null;
-      // Behind Live boats the board isn't seen: no visit, only a render for alert deadlines.
-      if (document.body.dataset.tab === "live") render();
-      else showAgain();
+      // Behind Live boats the board isn't seen: no visit, only a render for alert deadlines and an alert's poll.
+      if (document.body.dataset.tab === "live") {
+        render();
+        if (alert && timetable.fullDue()) void sync();
+        else schedulePoll();
+      } else showAgain();
       void syncAdvisories(); // if the last attempt was a minute or more ago
     } else {
       hiddenAt = Date.now();

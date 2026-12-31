@@ -494,6 +494,8 @@ test("behind Live boats the alert shows over the map, and goes back above the ro
   await expect(page.locator("#alert-title")).toBeVisible();
   await expect(region).toContainText("Get ready to leave for the ferry");
   await expect(region).toContainText("Leave by 5:00 PM for the 5:20 PM ferry from San Francisco to Alameda Seaplane.");
+  // The board's footnote, with its marker, is hidden.
+  await expect(region.getByText("Demo timetable")).toBeVisible();
   expect(await region.evaluate((el, was) => el === was, node)).toBe(true);
   await expect.poll(() => audible(page)).toBe(1);
   // It takes no focus, and a second tap on the tab doesn't say it again.
@@ -532,6 +534,60 @@ test("behind Live boats a cancelled boat's notice offers later ones, and a tap o
   await expect(page.locator("#remind-answer")).toHaveText("Reminder set · 5:40 PM");
   await expect(page.locator("#remind-answer")).toBeFocused();
   await expect(page.locator("#live")).toHaveText("Boat horn set for 5:40 PM");
+});
+
+// The board's poll stops behind Live boats, but an alert set there still needs the live data.
+test("behind Live boats the live data is still read while an alert is set, and only then", async ({ page }) => {
+  await instrument(page);
+  const live = { realtime: "fixture", a1: {} } as const;
+  const { api } = await openBoard(page, {
+    prefs: COMMUTE_PREFS,
+    at: at("15:30:00"),
+    mock: { ...live, realtimeAt: at("15:30:00") },
+  });
+  await page.locator("#tab-live").click();
+  const asked = () => api.urls.filter((u) => u.endsWith("/realtime")).length;
+  const before = asked();
+  await page.clock.runFor("00:20:00"); // 15:50
+  expect(asked()).toBe(before);
+
+  await page.locator("#tab-next").click();
+  await openReminder(page);
+  await page.locator("#r-arm").click();
+  await expect(page.locator("#r-confirm")).toHaveText("Boat horn set for 4:55 PM");
+  await page.keyboard.press("Escape");
+  await page.locator("#tab-live").click();
+  api.set({ ...live, realtimeAt: at("15:50:00"), a1: { cancelled: true } });
+  const answered = page.waitForResponse("**/realtime");
+  await page.clock.runFor("00:05:00"); // 15:55, an hour before the alert
+  await answered;
+  await expect(page.locator("#alert-title")).toHaveText(
+    "The 5:20 PM ferry was cancelled, so its reminder was removed.",
+  );
+
+  // The offers keep the focus through the renders that follow.
+  const offer = page.locator("#alert-alts button").first();
+  await offer.focus();
+  await page.clock.runFor("00:10:00"); // 16:05
+  await expect(offer).toBeFocused();
+  expect(await audible(page)).toBe(0);
+  await expect(page).not.toHaveTitle(/Leave now/);
+});
+
+test("back to a page left on Live boats, a cancelled boat's alert is removed, not sounded", async ({ page }) => {
+  await instrument(page);
+  const { api } = await openBoard(page, { prefs: COMMUTE_PREFS, at: at("15:30:00") });
+  await armFor520(page);
+  await page.locator("#tab-live").click();
+  await page.evaluate(() => window.__setHidden(true));
+  api.set({ realtime: "fixture", realtimeAt: at("16:30:00"), a1: { cancelled: true } });
+  await page.clock.setSystemTime(new Date(at("16:31:00")));
+  await page.evaluate(() => window.__setHidden(false));
+  await expect(page.locator("#alert-title")).toHaveText(
+    "The 5:20 PM ferry was cancelled, so its reminder was removed.",
+  );
+  await page.clock.runFor("00:30:00"); // 17:01
+  expect(await audible(page)).toBe(0);
 });
 
 for (const width of [390, 1280]) {
@@ -578,6 +634,96 @@ for (const width of [390, 1280]) {
     await expect(page.locator("#alert-banner")).toBeHidden();
   });
 }
+
+// The tallest notice on a short phone window, over a list with enough boats to open fully.
+test("a removal notice over the map leaves the open list's handle free, and covers no button", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 664 });
+  await instrument(page);
+  const world = { manifest: twoOperatorManifest(), catalog: twoOperatorCatalog(), day: twoOperatorDay };
+  const observedAt = at("15:30:00");
+  const boat = { at: null, trip: null, nextSailing: null, bearing: null, speedKnots: null, state: "stopped" as const };
+  const vessels = {
+    status: "live" as const,
+    terminals: [],
+    vessels: Array.from({ length: 8 }, (_, i) => ({
+      ...boat,
+      id: String(i),
+      name: `Boat ${String(i)}`,
+      lat: 37.78 + i * 0.01,
+      lon: -122.39,
+      observedAt,
+    })),
+    observedAt,
+    attribution: "Demo",
+  };
+  const { api } = await openBoard(page, {
+    at: observedAt,
+    path: "/?from=sf-ferry-building&to=larkspur",
+    mock: { world, vessels },
+  });
+  await openReminder(page);
+  await page.locator("#r-arm").click();
+  await expect(page.locator("#r-confirm")).toBeVisible();
+  await page.keyboard.press("Escape");
+  const gone = await page.locator("#remind-answer").getAttribute("data-sailing");
+  await page.locator("#tab-live").click();
+  await expect(page.locator("#live-list li").nth(7)).toBeAttached();
+
+  // A new timetable without that boat.
+  const manifest = twoOperatorManifest();
+  manifest.schedule.version = "without-it";
+  manifest.links.day = manifest.links.day.replace(/versions\/[^/]+/, "versions/without-it");
+  const day = (date: string) => {
+    const d = twoOperatorDay(date);
+    return (
+      d && {
+        ...d,
+        schedule: { ...d.schedule, version: "without-it" },
+        trips: d.trips.filter((t) => !gone!.includes(`:${t.tripId}:`)),
+      }
+    );
+  };
+  const catalog = { ...world.catalog, scheduleVersion: "without-it" };
+  api.set({ vessels, version: "without-it", world: { manifest, catalog, day } });
+  await page.evaluate(() => window.dispatchEvent(new Event("online")));
+  await expect(page.locator("#alert-alts button")).toHaveCount(2);
+
+  const handle = page.locator("#live-handle");
+  /** What a tap in the middle of the handle would land on, and any zoom button under the notice. */
+  const around = () =>
+    page.evaluate(() => {
+      const mid = (el: Element) => {
+        const r = el.getBoundingClientRect();
+        return document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+      };
+      const handle = document.getElementById("live-handle")!;
+      const card = document.getElementById("alert-banner")!.getBoundingClientRect();
+      return {
+        handle: handle.contains(mid(handle)),
+        covered: [...document.querySelectorAll(".bay-zoom button, #live-views")].filter((el) => {
+          const r = el.getBoundingClientRect();
+          return r.height > 0 && r.top < card.bottom && r.bottom > card.top;
+        }).length,
+      };
+    });
+  await expect.poll(around).toEqual({ handle: true, covered: 0 });
+  // No room for the 3D map's zoom buttons between the two.
+  await expect(page.locator("#live-boats")).toHaveAttribute("data-tight");
+  await handle.click();
+  await expect(handle).toHaveAttribute("aria-expanded", "true");
+  await page.clock.runFor(1_000);
+  await expect.poll(around).toEqual({ handle: true, covered: 0 });
+  // Dismissed, the list opens to its full height again.
+  await page.locator("#alert-dismiss").click();
+  await expect
+    .poll(() =>
+      page.evaluate(() => {
+        const share = (id: string) => document.getElementById(id)!.getBoundingClientRect().height;
+        return share("live-panel") / share("live-boats");
+      }),
+    )
+    .toBeGreaterThan(0.75);
+});
 
 // Reconcile rule 1: never "Leave now" for a boat that has gone. A sounded or
 // late notice ends with its boat (the timetable time, or a fresh earlier
