@@ -79,7 +79,7 @@ struct EndsRoute: View {
             detail = n.map { EndsText.minutes($0, mode, .to, lang: model.lang) } ?? tr("ends.setMinutes")
             counted = n != nil
         }
-        let spoken = [tr("ends.from"), title, heard ?? detail].compactMap { $0 }.joined(separator: ", ")
+        let spoken = [tr("ends.from"), title, heard ?? detail].compactMap { $0 }.joined(separator: tr("punct.spokenSeparator"))
         return .init(
             title: title, detail: detail, asks: ends.from.isPlace && !counted, spoken: EndsText.heard(spoken, lang: model.lang),
             counted: counted,
@@ -104,7 +104,8 @@ struct EndsRoute: View {
         let usual = Engine.arriveByLabel(time.at, now: model.now, zone: state.board.timeZone, style: state.style, lang: model.lang)
         let detail = EndsText.going(ends.to, lang: model.lang)
         let title = problem?.row ?? usual
-        let spoken = [title.spoken, problem?.soonest?.spoken, detail].compactMap { $0 }.joined(separator: ", ")
+        let spoken = [title.spoken, problem?.soonest?.spoken, detail].compactMap { $0 }
+            .joined(separator: tr("punct.spokenSeparator"))
         return .init(
             title: title.text, soonest: problem?.soonest?.text, detail: detail, asks: ends.to.minutes == nil,
             spoken: EndsText.heard(spoken, lang: model.lang), counted: (ends.to.minutes ?? 0) > 0)

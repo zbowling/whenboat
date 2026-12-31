@@ -359,7 +359,7 @@ struct LiveTags: View {
             // A tag is the visible demo or zone marker: it wraps, never truncates.
             .lineLimit(2)
             .fixedSize(horizontal: false, vertical: true)
-            .accessibilityLabel(face.tags.map(\.spoken).joined(separator: ". "))
+            .accessibilityLabel(LiveSpoken.tags(face))
     }
 }
 
@@ -575,7 +575,11 @@ enum LiveSpoken {
     /// hears the demo marker where a sighted rider sees `DEMO`.
     static func withTags(_ face: LiveFace, _ label: Text) -> Text {
         guard !face.tags.isEmpty else { return label }
-        return label + Text(verbatim: ". " + face.tags.map(\.spoken).joined(separator: ". "))
+        return label + Text(verbatim: join + tags(face))
     }
+
+    static func tags(_ face: LiveFace) -> String { face.tags.map(\.spoken).joined(separator: join) }
+
+    private static var join: String { L10n.tr(EngineLanguage.current, "punct.sentenceJoin") }
 }
 #endif

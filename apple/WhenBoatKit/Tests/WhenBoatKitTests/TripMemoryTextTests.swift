@@ -35,4 +35,23 @@ struct TripMemoryTextTests {
         // English stays US English.
         #expect(TripMemoryText.heading("2026-12-07", today: "2026-12-09") == "Monday, December 7")
     }
+
+    /// A row is heard with the language's own punctuation.
+    @Test func chineseHasItsOwnPunctuation() {
+        let entry = TripEntry(
+            date: "2026-12-07", near: nil, from: TripWiring.home, to: TripWiring.work, firstAt: 1005, lastAt: 1005, boatAt: nil,
+            picked: true, guessed: false, est: nil, seeded: false)
+        var zh = TripMemoryWords()
+        zh.lang = "zh-Hant"
+        zh.around = { "約 \($0)" }
+        zh.picked = "你選的"
+        zh.pickAt = { "你在 \($0) 選的" }
+        zh.pickKept = "保留 2 小時"
+        let name = { (id: String) in id == TripWiring.home ? "Seaplane" : "Ferry Building" }
+        let row = TripMemoryText.row(entry, index: 0, name: name, appName: "WhenBoat", timeZone: TripWiring.zone, style: .h24, words: zh)
+        #expect(row.spoken == "Seaplane 到 Ferry Building，約 16:45，你選的。", "\(row.spoken)")
+        let pick = TripPick(from: TripWiring.home, to: TripWiring.work, setAt: TripWiring.evening, lastShownAt: TripWiring.evening, at: [])
+        let kept = TripMemoryText.pickRow(pick, name: name, timeZone: TripWiring.zone, style: .h24, words: zh)
+        #expect(kept.spoken == "Seaplane 到 Ferry Building，你在 16:48 選的，保留 2 小時。", "\(kept.spoken)")
+    }
 }

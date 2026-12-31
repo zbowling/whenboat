@@ -70,7 +70,7 @@ struct Footnote: View {
         let words = operatorWords.compactMap { $0 }
         return Content(
             text: state.footnote(operatorWords: words).joined(separator: " · "),
-            spoken: state.footnoteSpoken(operatorWords: words).joined(separator: ". "),
+            spoken: state.footnoteSpoken(operatorWords: words),
             links: links(state.answer.footnote))
     }
 
@@ -80,7 +80,7 @@ struct Footnote: View {
         let credit = TravelConstants.attributionText
         guard ends?.usesTable == true, !c.text.contains(credit) else { return c }
         c.text += " · " + credit
-        c.spoken += ". " + credit
+        c.spoken += L10n.tr(state.lang, "punct.sentenceJoin") + credit
         c.links[credit] = URL(string: TravelConstants.attributionUrl)
         return c
     }

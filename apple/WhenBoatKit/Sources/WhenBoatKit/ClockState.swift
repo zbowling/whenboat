@@ -178,10 +178,12 @@ public struct ClockState: Sendable {
         answer.footnote.flatMap { $0.kind == .operator ? operatorWords : [$0.text].compactMap { $0 } }
     }
 
-    /// The footnote as heard (`Walk 15 minutes, plus 5 minutes' margin`), the
-    /// platform's words at the `operator` placeholder.
-    public func footnoteSpoken(operatorWords: [String]) -> [String] {
+    /// The footnote as heard, its segments as sentences (`Walk 15 minutes, plus
+    /// 5 minutes' margin. Golden Gate Ferry timetable`), the platform's words at
+    /// the `operator` placeholder.
+    public func footnoteSpoken(operatorWords: [String]) -> String {
         answer.footnote.flatMap { $0.kind == .operator ? operatorWords : [$0.spoken].compactMap { $0 } }
+            .joined(separator: L10n.tr(lang, "punct.sentenceJoin"))
     }
 
     /// The menu-bar string: `12 min` within the hour, `Leave 5:00` further out,

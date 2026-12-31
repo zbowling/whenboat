@@ -35,8 +35,8 @@ enum Woodstock {
 
     /// `Alameda Landing, Alameda Bohol Circle Dock`: the label, then the
     /// official name from the terminal catalog when it differs.
-    static func spoken(_ t: TerminalRef) -> String {
+    static func spoken(_ t: TerminalRef, lang: String) -> String {
         guard let label = dockLabels[t.id], label != t.name else { return t.name }
-        return "\(label), \(t.name)"
+        return [label, t.name].joined(separator: L10n.tr(lang, "punct.spokenSeparator"))
     }
 }

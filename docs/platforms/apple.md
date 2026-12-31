@@ -2690,20 +2690,21 @@ CI (the `apple` workflow) builds it and passes the English fixtures and
   spoken route (`route.spoken`) and the day headings (`Monday, December 7` for
   `en`, else `WBTime.absoluteDate`) are the engine's. English defaults
   keep WhenBoatKit's tests in English
-  (`TripMemoryTextTests` checks Spanish).
+  (`TripMemoryTextTests` checks Spanish and Chinese punctuation).
 - **Chrome no longer reads engine words:** the Live Activity's demo mark
   is `LiveFace.demo` (the older build's face falls back to its English
   tags); row speech is the engine's whole `voice.row…` sentence
-  (`SailingRowData.spoken`, `SailingRowModel.spokenRow`) joined with the
-  catalog's `punct.*`; `Demo timetable` markers are `operator.demo`.
+  (`SailingRowData.spoken`, `SailingRowModel.spokenRow`); every heard join is
+  the catalog's `punct.*` (`，` and `。` in Chinese), the footnotes, the
+  parking and how-full charts, the shared boat's picture and the Live
+  Activity's tags included; `Demo timetable` markers are `operator.demo`.
 - **Still English, by design:** the short forms with no catalog
   key (`Answer.absoluteTitle` `Leave 5:00` and `ClockState.compactTitle`
   fall back to `answer.leaveAt` and the headline in other languages),
   the widgets' `Leave` above the time (an app-chrome string, translated in
   the widgets' String Catalog, where Android reads `glanceLeaveLayout`),
-  `HeadsUp` (retired) and `CatchGlance` (tests only). The
-  Live Activity view's tag join (`. `) and the reminder sheet's footnote
-  join are still English punctuation.
+  `HeadsUp` (retired) and `CatchGlance` (tests only). The Live Activity's
+  engine sentence (`LiveEngine`) joins with `. ` too, pinned by `live/`.
 
 ## Platform differences
 

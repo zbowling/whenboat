@@ -149,7 +149,8 @@ public struct RouteView: View {
             .buttonStyle(StopButtonStyle())
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(
-                (spokenCaption.map { "\($0). " } ?? "") + (spokenFrom ?? String(localized: "From \(from)", bundle: .module))
+                [spokenCaption, spokenFrom ?? String(localized: "From \(from)", bundle: .module)].compactMap { $0 }
+                    .joined(separator: Self.sentenceJoin)
             )
             .accessibilityHint(Text("Changes where you're leaving from.", bundle: .module))
             .accessibilityAddTraits(.isButton)
@@ -186,9 +187,11 @@ public struct RouteView: View {
 
     /// "Evening · Automatic. From … to …": the route is one element.
     private var spoken: String {
-        let lead = caption.map { "\($0.capitalized). " } ?? ""
-        return lead + String(localized: "From \(from) to \(to)", bundle: .module)
+        [caption?.capitalized, String(localized: "From \(from) to \(to)", bundle: .module)].compactMap { $0 }
+            .joined(separator: Self.sentenceJoin)
     }
+
+    private static let sentenceJoin = L10n.tr(EngineLanguage.current, "punct.sentenceJoin")
 
     private var stops: some View {
         VStack(alignment: .leading, spacing: 2) {

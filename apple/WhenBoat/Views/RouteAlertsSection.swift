@@ -87,7 +87,8 @@ struct RouteAlertsSection: View {
             if !large { Spacer() }
             Button(words.remove) { change { await alerts.remove(pair) } }
                 .buttonStyle(.borderless)
-                .accessibilityLabel(Text(verbatim: "\(words.remove), \(label(pair))"))
+                .accessibilityLabel(
+                    Text(verbatim: [words.remove, label(pair)].joined(separator: L10n.tr(model.lang, "punct.spokenSeparator"))))
         }
     }
 

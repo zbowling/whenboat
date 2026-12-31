@@ -65,7 +65,8 @@ struct ReminderSheet: View {
                             Footnote(
                                 Footnote.Content(
                                     text: sheetDefault.access.caption.compactMap(\.text).joined(separator: DotSeparatedText.separator),
-                                    spoken: sheetDefault.access.caption.compactMap(\.spoken).joined(separator: ". "),
+                                    spoken: sheetDefault.access.caption.compactMap(\.spoken)
+                                        .joined(separator: L10n.tr(s.lang, "punct.sentenceJoin")),
                                     links: Footnote.links(sheetDefault.access.caption)))
                         }
                     }

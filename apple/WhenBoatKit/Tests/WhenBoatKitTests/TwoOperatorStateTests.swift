@@ -108,7 +108,7 @@ struct TwoOperatorStateTests {
         return (store, dir)
     }
 
-    private func state(_ instant: String, to: String) throws -> ClockState {
+    private func state(_ instant: String, to: String, lang: String = "en") throws -> ClockState {
         let now = try #require(WBTime.parse(instant))
         let (store, dir) = try store(now: now)
         defer { try? FileManager.default.removeItem(at: dir) }
@@ -116,7 +116,7 @@ struct TwoOperatorStateTests {
         s.browsing = true
         s.browseRoute = .init(region: "sfbay", from: "sf-ferry-building", to: to)
         s.clock = .h12
-        return try #require(ClockState.make(settings: s, store: store, now: now, deviceTimeZone: Self.zone))
+        return try #require(ClockState.make(settings: s, store: store, now: now, deviceTimeZone: Self.zone, lang: lang))
     }
 
     /// `Estimate from my location` on at 4:51, as the app's main screen does it
@@ -160,9 +160,11 @@ struct TwoOperatorStateTests {
         #expect(s.operatorLine == "Golden Gate Ferry timetable")
         #expect(s.footnote(operatorWords: [s.operatorLine]) == ["10 min to the terminal + 5 min margin", "Golden Gate Ferry timetable"])
         #expect(
-            s.footnoteSpoken(operatorWords: [s.operatorLine]) == [
-                "10 minutes to the terminal, plus 5 minutes' margin", "Golden Gate Ferry timetable",
-            ])
+            s.footnoteSpoken(operatorWords: [s.operatorLine])
+                == "10 minutes to the terminal, plus 5 minutes' margin. Golden Gate Ferry timetable")
+        // Chinese has its own full stop.
+        let zh = try state("\(Self.mon)T16:51:00-08:00", to: "larkspur", lang: "zh-Hant")
+        #expect(zh.footnoteSpoken(operatorWords: [zh.operatorLine]) == "到碼頭 10 分鐘，再加 5 分鐘緩衝。Golden Gate Ferry 時刻表")
         // This operator has no realtime: the board never borrows the other's.
         #expect(s.board.realtime.status == .none)
         #expect(s.board.schedule.operators?.map(\.id) == ["goldengateferry"])

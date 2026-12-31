@@ -100,7 +100,7 @@ struct ClockActions<Reminder: View>: View {
         return DotSeparatedText(label + DotSeparatedText.separator + trip.ferry.text)
             .font(.wbNext).foregroundStyle(WB.ink)
             .padding(.top, 8)
-            .accessibilityLabel(Text(verbatim: "\(label), \(trip.ferry.spoken)"))
+            .accessibilityLabel(Text(verbatim: [label, trip.ferry.spoken].joined(separator: L10n.tr(model.lang, "punct.spokenSeparator"))))
             .accessibilityIdentifier("clock-trip-boat")
     }
 

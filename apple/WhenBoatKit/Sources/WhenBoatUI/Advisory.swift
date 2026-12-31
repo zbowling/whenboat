@@ -130,7 +130,8 @@ public struct AdvisoryNotice: View {
 
     /// `No service, WhenBoat advisory · updated 9:12 AM`.
     private var spokenDescription: String {
-        [item.glyph == .noService ? advisoryWords.noServiceGlyph : nil, item.attribution].compactMap { $0 }.joined(separator: ", ")
+        [item.glyph == .noService ? advisoryWords.noServiceGlyph : nil, item.attribution].compactMap { $0 }
+            .joined(separator: L10n.tr(EngineLanguage.current, "punct.spokenSeparator"))
     }
 
     private var hasLinks: Bool { item.url != nil || moreLabel != nil }
