@@ -56,6 +56,11 @@ const MAX_INSTANT_SECS = 253_402_300_799;
 const instant = (secs: number | null | undefined, tz: string) =>
   secs && secs > 0 && secs <= MAX_INSTANT_SECS ? formatInstant(secs * 1000, tz) : null;
 
+/** A prediction further than this from the timetable is not an estimate (e.g. milliseconds sent as seconds). */
+const MAX_OFF_SCHEDULE_SECS = 24 * 3600;
+const plausibleDelay = (secs: number | null | undefined): number | null =>
+  secs !== null && secs !== undefined && Math.abs(secs) <= MAX_OFF_SCHEDULE_SECS ? secs : null;
+
 /** True when an upstream observation claims to be later than now (beyond clock skew). */
 const fromTheFuture = (observedAt: string | null, now: number) =>
   observedAt !== null && parseInstant(observedAt) > now + REALTIME_CLOCK_SKEW_SECONDS * 1000;
@@ -168,10 +173,11 @@ function tripPrediction(
 
   const stops: RealtimeStop[] = [];
   // GTFS-RT delays propagate downstream until the next update; NO_DATA stops propagation.
-  let delay: number | null = u.delay;
+  let delay = plausibleDelay(u.delay);
   trip.stops.forEach((stop, i) => {
     const upd = byStop.get(i);
-    const scheduled = stop.departure ?? stop.arrival;
+    const iso = stop.departure ?? stop.arrival;
+    const scheduled = iso ? parseInstant(iso) : null;
     if (upd?.relationship === StopRelationship.SKIPPED) {
       stops.push({ terminal: stop.terminal, predictedDeparture: null, skipped: true });
       return;
@@ -180,18 +186,17 @@ function tripPrediction(
       delay = null;
       return;
     }
-    let predicted: number | null = null;
+    if (scheduled === null) return;
     const ev = upd?.departure ?? upd?.arrival ?? null;
-    if (ev?.time) predicted = ev.time * 1000;
-    else if (ev?.delay !== null && ev?.delay !== undefined && scheduled)
-      predicted = parseInstant(scheduled) + ev.delay * 1000;
-    if (ev?.delay !== null && ev?.delay !== undefined) delay = ev.delay;
-    else if (ev?.time && scheduled) delay = Math.round((ev.time * 1000 - parseInstant(scheduled)) / 1000);
-    if (predicted === null && delay !== null && scheduled) predicted = parseInstant(scheduled) + delay * 1000;
-    if (predicted !== null)
+    const byTime = ev?.time ? plausibleDelay(ev.time - scheduled / 1000) : null;
+    const byDelay = plausibleDelay(ev?.delay);
+    // The event's own time wins here; its own delay wins for the stops after it.
+    const off = byTime ?? byDelay ?? delay;
+    delay = byDelay ?? byTime ?? delay;
+    if (off !== null)
       stops.push({
         terminal: stop.terminal,
-        predictedDeparture: formatInstant(predicted, ctx.timeZone),
+        predictedDeparture: formatInstant(scheduled + off * 1000, ctx.timeZone),
         skipped: false,
       });
   });
