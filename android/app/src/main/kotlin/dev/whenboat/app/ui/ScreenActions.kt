@@ -18,7 +18,8 @@ import java.time.Instant
 
 data class MainActions(
     val onFlip: () -> Unit = {},
-    val onRoute: () -> Unit = {},
+    /** A tap on a stop's name: the picker opens on it. */
+    val onRoute: (RouteStop) -> Unit = {},
     val onAnswer: () -> Unit = {},
     val onMyWay: (() -> Unit)? = null,
     /** Location is off: `On my way` is greyed, and [onMyWay] opens the location sheet. */

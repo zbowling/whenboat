@@ -25,6 +25,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
@@ -334,9 +335,6 @@ private fun Masthead(gutter: Dp) {
     }
 }
 
-/** The mode row → FROM's caption (mode-picker.md, Placement). */
-private val MODES_TO_FROM = 4.dp
-
 /** How far the dots fading out after TO may reach into the gap below the route; the route keeps room for the rest. */
 internal val TAIL_OVERHANG = 8.dp
 
@@ -344,8 +342,7 @@ internal val TAIL_OVERHANG = 8.dp
  * FROM and TO joined by the dashed ferry line, with the flip button on the
  * right. With the engine's journey line, `You · 0.6 mi away · 15 min walk`
  * above FROM with its dimmed dot and dotted leg, and with location in use the
- * `Getting there` row between them; after TO, the dots fading out. The stops
- * are one element for TalkBack, whose FROM part is the engine's spokenFrom.
+ * `Getting there` row between them; after TO, the dots fading out.
  */
 @Composable
 private fun Route(
@@ -353,20 +350,12 @@ private fun Route(
     gutter: Dp,
     actions: MainActions,
 ) {
-    val stopCenter =
-        with(LocalDensity.current) {
-            WB.type.stopName.lineHeight
-                .toDp()
-        } / 2
-    val marks = remember { JourneyMarks() }
-    val line = state.journey?.line
-    val caption = if (state.tripModel) state.spokenCaption.orEmpty() else state.caption
-    val heardFrom = state.journey?.takeIf { line != null }?.spokenFrom(state.fromName)
-    val spoken = spokenRoute(caption, state.fromName, state.toName, heardFrom, rememberChromeWords())
     if (state.ends != null) {
-        EndsRoute(state, gutter, actions) { marks, spot -> StopsRow(state, marks, spot, spoken, actions) {} }
+        EndsRoute(state, gutter, actions) { marks, spot -> StopsRow(state, marks, spot, actions) }
         return
     }
+    val marks = remember { JourneyMarks() }
+    val line = state.journey?.line
     // The directions button (docs/design/directions.md): ending the journey line, else beside FROM's name.
     val directions = state.directions
     val spot = remember { DirectionsSpot() }
@@ -394,24 +383,23 @@ private fun Route(
                     line,
                     marks,
                     spot.takeIf { directions != null },
-                    MODES_TO_FROM,
+                    0.dp,
                     modes,
                     actions.onTurnOnLocation.takeIf { state.locationOff },
                 )
-                StopsRow(state, marks, spot.takeIf { directions != null && line == null }, spoken, actions) {
-                    if (state.hint) {
-                        TripHint(true)
-                    } else {
-                        // Room for the dots after TO, less what may reach into the gap below.
-                        Spacer(Modifier.height((TAIL_BELOW_TO - stopCenter - TAIL_OVERHANG).coerceAtLeast(0.dp)))
-                    }
+                StopsRow(state, marks, spot.takeIf { directions != null && line == null }, actions)
+                if (state.hint) {
+                    TripHint(true, Modifier.padding(start = RAIL_TO_TEXT))
+                } else {
+                    // Room for the dots after TO, less TO's own and what may reach into the gap below.
+                    Spacer(Modifier.height((TAIL_BELOW_TO - Space.target / 2 - TAIL_OVERHANG).coerceAtLeast(0.dp)))
                 }
             }
         }
     }
 }
 
-/** `Not your trip? Tap to change.` */
+/** `Not your trip? Tap to change.` TalkBack hears what a tap does on the stops instead. */
 @Composable
 internal fun TripHint(
     shows: Boolean,
@@ -420,43 +408,22 @@ internal fun TripHint(
     if (!shows) return
     Text(
         stringResource(R.string.trip_hint),
-        modifier.padding(top = 6.dp),
+        modifier.padding(top = 6.dp).clearAndSetSemantics {},
         style = WB.type.zoneNote,
         color = WB.colors.ink2,
     )
 }
 
-/** The two stops, one button that opens the route picker, and the flip button. [below] is in the same button. */
+/** The two stops, each a button that opens the picker on it, and the flip button. */
 @Composable
 private fun StopsRow(
     state: MainUiState,
     marks: JourneyMarks,
     spot: DirectionsSpot?,
-    spoken: String,
     actions: MainActions,
-    below: @Composable () -> Unit,
 ) {
-    val chooseLabel = stringResource(R.string.change_route)
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Column(
-            Modifier
-                .weight(1f)
-                .padding(start = RAIL_TO_TEXT, end = 8.dp)
-                .clickable(role = Role.Button, onClickLabel = chooseLabel, onClick = actions.onRoute)
-                .clearAndSetSemantics {
-                    contentDescription = spoken
-                    role = Role.Button
-                    // A flip (or the automatic change at a window's end) is spoken; the countdown never is.
-                    liveRegion = LiveRegionMode.Polite
-                    onClick(chooseLabel) {
-                        actions.onRoute()
-                        true
-                    }
-                },
-        ) {
-            RouteStops(state, marks, spot)
-            below()
-        }
+        Column(Modifier.weight(1f).padding(start = RAIL_TO_TEXT, end = 8.dp)) { RouteStops(state, marks, spot, actions.onRoute) }
         // The hint names the direction it shows next; the route above then says the new one.
         CircleButton(
             WhenBoatIcons.Swap,
@@ -468,8 +435,8 @@ private fun StopsRow(
     }
 }
 
-/** Between FROM's name and TO's. */
-private val STOP_GAP = 10.dp
+/** A stop's room above and below its words, where they are taller than its target. */
+private val STOP_ROOM = 5.dp
 
 /** 1 on the frame the two [ends] trade places, on its way to 0; another route doesn't move. */
 @Composable
@@ -489,24 +456,26 @@ private fun Modifier.halfTurn(ends: Pair<String, String>): Modifier {
 }
 
 /**
- * The caption, then the two stops on one edge. The rail's dots show which way
- * the boat goes; TalkBack hears it (`From … to …`). Only the displayed names
- * use the catalog's short forms.
+ * The two stops on one edge, the caption over FROM's name. The rail's dots
+ * show which way the boat goes; TalkBack hears it (`From …`, `To …`), FROM led
+ * by the caption. Only the displayed names use the catalog's short forms.
  */
 @Composable
 private fun RouteStops(
     state: MainUiState,
     marks: JourneyMarks,
     spot: DirectionsSpot?,
+    onChoose: (RouteStop) -> Unit,
 ) {
-    if (state.caption.isNotEmpty()) Label(state.caption.forWrapping(), Modifier.padding(bottom = 4.dp))
-
+    val caption = if (state.tripModel) state.spokenCaption.orEmpty() else state.caption
+    val heardFrom = state.journey?.takeIf { it.line != null }?.spokenFrom(state.fromName)
     // On a flip each name comes from the other's place.
     val apart =
         with(LocalDensity.current) {
-            (
+            maxOf(
                 WB.type.stopName.lineHeight
-                    .toDp() + STOP_GAP
+                    .toDp() + STOP_ROOM * 2,
+                Space.target,
             ).toPx()
         }
     val swap = swapped(state.fromName to state.toName)
@@ -529,26 +498,60 @@ private fun RouteStops(
         arrow = true,
         onTextLayout = if (first) mark.firstLine else mark.lastLine,
     )
-    Stop(
-        state.route
-            ?.from
-            ?.shortName
-            .orEmpty()
-            .ifBlank { state.fromName },
-        marks.from,
-        true,
-    )
-    Spacer(Modifier.height(STOP_GAP))
-    Stop(
-        state.route
-            ?.to
-            ?.shortName
-            .orEmpty()
-            .ifBlank { state.toName },
-        marks.to,
-        false,
-    )
+    StopButton(
+        spokenFromStop(caption, state.fromName, heardFrom, rememberEngineLanguage()),
+        stringResource(R.string.change_from),
+        { onChoose(RouteStop.From) },
+    ) {
+        if (state.caption.isNotEmpty()) Label(state.caption.forWrapping(), Modifier.padding(bottom = 4.dp))
+        Stop(
+            state.route
+                ?.from
+                ?.shortName
+                .orEmpty()
+                .ifBlank { state.fromName },
+            marks.from,
+            true,
+        )
+    }
+    StopButton(stringResource(R.string.stop_to, state.toName), stringResource(R.string.change_to), { onChoose(RouteStop.To) }) {
+        Stop(
+            state.route
+                ?.to
+                ?.shortName
+                .orEmpty()
+                .ifBlank { state.toName },
+            marks.to,
+            false,
+        )
+    }
 }
+
+/** One stop: heard as [spoken], and what a tap does is [choose]. */
+@Composable
+private fun StopButton(
+    spoken: String,
+    choose: String,
+    onClick: () -> Unit,
+    content: @Composable ColumnScope.() -> Unit,
+) = Column(
+    Modifier
+        .fillMaxWidth()
+        .clickable(role = Role.Button, onClickLabel = choose, onClick = onClick)
+        .clearAndSetSemantics {
+            contentDescription = spoken
+            role = Role.Button
+            // The stops a flip or a pick changes are spoken; the countdown never is.
+            liveRegion = LiveRegionMode.Polite
+            onClick(choose) {
+                onClick()
+                true
+            }
+        }.heightIn(min = Space.target)
+        .padding(vertical = STOP_ROOM),
+    verticalArrangement = Arrangement.Center,
+    content = content,
+)
 
 /** The engine's `noServiceToday`: the pair has no trips today (`No boats today`, the next boat on another day). */
 internal val MainUiState.noServiceToday: Boolean get() = answer?.state == AnswerState.NoServiceToday

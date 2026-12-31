@@ -84,7 +84,7 @@ private const val STALE_AFTER_HOURS = 6L
 private const val COMMUTE_ID_LENGTH = 8
 
 private const val SAVED_UI = "ui"
-private const val ROUTE_PICKER = "routePicker"
+private const val ROUTE_PICKER = "routeStop"
 private const val ADVISORY_LIST = "advisoryList"
 
 /** How long a shortcut or the tile waits for the bundled timetable on a cold start. */
@@ -132,7 +132,7 @@ fun AppViewModel.findBoat(boat: BoatLabel) {
 /** Live boats with nothing over it, on the boat of a shared link. */
 private fun AppViewModel.openShared(link: BoatLink) {
     nav.reset()
-    showRoutePicker(false)
+    showRoutePicker(null)
     showAdvisoryList(false)
     sheets.close()
     val name = link.boat.split('-').joinToString(" ") { word -> word.replaceFirstChar { it.uppercase() } }
@@ -274,12 +274,16 @@ class AppViewModel(
         }
     }
 
-    /** The route picker and the notices list, over whichever screen is on top. */
-    val routePicker = saved.getStateFlow(ROUTE_PICKER, false)
+    private val pickingStop = MutableStateFlow(RouteStop.entries.firstOrNull { it.name == saved.get<String>(ROUTE_PICKER) })
+
+    /** The route picker, on the stop it changes, and the notices list, over whichever screen is on top. */
+    val routePicker: StateFlow<RouteStop?> = pickingStop.asStateFlow()
     val advisoryList = saved.getStateFlow(ADVISORY_LIST, false)
 
-    fun showRoutePicker(shown: Boolean) {
-        saved[ROUTE_PICKER] = shown
+    /** Null closes it. */
+    fun showRoutePicker(stop: RouteStop?) {
+        saved[ROUTE_PICKER] = stop?.name
+        pickingStop.value = stop
     }
 
     fun showAdvisoryList(shown: Boolean) {
@@ -290,7 +294,7 @@ class AppViewModel(
     private fun toAnswer() {
         nav.reset()
         selectTab(TAB_NEXT)
-        showRoutePicker(false)
+        showRoutePicker(null)
         showAdvisoryList(false)
     }
 

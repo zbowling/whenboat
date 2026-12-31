@@ -8,7 +8,7 @@ import dev.whenboat.app.ui.BrowseRoute
 import dev.whenboat.app.ui.UiInputs
 import dev.whenboat.app.ui.deviceDistanceUnits
 import dev.whenboat.app.ui.mainUiState
-import dev.whenboat.app.ui.spokenRoute
+import dev.whenboat.app.ui.spokenFromStop
 import dev.whenboat.core.engine.AnswerState
 import dev.whenboat.core.engine.ClockFormat
 import dev.whenboat.core.engine.DistanceUnits
@@ -61,11 +61,11 @@ class JourneyModelTest {
         val spokenFrom = assertNotNull(m.journey).spokenFrom(m.fromName)
         assertEquals("From San Francisco Ferry Building, ${line.spoken}", spokenFrom)
         assertEquals(
-            "Near you. $spokenFrom, to Alameda Seaplane Lagoon Ferry Terminal",
-            spokenRoute("Near you", m.fromName, m.toName, spokenFrom),
+            "Near you. $spokenFrom",
+            spokenFromStop("Near you", m.fromName, spokenFrom),
         )
-        // Without a line the route is heard as it always was.
-        assertEquals("From A to B", spokenRoute("", "A", "B"))
+        // Without a line, the terminal alone.
+        assertEquals("From A", spokenFromStop("", "A"))
     }
 
     @Test

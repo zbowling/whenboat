@@ -17,6 +17,7 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
@@ -26,6 +27,8 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.height
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import dev.whenboat.app.data.DemoConfig
 import dev.whenboat.app.settings.AccessMode
@@ -40,6 +43,7 @@ import dev.whenboat.app.ui.PickedBoat
 import dev.whenboat.app.ui.ReminderDelivery
 import dev.whenboat.app.ui.ReminderSheet
 import dev.whenboat.app.ui.ReminderSheetContent
+import dev.whenboat.app.ui.RouteStop
 import dev.whenboat.app.ui.Screen
 import dev.whenboat.app.ui.SettingsActions
 import dev.whenboat.app.ui.SettingsScreen
@@ -315,10 +319,11 @@ class AccessibilityTest {
 
     @Test
     fun theRoutePickersCurrentTerminalStaysAnAction() {
-        var picked: BrowseRoute? = null
+        val picked = mutableListOf<String>()
+        var stop by mutableStateOf(RouteStop.From)
         compose.setContent {
             WhenBoatTheme(dark = false, highContrast = false) {
-                RoutePicker(Demo.snapshot(), BrowseRoute("sf-ferry-building", "alameda-seaplane"), { picked = it }, {})
+                RoutePicker(stop, Demo.snapshot(), BrowseRoute("sf-ferry-building", "alameda-seaplane"), { picked += it }, {})
             }
         }
         val current = compose.onNodeWithText("San Francisco Ferry Building").fetchSemanticsNode().config
@@ -328,18 +333,22 @@ class AccessibilityTest {
         assertTrue(SemanticsActions.OnClick in current)
         val other = compose.onNodeWithText("Oakland Ferry Terminal").fetchSemanticsNode().config
         assertEquals("Not selected", other.getOrNull(SemanticsProperties.StateDescription))
-        // Picking moves on: the hint says "choose", never "toggle".
+        // Picking closes it: the hint says "choose", never "toggle".
         assertEquals("choose", other.getOrNull(SemanticsActions.OnClick)?.label)
-        // Keeping the current terminal moves on to "Going to", where the current destination is marked the same way.
+        compose.onNodeWithText("Leaving from").assertExists()
         compose.onNodeWithText("San Francisco Ferry Building").performClick()
-        compose.onNodeWithText("Going to").fetchSemanticsNode()
+        assertEquals(listOf("sf-ferry-building"), picked, "one tap")
+        // On TO the current destination is marked the same way, among the terminals FROM's boats go to.
+        stop = RouteStop.To
+        compose.onNodeWithText("Going to").assertExists()
+        compose.onNodeWithText("San Francisco Ferry Building").assertDoesNotExist()
         // `All terminals` heads the TO list too, as on Apple, so heading navigation lands on it.
         assertTrue(SemanticsProperties.Heading in compose.onNodeWithText("ALL TERMINALS").fetchSemanticsNode().config)
         val to = compose.onNodeWithText("Alameda Seaplane Lagoon Ferry Terminal").fetchSemanticsNode().config
         assertEquals("Selected", to.getOrNull(SemanticsProperties.StateDescription))
         assertTrue(SemanticsActions.OnClick in to)
         compose.onNodeWithText("Alameda Seaplane Lagoon Ferry Terminal").performClick()
-        assertEquals(BrowseRoute("sf-ferry-building", "alameda-seaplane"), picked)
+        assertEquals(listOf("sf-ferry-building", "alameda-seaplane"), picked)
     }
 
     /**
@@ -354,7 +363,17 @@ class AccessibilityTest {
         var automatic by mutableStateOf(true)
         compose.setContent {
             WhenBoatTheme(dark = false, highContrast = false) {
-                RoutePicker(snapshot, route, {}, {}, onClosest = {}, closestValue = "Not found yet", near = near, automatic = automatic)
+                RoutePicker(
+                    RouteStop.From,
+                    snapshot,
+                    route,
+                    {},
+                    {},
+                    onClosest = {},
+                    closestValue = "Not found yet",
+                    near = near,
+                    automatic = automatic,
+                )
             }
         }
         val states = { name: String ->
@@ -439,6 +458,24 @@ class AccessibilityTest {
         compose.onNodeWithText("Stop").assertExists()
     }
 
+    /** FROM and TO are 48 dp each, one above the other, and a tap opens the picker on that stop. */
+    @Test
+    fun eachStopIsAButtonOfItsOwn() {
+        val state = mainUiState(UiInputs(Demo.snapshot(), Demo.settings, emptyList(), Demo.now, tz, ClockFormat.H12), null)
+        val stops = mutableListOf<RouteStop>()
+        compose.setContent {
+            WhenBoatTheme(dark = false, highContrast = false) { MainScreen(state, false, true, MainActions(onRoute = { stops += it })) }
+        }
+        val from = compose.onNode(hasContentDescription("From San Francisco Ferry Building", substring = true))
+        val to = compose.onNodeWithContentDescription("To Alameda Seaplane Lagoon Ferry Terminal")
+        val (above, below) = listOf(from, to).map { it.getUnclippedBoundsInRoot() }
+        assertTrue(above.height >= 47.5.dp && below.height >= 47.5.dp, "$above $below")
+        assertTrue(above.bottom <= below.top, "$above $below")
+        to.performClick()
+        from.performClick()
+        assertEquals(listOf(RouteStop.To, RouteStop.From), stops)
+    }
+
     @Test
     fun theFlipButtonNamesTheDirectionItShowsAndTheRouteSaysTheNewOne() {
         main()
@@ -447,8 +484,13 @@ class AccessibilityTest {
             "show Alameda Seaplane Lagoon Ferry Terminal to San Francisco Ferry Building",
             flip.getOrNull(SemanticsActions.OnClick)?.label,
         )
-        val route = config("Evening, automatic. From San Francisco Ferry Building to Alameda Seaplane Lagoon Ferry Terminal")
-        assertEquals(androidx.compose.ui.semantics.LiveRegionMode.Polite, route.getOrNull(SemanticsProperties.LiveRegion))
+        for ((stop, hint) in listOf(
+            "Evening, automatic. From San Francisco Ferry Building" to "change where you're leaving from",
+            "To Alameda Seaplane Lagoon Ferry Terminal" to "change where you're going",
+        )) {
+            assertEquals(androidx.compose.ui.semantics.LiveRegionMode.Polite, config(stop).getOrNull(SemanticsProperties.LiveRegion))
+            assertEquals(hint, config(stop).getOrNull(SemanticsActions.OnClick)?.label)
+        }
         // The answer itself is never a live region: it would be re-read every minute.
         assertNull(
             config(

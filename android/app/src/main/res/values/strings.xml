@@ -14,11 +14,14 @@
     <string name="from">From</string>
     <string name="to">To</string>
     <string name="switch_direction">Switch direction</string>
-    <!-- TalkBack hint on a route-picker row: picking moves on (FROM) or opens the route; it never toggles. -->
+    <!-- TalkBack hint on a route-picker row: picking opens the route; it never toggles. -->
     <string name="pick_terminal">choose</string>
     <!-- TalkBack hint on the flip button: the direction it shows next. -->
     <string name="flip_to">show %1$s to %2$s</string>
-    <string name="change_route">Choose another route</string>
+    <!-- TalkBack: the TO stop, and "Double-tap to …" on each stop. FROM's own words come from the engine. -->
+    <string name="stop_to">To %1$s</string>
+    <string name="change_from">change where you\'re leaving from</string>
+    <string name="change_to">change where you\'re going</string>
     <string name="full_timetable">Full timetable</string>
     <string name="setup_commute">Set up my commute</string>
     <string name="back_to_commute">Back to my commute</string>
@@ -402,9 +405,7 @@
     <string name="spoken_reminder_about">reminder set for about %1$s</string>
     <string name="spoken_reminder_notifications_off">reminder set for %1$s, but notifications are off</string>
     <string name="spoken_reminder_restricted">reminder set for %1$s, but battery use is restricted</string>
-    <!-- TalkBack: the route as one element. %1$s and %2$s are terminal names; in route_spoken_from
-         %1$s is the engine's spoken FROM (with the journey line). -->
-    <string name="route_spoken">From %1$s to %2$s</string>
+    <!-- TalkBack: Woodstock's dock route with the journey line. %1$s is the engine's spoken FROM, %2$s the TO dock. -->
     <string name="route_spoken_from">%1$s, to %2$s</string>
     <!-- TalkBack: Woodstock's dock route; the dock names hold commas, so a comma ends FROM. -->
     <string name="dock_route_spoken">From %1$s, to %2$s</string>

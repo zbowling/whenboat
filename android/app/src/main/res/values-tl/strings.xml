@@ -12,7 +12,9 @@
     <string name="switch_direction">Baligtarin ang direksyon</string>
     <string name="pick_terminal">pumili</string>
     <string name="flip_to">ipakita ang %1$s papuntang %2$s</string>
-    <string name="change_route">Pumili ng ibang ruta</string>
+    <string name="stop_to">Papunta sa %1$s</string>
+    <string name="change_from">baguhin kung saan ka manggagaling</string>
+    <string name="change_to">baguhin kung saan ka pupunta</string>
     <string name="full_timetable">Buong iskedyul</string>
     <string name="setup_commute">I-set up ang aking commute</string>
     <string name="back_to_commute">Bumalik sa commute ko</string>
@@ -331,7 +333,6 @@
     <string name="spoken_reminder_about">may paalala para sa bandang %1$s</string>
     <string name="spoken_reminder_notifications_off">may paalala para sa %1$s, pero naka-off ang mga notification</string>
     <string name="spoken_reminder_restricted">may paalala para sa %1$s, pero limitado ang paggamit ng baterya</string>
-    <string name="route_spoken">Mula %1$s papuntang %2$s</string>
     <string name="route_spoken_from">%1$s, papuntang %2$s</string>
     <string name="dock_route_spoken">Mula %1$s, papuntang %2$s</string>
     <string name="summary_none">Wala pang na-download na iskedyul.</string>

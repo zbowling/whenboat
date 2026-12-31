@@ -11,8 +11,8 @@ import dev.whenboat.app.ui.ChromeWords
 import dev.whenboat.app.ui.ReminderDelivery
 import dev.whenboat.app.ui.UiInputs
 import dev.whenboat.app.ui.mainUiState
+import dev.whenboat.app.ui.spokenFromStop
 import dev.whenboat.app.ui.spokenReminder
-import dev.whenboat.app.ui.spokenRoute
 import dev.whenboat.app.ui.tileUiState
 import dev.whenboat.app.ui.timetableUiState
 import dev.whenboat.app.ui.widgetUiState
@@ -267,7 +267,7 @@ class LocalizationTest {
             }
         assertEquals("下午5:20 的渡輪，下午5:00 前出發，下午5:45 抵達，已設定下午5:00 的提醒", row.spoken)
         // Nothing heard keeps an English join.
-        val route = spokenRoute(main.caption, main.fromName, main.toName, null, words)
+        val route = spokenFromStop(main.caption, main.fromName, lang = "zh-Hant")
         for (heard in listOf(route, widgetUiState(inputs).spoken, tileUiState(inputs).description, row.spoken)) {
             assertFalse(heard, Regex(", |\\. ").containsMatchIn(heard))
             assertTrue(heard, Regex("[，。]").containsMatchIn(heard))

@@ -16,9 +16,12 @@ import dev.whenboat.app.settings.TerminalTime
 import dev.whenboat.app.settings.TripSeed
 import dev.whenboat.app.trips.ToChoice
 import dev.whenboat.app.ui.AppViewModel
+import dev.whenboat.app.ui.BrowseRoute
 import dev.whenboat.app.ui.DeepLink
 import dev.whenboat.app.ui.PickReason
+import dev.whenboat.app.ui.RouteStop
 import dev.whenboat.app.ui.SetupUi
+import dev.whenboat.app.ui.serves
 import dev.whenboat.core.engine.GettingThere
 import dev.whenboat.core.engine.PaceTuning
 import dev.whenboat.core.engine.TripPair
@@ -301,6 +304,48 @@ class TripAppTest {
         pick(TripDemo.SF, TripDemo.SEAPLANE)
         pick(TripDemo.SEAPLANE, TripDemo.SF)
         assertNull(ends()?.time)
+    }
+
+    /** One tap in the picker changes that stop: the other one stays, unless FROM's boats don't go there. A pick, never the seed. */
+    @Test
+    fun aPickChangesOneStop() {
+        val vm = locatedAt(TripDemo.atSf)
+
+        fun pair() =
+            vm.main.value
+                ?.route
+                ?.let { it.from.id to it.to.id }
+
+        fun tap(
+            stop: RouteStop,
+            terminal: String,
+        ) = vm.trips.pickStop(stop, terminal, pair()!!.let { BrowseRoute(it.first, it.second) })
+        vm.trips.pick(TripPair(TripDemo.SF, TripDemo.SEAPLANE))
+        runMainUntil { pair() == TripDemo.SF to TripDemo.SEAPLANE }
+        val seed = storedSettings().seed
+
+        tap(RouteStop.To, "oakland")
+        runMainUntil { pair() == TripDemo.SF to "oakland" }
+        tap(RouteStop.To, TripDemo.SEAPLANE)
+        runMainUntil { pair() == TripDemo.SF to TripDemo.SEAPLANE }
+
+        // No boats from Oakland to Alameda Seaplane: Oakland's likely destination.
+        val snapshot = app.graph.current.timetable.snapshot.value
+        assertFalse(snapshot.serves(BrowseRoute("oakland", TripDemo.SEAPLANE)))
+        tap(RouteStop.From, "oakland")
+        runMainUntil { pair() == "oakland" to TripDemo.SF }
+        // Boats from Alameda Seaplane go to San Francisco too: it stays.
+        tap(RouteStop.From, TripDemo.SEAPLANE)
+        runMainUntil { pair() == TripDemo.SEAPLANE to TripDemo.SF }
+        // The terminal they were going to.
+        tap(RouteStop.From, TripDemo.SF)
+        runMainUntil { pair()?.first == TripDemo.SF && pair()?.second != TripDemo.SF }
+        assertEquals(
+            TripSource.Pick,
+            vm.trips.choice.value
+                ?.source,
+        )
+        assertEquals(seed, storedSettings().seed)
     }
 
     private fun grantPrecise(vm: AppViewModel) {

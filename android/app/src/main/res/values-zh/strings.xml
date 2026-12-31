@@ -12,7 +12,9 @@
     <string name="switch_direction">切换方向</string>
     <string name="pick_terminal">选择</string>
     <string name="flip_to">显示 %1$s 到 %2$s</string>
-    <string name="change_route">选择其他航线</string>
+    <string name="stop_to">到 %1$s</string>
+    <string name="change_from">更改出发地点</string>
+    <string name="change_to">更改目的地</string>
     <string name="full_timetable">完整时刻表</string>
     <string name="setup_commute">设置我的通勤</string>
     <string name="back_to_commute">回到我的通勤</string>
@@ -328,7 +330,6 @@
     <string name="spoken_reminder_about">已设置约%1$s 的提醒</string>
     <string name="spoken_reminder_notifications_off">已设置%1$s 的提醒，但通知已关闭</string>
     <string name="spoken_reminder_restricted">已设置%1$s 的提醒，但电池用量受限</string>
-    <string name="route_spoken">从 %1$s 到 %2$s</string>
     <string name="route_spoken_from">%1$s，到 %2$s</string>
     <string name="dock_route_spoken">从 %1$s，到 %2$s</string>
     <string name="summary_none">尚未下载时刻表。</string>

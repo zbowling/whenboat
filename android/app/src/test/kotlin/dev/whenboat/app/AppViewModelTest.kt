@@ -12,6 +12,7 @@ import dev.whenboat.app.settings.WindowSettings
 import dev.whenboat.app.ui.AppViewModel
 import dev.whenboat.app.ui.BrowseRoute
 import dev.whenboat.app.ui.DeepLink
+import dev.whenboat.app.ui.RouteStop
 import dev.whenboat.app.ui.Screen
 import dev.whenboat.app.ui.TAB_LIVE
 import dev.whenboat.app.ui.TAB_NEXT
@@ -95,13 +96,13 @@ class AppViewModelTest {
                 .first { it.destinations.isNotEmpty() }
         vm.nav.push(Screen.Timetable(pair.id, pair.destinations.first(), null))
         vm.showAdvisoryList(true)
-        vm.showRoutePicker(true)
+        vm.showRoutePicker(RouteStop.To)
         val job = assertNotNull(vm.handleLink(Uri.parse("https://whenboat.app/boat/argo")))
         runMainUntil { job.isCompleted }
         assertEquals(listOf<Screen>(Screen.Main), vm.nav.stack.value)
         assertEquals(TAB_LIVE, vm.mainTab.value)
         assertEquals("argo", vm.soughtBoat.value?.slug)
-        assertEquals(listOf(false, false), listOf(vm.advisoryList.value, vm.routePicker.value))
+        assertEquals(listOf<Any?>(false, null), listOf(vm.advisoryList.value, vm.routePicker.value))
     }
 
     @Test
@@ -334,14 +335,14 @@ class AppViewModelTest {
                 .today(app.graph.live.now())
         vm.nav.push(Screen.Timetable("sf-ferry-building", "alameda-seaplane", null))
         vm.selectTab(TAB_SETTINGS)
-        vm.showRoutePicker(true)
+        vm.showRoutePicker(RouteStop.To)
         vm.showAdvisoryList(true)
         return "sfbay:$today:T1:sf-ferry-building:alameda-seaplane"
     }
 
     private fun assertAnswerUncovered(vm: AppViewModel) {
         assertEquals(TAB_NEXT, vm.mainTab.value)
-        assertFalse(vm.routePicker.value, "the route picker")
+        assertEquals(null, vm.routePicker.value, "the route picker")
         assertFalse(vm.advisoryList.value, "the notices list")
     }
 

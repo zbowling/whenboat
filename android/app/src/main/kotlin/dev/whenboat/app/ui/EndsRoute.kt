@@ -164,9 +164,6 @@ private val ICON = 18.dp
 private val ICON_REACH = ICON / 2 + 4.dp
 private val ROW_INSET = 10.dp
 
-/** Between the mode row, or the row's words, and FROM. */
-private val TO_FROM = 6.dp
-
 /** Between a row's words and the directions glyph. */
 private val WORDS_TO_GLYPH = 14.dp
 
@@ -241,7 +238,7 @@ private fun ColumnScope.Modes(
     state: MainUiState,
     actions: MainActions,
 ) {
-    val place = Modifier.padding(start = RAIL_TO_TEXT - CAPSULE_INSET, bottom = TO_FROM)
+    val place = Modifier.padding(start = RAIL_TO_TEXT - CAPSULE_INSET)
     val from = state.ends?.from
     if (from is FromEnd.Place) {
         PlaceModeRow(from, state.placeMinutes, { actions.ends.onLeave(FromChoice.Place(it)) }, place)

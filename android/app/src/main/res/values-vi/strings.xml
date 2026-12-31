@@ -12,7 +12,9 @@
     <string name="switch_direction">Đổi chiều</string>
     <string name="pick_terminal">chọn</string>
     <string name="flip_to">xem chiều %1$s đến %2$s</string>
-    <string name="change_route">Chọn tuyến khác</string>
+    <string name="stop_to">Đến %1$s</string>
+    <string name="change_from">đổi điểm xuất phát</string>
+    <string name="change_to">đổi điểm đến</string>
     <string name="full_timetable">Toàn bộ lịch phà</string>
     <string name="setup_commute">Thiết lập lộ trình đi làm</string>
     <string name="back_to_commute">Quay lại lộ trình đi làm</string>
@@ -328,7 +330,6 @@
     <string name="spoken_reminder_about">đã đặt lời nhắc khoảng %1$s</string>
     <string name="spoken_reminder_notifications_off">đã đặt lời nhắc lúc %1$s, nhưng thông báo đang tắt</string>
     <string name="spoken_reminder_restricted">đã đặt lời nhắc lúc %1$s, nhưng pin bị hạn chế</string>
-    <string name="route_spoken">Từ %1$s đến %2$s</string>
     <string name="route_spoken_from">%1$s, đến %2$s</string>
     <string name="dock_route_spoken">Từ %1$s, đến %2$s</string>
     <string name="summary_none">Chưa tải lịch phà nào.</string>

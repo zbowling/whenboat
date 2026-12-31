@@ -30,6 +30,7 @@ import dev.whenboat.app.ui.DirectionsUi
 import dev.whenboat.app.ui.MainActions
 import dev.whenboat.app.ui.MainScreen
 import dev.whenboat.app.ui.MainUiState
+import dev.whenboat.app.ui.RouteStop
 import dev.whenboat.app.ui.directionsIntents
 import dev.whenboat.app.ui.directionsUi
 import dev.whenboat.app.ui.mainUiState
@@ -344,7 +345,7 @@ class DirectionsTest {
         }
     }
 
-    /** Placement A: the journey line shows, and the button ends it; the route is still one element. */
+    /** Placement A: the journey line shows, and the button ends it; FROM is still one element. */
     @Test
     fun onTheJourneyLine() {
         val state = mainUiState(TripDemo.inputs(at1648, spot = TripDemo.downtown), null)
@@ -369,11 +370,11 @@ class DirectionsTest {
         assertEquals(listOf(assertNotNull(state.directions)), opened)
     }
 
-    /** The button is its own stop and never takes the route's: tapping the route still opens the route picker. */
+    /** The button is its own stop and never takes the route's: tapping a stop still opens the picker on it. */
     @Test
     fun theRouteStillChoosesTheRoute() {
         val state = mainUiState(TripDemo.inputs(at1648, spot = TripDemo.downtown), null)
-        var routes = 0
+        val stops = mutableListOf<RouteStop>()
         val opened = mutableListOf<DirectionsUi>()
         compose.setContent {
             WhenBoatTheme(dark = false, highContrast = false) {
@@ -381,12 +382,13 @@ class DirectionsTest {
                     state,
                     syncing = false,
                     reduceMotion = true,
-                    actions = MainActions(onRoute = { routes++ }, onDirections = { opened += it }),
+                    actions = MainActions(onRoute = { stops += it }, onDirections = { opened += it }),
                 )
             }
         }
         compose.onNode(hasContentDescription("From San Francisco Ferry Building", substring = true)).performClick()
-        assertEquals(1, routes)
+        compose.onNode(hasContentDescription("To Alameda Seaplane Lagoon Ferry Terminal")).performClick()
+        assertEquals(listOf(RouteStop.From, RouteStop.To), stops)
         assertTrue(opened.isEmpty())
     }
 
