@@ -26,6 +26,7 @@ import dev.whenboat.core.engine.parseInstant
 import dev.whenboat.core.engine.sheetAccessMinutes
 import dev.whenboat.core.engine.sheetCannotLine
 import dev.whenboat.core.engine.tr
+import dev.whenboat.core.engine.unlistedSailing
 import dev.whenboat.core.model.DepartureBoard
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -248,19 +249,29 @@ class ReminderSheetController(
             }
     }
 
+    /** Sets the alert. A boat the timetable has just dropped gets the sheet's own words for it ([unlistedSailing]). */
     fun arm() {
         val st = sheet.value ?: return
         sheet.value = st.copy(busy = true)
         scope.launch {
             try {
                 val p = profile.value
+                val now = p.now()
                 val board =
                     p.timetable.snapshot.value
-                        .dayBoard(st.fromId, st.toId, st.date, p.now())
+                        .dayBoard(st.fromId, st.toId, st.date, now)
                 val request = ReminderRequest(st.sailingId, Plan(st.accessMinutes, st.marginMinutes), st.sound)
-                val outcome =
+                val armed =
                     board?.let { p.reminders.arm(it, request, graph.clockFormat(settings.value), leavesFromPlace(st.fromId, st.toId)) }
-                        ?: ArmOutcome.Unknown(tr(graph.engineLanguage(), "reminder.gone"))
+                val outcome =
+                    if (armed == null || armed is ArmOutcome.Unknown) {
+                        // No board: the timetable doesn't list the boat's terminal, so the boat is gone too.
+                        val lang = graph.engineLanguage()
+                        val words = board?.let { unlistedSailing(it, now, request.plan, st.seen, lang).message }
+                        ArmOutcome.Unknown(words ?: tr(lang, "reminder.gone"))
+                    } else {
+                        armed
+                    }
                 sheet.value = sheet.value?.copy(outcome = outcome)
                 if (outcome is ArmOutcome.Armed) {
                     graph.reminderArmed(st.sailingId)

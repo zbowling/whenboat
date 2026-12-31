@@ -1,5 +1,7 @@
 package dev.whenboat.app
 
+import android.app.Application
+import android.os.Looper
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -9,10 +11,15 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.lifecycle.SavedStateHandle
+import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import dev.whenboat.app.data.DemoConfig
 import dev.whenboat.app.data.SuspendedBoats
 import dev.whenboat.app.data.TimetableSnapshot
 import dev.whenboat.app.data.boardFrom
+import dev.whenboat.app.reminders.ArmOutcome
+import dev.whenboat.app.ui.AppViewModel
 import dev.whenboat.app.ui.ReminderSheetContent
 import dev.whenboat.app.ui.SheetState
 import dev.whenboat.app.ui.SheetView
@@ -28,12 +35,16 @@ import dev.whenboat.core.model.Sailing
 import dev.whenboat.core.model.SailingStatus
 import dev.whenboat.core.model.SuspendedService
 import dev.whenboat.core.model.SuspensionState
+import kotlinx.coroutines.runBlocking
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import java.time.Instant
 import kotlin.test.assertEquals
+import kotlin.test.assertIs
+import kotlin.test.assertTrue
 
 /** The reminder sheet's boat and the ones it offers in its place (docs/domain/leave-time.md, "Catch this boat"). */
 @RunWith(AndroidJUnit4::class)
@@ -167,6 +178,42 @@ class ReminderSheetTest {
         compose.onNodeWithText("Reminder set for 6:45\u00A0AM").assertExists()
         compose.onNodeWithText("Remove reminder").performScrollTo().performClick()
         assertEquals(listOf(alert.key), removed)
+    }
+
+    /** `Set alert` as the timetable drops the boat: gone on Monday, which is verified, but not in March, which isn't. */
+    @Test
+    fun setAlertSaysADroppedBoatIsGoneOnlyOnAVerifiedDate() {
+        val app = ApplicationProvider.getApplicationContext<Application>()
+        runBlocking {
+            app.graph.start()
+            app.graph.setDemo(DemoConfig(fixedNow = Demo.now))
+        }
+        val vm = AppViewModel(app, SavedStateHandle())
+
+        fun until(done: () -> Boolean) {
+            val end = System.currentTimeMillis() + 10_000
+            while (!done() && System.currentTimeMillis() < end) {
+                shadowOf(Looper.getMainLooper()).idle()
+                Thread.sleep(5)
+            }
+            assertTrue(done(), "timed out")
+        }
+
+        fun setAlert(date: String): String {
+            vm.sheets.open(sf, seaplane, date, id("DROPPED", date))
+            vm.sheets.arm()
+            until {
+                vm.sheets.state.value
+                    ?.outcome != null
+            }
+            return assertIs<ArmOutcome.Unknown>(
+                vm.sheets.state.value
+                    ?.outcome,
+            ).message
+        }
+        until { vm.main.value?.answer != null }
+        assertEquals("That sailing is no longer in the timetable", setAlert("2026-12-07"))
+        assertEquals("No verified timetable for Mon Mar 15 yet", setAlert("2027-03-15"))
     }
 
     /** The margin goes to 60 minutes. A higher one shows as it is, and only goes down. */
