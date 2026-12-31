@@ -190,7 +190,8 @@ its flows).
   that isn't the app's own recompute (a fetch, the full route ids, a
   dismissal) through `onChange`, so the app reschedules its wake-up. It shows above the answer panel and the timetable
   sheet's list only: never on widgets, the Lock Screen, Live Activities,
-  the watch, complications or the Mac menu bar (label or popover). Debug
+  the watch, complications or the Mac menu bar (label or popover). The watch
+  app asks too, for suspended boats only (`WatchApp.swift`). Debug
   `-WBDemoAdvisory YES|noService|suspended|unconfirmed` caches synthetic
   ones for screenshots, and
   `-WBDemoBoats YES` names likely boats.

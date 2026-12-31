@@ -60,16 +60,19 @@ strict concurrency complete).
     `panel` with the wave (and the boat) along the bottom edge. Title and
     ferry are the engine's glance strings (`Answer.absoluteTitle`,
     `Answer.ferry`, pinned by `service/fixtures/glance`): outside the leave
-    states the title is the engine's headline and there is no ferry line on
-    any widget (a time with no day label must not describe tomorrow's boat).
+    states the title is the engine's headline, and the line under it is the
+    engine's detail (`glanceDetail`: the boat to come and its day, or why).
+    Each widget and complication is one VoiceOver stop with the engine's
+    sentence (`spokenGlance`).
   - **Medium (interactive)**: the small layout in a fixed 120 pt column
     (`to Alameda Seaplane` included, as surfaces.md specifies and Android
     shows), then the route in miniature with a ↕︎ flip button, the next line
     and, for demo data, `Demo timetable` (in the right column, so the left
     one ends well clear of the wave). The
-    button is `Button(intent: SwitchDirectionIntent())`: it flips until the
-    next window end exactly like the app (the browsed pair when there's no
-    commute), in the widget extension's process, and the timeline reloads.
+    button is `Button(intent: SwitchDirectionIntent())`: it shows the other
+    way until the decision's next leg (`TripSurface.flipped`), in the widget
+    extension's process, and the timeline reloads. The app makes it a pick
+    when it next runs.
   - **Large (iPad and Mac only)**: the medium layout, then the next four
     sailings as rows (`leave 5:00`, status words struck through, the bell for
     an armed alert) with `rule` hairlines.
@@ -79,7 +82,9 @@ strict concurrency complete).
     data keeps a visible marker on every accessory: `Demo timetable` stays
     as the rectangular widget's last line to go (then `Leave 5:00 · Demo`),
     inline adds `· Demo`, circular adds `DEMO`, and the watch corner's label
-    reads `Demo · Leave by`.
+    reads `Demo · Leave by`. With no leave time, circular and corner give the
+    boat's departure under `DEPARTS` and `Departs at`, and with no boat to
+    take, the boat alone.
   - **Mac**: small, medium and large on the desktop and in Notification
     Center, reading the same App Group as the menu-bar app.
   - **Live Activity and Dynamic Island** (iOS), see below.
@@ -353,8 +358,8 @@ Activity, controls, App Shortcuts, live boat position.
      Activities, and reloads widgets. Demo mode never polls; offline a
      failed fetch just waits for the next turn.
    - **Advisories while visible.** `GET /alerts` (`manifest.links.alerts`,
-     or `/v1/regions/{region}/alerts` for a manifest without it) is fetched
-     only while the main view is visible: the iPhone and iPad scene while
+     or `/v1/regions/{region}/alerts` for a manifest without it) is polled
+     while the main view is visible: the iPhone and iPad scene while
      active, the Mac window while on screen (not the menu-bar popover,
      which shows no advisories). At once when the last try was at least
      60 s ago, then every 5 minutes, with `If-None-Match`
@@ -362,10 +367,14 @@ Activity, controls, App Shortcuts, live boat position.
      for the region whose `alerts` is an array) replaces the cached list
      and sets `fetchedAt`, and drops dismissal keys whose `(source, id)` is
      gone; a 304 sets `fetchedAt`; anything else (offline, 404, 503, an
-     invalid document) leaves the cache untouched. No background fetches,
-     and never in demo mode. The list is cached per region in the store
-     directory (`advisories/<region>.json`: the items as received, the ETag
-     and `fetchedAt`), so it's excluded from backups like the timetable.
+     invalid document) leaves the cache untouched. The background refresh asks
+     once too, for the suspended boats widgets and reminders use
+     ([suspensions.md](../domain/suspensions.md)). The watch app asks for
+     itself by the same rule while it is active, and in its background
+     refresh: it marks suspended boats and shows no banner. Never in demo
+     mode. The list is cached per region in the store directory
+     (`advisories/<region>.json`: the items as received, the ETag and
+     `fetchedAt`), so it's excluded from backups like the timetable.
 2. `ClockState.make(settings:store:now:)` builds the board locally and runs
    the engine. Every surface calls it: app, widgets, menu bar, App Intent
    and watch.
@@ -377,25 +386,26 @@ Activity, controls, App Shortcuts, live boat position.
    catchable again). They never poll. They also
    recompute whenever they come to the foreground.
 4. Widgets and complications precompute one entry per change of what they
-   show, stepping through each leave-by, each terminal-local midnight (so
-   `No more boats today` turns into the first morning boat at 00:00), each
-   direction change, each listed row's boat leaving (the large widget's
-   rows), and each fresh estimate going stale. The timeline reloads at
-   the first transition past the precomputed ones (at most 12 h ahead), never
-   on a short poll. The app reloads every timeline after new data and after
-   any settings change. While a watch countdown runs, the complications
-   add its leave-by and departure and count down with the system timer
-   ([surfaces.md](../surfaces.md#watch-countdown)); the watch posts its
-   own leave-by notification, and plays the horn only while the app is on
-   screen.
+   show (`glanceNextChange`), stepping through each leave-by, a suspended
+   boat's included, each terminal-local midnight (so `No more boats today`
+   turns into the first morning boat at 00:00), each leg of the decision, each
+   listed row's boat leaving (the large widget's rows), and each fresh
+   estimate going stale. The timeline reloads at the first transition past the
+   precomputed ones (at most 12 h ahead), never on a short poll. The app
+   reloads every timeline after new data and after any settings change. While
+   a watch countdown runs, the complications add its leave-by and departure
+   and count down with the system timer
+   ([surfaces.md](../surfaces.md#watch-countdown)); the watch posts its own
+   leave-by notification, and plays the horn only while the app is on screen.
 5. **Background refresh.** iOS registers `<bundle id>.refresh`
    (`BGAppRefreshTask`, `UIBackgroundModes: fetch`), asked for at least 4 h
-   apart, so the system runs it a few times a day. Each run syncs, reconciles
-   reminders (a cancellation removes its alert even while the app is
-   closed), re-plans heads-ups and reloads widget timelines. The watch
-   schedules `WKApplication` background refreshes the same way and syncs its
-   own window. The Mac app refreshes when it becomes active; it has no
-   background refresh. Demo mode never schedules one.
+   apart, so the system runs it a few times a day. Each run syncs, asks for
+   the operator's alerts, reconciles reminders (a cancellation removes its
+   alert even while the app is closed), re-plans heads-ups and reloads widget
+   timelines. The watch schedules `WKApplication` background refreshes the
+   same way, and syncs its own window and the alerts. The Mac app refreshes
+   when it becomes active; it has no background refresh. Demo mode never
+   schedules one.
 6. The watch receives settings over WatchConnectivity. The phone sends them
    on activation, when a watch is paired or the watch app is installed, and
    on every change (`updateApplicationContext`). The watch applies the last
@@ -896,6 +906,8 @@ Steps: [../flows/parking.md](../flows/parking.md). Rules:
 - `FillBar`, `HourChart` and `LotFullDivider` (WhenBoatUI) draw how full the lot
   is. `AppModel.lot` gives the full timetable each boat's level; only its rows
   carry one (`SailingRowModel.parking`), heard after the likely boat.
+- From a saved place, the line and the bars go by the place's way to the
+  terminal (`Parking.settings`).
 - **Mac:** `Getting there` is not offered there, since location never runs. The
   line shows only for a rider whose stored settings already say Drive.
 - Woodstock compiles the model and never calls it.
@@ -1112,14 +1124,15 @@ which words each intent uses is `IntentAnswers` (WhenBoatKit,
 decision, the timetable, the injected instant; never location or the trip
 memory. Every answer is `IntentDialog(full:supporting:)` (`full` without a
 screen, `supporting` beside the snippet). `Shared/App/IntentSupport.swift`
-holds `IntentContext`, `ReminderActions` (remind and cancel) and the open
-request, with no intent types, so Woodstock compiles it alone.
+holds `IntentContext`, `ReminderActions` (remind and cancel), the open
+request and `OpenReminderIntent`, which only `ReminderActions` runs, so
+Woodstock compiles it alone.
 
 | Intent | What it does | Where it runs |
 |---|---|---|
 | `WhenToLeaveIntent` | For the trip the app would show (the decision file): the answer dialog (`San Francisco to Alameda Seaplane. Leave here in 12 minutes. …`) and `AnswerSnippet` (the engine's route line, the answer in the panel's type, the wave and the boat) | app |
 | `NextFerriesIntent` (optional From and To `TerminalEntity`) | Neither: the trip's rows (`FerriesSnippet`), heard as `{route}. 5:20 PM ferry, leave by 5:00 PM. …` (three rows). Both: that pair's rows. One (the "Next ferry from ‹terminal›" phrase): `terminalChoice` picks the other end and the answer dialog adds `Boats from San Francisco also go to …`, heard and read with or without the snippet (`AnswerSnippet`). The same terminal twice, a pair no boat joins or a terminal the timetable no longer lists (`Voice.terminalGone`) is said, with no card repeating the sentence; never the rider's own trip (the old fallback) | app |
-| `RemindMeToLeaveIntent` (optional `SailingEntity`) | Arms the leave alert for the next catchable boat (or the chosen ferry) with the rider's usual time and buffer for that terminal (`TripSurface.plan`), shows the Live Activity, and says `Voice.reminded` (`San Francisco to Alameda Seaplane. Boat horn set for 6:40 AM.`) only after the OS accepted it; no boat: the answer dialog; permission off: `Voice.notificationsOff` | app process on iOS (`LiveActivityIntent`), also from the control; on the Mac it opens the app (`openAppWhenRun`), so the Mac control never arms from the widget extension |
+| `RemindMeToLeaveIntent` (optional `SailingEntity`) | Arms the leave alert for the next catchable boat (or the chosen ferry) with the rider's usual time and buffer for that terminal (`TripSurface.plan`), shows the Live Activity, and says `Voice.reminded` (`San Francisco to Alameda Seaplane. Boat horn set for 6:40 AM.`) only after the OS accepted it; no leave time for the boat: the app opens on its `Remind me to leave` sheet (`OpenReminderIntent`; on iOS before 18.2 the answer dialog alone); no boat: the answer dialog; no trip: `Voice.pickTerminal`; permission off: `Voice.notificationsOff` | app process on iOS (`LiveActivityIntent`), also from the control; on the Mac it opens the app (`openAppWhenRun`), so the Mac control never arms from the widget extension |
 | `CancelReminderIntent` | "Cancel my boat alert": `Voice.cancelChoice` picks the next armed alert still ahead and Siri asks its `ask` first (`requestConfirmation`, `Remove the leave alert for the 5:20 PM ferry from … to …?`); after a yes, the scheduler's `remove(key:)` (as `Remove reminder`), its countdown ended, then `Leave alert removed for the 5:20 PM ferry from … to … .` and how many remain, or `No leave alert is set.` | app process on iOS (`LiveActivityIntent`) |
 | `SwitchDirectionIntent` | The other way of the trip shown: `TripSurface.flipped` rewrites the decision file and leaves a pending pick for the app (`aFlipOutsideTheAppReversesTheLeg`); says the answer dialog for the flipped trip | widget extension from the widget's ↕︎; app from Siri/Shortcuts |
 | `OpenTerminalIntent` (`OpenIntent`) | Spotlight's terminal result: the app shows that terminal to the pick (`IntentAnswers.openPair`) for a moment (`AppModel.takeOpenRequest`, never a pick); the Mac brings the window forward | app |
@@ -1502,16 +1515,19 @@ a simulator.
   hasn't run (a widget-only commuter on the day of the update), they follow
   the decision the app will write from the migrated trips, so the evening
   still shows the way home (`beforeTheFirstOpenAWidgetFollowsTheMigratedCommute`);
-  otherwise the seed, else WhenBoat's `Pick your terminal` (below;
-  `LeaveProvider.pickMessage`, not the spec's `Open WhenBoat` empty state:
-  a known difference from the spec) and Woodstock's shuttle. The watch gets the decision with the settings over
-  WatchConnectivity (`WatchBridge.push(decision:)`) and keeps it in its
-  own excluded file for the complications; a trip swapped or picked on the
-  watch overrides it there until the phone sends a new trip
-  ([The watch's own choice](#the-watchs-own-choice-swap-and-trip-picker)). The menu bar shows the app's own
-  state. The widget's flip and `SwitchDirectionIntent` reverse the leg in
-  the decision file at once and leave the pair in `trip-pick.json` beside
-  it; the app makes it a real pick when it next runs
+  otherwise the seed, else no trip is known (`TripSurface.known`) and nothing
+  shows a default pair. Widgets and complications then say `Pick your terminal`
+  (`LeaveProvider.pickMessage`), the watch app has a button with the same words
+  that opens its trip picker, and Siri, Shortcuts and the control ask the rider
+  to pick a terminal in the app. Woodstock falls back to its shuttle. The
+  watch gets the decision with the settings over WatchConnectivity
+  (`WatchBridge.push(decision:)`) and keeps it in its own excluded file for
+  the complications; a trip swapped or picked on the watch overrides it there
+  until the phone sends a new trip ([The watch's own
+  choice](#the-watchs-own-choice-swap-and-trip-picker)). The menu bar shows
+  the app's own state. The widget's flip and `SwitchDirectionIntent` reverse
+  the leg in the decision file at once and leave the pair in `trip-pick.json`
+  beside it; the app makes it a real pick when it next runs
   (`AppModel.takePendingPick`). `WhenToLeaveIntent` lost its `Commute`
   parameter (there are no saved commutes to choose between). A widget tap
   opens `whenboat://trip`: the trip the app picks.
@@ -2838,9 +2854,10 @@ CI (the `apple` workflow) builds it and passes the English fixtures and
   its next launch. Checked on a new simulator: after a demo-only launch the
   medium widget showed the real timetable and the App Group held a 10-day
   generation; opening the app (offline) extended it to the bundle's end.
-  The fallback text, for a bundle that can't be read, is the app's own
-  `Getting the timetable…`. On the Mac, reading the containing app's bundle
-  from the sandboxed extension is not verified.
+  The fallback text, for a bundle that can't be read, is `No timetable yet`
+  and `Open the app to download it`: a widget never downloads one. On the Mac,
+  reading the containing app's bundle from the sandboxed extension is not
+  verified.
 - **Dark Home Screen widgets.** iPadOS (and iOS) 27 lights every widget's
   background from the top in dark mode. Measured on one iPad Pro 13"
   (iPadOS 27.2) Home Screen, at matched heights (near the top, the middle,
