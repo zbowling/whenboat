@@ -21,7 +21,7 @@ If prose and fixtures disagree, the fixtures win. Fix the prose.
   permission is asked for at that moment.
 - A pick is two terminals, in either direction, because route ids change
   with the timetable. A renamed terminal keeps its picks.
-- Woodstock has one route, so only the switch.
+- Woodstock has one route, so its Settings show the switch and no list.
 - Turning it off deletes the registration: the row on WhenBoat's server
   (Apple), or the topic subscriptions and the Firebase installation
   (Android). Offline, the app does it at the next chance. It also clears the

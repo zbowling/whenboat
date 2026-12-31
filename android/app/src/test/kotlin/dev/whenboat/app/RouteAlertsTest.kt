@@ -22,6 +22,9 @@ import dev.whenboat.core.engine.RoutePair
 import dev.whenboat.core.engine.TripEntry
 import dev.whenboat.core.engine.routeAlertRoutes
 import dev.whenboat.core.model.RetiredTerminal
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.Rule
 import org.junit.Test
@@ -202,8 +205,16 @@ class RouteAlertsTest {
             assertEquals(listOf(pair), a.state.value.pairs, "an old pick doesn't come back")
             assertTrue(a.sync())
             assertEquals(routes.map { "staging-route-sfbay-$it" }.toSet(), topics.held)
-            a.unfollow(pair)
+            cleared = 0
+            coroutineScope {
+                launch(Dispatchers.Default) { a.follow(listOf(other)) }
+                launch(Dispatchers.Default) { a.unfollow(pair) }
+            }
+            assertEquals(listOf(other), a.state.value.pairs, "quick taps on two bells both count")
+            assertEquals(0, cleared)
+            a.unfollow(other)
             assertFalse(a.state.value.on)
+            assertEquals(1, cleared, "the alerts showing go when the last route does")
             assertTrue(a.sync())
             assertEquals(emptySet(), topics.held)
         }

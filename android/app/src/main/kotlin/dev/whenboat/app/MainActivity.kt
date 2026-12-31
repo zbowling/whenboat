@@ -565,11 +565,12 @@ private fun Root(vm: AppViewModel) {
                             } else {
                                 // The track's ambient (motion spec §7): Wave motion on, not Battery Saver, and nothing
                                 // over the main screen. The foot adds its own lifecycle, visibility and answer-validity checks.
+                                val bell = rememberRouteBell(profile, snapshot, main?.route)
                                 val motion =
                                     TrackMotion(
                                         ambient =
                                             settings.waveMotion && !powerSave && sheet == null && endsSheet == null &&
-                                                routePicker == null && !advisoryList,
+                                                routePicker == null && !advisoryList && bell?.silenced != true,
                                         now = { vm.profile.value.now() },
                                         entered = trackEntered,
                                         splash = { splash.play(splashSound.value) },
@@ -679,7 +680,7 @@ private fun Root(vm: AppViewModel) {
                                                             vm.used(SharedFeature.Directions)
                                                             openDirections(context, it)
                                                         },
-                                                        bell = rememberRouteBell(profile, snapshot, main?.route),
+                                                        bell = bell,
                                                         onExact = vm.here::chooseExact.takeIf { exactAsk },
                                                         ends =
                                                             EndsActions(

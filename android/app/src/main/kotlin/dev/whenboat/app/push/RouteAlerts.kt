@@ -169,26 +169,37 @@ class RouteAlerts(
      */
     suspend fun follow(pairs: List<RoutePair>) {
         if (!topics.available || pairs.isEmpty()) return
-        choose { it.following(timetable().currentPairs(pairs)) }
+        choose(pairs) { now -> following(now) }
     }
 
     /**
      * The route out; with none left, alerts are off.
      * Flow: docs/flows/route-alerts.md#tap-the-bell
      */
-    suspend fun unfollow(pair: RoutePair) = choose { it.unfollowing(timetable().currentPairs(listOf(pair)).single()) }
+    suspend fun unfollow(pair: RoutePair) = choose(listOf(pair)) { now -> unfollowing(now.single()) }
 
-    private suspend fun choose(change: suspend (RoutePicks) -> RoutePicks) {
-        val now = timetable()
-        val s = store.load()
-        val next = change(RoutePicks(s.on, now.currentPairs(s.pairs)))
-        store.update {
-            it.copy(
-                on = next.on,
-                picked = next.picked.map(::stored),
-                syncedAt = it.syncedAt.takeIf { _ -> s.on },
-                shown = if (next.on) it.shown else emptyList(),
-            )
+    /**
+     * [change] gets [pairs] under their terminals' current names, and works on the picks as they are when it is
+     * saved, so quick taps on two routes both count. Going off clears the alerts showing, as [off] does.
+     */
+    private suspend fun choose(
+        pairs: List<RoutePair>,
+        change: RoutePicks.(List<RoutePair>) -> RoutePicks,
+    ) {
+        val names = timetable()
+        val now = names.currentPairs(pairs)
+        receiving.withLock {
+            val saved =
+                store.update {
+                    val next = RoutePicks(it.on, names.currentPairs(it.pairs)).change(now)
+                    it.copy(
+                        on = next.on,
+                        picked = next.picked.map(::stored),
+                        syncedAt = it.syncedAt.takeIf { _ -> it.on },
+                        shown = if (next.on) it.shown else emptyList(),
+                    )
+                }
+            if (!saved.on) clearShown()
         }
         syncSoon()
     }
