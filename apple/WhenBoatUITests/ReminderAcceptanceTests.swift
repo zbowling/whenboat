@@ -713,7 +713,10 @@ final class SettingsResetTests: XCTestCase {
         summary.tap()
         let sent = app.staticTexts["Requests for the public timetable (no personal data in them)."]
         XCTAssertTrue(sent.waitForExistence(timeout: 5), "what is sent: the timetable requests")
-        for part in ["the places you save", "To time the way to a place you save, its location, rounded to about 50 m."] {
+        for part in [
+            "the places you save", "With More exact times on, recent points where you were, rounded to about 50 m",
+            "To time the way to a place you save, its location, rounded to about 50 m.",
+        ] {
             XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", part)).firstMatch.exists, part)
         }
         XCTAssertEqual(routeCountMentions(app).count, 0, "the privacy summary says nothing about route counts")
