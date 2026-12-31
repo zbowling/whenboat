@@ -207,6 +207,41 @@ class TripAppTest {
         )
     }
 
+    /** The icon's shortcuts: `Your trip` picks the rider's first trip, `Your way back` its reverse, whatever was picked before. */
+    @Test
+    fun theShortcutsPickTheFirstTripAndTheWayBack() {
+        val seed = TripSeed("alameda-seaplane", "sf-ferry-building")
+        val vm = locatedAt(TripDemo.atSf)
+        runBlocking {
+            app.graph.current.settings
+                .update { it.copy(seed = seed) }
+        }
+
+        fun picked(link: String): Pair<String, String>? {
+            val opened = assertNotNull(vm.handleLink(Uri.parse(link)))
+            runMainUntil { opened.isCompleted }
+            shadowOf(Looper.getMainLooper()).idle()
+            return vm.trips.memory.value.pick
+                ?.let { it.from to it.to }
+        }
+        assertEquals(seed.from to seed.to, picked("whenboat://commute/morning"))
+        assertEquals(seed.to to seed.from, picked("whenboat://commute/evening"))
+        assertEquals(seed.from to seed.to, picked("whenboat://commute/morning"))
+    }
+
+    /** With no first trip there is nothing to go to or back from: the app opens on its own choice. */
+    @Test
+    fun withNoFirstTripTheShortcutsPickNothing() {
+        val vm = locatedAt(TripDemo.atSf)
+        assertNull(storedSettings().seed)
+        for (link in listOf("whenboat://commute/morning", "whenboat://commute/evening")) {
+            val opened = assertNotNull(vm.handleLink(Uri.parse(link)))
+            runMainUntil { opened.isCompleted }
+            shadowOf(Looper.getMainLooper()).idle()
+            assertNull(vm.trips.memory.value.pick, link)
+        }
+    }
+
     /** Location off and no time set: the answer has no leave time, but a leave alert starts from the default minutes. */
     @Test
     fun aLeaveAlertWithNoTimeStartsFromTheDefaultMinutes() {
