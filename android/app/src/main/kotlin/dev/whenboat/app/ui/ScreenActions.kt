@@ -56,6 +56,8 @@ data class MainActions(
     val onShowOnLockScreen: () -> Unit = {},
     /** The directions button (docs/design/directions.md): the activity's [openDirections]; tests pass a fake. */
     val onDirections: (DirectionsUi) -> Unit = {},
+    /** Route alerts for the route on screen: the bell after TO's name. Null: no bell. */
+    val bell: RouteBellUi? = null,
     /** `Want more exact times?` is on screen: its answer. Null: it isn't. */
     val onExact: ((Boolean) -> Unit)? = null,
     /** Where the rider leaves from and when they need to be there (docs/design/arrive-by.md). */

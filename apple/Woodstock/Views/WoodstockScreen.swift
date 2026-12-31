@@ -272,6 +272,8 @@ struct DockRoute: View {
         // The directions button (docs/design/directions.md): at the right end of the You line, else after the FROM dock's name.
         let directions = model.directionsControl(state)
         let atFrom = directions != nil && you.line == nil
+        // Route alerts for the app's one route, on or off (docs/domain/route-alerts.md "The bell").
+        let bell = model.routeBell(from: state.from, to: state.to, named: (state.from.label(labels), state.to.label(labels)))
         VStack(alignment: .leading, spacing: 0) {
             let modes = model.choosesGettingThere || model.locationOff
             if let line = you.line {
@@ -282,8 +284,8 @@ struct DockRoute: View {
             // The mode row (docs/design/mode-picker.md), as in WhenBoat's route.
             if modes { GettingThereRow(state: state).modeRowPlace(toFrom: Self.modesToFrom) }
             VStack(alignment: .leading, spacing: 10) {
-                stop(state.from.label(labels), glyph: atFrom)
-                stop(state.to.label(labels))
+                stop(state.from.label(labels)) { if atFrom { DirectionsGlyph.placeholder } }
+                stop(state.to.label(labels)) { if bell != nil { RouteBellGlyph.placeholder } }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.leading, 30)
@@ -293,23 +295,19 @@ struct DockRoute: View {
             }
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("\(you.spokenFrom), to \(Woodstock.spoken(state.to))")
-            // Its own focus stop, after the route's one element.
+            // Their own focus stops, after the route's one element.
             .directionsButton(atFrom ? directions : nil, font: .wbStop)
+            .routeBell(bell, font: .wbStop)
         }
         .background(alignment: .topLeading) { DirectionsOpenedMarker() }
         .dynamicTypeSize(...DynamicTypeSize.accessibility2)
     }
 
-    /// A dock's name; FROM's is followed on its first line by the directions glyph's hidden copy, 8 pt after it.
-    @ViewBuilder private func stop(_ name: String, glyph: Bool = false) -> some View {
-        let text = Text(name).font(.wbStop).foregroundStyle(WB.ink).lineSpacing(1).fixedSize(horizontal: false, vertical: true)
-        if glyph {
-            HStack(alignment: .firstTextBaseline, spacing: 8) {
-                text
-                DirectionsGlyph.placeholder.font(.wbStop).fixedSize()
-            }
-        } else {
-            text
+    /// A dock's name, followed on its first line by a button's hidden copy, 8 pt after it: FROM's directions, TO's bell.
+    private func stop(_ name: String, @ViewBuilder glyph: () -> some View) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+            Text(name).font(.wbStop).foregroundStyle(WB.ink).lineSpacing(1).fixedSize(horizontal: false, vertical: true)
+            glyph().font(.wbStop).fixedSize()
         }
     }
 }

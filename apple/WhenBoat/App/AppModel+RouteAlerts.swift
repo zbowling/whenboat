@@ -1,8 +1,9 @@
 import Foundation
 import UserNotifications
 import WhenBoatKit
+import WhenBoatUI
 
-// Route alerts (docs/domain/route-alerts.md): opt-in, from Settings only.
+// Route alerts (docs/domain/route-alerts.md): opt-in, from Settings or a route's bell.
 extension AppModel {
     /// Nil in a build with no push Worker (`WB_PUSH_BASE`) and in demo mode: Settings then has no switch.
     func makeRouteAlerts() -> RouteAlertsModel? {
@@ -42,11 +43,63 @@ extension AppModel {
             _ = await scheduler.requestPermission()
         } else {
             routeAlerts.turnOff()
-            let center = UNUserNotificationCenter.current()
-            let shown = await center.deliveredNotifications().filter { RouteAlerts.pushedRoutes($0.request.content.userInfo) != nil }
-            center.removeDeliveredNotifications(withIdentifiers: shown.map(\.request.identifier))
+            await clearShownRouteAlerts()
         }
         await routeAlerts.sync()
+    }
+
+    /// Alerts on for exactly these routes and any already on: the bell, or a list the rider confirmed.
+    /// Permission is asked for now, never before.
+    /// Flow: docs/flows/route-alerts.md#tap-the-bell
+    func followRoutes(_ pairs: [RoutePair]) async {
+        guard let routeAlerts, age.group.allowsAlerts, !pairs.isEmpty else { return }
+        await routeAlerts.follow(pairs, catalog: store.terminals)
+        _ = await scheduler.requestPermission()
+        await routeAlerts.sync()
+    }
+
+    /// Flow: docs/flows/route-alerts.md#tap-the-bell
+    func unfollowRoute(_ pair: RoutePair) async {
+        guard let routeAlerts else { return }
+        await routeAlerts.unfollow(pair, catalog: store.terminals)
+        if !routeAlerts.state.on { await clearShownRouteAlerts() }
+        await routeAlerts.sync()
+    }
+
+    /// The bell beside the route on screen, or nil where there are no route alerts. `named`: Woodstock's dock names.
+    func routeBell(from: TerminalRef, to: TerminalRef, named: (String, String)? = nil) -> RouteBellControl? {
+        guard let routeAlerts, age.group.allowsAlerts else { return nil }
+        let pair = RoutePair(from.id, to.id)
+        let on = routeAlerts.follows(pair, catalog: store.terminals)
+        let words = RouteAlerts.Bell(named?.0 ?? from.shortName, named?.1 ?? to.shortName, lang: lang)
+        return RouteBellControl(label: words.label, on: on) { [weak self] in
+            Task { await self?.tapBell(pair, on: !on, words) }
+        }
+    }
+
+    private func tapBell(_ pair: RoutePair, on: Bool, _ words: RouteAlerts.Bell) async {
+        let notice = "route-bell"
+        reminderNotices.removeAll { $0.id == notice }
+        reminderToast = nil
+        guard on else {
+            await unfollowRoute(pair)
+            reminderToast = ReminderNotice(id: notice, message: words.unfollowed)
+            return
+        }
+        await followRoutes([pair])
+        if await scheduler.authorizationStatus() == .denied {
+            reminderNotices.append(
+                ReminderNotice(
+                    id: notice, message: String(localized: "Notifications are off for \(config.appName)."), action: .turnOnNotifications))
+        } else {
+            reminderToast = ReminderNotice(id: notice, message: words.followed, symbol: .bell)
+        }
+    }
+
+    private func clearShownRouteAlerts() async {
+        let center = UNUserNotificationCenter.current()
+        let shown = await center.deliveredNotifications().filter { RouteAlerts.pushedRoutes($0.request.content.userInfo) != nil }
+        center.removeDeliveredNotifications(withIdentifiers: shown.map(\.request.identifier))
     }
 
     func resetRouteAlerts() {

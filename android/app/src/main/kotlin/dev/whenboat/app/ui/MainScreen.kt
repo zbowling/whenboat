@@ -436,25 +436,28 @@ private fun StopsRow(
     below: @Composable () -> Unit,
 ) {
     val chooseLabel = stringResource(R.string.change_route)
+    val bellSpot = remember { DirectionsSpot() }
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Column(
-            Modifier
-                .weight(1f)
-                .padding(start = RAIL_TO_TEXT, end = 8.dp)
-                .clickable(role = Role.Button, onClickLabel = chooseLabel, onClick = actions.onRoute)
-                .clearAndSetSemantics {
-                    contentDescription = spoken
-                    role = Role.Button
-                    // A flip (or the automatic change at a window's end) is spoken; the countdown never is.
-                    liveRegion = LiveRegionMode.Polite
-                    onClick(chooseLabel) {
-                        actions.onRoute()
-                        true
-                    }
-                },
-        ) {
-            RouteStops(state, marks, spot)
-            below()
+        WithBell(actions.bell, bellSpot, Modifier.weight(1f)) {
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .padding(start = RAIL_TO_TEXT, end = 8.dp)
+                    .clickable(role = Role.Button, onClickLabel = chooseLabel, onClick = actions.onRoute)
+                    .clearAndSetSemantics {
+                        contentDescription = spoken
+                        role = Role.Button
+                        // A flip (or the automatic change at a window's end) is spoken; the countdown never is.
+                        liveRegion = LiveRegionMode.Polite
+                        onClick(chooseLabel) {
+                            actions.onRoute()
+                            true
+                        }
+                    },
+            ) {
+                RouteStops(state, marks, spot, actions.bell?.let { bell -> { m -> BellGlyph(bell, bellSpot, m) } })
+                below()
+            }
         }
         // The hint names the direction it shows next; the route above then says the new one.
         CircleButton(
@@ -497,6 +500,7 @@ private fun RouteStops(
     state: MainUiState,
     marks: JourneyMarks,
     spot: DirectionsSpot?,
+    bell: (@Composable (Modifier) -> Unit)?,
 ) {
     if (state.caption.isNotEmpty()) Label(state.caption.forWrapping(), Modifier.padding(bottom = 4.dp))
 
@@ -515,10 +519,10 @@ private fun RouteStops(
         name: String,
         mark: RailMark,
         first: Boolean,
-    ) = NameWithDirections(
+    ) = NameWithGlyph(
         name,
         WB.type.stopName,
-        spot.takeIf { first },
+        if (first) spot?.let { s -> { m -> DirectionsGlyph(s, m) } } else bell,
         // The rail measures the name's place, outside the padding: only its picture moves.
         textModifier =
             Modifier.onGloballyPositioned(mark.placed).padding(0.dp).graphicsLayer {

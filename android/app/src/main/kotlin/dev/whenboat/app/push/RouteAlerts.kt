@@ -9,12 +9,15 @@ import dev.whenboat.app.settings.currentPairs
 import dev.whenboat.core.engine.AdvisorySource
 import dev.whenboat.core.engine.AgeGroup
 import dev.whenboat.core.engine.RoutePair
+import dev.whenboat.core.engine.RoutePicks
 import dev.whenboat.core.engine.TripEntry
 import dev.whenboat.core.engine.fnv1a32
+import dev.whenboat.core.engine.following
 import dev.whenboat.core.engine.routeAlertPair
 import dev.whenboat.core.engine.routeAlertRoutes
 import dev.whenboat.core.engine.routeAlertTopic
 import dev.whenboat.core.engine.suggestedRouteAlerts
+import dev.whenboat.core.engine.unfollowing
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -147,6 +150,37 @@ class RouteAlerts(
     suspend fun add(pair: RoutePair) = pick { it + pair }
 
     suspend fun remove(pair: RoutePair) = pick { it - pair }
+
+    /**
+     * On for exactly these routes and any already on: a route's bell, or a list
+     * the rider confirmed. Nothing is suggested, and no route changes nothing.
+     * Flow: docs/flows/route-alerts.md#tap-the-bell
+     */
+    suspend fun follow(pairs: List<RoutePair>) {
+        if (!topics.available || pairs.isEmpty()) return
+        choose { it.following(timetable().currentPairs(pairs)) }
+    }
+
+    /**
+     * The route out; with none left, alerts are off.
+     * Flow: docs/flows/route-alerts.md#tap-the-bell
+     */
+    suspend fun unfollow(pair: RoutePair) = choose { it.unfollowing(timetable().currentPairs(listOf(pair)).single()) }
+
+    private suspend fun choose(change: suspend (RoutePicks) -> RoutePicks) {
+        val now = timetable()
+        val s = store.load()
+        val next = change(RoutePicks(s.on, now.currentPairs(s.pairs)))
+        store.update {
+            it.copy(
+                on = next.on,
+                picked = next.picked.map(::stored),
+                syncedAt = it.syncedAt.takeIf { _ -> s.on },
+                shown = if (next.on) it.shown else emptyList(),
+            )
+        }
+        syncSoon()
+    }
 
     /** `Reset all data`: off, with no routes remembered. */
     suspend fun reset() {

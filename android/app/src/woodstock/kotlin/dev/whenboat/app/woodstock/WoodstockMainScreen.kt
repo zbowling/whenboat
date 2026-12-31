@@ -75,6 +75,7 @@ import dev.whenboat.app.ui.ACCESSIBILITY_FONT_SCALE
 import dev.whenboat.app.ui.AdvisoryActions
 import dev.whenboat.app.ui.AdvisoryBanner
 import dev.whenboat.app.ui.AnswerPanel
+import dev.whenboat.app.ui.BellGlyph
 import dev.whenboat.app.ui.DirectionsSpot
 import dev.whenboat.app.ui.DotSeparatedText
 import dev.whenboat.app.ui.EmptyPanel
@@ -87,6 +88,7 @@ import dev.whenboat.app.ui.MainActions
 import dev.whenboat.app.ui.MainUiState
 import dev.whenboat.app.ui.Mark
 import dev.whenboat.app.ui.NameWithDirections
+import dev.whenboat.app.ui.NameWithGlyph
 import dev.whenboat.app.ui.Notice
 import dev.whenboat.app.ui.Popping
 import dev.whenboat.app.ui.PoppingEach
@@ -101,6 +103,7 @@ import dev.whenboat.app.ui.TAIL_OVERHANG
 import dev.whenboat.app.ui.TextLink
 import dev.whenboat.app.ui.TrackMotion
 import dev.whenboat.app.ui.WhenBoatIcons
+import dev.whenboat.app.ui.WithBell
 import dev.whenboat.app.ui.WithDirections
 import dev.whenboat.app.ui.locationInvite
 import dev.whenboat.app.ui.noServiceToday
@@ -428,6 +431,8 @@ private fun RouteBlock(
     // The directions button (docs/design/directions.md, Woodstock): ending the journey line, else beside FROM's dock.
     val directions = ui.main?.directions
     val spot = remember { DirectionsSpot() }
+    // Route alerts for the app's one route, on or off (docs/domain/route-alerts.md "The bell").
+    val bellSpot = remember { DirectionsSpot() }
     val modes: (@Composable (Modifier) -> Unit)? =
         ui.main?.takeIf { it.gettingThere != null || it.locationOff }?.let { main ->
             { place ->
@@ -457,32 +462,34 @@ private fun RouteBlock(
                             true
                     },
                 )
-                Column(
-                    Modifier
-                        .fillMaxWidth()
-                        .padding(start = RAIL_TO_TEXT)
-                        .clearAndSetSemantics {
-                            contentDescription = ui.spokenRoute
-                            liveRegion = LiveRegionMode.Polite
-                        },
-                ) {
-                    NameWithDirections(
-                        ui.fromLabel,
-                        WB.type.stopName,
-                        spot.takeIf { directions != null && line == null },
-                        textModifier = Modifier.onGloballyPositioned(marks.from.placed),
-                        onTextLayout = marks.from.firstLine,
-                    )
-                    Spacer(Modifier.height(BETWEEN_STOPS))
-                    Text(
-                        ui.toLabel,
-                        Modifier.onGloballyPositioned(marks.to.placed),
-                        style = WB.type.stopName,
-                        color = WB.colors.ink,
-                        onTextLayout = marks.to.lastLine,
-                    )
-                    // Room for the dots after TO, less what may reach into the gap below.
-                    Spacer(Modifier.height((TAIL_BELOW_TO - stopCenter - TAIL_OVERHANG).coerceAtLeast(0.dp)))
+                WithBell(actions.bell, bellSpot) {
+                    Column(
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(start = RAIL_TO_TEXT)
+                            .clearAndSetSemantics {
+                                contentDescription = ui.spokenRoute
+                                liveRegion = LiveRegionMode.Polite
+                            },
+                    ) {
+                        NameWithDirections(
+                            ui.fromLabel,
+                            WB.type.stopName,
+                            spot.takeIf { directions != null && line == null },
+                            textModifier = Modifier.onGloballyPositioned(marks.from.placed),
+                            onTextLayout = marks.from.firstLine,
+                        )
+                        Spacer(Modifier.height(BETWEEN_STOPS))
+                        NameWithGlyph(
+                            ui.toLabel,
+                            WB.type.stopName,
+                            actions.bell?.let { bell -> { m -> BellGlyph(bell, bellSpot, m) } },
+                            textModifier = Modifier.onGloballyPositioned(marks.to.placed),
+                            onTextLayout = marks.to.lastLine,
+                        )
+                        // Room for the dots after TO, less what may reach into the gap below.
+                        Spacer(Modifier.height((TAIL_BELOW_TO - stopCenter - TAIL_OVERHANG).coerceAtLeast(0.dp)))
+                    }
                 }
             }
         }

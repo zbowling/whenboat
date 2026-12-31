@@ -2,7 +2,9 @@ package dev.whenboat.core
 
 import dev.whenboat.core.engine.AdvisorySource
 import dev.whenboat.core.engine.RoutePair
+import dev.whenboat.core.engine.RoutePicks
 import dev.whenboat.core.engine.TripEntry
+import dev.whenboat.core.engine.following
 import dev.whenboat.core.engine.parseInstant
 import dev.whenboat.core.engine.routeAlertChoices
 import dev.whenboat.core.engine.routeAlertPair
@@ -11,11 +13,13 @@ import dev.whenboat.core.engine.routeAlertTitle
 import dev.whenboat.core.engine.routeAlertTopic
 import dev.whenboat.core.engine.routeAlertWay
 import dev.whenboat.core.engine.suggestedRouteAlerts
+import dev.whenboat.core.engine.unfollowing
 import dev.whenboat.core.model.DayFile
 import dev.whenboat.core.model.Sailing
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.boolean
 import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
@@ -62,6 +66,15 @@ class RouteAlertFixtureTest {
         cases("opens").forEach { c ->
             val expected = (c["expect"] as? JsonArray)?.let(::pair)
             assertEquals(expected, routeAlertPair(days, pairs(c["picked"]), strings(c["routes"])), c["id"].str)
+        }
+
+    @Test
+    fun bell() =
+        cases("bell").forEach { c ->
+            val before = RoutePicks(c["on"]!!.jsonPrimitive.boolean, pairs(c["picked"]))
+            val expect = c["expect"]!!.jsonObject
+            val next = c["unfollow"]?.let { before.unfollowing(pair(it)) } ?: before.following(pairs(c["follow"]))
+            assertEquals(RoutePicks(expect["on"]!!.jsonPrimitive.boolean, pairs(expect["picked"])), next, c["id"].str)
         }
 
     @Test

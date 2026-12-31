@@ -183,6 +183,29 @@ class RouteAlertsTest {
         }
 
     @Test
+    fun aBellFollowsItsRouteAloneAndTheLastOneTurnsAlertsOff() =
+        runBlocking<Unit> {
+            val other =
+                snapshot.terminals
+                    .flatMap { t -> t.destinations.map { RoutePair.of(t.id, it) } }
+                    .first { it != pair }
+            val a = alerts()
+            a.turnOn(remembered(other))
+            a.turnOff()
+            a.follow(emptyList())
+            assertFalse(a.state.value.on, "no route turns nothing on")
+            a.follow(listOf(pair))
+            assertTrue(a.state.value.on)
+            assertEquals(listOf(pair), a.state.value.pairs, "an old pick doesn't come back")
+            assertTrue(a.sync())
+            assertEquals(routes.map { "staging-route-sfbay-$it" }.toSet(), topics.held)
+            a.unfollow(pair)
+            assertFalse(a.state.value.on)
+            assertTrue(a.sync())
+            assertEquals(emptySet(), topics.held)
+        }
+
+    @Test
     fun turningItOffUndoesEverythingGoogleHolds() =
         runBlocking<Unit> {
             val a = alerts()

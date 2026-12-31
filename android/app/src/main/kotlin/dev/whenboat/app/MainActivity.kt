@@ -144,6 +144,7 @@ import dev.whenboat.app.ui.rememberEngineLanguage
 import dev.whenboat.app.ui.rememberOnline
 import dev.whenboat.app.ui.rememberPowerSaveMode
 import dev.whenboat.app.ui.rememberRouteAlerts
+import dev.whenboat.app.ui.rememberRouteBell
 import dev.whenboat.app.ui.reminderDelivery
 import dev.whenboat.app.ui.sheetZoneNote
 import dev.whenboat.app.ui.theme.WB
@@ -730,6 +731,7 @@ private fun Root(vm: AppViewModel) {
                                                             vm.used(SharedFeature.Directions)
                                                             openDirections(context, it)
                                                         },
+                                                        bell = rememberRouteBell(profile, snapshot, main?.route),
                                                         onExact = vm.here::chooseExact.takeIf { exactAsk },
                                                         ends =
                                                             EndsActions(

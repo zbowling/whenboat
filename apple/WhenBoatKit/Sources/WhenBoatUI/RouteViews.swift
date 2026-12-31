@@ -32,6 +32,9 @@ public struct RouteView: View {
     /// the You line's row when it shows, else after FROM's name. Nil: none (the
     /// menu-bar popover, a terminal the travel table lacks).
     var directions: DirectionsControl?
+    /// Route alerts for this route: the bell after TO's name. Nil: none (the
+    /// menu-bar popover, a build or a rider without route alerts).
+    var bell: RouteBellControl?
     /// The mode row (docs/design/mode-picker.md), between the You line and
     /// FROM, right of the dots: the leg it chooses. Nil: none.
     var modes: AnyView?
@@ -56,7 +59,7 @@ public struct RouteView: View {
         caption: String?, spokenCaption: String?, from: TerminalRef, to: TerminalRef, onFlip: (() -> Void)?,
         onChooseFrom: @escaping () -> Void,
         onChooseTo: @escaping () -> Void, journey: YouLineResult? = nil, directions: DirectionsControl? = nil, modes: AnyView? = nil,
-        spokenFrom: String? = nil
+        spokenFrom: String? = nil, bell: RouteBellControl? = nil
     ) {
         self.init(caption: caption, from: from.name, to: to.name, onFlip: onFlip, onChooseRoute: nil)
         self.shortFrom = from.shortName.isEmpty ? nil : from.shortName
@@ -69,6 +72,7 @@ public struct RouteView: View {
         self.continues = journey != nil
         self.directions = directions
         self.modes = modes
+        self.bell = bell
     }
 
     public var body: some View {
@@ -124,6 +128,20 @@ public struct RouteView: View {
         }
     }
 
+    /// TO's name, followed on its first line by the bell's hidden copy when there is one.
+    @ViewBuilder private var toName: some View {
+        let name = StopChevron.name(shortTo ?? to).font(.wbStop).foregroundStyle(WB.ink).lineSpacing(1).fixedSize(
+            horizontal: false, vertical: true)
+        if bell != nil {
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                name
+                RouteBellGlyph.placeholder.font(.wbStop).fixedSize()
+            }
+        } else {
+            name
+        }
+    }
+
     /// Centre the dots on each stop's name, or on the caption above FROM.
     private var fromDotTop: CGFloat {
         Self.fromDotTop(captioned: caption != nil, stopLine: stopLine)
@@ -156,12 +174,9 @@ public struct RouteView: View {
             .accessibilityIdentifier("route-from")
             .directionsButton(directionsAtFrom, font: .wbStop)
             Button(action: onTo) {
-                StopChevron.name(shortTo ?? to).font(.wbStop).foregroundStyle(WB.ink).lineSpacing(1).fixedSize(
-                    horizontal: false, vertical: true
-                )
-                .wbTradesPlaces([from, to], from: -WB.Metric.tapTarget)
-                .frame(maxWidth: .infinity, minHeight: WB.Metric.tapTarget, alignment: .leading)
-                .contentShape(Rectangle())
+                toName.wbTradesPlaces([from, to], from: -WB.Metric.tapTarget)
+                    .frame(maxWidth: .infinity, minHeight: WB.Metric.tapTarget, alignment: .leading)
+                    .contentShape(Rectangle())
             }
             .buttonStyle(StopButtonStyle())
             .accessibilityElement(children: .ignore)
@@ -169,6 +184,7 @@ public struct RouteView: View {
             .accessibilityHint(Text("Changes where you're going.", bundle: .module))
             .accessibilityAddTraits(.isButton)
             .accessibilityIdentifier("route-to")
+            .routeBell(bell, font: .wbStop)
         }
         .padding(.leading, 30)
         .overlay(alignment: .leading) {

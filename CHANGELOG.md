@@ -11,6 +11,10 @@ shipped alongside.
 
 ### Added
 
+- A bell beside the route turns on `Route alerts` for it, and off again: a
+  notification when the ferry operator or WhenBoat posts about that route. On
+  iPhone, iPad, Mac and Android, Woodstock included. Alerts are still off
+  until you ask for them.
 - AI assistants can ask WhenBoat which boat gets you somewhere by a time,
   plan a day out with the boats back, read service notices, and look up a
   terminal's parking and wheelchair boarding. The answer card is

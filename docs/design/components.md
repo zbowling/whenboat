@@ -44,6 +44,9 @@ light/dark toggle.
   ripple), and the board's own chevron on the web (hover only where the
   pointer can hover). Woodstock's dock route has no pickers and no
   chevron.
+- **Bell:** route alerts for this route, 8 pt after TO's name on its first
+  line, the size of the name, in `blue`. An outline when off, filled when on,
+  with its own 44 pt target (48 dp on Android). The name wraps before it.
 - **Flip:** a 44 pt `panel` circle with ↕︎ in `blue`. Labelled "Switch
   direction"; the hint names the new direction. Space bar on Mac and web.
 - **Accessibility:** the whole route reads as one element, "Near you. From

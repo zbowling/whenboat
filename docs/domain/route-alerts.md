@@ -10,11 +10,11 @@ If prose and fixtures disagree, the fixtures win. Fix the prose.
 
 ## Opt-in
 
-- `Route alerts` is a switch in Settings, off by default. Nothing else in
-  the app asks for it, and the app works the same with it off.
+- `Route alerts` is off by default, and the app works the same with it off.
+  A switch in Settings turns it on, or the bell beside a route.
 - Until it is on, the app creates no push token and contacts neither
   WhenBoat's push Worker nor, on Android, Google.
-- Turning it on suggests the routes of the trips the device remembers. The
+- Turning the switch on suggests the routes of the trips the device remembers. The
   rider can add or remove any route. Notification permission is asked for at
   that moment.
 - A pick is two terminals, in either direction, because route ids change
@@ -33,6 +33,23 @@ route alerts. A paired Apple Watch mirrors the iPhone's notifications. The
 switch is also missing from a build without the settings it needs
 ([operations.md](../operations.md#route-alert-pushes)), from an Android phone
 without Google Play services, and from the directly downloaded Mac app.
+
+## The bell
+
+On the main screen of WhenBoat and Woodstock a bell follows TO's name. It is filled while alerts
+are on and the route on screen is picked, in either direction.
+
+- Tapping an empty bell turns alerts on for that route, and a confirmation
+  names it, so it isn't taken for `Remind me to leave`. The notification
+  permission is asked for at that tap. When notifications are off, the
+  confirmation says so instead.
+- With alerts off, only the tapped route is picked. Picks kept from before
+  don't come back.
+- Tapping a filled bell takes the route out. With no route left, alerts go off
+  and the registration is deleted.
+- In Woodstock, with its one route, the bell and the Settings switch do the
+  same thing.
+- There is no bell where there is no switch, or in the Mac's menu-bar window.
 
 ## Registering
 

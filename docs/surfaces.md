@@ -415,13 +415,14 @@ starts On my way and never persists browsing.
 ### Route alerts (iPhone, iPad, App Store Mac app; WhenBoat and WS)
 
 - **Shows:** Settings → `Route alerts` (off by default; WS has only the
-  switch) and the operator's or WhenBoat's alert as a notification
+  switch), the bell after TO's name on the main screen, and the operator's or WhenBoat's alert as a notification
   ([domain/route-alerts.md](domain/route-alerts.md)). It never changes an
   answer.
 - **Engine:** `RouteAlerts` (`Kit/RouteAlerts.swift`); registration
   `RouteAlertsModel`. The title is the app's `route_alert.*` string, equal
   to the engine's banner label.
 - **Code:** `apple/WhenBoat/Views/RouteAlertsSection.swift`,
+  `WhenBoatUI/RouteBell.swift`,
   `App/AppModel+RouteAlerts.swift`, `Services/RemotePush.swift`; taps
   through `NotificationRouter`.
 - **Tests:** `RouteAlertFixtureTests`, `RouteAlertsModelTests`.
@@ -648,8 +649,9 @@ Roborazzi goldens: `android/app/src/test/screenshots/` and
 - **Engine:** `core/RouteAlerts.kt`.
 - **Code:** `app/push/` (`RouteAlerts`, `RouteAlertStore`,
   `RouteAlertWorker`, `RouteAlertNotification`), `PushService.kt` in
-  `src/phone` (Firebase) and `src/quest` (none), `ui/RouteAlertsSection.kt`.
-- **Tests:** `RouteAlertFixtureTest`, `RouteAlertsTest`,
+  `src/phone` (Firebase) and `src/quest` (none), `ui/RouteAlertsSection.kt`,
+  `ui/RouteBell.kt` (the bell after TO's name).
+- **Tests:** `RouteAlertFixtureTest`, `RouteAlertsTest`, `EndsScreenTest`,
   `RouteAlertsSectionTest`, `HerePrivacyTest`.
 
 ### Links
