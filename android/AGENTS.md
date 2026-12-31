@@ -101,8 +101,8 @@ Run `./gradlew :app:testQuestDebugUnitTest` for the projection and asset checks.
   `boatEdge`) that default to WhenBoat's colours. Flavor resources
   (`src/woodstock/res`) rename the app, give the widget its always-dark
   `widget_*` colours, and the generated icons (`make assets`, never edit).
-  `src/woodstock/AndroidManifest.xml` removes the whenboat:// link
-  filter (no flavor claims an https link), the shortcuts, the QS tile, On my way (the trip's service, its permissions, receiver and alias) and `POST_PROMOTED_NOTIFICATIONS` (while its countdown is off).
+  `src/woodstock/AndroidManifest.xml` removes the `whenboat://` and shared-boat
+  link filters, the shortcuts, the QS tile, On my way (the trip's service, its permissions, receiver and alias) and `POST_PROMOTED_NOTIFICATIONS` (while its countdown is off).
   `src/quest/AndroidManifest.xml` adds the Horizon OS device list and panel
   size and removes the QS tile, the widget, On my way and
   `POST_PROMOTED_NOTIFICATIONS`; `Variant.onMyWay` is false there.
@@ -248,7 +248,8 @@ advisory banner").
 - The commute heads-up is retired: it runs only for a migrated
   setting (`headsUp && !tripModel`; new installs are `tripModel = true`).
   While it runs it never duplicates a one-off reminder for the same sailing.
-  Every notification tap opens its sailing without entering browsing mode.
+  Every notification tap opens the timetable at its sailing's row, with no
+  sheet and without entering browsing mode.
 - Widgets and the tile show absolute leave-by ("Leave 5:00"), never a
   countdown. Glance surfaces show the mark, not the app name.
 - The live countdown and On my way (`../docs/domain/live-activity.md`,
@@ -305,7 +306,8 @@ advisory banner").
   New data goes through `:core reconcile` for every stored reminder (saved
   minutes and sound): never later, never twice; cancellations, skipped stops
   and sailings gone from a verifying timetable remove + explain with
-  `alternativeLabel`s; a move earlier shows the engine confirmation only after
+  `alternativeLabel`s, from the nine days the sheet offers boats from
+  (`TimetableSnapshot.boardFrom`); a move earlier shows the engine confirmation only after
   AlarmManager accepted it. An alert sounds once: the reminder is then kept
   `sounded` (no alarm) until departure, and screens/tile/countdown use
   `ReminderState.armed` (not yet sounded) only.
@@ -390,9 +392,11 @@ advisory banner").
   a `FocusRequester` that `ReturnFocus` (driven by `Navigator.returnedFrom`)
   focuses on the way back; keyboard and D-pad only, as Compose keeps touch
   mode focus off buttons. Spoken counts use plurals ("1 minute").
-- Channels `leave_alerts`, `leave_alerts_quiet`, `heads_up` (retired, kept),
-  `leave_countdown`, `on_my_way`, `after_trip` are created once, never deleted or recreated;
-  only their name and description follow the app's language (`Channels.relabel`).
+- Channels `leave_alerts`, `leave_alerts_quiet`, `leave_countdown`,
+  `on_my_way`, `after_trip` and, for the first route alert, `route_alerts` and
+  `route_alerts_quiet` are created once, never deleted or recreated; only their
+  name and description follow the app's language (`Channels.relabel`). The
+  retired heads-up's `heads_up` is deleted at every start.
 - `res/xml/shortcuts.xml` hard-codes `targetPackage="com.whenboat.app"`
   (resources can't use placeholders); `GlanceSurfacesTest` fails if it and
   `whenboat.applicationId` disagree.

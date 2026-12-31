@@ -90,7 +90,9 @@ geometry live in `ui/theme/WhenBoatTheme.kt`. The widget's colour resources
   listed (as on Apple), except the one you're on, so today starts at the boats
   still in port. Yesterday comes first only while one of its boats is in port or
   is the one you're on. The boat in the main screen's panel is highlighted here
-  too, by the same rule (`Answer.leavingFor`). Rows say `past leave time`,
+  too, by the same rule (`Answer.leavingFor`). Opened for one boat
+  (`Screen.Timetable.focus`: a tapped alert's), the list has it in the middle on
+  the `panel` colour, or shows its day when it is no longer listed. Rows say `past leave time`,
   `cancelled` (struck through), `skips this stop`, `no boarding here` or `no drop-off at …` in words. A boat past
   midnight (a GTFS 24:30 trip, listed under its service date) carries its
   departure day under the time (`12:30 AM` / `tomorrow`), as on the web. No
@@ -116,7 +118,8 @@ geometry live in `ui/theme/WhenBoatTheme.kt`. The widget's colour resources
   Stepper values sit in a fixed, centred slot, so the − and + buttons line up
   from row to row and don't move as digits change. A `Boat horn set for …`
   outcome disappears once the plan is no longer armed (the alert fired, the
-  sailing was cancelled or its leave time passed).
+  sailing was cancelled or its leave time passed). The boarding margin goes from
+  0 to 60 minutes; a higher one set in Settings shows and can be stepped down.
 - **Settings:** `Your timing` (the commute model's `TimingSection`; a
   code-built commute-era `AppSettings()` shows Commutes and `From where you
   are` there instead), Leave alerts (the reminders still waiting to sound come
@@ -448,10 +451,11 @@ reschedules the heads-up.
 ## Reminders ("Catch this boat")
 
 The sheet opens from the panel's `Remind me to leave`, the `Remind me`
-shortcut, the tile, a tapped alert and the other boat a notice offers. No row
-opens it. It pre-fills the matching commute direction's minutes, or the browse
-defaults, and works without a commute. `ReminderManager` turns `:core planReminder` into
-side effects.
+shortcut, the tile and the other boat a notice offers. No row and no tapped
+alert opens it. It pre-fills the matching commute direction's minutes, or the
+browse defaults, and works without a commute. The sound it starts on is the one
+in Settings, which an alert's own choice never changes. `ReminderManager`
+turns `:core planReminder` into side effects.
 
 - **Key** `{region}|{serviceDate}|{tripId}|{originId}`. Re-arming the same key
   replaces the alarm (same PendingIntent identity) and never duplicates it.
@@ -530,6 +534,14 @@ side effects.
   commute's minutes and a widget tap shows the automatic commute, not
   browsing. Links naming a date that isn't one, or terminals this timetable
   doesn't serve, are ignored.
+- **The boats a sheet offers** in the place of its own are the engine's
+  (`:core alternativesAfter`), from a board of nine days starting at the
+  sailing's date (`TimetableSnapshot.boardFrom`) with the suspended boats
+  marked. So the day's last boat offers tomorrow's, and Friday's offers
+  Monday's on a weekday route. While the sheet is open it follows its boat to a
+  new trip id (`SheetState.following`, `:core sameSailing`). A boat that has
+  gone from the timetable keeps its time in the sheet, with the ones after it
+  offered (`ReminderSheetTest`).
 - **Reconcile** runs on every data refresh (`AppGraph.afterDataChange`: a
   sync, each realtime poll, a cache load, the bundle) for every stored
   reminder, with its saved minutes and sound, and applies `:core reconcile`
@@ -541,18 +553,18 @@ side effects.
     cancellation.
   - `remove` (cancelled, skips the stop, or gone from a timetable that
     verifies its date): the alarm goes, a notice with up to two
-    alternatives is stored and posted on the quiet channel. Alternatives
-    are named by `:core alternativeLabel` (`Use the 6:05 PM ferry`, `Use the
+    alternatives, from the same nine days, is stored and posted on the
+    quiet channel. Alternatives are named by `:core alternativeLabel` (`Use the 6:05 PM ferry`, `Use the
     7:10 AM ferry tomorrow`), relative to now when shown; nothing re-arms
     automatically. This also reaches a rider whose alert has already sounded.
   - `fireNow` (a fresh earlier estimate pulled the deadline into the past):
     the engine's title and body, once, now.
   - `moveEarlier`: the alarm is replaced; only once AlarmManager accepted it,
-    a notice under the panel shows the engine's confirmation (`Boat horn set
-    for 4:57 PM`, with the filled bell) and summary, or `Reminder set · about
+    the stored title and body say the new leave time and a notice under the
+    panel shows the engine's confirmation (`Boat horn set for 4:57 PM`, with the filled bell) and summary, or `Reminder set · about
     4:57 PM` / `Reminder set · notifications are off` when the alert can't
     sound on time. The countdown moves with it. If AlarmManager refuses, the
-    old alarm stays and nothing is said.
+    old alarm and its words stay and nothing is said.
   - Never later, never twice: a delay, a stale or cleared estimate, or the
     same data again is `keep` (no re-arm, no second confirmation).
 - **An alert sounds once.** Delivering it (the alarm, `fireNow`, or a reminder
@@ -570,42 +582,41 @@ side effects.
   recompute at once (the zone note, `today`, its next wake-up).
 - **Firing**: the receiver runs `deliver` (above). The idle backup of an
   alert that already sounded posts nothing. Tapping opens
-  `whenboat://sailing/{id}`, which is the full timetable on that date with
-  the reminder sheet open.
+  `whenboat://sailing/{id}`: the full timetable over Next boat, at that
+  sailing's highlighted row, with no reminder sheet. After an alert that has
+  sounded, the panel behind it is about that boat again, also once the rider
+  tapped `Show 6:05 ferry` or picked another one.
 - The bell on rows is part of the row's label ("…, reminder set for 5:00 PM",
   or how it will really arrive, above). The sheet inspects, edits and removes
   the reminder. Changing the viewed route never touches reminders.
 
 ### Channels
 
-Created once at startup when missing, and never deleted or recreated, so the
-rider's changes stick.
+Created once at startup when missing and never recreated, so the rider's
+changes stick. The two for route alerts are made for the first one shown, so
+only a rider who uses them finds them in the phone's settings.
 
 | Id | Name | Importance | Sound |
 |---|---|---|---|
 | `leave_alerts` | Leave alerts | HIGH | `android.resource://<pkg>/raw/whenboat_horn`, USAGE_NOTIFICATION |
 | `leave_alerts_quiet` | Leave alerts (quiet) | HIGH | none (vibration on); also carries cancellation notices |
-| `heads_up` | Heads-up | LOW | none |
 | `leave_countdown` | Leave countdown | DEFAULT | none, no vibration, no badge; the ongoing countdown (DEFAULT keeps its status-bar icon and its eligibility for promotion). WhenBoat; Woodstock's Show on Lock Screen (decision 13a) is built but off |
 | `on_my_way` | On my way | HIGH | default sound and vibration, no badge; WhenBoat only. Every trip post is silent and alert-once except the one `cannot` alert per trip |
+| `after_trip` | After your trip | DEFAULT | the phone's own; WhenBoat only: whether the rider made the boat, and the parking reminder |
+| `route_alerts` | Route alerts | DEFAULT | the phone's own |
+| `route_alerts_quiet` | Route alerts (quiet) | LOW | none |
 
 Settings has one "Notification settings" row (the app's page, listing every
 channel) and "Preview boat horn", which plays the bundled sound only on a
 tap. `res/raw/keep.xml` keeps the
 horn through resource shrinking.
 
-**Heads-up** is optional and off by default. On commute days, at most one
-quiet notification per commute window, 10 minutes before the leave time of
-the first boat you can catch once the window opens. It posts only when the
-fire time is inside the window and uses an inexact alarm. It never duplicates
-a one-off reminder for the same sailing: it stays silent when one is armed,
-and arming one removes a heads-up already showing for that sailing (each is
-tagged by sailing id). Tapping it opens that sailing (`whenboat://sailing/{id}`),
-like a leave alert, and never switches the main screen into browsing.
-A posted notification can't tick, so it says the engine's absolute glance
-text (`Leave 5:00` / `5:20 ferry`, joined with ` to Alameda Seaplane`) and is withdrawn when
-the boat leaves (`setTimeoutAfter`). `HeadsUp.message` is pure and covered by
-`HeadsUpTest`.
+Turning route alerts off, by the switch, an age with no route alerts or Reset,
+takes down the ones still showing (`clearRouteAlerts`).
+
+The commute heads-up is retired and nothing schedules it. Its `heads_up`
+channel isn't created, and every start deletes the one an older install had
+(`Channels.removeRetired`, `ChannelsTest`).
 
 ## Widget
 
@@ -1213,7 +1224,7 @@ per visit, on the visit's first choice that shows it while visible; a lapsed
 one is erased and never renewed. The first frame of a visit draws the trip
 at once and holds back its caption until the first fix or 1 s
 (`FIRST_FRAME_MS`). The flip button, the picker, Woodstock's switch, a board
-link and a tapped alert (`openSailing`) are all picks (`pickTrip`); a pick
+link and a tapped alert (`showSailing`) are all picks (`pickTrip`); a pick
 replaces this visit's automatic look. A tap on FROM or TO opens the picker on
 that stop, and one tap on a terminal picks it and closes
 (`TripController.pickStop`): the other stop stays, unless no boat goes from a
@@ -1376,8 +1387,7 @@ entry at noon. All of this is core's `tripFromCommutes`, pinned by
 migration/cases.json with Apple and the web. A
 rider who had `Estimate from my location` on is not asked again; anyone else
 sees the ask once. A rider who had the heads-up on, or more than one
-commute, gets one note. Not done: the `heads_up` notification channel is not
-deleted.
+commute, gets one note.
 
 **The terminal list** (`Where do you catch the boat?`) is every terminal with
 service in the product, by the name it shows (`setupTerminals`, code-unit
@@ -1534,10 +1544,9 @@ Woodstock's `WoodstockTripTest`
 
 **Not built** (owner decisions or follow-ups): launcher shortcuts
 repointed as picks; the widget's empty-state copy; the wording of
-`Remind me to leave` while standing at the terminal; deleting the
-`heads_up` channel; removing the commute-era path; the pin of a trip in
-progress (Precedence rule 1): the engine has it, and no running `On my way`
-trip is passed to it. Starting one is remembered as a trip the rider chose
+`Remind me to leave` while standing at the terminal; removing the
+commute-era path; the pin of a trip in progress (Precedence rule 1): the
+engine has it, and no running `On my way` trip is passed to it. Starting one is remembered as a trip the rider chose
 (`TripController.alertSet`).
 
 ## Both ends of the trip
@@ -1572,6 +1581,13 @@ tile, the shortcuts or the live countdown, which stay on the next boat: only
   `MainUiState.back` names its boat once the tapped one differs from it.
 - **The sheets:** `Leaving from` applies each tap. `Arrive by` is a draft until
   `Done`, and survives a rotation. `Done` waits until the minutes are known.
+  − and + are off when `stepTime` has no time to give.
+- **`Custom time` with no minutes** is a place's likely way
+  (`EndsInputs.settled`): for the way back from a place the rider leaves in
+  their own time, and for a place that has moved.
+- **A moved place:** `TripEnds.adding` keeps the id of the saved place with the
+  pin's name and drops its minutes. The sheets choose it by that id
+  (`TripEnds.stored`). The map starts at the place in use (`PinUi.start`).
 - **The pin map** is the Live boats 2D style in a dialog over the sheet, drawn
   as a texture so it moves with its window. The pin is a Compose element placed
   by the map's projection. With no connection one line takes the pin row's
@@ -1874,9 +1890,8 @@ APK and open from that row.
   notification and widget taps are explicit intents to `MainActivity` with
   `woodstock://sailing/{id}` and `woodstock://board?from=…&to=…`
   (`DeepLink.sailingLink` / `boardLink`, `Variant.linkScheme`). Its
-  `DeepLink.parse` ignores `whenboat://`, every https link
-  (`Variant.webLinks`) and the shortcut and tile links (`commute`,
-  `remind`; `Variant.commuteSurfaces`). `MainActivity` is exported (it's the
+  `DeepLink.parse` ignores `whenboat://`, every https link and the shortcut
+  and tile links (`commute`, `remind`; `Variant.commuteSurfaces`). `MainActivity` is exported (it's the
   launcher activity), so any app can still send it an explicit VIEW intent
   with any data: the view model takes a board or sailing link only for a pair
   the timetable serves **and** the product shows (`BrowseRoute.inProduct`: Woodstock's
