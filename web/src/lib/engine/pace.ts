@@ -442,7 +442,8 @@ export function paceBasis(args: { near: boolean; held: PaceHeld | null; T: numbe
  * The basis while no band in the rider's way is usable: the longest of the
  * usual time, the hold, the drive figure beyond the walk table (`driveBand`)
  * and the straight line near departure (`straight`, never scaled by the
- * pace). A tie keeps the one before it. `held` is the hold whose key matches.
+ * pace). A band's hold that equals the usual time stands; the last two count
+ * only when they are longer than both. `held` is the hold whose key matches.
  * Flow: docs/flows/time-to-terminal.md#hold-the-estimate
  */
 export function unbandedBasis(args: {

@@ -650,7 +650,8 @@ export function computeAnswer(args: {
     second = options[0] ?? null;
   }
   // Flow: docs/flows/suspensions.md#stop-the-countdown
-  // The suspended boats the rider could still catch today, when the first leaves before the next boat of its route.
+  // The suspended boats the rider could still catch today, when the first leaves before today's next boat that isn't
+  // suspended, and that boat is of its route or there is none.
   const stopped = haltedBoats(all, now, options[0] && ofToday(options[0]) ? options[0] : null, ofToday);
   const halted = pickedAt >= 0 || late ? [] : stopped;
   if (halted.length > 0) {
