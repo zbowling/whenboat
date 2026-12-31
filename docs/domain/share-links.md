@@ -219,11 +219,9 @@ API 35+. It's [owner decision 1](#owner-decisions).
 
 A link carries **only what the sharer chose to share**: a route, and at most
 one public sailing. It never carries anything from their settings, location
-or device: no access or margin minutes, place labels (`work`, `home`),
-commute ids or names, location or anything derived from it, the clock
-setting, or a device or install identifier. Android's internal `commute=`
-parameter stays inside `whenboat://` and is never written into an https
-link. A sailing link does say which boat the sharer picked, which is often
+or device: no access or margin minutes, saved places, remembered trips,
+location or anything derived from it, the clock setting, or a device or
+install identifier. A sailing link does say which boat the sharer picked, which is often
 their own trip ([Privacy](#what-a-link-carries)).
 
 ### `at`: one sailing
@@ -299,7 +297,7 @@ engine splits the string by hand, in this order:
 
 | Result | When | What the surface does |
 |---|---|---|
-| `route {from, to, at?}` | A `/from/…/to/…` path or the legacy query, both ids known after step 8 | Opens that pair in browse mode. With `at`, it runs [the sailing rules](#resolving-a-shared-sailing). |
+| `route {from, to, at?}` | A `/from/…/to/…` path or the legacy query, both ids known after step 8 | Opens that pair as [a manual pick](commute-model.md#a-manual-pick). With `at`, it runs [the sailing rules](#resolving-a-shared-sailing). |
 | `woodstock {direction?, at?}` | `/woodstock`, `/woodstock/to-oakland`, `/woodstock/to-alameda` | Woodstock opens that direction, or its saved one. WhenBoat and the board open the shuttle pair. |
 | `unknownTerminal {from, to}` | Well-formed ids that the catalog doesn't know, a retired id with no `replacedBy`, a cycle or more than 4 hops | Apps sync the catalog once if online and parse again. If it's still unknown: the normal view plus the line [`That link's terminal isn't in this timetable`](#shared-boat-block-and-lines-engine). The board's 404 fallback does the same against the live catalog. |
 | `open` | A board path naming no usable route ([steps 5–8](#parsing-one-engine-function)) | The surface's normal view. No message. |
@@ -370,10 +368,11 @@ Evaluate in order. The first match wins.
   stays an explicit tap.
 - A sailing that doesn't board at `from` is still `found`. Its row says `no
   boarding here`, as today.
-- The recipient's own minutes decide every leave time: their commute
-  window, their location estimate if they turned it on, or the browsing
-  default (`10 min to the terminal + 5 min margin`, adjusted as in
-  [owner decision 8](#owner-decisions)). The sharer's minutes are never in
+- The recipient's own minutes decide every leave time: their location
+  estimate if they turned it on, or their
+  [usual time](commute-model.md#without-an-estimate-your-usual-time) to that
+  terminal (`10 min to the terminal + 5 min early` until they have one,
+  adjusted as in [owner decision 8](#owner-decisions)). The sharer's minutes are never in
   the link.
 
 ### The cases a shared link raises
@@ -461,11 +460,10 @@ Evaluate in order. The first match wins.
     `-WBOpen`), calls the same entry point at launch. UI tests and the
     acceptance recipes use it to exercise https links before any AASA is
     deployed.
-- **What the app does with a link.** A route opened from a link is browse
-  mode and never becomes the launch view, the same rule as the web's
-  `viaLink`. `Back to my commute` stays, and the app returns to the commute
-  at the next launch or after the existing override timeout. Any open sheet
-  is dismissed when a link arrives.
+- **What the app does with a link.** A route opened from a link is
+  [a manual pick](commute-model.md#a-manual-pick), the same rule as the web's
+  `viaLink`: it ends as any pick does, and the app chooses the trip again.
+  Any open sheet is dismissed when a link arrives.
 - `whenboat://` stays for widgets, notifications and intents.
 - **The Mac** doesn't claim links in v1: no associated domains in
   `WhenBoat-macOS.entitlements`, so links open the board in the browser.
@@ -658,7 +656,7 @@ parentheses.**
 - **Times are scheduled.** The departure and arrival are timetable times,
   never an estimate.
 - **Never in share text:** `Leave here in…`, `Leave by…`, any minutes or margin,
-  place labels, commute names, location, `I'm on…`. The sharer's leave time
+  saved places, location, `I'm on…`. The sharer's leave time
   is personal, and it goes stale. The sharer adds their own words in the
   composer.
 - **The URL is separate.** Each platform passes it as its own field (the
@@ -721,8 +719,8 @@ The block's text is one engine line. The block may lay it out by its
 
 ### What it shows
 
-The clip is WhenBoat's main screen in browsing mode for the linked route,
-built from the same code. It serves the office glance and Woodstock's "do I
+The clip is WhenBoat's main screen on the linked route, built from the same
+code. It serves the office glance and Woodstock's "do I
 wrap up quickly?" ([product.md §3](../product.md#3-the-core-moments)). Top
 to bottom:
 
@@ -804,8 +802,8 @@ as the app does, and is tested in the clip target on an iPad simulator.
 
 | Left out | Why |
 |---|---|
-| Settings, commutes, commute windows, the default commute | The HIG says no settings in a clip, and a linear UI. Commutes are the full app's job. The footer block isn't settings. |
-| Location ("From where you are") | See [Location](#location). |
+| Settings, the first run, `Trips WhenBoat remembers` | The HIG says no settings in a clip, and a linear UI. Picking the trip is the full app's job. The footer block isn't settings. |
+| Location (`Use my location`) | See [Location](#location). |
 | Live Activity and Dynamic Island, so the "on the way" moment | It needs a separate Live-Activity-only widget extension inside the clip, and the trip design is itself a draft ([live-activity.md](live-activity.md)). It's a later option for WhenBoat only (Woodstock has no Live Activity). |
 | Home Screen and Lock Screen widgets, the watch, App Intents and Siri, Control Center controls, the Mac | Clips can't have them (Apple). |
 | Background refresh and background reconcile | Clips get no background modes, no background URLSession, and no Background Tasks at runtime. |
@@ -915,7 +913,7 @@ the clip's Info.plist has `WBAppGroup`** ([Info.plist](#infoplist-entitlements-a
 
 | Store | What the clip leaves for the full app |
 |---|---|
-| `whenboat.settings` | The last route, in browse mode (Woodstock: `browseRoute`), and the browse time to the terminal if decision 8 adds the inline ±. No commutes, no dock times, no first-run flags. The clip must not mark onboarding as done. |
+| `whenboat.settings` | The last route, as the seed (Woodstock: `browseRoute`), and the FROM terminal's typed time if decision 8 adds the inline ±. No first-run flags. The clip must not mark onboarding as done. |
 | `whenboat.reminders` | Alerts the rider set. The full app reconciles them at first launch and resubmits an identical OS request if one is missing, which the reminder rules already allow. Whether requests the clip scheduled survive the install is not checked. |
 | `whenboat.advisories.dismissed` | Dismissals |
 | Timetable cache | Saves the first download |
@@ -1014,15 +1012,17 @@ capability conditions in `SWIFT_ACTIVE_COMPILATION_CONDITIONS` in
 
 | File | What's gated | Condition |
 |---|---|---|
-| `WhenBoat/App/WhenBoatApp.swift` | `WatchBridge.shared.activate` in `init`; the `.backgroundTask(.appRefresh(…))` modifier; the `SettingsView` and `CommuteSetupView` sheets | `WB_WATCH`, `WB_BG_REFRESH`; settings by the clip's own root view |
+| `WhenBoat/App/WhenBoatApp.swift` | `WatchBridge.shared.activate` in `init`; the `.backgroundTask(.appRefresh(…))` modifier; `SettingsView`, `TripSetupView` and the `TripPickerSheet` sheets | `WB_WATCH`, `WB_BG_REFRESH`; settings by the clip's own root view |
 | `Woodstock/App/WoodstockApp.swift` | `.backgroundTask(.appRefresh(…))`; `WoodstockSettingsView` | `WB_BG_REFRESH`; the clip's root view |
-| `WhenBoat/App/AppModel.swift` | `WatchBridge.shared.push` (settings `didSet`); every `LiveActivities` use and `LiveActivityMoment` (about a dozen sites, `#if os(iOS) && !WOODSTOCK` today); `setRoutineHeadsUp`'s `requestPermission()`; `import BackgroundTasks` | `WB_WATCH`, `WB_LIVE_ACTIVITY`, `WB_ASK_NOTIFICATIONS`, `WB_BG_REFRESH` |
-| `WhenBoat/App/AppModel+Notices.swift` | `turnOnNotifications`'s `requestPermission()` | `WB_ASK_NOTIFICATIONS` |
-| `WhenBoat/App/AppModel+Background.swift` | `BGTaskScheduler.shared.submit`, `LiveActivities.nextDeparture` | `WB_BG_REFRESH`, `WB_LIVE_ACTIVITY` |
+| `WhenBoat/App/AppModel.swift` | `WatchBridge.shared.push(settings:)`; `import BackgroundTasks` | `WB_WATCH`, `WB_BG_REFRESH` |
+| `WhenBoat/App/AppModel+Trip.swift`, `AppModel+TooFar.swift` | `WatchBridge.shared.push(decision:)` and `push(tooFarFlag:)` | `WB_WATCH` |
+| `WhenBoat/App/AppModel+Live.swift`, `LiveTripController.swift`, `TripCheckAlert.swift`, `WhenBoat/Services/Diagnostics.swift` | every `LiveActivities` use | `WB_LIVE_ACTIVITY` |
+| `WhenBoat/App/AppModel+Notices.swift`, `AppModel+RouteAlerts.swift` | `turnOnNotifications`'s and the route alerts' `requestPermission()` | `WB_ASK_NOTIFICATIONS` |
+| `WhenBoat/App/AppModel+Background.swift` | `BGTaskScheduler.shared.submit`, `LiveActivities.nextLook` | `WB_BG_REFRESH`, `WB_LIVE_ACTIVITY` |
 | `WhenBoat/App/AppModel+Location.swift` | `CoreLocationProvider(clock:)` | `WB_LOCATION` (the clip gets the no-location provider) |
 | `Shared/App/ReminderScheduler.swift` | `requestPermission()`'s `center.requestAuthorization`; `.timeSensitive` and the horn sound in `request(_:trigger:)` | `WB_ASK_NOTIFICATIONS`; clip default until proven |
 | `WhenBoat/Views/ReminderSheet.swift` | `Show on Lock Screen`; the footer copy | `WB_LIVE_ACTIVITY`; `APPCLIP` |
-| Left out of the clip targets | `WhenBoat/Services/CoreLocationProvider.swift` (the only CoreLocation import), `WatchBridge.swift`, `Shared/App/LiveActivities.swift`, `SharedIntents.swift`, `WhenBoat/Intents`, `WhenBoat/Mac`, `SettingsView`, `CommuteSetupView`, `HereSettingsSection`, `WoodstockSettingsView` | by the source list |
+| Left out of the clip targets | `WhenBoat/Services/CoreLocationProvider.swift` (the only CoreLocation import), `WatchBridge.swift`, `Shared/App/LiveActivities.swift`, `SharedIntents.swift`, `WhenBoat/Intents`, `WhenBoat/Mac`, `SettingsView`, `TimingSettingsSection`, `TripSetupView`, `WoodstockSettingsView` | by the source list |
 
 Refactor the existing `!WOODSTOCK` checks to these conditions first, with
 no behavior change in either app, then add the clips. Without the gating,
@@ -1140,8 +1140,8 @@ Only what the sharer chose to share: a route (two terminal ids, or a fixed
 Woodstock direction) and at most one scheduled departure. Nothing from their
 settings, location or device. Every parser drops everything else, and every
 writer writes nothing else. Fixtures pin both directions: a `build` case
-with a place label, minutes and a commute in its input still produces the
-bare canonical URL.
+with a saved place and minutes in its input still produces the bare canonical
+URL.
 
 **The trade-off of a sailing link.** A sailing link plus its share text
 tells anyone who sees the message, or a forward of it, the date, the boat
@@ -1439,7 +1439,7 @@ must be described with specificity in the Notes for Review". These go into
 > 1. Links open the app. With WhenBoat installed, paste
 >    https://whenboat.app/from/oakland/to/sf-ferry-building into
 >    Notes, long-press it and choose to open it in WhenBoat. The app opens
->    on that route in browse mode; your own commute is unchanged.
+>    on that route.
 > 2. Share a route: tap the share button at the top of the main screen.
 > 3. Share a boat: long-press any departure row and choose Share this boat.
 > 4. A shared boat: open the App Clip `?at=` URL above with the app
@@ -1542,8 +1542,8 @@ page stays open.
   - `adb shell am start -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d "https://whenboat.app/from/oakland/to/sf-ferry-building"`
 - **Re-verification.** Android 15+ re-verifies in the background (up to 7
   days). Android 14 and lower verify only at install or update.
-- **After a link,** the same rules as Apple: browse mode, never the launch
-  view, open sheets dismissed.
+- **After a link,** the same rules as Apple: a manual pick, open sheets
+  dismissed.
 
 ### The web fallback
 
@@ -1572,8 +1572,8 @@ The service passes nothing: it serves no link.
     and from Woodstock (`/woodstock/to-oakland`);
   - mixed-case ids written lowercase;
   - a GTFS `24:30` trip written as the next calendar date;
-  - an input that also holds minutes, a place label, a commute id and a
-    location still writes the bare URL (the privacy case);
+  - an input that also holds minutes, a saved place and a location still
+    writes the bare URL (the privacy case);
   - round trip: `parse(shareUrl(x)) == x` for every case.
 - **`parse`:** each case gives the result kind, the canonical URL and the
   ids.
@@ -1748,7 +1748,7 @@ The service passes nothing: it serves no link.
    it is the FROM terminal's typed time in [commute-model.md
    §3](commute-model.md#without-an-estimate-your-usual-time),
    and it prefills the reminder sheet's steppers so the headline and the
-   alert agree. Or the browsing default only, with the sheet's steppers
+   alert agree. Or the default time only, with the sheet's steppers
    changing the alert alone.
 9. **App Clip card copy:** the subtitles, the action (`View` recommended,
    or `Open`), the header images, and showing the card on share pages
