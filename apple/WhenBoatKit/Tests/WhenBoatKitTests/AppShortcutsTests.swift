@@ -136,10 +136,7 @@ struct AppShortcutsTests {
             }
         }
         let support = Source.code(try Source.read("Shared/App/IntentSupport.swift"))
-        for word in [
-            "Voice.reminded(", "Voice.notificationsOff(", "Voice.sentences(ctx.lang).sailingGone", "Voice.cancelChoice(",
-            "Voice.needsTimetable(",
-        ] {
+        for word in ["Voice.reminded(", "Voice.notificationsOff(", "Voice.cancelChoice(", "IntentAnswers.remind("] {
             #expect(support.contains(word), "\(word)")
         }
         let shared = Source.code(try Source.read("Shared/App/SharedIntents.swift"))
@@ -158,5 +155,20 @@ struct AppShortcutsTests {
         let head = String(intents[remind.lowerBound...].prefix(600))
         #expect(head.contains("#if os(macOS)\n    static let openAppWhenRun = true"))
         #expect(intents.contains("extension RemindMeToLeaveIntent: LiveActivityIntent {}"))
+    }
+
+    /// With no leave time both remind intents open the app on the boat's sheet
+    /// (`IntentAnswers.remind`); the intent that does is in no list of its own.
+    @Test func remindingWithNoLeaveTimeOpensTheSheet() throws {
+        let support = Source.code(try Source.read("Shared/App/IntentSupport.swift"))
+        #expect(support.contains(".result(opensIntent: OpenReminderIntent(sailingId: open), dialog: dialog)"))
+        let intent = try #require(support.range(of: "struct OpenReminderIntent: AppIntent {"))
+        let head = String(support[intent.lowerBound...].prefix(400))
+        #expect(head.contains("openAppWhenRun = true") && head.contains("isDiscoverable = false"))
+        for f in ["Shared/App/SharedIntents.swift", "Woodstock/Intents/WoodstockIntents.swift"] {
+            let text = Source.code(try Source.read(f))
+            #expect(text.contains("some IntentResult & ProvidesDialog & OpensIntent"), "\(f)")
+            #expect(text.contains("await ReminderActions.result("), "\(f)")
+        }
     }
 }

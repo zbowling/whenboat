@@ -192,10 +192,9 @@ public struct ClockState: Sendable {
     public func compactTitle(now: Date) -> String {
         guard let p = answer.primary, answer.state == .leave || answer.state == .leaveNow else { return answer.text.headline }
         if answer.state == .leaveNow { return L10n.tr(lang, "answer.leaveNow") }
-        // The catalog has no short forms: another language shows its whole headline (`Sal de aquí en 12 min`).
-        guard lang == "en" else { return p.secondsRemaining < 3600 ? answer.text.headline : absoluteTitle }
-        if p.secondsRemaining < 3600 { return "\(p.secondsRemaining / 60) min" }
-        return "Leave \(WBTime.clock(p.leaveBy, board.timeZone, style))"
+        if p.secondsRemaining >= 3600 { return absoluteTitle }
+        // The catalog has no short `12 min`: another language shows its whole headline (`Sal de aquí en 12 min`).
+        return lang == "en" ? "\(p.secondsRemaining / 60) min" : answer.text.headline
     }
 
     /// The earliest instant anything this state shows can change without new
@@ -258,16 +257,14 @@ public struct ClockState: Sendable {
         return wake
     }
 
-    /// When the answer next drops its leave time, or gets it back, because the rider is too far away or was
-    /// never placed (`Engine.awayChanges`): a widget needs an entry then, though no boat has passed.
-    public func awayChange(after now: Date) -> Date? { Engine.awayChange(board: board, now: now, plan: plan) }
-
     /// Stable absolute text for surfaces that cannot update every minute
     /// (`Leave 5:00`, or the engine's headline): `Answer.absoluteTitle`.
     public var absoluteTitle: String { answer.absoluteTitle(style: style, lang: lang) }
 
     /// `5:20 ferry` in leave states, otherwise nil: `Answer.ferry`.
     public var ferry: String? { answer.ferry(style: style, lang: lang) }
+    /// The line under the title when there is no ferry (`Answer.glanceDetail`).
+    public var glanceDetail: String? { answer.glanceDetail(style: style, lang: lang) }
     /// The line under them (`Answer.glanceThird`).
     public var glanceThird: String? { answer.glanceThird(style: style, lang: lang) }
 

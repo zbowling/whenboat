@@ -81,10 +81,8 @@ struct LeaveProvider: TimelineProvider {
     }
 
     /// Precomputes one entry per change of what a widget shows, from local
-    /// data: the answer's sailing or state passing, terminal-local midnight
-    /// ("today" moves and "No more boats today" becomes the first morning
-    /// boat), the decision's next leg, a listed row's boat leaving,
-    /// and a fresh estimate going stale.
+    /// data (`ClockState.glanceKey`), stepping from one change to the next
+    /// (`ClockState.glanceNextChange`).
     /// Flow: docs/flows/glance.md#redraw-when-the-glance-changes
     func entries(now: Date, limit: Int) -> Plan {
         let defaults = appGroup.flatMap(UserDefaults.init(suiteName:)) ?? .standard
@@ -105,18 +103,16 @@ struct LeaveProvider: TimelineProvider {
         let armed = Set(ArmedReminder.load(from: defaults).map(\.key))
         // What the app last said about being too far to walk or bike to the terminal (no position; fresh for 10 minutes).
         let flag = TripFiles.tooFarFlag(appGroup: appGroup).load()
-        // No trip known yet (no decision, no migrated commute, no seed: a widget added before setup was answered, or
-        // after Forget my trips): never a pair nobody chose, as on Android (commute-model.md "Cross-platform parity").
-        if Self.fixedPair == nil, !store.isEmpty, decision?.leg(at: now) == nil, settings.seed == nil,
-            TripSurface.pendingDecision(settings: settings, store: store, now: now) == nil
-        {
+        // A widget added before setup was answered, or after Forget my trips: never a pair nobody chose, as on
+        // Android (commute-model.md "Cross-platform parity").
+        if !store.isEmpty, !TripSurface.known(settings: settings, store: store, decision: decision, now: now, only: Self.fixedPair) {
             return Plan(entries: [LeaveEntry(date: now, state: nil, message: Self.pickMessage, detail: Self.pickDetail)], resume: nil)
         }
         // The words of every entry are made now, in the language of this moment.
         let lang = EngineLanguage.current
         var out: [LeaveEntry] = []
         var t = now
-        var lastKey: String?
+        var lastKey: [String?] = []
         while out.count < limit {
             // Woodstock: only the shuttle, never the catalog's first route when it lacks a dock (`only`).
             guard
@@ -124,34 +120,16 @@ struct LeaveProvider: TimelineProvider {
                     settings: settings, store: store, decision: decision, now: t, only: Self.fixedPair, tooFarFlag: flag, lang: lang)
             else {
                 if out.isEmpty {
-                    // When the timetable can't be read (or, in Woodstock, lacks the
-                    // shuttle): the app's own empty state.
-                    return Plan(entries: [LeaveEntry(date: now, state: nil, message: Self.emptyMessage)], resume: nil)
+                    // The timetable can't be read (or, in Woodstock, lacks the shuttle).
+                    let empty = LeaveEntry(date: now, state: nil, message: Self.emptyMessage, detail: Self.emptyDetail)
+                    return Plan(entries: [empty], resume: nil)
                 }
                 return Plan(entries: out, resume: t)
             }
             let rows = s.rows(limit: Self.rowCount, armed: armed, now: t)
-            let key =
-                "\(s.answer.primary?.sailing.id ?? "-")|\(s.answer.state.rawValue)|\(s.route.from)|"
-                + rows.map { "\($0.id)\($0.status ?? "")\($0.day ?? "")" }.joined(separator: ",")
+            let key = s.glanceKey(rows)
             if key != lastKey { out.append(LeaveEntry(date: t, state: s, message: nil, armed: armed)); lastKey = key }
-            var next = WBTime.nextMidnight(after: t, s.board.timeZone)
-            if let p = s.answer.primary, p.leaveBy.addingTimeInterval(1) < next { next = p.leaveBy.addingTimeInterval(1) }
-            if let d = s.tripNextChange, d > t, d < next { next = d }
-            // A boat comes near for a rider who can't be placed: its leave time goes.
-            if let away = s.awayChange(after: t), away < next { next = away }
-            // The flag stops counting: the usual answer comes back.
-            if let until = s.plan.tooFar?.until, until > t, until < next { next = until }
-            for r in rows {
-                let gone = Engine.evaluate(r.sailing, now: t, plan: s.plan).retainUntil
-                if gone > t, gone < next { next = gone }
-            }
-            // A fresh estimate going stale can bring a boat back (an earlier
-            // estimate's deadline gives way to the timetable's).
-            for e in Engine.evaluateAll(board: s.board, now: t, plan: s.plan) {
-                if let x = e.estimateExpiry, x > t, x < next { next = x }
-            }
-            if next <= t { next = t.addingTimeInterval(60) }
+            let next = s.glanceNextChange(rows, after: t)
             if next.timeIntervalSince(now) > 18 * 3600 { return Plan(entries: out, resume: next) }
             t = next
         }
@@ -189,8 +167,9 @@ struct LeaveProvider: TimelineProvider {
     #endif
 
     static let screenshotDemoKey = "WBWidgetDemo"
-    /// The app's empty state, word for word (no app name in the widget).
-    static var emptyMessage: String { String(localized: "Getting the timetable…") }
+    /// No timetable on the device: a widget downloads none, so it says who does. The same words as Android's widget.
+    static var emptyMessage: String { String(localized: "No timetable yet") }
+    static var emptyDetail: String { String(localized: "Open the app to download it") }
     /// No trip known yet: the same words as Android's widget.
     static var pickMessage: String { String(localized: "Pick your terminal") }
     static var pickDetail: String { String(localized: "Tap to choose where you catch the boat") }

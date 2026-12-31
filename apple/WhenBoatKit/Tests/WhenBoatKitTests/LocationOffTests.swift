@@ -117,16 +117,19 @@ struct LocationOffTests {
         }
         // Long before the first boat.
         let early = try #require(WBTime.parse("2026-12-07T03:00:00-08:00"))
-        #expect(try state(early).awayChange(after: early) == nil, "a timed trip keeps its leave time")
+        let timed = try state(early)
+        #expect(
+            timed.glanceNextChange([], after: early) == timed.answer.primary?.leaveBy.addingTimeInterval(0.001),
+            "a timed trip keeps its leave time")
         decision.neverTimed = [TripWiring.work, TripWiring.home].sorted()
         let before = try state(early)
         #expect(before.answer.state == .leave)
-        let near = try #require(before.awayChange(after: early))
+        let near = before.glanceNextChange([], after: early)
         #expect(near == before.answer.primary?.departure.addingTimeInterval(-90 * 60))
         #expect(try state(near.addingTimeInterval(-1)).answer.state == .leave)
         let after = try state(near)
         #expect(after.answer.state == .untimed && after.absoluteTitle.hasPrefix("Departs at"))
-        #expect(after.awayChange(after: near) == nil)
+        #expect(after.glanceNextChange([], after: near) == after.answer.primary?.departure.addingTimeInterval(0.001))
     }
 
     @Test func theDecisionListsOnlyTerminalsTheTableCanTimeAndNobodyHas() throws {

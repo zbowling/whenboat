@@ -39,6 +39,11 @@ public enum Voice {
         L10n.tr(lang, "voice.needsTimetable", ["app": appName])
     }
 
+    /// No trip to answer for (`TripSurface.known`).
+    public static func pickTerminal(appName: String, lang: String = "en") -> String {
+        L10n.tr(lang, "voice.pickTerminal", ["app": appName])
+    }
+
     public static func notificationsOff(appName: String, lang: String = "en") -> String {
         L10n.tr(lang, "voice.notificationsOff", ["app": appName])
     }

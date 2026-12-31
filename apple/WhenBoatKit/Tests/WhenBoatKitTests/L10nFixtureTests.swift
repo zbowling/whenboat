@@ -83,6 +83,19 @@ struct L10nFixtureTests {
         }
     }
 
+    @Test(arguments: L10nCase.all("glance") { "\($0["scenario"] as! String) \($0["lang"] as! String)" })
+    func glance(_ lc: L10nCase) throws {
+        let c = lc.input
+        let lang = c["lang"] as! String
+        let sc = Fixtures.json("scenarios/\(c["scenario"] as! String).json")
+        for style in ClockStyle.allCases {
+            let a = Engine.answer(
+                board: Fixtures.decode(DepartureBoard.self, sc["board"]!), now: try #require(Fixtures.date(sc["now"])),
+                plan: Fixtures.scenarioPlan(sc), deviceTimeZone: sc["deviceTimeZone"] as! String, style: style, lang: lang)
+            GlanceFixtureTests.check(a, style, lang: lang, (c["expect"] as! [String: [String: Any]])[style.rawValue]!)
+        }
+    }
+
     // MARK: Labels
 
     @Test func fullTime() {

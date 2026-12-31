@@ -3,8 +3,9 @@ import Foundation
 import WhenBoatKit
 import WidgetKit
 
-// What every App Intent reads and does, with no intent types of its own, so
-// Woodstock (its two App Shortcuts) compiles it without WhenBoat's intents.
+// What every App Intent reads and does, with no intent of its own but the one
+// that opens the app on a reminder sheet, so Woodstock (its two App Shortcuts)
+// compiles it without WhenBoat's intents.
 // Compiled into WhenBoat, its widget extension and Woodstock. Every answer
 // comes from the timetable on this device in the engine's words
 // (`IntentAnswers`, `Voice`); nothing here reaches the network, reads
@@ -60,9 +61,6 @@ struct IntentContext {
         TripSurface.plan(settings: settings, store: store, decision: decisionStore.load(), from: from, only: config.fixedPair)
     }
 
-    /// `Open WhenBoat once to download the timetable.` (`Open Woodstock …`).
-    var needsTimetable: String { Voice.needsTimetable(appName: config.appName, lang: lang) }
-
     /// Tells widgets and (when this runs inside the app) the open screen.
     @MainActor
     static func changed() {
@@ -81,18 +79,22 @@ extension IntentDialog {
     init(_ d: VoiceDialog) { self.init(full: "\(d.full)", supporting: "\(d.supporting)") }
 }
 
-/// A terminal Spotlight asked the app to open (`OpenTerminalIntent`): the
-/// running app shows it once (`AppModel.takeOpenRequest`). In memory only.
+/// What an intent asked the app to open: a terminal from Spotlight
+/// (`OpenTerminalIntent`), or a boat's reminder sheet (`OpenReminderIntent`).
+/// The running app shows it once (`AppModel.takeOpenRequest`). In memory only.
 @MainActor
 enum IntentOpen {
-    private static var pending: TripPair?
+    case board(TripPair)
+    case reminder(sailingId: String)
 
-    static func request(_ pair: TripPair) {
-        pending = pair
+    private static var pending: Self?
+
+    static func request(_ open: Self) {
+        pending = open
         IntentContext.changed()
     }
 
-    static func take() -> TripPair? {
+    static func take() -> Self? {
         defer { pending = nil }
         return pending
     }
@@ -100,36 +102,63 @@ enum IntentOpen {
 
 // MARK: Reminders
 
+/// Opens the app on a boat's reminder sheet and sets nothing: what `Remind me
+/// to leave` runs when there is no leave time. Never listed on its own.
+struct OpenReminderIntent: AppIntent {
+    static let title: LocalizedStringResource = "Remind me to leave"
+    static let openAppWhenRun = true
+    static let isDiscoverable = false
+
+    @Parameter(title: "Ferry")
+    var sailingId: String
+
+    init() {}
+    init(sailingId: String) { self.sailingId = sailingId }
+
+    @MainActor
+    func perform() async throws -> some IntentResult {
+        IntentOpen.request(.reminder(sailingId: sailingId))
+        return .result()
+    }
+}
+
 @MainActor
 enum ReminderActions {
+    /// `remind` as an intent's result: with no leave time the app opens on the
+    /// boat's reminder sheet (docs/domain/siri.md "Reminders").
+    static func result(sailingId: String?, pair: TripPair? = nil) async -> some IntentResult & ProvidesDialog & OpensIntent {
+        let (said, open) = await remind(sailingId: sailingId, pair: pair)
+        let dialog = IntentDialog(said)
+        #if os(macOS)
+        // The Mac's intent already runs in the open app.
+        if let open { IntentOpen.request(.reminder(sailingId: open)) }
+        #else
+        // Before iOS 18.2 a result can't choose to open the app: it only says when the boat departs.
+        if let open, #available(iOS 18.2, *) { return .result(opensIntent: OpenReminderIntent(sailingId: open), dialog: dialog) }
+        #endif
+        return .result(dialog: dialog)
+    }
+
     /// Arms the leave alert and returns what to say: the planner's
     /// confirmation with the route (`San Francisco to Alameda Seaplane. Boat
     /// horn set for 5:00 PM.`) only after the OS accepted it. `pair` is the
     /// way the rider chose (Woodstock's remind intent); nil is the trip shown.
-    static func remind(sailingId: String?, pair: TripPair? = nil) async -> VoiceDialog {
+    /// `open` is the boat whose reminder sheet the app shows instead.
+    private static func remind(sailingId: String?, pair: TripPair?) async -> (dialog: VoiceDialog, open: String?) {
         let ctx = IntentContext.load()
         let settings = ctx.settingsStore.load()
-        let chosen = pair.flatMap { ctx.inputs(settings: settings).state(from: $0.from, to: $0.to) }
-        guard let current = chosen ?? ctx.state(settings: settings) else { return .said(ctx.needsTimetable) }
-        var board = current.board
-        var plan = current.leavePlan
-        var target = current.answer.primary?.sailing.id
-        if let id = sailingId, let address = SailingAddress(sailingId: id) {
-            target = id
-            if address.from != current.from.id || address.to != current.to.id {
-                guard
-                    let b = ctx.store.board(
-                        from: address.from, to: address.to, windowStart: address.serviceDate, days: 2, now: ctx.now)
-                else { return .said(Voice.sentences(ctx.lang).sailingGone) }
-                board = b
-                plan = ctx.plan(from: address.from, to: address.to, settings: settings)
-            }
+        switch IntentAnswers.remind(ctx.inputs(settings: settings), sailingId: sailingId, pair: pair) {
+        case .say(let dialog): return (dialog, nil)
+        case .open(let id, let dialog): return (dialog, id)
+        case .arm(let state, let sailing, let plan):
+            return (await arm(state.board, sailing, plan, ctx: ctx, settings: settings), nil)
         }
-        guard let target, let sailing = board.sailings.first(where: { $0.id == target }) else {
-            // A chosen ferry that has gone; else no boat to catch: the answer dialog
-            // (the engine's spoken `No more boats today. Next: …`).
-            return sailingId == nil ? IntentAnswers.answer(current) : .said(Voice.sentences(ctx.lang).sailingGone)
-        }
+    }
+
+    private static func arm(
+        _ board: DepartureBoard, _ sailing: Sailing, _ plan: Plan, ctx: IntentContext, settings: UserSettings
+    ) async -> VoiceDialog {
+        let target = sailing.id
         // The sheet's own default without location: the plan's minutes (the
         // boarding line adds none), so the alert sounds at the main screen's leave-by.
         let access = ReminderPlanner.typedAccessMinutes(board: board, sailingId: target, plan: plan, now: ctx.now)

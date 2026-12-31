@@ -143,7 +143,7 @@ public final class AdvisoryModel {
         case .failed: return
         }
         changed()
-        let list = store.manifest.flatMap { store.advisoryFeed(region: $0.region) }?.suspensions ?? []
+        let list = store.cachedSuspensions
         guard list != suspensions else { return }
         suspensions = list
         onSuspensions?()

@@ -31,6 +31,8 @@ public struct AtTerminalText: Hashable, Sendable {
     public var detail: String
     public var next: String
     public var spoken: String
+    /// The next line's own part of `spoken`, a whole sentence.
+    public var spokenNext: String
     /// The next instant the headline changes (the caller adds the band's
     /// expiry when `atFrom` came from a band).
     public var nextChange: Date
@@ -159,7 +161,7 @@ extension Pace {
         }
         return AtTerminalText(
             headline: headline, detail: detail, next: then,
-            spoken: L10n.tr(lang, "gate.spoken", ["headline": heard, "detail": heardDetail, "then": heardThen]),
+            spoken: L10n.tr(lang, "gate.spoken", ["headline": heard, "detail": heardDetail, "then": heardThen]), spokenNext: heardThen,
             nextChange: WBTime.date(millis: nextChange))
     }
 }

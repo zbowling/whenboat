@@ -25,14 +25,17 @@ struct SwitchDirectionIntent: AppIntent {
     func perform() async throws -> some IntentResult & ProvidesDialog {
         let ctx = IntentContext.load()
         let settings = ctx.settingsStore.load()
-        let flipped = TripSurface.flipped(
-            settings: settings, decision: ctx.decisionStore.load(), now: ctx.now, only: ctx.config.fixedPair,
-            catalog: ctx.store.terminals)
-        ctx.decisionStore.save(flipped)
-        if let leg = flipped.timeline.first {
-            TripFiles.pendingPick(appGroup: ctx.config.appGroup, demo: ctx.config.demo).save(leg.pair)
+        // With no trip known there is nothing to flip, and no trip is written: the answer says to pick a terminal.
+        if ctx.inputs(settings: settings).known {
+            let flipped = TripSurface.flipped(
+                settings: settings, decision: ctx.decisionStore.load(), now: ctx.now, only: ctx.config.fixedPair,
+                catalog: ctx.store.terminals)
+            ctx.decisionStore.save(flipped)
+            if let leg = flipped.timeline.first {
+                TripFiles.pendingPick(appGroup: ctx.config.appGroup, demo: ctx.config.demo).save(leg.pair)
+            }
+            IntentContext.changed()
         }
-        IntentContext.changed()
         // The answer dialog for the flipped trip (docs/domain/siri.md).
         return .result(dialog: IntentDialog(IntentAnswers.whenToLeave(ctx.inputs(settings: settings)).dialog))
     }
@@ -42,7 +45,8 @@ struct SwitchDirectionIntent: AppIntent {
 
 /// "Remind me for the next boat" (the control) or for a chosen ferry. Plans
 /// with the rider's minutes for that direction, hands the alert to the OS,
-/// and shows the Live Activity. On iOS it runs in the app's process
+/// and shows the Live Activity. When the answer has no leave time it opens the
+/// app on the boat's reminder sheet and sets nothing. On iOS it runs in the app's process
 /// (`LiveActivityIntent`), because only the app can start a Live Activity.
 /// On the Mac it opens the app (a menu-bar app: no window) and runs there, so
 /// the Mac control never arms an alert from the widget extension: the app
@@ -67,8 +71,8 @@ struct RemindMeToLeaveIntent: AppIntent {
     init(ferry: SailingEntity?) { self.ferry = ferry }
 
     @MainActor
-    func perform() async throws -> some IntentResult & ProvidesDialog {
-        .result(dialog: IntentDialog(await ReminderActions.remind(sailingId: ferry?.id)))
+    func perform() async throws -> some IntentResult & ProvidesDialog & OpensIntent {
+        await ReminderActions.result(sailingId: ferry?.id)
     }
 }
 

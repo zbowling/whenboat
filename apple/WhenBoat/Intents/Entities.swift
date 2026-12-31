@@ -72,7 +72,7 @@ struct OpenTerminalIntent: OpenIntent {
     func perform() async throws -> some IntentResult {
         let ctx = IntentContext.load()
         if let pair = IntentAnswers.openPair(target.id, ctx.inputs(settings: ctx.settingsStore.load())) {
-            IntentOpen.request(pair)
+            IntentOpen.request(.board(pair))
         }
         return .result()
     }

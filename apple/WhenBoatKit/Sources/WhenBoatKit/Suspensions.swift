@@ -87,6 +87,9 @@ public extension SnapshotStore {
         else { return [] }
         return Suspension.read(feed.suspensions)
     }
+
+    /// The cached list's `suspensions` as received: widgets are drawn again only when it changes.
+    var cachedSuspensions: [JSONValue] { manifest.flatMap { advisoryFeed(region: $0.region) }?.suspensions ?? [] }
 }
 
 extension Sailing {

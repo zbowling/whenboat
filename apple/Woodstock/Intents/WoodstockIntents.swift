@@ -32,7 +32,9 @@ struct NextShuttleIntent: AppIntent {
 /// confirmation names the way. The way the app shows is only where the rider
 /// went last, so with no direction given Siri asks (`Voice.whichWay`) between
 /// the two (`IntentAnswers.shuttleWay`: the way from the dock the rider is
-/// at, when known; intents read no location, so today it always asks).
+/// at, when known; intents read no location, so today it always asks). With no
+/// time to the dock it opens the app on that shuttle's reminder sheet and sets
+/// nothing.
 struct RemindNextShuttleIntent: AppIntent {
     static let title: LocalizedStringResource = "Remind me for the next shuttle"
     static let description = IntentDescription(
@@ -45,10 +47,11 @@ struct RemindNextShuttleIntent: AppIntent {
     static var parameterSummary: some ParameterSummary { Summary("Remind me for the next shuttle \(\.$direction)") }
 
     @MainActor
-    func perform() async throws -> some IntentResult & ProvidesDialog {
+    func perform() async throws -> some IntentResult & ProvidesDialog & OpensIntent {
         let ctx = IntentContext.load()
         let ways = ShuttleDirectionEntity.all(ctx)
-        guard !ways.isEmpty else { return .result(dialog: IntentDialog(VoiceDialog.said(ctx.needsTimetable))) }
+        // No timetable: it says to open the app.
+        guard !ways.isEmpty else { return await ReminderActions.result(sailingId: nil) }
         let way: ShuttleDirectionEntity
         if let direction, ways.contains(where: { $0.id == direction.id }) {
             way = direction
@@ -60,7 +63,7 @@ struct RemindNextShuttleIntent: AppIntent {
             let whichWay = Voice.sentences(ctx.lang).whichWay
             way = try await $direction.requestDisambiguation(among: ways, dialog: IntentDialog(VoiceDialog.said(whichWay)))
         }
-        return .result(dialog: IntentDialog(await ReminderActions.remind(sailingId: nil, pair: way.pair)))
+        return await ReminderActions.result(sailingId: nil, pair: way.pair)
     }
 }
 

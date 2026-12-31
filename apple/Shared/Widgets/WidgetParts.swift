@@ -14,34 +14,46 @@ enum WidgetColumns {
 
 /// What every widget shows: the stable `Leave 5:00` cut for layout, the ferry
 /// and the destination. Widgets can't promise minute updates, so no countdown.
-/// The title and ferry are the engine's glance strings (`Answer.absoluteTitle`,
-/// `Answer.ferry`, pinned by service/fixtures/glance).
+/// The lines are the engine's glance strings (`Answer.absoluteTitle`, `ferry`,
+/// `glanceDetail`, `spokenGlance`, pinned by service/fixtures/glance).
 struct WidgetGlance {
-    /// `Leave 5:00`, or the engine's headline in every other state.
+    /// `Leave 5:00`, `Departs at 5:20`, or the engine's headline in every other state.
     let title: String
     /// `5:00` when there is a sailing to leave for (the title's time, for layout).
     let leaveTime: String?
+    /// `5:20` with no time to the terminal (the title's time, for the small faces).
+    let departTime: String?
     /// `5:20 ferry` in leave states only: a time with no day label never
     /// describes another day's boat.
     let ferry: String?
+    /// The engine's detail when the answer isn't about one boat to catch: `Next: tomorrow 7:10 AM ferry · leave by
+    /// 6:50 AM`. It takes the destination's place, which would name no boat.
+    let detail: String?
     let destination: String
     let synthetic: Bool
-    let headline: String
+    /// The whole glance for a screen reader, as one stop.
+    let spoken: String
 
     /// `destination` replaces the TO terminal's short name (Woodstock's dock label).
     init(_ s: ClockState, destination: String? = nil) {
         title = s.absoluteTitle
-        headline = s.answer.text.headline
         let leaving = s.answer.state == .leave || s.answer.state == .leaveNow
+        let untimed = s.answer.state == .untimed
         leaveTime = leaving ? s.answer.primary.map { WBTime.clock($0.leaveBy, s.board.timeZone, s.style) } : nil
+        departTime = untimed ? s.answer.primary.map { WBTime.clock($0.departure, s.board.timeZone, s.style) } : nil
         ferry = s.ferry
-        self.destination = destination ?? s.to.shortName
+        detail = untimed ? nil : s.glanceDetail
+        let destination = destination ?? s.to.shortName
+        self.destination = destination
         synthetic = s.synthetic
+        spoken = s.glanceSpoken(to: String(localized: "to \(destination)"), demo: String(localized: "Demo timetable"))
     }
 }
 
-/// `Leave` / `5:00` / `5:20 ferry` / `to Alameda Seaplane`: the small widget,
-/// and the medium and large widgets' left column (docs/design/surfaces.md).
+/// `Leave` / `5:00` / `5:20 ferry` / `to Alameda Seaplane`, or the title over
+/// the engine's detail: the small widget, and the medium and large widgets'
+/// left column (docs/design/surfaces.md). A screen reader hears the whole
+/// glance here, so what the right column repeats of it is hidden.
 /// There the Demo marker moves to the right column, so the left column ends
 /// well clear of the wave.
 struct LeaveBlock: View {
@@ -73,13 +85,36 @@ struct LeaveBlock: View {
                     .lineLimit(3)
                     .minimumScaleFactor(0.7)
             }
-            Text(caption ?? String(localized: "to \(glance.destination)"))
-                .font(.helvetica(13, relativeTo: .footnote))
-                .foregroundStyle(WB.ink2)
-                .lineLimit(2)
-                .padding(.top, 1)
+            Group {
+                if let detail = glance.detail {
+                    Text(DotSeparatedText.keepingTogether(detail)).monospacedDigit().lineLimit(3).minimumScaleFactor(0.75)
+                } else {
+                    Text(caption ?? String(localized: "to \(glance.destination)")).lineLimit(2)
+                }
+            }
+            .font(.helvetica(13, relativeTo: .footnote))
+            .foregroundStyle(WB.ink2)
+            .padding(.top, 1)
             if glance.synthetic && showsDemo { DemoMarker() }
         }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(glance.spoken)
+    }
+}
+
+/// No answer to show: what the widget needs and, on the Home Screen, what to do about it.
+struct WidgetMessage: View {
+    let entry: LeaveEntry
+    let isHomeScreen: Bool
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(entry.message ?? LeaveProvider.emptyMessage).foregroundStyle(isHomeScreen ? WB.ink : .secondary)
+            if isHomeScreen, let detail = entry.detail { Text(detail).foregroundStyle(WB.ink2) }
+        }
+        .font(.helvetica(13, relativeTo: .footnote))
+        .padding(isHomeScreen ? 16 : 0)
+        .accessibilityElement(children: .combine)
     }
 }
 
@@ -132,8 +167,10 @@ struct WidgetRows: View {
 #endif
 
 /// Lock Screen and watch-face rectangular: `Leave 5:00`, `5:20 ferry ·
-/// Alameda Seaplane`, `Next option: leave 5:45`, each on one line. When the
-/// text is too large for three lines, the third goes before anything clips.
+/// Alameda Seaplane`, `Next option: leave 5:45`, each on one line. With no
+/// time to the terminal the second line is the destination; with no boat to
+/// catch, the engine's detail on up to two. When the text is too large for
+/// all of it, the third goes before anything clips.
 struct LockScreenRectangular: View {
     let glance: WidgetGlance
     let state: ClockState
@@ -141,20 +178,22 @@ struct LockScreenRectangular: View {
     private var third: String? { state.glanceThird }
 
     var body: some View {
-        // Too large for every line: the third goes first, then the ferry. Demo
+        // Too large for every line: the third goes first, then the second. Demo
         // data keeps its marker on every step (it is always visible).
         ViewThatFits(in: .vertical) {
             if glance.synthetic {
-                lines(ferry: true, third: Self.demo)
-                lines(ferry: false, third: Self.demo)
+                lines(second: true, third: Self.demo)
+                lines(second: false, third: Self.demo)
                 boatTitle("\(glance.title) · Demo", minimumScale: 0.6)
             } else {
-                lines(ferry: true, third: third)
-                lines(ferry: true, third: nil)
+                lines(second: true, third: third)
+                lines(second: true, third: nil)
                 title
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(glance.spoken)
     }
 
     static var demo: String { String(localized: "Demo timetable") }
@@ -178,19 +217,27 @@ struct LockScreenRectangular: View {
         }
     }
 
-    private func lines(ferry showsFerry: Bool, third: String?) -> some View {
+    private func lines(second showsSecond: Bool, third: String?) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             title
-            if showsFerry, let ferry = glance.ferry {
-                ViewThatFits(in: .horizontal) {
-                    Text("\(ferry) · \(glance.destination)").lineLimit(1)
-                    Text(ferry).lineLimit(1)
-                }
-                .font(.helvetica(14, relativeTo: .footnote).monospacedDigit())
+            Group {
+                if showsSecond { second }
+                if let third { Text(third).lineLimit(1).minimumScaleFactor(0.85) }
             }
-            if let third {
-                Text(third).font(.helvetica(14, relativeTo: .footnote).monospacedDigit()).lineLimit(1).minimumScaleFactor(0.85)
+            .font(.helvetica(14, relativeTo: .footnote).monospacedDigit())
+        }
+    }
+
+    @ViewBuilder private var second: some View {
+        if let detail = glance.detail {
+            Text(DotSeparatedText.keepingTogether(detail)).lineLimit(2).minimumScaleFactor(0.85)
+        } else if let ferry = glance.ferry {
+            ViewThatFits(in: .horizontal) {
+                Text("\(ferry) · \(glance.destination)").lineLimit(1)
+                Text(ferry).lineLimit(1)
             }
+        } else {
+            Text(glance.destination).lineLimit(1)
         }
     }
 }
@@ -222,36 +269,59 @@ struct InlineLeave: View {
         } icon: {
             Image(systemName: "ferry.fill")
         }
+        .accessibilityLabel(glance.spoken)
     }
 }
 
-/// Lock Screen and watch-face circular: the boat over `LEAVE` over `5:00`,
-/// `DEMO` under it for demo data. Where all of it doesn't fit, the boat goes
-/// first; the time and the Demo marker always stay.
+/// Lock Screen and watch-face circular: the boat over `LEAVE` over `5:00`
+/// (`DEPARTS` over `5:20` with no time to the terminal), `DEMO` under it for
+/// demo data. Where all of it doesn't fit, the boat goes first; the time and
+/// the Demo marker always stay. With no time to show, the boat alone.
 struct CircularLeave: View {
     let glance: WidgetGlance
 
     var body: some View {
-        ViewThatFits(in: .vertical) {
-            stack(boat: true)
-            stack(boat: false)
+        Group {
+            if let time = glance.leaveTime {
+                fitting(Text("LEAVE"), time)
+            } else if let time = glance.departTime {
+                fitting(Text("DEPARTS"), time)
+            } else {
+                VStack(spacing: 2) {
+                    AccessoryBoat(width: 28)
+                    demo
+                }
+            }
         }
         .widgetAccentable()
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(glance.spoken)
     }
 
-    private func stack(boat: Bool) -> some View {
+    private func fitting(_ label: Text, _ time: String) -> some View {
+        ViewThatFits(in: .vertical) {
+            stack(label, time, boat: true)
+            stack(label, time, boat: false)
+        }
+    }
+
+    @ViewBuilder private var demo: some View {
+        if glance.synthetic { Text("DEMO").font(.helvetica(fixed: 8, .bold)).tracking(0.5) }
+    }
+
+    private func stack(_ label: Text, _ time: String, boat: Bool) -> some View {
         VStack(spacing: 0) {
             if boat { AccessoryBoat(width: 16).padding(.bottom, -1) }
-            Text("LEAVE").font(.helvetica(fixed: 9, .bold)).tracking(0.5)
+            label.font(.helvetica(fixed: 9, .bold)).tracking(0.5).lineLimit(1).minimumScaleFactor(0.6)
             // Under the boat the time sits higher and narrower, so `12:40`
             // stays inside the circle on a 40 mm face.
-            Text(glance.leaveTime ?? "—")
+            Text(time)
                 .font(.helvetica(fixed: 17, .bold).monospacedDigit())
                 .minimumScaleFactor(0.6)
                 .lineLimit(1)
                 .padding(.top, boat ? -3 : 0)
                 .padding(.horizontal, boat ? 5 : 0)
-            if glance.synthetic { Text("DEMO").font(.helvetica(fixed: 8, .bold)).tracking(0.5) }
+            demo
         }
     }
 }

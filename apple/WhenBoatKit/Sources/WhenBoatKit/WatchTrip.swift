@@ -91,13 +91,14 @@ public enum WatchTrip {
     /// The watch app's state: `TripSurface.state` on `decision(…)`, with
     /// the engine's caption for a pick (none) while the watch's own choice
     /// is on screen, never the phone's (`NEAR YOU` belongs to its trip).
+    /// Nil with no trip known: neither end has chosen one.
     public static func state(
         settings: UserSettings, store: SnapshotStore, phone: TripDecision?, choice: WatchChoice?, now: Date,
         deviceTimeZone: String = TimeZone.current.identifier, tooFarFlag: TooFarFlag? = nil, lang: String = "en"
     ) -> ClockState? {
         let catalog = store.terminals
         let followed = decision(phone: phone, choice: choice, settings: settings, catalog: catalog)
-        guard
+        guard TripSurface.known(settings: settings, store: store, decision: followed, now: now),
             var state = TripSurface.state(
                 settings: settings, store: store, decision: followed, now: now, deviceTimeZone: deviceTimeZone,
                 tooFarFlag: tooFarFlag, lang: lang)
@@ -119,12 +120,12 @@ public enum WatchTrip {
         return state.route.from == pair.from && state.route.to == pair.to
     }
 
-    /// The trip the phone gives the watch now: what `Use iPhone's trip` shows.
+    /// The trip the phone gives the watch now: what `Use iPhone's trip` shows; nil when the phone has none.
     public static func phoneTrip(
         settings: UserSettings, store: SnapshotStore, phone: TripDecision?, now: Date,
         deviceTimeZone: String = TimeZone.current.identifier
     ) -> TripPair? {
-        TripSurface.state(settings: settings, store: store, decision: phone, now: now, deviceTimeZone: deviceTimeZone)
+        state(settings: settings, store: store, phone: phone, choice: nil, now: now, deviceTimeZone: deviceTimeZone)
             .map { TripPair(from: $0.route.from, to: $0.route.to) }
     }
 

@@ -64,6 +64,8 @@ struct SuspensionFixtureTests {
         #expect(a.text.zoneNote == t["zoneNote"] as? String)
         #expect(a.spoken == (e["spoken"] as! [String: String])[k.style.rawValue])
         #expect(Fixtures.millis(Engine.nextTextChange(a, now: now)) == Fixtures.millis(Fixtures.date(e["nextChange"])))
+        // A widget has no countdown to redraw, so only a suspended answer changes at the same instant as the app's.
+        if a.state == .suspended { #expect(a.glanceNextChange(after: now) == Engine.nextTextChange(a, now: now)) }
         guard !like, k.style == .h12 else { return }
         let rows = Engine.rows(board: board, now: now, plan: plan, style: .h12)
         for (id, status) in e["rows"] as! [String: String] {
