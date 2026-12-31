@@ -38,6 +38,8 @@ class TooFarFlagSurfacesTest {
         val w = widgetUiState(with(flag()))
         assertEquals("Departs at 5:20", w.headline)
         assertNull(w.leave)
+        assertEquals("to Alameda Seaplane", w.detail, "the title already says the time")
+        assertEquals("Departs at 5:20 PM. 5:20 PM ferry to Alameda Seaplane", w.spoken)
         assertEquals(widgetUiState(typed).sailingId, w.sailingId)
         assertTrue("eave" !in w.spoken, w.spoken)
         // The widget turns back to the usual answer when the flag stops counting.
@@ -48,6 +50,7 @@ class TooFarFlagSurfacesTest {
     fun theTileSaysTheSameForTheSameSailing() {
         val t = tileUiState(with(flag()))
         assertEquals("Departs at 5:20", t.label)
+        assertEquals("5:20 ferry", t.subtitle)
         assertEquals(tileUiState(typed).sailingId, t.sailingId)
     }
 

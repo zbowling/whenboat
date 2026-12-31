@@ -32,6 +32,8 @@ import dev.whenboat.core.engine.DecisionLeg
 import dev.whenboat.core.engine.Plan
 import dev.whenboat.core.engine.ReminderRequest
 import dev.whenboat.core.engine.ReminderSound
+import dev.whenboat.core.engine.TooFarFlag
+import dev.whenboat.core.engine.TravelMode
 import dev.whenboat.core.engine.parseInstant
 import dev.whenboat.core.engine.planReminder
 import dev.whenboat.core.model.TelemetrySource
@@ -407,6 +409,17 @@ class WoodstockModelTest {
         assertEquals(turn, widget(trips).nextUpdate)
         // Not in the legacy model: the decision isn't read there.
         assertTrue(widget(base.copy(trips = TripsInputs(decision = decision))).nextUpdate != turn)
+    }
+
+    /** With no time to the dock the boat still in port is the answer, and the line under it is where that boat goes. */
+    @Test
+    fun theWidgetWithNoLeaveTimeSaysWhereTheBoatGoes() {
+        val inputs = ShuttleFixture.inputs()
+        val flag = TooFarFlag(Docks.ALAMEDA, TravelMode.Walk, inputs.now.minusSeconds(60))
+        val w = widget(inputs.copy(trips = TripsInputs(tooFarFlag = flag)))
+        assertEquals("Departs at 5:04" to "Towards Oakland", w.headline to w.detail)
+        assertNull(w.ferry)
+        assertEquals("Departs at 5:04 PM. 5:04 PM ferry. Towards Oakland", w.spoken)
     }
 
     @Test
