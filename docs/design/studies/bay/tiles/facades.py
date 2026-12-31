@@ -46,10 +46,11 @@ EARTH = np.array([linear(c) for c in ("dddfd9", "b3b9b9", "dbd0b4", "87929a", "c
 
 def tiles():
     """Every tile's name, and the file and part that have its near model."""
-    names = {tuple(np.round(t["at"], 3)): t["name"] for t in json.load(open(BAY / "tiles/tiles.json"))["tiles"]}
+    table = json.load(open(BAY / "tiles/tiles.json"))
+    # By their order in a block: two tiles can have one place, a shore each.
+    members = {b["name"]: [table["tiles"][i]["name"] for i in b["tiles"]] for b in table["blocks"]}
     for block in json.load(open(BAY / "city/city.json"))["blocks"]:
-        for t in block["tiles"]:
-            name = names[tuple(np.round(t["at"], 3))]
+        for name, t in zip(members[block["file"]], block["tiles"], strict=True):
             if "near" in t:
                 yield name, f"city/{block['file']}.bin", t["near"]
             elif "more" in t:
