@@ -6,7 +6,7 @@
 import { expect, type Page, test } from "@playwright/test";
 import { fileURLToPath } from "node:url";
 import { blockSnapshot, mockApi } from "./support/api";
-import { headline, openBoard } from "./support/board";
+import { headline, openBoard as openPage, type OpenOptions } from "./support/board";
 import {
   answerFix,
   FAR_SHORE,
@@ -30,12 +30,19 @@ const DESKTOP = { width: 1280, height: 800 };
 
 test.use({ deviceScaleFactor: 2 });
 
+/** The directions link comes with the travel table, which can land after the answer. */
+const complete = (page: Page) => expect(page.locator("#directions")).toBeVisible();
+
+async function openBoard(page: Page, o?: OpenOptions) {
+  const opened = await openPage(page, o);
+  await complete(page);
+  return opened;
+}
+
 async function board(page: Page, o: { scheme?: "light" | "dark"; prefs?: object } = {}) {
   await page.emulateMedia({ colorScheme: o.scheme ?? "light", reducedMotion: "reduce" });
   await openBoard(page, { prefs: o.prefs ?? COMMUTE_PREFS });
   await expect(headline(page)).toHaveText("Leave here in 12 min");
-  // The directions link comes with the travel table, which can land after the answer.
-  await expect(page.locator("#directions")).toBeVisible();
 }
 
 const shot = (page: Page, name: string, fullPage = false) => page.screenshot({ path: `${OUT}${name}.png`, fullPage });
@@ -95,6 +102,7 @@ test("mobile: no network and nothing saved", async ({ page }) => {
   await blockSnapshot(page);
   await page.goto("/?from=sf-ferry-building&to=alameda-seaplane");
   await expect(page.locator("#board")).toHaveAttribute("data-state", "nodata");
+  await complete(page);
   await page.clock.pauseAt(new Date("2026-12-07T16:48:00-08:00"));
   await shot(page, "mobile-error");
 });
