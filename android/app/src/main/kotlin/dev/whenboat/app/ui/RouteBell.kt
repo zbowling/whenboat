@@ -15,7 +15,10 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -44,6 +47,7 @@ import dev.whenboat.app.Variant
 import dev.whenboat.app.data.TimetableSnapshot
 import dev.whenboat.app.graph
 import dev.whenboat.app.reminders.AndroidNotificationGate
+import dev.whenboat.app.reminders.Channels
 import dev.whenboat.app.settings.currentPairs
 import dev.whenboat.app.ui.theme.Space
 import dev.whenboat.app.ui.theme.WB
@@ -61,6 +65,9 @@ data class RouteBellUi(
     /** `Alerts for this route`. */
     val label: String,
     val on: Boolean,
+    /** The route was just turned on, but this app's notifications are off: a dialog says so, until [onSeen]. */
+    val silenced: Boolean = false,
+    val onSeen: () -> Unit = {},
     val onTap: () -> Unit = {},
 )
 
@@ -130,16 +137,27 @@ internal fun rememberRouteBell(
 
     fun name(t: Terminal) = if (Variant.current == Variant.Woodstock) variantStopLabel(t.ref()) else t.shortName.ifBlank { t.name }
     val words = routeBellWords(route?.from?.let(::name).orEmpty(), route?.to?.let(::name).orEmpty(), lang)
-    val off = stringResource(R.string.status_notifications_off)
+    var silenced by rememberSaveable { mutableStateOf(false) }
     val follow =
-        rememberFollowRoutes {
-            val allowed = AndroidNotificationGate(context).notificationsAllowed()
-            say(if (allowed) words.followed else off)
+        rememberFollowRoutes { pairs ->
+            // A second tap may have turned it off again while this one was at work.
+            val now = alerts.state.value
+            when {
+                !now.on || !snapshot.currentPairs(now.pairs).containsAll(snapshot.currentPairs(pairs)) -> {}
+
+                AndroidNotificationGate(context).notificationsAllowed() -> {
+                    say(words.followed)
+                }
+
+                else -> {
+                    silenced = true
+                }
+            }
         }
     if (!available || !age.allowsAlerts || route == null) return null
     val pair = RoutePair.of(route.from.id, route.to.id)
     val on = state.on && pair in snapshot.currentPairs(state.pairs)
-    return RouteBellUi(words.label, on) {
+    return RouteBellUi(words.label, on, silenced, onSeen = { silenced = false }) {
         if (on) {
             scope.launch {
                 alerts.unfollow(pair)
@@ -172,6 +190,7 @@ internal fun WithBell(
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
+    if (bell?.silenced == true) SilencedNote(bell.onSeen)
     Box(modifier.onGloballyPositioned(spot.anchored)) {
         content()
         val centre: Offset? = spot.centre
@@ -188,4 +207,22 @@ internal fun WithBell(
             )
         }
     }
+}
+
+/** Alerts are on for the route, but this app's notifications are off: the way to turn them on. */
+@Composable
+private fun SilencedNote(onSeen: () -> Unit) {
+    val context = LocalContext.current
+    AlertDialog(
+        onDismissRequest = onSeen,
+        text = { Text(stringResource(R.string.status_notifications_off), style = WB.type.body, color = WB.colors.ink) },
+        confirmButton = {
+            TextButton({
+                onSeen()
+                context.startActivity(Channels.appNotificationSettingsIntent(context))
+            }) { Text(stringResource(R.string.open_notification_settings), color = WB.colors.blue) }
+        },
+        dismissButton = { TextButton(onSeen) { Text(stringResource(R.string.dismiss), color = WB.colors.blue) } },
+        containerColor = WB.colors.bg,
+    )
 }

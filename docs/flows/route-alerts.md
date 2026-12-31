@@ -23,8 +23,9 @@ Full rules: [route-alerts.md](../domain/route-alerts.md). Fixtures:
 
 ### Pick routes
 
-The switch starts with the routes of the trips the device remembers, or the
-route on the main screen when it remembers none. The rider adds and removes routes, each a pair of terminals.
+The switch starts with the routes picked before, else those of the trips the
+device remembers, else the route on the main screen. The rider adds and
+removes routes, each a pair of terminals.
 [Rules](../domain/route-alerts.md#opt-in).
 Not on: Web, Service. The web board has no route alerts, and picks stay on
 the device.

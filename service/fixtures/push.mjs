@@ -298,6 +298,17 @@ const app = {
       expect: { on: false, picked: [] },
     },
     {
+      id: "saved-twice",
+      note: "Two picks that a renamed terminal made the same go together.",
+      on: true,
+      picked: [
+        ["oak", "sf"],
+        ["oak", "sf"],
+      ],
+      unfollow: ["oak", "sf"],
+      expect: { on: false, picked: [] },
+    },
+    {
       id: "not-followed",
       on: true,
       picked: [["oak", "sf"]],
