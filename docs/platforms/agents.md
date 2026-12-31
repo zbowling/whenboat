@@ -166,8 +166,8 @@ Hosts without MCP Apps show the text block. Captures (in a test host):
   time, and the printed text carries them unchanged.
 - The arrive-by golden cases (`service/fixtures/arrive`) a question can
   express: the time, the arrival or the reason it can't be made.
-- The rows: a boat that doesn't run keeps its place, and the headline's boat
-  is always among them.
+- The rows: a boat that doesn't run keeps its place, the headline's boat is
+  always among them, and they are heard in the board's order.
 - Day trips, notices for one terminal, missing parking data, and the links
   back to the board on every answer about a pair.
 - The agent's default plan equals the board's browsing plan; the demo

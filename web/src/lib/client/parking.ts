@@ -3,7 +3,7 @@
 // answer, a row or a reminder, so a failed request just leaves the saved copy.
 
 import { minuteOf, type ParkingDoc, type ParkingHour, parkingLabels, type ParkingText } from "../engine/parking";
-import type { Lang } from "../engine/i18n";
+import { type Lang, tr } from "../engine/i18n";
 import { h, one, setText, show } from "./dom";
 import { isRecord } from "./storage";
 
@@ -209,7 +209,7 @@ export function drawParking(el: HTMLDetailsElement, text: ParkingText | null, la
   setText(part("title"), text.title);
   setText(part("detail"), text.detail ?? "");
   show(part("detail"), text.detail !== null);
-  setText(part("spoken"), text.demo ? `${text.spoken}, ${demo}` : text.spoken);
+  setText(part("spoken"), text.demo ? `${text.spoken}${tr(lang, "punct.spokenSeparator")}${demo}` : text.spoken);
   setText(part("demo"), demo);
   show(part("demo"), text.demo);
   const fill = part("fill");

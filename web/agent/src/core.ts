@@ -256,6 +256,7 @@ async function pair(source: Source, from: string, to: string) {
 function rowView(
   r: ReturnType<typeof rowsFor>[number],
   board: DepartureBoard,
+  lang: Lang,
   there: Arrive["rows"][number] | null = null,
 ): RowView {
   const s = board.sailings.find((x) => x.id === r.sailingId);
@@ -272,9 +273,9 @@ function rowView(
     gate: r.gate,
     there: there ? { time: there.time, diff: there.diff, spoken: there.spoken } : null,
     isAnswer: r.isAnswer,
-    spoken: [r.spoken.dep, r.spoken.label, there ? there.spoken : r.spoken.arrival, r.estimate, r.gate]
+    spoken: [r.spoken.dep, r.gate, r.spoken.label, r.spoken.estimate, there ? there.spoken : r.spoken.arrival]
       .filter(Boolean)
-      .join(", "),
+      .join(tr(lang, "punct.spokenSeparator")),
   };
 }
 
@@ -485,7 +486,7 @@ export async function whenToLeave(o: AskOptions & { by?: ThereBy }, count = 4): 
       : answer.spoken,
     leaveBy: answer.primary ? iso(answer.primary.leaveBy) : null,
     arrive: arrive && arriveView(arrive),
-    rows: shown.map((r) => rowView(r, board, there.get(r.sailingId) ?? null)),
+    rows: shown.map((r) => rowView(r, board, lang, there.get(r.sailingId) ?? null)),
   };
 }
 
@@ -520,7 +521,7 @@ export async function timetable(o: AskOptions & { date?: string }): Promise<Time
   const status = board.dates.find((d) => d.date === date)?.status ?? "unknown";
   const rows = rowsFor(board, o.now, plan, clock, answer, null, lang)
     .filter((r) => r.serviceDate === date)
-    .map((r) => rowView(r, board));
+    .map((r) => rowView(r, board, lang));
   return {
     kind: "timetable",
     ...base(board, o.source, o.now, plan, answer, alerts, clock, lang),

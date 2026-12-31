@@ -136,9 +136,25 @@ describe("the board's rows say the engine's words", () => {
     ]);
     // Both are tap targets, the 5:20 because it might still be made; a screen reader hears the departure's day period and the engine's spoken words.
     expect(rows.slice(0, 2).map((r) => [canShow(r), r.spoken])).toEqual([
-      [true, { dep: "5:20 PM", label: "leave now, might make it", arrival: "arrives at 5:45 PM" }],
-      [true, { dep: "6:05 PM", label: "leave by 5:39 PM", arrival: "arrives at 6:30 PM" }],
+      [true, { dep: "5:20 PM", label: "leave now, might make it", estimate: null, arrival: "arrives at 5:45 PM" }],
+      [true, { dep: "6:05 PM", label: "leave by 5:39 PM", estimate: null, arrival: "arrives at 6:30 PM" }],
     ]);
+  });
+});
+
+describe("a row's estimate", () => {
+  const delayed = all.find((x) => x.id === "evening-delay-keeps-leave-time")!;
+  const now = parseInstant(delayed.now);
+  const first = (over: object = {}) => {
+    const board = { ...delayed.board, sailings: delayed.board.sailings.map((s: Json) => ({ ...s, ...over })) };
+    const r = rowsFor(board, now, scenarioPlan(delayed), "h12", null).find((x) => x.dep === "5:20")!;
+    return [r.kind, r.estimate, r.spoken.estimate];
+  };
+  it("is shown short and heard whole", () => {
+    expect(first()).toEqual(["catchable", "est. 5:28", "estimated 5:28 PM"]);
+  });
+  it("is left out for a boat that doesn't run", () => {
+    expect(first({ status: "cancelled" })).toEqual(["cancelled", null, null]);
   });
 });
 

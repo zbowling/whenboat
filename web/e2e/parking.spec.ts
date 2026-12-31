@@ -2,6 +2,7 @@
 // 16:48 Monday, from San Francisco; the lot and its counts are invented.
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
+import type { BusyDoc } from "../src/lib/engine/busy";
 import type { ParkingDoc } from "../src/lib/engine/parking";
 import { headline, openBoard } from "./support/board";
 
@@ -206,6 +207,33 @@ test("how full it usually is: a bar, the day by the hour, and a bar for each boa
   await expect(page.locator('.tt-day:not([data-date="2026-12-07"], [data-date="2026-12-14"]) .lot')).toHaveCount(0);
   await expect(monday.locator(".row-btn").last()).toHaveAttribute("aria-label", /Parking: usually/);
   expect(problems).toEqual([]);
+});
+
+test("a row says the parking with the boat, then how full the boat usually is", async ({ page }) => {
+  const busy: BusyDoc = {
+    timeZone: "America/Los_Angeles",
+    synthetic: true,
+    source: "Demo Ferry",
+    from: "2023-01-02",
+    to: "2026-12-04",
+    notOn: [],
+    trips: [
+      {
+        from: "sf-ferry-building",
+        to: ["alameda-seaplane"],
+        departs: "17:20",
+        day: 1,
+        on: ["10-05", "10-19", "10-26", "11-02", "11-09", "11-16", "11-30", "12-04"].map((d) => `2026-${d}`),
+        people: Array<number>(8).fill(240),
+        bikes: Array<number>(8).fill(5),
+        usualBoat: { people: 400, bikes: 50 },
+      },
+    ],
+  };
+  await openBoard(page, { path: PATH, prefs: DRIVES, mock: { parking: USUAL, busy } });
+  await expect(page.locator('#tt-days tr[data-sailing-row*=":2026-12-07:A1:"] .row-btn')).toHaveAccessibleName(
+    /, arrives at 5:45 PM, Parking: usually almost full\. Usually busier\. Show this ferry$/,
+  );
 });
 
 test("a boat past its leave time but still in port has its bar, as a tap still shows it", async ({ page }) => {

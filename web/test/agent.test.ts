@@ -151,6 +151,13 @@ describe("the rows beside the answer", () => {
       ["7:10", false],
     ]);
   });
+  it("are heard in the board's order, with the language's own punctuation", async () => {
+    const plain = { ...ask, source: boardSource(loadJSON("scenarios/evening-delay-keeps-leave-time.json").board) };
+    expect((await whenToLeave(plain)).rows[0]?.spoken).toBe(
+      "5:20 PM, leave by 5:00 PM, estimated 5:28 PM, arrives at 5:45 PM",
+    );
+    expect((await whenToLeave({ ...plain, lang: "zh-Hant" })).rows[0]?.spoken).toMatch(/^[^,]+，[^,]+，[^,]+，[^,]+$/);
+  });
 });
 
 describe("the agent's plan", () => {

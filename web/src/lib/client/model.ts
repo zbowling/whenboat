@@ -55,9 +55,10 @@ export interface RowVM {
   /**
    * How a screen reader hears the row: the departure with its day period
    * and the engine's spoken row words (`5:20 PM`, `leave by 5:00 PM`, `leave
-   * now, might make it`).
+   * now, might make it`), and a fresh estimate (`estimated 5:28 PM`).
    */
-  spoken: { dep: string; label: string; arrival: string | null };
+  spoken: { dep: string; label: string; estimate: string | null; arrival: string | null };
+  /** `est. 5:28`, for a boat that runs while its estimate is fresh and isn't the timetable's time. */
   estimate: string | null;
   kind: RowKind;
   /** The engine's `cannot`: its leave time has passed and it can't be reached (`can't walk there in time`). */
@@ -154,6 +155,8 @@ export function rowsFor(
     const label = said?.status ?? tr(lang, "row.departed");
     const runs = s.status === "scheduled" && !s.suspension;
     const boat = runs ? boatOf(s) : null;
+    const estimated =
+      runs && e.estimate === "fresh" && e.predicted !== null && e.predicted !== e.scheduled ? e.predicted : null;
     return {
       sailingId: s.id,
       serviceDate: s.serviceDate,
@@ -169,12 +172,11 @@ export function rowsFor(
       spoken: {
         dep: fullTime(e.scheduled, tz, clock, lang),
         label: said?.spoken ?? tr(lang, "row.departed"),
+        estimate:
+          estimated === null ? null : uiIn(lang, "row.spokenEstimate", { time: fullTime(estimated, tz, clock, lang) }),
         arrival: arrival?.spoken ?? null,
       },
-      estimate:
-        e.estimate === "fresh" && e.predicted !== null && e.predicted !== e.scheduled
-          ? uiIn(lang, "row.estimate", { time: t(e.predicted) })
-          : null,
+      estimate: estimated === null ? null : uiIn(lang, "row.estimate", { time: t(estimated) }),
       kind,
       outOfReach: said?.reach === "cannot",
       isAnswer: answer?.primary?.sailingId === s.id && ["leave", "leaveNow", "untimed"].includes(answer.state),
