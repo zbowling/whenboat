@@ -230,9 +230,11 @@ footer `8 min to the dock + 2 min early` at the foot of the screen. iPad:
 WhenBoat's two columns. Sheets: WhenBoat's timetable, reminder sheet and
 notices list, which take the dock labels from the `terminalLabels`
 environment value (empty in WhenBoat), and `WoodstockSettingsView` (your
-timing per dock, leave alerts, Display with `Wave motion` alone, privacy, who makes the app (`AuthorSection`), About with the timetable's version and
-`Update now` (`TimetableVersionRows`, shared with WhenBoat) and `Timetable data from San
-Francisco Bay Ferry. Not affiliated with San Francisco Bay Ferry.`, Reset).
+timing per dock, leave alerts, Display with `Wave motion` alone, privacy, who makes the app (`AuthorSection`), About, Reset).
+About has the last date the shuttle's operator is verified through
+(`VerifiedThroughRow`, `FixedPair.lastDate`), the timetable's version and
+`Update now` (`TimetableVersionRows`; WhenBoat's About uses the same rows), and `Timetable data from San
+Francisco Bay Ferry. Not affiliated with San Francisco Bay Ferry.`
 Leave alerts is `LeaveAlertsSection`, shared with WhenBoat. Its
 `Notifications are off for Woodstock` row reads the permission again
 each time the scene becomes active (`.task(id: scenePhase)`), so it follows

@@ -55,7 +55,10 @@ struct WoodstockSettingsView: View {
                 AuthorSection()
                 Section {
                     WBValueRow("\(Woodstock.name) \(Woodstock.byline)", value: model.config.appVersion)
-                    if let m = model.store.manifest { TimetableVersionRows(schedule: m.schedule) }
+                    if let m = model.store.manifest {
+                        if let date = pair.lastDate(in: m.schedule, catalog: model.store.terminals) { VerifiedThroughRow(date: date) }
+                        TimetableVersionRows(schedule: m.schedule)
+                    }
                     // The timetable's attribution (the data's wording), then directly the disclaimer.
                     Text(
                         [attribution, String(localized: "Not affiliated with San Francisco Bay Ferry.")].compactMap { $0 }
@@ -92,10 +95,7 @@ struct WoodstockSettingsView: View {
         guard let m = model.store.manifest else { return nil }
         // Only the operators that run the shuttle's docks: another operator's
         // data in the same region is not Woodstock's to credit.
-        let docks = (model.store.terminals?.terminals ?? []).filter {
-            [FixedPair.waterShuttle.a, FixedPair.waterShuttle.b].contains($0.id)
-        }
-        let served = Set(docks.flatMap { $0.operators ?? [$0.operator] })
+        let served = pair.operators(in: model.store.terminals)
         let credited = m.operators.filter { served.isEmpty || served.contains($0.id) }
         let words = credited.map(\.attribution).joined(separator: " ")
         return m.schedule.synthetic ? String(localized: "Demo timetable (synthetic, not a real timetable).") : words

@@ -2,6 +2,15 @@ import SwiftUI
 import WhenBoatKit
 import WhenBoatUI
 
+/// Settings → About, in WhenBoat and Woodstock: how far ahead the timetable goes, `Verified through  Sun Feb 28`.
+struct VerifiedThroughRow: View {
+    @Environment(AppModel.self) private var model
+    /// The last date with verified times.
+    let date: String
+
+    var body: some View { WBValueRow(String(localized: "Verified through"), value: WBTime.absoluteDate(date, lang: model.lang)) }
+}
+
 /// Settings → About, in WhenBoat and Woodstock: the timetable's version, which
 /// the support page asks for, and `Update now`. A demo timetable has nothing to update.
 struct TimetableVersionRows: View {

@@ -337,6 +337,19 @@ final class WoodstockFlowTests: XCTestCase {
         attach("settings-no-route-counts")
     }
 
+    /// About says how far ahead the shuttle's timetable goes, on the bundled one.
+    func testAboutSaysHowFarTheTimetableGoes() throws {
+        let app = launch(["-WBOpen", "settings"])
+        XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 10), "the Settings tab")
+        let through = app.descendants(matching: .any).matching(
+            NSPredicate(format: "label MATCHES %@", "Verified through, [A-Z][a-z]{2} [A-Z][a-z]{2} [0-9]{1,2}")
+        ).firstMatch
+        let update = app.buttons["Update now"]
+        for _ in 0..<12 where !(update.exists && update.isHittable) { app.swipeUp() }
+        XCTAssertTrue(through.exists, "Verified through")
+        attach("settings-about")
+    }
+
     /// Settings' `Notifications are off for Woodstock` row follows iOS
     /// Settings while the tab stays open: denied in context, turned on from
     /// the row's own button, then off and on again. Needs Woodstock undecided

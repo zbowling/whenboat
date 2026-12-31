@@ -39,6 +39,20 @@ public struct FixedPair: Hashable, Sendable {
         way == .outbound ? .init(region: region, from: a, to: b) : .init(region: region, from: b, to: a)
     }
 
+    /// The operators that run the boats between the pair's docks.
+    public func operators(in catalog: TerminalCatalog?) -> Set<String> {
+        let docks = (catalog?.terminals ?? []).filter { [a, b].contains($0.id) }
+        return Set(docks.flatMap { $0.operators ?? [$0.operator] })
+    }
+
+    /// The last date the pair's boats are verified through: their own
+    /// operator's, or the whole timetable's when it lists no operators.
+    public func lastDate(in schedule: Manifest.Schedule, catalog: TerminalCatalog?) -> String? {
+        let own = operators(in: catalog)
+        let ends = (schedule.operators ?? []).filter { own.contains($0.id) }.map(\.coverage.end)
+        return (ends.min() ?? schedule.coverage?.end).map { WBTime.addDays($0, -1) }
+    }
+
     /// Which way a pair of terminals runs; nil when it isn't this pair.
     public func way(from: String, to: String) -> Way? {
         if from == a, to == b { return .outbound }

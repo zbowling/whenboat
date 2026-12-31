@@ -171,18 +171,45 @@ struct WoodstockTests {
         #expect(config.contains("#if WOODSTOCK\n        Woodstock.dockLabels\n        #else\n        [:]"))
     }
 
-    /// Settings → About shows the timetable's version and `Update now` in both
-    /// apps, and Woodstock's own catalog has their words in every language.
-    @Test func bothAboutsShowTheTimetablesVersion() throws {
+    /// About's `Verified through`: the last date of the operator that runs the
+    /// docks, never another's or the whole timetable's. A timetable that names
+    /// no operators has one date for all.
+    @Test func aboutGivesTheShuttlesOwnLastDate() {
+        let dock = { (id: String) in
+            Terminal(
+                id: id, name: id, shortName: id, operator: "shuttle", operators: nil, url: nil, wheelchairBoarding: nil, destinations: [])
+        }
+        let docks = TerminalCatalog(
+            apiVersion: 1, region: "sfbay", scheduleVersion: "v", terminals: [dock(pair.a), dock(pair.b)], retired: [])
+        let runs = { (id: String, end: String) in
+            ScheduleOperator(id: id, name: id, coverage: Coverage(start: "2026-12-01", end: end), carriedForwardFrom: nil, realtime: false)
+        }
+        var schedule = Manifest.Schedule(
+            version: "v", synthetic: false, coverage: Coverage(start: "2026-12-01", end: "2027-03-01"), publishedAt: nil,
+            source: .init(id: "s", name: "s", feedVersion: nil, url: nil),
+            operators: [runs("another", "2027-01-11"), runs("shuttle", "2027-02-01"), runs("a-third", "2027-03-01")])
+        #expect(pair.lastDate(in: schedule, catalog: docks) == "2027-01-31")
+        schedule.operators = nil
+        #expect(pair.lastDate(in: schedule, catalog: docks) == "2027-02-28")
+        schedule.coverage = nil
+        #expect(pair.lastDate(in: schedule, catalog: docks) == nil)
+    }
+
+    /// Settings → About shows the last verified date, the timetable's version
+    /// and `Update now` in both apps, and Woodstock's own catalog has their
+    /// words in every language.
+    @Test func bothAboutsShowTheTimetablesDateAndVersion() throws {
         for rel in ["WhenBoat/Views/SettingsView.swift", "Woodstock/Views/WoodstockSettingsView.swift"] {
             let text = HereSourceChecks.code(try HereSourceChecks.read(rel))
             #expect(text.contains("TimetableVersionRows(schedule: m.schedule)"), "\(rel)")
+            #expect(text.contains("VerifiedThroughRow(date: "), "\(rel)")
         }
         let data = Data(try HereSourceChecks.read("Woodstock/Resources/Localizable.xcstrings").utf8)
         let catalog = try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
         let strings = try #require(catalog["strings"] as? [String: [String: Any]])
         for key in [
-            "Timetable version", "Update now", "Updating…", "Updated %@, %@", "Today", "Couldn't update. The saved timetable still works.",
+            "Verified through", "Timetable version", "Update now", "Updating…", "Updated %@, %@", "Today",
+            "Couldn't update. The saved timetable still works.",
         ] {
             let said = try #require(strings[key]?["localizations"] as? [String: Any], "\(key)")
             for lang in ["es", "fil", "tl", "vi", "zh-Hans", "zh-Hant"] { #expect(said[lang] != nil, "\(key) in \(lang)") }
