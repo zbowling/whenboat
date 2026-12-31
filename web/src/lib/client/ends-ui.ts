@@ -438,11 +438,16 @@ export function createEnds(deps: EndsDeps) {
     // Never while the rider types in it.
     if (time && document.activeElement !== timeInput) timeInput.value = timeZoneTime(time.at, v.timeZone);
     drawSaid($("ends-day"), time && arriveByLabel(time.at, v.now, v.timeZone, deps.clock(), uiLang(), true));
-    for (const [id, by] of [
-      ["ends-earlier", -STEP_MINUTES],
-      ["ends-later", STEP_MINUTES],
+    const earlier = $("ends-earlier", HTMLButtonElement);
+    const later = $("ends-later", HTMLButtonElement);
+    // Disabling the focused button would drop the focus behind the sheet: it moves to the other one.
+    const focused = [earlier, later].find((b) => b === document.activeElement);
+    for (const [button, by] of [
+      [earlier, -STEP_MINUTES],
+      [later, STEP_MINUTES],
     ] as const)
-      $(id, HTMLButtonElement).disabled = !time || stepTime(time.at, by, v.now, v.timeZone) === null;
+      button.disabled = !time || stepTime(time.at, by, v.now, v.timeZone) === null;
+    if (focused?.disabled) ([earlier, later].find((b) => !b.disabled) ?? timeInput).focus();
     const title = $("ends-result-title");
     const sub = $("ends-result-sub");
     const a = v.arriving;
@@ -651,10 +656,16 @@ export function createEnds(deps: EndsDeps) {
     });
 
   pinSheet.addEventListener("close", () => {
+    const side = pin?.side;
     clearTimeout(settling);
     pin?.map?.remove();
     pin = null;
     $("pin-map").replaceChildren();
+    // The row that opened the map is gone after the last place there is room for, or with no connection: the focus
+    // goes to the place in use, else to the sheet's Done or Close.
+    if (!side || !isOpen(side) || !one(sheets[side], "[data-pin]", HTMLElement).hidden) return;
+    const chosen = sheets[side].querySelector<HTMLElement>('[data-places] [aria-pressed="true"]');
+    (chosen ?? one(sheets[side], "[data-close]", HTMLElement)).focus();
   });
   $("pin-close").addEventListener("click", () => {
     pinSheet.close();

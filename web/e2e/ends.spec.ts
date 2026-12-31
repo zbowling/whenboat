@@ -315,6 +315,26 @@ test("− and + move the time 15 minutes, and − stops at a time that has passe
   await expect(later).toBeDisabled();
 });
 
+test("− or + turning itself off hands the keyboard to the other one", async ({ page }) => {
+  await open(page, { arriveBy: { at: at("17:10"), setAt: at("16:40"), ...ROUTE } });
+  await page.locator("#by-end-open").click();
+  const time = by(page).locator("#ends-time");
+  const earlier = by(page).getByRole("button", { name: "15 minutes earlier" });
+  const later = by(page).getByRole("button", { name: "15 minutes later" });
+  // At 4:48 the step before 4:55 has passed.
+  await earlier.press("Enter");
+  await expect(time).toHaveValue("16:55");
+  await expect(earlier).toBeDisabled();
+  await expect(later).toBeFocused();
+  // 4:45 is tomorrow's, and the step after it is today's again.
+  await time.fill("16:30");
+  await time.blur();
+  await later.press("Enter");
+  await expect(time).toHaveValue("16:45");
+  await expect(later).toBeDisabled();
+  await expect(earlier).toBeFocused();
+});
+
 test("a row still shows its own boat, with when it gets there", async ({ page }) => {
   await open(page, {
     to: { "alameda-seaplane": { minutes: 10 } },
@@ -575,6 +595,24 @@ test("with twelve places there is no pin until one is removed", async ({ page })
   await from(page).getByRole("button", { name: "Remove Place 3" }).click();
   await expect(drop).toBeVisible();
   expect((await kept(page)).places).toHaveLength(11);
+});
+
+test("the pin that makes the twelfth place leaves the keyboard on that place", async ({ page }) => {
+  const places = Array.from({ length: 11 }, (_, i) => ({ ...HOME, id: `p${i}`, name: `Place ${i + 1}` }));
+  await open(page, { places });
+  await serveBasemap(page);
+  await setFrom(page).click();
+  const drop = from(page).getByRole("button", { name: "Drop a pin on the map" });
+  await drop.press("Enter");
+  const sheet = page.getByRole("dialog", { name: "Where are you leaving from?" });
+  // The map draws on animation frames, which the paused clock holds back.
+  await page.clock.resume();
+  await expect(sheet.locator(".pin-mark")).toBeVisible();
+  await sheet.getByLabel("Name this place").fill("Boat club");
+  await sheet.getByRole("button", { name: "Use this pin" }).press("Enter");
+  await expect(sheet).toBeHidden();
+  await expect(drop).toBeHidden();
+  await expect(from(page).getByRole("button", { name: /^Boat club/ })).toBeFocused();
 });
 
 test("where two ferries use other gates, the rider sets a place's minutes", async ({ page }) => {
