@@ -21,8 +21,10 @@ import dev.whenboat.core.engine.TravelMode
 import dev.whenboat.core.engine.TravelTuning
 import dev.whenboat.core.engine.remindTarget
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -54,6 +56,32 @@ private val NO_ROUTE = Triple("", TravelMode.Walk, null as Int?)
  * further when that one named yet another terminal or came too soon. Bounded, so nothing asks in a loop.
  */
 private const val CONFIRM_TRIES = 2
+
+/** A question with no answer is asked again after this long, as long as the router is left alone after one. */
+private const val EXACT_AGAIN_MILLIS = 60_000L
+
+/** The route a more exact time is asked for: none while the answer starts from a saved place or a cleared start. */
+internal fun MainUiState.exactRoute(): HereRoute? = hereRoute?.takeIf { startsHere }
+
+/**
+ * Asks each question of [due] the rider said yes to (its `true`), and again
+ * a minute after one that brought no answer, until the question changes
+ * or goes; an answer takes it away. [still]: the fix it is about still counts.
+ * Before a yes nothing is asked: [offer] shows the choice instead.
+ */
+internal suspend fun keepAsking(
+    due: Flow<Pair<HereQuestion, Boolean>?>,
+    offer: () -> Unit,
+    still: (HereQuestion) -> Boolean,
+    ask: suspend (HereQuestion) -> Unit,
+) = due.distinctUntilChanged().collectLatest { next ->
+    val (q, yes) = next ?: return@collectLatest
+    if (!yes) return@collectLatest offer()
+    while (true) {
+        if (still(q)) ask(q)
+        delay(EXACT_AGAIN_MILLIS)
+    }
+}
 
 /** The sheet the tile or `Remind me` opens: its sailing (null: the typed one), and the `here` its default may use. */
 data class RemindChoice(
@@ -100,10 +128,18 @@ class HereController(
         combine(exactAllowed, g.exact.state) { allowed, s -> s?.takeIf { allowed }?.let { it.on == true } }
             .stateIn(scope, SharingStarted.Eagerly, null)
 
-    /** `Want more exact times?` is on screen: unanswered, with location in use, once there was something to ask. */
+    /**
+     * `Want more exact times?` is on screen: unanswered, with location in use, once there was something to ask,
+     * and only while the answer starts from where the rider is.
+     */
     val exactAsk: StateFlow<Boolean> =
-        combine(exactAllowed, g.exact.state, exactDue, settings, g.here.access) { allowed, s, due, set, access ->
-            allowed && s != null && s.on == null && due && set.useLocation && access == LocationAccess.Precise
+        combine(
+            combine(exactAllowed, g.exact.state, exactDue) { allowed, s, due -> allowed && s != null && s.on == null && due },
+            settings,
+            g.here.access,
+            main,
+        ) { due, set, access, shown ->
+            due && set.useLocation && access == LocationAccess.Precise && shown?.startsHere != false
         }.stateIn(scope, SharingStarted.Eagerly, false)
 
     /** The question's answer, or Settings' switch. */
@@ -127,21 +163,29 @@ class HereController(
                         current()?.let { g.here.onRoute(g.travelTable(p), it, p.now()) }
                     }
             }
-            val routes = main.map { it?.hereRoute }.distinctUntilChanged()
-            combine(g.here.state, routes, exactAllowed, g.exact.state) { here, route, allowed, s ->
-                val q = route?.takeIf { allowed }?.let { here.question(it, p.now()) }
-                if (s?.on == false) null else q?.let { it to (s?.on == true) }
-            }.distinctUntilChanged().collect { due ->
-                val (q, on) = due ?: return@collect
-                if (on) ask(q) else exactDue.value = true
-            }
+            val routes = main.map { it?.exactRoute() }.distinctUntilChanged()
+            val due =
+                combine(g.here.state, routes, exactAllowed, g.exact.state) { here, route, allowed, s ->
+                    val q = route?.takeIf { allowed }?.let { here.question(it, p.now()) }
+                    if (s?.on == false) null else q?.let { it to (s?.on == true) }
+                }
+            keepAsking(
+                due,
+                offer = { exactDue.value = true },
+                still = { q ->
+                    val route = main.value?.exactRoute()
+                    route != null && g.here.state.value
+                        .question(route, p.now()) == q
+                },
+                ask = { ask(it).join() },
+            )
         }
     }
 
     /** One question outlives the screen that asked it; [ExactTimes.ask] drops what the rider takes back meanwhile. */
-    private fun ask(q: HereQuestion) {
+    private fun ask(q: HereQuestion): Job {
         val question = RouteQuestion(q.point.latE6.toInt(), q.point.lonE6.toInt(), q.terminal, PlaceLeg.To)
-        g.scope.launch { g.exact.ask(q) { still -> g.router.ask(question, still) } }
+        return g.scope.launch { g.exact.ask(q) { still -> g.router.ask(question, still) } }
     }
 
     /**
