@@ -419,8 +419,8 @@ broken only at a dot (`DotSeparatedText`).
   (Towards Oakland uses the time to Alameda Landing), and `2` is the margin.
   Both come from Settings.
 - Synthetic data appends WhenBoat's marker: `8 min to the dock + 2 min
-  margin · Demo timetable`. If realtime is ever on, `· live estimates` /
-  `· estimates delayed` are appended as in WhenBoat.
+  margin · Demo timetable`. With delays and cancellations on,
+  `· Data provided by 511.org` is appended as in WhenBoat.
 - How this differs from WhenBoat's footnote: no mode word (`Walk`), `to the
   dock` rather than `to the terminal`, and no `San Francisco Bay Ferry
   timetable` segment. The attribution lives in About (see

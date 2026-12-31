@@ -1743,8 +1743,9 @@ one, which `ReminderAcceptanceTests.testRenamedTripThenLateDelivery` covers.
   to the dock + 2 min margin`. Where the engine leaves its `operator`
   placeholder the app puts its own words: `San Francisco Bay Ferry
   timetable` (Woodstock: none), or `Demo timetable` as the visible synthetic
-  marker, plus `live estimates` / `estimates delayed` when realtime is fresh
-  or stale. VoiceOver hears the engine's spoken segments (`Walk 15 minutes,
+  marker, plus `estimates delayed` when realtime is stale. While the board
+  carries delays and cancellations the engine adds `Data provided by
+  511.org`, a link; the full timetable has it under its title. VoiceOver hears the engine's spoken segments (`Walk 15 minutes,
   plus 5 minutes' margin`). A drive window's minutes are one total;
   parking the rider adds in the commute editor (`Add to travel time`) is
   kept apart as `CommuteWindow.parkingMinutes`, so the plan carries
@@ -2899,7 +2900,7 @@ bundled timetable at the same instant, no network, no demo),
 `main-real-realtime-cancelled` (real bundled data at the real clock, Sun
 01:07, with a local stub service advertising realtime every 15 s: the
 overlay cancelled Monday's 6:55, the answer moved to 7:50, the footnote
-says `live estimates`, and the detail breaks at the dot), the reminder
+said `live estimates` then, and the detail breaks at the dot), the reminder
 acceptance run `reminder-0` … `reminder-7` (recaptured 2026-12-06 after the
 notice layout change: `reminder-4-main-with-bell` shows the arming
 confirmation under the panel, `reminder-5-moved-earlier` is the 4:57 PM

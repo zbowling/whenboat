@@ -127,12 +127,12 @@ schedules are transcribed by hand (`service/src/regions/transcribed/`;
   estimate, a cancellation or skip, an operator alert) needs the line
   "data provided by 511.org", linked to 511.org, next to it. The alerts
   carry the words, and their link is 511.org unless the alert has its own;
-  `/terms` always links it. For estimates it is an engine string
-  on every platform ([../data-pipeline.md](../data-pipeline.md#511-requests)).
-  **Before enabling it**, rename the apps' `live estimates` footnote: the
-  answer panel draws boat progress, and the word `live` must never sit
-  under a moving boat (motion spec §10.3, owner question 9; a WhenBoatKit
-  source check, `TrackSourceChecks`, holds this line and that word together).
+  `/terms` always links it. For estimates and cancellations it is the
+  engine's footnote segment on every platform, and a line under the title of
+  the apps' full timetable ([../domain/leave-time.md](../domain/leave-time.md)).
+  Widgets, the watch, Siri, the Lock Screen countdown and notifications
+  don't carry it. App versions before the line was added don't either, and
+  they show delays as soon as the API publishes them.
 - [ ] **Swiftly.** Swiftly is used only for live boat positions (`/vessels`,
   `SWIFTLY_API_KEY` on the ingest Worker); operator alerts come
   from 511. You write WhenBoat's own with `npm run advisory`

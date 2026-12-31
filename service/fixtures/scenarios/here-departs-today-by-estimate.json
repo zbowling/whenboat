@@ -169,6 +169,11 @@
           "url": null
         },
         {
+          "kind": "realtime",
+          "text": "Data provided by 511.org",
+          "url": "https://511.org"
+        },
+        {
           "kind": "attribution",
           "text": "© OpenStreetMap contributors",
           "url": "https://www.openstreetmap.org/copyright"
@@ -186,6 +191,11 @@
           "url": null
         },
         {
+          "kind": "realtime",
+          "text": "Data provided by 511.org",
+          "url": "https://511.org"
+        },
+        {
           "kind": "attribution",
           "text": "© OpenStreetMap contributors",
           "url": "https://www.openstreetmap.org/copyright"
@@ -196,11 +206,13 @@
       "h12": [
         "11 to 21 minutes' walk from here, plus 5 minutes' margin",
         null,
+        "Data provided by 511.org",
         "Copyright OpenStreetMap contributors"
       ],
       "h24": [
         "11 to 21 minutes' walk from here, plus 5 minutes' margin",
         null,
+        "Data provided by 511.org",
         "Copyright OpenStreetMap contributors"
       ]
     },

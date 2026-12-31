@@ -344,6 +344,8 @@
     "footnote.spoken.noEstimate": "无法从这里估算",
     "footnote.demoLocation": "演示位置",
     "footnote.demoTravelTimes": "演示交通时间",
+    "footnote.realtime": "Data provided by 511.org",
+    "footnote.spoken.realtime": "Data provided by 511.org",
     "footnote.osm": "© OpenStreetMap 贡献者",
     "footnote.spoken.osm": "版权所有：OpenStreetMap 贡献者",
     "band.exact": "{hi} 分钟",

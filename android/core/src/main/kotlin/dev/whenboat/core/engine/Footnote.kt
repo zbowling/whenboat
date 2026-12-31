@@ -7,6 +7,9 @@
 
 package dev.whenboat.core.engine
 
+import dev.whenboat.core.model.DepartureBoard
+import dev.whenboat.core.model.RealtimeStatus
+
 enum class FootnoteKind(
     val wire: String,
 ) {
@@ -16,8 +19,11 @@ enum class FootnoteKind(
     /** The boarding line may be long: the answer's sailing is in a line window ([inLineWindow]). Never minutes. */
     Line("line"),
 
-    /** The platform's own segment (its timetable name or `Demo timetable`, Apple's realtime word): never filled in here. */
+    /** The platform's own segment (its timetable name or `Demo timetable`): never filled in here. */
     Operator("operator"),
+
+    /** The credit for delays and cancellations ([realtimeSegment]). */
+    Realtime("realtime"),
     Attribution("attribution"),
     Demo("demo"),
 }
@@ -100,6 +106,20 @@ internal fun lineNoteSegment(lang: String = ENGLISH): FootnoteSegment =
 
 /** The platform's own segment, which each platform fills in as it always has. */
 fun operatorSegment(): FootnoteSegment = FootnoteSegment(FootnoteKind.Operator, null, null)
+
+private const val REALTIME_CREDIT_URL = "https://511.org"
+
+/** The credit for delays and cancellations, while [board] carries them; null while it doesn't. */
+fun realtimeSegment(
+    board: DepartureBoard,
+    lang: String = ENGLISH,
+): FootnoteSegment? =
+    FootnoteSegment(
+        FootnoteKind.Realtime,
+        tr(lang, "footnote.realtime"),
+        tr(lang, "footnote.spoken.realtime"),
+        REALTIME_CREDIT_URL,
+    ).takeIf { board.realtime.status == RealtimeStatus.Fresh || board.realtime.status == RealtimeStatus.Stale }
 
 fun attributionSegment(lang: String = ENGLISH): FootnoteSegment =
     FootnoteSegment(FootnoteKind.Attribution, tr(lang, "footnote.osm"), tr(lang, "footnote.spoken.osm"), TravelAttribution.URL)

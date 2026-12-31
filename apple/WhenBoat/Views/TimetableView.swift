@@ -118,6 +118,13 @@ struct TimetableView: View {
                     .padding(.horizontal, WB.Metric.gutter)
                     .padding(.top, 4)
             }
+            // Whose delays and cancellations the rows show.
+            if let credit = Footnote.realtimeCredit(s) {
+                Footnote(credit)
+                    .padding(.horizontal, WB.Metric.gutter)
+                    .padding(.top, 4)
+                    .accessibilityIdentifier("timetable-realtime-credit")
+            }
             if showsAdvisory, let item = model.advisories.banner {
                 AdvisoryNotice(
                     banner: item, moreLabel: model.advisories.moreLabel,

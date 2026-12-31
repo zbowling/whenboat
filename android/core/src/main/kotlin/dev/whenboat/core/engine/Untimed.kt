@@ -149,6 +149,7 @@ internal fun AnswerContext.untimedFootnote(): Footnote {
             FootnoteSegment(FootnoteKind.Plan, words, words),
             lineNote(),
             operatorSegment(),
+            realtimeSegment(board, lang),
             attributionSegment(lang).takeIf { far != null },
             demoLocationSegment(lang).takeIf { far?.demo?.location == true },
             demoTableSegment(lang).takeIf { far?.demo?.table == true },

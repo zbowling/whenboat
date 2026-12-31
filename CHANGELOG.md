@@ -18,6 +18,8 @@ shipped alongside.
   pick a day, and open the route, Live boats or the apps from it. The
   `whenboat` command answers the same questions (`--by`, `trip`, `notices`,
   `terminal`), and `--open` opens the route on whenboat.app.
+- Wherever delays and cancellations show, the footnote credits them: `Data
+  provided by 511.org`, with a link. The apps' full timetable shows it too.
 - How full each boat usually is, on the web board, iPhone, iPad, Mac and
   Android: people under the answer and on every timetable row, from past
   passenger counts, with a warning where bike parking often runs out.

@@ -217,6 +217,15 @@ class ConnectionsTest {
         assertTrue(t.rowsOn(TUE).none { it.connection.orEmpty().contains("8:00") })
     }
 
+    /** Whose delays and cancellations the rows show (leave-time.md, the footnote); nothing on a board without them. */
+    @Test
+    fun theTimetableCreditsTheDelaysAndCancellationsItShows() {
+        val credit = timetable(snapshot = realtime(cancelled("S0742"))).realtimeCredit
+        assertEquals("Data provided by 511.org", credit?.text)
+        assertEquals("https://511.org", credit?.url)
+        assertNull(timetable().realtimeCredit)
+    }
+
     @Test
     fun aCancelledShuttleLosesItsLabelAndNoEarlierShuttleTakesItsFerries() {
         val t = timetable(snapshot = realtime(cancelled("S0742")))

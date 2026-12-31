@@ -381,10 +381,14 @@ listed).
   3. The boarding-line note, `boarding line may be long at this time`
      (heard `The boarding line may be long at this time`), when the answer's
      sailing is in one of its terminal's line windows (labels `lineNote`).
-  4. The operator's timetable, from the engine (`operatorLine`, below), and
-     Apple's realtime word (the platform's own, not pinned). Scenarios keep
-     a placeholder here, because the words depend on the board alone.
-  5. The OpenStreetMap attribution and the demo markers, only with location.
+  4. The operator's timetable, from the engine (`operatorLine`, below).
+     Scenarios keep a placeholder here, because the words depend on the
+     board alone. Apple adds `estimates delayed` while the estimates are old
+     (its own word, not pinned).
+  5. `Data provided by 511.org`, a link to 511.org, while the board carries
+     delays and cancellations (its `realtime.status` is `fresh` or `stale`).
+     The same words in every language.
+  6. The OpenStreetMap attribution and the demo markers, only with location.
 
   Pinned by `labels/cases.json` `footnotePlans` and every scenario.
 - **Row status** on the main screen, for each sailing still in port

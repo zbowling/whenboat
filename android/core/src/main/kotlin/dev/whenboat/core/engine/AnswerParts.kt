@@ -170,6 +170,7 @@ private fun AnswerContext.typedFootnote(): Footnote {
             location,
             lineNote(),
             operatorSegment(),
+            realtimeSegment(board, lang),
             attributionSegment(lang).takeIf { bandLabelShown },
             demoLocationSegment(lang).takeIf { demo.location && located },
             demoTableSegment(lang).takeIf { demo.table && bandLabelShown },
@@ -266,6 +267,7 @@ private fun AnswerContext.pacedFootnote(paced: PacedPlan): Footnote {
             planSegment,
             lineNote(),
             operatorSegment(),
+            realtimeSegment(board, lang),
             attributionSegment(lang).takeIf { tabled },
             demoLocationSegment(lang).takeIf { demo.location && tabled },
             demoTableSegment(lang).takeIf { demo.table && tabled },
@@ -359,6 +361,7 @@ internal fun gateAnswer(
         footnote =
             listOfNotNull(
                 operatorSegment(),
+                realtimeSegment(board, lang),
                 demoLocationSegment(lang).takeIf { demo.location },
                 demoTableSegment(lang).takeIf { demo.table },
             ),

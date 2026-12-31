@@ -344,6 +344,8 @@
     "footnote.spoken.noEstimate": "Walang tantiya mula rito",
     "footnote.demoLocation": "Demo na lokasyon",
     "footnote.demoTravelTimes": "Demo na oras ng biyahe",
+    "footnote.realtime": "Data provided by 511.org",
+    "footnote.spoken.realtime": "Data provided by 511.org",
     "footnote.osm": "© mga contributor ng OpenStreetMap",
     "footnote.spoken.osm": "Copyright, mga contributor ng OpenStreetMap",
     "band.exact": "{hi} min na",

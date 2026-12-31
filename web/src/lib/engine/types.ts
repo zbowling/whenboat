@@ -248,9 +248,9 @@ export interface AnswerText {
   zoneNote: string | null;
 }
 
-/** One piece of the footnote, in order: plan, at most one `here`, the platform's `operator` segments, attribution, demo markers. */
+/** One piece of the footnote, in order: plan, at most one `here`, the platform's `operator` segments, the realtime credit, attribution, demo markers. */
 export interface FootnoteSegment {
-  kind: "plan" | "here" | "line" | "operator" | "attribution" | "demo";
+  kind: "plan" | "here" | "line" | "operator" | "realtime" | "attribution" | "demo";
   /** Null for the operator placeholder: each platform keeps its own operator segment. */
   text: string | null;
   url: string | null;
