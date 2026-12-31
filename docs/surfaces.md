@@ -53,11 +53,11 @@ surface breaks it. If you add a surface, put it in every row.
 | **Gate** (`Gate G`, [leave-time.md](domain/leave-time.md#the-gate)) | The answer panel's detail and spoken answer (Siri and the Shortcuts answers read it), WhenBoat's main rows and full timetable, On my way, the Live Activity and Android's live countdown. A Live boats line about reaching the terminal ends with the arrival gate ([live-boats.md](flows/live-boats.md#say-what-a-boat-is-doing)). | Widgets, complications, Android's tile, the menu-bar label, reminders and other notifications, and WS (its docks have no gates). | `fx/gates/` (`GateFixtureTests`, Kotlin `GateFixtureTest`, `web/test/gates.test.ts`), boards; `web/e2e/gate.spec.ts`, Android `GateRowsTest` |
 | **Store rating prompt** ([flows/store-review.md](flows/store-review.md)) | The main screen of the iPhone, iPad, Mac App Store and Android apps, WhenBoat and WS: the system's own prompt. | The web board, widgets, the watch, the Mac menu bar and direct download, the Quest app, demo mode. | `review/cases.json` (`ReviewAskTests`, `ReviewAskFixtureTest`), `StoreReviewsTest` |
 | **Age range** ([flows/age.md](flows/age.md)) | The iPhone, iPad, Mac App Store and Android apps, WhenBoat and WS: asked of the store at launch, only where it must share one. The system may show its own sheet; the apps show nothing. | The web board, widgets, the watch, the Mac direct download, the Quest app, demo mode. |
-| **Demo marker** | Every surface that can show synthetic data: `Demo timetable` (app, watch, widget third line), `· Demo` (inline), `DEMO` (circular), `Demo · Leave by` (watch corner), `Demo` before the tile subtitle. | Production never serves synthetic data. | `ReminderAcceptanceTests` (demo marker), Android `ScreenshotTest` goldens |
+| **Demo marker** | Every surface that can show synthetic data: `Demo timetable` (app, watch, widget third line), `· Demo` (inline), `DEMO` (circular), `Demo · Leave by` or `Demo · Departs at` (watch corner), `Demo` before the tile subtitle. | Production never serves synthetic data. | `ReminderAcceptanceTests` (demo marker), Android `ScreenshotTest` goldens |
 | **Answer lines under the headline** (`text.notes`, `text.zoneNote`) | Panel surfaces show up to 3 notes then the zone note: iPhone, iPad, the Mac window and popover, WS iOS, the watch app and the Siri snippet (all through `AnswerText`), Android and WS Android (`AnswerText`, `MAX_NOTES = 3`). The web board shows every note (no cap), plus its own notices, then the zone note (`drawAnswer`). whenboat.com shows notes and zone note (`clockView`). Widgets and complications show the zone note **in place of** the next line (`zoneNote ?? next`). The reminder sheet shows the zone note only (Apple `ReminderSheet.swift`, Android `sheetZoneNote`). The Mac menu-bar label has it as a tooltip only. | The Live Activity and On my way, the Android countdown and tile, notifications. | Scenario runners `web/test/engine.test.ts`, `KitTests/FixtureTests.swift`, `android/core/src/test/kotlin/dev/whenboat/core/ScenarioFixtureTest.kt`; `web/site/test/clock.test.ts`, `web/site/e2e/support.ts`. The widget precedence is **not** pinned by a fixture (see the recipe's pitfalls). |
 | **Boarding-line note in the footnote** (`boarding line may be long at this time`, [travel-time.md](domain/travel-time.md#driver-defaults-provisional)) | Wherever the footnote shows: the app screens on Apple, Android and the web board, when the answer's sailing is in its terminal's line window (Alameda Seaplane, weekday departures 6:00–9:30), for every way of getting there. It never changes the answer, the rows, a reminder or the track. | Every surface without a footnote; Woodstock (no line windows). | labels `lineNote` and the `line-*` scenarios in all three engines; Swift `DriverDefaultsTests`, Android `DriverDefaultsTest`, `web/test/driver-defaults.test.ts` |
 | **`Your usual` in the footnote** (and the journey line's leg, which follows it) | A learned usual time whose dates before today give the same number in the same mode (`pastDate`); else the same number as `{n} min to the terminal`. The app screens (Apple, Android, web) and every Android surface work it out from the trip memory with the clock's now on each render. Apple surfaces that read only the decision file (widgets, the watch, intents) take the decision leg's `pastDate`, dated at the leg's start (so tomorrow morning's leg counts today's looks): a leg still showing on a later day than its start keeps the plain words until the app writes the next decision. Words only; the minutes never lag. | Any surface for a number resting on today's looks alone. | `fx/pace/` (`usual`, `footnote`); `TripAnswerTests.yourUsualNeedsADateBeforeToday`, `TripAnswerTests.eachLegDatesTheMemoryAtItsStart`, Android `TripModelTest` (`yourUsualNeedsADateBeforeToday`, `aLegsLongerNumberIsNeverYourUsual`), `web/test/commute-answer.test.ts` |
-| **Spoken text** | Every surface speaks the engine's `spoken` sentence (`Answer.spoken`, `spokenAnswer`, `spokenGlance`), never a re-read of the visible text. A panel that draws the track speaks `track.panelSpoken` instead: `Answer.spoken` with the boarding sentence inserted after the notes and before the zone note (`withSentence` in `engine/track.ts`, `Kit/Track.swift`, `core/Track.kt`). The web board puts the same sentence in a visually hidden note. | — | scenario fixtures (`spoken`), `fx/track/` (`panelSpoken`), `fx/glance/` |
+| **Spoken text** | Every surface speaks the engine's `spoken` sentence (`Answer.spoken`, `spokenAnswer`, `spokenGlance`), never a re-read of the visible text. A panel that draws the track speaks `track.panelSpoken` instead: `Answer.spoken` with the boarding sentence inserted after the notes and before the zone note (`withSentence` in `engine/track.ts`, `Kit/Track.swift`, `core/Track.kt`). The web board puts the same sentence in a visually hidden note. A widget or a complication is one stop, `spokenGlance`'s lines: the title, the detail (then where the boat goes in `leave`, `leaveNow` and `untimed`), the zone note or else the next line, and `Demo timetable` with demo data. The flip button, the route and a large widget's rows stay their own stops. | — | scenario fixtures (`spoken`), `fx/track/` (`panelSpoken`), `fx/glance/` |
 | **Refresh** | Every surface wakes at the engine's next text change (`nextTextChange`, `glanceNextChange`, `ClockState.nextRefresh`), which includes terminal-local midnight. | Nothing ticks every second. Countdowns outside the app are system timers. | `RefreshTests`, `fx/scenarios` `nextChange` |
 
 ## One place to change the answer's look on each platform
@@ -169,7 +169,10 @@ as on iPhone, and so does the mode row (in the left column's route). Screenshots
 
 - **Shows:** the short route, the answer (44 pt number with its unit), the
   detail, next line, up to 3 notes and the zone note (the shared
-  `AnswerText`), a `WaveFoot` without the boat, `Demo timetable`.
+  `AnswerText`), a `WaveFoot` without the boat, `Demo timetable`. With no trip
+  known (`TripSurface.known`, after the watch's own choice), `Pick your
+  terminal`, a button that opens the trip picker. `Getting the timetable…` is
+  only for a watch with no timetable.
 - **Engine:** `TripSurface.state` (or `demoState`), `UI` `AnswerText(compact)`.
 - **Too far:** the phone sends the [too-far flag](domain/travel-time.md#the-too-far-flag) with the decision (`WatchBridge`); the watch keeps it in `too-far-flag.json` and passes it to `WatchTrip.state`, so the app shows the app's too-far answer while it is fresh.
 - **Code:** `apple/WhenBoatWatch/WatchApp.swift` (`WatchModel`,
@@ -197,7 +200,10 @@ as on iPhone, and so does the mode row (in the left column's route). Screenshots
   (the boat and `Leave 5:00`, `5:20 ferry · Alameda Seaplane`, next line or
   zone note), `accessoryInline` (`ferry.fill` and `Leave 5:00 · 5:20
   ferry`), `accessoryCircular` (the boat over `LEAVE` over `5:00`),
-  `accessoryCorner` (`5:00` with `ferry.fill` and `Leave by`). The boat is
+  `accessoryCorner` (`5:00` with `ferry.fill` and `Leave by`). With no time to
+  the terminal: `DEPARTS` over `5:20`, and `5:20` with `Departs at`. In a state
+  with neither time: the boat alone, and the symbol with the title as its
+  label. The boat is
   the WhenBoat mark in one color (`AccessoryBoat`); inline and corner labels
   draw only symbols and text, so they use the `ferry.fill` symbol.
 - **Engine and code:** the same `apple/Shared/Widgets/WhenBoatWidget.swift`,
@@ -206,7 +212,8 @@ as on iPhone, and so does the mode row (in the left column's route). Screenshots
   sit under `#if os(iOS)`).
 - **Smart Stack (watch and iOS):** no `WidgetRelevance` or configuration
   intent. `LeaveEntry.relevance` in `LeaveTimeline.swift` scores
-  `120 − minutes`, only in the `leave` and `leaveNow` states.
+  `120 − minutes` in the `leave`, `leaveNow` and `untimed` states, and 120
+  while a watch countdown runs.
 - **Tests:** `GlanceTests`, `GlanceFixtureTests` (`fx/glance/`).
 
 ### Watch countdown
@@ -251,18 +258,24 @@ as on iPhone, and so does the mode row (in the left column's route). Screenshots
 
 - **Shows:** the absolute leave-by time, the ferry, the destination and,
   as the third line, the zone note or else the next option
-  (`zoneNote ?? next`); the large size adds four rows with `Labels.rowDay`. See
+  (`zoneNote ?? next`); the large size adds four rows with `Labels.rowDay`. With
+  no time to the terminal, `Departs at 5:20` over the destination. In any other
+  state, the headline over the engine's detail. See
   [design/surfaces.md](design/surfaces.md#widgets-iphone-ipad-mac-widgetkit-and-android-remoteviews)
   for each size.
 - **Families:** iOS `systemSmall`, `systemMedium`, `systemLarge` (iPad
   only), `accessoryRectangular`, `accessoryInline`, `accessoryCircular`;
   macOS `systemSmall`, `systemMedium`, `systemLarge`.
 - **Engine:** `TripSurface.state` (decision file only, never trip memory
-  or location), the glance title and ferry (`Answer.absoluteTitle` and
-  `.ferry` in `Kit/Glance.swift`, pinned by `fx/glance/`), `Engine.nextTextChange`. `LeaveProvider` precomputes an
-  entry at each text change (leave-by + 1 s, local midnight, trip change,
-  row expiry, estimate expiry) and installs 10 bundled days if the store
-  is empty. With no decision or seed it shows "pick a trip".
+  or location), the glance lines (`Answer.absoluteTitle`, `.ferry`,
+  `glanceDetail`, `glanceThird` and `spokenGlance` in `Kit/Glance.swift`, pinned
+  by `fx/glance/`), `glanceNextChange`. `LeaveProvider` precomputes an
+  entry at each change (that instant, the decision's next leg, the too-far
+  flag's end, a row leaving the list) whenever a line or a row reads
+  differently, and installs 10 bundled days if the store is empty. With no
+  decision, pending migration or seed it shows `Pick your terminal` / `Tap to
+  choose where you catch the boat`. With no timetable at all it shows `No
+  timetable yet` / `Open the app to download it`.
 - **Too far:** `LeaveProvider` reads the [too-far flag](domain/travel-time.md#the-too-far-flag) (`TripFiles.tooFarFlag`) and passes it to `TripSurface.state`. While it is fresh for the leg's FROM and the way the settings give for it, the answer is the untimed one: the title is `Departs at 5:20`, with no leave time. An entry is added where the flag stops counting.
 - **Interactive:** the medium and large widgets have a flip button,
   `SwitchDirectionIntent` (`apple/Shared/App/SharedIntents.swift`) via
@@ -280,7 +293,10 @@ as on iPhone, and so does the mode row (in the left column's route). Screenshots
 ### Control (Control Center, Lock Screen, Action button)
 
 - **Shows:** a button, "Remind me for the next boat"; the result is the
-  planner's confirmation (`Boat horn set for 5:00 PM`).
+  planner's confirmation (`Boat horn set for 5:00 PM`). When the answer has no
+  leave time (`untimed`), it opens the app on that boat's reminder sheet and sets
+  nothing. With no trip known it sets nothing either
+  ([domain/siri.md](domain/siri.md#reminders)).
 - **Code:** `apple/Shared/Widgets/RemindControl.swift`
   (`RemindNextBoatControl`, kind `com.whenboat.app.remind-next-boat`) →
   `RemindMeToLeaveIntent` (a `LiveActivityIntent` that runs in the app
@@ -351,7 +367,10 @@ as on iPhone, and so does the mode row (in the left column's route). Screenshots
   adds `Boats from … also go to …`), `Remind me to leave` (`Voice.reminded`,
   only after the OS accepted it), `Cancel my boat alert`
   (`Voice.cancelChoice`, confirmed first), `Switch direction`;
-  `NeedsTimetableSnippet` when there is nothing to answer from.
+  `NeedsTimetableSnippet` when there is nothing to answer from. `Remind me to
+  leave` opens the app on the boat's reminder sheet when the answer has no leave
+  time. With no trip known, every phrase that names no terminal says
+  `Voice.pickTerminal`.
 - **Engine:** `Kit/Voice.swift` and `Kit/IntentAnswers.swift` over
   `TripSurface.state`, offline, no location or trip memory; the [too-far flag](domain/travel-time.md#the-too-far-flag), when fresh, makes `When to leave` say when the boat departs, with no leave time (`IntentAnswers.Inputs.tooFarFlag`). Pinned by
   `fx/siri/cases.json`; Kotlin (`core/Voice.kt`) and TypeScript
@@ -552,7 +571,9 @@ Roborazzi goldens: `android/app/src/test/screenshots/` and
 ### Home-screen widget (small 2×2 and medium)
 
 - **Shows:** `Leave 5:00`, `5:20 ferry`, the destination, the next option
-  or the zone note; never a countdown, advisory, arrival or connection.
+  or the zone note; never a countdown, advisory, arrival or connection. With
+  no time to the terminal, `Departs at 5:20` over the destination. In any other
+  state, the headline over the engine's detail.
 - **Engine:** `glanceText`, `glanceNextChange`, `spokenGlance`,
   `answer.text.next` / `zoneNote`, through `widgetUiState` in
   `app/ui/WidgetUiState.kt`. Follows the trip decision, never in-memory
@@ -565,7 +586,8 @@ Roborazzi goldens: `android/app/src/test/screenshots/` and
 - **Tests:** `ScreenshotTest` goldens `widget_*`, `WidgetHeadlineColourTest`,
   `WidgetNumberClipTest`, `WidgetRouteGapTest`, `GlanceSurfacesTest`.
 - **App-side strings (not engine; keep in sync with Apple by hand):**
-  `Pick your terminal`, `Set up your commute`, `No timetable yet`, the
+  `Pick your terminal`, `Tap to choose where you catch the boat`, `Set up your
+  commute`, `No timetable yet`, `Open the app to download it`, the
   ` to {destination}` join, `Demo timetable`.
 - **WS:** `woodstockWidgetUiState` in `WoodstockWidget.kt` (`Towards
   Oakland`, dock labels, always dark). Goldens in `testWoodstock`.
@@ -574,7 +596,7 @@ Roborazzi goldens: `android/app/src/test/screenshots/` and
 
 - **Shows:** label = glance title (`Leave 5:00`), subtitle `5:20 ferry`;
   active only while an alert is armed for that sailing; tap opens the
-  reminder sheet. While the [too-far flag](domain/travel-time.md#the-too-far-flag) is fresh the label is `Departs at 5:20`, with no leave time.
+  reminder sheet. While the [too-far flag](domain/travel-time.md#the-too-far-flag) is fresh the label is `Departs at 5:20`, with no leave time. The subtitle stays `5:20 ferry` there, and is the engine's detail in any other state.
 - **Code:** `app/tile/LeaveTileService.kt`, `tileUiState` in
   `app/ui/WidgetUiState.kt` (may use `remindTarget`).
 - **Tests:** `GlanceSurfacesTest`.
@@ -914,7 +936,7 @@ The API and ingest publish data; they never compute a rider's answer.
 |---|---|---|---|---|---|
 | Answer (headline, detail, next, notes, zone note, spoken) | `Engine.answer` | `computeAnswer` | `computeAnswer` | `scenarios/` | app panels (iPhone, iPad, Mac window and popover, Android, both WS apps), watch app, Siri snippet, menu-bar label (title; zone note as tooltip), board, whenboat.com, the CLI and the MCP server; widgets and complications (zone note or next line); reminder sheet (zone note) |
 | Row words, departed row, footnote | `Engine.rows`, `departedRow`, footnote | `Answer.rows`, `departedRow`, `footnoteLine` | `rowStatus`, `departedRow`, `footnotePlan` | `scenarios/` | app, timetable, board |
-| Glance title and ferry | `absoluteTitle`, `ferry` (`Glance.swift`) | `glanceText` | — | `glance/` | widgets, complications, tile, Android countdown |
+| Glance lines (title, ferry, detail, next, spoken) and their next change | `absoluteTitle`, `ferry`, `glanceDetail`, `glanceThird`, `spokenGlance`, `glanceNextChange` (`Glance.swift`) | `glanceText`, `spokenGlance`, `glanceNextChange` | — | `glance/`, `l10n/` | widgets, complications, tile, Android countdown |
 | Live content | `LiveContent.make` | `liveContent` | `liveContent` | `live/` | Live Activity, Android countdown, On my way |
 | After a trip | `TripCheck.make` | `tripCheck` | `tripCheck` | `trip-check/` | the notification after On my way (iPhone, iPad, Android) |
 | Track | `Engine.track` | `track` | `track` | `track/` | app panels, board |

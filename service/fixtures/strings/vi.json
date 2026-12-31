@@ -561,6 +561,7 @@
     "voice.terminalGone": "Bến phà đó không còn trong lịch phà.",
     "voice.whichWay": "Bạn đi hướng nào?",
     "voice.needsTimetable": "Mở {app} một lần để tải lịch phà.",
+    "voice.pickTerminal": "Mở {app} và chọn bến phà của bạn.",
     "voice.notificationsOff": "Thông báo của {app} đang tắt, nên chưa đặt lời nhắc.",
     "voice.sameTerminal": "Điểm đi và điểm đến đều là {terminal}. Hãy chọn hai bến phà khác nhau.",
     "voice.noRoute": "Lịch phà trên thiết bị này không có chuyến từ {from} đến {to}.",

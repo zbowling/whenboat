@@ -1066,5 +1066,130 @@
         }
       }
     ]
+  },
+  "glance": {
+    "description": "glance/cases.json's answer for the scenario in `lang`, in both clocks: title, ferry and spoken { title, detail, next }. The title in leave and leaveNow is row.leave with its first letter in upper case. The apps only: the web has no glance.",
+    "cases": [
+      {
+        "scenario": "evening-12-min",
+        "lang": "es",
+        "expect": {
+          "h12": {
+            "title": "Sal a las 5:00",
+            "ferry": "Inicio de viaje a las 5:20",
+            "spoken": {
+              "title": "Sal a las 5:00 p. m.",
+              "detail": "Inicio de viaje a las 5:20 p. m.",
+              "next": "Otra opción: sal a las 5:45 p. m."
+            }
+          },
+          "h24": {
+            "title": "Sal a las 17:00",
+            "ferry": "Inicio de viaje a las 17:20",
+            "spoken": {
+              "title": "Sal a las 17:00",
+              "detail": "Inicio de viaje a las 17:20",
+              "next": "Otra opción: sal a las 17:45"
+            }
+          }
+        }
+      },
+      {
+        "scenario": "evening-12-min",
+        "lang": "zh-Hant",
+        "expect": {
+          "h12": {
+            "title": "5:00 出發",
+            "ferry": "5:20 的渡輪",
+            "spoken": {
+              "title": "下午5:00 出發",
+              "detail": "下午5:20 的渡輪",
+              "next": "下一個選擇：下午5:45 前出發"
+            }
+          },
+          "h24": {
+            "title": "17:00 出發",
+            "ferry": "17:20 的渡輪",
+            "spoken": {
+              "title": "17:00 出發",
+              "detail": "17:20 的渡輪",
+              "next": "下一個選擇：17:45 前出發"
+            }
+          }
+        }
+      },
+      {
+        "scenario": "evening-12-min",
+        "lang": "zh-Hans",
+        "expect": {
+          "h12": {
+            "title": "5:00 出发",
+            "ferry": "5:20 的渡轮",
+            "spoken": {
+              "title": "下午5:00 出发",
+              "detail": "下午5:20 的渡轮",
+              "next": "下一个选择：下午5:45 前出发"
+            }
+          },
+          "h24": {
+            "title": "17:00 出发",
+            "ferry": "17:20 的渡轮",
+            "spoken": {
+              "title": "17:00 出发",
+              "detail": "17:20 的渡轮",
+              "next": "下一个选择：17:45 前出发"
+            }
+          }
+        }
+      },
+      {
+        "scenario": "evening-12-min",
+        "lang": "tl",
+        "expect": {
+          "h12": {
+            "title": "Alis 5:00",
+            "ferry": "5:20 na ferry",
+            "spoken": {
+              "title": "Alis 5:00 PM",
+              "detail": "5:20 PM na ferry",
+              "next": "Susunod na opsyon: umalis bago mag-5:45 PM"
+            }
+          },
+          "h24": {
+            "title": "Alis 17:00",
+            "ferry": "17:20 na ferry",
+            "spoken": {
+              "title": "Alis 17:00",
+              "detail": "17:20 na ferry",
+              "next": "Susunod na opsyon: umalis bago mag-17:45"
+            }
+          }
+        }
+      },
+      {
+        "scenario": "evening-12-min",
+        "lang": "vi",
+        "expect": {
+          "h12": {
+            "title": "Đi 5:00",
+            "ferry": "Chuyến phà 5:20",
+            "spoken": {
+              "title": "Đi 5:00 CH",
+              "detail": "Chuyến phà 5:20 CH",
+              "next": "Lựa chọn tiếp theo: đi trước 5:45 CH"
+            }
+          },
+          "h24": {
+            "title": "Đi 17:00",
+            "ferry": "Chuyến phà 17:20",
+            "spoken": {
+              "title": "Đi 17:00",
+              "detail": "Chuyến phà 17:20",
+              "next": "Lựa chọn tiếp theo: đi trước 17:45"
+            }
+          }
+        }
+      }
+    ]
   }
 }

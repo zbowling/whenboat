@@ -561,6 +561,7 @@
     "voice.terminalGone": "Wala na sa iskedyul ang terminal na iyon.",
     "voice.whichWay": "Saan ka papunta?",
     "voice.needsTimetable": "Buksan ang {app} nang isang beses para i-download ang iskedyul.",
+    "voice.pickTerminal": "Buksan ang {app} at piliin ang terminal mo.",
     "voice.notificationsOff": "Naka-off ang mga notification para sa {app}, kaya walang na-set na alerto.",
     "voice.sameTerminal": "Parehong {terminal} ang pinanggalingan at pupuntahan. Pumili ng dalawang magkaibang terminal.",
     "voice.noRoute": "Walang barko mula {from} papuntang {to} sa iskedyul ng device na ito.",

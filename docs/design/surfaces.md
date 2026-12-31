@@ -12,18 +12,31 @@ Every glanceable surface follows one rule:
   time** (`Leave 5:00`).
 - **Only system-driven timers count down**, such as the Live Activity's.
 
-Each surface refreshes at the engine's `nextTextChange`, which includes
-local midnight.
+Each surface refreshes at the engine's next change (`glanceNextChange`), which
+includes local midnight.
 
-The glance title and ferry come from the engine and are pinned by
-`service/fixtures/glance/cases.json` (Apple and Android): the title is
-`Leave 5:00` in the `leave` and `leaveNow` states and the engine's headline
-otherwise; the ferry (`5:20 ferry`, the scheduled time, never the estimate)
-exists only in leave states, so outside them a surface shows the headline
-and detail and never a dayless `7:10 ferry`. Joins such as `to Alameda
-Seaplane`, the `LEAVE` labels and the Demo markers are the surfaces' own
-(see [leave-time.md](../domain/leave-time.md)); whether to keep `to …` on
-the widgets and where the Demo marker goes are open questions.
+The glance's lines come from the engine and are pinned by
+`service/fixtures/glance/cases.json` (Apple and Android):
+
+- **Leave states** (`leave`, `leaveNow`): the title is `Leave 5:00` and the
+  ferry `5:20 ferry`, the scheduled time, never the estimate.
+- **No time to the terminal** (`untimed`): the title is `Departs at 5:20`. The
+  line under it on a widget is where the boat goes, `to Alameda Seaplane`.
+- **Any other state:** the title is the engine's headline and the line under it
+  the engine's detail: `No more boats today` over `Next: tomorrow 7:10 AM ferry
+  · leave by 6:50 AM`. Never a dayless `7:10 ferry`, and never `to …` alone,
+  which would name no boat.
+
+Joins such as `to Alameda Seaplane`, the `LEAVE` and `DEPARTS` labels and the
+Demo markers are the surfaces' own (see
+[leave-time.md](../domain/leave-time.md)); whether to keep `to …` on the widgets
+and where the Demo marker goes are open questions. A screen reader hears a widget or a complication as one stop: the
+glance's spoken lines with day periods, never a re-read of the short times.
+
+With no trip known, a widget says `Pick your terminal` over `Tap to choose where
+you catch the boat`. With no timetable on the device it says `No timetable yet`
+over `Open the app to download it`: a widget never downloads one, so it never
+says it is getting it. An accessory shows only the first of the two lines.
 
 **The journey line is the main screen's only**
 ([components.md](components.md#the-journey-line),
@@ -47,12 +60,12 @@ its complications, the Mac menu bar, notifications). See
 
 | Size | Content |
 |---|---|
-| Small | `Leave` (15 medium `ink2`), then `5:00` (52 bold `ink`), then `5:20 ferry` (15 medium), then `to Alameda Seaplane` (13 `ink2`, 2 lines). The wave runs along the bottom edge; the boat is hidden below 120 pt width. Background `panel`. |
-| Medium | The small layout on the left, and on the right FROM/TO in the route style with `Next option: leave 5:45`. |
+| Small | `Leave` (15 medium `ink2`), then `5:00` (52 bold `ink`), then `5:20 ferry` (15 medium), then `to Alameda Seaplane` (13 `ink2`, 2 lines). With no time to the terminal, `Departs at 5:20` over `to Alameda Seaplane`. In any other state, the headline over the engine's detail in place of `to …` (up to 3 lines, scaled before it is cut). The wave runs along the bottom edge; the boat is hidden below 120 pt width. Background `panel`. |
+| Medium | The small layout on the left, and on the right FROM/TO in the route style with `Next option: leave 5:45` (`Last boat today was 8:10` once the day's boats have gone). |
 | Large (iPad, Mac) | The medium layout on top, then the next four rows of the timetable. As built, a row whose boat departs on another day carries that day under its time (`Labels.rowDay`, 11 pt `ink2`). |
-| Lock Screen rectangular | The boat (the mark in one color, 22 pt wide) and `Leave 5:00` (bold; the boat goes first where the title doesn't fit beside it at full size), `5:20 ferry · Alameda Seaplane`, `Next option: leave 5:45`, each line fitting on one line. Use `ViewThatFits` to drop the third line before clipping. As built, the third line is the zone note when there is one, and with demo data it is `Demo timetable`, kept at every step (`widget-lock-rectangular-render.png`). |
+| Lock Screen rectangular | The boat (the mark in one color, 22 pt wide) and `Leave 5:00` (bold; the boat goes first where the title doesn't fit beside it at full size), `5:20 ferry · Alameda Seaplane`, `Next option: leave 5:45`, each line fitting on one line. With no time to the terminal the second line is the destination alone. In any other state it is the engine's detail, on up to 2 lines. Use `ViewThatFits` to drop the third line before clipping. As built, the third line is the zone note when there is one, and with demo data it is `Demo timetable`, kept at every step (`widget-lock-rectangular-render.png`). |
 | Lock Screen inline | The `ferry.fill` symbol, then `Leave 5:00 · 5:20 ferry` (as built, `· Demo` is added with demo data) |
-| Lock Screen circular | The boat (the mark, 16 pt wide) over `LEAVE` (9 semibold) over `5:00` (17 bold) (as built, `DEMO` under it with demo data; where it doesn't all fit, the boat goes first) |
+| Lock Screen circular | The boat (the mark, 16 pt wide) over `LEAVE` (9 semibold) over `5:00` (17 bold); `DEPARTS` over `5:20` with no time to the terminal. In a state with neither time, only the boat: never a label over a dash (as built, `DEMO` under it with demo data; where it doesn't all fit, the boat goes first) |
 | Interactive (iOS 17+) | The medium widget gets a ↕︎ flip button (an App Intent, `SwitchDirectionIntent`). As built, it shows the reversed trip until the decision's next leg, and the app makes it a pick the next time it runs (`TripSurface.flipped`). |
 
 The deep link opens the main screen on the trip the app chooses and is
@@ -134,13 +147,16 @@ is cancelled. It runs on local updates only; there's no push server.
   doesn't fit) and the engine's next line, `Next option: leave 5:45` (the
   zone note instead when there is one); the inline is `Leave 5:00 · 5:20
   ferry`; the circular is `LEAVE` over `5:00`; the corner is `5:00` with a
-  `Leave by` label. Each carries a boat so the time reads as the time to
+  `Leave by` label. With no time to the terminal the circular is `DEPARTS` over
+  `5:20` and the corner `5:20` with `Departs at`. In a state with neither time
+  the circular is the boat alone and the corner the `ferry.fill` symbol with the
+  title as its label (`No more boats today`). Each carries a boat so the time reads as the time to
   leave for the ferry: the mark beside the rectangular's `Leave 5:00` and
   above the circular's `LEAVE`, and the `ferry.fill` symbol before the
   inline text and the corner's label. They follow the trip the watch shows, its own choice
   included. Demo data adds its marker on each: `Demo timetable` as
   the rectangular's third line, `· Demo` inline, `DEMO` on the circular and
-  `Demo · Leave by` on the corner.
+  `Demo · Leave by` or `Demo · Departs at` on the corner.
 
 ## Mac menu bar
 
@@ -158,7 +174,9 @@ is cancelled. It runs on local updates only; there's no push server.
 ## Android extras
 
 - **Quick Settings tile:** label `Leave 5:00`, subtitle `5:20 ferry`. Tapping
-  it opens the reminder sheet for that sailing. As built, demo data puts
+  it opens the reminder sheet for that sailing. With no time to the terminal it is
+  `Departs at 5:20` over `5:20 ferry`; in any other state the subtitle is the
+  engine's detail. As built, demo data puts
   `Demo` before the subtitle, and an armed reminder makes the tile active.
 - **Live update** (Android 16 progress-style ongoing notification): the
   route, `Leave by 5:00`, and a chronometer counting down to leave-by.

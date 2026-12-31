@@ -561,6 +561,7 @@
     "voice.terminalGone": "That terminal is no longer in the timetable.",
     "voice.whichWay": "Which way are you going?",
     "voice.needsTimetable": "Open {app} once to download the timetable.",
+    "voice.pickTerminal": "Open {app} and pick your terminal.",
     "voice.notificationsOff": "Notifications are off for {app}, so no alert was set.",
     "voice.sameTerminal": "From and To are both {terminal}. Choose two different terminals.",
     "voice.noRoute": "The timetable on this device has no boats from {from} to {to}.",

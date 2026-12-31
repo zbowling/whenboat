@@ -257,7 +257,7 @@ or `leaveNow`; every other state is unchanged.
 | Headline | `Departs in 22 min` |
 | Detail | `5:20 ferry · arrives 5:45`; `5:20 ferry · est. 5:28` when a fresh estimate moved it |
 | Footnote | Why there is no time: `Your time to the terminal isn't set` (Woodstock: `the dock`), `Too far to walk from here` or `No estimate from here`; then the boarding line's note when the boat is in a window |
-| Glance | `Departs at 5:20`, and `Then 6:05 ferry` with no arrival |
+| Glance | `Departs at 5:20`, and `Then 6:05 ferry` with no arrival. The line between them is where the boat goes on a widget (`to Alameda Seaplane`), since the title already says the time, and `5:20 ferry` on Android's tile |
 
 The day's last boat, held in port by a later estimate, stays the answer until
 it leaves. When several are held, it is the last of them. A reminder can still
@@ -936,8 +936,16 @@ The engines collect every candidate after the first three in the answer's
 row's arrival) and take the earliest one still ahead of `now`.
 
 Notes may lag by at most one minute in leave states. Every scenario pins it
-as `expect.nextChange`. Widgets and complications also add the commute's
-next direction change (`nextAutoChange`).
+as `expect.nextChange`.
+
+**A glance redraws less often** (`glanceNextChange`, pinned by
+`glance/cases.json` `nextChange` and, for a suspended service, by
+`suspensions/cases.json`). It takes the same instants, without the minute
+countdown and the departed row's arrival, which it never shows: midnight, the
+primary's `leaveBy + 1 ms`, an estimate going stale, a boat in port leaving and
+a suspended boat's `leaveBy + 1 ms`. The surface then adds the next leg of the
+[trip decision](commute-model.md#widgets-the-watch-and-the-mac)
+and the end of the [too-far flag](travel-time.md#the-too-far-flag).
 
 Glance strings (engine-built on Apple and Android, rendered verbatim;
 pinned by `service/fixtures/glance/cases.json`):
@@ -945,16 +953,30 @@ pinned by `service/fixtures/glance/cases.json`):
 - **Absolute title**: `Leave 5:00` (time without day period) in `leave`
   **and** `leaveNow`, never a countdown and never `Leave now`; otherwise the
   engine headline (`Departs at 5:20` in `untimed`; `No more boats today`, `Timetable expired`, …).
+  In every language it is the row's `leave {time}` (`row.leave`) with a
+  capital: `Sal a las 5:00`, `Alis 5:00` (`l10n/cases.json` `glance`).
 - **Ferry**: `5:20 ferry`, the scheduled departure (never the estimate), in
   `leave` and `leaveNow` only. Otherwise there is none: a time with no day
   label must not describe another day's boat.
+- **Detail**: the line under the title when there is no ferry line. It is the
+  engine's detail, which names the day and time of the next boat (`Next:
+  tomorrow 7:10 AM ferry · leave by 6:50 AM`), says when the timetable ended
+  or gives a suspended boat's time. In `untimed` it is `5:20 ferry`.
+- **Next**: the zone note when there is one, else the engine's next line
+  (`Next option: leave 5:45`), in `untimed` without the arrival. It is the
+  first line dropped where space is short.
+- **Spoken**: the same lines with day periods, as one stop for a screen
+  reader: `Leave 5:00 PM`, `5:20 PM ferry`, `Next option: leave 5:45 PM`
+  (`spoken`). A widget or a complication adds where the boat goes in
+  `leave`, `leaveNow` and `untimed`, and `Demo timetable` with demo data.
 - **Live countdown** (iOS Live Activity, Android live update): `Leave by
   5:00 · 5:20 ferry` over the route `San Francisco → Alameda Seaplane`, with
   leave-by from the per-sailing rule (an earlier estimate moves it, a delay
   doesn't).
 - Not engine strings, so not pinned: layout joins of the pieces above
   (`Leave 5:00 · 5:20 ferry`, `5:20 ferry · Alameda Seaplane`), the static
-  `LEAVE` / `Leave` / `Leave by` labels, the `to Alameda Seaplane` line
-  (decision pending), Demo markers (placement pending), the Live
+  `LEAVE` / `DEPARTS` / `Leave` / `Leave by` / `Departs at` labels, the
+  `to Alameda Seaplane` line (decision pending), Demo markers (placement
+  pending), the Live
   Activity's `Time to leave` / `5:20 ferry cancelled` phases (Apple only;
   lifecycle pending) and the Mac menu bar's `12 min` (Apple only).

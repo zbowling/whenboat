@@ -2330,7 +2330,9 @@ a surface shows the last leg whose `at` ≤ now; the last leg stays until the ap
   pick, the migrated commute), else `Pick your terminal` / `Tap to choose
   where you catch the boat` with no answer. Glance surfaces never name the
   app, so not `Open WhenBoat` ([Cross-platform
-  parity](#cross-platform-parity)).
+  parity](#cross-platform-parity)). The watch app shows `Pick your terminal`
+  as a button that opens its trip picker. Siri, Shortcuts and the control say
+  so in words and set no alert ([siri.md](siri.md#no-trip-known)).
 - **The Mac app** has no location in v1. Its setup is the
   [fallback](#the-fallback-pick-a-terminal) with no ask; it keeps its own
   memory from picks and looks, and its menu bar and widgets follow its own
@@ -3514,9 +3516,10 @@ behavior or engine text):
   fallback list's pick or the migrated commute; on Apple a migration the
   app hasn't run yet counts, as Android runs it in the widget's own
   process), else Woodstock's one route, else `Pick your terminal` / `Tap to
-  choose where you catch the boat` with no answer. Never a pair nobody
-  chose, and no app name on a glance surface (both platforms' rule), so
-  not the older `Open WhenBoat` (owner question G).
+  choose where you catch the boat` with no answer. The watch app, Siri and
+  the control follow the same rule. Never a pair nobody chose, and no app name
+  on a glance surface (both platforms' rule), so not the older `Open WhenBoat`
+  (owner question G).
 - **Android's static shortcuts** keep their ids and links (`morning`,
   `evening`) and are picks of the first trip (the seed) and its reverse,
   labelled `Your trip` and `Your way back` (`Way back` when short). With no

@@ -1,16 +1,27 @@
 {
-  "description": "answers: for the scenario's answer, `title` is `Leave {leave-by}` (time without day period, never a countdown, also in leaveNow) in leave and leaveNow, `Departs at {scheduled departure}` in untimed (never a countdown), else the engine headline; `ferry` is `{scheduled departure} ferry` in leave and leaveNow (never the estimate), else null (a time with no day label can't describe another day's boat); `third` (when present, Apple's widgets and complications, which show no detail line) is the line under them: the zone note, else the next line. In untimed the next line leaves out the arrival (`Then 6:05 ferry`), and `detail` (when present, Android's widgets and tile) is `{scheduled departure} ferry` in place of the engine's detail. live: for one sailing, `line` is `Leave by {leave-by} · {scheduled departure} ferry` and `route` is `{from shortName} → {to shortName}`, with leave-by from the engine's per-sailing rule.",
+  "description": "answers: for the scenario's answer, `title` is `Leave {leave-by}` (time without day period, never a countdown, also in leaveNow) in leave and leaveNow, `Departs at {scheduled departure}` in untimed (never a countdown), else the engine headline. `ferry` is `{scheduled departure} ferry` in leave and leaveNow (never the estimate), else null (a time with no day label can't describe another day's boat). `detail` (absent in leave and leaveNow, where `ferry` has its place) is the line under the title: `{scheduled departure} ferry` in untimed, else the engine's detail, which names the day and time of the next boat. `third` (when present) is the line after it: the zone note, else the next line; in untimed the next line leaves out the arrival (`Then 6:05 ferry`). `spoken` is what a screen reader hears: `title`, `detail` (the ferry in leave and leaveNow) and `next` (null when there is no next line; a surface with a zone note says that instead) with day periods on the 12-hour clock and ` · ` heard as the catalog's punct.spokenSeparator. In untimed `next` is the catalog's sentence, its full stop included. `nextChange` (when present): glanceNextChange(answer, now), when the surface redraws: the earliest of the next terminal-local midnight, the primary's leave-by + 1 ms while it is ahead, each fresh estimate going stale, a boat in port leaving and a suspended boat's leave-by + 1 ms (suspensions/cases.json `nextChange`). It leaves out the minute countdown and the departed row's arrival, which a glance doesn't show. live: for one sailing, `line` is `Leave by {leave-by} · {scheduled departure} ferry` and `route` is `{from shortName} → {to shortName}`, with leave-by from the engine's per-sailing rule.",
   "answers": [
     {
       "scenario": "evening-12-min",
+      "nextChange": "2026-12-07T17:00:00.001-08:00",
       "expect": {
         "h12": {
           "title": "Leave 5:00",
-          "ferry": "5:20 ferry"
+          "ferry": "5:20 ferry",
+          "spoken": {
+            "title": "Leave 5:00 PM",
+            "detail": "5:20 PM ferry",
+            "next": "Next option: leave 5:45 PM"
+          }
         },
         "h24": {
           "title": "Leave 17:00",
-          "ferry": "17:20 ferry"
+          "ferry": "17:20 ferry",
+          "spoken": {
+            "title": "Leave 17:00",
+            "detail": "17:20 ferry",
+            "next": "Next option: leave 17:45"
+          }
         }
       }
     },
@@ -19,24 +30,45 @@
       "expect": {
         "h12": {
           "title": "Leave 5:00",
-          "ferry": "5:20 ferry"
+          "ferry": "5:20 ferry",
+          "spoken": {
+            "title": "Leave 5:00 PM",
+            "detail": "5:20 PM ferry",
+            "next": "Next option: leave 5:45 PM"
+          }
         },
         "h24": {
           "title": "Leave 17:00",
-          "ferry": "17:20 ferry"
+          "ferry": "17:20 ferry",
+          "spoken": {
+            "title": "Leave 17:00",
+            "detail": "17:20 ferry",
+            "next": "Next option: leave 17:45"
+          }
         }
       }
     },
     {
       "scenario": "early-departure-moves-deadline",
+      "nextChange": "2026-12-07T16:55:01-08:00",
       "expect": {
         "h12": {
           "title": "Leave 4:57",
-          "ferry": "5:20 ferry"
+          "ferry": "5:20 ferry",
+          "spoken": {
+            "title": "Leave 4:57 PM",
+            "detail": "5:20 PM ferry",
+            "next": "Next option: leave 5:45 PM"
+          }
         },
         "h24": {
           "title": "Leave 16:57",
-          "ferry": "17:20 ferry"
+          "ferry": "17:20 ferry",
+          "spoken": {
+            "title": "Leave 16:57",
+            "detail": "17:20 ferry",
+            "next": "Next option: leave 17:45"
+          }
         }
       }
     },
@@ -45,11 +77,21 @@
       "expect": {
         "h12": {
           "title": "Leave 5:00",
-          "ferry": "5:20 ferry"
+          "ferry": "5:20 ferry",
+          "spoken": {
+            "title": "Leave 5:00 PM",
+            "detail": "5:20 PM ferry",
+            "next": "Next option: leave 5:45 PM"
+          }
         },
         "h24": {
           "title": "Leave 17:00",
-          "ferry": "17:20 ferry"
+          "ferry": "17:20 ferry",
+          "spoken": {
+            "title": "Leave 17:00",
+            "detail": "17:20 ferry",
+            "next": "Next option: leave 17:45"
+          }
         }
       }
     },
@@ -58,11 +100,21 @@
       "expect": {
         "h12": {
           "title": "Leave 5:45",
-          "ferry": "6:05 ferry"
+          "ferry": "6:05 ferry",
+          "spoken": {
+            "title": "Leave 5:45 PM",
+            "detail": "6:05 PM ferry",
+            "next": "Next option: leave 6:40 PM"
+          }
         },
         "h24": {
           "title": "Leave 17:45",
-          "ferry": "18:05 ferry"
+          "ferry": "18:05 ferry",
+          "spoken": {
+            "title": "Leave 17:45",
+            "detail": "18:05 ferry",
+            "next": "Next option: leave 18:40"
+          }
         }
       }
     },
@@ -71,11 +123,21 @@
       "expect": {
         "h12": {
           "title": "Leave 6:50",
-          "ferry": "7:10 ferry"
+          "ferry": "7:10 ferry",
+          "spoken": {
+            "title": "Leave 6:50 AM",
+            "detail": "7:10 AM ferry",
+            "next": "Next option: leave 8:20 AM"
+          }
         },
         "h24": {
           "title": "Leave 06:50",
-          "ferry": "07:10 ferry"
+          "ferry": "07:10 ferry",
+          "spoken": {
+            "title": "Leave 06:50",
+            "detail": "07:10 ferry",
+            "next": "Next option: leave 08:20"
+          }
         }
       }
     },
@@ -84,37 +146,75 @@
       "expect": {
         "h12": {
           "title": "Leave 12:10",
-          "ferry": "12:30 ferry"
+          "ferry": "12:30 ferry",
+          "spoken": {
+            "title": "Leave 12:10 AM",
+            "detail": "12:30 AM ferry",
+            "next": "Last boat of the day"
+          }
         },
         "h24": {
           "title": "Leave 00:10",
-          "ferry": "00:30 ferry"
+          "ferry": "00:30 ferry",
+          "spoken": {
+            "title": "Leave 00:10",
+            "detail": "00:30 ferry",
+            "next": "Last boat of the day"
+          }
         }
       }
     },
     {
       "scenario": "no-more-boats-today",
+      "nextChange": "2026-12-08T00:00:00-08:00",
       "expect": {
         "h12": {
           "title": "No more boats today",
-          "ferry": null
+          "ferry": null,
+          "detail": "Next: tomorrow 7:10 AM ferry · leave by 6:50 AM",
+          "third": "Last boat today was 8:10",
+          "spoken": {
+            "title": "No more boats today",
+            "detail": "Next: tomorrow 7:10 AM ferry, leave by 6:50 AM",
+            "next": "Last boat today was 8:10 PM"
+          }
         },
         "h24": {
           "title": "No more boats today",
-          "ferry": null
+          "ferry": null,
+          "detail": "Next: tomorrow 07:10 ferry · leave by 06:50",
+          "third": "Last boat today was 20:10",
+          "spoken": {
+            "title": "No more boats today",
+            "detail": "Next: tomorrow 07:10 ferry, leave by 06:50",
+            "next": "Last boat today was 20:10"
+          }
         }
       }
     },
     {
       "scenario": "weekend-no-service",
+      "nextChange": "2026-12-13T00:00:00-08:00",
       "expect": {
         "h12": {
           "title": "No boats today",
-          "ferry": null
+          "ferry": null,
+          "detail": "Next: Mon 7:00 AM ferry · leave by 6:40 AM",
+          "spoken": {
+            "title": "No boats today",
+            "detail": "Next: Mon 7:00 AM ferry, leave by 6:40 AM",
+            "next": null
+          }
         },
         "h24": {
           "title": "No boats today",
-          "ferry": null
+          "ferry": null,
+          "detail": "Next: Mon 07:00 ferry · leave by 06:40",
+          "spoken": {
+            "title": "No boats today",
+            "detail": "Next: Mon 07:00 ferry, leave by 06:40",
+            "next": null
+          }
         }
       }
     },
@@ -123,11 +223,23 @@
       "expect": {
         "h12": {
           "title": "No boats today",
-          "ferry": null
+          "ferry": null,
+          "detail": "Next: tomorrow 7:20 AM ferry · leave by 7:05 AM",
+          "spoken": {
+            "title": "No boats today",
+            "detail": "Next: tomorrow 7:20 AM ferry, leave by 7:05 AM",
+            "next": null
+          }
         },
         "h24": {
           "title": "No boats today",
-          "ferry": null
+          "ferry": null,
+          "detail": "Next: tomorrow 07:20 ferry · leave by 07:05",
+          "spoken": {
+            "title": "No boats today",
+            "detail": "Next: tomorrow 07:20 ferry, leave by 07:05",
+            "next": null
+          }
         }
       }
     },
@@ -136,11 +248,25 @@
       "expect": {
         "h12": {
           "title": "Timetable expired",
-          "ferry": null
+          "ferry": null,
+          "detail": "Verified timetable ended Sun Dec 6",
+          "third": "Check the operator for current times",
+          "spoken": {
+            "title": "Timetable expired",
+            "detail": "Verified timetable ended Sun Dec 6",
+            "next": "Check the operator for current times"
+          }
         },
         "h24": {
           "title": "Timetable expired",
-          "ferry": null
+          "ferry": null,
+          "detail": "Verified timetable ended Sun Dec 6",
+          "third": "Check the operator for current times",
+          "spoken": {
+            "title": "Timetable expired",
+            "detail": "Verified timetable ended Sun Dec 6",
+            "next": "Check the operator for current times"
+          }
         }
       }
     },
@@ -149,11 +275,23 @@
       "expect": {
         "h12": {
           "title": "Timetable unverified",
-          "ferry": null
+          "ferry": null,
+          "detail": "Coverage unknown · check the operator",
+          "spoken": {
+            "title": "Timetable unverified",
+            "detail": "Coverage unknown, check the operator",
+            "next": null
+          }
         },
         "h24": {
           "title": "Timetable unverified",
-          "ferry": null
+          "ferry": null,
+          "detail": "Coverage unknown · check the operator",
+          "spoken": {
+            "title": "Timetable unverified",
+            "detail": "Coverage unknown, check the operator",
+            "next": null
+          }
         }
       }
     },
@@ -164,13 +302,23 @@
           "title": "Departs at 9:05",
           "ferry": null,
           "detail": "9:05 ferry",
-          "third": "Then 10:35 ferry"
+          "third": "Then 10:35 ferry",
+          "spoken": {
+            "title": "Departs at 9:05 PM",
+            "detail": "9:05 PM ferry",
+            "next": "Then the 10:35 PM ferry."
+          }
         },
         "h24": {
           "title": "Departs at 21:05",
           "ferry": null,
           "detail": "21:05 ferry",
-          "third": "Then 22:35 ferry"
+          "third": "Then 22:35 ferry",
+          "spoken": {
+            "title": "Departs at 21:05",
+            "detail": "21:05 ferry",
+            "next": "Then the 22:35 ferry."
+          }
         }
       }
     },
@@ -181,13 +329,23 @@
           "title": "Departs at 9:05",
           "ferry": null,
           "detail": "9:05 ferry",
-          "third": "Then 10:35 ferry"
+          "third": "Then 10:35 ferry",
+          "spoken": {
+            "title": "Departs at 9:05 PM",
+            "detail": "9:05 PM ferry",
+            "next": "Then the 10:35 PM ferry."
+          }
         },
         "h24": {
           "title": "Departs at 21:05",
           "ferry": null,
           "detail": "21:05 ferry",
-          "third": "Then 22:35 ferry"
+          "third": "Then 22:35 ferry",
+          "spoken": {
+            "title": "Departs at 21:05",
+            "detail": "21:05 ferry",
+            "next": "Then the 22:35 ferry."
+          }
         }
       }
     },
@@ -198,13 +356,23 @@
           "title": "Departs at 9:05",
           "ferry": null,
           "detail": "9:05 ferry",
-          "third": "Then 10:35 ferry"
+          "third": "Then 10:35 ferry",
+          "spoken": {
+            "title": "Departs at 9:05 PM",
+            "detail": "9:05 PM ferry",
+            "next": "Then the 10:35 PM ferry."
+          }
         },
         "h24": {
           "title": "Departs at 21:05",
           "ferry": null,
           "detail": "21:05 ferry",
-          "third": "Then 22:35 ferry"
+          "third": "Then 22:35 ferry",
+          "spoken": {
+            "title": "Departs at 21:05",
+            "detail": "21:05 ferry",
+            "next": "Then the 22:35 ferry."
+          }
         }
       }
     },
@@ -215,13 +383,23 @@
           "title": "Departs at 5:26",
           "ferry": null,
           "detail": "5:26 ferry",
-          "third": "Then 5:48 ferry"
+          "third": "Then 5:48 ferry",
+          "spoken": {
+            "title": "Departs at 5:26 PM",
+            "detail": "5:26 PM ferry",
+            "next": "Then the 5:48 PM ferry."
+          }
         },
         "h24": {
           "title": "Departs at 17:26",
           "ferry": null,
           "detail": "17:26 ferry",
-          "third": "Then 17:48 ferry"
+          "third": "Then 17:48 ferry",
+          "spoken": {
+            "title": "Departs at 17:26",
+            "detail": "17:26 ferry",
+            "next": "Then the 17:48 ferry."
+          }
         }
       }
     },
@@ -232,47 +410,79 @@
           "title": "Departs at 5:20",
           "ferry": null,
           "detail": "5:20 ferry",
-          "third": "Then 6:05 ferry"
+          "third": "Then 6:05 ferry",
+          "spoken": {
+            "title": "Departs at 5:20 PM",
+            "detail": "5:20 PM ferry",
+            "next": "Then the 6:05 PM ferry."
+          }
         },
         "h24": {
           "title": "Departs at 17:20",
           "ferry": null,
           "detail": "17:20 ferry",
-          "third": "Then 18:05 ferry"
+          "third": "Then 18:05 ferry",
+          "spoken": {
+            "title": "Departs at 17:20",
+            "detail": "17:20 ferry",
+            "next": "Then the 18:05 ferry."
+          }
         }
       }
     },
     {
       "scenario": "untimed-departing-now",
+      "nextChange": "2026-12-07T17:20:00.001-08:00",
       "expect": {
         "h12": {
           "title": "Departs at 5:20",
           "ferry": null,
           "detail": "5:20 ferry",
-          "third": "Then 6:05 ferry"
+          "third": "Then 6:05 ferry",
+          "spoken": {
+            "title": "Departs at 5:20 PM",
+            "detail": "5:20 PM ferry",
+            "next": "Then the 6:05 PM ferry."
+          }
         },
         "h24": {
           "title": "Departs at 17:20",
           "ferry": null,
           "detail": "17:20 ferry",
-          "third": "Then 18:05 ferry"
+          "third": "Then 18:05 ferry",
+          "spoken": {
+            "title": "Departs at 17:20",
+            "detail": "17:20 ferry",
+            "next": "Then the 18:05 ferry."
+          }
         }
       }
     },
     {
       "scenario": "untimed-last-boat-still-in-port",
+      "nextChange": "2026-12-07T20:18:00-08:00",
       "expect": {
         "h12": {
           "title": "Departs at 8:10",
           "ferry": null,
           "detail": "8:10 ferry",
-          "third": "Last boat of the day"
+          "third": "Last boat of the day",
+          "spoken": {
+            "title": "Departs at 8:10 PM",
+            "detail": "8:10 PM ferry",
+            "next": "Last boat of the day."
+          }
         },
         "h24": {
           "title": "Departs at 20:10",
           "ferry": null,
           "detail": "20:10 ferry",
-          "third": "Last boat of the day"
+          "third": "Last boat of the day",
+          "spoken": {
+            "title": "Departs at 20:10",
+            "detail": "20:10 ferry",
+            "next": "Last boat of the day."
+          }
         }
       }
     },
@@ -282,12 +492,24 @@
         "h12": {
           "title": "No more boats today",
           "ferry": null,
-          "third": "Last boat today was 8:10"
+          "detail": "Next: tomorrow 7:10 AM ferry",
+          "third": "Last boat today was 8:10",
+          "spoken": {
+            "title": "No more boats today",
+            "detail": "Next: tomorrow 7:10 AM ferry",
+            "next": "Last boat today was 8:10 PM"
+          }
         },
         "h24": {
           "title": "No more boats today",
           "ferry": null,
-          "third": "Last boat today was 20:10"
+          "detail": "Next: tomorrow 07:10 ferry",
+          "third": "Last boat today was 20:10",
+          "spoken": {
+            "title": "No more boats today",
+            "detail": "Next: tomorrow 07:10 ferry",
+            "next": "Last boat today was 20:10"
+          }
         }
       }
     },
@@ -296,11 +518,23 @@
       "expect": {
         "h12": {
           "title": "Timetable unverified",
-          "ferry": null
+          "ferry": null,
+          "detail": "Next: tomorrow 7:10 AM ferry · leave by 6:50 AM",
+          "spoken": {
+            "title": "Timetable unverified",
+            "detail": "Next: tomorrow 7:10 AM ferry, leave by 6:50 AM",
+            "next": null
+          }
         },
         "h24": {
           "title": "Timetable unverified",
-          "ferry": null
+          "ferry": null,
+          "detail": "Next: tomorrow 07:10 ferry · leave by 06:50",
+          "spoken": {
+            "title": "Timetable unverified",
+            "detail": "Next: tomorrow 07:10 ferry, leave by 06:50",
+            "next": null
+          }
         }
       }
     }

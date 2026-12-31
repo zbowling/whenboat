@@ -1637,6 +1637,9 @@ fix.
   line (the commute floor, `at least 116 min to the terminal`), never at
   the usual time, so it never offers the leave-by the answer dropped. The
   rider can still change the minutes, as for any boat.
+- `Remind me` from outside the app (Android's shortcut and tile, Siri and the
+  control) opens that sheet when the answer has no leave time, and sets nothing
+  by itself ([siri.md](siri.md#reminders)).
 
 ### The too-far flag
 
@@ -1675,7 +1678,7 @@ What each surface shows while the flag is fresh:
 |---|---|
 | Home and Lock Screen widgets, complications (Apple), Android widget and Quick Settings tile | What they show with location off: `Departs at 5:20` where the leave time was, and rows with departures and arrivals only. They reload when the flag stops counting. |
 | Watch app | The app's too-far answer (`Departs in 22 min`, the footnote, the rows). It gets the flag from the phone with the decision. |
-| Siri and App Shortcuts | The engine's spoken sentence: when the boat departs, and no leave time. |
+| Siri and App Shortcuts | The engine's spoken sentence: when the boat departs, and no leave time. `Remind me` and the control open the app on that boat's reminder sheet and set nothing. |
 | Live Activity (iPhone) and the live countdown (Android) | The countdown for a boat from that terminal in that way **ends**: it never counts down to a leave time the flag says can't be made. The leave alert stays armed, and the countdown isn't started again for that boat. A trip the rider started with On my way is left alone. |
 
 A different terminal or way ignores the flag, and the Mac never has one.

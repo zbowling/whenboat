@@ -60,7 +60,7 @@ TypeScript's; Kotlin's `Voice` object uses the same names, and Swift's:
 | `cancelChoice` | `Voice.cancelChoice(_:now:style:)` (`Voice.ArmedAlert(ArmedReminder)`) |
 | `sailingEntity` | `Voice.sailingEntity(departure:leaveBy:now:timeZone:from:to:style:)` |
 | `shuttleDialog` | `Voice.shuttle(_:at:demo:)` |
-| messages | `Voice.needsTimetable(appName:)`, `.notificationsOff(appName:)`, `.sameTerminal(_:)`, `.noRoute(from:to:)`, `.noTimetable(_:end:)`, `.sailingGone`, `.noAlert`, `.demo` |
+| messages | `Voice.needsTimetable(appName:)`, `.notificationsOff(appName:)`, `.sameTerminal(_:)`, `.noRoute(from:to:)`, `.noTimetable(_:end:)`, `.pickTerminal(appName:)`, `.sailingGone`, `.noAlert`, `.demo` |
 
 ### The route
 
@@ -162,7 +162,8 @@ one end was set or both ends were the same. Now:
   rename, a stale Spotlight result): `terminalGone`, `That terminal is no
   longer in the timetable.`, never `Open WhenBoat once…` when a timetable
   is there;
-- neither: the rider's trip, as before.
+- neither: the rider's trip; [with no trip known](#no-trip-known),
+  `pickTerminal`.
 
 ### Reminders
 
@@ -172,6 +173,29 @@ said (`Boat horn set for 5:00 PM`, the cancelled message). Siri says it only
 after the OS accepted the alert (leave-time.md "Reminders"). With no boat to
 remind for, the intent says the answer dialog instead (the engine's spoken
 `No more boats today. Next: …`, never the shown text without day periods).
+
+**No leave time.** When the boat's answer is `untimed` (location off with no
+minutes set, too far, or a trip never timed), there are no minutes to work an
+alert out from. The intent then opens the app on that boat's reminder sheet and
+sets nothing by itself, as Android's `Remind me for the next boat` does. The
+rider picks the minutes there
+([travel-time.md](travel-time.md#re-fixing-and-surfaces)). It is the same for
+the boat of the trip shown, a boat chosen in Shortcuts on any pair, Woodstock's
+remind phrase and the control, which can show no dialog.
+
+### No trip known
+
+The trip an intent answers for is the one the widgets show: the trip
+decision's leg, else the setup's pair, else a setup the app hasn't moved over
+yet; Woodstock has its one route. With none of them (`TripSurface.known` is
+false) no intent answers for a pair nobody chose:
+
+- `When to leave`, `Next ferries` with neither end named, `Remind me to leave`
+  with no boat chosen and `Switch direction` say `pickTerminal(appName)`: `Open
+  WhenBoat and pick your terminal.`
+- No alert is set, and `Switch direction` writes no trip.
+- A phrase or a Shortcut that names a terminal, a pair or a boat still answers.
+- With no timetable on the device either, `needsTimetable` comes first.
 
 ### Cancelling an alert
 
@@ -211,6 +235,7 @@ subtitle }` for `SailingEntity`'s display (Shortcuts' ferry picker):
 | Function | Text |
 |---|---|
 | `needsTimetable(appName)` | `Open WhenBoat once to download the timetable.` (`Open Woodstock once …`) |
+| `pickTerminal(appName)` | `Open WhenBoat and pick your terminal.` ([no trip known](#no-trip-known)) |
 | `notificationsOff(appName)` | `Notifications are off for WhenBoat, so no alert was set.` |
 | `SAILING_GONE` | `That sailing is no longer in the timetable.` |
 | `NO_ALERT` | `No leave alert is set.` |

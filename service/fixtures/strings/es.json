@@ -561,6 +561,7 @@
     "voice.terminalGone": "Esa terminal ya no está en el horario.",
     "voice.whichWay": "¿Hacia dónde vas?",
     "voice.needsTimetable": "Abre {app} una vez para descargar el horario.",
+    "voice.pickTerminal": "Abre {app} y elige tu terminal.",
     "voice.notificationsOff": "Las notificaciones de {app} están desactivadas, así que no se programó ninguna alerta.",
     "voice.sameTerminal": "Origen y destino son {terminal}. Elige dos terminales distintas.",
     "voice.noRoute": "El horario de este dispositivo no tiene barcos de {from} a {to}.",
