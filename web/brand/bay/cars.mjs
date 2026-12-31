@@ -161,7 +161,6 @@ function build({ wheels, body, cab, bed }) {
     both(OWN, [body[0][0], rim - 1, 88], [0, rim, 89], [0, rim, wide], [body[0][0], rim - 1, wide]);
     face(OWN, [body[0][0], rim - 1, wide], [a, rim, wide], [a, rim, -wide], [body[0][0], rim - 1, -wide]);
     face(OWN, [b, rim, wide], [0, rim, wide], [0, rim, -wide], [b, rim, -wide]);
-    void deep;
   }
   // Mirrors.
   const m = f1 - 22, up = topAt(m) + 8;
