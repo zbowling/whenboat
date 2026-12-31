@@ -558,6 +558,8 @@ turns `:core planReminder` into side effects.
   offered. On a day whose timetable is missing, the sheet keeps the boat, says
   the date's line (`No verified timetable for tomorrow yet`) and offers nothing,
   and an alert that is set stays and can be removed (`:core unlistedSailing`).
+  `Set alert` answers with the same words when the timetable drops the boat as
+  it is pressed (`ReminderSheetController.arm`).
   A sheet opened for a boat with an alert starts from the departure the alert
   saved (`ReminderSheetTest`, `AppViewModelTest`).
 - **Reconcile** runs on every data refresh (`AppGraph.afterDataChange`: a
