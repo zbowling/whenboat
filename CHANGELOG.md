@@ -11,6 +11,10 @@ shipped alongside.
 
 ### Added
 
+- A bell beside the route turns on `Route alerts` for it, and off again: a
+  notification when the ferry operator or WhenBoat posts about that route. On
+  iPhone, iPad, Mac and Android, Woodstock included. Alerts are still off
+  until you ask for them.
 - Settings on iPhone, iPad and Mac has `Update now`, says when the timetable
   was last updated and which version it is, and says when notifications are
   off so a leave alert can't sound.

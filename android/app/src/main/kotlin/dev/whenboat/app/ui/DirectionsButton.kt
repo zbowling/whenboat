@@ -150,8 +150,20 @@ fun NameWithDirections(
     textModifier: Modifier = Modifier,
     arrow: Boolean = false,
     onTextLayout: (TextLayoutResult) -> Unit = {},
+) = NameWithGlyph(name, style, spot?.let { s -> { m -> DirectionsGlyph(s, m) } }, modifier, textModifier, arrow, onTextLayout)
+
+/** A stop's [name], then [glyph] after its first line, as [NameWithDirections]. */
+@Composable
+internal fun NameWithGlyph(
+    name: String,
+    style: TextStyle,
+    glyph: (@Composable (Modifier) -> Unit)?,
+    modifier: Modifier = Modifier,
+    textModifier: Modifier = Modifier,
+    arrow: Boolean = false,
+    onTextLayout: (TextLayoutResult) -> Unit = {},
 ) {
-    if (spot == null) {
+    if (glyph == null) {
         StopName(name, modifier.then(textModifier), style, arrow, onTextLayout = onTextLayout)
         return
     }
@@ -164,7 +176,7 @@ fun NameWithDirections(
             widest.measured(it)
             onTextLayout(it)
         }
-        DirectionsGlyph(spot, Modifier.padding(start = NAME_GAP, top = ((line - size) / 2).coerceAtLeast(0.dp)).size(size))
+        glyph(Modifier.padding(start = NAME_GAP, top = ((line - size) / 2).coerceAtLeast(0.dp)).size(size))
     }
 }
 

@@ -6,6 +6,7 @@ WhenBoat posts something about a route they picked. It is off until then.
 
 ```mermaid
 flowchart LR
+  B[Tap the bell] --> R
   T[Pick routes] --> R[Register the device]
   C[Check the list every minute] --> N[Spot a new alert]
   N --> M[Match it to routes]
@@ -31,6 +32,19 @@ the device.
 <!-- code -->
 - Apple: `setRouteAlerts` in [AppModel+RouteAlerts.swift](../../apple/WhenBoat/App/AppModel+RouteAlerts.swift); `section` in [RouteAlertsSection.swift](../../apple/WhenBoat/Views/RouteAlertsSection.swift); `routes`, `suggested` in [RouteAlerts.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/RouteAlerts.swift); `turnOn` in [RouteAlertsModel.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/RouteAlertsModel.swift)
 - Android: `turnOn` in [RouteAlerts.kt](../../android/app/src/main/kotlin/dev/whenboat/app/push/RouteAlerts.kt); `RouteAlertsSection` in [RouteAlertsSection.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/RouteAlertsSection.kt); `routeAlertRoutes`, `suggestedRouteAlerts` in [RouteAlerts.kt](../../android/core/src/main/kotlin/dev/whenboat/core/engine/RouteAlerts.kt)
+<!-- /code -->
+
+### Tap the bell
+
+The bell after TO's name turns alerts on for the route on screen, and off
+again. It never adds a route the rider didn't tap.
+[Rules](../domain/route-alerts.md#the-bell).
+Not on: Web, Service. The web board has no route alerts, and picks stay on
+the device.
+
+<!-- code -->
+- Apple: `followRoutes`, `unfollowRoute` in [AppModel+RouteAlerts.swift](../../apple/WhenBoat/App/AppModel+RouteAlerts.swift); `following`, `unfollowing` in [RouteAlerts.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/RouteAlerts.swift); `follows` in [RouteAlertsModel.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/RouteAlertsModel.swift)
+- Android: `follow`, `unfollow` in [RouteAlerts.kt](../../android/app/src/main/kotlin/dev/whenboat/app/push/RouteAlerts.kt); `rememberFollowRoutes`, `rememberRouteBell` in [RouteBell.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/RouteBell.kt); `following`, `unfollowing` in [RouteBell.kt](../../android/core/src/main/kotlin/dev/whenboat/core/engine/RouteBell.kt)
 <!-- /code -->
 
 ### Register the device

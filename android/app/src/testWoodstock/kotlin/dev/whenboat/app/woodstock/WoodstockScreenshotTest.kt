@@ -40,6 +40,7 @@ import dev.whenboat.app.reminders.ArmedReminder
 import dev.whenboat.app.reminders.ChannelState
 import dev.whenboat.app.ui.MainActions
 import dev.whenboat.app.ui.ReminderSheetContent
+import dev.whenboat.app.ui.RouteBellUi
 import dev.whenboat.app.ui.SettingsActions
 import dev.whenboat.app.ui.SheetState
 import dev.whenboat.app.ui.SheetView
@@ -94,13 +95,14 @@ class WoodstockScreenshotTest {
         fontScale: Float = 1f,
         highContrast: Boolean = false,
         advisories: AdvisoryState = AdvisoryState(),
+        bell: RouteBellUi? = null,
     ) {
         val ui = ShuttleFixture.ui(ShuttleFixture.inputs(now, ShuttleFixture.settings(direction), advisories = advisories))
         compose.setContent {
             val d = LocalDensity.current
             CompositionLocalProvider(LocalDensity provides Density(d.density, fontScale)) {
                 WhenBoatTheme(dark = dark, highContrast = highContrast) {
-                    WoodstockMainScreen(ui, syncing = false, reduceMotion = true, actions = MainActions())
+                    WoodstockMainScreen(ui, syncing = false, reduceMotion = true, actions = MainActions(bell = bell))
                 }
             }
         }
@@ -109,6 +111,10 @@ class WoodstockScreenshotTest {
 
     /** The study's light screen: Tue 5:04 PM, Towards Oakland, `Leave here in 12 min`. */
     @Test fun mainLight() = main("main_light")
+
+    @Test fun routeBellOff() = main("route_bell_off", bell = RouteBellUi("Alerts for this route", false))
+
+    @Test fun routeBellOnDark() = main("route_bell_on_dark", dark = true, bell = RouteBellUi("Alerts for this route", true))
 
     @Test fun mainDark() = main("main_dark", dark = true)
 

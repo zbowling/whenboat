@@ -32,7 +32,8 @@ struct EndsRoute: View {
                 caption: state.caption, spokenCaption: state.spokenCaption, from: state.from, to: state.to,
                 onFlip: { model.flipDirection() }, onChooseFrom: { show(.pickFrom) }, onChooseTo: { show(.pickTo) },
                 directions: onYouLine ? nil : directions,
-                spokenFrom: ends.from == .here ? state.youLine().spokenFrom : nil
+                spokenFrom: ends.from == .here ? state.youLine().spokenFrom : nil,
+                bell: model.routeBell(from: state.from, to: state.to)
             )
             RouteEndRow(
                 .to, content: to, invite: tr("ends.setBy"), clear: tr("ends.clearBy"),
