@@ -35,9 +35,14 @@ export function rowsFixtures({ at, MON, TUE, id, board, sailing, SF, SEA }) {
       ]),
     });
 
+  /** The 5:20 with an estimate for `predicted`, seen at `observed` (Monday, HH:MM). */
+  const estimated = (predicted, observed, more = {}) => ({
+    [T1720]: { predictedDeparture: at(MON, predicted), predictionObservedAt: at(MON, observed), ...more },
+  });
+
   return {
     description:
-      "The rows under the answer, and the days of the full timetable. `cases`: the scenario's board, plan, here and tooFar at `now` (the scenario's own when absent), computeAnswer with `picked`, no time set (arrive/cases.json has the rows with one). The patches are the ones other families use: `sailings`, `atFrom` as in arrive/cases.json, `routes` and `suspensions` as in suspensions/cases.json. `listed`: the main screen's rows, the first three sailings still in port in timetable order, whatever their status (a cancelled or suspended boat, one past its leave time, another day's); the boat you're on is a separate row and isn't counted. `selected`: the highlighted row, the boat the panel says when to leave for: the primary while the state is leave, leaveNow or untimed, else null, so the first boat of another day is never highlighted under `No more boats today`. A picked boat is highlighted in place of the next one, and picking never changes `listed`. `shows`: every sailing in port, the full timetable's rows too, whose row a tap shows in the panel, in timetable order: any boat the rider can still catch, the one already there included, and one past its leave time, unless it can't be reached. A cancelled or suspended boat's row does nothing. `timetableDates`: the service dates the full timetable lists for `board` at `now`: today and the next 7 days, with yesterday first while one of its boats is still in port (a fresh later estimate and a cancelled boat count) or is the boat you're on (departedRow). A date with no boats is listed. In every case today has a boat still to leave.",
+      "The rows under the answer, their estimates, and the days of the full timetable. `cases`: the scenario's board, plan, here and tooFar at `now` (the scenario's own when absent), computeAnswer with `picked`, no time set (arrive/cases.json has the rows with one). The patches are the ones other families use: `sailings`, `atFrom` as in arrive/cases.json, `routes` and `suspensions` as in suspensions/cases.json. `listed`: the main screen's rows, the first three sailings still in port in timetable order, whatever their status (a cancelled or suspended boat, one past its leave time, another day's); the boat you're on is a separate row and isn't counted. `selected`: the highlighted row, the boat the panel says when to leave for: the primary while the state is leave, leaveNow or untimed, else null, so the first boat of another day is never highlighted under `No more boats today`. A picked boat is highlighted in place of the next one, and picking never changes `listed`. `shows`: every sailing in port, the full timetable's rows too, whose row a tap shows in the panel, in timetable order: any boat the rider can still catch, the one already there included, and one past its leave time, unless it can't be reached. A cancelled or suspended boat's row does nothing. `timetableDates`: the service dates the full timetable lists for `board` at `now`: today and the next 7 days, with yesterday first while one of its boats is still in port (a fresh later estimate and a cancelled boat count) or is the boat you're on (departedRow). A date with no boats is listed. In every case today has a boat still to leave.",
     cases: [
       {
         id: "the-next-three",
@@ -150,6 +155,180 @@ export function rowsFixtures({ at, MON, TUE, id, board, sailing, SF, SEA }) {
         },
       },
     ],
+    estimates: {
+      description:
+        "A row's estimate and the whole row as a screen reader hears it, on the main screen and in the full timetable, in English and both clocks. The inputs are those of `cases`. Each case names only the rows it is about. `estimate`: `est. 5:30` (note.estimated without its note and dot), or null. It shows on a boat that runs, while the estimate is fresh (600 s, inclusive) and differs from the timetable: one the rider can catch, one past its leave time, one with no leave time and the boat you're on. Never on a cancelled or suspended boat, or one that skips the stop. `heard`: the ferry, the row's status, `estimated 5:30 PM` and the arrival, joined by punct.spokenSeparator, before anything about the boat, the parking, a connection, a reminder or what a tap does. With no leave time the row's status is its arrival, so the estimate comes before it. The estimate never changes the arrival, and only an earlier one changes the leave time.",
+      cases: [
+        {
+          id: "a-late-boat",
+          note: "The 5:20 is expected at 5:30, seen 2 minutes ago. A delay adds no time: 5:20 − 15 − 5 is still 5:00. The 6:05 has no estimate.",
+          scenario: "evening-12-min",
+          sailings: estimated("17:30", "16:46"),
+          expect: [
+            {
+              sailingId: T1720,
+              estimate: { h12: "est. 5:30", h24: "est. 17:30" },
+              heard: {
+                h12: "5:20 PM ferry, leave by 5:00 PM, estimated 5:30 PM, arrives at 5:45 PM",
+                h24: "17:20 ferry, leave by 17:00, estimated 17:30, arrives at 17:45",
+              },
+            },
+            {
+              sailingId: T1805,
+              estimate: null,
+              heard: {
+                h12: "6:05 PM ferry, leave by 5:45 PM, arrives at 6:30 PM",
+                h24: "18:05 ferry, leave by 17:45, arrives at 18:30",
+              },
+            },
+          ],
+        },
+        {
+          id: "an-early-boat",
+          note: "Expected at 5:15: 5:15 − 15 − 5 = 4:55.",
+          scenario: "evening-12-min",
+          sailings: estimated("17:15", "16:46"),
+          expect: [
+            {
+              sailingId: T1720,
+              estimate: { h12: "est. 5:15", h24: "est. 17:15" },
+              heard: {
+                h12: "5:20 PM ferry, leave by 4:55 PM, estimated 5:15 PM, arrives at 5:45 PM",
+                h24: "17:20 ferry, leave by 16:55, estimated 17:15, arrives at 17:45",
+              },
+            },
+          ],
+        },
+        {
+          id: "past-its-leave-time",
+          note: "5:10, and the 5:20's leave time was 5:00. The estimate is a minute old.",
+          scenario: "evening-12-min",
+          now: at(MON, "17:10"),
+          sailings: estimated("17:30", "17:09"),
+          expect: [
+            {
+              sailingId: T1720,
+              estimate: { h12: "est. 5:30", h24: "est. 17:30" },
+              heard: {
+                h12: "5:20 PM ferry, past leave time, estimated 5:30 PM, arrives at 5:45 PM",
+                h24: "17:20 ferry, past leave time, estimated 17:30, arrives at 17:45",
+              },
+            },
+          ],
+        },
+        {
+          id: "no-leave-time",
+          note: "4:58 with no time to the terminal: the status is `arrives at 5:45 PM`, once, after the estimate.",
+          scenario: "untimed-22-min",
+          sailings: estimated("17:30", "16:56"),
+          expect: [
+            {
+              sailingId: T1720,
+              estimate: { h12: "est. 5:30", h24: "est. 17:30" },
+              heard: {
+                h12: "5:20 PM ferry, estimated 5:30 PM, arrives at 5:45 PM",
+                h24: "17:20 ferry, estimated 17:30, arrives at 17:45",
+              },
+            },
+          ],
+        },
+        {
+          id: "the-boat-youre-on",
+          note: "5:32: the 5:20 left at 5:30 by an estimate seen at 5:25, 7 minutes ago, and arrives at 5:45.",
+          scenario: "evening-12-min",
+          now: at(MON, "17:32"),
+          sailings: estimated("17:30", "17:25"),
+          expect: [
+            {
+              sailingId: T1720,
+              estimate: { h12: "est. 5:30", h24: "est. 17:30" },
+              heard: {
+                h12: "5:20 PM ferry, departed, estimated 5:30 PM, arrives at 5:45 PM",
+                h24: "17:20 ferry, departed, estimated 17:30, arrives at 17:45",
+              },
+            },
+          ],
+        },
+        {
+          id: "on-time",
+          note: "Expected at 5:20, as the timetable says.",
+          scenario: "evening-12-min",
+          sailings: estimated("17:20", "16:46"),
+          expect: [
+            {
+              sailingId: T1720,
+              estimate: null,
+              heard: {
+                h12: "5:20 PM ferry, leave by 5:00 PM, arrives at 5:45 PM",
+                h24: "17:20 ferry, leave by 17:00, arrives at 17:45",
+              },
+            },
+          ],
+        },
+        {
+          id: "ten-minutes-old",
+          note: "Seen at 4:38, exactly 600 s ago: still fresh.",
+          scenario: "evening-12-min",
+          sailings: estimated("17:30", "16:38"),
+          expect: [
+            {
+              sailingId: T1720,
+              estimate: { h12: "est. 5:30", h24: "est. 17:30" },
+              heard: {
+                h12: "5:20 PM ferry, leave by 5:00 PM, estimated 5:30 PM, arrives at 5:45 PM",
+                h24: "17:20 ferry, leave by 17:00, estimated 17:30, arrives at 17:45",
+              },
+            },
+          ],
+        },
+        {
+          id: "too-old",
+          note: "Seen at 4:37, 11 minutes ago.",
+          scenario: "evening-12-min",
+          sailings: estimated("17:30", "16:37"),
+          expect: [
+            {
+              sailingId: T1720,
+              estimate: null,
+              heard: {
+                h12: "5:20 PM ferry, leave by 5:00 PM, arrives at 5:45 PM",
+                h24: "17:20 ferry, leave by 17:00, arrives at 17:45",
+              },
+            },
+          ],
+        },
+        {
+          id: "cancelled",
+          note: "It doesn't run, so it has neither an estimate nor an arrival.",
+          scenario: "evening-12-min",
+          sailings: estimated("17:30", "16:46", { status: "cancelled" }),
+          expect: [
+            {
+              sailingId: T1720,
+              estimate: null,
+              heard: { h12: "5:20 PM ferry, cancelled", h24: "17:20 ferry, cancelled" },
+            },
+          ],
+        },
+        {
+          id: "suspended",
+          note: "It has no estimate, and keeps its arrival (docs/domain/suspensions.md).",
+          scenario: "evening-12-min",
+          sailings: estimated("17:30", "16:46"),
+          suspensions: suspended("17:30"),
+          expect: [
+            {
+              sailingId: T1720,
+              estimate: null,
+              heard: {
+                h12: "5:20 PM ferry, suspended, arrives at 5:45 PM",
+                h24: "17:20 ferry, suspended, arrives at 17:45",
+              },
+            },
+          ],
+        },
+      ],
+    },
     timetableDates: {
       cases: [
         {
