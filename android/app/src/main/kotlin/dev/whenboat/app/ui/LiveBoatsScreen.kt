@@ -986,7 +986,7 @@ private fun BoatRow(
                         modifier = Modifier.alignByBaseline(),
                     )
                 }
-                Text(line, style = WB.type.next, color = colors.ink2)
+                DotSeparatedText(line, style = WB.type.next, color = colors.ink2)
                 // The marked boat's figures say it below.
                 if (!afloat) facts?.line?.let { Text(it, style = WB.type.footnote, color = colors.ink2) }
             }
