@@ -146,13 +146,10 @@ struct PrivacySummaryView: View {
                 } else {
                     Text("Requests for the public timetable (no personal data in them).")
                 }
-                #if os(iOS)
+                // One rule for every feature that sends a place, as on the privacy page.
                 Text(
-                    "To time the way to a place you save, its location, rounded to about 50 m. With More exact times on, the same for where you are. WhenBoat doesn't keep it."
+                    "We avoid sending your location, or the places you search for or set, when your device can do the work itself. When a feature needs our server, we don't store it, except for a limited time to diagnose a problem, and only if you opt in. We never link it to you or to any other data about you, and we don't share it with any third party."
                 )
-                #else
-                Text("To time the way to a place you save, its location, rounded to about 50 m. WhenBoat doesn't keep it.")
-                #endif
                 if model.routeAlerts != nil { Text(RouteAlerts.Words(lang: model.lang).server) }
             } header: {
                 Text("Sent to the WhenBoat service").wbFormNote()
@@ -166,7 +163,7 @@ struct PrivacySummaryView: View {
             }
             Section {
                 Text(
-                    "No account, no ads, no advertising or tracking SDKs. Your location stays on your device unless you turn on More exact times. The trip it picks is shown on your widgets and your Apple Watch."
+                    "No account, no ads, no advertising or tracking SDKs. The trip it picks is shown on your widgets and your Apple Watch."
                 )
             } header: {
                 Text("Never").wbFormNote()

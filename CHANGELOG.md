@@ -379,6 +379,8 @@ shipped alongside.
 
 ### Changed
 
+- The Privacy summary on iPhone, iPad and Mac gives one rule for when a
+  feature needs your location, the same as the privacy page.
 - The Angel Island Tiburon Ferry's timetable runs through March, Presidents'
   Day included.
 - On Android, tap From or To to change just that one.
