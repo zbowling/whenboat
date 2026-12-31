@@ -42,9 +42,7 @@ extension AppModel {
             _ = await scheduler.requestPermission()
         } else {
             routeAlerts.turnOff()
-            let center = UNUserNotificationCenter.current()
-            let shown = await center.deliveredNotifications().filter { RouteAlerts.pushedRoutes($0.request.content.userInfo) != nil }
-            center.removeDeliveredNotifications(withIdentifiers: shown.map(\.request.identifier))
+            await clearShownRouteAlerts()
         }
         await routeAlerts.sync()
     }
@@ -52,7 +50,17 @@ extension AppModel {
     func resetRouteAlerts() {
         guard let routeAlerts else { return }
         routeAlerts.reset()
-        Task { await routeAlerts.sync() }
+        Task {
+            await clearShownRouteAlerts()
+            await routeAlerts.sync()
+        }
+    }
+
+    /// The route alerts still in Notification Center go with the switch.
+    private func clearShownRouteAlerts() async {
+        let center = UNUserNotificationCenter.current()
+        let shown = await center.deliveredNotifications().filter { RouteAlerts.pushedRoutes($0.request.content.userInfo) != nil }
+        center.removeDeliveredNotifications(withIdentifiers: shown.map(\.request.identifier))
     }
 
     /// A tapped route alert: the main screen with its banner, on the way the
