@@ -40,6 +40,8 @@ class TimetableRepositoryTest {
         /** The manifest's `realtime.supported`, and more of its links as JSON. */
         var supported = true
         var trips = ""
+        private val realtimePath get() = if (supported) "/realtime" else "/trips"
+        private val poll get() = pollSeconds?.let { ""","pollSeconds":$it""" }.orEmpty()
 
         /** A covered day the service has no file for. */
         var missingDay: String? = null
@@ -59,7 +61,7 @@ class TimetableRepositoryTest {
             {"apiVersion":1,"region":"sfbay","name":"San Francisco Bay","timeZone":"America/Los_Angeles",
              "schedule":{"version":"$version","synthetic":true,"source":{"id":"fixture","name":"Fixture","feedVersion":null,"url":null},
                          "coverage":{"start":"2026-11-02","end":"2026-12-12"}},
-             "realtime":{"supported":$supported,"status":"fresh","observedAt":null${pollSeconds?.let { ""","pollSeconds":$it""" }.orEmpty()}},
+             "realtime":{"supported":$supported,"status":"fresh","observedAt":null$poll},
              "operators":[{"id":"sfbf","name":"SF Bay Ferry","url":"https://example.invalid","attribution":"Fixture data"}],
              "links":{"terminals":"/v1/regions/sfbay/terminals","day":"/v1/regions/sfbay/versions/$version/days/{date}","realtime":"/v1/regions/sfbay/realtime"$trips}}
             """.trimIndent()
@@ -92,7 +94,7 @@ class TimetableRepositoryTest {
                     if (terminalsNotModified) Fetch.NotModified else Fetch.Ok(terminals(), tag)
                 }
 
-                path.endsWith(if (supported) "/realtime" else "/trips") -> {
+                path.endsWith(realtimePath) -> {
                     Fetch.Ok(boards["realtime"].toString(), "\"rt\"")
                 }
 
