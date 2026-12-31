@@ -1,5 +1,5 @@
 // The hero clock on whenboat.com, on the REAL engine and the REAL bundled
-// timetable. Nothing here decides anything a rider reads: the board is built
+// timetable (docs/marketing/site.md, "The hero clock"). Nothing here decides anything a rider reads: the board is built
 // by the board's own boardFromCache (src/lib/client/cache.ts) over the bundled
 // snapshot, exactly as whenboat.app builds it when it falls back to that
 // file; the answer comes from computeAnswer (src/lib/engine/answer.ts); rows,

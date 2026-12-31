@@ -1,6 +1,7 @@
-// shadcn/ui Button on WhenBoat's tokens: blue, radius 10, no shadow, a 2px
-// blue focus ring. In .astro pages, style a link with buttonVariants() (the
+// The button of whenboat.com and the dashboard, shadcn/ui's Button on WhenBoat's
+// tokens: blue, radius 10, no shadow, a 2px blue focus ring. In .astro pages, style a link with buttonVariants() (the
 // hero's CTA): asChild can't reach children that Astro passes as HTML.
+// Rules: docs/marketing/site.md, "Tailwind v4 and shadcn/ui on calm v3".
 import { Slot } from "@radix-ui/react-slot";
 import { cva, type VariantProps } from "class-variance-authority";
 import type { ComponentProps } from "react";

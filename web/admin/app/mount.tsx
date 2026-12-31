@@ -1,3 +1,5 @@
+// Puts the dashboard's React app in the page.
+// Rules: docs/platforms/admin.md.
 import { createRoot } from "react-dom/client";
 import { App } from "./App";
 

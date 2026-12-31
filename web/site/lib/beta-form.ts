@@ -6,6 +6,7 @@
 // #beta-done, and focus moves to them, so keyboard and screen-reader users
 // keep their place. Same origin only (connect-src 'self'); nothing is stored
 // in the browser.
+// Rules: docs/marketing/beta-signup.md.
 
 export interface BetaFields {
   email: string;

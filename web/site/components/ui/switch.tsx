@@ -1,8 +1,9 @@
-// shadcn/ui Switch's API and look on WhenBoat's tokens (blue on, the
-// `control` token off, 3:1 or better), drawn on a native button with
+// The switch of whenboat.com and the dashboard, with shadcn/ui Switch's API and look on WhenBoat's tokens.
+// It is blue on and the `control` token off (3:1 or better), drawn on a native button with
 // role="switch". Radix's Switch is not used: when server-rendered it adds a
 // hidden checkbox with an inline style attribute, which the site's CSP
 // (style-src 'self') blocks.
+// Rules: docs/marketing/site.md, "Tailwind v4 and shadcn/ui on calm v3".
 import type { ComponentProps } from "react";
 import { cn } from "../../lib/utils";
 

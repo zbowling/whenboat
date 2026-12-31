@@ -1,6 +1,7 @@
-// localStorage access. Every key WhenBoat writes starts with "wb:" so Reset
+// Reads and writes the board's localStorage. Every key WhenBoat writes starts with "wb:" so Reset
 // can remove exactly ours. Storage can be missing (privacy modes) or full;
 // callers always get a value back and the page keeps working in memory.
+// Rules: docs/privacy/inventory.md (what each key holds).
 
 export interface KV {
   readonly length: number;

@@ -1,8 +1,9 @@
-// The Live boats map: MapLibre over the API's own basemap (`/v1/basemap/`: a
+// Draws Live boats' 2D map: MapLibre over the API's own basemap (`/v1/basemap/`: a
 // PMTiles extract of the Bay from OpenStreetMap, its styles and glyphs), so
 // no map provider, key or third-party request is involved. Loaded only when
 // the tab first opens. Terminals are a GeoJSON layer (labels collide-free);
 // boats are markers, arrows along their bearing while underway.
+// Rules: docs/flows/live-boats.md.
 
 import * as maplibregl from "maplibre-gl";
 import type { GeoJSONSource, Map as MapLibreMap } from "maplibre-gl";

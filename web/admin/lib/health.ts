@@ -1,5 +1,6 @@
 // What the overview says about the service: one line per part, and the
 // sentence at the top. Plain functions of the API's answers.
+// Rules: docs/platforms/admin.md, "Pages".
 import type { Flags, Status } from "./api";
 import { ago, at, day, dayBefore, daysUntil } from "./time";
 

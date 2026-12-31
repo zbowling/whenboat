@@ -1,6 +1,6 @@
 // The timetable beside the answer (tt-scroll.ts): which row is centred,
 // where that puts the list, and when the list moves by itself. Hand-worked
-// cases from web/AGENTS.md "The timetable beside the answer".
+// cases from docs/platforms/web.md, "The timetable beside the answer".
 import { describe, expect, it } from "vitest";
 import { CenterPolicy, centerTarget, centerTop } from "../src/lib/client/tt-scroll";
 

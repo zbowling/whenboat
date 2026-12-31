@@ -14,6 +14,7 @@
 // catalog replaces is kept while its version's files are cached, and the
 // board reads the catalog of the version that answers (activeCatalog), so a
 // terminal id always means what those day files mean by it.
+// Rules: docs/platforms/web.md, "Offline cache and invalidation".
 
 import { buildBoard, type DayFile, pairOperators, type PairTerminal, type RealtimeDoc } from "../engine/board";
 import type { BusyDoc } from "../engine/busy";

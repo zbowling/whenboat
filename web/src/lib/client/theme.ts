@@ -1,6 +1,7 @@
-// Settings → Display → Theme: Automatic (the system's), Light or Dark. Kept in
+// Applies the rider's theme from Settings → Display: Automatic (the system's), Light or Dark. Kept in
 // localStorage (`wb:theme`) and applied as `data-theme` on the root, which
 // tokens.css reads; public/theme.js applies it before the first paint.
+// Rules: docs/design/components.md, "Settings".
 
 export type Theme = "auto" | "light" | "dark";
 

@@ -1,7 +1,8 @@
-// The water's ripples: a small tile of waves that repeats without a seam. Each texel holds the slope of the
+// Makes the 3D Bay's ripples: a small tile of waves that repeats without a seam. Each texel holds the slope of the
 // surface east and south, the square of its steepness, and how gusty it is there, all from 0 to 1. The square
 // averages into the smaller mips, so ripples too small to see still spread the sun's glint. The apps read the
 // same tile from web/brand/bay/waves.bin, which web/brand/bay/waves.mjs writes.
+// Rules: docs/design/studies/bay/README.md, "Light, water and clouds on the web".
 
 /** Texels along a side. */
 export const WAVES = 256;

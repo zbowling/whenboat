@@ -1,6 +1,7 @@
 // Hydrates the server-rendered LeaveClock. Bundled by Vite into /_astro/*.js
 // and loaded from LeaveClock.astro's <script>: no client:* directive, because
 // that would put an inline script and style in the page (CSP is 'self').
+// Rules: docs/marketing/site.md, "The hero clock".
 import { hydrateRoot } from "react-dom/client";
 import { loadSnapshot } from "../../../src/lib/client/snapshot";
 import { REGION, SNAPSHOT_URL, timetable, type ClockProps } from "../../lib/clock";

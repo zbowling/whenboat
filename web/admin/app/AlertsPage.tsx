@@ -1,3 +1,5 @@
+// The Alerts page lists the advisories that are up or coming, and what was pushed to phones.
+// Rules: docs/platforms/admin.md, "Pages".
 import type { Advisories, Pushes } from "../lib/api";
 import { at, periodToShow } from "../lib/time";
 import { Answer, Empty, Section } from "./parts";

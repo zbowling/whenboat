@@ -1,5 +1,6 @@
-// The shell: sign-in, the sidebar and the page picked in it. The page is in
+// The dashboard's frame, with sign-in, the sidebar and the page picked in it. The page's name is in
 // the address's hash, so a link opens it.
+// Rules: docs/platforms/admin.md.
 import { Bell, ChartColumn, Download, Gauge, LogOut, Route, ToggleRight } from "lucide-react";
 import { useEffect, useState } from "react";
 import mark from "../../public/mark.svg?raw";

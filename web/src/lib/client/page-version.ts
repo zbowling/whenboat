@@ -1,5 +1,6 @@
-// A page left open across a deploy: the files it loads on demand are named by
+// Reloads a page left open across a deploy: the files it loads on demand are named by
 // their content, and only the current deploy's are served, so its own are gone.
+// Rules: docs/platforms/web.md, "Domains and deployment".
 
 /** The board's entry script in a page's HTML. Its name changes with anything it can load. */
 export function entryScript(html: string): string | null {

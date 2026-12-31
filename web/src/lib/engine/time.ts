@@ -1,5 +1,6 @@
-// Time helpers. Everything works on epoch milliseconds (instants). Local wall
+// Reads and words times for the engine. Everything works on epoch milliseconds (instants). Local wall
 // clock values are derived only for display, always in the terminal's zone.
+// Rules: docs/architecture.md, "Time".
 
 import { CATALOG } from "./catalog";
 import { type Lang, tr } from "./i18n";

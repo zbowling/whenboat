@@ -1,5 +1,6 @@
-// What search engines and link previews read about whenboat.com: the author,
+// Writes what search engines and link previews read about whenboat.com: the author,
 // the social card and the home page's structured data (schema.org JSON-LD).
+// Rules: docs/marketing/site.md, "Search and link previews".
 import domains from "../../src/data/domains.json";
 import { AUTHOR } from "../../src/lib/author";
 import { APP_STORE, GOOGLE_PLAY } from "./stores";

@@ -1,4 +1,4 @@
-// The departure board. Offline-first: render from the localStorage cache at
+// Runs the departure board. Offline-first: render from the localStorage cache at
 // once, refresh from the API in the background, and recompute only at the
 // instants the screen can change (one setTimeout chain, re-checked on
 // visibilitychange/focus). No per-second ticking. When the API can't be

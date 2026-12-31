@@ -1,4 +1,5 @@
-// A second view of the existing Live boats report. Render on changes only.
+// Draws the Live boats report on the 3D Bay. It renders on changes only.
+// Rules: docs/flows/live-boats.md, and docs/design/studies/bay/README.md.
 import { type BufferGeometry, Group, Mesh, type Object3D, Scene, Vector3, WebGLRenderer } from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { places as eventPlaces } from "../../../brand/bay/tables.json";

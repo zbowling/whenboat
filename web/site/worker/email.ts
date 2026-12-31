@@ -3,6 +3,7 @@
 // here and nowhere else. A missing binding or a failed send is reported as
 // `false`, never thrown: the sign-up is already stored, and the welcome can
 // be resent later (site/scripts/beta-retry-welcomes.mjs).
+// Rules: docs/marketing/beta-signup.md.
 import type { Message } from "./message.ts";
 
 /** The slice of the `send_email` binding this module uses (Workers API: `{ email, name }` addresses). */

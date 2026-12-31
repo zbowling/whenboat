@@ -1,9 +1,10 @@
-// Build-time operator credits for the static HTML (the board's footer, About
+// The operators credited in the static HTML (the board's footer, About
 // and noscript fallback, and whenboat.com's footer): every operator in the
 // manifest of the timetable built into this site
 // (public/data/<region>-snapshot.deflate), so the static credit always names
 // the operators whose times the site can show. At runtime the board replaces
 // it with the live manifest's (main.ts drawSource).
+// Rules: docs/platforms/web.md, "How the board works".
 
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";

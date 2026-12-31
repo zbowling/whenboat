@@ -1,5 +1,5 @@
 // The timetable beside the answer scrolls in place (tt-scroll.ts;
-// web/AGENTS.md "The timetable beside the answer"): the page no
+// docs/platforms/web.md, "The timetable beside the answer"): the page no
 // longer grows with days of rows, the list opens with the next boat
 // centred, its day headings stay pinned, and it moves by itself only on a
 // new trip, or while untouched when the next boat or its size changes;

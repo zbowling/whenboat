@@ -1,5 +1,5 @@
-// Both ends of the trip (docs/design/arrive-by.md): where the rider leaves
-// from, where they go after the ferry, and the time they need to be there.
+// What a rider set for both ends of the trip (docs/design/arrive-by.md): where they
+// leave from, where they go after the ferry, and the time they need to be there.
 // Pure: the stored shapes, what may be stored, and which end is in use. It is
 // kept in this browser's storage. Only a pin's point is asked about (router.ts).
 

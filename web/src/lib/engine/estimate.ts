@@ -1,5 +1,6 @@
-// Optional manual access-time helpers. Never uses coordinates or straight-line
+// Works out a walk's minutes from the length of a path. Never uses coordinates or straight-line
 // distance; pinned by service/fixtures/estimates/cases.json.
+// Rules: docs/domain/leave-time.md, "Access estimates (optional)".
 
 import { type Lang, tr } from "./i18n";
 

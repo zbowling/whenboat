@@ -1,6 +1,7 @@
 // The dashboard's two charts, both one color: a bar per name, and a small
 // column per day. Heights and widths are SVG attributes, so the page needs no
 // inline style.
+// Rules: docs/platforms/admin.md.
 import { useState } from "react";
 import { FEATURE_NAMES, type Usage } from "../lib/api";
 import { day } from "../lib/time";

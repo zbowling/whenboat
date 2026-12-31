@@ -1,5 +1,6 @@
-// The Live boats sheet on a phone: its handle drags it to any height, and it
+// Moves the Live boats sheet on a phone: its handle drags it to any height, and it
 // rests at the nearest of three stops (Apple's and Android's `SheetStop`).
+// Rules: docs/surfaces.md, "Live boats and the tabs".
 
 export type SheetStop = "low" | "part" | "open";
 

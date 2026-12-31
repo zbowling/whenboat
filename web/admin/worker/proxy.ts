@@ -1,7 +1,8 @@
-// admin.whenboat.com's /api: signs the operator in, and passes their requests
+// Signs the operator in at admin.whenboat.com's /api, and passes their requests
 // to the admin API (service/contracts/admin.yaml) with this site's key. It
 // has no data of its own: whatever the dashboard shows, any client with a key
 // can read the same way.
+// Rules: docs/platforms/admin.md, "Rules".
 import { createAuth, type Auth } from "./auth";
 
 /** Vars and secrets (wrangler.admin.jsonc). Any of them may be missing. */

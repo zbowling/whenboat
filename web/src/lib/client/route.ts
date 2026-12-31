@@ -1,5 +1,6 @@
 // Which pair the board shows, and the share link. A share link carries only
 // `from` and `to` — never access time, place names or any preference.
+// Rules: docs/domain/share-links.md, "What exists today".
 
 import { isRecord, type KV, readJSON, SLUG, writeJSON } from "./storage";
 

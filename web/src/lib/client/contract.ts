@@ -1,5 +1,6 @@
-// Response shapes from service/contracts/openapi.yaml that the engine types
-// don't already cover (DayFile and RealtimeDoc live in engine/board.ts).
+// The API's response shapes that the engine types don't already cover.
+// They come from service/contracts/openapi.yaml (DayFile and RealtimeDoc live in engine/board.ts).
+// Rules: docs/api.md.
 
 import type { ISODate, ScheduleOperator } from "../engine/types";
 

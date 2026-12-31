@@ -2,6 +2,7 @@
 // addresses. There is no database. The session is an encrypted cookie, and
 // the list is read again on every request, so taking an address off it (or
 // changing BETTER_AUTH_SECRET) ends its sessions at once.
+// Rules: docs/platforms/admin.md, "Signing in".
 import { betterAuth } from "better-auth";
 
 export interface AuthSettings {

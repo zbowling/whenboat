@@ -1,6 +1,7 @@
-// The API's own basemap (`/v1/basemap/`: a PMTiles extract of the Bay from
-// OpenStreetMap, its styles and glyphs) for MapLibre: no map provider, key or
+// Loads the API's own basemap into MapLibre for the 2D maps. It is a PMTiles extract of the Bay from
+// OpenStreetMap with its styles and glyphs, under `/v1/basemap/`, so there is no map provider, key or
 // third-party request. The Live boats map and the pin's map share it.
+// Rules: docs/api.md, "Endpoints".
 
 import * as maplibregl from "maplibre-gl";
 import type { StyleSpecification } from "maplibre-gl";

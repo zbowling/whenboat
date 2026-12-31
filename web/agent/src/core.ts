@@ -8,6 +8,7 @@
 //
 // Pure apart from the Source it is given: `now` is always passed in
 // (invariant 3; the clock provider is clock.ts).
+// Rules: docs/platforms/agents.md.
 
 import { computeAnswer } from "../../src/lib/engine/answer";
 import { computeArriving, type Arrive } from "../../src/lib/engine/arrive";

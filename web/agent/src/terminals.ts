@@ -1,7 +1,7 @@
-// Turns what a person or an assistant typed ("oakland", "Main Street",
-// "sf ferry building", "SF") into one terminal of the catalog. Ids win, then
-// whole names, then names that contain every word typed. More than one match
-// is never guessed: the caller gets the candidates to offer.
+// Turns what a person or an assistant typed into one terminal of the catalog ("oakland", "Main Street",
+// "sf ferry building", "SF"). Ids win, then whole names, then names that contain every word typed.
+// More than one match is never guessed: the caller gets the candidates to offer.
+// Rules: docs/platforms/agents.md, "Rules".
 
 import type { TerminalEntry } from "./source";
 import { UsageError } from "./errors";

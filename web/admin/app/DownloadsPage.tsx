@@ -1,3 +1,6 @@
+// The Downloads page shows downloads and updates by store and version, and the releases on Google Play.
+// Refresh has both stores read right away.
+// Rules: docs/operations.md, "Store numbers".
 import { useState } from "react";
 import { Button } from "../../site/components/ui/button";
 import { ApiError, ask, type Release, type StoreNumbers, type Stores } from "../lib/api";

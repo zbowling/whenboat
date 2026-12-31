@@ -1,5 +1,5 @@
 ---
-// One screenshot through Astro's image pipeline: AVIF, with a WebP fallback,
+// Draws one screenshot through Astro's image pipeline: AVIF, with a WebP fallback,
 // at the drawn width and twice it (never above the original), width and
 // height set, loaded lazily. Written out by hand rather than with <Picture>
 // so each format gets its own quality: these are flat UI screens with text,
@@ -7,6 +7,7 @@
 // With `srcDark`, a visitor in dark mode gets that capture instead (the same
 // screen in the app's dark mode), so a light screenshot never glares on the
 // dark page.
+// Rules: docs/marketing/site.md, "Screenshots on the home page".
 import type { ImageMetadata } from "astro";
 import { getImage } from "astro:assets";
 

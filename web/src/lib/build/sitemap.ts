@@ -1,4 +1,5 @@
-// /sitemap.xml for both sites (src/pages/sitemap.xml.ts, site/pages/sitemap.xml.ts).
+// Writes a sitemap for either site (src/pages/sitemap.xml.ts, site/pages/sitemap.xml.ts).
+// Rules: docs/marketing/site.md, "Search and link previews".
 
 export interface SitemapEntry {
   loc: string;

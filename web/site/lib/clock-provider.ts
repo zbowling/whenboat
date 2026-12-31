@@ -1,10 +1,11 @@
-// The clock provider: the only place on whenboat.com that reads the system
-// clock (AGENTS.md invariant 3). Everything else takes `now` as an argument.
+// The one place whenboat.com's pages read the system clock (AGENTS.md
+// invariant 3). Everything else on them takes `now` as an argument.
 //
 // The hero clock runs in one of two modes and always says which:
 // - pinned: it starts at the "Show a weekday" instant and moves in whole
 //   minutes, so "Leave here in 12 min" stays 12 until a real minute has passed;
 // - real: the visitor's real time.
+// Rules: docs/marketing/site.md, "The hero clock".
 
 /** Milliseconds since the epoch, from the system clock. */
 export const systemNow = (): number => Date.now();

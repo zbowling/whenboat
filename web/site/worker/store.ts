@@ -2,6 +2,7 @@
 // It holds only what the form asks for: the address, when, the platforms,
 // the updates choice, the unsubscribe token and two timestamps. Never an IP,
 // user agent, referrer or location.
+// Rules: docs/marketing/beta-signup.md.
 import type { Platform } from "./message.ts";
 
 /** The slice of D1 this module uses (structurally the Workers D1Database). */

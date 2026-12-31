@@ -1,3 +1,5 @@
+// How a boat moves on the 3D Bay between two reports, which way it points and how long it is drawn.
+// Rules: docs/design/studies/bay/README.md, "Try the web view".
 import { headings } from "../../../brand/bay/tables.json";
 import type { Vessel } from "./live-boats";
 import type { LiveTerminal } from "./live-boats";
