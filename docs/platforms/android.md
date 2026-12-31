@@ -1532,7 +1532,10 @@ Woodstock's `WoodstockTripTest`
 keeps its one FROM-then-TO dialog) and stop hints; launcher shortcuts
 repointed as picks; the widget's empty-state copy; the wording of
 `Remind me to leave` while standing at the terminal; deleting the
-`heads_up` channel; removing the commute-era path.
+`heads_up` channel; removing the commute-era path; the pin of a trip in
+progress (Precedence rule 1): the engine has it, and no running `On my way`
+trip is passed to it. Starting one is remembered as a trip the rider chose
+(`TripController.alertSet`).
 
 ## Both ends of the trip
 
