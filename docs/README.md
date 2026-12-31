@@ -27,6 +27,8 @@ Shuttle: a variant with the same engine, fixtures and API, not a fork.
      per page (the answer, the trip, reminders, the live countdown …). Each
      step links to its rules and to its code on every platform, and the
      code links back.
+   - [The code map](code-map/README.md): the guide in every sizeable code
+     folder, how a file names its doc, and the check that keeps both true.
    - [Adding a feature on every surface](guides/add-a-feature.md): the
      recipe (spec → fixtures → three engines → surfaces → privacy →
      stores → verify), the parity checklist and the pitfalls.
