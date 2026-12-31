@@ -7,6 +7,7 @@ import dev.whenboat.app.settings.AppSettings
 import dev.whenboat.app.ui.MainUiState
 import dev.whenboat.app.ui.RouteContext
 import dev.whenboat.app.ui.UiInputs
+import dev.whenboat.app.ui.departedRow
 import dev.whenboat.app.ui.rows
 import dev.whenboat.app.ui.showable
 import dev.whenboat.app.ui.timetableUiState
@@ -66,7 +67,7 @@ import org.junit.Test
 import java.time.Instant
 import kotlin.test.assertEquals
 
-/** Which rows show, which one is highlighted, what a tap shows and the full timetable's days, against rows/cases.json. */
+/** Which rows show, which one is highlighted, what a tap shows, estimates and the full timetable's days, against rows/cases.json. */
 class RowsFixtureTest {
     private val doc = WireJson.parseToJsonElement(TestFixtures.text("rows/cases.json")).jsonObject
 
@@ -76,9 +77,10 @@ class RowsFixtureTest {
         board: DepartureBoard,
         now: Instant,
         suspensions: List<Suspension> = emptyList(),
+        clock: ClockFormat = ClockFormat.H12,
     ): UiInputs {
         val snapshot = snapshotOf(board).copy(suspended = SuspendedBoats(suspensions, Instant.MAX))
-        return UiInputs(snapshot, AppSettings(), emptyList(), now, board.timeZone, ClockFormat.H12)
+        return UiInputs(snapshot, AppSettings(), emptyList(), now, board.timeZone, clock)
     }
 
     @Test
@@ -117,6 +119,39 @@ class RowsFixtureTest {
         }
     }
 
+    /** `est. 5:30`, and the row as TalkBack hears it, on the main screen and in the full timetable. */
+    @Test
+    fun estimatesShownAndHeard() {
+        for (c in doc["estimates"]!!.jsonObject["cases"]!!.jsonArray.map { it.jsonObject }) {
+            val scenario = WireJson.parseToJsonElement(TestFixtures.text("scenarios/${c.text("scenario")}.json")).jsonObject
+            val now = parseInstant(c.text("now") ?: scenario.text("now")!!)
+            val suspensions = readSuspensions(c["suspensions"] as? JsonArray)
+            val board = board(scenario["board"]!!.jsonObject.patched(c["sailings"]!!.jsonObject)).marked(suspensions)
+            for ((clock, key) in listOf(ClockFormat.H12 to "h12", ClockFormat.H24 to "h24")) {
+                val plan = plan(scenario, atFrom = false)
+                val answer = computeAnswer(board, now, plan, scenario.text("deviceTimeZone")!!, clock)
+                val inputs = inputs(board, now, suspensions, clock)
+                val main =
+                    (listOfNotNull(departedRow(board, answer, inputs)) + rows(board, answer, inputs))
+                        .associate { it.sailingId to (it.estimate to it.spokenDeparture) }
+                val terminals = inputs.snapshot.terminals
+                val route = RouteContext(terminals[0], terminals[1], plan, null, null, null, TelemetrySource.Browse)
+                val state = MainUiState(true, demo = true, answer = answer, showable = answer.showable, route = route)
+                val all =
+                    timetableUiState(inputs, board.from.id, board.to.id, null, state)
+                        .sections
+                        .flatMap { it.rows }
+                        .associate { it.sailingId to (it.estimate to it.spoken) }
+                for (e in c["expect"]!!.jsonArray.map { it.jsonObject }) {
+                    val want = (e["estimate"] as? JsonObject)?.text(key) to e["heard"]!!.jsonObject.text(key)!!
+                    val id = e.text("sailingId")!!
+                    assertEquals(want, main[id], "${c.text("id")} $key")
+                    assertEquals(want, all[id], "${c.text("id")} $key in the timetable")
+                }
+            }
+        }
+    }
+
     @Test
     fun theFullTimetablesDays() {
         for (c in doc["timetableDates"]!!.jsonObject["cases"]!!.jsonArray.map { it.jsonObject }) {
@@ -131,6 +166,16 @@ class RowsFixtureTest {
 private fun JsonObject.text(key: String): String? = this[key]?.jsonPrimitive?.contentOrNull
 
 private fun JsonObject.int(key: String): Int = this[key]!!.jsonPrimitive.int
+
+/** A board with [patches] laid over its sailings, by id. */
+private fun JsonObject.patched(patches: JsonObject): JsonObject {
+    val sailings =
+        this["sailings"]!!.jsonArray.map { s ->
+            val sailing = s.jsonObject
+            (patches[sailing.text("id")] as? JsonObject)?.let { JsonObject(sailing + it) } ?: sailing
+        }
+    return JsonObject(this + ("sailings" to JsonArray(sailings)))
+}
 
 private fun JsonElement.texts() = jsonArray.map { it.jsonPrimitive.content }
 
