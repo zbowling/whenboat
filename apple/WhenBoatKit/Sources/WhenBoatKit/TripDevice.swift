@@ -122,6 +122,8 @@ public struct TripLeg: Codable, Hashable, Sendable, LocationRedacted {
 public struct TripDecision: Codable, Hashable, Sendable, LocationRedacted {
     public static let redactedName = "TripDecision"
     public static let maxLegs = 4
+    /// The most instants looked at for them: a step that keeps the trip adds no leg.
+    static let maxSteps = 12
 
     public var madeAt: Date
     public var timeline: [TripLeg]
@@ -312,18 +314,16 @@ extension TripChooser {
     }
 
     /// `tripDecision(input)`: `choose` with no located terminal at `now`,
-    /// then again at each `nextChange`, at most four legs. A leg's minutes
-    /// are the usual time to its FROM, never a live estimate. No trip at all
-    /// gives an empty timeline.
-    ///
-    /// No fixture pins this: it follows "Widgets, the watch and the Mac"
-    /// (`TripDecisionTests`).
+    /// then again at each `nextChange`, at most `maxLegs` legs or `maxSteps`
+    /// steps. A leg's minutes are the usual time to its FROM, never a live
+    /// estimate. No trip at all gives an empty timeline. Pinned by
+    /// trip/cases.json `decision`.
     public static func decision(_ input: DecisionInput) -> TripDecision {
         var legs: [TripLeg] = []
         var at: Date? = input.now
-        var guardRuns = 0
-        while let t = at, legs.count < TripDecision.maxLegs, guardRuns < 12 {
-            guardRuns += 1
+        var steps = 0
+        while let t = at, legs.count < TripDecision.maxLegs, steps < TripDecision.maxSteps {
+            steps += 1
             let choice = choose(
                 Input(
                     catalog: input.scene.catalog, boards: input.scene.boards, timeZone: input.scene.timeZone, now: t, trip: nil,
