@@ -73,7 +73,9 @@ final class MenuBarContextMenu: NSObject {
         menu.addItem(item(String(localized: "Open WhenBoat"), #selector(openMainAction), key: ""))
         menu.addItem(item(String(localized: "Settings…"), #selector(openSettingsAction), key: ","))
         #if DIRECT_DISTRIBUTION
-        menu.addItem(item(String(localized: "Check for Updates…"), #selector(checkForUpdatesAction), key: ""))
+        let updates = item(String(localized: "Check for Updates…"), #selector(checkForUpdatesAction), key: "")
+        updates.isEnabled = Updates.shared.canCheck
+        menu.addItem(updates)
         #endif
         menu.addItem(.separator())
         menu.addItem(item(String(localized: "Quit WhenBoat"), #selector(quitAction), key: "q"))

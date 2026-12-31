@@ -2905,7 +2905,7 @@ include the same group.
 |---|---|---|
 | `com.whenboat.app` | iOS, iPadOS, macOS (one universal App ID) | **App Groups** `group.com.whenboat.shared` (iOS **and** macOS); **Time Sensitive Notifications** (iOS); **Declared Age Range** (iOS **and** macOS); **Push Notifications** (route alerts); **Associated Domains** (iOS: `applinks:whenboat.app`); on the Mac the entitlements also carry App Sandbox + outgoing connections, and Hardened Runtime is on |
 | `com.whenboat.app.widgets` | iOS, iPadOS, macOS | **App Groups** `group.com.whenboat.shared` (iOS **and** macOS); App Sandbox on the Mac |
-| `com.whenboat.app.watchkitapp` | watchOS | **App Groups** `group.com.whenboat.watch` |
+| `com.whenboat.app.watchkitapp` | watchOS | **App Groups** `group.com.whenboat.watch`; **Time Sensitive Notifications** (the watch countdown's alert) |
 | `com.whenboat.app.watchkitapp.complications` | watchOS | **App Groups** `group.com.whenboat.watch` |
 | `com.whenboat.uitests` | iOS (development only) | none |
 | `com.whenboat.woodstock` | iOS, iPadOS | **App Groups** `group.com.whenboat.woodstock`; **Time Sensitive Notifications**; **Declared Age Range**; **Push Notifications** (route alerts) |

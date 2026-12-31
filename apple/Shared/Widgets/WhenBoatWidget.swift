@@ -45,7 +45,7 @@ struct LeaveWidgetView: View {
         #if os(watchOS)
         // The timeline leaves the countdown out when it is too far to its terminal (`LeaveProvider.getTimeline`).
         if let c = entry.countdown, c.phase(at: entry.date) != .ended {
-            WatchCountdownFace(countdown: c, at: entry.date, style: entry.state?.style ?? .device)
+            WatchCountdownFace(countdown: c, at: entry.date, style: entry.state?.style ?? .device, demo: entry.state?.synthetic == true)
         } else {
             answer
         }

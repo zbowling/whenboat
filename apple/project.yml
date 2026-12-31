@@ -276,6 +276,8 @@ targets:
       path: WhenBoatWatch/WhenBoatWatch.entitlements
       properties:
         com.apple.security.application-groups: [$(WB_WATCH_APP_GROUP)]
+        # The countdown's alert is time-sensitive; Focus settings still decide delivery.
+        com.apple.developer.usernotifications.time-sensitive: true
     settings:
       base:
         PRODUCT_NAME: WhenBoat

@@ -198,7 +198,7 @@ extension AppModel {
                 untimed: Pace.untimed(canLocate: locationOff, locationOn: on, source: usual.source), lang: lang)
                 ?? TripSurface.fallback(
                     settings: settings, store: store, now: now, deviceTimeZone: TimeZone.current.identifier, only: config.fixedPair,
-                    lang: lang)
+                    locationOff: locationOff, lang: lang)
         else { return nil }
         state.choice = shownTransient == nil ? choice : nil
         // A pair whose boats leave from other gates than the travel table holds has no estimate.

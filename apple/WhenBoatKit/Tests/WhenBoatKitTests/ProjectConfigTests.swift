@@ -9,6 +9,8 @@ import Testing
 // `localhost` and a `.local` host while `<string>NO</string>`,
 // `<string>YES</string>`, `<true/>` and no key at all let it through. So
 // `NSAllowsLocalNetworking` as a per-configuration setting does nothing.
+// And an alert's `.timeSensitive` level needs its app's entitlement
+// (each App ID's capabilities are in docs/platforms/apple.md).
 
 @Suite("Project configuration")
 struct ProjectConfigTests {
@@ -37,6 +39,18 @@ struct ProjectConfigTests {
             // And nothing ATS reads anywhere else in it, of any type.
             let text = try #require(String(data: data, encoding: .utf8))
             #expect(!text.contains("NSAllows") && !text.contains("NSException"), "\(path)")
+        }
+    }
+
+    /// Every app that sends a time-sensitive alert has the entitlement. Without it the system delivers an ordinary one.
+    @Test func timeSensitiveAlertsHaveTheirEntitlement() throws {
+        for path in [
+            "WhenBoat/Resources/WhenBoat-iOS.entitlements", "WhenBoatWatch/WhenBoatWatch.entitlements",
+            "Woodstock/Resources/Woodstock.entitlements",
+        ] {
+            let data = try Data(contentsOf: HereSourceChecks.apple.appendingPathComponent(path))
+            let plist = try #require(try PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any])
+            #expect(plist["com.apple.developer.usernotifications.time-sensitive"] as? Bool == true, "\(path)")
         }
     }
 }

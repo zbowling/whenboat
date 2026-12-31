@@ -301,8 +301,7 @@ struct BoatRow: View {
                             .foregroundStyle(WB.accent).accessibilityHidden(true)
                     }
                 }
-                Text(verbatim: line).font(.wbNext).foregroundStyle(WB.ink2)
-                    .fixedSize(horizontal: false, vertical: true)
+                DotSeparatedText(line).font(.wbNext).foregroundStyle(WB.ink2)
                 if let capacity, !afloat {
                     Text(verbatim: capacity).font(.wbFootnote).foregroundStyle(WB.ink2)
                         .fixedSize(horizontal: false, vertical: true)
