@@ -34,6 +34,8 @@ async function board(page: Page, o: { scheme?: "light" | "dark"; prefs?: object 
   await page.emulateMedia({ colorScheme: o.scheme ?? "light", reducedMotion: "reduce" });
   await openBoard(page, { prefs: o.prefs ?? COMMUTE_PREFS });
   await expect(headline(page)).toHaveText("Leave here in 12 min");
+  // The directions link comes with the travel table, which can land after the answer.
+  await expect(page.locator("#directions")).toBeVisible();
 }
 
 const shot = (page: Page, name: string, fullPage = false) => page.screenshot({ path: `${OUT}${name}.png`, fullPage });
