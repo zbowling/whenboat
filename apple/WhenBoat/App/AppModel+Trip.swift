@@ -210,7 +210,7 @@ extension AppModel {
         if on, applies {
             found = location.tripHere(
                 from: state.from.id, to: state.to.id, usualMinutes: usual.minutes, settings: settings,
-                near: Engine.near(board: state.board, now: now, plan: state.plan), now: now)
+                near: Engine.near(board: state.board, now: now, plan: state.plan), now: now, startsHere: ends.startsHere(state.from.id))
         }
         tripHere = found
         railSlowest = on && applies ? slowestForRail(state, usualMinutes: usual.minutes) : nil
