@@ -72,7 +72,7 @@ DATA
 Timetables are the public GTFS feeds of San Francisco Bay Ferry and Golden Gate Ferry and the posted schedules of Angel Island Tiburon Ferry and Treasure Island Ferry, built in and refreshed from our server, api.whenboat.com. Travel estimates use OpenStreetMap data (ODbL). WhenBoat isn't affiliated with or endorsed by any operator. Leave times use the timetable only: no delays or cancellations.
 ```
 
-### WhenBoat, macOS (2641/4000)
+### WhenBoat, macOS, for 1.4 (3969/4000)
 
 ```text
 No account, no sign-in and no demo login are needed: everything works on first launch. There are no in-app purchases.
@@ -91,13 +91,22 @@ WIDGETS
 Desktop and Notification Center widgets are in the widget gallery under WhenBoat.
 
 LOCATION
-The Mac app never asks for location and never uses it. There's no Live Activity and no On my way on the Mac. The location purpose string and background modes in the app's shared Info.plist apply only to iPhone and iPad, and the Mac sandbox has no location entitlement. The app sends no analytics and no user data; requests to our server download only public ferry data.
+The Mac app never asks for location and never uses it. The location purpose string and background modes in the app's shared Info.plist apply only to iPhone and iPad, and the Mac sandbox has no location entitlement. Apart from a pin and the two options below, our server gets only requests for public ferry data.
+
+LEAVING FROM AND ARRIVE BY (NEW)
+1. Click "Set where you're leaving from". Choose walk, bike, drive or "Custom time", then "Drop a pin on the map" (Apple Maps), click a spot and "Use this pin".
+2. Click "Set arrive by time" and set "Be there by". WhenBoat picks the boat, says when to leave and when you'd arrive. If none gets there in time it says "Can't make 9:00 AM" and the soonest arrival.
+A pin is a place the rider picks, not the Mac's location. Its position, rounded to about 50 m, goes to our server to work out the walk, bike ride and drive, and isn't kept. Saved places stay on the Mac. Without a connection the map is off, and the rider can pick the minutes.
+
+ROUTE ALERTS AND SHARING (NEW, BOTH OFF UNTIL TURNED ON)
+• Settings > Route alerts: the rider picks routes and allows notifications. Our server then keeps the push token and those routes, and sends service notices about them. Turning it off deletes both.
+• "Help improve WhenBoat?" asks once about crash reports (Firebase Crashlytics) and feature counts. Nothing is sent before a yes; it can change in Settings. No tracking, no ads.
 
 LIVE BOATS
-This view shows where San Francisco Bay Ferry's boats are, in 3D or on Apple Maps, and in a list. Positions load from our server only while it is open. They never change a leave time. Late at night few boats or none are out.
+This view shows where San Francisco Bay Ferry's and Golden Gate Ferry's boats are, in 3D (Macs with Apple silicon) or on Apple Maps, and in a list. A boat can be shared as a picture and a link. Positions load from our server only while it is open. They never change a leave time. Late at night there may be none. Zoomed in, the 3D map downloads finer map models from our server.
 
 DATA
-Timetables are the public GTFS feeds of San Francisco Bay Ferry and Golden Gate Ferry and the posted schedules of Angel Island Tiburon Ferry and Treasure Island Ferry. A copy is built into the app, and it refreshes from our own server (api.whenboat.com). WhenBoat is independent and isn't affiliated with or endorsed by any operator; the app says so in Settings. Leave times use the timetable only: no delays or cancellations.
+Timetables are the public GTFS feeds of San Francisco Bay Ferry and Golden Gate Ferry and the posted schedules of Angel Island Tiburon Ferry and Treasure Island Ferry. A copy is built into the app, and it refreshes from our own server (api.whenboat.com). WhenBoat is independent and isn't affiliated with or endorsed by any operator; the app says so in Settings. Leave times use the timetable only. A suspension notice stops the countdown. How full a San Francisco Bay Ferry boat usually is comes from past passenger counts; Dec 24 to Jan 1 shows none.
 ```
 
 ### Woodstock, iOS (3110/4000)
