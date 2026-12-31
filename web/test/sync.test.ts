@@ -339,6 +339,21 @@ describe("timetable sync", () => {
     expect(sync.pollDelay()).toBe(10_000);
   });
 
+  it("realtime is polled every minute when the manifest names no pace, and never faster than every 15 seconds", async () => {
+    const { h, cache, sync } = harness({ realtime: "fixture" });
+    await sync.run();
+    const body = cache.manifest!.body;
+    for (const [pollSeconds, wait] of [
+      [20, 20_000],
+      [15, 15_000],
+      [5, 15_000],
+      [undefined, 60_000],
+    ] as const) {
+      cache.setManifest({ ...body, realtime: { ...body.realtime, pollSeconds } }, null, h.now);
+      expect(sync.pollDelay(), String(pollSeconds)).toBe(wait);
+    }
+  });
+
   it("incomplete only when the API answered and every failure was a 404 for a day the manifest covers", async () => {
     for (const other of ["unavailable", "unavailableBare", "network"] as const) {
       const { h, sync } = harness();
