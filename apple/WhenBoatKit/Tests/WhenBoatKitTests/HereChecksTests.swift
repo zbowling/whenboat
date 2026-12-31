@@ -201,7 +201,7 @@ struct HereSourceChecks {
             #expect(p["NSLocationAlwaysAndWhenInUseUsageDescription"] == nil && p["NSLocationAlwaysUsageDescription"] == nil)
             #expect(p["NSLocationDefaultAccuracyReduced"] == nil && p["NSLocationTemporaryUsageDescriptionDictionary"] == nil)
             // docs/domain/live-activity.md: WhenBoat reads location in the
-            // background only during a trip the rider starts with On my way; Woodstock never (decision 13b).
+            // background only during a trip the rider starts with On my way; Woodstock has no trips.
             let background = ((p["UIBackgroundModes"] as? [String]) ?? []).contains("location")
             #expect(background == file.hasPrefix("WhenBoat/"), "\(file)")
             // Woodstock's Live Activity is off (decision 13a, docs/design/woodstock.md "Not in v1").

@@ -5,7 +5,7 @@ import XCTest
 /// at Tue 2026-12-08, one solid yellow boat (the one the number is for), the
 /// later sailings as small later-sailing marks in their time places, a
 /// sailing you're past leaving for as a dashed outline, and no boarding label
-/// (the shuttle has no boarding phase until spec question 3 is answered). A tap shows
+/// (the shuttle has no boarding phase). A tap shows
 /// the engine's caption, which names the shuttle. The ambient is frozen at
 /// phase 0 (`-WBTrackStill YES`). Run by apple/scripts/track-screenshots.sh.
 @MainActor

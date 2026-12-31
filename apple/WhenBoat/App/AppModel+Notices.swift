@@ -108,8 +108,8 @@ extension AppModel {
     }
 
     /// A pair as the timetable names it now: a tapped alert armed before a
-    /// terminal was renamed still carries the old ids, which no commute
-    /// direction (read through the same catalog) would match.
+    /// terminal was renamed still carries the old ids, which the timetable
+    /// no longer lists.
     func followedPair(_ from: String, _ to: String) -> (from: String, to: String) {
         let asked = UserSettings.Route(from: from, to: to).following(store.terminals)
         return (asked.from, asked.to)

@@ -171,7 +171,7 @@ public enum Pace {
             isDefault: false),
     ]
 
-    /// Open question 6 (recommended: start at walk, never assume a car).
+    /// How the rider gets there: walk until they say otherwise, never an assumed car.
     public static let gettingThere: [GettingThereOption] = [
         GettingThereOption(id: .walk, label: "Walk", line: nil, isDefault: true),
         GettingThereOption(id: .bike, label: "Bike", line: nil, isDefault: false),
@@ -332,7 +332,7 @@ public enum Pace {
         let learned = UsualTime(
             minutes: all.minutes, source: .learned, mode: all.est.mode,
             pastDate: past?.minutes == all.minutes && past?.est.mode == all.est.mode)
-        // Open question 18 lives on this line: with five dates the learned time replaces a typed or default one, shorter or not.
+        // With five dates the learned time replaces a typed or default one, shorter or not.
         if dates.count >= PaceConstants.usualDates { return learned }
         return learned.minutes > base.minutes ? learned : base
     }

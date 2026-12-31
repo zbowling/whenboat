@@ -21,7 +21,7 @@ struct TimetableConnectionTests {
 
     @Test func theRulesAreTheFixturesConfig() throws {
         #expect(try RegionStoreTests.committed().connections(for: "sfbay") == Self.rules)
-        #expect(Self.rules.allSatisfy { $0.kind == .toFerry }, "towards Alameda is off in v1 (Q5)")
+        #expect(Self.rules.allSatisfy { $0.kind == .toFerry }, "no rule for boats towards Alameda")
     }
 
     /// Each operator case through the timetable's glue: it asks for exactly

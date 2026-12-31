@@ -39,7 +39,7 @@ strict concurrency complete).
     timetable. Space flips direction; ⌘R refreshes, ⌘T opens the timetable
     and ⌘D switches direction (Mac menu bar, and the iPad's hardware-keyboard
     menu).
-  - **Mac menu bar**: `MenuBarExtra`. The label is the owner's mark only,
+  - **Mac menu bar**: `MenuBarExtra`. The label is WhenBoat's mark only,
     as a 28 × 14 pt template image, never the app name. In the `leave` and
     `leaveNow` states it adds one short time: `12 min` within the hour,
     `Leave 5:00` further out, or `Leave now`. Its VoiceOver label is the
@@ -144,9 +144,9 @@ targets:
   bridge. Woodstock compiles the next shuttle's Live
   Activity (decision 13a): its app `LiveActivities.swift`,
   `LiveActivityAttributes.swift` and `AppModel+Live.swift`, its widget
-  extension `CatchLiveActivity.swift`. It is **off** until the owner
-  approves 13a (`LiveFeatures.woodstockCountdown` is false, so
-  `LiveActivities.available` is false, and the target has no
+  extension `CatchLiveActivity.swift`. It is **off**
+  (`LiveFeatures.woodstockCountdown` is false, so `LiveActivities.available`
+  is false, and the target has no
   `NSSupportsLiveActivities`): `Show on Lock Screen` never shows. The Woodstock targets don't compile `SharedIntents.swift`,
   `WhenBoat/Intents/`, `WhenBoat/Mac/`, `WatchBridge.swift`,
   `SettingsView.swift` or `WhenBoatApp.swift`.
@@ -251,8 +251,8 @@ background), the number and boat `widgetAccentable`; Lock Screen
 rectangular, inline and circular through the shared accessories, with the
 TO dock label as the destination. `LeaveProvider` and the parts are
 WhenBoat's; no flip, no control. The next shuttle's Live Activity
-(decision 13a; [Live Activity](#live-activity-and-dynamic-island-ios)) is built but off until the owner approves it. Gallery copy is
-WhenBoat's (`Leave for the ferry`) until the owner decides the noun.
+(decision 13a; [Live Activity](#live-activity-and-dynamic-island-ios)) is
+built but off. Gallery copy is WhenBoat's (`Leave for the ferry`).
 
 **Demo mode.** `-WBDemo YES` installs `DemoData`'s `.waterShuttle` network
 (the real terminal ids on a synthetic timetable: a boat every 22 minutes,
@@ -659,7 +659,7 @@ timeline adds an entry when a row's day changes (at midnight).
 ## Arrivals (rows and the timetable)
 
 Built from [../domain/commute-model.md](../domain/commute-model.md)
-section 4 (v1 cut (a), owner question 9's recommended answers), in WhenBoat
+section 4 (v1 cut (a)), in WhenBoat
 on iPhone, iPad and the Mac (window and the menu-bar popover's rows; never
 the menu-bar title):
 
@@ -833,7 +833,7 @@ looked at). Both apps draw it with the same `TimetableView` and `SailingRow`.
   leave-by. A row without a line is drawn exactly as before (the WhenBoat demo
   timetable and main screen, and Woodstock's main screen, recaptured on the
   new build, are pixel-identical to their goldens below the status bar). No
-  glyph (owner question Q15 is open) and no accent: Woodstock never shows it
+  glyph and no accent: Woodstock never shows it
   in yellow. The engine's strings verbatim: `For the 6:30 ferry to San
   Francisco`, `For the 8:00 ferry to San Francisco and the 8:05 to South San
   Francisco`, `For the 18:30 ferry to San Francisco` in 24-hour time.
@@ -1076,7 +1076,7 @@ the bars' fill. Everything is local: `NSSupportsLiveActivities`,
   `follow.trip`; the engine undoes a next-boat switch the rider hadn't seen.
   The trip reads location only with `Use my location` on, a precise grant,
   a walk, bike or drive (`LiveTripMode`) and an iPhone (`LiveTripGate.canLocate`;
-  never iPad, owner decision 14); otherwise it is `You have` with no
+  never iPad); otherwise it is `You have` with no
   claims. With location: `CoreLocationProvider` (the only CoreLocation
   file, `#if !WOODSTOCK`) runs a `CLBackgroundActivitySession` and
   `CLLocationUpdate.liveUpdates` (`.fitness` walking and riding,
@@ -1097,8 +1097,8 @@ the bars' fill. Everything is local: `NSSupportsLiveActivities`,
   the controller's memory; the activity holds only the engine's words and
   `follow`. `Info.plist` gains `UIBackgroundModes` `location` (WhenBoat
   only) and the purpose string adds `after you tap On my way, whether you'll
-  make your boat` (draft owner copy). Still When In Use only.
-- **Woodstock (decision 13a; built, off until the owner approves it:
+  make your boat`. Still When In Use only.
+- **Woodstock (decision 13a; built, off:
   `LiveFeatures.woodstockCountdown`).** The countdown only: `Show on Lock Screen`
   under the answer (`WoodstockLockScreenLink`) and in the reminder sheet;
   the activity follows each next shuttle with no old-boat line, draws the
@@ -1382,11 +1382,10 @@ a simulator.
   30 is kept and the stepper reaches it), `Getting there` (Walk, Bike,
   Drive, Custom time, each with a quiet SF Symbol in `ink2`:
   `figure.walk`, `bicycle`, `car`, `slider.horizontal.3`; a UI choice, the words are the
-  engine's `Pace.gettingThere`; `Walk or drive` and its
-  `arrow.triangle.branch` were removed in 1.1,
-  and `SettingsCodec` schema 6 (`toV6`) turns a stored `auto` into
-  per-terminal choices once (see Storage below); Android draws the same four in its own line-icon set, the web board none: owner question
-  B14 in travel-time.md), `Time to the terminal` (only when no estimate
+  engine's `Pace.gettingThere`; `SettingsCodec` schema 6
+  (`toV6`) turns a stored `auto` (walk or drive) into per-terminal choices
+  once (see Storage below); Android draws the same four in its own line-icon
+  set, the web board none), `Time to the terminal` (only when no estimate
   is in use: location off, another way, or a terminal the rider reaches
   their own way; Woodstock lists both docks) and `Use my location`. `Your
   pace` and `Getting there` show only while an estimate can be made (the
@@ -1506,7 +1505,7 @@ a simulator.
   (picked, then guessed, then seeded), each row one VoiceOver sentence
   (`… 12 minute walk away, you picked this.`), and has `Forget my trips`,
   which also clears the pick and the decision, on the watch too. The
-  estimate's floor has no words yet (owner copy, as on Android).
+  estimate's floor has no words yet (nor on Android).
 - **Storage.** Settings schema 6 (schema 3 plus the one-time `Arrive
   early` reset, `SettingsCodec.toV4`, and the per-terminal way of getting
   there, `toV6`: a stored `auto` becomes the default walk with Drive at
@@ -1701,9 +1700,8 @@ picker on the watch.
     a pick marker with the decision.
   - W3. `Your trips` lists at most four trips, including reverses. Enough,
     or the decision's legs only, with the swap for the way back?
-  - W4. `Use iPhone's trip` is new UI copy (owner wording from the
-    request); the iPhone's own picker has `Closest to me` in that place.
-    Keep it?
+  - W4. `Use iPhone's trip` is UI copy; the iPhone's own picker has
+    `Closest to me` in that place. Keep it?
   - W5. The picker's `Leaving from` and `Going to` rows use short names
     (`Oakland`, `Main Street Alameda`), as the clock's route and `Your
     trips` do; the iPhone's picker uses full names (`Oakland Ferry
@@ -1712,7 +1710,7 @@ picker on the watch.
   - W6. The sheet's first header is `Choose terminals` (the iPhone's route
     hint, reused) so the sheet has a name; there is no iPhone string for
     the whole picker. Keep it, use another word (`Trips`), or none?
-  - W7. **Decided: yes.** The choice ends when the
+  - W7. The choice ends when the
     phone's own timeline comes round to it (a morning swap to the way home
     ends at the phone's evening leg, which is that trip): the app clears the stored choice (`WatchTrip.ended`), and the
     complications' later entries follow the phone's legs from that leg on
@@ -1774,8 +1772,7 @@ one, which `ReminderAcceptanceTests.testRenamedTripThenLateDelivery` covers.
 - The FROM label shows the engine's caption verbatim plus `· FROM`, e.g.
   `EVENING · AUTOMATIC · FROM`. The design pages show `EVENING · FROM`; the
   engine's in-window caption is `EVENING · AUTOMATIC` (pinned by the
-  direction fixtures), and the app doesn't rephrase it (the wording is an
-  owner decision).
+  direction fixtures), and the app doesn't rephrase it.
 - Strings joined by ` · ` (the detail `Leave work by 5:00 · 5:20 ferry`, the
   FROM label, the footnote, the reminder sheet's summary) are laid out by
   `DotSeparatedText`: on one line when they fit, otherwise broken at a dot,
@@ -2041,11 +2038,12 @@ started with On my way on an iPhone, whose claim the Live Activity shows
   only; Woodstock stays `fetch`; [Live Activity](#live-activity-and-dynamic-island-ios)). The switch is the only
   thing that asks: `requestWhenInUseAuthorization()` on the tap, when iOS
   hasn't been asked. The purpose strings (`NSLocationWhenInUseUsageDescription`,
-  project.yml): WhenBoat's (draft owner copy) "WhenBoat
-  uses your location on this device to find your closest terminal, work out
-  when you need to leave and, after you tap On my way, whether you'll make
-  your boat. Your location never leaves this device."; Woodstock's is
-  unchanged.
+  project.yml): WhenBoat's "WhenBoat uses your location on this device to
+  find your closest terminal, work out when you need to leave and,
+  after you tap On my way, whether you'll make your boat. Your location
+  stays on this device unless you turn on More exact times."; Woodstock's "Woodstock uses your location on this device to
+  tell which dock you're closer to and when you need to leave. Your location
+  stays on this device unless you turn on More exact times."
   The Mac app's Info.plist carries the key too (one multiplatform target);
   the Mac never asks. No `NSLocationDefaultAccuracyReduced` and no
   temporary full accuracy: under Approximate Location the estimate is off
@@ -2388,7 +2386,7 @@ only adds the footnote's note.
   copied from the travel table and kept in the settings
   (`UserSettings.driverDefaults`, nil until an app with a table has run and
   never encoded while nil). The table itself is in the app only, and its
-  grids still load only while `Estimate from my location` is on. The
+  grids still load only while `Use my location` is on. The
   settings are what the widgets, the watch (over `WatchBridge`) and App
   Intents already read, so every surface plans
   with the same numbers.
@@ -3094,7 +3092,7 @@ contributors · Demo location · Demo travel times`), `location-reminder-sheet`
 and its link), `location-cant-make-it` (5:12 PM, same spot: `Can't walk to
 the 5:20 ferry in time`, row `can't walk there in time`), `location-off`
 (location refused, no time set: `Departs in 32 min`, with the greyed ways), `location-settings-off` and
-`location-settings-on` (the section and the owner's footer; on: `Getting
+`location-settings-on` (the section and its footer; on: `Getting
 there when browsing` Walk), `location-denied` (iOS denied: the switch on,
 `Location is off for WhenBoat` and `Open Settings`; the main screen
 unchanged). Not demo, CoreLocation for real at `xcrun simctl location …

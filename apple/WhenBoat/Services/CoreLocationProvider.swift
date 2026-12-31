@@ -210,7 +210,7 @@ final class CoreLocationProvider: NSObject, LocationProvider, @preconcurrency CL
 }
 
 #if !WOODSTOCK
-// MARK: A trip (TripLocationSource), WhenBoat only: Woodstock has no trips (decision 13b).
+// MARK: A trip (TripLocationSource), WhenBoat only: Woodstock has no trips (docs/domain/live-activity.md).
 
 extension CoreLocationProvider: TripLocationSource {
     /// Navigation-grade updates for a drive; `.fitness` for a walk and a ride

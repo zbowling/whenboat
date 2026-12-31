@@ -69,7 +69,7 @@ final class LiveActivityScreens: XCTestCase {
 
     /// The reminder sheet's `On my way` starts the trip on the Lock Screen; `Stop` ends it.
     func testOnMyWayStartsATrip() throws {
-        try XCTSkipIf(woodstock, "Woodstock has no trips (decision 13b)")
+        try XCTSkipIf(woodstock, "Woodstock has no trips")
         let app = launch(["-WBFixedNow", "2026-12-07T16:58:00-08:00", "-WBOpen", "reminder", "-WBDemoTrip", "onTrack"])
         let go = app.buttons["reminder-on-my-way"]
         if !go.waitForExistence(timeout: 10) { app.swipeUp() }
