@@ -1261,6 +1261,8 @@ only.
   removed is stored at once (`changePlaces`).
 - **The box in the `Arrive by` sheet** is always about the time's boat, also
   while the panel behind keeps a tapped boat or a sounded alert's.
+- **A tapped boat** stays in the panel when the start or a saved place changes
+  (`save`), and goes when a time is set with `Done` or cleared (`saveTime`).
 - **A name** is cut after 24 characters as `Intl.Segmenter` counts them, else
   code points. The field cuts as the rider types, with no `maxlength`, which
   counts UTF-16 units.

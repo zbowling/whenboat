@@ -61,6 +61,8 @@ export interface EndsDeps {
   ends(): Ends;
   stored(): Ends;
   save(ends: Ends): void;
+  /** Saves with the time to be there set or cleared, which lets go of a boat the rider tapped. */
+  saveTime(ends: Ends): void;
   /** The draft changed. */
   redraw(): void;
   /** For the trip whose terminals the places are timed to. */
@@ -694,7 +696,7 @@ export function createEnds(deps: EndsDeps) {
     if (draft) {
       const next = deps.ends();
       draft = null;
-      deps.save(next);
+      deps.saveTime(next);
     }
     sheets.by.close();
   });
@@ -716,7 +718,7 @@ export function createEnds(deps: EndsDeps) {
     $("set-from").focus();
   });
   $("by-end-clear").addEventListener("click", () => {
-    deps.save({ ...deps.ends(), arriveBy: null });
+    deps.saveTime({ ...deps.ends(), arriveBy: null });
     $("set-by").focus();
   });
   $("ends-earlier").addEventListener("click", () => {
