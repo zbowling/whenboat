@@ -16,8 +16,6 @@
     <string name="change_from">cambiar desde dónde sales</string>
     <string name="change_to">cambiar a dónde vas</string>
     <string name="full_timetable">Horario completo</string>
-    <string name="setup_commute">Configurar mi trayecto</string>
-    <string name="back_to_commute">Volver a mi trayecto</string>
     <string name="action_remind">Recuérdame salir</string>
     <string name="action_show_ferry">Ver este ferry</string>
     <string name="reminder_set_for">Recordatorio para {time|art} %1$s</string>
@@ -80,13 +78,6 @@
     <string name="channel_route_alerts_quiet_desc">Otros avisos sobre tus rutas, sin sonido.</string>
     <string name="channel_heads_up">Aviso previo</string>
     <string name="channel_heads_up_desc">Aviso previo silencioso y opcional dentro de los horarios de tu trayecto.</string>
-    <string name="commutes">Trayectos</string>
-    <string name="default_commute">Predeterminado · se muestra automáticamente</string>
-    <string name="not_default">Guardado</string>
-    <string name="make_default">Usar como predeterminado</string>
-    <string name="add_commute">Agregar un trayecto</string>
-    <string name="browsing_explain">Se usa para las rutas que no son uno de tus trayectos. Aparece en la nota al pie como supuesto.</string>
-    <string name="to_the_terminal">Hasta la terminal</string>
     <string name="clock">Reloj</string>
     <string name="clock_system_12">Según el sistema (ahora de 12 horas)</string>
     <string name="clock_system_24">Según el sistema (ahora de 24 horas)</string>
@@ -95,7 +86,6 @@
     <string name="alerts">Alertas de salida</string>
     <string name="display">Pantalla</string>
     <string name="reset">Restablecer</string>
-    <string name="browsing_defaults">Rutas que consultas</string>
     <string name="preview_horn">Escuchar la bocina</string>
     <string name="notification_settings">Ajustes de notificaciones</string>
     <string name="notification_settings_explain">Sonido y vibración de las alertas de salida y la cuenta regresiva</string>
@@ -105,8 +95,6 @@
     <string name="status_horn_silent">El canal Alertas de salida no tiene sonido.</string>
     <string name="status_restricted">El uso de batería de WhenBoat está restringido, así que las alertas no pueden sonar hasta que abras la app.</string>
     <string name="status_inexact">No se permiten alarmas exactas, así que las alertas pueden llegar hasta 10 minutos antes, o tarde si el teléfono está inactivo.</string>
-    <string name="heads_up">Aviso previo del trayecto</string>
-    <string name="heads_up_explain">Una notificación silenciosa por cada horario del trayecto, 10 minutos antes de que tengas que salir para el primer barco. No se envía si ya pusiste un recordatorio para ese barco.</string>
     <string name="privacy">Privacidad</string>
     <string name="telemetry">Compartir conteos anónimos de rutas</string>
     <string name="telemetry_explain">Una vez al día por ruta, envía qué dos terminales consultaste. Sin ubicación ni identificadores.</string>
@@ -156,59 +144,11 @@
     <string name="support">Soporte</string>
     <string name="maker">Hecho con amor en Alameda, CA por Zac Bowling</string>
     <string name="maker_facts">Gratis, sin anuncios y de código abierto.</string>
-    <string name="here_section">Desde donde estás</string>
-    <string name="here_toggle">Calcular desde mi ubicación</string>
-    <string name="here_mode">Cómo llegas al consultar rutas</string>
     <string name="here_location_off">La ubicación está desactivada para WhenBoat</string>
     <string name="here_precise_off">La ubicación precisa está desactivada</string>
     <string name="open_settings">Abrir Ajustes</string>
-    <string name="here_footer">WhenBoat usa tu ubicación en este dispositivo, solo mientras está abierta o durante un viaje que inicias con Voy en camino, para calcular cuánto tardas en llegar a la terminal. WhenBoat no guarda ni envía tu ubicación, a menos que actives Tiempos más exactos. Los trayectos usan la forma de llegar de cada horario. Los tiempos de viaje vienen de datos de OpenStreetMap.</string>
     <string name="here_about_data">Acerca de estos datos</string>
-    <string name="edit_commute">Editar trayecto</string>
-    <string name="boarding_terminal">Terminal de casa</string>
-    <string name="boarding_terminal_explain">Donde abordas en la mañana.</string>
-    <string name="destination">Terminal del trabajo</string>
-    <string name="no_destinations">No hay barcos directos desde esta terminal.</string>
-    <string name="days">Días</string>
-    <string name="morning_title">Mañana · %1$s → %2$s</string>
-    <string name="evening_title">Tarde · %1$s → %2$s</string>
-    <string name="leave_home_window">Horario</string>
-    <string name="leave_work_window">Horario</string>
-    <string name="in_morning">%1$s, mañana</string>
-    <string name="in_evening">%1$s, tarde</string>
-    <string name="window_starts">Empieza el horario</string>
-    <string name="window_ends">Termina el horario</string>
-    <string name="getting_to_terminal">Cómo llegas a la terminal</string>
-    <string name="minutes_by">Minutos (%1$s)</string>
-    <string name="drive_question">¿Incluye estacionarte y caminar hasta la entrada?</string>
-    <string name="yes">Sí</string>
-    <string name="no_add_minutes">No, agregar minutos para eso</string>
-    <string name="parking_minutes">Estacionarte y caminar a la entrada</string>
-    <string name="total_before_departure">Saldrás %1$d min antes de la salida.</string>
-    <string name="usual_parking_help">El tiempo habitual de WhenBoat para %1$s es de %2$d min.</string>
-    <string name="estimate_walk">Calcular por la distancia a pie</string>
-    <string name="path_distance">Camino a pie (metros)</string>
-    <string name="path_distance_help">La ruta que de verdad caminas, no en línea recta.</string>
-    <string name="pace_unknown">No sé</string>
-    <string name="use_minutes">Usar %1$d min</string>
-    <string name="time_my_walk">Medir mi caminata</string>
-    <string name="start_timing">Empezar a medir</string>
     <string name="stop">Detener</string>
-    <string name="sample_result">Esa caminata tomó %1$s.</string>
-    <string name="save_sample">Guardar</string>
-    <string name="discard">Descartar</string>
-    <string name="remove">Quitar</string>
-    <string name="name">Nombre</string>
-    <string name="save">Guardar trayecto</string>
-    <string name="delete_commute">Eliminar trayecto</string>
-    <string name="delete_commute_title">¿Eliminar este trayecto?</string>
-    <string name="delete_commute_explain">Sus días, horarios, minutos y tiempos de caminata se borran de este dispositivo.</string>
-    <string name="delete">Eliminar</string>
-    <string name="mode_walk">A pie</string>
-    <string name="mode_bike">En bici</string>
-    <string name="mode_drive">En auto</string>
-    <string name="mode_transit">Transporte público</string>
-    <string name="mode_other">Otro</string>
     <string name="widget_label">WhenBoat</string>
     <string name="add_widget">Agregar el widget a tu pantalla principal</string>
     <string name="widget_description">Cuándo salir para tu ferry de siempre.</string>
@@ -241,11 +181,6 @@
         <item quantity="one">%1$d minuto</item>
         <item quantity="many">%1$d minutos</item>
         <item quantity="other">%1$d minutos</item>
-    </plurals>
-    <plurals name="median_suggestion">
-        <item quantity="one">Mediana de %1$d caminata: %2$d min</item>
-        <item quantity="many">Mediana de %1$d caminatas: %2$d min</item>
-        <item quantity="other">Mediana de %1$d caminatas: %2$d min</item>
     </plurals>
     <string name="trip_ask_headline">¿De dónde sales?</string>
     <string name="trip_ask_reason">WhenBoat puede encontrar tu terminal más cercana y calcular cuándo tienes que salir, estés donde estés.</string>
@@ -349,16 +284,6 @@
     <string name="summary_verified">%1$s · versión %2$s · verificado %3$s · %4$s</string>
     <string name="independent_one">WhenBoat es una app independiente y no está afiliada ni respaldada por el operador. Consulta siempre los avisos oficiales.</string>
     <string name="independent_many">WhenBoat es una app independiente y no está afiliada ni respaldada por ningún operador de ferry. Consulta siempre los avisos oficiales.</string>
-    <string-array name="weekdays_short">
-        <item>lun</item>
-        <item>mar</item>
-        <item>mié</item>
-        <item>jue</item>
-        <item>vie</item>
-        <item>sáb</item>
-        <item>dom</item>
-    </string-array>
-    <string name="walk_timer">%1$d min %2$02d s</string>
     <string name="stepper_less">Menos: %1$s</string>
     <string name="stepper_more">Más: %1$s</string>
     <string name="stepper_value">%1$s: %2$s</string>

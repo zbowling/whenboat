@@ -76,7 +76,6 @@ class ModelTest {
         assertEquals("MORNING · UNTIL 7:30", main(settings = flipped).caption)
         val browse = main(settings = Demo.commuteSettings, browse = BrowseRoute("oakland", "sf-ferry-building"))
         assertEquals("BROWSING", browse.caption)
-        assertTrue(browse.browsingAwayFromCommute)
     }
 
     @Test
@@ -105,17 +104,6 @@ class ModelTest {
         val midnight = parseInstant("2026-12-08T00:00:00-08:00")
         assertEquals(midnight, main(now = late).nextChange)
         assertEquals(midnight, widgetUiState(inputs(now = late)).nextUpdate)
-    }
-
-    @Test
-    fun commuteValidationUsesTheEngineMessages() {
-        val c = Demo.commuteSettings.commutes.single()
-        assertEquals(emptyList(), c.problems())
-        val crossesMidnight = c.copy(evening = c.evening.copy(start = "22:00", end = "01:00"))
-        assertEquals(listOf("The evening window must end after it starts, on the same day"), crossesMidnight.problems())
-        val overlapping = c.copy(morning = c.morning.copy(end = "17:00"))
-        assertEquals(listOf("The evening window must start after the morning window ends"), overlapping.problems())
-        assertEquals(listOf("Pick at least one day"), c.copy(days = emptyList()).problems())
     }
 
     @Test
@@ -560,16 +548,6 @@ class ModelTest {
         val laid = engine.forWrapping()
         assertEquals("Next: tomorrow 6:55\u00A0AM ferry\u00A0· leave by 6:35\u00A0AM", laid)
         assertEquals(engine, laid.replace('\u00A0', ' '))
-        assertEquals(
-            "4:00 PM",
-            dev.whenboat.app.ui
-                .windowTime("16:00", ClockFormat.H12),
-        )
-        assertEquals(
-            "06:30",
-            dev.whenboat.app.ui
-                .windowTime("06:30", ClockFormat.H24),
-        )
     }
 
     /**
@@ -629,7 +607,6 @@ class ModelTest {
                 ),
                 dev.whenboat.app.ui.SavedSheet
                     .of(sheet),
-                Demo.commuteSettings.commutes.single(),
             )
         val back =
             dev.whenboat.app.ui.SavedUi
@@ -644,6 +621,19 @@ class ModelTest {
         assertNull(
             dev.whenboat.app.ui.SavedUi
                 .decode("{garbage"),
+        )
+        // A state with keys and screens this version doesn't have: the known ones open, or the main screen does.
+        val older = """{"stack":[{"type":"main"},{"type":"tripMemory"}],"sheet":null,"editing":null,"settingsTab":true}"""
+        val opened =
+            dev.whenboat.app.ui.SavedUi
+                .decode(older)!!
+        assertEquals(
+            dev.whenboat.app.ui.Screen.TripMemory,
+            opened.stack.last(),
+        )
+        assertNull(
+            dev.whenboat.app.ui.SavedUi
+                .decode("""{"stack":[{"type":"main"},{"type":"editCommute","id":null}]}"""),
         )
     }
 }

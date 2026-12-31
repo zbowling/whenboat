@@ -21,8 +21,8 @@ source (the live service's list, or none for the demo). The live
 profile uses the service cache and the system clock. The debug-only demo
 profile uses a synthetic timetable and a pinned clock, with its own stores, so
 demo data never touches real settings or reminders. `AppGraph.systemClock`
-is the only wall-clock read; `AppGraph.elapsedMillis` (monotonic) times a
-walk in the commute editor. New commute ids are random, not clock-derived.
+is the only wall-clock read; `AppGraph.elapsedMillis` (monotonic) times
+waits and ages, such as a fix's.
 
 Screens are stateless composables fed by pure models (`MainModel.kt`,
 `TimetableModel.kt`, `WidgetUiState.kt`, `RouteModel.kt`) computed from one
@@ -122,10 +122,10 @@ geometry live in `ui/theme/WhenBoatTheme.kt`. The widget's colour resources
   0 to 60 minutes; a higher one set in Settings shows and can be stepped down.
 - **Settings:** the sections and their order are in
   [components.md](../design/components.md#settings), with Debug last in debug
-  builds. `Your timing` is the commute model's `TimingSection`; a code-built
-  commute-era `AppSettings()` shows Commutes and `From where you are` there
-  instead. In Leave alerts the reminders still waiting to sound come first,
-  each with `Remove reminder`. Privacy holds only the route-count switch, so
+  builds. `Your timing` is `TimingSection`
+  ([The commute model](#the-commute-model-trips-pace-memory)). In Leave
+  alerts the reminders still waiting to sound come first, each with `Remove
+  reminder`. Privacy holds only the route-count switch, so
   it's there only in a build with the route counter, not in v1. The rows are
   plain Material 3 list rows: `ink` titles with an `ink2` line, `blue` only as the tint of radios, switches and the odd icon
   (`+`, the speaker, ↗ for web pages). One "Notification settings" row opens
@@ -134,19 +134,6 @@ geometry live in `ui/theme/WhenBoatTheme.kt`. The widget's colour resources
   (re-checked on return). "Update now" says `Updated Today, 4:52 PM` or
   `Couldn't update. The saved timetable still works.` A card above About
   (`MakerCard`) says who makes WhenBoat, with the author's photo and website.
-- **Commute editor** ([retired](#commute-setup)): days are quiet toggles (`panel` with a ✓ when on, a
-  hairline when off), access mode and pace are radio rows (`Walk`, `Bike`, …),
-  window times follow the rider's clock (`4:00 PM`, and a 12- or 24-hour
-  picker to match), and `Delete commute` sits apart from Save in `ink2` and
-  asks first. At a terminal that lists a boarding-line window (Alameda
-  Seaplane), a new `No, add minutes for it` starts `Parking and walk to the
-  gate` at the terminal's usual minutes, never under 5, and saves them
-  (`DriverDefaults.commuteUsual`). Elsewhere, and for a window saved without a
-  number, it shows 5 min and saves none until the stepper moves: the typed
-  minutes count those 5, never 0 (`WindowSettings.parkingMinutes`; ModelTest
-  `aDrivesParkingLeftAtTheEditorsFiveCountsThoseFiveMinutes`), while the
-  location band keeps the table's park-and-walk (`bandParking`;
-  `CommuteEditorTest`).
 - **The boat:** `Mark` recolours the generated `whenboat_mark.xml` at the use
   site (hull `ink`, speed dash `blue`). The widget can't recolour a drawable
   per path, so `:app:themedWidgetMark` derives `widget_mark.xml` from the same
@@ -769,10 +756,6 @@ app has ever run:
 
 - **`Your trip` and `Your way back`** with no seed open the trip the app
   chooses, never a pair nobody chose (`showCommute` in `AppViewModel.kt`).
-  Settings from before the commute model do what the flip button does
-  (`withDirection` in `RouteModel.kt`): asking for the automatic direction
-  clears a manual flip, asking for the other one flips until the next window
-  end (`MORNING · UNTIL 7:30`). With no commute they open the commute setup.
 - **Remind me** opens the sheet over the main screen; nothing is armed until
   the rider taps `Set leave alert`. With no boat to catch, the main screen's
   honest answer is all that shows. A cold start waits for the bundled
@@ -1223,17 +1206,13 @@ one-time `Arrive early` reset, v10 the way of getting there per terminal;
 a new install is
 `AppSettings.fresh()`), so that is what riders run. The field defaults to
 false because a file from before v7 has no such key, and the migration reads
-its commutes only while it decodes as false. The commute editor,
-`chooseDirection`, the heads-up planner and their tests remain until the
-cleanup step the spec plans. Tests draw a rider's trip (`Demo.settings`,
+its commutes only while it decodes as false. `chooseDirection`, the heads-up
+planner and their tests remain until the cleanup step the spec plans. Tests draw a rider's trip (`Demo.settings`,
 `Demo.trip`, `ShuttleFixture.settings`); one about the older shape sets
 `tripModel = false` (`Demo.commuteSettings`, `ShuttleFixture.dockSettings`).
-Settings follow the same switch, in both flavors: with
-`tripModel` on, `Getting there` is `TimingSection` (`ui/TripSettings.kt`)
-with the engine's full option list; the legacy `LocationSection`
-(`ui/LocationSettings.kt`, Walk or Drive only, `browse.mode`) shows only for
-a code-built `AppSettings()`. Woodstock's `WoodstockSettingsScreen.kt` does
-the same, so a new option reaches it through `TimingSection`. Both show the
+Settings' `Your timing` is `TimingSection` (`ui/TripSettings.kt`) in both
+flavors, with the engine's full `Getting there` list, so a new option
+reaches Woodstock's `WoodstockSettingsScreen.kt` too. Both show the
 timetable's version, its dates and `Update now` in About (`TimetableAbout`).
 Woodstock names only the shuttle's operator there (`shuttleTimetable`).
 
@@ -1435,8 +1414,7 @@ After it, a visit with no trip shows the default pair.
 **Settings.** With location off (the wish or the grant), `Your timing` is
 three rows: `Time to …` for the terminal on screen (one row with its value;
 tapping it opens the choices in a dialog, the main screen row's
-`TypedTimeDialog`), `Arrive early` and the switch, with no
-`From where you are` header. With location on, the row sits right under
+`TypedTimeDialog`), `Arrive early` and the switch. With location on, the row sits right under
 `Getting there` while `Custom time` is chosen, and choosing `Custom time`
 opens the dialog. A terminal reached the rider's own way keeps
 its row there too, with `Use WhenBoat's estimate`. A stored buffer
@@ -1642,14 +1620,6 @@ tile, the shortcuts or the live countdown, which stay on the next boat: only
   the `ends-*`, `leaving-from` and `arrive-by` scenes of the accessibility
   audit.
 
-## Commute setup
-
-Riders no longer reach it: every stored setting is the commute model
-([The commute model](#the-commute-model-trips-pace-memory)). `ui/CommuteEditor.kt`,
-`:core` `chooseDirection` and the heads-up planner stay for settings with
-`tripModel = false` until
-[the cleanup step](../domain/commute-model.md#the-cleanup-step).
-
 ## Driver defaults
 
 [travel-time.md, "Driver defaults"](../domain/travel-time.md#driver-defaults-provisional)
@@ -1704,10 +1674,9 @@ and a line window on weekday departures 6:00 to 9:30.
   main screen's leave-by. Armed minutes are never topped up. No new
   caption: the location caption shows only when a band set the default, as
   before. `SavedSheet` keeps this default (it is not location-derived).
-- **Settings, `From where you are`.** No parking stepper: browsing by car
-  passes no parking (`hereRoute`), so the band takes the table's value, as
-  on Apple and the web. The stored `browse.parkingMinutes` is still read
-  by the migration and nothing else.
+- **Parking.** Settings has no parking stepper: a drive's band takes the
+  table's value, as on Apple and the web. The stored
+  `browse.parkingMinutes` is read by the migration and nothing else.
 - **Tests** (JVM): `DriverDefaultsTest` (the real trip's plan says `Leave
   now` where the typed plan says `Leave here in 8 min`; own totals, walkers and
   a terminal without an allowance take nothing; widget, tile, timetable
@@ -1715,7 +1684,7 @@ and a line window on weekday departures 6:00 to 9:30.
   (the real graph with the location switch off: main screen, widget inputs
   and sheet agree, the alert fires at the leave-by, a reopened sheet adds
   nothing) and `DriverDefaultsScreenshotTest` (`driver_main_line`,
-  `driver_main_line_dark`, `driver_settings_drive`). Not run on an emulator.
+  `driver_main_line_dark`). Not run on an emulator.
 
 ## Settings, persistence, backup
 
@@ -1768,11 +1737,10 @@ and a line window on weekday departures 6:00 to 9:30.
   AppGraphTest `anOptInSendsTheRouteCountUntilReset` and
   `aResetThatChangesNothingCountsNothingAfterAReopen`, on a graph with the
   counter; `v1ResetStillWorks` is the v1 case.
-- **Navigation state:** the screen stack, an open reminder sheet and an
-  unsaved commute draft are kept in the activity's saved state, so a rider who
-  switches apps comes back to the same place even if Android ended the
-  process. Dialogs (route picker, Reset, delete, time picker) survive
-  rotation. Browsing a pair ends when the app goes to the background (not on
+- **Navigation state:** the screen stack and an open reminder sheet are kept
+  in the activity's saved state, so a rider who switches apps comes back to
+  the same place even if Android ended the process. Dialogs (route picker,
+  Reset, time picker) survive rotation. Browsing a pair ends when the app goes to the background (not on
   rotation), as on Apple: it reopens on the commute.
 
 ## Renamed terminals (`retired[].replacedBy`)
@@ -1798,10 +1766,9 @@ does too, [commute-model.md](../domain/commute-model.md)).
 - It is applied as the settings are read and never saved, like Apple's
   `UserSettings.following`: `Profile.settingsNow()` and
   `Profile.settingsData` are what every surface reads (the view model's
-  settings flow, so the main screen, timetable, sheets and editor; the
+  settings flow, so the main screen, timetable and sheets; the
   widget; the tile; the heads-up; `AppGraph.afterDataChange`), and
-  `Profile.settings` is for writes. The rider's own Save in the commute
-  editor stores the ids shown. `RetiredTerminalTest`
+  `Profile.settings` is for writes. `RetiredTerminalTest`
   (`everySurfaceReadsTheSettingsFollowed`) keeps a surface from reading the
   stored settings directly.
   It used to be written back in `afterDataChange`, which only goes
@@ -1809,7 +1776,7 @@ does too, [commute-model.md](../domain/commute-model.md)).
   `bundleAction`: a rollback, or ingest that lags the APK), and on the
   catalog from before the rename the rewritten commute held an id that
   catalog neither knew nor retired, so the main screen fell to `BROWSING`
-  for good. `anOlderCatalogAfterTheRenameStillShowsTheCommute` pins the
+  for good. `anOlderCatalogAfterTheRenameStillShowsTheTrip` pins the
   fix.
 - **Armed reminders follow too.** A reminder holds the ids it was armed
   with. `TimetableSnapshot.boardFor` asks for its board by the pair as the
@@ -1822,9 +1789,9 @@ does too, [commute-model.md](../domain/commute-model.md)).
   cancellation reached it and the row under the new id had no bell
   (`ReminderRekeyTest`, `anArmedRemindersBoardFollowsTheRename`). Not run
   on an emulator.
-- Not covered: an id *newer* than the catalog that answers, which now only
-  happens when the rider saved the commute in the editor after a rename and
-  an older timetable then answers. The web resolves that through the newest
+- Not covered: an id *newer* than the catalog that answers, which happens
+  only when the rider saved a terminal (a first trip, a typed time) after a
+  rename and an older timetable then answers. The web resolves that through the newest
   catalog's list (`resolveSaved`); Android and Apple keep the
   fallback there. Not in the fixtures: no client pins this with a shared
   case yet (commute-model.md plans `retired-terminal`).
@@ -1986,13 +1953,12 @@ TelemetryReporterTest (the reporter itself, for later).
   PM`) come from `:core spokenAnswer`, and the widget and tile from `:core
   spokenGlance` (`Leave 5:00 PM. 5:20 PM ferry to Alameda Seaplane. Next
   option: leave 5:45 PM`). The visible text stays compact.
-- Settings, Full timetable and the commute editor set a pane title, so
-  TalkBack names the screen it opened (and `WhenBoat` on the way back), not
+- Settings and Full timetable set a pane title, so TalkBack names the screen it opened (and `WhenBoat` on the way back), not
   just "Back".
-- Back from the timetable or the commute editor, keyboard and D-pad
-  focus returns to the control that opened it (`Full timetable`,
-  `Set up my commute`, or the commute's row in Settings, or `Add a commute`):
-  `Navigator.returnedFrom` and `ReturnFocus`. In touch mode Compose keeps
+- Back from the timetable or the remembered trips, keyboard and D-pad
+  focus returns to the control that opened it (`Full timetable`, or `Trips
+  WhenBoat remembers` in Settings): `Navigator.returnedFrom` and
+  `ReturnFocus`. In touch mode Compose keeps
   focus off buttons (`Focusability.SystemDefined`) and gives apps no public
   way to place TalkBack's focus, so nothing moves there. TalkBack says the
   pane title, and the rider starts from the top (not checked with TalkBack).
@@ -2008,11 +1974,6 @@ TelemetryReporterTest (the reporter itself, for later).
   checks both. The first TalkBack focus itself (and after the notification
   permission dialog) is unconfirmed: it needs a TalkBack image. Back and the
   scrim dismiss the sheet.
-- The commute editor's window times read "Window starts, 6:30 AM" / "Window
-  ends, 10:00 AM" in the rider's clock (the dash between them is silent), and
-  the time picker is titled with the same words. Its validation messages sit
-  in a polite live region that is always present (empty when valid), so a
-  message is announced when it appears.
 - Text scales with the system, within the caps in `tokens.md`. From font
   scale 1.5 the answer panel comes first. Headlines shrink only as far as
   needed for their longest word to fit (28 sp floor); the number shrinks with
@@ -2038,22 +1999,15 @@ directions button, and the answer panel and reminder sheet drop `On my
 way`. `unplaced` goes on the plan the same way (location on, nothing to
 place the rider).
 
-- **Settings, `From where you are`** (`ui/LocationSettings.kt`, after the
-  timing sections and before Leave alerts; Woodstock: after `Your timing`).
-  `Estimate from my location` is off by default and is the only thing that
-  raises the OS prompt (coarse + fine together, from
-  `MainActivity`'s `RequestMultiplePermissions`). Whatever the answer, the
-  switch stays on and the section says what's off, with `Open Settings`:
-  `Location is off for WhenBoat` (no grant: the app's system page; the
-  device's location off: the location settings) or `Precise Location is off`
-  (approximate only). Turning it on again asks again (Android 12+ offers the
-  upgrade to precise). (This is the commute-era section, reached only by a
-  code-built `AppSettings()`; riders see `TimingSection`:
-  [The commute model](#the-commute-model-trips-pace-memory).) With the switch on: `Getting there when browsing`
-  (Woodstock `Getting there`), Walk / Drive, and with Drive `Parking and walk
-  to the gate`, which shows the terminal's usual minutes from the table until
-  the rider sets it. The footer is the owner's copy (Woodstock: "Woodstock"
-  and "dock", no commutes sentence) with `About this data` → `/licenses#travel`.
+- **Settings, `Use my location`** (`TimingSection`, `ui/TripSettings.kt`).
+  Off by default, and with the first run's ask the only thing that raises
+  the OS prompt (coarse + fine together, from `MainActivity`'s
+  `RequestMultiplePermissions`). Whatever the answer, the section says
+  what's off, with `Open Settings`: `Location is off for WhenBoat` (no
+  grant: the app's system page; the device's location off: the location
+  settings) or `Precise Location is off` (approximate only). Turning it on
+  again asks again (Android 12+ offers the upgrade to precise). Under it,
+  `About this data` → `/licenses#travel`.
   With location off the main screen greys what needs it and explains on a
   tap (`LocationSheet.kt`;
   [mode-picker.md](../design/mode-picker.md#with-location-off)).
@@ -2244,8 +2198,7 @@ notifications.
 - Tests: `:core` `JourneyFixtureTest`, `NearFixtureTest` (`crow`),
   `CrowTest`; `:app` `JourneyModelTest`, `TripScreenshotTest` and
   `WoodstockTripTest` goldens. The record run can reorder terminals in
-  unrelated goldens (`commute_editor`, `driver_commute_editor`,
-  `two_operators_settings_w320`, Woodstock `trip_settings`): revert those.
+  unrelated goldens (`two_operators_settings_w320`, Woodstock `trip_settings`): revert those.
 
 ### Directions to the terminal (Robolectric only)
 
@@ -2625,9 +2578,8 @@ then not drawn; only a part wider than the line wraps inside it (`8 min` and
 `5:00 PM` never split); TalkBack reads the one string. At large text or in a short window the panel comes before the
 route; the switch stays above it.
 
-**Settings.** Your timing (`Time to Alameda Landing`, `Time to Jack London
-Square`, `Margin`), WhenBoat's leave-alerts block without the heads-up
-toggle, Display (`Wave motion` and the language), Privacy (the privacy
+**Settings.** Your timing (`TimingSection` in Woodstock's words: the time to
+each dock and `Arrive early`), WhenBoat's leave-alerts block, Display (`Wave motion` and the language), Privacy (the privacy
 policy; the route-count switch only in a build with the route counter, none
 in v1), About (`Woodstock by WhenBoat` and the version, the operator
 attribution followed by `Not affiliated with San Francisco Bay Ferry.`,

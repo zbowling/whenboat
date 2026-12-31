@@ -47,6 +47,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
+import dev.whenboat.app.BuildConfig
 import dev.whenboat.app.R
 import dev.whenboat.app.data.TimetableSnapshot
 import dev.whenboat.app.here.LocationAccess
@@ -73,6 +74,9 @@ import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+
+/** `/licenses#travel`: the OpenStreetMap travel-time table's licence, attribution and offer (ODbL). */
+val TRAVEL_DATA_URL: String = "${BuildConfig.LICENSES_URL}#travel"
 
 /** One remembered trip as Settings lists it, under its day's heading, with the sentence TalkBack reads. */
 data class TripRowUi(

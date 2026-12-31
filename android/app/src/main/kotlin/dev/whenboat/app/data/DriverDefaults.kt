@@ -51,26 +51,6 @@ data class DriverDefaults(
     /** The terminal's usual park-and-walk minutes; null when the table doesn't list it. */
     fun parking(terminal: String): Int? = terminals[terminal]?.parkAndWalkMinutes
 
-    /**
-     * The terminal's usual parking as a commute editor may use it, or null.
-     * Only a terminal whose driver defaults list a boarding line counts
-     * (Alameda Seaplane alone). Every other terminal's number is the band's
-     * estimate and nothing more, so its editor keeps 5.
-     */
-    fun commuteUsual(terminal: String): Int? = parking(terminal)?.takeIf { terminals[terminal]?.line?.isNotEmpty() == true }
-
-    /**
-     * Where a drive's `Parking and walk to the gate` starts for [terminal]:
-     * its approved usual minutes ([commuteUsual]), never below the editor's
-     * long-standing [fallback] (a default only ever makes a leave-by
-     * earlier). Null at every other terminal and without a table: the editor
-     * keeps its old behaviour.
-     */
-    fun startParking(
-        terminal: String,
-        fallback: Int,
-    ): Int? = commuteUsual(terminal)?.let { maxOf(it, fallback) }
-
     /** A plan's `line` for a board from [terminal], in the board's zone; null when it has no window. */
     fun line(
         terminal: String,

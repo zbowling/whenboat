@@ -433,8 +433,8 @@ banner on a device, serve `/alerts` to the debug build
   later test's countdown (Linux CI flake). Keep `WhenBoatApplication` open;
   `TestHarnessTest` fails if `robolectric.properties` goes missing.
 - Location (`../docs/domain/travel-time.md`; `here/`, `ui/HereController.kt`,
-  `ui/HereModel.kt`, `ui/LocationSettings.kt`): opt-in (`estimateFromLocation`,
-  off; settings v5), coarse + fine asked only from that switch, never
+  `ui/HereModel.kt`): opt-in (`useLocation`, off), coarse + fine asked only
+  from the first run's ask or that switch, never
   `ACCESS_BACKGROUND_LOCATION`, no Play services. One-shot fixes only while
   the activity is visible (`LocationSource`), except during an On my way
   trip: `AndroidLocationUpdates` inside

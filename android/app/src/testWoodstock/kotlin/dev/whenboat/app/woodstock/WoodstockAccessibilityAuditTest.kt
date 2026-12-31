@@ -24,7 +24,6 @@ import dev.whenboat.app.reminders.ArmOutcome
 import dev.whenboat.app.reminders.ArmedReminder
 import dev.whenboat.app.reminders.ChannelState
 import dev.whenboat.app.settings.AppSettings
-import dev.whenboat.app.ui.LocationSection
 import dev.whenboat.app.ui.LocationUi
 import dev.whenboat.app.ui.MainActions
 import dev.whenboat.app.ui.ReminderSheetContent
@@ -195,27 +194,8 @@ class WoodstockAccessibilityAuditTest {
                     clock = ClockFormat.H12,
                     demoOn = false,
                     syncing = false,
-                    actions = SettingsActions({}, {}, {}, {}, {}, {}),
+                    actions = SettingsActions({}, {}, {}, {}),
                 )
-            },
-        )
-
-    @Test
-    fun settingsLocation() =
-        baseline.check(
-            "settings-location",
-            AccessibilityAudit.compose(compose, "settings-location") {
-                Column(Modifier.fillMaxSize().background(WB.colors.bg).padding(horizontal = Space.gutter)) {
-                    LocationSection(
-                        ShuttleFixture.dockSettings().copy(estimateFromLocation = true),
-                        LocationUi(LocationAccess.Precise),
-                        {},
-                        {},
-                        {},
-                        resumed = 0,
-                        modeLabel = "Getting there",
-                    )
-                }
             },
         )
 

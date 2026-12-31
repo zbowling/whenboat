@@ -12,11 +12,8 @@
     <string name="widget_label">Đi cho kịp phà</string>
     <string name="widget_description">Khi nào cần đi để kịp phà, theo lịch phà trên thiết bị này.</string>
     <string name="time_to_dock">Thời gian đến %1$s</string>
-    <string name="margin">Dự phòng</string>
     <string name="not_affiliated">Không liên kết với San Francisco Bay Ferry.</string>
-    <string name="here_mode">Cách đến bến</string>
     <string name="here_location_off">Vị trí đang tắt cho Woodstock</string>
-    <string name="here_footer">Woodstock dùng vị trí của bạn trên thiết bị này, chỉ khi ứng dụng đang mở, để ước tính bạn mất bao lâu để đến bến. Woodstock không lưu và không gửi vị trí của bạn, trừ khi bạn bật Thời gian chính xác hơn. Thời gian di chuyển lấy từ dữ liệu OpenStreetMap.</string>
     <string name="trip_ask_headline">Bạn đang ở bờ nào?</string>
     <string name="trip_ask_reason">Woodstock có thể biết bạn gần bến nào hơn và khi nào bạn cần đi.</string>
     <string name="trip_ask_pick">Tôi tự chọn</string>

@@ -37,8 +37,6 @@ data class MainActions(
     /** The panel's likely boat ([MainUiState.boat]): Live boats, on that boat. */
     val onBoat: (BoatLabel) -> Unit = {},
     val onTimetable: () -> Unit = {},
-    val onSetup: () -> Unit = {},
-    val onBackToCommute: () -> Unit = {},
     val onRetry: () -> Unit = {},
     val onNoticeAlternative: (String) -> Unit = {},
     val onDismissNotice: (String) -> Unit = {},
@@ -71,13 +69,11 @@ data class AdvisoryActions(
 )
 
 data class SettingsActions(
-    val onEditCommute: (String?) -> Unit,
-    val onMakeDefault: (String) -> Unit,
     val update: ((AppSettings) -> AppSettings) -> Unit,
     val onSyncNow: () -> Unit,
     val onReset: () -> Unit,
     val onDemo: (Boolean) -> Unit,
-    /** `Estimate from my location`: on asks for location if it isn't granted; off drops everything in memory. */
+    /** `Use my location`: on asks for location if it isn't granted; off drops everything in memory. */
     val onLocation: (Boolean) -> Unit = {},
     /** Reads the location grant again (back from system settings). */
     val onRefreshLocation: () -> Unit = {},

@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -638,3 +639,17 @@ fun Stepper(
         )
     }
 }
+
+/** A text field in the theme. */
+@Composable
+internal fun fieldColors() =
+    OutlinedTextFieldDefaults.colors(
+        focusedBorderColor = WB.colors.blue,
+        // A field's outline is its only edge: `control` (3:1), never the 1.2:1 hairline.
+        unfocusedBorderColor = WB.colors.control,
+        cursorColor = WB.colors.blue,
+        focusedLabelColor = WB.colors.blue,
+        unfocusedLabelColor = WB.colors.ink2,
+        focusedTextColor = WB.colors.ink,
+        unfocusedTextColor = WB.colors.ink,
+    )

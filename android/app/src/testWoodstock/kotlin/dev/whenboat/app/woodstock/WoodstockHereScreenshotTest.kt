@@ -18,7 +18,6 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.RoborazziOptions
 import com.github.takahirom.roborazzi.captureRoboImage
 import dev.whenboat.app.here.LocationAccess
-import dev.whenboat.app.ui.LocationSection
 import dev.whenboat.app.ui.LocationUi
 import dev.whenboat.app.ui.MainActions
 import dev.whenboat.app.ui.theme.Space
@@ -44,7 +43,6 @@ class WoodstockHereScreenshotTest {
     @get:Rule val compose = createComposeRule()
 
     private val options = RoborazziOptions(compareOptions = RoborazziOptions.CompareOptions(changeThreshold = 0.01f))
-    private val on = ShuttleFixture.dockSettings().copy(estimateFromLocation = true)
 
     private fun capture(
         name: String,
@@ -54,20 +52,6 @@ class WoodstockHereScreenshotTest {
         compose.setContent { WhenBoatTheme(dark = dark, highContrast = false) { content() } }
         compose.onRoot().captureRoboImage("src/testWoodstock/screenshots/$name.png", roborazziOptions = options)
     }
-
-    private fun section(
-        name: String,
-        location: LocationUi,
-        dark: Boolean = false,
-    ) = capture(name, dark) {
-        Column(Modifier.fillMaxSize().background(WB.colors.bg).padding(horizontal = Space.gutter)) {
-            LocationSection(on, location, {}, {}, {}, resumed = 0, modeLabel = "Getting there")
-        }
-    }
-
-    @Test fun settingsOn() = section("here_settings_on", LocationUi(LocationAccess.Precise))
-
-    @Test fun settingsDenied() = section("here_settings_denied", LocationUi(LocationAccess.Denied), dark = true)
 
     private fun main(
         name: String,

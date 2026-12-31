@@ -12,11 +12,8 @@
     <string name="widget_label">出發搭渡輪</string>
     <string name="widget_description">依此裝置上的時刻表，告訴你何時出發搭渡輪。</string>
     <string name="time_to_dock">到 %1$s 的時間</string>
-    <string name="margin">緩衝</string>
     <string name="not_affiliated">與 San Francisco Bay Ferry 無關。</string>
-    <string name="here_mode">前往方式</string>
     <string name="here_location_off">Woodstock 的定位已關閉</string>
-    <string name="here_footer">Woodstock 只在 App 開啟時於此裝置上使用你的位置，估算你到碼頭需要多久。Woodstock 不會儲存或傳送你的位置，除非你開啟「更準確的時間」。交通時間來自 OpenStreetMap 資料。</string>
     <string name="trip_ask_headline">你在哪一邊？</string>
     <string name="trip_ask_reason">Woodstock 能判斷你離哪個碼頭比較近，以及你該何時出發。</string>
     <string name="trip_ask_pick">我自己選</string>

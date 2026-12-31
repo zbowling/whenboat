@@ -13,15 +13,12 @@ import dev.whenboat.app.settings.WindowSettings
 import dev.whenboat.app.trips.TripDevice
 import dev.whenboat.app.trips.device
 import dev.whenboat.app.trips.file
-import dev.whenboat.app.ui.DrivingDefaults
 import dev.whenboat.app.ui.UiInputs
 import dev.whenboat.app.ui.mainUiState
-import dev.whenboat.app.ui.parkingApart
 import dev.whenboat.app.ui.plan
 import dev.whenboat.app.ui.planFor
 import dev.whenboat.app.ui.tileUiState
 import dev.whenboat.app.ui.timetableUiState
-import dev.whenboat.app.ui.usualAbove
 import dev.whenboat.app.ui.widgetUiState
 import dev.whenboat.core.engine.ClockFormat
 import dev.whenboat.core.engine.Direction
@@ -99,10 +96,6 @@ class DriverDefaultsTest {
         // A terminal without a window, one the table doesn't list, and no table at all: nothing.
         assertNull(driver.line(sf, tz))
         assertNull(driver.parking("vallejo"))
-        // The commute editor takes only the parking of a terminal that lists a line.
-        assertEquals(12, driver.commuteUsual(seaplane))
-        assertNull(driver.commuteUsual(sf))
-        assertNull(driver.startParking(sf, DEFAULT_PARKING_AND_WALK_MINUTES))
         assertEquals(DriverDefaults.None, DriverDefaults.of(null))
     }
 
@@ -217,47 +210,6 @@ class DriverDefaultsTest {
         val withLine = HeadsUp.nextFire(commute, snap, early) { c.plan(it, driver, tz) }!!
         val typed = HeadsUp.nextFire(commute, snap, early)!!
         assertEquals(typed, withLine)
-    }
-
-    /**
-     * The commute editor's `No, add minutes for it`: a new answer starts at the
-     * terminal's usual parking and saves it; never below the old 5; a window
-     * that already had its parking apart is never rewritten; and without a
-     * table nothing is saved, as before.
-     */
-    @Test
-    fun theEditorStartsParkingAtTheTerminalsUsual() {
-        val fresh = WindowSettings(start = "06:30", end = "10:00", mode = AccessMode.Drive, minutes = 4)
-        val atSeaplane = DrivingDefaults.of(driver, seaplane)
-        assertEquals(DrivingDefaults(startParking = 12, usualParking = 12), atSeaplane)
-        // San Francisco's 10 is the band's number, not the editor's: nothing saved, the 5 it always showed.
-        val atSf = DrivingDefaults.of(driver, sf)
-        assertEquals(DrivingDefaults(), atSf)
-        assertNull(fresh.parkingApart(atSf).parkingAndWalkMinutes)
-        assertEquals(5, fresh.parkingApart(atSf).parkingMinutes)
-        val answered = fresh.parkingApart(atSeaplane)
-        assertEquals(12, answered.parkingAndWalkMinutes)
-        assertEquals(16, answered.totalAccessMinutes)
-        // An approved terminal whose usual parking is below the old default keeps 5: a default never makes a leave-by later.
-        val low =
-            DriverDefaults(
-                mapOf("mare-island" to TerminalDefaults(parkAndWalkMinutes = 4, line = driver.terminals.getValue(seaplane).line)),
-            )
-        assertEquals(DEFAULT_PARKING_AND_WALK_MINUTES, fresh.parkingApart(DrivingDefaults.of(low, "mare-island")).parkingAndWalkMinutes)
-        // The help line: the usual only while the rider's own number is under it.
-        assertNull(answered.usualAbove(atSeaplane))
-        assertEquals(12, drive(parking = 6).usualAbove(atSeaplane))
-        assertEquals(12, drive(parking = null).usualAbove(atSeaplane))
-        assertNull(drive(parking = 6).usualAbove(atSf))
-        assertNull(fresh.usualAbove(atSeaplane))
-        // Saved windows: a number the rider has, and the unsaved 5 an earlier answer counts.
-        assertEquals(6, drive(parking = 6).parkingApart(atSeaplane).parkingAndWalkMinutes)
-        assertNull(drive(parking = null).parkingApart(atSeaplane).parkingAndWalkMinutes)
-        assertEquals(5, drive(parking = null).parkingApart(atSeaplane).parkingMinutes)
-        // No table: no number until the stepper moves.
-        val none = fresh.parkingApart(DrivingDefaults.of(DriverDefaults.None, seaplane))
-        assertEquals(false, none.includesParkingAndWalk)
-        assertNull(none.parkingAndWalkMinutes)
     }
 
     /** A new travel table drops the trips' old estimates once, so a learned usual time comes from the new table. */

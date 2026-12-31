@@ -23,7 +23,7 @@ class HerePrivacyTest {
     /** The location code: the session, its state, the adapter, the table, the screen model that feeds the engine, the journey line. */
     private val hereFiles: List<File> by lazy {
         kotlin(File(main, "kotlin/dev/whenboat/app/here")) +
-            listOf("HereModel.kt", "LocationSettings.kt", "FootnoteText.kt", "JourneyModel.kt", "JourneyRail.kt").map {
+            listOf("HereModel.kt", "FootnoteText.kt", "JourneyModel.kt", "JourneyRail.kt").map {
                 File(main, "kotlin/dev/whenboat/app/ui/$it")
             } +
             File(src, "debug/kotlin/dev/whenboat/app/data/DemoTravel.kt")

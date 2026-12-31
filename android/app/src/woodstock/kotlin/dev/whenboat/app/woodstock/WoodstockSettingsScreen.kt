@@ -1,8 +1,8 @@
 // Woodstock's settings (docs/design/woodstock.md, "Settings"): a plain
 // Material 3 list in `ink`, with WhenBoat's own rows, in this order:
-// your timing (time to each dock, margin), from where you are (location),
-// leave alerts, route alerts, display (only `Wave motion`, the motion spec's switch),
-// privacy, about, reset.
+// your timing (the time to each dock, `Arrive early`, location), leave
+// alerts, route alerts, display (language, the 3D map's light, `Wave
+// motion`), privacy, about, reset.
 // No commutes or Mac sections, and no clock choice: the 24-hour clock follows the system.
 package dev.whenboat.app.woodstock
 
@@ -47,7 +47,6 @@ import dev.whenboat.app.ui.FALLBACK_ATTRIBUTION
 import dev.whenboat.app.ui.LanguageSection
 import dev.whenboat.app.ui.LeaveAlertsSection
 import dev.whenboat.app.ui.LicensesDialog
-import dev.whenboat.app.ui.LocationSection
 import dev.whenboat.app.ui.LocationUi
 import dev.whenboat.app.ui.MakerCard
 import dev.whenboat.app.ui.MapLightChoice
@@ -60,7 +59,6 @@ import dev.whenboat.app.ui.Section
 import dev.whenboat.app.ui.SettingsActions
 import dev.whenboat.app.ui.SettingsRow
 import dev.whenboat.app.ui.SharingSection
-import dev.whenboat.app.ui.Stepper
 import dev.whenboat.app.ui.TimetableAbout
 import dev.whenboat.app.ui.TimingSection
 import dev.whenboat.app.ui.Toggle
@@ -87,7 +85,7 @@ fun WoodstockSettingsScreen(
 ) {
     // Back from the remembered trips, focus returns to the row that opened them.
     val tripsOpener = remember { FocusRequester() }
-    ReturnFocus(returnedFrom, onFocusReturned) { screen -> tripsOpener.takeIf { screen == Screen.TripMemory && settings.tripModel } }
+    ReturnFocus(returnedFrom, onFocusReturned) { screen -> tripsOpener.takeIf { screen == Screen.TripMemory } }
     val uri = LocalUriHandler.current
     var confirmReset by rememberSaveable { mutableStateOf(false) }
     var showLicenses by rememberSaveable { mutableStateOf(false) }
@@ -114,57 +112,31 @@ fun WoodstockSettingsScreen(
         ) {
             Text(stringResource(R.string.settings), Modifier.semantics { heading() }, style = WB.type.title, color = WB.colors.ink)
 
-            if (settings.tripModel) {
-                // The commute model: the pace, the buffer, each dock's own time, location and the way to the remembered trips.
-                TimingSection(
-                    settings,
-                    location,
-                    actions.update,
-                    actions.onLocation,
-                    actions.onRefreshLocation,
-                    actions.onTrips,
-                    resumed,
-                    tripsOpener,
-                    actions.onExact,
-                )
-            } else {
-                // 1. Your timing: the time to each dock (the footer's `8 min to the dock`) and the margin.
-                Section(stringResource(R.string.your_timing))
-                listOf(Docks.ALAMEDA, Docks.JACK_LONDON).forEach { dock ->
-                    Stepper(
-                        stringResource(R.string.time_to_dock, Docks.label(snapshot, dock)),
-                        settings.minutesToTerminal[dock] ?: settings.browse.accessMinutes,
-                        { v -> actions.update { it.copy(minutesToTerminal = it.minutesToTerminal + (dock to v)) } },
-                    )
-                }
-                Stepper(stringResource(R.string.margin), settings.browse.marginMinutes, { v ->
-                    actions.update { it.copy(browse = it.browse.copy(marginMinutes = v)) }
-                })
+            // 1. Your timing: the pace, the buffer, each dock's own time, location and the way to the remembered trips.
+            TimingSection(
+                settings,
+                location,
+                actions.update,
+                actions.onLocation,
+                actions.onRefreshLocation,
+                actions.onTrips,
+                resumed,
+                tripsOpener,
+                actions.onExact,
+            )
 
-                // 2. From where you are: WhenBoat's section, in Woodstock's words (`Getting there`, the dock).
-                LocationSection(
-                    settings,
-                    location,
-                    actions.update,
-                    actions.onLocation,
-                    actions.onRefreshLocation,
-                    resumed,
-                    stringResource(R.string.here_mode),
-                )
-            }
-
-            // 3. Leave alerts: WhenBoat's, without the commute heads-up.
+            // 2. Leave alerts: WhenBoat's.
             LeaveAlertsSection(settings, actions.update, resumed, actions.armed) { Docks.label(snapshot, it) }
 
             actions.routeAlerts?.let { RouteAlertsSection(it, resumed) }
 
-            // 4. Display: the language (as WhenBoat's) and WhenBoat's `Wave motion` switch (the track's drift and bob).
+            // 3. Display: the language (as WhenBoat's) and WhenBoat's `Wave motion` switch (the track's drift and bob).
             Section(stringResource(R.string.display))
             LanguageSection()
             if (actions.bay3d) MapLightChoice(settings, actions.update)
             WaveMotionToggle(settings, actions.update)
 
-            // 5. Privacy: the route-count switch (only in a build with the counter, not v1) and the policy.
+            // 4. Privacy: the route-count switch (only in a build with the counter, not v1) and the policy.
             Section(stringResource(R.string.privacy))
             RouteCountsToggle(settings, actions.update)
             SettingsRow(
@@ -177,7 +149,7 @@ fun WoodstockSettingsScreen(
 
             MakerCard()
 
-            // 6. About: the name and version, the timetable, the one attribution wording with "not affiliated" right after it.
+            // 5. About: the name and version, the timetable, the one attribution wording with "not affiliated" right after it.
             Section(stringResource(R.string.about))
             Text(
                 "${stringResource(R.string.woodstock_full_name)} ${BuildConfig.VERSION_NAME}",
@@ -197,7 +169,7 @@ fun WoodstockSettingsScreen(
             SettingsRow(stringResource(R.string.licenses), { showLicenses = true })
             SettingsRow(stringResource(R.string.support), { uri.openUri(BuildConfig.SUPPORT_URL) }, trailing = WhenBoatIcons.External)
 
-            // 7. Reset: also forgets the direction and both dock times.
+            // 6. Reset: also forgets the direction and both dock times.
             Section(stringResource(R.string.reset))
             SettingsRow(stringResource(R.string.reset_all), {
                 confirmReset = true

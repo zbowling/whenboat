@@ -37,7 +37,7 @@ class WoodstockAboutTest {
                 clock = ClockFormat.H12,
                 demoOn = false,
                 syncing = syncing,
-                actions = SettingsActions({}, {}, {}, { asked++ }, {}, {}),
+                actions = SettingsActions({}, { asked++ }, {}, {}),
             )
         }
     }

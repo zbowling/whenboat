@@ -24,7 +24,6 @@ import dev.whenboat.app.reminders.AndroidNotificationGate
 import dev.whenboat.app.reminders.LiveStart
 import dev.whenboat.app.reminders.ReminderState
 import dev.whenboat.app.settings.AppSettings
-import dev.whenboat.app.settings.CommuteSettings
 import dev.whenboat.app.sharing.SharingPrompt
 import dev.whenboat.app.shortcuts.Shortcuts
 import dev.whenboat.app.ui.bay.BayHome
@@ -77,9 +76,6 @@ import kotlinx.coroutines.withTimeoutOrNull
 import java.time.Duration
 import java.time.Instant
 import java.time.ZoneId
-import java.util.UUID
-
-private const val COMMUTE_ID_LENGTH = 8
 
 private const val SAVED_UI = "ui"
 private const val ROUTE_PICKER = "routeStop"
@@ -213,7 +209,6 @@ class AppViewModel(
     /** A sync is running, or the bundled timetable is still being installed at startup. */
     val syncing: StateFlow<Boolean> =
         combine(syncState, g.preparing) { s, p -> s || p }.stateIn(viewModelScope, SharingStarted.Eagerly, true)
-    val editing = MutableStateFlow<CommuteSettings?>(null)
 
     /** The main screen's tab: [TAB_NEXT] (the answer), [TAB_LIVE] (Live boats) or [TAB_SETTINGS]. */
     val mainTab = MutableStateFlow(TAB_NEXT)
@@ -352,7 +347,7 @@ class AppViewModel(
             when (stack.last()) {
                 Screen.Main -> tab == TAB_NEXT && setup == SetupUi.None
                 is Screen.Timetable -> true
-                is Screen.EditCommute, Screen.TripMemory -> false
+                Screen.TripMemory -> false
             }
         }
 
@@ -433,13 +428,12 @@ class AppViewModel(
         // Where the rider was, if Android ended the process while the app was in the background.
         SavedUi.decode(saved[SAVED_UI])?.let { ui ->
             nav.restore(ui.stack)
-            editing.value = ui.editing
             if (ui.settingsTab) mainTab.value = TAB_SETTINGS
             ui.sheet?.let { sheets.restore(it.toState()) }
         }
         scope.launch {
-            combine(nav.stack, sheets.state, editing, mainTab) { stack, sheet, draft, tab ->
-                SavedUi(stack, SavedSheet.kept(sheet), draft.takeIf { stack.any { it is Screen.EditCommute } }, tab == TAB_SETTINGS)
+            combine(nav.stack, sheets.state, mainTab) { stack, sheet, tab ->
+                SavedUi(stack, SavedSheet.kept(sheet), tab == TAB_SETTINGS)
             }.distinctUntilChanged().collect { saved[SAVED_UI] = it.encode() }
         }
         // One wake-up per text change, never a ticking loop. A clock change re-arms the wait.
@@ -636,21 +630,6 @@ class AppViewModel(
     /** Counted once a day, if the rider shares feature counts. */
     fun used(feature: SharedFeature) = g.used(profile.value, feature)
 
-    fun openEditor(id: String?) {
-        val snap = snapshot.value
-        editing.value = settings.value.commutes.firstOrNull { it.id == id } ?: run {
-            val home = snap.terminal("alameda-seaplane") ?: snap.terminals.firstOrNull()
-            CommuteSettings(
-                id = "c" + UUID.randomUUID().toString().take(COMMUTE_ID_LENGTH),
-                name = "",
-                region = snap.region,
-                home = home?.id.orEmpty(),
-                work = home?.destinations?.firstOrNull().orEmpty(),
-            )
-        }
-        nav.push(Screen.EditCommute(id))
-    }
-
     /** With a commute: a manual flip until the next window end. Browsing: swap the pair. */
     fun flipDirection() {
         val route = main.value?.route ?: return
@@ -807,31 +786,18 @@ class AppViewModel(
     }
 
     /**
-     * The `morning` / `evening` shortcuts. In the commute model (`Your trip` /
-     * `Your way back`, commute-model.md "Other features") they are picks of
-     * the first trip (the seed: the rider's own pick in setup, or the migrated
-     * commute) and its reverse. With no seed they open the trip the app
-     * chooses, never a pair nobody chose. Without the commute model: the
-     * default commute in that direction, like the flip button.
+     * The `morning` / `evening` shortcuts (`Your trip` / `Your way back`,
+     * commute-model.md "Other features") are picks of the first trip (the
+     * seed: the rider's own pick in setup, or the migrated commute) and its
+     * reverse. With no seed they open the trip the app chooses, never a pair
+     * nobody chose.
      */
-    @Suppress("ReturnCount") // The commute model's pick, a commute model with no seed, then no commute yet.
     private suspend fun showCommute(direction: Direction) {
         toAnswer()
         browse.value = null
         sheets.close()
-        val p = profile.value
-        val s = p.settingsNow()
-        if (s.tripModel) {
-            val seed = s.seed ?: return
-            trips.pick(if (direction == Direction.Morning) TripPair(seed.from, seed.to) else TripPair(seed.to, seed.from))
-            Shortcuts.reportUsed(getApplication(), Shortcuts.idFor(direction))
-            return
-        }
-        if (p.settingsNow().defaultCommute == null) {
-            openEditor(null)
-            return
-        }
-        p.settings.update { withDirection(it, p.timetable.snapshot.value.timeZone, direction, p.now()) }
+        val seed = profile.value.settingsNow().seed ?: return
+        trips.pick(if (direction == Direction.Morning) TripPair(seed.from, seed.to) else TripPair(seed.to, seed.from))
         Shortcuts.reportUsed(getApplication(), Shortcuts.idFor(direction))
     }
 

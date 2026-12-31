@@ -23,8 +23,6 @@
     <string name="change_from">change where you\'re leaving from</string>
     <string name="change_to">change where you\'re going</string>
     <string name="full_timetable">Full timetable</string>
-    <string name="setup_commute">Set up my commute</string>
-    <string name="back_to_commute">Back to my commute</string>
     <string name="action_remind">Remind me to leave</string>
     <string name="action_show_ferry">Show this ferry</string>
     <string name="reminder_set_for">Reminder set for %1$s</string>
@@ -98,13 +96,6 @@
     <string name="channel_heads_up_desc">Optional quiet heads-up inside your commute windows.</string>
 
     <!-- Settings -->
-    <string name="commutes">Commutes</string>
-    <string name="default_commute">Default · shown automatically</string>
-    <string name="not_default">Saved</string>
-    <string name="make_default">Make this my default</string>
-    <string name="add_commute">Add a commute</string>
-    <string name="browsing_explain">Used for routes that aren\'t one of your commutes. Shown in the footnote as assumptions.</string>
-    <string name="to_the_terminal">To the terminal</string>
     <string name="clock">Clock</string>
     <string name="clock_system_12">Follow system (12-hour now)</string>
     <string name="clock_system_24">Follow system (24-hour now)</string>
@@ -113,7 +104,6 @@
     <string name="alerts">Leave alerts</string>
     <string name="display">Display</string>
     <string name="reset">Reset</string>
-    <string name="browsing_defaults">Routes you browse</string>
     <string name="preview_horn">Preview boat horn</string>
     <string name="notification_settings">Notification settings</string>
     <string name="notification_settings_explain">Sound and vibration for leave alerts, and the leave countdown</string>
@@ -123,8 +113,6 @@
     <string name="status_horn_silent">The Leave alerts channel has no sound.</string>
     <string name="status_restricted">Battery use for WhenBoat is restricted, so alerts can\'t sound until you open the app.</string>
     <string name="status_inexact">Exact alarms aren\'t allowed, so alerts may come up to 10 minutes early, or late while the phone is idle.</string>
-    <string name="heads_up">Commute heads-up</string>
-    <string name="heads_up_explain">One quiet notification per commute window, 10 minutes before you\'d leave for the first boat. Skipped when you\'ve set a reminder for that boat.</string>
     <string name="privacy">Privacy</string>
     <!-- The route-count switch and its Reset line show only in a build with
          BuildConfig.TELEMETRY_AVAILABLE (none in v1). -->
@@ -180,68 +168,13 @@
     <string name="maker">Built with love in Alameda, CA by Zac Bowling</string>
     <string name="maker_facts">Free, no ads, open source.</string>
 
-    <!-- From where you are (docs/domain/travel-time.md, "Opt-in and permissions"):
-         the spec's words. The switch is the only thing that asks for location. -->
-    <string name="here_section">From where you are</string>
-    <string name="here_toggle">Estimate from my location</string>
-    <string name="here_mode">Getting there when browsing</string>
+    <!-- `Your timing`'s location status rows and the travel data's link (docs/domain/travel-time.md, "Opt-in and permissions"). -->
     <string name="here_location_off">Location is off for WhenBoat</string>
     <string name="here_precise_off">Precise Location is off</string>
     <string name="open_settings">Open Settings</string>
-    <string name="here_footer">WhenBoat uses your location on this device, only while it\'s open or during a trip you start with On my way, to estimate how long it takes you to get to the terminal. WhenBoat doesn\'t save or send your location unless you turn on More exact times. Commutes use each window\'s own way of getting there. Travel times come from OpenStreetMap data.</string>
     <string name="here_about_data">About this data</string>
 
-    <!-- Commute editor -->
-    <string name="edit_commute">Edit commute</string>
-    <string name="boarding_terminal">Home terminal</string>
-    <string name="boarding_terminal_explain">Where you board in the morning.</string>
-    <string name="destination">Work terminal</string>
-    <string name="no_destinations">No direct boats from this terminal.</string>
-    <string name="days">Days</string>
-    <string name="morning_title">Morning · %1$s → %2$s</string>
-    <string name="evening_title">Evening · %1$s → %2$s</string>
-    <string name="leave_home_window">Window</string>
-    <string name="leave_work_window">Window</string>
-    <!-- TalkBack only: a control inside a window names it, so the morning's and the evening's read apart
-         (the screen shows them under the window's heading). `Drive, morning`, `Less: Boarding margin, evening`. -->
-    <string name="in_morning">%1$s, morning</string>
-    <string name="in_evening">%1$s, evening</string>
-    <!-- TalkBack labels of a commute window's two times, and the time picker's title. -->
-    <string name="window_starts">Window starts</string>
-    <string name="window_ends">Window ends</string>
-    <string name="getting_to_terminal">Getting to the terminal</string>
-    <string name="minutes_by">Minutes (%1$s)</string>
-    <string name="drive_question">Does this include parking and walking to the gate?</string>
-    <string name="yes">Yes</string>
-    <string name="no_add_minutes">No, add minutes for it</string>
-    <string name="parking_minutes">Parking and walk to the gate</string>
-    <string name="total_before_departure">You\'ll leave %1$d min before departure.</string>
-    <!-- A drive with its parking apart, from a terminal with approved driver defaults (docs/domain/travel-time.md,
-         "Driver defaults"). The two help lines are the same words on every platform. -->
-    <string name="usual_parking_help">WhenBoat’s usual for %1$s is %2$d min.</string>
-    <string name="estimate_walk">Estimate from walking distance</string>
-    <string name="path_distance">Walking path (meters)</string>
-    <string name="path_distance_help">The route you actually walk, not a straight line.</string>
-    <string name="pace_unknown">Not sure</string>
-    <string name="use_minutes">Use %1$d min</string>
-    <string name="time_my_walk">Time my walk</string>
-    <string name="start_timing">Start timing</string>
     <string name="stop">Stop</string>
-    <string name="sample_result">That walk took %1$s.</string>
-    <string name="save_sample">Save</string>
-    <string name="discard">Discard</string>
-    <string name="remove">Remove</string>
-    <string name="name">Name</string>
-    <string name="save">Save commute</string>
-    <string name="delete_commute">Delete commute</string>
-    <string name="delete_commute_title">Delete this commute?</string>
-    <string name="delete_commute_explain">Its days, windows, minutes and walk times are removed from this device.</string>
-    <string name="delete">Delete</string>
-    <string name="mode_walk">Walk</string>
-    <string name="mode_bike">Bike</string>
-    <string name="mode_drive">Drive</string>
-    <string name="mode_transit">Transit</string>
-    <string name="mode_other">Other</string>
 
     <!-- Widget -->
     <string name="widget_label">WhenBoat</string>
@@ -294,11 +227,6 @@
     <plurals name="minutes_spoken">
         <item quantity="one">%1$d minute</item>
         <item quantity="other">%1$d minutes</item>
-    </plurals>
-
-    <plurals name="median_suggestion">
-        <item quantity="one">Median of %1$d walk: %2$d min</item>
-        <item quantity="other">Median of %1$d walks: %2$d min</item>
     </plurals>
 
     <!-- The commute model (docs/domain/commute-model.md): the first-run ask, its fallbacks, the picker and Your timing. -->
@@ -425,18 +353,6 @@
     <string name="independent_one">WhenBoat is an independent app and is not affiliated with or endorsed by the operator. Always check official notices.</string>
     <string name="independent_many">WhenBoat is an independent app and is not affiliated with or endorsed by any ferry operator. Always check official notices.</string>
 
-    <!-- The commute editor's day chips, Monday first. -->
-    <string-array name="weekdays_short">
-        <item>Mon</item>
-        <item>Tue</item>
-        <item>Wed</item>
-        <item>Thu</item>
-        <item>Fri</item>
-        <item>Sat</item>
-        <item>Sun</item>
-    </string-array>
-    <!-- The walk timer while it runs: minutes and seconds. -->
-    <string name="walk_timer">%1$d min %2$02d s</string>
     <!-- TalkBack names of a stepper's buttons and its value: `Less: Boarding margin`. -->
     <string name="stepper_less">Less: %1$s</string>
     <string name="stepper_more">More: %1$s</string>

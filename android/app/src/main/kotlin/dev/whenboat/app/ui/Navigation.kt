@@ -8,7 +8,6 @@ import dev.whenboat.app.data.StoreJson
 import dev.whenboat.app.data.isIsoDate
 import dev.whenboat.app.reminders.ArmOutcome
 import dev.whenboat.app.settings.AccessMode
-import dev.whenboat.app.settings.CommuteSettings
 import dev.whenboat.core.engine.BoatLink
 import dev.whenboat.core.engine.Direction
 import dev.whenboat.core.engine.FootnoteSegment
@@ -38,12 +37,6 @@ sealed interface Screen {
         val date: String?,
         /** The sailing whose row it opens at, highlighted: a tapped alert's. */
         val focus: String? = null,
-    ) : Screen
-
-    @Serializable
-    @SerialName("editCommute")
-    data class EditCommute(
-        val id: String?,
     ) : Screen
 
     /** Settings' `Trips WhenBoat remembers`. */
@@ -98,7 +91,7 @@ class Navigator {
     private val returned = MutableStateFlow<Screen?>(null)
 
     /**
-     * The screen the last Back (or save, or delete) closed, until the screen
+     * The screen the last Back closed, until the screen
      * underneath has put focus back on the control that opened it
      * ([focusReturned]).
      */
@@ -187,15 +180,14 @@ data class SavedSheet(
 }
 
 /**
- * The screen stack, an open reminder sheet and an unsaved commute draft, kept
- * in the activity's saved state so a rider who switches apps comes back to the
- * same place even if Android ended the process meanwhile.
+ * The screen stack and an open reminder sheet, kept in the activity's saved
+ * state so a rider who switches apps comes back to the same place even if
+ * Android ended the process meanwhile.
  */
 @Serializable
 data class SavedUi(
     val stack: List<Screen>,
     val sheet: SavedSheet? = null,
-    val editing: CommuteSettings? = null,
     /** The Settings tab was chosen. */
     val settingsTab: Boolean = false,
 ) {

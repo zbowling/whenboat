@@ -34,7 +34,6 @@ import dev.whenboat.app.settings.AccessMode
 import dev.whenboat.app.ui.AdvisoryActions
 import dev.whenboat.app.ui.AdvisoryListContent
 import dev.whenboat.app.ui.BrowseRoute
-import dev.whenboat.app.ui.CommuteEditor
 import dev.whenboat.app.ui.LiveOffer
 import dev.whenboat.app.ui.MainActions
 import dev.whenboat.app.ui.MainScreen
@@ -418,7 +417,7 @@ class ScreenshotTest {
                 clock = ClockFormat.H12,
                 demoOn = true,
                 syncing = false,
-                actions = SettingsActions({}, {}, {}, {}, {}, {}),
+                actions = SettingsActions({}, {}, {}, {}),
             )
         }
 
@@ -441,24 +440,6 @@ class ScreenshotTest {
     @Config(qualifiers = "w393dp-h120dp-xxhdpi")
     @Test
     fun tabBar() = screen("tab_bar") { MainTabBar(TAB_SETTINGS) {} }
-
-    /** The commute editor: quiet day toggles, radio rows, times in the rider's clock format. */
-    @Config(qualifiers = "w393dp-h2400dp-xxhdpi")
-    @Test
-    fun commuteEditor() =
-        screen("commute_editor") {
-            CommuteEditor(
-                draft = Demo.commuteSettings.commutes.single(),
-                snapshot = Demo.snapshot(),
-                clock = ClockFormat.H12,
-                isNew = false,
-                isDefault = true,
-                onChange = {},
-                onSave = {},
-                onDelete = {},
-                onBack = {},
-            )
-        }
 
     @Test fun reminderSheet() = sheet("reminder_sheet", dark = false)
 

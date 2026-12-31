@@ -354,7 +354,7 @@ class WoodstockTripTest {
                 clock = ClockFormat.H12,
                 demoOn = false,
                 syncing = false,
-                actions = SettingsActions({}, {}, {}, {}, {}, {}),
+                actions = SettingsActions({}, {}, {}, {}),
                 location = LocationUi(LocationAccess.Precise, trips = TripSettingsUi(terminals = docks())),
             )
         }
@@ -374,7 +374,7 @@ class WoodstockTripTest {
                 clock = ClockFormat.H12,
                 demoOn = false,
                 syncing = false,
-                actions = SettingsActions({}, {}, {}, {}, {}, {}),
+                actions = SettingsActions({}, {}, {}, {}),
                 location = LocationUi(LocationAccess.Denied, trips = TripSettingsUi(terminals = docks())),
             )
         }

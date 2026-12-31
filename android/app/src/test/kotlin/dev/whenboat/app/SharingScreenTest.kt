@@ -118,7 +118,7 @@ class SharingScreenTest {
                 clock = ClockFormat.H12,
                 demoOn = false,
                 syncing = false,
-                actions = SettingsActions({}, {}, {}, {}, {}, {}),
+                actions = SettingsActions({}, {}, {}, {}),
             )
         }
         compose.onNodeWithText("Help improve WhenBoat").assertDoesNotExist()

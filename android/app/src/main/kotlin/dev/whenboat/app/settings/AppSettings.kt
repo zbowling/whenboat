@@ -6,14 +6,12 @@ import dev.whenboat.app.Variant
 import dev.whenboat.core.engine.Commute
 import dev.whenboat.core.engine.CommuteWindow
 import dev.whenboat.core.engine.Direction
-import dev.whenboat.core.engine.ENGLISH
 import dev.whenboat.core.engine.GettingThere
 import dev.whenboat.core.engine.Override
 import dev.whenboat.core.engine.PaceTuning
 import dev.whenboat.core.engine.ReminderSound
 import dev.whenboat.core.engine.SharingChoice
 import dev.whenboat.core.engine.accessTotal
-import dev.whenboat.core.engine.validateCommute
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import java.time.DayOfWeek
@@ -22,8 +20,8 @@ import java.time.Instant
 const val SETTINGS_SCHEMA_VERSION = 10
 
 /**
- * `Parking and walk to the gate` for a drive whose minutes leave it out, until
- * the rider moves the stepper: what the commute editor shows, so what counts.
+ * The parking and walk to the gate a stored commute's drive counts when its
+ * minutes leave it out and the file holds no number of the rider's.
  */
 const val DEFAULT_PARKING_AND_WALK_MINUTES = 5
 
@@ -83,9 +81,8 @@ data class WindowSettings(
 ) {
     /**
      * A drive's parking when its minutes leave it out: the rider's number, else
-     * the [DEFAULT_PARKING_AND_WALK_MINUTES] the editor shows (an earlier build
-     * saved no number until the stepper moved, and those minutes counted as 0).
-     * Null for anything else.
+     * the [DEFAULT_PARKING_AND_WALK_MINUTES] they were shown. Null for
+     * anything else.
      */
     val parkingMinutes: Int?
         get() =
@@ -128,10 +125,6 @@ data class CommuteSettings(
             morning = morning.toWindow(placeLabel = "home"),
             evening = evening.toWindow(placeLabel = "work"),
         )
-
-    /** The engine's reasons this commute can't be saved, in display order; empty when it can. */
-    fun problems(lang: String = ENGLISH): List<String> =
-        validateCommute(days, home, work, morning.toWindow("home"), evening.toWindow("work"), lang)
 }
 
 @Serializable

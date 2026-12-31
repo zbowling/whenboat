@@ -115,7 +115,6 @@ private const val QUIET_START_MS = 1_500L
 /** The controls that open another screen: back from it, focus returns to the one that opened it. */
 internal class Openers {
     val timetable = FocusRequester()
-    val setup = FocusRequester()
 }
 
 /**
@@ -142,13 +141,8 @@ fun MainScreen(
     // Beside the timetable (TwoColumns.kt) there is no link to it.
     val beside = LocalTimetableBeside.current
     ReturnFocus(returnedFrom, onFocusReturned) { screen ->
-        // The links are there only once there's data; "Set up my commute" only without a commute.
-        val links = state != null && state.hasData
-        when {
-            screen is Screen.Timetable -> openers.timetable.takeIf { links && !beside }
-            screen is Screen.EditCommute -> openers.setup.takeIf { state != null && state.hasData && !state.hasCommute }
-            else -> null
-        }
+        // The link is there only once there's data.
+        openers.timetable.takeIf { screen is Screen.Timetable && state != null && state.hasData && !beside }
     }
     val narrow = width <= NARROW_WIDTH
     val gutter = if (narrow) Space.gutterNarrow else Space.gutter
@@ -256,14 +250,6 @@ private fun MainContent(
         Column(Modifier.padding(horizontal = gutter).padding(top = if (beside) 12.dp else Space.rowsToLink - 12.dp)) {
             if (!beside) {
                 TextLink(stringResource(R.string.full_timetable), actions.onTimetable, Modifier.focusRequester(openers.timetable))
-            }
-            if (!state.hasCommute && !state.tripModel) {
-                TextLink(stringResource(R.string.setup_commute), actions.onSetup, Modifier.focusRequester(openers.setup))
-            }
-            if (state.browsingAwayFromCommute &&
-                !state.tripModel
-            ) {
-                TextLink(stringResource(R.string.back_to_commute), actions.onBackToCommute)
             }
             // The engine's footnote; with a band label its OpenStreetMap attribution is a link.
             FootnoteText(

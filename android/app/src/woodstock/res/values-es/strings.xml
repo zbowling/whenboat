@@ -12,11 +12,8 @@
     <string name="widget_label">Salir para el ferry</string>
     <string name="widget_description">Cuándo salir para el ferry, según el horario guardado en este dispositivo.</string>
     <string name="time_to_dock">Tiempo hasta %1$s</string>
-    <string name="margin">Margen</string>
     <string name="not_affiliated">Sin afiliación con San Francisco Bay Ferry.</string>
-    <string name="here_mode">Cómo llegas</string>
     <string name="here_location_off">La ubicación está desactivada para Woodstock</string>
-    <string name="here_footer">Woodstock usa tu ubicación en este dispositivo, solo mientras está abierta, para calcular cuánto tardas en llegar al muelle. Woodstock no guarda ni envía tu ubicación, a menos que actives Tiempos más exactos. Los tiempos de viaje vienen de datos de OpenStreetMap.</string>
     <string name="trip_ask_headline">¿De qué lado estás?</string>
     <string name="trip_ask_reason">Woodstock puede saber de qué muelle estás más cerca y cuándo tienes que salir.</string>
     <string name="trip_ask_pick">Yo elijo</string>

@@ -16,8 +16,6 @@
     <string name="change_from">baguhin kung saan ka manggagaling</string>
     <string name="change_to">baguhin kung saan ka pupunta</string>
     <string name="full_timetable">Buong iskedyul</string>
-    <string name="setup_commute">I-set up ang aking commute</string>
-    <string name="back_to_commute">Bumalik sa commute ko</string>
     <string name="action_remind">Paalalahanan akong umalis</string>
     <string name="action_show_ferry">Ipakita ang ferry na ito</string>
     <string name="reminder_set_for">May paalala para sa %1$s</string>
@@ -80,13 +78,6 @@
     <string name="channel_route_alerts_quiet_desc">Iba pang abiso tungkol sa mga ruta mo, nang walang tunog.</string>
     <string name="channel_heads_up">Paunang abiso</string>
     <string name="channel_heads_up_desc">Opsyonal na tahimik na paunang abiso sa loob ng mga oras ng iyong commute.</string>
-    <string name="commutes">Mga commute</string>
-    <string name="default_commute">Default · awtomatikong ipinapakita</string>
-    <string name="not_default">Naka-save</string>
-    <string name="make_default">Gawin itong default ko</string>
-    <string name="add_commute">Magdagdag ng commute</string>
-    <string name="browsing_explain">Ginagamit para sa mga rutang hindi isa sa iyong mga commute. Ipinapakita sa footnote bilang mga palagay.</string>
-    <string name="to_the_terminal">Papunta sa terminal</string>
     <string name="clock">Orasan</string>
     <string name="clock_system_12">Sundin ang system (12-oras ngayon)</string>
     <string name="clock_system_24">Sundin ang system (24-oras ngayon)</string>
@@ -95,7 +86,6 @@
     <string name="alerts">Mga alerto sa pag-alis</string>
     <string name="display">Display</string>
     <string name="reset">I-reset</string>
-    <string name="browsing_defaults">Mga rutang tinitingnan mo</string>
     <string name="preview_horn">Pakinggan ang busina</string>
     <string name="notification_settings">Mga setting ng notification</string>
     <string name="notification_settings_explain">Tunog at vibration para sa mga alerto sa pag-alis, at ang countdown sa pag-alis</string>
@@ -105,8 +95,6 @@
     <string name="status_horn_silent">Walang tunog ang channel na Mga alerto sa pag-alis.</string>
     <string name="status_restricted">Limitado ang paggamit ng baterya ng WhenBoat, kaya hindi tutunog ang mga alerto hanggang buksan mo ang app.</string>
     <string name="status_inexact">Hindi pinapayagan ang mga eksaktong alarm, kaya maaaring dumating ang mga alerto nang hanggang 10 minutong mas maaga, o huli habang hindi ginagamit ang telepono.</string>
-    <string name="heads_up">Paunang abiso sa commute</string>
-    <string name="heads_up_explain">Isang tahimik na notification sa bawat oras ng commute, 10 minuto bago ka dapat umalis para sa unang barko. Nilalaktawan kapag may paalala ka na para sa barkong iyon.</string>
     <string name="privacy">Privacy</string>
     <string name="telemetry">Ibahagi ang mga anonymous na bilang ng ruta</string>
     <string name="telemetry_explain">Isang beses sa isang araw bawat ruta, ipinapadala kung aling dalawang terminal ang tiningnan mo. Walang lokasyon, walang identifier.</string>
@@ -156,59 +144,11 @@
     <string name="support">Suporta</string>
     <string name="maker">Ginawa nang may pagmamahal sa Alameda, CA ni Zac Bowling</string>
     <string name="maker_facts">Libre, walang ads, at open source.</string>
-    <string name="here_section">Mula sa kinaroroonan mo</string>
-    <string name="here_toggle">Tantiyahin mula sa aking lokasyon</string>
-    <string name="here_mode">Paano ka pupunta kapag tumitingin</string>
     <string name="here_location_off">Naka-off ang lokasyon para sa WhenBoat</string>
     <string name="here_precise_off">Naka-off ang Eksaktong Lokasyon</string>
     <string name="open_settings">Buksan ang Mga Setting</string>
-    <string name="here_footer">Ginagamit ng WhenBoat ang lokasyon mo sa device na ito, kapag bukas lang ang app o habang may biyaheng sinimulan mo gamit ang Papunta na ako, para tantiyahin kung gaano katagal bago ka makarating sa terminal. Hindi iniimbak o ipinapadala ng WhenBoat ang lokasyon mo, maliban kung i-on mo ang Mas eksaktong oras. Gumagamit ang mga commute ng sariling paraan ng pagpunta ng bawat itinakdang oras. Galing sa data ng OpenStreetMap ang mga oras ng biyahe.</string>
     <string name="here_about_data">Tungkol sa data na ito</string>
-    <string name="edit_commute">I-edit ang commute</string>
-    <string name="boarding_terminal">Terminal sa bahay</string>
-    <string name="boarding_terminal_explain">Kung saan ka sumasakay sa umaga.</string>
-    <string name="destination">Terminal sa trabaho</string>
-    <string name="no_destinations">Walang direktang barko mula sa terminal na ito.</string>
-    <string name="days">Mga araw</string>
-    <string name="morning_title">Umaga · %1$s → %2$s</string>
-    <string name="evening_title">Gabi · %1$s → %2$s</string>
-    <string name="leave_home_window">Oras</string>
-    <string name="leave_work_window">Oras</string>
-    <string name="in_morning">%1$s, umaga</string>
-    <string name="in_evening">%1$s, gabi</string>
-    <string name="window_starts">Simula ng oras</string>
-    <string name="window_ends">Katapusan ng oras</string>
-    <string name="getting_to_terminal">Pagpunta sa terminal</string>
-    <string name="minutes_by">Minuto (%1$s)</string>
-    <string name="drive_question">Kasama na ba rito ang pag-park at paglakad papunta sa gate?</string>
-    <string name="yes">Oo</string>
-    <string name="no_add_minutes">Hindi, dagdagan ng minuto para rito</string>
-    <string name="parking_minutes">Pag-park at paglakad sa gate</string>
-    <string name="total_before_departure">Aalis ka nang %1$d min bago umalis ang barko.</string>
-    <string name="usual_parking_help">Ang karaniwang tantiya ng WhenBoat para sa %1$s ay %2$d min.</string>
-    <string name="estimate_walk">Tantiyahin mula sa layo ng lakad</string>
-    <string name="path_distance">Daang lalakarin (metro)</string>
-    <string name="path_distance_help">Ang rutang talagang nilalakad mo, hindi tuwid na linya.</string>
-    <string name="pace_unknown">Hindi sigurado</string>
-    <string name="use_minutes">Gamitin ang %1$d min</string>
-    <string name="time_my_walk">Orasan ang lakad ko</string>
-    <string name="start_timing">Simulan ang pag-oras</string>
     <string name="stop">Ihinto</string>
-    <string name="sample_result">Inabot ng %1$s ang lakad na iyon.</string>
-    <string name="save_sample">I-save</string>
-    <string name="discard">Huwag i-save</string>
-    <string name="remove">Alisin</string>
-    <string name="name">Pangalan</string>
-    <string name="save">I-save ang commute</string>
-    <string name="delete_commute">I-delete ang commute</string>
-    <string name="delete_commute_title">I-delete ang commute na ito?</string>
-    <string name="delete_commute_explain">Aalisin sa device na ito ang mga araw, oras, minuto at oras ng lakad nito.</string>
-    <string name="delete">I-delete</string>
-    <string name="mode_walk">Lakad</string>
-    <string name="mode_bike">Bisikleta</string>
-    <string name="mode_drive">Drive</string>
-    <string name="mode_transit">Pampublikong sasakyan</string>
-    <string name="mode_other">Iba pa</string>
     <string name="widget_label">WhenBoat</string>
     <string name="add_widget">Idagdag ang widget sa home screen mo</string>
     <string name="widget_description">Kung kailan aalis para sa karaniwan mong ferry.</string>
@@ -240,10 +180,6 @@
     <plurals name="minutes_spoken">
         <item quantity="one">%1$d minuto</item>
         <item quantity="other">%1$d minuto</item>
-    </plurals>
-    <plurals name="median_suggestion">
-        <item quantity="one">Median ng %1$d lakad: %2$d min</item>
-        <item quantity="other">Median ng %1$d lakad: %2$d min</item>
     </plurals>
     <string name="trip_ask_headline">Saan ka manggagaling?</string>
     <string name="trip_ask_reason">Mahahanap ng WhenBoat ang pinakamalapit mong terminal at makakalkula kung kailan ka dapat umalis, nasaan ka man.</string>
@@ -345,16 +281,6 @@
     <string name="summary_verified">%1$s · bersyon %2$s · beripikado %3$s · %4$s</string>
     <string name="independent_one">Ang WhenBoat ay isang independiyenteng app at hindi kaanib o inendorso ng operator. Laging tingnan ang mga opisyal na abiso.</string>
     <string name="independent_many">Ang WhenBoat ay isang independiyenteng app at hindi kaanib o inendorso ng anumang ferry operator. Laging tingnan ang mga opisyal na abiso.</string>
-    <string-array name="weekdays_short">
-        <item>Lun</item>
-        <item>Mar</item>
-        <item>Miy</item>
-        <item>Huw</item>
-        <item>Biy</item>
-        <item>Sab</item>
-        <item>Lin</item>
-    </string-array>
-    <string name="walk_timer">%1$d min %2$02d s</string>
     <string name="stepper_less">Bawasan: %1$s</string>
     <string name="stepper_more">Dagdagan: %1$s</string>
     <string name="stepper_value">%1$s: %2$s</string>

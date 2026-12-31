@@ -45,7 +45,7 @@ class RouteAlertsSectionTest {
                     clock = ClockFormat.H12,
                     demoOn = false,
                     syncing = false,
-                    actions = SettingsActions({}, {}, {}, {}, {}, {}, routeAlerts = ui),
+                    actions = SettingsActions({}, {}, {}, {}, routeAlerts = ui),
                 )
             }
         }

@@ -16,8 +16,6 @@
     <string name="change_from">đổi điểm xuất phát</string>
     <string name="change_to">đổi điểm đến</string>
     <string name="full_timetable">Toàn bộ lịch phà</string>
-    <string name="setup_commute">Thiết lập lộ trình đi làm</string>
-    <string name="back_to_commute">Quay lại lộ trình đi làm</string>
     <string name="action_remind">Nhắc tôi giờ đi</string>
     <string name="action_show_ferry">Xem chuyến phà này</string>
     <string name="reminder_set_for">Đã đặt lời nhắc lúc %1$s</string>
@@ -80,13 +78,6 @@
     <string name="channel_route_alerts_quiet_desc">Các thông báo khác về tuyến của bạn, không có âm thanh.</string>
     <string name="channel_heads_up">Báo trước</string>
     <string name="channel_heads_up_desc">Báo trước im lặng, tùy chọn, trong các khung giờ đi làm.</string>
-    <string name="commutes">Lộ trình đi làm</string>
-    <string name="default_commute">Mặc định · tự động hiện</string>
-    <string name="not_default">Đã lưu</string>
-    <string name="make_default">Đặt làm mặc định</string>
-    <string name="add_commute">Thêm lộ trình đi làm</string>
-    <string name="browsing_explain">Dùng cho các tuyến không thuộc lộ trình đi làm của bạn. Hiện ở chú thích dưới dạng giả định.</string>
-    <string name="to_the_terminal">Đến bến phà</string>
     <string name="clock">Đồng hồ</string>
     <string name="clock_system_12">Theo hệ thống (hiện là 12 giờ)</string>
     <string name="clock_system_24">Theo hệ thống (hiện là 24 giờ)</string>
@@ -95,7 +86,6 @@
     <string name="alerts">Lời nhắc giờ đi</string>
     <string name="display">Hiển thị</string>
     <string name="reset">Đặt lại</string>
-    <string name="browsing_defaults">Các tuyến bạn xem</string>
     <string name="preview_horn">Nghe thử còi tàu</string>
     <string name="notification_settings">Cài đặt thông báo</string>
     <string name="notification_settings_explain">Âm thanh và rung cho lời nhắc giờ đi và đếm ngược đến giờ đi</string>
@@ -105,8 +95,6 @@
     <string name="status_horn_silent">Kênh Lời nhắc giờ đi đang tắt âm thanh.</string>
     <string name="status_restricted">Pin của WhenBoat bị hạn chế, nên lời nhắc không thể kêu cho đến khi bạn mở ứng dụng.</string>
     <string name="status_inexact">Báo thức chính xác không được phép, nên lời nhắc có thể đến sớm tối đa 10 phút, hoặc trễ khi điện thoại ở chế độ chờ.</string>
-    <string name="heads_up">Báo trước khi đi làm</string>
-    <string name="heads_up_explain">Một thông báo im lặng cho mỗi khung giờ đi làm, 10 phút trước khi bạn cần đi để kịp chuyến đầu tiên. Bỏ qua nếu bạn đã đặt lời nhắc cho chuyến đó.</string>
     <string name="privacy">Quyền riêng tư</string>
     <string name="telemetry">Chia sẻ số lượt xem tuyến ẩn danh</string>
     <string name="telemetry_explain">Mỗi ngày một lần cho mỗi tuyến, gửi hai bến bạn đã xem. Không có vị trí, không có mã định danh.</string>
@@ -156,59 +144,11 @@
     <string name="support">Hỗ trợ</string>
     <string name="maker">Zac Bowling làm ra bằng cả tình yêu ở Alameda, CA</string>
     <string name="maker_facts">Miễn phí, không có quảng cáo và là mã nguồn mở.</string>
-    <string name="here_section">Từ vị trí của bạn</string>
-    <string name="here_toggle">Ước tính từ vị trí của tôi</string>
-    <string name="here_mode">Cách đến khi xem tuyến</string>
     <string name="here_location_off">Vị trí đang tắt cho WhenBoat</string>
     <string name="here_precise_off">Vị trí chính xác đang tắt</string>
     <string name="open_settings">Mở Cài đặt</string>
-    <string name="here_footer">WhenBoat dùng vị trí của bạn trên thiết bị này, chỉ khi ứng dụng đang mở hoặc trong chuyến đi bạn bắt đầu bằng Tôi đang đến, để ước tính bạn mất bao lâu để đến bến phà. WhenBoat không lưu và không gửi vị trí của bạn, trừ khi bạn bật Thời gian chính xác hơn. Lộ trình đi làm dùng cách đến riêng của từng khung giờ. Thời gian di chuyển lấy từ dữ liệu OpenStreetMap.</string>
     <string name="here_about_data">Về dữ liệu này</string>
-    <string name="edit_commute">Sửa lộ trình đi làm</string>
-    <string name="boarding_terminal">Bến gần nhà</string>
-    <string name="boarding_terminal_explain">Nơi bạn lên phà vào buổi sáng.</string>
-    <string name="destination">Bến gần chỗ làm</string>
-    <string name="no_destinations">Không có chuyến thẳng từ bến này.</string>
-    <string name="days">Ngày</string>
-    <string name="morning_title">Sáng · %1$s → %2$s</string>
-    <string name="evening_title">Chiều · %1$s → %2$s</string>
-    <string name="leave_home_window">Khung giờ</string>
-    <string name="leave_work_window">Khung giờ</string>
-    <string name="in_morning">%1$s, buổi sáng</string>
-    <string name="in_evening">%1$s, buổi chiều</string>
-    <string name="window_starts">Khung giờ bắt đầu</string>
-    <string name="window_ends">Khung giờ kết thúc</string>
-    <string name="getting_to_terminal">Cách đến bến phà</string>
-    <string name="minutes_by">Số phút (%1$s)</string>
-    <string name="drive_question">Thời gian này đã gồm đỗ xe và đi bộ đến cổng chưa?</string>
-    <string name="yes">Có</string>
-    <string name="no_add_minutes">Chưa, cộng thêm phút cho việc đó</string>
-    <string name="parking_minutes">Đỗ xe và đi bộ đến cổng</string>
-    <string name="total_before_departure">Bạn sẽ đi trước giờ phà chạy %1$d phút.</string>
-    <string name="usual_parking_help">Mức thường dùng của WhenBoat cho %1$s là %2$d phút.</string>
-    <string name="estimate_walk">Ước tính theo quãng đường đi bộ</string>
-    <string name="path_distance">Đường đi bộ (mét)</string>
-    <string name="path_distance_help">Con đường bạn thật sự đi, không phải đường thẳng.</string>
-    <string name="pace_unknown">Không chắc</string>
-    <string name="use_minutes">Dùng %1$d phút</string>
-    <string name="time_my_walk">Bấm giờ quãng đi bộ</string>
-    <string name="start_timing">Bắt đầu bấm giờ</string>
     <string name="stop">Dừng</string>
-    <string name="sample_result">Lần đi bộ đó mất %1$s.</string>
-    <string name="save_sample">Lưu</string>
-    <string name="discard">Bỏ</string>
-    <string name="remove">Xóa</string>
-    <string name="name">Tên</string>
-    <string name="save">Lưu lộ trình</string>
-    <string name="delete_commute">Xóa lộ trình</string>
-    <string name="delete_commute_title">Xóa lộ trình này?</string>
-    <string name="delete_commute_explain">Ngày, khung giờ, số phút và thời gian đi bộ của lộ trình sẽ bị xóa khỏi thiết bị này.</string>
-    <string name="delete">Xóa</string>
-    <string name="mode_walk">Đi bộ</string>
-    <string name="mode_bike">Đạp xe</string>
-    <string name="mode_drive">Lái xe</string>
-    <string name="mode_transit">Phương tiện công cộng</string>
-    <string name="mode_other">Khác</string>
     <string name="widget_label">WhenBoat</string>
     <string name="add_widget">Thêm tiện ích vào màn hình chính</string>
     <string name="widget_description">Khi nào đi để kịp chuyến phà quen của bạn.</string>
@@ -239,9 +179,6 @@
     <string name="tile_label">Giờ đi</string>
     <plurals name="minutes_spoken">
         <item quantity="other">%1$d phút</item>
-    </plurals>
-    <plurals name="median_suggestion">
-        <item quantity="other">Trung vị của %1$d lần đi bộ: %2$d phút</item>
     </plurals>
     <string name="trip_ask_headline">Bạn đi từ đâu?</string>
     <string name="trip_ask_reason">WhenBoat có thể tìm bến phà gần bạn nhất và tính khi nào bạn cần đi, dù bạn ở đâu.</string>
@@ -341,16 +278,6 @@
     <string name="summary_verified">%1$s · phiên bản %2$s · đã xác minh %3$s · %4$s</string>
     <string name="independent_one">WhenBoat là ứng dụng độc lập, không liên kết với và không được nhà vận hành bảo trợ. Hãy luôn xem thông báo chính thức.</string>
     <string name="independent_many">WhenBoat là ứng dụng độc lập, không liên kết với và không được bất kỳ nhà vận hành phà nào bảo trợ. Hãy luôn xem thông báo chính thức.</string>
-    <string-array name="weekdays_short">
-        <item>T2</item>
-        <item>T3</item>
-        <item>T4</item>
-        <item>T5</item>
-        <item>T6</item>
-        <item>T7</item>
-        <item>CN</item>
-    </string-array>
-    <string name="walk_timer">%1$d phút %2$02d giây</string>
     <string name="stepper_less">Bớt: %1$s</string>
     <string name="stepper_more">Thêm: %1$s</string>
     <string name="stepper_value">%1$s: %2$s</string>

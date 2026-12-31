@@ -29,13 +29,10 @@
 
     <!-- Settings -->
     <string name="time_to_dock">Time to %1$s</string>
-    <string name="margin">Margin</string>
     <string name="not_affiliated">Not affiliated with San Francisco Bay Ferry.</string>
 
-    <!-- From where you are: Woodstock says "Woodstock" and "dock", and has no commutes. -->
-    <string name="here_mode">Getting there</string>
+    <!-- `Your timing`'s location status, in Woodstock's name. -->
     <string name="here_location_off">Location is off for Woodstock</string>
-    <string name="here_footer">Woodstock uses your location on this device, only while it\'s open, to estimate how long it takes you to get to the dock. Woodstock doesn\'t save or send your location unless you turn on More exact times. Travel times come from OpenStreetMap data.</string>
 
     <!-- The commute model in Woodstock's words (`dock`, `Woodstock`); commute-model.md "Woodstock". -->
     <string name="trip_ask_headline">Which side are you on?</string>

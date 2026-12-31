@@ -24,7 +24,6 @@ import dev.whenboat.app.data.DemoLocation
 import dev.whenboat.app.here.LocationAccess
 import dev.whenboat.app.settings.AccessMode
 import dev.whenboat.app.settings.AppSettings
-import dev.whenboat.app.ui.LocationSection
 import dev.whenboat.app.ui.LocationUi
 import dev.whenboat.app.ui.MainActions
 import dev.whenboat.app.ui.MainScreen
@@ -62,7 +61,6 @@ class HereScreenshotTest {
     @get:Rule val compose = createComposeRule()
 
     private val options = RoborazziOptions(compareOptions = RoborazziOptions.CompareOptions(changeThreshold = 0.01f))
-    private val on = Demo.commuteSettings.copy(estimateFromLocation = true)
     private val at1636: Instant = parseInstant("2026-12-07T16:36:00-08:00")
     private val at1710: Instant = parseInstant("2026-12-07T17:10:00-08:00")
 
@@ -74,36 +72,6 @@ class HereScreenshotTest {
         compose.setContent { WhenBoatTheme(dark = dark, highContrast = false) { content() } }
         compose.onRoot().captureRoboImage("src/test/screenshots/$name.png", roborazziOptions = options)
     }
-
-    private fun section(
-        name: String,
-        settings: AppSettings,
-        location: LocationUi,
-        dark: Boolean = false,
-    ) = capture(name, dark) {
-        Column(Modifier.fillMaxSize().background(WB.colors.bg).padding(horizontal = Space.gutter)) {
-            LocationSection(settings, location, {}, {}, {}, resumed = 0, modeLabel = "Getting there when browsing")
-        }
-    }
-
-    @Test fun settingsOff() = section("here_settings_off", Demo.commuteSettings, LocationUi())
-
-    /** On, precise location granted, browsing by car: no parking stepper (the table's usual minutes apply). */
-    @Test
-    fun settingsOnDrive() =
-        section(
-            "here_settings_on_drive",
-            on.copy(browse = on.browse.copy(mode = AccessMode.Drive)),
-            LocationUi(LocationAccess.Precise),
-        )
-
-    @Test
-    fun settingsOnDark() = section("here_settings_on_dark", on, LocationUi(LocationAccess.Precise), dark = true)
-
-    /** On, but the rider said no: the switch stays on and Settings says what's off, with the fix. */
-    @Test fun settingsDenied() = section("here_settings_denied", on, LocationUi(LocationAccess.Denied))
-
-    @Test fun settingsApproximate() = section("here_settings_approximate", on, LocationUi(LocationAccess.Approximate))
 
     private fun inputs(
         now: Instant,

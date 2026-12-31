@@ -48,7 +48,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
@@ -103,18 +102,9 @@ fun SettingsScreen(
     onFocusReturned: () -> Unit = {},
     location: LocationUi = LocationUi(),
 ) {
-    // Back from the commute editor, focus returns to the row that opened it: the commute's own
-    // (none once it's deleted), or "Add a commute" (id null); back from the remembered trips, to their row.
-    val rowIds: List<String?> = settings.commutes.map { it.id } + null
-    val openers = remember(rowIds) { rowIds.associateWith { FocusRequester() } }
+    // Back from the remembered trips, focus returns to the row that opened them.
     val tripsOpener = remember { FocusRequester() }
-    ReturnFocus(returnedFrom, onFocusReturned) { screen ->
-        when (screen) {
-            is Screen.EditCommute -> openers[screen.id]
-            Screen.TripMemory -> tripsOpener.takeIf { settings.tripModel }
-            else -> null
-        }
-    }
+    ReturnFocus(returnedFrom, onFocusReturned) { screen -> tripsOpener.takeIf { screen == Screen.TripMemory } }
     val context = LocalContext.current
     val uri = LocalUriHandler.current
     var confirmReset by rememberSaveable { mutableStateOf(false) }
@@ -143,72 +133,25 @@ fun SettingsScreen(
         ) {
             Text(stringResource(R.string.settings), Modifier.semantics { heading() }, style = WB.type.title, color = WB.colors.ink)
 
-            if (settings.tripModel) {
-                // The commute model: no commutes. `Your timing`, location and the way to the remembered trips.
-                TimingSection(
-                    settings,
-                    location,
-                    actions.update,
-                    actions.onLocation,
-                    actions.onRefreshLocation,
-                    actions.onTrips,
-                    resumed,
-                    tripsOpener,
-                    actions.onExact,
-                )
-            } else {
-                // 1. Commutes (and the assumptions for routes you browse)
-                Section(stringResource(R.string.commutes))
-                settings.commutes.forEach { c ->
-                    val home = snapshot.terminal(c.home)?.shortName ?: c.home
-                    val work = snapshot.terminal(c.work)?.shortName ?: c.work
-                    val isDefault = c.id == settings.defaultCommute?.id
-                    SettingsRow(
-                        c.name.ifBlank { "$home ⇄ $work" },
-                        { actions.onEditCommute(c.id) },
-                        supporting = stringResource(if (isDefault) R.string.default_commute else R.string.not_default),
-                        modifier = Modifier.focusRequester(openers.getValue(c.id)),
-                    )
-                }
-                SettingsRow(
-                    stringResource(if (settings.commutes.isEmpty()) R.string.setup_commute else R.string.add_commute),
-                    { actions.onEditCommute(null) },
-                    trailing = WhenBoatIcons.Plus,
-                    trailingTint = WB.colors.blue,
-                    modifier = Modifier.focusRequester(openers.getValue(null)),
-                )
-                Subheader(stringResource(R.string.browsing_defaults), stringResource(R.string.browsing_explain))
-                Stepper(stringResource(R.string.to_the_terminal), settings.browse.accessMinutes, { v ->
-                    actions.update { it.copy(browse = it.browse.copy(accessMinutes = v)) }
-                })
-                Stepper(stringResource(R.string.boarding_margin), settings.browse.marginMinutes, { v ->
-                    actions.update { it.copy(browse = it.browse.copy(marginMinutes = v)) }
-                })
+            // 1. `Your timing`, location and the way to the remembered trips.
+            TimingSection(
+                settings,
+                location,
+                actions.update,
+                actions.onLocation,
+                actions.onRefreshLocation,
+                actions.onTrips,
+                resumed,
+                tripsOpener,
+                actions.onExact,
+            )
 
-                // 2. From where you are: location, off by default, after the timing sections.
-                LocationSection(
-                    settings,
-                    location,
-                    actions.update,
-                    actions.onLocation,
-                    actions.onRefreshLocation,
-                    resumed,
-                    stringResource(R.string.here_mode),
-                )
-            }
-
-            // 3. Leave alerts
+            // 2. Leave alerts
             LeaveAlertsSection(settings, actions.update, resumed, actions.armed) { snapshot.terminal(it)?.shortName ?: it }
-            // The routine heads-up is retired with the commute model.
-            if (!settings.tripModel) {
-                Toggle(stringResource(R.string.heads_up), stringResource(R.string.heads_up_explain), settings.headsUp) { on ->
-                    actions.update { it.copy(headsUp = on) }
-                }
-            }
 
             actions.routeAlerts?.let { RouteAlertsSection(it, resumed) }
 
-            // 4. Display: clock, language, Wave motion and the home-screen widget
+            // 3. Display: clock, language, Wave motion and the home-screen widget
             Section(stringResource(R.string.display))
             Subheader(stringResource(R.string.clock))
             val systemLabel = stringResource(if (DateFormat.is24HourFormat(context)) R.string.clock_system_24 else R.string.clock_system_12)
@@ -235,7 +178,7 @@ fun SettingsScreen(
                 )
             }
 
-            // 5. Privacy: only the route-count switch, so only in a build with the counter (not v1).
+            // 4. Privacy: only the route-count switch, so only in a build with the counter (not v1).
             if (BuildConfig.TELEMETRY_AVAILABLE) {
                 Section(stringResource(R.string.privacy))
                 RouteCountsToggle(settings, actions.update)
@@ -245,7 +188,7 @@ fun SettingsScreen(
 
             MakerCard()
 
-            // 6. About: the timetable, attribution and links
+            // 5. About: the timetable, attribution and links
             Section(stringResource(R.string.about))
             TimetableAbout(snapshot, syncing, now, clock, actions.onSyncNow)
             Text(
@@ -270,7 +213,7 @@ fun SettingsScreen(
                 color = WB.colors.ink2,
             )
 
-            // 7. Reset
+            // 6. Reset
             Section(stringResource(R.string.reset))
             SettingsRow(stringResource(R.string.reset_all), {
                 confirmReset = true
@@ -415,7 +358,7 @@ internal fun Section(title: String) {
     Label(title, Modifier.padding(top = 32.dp, bottom = 4.dp).semantics { heading() })
 }
 
-/** A title inside a section (`Routes you browse`, `Clock`), with an optional explanation under it. */
+/** A title inside a section (`Clock`, `Language`), with an optional explanation under it. */
 @Composable
 internal fun Subheader(
     title: String,

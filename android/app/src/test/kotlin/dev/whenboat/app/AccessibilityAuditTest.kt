@@ -40,12 +40,10 @@ import dev.whenboat.app.ui.AdvisoryActions
 import dev.whenboat.app.ui.AdvisoryListContent
 import dev.whenboat.app.ui.ArriveByContent
 import dev.whenboat.app.ui.BrowseRoute
-import dev.whenboat.app.ui.CommuteEditor
 import dev.whenboat.app.ui.EndsSheetActions
 import dev.whenboat.app.ui.LeavingFromContent
 import dev.whenboat.app.ui.LicensesDialog
 import dev.whenboat.app.ui.LiveOffer
-import dev.whenboat.app.ui.LocationSection
 import dev.whenboat.app.ui.LocationUi
 import dev.whenboat.app.ui.MainActions
 import dev.whenboat.app.ui.MainScreen
@@ -373,7 +371,7 @@ class AccessibilityAuditTest {
                     ClockFormat.H12,
                     true,
                     false,
-                    SettingsActions({}, {}, {}, {}, {}, {}),
+                    SettingsActions({}, {}, {}, {}),
                 )
             },
         )
@@ -392,7 +390,7 @@ class AccessibilityAuditTest {
                     ClockFormat.H12,
                     false,
                     false,
-                    SettingsActions({}, {}, {}, {}, {}, {}),
+                    SettingsActions({}, {}, {}, {}),
                     location = LocationUi(LocationAccess.Precise, trips = TripSettingsUi(terminals = ends)),
                 )
             },
@@ -421,6 +419,27 @@ class AccessibilityAuditTest {
             },
         )
 
+    /** `Your timing`, location denied: the status row and its fix. */
+    @Config(qualifiers = "w393dp-h2400dp-xxhdpi")
+    @Test
+    fun settingsLocationDenied() =
+        baseline.check(
+            "settings-location-denied",
+            AccessibilityAudit.compose(compose, "settings-location-denied") {
+                Column(Modifier.fillMaxSize().background(WB.colors.bg).padding(horizontal = Space.gutter)) {
+                    TimingSection(
+                        TripDemo.located,
+                        LocationUi(LocationAccess.Denied, trips = TripSettingsUi(terminals = ends)),
+                        {},
+                        {},
+                        {},
+                        {},
+                        resumed = 0,
+                    )
+                }
+            },
+        )
+
     /** `Trips WhenBoat remembers`: a trip under its day, and `Forget my trips`. */
     @Test
     fun rememberedTrips() =
@@ -429,37 +448,6 @@ class AccessibilityAuditTest {
             AccessibilityAudit.compose(compose, "remembered-trips") {
                 val row = TripRowUi("Oakland → San Francisco", "around 6:45 AM · you picked this", "Today")
                 TripMemoryScreen(listOf(row), onForget = {}, onBack = {})
-            },
-        )
-
-    /** `From where you are`, location denied: the status row and its fix. */
-    @Test
-    fun settingsLocationDenied() =
-        baseline.check(
-            "settings-location-denied",
-            AccessibilityAudit.compose(compose, "settings-location-denied") {
-                Column(Modifier.fillMaxSize().background(WB.colors.bg).padding(horizontal = Space.gutter)) {
-                    LocationSection(
-                        Demo.commuteSettings.copy(estimateFromLocation = true),
-                        LocationUi(LocationAccess.Denied),
-                        {},
-                        {},
-                        {},
-                        resumed = 0,
-                        modeLabel = "Getting there when browsing",
-                    )
-                }
-            },
-        )
-
-    /** The commute editor (still reachable for a rider with a commute). */
-    @Config(qualifiers = "w393dp-h3600dp-xxhdpi")
-    @Test
-    fun commuteEditor() =
-        baseline.check(
-            "commute-editor",
-            AccessibilityAudit.compose(compose, "commute-editor") {
-                CommuteEditor(Demo.commuteSettings.commutes.single(), Demo.snapshot(), ClockFormat.H12, false, true, {}, {}, {}, {})
             },
         )
 

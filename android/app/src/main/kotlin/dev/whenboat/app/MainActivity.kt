@@ -92,7 +92,6 @@ import dev.whenboat.app.ui.AdvisoryUi
 import dev.whenboat.app.ui.AppViewModel
 import dev.whenboat.app.ui.ArmedList
 import dev.whenboat.app.ui.BrowseRoute
-import dev.whenboat.app.ui.CommuteEditor
 import dev.whenboat.app.ui.EndsActions
 import dev.whenboat.app.ui.EndsSheet
 import dev.whenboat.app.ui.EndsSheetActions
@@ -276,7 +275,6 @@ private fun Root(vm: AppViewModel) {
     val trip by vm.sheets.trip.collectAsStateWithLifecycle()
     val tripFerry by vm.sheets.tripFerry.collectAsStateWithLifecycle()
     val liveAsk by vm.sheets.liveAsk.collectAsStateWithLifecycle()
-    val editing by vm.editing.collectAsStateWithLifecycle()
     val profile by vm.profile.collectAsStateWithLifecycle()
     val syncing by vm.syncing.collectAsStateWithLifecycle()
     val lifecycle = LocalLifecycleOwner.current.lifecycle
@@ -473,8 +471,6 @@ private fun Root(vm: AppViewModel) {
             syncing = syncing,
             actions =
                 SettingsActions(
-                    onEditCommute = vm::openEditor,
-                    onMakeDefault = { id -> vm.editor.update { it.copy(defaultCommuteId = id) } },
                     update = vm.editor::update,
                     onSyncNow = vm::syncNow,
                     onReset = {
@@ -710,8 +706,6 @@ private fun Root(vm: AppViewModel) {
                                                         onBackToNext = { vm.showBoat(null) },
                                                         onBoat = vm::findBoat,
                                                         onTimetable = vm::openTimetable,
-                                                        onSetup = { vm.openEditor(null) },
-                                                        onBackToCommute = { vm.setBrowse(null) },
                                                         onRetry = vm::syncNow,
                                                         onNoticeAlternative = vm::openSailing,
                                                         onDismissNotice = vm.sheets::dismissNotice,
@@ -779,30 +773,6 @@ private fun Root(vm: AppViewModel) {
                         onForget = vm.trips::forget,
                         onBack = { vm.nav.pop() },
                     )
-                }
-
-                is Screen.EditCommute -> {
-                    // As it last was, while it slides away after Save.
-                    val last = remember { mutableStateOf(editing) }
-                    editing?.let { last.value = it }
-                    last.value?.let { draft ->
-                        CommuteEditor(
-                            draft = draft,
-                            snapshot = snapshot,
-                            driver = driver,
-                            clock = clock,
-                            isNew = screen.id == null,
-                            isDefault = settings.defaultCommute?.id == draft.id,
-                            onChange = { vm.editing.value = it },
-                            onSave = { makeDefault -> if (vm.editor.saveCommute(draft, makeDefault)) vm.nav.pop() },
-                            onDelete = {
-                                vm.editor.deleteCommute(draft.id)
-                                vm.nav.pop()
-                            },
-                            onBack = { vm.nav.pop() },
-                            elapsedMillis = context.graph::elapsedMillis,
-                        )
-                    }
                 }
             }
         }

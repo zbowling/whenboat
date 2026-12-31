@@ -12,11 +12,8 @@
     <string name="widget_label">Umalis para sa ferry</string>
     <string name="widget_description">Kung kailan aalis para sa ferry, mula sa iskedyul sa device na ito.</string>
     <string name="time_to_dock">Oras papunta sa %1$s</string>
-    <string name="margin">Palugit</string>
     <string name="not_affiliated">Hindi kaanib ng San Francisco Bay Ferry.</string>
-    <string name="here_mode">Paano ka pupunta</string>
     <string name="here_location_off">Naka-off ang lokasyon para sa Woodstock</string>
-    <string name="here_footer">Ginagamit ng Woodstock ang lokasyon mo sa device na ito, kapag bukas lang ang app, para tantiyahin kung gaano katagal bago ka makarating sa daungan. Hindi iniimbak o ipinapadala ng Woodstock ang lokasyon mo, maliban kung i-on mo ang Mas eksaktong oras. Galing sa data ng OpenStreetMap ang mga oras ng biyahe.</string>
     <string name="trip_ask_headline">Saang banda ka?</string>
     <string name="trip_ask_reason">Masasabi ng Woodstock kung aling daungan ang mas malapit sa iyo at kung kailan ka dapat umalis.</string>
     <string name="trip_ask_pick">Ako na ang pipili</string>

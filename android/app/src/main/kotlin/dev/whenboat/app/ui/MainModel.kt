@@ -233,8 +233,6 @@ data class MainUiState(
     val notices: List<NoticeUi> = emptyList(),
     /** The advisory banner above the answer panel (never part of the answer). */
     val advisory: AdvisoryUi? = null,
-    val hasCommute: Boolean = false,
-    val browsingAwayFromCommute: Boolean = false,
     val route: RouteContext? = null,
     val board: DepartureBoard? = null,
     /** The single instant the visible text can next change (local midnight at the latest). */
@@ -792,7 +790,7 @@ fun mainUiState(
     val now = inputs.now
     val routed =
         routed(inputs, browse)
-            ?: return MainUiState(hasData = false, demo = snapshot.synthetic, hasCommute = inputs.settings.commutes.isNotEmpty())
+            ?: return MainUiState(hasData = false, demo = snapshot.synthetic)
     val board = routed.board
     val travel = routed.travel
     val set = inputs.ends?.takeIf { routed.route.trip != null }?.on(routed.route)
@@ -873,8 +871,6 @@ fun mainUiState(
         footnoteLinks = footnoteLinks(footnote),
         notices = notices,
         advisory = advisory.ui,
-        hasCommute = inputs.settings.commutes.isNotEmpty(),
-        browsingAwayFromCommute = browse != null && inputs.settings.commutes.isNotEmpty(),
         route = route,
         board = board,
         nextChange =

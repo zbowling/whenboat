@@ -16,8 +16,6 @@
     <string name="change_from">更改出发地点</string>
     <string name="change_to">更改目的地</string>
     <string name="full_timetable">完整时刻表</string>
-    <string name="setup_commute">设置我的通勤</string>
-    <string name="back_to_commute">回到我的通勤</string>
     <string name="action_remind">提醒我出发</string>
     <string name="action_show_ferry">查看这班渡轮</string>
     <string name="reminder_set_for">已设置%1$s 的提醒</string>
@@ -80,13 +78,6 @@
     <string name="channel_route_alerts_quiet_desc">与你的航线有关的其他公告，不发声。</string>
     <string name="channel_heads_up">预先提醒</string>
     <string name="channel_heads_up_desc">在通勤时段内的可选静音预先提醒。</string>
-    <string name="commutes">通勤</string>
-    <string name="default_commute">默认 · 自动显示</string>
-    <string name="not_default">已保存</string>
-    <string name="make_default">设为我的默认</string>
-    <string name="add_commute">添加通勤</string>
-    <string name="browsing_explain">用于不属于你通勤的航线。会在脚注中注明为参考值。</string>
-    <string name="to_the_terminal">到码头</string>
     <string name="clock">时钟</string>
     <string name="clock_system_12">跟随系统（当前为 12 小时制）</string>
     <string name="clock_system_24">跟随系统（当前为 24 小时制）</string>
@@ -95,7 +86,6 @@
     <string name="alerts">出发提醒</string>
     <string name="display">显示</string>
     <string name="reset">重置</string>
-    <string name="browsing_defaults">你浏览的航线</string>
     <string name="preview_horn">试听船笛</string>
     <string name="notification_settings">通知设置</string>
     <string name="notification_settings_explain">出发提醒的声音和振动，以及出发倒计时</string>
@@ -105,8 +95,6 @@
     <string name="status_horn_silent">“出发提醒”渠道没有声音。</string>
     <string name="status_restricted">WhenBoat 的电池用量受限，因此在你打开应用之前提醒无法响起。</string>
     <string name="status_inexact">未允许精确闹钟，因此提醒可能最多提前 10 分钟，或在手机闲置时延迟。</string>
-    <string name="heads_up">通勤预先提醒</string>
-    <string name="heads_up_explain">每个通勤时段一条静音通知，在你需要为第一班船出发前 10 分钟。如果你已为该班船设置提醒则跳过。</string>
     <string name="privacy">隐私</string>
     <string name="telemetry">分享匿名航线计数</string>
     <string name="telemetry_explain">每条航线每天一次，发送你查看的两个码头。不含位置，也不含标识符。</string>
@@ -156,59 +144,11 @@
     <string name="support">支持</string>
     <string name="maker">由 Zac Bowling 在 Alameda, CA 用爱打造</string>
     <string name="maker_facts">免费、没有广告，而且开源。</string>
-    <string name="here_section">从你所在的位置</string>
-    <string name="here_toggle">根据我的位置估算</string>
-    <string name="here_mode">浏览时的前往方式</string>
     <string name="here_location_off">WhenBoat 的定位已关闭</string>
     <string name="here_precise_off">精确位置已关闭</string>
     <string name="open_settings">打开设置</string>
-    <string name="here_footer">WhenBoat 只在应用打开时或在你用“我在路上”开始的行程中，在此设备上使用你的位置，估算你到码头需要多久。WhenBoat 不会保存或发送你的位置，除非你开启“更准确的时间”。通勤使用每个时段各自的前往方式。交通时间来自 OpenStreetMap 数据。</string>
     <string name="here_about_data">关于这些数据</string>
-    <string name="edit_commute">编辑通勤</string>
-    <string name="boarding_terminal">家附近的码头</string>
-    <string name="boarding_terminal_explain">你早上登船的地方。</string>
-    <string name="destination">公司附近的码头</string>
-    <string name="no_destinations">此码头没有直达班次。</string>
-    <string name="days">星期</string>
-    <string name="morning_title">早上 · %1$s → %2$s</string>
-    <string name="evening_title">傍晚 · %1$s → %2$s</string>
-    <string name="leave_home_window">时段</string>
-    <string name="leave_work_window">时段</string>
-    <string name="in_morning">%1$s，早上</string>
-    <string name="in_evening">%1$s，傍晚</string>
-    <string name="window_starts">时段开始</string>
-    <string name="window_ends">时段结束</string>
-    <string name="getting_to_terminal">前往码头</string>
-    <string name="minutes_by">分钟（%1$s）</string>
-    <string name="drive_question">这是否包括停车和走到登船口？</string>
-    <string name="yes">是</string>
-    <string name="no_add_minutes">否，另外加上分钟数</string>
-    <string name="parking_minutes">停车并走到登船口</string>
-    <string name="total_before_departure">你会在开船前 %1$d 分钟出发。</string>
-    <string name="usual_parking_help">WhenBoat 对 %1$s 的常规估算为 %2$d 分钟。</string>
-    <string name="estimate_walk">根据步行距离估算</string>
-    <string name="path_distance">步行路线（米）</string>
-    <string name="path_distance_help">你实际走的路线，而不是直线距离。</string>
-    <string name="pace_unknown">不确定</string>
-    <string name="use_minutes">使用 %1$d 分钟</string>
-    <string name="time_my_walk">为我的步行计时</string>
-    <string name="start_timing">开始计时</string>
     <string name="stop">停止</string>
-    <string name="sample_result">这次步行用了 %1$s。</string>
-    <string name="save_sample">保存</string>
-    <string name="discard">放弃</string>
-    <string name="remove">移除</string>
-    <string name="name">名称</string>
-    <string name="save">保存通勤</string>
-    <string name="delete_commute">删除通勤</string>
-    <string name="delete_commute_title">要删除这个通勤吗？</string>
-    <string name="delete_commute_explain">它的通勤日、时段、分钟数和步行时间都会从此设备移除。</string>
-    <string name="delete">删除</string>
-    <string name="mode_walk">步行</string>
-    <string name="mode_bike">骑车</string>
-    <string name="mode_drive">开车</string>
-    <string name="mode_transit">公共交通</string>
-    <string name="mode_other">其他</string>
     <string name="widget_label">WhenBoat</string>
     <string name="add_widget">将小组件添加到主屏幕</string>
     <string name="widget_description">何时出发赶你常坐的渡轮。</string>
@@ -239,9 +179,6 @@
     <string name="tile_label">出发时间</string>
     <plurals name="minutes_spoken">
         <item quantity="other">%1$d 分钟</item>
-    </plurals>
-    <plurals name="median_suggestion">
-        <item quantity="other">%1$d 次步行的中位数：%2$d 分钟</item>
     </plurals>
     <string name="trip_ask_headline">你从哪里出发？</string>
     <string name="trip_ask_reason">无论你在哪里，WhenBoat 都能找到离你最近的码头，并算出你该何时出发。</string>
@@ -341,16 +278,6 @@
     <string name="summary_verified">%1$s · 版本 %2$s · 已核实 %3$s · %4$s</string>
     <string name="independent_one">WhenBoat 是独立应用，与运营商无关，也未获其认可。请随时查看官方公告。</string>
     <string name="independent_many">WhenBoat 是独立应用，与任何渡轮运营商无关，也未获其认可。请随时查看官方公告。</string>
-    <string-array name="weekdays_short">
-        <item>周一</item>
-        <item>周二</item>
-        <item>周三</item>
-        <item>周四</item>
-        <item>周五</item>
-        <item>周六</item>
-        <item>周日</item>
-    </string-array>
-    <string name="walk_timer">%1$d 分 %2$02d 秒</string>
     <string name="stepper_less">减少：%1$s</string>
     <string name="stepper_more">增加：%1$s</string>
     <string name="stepper_value">%1$s：%2$s</string>

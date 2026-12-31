@@ -35,7 +35,6 @@ import dev.whenboat.app.reminders.ArmOutcome
 import dev.whenboat.app.settings.AccessMode
 import dev.whenboat.app.trips.nearTerminals
 import dev.whenboat.app.ui.BrowseRoute
-import dev.whenboat.app.ui.CommuteEditor
 import dev.whenboat.app.ui.MainActions
 import dev.whenboat.app.ui.MainScreen
 import dev.whenboat.app.ui.MainUiState
@@ -58,7 +57,6 @@ import dev.whenboat.app.ui.mainUiState
 import dev.whenboat.app.ui.sheetZoneNote
 import dev.whenboat.app.ui.theme.WhenBoatTheme
 import dev.whenboat.app.ui.timetableUiState
-import dev.whenboat.app.ui.windowTime
 import dev.whenboat.core.engine.ClockFormat
 import dev.whenboat.core.engine.LiveLine
 import dev.whenboat.core.engine.Plan
@@ -533,7 +531,7 @@ class AccessibilityTest {
     }
 
     private val settingsActions =
-        SettingsActions(onEditCommute = {}, onMakeDefault = {}, update = {}, onSyncNow = {}, onReset = {}, onDemo = {})
+        SettingsActions(update = {}, onSyncNow = {}, onReset = {}, onDemo = {})
 
     @Test
     fun eachScreenNamesItselfForTalkBack() {
@@ -548,7 +546,6 @@ class AccessibilityTest {
                     Screen.Main -> MainScreen(mainUiState(inputs, null), false, true, MainActions())
                     null -> SettingsScreen(Demo.settings, snap, Demo.now, ClockFormat.H12, true, false, settingsActions)
                     is Screen.Timetable -> TimetableScreen(timetable, onBack = {}, onRow = {})
-                    is Screen.EditCommute -> Unit
                     Screen.TripMemory -> TripMemoryScreen(emptyList(), onForget = {}, onBack = {})
                 }
             }
@@ -569,9 +566,8 @@ class AccessibilityTest {
     }
 
     /**
-     * Back from the commute editor or the timetable, keyboard and
-     * D-pad focus lands on the control that opened that screen, not at the
-     * top. Clicks go through the semantics action, as a keyboard's Enter does,
+     * Back from the timetable, keyboard and D-pad focus lands on the control
+     * that opened that screen, not at the top. Clicks go through the semantics action, as a keyboard's Enter does,
      * so the test stays in keyboard input mode.
      */
     @Test
@@ -579,8 +575,6 @@ class AccessibilityTest {
         val snap = Demo.snapshot()
         val main = mainUiState(UiInputs(snap, Demo.settings, emptyList(), Demo.now, tz, ClockFormat.H12), null)
         val nav = Navigator()
-        val commute = Demo.commuteSettings.commutes.single()
-        var settingsTab by mutableStateOf(true)
         compose.setContent {
             val stack by nav.stack.collectAsState()
             val returned by nav.returnedFrom.collectAsState()
@@ -589,34 +583,20 @@ class AccessibilityTest {
             WhenBoatTheme(dark = false, highContrast = false) {
                 when (stack.last()) {
                     Screen.Main -> {
-                        if (settingsTab) {
-                            SettingsScreen(
-                                Demo.commuteSettings,
-                                snap,
-                                Demo.now,
-                                ClockFormat.H12,
-                                true,
-                                false,
-                                settingsActions.copy(onEditCommute = { nav.push(Screen.EditCommute(it)) }),
-                                returnedFrom = returned,
-                                onFocusReturned = nav::focusReturned,
-                            )
-                        } else {
-                            MainScreen(
-                                main,
-                                false,
-                                true,
-                                MainActions(
-                                    onTimetable = { nav.push(Screen.Timetable("sf-ferry-building", "alameda-seaplane", null)) },
-                                ),
-                                returnedFrom = returned,
-                                onFocusReturned = nav::focusReturned,
-                            )
-                        }
+                        MainScreen(
+                            main,
+                            false,
+                            true,
+                            MainActions(
+                                onTimetable = { nav.push(Screen.Timetable("sf-ferry-building", "alameda-seaplane", null)) },
+                            ),
+                            returnedFrom = returned,
+                            onFocusReturned = nav::focusReturned,
+                        )
                     }
 
-                    // Stand-ins: only the way back matters here.
-                    is Screen.Timetable, is Screen.EditCommute, Screen.TripMemory -> {
+                    // A stand-in: only the way back matters here.
+                    is Screen.Timetable, Screen.TripMemory -> {
                         androidx.compose.material3.Text("another screen")
                     }
                 }
@@ -624,13 +604,6 @@ class AccessibilityTest {
         }
 
         fun open(node: SemanticsNodeInteraction) = node.performSemanticsAction(SemanticsActions.OnClick)
-        open(compose.onNodeWithText(commute.name))
-        compose.runOnIdle { nav.pop() }
-        compose.onNodeWithText(commute.name).assertIsFocused()
-        open(compose.onNodeWithText("Add a commute"))
-        compose.runOnIdle { nav.pop() }
-        compose.onNodeWithText("Add a commute").assertIsFocused()
-        compose.runOnIdle { settingsTab = false }
         open(compose.onNodeWithText("Full timetable"))
         compose.runOnIdle { nav.pop() }
         compose.onNodeWithText("Full timetable").assertIsFocused()
@@ -682,40 +655,5 @@ class AccessibilityTest {
         compose.onNode(hasContentDescription("More: Boarding margin")).performSemanticsAction(SemanticsActions.OnClick)
         assertEquals("2 minutes", config("More: Boarding margin").getOrNull(SemanticsProperties.StateDescription))
         assertEquals("2 minutes", config("Less: Boarding margin").getOrNull(SemanticsProperties.StateDescription))
-    }
-
-    @Test
-    fun aCommuteWindowsTimesSayWhatTheySetAndAProblemIsAlwaysALiveRegion() {
-        var draft = Demo.commuteSettings.commutes.single()
-        compose.setContent {
-            WhenBoatTheme(dark = false, highContrast = false) {
-                CommuteEditor(
-                    draft = draft,
-                    snapshot = Demo.snapshot(),
-                    clock = ClockFormat.H12,
-                    isNew = false,
-                    isDefault = true,
-                    onChange = { draft = it },
-                    onSave = {},
-                    onDelete = {},
-                    onBack = {},
-                )
-            }
-        }
-        compose.onNode(SemanticsMatcher.expectValue(SemanticsProperties.PaneTitle, "Edit commute")).assertExists()
-        // Each control names its window, so the morning's and the evening's never read alike (A11Y-AND-04).
-        assertEquals(
-            Role.Button,
-            config("Window starts, morning, ${windowTime(draft.morning.start, ClockFormat.H12)}").getOrNull(SemanticsProperties.Role),
-        )
-        config("Window ends, evening, ${windowTime(draft.evening.end, ClockFormat.H12)}")
-        config("More: Boarding margin, morning")
-        config("Less: Boarding margin, evening")
-        assertEquals(Role.RadioButton, config("Drive, evening").getOrNull(SemanticsProperties.Role))
-        // The validation list is there (and a live region) before it has anything to say.
-        compose
-            .onAllNodes(SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, androidx.compose.ui.semantics.LiveRegionMode.Polite))
-            .fetchSemanticsNodes()
-            .let { assertTrue(it.isNotEmpty()) }
     }
 }

@@ -327,7 +327,7 @@ data class WhenBoatType(
     val wordmark: TextStyle,
     /** Screen titles (`Timetable`). */
     val title: TextStyle,
-    /** Plain form text: settings rows, the commute editor. */
+    /** Plain form text: settings rows. */
     val body: TextStyle,
     /** The reminder sheet's alert time. */
     val alertTime: TextStyle,
