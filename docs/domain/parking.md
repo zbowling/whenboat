@@ -193,7 +193,7 @@ No rule needs a plate, a card or a person's identifier.
 ## Checked by
 
 `service/fixtures/parking/cases.json`, all invented: the three engines run
-`text`, `textLangs`, `rows` and `nothing`, and the service runs the rest
+`text`, `textLangs`, `rows`, `reaches` and `nothing`, and the service runs the rest
 (records, corrections, live counts, sessions and `usuals`). `service/test/unit/parking.test.ts`
 covers the lots, the provider and `/parking`. On the web board,
 `web/test/parking-client.test.ts` covers the requests and `web/e2e/parking.spec.ts`

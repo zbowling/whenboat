@@ -10790,6 +10790,51 @@
       }
     ]
   },
+  "reaches": {
+    "description": "reachesLotAt(scheduledDeparture, marginMinutes, parkAndWalkMinutes, now): when a rider who drives reaches the lot, before the boat by the margin and the terminal's park-and-walk minutes (null: none known) and never before `now`. The line, the details and the timetable's bars use it. Only the scheduled departure counts, never an estimate. The parking question after a trip has no `now` (null), so nothing holds its time back.",
+    "cases": [
+      {
+        "id": "before-the-boat",
+        "scheduledDeparture": "2026-12-08T08:00:00-08:00",
+        "marginMinutes": 5,
+        "parkAndWalkMinutes": 3,
+        "now": "2026-12-08T07:00:00-08:00",
+        "expect": "2026-12-08T07:52:00-08:00"
+      },
+      {
+        "id": "never-in-the-past",
+        "scheduledDeparture": "2026-12-08T08:00:00-08:00",
+        "marginMinutes": 5,
+        "parkAndWalkMinutes": 3,
+        "now": "2026-12-08T07:55:00-08:00",
+        "expect": "2026-12-08T07:55:00-08:00"
+      },
+      {
+        "id": "no-walk-known",
+        "scheduledDeparture": "2026-12-08T08:00:00-08:00",
+        "marginMinutes": 5,
+        "parkAndWalkMinutes": null,
+        "now": "2026-12-08T07:00:00-08:00",
+        "expect": "2026-12-08T07:55:00-08:00"
+      },
+      {
+        "id": "no-margin",
+        "scheduledDeparture": "2026-12-08T08:00:00-08:00",
+        "marginMinutes": 0,
+        "parkAndWalkMinutes": 3,
+        "now": "2026-12-08T07:00:00-08:00",
+        "expect": "2026-12-08T07:57:00-08:00"
+      },
+      {
+        "id": "the-question-after-a-trip",
+        "scheduledDeparture": "2026-12-08T08:00:00-08:00",
+        "marginMinutes": 5,
+        "parkAndWalkMinutes": 3,
+        "now": null,
+        "expect": "2026-12-08T07:52:00-08:00"
+      }
+    ]
+  },
   "usuals": {
     "description": "Profiles of usual levels in the service, accepted (with the holidays that apply first, `notOn`, as a prefix) or refused with a reason.",
     "cases": [
