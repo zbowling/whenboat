@@ -172,7 +172,11 @@ import UIKit
             return (day, taken, shape(lots.mesh(lot, taken: taken, day: day), pack, land: true))
         }.value
         parked[lot.at]?.counting = false
-        guard let ready else { return }
+        guard let ready else {
+            // New counts of riders came in meanwhile: another frame counts the cars by them.
+            if parked[lot.at]?.minute == nil { onArrival?() }
+            return
+        }
         if let old = parked[lot.at]?.model { engine.remove(old) }
         parked[lot.at]?.cars = (ready.day, ready.taken)
         parked[lot.at]?.model = engine.add(ready.shape, ring: false)

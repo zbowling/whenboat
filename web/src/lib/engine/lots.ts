@@ -62,12 +62,12 @@ const by = (boats: [number, number][], minute: number, all: number) =>
 
 const total = (boats: [number, number][]) => boats.reduce((sum, [, n]) => sum + n, 0);
 
-/** How many riders are away on boats at a minute of a day, when everyone who leaves also comes back. */
-function gone(doc: BusyDoc, rule: Riders, day: number, minute: number): number {
+/** How many riders are away on boats at each minute of one weekday, when everyone who leaves also comes back. */
+function away(doc: BusyDoc, rule: Riders, day: number): (minute: number) => number {
   const { out, home } = riders(doc, rule, day);
   const [left, back] = [total(out), total(home)];
-  if (!left || !back) return 0;
-  return Math.max(0, by(out, minute + EARLY + SPREAD, left) - by(home, minute, back)) * left;
+  if (!left || !back) return () => 0;
+  return (minute) => Math.max(0, by(out, minute + EARLY + SPREAD, left) - by(home, minute, back)) * left;
 }
 
 /**
@@ -84,9 +84,10 @@ export function lotShare(rule: Riders, doc: BusyDoc | null, timeZone: string, ms
   const off = doc?.notOn.includes(date) ?? false;
   const age = doc ? daysBetween(doc.to, date) : 0;
   if (doc && !doc.synthetic && !off && age > 0 && age <= BUSY_MAX_DAYS) {
+    const days = [1, 2, 3, 4, 5, 6, 7].map((d) => away(doc, rule, d));
     let most = 0;
-    for (let d = 1; d <= 7; d++) for (let m = 360; m <= 1200; m += 20) most = Math.max(most, gone(doc, rule, d, m));
-    if (most > 0) return Math.min(1, gone(doc, rule, day, now) / most);
+    for (const gone of days) for (let m = 360; m <= 1200; m += 20) most = Math.max(most, gone(m));
+    if (most > 0) return Math.min(1, (days[day - 1]?.(now) ?? 0) / most);
   }
   return usual(off || day > 5, now);
 }

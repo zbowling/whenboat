@@ -1,5 +1,6 @@
 // lots/cases.json: how busy the ferry lots look on the 3D Bay (docs/flows/parked-cars.md), and that every lot can be drawn.
 import { describe, expect, it } from "vitest";
+import models from "../brand/bay/cars.json";
 import data from "../brand/bay/lots.json";
 import { height, parked, spacesOf } from "../src/lib/client/bay-lots";
 import type { BusyDoc } from "../src/lib/engine/busy";
@@ -49,5 +50,24 @@ describe("the lots", () => {
         expect(height(lot, s.x, s.z)).toBeGreaterThanOrEqual(lot.up);
         expect(height(lot, s.x, s.z)).toBeLessThan(lot.up + 8);
       }
+    });
+});
+
+describe("the cars", () => {
+  // The apps draw a face only from its front, so a wheel wound the wrong way is missing there.
+  const wheel = [models.paints.indexOf("20262c"), models.paints.indexOf("c3c9cd")];
+  for (const car of models.cars)
+    it(`${car.name}: wheels face out`, () => {
+      const at = (i = 0) => car.points.slice(i * 3, i * 3 + 3) as [number, number, number];
+      let sides = 0;
+      for (let f = 0; f < car.faces.length; f += 5) {
+        const [a, b, c, d] = car.faces.slice(f, f + 4).map(at);
+        const paint = car.faces[f + 4] ?? 0;
+        if (!a || !b || !c || !d || !wheel.includes(paint) || a[2] !== c[2]) continue;
+        const across = (c[0] - a[0]) * (d[1] - b[1]) - (c[1] - a[1]) * (d[0] - b[0]);
+        expect(Math.sign(across)).toBe(Math.sign(a[2]));
+        sides++;
+      }
+      expect(sides).toBeGreaterThan(20);
     });
 });
