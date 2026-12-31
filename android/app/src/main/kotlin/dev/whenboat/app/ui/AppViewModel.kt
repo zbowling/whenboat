@@ -143,7 +143,7 @@ private fun AppViewModel.openShared(link: BoatLink) {
 }
 
 @OptIn(ExperimentalCoroutinesApi::class)
-@Suppress("TooManyFunctions") // One entry point per screen action, as the screens call them.
+@Suppress("TooManyFunctions", "LargeClass") // One entry point per screen action, as the screens call them.
 class AppViewModel(
     app: Application,
     private val saved: SavedStateHandle,
@@ -914,10 +914,22 @@ class AppViewModel(
             // The answer, wherever the app was: it shows the trip and `Stop`, also when another trip already runs.
             toAnswer()
             sheets.close()
+            val stored = p.reminderStore.current()
             // The same mode rule as the sheet and iOS: the settings at the tap.
             g.onTheWay.start(p, reminderKey = reminderKey)
+            // The alert's own trip is on screen, a pick like any opened alert's, with its boat in the panel.
+            stored.reminders.firstOrNull { it.key == reminderKey }?.let {
+                holdAgain(setOf(it.key))
+                setBrowse(BrowseRoute(it.fromId, it.toId), p.settingsNow())
+            }
             sheets.readLockScreen()
         }
+    }
+
+    /** The panel is about the boat of a sounded alert again, whatever was picked since. */
+    private fun holdAgain(keys: Set<String>) {
+        released.value -= keys
+        picked.value = null
     }
 
     /** Woodstock's `Show on Lock Screen` under the answer: the next shuttle and the one after (decision 13a; built but off). */
@@ -957,10 +969,7 @@ class AppViewModel(
         val s = p.settingsNow()
         val stored = p.reminderStore.current()
         val sounded = stored.reminders.filter { it.sounded && it.sailingId == sailingId }.map { it.key }
-        if (sounded.isNotEmpty()) {
-            released.value -= sounded.toSet()
-            picked.value = null
-        }
+        if (sounded.isNotEmpty()) holdAgain(sounded.toSet())
         // A notification for a sailing is an explicit open of its pair: a pick, even of the trip already shown.
         if (s.tripModel) trips.pick(TripPair(parts.from, parts.to))
         nav.reset(Screen.Timetable(parts.from, parts.to, parts.date, focus = sailingId))
