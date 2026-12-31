@@ -55,7 +55,6 @@ import dev.whenboat.app.ui.theme.WB
 import dev.whenboat.app.variant.variantStopLabel
 import dev.whenboat.core.engine.RoutePair
 import dev.whenboat.core.engine.routeBellWords
-import dev.whenboat.core.model.Terminal
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
@@ -115,16 +114,24 @@ internal fun rememberFollowRoutes(done: (List<RoutePair>) -> Unit): (List<RouteP
     }
 }
 
+/** The bells of a list of routes: which are on, and a tap on one. */
+internal class RouteBells(
+    val isOn: (RoutePair) -> Boolean,
+    /** A route was just turned on, but this app's notifications are off: a dialog says so, until [onSeen]. */
+    val silenced: Boolean = false,
+    val onSeen: () -> Unit = {},
+    val toggle: (RoutePair) -> Unit,
+)
+
 /**
- * The bell for [route], or null when this build, phone, profile or age group has no route alerts.
+ * The bells, or null when this build, phone, profile or age group has no route alerts.
  * Flow: docs/flows/route-alerts.md#tap-the-bell
  */
 @Composable
-internal fun rememberRouteBell(
+internal fun rememberRouteBells(
     profile: Profile,
     snapshot: TimetableSnapshot,
-    route: RouteContext?,
-): RouteBellUi? {
+): RouteBells? {
     val context = LocalContext.current
     val alerts = context.graph.routeAlerts
     val available = remember(profile) { profile.kind == ProfileKind.Live && alerts.available }
@@ -136,8 +143,12 @@ internal fun rememberRouteBell(
 
     fun say(text: String) = Toast.makeText(context, text, Toast.LENGTH_LONG).show()
 
-    fun name(t: Terminal) = if (Variant.current == Variant.Woodstock) variantStopLabel(t.ref()) else t.shortName.ifBlank { t.name }
-    val words = routeBellWords(route?.from?.let(::name).orEmpty(), route?.to?.let(::name).orEmpty(), lang)
+    fun name(id: String): String {
+        val t = snapshot.terminal(id) ?: return id
+        return if (Variant.current == Variant.Woodstock) variantStopLabel(t.ref()) else t.shortName.ifBlank { t.name }
+    }
+
+    fun words(pair: RoutePair) = routeBellWords(name(pair.a), name(pair.b), lang)
     var silenced by rememberSaveable { mutableStateOf(false) }
     val follow =
         rememberFollowRoutes { pairs ->
@@ -147,7 +158,7 @@ internal fun rememberRouteBell(
                 !now.on || !snapshot.currentPairs(now.pairs).containsAll(snapshot.currentPairs(pairs)) -> {}
 
                 AndroidNotificationGate(context).notificationsAllowed() -> {
-                    say(words.followed)
+                    say(words(pairs.first()).followed)
                 }
 
                 else -> {
@@ -155,19 +166,35 @@ internal fun rememberRouteBell(
                 }
             }
         }
-    if (!available || !age.allowsAlerts || route == null) return null
-    val pair = RoutePair.of(route.from.id, route.to.id)
-    val on = state.on && pair in snapshot.currentPairs(state.pairs)
-    return RouteBellUi(words.label, on, silenced, onSeen = { silenced = false }) {
-        if (on) {
+    if (!available || !age.allowsAlerts) return null
+    val on = if (state.on) snapshot.currentPairs(state.pairs) else emptyList()
+    return RouteBells(isOn = { it in on }, silenced, onSeen = { silenced = false }) { pair ->
+        if (pair in on) {
             scope.launch {
                 alerts.unfollow(pair)
-                say(words.unfollowed)
+                say(words(pair).unfollowed)
             }
         } else {
             follow(listOf(pair))
         }
     }
+}
+
+/**
+ * The bell for [route], or null when this build, phone, profile or age group has no route alerts.
+ * Flow: docs/flows/route-alerts.md#tap-the-bell
+ */
+@Composable
+internal fun rememberRouteBell(
+    profile: Profile,
+    snapshot: TimetableSnapshot,
+    route: RouteContext?,
+): RouteBellUi? {
+    val bells = rememberRouteBells(profile, snapshot)
+    val label = routeBellWords("", "", rememberEngineLanguage()).label
+    if (bells == null || route == null) return null
+    val pair = RoutePair.of(route.from.id, route.to.id)
+    return RouteBellUi(label, bells.isOn(pair), bells.silenced, bells.onSeen) { bells.toggle(pair) }
 }
 
 /** The glyph, filling [modifier]'s size. Decoration: the button over it carries the words. */
@@ -213,7 +240,7 @@ internal fun WithBell(
 
 /** Alerts are on for the route, but this app's notifications are off: the way to turn them on. */
 @Composable
-private fun SilencedNote(onSeen: () -> Unit) {
+internal fun SilencedNote(onSeen: () -> Unit) {
     val context = LocalContext.current
     AlertDialog(
         onDismissRequest = onSeen,

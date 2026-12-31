@@ -177,6 +177,10 @@ Up: [android](../../../../../../../../AGENTS.md)
 
 - [TripCheck.kt](TripCheck.kt): After a trip started with `On my way`: one notification that asks whether the rider made the boat, and reminds a rider who drove to pay for parking on a day it…
 
+### [The first launch: what new riders see, and what an update shows](../../../../../../../../../docs/flows/welcome.md)
+
+- [Welcome.kt](Welcome.kt): The first launch after the trip is set up, the sheet after an update, and Your ferries, the routes a rider pinned
+
 ### [Adding or changing a feature on every surface](../../../../../../../../../docs/guides/add-a-feature.md)
 
 - [MutableClock.kt](MutableClock.kt): A \[Clock\] that only moves when told to, for tests

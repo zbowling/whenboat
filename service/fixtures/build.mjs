@@ -29,6 +29,8 @@ import { ageFixtures } from "./age.mjs";
 import { suspensionFixtures } from "./suspensions.mjs";
 // What a rider chose to share (docs/flows/sharing.md).
 import { sharingFixtures } from "./sharing.mjs";
+// The first launch, the sheet after an update and pinned routes (docs/flows/welcome.md).
+import { welcomeFixtures } from "./welcome.mjs";
 // When the apps ask for a store rating (docs/flows/store-review.md).
 import { reviewAskFixtures } from "./review-ask.mjs";
 // The gate a boat leaves from (docs/domain/leave-time.md "The gate").
@@ -10546,6 +10548,7 @@ const suspensions = suspensionFixtures({ at, MON, TUE, id });
 for (const c of suspensions.answers) if (!scenarios.some((s) => s.id === c.scenario)) throw new Error(`suspensions names unknown scenario ${c.scenario}`);
 emit("suspensions/cases.json", suspensions);
 emit("sharing/cases.json", sharingFixtures());
+emit("welcome/cases.json", welcomeFixtures());
 emit("review/cases.json", reviewAskFixtures({ at, MON }));
 const gates = gateFixtures({ at, MON, TUE, id });
 for (const c of gates.answers.cases) if (!scenarios.some((s) => s.id === c.scenario)) throw new Error(`gates names unknown scenario ${c.scenario}`);
@@ -10562,4 +10565,4 @@ if (CHECK) {
 }
 
 if (CHECK && drift) { console.error(`${drift} fixture file(s) differ from build.mjs. Run: node service/fixtures/build.mjs`); process.exit(1); }
-console.log(CHECK ? "fixtures up to date" : `wrote ${scenarios.length} scenarios + direction/reminders/estimates/boards/advisories/labels/glance/stay-aboard/travel/connections/track/operators/near/pace/trip/migration/live/siri/directions/flag/picked/rows/review/age/suspensions/gates/push/content`);
+console.log(CHECK ? "fixtures up to date" : `wrote ${scenarios.length} scenarios + direction/reminders/estimates/boards/advisories/labels/glance/stay-aboard/travel/connections/track/operators/near/pace/trip/migration/live/siri/directions/flag/picked/rows/review/age/suspensions/gates/push/welcome/content`);

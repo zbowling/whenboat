@@ -210,7 +210,7 @@ frame. The first answer after a launch is simply there.
 ## Code that follows this page
 
 - **Apple:** [Moves.swift](../../apple/WhenBoatKit/Sources/WhenBoatUI/Moves.swift), [TapFeedback.swift](../../apple/WhenBoat/Services/TapFeedback.swift), [WaveMotionToggle.swift](../../apple/WhenBoat/Views/WaveMotionToggle.swift)
-- **Android:** [Moves.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/Moves.kt), [Splash.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/Splash.kt), [TrackMotion.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/TrackMotion.kt)
+- **Android:** [Moves.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/Moves.kt), [Sideways.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/Sideways.kt), [Splash.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/Splash.kt), [TrackMotion.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/TrackMotion.kt)
 - **Web:** [moves.ts](../../web/src/lib/client/moves.ts)
 
 <!-- /files -->

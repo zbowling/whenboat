@@ -143,6 +143,10 @@ public struct UserSettings: Codable, Hashable, Sendable {
     /// `Help improve WhenBoat` (docs/flows/sharing.md): nothing until the rider
     /// chooses. Reset asks again.
     public var sharing = SharingChoice()
+    /// How far the first launch got, and the news of an update seen (docs/flows/welcome.md). Reset starts over.
+    public var welcome = WelcomeState()
+    /// `Your ferries`: the routes the rider pinned, in the order they did. Read through `YourFerries.current`.
+    public var pins: [RoutePair] = []
 
     public init() {}
 
@@ -201,6 +205,8 @@ public struct UserSettings: Codable, Hashable, Sendable {
         directionsApp = try? c.decodeIfPresent(String.self, forKey: .directionsApp)
         // Damaged or from a newer format: not chosen, so nothing is shared.
         sharing = (try? c.decodeIfPresent(SharingChoice.self, forKey: .sharing)) ?? d.sharing
+        welcome = (try? c.decodeIfPresent(WelcomeState.self, forKey: .welcome)) ?? d.welcome
+        pins = (try? c.decodeIfPresent([RoutePair].self, forKey: .pins)) ?? d.pins
     }
 
     public var defaultCommute: Commute? {

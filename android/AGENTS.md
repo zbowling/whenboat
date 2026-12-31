@@ -235,6 +235,10 @@ Up: [the whole repository](../AGENTS.md)
 - [app/src/main/kotlin/dev/whenboat/app/review/StoreReviews.kt](app/src/main/kotlin/dev/whenboat/app/review/StoreReviews.kt): Asking for a store rating: what the app keeps to know when, the good moment that waits, and the wait for a calm screen
 - [app/src/phone/kotlin/dev/whenboat/app/review/StoreCard.kt](app/src/phone/kotlin/dev/whenboat/app/review/StoreCard.kt): Google Play's in-app review card
 
+### [The first launch: what new riders see, and what an update shows](../docs/flows/welcome.md)
+
+- [app/src/main/kotlin/dev/whenboat/app/welcome/Welcome.kt](app/src/main/kotlin/dev/whenboat/app/welcome/Welcome.kt): The first launch after the trip is set up, and the sheet after an update: what this process knows about them
+
 ### [Localization](../docs/localization.md)
 
 - [app/src/main/kotlin/dev/whenboat/app/locale/AppLanguage.kt](app/src/main/kotlin/dev/whenboat/app/locale/AppLanguage.kt): The app's language: the system's, or one the rider picks in Settings → Display → Language

@@ -159,6 +159,7 @@ extension AppModel {
     func applyLaunchOpen() {
         #if DEBUG
         Diagnostics.addDemoPlacesIfAsked(self)
+        stageWelcome()
         applyDebugWay()
         #endif
         if let open = config.openSheet {
@@ -208,14 +209,14 @@ final class NotificationRouter: NSObject, UNUserNotificationCenterDelegate, Send
         self.model = model
         let taps = waiting
         waiting = []
-        if !taps.isEmpty { model.sharing.open = false }
+        if !taps.isEmpty { model.openedForAnswer() }
         for tap in taps { tap(model) }
     }
 
     @MainActor
     private func deliver(_ tap: @escaping @MainActor (AppModel) -> Void) {
         guard let model else { return waiting.append(tap) }
-        model.sharing.open = false
+        model.openedForAnswer()
         tap(model)
     }
 
@@ -300,7 +301,7 @@ extension AppModel {
     /// pick. Navigation only.
     func takeOpenRequest() {
         guard let open = IntentOpen.take() else { return }
-        sharing.open = false
+        openedForAnswer()
         // The requested board shows, never behind the Live boats tab.
         mainTab = .next
         switch open {
@@ -329,12 +330,12 @@ extension AppModel {
     /// whenboat://remind/<id>?from=…&to=…. A URL only navigates: it never starts a trip or location.
     /// One that names terminals the timetable doesn't serve changes nothing.
     func open(_ url: URL) {
-        if openShared(url) { sharing.open = false }
+        if openShared(url) { openedForAnswer() }
         guard url.scheme == "whenboat" else { return }
         let items = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? []
         let q = { (n: String) in items.first { $0.name == n }?.value }
         if let f = q("from"), let t = q("to"), !serves(from: f, to: t) { return }
-        sharing.open = false
+        openedForAnswer()
         // A link shows the answer (or a sheet over it), never behind the Live boats tab.
         mainTab = .next
         switch url.host {

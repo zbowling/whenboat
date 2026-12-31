@@ -207,12 +207,20 @@ Up: [apple/WhenBoat](../AGENTS.md)
 
 - [SharingView.swift](SharingView.swift): `Help improve WhenBoat?`: the full screen with the three choices, and its page of switches, every one off
 
+### [The first launch: what new riders see, and what an update shows](../../../docs/flows/welcome.md)
+
+- [WelcomeClips.swift](WelcomeClips.swift): `You're all set`: what else the app can do, one drawn clip each
+- [WelcomeNews.swift](WelcomeNews.swift): The sheet after an update: one new thing, at the bottom of the main screen with the answer still in view above it
+- [WelcomeView.swift](WelcomeView.swift): The first launch's screens after `Where are you leaving from?`: the ferries to pin, Woodstock's alerts, sharing and the clips, one at a time from the trailing…
+- [YourFerriesSection.swift](YourFerriesSection.swift): `Your ferries`: the routes the rider pinned, at the top of the `Leaving from` picker
+
 ### [Localization](../../../docs/localization.md)
 
 - [LanguageSection.swift](LanguageSection.swift): Shows the app's language in Settings, and opens the system's page that changes it
 
 ### [Apple: iPhone, iPad, Mac, widgets and watch](../../../docs/platforms/apple.md)
 
+- [EmptyClock.swift](EmptyClock.swift): Nothing cached and the bundled timetable couldn't be installed: say so in the panel (no wave), with the honest error and a way to try again
 - [TimetableView.swift](TimetableView.swift): The full timetable for the current pair, one section per service date, with `Demo timetable` under the subtitle for synthetic data
 
 <!-- /files -->

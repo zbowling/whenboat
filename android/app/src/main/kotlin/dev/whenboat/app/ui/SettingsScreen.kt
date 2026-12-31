@@ -81,6 +81,7 @@ import dev.whenboat.core.engine.addDays
 import dev.whenboat.core.engine.fullTime
 import dev.whenboat.core.engine.localDate
 import dev.whenboat.core.engine.operatorRanges
+import dev.whenboat.core.engine.welcomeText
 import java.time.Instant
 
 /**
@@ -188,8 +189,9 @@ fun SettingsScreen(
 
             MakerCard()
 
-            // 5. About: the timetable, attribution and links
+            // 5. About: what it can do, the timetable, attribution and links
             Section(stringResource(R.string.about))
+            actions.onClips?.let { SettingsRow(welcomeText(rememberEngineLanguage(), "clips.title"), it) }
             TimetableAbout(snapshot, syncing, now, clock, actions.onSyncNow)
             Text(
                 attribution(snapshot, LocalContext.current.resources),

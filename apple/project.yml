@@ -345,6 +345,7 @@ targets:
       - path: WhenBoat/App/SceneSupport.swift
       - path: WhenBoat/Views/ClockRows.swift
       - path: WhenBoat/Views/ClockScreen.swift
+      - path: WhenBoat/Views/EmptyClock.swift
       - path: WhenBoat/Views/ExactAsk.swift
       - path: WhenBoat/Views/GettingThereRow.swift
       - path: WhenBoat/Views/LeaveAlertsSection.swift
@@ -390,6 +391,10 @@ targets:
       - path: WhenBoat/Services/DirectionsOpener.swift
       - path: WhenBoat/Views/TimingSettingsSection.swift
       - path: WhenBoat/Views/TripSetupView.swift
+      # The first launch (docs/flows/welcome.md): the shuttle's alerts and sharing.
+      - path: WhenBoat/App/AppModel+Welcome.swift
+      - path: WhenBoat/Views/WelcomeView.swift
+      - path: WhenBoat/Views/WelcomeNews.swift
       - path: WhenBoat/Views/MapLightPicker.swift
       - path: WhenBoat/Views/WaveMotionToggle.swift
       # Settings → About: the timetable's version and Update now.

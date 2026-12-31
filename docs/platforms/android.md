@@ -1425,7 +1425,7 @@ in Settings), grouped under day headings
 (`Today`, `Yesterday`, `Friday, December 4`), with the live pick first under
 `Your choice now` (`pickRow`), full terminal names, one source label
 (picked, guessed, seeded), every word a string resource, each row one
-spoken sentence with `to` for the arrow. The ask keeps `Use my location`
+spoken sentence with `to` for the arrow. The ask keeps `Continue`
 pinned at the bottom at 200% text.
 
 **Woodstock.** A new install is seeded with `Towards Oakland` (`tripSeed`),

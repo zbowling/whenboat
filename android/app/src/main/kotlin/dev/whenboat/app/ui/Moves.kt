@@ -23,9 +23,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.shrinkVertically
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.interaction.InteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.offset
@@ -56,8 +53,8 @@ val LocalMoves = staticCompositionLocalOf { false }
 
 private const val OUT_MS = 150
 private const val GLIDE_MS = 300
-private const val FADE_MS = 180
-private const val SCREEN_MS = 280
+internal const val FADE_MS = 180
+internal const val SCREEN_MS = 280
 private const val RING_MS = 700
 
 /** A row waits this much longer than the one above it. */
@@ -280,9 +277,7 @@ internal fun ScreenMoves(
         contentKey = { it.last() },
         transitionSpec = {
             val way = if (targetState.size >= initialState.size) 1 else -1
-            val fade = tween<Float>(FADE_MS)
-            (fadeIn(fade) + slideInHorizontally(tween(SCREEN_MS, easing = Settle)) { way * it / 6 }) togetherWith
-                (fadeOut(fade) + slideOutHorizontally(tween(SCREEN_MS, easing = Settle)) { -way * it / 12 })
+            sideways(way)
         },
         label = "screen",
     ) { content(it.last()) }

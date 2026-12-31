@@ -470,6 +470,13 @@ As in [components.md](components.md), with these changes:
 - **Notices and the advisory banner:** glyphs in `ink`, actions and
   `Details` / `N other notices` in `ink` semibold, attribution in `ink2`.
 
+### First launch
+
+After `Which side are you on?`: the shuttle's alerts, yes or no, then
+`Help improve WhenBoat?`. No routes to pick or pin, and no clips. A rider who
+updated gets one small sheet that offers the alerts
+([flows/welcome.md](../flows/welcome.md)).
+
 ### Settings
 
 A platform-native grouped form (SwiftUI `Form` / Material 3 list) with

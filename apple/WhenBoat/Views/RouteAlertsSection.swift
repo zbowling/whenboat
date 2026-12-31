@@ -100,14 +100,7 @@ struct RouteAlertsSection: View {
         }
     }
 
-    private func label(_ pair: RoutePair) -> String {
-        let catalog = model.store.terminals
-        let name = { (id: String) in
-            let now = catalog?.resolved(id) ?? id
-            return catalog?.terminals.first { $0.id == now }?.shortName ?? id
-        }
-        return RouteAlerts.label(name(pair.a), name(pair.b), lang: model.lang)
-    }
+    private func label(_ pair: RoutePair) -> String { model.ferryLabel(pair) }
 
     private func readPermission() async { notificationsOff = await model.scheduler.authorizationStatus() == .denied }
 }

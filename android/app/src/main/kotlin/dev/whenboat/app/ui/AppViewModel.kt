@@ -32,6 +32,7 @@ import dev.whenboat.app.ui.bay.BayHome
 import dev.whenboat.app.ui.bay.BaySource
 import dev.whenboat.app.ui.bay.BayStage
 import dev.whenboat.app.variant.variantLiveBoats
+import dev.whenboat.app.welcome.Welcome
 import dev.whenboat.app.widget.WidgetUpdater
 import dev.whenboat.core.engine.AgeGroup
 import dev.whenboat.core.engine.BoatLabel
@@ -47,6 +48,7 @@ import dev.whenboat.core.engine.TripPair
 import dev.whenboat.core.engine.addDays
 import dev.whenboat.core.engine.boatLabel
 import dev.whenboat.core.engine.boatSlug
+import dev.whenboat.core.engine.ferryWay
 import dev.whenboat.core.engine.findBoat
 import dev.whenboat.core.engine.routeAlertWay
 import dev.whenboat.core.model.TelemetrySource
@@ -399,19 +401,31 @@ class AppViewModel(
     /** Location: the switch, the grant, fixes while visible, the sheet's default (in memory only). */
     val here = HereController(g, profile, settings, main, editor, scope)
 
-    /** `Help improve WhenBoat?`, once, after the trip is set up. */
+    /** The first launch after the trip is set up, the sheet after an update, and the pinned routes. */
+    val welcome = Welcome(profile.flatMapLatest { it.settingsData }, viewModelScope, editor::update)
+
+    /** `Help improve WhenBoat?`, once, after the trip is set up. The first launch has it as one of its screens. */
     val sharing =
         SharingPrompt(
             available = profile.map { g.sharingAvailable && it.kind == ProfileKind.Live },
             settings = profile.flatMapLatest { it.settingsData },
             age = g.age.group,
-            setUp = trips.setup.map { it == SetupUi.None },
+            setUp = combine(trips.setup, welcome.state) { s, w -> s == SetupUi.None && w != null && w.step == null },
             onTrip = sheets.onTrip.map { it != null },
             scope = viewModelScope,
             update = editor::update,
         )
 
     init {
+        // A route with alerts is pinned too, wherever they were turned on.
+        // Flow: docs/flows/welcome.md#pin-a-route
+        if (Variant.current != Variant.Woodstock) {
+            scope.launch {
+                g.routeAlerts.state.map { s -> s.pairs.takeIf { s.on }.orEmpty() }.distinctUntilChanged().collect {
+                    if (it.isNotEmpty()) welcome.pin(it)
+                }
+            }
+        }
         // The store says the rider is under 18: an earlier yes is over.
         scope.launch {
             g.age.group.collect { group ->
@@ -551,6 +565,7 @@ class AppViewModel(
         trips.onHide()
         g.reviews.hidden()
         sharing.left()
+        welcome.left()
         hiddenAt = profile.value.now()
     }
 
@@ -720,6 +735,21 @@ class AppViewModel(
     private suspend fun ridersRoute(): BrowseRoute? {
         val trip = trips.choice.filterNotNull().first()
         return trip.from?.let { from -> trip.to?.let { BrowseRoute(from, it) } }
+    }
+
+    /**
+     * A tap on a pinned route: a pick, leaving from where the rider is or the terminal on screen, else its next boat's way.
+     * Flow: docs/flows/welcome.md#switch-to-a-pinned-route
+     */
+    fun openFerry(pair: RoutePair) {
+        val from =
+            main.value
+                ?.route
+                ?.from
+                ?.id
+                .orEmpty()
+        val way = ferryWay(pair, trips.closestTerminal(), from)?.let { (a, b) -> BrowseRoute(a, b) }
+        setBrowse(way ?: nextWay(BrowseRoute(pair.a, pair.b)))
     }
 
     private fun nextWay(route: BrowseRoute): BrowseRoute {

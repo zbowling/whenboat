@@ -1344,12 +1344,13 @@ a simulator.
   `HereNearYouTests`, `RoutePickerTests.testNearYouListsTheClosestTerminalsFirst`.
 - **Location.** One ask on first run (`TripSetupView`, over the main
   screen, which can't be tapped or read under it): `Where are you leaving
-  from?` with `Use my location` (the only thing that can raise the OS
-  prompt, When In Use) and `Pick a terminal myself`; Woodstock asks `Which
-  side are you on?`. `Use my location` has the hint `Asks for your
+  from?` with `Continue` (the only thing that can raise the OS
+  prompt, When In Use) under a line that says so; Woodstock asks `Which
+  side are you on?`. `Continue` has the hint `Asks for your
   location.`; at accessibility text sizes only it stays pinned, the wave is
-  dropped, and `Pick a terminal myself` is the last thing in the scrolling
-  column, under the promise (frame 4a). Then `Finding your terminal…` with
+  dropped, and the line is the last thing in the scrolling column, under the
+  promise (frame 4a). The first launch's other screens follow the trip
+  (`WelcomeView`, [flows/welcome.md](../flows/welcome.md)). Then `Finding your terminal…` with
   the system's progress indicator (`Couldn't find you just now` when the
   attempt itself ends with no fix, never on a separate timer; the first fix
   that names a terminal ends the wait, confirmed or not (`FindOutcome.likely`,
@@ -3364,6 +3365,6 @@ never the app: the same build passed on every settled fresh simulator):
 
 ## Code that follows this page
 
-- **Apple:** [AppConfig.swift](../../apple/Shared/App/AppConfig.swift), [AppModel+Background.swift](../../apple/WhenBoat/App/AppModel+Background.swift), [AppModel+Support.swift](../../apple/WhenBoat/App/AppModel+Support.swift), [AppModel.swift](../../apple/WhenBoat/App/AppModel.swift), [DemoData.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/DemoData.swift), [HeadlineParts.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/HeadlineParts.swift), [Package.swift](../../apple/WhenBoatKit/Package.swift), [ReminderQueue.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/ReminderQueue.swift), [SavedReminders.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/SavedReminders.swift), [TimetableCentering.swift](../../apple/WhenBoatKit/Sources/WhenBoatUI/TimetableCentering.swift), [TimetableView.swift](../../apple/WhenBoat/Views/TimetableView.swift), [TopBand.swift](../../apple/WhenBoatKit/Sources/WhenBoatUI/TopBand.swift), [TwoColumns.swift](../../apple/WhenBoatKit/Sources/WhenBoatUI/TwoColumns.swift), [WatchBridge.swift](../../apple/WhenBoat/Services/WatchBridge.swift), [WatchTrip.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/WatchTrip.swift), [WatchTripPicker.swift](../../apple/WhenBoatWatch/WatchTripPicker.swift), [WindowVisibility.swift](../../apple/WhenBoat/Mac/WindowVisibility.swift)
+- **Apple:** [AppConfig.swift](../../apple/Shared/App/AppConfig.swift), [AppModel+Background.swift](../../apple/WhenBoat/App/AppModel+Background.swift), [AppModel+Support.swift](../../apple/WhenBoat/App/AppModel+Support.swift), [AppModel.swift](../../apple/WhenBoat/App/AppModel.swift), [DemoData.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/DemoData.swift), [EmptyClock.swift](../../apple/WhenBoat/Views/EmptyClock.swift), [HeadlineParts.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/HeadlineParts.swift), [Package.swift](../../apple/WhenBoatKit/Package.swift), [ReminderQueue.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/ReminderQueue.swift), [SavedReminders.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/SavedReminders.swift), [TimetableCentering.swift](../../apple/WhenBoatKit/Sources/WhenBoatUI/TimetableCentering.swift), [TimetableView.swift](../../apple/WhenBoat/Views/TimetableView.swift), [TopBand.swift](../../apple/WhenBoatKit/Sources/WhenBoatUI/TopBand.swift), [TwoColumns.swift](../../apple/WhenBoatKit/Sources/WhenBoatUI/TwoColumns.swift), [WatchBridge.swift](../../apple/WhenBoat/Services/WatchBridge.swift), [WatchTrip.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/WatchTrip.swift), [WatchTripPicker.swift](../../apple/WhenBoatWatch/WatchTripPicker.swift), [WindowVisibility.swift](../../apple/WhenBoat/Mac/WindowVisibility.swift)
 
 <!-- /files -->

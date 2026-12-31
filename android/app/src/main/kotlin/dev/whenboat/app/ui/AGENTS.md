@@ -131,6 +131,7 @@ Up: [android](../../../../../../../../AGENTS.md)
 ### [Motion and accessibility](../../../../../../../../../docs/design/motion-accessibility.md)
 
 - [Moves.kt](Moves.kt): The small moves: what appears pops in, what goes away pops out, and what is left glides to its new place
+- [Sideways.kt](Sideways.kt): How one page takes another's place, sideways
 - [Splash.kt](Splash.kt): The splash a tapped boat or buoy makes (motion spec §17.1): very quiet, very short, at most once a second, and silent whenever the phone or the rider asked for…
 - [TrackMotion.kt](TrackMotion.kt): The platform's motion signals for the answer panel's track (motion spec §7): Remove animations (animator duration scale 0) and Battery Saver, both watched…
 
@@ -220,6 +221,14 @@ Up: [android](../../../../../../../../AGENTS.md)
 ### [Timetable data: an answer with no signal](../../../../../../../../../docs/flows/timetable-data.md)
 
 - [Online.kt](Online.kt): Whether the phone has a connection: as it is, then at each change
+
+### [The first launch: what new riders see, and what an update shows](../../../../../../../../../docs/flows/welcome.md)
+
+- [WelcomeClips.kt](WelcomeClips.kt): `You're all set`: what else the app can do, one drawn clip each
+- [WelcomeHost.kt](WelcomeHost.kt): Puts the first launch and the sheet after an update in front of the main screen when it is their turn
+- [WelcomeNews.kt](WelcomeNews.kt): The sheet after an update: one new thing, at the bottom of the main screen with the answer still in view above it
+- [WelcomeScreens.kt](WelcomeScreens.kt): The first launch's screens after `Where are you leaving from?`: the ferries to pin, Woodstock's alerts, sharing and the clips, one at a time from the end side
+- [YourFerries.kt](YourFerries.kt): `Your ferries`: the routes the rider pinned, at the top of the FROM picker
 
 ### [Localization](../../../../../../../../../docs/localization.md)
 

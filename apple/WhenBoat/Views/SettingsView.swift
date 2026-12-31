@@ -75,6 +75,9 @@ struct SettingsView: View {
                     }
                 }
                 SharingSettingsSection()
+                Section {
+                    SettingsPageLink(title: L10n.tr(model.lang, "welcome.clips.title"), identifier: "settings-clips") { ClipsPage() }
+                }
                 AuthorSection()
                 Section {
                     WBValueRow(model.config.appName, value: model.config.appVersion)

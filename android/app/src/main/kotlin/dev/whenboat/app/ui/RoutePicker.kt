@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.dp
 import dev.whenboat.app.R
 import dev.whenboat.app.data.TimetableSnapshot
 import dev.whenboat.app.ui.theme.WB
+import dev.whenboat.core.engine.welcomeText
 import dev.whenboat.core.model.Terminal
 
 /**
@@ -53,6 +54,8 @@ internal fun RoutePicker(
     near: List<Terminal> = emptyList(),
     /** No pick is live: `Closest to me` is the selected row. */
     automatic: Boolean = true,
+    /** `Your ferries`, over everything else on FROM; null for Woodstock. */
+    ferries: YourFerriesUi? = null,
 ) {
     val leaving = stop == RouteStop.From
     val at = if (leaving) current?.from else current?.to
@@ -60,7 +63,16 @@ internal fun RoutePicker(
         onDismissRequest = onDismiss,
         containerColor = WB.colors.bg,
         titleContentColor = WB.colors.ink,
-        title = { Text(stringResource(if (leaving) R.string.pick_from else R.string.pick_to)) },
+        title = {
+            val lang = rememberEngineLanguage()
+            Text(
+                when {
+                    !leaving -> stringResource(R.string.pick_to)
+                    ferries != null -> welcomeText(lang, "change")
+                    else -> stringResource(R.string.pick_from)
+                },
+            )
+        },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()).selectableGroup()) {
                 val options = if (leaving) snapshot.boardingTerminals else snapshot.destinationsFrom(current?.from)
@@ -69,6 +81,10 @@ internal fun RoutePicker(
                 val notSelectedState = stringResource(R.string.state_not_selected)
                 val closestSelected = leaving && onClosest != null && automatic
                 val nearSelected = leaving && !closestSelected && near.any { it.id == at }
+                if (leaving && ferries != null) {
+                    YourFerriesSection(ferries)
+                    Label(stringResource(R.string.pick_from), Modifier.padding(top = 16.dp, bottom = 4.dp).semantics { heading() })
+                }
                 if (leaving && onClosest != null) {
                     Column(
                         Modifier
