@@ -277,7 +277,7 @@ extension BayCity {
                     // The one with plain walls stays until the other is here.
                     if level.walled, level.walls.map(has) ?? true {
                         chosen.insert(
-                            BayCity.Piece(file: level.piece.file, part: level.piece.part, detail: level.piece.detail, walled: true), at: 0)
+                            Piece(file: level.piece.file, part: level.piece.part, detail: level.piece.detail, walled: true), at: 0)
                     }
                     spent = more
                 } else {
