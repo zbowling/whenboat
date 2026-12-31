@@ -6,7 +6,7 @@
 import type { RoutedPaths } from "../engine/arrive";
 import type { PointE6 } from "../engine/exact";
 import { readRoutes, type Routes } from "./ends";
-import { isRecord, type KV, readJSON, writeJSON } from "./storage";
+import { isRecord, type KV, readJSON, SLUG, writeJSON } from "./storage";
 
 export const EXACT_KEY = "wb:exact";
 export const WAYS_KEY = "wb:ways";
@@ -27,7 +27,6 @@ export function loadExact(kv: KV): boolean | null {
 }
 export const saveExact = (kv: KV, on: boolean): boolean => writeJSON(kv, EXACT_KEY, { on });
 
-const SLUG = /^[a-z0-9][a-z0-9-]{0,62}$/;
 const e6 = (x: unknown, most: number): x is number => Number.isInteger(x) && Math.abs(x as number) <= most;
 
 function readKept(x: unknown): KeptAnswer | null {

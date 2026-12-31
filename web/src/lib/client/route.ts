@@ -1,7 +1,7 @@
 // Which pair the board shows, and the share link. A share link carries only
 // `from` and `to` — never access time, place names or any preference.
 
-import { isRecord, type KV, readJSON, writeJSON } from "./storage";
+import { isRecord, type KV, readJSON, SLUG, writeJSON } from "./storage";
 
 export interface Route {
   from: string;
@@ -16,8 +16,6 @@ export interface Route {
  */
 export const byName = <T extends { name: string }>(list: readonly T[]): T[] =>
   [...list].sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
-
-const SLUG = /^[a-z0-9][a-z0-9-]{0,62}$/;
 
 export function parseShareParams(search: string, known: (id: string) => boolean): Route | null {
   const q = new URLSearchParams(search);

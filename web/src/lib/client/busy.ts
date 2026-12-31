@@ -4,15 +4,13 @@
 
 import { type BusyDoc, type BusyPast, type BusyRow, type BusyText } from "../engine/busy";
 import { h, one, setText, show } from "./dom";
-import { isRecord } from "./storage";
+import { isDate, isRecord } from "./storage";
 
 /** The counts change a few times a year. */
 export const BUSY_POLL_MS = 6 * 60 * 60_000;
 const RETRY_MS = 5 * 60_000;
 
-const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const str = (x: unknown): x is string => typeof x === "string";
-const date = (x: unknown) => str(x) && DATE.test(x);
 const count = (x: unknown) => Number.isInteger(x) && Number(x) >= 0;
 const all = (x: unknown, ok: (v: unknown) => boolean): x is unknown[] => Array.isArray(x) && x.every(ok);
 
@@ -22,7 +20,7 @@ const isTrip = (t: unknown) =>
   all(t.to, str) &&
   str(t.departs) &&
   count(t.day) &&
-  all(t.on, date) &&
+  all(t.on, isDate) &&
   all(t.people, count) &&
   all(t.bikes, count) &&
   t.people.length === t.on.length &&
@@ -48,9 +46,9 @@ export const isBusyDoc = (x: unknown): x is BusyDoc =>
   zone(x.timeZone) &&
   typeof x.synthetic === "boolean" &&
   str(x.source) &&
-  date(x.from) &&
-  date(x.to) &&
-  all(x.notOn, date) &&
+  isDate(x.from) &&
+  isDate(x.to) &&
+  all(x.notOn, isDate) &&
   all(x.trips, isTrip);
 
 export interface BusyDeps {

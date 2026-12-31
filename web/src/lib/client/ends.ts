@@ -15,6 +15,7 @@ import {
 import type { Lang } from "../engine/i18n";
 import type { TravelTable } from "../engine/travel";
 import type { FootnoteSegment } from "../engine/types";
+import { isRecord, SLUG } from "./storage";
 
 /** The ways the travel table has minutes for. */
 export const PLACE_MODES = ["walk", "bike", "drive"] as const;
@@ -71,10 +72,7 @@ export const noEnds = (): Ends => ({ places: [], from: {}, to: {}, minutes: {}, 
 
 // ---------- storage ----------
 
-type Raw = Record<string, unknown>;
-const SLUG = /^[a-z0-9][a-z0-9-]{0,62}$/;
 const ID = /^[a-z0-9]{1,24}$/;
-const isRecord = (x: unknown): x is Raw => typeof x === "object" && x !== null && !Array.isArray(x);
 const whole = (x: unknown, lo: number, hi: number): number | null =>
   typeof x === "number" && Number.isInteger(x) && x >= lo && x <= hi ? x : null;
 const minutesOf = (x: unknown) => whole(x, 0, END_LIMITS.minutes);

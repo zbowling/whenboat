@@ -57,6 +57,12 @@ export function readJSON(kv: KV, key: string): unknown {
 export const isRecord = (x: unknown): x is Record<string, unknown> =>
   typeof x === "object" && x !== null && !Array.isArray(x);
 
+/** A terminal's id, as stored or in a shared link. */
+export const SLUG = /^[a-z0-9][a-z0-9-]{0,62}$/;
+
+/** A `YYYY-MM-DD` date. */
+export const isDate = (x: unknown): x is string => typeof x === "string" && /^\d{4}-\d{2}-\d{2}$/.test(x);
+
 /** False when the write failed (quota, disabled storage). Never throws. */
 export function writeJSON(kv: KV, key: string, value: unknown): boolean {
   try {

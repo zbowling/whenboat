@@ -34,7 +34,7 @@ import { GETTING_THERE, type GettingThere, gettingThereFor, PACE, PACES, usualTa
 import type { Clock } from "../engine/types";
 import { isDirectionsChoice, type WebDirectionsChoice } from "./directions-ui";
 import { type Ends, noEnds, readEnds } from "./ends";
-import { clearAll, type KV, keysWithPrefix, NS, readJSON, writeJSON } from "./storage";
+import { clearAll, type KV, keysWithPrefix, NS, readJSON, SLUG, writeJSON } from "./storage";
 
 export const PREFS_KEY = "wb:prefs";
 export const PREFS_SCHEMA = 9;
@@ -410,7 +410,6 @@ export function legacySettings(
   };
 }
 
-const SLUG = /^[a-z0-9][a-z0-9-]{0,62}$/;
 const HHMM = /^([01]\d|2[0-3]):[0-5]\d$/;
 
 const int = (x: unknown, lo: number, hi: number, dflt: number) => {

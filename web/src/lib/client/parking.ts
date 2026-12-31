@@ -5,7 +5,7 @@
 import { minuteOf, type ParkingDoc, type ParkingHour, parkingLabels, type ParkingText } from "../engine/parking";
 import { type Lang, tr } from "../engine/i18n";
 import { h, one, setText, show } from "./dom";
-import { isRecord } from "./storage";
+import { isDate, isRecord } from "./storage";
 
 /** Rules change a few times a year. */
 export const PARKING_RULES_MS = 6 * 60 * 60_000;
@@ -19,7 +19,6 @@ const num = (x: unknown) => typeof x === "number" && Number.isFinite(x);
 const numOrNull = (x: unknown) => x === null || num(x);
 const str = (x: unknown) => typeof x === "string";
 const time = (x: unknown) => typeof x === "string" && !Number.isNaN(Date.parse(x));
-const date = (x: unknown) => typeof x === "string" && /^\d{4}-\d{2}-\d{2}$/.test(x);
 const hm = (x: unknown) => typeof x === "string" && /^\d{2}:\d{2}$/.test(x);
 
 const whole = (x: unknown, least: number, most: number) =>
@@ -37,8 +36,8 @@ const isPay = (x: unknown) =>
 const isUsual = (u: Record<string, unknown>) =>
   str(u.lot) &&
   isDays(u.days) &&
-  date(u.from) &&
-  date(u.to) &&
+  isDate(u.from) &&
+  isDate(u.to) &&
   num(u.daysCounted) &&
   Array.isArray(u.notOn) &&
   hm(u.start) &&
@@ -64,12 +63,12 @@ export const isParkingDoc = (x: unknown): x is ParkingDoc =>
       isRecord(l.source) &&
       str(l.source.name) &&
       String(l.source.url).startsWith("https://") &&
-      date(l.source.checked) &&
+      isDate(l.source.checked) &&
       list(
         l.rules,
         (r) =>
-          date(r.from) &&
-          (r.until === null || date(r.until)) &&
+          isDate(r.from) &&
+          (r.until === null || isDate(r.until)) &&
           Array.isArray(r.unknownOn) &&
           (r.exempt === undefined || Array.isArray(r.exempt)) &&
           list(

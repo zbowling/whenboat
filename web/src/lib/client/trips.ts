@@ -18,7 +18,7 @@ import type { Entry, TripPick } from "../engine/trip";
 import { TRIP } from "../engine/trip";
 import type { Clock } from "../engine/types";
 import { forgetLastRoute, saveLastRoute } from "./route";
-import { isRecord, type KV, readJSON, writeJSON } from "./storage";
+import { isDate, isRecord, type KV, readJSON, SLUG, writeJSON } from "./storage";
 
 export const TRIPS_KEY = "wb:trips";
 export const PICK_KEY = "wb:pick";
@@ -31,8 +31,6 @@ export const HINT_VISITS = 3;
 /** The build before the commute model's manual flip: deleted by migration (a pick is `wb:pick`). */
 const OVERRIDE_KEY = "wb:override";
 
-const SLUG = /^[a-z0-9][a-z0-9-]{0,62}$/;
-const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const slug = (x: unknown): x is string => typeof x === "string" && SLUG.test(x);
 const minuteOfDay = (x: unknown): x is number => typeof x === "number" && Number.isInteger(x) && x >= 0 && x <= 1440;
 const whole = (x: unknown, hi: number): x is number =>
@@ -40,7 +38,7 @@ const whole = (x: unknown, hi: number): x is number =>
 
 function entry(x: unknown): Entry | null {
   if (!isRecord(x)) return null;
-  if (typeof x.date !== "string" || !DATE.test(x.date) || !slug(x.from) || !slug(x.to) || x.from === x.to) return null;
+  if (!isDate(x.date) || !slug(x.from) || !slug(x.to) || x.from === x.to) return null;
   if (!minuteOfDay(x.firstAt) || !minuteOfDay(x.lastAt)) return null;
   const e = x.est;
   // `walk`, `drive` or `bike` (travel-time.md "Bike"); a mode this build doesn't know drops the estimate, not the entry.
