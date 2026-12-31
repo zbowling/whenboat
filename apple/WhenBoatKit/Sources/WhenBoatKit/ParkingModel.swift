@@ -260,7 +260,9 @@ public extension Parking {
     }
 
     /// Whether the rider drives to `terminal`, by what they chose or typed for it, never by a learned time.
+    /// Their own Walk or Bike there wins over minutes carried over from a drive.
     static func drives(_ settings: UserSettings, to terminal: String) -> Bool {
+        if [GettingThere.walk.rawValue, GettingThere.bike.rawValue].contains(settings.terminals[terminal]?.gettingThere) { return false }
         let time = settings.typedTime(terminal)
         return Pace.usualTakesLine(
             usual: UsualTime(minutes: 0, source: .typed, mode: nil), gettingThere: settings.gettingThere, ownTime: time?.ownTime ?? false,

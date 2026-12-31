@@ -29,6 +29,21 @@ struct ParkingFixtureTests {
             here: h["here"] as! Bool, spoken: h["spoken"] as! String)
     }
 
+    @Test(arguments: Fixtures.ids(group("drives")))
+    func drives(_ id: String) {
+        let c = Fixtures.find(Self.group("drives"), id)
+        var settings = UserSettings()
+        settings.gettingThere = c["gettingThere"] as! String
+        if let t = c["terminal"] as? [String: Any] {
+            let own = t["ownTime"] as! Bool, drove = t["drove"] as! Bool
+            settings.terminals["a"] = TerminalTime(
+                typedMinutes: own || drove ? 20 : nil, ownTime: own, drove: drove, gettingThere: t["gettingThere"] as? String)
+        }
+        let home = SavedPlace(id: "home", name: "Home", latE6: 37_800_000, lonE6: -122_400_000)
+        let place = (c["place"] as? String).map { FromEnd.place(home, mode: GettingThere(rawValue: $0)!, minutes: 12) }
+        #expect(Parking.drives(Parking.settings(settings, from: place, terminal: "a"), to: "a") == c["expect"] as! Bool)
+    }
+
     @Test(arguments: Fixtures.ids(group("reaches")))
     func reaches(_ id: String) throws {
         let c = Fixtures.find(Self.group("reaches"), id)
