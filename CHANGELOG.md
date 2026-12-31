@@ -738,6 +738,8 @@ Landing → Jack London Square`.
   of an alert you tapped earlier.
 - `On my way` on an Android leave alert shows that alert's trip and boat, also
   when you had switched direction or picked another boat.
+- On the 3D map, Bay Farm Island Bridge's road and bicycle bridge bend along
+  their supports, and no wedge of grass lies across Bohol Circle's plaza.
 - Alameda's shore along the estuary no longer turns to water when you zoom in
   on the web's 3D map.
 - The 3D map in the iPhone, iPad, Mac and Android apps has the web's look close

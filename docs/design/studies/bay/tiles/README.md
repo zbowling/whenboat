@@ -106,6 +106,7 @@ files packed for the apps. It also checks the dock at every ferry terminal.
 | `count` | At least this many triangles, about half of a good build's |
 | `top` | The highest corner, from the lowest to the highest it may be, in metres as drawn (buildings are 1.25 times as tall) |
 | `water` | Open water, with nothing over it |
+| `clear` | The top of `bay.glb`'s own model, with nothing of a tile over it |
 | `homes` | At least this many buildings that stand by themselves, in the far tiles too |
 
 Add a spot with each fix that a new build could undo, in the same pull request. A new file in `landmarks/` needs one under its

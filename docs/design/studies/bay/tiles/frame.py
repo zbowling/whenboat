@@ -170,24 +170,34 @@ def shown(west, south, east, north):
 
 @cache
 def lawns():
-    """The bare level ground of bay.glb in the kept places, one color whatever is there: its shape in real metres and its height.
-    What is higher is the deck of a bridge."""
+    """The bare level ground of bay.glb in the kept places, one color whatever is there: its shape in real metres, and its height
+    as a function of a place. What is higher is the deck of a bridge."""
     tri, land = ours()
     normal = np.cross(tri[:, 1] - tri[:, 0], tri[:, 2] - tri[:, 0])
     level = abs(normal[:, 2]) > .99 * np.linalg.norm(normal, axis=1)
     west, south, east, north = np.array(kept().bounds) / SCALE
     near = level & (tri[..., 0].max(1) > west) & (tri[..., 0].min(1) < east) & (tri[..., 1].max(1) > south) & (tri[..., 1].min(1) < north)
     high = tri[..., 2].max(1)
+    # A triangle can rise a little toward a far corner. At that corner's height it would cover what stands beside it.
+    slopes = high - tri[..., 2].min(1) > 4e-6
+
+    def on(corner, n):
+        return lambda x, y: corner[2] - ((x / SCALE - corner[0]) * n[0] + (y / SCALE - corner[1]) * n[1]) / n[2]
 
     def plan(some):
         t = tri[some][..., :2] * SCALE
         return sh.make_valid(sh.polygons(np.concatenate([t, t[:, :1]], 1)))
     out = []
-    for h in np.unique(high[near & land & (high > .0001) & (high < .001)].round(5)):
-        ground = plan(near & land & (abs(high - h) < 6e-6))
+    some = near & land & (high > .0001) & (high < .001)
+    for k in np.flatnonzero(some & slopes):
+        shape = sh.intersection(plan([k])[0], kept())
+        if shape.area > 1:
+            out.append((shape, on(tri[k, 0], normal[k])))
+    for h in np.unique(high[some & ~slopes].round(5)):
+        ground = plan(near & land & ~slopes & (abs(high - h) < 6e-6))
         shape = sh.union_all(ground[sh.intersects(ground, kept())]).intersection(kept())
         if shape.area > 1:
-            out.append((shape, h))
+            out.append((shape, lambda x, y, h=h: np.full(np.shape(x), h)))
     return out
 
 
@@ -355,7 +365,8 @@ OLD_SHORE = .0500, -.2110, .0760, -.2000  # the map's own land is wider here, no
 LANDING = .0542  # how far east the bridge reaches the ground in Oakland
 BLOCK, BLOCK_TOP, PIER_TOP = 122, .00178, .00203  # the last is its road's height at the first pier
 # The estuary's bridges, by their streets, each by the ends of its model, how far the model reaches to its right and left, how
-# much of its width is left at the road's real one, and the road's middle from the foot of one ramp to the other.
+# much of its width is left at the road's real one, and the road's middle from the foot of one ramp to the other. With `ramps`,
+# its ramps have that paint, the deck's, and start where the deck ends, not under it.
 CROSSINGS = {
     "Park Street Bridge": dict(ends=((.2755, -.3676), (.2782, -.3635)), reach=(.0017, .0017), across=.58,
                                path=((.27498, -.36839), (.27872, -.36271))),
@@ -367,10 +378,12 @@ CROSSINGS = {
     "Dennison Street": dict(ends=((.25253, -.33914), (.26165, -.3420)), reach=(.0022, .0022), wide=10.5, path=(
         (.25312, -.33949), (.25359, -.33984), (.25409, -.34019), (.25462, -.34053), (.25520, -.34086), (.25581, -.34116),
         (.25639, -.34140), (.25704, -.34162), (.25762, -.34178), (.25831, -.34193), (.25891, -.34202), (.25954, -.34209), (.26016, -.34210))),
-    "Bay Farm Island Bridge": dict(ends=((.2777, -.43148), (.27732, -.44035)), reach=(.0014, .0025), across=.56, path=(
+    "Bay Farm Island Bridge": dict(ends=((.2777, -.43148), (.27732, -.44035)), reach=(.0014, .0025), across=.56, ramps="98a5ab", path=(
         (.27772, -.43134), (.27770, -.43261), (.27756, -.43459), (.27748, -.43561), (.27731, -.43806), (.27732, -.43857),
         (.27737, -.43906), (.27748, -.43960), (.27768, -.44015), (.27790, -.44069), (.27816, -.44105))),
 }
+# Banks beside a bridge's ramp that the shoreline leaves as strips of water, by area.
+BANKS = dict(ok=[[(.27795, -.43950), (.27835, -.43945), (.27840, -.44070), (.27810, -.44070)]])
 # OpenStreetMap numbers its outlines in order. Those from this number on were drawn after an area's scan, so where the scan has bare
 # ground, the building is new. Its height is mapped, or comes from its kind and size.
 DRAWN = dict(sf=1130e6, ti=1130e6, al=930e6, ok=930e6, bf=930e6, by=930e6, ri=590e6, mn=590e6, mi=590e6, bi=590e6, rr=590e6, az=1130e6, va=1130e6)

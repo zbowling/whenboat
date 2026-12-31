@@ -411,6 +411,8 @@ class Area:
         some = sh.get_parts(land.difference(self.lakes))
         self.land = ours(some)
         self.land = sh.union_all([self.land, *(q for q in some if q.area > MARSH and marsh.intersection(q).area > .5 * q.area)])
+        if area in f.BANKS:
+            self.land = sh.union_all([self.land, *(sh.Polygon(np.array(b) * f.SCALE) for b in f.BANKS[area])])
         # So are the creeks that the tide reaches.
         for r in rows("water", "class in ('stream', 'tidal_channel', 'canal') AND wkt LIKE 'LINESTRING%'"):
             line = metres(wkt.loads(r[0]))
@@ -810,17 +812,19 @@ def tile(world, high, cache, out, area, i, j):
 
     def tint(m, rough):
         for left, high_ in kept_ground:
+            def lift(x, y, at=high_):
+                return at(x, y) + .06 * k
             for color, shape in kept_kinds:
-                m.flat(solid(sh.intersection(left, solid(shape), grid_size=.01)), high_ + .06 * k, color)
+                m.flat(solid(sh.intersection(left, solid(shape), grid_size=.01)), lift, color)
                 left = solid(sh.difference(left, solid(shape), grid_size=.01))
             for color, shape in bare(left, rough):
-                m.flat(shape, high_ + .06 * k, color)
+                m.flat(shape, lift, color)
 
         for edge, high_ in kept_shores:
             for line in sh.get_parts(sh.line_merge(edge) if edge.geom_type.startswith("Multi") else edge):
                 if line.geom_type == "LineString" and line.length > 1:
                     p = np.asarray(line.coords)
-                    m.fence(p, 0, np.full(len(p), high_), BANK)
+                    m.fence(p, 0, high_(*p.T), BANK)
 
     def shore(m, step=0):
         """The bank down to the water, and the piers with their decks."""
@@ -1051,9 +1055,9 @@ def tile(world, high, cache, out, area, i, j):
     crowns = []
     for n, color in enumerate(TREES):
         p, normal, index = blob(n)
-        tint = np.tile(np.array(paint(color), "f4"), (len(p), 1))
-        tint[-8:] = paint(TRUNK)
-        crowns.append((p, normal, tint, index))
+        shades = np.tile(np.array(paint(color), "f4"), (len(p), 1))
+        shades[-8:] = paint(TRUNK)
+        crowns.append((p, normal, shades, index))
     used = sorted({n["mesh"] for n in nodes[1:]})
     for n in nodes[1:]:
         n["mesh"] = 1 + used.index(n["mesh"])
