@@ -437,8 +437,8 @@ A self-test proves the harness catches a faint caption and an unlabelled
 action. Screens: main (commute, past leave time, boarding, on the boat,
 cancelled, last boat, no more boats, no boats today, advisory, at the
 terminal, location on, off and far away, can't make it, both ends of the trip)
-and its two sheets, first-run setup and the route picker, Settings (commute era and trip model), `Your timing`,
-`From where you are`, the commute editor, licenses, the advisory list, the
+and its two sheets, first-run setup and the route picker, Settings (location off and on), `Your timing`
+(also with location denied), `Trips WhenBoat remembers`, licenses, the advisory list, the
 reminder sheet (set, new, notifications off, with the countdown and On my
 way), the full timetable, both widgets, the countdown and On my way
 notifications; Woodstock's main (both directions, Monday, leave now, no more
