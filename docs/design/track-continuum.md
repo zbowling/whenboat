@@ -102,7 +102,7 @@ h       = typicalHeadwayMinutes(board, date): the lower median of the gaps, in w
           null with fewer than two. date = today at the terminal (never the primary's, which is the mode's).
 T_slow  = max(slowestMinutes ?? 0, plan.accessMinutes + plan.marginMinutes)
           slowestMinutes: the largest T_eff (access + margin [+ parking] [+ line]) among the modes
-          the picker offers, from the platform; absent (browsing, Woodstock): the plan's own.
+          the picker offers, from the platform; absent (no mode row, or Woodstock): the plan's own.
 B_W     = the smallest boarding lead (null as 0) among `date`'s sailings; 0 with none
 want    = min(150, max(60, ceil10(T_slow + 20), ceil10(2.5 × h)))      (no h: no headway term)
 fit     = floor10(h × 174 / 44)          174 pt: xBerth − xStartBow at the narrowest panel (288 pt)
@@ -192,8 +192,8 @@ Woodstock `shuttle`). Titles are the scheduled departure (`5:20 ferry`).
 | Likely boarding, past leave | `likely boarding`, `likely boarding · might make it`, `likely boarding · can't walk there in time` (`bike`, `drive`) | `Likely boarding.` then `Past your leave time.`, `You might make it if you leave now.` or `You can't walk there in time.` (`bike`, `drive`) |
 | Departed | `departed` (`row.departed`) | `Departed.` |
 
-The buoy: title `Leave by 5:01`; status the plan in the commute-window
-footnote form, with the primary's own minutes (`Drive 14 min + 5 min
+The buoy: title `Leave by 5:01`; status the plan in the footnote's form,
+with the primary's own minutes (`Drive 14 min + 5 min
 margin`, `Drive 4 min + 12 min parking + 5 min margin`,
 `24 min to the terminal + 5 min margin`, `8 min to the dock + 2 min
 margin`). When the primary's leave-by comes from location, the minutes are
@@ -377,14 +377,14 @@ Each is open, and built with the default named here.
   each offered way's own answer instead. A line window adds nothing to any
   of them. Every platform covers every way,
   so no switch rescales the rail; a new location fix still can, as a plan
-  change. Nil without the mode row (browsing, the Mac, Woodstock).
+  change. Nil without the mode row (the Mac) and in Woodstock.
 - The lane also measures this plan's buoy in every way of getting there
   (`Engine.buoyCaptionWidest`, now in all three engines and pinned by
   `continuum.json`), on the Mac too, where there is no mode row: a few
   points of lane that may stay empty, kept so the set is the same
   everywhere. The drive's parking words come only from the plan's
-  `parkingMinutes` (a commute window's, kept apart), which no mode switch
-  changes, so the set covers every buoy Apple draws. A caption
+  `parkingMinutes`, which the apps leave empty (a drive's estimate counts
+  parking in its minutes), so the set covers every buoy Apple draws. A caption
   breaks only at a dot (`DotSeparatedText`), so the lane counts lines the
   same way.
 - The Mac's Return or Space with no caption showing shows your boat's (the

@@ -50,7 +50,7 @@ map and the apps.
 - **The plan.** `minutes_to_terminal` and `margin_minutes` are the board's
   two numbers, with its defaults (10 and 5) and bounds (0–180, 0–60).
   Minutes the asker gives count as the rider's own (`ownMinutes`); with
-  none, the plan is the board's browsing plan
+  none, the plan is the two defaults
   (`scenarios/browsing-without-commute.json`). The way of getting there is
   unknown, so the footnote names none. No location: the travel table and
   `Use my location` stay on the rider's device.
@@ -174,8 +174,8 @@ Hosts without MCP Apps show the text block. Captures (in a test host):
   always among them, and they are heard in the board's order.
 - Day trips, notices for one terminal, missing parking data, and the links
   back to the board on every answer about a pair.
-- The agent's default plan equals the board's browsing plan; the demo
-  marker survives.
+- The agent's default plan is the one in
+  `scenarios/browsing-without-commute.json`; the demo marker survives.
 - Terminal names: ids, names, aliases, retired ids, and no guessing.
 - The live source's request (only the pair, from yesterday) and the
   fallback rule.

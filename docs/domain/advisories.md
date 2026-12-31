@@ -38,8 +38,8 @@ WhenBoat) shows it as a banner on the affected routes.
 ## What an advisory is, and isn't
 
 - **A banner, nothing else.** An advisory never changes the answer, the
-  rows, `nextTextChange` of the answer, reminders, notifications or the
-  routine heads-up. A `NO_SERVICE` advisory on route `77075` does **not**
+  rows, `nextTextChange` of the answer, reminders or notifications. A
+  `NO_SERVICE` advisory on route `77075` does **not**
   remove sailings: the rider still sees `Leave here in 12 min` with the banner
   above it. Advisories are the owner's words, not operator data, and only
   realtime data from the operator may cancel or skip a sailing. An operator
