@@ -2,10 +2,17 @@
 import { loadJSON } from "./fixtures";
 import { between, boatLength, course, glides } from "../src/lib/client/live-motion";
 import { describe, expect, it } from "vitest";
+import { afterGate } from "../src/lib/engine/i18n";
+import type { SharedBoat } from "../src/lib/engine/boat-share";
+import { ui, type UiKey } from "../src/lib/client/i18n";
+import { keepLetter } from "../src/lib/client/model";
+import { shareable } from "../src/lib/client/share-sheet";
 import {
   byRoute,
+  keepsReport,
   parseView,
   portrait,
+  reportAge,
   tilt,
   vesselLine,
   viewHash,
@@ -38,66 +45,67 @@ const trip = (routeId: string, routeName: string) => ({
   nextStopScheduled: "2026-12-19T22:05:00-08:00",
 });
 
-describe("withAge", () => {
-  it("says how old a report is from 2 minutes on", () => {
-    const { observedAt } = boat("Marin");
-    const after = (seconds: number) => withAge("To SF", observedAt, Date.parse(observedAt) + seconds * 1000);
-    expect([-5, 119, 120, 299].map(after)).toEqual([
-      "To SF",
-      "To SF",
-      "To SF · seen 2 min ago",
-      "To SF · seen 4 min ago",
-    ]);
-  });
+const fx = loadJSON<{
+  names: Record<string, string>;
+  lines: {
+    cases: {
+      id: string;
+      vessel: Vessel;
+      expect: { line: string; args: Record<string, string>; gate: string | null };
+    }[];
+  };
+  seen: { cases: { seconds: number; minutes: number | null }[] };
+  ages: { cases: { milliseconds: number; seconds: number }[] };
+  keeps: { cases: { id: string; fetchedAt: string; observedAt: string | null; now: string; expect: boolean }[] };
+  groups: {
+    cases: {
+      id: string;
+      operators?: { id: string; name: string }[];
+      vessels: Vessel[];
+      expect: Record<"routes" | "events" | "idle", { id?: string; operator: string | null; boats: string[] }[]>;
+    }[];
+  };
+  shareable: { cases: { id: string; vessel: Vessel; now: string; expect: Partial<SharedBoat> }[] };
+}>("live-map/rows.json");
+const nameOf = (id: string | null) => (id === null ? null : (fx.names[id] ?? null));
+
+describe("live-map/rows.json", () => {
+  for (const c of fx.lines.cases)
+    it(`line ${c.id}`, () => {
+      const { line, args, gate } = c.expect;
+      const words = ui(`live.${line}` as UiKey, args);
+      expect(vesselLine(c.vessel, nameOf, (iso) => iso)).toBe(gate ? keepLetter(afterGate(words, gate, "en")) : words);
+    });
+  for (const c of fx.seen.cases)
+    it(`seen after ${String(c.seconds)} s`, () => {
+      const at = Date.parse("2026-12-07T10:15:00-08:00");
+      const said = c.minutes === null ? "To SF" : `To SF · ${ui("live.seen", { n: c.minutes })}`;
+      expect(withAge("To SF", new Date(at).toISOString(), at + c.seconds * 1000)).toBe(said);
+    });
+  for (const c of fx.ages.cases)
+    it(`age after ${String(c.milliseconds)} ms`, () => {
+      const at = Date.parse("2026-12-07T10:15:00-08:00");
+      expect(reportAge(new Date(at).toISOString(), at + c.milliseconds)).toBe(c.seconds);
+    });
+  for (const c of fx.keeps.cases)
+    it(`keeps ${c.id}`, () => {
+      expect(keepsReport(Date.parse(c.fetchedAt), c.observedAt, Date.parse(c.now))).toBe(c.expect);
+    });
+  for (const c of fx.groups.cases)
+    it(`groups ${c.id}`, () => {
+      const ids = <G extends { boats: Vessel[] }>(gs: G[]) =>
+        gs.map((g) => ({ ...g, boats: g.boats.map((v) => v.id) }));
+      const { routes, events, idle } = byRoute(c.vessels, c.operators);
+      expect({ routes: ids(routes), events: ids(events), idle: ids(idle) }).toEqual(c.expect);
+    });
+  for (const c of fx.shareable.cases)
+    it(`shareable ${c.id}`, () => {
+      const { dock, arrival } = shareable(c.vessel, nameOf, Date.parse(c.now));
+      expect({ dock, arrival }).toEqual(c.expect);
+    });
 });
 
-describe("byRoute", () => {
-  it("lists boats under their route, routes by name, then the boats on no route", () => {
-    const waiting = boat("Pisces", {
-      at: "alameda",
-      nextSailing: {
-        routeId: "r2",
-        routeName: "Alameda – San Francisco",
-        to: "sf",
-        scheduledDeparture: "2026-12-19T22:10:00-08:00",
-      },
-    });
-    const { routes, idle } = byRoute([
-      boat("Zalophus", { state: "underway", trip: trip("r1", "Richmond – San Francisco") }),
-      waiting,
-      boat("Argo"),
-    ]);
-    expect(routes.map((r) => [r.name, r.boats.map((b) => b.name)])).toEqual([
-      ["Alameda – San Francisco", ["Pisces"]],
-      ["Richmond – San Francisco", ["Zalophus"]],
-    ]);
-    expect(idle.map((g) => g.boats.map((b) => b.name))).toEqual([["Argo"]]);
-  });
-
-  it("names each group's operator only when there are several, and splits the boats on no route by it", () => {
-    const bay = { id: "bay", name: "San Francisco Bay Ferry" };
-    const gate = { id: "gate", name: "Golden Gate Ferry" };
-    const vessels = [
-      boat("Sonoma", { operator: "gate" }),
-      boat("Marin", { operator: "gate", trip: trip("r1", "Sausalito – San Francisco") }),
-      boat("Argo", { operator: "bay" }),
-    ];
-    const operatorsOf = (operators?: (typeof bay)[]) => {
-      const { routes, idle } = byRoute(vessels, operators);
-      return [...routes, ...idle].map((g) => [g.operator, g.boats.map((b) => b.name)]);
-    };
-    expect(operatorsOf([bay, gate])).toEqual([
-      [gate.name, ["Marin"]],
-      [bay.name, ["Argo"]],
-      [gate.name, ["Sonoma"]],
-    ]);
-    expect(operatorsOf([gate])).toEqual([
-      [null, ["Marin"]],
-      [null, ["Sonoma", "Argo"]],
-    ]);
-    expect(operatorsOf()).toEqual(operatorsOf([gate]));
-  });
-
+describe("a boat's line", () => {
   it("says a waiting boat's terminal has a sailing, not that the boat runs it", () => {
     const names: Record<string, string> = { alameda: "Alameda", sf: "San Francisco" };
     const v = boat("Pisces", {
@@ -129,15 +137,6 @@ describe("special event service", () => {
     expect(line({ state: "underway", event: left })).toBe("From Pier 48 · special event service");
     expect(line({ at: "alameda", event: left })).toBe("Docked at Alameda");
     expect(line({ state: "underway", event: null })).toBe("Not on a timetable sailing");
-  });
-
-  it("lists its boats apart from the ones on no route", () => {
-    const { routes, events, idle } = byRoute([boat("Argo"), boat("Carina", { event: { ...pier, docked: true } })]);
-    expect([routes, events, idle].map((g) => g.flatMap((x) => x.boats.map((b) => b.name)))).toEqual([
-      [],
-      ["Carina"],
-      ["Argo"],
-    ]);
   });
 });
 

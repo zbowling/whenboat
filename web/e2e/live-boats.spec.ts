@@ -8,6 +8,7 @@ import {
   queueFixes,
   seedStorage,
   serveTravelTable,
+  setVisible,
   stubGeolocation,
   tripStorage,
 } from "./support/geo";
@@ -32,7 +33,7 @@ test("a demo timetable requests neither positions nor model assets", async ({ pa
   expect(meshes).toEqual([]);
 });
 
-test("3D shares the live report, preserves selection and clears a missing boat", async ({ page }) => {
+test("3D shares the live report, and marks a picked boat again when it comes back", async ({ page }) => {
   const world = { manifest: twoOperatorManifest(), catalog: twoOperatorCatalog(), day: twoOperatorDay };
   const at = MON + "T16:48:00-08:00";
   const { problems } = await openBoard(page, { at, mock: { world } });
@@ -88,11 +89,19 @@ test("3D shares the live report, preserves selection and clears a missing boat",
   await page.locator("#view-bay").click();
   await expect(argo).toHaveClass(/picked/);
   expect(requests).toBe(1);
-  reports.shift();
+  const keep = page.getByRole("button", { name: "Keep the view on this boat" });
+  await keep.click();
+  await expect(keep).toHaveAttribute("aria-pressed", "true");
+  const gone = reports.splice(0, 1);
   await page.clock.fastForward(16000);
   await expect(argo).toHaveCount(0);
   await expect(page.locator(".live-boat.picked")).toHaveCount(0);
   await expect(page.locator(".live-boat")).toHaveCount(1);
+  await expect(keep).toBeHidden();
+  reports.push(...gone);
+  await page.clock.fastForward(16000);
+  await expect(argo).toHaveClass(/picked/);
+  await expect(keep).toHaveAttribute("aria-pressed", "false");
   expect(problems).toEqual([]);
 });
 
@@ -885,6 +894,84 @@ test("the status counts up from the report and down to the next one, and flashes
   expect(problems).toEqual([]);
 });
 
+test("back after an hour, old boats are never live: they go in a second, and the docks stay", async ({ page }) => {
+  const world = { manifest: twoOperatorManifest(), catalog: twoOperatorCatalog(), day: twoOperatorDay };
+  const at = MON + "T16:48:00-08:00";
+  const { problems } = await openBoard(page, { at, mock: { world } });
+  let answer: Promise<undefined> | null = null;
+  let observedAt = at;
+  await page.route("**/vessels", async (route) => {
+    await answer;
+    await route.fulfill({
+      headers: { "access-control-allow-origin": "*" },
+      json: { status: "live", observedAt, terminals, vessels: fleet(observedAt), attribution: "Demo" },
+    });
+  });
+  await page.goto("/?x#live-boats/11.0/37.8000/-122.3300");
+  await expect(page.locator("#board")).toHaveAttribute("data-state", /ready|empty/);
+  await page.clock.runFor(1_100);
+  const rows = page.locator(".live-boat");
+  const status = page.locator("#live-status");
+  const said = page.locator("#live-ago");
+  await expect(rows).toHaveCount(2);
+  await page.locator('[data-vessel="Argo"]').click();
+
+  await setVisible(page, false);
+  await page.clock.fastForward(3_600_000);
+  observedAt = MON + "T17:48:00-08:00";
+  const { promise, resolve } = Promise.withResolvers<undefined>();
+  answer = promise;
+  await setVisible(page, true);
+  await expect(said).toHaveText("Updating…");
+  await expect(status).toHaveAttribute("data-state", "down");
+  await expect(page.locator("#live-beacon")).toBeHidden();
+  // A quick answer would find the list where it was.
+  await expect(rows).toHaveCount(2);
+  await page.clock.runFor(1_100);
+  await expect(rows).toHaveCount(0);
+  await expect(said).toHaveText("Updating…");
+  await expect(page.locator("#live-map .map-terminal")).toHaveCount(2);
+  resolve(undefined);
+  await expect(rows).toHaveCount(2);
+  await expect(status).toHaveAttribute("data-state", "live");
+  await expect(page.locator('[data-vessel="Argo"]')).toHaveClass(/picked/);
+  expect(problems).toEqual([]);
+});
+
+test("a boat past the edge of the 3D map is shown on the 2D one", async ({ page }) => {
+  const world = { manifest: twoOperatorManifest(), catalog: twoOperatorCatalog(), day: twoOperatorDay };
+  const observedAt = MON + "T16:48:00-08:00";
+  const [argo, far] = fleet(observedAt);
+  const { problems } = await openBoard(page, {
+    at: observedAt,
+    mock: {
+      world,
+      vessels: {
+        status: "live",
+        terminals,
+        vessels: [argo!, { ...far!, lat: 37.51, lon: -122.21 }],
+        observedAt,
+        attribution: "Demo",
+      },
+    },
+  });
+  await page.locator('[data-tab="live"]').click();
+  const flat = page.locator("#view-flat");
+  await expect(page.locator("#live-model canvas[role=img]")).toBeVisible();
+  await page.locator('[data-vessel="Argo"]').click();
+  await expect(flat).toHaveAttribute("aria-pressed", "false");
+  const row = page.locator('[data-vessel="Woodstock"]');
+  await row.click();
+  await expect(flat).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("#live-map")).toBeVisible();
+  await expect(row).toHaveClass(/picked/);
+  // The rider can still look at the 3D map.
+  await page.locator("#view-bay").click();
+  await expect(page.locator("#live-model")).toBeVisible();
+  await expect(row).toHaveClass(/picked/);
+  expect(problems).toEqual([]);
+});
+
 test("a picked boat is unselected by its ✕, its row, Escape or open water, in 3D and 2D", async ({ page }) => {
   // Without a GPU each choice redraws the 3D water in software: about 30 s on CI.
   test.slow();
@@ -977,8 +1064,20 @@ test("a picked boat is unselected by its ✕, its row, Escape or open water, in 
   const map = (await page.locator("#live-map").boundingBox())!;
   await page.mouse.click(map.x + 40, map.y + 160);
   await expect(picked).toHaveCount(0);
-  await page.locator('.map-marker[title="Argo"]').click();
+  const marker = page.locator('.map-marker[title="Argo"]');
+  await marker.click();
   await expect(picked).toHaveCount(1);
+  // A near miss picks the boat too.
+  await cross.click();
+  await expect(picked).toHaveCount(0);
+  const at = (await marker.boundingBox())!;
+  const [x, y] = [at.x + at.width / 2, at.y + at.height / 2];
+  await page.mouse.click(x, y + 20);
+  await expect(argo).toHaveClass(/picked/);
+  await page.clock.runFor(1000);
+  const now = (await marker.boundingBox())!;
+  await page.mouse.click(now.x + now.width / 2, now.y + now.height / 2 + 60);
+  await expect(picked).toHaveCount(0);
   expect(problems).toEqual([]);
 });
 
@@ -1074,7 +1173,7 @@ for (const offline of [false, true]) {
     page.on("load", () => loads++);
     // The deploy: this page's map files are gone, and the site serves a page with another entry script.
     const gone = (route: Route) => (loads === 0 ? route.fulfill({ status: 404, body: "" }) : route.continue());
-    await page.route("**/_astro/live-*.js", gone);
+    await page.route("**/_astro/live-{map,model,motion}.*.js", gone);
     await page.route(
       (url) => url.pathname === "/",
       async (route) => {
