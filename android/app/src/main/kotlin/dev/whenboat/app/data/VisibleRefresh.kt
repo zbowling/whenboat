@@ -55,13 +55,15 @@ class VisibleRefresh(
     }
 
     /**
-     * A failed sync, whoever asked for it, is tried again after its wait. Each failure starts the next wait.
+     * A failed sync, whoever asked for it, is tried again after its wait, or at once when that ended while the
+     * app was hidden. Each failure starts the next wait.
      * Flow: docs/flows/timetable-data.md#sync-the-timetable
      */
     private suspend fun retryWhenDue() {
         source.failure.collectLatest { failed ->
-            if (failed != null) {
-                pause(failed.waitSeconds * MILLIS_PER_SECOND)
+            val wait = source.retryWaitMillis()
+            if (failed != null && wait != null) {
+                if (wait > 0) pause(wait)
                 sync()
             }
         }

@@ -174,6 +174,37 @@ class VisibleRefreshTest {
             assertEquals(1, api.syncs())
         }
 
+    /** Looks shorter than the wait: the try is due by the second one. */
+    @Test
+    fun theWaitGoesOnWhileTheAppIsHidden() =
+        runTest {
+            val api = FakeService(offline = true)
+            var elapsed = 0L
+            val cache = TimetableCache(tmp.newFolder())
+            val repo = TimetableRepository(cache, api, MutableClock(monday), "sfbay", bundle.timetable) { elapsed }
+            repo.installBundled()
+            repo.sync()
+
+            fun look(pause: suspend (Long) -> Unit) = launch { VisibleRefresh(repo, { false }, { repo.sync() }, {}, pause).run() }
+            elapsed = 10_000
+            val left = CompletableDeferred<Long>()
+            val first =
+                look {
+                    left.complete(it)
+                    awaitCancellation()
+                }
+            assertEquals(20_000, left.await())
+            first.cancelAndJoin()
+            assertEquals(1, api.syncs())
+            // Seven minutes later, for a moment.
+            elapsed = 430_000
+            api.offline = false
+            val second = look { error("nothing left to wait for") }
+            repo.failure.first { it == null }
+            assertEquals(2, api.syncs())
+            second.cancelAndJoin()
+        }
+
     /** Update now in Settings failed: that one is tried again too. */
     @Test
     fun aSyncTheRiderAskedForIsTriedAgainAsWell() =

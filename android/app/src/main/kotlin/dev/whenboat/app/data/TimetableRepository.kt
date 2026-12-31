@@ -32,6 +32,7 @@ import java.time.Clock
 const val DAYS_AHEAD = 13
 const val MIN_REALTIME_POLL_SECONDS = 15L
 private const val DEFAULT_REALTIME_POLL_SECONDS = 60L
+private const val MILLIS_PER_SECOND = 1000L
 
 /** A step's result: carry on with a value, or stop the sync with an outcome. */
 private sealed interface Step<out T> {
@@ -86,6 +87,8 @@ class TimetableRepository(
     private val region: String,
     /** The snapshot shipped in the APK; null in tests that only exercise the network path. */
     private val bundle: BundledTimetable? = null,
+    /** The monotonic clock (`AppGraph.elapsedMillis`), for the wait after a failed sync. */
+    private val elapsedMillis: () -> Long = { 0L },
 ) : TimetableSource {
     // Empty until load(): nothing reads the disk on the thread that builds the repository (the main thread at launch).
     private val state = MutableStateFlow(TimetableSnapshot())
@@ -105,9 +108,12 @@ class TimetableRepository(
     private fun loadLocked() {
         if (loaded) return
         state.value = cache.load()
-        if (state.value.lastSyncError != null) failed.value = SyncFailure(1)
+        if (state.value.lastSyncError != null) failed.value = SyncFailure(1, atMillis = elapsedMillis())
         loaded = true
     }
+
+    override fun retryWaitMillis(): Long? =
+        failed.value?.let { (it.atMillis + it.waitSeconds * MILLIS_PER_SECOND - elapsedMillis()).coerceAtLeast(0) }
 
     /** Flow: docs/flows/timetable-data.md#read-the-realtime-document */
     override fun realtimePollSeconds(): Long? {
@@ -211,7 +217,9 @@ class TimetableRepository(
                 state.value =
                     cache.load().takeIf { it.hasData || !state.value.hasData } ?: state.value.copy(lastSyncError = STORAGE_FAILURE)
                 failed.value =
-                    (outcome as? SyncOutcome.Failed)?.let { SyncFailure((failed.value?.inARow ?: 0) + 1, it.retryAfterSeconds) }
+                    (outcome as? SyncOutcome.Failed)?.let {
+                        SyncFailure((failed.value?.inARow ?: 0) + 1, it.retryAfterSeconds, elapsedMillis())
+                    }
                 outcome
             }
         }
