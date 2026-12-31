@@ -245,7 +245,8 @@ struct DirectionSwitch: View {
     private func choose(_ way: FixedPair.Way) {
         guard way != selected else { return }
         let route = Woodstock.pair.route(way)
-        model.browse(from: route.from, to: route.to)
+        // A timetable without the docks has no trip to show; the switch still turns, and is remembered.
+        if !model.browse(from: route.from, to: route.to) { model.settings = Woodstock.pair.choosing(way, in: model.settings) }
     }
 }
 
