@@ -114,16 +114,15 @@ schedules are transcribed by hand (`service/src/regions/transcribed/`;
   - **To turn it off:** revert the commit on `main`. It takes effect at
     the next nightly import or a dispatch, with no deploy. Riders' saved
     Golden Gate routes are cleared and don't come back.
-- [ ] **511.org realtime.** Production shows the service alerts only; delays
-  and cancellations are off (`REALTIME_TRIPS` is `"false"`), and turning them
-  on is your call. Production polls with `API_KEY_511`. Before staging polls
+- [x] **511.org realtime.** Production shows the service alerts, and delays
+  and cancellations since 2026-12-31. Production polls with `API_KEY_511`. Before staging polls
   too (`API_KEY_511_NONPROD`), give it a different token, or lower staging's `REALTIME_MAX_CALLS_PER_HOUR`
   so the two caps add up to 60 or less: both polling on one token at
   40 calls/hour each is 80 calls/hour, over 511's 60 per token
   ([../data-pipeline.md](../data-pipeline.md#budget-arithmetic)). SF Bay
   Ferry's 511 operator ID is `SB` (511's own operator lists, checked
   2026-12-08).
-  **Before enabling it**, every surface that shows a 511-derived value (an
+  Every surface that shows a 511-derived value (an
   estimate, a cancellation or skip, an operator alert) needs the line
   "data provided by 511.org", linked to 511.org, next to it. The alerts
   carry the words, and their link is 511.org unless the alert has its own;

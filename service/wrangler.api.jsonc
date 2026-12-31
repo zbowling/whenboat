@@ -119,12 +119,10 @@
         { "binding": "USAGE", "dataset": "whenboat_usage_production" },
         { "binding": "ROUTER_USE", "dataset": "whenboat_router_production" },
       ],
-      // Service alerts only: live delays and cancellations stay out of the answers.
       "vars": {
         "ENVIRONMENT": "production",
         "REGIONS": "sfbay",
         "TELEMETRY_GEO_PRECISION": "city",
-        "REALTIME_TRIPS": "false",
       },
     },
   },
