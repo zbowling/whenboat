@@ -1184,7 +1184,7 @@ describe("in memory only", () => {
     const lines = src("main.ts").split("\n");
     const located = lines.filter((l) => /\b(shownHere|located)\b|\bhere\./.test(l));
     expect(located.length).toBeGreaterThan(0);
-    for (const l of located) expect(l).not.toMatch(/\bkv\b|saveAlert|saveLastRoute|saveOverride|shareUrl/);
+    for (const l of located) expect(l).not.toMatch(/\bkv\b|saveAlert|saveLastRoute|shareUrl/);
     for (const l of located) expect(l).not.toMatch(PERSIST);
   });
 });

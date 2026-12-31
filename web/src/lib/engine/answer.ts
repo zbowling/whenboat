@@ -179,10 +179,6 @@ export function catchable(board: DepartureBoard, now: number, plan: LeavePlan): 
   );
 }
 
-export function headlineFor(seconds: number, leaveBy: number, tz: string, clock: Clock, lang: Lang = "en"): string {
-  return headlineWords(seconds, leaveBy, tz, clock, lang, false);
-}
-
 /**
  * The headline (`Leave here in 12 min`, `Leave here in 1 hr 15 min`, `Leave now`,
  * `Leave at 6:50`) or, `spoken`, in words (`Leave here in 12 minutes`, `Leave at

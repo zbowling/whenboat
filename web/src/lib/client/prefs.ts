@@ -248,10 +248,6 @@ export function defaultPrefs(): Prefs {
   };
 }
 
-export function newCommute(home: string, work: string, id = `c${Date.now().toString(36)}`): SavedCommute {
-  return { id, home, work, days: [1, 2, 3, 4, 5], morning: defaultLeg("morning"), evening: defaultLeg("evening") };
-}
-
 // ---------- migration ----------
 
 type Raw = Record<string, unknown>;
@@ -705,7 +701,3 @@ export function terminalSide(p: Pick<Prefs, "terminals" | "carriedMinutes" | "ge
   });
   return { time, setting, drives };
 }
-
-/** The rider's time for a terminal as Settings shows it: typed (or carried), else the default. */
-export const typedFor = (p: Prefs, terminal: string): number =>
-  terminalTime(p, terminal)?.typedMinutes ?? PACE.defaultMinutes;

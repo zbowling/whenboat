@@ -176,7 +176,6 @@ const en = {
 
   // Settings
   "settings.title": "Settings",
-  "settings.close": "Close settings",
   "settings.note": "Saved only in this browser, as you change it. Nothing here is sent anywhere or added to links.",
   "settings.timing": "Your timing",
   "settings.ok": "OK",
@@ -484,7 +483,6 @@ const es: Table = {
   "notices.close": "Cerrar avisos",
   "advisory.operator": "Operador",
   "settings.title": "Ajustes",
-  "settings.close": "Cerrar ajustes",
   "settings.note":
     "Se guarda solo en este navegador al cambiarlo. Nada de esto se envía a ningún lado ni se agrega a los enlaces.",
   "settings.timing": "Tus tiempos",
@@ -784,7 +782,6 @@ const zhHant: Table = {
   "notices.close": "關閉公告",
   "advisory.operator": "營運商",
   "settings.title": "設定",
-  "settings.close": "關閉設定",
   "settings.note": "變更後只儲存在這個瀏覽器。這裡的內容不會傳送到任何地方，也不會加入連結。",
   "settings.timing": "你的時間",
   "settings.ok": "好",
@@ -1076,7 +1073,6 @@ const zhHans: Table = {
   "notices.close": "关闭公告",
   "advisory.operator": "运营商",
   "settings.title": "设置",
-  "settings.close": "关闭设置",
   "settings.note": "更改后只保存在这个浏览器。这里的内容不会发送到任何地方，也不会加入链接。",
   "settings.timing": "你的时间",
   "settings.ok": "好",
@@ -1374,7 +1370,6 @@ const tl: Table = {
   "notices.close": "Isara ang mga abiso",
   "advisory.operator": "Operator",
   "settings.title": "Mga Setting",
-  "settings.close": "Isara ang mga setting",
   "settings.note":
     "Sa browser na ito lang naka-save, habang binabago mo. Walang anumang ipinapadala o idinadagdag sa mga link.",
   "settings.timing": "Ang timing mo",
@@ -1678,7 +1673,6 @@ const vi: Table = {
   "notices.close": "Đóng thông báo",
   "advisory.operator": "Nhà vận hành",
   "settings.title": "Cài đặt",
-  "settings.close": "Đóng cài đặt",
   "settings.note":
     "Chỉ lưu trong trình duyệt này, ngay khi bạn thay đổi. Không có dữ liệu nào ở đây được gửi đi hay thêm vào liên kết.",
   "settings.timing": "Thời gian của bạn",

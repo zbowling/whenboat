@@ -38,5 +38,3 @@ export function loadTerminals() {
   })();
   return memo;
 }
-
-export const OPERATOR_URL = fallback.operatorUrl;

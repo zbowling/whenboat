@@ -1,7 +1,7 @@
 // Driver defaults on the web board (docs/domain/travel-time.md, "Driver
-// defaults"): the commute editor's parking default, and the plan the board
-// builds for a driver migrated to the commute model keeps the fixtures'
-// leave-by, so the pinned real trip reads the same with the location switch
+// defaults"): each terminal's usual parking and boarding-line windows, and the
+// plan the board builds for a driver migrated to the commute model keeps the
+// fixtures' leave-by, so the pinned real trip reads the same with the location switch
 // off, with the boarding-line note. That the bundled numbers are the region
 // config's is the service's check (service/test/unit/driver-defaults.test.ts).
 import { readFileSync } from "node:fs";
@@ -10,8 +10,8 @@ import { computeAnswer, evaluate } from "../src/lib/engine/answer";
 import { sheetAccessMinutes } from "../src/lib/engine/reminder";
 import { parseInstant } from "../src/lib/engine/time";
 import type { LineWindow } from "../src/lib/engine/types";
-import { commuteUsual, lineFor, parkingDefault, usualParking } from "../src/lib/client/driver-defaults";
-import { DEFAULT_PARKING_MINUTES, defaultPrefs, migratePrefs, newCommute } from "../src/lib/client/prefs";
+import { lineFor, usualParking } from "../src/lib/client/driver-defaults";
+import { defaultLeg, defaultPrefs, migratePrefs, type SavedCommute } from "../src/lib/client/prefs";
 import { usualPlan } from "./commute-plan";
 import { loadJSON } from "./fixtures";
 
@@ -20,6 +20,16 @@ const SEAPLANE = "alameda-seaplane";
 const SF = "sf-ferry-building";
 const WINDOW: LineWindow = { minutes: 8, days: [1, 2, 3, 4, 5], from: "06:00", to: "09:30" };
 const line = (from: string) => lineFor(from, TZ);
+
+/** A commute as the builds with saved commutes stored it. */
+const newCommute = (home: string, work: string, id: string): SavedCommute => ({
+  id,
+  home,
+  work,
+  days: [1, 2, 3, 4, 5],
+  morning: defaultLeg("morning"),
+  evening: defaultLeg("evening"),
+});
 
 /** A saved commute from Seaplane whose morning drive keeps its parking apart. */
 function drivePrefs(minutes: number, parking: number | null) {
@@ -39,25 +49,12 @@ describe("the bundled driver defaults", () => {
 
   it("Seaplane parks in 3 with a line window on weekday boats from 6:00 to 9:30; no other terminal has one", () => {
     expect(usualParking(SEAPLANE)).toBe(3);
+    expect(usualParking(SF)).toBe(15);
     expect(lineFor(SEAPLANE, TZ)).toEqual({ timeZone: TZ, windows: [WINDOW] });
     for (const id of Object.keys(bundled.terminals).filter((t) => t !== SEAPLANE))
       expect(lineFor(id, TZ), id).toBeNull();
     expect(usualParking("pier-41")).toBeNull();
     expect(usualParking(null)).toBeNull();
-  });
-
-  it("the commute editor starts at the 5 it always had: Seaplane's 3 never lowers it", () => {
-    // Only a terminal whose driver defaults list a line can move the editor (open question D3), and only up.
-    expect(commuteUsual(SEAPLANE)).toBe(3);
-    expect(parkingDefault(SEAPLANE)).toBe(DEFAULT_PARKING_MINUTES);
-    for (const id of Object.keys(bundled.terminals).filter((t) => t !== SEAPLANE)) {
-      expect(commuteUsual(id), id).toBeNull();
-      expect(parkingDefault(id), id).toBe(DEFAULT_PARKING_MINUTES);
-    }
-    expect(usualParking(SF)).toBe(15); // still the band's number, never the editor's
-    expect(parkingDefault("pier-41")).toBe(DEFAULT_PARKING_MINUTES);
-    expect(parkingDefault(null)).toBe(DEFAULT_PARKING_MINUTES);
-    expect(commuteUsual(null)).toBeNull();
   });
 
   it("the loaded table's windows sit beside the bundled ones: a sailing in either has the note", () => {

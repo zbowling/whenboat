@@ -15,7 +15,6 @@ import type { EntryWords } from "./trips";
 import { isMapLight } from "./bay-light";
 import { automaticDirectionsApp, isDirectionsChoice } from "./directions-ui";
 import { type LangChoice, isLangChoice, LANGUAGE_NAMES, ui, uiLang } from "./i18n";
-import { enText } from "./ui-strings";
 
 export interface SettingsDeps {
   prefs(): Prefs;
@@ -142,9 +141,6 @@ const DROPPED = {
 const droppedWords = (m: string) => (m in DROPPED ? ui(DROPPED[m as keyof typeof DROPPED]) : m);
 
 const HEADS_UP_RETIRED = "headsUpRetired";
-/** The one-time note's words, as on the apps (approved copy). */
-export const MOVED_KEPT = enText("moved.kept");
-export const MOVED_HEADS_UP = enText("moved.headsUp");
 
 export function createSettings(deps: SettingsDeps) {
   const dlg = $("settings", HTMLDialogElement);

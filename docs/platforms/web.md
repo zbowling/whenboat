@@ -1389,9 +1389,7 @@ line may be long at this time`. Rows show their own leave-by, unchanged
 - **The reminder sheet** takes the engine's `sheetAccessMinutes` with that
   plan: the typed minutes, or the band's; the window adds nothing.
 - **No parking control.** A drive estimate uses the loaded table's
-  `parkAndWalkMinutes` for the terminal (Seaplane 3). `commuteUsual` and
-  `parkingDefault` in `client/driver-defaults.ts` are no longer used by
-  any screen (kept for the grace release).
+  `parkAndWalkMinutes` for the terminal (Seaplane 3).
 - **Usual time.** When the travel table loads with a new version, the trip
   memory's estimates are cleared once (`keepEstimates`, `wb:tripsTable`;
   travel-time.md "Usual time and the travel table").
@@ -1789,10 +1787,10 @@ here`; no table asks nothing and isn't reloaded by renders; bike and
   `here-*` ones included. `test/rows.test.ts` runs `rows/cases.json`: which
   rows are listed, highlighted and tap targets, each row's estimate and how the
   whole row is heard, and the timetable's dates.
-- Driver defaults: `test/driver-defaults.test.ts` (`parkingDefault` is
-  5 everywhere, Seaplane's 3 never lowering it; `lineFor` with and without
-  the table's windows; `planFor` builds the fixtures' own plans for
-  `line-real-trip`, `line-rider-parking-kept` and `line-own-total-note`, so
+- Driver defaults: `test/driver-defaults.test.ts` (`usualParking`;
+  `lineFor` with and without the table's windows; `planFor` builds the
+  fixtures' own plans for `line-real-trip`, `line-rider-parking-kept` and
+  `line-own-total-note`, so
   the pinned trip reads the same leave-by with the note and the sheet's
   default is the typed time); `test/trips.test.ts` (the estimate reset on a
   new table); `e2e/settings.spec.ts` (a migrated morning drive from Alameda

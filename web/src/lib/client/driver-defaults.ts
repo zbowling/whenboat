@@ -17,7 +17,6 @@
 import bundled from "../../data/sfbay-driver-defaults.json";
 import { REGION } from "../config";
 import type { LineWindow, PlanLine } from "../engine/types";
-import { DEFAULT_PARKING_MINUTES } from "./prefs";
 
 interface TerminalDefaults {
   parkAndWalkMinutes: number;
@@ -29,24 +28,6 @@ const TERMINALS: Record<string, TerminalDefaults | undefined> = bundled.region =
 /** The terminal's usual park-and-walk minutes, or null for a terminal with no entry. */
 export const usualParking = (terminal: string | null): number | null =>
   terminal ? (TERMINALS[terminal]?.parkAndWalkMinutes ?? null) : null;
-
-/**
- * The terminal's usual parking as a commute editor may use it, or null. Only
- * a terminal whose driver defaults list a boarding-line window counts
- * (Alameda Seaplane). Every other terminal's number is the band's estimate
- * and nothing more, so its editor keeps 5.
- */
-export const commuteUsual = (terminal: string | null): number | null =>
-  terminal && (TERMINALS[terminal]?.line?.length ?? 0) > 0 ? usualParking(terminal) : null;
-
-/**
- * Where a commute's `Parking and walk to the gate` starts for a drive from
- * `terminal`: the usual minutes (`commuteUsual`), never under the 5
- * every terminal started at before (a default only ever moves a leave-by
- * earlier); 5 everywhere else. A number the rider saved is never rewritten.
- */
-export const parkingDefault = (terminal: string | null): number =>
-  Math.max(DEFAULT_PARKING_MINUTES, commuteUsual(terminal) ?? 0);
 
 /**
  * A plan's `line` for a board from `terminal`: the bundled windows, with the

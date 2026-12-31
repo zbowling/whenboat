@@ -4,7 +4,8 @@
 // from commutes, in the apps' words. Expectations are the page's.
 import { describe, expect, it } from "vitest";
 import { DEFAULT_PAIR, defaultPair } from "../src/lib/client/route";
-import { MOVED_HEADS_UP, MOVED_KEPT, movedText } from "../src/lib/client/settings-ui";
+import { movedText } from "../src/lib/client/settings-ui";
+import { enText } from "../src/lib/client/ui-strings";
 
 const t = (id: string, destinations: string[] = []) => ({ id, destinations });
 
@@ -34,11 +35,13 @@ describe("the note after the move from commutes", () => {
   const name = (id: string) => ({ a: "Alameda Main Street", s: "San Francisco" })[id] ?? id;
   it("what was kept, and what wasn't, by name", () => {
     expect(movedText(["commute windows", "commute days", "place names", "commute a ⇄ s"], name)).toBe(
-      `${MOVED_KEPT} Not carried over: commute windows, commute days, place names, your commute between Alameda Main Street and San Francisco.`,
+      `${enText("moved.kept")} Not carried over: commute windows, commute days, place names, your commute between Alameda Main Street and San Francisco.`,
     );
   });
   it("the retired heads-up gets its own line, never a `Not carried over` item", () => {
-    expect(movedText(["headsUpRetired"], name)).toBe(`${MOVED_KEPT} ${MOVED_HEADS_UP}`);
-    expect(MOVED_HEADS_UP).toBe("The routine heads-up is retired. Leave alerts you set for a boat work as before.");
+    expect(movedText(["headsUpRetired"], name)).toBe(`${enText("moved.kept")} ${enText("moved.headsUp")}`);
+    expect(enText("moved.headsUp")).toBe(
+      "The routine heads-up is retired. Leave alerts you set for a boat work as before.",
+    );
   });
 });

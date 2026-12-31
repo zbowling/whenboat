@@ -264,11 +264,11 @@ interface Term extends TerminalRef {
 /** The FROM picker's first row: back to automatic (and, with location not in use, the one tap that asks). */
 const CLOSEST = "__closest";
 /** A look is recorded once the screen has shown one trip this long (commute-model.md, "Trip memory"). */
-export const LOOK_AFTER_MS = 10_000;
+const LOOK_AFTER_MS = 10_000;
 /** The first frame's wait for the first fix before the caption shows (commute-model.md). */
-export const FIRST_FRAME_MS = 1_000;
+const FIRST_FRAME_MS = 1_000;
 /** A boat tapped in the rows stays in the panel while the page is away for less than this (leave-time.md "A picked sailing"). */
-export const BROWSE_AWAY_MS = 5 * 60_000;
+const BROWSE_AWAY_MS = 5 * 60_000;
 
 /**
  * How long a sync may take before the timetable built into the site answers
