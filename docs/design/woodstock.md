@@ -492,7 +492,8 @@ A platform-native grouped form (SwiftUI `Form` / Material 3 list) with
 5. **About:** `Woodstock by WhenBoat` and the version; `Timetable data from
    San Francisco Bay Ferry.` followed directly by `Not affiliated with San
    Francisco Bay Ferry.`; then terms, licenses and support, the same pages
-   as WhenBoat. No timetable version and no `Update now`.
+   as WhenBoat. Last come the timetable's version, naming only the shuttle's
+   operator, and `Update now` with how the last try went.
 6. **Reset:** as WhenBoat's. It also clears the trips it remembers, the
    remembered direction and both dock times, and its words name the
    trips.

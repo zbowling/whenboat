@@ -92,6 +92,7 @@ data class UnlistedSailing(
  * It is gone only on a date the board verifies. On any other date it may still run: the sheet says that
  * day's timetable is missing, and offers nothing in its place. Pinned by
  * service/fixtures/reminders/cases.json `sheetSailing`.
+ * Flow: docs/flows/reminder.md#find-the-same-sailing
  */
 fun unlistedSailing(
     board: DepartureBoard,
@@ -489,6 +490,7 @@ private fun removal(
  * Whether a removal's message still shows. It names a time and no day, so it ends with the day its boat
  * departs, and from the boat's timetable [departure] it stays only while it [offers] a boat still to leave.
  * Pinned by service/fixtures/reminders/cases.json `removalNotice`.
+ * Flow: docs/flows/reminder.md#reconcile-with-new-data
  */
 fun removalHolds(
     departure: Instant,

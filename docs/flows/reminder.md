@@ -76,9 +76,9 @@ the boat isn't gone: the sheet says the timetable is missing and offers nothing.
 [Rules](../domain/leave-time.md#reconcile-new-data-for-an-armed-reminder).
 
 <!-- code -->
-- Web: `findSailing` in [reminder.ts](../../web/src/lib/engine/reminder.ts)
-- Apple: `locate`, `sameSailing` in [Reminders.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/Reminders.swift)
-- Android: `sameSailing` in [Reminder.kt](../../android/core/src/main/kotlin/dev/whenboat/core/engine/Reminder.kt)
+- Web: `sheetUnlisted`, `findSailing` in [reminder.ts](../../web/src/lib/engine/reminder.ts)
+- Apple: `locate`, `sameSailing`, `unlisted` in [Reminders.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/Reminders.swift)
+- Android: `unlistedSailing`, `sameSailing` in [Reminder.kt](../../android/core/src/main/kotlin/dev/whenboat/core/engine/Reminder.kt)
 <!-- /code -->
 
 ### Reconcile with new data
@@ -90,9 +90,9 @@ An alert never moves later, and missing data changes nothing.
 [Rules](../domain/leave-time.md#reconcile-new-data-for-an-armed-reminder).
 
 <!-- code -->
-- Web: `applyReconcile` in [alert.ts](../../web/src/lib/client/alert.ts); `reconcile` in [reminder.ts](../../web/src/lib/engine/reminder.ts)
-- Apple: `reconcile` in [ReminderScheduler.swift](../../apple/Shared/App/ReminderScheduler.swift); `reconcile` in [Reminders.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/Reminders.swift)
-- Android: `reconcile` in [ReminderManager.kt](../../android/app/src/main/kotlin/dev/whenboat/app/reminders/ReminderManager.kt); `reconcile`, `rules` in [Reminder.kt](../../android/core/src/main/kotlin/dev/whenboat/core/engine/Reminder.kt)
+- Web: `applyReconcile` in [alert.ts](../../web/src/lib/client/alert.ts); `reconcile`, `removalHolds` in [reminder.ts](../../web/src/lib/engine/reminder.ts)
+- Apple: `reconcile` in [ReminderScheduler.swift](../../apple/Shared/App/ReminderScheduler.swift); `removalEnd` in [ReminderNotices.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/ReminderNotices.swift); `reconcile` in [Reminders.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/Reminders.swift)
+- Android: `reconcile` in [ReminderManager.kt](../../android/app/src/main/kotlin/dev/whenboat/app/reminders/ReminderManager.kt); `reconcile`, `rules`, `removalHolds` in [Reminder.kt](../../android/core/src/main/kotlin/dev/whenboat/core/engine/Reminder.kt)
 <!-- /code -->
 
 ### Check again when it's due
