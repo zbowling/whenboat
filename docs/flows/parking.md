@@ -26,7 +26,8 @@ flowchart TD
 ```
 
 Rules: [domain/parking.md](../domain/parking.md). Fixtures:
-`service/fixtures/parking/` (`text`, `textLangs`, `rows`, `nothing`).
+`service/fixtures/parking/` (`text`, `textLangs`, `rows`, `reaches`,
+`nothing`).
 
 ## Steps
 
@@ -47,9 +48,12 @@ manifest that stops listing it hides the line at once.
 ### Show it only to a rider who drives
 
 The line is for the boat on the panel and the terminal it leaves from. It
-needs `Drive` as the way of getting there, and a listed lot. The rider reaches
-the lot before the scheduled departure by the margin and the terminal's
-park-and-walk minutes, and never earlier than now. A tap opens the details.
+needs `Drive` as the way of getting there, and a listed lot. From
+[a saved place](arrive-by.md), the place's way counts, not the terminal's. A
+place with the rider's own minutes has no way, so it has no line. The rider
+reaches the lot before the scheduled departure by the margin and the terminal's
+park-and-walk minutes, and never earlier than now (`reaches`). An estimate
+doesn't change it. A tap opens the details.
 
 <!-- code -->
 - Web: `drawParkingLine` in [main.ts](../../web/src/lib/client/main.ts)
@@ -119,7 +123,9 @@ hour, each hour at its fullest, and how many days were counted.
 ### Show it on the timetable
 
 Each boat of the full timetable has a small bar and its words on a line under
-its times, for when the rider would get to the lot for it. The boats a
+its times, for when the rider would get to the lot for it. Bars and line go by
+the same way of getting there while the timetable lists the trip on the main
+screen. For another trip the terminal's way counts. The boats a
 tap can show have one: any that can be caught or still might be, one past its
 leave time but still in port among them. A boat that can't be reached, a
 cancelled one, or a time with no usual level has none. `Lot usually full from

@@ -2,7 +2,7 @@
 //
 // Hand-written, like everything build.mjs emits. The lots and every count are
 // invented: `demo-lot` holds 100 spaces and is no real place. The clients run
-// `text`, `textLangs` and `nothing`; the service runs the rest.
+// `text`, `textLangs`, `rows`, `reaches` and `nothing`; the service runs the rest.
 
 const T = (hm) => `2026-12-08T${hm}:00-08:00`; // a Tuesday
 
@@ -933,6 +933,52 @@ export function parkingFixtures() {
       description:
         "How full the lot usually is for each boat of one day of the timetable: parkingRows(doc, terminal, ats, { clock, lang }). `ats`: when the rider reaches the lot for each boat, null for one they can't take. `divider`: the line above the row at `index`.",
       cases: ROWS,
+    },
+    reaches: {
+      description:
+        "reachesLotAt(scheduledDeparture, marginMinutes, parkAndWalkMinutes, now): when a rider who drives reaches the lot, before the boat by the margin and the terminal's park-and-walk minutes (null: none known) and never before `now`. The line, the details and the timetable's bars use it. Only the scheduled departure counts, never an estimate. The parking question after a trip has no `now` (null), so nothing holds its time back.",
+      cases: [
+        {
+          id: "before-the-boat",
+          scheduledDeparture: T("08:00"),
+          marginMinutes: 5,
+          parkAndWalkMinutes: 3,
+          now: T("07:00"),
+          expect: T("07:52"),
+        },
+        {
+          id: "never-in-the-past",
+          scheduledDeparture: T("08:00"),
+          marginMinutes: 5,
+          parkAndWalkMinutes: 3,
+          now: T("07:55"),
+          expect: T("07:55"),
+        },
+        {
+          id: "no-walk-known",
+          scheduledDeparture: T("08:00"),
+          marginMinutes: 5,
+          parkAndWalkMinutes: null,
+          now: T("07:00"),
+          expect: T("07:55"),
+        },
+        {
+          id: "no-margin",
+          scheduledDeparture: T("08:00"),
+          marginMinutes: 0,
+          parkAndWalkMinutes: 3,
+          now: T("07:00"),
+          expect: T("07:57"),
+        },
+        {
+          id: "the-question-after-a-trip",
+          scheduledDeparture: T("08:00"),
+          marginMinutes: 5,
+          parkAndWalkMinutes: 3,
+          now: null,
+          expect: T("07:52"),
+        },
+      ],
     },
     usuals: {
       description:
