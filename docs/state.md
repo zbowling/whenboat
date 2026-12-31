@@ -224,7 +224,7 @@ or intentionally absent. Details per surface: [surfaces.md](surfaces.md).
 | `Near you` in the Leaving from picker (since 1.1: up to 4 terminals within 30 minutes, the quickest way there first, none when that is one terminal or every terminal listed, from the engine's `nearYou`) | yes | — (no picker) | yes | — (no picker) | yes |
 | Live boats: a map in 3D and 2D and a list ([live-boats.md](flows/live-boats.md)) | yes (Intel Macs: 2D) | yes, its two docks | yes (Quest: 2D) | yes, its two docks | yes |
 | Share a boat from Live boats ([share-a-boat.md](flows/share-a-boat.md)) | yes | yes | yes | yes | yes |
-| Suspended boats marked ([suspensions.md](domain/suspensions.md)) | yes, except on the watch | yes | yes | yes | yes |
+| Suspended boats marked ([suspensions.md](domain/suspensions.md)) | yes | yes | yes | yes | yes |
 | The gate a boat leaves from ([leave-time.md](domain/leave-time.md#the-gate)) | yes | — (its docks have none) | yes | — (its docks have none) | yes |
 | Likely boat ([likely-boat.md](flows/likely-boat.md)) | yes | — | yes | — | yes |
 | How full the boat usually is ([how-full.md](flows/how-full.md)) | yes | — | yes | — | yes |

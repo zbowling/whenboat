@@ -783,6 +783,28 @@ were not re-rendered.
   Tests hand the readings over by hand, and the simulator gives only a
   precise one.
 
+- **Counting an open on a cold launch, Apple.** On iOS and macOS 26.4 or
+  later the store answers about the rider's age after the app is on screen,
+  and the open counts only once it has. No unit test reaches the store. On a
+  device with counts shared: open the app from its icon after quitting it, and
+  check that one open is counted.
+
+- **Settings, alerts and widgets on real devices.** Tests cover the rules, not
+  what the system does with them.
+  - Back online: turn the connection off, open the app with an old timetable,
+    then turn it on. The timetable updates at once, on iPhone, the watch and
+    an Android phone.
+  - The silent notification when a leave alert's boat is cancelled or dropped,
+    after a real background refresh, also when the alert is already in
+    Notification Center.
+  - On the Mac, an alert's row in Settings brings the main window forward with
+    its sheet.
+  - The circular, corner and rectangular watch faces with no leave time, the
+    watch's `Pick your terminal` button, and VoiceOver on the inline and corner
+    accessories.
+  - `Remind me to leave` opening the app from Siri and Control Center.
+  - Settings, About and the privacy summary at a large text size.
+
 - **Play uploads through the API.** `play-upload.mjs` has run only
   offline: dry runs for both apps and a token request with a throwaway
   key. The bundle upload, mapping, track update (completed and draft) and

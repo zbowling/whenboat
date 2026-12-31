@@ -919,8 +919,8 @@ Detail: [platforms/agents.md](platforms/agents.md).
 ### `whenboat` CLI, agent skill and MCP server
 
 - **Shows:** the answer (headline, detail, next, notes, zone note), the
-  spoken sentence, the answer's row and up to three after it with
-  arrivals, the arrive-by line and why a time can't be made (`arrive_by`),
+  spoken sentence, up to four rows with their arrivals, the answer's among
+  them, the arrive-by line and why a time can't be made (`arrive_by`),
   a day out with its boats back (`plan_day_trip`), a day's rows
   (`ferry_timetable`, with the engine's `dateLine`), the region's notices,
   a terminal's parking, advisories with their attribution, the footnote and
