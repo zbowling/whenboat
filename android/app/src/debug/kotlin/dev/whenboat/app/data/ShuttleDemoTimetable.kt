@@ -5,6 +5,7 @@
 // (its 9:00 → 9:07 trips) and no Monday boats (the shuttle-monday scenario),
 // with a regular synthetic headway in between. Pure, so Woodstock's screenshot
 // tests build the very same snapshot on the JVM.
+// Rules: docs/platforms/android.md.
 package dev.whenboat.app.data
 
 import dev.whenboat.app.settings.AppSettings

@@ -1,5 +1,5 @@
 // `GET /v1/regions/{region}/busy` (service/contracts/openapi.yaml `Busy`), the
-// fields the words read.
+// fields the words read. Rules: docs/flows/how-full.md.
 package dev.whenboat.core.model
 
 import kotlinx.serialization.Serializable

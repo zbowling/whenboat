@@ -1,3 +1,6 @@
+// A model of the 3D Bay laid out for the GPU, with its lamps, and the land cut into tiles.
+// Rules: docs/design/studies/bay/README.md.
+
 @file:Suppress("MagicNumber") // Vector components and bytes a vertex.
 
 package dev.whenboat.app.ui.bay

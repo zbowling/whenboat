@@ -13,6 +13,8 @@ import java.time.Instant
  * A "catch this boat" reminder the OS accepted. Keyed by
  * `{region}|{serviceDate}|{tripId}|{originTerminalId}`, so re-arming the same
  * sailing replaces it instead of duplicating it.
+ *
+ * Rules: docs/flows/reminder.md.
  */
 @Serializable
 data class ArmedReminder(

@@ -1,3 +1,5 @@
+// What the main screen shows, from the engine's answer down to the rows under it.
+// Rules: docs/design/components.md.
 package dev.whenboat.app.ui
 
 import dev.whenboat.app.Variant

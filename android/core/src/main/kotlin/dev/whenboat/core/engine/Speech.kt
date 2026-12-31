@@ -1,5 +1,6 @@
 // One merged sentence for screen readers instead of the visual fragments,
 // with day periods spelled out so it is unambiguous when heard.
+// Rules: docs/domain/leave-time.md.
 package dev.whenboat.core.engine
 
 import dev.whenboat.core.model.DepartureBoard

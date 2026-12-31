@@ -9,9 +9,11 @@ import kotlin.math.min
 import kotlin.math.sin
 
 /**
- * How a boat with no berth keeps clear of the docks on the tabletop Bay (`clear` and `pilot` in
+ * How a boat with no berth keeps clear of the docks on the 3D Bay. Pinned by `clear` and `pilot` in
  * service/fixtures/live-map/berths.json; the web board's live-berths.ts and Apple's `BayPilot` have
- * the same rules).
+ * the same rules.
+ *
+ * Rules: docs/design/studies/bay/README.md.
  */
 @Suppress("MagicNumber") // Millimetres in a degree.
 internal object BayPilot {

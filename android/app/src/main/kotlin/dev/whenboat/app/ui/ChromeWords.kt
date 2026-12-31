@@ -12,9 +12,11 @@ import dev.whenboat.app.locale.engineLanguage
 /**
  * The app's own words that pure models (`*Model.kt`, `WidgetUiState.kt`)
  * need, where there is no Context: never the engine's, which stay verbatim.
- * The defaults are `res/values/strings.xml`'s English (`ChromeWordsTest`
+ * The defaults are `res/values/strings.xml`'s English (`LocalizationTest`
  * keeps them equal); [from] reads the app's resources, so its language.
  * Surfaces build [UiInputs] with `ChromeWords.from(context.resources)`.
+ *
+ * Rules: docs/localization.md.
  */
 data class ChromeWords(
     val pickTerminal: String = "Pick your terminal",

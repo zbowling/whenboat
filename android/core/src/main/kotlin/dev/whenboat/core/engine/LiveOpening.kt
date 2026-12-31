@@ -1,3 +1,5 @@
+// Where the Live boats map opens when the app knows where the rider is.
+// Rules: docs/flows/live-boats.md.
 package dev.whenboat.core.engine
 
 import kotlin.math.abs

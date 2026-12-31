@@ -1,3 +1,5 @@
+// The button in Live boats that opens the tabletop Bay on a Quest, at the picked boat.
+// Rules: docs/design/studies/bay/README.md.
 package dev.whenboat.app.bay
 
 import android.content.Context

@@ -5,7 +5,7 @@
 
   targetPackage must equal the application id (whenboat.applicationId in
   gradle.properties); resources can't use manifest placeholders, so
-  ShortcutsTest fails the build when they differ.
+  GlanceSurfacesTest fails when they differ.
 
   OPEN_APP_FEATURE: "Hey Google, open your way back on WhenBoat". The
   assistant matches the names in each shortcut's capability-binding (inline

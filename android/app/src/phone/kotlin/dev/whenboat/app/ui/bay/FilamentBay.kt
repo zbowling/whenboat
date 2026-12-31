@@ -1,3 +1,6 @@
+// Draws the 3D Bay with Filament, from the land, the water and the sky to the boats and their
+// shadows. Rules: docs/design/studies/bay/README.md.
+
 @file:Suppress("MagicNumber") // Vector components, texture sizes and the look's own numbers.
 
 package dev.whenboat.app.ui.bay

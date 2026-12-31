@@ -1,3 +1,5 @@
+// Takes in what Android sends the reminders, from a leave alert falling due to a restart or a
+// clock change that means setting them again. Rules: docs/flows/reminder.md.
 package dev.whenboat.app.reminders
 
 import android.content.BroadcastReceiver

@@ -1,3 +1,5 @@
+// What the home-screen widget says, in the engine's words for a surface that can't tick.
+// Rules: docs/flows/glance.md.
 package dev.whenboat.app.ui
 
 import dev.whenboat.app.settings.shownGettingThere

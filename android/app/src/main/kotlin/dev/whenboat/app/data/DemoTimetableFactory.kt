@@ -1,3 +1,5 @@
+// What a debug build supplies for the demo, from its timetable and settings to its travel times and
+// location. A release build has none of it. Rules: docs/platforms/android.md.
 package dev.whenboat.app.data
 
 import android.content.Context

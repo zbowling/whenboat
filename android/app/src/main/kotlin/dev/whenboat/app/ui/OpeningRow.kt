@@ -1,4 +1,5 @@
 // The row under the answer that opens on a tap: how full the boat is, parking.
+// Rules: docs/design/components.md.
 package dev.whenboat.app.ui
 
 import androidx.compose.animation.core.animateFloatAsState

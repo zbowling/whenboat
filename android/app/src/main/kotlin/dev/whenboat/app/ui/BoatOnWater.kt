@@ -28,7 +28,11 @@ import dev.whenboat.app.ui.theme.WB
 import dev.whenboat.core.engine.BoatFactsLabel
 import dev.whenboat.core.engine.BoatFigure
 
-/** The boat, large, afloat on a still wave that runs edge to edge, over what is known of it. */
+/**
+ * The boat, large, afloat on a still wave that runs edge to edge, over what is known of it.
+ *
+ * Rules: docs/design/components.md.
+ */
 @Composable
 internal fun BoatOnWater(
     boat: String,

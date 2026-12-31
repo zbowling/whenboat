@@ -1,3 +1,5 @@
+// Keeps the armed reminders on this phone. They are left out of backup, because the alarms belong
+// to the phone. Rules: docs/platforms/android.md.
 package dev.whenboat.app.reminders
 
 import androidx.datastore.core.CorruptionException

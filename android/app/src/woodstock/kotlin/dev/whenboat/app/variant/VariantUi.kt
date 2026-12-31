@@ -1,6 +1,7 @@
 // The Woodstock flavor's side of the product bridge (src/whenboat has the
 // same functions for WhenBoat): Woodstock by WhenBoat's main screen, settings,
 // dock labels and widget text, over WhenBoat's shared models and screens.
+// Rules: docs/design/woodstock.md.
 package dev.whenboat.app.variant
 
 import androidx.compose.runtime.Composable

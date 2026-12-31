@@ -1,5 +1,6 @@
 // What a sailing row says and does for TalkBack, the bell beside a set
 // reminder, and the row's words with its arrival.
+// Rules: docs/design/components.md.
 package dev.whenboat.app.ui
 
 import androidx.compose.foundation.clickable
@@ -28,8 +29,8 @@ private const val ARRIVES_GLUED = "arrives\u00A0"
 
 /**
  * One TalkBack node for a sailing row: its spoken summary, and a button only
- * when it opens the reminder sheet. A row that can't be tapped (past leave
- * time, cancelled) is plain text, never a disabled button.
+ * when a tap shows its boat in the panel. A row that can't be tapped (its boat
+ * can't be caught, or has left) is plain text, never a disabled button.
  */
 fun Modifier.rowAction(
     enabled: Boolean,

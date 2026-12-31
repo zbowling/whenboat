@@ -1,3 +1,6 @@
+// Which names the 3D Bay shows at this zoom, and where each goes so that none covers another.
+// Rules: docs/design/studies/bay/README.md.
+
 @file:Suppress("MagicNumber") // Distances in dp, shared with BayLabels.swift and the web board's live-model.ts.
 
 package dev.whenboat.app.ui.bay

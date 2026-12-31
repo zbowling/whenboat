@@ -1,5 +1,6 @@
 // Display strings, built by hand from the engine catalog (not with locale
 // formatters) so every platform renders them identically. Pinned by the golden fixtures.
+// Rules: docs/localization.md.
 package dev.whenboat.core.engine
 
 import java.time.Instant

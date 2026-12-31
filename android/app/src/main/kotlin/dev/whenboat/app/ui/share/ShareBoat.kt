@@ -1,3 +1,5 @@
+// Shares a boat from Live boats as a picture, a caption and a link.
+// Rules: docs/flows/share-a-boat.md.
 package dev.whenboat.app.ui.share
 
 import android.content.ActivityNotFoundException

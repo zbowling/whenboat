@@ -1,3 +1,6 @@
+// Where each reported boat stands on the Quest tabletop Bay, and how it glides to its next report.
+// Rules: docs/design/studies/bay/README.md.
+
 @file:Suppress("MagicNumber") // The table's projection and limits, seconds and degrees.
 
 package dev.whenboat.app.bay

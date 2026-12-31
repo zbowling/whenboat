@@ -12,6 +12,8 @@ import kotlin.math.hypot
  * Which way a boat on the tabletop Bay points. The feed has no bearing for a
  * boat that is stopped, so one at a dock lies along its berth (Apple's
  * `BayCourse` and the web board's live-motion.ts have the same rules).
+ *
+ * Rules: docs/design/studies/bay/README.md.
  */
 @Suppress("MagicNumber") // Degrees, and metres in a degree here.
 internal object BayCourse {

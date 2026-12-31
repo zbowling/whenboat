@@ -1,6 +1,7 @@
 // Debug-only demo timetable, assembled from the golden fixtures that Gradle
 // copies into debug assets at build time (service/fixtures → assets/demo/).
 // Everything here is synthetic and labelled as such on every surface.
+// Rules: docs/platforms/android.md.
 package dev.whenboat.app.data
 
 import android.content.Context

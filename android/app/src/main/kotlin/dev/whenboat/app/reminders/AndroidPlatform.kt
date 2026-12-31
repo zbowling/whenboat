@@ -1,3 +1,5 @@
+// Sets leave alerts with AlarmManager, posts them, and reads what the phone lets WhenBoat do.
+// Rules: docs/flows/reminder.md.
 package dev.whenboat.app.reminders
 
 import android.Manifest

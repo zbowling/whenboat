@@ -1,3 +1,5 @@
+// How the app reads the service's JSON and its own files. A field it doesn't know is ignored.
+// Rules: docs/api-downloads.md.
 package dev.whenboat.app.data
 
 import kotlinx.serialization.json.Json

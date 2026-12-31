@@ -1,3 +1,5 @@
+// Where the Live boats sheet rests over the map on a phone, and where a tap on its handle takes it.
+// Rules: docs/surfaces.md.
 package dev.whenboat.app.ui
 
 import kotlin.math.abs

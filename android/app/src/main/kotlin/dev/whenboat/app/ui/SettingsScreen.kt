@@ -84,7 +84,7 @@ import dev.whenboat.core.engine.operatorRanges
 import java.time.Instant
 
 /**
- * Settings as plain Material 3 list rows (components.md): ink titles with an
+ * Settings as plain Material 3 list rows (docs/design/components.md): ink titles with an
  * ink2 line under them, blue only as the tint of radios, switches and the odd
  * icon. Links that would only fix a real problem (exact alarms) show only
  * while there is one.

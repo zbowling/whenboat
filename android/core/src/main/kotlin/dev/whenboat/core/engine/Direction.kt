@@ -1,5 +1,7 @@
-// Which way is the rider going right now? Pure; pinned by
-// service/fixtures/direction/cases.json.
+// The two legs of a saved commute, and which one the time of day picks. The
+// app uses only the `Direction` names, for its shortcut links: the trip on
+// screen comes from Trip.kt. Pure; pinned by service/fixtures/direction/cases.json.
+// Rules: docs/domain/leave-time.md.
 package dev.whenboat.core.engine
 
 import kotlinx.serialization.SerialName

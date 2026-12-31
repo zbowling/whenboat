@@ -1,5 +1,5 @@
-// The footnote under the answer, as segments from the engine (docs/domain/
-// leave-time.md "Spoken answer, footnote and rows"): the plan, at most one
+// The footnote under the answer, as segments from the engine
+// (docs/domain/leave-time.md "Spoken answer, footnote and rows"): the plan, at most one
 // location segment, the platform's own operator segment (a placeholder here),
 // the attribution and the demo markers. Each segment has its spoken form.
 // Pinned by labels `footnotePlans` and every scenario's footnoteSegments.

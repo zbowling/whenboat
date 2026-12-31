@@ -13,7 +13,11 @@ import androidx.work.WorkerParameters
 import dev.whenboat.app.graph
 import java.util.concurrent.TimeUnit
 
-/** Brings Google's topic subscriptions in line with the rider's picks, once there is a network. */
+/**
+ * Brings Google's topic subscriptions in line with the rider's picks, once there is a network.
+ *
+ * Rules: docs/domain/route-alerts.md.
+ */
 class RouteAlertWorker(
     context: Context,
     params: WorkerParameters,

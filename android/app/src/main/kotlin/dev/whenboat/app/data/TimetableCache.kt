@@ -11,6 +11,7 @@
 // loss leaves either the old file or the new one. A full or failing disk
 // surfaces as an IOException from the put* calls; callers decide what that
 // means (TimetableRepository keeps the previous data and reports it).
+// Rules: docs/flows/timetable-data.md.
 package dev.whenboat.app.data
 
 import dev.whenboat.core.model.DayFile

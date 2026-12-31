@@ -1,6 +1,7 @@
 // How the track is drawn (TrackFoot.kt lays it out, TrackAnimator.kt moves
 // it): the wave, the boats from the mark's own paths, the lamp buoy, the pier
 // and the caption's tie. Nothing here holds state of its own.
+// Rules: docs/design/track-continuum.md.
 package dev.whenboat.app.ui
 
 import androidx.compose.runtime.Composable

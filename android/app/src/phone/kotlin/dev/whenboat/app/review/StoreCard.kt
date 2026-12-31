@@ -1,5 +1,5 @@
 // Google Play's in-app review card. src/quest has the Horizon OS side, which
-// has no Play Store.
+// has no Play Store. Rules: docs/flows/store-review.md.
 package dev.whenboat.app.review
 
 import android.app.Activity

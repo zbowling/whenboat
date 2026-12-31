@@ -6,8 +6,10 @@ import java.time.Instant
 import java.time.ZoneId
 
 /**
- * A [Clock] that only moves when told to. Nothing in WhenBoat reads the system
- * clock directly; tests and the demo mode inject one of these.
+ * A [Clock] that only moves when told to, for tests. Everything that needs the
+ * time takes an injected clock, so a test can hand it one of these.
+ *
+ * Rules: docs/guides/add-a-feature.md.
  */
 class MutableClock(
     @Volatile private var current: Instant,

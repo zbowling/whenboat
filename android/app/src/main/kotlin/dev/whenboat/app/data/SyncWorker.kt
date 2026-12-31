@@ -14,7 +14,7 @@ import androidx.work.WorkerParameters
 import dev.whenboat.app.graph
 import java.util.concurrent.TimeUnit
 
-/** Background timetable refresh, about four times a day, only with a network. */
+/** Background timetable refresh, about four times a day, only with a network. Rules: docs/flows/timetable-data.md. */
 class SyncWorker(
     context: Context,
     params: WorkerParameters,

@@ -1,6 +1,7 @@
-// Time helpers. The engine works on instants; wall-clock values are derived
-// only for display, always in the terminal's zone. Strings are built by hand
-// (not with locale formatters) so every platform renders them identically.
+// Reads and writes instants, counts dates, and gives the date and wall-clock
+// time an instant has in the terminal's zone. The engine works on instants;
+// wall-clock values are derived only for display, and Format.kt words them.
+// Rules: docs/architecture.md.
 package dev.whenboat.core.engine
 
 import java.time.Instant

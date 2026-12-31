@@ -1,7 +1,8 @@
-// Settings → Open-source licenses: the open-source components in the app, with
-// the full text of each license read from the APK (assets/licenses/), so a
-// rider can read them without a connection. The page (whenboat.com/licenses)
-// stays one tap away for the data sources, the sound and the mark.
+// Lists the open-source components in the app and shows each license in full.
+// The texts are in the APK (assets/licenses/), so a rider can read them without
+// a connection. The page (whenboat.com/licenses) stays one tap away for the
+// data sources, the sound and the mark.
+// Rules: docs/platforms/android.md.
 package dev.whenboat.app.ui
 
 import android.content.res.AssetManager

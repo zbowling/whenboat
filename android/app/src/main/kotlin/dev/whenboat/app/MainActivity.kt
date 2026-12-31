@@ -1,3 +1,5 @@
+// The app's main activity, which opens links, shortcuts and the assistant's requests, and draws
+// the screen the rider is on. Rules: docs/platforms/android.md.
 package dev.whenboat.app
 
 import android.Manifest

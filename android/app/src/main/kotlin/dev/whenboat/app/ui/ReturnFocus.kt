@@ -1,3 +1,5 @@
+// Puts keyboard focus back on the control that opened a screen, when the rider returns from it.
+// Rules: docs/platforms/android.md.
 package dev.whenboat.app.ui
 
 import androidx.compose.runtime.Composable

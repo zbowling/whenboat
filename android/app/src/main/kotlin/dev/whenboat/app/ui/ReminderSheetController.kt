@@ -1,3 +1,5 @@
+// The reminder sheet's state and what its buttons do, from setting the alert to the live countdown.
+// Rules: docs/flows/reminder.md.
 package dev.whenboat.app.ui
 
 import dev.whenboat.app.AppGraph

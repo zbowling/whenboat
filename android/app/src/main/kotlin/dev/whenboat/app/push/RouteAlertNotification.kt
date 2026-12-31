@@ -1,3 +1,5 @@
+// Shows a route alert as a notification that opens its route, and takes route alerts down again.
+// Rules: docs/domain/route-alerts.md.
 package dev.whenboat.app.push
 
 import android.app.NotificationManager

@@ -8,6 +8,8 @@ import java.nio.ByteOrder
 /**
  * One mesh of a miniature (`web/brand/bay/`): a position, a normal and a linear
  * color for each vertex, nine floats in a row, and its triangles.
+ *
+ * Rules: docs/design/studies/bay/README.md.
  */
 internal class BayMesh(
     val name: String,

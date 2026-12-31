@@ -1,3 +1,5 @@
+// What the full timetable shows for a route, one section for each date and one row for each boat.
+// Rules: docs/design/components.md.
 package dev.whenboat.app.ui
 
 import dev.whenboat.app.data.TIMETABLE_DAYS_AHEAD

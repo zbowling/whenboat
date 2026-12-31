@@ -9,6 +9,8 @@ import java.nio.ByteOrder
 /**
  * A file of packed meshes (web/brand/bay/city.mjs): how many, where each starts and where the last
  * ends, then each mesh deflated. `BayPieces` on Apple reads the same.
+ *
+ * Rules: docs/api-downloads.md, "Packed meshes".
  */
 internal class BayPieces private constructor(
     private val file: ByteArray,
