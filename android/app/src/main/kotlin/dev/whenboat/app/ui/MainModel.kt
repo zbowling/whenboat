@@ -358,7 +358,7 @@ internal fun UiInputs.cells(
  * engine's `departed` and its arrival, heard `5:20 PM ferry, departed,
  * arrives at 5:45 PM`. Never a button: it has no leave-by or reminder.
  */
-internal fun departedRow(
+private fun departedRow(
     board: DepartureBoard,
     answer: Answer,
     inputs: UiInputs,
