@@ -4,7 +4,7 @@
 // dry run by default, and the D1 update after a welcome goes out. wrangler and
 // the Email Sending API are fakes: nothing here reaches Cloudflare.
 import { describe, expect, it } from "vitest";
-import { d1, mask, parseArgs, restBody, restConfig, restSend } from "../scripts/beta-lib.mjs";
+import { d1, mask, restBody, restConfig, restSend } from "../scripts/beta-lib.mjs";
 import { PENDING_SQL, markSentSql, run as retry } from "../scripts/beta-retry-welcomes.mjs";
 import { UPDATE_SQL, run as update } from "../scripts/beta-send-update.mjs";
 import { TESTFLIGHT } from "../worker/message";
@@ -156,13 +156,7 @@ describe("beta-lib", () => {
     });
   });
 
-  it("parses flags and masks addresses", () => {
-    expect(parseArgs(["--subject", "Hi there", "--send", "--limit", "2"])).toEqual({
-      subject: "Hi there",
-      send: true,
-      limit: "2",
-    });
-    expect(() => parseArgs(["oops"])).toThrow();
+  it("masks addresses", () => {
     expect(mask("rider@example.com")).toBe("r***@example.com");
   });
 });
@@ -331,4 +325,55 @@ describe("beta-retry-welcomes.mjs", () => {
     expect(() => markSentSql(T(4), "2026-12-08'; DROP TABLE signups; --")).toThrow();
     expect(() => markSentSql("x' OR 1=1 --", "2026-12-08T09:00:00.000Z")).toThrow();
   });
+});
+
+describe("both scripts' options", () => {
+  const scripts = {
+    "beta-send-update.mjs": (argv: string[], io: Parameters<typeof update>[1]) =>
+      update(["--subject", "News", "--text", "u.txt", ...argv], { ...io, read: () => "Hello." }),
+    "beta-retry-welcomes.mjs": retry,
+  };
+
+  /** Runs one script with --send and its options, and says what it read and sent. */
+  async function send(name: keyof typeof scripts, argv: string[]) {
+    const w = fakeWrangler();
+    const { sent, fetchImpl } = fakeFetch();
+    const waits: number[] = [];
+    const io = {
+      exec: w.exec,
+      fetch: fetchImpl,
+      env: ENV,
+      log: quiet().log,
+      wait: (ms: number) => (waits.push(ms), Promise.resolve()),
+    };
+    const error = await scripts[name](["--send", ...argv], io).then(
+      () => null,
+      (e: unknown) => String(e),
+    );
+    return { error, sent: sent.length, calls: w.calls.length, waits };
+  }
+
+  for (const name of Object.keys(scripts) as (keyof typeof scripts)[]) {
+    it(`${name} takes a limit and a pause, written either way`, async () => {
+      expect(await send(name, ["--limit", "1"])).toMatchObject({ error: null, sent: 1 });
+      expect(await send(name, ["--limit=1"])).toMatchObject({ error: null, sent: 1 });
+      expect(await send(name, ["--delay-ms", "0"])).toMatchObject({ error: null, sent: 2, waits: [0] });
+      expect(await send(name, [])).toMatchObject({ error: null, sent: 2, waits: [1000] });
+    });
+
+    it.each([
+      [["--limt", "5"], /limt/],
+      [["--limit"], /limit/],
+      [["--limit", "abc"], /--limit must be a whole number, at least 1/],
+      [["--limit", "0"], /--limit must be a whole number, at least 1/],
+      [["--limit=-1"], /--limit must be a whole number, at least 1/],
+      [["--limit="], /--limit must be a whole number, at least 1/],
+      [["--delay-ms", "abc"], /--delay-ms must be a whole number, at least 0/],
+      [["5"], /5/],
+    ])(`${name} refuses %j before it reads the list`, async (argv, why) => {
+      const r = await send(name, argv);
+      expect(r.error).toMatch(why);
+      expect(r).toMatchObject({ sent: 0, calls: 0 });
+    });
+  }
 });

@@ -19,9 +19,10 @@
 // Options: --delay-ms N between messages (default 1000), --limit N.
 // Runbook: docs/marketing/beta-signup.md.
 import { pathToFileURL } from "node:url";
+import { parseArgs } from "node:util";
 import { systemNow } from "../worker/clock.ts";
 import { DEFAULT_SITE_URL, TOKEN_RE, parsePlatforms, unsubscribeUrl, welcomeMessage } from "../worker/message.ts";
-import { d1, mask, parseArgs, restBody, restConfig, restSend, sleep, tokenOf } from "./beta-lib.mjs";
+import { d1, mask, restBody, restConfig, restSend, sleep, tokenOf, wholeNumber } from "./beta-lib.mjs";
 
 /** Everyone still waiting for their welcome, oldest first. */
 export const PENDING_SQL =
@@ -50,12 +51,18 @@ export async function run(argv, io = {}) {
   const log = io.log ?? console.log;
   const env = io.env ?? process.env;
   const now = io.now ?? systemNow;
-  const args = parseArgs(argv);
-  const send = args.send === true;
-  const delay = Number(args["delay-ms"] ?? 1000);
-  const limit = args.limit === undefined ? Infinity : Number(args.limit);
+  const { values: args } = parseArgs({
+    args: argv,
+    options: {
+      limit: { type: "string" },
+      "delay-ms": { type: "string" },
+      send: { type: "boolean" },
+    },
+  });
+  const limit = args.limit === undefined ? Infinity : wholeNumber("limit", args.limit, 1);
+  const delay = args["delay-ms"] === undefined ? 1000 : wholeNumber("delay-ms", args["delay-ms"], 0);
   const siteUrl = env.SITE_URL || DEFAULT_SITE_URL;
-  const cfg = send ? restConfig(env) : null;
+  const cfg = args.send ? restConfig(env) : null;
 
   const rows = d1(PENDING_SQL, { exec: io.exec }).slice(0, limit);
   const people = rows.map((r) => ({

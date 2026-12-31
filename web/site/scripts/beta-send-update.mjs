@@ -20,8 +20,9 @@
 // Runbook: docs/marketing/beta-signup.md.
 import { readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
+import { parseArgs } from "node:util";
 import { unsubscribeUrl, updateMessage, DEFAULT_SITE_URL } from "../worker/message.ts";
-import { d1, mask, parseArgs, restBody, restConfig, restSend, sleep, tokenOf } from "./beta-lib.mjs";
+import { d1, mask, restBody, restConfig, restSend, sleep, tokenOf, wholeNumber } from "./beta-lib.mjs";
 
 /** Everyone who asked for updates and is still subscribed, oldest first. */
 export const UPDATE_SQL =
@@ -43,17 +44,26 @@ export async function run(argv, io = {}) {
   const log = io.log ?? console.log;
   const read = io.read ?? ((p) => readFileSync(p, "utf8"));
   const env = io.env ?? process.env;
-  const args = parseArgs(argv);
-  const subject = typeof args.subject === "string" ? args.subject.trim() : "";
-  if (!subject || typeof args.text !== "string")
+  const { values: args } = parseArgs({
+    args: argv,
+    options: {
+      subject: { type: "string" },
+      text: { type: "string" },
+      html: { type: "string" },
+      limit: { type: "string" },
+      "delay-ms": { type: "string" },
+      send: { type: "boolean" },
+    },
+  });
+  const subject = args.subject?.trim() ?? "";
+  if (!subject || args.text === undefined)
     throw new Error('usage: beta-send-update.mjs --subject "…" --text update.txt [--html update.html] [--send]');
+  const limit = args.limit === undefined ? Infinity : wholeNumber("limit", args.limit, 1);
+  const delay = args["delay-ms"] === undefined ? 1000 : wholeNumber("delay-ms", args["delay-ms"], 0);
   const text = read(args.text);
-  const html = typeof args.html === "string" ? read(args.html) : undefined;
-  const send = args.send === true;
-  const delay = Number(args["delay-ms"] ?? 1000);
-  const limit = args.limit === undefined ? Infinity : Number(args.limit);
+  const html = args.html === undefined ? undefined : read(args.html);
   const siteUrl = env.SITE_URL || DEFAULT_SITE_URL;
-  const cfg = send ? restConfig(env) : null;
+  const cfg = args.send ? restConfig(env) : null;
 
   const rows = d1(UPDATE_SQL, { exec: io.exec }).slice(0, limit);
   const people = rows.map((r) => ({ email: String(r.email), token: tokenOf(r) }));

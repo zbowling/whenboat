@@ -126,23 +126,16 @@ export async function restSend(cfg, body, fetchImpl = fetch) {
 }
 
 /**
- * Reads `--name value` flags and bare `--flag` switches.
- * @param {string[]} argv
- * @returns {Record<string, string | true>}
+ * An option's value as a whole number of at least `min`, or an error that
+ * names the option.
+ * @param {string} name
+ * @param {string} value
+ * @param {number} min
  */
-export function parseArgs(argv) {
-  /** @type {Record<string, string | true>} */
-  const out = {};
-  for (let i = 0; i < argv.length; i++) {
-    const a = argv[i] ?? "";
-    if (!a.startsWith("--")) throw new Error(`unexpected argument: ${a}`);
-    const next = argv[i + 1];
-    if (next !== undefined && !next.startsWith("--")) {
-      out[a.slice(2)] = next;
-      i++;
-    } else out[a.slice(2)] = true;
-  }
-  return out;
+export function wholeNumber(name, value, min) {
+  const n = Number(value);
+  if (!/^\d+$/.test(value) || n < min) throw new Error(`--${name} must be a whole number, at least ${min}`);
+  return n;
 }
 
 export const sleep = (/** @type {number} */ ms) => new Promise((r) => setTimeout(r, ms));
