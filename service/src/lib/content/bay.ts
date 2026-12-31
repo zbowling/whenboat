@@ -2,7 +2,8 @@
 // the tables that must match them. The apps' readers follow the same rules
 // (`BayPack` in Swift and Kotlin; service/fixtures/content/bay.json).
 
-import { areFiles, isObject, isRevision, isText, type ContentPack, type Fields, type PackFile } from "./pack.ts";
+import { isObject } from "../json.ts";
+import { areFiles, isRevision, isText, type ContentPack, type Fields, type PackFile } from "./pack.ts";
 
 /** A breaking change to the index has a new number, and so a new address. */
 export const BAY_FORMAT = 2;

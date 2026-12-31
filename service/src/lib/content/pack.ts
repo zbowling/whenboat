@@ -1,6 +1,8 @@
 // What every content pack has in common (docs/domain/content-packs.md): files
 // named by their hash, and a revision that only goes up.
 
+import { isObject } from "../json.ts";
+
 /** A file is named by the hash of its bytes and stored as raw DEFLATE. */
 export const contentFileKey = (sha256: string) => `content/files/${sha256}.deflate`;
 
@@ -17,7 +19,6 @@ export interface ContentPack {
 }
 
 export type Fields = Record<string, unknown>;
-export const isObject = (v: unknown): v is Fields => typeof v === "object" && v !== null && !Array.isArray(v);
 export const isText = (v: unknown): v is string => typeof v === "string" && v !== "";
 export const isRevision = (v: unknown): v is number => Number.isInteger(v) && Number(v) > 0;
 

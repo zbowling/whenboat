@@ -5,6 +5,7 @@
 import { AdvisoryDocumentError, alertsFeed, readAdvisoryDocument, type StoredAdvisory } from "../lib/advisories.ts";
 import { fileRoute, serveFile } from "./files.ts";
 import { buildBoard } from "../lib/board.ts";
+import { errorText } from "../lib/errors.ts";
 import { etagFor } from "../lib/hash.ts";
 import { keys } from "../lib/publish/layout.ts";
 import { aisVessels, type StoredAis } from "../lib/live/ais.ts";
@@ -573,7 +574,7 @@ async function positions(
     try {
       await ask(r.id);
     } catch (e) {
-      logger(d.deps)(`vessels: ${e instanceof Error ? e.message : String(e)}`.slice(0, 300));
+      logger(d.deps)(`vessels: ${errorText(e)}`);
     }
   }
   const got = cfg ? await d.json<StoredVehicles>(keys.vehicles(r.id)) : null;
@@ -869,8 +870,7 @@ export async function handle(request: Request, deps: ApiDeps): Promise<Response>
  * error message is logged, never the request.
  */
 async function internalError(request: Request, url: URL, e: unknown, deps: ApiDeps): Promise<Response> {
-  const message = e instanceof Error ? e.message : String(e);
-  logger(deps)(`internal error: ${message.slice(0, 300)}`);
+  logger(deps)(`internal error: ${errorText(e)}`);
   let res: Response;
   if (url.pathname === "/health") {
     const body = JSON.stringify({ status: "unavailable", regions: [] } satisfies Health);

@@ -2,6 +2,7 @@
 // a profile made from past counts, and what `/parking` serves. Pure.
 
 import { usHolidaysBetween } from "../holidays.ts";
+import { isObject } from "../json.ts";
 import { addDays, isDate } from "../time.ts";
 import type { LotConfig, ParkingDoc, StoredUsual, UsualLevels } from "./types.ts";
 
@@ -12,7 +13,6 @@ export const USUAL_MAX_DAYS = 180;
 
 export type UsualRefusal = "shape" | "lot" | "days" | "dates" | "tooFewDays" | "levels" | "overlap";
 
-const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 const whole = (v: unknown, min: number, max: number): v is number =>
   typeof v === "number" && Number.isInteger(v) && v >= min && v <= max;
 const HM_RE = /^([01][0-9]|2[0-3]):[0-5][0-9]$/;

@@ -3,6 +3,7 @@
 // directly). One poller per environment keeps the key's request count fixed,
 // whatever the API's traffic.
 
+import { isObject } from "../json.ts";
 import { keys } from "../publish/layout.ts";
 import { getJSON, putJSON, type ObjectStore } from "../store/types.ts";
 import type { RegionConfig } from "../../regions/types.ts";
@@ -16,8 +17,6 @@ export type VehiclePoll =
   | { status: "failed"; detail: string; nextMs: number }
   /** The key was refused: wait long before trying it again. */
   | { status: "refused"; detail: string; nextMs: number };
-
-const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 
 /** A GTFS-realtime FeedMessage in JSON: an object whose `entity`, when present, is a list of objects. */
 export function isFeed(v: unknown): v is VehicleFeed {

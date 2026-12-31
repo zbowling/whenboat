@@ -4,16 +4,13 @@
 import { FEATURES, PLATFORMS, type StoredTotal } from "../api/sharing.ts";
 import { badRequest, HttpError, notFound } from "../api/http.ts";
 import { GROUPS, MAX_DAYS, USAGE_ZONE, usageDates, usageSeries, usageSql, type Group } from "../lib/usage.ts";
+import { DEFAULT_DAYS, json } from "./admin-query.ts";
 
 export interface UsageSources {
   /** The Analytics SQL binding, and the dataset the API Worker writes. */
   daily: { sql: Pick<AnalyticsSQLBinding, "query">; dataset: string } | null;
   totals: { list(): Promise<StoredTotal[]> } | null;
 }
-
-const DEFAULT_DAYS = 28;
-const json = (value: unknown) =>
-  Response.json(value, { headers: { "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" } });
 
 function options(url: URL, allowed: string[]): Map<string, string> {
   const found = new Map<string, string>();

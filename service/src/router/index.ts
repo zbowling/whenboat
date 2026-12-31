@@ -8,6 +8,7 @@
 // (lib/router/use.ts). No secrets.
 
 import { DurableObject, WorkerEntrypoint } from "cloudflare:workers";
+import { errorText } from "../lib/errors.ts";
 import { countQuestion, type DayCount, type Spent } from "../lib/router/cap.ts";
 import {
   legOf,
@@ -137,7 +138,7 @@ export class Valhalla extends DurableObject<Env> {
       const memory = readMemory(new TextDecoder().decode((await read.output()).stdout));
       if (memory) countRouter(this.env.ROUTER_USE, "memory", now, memory.used, String(memory.total));
     } catch (e) {
-      console.error(`router memory: ${(e instanceof Error ? e.message : String(e)).slice(0, 300)}`);
+      console.error(`router memory: ${errorText(e)}`);
     } finally {
       clearTimeout(timer);
     }

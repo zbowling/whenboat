@@ -3,6 +3,7 @@
 // Cloudflare's edge geolocation at the configured precision.
 
 import { readBounded, TooLargeError } from "../lib/bytes.ts";
+import { isObject } from "../lib/json.ts";
 import { regionById } from "../regions/index.ts";
 import { badRequest, CORS_HEADERS, HttpError } from "./http.ts";
 import { SLUG_RE } from "./params.ts";
@@ -44,8 +45,6 @@ export function geoPrecision(value: string | undefined): GeoPrecision {
   // Unknown values fail closed to the coarsest level.
   return value === "region" || value === "city" ? value : "country";
 }
-
-const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 
 function only(obj: Record<string, unknown>, allowed: string[], where: string): void {
   for (const k of Object.keys(obj)) if (!allowed.includes(k)) throw badRequest(`${where}: unexpected field "${k}"`);

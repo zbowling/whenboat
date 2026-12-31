@@ -1,5 +1,6 @@
 // The read of the app stores' reports, daily and when asked. Off for a store without its keys.
 
+import { errorText } from "../lib/errors.ts";
 import { googleAccount } from "../lib/google-auth.ts";
 import { readApple } from "../lib/stores/apple.ts";
 import { emptyDoc, STORES_KEY, type StoresDoc, type StoresRead, type StoreState } from "../lib/stores/doc.ts";
@@ -42,7 +43,7 @@ export async function readStores(
       state.error = null;
     } catch (e) {
       failed++;
-      state.error = (e instanceof Error ? e.message : String(e)).slice(0, 300);
+      state.error = errorText(e);
       opts.log(`store reports (${name}): ${state.error}`);
     }
   };

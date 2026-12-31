@@ -3,6 +3,7 @@
 
 import { errorResponse, badRequest, HttpError, notFound, rateLimited, unavailable } from "../api/http.ts";
 import { readBounded, TooLargeError } from "../lib/bytes.ts";
+import { errorText } from "../lib/errors.ts";
 import { APPS, type AppName } from "../lib/push/message.ts";
 import type { ApnsEnvironment } from "../lib/push/providers.ts";
 import { regionById } from "../regions/index.ts";
@@ -93,7 +94,7 @@ export async function handleSubscriptions(
     return request.method === "PUT" ? await subscribe(deps, body) : await unsubscribe(deps, body);
   } catch (e) {
     if (e instanceof HttpError) return errorResponse(e);
-    deps.log(`push request failed: ${(e instanceof Error ? e.message : String(e)).slice(0, 300)}`);
+    deps.log(`push request failed: ${errorText(e)}`);
     return errorResponse(unavailable("try again later"));
   }
 }

@@ -2,7 +2,8 @@
 // (docs/domain/content-packs.md "Switching a setting"). A switch is kept in
 // the published index itself, beside the settings of the pack it was laid
 // over, so one write changes both and a later publish keeps the switches.
-import { isObject, isRevision, type Fields } from "./pack.ts";
+import { isObject } from "../json.ts";
+import { isRevision, type Fields } from "./pack.ts";
 
 export type FlagValue = boolean | number;
 

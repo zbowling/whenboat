@@ -3,6 +3,7 @@
 // sailing it is on: that is worked out here from the timetable. Pure: the
 // ingest Worker's poller fetches the reports (poll.ts) and `/vessels` reads them.
 
+import { isObject } from "../json.ts";
 import type { DayFile, DayTrip } from "../types.ts";
 import { factsOf, type BoatFacts } from "./boats.ts";
 import { markEvents, type EventDock } from "./events.ts";
@@ -39,7 +40,6 @@ export interface StoredAis {
   reports: AisReport[];
 }
 
-const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 const finite = (v: unknown): number | null => (typeof v === "number" && Number.isFinite(v) ? v : null);
 
 /**

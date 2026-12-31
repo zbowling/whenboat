@@ -1,7 +1,8 @@
 // The region pack's index (docs/domain/content-packs.md): what the apps know
 // of a region besides its timetable. The apps' readers follow the same rules
 // (`RegionPack` in Swift and Kotlin; service/fixtures/content/region.json).
-import { areFiles, isObject, isRevision, isText, type ContentPack } from "./pack.ts";
+import { isObject } from "../json.ts";
+import { areFiles, isRevision, isText, type ContentPack } from "./pack.ts";
 
 /** A breaking change to the index has a new number, and so a new address. */
 export const REGION_FORMAT = 1;

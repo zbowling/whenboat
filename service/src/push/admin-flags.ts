@@ -14,6 +14,7 @@ import {
   type FlagValue,
 } from "../lib/content/flags.ts";
 import { contentFileKey, type Fields } from "../lib/content/pack.ts";
+import { errorText } from "../lib/errors.ts";
 import { getJSON, putJSON } from "../lib/store/types.ts";
 import { onlyFields, type Body } from "./app.ts";
 import type { PushDeps } from "./run.ts";
@@ -91,7 +92,7 @@ export async function putFlag(deps: Deps, name: string, body: Body, preview: boo
       await deps.store.recordFlagChange({ at: deps.now(), name, from: before, to: value, by });
     } catch (e) {
       // The switch is on its way to the apps; a missing line in the log mustn't say it failed.
-      deps.log(`flag change not recorded: ${(e instanceof Error ? e.message : String(e)).slice(0, 300)}`);
+      deps.log(`flag change not recorded: ${errorText(e)}`);
     }
     return result;
   }

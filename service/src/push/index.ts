@@ -5,6 +5,7 @@
 // STORES (the ingest Worker, which reads the app stores). Secrets: run.ts PushEnv. Setup: docs/operations.md "Route alert pushes".
 
 import { admission } from "../api/limit.ts";
+import { errorText } from "../lib/errors.ts";
 import { R2Store } from "../lib/store/r2.ts";
 import { D1Totals } from "../lib/store/totals.ts";
 import type { StoreReader } from "../lib/stores/doc.ts";
@@ -75,7 +76,7 @@ export default {
         await consume(deps, m.body);
         m.ack();
       } catch (e) {
-        deps.log(`push queue: ${(e instanceof Error ? e.message : String(e)).slice(0, 300)}`);
+        deps.log(`push queue: ${errorText(e)}`);
         m.retry({ delaySeconds: 30 });
       }
     }

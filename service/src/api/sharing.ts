@@ -5,6 +5,7 @@
 // geography, and nothing is logged.
 
 import { readBounded, TooLargeError } from "../lib/bytes.ts";
+import { isObject } from "../lib/json.ts";
 import { countUse, type UsageSink } from "../lib/usage.ts";
 import type { RegionConfig } from "../regions/index.ts";
 import { badRequest, CORS_HEADERS, HttpError } from "./http.ts";
@@ -49,8 +50,6 @@ export interface SharedTotals {
   /** Adds one to the total for [month] (`YYYY-MM`, UTC). */
   add(month: string, total: SharedTotal): Promise<void>;
 }
-
-const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 
 /** Terminals of the regions this deployment serves, by slug. */
 function serves(region: unknown, terminal: unknown, regions: RegionConfig[]): boolean {

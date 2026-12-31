@@ -1,7 +1,7 @@
 // The admin API's store numbers, from what the ingest Worker last read
 // (ingest/stores.ts). The stores' keys are on that Worker, never here.
 
-import { badRequest, unavailable } from "../api/http.ts";
+import { unavailable } from "../api/http.ts";
 import {
   emptyDoc,
   STORES_KEY,
@@ -12,18 +12,7 @@ import {
 } from "../lib/stores/doc.ts";
 import { getJSON, type ObjectStore } from "../lib/store/types.ts";
 import { addDays } from "../lib/time.ts";
-
-const MAX_DAYS = 90;
-const DEFAULT_DAYS = 28;
-
-function daysAsked(url: URL): number {
-  const options = [...url.searchParams];
-  if (options.length === 0) return DEFAULT_DAYS;
-  const [[name, value]] = options as [[string, string]];
-  const days = name === "days" && options.length === 1 && /^\d{1,2}$/.test(value) ? Number(value) : 0;
-  if (days < 1 || days > MAX_DAYS) throw badRequest(`the only option is days, from 1 to ${MAX_DAYS}`);
-  return days;
-}
+import { daysAsked } from "./admin-query.ts";
 
 /** `readFirst` has the stores read again before answering. A store that fails says why in its `error`. */
 export async function storeNumbers(

@@ -18,6 +18,7 @@ import {
   type AdvisoryDocument,
   type StoredAdvisory,
 } from "../lib/advisories.ts";
+import { errorText } from "../lib/errors.ts";
 import { sha256Hex } from "../lib/hash.ts";
 import { stableStringify } from "../lib/json.ts";
 import { keys } from "../lib/publish/layout.ts";
@@ -28,6 +29,7 @@ import { formatInstant } from "../lib/time.ts";
 import { parseWhen } from "../lib/when.ts";
 import { regionById, type RegionConfig } from "../regions/index.ts";
 import { listFlags, putFlag } from "./admin-flags.ts";
+import { json } from "./admin-query.ts";
 import { routerNumbers } from "./admin-router.ts";
 import { regionStatus } from "./admin-status.ts";
 import { storeNumbers } from "./admin-stores.ts";
@@ -41,9 +43,6 @@ const FIELDS = ["header", "description", "url", "effect", "routes", "terminals",
 const MAX_PUSHES = 50;
 /** Tries at a write that another writer got in front of. */
 const MAX_WRITES = 3;
-
-const json = (value: unknown) =>
-  Response.json(value, { headers: { "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" } });
 
 const KEY = /^ADMIN_TOKEN_SHA256(?:_([A-Z0-9_]+))?$/;
 
@@ -320,7 +319,7 @@ export async function handleAdmin(request: Request, deps: Deps, admit?: () => Pr
     return await putAdvisory(deps, region, id, await readBody(request), preview);
   } catch (e) {
     const error = e instanceof HttpError ? e : unavailable("try again later");
-    if (error !== e) deps.log(`admin request failed: ${(e instanceof Error ? e.message : String(e)).slice(0, 300)}`);
+    if (error !== e) deps.log(`admin request failed: ${errorText(e)}`);
     const res = errorResponse(error);
     res.headers.delete("Access-Control-Allow-Origin");
     res.headers.delete("Access-Control-Expose-Headers");

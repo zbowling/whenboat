@@ -3,6 +3,8 @@
 // never count. The client's IP address is the limiter's key and nothing
 // else: never stored or logged.
 
+import { errorText } from "../lib/errors.ts";
+
 /** The slice of the Workers rate-limiting binding used here. */
 export interface Limiter {
   limit(options: { key: string }): Promise<{ success: boolean }>;
@@ -74,7 +76,7 @@ export function admission(
     try {
       return (await limiter.limit({ key })).success;
     } catch (e) {
-      log(`rate limiter: ${e instanceof Error ? e.message : String(e)}`.slice(0, 300));
+      log(`rate limiter: ${errorText(e)}`);
       return true;
     }
   };

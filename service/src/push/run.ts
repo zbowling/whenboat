@@ -2,6 +2,7 @@
 // (docs/domain/route-alerts.md). Runtime-neutral but for D1.
 
 import { alertsFeed, readAdvisoryDocument, type StoredAdvisory } from "../lib/advisories.ts";
+import { errorText } from "../lib/errors.ts";
 import { keys } from "../lib/publish/layout.ts";
 import { tagFor, type AppName, type PushJob } from "../lib/push/message.ts";
 import { planPushes, type RouteIndex } from "../lib/push/plan.ts";
@@ -90,8 +91,6 @@ const MAX_SEND_ATTEMPTS = 5;
 const APNS_TOKEN_MS = 45 * 60_000;
 const APNS_TOKEN_MIN_MS = 20 * 60_000;
 const FCM_TOKEN_MS = 50 * 60_000;
-
-const errorText = (e: unknown) => (e instanceof Error ? e.message : String(e)).slice(0, 300);
 
 export const sendingOn = (env: PushEnv): boolean => env.PUSH_ENABLED === "true";
 

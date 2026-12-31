@@ -1,6 +1,7 @@
 // Parking records (docs/domain/parking.md "Records"): checking one, applying
 // corrections, and choosing the readings that may be called live. Pure.
 
+import { isObject } from "../json.ts";
 import { formatInstant, isDate, parseInstant } from "../time.ts";
 import {
   COUNT_TYPES,
@@ -25,7 +26,6 @@ export const LIVE_MIN_COVERAGE = 0.95;
 /** Why a record was refused. */
 export type Refusal = "shape" | "lot" | "method" | "value" | "interval" | "clock" | "coverage";
 
-const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 const text = (v: unknown): v is string => typeof v === "string" && v !== "" && v.length <= 128;
 const count = (v: unknown): v is number => typeof v === "number" && Number.isInteger(v) && v >= 0;
 const oneOf = <T extends string>(list: readonly T[], v: unknown): v is T => list.some((x) => x === v);

@@ -4,6 +4,7 @@
 // Runtime-neutral. Advisories are banners only: nothing here touches boards,
 // `/realtime` or `/departures`.
 
+import { isObject } from "./json.ts";
 import { formatInstant, isDate } from "./time.ts";
 import type { FeedAlert, ISODateTime, RealtimeAlert } from "./types.ts";
 
@@ -75,9 +76,6 @@ const ITEM_FIELDS = [
   "updatedAt",
 ] as const;
 const DOCUMENT_FIELDS = ["schema", "region", "advisories"];
-
-type JsonObject = Record<string, unknown>;
-const isObject = (v: unknown): v is JsonObject => typeof v === "object" && v !== null && !Array.isArray(v);
 
 const INSTANT_RE = /^(\d{4}-\d{2}-\d{2})T([01]\d|2[0-3]):[0-5]\d:[0-5]\d(\.\d{1,9})?(Z|[+-]([01]\d|2[0-3]):[0-5]\d)$/;
 

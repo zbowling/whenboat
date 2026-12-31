@@ -3,6 +3,8 @@
 // `/vessels` passes it on for the 3D map's clouds and light. It is a picture
 // only, never part of an answer.
 
+import { isObject } from "../json.ts";
+
 /** An observation older than this says nothing about the sky now. A station reports at least hourly. */
 export const SKY_STALE_MS = 2 * 60 * 60 * 1000;
 /** A station's clock may run a little ahead. */
@@ -32,8 +34,6 @@ export interface SkyDoc {
   observedAt: string;
   attribution: string;
 }
-
-const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null;
 
 /**
  * The newest of a station's observations that says how cloudy it is. About one
