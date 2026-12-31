@@ -10,7 +10,7 @@ import { afterGate, tr } from "../engine/i18n";
 import { boatFacts, type BoatFacts, type BoatFactsLabel, type BoatLabel, findBoat } from "../engine/labels";
 import { clockTime } from "../engine/time";
 import { apiUrl, getJSON } from "./api";
-import { $, h, setText, shareSvg, show, waterSvg } from "./dom";
+import { $, h, s, setText, shareSvg, show, waterSvg } from "./dom";
 import { ui, uiLang } from "./i18n";
 import { keepLetter } from "./model";
 import type { BayMap, BayModel, MapView, Place } from "./live-map";
@@ -128,7 +128,6 @@ const WAIT_MS = 1_000;
 const LATE_MS = 1_000;
 /** With no newer report, the last one is shown this long after it came, and only up to this age of its newest position. */
 const KEEP_MS = { fetched: 120_000, observed: 300_000 };
-const SVG_NS = "http://www.w3.org/2000/svg";
 
 export interface LiveBoatsDeps {
   waveMotion: () => boolean;
@@ -1184,22 +1183,15 @@ function drawMap(host: HTMLElement, terminals: readonly LiveTerminal[], vessels:
   const kx = Math.cos((((minLat + maxLat) / 2) * Math.PI) / 180);
   const spanX = Math.max((maxLon - minLon) * kx, 0.01);
   const spanY = Math.max(maxLat - minLat, 0.01);
-  const s = Math.min((W - 2 * pad) / spanX, (H - 2 * pad) / spanY);
-  const ox = (W - spanX * s) / 2;
-  const oy = (H - spanY * s) / 2;
-  const x = (lon: number) => ox + (lon - minLon) * kx * s;
-  const y = (lat: number) => H - oy - (lat - minLat) * s;
+  const scale = Math.min((W - 2 * pad) / spanX, (H - 2 * pad) / spanY);
+  const ox = (W - spanX * scale) / 2;
+  const oy = (H - spanY * scale) / 2;
+  const x = (lon: number) => ox + (lon - minLon) * kx * scale;
+  const y = (lat: number) => H - oy - (lat - minLat) * scale;
 
-  const svg = document.createElementNS(SVG_NS, "svg");
-  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
-  svg.setAttribute("role", "img");
-  svg.setAttribute("aria-label", ui("live.mapLabel"));
-  const el = (tag: string, attrs: Record<string, string | number>, text?: string) => {
-    const e = document.createElementNS(SVG_NS, tag);
-    for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, String(v));
-    if (text !== undefined) e.textContent = text;
-    svg.append(e);
-    return e;
+  const svg = s("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": ui("live.mapLabel") });
+  const el = (...args: Parameters<typeof s>) => {
+    svg.append(s(...args));
   };
   // Labels never overlap: terminals a boat is at or bound for are placed first, then the rest where they fit.
   const placed: { x0: number; y0: number; x1: number; y1: number }[] = [];
@@ -1216,15 +1208,10 @@ function drawMap(host: HTMLElement, terminals: readonly LiveTerminal[], vessels:
     const cy = y(v.lat);
     const cls = `map-boat ${v.trip ? "on-trip" : "idle"}`;
     if (v.bearing !== null && v.state === "underway") {
-      const g = el("path", {
-        d: "M0,-11 L7,8 L0,4 L-7,8 Z",
-        class: cls,
-        transform: `translate(${cx},${cy}) rotate(${v.bearing})`,
-      });
-      g.append(Object.assign(document.createElementNS(SVG_NS, "title"), { textContent: v.name }));
+      const transform = `translate(${cx},${cy}) rotate(${v.bearing})`;
+      el("path", { d: "M0,-11 L7,8 L0,4 L-7,8 Z", class: cls, transform }, s("title", {}, v.name));
     } else {
-      const g = el("circle", { cx, cy, r: 6, class: cls });
-      g.append(Object.assign(document.createElementNS(SVG_NS, "title"), { textContent: v.name }));
+      el("circle", { cx, cy, r: 6, class: cls }, s("title", {}, v.name));
     }
     if (v.trip && v.state === "underway") {
       const box = { x0: cx + 10, y0: cy - 22, x1: cx + 14 + v.name.length * 9.4, y1: cy - 4 };

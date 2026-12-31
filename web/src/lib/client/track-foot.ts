@@ -19,6 +19,7 @@
 // on one shows its caption (spec §5).
 
 import { tr } from "../engine/i18n";
+import { s } from "./dom";
 import { uiLang } from "./i18n";
 import markSvg from "../../../public/mark.svg?raw";
 import {
@@ -52,7 +53,6 @@ import {
   wrapCaption,
 } from "./track-motion";
 
-const SVG_NS = "http://www.w3.org/2000/svg";
 /** Drawing room above the wave box: a boat on a crest, bobbing, reaches about 19 px above it. */
 const ABOVE = 26;
 /** The lane's first line: 6 px below the lowest point the wave reaches. */
@@ -113,18 +113,6 @@ const glyphEl = (glyph: TrackBoardingGlyph): SVGSVGElement =>
 // Dock 1, "plank pier to shore": x from the berth (the docked bow), y in the wave box.
 const DECK_Y = 5;
 const PILINGS = [11, 26, 41];
-
-type Attrs = Record<string, string | number>;
-function s<K extends keyof SVGElementTagNameMap>(
-  tag: K,
-  attrs: Attrs = {},
-  ...children: (SVGElement | string)[]
-): SVGElementTagNameMap[K] {
-  const el = document.createElementNS(SVG_NS, tag);
-  for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, String(v));
-  el.append(...children);
-  return el;
-}
 
 const n = (v: number) => String(Math.round(v * 100) / 100);
 /** Sets an attribute only when it changed, so a still frame touches nothing. */

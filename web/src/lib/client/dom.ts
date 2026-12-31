@@ -37,6 +37,22 @@ export function h<K extends keyof HTMLElementTagNameMap>(
   return el;
 }
 
+const SVG_NS = "http://www.w3.org/2000/svg";
+
+type Attrs = Record<string, string | number>;
+
+/** An SVG element, as `h` makes an HTML one. */
+export function s<K extends keyof SVGElementTagNameMap>(
+  tag: K,
+  attrs: Attrs = {},
+  ...children: (SVGElement | string)[]
+): SVGElementTagNameMap[K] {
+  const el = document.createElementNS(SVG_NS, tag);
+  for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, String(v));
+  el.append(...children);
+  return el;
+}
+
 /** A footnote-style piece: what the line shows, what a screen reader hears, and a link (the attribution). */
 export interface Piece {
   text: string;
@@ -97,25 +113,23 @@ export function show(el: HTMLElement, on: boolean) {
   if (el.hidden === on) el.hidden = !on;
 }
 
-const SVG_NS = "http://www.w3.org/2000/svg";
 /** The bell used on rows and the reminder button (outline, or filled when armed). */
-export function bellIcon(filled: boolean): SVGSVGElement {
-  const svg = document.createElementNS(SVG_NS, "svg");
-  svg.setAttribute("viewBox", "0 0 24 24");
-  svg.setAttribute("width", "20");
-  svg.setAttribute("height", "20");
-  svg.setAttribute("aria-hidden", "true");
-  svg.setAttribute("class", filled ? "bell bell-on" : "bell");
-  const path = document.createElementNS(SVG_NS, "path");
-  path.setAttribute(
-    "d",
-    "M12 3.5a5 5 0 0 0-5 5v3.2c0 1-.4 2-1.1 2.8L4.6 16h14.8l-1.3-1.5c-.7-.8-1.1-1.8-1.1-2.8V8.5a5 5 0 0 0-5-5ZM9.8 18.5a2.3 2.3 0 0 0 4.4 0",
+export const bellIcon = (filled: boolean): SVGSVGElement =>
+  s(
+    "svg",
+    {
+      viewBox: "0 0 24 24",
+      width: 20,
+      height: 20,
+      "aria-hidden": "true",
+      class: filled ? "bell bell-on" : "bell",
+    },
+    s("path", {
+      d: "M12 3.5a5 5 0 0 0-5 5v3.2c0 1-.4 2-1.1 2.8L4.6 16h14.8l-1.3-1.5c-.7-.8-1.1-1.8-1.1-2.8V8.5a5 5 0 0 0-5-5ZM9.8 18.5a2.3 2.3 0 0 0 4.4 0",
+      "stroke-linejoin": "round",
+      "stroke-linecap": "round",
+    }),
   );
-  path.setAttribute("stroke-linejoin", "round");
-  path.setAttribute("stroke-linecap", "round");
-  svg.append(path);
-  return svg;
-}
 
 const CAPACITY = {
   people: {
@@ -142,121 +156,79 @@ const CAPACITY = {
 /** The glyph before a boat's most people or bikes; the words are in the cell's heard text. */
 export function capacityIcon(what: keyof typeof CAPACITY): SVGSVGElement {
   const { box, width, paths } = CAPACITY[what];
-  const svg = document.createElementNS(SVG_NS, "svg");
-  svg.setAttribute("viewBox", box);
-  svg.setAttribute("width", width);
-  svg.setAttribute("height", "12");
-  svg.setAttribute("aria-hidden", "true");
-  svg.setAttribute("class", `cap-${what}`);
-  for (const d of paths) {
-    const path = document.createElementNS(SVG_NS, "path");
-    path.setAttribute("d", d);
-    svg.append(path);
-  }
-  return svg;
+  return s(
+    "svg",
+    { viewBox: box, width, height: 12, "aria-hidden": "true", class: `cap-${what}` },
+    ...paths.map((d) => s("path", { d })),
+  );
 }
 
+/** The ring and the line that ⓘ and the no-service glyph share. */
+const RING = { cx: 10, cy: 10, r: 8.6, fill: "none", stroke: "currentColor", "stroke-width": 1.6 };
+const LINE = { stroke: "currentColor", "stroke-width": 1.8, "stroke-linecap": "round" };
+
 /** The ⓘ that leads a note or a notice (15 px, in the accent via currentColor). */
-export function infoIcon(): SVGSVGElement {
-  const svg = document.createElementNS(SVG_NS, "svg");
-  svg.setAttribute("viewBox", "0 0 20 20");
-  svg.setAttribute("width", "15");
-  svg.setAttribute("height", "15");
-  svg.setAttribute("aria-hidden", "true");
-  svg.setAttribute("class", "info");
-  const ring = document.createElementNS(SVG_NS, "circle");
-  for (const [k, v] of Object.entries({ cx: "10", cy: "10", r: "8.6", fill: "none", stroke: "currentColor" }))
-    ring.setAttribute(k, v);
-  ring.setAttribute("stroke-width", "1.6");
-  const stem = document.createElementNS(SVG_NS, "path");
-  stem.setAttribute("d", "M10 9v5");
-  stem.setAttribute("stroke", "currentColor");
-  stem.setAttribute("stroke-width", "1.8");
-  stem.setAttribute("stroke-linecap", "round");
-  const dot = document.createElementNS(SVG_NS, "circle");
-  for (const [k, v] of Object.entries({ cx: "10", cy: "6.2", r: "1.1", fill: "currentColor" })) dot.setAttribute(k, v);
-  svg.append(ring, stem, dot);
-  return svg;
-}
+export const infoIcon = (): SVGSVGElement =>
+  s(
+    "svg",
+    { viewBox: "0 0 20 20", width: 15, height: 15, "aria-hidden": "true", class: "info" },
+    s("circle", RING),
+    s("path", { d: "M10 9v5", ...LINE }),
+    s("circle", { cx: 10, cy: 6.2, r: 1.1, fill: "currentColor" }),
+  );
 
 /**
  * The no-service glyph: the ⓘ's ring with a slash (SF Symbol `nosign`,
  * Material `block`). Same size and color as ⓘ, so NO_SERVICE differs by
  * shape, never by color, and it is announced as "No service".
  */
-export function noServiceIcon(label: string): SVGSVGElement {
-  const svg = document.createElementNS(SVG_NS, "svg");
-  svg.setAttribute("viewBox", "0 0 20 20");
-  svg.setAttribute("width", "15");
-  svg.setAttribute("height", "15");
-  svg.setAttribute("role", "img");
-  svg.setAttribute("aria-label", label);
-  svg.setAttribute("class", "info no-service");
-  const ring = document.createElementNS(SVG_NS, "circle");
-  for (const [k, v] of Object.entries({ cx: "10", cy: "10", r: "8.6", fill: "none", stroke: "currentColor" }))
-    ring.setAttribute(k, v);
-  ring.setAttribute("stroke-width", "1.6");
-  const slash = document.createElementNS(SVG_NS, "path");
-  slash.setAttribute("d", "M4.2 4.2 15.8 15.8");
-  slash.setAttribute("stroke", "currentColor");
-  slash.setAttribute("stroke-width", "1.8");
-  slash.setAttribute("stroke-linecap", "round");
-  svg.append(ring, slash);
-  return svg;
-}
+export const noServiceIcon = (label: string): SVGSVGElement =>
+  s(
+    "svg",
+    { viewBox: "0 0 20 20", width: 15, height: 15, role: "img", "aria-label": label, class: "info no-service" },
+    s("circle", RING),
+    s("path", { d: "M4.2 4.2 15.8 15.8", ...LINE }),
+  );
 
 /** The ✕ of a dismiss or close button (16 px, in the button's color). */
-export function closeIcon(): SVGSVGElement {
-  const svg = document.createElementNS(SVG_NS, "svg");
-  svg.setAttribute("viewBox", "0 0 24 24");
-  svg.setAttribute("width", "16");
-  svg.setAttribute("height", "16");
-  svg.setAttribute("aria-hidden", "true");
-  const path = document.createElementNS(SVG_NS, "path");
-  for (const [k, v] of Object.entries({
-    d: "M6 6l12 12M18 6 6 18",
-    fill: "none",
-    stroke: "currentColor",
-    "stroke-width": "2",
-    "stroke-linecap": "round",
-  }))
-    path.setAttribute(k, v);
-  svg.append(path);
-  return svg;
-}
+export const closeIcon = (): SVGSVGElement =>
+  s(
+    "svg",
+    { viewBox: "0 0 24 24", width: 16, height: 16, "aria-hidden": "true" },
+    s("path", {
+      d: "M6 6l12 12M18 6 6 18",
+      fill: "none",
+      stroke: "currentColor",
+      "stroke-width": 2,
+      "stroke-linecap": "round",
+    }),
+  );
 
 /** Water with a wave along its top, wider than any panel; CSS crops and centres it. */
-export function waterSvg(): SVGSVGElement {
-  const svg = document.createElementNS(SVG_NS, "svg");
-  svg.setAttribute("viewBox", "0 0 1440 20");
-  svg.setAttribute("width", "1440");
-  svg.setAttribute("height", "20");
-  const path = document.createElementNS(SVG_NS, "path");
-  path.setAttribute("d", `M0 4${"q9-7 18 0t18 0".repeat(40)}V20H0Z`);
-  svg.append(path);
-  return svg;
-}
+export const waterSvg = (): SVGSVGElement =>
+  s(
+    "svg",
+    { viewBox: "0 0 1440 20", width: 1440, height: 20 },
+    s("path", { d: `M0 4${"q9-7 18 0t18 0".repeat(40)}V20H0Z` }),
+  );
 
 /** A tray with an arrow out of it, in the text's color. */
-export function shareSvg(): SVGSVGElement {
-  const svg = document.createElementNS(SVG_NS, "svg");
-  const drawn = {
-    viewBox: "0 0 24 24",
-    width: "22",
-    height: "22",
-    fill: "none",
-    stroke: "currentColor",
-    "stroke-width": "1.8",
-    "stroke-linecap": "round",
-    "stroke-linejoin": "round",
-    "aria-hidden": "true",
-  };
-  for (const [name, value] of Object.entries(drawn)) svg.setAttribute(name, value);
-  const path = document.createElementNS(SVG_NS, "path");
-  path.setAttribute("d", "M12 15V3M8 7l4-4 4 4M8 10.5H6v10h12v-10h-2");
-  svg.append(path);
-  return svg;
-}
+export const shareSvg = (): SVGSVGElement =>
+  s(
+    "svg",
+    {
+      viewBox: "0 0 24 24",
+      width: 22,
+      height: 22,
+      fill: "none",
+      stroke: "currentColor",
+      "stroke-width": 1.8,
+      "stroke-linecap": "round",
+      "stroke-linejoin": "round",
+      "aria-hidden": "true",
+    },
+    s("path", { d: "M12 15V3M8 7l4-4 4 4M8 10.5H6v10h12v-10h-2" }),
+  );
 
 /** An engine line, shown as its text and heard as its spoken form; hidden with none. */
 export function drawSaid(el: HTMLElement, said: { text: string; spoken: string } | null | undefined) {
