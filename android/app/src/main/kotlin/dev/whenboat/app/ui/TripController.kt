@@ -32,6 +32,7 @@ import dev.whenboat.core.engine.TripKey
 import dev.whenboat.core.engine.TripLook
 import dev.whenboat.core.engine.TripPair
 import dev.whenboat.core.engine.TripSource
+import dev.whenboat.core.engine.WelcomeState
 import dev.whenboat.core.engine.chooseTrip
 import dev.whenboat.core.engine.defaultDestination
 import dev.whenboat.core.engine.neverTowardsHere
@@ -100,7 +101,7 @@ sealed interface SetupUi {
 
     data object None : SetupUi
 
-    /** The first-run ask: `Use my location` / `Pick a terminal myself`. */
+    /** The first-run ask: `Continue`, then the system's own question. */
     data object Ask : SetupUi
 
     /** `Finding your terminal…` */
@@ -651,7 +652,9 @@ class TripController(
             val p = profile.value
             ownList.value = false
             if (useLocation) startFinding() else firstRun.value = true
-            p.settings.update { it.copy(useLocation = useLocation, estimateFromLocation = useLocation) }
+            p.settings.update {
+                it.copy(useLocation = useLocation, estimateFromLocation = useLocation, welcome = WelcomeState.Started)
+            }
             p.trips.update { it.copy(askedAt = it.askedAt ?: p.now()) }
             if (!useLocation) g.here.clear()
             g.afterDataChange(p)

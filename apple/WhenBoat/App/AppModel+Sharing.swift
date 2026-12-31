@@ -30,13 +30,17 @@ extension AppModel {
 
     /// The question to show over the answer.
     var sharingAsk: SharingAsk {
-        guard sharingOffered, sharing.open else { return .none }
+        // The first launch has a screen for it (docs/flows/welcome.md).
+        guard sharingOffered, sharing.open, settings.welcome.step == nil else { return .none }
         return settings.sharing.ask(age.group, setUp: setupStage == .none, ordinary: !config.staged, onTrip: !lockScreenTrips.isEmpty)
     }
 
     func chooseSharing(_ action: SharingAction) {
+        let screen = welcomeStep == .sharing
         sharing.open = false
+        welcome.asked = true
         settings.sharing = settings.sharing.applying(action)
+        if screen { welcomeNext() }
     }
 
     /// The question went away without a choice: closed, or the app left the front.

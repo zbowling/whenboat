@@ -95,6 +95,9 @@ struct SettingsView: View {
                     }
                 }
                 SharingSettingsSection()
+                Section {
+                    SettingsPageLink(title: L10n.tr(model.lang, "welcome.clips.title"), identifier: "settings-clips") { ClipsPage() }
+                }
                 AuthorSection()
                 Section {
                     Link("Terms", destination: model.config.site("terms"))

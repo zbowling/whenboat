@@ -88,6 +88,8 @@ private val SharedKind.detail
 fun SharingScreen(
     onChoose: (SharingAction) -> Unit,
     onLeave: () -> Unit,
+    /** Over the page: the first launch's own top, given what its Back does here. */
+    top: @Composable (onBack: () -> Unit) -> Unit = {},
 ) {
     var picking by rememberSaveable { mutableStateOf(false) }
     var kinds by rememberSaveable { mutableStateOf(emptyList<String>()) }
@@ -127,6 +129,7 @@ fun SharingScreen(
             .semantics { paneTitle = title },
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
+        top(back)
         Column(
             Modifier
                 .widthIn(max = MAX_COLUMN)

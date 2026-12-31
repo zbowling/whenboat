@@ -144,8 +144,11 @@ extension AppModel {
         return tripDevice.trips.isEmpty && settings.seed == nil ? firstRunLocated : nil
     }
 
-    /// `Use my location`: the only thing in setup that can raise the OS prompt.
+    /// `Continue` on the first screen: the only thing in setup that can raise the OS prompt.
     func setupUseLocation() {
+        startWelcome()
+        // The demo has none: the list, as after a no.
+        guard location.available else { return setupPickMyself() }
         tripDevice.setup.askedAt = config.clock.now()
         saveDevice()
         setupStage = .finding

@@ -248,12 +248,12 @@ class WoodstockTripTest {
     private fun ask(
         name: String,
         dark: Boolean,
-    ) = capture(name, dark) { TripSetupScreen(SetupUi.Ask, docks(), SetupActions()) }
+    ) = capture(name, dark) { TripSetupScreen(SetupUi.Ask, docks(), SetupActions(), count = 3) }
 
     @Test
     fun firstRunAsk() {
         ask("trip_ask", dark = false)
-        compose.onNodeWithText("Use my location").assertExists()
+        compose.onNodeWithText("Continue").assertExists()
     }
 
     @Test fun firstRunAskDark() = ask("trip_ask_dark", dark = true)

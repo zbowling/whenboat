@@ -453,8 +453,7 @@ extension AppModel {
 
     // MARK: Setup
 
-    /// `Pick a terminal myself` (Woodstock: `I'll pick`): never a prompt, and
-    /// a restored wish is turned off so the switch and the stored wish agree.
+    /// The first run with no location to ask for: the list. A restored wish goes off, so the switch agrees.
     func setupPickMyself() {
         tripDevice.setup.askedAt = config.clock.now()
         saveDevice()
@@ -497,6 +496,7 @@ extension AppModel {
                 catalog: scene.catalog, boards: scene.boards, terminal: terminal, now: now, timeZone: scene.timeZone)
         else { return }
         if tripDevice.setup.askedAt == nil {
+            startWelcome()
             tripDevice.setup.askedAt = config.clock.now()
             saveDevice()
         }

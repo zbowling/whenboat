@@ -44,7 +44,7 @@ the device.
 
 <!-- code -->
 - Apple: `followRoutes`, `unfollowRoute` in [AppModel+RouteAlerts.swift](../../apple/WhenBoat/App/AppModel+RouteAlerts.swift); `following`, `unfollowing` in [RouteAlerts.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/RouteAlerts.swift); `follows` in [RouteAlertsModel.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/RouteAlertsModel.swift)
-- Android: `follow`, `unfollow` in [RouteAlerts.kt](../../android/app/src/main/kotlin/dev/whenboat/app/push/RouteAlerts.kt); `rememberFollowRoutes`, `rememberRouteBell` in [RouteBell.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/RouteBell.kt); `following`, `unfollowing` in [RouteBell.kt](../../android/core/src/main/kotlin/dev/whenboat/core/engine/RouteBell.kt)
+- Android: `follow`, `unfollow` in [RouteAlerts.kt](../../android/app/src/main/kotlin/dev/whenboat/app/push/RouteAlerts.kt); `rememberFollowRoutes`, `rememberRouteBells`, `rememberRouteBell` in [RouteBell.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/RouteBell.kt); `following`, `unfollowing` in [RouteBell.kt](../../android/core/src/main/kotlin/dev/whenboat/core/engine/RouteBell.kt)
 <!-- /code -->
 
 ### Register the device

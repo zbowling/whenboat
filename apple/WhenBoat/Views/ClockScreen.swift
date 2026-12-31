@@ -36,6 +36,7 @@ struct ClockScreen: View {
             width = $0
         }
         .modifier(ScrollsToPickedBoat())
+        .modifier(WelcomeNews(shows: !inPopover))
         .scrollBounceBehavior(.basedOnSize)
         .background(WB.bg)
         .refreshable { await model.pullToRefresh() }
@@ -84,6 +85,7 @@ struct WideClockScreen: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
             .modifier(ScrollsToPickedBoat())
+            .modifier(WelcomeNews())
             .scrollBounceBehavior(.basedOnSize)
             .onGeometryChange(for: Bool.self, of: { $0.size.width < WB.Metric.narrowWidth }, action: { narrow = $0 })
             Rectangle().fill(WB.rule).ignoresSafeArea()

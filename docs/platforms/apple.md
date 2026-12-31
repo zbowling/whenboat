@@ -1244,12 +1244,13 @@ a simulator.
   `HereNearYouTests`, `RoutePickerTests.testNearYouListsTheClosestTerminalsFirst`.
 - **Location.** One ask on first run (`TripSetupView`, over the main
   screen, which can't be tapped or read under it): `Where are you leaving
-  from?` with `Use my location` (the only thing that can raise the OS
-  prompt, When In Use) and `Pick a terminal myself`; Woodstock asks `Which
-  side are you on?`. `Use my location` has the hint `Asks for your
+  from?` with `Continue` (the only thing that can raise the OS
+  prompt, When In Use) under a line that says so; Woodstock asks `Which
+  side are you on?`. `Continue` has the hint `Asks for your
   location.`; at accessibility text sizes only it stays pinned, the wave is
-  dropped, and `Pick a terminal myself` is the last thing in the scrolling
-  column, under the promise (frame 4a). Then `Finding your terminal…` with
+  dropped, and the line is the last thing in the scrolling column, under the
+  promise (frame 4a). The first launch's other screens follow the trip
+  (`WelcomeView`, [flows/welcome.md](../flows/welcome.md)). Then `Finding your terminal…` with
   the system's progress indicator (`Couldn't find you just now` when the
   attempt itself ends with no fix, never on a separate timer; the first fix
   that names a terminal ends the wait, confirmed or not (`FindOutcome.likely`,

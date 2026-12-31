@@ -42,6 +42,8 @@ import dev.whenboat.app.ui.ArriveByContent
 import dev.whenboat.app.ui.BrowseRoute
 import dev.whenboat.app.ui.CommuteEditor
 import dev.whenboat.app.ui.EndsSheetActions
+import dev.whenboat.app.ui.ExampleAlert
+import dev.whenboat.app.ui.FerriesUi
 import dev.whenboat.app.ui.LeavingFromContent
 import dev.whenboat.app.ui.LicensesDialog
 import dev.whenboat.app.ui.LiveOffer
@@ -57,6 +59,7 @@ import dev.whenboat.app.ui.SettingsActions
 import dev.whenboat.app.ui.SettingsScreen
 import dev.whenboat.app.ui.SetupActions
 import dev.whenboat.app.ui.SetupUi
+import dev.whenboat.app.ui.SharingScreen
 import dev.whenboat.app.ui.SheetState
 import dev.whenboat.app.ui.SheetView
 import dev.whenboat.app.ui.TerminalChoice
@@ -67,6 +70,9 @@ import dev.whenboat.app.ui.TripRowUi
 import dev.whenboat.app.ui.TripSettingsUi
 import dev.whenboat.app.ui.TripSetupScreen
 import dev.whenboat.app.ui.UiInputs
+import dev.whenboat.app.ui.WelcomeActions
+import dev.whenboat.app.ui.WelcomeScreens
+import dev.whenboat.app.ui.ferryRow
 import dev.whenboat.app.ui.mainUiState
 import dev.whenboat.app.ui.theme.Space
 import dev.whenboat.app.ui.theme.WB
@@ -74,6 +80,7 @@ import dev.whenboat.app.ui.timetableUiState
 import dev.whenboat.app.ui.widgetUiState
 import dev.whenboat.app.widget.WidgetUpdater
 import dev.whenboat.core.engine.ClockFormat
+import dev.whenboat.core.engine.ENGLISH
 import dev.whenboat.core.engine.LiveFollow
 import dev.whenboat.core.engine.LiveMemory
 import dev.whenboat.core.engine.LiveSettings
@@ -81,7 +88,10 @@ import dev.whenboat.core.engine.LiveStatus
 import dev.whenboat.core.engine.LiveTrip
 import dev.whenboat.core.engine.LiveVariant
 import dev.whenboat.core.engine.ReminderSound
+import dev.whenboat.core.engine.RoutePair
 import dev.whenboat.core.engine.TravelMode
+import dev.whenboat.core.engine.WelcomeOffer
+import dev.whenboat.core.engine.WelcomeStep
 import dev.whenboat.core.engine.liveContent
 import dev.whenboat.core.engine.parseInstant
 import org.junit.AfterClass
@@ -338,9 +348,32 @@ class AccessibilityAuditTest {
     private fun setup(
         screen: String,
         state: SetupUi,
-    ) = baseline.check(screen, AccessibilityAudit.compose(compose, screen) { TripSetupScreen(state, terminals, SetupActions()) })
+    ) = baseline.check(screen, AccessibilityAudit.compose(compose, screen) { TripSetupScreen(state, terminals, SetupActions(), count = 4) })
 
     @Test fun setupAsk() = setup("setup-ask", SetupUi.Ask)
+
+    private fun welcome(
+        screen: String,
+        step: WelcomeStep,
+    ) {
+        val (near, more) =
+            listOf("alameda-seaplane", "oakland").map {
+                listOf(Demo.snapshot().ferryRow(RoutePair.of("sf-ferry-building", it), ENGLISH))
+            }
+        val ferries = FerriesUi("Near you", near, more, alerts = true, ExampleAlert("Route alerts", "Example: cancelled."))
+        baseline.check(
+            screen,
+            AccessibilityAudit.compose(compose, screen) {
+                WelcomeScreens(step, WelcomeOffer(false, true, true, true).steps, ferries, WelcomeActions()) { top ->
+                    SharingScreen({}, {}, top)
+                }
+            },
+        )
+    }
+
+    @Test fun welcomeFerries() = welcome("welcome-ferries", WelcomeStep.Ferries)
+
+    @Test fun welcomeClips() = welcome("welcome-clips", WelcomeStep.Clips)
 
     @Test fun setupFinding() = setup("setup-finding", SetupUi.Finding)
 

@@ -88,6 +88,8 @@ data class SettingsActions(
     val onTrips: () -> Unit = {},
     /** `Help improve WhenBoat`: null where the section isn't shown (no such build, or the age range says no). */
     val onSharing: ((SharingAction) -> Unit)? = null,
+    /** `What it can do`: the first launch's clips again; null where the product has none. */
+    val onClips: (() -> Unit)? = null,
     val armed: ArmedList = ArmedList(),
     /** Route alerts; null where the build, the phone or the demo has none, and the section isn't shown. */
     val routeAlerts: RouteAlertsUi? = null,

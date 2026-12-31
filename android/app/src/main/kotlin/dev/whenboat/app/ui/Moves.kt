@@ -6,6 +6,7 @@
 package dev.whenboat.app.ui
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationSpec
@@ -280,10 +281,15 @@ internal fun ScreenMoves(
         contentKey = { it.last() },
         transitionSpec = {
             val way = if (targetState.size >= initialState.size) 1 else -1
-            val fade = tween<Float>(FADE_MS)
-            (fadeIn(fade) + slideInHorizontally(tween(SCREEN_MS, easing = Settle)) { way * it / 6 }) togetherWith
-                (fadeOut(fade) + slideOutHorizontally(tween(SCREEN_MS, easing = Settle)) { -way * it / 12 })
+            sideways(way)
         },
         label = "screen",
     ) { content(it.last()) }
+}
+
+/** A page comes in from the side it is on: [way] 1 for the end side, -1 for the start. */
+internal fun sideways(way: Int): ContentTransform {
+    val fade = tween<Float>(FADE_MS)
+    return (fadeIn(fade) + slideInHorizontally(tween(SCREEN_MS, easing = Settle)) { way * it / 6 }) togetherWith
+        (fadeOut(fade) + slideOutHorizontally(tween(SCREEN_MS, easing = Settle)) { -way * it / 12 })
 }

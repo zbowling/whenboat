@@ -49,6 +49,7 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalUriHandler
@@ -91,6 +92,7 @@ import dev.whenboat.app.ui.AdvisoryUi
 import dev.whenboat.app.ui.AppViewModel
 import dev.whenboat.app.ui.ArmedList
 import dev.whenboat.app.ui.BrowseRoute
+import dev.whenboat.app.ui.ClipsPage
 import dev.whenboat.app.ui.CommuteEditor
 import dev.whenboat.app.ui.EndsActions
 import dev.whenboat.app.ui.EndsSheet
@@ -107,6 +109,7 @@ import dev.whenboat.app.ui.LocationSheet
 import dev.whenboat.app.ui.LocationSheetActions
 import dev.whenboat.app.ui.MainActions
 import dev.whenboat.app.ui.MainTabBar
+import dev.whenboat.app.ui.NewsSheet
 import dev.whenboat.app.ui.PinDialog
 import dev.whenboat.app.ui.PinMap
 import dev.whenboat.app.ui.PinUi
@@ -133,6 +136,10 @@ import dev.whenboat.app.ui.TripSettingsUi
 import dev.whenboat.app.ui.TripSetupScreen
 import dev.whenboat.app.ui.TwoColumns
 import dev.whenboat.app.ui.UiInputs
+import dev.whenboat.app.ui.WelcomeInputs
+import dev.whenboat.app.ui.WelcomeScreens
+import dev.whenboat.app.ui.YourFerriesSection
+import dev.whenboat.app.ui.YourFerriesUi
 import dev.whenboat.app.ui.arrives
 import dev.whenboat.app.ui.bay.MapLight
 import dev.whenboat.app.ui.findBoat
@@ -145,6 +152,8 @@ import dev.whenboat.app.ui.rememberOnline
 import dev.whenboat.app.ui.rememberPowerSaveMode
 import dev.whenboat.app.ui.rememberRouteAlerts
 import dev.whenboat.app.ui.rememberRouteBell
+import dev.whenboat.app.ui.rememberWelcome
+import dev.whenboat.app.ui.rememberYourFerries
 import dev.whenboat.app.ui.reminderDelivery
 import dev.whenboat.app.ui.sheetZoneNote
 import dev.whenboat.app.ui.theme.WB
@@ -161,16 +170,18 @@ import dev.whenboat.core.engine.GettingThere
 import dev.whenboat.core.engine.PlaceLeg
 import dev.whenboat.core.engine.Plan
 import dev.whenboat.core.engine.SharedFeature
+import dev.whenboat.core.engine.SharingAction
 import dev.whenboat.core.engine.SharingAsk
 import dev.whenboat.core.engine.alternativeLabel
 import dev.whenboat.core.engine.catchable
 import dev.whenboat.core.engine.parseInstant
+import dev.whenboat.core.engine.welcomeText
+import java.time.Instant
+import java.time.ZoneId
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.time.Instant
-import java.time.ZoneId
 import dev.whenboat.core.engine.parseInstant as instant
 
 class MainActivity : ComponentActivity() {
@@ -211,6 +222,7 @@ class MainActivity : ComponentActivity() {
         // name, starts a trip. A link (ACTION_VIEW) only ever navigates.
         if (intent.component?.className == LiveUpdate.ON_MY_WAY) {
             vm.sharing.opened(ordinary = false)
+            vm.welcome.opened(ordinary = false)
             vm.onMyWay(intent.getStringExtra(ReminderReceiver.EXTRA_PROFILE), intent.getStringExtra(LiveUpdate.EXTRA_REMINDER))
             return
         }
@@ -218,7 +230,9 @@ class MainActivity : ComponentActivity() {
             applyDemoExtras(intent)
             // A deep link, a shortcut, the tile, or the assistant's OPEN_APP_FEATURE `feature` extra.
             val link = Shortcuts.linkFor(this@MainActivity, intent)
-            vm.sharing.opened(ordinary = link == null && intent.hasCategory(Intent.CATEGORY_LAUNCHER))
+            val ordinary = link == null && intent.hasCategory(Intent.CATEGORY_LAUNCHER)
+            vm.sharing.opened(ordinary)
+            vm.welcome.opened(ordinary)
             link?.let(vm::handleLink)
         }
     }
@@ -261,6 +275,9 @@ class MainActivity : ComponentActivity() {
         graph.setDemoLocation(DemoLocation.parse(intent.getStringExtra(DemoConfig.EXTRA_LOCATION)))
     }
 }
+
+/** The most of the screen's height the sheet after an update takes. */
+private const val NEWS_SHARE = 0.55f
 
 @Composable
 private fun Root(vm: AppViewModel) {
@@ -374,11 +391,29 @@ private fun Root(vm: AppViewModel) {
     val nearIds by vm.trips.near.collectAsStateWithLifecycle()
     val tripChoice by vm.trips.choice.collectAsStateWithLifecycle()
     val rootView = androidx.compose.ui.platform.LocalView.current
+    val sharingAsk by vm.sharing.ask.collectAsStateWithLifecycle()
+    LaunchedEffect(sharingAsk) { if (sharingAsk != SharingAsk.None) vm.welcome.asked() }
+    val welcome =
+        rememberWelcome(
+            vm.welcome,
+            WelcomeInputs(
+                profile,
+                snapshot,
+                main?.route,
+                settings.pins,
+                tripsInputs.memory,
+                clock,
+                located = tripsInputs.locationOn && vm.trips.closestTerminal() == main?.route?.from?.id,
+                setUp = setup == SetupUi.None && main?.hasData == true,
+                onTrip = trip != null,
+                asked = sharingAsk != SharingAsk.None,
+            ),
+        )
     // `Now showing … to …, near you.`: once per visit, for TalkBack. It waits while anything covers the main
     // screen (a sheet, the picker, the notices, another screen, setup), then is dropped if it's no longer true.
     val covered =
         sheet != null || endsSheet != null || routePicker || advisoryList || stack.lastOrNull() != Screen.Main ||
-            setup != SetupUi.None
+            setup != SetupUi.None || welcome.step != null || welcome.news != null
     LaunchedEffect(announcement, covered) {
         val said = announcement ?: return@LaunchedEffect
         if (covered) return@LaunchedEffect
@@ -401,7 +436,6 @@ private fun Root(vm: AppViewModel) {
                     askPermission.launch(arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION))
                 }
             },
-            onPickMyself = { vm.trips.answerAsk(false) },
             onStopFinding = vm.trips::stopFinding,
             onTerminal = vm.trips::pickTerminal,
             onOpenSettings = {
@@ -468,6 +502,8 @@ private fun Root(vm: AppViewModel) {
     val ageGroup by context.graph.age.group
         .collectAsStateWithLifecycle()
     val sharingOffered = context.graph.sharingAvailable && ageGroup.allowsSharing && profile.kind == ProfileKind.Live
+    // `What it can do`, over Settings.
+    var clips by rememberSaveable { mutableStateOf(false) }
     val settingsTab: @Composable () -> Unit = {
         VariantSettingsScreen(
             settings = settings,
@@ -504,6 +540,7 @@ private fun Root(vm: AppViewModel) {
                     bay3d = vm.liveBay != null,
                     onSharing = vm.sharing::choose.takeIf { sharingOffered },
                     armed = ArmedList(reminders.armed, clock, vm.sheets::remove),
+                    onClips = { clips = true }.takeIf { welcome.offer.clips },
                     routeAlerts = rememberRouteAlerts(profile, snapshot, main?.route),
                 ),
             returnedFrom = returnedFrom,
@@ -530,7 +567,29 @@ private fun Root(vm: AppViewModel) {
         )
     }
 
-    val sharingAsk by vm.sharing.ask.collectAsStateWithLifecycle()
+    val welcomeStep = welcome.step
+    if (welcomeStep != null && stack.last() == Screen.Main) {
+        CompositionLocalProvider(LocalMoves provides !reduceMotion) {
+            Box(Modifier.arrives(Unit, comesIn = true)) {
+                WelcomeScreens(welcomeStep, welcome.offer.steps, welcome.ferries, welcome.actions) { top ->
+                    val choose = { action: SharingAction ->
+                        vm.sharing.choose(action)
+                        welcome.actions.onSkip()
+                    }
+                    SharingScreen(onChoose = choose, onLeave = welcome.actions.onBack, top = top)
+                }
+            }
+        }
+        return
+    }
+    if (clips) {
+        BackHandler { clips = false }
+        CompositionLocalProvider(LocalMoves provides !reduceMotion) {
+            Box(Modifier.arrives(Unit, comesIn = true)) { ClipsPage { clips = false } }
+        }
+        return
+    }
+
     if (sharingAsk == SharingAsk.Full && stack.last() == Screen.Main) {
         DisposableEffect(vm) {
             vm.sharing.onScreen = true
@@ -554,6 +613,8 @@ private fun Root(vm: AppViewModel) {
                     LaunchedEffect(settings.mapLight) { vm.liveBay?.light = MapLight.of(settings.mapLight) }
                     LaunchedEffect(mainTab) { if (mainTab != TAB_SETTINGS) settingsPlace.removeState(TAB_SETTINGS) }
                     val asking = settings.tripModel && setup != SetupUi.None
+                    // The sheet after an update waits under a picker or a sheet the rider opened.
+                    val newsWaits = sheet != null || endsSheet != null || routePicker || advisoryList
                     val liveView by vm.liveView.collectAsStateWithLifecycle()
                     val soughtBoat by vm.soughtBoat.collectAsStateWithLifecycle()
                     val sharedLink by vm.sharedLink.collectAsStateWithLifecycle()
@@ -565,7 +626,19 @@ private fun Root(vm: AppViewModel) {
                         containerColor = WB.colors.bg,
                         // No tabs while the first-run ask is up: it is answered before anything else.
                         bottomBar = {
-                            if (!asking) MainTabBar(selected = mainTab, onSelect = vm::selectTab)
+                            if (!asking) {
+                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                    welcome.news?.takeIf { mainTab == TAB_NEXT && !newsWaits }?.let { rows ->
+                                        DisposableEffect(vm) {
+                                            vm.welcome.newsOnScreen = true
+                                            onDispose { vm.welcome.newsOnScreen = false }
+                                        }
+                                        val tallest = LocalConfiguration.current.screenHeightDp.dp * NEWS_SHARE
+                                        NewsSheet(rows, welcome.ferries.alerts, welcome.actions, tallest, Modifier.arrives(Unit, comesIn = true))
+                                    }
+                                    MainTabBar(selected = mainTab, onSelect = vm::selectTab)
+                                }
+                            }
                         },
                     ) { pad ->
                         // The tab that opens fades in; the map has its own surface and is simply there.
@@ -631,6 +704,7 @@ private fun Root(vm: AppViewModel) {
                                         tripSetup,
                                         remember(snapshot) { snapshot.setupTerminals(::variantStopLabel) },
                                         setupActions,
+                                        count = welcome.offer.steps.size + 1,
                                     )
                                 } else {
                                     // A wide Horizon OS panel puts the full timetable beside the answer (TwoColumns.kt).
@@ -1009,6 +1083,19 @@ private fun Root(vm: AppViewModel) {
                 vm.showRoutePicker(false)
             },
             onDismiss = { vm.showRoutePicker(false) },
+            ferries =
+                rememberYourFerries(
+                    profile,
+                    snapshot,
+                    settings.pins,
+                    main?.route,
+                    onOpen = {
+                        vm.openFerry(it)
+                        vm.showRoutePicker(false)
+                    },
+                    onPin = { vm.welcome.pin(listOf(it)) },
+                    onUnpin = vm.welcome::unpin,
+                ),
             // `Near you`: the engine's nearYou (the closest terminals, quickest first, at most 4), in its order.
             near = remember(snapshot, nearIds) { snapshot.nearTerminals(nearIds) },
             automatic = tripChoice?.source != dev.whenboat.core.engine.TripSource.Pick,
@@ -1156,13 +1243,24 @@ internal fun RoutePicker(
     near: List<dev.whenboat.core.model.Terminal> = emptyList(),
     /** No pick is live: `Closest to me` is the selected row. */
     automatic: Boolean = true,
+    /** `Your ferries`, over everything else on FROM; null for Woodstock. */
+    ferries: YourFerriesUi? = null,
 ) {
     var from by rememberSaveable { mutableStateOf<String?>(null) }
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = WB.colors.bg,
         titleContentColor = WB.colors.ink,
-        title = { Text(stringResource(if (from == null) R.string.pick_from else R.string.pick_to)) },
+        title = {
+            val lang = rememberEngineLanguage()
+            Text(
+                when {
+                    from != null -> stringResource(R.string.pick_to)
+                    ferries != null -> welcomeText(lang, "change")
+                    else -> stringResource(R.string.pick_from)
+                },
+            )
+        },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()).selectableGroup()) {
                 val options = if (from == null) snapshot.boardingTerminals else snapshot.destinationsFrom(from)
@@ -1171,6 +1269,10 @@ internal fun RoutePicker(
                 val notSelectedState = stringResource(R.string.state_not_selected)
                 val closestSelected = from == null && onClosest != null && automatic
                 val nearSelected = from == null && !closestSelected && near.any { it.id == current?.from }
+                if (from == null && ferries != null) {
+                    YourFerriesSection(ferries)
+                    Label(stringResource(R.string.pick_from), Modifier.padding(top = 16.dp, bottom = 4.dp).semantics { heading() })
+                }
                 if (from == null && onClosest != null) {
                     Column(
                         Modifier

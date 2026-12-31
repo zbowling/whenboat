@@ -72,6 +72,7 @@ import dev.whenboat.app.ui.theme.capped
 // ---- Icons (line icons on a 24-unit grid) -----------------------------------
 
 private const val ICON_GRID = 24f
+private const val STAR = "M12 3.2l2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 17l-5.4 2.9 1.1-6.1-4.5-4.2 6.1-.8Z"
 private const val PUSHPIN_ENDS = "M15.2 3.2l5.6 5.6M10.6 13.4L6 18"
 private const val PUSHPIN_HEAD = "M16.2 4.2L12 8.5l-5.3 1 7.8 7.8 1-5.3 4.3-4.2"
 
@@ -103,6 +104,10 @@ private fun lineIcon(
         }.build()
 
 object WhenBoatIcons {
+    /** A pinned route (`Your ferries`), and one that isn't. */
+    val Star = lineIcon("star", listOf(STAR), width = 1.8f)
+    val StarFilled = lineIcon("star-filled", listOf(STAR), width = 1.8f, filled = STAR)
+
     /** A folded map, as Apple's `map`: back to the whole bay. */
     val Map = lineIcon("map", listOf("M3.5 6.2L9 4l6 2.4 5.5-2.2v13.6L15 20l-6-2.4-5.5 2.2Z", "M9 4v13.6M15 6.4V20"), width = 1.8f)
 

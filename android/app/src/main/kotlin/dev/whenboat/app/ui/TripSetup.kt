@@ -27,7 +27,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -38,9 +37,11 @@ import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import dev.whenboat.app.R
+import dev.whenboat.app.Variant
 import dev.whenboat.app.ui.theme.MAX_COLUMN
 import dev.whenboat.app.ui.theme.Space
 import dev.whenboat.app.ui.theme.WB
+import dev.whenboat.core.engine.welcomeText
 
 /** A terminal the list offers: its id and the name as the product shows it. */
 data class TerminalChoice(
@@ -50,8 +51,7 @@ data class TerminalChoice(
 
 data class SetupActions(
     val onUseLocation: () -> Unit = {},
-    val onPickMyself: () -> Unit = {},
-    /** The same words while `Finding your terminal…` shows. */
+    /** `Pick a terminal myself` while `Finding your terminal…` shows. */
     val onStopFinding: () -> Unit = {},
     val onTerminal: (String) -> Unit = {},
     val onOpenSettings: () -> Unit = {},
@@ -63,7 +63,10 @@ fun TripSetupScreen(
     setup: SetupUi,
     terminals: List<TerminalChoice>,
     actions: SetupActions,
+    /** The first launch's screens, this one the first; null leaves its place out. */
+    count: Int? = null,
 ) {
+    val lang = rememberEngineLanguage()
     val title =
         when (setup) {
             SetupUi.Ask -> stringResource(R.string.trip_ask_headline)
@@ -71,8 +74,6 @@ fun TripSetupScreen(
             is SetupUi.Pick -> stringResource(R.string.trip_pick_title)
             else -> ""
         }
-    // At accessibility text sizes the ask's quiet button ends the scrolling column, and only the primary one stays pinned.
-    val large = LocalDensity.current.fontScale >= ACCESSIBILITY_FONT_SCALE
     Column(
         Modifier
             .fillMaxSize()
@@ -81,6 +82,7 @@ fun TripSetupScreen(
             .semantics { if (title.isNotEmpty()) paneTitle = title },
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
+        if (setup == SetupUi.Ask && count != null) WelcomeTop(1, count, onBack = null)
         Column(
             Modifier
                 .widthIn(max = MAX_COLUMN)
@@ -94,7 +96,6 @@ fun TripSetupScreen(
             when (setup) {
                 SetupUi.Ask -> {
                     Ask()
-                    if (large) QuietPick(actions.onPickMyself)
                 }
 
                 SetupUi.Finding -> {
@@ -112,7 +113,7 @@ fun TripSetupScreen(
             }
         }
         if (setup == SetupUi.Ask) {
-            // `Use my location` stays in reach however long the words above it run (the study's frame 4a).
+            // `Continue` stays in reach however long the words above it run (the study's frame 4a).
             Column(
                 Modifier
                     .widthIn(max = MAX_COLUMN)
@@ -120,12 +121,18 @@ fun TripSetupScreen(
                     .padding(horizontal = Space.gutter)
                     .padding(bottom = 16.dp),
             ) {
+                val next = if (Variant.current == Variant.Woodstock) "whereNext.dock" else "whereNext.terminal"
+                Text(
+                    welcomeText(lang, next),
+                    Modifier.fillMaxWidth().padding(vertical = 12.dp),
+                    style = WB.type.note,
+                    color = WB.colors.ink2,
+                )
                 PrimaryButton(
-                    stringResource(R.string.trip_ask_use),
+                    welcomeText(lang, "continue"),
                     actions.onUseLocation,
                     clickLabel = stringResource(R.string.trip_ask_use_hint),
                 )
-                if (!large) QuietPick(actions.onPickMyself)
             }
         }
     }

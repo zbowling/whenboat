@@ -213,7 +213,7 @@ final class AccessibilityAuditTests: XCTestCase {
     func testRoutePicker() throws {
         for v in variants {
             let from = launch(v, ["-WBOpen", "route"])
-            wait(from.navigationBars["Leaving from"], "Leaving from")
+            wait(from.navigationBars["Change your trip"], "Change your trip")
             audit(from, "route-from@\(v.rawValue)", pages: 3)
             from.terminate()
             let to = launch(v, ["-WBOpen", "route-to"])
@@ -228,12 +228,21 @@ final class AccessibilityAuditTests: XCTestCase {
             let app = launch(v, ["-WBSetup", "ask"])
             wait(app.buttons["setup-use-location"], "the ask")
             audit(app, "setup-ask@\(v.rawValue)", pages: v.largest ? 3 : 0)
-            let pick = app.buttons["setup-pick-myself"]
-            for _ in 0..<6 where !(pick.exists && pick.isHittable) { app.swipeUp() }
-            pick.tap()
+            app.buttons["setup-use-location"].tap()
             wait(app.staticTexts["Where do you catch the boat?"], "the list")
             audit(app, "setup-list@\(v.rawValue)", pages: 3)
             app.terminate()
+        }
+    }
+
+    func testWelcome() throws {
+        for v in variants {
+            for step in ["ferries", "clips", "news"] {
+                let app = launch(v, ["-WBWelcome", step, "-WBDemoRouteAlerts", "YES"])
+                wait(app.buttons[step == "clips" ? "welcome-done" : "welcome-not-now"], step)
+                audit(app, "welcome-\(step)@\(v.rawValue)", pages: v.largest ? 3 : 1)
+                app.terminate()
+            }
         }
     }
 

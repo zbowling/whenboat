@@ -21,7 +21,9 @@ import dev.whenboat.app.ui.PickReason
 import dev.whenboat.app.ui.SetupUi
 import dev.whenboat.core.engine.GettingThere
 import dev.whenboat.core.engine.PaceTuning
+import dev.whenboat.core.engine.RoutePair
 import dev.whenboat.core.engine.TripPair
+import dev.whenboat.core.engine.WelcomeState
 import dev.whenboat.core.engine.parseInstant
 import kotlinx.coroutines.runBlocking
 import org.junit.Test
@@ -88,6 +90,8 @@ class TripAppTest {
                     .current()
             }.useLocation,
         )
+        // The first launch's other screens follow the trip.
+        assertEquals(WelcomeState.Started, vm.welcome.state.value)
 
         vm.trips.pickTerminal("alameda-seaplane")
         runMainUntil {
@@ -116,6 +120,11 @@ class TripAppTest {
         }
         assertTrue(File(app.noBackupFilesDir, "trips.json").exists(), "the device file lives outside backups")
         assertFalse(File(app.filesDir, "datastore/trips.json").exists())
+
+        // A pinned route leaves from the terminal on screen.
+        vm.openFerry(RoutePair.of("alameda-seaplane", "sf-ferry-building"))
+        runMainUntil { vm.trips.memory.value.pick != null }
+        assertEquals("alameda-seaplane", vm.trips.memory.value.pick?.from)
 
         // Forget my trips: the memory and the pick go; the seed stays, so the terminal list never comes back.
         vm.trips.forget()
