@@ -2,7 +2,7 @@ import XCTest
 
 @testable import WhenBoatKit
 
-/// The terminal pickers' order and selection (`TerminalChoice`), on a catalog
+/// The terminal pickers' order and destinations (`TerminalChoice`), on a catalog
 /// shaped like the two-operator one: sorted by id, the Ferry Building going
 /// everywhere, and every Golden Gate Ferry terminal going only to it.
 final class TerminalChoiceTests: XCTestCase {
@@ -44,33 +44,5 @@ final class TerminalChoiceTests: XCTestCase {
         XCTAssertEqual(TerminalChoice.destinations(from: "pier-41", in: catalog), [])
         XCTAssertEqual(TerminalChoice.destinations(from: "nowhere", in: catalog), [])
         XCTAssertEqual(TerminalChoice.destinations(from: "", in: catalog), [])
-    }
-
-    /// San Francisco → Alameda Seaplane on screen, From changed to Larkspur.
-    /// To must not stay `alameda-seaplane` behind a blank row, where Show
-    /// departures would give `No boats today` for a pair nobody runs.
-    func testChoosingLarkspurSelectsItsOnlyDestination() {
-        XCTAssertEqual(TerminalChoice.destination("alameda-seaplane", from: "larkspur", in: catalog), "sf-ferry-building")
-        XCTAssertEqual(TerminalChoice.destination("", from: "sausalito", in: catalog), "sf-ferry-building")
-    }
-
-    func testADestinationFromStillServesIsKept() {
-        XCTAssertEqual(TerminalChoice.destination("oakland", from: "main-street-alameda", in: catalog), "oakland")
-        XCTAssertEqual(TerminalChoice.destination("larkspur", from: "sf-ferry-building", in: catalog), "larkspur")
-    }
-
-    /// Several destinations and none of them the current one: nothing is
-    /// chosen, so the row asks and nothing can be shown or saved.
-    func testSeveralDestinationsAndAStaleOneLeavesNothingChosen() {
-        XCTAssertEqual(TerminalChoice.destination("alameda-seaplane", from: "oakland", in: catalog), "")
-        XCTAssertEqual(TerminalChoice.destination("sf-ferry-building", from: "sf-ferry-building", in: catalog), "")
-        XCTAssertEqual(TerminalChoice.destination("oakland", from: "pier-41", in: catalog), "")
-    }
-
-    /// A terminal the catalog doesn't hold (a saved one that is gone, or no
-    /// catalog yet) changes nothing: what was saved stays.
-    func testAnUnknownFromChangesNothing() {
-        XCTAssertEqual(TerminalChoice.destination("oakland", from: "old-pier-9", in: catalog), "oakland")
-        XCTAssertEqual(TerminalChoice.destination("oakland", from: "larkspur", in: []), "oakland")
     }
 }

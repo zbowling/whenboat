@@ -202,17 +202,3 @@ struct TripVisitTests {
         #expect(shown.choice.source == .pick && shown.announcement == nil)
     }
 }
-
-@Suite("Commute model: how long Finding your terminal waits")
-struct FindingWaitTests {
-    /// With no fix at all after 15 s, `Couldn't find
-    /// you just now` (commute-model.md "What each answer does"); a fix in
-    /// hand waits for its confirming fix, and nothing waits past 55 s.
-    @Test func noFixGivesUpAt15SecondsAndAFixWaitsForItsConfirmation() {
-        #expect(!FindingWait.givesUp(elapsed: 14, hasFix: false))
-        #expect(FindingWait.givesUp(elapsed: 15, hasFix: false))
-        #expect(!FindingWait.givesUp(elapsed: 15, hasFix: true), "a first fix may wait 20 s for its second")
-        #expect(!FindingWait.givesUp(elapsed: 54, hasFix: true))
-        #expect(FindingWait.givesUp(elapsed: 55, hasFix: true))
-    }
-}

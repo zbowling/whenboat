@@ -60,14 +60,6 @@ public struct SavedReminders: Sendable {
     /// other.
     public func snapshot() -> (version: Int, armed: [ArmedReminder]) { lock.run { (edits.version, readArmed()) } }
 
-    /// Records a change to `keys` (the rider armed, edited or removed them,
-    /// or an alert's delivery ended or re-keyed one) that a reconcile running
-    /// meanwhile, in this scheduler or another, must leave as it is.
-    public func noteChanged(_ keys: [String]) {
-        guard !keys.isEmpty else { return }
-        lock.run { recordChange(keys) }
-    }
-
     /// Arms `r`, replacing any reminder under its key: the rider's change.
     /// Returns the reminder it replaced.
     @discardableResult

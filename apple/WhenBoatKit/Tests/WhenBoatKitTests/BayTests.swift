@@ -116,7 +116,7 @@ import Testing
         #expect(c.tilt == BayCamera.maxTilt)
         c.tilt(by: -9)
         #expect(c.tilt == 0)
-        c.pan(dx: -100_000, dy: -100_000)
+        c.pan(dx: -100_000, dy: -100_000, x: c.centerX, y: c.centerY)
         #expect(c.target == BayPoint(0.56, 0, 0.895))
         #expect(!c.target.onTable)
     }

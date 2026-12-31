@@ -92,7 +92,6 @@ struct LiveActivityRunTests {
         #expect(alert == nil)
         #expect(s.follow == r.follow)
         #expect(s.wall(s.face.leaveBy) == s.face.leaveBy.addingTimeInterval(60))
-        #expect(s.engine(s.wall(s.face.leaveBy)) == s.face.leaveBy)
     }
 
     @Test func keepEndAndEndNow() throws {

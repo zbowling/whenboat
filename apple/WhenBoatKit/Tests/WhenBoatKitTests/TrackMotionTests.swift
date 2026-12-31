@@ -126,7 +126,6 @@ struct TrackAmbientTests {
         #expect(a.phase(at: t0 + 90) == settled, "it stays at whatever phase it stopped at")
         #expect(a.bob(at: t0 + 30, lag: 0) == 0)
         #expect(settled != 0)
-        #expect(!a.isMoving(at: t0 + 21.3))
 
         a.reset()
         #expect(a.phase(at: t0 + 100) == 0, "the Reduce Motion pose is phase 0")

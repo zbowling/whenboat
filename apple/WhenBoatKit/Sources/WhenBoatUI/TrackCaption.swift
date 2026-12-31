@@ -182,17 +182,6 @@ enum TrackText {
             return n + max(1, CFArrayGetCount(CTFrameGetLines(frame)))
         }
     }
-
-    /// The caption as SwiftUI draws it.
-    static func attributed(_ title: String, _ status: String, size: CGFloat) -> AttributedString {
-        var head = AttributedString(title)
-        head.font = .helvetica(fixed: size, .bold)
-        head.foregroundColor = WB.ink
-        var tail = AttributedString(DotSeparatedText.separator + status)
-        tail.font = .helvetica(fixed: size, .regular)
-        tail.foregroundColor = WB.ink2
-        return head + tail
-    }
 }
 
 // MARK: The pointer and the keys

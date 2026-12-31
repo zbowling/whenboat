@@ -155,7 +155,7 @@ struct SavedRemindersTests {
     /// Every change waits for a writer too, the re-key included (the stress
     /// test above catches an unlocked `rekey` only some of the time). A second thread holds the store's lock; each write
     /// stays out until it lets go, and then lands.
-    @Test(arguments: ["rekey", "put", "remove", "restore", "noteChanged", "finishReconcile"])
+    @Test(arguments: ["rekey", "put", "remove", "restore", "finishReconcile"])
     func writesWaitForAWriter(_ write: String) throws {
         let suite = "wb-saved-reminders-\(UUID().uuidString)"
         let defaults = try #require(UserDefaults(suiteName: suite))
@@ -183,7 +183,6 @@ struct SavedRemindersTests {
             case "put": store.put(b)
             case "remove": store.remove([a.key])
             case "restore": store.restore(nil, ifStill: a)
-            case "noteChanged": store.noteChanged([a.key])
             default: _ = store.finishReconcile(snapshot: before.armed, outcome: [:], touched: [], since: before.version)
             }
             done.signal()
@@ -198,7 +197,6 @@ struct SavedRemindersTests {
         switch write {
         case "rekey": #expect(after.armed == [b])
         case "put": #expect(after.armed == [a, b])
-        case "noteChanged": #expect(after.armed == [a] && after.version == before.version + 1)
         default: #expect(after.armed.isEmpty)
         }
     }

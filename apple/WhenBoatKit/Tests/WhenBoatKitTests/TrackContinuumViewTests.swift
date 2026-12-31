@@ -285,8 +285,7 @@ struct TrackCaptionTests {
     }
 
     /// The engine's words for every element, in its order: departure order
-    /// with the buoy right after the boat the number is for; a caption is
-    /// the title in bold `ink` and ` · ` and the status in `ink2`.
+    /// with the buoy right after the boat the number is for.
     @Test func everyDrawnGlyphHasTheEnginesWordsInTheEnginesOrder() throws {
         let input = try continuumInput("drive-0448")
         var scene = TrackScene()
@@ -295,8 +294,6 @@ struct TrackCaptionTests {
         #expect(shown.map(\.id).firstIndex(of: "buoy") == 1, "the buoy after the 5:20")
         #expect(shown.first?.spoken == "5:20 PM ferry. Your boat. Leave by 5:01 PM.")
         #expect(input.rail.groupLabel == "Today's boats on the timetable. Their places aren't tracked.")
-        let text = TrackText.attributed("5:20 ferry", "your boat · leave by 5:01", size: 13)
-        #expect(String(text.characters) == "5:20 ferry · your boat · leave by 5:01")
     }
 
     /// A tap wobbles the glyph for 2 s (the §17.1 numbers) and never moves

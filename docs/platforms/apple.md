@@ -542,7 +542,7 @@ Activity, controls, App Shortcuts, live boat position.
   made through Siri or Shortcuts while the app reconciles stays as the
   rider left it, in the list and the OS queue (`ReminderQueueTests`, which
   also checks that nothing else writes the list). Each read-modify-write of the list or the edit record
-  (`put`, `remove`, `restore`, `rekey`, `noteChanged`, `finishReconcile`)
+  (`put`, `remove`, `restore`, `rekey`, `finishReconcile`)
   holds one lock: an in-process `NSLock` per lock file and `flock` on
   `reminders.lock` in the App Group container
   (`AppConfig.remindersLockFile`; demo mode `reminders-demo.lock`), so the

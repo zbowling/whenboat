@@ -253,9 +253,6 @@ public struct AmbientWave: Sendable, Hashable {
 
     public var isRunning: Bool { kTo > 0 }
 
-    /// True while it moves at all: running, resuming or settling.
-    public func isMoving(at t: Date) -> Bool { kTo > 0 || k(at: t) > 0.0005 }
-
     /// When a settle in progress ends (nil when it runs or is already still).
     public func settleEnd(at t: Date) -> Date? {
         guard kTo == 0, k(at: t) > 0.0005 else { return nil }

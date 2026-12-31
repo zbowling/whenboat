@@ -164,8 +164,6 @@ public struct BayCamera: Sendable, Equatable {
         settle()
     }
 
-    public mutating func pan(dx: Double, dy: Double) { pan(dx: dx, dy: dy, x: centerX, y: centerY) }
-
     /// Goes toward what is under (x, y), or back from it, which keeps it there.
     public mutating func zoom(by factor: Double, x: Double, y: Double) {
         let around = ground(x: x, y: y)

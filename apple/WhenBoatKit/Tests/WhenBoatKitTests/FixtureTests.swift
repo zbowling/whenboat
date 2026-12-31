@@ -254,10 +254,6 @@ struct TimeTests {
         #expect(WBTime.isoWeekday("2026-12-06") == 7)
         #expect(WBTime.absoluteDate("2026-12-06") == "Sun Dec 6")
     }
-    @Test func stopwatchSuggestionRoundsUp() {
-        #expect(AccessEstimator.suggestion(fromSamples: [900, 1020, 960]) == 16)
-        #expect(AccessEstimator.suggestion(fromSamples: []) == nil)
-    }
     @Test func spokenSummaryNamesAllThreeLevels() throws {
         let sc = Fixtures.json("scenarios/evening-12-min.json")
         let a = Engine.answer(

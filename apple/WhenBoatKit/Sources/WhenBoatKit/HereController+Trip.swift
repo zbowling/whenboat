@@ -80,20 +80,13 @@ public enum FindOutcome: Hashable, Sendable {
 }
 
 /// How long `Finding your terminal…` waits (commute-model.md "What each
-/// answer does"): with no fix at all after 15 s, `Couldn't find you just
-/// now`. The first fix that names a terminal ends it, confirmed or not
-/// (`FindOutcome.likely`), and nothing waits past `maxSeconds`.
+/// answer does"). The fix request's own timeout ends an ask that brings
+/// nothing after 15 s (`HereController.fixTimeout`), and the first fix that
+/// names a terminal ends the wait, confirmed or not (`FindOutcome.likely`).
 public enum FindingWait {
-    /// The first fix's own limit, counted from the OS's answer.
-    public static let firstFixSeconds = 15
     /// A backstop: a first fix takes at most 15 s, and 30 s when it gets the
     /// retry at best (`requestFix`: a `rough` fix, or `wantsPrecise`).
     public static let maxSeconds = 55
-
-    /// Whether to stop waiting `elapsed` seconds after the OS answered.
-    public static func givesUp(elapsed: Int, hasFix: Bool) -> Bool {
-        elapsed >= maxSeconds || (elapsed >= firstFixSeconds && !hasFix)
-    }
 }
 
 extension HereController {

@@ -45,13 +45,4 @@ public enum AccessEstimator {
         guard let includes = includesParkingAndWalk else { return (minutes, true) }
         return (minutes + (includes ? 0 : (parkingAndWalkMinutes ?? 0)), false)
     }
-
-    /// Suggests a value from stopwatch samples: the median, rounded up.
-    public static func suggestion(fromSamples seconds: [Int]) -> Int? {
-        guard !seconds.isEmpty else { return nil }
-        let sorted = seconds.sorted()
-        let mid = sorted.count / 2
-        let median = sorted.count % 2 == 1 ? Double(sorted[mid]) : Double(sorted[mid - 1] + sorted[mid]) / 2
-        return Int((median / 60).rounded(.up))
-    }
 }

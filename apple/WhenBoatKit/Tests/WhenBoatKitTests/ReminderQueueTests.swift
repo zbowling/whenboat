@@ -254,7 +254,7 @@ struct ReminderQueueTests {
         #expect(placed.isEmpty, "already due")
     }
 
-    /// `noteChanged`, `put` and `remove` are a read-modify-write of one
+    /// `put` and `remove` are a read-modify-write of one
     /// defaults value. Unlocked, the app and the widget extension could each
     /// read version N and write N+1, and one change (Siri's) would be lost to
     /// the next reconcile.
@@ -288,10 +288,10 @@ struct ReminderQueueTests {
         let defaults = try #require(UserDefaults(suiteName: suite))
         defer { defaults.removePersistentDomain(forName: suite) }
         let first = SavedReminders(defaults: defaults)
-        for i in 0..<300 { first.noteChanged(["k\(i)"]) }
+        for i in 0..<300 { first.remove(["k\(i)"]) }
         let start = SavedReminders(defaults: defaults).version
         #expect(start == first.version, "one version for every writer")
-        SavedReminders(defaults: defaults).noteChanged(["late"])
+        SavedReminders(defaults: defaults).remove(["late"])
         #expect(first.changed(since: start) == ["late"])
         let stored = try #require(defaults.data(forKey: SavedReminders.editsKey))
         #expect(stored.count < 8_000, "bounded: \(stored.count) bytes")

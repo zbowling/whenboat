@@ -43,9 +43,6 @@ public struct LiveActivityState: Codable, Hashable, Sendable {
     /// An engine instant on the device clock, for an OS timer, bar or date.
     public func wall(_ d: Date) -> Date { d.addingTimeInterval(offset) }
 
-    /// The engine instant behind a device-clock date.
-    public func engine(_ d: Date) -> Date { d.addingTimeInterval(-offset) }
-
     /// The bar's fill drawn still (Reduce Motion): the fraction of `progress`
     /// at the instant of the last update, so `Leave now` never shows an empty
     /// bar. 0…1; a bar with no length is full.

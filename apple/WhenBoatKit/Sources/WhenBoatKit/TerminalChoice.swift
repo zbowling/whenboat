@@ -18,18 +18,4 @@ public enum TerminalChoice {
         guard let origin = terminals.first(where: { $0.id == from }) else { return [] }
         return byName(terminals.filter { origin.destinations.contains($0.id) })
     }
-
-    /// The destination to select once `from` is chosen: `current` while
-    /// `from` still goes there; otherwise the only destination when there is
-    /// exactly one (every Golden Gate Ferry terminal goes only to the Ferry
-    /// Building); otherwise none (`""`), so the picker shows its placeholder
-    /// and nothing can be shown or saved for a pair no boat serves. A `from`
-    /// the catalog doesn't hold (a saved terminal that is gone, or no
-    /// catalog yet) changes nothing.
-    public static func destination(_ current: String, from: String, in terminals: [Terminal]) -> String {
-        guard terminals.contains(where: { $0.id == from }) else { return current }
-        let offered = destinations(from: from, in: terminals)
-        if offered.contains(where: { $0.id == current }) { return current }
-        return offered.count == 1 ? offered[0].id : ""
-    }
 }
