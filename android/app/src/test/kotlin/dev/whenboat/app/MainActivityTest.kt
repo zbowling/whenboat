@@ -24,6 +24,7 @@ import dev.whenboat.app.ui.AppViewModel
 import dev.whenboat.app.ui.RouteStop
 import dev.whenboat.app.ui.TAB_LIVE
 import dev.whenboat.app.ui.TAB_NEXT
+import dev.whenboat.app.ui.TAB_SETTINGS
 import dev.whenboat.core.engine.TripSource
 import kotlinx.coroutines.runBlocking
 import org.junit.Rule
@@ -137,7 +138,7 @@ class MainActivityTest {
 
     /** A fix that turns the trip while Live boats is up is said back on Next boat, where that trip shows, and only once. */
     @Test
-    fun theNewTripIsNotSaidOverLiveBoats() {
+    fun theNewTripWaitsForTheAnswersTab() {
         val spoken = shadowOf(app.getSystemService(AccessibilityManager::class.java)).apply { setEnabled(true) }
 
         fun said() =
@@ -165,17 +166,24 @@ class MainActivityTest {
                 }
             }
             locatedAt(TripDemo.atSf, TripDemo.SF)
-            vm.selectTab(TAB_LIVE)
-            locatedAt(DemoLocation(37_776_400, -122_298_700, 10.0), TripDemo.SEAPLANE)
-            compose.mainClock.advanceTimeBy(1_000)
-            shadowOf(Looper.getMainLooper()).idle()
-            assertEquals(emptyList(), said())
-            val text = assertNotNull(vm.trips.announcement.value).text
-            vm.selectTab(TAB_NEXT)
-            runUntil("it is said") { said().isNotEmpty() }
-            compose.mainClock.advanceTimeBy(1_000)
-            shadowOf(Looper.getMainLooper()).idle()
-            assertEquals(listOf(text), said())
+            val seaplane = DemoLocation(37_776_400, -122_298_700, 10.0)
+            for (
+            (tab, spot, terminal) in
+            listOf(Triple(TAB_LIVE, seaplane, TripDemo.SEAPLANE), Triple(TAB_SETTINGS, TripDemo.atSf, TripDemo.SF))
+            ) {
+                val before = said()
+                vm.selectTab(tab)
+                locatedAt(spot, terminal)
+                compose.mainClock.advanceTimeBy(1_000)
+                shadowOf(Looper.getMainLooper()).idle()
+                assertEquals(before, said())
+                val text = assertNotNull(vm.trips.announcement.value).text
+                vm.selectTab(TAB_NEXT)
+                runUntil("it is said") { said().size > before.size }
+                compose.mainClock.advanceTimeBy(1_000)
+                shadowOf(Looper.getMainLooper()).idle()
+                assertEquals(before + text, said())
+            }
         }
     }
 

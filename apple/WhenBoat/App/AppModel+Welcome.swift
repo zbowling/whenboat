@@ -59,6 +59,9 @@ extension AppModel {
     /// The first run or one of the first launch's screens covers the main screen.
     var isCovered: Bool { setupStage != .none || welcomeStep != nil }
 
+    /// Something hides the answer: another tab, a sheet, the first run or the sheet after an update.
+    var answerCovered: Bool { mainTab != .next || presentedSheet != nil || isCovered || welcome.newsShows }
+
     /// The rider answered `Where are you leaving from?`.
     func startWelcome() {
         welcome.forward = true

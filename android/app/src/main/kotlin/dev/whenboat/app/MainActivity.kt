@@ -380,11 +380,11 @@ private fun Root(vm: AppViewModel) {
             ),
         )
     // `Now showing … to …, near you.`: once per visit, for TalkBack. It waits while anything covers the main
-    // screen (a sheet, the picker, the notices, another screen, setup, the first launch, Live boats), then is dropped if it's no
-    // longer true.
+    // screen (a sheet, the picker, the notices, another screen, setup, the first launch, another tab), then is
+    // dropped if it's no longer true.
     val covered =
         sheet != null || endsSheet != null || routePicker != null || advisoryList || stack.lastOrNull() != Screen.Main ||
-            setup != SetupUi.None || mainTab == TAB_LIVE || welcome.step != null || welcome.news != null
+            setup != SetupUi.None || mainTab != TAB_NEXT || welcome.step != null || welcome.news != null
     LaunchedEffect(announcement, covered) {
         val said = announcement ?: return@LaunchedEffect
         if (covered) return@LaunchedEffect
