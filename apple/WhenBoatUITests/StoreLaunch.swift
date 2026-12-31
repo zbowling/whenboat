@@ -105,7 +105,7 @@ extension StoreScreenshots {
         var tries = 0
         held = 0
         while !main.exists {
-            // A simulator just started on a busy Mac can lose the tap: the ask still shows.
+            // On a first launch the tap can miss while the screen settles: the ask still shows.
             if held > 0, ask.exists {
                 ask.tap()
                 allowSystemAlert(preferring: 1, timeout: 1)
