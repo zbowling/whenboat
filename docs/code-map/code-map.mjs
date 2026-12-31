@@ -34,7 +34,7 @@ const BUILT = /(^|\/)dist\//;
 const OPEN = "<!-- files -->";
 const CLOSE = "<!-- /files -->";
 /** Pages that list the code that follows them. The flow pages link each step to its code themselves. */
-const LISTS_CODE = /^docs\/(?!flows\/|code-map\/|design\/(studies|history)\/).+\.md$/;
+const LISTS_CODE = /^docs\/((?!flows\/|code-map\/|design\/(studies|history)\/).+|design\/studies\/bay\/README)\.md$/;
 const NAMES = { apple: "Apple", android: "Android", web: "Web", service: "Service" };
 
 export const isSource = (f) =>
@@ -42,7 +42,7 @@ export const isSource = (f) =>
 
 const COMMENT = /^\s*(\/\/|\/\*|\*|<!--)/;
 /** Lines that may come before a file's opening comment. */
-const PREAMBLE = /^\s*(import\b|package\b|@file:|@_?\w+ import\b|#if\b|#!|---\s*$|"use |$)/;
+const PREAMBLE = /^\s*(import\b|package\b|@file:|@_?\w+ import\b|#(if|else|elseif|endif)\b|#!|---\s*$|"use |$)/;
 
 /** The comment a file opens with, before or just after its imports, as one line of prose; null if it has none. */
 export function openingComment(text) {
@@ -58,7 +58,7 @@ export function openingComment(text) {
             .replace(/(\*\/|-->)\s*$/, "")
             .trim(),
         );
-      const prose = said.filter((l) => !/^(eslint|swiftlint|swift-format|prettier|MARK:|@ts-)/.test(l)).join(" ");
+      const prose = said.filter((l) => !/^(eslint|swiftlint|swift-format|prettier|MARK:|@ts-|swift-tools-version)/.test(l)).join(" ");
       if (prose.trim()) return prose.replace(/\s+/g, " ").trim();
       i--;
       continue;
@@ -73,10 +73,11 @@ export function openingComment(text) {
 /** The first sentence of a comment, without its links to docs, short enough for a list. */
 export function summary(comment, most = 130) {
   const plain = comment
-    .replace(/\s*\((?:see )?(?:docs|service|\.agents)\/[^)]*\)/g, "")
+    .replace(/\s*\((?:see )?(?:docs|service|\.agents)\/(?:[^()]|\([^()]*\))*\)/g, "")
+    .replace(/\s*Rules: (?:docs|service)\/.*$/, "")
     .replace(/\s*Flow: \S+/g, "")
     .trim();
-  const end = /^.*?[^.\s]{2}[.:](?=\s|$)/.exec(plain);
+  const end = /^.*?[^.\s]{2}\.(?=\s|$)/.exec(plain);
   const first = (end ? end[0] : plain).replace(/[.:]$/, "");
   if (first.length <= most) return first;
   return `${first.slice(0, most).replace(/\s+\S*$/, "").replace(/[,;(]$/, "")}…`;
