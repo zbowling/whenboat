@@ -6,7 +6,7 @@
 // Rules: docs/platforms/agents.md, "The MCP server".
 
 import { systemNow } from "./clock";
-import { handle, PROTOCOL_VERSIONS, type Reply, TOOLS } from "./mcp";
+import { handle, isSupported, type Reply, TOOLS, UNSUPPORTED_VERSION, unsupportedVersion } from "./mcp";
 import { liveSource, only } from "./source";
 import { REGION } from "./core";
 import { VERSION } from "./version";
@@ -82,8 +82,7 @@ export default {
     if (req.method !== "POST") return new Response(null, { status: 405, headers: { allow: "POST, OPTIONS", ...CORS } });
 
     const version = req.headers.get("mcp-protocol-version");
-    if (version !== null && !(PROTOCOL_VERSIONS as readonly string[]).includes(version))
-      return rpcError(400, -32022, `Unsupported protocol version: ${version}`);
+    if (version !== null && !isSupported(version)) return json(unsupportedVersion(null, version), 400);
     const length = Number(req.headers.get("content-length") ?? "0");
     if (length > MAX_BODY) return rpcError(413, -32600, "Request too large");
 
@@ -108,6 +107,7 @@ export default {
     }
     const reply = await handle(body, ctx);
     if (reply === null) return new Response(null, { status: 202, headers: CORS });
-    return json(reply, 200, version ? { "mcp-protocol-version": version } : {});
+    const status = "error" in reply && reply.error.code === UNSUPPORTED_VERSION ? 400 : 200;
+    return json(reply, status, version ? { "mcp-protocol-version": version } : {});
   },
 };
