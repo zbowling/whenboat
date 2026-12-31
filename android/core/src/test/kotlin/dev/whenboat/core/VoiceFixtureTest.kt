@@ -181,6 +181,9 @@ class VoiceFixtureTest(
         for (c in m["needsTimetable"]!!.jsonArray.map { it.jsonObject }) {
             assertEquals(c["expect"].str, Voice.needsTimetable(c["appName"].str!!))
         }
+        for (c in m["pickTerminal"]!!.jsonArray.map { it.jsonObject }) {
+            assertEquals(c["expect"].str, Voice.pickTerminal(c["appName"].str!!))
+        }
         for (c in m["notificationsOff"]!!.jsonArray.map { it.jsonObject }) {
             assertEquals(c["expect"].str, Voice.notificationsOff(c["appName"].str!!))
         }

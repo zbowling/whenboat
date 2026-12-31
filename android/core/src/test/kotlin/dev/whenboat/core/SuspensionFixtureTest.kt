@@ -1,5 +1,6 @@
 package dev.whenboat.core
 
+import dev.whenboat.core.engine.AnswerState
 import dev.whenboat.core.engine.AnswerText
 import dev.whenboat.core.engine.ClockFormat
 import dev.whenboat.core.engine.DeliverKind
@@ -8,6 +9,7 @@ import dev.whenboat.core.engine.ReminderSound
 import dev.whenboat.core.engine.SavedReminder
 import dev.whenboat.core.engine.computeAnswer
 import dev.whenboat.core.engine.deliver
+import dev.whenboat.core.engine.glanceNextChange
 import dev.whenboat.core.engine.marked
 import dev.whenboat.core.engine.nextTextChange
 import dev.whenboat.core.engine.parseInstant
@@ -91,6 +93,12 @@ class SuspensionFixtureTest(
         assertEquals(text, a.text, "text")
         assertEquals(e["spoken"]!!.jsonObject[key].str, a.spoken, "spoken")
         assertEquals(parseInstant(e["nextChange"].str!!), nextTextChange(a, now), "nextChange")
+        // With no countdown, a glance surface redraws when the screen does.
+        if (a.state ==
+            AnswerState.Suspended
+        ) {
+            assertEquals(parseInstant(e["nextChange"].str!!), glanceNextChange(a, now), "glance nextChange")
+        }
         if (!like && clock == ClockFormat.H12) {
             for ((sailing, status) in e["rows"]!!.jsonObject) {
                 assertEquals(status.str, a.rows.first { it.sailingId == sailing }.text, sailing)

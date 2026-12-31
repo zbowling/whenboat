@@ -27,6 +27,7 @@ import dev.whenboat.app.ui.DeepLink
 import dev.whenboat.app.ui.drivesTo
 import dev.whenboat.core.engine.TripCheck
 import dev.whenboat.core.engine.TripParking
+import dev.whenboat.core.engine.reachesLotAt
 import kotlinx.coroutines.flow.first
 import java.io.IOException
 import java.time.Duration
@@ -62,8 +63,8 @@ internal suspend fun AppGraph.tripParking(
     if (!offered || !s.drivesTo(from)) return null
     return try {
         val saved = parking.saved.first()
-        val before = marginMinutes + (loadDriverDefaults(p).parking(from) ?: 0)
-        saved.doc?.let { TripParking(it, from, scheduled - Duration.ofMinutes(before.toLong()), Instant.ofEpochMilli(saved.fetchedAt)) }
+        val at = reachesLotAt(scheduled, marginMinutes, loadDriverDefaults(p).parking(from), now = null)
+        saved.doc?.let { TripParking(it, from, at, Instant.ofEpochMilli(saved.fetchedAt)) }
     } catch (e: IOException) {
         // A failing disk: the trip goes on, and its question comes without the reminder.
         Log.w("WhenBoat", "parking not read", e)

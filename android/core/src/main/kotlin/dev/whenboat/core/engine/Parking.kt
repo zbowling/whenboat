@@ -59,6 +59,22 @@ fun parkingLabels(lang: String = ENGLISH) =
         source = tr(lang, "parking.labelSource"),
     )
 
+/**
+ * When a rider who drives reaches the lot for a boat: before its scheduled
+ * departure by the margin and the walk from the lot (null: not known), and
+ * never before [now] (null: nothing holds it back, as in the question after a trip).
+ * Flow: docs/flows/parking.md#show-it-only-to-a-rider-who-drives
+ */
+fun reachesLotAt(
+    scheduledDeparture: Instant,
+    marginMinutes: Int,
+    parkAndWalkMinutes: Int?,
+    now: Instant?,
+): Instant {
+    val at = scheduledDeparture - Duration.ofMinutes((marginMinutes + (parkAndWalkMinutes ?: 0)).toLong())
+    return if (now != null) maxOf(now, at) else at
+}
+
 /** A saved copy older than this says no price. */
 private const val COPY_MAX_DAYS = 14L
 

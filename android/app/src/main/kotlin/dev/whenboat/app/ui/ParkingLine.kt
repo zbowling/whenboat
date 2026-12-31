@@ -52,9 +52,9 @@ import dev.whenboat.core.engine.parkingLabels
 import dev.whenboat.core.engine.parkingRows
 import dev.whenboat.core.engine.parkingText
 import dev.whenboat.core.engine.parseInstant
+import dev.whenboat.core.engine.reachesLotAt
 import dev.whenboat.core.engine.tr
 import dev.whenboat.core.engine.usualTakesLine
-import java.time.Duration
 import java.time.Instant
 
 /** Whether the rider drives to [id], by what they chose or typed for it. */
@@ -78,12 +78,12 @@ private fun UiInputs.parkingFrom(from: String): SavedParking? {
     return parking?.takeIf { listed && settings.drivesTo(from) }
 }
 
-/** When the rider reaches the lot for a boat: before it by the margin and the park-and-walk minutes, and never in the past. */
+/** When the rider reaches the lot for a boat. */
 private fun UiInputs.reachesLot(
     from: String,
     plan: Plan,
     departure: Instant,
-): Instant = maxOf(now, departure - Duration.ofMinutes((plan.marginMinutes + (driver.parking(from) ?: 0)).toLong()))
+): Instant = reachesLotAt(departure, plan.marginMinutes, driver.parking(from), now)
 
 /** How full the lot usually is for each of one day's boats, by its scheduled departure (null: a boat they can't take). */
 internal fun lotRows(

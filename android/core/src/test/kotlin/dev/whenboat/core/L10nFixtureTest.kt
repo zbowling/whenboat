@@ -14,6 +14,7 @@ import dev.whenboat.core.engine.ReminderRequest
 import dev.whenboat.core.engine.ReminderSound
 import dev.whenboat.core.engine.ReminderText
 import dev.whenboat.core.engine.Spoken
+import dev.whenboat.core.engine.SpokenGlance
 import dev.whenboat.core.engine.Voice
 import dev.whenboat.core.engine.WAVE_MOTION_FOOTER
 import dev.whenboat.core.engine.WAVE_MOTION_LABEL
@@ -33,12 +34,14 @@ import dev.whenboat.core.engine.formIndex
 import dev.whenboat.core.engine.fullTime
 import dev.whenboat.core.engine.glanceLeave
 import dev.whenboat.core.engine.glanceLeaveLayout
+import dev.whenboat.core.engine.glanceText
 import dev.whenboat.core.engine.matchLanguage
 import dev.whenboat.core.engine.paceEffect
 import dev.whenboat.core.engine.parseInstant
 import dev.whenboat.core.engine.planReminder
 import dev.whenboat.core.engine.reminderLine
 import dev.whenboat.core.engine.sentences
+import dev.whenboat.core.engine.spokenGlance
 import dev.whenboat.core.engine.tr
 import dev.whenboat.core.engine.waveMotionWords
 import dev.whenboat.core.model.DateStatus
@@ -237,6 +240,27 @@ class L10nFixtureTest {
             val e = c["expect"]
             val want = (e as? JsonObject)?.let { Spoken(it["text"].str!!, it["spoken"].str!!) }
             assertEquals(want, paceEffect(band, c["pace"].str, c["lang"].str!!), "pace $c")
+        }
+    }
+
+    @Test
+    fun glance() {
+        for (c in doc["glance"]!!.jsonObject["cases"]!!.jsonArray.map { it.jsonObject }) {
+            val sc = Fixtures.load("scenarios/${c["scenario"].str}.json")
+            val board = Fixtures.json.decodeFromJsonElement(DepartureBoard.serializer(), sc["board"]!!)
+            val now = parseInstant(sc["now"].str!!)
+            val plan = Fixtures.scenarioPlan(sc)
+            val lang = c["lang"].str!!
+            for (clock in ClockFormat.entries) {
+                val label = "${c["scenario"].str} $lang $clock"
+                val answer = computeAnswer(board, now, plan, sc["deviceTimeZone"].str!!, clock, lang = lang)
+                val g = glanceText(answer, clock, lang)
+                val e = c["expect"]!!.jsonObject[Fixtures.clockKey(clock)]!!.jsonObject
+                assertEquals(e["title"].str to e["ferry"].str, g.title to g.ferry, label)
+                val heard = e["spoken"]!!.jsonObject
+                val spoken = SpokenGlance(heard["title"].str!!, heard["detail"].str!!, heard["next"].str)
+                assertEquals(spoken, spokenGlance(answer, board, plan, clock, now, lang), label)
+            }
         }
     }
 
