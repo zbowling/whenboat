@@ -3,9 +3,9 @@
 # the grant flow (exactly one 4:55 PM request with horn.caf), then on the same
 # simulator the panel's `Reminder set · 4:55 PM`, a renamed trip and late
 # deliveries, renamed trips keeping the rider's Lock Screen choice, a cancelled
-# boat's notice the next day and an alert on a date with no timetable, and the
-# deny flow on its own new iPhone simulator; then the OS notification queue
-# and the running Live Activities.
+# boat's notice and notification the next day and an alert on a date with no
+# timetable, and the deny flow on its own new iPhone simulator; then the OS
+# notification queue and the running Live Activities.
 #
 #   apple/scripts/reminder-acceptance.sh            # creates, runs, deletes two simulators
 #   KEEP=1 apple/scripts/reminder-acceptance.sh     # keeps them for inspection
@@ -73,6 +73,7 @@ run "$grant" testThePanelSaysReminderSetForItsOwnSailing panel
 run "$grant" testRenamedTripThenLateDelivery delivery
 run "$grant" testRenamedTripKeepsTheLockScreenChoice lockscreen
 run "$grant" testACancelledBoatsNoticeEndsWithItsDay notice
+run "$grant" testACancelledBoatsNotificationGoesWithItsMessage withdrawn
 run "$grant" testAnAlertOnADateWithNoTimetableKeepsItsBoat unverified
 fresh deny
 deny=$FRESH
@@ -88,4 +89,4 @@ for i, line in enumerate(open(sys.argv[1])):
     activities = [(a["key"], a["timerStart"], a["leaveBy"]) for a in d.get("liveActivities", [])]
     print(i, "authorization", d["authorization"], alerts, "activities", activities)
 PY
-echo "Screenshots: xcrun xcresulttool export attachments --path $RESULTS/<grant|panel|delivery|lockscreen|notice|unverified|deny>.xcresult --output-path <dir>"
+echo "Screenshots: xcrun xcresulttool export attachments --path $RESULTS/<grant|panel|delivery|lockscreen|notice|withdrawn|unverified|deny>.xcresult --output-path <dir>"
