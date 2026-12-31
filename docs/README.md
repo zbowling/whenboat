@@ -50,13 +50,19 @@ Shuttle: a variant with the same engine, fixtures and API, not a fork.
    - [Travel time from where you are](domain/travel-time.md): the bundled
      travel-time table, the one-shot fix, bands and the hold.
    - [The router](domain/travel-router.md): routed walk, bike and drive
-     times for a place a rider sets on a map; the service side only.
+     times for a place a rider sets on a map, and for where they are with
+     `More exact times` on.
+   - [Arrive by](domain/arrive-by.md): the place a rider leaves from, a time to
+     be there by, and what is asked about a pin; its
+     [design](design/arrive-by.md).
    - [Address search](domain/address-search.md): addresses, streets and
      places while a rider types, from an index of our own; the service side
      only.
    - [Advisories](domain/advisories.md): owner-written outage banners per
      route (scope, one banner, dismissal, offline cache, authoring CLI).
      Built in the service, the CLI, the web board and both apps.
+   - [Suspended boats](domain/suspensions.md): when the operator's alert says
+     service is suspended, how its boats are marked.
    - [Content packs](domain/content-packs.md): what the apps bundle and can
      also download, and how to change it
    - [Commute model](domain/commute-model.md): the one ask for location, the
@@ -72,7 +78,8 @@ Shuttle: a variant with the same engine, fixtures and API, not a fork.
      from the engine, the one-terminal phrase, cancelling an alert by voice,
      terminals in Spotlight, Woodstock's next shuttle.
    - [Terminal parking](domain/parking.md): lot rules, how records and live
-     counts are checked, what each source may say. Off in production.
+     counts are checked, what each source may say. Served in every deployment;
+     no source gives live counts.
    - [Likely boat](flows/likely-boat.md): how the timetable guesses which
      boat runs each sailing
    - [Share links and the App Clip](domain/share-links.md): sharing a route

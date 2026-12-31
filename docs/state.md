@@ -23,7 +23,7 @@
 | **Departure board** | any browser | <https://whenboat.app> | Live; deploys from `main` after the web workflow passes |
 | **Marketing site** | any browser | <https://whenboat.com> | Live, with the private beta sign-up, in English, Spanish, Chinese (Traditional, Simplified), Tagalog and Vietnamese ([localization.md](localization.md)). Store badges for both apps on both stores ([marketing/site.md](marketing/site.md#store-links)). Deploys from `main` with the board |
 | **API and ingest** | Cloudflare Workers + R2 | `https://api.whenboat.com` | Live since 2026-12-06; Live boats and its basemap since 2026-12-20, the rate limit since 2026-12-21, likely boats since 2026-12-23, past passenger counts, delays and cancellations since 2026-12-31. Deployed by hand; the API Worker last from `decdf12f` on 2026-12-31 and the ingest Worker from `485eb9b0` on 2026-12-26. Source: `wrangler deploy` and requests to the live API, 2026-12-31 |
-| **For AI assistants** | the `whenboat` command (npm), an agent skill, an MCP server | `npx whenboat`, `https://mcp.whenboat.app/mcp`, <https://whenboat.com/assistants> | Live since 2026-12-21; 0.1.0 is on npm since 2026-12-31 (UTC). Source: the npm registry, 2026-12-31 |
+| **For AI assistants** | the `whenboat` command (npm), an agent skill, an MCP server | `npx whenboat`, `https://mcp.whenboat.app/mcp`, <https://whenboat.com/assistants> | Live since 2026-12-21; npm serves 0.1.0 since 2026-12-31 (UTC). `npm-release.yml` staged 0.1.1 that day, and npm didn't serve it at 07:00 UTC ([release/npm.md](release/npm.md)). Source: the npm registry and the workflow's runs, 2026-12-31 |
 
 The [Quest debug study](design/studies/bay/README.md) adds a Spatial SDK
 activity for Live boats. Device coverage is in [testing.md](testing.md).
@@ -222,6 +222,18 @@ or intentionally absent. Details per surface: [surfaces.md](surfaces.md).
 | Control Center control | yes | — | — | — | — |
 | Quick Settings tile, app shortcuts | — | — | yes | — | — |
 | `Near you` in the Leaving from picker (since 1.1: up to 4 terminals within 30 minutes, the quickest way there first, none when that is one terminal or every terminal listed, from the engine's `nearYou`) | yes | — (no picker) | yes | — (no picker) | yes |
+| Live boats: a map in 3D and 2D and a list ([live-boats.md](flows/live-boats.md)) | yes (Intel Macs: 2D) | yes, its two docks | yes (Quest: 2D) | yes, its two docks | yes |
+| Share a boat from Live boats ([share-a-boat.md](flows/share-a-boat.md)) | yes | yes | yes | yes | yes |
+| Suspended boats marked ([suspensions.md](domain/suspensions.md)) | yes, except on the watch | yes | yes | yes | yes |
+| The gate a boat leaves from ([leave-time.md](domain/leave-time.md#the-gate)) | yes | — (its docks have none) | yes | — (its docks have none) | yes |
+| Likely boat ([likely-boat.md](flows/likely-boat.md)) | yes | — | yes | — | yes |
+| How full the boat usually is ([how-full.md](flows/how-full.md)) | yes | — | yes | — | yes |
+| Parking at the terminal ([parking.md](flows/parking.md)) | yes | — | yes | — | yes |
+| `More exact times` ([travel-time.md](domain/travel-time.md#more-exact-times)) | iPhone, iPad | yes | yes | yes | yes |
+| `Too far to walk from here` ([travel-time.md](domain/travel-time.md#too-far-from-here)) | iPhone, iPad (widgets and the watch from the app's flag) | yes | yes | yes | yes |
+| Route alerts ([route-alerts.md](domain/route-alerts.md)) | yes (not the Mac direct download) | yes | yes (not Quest) | yes | — |
+| `Help improve WhenBoat` ([sharing.md](flows/sharing.md)) | yes | yes | yes | yes | — |
+| The question after an On my way trip ([trip-check.md](flows/trip-check.md)) | iPhone, iPad | — | yes | — | — |
 | Share a route (`from`/`to` link) | opens `whenboat://` links; no share button | — | opens `whenboat://` links; no share button | — | yes |
 | Telemetry | off | off | off | off | off |
 | Languages: English, Spanish, Chinese (Traditional and Simplified), Tagalog, Vietnamese ([localization.md](localization.md)) | yes (the system's per-app language) | yes | yes (Settings → Display → Language) | yes | yes (Settings → Language) |
@@ -314,8 +326,6 @@ watch app), WhenBoat for macOS, and Woodstock for iOS.
 
 ## In progress (not integrated)
 
-- The store listing for 1.2 ([release/store-worksheet.md](release/store-worksheet.md)):
-  its text still quotes `Leave in`, and "What's New" isn't written.
 - Golden screenshots and documentary captures re-recorded after the build
   4 integration (some were taken from one side of a merge; see
   [testing.md](testing.md#screenshots)).
@@ -331,8 +341,8 @@ package has every command and all seven tools. The server has the first
 three tools (`find_terminals`, `when_to_leave`, `ferry_timetable`) and the
 first card; `arrive_by`, `plan_day_trip`, `service_notices`,
 `terminal_info` and the interactive card wait for a Worker deploy. The
-npm release workflow ([release/npm.md](release/npm.md)) hasn't run yet. Not
-done: a privacy-policy section for the server, and the directory
+npm release workflow ([release/npm.md](release/npm.md)) staged its first
+version, 0.1.1, on 2026-12-31 (UTC). Not done: a privacy-policy section for the server, and the directory
 submissions. UNVERIFIED: the answer card inside a real MCP Apps
 host (it was checked in a test page that speaks the same messages), and
 the 2026-07-28 stateless revision with a client that speaks it.
