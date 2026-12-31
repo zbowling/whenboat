@@ -587,13 +587,22 @@ reminder as it is). The first matching rule wins:
 - The removal message is shown even after the alert sounded (the rider may
   be walking), until rule 1 ends the reminder.
 - **With the app closed**, a removal is still said. The message is saved and
-  waits on the main screen until the rider dismisses it, with its alternatives'
-  labels made when it is drawn. On iPhone, iPad and Android a silent
-  notification with the same words is posted too, when notifications are
+  waits on the main screen until the rider dismisses it or it ends (below), with
+  its alternatives' labels made when it is drawn. On iPhone, iPad and Android a
+  silent notification with the same words is posted too, when notifications are
   allowed. A new confirmation after `moveEarlier` is saved but never posted. The
   Mac app and the web board learn of a removal when they next get data: the Mac
   app has no background refresh, and the web board works only while its page is
   open.
+- **A removal message ends by itself.** It names a time and no day, so on
+  another day it would read as that day's boat. It is deleted at the first of:
+  - the boat's timetable departure, or after it the moment none of the boats
+    the message offers is still to leave;
+  - the end of the day the boat departs: midnight in the terminal's time zone.
+
+  The message for a boat of tomorrow stays through tonight. The web board also
+  drops one when its page loads an hour or more after the removal. Pinned by
+  `reminders/cases.json` `removalNotice`.
 - Edges: rule 1 is inclusive (at exactly 17:20:00, or at exactly a fresh
   17:17 estimate, the boat has gone), and it comes before rules 2–4, so a
   boat that is cancelled, gone or unverified whose time has passed ends

@@ -4397,6 +4397,27 @@ reminders.sheetSailing = {
     }),
   ],
 };
+// How long a removal message waits on the main screen (docs/domain/leave-time.md, "Reconcile").
+const noticeCase = (id, note, now, offers, expect, departure = at(MON, "17:20")) => ({ id, note, now, timeZone: PT, departure, offers, expect });
+reminders.removalNotice = {
+  description:
+    "removalHolds({ departure, offers, now, timeZone }) → boolean: whether a removal message (`The 5:20 PM ferry was cancelled, so its reminder was removed.`, `That sailing is no longer in the timetable`) still shows. departure is the removed boat's timetable departure, saved with the message. offers is how many boats the message offers at now (one that has left, or no longer runs, isn't offered). True while the terminal-local date of now is not after that of departure AND (now < departure OR offers > 0). The words give a time and no day, so on another day they would be read as that day's boat. A message that has ended is deleted, not hidden. The rider can dismiss it sooner, and a new alert for the same boat replaces it.",
+  cases: [
+    noticeCase("before-its-boat", "3:00 PM, the 5:20 cancelled, the 6:05 and the 7:00 offered: 3:00 < 5:20.", at(MON, "15:00"), 2, true),
+    noticeCase("before-its-boat-nothing-offered", "5:19:59 with nothing to offer: the rider may be on the way to it.", at(MON, "17:19:59"), 0, true),
+    noticeCase("at-its-departure-nothing-offered", "5:20:00 and nothing to offer: it ends at the departure, as a reminder does.", at(MON, "17:20:00"), 0, false),
+    noticeCase("after-its-departure-boats-offered", "5:30, and the 6:05 and the 7:00 are still to leave.", at(MON, "17:30"), 2, true),
+    noticeCase("one-boat-still-offered", "6:05:00: the 6:05 has left, the 7:00 hasn't.", at(MON, "18:05:00"), 1, true),
+    noticeCase("the-last-offered-boat-left", "7:00:00: both have left.", at(MON, "19:00:00"), 0, false),
+    noticeCase("the-day-not-over", "The last boat, the 8:10, at 11:59:59 PM: tomorrow's 7:10 and 8:40 are offered and it is still Monday.", at(MON, "23:59:59"), 2, true, at(MON, "20:10")),
+    noticeCase("the-day-is-over", "The same at midnight: on Tuesday `The 8:10 PM ferry was cancelled` would be about Tuesday's, whatever is offered.", at(TUE, "00:00:00"), 2, false, at(MON, "20:10")),
+    noticeCase("days-later", "Monday's 5:20, read on Thursday at 4:40 PM, before Thursday's 5:20.", at("2026-12-10", "16:40"), 0, false),
+    noticeCase("a-boat-of-tomorrow", "Monday 10 PM, Tuesday's 7:10 AM cancelled: its day hasn't come, so it isn't over.", at(MON, "22:00"), 2, true, at(TUE, "07:10")),
+    noticeCase("a-boat-of-tomorrow-the-next-morning", "Tuesday 6:00 AM: 6:00 < 7:10, the same day.", at(TUE, "06:00"), 2, true, at(TUE, "07:10")),
+    noticeCase("a-boat-after-midnight", "Monday's 24:15 trip leaves on Tuesday at 12:15 AM. At 12:05 AM its day is Tuesday, not Monday.", at(TUE, "00:05"), 0, true, at(TUE, "00:15")),
+    noticeCase("the-terminals-day", "2:30 AM Tuesday in New York is 11:30 PM Monday at the terminal: not over.", "2026-12-08T02:30:00-05:00", 1, true),
+  ],
+};
 reminders.remindTarget = {
   description:
     "remindTarget(board, plan, here, armed, now): the sailing the Android tile and `Remind me` shortcut open the sheet for while a hold is in memory: the first usable sailing, in departure order, with effectiveDeparture − (sheetAccessMinutes(s).minutes + margin) ≥ now. expect gives its id and that default. Without here it is the typed choice, as today.",

@@ -405,9 +405,10 @@ as on iPhone, and so does the mode row (in the left column's route). Screenshots
 
 - **Shows:** the leave alert (`.timeSensitive`, sound `horn.caf`), with
   the `On my way` action (`LeaveAlertCategory`); removal notices for a
-  cancelled boat, saved until the rider dismisses them, and on iPhone and iPad
-  also a silent notification when the app is closed; the confirmation line in
-  the app.
+  cancelled boat, saved until the rider dismisses them or
+  [they end](domain/leave-time.md#reconcile-new-data-for-an-armed-reminder),
+  and on iPhone and iPad also a silent notification when the app is closed; the
+  confirmation line in the app.
 - **Engine:** `ReminderPlanner.plan`, `.reconcile` (incl. a renamed trip's
   re-key), `.deliver`, `.confirmationHolds` (`Kit/Reminders.swift`);
   storage `Kit/SavedReminders.swift`, `Kit/ReminderQueue.swift`. Legacy
