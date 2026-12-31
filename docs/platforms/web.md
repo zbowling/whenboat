@@ -214,22 +214,26 @@ timetable built into this site on Sat Dec 5.` (`Offline.` when offline,
   - **Between retries the board stays `error`.** A realtime refresh while
     the last full sync failed keeps `error` (and the status line) however
     realtime answers; only a completed full sync reports `online`.
-- Realtime: only if `manifest.realtime.supported`, only while the page is
-  visible, never faster than `realtime.pollSeconds`. In this release 511
-  realtime is not enabled, so there is no live-updates line at all: the
-  footnote names the timetable (`San Francisco Bay Ferry timetable`), and
-  `/support` says so (it quotes only what the board shows; `e2e/board.spec.ts`
-  checks every quote on it against the board and Settings).
+- Realtime: only if `manifest.realtime.supported`, every
+  `realtime.pollSeconds` while the page is visible (60 when the manifest gives
+  none), never faster than every 15 seconds. While the manifest says realtime
+  isn't supported there is no live-updates line at all: the footnote names the
+  timetable (`San Francisco Bay Ferry timetable`), and `/support` says so (it
+  quotes only what the board shows; `e2e/board.spec.ts` checks every quote on
+  it against the board and Settings).
 - Every call the board makes is listed in `docs/privacy/inventory.md`,
   including the same-origin `GET /data/sfbay-snapshot.deflate` and
   `GET /data/sfbay-travel.deflate` (for `Use my location`, and once per
   page load for the directions link, switch on or off);
   `e2e/privacy.spec.ts` fails on any request the inventory doesn't name.
-  No request is made or chosen because of the rider's position: every
-  request covers the whole region (see "From where you are").
+  Two kinds of request depend on where the rider is, and no others: with
+  [`More exact times`](../domain/travel-time.md#more-exact-times) on, their
+  rounded point goes to the router, and with location on, the Live boats maps
+  load the tiles around their closest dock, or around them after a tap on
+  `My location`.
 - A full sync runs at most every 5 minutes while visible (manifest polling
-  every 15 minutes otherwise), on `online`, and on becoming visible, and
-  sooner only to retry a failed one (above).
+  every 15 minutes otherwise), on `online` (once, in a hidden tab too), and on
+  becoming visible, and sooner only to retry a failed one (above).
 - Alerts (`manifest.links.alerts`, else `/v1/regions/{region}/alerts`):
   fetched whether or not realtime is supported, on load, when the page
   becomes visible or comes back online if the last attempt was at least
@@ -651,6 +655,9 @@ request or the console):
 | `wb:tripsTable`       | The version of the travel table the remembered trips' estimates came from ([travel-time.md](../domain/travel-time.md#usual-time-and-the-travel-table)).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | `client/trips.ts` |
 | `wb:route`            | The last trip the rider picked, or a migrated commute's: the seed when nothing is remembered. `Forget my trips` erases it.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | `client/route.ts` |
 
+The other keys (the alert, language, theme, map view, `More exact times` and
+dismissed notices) are in [inventory.md](../privacy/inventory.md).
+
 Every read is tolerant: a value this build can't read is dropped field by
 field or entry by entry, never thrown on. Reset removes every `wb:` key and
 writes nothing back (`resetPrefs`); nothing is written at load either. The
@@ -763,15 +770,21 @@ validate). `Your timing`:
   (the apps draw a quiet glyph beside each choice in
   Settings; the board has none: owner question B14 in travel-time.md);
 - `Use my location` and its status rows ([below](#from-where-you-are-location)),
-  with one line under it while location is off (`Your location stays in
-this browser.`) and the whole of what location does once it is in use;
+  with one line under it while location is off (`Your location stays in this
+browser unless you turn on More exact times.`), and the `More exact times`
+  switch and the whole of what location does once it is in use;
 - `Trips WhenBoat remembers`: every stored field of every entry in words,
   with full terminal names, newest first under day headings (`Today`,
   `Yesterday`, else the date), the pick while one is stored, the
   retention line, and `Forget my trips` (asks once, then erases `wb:trips`,
-  `wb:pick` and `wb:route`). It works with location off.
+  `wb:pick` and `wb:route`). It works with location off;
+- `Directions open in`, last ([below](#directions-to-the-terminal)).
 
-Then Display (clock, Wave motion), Privacy, About, Reset. There is no
+The other sections and their order are in
+[components.md](../design/components.md#settings): `Display` (language, clock,
+theme, `Wave motion`, `Light on the 3D map`, `Real weather on the 3D map`), who
+makes WhenBoat, `About` and `Reset`. `Privacy` shows only in a build with
+[route counts](#telemetry), and the policy link is in About. There is no
 separate Leave alerts section on the web: its one alert is set from the
 board. About names the timetable this browser has, as the apps' About does:
 `Timetable: San Francisco Bay Ferry · version sb-2026-12-04-dbd47722 ·
@@ -1060,10 +1073,12 @@ from here`, `… at your pace`, `… from where you were at 4:48` while a
   `HereSession(redacted)`. Never in localStorage, sessionStorage,
   IndexedDB, the Cache API, a cookie, the URL, the history, the console or
   a request; `test/location.test.ts` has a source check for those APIs.
-  What is derived from location and kept is exactly what the memory list
+  What is derived from location and kept is what the memory list
   shows: the trip, the terminal the rider was nearest (`near`, the pick's
-  `at`) and the estimate's minutes and mode (`est`). A reload or a closed
-  tab is process death.
+  `at`) and the estimate's minutes and mode (`est`). `More exact times` adds
+  one thing once the rider turns it on: the points it asked about, rounded to
+  about 50 m, with their answers (`wb:ways`, [inventory.md](../privacy/inventory.md)).
+  A reload or a closed tab is process death.
 - **By bike** ([travel-time.md "Bike"](../domain/travel-time.md#bike),
   every number not checked and `bikeBoardingMinutes` PROVISIONAL). `Bike` in
   `Getting there` reads the table's bike layer through the engine, like

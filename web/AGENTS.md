@@ -101,7 +101,10 @@ and run `make assets` at the root. The docks, headings and boat models in
   URL, the history, the console or a request, and no request is made or
   chosen by position (`test/location.test.ts` source check,
   `e2e/privacy.spec.ts`). What is kept from location is only what the
-  memory list shows (`near`, the pick's `at`, `est`). Only a tap (the ask
+  memory list shows (`near`, the pick's `at`, `est`). Two exceptions, both in
+  the inventory: `More exact times`, off until the rider says yes, sends and
+  keeps points rounded to about 50 m (`router.ts`, `exact.ts`), and the Live
+  boats maps load the tiles around the closest dock. Only a tap (the ask
   card, the quiet `Use my location`, the Settings switch or button,
   `Closest to me`) may raise the browser's prompt (call
   `getCurrentPosition` synchronously in the tap); every other fix needs
