@@ -52,6 +52,7 @@ import dev.whenboat.app.ui.TAB_SETTINGS
 import dev.whenboat.app.ui.TimetableScreen
 import dev.whenboat.app.ui.TripsInputs
 import dev.whenboat.app.ui.UiInputs
+import dev.whenboat.app.ui.WidgetUiState
 import dev.whenboat.app.ui.mainUiState
 import dev.whenboat.app.ui.theme.Space
 import dev.whenboat.app.ui.theme.WB
@@ -477,16 +478,7 @@ class ScreenshotTest {
         tooFar: Boolean = false,
     ) {
         val context = ApplicationProvider.getApplicationContext<Context>()
-        val usual = UiInputs(Demo.snapshot(), Demo.settings, emptyList(), Demo.now, "America/Los_Angeles", ClockFormat.H12)
-        // The app's too-far flag, taken a minute ago for the trip's terminal (travel-time.md "The too-far flag").
-        val inputs =
-            if (tooFar) {
-                val from = mainUiState(usual, null).route!!.from.id
-                usual.copy(trips = TripsInputs(tooFarFlag = TooFarFlag(from, TravelMode.Walk, Demo.now.minusSeconds(60))))
-            } else {
-                usual
-            }
-        val state = widgetUiState(inputs)
+        val state = widgetState(tooFar)
         val parent = FrameLayout(context)
         val view =
             if (layout == R.layout.widget_preview) {
@@ -588,7 +580,15 @@ class ScreenshotTest {
 
     @Test fun widgetSmall() = widget("widget_small", R.layout.widget_small, 170, 170)
 
-    /** Too far to walk: the short headline and the hint, no leave time, no ferry line (the app's flag, fresh). */
+    /** The demo's widget; [tooFar]: with the app's too-far flag, a minute old for the trip's terminal (travel-time.md "The too-far flag"). */
+    private fun widgetState(tooFar: Boolean): WidgetUiState {
+        val usual = UiInputs(Demo.snapshot(), Demo.settings, emptyList(), Demo.now, "America/Los_Angeles", ClockFormat.H12)
+        if (!tooFar) return widgetUiState(usual)
+        val from = mainUiState(usual, null).route!!.from.id
+        return widgetUiState(usual.copy(trips = TripsInputs(tooFarFlag = TooFarFlag(from, TravelMode.Walk, Demo.now.minusSeconds(60)))))
+    }
+
+    /** Too far to walk: when the boat departs over where it goes, and no leave time. */
     @Test fun widgetSmallTooFar() = widget("widget_small_too_far", R.layout.widget_small, 170, 170, checkFits = true, tooFar = true)
 
     @Test fun widgetMediumTooFar() = widget("widget_medium_too_far", R.layout.widget_medium, 330, 170, checkFits = true, tooFar = true)
@@ -646,10 +646,22 @@ class ScreenshotTest {
         }
     }
 
+    /** With no leave time the destination stays at every font scale: it is all that is under the time. */
+    @Test
+    fun whereTheBoatGoesFitsAtEveryFontScale() {
+        for (scale in listOf(1f, 1.15f, 1.3f, 2f)) {
+            val min = WidgetUpdater.mediumMinSize(scale)
+            fitsAt(scale, min.width.toInt(), min.height.toInt(), tooFar = true)
+            fitsAt(scale, 172, 223, R.layout.widget_small, tooFar = true)
+        }
+    }
+
     private fun fitsAt(
         scale: Float,
         widthDp: Int,
         heightDp: Int,
+        layout: Int = R.layout.widget_medium,
+        tooFar: Boolean = false,
     ) {
         val base = ApplicationProvider.getApplicationContext<Context>()
         val context =
@@ -658,8 +670,7 @@ class ScreenshotTest {
                     .Configuration(base.resources.configuration)
                     .apply { fontScale = scale },
             )
-        val state = widgetUiState(UiInputs(Demo.snapshot(), Demo.settings, emptyList(), Demo.now, "America/Los_Angeles", ClockFormat.H12))
-        val view = WidgetUpdater.render(context, state, R.layout.widget_medium).apply(context, FrameLayout(context))
+        val view = WidgetUpdater.render(context, widgetState(tooFar), layout).apply(context, FrameLayout(context))
         val px = context.resources.displayMetrics.density
         view.measure(
             View.MeasureSpec.makeMeasureSpec((widthDp * px).toInt(), View.MeasureSpec.EXACTLY),

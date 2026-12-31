@@ -14,6 +14,7 @@ import dev.whenboat.app.ui.WidgetUiState
 import dev.whenboat.app.ui.decisionNextLeg
 import dev.whenboat.app.ui.glancePlan
 import dev.whenboat.app.ui.leaveParts
+import dev.whenboat.app.ui.onABoat
 import dev.whenboat.app.ui.resolveRoute
 import dev.whenboat.app.ui.widgetMessage
 import dev.whenboat.core.engine.AnswerState
@@ -47,13 +48,14 @@ fun woodstockWidgetUiState(inputs: UiInputs): WidgetUiState {
     val answer = computeAnswer(board, now, plan, inputs.deviceZone, inputs.clock, lang = inputs.lang)
     val g = glanceText(answer, inputs.clock, inputs.lang)
     val leaving = answer.state == AnswerState.Leave || answer.state == AnswerState.LeaveNow
+    // `Towards Oakland` replaces WhenBoat's `to …` line.
+    val towards = direction.label(inputs.words)
     val heard = spokenGlance(answer, board, plan, inputs.clock, now, lang = inputs.lang)
     return WidgetUiState(
         headline = g.title,
-        detail = g.ferry ?: g.detail,
+        detail = g.ferry ?: if (answer.state == AnswerState.Untimed) towards else g.detail,
         leave = if (leaving) leaveParts(g.title, inputs.lang) else null,
-        // `Towards Oakland` replaces WhenBoat's `to …` line.
-        ferry = g.ferry?.let { FerryParts(it, direction.label(inputs.words)) },
+        ferry = g.ferry?.let { FerryParts(it, towards) },
         // No captions on the route, as in the app (no commutes, so no `EVENING · FROM`).
         fromLabel = null,
         fromName = Docks.label(route.from.id, route.from.name),
@@ -73,7 +75,7 @@ fun woodstockWidgetUiState(inputs: UiInputs): WidgetUiState {
         sailingId = if (leaving) answer.primary?.sailingId else null,
         lang = inputs.lang,
         spoken =
-            listOfNotNull(heard.title, heard.detail, direction.label(inputs.words).takeIf { leaving })
+            listOfNotNull(heard.title, heard.detail, towards.takeIf { answer.state.onABoat })
                 .joinToString(tr(inputs.lang, "punct.sentenceJoin")),
         spokenNext = answer.text.zoneNote ?: heard.next,
     )

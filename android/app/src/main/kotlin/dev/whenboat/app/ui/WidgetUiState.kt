@@ -19,7 +19,10 @@ import java.time.Instant
 data class WidgetUiState(
     /** The engine's glance title: `Leave 5:00`, `No more boats today`. */
     val headline: String,
-    /** `5:20 ferry to Alameda Seaplane` (the engine's ferry plus the destination), or the engine's detail outside leave states. */
+    /**
+     * `5:20 ferry to Alameda Seaplane` (the engine's ferry plus the destination); `to Alameda Seaplane` under
+     * `Departs at 5:20`; the engine's detail in any other state.
+     */
     val detail: String?,
     /** `Leave 5:00` split for the design's stack (`Leave` / `5:00`); null outside leave states. */
     val leave: LeaveParts?,
@@ -42,6 +45,8 @@ data class WidgetUiState(
     val spoken: String = listOfNotNull(headline, detail).joinToString(tr(lang, "punct.sentenceJoin")),
     /** [next] as TalkBack says it (`Next option: leave 5:45 PM`). */
     val spokenNext: String? = next,
+    /** The tile's line under the title, which never names the destination: `5:20 ferry`, or the engine's detail. */
+    val subtitle: String? = detail,
 )
 
 data class LeaveParts(
@@ -137,9 +142,9 @@ fun widgetUiState(inputs: UiInputs): WidgetUiState {
             val answer = computeAnswer(board, now, plan, inputs.deviceZone, inputs.clock, lang = inputs.lang)
             val g = glanceText(answer, inputs.clock, inputs.lang)
             val leaving = answer.state == AnswerState.Leave || answer.state == AnswerState.LeaveNow
-            // `5:20 ferry` + ` to Alameda Seaplane` is a layout join (the `to …` line is the widget's);
-            // outside leave states the engine's own detail.
-            val detail = g.ferry?.let { "$it ${inputs.words.to(route.to.shortName)}" } ?: g.detail
+            // `to Alameda Seaplane` is the widget's own line.
+            val to = inputs.words.to(route.to.shortName)
+            val detail = g.ferry?.let { "$it $to" } ?: if (answer.state == AnswerState.Untimed) to else g.detail
             // glanceNextChange already includes the next terminal-local midnight.
             val nextUpdate =
                 listOfNotNull(
@@ -154,7 +159,7 @@ fun widgetUiState(inputs: UiInputs): WidgetUiState {
                 headline = g.title,
                 detail = detail,
                 leave = if (leaving) leaveParts(g.title, inputs.lang) else null,
-                ferry = g.ferry?.let { FerryParts(it, inputs.words.to(route.to.shortName)) },
+                ferry = g.ferry?.let { FerryParts(it, to) },
                 fromLabel = listOfNotNull(directionLabel(route.choice, inputs.lang), inputs.words.widgetFrom).joinToString(" · "),
                 fromName = route.from.shortName,
                 toName = route.to.shortName,
@@ -163,10 +168,11 @@ fun widgetUiState(inputs: UiInputs): WidgetUiState {
                 demo = snapshot.synthetic,
                 deepLink = DeepLink.boardLink(route.from.id, route.to.id, commute?.id, auto = trips),
                 nextUpdate = nextUpdate,
-                sailingId = answer.primary?.sailingId?.takeIf { leaving || answer.state == AnswerState.Untimed },
+                sailingId = answer.primary?.sailingId?.takeIf { answer.state.onABoat },
                 lang = inputs.lang,
                 spoken = spoken(answer, board, route, plan, inputs),
                 spokenNext = answer.text.zoneNote ?: spokenGlance(answer, board, plan, inputs.clock, now, lang = inputs.lang).next,
+                subtitle = g.ferry ?: g.detail,
             )
         }
     }
@@ -180,6 +186,9 @@ fun decisionNextLeg(inputs: UiInputs): Instant? =
         ?.firstOrNull { it > inputs.now }
         ?.takeIf { inputs.settings.tripModel }
 
+/** The glance is about one boat, so it says where that boat goes. */
+val AnswerState.onABoat: Boolean get() = this == AnswerState.Leave || this == AnswerState.LeaveNow || this == AnswerState.Untimed
+
 /** `Leave 5:00 PM. 5:20 PM ferry to Alameda Seaplane`: the glance text as TalkBack says it. */
 private fun spoken(
     answer: Answer,
@@ -189,8 +198,7 @@ private fun spoken(
     inputs: UiInputs,
 ): String {
     val heard = spokenGlance(answer, board, plan, inputs.clock, inputs.now, lang = inputs.lang)
-    val leaving = answer.state == AnswerState.Leave || answer.state == AnswerState.LeaveNow
-    val detail = heard.detail + if (leaving) " ${inputs.words.to(route.to.shortName)}" else ""
+    val detail = heard.detail + if (answer.state.onABoat) " ${inputs.words.to(route.to.shortName)}" else ""
     return heard.title + tr(inputs.lang, "punct.sentenceJoin") + detail
 }
 
@@ -231,7 +239,7 @@ fun tileUiState(inputs: UiInputs): TileUiState {
     val armed = w.sailingId?.let { id -> inputs.reminders.firstOrNull { it.sailingId == id } }
     return TileUiState(
         label = w.headline,
-        subtitle = w.ferry?.ferry ?: w.detail,
+        subtitle = w.subtitle,
         armed = armed != null,
         sailingId = w.sailingId,
         // Synthetic data is always marked, also to TalkBack.
