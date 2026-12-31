@@ -39,36 +39,31 @@ struct WoodstockTests {
     /// A tapped alert shows Towards Alameda while Towards Oakland is
     /// remembered: the answer uses the 20 minutes to Jack London Square, never
     /// the 8 to Alameda Landing (the 5:37, leave by 5:15; not the 5:15, leave
-    /// by 5:05). The remembered choice is untouched.
+    /// by 5:05).
     @Test func showingTheOtherWayForAMomentUsesItsOwnDock() throws {
-        var s = pair.setting(minutes: 8, to: pair.a, in: UserSettings())
-        s = pair.setting(minutes: 20, to: pair.b, in: s)
-        s.browseMarginMinutes = 2
+        var s = UserSettings()
+        s.terminals = [pair.a: TerminalTime(typedMinutes: 8), pair.b: TerminalTime(typedMinutes: 20)]
+        s.bufferMinutes = 2
         s.clock = .h12
         s = pair.choosing(.outbound, in: s)
-        let inbound = pair.route(.inbound)
-        let shown = pair.showing(inbound, in: s)
-        #expect(shown.browseAccessMinutes == 20)
-        #expect(shown.browseMarginMinutes == 2)
-        #expect(pair.way(in: s) == .outbound && s.browseAccessMinutes == 8, "the saved settings keep the remembered way")
-        #expect(pair.showing(pair.route(.outbound), in: s) == s)
-        let other = UserSettings.Route(from: "sf-ferry-building", to: "oakland")
-        #expect(pair.showing(other, in: s) == s, "any other route is unchanged")
-
         let store = SnapshotStore(directory: FileManager.default.temporaryDirectory.appendingPathComponent("wb-ws-\(UUID().uuidString)"))
         let now = DemoData.waterShuttleInstant
         DemoData.install(into: store, now: now, network: .waterShuttle)
-        let state = try #require(
-            ClockState.make(settings: shown, store: store, now: now, deviceTimeZone: DemoData.zone, routeOverride: inbound))
-        #expect(state.from.id == pair.b)
-        #expect(state.plan.accessMinutes == 20)
-        let unshaped = try #require(
-            ClockState.make(settings: s, store: store, now: now, deviceTimeZone: DemoData.zone, routeOverride: inbound))
-        #expect(unshaped.plan.accessMinutes == 8, "what the screen showed before: Alameda Landing's minutes")
-        let p = try #require(state.answer.primary)
-        #expect(p.leaveBy == p.departure.addingTimeInterval(-22 * 60), "20 min to Jack London Square + 2 min margin")
-        let q = try #require(unshaped.answer.primary)
-        #expect(q.leaveBy == q.departure.addingTimeInterval(-10 * 60))
+        for (way, minutes) in [(FixedPair.Way.outbound, 8), (.inbound, 20)] {
+            // As the app's main screen (`AppModel.tripState`): the shown way's FROM dock and the usual time to it.
+            let route = pair.route(way)
+            let usual = s.usualTime(terminal: route.from, locationOn: false, catalog: store.terminals)
+            let state = try #require(
+                ClockState.make(
+                    settings: s, store: store, now: now, deviceTimeZone: DemoData.zone,
+                    leg: TripLeg(at: now, from: route.from, to: route.to, minutes: usual.minutes, mode: usual.mode), usual: usual,
+                    accessTo: .dock))
+            #expect(state.from.id == route.from)
+            #expect(state.plan.accessMinutes == minutes)
+            let p = try #require(state.answer.primary)
+            #expect(p.leaveBy == p.departure.addingTimeInterval(-Double(minutes + 2) * 60), "the time to its own dock + 2 min")
+        }
+        #expect(pair.way(in: s) == .outbound, "the saved settings keep the remembered way")
     }
 
     /// The reminder's words name the docks as the sheet's From and To rows do
@@ -247,7 +242,7 @@ struct WoodstockTests {
 
         #expect(ClockState.make(settings: s, store: store, now: now, deviceTimeZone: DemoData.zone, only: pair) == nil)
         for way in FixedPair.Way.allCases {
-            let shown = pair.showing(pair.route(way), in: s)
+            let shown = pair.choosing(way, in: s)
             #expect(
                 ClockState.make(
                     settings: shown, store: store, now: now, deviceTimeZone: DemoData.zone, routeOverride: pair.route(way), only: pair)

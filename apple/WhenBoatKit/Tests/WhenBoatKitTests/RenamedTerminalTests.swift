@@ -108,20 +108,10 @@ struct RenamedTerminalTests {
     // MARK: The surfaces that plan with the commute
 
     /// An App Intent's minutes for a pair (`IntentContext.plan`, which is
-    /// `UserSettings.plan`): the pair is asked for by its current ids, and a
-    /// commute saved before the rename still gives its own minutes for it.
-    @Test func anIntentPlansWithTheCommuteAfterARename() throws {
+    /// `TripSurface.plan`): a time typed before the rename still counts for
+    /// the terminal under its new id.
+    @Test func anIntentPlansWithTheTypedTimeAfterARename() throws {
         let store = try Self.store(retired: [.init(id: "alameda-point", replacedBy: "alameda-seaplane")])
-        let s = Self.settings
-        let evening = s.plan(from: "sf-ferry-building", to: "alameda-seaplane", catalog: store.terminals)
-        #expect(evening == DemoData.commute.plan(.evening))
-        #expect(s.plan(from: "alameda-seaplane", to: "sf-ferry-building", catalog: store.terminals) == DemoData.commute.plan(.morning))
-        // Without the catalog the commute never matches: the browsing 10 + 5.
-        let browsing = Plan(accessMinutes: s.browseAccessMinutes, marginMinutes: s.browseMarginMinutes, placeLabel: nil)
-        #expect(s.plan(from: "sf-ferry-building", to: "alameda-seaplane", catalog: nil) == browsing)
-        #expect(evening != browsing)
-        // Another pair is still the browsing minutes.
-        #expect(s.plan(from: "sf-ferry-building", to: "oakland", catalog: store.terminals) == browsing)
         let intents = HereSourceChecks.code(try HereSourceChecks.read("Shared/App/IntentSupport.swift"))
         // The commute model: an intent plans with the typed time of the terminal as the timetable names it now.
         #expect(intents.contains("TripSurface.plan(settings: settings, store: store"))

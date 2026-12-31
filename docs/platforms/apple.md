@@ -170,8 +170,8 @@ unchanged), and `browseMarginMinutes` the margin. `AppModel.settings` runs
 load, reload and Reset); the widget provider shapes what it loads too.
 A tapped alert or a reminder alternative may show the other direction for
 a moment without choosing it (the shared `transientRoute`): its answer uses
-the time to *its own* FROM dock (`FixedPair.showing`, in
-`AppModel.shownSettings`), never the remembered direction's, which would be
+the time to *its own* FROM dock (`UserSettings.usualTime`, in
+`AppModel.tripState`), never the remembered direction's, which would be
 non-conservative when that dock is farther (unit test
 `showingTheOtherWayForAMomentUsesItsOwnDock`; UI test
 `testAnAlertForTheOtherWayUsesItsDockAndTheSwitchGoesBack`: 8 min to Alameda
@@ -2407,8 +2407,8 @@ only adds the footnote's note.
 - **Every plan carries the windows.** `ClockState.make` puts the board's
   from-terminal's windows on the plan (`Plan.line`, in the board's zone),
   for a commute and while browsing, and never for Woodstock's dock.
-  `UserSettings.plan(from:to:catalog:)` (App Intents) does the same through
-  `Commute.plan(_:driverDefaults:)`. The engine alone decides whether the
+  `TripSurface.plan` (App Intents) does the same through
+  `ClockState.tripPlan`. The engine alone decides whether the
   answer's sailing is in one (`Engine.inLineWindow`), for any way of
   getting there.
 - **The words are the engine's.** The footnote reads `15 min to the terminal

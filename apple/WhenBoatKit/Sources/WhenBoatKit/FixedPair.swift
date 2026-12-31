@@ -75,16 +75,6 @@ public struct FixedPair: Hashable, Sendable {
         return shape(s)
     }
 
-    /// The settings an answer for `route` is computed with while the screen
-    /// shows it for a moment without choosing it (a tapped alert, a reminder
-    /// alternative): the time to that route's own FROM terminal, so the other
-    /// direction never gets the remembered one's (conservative: a longer walk
-    /// to that dock is never shortened). Any other route: unchanged.
-    public func showing(_ route: UserSettings.Route, in s: UserSettings) -> UserSettings {
-        guard let way = way(from: route.from, to: route.to) else { return s }
-        return choosing(way, in: s)
-    }
-
     /// The settings with `minutes` to `terminal`.
     public func setting(minutes: Int, to terminal: String, in s: UserSettings) -> UserSettings {
         var s = s

@@ -228,13 +228,13 @@ struct DriverDefaultsTests {
 
     // MARK: App Intents
 
+    /// An intent's plan carries the windows of the terminal it leaves from; the other way has none.
     @Test func anIntentsPlanCarriesTheLine() {
+        let (store, dir) = demoStore()
+        defer { try? FileManager.default.removeItem(at: dir) }
         let s = Self.settings(Self.driver)
-        let morning = s.plan(from: "alameda-seaplane", to: "sf-ferry-building", catalog: nil)
+        let morning = TripSurface.plan(settings: s, store: store, decision: nil, from: "alameda-seaplane")
         #expect(morning.line == PlanLine(timeZone: DemoData.zone, windows: [Self.window]))
-        #expect(morning.parkingMinutes == 12)
-        #expect(s.plan(from: "sf-ferry-building", to: "alameda-seaplane", catalog: nil).line == nil)
-        // Another pair plans with the browsing minutes and has no windows.
-        #expect(s.plan(from: "alameda-seaplane", to: "oakland", catalog: nil).line == nil)
+        #expect(TripSurface.plan(settings: s, store: store, decision: nil, from: "sf-ferry-building").line == nil)
     }
 }
