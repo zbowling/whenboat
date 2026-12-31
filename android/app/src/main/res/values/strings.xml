@@ -312,11 +312,11 @@
     <string name="widget_pick_terminal">Pick your terminal</string>
     <string name="widget_pick_terminal_detail">Tap to choose where you catch the boat</string>
     <string name="widget_no_data_detail">Open the app to download it</string>
-    <!-- The medium widget's label over the terminal it leaves from. -->
     <!-- TalkBack: a timetable row's fresh estimate, after its words (`leave by 5:00 PM, estimated 5:25 PM`). -->
     <string name="timetable_estimated_spoken">estimated %1$s</string>
     <!-- An advisory's operator when the timetable doesn't name exactly one (web ui-string advisory.operator). -->
     <string name="advisory_operator">Operator</string>
+    <!-- The medium widget's label over the terminal it leaves from. -->
     <string name="widget_from">FROM</string>
     <!-- The widget's line under the engine's `5:20 ferry`: `to Alameda Seaplane`. -->
     <string name="widget_to">to %1$s</string>

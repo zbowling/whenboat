@@ -31,5 +31,6 @@ app-wide scene phase can't tell on the Mac.
 
 ## No location
 
-Location never runs on the Mac, so there is no estimate and no mode row.
+Location never runs on the Mac, so there is no estimate from where the rider is. The
+mode row shows only beside a saved place, in the main window (`PlaceModeRow`).
 Directions open Apple Maps, and never ask which app.

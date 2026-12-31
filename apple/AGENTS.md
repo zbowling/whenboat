@@ -74,8 +74,8 @@ The acceptance runs, screenshots, translation check and accessibility audit are 
   `service/fixtures/operators/cases.json`. Its names (`pairOperators`, `operatorLine`,
   `operatorAlerts`, `locationApplies`) are in the
   [platform map](../.agents/skills/whenboat-feature/references/platform-map.md).
-  `TwoOperatorStateTests` checks screens on real data of two operators, and hasn't been
-  run in a simulator.
+  `TwoOperatorStateTests` checks the screens' state on a board of two operators, with
+  their real names and made-up times.
 
 ## Where logic goes
 
@@ -136,8 +136,9 @@ The acceptance runs, screenshots, translation check and accessibility audit are 
   `-WBSetup ask|fallback` shows the first run, and `-WBSetup done` skips it for one
   launch. `-WBDemoLegacy YES` migrates a schema 2 commute at launch.
 - Debug, for the way to the terminal: `-WBGettingThere walk|bike|drive|other` sets the
-  default in demo mode, and `-WBOwnTime <terminal>` marks a demo terminal as reached
-  your own way.
+  default, on the real timetable too. In demo mode `-WBOwnTime <terminal>` marks a
+  terminal as reached your own way, and `-WBNoTypedTime YES` leaves every terminal
+  without a time.
 - Debug, for invented data: `-WBDemoAdvisory YES|noService|suspended|unconfirmed`,
   `-WBDemoBoats YES` (likely boats), `-WBDemoParking rules|live|usual`,
   `-WBDemoBusy YES`, `-WBDemoRouteAlerts YES`.

@@ -9,7 +9,7 @@
 > sheet, the Settings row;
 > [platforms/apple.md](../platforms/apple.md#directions-to-the-terminal));
 > **Android** (WhenBoat and Woodstock: the button and the intent chain;
-> [platforms/android.md](../platforms/android.md#directions-to-the-terminal-robolectric-only));
+> [platforms/android.md](../platforms/android.md#directions-to-the-terminal));
 > the **web board** (the link and the Settings row;
 > [platforms/web.md](../platforms/web.md#directions-to-the-terminal)).
 > Items marked "not checked" haven't been run on a device.
@@ -356,7 +356,7 @@ glyph in both placements and the 48 dp target laid over it, since the
 route is one TalkBack element), `ui/OpenDirections.kt` (the chain), wired
 through `MainActions.onDirections`. On the journey line
 the glyph has the flip button's column. Detail and tests:
-[android.md](../platforms/android.md#directions-to-the-terminal-robolectric-only).
+[android.md](../platforms/android.md#directions-to-the-terminal).
 
 ## Web board
 

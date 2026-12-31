@@ -32,9 +32,9 @@ How it draws, moves and is read out: [android.md](../../../../../../../../../doc
 ## The route, the mode row and directions
 
 - The route shows short names. TalkBack and the picker have the full ones.
-- The line above FROM (`You · 0.6 mi away · 15 min walk`) uses the footnote's own minutes and the reading the leave time used, and never ticks. No dot, leg or line is a TalkBack stop of its own: FROM's button says it ([android.md](../../../../../../../../../docs/platforms/android.md#the-journey-line-robolectric-only)).
-- The `Getting there` row shows while `MainUiState.gettingThere` is set (location on and precise, the rule Settings uses too), and writes what Settings writes (`choosingGettingThere`) for the trip's FROM ([mode-picker.md](../../../../../../../../../docs/design/mode-picker.md)).
-- The directions button is a separate 48 dp target, and a tap stores nothing. Tests fake `MainActions.onDirections` and never open a real app ([android.md](../../../../../../../../../docs/platforms/android.md#directions-to-the-terminal-robolectric-only)).
+- The line above FROM (`You · 0.6 mi away · 15 min walk`) uses the footnote's own minutes and the reading the leave time used, and never ticks. No dot, leg or line is a TalkBack stop of its own: FROM's button says it ([android.md](../../../../../../../../../docs/platforms/android.md#the-journey-line)).
+- The `Getting there` row shows while `MainUiState.gettingThere` is set (location on and precise, the rule Settings uses too), and writes what Settings writes (`choosingGettingThere`) for the trip's FROM. Beside a saved place it shows without location (`PlaceModeRow`) ([mode-picker.md](../../../../../../../../../docs/design/mode-picker.md)).
+- The directions button is a separate 48 dp target, and a tap stores nothing. Tests fake `MainActions.onDirections` and never open a real app ([android.md](../../../../../../../../../docs/platforms/android.md#directions-to-the-terminal)).
 
 ## Around the answer
 
