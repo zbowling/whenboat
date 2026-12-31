@@ -1263,6 +1263,9 @@ only.
   while the panel behind keeps a tapped boat or a sounded alert's.
 - **A tapped boat** stays in the panel when the start or a saved place changes
   (`save`), and goes when a time is set with `Done` or cleared (`saveTime`).
+- **Focus.** When − or + turns itself off, the focus moves to the other one.
+  When a pin makes the last place there is room for, `Drop a pin on the map`
+  hides and the focus moves to the new place.
 - **A name** is cut after 24 characters as `Intl.Segmenter` counts them, else
   code points. The field cuts as the rider types, with no `maxlength`, which
   counts UTF-16 units.
