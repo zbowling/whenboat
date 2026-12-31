@@ -2189,8 +2189,8 @@ claim     = live-activity.md's, in its order: arrived, cannot, onTrack, close, e
   red lines). With a buffer of 0 the buoy sits at the pier.
 - **Rows on a trip:** `be there by 6:05 · arrives 6:30`; the followed row
   is selected.
-- **The pace on the way** is the main screen's: `hiA = paced(band)` (an
-  amendment: live-activity.md has `max(band.lo, …)` and an adjustment).
+- **The pace on the way** is the main screen's: `hiA = paced(band)`
+  ([live-activity.md "Claims"](live-activity.md#claims-engine-rules)).
 
 Example: board B0, a trip for the 5:20, buffer 0, middle pace:
 

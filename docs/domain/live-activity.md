@@ -57,18 +57,18 @@ you'll make it or have missed it.
 - At the office, a glance at the timetable says when to leave for each
   boat, so you can tell someone picking you up when to come. On the way:
   did I leave too late, and do I need to tell them?
-- Travel time is WhenBoat's estimate plus a personal adjustment (a minute
-  more or less for your typical pace), never a hard value per commute.
+- Travel time is WhenBoat's estimate at the rider's own pace, never a hard
+  value per commute.
 - Woodstock: shopping nearby, do I wrap up quickly to walk over and catch
   the shuttle home?
 - Keep it simple for v1.
 
 ## In one paragraph
 
-WhenBoat on iPhone already counts down to leave-by on the Lock Screen and
-in the Dynamic Island, and Android already has the same countdown as an
-ongoing notification ([What's built](#whats-built-today)). This page turns
-that countdown into one engine-built **content object** with two layers.
+WhenBoat counts down to leave-by on the iPhone's Lock Screen and in the
+Dynamic Island, and on Android in an ongoing notification
+([What's built](#whats-built)). Both draw one engine-built **content
+object** with two layers.
 **Layer 1, the countdown, needs no location**: `Leave here in 11:47` to
 leave-by (never later than a leave-by the activity or the alert already
 showed), then `Leave now` until **last call**, a minute before the
@@ -96,55 +96,34 @@ and stores nothing new; the operating system may mirror the activity to a
 paired watch, a car or a Mac. Woodstock gets the countdown only, framed
 around the next shuttle and the one after.
 
-## What's built today
+## What's built
 
-The starting point, before `liveContent` (details in
-[platforms/apple.md](../platforms/apple.md#live-activity-and-dynamic-island-ios),
-[platforms/android.md](../platforms/android.md#live-countdown-live-update)
-and [design/surfaces.md](../design/surfaces.md)):
+`liveContent` writes every word and instant, and each app draws them
+([platforms/apple.md](../platforms/apple.md#live-activity-and-dynamic-island-ios),
+[platforms/android.md](../platforms/android.md#live-countdown-live-update),
+[design/surfaces.md](../design/surfaces.md)). When a countdown starts is
+under [Starting it](#starting-it).
 
-- **Apple, WhenBoat only.** `CatchActivityAttributes` and `LiveActivities`
-  (`apple/Shared/App/LiveActivities.swift`), the views (`CatchLiveActivity`,
-  `apple/Shared/Widgets/CatchLiveActivity.swift`), and the text in
-  `CatchGlance` (WhenBoatKit `Glance.swift`). It starts when a leave alert
-  is armed or from **Show on Lock Screen** in the reminder sheet, for a
-  boat leaving within 8 hours. It shows the route, `Leave here in` and a system
-  timer to leave-by, and `Leave by 5:00 · 5:20 ferry`. Its stale date is
-  leave-by, after which it says `Time to leave`; a departed boat ends it at
-  the next refresh. Local updates only (`pushType: nil`).
-- **Android, WhenBoat only.** `reminders/LiveUpdate.kt`: one ongoing,
-  silent notification with a system chronometer to leave-by, text from
-  `:core liveCountdownText`, and on Android 16 a `ProgressStyle` route line
-  with the boat parked at the start. It starts when an alert is armed (or 3
-  hours before leave-by) and ends at departure (`setTimeoutAfter`), on
-  removal, or when the horn alert takes its place. Its start alarm is a
-  non-waking, inexact `AlarmManager.set(RTC)`.
-- **Never later, on both.** Android's `liveCountdownText` shows
-  `minOf(per-sailing leave-by, the alert's leave time)` (`GlanceText.kt`). iOS's
-  `LiveActivities.content(_:start:offset:previous:)` keeps the previous
-  state's leave-by and its text when the new one is later. Both keep an
-  earlier estimate's leave-by after the estimate goes, like the alert
-  ([leave-time.md "Never later"](leave-time.md)). This page keeps that
-  guard in the engine ([The instants](#the-instants)).
-- **Unresolvable sailings, today.** `CatchGlance.make` returns nil when the
-  board doesn't list the sailing; `reconcile` keeps the activity when the
-  board doesn't verify the date, ends it when the sailing is gone from a
-  board that does, and `rekey` follows a renamed trip.
+- **Apple.** `CatchActivityAttributes` and `LiveActivities`
+  (`apple/Shared/App/LiveActivities.swift`), and the views in
+  `CatchLiveActivity` (`apple/Shared/Widgets/CatchLiveActivity.swift`).
+  Local updates only (`pushType: nil`).
+- **Android.** `reminders/LiveUpdate.kt`: one ongoing, silent notification
+  with a system chronometer, and on Android 16 a `ProgressStyle` route
+  line.
+- **Never later, on both.** The engine keeps the earliest leave-by it
+  showed for each boat ([The instants](#the-instants)), also after the
+  estimate behind it goes, like the alert
+  ([leave-time.md "Never later"](leave-time.md)).
 - **Demo clock.** Under `-WBFixedNow`, iOS shifts every instant it hands to
   ActivityKit by `LiveActivityMoment.offset`; Android maps through
-  `wallTime`. Both stay.
-- **Pinned today:** only the `live` line and route (`glance/cases.json`
-  `live`, 4 cases). `Time to leave`, `Leave here in` and the cancelled phase are
-  composed in `CatchGlance` and are not pinned.
-- **Typed only.** Neither surface ever takes the location state
-  (`HereChecksTests.typedOnlySurfacesNeverTakeTheLocationState`,
-  `HereTypedSurfacesTest`).
-- **Woodstock has none:** the Live Activity, Dynamic Island and Android
-  live update are under [woodstock.md "Not in v1"](../design/woodstock.md#not-in-v1).
-
-So the countdown already worked, after the rider armed an alert or tapped
-Show on Lock Screen. This page keeps those starts, moves the
-text into one pinned engine function, and adds the rest.
+  `wallTime`.
+- **Typed only.** The countdown plans with typed minutes and never takes
+  the location state (`HereChecksTests.typedOnlySurfacesNeverTakeTheLocationState`,
+  `HereTypedSurfacesTest`). On a trip the activity gets only the engine's
+  content ([Location during an active trip](#location-during-an-active-trip)).
+- **Woodstock** has the countdown built but off, and no trips
+  ([woodstock.md "Not in v1"](../design/woodstock.md#not-in-v1)).
 
 ## What this page assumes
 
@@ -154,12 +133,9 @@ text into one pinned engine function, and adds the rest.
   [commute-model.md](commute-model.md) calls this the
   "usual time". This page doesn't depend on commute windows, captions,
   `inWindow` or the direction rule.
-- **The adjustment (`A`).** commute-model.md proposes one signed
-  adjustment per FROM terminal, in whole minutes, range **−15…+30**
-  (its not checked range), 0 when unset, for walk and drive only. This page
-  assumes exactly that, clamps to that range, and uses `A = 0` if that
-  spec lands without it. It applies only to trips with location
-  ([Claims](#claims-engine-rules)).
+- **The pace.** `settings.pace` is a step id of `pace/cases.json` `paces`
+  (`quick`, `usual`, `unhurried`), the same for walk, bike and drive. It
+  applies only to trips with location ([Claims](#claims-engine-rules)).
 - **Boarding lead (`B`).** `boardingLeadMinutes(routeId)` from the motion
   draft ([studies/motion/spec-draft.md §4.1](../design/studies/motion/spec-draft.md#41-when)):
   10 minutes (a rule of thumb, not checked), and a proposed 4 for the water
@@ -508,12 +484,13 @@ rider tap; Android stops the service. The trip continues without location
 ### Claims (engine rules)
 
 For the followed sailing `s`, with `R = endAt(s)`, `G = beThereBy(s)`,
-`slack` = 5 min on the last usable sailing of its date (else 0), `A` the
-adjustment clamped to −15…+30, and a **usable** band (`now − observedAt ≤
-maxAge(mode)`, status `band`, not the other end):
+`slack` = 5 min on the last usable sailing of its date (else 0), `percent`
+the pace's, and a **usable** band (`now − observedAt ≤ maxAge(mode)`,
+status `band`, not the other end):
 
 ```
-hiA        = max(band.lo + agePad(mode), band.hi + A)     the adjustment moves the travel part only
+hiA        = pacedMinutes(band, pace)
+           = max(band.floorMinutes, ceil(band.hi × percent / 100))
 cannotRaw  = band.observedAt + band.reach > R + slack     the approved test, unchanged, strict
 arrived    = band.precise AND band.agrees AND mode = walk AND band.lo = 0
                                                           (never drive or bike: see "Arrival at the terminal" and the bike note at the top)
@@ -538,14 +515,11 @@ doesn't meet it clears it.
   fixes among tall buildings are often unconfident. Showing `Might make`
   for them would invent a "do I need to call ahead?" moment. They give the
   timetable content.
-- **The adjustment touches only the travel part.** `hi` includes the
-  fix-age pad and the crossing delay, which have nothing to do with pace,
-  so however negative `A` is, `hiA` keeps `lo + agePad`. `reach` is never
-  adjusted, so the adjustment can't make "can't" easier to say. Owner
-  decision 20. (commute-model.md floors its basis at `band.lo`; the two
-  pages must agree before fixtures are written.) **Pinned 2:** the built
-  pace replaces `A`: `hiA = pacedMinutes(band, pace)`, never below the
-  band's `floorMinutes`, and `reach` is never paced.
+- **The pace touches only the travel part.** `hi` includes the fix-age pad
+  and the crossing delay, which have nothing to do with pace, so however
+  quick the pace, `hiA` never goes below the band's `floorMinutes`
+  ([commute-model.md "The floor"](commute-model.md#the-floor)). `reach` is
+  never paced, so the pace can't make "can't" easier to say. (Decision 20.)
 - **No time-driven changes.** Every class depends on the band and the
   sailing, never on `now` (except usability). It changes only when a band
   arrives or expires.
@@ -698,11 +672,11 @@ follow   = {
   trip:      { startedAt, located: boolean, stopped: null | "arrived" | "lastBoat" | "cap" } | null,
 }
 alert    = { sailingId, fireAt, leadMinutes, accessMinutes, marginMinutes } | null          // the armed alert, for the floor
-settings = { plan: { accessMinutes, marginMinutes, mode }, adjustMinutes, clock: "h12" | "h24",
+settings = { plan: { accessMinutes, marginMinutes, mode }, pace, clock: "h12" | "h24",
              variant: "whenboat" | "woodstock", noun: "ferry" | "shuttle", deviceZone }
 here     = { status: "pending" | "off" | "band", band: Band | null, other: Band | null, offReason?,
              demo: { table, location } }                  // a trip with location only; the travel-time shape, no hold
-Band     = { lo, hi, reach, observedAt, confident, precise, agrees }
+Band     = { lo, hi, reach, floorMinutes, observedAt, confident, precise, agrees }
 memory   = { cannotSeen: { sailingId, observedAt } | null }   // process memory only, never in the activity's content
 
 status  = "show" | "keep" | "end"                         // keep: leave the activity as it is
@@ -1535,15 +1509,6 @@ Each changes in the same change as the code.
 - **Demo and screenshots.** Demo mode never calls OS location. A
   debug-only scripted trip (injected fixes, tagged `Demo location`) drives
   screenshots and UI tests, on the demo clock's offset.
-- **Docs to update if approved:** travel-time.md, leave-time.md (a "Live
-  countdown and trips" section and the glance list), commute-model.md (the
-  adjustment floor, unconfident bands, the shared fixture file),
-  design/surfaces.md, design/woodstock.md (decision 13), the motion
-  draft's §8 row (the Live Activity is no longer static), platforms/apple.md,
-  platforms/android.md, privacy/inventory.md, release/checklist.md,
-  release/store-worksheet.md, testing.md, apple/AGENTS.md,
-  android/AGENTS.md, service/fixtures/README.md, and the whenboat-feature
-  platform map (a "Live countdown and trips" row).
 
 ## Accessibility
 
@@ -1594,7 +1559,7 @@ state and asserts it's under 4,096 bytes.
 08:40; arrival is departure + 25 min. Every fixture board is synthetic, so
 every case pins `tags` with `Demo timetable` and its spoken sentence ends
 with `Demo timetable.` unless noted. Plan **L**: access 15, margin 5,
-walk, adjust 0, boarding lead 10. Under L:
+walk, the usual pace, boarding lead 10. Under L:
 
 | Boat | leaveBy | lastCall | boardingFrom | beThereBy | P, endAt | arrival | countdown bar |
 |---|---|---|---|---|---|---|---|
@@ -1694,11 +1659,11 @@ no claim and a `dock` compact to its `P`.
 | `trip-last-boat-cannot` | follow 8:10, trip from 19:50 · 19:58:30 · 13–20 r18 @19:58:00 · seen 8:10@19:57:30 | claim `cannot`, no roll; `Departs in` → 20:10; arrival null; lines `Can't walk to the 8:10 ferry in time` / `Next: tomorrow 7:10 AM ferry · leave by 6:50 AM`; alert `Can't walk to the 8:10 PM` / `Next: tomorrow 7:10 AM ferry · leave by 6:50 AM`; `trip.stopped` lastBoat; `stopLocation` true; `staleAt` 20:00:00.001; `nextChangeAt` 20:00:00.000; fb `Departs in` → 20:10 · [`Be there by 8:05 · 8:10 ferry` \| `Last boat of the day`] |
 | `trip-last-boat-cannot-expired` | 20:00:00.001 · that follow, no band | claim none; `Departs in` → 20:10; arrival **null**; lines `Be there by 8:05 · 8:10 ferry` / `Next: tomorrow 7:10 AM ferry · leave by 6:50 AM`; `Likely boarding`; `staleAt` Tue 00:00:00.000 |
 | `trip-last-boat-slack` | as `trip-last-boat-cannot`, r17 | `close` (20:15:00 is not after 20:10 + 5 min); lines `Might make the 8:10 ferry` / `Last boat of the day` |
-| `trip-adjust-faster` | 17:03:00 · 8–14 r5 @17:03:00 · adjust 0, then −3 | `close`, then `onTrack` (hiA 11, 17:14) |
-| `trip-adjust-floor` | as above · adjust −10 | `onTrack`; hiA 11 (`lo + agePad`, not 4) |
-| `trip-adjust-slower` | 17:03:00 · 6–11 r4 @17:03:00 · adjust +2 | `close` (hiA 13, 17:16) |
-| `trip-adjust-clamped` | 17:03:00 · 8–30 r5 @17:03:00 · adjust −20 | clamped to −15: hiA 15, 17:18: `close` (−20 would have given 11, `onTrack`) |
-| `trip-adjust-never-reach` | as `trip-cannot-next-boat` · adjust −10 | still `cannot` (reach unadjusted) and the same roll |
+| `trip-pace-usual` | 17:03:00 · 8–14 r5 floor 11 @17:03:00 · `usual` | `close` (hiA 14, 17:17) |
+| `trip-pace-quick` | the same band · `quick` (80%) | `onTrack` (80% gives 12, over the floor's 11: hiA 12, 17:15 ≤ 17:15) |
+| `trip-pace-floor` | 17:02:00 · 11–15 r6 floor 14 @17:02:00 · `quick` | `close` (80% gives 12, but the floor wins: hiA 14, 17:16) |
+| `trip-pace-unhurried` | 17:03:00 · 6–11 r4 floor 9 @17:03:00 · `unhurried` (125%) | `close` (hiA 14, 17:17) |
+| `trip-pace-never-reach` | as `trip-cannot-next-boat`, floor 14 · `quick` | still `cannot` (`reach` is never paced) and the same roll; the 6:05 is `onTrack` (hiA 17, 17:31:00.001 ≤ 18:00) |
 | `trip-cap` | 18:29:59, then 18:30:00 · follow 7:00 after two `cannot` rolls, trip from 17:00, no band | `You have` → 18:55; `stopLocation` false, then true and `trip.stopped` cap (90 minutes, inclusive) |
 | `trip-delayed` | 17:21:00 · 5:20 fresh 17:28, seen 17:15 · trip without location | `departing` (`P` 17:20, `endAt` 17:28); headline `Departing now`; arrival null; `Likely boarding`; compact dock, no timer; `nextChangeAt` 17:25:01.000 (the estimate goes stale, `endAt` falls to 17:20, and it ends) |
 | `trip-demo-location` | as `trip-on-track` · `here.demo.location` | `tags` `Demo timetable`, `Demo location` |
@@ -1743,15 +1708,8 @@ written, and where a case differs from them the case wins.
 
 1. **File name.** `live/cases.json`. `trip/cases.json` is already
    commute-model.md's `chooseTrip`; the on-the-way content lives here.
-2. **The pace, not the adjustment.** The built commute model replaced the
-   per-terminal adjustment (`A`, −15…+30) with the pace. `settings.adjustMinutes`
-   becomes `settings.pace` (a step id of `pace/cases.json` `paces`), and
-   `hiA = pacedMinutes(band, pace) = max(band.floorMinutes, ⌈hi × percent /
-   100⌉)`. The band carries `floorMinutes` (at least `lo + agePad`, so owner
-   decision 20's floor holds) and `reach` is never paced. The `trip-adjust-*`
-   rows are `trip-pace-usual`, `-quick`, `-floor`, `-unhurried` and
-   `-never-reach`; `trip-adjust-clamped` has no counterpart (the pace has no
-   range to clamp).
+2. **The pace** (`settings.pace`) is the only scaling, and `reach` is never
+   paced.
 3. **No spare figure on this surface, and `Next:` after a move.** The claim
    line is `On track for the 5:20 ferry` over `Be there by 5:15`, not
    commute-model.md's `On track · 5 min to spare`: a Lock Screen claim stays
@@ -1839,41 +1797,8 @@ the in-app panel's text, not fields of `LiveContent`. Also left out: the
 Apple 4 KB content-state test (a platform test), Woodstock trips and
 `woodstock-other-end` (decision 13b, Later), and everything with no engine
 output (the gate, renewal, the 20-second evaluation, exact alarms,
-`ProgressStyle` mapping). `travelBand` doesn't emit `precise`, `agrees` or
-`floorMinutes` yet, so they are inputs here. `glance/cases.json` is
-unchanged.
-
-## Build order
-
-1. **Owner decisions** 1–5, 8, 10, 12, 13a, 20 and 21 below; the motion
-   draft's boarding lead (or its constant moved here); commute-model.md's
-   adjustment and the shared fixture file name, or `A = 0`.
-2. **Fixtures:** the `live` section of `build.mjs` by hand,
-   `live/cases.json`, the README; `make fixtures`.
-3. **Engines**, all passing `live` and the existing `glance` cases:
-   TypeScript `live.ts` first (the reference), then Kotlin `Live.kt`, then
-   Swift `Live.swift`. `travelBand` exposes `precise` and `agrees`.
-   `CatchGlance` and `liveCountdownText` become thin wrappers or go.
-4. **Apple, layer 1:** `ContentState` from `LiveContent` (with the 4 KB
-   test), the views (Lock Screen, island with the glyphs and ring,
-   `.small`, the bar, the `isStale` branch everywhere),
-   `relevanceScore` passed on every update (today `update` resets it to 0),
-   `isDynamicIslandLimitedInWidth`, background refresh at `nextChangeAt`
-   and `endAt`, the leave alert's `On my way` category, the demo offset on
-   every instant. Probes P12, P15.
-5. **Apple, layer 2:** the location session in `CoreLocationProvider`,
-   `UIBackgroundModes` (WhenBoat), the trip controller and the gate in the
-   app model (not in `HereController`), the `HereChecksTests` changes,
-   purpose strings, the scripted demo trip. Then device probes P1–P3, P9,
-   P13, P14.
-6. **Android, layer 1:** `LiveUpdate.kt` from `liveContent`, exact alarms
-   with the fallback rule and its unit test, the `ProgressStyle` mapping,
-   the glyph icons (`make assets`), the alert action.
-7. **Android, layer 2:** the trip package, the service
-   (`START_NOT_STICKY`, `DETACH`, the gate, the block receivers, the
-   alarm at `P`), the manifest, the test changes. Then probes A1–A6.
-8. **Woodstock 13a** on both.
-9. **Docs, privacy, store** in the same change as steps 5 and 7.
+`ProgressStyle` mapping). The band's `precise`, `agrees` and
+`floorMinutes` are inputs here.
 
 ## Built: one rule on both platforms
 
@@ -2106,8 +2031,8 @@ Not in v1, to keep it simple:
     `moving` cutoff (a rider running for the boat gets no claim).
 19. **Copy:** purpose strings, the Settings footer, `On my way`, `Stop`,
     the privacy page, store text, review notes.
-20. **The adjustment** moves only the travel part: never below `lo +
-    agePad`, never the running bound, clamped to −15…+30 (recommended).
+20. **The pace** scales only the travel part: never below the band's
+    `floorMinutes`, never the running bound (recommended).
 21. **A last-boat "can't"** stops location and keeps the arrival hidden
     after its fix expires (recommended), or keeps location running to
     departure so the claim can be renewed or withdrawn.
@@ -2305,7 +2230,6 @@ and a throwaway app (not in the repo):
 | `CLLiveUpdateConfigurationFitness`, `Maritime` (iOS 27), the "Blue StatusBar/Pill" text | `iPhoneOS27.2.sdk` CoreLocation headers | present, as quoted |
 | `AlertConfiguration` title and body doc comments; `staleDate` doc comment | ActivityKit symbol docs from the 27.2 SDK | as quoted under [Apple](#apple) |
 | promotion and service APIs | `android-36/android.jar` class constants | as listed under [Android](#android) |
-| the never-later guards and the start alarm | `GlanceText.kt`, `LiveActivities.swift`, `LiveUpdate.kt`, the main manifest | as described under [What's built](#whats-built-today) |
 
 The study `web/brand/studies/live-activity/index.html`
 is written by `build.mjs` beside it (every string copied from
