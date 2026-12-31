@@ -33,11 +33,12 @@
 #   --port 5610                 (an even console port no other emulator uses)
 #   --skip-build                (use the debug APKs already built in android/app/build)
 #
-# Environment: STORE_NOW (WhenBoat, default 2026-12-08T16:18:00-08:00: the status bar's 4:18;
+# Environment: STORE_NOW (WhenBoat, default 4:18 PM on the first Tuesday the bundled timetable
+# covers, `store-expect.py <repo> instant`: the status bar's 4:18;
 # each shot is taken half a minute before, `Leave here in 7 min` on foot for the 5:00 ferry. The 3:50 has
 # arrived by then, so the main screen's table starts with the next ferry, not a departed one. Another
 # instant needs its figures in store-expect.py),
-# STORE_NOW_WOODSTOCK (default 2026-12-08T16:57:00-08:00), SYSTEM_IMAGE
+# STORE_NOW_WOODSTOCK (default 4:57 PM the same day), SYSTEM_IMAGE
 # (default system-images;android-36;google_apis;arm64-v8a: a google_apis
 # image, so adb can run as root to set the clock), KEEP=1 (keep the emulator),
 # STORE_ALLOW_MIXED=1 (a test run: starts from a tree with local changes, and
@@ -89,8 +90,9 @@ done
 $UI selftest >/dev/null || die "store-android-ui.py selftest failed: the edge check is broken"
 OUT=$(out_dir "$1")
 mkdir -p "$OUT/raw" "$OUT/logs"
-NOW_WB=${STORE_NOW:-2026-12-08T16:18:00-08:00}
-NOW_WS=${STORE_NOW_WOODSTOCK:-2026-12-08T16:57:00-08:00}
+story_at() { python3 -I "$HERE/store-expect.py" "$REPO" instant "$1"; }
+NOW_WB=${STORE_NOW:-$(story_at 16:18)}
+NOW_WS=${STORE_NOW_WOODSTOCK:-$(story_at 16:57)}
 IMAGE=${SYSTEM_IMAGE:-system-images;android-36;google_apis;arm64-v8a}
 SERIAL=emulator-$PORT
 AVD=$SIM_PREFIX-$PORT-$$

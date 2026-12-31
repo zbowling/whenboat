@@ -299,7 +299,8 @@ own emulator, with:
   `emu geo fix`), so no `Demo location` shows;
 - a clean status bar at the store minute with a full battery, set again
   before every shot;
-- one instant for every shot of a set, on Tuesday 2026-12-08 (PT), after
+- one instant for every shot of a set, on the first Tuesday the bundled
+  timetable covers (`store-expect.py <repo> instant HH:MM`), after
   the ferry before the story's has arrived, so the tables start with a
   ferry still to come. The iPhone's reminder sheet is 2 minutes earlier, so
   its alert is 5 minutes before the leave time; Larkspur's table needs 4:20:
