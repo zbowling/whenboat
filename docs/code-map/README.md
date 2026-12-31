@@ -27,8 +27,9 @@ the rule down first: a new section is usually enough.
 
 A folder needs a guide of its own at 8 source files. `make code-map` starts one
 with a `TODO` line. Replace it with a few sentences: what the folder is for,
-what doesn't belong in it, and where to start reading. Don't edit between
-`<!-- files -->` and `<!-- /files -->` by hand.
+what doesn't belong in it, and where to start reading. The guide above shows
+its first sentence. Don't edit between `<!-- files -->` and `<!-- /files -->`
+by hand. If a rebase conflicts there, take either side and run `make code-map`.
 
 ## Code that only tests call
 

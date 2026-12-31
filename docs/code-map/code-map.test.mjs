@@ -1,7 +1,7 @@
 // The rules code-map.mjs and engine-use.mjs apply, on small made-up files. Run by `make code-map-check`.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { codeBlocks, docsOf, filesBlock, goneFiles, guides, isSource, openingComment, problems, summary, withBlock, withoutBlock } from "./code-map.mjs";
+import { codeBlocks, docsOf, filesBlock, goneFiles, guides, isSource, openingComment, problems, purpose, summary, withBlock, withoutBlock } from "./code-map.mjs";
 import { EXCUSE, declared, problems as unused, withoutComments } from "./engine-use.mjs";
 
 const PACE = "docs/domain/pace.md";
@@ -69,8 +69,14 @@ test("a folder with enough files gets a guide, and a small one is listed above",
 test("a guide links up, down and to each file under its doc", () => {
   const map = texts(folder("apple/Big", 8));
   const all = guides(sources(map), map);
-  assert.match(filesBlock("apple", all, map), /Up: \[the whole repository\]\(\.\.\/AGENTS\.md\)[\s\S]*- \[Big\]\(Big\/AGENTS\.md\): 8 files/);
+  assert.match(filesBlock("apple", all, map), /Up: \[the whole repository\]\(\.\.\/AGENTS\.md\)[\s\S]*- \[Big\]\(Big\/AGENTS\.md\)\n/);
   assert.match(filesBlock("apple/Big", all, map), /### \[Pace\]\(\.\.\/\.\.\/docs\/domain\/pace\.md\)\n\n- \[F0\.swift\]\(F0\.swift\): The F0 of a boat/);
+});
+
+test("a guide says what each folder below is for, in that folder's own first sentence", () => {
+  const map = texts({ ...folder("apple/Big", 8), "apple/Big/AGENTS.md": "# Big\n\nEvery [boat](../x.md) the app\ndraws. More.\n" });
+  assert.match(filesBlock("apple", guides(sources(map), map), map), /- \[Big\]\(Big\/AGENTS\.md\): Every boat the app draws\n/);
+  assert.equal(purpose("# Big\n\nTODO: say it.\n"), "");
 });
 
 test("a docs page lists the code that follows it, and a flow page doesn't", () => {
@@ -122,6 +128,10 @@ test("a comment is not a use, a call from the engine itself is, and a reason exc
 
 test("keeps a web address when it takes comments out", () => {
   assert.equal(withoutComments('const a = "https://x.y/z"; // no\n/* no */b\n'), 'const a = "https://x.y/z";\nb\n');
+});
+
+test("leaves out a name the language calls", () => {
+  assert.deepEqual(declared("public var customMirror: Mirror { m }\n", (l) => /\bpublic\b/.test(l)), []);
 });
 
 test("reads past an annotation to the name it describes", () => {
