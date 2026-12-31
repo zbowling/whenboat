@@ -24,7 +24,7 @@
 | **Departure board** | any browser | <https://whenboat.app> | Live; deploys from `main` after the web workflow passes |
 | **Marketing site** | any browser | <https://whenboat.com> | Live, with the private beta sign-up, in English, Spanish, Chinese (Traditional, Simplified), Tagalog and Vietnamese ([localization.md](localization.md)). Store badges for both apps on both stores ([marketing/site.md](marketing/site.md#store-links)). Deploys from `main` with the board |
 | **API and ingest** | Cloudflare Workers + R2 | `https://api.whenboat.com` | Live since 2026-12-06; Live boats and its basemap since 2026-12-20, the rate limit since 2026-12-21, likely boats since 2026-12-23. Deployed by hand; the API Worker last from `893f1bf0` and the ingest Worker from `485eb9b0`, both on 2026-12-26. Source: `wrangler deploy` and requests to the live API, 2026-12-26 |
-| **For AI assistants** | the `whenboat` command (npm), an agent skill, an MCP server | `npx whenboat`, `https://mcp.whenboat.app/mcp`, <https://whenboat.com/assistants> | Live since 2026-12-21; 0.0.1 is the version published on npm (`web/agent/package.json` is at 0.1.0). Source: the npm registry and requests to both addresses, 2026-12-21 |
+| **For AI assistants** | the `whenboat` command (npm), an agent skill, an MCP server | `npx whenboat`, `https://mcp.whenboat.app/mcp`, <https://whenboat.com/assistants> | Live since 2026-12-21; 0.1.0 is on npm since 2026-12-31 (UTC). Source: the npm registry, 2026-12-31 |
 
 The [Quest debug study](design/studies/bay/README.md) adds a Spatial SDK
 activity for Live boats. Device coverage is in [testing.md](testing.md).
@@ -321,11 +321,12 @@ The `whenboat` CLI, its agent skill and the MCP server
 ([platforms/agents.md](platforms/agents.md)) are tested against the
 golden scenarios, run against the production API, and checked with the
 official MCP TypeScript SDK client over HTTP (local `wrangler dev`) and
-stdio. The npm package and the server at `mcp.whenboat.app` are live with
-the first three tools (`find_terminals`, `when_to_leave`,
-`ferry_timetable`) and the first card; `arrive_by`, `plan_day_trip`,
-`service_notices`, `terminal_info`, the interactive card and the matching
-commands are built and wait for a Worker deploy and an npm release. Not
+stdio. The npm package and the server at `mcp.whenboat.app` are live. The
+package has every command and all seven tools. The server has the first
+three tools (`find_terminals`, `when_to_leave`, `ferry_timetable`) and the
+first card; `arrive_by`, `plan_day_trip`, `service_notices`,
+`terminal_info` and the interactive card wait for a Worker deploy. The
+npm release workflow ([release/npm.md](release/npm.md)) hasn't run yet. Not
 done: a privacy-policy section for the server, and the directory
 submissions. UNVERIFIED: the answer card inside a real MCP Apps
 host (it was checked in a test page that speaks the same messages), and

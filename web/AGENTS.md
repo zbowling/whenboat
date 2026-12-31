@@ -399,7 +399,8 @@ The `whenboat` npm package and the hosted MCP server (Worker
 `../docs/platforms/agents.md`.
 
 - Commands: `npm run build:agent` (esbuild → `agent/dist/`, bundled
-  snapshot beside it; publish from `agent/`), `npm run dev:mcp`
+  snapshot beside it; released by `npm-release.yml`,
+  `../docs/release/npm.md`), `npm run dev:mcp`
   (`wrangler dev`, production API by default). Tests: `test/agent.test.ts`
   in `npm test`.
 - `agent/src/core.ts` runs the board's engine and view model only; every

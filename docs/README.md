@@ -140,6 +140,8 @@ Shuttle: a variant with the same engine, fixtures and API, not a fork.
    - [Private beta sign-up](marketing/beta-signup.md): whenboat.com's
      early-access form, the D1 list, the welcome and update emails
      (Cloudflare Email Service), and the owner's steps.
+   - [npm package](release/npm.md): how `whenboat` goes to npm from GitHub
+     and is approved on npmjs.com.
    - [Store worksheet](release/store-worksheet.md): App Store privacy, Play
      Data safety, reviewer notes, listings (Woodstock's listing is a draft
      at the end).
