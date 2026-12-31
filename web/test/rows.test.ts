@@ -88,6 +88,11 @@ describe("a row's estimate, and the row as heard", () => {
       "5:20 PM ferry, estimated 5:30 PM, arrives at 5:45 PM, There about 5:55 PM, 5 minutes early",
     );
   });
+  it("hears the estimate before the arrival at the terminal too, where the arrival is the status", () => {
+    const c = { ...doc.estimates.cases.find((x: Json) => x.id === "a-late-boat"), atFrom: true };
+    const row = rowsOf(c, "h12").rows.find((r) => r.sailingId === c.expect[0].sailingId)!;
+    expect(rowHeard(row, "5:20 PM ferry", "en")).toBe("5:20 PM ferry, estimated 5:30 PM, arrives at 5:45 PM");
+  });
 });
 
 describe("the days of the full timetable", () => {
