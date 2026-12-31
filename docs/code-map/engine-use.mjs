@@ -55,7 +55,7 @@ export function declared(text, open) {
   lines.forEach((line, i) => {
     if (isComment(line)) return void (comment += `${line}\n`);
     // An annotation sits between a comment and what it describes.
-    if (/^\s*@\w+(\([^)]*\))?\s*$/.test(line)) return;
+    if (/^\s*@\w+(\([^)]*\))?\s*(\/\/.*)?$/.test(line)) return;
     const name = open(line) ? declares(line) : null;
     if (name && !CALLED_BY_LANGUAGE.has(name)) out.push({ name, line: i + 1, excused: wholeFile || comment.includes(EXCUSE) });
     comment = "";
