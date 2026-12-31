@@ -85,8 +85,8 @@ the boat isn't gone: the sheet says the timetable is missing and offers nothing.
 
 Every armed alert is checked when data arrives, with its own saved minutes.
 It moves earlier, sounds now, or goes away with a reason, which waits for the
-rider when the app is closed. It never moves later, and missing data changes
-nothing.
+rider when the app is closed. The reason ends with its boat's day at the latest.
+An alert never moves later, and missing data changes nothing.
 [Rules](../domain/leave-time.md#reconcile-new-data-for-an-armed-reminder).
 
 <!-- code -->

@@ -18675,6 +18675,128 @@
       }
     ]
   },
+  "removalNotice": {
+    "description": "removalHolds({ departure, offers, now, timeZone }) → boolean: whether a removal message (`The 5:20 PM ferry was cancelled, so its reminder was removed.`, `That sailing is no longer in the timetable`) still shows. departure is the removed boat's timetable departure, saved with the message. offers is how many boats the message offers at now (one that has left, or no longer runs, isn't offered). True while the terminal-local date of now is not after that of departure AND (now < departure OR offers > 0). The words give a time and no day, so on another day they would be read as that day's boat. A message that has ended is deleted, not hidden. The rider can dismiss it sooner, and a new alert for the same boat replaces it.",
+    "cases": [
+      {
+        "id": "before-its-boat",
+        "note": "3:00 PM, the 5:20 cancelled, the 6:05 and the 7:00 offered: 3:00 < 5:20.",
+        "now": "2026-12-07T15:00:00-08:00",
+        "timeZone": "America/Los_Angeles",
+        "departure": "2026-12-07T17:20:00-08:00",
+        "offers": 2,
+        "expect": true
+      },
+      {
+        "id": "before-its-boat-nothing-offered",
+        "note": "5:19:59 with nothing to offer: the rider may be on the way to it.",
+        "now": "2026-12-07T17:19:59-08:00",
+        "timeZone": "America/Los_Angeles",
+        "departure": "2026-12-07T17:20:00-08:00",
+        "offers": 0,
+        "expect": true
+      },
+      {
+        "id": "at-its-departure-nothing-offered",
+        "note": "5:20:00 and nothing to offer: it ends at the departure, as a reminder does.",
+        "now": "2026-12-07T17:20:00-08:00",
+        "timeZone": "America/Los_Angeles",
+        "departure": "2026-12-07T17:20:00-08:00",
+        "offers": 0,
+        "expect": false
+      },
+      {
+        "id": "after-its-departure-boats-offered",
+        "note": "5:30, and the 6:05 and the 7:00 are still to leave.",
+        "now": "2026-12-07T17:30:00-08:00",
+        "timeZone": "America/Los_Angeles",
+        "departure": "2026-12-07T17:20:00-08:00",
+        "offers": 2,
+        "expect": true
+      },
+      {
+        "id": "one-boat-still-offered",
+        "note": "6:05:00: the 6:05 has left, the 7:00 hasn't.",
+        "now": "2026-12-07T18:05:00-08:00",
+        "timeZone": "America/Los_Angeles",
+        "departure": "2026-12-07T17:20:00-08:00",
+        "offers": 1,
+        "expect": true
+      },
+      {
+        "id": "the-last-offered-boat-left",
+        "note": "7:00:00: both have left.",
+        "now": "2026-12-07T19:00:00-08:00",
+        "timeZone": "America/Los_Angeles",
+        "departure": "2026-12-07T17:20:00-08:00",
+        "offers": 0,
+        "expect": false
+      },
+      {
+        "id": "the-day-not-over",
+        "note": "The last boat, the 8:10, at 11:59:59 PM: tomorrow's 7:10 and 8:40 are offered and it is still Monday.",
+        "now": "2026-12-07T23:59:59-08:00",
+        "timeZone": "America/Los_Angeles",
+        "departure": "2026-12-07T20:10:00-08:00",
+        "offers": 2,
+        "expect": true
+      },
+      {
+        "id": "the-day-is-over",
+        "note": "The same at midnight: on Tuesday `The 8:10 PM ferry was cancelled` would be about Tuesday's, whatever is offered.",
+        "now": "2026-12-08T00:00:00-08:00",
+        "timeZone": "America/Los_Angeles",
+        "departure": "2026-12-07T20:10:00-08:00",
+        "offers": 2,
+        "expect": false
+      },
+      {
+        "id": "days-later",
+        "note": "Monday's 5:20, read on Thursday at 4:40 PM, before Thursday's 5:20.",
+        "now": "2026-12-10T16:40:00-08:00",
+        "timeZone": "America/Los_Angeles",
+        "departure": "2026-12-07T17:20:00-08:00",
+        "offers": 0,
+        "expect": false
+      },
+      {
+        "id": "a-boat-of-tomorrow",
+        "note": "Monday 10 PM, Tuesday's 7:10 AM cancelled: its day hasn't come, so it isn't over.",
+        "now": "2026-12-07T22:00:00-08:00",
+        "timeZone": "America/Los_Angeles",
+        "departure": "2026-12-08T07:10:00-08:00",
+        "offers": 2,
+        "expect": true
+      },
+      {
+        "id": "a-boat-of-tomorrow-the-next-morning",
+        "note": "Tuesday 6:00 AM: 6:00 < 7:10, the same day.",
+        "now": "2026-12-08T06:00:00-08:00",
+        "timeZone": "America/Los_Angeles",
+        "departure": "2026-12-08T07:10:00-08:00",
+        "offers": 2,
+        "expect": true
+      },
+      {
+        "id": "a-boat-after-midnight",
+        "note": "Monday's 24:15 trip leaves on Tuesday at 12:15 AM. At 12:05 AM its day is Tuesday, not Monday.",
+        "now": "2026-12-08T00:05:00-08:00",
+        "timeZone": "America/Los_Angeles",
+        "departure": "2026-12-08T00:15:00-08:00",
+        "offers": 0,
+        "expect": true
+      },
+      {
+        "id": "the-terminals-day",
+        "note": "2:30 AM Tuesday in New York is 11:30 PM Monday at the terminal: not over.",
+        "now": "2026-12-08T02:30:00-05:00",
+        "timeZone": "America/Los_Angeles",
+        "departure": "2026-12-07T17:20:00-08:00",
+        "offers": 1,
+        "expect": true
+      }
+    ]
+  },
   "remindTarget": {
     "description": "remindTarget(board, plan, here, armed, now): the sailing the Android tile and `Remind me` shortcut open the sheet for while a hold is in memory: the first usable sailing, in departure order, with effectiveDeparture − (sheetAccessMinutes(s).minutes + margin) ≥ now. expect gives its id and that default. Without here it is the typed choice, as today.",
     "cases": [
