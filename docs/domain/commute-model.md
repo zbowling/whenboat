@@ -1190,8 +1190,10 @@ recordLook(memory, look, now) → memory
 Privacy copy (owner copy; the three places it appears):
 
 - Setup, the promise line: `Your location stays on this device unless you
-  turn on More exact times.` It's true
-  as written: coordinates never leave the phone and are never saved.
+  turn on More exact times.` Without it, coordinates never leave the device
+  and are never saved. With it, a point rounded to about 50 m is sent to be
+  timed and kept on the device with its answer
+  ([what is kept](travel-time.md#what-is-kept)).
 - The Settings footer under `Use my location`: `WhenBoat uses your
   location on this device while it's open, to find your closest terminal
   and work out when you need to leave. To guess your next trip it
@@ -2440,8 +2442,8 @@ the difference.
 - **Never stored, logged or sent:** coordinates, accuracy, a distance, a
   speed, a fix's time, a band. The one exception is
   [`More exact times`](travel-time.md#more-exact-times), off until the rider
-  turns it on: it sends a point rounded to about 50 m and keeps the answers
-  on the device. No log line, crash breadcrumb, URL, share
+  turns it on: it sends points rounded to about 50 m and keeps them on the
+  device with their answers. No log line, crash breadcrumb, URL, share
   link, `NSUserActivity`, Siri donation, Spotlight entry or telemetry field
   carries a located terminal either: the device file and the decision are
   the only two places one may be written, and the persistence source check
@@ -2455,9 +2457,10 @@ the difference.
   | The terminal the rider was nearest (`near`; the pick's `at`) | the device file | no |
   | The estimate's minutes and mode (`est`) | the device file | no |
   | The usual time worked out from those (`minutes`) | the decision | to the rider's own watch, in the decision |
+  | With `More exact times` on: the points asked about, rounded to about 50 m, with the terminal, the travel times and when they came | `exact-times.json`, outside backups; `wb:ways` on the web board | the point, to the service to be timed, which keeps nothing; the answers, no |
 
-  Each row is shown to the rider in `Trips WhenBoat remembers` or on the
-  widget itself, and `Forget my trips` empties all of them.
+  Each of the first four rows is shown to the rider in `Trips WhenBoat
+  remembers` or on the widget itself. `Forget my trips` empties all five.
 - **What this changes in the promise.** Today's "WhenBoat never sends or
   saves your location" becomes "your location stays on this phone, and
   WhenBoat keeps no coordinates". It does now save which terminals the
@@ -2468,8 +2471,10 @@ the difference.
   saves where you are" and "nothing leaves this phone" are not used.
 - **Telemetry** (off in v1; if it returns): the route count counts the
   **unordered** pair and never whether location chose it.
-- The App Store privacy label, the privacy manifests and Play Data safety
-  are unchanged: everything stays on the device.
+- The trip memory, the pick and the decision add nothing to the App Store
+  privacy label, the privacy manifests or Play Data safety: they stay on the
+  rider's own devices. `More exact times` has its own row in
+  [Play Data safety](../release/store-worksheet.md#google-play-data-safety).
 
 ### Permission strings
 
