@@ -41,6 +41,9 @@ struct ClipsPage: View {
         }
         .background(WB.bg.ignoresSafeArea())
         .navigationTitle(L10n.tr(model.lang, "welcome.clips.title"))
+        #if os(iOS)
+        .navigationBarTitleDisplayMode(.inline)
+        #endif
     }
 }
 
@@ -59,9 +62,10 @@ private enum Clip: String, CaseIterable {
 
 private struct Clips: View {
     /// How much of the next clip shows at the edge, so the swipe explains itself.
-    private static let peek: CGFloat = 36
+    private static let peek: CGFloat = 24
     private static let height: CGFloat = 220
 
+    @Environment(AppModel.self) private var model
     @State private var at: Clip? = Clip.offered.first
 
     var body: some View {
@@ -74,6 +78,9 @@ private struct Clips: View {
                 }
                 .scrollTargetLayout()
             }
+            // The next clip runs to the page's edge, past the column's.
+            .contentMargins(.horizontal, WB.Metric.gutter, for: .scrollContent)
+            .padding(.horizontal, -WB.Metric.gutter)
             .scrollIndicators(.hidden)
             .scrollTargetBehavior(.viewAligned(limitBehavior: .always))
             .scrollPosition(id: $at)
@@ -105,7 +112,9 @@ private struct Clips: View {
             WelcomeText("clips.\(clip.rawValue)", .wbStop).accessibilityAddTraits(.isHeader).padding(.top, 10)
             WelcomeText("clips.\(clip.rawValue)Body")
         }
-        .accessibilityElement(children: .combine)
+        // The words alone: a drawing's own are made up.
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(["", "Body"].map { L10n.tr(model.lang, "welcome.clips.\(clip.rawValue)\($0)") }.joined(separator: ". "))
     }
 }
 

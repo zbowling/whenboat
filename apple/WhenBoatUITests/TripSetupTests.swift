@@ -11,6 +11,7 @@ final class TripSetupTests: XCTestCase, UITestSupport {
         let app = XCUIApplication()
         app.launchArguments = [
             "-WBDemo", "YES", "-WBDemoFresh", "YES", "-WBFixedNow", "2026-12-07T08:20:00-08:00", "-WBClock", "h12", "-WBSetup", "ask",
+            "-WBFixedLocation", "denied",
         ]
         app.launch()
         XCTAssertTrue(app.staticTexts["Where are you leaving from?"].waitForExistence(timeout: 10), "the ask")

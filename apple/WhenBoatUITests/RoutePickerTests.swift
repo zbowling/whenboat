@@ -100,6 +100,8 @@ final class RoutePickerTests: XCTestCase, UITestSupport {
         ask.tap()
         let from = app.buttons["route-from"]
         XCTAssertTrue(from.waitForExistence(timeout: 30), "the main screen once the terminal is found")
+        // The first run fades off it.
+        XCTAssertTrue(from.wait(for: \.isHittable, toEqual: true, timeout: 5))
         from.tap()
         XCTAssertTrue(app.navigationBars["Change your trip"].waitForExistence(timeout: 5))
         let closest = app.buttons["pick-closest"]

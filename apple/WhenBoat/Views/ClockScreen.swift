@@ -31,6 +31,7 @@ struct ClockScreen: View {
                     showsJourney: !inPopover)
             }
             .padding(.bottom, 24)
+            .coordinateSpace(.named(AnswerEnd.column))
         }
         .onGeometryChange(for: CGFloat.self) {
             $0.size.width
@@ -83,6 +84,7 @@ struct WideClockScreen: View {
                     ClockBody(rowsLimit: nil, showsRows: false, gutter: gutter, narrow: narrow)
                 }
                 .padding(.bottom, 32)
+                .coordinateSpace(.named(AnswerEnd.column))
                 .frame(maxWidth: 480, alignment: .leading)
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
@@ -462,16 +464,30 @@ struct ClockFooter: View {
 }
 
 /// A boat tapped in a row further down: the column goes back to its top, where the panel shows it.
+/// The sheet after an update: up just enough to show the countdown above it, and back.
 struct ScrollsToPickedBoat: ViewModifier {
     @Environment(AppModel.self) private var model
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.newsRoom) private var newsRoom
+    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var position = ScrollPosition(edge: .top)
+    @State private var end: CGFloat = 0
+
+    /// How far up the countdown clears the sheet. At accessibility text sizes the answer already comes first.
+    private var lift: CGFloat {
+        guard let newsRoom, !typeSize.isAccessibilitySize else { return 0 }
+        return max(0, end - newsRoom)
+    }
 
     func body(content: Content) -> some View {
         content
             .scrollPosition($position)
             .onChange(of: model.panelPick.taps) {
                 withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.35)) { position.scrollTo(edge: .top) }
+            }
+            .onPreferenceChange(AnswerEnd.self) { end = $0 }
+            .onChange(of: lift) {
+                withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.35)) { position.scrollTo(y: lift) }
             }
     }
 }

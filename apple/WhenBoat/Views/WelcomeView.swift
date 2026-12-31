@@ -53,6 +53,8 @@ struct WelcomeDots: View {
                 Capsule().fill(i < at ? WB.accent : WB.rule).frame(width: 22, height: 4)
             }
         }
+        // The bars are 4 pt tall: what assistive tech finds is as tall as a button.
+        .contentShape(.accessibility, Rectangle().inset(by: (4 - WB.Metric.tapTarget) / 2))
         .accessibilityElement()
         .accessibilityLabel(L10n.tr(model.lang, "welcome.step", ["n": "\(at)", "count": "\(steps.count + 1)"]))
         .accessibilityIdentifier("welcome-step")

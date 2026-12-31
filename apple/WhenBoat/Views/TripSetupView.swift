@@ -23,6 +23,8 @@ struct SetupCover: View {
             }
         }
         .wbGlides(model.isCovered)
+        // While it fades, the answer under it takes the taps.
+        .allowsHitTesting(model.isCovered)
         .task(id: Reads(welcome: model.settings.welcome, version: model.store.manifest?.schedule.version)) {
             await model.loadWelcomeRoutes()
         }
@@ -300,7 +302,9 @@ struct TripPickerSheet: View {
         let selectedAll = stop == .to || (!(automatic && closestShown) && !selectedNear)
         NavigationStack {
             Form {
+                #if !WOODSTOCK
                 if stop == .from { YourFerriesSection { dismiss() } }
+                #endif
                 if closestShown {
                     Section {
                         Button {

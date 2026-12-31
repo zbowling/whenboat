@@ -52,6 +52,7 @@ struct YourFerriesSection: View {
                 done()
             } label: {
                 Text(ferry.label).foregroundStyle(WB.ink)
+                    .multilineTextAlignment(.leading)
                     .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: .infinity, minHeight: WB.Metric.tapTarget, alignment: .leading)
                     .contentShape(Rectangle())
