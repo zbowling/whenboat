@@ -1124,7 +1124,9 @@ model, adjustment or direction changes).
   leave 11:25 · arrives 12:10`, 24-hour `17:20  leave 17:00 · arrives
   17:45`), as on Apple and the web. A fresh estimate is written the same way
   under the departure (`est. 5:15`, `UiInputs.estimate`) and heard after the
-  status (`leave by 5:00 PM, estimated 5:15 PM`). What
+  status (`leave by 5:00 PM, estimated 5:15 PM`). At the terminal
+  (`RowKind.AtTerminal`) and with no leave time (`RowKind.NoLeaveTime`) the
+  status is the arrival, so the estimate is heard before it. What
   TalkBack hears keeps the day period on every time (`5:20 PM ferry, leave
   by 5:00 PM, arrives at 5:45 PM`), and so does the armed reminder
   (`Reminder set · 5:00 PM`, a confirmation). Section headers say the day;
@@ -3218,7 +3220,7 @@ Branch `motion-track`, debug APKs of both flavors, demo extras. The AVD was crea
 | `:app` WidgetRouteGapTest (medium widget RemoteViews reapplied onto the same views, as a launcher does: after `Set up your commute` the TO name has no gap under its caption; a route without captions gets 8 dp and loses it with captions) | 2 | pass |
 | `:app` WidgetNumberClipTest (the widgets' tracked number, small, medium and picker preview, every first and last digit at font scales 1 and 2: drawn whole as this platform lays it out, and whole with half the tracking outside each end as Android 10–14 lay it out, through the view tree's real clip) | 6 | pass |
 | `:app` TimetableReviewTest (timetable rows are the engine's row words with no day period in any column, in h12 and h24, a fresh estimate under the departure on both screens, past the leave time and with none too, never on a cancelled boat; the list stops a week ahead; the boat you're on keeps its connection line and the note; a tie across two day boards picks the engine's boat) | 8 | pass |
-| `:app` RowsFixtureTest: `rows/cases.json` `cases` (16: the rows listed, the one highlighted and the ones a tap shows, on the main screen and in the full timetable) and `timetableDates` (6); `estimates` (10: the estimate shown and where it is heard, h12/h24, on both screens and the row for the boat you're on) | 3 | pass |
+| `:app` RowsFixtureTest: `rows/cases.json` `cases` (16: the rows listed, the one highlighted and the ones a tap shows, on the main screen and in the full timetable) and `timetableDates` (6); `estimates` (13: the estimate shown and where it is heard, h12/h24, on both screens and the row for the boat you're on) | 3 | pass |
 | `:app` ParkingDrivesFixtureTest (`parking/cases.json` `drives`: who counts as driving, 12 cases) | 1 | pass |
 | `:app` WoodstockAboutTest (Settings → About names the shuttle's operator, the timetable's version and when it was updated; `Update now` asks for a sync, waits while one runs and says when it failed; none for the demo) | 4 | pass |
 | `:app` RetiredTerminalTest (`retired[].replacedBy` followed for at most 4 hops, only to a terminal the catalog has; the saved commute, browsed pair and minutes follow; merged ends and no rename change nothing; a sync through a real `AppGraph` rewrites the stored commute) | 6 | pass |
