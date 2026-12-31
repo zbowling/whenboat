@@ -11,6 +11,13 @@ shipped alongside.
 
 ### Added
 
+- AI assistants can ask WhenBoat which boat gets you somewhere by a time,
+  plan a day out with the boats back, read service notices, and look up a
+  terminal's parking and wheelchair boarding. The answer card is
+  interactive: switch direction, change your minutes, tap another boat or
+  pick a day, and open the route, Live boats or the apps from it. The
+  `whenboat` command answers the same questions (`--by`, `trip`, `notices`,
+  `terminal`), and `--open` opens the route on whenboat.app.
 - How full each boat usually is, on the web board, iPhone, iPad, Mac and
   Android: people under the answer and on every timetable row, from past
   passenger counts, with a warning where bike parking often runs out.

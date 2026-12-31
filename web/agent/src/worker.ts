@@ -5,7 +5,7 @@
 // calls are the public API's GETs for the pair asked about.
 
 import { systemNow } from "./clock";
-import { handle, PROTOCOL_VERSIONS, type Reply } from "./mcp";
+import { handle, PROTOCOL_VERSIONS, type Reply, TOOLS } from "./mcp";
 import { liveSource, only } from "./source";
 import { REGION } from "./core";
 import { VERSION } from "./version";
@@ -66,7 +66,7 @@ const ABOUT = `WhenBoat MCP server ${VERSION}
 
 Ferry leave times for the San Francisco Bay, for AI assistants.
 Add https://mcp.whenboat.app/mcp as a remote MCP server (no sign-in).
-Tools: find_terminals, when_to_leave, ferry_timetable.
+Tools: ${TOOLS.map((t) => t.name).join(", ")}.
 Board: https://whenboat.app
 `;
 

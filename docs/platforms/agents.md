@@ -29,12 +29,20 @@ through an assistant instead of an app:
   schedule live in the assistant.
 - **Visitors:** "How do I get from the Ferry Building to Sausalito?"
   `find_terminals`, then `ferry_timetable`.
+- **A day with a fixed time in it:** "I have a 9:00 meeting on Market
+  Street" is `arrive_by`; "lunch in Sausalito, back after 4" is
+  `plan_day_trip`; "can I park at Seaplane Lagoon?" is `terminal_info`.
+
+Each answer leads back to WhenBoat: its text ends with the route's link and
+its Live boats link, and the card has buttons for the route, the Live boats
+map and the apps.
 
 ## Rules (the invariants, applied here)
 
 - **Strings come from the engine** (AGENTS.md invariant 2). The core
   (`web/agent/src/core.ts`) runs the web board's own engine and view model
-  (`computeAnswer`, `rowsFor`, `upcoming`, `selectAdvisories`) and passes
+  (`computeAnswer`, `computeArriving`, `rowsFor`, `arrivingRows`,
+  `selectAdvisories`, `parkingText`) and passes
   their words through unchanged, in any engine language (`lang`). The
   plain-text layout (`render.ts`) adds only line breaks, the board's `·`
   join and a `▸` on the answer's row. The model is told to quote the
@@ -52,28 +60,33 @@ through an assistant instead of an app:
   beside the answer, labelled `WhenBoat advisory`, never an input to it.
 - **No rider data** (invariant 5). The MCP server keeps no session and
   stores nothing; Workers Logs are off. Its only outbound calls are the
-  public API's GETs for the pair asked about. The CLI sends the same GETs
+  public API's GETs: the pair asked about, and the region's terminals,
+  notices and parking. The CLI sends the same GETs
   with a `whenboat-cli/<version>` user agent. Every call is in
   [privacy/inventory.md](../privacy/inventory.md#agents-the-cli-and-the-mcp-server).
 - **Injected clock** (invariant 3): `clock.ts` is the only place either
   reads the system clock.
-- **Links carry only `from` and `to`:** every result's `link` is the
-  board's share link (`shareUrl`).
+- **Links carry only `from` and `to`:** a result's `link` is the board's
+  share link (`shareUrl`), and the Live boats link is the same with
+  `#live-boats` (`links.ts`). An answer about no pair links to the board.
+- **An arrive-by time is set when it is asked.** The engine's `setAt` is
+  the moment of the question, because the server remembers no earlier one.
 
 ## Architecture
 
 The code is part of the web product because it runs the TypeScript
 reference engine; nothing is copied. `web/agent/src/`:
 
-| File               | Role                                                                                                                                                                                                                                                                                                                                                                                |
-| ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `core.ts`          | `terminals`, `whenToLeave`, `timetable`: one ask in, plain values out (`LeaveResult`, `TimetableResult`)                                                                                                                                                                                                                                                                            |
-| `source.ts`        | Where the timetable comes from. `liveSource`: `GET /v1/regions/{r}/terminals`, `/departures?from&to&date=<yesterday>&days=8` (realtime overlay included) and `/alerts`. `snapshotSource`: the bundled snapshot through the board's own `boardFromCache` (no realtime, no notices). `withFallback`: the bundled timetable only when the API can't be reached at all, never for a 4xx |
-| `terminals.ts`     | Name to terminal: ids (and retired ids, through `retired[].replacedBy`), whole names, then every word typed, with a few aliases (`sf`, `ssf`, `st`, `jls`). Several matches are never guessed: the error lists them                                                                                                                                                                 |
-| `mcp.ts`           | The MCP server, transport-neutral: `handle(message) → reply`                                                                                                                                                                                                                                                                                                                        |
-| `ui.ts`            | The MCP Apps view (`ui://whenboat/when-to-leave.html`)                                                                                                                                                                                                                                                                                                                              |
-| `worker.ts`        | Streamable HTTP: `POST /mcp`, JSON responses, `202` for notifications, `405` for `GET` (no server stream), CORS open, a 64 KiB request cap                                                                                                                                                                                                                                          |
-| `cli.ts`, `bin.ts` | The CLI and `whenboat mcp` (stdio, newline-delimited JSON-RPC)                                                                                                                                                                                                                                                                                                                      |
+| File               | Role                                                                                                                                                                                                                                                                                                                                                                                                    |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `core.ts`          | `terminals`, `whenToLeave` (with `by`, arriving by a time), `dayTrip`, `timetable`, `serviceNotices`, `terminalInfo`: one ask in, plain values out                                                                                                                                                                                                                                                      |
+| `source.ts`        | Where the timetable comes from. `liveSource`: `GET /v1/regions/{r}/terminals`, `/departures?from&to&date=<yesterday>&days=8` (realtime overlay included), `/alerts` and `/parking`. `snapshotSource`: the bundled snapshot through the board's own `boardFromCache` (no realtime, notices or parking). `withFallback`: the bundled timetable only when the API can't be reached at all, never for a 4xx |
+| `terminals.ts`     | Name to terminal: ids (and retired ids, through `retired[].replacedBy`), whole names, then every word typed, with a few aliases (`sf`, `ssf`, `st`, `jls`). Several matches are never guessed: the error lists them                                                                                                                                                                                     |
+| `mcp.ts`           | The MCP server, transport-neutral: `handle(message) → reply`                                                                                                                                                                                                                                                                                                                                            |
+| `ui.ts`            | The MCP Apps view (`ui://whenboat/board.html`, also served at its first address, `ui://whenboat/when-to-leave.html`)                                                                                                                                                                                                                                                                                    |
+| `links.ts`         | The whenboat.app links an answer carries                                                                                                                                                                                                                                                                                                                                                                |
+| `worker.ts`        | Streamable HTTP: `POST /mcp`, JSON responses, `202` for notifications, `405` for `GET` (no server stream), CORS open, a 64 KiB request cap                                                                                                                                                                                                                                                              |
+| `cli.ts`, `bin.ts` | The CLI and `whenboat mcp` (stdio, newline-delimited JSON-RPC)                                                                                                                                                                                                                                                                                                                                          |
 
 `npm run build:agent` (`agent/build.mjs`) bundles `bin.ts` with esbuild into
 `agent/dist/whenboat.mjs`, one ES module with no runtime dependencies, and
@@ -92,11 +105,15 @@ extension `io.modelcontextprotocol/ui`.
 Tools (all `readOnlyHint: true`, `destructiveHint: false`,
 `idempotentHint: true`, `openWorldHint: false`, each with a `title`):
 
-| Tool              | Arguments                                                                                                                                                                          | Returns                                                                                                                                                                                                                                                                                                         |
-| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `find_terminals`  | `query?`                                                                                                                                                                           | `source`, and terminals (id, name, short name) with the terminals each has a direct boat to                                                                                                                                                                                                                     |
-| `when_to_leave`   | `from`, `to`, `minutes_to_terminal?`, `margin_minutes?`, `at?` (up to 7 days ahead), `lang?`, `clock?` (`12h`, `24h`), `time_zone?` (the rider's zone, for the engine's zone note) | `LeaveResult`: state, headline, detail, next, notes, zone note, spoken sentence, `leaveBy`, the answer's row and up to three after it (departs, arrival, the engine's row words and any fresh `est.`, timetable ISO instants), notices, footnote, realtime status, `synthetic`, link. Linked to the answer card |
-| `ferry_timetable` | the same, plus `date?` (yesterday to six days ahead)                                                                                                                               | `TimetableResult`: every sailing that service date as the board's rows, with the engine's date line (`No service on Sun`)                                                                                                                                                                                       |
+| Tool              | Arguments                                                                                                                                                                                                                          | Returns                                                                                                                                                                                                                                                                                          |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `find_terminals`  | `query?`                                                                                                                                                                                                                           | `source`, and terminals (id, name, short name) with the terminals each has a direct boat to                                                                                                                                                                                                      |
+| `when_to_leave`   | `from`, `to`, `minutes_to_terminal?`, `margin_minutes?`, `at?` (up to 7 days ahead), `boat?` (a row's `id`, to ask about that boat), `lang?`, `clock?` (`12h`, `24h`), `time_zone?` (the rider's zone, for the engine's zone note) | `LeaveResult`: state, headline, detail, next, notes, zone note, spoken sentence, `leaveBy`, the answer's row and up to three after it (departs, arrival, gate, the engine's row words and any fresh `est.`, timetable ISO instants), notices, footnote, realtime status, `synthetic`, link. Card |
+| `arrive_by`       | the same, plus `there_by` and `minutes_after_ferry?` (from the ferry to the place, default 0)                                                                                                                                      | `LeaveResult` for the boat that gets there in time, with `arrive`: `Arrive by 9:00 AM`, `There about 8:52 · 8 min early`, or why no boat makes it and the soonest that does. Each row says when it gets there and how early or late. Card                                                        |
+| `plan_day_trip`   | as `arrive_by`, plus `back_after` and `minutes_back_to_terminal?`                                                                                                                                                                  | The answer there, that day's boats back from `back_after`, and the last boat back. Card                                                                                                                                                                                                          |
+| `ferry_timetable` | as `when_to_leave`, plus `date?` (yesterday to six days ahead)                                                                                                                                                                     | `TimetableResult`: every sailing that service date as the board's rows, the last boat, the days to choose from, and the engine's date line (`No service on Sun`). Card                                                                                                                           |
+| `service_notices` | `terminal?`, `lang?`, `clock?`                                                                                                                                                                                                     | Notices in effect, each with its source's label and the terminals it names, or that they could not be read                                                                                                                                                                                       |
+| `terminal_info`   | `terminal`, `at?`, `lang?`, `clock?`                                                                                                                                                                                               | Direct boats, wheelchair boarding, the terminal's page, and its parking as the apps word it (price, spaces, ways to pay). A terminal with no parking listed says so, never `no parking`                                                                                                          |
 
 Each result has a text block (the CLI's text) and `structuredContent` (the
 JSON). A question that can't be answered as asked (an unknown or ambiguous
@@ -107,12 +124,27 @@ model can ask the rider or retry.
 **The answer card** is an MCP Apps view: one self-contained HTML page with
 no network access (`csp` with no domains), drawn from the tool result's
 `structuredContent` with `textContent` only, in the Calm v3 tokens, light
-and dark from the host's `theme`. It shows the route, headline, detail,
-next line, notes, notices, rows and footnote, and one button that opens the
-board for the route (`ui/open-link`, only `https://whenboat.app/` links).
+and dark from the host's `theme`. It shows the answer, notices, rows and
+footnote in the answer's language.
+
+- **Buttons back to WhenBoat:** `Open WhenBoat` (the route), `Live boats`
+  (the route's map) and `Get the apps` (`whenboat.app/apps`), through
+  `ui/open-link`, only for `https://whenboat.app/` links.
+- **Changes in place,** where the host lets a card call its server's tools
+  (`hostCapabilities.serverTools`): switch direction, change the minutes to
+  the terminal, tap another boat, open the timetable and pick a day. Each
+  calls the same read-only tools, then tells the assistant what the card
+  shows (`ui/update-model-context`), so its next reply matches. Without
+  `serverTools` those controls don't show.
+- **A countdown never goes stale.** The card asks again each minute while
+  it is visible, for 30 minutes after the rider last touched it. After that,
+  or when it can't ask, the leave time replaces the countdown.
+
 Hosts without MCP Apps show the text block. Captures (in a test host):
 [light](../screenshots/agents/answer-card-light.png),
-[dark](../screenshots/agents/answer-card-dark.png).
+[dark](../screenshots/agents/answer-card-dark.png), and a day out in
+[light](../screenshots/agents/day-trip-light.png) and
+[dark](../screenshots/agents/day-trip-dark.png).
 
 ## Distribution
 
@@ -132,6 +164,10 @@ Hosts without MCP Apps show the text block. Captures (in a test host):
   through `whenToLeave`: state, the five answer lines, the spoken sentence
   and the leave-by equal the fixture word for word, in 12- and 24-hour
   time, and the printed text carries them unchanged.
+- The arrive-by golden cases (`service/fixtures/arrive`) a question can
+  express: the time, the arrival or the reason it can't be made.
+- Day trips, notices for one terminal, missing parking data, and the links
+  back to the board on every answer about a pair.
 - The agent's default plan equals the board's browsing plan; the demo
   marker survives.
 - Terminal names: ids, names, aliases, retired ids, and no guessing.
@@ -149,6 +185,10 @@ Hosts without MCP Apps show the text block. Captures (in a test host):
   position in a request, a privacy change first.
 - **Woodstock.** The shuttle pair answers like any pair; the Woodstock
   wording (`dock`, the shuttle noun) is not offered.
-- **Live boats.** No tool for `GET /v1/regions/{r}/vessels`.
+- **Boat positions.** Answers link to the Live boats map; no tool returns
+  `GET /v1/regions/{r}/vessels`.
+- **How full a boat usually is.** Not in the agent's answers.
+- **Alerts pushed to an assistant.** The server never sends anything on its
+  own; a routine asks again.
 - **The CLI's own words** are English only (its help, errors and the
   offline line); the answers follow `--lang`.

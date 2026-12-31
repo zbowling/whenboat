@@ -12,9 +12,9 @@ import { renderLeave } from "../agent/src/render";
 import type { Source, TerminalEntry } from "../agent/src/source";
 import { liveSource, only, withFallback, SourceError } from "../agent/src/source";
 import { matchTerminals, resolveTerminal } from "../agent/src/terminals";
-import { UI_HTML, UI_MIME, UI_URI } from "../agent/src/ui";
+import { UI_HTML, UI_MIME, UI_URI, UI_URI_FIRST } from "../agent/src/ui";
 import { VERSION } from "../agent/src/version";
-import { parseArgs } from "../agent/src/cli";
+import { parseArgs, timeFlag } from "../agent/src/cli";
 import worker, { readCapped } from "../agent/src/worker";
 import { loadJSON, scenarioIds, scenarioPlan } from "./fixtures";
 
@@ -30,6 +30,7 @@ function boardSource(board: DepartureBoard, alerts: readonly unknown[] = []): So
     retired: () => Promise.resolve([]),
     board: () => Promise.resolve(board),
     alerts: () => Promise.resolve({ alerts, fetchedAt: 0 }),
+    parking: () => Promise.resolve(null),
   };
 }
 
@@ -79,6 +80,44 @@ describe("agent answers match the golden scenarios", () => {
       });
     }
   }
+});
+
+describe("arriving by a time matches the golden cases", () => {
+  const cases = (loadJSON("arrive/cases.json").cases as Json[]).filter(
+    (c) =>
+      c.scenario &&
+      c.arriveBy &&
+      c.expect &&
+      // A question carries no memory: its time is set the moment it is asked.
+      parseInstant(c.arriveBy.setAt) === parseInstant(c.now ?? loadJSON(`scenarios/${c.scenario}.json`).now) &&
+      ["sailings", "drop", "dates", "atFrom", "picked", "here", "plan"].every((k) => c[k] === undefined) &&
+      askable(loadJSON(`scenarios/${c.scenario}.json`)),
+  );
+  it("covers several cases", () => expect(cases.length).toBeGreaterThan(5));
+  for (const c of cases)
+    for (const clock of ["h12", "h24"] as const)
+      it(`${c.id} [${clock}]`, async () => {
+        const sc = loadJSON(`scenarios/${c.scenario}.json`);
+        const r = await whenToLeave({
+          source: boardSource(sc.board),
+          from: sc.board.from.id,
+          to: sc.board.to.id,
+          now: parseInstant(c.now ?? sc.now),
+          plan: scenarioPlan(sc),
+          deviceTimeZone: sc.deviceTimeZone,
+          clock,
+          lang: c.lang ?? "en",
+          by: { at: parseInstant(c.arriveBy.at), afterMinutes: c.arriveBy.afterMinutes },
+        });
+        expect(r.arrive?.by).toBe(c.expect.by[clock].text);
+        // As on the board: a time no boat makes says so, in place of the arrival.
+        const p = c.expect.problem;
+        const said = p ? [p.title, p.aboard, p.soonest].flatMap((x: Json) => (x ? [x[clock].text] : [])) : [];
+        expect(r.arrive?.problem).toEqual(said);
+        expect(r.arrive?.there ?? null).toBe(p ? null : (c.expect.there?.[clock].text ?? null));
+        const text = renderLeave(r);
+        for (const line of [r.arrive?.by, r.arrive?.there, ...said]) if (line) expect(text).toContain(line);
+      });
 });
 
 describe("the agent's plan", () => {
@@ -296,7 +335,15 @@ describe("MCP server", () => {
   });
   it("declares every tool read-only with a title, as the connector directories require", async () => {
     const list = ((await call("tools/list")) as Json).result.tools;
-    expect(list.map((t: Json) => t.name)).toEqual(["find_terminals", "when_to_leave", "ferry_timetable"]);
+    expect(list.map((t: Json) => t.name)).toEqual([
+      "find_terminals",
+      "when_to_leave",
+      "arrive_by",
+      "plan_day_trip",
+      "ferry_timetable",
+      "service_notices",
+      "terminal_info",
+    ]);
     for (const t of list) {
       expect(t.annotations).toMatchObject({
         title: t.title,
@@ -317,6 +364,86 @@ describe("MCP server", () => {
     ).result;
     expect(r.isError).toBeUndefined();
     expect(r.structuredContent.headline).toBe(r.content[0].text.split("\n")[2]);
+  });
+  const tool = async (name: string, args: object, source?: Source) =>
+    (
+      (await handle(
+        { jsonrpc: "2.0", id: 1, method: "tools/call", params: { name, arguments: args } },
+        source ? { ...ctx, ask: only(source) } : ctx,
+      )) as Json
+    ).result;
+  const pair = { from: sc.board.from.id, to: sc.board.to.id };
+
+  it("leads back to the route on whenboat.app from every answer about a pair", async () => {
+    const at = new Date(parseInstant(sc.now) + 3 * 3_600_000).toISOString();
+    for (const [name, args] of [
+      ["when_to_leave", pair],
+      ["arrive_by", { ...pair, there_by: at }],
+      ["ferry_timetable", pair],
+    ] as const) {
+      const r = await tool(name, args);
+      expect(r.isError, name).toBeUndefined();
+      const board = `https://whenboat.app/?from=${pair.from}&to=${pair.to}`;
+      expect(r.structuredContent.link).toBe(board);
+      expect(r.content[0].text).toContain(board);
+      expect(r.content[0].text).toContain(`${board}#live-boats`);
+    }
+  });
+  it("answers about the boat the rider tapped", async () => {
+    const all = (await tool("when_to_leave", pair)).structuredContent;
+    const other = all.rows.filter((x: Json) => x.kind !== "departed")[1];
+    const r = (await tool("when_to_leave", { ...pair, boat: other.id })).structuredContent;
+    expect(r.rows.find((x: Json) => x.isAnswer)?.id).toBe(other.id);
+  });
+  it("plans a day out and back, and refuses going back before getting there", async () => {
+    const back = { ...sc.board, from: sc.board.to, to: sc.board.from };
+    const both: Source = {
+      ...boardSource(sc.board),
+      terminals: () =>
+        Promise.resolve([
+          { ...sc.board.from, destinations: [sc.board.to.id] },
+          { ...sc.board.to, destinations: [sc.board.from.id] },
+        ]),
+      board: (from) => Promise.resolve(from.id === sc.board.from.id ? sc.board : back),
+    };
+    const t = (h: number) => new Date(parseInstant(sc.now) + h * 3_600_000).toISOString();
+    const r = await tool("plan_day_trip", { ...pair, there_by: t(2), back_after: t(4) }, both);
+    expect(r.isError).toBeUndefined();
+    expect(r.structuredContent.out.arrive.by).toMatch(/^Arrive by /);
+    for (const row of r.structuredContent.back.rows)
+      expect(Date.parse(row.departsAt)).toBeGreaterThanOrEqual(parseInstant(sc.now) + 4 * 3_600_000);
+    expect((await tool("plan_day_trip", { ...pair, there_by: t(4), back_after: t(2) }, both)).isError).toBe(true);
+  });
+  it("passes on notices for one terminal, and says when they can't be read", async () => {
+    const now = parseInstant(sc.now);
+    const alert = (id: string, header: string, terminals: string[]) => ({
+      source: "whenboat",
+      id,
+      header,
+      description: null,
+      url: null,
+      effect: "OTHER_EFFECT",
+      routes: [],
+      terminals,
+      activePeriods: [{ start: new Date(now - 60_000).toISOString(), end: new Date(now + 60_000).toISOString() }],
+      updatedAt: new Date(now - 60_000).toISOString(),
+    });
+    const src = boardSource(sc.board, [
+      alert("a", "Everywhere.", []),
+      alert("b", "Only the far side.", [sc.board.to.id]),
+    ]);
+    const heads = async (args: object) =>
+      (await tool("service_notices", args, src)).structuredContent.notices.map((n: Json) => n.header);
+    expect(await heads({})).toEqual(["Everywhere.", "Only the far side."]);
+    expect(await heads({ terminal: sc.board.from.id })).toEqual(["Everywhere."]);
+    const unread = await tool("service_notices", {}, { ...src, alerts: () => Promise.resolve(null) });
+    expect(unread.structuredContent.known).toBe(false);
+    expect(unread.content[0].text).toContain("could not be read");
+  });
+  it("never reads missing parking data as no parking", async () => {
+    const r = await tool("terminal_info", { terminal: sc.board.from.id });
+    expect(r.structuredContent.parking).toBeNull();
+    expect(r.content[0].text).toContain("WhenBoat has nothing listed here");
   });
   it("turns a bad question into a tool error the model can act on", async () => {
     const r = (
@@ -369,8 +496,11 @@ describe("MCP server", () => {
     const r = ((await call("resources/read", { uri: UI_URI })) as Json).result;
     expect(r.contents[0].mimeType).toBe(UI_MIME);
     expect(r.contents[0].text).toBe(UI_HTML);
+    // A host that remembers the card's first address still gets the card.
+    const first = ((await call("resources/read", { uri: UI_URI_FIRST })) as Json).result;
+    expect(first.contents[0]).toMatchObject({ uri: UI_URI_FIRST, text: UI_HTML });
     // No network, no inline handlers, text only through textContent.
-    expect(UI_HTML).not.toMatch(/https?:\/\/(?!whenboat\.app\/)/);
+    expect(UI_HTML).not.toMatch(/https?:\/\/(?!whenboat\.app\/|www\.w3\.org\/2000\/svg)/);
     expect(UI_HTML).not.toMatch(/\son[a-z]+=|innerHTML|fetch\(/);
     // The script parses.
     const script = UI_HTML.split("<script>")[1]?.split("</script>")[0] ?? "";
@@ -410,7 +540,7 @@ describe("hosted Worker", () => {
     const r = await post({ jsonrpc: "2.0", id: 1, method: "tools/list" });
     expect(r.status).toBe(200);
     expect(r.headers.get("access-control-allow-origin")).toBe("*");
-    expect(((await r.json()) as Json).result.tools).toHaveLength(3);
+    expect(((await r.json()) as Json).result.tools).toHaveLength(TOOLS.length);
     expect((await post({ jsonrpc: "2.0", method: "notifications/initialized" })).status).toBe(202);
   });
   it("refuses an unknown protocol version, a GET stream and bad JSON", async () => {
@@ -450,6 +580,15 @@ describe("CLI", () => {
     expect(Object.fromEntries(a.flags)).toEqual({ minutes: "20", margin: "3", json: true, "24h": true });
     expect(() => parseArgs(["--bogus"])).toThrow(UsageError);
     expect(() => parseArgs(["--at"])).toThrow(/needs a value/);
+  });
+  it("reads a typed time on the ferry's clock, the next one to come", () => {
+    const from = Date.parse("2026-12-21T16:00:00-08:00");
+    const at = (v: string) => timeFlag(new Map([["by", v]]), "by", from);
+    expect(at("18:30")).toBe(Date.parse("2026-12-21T18:30:00-08:00"));
+    expect(at("9:00")).toBe(Date.parse("2026-12-22T09:00:00-08:00"));
+    expect(at("2026-12-23T08:00-08:00")).toBe(Date.parse("2026-12-23T08:00:00-08:00"));
+    expect(() => at("25:00")).toThrow(UsageError);
+    expect(timeFlag(new Map(), "by", from)).toBeUndefined();
   });
   it("keeps the package version in step", () => {
     const pkg = JSON.parse(readFileSync(new URL("../agent/package.json", import.meta.url), "utf8")) as {
