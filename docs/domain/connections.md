@@ -1310,3 +1310,13 @@ Each has a default, so building can start without the answers.
   rule, but it can turn up new differences from the operator's marks. Re-run
   the comparison when the ferry period changes (the current one ends
   2027-02-28).
+
+<!-- files -->
+
+## Code that follows this page
+
+- **Apple:** [Connections.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/Connections.swift), [TimetableConnections.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/TimetableConnections.swift)
+- **Android:** [Connections.kt](../../android/core/src/main/kotlin/dev/whenboat/core/engine/Connections.kt)
+- **Web:** [connections.ts](../../web/src/lib/engine/connections.ts)
+
+<!-- /files -->

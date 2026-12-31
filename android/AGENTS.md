@@ -145,3 +145,109 @@ The demo has no advisories. To see a banner, [serve `/alerts` to the debug build
 - A new source set goes in detekt's list too ([android.md](../docs/platforms/android.md#lint-and-ci)).
 - A release build is signed with the gitignored `keystore.properties`. In the [release workflow](../docs/release/ci-release.md) the `ANDROID_UPLOAD_*` environment variables win over it, and the build number comes from the release tag as `-Pwhenboat.versionCode`.
 - Icons, the horn and the splash come from `web/brand/` through `make assets`. Never edit them here.
+
+<!-- files -->
+
+Up: [the whole repository](../AGENTS.md)
+
+## Folders with their own guide
+
+- [app/src/main/kotlin/dev/whenboat/app/data](app/src/main/kotlin/dev/whenboat/app/data/AGENTS.md): How the app gets its timetable, keeps it on the phone and goes on answering with no signal
+- [app/src/main/kotlin/dev/whenboat/app/here](app/src/main/kotlin/dev/whenboat/app/here/AGENTS.md): The rider's place, read once at a time and kept in memory only, and the minutes to the terminal it gives
+- [app/src/main/kotlin/dev/whenboat/app/live](app/src/main/kotlin/dev/whenboat/app/live/AGENTS.md): The trip a rider starts with `On my way`, which follows them to the terminal and stops by itself
+- [app/src/main/kotlin/dev/whenboat/app/push](app/src/main/kotlin/dev/whenboat/app/push/AGENTS.md): Tells a rider when the operator or WhenBoat posts a notice about a route they follow, once they turn it on
+- [app/src/main/kotlin/dev/whenboat/app/reminders](app/src/main/kotlin/dev/whenboat/app/reminders/AGENTS.md): Leave alerts, from the tap that sets one to the horn, and the countdown on the Lock Screen
+- [app/src/main/kotlin/dev/whenboat/app/settings](app/src/main/kotlin/dev/whenboat/app/settings/AGENTS.md): What the rider chose, stored as one versioned file that a backup may carry
+- [app/src/main/kotlin/dev/whenboat/app/shortcuts](app/src/main/kotlin/dev/whenboat/app/shortcuts/AGENTS.md): What a long press on the app's icon, or Google's assistant, can open
+- [app/src/main/kotlin/dev/whenboat/app/trips](app/src/main/kotlin/dev/whenboat/app/trips/AGENTS.md): Which trips the app remembers, the one the rider picked, the places they saved, and what widgets follow
+- [app/src/main/kotlin/dev/whenboat/app/ui](app/src/main/kotlin/dev/whenboat/app/ui/AGENTS.md): Every screen of the app, and the plain models that work out what each one shows
+- [app/src/main/kotlin/dev/whenboat/app/widget](app/src/main/kotlin/dev/whenboat/app/widget/AGENTS.md): Draws the leave time on the home screen, small and medium, and redraws it when its words change
+- [app/src/quest](app/src/quest/AGENTS.md): What differs in the Quest and Meta VR Glasses build, which is WhenBoat itself as a panel
+- [app/src/test](app/src/test/AGENTS.md): WhenBoat's tests on the JVM, from models and storage to whole screens and screenshots
+- [app/src/woodstock](app/src/woodstock/AGENTS.md): The water shuttle app's own screens, dock names, widget text, name and icon
+- [core/src/main/kotlin/dev/whenboat/core/engine](core/src/main/kotlin/dev/whenboat/core/engine/AGENTS.md): Every answer, row, notification and spoken line on Android is worked out here, as pure Kotlin that any test can run
+
+## Files, by the doc they follow
+
+### [WhenBoat on Meta Horizon OS](../docs/design/horizon-os.md)
+
+- [app/src/phone/kotlin/dev/whenboat/app/panel/Panel.kt](app/src/phone/kotlin/dev/whenboat/app/panel/Panel.kt): The panel bridge, phone side (the whenboat and woodstock flavors): one window, no spatial windows
+
+### [The 3D Bay](../docs/design/studies/bay/README.md)
+
+- [app/src/noBay/kotlin/dev/whenboat/app/bay/BayAction.kt](app/src/noBay/kotlin/dev/whenboat/app/bay/BayAction.kt): Draws nothing where the Quest tabletop Bay's button would be, in a build without the tabletop
+- [app/src/phone/kotlin/dev/whenboat/app/ui/bay/BayShape.kt](app/src/phone/kotlin/dev/whenboat/app/ui/bay/BayShape.kt): A model of the 3D Bay laid out for the GPU, with its lamps, and the land cut into tiles
+- [app/src/phone/kotlin/dev/whenboat/app/ui/bay/FilamentBay.kt](app/src/phone/kotlin/dev/whenboat/app/ui/bay/FilamentBay.kt): Draws the 3D Bay with Filament, from the land, the water and the sky to the boats and their shadows
+- [app/src/questDebug/kotlin/dev/whenboat/app/bay/Bay.kt](app/src/questDebug/kotlin/dev/whenboat/app/bay/Bay.kt): Where each reported boat stands on the Quest tabletop Bay, and how it glides to its next report
+- [app/src/questDebug/kotlin/dev/whenboat/app/bay/BayAction.kt](app/src/questDebug/kotlin/dev/whenboat/app/bay/BayAction.kt): The button in Live boats that opens the tabletop Bay on a Quest, at the picked boat
+- [app/src/questDebug/kotlin/dev/whenboat/app/bay/BayActivity.kt](app/src/questDebug/kotlin/dev/whenboat/app/bay/BayActivity.kt): The tabletop Bay on a Quest, a table with a model at each reported boat and a panel of controls
+
+### [Surfaces beyond the main screen](../docs/design/surfaces.md)
+
+- [app/src/main/kotlin/dev/whenboat/app/tile/LeaveTileService.kt](app/src/main/kotlin/dev/whenboat/app/tile/LeaveTileService.kt): Quick Settings tile: label `Leave 5:00`, subtitle `5:20 ferry`, the mark as its icon and no app name
+
+### [Woodstock by WhenBoat](../docs/design/woodstock.md)
+
+- [app/src/main/kotlin/dev/whenboat/app/Variant.kt](app/src/main/kotlin/dev/whenboat/app/Variant.kt): Which product this build is: WhenBoat, or "Woodstock by WhenBoat", the slim companion for the Oakland–Alameda Water Shuttle
+- [app/src/whenboat/kotlin/dev/whenboat/app/variant/VariantUi.kt](app/src/whenboat/kotlin/dev/whenboat/app/variant/VariantUi.kt): The WhenBoat flavor's side of the product bridge: where the shared app (MainActivity, the widget) asks "which screen, which words", WhenBoat answers with its…
+
+### [Content packs](../docs/domain/content-packs.md)
+
+- [app/src/main/kotlin/dev/whenboat/app/AppGraph.kt](app/src/main/kotlin/dev/whenboat/app/AppGraph.kt): Hand-wired dependencies
+
+### [Terminal parking](../docs/domain/parking.md)
+
+- [core/src/main/kotlin/dev/whenboat/core/model/Contract.kt](core/src/main/kotlin/dev/whenboat/core/model/Contract.kt): Models that mirror service/contracts/openapi.yaml field for field
+- [core/src/main/kotlin/dev/whenboat/core/model/Parking.kt](core/src/main/kotlin/dev/whenboat/core/model/Parking.kt): `GET /v1/regions/{region}/parking`, the fields the text reads
+
+### [Route alerts: a notification when a route has a problem](../docs/domain/route-alerts.md)
+
+- [app/src/phone/kotlin/dev/whenboat/app/push/Firebase.kt](app/src/phone/kotlin/dev/whenboat/app/push/Firebase.kt): Starts Firebase for the two things that use it, route alerts and crash reports
+- [app/src/phone/kotlin/dev/whenboat/app/push/PushService.kt](app/src/phone/kotlin/dev/whenboat/app/push/PushService.kt): Route alerts over Firebase Cloud Messaging
+
+### [Travel time from where you are](../docs/domain/travel-time.md)
+
+- [app/src/debug/kotlin/dev/whenboat/app/data/DemoTravel.kt](app/src/debug/kotlin/dev/whenboat/app/data/DemoTravel.kt): Debug-only demo location: a synthetic travel table (`Demo travel times`) and an injected fix (`Demo location`) for screenshots and acceptance runs
+- [core/src/main/kotlin/dev/whenboat/core/model/Travel.kt](core/src/main/kotlin/dev/whenboat/core/model/Travel.kt): The bundled travel table: the JSON inside sfbay-travel.deflate
+
+### [The age range: what the app may offer](../docs/flows/age.md)
+
+- [app/src/main/kotlin/dev/whenboat/app/age/AgeCheck.kt](app/src/main/kotlin/dev/whenboat/app/age/AgeCheck.kt): The rider's age group, from the store's answer
+- [app/src/phone/kotlin/dev/whenboat/app/age/StoreAge.kt](app/src/phone/kotlin/dev/whenboat/app/age/StoreAge.kt): Google Play's age range
+
+### [How full the boat usually is](../docs/flows/how-full.md)
+
+- [core/src/main/kotlin/dev/whenboat/core/model/Busy.kt](core/src/main/kotlin/dev/whenboat/core/model/Busy.kt): `GET /v1/regions/{region}/busy`, the fields the words read
+
+### [Parking at the terminal](../docs/flows/parking.md)
+
+- [app/src/main/kotlin/dev/whenboat/app/RegionDocuments.kt](app/src/main/kotlin/dev/whenboat/app/RegionDocuments.kt): The region-wide documents beside the timetable: parking and past passenger counts
+
+### [Helping improve WhenBoat: what a rider can share](../docs/flows/sharing.md)
+
+- [app/src/main/kotlin/dev/whenboat/app/sharing/CrashReports.kt](app/src/main/kotlin/dev/whenboat/app/sharing/CrashReports.kt): Crash reports: Google's Crashlytics on phones, once the rider shares them
+- [app/src/main/kotlin/dev/whenboat/app/sharing/SharedCounts.kt](app/src/main/kotlin/dev/whenboat/app/sharing/SharedCounts.kt): Sends what the rider chose to share: a feature that was used, once a day, and a rough distance at On my way
+- [app/src/main/kotlin/dev/whenboat/app/sharing/SharingPrompt.kt](app/src/main/kotlin/dev/whenboat/app/sharing/SharingPrompt.kt): Asks the rider once whether to help improve WhenBoat
+- [app/src/phone/kotlin/dev/whenboat/app/sharing/Crashlytics.kt](app/src/phone/kotlin/dev/whenboat/app/sharing/Crashlytics.kt): Crash reports over Firebase Crashlytics
+
+### [The store review: when to ask for a rating](../docs/flows/store-review.md)
+
+- [app/src/main/kotlin/dev/whenboat/app/review/StoreReviews.kt](app/src/main/kotlin/dev/whenboat/app/review/StoreReviews.kt): Asking for a store rating: what the app keeps to know when, the good moment that waits, and the wait for a calm screen
+- [app/src/phone/kotlin/dev/whenboat/app/review/StoreCard.kt](app/src/phone/kotlin/dev/whenboat/app/review/StoreCard.kt): Google Play's in-app review card
+
+### [Localization](../docs/localization.md)
+
+- [app/src/main/kotlin/dev/whenboat/app/locale/AppLanguage.kt](app/src/main/kotlin/dev/whenboat/app/locale/AppLanguage.kt): The app's language: the system's, or one the rider picks in Settings → Display → Language
+
+### [Android](../docs/platforms/android.md)
+
+- [app/src/debug/kotlin/dev/whenboat/app/data/DemoSupport.kt](app/src/debug/kotlin/dev/whenboat/app/data/DemoSupport.kt): Debug-only demo timetable, assembled from the golden fixtures that Gradle copies into debug assets at build time
+- [app/src/debug/kotlin/dev/whenboat/app/data/ShuttleDemoTimetable.kt](app/src/debug/kotlin/dev/whenboat/app/data/ShuttleDemoTimetable.kt): Debug-only demo timetable for Woodstock by WhenBoat: a synthetic week of the Oakland–Alameda Water Shuttle (route 77075), labelled as such everywhere (`Demo…
+- [app/src/main/kotlin/dev/whenboat/app/MainActivity.kt](app/src/main/kotlin/dev/whenboat/app/MainActivity.kt): The app's main activity, which opens links, shortcuts and the assistant's requests, and draws the screen the rider is on
+- [app/src/release/kotlin/dev/whenboat/app/data/DemoSupport.kt](app/src/release/kotlin/dev/whenboat/app/data/DemoSupport.kt): Release builds have no demo mode and ship no fixture data
+
+### [Telemetry: anonymous route counts](../docs/privacy/telemetry.md)
+
+- [app/src/main/kotlin/dev/whenboat/app/telemetry/Telemetry.kt](app/src/main/kotlin/dev/whenboat/app/telemetry/Telemetry.kt): At most one anonymous `route` count per terminal pair per day, only when the rider has turned on "Share anonymous route counts" (opt-in)
+
+<!-- /files -->

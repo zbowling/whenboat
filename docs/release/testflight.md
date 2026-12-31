@@ -70,3 +70,11 @@ them for Beta App Review.
 
 What each build added: [../state.md](../state.md#build-and-beta-history).
 Update both tables when a build ships.
+
+<!-- files -->
+
+## Code that follows this page
+
+- **Web:** [BetaLinks.astro](../../web/site/components/BetaLinks.astro)
+
+<!-- /files -->

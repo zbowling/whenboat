@@ -115,3 +115,13 @@ Three small helpers the service shares:
 
 Every other concern, file by file: the `whenboat-feature` skill's
 [platform map](../.agents/skills/whenboat-feature/references/platform-map.md).
+
+<!-- files -->
+
+## Code that follows this page
+
+- **Apple:** [Models.swift](../apple/WhenBoatKit/Sources/WhenBoatKit/Models.swift)
+- **Android:** [Time.kt](../android/core/src/main/kotlin/dev/whenboat/core/engine/Time.kt)
+- **Web:** [time.ts](../web/admin/lib/time.ts), [time.ts](../web/src/lib/engine/time.ts)
+
+<!-- /files -->

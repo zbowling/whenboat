@@ -43,3 +43,24 @@ Every file below is generated. Never edit one by hand, and run
 - **3D models** (`Resources/Bay/`): from `make assets`, for the iOS and Mac
   apps.
 - **Icons, the horn and the splash:** from `web/brand` with `make assets`.
+
+<!-- files -->
+
+Up: [apple](../AGENTS.md)
+
+## Folders with their own guide
+
+- [App](App/AGENTS.md): The app's one observable model, `AppModel`, and the windows, tabs and sheets that show it
+- [Mac](Mac/AGENTS.md): The menu-bar icon and its popover, the Dock setting, and what tells the app that a Mac window can be seen
+- [Services](Services/AGENTS.md): The app's calls to the device, such as location, sound, haptics, push, map apps, the paired watch and crash reports
+- [Views](Views/AGENTS.md): The app's screens, from the main clock to Live boats and Settings, which draw the engine's answer and never work one out
+
+## Files, by the doc they follow
+
+### [Siri, Shortcuts and Spotlight (phase 1)](../../docs/domain/siri.md)
+
+- [Intents/Entities.swift](Intents/Entities.swift): Ferry terminals as Siri, Shortcuts and Spotlight know them, and the intent that opens one
+- [Intents/Snippets.swift](Intents/Snippets.swift): Siri and Shortcuts snippets in the calm v3 style: the sky panel with the boat on the wave for the answer, plain rows for the list
+- [Intents/WhenToLeaveIntent.swift](Intents/WhenToLeaveIntent.swift): Siri, Shortcuts and Spotlight
+
+<!-- /files -->

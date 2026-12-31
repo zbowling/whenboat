@@ -618,3 +618,11 @@ What has run, and what hasn't, is in
   reused (not done for this project).
 - **A data or API problem** is not a build problem: see
   [../operations.md](../operations.md#roll-back) for the service.
+
+<!-- files -->
+
+## Code that follows this page
+
+- **Apple:** [StoreShot.swift](../../apple/WhenBoat/Mac/StoreShot.swift)
+
+<!-- /files -->

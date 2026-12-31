@@ -25,3 +25,19 @@ The rules are in [travel-time.md](../../../../../../../../../docs/domain/travel-
 - A bike reads the table's bike layer. Without that layer a rider who bikes keeps their usual time, never a walk's or a drive's.
 - A terminal the rider reaches their own way counts as `Custom time` here (`tripSide`).
 - The demo uses a made-up table and place (`DemoTravel`), never Android's location.
+
+<!-- files -->
+
+Up: [android](../../../../../../../../AGENTS.md)
+
+## Files, by the doc they follow
+
+### [Travel time from where you are](../../../../../../../../../docs/domain/travel-time.md)
+
+- [HereSession.kt](HereSession.kt): The process's one location session
+- [HereState.kt](HereState.kt): The in-memory location state: the latest fix, its bands, the last usable band per terminal and mode (for `confident`), and the hold
+- [KeptAnswer.kt](KeptAnswer.kt): What the router said about where the rider was: the rounded point, never the fix
+- [LocationSource.kt](LocationSource.kt): Where the rider is, once
+- [TravelTables.kt](TravelTables.kt): The travel table: the region pack's (data/RegionPack.kt), bundled as assets/travel/{region}-travel.deflate, raw DEFLATE of UTF-8 JSON
+
+<!-- /files -->

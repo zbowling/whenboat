@@ -24,3 +24,9 @@ This folder compiles for every flavor, and the whenboat tasks run all of it. The
 ## Accessibility audit
 
 `AccessibilityAuditTest` checks the screens against the baseline in `a11y/`. `WHENBOAT_A11Y_RECORD=1` records it again: read the difference first.
+
+<!-- files -->
+
+Up: [android](../../../AGENTS.md)
+
+<!-- /files -->

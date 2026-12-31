@@ -20,3 +20,22 @@ The rules are in [android.md](../../../../../../../../../docs/platforms/android.
 3. Add a case to `SettingsMigrationTest`.
 
 A migration never moves a leave-by later (`TerminalTime.drove`, `carriedMinutes`).
+
+<!-- files -->
+
+Up: [android](../../../../../../../../AGENTS.md)
+
+## Files, by the doc they follow
+
+### [The commute model: where you are, where you're going and your time to the terminal](../../../../../../../../../docs/domain/commute-model.md)
+
+- [AppSettings.kt](AppSettings.kt): The rider's settings, stored as JSON in DataStore with an explicit schema version
+- [RetiredTerminals.kt](RetiredTerminals.kt): Saved terminal ids follow the feed's renames
+- [SettingsSerializer.kt](SettingsSerializer.kt): Settings persistence with explicit schema versions
+- [TripMigration.kt](TripMigration.kt): From commutes to the commute model
+
+### [Android](../../../../../../../../../docs/platforms/android.md)
+
+- [SettingsStore.kt](SettingsStore.kt): Reads, changes and resets the rider's saved settings
+
+<!-- /files -->

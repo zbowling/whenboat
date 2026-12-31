@@ -33,3 +33,37 @@ CSS is in `../styles/`. Start with [`Board.astro`](Board.astro), then
 - There is no parking control and no control for the boarding line
   ([web.md](../../../docs/platforms/web.md#driver-defaults-parking-and-the-boarding-line)).
 - The switch for route counts is built only while `TELEMETRY_AVAILABLE` is on.
+
+<!-- files -->
+
+Up: [web](../../AGENTS.md)
+
+## Files, by the doc they follow
+
+### [Setting both ends of the trip](../../../docs/design/arrive-by.md)
+
+- [EndsSheets.astro](EndsSheets.astro): The sheets for both ends of the trip, "Leaving from" and "Arrive by", and the map a pin is dropped on
+
+### [Components](../../../docs/design/components.md)
+
+- [Board.astro](Board.astro): The departure board's static HTML: the tabs, the route, the answer, the rows, the timetable and the dialogs
+- [ReminderSheet.astro](ReminderSheet.astro): The "Remind me to leave" sheet, for a foreground alert that only works while this page is open
+- [SettingsDialog.astro](SettingsDialog.astro): The board's Settings, a plain grouped form
+
+### [Getting there on the main screen (the mode row)](../../../docs/design/mode-picker.md)
+
+- [LocationSheet.astro](LocationSheet.astro): The "Turn on location" sheet, with why a greyed way of getting there needs it, how to allow it, and a custom time without it
+
+### [Tokens](../../../docs/design/tokens.md)
+
+- [Mark.astro](Mark.astro): The WhenBoat mark, inlined from the generated public/mark.svg (boat in currentColor, speed dash in --accent)
+
+### [Advisories (owner-written banners)](../../../docs/domain/advisories.md)
+
+- [NoticesSheet.astro](NoticesSheet.astro): The "Notices for this route" sheet, with every visible advisory and operator alert for the route, in the engine's order
+
+### [Share a boat: show someone where it is](../../../docs/flows/share-a-boat.md)
+
+- [ShareSheet.astro](ShareSheet.astro): Sharing a boat from Live boats: the picture, what it says, and the ways to send it
+
+<!-- /files -->

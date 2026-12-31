@@ -1035,3 +1035,14 @@ pinned by `service/fixtures/glance/cases.json`):
   pending), the Live
   Activity's `Time to leave` / `5:20 ferry cancelled` phases (Apple only;
   lifecycle pending) and the Mac menu bar's `12 min` (Apple only).
+
+<!-- files -->
+
+## Code that follows this page
+
+- **Apple:** [AppModel+Pick.swift](../../apple/WhenBoat/App/AppModel+Pick.swift), [Direction.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/Direction.swift), [Engine.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/Engine.swift), [EngineStrings.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/EngineStrings.swift), [EngineUntimed.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/EngineUntimed.swift), [Estimates.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/Estimates.swift), [Footnote.swift](../../apple/WhenBoat/Views/Footnote.swift), [Labels.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/Labels.swift), [OtherWay.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/OtherWay.swift), [ReminderNotices.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/ReminderNotices.swift), [ReminderText.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/ReminderText.swift), [Time.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/Time.swift)
+- **Android:** [Answer.kt](../../android/core/src/main/kotlin/dev/whenboat/core/engine/Answer.kt), [AnswerParts.kt](../../android/core/src/main/kotlin/dev/whenboat/core/engine/AnswerParts.kt), [Direction.kt](../../android/core/src/main/kotlin/dev/whenboat/core/engine/Direction.kt), [Estimate.kt](../../android/core/src/main/kotlin/dev/whenboat/core/engine/Estimate.kt), [Footnote.kt](../../android/core/src/main/kotlin/dev/whenboat/core/engine/Footnote.kt), [Labels.kt](../../android/core/src/main/kotlin/dev/whenboat/core/engine/Labels.kt), [Speech.kt](../../android/core/src/main/kotlin/dev/whenboat/core/engine/Speech.kt), [Untimed.kt](../../android/core/src/main/kotlin/dev/whenboat/core/engine/Untimed.kt)
+- **Web:** [answer.ts](../../web/src/lib/engine/answer.ts), [direction.ts](../../web/src/lib/engine/direction.ts), [estimate.ts](../../web/src/lib/engine/estimate.ts), [labels.ts](../../web/src/lib/engine/labels.ts)
+- **Service:** [board.ts](../../service/src/lib/board.ts)
+
+<!-- /files -->

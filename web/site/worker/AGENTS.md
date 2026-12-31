@@ -28,3 +28,20 @@ This Worker stores each beta sign-up from whenboat.com, sends the welcome and ta
   `npm run check:site` checks it.
 - `npm run test:site` applies `../../migrations/` to a local database and runs the real Worker. The local email binding is
   simulated and sends nothing.
+
+<!-- files -->
+
+Up: [web/site](../AGENTS.md)
+
+## Files, by the doc they follow
+
+### [Private beta sign-up (whenboat.com)](../../../docs/marketing/beta-signup.md)
+
+- [beta.ts](beta.ts): whenboat.com's private-beta API
+- [clock.ts](clock.ts): The one place whenboat.com's Worker reads the system clock (AGENTS.md invariant 3)
+- [email.ts](email.ts): The one place the Worker sends email: Cloudflare Email Service through the Workers `send_email` binding (env.EMAIL; no API key)
+- [index.ts](index.ts): whenboat.com's Worker, which answers the beta form
+- [message.ts](message.ts): The private beta's emails: the welcome (TestFlight links) and the rare updates
+- [store.ts](store.ts): The beta list in D1 (whenboat-beta, table `signups`, web/migrations/)
+
+<!-- /files -->

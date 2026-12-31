@@ -222,3 +222,11 @@ step 1 and a real sign-up's email haven't been checked.
   (`web/src/pages/privacy.md`) and [privacy/inventory.md](../privacy/inventory.md)
   change in the same commit as anything that changes what is stored or
   sent.
+
+<!-- files -->
+
+## Code that follows this page
+
+- **Web:** [Thanks.astro](../../web/site/views/beta/Thanks.astro), [TryAgain.astro](../../web/site/views/beta/TryAgain.astro), [Unsubscribe.astro](../../web/site/views/beta/Unsubscribe.astro), [Unsubscribed.astro](../../web/site/views/beta/Unsubscribed.astro), [beta-form.ts](../../web/site/lib/beta-form.ts), [beta-lib.mjs](../../web/site/scripts/beta-lib.mjs), [beta-retry-welcomes.mjs](../../web/site/scripts/beta-retry-welcomes.mjs), [beta-send-update.mjs](../../web/site/scripts/beta-send-update.mjs), [beta.ts](../../web/site/worker/beta.ts), [clock.ts](../../web/site/worker/clock.ts), [email.ts](../../web/site/worker/email.ts), [index.ts](../../web/site/worker/index.ts), [message.ts](../../web/site/worker/message.ts), [store.ts](../../web/site/worker/store.ts), [thanks.astro](../../web/site/pages/[lang]/beta/thanks.astro), [thanks.astro](../../web/site/pages/beta/thanks.astro), [try-again.astro](../../web/site/pages/[lang]/beta/try-again.astro), [try-again.astro](../../web/site/pages/beta/try-again.astro), [unsubscribe.astro](../../web/site/pages/[lang]/beta/unsubscribe.astro), [unsubscribe.astro](../../web/site/pages/beta/unsubscribe.astro), [unsubscribed.astro](../../web/site/pages/[lang]/beta/unsubscribed.astro), [unsubscribed.astro](../../web/site/pages/beta/unsubscribed.astro)
+
+<!-- /files -->

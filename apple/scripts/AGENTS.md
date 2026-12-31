@@ -41,3 +41,15 @@ Start with [run-ios.sh](run-ios.sh), then
 An issue fails the run unless `A11yFindings.notAnIssue` filters it as noise. A
 real finding that has to wait goes in `A11yFindings.known`, as an expected
 failure.
+
+<!-- files -->
+
+Up: [apple](../AGENTS.md)
+
+## Files, by the doc they follow
+
+### [The track continuum (the stable rail)](../../docs/design/track-continuum.md)
+
+- [track-frames.swift](track-frames.swift): Stills from a recording, for a look at motion that screenshots can't show
+
+<!-- /files -->

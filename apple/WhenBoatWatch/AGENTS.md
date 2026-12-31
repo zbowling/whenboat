@@ -29,3 +29,20 @@ Start with [WatchApp.swift](WatchApp.swift), the model and the clock, then
 
 Use the `WhenBoatWatch` scheme. `apple/scripts/watch-picker-screenshots.sh` runs
 `WhenBoatWatchUITests` on new watches.
+
+<!-- files -->
+
+Up: [apple](../AGENTS.md)
+
+## Files, by the doc they follow
+
+### [Apple: iPhone, iPad, Mac, widgets and watch](../../docs/platforms/apple.md)
+
+- [WatchTripPicker.swift](WatchTripPicker.swift): The watch's trip picker, opened from the route: `Use iPhone's trip`, then `Your trips` (the phone's trip and the seed, and their reverses), then `Leaving…
+
+### [Surface map: every place WhenBoat shows or speaks an answer](../../docs/surfaces.md)
+
+- [WatchApp.swift](WatchApp.swift): The watch app's clock: the answer for the trip the phone would show, readable at a glance
+- [WatchCountdownAlert.swift](WatchCountdownAlert.swift): The alert at the watch countdown's leave-by: one local notification with the engine's title and body
+
+<!-- /files -->

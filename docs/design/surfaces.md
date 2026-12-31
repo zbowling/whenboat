@@ -205,3 +205,12 @@ is cancelled. It runs on local updates only; there's no push server.
   480), the timetable in the right column.
 - The foreground alert sheet follows the reminder sheet, labelled "While
   this page is open".
+
+<!-- files -->
+
+## Code that follows this page
+
+- **Apple:** [Glance.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/Glance.swift), [LeaveTimeline.swift](../../apple/Shared/Widgets/LeaveTimeline.swift), [MacActivation.swift](../../apple/WhenBoat/Mac/MacActivation.swift), [MenuBar.swift](../../apple/WhenBoat/Mac/MenuBar.swift), [WhenBoatWidget.swift](../../apple/Shared/Widgets/WhenBoatWidget.swift), [WidgetParts.swift](../../apple/Shared/Widgets/WidgetParts.swift)
+- **Android:** [LeaveTileService.kt](../../android/app/src/main/kotlin/dev/whenboat/app/tile/LeaveTileService.kt), [Shortcuts.kt](../../android/app/src/main/kotlin/dev/whenboat/app/shortcuts/Shortcuts.kt), [Widget.kt](../../android/app/src/main/kotlin/dev/whenboat/app/widget/Widget.kt)
+
+<!-- /files -->

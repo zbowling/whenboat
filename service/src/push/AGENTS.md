@@ -42,3 +42,37 @@ dashboard is in `web/admin`, a client of the API here.
   over the `STORES` binding.
 - Its usage counts and router counts are totals by day or month, with nothing about a
   rider.
+
+<!-- files -->
+
+Up: [service](../../AGENTS.md)
+
+## Files, by the doc they follow
+
+### [Content packs](../../../docs/domain/content-packs.md)
+
+- [admin-flags.ts](admin-flags.ts): Answers the admin API's feature flags, the app pack's settings switched in the published index (lib/content/flags.ts)
+
+### [Route alerts: a notification when a route has a problem](../../../docs/domain/route-alerts.md)
+
+- [app.ts](app.ts): Answers an Apple device that says which routes to push, or that it wants none
+- [run.ts](run.ts): The push Worker's scheduled check and queue consumer
+- [store.ts](store.ts): The push Worker's D1 reads and writes (migrations/)
+
+### [The router: travel times for a place a rider sets](../../../docs/domain/travel-router.md)
+
+- [admin-router.ts](admin-router.ts): The admin API's view of the router (contracts/admin.yaml): the counts the API and router Workers keep (lib/router/use.ts), for each router this deployment is…
+
+### [Helping improve WhenBoat: what a rider can share](../../../docs/flows/sharing.md)
+
+- [usage.ts](usage.ts): Answers the admin API's usage counts, by day from Analytics Engine and by month from D1
+
+### [Operating the WhenBoat service](../../../docs/operations.md)
+
+- [admin-query.ts](admin-query.ts): Reads the days an admin API caller asks for, and answers with JSON that nothing may keep
+- [admin-status.ts](admin-status.ts): The admin API's status of one region: what is published, whether the import and the live feed are keeping up, and what the push Worker is doing
+- [admin-stores.ts](admin-stores.ts): The admin API's store numbers, from what the ingest Worker last read (ingest/stores.ts)
+- [admin.ts](admin.ts): Checks the admin API's key and picks the answer
+- [index.ts](index.ts): Workers entrypoint for whenboat-push: route alert pushes, and the devices that asked for them, and the admin API
+
+<!-- /files -->

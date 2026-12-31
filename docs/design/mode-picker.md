@@ -483,3 +483,13 @@ Verify each product with `whenboat-verify` (`apple`, `android`, `web`).
 - Privacy and stores: nothing new is collected or asked. The main-screen
   store screenshots change; flag that in
   [release/store-worksheet.md](../release/store-worksheet.md).
+
+<!-- files -->
+
+## Code that follows this page
+
+- **Apple:** [AppModel+LocationOff.swift](../../apple/WhenBoat/App/AppModel+LocationOff.swift), [GettingThereRow.swift](../../apple/WhenBoat/Views/GettingThereRow.swift), [LocationSheet.swift](../../apple/WhenBoat/Views/LocationSheet.swift), [TravelModeRow.swift](../../apple/WhenBoatKit/Sources/WhenBoatUI/TravelModeRow.swift)
+- **Android:** [LocationSheet.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/LocationSheet.kt), [TravelModeRow.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/TravelModeRow.kt)
+- **Web:** [LocationSheet.astro](../../web/src/components/LocationSheet.astro), [mode-glyphs.ts](../../web/src/lib/build/mode-glyphs.ts)
+
+<!-- /files -->

@@ -208,3 +208,13 @@ in half.
 Only a pin's rounded point is sent, to be timed
 ([rules](../domain/arrive-by.md#what-is-asked-about-a-place)). Resetting
 WhenBoat erases all of it.
+
+<!-- files -->
+
+## Code that follows this page
+
+- **Apple:** [AppModel+Ends.swift](../../apple/WhenBoat/App/AppModel+Ends.swift), [ClockState+Ends.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/ClockState+Ends.swift), [EndsRoute.swift](../../apple/WhenBoat/Views/EndsRoute.swift), [EndsSheets.swift](../../apple/WhenBoat/Views/EndsSheets.swift), [OnlineWatch.swift](../../apple/WhenBoat/Services/OnlineWatch.swift), [PinScreen.swift](../../apple/WhenBoat/Views/PinScreen.swift), [RouteEndRow.swift](../../apple/WhenBoatKit/Sources/WhenBoatUI/RouteEndRow.swift), [TripEnds.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/TripEnds.swift)
+- **Android:** [Ends.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/Ends.kt), [EndsController.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/EndsController.kt), [EndsRoute.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/EndsRoute.kt), [EndsSheets.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/EndsSheets.kt), [PinMap.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/PinMap.kt), [PinScreen.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/PinScreen.kt), [RouteModel.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/RouteModel.kt), [ScreenActions.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/ScreenActions.kt), [StoredEnds.kt](../../android/app/src/main/kotlin/dev/whenboat/app/trips/StoredEnds.kt), [TripEnds.kt](../../android/app/src/main/kotlin/dev/whenboat/app/trips/TripEnds.kt)
+- **Web:** [EndsSheets.astro](../../web/src/components/EndsSheets.astro), [ends-ui.ts](../../web/src/lib/client/ends-ui.ts), [ends.ts](../../web/src/lib/client/ends.ts), [pin-map.ts](../../web/src/lib/client/pin-map.ts)
+
+<!-- /files -->

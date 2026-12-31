@@ -191,3 +191,11 @@ body. The apps don't send it for a pack: they compare revisions.
 Errors are `{"error": {"code", "message"}}` with `Cache-Control: no-store`, as
 [everywhere in the API](api.md#validation-and-errors). The apps treat anything but a
 200 the same way: they keep the copy they have and look again another time.
+
+<!-- files -->
+
+## Code that follows this page
+
+- **Android:** [BayPieces.kt](../android/app/src/main/kotlin/dev/whenboat/app/ui/bay/BayPieces.kt), [Json.kt](../android/app/src/main/kotlin/dev/whenboat/app/data/Json.kt)
+
+<!-- /files -->

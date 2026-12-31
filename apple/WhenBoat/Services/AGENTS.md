@@ -64,3 +64,47 @@ horn preview. Listen to a changed splash on a device before it ships.
 
 Demo mode never talks to it. `WatchBridge` sends the settings and the trip
 decision, never the trip memory.
+
+<!-- files -->
+
+Up: [apple/WhenBoat](../AGENTS.md)
+
+## Files, by the doc they follow
+
+### [Setting both ends of the trip](../../../docs/design/arrive-by.md)
+
+- [OnlineWatch.swift](OnlineWatch.swift): Whether the device has a connection, for the map a pin is dropped on
+
+### [Directions to the terminal](../../../docs/design/directions.md)
+
+- [DirectionsOpener.swift](DirectionsOpener.swift): Opens directions to the terminal in a map app
+
+### [Motion and accessibility](../../../docs/design/motion-accessibility.md)
+
+- [TapFeedback.swift](TapFeedback.swift): The haptic and the quiet splash of a tap on the track's boat or buoy
+
+### [Route alerts: a notification when a route has a problem](../../../docs/domain/route-alerts.md)
+
+- [RemotePush.swift](RemotePush.swift): Registers with Apple's push service, for route alerts only
+
+### [Travel time from where you are](../../../docs/domain/travel-time.md)
+
+- [CoreLocationProvider.swift](CoreLocationProvider.swift): CoreLocation behind `LocationProvider`, iPhone and iPad only: When In Use only; walk and bike ask ten metres, drive a hundred, and the one retry the best…
+
+### [Helping improve WhenBoat: what a rider can share](../../../docs/flows/sharing.md)
+
+- [CrashReporter.swift](CrashReporter.swift): Crash reports over Firebase Crashlytics
+
+### [Apple: iPhone, iPad, Mac, widgets and watch](../../../docs/platforms/apple.md)
+
+- [WatchBridge.swift](WatchBridge.swift): Sends the rider's settings, and the trip the app would show (the decision, never the trip memory), to the paired watch
+
+### [Surface map: every place WhenBoat shows or speaks an answer](../../../docs/surfaces.md)
+
+- [HornPreview.swift](HornPreview.swift): Plays the bundled horn when the rider taps "Preview boat horn"
+
+### [Testing and verification matrix](../../../docs/testing.md)
+
+- [Diagnostics.swift](Diagnostics.swift): Debug-only hooks used by the simulator acceptance tests
+
+<!-- /files -->

@@ -167,3 +167,9 @@ Expectations that the apps share don't belong here. They are hand-written in
 - `feed/real-feed.feed.ts` also checks the real feed's through trips: realtime finds each one
   again, and none repeats a row that A or B already serves. It records how many each pair has
   in the provenance file.
+
+<!-- files -->
+
+Up: [service](../AGENTS.md)
+
+<!-- /files -->

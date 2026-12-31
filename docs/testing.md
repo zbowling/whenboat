@@ -955,3 +955,11 @@ were not re-rendered.
   simulator without an ATS key; the widgets' number on an API 29–34
   runtime; a past calendar trigger on a real device (the reason
   `SavedReminders.settle` never places one is inferred).
+
+<!-- files -->
+
+## Code that follows this page
+
+- **Apple:** [Diagnostics.swift](../apple/WhenBoat/Services/Diagnostics.swift)
+
+<!-- /files -->

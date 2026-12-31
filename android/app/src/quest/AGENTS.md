@@ -15,3 +15,35 @@ The design is in [horizon-os.md](../../../../docs/design/horizon-os.md).
 ## Tests
 
 `./gradlew :app:testQuestDebugUnitTest` runs `src/testQuest` (the merged manifest, On my way off, alerts kept), `src/testQuestDebug` (the tabletop's projection and models) and `PanelLayoutTest`.
+
+<!-- files -->
+
+Up: [android](../../../AGENTS.md)
+
+## Files, by the doc they follow
+
+### [WhenBoat on Meta Horizon OS](../../../../docs/design/horizon-os.md)
+
+- [kotlin/dev/whenboat/app/panel/Panel.kt](kotlin/dev/whenboat/app/panel/Panel.kt): The panel bridge, Horizon OS side (the quest flavor): the Meta VR Layout SDK's SpatialScene around the app, and the full timetable as its own window beside the…
+
+### [The 3D Bay](../../../../docs/design/studies/bay/README.md)
+
+- [kotlin/dev/whenboat/app/ui/bay/FilamentBay.kt](kotlin/dev/whenboat/app/ui/bay/FilamentBay.kt): Horizon OS has no 3D map in its panel
+
+### [Route alerts: a notification when a route has a problem](../../../../docs/domain/route-alerts.md)
+
+- [kotlin/dev/whenboat/app/push/PushService.kt](kotlin/dev/whenboat/app/push/PushService.kt): Horizon OS has no Google Play services, so this build has no route alerts
+
+### [The age range: what the app may offer](../../../../docs/flows/age.md)
+
+- [kotlin/dev/whenboat/app/age/StoreAge.kt](kotlin/dev/whenboat/app/age/StoreAge.kt): Horizon OS has no Play Store, so there is no age range to ask for
+
+### [Helping improve WhenBoat: what a rider can share](../../../../docs/flows/sharing.md)
+
+- [kotlin/dev/whenboat/app/sharing/Crashlytics.kt](kotlin/dev/whenboat/app/sharing/Crashlytics.kt): The Horizon OS build has none of Google's libraries, so it has no crash reports
+
+### [The store review: when to ask for a rating](../../../../docs/flows/store-review.md)
+
+- [kotlin/dev/whenboat/app/review/StoreCard.kt](kotlin/dev/whenboat/app/review/StoreCard.kt): Horizon OS has no Play Store, so the app never asks there
+
+<!-- /files -->

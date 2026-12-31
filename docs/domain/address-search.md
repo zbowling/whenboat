@@ -91,3 +91,11 @@ a median of 7 characters.
 
 Building and uploading it:
 [operations.md](../operations.md#the-address-search-index).
+
+<!-- files -->
+
+## Code that follows this page
+
+- **Service:** [address-search.ts](../../service/tools/address-search.ts), [index-format.ts](../../service/src/lib/search/index-format.ts), [search-rows.ts](../../service/tools/lib/search-rows.ts), [search.ts](../../service/src/api/search.ts), [search.ts](../../service/src/lib/search/search.ts), [words.ts](../../service/src/lib/search/words.ts)
+
+<!-- /files -->

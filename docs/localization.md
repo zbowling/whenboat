@@ -338,3 +338,13 @@ natural; Vietnamese without pronouns where possible).
 | Android app chrome, both flavors (app, widget, tile, shortcuts, channel names, Settings, TalkBack labels) + Language picker | es, zh-Hant, zh-Hans, tl, vi | Machine, unreviewed. Robolectric only, no device run |
 | Android engine text: every `:core` call in both flavors (main screen, timetable, sheet, widget, tile, reminders, live countdown and On my way, trips, Settings) passes `currentEngineLanguage` ([platforms/android.md](platforms/android.md#languages-app-chrome)) | all six | CI (`android` build, PR #5) compiled it and ran the Robolectric suites, the re-recorded screenshot goldens and the a11y baseline. No device run in another language |
 | Store listings: 1.3 on both stores (text, What's New, release notes; [release/store-listing/](release/store-listing/README.md)) | App Store: en-US, es-MX, es-ES, zh-Hant, zh-Hans, vi (no Filipino locale in App Store Connect); Play: also fil | Machine translation, unreviewed. Within every limit (`listing-check.mjs`) |
+
+<!-- files -->
+
+## Code that follows this page
+
+- **Apple:** [EngineLanguage.swift](../apple/WhenBoatKit/Sources/WhenBoatKit/EngineLanguage.swift), [I18n.swift](../apple/WhenBoatKit/Sources/WhenBoatKit/I18n.swift), [LanguageSection.swift](../apple/WhenBoat/Views/LanguageSection.swift)
+- **Android:** [AppLanguage.kt](../android/app/src/main/kotlin/dev/whenboat/app/locale/AppLanguage.kt), [ChromeWords.kt](../android/app/src/main/kotlin/dev/whenboat/app/ui/ChromeWords.kt), [Format.kt](../android/core/src/main/kotlin/dev/whenboat/core/engine/Format.kt), [I18n.kt](../android/core/src/main/kotlin/dev/whenboat/core/engine/I18n.kt), [TextLayout.kt](../android/app/src/main/kotlin/dev/whenboat/app/ui/TextLayout.kt), [TimeArticle.kt](../android/app/src/main/kotlin/dev/whenboat/app/ui/TimeArticle.kt)
+- **Web:** [404.astro](../web/site/pages/[lang]/404.astro), [LangMenu.astro](../web/site/components/LangMenu.astro), [en.ts](../web/site/i18n/strings/en.ts), [es.ts](../web/site/i18n/strings/es.ts), [i18n.ts](../web/src/lib/client/i18n.ts), [i18n.ts](../web/src/lib/engine/i18n.ts), [index.astro](../web/site/pages/[lang]/index.astro), [index.ts](../web/site/i18n/index.ts), [lang-menu.ts](../web/site/lib/lang-menu.ts), [locales.ts](../web/site/i18n/locales.ts), [tl.ts](../web/site/i18n/strings/tl.ts), [ui-strings.ts](../web/src/lib/client/ui-strings.ts), [vi.ts](../web/site/i18n/strings/vi.ts), [zh-hans.ts](../web/site/i18n/strings/zh-hans.ts), [zh-hant.ts](../web/site/i18n/strings/zh-hant.ts)
+
+<!-- /files -->

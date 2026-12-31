@@ -27,3 +27,19 @@ The design is in [woodstock.md](../../../../docs/design/woodstock.md), and how i
 ## A day with no boats
 
 On `noServiceToday`, every Monday, there are no rows and no `Remind me to leave`, neither the action nor the panel's tap. The shared `AnswerPanel` does this only with `quietWithoutService = true`, which WhenBoat never passes.
+
+<!-- files -->
+
+Up: [android](../../../AGENTS.md)
+
+## Files, by the doc they follow
+
+### [Woodstock by WhenBoat](../../../../docs/design/woodstock.md)
+
+- [kotlin/dev/whenboat/app/variant/VariantUi.kt](kotlin/dev/whenboat/app/variant/VariantUi.kt): The Woodstock flavor's side of the product bridge (src/whenboat has the same functions for WhenBoat): Woodstock by WhenBoat's main screen, settings, dock…
+- [kotlin/dev/whenboat/app/woodstock/Shuttle.kt](kotlin/dev/whenboat/app/woodstock/Shuttle.kt): Woodstock by WhenBoat's pure presentation model: the two directions of the Oakland–Alameda Water Shuttle, the dock labels, and what the main screen and the…
+- [kotlin/dev/whenboat/app/woodstock/WoodstockMainScreen.kt](kotlin/dev/whenboat/app/woodstock/WoodstockMainScreen.kt): Woodstock by WhenBoat's main screen, study D "Harbor night": the masthead with `by WhenBoat`, the direction switch in place of the route pickers, the route…
+- [kotlin/dev/whenboat/app/woodstock/WoodstockSettingsScreen.kt](kotlin/dev/whenboat/app/woodstock/WoodstockSettingsScreen.kt): Woodstock's settings: a plain Material 3 list in `ink`, with WhenBoat's own rows, in this order: your timing (the time to each dock, `Arrive early`, location)…
+- [kotlin/dev/whenboat/app/woodstock/WoodstockWidget.kt](kotlin/dev/whenboat/app/woodstock/WoodstockWidget.kt): Woodstock's home-screen widget text: WhenBoat's RemoteViews layouts and glance text, for the direction remembered in the app
+
+<!-- /files -->

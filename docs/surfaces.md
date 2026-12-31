@@ -994,3 +994,13 @@ The API and ingest publish data; they never compute a rider's answer.
 The full concern-by-platform table, including storage, sync and theme
 files, is the `whenboat-feature` skill's
 [platform map](../.agents/skills/whenboat-feature/references/platform-map.md).
+
+<!-- files -->
+
+## Code that follows this page
+
+- **Apple:** [HornPreview.swift](../apple/WhenBoat/Services/HornPreview.swift), [MenuBarContextMenu.swift](../apple/WhenBoat/Mac/MenuBarContextMenu.swift), [RemindControl.swift](../apple/Shared/Widgets/RemindControl.swift), [SheetStop.swift](../apple/WhenBoatKit/Sources/WhenBoatUI/SheetStop.swift), [WatchApp.swift](../apple/WhenBoatWatch/WatchApp.swift), [WatchCountdown.swift](../apple/WhenBoatKit/Sources/WhenBoatKit/WatchCountdown.swift), [WatchCountdownAlert.swift](../apple/WhenBoatWatch/WatchCountdownAlert.swift), [WatchCountdownFace.swift](../apple/Shared/Widgets/WatchCountdownFace.swift), [WhenBoatApp.swift](../apple/WhenBoat/App/WhenBoatApp.swift)
+- **Android:** [BayMap.kt](../android/app/src/main/kotlin/dev/whenboat/app/ui/BayMap.kt), [SheetStop.kt](../android/app/src/main/kotlin/dev/whenboat/app/ui/SheetStop.kt)
+- **Web:** [live-sheet.ts](../web/src/lib/client/live-sheet.ts)
+
+<!-- /files -->

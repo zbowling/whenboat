@@ -112,3 +112,59 @@ Node 24.22.3 comes from mise. Run these inside `web/`. More are in [README.md](R
 - Merging a change under web.yml's paths into main deploys whenboat.app and whenboat.com once web CI passes
   (`.github/workflows/web-deploy.yml`, [checklist](../docs/release/checklist.md#automatic-deploys)). The dashboard isn't
   deployed by a merge.
+
+<!-- files -->
+
+Up: [the whole repository](../AGENTS.md)
+
+## Folders with their own guide
+
+- [admin](admin/AGENTS.md): This is admin.whenboat.com, where the operator sees how the service and the stores are doing and switches features
+- [agent](agent/AGENTS.md): The `whenboat` package answers AI assistants and terminals, as a command on npm and as the MCP server at mcp.whenboat.app
+- [e2e](e2e/AGENTS.md): These Playwright tests open the built board in a real browser and check what a rider sees, hears and sends
+- [site](site/AGENTS.md): whenboat.com is the marketing site, with a working clock, the beta sign-up and the published legal pages
+- [src/components](src/components/AGENTS.md): These components are whenboat.app's static HTML, with the board, its sheets and its Settings
+- [src/lib/client](src/lib/client/AGENTS.md): This folder runs whenboat.app in the browser, from the first answer out of the saved timetable to the maps
+- [src/lib/engine](src/lib/engine/AGENTS.md): The engine works out which boat a rider can catch and writes every word of the answer, on the web and as the reference for Swift and Kotlin
+
+## Files, by the doc they follow
+
+### [Components](../docs/design/components.md)
+
+- [src/lib/author.ts](src/lib/author.ts): Who makes WhenBoat, and where to find the code and support the work (whenboat.com's FAQ, the board's Settings → About)
+
+### [Getting there on the main screen (the mode row)](../docs/design/mode-picker.md)
+
+- [src/lib/build/mode-glyphs.ts](src/lib/build/mode-glyphs.ts): The mode row's glyphs: Android's WhenBoatIcons line icons (Walk, Bike, Car, Sliders), the same paths and stroke widths on the 24 grid, as Apple's SF Symbols
+
+### [Content packs](../docs/domain/content-packs.md)
+
+- [scripts/rules.mjs](scripts/rules.mjs): Bundles src/lib/rules into the script the apps can download: node scripts/rules.mjs \[--check\]
+- [src/lib/rules/index.ts](src/lib/rules/index.ts): The rules the apps can download as a script
+
+### [Share a boat: show someone where it is](../docs/flows/share-a-boat.md)
+
+- [scripts/boat-previews.mjs](scripts/boat-previews.mjs): The pictures of the boat pages' link previews (`public/boats/<hull>.jpg`, docs/flows/share-a-boat.md): each boat in the shared card's own scene, at one place…
+- [src/pages/boat/[boat].astro](src/pages/boat/[boat].astro): A shared boat's page: the board, opened on that boat in Live boats
+
+### [whenboat.com: the marketing site](../docs/marketing/site.md)
+
+- [src/lib/build/sitemap.ts](src/lib/build/sitemap.ts): Writes a sitemap for either site (src/pages/sitemap.xml.ts, site/pages/sitemap.xml.ts)
+
+### [Web: the departure board and the public site](../docs/platforms/web.md)
+
+- [scripts/size.mjs](scripts/size.mjs): Reports what the built site sends to browsers: client JS and CSS, raw / gzip / brotli
+- [src/layouts/Base.astro](src/layouts/Base.astro): The frame of every whenboat.app page: its head, masthead and footer
+- [src/layouts/Legal.astro](src/layouts/Legal.astro): Layout for the Markdown pages in src/pages (privacy, terms, licenses, support, apps)
+- [src/lib/build/operators.ts](src/lib/build/operators.ts): The operators credited in the static HTML (the board's footer, About and noscript fallback, and whenboat.com's footer): every operator in the manifest of the…
+- [src/lib/build/terminals.ts](src/lib/build/terminals.ts): Reads the terminals for the route pickers in the static HTML, at build time
+- [src/lib/config.ts](src/lib/config.ts): Build-time configuration shared by pages and the board script
+- [src/pages/404.astro](src/pages/404.astro): whenboat.app's page for an address that doesn't exist, in the rider's language
+- [src/pages/apps.astro](src/pages/apps.astro): The Get the apps page (/apps) lists the apps and their store links, in the rider's language
+- [src/pages/index.astro](src/pages/index.astro): whenboat.app's home page is the departure board
+- [src/pages/map/sf.astro](src/pages/map/sf.astro): The 3D Bay on a page of its own (/map/sf), as Live boats draws it, always by daylight and with no boats
+- [src/pages/sitemap.xml.ts](src/pages/sitemap.xml.ts): Writes /sitemap.xml with the board's own indexed pages
+- [worker/index.ts](worker/index.ts): whenboat.app's Worker, which serves the 3D map's closest tiles
+- [worker/tiles.ts](worker/tiles.ts): Serves the 3D map's closest tiles from the R2 bucket bound as TILES
+
+<!-- /files -->

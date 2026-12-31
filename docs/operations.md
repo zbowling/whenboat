@@ -481,3 +481,12 @@ Free allowances (checked 2026-12-05): Workers 100k requests/day, 10 ms CPU/invoc
 4. **Plan choice** (Free + GitHub Actions import, or Paid + in-Worker import) and the R2/GitHub secrets above. The push Worker and the router need Paid ([Route alert pushes](#route-alert-pushes), [The router](#the-router)). The realtime poll measured 16–30 ms CPU per poll on staging (2026-12-08), above the Free plan's 10 ms per invocation; the static import needs 20–90 ms.
 5. **Verify R2 S3 conditional PUT** on a real bucket (step 5 of setup).
 6. **Workers Logs in production** (off by default): whether to enable it for the API Worker, with what retention, and the matching privacy-policy text (see Logs).
+
+<!-- files -->
+
+## Code that follows this page
+
+- **Web:** [DownloadsPage.tsx](../web/admin/app/DownloadsPage.tsx), [stores.ts](../web/admin/lib/stores.ts)
+- **Service:** [admin-query.ts](../service/src/push/admin-query.ts), [admin-status.ts](../service/src/push/admin-status.ts), [admin-stores.ts](../service/src/push/admin-stores.ts), [admin.ts](../service/src/push/admin.ts), [apple.ts](../service/src/lib/stores/apple.ts), [deploy-staging.ts](../service/tools/deploy-staging.ts), [doc.ts](../service/src/lib/stores/doc.ts), [errors.ts](../service/src/lib/errors.ts), [google-auth.ts](../service/src/lib/google-auth.ts), [google.ts](../service/src/lib/stores/google.ts), [index.ts](../service/src/push/index.ts), [jwt.ts](../service/src/lib/jwt.ts), [local-r2.ts](../service/tools/lib/local-r2.ts), [paths.ts](../service/tools/lib/paths.ts), [sigv4.ts](../service/src/lib/store/sigv4.ts), [stores.ts](../service/src/ingest/stores.ts), [when.ts](../service/src/lib/when.ts), [wrangler-r2.ts](../service/tools/lib/wrangler-r2.ts)
+
+<!-- /files -->

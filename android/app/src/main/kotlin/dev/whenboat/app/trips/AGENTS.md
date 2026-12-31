@@ -17,3 +17,25 @@ The rules are in [commute-model.md](../../../../../../../../../docs/domain/commu
 - A tap on a widget (`auto=1`) is never a pick.
 
 The whole model on Android: [android.md](../../../../../../../../../docs/platforms/android.md#the-commute-model-trips-pace-memory).
+
+<!-- files -->
+
+Up: [android](../../../../../../../../AGENTS.md)
+
+## Files, by the doc they follow
+
+### [Setting both ends of the trip](../../../../../../../../../docs/design/arrive-by.md)
+
+- [StoredEnds.kt](StoredEnds.kt): TripEnds as the device file has it
+- [TripEnds.kt](TripEnds.kt): Both ends of the trip: the places a rider saved, where they leave from, where they go after the ferry and the time they need to be there
+
+### [The commute model: where you are, where you're going and your time to the terminal](../../../../../../../../../docs/domain/commute-model.md)
+
+- [TripStore.kt](TripStore.kt): The trip memory, the pick and when setup was shown: one small file on this device, and the decision the widget and the tile follow, in its own file
+- [TripWorld.kt](TripWorld.kt): What `chooseTrip` reads of the timetable: the terminals and the pairs this product shows, retired ids, and for the pairs a rule may ask about, each date's…
+
+### [The router: travel times for a place a rider sets](../../../../../../../../../docs/domain/travel-router.md)
+
+- [PlaceRoutes.kt](PlaceRoutes.kt): The router's answers for a pinned place, kept with the place, and what is still to be asked
+
+<!-- /files -->

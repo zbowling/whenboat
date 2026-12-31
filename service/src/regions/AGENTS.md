@@ -87,3 +87,21 @@ row as the page prints it, so it can be checked by eye. Never use 511's copy.
   config. The shipped table must match too, or hold the older numbers the test lists as
   waiting for the next build. No terminal a Golden Gate Ferry pair leaves from has a
   line.
+
+<!-- files -->
+
+Up: [service](../../AGENTS.md)
+
+## Files, by the doc they follow
+
+### [Data pipeline](../../../docs/data-pipeline.md)
+
+- [index.ts](index.ts): The regions as one deployment sees them, without the sources, parking and counts it doesn't have on
+- [sfbay-fleet.ts](sfbay-fleet.ts): San Francisco Bay Ferry's boats, the water shuttle's Woodstock and Golden Gate Ferry's
+- [sfbay.ts](sfbay.ts): Configures the San Francisco Bay: its operators and feeds, terminals, boats, parking, and the points a rider walks, bikes or drives to
+- [transcribed/angel-island-tiburon-ferry.ts](transcribed/angel-island-tiburon-ferry.ts): Angel Island Tiburon Ferry (Tiburon, 21 Main Street ↔ Angel Island, Ayala Cove), transcribed by hand from the operator's page…
+- [transcribed/printed.ts](transcribed/printed.ts): Helpers for writing a transcription the way an operator prints its tables, so each row can be checked against the page by eye (lib/transcription.ts)
+- [transcribed/treasure-island-ferry.ts](transcribed/treasure-island-ferry.ts): Treasure Island Ferry (San Francisco Ferry Building, Gate B ↔ Treasure Island), transcribed by hand from the operator's page, https://www.tisf.com/ferry, read…
+- [types.ts](types.ts): Region and source configuration
+
+<!-- /files -->

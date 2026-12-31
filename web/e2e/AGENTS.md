@@ -36,3 +36,9 @@ specs. What each spec covers is in [web.md](../../docs/platforms/web.md#tests).
 - Headless Chromium reports `Notification.permission` as `denied`. The tests stub it.
 - CI runs on Linux, where Helvetica resolves to another font with other widths. A spec never pins a count of wrapped lines that
   the font decides.
+
+<!-- files -->
+
+Up: [web](../AGENTS.md)
+
+<!-- /files -->

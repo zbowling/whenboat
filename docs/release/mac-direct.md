@@ -181,3 +181,11 @@ publishing, so publish only with the owner's OK.
   from the DMG, publish N+1, then `Check for Updates…`).
 - The release workflow's `mac-direct` and `mac-publish` jobs have not
   run ([ci-release.md](ci-release.md#what-is-not-verified)).
+
+<!-- files -->
+
+## Code that follows this page
+
+- **Apple:** [Updates.swift](../../apple/WhenBoatDirect/Updates.swift)
+
+<!-- /files -->

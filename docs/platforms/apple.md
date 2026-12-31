@@ -3357,3 +3357,11 @@ never the app: the same build passed on every settled fresh simulator):
    app once and waits until its debug dump of the OS queue exists (the
    daemon answered) before running a test, and the test waits 15 s for the
    prompt.
+
+<!-- files -->
+
+## Code that follows this page
+
+- **Apple:** [AppConfig.swift](../../apple/Shared/App/AppConfig.swift), [AppModel+Background.swift](../../apple/WhenBoat/App/AppModel+Background.swift), [AppModel+Support.swift](../../apple/WhenBoat/App/AppModel+Support.swift), [AppModel.swift](../../apple/WhenBoat/App/AppModel.swift), [DemoData.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/DemoData.swift), [HeadlineParts.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/HeadlineParts.swift), [Package.swift](../../apple/WhenBoatKit/Package.swift), [ReminderQueue.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/ReminderQueue.swift), [SavedReminders.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/SavedReminders.swift), [TimetableCentering.swift](../../apple/WhenBoatKit/Sources/WhenBoatUI/TimetableCentering.swift), [TimetableView.swift](../../apple/WhenBoat/Views/TimetableView.swift), [TopBand.swift](../../apple/WhenBoatKit/Sources/WhenBoatUI/TopBand.swift), [TwoColumns.swift](../../apple/WhenBoatKit/Sources/WhenBoatUI/TwoColumns.swift), [WatchBridge.swift](../../apple/WhenBoat/Services/WatchBridge.swift), [WatchTrip.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/WatchTrip.swift), [WatchTripPicker.swift](../../apple/WhenBoatWatch/WatchTripPicker.swift), [WindowVisibility.swift](../../apple/WhenBoat/Mac/WindowVisibility.swift)
+
+<!-- /files -->

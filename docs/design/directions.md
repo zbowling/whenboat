@@ -546,3 +546,13 @@ limits, Android intents, store definitions), 2026-12-08: Apple's unified
 Maps URLs and `MKMapItem` docs, Google Maps URLs and its iOS URL scheme,
 Waze deep links, Android's common and Google Maps intents and package
 visibility, and the App Privacy and Data safety definitions.
+
+<!-- files -->
+
+## Code that follows this page
+
+- **Apple:** [AppModel+Directions.swift](../../apple/WhenBoat/App/AppModel+Directions.swift), [Directions.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/Directions.swift), [DirectionsButton.swift](../../apple/WhenBoatKit/Sources/WhenBoatUI/DirectionsButton.swift), [DirectionsFlow.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/DirectionsFlow.swift), [DirectionsOpener.swift](../../apple/WhenBoat/Services/DirectionsOpener.swift)
+- **Android:** [Directions.kt](../../android/core/src/main/kotlin/dev/whenboat/core/engine/Directions.kt), [DirectionsButton.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/DirectionsButton.kt), [DirectionsUi.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/DirectionsUi.kt), [OpenDirections.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/OpenDirections.kt)
+- **Web:** [directions-ui.ts](../../web/src/lib/client/directions-ui.ts), [directions.ts](../../web/src/lib/engine/directions.ts), [journey-ui.ts](../../web/src/lib/client/journey-ui.ts)
+
+<!-- /files -->

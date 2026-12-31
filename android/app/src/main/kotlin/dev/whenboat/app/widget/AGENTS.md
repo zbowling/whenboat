@@ -15,3 +15,15 @@ The rules are in [android.md](../../../../../../../../../docs/platforms/android.
 
 - The next redraw is an exact alarm when Android allows one, always with a 10-minute window alarm behind it.
 - It shows a clock time (`Leave 5:00`), never a countdown or an advisory. From location it knows only the [too-far flag](../../../../../../../../../docs/domain/travel-time.md#the-too-far-flag), and it redraws when that ends.
+
+<!-- files -->
+
+Up: [android](../../../../../../../../AGENTS.md)
+
+## Files, by the doc they follow
+
+### [Surfaces beyond the main screen](../../../../../../../../../docs/design/surfaces.md)
+
+- [Widget.kt](Widget.kt): Native home-screen widget (RemoteViews), small and medium, in the calm v3 style: one sky panel, `Leave` / `5:00` / `5:20 ferry` / `to Alameda Seaplane`, the…
+
+<!-- /files -->

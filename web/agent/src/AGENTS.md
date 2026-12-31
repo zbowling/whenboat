@@ -33,3 +33,30 @@ are in [agents.md](../../../docs/platforms/agents.md#rules-the-invariants-applie
 
 Every tool keeps `title`, `readOnlyHint`, `destructiveHint`, `idempotentHint` and `openWorldHint`. Connector directories check them,
 and so does `test/agent.test.ts`.
+
+<!-- files -->
+
+Up: [web/agent](../AGENTS.md)
+
+## Files, by the doc they follow
+
+### [Agents: the `whenboat` CLI, the agent skill and the MCP server](../../../docs/platforms/agents.md)
+
+- [bin.ts](bin.ts): The `whenboat` command's first file: runs the CLI on the words after the command and exits with its code
+- [cli.ts](cli.ts): The `whenboat` command shows ferry leave times in a terminal, for people and for agents with a shell
+- [clock.ts](clock.ts): The clock provider for the CLI and the MCP server: the one place either reads the system clock (AGENTS.md invariant 3)
+- [core.ts](core.ts): The answer for agents: the CLI and the MCP server both call this
+- [errors.ts](errors.ts): The error for a question that can't be answered as asked, with the terminals to choose from instead
+- [links.ts](links.ts): The links a result gives the rider, to the board for its route, the Live boats map and the apps
+- [mcp.ts](mcp.ts): WhenBoat as a Model Context Protocol server: read-only tools over core.ts and one interactive MCP Apps view (ui.ts)
+- [render.ts](render.ts): Writes a result as plain text for a terminal or a chat, in the engine's words and the board's order
+- [source.ts](source.ts): Where an answer's timetable comes from
+- [terminals.ts](terminals.ts): Turns what a person or an assistant typed into one terminal of the catalog ("oakland", "Main Street", "sf ferry building", "SF")
+- [ui.ts](ui.ts): The MCP Apps view (`ui://whenboat/board.html`): the card a host that shows MCP Apps draws in the conversation beside a when\_to\_leave, arrive\_by, plan\_day\_trip…
+- [worker.ts](worker.ts): The hosted WhenBoat MCP server (wrangler.mcp.jsonc): Streamable HTTP at POST /mcp, stateless, no authentication (public timetable data only)
+
+### [Release the npm package](../../../docs/release/npm.md)
+
+- [version.ts](version.ts): The package version (agent/package.json; test/agent.test.ts keeps them equal)
+
+<!-- /files -->
