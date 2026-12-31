@@ -1,6 +1,6 @@
-"""Merges the far tiles by fours each way into blocks, simplified, for the view from farthest out. Usage: blocks.py OUT TILES
+"""Merges the tiles by fours each way into blocks, simplified, for the view from farthest out. Usage: blocks.py OUT TILES
 
-OUT has the tiles as build.py wrote them. The blocks go in TILES, and their lists of tiles in its tiles.json, after split.py."""
+OUT has the tiles as build.py wrote them: the blocks are made from those with low buildings joined into masses. The blocks go in TILES, and their lists of tiles in its tiles.json, after split.py."""
 import json, os, re, struct, subprocess, sys
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -47,7 +47,7 @@ def main(out, to):
     for (a, b), numbers in sorted(found.items()):
         middle = [round((a + .5) * ACROSS * f.SIDE, 6), round(-(b + .5) * ACROSS * f.SIDE, 6)]
         blocks.append(dict(name=f"block-{a}-{b}", at=middle, tiles=numbers))
-        jobs.append((blocks[-1]["name"], [(out / f"{table['tiles'][n]['name']}.far.glb", table["tiles"][n]["at"]) for n in numbers], middle, out, to))
+        jobs.append((blocks[-1]["name"], [(out / f"{table['tiles'][n]['name']}.mass.glb", table["tiles"][n]["at"]) for n in numbers], middle, out, to))
     for old in to.glob("block-*.glb"):
         old.unlink()
     with ThreadPoolExecutor(os.cpu_count()) as pool:

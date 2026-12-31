@@ -52,7 +52,8 @@ shipped alongside.
   ridge, Marin's shore from Sausalito to Larkspur and San Quentin, Angel
   Island, Alcatraz with its lighthouse and water tower, Brooks Island, Red
   Rock, the Marin Islands, Vallejo and Mare Island have their real buildings, streets, trees and hills, drawn
-  from laser scans, with windows by day. They sharpen as you zoom in. City
+  from laser scans, with windows by day. Every home stands by itself, seen
+  from farther away too, and all sharpen as you zoom in. City
   Hall, Grace Cathedral, Ghirardelli Square, Pier 39, Alameda Theatre and a
   dozen other places people know have models of their own, and so do the
   Castro Theatre and Alameda Point's skate park. Jack
@@ -360,7 +361,7 @@ shipped alongside.
 - The 3D map in the iPhone, iPad, Mac and Android apps has the web's city from
   laser scans: real buildings, streets, trees and hills around the Bay, finest
   beside the ferry docks, and the Bay Bridge at its real size close in. All of
-  it is in the app and works offline, which adds about 40 MB to the download.
+  it is in the app and works offline, which adds about 55 MB to the download.
 - The web's 3D map has perspective: you move in on a place as a camera would,
   with the horizon behind it. What is near is drawn sharp and what is far
   plain, so it runs faster, on a phone most of all. A drag glides on a little, and

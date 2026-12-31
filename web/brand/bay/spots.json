@@ -80,7 +80,7 @@
     {"name": "Buildings at the foot of Broadway in Oakland", "at": [-122.2775, 37.7955], "across": 60, "by": "tiles", "count": 300, "top": [15, 30]},
     {"name": "Buildings east of Jack London Square", "at": [-122.2735, 37.7945], "across": 80, "by": "tiles", "count": 380, "top": [33, 45]},
     {"name": "Buildings west of Jack London Square", "at": [-122.28, 37.7965], "across": 80, "by": "tiles", "count": 210, "top": [12, 32]},
-    {"name": "Homes at Alameda Landing", "at": [-122.2813, 37.79123], "across": 165.0, "by": "tiles", "count": 2600, "top": [25, 32]},
+    {"name": "Homes at Alameda Landing", "at": [-122.2813, 37.79123], "across": 165.0, "by": "tiles", "count": 2600, "top": [21, 32]},
     {"name": "New blocks at Alameda Point", "at": [-122.29359, 37.78078], "across": 70.0, "by": "tiles", "count": 280, "top": [20, 26]},
     {"name": "The school at Mission Bay", "at": [-122.39525, 37.7699], "across": 40.0, "by": "tiles", "count": 40, "top": [21, 27]},
     {"name": "Hangars at Alameda Point", "at": [-122.301, 37.7845], "across": 100, "by": "tiles", "count": 270, "top": [23, 30]},
@@ -90,6 +90,12 @@
     {"name": "Berkeley's Aquatic Park", "at": [-122.2995, 37.859], "water": true},
     {"name": "Seaplane Lagoon", "at": [-122.2985, 37.779], "water": true},
     {"name": "Ballena Bay", "at": [-122.2855, 37.7655], "water": true},
-    {"name": "The Palace of Fine Arts' lagoon", "at": [-122.4478, 37.8027], "water": true}
+    {"name": "The Palace of Fine Arts' lagoon", "at": [-122.4478, 37.8027], "water": true},
+    {"name": "Homes that stand by themselves in the middle of Alameda", "at": [-122.2424, 37.7605], "across": 200, "homes": 230},
+    {"name": "Homes that stand by themselves in the Mission", "at": [-122.4165, 37.756], "across": 200, "homes": 210},
+    {"name": "Homes that stand by themselves in west Berkeley", "at": [-122.2835, 37.865], "across": 200, "homes": 260},
+    {"name": "Homes that stand by themselves in Sausalito", "at": [-122.485, 37.858], "across": 200, "homes": 190},
+    {"name": "Homes that stand by themselves in Vallejo", "at": [-122.256, 38.101], "across": 200, "homes": 65},
+    {"name": "Homes that stand by themselves in east Oakland", "at": [-122.221, 37.79], "across": 200, "homes": 210}
   ]
 }

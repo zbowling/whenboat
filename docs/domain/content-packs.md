@@ -43,8 +43,8 @@ The models of the land, the docks and each boat, with the tables that place
 boats at docks and pick the model for a boat's name. Its index is `bay.json`
 ([fields](../api-downloads.md#bay-pack-index)).
 
-The pack also has the laser-scanned city, about 42 MB in 97 files. Each file is a
-block of up to nine tiles, with one model of the whole block, one of each tile
+The pack also has the laser-scanned city, about 59 MB in 98 files. Each file is a
+block of about nine tiles, with one model of the whole block, one of each tile
 and a finer one of the tiles within 500 m of a ferry dock. Every device holds
 all of them, and the app picks what to draw
 ([how](../flows/live-boats.md#draw-the-city-as-finely-as-it-shows)). A change to

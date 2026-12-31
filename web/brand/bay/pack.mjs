@@ -60,8 +60,13 @@ function nextIndex() {
 export function writePack({ check = false } = {}) {
   const text = JSON.stringify(check ? packIndex() : nextIndex()) + "\n";
   if (check) {
-    const stale = INDEXES.filter((file) => !existsSync(file) || readFileSync(file, "utf8") !== text);
-    if (stale.length) throw new Error(`out of date: ${stale.join(", ")}. Run make assets.`);
+    const same = (file, bytes) => existsSync(file) && readFileSync(file).equals(bytes);
+    const stale = INDEXES.filter((file) => !same(file, Buffer.from(text)));
+    for (const path of packedFiles()) {
+      const bytes = readFileSync(path);
+      stale.push(...INDEXES.slice(1).map((app) => join(dirname(app), basename(path))).filter((copy) => !same(copy, bytes)));
+    }
+    if (stale.length) throw new Error(`out of date: ${stale.slice(0, 5).join(", ")}${stale.length > 5 ? " and more" : ""}. Run make assets.`);
     return;
   }
   for (const file of INDEXES) writeFileSync(file, text);

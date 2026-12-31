@@ -23,6 +23,7 @@ OVER = "tertiary", "residential", "unclassified", "living_street", "service", "t
 SEA = "class in ('ocean', 'bay', 'river', 'dock')"
 LAKES = "class in ('lagoon', 'lake', 'pond', 'basin', 'reservoir', 'water')"
 LAKE = 700  # square metres
+SHED = 20   # no smaller building shows from afar
 BIG = 20000
 NEXT = 50   # metres from an area's outline to a highway that runs along it
 ON = 70     # how far a road goes on past the outline from a bridge over it
@@ -957,48 +958,54 @@ def tile(world, high, cache, out, area, i, j):
     for mark in marks:
         mark.draw(near_, height, False)
 
-    # From afar: low blocks as single masses, and each taller building by itself.
-    far = Mesh()
-    lanes = solid(sh.union_all([asphalt, lot]).simplify(1.5))
-    far_land = land.difference(ramps)
-    for color, shape in ((STREET, lanes), (PARK, minus(park.simplify(2), lanes, ramps)), (POND, minus(ponds.simplify(1.5), lanes)), (RAILS, minus(rails.simplify(1), lanes)),
-                         (SAND, minus(beach.simplify(2), lanes)),
-                         *bare(minus(far_land, lanes, park.simplify(2), beach.simplify(2), ponds.simplify(1.5), rails.simplify(1)), 4)):
-        drape(far, shape, color, 20 if color == SAND else 60)
-    under(far)
-    shore(far, 3)
-    skirt(far, 1)
-    tint(far, 4)
-    if square.contains(tower.centroid):
-        coit(far)
-    for low, top in ((0, 9), (9, 14), (14, 24)):
-        group = [b for b in found if low < b["top"] <= top]
-        if not group:
-            continue
-        mass = sh.union_all([b["outline"].buffer(4, join_style="mitre") for b in group]).buffer(-4, join_style="mitre")
-        mass = solid(sh.make_valid(mass)).difference(solid(sh.make_valid(paved))).simplify(3)
-        tree = sh.STRtree([b["outline"].centroid for b in group])
-        for q in sh.get_parts(mass):
-            inside = tree.query(q, predicate="contains") if q.area > 150 else ()
-            if not len(inside):
+    # From afar every building stands by itself, on simpler ground. The blocks are made from a model with low buildings joined into masses.
+    def afar(joined):
+        far = Mesh()
+        lanes = solid(sh.union_all([asphalt, lot]).simplify(1.5))
+        far_land = land.difference(ramps)
+        for color, shape in ((STREET, lanes), (PARK, minus(park.simplify(2), lanes, ramps)), (POND, minus(ponds.simplify(1.5), lanes)), (RAILS, minus(rails.simplify(1), lanes)),
+                             (SAND, minus(beach.simplify(2), lanes)),
+                             *bare(minus(far_land, lanes, park.simplify(2), beach.simplify(2), ponds.simplify(1.5), rails.simplify(1)), 4)):
+            drape(far, shape, color, 20 if color == SAND else 60)
+        under(far)
+        shore(far, 3)
+        skirt(far, 1)
+        tint(far, 4)
+        if square.contains(tower.centroid):
+            coit(far)
+        if not joined:
+            for b in found:
+                if b["outline"].area > SHED:
+                    buildings.simply(far, b)
+        for low, top in ((0, 9), (9, 14), (14, 24)) if joined else ():
+            group = [b for b in found if low < b["top"] <= top]
+            if not group:
                 continue
-            q = sh.Polygon(q.exterior, [r for r in q.interiors if sh.Polygon(r).area > 900])
-            tall = np.average([group[n]["top"] for n in inside], weights=[group[n]["outline"].area for n in inside])
-            foot = np.median(height(*np.array([group[n]["middle"] for n in inside]).T))
-            far.walls(q, foot - 2 * k, foot + tall * k, buildings.HOUSES[(len(inside) * 7 + int(q.area)) % len(buildings.HOUSES)])
-            roofs = sorted((r["roof"] if "roof" in r else r["parts"][-1][3] for r in (group[n] for n in inside)), key=lambda c: sum(paint(c)))
-            far.flat(q, foot + tall * k, roofs[len(roofs) // 2])
-    for b in found:
-        if b["top"] > 24:
-            buildings.draw(far, b, True)
-    stack(far)
-    if square.contains(control):
-        airport.tower(far, float(height(*np.array(control.coords).T)[0]), k)
-    high.draw(far, here, paved, True)
-    for spot in port:
-        cranes.draw(far, *spot, True)
-    for mark in marks:
-        mark.draw(far, height, True)
+            mass = sh.union_all([b["outline"].buffer(4, join_style="mitre") for b in group]).buffer(-4, join_style="mitre")
+            mass = solid(sh.make_valid(mass)).difference(solid(sh.make_valid(paved))).simplify(3)
+            tree = sh.STRtree([b["outline"].centroid for b in group])
+            for q in sh.get_parts(mass):
+                inside = tree.query(q, predicate="contains") if q.area > 150 else ()
+                if not len(inside):
+                    continue
+                q = sh.Polygon(q.exterior, [r for r in q.interiors if sh.Polygon(r).area > 900])
+                tall = np.average([group[n]["top"] for n in inside], weights=[group[n]["outline"].area for n in inside])
+                foot = np.median(height(*np.array([group[n]["middle"] for n in inside]).T))
+                far.walls(q, foot - 2 * k, foot + tall * k, buildings.HOUSES[(len(inside) * 7 + int(q.area)) % len(buildings.HOUSES)])
+                roofs = sorted((r["roof"] if "roof" in r else r["parts"][-1][3] for r in (group[n] for n in inside)), key=lambda c: sum(paint(c)))
+                far.flat(q, foot + tall * k, roofs[len(roofs) // 2])
+        for b in found:
+            if joined and b["top"] > 24:
+                buildings.draw(far, b, True)
+        stack(far)
+        if square.contains(control):
+            airport.tower(far, float(height(*np.array(control.coords).T)[0]), k)
+        high.draw(far, here, paved, True)
+        for spot in port:
+            cranes.draw(far, *spot, True)
+        for mark in marks:
+            mark.draw(far, height, True)
+        return far
 
     # Trees stand where the scan has something tall that is no building.
     crown = np.where(built, 0, grid.data["high"] - grid.data["ground"])
@@ -1053,7 +1060,9 @@ def tile(world, high, cache, out, area, i, j):
     name = f"{area}-{i}-{j}"
     out = Path(out)
     glb(out / f"{name}.near.glb", [near_.arrays(origin)] + [crowns[u - 1] for u in used], nodes)
+    far = afar(False)
     glb(out / f"{name}.far.glb", [far.arrays(origin)], [{"mesh": 0, "name": "tile"}])
+    glb(out / f"{name}.mass.glb", [afar(True).arrays(origin)], [{"mesh": 0, "name": "tile"}])
     cells, kinds, spaces = close.build(world, grid, box, found, roads, land, lots, height, trees, abs(i) * 100 + abs(j))
     count = [cell.save(out / f"{name}.close{n}.glb") for n, cell in enumerate(cells)]
     # Where cars park, in metres of the table, and which way they face. No model has them.
