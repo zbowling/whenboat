@@ -154,9 +154,8 @@ Emulators: create your own AVD for a run and delete it afterwards; never
 use or change an emulator you didn't create (`emulator-5560` is in use).
 Live Updates (promoted countdown, status-bar chip) need an API 36.1 image;
 36.0 shows the notification unpromoted. The demo has no advisories; to see the
-banner on a device, serve `/alerts` to the debug build (see
-`docs/platforms/android.md`, "Emulator: reconcile, per-pair status and
-advisory banner").
+banner on a device, serve `/alerts` to the debug build
+([docs/platforms/android.md](../docs/platforms/android.md#serve-alerts-to-a-debug-build)).
 
 ## Invariants
 - The rail never implies live tracking: each boat is a sailing, its x moves

@@ -397,8 +397,8 @@ switch to 2D worked. A pick worked on the iPhone simulator too.
 
 ## Android
 
-Full detail, with every suite and emulator run:
-[platforms/android.md](platforms/android.md#verification).
+How the tests are set up, and what is not verified:
+[platforms/android.md](platforms/android.md#tests-and-checks).
 
 | Check | Where | Result |
 |---|---|---|
@@ -409,6 +409,10 @@ Full detail, with every suite and emulator run:
 | Emulator AVD `whenboat-qa-3` (API 36, emulator-5566): synthetic cancel of an armed 5:20 → `Reminder removed` + `Use the 6:05 PM ferry` / `Use the 7:00 PM ferry`; per-pair status on the bundled timetable (the shuttle's Monday: `No boats tomorrow`); advisory banner, list, dismissal, dark mode, timetable banner and 304 against an on-device `/alerts` stub; rows naming `Mon` under each time on a Friday night; the countdown `Leave by 5:00 · 5:20 ferry` on the new path | dev machine emulator, 2026-12-06 | ✅ `docs/screenshots/android/` |
 | Emulator AVD `whenboat-api36` (API 36.0, emulator-5554): full disk, cold start, two alerts due at once, widget refresh alarms, exact alarms revoked, notifications revoked (struck-through bell), the route picker, the widget at 200 % | dev machine emulator, 2026-12-06 | ✅ |
 | Emulator AVD `whenboat-api361` (API 36.1): shortcuts, the promoted live countdown with its chip, the horn replacing it, the tile | dev machine emulator, 2026-12-06 | ✅ |
+| Emulator API 36.0: the same countdown with `ProgressStyle`, posted again after an app update | dev machine emulator, 2026-12-06 | ✅ not promoted there, so no chip |
+| The wave's drift and bob on an API 36 emulator, by two captures 3 s apart: still with Remove animations, with Battery Saver, with `Wave motion` off and behind the route picker, and moving again after each | dev machine emulator, 2026-12-06 | ✅ |
+| Connections on the real bundled timetable, API 36 emulator, both apps: the labels and the note towards Oakland, none towards Alameda, none on the main screen; row descriptions read with `uiautomator dump` | dev machine emulator, 2026-12-06 | ✅ Not checked there: the 24-hour clock, 200 % text and a reminder on a labelled row (JVM only) |
+| Finding the terminal through Android's own location, API 36 emulator, a fresh install and a simulated position: each request ended with its first reading after about 4 s, and the main screen named the terminal about 30 s after the tap; `Approximate` and `Don't allow` never showed `Finding your terminal…` | dev machine emulator, 2026-12-07 | ✅ The emulator never reports a reading over 30 m, so the wait for a precise one is tested only in Robolectric (`AndroidLocationSourceTest`, `FindingTerminalTest`) |
 | Reset and the route-count opt-out (Apple's Reset bug, checked on Android): `SettingsStore.reset` is one DataStore update that writes the kept choice with the defaults and never clears the file first; when nothing else changed, DataStore skips the write and the file already says off | JVM (`AppGraphTest`), macOS dev machine, 2026-12-06 | ✅ can't happen; `resetKeepsAnOptOutThatWasTheOnlyChangeThroughAReopen` (route counts off as the only change, Reset twice, reopen, view a route: no request) passes with no code change |
 | From where you are, Android (`verify.sh android`, both flavors): `:core` 583 with `RedactionTest` (Fix, Band, Hold, Here print redacted; `nearDeparture` on four `here-*` scenarios); `:app` WhenBoat 284, Woodstock 73, all passing. `LocationAdapterTest` (fixed clocks: 1.5 s, zero and negative ages, a pinned demo clock; microdegrees half-up; no fix without a positive accuracy or with NaN; walk fused → gps → network, drive fused → network → gps), `AndroidLocationSourceTest` (Robolectric LocationManager on API 36 with a `LocationRequest`, and the compat path on 30 and 29; nothing asked without a precise grant; device location off), `BundledTravelTableTest` (the shipped table loads through its sidecar and every layer decodes; a mismatched SHA-256, size or version, or a synthetic table, is no table), `HereSessionTest` (one request with a 15 s timeout; no table → `noTable` and no request; `noFix`; a second trigger joins the first; hide cancels; a fix landing after the switch went off is dropped; a route change looks the fix in memory up), `HereModelTest` (switch off, denied, device off, approximate and pending are exactly the typed answer and footnote; denied, device off and approximate stay so with a hold in memory (fresh or expired band) and the hold applies again with the grant; a band gives `Leave here by 4:42 · 5:20 ferry` and the linked attribution; `noTable`/`noFix` say `no estimate from here` only near departure; a closer fix keeps the hold, `from where you were at 4:36`; a show 15 min + 1 ms later releases it; a hold is per route, mode and `T`; a might-make-it row opens the sheet), `HereReminderTest` (showing the screen takes one fix and a bike window none; the sheet starts at the hold, 33, with its caption; the saved sheet keeps 15; moving the stepper drops the caption; another day's boat gets 15; `Remind me` and the tile open the 6:05 under the hold and that sheet never reaches the activity's saved state, the typed 5:20 with the switch off is saved as before; moving the demo's injected fix while visible takes a fix there at once), `HereScreenshotTest`/`WoodstockHereScreenshotTest` semantics (TalkBack reads the main footnote, the sheet caption and Woodstock's footer in the engine's spoken forms, `17 to 33 minutes' walk from here, plus 5 minutes' margin. … Copyright OpenStreetMap contributors`, with the attribution a link and an action that opens openstreetmap.org/copyright; the typed footer `8 minutes to the dock, plus 2 minutes' margin. Demo timetable`), `HereTypedSurfacesTest` (widget and tile text equal the typed ones with a hold in memory; no typed-only source names the location code), `HerePrivacyTest` (no persistence or log API in the location code; `Location` only in the adapter; backup still only `settings.json`; coarse + fine, no background, no foreground service, no Play services), settings v4 → v5 and Reset, `WoodstockHereTest` (dock time as `T`, `Getting there` by car, the widget typed, no `Can't walk` at the other dock). Goldens: 13 new `here_*`; `settings.png` (both) and Woodstock's `settings_dark.png` re-recorded for the section (none changed by the fixes) | dev machine, 2026-12-06 13:05, last run 14:59 after the fixes | ✅ all six steps ok. The two new behaviour tests fail with the old code put back (the hold applied under denied, device off and approximate; the moved demo fix never located) |
 | **Location acceptance, Android**: demo on emulator-5562 (`whenboat-qa-1`, API 36), both flavors, through the real permission dialogs: off, `Don't allow` (`Location is off for WhenBoat` / `… for Woodstock` + `Open Settings`, typed answer), Approximate (`Precise Location is off`), the upgrade to precise (`Leave here by 4:42 · 5:20 ferry`; Woodstock `Leave here by 5:05 · 5:26 ferry`), the sheet at 33 min with its caption, can't make it (5:10 PM from 2.2 km: `Can't walk to the 5:20 ferry in time`). Then live on emulator-5564 (`whenboat-qa-2`): `adb emu geo fix -122.276543 37.812345`, Oakland → San Francisco on the pipeline's real table added to a local APK copy: `Leave here by 1:36 · 2:30 ferry`, `21–49 min walk from here`; an alert armed; "Don't keep activities", Home, `am kill`; the digits (decimal and E6) searched in every app file (`run-as`) and logcat | emulators, 2026-12-06 13:07–13:17 | ✅ no position anywhere; only `reminders.json`'s `accessMinutes: 49`; after the kill the first screen is typed (no hold). `docs/screenshots/android/location-*`, `docs/screenshots/woodstock/android/location-*`. A balanced fused request never got the emulator's fix; walks now ask for high accuracy (API 31+). After the ship step wrote `assets/travel` (13:17), the standard debug APK with the bundled table (sidecar-checked) gave the same band at 13:26. Not run: `bmgr`, a network capture, a real device, API 29–35 images (Robolectric only) |
@@ -581,7 +585,7 @@ in sync; service 274; web 432 unit and fixture tests, 108 board e2e
 including the privacy check that reads the inventory, 44 site tests).
 Details:
 [platforms/apple.md](platforms/apple.md#woodstock-by-whenboat-iphone-and-ipad-variant),
-[platforms/android.md](platforms/android.md#woodstock-flavor-2026-12-06-macos-arm64-emulator-whenboat-qa-1--emulator-5562-api-36).
+[platforms/android.md](platforms/android.md#woodstock-by-whenboat-the-woodstock-flavor).
 
 **Icons.** `make assets` generates Woodstock's icons from
 `web/brand/woodstock-harbor.svg`. Run twice after the change, WhenBoat's 42
@@ -722,6 +726,19 @@ show behaviour that has since changed:
 | `android/main-next-another-day.png` | Sat 10:00, rows `7:10`, `8:40`, `4:35` with no day | Rows name another day's boat (`Mon` under each time), as in `android/main-rows-other-days.png` |
 | `android/reminder-sheet-cancelled.png` | Offers `6:05 PM ferry · leave 5:45 PM`, `7:00 PM ferry · leave 6:40 PM` | `Use the 6:05 PM ferry` (the engine's `alternativeLabel`) |
 | `android/main-zone-change.png` | `Reminder set · notifications are off` with a filled bell, and a filled bell on the 5:20 row | A struck-through bell on both, as in `android/main-reminder-notifications-off.png` |
+| `android/settings-2.png` | The `Share anonymous route counts` switch | No such switch: v1 has no route counter |
+
+From the Android emulator runs of 2026-12-06, on no other page: in
+`docs/screenshots/android/`, `advisory-banner`, `advisory-banner-dark`,
+`advisory-list`, `advisory-dismissed-promotes-next`, `advisory-timetable`,
+`timetable-shuttle-monday-no-boats`, `main-shuttle-no-boats-today-demo`,
+`reminder-cancelled-alternatives`, `full-disk-existing-cache`,
+`full-disk-cleared-data`, `main-after-reset-offline`, `main-24h`,
+`main-large-font`, `main-landscape`, `route-picker`, `widget-home*`,
+`widget-picker-preview`, `shortcuts`, `live-update*` and
+`quick-settings-tile*`; in `docs/screenshots/woodstock/android/`,
+`link-other-route-ignored`, `main-font-200-footer`, `talkback-towards-*` and
+`widget-medium-monday-after-leave`.
 
 **Store screenshots for 1.1**
 ([ship-a-build.md section 7](release/ship-a-build.md#7-screenshots)), run
@@ -866,9 +883,8 @@ were not re-rendered.
 - **The advisory CLI against staging or production**
   (`--env staging|production`, remote R2 under the owner's login), and
   `/alerts` from a real service on any app.
-- **Release builds against `https://api.whenboat.com`** (needs the
-  deployed API), and a shared boat's link opening the Android app (needs a build
-  from Google Play).
+- **Release builds against `https://api.whenboat.com`**, and a shared boat's
+  link opening the Android app (needs a build from Google Play).
 - **GitHub Actions**: runs on `main` now (see the top of this page). The
   Android test-isolation fix (`TestWhenBoatApplication`) answers a flake
   seen only on Linux CI, so it needs a few more green runs there before it
@@ -878,7 +894,8 @@ were not re-rendered.
   tests (the demo can't publish a second timetable version), and a real
   late alarm under Doze was not re-run. The web ran both in Chromium e2e.
 - **Cold-start time and app bundle size** on hardware. Android cold start
-  was measured on the emulator only.
+  was measured on the emulator only: 0.61 to 0.73 s by `am start -W` with 15
+  days saved (2026-12-06).
 - **Woodstock on hardware**: the horn from its leave alerts, VoiceOver on
   the direction switch (default size and from AX1), TalkBack on a phone,
   the Lock Screen inline accessory, Android 10–11 widget sizing, and a
