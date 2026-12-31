@@ -116,10 +116,9 @@ green line. You may fall below the red line there." If the rider won't make
 this boat, show the next one they can, in a fun way, and its arrival, the new time for the call. It has to be a glance:
 the Lock Screen or the Dynamic Island.
 
-The [live-activity draft](domain/live-activity.md) proposes three
-meanings, *on track*, *might make it* and *can't make it*; the words come
-from the engine and fixtures, not from this list. The lead was settled on
-2026-12-06 (`You have 14 min`, [§4](#4-principles)); whether to detect
+[live-activity.md](domain/live-activity.md) has three meanings, *on track*,
+*might make it* and *can't make it*; the words come from the engine and
+fixtures, not from this list. The lead was settled on 2026-12-06 (`You have 14 min`, [§4](#4-principles)); whether to detect
 progress at all is open ([§5](#5-decisions-still-open)).
 
 ### In the evening: planning tomorrow
@@ -145,10 +144,10 @@ headline is the engine's answer for the next boat you can catch, chosen by
 fixed rules ([leave-time.md](domain/leave-time.md#choosing-the-answer)).
 Beyond it, lay the options out (leave time and arrival for each) and let
 the rider do the math. A highlight with a reason the rider can see, such as
-a connection ([connections.md](domain/connections.md), a draft), is fine;
-"best boat for you" logic outside the engine and fixtures isn't. The
-glanceable surfaces (widgets, Lock Screen, watch, Mac menu bar) matter as
-much as the app.
+a connection ([connections.md](domain/connections.md), built in the
+timetables), is fine; "best boat for you" logic outside the engine and
+fixtures isn't. The glanceable surfaces (widgets, Lock Screen, watch, Mac
+menu bar) matter as much as the app.
 
 **Fun and animated, but calm.** "I want this app to be fun and be animated."
 Fun is a goal in itself: "little fun animations in the app. Especially
@@ -160,7 +159,8 @@ and the calm v3 "Sky panel" keeps one playful element in its static layout
 (the boat on the wave). That's layout restraint, not a cap on motion.
 Motion shows that the clock is live, never where the boat is. See
 [design/](design/README.md), [history.md](design/history.md) and the
-[motion spec draft](design/studies/motion/spec-draft.md) (not approved).
+[motion spec](design/studies/motion/spec-draft.md), which is built and
+amended by [track-continuum.md](design/track-continuum.md).
 
 **Dynamic, not hard-coded.** Firm: no "name your
 commute" setting and no hard per-commute values ("I don't want the user
@@ -295,22 +295,24 @@ decide.** The owner picks.
    in the same breath: "Or if that is just overcomplicating the whole
    thing". Also: "I don't know if we should be like live tracking their
    location." Working direction: GPS only, in a trip the rider starts
-   ([live-activity.md](domain/live-activity.md), a draft). Our
+   ([live-activity.md](domain/live-activity.md)). Built that way on the
+   recommended default; the owner's pick is still open. Our
    recommendation, not the owner's: no motion or health sensors in v1,
    because they'd add a permission and a privacy story for a small gain.
 3. **How far a faster pace may go.** A quick pace moves leave-by later
-   than the conservative estimate. That relaxes invariant 4 (by the rider's
-   own choice) and the approved rule that location only moves a leave-by
-   earlier ([leave-time.md](domain/leave-time.md#inputs)). The draft
-   proposes a floor that keeps every pad
-   ([commute-model.md](domain/commute-model.md#the-floor)); it needs
-   fixtures and the owner's sign-off, along with the pace labels and
-   percentages.
-4. **The no-location case.** With location off, denied or approximate, the
-   draft proposes a terminal picked once, a plain time to the terminal
+   than the conservative estimate. That relaxes invariant 4, by the rider's
+   own choice. A firm, current fix may give more time than the rider's usual
+   time, only for today's boats within 90 minutes and never below the band's
+   floor; any other estimate only moves a leave-by earlier
+   ([leave-time.md](domain/leave-time.md#inputs)). Built with a floor that
+   keeps every pad ([commute-model.md](domain/commute-model.md#the-floor)),
+   on the recommended default. The owner's pick is still open, along with the
+   pace labels and percentages.
+4. **The no-location case.** Built for location off, denied or approximate
+   with a terminal picked once, a plain time to the terminal
    chosen from a short list, and the direction from the trips the rider
-   looked at ([commute-model.md](domain/commute-model.md#without-a-located-terminal)).
-   The owner picks from the
+   looked at ([commute-model.md](domain/commute-model.md#without-a-located-terminal)),
+   on the recommended default. The owner's pick is still open, from the
    [setup study](../web/brand/studies/setup/index.html).
 
 ## 6. Not now, on purpose
@@ -368,7 +370,7 @@ today: [state.md](state.md).
 | [design/studies/motion/spec-draft.md](design/studies/motion/spec-draft.md) | boat-to-dock progress, the buoy |
 | [design/studies/plan-ahead/spec-draft.md](design/studies/plan-ahead/spec-draft.md) | keep going or wrap up; tomorrow |
 | [data-pipeline.md](data-pipeline.md), "Several operators in one region" | Golden Gate Ferry data. Built and live |
-| [domain/share-links.md](domain/share-links.md) | shared ferry links, the iOS App Clip, the web fallback. Not built |
+| [domain/share-links.md](domain/share-links.md) | shared ferry links, the iOS App Clip, the web fallback. Partly built: boat links, and `?from=&to=` on the web |
 
 ---
 

@@ -1,14 +1,14 @@
 # Motion and boat progress: spec draft
 
-> **Draft spec.** The engine half of [§10](#10-engine-outputs-and-fixtures)
-> is built (TypeScript `track.ts`, Swift `Track.swift`, Kotlin `Track.kt`),
-> pinned by `service/fixtures/track/cases.json`; see
+> **Built; amended by [track-continuum.md](../../track-continuum.md).** Open
+> questions are in [section 14](#14-owner-questions). The engine half of
+> [§10](#10-engine-outputs-and-fixtures) is TypeScript `track.ts`, Swift
+> `Track.swift` and Kotlin `Track.kt`, pinned by `service/fixtures/track/cases.json`; see
 > [§10.8](#108-engine-as-built). Apple (iPhone, iPad, Mac) and Android draw
 > the track, in WhenBoat and Woodstock, and so does the web board
 > (whenboat.app, [platforms/web.md](../../../platforms/web.md), "The track");
 > whenboat.com's hero clock doesn't. The studies it draws on are compared in
-> [§16](#16-studies-compared). Open decisions are listed under
-> [Owner questions](#14-owner-questions). It reverses some v3 rules (see
+> [§16](#16-studies-compared). It reverses some v3 rules (see
 > [§1](#1-ground-rules)), and the pages listed in
 > [§13](#13-docs-to-update-if-approved) change with it.
 >

@@ -405,9 +405,9 @@ Feature ideas (not commitments): [ideas.md](ideas.md).
 - Whether to align Android's and iOS's countdown start windows (3 h vs
   8 h) ([design/surfaces.md](design/surfaces.md)).
 - The widgets' ` to {destination}` join and where the Demo marker goes.
-- The motion spec (boat progress) is still marked draft, though built; the
-  track continuum that amends it is approved, with its questions B to J
-  open ([design/track-continuum.md](design/track-continuum.md#owner-questions-b-to-j)).
+- The track continuum, which amends the motion spec (boat progress), is
+  approved and built, with its questions B to J open
+  ([design/track-continuum.md](design/track-continuum.md#owner-questions-b-to-j)).
 - Bike timing's B1 to B11 and Siri phase 1's open questions
   ([domain/siri.md](domain/siri.md)).
 - Too far from here: whether a drive should say too far where the table
