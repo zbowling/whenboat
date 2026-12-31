@@ -121,7 +121,7 @@ class GlanceSurfacesTest {
     fun tileIsActiveOnlyWhileAnAlertIsSetForItsSailing() {
         val armed = tileUiState(inputs(reminders = listOf(Demo.reminder)))
         assertTrue(armed.armed)
-        assertEquals("5:00 PM", armed.reminderAt)
+        assertEquals("4:55 PM", armed.reminderAt)
         // An alert for another sailing doesn't light the tile.
         val other = Demo.reminder.copy(sailingId = "sfbay:2026-12-07:T1805:sf-ferry-building:alameda-seaplane")
         assertFalse(tileUiState(inputs(reminders = listOf(other))).armed)
@@ -210,10 +210,11 @@ class GlanceSurfacesTest {
     @Test
     fun countdownStartsThreeHoursOutForTheSoonestAlertOnly() {
         val r520 = Demo.reminder // leave 17:00
-        val r700 = Demo.reminder.copy(key = "k700", sailingId = "s700", fireAt = at("2026-12-07T18:40:00-08:00").toEpochMilli())
+        // leave 18:40
+        val r700 = Demo.reminder.copy(key = "k700", sailingId = "s700", fireAt = at("2026-12-07T18:35:00-08:00").toEpochMilli())
         assertEquals(LiveUpdate.Plan(r520, null), LiveUpdate.plan(listOf(r700, r520), Demo.now))
-        // Morning alert set the evening before: nothing yet, look again at 03:50.
-        val r710 = Demo.reminder.copy(key = "k710", fireAt = at("2026-12-08T06:50:00-08:00").toEpochMilli())
+        // Leave 6:50 AM, set the evening before: nothing yet, look again at 03:50.
+        val r710 = Demo.reminder.copy(key = "k710", fireAt = at("2026-12-08T06:45:00-08:00").toEpochMilli())
         assertEquals(LiveUpdate.Plan(null, at("2026-12-08T03:50:00-08:00")), LiveUpdate.plan(listOf(r710), Demo.now))
         // At leave-by the horn takes over; a later alert inside its window is next.
         assertEquals(LiveUpdate.Plan(r700, null), LiveUpdate.plan(listOf(r520, r700), at("2026-12-07T17:00:00-08:00")))
@@ -465,13 +466,13 @@ class GlanceSurfacesTest {
     @Test
     fun theTilesStateSaysHowTheAlertWillArrive() {
         val armed = listOf(Demo.reminder)
-        assertEquals("Reminder set for 5:00 PM", tileUiState(inputs(reminders = armed)).stateDescription)
+        assertEquals("Reminder set for 4:55 PM", tileUiState(inputs(reminders = armed)).stateDescription)
         assertEquals(
-            "Reminder set for about 5:00 PM",
+            "Reminder set for about 4:55 PM",
             tileUiState(inputs(reminders = listOf(Demo.reminder.copy(exact = false)))).stateDescription,
         )
         assertEquals(
-            "Reminder set for 5:00 PM, but notifications are off",
+            "Reminder set for 4:55 PM, but notifications are off",
             tileUiState(
                 inputs(reminders = armed).copy(
                     silencedSounds =
@@ -506,9 +507,9 @@ class GlanceSurfacesTest {
     /**
      * The countdown is the per-sailing line the `live` fixtures pin, read from
      * the cached data: a fresh 5:17 estimate brings it to 4:57 even while the
-     * stored alert still says 5:00 (reconcile hasn't moved it, or AlarmManager
-     * refused). Once the alert has moved to 4:57 it never runs later than the
-     * alert: the estimate clearing leaves 4:57, as the alert stays at 4:57.
+     * stored alert is still for leaving at 5:00 (reconcile hasn't moved it, or
+     * AlarmManager refused). Once the alert has moved to a 4:57 leave time it
+     * never runs later than that: the estimate clearing leaves 4:57.
      */
     @Test
     fun countdownFollowsTheCachedEstimateButNeverRunsLaterThanTheAlert() =
@@ -540,7 +541,7 @@ class GlanceSurfacesTest {
 
             fun shown(): Notification = nm.activeNotifications.single().notification
 
-            // 16:48, alert stored at 5:00, a fresh 5:17 estimate cached.
+            // 16:48, an alert stored for leaving at 5:00, a fresh 5:17 estimate cached.
             LiveUpdate.refresh(
                 app,
                 profile(InMemoryReminderStore(ReminderState(reminders = listOf(Demo.reminder))), early),
@@ -549,8 +550,8 @@ class GlanceSurfacesTest {
             assertEquals("Leave by 4:57 · 5:20 ferry", shown().extras.getString(Notification.EXTRA_TITLE))
             assertEquals(at("2026-12-07T16:57:00-08:00").toEpochMilli(), shown().`when`)
 
-            // The alert moved to 4:57; then the estimate cleared: still 4:57, never back to 5:00.
-            val moved = Demo.reminder.copy(fireAt = at("2026-12-07T16:57:00-08:00").toEpochMilli())
+            // The alert moved to 4:52, for leaving at 4:57; then the estimate cleared: still 4:57, never back to 5:00.
+            val moved = Demo.reminder.copy(fireAt = at("2026-12-07T16:52:00-08:00").toEpochMilli())
             LiveUpdate.refresh(app, profile(InMemoryReminderStore(ReminderState(reminders = listOf(moved))), snap), ClockFormat.H24) { it }
             assertEquals("Leave by 16:57 · 17:20 ferry", shown().extras.getString(Notification.EXTRA_TITLE))
             assertEquals(at("2026-12-07T16:57:00-08:00").toEpochMilli(), shown().`when`)

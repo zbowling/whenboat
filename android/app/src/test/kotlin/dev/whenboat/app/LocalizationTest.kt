@@ -265,7 +265,7 @@ class LocalizationTest {
                 it.reminderAt !=
                     null
             }
-        assertEquals("下午5:20 的渡輪，下午5:00 前出發，下午5:45 抵達，已設定下午5:00 的提醒", row.spoken)
+        assertEquals("下午5:20 的渡輪，下午5:00 前出發，下午5:45 抵達，已設定下午4:55 的提醒", row.spoken)
         // Nothing heard keeps an English join.
         val route = spokenFromStop(main.caption, main.fromName, lang = "zh-Hant")
         for (heard in listOf(route, widgetUiState(inputs).spoken, tileUiState(inputs).description, row.spoken)) {

@@ -184,7 +184,7 @@ class LikelyBoatsTest {
         val row = rows.first { it.sailingId == Demo.reminder.sailingId }
         assertEquals("Argo", row.boat?.name)
         assertTrue(
-            row.spoken.endsWith("likely the Argo, up to 400 people and 50 bikes, reminder set for 5:00 PM"),
+            row.spoken.endsWith("likely the Argo, up to 400 people and 50 bikes, reminder set for 4:55 PM"),
             row.spoken,
         )
         // The same trip tomorrow has no name.
