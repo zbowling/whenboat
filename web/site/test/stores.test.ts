@@ -16,7 +16,6 @@ import {
   STORE_NAME,
   badges,
   fill,
-  smartBanner,
   type App,
 } from "../lib/stores";
 
@@ -49,9 +48,8 @@ describe("the listings", () => {
       expect(GOOGLE_PLAY[app]).toBe(`https://play.google.com/store/apps/details?id=${PLAY_PACKAGE[app]}`);
   });
 
-  it("the Smart App Banner offers WhenBoat, or Woodstock where a page asks for it", () => {
+  it("the Smart App Banner offers WhenBoat", () => {
     expect(SMART_BANNER).toBe("app-id=6843750387");
-    expect(smartBanner("woodstock")).toBe("app-id=6843750368");
   });
 
   it("agree with the board's /apps page (web/src/data/store-links.json)", () => {

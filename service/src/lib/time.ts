@@ -134,13 +134,3 @@ export function localMinuteOfDay(ms: number, timeZone: string): number {
   const p = localParts(ms, timeZone);
   return p.hour * 60 + p.minute;
 }
-
-/** True for a valid IANA zone name. */
-export function isTimeZone(name: string): boolean {
-  try {
-    new Intl.DateTimeFormat("en-US", { timeZone: name });
-    return true;
-  } catch {
-    return false;
-  }
-}

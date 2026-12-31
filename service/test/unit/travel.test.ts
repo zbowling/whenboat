@@ -32,7 +32,6 @@ import {
   WALK_GRID,
 } from "../../src/lib/travel/constants.ts";
 import {
-  accessKeySource,
   accessKeyTerminal,
   canonicalTable,
   checkLineWindow,
@@ -671,9 +670,7 @@ describe("a walk-only terminal and another operator's gates", () => {
   it("keys another operator's gates at a shared terminal as slug@source", () => {
     expect(operatorAccessKey("sf-ferry-building", "goldengateferry")).toBe("sf-ferry-building@goldengateferry");
     expect(accessKeyTerminal("sf-ferry-building@goldengateferry")).toBe("sf-ferry-building");
-    expect(accessKeySource("sf-ferry-building@goldengateferry")).toBe("goldengateferry");
     expect(accessKeyTerminal("oakland")).toBe("oakland");
-    expect(accessKeySource("oakland")).toBeNull();
     // "@" is in no terminal slug, so a key can't be mistaken for one.
     for (const s of sfbay.sources) for (const t of Object.values(s.terminals)) expect(t.slug).toMatch(/^[a-z0-9-]+$/);
   });
@@ -1233,10 +1230,10 @@ describe("sfbay access points (region config)", () => {
   });
 
   it("gives a shared terminal's second operator its own gates, keyed slug@source", () => {
-    const keyed = Object.keys(access).filter((k) => accessKeySource(k) !== null);
+    const keyed = Object.keys(access).filter((k) => k.includes("@"));
     expect(keyed).toEqual([GG, TI]);
     for (const k of keyed) {
-      const source = sfbay.sources.find((s) => s.id === accessKeySource(k));
+      const source = sfbay.sources.find((s) => s.id === k.split("@")[1]);
       const slug = accessKeyTerminal(k);
       expect(k).toBe(operatorAccessKey(slug, source?.id ?? ""));
       // The terminal is that source's, the plain slug has an entry too, and the source isn't the terminal's first.

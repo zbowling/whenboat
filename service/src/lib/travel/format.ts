@@ -84,9 +84,6 @@ export interface TravelTable {
 export const operatorAccessKey = (slug: string, source: string): string => `${slug}@${source}`;
 /** The terminal slug of a table key (itself, or the part before "@"). */
 export const accessKeyTerminal = (key: string): string => key.split("@")[0] ?? key;
-/** The source of a `slug@source` key; null for a plain slug. */
-export const accessKeySource = (key: string): string | null =>
-  key.includes("@") ? key.slice(key.indexOf("@") + 1) : null;
 
 /**
  * Whether the layer gives no estimate anywhere: every cell 254 in `lo` and

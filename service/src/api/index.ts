@@ -43,7 +43,7 @@ export interface Env extends ApiEnv {
 /** Outlives a request: the address search's directories, plain values with nothing of any question. */
 const searchMemory: SearchMemory = new Map();
 
-/** The poller's one instance (vessel-poller.ts VESSEL_POLLER). */
+/** The poller's one instance, by name (src/ingest/vessel-poller.ts). Another name would be a second poller. */
 const VESSEL_POLLER = "vehicle-positions";
 
 export default {

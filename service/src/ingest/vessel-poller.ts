@@ -25,9 +25,6 @@ export interface VesselPollerEnv {
   OPENWATERS_TOKEN?: string;
 }
 
-/** The one instance's name. */
-export const VESSEL_POLLER = "vehicle-positions";
-
 export function swiftlyKey(env: { SWIFTLY_API_KEY?: string }): string | undefined {
   const k = env.SWIFTLY_API_KEY?.trim();
   if (!k) return undefined;

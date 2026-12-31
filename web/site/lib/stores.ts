@@ -35,10 +35,9 @@ export const GOOGLE_PLAY = {
 /**
  * The Smart App Banner's content (`<meta name="apple-itunes-app">`, in
  * layouts/Site.astro): Safari on iPhone and iPad offers this app. Every page
- * offers WhenBoat; a page about Woodstock alone would pass `woodstock`.
+ * offers WhenBoat.
  */
-export const smartBanner = (app: App = "whenboat") => `app-id=${APP_STORE_ID[app]}`;
-export const SMART_BANNER = smartBanner("whenboat");
+export const SMART_BANNER = `app-id=${APP_STORE_ID.whenboat}`;
 
 /** The store names, never translated (docs/localization.md). */
 export const STORE_NAME = { appStore: "App Store", googlePlay: "Google Play" } as const;
@@ -63,23 +62,11 @@ export function fill(template: string, vars: Record<string, string>): string {
 }
 
 /**
- * The badge artwork for each language: which of Apple's and Google's
- * localized badges the page uses (the store's own locale code), and each
- * file's size. Apple's badges are SVG, black on the light page and white on
- * the dark one; Google's are PNG, one badge for both.
+ * The App Store badge's viewBox: Chinese badges are narrower. Apple's badges
+ * are SVG, black on the light page and white on the dark one.
  */
-export const BADGE_LOCALE: Record<Lang, { apple: string; google: string }> = {
-  en: { apple: "en-us", google: "en" },
-  es: { apple: "es-es", google: "es" },
-  "zh-hant": { apple: "zh-tw", google: "zh-tw" },
-  "zh-hans": { apple: "zh-cn", google: "zh-cn" },
-  tl: { apple: "tl-ph", google: "fil" },
-  vi: { apple: "vi-vn", google: "vi" },
-};
-
-/** The App Store badge's viewBox: Chinese badges are narrower. */
 const APPLE_SIZE = (lang: Lang) => (lang === "zh-hant" || lang === "zh-hans" ? [108.85157, 40] : [119.66407, 40]);
-/** The Google Play badge's pixels, after its transparent margin is cut off. */
+/** The Google Play badge's pixels, after its transparent margin is cut off. A PNG, the same on both pages. */
 const GOOGLE_SIZE = (lang: Lang) => (lang === "en" ? [564, 168] : [646, 192]);
 
 /** The badge heights the page draws (StoreBadges.astro has a CSS class for each). 40 is Apple's smallest on screen. */

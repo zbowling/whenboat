@@ -68,9 +68,10 @@ WhenBoat's App Store listing names iPhone, iPad, Mac and Apple Watch.
 - `web/site/lib/stores.ts` holds the listings (country-neutral App Store
   links, `https://apps.apple.com/app/…/id…`, so Apple sends each visitor to
   their own storefront; Google Play's `details?id=` links), the Smart App
-  Banner (`smartBanner(app)`), the store names (`App Store`, `Google Play`:
-  never translated), the badge artwork for each language (`BADGE_LOCALE`)
-  and `badges`, which builds one app's two badges.
+  Banner (`SMART_BANNER`), the store names (`App Store`, `Google Play`:
+  never translated) and `badges`, which builds one app's two badges. A
+  badge's file is named by the page's language
+  ([the table below](#store-badges)).
 - `web/site/components/StoreBadges.astro` (props `app`, `lang`, `height`
   40 or 44) draws one app's badges, App Store first, each a link to its
   listing, the same height, 12 px apart (Google asks for a quarter of the
@@ -91,8 +92,7 @@ Mac, Apple Watch and Android.` under them; Woodstock's in the card under
 - Every page in every language carries the Smart App Banner for WhenBoat
   (`<meta name="apple-itunes-app" content="app-id=6843750387">`, in
   `layouts/Site.astro`); Safari on iPhone and iPad draws it, and nothing is
-  requested. A page about Woodstock alone would carry
-  `smartBanner("woodstock")` (`app-id=6843750368`); the site has none yet.
+  requested.
 - The board's `/apps` page (whenboat.app) reads
   `web/src/data/store-links.json`; `site/test/stores.test.ts` keeps the two
   in step.
