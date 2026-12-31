@@ -341,9 +341,8 @@ extension AppModel {
         recordLook()
     }
 
-    /// An alert the rider set for the trip on screen, or `On my way`, is a
-    /// look that counts as a pick: in the memory only (it never becomes the
-    /// stored pick).
+    /// An alert set for the trip on screen, or `On my way`, is a look that
+    /// counts as a pick: in the memory only (it never becomes the stored pick).
     func alertSetForTrip(_ shown: ClockState) {
         guard let state, transientRoute == nil, state.from.id == shown.from.id, state.to.id == shown.to.id else { return }
         lookTimer?.cancel()
