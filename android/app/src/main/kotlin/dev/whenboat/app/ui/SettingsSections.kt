@@ -177,14 +177,7 @@ internal fun MapLightChoice(
     }
 }
 
-/** What `Reset all data` removes; the route-count choice is named only in a build that offers it. */
-@Composable
-internal fun resetExplain(): String {
-    val text = stringResource(R.string.reset_explain)
-    return if (BuildConfig.TELEMETRY_AVAILABLE) "$text ${stringResource(R.string.reset_keeps_route_counts)}" else text
-}
-
-/** `Reset all data`, confirmed: everything but the route-count choice goes. */
+/** `Reset all data`, confirmed: everything goes. */
 @Composable
 internal fun ResetDialog(
     onReset: () -> Unit,
@@ -193,7 +186,7 @@ internal fun ResetDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.reset_all)) },
-        text = { Text(resetExplain()) },
+        text = { Text(stringResource(R.string.reset_explain)) },
         confirmButton = {
             TextButton({
                 onDismiss()

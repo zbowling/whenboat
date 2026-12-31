@@ -168,7 +168,7 @@ class AppGraphTest {
         }
 
     @Test
-    fun resetKeepsTheTelemetryOptOutThroughAReopen() =
+    fun nothingIsCountedAfterResetAndAReopen() =
         runBlocking {
             val root = tmp.newFolder()
             val api = FakeService(offline = true)
@@ -176,14 +176,12 @@ class AppGraphTest {
             g.installBundledTimetable()
             g.live.settings.update { it.copy(telemetryEnabled = false, headsUp = true) }
             g.resetAll()
-            // Reset still resets everything else…
             assertFalse(
                 g.live.settings
                     .current()
                     .headsUp,
             )
             close(g)
-            // …reopen, view a route: no telemetry request.
             val reopened = openWithRouteCounts(root, api)
             assertFalse(
                 reopened.live.settings
@@ -195,23 +193,15 @@ class AppGraphTest {
             assertTrue(api.telemetry.isEmpty(), "sent ${api.telemetry}")
         }
 
-    /**
-     * Reset keeps an opt-out even when the kept choice matches the value it
-     * already holds (Apple's Reset once lost one that way). Here Reset is one
-     * DataStore update that writes the kept choice together with the
-     * defaults, and never deletes the file first. With the opt-out as the
-     * only change the new settings equal the stored ones, DataStore skips the
-     * write, and the file it left already says off.
-     */
+    /** With nothing changed, DataStore skips the write, and the file it left already says off. */
     @Test
-    fun resetKeepsAnOptOutThatWasTheOnlyChangeThroughAReopen() =
+    fun aResetThatChangesNothingCountsNothingAfterAReopen() =
         runBlocking {
             val root = tmp.newFolder()
             val api = FakeService(offline = true)
             val g = openWithRouteCounts(root, api)
             g.installBundledTimetable()
-            g.live.settings.update { it.copy(telemetryEnabled = false) }
-            assertEquals(AppSettings.fresh().copy(telemetryEnabled = false), g.live.settings.current(), "Reset will change nothing")
+            assertEquals(AppSettings.fresh(), g.live.settings.current(), "Reset will change nothing")
             g.resetAll()
             g.resetAll()
             close(g)
@@ -226,9 +216,9 @@ class AppGraphTest {
             assertTrue(api.telemetry.isEmpty(), "sent ${api.telemetry}")
         }
 
-    /** The control, in a build with the counter: off until the rider opts in; an opt-in survives Reset and a reopen and sends. */
+    /** In a build with the counter: off until the rider opts in, and off again after Reset. */
     @Test
-    fun withAnOptInTheSameStepsDoSendTheRouteCount() =
+    fun anOptInSendsTheRouteCountUntilReset() =
         runBlocking {
             val root = tmp.newFolder()
             val api = FakeService()
@@ -237,9 +227,17 @@ class AppGraphTest {
             assertFalse(viewARoute(g), "opt-in: nothing before the rider turns it on")
             assertTrue(api.telemetry.isEmpty(), "sent ${api.telemetry}")
             g.live.settings.update { it.copy(telemetryEnabled = true) }
+            assertTrue(viewARoute(g))
+            assertEquals(1, api.telemetry.size)
             g.resetAll()
             close(g)
-            assertTrue(viewARoute(openWithRouteCounts(root, api)))
+            val reopened = openWithRouteCounts(root, api)
+            assertFalse(
+                reopened.live.settings
+                    .current()
+                    .telemetryEnabled,
+            )
+            assertFalse(viewARoute(reopened), "the choice went with the rest")
             assertEquals(1, api.telemetry.size)
         }
 

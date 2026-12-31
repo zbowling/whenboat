@@ -111,7 +111,6 @@
     <string name="privacy">Privacidad</string>
     <string name="telemetry">Compartir conteos anónimos de rutas</string>
     <string name="telemetry_explain">Una vez al día por ruta, envía qué dos terminales consultaste. Sin ubicación ni identificadores.</string>
-    <string name="reset_keeps_route_counts">Tu elección sobre los conteos anónimos de rutas no cambia.</string>
     <string name="sharing_title">¿Ayudas a mejorar WhenBoat?</string>
     <string name="sharing_intro">Comparte un poco sobre cómo funciona la app. Nunca tu nombre, tu ubicación exacta ni tus viajes.</string>
     <string name="sharing_crashes">Informes de fallos</string>

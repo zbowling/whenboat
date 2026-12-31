@@ -111,7 +111,6 @@
     <string name="privacy">隱私權</string>
     <string name="telemetry">分享匿名航線計數</string>
     <string name="telemetry_explain">每條航線每天一次，傳送你查看的兩個碼頭。不含位置，也不含識別碼。</string>
-    <string name="reset_keeps_route_counts">你對匿名航線計數的選擇維持不變。</string>
     <string name="sharing_title">協助改進 WhenBoat？</string>
     <string name="sharing_intro">分享一點 App 的運作情況。絕不包含你的姓名、確切位置或行程。</string>
     <string name="sharing_crashes">當機報告</string>

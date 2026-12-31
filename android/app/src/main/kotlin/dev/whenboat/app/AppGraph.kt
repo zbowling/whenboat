@@ -989,10 +989,9 @@ class AppGraph(
     }
 
     /**
-     * Settings → Reset all data. The rider's choice about anonymous route counts
-     * is kept (opt-in, and never offered in v1). The timetable that ships
-     * in the app is put back straight away (no network needed), then a sync is
-     * queued for when there is a connection.
+     * Settings → Reset all data. It keeps nothing the rider set or chose. The
+     * timetable that ships in the app is put back straight away (no network
+     * needed), then a sync is queued for when there is a connection.
      */
     suspend fun resetAll() {
         resetLanguage()

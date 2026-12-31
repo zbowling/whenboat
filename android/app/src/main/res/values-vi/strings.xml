@@ -111,7 +111,6 @@
     <string name="privacy">Quyền riêng tư</string>
     <string name="telemetry">Chia sẻ số lượt xem tuyến ẩn danh</string>
     <string name="telemetry_explain">Mỗi ngày một lần cho mỗi tuyến, gửi hai bến bạn đã xem. Không có vị trí, không có mã định danh.</string>
-    <string name="reset_keeps_route_counts">Lựa chọn của bạn về số lượt xem tuyến ẩn danh được giữ nguyên.</string>
     <string name="sharing_title">Giúp cải thiện WhenBoat?</string>
     <string name="sharing_intro">Chia sẻ một chút về cách ứng dụng hoạt động. Không bao giờ gồm tên, vị trí chính xác hay các chuyến đi của bạn.</string>
     <string name="sharing_crashes">Báo cáo sự cố</string>

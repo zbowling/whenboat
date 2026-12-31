@@ -70,7 +70,7 @@ class WoodstockModelTest {
 
     @Test
     fun firstLaunchAndResetShowTowardsOaklandAndTheChoiceIsRemembered() {
-        // AppSettings() is what Reset leaves (besides the route-count choice).
+        // AppSettings() is what Reset leaves.
         assertEquals(ShuttleDirection.TowardsOakland, ShuttleDirection.remembered(AppSettings()))
         val first = ShuttleFixture.ui(ShuttleFixture.inputs(settings = AppSettings()))
         assertEquals(ShuttleDirection.TowardsOakland, first.direction)
