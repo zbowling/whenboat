@@ -335,6 +335,33 @@ test("− or + turning itself off hands the keyboard to the other one", async ({
   await expect(earlier).toBeFocused();
 });
 
+test("closing a sheet leaves the keyboard on its line, also when the button that opened it is gone", async ({
+  page,
+}) => {
+  await open(page, { places: [HOME] });
+  await setFrom(page).press("Enter");
+  await from(page).getByRole("button", { name: /^Home/ }).press("Enter");
+  await from(page).getByRole("button", { name: "Done" }).press("Enter");
+  await expect(page.locator("#from-end-open")).toBeFocused();
+  // And back, once the place is removed.
+  await page.locator("#from-end-open").press("Enter");
+  await from(page).getByRole("button", { name: "Remove Home" }).press("Enter");
+  await page.keyboard.press("Escape");
+  await expect(setFrom(page)).toBeFocused();
+
+  await setBy(page).press("Enter");
+  await expect(by(page).locator("#ends-time")).toHaveValue("18:00");
+  await page.keyboard.press("Escape");
+  await expect(setBy(page)).toBeFocused();
+  await setBy(page).press("Enter");
+  await by(page).getByRole("button", { name: "Done" }).press("Enter");
+  await expect(page.locator("#by-end-open")).toBeFocused();
+  // The button that opened it takes the focus back while it shows.
+  await page.locator("#by-end-open").press("Enter");
+  await by(page).getByRole("button", { name: "Close" }).press("Enter");
+  await expect(page.locator("#by-end-open")).toBeFocused();
+});
+
 test("a row still shows its own boat, with when it gets there", async ({ page }) => {
   await open(page, {
     to: { "alameda-seaplane": { minutes: 10 } },
@@ -394,8 +421,10 @@ test("a time no boat meets says so, and offers the soonest", async ({ page }) =>
   );
   await expect(headline(page)).toHaveText("Departs in 32 min");
   await page.locator("#by-end-open").click();
-  await by(page).getByRole("button", { name: "Use 5:55 PM" }).click();
+  await by(page).getByRole("button", { name: "Use 5:55 PM" }).press("Enter");
   await expect(page.locator("#cant")).toBeHidden();
+  // The button is gone, and the keyboard is on the next step.
+  await expect(by(page).getByRole("button", { name: "Done" })).toBeFocused();
   await expect(by(page).locator("#ends-result-sub > [aria-hidden]")).toHaveText("There about 5:55 · just on time");
   await by(page).getByRole("button", { name: "Done" }).click();
   await expect(page.locator("#by-end-title")).toHaveText("Arrive by 5:55 PM");
