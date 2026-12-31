@@ -22,7 +22,9 @@ import dev.whenboat.app.ui.SetupUi
 import dev.whenboat.core.engine.GettingThere
 import dev.whenboat.core.engine.PaceTuning
 import dev.whenboat.core.engine.TripPair
+import dev.whenboat.core.engine.TripSource
 import dev.whenboat.core.engine.parseInstant
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -305,6 +307,73 @@ class TripAppTest {
         shadowOf(app).grantPermissions(Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION)
         vm.here.refreshAccess()
         vm.here.locateNow()
+    }
+
+    /** The main screen comes up. In the graph's own scope: a store may be mid-write on this thread. */
+    private fun show(vm: AppViewModel) {
+        val shown = app.graph.scope.launch { vm.trips.onShow(app.graph.current) }
+        runMainUntil { shown.isCompleted }
+    }
+
+    /** One visit: the main screen shows until [until], then goes away. */
+    private fun visit(
+        vm: AppViewModel,
+        until: () -> Boolean,
+    ) {
+        show(vm)
+        runMainUntil(until)
+        shadowOf(Looper.getMainLooper()).idle()
+        vm.trips.onHide()
+    }
+
+    /** The hint that comes with the fix, after the visit's first choice, counts that visit too: three visits see it. */
+    @Test
+    fun theHintCountsTheVisitItShowsUpIn() {
+        val vm = locatedAt(TripDemo.atSf)
+
+        fun near() =
+            vm.trips.choice.value
+                ?.source == TripSource.Near
+
+        fun hint() = vm.main.value?.hint == true
+
+        fun visits() = vm.trips.memory.value.hint.visits
+        visit(vm) {
+            if (!near()) grantPrecise(vm)
+            near() && hint() && visits() == 1
+        }
+        visit(vm) { hint() && visits() == 2 }
+        visit(vm) { hint() && visits() == 3 }
+        visit(vm) { near() && !hint() }
+        assertEquals(3, visits())
+    }
+
+    /** The first choice of a visit renews the pick on screen; a later one in the same visit doesn't. */
+    @Test
+    fun aPickOnScreenIsRenewedOnceAVisit() {
+        val vm = locatedAt(TripDemo.atSf)
+        val earlier = Demo.now.minusSeconds(600)
+
+        fun pick() = vm.trips.memory.value.pick
+
+        fun shownEarlier() {
+            app.graph.scope.launch {
+                app.graph.current.trips
+                    .update { it.copy(pick = it.pick?.copy(lastShownAt = earlier)) }
+            }
+            runMainUntil { pick()?.lastShownAt == earlier }
+        }
+        vm.trips.pick(TripPair(TripDemo.SEAPLANE, TripDemo.SF))
+        runMainUntil {
+            vm.trips.choice.value
+                ?.source == TripSource.Pick
+        }
+        shownEarlier()
+        show(vm)
+        runMainUntil { pick()?.lastShownAt?.isAfter(earlier) == true }
+        shownEarlier()
+        shadowOf(Looper.getMainLooper()).idle()
+        assertEquals(earlier, pick()?.lastShownAt)
     }
 
     /**
