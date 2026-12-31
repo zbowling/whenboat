@@ -26,7 +26,7 @@
 # `Tue Dec 8  4:20 PM`, `mar 8 dic  4:20 p. m.`), and the app's clock is the
 # language's own too, set explicitly (-WBClock from store-expect.py's clock:
 # 24-hour in zh-Hans and vi), so the Mac's own 12/24-hour setting doesn't leak in. Environment: STORE_NOW
-# (default 2026-12-08T16:20:00-08:00, the story's minute, as the iPhone's), STORE_ALLOW_MIXED.
+# (default 4:20 PM on the story's day, `store-expect.py <repo> instant`, as the iPhone's), STORE_ALLOW_MIXED.
 # The build has no App Group (WB_APP_GROUP empty): unsigned, it may not write
 # the group's container (the bundled timetable failed to install and every
 # window read "Couldn't download the timetable"), so its files go
@@ -72,7 +72,7 @@ done
 [ $# -eq 1 ] || die "usage: store-screenshots-mac.sh [--languages …] [--skip-build] <out-dir>"
 OUT=$(out_dir "$1")
 mkdir -p "$OUT/raw/mac" "$OUT/logs"
-NOW=${STORE_NOW:-2026-12-08T16:20:00-08:00}
+NOW=${STORE_NOW:-$(python3 -I "$HERE/store-expect.py" "$REPO" instant 16:20)}
 DERIVED="$OUT/DerivedDataMac"
 RUN_ID=$(store_run_id)
 COMMIT=$(store_commit "$REPO")

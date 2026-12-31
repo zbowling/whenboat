@@ -9,6 +9,9 @@ filled by the catalog's own rules, so a run in Spanish checks Spanish words:
                                                                  separated by tabs, for the Android script
   store-expect.py <repo> <lang> clock                            h12 or h24: the language's own clock (H24),
                                                                  which every script sets explicitly
+  store-expect.py <repo> instant HH:MM                           that minute on the story's day, as an ISO instant:
+                                                                 the first Tuesday the bundled timetable covers,
+                                                                 its boats checked against STORY_BOATS
 
 Every scene has two lists. `place`: on the main screen, before the scene
 does anything (the place and the answer settled: `NEAR YOU`, the journey
@@ -30,7 +33,7 @@ way of getting there became per departure terminal: the bands are the FROM
 terminal's way's, Walk from Seaplane Lagoon and Larkspur, Bike from Seaplane
 Lagoon in the mode-picker scene, which taps Walk again after its shot):
 
-- WhenBoat, the afternoon of Tue Dec 8 (Pacific), the default 5 min margin.
+- WhenBoat, a Tuesday afternoon (Pacific), the default 5 min margin.
   Alameda Point (37.7788, -122.2863): 0.7 mi from Seaplane Lagoon, a
   12-30 min walk (the journey line says the 30), 14 min by bike. The 5:00 PM
   ferry: leave by 4:25 on foot, 4:41 by bike. On Android, at 4:18, that's
@@ -63,7 +66,8 @@ Lagoon in the mode-picker scene, which taps Walk again after its shot):
   the 5:48.
 
 Change a place or the instant and these figures change with it: re-derive
-them with the engine (the travel band and the departures) before a run.
+them with the engine (the travel band and the departures) before a run. The
+date doesn't change them: `instant` takes only a day with the story's boats.
 
 The clock is each language's own default on both platforms (the app's
 `Clock: System`, and the status bar, which follows the device): 12-hour in
@@ -77,10 +81,13 @@ Mac or the emulator leaks in (the Mac app, launched with -AppleLocale
 zh_CN, still drew 12 hours on a Mac set to 12).
 """
 
+import datetime
 import json
 import os
 import re
 import sys
+import zlib
+import zoneinfo
 
 # The figures (see the docstring). `n`: the journey line's minutes (the band's
 # upper bound); `lo`: the band's lower bound; `leave`: the headline's minutes.
@@ -104,8 +111,59 @@ LARKSPUR_LEAVE_BY = "16:40"
 WOODSTOCK_WALK = {"mode": "walk", "n": 31}
 WOODSTOCK_ALERT = "17:10"
 WOODSTOCK_NEAR = {"mode": "walk", "n": 19}  # Android's later-boats, nearer the dock
+# The boats the figures are worked out from: consecutive departures and arrivals on the story's day, from the last
+# one gone to the ones each scene leaves for.
+STORY_BOATS = {
+    ("alameda-seaplane", "sf-ferry-building"): [("15:50", "16:10"), (FERRY, "17:20"), (IPAD_FERRY, "17:45")],
+    ("larkspur", "sf-ferry-building"): [("15:45", "16:20"), ("16:35", "17:10"), ("17:15", "17:50")],
+    ("alameda-bohol-circle", "jack-london-water-shuttle"): [("17:26", "17:33"), ("17:48", "17:55")],
+}
+TUESDAY = 1
 # The store languages whose locale's own clock is 24-hour (see the docstring).
 H24 = {"zh-Hans", "vi"}
+
+
+def day_boats(day, start, end):
+    """The day file's departures and arrivals from `start` to `end`, in order."""
+    boats = []
+    for trip in day["trips"]:
+        at = {}
+        for stop in trip["stops"]:
+            if stop["terminal"] == end and start in at:
+                boats.append((at[start], (stop.get("arrival") or stop["departure"])[11:16]))
+                break
+            at.setdefault(stop["terminal"], (stop.get("departure") or stop["arrival"])[11:16])
+    return sorted(boats)
+
+
+def missing_boats(day):
+    """The story's boats the day doesn't run one after another, as text."""
+    missing = []
+    for (start, end), story in STORY_BOATS.items():
+        boats = day_boats(day, start, end)
+        if not any(boats[i : i + len(story)] == story for i in range(len(boats))):
+            missing.append(f"{start} to {end} at {', '.join(b[0] for b in story)}")
+    return missing
+
+
+def story_instant(repo, hm):
+    """`hm` on the first Tuesday the bundled timetable covers with the day before it, which the app reads too."""
+    path = os.path.join(repo, "apple", "WhenBoat", "Resources", "Timetable", "sfbay-snapshot.deflate")
+    with open(path, "rb") as f:
+        bundle = json.loads(zlib.decompress(f.read(), -zlib.MAX_WBITS))
+    days = bundle["days"]
+    one = datetime.timedelta(days=1)
+    tuesdays = [d for d in map(datetime.date.fromisoformat, sorted(days)) if d.weekday() == TUESDAY and str(d - one) in days]
+    if not tuesdays:
+        sys.exit("store-expect.py: the bundled timetable covers no Tuesday")
+    missing = missing_boats(days[str(tuesdays[0])])
+    if missing:
+        sys.exit(
+            f"store-expect.py: the bundled timetable's {tuesdays[0]} doesn't run {'; '.join(missing)}: "
+            "work the figures and STORY_BOATS out again, or set the STORE_NOW variables"
+        )
+    zone = zoneinfo.ZoneInfo(bundle["manifest"]["timeZone"])
+    return datetime.datetime.combine(tuesdays[0], datetime.time.fromisoformat(hm), zone).isoformat()
 
 
 def catalog(repo, lang):
@@ -271,6 +329,9 @@ def woodstock(cat, platform):
 def main():
     if sys.argv[3:4] == ["clock"]:
         print("h24" if sys.argv[2] in H24 else "h12")
+        return
+    if sys.argv[2:3] == ["instant"]:
+        print(story_instant(sys.argv[1], sys.argv[3]))
         return
     repo, lang, app, platform = sys.argv[1:5]
     cat = catalog(repo, lang)

@@ -29,15 +29,16 @@
 #   --skip-build                    (reuse <out-dir>/DerivedData)
 #
 # Environment:
-#   STORE_NOW            the instant WhenBoat's shots show (default 2026-12-08T16:20:00-08:00,
-#                        a Tuesday afternoon: `Leave here in 5 min` on foot from Alameda Point, 0.7 mi
-#                        and a 30 min walk from Seaplane Lagoon, for the 5:00 ferry; another instant
+#   STORE_NOW            the instant WhenBoat's shots show, as <date>T16:20:00-08:00 (default 4:20 PM on
+#                        the first Tuesday the bundled timetable covers, `store-expect.py <repo> instant`:
+#                        `Leave here in 5 min` on foot from Alameda Point, 0.7 mi
+#                        and a 30 min walk from Seaplane Lagoon, for the 5:00 ferry; another time of day
 #                        needs its figures in store-expect.py); the app's
 #                        clock runs up to it and stops there, and the status bar shows its time
-#   STORE_NOW_REMINDER   the iPhone's reminder sheet (default 2026-12-08T16:18:00-08:00, so its alert,
+#   STORE_NOW_REMINDER   the iPhone's reminder sheet (default 4:18 PM the same day, so its alert,
 #                        4:20, is 5 minutes before the leave time; the timetable's Larkspur needs 4:20)
-#   STORE_NOW_IPAD       WhenBoat's on iPad (default 2026-12-08T16:42:00-08:00: `Leave here in 8 min`)
-#   STORE_NOW_WOODSTOCK  Woodstock's (default 2026-12-08T16:57:00-08:00, a Tuesday afternoon)
+#   STORE_NOW_IPAD       WhenBoat's on iPad (default 4:42 PM the same day: `Leave here in 8 min`)
+#   STORE_NOW_WOODSTOCK  Woodstock's (default 4:57 PM the same day)
 #   IPHONE_TYPE          default "iPhone 17 Pro Max" (1320x2868, APP_IPHONE_67, the 6.9"
 #                        size the store worksheet plans); "iPhone 16 Plus" gives 1290x2796, also
 #                        accepted, but its 932 pt can't hold Woodstock's Spanish reminder sheet
@@ -97,10 +98,11 @@ done
 OUT=$(out_dir "$1")
 mkdir -p "$OUT/raw" "$OUT/logs"
 DERIVED="$OUT/DerivedData"
-NOW_WB=${STORE_NOW:-2026-12-08T16:20:00-08:00}
-NOW_REMINDER=${STORE_NOW_REMINDER:-2026-12-08T16:18:00-08:00}
-NOW_IPAD=${STORE_NOW_IPAD:-2026-12-08T16:42:00-08:00}
-NOW_WS=${STORE_NOW_WOODSTOCK:-2026-12-08T16:57:00-08:00}
+story_at() { python3 -I "$HERE/store-expect.py" "$REPO" instant "$1"; }
+NOW_WB=${STORE_NOW:-$(story_at 16:20)}
+NOW_REMINDER=${STORE_NOW_REMINDER:-$(story_at 16:18)}
+NOW_IPAD=${STORE_NOW_IPAD:-$(story_at 16:42)}
+NOW_WS=${STORE_NOW_WOODSTOCK:-$(story_at 16:57)}
 IPHONE_TYPE=${IPHONE_TYPE:-iPhone 17 Pro Max}
 RUN_ID=$(store_run_id)
 COMMIT=$(store_commit "$REPO")
@@ -176,18 +178,7 @@ fi
 export_shots() { # <xcresult> <dir>
   mkdir -p "$2"
   xcrun xcresulttool export attachments --path "$1" --output-path "$2" >/dev/null 2>&1 || true
-  python3 -I - "$2" <<'PY'
-import json, os, sys
-d = sys.argv[1]
-m = os.path.join(d, "manifest.json")
-if os.path.exists(m):
-    for test in json.load(open(m)):
-        for a in test.get("attachments", []):
-            src = os.path.join(d, a["exportedFileName"])
-            name = a.get("suggestedHumanReadableName", a["exportedFileName"]).split("_0_")[0]
-            if os.path.exists(src) and name:
-                os.replace(src, os.path.join(d, name + os.path.splitext(src)[1]))
-PY
+  python3 -I "$REPO/apple/scripts/export-attachments.py" "$2"
 }
 
 # status_bar <udid> <ISO instant|real>: full battery and signal, and the
