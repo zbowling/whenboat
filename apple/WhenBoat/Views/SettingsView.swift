@@ -87,11 +87,7 @@ struct SettingsView: View {
                             WBValueRow(
                                 String(localized: "Timetable"),
                                 value: m.schedule.synthetic ? String(localized: "Demo (synthetic)") : m.schedule.source.name)
-                            if let c = m.schedule.coverage {
-                                WBValueRow(
-                                    String(localized: "Verified through"),
-                                    value: WBTime.absoluteDate(WBTime.addDays(c.end, -1), lang: model.lang))
-                            }
+                            if let c = m.schedule.coverage { VerifiedThroughRow(date: WBTime.addDays(c.end, -1)) }
                         } else {
                             ForEach(ranges, id: \.self) { Text($0) }
                         }
