@@ -142,6 +142,8 @@ struct SuspensionFixtureTests {
         #expect(model.contains("key: key, board: board.unmarked, sailingId: sailingId"))
         let trips = HereSourceChecks.code(try HereSourceChecks.read("WhenBoat/App/LiveTripController.swift"))
         #expect(trips.components(separatedBy: "let board = board.unmarked").count == 3)
+        let intents = HereSourceChecks.code(try HereSourceChecks.read("Shared/App/IntentSupport.swift"))
+        #expect(intents.contains("key: reminder.key, board: board.unmarked, sailingId: target"))
     }
 
     @Test("Keeps the well-formed entries, and none from an older server")

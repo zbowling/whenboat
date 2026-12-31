@@ -176,7 +176,7 @@ enum ReminderActions {
             #if os(iOS) && !WOODSTOCK
             // Woodstock's countdown is off (decision 13a), as in its app.
             await LiveActivities.show(
-                key: reminder.key, board: board, sailingId: target,
+                key: reminder.key, board: board.unmarked, sailingId: target,
                 plan: Plan(accessMinutes: access, marginMinutes: plan.marginMinutes, placeLabel: nil), pace: settings.pace,
                 way: settings.gettingThere(from: board.from.id), armed: scheduler.armed,
                 at: LiveActivityMoment(now: ctx.now, style: settings.clockStyle, offset: ctx.timerOffset), defaults: ctx.defaults)
