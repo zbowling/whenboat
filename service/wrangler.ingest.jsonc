@@ -39,7 +39,6 @@
   // Outside production API_KEY_511 is ignored, so staging never polls on production's quota.
   "env": {
     "staging": {
-      // TODO: worker and bucket names.
       "name": "whenboat-ingest-staging",
       // Realtime stays off here unless API_KEY_511_NONPROD (a separate token) is set.
       "r2_buckets": [{ "binding": "DATA", "bucket_name": "whenboat-data-staging" }],
@@ -51,7 +50,6 @@
       },
     },
     "production": {
-      // TODO: worker and bucket names.
       "name": "whenboat-ingest-production",
       // Workers Logs off by default (docs/operations.md "Logs"); these logs hold no rider data.
       "observability": { "enabled": false },

@@ -31,7 +31,7 @@ export interface Env {
   ROUTER_USE?: AnalyticsEngineDataset;
 }
 
-/** The port valhalla_service listens on (router/valhalla.json). */
+/** The port valhalla_service listens on (/data/valhalla.json, which router/Dockerfile writes). */
 const PORT = 8002;
 /**
  * The container stops this long after the Durable Object goes idle. A pending

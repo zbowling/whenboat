@@ -3,7 +3,7 @@
 // Durable Object keeps the count, which holds a day and a number and nothing
 // of any question.
 
-/** Questions a region's router answers in a UTC day. Edge cache hits never reach it. */
+/** Questions a region's router answers in a UTC day. */
 export const DAILY_QUESTIONS = 5000;
 
 const DAY_MS = 86_400_000;

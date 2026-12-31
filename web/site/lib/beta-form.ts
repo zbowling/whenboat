@@ -1,4 +1,4 @@
-// The beta form's enhancement (index.astro, #beta). Without JavaScript the
+// The beta form's enhancement (views/Home.astro, #beta). Without JavaScript the
 // form posts to /api/beta and the Worker answers with /beta/thanks; with it,
 // the same fields go as JSON with fetch. A short thanks (or the problem)
 // goes in the polite live region #beta-status; on success the form is hidden,

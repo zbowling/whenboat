@@ -396,7 +396,7 @@ Unchanged.
 The earlier second item, `No location.` / `WhenBoat never asks where you
 are. You tell it your minutes.`, stopped being true when the apps began to
 ask for location. The new item ([B1](#b-when-the-location-estimate-ships))
-is in `web/site/pages/index.astro` (the words are in
+is in `web/site/views/Home.astro` (the words are in
 `web/site/i18n/strings/`). It matches the Settings footer in
 [travel-time.md](../domain/travel-time.md#opt-in-and-permissions), and says
 "WhenBoat" rather than "the apps" because the board at whenboat.app offers

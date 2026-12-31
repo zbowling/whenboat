@@ -3,7 +3,7 @@
   "private": true,
   "license": "Apache-2.0",
   "type": "module",
-  "description": "WhenBoat data service: GTFS importer, read-only API Worker and ingest Worker.",
+  "description": "WhenBoat data service: GTFS importer and the API, ingest, push and router Workers.",
   "engines": {
     "node": ">=24.0.0"
   },

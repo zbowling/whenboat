@@ -37,8 +37,8 @@
   },
   "env": {
     "staging": {
-      // TODO: worker and bucket names. Served on workers.dev, like the web's staging;
-      // a staging host gets a custom-domain route.
+      // Served on workers.dev, like the web's staging; a staging host gets a
+      // custom-domain route.
       "name": "whenboat-api-staging",
       "workers_dev": true,
       "r2_buckets": [{ "binding": "DATA", "bucket_name": "whenboat-data-staging" }],
@@ -88,9 +88,9 @@
       },
     },
     "production": {
-      // TODO: worker and bucket names. Every release client uses this host
-      // (apple/Config/Base.xcconfig, android/gradle.properties,
-      // web/src/data/domains.json); test/unit/config.test.ts fails if they drift apart.
+      // Every release client uses this host (apple/Config/Base.xcconfig,
+      // android/gradle.properties, web/src/data/domains.json);
+      // test/unit/config.test.ts fails if they drift apart.
       // The whenboat.com zone must be on the deploying account; wrangler creates the record.
       "name": "whenboat-api-production",
       "workers_dev": false,

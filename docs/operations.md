@@ -1,7 +1,7 @@
 # Operating the WhenBoat service
 
 Everything an operator does, on one page. Background: [data-pipeline.md](data-pipeline.md), [api.md](api.md).
-All commands run from `service/`. Names marked **TODO** in `wrangler.*.jsonc` (worker and bucket names) are open (Release blockers, item 3); production runs with the current names. The production API host is `api.whenboat.com` (site `whenboat.com`).
+All commands run from `service/`. The Worker and bucket names are the ones in `wrangler.*.jsonc`; production runs with them, and whether they stay is open (Release blockers, item 3). The production API host is `api.whenboat.com` (site `whenboat.com`).
 
 Production is deployed: the API Worker on `api.whenboat.com`, the ingest Worker and the production R2 bucket, seeded with the real feed, with the daily import's GitHub secrets set. What is deployed, and from which commit, is in [state.md](state.md).
 
@@ -127,7 +127,7 @@ npm run advisory -- remove <id> --env production --yes                      # de
 - **Validation and output.** Every write validates the whole document first and prints `{target, key, before, after}` as JSON. Writes are read-modify-write and the last write wins, so don't run two at once. Whether `wrangler r2 object put` supports conditional writes is not checked.
 - **Cleanup.** Ended advisories stay stored until you `remove` them; the API stops serving them by itself. A region holds at most 20.
 - **If `/alerts` answers 503**, the stored document is broken, and the log says `advisories (sfbay): …; answering 503`. `npm run advisory -- list --env production` tells you why. Inspect it with `npx wrangler r2 object get whenboat-data-production/regions/sfbay/advisories.json --remote --pipe`. Then either fix it and put it back, or `npx wrangler r2 object delete … --remote` to clear every advisory. Apps keep showing their last good list in the meantime. A hand-edited document is held to the CLI's rules on every read, and an item that breaks one is dropped (its id is logged): a header with spaces at either end, a URL that isn't `https://` plus the host, or a `\ud800`-style escape (an unpaired surrogate, which would make the whole list unreadable on Apple). After a hand edit, `npm run advisory -- list` shows any item as `invalid` with the rule it breaks.
-- **Not checked.** Only the local path has been run end to end. Staging and production use the same `wrangler r2 object` commands with `--remote` instead of `--local`. "Missing object" is detected by wrangler's `The specified key does not exist` message, which has been confirmed locally only. Bucket names come from `wrangler.api.jsonc` (TODO).
+- **Not checked.** Only the local path has been run end to end. Staging and production use the same `wrangler r2 object` commands with `--remote` instead of `--local`. "Missing object" is detected by wrangler's `The specified key does not exist` message, which has been confirmed locally only. Bucket names come from `wrangler.api.jsonc`.
 
 ## Publishing a content pack
 
@@ -350,7 +350,7 @@ The service account's Google Cloud project needs the Google Play Android Develop
 
 ## Logs
 
-**Workers Logs is off in production by default** for both Workers (`observability.enabled: false` under `env.production` in `wrangler.api.jsonc` and `wrangler.ingest.jsonc`); local and staging keep it on. Enabling it is the owner's decision:
+**Workers Logs is off in production by default** for all four Workers (`observability.enabled: false` under `env.production` in each `wrangler.*.jsonc`); local and staging keep it on. Enabling it is the owner's decision:
 
 - **API Worker:** Workers Logs would store request metadata for every rider request (URL, headers such as User-Agent, Cloudflare's request properties). Decide retention and update the privacy inventory and policy (`docs/privacy/`) **before** setting `"observability": { "enabled": true }` under `env.production` and redeploying. The API itself never logs request bodies or addresses; on an unexpected error it logs only the error message (and answers 503).
 - **Ingest Worker:** scheduled only, so its logs hold no rider data (poll/import status lines like `sfbay realtime: failed calls=1 …`). Turning them on there is a cost/retention choice, not a privacy one.
