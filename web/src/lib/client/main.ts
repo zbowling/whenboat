@@ -2439,6 +2439,8 @@ export function boot() {
     drawBusySection(answer, route.from, route.to);
     drawFoot(board, answer, now, withCredit(answer.footnote, origin, goingTo, arrive !== null, uiLang()));
     drawLocation();
+    // The sheet's box is about the time's boat, whichever boat the panel has.
+    const forTime = untapped?.arrive ? { answer: untapped.answer, arrive: untapped.arrive } : null;
     ends.draw({
       route,
       names: { from: from.shortName, to: to.shortName },
@@ -2447,7 +2449,7 @@ export function boot() {
       from: origin,
       to: goingTo,
       usual: learned,
-      arriving: arrive && arriving ? { answer: arriving.answer, arrive } : null,
+      arriving: forTime,
     });
     askRouter(route, origin, goingTo);
     $("you").classList.remove("fixed");

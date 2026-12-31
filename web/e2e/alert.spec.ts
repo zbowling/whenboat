@@ -912,3 +912,20 @@ test("the horn's boat stays in the answer past its leave time, until the rider g
   await expect(headline(page)).toHaveText("Leave here in 25 min");
   await expect(next).toBeHidden();
 });
+
+test("while the horn's boat is in the answer, Arrive by shows the boat for the time being set", async ({ page }) => {
+  await instrument(page);
+  await openBoard(page, { prefs: COMMUTE_PREFS, at: at("15:30:00") });
+  await armFor520(page);
+  await page.clock.runFor("01:28:00"); // 16:58: it sounded at 16:55
+  await expect(detail(page)).toHaveText("Leave by 5:00 · 5:20 ferry");
+  // The location question hides both lines until it is answered.
+  await page.getByRole("button", { name: "Not now" }).click();
+  await page.locator("#set-by").click();
+  await page.locator("#ends-time").fill("19:00");
+  await page.locator("#ends-time").blur();
+  await expect(page.locator("#ends-result-title > [aria-hidden]")).toHaveText("Leave by 5:45 · 6:05 ferry");
+  await expect(page.locator("#ends-result-sub > [aria-hidden]")).toHaveText("There about 6:30 · 30 min early");
+  // The board behind stays on the horn's boat until it leaves.
+  await expect(detail(page)).toHaveText("Leave by 5:00 · 5:20 ferry");
+});

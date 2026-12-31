@@ -261,6 +261,10 @@ test("closing Arrive by keeps the time, the minutes and the boat from before", a
   await rows(page).first().click();
   await expect(detail(page)).toContainText("5:20 ferry");
   await page.locator("#by-end-open").click();
+  // The sheet is about the time's boat from the start, not the one they tapped.
+  await expect(by(page).locator("#ends-result-title > [aria-hidden]")).toHaveText("6:05 ferry · arrives 6:30");
+  await expect(by(page).locator("#ends-result-sub > [aria-hidden]")).toHaveText("There about 6:40 · 20 min early");
+  await expect(detail(page)).toContainText("5:20 ferry");
   await by(page).getByRole("button", { name: "15 minutes later" }).click();
   await by(page).getByRole("button", { name: "30 min", exact: true }).click();
   await expect(page.locator("#by-end-title")).toHaveText("Arrive by 7:15 PM");

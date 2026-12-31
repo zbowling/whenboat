@@ -1259,6 +1259,8 @@ only.
   it, for the time's boat even when the rider had tapped another. Closing the
   sheet, Esc, a reload or another destination drops it. A place added, moved or
   removed is stored at once (`changePlaces`).
+- **The box in the `Arrive by` sheet** is always about the time's boat, also
+  while the panel behind keeps a tapped boat or a sounded alert's.
 - **A name** is cut after 24 characters as `Intl.Segmenter` counts them, else
   code points. The field cuts as the rider types, with no `maxlength`, which
   counts UTF-16 units.
