@@ -3951,6 +3951,109 @@
       }
     ]
   },
+  "step": {
+    "description": "stepTime(at, minutes, now, timeZone): the arrive-by time after a tap on − (minutes -15) or + (15). It moves the clock's reading, and the answer is the next time the clock reads that, after now. A reading a clock change skips is stepped over. null when the answer isn't earlier than `at` for −, or later for +: that button is off. Pacific.",
+    "cases": [
+      {
+        "id": "later",
+        "at": "2026-12-07T17:00:00-08:00",
+        "minutes": 15,
+        "now": "2026-12-07T16:48:00-08:00",
+        "expect": "2026-12-07T17:15:00-08:00"
+      },
+      {
+        "id": "earlier",
+        "at": "2026-12-07T18:50:00-08:00",
+        "minutes": -15,
+        "now": "2026-12-07T16:48:00-08:00",
+        "expect": "2026-12-07T18:35:00-08:00"
+      },
+      {
+        "id": "not-a-quarter-hour",
+        "note": "15 minutes from the time set, never to the nearest quarter hour.",
+        "at": "2026-12-08T07:57:00-08:00",
+        "minutes": 15,
+        "now": "2026-12-07T16:48:00-08:00",
+        "expect": "2026-12-08T08:12:00-08:00"
+      },
+      {
+        "id": "earlier-has-passed",
+        "note": "4:45 PM comes again tomorrow, which isn't earlier.",
+        "at": "2026-12-07T17:00:00-08:00",
+        "minutes": -15,
+        "now": "2026-12-07T16:48:00-08:00",
+        "expect": null
+      },
+      {
+        "id": "earlier-is-this-very-minute",
+        "note": "4:48 PM is the minute it is, so the clock reads it again tomorrow.",
+        "at": "2026-12-07T17:03:00-08:00",
+        "minutes": -15,
+        "now": "2026-12-07T16:48:00-08:00",
+        "expect": null
+      },
+      {
+        "id": "the-last-step-of-the-day-ahead",
+        "at": "2026-12-08T16:30:00-08:00",
+        "minutes": 15,
+        "now": "2026-12-07T16:48:00-08:00",
+        "expect": "2026-12-08T16:45:00-08:00"
+      },
+      {
+        "id": "later-is-over-a-day-away",
+        "note": "A time is always the next one the clock reads: 5:00 PM is today's, which isn't later.",
+        "at": "2026-12-08T16:45:00-08:00",
+        "minutes": 15,
+        "now": "2026-12-07T16:48:00-08:00",
+        "expect": null
+      },
+      {
+        "id": "later-past-midnight",
+        "at": "2026-12-07T23:50:00-08:00",
+        "minutes": 15,
+        "now": "2026-12-07T16:48:00-08:00",
+        "expect": "2026-12-08T00:05:00-08:00"
+      },
+      {
+        "id": "earlier-past-midnight",
+        "at": "2026-12-08T00:00:00-08:00",
+        "minutes": -15,
+        "now": "2026-12-07T16:48:00-08:00",
+        "expect": "2026-12-07T23:45:00-08:00"
+      },
+      {
+        "id": "later-out-of-the-repeated-hour",
+        "note": "Clocks go back at 2:00 AM. 2:00 is the only 2:00 that night, an hour and a quarter after the first 1:45.",
+        "at": "2027-11-07T01:45:00-07:00",
+        "minutes": 15,
+        "now": "2027-11-07T00:10:00-07:00",
+        "expect": "2027-11-07T02:00:00-08:00"
+      },
+      {
+        "id": "earlier-into-the-repeated-hour",
+        "note": "The first of the two 1:45s still ahead.",
+        "at": "2027-11-07T02:00:00-08:00",
+        "minutes": -15,
+        "now": "2027-11-07T00:10:00-07:00",
+        "expect": "2027-11-07T01:45:00-07:00"
+      },
+      {
+        "id": "later-over-the-skipped-hour",
+        "note": "Clocks go forward at 2:00 AM: 2:00, 2:15, 2:30 and 2:45 are stepped over.",
+        "at": "2027-03-14T01:45:00-08:00",
+        "minutes": 15,
+        "now": "2027-03-14T00:10:00-08:00",
+        "expect": "2027-03-14T03:00:00-07:00"
+      },
+      {
+        "id": "earlier-over-the-skipped-hour",
+        "at": "2027-03-14T03:00:00-07:00",
+        "minutes": -15,
+        "now": "2027-03-14T00:10:00-08:00",
+        "expect": "2027-03-14T01:45:00-08:00"
+      }
+    ]
+  },
   "firstTime": {
     "description": "firstTime({ …computeAnswer's inputs, afterMinutes }): the time a new setting starts at. The first full hour at least an hour away that a boat gets the rider there by, among the next 24; with none, the first full hour. The scenario's board and plan at `now`, patched as in `cases`.",
     "cases": [
@@ -4005,6 +4108,68 @@
         },
         "afterMinutes": 12,
         "expect": "2026-12-07T22:00:00-08:00"
+      }
+    ]
+  },
+  "likelyWay": {
+    "description": "likelyWay(walk, bike, drive): the way a place starts on, from the minutes each way takes (null: that way has none). A walk of up to 25 minutes, else a drive, else a longer walk, else a bike ride. null when no way has a time.",
+    "cases": [
+      {
+        "id": "a-short-walk",
+        "walk": 25,
+        "bike": 8,
+        "drive": 6,
+        "expect": "walk"
+      },
+      {
+        "id": "a-long-walk-and-a-drive",
+        "walk": 26,
+        "bike": 9,
+        "drive": 7,
+        "expect": "drive"
+      },
+      {
+        "id": "a-long-walk-and-a-longer-drive",
+        "walk": 26,
+        "bike": 9,
+        "drive": 40,
+        "expect": "drive"
+      },
+      {
+        "id": "a-long-walk-and-a-bike-ride",
+        "walk": 26,
+        "bike": 9,
+        "drive": null,
+        "expect": "walk"
+      },
+      {
+        "id": "only-a-long-walk",
+        "walk": 70,
+        "bike": null,
+        "drive": null,
+        "expect": "walk"
+      },
+      {
+        "id": "a-drive-and-a-bike-ride",
+        "walk": null,
+        "bike": 20,
+        "drive": 12,
+        "expect": "drive"
+      },
+      {
+        "id": "only-a-bike-ride",
+        "note": "Too far to walk, and the only road crosses a toll bridge.",
+        "walk": null,
+        "bike": 80,
+        "drive": null,
+        "expect": "bike"
+      },
+      {
+        "id": "no-way",
+        "walk": null,
+        "bike": null,
+        "drive": null,
+        "expect": null
       }
     ]
   },

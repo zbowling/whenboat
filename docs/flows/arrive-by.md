@@ -30,7 +30,8 @@ Fixtures: `service/fixtures/arrive/`.
 
 A time with no date is the next time the clock reads it, and an hour that
 repeats in autumn has two of them. A new setting starts at the first full hour,
-at least an hour away, that a boat makes. − and + move the clock's own reading. The
+at least an hour away, that a boat makes. − and + move the clock's own reading by
+15 minutes, and do nothing when that isn't earlier or later than the time set. The
 label names the day when it isn't today. [Rules](../domain/arrive-by.md#what-the-rider-sets).
 
 <!-- code -->

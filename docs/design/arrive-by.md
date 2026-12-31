@@ -51,6 +51,7 @@ One choice per FROM terminal, kept on the device:
 | Where you are now | `Where you are now`, with the `You` line's distance and directions | The estimate from the fix, as before | `Leave here in` |
 | A saved place | Its name, or `Pinned spot` | `placeMinutes`, `to` | `Leave Home in`, or `Leave in` |
 | Their own minutes | `Your own time` | The terminal's typed time, as in Settings | `Leave here in` |
+| Their usual time | `Your usual time` | The time learned from their trips, with location off and none typed | `Leave here in` |
 | Cleared (×) | The blue text | None: the untimed answer | `Departs in` |
 
 - With location in use and nothing chosen, the row is `Where you are now`.
@@ -72,6 +73,10 @@ One choice per FROM terminal, kept on the device:
 - From a saved place, directions use the place's way, and the track's window
   covers every way the table can time from it, the rider's own minutes for it and
   the minutes in use.
+- The footnote ends with `© OpenStreetMap contributors` when a place's minutes
+  come from the router or the table: FROM's, or TO's with a time set. The
+  rider's own minutes need no credit
+  ([Attribution text](../domain/travel-time.md#attribution-text)).
 - A saved place the table has no minutes for uses minutes the rider picks,
   remembered for that place and terminal. Until then the answer is untimed. So
   does one at a terminal where the trip's boats use another operator's gates
@@ -79,16 +84,18 @@ One choice per FROM terminal, kept on the device:
 
 ## Where they go, and when
 
-| Choice | Minutes |
-|---|---|
-| A saved place | `placeMinutes`, `after`, or the rider's own |
-| Your usual time | The learned time to that terminal, when there is one |
-| Their own minutes | As picked |
-| Just the ferry terminal | 0 |
+| Choice | Row | Minutes |
+|---|---|---|
+| A saved place | `Work · 12 min walk from the ferry` | `placeMinutes`, `after`, or the rider's own |
+| Your usual time | `Your usual time · 12 min after the ferry` | The learned time to that terminal, when there is one |
+| Their own minutes | `Your own time · 20 min after the ferry` | As picked |
+| Just the ferry terminal | `Just the ferry terminal` | 0 |
 
 The place is remembered per TO terminal. The first time, it is the place they
 leave from when that terminal is FROM, else their usual time, else the
-terminal. The time belongs to where they go: it stays when only the FROM terminal
+terminal. Minutes the rider gave that place on the way there aren't carried
+over: it starts on its [likely way](#the-sheets), unless they gave it minutes
+from the ferry too. The time belongs to where they go: it stays when only the FROM terminal
 changes, and the answer is worked out again from there. Changing the TO
 terminal, swapping, ×, or the time itself passing clears it. Swapping lets each terminal bring its own
 place back.
@@ -112,12 +119,20 @@ place back.
 
 Each sheet asks in the order a rider decides.
 
+In **Leaving from** each tap applies at once. **Arrive by** is a draft until
+`Done`: Close, Esc or Back puts back the time, the place and the minutes there
+were. A pin added or a place removed in the sheet stays. `Done` is off while the
+chosen place has no minutes.
+
 **Leaving from.** First `How are you getting to the ferry?`: `Walk`, `Bike`,
 `Drive` or `Custom time`, each glyph over its label. Then `Where are you leaving
 from?`: `Where you are now`, the saved places, `Drop a pin on the map`. The way
 sets the words and the minutes of every place in the list, the place chosen next
 and a new pin. A place with no walking time says `Too far to walk` when another way
 has one, else `Set the minutes`.
+
+A place's likely way is a walk of up to 25 minutes, else a drive, else a longer
+walk, else a bike ride. A place none of them can time has no likely way.
 
 The sheet opens with the way in use. With none it is a walk if any saved place is
 a walk of up to 25 minutes, else the places' likely way, then the rider's
@@ -126,7 +141,8 @@ choosing a place that way has no time for moves the row to the place's likely wa
 
 The minutes from 5 to 90 show only under `Custom time`, and for a chosen place
 that has no estimate. They are headed `How long from Home to the ferry?`, or `How
-long to the ferry?` with no place. `Custom time` changes nothing until the rider
+long to the ferry?` with no place. A number the rider has that isn't in the list
+is added to it, in order. `Custom time` changes nothing until the rider
 picks the minutes. The mode row beside a saved place on the main screen works the
 same way: `Custom time` opens the same 5 to 90, and closing the list keeps the
 way and the answer. Minutes the rider gave that place before come back at once,
@@ -134,6 +150,8 @@ checked in the list.
 
 **Arrive by.** `Be there by` comes first: the time, with − and + by 15 minutes
 and the platform's time picker on a tap. It changes more often than the rest.
+− is off when 15 minutes earlier has passed, and + when 15 minutes later is more
+than a day away.
 Under the time is its day: `Arrive by 11:59 PM today`. With no time set, the sheet starts at
 [a full hour a boat makes](../domain/arrive-by.md#what-the-rider-sets). A way or
 a place that puts it out of reach moves it to the next one, until the rider sets
@@ -151,18 +169,24 @@ scrolls with the form. With no place set the answer is for the terminal, or thei
 usual time. Removing the place it goes to, or leaving `Custom time` with no place
 chosen, brings that back.
 
-A saved place has a remove button (`Remove Home`).
+A saved place has a remove button (`Remove Home`). With 12 saved places the pin
+row is gone until one is removed.
 
 **The pin.** The Live boats 2D map, the terminal's marker, and a pin the rider
 moves with a tap, a drag or the arrow keys. The pin's point stands on the exact
 spot tapped, and that spot is what is saved. The card below it says `12 min walk
 from the ferry`, with the modes, a name field, `Your pin goes to WhenBoat to
-work out the time. We don't keep it.` and `Use this pin`. The modes start on the way
-picked in the sheet. While the router works
+work out the time. We don't keep it.` and `Use this pin`. The map starts at the
+place in use, else at the terminal. The modes start on the way picked in the
+sheet. While the router works
 it says `Working out the time…`
 ([rules](../domain/arrive-by.md#what-is-asked-about-a-place)). It credits
 `© OpenStreetMap contributors`. In the apps it takes 62 % of the height at most
 and scrolls at large text, so the map stays in view.
+
+A pin saved with the name of a saved place moves that place, at every terminal
+that uses it. The minutes the rider gave the place go, since they were for the
+old spot. A pin with no name is always another place.
 
 **With no connection** the pin row is replaced by one line that says the map is
 off. Saved places and minutes work.
@@ -171,10 +195,13 @@ off. Saved places and minutes work.
 
 | What | Shape |
 |---|---|
-| Saved places | `id`, `name`, latitude and longitude in millionths, whether its pin may be asked about, and the router's answers. 12 at most |
+| Saved places | `id`, `name`, latitude and longitude in millionths, whether its pin may be asked about, and the router's answers. 12 at most, and a new one never replaces an old one |
 | FROM's choice, per terminal | `none`, or a place with a mode and optional minutes |
 | TO's choice, per terminal | A place with a mode and optional minutes, minutes, usual, or the terminal |
 | The time | `at`, `setAt`, FROM and TO |
+
+A name is one line, trimmed, of at most 24 characters. A character is never cut
+in half.
 
 Only a pin's rounded point is sent, to be timed
 ([rules](../domain/arrive-by.md#what-is-asked-about-a-place)). Resetting

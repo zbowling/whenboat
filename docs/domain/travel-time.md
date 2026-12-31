@@ -629,6 +629,8 @@ pack's revision and run `npm run content -- build`.
   fixtures). It is shown:
   - as a footnote segment wherever a band-derived string is on screen
     (engine rule, below);
+  - as a footnote segment while a saved place's minutes come from the router or
+    the table ([arrive-by.md](../design/arrive-by.md#where-they-leave-from));
   - in the reminder sheet's caption, when the default came from a band;
   - on `/licenses#travel` and in `THIRD_PARTY_NOTICES.md`;
   - in the Settings footer of the new section.

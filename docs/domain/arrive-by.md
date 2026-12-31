@@ -19,12 +19,17 @@ fixtures disagree, the fixtures win. Fix the prose.
 
 A time with no date is the next time the clock reads it: `8:00` set at 9 PM is
 tomorrow's. When the clocks go back, `1:30` has two instants, and the first one
-still ahead counts. − and + move the clock's reading, so from `1:45` that night
-+ goes to `2:00`, and a time the spring change skips is stepped over. The label
+still ahead counts. The label
 names the day when it isn't today (`Arrive by 8:00 AM
 tomorrow`), and the sheet always does. On a 12-hour clock the time the rider set
 always shows AM or PM. The setting ends when its time comes, and the answer goes back to
 the next boat.
+
+− and + move the clock's reading by 15 minutes: from `7:57`, + goes to `8:12`.
+From `1:45` on the night the clocks go back it goes to `2:00`, and a time the
+spring change skips is stepped over. A step that has no later (+) or earlier (−)
+time to give is off: at 4:48 PM, − does nothing from `5:00 PM`, because the next
+`4:45 PM` is tomorrow's.
 
 A new setting starts at the first full hour, at least an hour away, that a
 boat gets the rider there by, looking 24 hours ahead. With none, it starts at the

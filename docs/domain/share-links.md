@@ -99,14 +99,16 @@ boats in that direction, whichever comes.
 
 ## What exists today (checked 2026-12-06)
 
+The web board's and the Apple apps' link handling were checked again on
+2026-12-30.
+
 - **Web board.** It writes `https://whenboat.app/?from=<slug>&to=<slug>`
   (`shareUrl` in `web/src/lib/client/route.ts`). `parseShareParams`
   lowercases the slugs, checks `^[a-z0-9][a-z0-9-]{0,62}$`, and rejects
-  `from == to` **before** the page follows `retired[].replacedBy`
-  (`resolveRetired`, at most 4 hops, then `resolveId` in `main.ts`). So a
-  retired id whose replacement is the other terminal opens a b→b route
-  today. A page opened from a link is browse mode (`viaLink`), never saved
-  as a commute. The share button, `Copy link to this route`, uses the
+  `from == to`. The page then follows `retired[].replacedBy`
+  (`resolveRetired`, at most 4 hops, then `resolveId` in `main.ts`), and
+  `resolvedPair` ignores a link whose two ends became one terminal. A pair
+  opened from a link is [a manual pick](commute-model.md#a-manual-pick). The share button, `Copy link to this route`, uses the
   clipboard only (`Link copied.`). There's no `navigator.share`. The static
   HTML of `index.astro` shows `Choose a terminal` and `Getting the
   timetable…` until the script runs. Its meta description says "Works
@@ -124,11 +126,12 @@ boats in that direction, whichever comes.
   Google Play is "not yet available". The staging board is served on workers.dev
   (`env.staging`, `workers_dev: true`).
 - **Apple.** WhenBoat has `.onOpenURL { model.open($0) }`
-  (`apple/WhenBoat/App/WhenBoatApp.swift`), and `AppModel.open` starts
-  with `guard url.scheme == "whenboat" else { return }`. Woodstock
+  (`apple/WhenBoat/App/WhenBoatApp.swift`). `AppModel.open` tries a shared
+  boat's address first (`openShared`), then takes only `whenboat://`.
+  WhenBoat on iPhone and iPad claims `applinks:whenboat.app` for `/boat/`
+  alone ([platforms/apple.md](../platforms/apple.md#owner-inputs)). Woodstock
   (`WoodstockApp.swift`) has no URL handler, no URL scheme and no
-  associated domains. Neither app claims universal links
-  ([platforms/apple.md](../platforms/apple.md#owner-inputs)).
+  associated domains.
   `Base.xcconfig` has `WB_SITE_BASE = https://whenboat.com`, no link-host
   setting, and a stale comment ("whenboat.app redirects to .com").
 - **Android.** The app claims and reads one kind of https link, a shared
