@@ -11,6 +11,8 @@
 package dev.whenboat.app.trips
 
 import dev.whenboat.app.data.StoreJson
+import dev.whenboat.app.data.readJson
+import dev.whenboat.app.data.writeText
 import dev.whenboat.core.engine.Decision
 import dev.whenboat.core.engine.DecisionLeg
 import dev.whenboat.core.engine.Pick
@@ -26,10 +28,8 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.JsonElement
 import java.io.File
-import java.io.IOException
 import java.time.Instant
 
 @Serializable
@@ -231,9 +231,9 @@ class TripStore(
         lock.withLock {
             if (!loaded) {
                 withContext(Dispatchers.IO) {
-                    deviceState.value = read(file) { StoreJson.decodeFromString(TripFile.serializer(), it).device() } ?: TripDevice()
-                    decisionState.value = read(decisionFile) { StoreJson.decodeFromString(StoredDecision.serializer(), it).decision() }
-                    flagState.value = read(flagFile) { StoreJson.decodeFromString(StoredFlag.serializer(), it).flag() }
+                    deviceState.value = readJson(file) { StoreJson.decodeFromString(TripFile.serializer(), it).device() } ?: TripDevice()
+                    decisionState.value = readJson(decisionFile) { StoreJson.decodeFromString(StoredDecision.serializer(), it).decision() }
+                    flagState.value = readJson(flagFile) { StoreJson.decodeFromString(StoredFlag.serializer(), it).flag() }
                 }
                 loaded = true
             }
@@ -247,7 +247,7 @@ class TripStore(
             val next = transform(deviceState.value)
             if (next != deviceState.value) {
                 deviceState.value = next
-                withContext(Dispatchers.IO) { write(file, StoreJson.encodeToString(TripFile.serializer(), next.file())) }
+                withContext(Dispatchers.IO) { writeText(file, StoreJson.encodeToString(TripFile.serializer(), next.file())) }
             }
             next
         }
@@ -264,7 +264,7 @@ class TripStore(
                 ) {
                     decisionFile.delete()
                 } else {
-                    write(decisionFile, StoreJson.encodeToString(StoredDecision.serializer(), decision.stored()))
+                    writeText(decisionFile, StoreJson.encodeToString(StoredDecision.serializer(), decision.stored()))
                 }
             }
         }
@@ -277,7 +277,11 @@ class TripStore(
             if (flag == flagState.value) return
             flagState.value = flag
             withContext(Dispatchers.IO) {
-                if (flag == null) flagFile.delete() else write(flagFile, StoreJson.encodeToString(StoredFlag.serializer(), flag.stored()))
+                if (flag == null) {
+                    flagFile.delete()
+                } else {
+                    writeText(flagFile, StoreJson.encodeToString(StoredFlag.serializer(), flag.stored()))
+                }
             }
         }
     }
@@ -301,37 +305,6 @@ class TripStore(
                 decisionFile.delete()
                 flagFile.delete()
             }
-        }
-    }
-
-    private fun <T> read(
-        f: File,
-        decode: (String) -> T,
-    ): T? =
-        try {
-            if (f.exists()) decode(f.readText()) else null
-        } catch (_: IOException) {
-            null
-        } catch (_: SerializationException) {
-            null
-        } catch (_: IllegalArgumentException) {
-            null
-        }
-
-    private fun write(
-        f: File,
-        text: String,
-    ) {
-        try {
-            f.parentFile?.mkdirs()
-            val tmp = File(f.parentFile, f.name + ".tmp")
-            tmp.writeText(text)
-            if (!tmp.renameTo(f)) {
-                f.writeText(text)
-                tmp.delete()
-            }
-        } catch (_: IOException) {
-            // A full disk: the app keeps answering from memory.
         }
     }
 }

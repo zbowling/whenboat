@@ -12,6 +12,8 @@
 package dev.whenboat.app.reminders
 
 import dev.whenboat.app.data.StoreJson
+import dev.whenboat.app.data.readJson
+import dev.whenboat.app.data.writeText
 import dev.whenboat.core.engine.LiveBoat
 import dev.whenboat.core.engine.LiveFollow
 import dev.whenboat.core.engine.LiveRoll
@@ -24,9 +26,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.SerializationException
 import java.io.File
-import java.io.IOException
 import java.time.Instant
 
 /** What started the countdown. */
@@ -152,7 +152,7 @@ class FileLiveSessionStore(
     override suspend fun current(): LiveSession? =
         lock.withLock {
             if (!loaded) {
-                session = withContext(Dispatchers.IO) { read() }
+                session = withContext(Dispatchers.IO) { readJson(file) { StoreJson.decodeFromString(LiveSession.serializer(), it) } }
                 loaded = true
             }
             session
@@ -164,39 +164,8 @@ class FileLiveSessionStore(
             if (session == this.session) return
             this.session = session
             withContext(Dispatchers.IO) {
-                if (session ==
-                    null
-                ) {
-                    file.delete()
-                } else {
-                    write(StoreJson.encodeToString(LiveSession.serializer(), session))
-                }
+                if (session == null) file.delete() else writeText(file, StoreJson.encodeToString(LiveSession.serializer(), session))
             }
-        }
-    }
-
-    private fun read(): LiveSession? =
-        try {
-            if (file.exists()) StoreJson.decodeFromString(LiveSession.serializer(), file.readText()) else null
-        } catch (_: IOException) {
-            null
-        } catch (_: SerializationException) {
-            null
-        } catch (_: IllegalArgumentException) {
-            null
-        }
-
-    private fun write(text: String) {
-        try {
-            file.parentFile?.mkdirs()
-            val tmp = File(file.parentFile, file.name + ".tmp")
-            tmp.writeText(text)
-            if (!tmp.renameTo(file)) {
-                file.writeText(text)
-                tmp.delete()
-            }
-        } catch (_: IOException) {
-            // A full disk: the countdown keeps going from memory.
         }
     }
 }

@@ -14,6 +14,8 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import dev.whenboat.app.data.StoreJson
+import dev.whenboat.app.data.readJson
+import dev.whenboat.app.data.writeText
 import dev.whenboat.core.engine.FeatureSettings
 import dev.whenboat.core.engine.ReviewLog
 import dev.whenboat.core.engine.ReviewMoment
@@ -29,9 +31,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.SerializationException
 import java.io.File
-import java.io.IOException
 import java.time.Clock
 import java.time.Instant
 
@@ -135,33 +135,10 @@ class StoreReviews(
     private suspend fun save(next: ReviewLog) {
         if (next == log) return
         log = next
-        withContext(Dispatchers.IO) { write(StoreJson.encodeToString(StoredReviews.serializer(), next.stored())) }
+        withContext(Dispatchers.IO) { writeText(file, StoreJson.encodeToString(StoredReviews.serializer(), next.stored())) }
     }
 
-    private fun read(): ReviewLog =
-        try {
-            if (file.exists()) StoreJson.decodeFromString(StoredReviews.serializer(), file.readText()).log() else ReviewLog()
-        } catch (_: IOException) {
-            ReviewLog()
-        } catch (_: SerializationException) {
-            ReviewLog()
-        } catch (_: IllegalArgumentException) {
-            ReviewLog()
-        }
-
-    private fun write(text: String) {
-        try {
-            file.parentFile?.mkdirs()
-            val tmp = File(file.parentFile, file.name + ".tmp")
-            tmp.writeText(text)
-            if (!tmp.renameTo(file)) {
-                file.writeText(text)
-                tmp.delete()
-            }
-        } catch (_: IOException) {
-            // A full disk: the counts keep going from memory.
-        }
-    }
+    private fun read(): ReviewLog = readJson(file) { StoreJson.decodeFromString(StoredReviews.serializer(), it).log() } ?: ReviewLog()
 }
 
 /**

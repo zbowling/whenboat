@@ -5,6 +5,8 @@
 package dev.whenboat.app.push
 
 import dev.whenboat.app.data.StoreJson
+import dev.whenboat.app.data.readJson
+import dev.whenboat.app.data.writeText
 import dev.whenboat.core.engine.RoutePair
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -14,9 +16,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.SerializationException
 import java.io.File
-import java.io.IOException
 
 @Serializable
 data class StoredPair(
@@ -81,32 +81,9 @@ class RouteAlertStore(
     }
 
     private fun read(): RouteAlertState =
-        try {
-            if (file.exists()) StoreJson.decodeFromString(RouteAlertState.serializer(), file.readText()) else RouteAlertState()
-        } catch (_: IOException) {
-            RouteAlertState()
-        } catch (_: SerializationException) {
-            RouteAlertState()
-        } catch (_: IllegalArgumentException) {
-            RouteAlertState()
-        }
+        readJson(file) { StoreJson.decodeFromString(RouteAlertState.serializer(), it) } ?: RouteAlertState()
 
     private fun write(next: RouteAlertState) {
-        try {
-            if (next == RouteAlertState()) {
-                file.delete()
-                return
-            }
-            file.parentFile?.mkdirs()
-            val tmp = File(file.parentFile, file.name + ".tmp")
-            val text = StoreJson.encodeToString(RouteAlertState.serializer(), next)
-            tmp.writeText(text)
-            if (!tmp.renameTo(file)) {
-                file.writeText(text)
-                tmp.delete()
-            }
-        } catch (_: IOException) {
-            // A full disk: the choice holds until the process ends.
-        }
+        if (next == RouteAlertState()) file.delete() else writeText(file, StoreJson.encodeToString(RouteAlertState.serializer(), next))
     }
 }
