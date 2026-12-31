@@ -105,6 +105,11 @@ extension StoreScreenshots {
         var tries = 0
         held = 0
         while !main.exists {
+            // A simulator just started on a busy Mac can lose the tap: the ask still shows.
+            if held > 0, ask.exists {
+                ask.tap()
+                allowSystemAlert(preferring: 1, timeout: 1)
+            }
             hold(s.location, seconds: 4)
             if fallback.exists {
                 guard tries < 2 else {
