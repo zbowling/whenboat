@@ -88,8 +88,8 @@ struct EndsRoute: View {
 
     @ViewBuilder private var modes: some View {
         switch ends.from {
-        case .place(let place, let mode, let minutes):
-            PlaceModeRow(place: place, mode: mode, minutes: minutes, leg: .to).modeRowPlace(toFrom: 4)
+        case .place(let place, let mode, _):
+            PlaceModeRow(place: place, mode: mode, terminal: state.from.id).modeRowPlace(toFrom: 4)
         case .here, .own, .usual:
             if model.choosesGettingThere || model.locationOff { GettingThereRow(state: state, invites: false).modeRowPlace(toFrom: 4) }
         case .unset: EmptyView()
@@ -112,36 +112,33 @@ struct EndsRoute: View {
     }
 }
 
-/// The ways between a saved place and the ferry, as the mode row. A way the
-/// table has no minutes for, and the rider's own, ask for the minutes.
+/// The ways between a saved place and the ferry, as the mode row. `Custom
+/// time` asks for the minutes, and changes nothing until it has them.
 struct PlaceModeRow: View {
     @Environment(AppModel.self) private var model
     let place: SavedPlace
     let mode: GettingThere
-    let minutes: Int?
-    let leg: PlaceLeg
+    /// FROM.
+    let terminal: String
 
     @State private var asking = false
 
     var body: some View {
         let options = Pace.gettingThereChoices(model.lang)
+        let own = model.ends.ownMinutes(place.id, terminal, .to)
         TravelModeRow(options: options, selected: mode, label: L10n.tr(model.lang, "ends.gettingThere")) { way in
-            choose(way, nil)
+            if let choice = model.ends.tapped(way, beside: place.id, terminal, .to) { model.leave(.place(choice)) }
             if way == .other { asking = true }
         }
         .popover(isPresented: $asking) {
             TypedTimeChoice(
                 title: L10n.tr(model.lang, "ends.howLongTo", ["place": place.label(model.lang)]),
-                choices: TimingSettingsSection.choices(including: minutes), current: minutes
+                choices: TripEnds.minuteChoices(including: own), current: own
             ) { n in
-                choose(.other, n)
+                model.leave(.place(PlaceChoice(place: place.id, mode: .other, minutes: n)))
                 asking = false
             }
         }
-    }
-
-    private func choose(_ way: GettingThere, _ n: Int?) {
-        model.leave(.place(PlaceChoice(place: place.id, mode: way, minutes: n)))
     }
 }
 #endif

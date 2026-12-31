@@ -129,6 +129,42 @@ import Testing
         #expect(ends.fromEnd(Self.sf, input(typed)) == .place(Self.home, mode: .walk, minutes: walk))
     }
 
+    /// The mode row beside a place: `Custom time` changes nothing until the rider has picked its minutes.
+    @Test func customTimeBesideAPlaceWaitsForItsMinutes() {
+        var ends = TripEnds()
+        ends.add(Self.home)
+        ends.leave(from: Self.sf, .place(PlaceChoice(place: "home", mode: .bike)))
+        #expect(ends.tapped(.walk, beside: "home", Self.sf, .to) == PlaceChoice(place: "home", mode: .walk))
+        #expect(ends.tapped(.other, beside: "home", Self.sf, .to) == nil)
+        ends.leave(from: Self.sf, .place(PlaceChoice(place: "home", mode: .other, minutes: 25)))
+        ends.leave(from: Self.sf, .place(PlaceChoice(place: "home", mode: .bike)))
+        #expect(ends.tapped(.other, beside: "home", Self.sf, .to) == PlaceChoice(place: "home", mode: .other))
+        #expect(ends.tapped(.other, beside: "home", Self.alameda, .to) == nil, "another terminal has its own minutes")
+        ends.leave(from: Self.sf, .place(PlaceChoice(place: "home", mode: .other)))
+        #expect(ends.fromEnd(Self.sf, input(typed)) == .place(Self.home, mode: .other, minutes: 25), "the remembered minutes come back")
+    }
+
+    @Test func theMinutesOfferedRunToNinety() {
+        #expect(TripEnds.minuteChoices(including: nil) == [5, 10, 15, 20, 30, 45, 60, 90])
+        #expect(TripEnds.minuteChoices(including: 60) == [5, 10, 15, 20, 30, 45, 60, 90])
+        #expect(TripEnds.minuteChoices(including: 25) == [5, 10, 15, 20, 25, 30, 45, 60, 90])
+    }
+
+    /// `More exact times` asks about where the rider is only for a trip that starts there.
+    @Test func onlyATripFromASavedPlaceOrAClearedStartStartsElsewhere() {
+        var ends = TripEnds()
+        ends.add(Self.home)
+        #expect(ends.startsHere(Self.sf))
+        ends.leave(from: Self.sf, FromChoice.none)
+        #expect(!ends.startsHere(Self.sf))
+        ends.leave(from: Self.sf, .place(PlaceChoice(place: "home", mode: .walk)))
+        #expect(!ends.startsHere(Self.sf) && ends.startsHere(Self.alameda))
+        ends.leave(from: Self.alameda, .place(PlaceChoice(place: "gone", mode: .walk)))
+        #expect(ends.startsHere(Self.alameda), "a place that was removed leaves no choice behind")
+        ends.leave(from: Self.sf, nil)
+        #expect(ends.startsHere(Self.sf))
+    }
+
     @Test func aLengthIsHeardInFull() {
         #expect(EndsText.heard("Work · 12 min walk from the ferry", lang: "en") == "Work, 12 minutes walk from the ferry")
         #expect(EndsText.heard("1 min to the ferry", lang: "en") == "1 minute to the ferry")

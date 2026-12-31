@@ -561,7 +561,7 @@ private struct MinuteChips: View {
     @ScaledMetric(relativeTo: .footnote) private var chipWidth: CGFloat = 66
 
     var body: some View {
-        let all = Array(Set(TripEnds.minuteChoices + [selected].compactMap { $0 })).sorted()
+        let all = TripEnds.minuteChoices(including: selected)
         LazyVGrid(columns: [GridItem(.adaptive(minimum: chipWidth), spacing: 8)], alignment: .leading, spacing: 8) {
             ForEach(all, id: \.self) { n in
                 let on = n == selected
