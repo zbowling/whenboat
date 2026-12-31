@@ -1,4 +1,5 @@
 // Which way is the rider going right now? Pure; pinned by service/fixtures/direction/cases.json.
+// Not called by the app: the board's trip comes from `chooseTrip` (trip.ts), and no screen edits a commute.
 
 import { type Lang, tr } from "./i18n";
 import { addDays, clockTime, isoWeekday, localDate, localParts, zonedInstant } from "./time";
@@ -115,7 +116,7 @@ export function directionCaption(
   return tr(lang, `direction.${d}.${choice.inWindow ? "automatic" : "outside"}`);
 }
 
-export const BROWSING_CAPTION = "BROWSING";
+/** The caption of a route picked without a commute. */
 export const browsingCaption = (lang: Lang = "en") => tr(lang, "direction.browsing");
 
 /** Problems that block saving a commute, in display order (empty = valid). */

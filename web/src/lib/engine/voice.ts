@@ -1,7 +1,7 @@
 // What Siri, Shortcuts and Spotlight say (docs/domain/siri.md). Pure; pinned
 // by service/fixtures/siri/cases.json. Swift (Voice.swift) and Kotlin
-// (Voice.kt) build the same text. Only the Apple apps speak it; the web keeps
-// it as the reference engine.
+// (Voice.kt) build the same text.
+// Not called by the app: only the Apple apps speak it. The fixtures are checked against this first.
 
 import { firstSentence, type Lang, listOf, sentences, tr } from "./i18n";
 import { dateLine, routeLine } from "./labels";

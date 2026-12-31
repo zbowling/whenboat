@@ -4,8 +4,8 @@
 // for both layers: the countdown with no location, and a trip the rider
 // started with On my way, with or without location. Pinned by
 // service/fixtures/live/cases.json; Swift (`LiveContent.make`) and Kotlin
-// (`liveContent`) implement the same rules. The web shows nothing: this is the
-// reference the fixtures are checked against first.
+// (`liveContent`) implement the same rules.
+// Not called by the app: the web has no Live Activity. The fixtures are checked against this first.
 
 import { evaluate, type Evaluated, FRESH_ESTIMATE_SECONDS } from "./answer";
 import {

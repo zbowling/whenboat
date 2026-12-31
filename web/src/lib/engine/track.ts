@@ -31,7 +31,10 @@ export const TRACK_LINGER_MINUTES = 2;
 export const WAVE_MOTION_LABEL = "Wave motion";
 export const WAVE_MOTION_FOOTER =
   "The wave drifts and the boat bobs while the times are current. The boat moves with the timetable. Its place isn't tracked.";
-/** The Wave motion setting's label and footer in `lang`. */
+/**
+ * The Wave motion setting's label and footer in `lang`.
+ * Not called by the app: the page names the catalog's keys (`data-i18n`).
+ */
 export const waveMotionWords = (lang: Lang = "en") => ({
   label: tr(lang, "track.waveMotion"),
   footer: tr(lang, "track.waveMotionFooter"),
@@ -146,6 +149,7 @@ function phaseOf(e: Evaluated, now: number): BoatPhase | null {
 
 /**
  * A sailing's phase at `now`; null when it isn't usable (cancelled, skips the stop, no boarding or drop-off).
+ * Not called by the app: the track reads the same `phaseOf` for the boats it draws.
  * Flow: docs/flows/track.md#tell-each-boats-phase
  */
 export function boatPhase(
@@ -332,7 +336,10 @@ export const TRACK_MIN_WIDTH = 240;
 export const TRACK_WINDOW_MIN_MINUTES = 60;
 export const TRACK_WINDOW_MAX_MINUTES = 150;
 export const TRACK_WINDOW_LEAD_ROOM_MINUTES = 20;
-/** W wants room for this many typical headways. */
+/**
+ * W wants room for this many typical headways.
+ * Not called by the app: `continuumWindow` works it out in whole numbers.
+ */
 export const TRACK_WINDOW_HEADWAYS = 2.5;
 /** The slowest mode's buoy keeps this much rail behind it. */
 export const TRACK_WINDOW_BUOY_ROOM_MINUTES = 10;

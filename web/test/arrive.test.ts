@@ -2,7 +2,6 @@
 import { describe, expect, it } from "vitest";
 import { computeAnswer } from "../src/lib/engine/answer";
 import {
-  arriveEnds,
   computeArriving,
   arriveByLabel,
   firstTime,
@@ -166,17 +165,11 @@ describe("leaving from a place the rider set", () => {
 
 describe("the time a rider means", () => {
   const tz = "America/Los_Angeles";
-  const now = parseInstant("2026-12-07T16:48:00-08:00");
   for (const c of doc.nextTime.cases)
     it(c.id, () => {
       const [h, m] = c.time.split(":").map(Number);
       expect(nextTimeOfDay(h, m, parseInstant(c.now), tz)).toBe(parseInstant(c.expect));
     });
-  it("ends when it comes", () => {
-    expect(arriveEnds({ at: now + 1, setAt: now, afterMinutes: 0 }, now)).toBe(now + 1);
-    expect(arriveEnds({ at: now, setAt: now, afterMinutes: 0 }, now)).toBeNull();
-    expect(arriveEnds(null, now)).toBeNull();
-  });
 });
 
 describe("a tap on − or +", () => {

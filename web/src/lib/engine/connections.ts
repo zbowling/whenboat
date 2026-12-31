@@ -48,7 +48,10 @@ export interface ConnectionRow {
   spoken: string | null;
 }
 
-/** Shown once at the top of a timetable list that has any connection. */
+/**
+ * Shown once at the top of a timetable list that has any connection.
+ * Not called by the app: it shows the note in the rider's language (`connectionsNote`).
+ */
 export const CONNECTIONS_NOTE = "WhenBoat's connections, from the timetable. Not guaranteed.";
 /** CONNECTIONS_NOTE in `lang`. */
 export const connectionsNote = (lang: Lang = "en") => tr(lang, "connections.note");

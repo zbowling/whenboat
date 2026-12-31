@@ -404,6 +404,7 @@ function pairRule(a: View, b: View, r: number, accuracyMeters: number, close: bo
  * (commute-model.md, "Which of two is nearer"). The walk table decides
  * first; the straight line is a last step, floored by walk paths.
  * Mode-independent: it never uses the shown terminal's mode, parking or plan.
+ * Not called by the app: Woodstock chooses between its two docks with it; the board uses `nearestTerminal`.
  * Flow: docs/flows/where-you-are.md#compare-two-terminals
  */
 export function nearerEnd(args: {

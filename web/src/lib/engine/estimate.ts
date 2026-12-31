@@ -17,6 +17,7 @@ export interface WalkEstimate {
 const ceilMinutes = (meters: number, kmh: number) => Math.ceil((meters * 60) / (kmh * 1000));
 const km = (meters: number) => (Math.floor(meters / 100) / 10).toFixed(1);
 
+/** Not called by the app: a time to the terminal is the rider's own or the travel table's. */
 export function walkEstimate(input: {
   pathMeters: number | null;
   paceKmh: number | null;

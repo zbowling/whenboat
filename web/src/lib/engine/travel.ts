@@ -240,13 +240,6 @@ export function decodeLayer(layer: TravelLayer): DecodedLayer {
   return d;
 }
 
-/** Rows of cells, row 0 (the southernmost) first: the readable form of a layer. */
-export function layerGrid(layer: TravelLayer, which: "lo" | "hi"): number[][] {
-  const d = decodeLayer(layer);
-  const bytes = d[which];
-  return Array.from({ length: d.rows }, (_, r) => Array.from(bytes.subarray(r * d.cols, (r + 1) * d.cols)));
-}
-
 /** No trustworthy value in this layer: unreachable, near the routing limit, over 253, or across a listed bridge. */
 const NO_ESTIMATE = 254;
 /** Nothing of the graph in the cell (water, unmapped land): ignored. */
@@ -263,6 +256,7 @@ export const isTravelMode = (m: string): m is TravelMode => m === "walk" || m ==
  * parking minutes, or null for the table's park-and-walk default;
  * `previous` is the last usable band for this terminal and mode, used only
  * for `confident`.
+ * Not called by the app: it reads the same band from `travelBandDetail`, with its floor.
  * Flow: docs/flows/time-to-terminal.md#look-the-fix-up
  */
 export function travelBand(args: {
@@ -592,6 +586,7 @@ export type HoldCall =
  * raises the hold to it (an equal candidate renews the band, so a rider
  * standing still keeps `from here`; a lower one never replaces it). A
  * `show` more than 15 min after the held band's fix drops it.
+ * Not called by the app: a trip holds its time with `paceHold` (pace.ts).
  */
 export function holdBasis(held: Held | null, call: HoldCall): Held | null {
   const current = held && sameHoldKey(held.key, call.key) ? held : null;
@@ -665,6 +660,7 @@ export const NO_ESTIMATE_REASONS: ReadonlySet<OffReason> = new Set<OffReason>([
  * estimate from here` like any terminal without a table, and a band to
  * another operator's gates is never used. Pinned by operators/cases.json
  * `pairHere`.
+ * Not called by the app: it asks for no estimate where `applies` is false (here-session.ts).
  */
 export function pairHere(here: Here | null, applies: boolean): Here | null {
   if (applies || here === null) return here;

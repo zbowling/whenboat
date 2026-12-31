@@ -586,7 +586,3 @@ export function routerPoint(latE6: number, lonE6: number): string {
   };
   return `${one(latE6)},${one(lonE6)}`;
 }
-
-/** The instant the setting ends, or null when it isn't ahead: one more time the screen changes at. */
-export const arriveEnds = (arriveBy: ArriveBy | null, now: number): number | null =>
-  arriveBy && arriveBy.at > now ? arriveBy.at : null;

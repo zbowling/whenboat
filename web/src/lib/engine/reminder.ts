@@ -112,6 +112,7 @@ function alertText(
  * `San Francisco → Alameda Seaplane, 5:20 PM ferry · alert 5:00 PM`
  * (Spanish `…, inicio de viaje a la 1:00 p. m. · alerta a las 12:40 p. m.`).
  * Both times carry their day period on a 12-hour clock.
+ * Not called by the app: the board's Settings doesn't list the reminder.
  */
 export function reminderLine(args: {
   from: string;
@@ -655,6 +656,7 @@ export function sheetCannotLine(args: {
  * under the sheet's own default (`sheetAccessMinutes`). Without `here` it
  * is the typed choice. `armed` is the reminder already armed on this route
  * (its minutes count only for its own sailing), or null.
+ * Not called by the app: the board has no such shortcut, and its sheet opens for a boat already chosen.
  * Flow: docs/flows/reminder.md#start-from-the-right-minutes
  */
 export function remindTarget(args: {

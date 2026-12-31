@@ -780,6 +780,7 @@ export function tripAnnouncement(
  * device only, so a restore asks again, once; the switch shows what's true,
  * so a restored wish with no grant behaves as location off. `find`: with no
  * trip known, finding the terminal isn't finished.
+ * Not called by the app: the board asks from `askedAt` itself, and the location session knows the grant.
  */
 export function setupState(args: { useLocation: boolean; askedAt: number | null; granted: boolean; known: boolean }): {
   ask: boolean;

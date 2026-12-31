@@ -29,14 +29,15 @@ import { parseInstant } from "../src/lib/engine/time";
 import {
   type Band,
   bandLabel,
+  decodeLayer,
   type Here,
   holdBasis,
   type HoldCall,
   isqrt,
-  layerGrid,
   planLine,
   straightFromHere,
   travelBand,
+  type TravelLayer,
   type TravelTable,
 } from "../src/lib/engine/travel";
 import type { FootnoteSegment, RowStatus } from "../src/lib/engine/types";
@@ -57,6 +58,12 @@ const hereIn = (h: Json): Here | null =>
         ...(h.ways ? { ways: h.ways.map((w: Json) => ({ ...w, observedAt: parseInstant(w.observedAt) })) } : {}),
       }
     : null;
+/** Rows of cells, row 0 (the southernmost) first: the readable form of a layer. */
+function layerGrid(layer: TravelLayer, which: "lo" | "hi"): number[][] {
+  const d = decodeLayer(layer);
+  const bytes = d[which];
+  return Array.from({ length: d.rows }, (_, r) => Array.from(bytes.subarray(r * d.cols, (r + 1) * d.cols)));
+}
 /** A footnote or caption as the fixtures pin it: segments without the spoken form, and the spoken forms. */
 const pinned = (segments: FootnoteSegment[]) => ({
   segments: segments.map(({ kind, text, url }) => ({ kind, text, url })),

@@ -2,6 +2,7 @@
 // short value the app saves for the surfaces that never see a location
 // (widgets, the watch, the Live Activity, the Android tile). It names a
 // terminal, a way and a time, and nothing else: no coordinates, no distance.
+// Not called by the app: the web board has no such surface. The fixtures are checked against this first.
 import type { TooFar } from "./types";
 
 /** The flag's format version; a reader that doesn't know it ignores the flag. */

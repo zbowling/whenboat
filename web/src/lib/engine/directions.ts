@@ -153,7 +153,10 @@ export function directionsAppName(app: DirectionsApp, lang: Lang = "en"): string
   }
 }
 
-/** The button's accessibility label and hint: `Directions to {terminal}`, `Opens {app}` or `Choose a map app`. */
+/**
+ * The button's accessibility label and hint: `Directions to {terminal}`, `Opens {app}` or `Choose a map app`.
+ * Not called by the app: its link says that it opens a new tab (directions-ui.ts).
+ */
 export function directionsWords(
   terminalName: string,
   app: DirectionsApp | null,

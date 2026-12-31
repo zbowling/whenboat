@@ -112,6 +112,7 @@ export const firm = (band: Pick<PaceBand, "precise" | "agrees">) => band.precise
  * for a bike the minute to wheel it aboard and, for a drive, parking.
  * `parkingMinutes` is what the band's `hi` used (the rider's, or the table's
  * park-and-walk minutes); a bike never reads it, nor the approach delay.
+ * Not called by the app: `travelBandDetail` (travel.ts) gives the floor with the band.
  * Flow: docs/flows/time-to-terminal.md#scale-by-pace
  */
 export function bandFloor(args: {
@@ -167,11 +168,17 @@ export function paceEffect(band: PaceBandMinutes | null, pace: string, lang: Lan
   return { text: tr(lang, `pace.${which}`, params), spoken: tr(lang, `pace.spoken.${which}`, params) };
 }
 
-/** PACES' labels and lines in `lang` (Settings → Your pace). */
+/**
+ * PACES' labels and lines in `lang` (Settings → Your pace).
+ * Not called by the app: the page names the catalog's keys (`data-i18n`).
+ */
 export const paceSteps = (lang: Lang = "en"): PaceStep[] =>
   PACES.map((p) => ({ ...p, label: tr(lang, `pace.${p.id}.label`), line: tr(lang, `pace.${p.id}.line`) }));
 
-/** GETTING_THERE's labels and lines in `lang` (Settings → Getting there). */
+/**
+ * GETTING_THERE's labels and lines in `lang` (Settings → Getting there).
+ * Not called by the app: the page names the catalog's keys (`data-i18n`).
+ */
 export const gettingThereChoices = (lang: Lang = "en") =>
   GETTING_THERE.map((g) => ({
     ...g,
@@ -599,7 +606,8 @@ export function unplaced(args: {
  * Whether a surface that never sees a location has no time to `terminal` to
  * answer with, though location is on (pace/cases.json `neverTimed`): no time of
  * the rider's own, and no look that ever estimated the trip there in their
- * way. Its plan is then `unplaced`. The web board has no such surface.
+ * way. Its plan is then `unplaced`.
+ * Not called by the app: the web board has no such surface.
  * Flow: docs/flows/time-to-terminal.md#know-when-there-is-no-time
  */
 export const neverTimed = (args: {
