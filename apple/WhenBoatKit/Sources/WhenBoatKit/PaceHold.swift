@@ -122,8 +122,9 @@ public struct PaceHold: Hashable, Sendable, LocationRedacted {
     /// The basis while no band in the rider's way is usable: the longest of
     /// the usual time, the hold, the drive figure beyond the walk table
     /// (`driveBand`) and the straight line near departure (`straight`, never
-    /// scaled by the pace). A tie keeps the one before it. `held` is the hold
-    /// whose key matches.
+    /// scaled by the pace). A hold as long as the usual time names its band; the
+    /// last two count only when longer than both. `held` is the hold whose key
+    /// matches.
     /// Flow: docs/flows/time-to-terminal.md#hold-the-estimate
     public static func unbandedBasis(
         near: Bool, held: Self?, usual: Int, pace: String, driveBand: PaceMinutes?, straight: Int?
