@@ -1,5 +1,6 @@
 // Strict query/path parameter parsing. Unknown, duplicate or empty
 // parameters are rejected; ids are lowercased before validation.
+// Rules: docs/api.md "Validation and errors".
 
 import { isDate } from "../lib/time.ts";
 import { badRequest, HttpError } from "./http.ts";

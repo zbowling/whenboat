@@ -1,6 +1,7 @@
 // A source's feed bytes: downloaded from the operator, or built from a
 // transcription in the region config (lib/transcription.ts). Kept apart from
 // the tables so the API, which reads the region config, never imports ZIP code.
+// Rules: docs/data-pipeline.md "Transcribed timetables".
 
 import { zipSync } from "fflate";
 import { sha256Hex } from "../hash.ts";

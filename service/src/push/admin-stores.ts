@@ -1,5 +1,6 @@
 // The admin API's store numbers, from what the ingest Worker last read
 // (ingest/stores.ts). The stores' keys are on that Worker, never here.
+// Rules: docs/operations.md "Store numbers".
 
 import { unavailable } from "../api/http.ts";
 import {

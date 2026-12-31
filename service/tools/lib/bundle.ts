@@ -1,5 +1,6 @@
-// Bundled timetable snapshot: one raw-DEFLATE JSON document per region that
-// every app ships, so it can answer before it ever reaches the API. Built from
+// Makes and reads the bundled timetable, one raw-DEFLATE JSON document per region.
+// Every app ships it, so it can answer before it ever reaches the API
+// (docs/flows/timetable-data.md "Start from the bundled copy"). Built from
 // the same importer and API code as the live service: the manifest and
 // terminal catalog are exactly what /v1 serves for that version, and each day
 // is the published DayFile.

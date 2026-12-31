@@ -1,7 +1,8 @@
-// Boats known by the positions they broadcast themselves (AIS), for an
-// operator whose own feed has none. AIS says where a boat is, never which
-// sailing it is on: that is worked out here from the timetable. Pure: the
-// ingest Worker's poller fetches the reports (poll.ts) and `/vessels` reads them.
+// Places the boats known only by the positions they broadcast themselves (AIS),
+// for an operator whose own feed has none (docs/data-pipeline.md "Boats known
+// by AIS"). AIS says where a boat is, never which sailing it is on: that is
+// worked out here from the timetable. Pure: the ingest Worker's poller fetches
+// the reports (poll.ts) and `/vessels` reads them.
 
 import { isObject } from "../json.ts";
 import type { DayFile, DayTrip } from "../types.ts";

@@ -1,8 +1,9 @@
-// ObjectStore over `wrangler r2 object get/put`, for the advisory CLI. Staging
+// ObjectStore over `wrangler r2 object get/put`, for the CLIs that write to the
+// API's bucket (docs/operations.md "Posting an advisory"). Staging
 // and production go through the local Cloudflare login (`--remote`), so
-// writing an advisory needs no R2 API token and no new secret. Local uses the
+// a write needs no R2 API token and no other secret. Local uses the
 // miniflare state `npm run dev` reads (`--local --persist-to`). Only get/put:
-// that's all the CLI needs.
+// that's all the CLIs need.
 
 import { spawn } from "node:child_process";
 import { readFileSync } from "node:fs";

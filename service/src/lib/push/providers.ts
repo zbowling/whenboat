@@ -1,6 +1,6 @@
 // The two push providers: APNs for Apple, FCM topics for Android. Requests
 // only, no storage: src/push keeps the signed tokens. A device token is never
-// put in an error or a log line.
+// put in an error or a log line. Rules: docs/domain/route-alerts.md "Sending".
 
 import { apnsPayload, APPS, fcmData, topicFor, type AppName, type PushJob } from "./message.ts";
 import { askGoogleToken } from "../google-auth.ts";

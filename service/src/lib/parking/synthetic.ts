@@ -1,5 +1,6 @@
 // Invented parking counts for development and tests: the same instant always
 // gives the same counts. Every lot holds 100 spaces here, unlike any real lot.
+// Production refuses them (docs/domain/parking.md "Live counts").
 
 import type { ParkingProvider } from "./provider.ts";
 import type { LotConfig } from "./types.ts";

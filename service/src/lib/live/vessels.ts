@@ -1,5 +1,6 @@
-// Live boat positions: one operator's GTFS-realtime vehicle positions (JSON),
-// joined to the published day file and terminal catalog so every boat names
+// Joins one operator's vehicle positions to the published timetable
+// (docs/flows/live-boats.md "Join each boat to its sailing"). The positions are
+// GTFS-realtime in JSON. The day file and the terminal catalog give every boat
 // the sailing it is on, where it is headed and where it is docked. Pure: the
 // ingest Worker's poller fetches the feed (poll.ts) and `/vessels` reads it.
 

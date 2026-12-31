@@ -1,7 +1,7 @@
-// POST /v1/sharing: one feature count or one rough distance a rider chose to
-// share (docs/flows/sharing.md). A total per month goes up by one in D1. A
-// feature count is also one data point in Analytics Engine, which stamps it
-// with its arrival time and drops it after three months. No IP address, no
+// Answers POST /v1/sharing, one feature count or one rough distance a rider
+// chose to share (docs/flows/sharing.md). A total per month goes up by one in
+// D1. A feature count is also one data point in Analytics Engine, which stamps
+// it with its arrival time and drops it after three months. No IP address, no
 // geography, and nothing is logged.
 
 import { isObject } from "../lib/json.ts";

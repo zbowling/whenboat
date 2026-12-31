@@ -1,3 +1,6 @@
+// An object store in memory, for tests, tools and the bundled timetable's
+// in-memory publish (docs/data-pipeline.md "Publishing").
+
 import { sha256Hex } from "../hash.ts";
 import type {
   DeleteOptions,

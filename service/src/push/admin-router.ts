@@ -1,6 +1,6 @@
 // The admin API's view of the router (contracts/admin.yaml): the counts the
 // API and router Workers keep (lib/router/use.ts), for each router this
-// deployment is told of.
+// deployment is told of. What they mean: docs/domain/travel-router.md "Watching it".
 import { notFound } from "../api/http.ts";
 import { routerSql, routerUse } from "../lib/router/use.ts";
 import { USAGE_ZONE, usageDates } from "../lib/usage.ts";

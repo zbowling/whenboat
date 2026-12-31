@@ -1,3 +1,7 @@
+// Reads a request body or a download up to a size limit, and stops as soon as
+// it is crossed. Used for the API's POST bodies (docs/api.md "Endpoints"), a
+// feed's ZIP and 511's answers (docs/data-pipeline.md).
+
 export class TooLargeError extends Error {}
 
 /** Reads a body up to `maxBytes`, aborting as soon as the limit is crossed. */

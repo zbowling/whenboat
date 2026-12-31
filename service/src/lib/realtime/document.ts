@@ -1,5 +1,6 @@
-// What a poll (poll.ts) makes of realtime.json: the stored document and the
-// feeds the poll read, merged. It writes nothing and never touches the budget.
+// Merges the feeds a poll (poll.ts) read into the stored realtime.json. It
+// writes nothing and never touches the budget.
+// Rules: docs/data-pipeline.md "Each poll".
 
 import type { RegionConfig, SourceConfig } from "../../regions/types.ts";
 import { REALTIME_CLOCK_SKEW_SECONDS, REALTIME_FRESH_SECONDS } from "../board.ts";

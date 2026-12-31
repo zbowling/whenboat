@@ -1,8 +1,11 @@
-// `GET /v1/basemap/{file}`: the map under the Live boats tab (a PMTiles
-// archive of the region, its MapLibre styles and their glyphs), stored in the
-// API's bucket under `basemap/` by tools/basemap.ts. Single HTTP byte ranges
-// are honored, which is how PMTiles readers fetch tiles from one file. Read
-// from R2 like every route: no upstream fetch, no secret.
+// Serves the files of the map under the Live boats tab, and the content packs the
+// apps download. Rules: docs/api.md "Endpoints" and docs/domain/content-packs.md.
+//
+// `GET /v1/basemap/{file}` is a PMTiles archive of the region, its MapLibre styles
+// and their glyphs, stored in the API's bucket under `basemap/` by
+// tools/basemap.ts. Single HTTP byte ranges are honored, which is how PMTiles
+// readers fetch tiles from one file. Read from R2 like every route: no upstream
+// fetch, no secret.
 //
 // Each answer to a GET is kept in the data center's Cache API copy, keyed by
 // the file and the range asked for: every reader of one archive asks for the
@@ -11,9 +14,8 @@
 // a 206, so a range is stored as a 200 that carries its Content-Range in
 // RANGE_HEADER and is answered as a 206 again.
 //
-// `GET /v1/content/{file}` serves the content packs the apps download
-// (docs/domain/content-packs.md), stored under `content/` by tools/content.ts,
-// the same way.
+// `GET /v1/content/{file}` is served the same way, from `content/`, where
+// tools/content.ts stores the packs.
 
 import { CORS_HEADERS, HttpError } from "./http.ts";
 import type { ObjectStore } from "../lib/store/types.ts";

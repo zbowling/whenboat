@@ -1,5 +1,5 @@
-// Minimal protobuf wire-format reader: enough to walk GTFS-Realtime messages
-// field by field and skip everything we don't use.
+// Minimal protobuf reader, enough to walk GTFS-Realtime messages field by field
+// and skip what gtfsrt.ts doesn't use (docs/data-pipeline.md "Realtime").
 
 export class ProtobufError extends Error {}
 

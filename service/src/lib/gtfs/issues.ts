@@ -1,3 +1,6 @@
+// The problems an import finds: errors, which reject it, and warnings, which
+// are published with the version (docs/data-pipeline.md "Static import", step 3).
+
 export interface Issue {
   code: string;
   file: string;

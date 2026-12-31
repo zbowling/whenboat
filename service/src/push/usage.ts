@@ -1,5 +1,5 @@
-// The admin API's usage counts (contracts/admin.yaml): feature counts by day
-// from Analytics Engine, and the monthly totals from D1. Counts only: neither
+// Answers the admin API's usage counts, by day from Analytics Engine and by
+// month from D1 (docs/flows/sharing.md "Read the counts"). Counts only: neither
 // answer holds a time finer than a day.
 import { FEATURES, PLATFORMS, type StoredTotal } from "../api/sharing.ts";
 import { badRequest, HttpError, notFound } from "../api/http.ts";

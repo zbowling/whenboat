@@ -1,6 +1,7 @@
-// whenboat-api request handling, independent of the Workers runtime so the
-// same code runs under workerd (src/api/index.ts) and in Node tests. Reads
-// only from the object store: no upstream fetches, no unzipping, no secrets.
+// Every route of the public API (docs/api.md). It is independent of the Workers
+// runtime, so the same code runs under workerd (src/api/index.ts) and in Node
+// tests. Reads only from the object store: no upstream fetches, no unzipping,
+// no secrets.
 
 import { AdvisoryDocumentError, alertsFeed, readAdvisoryDocument, type StoredAdvisory } from "../lib/advisories.ts";
 import { fileRoute, serveFile } from "./files.ts";

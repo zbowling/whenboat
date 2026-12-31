@@ -2,7 +2,7 @@
 // The map under the Live boats tab: a PMTiles extract of the region from the
 // Protomaps daily OpenStreetMap build, MapLibre styles (light and dark) from
 // @protomaps/basemaps, and the glyphs their labels use. `/v1/basemap/{file}`
-// serves them from the API's bucket under `basemap/`.
+// serves them from the API's bucket under `basemap/` (docs/api.md "Endpoints").
 //
 //   node tools/basemap.ts build  [--date YYYYMMDD] [--out .data/basemap]
 //   node tools/basemap.ts upload --env local|staging|production [--out .data/basemap] [--yes]

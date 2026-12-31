@@ -1,8 +1,8 @@
-// Pure aggregation for the travel table (docs/domain/travel-time.md
-// "Precompute pipeline", steps 5–10, and "Routing and the precompute (bike)"):
-// tree edges become samples, samples are binned into cells, and the walk,
-// drive and bike cell rules turn cell statistics into `lo`/`hi` bytes. No
-// I/O: tools/lib/travel-build.ts feeds it.
+// Turns routed times into the travel table's cells (docs/domain/travel-time.md
+// "Precompute pipeline", steps 5–10). Tree edges become samples, samples are
+// binned into cells, and the walk, drive and bike cell rules turn cell
+// statistics into `lo`/`hi` bytes. Bike rules: the same page, "Routing and the
+// precompute (bike)". Pure, with no I/O: tools/lib/travel-build.ts feeds it.
 
 import { BIKE, DRIVE, MAX_DATA, NO_ESTIMATE, NO_NETWORK, SAMPLE_STEP_M, WALK, type TravelMode } from "./constants.ts";
 import {

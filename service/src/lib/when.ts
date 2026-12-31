@@ -1,4 +1,5 @@
-// Times as a person types them, for the advisory CLI and the admin API.
+// Times as a person types them, for the advisory CLI and the admin API
+// (docs/operations.md "Posting an advisory").
 
 import { parseAdvisoryInstant } from "./advisories.ts";
 import { addDays, isDate, localDate, localParts, zonedInstant } from "./time.ts";

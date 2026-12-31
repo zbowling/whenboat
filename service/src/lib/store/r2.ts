@@ -1,5 +1,6 @@
 // Adapter for an R2 bucket binding (Workers, or getPlatformProxy in Node).
 // Structural types keep this file free of Workers-only type imports.
+// What is stored, and how writes are ordered: docs/data-pipeline.md "Publishing".
 
 import type { DeleteOptions, ObjectInfo, ObjectStore, PutOptions, RangedObject, StoredObject } from "./types.ts";
 

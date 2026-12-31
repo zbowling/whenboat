@@ -1,5 +1,6 @@
-// Public response shapes (mirror service/contracts/openapi.yaml) plus the
-// internal storage records the importer, ingest and API share.
+// The public API's response shapes, and the records the importer, ingest and
+// API share. The shapes mirror contracts/openapi.yaml (docs/api.md); the
+// records are in docs/data-pipeline.md.
 
 export type ISODateTime = string;
 export type ISODate = string;

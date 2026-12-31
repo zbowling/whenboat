@@ -1,5 +1,6 @@
 // The R2 bucket `wrangler dev` uses locally, opened through getPlatformProxy
 // with the same persistence directory (.wrangler/state/v3).
+// How it is seeded: docs/operations.md "Local preview".
 
 import { join } from "node:path";
 import { getPlatformProxy } from "wrangler";

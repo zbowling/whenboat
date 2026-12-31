@@ -1,7 +1,7 @@
-// POST /v1/regions/{region}/search: addresses, streets and places while a
-// rider types (docs/domain/address-search.md). Nothing of a question is kept,
-// for the reasons in travel.ts: it comes in the request's body, no cache holds
-// its answer, and no error repeats it.
+// Answers POST /v1/regions/{region}/search with addresses, streets and places
+// while a rider types (docs/domain/address-search.md). Nothing of a question is
+// kept, for the reasons in travel.ts: it comes in the request's body, no cache
+// holds its answer, and no error repeats it.
 
 import { directoryKey, type Directory } from "../lib/search/index-format.ts";
 import { search, TEXT_MAX } from "../lib/search/search.ts";

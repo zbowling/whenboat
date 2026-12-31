@@ -1,4 +1,5 @@
-// GraphHopper 11.1 `/spt` CSV: one row per shortest-path-tree label. With
+// Reads the CSV of GraphHopper 11.1's `/spt`, one row per shortest-path-tree
+// label (docs/domain/travel-time.md "Steps"). With
 // `reverse_flow=true` each row is a tree edge from `prev` (nearer the root, the
 // access point) to `node`, and `time`/`distance` run from the node to the root.
 // Columns confirmed against SPTResource 11.1 (its class names every one below).

@@ -1,5 +1,6 @@
 // RFC 4180 CSV as GTFS uses it: optional UTF-8 BOM, CRLF or LF, quoted fields
 // with doubled quotes, header names trimmed. Blank lines are skipped.
+// Part of the static import (docs/data-pipeline.md "Static import").
 
 export interface CsvTable {
   header: string[];

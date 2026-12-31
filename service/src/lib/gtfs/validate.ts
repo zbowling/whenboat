@@ -1,4 +1,5 @@
-// Cross-table validation. Any error rejects the whole import.
+// Checks a feed's tables against each other. Any error rejects the whole
+// import (docs/data-pipeline.md "Static import", step 3).
 
 import type { Feed } from "./feed.ts";
 import type { Issues } from "./issues.ts";

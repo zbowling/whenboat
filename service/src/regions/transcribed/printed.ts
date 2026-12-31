@@ -1,5 +1,6 @@
 // Helpers for writing a transcription the way an operator prints its tables, so
 // each row can be checked against the page by eye (lib/transcription.ts).
+// Rules: docs/data-pipeline.md "Transcribed timetables".
 
 import type { TranscribedTrip } from "../../lib/transcription.ts";
 

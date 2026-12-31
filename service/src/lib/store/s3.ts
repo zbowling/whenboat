@@ -1,6 +1,7 @@
 // ObjectStore over R2's S3-compatible API, for publishing from outside
 // Cloudflare (GitHub Actions) with a bucket-scoped access key.
 // Conditional writes use If-Match / If-None-Match on PutObject (412 → null).
+// Why it runs there: docs/data-pipeline.md "Where the static import runs".
 
 import { amzDate, sha256HexOf, signV4, uriEncode } from "./sigv4.ts";
 import type { DeleteOptions, ObjectInfo, ObjectStore, PutOptions, StoredObject } from "./types.ts";

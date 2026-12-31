@@ -1,5 +1,6 @@
-// The admin API's status of one region: what is published, whether the import
-// and the live feed are keeping up, and what the push Worker is doing.
+// The admin API's status of one region (docs/operations.md "Admin API"): what is
+// published, whether the import and the live feed are keeping up, and what the
+// push Worker is doing.
 
 import { APP_INDEX_KEY } from "../lib/content/app.ts";
 import { BAY_INDEX_KEY } from "../lib/content/bay.ts";

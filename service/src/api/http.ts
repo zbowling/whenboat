@@ -1,5 +1,6 @@
 // Response helpers shared by every API route: JSON bodies, error schema,
 // CORS, ETag/If-None-Match handling. Also reads the JSON body of a request.
+// Rules: docs/api.md "Validation and errors", "Caching and validators".
 
 import { readBounded, TooLargeError } from "../lib/bytes.ts";
 

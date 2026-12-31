@@ -1,6 +1,7 @@
 // Where live parking counts come from. A provider turns one source's format
 // into records; `refreshParking` checks and stores them. Providers and their
 // keys belong to the ingest side: the API only reads what is stored.
+// Rules: docs/domain/parking.md "Live counts".
 
 import type { RegionConfig } from "../../regions/types.ts";
 import { keys } from "../publish/layout.ts";

@@ -1,5 +1,6 @@
-// whenboat-push's two requests (contracts/push.yaml): an Apple device says
-// which routes to push, or that it wants none. Native apps only, so no CORS.
+// Answers an Apple device that says which routes to push, or that it wants none
+// (docs/domain/route-alerts.md "Registering"). The contract is contracts/push.yaml.
+// Native apps only, so no CORS.
 
 import { errorResponse, badRequest, HttpError, notFound, rateLimited, readJson, unavailable } from "../api/http.ts";
 import { errorText } from "../lib/errors.ts";

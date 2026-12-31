@@ -1,5 +1,6 @@
-// Signed tokens for Apple and Google, with WebCrypto: ES256 for Apple's keys,
-// RS256 for Google's OAuth endpoint.
+// Signs the tokens Apple and Google ask for, with WebCrypto: ES256 for Apple's
+// keys, RS256 for Google's OAuth endpoint. Whose keys they are:
+// docs/operations.md "Route alert pushes" and "Store numbers".
 
 const encoder = new TextEncoder();
 

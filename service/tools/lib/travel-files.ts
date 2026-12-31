@@ -1,5 +1,5 @@
-// The travel table's three files (docs/domain/travel-time.md "Format", "Where
-// it ships" and "CI (no routing)"):
+// Writes, copies and checks the travel table's three files. Rules:
+// docs/domain/travel-time.md "Format", "Where it ships" and "CI (no routing)".
 //   {region}-travel.deflate     raw DEFLATE (RFC 1951) of the UTF-8 table JSON; apps and both websites
 //   {region}-travel.json        sidecar: version, checksums, provenance, license, decoding note, validation
 //   {region}-travel-table.json  the same JSON, inflated; websites only (the plain copy)

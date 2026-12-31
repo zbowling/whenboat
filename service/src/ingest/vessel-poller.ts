@@ -1,15 +1,17 @@
-// The vehicle-positions poller: one Durable Object per environment, the only
-// thing that talks to Swiftly. `/vessels` asks it for positions (`demand()`)
-// and then reads what it stored in R2 (lib/live/poll.ts). It fetches at most
-// once every `vessels.pollSeconds`, only while riders are asking, and stops
+// The Durable Object that polls for boat positions, one per environment and the
+// only thing that talks to Swiftly (docs/flows/live-boats.md "Ask the feed once
+// for everyone"). `/vessels` asks it for positions (`demand()`) and then reads
+// what it stored in R2 (lib/live/poll.ts). It fetches at most once every
+// `vessels.pollSeconds`, only while riders are asking, and stops
 // `vessels.idleSeconds` after the last request; with nobody on the Live boats
 // tab it makes no requests at all, except that `/boats` (the timetable's likely
-// boats) asks for one when the last is `vessels.boatsSeconds` old (`glance()`). Secret: SWIFTLY_API_KEY (without it nothing
-// is fetched from Swiftly and `/vessels` is `off`). A region's `vessels.ais` is a
-// second feed, on its own clock, with its own secret: OPENWATERS_TOKEN. Either
-// works without the other, and `/boats` asks for the first alone. `vessels.sky`,
-// the cloud cover for the 3D map, needs no secret and is fetched from the alarm,
-// beside either: a rider never waits for the weather.
+// boats) asks for one when the last is `vessels.boatsSeconds` old (`glance()`).
+// Secret: SWIFTLY_API_KEY (without it nothing is fetched from Swiftly and
+// `/vessels` is `off`). A region's `vessels.ais` is a second feed, on its own
+// clock, with its own secret: OPENWATERS_TOKEN. Either works without the other,
+// and `/boats` asks for the first alone. `vessels.sky`, the cloud cover for the
+// 3D map, needs no secret and is fetched from the alarm, beside either: a rider
+// never waits for the weather.
 
 import { DurableObject } from "cloudflare:workers";
 import { pollAis, pollSky, pollVehicles, type VehiclePoll } from "../lib/live/poll.ts";

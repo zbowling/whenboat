@@ -1,79 +1,199 @@
 # service/ — WhenBoat data service
 
-Publishes ferry timetable data; never computes a rider's answer. Four Cloudflare
-Workers (the API, ingest, push and the router) and a set of CLIs, all sharing
-one runtime-neutral library.
+Publishes ferry timetable data, and never computes a rider's answer. It is four
+Cloudflare Workers (the API, ingest, push and the router) and a set of command
+line tools, which share one library that runs in Workers and in Node.
 
-## Map
+- What it feeds on each app and site: [surfaces.md](../docs/surfaces.md),
+  "Service".
+- A change that riders see: [add-a-feature.md](../docs/guides/add-a-feature.md).
+- In depth: [api.md](../docs/api.md),
+  [data-pipeline.md](../docs/data-pipeline.md) and
+  [operations.md](../docs/operations.md).
 
-What the service feeds on each app and site: `../docs/surfaces.md` ("Service"). The cross-surface recipe: `../docs/guides/add-a-feature.md`.
+## Where things are
 
-- `contracts/openapi.yaml` — public API contract (source of truth). `fixtures/` — golden fixtures (`build.mjs` + JSON are hand-owned: don't edit), synthetic GTFS feeds (`feeds/`), GTFS-RT scenarios (`realtime/`).
-- Advisories (built in the service, the CLI, the web board and both apps): owner-written banners in `regions/{r}/advisories.json`. `src/lib/advisories.ts` validates the document (the CLI on write, the API on read) and merges it into `/alerts` with `source: whenboat`. The authoring CLI is `tools/advisory.ts` (`npm run advisory`, `make advisory`). It's local by default and goes through `wrangler r2 object` with your wrangler login (`lib/wrangler-r2.ts`); production writes need `--yes`. Rules: `../docs/domain/advisories.md`. `test/unit/advisories.test.ts` runs `fixtures/advisories` `serve`. Runbook: `../docs/operations.md` "Posting an advisory".
-- Terminal parking (docs/domain/parking.md; on where `ParkingConfig.enabledIn` lists the deployment): lots and prices in `src/regions/sfbay.ts`, `src/lib/parking/` checks records (`records.ts`), rebuilds paid sessions (`sessions.ts`) and stores a provider's counts (`provider.ts`; `synthetic.ts` is the only one and nothing schedules it). The API may import `records.ts` and `types.ts`, never a provider. Tests: `fixtures/parking`, `test/unit/parking.test.ts`.
-- `src/regions/` — region + operator config (terminal slug mapping, feed URL, 511 id, stay-aboard junctions; per source also `idPrefix`, `routeTypes`, `enabledIn`, `restrictedPairs`, `standingSchedule`, `coverageCaps`). `regionById(id, environment)` / `enabledRegions(list, environment)` drop the sources a deployment doesn't see; without an environment only sources enabled everywhere remain. `sfbay` has four sources: SF Bay Ferry, Golden Gate Ferry (`../docs/data-pipeline.md` "Several operators in one region", `../docs/operations.md` "Operators and standing schedules"), and two transcribed operators, the Angel Island Tiburon Ferry and the Treasure Island Ferry. A source new to a store is published only by an `add_sources` run. A transcribed source has no GTFS to download: `feed.transcription` (`src/regions/transcribed/`) holds the operator's printed tables, `src/lib/transcription.ts` (pure, safe for the API) turns them into GTFS tables, and `src/lib/gtfs/source.ts` (`fetchSource`) zips them deterministically and answers 304 when unchanged, so the rest of the importer is unchanged (`../docs/data-pipeline.md` "Transcribed timetables"; `test/unit/transcription.test.ts`).
-- `src/lib/gtfs/` — fetch, unzip, route-type filter (`filter.ts`), parse, validate, build the trips and their terminals (`templates.ts`), expand by date → `Snapshot` (per-operator coverage, region coverage = the union; a standing schedule carried past the feed's calendar and marked `carriedForward`), plus stay-aboard through trips (importer 3: two-stop trips joining consecutive trips of one block at a configured junction; `src/lib/through.ts` names them and finds their parts again in a day file). `src/lib/publish/` — R2 layout, versioned publish, pointer CAS, GC, rollback.
-- `src/lib/realtime/` — protobuf decoder, normalizer (incl. the through-trip fan-out), 511 budget/backoff, poller (`poll.ts`; `document.ts` works out what `realtime.json` becomes). `src/lib/board.ts` — board algorithm (copy of web's; pinned by `fixtures/boards`). `/departures` date status is per pair (a `service` day with no trip for the pair is `noService`; realtime never changes it); day files keep the region's status.
-- `src/lib/store/` — `ObjectStore` over R2 binding, S3 API (SigV4), memory; `tools/lib/fs-store.ts` for local dirs.
-- `src/api/` — `whenboat-api` (`app.ts` is runtime-neutral: the routes, with `/vessels` and `/boats` in `vessels.ts` and the store reads they share in `data.ts`; `index.ts` is the Worker). `src/ingest/` — `whenboat-ingest` (scheduled; `stores.ts` reads the app stores' reports once a day, over `src/lib/stores/`).
-- Travel-time table (docs/domain/travel-time.md; shipped as a beta with `ship --field-checks-open`, so the sidecar's `fieldChecksOpen` lists the ground truth and landmarks still to check): `travel/` holds the committed GraphHopper 11.1 config (`graphhopper.yml`), the custom models it adds to the built-in `foot`/`car` (11.1 refuses a file named like a built-in), the hand-measured `ground-truth.json` and `landmarks.json` (`rangeToSet` marks a placeholder range), and `sfbay-travel.json`, the shipped build's sidecar (committed provenance). `src/lib/travel/` is pure: edge sampling (every ≤ 25 m plus each cell-boundary crossing), the 40 m cell margin, the walk/drive cell rules (incl. cut-off network → 254, and each gate's walk to where riders board added to walk `hi` only), the table format and the lookup's integer helpers. `tools/travel-table.ts` (+ `lib/travel-*.ts`) is the CLI. It talks only to a GraphHopper on localhost and writes into `.data/travel/`. Full-run results and the choices beyond the spec: docs/data-pipeline.md "Travel-time table". Access points, San Francisco's boarding platforms (`board`) and toll-bridge boxes are region config (`access`, `bridges` in `src/regions/sfbay.ts`, from GTFS and OSM only). The table also covers Golden Gate Ferry's terminals: Larkspur, Sausalito, Tiburon, Angel Island and that operator's Gates B and C at the Ferry Building. Three rules cover a second operator. A point read from another source's feed carries `feed` (the source id), and the table credits each operator whose stops it uses (`FEED_CREDITS`; a feed without a written credit fails the build). `drive: null` makes a terminal walk-only (Angel Island: no road reaches it): no `car` request, a drive layer that is 254 in every cell, no drive graph-consistency check, and CI accepts that only as the sidecar records it. A second operator's gates at a shared terminal are a second `access` entry keyed `slug@source` (`operatorAccessKey`); the plain slug stays the first operator's gates, and no client reads the second entry (docs/domain/leave-time.md "Several operators", rule 9). A terminal's access may list `line`, its boarding-line windows (provisional driver defaults: only Alameda Seaplane has one, and its `parkAndWalkMinutes` is 3); the precompute copies it into the table (`test/unit/driver-defaults.test.ts` holds the config, the web's bundled copy and the shipped table together, and pins that no terminal a Golden Gate Ferry pair leaves from has a line).
-- The router (docs/domain/travel-router.md; on staging and in production; the web board and the apps ask it about pins (WhenBoat) and, with `More exact times` on, about where the rider is (Woodstock too)): `/travel` gives routed walk, bike and drive times between a terminal's access points and a point on a 0.0005° grid. `src/lib/router/query.ts` is pure: the point grammar, the area covered (`ROUTER_BBOX`, which `router/Dockerfile`'s `BBOX` must equal), one Valhalla `/route` request per access point and mode, and reading the answers. `src/router/index.ts` is `whenboat-router` (`wrangler.router.jsonc`): no public address, a `travel` method the API's optional `ROUTER` service binding calls, and a Durable Object that starts the Valhalla container, waits for it, and stops it when idle. The API checks the question, keeps neither it nor the answer (no cache) and never imports `src/router/`. `tools/router-check.ts` (`npm run router:check`) asks a local Valhalla the same questions around every terminal. Tests: `test/unit/router.test.ts`.
-- Address search (docs/domain/address-search.md; no client calls it): `/search` finds addresses, streets and places while a rider types, from an index in the bucket under `search/`, read by byte ranges. `src/lib/search/` is pure: how names are cut into words (`words.ts`), the index's format and builder (`index-format.ts`), the search (`search.ts`). `src/api/search.ts` answers and keeps nothing. `tools/address-search.ts` (`npm run search -- <fetch|build|ask|upload>`) makes the index from OpenStreetMap and Overture Maps with `tools/lib/search-rows.ts`. Tests: `test/unit/search.test.ts`.
-- `src/push/` — `whenboat-push`, route alert pushes (`../docs/domain/route-alerts.md`): `run.ts` (the check every minute, the queue consumer), `app.ts` (Apple devices register and leave; `contracts/push.yaml`), `admin.ts` (the admin API: advisories, feature flags (`admin-flags.ts`, over `src/lib/content/flags.ts`), a region's status (`admin-status.ts`), store downloads (`admin-stores.ts`), push counts and usage counts (`usage.ts`, over `src/lib/usage.ts`), and the router's use (`admin-router.ts`, over `src/lib/router/use.ts`), behind a bearer key per client, of which only the SHA-256 is stored; `admin-query.ts` has the day count and JSON answer they share; `contracts/admin.yaml`, `../docs/operations.md` "Admin API"), `store.ts` (D1, `migrations/`). `src/lib/push/` is pure: `plan.ts` (which alerts, routes, sound and expiry; `fixtures/push`), `message.ts` (payloads, topic names), `providers.ts` (APNs, FCM). Off unless `PUSH_ENABLED` is `"true"`.
-- `tools/` — `import.ts` (CLI: import/rollback/status), `advisory.ts` (CLI: add/edit/end/remove/list owner advisories; `lib/advisory-edit.ts`), `bundle-snapshot.ts` (+ `lib/bundle.ts`: the timetable every app bundles), `content.ts` (the apps' content packs), `busy.ts` (how full each boat usually is), `basemap.ts` (the 2D map), `address-search.ts` (the address search's index), `travel-table.ts` (+ `lib/travel-*.ts`: the travel-time table), `router-check.ts` (asks a local router about every terminal), `measure-import.ts`, `deploy-staging.ts`.
+| Folder                                  | What it holds                                                                                                                            |
+| --------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `contracts/`                            | The public API's contract (`openapi.yaml`, the source of truth), the push requests (`push.yaml`) and the admin API (`admin.yaml`)        |
+| `fixtures/`                             | The golden fixtures, synthetic GTFS feeds (`feeds/`) and GTFS-RT scenarios (`realtime/`)                                                 |
+| [`src/api/`](src/api/AGENTS.md)         | `whenboat-api`, the public API                                                                                                           |
+| `src/ingest/`                           | `whenboat-ingest`: the scheduled runs ([`run.ts`](src/ingest/run.ts)), the boat positions poller, and the app stores' reports once a day |
+| [`src/push/`](src/push/AGENTS.md)       | `whenboat-push`: route alert pushes and the admin API                                                                                    |
+| `src/router/`, `router/`                | `whenboat-router`: routed travel times, from a Valhalla container                                                                        |
+| [`src/lib/`](src/lib/AGENTS.md)         | The library the Workers and the tools share                                                                                              |
+| [`src/regions/`](src/regions/AGENTS.md) | Each region's operators, terminals and points                                                                                            |
+| [`tools/`](tools/AGENTS.md)             | The command line tools                                                                                                                   |
+| `travel/`                               | The travel-time table's routing config and custom models, its hand-made checks, and the shipped build's record                           |
+| `content/`                              | The region pack and the app pack: what they are made from, and their indexes                                                             |
+| `migrations/`, `migrations-sharing/`    | D1 tables: the push Worker's, and the monthly sharing totals                                                                             |
+| [`test/`](test/AGENTS.md)               | The test suites                                                                                                                          |
 
-## Commands (Node 24.22.3 via `mise install`; `npm ci` first)
+Each Worker has its own config: `wrangler.api.jsonc`, `wrangler.ingest.jsonc`,
+`wrangler.push.jsonc` and `wrangler.router.jsonc`.
 
-- `npm test` — unit (Node) + workers, push and router (workerd) suites. `npm run typecheck`. `npm run fixtures:check`.
-- `npm run lint` (ESLint strictTypeChecked + stylistic, then `prettier --check`); `npm run format` to fix. `fixtures/build.mjs` and fixture JSON are never reformatted.
-- `npm run test:feed` — live-feed smoke + workerd timing (network; not in `npm test`).
-- `npm run demo:seed` then `npm run dev` (API :8787); `npm run dev:ingest` (:8788, `/__scheduled?cron=…`).
-- `npm run advisory -- <add|edit|end|remove|list> […]` — owner advisories; `--env local` (default, `--persist-to` to change), `staging`, `production --yes`; `--out DIR` for a directory store (tests).
-- `npm run import -- <import|rollback|status> [--dir|--file [SOURCE=]PATH]… [--out DIR | --local-r2 | --s3]`; `import --s3` also needs `--env staging|production`. `--env` also picks the sources (none given = local development, which sees every source). With `--dir`/`--file`, only the sources named are imported (no name = the region's first). With `--env staging|production` a source the store has never imported is held back (`held` in the summary) unless `--add-sources` is given; that run is the owner's, never an agent's.
-- `npm run measure` — real-feed import/realtime/API cost numbers (see docs/data-pipeline.md).
-- `npm run bundle` (`make bundle-timetable`) — LIVE feed → `sfbay-snapshot.deflate` + `.json` sidecar in `apple/WhenBoat/Resources/Timetable/`, `apple/WhenBoatWatch/Timetable/`, `android/app/src/main/assets/timetable/`, `web/public/data/` (network). CI: `bundle-timetable.yml` (weekly + manual) uploads an artifact; it never commits.
-- `npm run content -- <build|check|publish>` — the packs the apps download (`docs/domain/content-packs.md`), from `web/brand/bay` and `content/` to R2; after a new travel table or an edit to `content/sfbay.tables.json` or `content/app.source.json`, raise its `revision` and run `build`; `content/rules.js` is written by web's `npm run rules`; `publish --env local|staging|production`, production needs `--yes`.
-- `npm run travel -- <build|validate|snaps|check|ship>` (`make travel-table`) — the travel-time table from a local GraphHopper (start it from `.data/routing/`: `java -Xmx8g -jar graphhopper/graphhopper-web-11.1.jar server ../../travel/graphhopper.yml`). By hand only, never in CI. A full build takes about 25 min (about an hour with the bike layer and 19 entries); the script runs Node with a 24 GB heap, since a 19-entry build runs out of the default one. `--terminal SLUG` builds a partial smoke table, and `ship` refuses one. `ship` copies a checked, validated, complete build into `apple/WhenBoat/Resources/Travel/`, `android/app/src/main/assets/travel/` and `web/public/data/` (plus the plain table). `ship --field-checks-open` is the beta mode: it ships when every automated check passes and only hand-measured ground truth or landmarks are open, and records those as `fieldChecksOpen` in the sidecar and `travel/sfbay-travel.json`. A graph-consistency sample listed in `travel/graph-exceptions.json` (with its reason, date and approver) counts as passing only when it matches one recorded failure exactly; `ship` copies the list into `fieldChecksOpen.graphExceptions`.
-- `npm run deploy:staging` — prints the plan; executes only with `WHENBOAT_DEPLOY=staging … -- --execute`. Never deploy from an agent run.
+## Commands
 
-## Invariants (tests enforce these)
+Node 24.22.3, from `mise install`. Run `npm ci` first, and everything from
+`service/`.
 
-- The API reads R2 (for `/vessels` and `/boats`, after asking the ingest Worker's `VesselPoller` to refresh it, where one is bound; a failed ask still reads R2; `/travel` asks the router Worker, where one is bound, and reads nothing): no upstream fetch, no unzip, no secrets (`test/unit/api.test.ts` checks imports and spies on fetch).
-- Every API response matches `contracts/openapi.yaml`; change the contract first, minimally.
-- Imports are all-or-nothing; `current.json` changes only by CAS after version objects (and `version.json` last) exist. Every pointer write bumps `seq`. A publish lists a version's folder before reusing it. Cleanup decides on a fresh pointer read, claims versions in `retiring` (CAS) before deleting, re-reads the pointer before every delete call, sends no delete once its claim is 30 min old (stores ask `proceed` before each request), and releases the claims afterwards. Claims run on the wall clock (`clock`), never a pinned `--now`. A version under a claim younger than the 1 h lease is never published (the publish fails and is retried).
-- Every local store keeps R2's conditional-write semantics: a CAS is checked and written in one step (MemoryStore: no await in between; FsStore: one queue per file in the process), so racing writers can't both win.
-- Versions are content-derived; identical input = zero writes. Bump `IMPORTER_VERSION` when output changes for the same input. A single source with none of importer 4's options (`usesOperatorOptions`: SF Bay Ferry in production) is hashed and stamped as importer 3, byte for byte, so its published version id doesn't move; `test/unit/import.test.ts` pins the ids main gave for seven fixture feeds, and those are never updated to make a change pass. A new per-source option goes into the hash only when it is set. The one exception is the catalog's `retired` list, computed against the version the CAS replaces: a publish recomputes it on every attempt, even over a complete folder written against another pointer (a lost CAS or a run that stopped). `terminals.json` is only ever written by CAS (`storeCatalog`: create-if-absent or `If-Match`, merged with the stored `retired` list), so a stale writer can't drop a retired terminal's entry or change its replacement: of two live replacements the stored one stays. Only a forced publish (`import --force`) lets the run's region config win, and it does so for the version that is already current too (that's how a replacement is corrected; between two forced runs it is last writer wins). `storeCatalog` throws after 5 conflicts: the run fails before its pointer CAS and is recorded as an ingest failure.
-- An older/delayed run never replaces a newer pointer; rolled-back versions are blocked. `status/ingest.json` is written by CAS, and a success clears only failures recorded before its run started. Failure and start times are the wall clock (`clock`), never a pinned `import --now`. Failures recorded out of order never move `lastFailureAt` back (`lastError` stays that failure's; `firstFailureAt` is the earliest), except that a stored time more than an hour ahead of the recording run's clock (`MAX_OVERLAP_MS`: a wrong clock, not an overlapping run) is replaced by a new failure and cleared by a success.
-- Production never serves or publishes `synthetic: true` data (API 503; Worker and CLI refuse it with `--env production` or a `*prod*` bucket).
-- Imports verify each table's CRC-32; a corrupt or size-understated ZIP is rejected, never truncated.
-- Imports refuse frequency-based trips: any `frequencies.txt` row rejects the import (`unsupported`), since a template trip would otherwise publish as one invented departure.
-- Stay-aboard junctions are config only, never inferred from block data; each needs a published table showing the run as one boat (date + evidence in the config). `fixtures/stay-aboard` `config` pins sfbay's list exactly. A through trip needs a timed boarding and alighting stop (the check every feed trip's first and last stop passes). Through trips derive their realtime from their two parts after late updates merge; upstream never names one (such an update is unknown); in an outage they're kept like any trip, until their own last call.
-- Production's static import is the Actions job on the default branch, so a source enabled on `main` is what it sees, whatever is deployed. A scheduled run (`newSources: "hold"`: the CLI with `--env`, the Worker outside development) never adds an operator the store hasn't imported: it runs as the region without it. Only `import --add-sources` (the workflow's `add_sources` input) does. A source that is turned off goes at the next run, with its fetch state and copies.
-- Sources are switched per deployment in one place (`regionFor`), and a source that is off changes nothing: same version, byte-identical catalog, day files, realtime document and manifest. SF Bay Ferry's ids never carry a prefix; every other source has its own `idPrefix`, and an import with a shared prefix, an id that reads as another source's, or a trip id published twice is rejected. A single-operator snapshot keeps its shape (no `schedule.operators`, no trip `operator`, no terminal `operators`).
-- Region coverage is the union of the operators' ranges, never the intersection. A date gets an operator's trips only inside that operator's range. `/departures` covers a pair only where every operator serving both terminals does, so a lapsed operator reads `notCovered`, never `noService`. An operator with no published trip keeps its terminals.
-- Carried-forward dates are always marked (`schedule.operators[].carriedForwardFrom`, `DayFile.carriedForward`, board `dates[].carriedForward`), never go past the config's `standingSchedule.through`, and take holidays from the config only there; on the feed's own dates (up to the later of `feed_info`'s end and the last `calendar.txt` date) the feed decides. Only `calendar.txt` rows that ran on each of their weekdays through the feed's last 21 days are carried, never a short last-week row (an event). `through` is at most 45 days past `checked`, and every weekday US holiday up to it is in the config's list (`lib/holidays.ts`; a test and an import warning). The static import runs once a day (10:17 UTC, after the last boat); no daytime run until a per-date merge exists. A shared terminal keeps its first operator's `url`. `/departures` gives a pair whose operators all lack realtime status `none` and no operator alerts. Golden Gate data comes only from the District's feed, never 511; attribution "Timetable data from Golden Gate Ferry."; no logos.
-- The manifest's operators and the bundle sidecar's attribution name what the published snapshot holds, never what the config could hold. `tools/bundle-snapshot.ts` uses the production view of a region.
-- Realtime: production polls only with `API_KEY_511`, every other environment only with its own `API_KEY_511_NONPROD` (511's quota is per token, the budget per bucket); ≤ 40 calls/hour incl. retries; each feed on its own interval (`pollSeconds`, `alertsSeconds`, multiples of the 180 s tick; `plannedCallsPerHour` ≤ the cap in every deployment, tested); requests send `Accept: application/x-google-protobuf`; 401/403 stop every request until the key changes or a daily check, 404 stops that feed for a day (state file `keyRejected`/`missing`, never the key; no backoff), 429/5xx/network back off; alerts are placed only on published routes (511 route ids learned from trip updates), trips and stops, an agency-only entity names the source's own routes and the terminals only it serves, and an alert naming nothing published (or nothing at all) is left out, never region-wide; `REALTIME_MAX_CALLS_PER_HOUR=0` disables; header timestamps > 60 s in the future are rejected; `realtime.json` records per feed the newest header it reflects (`feedHeaders`, never served) and a poll publishes only a newer feed, by CAS on `realtime.json`, re-reading and re-evaluating on conflict, so an older or overlapping poll never moves `observedAt` back or drops a newer cancellation (the budget's `lastHeader` only drives the regression/duplicate checks); a backoff an overlapping poll recorded after this one reserved is never cleared by its success or shortened by its failure; `fresh` only from upstream timestamps 60 s ahead to 600 s behind; stop updates match by stop_sequence, else stop_id forward; unknown/ambiguous trips change nothing; an outage (failed poll, last observation > 600 s old) publishes `unavailable`, drops predictions and keeps explicit cancellations/skipped stops until the first poll after their dated sailing's last scheduled call (none runs in backoff or overnight) or the next accepted feed; the token never appears in logs or R2.
-- API: unexpected errors answer the contract's 503 (CORS, `Retry-After`), logging only the message.
-- API rate limit (`src/api/limit.ts`, binding `API_LIMIT`): only uncached work counts (a cache miss, a basemap range, a telemetry post), never a cache hit, a request that fails validation (telemetry is validated first) or `Sec-GPC` telemetry; over it, the contract's 429 (`rate_limited`, `Retry-After: 60`, CORS, `no-store`). The key is the client's IP (IPv6 cut to /64), never stored or logged; no `CF-Connecting-IP` (a service binding), a Worker in WhenBoat's own zones (`OWN_ZONES`: the MCP server) or a failing limiter means no limit; other zones' Workers, which share Cloudflare's one Workers address, are keyed by their `CF-Worker` zone. `/v1/basemap/` keeps each GET's answer in the Cache API by file and range.
-- Advisories are banners only. They never reach `/realtime`, `/departures` or `alertIds`. `/alerts` works without realtime or a snapshot. An unusable advisories document answers 503 (never an empty 200), an invalid item is dropped with only its id logged, and advisories that have ended are dropped at serve time. Agents never run `npm run advisory` with `--env staging` or `--env production`, or call the admin API there.
-- Production host: the `env.production` route in `wrangler.api.jsonc` (`api.whenboat.com`), the contract's Production server and every release client's API base agree, and so do the site hosts (terms link, ingest User-Agent, each client's legal/support links, followed through `android/app/build.gradle.kts` to whichever Gradle property feeds them). The board (`domains.json` `board`) and the site must match `web/wrangler.jsonc` and `web/wrangler.site.jsonc` production routes, and Android's verified app-link host must be one of those two. `test/unit/config.test.ts` reads the client files (never imports them) and fails on drift. `test/unit/notices.test.ts` checks `THIRD_PARTY_NOTICES.md` names every app folder and website that ships the snapshot, and every bundled font with the copyright record the font file carries. Staging runs on workers.dev.
-- Workers Logs: off in production by default for every Worker (docs/operations.md "Logs").
-- Push: a push owed is written to D1 before it is queued, and each try at queueing is counted first, so no fault repeats a push without end. Turning sending on never pushes a backlog. A device token is never logged. A fault in the push counts never redelivers a message. The admin API answers 404 with no key set (`ADMIN_TOKEN_SHA256`, `ADMIN_TOKEN_SHA256_<NAME>`), checks the token before it looks at the path, and sends no CORS headers. The API and ingest Workers hold no push code, key or table.
-- The router: a point off the 0.0005° grid is a 400 and never reaches the router; the client snaps before it asks, since a refused request has already arrived. The question comes in a POST body, never a URL, and nothing keeps or logs a question or its answer: no cache (a hashed key gives the place away, the grid is small), no log line, no part of one in an error answer, and the counts of its use (`src/lib/router/use.ts`) hold no point, terminal or direction. A drive over a toll bridge (`bridges`) is `null`. No path takes a ferry: ferries are excluded in the request, the image allows that, and an answer with one is dropped. A failed ask is a 503 and is never cached. Two limits of its own: `TRAVEL_LIMIT` per client (20 a minute, a 429) and `DAILY_QUESTIONS` per region and UTC day (`src/lib/router/cap.ts`, a 503 until midnight UTC), counted in the Durable Object as a day and a number. The router Worker has no route and no workers.dev address in any environment.
-- Telemetry: strict schema, ≤ 4 KiB, `Sec-GPC: 1` dropped, never log body or IP.
-- Never commit the real feed ZIP or data derived from it, except the bundled timetable snapshot (the apps ship a real precached timetable, with each operator's attribution line). Never commit `.dev.vars` or anything under `.data/`/`.wrangler/`.
-- Bundled snapshot: one raw-DEFLATE (no zlib/gzip header) JSON `{apiVersion, region, generatedAt, manifest, terminals, days}`; `synthetic: false` only (the CLI refuses synthetic feeds); `manifest`/`terminals` come from the API handlers over an in-memory publish, `days` holds every DayFile from yesterday to coverage end. Format change = bump `BUNDLE_API_VERSION` and update every reader.
+**Check**
 
-## Tests
+- `npm test`: the unit suite in Node, and the workers, push and router suites in
+  workerd.
+- `npm run typecheck`, and `npm run fixtures:check`.
+- `npm run lint`: ESLint (strictTypeChecked and stylistic), then
+  `prettier --check`. `npm run format` fixes. `fixtures/build.mjs` and the
+  fixture JSON are never reformatted.
+- `npm run test:feed`: the live feed, and its import timed in workerd. It uses
+  the network and isn't part of `npm test`.
 
-- `test/unit/` (Node): advisories (`serve` fixtures, validation, CLI against a directory store, wrangler args), import (+ ZIP CRC, `fixtures/stay-aboard` `config`/`import`, plus hand-written stay-aboard variants: the layover from A's arrival to B's departure, 0 to 15 min; sorting by the boarding departure; untimed stops), publish/CAS/rollback/GC (+ cleanup racing a publish, held at chosen store calls; the catalog's `retired` list after a lost CAS, a stopped run, two runs of one version or a stale run's late write, and a corrected replacement; overlapping static imports' failure status, and failures recorded out of order), realtime + budget + stop matching + overlapping polls (+ a 429's backoff kept through an older poll's success or failure) (+ the per-feed schedule, 401/403/404 stops, the Accept header, alert scope with learned routes and the regional feed, and unknown length-delimited fields such as 511's tts text) (+ `fixtures/stay-aboard` `realtime`, and through-trip `observedAt` when both parts are cancelled or only B gives a stop), ingest token per environment, API contract (ajv on openapi.yaml; through trips at every endpoint), stores + CLI, board fixture (every case, incl. every sailing cancelled, one-way days and an uncovered day file in hand; plus hand-written variants it doesn't pin: skips, `unavailable`, pickup/drop-off-only, coverage ending), deployment config (Workers Logs defaults, ingest workflow secrets, production API/site hosts across the Worker, contract and clients), bundled snapshot (`bundle.test.ts`: demo round trip + the committed files in all four apps).
-- `test/unit/operators-fixture.test.ts`: `fixtures/operators/cases.json`, the per-pair board rules `/departures` shares with the clients (`lib/board.ts`: pair operators, per-pair coverage, carried-forward dates, realtime per operator). `bundle.test.ts` also checks that the committed snapshot holds only sources production sees.
-- `test/unit/operators.test.ts`: a second operator, on `fixtures/feeds/golden-gate` (synthetic) with the real config: the source switch (production, staging, development, none; a disabled source end to end; the first production run after shipping republishing nothing; the cron dispatch and the single daily cron), the route filter (bus edits and line ends don't change the version; frequencies and broken rows per mode), id prefixes, union coverage and a lapsed operator, coverage from `calendar.txt` and a dropped event, coverage caps, the standing schedule (carried dates, holidays, a short last-week row, a `feed_info` ending before the calendar, the config checks and the holiday warning, a newer feed, a config change published without a feed change), the shared Ferry Building and its link, restricted pairs, multi-stop trips and dwell, synthetic labelling without `feed_info`, the API with two operators (contract, manifest, `/health`, pair coverage, unsold rides, realtime per pair, realtime joins) and the import CLI's `SOURCE=` files. `golden-gate-feed.test.ts`: the District's real ZIP from `GOLDEN_GATE_FEED_ZIP` or `.data/golden-gate/GTFSTransitData.zip` (skipped when absent; never downloaded): structure for any copy, and for the 2026-12-06 copy the coverage, the carried dates and every row of the printed 2026 ferry card.
-- `test/unit/travel.test.ts` (no router): integer helpers, the `/spt` CSV reader, edge samples (incl. a corner clip between 25 m samples and the 40 m margin), presence from `/nearest` (ferry lines don't count), the walk/drive cell rules (incl. cut-off network) and gate combining on synthetic trees, toll-bridge tracing, the format (base64, canonical JSON, `checkTable`), the lookup helpers, the version, and sfbay's access points (placeholder minutes pinned; every entry listed by hand; Golden Gate Ferry's `feed` marks, its `slug@source` entry and the one walk-only terminal), the credits per feed, and the walk-only drive layer. `travel-files.test.ts`: the CI checks on a synthetic build (and each kind of damage), field-checks-open builds (accepted only as recorded; any other damage fails), a walk-only terminal's empty drive layer (accepted only as recorded), a missing operator credit, copies, landmarks and ground truth as pure lookups; then the committed copies (every check, landmarks and timed trips re-run, open items only as recorded) and the travel half of `notices.test.ts` (notices, `/licenses#travel`, `SHARED`).
-- `test/workers/` (workerd): R2 `onlyIf` semantics, Cache API (incl. a basemap range kept and answered as a 206), the `API_LIMIT` binding, Worker fetch/scheduled handlers.
-- `test/unit/push.test.ts` (Node): `fixtures/push`, payloads, signatures, how each APNs answer is read. `test/push/` (workerd, real D1): the check, queueing, sending and the device requests, with fake providers, and the admin API.
-- `test/feed/` (Node) and `test/feed-workerd/`: live feed only, via `npm run test:feed`. The Node one also checks the real feed's through trips (each found again by the realtime side, none repeating a row A or B serves) and records their count per pair in the provenance.
-- `test/shared/`: deterministic ZIP builder, the test-only GTFS-RT encoder, and `through-rows.ts` (the through-trip checks the live-feed test runs; unit-tested on fixtures).
+**Run it here**
 
-Docs: `../docs/api.md`, `../docs/data-pipeline.md`, `../docs/operations.md`.
+- `npm run demo:seed`, then `npm run dev`: the API on :8787.
+- `npm run dev:ingest`: the ingest Worker on :8788
+  (`/__scheduled?cron=…` starts a run).
+
+**Import and publish** ([how each tool works](tools/AGENTS.md))
+
+- `npm run import -- <import|rollback|status>`: a timetable, into a folder, the
+  local bucket or R2.
+- `npm run advisory -- <add|edit|end|remove|list>`: WhenBoat's advisories.
+- `npm run content -- <build|check|publish|detail>`: the packs the apps download.
+- `npm run basemap`, `npm run search` and `npm run busy`: the 2D map, the address
+  search's index, and how full each boat usually is.
+
+**Build what the apps ship**
+
+- `npm run bundle` (`make bundle-timetable`): the timetable every app starts
+  from, made from the live feeds. It writes `sfbay-snapshot.deflate` and a
+  `.json` sidecar into four folders: `apple/WhenBoat/Resources/Timetable/`,
+  `apple/WhenBoatWatch/Timetable/`, `android/app/src/main/assets/timetable/` and
+  `web/public/data/`.
+- `npm run travel -- <build|validate|snaps|check|ship>` (`make travel-table`):
+  the travel-time table, by hand and never in CI.
+
+**Measure**
+
+- `npm run measure`: what the import, realtime and the API cost on the real feed
+  ([results](../docs/data-pipeline.md#where-the-static-import-runs--measured-then-decided)).
+- `npm run router:check`: asks a local router about every terminal.
+
+**Deploy**
+
+- `npm run deploy:staging` prints the plan. It runs only with
+  `WHENBOAT_DEPLOY=staging npm run deploy:staging -- --execute`.
+
+## What agents never do
+
+- Deploy, to any environment.
+- Run `npm run advisory` with `--env staging` or `--env production`, or call the
+  admin API there.
+- Import with `--add-sources` for staging or production. That run is the owner's:
+  it puts an operator in front of riders.
+
+## The contract and the fixtures
+
+- Every API response matches `contracts/openapi.yaml`. Change the contract first,
+  and as little as possible.
+- `fixtures/build.mjs` is written by hand, and `make fixtures` writes the JSON from
+  it. Don't edit the JSON. Change an expectation only as the
+  [root guide](../AGENTS.md) says, never to make an implementation pass.
+
+## What a deployment serves
+
+- Production never serves or publishes `synthetic: true` data. The API answers 503
+  instead, and production's ingest Worker refuses to publish it. The import CLI
+  refuses it with `--env production`, or for a bucket whose name contains `prod`.
+- Each deployment sees its own sources, switched in one place (`regionFor` in
+  [`src/regions/index.ts`](src/regions/index.ts)). A source that is off changes
+  nothing: the same version, and a byte-identical catalog, day files, realtime
+  document and manifest.
+- The manifest's operators and the bundle's attribution name what the published
+  snapshot holds, never what the config could hold.
+- Region coverage is the union of the operators' ranges, never the intersection
+  ([Coverage](../docs/data-pipeline.md#coverage)). An operator that has run out
+  reads `notCovered`, never `noService`.
+
+## The import's schedule
+
+- Production's static import is the Actions job on the default branch, so a
+  source enabled on `main` is what it sees, whatever is deployed.
+- It runs once a day, at 10:17 UTC, after the last boat
+  ([Once a day](../docs/data-pipeline.md#once-a-day)). A test pins the one cron
+  in the workflow, `run.ts` and `wrangler.ingest.jsonc`.
+- A scheduled run never adds an operator the store hasn't imported. It runs as
+  the region without it. Only `import --add-sources` (the workflow's
+  `add_sources` input) adds one
+  ([why](../docs/data-pipeline.md#a-new-operator-waits-for-a-deliberate-run)).
+- A source that is turned off goes at the next run, with its fetch state and
+  copies.
+- Production polls 511 only with `API_KEY_511`, and every other environment only
+  with its own `API_KEY_511_NONPROD`. 511's quota is per token and the call budget
+  is per bucket, so two environments must never share a token.
+
+## Advisories
+
+- An advisory is a banner only. It never reaches `/realtime`, `/departures` or
+  `alertIds` ([rules](../docs/domain/advisories.md)).
+- [`src/lib/advisories.ts`](src/lib/advisories.ts) has the one check of the stored
+  document: the CLI and the admin API run it on every write, and the API on every
+  read.
+
+## The router
+
+`/travel` gives routed walk, bike and drive times between a terminal and a point
+([rules](../docs/domain/travel-router.md)). The API checks the question, and
+`src/router/` answers it over a service binding.
+
+- Nothing keeps or logs a question or its answer. It comes in a POST body, never
+  a URL. No cache holds it, since a hashed key gives the place away on so small a
+  grid. No log line, error answer or usage count holds a point, terminal or
+  direction.
+- A point off the 0.0005° grid is a 400 and never reaches the router. The client
+  snaps before it asks, since a refused request has already arrived.
+- A failed ask is a 503 and is never cached.
+- It has two limits of its own: `TRAVEL_LIMIT` per client (20 a minute, then a
+  429), and `DAILY_QUESTIONS` per region and UTC day (then a 503 until midnight
+  UTC). The Durable Object keeps the second as a day and a number.
+- No path takes a ferry. The request excludes them, the image allows that, and an
+  answer with one is dropped. A drive over a toll bridge (`bridges`) is `null`.
+- The router Worker has no route and no workers.dev address in any environment.
+- `ROUTER_BBOX` in `src/lib/router/query.ts` must equal `BBOX` in
+  `router/Dockerfile`.
+- The Durable Object starts the container on a question, waits for it, and lets it
+  stop when idle.
+
+## Hosts
+
+`test/unit/config.test.ts` reads each client's files, never imports them, and
+fails when any of these drift apart:
+
+- The API: the `env.production` route in `wrangler.api.jsonc`
+  (`api.whenboat.com`), the contract's Production server, and every release
+  client's API base.
+- The site: the terms link, the ingest `User-Agent`, and each client's legal and
+  support links. Android's are followed through `android/app/build.gradle.kts` to
+  whichever Gradle property feeds them.
+- The board (`board` in `domains.json`) and the site must match the production
+  routes in `web/wrangler.jsonc` and `web/wrangler.site.jsonc`. Android's verified
+  app-link host must be one of those two.
+
+Staging runs on workers.dev.
+
+## Privacy, keys and logs
+
+- No Worker stores or logs a rider's IP address, and the API never logs a request's
+  body.
+- Workers Logs are off in production by default for every Worker
+  ([Logs](../docs/operations.md#logs)).
+- The 511 token never appears in a log or in R2.
+- The API and ingest Workers hold no push code, key or table.
+
+## What is never committed
+
+- The real feed's ZIP, or data derived from it. The one exception is the bundled
+  timetable, with each operator's attribution line. `test/unit/notices.test.ts`
+  checks that `THIRD_PARTY_NOTICES.md` names every app folder and website that
+  ships it, and every bundled font with the copyright record its file carries.
+- `.dev.vars`, or anything under `.data/` or `.wrangler/`.

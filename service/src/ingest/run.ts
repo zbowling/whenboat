@@ -1,4 +1,5 @@
-// Cron dispatch for whenboat-ingest, runtime-neutral for tests.
+// Runs what each of whenboat-ingest's crons asks for, runtime-neutral for tests.
+// Rules: docs/data-pipeline.md "Once a day" and "Each poll".
 
 import { runStaticImport } from "../lib/pipeline/static-import.ts";
 import { DEFAULT_MAX_CALLS_PER_HOUR } from "../lib/realtime/budget.ts";

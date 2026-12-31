@@ -1,6 +1,7 @@
 // Region and source configuration. Adding an operator (e.g. Golden Gate Ferry)
 // is a new SourceConfig entry: terminals map upstream stop ids onto WhenBoat's
 // stable slugs, so a shared terminal keeps one slug across operators.
+// Rules: docs/data-pipeline.md "Several operators in one region".
 
 import type { AisBoat } from "../lib/live/ais.ts";
 import type { BoatFacts } from "../lib/live/boats.ts";
@@ -256,8 +257,9 @@ export interface RegionConfig {
    * has no table and no estimate. Where a second operator boards at other
    * gates of a shared terminal, its gates are a second entry keyed
    * `slug@sourceId` (`operatorAccessKey`); the plain slug stays the
-   * terminal's first operator's gates. Read only by the precompute
-   * (`npm run travel`); part of the table version hash.
+   * terminal's first operator's gates. Read by the precompute
+   * (`npm run travel`) and for the router's questions (lib/router/query.ts);
+   * part of the table version hash.
    */
   access?: Record<string, TerminalAccess>;
   /** Toll bridges: a drive path through one of these boxes makes the cell "no estimate". */
@@ -306,10 +308,11 @@ export interface BoardPoint {
 }
 
 /**
- * One window of a terminal's boarding-line allowance (docs/domain/travel-time.md
- * "Driver defaults"): `minutes` for sailings whose scheduled departure falls
- * on one of `days` (ISO weekdays, Monday = 1) from `from` to `to`
- * (terminal-local HH:MM, both inclusive).
+ * One window when a terminal's boarding line may be long (docs/domain/travel-time.md
+ * "The line window"): sailings whose scheduled departure falls on one of `days`
+ * (ISO weekdays, Monday = 1) from `from` to `to` (terminal-local HH:MM, both
+ * inclusive). It adds a note to the answer and no time: `minutes` is kept in the
+ * format and ignored.
  */
 export interface LineWindow {
   minutes: number;
@@ -336,10 +339,7 @@ export interface TerminalAccess {
   approachDelayMinutes: number;
   /** Walk upper bound: crossings blocked for minutes at a time. */
   crossingDelayMinutes: number;
-  /**
-   * The boarding line on busy boats, added to a driver's leave-by wherever
-   * parking is (never to the band). Absent: none.
-   */
+  /** When the boarding line may be long, which the answer notes. It adds no minutes. Absent: never. */
   line?: LineWindow[];
   /**
    * Where bikes board (a bike gate or the bike line's entrance): bike rides
