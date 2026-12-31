@@ -255,12 +255,9 @@ private fun AnswerContext.pacedFootnote(paced: PacedPlan): Footnote {
     // The boat the answer is about: today's primary, else a boat still in port.
     val p = primary?.takeIf { loc.departsToday(it) } ?: chance(state()) ?: primary
     val travel = if (p == null || loc.onBasis(p)) paced.travel else TravelBasis.Usual(paced.usual)
-    val words = travelWords(travel, plan.accessTo, tz, clock, lang)
-    val early = earlyWords(plan.marginMinutes, lang)
     val planSegment =
-        words?.let {
-            FootnoteSegment(FootnoteKind.Plan, it.text + early?.text.orEmpty(), it.spoken + early?.spoken.orEmpty())
-        }
+        travelFootnote(travel, plan.marginMinutes, plan.accessTo, tz, clock, lang)
+            ?.let { FootnoteSegment(FootnoteKind.Plan, it.text, it.spoken) }
     val tabled = travel is TravelBasis.Estimate || travel is TravelBasis.DriveFloor || waysShown()
     val segments =
         listOfNotNull(
