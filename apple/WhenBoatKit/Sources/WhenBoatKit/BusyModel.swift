@@ -19,6 +19,13 @@ public struct SavedBusy: Codable, Hashable, Sendable {
     }
 }
 
+extension SavedBusy: SavedDocument {
+    init?(body: Data, etag: String?, fetchedAt: Date) {
+        guard let doc = BusyDoc.read(body) else { return nil }
+        self.init(doc: doc, etag: etag, fetchedAt: fetchedAt)
+    }
+}
+
 public extension SnapshotStore {
     private static var busyFile: String { "busy.json" }
 
@@ -73,15 +80,7 @@ public final class BusyModel {
     public private(set) var listed = false
 
     @ObservationIgnored private let store: SnapshotStore
-    @ObservationIgnored private let clock: WBClock
-    /// Elapsed seconds on a clock that only runs forward: it times the retries, and `clock` dates the saved copy.
-    @ObservationIgnored private let uptime: @Sendable () -> TimeInterval
-    @ObservationIgnored private let sleep: @Sendable (TimeInterval) async throws -> Void
-    @ObservationIgnored private let fetch: @Sendable (_ link: String, _ etag: String?) async -> DocumentReply
-    @ObservationIgnored private var link: String?
-    @ObservationIgnored private var poll: Task<Void, Never>?
-    /// No request before this `uptime`.
-    @ObservationIgnored private var heldUntil: TimeInterval?
+    @ObservationIgnored private let poller: DocumentPoller<BusyModel>
 
     public init(
         store: SnapshotStore, clock: WBClock, uptime: @escaping @Sendable () -> TimeInterval = SyncEngine.uptime,
@@ -89,11 +88,9 @@ public final class BusyModel {
         fetch: @escaping @Sendable (_ link: String, _ etag: String?) async -> DocumentReply
     ) {
         self.store = store
-        self.clock = clock
-        self.uptime = uptime
-        self.sleep = sleep
-        self.fetch = fetch
+        poller = DocumentPoller(clock: clock, uptime: uptime, sleep: sleep, fetch: fetch)
         saved = store.busy
+        poller.keeper = self
     }
 
     /// What to draw from: nil where the manifest doesn't list the document.
@@ -105,69 +102,20 @@ public final class BusyModel {
     /// Flow: docs/flows/how-full.md#ask-for-the-whole-region
     public func follow(_ link: String?, shows: Bool) {
         if (link != nil) != listed { listed = link != nil }
-        ask(from: shows ? link : nil)
-    }
-
-    private func ask(from link: String?) {
-        guard link != self.link else { return }
-        self.link = link
-        restart()
-    }
-
-    private func restart() {
-        poll?.cancel()
-        poll = link.map { link in
-            Task { [weak self, sleep] in
-                while !Task.isCancelled {
-                    guard let wait = self?.wait() else { return }
-                    if wait > 0 { try? await sleep(wait) } else { await self?.request(link) }
-                }
-            }
-        }
-    }
-
-    /// The seconds until the next request is due.
-    private func wait() -> TimeInterval {
-        var fresh: TimeInterval = 0
-        if let saved {
-            let age = clock.now().timeIntervalSince(saved.fetchedAt)
-            // A copy from the future (the device's clock moved back) is asked for again.
-            if age >= 0 { fresh = Self.every - age }
-        }
-        return max(0, fresh, heldUntil.map { $0 - uptime() } ?? 0)
-    }
-
-    private func request(_ link: String) async {
-        let reply = await fetch(link, saved?.etag)
-        // The screen went away mid-request, or Reset: coming back asks again.
-        guard !Task.isCancelled else { return }
-        heldUntil = uptime() + Self.retry
-        switch reply {
-        case .document(let body, let etag):
-            guard let doc = BusyDoc.read(body) else { return }
-            keep(SavedBusy(doc: doc, etag: etag, fetchedAt: clock.now()))
-            heldUntil = nil
-        case .confirmed:
-            guard var copy = saved else { return }
-            copy.fetchedAt = clock.now()
-            keep(copy)
-            heldUntil = nil
-        case .gone:
-            keep(nil)
-            heldUntil = uptime() + Self.every
-        case .failed: return
-        }
-    }
-
-    private func keep(_ copy: SavedBusy?) {
-        saved = copy
-        store.saveBusy(copy)
+        poller.ask(from: shows ? link : nil)
     }
 
     /// Settings → Reset: the copy goes, and is asked for again while the screen shows.
-    public func reset() {
-        keep(nil)
-        heldUntil = nil
-        restart()
+    public func reset() { poller.reset() }
+}
+
+extension BusyModel: DocumentKeeper {
+    static var retryGone: TimeInterval { every }
+
+    func freshFor(_ copy: SavedBusy) -> TimeInterval { Self.every }
+
+    func keep(_ copy: SavedBusy?) {
+        saved = copy
+        store.saveBusy(copy)
     }
 }

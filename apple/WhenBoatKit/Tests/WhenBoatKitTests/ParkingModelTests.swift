@@ -29,72 +29,23 @@ private func body(_ counts: String = off, terminal: String = "sf-ferry-building"
     """#
 }
 
-private func document(_ json: String, etag: String? = "\"p\"") -> DocumentReply { .document(Data(json.utf8), etag: etag) }
-
-/// A wall clock and a forward-only one that move together, and a sleep that
-/// ends when the test moves them far enough.
-private final class Time: @unchecked Sendable {
-    private let lock = NSLock()
-    private var elapsed: TimeInterval = 0
-    /// How far the device's clock was moved apart from the time that passed.
-    private var moved: TimeInterval = 0
-    private(set) var sleeping = 0
-
-    var uptime: TimeInterval { lock.withLock { elapsed } }
-    var now: Date { lock.withLock { DemoData.screenshotInstant.addingTimeInterval(elapsed + moved) } }
-    var clock: WBClock { WBClock { [self] in now } }
-    func move(clockBy seconds: TimeInterval) { lock.withLock { moved += seconds } }
-    func advance(_ seconds: TimeInterval) { lock.withLock { elapsed += seconds } }
-    func sleep(_ seconds: TimeInterval) async throws {
-        let end = uptime + seconds
-        lock.withLock { sleeping += 1 }
-        defer { lock.withLock { sleeping -= 1 } }
-        while uptime < end { try await Task.sleep(for: .milliseconds(1)) }
-    }
-}
-
-/// Answers every request with `reply`, held back while `held`.
-private actor Server {
-    var reply: DocumentReply
-    private(set) var etags: [String?] = []
-    private var held = false
-    init(_ reply: DocumentReply) { self.reply = reply }
-    func answer(_ next: DocumentReply) { reply = next }
-    func hold(_ on: Bool) { held = on }
-    func get(_ etag: String?) async -> DocumentReply {
-        etags.append(etag)
-        while held, !Task.isCancelled { try? await Task.sleep(for: .milliseconds(1)) }
-        return Task.isCancelled ? .failed : reply
-    }
-}
-
 /// When `/parking` is asked for, and what becomes of the saved copy
 /// (docs/flows/parking.md, "Ask for the whole region").
 @MainActor
 @Suite("Parking: the request and the saved copy")
-struct ParkingRequestTests {
-    private let time = Time()
+struct ParkingRequestTests: DocumentRequestTests {
+    let time = DocumentTime()
     private let store = SnapshotStore(
         directory: FileManager.default.temporaryDirectory.appendingPathComponent("wb-parking-\(UUID().uuidString)"))
 
-    private func model(_ server: Server) -> ParkingModel {
+    private func model(_ server: DocumentServer) -> ParkingModel {
         ParkingModel(
             store: store, clock: time.clock, uptime: { [time] in time.uptime }, sleep: { [time] in try await time.sleep($0) },
             fetch: { _, etag in await server.get(etag) })
     }
 
-    /// Waits until the model sleeps after `count` requests, and that no more come.
-    private func settled(_ server: Server, _ count: Int, _ why: Comment? = nil, at place: SourceLocation = #_sourceLocation) async throws {
-        for _ in 0..<2000 {
-            if await server.etags.count >= count, time.sleeping > 0 { break }
-            try await Task.sleep(for: .milliseconds(1))
-        }
-        try await Task.sleep(for: .milliseconds(20))
-        #expect(await server.etags.count == count, why, sourceLocation: place)
-    }
-
     @Test func rulesAreAskedForEverySixHours() async throws {
-        let server = Server(document(body()))
+        let server = DocumentServer(document(body()))
         let parking = model(server)
         parking.ask(from: link)
         try await settled(server, 1)
@@ -111,7 +62,7 @@ struct ParkingRequestTests {
     }
 
     @Test func aSourceOfCountsIsAskedEveryTwoMinutes() async throws {
-        let server = Server(document(body(live)))
+        let server = DocumentServer(document(body(live)))
         let parking = model(server)
         parking.ask(from: link)
         try await settled(server, 1)
@@ -128,7 +79,7 @@ struct ParkingRequestTests {
     }
 
     @Test func nothingIsAskedWithoutALink() async throws {
-        let server = Server(document(body()))
+        let server = DocumentServer(document(body()))
         let parking = model(server)
         parking.ask(from: nil)
         try await Task.sleep(for: .milliseconds(20))
@@ -141,7 +92,7 @@ struct ParkingRequestTests {
     }
 
     @Test func aFailureOrAnUnreadableDocumentKeepsTheCopyAndWaitsFiveMinutes() async throws {
-        let server = Server(document(body()))
+        let server = DocumentServer(document(body()))
         let parking = model(server)
         parking.ask(from: link)
         try await settled(server, 1)
@@ -161,7 +112,7 @@ struct ParkingRequestTests {
     }
 
     @Test func aServiceWithoutParkingDropsTheCopy() async throws {
-        let server = Server(document(body()))
+        let server = DocumentServer(document(body()))
         let parking = model(server)
         var changes = 0
         parking.onChange = { changes += 1 }
@@ -173,10 +124,15 @@ struct ParkingRequestTests {
         #expect(parking.saved == nil)
         #expect(store.parking == nil)
         #expect(changes == 2)
+        // Asked again as after a failure.
+        time.advance(ParkingModel.retry - 1)
+        try await settled(server, 2)
+        time.advance(1)
+        try await settled(server, 3)
     }
 
     @Test func aCopyFromTheFutureIsAskedForAgain() async throws {
-        let server = Server(document(body()))
+        let server = DocumentServer(document(body()))
         let parking = model(server)
         parking.ask(from: link)
         try await settled(server, 1)
@@ -188,7 +144,7 @@ struct ParkingRequestTests {
     }
 
     @Test func aRequestCutShortIsMadeAgainOnTheWayBack() async throws {
-        let server = Server(document(body()))
+        let server = DocumentServer(document(body()))
         await server.hold(true)
         let parking = model(server)
         parking.ask(from: link)
@@ -202,7 +158,7 @@ struct ParkingRequestTests {
 
     /// Reset drops the copy, a late answer doesn't bring it back, and the screen asks again.
     @Test func resetClearsTheCopy() async throws {
-        let server = Server(document(body()))
+        let server = DocumentServer(document(body()))
         let parking = model(server)
         parking.ask(from: link)
         try await settled(server, 1)
@@ -216,7 +172,7 @@ struct ParkingRequestTests {
     }
 
     @Test func theCopyOutlivesTheAppAndStaysOutOfBackups() async throws {
-        let server = Server(document(body()))
+        let server = DocumentServer(document(body()))
         let first = model(server)
         first.ask(from: link)
         try await settled(server, 1)

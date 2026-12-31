@@ -18,14 +18,11 @@ public struct SavedParking: Codable, Hashable, Sendable {
     }
 }
 
-/// What one request for a region-wide document (`/parking`, `/busy`) gave.
-public enum DocumentReply: Sendable, Equatable {
-    case document(Data, etag: String?)
-    /// A 304: the saved copy still holds.
-    case confirmed
-    /// A 404: the service doesn't serve it.
-    case gone
-    case failed
+extension SavedParking: SavedDocument {
+    init?(body: Data, etag: String?, fetchedAt: Date) {
+        guard let doc = ParkingDoc.read(body) else { return nil }
+        self.init(doc: doc, etag: etag, fetchedAt: fetchedAt)
+    }
 }
 
 public extension SnapshotStore {
@@ -106,15 +103,7 @@ public final class ParkingModel {
     /// Runs after a request or Reset changed the saved copy.
     @ObservationIgnored public var onChange: (() -> Void)?
     @ObservationIgnored private let store: SnapshotStore
-    @ObservationIgnored private let clock: WBClock
-    /// Elapsed seconds on a clock that only runs forward: it times the retries, and `clock` dates the saved copy.
-    @ObservationIgnored private let uptime: @Sendable () -> TimeInterval
-    @ObservationIgnored private let sleep: @Sendable (TimeInterval) async throws -> Void
-    @ObservationIgnored private let fetch: @Sendable (_ link: String, _ etag: String?) async -> DocumentReply
-    @ObservationIgnored private var link: String?
-    @ObservationIgnored private var poll: Task<Void, Never>?
-    /// No request before this `uptime`.
-    @ObservationIgnored private var heldUntil: TimeInterval?
+    @ObservationIgnored private let poller: DocumentPoller<ParkingModel>
 
     public init(
         store: SnapshotStore, clock: WBClock, uptime: @escaping @Sendable () -> TimeInterval = SyncEngine.uptime,
@@ -122,11 +111,9 @@ public final class ParkingModel {
         fetch: @escaping @Sendable (_ link: String, _ etag: String?) async -> DocumentReply
     ) {
         self.store = store
-        self.clock = clock
-        self.uptime = uptime
-        self.sleep = sleep
-        self.fetch = fetch
+        poller = DocumentPoller(clock: clock, uptime: uptime, sleep: sleep, fetch: fetch)
         saved = store.parking
+        poller.keeper = self
     }
 
     /// Asks while `link` has the manifest's address for the document: nil while
@@ -134,58 +121,7 @@ public final class ParkingModel {
     ///
     /// Flow: docs/flows/parking.md#ask-for-the-whole-region
     public func ask(from link: String?) {
-        guard link != self.link else { return }
-        self.link = link
-        restart()
-    }
-
-    private func restart() {
-        poll?.cancel()
-        poll = link.map { link in
-            Task { [weak self, sleep] in
-                while !Task.isCancelled {
-                    guard let wait = self?.wait() else { return }
-                    if wait > 0 { try? await sleep(wait) } else { await self?.request(link) }
-                }
-            }
-        }
-    }
-
-    /// The seconds until the next request is due.
-    private func wait() -> TimeInterval {
-        var fresh: TimeInterval = 0
-        if let saved {
-            let age = clock.now().timeIntervalSince(saved.fetchedAt)
-            // A copy from the future (the device's clock moved back) is asked for again.
-            if age >= 0 { fresh = (saved.doc.live.status == "off" ? Self.rulesEvery : Self.liveEvery) - age }
-        }
-        return max(0, fresh, heldUntil.map { $0 - uptime() } ?? 0)
-    }
-
-    private func request(_ link: String) async {
-        let reply = await fetch(link, saved?.etag)
-        // The screen went away mid-request, or Reset: coming back asks again.
-        guard !Task.isCancelled else { return }
-        heldUntil = uptime() + Self.retry
-        switch reply {
-        case .document(let body, let etag):
-            guard let doc = ParkingDoc.read(body) else { return }
-            keep(SavedParking(doc: doc, etag: etag, fetchedAt: clock.now()))
-            heldUntil = nil
-        case .confirmed:
-            guard var copy = saved else { return }
-            copy.fetchedAt = clock.now()
-            keep(copy)
-            heldUntil = nil
-        case .gone: keep(nil)
-        case .failed: return
-        }
-        onChange?()
-    }
-
-    private func keep(_ copy: SavedParking?) {
-        saved = copy
-        store.saveParking(copy)
+        poller.ask(from: link)
     }
 
     /// The line for what the panel shows. Pure over local data.
@@ -197,11 +133,22 @@ public final class ParkingModel {
 
     /// Settings → Reset: the copy goes, and is asked for again while the screen shows.
     public func reset() {
-        keep(nil)
         line = nil
-        heldUntil = nil
-        restart()
+        poller.reset()
     }
+}
+
+extension ParkingModel: DocumentKeeper {
+    static var retryGone: TimeInterval { retry }
+
+    func freshFor(_ copy: SavedParking) -> TimeInterval { copy.doc.live.status == "off" ? Self.rulesEvery : Self.liveEvery }
+
+    func keep(_ copy: SavedParking?) {
+        saved = copy
+        store.saveParking(copy)
+    }
+
+    func replied() { onChange?() }
 }
 
 public extension Parking {
