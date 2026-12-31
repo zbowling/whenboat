@@ -56,7 +56,7 @@ scheduled departure, then id. `next` is the second.
 
 | Condition (evaluated in order) | state |
 |---|---|
-| the first boat of today that could still be caught but for the operator's alert comes before the next boat of its route, and no boat is picked | `suspended`, with no primary and no next ([suspensions.md](suspensions.md#the-answer)) |
+| the first boat of today that could still be caught but for the operator's alert comes before today's next boat that isn't suspended, that next boat is on the same route or there is none, and no boat is picked | `suspended`, with no primary and no next ([suspensions.md](suspensions.md#the-answer)) |
 | primary exists and (its local departure date or its service date is today) | `leaveNow` if secondsLeft < 60, else `leave` |
 | board coverage is null | `unverified` |
 | today's date status is `noService` | `noServiceToday` |
