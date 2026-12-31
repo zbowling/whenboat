@@ -132,7 +132,8 @@ schedules are transcribed by hand (`service/src/regions/transcribed/`;
   the apps' full timetable ([../domain/leave-time.md](../domain/leave-time.md)).
   Widgets, the watch, Siri, the Lock Screen countdown and notifications
   don't carry it. App versions before the line was added don't either, and
-  they show delays as soon as the API publishes them.
+  they show delays as soon as `/realtime` has them. With `REALTIME_TRIPS`
+  set to `"credited"`, only the versions with the line get them.
 - [ ] **Swiftly.** Swiftly is used only for live boat positions (`/vessels`,
   `SWIFTLY_API_KEY` on the ingest Worker); operator alerts come
   from 511. You write WhenBoat's own with `npm run advisory`

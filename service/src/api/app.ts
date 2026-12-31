@@ -75,7 +75,11 @@ export interface ApiEnv {
   ENVIRONMENT?: string;
   REGIONS?: string;
   TELEMETRY_GEO_PRECISION?: string;
-  /** "false": live trip updates stay out of every answer, and only `/alerts` reads the realtime document. */
+  /**
+   * "false": live trip updates stay out of every answer, and only `/alerts`
+   * reads the realtime document. "credited": they are at `/trips` alone, which
+   * the manifest links for the clients that show their 511.org credit.
+   */
   REALTIME_TRIPS?: string;
 }
 
@@ -196,6 +200,12 @@ function realtimeView(doc: RealtimeDoc | null, region: string, now: number): Rea
 
 /** The realtime document behind trip answers, or null where this deployment leaves live trips out. */
 const liveTrips = (d: Data, region: string): Promise<RealtimeDoc | null> =>
+  ["false", "credited"].includes(d.deps.env.REALTIME_TRIPS ?? "")
+    ? Promise.resolve(null)
+    : d.json<RealtimeDoc>(keys.realtime(region));
+
+/** The realtime document for clients that credit it (`/trips`), or null where live trips are off. */
+const creditedTrips = (d: Data, region: string): Promise<RealtimeDoc | null> =>
   d.deps.env.REALTIME_TRIPS === "false" ? Promise.resolve(null) : d.json<RealtimeDoc>(keys.realtime(region));
 
 async function health(d: Data): Promise<Payload> {
@@ -249,6 +259,7 @@ async function manifest(d: Data, r: RegionConfig): Promise<Payload> {
   if (!meta) throw unavailable(`version ${p.current.version} is incomplete`);
   const rt = await liveTrips(d, r.id);
   const view = realtimeView(rt, r.id, d.deps.now());
+  const trips = (await creditedTrips(d, r.id)) !== null;
   const body: Manifest = {
     apiVersion: 1,
     region: r.id,
@@ -267,7 +278,7 @@ async function manifest(d: Data, r: RegionConfig): Promise<Payload> {
       supported: rt !== null,
       status: view.status,
       observedAt: view.observedAt,
-      ...(rt ? { pollSeconds: r.realtime.pollSeconds } : {}),
+      ...(trips ? { pollSeconds: r.realtime.pollSeconds } : {}),
     },
     // The operators the published version holds, never the ones the config
     // could hold: a source that is configured but not yet published is not credited.
@@ -288,6 +299,7 @@ async function manifest(d: Data, r: RegionConfig): Promise<Payload> {
       terminals: `/v1/regions/${r.id}/terminals`,
       day: `/v1/regions/${r.id}/versions/${p.current.version}/days/{date}`,
       realtime: `/v1/regions/${r.id}/realtime`,
+      ...(trips ? { trips: `/v1/regions/${r.id}/trips` } : {}),
       alerts: `/v1/regions/${r.id}/alerts`,
       ...(r.parking ? { parking: `/v1/regions/${r.id}/parking` } : {}),
       ...(r.busy ? { busy: `/v1/regions/${r.id}/busy` } : {}),
@@ -726,6 +738,14 @@ function route(url: URL, d: Data): Route | null {
       key: `${base}/realtime`,
       cacheable: true,
       run: async () => json(realtimeView(await liveTrips(d, r.id), r.id, deps.now()), CACHE.realtime),
+    };
+  }
+  if (rest.length === 1 && a === "trips") {
+    P.strictQuery(url, []);
+    return {
+      key: `${base}/trips`,
+      cacheable: true,
+      run: async () => json(realtimeView(await creditedTrips(d, r.id), r.id, deps.now()), CACHE.realtime),
     };
   }
   if (rest.length === 1 && a === "vessels") {

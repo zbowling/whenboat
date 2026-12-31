@@ -223,6 +223,24 @@ describe("every documented 200 matches the contract", () => {
     expect(feed.alerts).toHaveLength(3);
   });
 
+  it("with credited trips, only /trips and its manifest link have them", async () => {
+    const d = deps({ env: { ENVIRONMENT: "development", REGIONS: "sfbay", REALTIME_TRIPS: "credited" } });
+    const old = (await get("/v1/regions/sfbay/realtime", d)).body as RealtimeDoc;
+    expect([old.status, old.trips]).toEqual(["none", []]);
+    const manifest = (await get("/v1/regions/sfbay/manifest", d)).body as Manifest;
+    expect(manifest.realtime.supported).toBe(false);
+    expect(manifest.realtime.pollSeconds).toBeGreaterThan(0);
+    expect(manifest.links.trips).toBe("/v1/regions/sfbay/trips");
+    assertMatches("/v1/regions/{region}/manifest", "get", 200, manifest);
+    const trips = (await get("/v1/regions/sfbay/trips", d)).body as RealtimeDoc;
+    expect(trips.status).toBe("fresh");
+    expect(trips.trips.length).toBeGreaterThan(0);
+    assertMatches("/v1/regions/{region}/trips", "get", 200, trips);
+    const off = deps({ env: { ENVIRONMENT: "development", REGIONS: "sfbay", REALTIME_TRIPS: "false" } });
+    expect(((await get("/v1/regions/sfbay/manifest", off)).body as Manifest).links.trips).toBeUndefined();
+    expect(((await get("/v1/regions/sfbay/trips", off)).body as RealtimeDoc).trips).toEqual([]);
+  });
+
   it("realtime recomputes status at request time; alerts endpoint carries alerts only", async () => {
     const later = await get("/v1/regions/sfbay/realtime", deps({ now: () => MON_1650 + 11 * 60_000 }));
     expect((later.body as RealtimeDoc).status).toBe("stale");

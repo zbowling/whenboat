@@ -364,6 +364,8 @@ data class ManifestLinks(
     val parking: String? = null,
     /** Only where the service has past passenger counts (docs/flows/how-full.md). */
     val busy: String? = null,
+    /** Delays and cancellations for clients that show their 511.org credit; only where the service has them. */
+    val trips: String? = null,
 )
 
 @Serializable
@@ -376,7 +378,10 @@ data class Manifest(
     val realtime: ManifestRealtime,
     val operators: List<Operator>,
     val links: ManifestLinks,
-)
+) {
+    /** Where the delays and cancellations are; null without any. */
+    val realtimeLink: String? get() = links.trips ?: links.realtime.takeIf { realtime.supported }
+}
 
 @Serializable
 data class Upstream(

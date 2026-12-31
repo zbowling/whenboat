@@ -45,6 +45,8 @@ function harness(initial: MockOptions = {}) {
     manifestError: null as Fetched<never> | null,
     /** Answer the terminal catalog with this instead (a 503, say). */
     terminalsError: null as Fetched<never> | null,
+    /** The manifest links `/trips` (REALTIME_TRIPS "credited"). */
+    trips: false,
     asked: [] as string[],
   };
   const get = <T>(link: string, etag?: string | null): Promise<Fetched<T>> => {
@@ -55,10 +57,14 @@ function harness(initial: MockOptions = {}) {
     if (link === "/v1/regions/sfbay/manifest") {
       if (h.manifestError) return Promise.resolve(h.manifestError);
       const m = manifest(h.mock);
-      return Promise.resolve(ok(m, `"m-${m.schedule.version}-${m.schedule.coverage?.end ?? "none"}"`));
+      if (h.trips) m.links = { ...m.links, trips: "/v1/regions/sfbay/trips" };
+      return Promise.resolve(
+        ok(m, `"m-${h.trips ? "t-" : ""}${m.schedule.version}-${m.schedule.coverage?.end ?? "none"}"`),
+      );
     }
     if (link === "/v1/regions/sfbay/terminals") return Promise.resolve(h.terminalsError ?? ok(catalog(h.mock)));
-    if (link === "/v1/regions/sfbay/realtime") return Promise.resolve(ok(realtime(h.mock)));
+    if (link === "/v1/regions/sfbay/realtime" || link === "/v1/regions/sfbay/trips")
+      return Promise.resolve(ok(realtime(h.mock)));
     const date = DAY.exec(link)?.[1];
     if (!date) throw new Error(`unexpected link ${link}`);
     const answer = h.day(date);
@@ -395,6 +401,18 @@ describe("timetable sync", () => {
     h.day = (d) => (after[d] ? { kind: "error", status: 503, retryAfter: after[d] } : "file");
     await sync.run();
     expect(sync.pollDelay()).toBe(300_000);
+  });
+
+  it("the manifest's trips link is read instead of realtime, though realtime is off", async () => {
+    const { h, sync, asks } = harness();
+    await sync.run();
+    expect(asks("realtime") + asks("trips")).toBe(0);
+    h.trips = true;
+    h.now += FULL_SYNC_EVERY_MS;
+    await sync.run();
+    expect(asks("trips")).toBe(1);
+    expect(asks("realtime")).toBe(0);
+    expect(sync.pollDelay()).toBe(180_000);
   });
 
   it("a day file's 503 holds the realtime poll too: nothing is asked for until its Retry-After", async () => {

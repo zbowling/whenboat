@@ -247,6 +247,28 @@ paths:
         "429": { $ref: "#/components/responses/RateLimited" }
         "503": { $ref: "#/components/responses/Unavailable" }
 
+  /v1/regions/{region}/trips:
+    get:
+      tags: [realtime]
+      summary: Trip updates for clients that credit them
+      description: |
+        The same document as `/realtime`, for clients that show its credit
+        ("Data provided by 511.org", linked to 511.org) wherever they show a
+        delay or a cancellation. The manifest's `links.trips` says when a
+        region has it; `/realtime` may then answer `status: none`.
+      parameters: [{ $ref: "#/components/parameters/Region" }]
+      responses:
+        "200":
+          description: OK
+          headers: { ETag: { $ref: "#/components/headers/ETag" }, Cache-Control: { $ref: "#/components/headers/CacheControl" } }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Realtime" }
+        "304": { $ref: "#/components/responses/NotModified" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        "503": { $ref: "#/components/responses/Unavailable" }
+
   /v1/basemap/{file}:
     get:
       tags: [realtime]
@@ -1158,6 +1180,13 @@ components:
             terminals: { type: string, examples: [/v1/regions/sfbay/terminals] }
             day: { type: string, description: "URI template with {date}.", examples: ["/v1/regions/sfbay/versions/sb-2026-12-04-89e8822d/days/{date}"] }
             realtime: { type: string }
+            trips:
+              type: string
+              description: |
+                Delays and cancellations for clients that credit them. Read it
+                instead of `realtime`, whatever `realtime.supported` says.
+                Omitted where there are none.
+              examples: [/v1/regions/sfbay/trips]
             alerts:
               type: string
               description: |
