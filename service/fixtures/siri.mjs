@@ -690,7 +690,7 @@ export function siriFixtures({ board, sailing }) {
   const entity = (h12, h24) => ({ h12: { title: h12[0], subtitle: h12[1] }, h24: { title: h24[0], subtitle: h24[1] } });
   const sailingEntities = {
     description:
-      "sailingEntity(departure, leaveBy, now, timeZone, from, to): SailingEntity's display in Shortcuts. title `{scheduled departure with day period} ferry`. subtitle `{day} · {from.shortName} → {to.shortName} · leave by {leave-by with day period}`; day is the engine's day label of the departure's terminal-local date against now's (today, tomorrow, Sat, Mon Dec 14); when the leave-by's date differs from the departure's, `leave by {its day label} {time}`.",
+      "sailingEntity(departure, leaveBy, now, timeZone, from, to): SailingEntity's display in Shortcuts. title `{scheduled departure with day period} ferry`. subtitle `{day} · {from.shortName} → {to.shortName} · leave by {leave-by with day period}`; day is the engine's day label of the departure's terminal-local date against now's (today, tomorrow, Sat, Mon Dec 14); when the leave-by's date differs from the departure's, `leave by {its day label} {time}`. leaveBy is null when the plan has no time to the terminal: the subtitle is then `{day} · {from.shortName} → {to.shortName}`, and no arrival takes the leave-by's place.",
     cases: [
       {
         id: "today",
@@ -748,6 +748,27 @@ export function siriFixtures({ board, sailing }) {
           ["7:00 AM ferry", sub("Mon Dec 14", R, "6:40 AM")],
           ["07:00 ferry", sub("Mon Dec 14", R, "06:40")],
         ),
+      },
+      {
+        id: "no-leave-time",
+        note: "No time to the terminal: the day and the route.",
+        now: at(MON, "16:48"),
+        timeZone: PT,
+        departure: at(MON, "17:20"),
+        leaveBy: null,
+        from: SF,
+        to: SEA,
+        expect: entity(["5:20 PM ferry", `today · ${R}`], ["17:20 ferry", `today · ${R}`]),
+      },
+      {
+        id: "no-leave-time-tomorrow",
+        now: at(MON, "20:30"),
+        timeZone: PT,
+        departure: at(TUE, "07:10"),
+        leaveBy: null,
+        from: SF,
+        to: SEA,
+        expect: entity(["7:10 AM ferry", `tomorrow · ${R}`], ["07:10 ferry", `tomorrow · ${R}`]),
       },
       {
         id: "days-come-from-the-terminal-zone",
