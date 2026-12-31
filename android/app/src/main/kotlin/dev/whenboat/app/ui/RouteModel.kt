@@ -56,6 +56,7 @@ import dev.whenboat.core.engine.localDate
 import dev.whenboat.core.engine.operatorLine
 import dev.whenboat.core.engine.operatorWords
 import dev.whenboat.core.engine.parseInstant
+import dev.whenboat.core.engine.said
 import dev.whenboat.core.engine.tr
 import dev.whenboat.core.model.BusyDoc
 import dev.whenboat.core.model.DepartureBoard
@@ -469,8 +470,8 @@ fun spokenRoute(
 ): String {
     val route = if (spokenFrom != null) words.routeSpokenFrom.format(spokenFrom, to) else words.routeSpoken.format(from, to)
     if (caption.isEmpty()) return route
-    val said = caption.split(" · ").joinToString(", ") { it.lowercase() }.replaceFirstChar { it.uppercase() }
-    return "$said. $route"
+    val heard = said(words.lang, caption.lowercase()).replaceFirstChar { it.uppercase() }
+    return heard + tr(words.lang, "punct.sentenceJoin") + route
 }
 
 /** A direction's label for widgets: `EVENING` (in [lang], from the engine's captions). */

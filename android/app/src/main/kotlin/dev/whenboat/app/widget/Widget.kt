@@ -34,6 +34,7 @@ import dev.whenboat.app.ui.ChromeWords
 import dev.whenboat.app.ui.UiInputs
 import dev.whenboat.app.ui.WidgetUiState
 import dev.whenboat.app.variant.variantWidgetUiState
+import dev.whenboat.core.engine.tr
 import java.time.ZoneId
 
 private const val WORD_JOINER = '\u2060'
@@ -311,7 +312,7 @@ object WidgetUpdater {
             setContentDescription(
                 R.id.widget_root,
                 listOfNotNull(state.spoken, state.spokenNext, context.getString(R.string.demo_marker).takeIf { state.demo })
-                    .joinToString(". "),
+                    .joinToString(tr(state.lang, "punct.sentenceJoin")),
             )
             val open = Intent(Intent.ACTION_VIEW, state.deepLink.toUri(), context, MainActivity::class.java)
             setOnClickPendingIntent(

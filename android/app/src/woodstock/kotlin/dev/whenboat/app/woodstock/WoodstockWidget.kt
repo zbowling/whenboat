@@ -15,11 +15,13 @@ import dev.whenboat.app.ui.decisionNextLeg
 import dev.whenboat.app.ui.glancePlan
 import dev.whenboat.app.ui.leaveParts
 import dev.whenboat.app.ui.resolveRoute
+import dev.whenboat.app.ui.widgetMessage
 import dev.whenboat.core.engine.AnswerState
 import dev.whenboat.core.engine.computeAnswer
 import dev.whenboat.core.engine.glanceNextChange
 import dev.whenboat.core.engine.glanceText
 import dev.whenboat.core.engine.spokenGlance
+import dev.whenboat.core.engine.tr
 
 /** Absolute leave-by text for Woodstock's widget, never a countdown. Advisories never show here. */
 fun woodstockWidgetUiState(inputs: UiInputs): WidgetUiState {
@@ -39,19 +41,7 @@ fun woodstockWidgetUiState(inputs: UiInputs): WidgetUiState {
     val board = route?.let { snapshot.mainBoard(it.from.id, it.to.id, now) }
     if (route == null || board == null) {
         // Glance surfaces show the mark, never the app's name.
-        return WidgetUiState(
-            inputs.words.noTimetable,
-            inputs.words.noTimetableDetail,
-            null,
-            null,
-            null,
-            null,
-            null,
-            null,
-            snapshot.synthetic,
-            DeepLink.boardLink(),
-            null,
-        )
+        return widgetMessage(inputs, inputs.words.noTimetable, inputs.words.noTimetableDetail)
     }
     val plan = glancePlan(inputs, route)
     val answer = computeAnswer(board, now, plan, inputs.deviceZone, inputs.clock, lang = inputs.lang)
@@ -81,7 +71,10 @@ fun woodstockWidgetUiState(inputs: UiInputs): WidgetUiState {
                 decisionNextLeg(inputs),
             ).filter { it > now }.minOrNull(),
         sailingId = if (leaving) answer.primary?.sailingId else null,
-        spoken = listOfNotNull(heard.title, heard.detail, direction.label(inputs.words).takeIf { leaving }).joinToString(". "),
+        lang = inputs.lang,
+        spoken =
+            listOfNotNull(heard.title, heard.detail, direction.label(inputs.words).takeIf { leaving })
+                .joinToString(tr(inputs.lang, "punct.sentenceJoin")),
         spokenNext = answer.text.zoneNote ?: heard.next,
     )
 }

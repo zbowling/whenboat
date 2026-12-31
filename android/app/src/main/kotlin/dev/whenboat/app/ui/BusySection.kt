@@ -41,6 +41,7 @@ import dev.whenboat.app.ui.theme.Space
 import dev.whenboat.app.ui.theme.WB
 import dev.whenboat.core.engine.BusyText
 import dev.whenboat.core.engine.sentences
+import dev.whenboat.core.engine.tr
 
 private const val CHEVRON_DOWN = 90f
 private const val CHEVRON_UP = -90f
@@ -60,8 +61,9 @@ internal fun BusySection(
 ) {
     var open by remember(ferry) { mutableStateOf(false) }
     val demo = stringResource(R.string.demo_marker_short).takeIf { text.demo }
-    val level = listOfNotNull(text.eyebrow, demo, text.title).joinToString(", ")
-    val heard = sentences(rememberEngineLanguage(), listOfNotNull(level, text.detail, text.bikes?.title, text.bikes?.detail))
+    val lang = rememberEngineLanguage()
+    val level = listOfNotNull(text.eyebrow, demo, text.title).joinToString(tr(lang, "punct.spokenSeparator"))
+    val heard = sentences(lang, listOfNotNull(level, text.detail, text.bikes?.title, text.bikes?.detail))
     val turned = if (open) CHEVRON_UP else CHEVRON_DOWN
     val chevron by animateFloatAsState(turned, if (LocalMoves.current) springy() else snap(), label = "chevron")
     Column(modifier.padding(horizontal = gutter).padding(top = 12.dp)) {

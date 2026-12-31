@@ -35,6 +35,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import dev.whenboat.app.ui.theme.WB
 import dev.whenboat.core.engine.ParkingHour
+import dev.whenboat.core.engine.tr
 
 /** Empty to full (docs/design/tokens.md "Fill"): the one place with colors beside blue. */
 @Suppress("MagicNumber") // The token's own values.
@@ -92,7 +93,8 @@ internal fun HourChart(hours: List<ParkingHour>) {
     // At accessibility font sizes every label would touch the next: every other one is left out.
     val large = LocalDensity.current.fontScale >= ACCESSIBILITY_FONT_SCALE
     val named = hours.filter { it.label != null }.filterIndexed { i, _ -> !large || i % 2 == 0 }
-    Column(Modifier.padding(vertical = 8.dp).clearAndSetSemantics { contentDescription = hours.joinToString(". ") { it.spoken } }) {
+    val heard = hours.joinToString(tr(rememberEngineLanguage(), "punct.sentenceJoin")) { it.spoken }
+    Column(Modifier.padding(vertical = 8.dp).clearAndSetSemantics { contentDescription = heard }) {
         Canvas(Modifier.fillMaxWidth().height(1.dp)) {
             drawLine(
                 full,

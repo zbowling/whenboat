@@ -95,6 +95,7 @@ import dev.whenboat.core.engine.ArriveProblem
 import dev.whenboat.core.engine.BoatLabel
 import dev.whenboat.core.engine.LiveLine
 import dev.whenboat.core.engine.Spoken
+import dev.whenboat.core.engine.said
 import dev.whenboat.core.engine.tr
 import kotlinx.coroutines.delay
 
@@ -844,11 +845,12 @@ private fun AnswerActions(
 @Composable
 private fun TripBoat(ferry: LiveLine) {
     val label = stringResource(R.string.on_my_way)
+    val heard = said(rememberEngineLanguage(), "$label · ${ferry.spoken}")
     Text(
         "$label · ${ferry.text}".forWrapping(),
         Modifier
             .padding(start = Space.panelPaddingSides, end = Space.panelPaddingSides, top = 12.dp)
-            .clearAndSetSemantics { contentDescription = "$label, ${ferry.spoken}" },
+            .clearAndSetSemantics { contentDescription = heard },
         style = WB.type.zoneNote,
         color = WB.colors.ink,
     )

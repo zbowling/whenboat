@@ -12,6 +12,7 @@ import dev.whenboat.core.engine.glanceLeaveLayout
 import dev.whenboat.core.engine.glanceNextChange
 import dev.whenboat.core.engine.glanceText
 import dev.whenboat.core.engine.spokenGlance
+import dev.whenboat.core.engine.tr
 import dev.whenboat.core.model.DepartureBoard
 import java.time.Instant
 
@@ -35,8 +36,10 @@ data class WidgetUiState(
     val nextUpdate: Instant?,
     /** The sailing `Leave 5:00` is about; null outside leave states. */
     val sailingId: String? = null,
+    /** The engine's language, for the joins of what is heard. */
+    val lang: String = ENGLISH,
     /** What TalkBack says for the title and detail: the same words with day periods (`Leave 5:00 PM. 5:20 PM ferry to …`). */
-    val spoken: String = listOfNotNull(headline, detail).joinToString(". "),
+    val spoken: String = listOfNotNull(headline, detail).joinToString(tr(lang, "punct.sentenceJoin")),
     /** [next] as TalkBack says it (`Next option: leave 5:45 PM`). */
     val spokenNext: String? = next,
 )
@@ -83,6 +86,26 @@ private fun widgetRoute(
         inputs.settings.defaultCommute?.let { resolveRoute(inputs.snapshot, inputs.settings, null, inputs.now, inputs.driver) }
     }
 
+/** A widget with no answer: the words that say why, and the board behind a tap. */
+fun widgetMessage(
+    inputs: UiInputs,
+    headline: String,
+    detail: String,
+) = WidgetUiState(
+    headline,
+    detail,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    inputs.snapshot.synthetic,
+    DeepLink.boardLink(),
+    null,
+    lang = inputs.lang,
+)
+
 /** Absolute leave-by text for the home-screen widget. Never a countdown. */
 @Suppress("LongMethod", "CyclomaticComplexMethod") // One state, field by field, for the three cases a widget has.
 fun widgetUiState(inputs: UiInputs): WidgetUiState {
@@ -94,23 +117,19 @@ fun widgetUiState(inputs: UiInputs): WidgetUiState {
     val route = widgetRoute(inputs, known)
     val board = route?.let { snapshot.mainBoard(it.from.id, it.to.id, now) }
 
-    fun message(
-        headline: String,
-        detail: String,
-    ) = WidgetUiState(headline, detail, null, null, null, null, null, null, snapshot.synthetic, DeepLink.boardLink(), null)
     return when {
         trips && !known && snapshot.hasData -> {
             // No trip yet (the ask wasn't answered, or the trips were forgotten): never another route's answer.
-            message(inputs.words.pickTerminal, inputs.words.pickTerminalDetail)
+            widgetMessage(inputs, inputs.words.pickTerminal, inputs.words.pickTerminalDetail)
         }
 
         !trips && commute == null -> {
-            message(inputs.words.setUpCommute, inputs.words.setUpCommuteDetail)
+            widgetMessage(inputs, inputs.words.setUpCommute, inputs.words.setUpCommuteDetail)
         }
 
         route == null || board == null -> {
             // Glance surfaces show the mark, never the app's name.
-            message(inputs.words.noTimetable, inputs.words.noTimetableDetail)
+            widgetMessage(inputs, inputs.words.noTimetable, inputs.words.noTimetableDetail)
         }
 
         else -> {
@@ -145,6 +164,7 @@ fun widgetUiState(inputs: UiInputs): WidgetUiState {
                 deepLink = DeepLink.boardLink(route.from.id, route.to.id, commute?.id, auto = trips),
                 nextUpdate = nextUpdate,
                 sailingId = answer.primary?.sailingId?.takeIf { leaving || answer.state == AnswerState.Untimed },
+                lang = inputs.lang,
                 spoken = spoken(answer, board, route, plan, inputs),
                 spokenNext = answer.text.zoneNote ?: spokenGlance(answer, board, plan, inputs.clock, now, lang = inputs.lang).next,
             )
@@ -170,7 +190,8 @@ private fun spoken(
 ): String {
     val heard = spokenGlance(answer, board, plan, inputs.clock, inputs.now, lang = inputs.lang)
     val leaving = answer.state == AnswerState.Leave || answer.state == AnswerState.LeaveNow
-    return "${heard.title}. ${heard.detail}${if (leaving) " ${inputs.words.to(route.to.shortName)}" else ""}"
+    val detail = heard.detail + if (leaving) " ${inputs.words.to(route.to.shortName)}" else ""
+    return heard.title + tr(inputs.lang, "punct.sentenceJoin") + detail
 }
 
 /**
@@ -214,7 +235,7 @@ fun tileUiState(inputs: UiInputs): TileUiState {
         armed = armed != null,
         sailingId = w.sailingId,
         // Synthetic data is always marked, also to TalkBack.
-        description = listOfNotNull(w.spoken, inputs.words.demoMarker.takeIf { w.demo }).joinToString(". "),
+        description = listOfNotNull(w.spoken, inputs.words.demoMarker.takeIf { w.demo }).joinToString(tr(w.lang, "punct.sentenceJoin")),
         reminderAt = armed?.let { fullTime(Instant.ofEpochMilli(it.fireAt), it.timeZone, inputs.clock, inputs.lang) },
         demo = w.demo,
         reminderDelivery =

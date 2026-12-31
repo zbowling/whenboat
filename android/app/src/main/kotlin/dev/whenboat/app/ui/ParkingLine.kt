@@ -52,6 +52,7 @@ import dev.whenboat.core.engine.parkingLabels
 import dev.whenboat.core.engine.parkingRows
 import dev.whenboat.core.engine.parkingText
 import dev.whenboat.core.engine.parseInstant
+import dev.whenboat.core.engine.tr
 import dev.whenboat.core.engine.usualTakesLine
 import java.time.Duration
 import java.time.Instant
@@ -143,7 +144,7 @@ internal fun ParkingLine(
 ) {
     var open by rememberSaveable { mutableStateOf(false) }
     val demo = stringResource(R.string.demo_marker_short).takeIf { text.demo }
-    val heard = listOfNotNull(text.spoken, demo).joinToString(", ")
+    val heard = listOfNotNull(text.spoken, demo).joinToString(tr(rememberEngineLanguage(), "punct.spokenSeparator"))
     val turned = if (open) CHEVRON_UP else CHEVRON_DOWN
     val chevron by animateFloatAsState(turned, if (LocalMoves.current) springy() else snap(), label = "chevron")
     Column(modifier.padding(horizontal = gutter).padding(top = 12.dp)) {

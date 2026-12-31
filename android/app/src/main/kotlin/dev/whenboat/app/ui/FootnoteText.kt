@@ -27,14 +27,12 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.withLink
 import dev.whenboat.core.engine.FootnoteKind
 import dev.whenboat.core.engine.FootnoteSegment
+import dev.whenboat.core.engine.tr
 
 private const val DOT = " · "
 
 /** A no-break space keeps each dot with the part before it when the line wraps. */
 private const val GLUED_DOT = "\u00A0· "
-
-/** Spoken segments are sentences: `Walk 15 minutes, plus 5 minutes' margin. Demo timetable`, as Apple joins them. */
-private const val SPOKEN_JOIN = ". "
 
 /** A footnote segment that is a link (the OpenStreetMap attribution): as shown, as heard, and the page it opens. */
 data class FootnoteLink(
@@ -50,12 +48,17 @@ fun footnoteLinks(segments: List<FootnoteSegment>): List<FootnoteLink> =
 /**
  * The footnote as TalkBack reads it: each segment's spoken form from the
  * engine, [operator] (the platform's own words, or null for none) in the
- * placeholder's place, joined as sentences.
+ * placeholder's place, joined as [lang]'s sentences: `Walk 15 minutes, plus 5
+ * minutes' margin. Demo timetable`.
  */
 fun footnoteSpoken(
     segments: List<FootnoteSegment>,
     operator: String?,
-): String = segments.mapNotNull { if (it.kind == FootnoteKind.Operator) operator else it.spoken }.joinToString(SPOKEN_JOIN)
+    lang: String,
+): String =
+    segments
+        .mapNotNull { if (it.kind == FootnoteKind.Operator) operator else it.spoken }
+        .joinToString(tr(lang, "punct.sentenceJoin"))
 
 /**
  * [text] (`a · b · c`) with [links] as links, the dots glued to the part

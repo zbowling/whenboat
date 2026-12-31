@@ -11,6 +11,7 @@ import dev.whenboat.app.settings.AppSettings
 import dev.whenboat.app.ui.BrowseRoute
 import dev.whenboat.app.ui.ChromeWords
 import dev.whenboat.app.ui.FootnoteLink
+import dev.whenboat.app.ui.JourneyUi
 import dev.whenboat.app.ui.MainUiState
 import dev.whenboat.app.ui.footnoteLinks
 import dev.whenboat.app.ui.footnoteSpoken
@@ -21,6 +22,8 @@ import dev.whenboat.core.engine.FootnoteSegment
 import dev.whenboat.core.engine.Plan
 import dev.whenboat.core.engine.footnoteLine
 import dev.whenboat.core.engine.operatorWords
+import dev.whenboat.core.engine.said
+import dev.whenboat.core.engine.sentences
 import dev.whenboat.core.engine.typedFootnote
 import java.time.Instant
 
@@ -52,9 +55,10 @@ object Docks {
     fun spoken(
         id: String,
         catalogName: String?,
+        lang: String = ENGLISH,
     ): String {
         val label = label(id, catalogName)
-        return if (catalogName != null && catalogName != label) "$label, $catalogName" else label
+        return if (catalogName != null && catalogName != label) said(lang, "$label · $catalogName") else label
     }
 }
 
@@ -121,6 +125,7 @@ fun dockFooterSpoken(
     footnoteSpoken(
         segments ?: typedFootnote(plan.copy(accessTo = AccessTo.Dock), lang),
         operator = operatorWords(emptyList(), synthetic = true, carriedForward = false, lang = lang).takeIf { synthetic },
+        lang,
     )
 
 /** What Woodstock's main screen shows on top of WhenBoat's shared [MainUiState]. */
@@ -140,6 +145,19 @@ data class WoodstockUiState(
     /** The footer's links: `© OpenStreetMap contributors` → its copyright page (with a band label only). */
     val footerLinks: List<FootnoteLink> = emptyList(),
 )
+
+/** The route as one sentence; with the journey line, FROM is the engine's spokenFrom given the same dock words. */
+private fun spokenRoute(
+    journey: JourneyUi?,
+    from: String,
+    to: String,
+    words: ChromeWords,
+    lang: String,
+): String {
+    val located = journey?.takeIf { it.line != null }?.spokenFrom(from)
+    val route = located?.let { words.routeSpokenFrom.format(it, to) } ?: words.dockRouteSpoken.format(from, to)
+    return sentences(lang, listOf(route))
+}
 
 /**
  * The shared [main] state under the shuttle's switch, labels and footer. Only
@@ -168,11 +186,14 @@ fun woodstockUiState(
         direction = direction,
         fromLabel = Docks.label(direction.from, fromName),
         toLabel = Docks.label(direction.to, toName),
-        // With the journey line, FROM is the engine's spokenFrom given the same dock words.
         spokenRoute =
-            shown?.journey?.takeIf { it.line != null }?.spokenFrom(Docks.spoken(direction.from, fromName))?.let {
-                "${words.routeSpokenFrom.format(it, Docks.spoken(direction.to, toName))}."
-            } ?: "${words.dockRouteSpoken.format(Docks.spoken(direction.from, fromName), Docks.spoken(direction.to, toName))}.",
+            spokenRoute(
+                shown?.journey,
+                Docks.spoken(direction.from, fromName, lang),
+                Docks.spoken(direction.to, toName, lang),
+                words,
+                lang,
+            ),
         footer = dockFooter(plan, snapshot.synthetic, shown?.answer?.footnote, lang),
         footerSpoken = dockFooterSpoken(plan, snapshot.synthetic, shown?.answer?.footnote, lang),
         footerLinks = footnoteLinks(shown?.answer?.footnote.orEmpty()),

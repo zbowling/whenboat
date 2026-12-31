@@ -53,6 +53,7 @@ import dev.whenboat.core.engine.RoutePair
 import dev.whenboat.core.engine.routeAlertChoices
 import dev.whenboat.core.engine.routeAlertPairLabel
 import dev.whenboat.core.engine.routeAlertWords
+import dev.whenboat.core.engine.said
 import kotlinx.coroutines.launch
 
 /** A route by its terminals' names. */
@@ -138,7 +139,8 @@ internal fun RouteAlertsSection(
     resumed: Int,
 ) {
     val context = LocalContext.current
-    val words = routeAlertWords(rememberEngineLanguage())
+    val lang = rememberEngineLanguage()
+    val words = routeAlertWords(lang)
     var adding by rememberSaveable { mutableStateOf(false) }
     Section(words.title)
     Toggle(words.title, words.explain, ui.on, ui.onToggle)
@@ -164,7 +166,7 @@ internal fun RouteAlertsSection(
                 TextLink(
                     words.remove,
                     { ui.onRemove(row.pair) },
-                    Modifier.semantics { contentDescription = "${words.remove}, ${row.label}" },
+                    Modifier.semantics { contentDescription = said(lang, "${words.remove} · ${row.label}") },
                 )
             }
         }
