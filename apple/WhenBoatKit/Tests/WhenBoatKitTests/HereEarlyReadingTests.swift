@@ -86,6 +86,24 @@ struct HereEarlyReadingTests {
         #expect(try here(c).held == here(alone).held)
     }
 
+    /// In a moving car a drive's first reading shows the distance and the minutes at once: only a walk has a walker's speed limit.
+    @Test func aFirstReadingAtSpeedCountsForADrive() async throws {
+        var settings = screen.settings
+        settings.gettingThere = GettingThere.drive.rawValue
+        settings.gettingThereAsked = true
+        let provider = EarlyProvider()
+        provider.first = screen.fix(north: 1600, accuracy: 65)
+        provider.first?.speedMps = 15
+        let c = controller(provider)
+        c.show()
+        await c.settle(until: { c.beforeEarly != nil })
+        let early = try #require(
+            c.tripHere(from: "sf-ferry-building", to: "alameda-seaplane", usualMinutes: 10, settings: settings, near: true, now: screen.now)
+        )
+        #expect(c.pending && early.early, "the ask goes on")
+        #expect(early.you == .fresh && early.crowMm != nil && early.mode == .drive && early.hereBand != nil)
+    }
+
     @Test func aCancelledFixTakesItsEarlyReadingWithIt() async throws {
         let provider = EarlyProvider()
         provider.first = screen.fix(north: 1600, accuracy: 65)
