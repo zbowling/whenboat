@@ -34,7 +34,6 @@ object LiveTuning {
 
     /** `That sailing is no longer in the timetable` is dismissed this long after it shows. */
     const val GONE_DISMISS_MINUTES = 10L
-    const val ESTIMATE_FRESH_SECONDS = FRESH_ESTIMATE_SECONDS
 }
 
 enum class LiveVariant(

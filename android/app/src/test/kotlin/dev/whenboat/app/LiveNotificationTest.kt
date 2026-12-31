@@ -5,7 +5,6 @@ import dev.whenboat.app.reminders.LiveUpdate
 import dev.whenboat.core.engine.ClockFormat
 import dev.whenboat.core.engine.LiveContent
 import dev.whenboat.core.engine.LiveFollow
-import dev.whenboat.core.engine.LiveGlyph
 import dev.whenboat.core.engine.LiveSettings
 import dev.whenboat.core.engine.LiveStatus
 import dev.whenboat.core.engine.LiveTrip
@@ -60,7 +59,6 @@ class LiveNotificationTest {
         assertEquals("Demo timetable · Leave here in", p.subText)
         assertEquals(at("17:00:00"), p.chronometerTo)
         assertNull(p.shortCritical)
-        assertEquals(LiveGlyph.Mark, p.glyph)
         assertTrue(p.ongoing)
         assertEquals(at("17:20:00"), p.removeAt)
         // The bar: 16:10 → leave-by 17:00 → boarding 17:10, in minutes; the buoy a point; the boat rides the fill.
@@ -165,7 +163,6 @@ class LiveNotificationTest {
         assertEquals("Arrives 5:45 · If you miss it: 6:05 ferry · arrives 6:30", p.text)
         assertEquals("Demo timetable · You have", p.subText)
         assertEquals(at("17:15:00"), p.chronometerTo)
-        assertEquals(LiveGlyph.Buoy, p.glyph)
         val bar = assertNotNull(p.bar)
         assertEquals(listOf(15, 5), bar.segments)
         assertFalse(bar.tracker)

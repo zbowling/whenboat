@@ -56,9 +56,6 @@ internal fun fits(
     values: Set<String> = emptySet(),
 ): Boolean = words[lang]?.get(key)?.let { t -> PLACEHOLDER.findAll(t).all { it.groupValues[1] in values } } == true
 
-/** True when the catalog has [lang] (`en`, `es`, `zh-Hant`, `zh-Hans`, `tl`, `vi`). */
-fun isEngineLanguage(lang: String): Boolean = lang in engineCatalog
-
 private fun table(lang: String): Map<String, String> = words[lang] ?: words.getValue(ENGLISH)
 
 /** A key's raw template, placeholders unfilled. */

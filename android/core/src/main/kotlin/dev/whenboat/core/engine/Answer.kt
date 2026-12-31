@@ -340,20 +340,12 @@ fun catchable(
         .filter { it.usable && it.leaveBy >= now }
         .sortedWith(catchableOrder)
 
-fun headlineFor(
-    seconds: Long,
-    leaveBy: Instant,
-    timeZone: String,
-    clock: ClockFormat,
-    lang: String = ENGLISH,
-): String = headlineWords(seconds, leaveBy, timeZone, clock, lang, spoken = false)
-
 /**
  * The headline (`Leave here in 12 min`, `Leave here in 1 hr 15 min`, `Leave now`,
  * `Leave at 6:50`) or, [spoken], in words (`Leave here in 12 minutes`, `Leave at
  * 6:50 AM`). For a [plan] that leaves from a place the rider set, `Leave Home in 12 min`.
  */
-@Suppress("LongParameterList") // headlineFor's inputs, whether it is heard, and the plan's place.
+@Suppress("LongParameterList") // The countdown, the leave-by and how to write it, whether it is heard, and the plan's place.
 internal fun headlineWords(
     seconds: Long,
     leaveBy: Instant,

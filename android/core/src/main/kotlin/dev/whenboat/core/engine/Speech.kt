@@ -42,16 +42,6 @@ internal fun heardAnswer(
     )
 }
 
-/** The answer's lines as heard (see [heardAnswer]). */
-internal fun spokenLines(
-    board: DepartureBoard,
-    now: Instant,
-    plan: Plan,
-    clock: ClockFormat,
-    here: Here? = null,
-    lang: String = ENGLISH,
-): AnswerText = heardAnswer(board, now, plan, clock, here, lang).text
-
 /** `Leave here in 12 minutes` / `Leave here in 1 hour 15 minutes` / `Leave at 6:50 AM`. */
 private fun spokenHeadline(
     p: Primary,

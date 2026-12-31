@@ -16,7 +16,6 @@ import androidx.core.graphics.drawable.IconCompat
 import dev.whenboat.app.R
 import dev.whenboat.core.engine.LiveContent
 import dev.whenboat.core.engine.LiveFace
-import dev.whenboat.core.engine.LiveGlyph
 import dev.whenboat.core.engine.LiveLayer
 import dev.whenboat.core.engine.LiveLine
 import java.time.Duration
@@ -45,7 +44,6 @@ data class LiveParts(
     val removeAt: Instant?,
     /** Ongoing and promoted, except final content. */
     val ongoing: Boolean,
-    val glyph: LiveGlyph?,
     /** One sentence with no relative duration, for TalkBack's ticker. */
     val spoken: String,
 )
@@ -151,7 +149,6 @@ object LiveNotification {
             bar = bar(face, now),
             removeAt = if (final) face.dismissAt ?: face.endAt else face.endAt,
             ongoing = !final,
-            glyph = face.compact?.glyph,
             spoken = face.spoken,
         )
     }
@@ -194,10 +191,6 @@ object LiveNotification {
         to: Instant,
     ): Int = Math.floorDiv(Duration.between(from, to).seconds, SECONDS_PER_MINUTE).toInt()
 
-    /** The status-bar icon: always the mark, since `make assets` has no buoy or dock glyph. */
-    @Suppress("UnusedParameter")
-    fun smallIcon(glyph: LiveGlyph?): Int = R.drawable.ic_stat_whenboat
-
     /**
      * Builds the notification. [wallTime] maps an engine instant onto the
      * device clock (the demo's clock is pinned; the chronometer isn't).
@@ -221,7 +214,8 @@ object LiveNotification {
         val b =
             NotificationCompat
                 .Builder(context, channel)
-                .setSmallIcon(smallIcon(parts.glyph))
+                // Always the mark: `make assets` has no buoy or dock glyph.
+                .setSmallIcon(R.drawable.ic_stat_whenboat)
                 .setColor(ContextCompat.getColor(context, R.color.notification_accent))
                 .setContentTitle(parts.title)
                 .setContentText(parts.text)

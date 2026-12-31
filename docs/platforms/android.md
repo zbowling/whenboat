@@ -884,9 +884,8 @@ hardware. The chip, promotion and the Lock Screen aren't checked.
   countdown away (its delete intent: it stays ended until its boat leaves,
   so the alert that started it doesn't start it again), `Remove from Lock
   Screen`, on Reset or leaving the demo, and by itself at `endAt`.
-- **Small icon:** `ic_stat_whenboat` for every glyph. The page's buoy and
-  dock status icons come from `make assets` (`web/brand/`), not made yet:
-  `LiveNotification.smallIcon` is the one place to switch them in.
+- **Small icon:** `ic_stat_whenboat` for every glyph the engine names:
+  `make assets` has no buoy or dock status icon.
 
 **Layer 2, On my way** (`live/`, WhenBoat only):
 
