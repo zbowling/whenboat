@@ -2,6 +2,7 @@ import { expect, type Page, test } from "@playwright/test";
 import type { MockApi } from "./support/api";
 import { detail, headline, openBoard } from "./support/board";
 import { COMMUTE_PREFS, type MockOptions } from "./support/mock-data";
+import { twoOperatorCatalog, twoOperatorDay, twoOperatorManifest } from "./support/two-operators";
 
 declare global {
   interface Window {
@@ -467,6 +468,116 @@ test("reconcile: a cancellation after the alert sounded still tells the rider, w
   await expect(page.locator("#remind-answer")).toBeFocused();
   await expect(page.locator("#live")).toHaveText("Boat horn set for 5:40 PM");
 });
+
+// Live boats hides the board. The notice and its live region go with the tab
+// that is on screen (docs/platforms/web.md "Foreground alert").
+test("behind Live boats the alert shows over the map, and goes back above the rows", async ({ page }) => {
+  await instrument(page, "granted");
+  await openBoard(page, { prefs: COMMUTE_PREFS, at: at("15:30:00") });
+  const order = () =>
+    page.locator(".clock-col > :not(.ghost)").evaluateAll((els) => els.map((el) => el.id || el.className));
+  const board = await order();
+  expect(board.indexOf("alert-region")).toBe(board.indexOf("upcoming") - 1);
+  await armFor520(page);
+  const live = page.locator("#tab-live");
+  await live.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.locator("#live-boats")).toBeVisible();
+
+  await page.clock.runFor("01:24:59"); // 16:54:59
+  await expect(page.locator("#alert-banner")).toBeHidden();
+  // A screen reader has the empty region before it gets any words.
+  const region = page.locator("#live-boats").getByRole("alert");
+  await expect(region).toHaveCount(1);
+  const node = await region.elementHandle();
+  await page.clock.runFor(1_000); // 16:55:00
+  await expect(page.locator("#alert-title")).toBeVisible();
+  await expect(region).toContainText("Get ready to leave for the ferry");
+  await expect(region).toContainText("Leave by 5:00 PM for the 5:20 PM ferry from San Francisco to Alameda Seaplane.");
+  expect(await region.evaluate((el, was) => el === was, node)).toBe(true);
+  await expect.poll(() => audible(page)).toBe(1);
+  // It takes no focus, and a second tap on the tab doesn't say it again.
+  await expect(live).toBeFocused();
+  await page.evaluate(() => {
+    const moved = new MutationObserver(() => (document.body.dataset.moved = ""));
+    moved.observe(document.getElementById("live-boats")!, { childList: true });
+  });
+  await live.click();
+  await expect(page.locator("body")).not.toHaveAttribute("data-moved");
+
+  // The notification brings the board back, with the notice in its own place and the focus still on its ✕.
+  await page.locator("#alert-dismiss").focus();
+  await page.evaluate(() => window.__noteObjs[0]?.onclick?.());
+  await expect(page.locator("#board")).toBeVisible();
+  await expect(page.locator("#alert-title")).toBeVisible();
+  await expect(page.locator("#alert-dismiss")).toBeFocused();
+  expect(await order()).toEqual(board);
+  await page.keyboard.press("Enter");
+  await expect(page.locator("#alert-banner")).toBeHidden();
+});
+
+test("behind Live boats a cancelled boat's notice offers later ones, and a tap on one goes to the board", async ({
+  page,
+}) => {
+  await instrument(page);
+  const { api } = await openBoard(page, { prefs: COMMUTE_PREFS, at: at("15:30:00") });
+  await armFor520(page);
+  await page.locator("#tab-live").click();
+  await deliver(page, api, { realtime: "fixture", realtimeAt: at("15:30:00"), a1: { cancelled: true } });
+  const region = page.locator("#live-boats").getByRole("alert");
+  await expect(region).toContainText("The 5:20 PM ferry was cancelled, so its reminder was removed.");
+  await region.getByRole("button", { name: "Use the 6:05 PM ferry" }).click();
+  await expect(page.locator("#tab-next")).toHaveAttribute("aria-selected", "true");
+  await expect(page.locator("#alert-banner")).toBeHidden();
+  await expect(page.locator("#remind-answer")).toHaveText("Reminder set · 5:40 PM");
+  await expect(page.locator("#remind-answer")).toBeFocused();
+  await expect(page.locator("#live")).toHaveText("Boat horn set for 5:40 PM");
+});
+
+for (const width of [390, 1280]) {
+  test(`the alert over the map covers neither its buttons nor the list, and the map takes taps around it (${width} px)`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await instrument(page);
+    // The map is there only with real data. The 5:28 to Larkspur, 10 + 5 min: an alert at 5:08 PM.
+    const world = { manifest: twoOperatorManifest(), catalog: twoOperatorCatalog(), day: twoOperatorDay };
+    const observedAt = at("17:07:00");
+    const vessels = { status: "live" as const, terminals: [], vessels: [], observedAt, attribution: "Demo" };
+    await openBoard(page, {
+      at: observedAt,
+      path: "/?from=sf-ferry-building&to=larkspur",
+      mock: { world, vessels },
+    });
+    await openReminder(page);
+    await page.locator("#r-arm").click();
+    await expect(page.locator("#r-confirm")).toHaveText("Boat horn set for 5:08 PM");
+    await page.keyboard.press("Escape");
+    await page.locator("#tab-live").click();
+    await expect(page.locator("#live-views")).toBeVisible();
+    await page.clock.runFor(60_000);
+    await expect(page.locator("#alert-title")).toBeVisible();
+    const box = async (selector: string) => (await page.locator(selector).boundingBox())!;
+    const card = await box("#alert-banner");
+    for (const other of [await box("#live-views"), await box("#live-panel")]) {
+      const apart =
+        other.y + other.height <= card.y ||
+        card.y + card.height <= other.y ||
+        other.x + other.width <= card.x ||
+        card.x + card.width <= other.x;
+      expect(apart).toBe(true);
+    }
+    expect(card.x).toBeGreaterThanOrEqual(0);
+    expect(card.x + card.width).toBeLessThanOrEqual(width);
+    const under = await page.evaluate(
+      ([x, y]) => document.elementFromPoint(x!, y!)?.closest("#live-map") !== null,
+      [card.x + card.width / 2, card.y + card.height + 8],
+    );
+    expect(under).toBe(true);
+    await page.locator("#alert-dismiss").click();
+    await expect(page.locator("#alert-banner")).toBeHidden();
+  });
+}
 
 // Reconcile rule 1: never "Leave now" for a boat that has gone. A sounded or
 // late notice ends with its boat (the timetable time, or a fresh earlier

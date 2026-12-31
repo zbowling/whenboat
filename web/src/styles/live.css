@@ -635,6 +635,35 @@ ul.live-boats {
   }
 }
 
+/* The leave alert (live-boats.ts `placeNotice`): a card over the map and the
+   list, under the map's buttons. Empty, it takes no room and no taps. */
+.live-boats > .alert-region {
+  position: absolute;
+  top: 78px;
+  right: 16px;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  /* Beside the list. */
+  width: min(400px, calc(100% - min(400px, 40vw) - 48px));
+  max-height: calc(100% - 94px);
+}
+
+.live-boats > .alert-region > .notice {
+  min-height: 0;
+  margin-top: 0;
+  padding: 12px 14px;
+  overflow-y: auto;
+  border-radius: 16px;
+  background: var(--bg);
+  box-shadow: 0 2px 18px color-mix(in srgb, var(--ink) 18%, transparent);
+}
+
+/* Inside the card's edge, which clips. */
+.live-boats .notice .dismiss:focus-visible {
+  outline-offset: -2px;
+}
+
 /* Back to the whole bay, shown once the rider has their own view of the map. */
 .live-controls {
   position: absolute;
@@ -764,6 +793,14 @@ ul.live-boats {
     top: 12px;
     flex-direction: row;
     max-width: calc(100% - 24px);
+  }
+
+  .live-boats > .alert-region {
+    top: 74px;
+    right: 12px;
+    left: 12px;
+    width: auto;
+    max-height: calc(100% - 86px);
   }
 }
 #live-map[inert] {

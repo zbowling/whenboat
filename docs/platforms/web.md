@@ -889,6 +889,12 @@ Alameda Seaplane.`, with `Edit alert`. That button (or the panel's action)
   sound), the tab title becomes "Leave now · …", and a system notification
   appears only if permission was already granted. The page never asks.
   The notice and the tab title end when the boat goes (see Reconcile).
+  While Live boats is open the notice, and the removal message below, is a
+  card over the map, under the map's buttons, and it goes back above the
+  rows with the board. It is one element: `#alert-region`, the live region
+  around it, is never hidden and moves with the tab (`placeNotice` in
+  `live-boats.ts`), so a screen reader has it before it has any words. The
+  card takes no focus, and the map takes taps around it.
 - More than 2 min late, with the boat still in port: the same notice, the
   same words (`Time to leave for the ferry` / `Leave now for the 5:20 PM
 ferry from …`), the same tab title and notification, but no horn, and one
@@ -907,7 +913,8 @@ longer in the timetable`) with up to two later boats
   departs (`Use the 6:05 PM ferry`, `Use the 5:20 PM ferry on Wed`): one tap
   arms it with the same travel time and margin, primes the horn, announces
   the engine's confirmation and moves focus to the answer's `Reminder set`
-  action (or the armed line when it's for another sailing). Nothing
+  action (or the armed line when it's for another sailing). From Live boats
+  the tap also opens `Next boat`, where both are. Nothing
   re-arms on its own. The reminder sheet names its offers the same way,
   and a sheet open on a sailing a new timetable dropped offers the boats
   the notice offers: the ones after its last-known departure (engine
@@ -1156,10 +1163,11 @@ leg into the FROM ring, and three blue dots fading out after TO.
   `aria-describedby="you-heard"`, a `hidden` span holding the engine's
   `line.spoken` (`0.6 miles away in a straight line, 26 minutes' walk`),
   removed with the line. Focus order and targets are otherwise unchanged.
-- **Layout:** `.you` is the route grid's first row (spanning the line and
-  stops columns with its own 18 px | 1fr grid); the stops, line and swap
-  are row 3 (row 4 for the swap at very large text), and the mode row is
-  row 2. The leg runs from
+- **Layout:** the route grid's rows are the leaving-from line, `.you`
+  (spanning the line and stops columns with its own 18 px | 1fr grid), the
+  mode row, the stops with the line and swap, and the arrive-by line. At very
+  large text the swap has a row of its own, before the arrive-by line. The leg
+  runs from
   under the You dot to the FROM ring's centre, which is drawn over it. The
   fading dots hang below the TO dot in the empty line column. Static, so
   Reduce Motion changes nothing.
@@ -1294,7 +1302,8 @@ only.
   starts from where they are (`HereDeps.exact.startsHere`): with a saved place
   or a cleared start the question hides and nothing is sent. The question
   doesn't wait for a connection, and `router.ts` sends nothing until there is
-  one. Tests:
+  one. `Forget my trips`, turning it or location off, and Reset drop an answer
+  still on its way. Tests:
   `test/exact.test.ts`, `e2e/exact.spec.ts`.
 - **The mode row** shows once there is a place, their own time, or location.
   Beside a saved place it changes that place's way, and `Custom time` opens
@@ -1934,7 +1943,9 @@ arrives 5:45` on one line), the arrival join at 390 and 320 px with
   change, edit/cancel, notifications, notification tap without persisting
   the route, one-tap alternatives after a realtime cancellation, focus on
   the answer's `Reminder set · 5:45 PM` and its announcement, Quiet
-  alerts),
+  alerts; behind Live boats, the notice over the map in the same live region,
+  clear of its buttons and list, back in its place with the board, and an
+  offer that opens the board),
   reconcile in `e2e/alert.spec.ts` (a 5:17 estimate moves the 5:00 alert to
   4:57: nothing at 16:56:59, the horn and notification at 16:57:00, once,
   and still at 4:57 after the estimate goes stale; the same data delivered

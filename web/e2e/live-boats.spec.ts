@@ -1105,6 +1105,8 @@ test("a boat coming in to the Ferry Building says its gate, and the line fits", 
   await page.locator('[data-tab="live"]').click();
   const line = page.locator(".live-boat .live-line");
   await expect(line).toHaveText("To San Francisco · due 5:33 · Gate F");
+  // Laid out so a wrapped line never starts with "·".
+  expect(await line.textContent()).not.toContain(" ·");
   await page.setViewportSize({ width: 320, height: 700 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });

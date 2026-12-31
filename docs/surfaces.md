@@ -910,7 +910,8 @@ and `BoatCard.swift` on Apple.
 ### Board alerts ("Remind me to leave")
 
 - **Shows:** the reminder sheet labelled "While this page is open", the
-  armed line, the in-page alert with alternatives, the horn
+  armed line, the in-page alert with alternatives (over the map while Live
+  boats is open), the horn
   (`web/public/sounds/horn.*`, captions `web/public/captions/horn.vtt`).
 - **Engine:** `planReminder`, `reconcile`, `deliver`, `alternativesAfter`.
 - **Code:** `client/alert.ts`, `client/reminder-ui.ts`,
