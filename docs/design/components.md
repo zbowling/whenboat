@@ -418,17 +418,31 @@ or in notifications.
 
 ## Settings
 Platform-native grouped forms (SwiftUI `Form` / Material 3 lists / web
-`<dialog>`), with `blue` as the tint and no custom chrome. Section order:
+`<dialog>`), with `blue` as the tint and no custom chrome. These are WhenBoat's
+sections, in order. Woodstock's are in
+[woodstock.md](woodstock.md#settings).
 
-1. Your timing (replaced Commutes with the commute model;
-   [commute-model.md "Settings"](../domain/commute-model.md#settings))
-2. Leave alerts
-3. Display
-4. Language (Apple and Android)
-5. Mac only: Show in Dock / Show in menu bar
-6. Privacy
-7. About
-8. Reset
+| Section | What it holds | Where |
+|---|---|---|
+| `Your timing` | The time to the terminal, location, the trips it remembers ([commute-model.md](../domain/commute-model.md#settings)) | All |
+| `Leave alerts` | The sound, the alerts that are set, and what keeps one from sounding: `Notifications are off for WhenBoat, so your leave alerts can't sound.` with `Turn on notifications` on Apple, the notification, sound, battery and exact-alarm rows on Android | Apple, Android. On the web an alert is set from the board |
+| `Route alerts` | The switch and the routes ([route-alerts.md](../domain/route-alerts.md)) | iPhone, iPad, the App Store Mac app, Android phones |
+| Siri | The tip and the Shortcuts link | iPhone, iPad |
+| `Display` | Clock, `Light on the 3D map`, `Wave motion`. Android and the web also have Language, Android the add-widget row, the web Theme and `Real weather on the 3D map` | All |
+| `Language` | The system's page for the app's language | Apple |
+| `Menu bar` | `Show in Dock`, `Show in menu bar` | Mac |
+| `Privacy` | Apple: `What stays on this device` and the privacy policy. Android and the web keep the policy link in About, and show this section only in a build with [route counts](../privacy/telemetry.md) | Apple |
+| `Help improve WhenBoat` | What the rider shares ([sharing.md](../flows/sharing.md)) | Apple, Android |
+| Who makes WhenBoat | The photo, the words and the links | All |
+| `About` | The app's name with its version, the timetable's dates and its own version (`Timetable version` on Apple), `Update now` in the apps, the attribution lines, the licenses and support links, and the terms in the apps | All |
+| Reset | `Reset WhenBoat` | All |
+
+- `Update now` has a second line: `Updating…`, then `Updated Today, 4:52 PM` or
+  `Couldn't update. The saved timetable still works.` A demo timetable has no
+  such row.
+- `What stays on this device` names every kind of data that
+  [inventory.md](../privacy/inventory.md) says the app stores or sends. A change
+  to one changes the other.
 
 Destructive actions (`Reset WhenBoat`, `Reset Woodstock`, `Forget my
 trips`) are in the tint (`blue`), never the system red: red on a light row

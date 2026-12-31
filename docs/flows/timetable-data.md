@@ -56,9 +56,30 @@ Rules: [Apple](../platforms/apple.md#data-flow),
 
 ### Sync the timetable
 
-A sync asks for the manifest, then only the day files it lacks: today's, the
-week ahead, and yesterday's for boats after midnight. A failure
-keeps what is cached. [Rules](../api.md#caching-and-validators).
+A sync asks for the manifest, then only the day files it lacks. A failure keeps
+what is cached. [Rules](../api.md#caching-and-validators).
+
+- **Which days**, inside the published coverage: iPhone, iPad, Mac and Android
+  yesterday through 13 days after today, the watch yesterday through 6 days
+  after, the web board today through 7 days after and yesterday's before 4 AM.
+  Days already on the device beyond that stay usable, such as the bundled
+  timetable's.
+- **When.** The apps sync on opening when the last good sync is more than
+  3 hours old, and in the background when the system lets them. The web board
+  syncs every 5 minutes while it is visible.
+- **A new version** is used only once its catalog and today's file are on the
+  device. Until then the old one answers. When the coverage has no day from
+  today on, today's file isn't waited for.
+- **A day inside the coverage that answers 404 is a failed sync**, like a 503,
+  never "no boats". The days that came are kept, the time of the last good sync
+  doesn't move, and the next sync asks for that day again.
+- **After a failure**, while the app or the board is on screen, it tries again
+  after 30 seconds, then twice as long each time up to 5 minutes. A
+  `Retry-After` is the least it waits, up to 15 minutes. It tries at once when
+  the connection comes back.
+- **The rider can see it.** The board's status line says it can't reach WhenBoat.
+  In the apps, `Update now` in [Settings](../design/components.md#settings) says
+  when the last good sync was, or that it couldn't update.
 
 <!-- code -->
 - Web: `wantedDates` in [cache.ts](../../web/src/lib/client/cache.ts); `run` in [sync.ts](../../web/src/lib/client/sync.ts)
@@ -80,8 +101,9 @@ Not on: Web. The board ships both with each deploy.
 
 ### Check for a newer region pack
 
-After a sync (on Android, only one that worked), the app asks WhenBoat's API
-whether there is a newer region pack, and saves it for the next start. It fetches only the files that
+After a sync that worked, in the open app or in the background, the app asks
+WhenBoat's API whether there is a newer region pack, and saves it for the next
+start. It fetches only the files that
 changed. Any failure leaves the copy in use. It doesn't ask while the device
 is saving data. [Rules](../domain/content-packs.md#when-the-apps-look).
 Not on: Web. The board ships both with each deploy.
