@@ -113,6 +113,8 @@ place back.
   arrival time stays in it with its usual words, and so does a suspended one:
   neither shows an arrival. When no boat has a known arrival they all stay, with
   the column empty.
+- On the web the likely boat and how full it is give up their column, since the
+  arrival has its difference beside it. The apps keep them.
 - A tap on a row shows that boat, as always.
 
 ## The sheets

@@ -134,7 +134,10 @@ A row of the timetable has five people under the likely boat's name, in place
 of the boat's size. Words are only for the boats that need them: `Busier` from
 half full, and `Bike spots often full`. A line under each date says `How full:
 from past Wednesdays, not live`. On a date with no likely boat, the column is
-headed `How full`. A row with no history keeps the boat's size.
+headed `How full`. A row with no history keeps the boat's size. A cancelled or
+suspended boat, or one that skips the stop, has neither. The rows of the main
+screen have the same column. On the web it goes from them while
+[a time to be there](arrive-by.md) is set.
 
 <!-- code -->
 - Web: `boatCell` in [main.ts](../../web/src/lib/client/main.ts)

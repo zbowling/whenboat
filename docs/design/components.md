@@ -239,8 +239,9 @@ one 13 `ink2` line under the times.
   ([leave-time.md](../domain/leave-time.md#the-gate)). It is heard after the
   ferry, so it isn't taken for the arrival's: `6:05 PM ferry, Gate G, leave
   by 5:45 PM`.
-- **Likely boat.** The column is there only when a listed row has a boat
-  ([likely-boat.md](../flows/likely-boat.md)). Without it the times share
+- **Likely boat.** Only a boat that runs is named, never a cancelled or
+  suspended one or one that skips the stop. The column is there only when a
+  listed row has a name ([likely-boat.md](../flows/likely-boat.md)). Without it the times share
   the width in thirds. The full timetable's dates share one set of columns,
   so they line up, and a date with no boat to name leaves out the
   `Likely boat` head. The answer panel names its boat too: `Likely boat:

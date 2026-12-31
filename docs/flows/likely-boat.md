@@ -112,8 +112,12 @@ engine's, pinned by `service/fixtures/labels/cases.json` `boats`.
 At text sizes too large for column heads, `Likely boat` is written over the
 name in each row.
 
-The column is there only when a listed sailing has a likely boat. A row
-without one leaves its cell empty. Layout is in
+Only a boat that runs is named. A cancelled or suspended one, or one that skips
+the stop, has no name, shown or heard. The column is there only when a listed
+sailing has a name, and a row without one leaves its cell empty. On the web's
+main screen the column goes while [a time to be there](arrive-by.md) is set,
+since the arrival then has its difference beside it. The apps keep it, and so
+does the web's full timetable. Layout is in
 [components.md](../design/components.md#rows).
 
 Widgets, the watch, Siri, notifications and the Live Activity leave it out.
