@@ -31,6 +31,7 @@ class TimetableRepositoryTest {
 
     private inner class FakeApi : WhenBoatApi {
         var version = "v1"
+        var pollSeconds: Int? = 30
         var failDaysFrom: String? = null
 
         /** The manifest's `realtime.supported`, and more of its links as JSON. */
@@ -49,7 +50,7 @@ class TimetableRepositoryTest {
             {"apiVersion":1,"region":"sfbay","name":"San Francisco Bay","timeZone":"America/Los_Angeles",
              "schedule":{"version":"$version","synthetic":true,"source":{"id":"fixture","name":"Fixture","feedVersion":null,"url":null},
                          "coverage":{"start":"2026-11-02","end":"2026-12-12"}},
-             "realtime":{"supported":$supported,"status":"fresh","observedAt":null,"pollSeconds":30},
+             "realtime":{"supported":$supported,"status":"fresh","observedAt":null${pollSeconds?.let { ""","pollSeconds":$it""" }.orEmpty()}},
              "operators":[{"id":"sfbf","name":"SF Bay Ferry","url":"https://example.invalid","attribution":"Fixture data"}],
              "links":{"terminals":"/v1/regions/sfbay/terminals","day":"/v1/regions/sfbay/versions/$version/days/{date}","realtime":"/v1/regions/sfbay/realtime"$trips}}
             """.trimIndent()
@@ -289,5 +290,19 @@ class TimetableRepositoryTest {
                     .status.name
                     .lowercase(),
             )
+        }
+
+    /** The manifest's pace, never faster than 15 seconds, and a minute when it names none. */
+    @Test
+    fun realtimeIsReadAtTheManifestsPace() =
+        runTest {
+            for ((says, waits) in listOf(10 to 15L, 20 to 20L, 30 to 30L, null to 60L)) {
+                api.pollSeconds = says
+                // A new version, so the manifest isn't a 304.
+                api.version = "pace-$says"
+                val r = repo()
+                r.sync()
+                assertEquals(waits, r.realtimePollSeconds(), "pollSeconds $says")
+            }
         }
 }

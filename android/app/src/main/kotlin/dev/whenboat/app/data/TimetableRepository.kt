@@ -28,7 +28,7 @@ import java.time.Clock
 
 /** Days fetched ahead of today (with today: 14 service dates). */
 const val DAYS_AHEAD = 13
-const val MIN_REALTIME_POLL_SECONDS = 30L
+const val MIN_REALTIME_POLL_SECONDS = 15L
 private const val DEFAULT_REALTIME_POLL_SECONDS = 60L
 
 /** A step's result: carry on with a value, or stop the sync with an outcome. */
