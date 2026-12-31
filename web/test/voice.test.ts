@@ -7,6 +7,7 @@ import {
   answerDialog,
   cancelChoice,
   DEMO_SENTENCE,
+  missingSailing,
   NO_ALERT,
   needsTimetable,
   nextFerriesDialog,
@@ -103,7 +104,7 @@ describe("siri sailing entity", () => {
       it(`${c.id} [${clock}]`, () => {
         const e = sailingEntity({
           departure: parseInstant(c.departure),
-          leaveBy: parseInstant(c.leaveBy),
+          leaveBy: c.leaveBy === null ? null : parseInstant(c.leaveBy),
           now: parseInstant(c.now),
           timeZone: c.timeZone,
           from: c.from,
@@ -112,6 +113,11 @@ describe("siri sailing entity", () => {
         });
         expect(e).toEqual(c.expect[clock]);
       });
+});
+
+describe("siri chosen boat the timetable doesn't list", () => {
+  for (const c of doc.missingSailings.cases as Json[])
+    it(c.id, () => expect(missingSailing(c.board, c.serviceDate, parseInstant(c.now))).toBe(c.expect));
 });
 
 describe("siri messages", () => {
