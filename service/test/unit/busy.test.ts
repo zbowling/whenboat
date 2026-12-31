@@ -96,6 +96,18 @@ describe("busyFromCounts", () => {
     const rows = weekly((i) => ({ "Pax On Board": i === 0 ? "-1" : "100" }), 9);
     expect(run(rows).stored.trips[0]).toMatchObject({ people: Array(8).fill(100) });
     expect(run(rows.slice(0, 4)).stored.trips).toEqual([]);
+    // Nor does it count toward the stops after it.
+    const onward = weekly({ "Pax On Board": "50" }).flatMap((r) => [
+      r,
+      {
+        ...r,
+        Origin: "Island",
+        Destination: "Far Shore",
+        "Scheduled Departure Time": "8:50:00",
+        "Pax On Board": "-1",
+      },
+    ]);
+    expect(run(onward).stored.trips.map((t) => [t.from, t.to])).toEqual([["city", ["island"]]]);
   });
 
   it("adds bikes up along the boat's day, to every later stop", () => {
@@ -121,9 +133,9 @@ describe("busyFromCounts", () => {
   });
 
   it("keeps no trip more than 26 weeks older than the last count", () => {
-    const old = { "Service Date": "2026-06-17" };
+    const old = { "Service Date": "2026-06-10" };
     expect(run([...weekly({}, 3), old]).stored.trips).toEqual([]);
-    expect(run([...weekly({}, 3), { "Service Date": "2026-06-24" }]).stored.trips[0]!.on).toHaveLength(4);
+    expect(run([...weekly({}, 3), { "Service Date": "2026-06-17" }]).stored.trips[0]!.on).toHaveLength(4);
   });
 
   it("stays aboard into the boat's next trip only where the config says so", () => {
@@ -184,6 +196,12 @@ describe("busyFromCounts", () => {
 
   it("reports stops it doesn't know, and refuses a file it can't read", () => {
     expect(run([...weekly(), { Origin: "Ballpark" }]).unknownStops).toEqual({ Ballpark: 1 });
+    // Once for each leg, however many departures ride it.
+    const via = [
+      { Destination: "Ballpark" },
+      { Origin: "Ballpark", Destination: "Island", "Scheduled Departure Time": "8:50:00" },
+    ];
+    expect(run(via).unknownStops).toEqual({ Ballpark: 2 });
     expect(() => run([{ "Service Date": "yesterday" }])).toThrow('not a date: "yesterday"');
     expect(() => run([{ "Pax On Board": "many" }])).toThrow("not a whole number");
     expect(() => busyFromCounts({ header: ["Route"], rows: [] }, config, fleet, false)).toThrow("no column");

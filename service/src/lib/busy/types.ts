@@ -52,8 +52,8 @@ export interface BusyConfig {
   /** Boats whose size says nothing: the counts name them on trips they can't have run. */
   skipBoats: string[];
   /**
-   * Terminals where a trip that ends goes on as the same boat's next trip, as
-   * the timetable import joins them (docs/data-pipeline.md).
+   * Terminals where a trip that ends goes on as the same boat's next trip: the
+   * timetable import's junctions (docs/data-pipeline.md), on any route.
    */
   stayAboard: string[];
   /** Dates left out, each with what made it unlike its weekday. */
