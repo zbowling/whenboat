@@ -54,6 +54,8 @@ struct ReminderSheet: View {
             guard plan.result == .armed, let armed, armed.accessMinutes == access, armed.marginMinutes == margin, armed.sound == sound
             else { return nil }
             return outcome
+        // The sheet already says that the timetable doesn't list the boat.
+        case .failed where plan.result == .unknownSailing: return nil
         default: return outcome
         }
     }
@@ -192,8 +194,12 @@ struct ReminderSheet: View {
                         ).font(.wbZone).wbFormNote()
                     }
                 } else {
-                    Text(Voice.sentences(model.lang).sailingGone)
-                        .listRowBackground(WB.panel)
+                    // A boat this sheet never showed, so only its id says which day it is.
+                    Text(
+                        state.map { Voice.missingSailing(sailingId, board: $0.board, now: model.now, lang: $0.lang) }
+                            ?? Voice.sentences(model.lang).sailingGone
+                    )
+                    .listRowBackground(WB.panel)
                 }
             }
             .wbForm()

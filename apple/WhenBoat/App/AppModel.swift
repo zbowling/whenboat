@@ -420,10 +420,13 @@ final class AppModel {
     }
 
     func armReminder(sailingId: String, access: Int, margin: Int, sound: ReminderSound) async -> ReminderScheduler.Outcome {
-        guard let s = state, let sailing = s.board.sailings.first(where: { $0.id == sailingId }) else {
-            return .failed(Voice.sentences(lang).sailingGone)
-        }
+        guard let s = state else { return .failed(Voice.sentences(lang).sailingGone) }
         let now = config.clock.now()
+        guard let sailing = s.board.sailings.first(where: { $0.id == sailingId }) else {
+            // The timetable dropped the boat as the rider pressed: the sheet's own words.
+            let boat = SeenSailing(sailingId: sailingId, serviceDate: SailingAddress(sailingId: sailingId)?.serviceDate)
+            return .failed(ReminderPlanner.unlisted(boat, board: s.board, now: now, plan: s.plan, lang: s.lang).message)
+        }
         // Its words name the terminals as the sheet's rows do (Woodstock's dock labels); the board as built is what is kept.
         let plan = ReminderPlanner.plan(
             board: s.board.named(config.terminalLabels), sailingId: sailingId, now: now, accessMinutes: access, marginMinutes: margin,

@@ -473,8 +473,10 @@ Activity, controls, App Shortcuts, live boat position.
   `ReminderPlanner.unlisted` gives: on a verified date the boat is gone, with up
   to two boats after the departure it last showed. On any other date it may
   still run: `No verified timetable for tomorrow yet`, nothing offered, and an
-  alert that is set stays set. A sheet opened from an alert starts from the
-  boat, the minutes and the sound the alert saved.
+  alert that is set stays set. It says so once when the boat goes just as the
+  rider sets the alert. A sheet opened from an alert starts from the
+  boat, the minutes and the sound the alert saved. A sheet for a boat it never
+  showed has only the boat's id, and says `Voice.missingSailing`.
 - **In Settings** each alert still to come is a row (`LeaveAlertRow`, in
   Woodstock too). A tap opens its boat's sheet: over the Settings tab on
   iPhone and iPad, in the main window on the Mac. It can be removed there, by
@@ -1168,7 +1170,7 @@ Woodstock compiles it alone.
 |---|---|---|
 | `WhenToLeaveIntent` | For the trip the app would show (the decision file): the answer dialog (`San Francisco to Alameda Seaplane. Leave here in 12 minutes. …`) and `AnswerSnippet` (the engine's route line, the answer in the panel's type, the wave and the boat) | app |
 | `NextFerriesIntent` (optional From and To `TerminalEntity`) | Neither: the trip's rows (`FerriesSnippet`), heard as `{route}. 5:20 PM ferry, leave by 5:00 PM. …` (three rows). Both: that pair's rows. One (the "Next ferry from ‹terminal›" phrase): `terminalChoice` picks the other end and the answer dialog adds `Boats from San Francisco also go to …`, heard and read with or without the snippet (`AnswerSnippet`). The same terminal twice, a pair no boat joins or a terminal the timetable no longer lists (`Voice.terminalGone`) is said, with no card repeating the sentence; never the rider's own trip (the old fallback) | app |
-| `RemindMeToLeaveIntent` (optional `SailingEntity`) | Arms the leave alert for the next catchable boat (or the chosen ferry) with the rider's usual time and buffer for that terminal (`TripSurface.plan`), shows the Live Activity, and says `Voice.reminded` (`San Francisco to Alameda Seaplane. Boat horn set for 6:40 AM.`) only after the OS accepted it; no leave time for the boat: the app opens on its `Remind me to leave` sheet (`OpenReminderIntent`; on iOS before 18.2 the answer dialog alone); no boat: the answer dialog; no trip: `Voice.pickTerminal`; permission off: `Voice.notificationsOff` | app process on iOS (`LiveActivityIntent`), also from the control; on the Mac it opens the app (`openAppWhenRun`), so the Mac control never arms from the widget extension |
+| `RemindMeToLeaveIntent` (optional `SailingEntity`) | Arms the leave alert for the next catchable boat (or the chosen ferry) with the rider's usual time and buffer for that terminal (`TripSurface.plan`), shows the Live Activity, and says `Voice.reminded` (`San Francisco to Alameda Seaplane. Boat horn set for 6:40 AM.`) only after the OS accepted it; no leave time for the boat: the app opens on its `Remind me to leave` sheet (`OpenReminderIntent`; on iOS before 18.2 the answer dialog alone); a chosen ferry the timetable doesn't list: `Voice.missingSailing`, and no alert; no boat: the answer dialog; no trip: `Voice.pickTerminal`; permission off: `Voice.notificationsOff` | app process on iOS (`LiveActivityIntent`), also from the control; on the Mac it opens the app (`openAppWhenRun`), so the Mac control never arms from the widget extension |
 | `CancelReminderIntent` | "Cancel my boat alert": `Voice.cancelChoice` picks the next armed alert still ahead and Siri asks its `ask` first (`requestConfirmation`, `Remove the leave alert for the 5:20 PM ferry from … to …?`); after a yes, the scheduler's `remove(key:)` (as `Remove reminder`), its countdown ended, then `Leave alert removed for the 5:20 PM ferry from … to … .` and how many remain, or `No leave alert is set.` | app process on iOS (`LiveActivityIntent`) |
 | `SwitchDirectionIntent` | The other way of the trip shown: `TripSurface.flipped` rewrites the decision file and leaves a pending pick for the app (`aFlipOutsideTheAppReversesTheLeg`); says the answer dialog for the flipped trip | widget extension from the widget's ↕︎; app from Siri/Shortcuts |
 | `OpenTerminalIntent` (`OpenIntent`) | Spotlight's terminal result: the app shows that terminal to the pick (`IntentAnswers.openPair`) for a moment (`AppModel.takeOpenRequest`, never a pick); the Mac brings the window forward | app |
@@ -1180,7 +1182,12 @@ catalog's terminals change, never in demo mode, with
 `updateAppShortcutParameters()` for the phrase's values), `SailingEntity`
 (the next catchable sailings; ids are the board's sailing ids, read back
 with `SailingAddress`; title and subtitle from `Voice.sailingEntity`, with no
-`leave by` while the trip's answer has no leave time; never indexed). `AppShortcutsTests` checks the sources: providers, limits, the app
+`leave by` while the trip's answer has no leave time; never indexed). A
+Shortcut's ferry the timetable no longer lists is still an entity: its route,
+over what is missing (`Voice.missingEntity`). The query answers every id,
+because the system runs an intent whose entity isn't found with no ferry at
+all, and that would set an alert for the next boat
+(`SiriTests.testRemindingForABoatTheTimetableDroppedSetsNoAlert`). `AppShortcutsTests` checks the sources: providers, limits, the app
 name in every phrase, terminals the only indexed type, no hand-built words.
 
 App Shortcuts (5 of 10): "When should I leave for my ferry in WhenBoat?",

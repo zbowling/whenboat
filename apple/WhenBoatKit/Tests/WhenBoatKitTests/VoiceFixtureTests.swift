@@ -99,12 +99,20 @@ struct VoiceFixtureTests {
     func sailingEntity(_ sc: StyledCase) throws {
         let c = Self.find("sailingEntities", sc.id)
         let r = Voice.sailingEntity(
-            departure: try #require(Fixtures.date(c["departure"])), leaveBy: try #require(Fixtures.date(c["leaveBy"])),
+            departure: try #require(Fixtures.date(c["departure"])), leaveBy: Fixtures.date(c["leaveBy"]),
             now: try #require(Fixtures.date(c["now"])), timeZone: c["timeZone"] as! String, from: Self.terminal(c["from"]),
             to: Self.terminal(c["to"]), style: sc.style)
         let e = (c["expect"] as! [String: Any])[sc.style.rawValue] as! [String: String]
         #expect(r.title == e["title"])
         #expect(r.subtitle == e["subtitle"])
+    }
+
+    @Test(arguments: ids("missingSailings"))
+    func missingSailing(_ id: String) throws {
+        let c = Self.find("missingSailings", id)
+        let board = Fixtures.decode(DepartureBoard.self, c["board"]!)
+        let now = try #require(Fixtures.date(c["now"]))
+        #expect(Voice.missingSailing(on: c["serviceDate"] as! String, board: board, now: now) == c["expect"] as! String)
     }
 
     @Test func messages() {
