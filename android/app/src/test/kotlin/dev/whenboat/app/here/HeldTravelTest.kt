@@ -5,6 +5,7 @@ import dev.whenboat.app.TripDemo
 import dev.whenboat.app.data.DemoLocation
 import dev.whenboat.app.data.DemoTravel
 import dev.whenboat.app.settings.TripSeed
+import dev.whenboat.app.ui.BUOY_SPOT
 import dev.whenboat.app.ui.HereInputs
 import dev.whenboat.app.ui.MainUiState
 import dev.whenboat.app.ui.UiInputs
@@ -24,10 +25,12 @@ import kotlin.test.assertTrue
 /** A walk held near departure, with no band behind it any more (commute-model.md "The candidate, the hold and the basis"). */
 class HeldTravelTest {
     /** 4:48 PM, 1.4 km up Market Street: a walk to the Ferry Building, against the default 10 minutes. */
-    private val first =
+    private val first = downtown("walk")
+
+    private fun downtown(way: String) =
         TripDemo.inputs(
             Demo.now,
-            settings = TripDemo.located.copy(seed = TripSeed(TripDemo.SF, TripDemo.SEAPLANE)),
+            settings = TripDemo.located.copy(gettingThere = way, seed = TripSeed(TripDemo.SF, TripDemo.SEAPLANE)),
             spot = TripDemo.downtown,
         )
     private val held = checkNotNull(minutes(main(first))) { "the walk is held" }
@@ -51,11 +54,12 @@ class HeldTravelTest {
         accuracy: Double = 10.0,
         speed: Double? = null,
         seconds: Long = 60,
+        from: UiInputs = first,
     ): UiInputs {
         val at = Demo.now.plusSeconds(seconds)
         val fix = Fix(spot.latE6, spot.lonE6, accuracy, speed, at, injected = true)
-        val route = main(first.after(seconds)).hereRoute
-        return first.after(seconds) { it.located(fix, DemoTravel.table, route, at, LocationAccess.Precise.grant()) }
+        val route = main(from.after(seconds)).hereRoute
+        return from.after(seconds) { it.located(fix, DemoTravel.table, route, at, LocationAccess.Precise.grant()) }
     }
 
     @Test
@@ -120,6 +124,29 @@ class HeldTravelTest {
         assertEquals(TravelBasis.DriveFloor(paced.basis), paced.travel)
         assertTrue(!paced.fromBand)
     }
+
+    /**
+     * Beyond the drive table, the straight line is only the least a drive takes: the buoy names no way then, as the
+     * footnote doesn't, though a drive is still held. With only the hold, the buoy keeps the hold's way.
+     */
+    @Test
+    fun theBuoyNamesNoWayForALeastTime() {
+        val drive = downtown("drive")
+        val kept = assertNotNull(minutes(main(drive)))
+        assertEquals("Drive $kept min + 5 min margin", buoy(main(drive.after(121))))
+        val far = main(next(DemoLocation(38_240_000, -122_393_500, 10.0), from = drive))
+        val least = assertNotNull(minutes(far))
+        assertTrue(least > kept, "$least against $kept")
+        assertTrue(far.footnote.startsWith("at least $least min to the terminal"), far.footnote)
+        assertEquals("$least min to the terminal + 5 min margin", buoy(far))
+    }
+
+    private fun buoy(m: MainUiState): String? =
+        m.track
+            ?.rail
+            ?.marks
+            ?.single { it.id == BUOY_SPOT }
+            ?.status
 
     @Test
     fun tooFarStillRemovesTheLeaveTime() {
