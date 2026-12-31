@@ -66,10 +66,12 @@ what is cached. [Rules](../api.md#caching-and-validators).
   timetable's.
 - **When.** The apps sync on opening when the last good sync is more than
   3 hours old, and in the background when the system lets them. The web board
-  syncs every 5 minutes while it is visible.
+  syncs every 5 minutes while it is visible, and once when the connection comes
+  back, in a hidden tab too.
 - **A new version** is used only once its catalog and today's file are on the
   device. Until then the old one answers. When the coverage has no day from
-  today on, today's file isn't waited for.
+  today on, today's file isn't waited for. The web board still answers from an
+  older saved version that has today.
 - **A day inside the coverage that answers 404 is a failed sync**, like a 503,
   never "no boats". The days that came are kept, the time of the last good sync
   doesn't move, and the next sync asks for that day again.
@@ -116,7 +118,8 @@ Not on: Web. The board ships both with each deploy.
 ### Read the realtime document
 
 The realtime document is fetched only while someone is looking, at the pace
-the manifest gives and never faster than every 15 seconds.
+the manifest gives and never faster than every 15 seconds. The web board's sync
+when the connection comes back asks for it once, in a hidden tab too.
 [Rules](../api.md#realtime-semantics).
 
 <!-- code -->
