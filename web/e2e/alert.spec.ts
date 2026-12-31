@@ -600,6 +600,30 @@ test("a day's timetable missing from a new version: the sheet keeps its boat and
   expect(await page.evaluate(() => localStorage.getItem("wb:alert"))).toBeNull();
 });
 
+test("a removal notice ends with its boat's day, also on a page left open", async ({ page }) => {
+  await instrument(page);
+  const { api } = await openBoard(page, { prefs: COMMUTE_PREFS, at: at("15:30:00") });
+  await armFor520(page);
+  await deliver(page, api, { realtime: "fixture", realtimeAt: at("15:30:00"), a1: { cancelled: true } });
+  await expect(page.locator("#alert-title")).toHaveText(
+    "The 5:20 PM ferry was cancelled, so its reminder was removed.",
+  );
+  const offers = page.locator("#alert-alts button");
+  await expect(offers).toHaveText(["Use the 6:05 PM ferry", "Use the 8:10 PM ferry"]);
+  // Hidden: no polls, so only the board's own timers draw the page.
+  await page.evaluate(() => window.__setHidden(true));
+  await page.clock.runFor("02:15:00"); // 17:45:00, the 6:05's leave time
+  await expect(offers.first()).toHaveText("Use the 6:05 PM ferry");
+  await page.clock.runFor(1);
+  await expect(offers.first()).toHaveText("Use the 8:10 PM ferry");
+  await page.clock.fastForward("06:14:58"); // 23:59:58
+  await page.clock.runFor(1_000);
+  await expect(page.locator("#alert-banner")).toBeVisible();
+  await page.clock.runFor(1_000); // past midnight, when `The 5:20 PM ferry` would be Tuesday's
+  await expect(page.locator("#alert-banner")).toBeHidden();
+  expect(await page.evaluate(() => localStorage.getItem("wb:alert"))).toBeNull();
+});
+
 test("the notice ends on its own timer, even on a view that doesn't change until 7:30 PM", async ({ page }) => {
   await instrument(page);
   await openBoard(page, { prefs: COMMUTE_PREFS, at: at("15:30:00") });

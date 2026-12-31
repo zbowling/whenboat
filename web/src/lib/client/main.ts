@@ -61,7 +61,7 @@ import {
 } from "../engine/trip";
 import { distanceUnits, youLine } from "../engine/journey";
 import { alternativeLabel, type BoatLabel, boatLabel, dateLine, operatorLine, tableDay } from "../engine/labels";
-import { alertLeaveBy, alternativesAfter, deliver, planReminder, reconcile } from "../engine/reminder";
+import { alertLeaveBy, deliver, planReminder, reconcile } from "../engine/reminder";
 import { fullTime, localDate, parseInstant } from "../engine/time";
 import { tr, vehicle } from "../engine/i18n";
 import type { Here, TravelTable } from "../engine/travel";
@@ -84,6 +84,8 @@ import {
   notifyIfGranted,
   playHorn,
   primeAudio,
+  removalOffers,
+  removalWakeAt,
   reworded,
   saveAlert,
   savedReminder,
@@ -1081,8 +1083,9 @@ export function boot() {
    * alert is due, the engine's deliver() decides what it shows, however late
    * the timer ran: nothing once the boat has gone, the removal notice, or the
    * alert's own title and body (no horn when it is more than two minutes
-   * late). Returns when the alert next needs a look without new data: its
-   * alert instant, or the moment its boat goes.
+   * late). A removal notice that is over ends here too. Returns when the
+   * alert next needs a look without new data: its alert instant, the moment
+   * its boat goes, or a change to a removal notice.
    */
   function runAlert(now: number): number | null {
     followTerminals();
@@ -1127,6 +1130,11 @@ export function boot() {
             }
           });
       }
+    }
+    if (alert?.state === "cancelled") {
+      const wake = removalWakeAt(alert, boardFor(alert.from, alert.to, now), now);
+      if (wake === null) setAlert(null);
+      return wake;
     }
     return alertWakeAt(alert, board, now);
   }
@@ -1209,7 +1217,7 @@ export function boot() {
     const ck = clock();
     // Up to two later boats, as the engine offers them; recomputed at each
     // render, so one whose leave time passes drops out.
-    const offered = alternativesAfter(b, now, a, { id: a.sailingId, scheduled: Date.parse(a.scheduledDeparture) });
+    const offered = removalOffers(a, b, now);
     const plan = planReminder({
       board: b,
       sailingId: a.sailingId,

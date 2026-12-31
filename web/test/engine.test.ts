@@ -6,6 +6,7 @@ import {
   planReminder,
   reconcile,
   remindTarget,
+  removalHolds,
   sameSailing,
   sheetAccessMinutes,
   sheetCannotLine,
@@ -228,6 +229,14 @@ describe("an open reminder sheet whose timetable changes", () => {
           });
       expect(said).toEqual({ message: c.expect.message, alternatives: c.expect.alternatives });
     });
+});
+
+describe("how long a removal message shows", () => {
+  const doc = loadJSON("reminders/cases.json");
+  for (const c of doc.removalNotice.cases)
+    it(c.id, () =>
+      expect(removalHolds(parseInstant(c.departure), c.offers, parseInstant(c.now), c.timeZone)).toBe(c.expect),
+    );
 });
 
 describe("the reminder sheet's default travel minutes", () => {
