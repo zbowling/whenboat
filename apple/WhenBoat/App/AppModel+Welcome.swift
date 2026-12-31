@@ -128,13 +128,19 @@ extension AppModel {
     /// The picks of the first launch's screen or the sheet: pinned, and with alerts when the rider said so.
     func welcomePin(_ pairs: [RoutePair], alerts: Bool) async {
         pin(pairs)
-        if alerts { await followRoutes(pairs) }
+        if alerts { await followTelling(pairs) }
         welcomeAnswered()
     }
 
     func welcomeAlerts() async {
-        if let onlyRoute { await followRoutes([onlyRoute]) }
+        if let onlyRoute { await followTelling([onlyRoute]) }
         welcomeAnswered()
+    }
+
+    /// With notifications refused, the main screen says so and offers the settings, as after the bell.
+    func followTelling(_ pairs: [RoutePair]) async {
+        await followRoutes(pairs)
+        if await scheduler.authorizationStatus() == .denied { noteAlertsSilenced() }
     }
 
     /// On to the next screen, or the sheet is done.

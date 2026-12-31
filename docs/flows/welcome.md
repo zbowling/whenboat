@@ -71,6 +71,8 @@ The ferries are listed from the terminal on screen first, with the trip on
 screen at the top, then the rest. Turning on a route's alerts pins it too,
 wherever that was done. Turning them off keeps the pin. Unpinning turns the
 alerts off first. A route whose terminal was renamed keeps its pin.
+When notifications are refused the route is still saved, and the app says that
+they are off, with the way to the settings, as after [the bell](route-alerts.md#tap-the-bell).
 Not on: Web. The board keeps no list of routes.
 
 <!-- code -->

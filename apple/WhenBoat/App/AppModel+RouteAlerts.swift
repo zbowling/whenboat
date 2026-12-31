@@ -80,8 +80,19 @@ extension AppModel {
     /// The id of the message that a route's alerts are off, shown with a crossed-out bell.
     static let bellOff = "route-bell-off"
 
+    private static let bellNotice = "route-bell"
+
+    /// Alerts are on, but notifications are off: the notice with the way to turn them on.
+    func noteAlertsSilenced() {
+        reminderNotices.removeAll { $0.id == Self.bellNotice }
+        reminderNotices.append(
+            ReminderNotice(
+                id: Self.bellNotice, message: String(localized: "Notifications are off for \(config.appName)."),
+                action: .turnOnNotifications))
+    }
+
     private func tapBell(_ pair: RoutePair, on: Bool, _ words: RouteAlerts.Bell) async {
-        let notice = "route-bell"
+        let notice = Self.bellNotice
         reminderNotices.removeAll { $0.id == notice }
         reminderToast = nil
         guard on else {
@@ -94,9 +105,7 @@ extension AppModel {
         // A second tap may have turned it off again while this one waited.
         guard routeAlerts?.follows(pair, catalog: store.terminals) == true else { return }
         if denied {
-            reminderNotices.append(
-                ReminderNotice(
-                    id: notice, message: String(localized: "Notifications are off for \(config.appName)."), action: .turnOnNotifications))
+            noteAlertsSilenced()
         } else {
             reminderToast = ReminderNotice(id: notice, message: words.followed)
         }

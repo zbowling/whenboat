@@ -5,7 +5,10 @@ package dev.whenboat.app.ui
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.whenboat.app.Profile
@@ -13,6 +16,7 @@ import dev.whenboat.app.ProfileKind
 import dev.whenboat.app.Variant
 import dev.whenboat.app.data.TimetableSnapshot
 import dev.whenboat.app.graph
+import dev.whenboat.app.reminders.AndroidNotificationGate
 import dev.whenboat.app.settings.currentPairs
 import dev.whenboat.app.variant.variantRoutes
 import dev.whenboat.app.welcome.Welcome
@@ -102,7 +106,13 @@ internal fun rememberWelcome(
         ) == true
 
     fun done() = if (at != null) welcome.go { it.next(offer) } else welcome.newsDone()
-    val follow = rememberFollowRoutes { done() }
+    var silenced by rememberSaveable { mutableStateOf(false) }
+    val follow =
+        rememberFollowRoutes {
+            silenced = !AndroidNotificationGate(context).notificationsAllowed()
+            done()
+        }
+    if (silenced) SilencedNote { silenced = false }
     return WelcomeNow(
         offer,
         at.takeIf { inputs.setUp && ordinary && live },

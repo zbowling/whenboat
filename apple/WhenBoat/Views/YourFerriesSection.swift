@@ -60,7 +60,7 @@ struct YourFerriesSection: View {
             if bell {
                 let on = model.alertsOn(ferry.pair)
                 icon(on ? "bell.fill" : "bell", "\(RouteAlerts.Bell("", "", lang: model.lang).label), \(ferry.label)") {
-                    if on { await model.unfollowRoute(ferry.pair) } else { await model.followRoutes([ferry.pair]) }
+                    if on { await model.unfollowRoute(ferry.pair) } else { await model.followTelling([ferry.pair]) }
                 }
                 .accessibilityAddTraits(on ? .isSelected : [])
             }
