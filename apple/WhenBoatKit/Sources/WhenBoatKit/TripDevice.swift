@@ -275,6 +275,9 @@ public struct TripScene: Hashable, Sendable {
             timeZone: manifest.timeZone)
     }
 
+    /// Whether the timetable has boats for `pair`: a link to any other changes nothing.
+    public func serves(_ pair: TripPair) -> Bool { catalog.pairs.contains(pair) }
+
     /// A key that changes when the scene can: the timetable version and the day.
     /// The timetable alone, without the day: a new one chooses the trip again; midnight doesn't.
     public static func dataKey(store: SnapshotStore) -> String {

@@ -198,9 +198,10 @@ extension AppModel {
 
 extension AppModel {
     /// whenboat://remind/<id>: the Live Activity's `On my way` opens that
-    /// sailing's reminder sheet. It only navigates.
+    /// sailing's reminder sheet. It only navigates, and to nothing for a pair
+    /// the timetable no longer serves.
     func openReminder(_ id: String, from: String?, to: String?) {
-        if let from, let to { browse(from: from, to: to) }
+        if let from, let to, !browse(from: from, to: to) { return }
         presentedSheet = .reminder(sailingId: id)
     }
 }

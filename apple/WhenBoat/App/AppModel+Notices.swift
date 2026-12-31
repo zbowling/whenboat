@@ -30,12 +30,22 @@ extension AppModel {
         return (asked.from, asked.to)
     }
 
-    /// A pair the rider chose (the picker, a widget's link, Woodstock's switch): a pick.
-    func browse(from: String, to: String) {
+    /// Whether the timetable on this device has boats for a pair, by today's ids.
+    func serves(from: String, to: String) -> Bool {
+        let (from, to) = followedPair(from, to)
+        return tripScene()?.serves(TripPair(from: from, to: to)) == true
+    }
+
+    /// A pair the rider chose (the picker, a widget's link, Woodstock's switch): a pick. False, with nothing
+    /// changed, for a pair the timetable doesn't serve.
+    @discardableResult
+    func browse(from: String, to: String) -> Bool {
+        guard serves(from: from, to: to) else { return false }
         let (from, to) = followedPair(from, to)
         // Woodstock remembers the tap as its direction too (`FixedPair.choosing`), for a rider with no memory yet.
         if let pair = config.fixedPair, let way = pair.way(from: from, to: to) { settings = pair.choosing(way, in: settings) }
         pickTrip(TripPair(from: from, to: to))
+        return true
     }
 
     var armedKeys: Set<String> { Set(armedReminders.map(\.key)) }
@@ -47,9 +57,10 @@ extension AppModel {
     /// A tapped alert or Live Activity: that sailing in the timetable. Its
     /// pair is a pick (commute-model.md "A manual pick": a notification for
     /// a sailing is an explicit open of a pair), so it stays on screen after
-    /// the app goes to the background, and the widgets follow it.
+    /// the app goes to the background, and the widgets follow it. A pair the
+    /// timetable no longer serves opens nothing.
     func openSailing(_ id: String, from: String?, to: String?) {
-        if let from, let to { browse(from: from, to: to) }
+        if let from, let to, !browse(from: from, to: to) { return }
         holdBoat(id)
         focusedSailingId = id
         presentedSheet = .timetable

@@ -417,10 +417,9 @@ Activity, controls, App Shortcuts, live boat position.
   - `interruptionLevel = .timeSensitive`, with the matching entitlement.
     Focus settings still decide delivery.
   - `userInfo` with the sailing, so tapping opens that sailing in the
-    timetable. The tap never persists browsing: a pair that is one of the
-    commute's directions is shown as a temporary flip with the commute's
-    minutes, any other pair as a temporary browse. Widgets and the watch keep
-    the commute, and the app returns to it when it goes to the background.
+    timetable. The tap is a pick (`A pick always wins`, under
+    [the commute model](#the-commute-model-which-trip-your-timing-trip-memory)),
+    so its pair stays on screen, and the widgets and the watch follow it.
 - The confirmation (`Boat horn set for 5:00 PM`) is shown only after
   `add()` succeeds and the request appears in the pending list. If sounds
   are off for the app, the confirmation says so. If permission is denied,
@@ -1221,7 +1220,9 @@ a simulator.
   through `AppModel.pickTrip` (`TripChooser.pick`), which stores the pick
   in the device file and records a picked look. So does a tapped leave
   alert or Live Activity (`openSailing`: the spec counts a notification for
-  a sailing as an explicit open of a pair). Each visit that shows the pick
+  a sailing as an explicit open of a pair). A link or an alert for a pair the
+  timetable doesn't serve (`TripScene.serves`) changes nothing and opens
+  nothing. Each visit that shows the pick
   renews its `lastShownAt` once, on its first draw, so it stays while the rider keeps coming back
   and lapses two hours after the last visit that showed it; a recompute
   off screen never renews it (`aPickShownAgainStaysPastTwoHoursFromTheTap`).
