@@ -46,6 +46,9 @@ class TimetableRepositoryTest {
         /** A covered day the service has no file for. */
         var missingDay: String? = null
 
+        /** A day whose file has a time that isn't one. */
+        var unreadableDay: String? = null
+
         /** The seconds a 503 asks to be left alone for. */
         var retryAfter: Long? = null
 
@@ -77,7 +80,12 @@ class TimetableRepositoryTest {
             return """{"apiVersion":1,"region":"sfbay","scheduleVersion":"$published","terminals":[$refs],"retired":[]}"""
         }
 
-        private fun day(date: String) = JsonObject(fixtureDay + ("date" to JsonPrimitive(date))).toString()
+        /** The fixture's day as this version's file for [date]. */
+        private fun day(date: String): String {
+            val schedule = JsonObject(fixtureDay["schedule"]!!.jsonObject + ("version" to JsonPrimitive(version)))
+            val file = JsonObject(fixtureDay + mapOf("date" to JsonPrimitive(date), "schedule" to schedule)).toString()
+            return if (date == unreadableDay) file.replaceFirst(Regex(""""departure":"[^"]+""""), """"departure":"soon"""") else file
+        }
 
         override suspend fun get(
             path: String,
@@ -226,6 +234,23 @@ class TimetableRepositoryTest {
             )
             assertEquals(clock.instant(), r.snapshot.value.lastSyncAt)
             assertNull(r.snapshot.value.lastSyncError)
+        }
+
+    /** A time nothing can read: the file is refused, the days before it are kept, and it is asked for again. */
+    @Test
+    fun aDayWhoseTimesCantBeReadIsRefused() =
+        runTest {
+            api.unreadableDay = "2026-12-10"
+            val r = repo()
+            assertIs<SyncOutcome.Failed>(r.sync())
+            assertEquals(
+                (6..9).map { "2026-12-%02d".format(it) },
+                r.snapshot.value.days.keys
+                    .sorted(),
+            )
+            assertEquals("day unreadable", r.snapshot.value.lastSyncError)
+            api.unreadableDay = null
+            assertEquals(SyncOutcome.Updated, r.sync())
         }
 
     /** Last night's boats are gone from the service, today's aren't. */

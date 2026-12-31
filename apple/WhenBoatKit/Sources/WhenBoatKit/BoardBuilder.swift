@@ -185,7 +185,7 @@ public enum BoardBuilder {
             }
         }
         sailings.sort {
-            let a = WBTime.parse($0.scheduledDeparture)!, b = WBTime.parse($1.scheduledDeparture)!
+            let a = $0.scheduledInstant, b = $1.scheduledInstant
             return a != b ? a < b : $0.tripId.utf16.lexicographicallyPrecedes($1.tripId.utf16)
         }
         let used = Set(sailings.flatMap(\.alertIds))

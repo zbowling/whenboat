@@ -86,6 +86,10 @@ public struct Sailing: Codable, Hashable, Sendable, Identifiable {
     public var gate: String?
     /// Set on this device from the operator's alerts (`DepartureBoard.marked`): the boat may not run.
     public var suspension: BoatSuspension?
+
+    /// `scheduledDeparture` as an instant. It parses: a day file whose times don't is refused when it is
+    /// downloaded (`DayFile.timesParse`), and the bundled ones are checked when they are built.
+    public var scheduledInstant: Date { WBTime.parse(scheduledDeparture)! }  // swiftlint:disable:this parsed_unwrap
 }
 
 public struct Alert: Codable, Hashable, Sendable, Identifiable {
@@ -190,6 +194,14 @@ public struct DayFile: Codable, Hashable, Sendable {
     /// Operators whose sailings on this date repeat a standing weekly pattern.
     public var carriedForward: [String]?
     public var trips: [DayTrip]
+
+    /// Whether every stop's times parse. The board and the engine rely on it, so a sync refuses a file that fails it.
+    /// Flow: docs/flows/timetable-data.md#sync-the-timetable
+    var timesParse: Bool {
+        trips.allSatisfy { trip in
+            trip.stops.allSatisfy { [$0.arrival, $0.departure].allSatisfy { $0 == nil || $0.flatMap(WBTime.parse) != nil } }
+        }
+    }
 }
 
 public struct RealtimeDoc: Codable, Hashable, Sendable {

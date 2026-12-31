@@ -77,7 +77,7 @@ final class ReminderScheduler {
 
         let reminder = ArmedReminder(
             key: plan.key, region: board.region, sailingId: sailing.id, serviceDate: sailing.serviceDate, tripId: sailing.tripId,
-            from: board.from, to: board.to, scheduledDeparture: WBTime.parse(sailing.scheduledDeparture)!, fireAt: fireAt,
+            from: board.from, to: board.to, scheduledDeparture: sailing.scheduledInstant, fireAt: fireAt,
             accessMinutes: access, marginMinutes: margin, sound: sound, timeZone: board.timeZone,
             title: plan.text.title, body: plan.text.body, leadMinutes: plan.leadMinutes, fromPlace: fromPlace ? true : nil)
         // Saved, then handed to the OS (`SavedReminders.arm`): a reconcile that
