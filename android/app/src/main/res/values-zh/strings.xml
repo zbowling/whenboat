@@ -76,8 +76,6 @@
     <string name="channel_route_alerts_desc">你关注的航线出现问题，例如班次取消。</string>
     <string name="channel_route_alerts_quiet">航线通告（静音）</string>
     <string name="channel_route_alerts_quiet_desc">与你的航线有关的其他公告，不发声。</string>
-    <string name="channel_heads_up">预先提醒</string>
-    <string name="channel_heads_up_desc">在通勤时段内的可选静音预先提醒。</string>
     <string name="clock">时钟</string>
     <string name="clock_system_12">跟随系统（当前为 12 小时制）</string>
     <string name="clock_system_24">跟随系统（当前为 24 小时制）</string>

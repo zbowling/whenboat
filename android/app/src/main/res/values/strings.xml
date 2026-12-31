@@ -92,8 +92,6 @@
     <string name="channel_route_alerts_desc">A problem on a route you follow, such as cancelled ferries.</string>
     <string name="channel_route_alerts_quiet">Route alerts (quiet)</string>
     <string name="channel_route_alerts_quiet_desc">Other notices about your routes, without sound.</string>
-    <string name="channel_heads_up">Heads-up</string>
-    <string name="channel_heads_up_desc">Optional quiet heads-up inside your commute windows.</string>
 
     <!-- Settings -->
     <string name="clock">Clock</string>

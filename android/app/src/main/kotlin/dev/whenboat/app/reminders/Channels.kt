@@ -95,20 +95,11 @@ object Channels {
         ensureAfterTrip(context, nm)
     }
 
-    /** The retired heads-up's channel as earlier builds made it, for `ChannelsTest`. */
-    fun ensureHeadsUp(context: Context) {
-        val nm = context.getSystemService(NotificationManager::class.java)
-        if (nm.getNotificationChannel(HEADS_UP) != null) return
-        nm.createNotificationChannel(
-            NotificationChannel(HEADS_UP, context.getString(R.string.channel_heads_up), NotificationManager.IMPORTANCE_LOW).apply {
-                description = context.getString(R.string.channel_heads_up_desc)
-                setSound(null, null)
-                enableVibration(false)
-            },
-        )
-    }
-
-    /** The channel nothing posts to any more leaves the phone's settings; the others keep the rider's changes. */
+    /**
+     * The channel nothing posts to leaves the phone's settings, and Android
+     * takes down what an earlier build still shows in it. The others keep the
+     * rider's changes.
+     */
     fun removeRetired(context: Context) {
         context.getSystemService(NotificationManager::class.java).deleteNotificationChannel(HEADS_UP)
     }

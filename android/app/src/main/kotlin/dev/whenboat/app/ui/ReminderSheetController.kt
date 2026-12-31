@@ -271,7 +271,7 @@ class ReminderSheetController(
                     }
                 sheet.value = sheet.value?.copy(outcome = outcome)
                 if (outcome is ArmOutcome.Armed) {
-                    graph.reminderArmed(st.sailingId)
+                    graph.refreshLiveUpdate()
                     onArmed(st.fromId, st.toId)
                     if (p.kind == ProfileKind.Live && outcome.confirmed) graph.reviews.alertSet(outcome.reminder.leaveBy)
                 }

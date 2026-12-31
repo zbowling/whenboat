@@ -995,12 +995,6 @@ class AppGraph(
         refreshLiveUpdate()
     }
 
-    /** A reminder replaces a heads-up an earlier build posted for the same sailing, and starts its countdown. */
-    suspend fun reminderArmed(sailingId: String) {
-        HeadsUp.dismissFor(app, sailingId)
-        refreshLiveUpdate()
-    }
-
     /**
      * Settings → Reset all data. It keeps nothing the rider set or chose. The
      * timetable that ships in the app is put back straight away (no network

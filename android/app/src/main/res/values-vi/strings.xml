@@ -76,8 +76,6 @@
     <string name="channel_route_alerts_desc">Sự cố trên tuyến bạn theo dõi, chẳng hạn như chuyến phà bị hủy.</string>
     <string name="channel_route_alerts_quiet">Cảnh báo tuyến (im lặng)</string>
     <string name="channel_route_alerts_quiet_desc">Các thông báo khác về tuyến của bạn, không có âm thanh.</string>
-    <string name="channel_heads_up">Báo trước</string>
-    <string name="channel_heads_up_desc">Báo trước im lặng, tùy chọn, trong các khung giờ đi làm.</string>
     <string name="clock">Đồng hồ</string>
     <string name="clock_system_12">Theo hệ thống (hiện là 12 giờ)</string>
     <string name="clock_system_24">Theo hệ thống (hiện là 24 giờ)</string>

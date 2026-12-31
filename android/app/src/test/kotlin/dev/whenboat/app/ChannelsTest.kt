@@ -1,5 +1,6 @@
 package dev.whenboat.app
 
+import android.app.NotificationChannel
 import android.app.NotificationManager
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -27,11 +28,12 @@ class ChannelsTest {
 
     @Test
     fun startingRemovesTheHeadsUpAnOlderInstallHadAndKeepsTheRidersChanges() {
-        Channels.ensureHeadsUp(app)
-        assertNotNull(nm.getNotificationChannel(Channels.HEADS_UP))
+        // As earlier builds made it.
+        nm.createNotificationChannel(NotificationChannel("heads_up", "Heads-up", NotificationManager.IMPORTANCE_LOW))
+        assertNotNull(nm.getNotificationChannel("heads_up"))
         nm.getNotificationChannel(Channels.LEAVE_HORN).importance = NotificationManager.IMPORTANCE_LOW
         app.onCreate()
-        assertNull(nm.getNotificationChannel(Channels.HEADS_UP))
+        assertNull(nm.getNotificationChannel("heads_up"))
         assertEquals(NotificationManager.IMPORTANCE_LOW, nm.getNotificationChannel(Channels.LEAVE_HORN).importance)
     }
 }
