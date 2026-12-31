@@ -220,18 +220,24 @@ export function nextTimeOfDay(hour: number, minute: number, now: number, timeZon
 
 /**
  * The time after a tap on − (`minutes` -15) or + (15): the terminal's clock
- * moved by that much, at the next time it reads so. A reading a clock change
- * skips is stepped over. Null when that isn't earlier (−) or later (+) than
- * `at`, so there is no step to take.
+ * moved by that much, at the next time it reads so. In the hour that repeats
+ * when clocks go back, it is the first of the two still ahead that is earlier
+ * (−) or later (+) than `at`. A reading a clock change skips is stepped over.
+ * Null when no such time is, so there is no step to take.
  * Flow: docs/flows/arrive-by.md#set-the-time
  */
 export function stepTime(at: number, minutes: number, now: number, timeZone: string): number | null {
   const start = clockMinutes(at, timeZone);
+  const onward = (to: number | null) => to !== null && Math.sign(to - at) === Math.sign(minutes);
   // Two hours of steps is more than any clock change.
   for (let i = 1; i <= 8; i++) {
     const wall = (start + minutes * i + DAY_MINUTES) % DAY_MINUTES;
-    const to = nextTimeOfDay(Math.floor(wall / 60), wall % 60, now, timeZone);
-    if (clockMinutes(to, timeZone) === wall) return Math.sign(to - at) === Math.sign(minutes) ? to : null;
+    const [hour, minute] = [Math.floor(wall / 60), wall % 60];
+    const to = nextTimeOfDay(hour, minute, now, timeZone);
+    if (clockMinutes(to, timeZone) !== wall) continue;
+    if (onward(to)) return to;
+    const again = repeatedInstant(localDate(to, timeZone), hour, minute, timeZone);
+    return onward(again) ? again : null;
   }
   return null;
 }
