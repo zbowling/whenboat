@@ -143,7 +143,8 @@ class TwoOperatorModelTest {
         val snap = TwoOperators.snapshot(parseInstant("${TwoOperators.MON}T16:51:00-08:00"))
         assertEquals(
             "Timetable data from San Francisco Bay Ferry. Timetable data from Golden Gate Ferry. " +
-                "WhenBoat is an independent app and is not affiliated with or endorsed by any ferry operator.",
+                "WhenBoat is an independent app and is not affiliated with or endorsed by any ferry operator. " +
+                "Always check official notices.",
             attribution(snap),
         )
         assertTrue(

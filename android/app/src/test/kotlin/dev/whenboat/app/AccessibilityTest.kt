@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.height
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import dev.whenboat.app.data.DemoConfig
+import dev.whenboat.app.reminders.ArmOutcome
 import dev.whenboat.app.settings.AccessMode
 import dev.whenboat.app.trips.nearTerminals
 import dev.whenboat.app.ui.BrowseRoute
@@ -196,7 +197,10 @@ class AccessibilityTest {
         compose.onAllNodes(hasPlainText("Reminder set · about 5:00 PM")).assertCountEquals(1)
     }
 
-    private fun sheet(delivery: ReminderDelivery) {
+    private fun sheet(
+        delivery: ReminderDelivery,
+        outcome: ArmOutcome? = null,
+    ) {
         val snap = Demo.snapshot()
         val board = snap.dayBoard("sf-ferry-building", "alameda-seaplane", "2026-12-07", Demo.now)!!
         val st =
@@ -209,6 +213,7 @@ class AccessibilityTest {
                 5,
                 AccessMode.Walk,
                 ReminderSound.Horn,
+                outcome = outcome,
             )
         compose.setContent {
             WhenBoatTheme(dark = false, highContrast = false) {
@@ -304,6 +309,16 @@ class AccessibilityTest {
         compose.onAllNodes(hasPlainText("Reminder set for 5:00 PM")).assertCountEquals(0)
         compose
             .onAllNodes(hasPlainText("Reminder set for 5:00 PM, but notifications are off for this alert, so it can't sound."))
+            .assertCountEquals(1)
+        compose.onAllNodesWithText("Open notification settings").assertCountEquals(1)
+    }
+
+    /** The engine's words, with this app's name. */
+    @Test
+    fun theSheetSaysNotificationsAreOffWhenTheAlertCouldNotBeSet() {
+        sheet(ReminderDelivery.OnTime, ArmOutcome.NotificationsOff)
+        compose
+            .onAllNodes(hasPlainText("Notifications are off for WhenBoat, so no alert was set."))
             .assertCountEquals(1)
         compose.onAllNodesWithText("Open notification settings").assertCountEquals(1)
     }

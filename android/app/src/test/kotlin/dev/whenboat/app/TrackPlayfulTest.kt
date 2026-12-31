@@ -143,7 +143,7 @@ class TrackPlayfulTest {
 
     // ---- The splash ----
 
-    /** The existing sound setting gates it: `Quiet alert` means no splash. No new setting. */
+    /** The existing sound setting gates it: `Quiet` means no splash. No new setting. */
     @Test
     fun theSplashFollowsTheSoundSettingTheRingerAndItsOwnPace() {
         assertTrue(splashAllowed(ReminderSound.Horn, ringerNormal = true, doNotDisturb = false, sinceSplashMs = null, sinceAlertMs = null))

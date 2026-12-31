@@ -58,7 +58,7 @@
     <string name="your_timing">Your timing</string>
     <string name="sound">Sound</string>
     <string name="sound_horn">Boat horn</string>
-    <string name="sound_quiet">Quiet alert</string>
+    <string name="sound_quiet">Quiet</string>
     <string name="set_reminder">Set leave alert</string>
     <string name="update_reminder">Update leave alert</string>
     <string name="remove_reminder">Remove reminder</string>
@@ -68,7 +68,6 @@
     <string name="armed_restricted">Alert set for %1$s, but battery use for WhenBoat is restricted, so Android holds the alert until you open the app.</string>
     <string name="open_battery_settings">Allow background battery use</string>
     <string name="armed_but_silent">Alert set for %1$s, but the Leave alerts channel is silent in system settings, so there will be no horn.</string>
-    <string name="notifications_off">Notifications are off for WhenBoat, so no reminder was set.</string>
     <string name="channel_off">This alert channel is turned off in system settings, so no reminder was set.</string>
     <string name="schedule_failed">Android didn\'t accept the alarm, so no reminder was set.</string>
     <string name="storage_full">The phone\'s storage is full, so the reminder couldn\'t be saved and no alert was set.</string>
@@ -164,7 +163,7 @@
     <string name="cancel">Cancel</string>
     <string name="ok">OK</string>
     <string name="about">About</string>
-    <string name="privacy_policy">Privacy</string>
+    <string name="privacy_policy">Privacy policy</string>
     <string name="terms">Terms</string>
     <string name="licenses">Open-source licenses</string>
     <!-- Settings → Open-source licenses (ui/LicenseEntry.kt). %1$s is the app's name. -->
@@ -423,8 +422,8 @@
     <!-- %1$s: the source; %2$s: the version; %3$s: the dates it covers; %4$s: the days saved. -->
     <string name="summary_verified">%1$s · version %2$s · verified %3$s · %4$s</string>
     <!-- After the operators' own credits, which stay as the timetable words them. -->
-    <string name="independent_one">WhenBoat is an independent app and is not affiliated with or endorsed by the operator.</string>
-    <string name="independent_many">WhenBoat is an independent app and is not affiliated with or endorsed by any ferry operator.</string>
+    <string name="independent_one">WhenBoat is an independent app and is not affiliated with or endorsed by the operator. Always check official notices.</string>
+    <string name="independent_many">WhenBoat is an independent app and is not affiliated with or endorsed by any ferry operator. Always check official notices.</string>
 
     <!-- The commute editor's day chips, Monday first. -->
     <string-array name="weekdays_short">

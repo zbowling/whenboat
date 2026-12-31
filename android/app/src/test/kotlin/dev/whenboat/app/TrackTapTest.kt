@@ -396,7 +396,7 @@ class TrackTapTest {
         assertEquals(0, playback.loop)
     }
 
-    /** `Default sound: Quiet alert` means no splash; there is no other setting. */
+    /** `Default sound: Quiet` means no splash; there is no other setting. */
     @Test
     fun theQuietSettingSilencesTheSplash() {
         val p = player().loaded()

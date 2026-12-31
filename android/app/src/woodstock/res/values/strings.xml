@@ -9,7 +9,6 @@
     <string name="no_data_body">Woodstock downloads the ferry timetable once, then works offline. It never shows times it can\'t verify.</string>
     <string name="armed_inexact">Alert set for about %1$s. Woodstock isn\'t allowed to set exact alarms, so Android may deliver it up to 10 minutes early, or late while the phone is idle.</string>
     <string name="armed_restricted">Alert set for %1$s, but battery use for Woodstock is restricted, so Android holds the alert until you open the app.</string>
-    <string name="notifications_off">Notifications are off for Woodstock, so no reminder was set.</string>
     <string name="status_notifications_off">Notifications are off for Woodstock.</string>
     <string name="status_restricted">Battery use for Woodstock is restricted, so alerts can\'t sound until you open the app.</string>
     <!-- No leave countdown in Woodstock v1. -->

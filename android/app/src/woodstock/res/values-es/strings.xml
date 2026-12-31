@@ -5,7 +5,6 @@
     <string name="no_data_body">Woodstock descarga el horario del ferry una vez y después funciona sin conexión. Nunca muestra horas que no pueda verificar.</string>
     <string name="armed_inexact">Alerta programada hacia {time|art} %1$s. Woodstock no tiene permiso para poner alarmas exactas, así que Android puede entregarla hasta 10 minutos antes, o tarde si el teléfono está inactivo.</string>
     <string name="armed_restricted">Alerta programada para {time|art} %1$s, pero el uso de batería de Woodstock está restringido, así que Android retiene la alerta hasta que abras la app.</string>
-    <string name="notifications_off">Las notificaciones de Woodstock están desactivadas, así que no se puso ningún recordatorio.</string>
     <string name="status_notifications_off">Las notificaciones de Woodstock están desactivadas.</string>
     <string name="status_restricted">El uso de batería de Woodstock está restringido, así que las alertas no pueden sonar hasta que abras la app.</string>
     <string name="notification_settings_explain">Sonido y vibración de las alertas de salida</string>

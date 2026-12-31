@@ -5,7 +5,6 @@
     <string name="no_data_body">Woodstock 只需下载一次渡轮时刻表，之后即可离线使用。无法核实的时间绝不显示。</string>
     <string name="armed_inexact">已设置约%1$s 的提醒。Woodstock 尚未获得设置精确闹钟的权限，因此 Android 可能会提前最多 10 分钟送达，或在手机闲置时延迟送达。</string>
     <string name="armed_restricted">已设置%1$s 的提醒，但 Woodstock 的电池用量受限，因此 Android 会等到你打开应用才发出提醒。</string>
-    <string name="notifications_off">Woodstock 的通知已关闭，因此未设置提醒。</string>
     <string name="status_notifications_off">Woodstock 的通知已关闭。</string>
     <string name="status_restricted">Woodstock 的电池用量受限，因此在你打开应用之前提醒无法响起。</string>
     <string name="notification_settings_explain">出发提醒的声音和振动</string>

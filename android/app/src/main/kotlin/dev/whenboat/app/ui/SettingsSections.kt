@@ -44,7 +44,7 @@ import dev.whenboat.core.engine.waveMotionWords
 import java.time.Instant
 
 /**
- * Leave alerts: the sound (`Boat horn` / `Quiet alert`), what's undermining
+ * Leave alerts: the sound (`Boat horn` / `Quiet`), what's undermining
  * alerts right now in words with the fix, the horn preview, the notification
  * settings and, only while they're not allowed, on-time alerts. [resumed]
  * changes whenever the screen comes back from system settings.

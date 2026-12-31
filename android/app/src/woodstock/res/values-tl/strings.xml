@@ -5,7 +5,6 @@
     <string name="no_data_body">Isang beses lang dina-download ng Woodstock ang iskedyul ng ferry, at gumagana na ito offline pagkatapos. Hindi ito nagpapakita ng oras na hindi nito ma-verify.</string>
     <string name="armed_inexact">May alerto para sa bandang %1$s. Hindi pinapayagan ang Woodstock na mag-set ng eksaktong alarm, kaya maaaring dumating ito nang hanggang 10 minutong mas maaga, o huli habang hindi ginagamit ang telepono.</string>
     <string name="armed_restricted">May alerto para sa %1$s, pero limitado ang paggamit ng baterya ng Woodstock, kaya pinipigilan muna ng Android ang alerto hanggang buksan mo ang app.</string>
-    <string name="notifications_off">Naka-off ang mga notification para sa Woodstock, kaya walang paalalang na-set.</string>
     <string name="status_notifications_off">Naka-off ang mga notification para sa Woodstock.</string>
     <string name="status_restricted">Limitado ang paggamit ng baterya ng Woodstock, kaya hindi tutunog ang mga alerto hanggang buksan mo ang app.</string>
     <string name="notification_settings_explain">Tunog at vibration para sa mga alerto sa pag-alis</string>

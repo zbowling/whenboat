@@ -54,6 +54,7 @@ import dev.whenboat.core.engine.Plan
 import dev.whenboat.core.engine.ReminderRequest
 import dev.whenboat.core.engine.ReminderResult
 import dev.whenboat.core.engine.ReminderSound
+import dev.whenboat.core.engine.Voice
 import dev.whenboat.core.engine.absoluteDate
 import dev.whenboat.core.engine.alternativeLabel
 import dev.whenboat.core.engine.alternativesAfter
@@ -413,7 +414,8 @@ private fun OutcomeBlock(
         }
 
         ArmOutcome.NotificationsOff -> {
-            Text(stringResource(R.string.notifications_off), Modifier.padding(top = 12.dp), style = WB.type.body, color = WB.colors.ink)
+            val text = Voice.notificationsOff(stringResource(R.string.app_name), rememberEngineLanguage())
+            Text(text, Modifier.padding(top = 12.dp), style = WB.type.body, color = WB.colors.ink)
             TextLink(
                 stringResource(R.string.open_notification_settings),
                 { context.startActivity(Channels.appNotificationSettingsIntent(context)) },
