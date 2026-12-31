@@ -102,7 +102,8 @@ Run `./gradlew :app:testQuestDebugUnitTest` for the projection and asset checks.
   (`src/woodstock/res`) rename the app, give the widget its always-dark
   `widget_*` colours, and the generated icons (`make assets`, never edit).
   `src/woodstock/AndroidManifest.xml` removes the `whenboat://` and shared-boat
-  link filters, the shortcuts, the QS tile, On my way (the trip's service, its permissions, receiver and alias) and `POST_PROMOTED_NOTIFICATIONS` (while its countdown is off).
+  https link filters (Woodstock claims no link; WhenBoat claims
+  `https://whenboat.app/boat/` only), the shortcuts, the QS tile, On my way (the trip's service, its permissions, receiver and alias) and `POST_PROMOTED_NOTIFICATIONS` (while its countdown is off).
   `src/quest/AndroidManifest.xml` adds the Horizon OS device list and panel
   size and removes the QS tile, the widget, On my way and
   `POST_PROMOTED_NOTIFICATIONS`; `Variant.onMyWay` is false there.
@@ -464,14 +465,16 @@ advisory banner").
   trip's FROM's, and settings v10 turns a stored `auto` into Drive at each
   driven terminal and the default walk (the memory's half in
   `AppGraph.settleTrips`).
-- No third-party SDKs except Firebase Messaging (route alerts only), no
-  analytics. No telemetry in
+- Firebase and Google Play SDKs are on phones only, not in the quest flavor:
+  Firebase Messaging (route alerts, once turned on), Firebase Crashlytics
+  (crash reports, only once the rider shares them) and Google Play's review
+  and age signals libraries. No analytics SDK. No telemetry in
   v1: `whenboat.telemetryAvailable=false` in
   `gradle.properties` → `BuildConfig.TELEMETRY_AVAILABLE`. Off means
   `AppGraph.telemetry` is null (no `POST /v1/telemetry`, no
   `telemetry.json`; an earlier build's is deleted at start and on Reset), no
   `Share anonymous route counts` switch (`RouteCountsToggle`) and no
-  route-count copy (`resetExplain()`). If it comes back it is opt-in only
+  route-count copy. If it comes back it is opt-in only
   (`telemetryEnabled` defaults off; v4 turned every older "on" off).
   `RouteCountsOffTest`, `WoodstockRouteCountsOffTest` and AppGraphTest's
   `v1*` cases fail if it comes back by accident.

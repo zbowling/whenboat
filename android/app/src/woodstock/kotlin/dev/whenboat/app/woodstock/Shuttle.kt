@@ -100,7 +100,7 @@ enum class ShuttleDirection(
 
 /**
  * The footer: the engine's footnote ([segments], or the typed one for [plan]
- * when there is no answer), `8 min to the dock + 2 min margin`, with
+ * when there is no answer), `8 min to the dock + 2 min early`, with
  * WhenBoat's `· Demo timetable` on synthetic data in the operator's place
  * (Woodstock names no operator timetable otherwise).
  */
@@ -138,9 +138,9 @@ data class WoodstockUiState(
     val toLabel: String,
     /** The route as one element: `From Alameda Landing, Alameda Bohol Circle Dock, to Jack London Square, …`. */
     val spokenRoute: String,
-    /** `8 min to the dock + 2 min margin`: the rider's time to the FROM dock and margin. */
+    /** `8 min to the dock + 2 min early`: the rider's time to the FROM dock and Arrive early. */
     val footer: String,
-    /** The footer as TalkBack reads it: the engine's spoken forms (`8 minutes to the dock, plus 2 minutes' margin`). */
+    /** The footer as TalkBack reads it: the engine's spoken forms (`8 minutes to the dock, plus 2 minutes early`). */
     val footerSpoken: String = footer,
     /** The footer's links: `© OpenStreetMap contributors` → its copyright page (with a band label only). */
     val footerLinks: List<FootnoteLink> = emptyList(),
