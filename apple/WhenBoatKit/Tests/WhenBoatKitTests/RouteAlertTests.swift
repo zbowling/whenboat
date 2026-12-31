@@ -29,7 +29,8 @@ struct RouteAlertFixtureTests {
                     firstAt: m["lastAt"] as! Int, lastAt: m["lastAt"] as! Int, boatAt: nil, picked: false, guessed: false, est: nil,
                     seeded: false)
             }
-            #expect(RouteAlerts.suggested(Self.trips, memory: memory) == Self.pairs(c["expect"]), "\(c["id"]!)")
+            let shown = (c["shown"] as? [String]).map { RoutePair($0[0], $0[1]) }
+            #expect(RouteAlerts.suggested(Self.trips, memory: memory, shown: shown) == Self.pairs(c["expect"]), "\(c["id"]!)")
         }
     }
 

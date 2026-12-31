@@ -123,14 +123,17 @@ class RouteAlerts(
     }
 
     /**
-     * The rider turned the switch on, with the remembered trips' routes picked.
+     * The rider turned the switch on, with the remembered trips' routes picked, or the one on screen ([shown]).
      * Flow: docs/flows/route-alerts.md#pick-routes
      */
-    suspend fun turnOn(memory: List<TripEntry>) {
+    suspend fun turnOn(
+        memory: List<TripEntry>,
+        shown: RoutePair? = null,
+    ) {
         if (!topics.available) return
         val days = timetable().days.values
         store.update { s ->
-            val picked = fixed?.let(::listOf) ?: s.pairs.ifEmpty { suggestedRouteAlerts(days, memory) }
+            val picked = fixed?.let(::listOf) ?: s.pairs.ifEmpty { suggestedRouteAlerts(days, memory, shown) }
             s.copy(on = true, picked = picked.map(::stored), syncedAt = null)
         }
         syncSoon()

@@ -14,8 +14,9 @@ If prose and fixtures disagree, the fixtures win. Fix the prose.
   A switch in Settings turns it on, or the bell beside a route.
 - Until it is on, the app creates no push token and contacts neither
   WhenBoat's push Worker nor, on Android, Google.
-- Turning the switch on suggests the routes of the trips the device remembers. The
-  rider can add or remove any route. Notification permission is asked for at
+- Turning the switch on suggests the routes of the trips the device remembers.
+  With none remembered yet, as on a new install, it picks the route on the
+  main screen. The rider can add or remove any route. Notification permission is asked for at
   that moment.
 - A pick is two terminals, in either direction, because route ids change
   with the timetable. A renamed terminal keeps its picks.

@@ -458,7 +458,7 @@ private fun Root(vm: AppViewModel) {
                     bay3d = vm.liveBay != null,
                     onSharing = vm.sharing::choose.takeIf { sharingOffered },
                     armed = ArmedList(reminders.armed, clock, vm.sheets::remove),
-                    routeAlerts = rememberRouteAlerts(profile, snapshot),
+                    routeAlerts = rememberRouteAlerts(profile, snapshot, main?.route),
                 ),
             returnedFrom = returnedFrom,
             onFocusReturned = vm.nav::focusReturned,
