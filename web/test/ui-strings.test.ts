@@ -36,6 +36,13 @@ describe("the board's string table", () => {
           expect(v, `${lang} ${k}`).toMatch(/WhenBoat/);
   });
 
+  it("writes a row's estimate as the engine's notes do", () => {
+    for (const lang of LANGUAGES)
+      expect(` · ${UI_STRINGS[lang]["row.estimate"]}`, lang).toBe(
+        CATALOG[lang]["note.estimated"]?.replace("{note}", ""),
+      );
+  });
+
   it("fills Spanish times with the hour's article from the engine catalog", () => {
     expect(uiIn("es", "remind.elsewhere", { time: "1:20 p. m.", sailing: "x" })).toBe("Alerta a la 1:20 p. m. para x.");
     expect(uiIn("es", "remind.elsewhere", { time: "5:00 p. m.", sailing: "x" })).toBe(
