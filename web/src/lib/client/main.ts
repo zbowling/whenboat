@@ -2751,7 +2751,7 @@ export function boot() {
       const mode = way === "other" ? origin.end.mode : way;
       if (way !== "other" || own !== null)
         setPrefs({ ends: withFrom(tripEnds(), r.from, { ...origin.end, mode, minutes: own }) });
-      if (way === "other") ends.open("from");
+      if (way === "other") ends.open("from", way);
       return;
     }
     if (locationOff(settingsLocation)) {

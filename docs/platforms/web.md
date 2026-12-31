@@ -1246,7 +1246,7 @@ only.
   `test/exact.test.ts`, `e2e/exact.spec.ts`.
 - **The mode row** shows once there is a place, their own time, or location.
   Beside a saved place it changes that place's way, and `Custom time` opens
-  the sheet.
+  the sheet on its minutes: nothing changes until one is picked.
 - **While the ask card shows**, both blue lines wait: the card asks the same
   question.
 - **The table** takes its boats from `arrive.listed` (`arrivingRows`) and their

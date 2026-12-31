@@ -449,7 +449,8 @@ export function createEnds(deps: EndsDeps) {
     setText(useBtn, useLabel(at, v.now, v.timeZone, deps.clock(), uiLang()).text);
   }
 
-  function open(side: Side) {
+  /** `way`: the one they tapped outside the sheet, which it opens on. */
+  function open(side: Side, way?: Way) {
     if (!view) return;
     mapFailed = false;
     // The table may still be on its way: the sheet's minutes follow it.
@@ -458,9 +459,9 @@ export function createEnds(deps: EndsDeps) {
       if (!picked[side] && ways[side] === opened) ways[side] = firstWay(side, view);
       drawSheet(side, view);
     });
-    const opened = firstWay(side, view);
+    const opened = way ?? firstWay(side, view);
     ways[side] = opened;
-    picked[side] = false;
+    picked[side] = way !== undefined;
     if (side === "by") {
       startedTime = $("by-end").hidden;
       if (startedTime) startTime();
