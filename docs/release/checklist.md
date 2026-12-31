@@ -192,7 +192,7 @@ schedules are transcribed by hand (`service/src/regions/transcribed/`;
   |---|---|---|
   | `com.whenboat.app` | iOS, iPadOS, macOS (one universal App ID) | **App Groups** `group.com.whenboat.shared` (iOS **and** macOS); **Time Sensitive Notifications** (iOS); **Push Notifications** (route alerts); **Associated Domains** (iOS); on the Mac also App Sandbox + outgoing connections, Hardened Runtime on |
   | `com.whenboat.app.widgets` | iOS, iPadOS, **macOS** | **App Groups** `group.com.whenboat.shared` (iOS **and** macOS, so the Mac widgets read the app's store); App Sandbox on the Mac |
-  | `com.whenboat.app.watchkitapp` | watchOS | **App Groups** `group.com.whenboat.watch` |
+  | `com.whenboat.app.watchkitapp` | watchOS | **App Groups** `group.com.whenboat.watch`; **Time Sensitive Notifications** |
   | `com.whenboat.app.watchkitapp.complications` | watchOS | **App Groups** `group.com.whenboat.watch` |
   | `com.whenboat.uitests` | iOS (development only) | none |
   | `com.whenboat.woodstock` (Woodstock) | iOS, iPadOS | **App Groups** `group.com.whenboat.woodstock`; **Time Sensitive Notifications**; **Push Notifications** (route alerts) |
