@@ -258,6 +258,50 @@ final class ReminderAcceptanceTests: XCTestCase {
         closeSheets()
     }
 
+    /// `The 5:20 PM ferry was cancelled` names no day, so the next day it would be about that day's 5:20.
+    /// Runs after the grant flow, on a simulator that already allows notifications.
+    func testACancelledBoatsNoticeEndsWithItsDay() throws {
+        launchFirst()
+        armThe520(confirmation: "Boat horn set for 4:55 PM")
+        app.terminate()
+        app.launchArguments = base + ["-WBDemoCancel", "SEA-sf--1720"]
+        app.launch()
+        let notice = element(containing: "The 5:20 PM ferry was cancelled, so its reminder was removed.")
+        expect(notice, "cancellation notice")
+
+        app.terminate()
+        app.launchArguments = ["-WBDemo", "YES", "-WBFixedNow", "2026-12-08T15:30:00-08:00", "-WBClock", "h12"]
+        app.launch()
+        expect(element(containing: "for the 4:35 PM ferry"), "the next day's answer")
+        XCTAssertFalse(notice.exists, "Monday's notice on Tuesday")
+        attach("cancelled-notice-the-next-day")
+    }
+
+    /// The alert's boat is on a date the timetable doesn't have (the demo's covers three weeks from
+    /// its day, so a day in November has no December 7). The boat may still run: the sheet its row in
+    /// Settings opens keeps the boat and its minutes, says what is missing and offers no other.
+    /// Runs after the grant flow, on a simulator that already allows notifications.
+    func testAnAlertOnADateWithNoTimetableKeepsItsBoat() throws {
+        launchFirst()
+        armThe520(confirmation: "Boat horn set for 4:55 PM")
+        app.terminate()
+        app.launchArguments = ["-WBDemo", "YES", "-WBFixedNow", "2026-11-10T15:30:00-08:00", "-WBClock", "h12"]
+        app.launch()
+        app.buttons["Settings"].firstMatch.tap()
+        let row = app.buttons["settings-alert"]
+        for _ in 0..<4 where !(row.waitForExistence(timeout: 2) && row.isHittable) { app.swipeUp() }
+        row.tap()
+        expect(element(containing: "Ferry, 5:20 PM · Mon Dec 7"), "the alert's boat in the sheet")
+        expect(element(containing: "Travel to the terminal: 15 min"), "the alert's own minutes")
+        expect(element(containing: "No verified timetable for Mon Dec 7 yet"), "what is missing")
+        XCTAssertFalse(element(containing: "no longer in the timetable").exists, "missing data is not a removal")
+        XCTAssertFalse(app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Use the")).firstMatch.exists, "no other boat")
+        attach("alert-on-a-date-with-no-timetable")
+        expect(app.buttons["Remove reminder"], "Remove reminder").tap()
+        expectGone(app.buttons["Remove reminder"], "Remove reminder after tapping it")
+        expect(element(containing: "Ferry, 5:20 PM · Mon Dec 7"), "the boat, after its alert is gone")
+    }
+
     /// A notification banner on screen (SpringBoard draws it, even over the app).
     private func banner(containing text: String) -> XCUIElement {
         XCUIApplication(bundleIdentifier: "com.apple.springboard").descendants(matching: .any)

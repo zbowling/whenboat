@@ -106,7 +106,9 @@ extension AppModel {
     /// alert it states is armed as stated and has yet to sound, and its boat
     /// hasn't gone (`ReminderPlanner.confirmationHolds`): removing or re-arming
     /// the reminder, its end (rule 1) or Reset take it away too. A removal goes
-    /// once its boat has an alert again. Returns when the first one left ends.
+    /// once its boat has an alert again, and by itself at the latest with its
+    /// boat's day (`ReminderNotice.removalEnd`). Returns when the first one left
+    /// may end.
     func endStaleConfirmations() -> Date? {
         guard reminderToast != nil || !reminderNotices.isEmpty else { return nil }
         let confirming = ([reminderToast].compactMap { $0 } + reminderNotices).compactMap(\.confirms)
@@ -122,9 +124,15 @@ extension AppModel {
             let ends = ReminderPlanner.confirmationEnd(c, board: board, now: now)
             end = min(end ?? ends, ends)
         }
-        let isStale = { (n: ReminderNotice) in
-            n.confirms.map(stale.contains) ?? (n.isRemoval && armed.contains { $0.key == n.id })
+        var over = Set<String>()
+        for n in reminderNotices where n.isRemoval {
+            if !armed.contains(where: { $0.key == n.id }), let next = n.removalEnd(store: store, now: now) {
+                end = min(end ?? next, next)
+            } else {
+                over.insert(n.id)
+            }
         }
+        let isStale = { (n: ReminderNotice) in n.confirms.map(stale.contains) ?? over.contains(n.id) }
         if let t = reminderToast, isStale(t) { reminderToast = nil }
         if reminderNotices.contains(where: isStale) { reminderNotices.removeAll(where: isStale) }
         return end

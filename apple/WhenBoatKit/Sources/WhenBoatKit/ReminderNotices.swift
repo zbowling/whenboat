@@ -15,6 +15,8 @@ public struct ReminderNotice: Codable, Hashable, Identifiable, Sendable {
     public var sailingId: String?
     public var from: String?
     public var to: String?
+    /// That boat's timetable departure. Nil in a removal an earlier build saved.
+    public var departure: Date?
     /// The sailings offered instead. Their words name a day, so they are made when shown (`offers`).
     public var alternatives: [String]
     public var action: Action
@@ -33,7 +35,7 @@ public struct ReminderNotice: Codable, Hashable, Identifiable, Sendable {
     /// Reconcile's removal of `r`: its message, with the next sailings.
     public init(removed r: ArmedReminder, message: String, alternatives: [String]) {
         self.init(id: r.key, message: message)
-        (sailingId, from, to) = (r.sailingId, r.from.id, r.to.id)
+        (sailingId, from, to, departure) = (r.sailingId, r.from.id, r.to.id, r.scheduledDeparture)
         self.alternatives = alternatives
     }
 
@@ -45,6 +47,14 @@ public struct ReminderNotice: Codable, Hashable, Identifiable, Sendable {
 
     /// The alternatives as they are now. One that has left, or that no longer runs, is not offered.
     public func offers(store: SnapshotStore, now: Date, style: ClockStyle, lang: String) -> [Offer] {
+        offered(store: store, now: now).map { e, zone in
+            Offer(
+                sailingId: e.sailing.id,
+                label: Labels.alternative(departure: e.scheduled, now: now, timeZone: zone, style: style, lang: lang))
+        }
+    }
+
+    private func offered(store: SnapshotStore, now: Date) -> [(Evaluated, timeZone: String)] {
         guard let from, let to else { return [] }
         return alternatives.compactMap { id in
             guard let date = SailingAddress(sailingId: id)?.serviceDate,
@@ -53,10 +63,31 @@ public struct ReminderNotice: Codable, Hashable, Identifiable, Sendable {
             else { return nil }
             let e = Engine.evaluate(sailing, now: now, plan: Plan(accessMinutes: 0, marginMinutes: 0, placeLabel: nil))
             guard e.usable, e.effectiveDeparture > now else { return nil }
-            return Offer(
-                sailingId: id,
-                label: Labels.alternative(departure: e.scheduled, now: now, timeZone: board.timeZone, style: style, lang: lang))
+            return (e, board.timeZone)
         }
+    }
+
+    /// Whether a removal's message still shows. It names a time and no day, so
+    /// it ends with the day its boat departs, and before that once the boat's
+    /// timetable departure has passed and none of the `offers` is still to leave.
+    static func removalHolds(departure: Date, offers: Int, now: Date, timeZone: String) -> Bool {
+        WBTime.localDate(now, timeZone) <= WBTime.localDate(departure, timeZone) && (now < departure || offers > 0)
+    }
+
+    /// The next instant that could end a removal's message, or nil once it has
+    /// ended (`removalHolds`). One saved without its boat's departure ends with
+    /// the service date in the boat's id.
+    /// Flow: docs/flows/reminder.md#reconcile-with-new-data
+    public func removalEnd(store: SnapshotStore, now: Date) -> Date? {
+        let zone = store.manifest?.timeZone ?? TimeZone.current.identifier
+        let midnight = WBTime.nextMidnight(after: now, zone)
+        guard let departure else {
+            let day = sailingId.flatMap { SailingAddress(sailingId: $0)?.serviceDate }
+            return day.map { WBTime.localDate(now, zone) <= $0 } == true ? midnight : nil
+        }
+        let leaving = offered(store: store, now: now).map(\.0.effectiveDeparture)
+        guard Self.removalHolds(departure: departure, offers: leaving.count, now: now, timeZone: zone) else { return nil }
+        return ([departure, midnight] + leaving).filter { $0 > now }.min()
     }
 
     /// A confirmation follows its alert to a renamed trip's key (`ReminderPlanner.followRekey`).
@@ -71,8 +102,8 @@ public struct ReminderNotice: Codable, Hashable, Identifiable, Sendable {
     public var isRemoval: Bool { sailingId != nil }
 }
 
-/// The notices waiting on the main screen, in the shared settings defaults, so
-/// one found while the app was closed is there when the rider opens it. Only
+/// The notices on the main screen, in the shared settings defaults, so one
+/// found while the app was closed is there when the rider opens it. Only
 /// the app writes them.
 public struct SavedNotices: Sendable {
     static let key = "whenboat.reminders.notices"

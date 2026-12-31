@@ -513,10 +513,14 @@ Activity, controls, App Shortcuts, live boat position.
     the engine's confirmation (`Boat horn set for 4:57 PM`, with the bell)
     and summary. Checked by the reminder acceptance run (see below).
   - What these say (`ReminderNotice`) is saved in the App Group defaults
-    (`SavedNotices`) until the rider dismisses it, so it is still there when
-    the app was ended in between. The labels of the boats offered are made
-    when they are drawn (`ReminderNotice.offers`), and one that has left is no
-    longer offered. A removal also goes once its boat has an alert again.
+    (`SavedNotices`) until the rider dismisses it or it ends, so it is still
+    there when the app was ended in between. The labels of the boats offered are
+    made when they are drawn (`ReminderNotice.offers`), and one that has left is
+    no longer offered. A removal goes once its boat has an alert again, and by
+    itself (`ReminderNotice.removalEnd`): at its boat's timetable departure when
+    it offers no boat still to leave, when the last one it offers leaves, or at
+    the terminal's midnight after the departure. The app checks at every
+    recompute, a launch included, and wakes for it.
   - `keep` (a delay, an estimate that went stale or away, data that doesn't
     verify the date, the same data again): nothing changes and nothing is
     said; a request the OS no longer has (a restore) is re-submitted
@@ -3312,7 +3316,10 @@ same simulator the panel test (`testThePanelSaysReminderSetForItsOwnSailing`:
 at 4:48 PM, `Remind me to leave` in the panel, `Set leave alert`, Close, and
 the panel's action reads `Reminder set · 5:00 PM` with a filled bell; then
 `Remind me to leave` again after Remove reminder), the renamed-trip and
-late-delivery test and the renamed-trip Lock Screen test, and the deny flow
+late-delivery test, the renamed-trip Lock Screen test, a cancelled boat's
+notice the next day (`testACancelledBoatsNoticeEndsWithItsDay`) and an alert on
+a date with no timetable (`testAnAlertOnADateWithNoTimetableKeepsItsBoat`), and
+the deny flow
 on a simulator of its own (each created, and deleted unless `KEEP=1`), and
 prints the OS notification queue with the running Live Activities (key,
 timer start, leave-by; the timers run on the real clock). Last run
