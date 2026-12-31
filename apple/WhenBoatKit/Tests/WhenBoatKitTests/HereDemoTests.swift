@@ -14,21 +14,19 @@ struct HereDemoTests {
     // MARK: Demo mode
 
     @Test func demoModeShowsLeaveHereByWithItsMarkers() async throws {
-        let screen = DemoScreen(commute: true)
-        let c = HereController(
-            provider: InjectedLocationProvider(DemoTravel.location(.bay), clock: .fixed(screen.now)), clock: .fixed(screen.now),
-            loadTable: { DemoTravel.table(.bay) })
+        let screen = DemoScreen(demoTimes: true)
+        let c = screen.controller(InjectedLocationProvider(DemoTravel.location(.bay), clock: .fixed(screen.now)))
         c.setEnabled(true)
-        _ = c.here(for: screen.typed, settings: screen.settings, now: screen.now)
+        _ = screen.found(c)
         c.show()
         await c.settle()
         let s = screen.located(c)
         #expect(s.answer.text.headline == "Leave here in 33 min")
         #expect(s.answer.text.detail == "Leave here by 5:21 · 6:05 ferry")
-        #expect(s.answer.text.notes == ["Might make the 5:20 ferry if you leave now"])
+        #expect(s.answer.text.notes == ["Might make the 5:20 ferry if you leave now", "Biking or driving could make the 5:20 ferry"])
         #expect(
             s.footnote(operatorWords: ["Demo timetable"]) == [
-                "17–39 min walk from here + 5 min margin", "Demo timetable", "© OpenStreetMap contributors", "Demo location",
+                "39 min walk from here + 5 min early", "Demo timetable", "© OpenStreetMap contributors", "Demo location",
                 "Demo travel times",
             ])
         // The reminder sheet starts from the band for the 6:05, with its caption.
@@ -38,22 +36,20 @@ struct HereDemoTests {
         #expect(d.minutes == 39)
         #expect(
             d.caption.compactMap(\.text) == [
-                "17–39 min walk from here", "© OpenStreetMap contributors", "Demo location", "Demo travel times",
+                "39 min walk from here", "© OpenStreetMap contributors", "Demo location", "Demo travel times",
             ])
     }
 
     @Test func woodstockDemoShowsLeaveHereByToo() async throws {
         let screen = DemoScreen(network: .waterShuttle, at: "2026-12-08T17:04:00-08:00")
-        let c = HereController(
-            provider: InjectedLocationProvider(DemoTravel.location(.waterShuttle), clock: .fixed(screen.now)),
-            clock: .fixed(screen.now), loadTable: { DemoTravel.table(.waterShuttle) })
+        let c = screen.controller(InjectedLocationProvider(DemoTravel.location(.waterShuttle), clock: .fixed(screen.now)))
         c.setEnabled(true)
-        _ = c.here(for: screen.typed, settings: screen.settings, now: screen.now)
+        _ = screen.found(c)
         c.show()
         await c.settle()
         let s = screen.located(c)
         #expect(s.answer.text.detail == "Leave here by 5:19 · 5:48 ferry")
-        #expect(s.footnote(operatorWords: [])[0] == "10–27 min walk from here + 2 min margin")
+        #expect(s.footnote(operatorWords: [])[0] == "27 min walk from here + 2 min early")
         #expect(s.answer.footnote.contains { $0.text == "Demo location" })
     }
 
@@ -76,35 +72,28 @@ struct HereDemoTests {
     /// (widgets, complications, the watch, the Mac menu bar, App Intents,
     /// Siri, Shortcuts, the Live Activity) still plans the typed answer.
     @Test func everyOtherSurfacePlansTheTypedAnswerWithAHoldInMemory() async throws {
-        for screen in [DemoScreen(), DemoScreen(commute: true), DemoScreen(network: .waterShuttle, at: "2026-12-08T17:04:00-08:00")] {
-            let network: DemoData.Network = screen.pair == nil ? .bay : .waterShuttle
+        for screen in [
+            DemoScreen(), DemoScreen(demoTimes: true), DemoScreen(network: .waterShuttle, at: "2026-12-08T17:04:00-08:00"),
+        ] {
             let typed = screen.typed
-            let c = HereController(
-                provider: InjectedLocationProvider(DemoTravel.location(network), clock: .fixed(screen.now)), clock: .fixed(screen.now),
-                loadTable: { DemoTravel.table(network) })
+            let c = screen.controller(InjectedLocationProvider(DemoTravel.location(screen.network), clock: .fixed(screen.now)))
             c.setEnabled(true)
-            _ = c.here(for: typed, settings: screen.settings, now: screen.now)
+            _ = screen.found(c)
             c.show()
             await c.settle()
             let main = screen.located(c)
-            #expect(c.held != nil)
+            #expect(c.paceHold != nil)
             #expect(main.answer.fromHere, "the main screen uses the hold")
 
-            // Widgets, the watch, intents and the menu bar: `ClockState.make` from settings.
-            // (Woodstock's surfaces all pass its pair.)
-            let surfaces =
-                screen.pair == nil
-                ? [
-                    ClockState.make(settings: screen.settings, store: screen.store, now: screen.now, deviceTimeZone: DemoData.zone),
-                    ClockState.make(
-                        settings: screen.settings, store: screen.store, now: screen.now, deviceTimeZone: DemoData.zone, only: nil),
-                ]
-                : [
-                    ClockState.make(
-                        settings: screen.settings, store: screen.store, now: screen.now, deviceTimeZone: DemoData.zone, only: screen.pair)
-                ]
-            #expect(surfaces.allSatisfy { $0 != nil })
-            for state in surfaces.compactMap({ $0 }) {
+            // Widgets, the watch, intents and the menu bar: the trip the app decided, from settings.
+            let decision = TripDecision(
+                madeAt: screen.now,
+                timeline: [TripLeg(at: screen.now, from: screen.from, to: screen.to, minutes: typed.plan.accessMinutes, mode: nil)])
+            for decided in [decision, nil] {
+                let state = try #require(
+                    TripSurface.state(
+                        settings: screen.settings, store: screen.store, decision: decided, now: screen.now, deviceTimeZone: DemoData.zone,
+                        only: screen.pair))
                 #expect(state.here == nil)
                 #expect(state.answer.text == typed.answer.text)
                 #expect(state.answer.spoken == typed.answer.spoken)

@@ -3,70 +3,13 @@ import Testing
 
 @testable import WhenBoatKit
 
-// "From where you are" on iPhone and iPad: which route a fix is asked for
-// (docs/domain/travel-time.md "When a fix is taken" and "Interactions"), on
-// the fakes of HereLocationTests.
+// "From where you are" on iPhone and iPad: what a fix gives the trip on
+// screen (docs/domain/travel-time.md "When a fix is taken" and
+// "Interactions"), on the fakes of HereLocationTests.
 
-/// What a fix is asked for, and the parking a drive commute's band takes.
 @Suite("From where you are: the route on screen")
 @MainActor
 struct HereRouteTests {
-    /// A drive commute whose minutes leave parking out, with the
-    /// rider's own 20 min added in the editor (`Add to travel time`), at San
-    /// Francisco, whose usual parking is 8. The band's upper bound takes the
-    /// rider's 20 (74 min), not the table's 8 (62 min, which let the rider
-    /// leave 12 minutes later), and the footnote keeps the parking apart.
-    @Test func aDriveCommuteKeepsTheRidersOwnParking() async throws {
-        var screen = DemoScreen(commute: true)  // Mon 4:48 PM: the evening window, from San Francisco
-        var commute = try #require(screen.settings.defaultCommute)
-        commute.evening.mode = .drive
-        commute.evening.accessMinutes = 12
-        commute.evening = commute.evening.addingParking(20)
-        screen.settings.commutes = [commute]
-        // Saved and read back, as the settings store does.
-        let saved = try JSONDecoder().decode(UserSettings.self, from: JSONEncoder().encode(screen.settings))
-        screen.settings = saved
-        #expect(screen.typed.from.id == "sf-ferry-building")
-        #expect(screen.typed.plan.accessMinutes == 32)
-        #expect(screen.typed.answer.footnote.first { $0.kind == .plan }?.text == "Drive 12 min + 20 min parking + 5 min margin")
-        let fake = FakeLocationProvider(.granted(precise: true))
-        fake.fixes = [screen.fix(north: 12_000)]
-        let c = HereController(provider: fake, clock: .fixed(screen.now), loadTable: { DemoTravel.table(.bay) })
-        c.setEnabled(true)
-        #expect(c.parkAndWalkDefault(terminal: "sf-ferry-building") == 8)
-        _ = c.here(for: screen.typed, settings: screen.settings, now: screen.now)
-        c.show()
-        await c.settle()
-        let band = try #require(c.here(for: screen.typed, settings: screen.settings, now: screen.now)?.band)
-        #expect(band.hiMinutes == 74, "the rider's 20 min parking, not the table's 8 (62)")
-    }
-
-    /// A mode switch away from Drive and back (a mis-tap, a later edit) keeps
-    /// the 32 min and the 20 min parking in them, so the band never takes the
-    /// table's 8 again (hi 74, not 62) and the footnote keeps the parking.
-    @Test func aModeSwitchAndBackKeepsTheRidersOwnParking() async throws {
-        var screen = DemoScreen(commute: true)
-        var commute = try #require(screen.settings.defaultCommute)
-        commute.evening.mode = .drive
-        commute.evening.accessMinutes = 12
-        commute.evening = commute.evening.addingParking(20).changingMode(to: .walk).changingMode(to: .drive)
-        #expect(commute.plan(.evening).parkingMinutes == 20)
-        #expect(commute.plan(.evening).accessMinutes == 32)
-        screen.settings.commutes = [commute]
-        #expect(screen.typed.answer.footnote.first { $0.kind == .plan }?.text == "Drive 12 min + 20 min parking + 5 min margin")
-        let fake = FakeLocationProvider(.granted(precise: true))
-        fake.fixes = [screen.fix(north: 12_000)]
-        let c = HereController(provider: fake, clock: .fixed(screen.now), loadTable: { DemoTravel.table(.bay) })
-        c.setEnabled(true)
-        _ = c.here(for: screen.typed, settings: screen.settings, now: screen.now)
-        c.show()
-        await c.settle()
-        let band = try #require(c.here(for: screen.typed, settings: screen.settings, now: screen.now)?.band)
-        #expect(band.hiMinutes == 74)
-        // While it walks, the parking counts for nothing.
-        #expect(commute.evening.changingMode(to: .walk).driveParkingMinutes == nil)
-    }
-
     /// The editor's side: the parking is kept apart, a second
     /// `Add to travel time` adds again (the minutes never get shorter), and
     /// only a drive takes it.
@@ -136,123 +79,28 @@ struct HereRouteTests {
         #expect(added.changingMode(to: .walk).settingTravelMinutes(32) == added.changingMode(to: .walk))
     }
 
-    /// With the switch on, a commute window that bikes has no
-    /// estimate, so nothing asks for a fix (the screen appearing, pull to
-    /// refresh, the switch's tap) and no re-fix waits.
-    @Test func aCommuteThatBikesTakesNoFix() async {
-        let screen = DemoScreen(at: "2026-12-07T08:00:00-08:00", commute: true)
-        let fake = FakeLocationProvider(.granted(precise: true))
-        fake.fixes = [screen.fix(north: 1600), screen.fix(north: 1600)]
-        let c = HereController(provider: fake, clock: .fixed(screen.now), loadTable: { DemoTravel.table(.bay) })
-        c.setEnabled(true)
-        #expect(screen.typed.plan.mode == .bike)
-        // The app's recompute builds the screen's state before it shows.
-        #expect(c.here(for: screen.typed, settings: screen.settings, now: screen.now) == nil)
-        c.show()
-        await c.settle()
-        #expect(fake.requested.isEmpty, "no fix for a way of getting there without an estimate")
-        #expect(!c.refixScheduled, "and none scheduled")
-        c.refresh()
-        await c.turnedOn()
-        await c.settle()
-        #expect(fake.requested.isEmpty)
-        #expect(!c.refixScheduled)
-    }
-
-    /// The route's terminal isn't in the travel table (a terminal the bundled
-    /// table predates), so there is no band to work out. Nothing asks the OS
-    /// for a position: the screen appearing, pull to refresh, the switch's
-    /// tap, a new grant.
-    @Test func aTerminalTheTableLacksTakesNoFix() async throws {
+    /// The trip's terminal isn't in the travel table (a terminal the bundled
+    /// table predates): no estimate, and the answer is the typed one. The
+    /// other way, from a terminal the table has, takes one from the same fix.
+    @Test func aTerminalTheTableLacksHasNoEstimate() async throws {
         let screen = DemoScreen()
         let fake = FakeLocationProvider(.granted(precise: true))
-        fake.fixes = [screen.fix(north: 1600), screen.fix(north: 1600)]
+        fake.fixes = [screen.fix(north: 1600)]
         var table = try #require(DemoTravel.table(.bay))
         table.terminals["sf-ferry-building"] = nil
-        let c = HereController(provider: fake, clock: .fixed(screen.now), loadTable: { table })
+        let c = screen.controller(fake, table: table)
         c.setEnabled(true)
-        #expect(screen.typed.from.id == "sf-ferry-building")
-        _ = c.here(for: screen.typed, settings: screen.settings, now: screen.now)
+        #expect(screen.from == "sf-ferry-building")
+        _ = screen.found(c)
         c.show()
-        await c.settle()
-        c.refresh()
-        await c.turnedOn()
-        fake.change(.granted(precise: true))
-        c.hide()
-        c.show()
-        await c.settle()
-        #expect(fake.requested.isEmpty, "no position asked for a terminal without an estimate")
-        #expect(!c.refixScheduled)
-        // The answer is today's.
-        let here = try #require(c.here(for: screen.typed, settings: screen.settings, now: screen.now))
-        #expect(here.status == .off)
+        await c.settle(until: { c.fix != nil })
+        let here = try #require(screen.found(c)?.here)
+        #expect(here.status == .off && here.offReason == .noTable)
         #expect(screen.located(c).answer.text == screen.typed.answer.text)
-        // The other way (from a terminal the table has) still asks.
         var back = screen
-        back.settings.browseRoute = back.settings.browseRoute.flipped
-        _ = c.here(for: back.typed, settings: back.settings, now: back.now)
-        await c.settle()
+        (back.from, back.to) = (screen.to, screen.from)
+        #expect(back.found(c)?.driveFloor != nil)
         #expect(fake.requested.count == 1)
-    }
-
-    /// The screen shows before its first state (no timetable yet at launch),
-    /// on a commute that bikes. Nothing is asked for then: the first state is
-    /// a bike's, which has no estimate, so the controller never assumes a walk.
-    @Test func aShowBeforeTheFirstStateAsksNothingForABike() async {
-        let screen = DemoScreen(at: "2026-12-07T08:00:00-08:00", commute: true)
-        let fake = FakeLocationProvider(.granted(precise: true))
-        fake.fixes = [screen.fix(north: 1600)]
-        let c = HereController(provider: fake, clock: .fixed(screen.now), loadTable: { DemoTravel.table(.bay) })
-        c.setEnabled(true)
-        c.show()
-        await c.settle()
-        #expect(fake.requested.isEmpty, "no state yet: nothing asked")
-        #expect(screen.typed.plan.mode == .bike)
-        #expect(c.here(for: screen.typed, settings: screen.settings, now: screen.now) == nil)
-        await c.settle()
-        #expect(fake.requested.isEmpty)
-        #expect(!c.refixScheduled)
-    }
-
-    /// The same order on a walk: the first state asks for its fix.
-    @Test func aShowBeforeTheFirstStateAsksOnceTheWalkIsKnown() async {
-        let screen = DemoScreen()
-        let fake = FakeLocationProvider(.granted(precise: true))
-        fake.fixes = [screen.fix(north: 1600)]
-        let c = HereController(provider: fake, clock: .fixed(screen.now), loadTable: { DemoTravel.table(.bay) })
-        c.setEnabled(true)
-        c.show()
-        await c.settle()
-        #expect(fake.requested.isEmpty)
-        _ = c.here(for: screen.typed, settings: screen.settings, now: screen.now)
-        await c.settle()
-        #expect(fake.requested.count == 1)
-    }
-
-    /// The screen turns from the evening walk to the morning bike
-    /// (a flip) while visible: the re-fix stops. Back to the walk with its
-    /// band still usable, the re-fix waits again and nothing new is asked.
-    @Test func aRouteThatTurnsToBikeStopsTheReFix() async {
-        var screen = DemoScreen(commute: true)
-        let fake = FakeLocationProvider(.granted(precise: true))
-        fake.fixes = [screen.fix(north: 1600)]
-        let c = HereController(provider: fake, clock: .fixed(screen.now), loadTable: { DemoTravel.table(.bay) })
-        c.refixFloor = .seconds(3600)  // no re-fix mid-test on a slow runner
-        c.setEnabled(true)
-        _ = c.here(for: screen.typed, settings: screen.settings, now: screen.now)
-        c.show()
-        await c.settle()
-        #expect(fake.requested.count == 1 && c.refixScheduled)
-        screen.settings.directionOverride = DirectionOverride(direction: .morning, setAt: screen.now)
-        #expect(screen.typed.plan.mode == .bike)
-        #expect(c.here(for: screen.typed, settings: screen.settings, now: screen.now) == nil)
-        await c.settle()
-        #expect(!c.refixScheduled, "no estimate for the bike, so no re-fix")
-        screen.settings.directionOverride = nil
-        _ = c.here(for: screen.typed, settings: screen.settings, now: screen.now)
-        await c.settle()
-        #expect(fake.requested.count == 1, "the walk's band is still usable")
-        #expect(c.refixScheduled)
     }
 
     /// A fresh reading too rough for the route gives no estimate,
@@ -264,21 +112,20 @@ struct HereRouteTests {
         let screen = DemoScreen()
         let fake = FakeLocationProvider(.granted(precise: true))
         fake.fixes = [screen.fix(north: 1600, accuracy: 400), screen.fix(north: 1600, accuracy: 400)]
-        let c = HereController(provider: fake, clock: .fixed(screen.now), loadTable: { DemoTravel.table(.bay) })
-        c.refixFloor = .seconds(3600)  // no re-fix mid-test on a slow runner
+        let c = screen.controller(fake)
         c.setEnabled(true)
-        _ = c.here(for: screen.typed, settings: screen.settings, now: screen.now)
+        _ = screen.found(c)
         c.show()
         await c.settle()
         #expect(fake.requested == [.nearestTenMeters, .best])
-        #expect(c.here(for: screen.typed, settings: screen.settings, now: screen.now)?.offReason == .rough)
+        #expect(screen.found(c)?.here?.offReason == .rough)
         #expect(!c.refixScheduled)
         c.hide()
         fake.fixes = [screen.fix(north: 1600)]
         c.show()
         await c.settle()
         #expect(fake.requested.count == 3, "the reopened screen asks again")
-        let here = try #require(c.here(for: screen.typed, settings: screen.settings, now: screen.now))
+        let here = try #require(screen.found(c)?.here)
         #expect(here.status == .band)
         #expect(c.refixScheduled)
     }

@@ -7,7 +7,7 @@ import Testing
 // a fix the near hold would count for nothing near close terminals
 // (`close && !precise`) gets one retry at the best accuracy, as a `rough`
 // fix does, and the more accurate of the two is kept. Far from close
-// terminals, and for a typed route's band, the first fix decides.
+// terminals the first fix decides.
 
 @Suite("From where you are: finding the terminal's precision")
 @MainActor
@@ -137,25 +137,6 @@ struct HereFindPrecisionTests {
         c.findsTerminal = true
         #expect(!c.nearest(far).close, "only San Francisco's walk grid holds the spot")
         c.setEnabled(true)
-        c.show()
-        await c.settle(until: { c.fix != nil })
-        #expect(fake.requested == [.nearestTenMeters])
-        #expect(c.fix?.accuracyMeters == 65)
-        #expect(fake.fixes.count == 1, "the 8 m reading was never asked for")
-    }
-
-    /// Only finding the terminal waits for precision: a 65 m walk fix near
-    /// close terminals, for a typed route's band, is kept with no retry.
-    @Test func notFindingTheTerminalAnImpreciseCloseFixGetsNoRetry() async throws {
-        let screen = DemoScreen()
-        let fake = FakeLocationProvider(.granted(precise: true))
-        let close = Self.westAlameda(accuracy: 65, at: screen.now)
-        fake.fixes = [close, Self.westAlameda(accuracy: 8, at: screen.now)]
-        let c = HereController(provider: fake, clock: .fixed(screen.now), loadTable: { DemoTravel.table(.bay) })
-        #expect(!c.findsTerminal)
-        #expect(c.nearest(close).close && !c.nearest(close).precise, "the spot is near close terminals")
-        c.setEnabled(true)
-        _ = c.here(for: screen.typed, settings: screen.settings, now: screen.now)
         c.show()
         await c.settle(until: { c.fix != nil })
         #expect(fake.requested == [.nearestTenMeters])

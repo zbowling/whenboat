@@ -119,8 +119,15 @@ struct TwoOperatorStateTests {
         return try #require(ClockState.make(settings: s, store: store, now: now, deviceTimeZone: Self.zone, lang: lang))
     }
 
-    /// `Estimate from my location` on at 4:51, as the app's main screen does it
-    /// (`AppModel.mainState`): the travel table holds the first operator's
+    /// `s` answered with a location state (`Here.forPair`).
+    private static func answered(_ s: ClockState, here: Here?, now: Date) -> ClockState {
+        var s = s
+        s.here = here
+        s.answer = Engine.answer(board: s.board, now: now, plan: s.plan, here: here, deviceTimeZone: zone, style: s.style, lang: s.lang)
+        return s
+    }
+
+    /// Location on at 4:51: the travel table holds the first operator's
     /// gates, so the second operator's pair has no table and says so.
     @Test func theSecondOperatorsGatesHaveNoEstimateAndSaySo() throws {
         let at = "\(Self.mon)T16:51:00-08:00"
@@ -132,7 +139,7 @@ struct TwoOperatorStateTests {
         let applies = BoardBuilder.locationApplies(.init(from), .init(to))
         #expect(!applies)
         // A first fix still coming, a band to the other gates: both are "no table" here.
-        let located = s.located(Here.forPair(Here(mode: .walk, status: .pending), applies: applies), now: now, deviceTimeZone: Self.zone)
+        let located = Self.answered(s, here: Here.forPair(Here(mode: .walk, status: .pending), applies: applies), now: now)
         #expect(located.answer.text.headline == "Leave here in 22 min")
         #expect(located.answer.text.detail == "Leave by 5:13 · 5:28 ferry")
         #expect(
@@ -140,8 +147,8 @@ struct TwoOperatorStateTests {
                 "10 min to the terminal + 5 min margin", "no estimate from here", "Golden Gate Ferry timetable",
             ])
         // Location denied says nothing, as on any pair.
-        let denied = s.located(
-            Here.forPair(Here(mode: .walk, status: .off, offReason: .denied), applies: applies), now: now, deviceTimeZone: Self.zone)
+        let denied = Self.answered(
+            s, here: Here.forPair(Here(mode: .walk, status: .off, offReason: .denied), applies: applies), now: now)
         #expect(
             denied.footnote(operatorWords: [denied.operatorLine]) == [
                 "10 min to the terminal + 5 min margin", "Golden Gate Ferry timetable",

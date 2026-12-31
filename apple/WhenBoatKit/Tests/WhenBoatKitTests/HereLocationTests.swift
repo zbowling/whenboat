@@ -60,7 +60,6 @@ final class FakeLocationProvider: LocationProvider {
 }
 
 extension HereController {
-    /// Waits for the attempt in flight, if any.
     /// Waits for the attempt in flight, if any. Some tests leave a fix
     /// pending on purpose, so this can't await the attempt itself; counting
     /// yields alone lost the race once on a loaded CI runner, so it also
@@ -85,42 +84,76 @@ extension HereController {
     }
 }
 
-/// The demo bay at the screenshot instant (Mon 4:48 PM): browsing SF →
-/// Alameda Seaplane (10 + 5 min), or the demo commute (work, walk 15 + 5).
+/// The main screen on the demo bay at the screenshot instant (Mon 4:48 PM):
+/// SF → Alameda Seaplane with the default 10 minutes to the terminal and 5
+/// early, or the demo's own typed times (`typed`: 15 to the Ferry Building).
 @MainActor
 struct DemoScreen {
     let now: Date
     let store: SnapshotStore
+    let network: DemoData.Network
     var settings: UserSettings
+    var from: String
+    var to: String
 
-    init(network: DemoData.Network = .bay, at: String = "2026-12-07T16:48:00-08:00", commute: Bool = false) {
+    init(network: DemoData.Network = .bay, at: String = "2026-12-07T16:48:00-08:00", demoTimes: Bool = false) {
         now = WBTime.parse(at)!
+        self.network = network
         store = SnapshotStore(directory: FileManager.default.temporaryDirectory.appendingPathComponent("wb-here-\(UUID().uuidString)"))
         DemoData.install(into: store, now: now, network: network)
         var s = UserSettings()
         if network == .waterShuttle {
             s = DemoData.waterShuttleSettings(s)
-        } else if commute {
-            s.commutes = [DemoData.commute]
-            s.defaultCommuteId = DemoData.commute.id
-        } else {
-            s.browsing = true
+        } else if demoTimes {
+            s = DemoData.tripSettings(s)
         }
         s.clock = .h12
-        s.estimateFromLocation = true
+        s.useLocation = true
         settings = s
+        let pair = network == .waterShuttle ? FixedPair.waterShuttle : nil
+        from = pair?.a ?? DemoData.commute.work
+        to = pair?.b ?? DemoData.commute.home
     }
 
-    var pair: FixedPair? { settings.accessMinutesByTerminal == nil ? nil : .waterShuttle }
+    /// Woodstock's one route; nil in WhenBoat.
+    var pair: FixedPair? { network == .waterShuttle ? .waterShuttle : nil }
 
-    /// What every typed surface computes: widgets, the watch, intents, the menu bar.
-    var typed: ClockState { ClockState.make(settings: settings, store: store, now: now, deviceTimeZone: DemoData.zone, only: pair)! }
+    /// A controller as the app makes one (`AppModel.makeLocation`), with the
+    /// switch still off. No later fix is asked for by itself mid-test,
+    /// however slow the runner: a test sends its own.
+    func controller(_ provider: (any LocationProvider)?, clock: WBClock? = nil) -> HereController {
+        controller(provider, clock: clock, table: DemoTravel.table(network))
+    }
+
+    func controller(_ provider: (any LocationProvider)?, clock: WBClock? = nil, table: TravelTable?) -> HereController {
+        let c = HereController(provider: provider, clock: clock ?? .fixed(now), loadTable: { table })
+        c.findsTerminal = true
+        c.onlyBetween = pair
+        c.confirmDelay = .seconds(3600)
+        c.refixFloor = .seconds(3600)
+        return c
+    }
+
+    /// The trip before any location, as `AppModel.tripState` makes it.
+    var typed: ClockState {
+        let usual = settings.usualTime(terminal: from, locationOn: true)
+        return ClockState.make(
+            settings: settings, store: store, now: now, deviceTimeZone: DemoData.zone,
+            leg: TripLeg(at: now, from: from, to: to, minutes: usual.minutes, mode: usual.mode), usual: usual,
+            accessTo: pair == nil ? .terminal : .dock)!
+    }
+
+    /// What the controller says about the trip on screen, as `AppModel.tripState` asks it.
+    func found(_ c: HereController, now: Date? = nil) -> TripHere? {
+        let t = typed
+        let now = now ?? self.now
+        return c.tripHere(
+            from: from, to: to, usualMinutes: t.plan.accessMinutes, settings: settings,
+            near: Engine.near(board: t.board, now: now, plan: t.plan), now: now)
+    }
 
     /// The main screen's state with the controller's memory.
-    func located(_ c: HereController) -> ClockState {
-        let t = typed
-        return t.located(c.here(for: t, settings: settings, now: now), now: now, deviceTimeZone: DemoData.zone)
-    }
+    func located(_ c: HereController) -> ClockState { typed.tripLocated(found(c), now: now, deviceTimeZone: DemoData.zone) }
 
     /// A fix `metres` north of the demo San Francisco terminal (accuracy 10 m).
     func fix(north metres: Int, accuracy: Double = 10, age: TimeInterval = 0) -> HereFix {
@@ -217,20 +250,19 @@ struct HereLocationTests {
     // MARK: The switch and the OS's answers
 
     @Test func offByDefaultAndOffMeansTodaysAnswer() {
-        #expect(UserSettings().estimateFromLocation == false)
-        #expect(UserSettings().browseTravelMode == .walk)
-        #expect(UserSettings().parkAndWalkMinutes == nil)
+        #expect(!UserSettings().useLocation)
+        #expect(UserSettings().gettingThere(from: DemoData.commute.work) == .walk)
         let screen = DemoScreen()
         let fake = FakeLocationProvider(.granted(precise: true))
-        let c = HereController(provider: fake, clock: .fixed(screen.now), loadTable: { DemoTravel.table(.bay) })
-        #expect(c.here(for: screen.typed, settings: screen.settings, now: screen.now) == nil)
+        let c = screen.controller(fake)
+        #expect(screen.found(c) == nil)
         c.show()
         #expect(fake.requested.isEmpty, "no fix with the switch off")
         // The Mac: no provider, never an estimate, whatever the switch says.
-        let mac = HereController(provider: nil, clock: .fixed(screen.now), loadTable: { DemoTravel.table(.bay) })
+        let mac = screen.controller(nil)
         mac.setEnabled(true)
         mac.show()
-        #expect(!mac.available && mac.here(for: screen.typed, settings: screen.settings, now: screen.now) == nil)
+        #expect(!mac.available && screen.found(mac) == nil)
         #expect(mac.statusRow == .none)
     }
 
@@ -238,9 +270,9 @@ struct HereLocationTests {
         let screen = DemoScreen()
         let fake = FakeLocationProvider(.notDetermined)
         fake.fixes = [screen.fix(north: 1600)]
-        let c = HereController(provider: fake, clock: .fixed(screen.now), loadTable: { DemoTravel.table(.bay) })
+        let c = screen.controller(fake)
         c.setEnabled(true)
-        _ = c.here(for: screen.typed, settings: screen.settings, now: screen.now)
+        _ = screen.found(c)
         c.show()
         await c.settle()
         #expect(fake.prompts == 0, "showing the screen never prompts")
@@ -250,7 +282,7 @@ struct HereLocationTests {
         await c.settle()
         #expect(fake.prompts == 1)
         #expect(fake.requested == [.nearestTenMeters], "walk asks ten metres")
-        let here = try #require(c.here(for: screen.typed, settings: screen.settings, now: screen.now))
+        let here = try #require(screen.found(c)?.here)
         #expect(here.status == .band && here.band != nil)
         #expect(c.statusRow == .none)
         let s = screen.located(c)
@@ -267,10 +299,9 @@ struct HereLocationTests {
         ] {
             let fake = FakeLocationProvider(.granted(precise: true))
             fake.fixes = [screen.fix(north: 1600, age: age)]
-            let c = HereController(provider: fake, clock: .fixed(screen.now), loadTable: { DemoTravel.table(.bay) })
+            let c = screen.controller(fake)
             c.setEnabled(true)
             #expect(c.recentOnMap() == nil)
-            _ = c.here(for: screen.typed, settings: screen.settings, now: screen.now)
             c.show()
             await c.settle()
             if permission != .granted(precise: true) {
@@ -284,22 +315,20 @@ struct HereLocationTests {
         }
     }
 
-    @Test func deniedAndApproximateShowTheirRowAndNeverAFix() async throws {
+    @Test func deniedAndApproximateShowTheirRowAndNeverAFix() async {
         let screen = DemoScreen()
-        for (permission, row, reason) in [
-            (LocationPermission.denied, HereStatusRow.locationOff, TravelOffReason.denied),
-            (.granted(precise: false), .preciseOff, .approximate),
+        for (permission, row) in [
+            (LocationPermission.denied, HereStatusRow.locationOff), (.granted(precise: false), .preciseOff),
         ] {
             let fake = FakeLocationProvider(permission)
-            let c = HereController(provider: fake, clock: .fixed(screen.now), loadTable: { DemoTravel.table(.bay) })
+            let c = screen.controller(fake)
             c.setEnabled(true)
             await c.turnedOn()
             c.show()
             await c.settle()
             #expect(fake.prompts == 0 && fake.requested.isEmpty, "\(permission)")
             #expect(c.statusRow == row)
-            let here = try #require(c.here(for: screen.typed, settings: screen.settings, now: screen.now))
-            #expect(here.status == .off && here.offReason == reason)
+            #expect(screen.found(c) == nil)
             // The main screen never nags: today's answer and footnote.
             let s = screen.located(c)
             #expect(s.answer.text == screen.typed.answer.text)
@@ -310,7 +339,7 @@ struct HereLocationTests {
     @Test func aLapsedAllowOnceTurnsTheSwitchOffWithoutAsking() async {
         let screen = DemoScreen()
         let fake = FakeLocationProvider(.granted(precise: true))
-        let c = HereController(provider: fake, clock: .fixed(screen.now), loadTable: { DemoTravel.table(.bay) })
+        let c = screen.controller(fake)
         var lapsed = 0
         c.onLapse = {
             lapsed += 1
@@ -330,90 +359,88 @@ struct HereLocationTests {
     @Test func aRoughFixGetsOneRetryAtTheBestAccuracy() async throws {
         let screen = DemoScreen()
         let fake = FakeLocationProvider(.granted(precise: true))
-        fake.fixes = [screen.fix(north: 1600, accuracy: 400), screen.fix(north: 1600, accuracy: 400)]
-        let c = HereController(provider: fake, clock: .fixed(screen.now), loadTable: { DemoTravel.table(.bay) })
+        fake.fixes = [screen.fix(north: 1600, accuracy: 1000), screen.fix(north: 1600, accuracy: 1000)]
+        let c = screen.controller(fake)
         c.setEnabled(true)
-        _ = c.here(for: screen.typed, settings: screen.settings, now: screen.now)
+        _ = screen.found(c)
         c.show()
         await c.settle(until: { fake.requested.count >= 2 })
         #expect(fake.requested == [.nearestTenMeters, .best])
-        let here = try #require(c.here(for: screen.typed, settings: screen.settings, now: screen.now))
+        let here = try #require(screen.found(c)?.here)
         #expect(here.offReason == .rough)
-        // Near departure: `no estimate from here`.
-        #expect(screen.located(c).answer.footnote.contains { $0.text == "no estimate from here" })
+        // Near departure, with only the default 10 minutes: nothing says how long the rider takes.
+        #expect(screen.located(c).answer.state == .untimed)
+        #expect(screen.located(c).answer.footnote.first?.text == "No estimate from here")
     }
 
-    @Test func driveAsksAHundredMetres() async {
+    /// Whatever the way there, a fix also finds the closest terminal, so a driver's is as precise as a walker's.
+    @Test func aDriveAsksForAWalksAccuracyToo() async throws {
         var screen = DemoScreen()
-        screen.settings.browseTravelMode = .drive
+        screen.settings.gettingThere = GettingThere.drive.rawValue
         let fake = FakeLocationProvider(.granted(precise: true))
         fake.fixes = [screen.fix(north: 1600)]
-        let c = HereController(provider: fake, clock: .fixed(screen.now), loadTable: { DemoTravel.table(.bay) })
+        let c = screen.controller(fake)
         c.setEnabled(true)
-        _ = c.here(for: screen.typed, settings: screen.settings, now: screen.now)
+        _ = screen.found(c)
         c.show()
-        await c.settle(until: { !fake.requested.isEmpty })
-        // A slow runner can let the real-time refresh (`fixTimeout`, 15 s) fire before this check, so a
-        // second request may follow: the first one, and every one, must still be at a hundred metres.
-        #expect(fake.requested.first == .hundredMeters)
-        #expect(fake.requested.allSatisfy { $0 == .hundredMeters })
-        #expect(c.parkAndWalkDefault(terminal: "sf-ferry-building") == 8)
+        await c.settle(until: { c.fix != nil })
+        #expect(fake.requested == [.nearestTenMeters])
+        #expect(try #require(screen.found(c)).mode == .drive)
     }
 
-    @Test func withoutATableTheEstimateIsOffAndNoFixIsTaken() async throws {
+    @Test func withoutATableTheEstimateIsOff() async throws {
         let screen = DemoScreen()
         let fake = FakeLocationProvider(.granted(precise: true))
-        let c = HereController(provider: fake, clock: .fixed(screen.now), loadTable: { nil })
+        fake.fixes = [screen.fix(north: 1600)]
+        let c = screen.controller(fake, table: nil)
         c.setEnabled(true)
         c.show()
-        await c.settle()
-        #expect(fake.requested.isEmpty)
-        let here = try #require(c.here(for: screen.typed, settings: screen.settings, now: screen.now))
+        await c.settle(until: { c.fix != nil })
+        let here = try #require(screen.found(c)?.here)
         #expect(here.status == .off && here.offReason == .noTable)
         let s = screen.located(c)
         #expect(s.answer.text == screen.typed.answer.text, "never an error, never a later answer")
-        #expect(s.answer.footnote.contains { $0.text == "no estimate from here" })
+        #expect(s.answer.footnote == screen.typed.answer.footnote)
     }
 
     @Test func noFixInTimeSaysNoEstimateNearDeparture() async throws {
         let screen = DemoScreen()
         let fake = FakeLocationProvider(.granted(precise: true))
         fake.fixes = [nil]
-        let c = HereController(provider: fake, clock: .fixed(screen.now), loadTable: { DemoTravel.table(.bay) })
+        let c = screen.controller(fake)
         c.setEnabled(true)
         c.show()
         await c.settle()
-        let here = try #require(c.here(for: screen.typed, settings: screen.settings, now: screen.now))
+        let here = try #require(screen.found(c)?.here)
         #expect(here.status == .off && here.offReason == .noFix)
         #expect(!c.refixScheduled, "no loop after a failed attempt")
     }
 
     @Test func aPendingFixShowsNothingAndIsCancelledOnHide() async throws {
-        let screen = DemoScreen()
+        let screen = DemoScreen(demoTimes: true)
         let fake = FakeLocationProvider(.granted(precise: true))
         fake.holds = true
-        let c = HereController(provider: fake, clock: .fixed(screen.now), loadTable: { DemoTravel.table(.bay) })
+        let c = screen.controller(fake)
         c.setEnabled(true)
-        _ = c.here(for: screen.typed, settings: screen.settings, now: screen.now)
+        _ = screen.found(c)
         c.show()
         await c.settle()
-        let here = try #require(c.here(for: screen.typed, settings: screen.settings, now: screen.now))
+        let here = try #require(screen.found(c)?.here)
         #expect(here.status == .pending && here.offReason == nil)
-        #expect(screen.located(c).answer.footnote == screen.typed.answer.footnote, "pending: no segment")
+        #expect(screen.located(c).answer.footnote == screen.typed.answer.footnote, "pending: the rider's own time")
         c.hide()
         await c.settle()
         #expect(fake.cancels == 1)
-        #expect(c.here(for: screen.typed, settings: screen.settings, now: screen.now)?.offReason == .noFix)
+        #expect(screen.found(c)?.here?.offReason == .noFix)
     }
 
     @Test func whileVisibleANewFixWaitsForTheBandAndNotWhenHidden() async {
         let screen = DemoScreen()
         let fake = FakeLocationProvider(.granted(precise: true))
         fake.fixes = [screen.fix(north: 1600)]
-        let c = HereController(provider: fake, clock: .fixed(screen.now), loadTable: { DemoTravel.table(.bay) })
-        c.refixFloor = .seconds(3600)  // no re-fix mid-test on a slow runner
+        let c = screen.controller(fake)
         c.setEnabled(true)
-        _ = c.here(for: screen.typed, settings: screen.settings, now: screen.now)
+        _ = screen.found(c)
         c.show()
         await c.settle()
         #expect(c.refixScheduled)
@@ -431,37 +458,27 @@ struct HereLocationTests {
         #expect(fake.requested.count == 2)
     }
 
-    @Test func aCommuteThatBikesKeepsTypedMinutes() async {
-        let screen = DemoScreen(at: "2026-12-07T08:00:00-08:00", commute: true)
-        let fake = FakeLocationProvider(.granted(precise: true))
-        let c = HereController(provider: fake, clock: .fixed(screen.now), loadTable: { DemoTravel.table(.bay) })
-        c.setEnabled(true)
-        // The demo morning window bikes from home.
-        #expect(screen.typed.plan.mode == .bike)
-        #expect(c.here(for: screen.typed, settings: screen.settings, now: screen.now) == nil)
-    }
-
     // MARK: The hold, in memory only
 
     @Test func theHoldSurvivesAHideAndGoesWithTheSwitch() async throws {
         let screen = DemoScreen()
         let fake = FakeLocationProvider(.granted(precise: true))
         fake.fixes = [screen.fix(north: 1600)]
-        let c = HereController(provider: fake, clock: .fixed(screen.now), loadTable: { DemoTravel.table(.bay) })
+        let c = screen.controller(fake)
         c.setEnabled(true)
-        _ = c.here(for: screen.typed, settings: screen.settings, now: screen.now)
+        _ = screen.found(c)
         c.show()
         await c.settle()
-        _ = c.here(for: screen.typed, settings: screen.settings, now: screen.now)
-        let held = try #require(c.held)
-        #expect(held.basisMinutes > screen.typed.plan.accessMinutes)
+        _ = screen.found(c)
+        let held = try #require(c.paceHold)
+        #expect(held.minutes > screen.typed.plan.accessMinutes)
         c.hide()
         c.show()
         await c.settle()
-        #expect(c.held == held, "a quick reopen can't reset it")
+        #expect(c.paceHold == held, "a quick reopen can't reset it")
         c.setEnabled(false)
-        #expect(c.held == nil)
-        #expect(c.here(for: screen.typed, settings: screen.settings, now: screen.now) == nil)
+        #expect(c.paceHold == nil)
+        #expect(screen.found(c) == nil)
     }
 
     /// "Off and fallbacks": denied and approximate are the switch-off case.
@@ -472,53 +489,43 @@ struct HereLocationTests {
         for permission in [LocationPermission.denied, .granted(precise: false)] {
             let fake = FakeLocationProvider(.granted(precise: true))
             fake.fixes = [screen.fix(north: 1600)]
-            let c = HereController(provider: fake, clock: .fixed(screen.now), loadTable: { DemoTravel.table(.bay) })
+            let c = screen.controller(fake)
             c.setEnabled(true)
-            _ = c.here(for: screen.typed, settings: screen.settings, now: screen.now)
+            _ = screen.found(c)
             c.show()
             await c.settle()
-            _ = c.here(for: screen.typed, settings: screen.settings, now: screen.now)
-            let held = try #require(c.held)
-            #expect(held.basisMinutes > screen.typed.plan.accessMinutes)
+            _ = screen.found(c)
+            let held = try #require(c.paceHold)
+            #expect(held.minutes > screen.typed.plan.accessMinutes)
             #expect(screen.located(c).answer.fromHere)
             fake.change(permission)
             let s = screen.located(c)
-            #expect(c.held == held, "kept in memory: \(permission)")
+            #expect(c.paceHold == held, "kept in memory: \(permission)")
             #expect(s.answer.text == screen.typed.answer.text, "\(permission)")
             #expect(s.answer.footnote == screen.typed.answer.footnote, "\(permission)")
             #expect(!s.answer.fromHere)
         }
     }
 
-    /// travel-time.md "Inputs": a Woodstock dock time is the rider's own
-    /// (`ownMinutes`), also on a fresh install before any is set (`T` is then
-    /// the default 10). A band that brackets 10 keeps the typed answer.
+    /// A Woodstock dock time is the rider's own (`ownMinutes`), also on a
+    /// fresh install before any is set (the default 10). Near departure the
+    /// walk from here sets the leave time all the same.
     @Test func aFreshWoodstockDockTimeIsTheRidersOwn() async throws {
         var screen = DemoScreen(network: .waterShuttle, at: "2026-12-08T17:04:00-08:00")
-        var s = screen.settings
-        s.accessMinutesByTerminal = nil
-        s.browseMarginMinutes = UserSettings().browseMarginMinutes
-        s = FixedPair.waterShuttle.choosing(.outbound, in: s)
-        screen.settings = s
-        let typed = try #require(
-            ClockState.make(settings: s, store: screen.store, now: screen.now, deviceTimeZone: DemoData.zone, only: .waterShuttle))
+        screen.settings.terminals = [:]
+        let typed = screen.typed
         #expect(typed.plan.accessMinutes == FixedPair.defaultMinutes && typed.plan.accessMinutes == 10)
         #expect(typed.plan.ownMinutes && typed.plan.accessTo == .dock)
-        let c = HereController(
-            provider: InjectedLocationProvider(DemoTravel.location(.waterShuttle), clock: .fixed(screen.now)),
-            clock: .fixed(screen.now), loadTable: { DemoTravel.table(.waterShuttle) })
+        #expect(typed.answer.text.detail.hasPrefix("Leave by "))
+        let c = screen.controller(InjectedLocationProvider(DemoTravel.location(.waterShuttle), clock: .fixed(screen.now)))
         c.setEnabled(true)
-        _ = c.here(for: typed, settings: s, now: screen.now)
         c.show()
-        await c.settle()
-        let here = try #require(c.here(for: typed, settings: s, now: screen.now))
-        let band = try #require(here.usableBand(now: screen.now))
+        await c.settle(until: { c.fix != nil })
+        let band = try #require(screen.found(c)?.hereBand)
         #expect(band.loMinutes <= 10 && 10 <= band.hiMinutes, "the demo band brackets the default 10")
-        #expect(c.held?.basisMinutes == 10, "held at T: the band fits the rider's own minutes")
-        let located = typed.located(here, now: screen.now, deviceTimeZone: DemoData.zone)
-        #expect(located.answer.text == typed.answer.text)
-        #expect(!located.answer.fromHere)
-        #expect(located.answer.text.detail.hasPrefix("Leave by "))
+        let located = screen.located(c)
+        #expect(located.answer.fromHere && located.answer.text.detail.hasPrefix("Leave here by "))
+        #expect(located.footnote(operatorWords: [])[0] == "27 min walk from here + 2 min early")
     }
 
     @Test func aShowFifteenMinutesAfterTheBandReleasesTheHold() async throws {
@@ -526,29 +533,30 @@ struct HereLocationTests {
         let fake = FakeLocationProvider(.granted(precise: true))
         fake.fixes = [screen.fix(north: 1600)]
         let now = NowBox(screen.now)
-        let c = HereController(provider: fake, clock: WBClock { now.value }, loadTable: { DemoTravel.table(.bay) })
+        let c = screen.controller(fake, clock: WBClock { now.value })
         c.setEnabled(true)
-        _ = c.here(for: screen.typed, settings: screen.settings, now: now.value)
+        _ = screen.found(c)
         c.show()
         await c.settle()
-        _ = c.here(for: screen.typed, settings: screen.settings, now: now.value)
-        #expect(c.held != nil)
+        _ = screen.found(c)
+        #expect(c.paceHold != nil)
         c.hide()
         now.value = screen.now.addingTimeInterval(15 * 60 + 0.001)
         fake.holds = true
         c.show()
-        #expect(c.held == nil)
+        #expect(c.paceHold == nil)
     }
 
     @Test func theControllerPrintsRedacted() async {
         let screen = DemoScreen()
         let fake = FakeLocationProvider(.granted(precise: true))
         fake.fixes = [screen.fix(north: 1600)]
-        let c = HereController(provider: fake, clock: .fixed(screen.now), loadTable: { DemoTravel.table(.bay) })
+        let c = screen.controller(fake)
         c.setEnabled(true)
         c.show()
         await c.settle()
-        let here = c.here(for: screen.typed, settings: screen.settings, now: screen.now)
+        let here = screen.found(c)
+        #expect(here?.here?.band != nil)
         var dumped = ""
         dump(c, to: &dumped)
         dump(here, to: &dumped)
