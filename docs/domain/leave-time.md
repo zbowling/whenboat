@@ -11,13 +11,22 @@ and fixtures disagree, the fixtures win. Fix the prose.
 - **Board**: a `DepartureBoard` (the `/departures` response shape). Apps build
   it offline from cached day files; see [Boards](#boards-offline).
 - **now**: an injected instant. Nothing reads the system clock directly.
-- **Plan**: `accessMinutes`, `marginMinutes` and `placeLabel` (`"work"`,
-  `"home"`, or null while browsing). For the footnote and location it also
-  carries `mode` (the commute window's way of getting there; null while
-  browsing and in Woodstock), `parkingMinutes` (the part of a drive's minutes
-  that is parking and the walk to the gate, or null), `ownMinutes` (true for
-  a commute window and a Woodstock dock time) and `accessTo` (`terminal`, or
-  Woodstock's `dock`).
+- **Plan**: `accessMinutes` (the rider's
+  [usual time](commute-model.md#without-an-estimate-your-usual-time) to the
+  trip's FROM terminal), `marginMinutes` (the buffer, `Arrive early`) and
+  `accessTo` (`terminal`, or Woodstock's `dock`). The rider's way of getting
+  there and pace come with the trip
+  ([commute-model.md section 3](commute-model.md#3-travel-time-the-estimate-your-pace-and-the-buffer)).
+  - `placeLabel`: the name of a place the rider leaves from
+    ([arrive-by.md](arrive-by.md)), or null.
+  - `ownMinutes`: the minutes are the rider's own. Only `holdBasis` reads it
+    ([travel-time.md](travel-time.md#the-basis-and-the-hold)).
+  - A commute window's plan, from
+    [the older path](#the-commute-direction-before-the-commute-model), has
+    `"work"` or `"home"` as its `placeLabel`. It also has `mode`, the window's
+    way of getting there, and `parkingMinutes`, the part of a drive's minutes
+    that is parking and the walk to the gate, or null. A trip leaves both
+    null.
 - **deviceTimeZone** and **clock** (`h12` | `h24`).
 - **here** (optional): the in-memory location state of
   [travel-time.md](travel-time.md). With `here = null` every rule on this page
@@ -391,7 +400,9 @@ listed).
     the zone note: `No more boats today. Next: tomorrow 7:10 AM ferry, leave
     by 6:50 AM. Last boat today was 8:10 PM.`
 - **Footnote**, as segments in order:
-  1. The plan:
+  1. The plan. A trip's is in
+     [commute-model.md "Footnote"](commute-model.md#footnote-engine-strings)
+     (`10 min to the terminal + 5 min early`). A plan without a trip reads:
      - a commute window: `Walk 15 min + 5 min margin` (also `Bike`, `Drive`,
        `Transit`, `Other`), with ` + 6 min parking` after a drive's minutes
        when they leave parking out;
@@ -446,6 +457,18 @@ listed).
 
 ## Direction
 
+`chooseTrip` picks the trip on screen
+([commute-model.md section 2](commute-model.md#2-which-trip-choosetrip)),
+pinned by `service/fixtures/trip/cases.json`. Riders have no commutes, windows
+or commute days.
+
+### The commute direction (before the commute model)
+
+`chooseDirection` answers only for settings without a trip. It stays until the
+[cleanup step](commute-model.md#api-all-three-engines-typescript-is-the-reference),
+pinned by `service/fixtures/direction/cases.json` (`cases`, with captions, and
+`validation`).
+
 A commute has a home terminal, a work terminal, ISO commute days, and a
 morning and evening window `[start, end)` in operator time. Each window has
 its own access minutes, margin, mode and place label.
@@ -471,8 +494,7 @@ its own access minutes, margin, mode and place label.
   3. `The morning window must end after it starts, on the same day`
   4. `The evening window must end after it starts, on the same day`
   5. `The evening window must start after the morning window ends`
-- Pinned by `service/fixtures/direction/cases.json` (`cases`, with
-  captions, and `validation`).
+- A surface also wakes at `nextAutoChange`, the next window end after `now`.
 
 ## Catch this boat (one-off reminders)
 
