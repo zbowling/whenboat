@@ -1,8 +1,8 @@
 import Foundation
 
 // The candidate, the hold and the basis (docs/domain/commute-model.md
-// section 3). Pure and idempotent. Pinned by service/fixtures/pace/cases.json `candidate`, `hold`
-// and `basis`.
+// section 3). Pure and idempotent. Pinned by service/fixtures/pace/cases.json `candidate`, `hold`,
+// `basis` and `unbanded`.
 //
 // Travel.swift keeps its own `holdCandidate` and `holdBasis`. In memory
 // only; never stored or restored.
@@ -117,5 +117,19 @@ public struct PaceHold: Hashable, Sendable, LocationRedacted {
         guard near, let held else { return Basis(basis: usual, fromBand: false) }
         let stands = held.minutes >= usual || (hereBand?.firm ?? false)
         return Basis(basis: stands ? held.minutes : usual, fromBand: stands && held.source == .band)
+    }
+
+    /// The basis while no band in the rider's way is usable: the longest of
+    /// the usual time, the hold, the drive figure beyond the walk table
+    /// (`driveBand`) and the straight line near departure (`straight`, never
+    /// scaled by the pace). A tie keeps the one before it. `held` is the hold
+    /// whose key matches.
+    /// Flow: docs/flows/time-to-terminal.md#hold-the-estimate
+    public static func unbandedBasis(
+        near: Bool, held: Self?, usual: Int, pace: String, driveBand: PaceMinutes?, straight: Int?
+    ) -> (basis: Int, source: Pace.BasisSource) {
+        let hold = basis(near: near, held: held, usual: usual, hereBand: nil)
+        let floor = max(driveBand.map { Pace.pacedMinutes($0, pace: pace) } ?? 0, straight ?? 0)
+        return floor > hold.basis ? (floor, .driveFloor) : (hold.basis, hold.fromBand ? .band : .usual)
     }
 }
