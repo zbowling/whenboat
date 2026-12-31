@@ -1,5 +1,5 @@
 {
-  "description": "How full a boat usually is, from past counts (docs/flows/how-full.md). busyText(doc, from, to, departure, boat, lang) → text or null; `departure` is the scheduled time, `boat` the likely boat's { people, bikes } or null when it isn't known. The trip is the one listed with the same `from`, `to` among its `to`, and the departure's local weekday and time. Average people = sum ÷ trips; percent = average ÷ the boat's people, rounded half up, at most 100. A boat that isn't known, or without both numbers, counts as the trip's `usualBoat`. Levels: under 15 empty, under 50 room, under 80 busier, else almost full. `icons` of 10 and `row.icons` of 5: percent of them, rounded half up, at least 1. The people in `detail` are the average to the nearest 5, at least 5. `bikes` when at least half of the trips carried as many bikes as the boat has spots, and it has any. Null: fewer than 8 trips, a date in `notOn`, a date not after `to`, or one more than 90 days after it.",
+  "description": "How full a boat usually is, from past counts (docs/flows/how-full.md). busyText(doc, from, to, departure, boat, lang) → text or null; `departure` is the scheduled time, `boat` the likely boat's { people, bikes } or null when it isn't known. The trip is the one listed with the same `from`, `to` among its `to`, and the departure's local weekday and time. Average people = sum ÷ trips; percent = average ÷ the boat's people, rounded half up, at most 100. A boat that isn't known, or without both numbers, counts as the trip's `usualBoat`. Levels: under 15 empty, under 50 room, under 80 busier, else almost full. `icons` of 10 and `row.icons` of 5: percent of them, rounded half up, at least 1. The people in `detail` are the average to the nearest 5, at least 5. `bikes` when at least half of the trips carried as many bikes as the boat has spots, and it has any. A departure has 4 to 8 trips. Null: fewer than 4 trips, a date in `notOn`, a date not after `to`, or one more than 90 days after it.",
   "cases": [
     {
       "id": "busier-with-bikes",
@@ -1466,7 +1466,7 @@
     },
     {
       "id": "too-few-trips",
-      "note": "Seven trips say nothing.",
+      "note": "Three trips say nothing.",
       "doc": {
         "apiVersion": 1,
         "region": "demo",
@@ -1487,10 +1487,6 @@
             "departs": "08:30",
             "day": 3,
             "on": [
-              "2026-10-21",
-              "2026-10-28",
-              "2026-11-04",
-              "2026-11-18",
               "2026-12-02",
               "2026-12-09",
               "2026-12-16"
@@ -1498,17 +1494,9 @@
             "people": [
               200,
               200,
-              200,
-              200,
-              200,
-              200,
               200
             ],
             "bikes": [
-              30,
-              30,
-              30,
-              30,
               30,
               30,
               30
@@ -1528,6 +1516,79 @@
         "bikes": 25
       },
       "expect": null
+    },
+    {
+      "id": "new-timetable",
+      "note": "Four trips are enough: 200 people on a boat for 320 is 62.5, so 63. Two of the four had 25 bikes or more.",
+      "doc": {
+        "apiVersion": 1,
+        "region": "demo",
+        "timeZone": "America/Los_Angeles",
+        "synthetic": false,
+        "source": "Demo Ferry",
+        "from": "2023-01-02",
+        "to": "2026-12-20",
+        "notOn": [
+          "2027-01-01"
+        ],
+        "trips": [
+          {
+            "from": "n-dock",
+            "to": [
+              "s-dock"
+            ],
+            "departs": "08:30",
+            "day": 3,
+            "on": [
+              "2026-11-18",
+              "2026-12-02",
+              "2026-12-09",
+              "2026-12-16"
+            ],
+            "people": [
+              200,
+              200,
+              200,
+              200
+            ],
+            "bikes": [
+              30,
+              30,
+              10,
+              10
+            ],
+            "usualBoat": {
+              "people": 400,
+              "bikes": 50
+            }
+          }
+        ]
+      },
+      "from": "n-dock",
+      "to": "s-dock",
+      "departure": "2026-12-30T08:30:00-08:00",
+      "boat": {
+        "people": 320,
+        "bikes": 25
+      },
+      "expect": {
+        "percent": 63,
+        "level": "busier",
+        "icons": 6,
+        "eyebrow": "On past Wednesdays",
+        "title": "Usually busier",
+        "detail": "About 200 people. Today’s likely boat holds 320.",
+        "bikes": {
+          "title": "Bike parking often runs out",
+          "detail": "2 of the last 4 trips had 25 bikes or more. This boat has 25 spots."
+        },
+        "row": {
+          "icons": 3,
+          "label": "Busier",
+          "bikes": "Bike spots often full",
+          "spoken": "Usually busier. Bike spots often full"
+        }
+      }
     },
     {
       "id": "another-weekday",

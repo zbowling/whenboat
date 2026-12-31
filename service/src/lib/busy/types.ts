@@ -7,14 +7,14 @@ import type { Capacity } from "../live/boats.ts";
 /** The last trips of one departure on one weekday, oldest first; `on`, `people` and `bikes` line up. */
 export interface BusyTrip {
   from: string;
-  /** Every later stop of the trip. */
+  /** The later stops these counts hold for. A stop past the fullest leg has a trip of its own. */
   to: string[];
   /** Region-local HH:MM. */
   departs: string;
   /** ISO weekday, Monday = 1. */
   day: number;
   on: ISODate[];
-  /** On board as the boat leaves `from`. */
+  /** The most on board on the way from `from` to the stops. */
   people: number[];
   bikes: number[];
   /** The size that ran most often on these trips. */
@@ -51,4 +51,11 @@ export interface BusyConfig {
   skipRoutes: string[];
   /** Boats whose size says nothing: the counts name them on trips they can't have run. */
   skipBoats: string[];
+  /**
+   * Terminals where a trip that ends goes on as the same boat's next trip, as
+   * the timetable import joins them (docs/data-pipeline.md).
+   */
+  stayAboard: string[];
+  /** Dates left out, each with what made it unlike its weekday. */
+  skipDates: Record<ISODate, string>;
 }

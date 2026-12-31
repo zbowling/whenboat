@@ -67,7 +67,7 @@ export function busyFixtures() {
   });
   return {
     description:
-      "How full a boat usually is, from past counts (docs/flows/how-full.md). busyText(doc, from, to, departure, boat, lang) → text or null; `departure` is the scheduled time, `boat` the likely boat's { people, bikes } or null when it isn't known. The trip is the one listed with the same `from`, `to` among its `to`, and the departure's local weekday and time. Average people = sum ÷ trips; percent = average ÷ the boat's people, rounded half up, at most 100. A boat that isn't known, or without both numbers, counts as the trip's `usualBoat`. Levels: under 15 empty, under 50 room, under 80 busier, else almost full. `icons` of 10 and `row.icons` of 5: percent of them, rounded half up, at least 1. The people in `detail` are the average to the nearest 5, at least 5. `bikes` when at least half of the trips carried as many bikes as the boat has spots, and it has any. Null: fewer than 8 trips, a date in `notOn`, a date not after `to`, or one more than 90 days after it.",
+      "How full a boat usually is, from past counts (docs/flows/how-full.md). busyText(doc, from, to, departure, boat, lang) → text or null; `departure` is the scheduled time, `boat` the likely boat's { people, bikes } or null when it isn't known. The trip is the one listed with the same `from`, `to` among its `to`, and the departure's local weekday and time. Average people = sum ÷ trips; percent = average ÷ the boat's people, rounded half up, at most 100. A boat that isn't known, or without both numbers, counts as the trip's `usualBoat`. Levels: under 15 empty, under 50 room, under 80 busier, else almost full. `icons` of 10 and `row.icons` of 5: percent of them, rounded half up, at least 1. The people in `detail` are the average to the nearest 5, at least 5. `bikes` when at least half of the trips carried as many bikes as the boat has spots, and it has any. A departure has 4 to 8 trips. Null: fewer than 4 trips, a date in `notOn`, a date not after `to`, or one more than 90 days after it.",
     cases: [
       c(
         "busier-with-bikes",
@@ -286,11 +286,36 @@ export function busyFixtures() {
       ),
       c(
         "too-few-trips",
-        "Seven trips say nothing.",
+        "Three trips say nothing.",
         {
-          doc: doc({ trips: [trip({ on: ON.slice(1), people: Array(7).fill(200), bikes: Array(7).fill(30) })] }),
+          doc: doc({ trips: [trip({ on: ON.slice(5), people: Array(3).fill(200), bikes: Array(3).fill(30) })] }),
         },
         null,
+      ),
+      c(
+        "new-timetable",
+        "Four trips are enough: 200 people on a boat for 320 is 62.5, so 63. Two of the four had 25 bikes or more.",
+        {
+          doc: doc({ trips: [trip({ on: ON.slice(4), people: Array(4).fill(200), bikes: [30, 30, 10, 10] })] }),
+        },
+        {
+          percent: 63,
+          level: "busier",
+          icons: 6,
+          eyebrow: "On past Wednesdays",
+          title: "Usually busier",
+          detail: "About 200 people. Today’s likely boat holds 320.",
+          bikes: {
+            title: "Bike parking often runs out",
+            detail: "2 of the last 4 trips had 25 bikes or more. This boat has 25 spots.",
+          },
+          row: {
+            icons: 3,
+            label: "Busier",
+            bikes: "Bike spots often full",
+            spoken: "Usually busier. Bike spots often full",
+          },
+        },
       ),
       c("another-weekday", "Thursday's 8:30 isn't Wednesday's.", { departure: "2026-12-31T08:30:00-08:00" }, null),
       c("another-time", "Nor is the 8:35.", { departure: "2026-12-30T08:35:00-08:00" }, null),

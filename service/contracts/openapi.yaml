@@ -1582,16 +1582,16 @@ components:
 
     BusyTrip:
       type: object
-      description: The last trips of one departure on one weekday, oldest first. `on`, `people` and `bikes` line up. Holidays and special event trips are left out.
+      description: The last trips of one departure on one weekday, oldest first, at most eight and none over 26 weeks old. `on`, `people` and `bikes` line up. Holidays and special event trips are left out.
       required: [from, to, departs, day, "on", people, bikes, usualBoat]
       properties:
         from: { $ref: "#/components/schemas/Slug" }
-        to: { type: array, minItems: 1, items: { $ref: "#/components/schemas/Slug" }, description: Every later stop. }
+        to: { type: array, minItems: 1, items: { $ref: "#/components/schemas/Slug" }, description: The later stops these counts hold for. }
         departs: { type: string, pattern: "^([01][0-9]|2[0-3]):[0-5][0-9]$", description: Region-local scheduled time. }
         day: { type: integer, minimum: 1, maximum: 7, description: "ISO weekday, Monday = 1." }
-        "on": { type: array, minItems: 8, maxItems: 8, items: { type: string, format: date } }
-        people: { type: array, minItems: 8, maxItems: 8, items: { type: integer, minimum: 0 }, description: On board as the boat left `from`. }
-        bikes: { type: array, minItems: 8, maxItems: 8, items: { type: integer, minimum: 0 } }
+        "on": { type: array, minItems: 4, maxItems: 8, items: { type: string, format: date } }
+        people: { type: array, minItems: 4, maxItems: 8, items: { type: integer, minimum: 0 }, description: The most on board on the way. }
+        bikes: { type: array, minItems: 4, maxItems: 8, items: { type: integer, minimum: 0 } }
         usualBoat:
           type: object
           description: The published size that ran most often on these trips.

@@ -100,7 +100,7 @@ public struct BusyPast: Hashable, Sendable {
 
 public enum Busy {
     /// Fewer trips than this say nothing.
-    static let trips = 8
+    static let trips = 4
     /// A date later than this many days after the last count has no level.
     static let maxDays = 90
     static let icons = 10

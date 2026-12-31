@@ -122,6 +122,11 @@ export const sfbay: RegionConfig = {
     // The water shuttle: its trips vary too much from week to week.
     skipRoutes: ["OAS"],
     skipBoats: ["Woodstock"],
+    stayAboard: ["main-street-alameda"],
+    skipDates: {
+      // https://www.kqed.org/news/12108718
+      "2026-11-04": "The Valkyries' championship parade in San Francisco.",
+    },
   },
   parking: {
     enabledIn: ["development", "staging", "production"],
