@@ -35,9 +35,9 @@ at least an hour away, that a boat makes. − and + move the clock's own reading
 label names the day when it isn't today. [Rules](../domain/arrive-by.md#what-the-rider-sets).
 
 <!-- code -->
-- Web: `stepTime`, `startTime` in [ends-ui.ts](../../web/src/lib/client/ends-ui.ts); `arriveByLabel`, `nextTimeOfDay`, `firstTime` in [arrive.ts](../../web/src/lib/engine/arrive.ts)
-- Apple: `arriveByLabel`, `firstTime`, `nextTimeOfDay` in [Arrive.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/Arrive.swift); `step` in [TripEnds.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/TripEnds.swift)
-- Android: `step` in [TripEnds.kt](../../android/app/src/main/kotlin/dev/whenboat/app/trips/TripEnds.kt); `arriveByLabel`, `nextTimeOfDay`, `firstTime` in [Arrive.kt](../../android/core/src/main/kotlin/dev/whenboat/core/engine/Arrive.kt)
+- Web: `startTime` in [ends-ui.ts](../../web/src/lib/client/ends-ui.ts); `arriveByLabel`, `nextTimeOfDay`, `stepTime`, `firstTime` in [arrive.ts](../../web/src/lib/engine/arrive.ts)
+- Apple: `arriveByLabel`, `firstTime`, `nextTimeOfDay`, `stepTime` in [Arrive.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/Arrive.swift)
+- Android: `arriveByLabel`, `nextTimeOfDay`, `stepTime`, `firstTime` in [Arrive.kt](../../android/core/src/main/kotlin/dev/whenboat/core/engine/Arrive.kt)
 <!-- /code -->
 
 ### Ask the router

@@ -83,8 +83,8 @@ what is cached. [Rules](../api.md#caching-and-validators).
 
 <!-- code -->
 - Web: `wantedDates` in [cache.ts](../../web/src/lib/client/cache.ts); `run` in [sync.ts](../../web/src/lib/client/sync.ts)
-- Apple: `performRefresh` in [Sync.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/Sync.swift)
-- Android: `wantedDates`, `sync` in [TimetableRepository.kt](../../android/app/src/main/kotlin/dev/whenboat/app/data/TimetableRepository.kt)
+- Apple: `performRefresh` in [Sync.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/Sync.swift); `retryFailed` in [SyncRetry.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/SyncRetry.swift)
+- Android: `wantedDates`, `sync` in [TimetableRepository.kt](../../android/app/src/main/kotlin/dev/whenboat/app/data/TimetableRepository.kt); `retryWhenDue` in [VisibleRefresh.kt](../../android/app/src/main/kotlin/dev/whenboat/app/data/VisibleRefresh.kt)
 <!-- /code -->
 
 ### Use the newest region pack
