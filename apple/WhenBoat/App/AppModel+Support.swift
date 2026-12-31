@@ -197,7 +197,7 @@ extension AppModel {
 
 /// Opens the right sailing when a leave alert or heads-up is tapped, without
 /// switching the app (or the widgets and watch) into browsing.
-final class NotificationRouter: NSObject, UNUserNotificationCenterDelegate, @unchecked Sendable {
+final class NotificationRouter: NSObject, UNUserNotificationCenterDelegate, Sendable {
     @MainActor private weak var model: AppModel?
     /// Taps that came before the app's first view, on a launch from an alert.
     @MainActor private var waiting: [@MainActor (AppModel) -> Void] = []

@@ -11,6 +11,8 @@ import WhenBoatKit
 /// demo settings never reach a real watch.
 /// Rules: docs/platforms/apple.md "The watch's own choice (swap and trip picker)".
 final class WatchBridge: NSObject, WCSessionDelegate, @unchecked Sendable {
+    // @unchecked Sendable: its variables are only touched under `lock`.
+
     static let shared = WatchBridge()
     static let requestKey = "request"
 

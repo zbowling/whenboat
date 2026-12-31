@@ -38,7 +38,7 @@ public struct UserSettings: Codable, Hashable, Sendable {
     public var commutes: [Commute] = []
     public var defaultCommuteId: String?
     /// The route shown while browsing (no commute, or a manual pick).
-    public var browseRoute: Route = Route(from: "sf-ferry-building", to: "alameda-seaplane")
+    public var browseRoute = Route(from: "sf-ferry-building", to: "alameda-seaplane")
     public var browsing: Bool = false
     public var browseAccessMinutes: Int = 10
     public var browseMarginMinutes: Int = 5
@@ -385,8 +385,8 @@ public extension JSONDecoder {
 }
 
 /// UserDefaults-backed settings shared through the App Group.
-public final class SettingsStore: @unchecked Sendable {
-    private let defaults: UserDefaults
+public final class SettingsStore: Sendable {
+    nonisolated(unsafe) private let defaults: UserDefaults
     private let key = "whenboat.settings"
     private let lock = NSLock()
 
