@@ -1512,9 +1512,9 @@ export function boot() {
     const m = cacheView().manifest;
     const operators = m?.operators.length ? m.operators : null;
     // The one footnote line (docs/design/README.md): the engine's segments
-    // (the plan, or with location the band label or `no estimate from
-    // here`), the operator's words, then with a band label or a place's
-    // minutes the OpenStreetMap attribution, and the location's demo markers.
+    // (how long the way to the terminal takes, or why that isn't known), the
+    // operator's words, then with a band label or a place's minutes the
+    // OpenStreetMap attribution, and the location's demo markers.
     // Screen readers hear the engine's spoken segments (#foot-heard); the
     // shown words are aria-hidden, except the attribution link, which is
     // named by its spoken words.

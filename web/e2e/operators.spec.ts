@@ -77,8 +77,8 @@ test("the second operator's pair: its own timetable in the footnote, both operat
 
 test("use my location: the second operator's gates have no estimate, so the usual time answers", async ({ page }) => {
   // The travel table holds the first operator's gates at the shared terminal,
-  // so this pair has no table (`pairHere`): the usual time answers, and a fix
-  // near those gates is never used for it.
+  // so this pair has no estimate (`locationApplies`): the usual time answers,
+  // and a fix near those gates is never used for it.
   await stubGeolocation(page, { state: "granted" });
   await serveTravelTable(page);
   await openBoard(page, {

@@ -884,8 +884,8 @@ It all works offline, and nothing about the rider leaves the device.
   7:32 AM.` It's never a separate focus stop, so a day of labels adds no
   swipes. (Today's row speech is `5:20 PM ferry, leave by 5:00 PM, reminder
   set for 5:00 PM`, [motion-accessibility.md](../design/motion-accessibility.md).)
-- **Web.** The row button's `aria-label` (`rowEl` in
-  `web/src/lib/client/main.ts`) carries the heard string in that position.
+- **Web.** The row button's `aria-label` (`sailingRows` in
+  `web/src/lib/client/rows-ui.ts`) carries the heard string in that position.
   In a row with no
   button, the visible line is `aria-hidden`, and a visually hidden span
   carries the heard string, so `AM` and `PM` are read. The visible order in

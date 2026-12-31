@@ -402,7 +402,7 @@ Client-visible changes for SF Bay Ferry once Golden Gate is on, all additive: `o
 - A per-operator terminal link (the Ferry Building's `url` is SF Bay Ferry's page).
 - Unmapped stops as errors for a source enabled in staging or production (they are warnings; the real-feed test fails on one).
 - The feed-swap checks in `npm run test:feed` (it still downloads SF Bay Ferry only).
-- Reading Golden Gate Ferry's own gates at the Ferry Building. The travel table has held them as a second entry, `sf-ferry-building@goldengateferry`, beside Larkspur, Sausalito, Tiburon and Angel Island (walk-only), so a pair from one of those four gets a location estimate. No engine reads the second entry yet: a pair another operator runs from a shared terminal still gets none (`locationApplies` and `pairHere`, leave-time.md rule 9) and reads `no estimate from here` near departure. Choosing the entry by the pair's operator is an engine change, fixtures first.
+- Reading Golden Gate Ferry's own gates at the Ferry Building. The travel table has held them as a second entry, `sf-ferry-building@goldengateferry`, beside Larkspur, Sausalito, Tiburon and Angel Island (walk-only), so a pair from one of those four gets a location estimate. No engine reads the second entry yet: a pair another operator runs from a shared terminal still gets none (`locationApplies`, leave-time.md rule 9) and uses the rider's usual time. Choosing the entry by the pair's operator is an engine change, fixtures first.
 - `operator` on a board's sailings, and the reminder rekey rule's "same operator" test (no pair is run by two operators today).
 
 ## Transcribed timetables
@@ -444,7 +444,7 @@ Read the operator's page, edit the rows, `checked`, `through` and the holidays, 
 
 Neither feed covers 2027. The transcriptions stay the source; switching an operator to a 511 feed would mean a `feed.url` with the token as an ingest secret, set up by the owner, and the line "data provided by 511.org" beside its times.
 
-What riders get once an operator is on is the ordinary several-operator behaviour ([leave-time.md](domain/leave-time.md#several-operators), pinned by `operators/cases.json`, which has four-operator catalog cases). The footnote reads `Treasure Island Ferry timetable`. There's no realtime and there are no operator alerts. And there's no location estimate from a shared terminal for a pair that isn't the terminal's first operator's (rule 9): San Francisco → Treasure Island and Angel Island → Tiburon, 21 Main St read `no estimate from here` near departure, while Treasure Island → San Francisco and Tiburon, 21 Main St → Angel Island are estimated from the travel table.
+What riders get once an operator is on is the ordinary several-operator behaviour ([leave-time.md](domain/leave-time.md#several-operators), pinned by `operators/cases.json`, which has four-operator catalog cases). The footnote reads `Treasure Island Ferry timetable`. There's no realtime and there are no operator alerts. And there's no location estimate from a shared terminal for a pair that isn't the terminal's first operator's (rule 9): San Francisco → Treasure Island and Angel Island → Tiburon, 21 Main St use the rider's usual time, while Treasure Island → San Francisco and Tiburon, 21 Main St → Angel Island are estimated from the travel table.
 
 ### Open for the owner
 

@@ -1429,9 +1429,10 @@ on a locked phone is not checked (probe P16).
 Each changes in the same change as the code.
 
 - **Permissions.**
-  - iOS: still When In Use only; no new prompt (the Settings switch stays
-    the only thing that asks). `NSLocationAlwaysAndWhenInUseUsageDescription`
-    stays absent.
+  - iOS: still When In Use only, and a trip raises no prompt: only turning on
+    `Use my location` does, from setup, Settings or another tap
+    ([travel-time.md "Opt-in and permissions"](travel-time.md#opt-in-and-permissions)).
+    `NSLocationAlwaysAndWhenInUseUsageDescription` stays absent.
   - Android (WhenBoat flavor): `FOREGROUND_SERVICE` and
     `FOREGROUND_SERVICE_LOCATION`, one `<service android:exported="false"
     android:foregroundServiceType="location">`;

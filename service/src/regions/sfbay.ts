@@ -675,8 +675,8 @@ export const sfbay: RegionConfig = {
     // Treasure Island Ferry boards at the Ferry Building's Gate B, which is
     // also Golden Gate Ferry's: the same gate point, as a third entry keyed
     // `slug@source`. No estimate reads it (rule 9), so San Francisco →
-    // Treasure Island reads `no estimate from here` near departure, as San
-    // Francisco → Larkspur does.
+    // Treasure Island uses the rider's usual time, as San Francisco →
+    // Larkspur does.
     "sf-ferry-building@treasureislandferry": {
       walk: [
         {

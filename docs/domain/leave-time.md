@@ -825,12 +825,14 @@ Built in all three engines and the service's `/departures`; pinned by
    that operator is the pair's only one. So San Francisco → Larkspur has
    none (Golden Gate Ferry boards at Gates B and C, up to a few minutes'
    walk from San Francisco Bay Ferry's E, F and G, and an estimate to the
-   wrong gate could be too short). Such a pair is treated as a terminal
-   with no table (`pairHere`): the typed plan answers and, near departure
-   with the switch on, the footnote reads `no estimate from here`, the same
-   words as any terminal with no table (scenario `here-off-no-table`). With
-   location denied, approximate or a mode with no table, nothing is said,
-   as everywhere.
+   wrong gate could be too short). Such a pair answers with the rider's
+   [usual time](commute-model.md#without-an-estimate-your-usual-time), and
+   the footnote says nothing of an estimate: `10 min to the terminal + 5 min
+   early · Golden Gate Ferry timetable`.
+
+   `pairHere` is the rule for a plan without a pace, which no app uses with a
+   location: the pair is a terminal with no table, and near departure the
+   footnote adds `no estimate from here` (scenario `here-off-no-table`).
 
    **The table holds the data, and this rule is unchanged.**
    The travel table has Larkspur, Sausalito, Tiburon and Angel Island
@@ -840,8 +842,8 @@ Built in all three engines and the service's `/departures`; pinned by
    `sf-ferry-building@goldengateferry`
    ([travel-time.md](travel-time.md#golden-gate-ferrys-terminals)). No
    estimate reads that entry (the where-you-are rules read it only as
-   more gates of the Ferry Building), so San Francisco → Larkspur still reads
-   `no estimate from here`, and the two directions of that commute differ
+   more gates of the Ferry Building), so San Francisco → Larkspur uses the
+   usual time, and the two directions of that commute differ
    until it does. Lifting it is an engine change, fixtures first: choose the
    table entry by the pair's operator (the plain slug for the terminal's
    first operator, `slug@source` for another), and keep `no estimate` for a
@@ -851,7 +853,7 @@ Built in all three engines and the service's `/departures`; pinned by
    (its gate is the entry `sf-ferry-building@treasureislandferry`), and
    the Angel Island Tiburon Ferry shares Golden Gate Ferry's Angel Island
    landing. So San Francisco → Treasure Island and Angel Island →
-   Tiburon, 21 Main St read `no estimate from here`, while the reverse
+   Tiburon, 21 Main St use the usual time, while the reverse
    directions are estimated from their own entries (`treasure-island`,
    `tiburon-21-main`). Four-operator catalog cases in
    `operators/cases.json` pin `pairOperators` and `locationApplies` for
@@ -888,7 +890,13 @@ segment, heard as written:
   schedule` (`… usual schedules` for several);
 - the names are the board's `schedule.operators`, or `schedule.source.name`
   when it lists none. `date` is the answer's primary sailing's service
-  date, or today (terminal-local) without one.
+  date, or today (terminal-local) without one;
+- a board with no day file (the timetable has ended or hasn't started, or its
+  days aren't on the device) takes `schedule` from the manifest, with the
+  pair's operators only: still `Golden Gate Ferry timetable`, or `Demo
+  timetable` for synthetic data. With no manifest either there is no
+  timetable to name: the web board leaves the segment out, and the apps show
+  no board. The engine's stand-in source, `No timetable`, is never shown.
 
 The name says whose times these are and nothing else: no logo, no "official".
 
@@ -905,7 +913,7 @@ The name says whose times these are and nothing else: no logo, no "official".
 4. San Francisco → Larkspur, Sausalito, Tiburon and Angel Island get no
    location estimate until an engine reads Golden Gate Ferry's own entry
    (rule 9: the table holds Gates B and C, and the way back is
-   estimated). Near departure they say `no estimate from here`.
+   estimated). They use the usual time, and nothing says why.
    Ship that way, or hold those pairs until the engines read the entry?
 5. Settings → About shows each operator's last date, the engine's
    `operatorRanges` (`Golden Gate Ferry through Sun Jan 10`), the same on
