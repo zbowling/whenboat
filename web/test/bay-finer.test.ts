@@ -162,6 +162,8 @@ it("tells each corner what its wall is", () => {
   // Another model's, or a damaged one.
   expect(withWalls(shape, file.slice(0, -1).buffer).walls).toBeUndefined();
   expect(withWalls({ ...shape, indices: shape.indices.slice(3) }, file.buffer).walls).toBeUndefined();
+  expect(withWalls(shape, file.slice(0, 7).buffer)).toBe(shape);
+  expect(withWalls(shape, file.with(12, 1).buffer)).toBe(shape);
 });
 
 it("draws plain walls when what they are doesn't come", async () => {
@@ -174,4 +176,44 @@ it("draws plain walls when what they are doesn't come", async () => {
   const plain = await loadShape({ ...model, fronts: { url: "https://api.invalid/v1/none", part: 0 } });
   expect(plain.walls).toBeUndefined();
   expect(plain.indices).toHaveLength(walled.indices.length);
+});
+
+it("gives a tile in view its fronts once their file comes", async () => {
+  vi.spyOn(console, "warn").mockImplementation(() => undefined);
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+  // A dock's model and fronts, each as every part of a downloaded file.
+  const dock = docks.map((tile) => finer[tile]![0]!).find((m) => m.fronts)!;
+  const packed = (n: number) => {
+    const whole = readFileSync(new URL(`..${dock.url}`, import.meta.url));
+    const part = whole.subarray(whole.readUInt32LE(4 + n * 4), whole.readUInt32LE(8 + n * 4));
+    const head = Buffer.alloc(8 + 4 * 50);
+    head.writeUInt32LE(50, 0);
+    for (let i = 0; i <= 50; i++) head.writeUInt32LE(head.length + part.length * i, 4 + i * 4);
+    return deflateRawSync(Buffer.concat([head, ...Array.from({ length: 50 }, () => part)]));
+  };
+  const [model, fronts] = [packed(dock.part), packed(dock.fronts!.part)];
+  const tile = finer.findLastIndex(([l], i) => l?.deflated && l.fronts && finer[i]!.length === 1 && i % 7 === 0);
+  let up = false;
+  const asked = serve((url) => {
+    if (url === finer[tile]![0]!.url) return new Response(model);
+    return up ? new Response(fronts) : new Response(null, { status: 503 });
+  });
+  const removed: object[] = [];
+  const tree = new BayTree(new GLTFLoader().setMeshoptDecoder(MeshoptDecoder));
+  tree.init({ lruCache: { remove: (node: object) => removed.push(node) }, dispatchEvent: () => undefined });
+  const node = {};
+  const show = () => tree.parseToMesh(new ArrayBuffer(0), node, "bay", `https://tiles.invalid/${tile}/0/0.bay`);
+  const walled = async () =>
+    (await show())!.children.some((m) => (m as Mesh<BufferGeometry>).geometry.hasAttribute("wall"));
+  const tries = () => asked.filter((url) => url === finer[tile]![0]!.fronts!.url).length;
+  expect(await walled()).toBe(false);
+  // Still down: the plain walls stay, and it is asked for again.
+  vi.advanceTimersByTime(61_000);
+  await vi.waitFor(() => expect(tries()).toBe(2));
+  await vi.waitFor(() => expect(vi.getTimerCount()).toBeGreaterThan(2));
+  expect(removed).toEqual([]);
+  up = true;
+  vi.advanceTimersByTime(61_000);
+  await vi.waitFor(() => expect(removed).toEqual([node]));
+  expect(await walled()).toBe(true);
 });

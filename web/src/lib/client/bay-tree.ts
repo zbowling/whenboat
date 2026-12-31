@@ -204,7 +204,7 @@ interface Engine {
 export class BayTree {
   readonly name = "BAY_TREE";
   private tiles: Engine | null = null;
-  /** The engine's tiles that a coarser model stands in for, and when to ask again. */
+  /** The engine's tiles that a coarser model or plain walls stand in for, and when to ask again. */
   private readonly waiting = new Map<object, ReturnType<typeof setTimeout>>();
   /** Far models whose quarters stand in for a finer one that didn't come. */
   private readonly whole = new Map<string, Promise<Group>>();
@@ -230,9 +230,9 @@ export class BayTree {
     const name = url.slice(AT.length, -4);
     const [tile, n, level] = name.split("/").map(Number);
     if (tile === undefined || n === undefined || level === undefined) return loadModel(this.loader, urlOf(name) ?? "");
-    const [model, found] = await this.finest(tile, n, level);
+    const [model, found, bare] = await this.finest(tile, n, level);
     const wanted = finer[tile]?.[level];
-    if (node && wanted && found < level) this.retry(node, wanted);
+    if (node && wanted && (found < level || bare)) this.retry(node, wanted, found === level);
     return model;
   }
 
@@ -246,14 +246,18 @@ export class BayTree {
     this.waiting.clear();
   }
 
-  /** Asks for a model again in a while. Once it is here, the engine loads the tile anew in place of what stands in. */
-  private retry(node: object, wanted: Finer) {
+  /**
+   * Asks for a model again in a while, or for what its walls are when it is `here` without. Once that has come, the
+   * engine loads the tile anew in place of what stands in.
+   */
+  private retry(node: object, wanted: Finer, here: boolean) {
     clearTimeout(this.waiting.get(node));
     const again = async () => {
       try {
-        await loadShape(wanted);
+        const { bare } = await loadShape(wanted);
+        if (here && bare) throw Error("Still no walls");
       } catch {
-        if (this.waiting.has(node)) this.retry(node, wanted);
+        if (this.waiting.has(node)) this.retry(node, wanted, here);
         return;
       }
       if (!this.waiting.has(node)) return;
@@ -267,8 +271,11 @@ export class BayTree {
     );
   }
 
-  /** A quarter of a tile in one of its levels, or in the finest one below it that is here, and which: -1 is the far one. */
-  private async finest(tile: number, n: number, level: number): Promise<[Group, number]> {
+  /**
+   * A quarter of a tile in one of its levels, or in the finest one below it that is here, which one (-1 is the far one),
+   * and whether the file on its walls is missing.
+   */
+  private async finest(tile: number, n: number, level: number): Promise<[Group, number, boolean]> {
     const { name = "", at: [x = 0, z = 0] = [] } = table.tiles[tile] ?? {};
     const [east, south] = SIDES[n] ?? [0, 0];
     for (let l = level; l >= 0; l--) {
@@ -276,7 +283,8 @@ export class BayTree {
       if (!model) continue;
       try {
         const here = (u: number, v: number) => u > x === east > 0 && v > z === south > 0;
-        return [partial(await loadShape(model), [x + east * QUARTER, z + south * QUARTER], here), l];
+        const shape = await loadShape(model);
+        return [partial(shape, [x + east * QUARTER, z + south * QUARTER], here), l, shape.bare === true];
       } catch (error) {
         // Without a model here the engine would leave a hole.
         console.warn(error);
@@ -289,6 +297,6 @@ export class BayTree {
       if (this.whole.size > 6) this.whole.delete(this.whole.keys().next().value ?? "");
       far.catch(() => this.whole.delete(name));
     }
-    return [quarterOf(await far, n), -1];
+    return [quarterOf(await far, n), -1, false];
   }
 }

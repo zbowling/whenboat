@@ -86,6 +86,8 @@ export interface Shape {
   indices: Uint32Array;
   /** What each corner's wall or roof is, four numbers each, for the shader: its place on it, and its facts. */
   walls?: { spots: Int16Array; facts: Uint8Array };
+  /** The file on its walls didn't come, and is worth asking for again. */
+  bare?: boolean;
 }
 
 /** The real metres in one step of a place on a wall. */
@@ -139,6 +141,7 @@ export function readShape(file: ArrayBuffer): Shape {
  * becomes two. Without a match the shape stays as it is.
  */
 export function withWalls(shape: Shape, file: ArrayBuffer): Shape {
+  if (file.byteLength < 12) return shape;
   const view = new DataView(file);
   const b = new Uint8Array(file);
   const [size, count] = [view.getUint32(0, true), view.getUint32(4, true)];
@@ -162,7 +165,7 @@ export function withWalls(shape: Shape, file: ArrayBuffer): Shape {
   for (let i = 0, wall = 0; i < size; i++) {
     const v = two(12, size, i);
     wall += (v >>> 1) ^ -(v & 1);
-    if (wall > count) return shape;
+    if (wall < 0 || wall > count) return shape;
     for (let c = 0; c < 3; c++) {
       const corner = indices[i * 3 + c] ?? 0;
       const name = corner * (count + 1) + wall;
@@ -285,8 +288,8 @@ export function partial(shape: Shape, [x, z]: readonly [number, number], here: (
 /** How long to wait before asking again for what didn't come. */
 export const REST = 60_000;
 
-/** Keeps what `make` gives for the last few keys, and each failure for a minute. */
-function lately<T>(most: number, make: (key: string) => Promise<T>) {
+/** Keeps what `make` gives for the last few keys, and each failure and what is only `passing` for a minute. */
+function lately<T>(most: number, make: (key: string) => Promise<T>, passing: (made: T) => boolean = () => false) {
   const all = new Map<string, Promise<T>>();
   // Apart from the rest, so that no number of other keys brings an early second try.
   const failed = new Map<string, Promise<T>>();
@@ -298,12 +301,20 @@ function lately<T>(most: number, make: (key: string) => Promise<T>) {
     all.delete(key);
     all.set(key, now);
     if (all.size > most) all.delete(all.keys().next().value ?? "");
+    const forget = () => {
+      if (all.get(key) === now) all.delete(key);
+    };
     if (!last)
-      now.catch(() => {
-        if (all.get(key) === now) all.delete(key);
-        failed.set(key, now);
-        setTimeout(() => failed.delete(key), REST);
-      });
+      now.then(
+        (made) => {
+          if (passing(made)) setTimeout(forget, REST);
+        },
+        () => {
+          forget();
+          failed.set(key, now);
+          setTimeout(() => failed.delete(key), REST);
+        },
+      );
     return now;
   };
 }
@@ -318,13 +329,17 @@ const partAt = async (key: string) => {
   return partOf(await files(key.slice(0, at)), Number(key.slice(at + 1)));
 };
 /** A tile is asked for by its quarters. Without the file on its walls, it is drawn with plain ones. */
-const shapes = lately(6, async (key) => {
-  const [model = "", fronts] = key.split("|");
-  const walls = fronts ? partAt(fronts).catch(() => undefined) : undefined;
-  const shape = readShape(await partAt(model));
-  const own = await walls;
-  return own ? withWalls(shape, own) : shape;
-});
+const shapes = lately(
+  6,
+  async (key): Promise<Shape> => {
+    const [model = "", fronts] = key.split("|");
+    const walls = fronts ? partAt(fronts).catch(() => undefined) : undefined;
+    const shape = readShape(await partAt(model));
+    const own = await walls;
+    return own ? withWalls(shape, own) : { ...shape, bare: fronts !== undefined };
+  },
+  ({ bare }) => bare === true,
+);
 
 /**
  * One tile's model. Flow: docs/flows/live-boats.md#download-the-near-models-of-what-is-close
