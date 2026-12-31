@@ -89,23 +89,25 @@ public struct CatchGlance: Hashable, Sendable {
     }
 }
 
+/// A glance's lines as heard, with day periods: `Leave 5:00 PM`, `5:20 PM
+/// ferry`, `Next option: leave 5:45 PM`. In leave states `detail` is the
+/// ferry, to which a surface adds where it goes. Pinned by
+/// service/fixtures/glance `spoken`.
+public struct SpokenGlance: Hashable, Sendable {
+    public var title: String
+    public var detail: String
+    public var next: String?
+}
+
 public extension Answer {
     /// The glance title for surfaces that can't tick (widgets, complications,
     /// the Lock Screen): `Leave 5:00` (leave-by without day period, never a
-    /// countdown) in `leave` **and** `leaveNow`; otherwise the engine headline
-    /// (`No more boats today`, `Timetable expired`, …). Pinned by
-    /// service/fixtures/glance `answers`.
+    /// countdown) in `leave` **and** `leaveNow`; `Departs at 5:20` with no time
+    /// to the terminal; otherwise the engine headline (`No more boats today`,
+    /// `Timetable expired`, …). Pinned by service/fixtures/glance `answers`.
     /// Flow: docs/flows/glance.md#say-it-as-a-clock-time
     func absoluteTitle(style: ClockStyle, lang: String = "en") -> String {
-        // No time to the terminal: when the boat leaves (`Departs at 5:20`).
-        if state == .untimed, let p = primary {
-            return L10n.tr(lang, "gate.departsAt", ["time": WBTime.clock(p.departure, timeZone, style)])
-        }
-        guard let p = primary, state == .leave || state == .leaveNow else { return text.headline }
-        let time = WBTime.clock(p.leaveBy, timeZone, style)
-        // English keeps the pinned `Leave 5:00`; the catalog has no short form,
-        // so another language says the whole `Leave at` sentence (`Sal a las 5:00`).
-        return lang == "en" ? "Leave \(time)" : L10n.tr(lang, "answer.leaveAt", ["time": time])
+        glanceTitle(lang) { WBTime.clock($0, timeZone, style) }
     }
 
     /// The line under a glance title: the zone note, else the next line.
@@ -113,8 +115,8 @@ public extension Answer {
     /// service/fixtures/glance `third`).
     func glanceThird(style: ClockStyle, lang: String = "en") -> String? {
         if let zone = text.zoneNote { return zone }
-        if state == .untimed, let next, next.sailing.serviceDate == primary?.sailing.serviceDate {
-            let time = WBTime.clock(next.departure, timeZone, style)
+        if let then = glanceThen {
+            let time = WBTime.clock(then.departure, timeZone, style)
             return L10n.tr(lang, "gate.then", ["ferry": L10n.vehicle(lang, .ferry, .time, time: time)])
         }
         return text.next
@@ -126,7 +128,90 @@ public extension Answer {
     /// Flow: docs/flows/glance.md#say-it-as-a-clock-time
     func ferry(style: ClockStyle, lang: String = "en") -> String? {
         guard let p = primary, state == .leave || state == .leaveNow else { return nil }
-        return L10n.vehicle(lang, .ferry, .timeStart, time: WBTime.clock(p.departure, timeZone, style))
+        return Self.glanceFerry(WBTime.clock(p.departure, timeZone, style), lang)
+    }
+
+    /// The line under the title when there is no `ferry`: `5:20 ferry` with no
+    /// time to the terminal, else the engine's detail, which names the next
+    /// boat with its day. Nil in leave states.
+    /// Flow: docs/flows/glance.md#say-it-as-a-clock-time
+    func glanceDetail(style: ClockStyle, lang: String = "en") -> String? {
+        guard let p = primary else { return text.detail }
+        switch state {
+        case .leave, .leaveNow: return nil
+        case .untimed: return Self.glanceFerry(WBTime.clock(p.departure, timeZone, style), lang)
+        default: return text.detail
+        }
+    }
+
+    /// What a screen reader says for a glance: the lines above with day periods, never a countdown.
+    func spokenGlance(style: ClockStyle, lang: String = "en") -> SpokenGlance {
+        let full = { (d: Date) in WBTime.full(d, timeZone, style, lang: lang) }
+        var out = SpokenGlance(title: glanceTitle(lang, full), detail: heardDetail, next: heardNext)
+        if let p = primary, [.leave, .leaveNow, .untimed].contains(state) { out.detail = Self.glanceFerry(full(p.departure), lang) }
+        if let then = glanceThen {
+            let ferry = L10n.vehicle(lang, .ferry, .theTime, time: full(then.departure))
+            out.next = L10n.tr(lang, "gate.spoken.then", ["ferry": ferry])
+        }
+        return out
+    }
+
+    /// When a glance redraws: the next terminal-local midnight, just after the
+    /// boat's leave-by, a fresh estimate going stale, a boat in port leaving or
+    /// a suspended boat's leave-by, whichever is first. It leaves out what a
+    /// glance doesn't show: the minute countdown and the departed row's arrival.
+    /// Flow: docs/flows/glance.md#redraw-when-the-glance-changes
+    func glanceNextChange(after now: Date) -> Date {
+        let leaves = primary.map { $0.leaveBy.addingTimeInterval(0.001) }
+        return (changes + [leaves].compactMap { $0 }).filter { $0 > now }.reduce(WBTime.nextMidnight(after: now, timeZone), min)
+    }
+
+    private func glanceTitle(_ lang: String, _ time: (Date) -> String) -> String {
+        guard let p = primary else { return text.headline }
+        switch state {
+        // The row's words with a capital, in every language: `Sal a las 5:00`, `Alis 5:00`.
+        case .leave, .leaveNow: return liveCapitalized(L10n.tr(lang, "row.leave", ["time": time(p.leaveBy)]))
+        case .untimed: return L10n.tr(lang, "gate.departsAt", ["time": time(p.departure)])
+        default: return text.headline
+        }
+    }
+
+    private static func glanceFerry(_ time: String, _ lang: String) -> String { L10n.vehicle(lang, .ferry, .timeStart, time: time) }
+
+    /// The boat an untimed answer's next line names: the one after it on the same service date.
+    private var glanceThen: Pick? {
+        guard state == .untimed, let next, next.sailing.serviceDate == primary?.sailing.serviceDate else { return nil }
+        return next
+    }
+}
+
+public extension ClockState {
+    /// What a screen reader hears for a widget or a complication, as one stop:
+    /// `Leave 5:00 PM. 5:20 PM ferry to Alameda Seaplane. Next option: leave
+    /// 5:45 PM.` `to` is the surface's words for where the boat goes, said
+    /// only where the lines are about one boat; `demo` marks synthetic data.
+    func glanceSpoken(to: String, demo: String) -> String {
+        let heard = answer.spokenGlance(style: style, lang: lang)
+        let oneBoat = [.leave, .leaveNow, .untimed].contains(answer.state)
+        let lines = [
+            heard.title, oneBoat ? "\(heard.detail) \(to)" : heard.detail, answer.text.zoneNote ?? heard.next, synthetic ? demo : nil,
+        ]
+        return L10n.sentences(lang, lines.compactMap { $0 })
+    }
+
+    /// Everything a widget draws from this state and its `rows`, as one value:
+    /// a timeline needs an entry only when it differs from the last one.
+    func glanceKey(_ rows: [SailingRowData]) -> [String?] {
+        [answer.primary?.sailing.id, answer.state.rawValue, route.from, route.to, absoluteTitle, ferry, glanceDetail, glanceThird]
+            + rows.flatMap { [$0.id, $0.day, $0.statusText] }
+    }
+
+    /// When a widget looks again: the glance's next change, the trip's next
+    /// leg, the end of a too-far flag, or a listed boat leaving.
+    func glanceNextChange(_ rows: [SailingRowData], after now: Date) -> Date {
+        let gone = rows.map { Engine.evaluate($0.sailing, now: now, plan: plan).retainUntil }
+        return ([tripNextChange, plan.tooFar?.until].compactMap { $0 } + gone).filter { $0 > now }
+            .reduce(answer.glanceNextChange(after: now), min)
     }
 }
 
@@ -176,23 +261,6 @@ public struct SailingAddress: Hashable, Sendable {
         tripId = parts[2..<(parts.count - 2)].joined(separator: ":")
         from = parts[parts.count - 2]
         to = parts[parts.count - 1]
-    }
-}
-
-public extension UserSettings {
-    /// The flip button, persisted (the widget's ↕︎ and the Switch Direction
-    /// intent): the commute's other direction until the next window end, or the
-    /// browsed pair reversed. Flipping back to the automatic direction clears
-    /// the override's effect, exactly as in the app.
-    func flippingDirection(now: Date) -> Self {
-        var s = self
-        guard !s.browsing, let c = s.defaultCommute else {
-            s.browseRoute = s.browseRoute.flipped
-            return s
-        }
-        let current = DirectionChooser.choose(c, now: now, override: s.directionOverride)
-        s.directionOverride = DirectionOverride(direction: current.direction.flipped, setAt: now)
-        return s
     }
 }
 

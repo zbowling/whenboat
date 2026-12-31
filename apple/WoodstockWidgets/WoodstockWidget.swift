@@ -62,10 +62,7 @@ struct WoodstockWidgetView: View {
                 LockScreenRectangular(glance: glance, state: s)
             }
         } else {
-            Text(entry.message ?? LeaveProvider.emptyMessage)
-                .font(.helvetica(13, relativeTo: .footnote))
-                .foregroundStyle(isHomeScreen ? WB.ink2 : .secondary)
-                .padding(isHomeScreen ? 16 : 0)
+            WidgetMessage(entry: entry, isHomeScreen: isHomeScreen)
         }
     }
 }
@@ -93,8 +90,9 @@ struct WoodstockMedium: View {
                         .foregroundStyle(WB.ink2)
                         .lineLimit(2)
                         .padding(.top, 8)
+                        .accessibilityHidden(true)
                 }
-                if glance.synthetic { DemoMarker().padding(.top, 4) }
+                if glance.synthetic { DemoMarker().padding(.top, 4).accessibilityHidden(true) }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.top, 4)

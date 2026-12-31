@@ -294,13 +294,27 @@ struct GlanceFixtureTests {
     func answer(_ sc: StyledCase) throws {
         let c = Fixtures.find(Self.doc["answers"], sc.id, key: "scenario")
         let s = Fixtures.json("scenarios/\(sc.id).json")
+        let now = try #require(Fixtures.date(s["now"]))
         let a = Engine.answer(
-            board: Fixtures.decode(DepartureBoard.self, s["board"]!), now: try #require(Fixtures.date(s["now"])),
-            plan: Fixtures.scenarioPlan(s), deviceTimeZone: s["deviceTimeZone"] as! String, style: sc.style)
+            board: Fixtures.decode(DepartureBoard.self, s["board"]!), now: now, plan: Fixtures.scenarioPlan(s),
+            deviceTimeZone: s["deviceTimeZone"] as! String, style: sc.style)
         let e = (c["expect"] as! [String: Any])[sc.style.rawValue] as! [String: Any]
-        #expect(a.absoluteTitle(style: sc.style) == e["title"] as! String)
-        #expect(a.ferry(style: sc.style) == e["ferry"] as? String)
+        Self.check(a, sc.style, e)
+        #expect(a.glanceDetail(style: sc.style) == e["detail"] as? String)
         if let third = e["third"] as? String { #expect(a.glanceThird(style: sc.style) == third) }
+        if let next = Fixtures.date(c["nextChange"]) {
+            #expect(Fixtures.millis(a.glanceNextChange(after: now)) == Fixtures.millis(next))
+        }
+    }
+
+    /// The title, the ferry and what a screen reader hears, in `lang` (l10n/cases.json `glance` too).
+    static func check(_ a: Answer, _ style: ClockStyle, lang: String = "en", _ e: [String: Any]) {
+        #expect(a.absoluteTitle(style: style, lang: lang) == e["title"] as! String)
+        #expect(a.ferry(style: style, lang: lang) == e["ferry"] as? String)
+        let heard = a.spokenGlance(style: style, lang: lang)
+        let spoken = e["spoken"] as! [String: Any]
+        #expect(
+            heard == SpokenGlance(title: spoken["title"] as! String, detail: spoken["detail"] as! String, next: spoken["next"] as? String))
     }
 
     @Test(arguments: StyledCase.all(Fixtures.ids(doc["live"])))

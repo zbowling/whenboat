@@ -20,8 +20,15 @@ struct IntentAnswersTests {
         return store
     }
 
+    /// A rider who finished setup: San Francisco to Alameda Seaplane.
+    static var seeded: UserSettings {
+        var s = UserSettings()
+        s.seed = TripPair(from: sf, to: "alameda-seaplane")
+        return s
+    }
+
     static func inputs(
-        _ settings: UserSettings = UserSettings(), decision: TripDecision? = nil, store: SnapshotStore = store()
+        _ settings: UserSettings = seeded, decision: TripDecision? = nil, store: SnapshotStore = store()
     ) -> IntentAnswers.Inputs {
         var s = settings
         s.clock = .h12
@@ -58,6 +65,114 @@ struct IntentAnswersTests {
             #expect(Self.message(r) == "Open WhenBoat once to download the timetable.")
             #expect(r.dialog.full == r.dialog.supporting)
         }
+    }
+
+    // MARK: No trip known
+
+    /// Setup closed with nothing chosen, or `Forget my trips`: the decision is empty and there is no seed.
+    static let empty = TripDecision(madeAt: now, timeline: [])
+
+    @Test func withNoTripKnownItSaysToPickATerminal() {
+        for decision in [nil, Self.empty] {
+            let i = Self.inputs(UserSettings(), decision: decision)
+            #expect(i.shown == nil, "never a pair nobody chose")
+            for r in [IntentAnswers.whenToLeave(i), IntentAnswers.nextFerries(i, from: nil, to: nil)] {
+                #expect(Self.message(r) == "Open WhenBoat and pick your terminal.")
+            }
+            guard case .say(let said) = IntentAnswers.remind(i) else { Issue.record("no alert is set"); continue }
+            #expect(said.full == "Open WhenBoat and pick your terminal.")
+        }
+        // No timetable either: that comes first.
+        let bare = SnapshotStore(directory: FileManager.default.temporaryDirectory.appendingPathComponent("wb-ia-\(UUID().uuidString)"))
+        #expect(
+            Self.message(IntentAnswers.whenToLeave(Self.inputs(UserSettings(), store: bare)))
+                == "Open WhenBoat once to download the timetable.")
+    }
+
+    @Test func withNoTripKnownANamedTerminalPairOrBoatStillAnswers() throws {
+        let i = Self.inputs(UserSettings(), decision: Self.empty)
+        #expect(Self.state(IntentAnswers.nextFerries(i, from: Self.sf, to: nil))?.from.id == Self.sf)
+        #expect(Self.state(IntentAnswers.nextFerries(i, from: "oakland", to: Self.sf))?.to.id == Self.sf)
+        let boat = try #require(i.state(from: "oakland", to: Self.sf)?.answer.primary?.sailing.id)
+        guard case .arm(let s, let sailing, _) = IntentAnswers.remind(i, sailingId: boat) else { Issue.record("arm"); return }
+        #expect(s.from.id == "oakland" && sailing.id == boat)
+    }
+
+    @Test func aTripIsKnownFromTheDecisionTheSetupAMigrationOrTheOneRoute() {
+        let store = Self.store()
+        func known(_ s: UserSettings, _ d: TripDecision? = nil, only: FixedPair? = nil) -> Bool {
+            TripSurface.known(settings: s, store: store, decision: d, now: Self.now, only: only)
+        }
+        #expect(!known(UserSettings()) && !known(UserSettings(), Self.empty))
+        let leg = TripLeg(at: Self.now, from: Self.sf, to: "oakland", minutes: 10, mode: nil)
+        #expect(known(UserSettings(), TripDecision(madeAt: Self.now, timeline: [leg])))
+        #expect(known(Self.seeded) && known(Self.seeded, Self.empty))
+        #expect(known(DemoData.tripSettings(UserSettings())), "a migration the app hasn't run")
+        #expect(known(UserSettings(), only: .waterShuttle))
+    }
+
+    // MARK: Remind me to leave
+
+    @Test func remindingArmsTheNextBoatFromTheUsualMinutes() throws {
+        let i = Self.inputs()
+        let shown = try #require(i.shown)
+        guard case .arm(let s, let sailing, let plan) = IntentAnswers.remind(i) else { Issue.record("arm"); return }
+        #expect(sailing.id == shown.answer.primary?.sailing.id && s.route == shown.route)
+        #expect(plan == shown.leavePlan)
+    }
+
+    /// Location off with no minutes set, too far, or never timed: there is no
+    /// leave time, so nothing is set and the app opens on the boat's sheet.
+    @Test func remindingWithNoLeaveTimeOpensTheBoatsSheet() throws {
+        let off = TripDecision(madeAt: Self.now, timeline: [], locationOff: true)
+        var never = TripDecision(madeAt: Self.now, timeline: [])
+        never.neverTimed = [Self.sf]
+        var far = Self.inputs()
+        far.tooFarFlag = TooFarFlag(terminal: Self.sf, way: .walk, takenAt: Self.now)
+        for (why, i) in [("location off", Self.inputs(decision: off)), ("never timed", Self.inputs(decision: never)), ("too far", far)] {
+            let answer = try #require(i.shown?.answer)
+            #expect(answer.state == .untimed, "\(why)")
+            guard case .open(let id, let said) = IntentAnswers.remind(i) else { Issue.record("\(why): open"); continue }
+            #expect(id == answer.primary?.sailing.id, "\(why)")
+            #expect(said.full.contains(answer.spoken), "\(why): the answer, with no leave time")
+            // A later boat chosen in Shortcuts is named, not the answer's.
+            let later = try #require(answer.next?.sailing.id)
+            guard case .open(later, let title) = IntentAnswers.remind(i, sailingId: later) else { Issue.record("\(why): later"); continue }
+            #expect(title.full.hasSuffix(" PM ferry"), "\(title.full)")
+        }
+        let i = Self.inputs(decision: off)
+        let boat = try #require(i.state(from: "oakland", to: Self.sf)?.answer.primary?.sailing.id)
+        guard case .open(boat, _) = IntentAnswers.remind(i, sailingId: boat) else { Issue.record("another pair"); return }
+        // The minutes the rider set bring the leave time, and the alert, back.
+        var typed = Self.seeded
+        typed.terminals[Self.sf] = TerminalTime(typedMinutes: 15)
+        guard case .arm = IntentAnswers.remind(Self.inputs(typed, decision: off)) else { Issue.record("typed: arm"); return }
+    }
+
+    @Test func remindingForABoatThatIsGoneSaysSo() {
+        for id in ["not-a-boat", "sf-bay:2026-12-01:gone:oakland:\(Self.sf)", "sf-bay:2026-12-07:x:oakland:nowhere"] {
+            guard case .say(let said) = IntentAnswers.remind(Self.inputs(), sailingId: id) else { Issue.record("\(id)"); continue }
+            #expect(said.full == "That sailing is no longer in the timetable.")
+        }
+    }
+
+    /// Woodstock's direction: the shuttle that way, or its sheet with no time to the dock.
+    @Test func remindingTheShuttleGoesTheWayChosen() throws {
+        let now = DemoData.waterShuttleInstant
+        let store = Self.store(.waterShuttle, at: now)
+        let back = TripPair(from: FixedPair.waterShuttle.b, to: FixedPair.waterShuttle.a)
+        func remind(_ decision: TripDecision?) -> IntentAnswers.Reminder {
+            IntentAnswers.remind(
+                .init(
+                    settings: UserSettings(), store: store, decision: decision, now: now, appName: "Woodstock", only: .waterShuttle,
+                    deviceTimeZone: DemoData.zone), pair: back)
+        }
+        guard case .arm(let s, _, _) = remind(nil) else { Issue.record("arm"); return }
+        #expect(s.from.id == back.from)
+        guard case .open(let id, _) = remind(TripDecision(madeAt: now, timeline: [], locationOff: true)) else {
+            Issue.record("open"); return
+        }
+        #expect(SailingAddress(sailingId: id)?.from == back.from)
     }
 
     // MARK: Next ferries: the fix

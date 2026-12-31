@@ -169,9 +169,13 @@ public struct Answer: Sendable {
     public var travelBasis: FootnoteBasis?
     /// Instants the text changes without new data beyond the countdown and
     /// midnight: each fresh estimate going stale, the band expiring while it
-    /// shows, the typed primary coming near, the departed row's timetable
-    /// arrival (`Engine.nextTextChange`).
+    /// shows, the typed primary coming near (`Engine.nextTextChange`).
     var changes: [Date]
+    /// The departed row's timetable arrival, when that row goes: a change of the text a glance doesn't show.
+    var departedArrival: Date?
+    /// `text.detail` and `text.next` with day periods, for `spokenGlance`.
+    var heardDetail: String
+    var heardNext: String?
     /// The answer is about the sailing the rider picked, not the next boat (leave-time.md "A picked sailing").
     public var picked = false
     /// No leave time because the rider is too far away (`Plan.tooFar` applied): what the too-far flag saves.
@@ -384,10 +388,9 @@ public enum Engine {
             changes.append(p.effectiveDeparture.addingTimeInterval(-Double(TravelConstants.hereHorizonMinutes * 60)))
         }
         // The boat you're on goes at its timetable arrival.
-        if let d = departedRow(board: board, now: now, style: style, lang: lang),
-            let arrival = board.sailings.first(where: { $0.id == d.sailingId })?.scheduledArrival.flatMap(WBTime.parse)
-        {
-            changes.append(arrival)
+        let departed = departedRow(board: board, now: now, style: style, lang: lang)
+        let departedArrival = departed.flatMap { d in
+            board.sailings.first { $0.id == d.sailingId }?.scheduledArrival.flatMap(WBTime.parse)
         }
 
         func pick(_ e: Evaluated?) -> Answer.Pick? {
@@ -403,6 +406,7 @@ public enum Engine {
                 lead: lead, headline: shown.headline, detail: shown.detail, next: shown.next, notes: shown.notes, zoneNote: zoneNote),
             timeZone: tz, spoken: spoken, footnote: footnote, fromHere: fromHere,
             travelBasis: plan.away == nil ? travelBasis : asked.trip.map { .usual($0.usual) }, changes: changes,
+            departedArrival: departedArrival, heardDetail: said(heard.detail), heardNext: atGate?.spokenNext ?? heard.next.map(said),
             picked: choice.picked, tooFar: plan.away?.tooFar != nil)
     }
 

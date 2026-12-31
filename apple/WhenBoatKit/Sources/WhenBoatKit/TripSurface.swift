@@ -149,6 +149,17 @@ public enum TripSurface {
         return TripLeg(at: now, from: from, to: to, minutes: usual(from).minutes, mode: nil)
     }
 
+    /// Whether there is a trip to answer for: a single-route companion's own,
+    /// the decision's leg at `now`, the seed, or a migration the app hasn't
+    /// run. Without one a widget, an intent and the watch ask for a terminal:
+    /// only the app's main screen shows a pair nobody chose.
+    public static func known(
+        settings: UserSettings, store: SnapshotStore, decision: TripDecision?, now: Date, only pair: FixedPair? = nil
+    ) -> Bool {
+        if pair != nil || settings.seed != nil { return true }
+        return (decision ?? pendingDecision(settings: settings, store: store, now: now))?.leg(at: now) != nil
+    }
+
     /// Whether a surface without location has no time to `from` to answer
     /// with: the app's decision says location is off, and the rider's time is
     /// neither typed nor learned. Read from the settings each time, so a time

@@ -290,14 +290,20 @@ final class NotificationRouter: NSObject, UNUserNotificationCenterDelegate, @unc
 }
 
 extension AppModel {
-    /// A terminal Spotlight opened (`OpenTerminalIntent`): shown like a
-    /// tapped alert's pair, for a moment, never a pick. Navigation only.
+    /// A terminal Spotlight opened (`OpenTerminalIntent`) or a boat's reminder
+    /// sheet (`OpenReminderIntent`): its pair is shown for a moment, never a
+    /// pick. Navigation only.
     func takeOpenRequest() {
-        guard let pair = IntentOpen.take() else { return }
+        guard let open = IntentOpen.take() else { return }
         sharing.open = false
         // The requested board shows, never behind the Live boats tab.
         mainTab = .next
-        show(from: pair.from, to: pair.to)
+        switch open {
+        case .board(let pair): show(from: pair.from, to: pair.to)
+        case .reminder(let id):
+            if let boat = SailingAddress(sailingId: id) { show(from: boat.from, to: boat.to) }
+            presentedSheet = .reminder(sailingId: id)
+        }
         #if os(macOS)
         // On a cold launch the menu-bar label may not be up yet: the window opens when it is.
         MenuBarContextMenu.shared.showMain()

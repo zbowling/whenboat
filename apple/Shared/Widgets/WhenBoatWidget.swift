@@ -88,13 +88,7 @@ struct LeaveWidgetView: View {
             #endif
             #if os(watchOS)
             case .accessoryCorner:
-                Text(glance.leaveTime ?? "—")
-                    .font(.helvetica(fixed: 17, .bold).monospacedDigit())
-                    // The ferry symbol leads the curved label (a corner label draws only symbols and text).
-                    .widgetLabel {
-                        let label = glance.synthetic ? String(localized: "Demo · Leave by") : String(localized: "Leave by")
-                        Text("\(Image(systemName: "ferry.fill")) \(label)")
-                    }
+                CornerLeave(glance: glance)
             #endif
             default:
                 #if os(macOS)
@@ -105,18 +99,40 @@ struct LeaveWidgetView: View {
                 #endif
             }
         } else {
-            VStack(alignment: .leading, spacing: 4) {
-                Text(entry.message ?? LeaveProvider.emptyMessage)
-                    .font(.helvetica(13, relativeTo: .footnote))
-                    .foregroundStyle(isHomeScreen && entry.detail == nil ? WB.ink2 : isHomeScreen ? WB.ink : .secondary)
-                if isHomeScreen, let detail = entry.detail {
-                    Text(detail).font(.helvetica(13, relativeTo: .footnote)).foregroundStyle(WB.ink2)
-                }
-            }
-            .padding(isHomeScreen ? 16 : 0)
+            WidgetMessage(entry: entry, isHomeScreen: isHomeScreen)
         }
     }
 }
+
+#if os(watchOS)
+/// The watch face's corner: `5:00` with the ferry symbol and `Leave by` along
+/// the curve, or `5:20` with `Departs at`. With no time to show, the symbol,
+/// and the title along the curve (a corner label draws only symbols and text).
+struct CornerLeave: View {
+    let glance: WidgetGlance
+
+    var body: some View {
+        Group {
+            if let time = glance.leaveTime {
+                corner(time, glance.synthetic ? String(localized: "Demo · Leave by") : String(localized: "Leave by"))
+            } else if let time = glance.departTime {
+                corner(time, glance.synthetic ? String(localized: "Demo · Departs at") : String(localized: "Departs at"))
+            } else {
+                Image(systemName: "ferry.fill")
+                    .widgetLabel(glance.synthetic ? String(localized: "\(glance.title) · Demo") : glance.title)
+            }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(glance.spoken)
+    }
+
+    private func corner(_ time: String, _ label: String) -> some View {
+        Text(time)
+            .font(.helvetica(fixed: 17, .bold).monospacedDigit())
+            .widgetLabel { Text("\(Image(systemName: "ferry.fill")) \(label)") }
+    }
+}
+#endif
 
 #if !os(watchOS)
 /// The medium widget (and the large widget's top): the leave block on the
@@ -144,8 +160,9 @@ struct MediumLayout: View {
                         .foregroundStyle(WB.ink2)
                         .lineLimit(2)
                         .padding(.top, 8)
+                        .accessibilityHidden(true)
                 }
-                if glance.synthetic { DemoMarker().padding(.top, 4) }
+                if glance.synthetic { DemoMarker().padding(.top, 4).accessibilityHidden(true) }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.top, 4)
@@ -154,8 +171,9 @@ struct MediumLayout: View {
 }
 
 /// The flip in a widget: blue arrows in a 36 pt circle of the page color (the
-/// app's flip button, inverted onto the panel). It flips until the next
-/// window end, as in the app; the timeline reloads right after.
+/// app's flip button, inverted onto the panel). The other way shows at once
+/// and until the decision's next leg; the app makes it the rider's pick when
+/// it next runs.
 struct WidgetFlipButton: View {
     let from: String
     let to: String

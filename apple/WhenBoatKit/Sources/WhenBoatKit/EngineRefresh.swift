@@ -17,7 +17,7 @@ extension Engine {
     /// Flow: docs/flows/answer.md#wake-at-the-next-change
     public static func nextTextChange(_ answer: Answer, now: Date) -> Date {
         var wake = WBTime.nextMidnight(after: now, answer.timeZone)
-        for c in answer.changes where c > now && c < wake { wake = c }
+        for c in answer.changes + [answer.departedArrival].compactMap({ $0 }) where c > now && c < wake { wake = c }
         guard let p = answer.primary else { return wake }
         var candidate: Date
         switch answer.state {

@@ -33,11 +33,21 @@ public enum IntentAnswers {
 
         var accessTo: AccessTarget { only == nil ? .terminal : .dock }
 
-        /// The trip the app would show, without location (`TripSurface.state`).
+        /// Whether there is a trip to answer for: never a pair nobody chose.
+        public var known: Bool { TripSurface.known(settings: settings, store: store, decision: decision, now: now, only: only) }
+
+        /// The trip the app would show, without location (`TripSurface.state`); nil when none is known.
         public var shown: ClockState? {
-            TripSurface.state(
+            guard known else { return nil }
+            return TripSurface.state(
                 settings: settings, store: store, decision: decision, now: now, deviceTimeZone: deviceTimeZone, only: only,
                 tooFarFlag: tooFarFlag, lang: lang)
+        }
+
+        /// What to say when there is no trip `shown`: the timetable is missing, or else the rider's terminal is.
+        public var missing: String {
+            store.manifest == nil || known
+                ? Voice.needsTimetable(appName: appName, lang: lang) : Voice.pickTerminal(appName: appName, lang: lang)
         }
 
         /// The state for a pair that may not be the one shown, with the rider's usual time to its FROM.
@@ -74,13 +84,64 @@ public enum IntentAnswers {
 
     /// "When should I leave for my ferry?": the answer dialog for the trip the app would show.
     public static func whenToLeave(_ i: Inputs) -> Reply {
-        guard let s = i.shown else { return .message(Voice.needsTimetable(appName: i.appName, lang: i.lang)) }
+        guard let s = i.shown else { return .message(i.missing) }
         return Reply(dialog: answer(s), shown: .answer(s))
     }
 
     /// The answer dialog for a state, in the state's language.
     public static func answer(_ s: ClockState, also: String? = nil) -> VoiceDialog {
         Voice.answer(s.answer, from: s.from, to: s.to, demo: s.synthetic, also: also, lang: s.lang)
+    }
+
+    // MARK: Remind me to leave
+
+    /// What `Remind me to leave` does (docs/domain/siri.md "Reminders").
+    public enum Reminder: Sendable {
+        /// Sets the leave alert for this boat, with this plan's minutes.
+        case arm(ClockState, Sailing, Plan)
+        /// Opens the app on this boat's reminder sheet and sets nothing: the answer has no leave time.
+        case open(sailingId: String, dialog: VoiceDialog)
+        case say(VoiceDialog)
+    }
+
+    /// The boat to set an alert for: `sailingId` when the rider chose one, on
+    /// any pair; else the next one the way of `pair` (Woodstock's direction),
+    /// or of the trip shown. With no time to the terminal there are no
+    /// minutes to work an alert out from, so the rider picks them in the sheet.
+    public static func remind(_ i: Inputs, sailingId: String? = nil, pair: TripPair? = nil) -> Reminder {
+        func say(_ text: String) -> Reminder { .say(VoiceDialog(full: text, supporting: text)) }
+        let gone = say(Voice.sentences(i.lang).sailingGone)
+        var way = pair
+        if let sailingId {
+            guard let address = SailingAddress(sailingId: sailingId) else { return gone }
+            way = TripPair(from: address.from, to: address.to)
+        }
+        let shown = i.shown
+        let state =
+            if let way, way != shown.map({ TripPair(from: $0.route.from, to: $0.route.to) }) {
+                i.state(from: way.from, to: way.to)
+            } else {
+                shown
+            }
+        guard let state else { return i.store.manifest != nil && sailingId != nil ? gone : say(i.missing) }
+        guard let target = sailingId ?? state.answer.primary?.sailing.id else {
+            // No boat to catch: the engine's spoken `No more boats today. Next: …`.
+            return .say(answer(state))
+        }
+        guard let sailing = state.board.sailings.first(where: { $0.id == target }) else { return gone }
+        guard !Engine.planNow(board: state.board, now: i.now, plan: state.plan).untimed else {
+            return .open(sailingId: target, dialog: opening(state, sailing))
+        }
+        return .arm(state, sailing, state.leavePlan)
+    }
+
+    /// Said as the sheet opens: the answer (`Your boat departs in …`), or for
+    /// another boat than the answer's, that boat (`5:20 PM ferry`).
+    private static func opening(_ s: ClockState, _ sailing: Sailing) -> VoiceDialog {
+        guard sailing.id != s.answer.primary?.sailing.id, let departure = WBTime.parse(sailing.scheduledDeparture) else { return answer(s) }
+        let time = WBTime.full(departure, s.board.timeZone, s.style, lang: s.lang)
+        let title = L10n.tr(s.lang, "voice.entityTitle", ["time": time])
+        return VoiceDialog(full: title, supporting: title)
     }
 
     // MARK: Next ferries
@@ -99,7 +160,7 @@ public enum IntentAnswers {
         let to = to.map { catalog.resolved($0) ?? $0 }
         switch (from, to) {
         case (nil, nil):
-            guard let s = i.shown else { return .message(Voice.needsTimetable(appName: i.appName, lang: lang)) }
+            guard let s = i.shown else { return .message(i.missing) }
             return rows(s, i)
         case (let a?, let b?):
             // A terminal the timetable no longer lists (renamed or removed since the Shortcut was made).

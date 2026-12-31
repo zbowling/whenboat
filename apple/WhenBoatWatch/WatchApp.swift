@@ -22,7 +22,7 @@ struct WhenBoatWatchApp: App {
                 // One trigger per activation, launch included (`initial`): a
                 // launch task as well would refresh and start polling twice.
                 .onChange(of: phase, initial: true) { _, p in
-                    if p == .active { Task { await model.becameActive() } } else { model.stopRealtime() }
+                    if p == .active { Task { await model.becameActive() } } else { model.stopPolling() }
                 }
                 // A tap on a complication: `whenboat://countdown` starts the watch's countdown.
                 .onOpenURL { url in
@@ -66,8 +66,12 @@ final class WatchModel: NSObject, WCSessionDelegate, UNUserNotificationCenterDel
     /// Notifications are off: the countdown runs on the face with no alert.
     private(set) var alertsOff = false
     private(set) var state: ClockState?
+    /// There is a timetable but no trip: neither the phone nor the rider's wrist has chosen one.
+    private(set) var needsTrip = false
     private var tick: Task<Void, Never>?
-    private var realtimePoll: Task<Void, Never>?
+    private var polls: [Task<Void, Never>] = []
+    /// The operator's suspended boats as the complications last drew them.
+    private var suspensions: [JSONValue]
     /// The activation in progress: another that arrives meanwhile joins it.
     private var activation: Task<Void, Never>?
     /// Whether the app is on screen: polling never starts otherwise (the
@@ -93,6 +97,7 @@ final class WatchModel: NSObject, WCSessionDelegate, UNUserNotificationCenterDel
         countdown = countdownStore.load()
         let base = URL(string: Bundle.main.object(forInfoDictionaryKey: "WBAPIBase") as? String ?? "https://api.whenboat.com")!
         sync = demo ? nil : SyncEngine(config: .init(baseURL: base, windowDays: Self.windowDays), store: store)
+        suspensions = store.cachedSuspensions
         super.init()
         if !demo {
             // The timetable that ships with the app, so the watch answers before
@@ -125,6 +130,7 @@ final class WatchModel: NSObject, WCSessionDelegate, UNUserNotificationCenterDel
         state = WatchTrip.state(
             settings: settings, store: store, phone: phone, choice: choice, now: now, tooFarFlag: demo ? nil : flagStore.load(),
             lang: EngineLanguage.current)
+        needsTrip = state == nil && !store.isEmpty
         reconcileCountdown(settings: settings, now: now)
         tick?.cancel()
         guard !pinned else { return }
@@ -274,7 +280,8 @@ final class WatchModel: NSObject, WCSessionDelegate, UNUserNotificationCenterDel
     }
 
     /// Wrist raise, relaunch or first launch: a fresh answer, data when stale,
-    /// and the realtime overlay (cancellations, estimates) while the app is up.
+    /// and the realtime overlay (cancellations, estimates) and the operator's
+    /// suspended boats while the app is up.
     /// Overlapping calls share one activation: one manifest check, one poll.
     func becameActive() async {
         active = true
@@ -299,36 +306,52 @@ final class WatchModel: NSObject, WCSessionDelegate, UNUserNotificationCenterDel
         }
         let stale = store.state.lastSync.map { clock.now().timeIntervalSince($0) > 3 * 3600 } ?? true
         if stale || store.isEmpty { await refresh() }
-        startRealtime()
+        startPolling()
         scheduleBackgroundRefresh()
     }
 
     func refresh() async {
-        if let sync { await sync.refresh(now: clock.now()) }
+        if let sync {
+            await sync.refresh(now: clock.now())
+            await sync.refreshAdvisories(now: clock.now())
+        }
+        redraw()
+    }
+
+    /// New data: the answer and the complications again.
+    private func redraw() {
+        suspensions = store.cachedSuspensions
         recompute()
         WidgetCenter.shared.reloadAllTimelines()
     }
 
-    /// Polls the overlay at the manifest's interval while the app is active
-    /// (the manifest sync above may just have turned realtime on).
-    private func startRealtime() {
-        realtimePoll?.cancel()
-        realtimePoll = nil
+    /// While the app is active: the overlay at the manifest's interval (the
+    /// manifest sync above may just have turned realtime on), and the
+    /// operator's alerts every 5 minutes, for the boats they suspend. The
+    /// watch shows no notice itself.
+    /// Flow: docs/flows/advisories.md#fetch-while-someone-is-looking
+    private func startPolling() {
+        for poll in polls { poll.cancel() }
+        polls = []
         guard let sync, active else { return }
-        realtimePoll = Task { [weak self] in
-            await sync.pollRealtime {
-                await MainActor.run {
-                    self?.recompute()
-                    WidgetCenter.shared.reloadAllTimelines()
-                }
-            }
-        }
+        polls = [
+            Task { [weak self] in await sync.pollRealtime { [weak self] in await self?.redraw() } },
+            Task { [weak self, clock] in
+                await sync.pollAdvisories(now: { clock.now() }, onResult: { [weak self] _ in await self?.alertsChecked() })
+            },
+        ]
     }
 
-    func stopRealtime() {
+    /// The marks count for 48 hours since the list was last confirmed, so the
+    /// answer is worked out each time; the complications only when the boats changed.
+    private func alertsChecked() {
+        if store.cachedSuspensions == suspensions { recompute() } else { redraw() }
+    }
+
+    func stopPolling() {
         active = false
-        realtimePoll?.cancel()
-        realtimePoll = nil
+        for poll in polls { poll.cancel() }
+        polls = []
     }
 
     func backgroundRefresh() async {
@@ -421,6 +444,12 @@ struct WatchClockView: View {
                         WaveFoot(showsBoat: false, height: 18).padding(.top, 6)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
+                } else if model.needsTrip {
+                    // Never a pair nobody chose: the picker asks for one.
+                    Button("Pick your terminal") { picking = true }
+                        .font(.helvetica(15, .medium, relativeTo: .body))
+                        .scenePadding(.horizontal)
+                        .accessibilityIdentifier("watch-pick-terminal")
                 } else {
                     Text("Getting the timetable…")
                         .font(.helvetica(15, .medium, relativeTo: .body))

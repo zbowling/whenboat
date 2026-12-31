@@ -167,6 +167,40 @@ struct WatchTripTests {
         #expect(WatchTrip.decision(phone: phone, choice: stale, settings: UserSettings(), catalog: catalog) == phone)
     }
 
+    /// `Forget my trips`, or a setup closed with nothing chosen: the watch asks for a terminal until one is picked.
+    @Test func withNoTripKnownTheWatchShowsNoneUntilOneIsPicked() throws {
+        let (settings, now) = (UserSettings(), TripWiring.morning)
+        let store = TripWiring.store(now: now)
+        for phone in [nil, TripDecision(madeAt: now, timeline: [])] {
+            #expect(WatchTrip.state(settings: settings, store: store, phone: phone, choice: nil, now: now) == nil)
+            #expect(WatchTrip.phoneTrip(settings: settings, store: store, phone: phone, now: now) == nil)
+            // Even the pair the main screens open on is the rider's own once it is picked on the wrist.
+            let pair = TripPair(from: settings.browseRoute.from, to: settings.browseRoute.to)
+            let choice = try #require(WatchTrip.choosing(pair, phoneTrip: nil, now: now))
+            let s = try #require(WatchTrip.state(settings: settings, store: store, phone: phone, choice: choice, now: now))
+            #expect(s.route.from == pair.from && s.route.to == pair.to)
+        }
+    }
+
+    /// The list the watch fetched itself marks its boats, as on the phone.
+    @Test func aSuspendedRouteIsSuspendedOnTheWatch() throws {
+        let (settings, store, phone) = try Self.scene()
+        let now = TripWiring.morning
+        let before = try #require(WatchTrip.state(settings: settings, store: store, phone: phone, choice: nil, now: now))
+        #expect(before.answer.state == .leave && store.cachedSuspensions.isEmpty)
+        let region = try #require(store.manifest?.region)
+        let route = try #require(before.answer.primary?.sailing.routeId)
+        let body = Data(
+            #"""
+            {"region":"\#(region)","observedAt":null,"alerts":[],"suspensions":[
+              {"route":"\#(route)","service":"ferry","start":null,"until":"2026-12-08T03:00:00-08:00","state":"suspended"}]}
+            """#.utf8)
+        try store.writeAdvisoryFeed(try #require(AdvisoryFeed.read(body, region: region, etag: nil, fetchedAt: now)))
+        #expect(!store.cachedSuspensions.isEmpty)
+        let after = try #require(WatchTrip.state(settings: settings, store: store, phone: phone, choice: nil, now: now))
+        #expect(after.answer.state == .suspended && after.absoluteTitle == after.answer.text.headline)
+    }
+
     @Test func aRenamedTerminalKeepsTheChoice() throws {
         let store = TripWiring.store()
         var catalog = try #require(store.terminals)
