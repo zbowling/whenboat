@@ -1,6 +1,17 @@
 # Share links and the App Clip
 
-> **Draft spec. Nothing on this page is built or approved.** Sources: the
+> **Partly built.**
+>
+> - **Built:** `/?from=&to=`, which the web board reads and writes, and
+>   whenboat.com and the `whenboat` CLI write; and `/boat/<boat>`
+>   ([flow](../flows/share-a-boat.md#open-the-link)), the one path in
+>   `web/public/.well-known/apple-app-site-association` and `assetlinks.json`,
+>   which WhenBoat on iPhone, iPad and Android opens.
+> - **Not built:** the path form for a route or a sailing, `at`, a share
+>   action for a route in the apps, the shared-boat block for a sailing, and
+>   the App Clip.
+>
+> This page is about links to a route or a sailing. Sources: the
 > installed Xcode 27.2 / iOS 27.2 SDK, Apple's developer documentation, App
 > Store Connect Help, Apple Support and the HIG; Google's and Cloudflare's
 > documentation; the Android 36 SDK; the repo; a local `wrangler dev`; and
@@ -13,13 +24,6 @@
 > [ideas.md](../ideas.md#the-app-clip-deferred). The link format, the app
 > opening a link, and the web board for everyone without the app still
 > apply; read every App Clip part below as future work.
-
-> **Boat links are built**: `/boat/<boat>`
-> ([flow](../flows/share-a-boat.md#open-the-link)). They are the one path in
-> `web/public/.well-known/apple-app-site-association`, and WhenBoat on iPhone
-> and iPad claims them (`applinks:whenboat.app`). `assetlinks.json` beside it
-> lets WhenBoat on Android claim the same path. This page is about links to a
-> route or a sailing.
 
 The need: share a link to a ferry, and let the person who opens it use
 WhenBoat without a full app install, as App Clips allow.
@@ -97,10 +101,7 @@ Woodstock: "meet me at the shuttle" is the direction link
 `/woodstock/to-oakland` from the masthead share. The friend gets the next
 boats in that direction, whichever comes.
 
-## What exists today (checked 2026-12-06)
-
-The web board's and the Apple apps' link handling were checked again on
-2026-12-30.
+## What exists today
 
 - **Web board.** It writes `https://whenboat.app/?from=<slug>&to=<slug>`
   (`shareUrl` in `web/src/lib/client/route.ts`). `parseShareParams`
@@ -109,8 +110,8 @@ The web board's and the Apple apps' link handling were checked again on
   (`resolveRetired`, at most 4 hops, then `resolveId` in `main.ts`), and
   `resolvedPair` ignores a link whose two ends became one terminal. A pair
   opened from a link is [a manual pick](commute-model.md#a-manual-pick). The share button, `Copy link to this route`, uses the
-  clipboard only (`Link copied.`). There's no `navigator.share`. The static
-  HTML of `index.astro` shows `Choose a terminal` and `Getting the
+  clipboard only (`Link copied.`); only a shared boat goes through
+  `navigator.share`. The static HTML of `index.astro` shows `Choose a terminal` and `Getting the
   timetable…` until the script runs. Its meta description says "Works
   offline once loaded", but the board has no service worker, so only an
   open page keeps working offline ([web.md](../platforms/web.md)).
@@ -118,18 +119,23 @@ The web board's and the Apple apps' link handling were checked again on
   `Full timetable` to `https://whenboat.app/?from=…&to=…` (`boardHref`,
   `web/site/lib/clock.ts`), pinned by `site/test/clock.test.ts` and
   `site/e2e/clock.spec.ts`.
-- **whenboat.app hosting.** Workers Static Assets with no Worker script,
-  `not_found_handling: "404-page"`, `html_handling: "auto-trailing-slash"`,
-  Workers Logs off. No `og:*`, `twitter:*` or `apple-itunes-app` tags. The files in
-  `/.well-known/` name shared boats' links alone. Apple's CDN has no entry for
-  whenboat.app or whenboat.com. `/apps` links the App Store, and says
-  Google Play is "not yet available". The staging board is served on workers.dev
+- **The `whenboat` CLI and MCP server** answer with the same link
+  (`shareUrl`, in `web/agent/src/core.ts`).
+- **whenboat.app hosting.** Workers Static Assets, with a Worker script for
+  `/tiles/*` only, `not_found_handling: "404-page"`,
+  `html_handling: "auto-trailing-slash"`, Workers Logs off. Its pages have
+  `og:*`, `twitter:*` and `apple-itunes-app` tags (`Base.astro`). A link to a
+  route shows the board's one generic card: there is no preview per route. The
+  files in `/.well-known/` name shared boats' links alone. Apple's CDN serves
+  the whenboat.app file and has none for whenboat.com. `/apps` links the App
+  Store and Google Play. The staging board is served on workers.dev
   (`env.staging`, `workers_dev: true`).
 - **Apple.** WhenBoat has `.onOpenURL { model.open($0) }`
   (`apple/WhenBoat/App/WhenBoatApp.swift`). `AppModel.open` tries a shared
   boat's address first (`openShared`), then takes only `whenboat://`.
   WhenBoat on iPhone and iPad claims `applinks:whenboat.app` for `/boat/`
-  alone ([platforms/apple.md](../platforms/apple.md#owner-inputs)). Woodstock
+  alone ([platforms/apple.md](../platforms/apple.md#owner-inputs)). The Mac
+  app claims no https link. Woodstock
   (`WoodstockApp.swift`) has no URL handler, no URL scheme and no
   associated domains.
   `Base.xcconfig` has `WB_SITE_BASE = https://whenboat.com`, no link-host
@@ -138,12 +144,11 @@ The web board's and the Apple apps' link handling were checked again on
   boat's. The rest wait for this page's [App Links](#app-links-recommended). Woodstock uses
   `woodstock://` in explicit intents only and claims no scheme or host.
   `:core` is pure JVM (`core/build.gradle.kts`): no `android.net.Uri`.
-- **Specs.** [privacy/inventory.md](../privacy/inventory.md) says shared web
-  links carry only `from` and `to`. [platforms/web.md](../platforms/web.md)
-  says share links are exactly `/?from&to`, and that no app claims
-  whenboat.app. The privacy policy's scope lists "iPhone, iPad, Mac, Apple
+- **Specs.** [privacy/inventory.md](../privacy/inventory.md) says a route's
+  link carries only `from` and `to`, and [platforms/web.md](../platforms/web.md)
+  that it is exactly `/?from&to`. The privacy policy's scope lists "iPhone, iPad, Mac, Apple
   Watch and Android" and Woodstock by WhenBoat, with no
-  App Clips, and says share links carry only `/?from=…&to=…`.
+  App Clips, and says a route's link carries only `/?from=…&to=…`.
 
 Only the TypeScript board parses share links. No fixture pins the format, so
 Swift and Kotlin have nothing to match. That's the first thing to fix
@@ -432,8 +437,8 @@ Evaluate in order. The first match wins.
 
 - **Apple (recommended).** Add `applinks:$(WB_LINK_HOST)` and
   `appclips:$(WB_LINK_HOST)` (Apple says the full app needs the `appclips`
-  entry too) to the iOS entitlements of WhenBoat and Woodstock. This
-  reverses "the Apple apps claim no universal links":
+  entry too) to the iOS entitlements of WhenBoat and Woodstock. WhenBoat
+  claims `/boat/` alone; this extends the claim to route links:
   [owner decision 2](#owner-decisions).
 - **One entry point, two modifiers.** The installed iOS 27.2 SDK's SwiftUI
   documentation, on `onContinueUserActivity(_:perform:)`: "SwiftUI passes a
@@ -1705,8 +1710,8 @@ The service passes nothing: it serves no link.
    still reading `/?from&to` forever? **(Recommended.)** Or keep the query
    form: no per-route preview card, and Android could claim legacy links
    only on API 35+.
-2. **Universal links.** Reverse "the Apple apps claim no universal links"
-   and claim `applinks:whenboat.app` on iPhone and iPad? **(Recommended;**
+2. **Universal links.** Extend WhenBoat's claim on whenboat.app from
+   `/boat/` to route links on iPhone and iPad? **(Recommended;**
    not the Mac in v1.)
 3. **Android link host.** Move Android's verified links from whenboat.com
    `/board` and `/sailing/` to whenboat.app `/from/`? **(Recommended.)**
