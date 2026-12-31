@@ -30,8 +30,11 @@ Publisher**, choose GitHub Actions and enter:
 | Environment name | leave empty |
 | Allowed actions | `npm stage publish` only |
 
+npm shows a new connection as **Pending validation** and gives a deadline,
+two days on, for a first release through it.
+
 Then, under **Publishing access**, choose **Require two-factor
-authentication and disallow tokens**.
+authentication and disallow bypass 2fa tokens**.
 
 ## By hand
 
