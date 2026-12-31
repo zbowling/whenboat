@@ -157,7 +157,7 @@ export function rowsFixtures({ at, MON, TUE, id, board, sailing, SF, SEA }) {
     ],
     estimates: {
       description:
-        "A row's estimate and the whole row as a screen reader hears it, on the main screen and in the full timetable, in English and both clocks. The inputs are those of `cases`. Each case names only the rows it is about. `estimate`: `est. 5:30` (note.estimated without its note and dot), or null. It shows on a boat that runs, while the estimate is fresh (600 s, inclusive) and differs from the timetable: one the rider can catch, one past its leave time, one with no leave time and the boat you're on. Never on a cancelled or suspended boat, or one that skips the stop. `heard`: the ferry, the row's status, `estimated 5:30 PM` and the arrival, joined by punct.spokenSeparator, before anything about the boat, the parking, a connection, a reminder or what a tap does. With no leave time the row's status is its arrival, so the estimate comes before it. The estimate never changes the arrival, and only an earlier one changes the leave time.",
+        "A row's estimate and the whole row as a screen reader hears it, on the main screen and in the full timetable, in English and both clocks. The inputs are those of `cases`. Each case names only the rows it is about. `estimate`: `est. 5:30` (note.estimated without its note and dot), or null. It shows on a boat that runs, while the estimate is fresh (600 s, inclusive) and differs from the timetable: one the rider can catch, one past its leave time, one with no leave time and the boat you're on. Never on a cancelled or suspended boat, or one that skips the stop. `heard`: the ferry, the row's status, `estimated 5:30 PM` and the arrival, joined by punct.spokenSeparator, before anything about the boat, the parking, a connection, a reminder or what a tap does. At the terminal, and with no leave time, the row's status is its arrival, so the estimate comes before it. The estimate never changes the arrival, and only an earlier one changes the leave time.",
       cases: [
         {
           id: "a-late-boat",
@@ -228,6 +228,31 @@ export function rowsFixtures({ at, MON, TUE, id, board, sailing, SF, SEA }) {
               heard: {
                 h12: "5:20 PM ferry, estimated 5:30 PM, arrives at 5:45 PM",
                 h24: "17:20 ferry, estimated 17:30, arrives at 17:45",
+              },
+            },
+          ],
+        },
+        {
+          id: "at-the-terminal",
+          note: "4:48 at San Francisco: the rows give the arrival and no leave time, so it is heard once, after the estimate. The 6:05 has no estimate.",
+          scenario: "evening-12-min",
+          atFrom: true,
+          sailings: estimated("17:30", "16:46"),
+          expect: [
+            {
+              sailingId: T1720,
+              estimate: { h12: "est. 5:30", h24: "est. 17:30" },
+              heard: {
+                h12: "5:20 PM ferry, estimated 5:30 PM, arrives at 5:45 PM",
+                h24: "17:20 ferry, estimated 17:30, arrives at 17:45",
+              },
+            },
+            {
+              sailingId: T1805,
+              estimate: null,
+              heard: {
+                h12: "6:05 PM ferry, arrives at 6:30 PM",
+                h24: "18:05 ferry, arrives at 18:30",
               },
             },
           ],
