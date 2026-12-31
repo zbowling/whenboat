@@ -433,7 +433,9 @@ banner on a device, serve `/alerts` to the debug build
   `TestHarnessTest` fails if `robolectric.properties` goes missing.
 - Location (`../docs/domain/travel-time.md`; `here/`, `ui/HereController.kt`,
   `ui/HereModel.kt`): opt-in (`useLocation`, off), coarse + fine asked only
-  from the first run's ask or that switch, never
+  after a tap: setup's `Use my location`, the switch in Settings, the location
+  sheet, `Where you are now` in the `Leaving from` sheet or `Closest to me` in
+  the terminal picker. Never
   `ACCESS_BACKGROUND_LOCATION`, no Play services. One-shot fixes only while
   the activity is visible (`LocationSource`), except during an On my way
   trip: `AndroidLocationUpdates` inside
@@ -481,7 +483,8 @@ banner on a device, serve `/alerts` to the debug build
 - The footnote, the main rows' words and the spoken answer come from
   `:core` (`Answer.footnote`/`rows`/`spoken`); the app only fills the
   footnote's operator segment (`operatorFootnote`: `Demo timetable` or
-  `{source} timetable`; Woodstock `Demo timetable` or nothing). Its
+  `{source} timetable`; Woodstock `Demo timetable` or nothing). With no day
+  file to hand the manifest names the operator (`TimetableSnapshot.board`). Its
   attribution segment (with a band label) is a link (`FootnoteText`).
 - Timetable cache: day files and catalogs are per schedule version
   (`days/{v}/`, `catalogs/{v}.json`); `load()` reads only the manifest's

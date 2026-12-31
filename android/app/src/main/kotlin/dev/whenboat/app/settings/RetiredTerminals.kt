@@ -92,8 +92,8 @@ fun TimetableSnapshot.currentPairs(pairs: List<RoutePair>): List<RoutePair> =
  * never written back: Android accepts an older service version
  * (BundledTimetable.kt `bundleAction`: a rollback, or ingest that lags the
  * APK), and a rewritten commute would hold an id that catalog neither knows
- * nor retires, so the main screen would fall to BROWSING for good. Read-time,
- * the saved id is still the one the older catalog knows.
+ * nor retires, so the main screen would fall to the default pair for good.
+ * Read-time, the saved id is still the one the older catalog knows.
  */
 @Suppress("CyclomaticComplexMethod") // One line per stored place a terminal id lives.
 fun AppSettings.following(snapshot: TimetableSnapshot): AppSettings {

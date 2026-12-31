@@ -623,10 +623,10 @@ Turning route alerts off, by the switch, an age with no route alerts or Reset,
 takes down the ones still showing (`clearRouteAlerts`).
 
 The commute heads-up is retired and nothing schedules it. `HeadsUp.kt` only
-cancels an alarm an older build left set, at every start (`AppGraphTest`), and
-removes one it posted. The `heads_up` channel isn't created, and every start
-deletes the one an older install had (`Channels.removeRetired`,
-`ChannelsTest`).
+cancels an alarm an older build left set, at every start (`AppGraphTest`). The
+`heads_up` channel isn't created, and every start deletes the one an older
+install had, which takes down a heads-up still showing
+(`Channels.removeRetired`, `ChannelsTest`).
 
 ## Widget
 
@@ -1747,7 +1747,7 @@ does too, [commute-model.md](../domain/commute-model.md)).
   gone. `TimetableSnapshot.currentId` applies a rename only when it ends at
   a terminal the catalog has, so a terminal that is gone, an unknown
   replacement or a cycle changes nothing and the usual fallback (the default
-  pair, `BROWSING`) still applies: never another dock's times.
+  pair) still applies: never another dock's times.
 - `AppSettings.following(snapshot)` gives the settings with the ids as the
   catalog names them. A commute or pair whose two ends would become the
   same terminal (two docks merged) is left alone. Minutes move to the new
@@ -1760,13 +1760,11 @@ does too, [commute-model.md](../domain/commute-model.md)).
   `Profile.settings` is for writes. `RetiredTerminalTest`
   (`everySurfaceReadsTheSettingsFollowed`) keeps a surface from reading the
   stored settings directly.
-  It used to be written back in `afterDataChange`, which only goes
-  forward: sync accepts an older service version (`BundledTimetable.kt`
-  `bundleAction`: a rollback, or ingest that lags the APK), and on the
-  catalog from before the rename the rewritten commute held an id that
-  catalog neither knew nor retired, so the main screen fell to `BROWSING`
-  for good. `anOlderCatalogAfterTheRenameStillShowsTheTrip` pins the
-  fix.
+  Sync accepts an older service version (`BundledTimetable.kt`
+  `bundleAction`: a rollback, or ingest that lags the APK). On the catalog
+  from before the rename, a rewritten trip would hold an id that catalog
+  neither knows nor retires, so the main screen would fall to the default
+  pair for good (`anOlderCatalogAfterTheRenameStillShowsTheTrip`).
 - **Armed reminders follow too.** A reminder holds the ids it was armed
   with. `TimetableSnapshot.boardFor` asks for its board by the pair as the
   catalog names it now (`currentPair`), `:core reconcile` finds the boat
@@ -2137,7 +2135,9 @@ place the rider).
   narrows the estimate and `ui/ExactAsk.kt` is the question. A question with
   no answer goes out again a minute later while the rider still stands there
   (`keepAsking`). Neither the card nor a request comes up while the answer
-  starts from a saved place or a cleared start (`exactRoute`). Tests:
+  starts from a saved place or a cleared start (`exactRoute`). On a full disk
+  a save that deletes answers writes over the old file, so they don't come back
+  at the next start (`writeText`'s `erases`). Tests:
   `ExactTimesTest`, `HereExactTest`, `HereScreenshotTest.exactAsk`.
 - **The travel table** (`here/TravelTables.kt`): the region pack's `travel`
   file (`data/RegionPack.kt`), either `assets/travel/sfbay-travel.deflate` or a
@@ -2248,7 +2248,7 @@ Symbols `directions`, drawn in the house line style), `ink2`, no label.
 | `RECEIVE_BOOT_COMPLETED` | Re-arm alerts, the widget refresh and the countdown after a reboot. |
 | `POST_PROMOTED_NOTIFICATIONS` | Android 16+: lets the leave countdown (and a trip) show as a Live Update (status-bar chip). A normal permission granted at install; riders can switch Live Updates off per app. WhenBoat only: Woodstock's manifest removes it while its countdown is off. |
 | `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_LOCATION` | WhenBoat only: the On my way trip's one `location` foreground service, started from the visible app after the rider's tap, stopped by the gate. Woodstock's manifest removes both. Play's foreground-service declaration is still to write. |
-| `ACCESS_COARSE_LOCATION` + `ACCESS_FINE_LOCATION` | `Use my location` (`Estimate from my location` before the commute model), off by default: asked together, only from a tap on it (the first run's ask or the Settings switch), never at launch. One-shot fixes while the app is visible; in WhenBoat, also continuous fixes during an On my way trip the rider started (the `location` foreground service above). Precise location is needed for walking: approximate (about 3 km²) always fails the 300 m radius. Both flavors. |
+| `ACCESS_COARSE_LOCATION` + `ACCESS_FINE_LOCATION` | `Use my location` (`Estimate from my location` before the commute model), off by default: asked together, only after a tap (setup's `Use my location`, the switch in Settings, the location sheet, `Where you are now` in the `Leaving from` sheet, or `Closest to me` in the terminal picker), never at launch. One-shot fixes while the app is visible; in WhenBoat, also continuous fixes during an On my way trip the rider started (the `location` foreground service above). Precise location is needed for walking: approximate (about 3 km²) always fails the 300 m radius. Both flavors. |
 
 `uses-feature` `android.hardware.location.gps` and `.network` are
 `required="false"`. Never `ACCESS_BACKGROUND_LOCATION`, no location
