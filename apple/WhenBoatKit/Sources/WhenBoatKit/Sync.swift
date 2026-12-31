@@ -15,7 +15,8 @@ public actor SyncEngine {
     public enum Outcome: Sendable, Equatable {
         case unchanged
         case updated(version: String)
-        case failed(String)
+        /// `changed`: some of it came, so the timetable on the device is another one all the same.
+        case failed(String, changed: Bool = false)
     }
 
     let config: Config
@@ -50,12 +51,19 @@ public actor SyncEngine {
     public enum SyncError: Error, Equatable {
         /// A downloaded file doesn't belong to the manifest's version.
         case mismatch(String)
-        /// The new version has no day files yet; the old timetable stays.
+        /// The new version has no file for today yet; the old timetable stays.
         case noDays
+        /// The service has no file for a day its coverage promises.
+        case missingDay(String)
+        /// The service can't answer, and may say how many seconds to wait (`Retry-After`).
+        case refused(status: Int, retryAfter: Int?)
     }
 
     /// The refresh in flight: callers that ask meanwhile share its outcome.
     private var running: Task<Outcome, Never>?
+    /// Failed refreshes in a row, and when the next try is due (`uptime`): `SyncRetry`.
+    private var failures = 0
+    private var retryAt: TimeInterval?
 
     /// Refreshes the manifest, terminals and the day-file window. Safe to call often:
     /// a 304 manifest with a complete window costs one tiny request.
@@ -64,9 +72,11 @@ public actor SyncEngine {
     /// is the contiguous run of days the cache holds (days installed from the
     /// bundle or downloaded earlier beyond the window stay usable offline).
     /// New version: it is staged beside the live timetable and replaces it in
-    /// one switch only once its manifest, catalog and days agree; an
+    /// one switch only once its manifest, catalog and today's file are here; an
     /// interrupted download leaves the previous timetable in use and is resumed
     /// by the next refresh.
+    /// A day the coverage promises and the service doesn't have is a failure:
+    /// the days that came are kept, and the next refresh asks for it again.
     ///
     /// Calls that overlap (a launch and a scene activation, a wrist raise and
     /// the app's own task) share one refresh: two would download the same
@@ -83,6 +93,7 @@ public actor SyncEngine {
 
     /// Flow: docs/flows/timetable-data.md#sync-the-timetable
     private func performRefresh(now: Date) async -> Outcome {
+        var changed = false
         do {
             let st = store.state
             let (manifestData, etag, status) = try await get("/v1/regions/\(config.region)/manifest", etag: st.manifestETag)
@@ -90,7 +101,7 @@ public actor SyncEngine {
             if status == 200, let data = manifestData {
                 manifest = try JSONDecoder.wb.decode(Manifest.self, from: data)
             }
-            guard let manifest else { throw URLError(.cannotParseResponse) }
+            guard status != 404, let manifest else { throw URLError(.cannotParseResponse) }
             let version = manifest.schedule.version
 
             // Day files: yesterday (for after-midnight trips) … +windowDays, clipped to coverage.
@@ -105,47 +116,75 @@ public actor SyncEngine {
             // A store from before staged replacement may mix versions: restage it
             // once (keeping the files of this version it already holds).
             let replace = version != st.scheduleVersion || st.generation == nil || store.terminals == nil
+            let missing: String?
             if replace {
-                try await replaceTimetable(
+                missing = try await replaceTimetable(
                     manifest: manifest, data: status == 200 ? manifestData : nil, start: start, end: end, today: today)
+                store.updateState { if status == 200 { $0.manifestETag = etag } }
+                changed = true
+            } else {
+                missing = try await download(
+                    manifest, from: start, to: end, today: today, has: store.hasDay, write: { try store.writeRaw($0, to: $1) })
+                // Same version: the manifest may say something new about realtime.
+                if status == 200, let data = manifestData { try store.writeRaw(data, to: "manifest.json") }
+                store.prune(keepFrom: start)
+                let run = store.contiguousDays(from: start, today: today, limit: manifest.schedule.coverage?.end)
                 store.updateState {
                     if status == 200 { $0.manifestETag = etag }
-                    $0.lastSync = now
-                    $0.lastSyncError = nil
+                    if let run { $0.cached = run }
                 }
-                return .updated(version: version)
+                changed = status == 200 || store.state.cached != st.cached
             }
-
-            var d = start
-            while d < end {
-                if !store.hasDay(d) {
-                    guard let data = try await day(d, manifest: manifest) else { break }  // not published (yet)
-                    try store.writeRaw(data, to: "days/\(d).json")
-                }
-                d = WBTime.addDays(d, 1)
-            }
-            // Same version: the manifest may say something new about realtime.
-            if status == 200, let data = manifestData { try store.writeRaw(data, to: "manifest.json") }
-            store.prune(keepFrom: start)
-            let run = store.contiguousDays(from: start, today: today, limit: manifest.schedule.coverage?.end)
+            // Without a coverage nothing promised that day: the published days end there.
+            if let missing, manifest.schedule.coverage != nil { throw SyncError.missingDay(missing) }
             store.updateState {
-                if status == 200 { $0.manifestETag = etag }
-                if let run { $0.cached = run }
                 $0.lastSync = now
                 $0.lastSyncError = nil
             }
-            return .unchanged
+            failures = 0
+            retryAt = nil
+            return replace ? .updated(version: version) : .unchanged
         } catch {
             store.updateState { $0.lastSyncError = String(describing: error) }
-            return .failed(String(describing: error))
+            failures += 1
+            retryAt = uptime() + SyncRetry.wait(failures: failures, after: error)
+            return .failed(String(describing: error), changed: changed)
         }
+    }
+
+    /// Seconds until a failed refresh is due again, 0 once it is; nil when the last one worked.
+    var retryWait: TimeInterval? { retryAt.map { max(0, $0 - uptime()) } }
+
+    /// Downloads the days of `start ..< end` that aren't here. Returns the first one the service doesn't have.
+    private func download(
+        _ manifest: Manifest, from start: String, to end: String, today: String, has: (String) -> Bool,
+        write: (Data, String) throws -> Void
+    ) async throws -> String? {
+        var missing: String?
+        var date = start
+        while date < end {
+            if !has(date) {
+                if let data = try await day(date, manifest: manifest) {
+                    try write(data, "days/\(date).json")
+                } else {
+                    missing = missing ?? date
+                    // Days are used as one run, which starts at today when yesterday's is missing.
+                    if date >= today { break }
+                }
+            }
+            date = WBTime.addDays(date, 1)
+        }
+        return missing
     }
 
     /// Downloads `version`'s catalog and window into a staging folder (resuming
     /// what an interrupted attempt left, and starting from what the live
     /// timetable holds of the same version), then switches readers to it. The
     /// recorded coverage is the contiguous run of staged days from `start`.
-    private func replaceTimetable(manifest: Manifest, data manifestData: Data?, start: String, end: String, today: String) async throws {
+    /// Returns the first day the service doesn't have.
+    private func replaceTimetable(
+        manifest: Manifest, data manifestData: Data?, start: String, end: String, today: String
+    ) async throws -> String? {
         let version = manifest.schedule.version
         let staging = try store.stage(version: version)
         store.seed(staging, daysFrom: start)
@@ -156,15 +195,10 @@ public actor SyncEngine {
             guard catalog.scheduleVersion == version else { throw SyncError.mismatch("terminals") }
             try staging.writeRaw(t, to: "terminals.json")
         }
-        var got = start
-        while got < end {
-            if !staging.hasDay(got) {
-                guard let data = try await day(got, manifest: manifest) else { break }  // stop at the first gap: contiguous
-                try staging.writeRaw(data, to: "days/\(got).json")
-            }
-            got = WBTime.addDays(got, 1)
-        }
-        guard start < got, let run = staging.contiguousDays(from: start, today: today, limit: manifest.schedule.coverage?.end)
+        let missing = try await download(
+            manifest, from: start, to: end, today: today, has: staging.hasDay, write: { try staging.writeRaw($0, to: $1) })
+        guard end <= today || staging.hasDay(today),
+            let run = staging.contiguousDays(from: start, today: today, limit: manifest.schedule.coverage?.end)
         else { throw SyncError.noDays }
         if let manifestData {
             try staging.writeRaw(manifestData, to: "manifest.json")
@@ -172,9 +206,10 @@ public actor SyncEngine {
             try staging.write(manifest, to: "manifest.json")
         }
         try store.commit(staging) { $0.cached = run }
+        return missing
     }
 
-    /// One day file of the manifest's version, checked; nil when it isn't published.
+    /// One day file of the manifest's version, checked; nil when the service doesn't have it.
     private func day(_ date: String, manifest: Manifest) async throws -> Data? {
         let path = manifest.links.day.replacingOccurrences(of: "{date}", with: date)
         let (data, _, code) = try await get(path, etag: nil)
@@ -321,7 +356,9 @@ public actor SyncEngine {
         let http = response as? HTTPURLResponse
         let code = http?.statusCode ?? 0
         if code == 304 { return (nil, etag, 304) }
-        guard (200..<300).contains(code) || code == 404 else { throw URLError(.badServerResponse) }
+        guard (200..<300).contains(code) || code == 404 else {
+            throw SyncError.refused(status: code, retryAfter: http?.value(forHTTPHeaderField: "Retry-After").flatMap(Int.init))
+        }
         return (code == 200 ? data : nil, http?.value(forHTTPHeaderField: "ETag"), code)
     }
 }

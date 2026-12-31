@@ -326,9 +326,9 @@ final class WatchModel: NSObject, WCSessionDelegate, UNUserNotificationCenterDel
     }
 
     /// While the app is active: the overlay at the manifest's interval (the
-    /// manifest sync above may just have turned realtime on), and the
-    /// operator's alerts every 5 minutes, for the boats they suspend. The
-    /// watch shows no notice itself.
+    /// manifest sync above may just have turned realtime on), a failed
+    /// timetable sync again, and the operator's alerts every 5 minutes, for the
+    /// boats they suspend. The watch shows no notice itself.
     /// Flow: docs/flows/advisories.md#fetch-while-someone-is-looking
     private func startPolling() {
         for poll in polls { poll.cancel() }
@@ -336,6 +336,16 @@ final class WatchModel: NSObject, WCSessionDelegate, UNUserNotificationCenterDel
         guard let sync, active else { return }
         polls = [
             Task { [weak self] in await sync.pollRealtime { [weak self] in await self?.redraw() } },
+            Task { [weak self, clock] in
+                await sync.retryFailed(
+                    now: { clock.now() },
+                    onResult: { [weak self] outcome in
+                        // Nothing came: the complications reload a limited number of times a day.
+                        if case .failed(_, changed: false) = outcome { return }
+                        await self?.redraw()
+                        await self?.startPolling()
+                    })
+            },
             Task { [weak self, clock] in
                 await sync.pollAdvisories(now: { clock.now() }, onResult: { [weak self] _ in await self?.alertsChecked() })
             },
