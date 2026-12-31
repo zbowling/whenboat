@@ -62,8 +62,8 @@ for (const group of groups) {
   });
 }
 
-// liveContent replaces the iOS CatchGlance line and Android's liveCountdownText,
-// whose glance/cases.json `live` line and route it reproduces exactly.
+// The countdown reads exactly as glance/cases.json's `live` lines and routes,
+// which Kotlin's liveCountdownText also pins.
 describe("live/cases.json against glance/cases.json live", () => {
   const glance = loadJSON("glance/cases.json");
   for (const g of glance.live as Json[]) {

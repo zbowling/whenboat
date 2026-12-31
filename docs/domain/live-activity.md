@@ -235,7 +235,7 @@ margin and `B` the boarding lead:
 | `lastCall` | `max(leaveBy, P − T − 1 min)`. Leaving before it reaches the gate at least a minute before `P` by the rider's own minutes. **Exclusive:** at `lastCall` the countdown has moved on. | 5:04 |
 | `boardingFrom` | `P − B` | 5:10 |
 | `beThereBy` | `P − M` | 5:15 |
-| `endAt` | `retainUntil(s)`: the boat is surely gone by the data, so the activity ends, `Likely boarding` stops and a rolled-from note goes, as in the motion draft and today's `CatchGlance` | 5:20 |
+| `endAt` | `retainUntil(s)`: the boat is surely gone by the data, so the activity ends, `Likely boarding` stops and a rolled-from note goes, as in the motion draft | 5:20 |
 | `arrivalAt` | the sailing's `scheduledArrival` | 5:45 |
 
 - **The floor (never later).** `floor(s)` is the earliest of: the
@@ -645,11 +645,12 @@ Motion or health sensors could tell whether the rider is walking. v1 reads **GPS
 ## The engine: `liveContent`
 
 One pure function in all three engines, beside `travelBand`: Swift
-`LiveContent.make` (WhenBoatKit, new `Live.swift`), Kotlin `liveContent`
-(`:core`, new `Live.kt`), TypeScript `liveContent`
+`LiveContent.make` (WhenBoatKit, `Live.swift`), Kotlin `liveContent`
+(`:core`, `Live.kt`), TypeScript `liveContent`
 (`web/src/lib/engine/live.ts`). The web shows nothing, but TypeScript is
-the reference that passes the fixtures first. It replaces `CatchGlance`
-and `liveCountdownText`, whose `live` fixture line it reproduces exactly.
+the reference that passes the fixtures first. Its countdown reads exactly as
+the `live` lines of `glance/cases.json`, which Kotlin's `liveCountdownText`
+also pins; no app calls that function.
 
 As built, every engine finds `nextChangeAt` the same way: it collects the
 instants at which a field could change (each named boat's leave-by, last
@@ -959,7 +960,7 @@ Examples use the 5:20 (arrives 5:45), plan 15 + 5, next boat 6:05 (arrives
 | claim, cannot | `Can't walk to the 5:20 ferry in time` / `Can't drive to …` / `Can't bike to …` | `… 17:20 …` | `Can't walk to the 5:20 PM ferry in time` | existing (bike: specced 2026-12-07) |
 | claim, arrived | `You're at the terminal` | same | `You're at the terminal for the 5:20 PM ferry` | new |
 | note, lastCall roll (plain) | `Past your leave time for the 5:20 ferry` | `… 17:20 …` | `Past your leave time for the 5:20 PM ferry` | existing |
-| note, cancelled roll | `5:20 ferry cancelled` · `5:20 ferry skips this stop` · `5:20 ferry · no boarding here` · `5:20 ferry · no drop-off at Alameda Seaplane` | `17:20 …` | `5:20 PM ferry cancelled` (and so on) | existing (`CatchGlance`) |
+| note, cancelled roll | `5:20 ferry cancelled` · `5:20 ferry skips this stop` · `5:20 ferry · no boarding here` · `5:20 ferry · no drop-off at Alameda Seaplane` | `17:20 …` | `5:20 PM ferry cancelled` (and so on) | existing |
 | gone | `That sailing is no longer in the timetable` | same | same | existing (reconcile) |
 | boarding | `Likely boarding` | same | `The 5:20 PM ferry is likely boarding` | motion draft |
 | compact | `Now` | same | `Leave now` | new |
@@ -1400,7 +1401,7 @@ line below changes in travel-time.md, for an active trip only:
 | same, Apple row | When In Use only ... `requestLocation()` | still When In Use only (never Always); adds `UIBackgroundModes` `location` (WhenBoat only), `CLBackgroundActivitySession`, `CLLocationUpdate.liveUpdates` |
 | same, Android row | Never `ACCESS_BACKGROUND_LOCATION`, and no location foreground service | still never `ACCESS_BACKGROUND_LOCATION`; one `location` foreground service while a WhenBoat trip runs |
 | same, surfaces row | Live Activity ... never in v1 | the Live Activity (and its watch and CarPlay mirrors) and the Android trip notification show the claim; every other surface unchanged |
-| same, Settings footer | "only while it's open" | owner copy, draft: "WhenBoat uses your location on this device while it's open, and during a trip you start with On my way, to estimate how long it takes you to get to the terminal. WhenBoat never sends or saves your location." |
+| same, Settings footer | "only while it's open" | adds "during a trip you start with On my way" ([commute-model.md "Permission strings"](commute-model.md#permission-strings)) |
 | "Interactions", typed-only surfaces | the Live Activity content and the Android live countdown follow the armed alert's saved minutes | unchanged for layer 1; a trip with location is the one exception |
 | "In memory only" | fix, band, hold in process memory | unchanged, plus the pending "can't" (`memory.cannotSeen`, which holds a fix time). The trip's follow state (sailing ids, roll reasons, `trip.startedAt`, `trip.stopped`) lives in the activity's content (iOS) or the service's memory (Android). The redaction tests and the log ban extend to `LiveContent`'s claim fields, `follow` and `memory` |
 | [inventory.md](../privacy/inventory.md) | "no background location" | "background location only during a trip you start, shown by the system's indicator, ending by itself" |
@@ -1442,12 +1443,11 @@ Each changes in the same change as the code.
     starting. This is the app's first foreground-service type declaration.
     `SCHEDULE_EXACT_ALARM` is already declared.
   - Woodstock: no new permission (13a only).
-- **Purpose strings** (owner copy; pinned by
-  `HereChecksTests.purposeStringsAndNoBackgroundLocation`). Draft:
-  "WhenBoat uses your location on this device to estimate how long it
-  takes you to get to the terminal and, after you tap On my way, whether
-  you'll make your boat. WhenBoat never sends or saves your location."
-  Woodstock's stays as approved.
+- **Purpose strings** (pinned by
+  `HereChecksTests.purposeStringsAndNoBackgroundLocation`). WhenBoat's adds
+  `after you tap On my way, whether you'll make your boat`; Woodstock's
+  doesn't. Both are in
+  [commute-model.md "Permission strings"](commute-model.md#permission-strings).
 - **Background modes.** `UIBackgroundModes` gains `location` in WhenBoat
   only. Every install carries it, whether or not the rider uses trips.
   The macOS build of the shared Info.plist probably ignores it
