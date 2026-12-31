@@ -137,7 +137,7 @@ private fun AppViewModel.openShared(link: BoatLink) {
 }
 
 @OptIn(ExperimentalCoroutinesApi::class)
-@Suppress("TooManyFunctions", "LargeClass") // One entry point per screen action, as the screens call them.
+@Suppress("TooManyFunctions") // One entry point per screen action, as the screens call them.
 class AppViewModel(
     app: Application,
     private val saved: SavedStateHandle,
