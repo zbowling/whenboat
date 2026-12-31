@@ -1355,10 +1355,10 @@ a simulator.
   with `Open Settings`; the switch shows the wish AND a precise grant
   (`TripChooser.setupState`; approximate reads off with `Precise Location
   is off`, and the usual time keeps a typed time). There is one location path: the
-  existing `HereController` and `CoreLocationProvider`, with
-  `findsTerminal` on (a fix whenever the main screen shows with the switch
+  existing `HereController` and `CoreLocationProvider`, which take a fix
+  whenever the main screen shows with the switch
   on, and a confirming fix after 20 s, at most twice per trigger, so
-  `nearHold` can settle between two close terminals). The refresh follows
+  `nearHold` can settle between two close terminals. The refresh follows
   `Pace.refixAt` (pace/cases.json): the band the answer uses, the drive
   floor's beyond the walk table, and a gate fix with no band, so the
   at-the-terminal answer holds; `Custom time` refreshes only
