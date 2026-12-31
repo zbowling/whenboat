@@ -461,20 +461,22 @@ class TripController(
         shownVisit = v
         chosen.value = next
         if (next.from != null && next.to != null) firstRun.value = false
-        if (firstChoice && visible.value) shown(p, next, settled)
+        if (visible.value) shown(p, next, settled, firstChoice)
     }
 
     /**
-     * The first choice of a visit, while visible: a pick it shows is renewed
-     * (`lastShownAt`), once, and the hint counts the visit only when it shows.
+     * A choice while visible. The visit's first renews a pick it shows
+     * (`lastShownAt`). The hint counts the visit once, when it shows: with the
+     * first choice, or later with a fix or a remembered trip.
      */
     private suspend fun shown(
         p: Profile,
         next: TripChoice,
         d: TripDevice,
+        first: Boolean,
     ) {
-        val renew = next.source == TripSource.Pick && d.pick != null
-        val counted = tripHint(next, d)
+        val renew = first && next.source == TripSource.Pick && d.pick != null
+        val counted = !hintCounted.value && tripHint(next, d)
         if (counted) hintCounted.value = true
         if (!renew && !counted) return
         val now = p.now()
@@ -553,9 +555,9 @@ class TripController(
     }
 
     /**
-     * An alert the rider set for the trip on screen is a look that counts as a
-     * pick, in the memory only (it never becomes the stored pick), as on Apple
-     * and the web. It replaces this visit's automatic entry.
+     * An alert the rider set for the trip on screen, or `On my way`, is a look
+     * that counts as a pick, in the memory only (it never becomes the stored
+     * pick), as on Apple and the web. It replaces this visit's automatic entry.
      */
     fun alertSet(
         from: String,
