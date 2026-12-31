@@ -10,6 +10,7 @@ import { shareable } from "../src/lib/client/share-sheet";
 import {
   byRoute,
   keepsReport,
+  timeOf,
   onItsWay,
   parseView,
   portrait,
@@ -69,6 +70,15 @@ const fx = loadJSON<{
   shareable: { cases: { id: string; vessel: Vessel; now: string; expect: Partial<SharedBoat> }[] };
 }>("live-map/rows.json");
 const nameOf = (id: string | null) => (id === null ? null : (fx.names[id] ?? null));
+
+describe("a report's time that can't be read", () => {
+  it("is left out: it has no clock time and doesn't end the report", () => {
+    expect(timeOf("soon", "America/Los_Angeles", "h12")).toBeNull();
+    expect(timeOf(null, "America/Los_Angeles", "h12")).toBeNull();
+    expect(timeOf("2026-12-07T17:20:00-08:00", "America/Los_Angeles", "h24")).toBe("17:20");
+    expect(keepsReport(0, "soon", 1000)).toBe(true);
+  });
+});
 
 describe("live-map/rows.json", () => {
   for (const c of fx.lines.cases)

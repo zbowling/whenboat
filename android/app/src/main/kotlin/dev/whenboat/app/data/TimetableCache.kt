@@ -111,16 +111,22 @@ class TimetableCache(
         if (etag != null) write(file("$name.etag"), etag) else file("$name.etag").delete()
     }
 
+    /** Whether [manifest]'s file for [date] is on disk. One that can't be used is deleted, so it is downloaded again. */
     fun hasDay(
-        version: String,
+        manifest: Manifest,
         date: String,
-    ) = File(File(days, safe(version)), "$date.json").isFile
+    ) = decodeOrDrop(dayFile(manifest.schedule.version, date)) { usableDay(it, date, manifest) } != null
 
     fun putDay(
         version: String,
         date: String,
         body: String,
-    ) = write(File(File(days, safe(version)), "$date.json"), body)
+    ) = write(dayFile(version, date), body)
+
+    private fun dayFile(
+        version: String,
+        date: String,
+    ) = File(File(days, safe(version)), "$date.json")
 
     /** Keeps only [version]'s files (its catalog, and its days from [oldest] onward plus any dates in [keep]). */
     fun prune(
@@ -184,22 +190,27 @@ class TimetableCache(
     /**
      * Everything on disk as one snapshot. Files that can't be read or used (a
      * torn write, a corrupt disk, a time that isn't one) are deleted, so the bundled snapshot or the next
-     * sync puts them back instead of the app answering from a hole.
+     * sync puts them back instead of the app answering from a hole. A lost
+     * day also clears the time of the last sync, so the app syncs when it
+     * next opens.
      */
     fun load(): TimetableSnapshot {
         val manifest = decodeOrDrop(file("manifest.json")) { WireJson.decodeFromString(Manifest.serializer(), it) }
         val catalog = manifest?.let(::catalogFor)
         val realtime = decodeOrDrop(file("realtime.json")) { WireJson.decodeFromString(RealtimeDoc.serializer(), it) }
-        val meta = meta()
+        val saved =
+            manifest
+                ?.let { m -> File(days, safe(m.schedule.version)).listFiles { f -> f.name.endsWith(".json") } }
+                .orEmpty()
         val dayFiles =
             manifest
                 ?.let { m ->
-                    File(days, safe(m.schedule.version))
-                        .listFiles { f -> f.name.endsWith(".json") }
-                        .orEmpty()
+                    saved
                         .mapNotNull { f -> decodeOrDrop(f) { usableDay(it, f.name.removeSuffix(".json"), m) } }
                         .associateBy { it.date }
                 }.orEmpty()
+        if (dayFiles.size < saved.size) runCatching { putMeta(meta().copy(lastSyncAt = null)) }
+        val meta = meta()
         return TimetableSnapshot(
             manifest = manifest,
             catalog = catalog,
@@ -237,7 +248,7 @@ class TimetableCache(
 
 /**
  * [body] as [manifest]'s file for [date], with every stop's times readable: the board relies on both. Null for any other
- * file. Checked when a file comes and when it is read back.
+ * file. Checked when a file comes, before a sync keeps one it finds, and when it is read back.
  * Flow: docs/flows/timetable-data.md#sync-the-timetable
  */
 internal fun usableDay(

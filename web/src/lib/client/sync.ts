@@ -27,7 +27,7 @@
 import type { DayFile, RealtimeDoc } from "../engine/board";
 import { localDate } from "../engine/time";
 import type { Fetched } from "./api";
-import { type DataCache, DEFAULT_TIME_ZONE, wantedDates } from "./cache";
+import { type DataCache, DEFAULT_TIME_ZONE, isUsableDay, wantedDates } from "./cache";
 import { type Manifest, realtimeLink, type TerminalCatalog } from "./contract";
 import { cacheCoversToday } from "./snapshot";
 
@@ -69,7 +69,7 @@ export interface SyncResult extends Reported {
   fallback: boolean;
 }
 
-/** A wanted day file that answered 404 (inside coverage, or with no coverage not `not_covered`). */
+/** A wanted day file that can't be used, or that answered 404 (inside coverage, or with no coverage not `not_covered`). */
 class MissingDay extends Error {}
 
 /**
@@ -149,7 +149,11 @@ export class TimetableSync {
       const results = await Promise.allSettled(
         this.wanted(manifest, started).map(async (d) => {
           const r = await get<DayFile>(manifest.links.day.replace("{date}", d));
-          if (r.kind === "ok") cache.putDay(version, d, r.body);
+          if (r.kind === "ok") {
+            if (!isUsableDay(r.body, { date: d, version, region: manifest.region }))
+              throw new MissingDay(`day ${d}: not usable`);
+            cache.putDay(version, d, r.body);
+          }
           // Dates outside known coverage are never asked for (wanted), so
           // with coverage known every 404 is inside it.
           else if (r.kind === "missing" && !coverageKnown && r.code === "not_covered")

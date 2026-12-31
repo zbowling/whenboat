@@ -162,20 +162,51 @@ struct SyncMissingDayTests {
         #expect(store.state.lastSyncError == nil)
     }
 
-    /// A file saved before syncs refused it: it is removed when it is read back, and the next refresh brings a good one.
-    @Test func aSavedDayWhoseTimesCantBeReadIsAskedForAgain() async throws {
+    /// An earlier build's interrupted download can have left a day that can't be used: it is asked for again before
+    /// the new version answers.
+    @Test(arguments: ["time", "region"])
+    func aDayLeftByAnInterruptedDownloadIsChecked(_ wrong: String) async throws {
         let now = DemoData.screenshotInstant
         let service = FakeService()
         service.serve(try .demo(version: "v-a", around: now))
         let store = tempStore()
         let sync = SyncEngine(config: .init(baseURL: service.baseURL), store: store, session: service.session)
         #expect(await sync.refresh(now: now) == .updated(version: "v-a"))
-        var day = try #require(store.day("2026-12-07"))
+        let b = try ServiceTimetable.demo(version: "v-b", around: now)
+        var day = try JSONDecoder.wb.decode(DayFile.self, from: try #require(b.days["2026-12-07"]))
+        if wrong == "time" { day.trips[0].stops[0].departure = "soon" } else { day.region = "elsewhere" }
+        try store.stage(version: "v-b").write(day, to: "days/2026-12-07.json")
+        service.serve(b)
+        #expect(await sync.refresh(now: now + 60) == .updated(version: "v-b"))
+        #expect(store.day("2026-12-07")?.region == "sfbay")
+        #expect(ClockState.make(settings: commuteSettings(), store: store, now: now, deviceTimeZone: DemoData.zone)?.answer.state == .leave)
+    }
+
+    /// A file saved before syncs refused it: it is removed when it is read back, and the next refresh brings a good one.
+    /// Until then no day after it is offered as if that day had no boats.
+    @Test(arguments: ["2026-12-06", "2026-12-07", "2026-12-08"])
+    func aSavedDayWhoseTimesCantBeReadIsAskedForAgain(_ date: String) async throws {
+        let now = DemoData.screenshotInstant
+        let service = FakeService()
+        service.serve(try .demo(version: "v-a", around: now))
+        let store = tempStore()
+        let sync = SyncEngine(config: .init(baseURL: service.baseURL), store: store, session: service.session)
+        #expect(await sync.refresh(now: now) == .updated(version: "v-a"))
+        let whole = store.state.cached
+        var day = try #require(store.day(date))
         day.trips[0].stops[0].departure = "soon"
-        try store.writeRaw(JSONEncoder.wb.encode(day), to: "days/2026-12-07.json")
-        #expect(ClockState.make(settings: commuteSettings(), store: store, now: now, deviceTimeZone: DemoData.zone)?.answer.state != .leave)
-        #expect(!store.hasDay("2026-12-07"))
+        try store.writeRaw(JSONEncoder.wb.encode(day), to: "days/\(date).json")
+        let board = try #require(
+            store.board(from: "sf-ferry-building", to: "alameda-seaplane", windowStart: "2026-12-06", days: 4, now: now))
+        #expect(!store.hasDay(date))
+        #expect(store.state.lastSync == nil)
+        let held = date == "2026-12-06" ? Coverage(start: "2026-12-07", end: "2026-12-21") : Coverage(start: "2026-12-06", end: date)
+        #expect(store.state.cached == held)
+        #expect(
+            board.dates.filter { $0.status == .notCovered }.map(\.date)
+                == ["2026-12-06", "2026-12-07", "2026-12-08", "2026-12-09"].filter { $0 < held.start || $0 >= held.end })
         #expect(await sync.refresh(now: now + 60) == .unchanged)
+        #expect(store.state.cached == whole)
         #expect(ClockState.make(settings: commuteSettings(), store: store, now: now, deviceTimeZone: DemoData.zone)?.answer.state == .leave)
     }
 

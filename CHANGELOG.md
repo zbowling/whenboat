@@ -640,11 +640,11 @@ Landing → Jack London Square`.
   when the phone's storage is full. They could come back the next time the app
   started. On iPhone, iPad, Mac and Android.
 - A timetable file with a time that can't be read, or a link that isn't one, is
-  refused, and the boats before it stay. It could close the app. On iPhone,
-  iPad, Mac, Apple Watch and Android.
+  refused, and the boats before it stay. It could close the app, or leave the
+  web board without its boats. On every platform.
 - A live departure time that can't be read is left out, and the rest of the
-  report still counts. It could close the Android app each time it opened. On
-  every platform.
+  report still counts. It could close the Android app each time it opened, and
+  stop Live boats updating on the web. On every platform.
 - Close to departure, losing your location no longer moves your leave time
   later. The last estimate stays for up to 15 minutes, and the note says
   where you were and when. If you are now plainly farther away, the leave

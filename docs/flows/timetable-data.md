@@ -80,9 +80,10 @@ what is cached. [Rules](../api.md#caching-and-validators).
   never "no boats". The days that came are kept, the time of the last good sync
   doesn't move, and the next sync asks for that day again.
 - **A day file for another region, date or version, or with a time that can't be
-  read, is refused** in the apps and counts as missing: the sync fails, the days
-  before it are used, and it is asked for again. One already saved is dropped
-  when it is read.
+  read, is refused** and counts as missing: the sync fails, the days before it
+  are used, and it is asked for again. One already saved is dropped when it is
+  read, and the days in use end before it. A sync that finds a saved day of a new
+  version checks it the same way before keeping it.
 - **After a failure**, while the app or the board is on screen, it tries again
   after 30 seconds, then twice as long each time up to 5 minutes. A
   `Retry-After` is the least it waits, up to 15 minutes. It tries at once when
@@ -93,8 +94,8 @@ what is cached. [Rules](../api.md#caching-and-validators).
   when the last good sync was, or that it couldn't update.
 
 <!-- code -->
-- Web: `wantedDates` in [cache.ts](../../web/src/lib/client/cache.ts); `run` in [sync.ts](../../web/src/lib/client/sync.ts)
-- Apple: `timesParse` in [Models.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/Models.swift); `day` in [SnapshotStore.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/SnapshotStore.swift); `performRefresh` in [Sync.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/Sync.swift); `retryFailed` in [SyncRetry.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/SyncRetry.swift)
+- Web: `isUsableDay`, `wantedDates` in [cache.ts](../../web/src/lib/client/cache.ts); `run` in [sync.ts](../../web/src/lib/client/sync.ts)
+- Apple: `usable` in [Models.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/Models.swift); `day` in [SnapshotStore.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/SnapshotStore.swift); `performRefresh` in [Sync.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/Sync.swift); `retryFailed` in [SyncRetry.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/SyncRetry.swift)
 - Android: `usableDay` in [TimetableCache.kt](../../android/app/src/main/kotlin/dev/whenboat/app/data/TimetableCache.kt); `wantedDates`, `sync` in [TimetableRepository.kt](../../android/app/src/main/kotlin/dev/whenboat/app/data/TimetableRepository.kt); `retryWhenDue` in [VisibleRefresh.kt](../../android/app/src/main/kotlin/dev/whenboat/app/data/VisibleRefresh.kt)
 <!-- /code -->
 

@@ -281,6 +281,31 @@ class TimetableRepositoryTest {
             assertOneVersion(r, "v2")
         }
 
+    /** An earlier build's interrupted download left a day that can't be used: it is asked for before the new version answers. */
+    @Test
+    fun aDayLeftByAnInterruptedDownloadIsChecked() =
+        runTest {
+            val r = repo()
+            r.sync()
+            val days = tmp.root.resolve("timetable/days")
+            val left = days.resolve("v2/2026-12-07.json").also { it.parentFile!!.mkdirs() }
+            left.writeText(
+                days
+                    .resolve("v1/2026-12-07.json")
+                    .readText()
+                    .replace(""""v1"""", """"v2"""")
+                    .replaceFirst(Regex(""""departure":"[^"]+""""), """"departure":"soon""""),
+            )
+            api.version = "v2"
+            assertEquals(SyncOutcome.Updated, r.sync())
+            assertEquals(
+                "v2",
+                r.snapshot.value.manifest!!
+                    .schedule.version,
+            )
+            assertEquals(6, r.snapshot.value.days.size)
+        }
+
     /** A file saved before syncs refused it: it is dropped when it is read back, and the next sync brings a good one. */
     @Test
     fun aSavedDayWhoseTimesCantBeReadIsAskedForAgain() =
@@ -291,6 +316,12 @@ class TimetableRepositoryTest {
             val r = repo()
             r.load()
             assertNull(r.snapshot.value.days["2026-12-07"])
+            assertNull(
+                repo()
+                    .also { it.load() }
+                    .snapshot.value.lastSyncAt,
+                "the app syncs when it next opens",
+            )
             val board = r.snapshot.value.board("sf-ferry-building", "alameda-seaplane", DateWindow("2026-12-07", 1), clock.instant())!!
             assertTrue(board.sailings.isEmpty())
             assertEquals(SyncOutcome.Updated, r.sync())

@@ -117,19 +117,29 @@ public final class SnapshotStore: @unchecked Sendable {
     public var realtime: RealtimeDoc? { read("realtime.json") }
 
     /// The active timetable's file for `date`. One that can't be used, such as a file with an unreadable time saved
-    /// before syncs refused it, is removed, so the next refresh asks for that day again.
+    /// before syncs refused it, is removed: the coverage no longer spans that day, and the app syncs when it next opens.
     /// Flow: docs/flows/timetable-data.md#sync-the-timetable
     public func day(_ date: String) -> DayFile? {
-        let name = path("days/\(date).json")
+        let file = "days/\(date).json"
+        let name = path(file)
         if let cached = lock.withLock({ memo[name] }) as? DayFile { return cached }
         let url = directory.appendingPathComponent(name)
         guard let data = try? Data(contentsOf: url) else { return nil }
-        guard let file = try? JSONDecoder.wb.decode(DayFile.self, from: data), file.timesParse else {
+        // The manifest beside this file, whichever timetable is in use by now.
+        guard let day = DayFile.usable(data, on: date, of: read(name.dropLast(file.count) + "manifest.json")) else {
             try? FileManager.default.removeItem(at: url)
+            guard path(file) == name else { return nil }
+            updateState {
+                $0.lastSync = nil
+                guard let c = $0.cached, c.start <= date, date < c.end else { return }
+                let start = c.start == date ? WBTime.addDays(date, 1) : c.start
+                let end = c.start == date ? c.end : date
+                $0.cached = start < end ? Coverage(start: start, end: end) : nil
+            }
             return nil
         }
-        lock.withLock { memo[name] = file }
-        return file
+        lock.withLock { memo[name] = day }
+        return day
     }
 
     /// Whether the active timetable has a file for `date` (without decoding it).
@@ -167,12 +177,12 @@ public final class SnapshotStore: @unchecked Sendable {
         from: String, to: String, windowStart: String, days: Int, now: Date, marked: Bool = true
     ) -> DepartureBoard? {
         guard let manifest, let a = terminal(from), let b = terminal(to) else { return nil }
-        let st = state
         var files: [String: DayFile] = [:]
         for i in 0..<days {
             let d = WBTime.addDays(windowStart, i)
             if let f = day(d) { files[d] = f }
         }
+        let st = state  // after the days: reading one may end the coverage
         let start = BoardBuilder.PairTerminal(a), end = BoardBuilder.PairTerminal(b)
         var board = BoardBuilder.build(
             .init(
@@ -281,6 +291,15 @@ public final class SnapshotStore: @unchecked Sendable {
         /// The run of staged days from `start` (see `SnapshotStore.contiguousDays`).
         public func contiguousDays(from start: String, today: String, limit: String?) -> Coverage? {
             SnapshotStore.contiguousDays(from: start, today: today, limit: limit, has: hasDay)
+        }
+
+        /// Removes the days that can't be used, such as ones an earlier build left behind unchecked.
+        func dropUnusableDays(of manifest: Manifest) {
+            let days = directory.appendingPathComponent("days")
+            for name in (try? FileManager.default.contentsOfDirectory(atPath: days.path)) ?? [] where name.hasSuffix(".json") {
+                let data = try? Data(contentsOf: days.appendingPathComponent(name))
+                if data.flatMap({ DayFile.usable($0, on: String(name.dropLast(5)), of: manifest) }) == nil { remove("days/\(name)") }
+            }
         }
 
         /// Removes a file that no longer belongs (a day that failed a check).

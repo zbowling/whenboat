@@ -207,6 +207,7 @@ public actor SyncEngine {
         let version = manifest.schedule.version
         let staging = try store.stage(version: version)
         store.seed(staging, daysFrom: start)
+        staging.dropUnusableDays(of: manifest)
         if !staging.has("terminals.json") {
             let (t, _, code) = try await get(manifest.links.terminals, etag: nil)
             guard code == 200, let t else { throw URLError(.badServerResponse) }
@@ -233,9 +234,7 @@ public actor SyncEngine {
         let path = manifest.links.day.replacingOccurrences(of: "{date}", with: date)
         let (data, _, code) = try await get(path, etag: nil)
         guard code == 200, let data else { return .failure(.missingDay(date)) }
-        guard let file = try? JSONDecoder.wb.decode(DayFile.self, from: data), file.region == manifest.region,
-            file.date == date, file.schedule.version == manifest.schedule.version, file.timesParse
-        else { return .failure(.mismatch("day \(date)")) }
+        guard DayFile.usable(data, on: date, of: manifest) != nil else { return .failure(.mismatch("day \(date)")) }
         return .success(data)
     }
 

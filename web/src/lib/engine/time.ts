@@ -11,9 +11,9 @@ export const parseInstant = (iso: string): number => {
   return ms;
 };
 
-/** A time as received, or null when it is missing or can't be read. */
+/** A time as received, or null when it is missing or can't be read; one without an offset names no instant. */
 export const readableInstant = (iso: string | null | undefined): string | null =>
-  iso && !Number.isNaN(Date.parse(iso)) ? iso : null;
+  iso && /T.*(?:Z|[+-]\d{2}:\d{2})$/.test(iso) && !Number.isNaN(Date.parse(iso)) ? iso : null;
 
 export interface LocalParts {
   year: number;

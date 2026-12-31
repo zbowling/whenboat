@@ -8,7 +8,8 @@ import { boats as models } from "../../../brand/bay/tables.json";
 import { API_BASE, REGION } from "../config";
 import { afterGate, tr } from "../engine/i18n";
 import { boatFacts, type BoatFacts, type BoatFactsLabel, type BoatLabel, findBoat } from "../engine/labels";
-import { clockTime } from "../engine/time";
+import { clockTime, readableInstant } from "../engine/time";
+import type { Clock } from "../engine/types";
 import { apiUrl, getJSON } from "./api";
 import { $, h, s, setText, shareSvg, show, waterSvg } from "./dom";
 import { ui, uiLang } from "./i18n";
@@ -219,8 +220,16 @@ export const reportAge = (observedAt: string, now: number): number =>
  * newest position; null, when it gives none, holds nothing back.
  * Flow: docs/flows/live-boats.md#poll-while-the-tab-is-open
  */
-export const keepsReport = (fetchedAt: number, observedAt: string | null, now: number): boolean =>
-  now - fetchedAt <= KEEP_MS.fetched && (observedAt === null || now - Date.parse(observedAt) <= KEEP_MS.observed);
+export function keepsReport(fetchedAt: number, observedAt: string | null, now: number): boolean {
+  const newest = readableInstant(observedAt);
+  return now - fetchedAt <= KEEP_MS.fetched && (newest === null || now - Date.parse(newest) <= KEEP_MS.observed);
+}
+
+/** A report's time on the rider's clock; null when it gives none that can be read. */
+export function timeOf(iso: string | null, timeZone: string, clock: Clock): string | null {
+  const at = readableInstant(iso);
+  return at === null ? null : clockTime(Date.parse(at), timeZone, clock);
+}
 
 /** What stays of a report too old to show: its docks. */
 const docksOf = ({ terminals }: VesselsDoc): VesselsDoc => ({
@@ -956,7 +965,7 @@ export function bootLiveBoats(deps: LiveBoatsDeps): SelectTab {
       setText(heard, why);
       return;
     }
-    const at = doc?.observedAt ?? null;
+    const at = readableInstant(doc?.observedAt);
     const age = at ? reportAge(at, now()) : null;
     setText(
       ago,
@@ -1047,7 +1056,7 @@ export function bootLiveBoats(deps: LiveBoatsDeps): SelectTab {
     const tz = deps.timeZone();
     const names = new Map((doc?.terminals ?? []).map((t) => [t.id, t.shortName]));
     const name = (id: string | null) => (id ? (names.get(id) ?? null) : null);
-    const time = (iso: string | null) => (iso ? clockTime(Date.parse(iso), tz, deps.clock()) : null);
+    const time = (iso: string | null) => timeOf(iso, tz, deps.clock());
 
     // The rows are rebuilt each refresh: a row (or its ✕) that had the keyboard's focus gets it back.
     const active = list.contains(document.activeElement) ? document.activeElement : null;

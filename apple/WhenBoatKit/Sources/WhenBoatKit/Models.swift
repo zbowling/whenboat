@@ -88,7 +88,7 @@ public struct Sailing: Codable, Hashable, Sendable, Identifiable {
     public var suspension: BoatSuspension?
 
     /// `scheduledDeparture` as an instant. It parses: a day file whose times don't is refused when it is
-    /// downloaded or read back (`DayFile.timesParse`), and the bundled ones are checked when they are built.
+    /// downloaded or read back (`DayFile.usable`), and the bundled ones are checked when they are built.
     public var scheduledInstant: Date { WBTime.parse(scheduledDeparture)! }  // swiftlint:disable:this parsed_unwrap
 }
 
@@ -195,9 +195,16 @@ public struct DayFile: Codable, Hashable, Sendable {
     public var carriedForward: [String]?
     public var trips: [DayTrip]
 
-    /// Whether every stop's times parse. The board and the engine rely on it, so a sync and the store refuse a file that fails it.
+    /// `data` as `manifest`'s file for `date`, with every stop's times readable: the board and the engine rely on both.
+    /// Nil for any other file. Checked when a file comes, before a sync keeps one it finds, and when it is read back.
     /// Flow: docs/flows/timetable-data.md#sync-the-timetable
-    var timesParse: Bool {
+    static func usable(_ data: Data, on date: String, of manifest: Manifest?) -> Self? {
+        guard let file = try? JSONDecoder.wb.decode(Self.self, from: data), file.date == date, file.timesParse else { return nil }
+        guard let manifest else { return file }
+        return file.region == manifest.region && file.schedule.version == manifest.schedule.version ? file : nil
+    }
+
+    private var timesParse: Bool {
         trips.allSatisfy { trip in
             trip.stops.allSatisfy { [$0.arrival, $0.departure].allSatisfy { $0 == nil || $0.flatMap(WBTime.parse) != nil } }
         }

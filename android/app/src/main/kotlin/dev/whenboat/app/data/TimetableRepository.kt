@@ -159,7 +159,7 @@ class TimetableRepository(
                     }
 
                     BundleAction.TopUp -> {
-                        wanted.filterNot { cache.hasDay(m.schedule.version, it) }.toSet().takeIf {
+                        wanted.filterNot { cache.hasDay(m, it) }.toSet().takeIf {
                             it.isNotEmpty() ||
                                 catalogMissing
                         }
@@ -246,7 +246,7 @@ class TimetableRepository(
         // Commit the manifest once its catalog and today's file (or nothing at all is covered) are on disk.
         val usable =
             cache.hasTerminals(manifest.schedule.version) &&
-                (cache.hasDay(manifest.schedule.version, today) || wantedDates(manifest, today).none { it >= today })
+                (cache.hasDay(manifest, today) || wantedDates(manifest, today).none { it >= today })
         if (usable) {
             if (fetched.body != null) cache.putManifest(fetched.body, fetched.etag)
             cache.prune(manifest.schedule.version, oldest = addDays(today, -1), keep = expiredKeep(manifest, today))
@@ -320,7 +320,7 @@ class TimetableRepository(
     private suspend fun fetchDays(manifest: Manifest): Pair<Boolean, SyncOutcome.Failed?> {
         val version = manifest.schedule.version
         val today = localDate(clock.instant(), manifest.timeZone)
-        val pending = ArrayDeque((wantedDates(manifest, today) + expiredKeep(manifest, today)).filterNot { cache.hasDay(version, it) })
+        val pending = ArrayDeque((wantedDates(manifest, today) + expiredKeep(manifest, today)).filterNot { cache.hasDay(manifest, it) })
         var changed = false
         var failure: SyncOutcome.Failed? = null
         var done = false
