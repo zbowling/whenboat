@@ -79,13 +79,21 @@ before the merge.
   nothing to a store, a tester or the update feed.
 - [ ] Run the build on each platform, the Mac app included
   ([testing.md](../testing.md)).
+- [ ] Test the DMG's self-update before it's published: an older direct build
+  has to find `N` in a test feed and install it. Use a separate Mac or user
+  account, because the direct app shares its bundle id and settings with the
+  App Store one.
 
 **Done when** the archives, both bundles and the notarized DMG all carry `N`.
 
 ## 4. Send it to testers
 
-- [ ] Update Play's [Data safety](store-worksheet.md#google-play-data-safety)
-  form for both apps **before** the upload. It covers closed testing too.
+- [ ] If an answer changed, save Play's
+  [Data safety](store-worksheet.md#google-play-data-safety) form for each app
+  **before** the upload. It covers closed testing too.
+- [ ] Read Play's Publishing overview for both apps. An upload by script also
+  sends every unsent change there to review, a saved form included. If
+  something is already in review, wait for it.
 - [ ] Upload the Apple builds, add them to Public beta and submit them for
   Beta App Review ([section 4](ship-a-build.md#4-app-store-connect-testflight)).
 - [ ] Upload both bundles to Play's closed testing track
@@ -110,7 +118,7 @@ found here means a new build number: go back to step 3.
 - [ ] Submit all three App Store versions, with manual release: WhenBoat iOS,
   WhenBoat macOS and Woodstock iOS. Check that each has build `N` attached
   ([section 5](ship-a-build.md#5-app-store-the-version-screenshots-and-submission)).
-- [ ] Promote both apps on Google Play from closed testing to production. With
+- [ ] In Play Console, promote both apps from closed testing to production. With
   managed publishing on, they wait for step 6 after Google approves; with it
   off, they go live at once.
 
@@ -118,10 +126,11 @@ found here means a new build number: go back to step 3.
 
 ## 6. Release
 
-Release every channel together, so riders on each get the same version.
+Release each platform when its review is done. None waits for another; write
+down in [state.md](../state.md#at-a-glance) which one is behind.
 
-- [ ] Publish the changed [App Privacy](store-worksheet.md#apple-app-privacy-nutrition-label)
-  answers. The owner presses Publish.
+- [ ] If an [App Privacy](store-worksheet.md#apple-app-privacy-nutrition-label)
+  answer changed, the owner publishes it first.
 - [ ] App Store Connect: release WhenBoat iOS, WhenBoat macOS and Woodstock.
 - [ ] Play Console: **Publish changes** for WhenBoat and for Woodstock.
 - [ ] **Publish the Mac DMG** from the same build. This makes the GitHub
@@ -131,7 +140,11 @@ Release every channel together, so riders on each get the same version.
   SKIP_BUILD=1 $S/mac-direct.sh --publish <scratch>/release-N N <scratch>/mac-N
   ```
 
-  Set `MAC_NOTES` to notes that cover everything since the last DMG, which can
+  Within a day, every copy of the direct app is offered the update.
+  Creating the release also starts `release.yml`, which stops at its first job
+  while `CI_RELEASE_FROM_BUILD` is unset
+  ([tags and numbers](ci-release.md#tags-and-numbers)): check that variable
+  first. Set `MAC_NOTES` to notes that cover everything since the last DMG, which can
   be older than the last store version
   ([mac-direct.md](mac-direct.md#shipping-a-direct-build)).
 - [ ] If the assistant tools changed: from `web/`, run
@@ -155,8 +168,6 @@ the release.
 | API | `https://api.whenboat.com/v1/regions/sfbay/…`, each path the version added | 200 |
 | npm, if it changed | `npm view whenboat version` | The version in `web/agent/package.json` |
 
-- [ ] Install the DMG's previous version and choose `Check for Updates…`. It
-  should offer `N` and install it.
 - [ ] Open the released app from each store.
 
 ## 8. Write it down
@@ -176,4 +187,4 @@ the release.
 | A bad feature the apps can switch off | Switch it off in the [dashboard](../platforms/admin.md); no build needed |
 | A bad Worker or timetable | [Roll back](../operations.md#roll-back) |
 | A bad web deploy | Roll back the Worker ([automatic deploys](checklist.md#automatic-deploys)) |
-| One store is still in review | Hold the others, or release them and write down which channel is behind |
+| One store is still in review | Release the others. Don't cancel a review to line them up |
