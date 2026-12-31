@@ -76,7 +76,7 @@ One choice per FROM terminal, kept on the device:
 - The footnote ends with `© OpenStreetMap contributors` when a place's minutes
   come from the router or the table: FROM's, or TO's with a time set. The
   rider's own minutes need no credit
-  ([Attribution text](../domain/travel-time.md#attribution-text)).
+  ([License and attribution](../domain/travel-time.md#license-and-attribution)).
 - A saved place the table has no minutes for uses minutes the rider picks,
   remembered for that place and terminal. Until then the answer is untimed. So
   does one at a terminal where the trip's boats use another operator's gates
