@@ -197,7 +197,7 @@ Apple, Android and the web. The columns are in the order a trip happens:
 | Column | Shows | Style |
 |---|---|---|
 | `Leave` | `5:00` | regular `ink2`; medium `ink` on the highlighted row |
-| `Departs` | `5:20`, with the estimate (Android, web), the day of a boat past midnight or the gate (`Gate G`) under it | bold `ink`, 13 `ink2` under it |
+| `Departs` | `5:20`, with the estimate, the day of a boat past midnight or the gate (`Gate G`) under it | bold `ink`, 13 `ink2` under it |
 | `Arrives` | `5:45`, with the day under it when it isn't the departure's | regular `ink2` |
 | `Likely boat` | the name, then people and bikes with their glyphs | 15 `ink`, 13 `ink2` |
 | (no head) | the bell of a set reminder | `blue` |
@@ -233,8 +233,11 @@ one 13 `ink2` line under the times.
   repeats the heads under each date.
 - **Estimate.** `est. 5:30`, on the main screen's rows and in the full
   timetable, for a boat that runs while its estimate is fresh and differs from
-  the timetable. A boat past its leave time and one with no leave time show it
-  too.
+  the timetable. A boat past its leave time, one with no leave time and the boat
+  you're on show it too. A cancelled or suspended boat, or one that skips the
+  stop, never does. Heard as `estimated 5:30 PM`, before the arrival, also where
+  the arrival is the row's status: `5:20 PM ferry, estimated 5:30 PM, arrives at
+  5:45 PM`. Pinned by `rows/cases.json` `estimates`.
 - **Gate.** Rows of boats still to board show it, where the terminal has gates
   ([leave-time.md](../domain/leave-time.md#the-gate)). It is heard after the
   ferry, so it isn't taken for the arrival's: `6:05 PM ferry, Gate G, leave
