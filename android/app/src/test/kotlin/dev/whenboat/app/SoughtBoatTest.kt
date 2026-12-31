@@ -40,7 +40,7 @@ class SoughtBoatTest {
     private var time = 0L
     private var doc = report("Pisces")
 
-    /** The answer's likely boat, asked for now. */
+    /** The answer's likely boat, asked for at [time]. */
     private fun argo() = SoughtBoat(boatLabel("Argo", 400, 50), since = time)
 
     private fun report(vararg names: String) =

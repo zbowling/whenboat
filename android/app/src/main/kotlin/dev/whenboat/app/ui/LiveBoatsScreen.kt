@@ -686,7 +686,8 @@ fun LiveBoatsScreen(
         // One that isn't there is said to be missing, and never moves the map later.
         val found = if (d?.status == "live") sought?.let { s -> s.among(d.vessels.map { it.name }) } else null
         LaunchedEffect(d, fetchedAt, sought) {
-            if (d?.status != "live" || sought == null || sought.missed || fetchedAt < sought.since) return@LaunchedEffect
+            if (d?.status != "live" || sought == null) return@LaunchedEffect
+            if (sought.missed || fetchedAt < sought.since) return@LaunchedEffect
             val boat = found?.let { d.vessels[it] }
             if (boat == null) {
                 onSought(sought.copy(missed = true))

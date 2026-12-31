@@ -580,7 +580,7 @@ class ScreenshotTest {
 
     @Test fun widgetSmall() = widget("widget_small", R.layout.widget_small, 170, 170)
 
-    /** The demo's widget; [tooFar]: with the app's too-far flag, a minute old for the trip's terminal (travel-time.md "The too-far flag"). */
+    /** The demo's widget; [tooFar]: with a minute-old too-far flag for the trip's terminal (travel-time.md "The too-far flag"). */
     private fun widgetState(tooFar: Boolean): WidgetUiState {
         val usual = UiInputs(Demo.snapshot(), Demo.settings, emptyList(), Demo.now, "America/Los_Angeles", ClockFormat.H12)
         if (!tooFar) return widgetUiState(usual)

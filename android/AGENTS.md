@@ -273,11 +273,18 @@ advisory banner").
   sit under a `:core tableDay` heading (labels fixture `tableDays`),
   timetable rows after midnight show `:core dayLabel`, as on the web.
 - Rows are a table (`ui/SailingTable.kt`). Its Likely boat column comes from
-  `data/LikelyBoats.kt` and never changes an answer or a row's words
-  (`../docs/flows/likely-boat.md`).
-- The parking line (`ui/ParkingLine.kt`, `data/ParkingStore.kt`) shows only where
-  the manifest lists `parking`, and never changes an answer, a row or a
-  leave alert (`../docs/flows/parking.md`).
+  `data/LikelyBoats.kt`, names only sailings that run, and never changes an
+  answer or a row's words (`../docs/flows/likely-boat.md`).
+- The likely boats, the parking copy and the passenger counts reach the main
+  screen and the full timetable as one `RowFacts` (`AppViewModel.rowFacts`,
+  `UiInputs.with`).
+- The parking line (`ui/ParkingLine.kt`, `data/ParkingStore.kt`) and the
+  timetable's lot bars show only where the manifest lists `parking`, follow a
+  saved place's way of getting there for the trip on screen, and never change an
+  answer, a row or a leave alert (`../docs/flows/parking.md`).
+- Live boats never shows a report as live once `keepsReport` says it is too old
+  (`LiveReturnTest`). Its rows, groups and status run
+  `../service/fixtures/live-map/rows.json` (`LiveRowsTest`).
 - How full a boat usually is (`ui/BusySection.kt`, `ui/BusyPeople.kt`,
   `data/BusyStore.kt`) shows only where the manifest lists `busy`, on the main
   screen and the full timetable alone (`../docs/flows/how-full.md`).
