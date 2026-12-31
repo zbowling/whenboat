@@ -293,11 +293,23 @@ public enum ReminderPlanner {
         return renamed(board, date: date, departure: departure)
     }
 
-    /// What the sheet offers once its sailing is gone: up to two catchable
-    /// sailings after the departure it last showed. None when it never showed one.
-    public static func alternatives(to seen: SeenSailing, board: DepartureBoard, now: Date, plan: Plan) -> [String] {
-        guard seen.isOn(board), let departure = seen.scheduledDeparture else { return [] }
-        return alternatives(board, after: departure, excluding: seen.sailingId, now: now, plan: plan).map(\.sailing.id)
+    /// What the sheet says and offers while `board` doesn't list its sailing.
+    /// On a date the board verifies the sailing is gone: up to two catchable
+    /// sailings after the departure it last showed, none when it never showed
+    /// one. On any other date it may still run, so the sheet says there is no
+    /// verified timetable for that date and offers nothing in its place.
+    /// Flow: docs/flows/reminder.md#find-the-same-sailing
+    public static func unlisted(
+        _ seen: SeenSailing, board: DepartureBoard, now: Date, plan: Plan, lang: String = "en"
+    ) -> (message: String, alternatives: [String]) {
+        if let date = seen.serviceDate, !verifies(board, date),
+            let line = Labels.dateLine(date: date, status: .notCovered, today: WBTime.localDate(now, board.timeZone), lang: lang)
+        {
+            return (line, [])
+        }
+        guard seen.isOn(board), let departure = seen.scheduledDeparture else { return (goneMessage(lang), []) }
+        let after = alternatives(board, after: departure, excluding: seen.sailingId, now: now, plan: plan)
+        return (goneMessage(lang), after.map(\.sailing.id))
     }
 
     /// The alerts that have yet to sound: what a bell, `Reminder set` and
@@ -420,6 +432,11 @@ public struct SeenSailing: Hashable, Sendable {
 
     public init(_ s: Sailing) {
         self.init(sailingId: s.id, serviceDate: s.serviceDate, scheduledDeparture: WBTime.parse(s.scheduledDeparture))
+    }
+
+    /// The sailing as its leave alert saved it.
+    public init(_ r: ArmedReminder) {
+        self.init(sailingId: r.sailingId, serviceDate: r.serviceDate, scheduledDeparture: r.scheduledDeparture)
     }
 
     /// Whether a board is for the pair in this sailing's id.

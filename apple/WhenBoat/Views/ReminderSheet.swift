@@ -21,22 +21,28 @@ struct ReminderSheet: View {
     /// The sailing as a timetable last listed it: it may be renamed or dropped while the sheet is open.
     @State private var seen: SeenSailing?
 
+    /// The sailing as the sheet last showed it, or before that as its alert saved it: a sheet opened from an alert
+    /// has its boat although the timetable doesn't list it.
+    private var known: SeenSailing? {
+        seen ?? model.armedReminders.first { $0.sailingId == sailingId }.map(SeenSailing.init)
+    }
+
     /// The sheet's sailing as the newest timetable has it, under its new id after a rename; nil when it isn't there.
     private var listed: SeenSailing? {
         guard let s = state else { return nil }
-        return ReminderPlanner.sameSailing(seen ?? SeenSailing(sailingId: sailingId), board: s.board).map(SeenSailing.init)
+        return ReminderPlanner.sameSailing(known ?? SeenSailing(sailingId: sailingId), board: s.board).map(SeenSailing.init)
     }
 
-    /// The alert as it would be set now. For a sailing that is gone, the engine's words for that and the boats after it.
+    /// The alert as it would be set now. For a sailing the timetable doesn't list, what the engine says and offers.
     private func plan(_ s: ClockState, _ boat: SeenSailing) -> ReminderPlan {
         // The alert card names the terminals as the From and To rows do (Woodstock's dock labels).
         var plan = ReminderPlanner.plan(
             board: s.board.named(labels), sailingId: boat.sailingId, now: model.now, accessMinutes: access,
             marginMinutes: margin, sound: sound, style: s.style, lang: s.lang)
         if plan.result == .unknownSailing {
-            plan.alternatives = ReminderPlanner.alternatives(
-                to: boat, board: s.board, now: model.now,
-                plan: Plan(accessMinutes: access, marginMinutes: margin, placeLabel: nil))
+            let minutes = Plan(accessMinutes: access, marginMinutes: margin, placeLabel: nil)
+            (plan.text.message, plan.alternatives) = ReminderPlanner.unlisted(
+                boat, board: s.board, now: model.now, plan: minutes, lang: s.lang)
         }
         return plan
     }
@@ -55,7 +61,7 @@ struct ReminderSheet: View {
     var body: some View {
         NavigationStack {
             Form {
-                if let s = state, let boat = listed ?? seen, let departure = boat.scheduledDeparture, let date = boat.serviceDate {
+                if let s = state, let boat = listed ?? known, let departure = boat.scheduledDeparture, let date = boat.serviceDate {
                     let sailingId = boat.sailingId
                     let plan = plan(s, boat)
                     let armed = model.waitingReminders.first { $0.key == plan.key || $0.sailingId == sailingId }
@@ -174,6 +180,8 @@ struct ReminderSheet: View {
                             }
                             #endif
                         }
+                        // As wide without the primary button, so the links stay centered and whole.
+                        .frame(maxWidth: .infinity)
                         // Inset from the section's own rounded clip so the button keeps radius 14.
                         .padding(.vertical, 12)
                         .listRowInsets(EdgeInsets())
@@ -204,7 +212,7 @@ struct ReminderSheet: View {
         // On the sheet itself, never on a section: a form's lower sections appear only once scrolled to.
         .onAppear(perform: start)
         .onChange(of: state == nil) { start() }
-        .onChange(of: listed, initial: true) { _, now in seen = now ?? seen }
+        .onChange(of: listed, initial: true) { _, now in seen = now ?? known }
         // The words are about the minutes and the sound that were set, not the ones on screen now.
         .onChange(of: access) { outcome = nil }
         .onChange(of: margin) { outcome = nil }
@@ -213,11 +221,10 @@ struct ReminderSheet: View {
 
     /// The rider's minutes and sound, once, as the sheet opens (or as soon as there is a timetable).
     private func start() {
-        guard !loaded, let s = state, let sailing = s.board.sailings.first(where: { $0.id == sailingId }) else { return }
-        let key = ReminderPlanner.key(
-            region: s.board.region, serviceDate: sailing.serviceDate, tripId: sailing.tripId, originId: s.from.id)
+        guard !loaded, let s = state, let id = (listed ?? known)?.sailingId, let boat = SailingAddress(sailingId: id) else { return }
+        let key = ReminderPlanner.key(region: s.board.region, serviceDate: boat.serviceDate, tripId: boat.tripId, originId: s.from.id)
         let armed = model.waitingReminders.first { $0.key == key }
-        let timing = s.reminderTiming(sailingId: sailingId, armed: armed, now: model.now)
+        let timing = s.reminderTiming(sailingId: id, armed: armed, now: model.now)
         access = timing.access.minutes
         margin = timing.margin
         sound = armed?.sound ?? model.settings.reminderSound

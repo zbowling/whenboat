@@ -140,10 +140,10 @@ struct SheetSailingTests {
             #expect(sailing?.id == e["sailingId"] as? String, "\(id)")
             let plan = Plan(
                 accessMinutes: minutes["accessMinutes"] as! Int, marginMinutes: minutes["marginMinutes"] as! Int, placeLabel: nil)
-            let offered =
-                sailing == nil
-                ? ReminderPlanner.alternatives(to: last, board: board, now: try #require(Fixtures.date(c["now"])), plan: plan) : []
-            #expect(offered == e["alternatives"] as! [String], "\(id)")
+            let now = try #require(Fixtures.date(c["now"]))
+            let said = sailing == nil ? ReminderPlanner.unlisted(last, board: board, now: now, plan: plan) : nil
+            #expect(said?.message == e["message"] as? String, "\(id)")
+            #expect(said?.alternatives ?? [] == e["alternatives"] as! [String], "\(id)")
         }
     }
 
@@ -158,7 +158,7 @@ struct SheetSailingTests {
         #expect(ReminderPlanner.sameSailing(way, board: board) == nil)
         let now = try #require(WBTime.parse("2026-12-07T16:10:00-08:00"))
         let plan = Plan(accessMinutes: 15, marginMinutes: 5, placeLabel: nil)
-        #expect(ReminderPlanner.alternatives(to: way, board: board, now: now, plan: plan).isEmpty)
+        #expect(ReminderPlanner.unlisted(way, board: board, now: now, plan: plan).alternatives.isEmpty)
     }
 }
 

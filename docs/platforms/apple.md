@@ -468,9 +468,13 @@ Activity, controls, App Shortcuts, live boat position.
   holds its boat, and reconcile still says a cancellation.
 - **The sheet.** The confirmation in it goes when the travel time, the margin
   or the sound changes, and when its alert is no longer the one set. An open
-  sheet follows a renamed trip (`ReminderPlanner.sameSailing`). When the boat
-  is gone it keeps its rows, says so, and offers up to two boats after the
-  departure it last showed (`ReminderPlanner.alternatives(to:)`).
+  sheet follows a renamed trip (`ReminderPlanner.sameSailing`). When the
+  timetable doesn't list the boat it keeps its rows, and says and offers what
+  `ReminderPlanner.unlisted` gives: on a verified date the boat is gone, with up
+  to two boats after the departure it last showed. On any other date it may
+  still run: `No verified timetable for tomorrow yet`, nothing offered, and an
+  alert that is set stays set. A sheet opened from an alert starts from the
+  boat, the minutes and the sound the alert saved.
 - **In Settings** each alert still to come is a row (`LeaveAlertRow`, in
   Woodstock too). A tap opens its boat's sheet: over the Settings tab on
   iPhone and iPad, in the main window on the Mac. It can be removed there, by
