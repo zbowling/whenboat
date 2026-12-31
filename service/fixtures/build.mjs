@@ -4319,47 +4319,80 @@ const openSheetCase = (id, title, sailings, expect, over = {}) => ({
   expect,
   ...over,
 });
+const GONE_LINE = "That sailing is no longer in the timetable";
+const WED = "2026-12-09";
 reminders.sheetSailing = {
   description:
-    "The sailing an open reminder sheet is about after its board changes, and the boats it offers when that sailing is gone. seen is what the sheet last saw: { sailingId, serviceDate, scheduledDeparture }, the last two null for a sheet whose board never listed the sailing. expect.sailingId is sameSailing(board, seen): the board's sailing with that id, else, when the board verifies the service date, the one sailing with the same service date and scheduled departure, else null. expect.alternatives is empty while there is a sailing (planReminder's own apply then); without one it is alternativesAfter(board, now, plan, seen): up to two catchable sailings departing after scheduledDeparture, and none when that is null.",
+    "The sailing an open reminder sheet is about after its board changes, and what the sheet says and offers when the board doesn't list that sailing. seen is what the sheet last saw, or what the alert it was opened from saved: { sailingId, serviceDate, scheduledDeparture }, the last two null for a sheet whose board never listed the sailing. expect.sailingId is sameSailing(board, seen): the board's sailing with that id, else, when the board verifies the service date, the one sailing with the same service date and scheduled departure, else null. While there is a sailing, expect.message is null and expect.alternatives is empty (planReminder's own apply then). Without one: when the board verifies the service date (status service or noService), or that date isn't known, the boat is gone: message is `That sailing is no longer in the timetable` and alternatives is alternativesAfter(board, now, plan, seen), up to two catchable sailings departing after scheduledDeparture, none when that is null. On any other date (unknown, notCovered, or a date the board doesn't have, which counts as notCovered) the boat may still run: message is dateLine(serviceDate, status, today), today being the terminal-local date of now, and alternatives is empty. The words are the same in 12 h and 24 h.",
   cases: [
-    openSheetCase("open-sheet-same-sailing", "The board still lists the 5:20", baseSailings(), { sailingId: T1720, alternatives: [] }),
-    openSheetCase("open-sheet-renamed", "A new timetable renames T1720 to T1720N, still 5:20 PM: the sheet stays on the boat", renamed1720(), { sailingId: id(MON, "T1720N"), alternatives: [] }),
+    openSheetCase("open-sheet-same-sailing", "The board still lists the 5:20", baseSailings(), { sailingId: T1720, message: null, alternatives: [] }),
+    openSheetCase("open-sheet-renamed", "A new timetable renames T1720 to T1720N, still 5:20 PM: the sheet stays on the boat", renamed1720(), { sailingId: id(MON, "T1720N"), message: null, alternatives: [] }),
     openSheetCase(
       "open-sheet-renamed-and-cancelled",
       "Renamed, and cancelled under its new id: the sheet is still about that boat, and planReminder says it was cancelled",
       renamed1720("T1720N", { T1720N: { status: "cancelled" } }),
-      { sailingId: id(MON, "T1720N"), alternatives: [] },
+      { sailingId: id(MON, "T1720N"), message: null, alternatives: [] },
     ),
     openSheetCase("open-sheet-gone", "The 5:20 is gone: the 6:05 and the 7:00, never the 4:35, which can still be caught at 4:10", without1720(), {
       sailingId: null,
+      message: GONE_LINE,
       alternatives: [T1805, T1900],
     }),
     openSheetCase("open-sheet-gone-skips-cancelled", "The 5:20 is gone and the 6:05 is cancelled: the 7:00 and the 8:10", without1720([], { T1805: { status: "cancelled" } }), {
       sailingId: null,
+      message: GONE_LINE,
       alternatives: [T1900, T2010],
     }),
     openSheetCase("open-sheet-retimed", "The trip is gone and a new one leaves at 5:17: not the same sailing, and it leaves before 5:20", without1720([sailing(SF, SEA, MON, "T1717N", at(MON, "17:17"))]), {
       sailingId: null,
+      message: GONE_LINE,
       alternatives: [T1805, T1900],
     }),
     openSheetCase(
       "open-sheet-two-at-the-same-time",
       "Two new sailings leave at 5:20: neither is chosen, and neither leaves after 5:20",
       without1720([sailing(SF, SEA, MON, "T1720A", at(MON, "17:20")), sailing(SF, SEA, MON, "T1720B", at(MON, "17:20"))]),
-      { sailingId: null, alternatives: [T1805, T1900] },
+      { sailingId: null, message: GONE_LINE, alternatives: [T1805, T1900] },
     ),
     openSheetCase(
       "open-sheet-last-boat-gone",
       "The day's last boat is gone: tomorrow's 7:10 and 8:40",
       baseSailings().filter((s) => s.tripId !== "T2010"),
-      { sailingId: null, alternatives: [id(TUE, "T0710"), id(TUE, "T0840")] },
+      { sailingId: null, message: GONE_LINE, alternatives: [id(TUE, "T0710"), id(TUE, "T0840")] },
       { now: at(MON, "19:30"), seen: { sailingId: T2010, serviceDate: MON, scheduledDeparture: at(MON, "20:10") } },
     ),
-    openSheetCase("open-sheet-date-not-verified", "Monday is `unknown` on this board, which lists a 5:20 PM T1720N: no other id is taken without a verified date", null, { sailingId: null, alternatives: [] }, {
+    openSheetCase(
+      "open-sheet-no-boats-that-day",
+      "Monday is `noService` in the new timetable, which verifies it: the 5:20 is gone. Leaving by 6:50 and 8:20, tomorrow's 7:10 and 8:40 can be caught",
+      null,
+      { sailingId: null, message: GONE_LINE, alternatives: [id(TUE, "T0710"), id(TUE, "T0840")] },
+      { board: board({ dates: [{ date: MON, status: "noService" }, { date: TUE, status: "service" }], sailings: baseSailings().filter((s) => s.serviceDate === TUE) }) },
+    ),
+    openSheetCase("open-sheet-date-not-verified", "Monday is `unknown` on this board, which lists a 5:20 PM T1720N: no other id is taken without a verified date, and the sheet says the date has no verified timetable", null, { sailingId: null, message: "No verified timetable for today yet", alternatives: [] }, {
       board: board({ dates: [{ date: MON, status: "unknown" }], sailings: [sailing(SF, SEA, MON, "T1720N", at(MON, "17:20"))] }),
     }),
-    openSheetCase("open-sheet-never-seen", "No board ever listed the sailing, so its departure isn't known: nothing is offered", without1720(), { sailingId: null, alternatives: [] }, {
+    openSheetCase(
+      "open-sheet-tomorrow-not-covered",
+      "Monday 9 PM, an alert set for Tuesday's 7:10 AM. The new timetable has Monday and Wednesday, and Tuesday's file is missing: the 7:10 may still run, so Wednesday's 7:10 isn't offered in its place",
+      null,
+      { sailingId: null, message: "No verified timetable for tomorrow yet", alternatives: [] },
+      {
+        now: at(MON, "21:00"),
+        board: board({
+          dates: [{ date: MON, status: "service" }, { date: TUE, status: "notCovered" }, { date: WED, status: "service" }],
+          sailings: [...baseSailings().filter((s) => s.serviceDate === MON), sailing(SF, SEA, WED, "T0710", at(WED, "07:10"))],
+        }),
+        seen: { sailingId: id(TUE, "T0710"), serviceDate: TUE, scheduledDeparture: at(TUE, "07:10") },
+      },
+    ),
+    openSheetCase(
+      "open-sheet-date-not-on-the-board",
+      "The board ends on Tuesday and the boat is Friday's (Dec 11, four days ahead, so named by its weekday): not covered",
+      baseSailings(),
+      { sailingId: null, message: "No verified timetable for Fri yet", alternatives: [] },
+      { seen: { sailingId: id("2026-12-11", "T0710"), serviceDate: "2026-12-11", scheduledDeparture: at("2026-12-11", "07:10") } },
+    ),
+    openSheetCase("open-sheet-never-seen", "No board ever listed the sailing, so its departure isn't known: nothing is offered", without1720(), { sailingId: null, message: GONE_LINE, alternatives: [] }, {
       seen: { sailingId: T1720, serviceDate: null, scheduledDeparture: null },
     }),
   ],
