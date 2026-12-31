@@ -7,9 +7,9 @@ import Foundation
 // injected `now`. Pinned by service/fixtures/pace/cases.json; the hold is in
 // PaceHold.swift and the strings in PaceText.swift.
 //
-// Each open choice lives in one place: `Pace.steps` (open question 1),
-// `Pace.gettingThere` (question 6) and `PaceConstants` (the tuning).
-// Changing a choice edits those tables, not the rules.
+// Each choice lives in one place: `Pace.steps` (the pace steps),
+// `Pace.gettingThere` (the ways of getting there) and `PaceConstants` (the
+// tuning). Changing one edits those tables, not the rules.
 
 /// One step of `Your pace`.
 public struct PaceStep: Hashable, Sendable {
@@ -162,7 +162,7 @@ public struct UsualSettings: Hashable, Sendable {
 }
 
 public enum Pace {
-    /// Open question 1: label set A, plain (recommended), three steps.
+    /// `Your pace`, in three steps (docs/domain/commute-model.md "Pace").
     public static let steps: [PaceStep] = [
         PaceStep(id: "quick", percent: 80, label: "I'm quick", line: "I get going and don't hang about.", isDefault: false),
         PaceStep(id: "usual", percent: 100, label: "About right", line: "WhenBoat's estimate suits me.", isDefault: true),

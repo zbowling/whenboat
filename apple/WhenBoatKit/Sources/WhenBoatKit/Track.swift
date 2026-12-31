@@ -79,7 +79,7 @@ public enum TrackConstants {
     /// Boarding usually starts this long before departure, not always, so
     /// every word built on it is hedged (`likely`).
     public static let boardingLeadMinutes = 10
-    /// Routes that differ. 77075 (the water shuttle) has no boarding phase (spec question 3).
+    /// Routes that differ. 77075 (the water shuttle) has no boarding phase (spec §4.1).
     public static let boardingLeadMinutesByRoute: [String: Int?] = ["77075": nil]
     public static let minWindowMinutes = 60
     /// At least this many track-minutes before the buoy: W = max(60, ceil10(T + 20)).
@@ -177,7 +177,7 @@ extension Engine {
         let n = WBTime.millis(now)
         if n >= WBTime.millis(t.departsAt) { return .departed }
         if n < WBTime.millis(t.dockAt) { return .approaching }
-        // A fresh later estimate: the boat may not be there yet, so no boarding claim (spec §4.1, open question 10).
+        // A fresh later estimate: the boat may not be there yet, so no boarding claim (spec §4.1).
         let later = e.estimate == .fresh && (e.predicted.map { $0 > e.scheduled } ?? false)
         if let end = t.boardingEnd, n < WBTime.millis(end), !later { return .boarding }
         return .atDock

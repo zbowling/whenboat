@@ -36,7 +36,7 @@ public struct DriverDefaults: Codable, Hashable, Sendable {
     /// The terminal's usual parking as a commute editor may use it, or nil.
     /// Only a terminal whose driver defaults list a boarding-line window
     /// counts (Alameda Seaplane). Every other terminal's number is the band's
-    /// estimate, so its editor keeps 5 (open question D3).
+    /// estimate, so its editor keeps 5.
     public static func commuteUsual(_ defaults: Self?, terminal: String) -> Int? {
         guard let defaults, defaults.line[terminal]?.isEmpty == false else { return nil }
         return defaults.parking[terminal]

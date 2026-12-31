@@ -5,12 +5,12 @@ import Foundation
 // terminal-local date, on this device only. Pure, with the injected `now`.
 // Pinned by service/fixtures/trip/cases.json `recordLook`.
 //
-// The open choices live in one place: `TripConstants` (the tuning, and
-// `memoryShape`, open question 4).
+// The choices live in one place: `TripConstants` (the tuning, and
+// `memoryShape`).
 
-/// What the trip memory keeps (open question 4). `nearAndEst` (recommended)
-/// keeps the terminal the rider was nearest and the estimate's minutes;
-/// `pairsAndTimes` would drop both, and habit is then keyed by FROM.
+/// What the trip memory keeps. `nearAndEst` keeps the terminal the rider was
+/// nearest and the estimate's minutes; `pairsAndTimes` would drop both, and
+/// habit is then keyed by FROM.
 public enum TripMemoryShape: String, Codable, Hashable, Sendable {
     case nearAndEst, pairsAndTimes
 }

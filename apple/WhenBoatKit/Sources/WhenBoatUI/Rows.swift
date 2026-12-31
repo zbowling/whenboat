@@ -147,7 +147,7 @@ public struct SailingRow: View {
             if let parking = row.parking { LotCell(row: parking) }
             // The connection line: from the time's leading edge to the bell
             // column, in the size and color of the day under the time. Words
-            // only, no glyph and no accent (the glyph is an open open question).
+            // only, no glyph and no accent.
             if let connection = row.connection {
                 Text(connection)
                     .font(.wbFootnote).foregroundStyle(WB.ink2)

@@ -8,8 +8,8 @@ import Foundation
 // day is the terminal's (`timeZone`), never the device's. Pinned by
 // service/fixtures/trip/cases.json.
 //
-// Each open choice lives in one place: `TripConstants`
-// (TripMemory.swift) and `TripCaption` (open question 8).
+// Each choice lives in one place: `TripConstants`
+// (TripMemory.swift) and `TripCaption` (the caption's words).
 
 public struct TripPair: Codable, Hashable, Sendable {
     public var from: String
