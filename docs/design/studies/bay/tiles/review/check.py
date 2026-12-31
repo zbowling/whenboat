@@ -4,7 +4,7 @@ Usage: check.py WORK NAME OUT
 OUT/score.json has the measurements, and OUT/sheet.jpg the pictures: the model on the map, the scan in the photo's colors from
 the same sides, then the site from above in both, and the model as a rider sees it. The night picture looks straight at
 the front. A site longer than 120 m gets close pictures along it in OUT/close.jpg. Nothing in the repository changes."""
-import json, math, os, socket, subprocess, sys, time
+import json, math, sys
 from pathlib import Path
 import numpy as np, shapely as sh
 from PIL import Image, ImageDraw
@@ -13,8 +13,9 @@ from scipy.sparse import coo_matrix
 from scipy.sparse.csgraph import connected_components
 
 HERE = Path(__file__).resolve().parent
-sys.path.insert(0, str(HERE.parent))
+sys.path[:0] = [str(HERE.parent), str(HERE)]
 import build, frame as f, landmarks
+import serve
 from shapes import Mesh, glb
 
 NEAR_MOST, FAR_MOST = 9000, 900  # triangles
@@ -128,48 +129,33 @@ def surface(region, mark, path):
 
 
 def pictures(mark, name, built, height, out, tall):
-    port = next(s.getsockname()[1] for s in [socket.socket()] if not s.bind(("127.0.0.1", 0)))
-    web = HERE.parents[5] / "web"
-    env = dict(os.environ, REVIEW_CACHE=str(out / "cache"))
-    serve = subprocess.Popen(["node", web / "node_modules/vite/bin/vite.js", "-c", HERE / "vite.config.mjs", "--port", str(port), "--strictPort", "--host", "127.0.0.1"],
-                             env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    try:
-        for _ in range(100):
-            with socket.socket() as s:
-                if s.connect_ex(("127.0.0.1", port)) == 0:
-                    break
-            time.sleep(.1)
-        x0, y0, x1, y1 = mark.site.bounds
-        middle = ((x0 + x1) / 2 / f.SCALE, (y0 + y1) / 2 / f.SCALE)
-        wide = max(math.hypot(x1 - x0, y1 - y0) * .62, tall * .95) / f.SCALE
-        foot = float(height(np.array([mark.x]), np.array([mark.y]))[0])
-        up = min(tall * f.TALL / f.SCALE * .4, wide)
-        w, h = 700, 560
-        here = f"x={middle[0]:.6f}&z={-middle[1]:.6f}&w={w}&h={h}"
-        there = f"x={middle[0] - mark.x / f.SCALE:.6f}&z={-(middle[1] - mark.y / f.SCALE):.6f}&w={w}&h={h}&glb=/@fs{out / 'scan.glb'}"
-        tiles = {f"{t}.{d}": str(out / f"{t}.{d}.glb") for t in built for d in ("near", "far")}
-        jobs, zoom = [], 1 / wide
-        for k, look in enumerate(SIDES):
-            jobs += [dict(query=f"{here}&y={foot + up:.6f}&zoom={zoom:.1f}&look={look}&tilt=28", out=str(out / f"model-{k}.png"), tiles=tiles),
-                     dict(query=f"{there}&y={up:.6f}&zoom={zoom:.1f}&look={look}&tilt=28", out=str(out / f"scan-{k}.png"))]
-        jobs += [dict(query=f"{here}&y={foot:.6f}&zoom={zoom:.1f}&look=0&tilt=90", out=str(out / "model-top.png"), tiles=tiles),
-                 dict(query=f"{there}&zoom={zoom:.1f}&look=0&tilt=90", out=str(out / "scan-top.png")),
-                 dict(query=f"{here}&y={foot:.6f}&zoom={zoom / 3:.1f}&look=235&tilt=35", out=str(out / "model-map.png"), tiles=tiles),
-                 dict(query=f"{here}&y={foot + up:.6f}&zoom={zoom * 1.3:.1f}&look={-mark.turn % 360:.1f}&tilt=16&light=night", out=str(out / "model-night.png"), tiles=tiles)]
-        r = np.asarray(mark.site.minimum_rotated_rectangle.exterior.coords)
-        ends = sorted(((r[k] + r[k + 1]) / 2 for k in range(4)), key=lambda p: -np.hypot(*(p - r[:4].mean(0))))[:2]
-        long = math.dist(*ends)
-        close = [f"close-{k}" for k in range(6)] if long > 120 else []
-        for k, n in enumerate(close):
-            p = (ends[0] + (ends[1] - ends[0]) * ((k // 2) + .5) / 3) / f.SCALE
-            look = math.degrees(math.atan2(*(ends[1] - ends[0]))) + (55 if k % 2 else -55)
-            jobs.append(dict(query=f"x={p[0]:.6f}&z={-p[1]:.6f}&y={foot:.6f}&w={w}&h={h}&zoom={f.SCALE * 4 / long:.1f}&look={look:.1f}&tilt=40",
-                             out=str(out / f"{n}.png"), tiles=tiles))
-        (out / "jobs.json").write_text(json.dumps(jobs))
-        subprocess.run(["node", HERE / "shoot.mjs", str(port), out / "jobs.json"], check=True)
-    finally:
-        serve.terminate()
-        serve.wait()
+    x0, y0, x1, y1 = mark.site.bounds
+    middle = ((x0 + x1) / 2 / f.SCALE, (y0 + y1) / 2 / f.SCALE)
+    wide = max(math.hypot(x1 - x0, y1 - y0) * .62, tall * .95) / f.SCALE
+    foot = float(height(np.array([mark.x]), np.array([mark.y]))[0])
+    up = min(tall * f.TALL / f.SCALE * .4, wide)
+    w, h = 700, 560
+    mine, tiles = serve.stand(out, built)
+    here = f"x={middle[0]:.6f}&z={-middle[1]:.6f}&w={w}&h={h}{mine}"
+    there = f"x={middle[0] - mark.x / f.SCALE:.6f}&z={-(middle[1] - mark.y / f.SCALE):.6f}&w={w}&h={h}&glb=/@fs{out / 'scan.glb'}"
+    jobs, zoom = [], 1 / wide
+    for k, look in enumerate(SIDES):
+        jobs += [dict(query=f"{here}&y={foot + up:.6f}&zoom={zoom:.1f}&look={look}&tilt=28", out=str(out / f"model-{k}.png"), tiles=tiles),
+                 dict(query=f"{there}&y={up:.6f}&zoom={zoom:.1f}&look={look}&tilt=28", out=str(out / f"scan-{k}.png"))]
+    jobs += [dict(query=f"{here}&y={foot:.6f}&zoom={zoom:.1f}&look=0&tilt=90", out=str(out / "model-top.png"), tiles=tiles),
+             dict(query=f"{there}&zoom={zoom:.1f}&look=0&tilt=90", out=str(out / "scan-top.png")),
+             dict(query=f"{here}&y={foot:.6f}&zoom={zoom / 3:.1f}&look=235&tilt=35", out=str(out / "model-map.png"), tiles=tiles),
+             dict(query=f"{here}&y={foot + up:.6f}&zoom={zoom * 1.3:.1f}&look={-mark.turn % 360:.1f}&tilt=16&light=night", out=str(out / "model-night.png"), tiles=tiles)]
+    r = np.asarray(mark.site.minimum_rotated_rectangle.exterior.coords)
+    ends = sorted(((r[k] + r[k + 1]) / 2 for k in range(4)), key=lambda p: -np.hypot(*(p - r[:4].mean(0))))[:2]
+    long = math.dist(*ends)
+    close = [f"close-{k}" for k in range(6)] if long > 120 else []
+    for k, n in enumerate(close):
+        p = (ends[0] + (ends[1] - ends[0]) * ((k // 2) + .5) / 3) / f.SCALE
+        look = math.degrees(math.atan2(*(ends[1] - ends[0]))) + (55 if k % 2 else -55)
+        jobs.append(dict(query=f"x={p[0]:.6f}&z={-p[1]:.6f}&y={foot:.6f}&w={w}&h={h}{mine}&zoom={f.SCALE * 4 / long:.1f}&look={look:.1f}&tilt=40",
+                         out=str(out / f"{n}.png"), tiles=tiles))
+    serve.shoot(jobs, out)
     sheet = Image.new("RGB", (4 * w, 3 * h), "white")
     rows = [[f"model-{k}" for k in range(4)], [f"scan-{k}" for k in range(4)], ["model-top", "scan-top", "model-map", "model-night"]]
     for r, row in enumerate(rows):
@@ -194,7 +180,7 @@ def main(work, name, out):
     i, j = int(mark.x // s), int(mark.y // s)
     area = next(a for a, spec in f.AREAS.items() if spec["box"][0] <= i < spec["box"][2] and spec["box"][1] <= j < spec["box"][3])
     region = build.Region(work / "scans", area, ("ground", "deck", "solid", "photo"))
-    world = build.Area(work / "data", area, region)
+    world = build.Area(work / "data", area, build.Survey(work / "scans", area))
 
     def height(x, y):
         x, y = np.asarray(x, "f8"), np.asarray(y, "f8")

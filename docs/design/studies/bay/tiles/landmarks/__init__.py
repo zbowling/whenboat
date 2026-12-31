@@ -1,13 +1,16 @@
 """Buildings drawn by hand in the tiles, one file each. README.md beside this file says how."""
-import importlib, pkgutil
+import importlib, os, pkgutil
 import numpy as np, shapely as sh
 from shapely import affinity
 import frame as f
 from landmarks.kit import Model
 
+# Submissions (photos/README.md) are drawn from their own folders, in place of a landmark here with the same name.
+__path__[:0] = filter(None, os.environ.get("BAY_LANDMARKS", "").split(os.pathsep))
+
 
 def names():
-    return sorted(m.name for m in pkgutil.iter_modules(__path__) if m.name != "kit")
+    return sorted({m.name for m in pkgutil.iter_modules(__path__) if m.name != "kit"})
 
 
 class Landmark:

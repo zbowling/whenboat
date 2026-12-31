@@ -5,6 +5,9 @@ where everything is and how tall. Photos say what it is.
 
 ## One landmark, start to end
 
+With photos whose place is known, or several agents at work, use the [photo pipeline](../photos/README.md) instead: a look takes 15
+seconds, and nobody but the tester builds the map.
+
 `WORK` is the folder [`fetch.py`](../fetch.py) filled. Run from the repository, with `GLTFPACK` set to gltfpack 1.x.
 
 1. `python3 review/start.py WORK NAME LONGITUDE LATITUDE` writes `landmarks/NAME.py` with its place, its outline and a plain block.
