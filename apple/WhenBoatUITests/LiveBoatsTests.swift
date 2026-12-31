@@ -179,7 +179,8 @@ import XCTest
         let part = handle.frame.midY
         func drag(_ dy: CGFloat) {
             let from = handle.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
-            from.press(forDuration: 0.05, thenDragTo: from.withOffset(CGVector(dx: 0, dy: dy)), withVelocity: .slow, thenHoldForDuration: 0.3)
+            from.press(
+                forDuration: 0.05, thenDragTo: from.withOffset(CGVector(dx: 0, dy: dy)), withVelocity: .slow, thenHoldForDuration: 0.3)
             _ = app.wait(for: .unknown, timeout: 1)
         }
         drag(150)

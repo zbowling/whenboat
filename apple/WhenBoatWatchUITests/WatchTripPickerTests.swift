@@ -34,7 +34,9 @@ final class WatchTripPickerTests: XCTestCase {
         let (low, high) = (CGVector(dx: 0.5, dy: 0.75), CGVector(dx: 0.5, dy: 0.4))
         for _ in 0..<8 where !(element.exists && element.isHittable) {
             app.coordinate(withNormalizedOffset: low)
-                .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: high), withVelocity: .slow, thenHoldForDuration: 0.3)
+                .press(
+                    forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: high), withVelocity: .slow, thenHoldForDuration: 0.3
+                )
         }
         XCTAssertTrue(element.exists && element.isHittable, element.debugDescription)
     }

@@ -91,7 +91,8 @@ final class AccessibilityAuditTests: XCTestCase {
             let line = openDetails(app, "parking-line")
             XCTAssertTrue(line.label.hasPrefix("Parking: 32 spaces open"), line.label)
             audit(app, "main-parking@\(v.rawValue)", pages: v.largest ? 5 : 1)
-            XCTAssertEqual(app.buttons["parking-line"].value as? String, "Expanded", "the audit changes the text size: the details stay open")
+            XCTAssertEqual(
+                app.buttons["parking-line"].value as? String, "Expanded", "the audit changes the text size: the details stay open")
             app.terminate()
         }
     }
@@ -126,7 +127,8 @@ final class AccessibilityAuditTests: XCTestCase {
             let main = launch(v, usual)
             let line = openDetails(main, "parking-line")
             audit(main, "main-parking-usual@\(v.rawValue)", pages: v.largest ? 5 : 1)
-            XCTAssertEqual(main.buttons["parking-line"].value as? String, "Expanded", "the audit changes the text size: the details stay open")
+            XCTAssertEqual(
+                main.buttons["parking-line"].value as? String, "Expanded", "the audit changes the text size: the details stay open")
             // The pages above stop short of the chart at the largest size.
             let chart = main.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "5:00 PM, full")).firstMatch
             wait(chart, "the hour chart")
@@ -336,7 +338,9 @@ final class AccessibilityAuditTests: XCTestCase {
         shot.lifetime = .keepAlways
         add(shot)
         let ours = NSPredicate(
-            format: "label CONTAINS 'ferry' OR label CONTAINS 'Leave' OR label CONTAINS 'WhenBoat' OR label CONTAINS 'minute' OR label CONTAINS 'Demo' OR label CONTAINS 'San Francisco' OR label CONTAINS 'Alameda'")
+            format:
+                "label CONTAINS 'ferry' OR label CONTAINS 'Leave' OR label CONTAINS 'WhenBoat' OR label CONTAINS 'minute' OR label CONTAINS 'Demo' OR label CONTAINS 'San Francisco' OR label CONTAINS 'Alameda'"
+        )
         var frames: [CGRect] = []
         for el in springboard.descendants(matching: .any).matching(ours).allElementsBoundByIndex where el.exists {
             frames.append(el.frame)
@@ -346,7 +350,9 @@ final class AccessibilityAuditTests: XCTestCase {
         let area = frames.reduce(CGRect.null) { $0.union($1) }
         do {
             try springboard.performAccessibilityAudit(for: .all) { issue in
-                guard let el = issue.element, area.insetBy(dx: -8, dy: -8).contains(el.frame) || el.label.contains("ferry") else { return true }
+                guard let el = issue.element, area.insetBy(dx: -8, dy: -8).contains(el.frame) || el.label.contains("ferry") else {
+                    return true
+                }
                 print(
                     "WBA11Y-SURFACE-ISSUE \(screen) [\(Self.name(issue.auditType))] \(el.label) \(Self.describe(el.frame)): \(issue.compactDescription)"
                 )

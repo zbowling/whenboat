@@ -16,7 +16,10 @@ final class WoodstockSiriTests: XCTestCase {
     private func launch(_ extra: [String] = []) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments =
-            ["-WBFixedNow", "2027-01-05T17:04:00-08:00", "-WBDockMinutes", "8", "-WBMarginMinutes", "2", "-WBClock", "h12", "-WBSetup", "done"]
+            [
+                "-WBFixedNow", "2027-01-05T17:04:00-08:00", "-WBDockMinutes", "8", "-WBMarginMinutes", "2", "-WBClock", "h12", "-WBSetup",
+                "done",
+            ]
             + extra
         app.launch()
         return app

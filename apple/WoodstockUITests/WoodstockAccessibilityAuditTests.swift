@@ -122,7 +122,10 @@ final class WoodstockAccessibilityAuditTests: XCTestCase {
     func testSetup() throws {
         for v in variants {
             let app = a11yLaunch(
-                ["-WBDemo", "YES", "-WBDemoFresh", "YES", "-WBFixedNow", "2026-12-08T17:04:00-08:00", "-WBClock", "h12", "-WBSetup", "ask"], v)
+                [
+                    "-WBDemo", "YES", "-WBDemoFresh", "YES", "-WBFixedNow", "2026-12-08T17:04:00-08:00", "-WBClock", "h12", "-WBSetup",
+                    "ask",
+                ], v)
             sleep(4)
             XCTAssertFalse(app.segmentedControls["direction"].exists, "the screen underneath is out of reach")
             XCTAssertFalse(app.buttons["Live boat"].exists, "and its tab bar")

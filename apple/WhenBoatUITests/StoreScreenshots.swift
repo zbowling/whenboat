@@ -317,9 +317,10 @@ final class StoreScreenshots: XCTestCase {
         let width = cg.width, height = 200
         var px = [UInt8](repeating: 0, count: width * height * 4)
         let drawn: Bool = px.withUnsafeMutableBytes { buf in
-            guard let ctx = CGContext(
-                data: buf.baseAddress, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,
-                space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+            guard
+                let ctx = CGContext(
+                    data: buf.baseAddress, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,
+                    space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
             else { return false }
             // The top 200 rows of the screen (CoreGraphics counts up from the bottom).
             ctx.draw(cg, in: CGRect(x: 0, y: height - cg.height, width: cg.width, height: cg.height))
@@ -376,7 +377,8 @@ final class StoreScreenshots: XCTestCase {
             !woodstock && UIDevice.current.userInterfaceIdiom == .phone && ["zh-Hans", "zh-Hant"].contains(env["WB_STORE_LANGUAGE"])
         defer { noteMayBeCut = false }
         let form = app.descendants(matching: .any).matching(
-            NSPredicate(format: "elementType IN %@", [XCUIElement.ElementType.collectionView.rawValue, XCUIElement.ElementType.table.rawValue])
+            NSPredicate(
+                format: "elementType IN %@", [XCUIElement.ElementType.collectionView.rawValue, XCUIElement.ElementType.table.rawValue])
         ).containing(.any, identifier: "reminder-from").firstMatch
         // The last button that fits with From whole at the top: On my way, else
         // Show on Lock Screen, else Set leave alert (On my way then waits wholly
@@ -457,7 +459,8 @@ final class StoreScreenshots: XCTestCase {
             // row is its tap target and draws no fill of its own, so it counts by its
             // texts. Counted by its frame, a 48 pt row would straddle any edge inside
             // the list (a pinned header's bottom) unless the rows lined up with it.
-            let rowButton = e.elementType == .button && block.map { abs($0.height - e.frame.height) < 1 } == true
+            let rowButton =
+                e.elementType == .button && block.map { abs($0.height - e.frame.height) < 1 } == true
                 && e.frame.width >= (block?.width ?? width) * 0.8 && hasText(e)
             // Not a scroll bar's indicator or a container as tall as the screen.
             let piece = e.frame.width > 1 && e.frame.height > 1 && e.frame.height < snap.frame.height * 0.5
@@ -488,7 +491,9 @@ final class StoreScreenshots: XCTestCase {
         }
         walk(snap, block: nil)
         if noteMayBeCut, let last = out.first(where: { $0.key.hasSuffix("|reminder-on-my-way") }) {
-            out.removeAll { !$0.card && $0.key.hasPrefix("\(XCUIElement.ElementType.staticText.rawValue)|") && $0.frame.minY >= last.frame.maxY }
+            out.removeAll {
+                !$0.card && $0.key.hasPrefix("\(XCUIElement.ElementType.staticText.rawValue)|") && $0.frame.minY >= last.frame.maxY
+            }
         }
         return out
     }
@@ -577,7 +582,8 @@ final class StoreScreenshots: XCTestCase {
             // `seenTop` below: the first snapshot showed all there is from offset 0 down, the
             // space above a sheet's first card too, so a drag that coasted may come back to it.
             // The first required piece a clean position can show whole (none required: any clean position).
-            let options: [(CGRect, CGFloat)?] = required.isEmpty
+            let options: [(CGRect, CGFloat)?] =
+                required.isEmpty
                 ? [nil] : required.compactMap { r in moving.first { !$0.card && $0.key.hasSuffix("|\(r.0)") }.map { ($0.frame, r.1) } }
             // A clean position within what this snapshot shows first (`seenBottom`: rows below
             // the last one reported may come in and break it); else one past it, a step that
@@ -607,7 +613,9 @@ final class StoreScreenshots: XCTestCase {
             let (moved, after) = scrollContent(app, by: t + (t > 0 ? slop : -slop), compare: moving, root: root, cards: cards)
             scrolled = true
             offset += moved
-            print("store: edges: asked \(t) (+\(slop) slop), moved \(moved), top \(edge)\(pinned.isEmpty ? "" : " under \(pinned.count) pinned")")
+            print(
+                "store: edges: asked \(t) (+\(slop) slop), moved \(moved), top \(edge)\(pinned.isEmpty ? "" : " under \(pinned.count) pinned")"
+            )
             // What stayed put while the rest moved is pinned (a list's header): the next try's top.
             if abs(moved) > 4 {
                 let was = Dictionary(now.map { ($0.key, $0.frame.minY) }, uniquingKeysWith: { a, _ in a })
@@ -1029,7 +1037,9 @@ final class StoreScreenshots: XCTestCase {
             if fixed { f.dateFormat = template } else { f.setLocalizedDateFormatFromTemplate(template) }
             return f.string(from: date)
         }
-        let weekdays = Set([format("EEEE", fixed: true), format("EEE", fixed: true), format("cccc", fixed: true), format("ccc", fixed: true)])
+        let weekdays = Set([
+            format("EEEE", fixed: true), format("EEE", fixed: true), format("cccc", fixed: true), format("ccc", fixed: true),
+        ])
         let dates = Set([format("MMMMd"), format("MMMd")])
         let anyDay = NSCompoundPredicate(orPredicateWithSubpredicates: weekdays.map { NSPredicate(format: "label CONTAINS[c] %@", $0) })
         let anyDate = NSCompoundPredicate(orPredicateWithSubpredicates: dates.map { NSPredicate(format: "label CONTAINS[c] %@", $0) })
@@ -1146,11 +1156,17 @@ final class StoreEdgeChecks: XCTestCase {
         // Rows clear of the header (none under it): nothing pinned, nothing cut.
         let clear = timetable(rowShift: -27)
         if StoreScreenshots.pinnedTop(clear, top: listTop).pinned.count > 0 { return "a header with no row under it counts as pinned" }
-        if let c = StoreScreenshots.cutPiece(clear, top: listTop, bottom: bottom, mayHideUnderTop: true) { return "a clear list is cut at \(c)" }
+        if let c = StoreScreenshots.cutPiece(clear, top: listTop, bottom: bottom, mayHideUnderTop: true) {
+            return "a clear list is cut at \(c)"
+        }
         // Outside a list, a button over its own text is never a header.
         let button = [
-            Piece(key: "9|Full timetable", frame: CGRect(x: 0, y: 59, width: 200, height: 44), block: CGRect(x: 0, y: 59, width: 200, height: 44)),
-            Piece(key: "48|Full timetable", frame: CGRect(x: 10, y: 70, width: 120, height: 22), block: CGRect(x: 10, y: 70, width: 120, height: 22)),
+            Piece(
+                key: "9|Full timetable", frame: CGRect(x: 0, y: 59, width: 200, height: 44),
+                block: CGRect(x: 0, y: 59, width: 200, height: 44)),
+            Piece(
+                key: "48|Full timetable", frame: CGRect(x: 10, y: 70, width: 120, height: 22),
+                block: CGRect(x: 10, y: 70, width: 120, height: 22)),
         ]
         if !StoreScreenshots.pinnedTop(button, top: 59).pinned.isEmpty { return "a button over its own text counts as a pinned header" }
         // The list's bottom fade (Woodstock's timetable: a two-line note half faded, half
@@ -1167,7 +1183,9 @@ final class StoreEdgeChecks: XCTestCase {
                 faded.filter { !fadedPinned.contains($0.key) }.map(\.frame), top: fadedEdge, bottom: bottom, minShift: -100,
                 mayHideUnderTop: true, required: nil, fade: band)
         else { return "no position with no row across the bottom of the list's fade" }
-        if let left = StoreScreenshots.cutPiece(timetable(rowShift: -10 + u), top: listTop, bottom: bottom, mayHideUnderTop: true, fade: band) {
+        if let left = StoreScreenshots.cutPiece(
+            timetable(rowShift: -10 + u), top: listTop, bottom: bottom, mayHideUnderTop: true, fade: band)
+        {
             return "after a shift of \(u) pt, \(left) is still cut or across the fade's bottom"
         }
         // A row whole but 4 pt from the screen's bottom (Woodstock's timetable:
@@ -1228,8 +1246,9 @@ final class StoreEdgeChecks: XCTestCase {
         }
         // A sheet's footnote whole but 4 pt from the screen's bottom: cut within the margin.
         let note = Piece(key: "48|aplicando.", frame: CGRect(x: 40, y: bottom - 26, width: 300, height: 22), block: .zero, listed: true)
-        guard StoreScreenshots.cutPiece([note], top: bar, bottom: bottom, mayHideUnderTop: false, bottomMargin: StoreScreenshots.bottomMargin)
-            != nil
+        guard
+            StoreScreenshots.cutPiece([note], top: bar, bottom: bottom, mayHideUnderTop: false, bottomMargin: StoreScreenshots.bottomMargin)
+                != nil
         else { return "a sheet's footnote 4 pt from the screen's bottom isn't cut within the margin" }
         return nil
     }

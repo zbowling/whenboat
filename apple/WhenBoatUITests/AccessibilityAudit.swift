@@ -29,7 +29,8 @@ struct A11yRecord: Codable, Hashable, Sendable {
     /// triage is part of it: text held under the tab bar still fails if it
     /// fails again once scrolled clear.
     private var key: [String] {
-        [screen, type, element, label, identifier, issue, A11yFindings.notAnIssue(self) ?? ""] + (label.isEmpty && identifier.isEmpty ? ["\(page)"] : [])
+        [screen, type, element, label, identifier, issue, A11yFindings.notAnIssue(self) ?? ""]
+            + (label.isEmpty && identifier.isEmpty ? ["\(page)"] : [])
     }
     /// The same element at any scroll position.
     func isSameText(as other: A11yRecord) -> Bool {
@@ -115,7 +116,8 @@ extension XCTestCase {
                 record.page = page
                 if seen.insert(record).inserted { report(record, file: file, line: line) }
             }
-            for var record in audited ?? [] where A11yFindings.isUnderTabBar(record) && !held.contains(where: { $0.isSameText(as: record) }) {
+            for var record in audited ?? [] where A11yFindings.isUnderTabBar(record) && !held.contains(where: { $0.isSameText(as: record) })
+            {
                 record.page = page
                 held.append(record)
             }
@@ -420,7 +422,9 @@ enum A11yFindings {
         if r.type == "contrast", ["Close", "Done"].contains(r.label), r.element == "\(XCUIElement.ElementType.button.rawValue)" {
             return "the system's glass toolbar button: black on #F8F7FC, 19.7:1"
         }
-        if ["contrast", "textClipped", "elementDetection"].contains(r.type), r.page > 0, let frame = rect(r.frame), frame.minY < topBlurBottom {
+        if ["contrast", "textClipped", "elementDetection"].contains(r.type), r.page > 0, let frame = rect(r.frame),
+            frame.minY < topBlurBottom
+        {
             return "scrolled under the sheet's bar or the status bar, behind the scroll edge's blur"
         }
         if isUnderTabBar(r) {
