@@ -4,7 +4,7 @@
 // the dock labels, the `Getting there` row while location is in use
 // (docs/design/mode-picker.md), then WhenBoat's own advisory banner, answer
 // panel, rows and notices (the shared composables, in Woodstock's colours),
-// `Full timetable ›` and the footer `8 min to the dock + 2 min margin`. On a
+// `Full timetable ›` and the footer `8 min to the dock + 2 min early`. On a
 // day with no boats (Monday) the panel is quiet, as in the study: no rows, no
 // `Remind me to leave`, and 30 dp between the words and the wave. At
 // accessibility font sizes the answer comes before the route; the switch
