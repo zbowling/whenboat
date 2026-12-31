@@ -371,9 +371,9 @@ These are the owner's; the builds record what exists.
   legacy commute path.
 - [ ] Plan-ahead ([../design/studies/plan-ahead/spec-draft.md](../design/studies/plan-ahead/spec-draft.md) is a draft).
 - [ ] Masthead: wordmark or icon only.
-- [ ] Live Activity (iOS) and Live Update (Android) lifecycle differences:
-  iOS starts within 8 hours and offers Show on Lock Screen without an
-  alert; Android starts 3 hours before leave-by, for the soonest alert only.
+- [ ] Live Activity (iOS) and Live Update (Android) lifecycle difference: an
+  alert set earlier starts it within 8 hours on iOS, and 3 hours before
+  leave-by on Android, for the soonest alert only.
 - [ ] Demo-marker placement.
 - [ ] Dropping `to …` from the widgets.
 - [ ] Whether a `NO_SERVICE` advisory should affect answers (it is a

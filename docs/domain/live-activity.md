@@ -228,11 +228,11 @@ The rider starts it; it's never automatic in v1.
 
 | Start | Platforms | Status |
 |---|---|---|
-| Arming a leave alert (reminder sheet, alternatives, Remind Me to Leave, the control) | iOS; Android (its live countdown) | built; unchanged |
-| **Show on Lock Screen** in the reminder sheet, opened from the answer (`Remind me to leave`) or from a row | iOS | built; unchanged |
-| An alert armed earlier, when its boat comes within 8 hours and WhenBoat is in the foreground (`showDue`) | iOS | built; unchanged |
-| **Show on Lock Screen** under the Woodstock answer (the next shuttle) | Woodstock iOS, Android | new, decision 13a |
-| The same link on Android WhenBoat (no alert needed) | Android | owner decision 16; today Android has a countdown only with an alert |
+| Arming a leave alert (reminder sheet, alternatives, Remind Me to Leave, the control) | iOS; Android (its live countdown) | built |
+| **Show on Lock Screen** in the reminder sheet, opened from the answer (`Remind me to leave`), for a boat within 8 hours; no alert needed | iOS; Android | built |
+| An alert armed earlier, when its boat comes within 8 hours and WhenBoat is in the foreground (`showDue`) | iOS | built |
+| An alert armed earlier, 3 hours before its leave-by, from an alarm, for the soonest alert only | Android | built |
+| **Show on Lock Screen** under the Woodstock answer (the next shuttle) | Woodstock iOS, Android | built, off on both (`LiveFeatures.woodstockCountdown`, `WOODSTOCK_COUNTDOWN`): [woodstock.md](../design/woodstock.md#pending-owner-decisions) |
 
 The sailing it follows first is `follow.picked`: the answer's primary,
 the tapped row, or the alert's sailing. Arming an alert starts it, as
@@ -398,8 +398,11 @@ a UI label, not an engine string.
 - **Where an alert's tap lands** (iPhone, iPad and Android). `On my way`
   opens the answer on Next boat and closes whatever covers it (a sheet, the
   timetable, the route picker, the notices), so the trip and `Stop` show. A
-  trip already running stays as it is. A plain tap opens the sailing in the
-  timetable over Next boat and starts nothing.
+  trip already running stays as it is. A plain tap opens the timetable over
+  Next boat, scrolled to the sailing, whose row is highlighted. It opens no
+  reminder sheet and starts nothing. The same goes for a tap on the countdown,
+  a trip's notification or a removal notice. A boat offered in a notice
+  opens its reminder sheet, since the rider has yet to set that alert.
 - **Opening a URL never starts location.** Deep links, `widgetURL`,
   `Link`, `onOpenURL` and Android `ACTION_VIEW` intents navigate only. A
   web page or another app that opens WhenBoat's URL can't start a
@@ -2075,7 +2078,7 @@ Not in v1, to keep it simple:
 15. **After departure,** keep `5:20 ferry · Arrives 5:45` until the
     arrival time (recommended) or end at once.
 16. **Android:** Show on Lock Screen without an alert (parity with iOS;
-    recommended); the horn keeps its place at leave-by (recommended);
+    **built**); the horn keeps its place at leave-by (recommended);
     without exact alarms, only the fallback form and no location
     (recommended); `setLocalOnly` to keep it off watches or let it bridge.
 17. **Timers:**

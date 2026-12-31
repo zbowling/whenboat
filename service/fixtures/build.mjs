@@ -4305,6 +4305,64 @@ reminders.sheetCannot = {
     }),
   ],
 };
+// The reminder sheet stays open while a new timetable arrives (docs/domain/leave-time.md, "Catch this boat").
+const SEEN_1720 = { sailingId: T1720, serviceDate: MON, scheduledDeparture: at(MON, "17:20") };
+const without1720 = (added = [], mut = {}) => byDeparture([...baseSailings(mut).filter((s) => s.tripId !== "T1720"), ...added]);
+const openSheetCase = (id, title, sailings, expect, over = {}) => ({
+  id,
+  title,
+  now: at(MON, "16:10"),
+  board: board({ dates: baseDates, sailings }),
+  plan: { accessMinutes: 15, marginMinutes: 5 },
+  seen: SEEN_1720,
+  expect,
+  ...over,
+});
+reminders.sheetSailing = {
+  description:
+    "The sailing an open reminder sheet is about after its board changes, and the boats it offers when that sailing is gone. seen is what the sheet last saw: { sailingId, serviceDate, scheduledDeparture }, the last two null for a sheet whose board never listed the sailing. expect.sailingId is sameSailing(board, seen): the board's sailing with that id, else, when the board verifies the service date, the one sailing with the same service date and scheduled departure, else null. expect.alternatives is empty while there is a sailing (planReminder's own apply then); without one it is alternativesAfter(board, now, plan, seen): up to two catchable sailings departing after scheduledDeparture, and none when that is null.",
+  cases: [
+    openSheetCase("open-sheet-same-sailing", "The board still lists the 5:20", baseSailings(), { sailingId: T1720, alternatives: [] }),
+    openSheetCase("open-sheet-renamed", "A new timetable renames T1720 to T1720N, still 5:20 PM: the sheet stays on the boat", renamed1720(), { sailingId: id(MON, "T1720N"), alternatives: [] }),
+    openSheetCase(
+      "open-sheet-renamed-and-cancelled",
+      "Renamed, and cancelled under its new id: the sheet is still about that boat, and planReminder says it was cancelled",
+      renamed1720("T1720N", { T1720N: { status: "cancelled" } }),
+      { sailingId: id(MON, "T1720N"), alternatives: [] },
+    ),
+    openSheetCase("open-sheet-gone", "The 5:20 is gone: the 6:05 and the 7:00, never the 4:35, which can still be caught at 4:10", without1720(), {
+      sailingId: null,
+      alternatives: [T1805, T1900],
+    }),
+    openSheetCase("open-sheet-gone-skips-cancelled", "The 5:20 is gone and the 6:05 is cancelled: the 7:00 and the 8:10", without1720([], { T1805: { status: "cancelled" } }), {
+      sailingId: null,
+      alternatives: [T1900, T2010],
+    }),
+    openSheetCase("open-sheet-retimed", "The trip is gone and a new one leaves at 5:17: not the same sailing, and it leaves before 5:20", without1720([sailing(SF, SEA, MON, "T1717N", at(MON, "17:17"))]), {
+      sailingId: null,
+      alternatives: [T1805, T1900],
+    }),
+    openSheetCase(
+      "open-sheet-two-at-the-same-time",
+      "Two new sailings leave at 5:20: neither is chosen, and neither leaves after 5:20",
+      without1720([sailing(SF, SEA, MON, "T1720A", at(MON, "17:20")), sailing(SF, SEA, MON, "T1720B", at(MON, "17:20"))]),
+      { sailingId: null, alternatives: [T1805, T1900] },
+    ),
+    openSheetCase(
+      "open-sheet-last-boat-gone",
+      "The day's last boat is gone: tomorrow's 7:10 and 8:40",
+      baseSailings().filter((s) => s.tripId !== "T2010"),
+      { sailingId: null, alternatives: [id(TUE, "T0710"), id(TUE, "T0840")] },
+      { now: at(MON, "19:30"), seen: { sailingId: T2010, serviceDate: MON, scheduledDeparture: at(MON, "20:10") } },
+    ),
+    openSheetCase("open-sheet-date-not-verified", "Monday is `unknown` on this board, which lists a 5:20 PM T1720N: no other id is taken without a verified date", null, { sailingId: null, alternatives: [] }, {
+      board: board({ dates: [{ date: MON, status: "unknown" }], sailings: [sailing(SF, SEA, MON, "T1720N", at(MON, "17:20"))] }),
+    }),
+    openSheetCase("open-sheet-never-seen", "No board ever listed the sailing, so its departure isn't known: nothing is offered", without1720(), { sailingId: null, alternatives: [] }, {
+      seen: { sailingId: T1720, serviceDate: null, scheduledDeparture: null },
+    }),
+  ],
+};
 reminders.remindTarget = {
   description:
     "remindTarget(board, plan, here, armed, now): the sailing the Android tile and `Remind me` shortcut open the sheet for while a hold is in memory: the first usable sailing, in departure order, with effectiveDeparture − (sheetAccessMinutes(s).minutes + margin) ≥ now. expect gives its id and that default. Without here it is the typed choice, as today.",

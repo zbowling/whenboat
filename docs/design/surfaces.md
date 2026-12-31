@@ -170,10 +170,12 @@ is cancelled. It runs on local updates only; there's no push server.
   mark and the countdown. Android 10–15 get the same notification without
   the style. It is public on the Lock Screen. It starts when the alert is
   set, or 3 hours before leave-by for a later alert, for the soonest alert
-  only, and ends at departure, on removal or Reset, or when the horn alert
-  or a cancellation notice takes its place. The start and end differ from
-  the iOS Live Activity (8 hours, and Show on Lock Screen without an alert
-  exists only on iOS); whether to align them is an open question.
+  only. `Show on Lock Screen` in the reminder sheet starts it with no alert, for
+  a boat within 8 hours, as on iOS. It ends at departure, on removal or Reset,
+  or when the horn alert or a cancellation notice takes its place. One start
+  differs from the iOS Live Activity: there a later alert's countdown starts at
+  8 hours, for every boat with an alert. Whether to align them is an open
+  question.
 - **App shortcuts:** "Your trip", "Your way back" (picks of the rider's
   first trip and its reverse; ids `morning` and `evening`), "Remind me for
   the next boat".
