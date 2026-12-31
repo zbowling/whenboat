@@ -62,7 +62,7 @@ const en = {
       },
       {
         h: "Say how long it takes you.",
-        html: "Your walk, ride or drive to the terminal, plus a few minutes of margin. In the apps you can time your walk once and use that.",
+        html: "Your walk, ride or drive to the terminal, plus a few minutes of margin. The apps can also estimate it from where you are.",
       },
       {
         h: "Leave when it says.",

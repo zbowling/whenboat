@@ -51,7 +51,7 @@ const vi: Strings = {
       },
       {
         h: "Cho biết bạn mất bao lâu.",
-        html: "Thời gian đi bộ, đạp xe hoặc lái xe đến bến phà, cộng thêm vài phút dự phòng. Trong ứng dụng, có thể bấm giờ quãng đi bộ một lần rồi dùng số đó.",
+        html: "Thời gian đi bộ, đạp xe hoặc lái xe đến bến phà, cộng thêm vài phút dự phòng. Ứng dụng cũng có thể ước tính thời gian này từ nơi bạn đang đứng.",
       },
       {
         h: "Đến giờ báo thì đi.",

@@ -52,7 +52,7 @@ const tl: Strings = {
       },
       {
         h: "Sabihin kung gaano katagal ang biyahe mo.",
-        html: "Ang lakad, sakay o drive mo papunta sa terminal, dagdag ang ilang minutong palugit. Sa mga app, puwede mong orasan ang lakad mo nang isang beses at gamitin iyon.",
+        html: "Ang lakad, sakay o drive mo papunta sa terminal, dagdag ang ilang minutong palugit. Kaya rin itong tantiyahin ng mga app mula sa kinaroroonan mo.",
       },
       {
         h: "Umalis kapag sinabi nito.",

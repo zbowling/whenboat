@@ -52,7 +52,7 @@ const es: Strings = {
       },
       {
         h: "Di cuánto tardas.",
-        html: "Tu trayecto a pie, en bici o en auto hasta la terminal, más unos minutos de margen. En las apps puedes medir tu caminata una vez y usar ese tiempo.",
+        html: "Tu trayecto a pie, en bici o en auto hasta la terminal, más unos minutos de margen. Las apps también pueden calcularlo desde donde estás.",
       },
       {
         h: "Sal cuando te diga.",
