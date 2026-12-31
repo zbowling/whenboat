@@ -163,7 +163,7 @@ struct PrivacySummaryView: View {
             }
             Section {
                 Text(
-                    "No account, no ads, no advertising or tracking SDKs. The trip it picks is shown on your widgets and your Apple Watch."
+                    "No account, no ads, no advertising or tracking SDKs. The trip WhenBoat picks is shown on your widgets and your Apple Watch."
                 )
             } header: {
                 Text("Never").wbFormNote()
