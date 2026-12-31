@@ -18,7 +18,7 @@ public struct RoutePair: Codable, Hashable, Sendable, Identifiable {
     }
 
     /// The pair as the catalog names its terminals now.
-    func current(in catalog: TerminalCatalog?) -> RoutePair { RoutePair(catalog?.resolved(a) ?? a, catalog?.resolved(b) ?? b) }
+    func current(in catalog: TerminalCatalog?) -> Self { Self(catalog?.resolved(a) ?? a, catalog?.resolved(b) ?? b) }
 }
 
 /// What route alerts need of a trip: its route, and where it calls in order.
