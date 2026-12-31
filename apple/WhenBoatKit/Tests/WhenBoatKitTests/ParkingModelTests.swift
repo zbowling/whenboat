@@ -372,6 +372,31 @@ struct ParkingLineTests {
         #expect(Parking.timetable(rows, state, settings: driving("walk"), saved: copy, now: now) == nil)
     }
 
+    /// From a saved place, the line and the bars go by the place's way, not the terminal's.
+    @Test func theLineAndTheBarsFollowASavedPlace() throws {
+        let (state, dir) = try ArrivalRowTests.demoState(at: now)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let copy = try saved(withUsual())
+        let rows = state.rows(limit: nil, armed: [], now: now)
+        let home = SavedPlace(id: "home", name: "Home", latE6: 37_800_000, lonE6: -122_400_000)
+        func shows(_ settings: UserSettings, _ end: FromEnd?) -> Bool {
+            let settings = Parking.settings(settings, from: end, terminal: sf)
+            let line = Parking.line(state, settings: settings, saved: copy, now: now) != nil
+            #expect((Parking.timetable(rows, state, settings: settings, saved: copy, now: now) != nil) == line)
+            return line
+        }
+        let walk = driving("drive", [sf: TerminalTime(gettingThere: "walk")])
+        let drive = driving("walk", [sf: TerminalTime(gettingThere: "drive")])
+        #expect(shows(walk, .place(home, mode: .drive, minutes: 20)))
+        #expect(!shows(drive, .place(home, mode: .walk, minutes: 20)))
+        // The rider's own minutes from a place say no way, whatever they typed for the terminal.
+        #expect(!shows(drive, .place(home, mode: .other, minutes: 20)))
+        #expect(
+            !shows(driving("walk", [sf: TerminalTime(typedMinutes: 20, ownTime: true, drove: true)]), .place(home, mode: .walk, minutes: 9))
+        )
+        #expect(!shows(walk, .here) && shows(drive, .here) && shows(drive, nil))
+    }
+
     @Test func levelsThatCantBeReadRefuseTheDocument() {
         for (was, bad) in [
             ("\"stepMinutes\":60", "\"stepMinutes\":0"), ("[70,84,98,60]", "[70]"),

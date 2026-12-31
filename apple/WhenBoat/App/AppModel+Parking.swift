@@ -25,9 +25,7 @@ extension AppModel {
     func followParking() {
         guard config.fixedPair == nil else { return }
         let link = parkingLink
-        var settings = settings
-        if case .place(_, let mode, _)? = panelPick.ends?.from { settings.setGettingThere(mode, from: shown?.from.id) }
-        parking.update(state: shown, settings: settings, listed: link != nil, now: now)
+        parking.update(state: shown, settings: lotSettings(shown?.from.id), listed: link != nil, now: now)
         parking.ask(from: mainShowsRows && !config.demo ? link : nil)
         followBusy()
     }
@@ -38,6 +36,11 @@ extension AppModel {
     /// How full the lot usually is for each of one day's boats on the full timetable, or nil.
     func lot(_ rows: [SailingRowData], _ s: ClockState) -> ParkingRows? {
         guard config.fixedPair == nil, parking.listed, let saved = parking.saved else { return nil }
-        return Parking.timetable(rows, s, settings: settings, saved: saved, now: now)
+        return Parking.timetable(rows, s, settings: lotSettings(s.from.id), saved: saved, now: now)
+    }
+
+    /// The timetable lists the trip on the main screen, so its bars and the line go by one way of getting there.
+    private func lotSettings(_ terminal: String?) -> UserSettings {
+        Parking.settings(settings, from: panelPick.ends?.from, terminal: terminal)
     }
 }
