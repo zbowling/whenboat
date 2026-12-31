@@ -546,6 +546,8 @@ direction setting of their own and no flip button.
 | Lock Screen inline (iOS) | `Leave 5:16 · 5:26 ferry` (`· Demo` with demo data) |
 | Lock Screen circular (iOS) | `LEAVE` over `5:16` (`DEMO` under it with demo data) |
 
+- **No time to the dock:** `Departs at 5:26` over `Towards Oakland`. The Lock
+  Screen's circular family is then `DEPARTS` over `5:26`.
 - **Other states** follow [surfaces.md](surfaces.md): the title is the
   engine's headline (`No boats today`), then its detail. There's no ferry
   line, so no dayless `7:20 ferry` ever appears.

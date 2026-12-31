@@ -561,6 +561,7 @@
     "voice.terminalGone": "該碼頭已不在時刻表中。",
     "voice.whichWay": "你要往哪個方向？",
     "voice.needsTimetable": "請先開啟 {app} 一次以下載時刻表。",
+    "voice.pickTerminal": "請開啟 {app} 並選擇你的碼頭。",
     "voice.notificationsOff": "{app} 的通知已關閉，因此沒有設定提醒。",
     "voice.sameTerminal": "出發地和目的地都是 {terminal}。請選擇兩個不同的碼頭。",
     "voice.noRoute": "此裝置上的時刻表沒有從 {from} 到 {to} 的船班。",

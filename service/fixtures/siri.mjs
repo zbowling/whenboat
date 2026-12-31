@@ -779,11 +779,12 @@ export function siriFixtures({ board, sailing }) {
   // ---- Failure and other fixed messages ----------------------------------
   const messages = {
     description:
-      "Fixed sentences: needsTimetable(appName), notificationsOff(appName), sameTerminal(terminal), noRoute(from, to), and the constants sailingGone, terminalGone (a terminal a phrase, Shortcut or Spotlight result names that the device's timetable no longer lists: never `Open WhenBoat once…` when a timetable is there), whichWay (Woodstock's remind intent asks it, with both directions to choose from, when the side the rider is on is unknown), noAlert and demo. appName is the app's display name (WhenBoat or Woodstock); terminals by short name.",
+      "Fixed sentences: needsTimetable(appName), pickTerminal(appName) (a timetable is there, but no trip is known: never an answer for a pair nobody chose; Woodstock always has its own), notificationsOff(appName), sameTerminal(terminal), noRoute(from, to), and the constants sailingGone, terminalGone (a terminal a phrase, Shortcut or Spotlight result names that the device's timetable no longer lists: never `Open WhenBoat once…` when a timetable is there), whichWay (Woodstock's remind intent asks it, with both directions to choose from, when the side the rider is on is unknown), noAlert and demo. appName is the app's display name (WhenBoat or Woodstock); terminals by short name.",
     needsTimetable: [
       { appName: "WhenBoat", expect: "Open WhenBoat once to download the timetable." },
       { appName: "Woodstock", expect: "Open Woodstock once to download the timetable." },
     ],
+    pickTerminal: [{ appName: "WhenBoat", expect: "Open WhenBoat and pick your terminal." }],
     notificationsOff: [
       { appName: "WhenBoat", expect: "Notifications are off for WhenBoat, so no alert was set." },
       { appName: "Woodstock", expect: "Notifications are off for Woodstock, so no alert was set." },

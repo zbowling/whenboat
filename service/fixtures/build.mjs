@@ -5758,35 +5758,129 @@ const labels = {
 // line, Demo markers, layout joins, Live Activity
 // phase messages. Written by hand.
 // ---------------------------------------------------------------------------
-const glanceLeave = (h12, h24) => ({ h12, h24 });
+const heard = (title, detail, next = null) => ({ title, detail, next });
+/** A leave state: `Leave 5:00` over `5:20 ferry`, then what is heard, with day periods on the 12-hour clock. */
+const glanceLeave = ([l12, f12, n12], [l24, f24, n24], period = "PM") => ({
+  h12: {
+    title: `Leave ${l12}`,
+    ferry: `${f12} ferry`,
+    spoken: heard(`Leave ${l12} ${period}`, `${f12} ${period} ferry`, n12 && `Next option: leave ${n12} ${period}`),
+  },
+  h24: { title: `Leave ${l24}`, ferry: `${f24} ferry`, spoken: heard(`Leave ${l24}`, `${f24} ferry`, n24 && `Next option: leave ${n24}`) },
+});
+/** No time to the terminal, or too far: `Departs at 5:20` over `5:20 ferry`, then the boat after it. */
+const glanceDeparts = ([f12, n12], [f24, n24]) => ({
+  h12: {
+    title: `Departs at ${f12}`,
+    ferry: null,
+    detail: `${f12} ferry`,
+    third: `Then ${n12} ferry`,
+    spoken: heard(`Departs at ${f12} PM`, `${f12} PM ferry`, `Then the ${n12} PM ferry.`),
+  },
+  h24: {
+    title: `Departs at ${f24}`,
+    ferry: null,
+    detail: `${f24} ferry`,
+    third: `Then ${n24} ferry`,
+    spoken: heard(`Departs at ${f24}`, `${f24} ferry`, `Then the ${n24} ferry.`),
+  },
+});
+/** Any other state: the engine's headline over its detail, and its next line. */
+const glanceState = (title, [d12, s12, n12 = null, sn12 = n12], [d24, s24, n24 = null, sn24 = n24]) => ({
+  h12: { title, ferry: null, detail: d12, ...(n12 && { third: n12 }), spoken: heard(title, s12, sn12) },
+  h24: { title, ferry: null, detail: d24, ...(n24 && { third: n24 }), spoken: heard(title, s24, sn24) },
+});
+const TOMORROW_710 = [
+  ["Next: tomorrow 7:10 AM ferry · leave by 6:50 AM", "Next: tomorrow 7:10 AM ferry, leave by 6:50 AM"],
+  ["Next: tomorrow 07:10 ferry · leave by 06:50", "Next: tomorrow 07:10 ferry, leave by 06:50"],
+];
+const LAST_WAS_810 = [
+  ["Last boat today was 8:10", "Last boat today was 8:10 PM"],
+  ["Last boat today was 20:10", "Last boat today was 20:10"],
+];
+const LAST_BOAT_AT_12_30 = glanceLeave(["12:10", "12:30"], ["00:10", "00:30"], "AM");
 const glance = {
   description:
-    "answers: for the scenario's answer, `title` is `Leave {leave-by}` (time without day period, never a countdown, also in leaveNow) in leave and leaveNow, `Departs at {scheduled departure}` in untimed (never a countdown), else the engine headline; `ferry` is `{scheduled departure} ferry` in leave and leaveNow (never the estimate), else null (a time with no day label can't describe another day's boat); `third` (when present, Apple's widgets and complications, which show no detail line) is the line under them: the zone note, else the next line. In untimed the next line leaves out the arrival (`Then 6:05 ferry`), and `detail` (when present, Android's widgets and tile) is `{scheduled departure} ferry` in place of the engine's detail. live: for one sailing, `line` is `Leave by {leave-by} · {scheduled departure} ferry` and `route` is `{from shortName} → {to shortName}`, with leave-by from the engine's per-sailing rule.",
+    "answers: for the scenario's answer, `title` is `Leave {leave-by}` (time without day period, never a countdown, also in leaveNow) in leave and leaveNow, `Departs at {scheduled departure}` in untimed (never a countdown), else the engine headline. `ferry` is `{scheduled departure} ferry` in leave and leaveNow (never the estimate), else null (a time with no day label can't describe another day's boat). `detail` (absent in leave and leaveNow, where `ferry` has its place) is the line under the title: `{scheduled departure} ferry` in untimed, else the engine's detail, which names the day and time of the next boat. `third` (when present) is the line after it: the zone note, else the next line; in untimed the next line leaves out the arrival (`Then 6:05 ferry`). `spoken` is what a screen reader hears: `title`, `detail` (the ferry in leave and leaveNow) and `next` (null when there is no next line; a surface with a zone note says that instead) with day periods on the 12-hour clock and ` · ` heard as the catalog's punct.spokenSeparator. In untimed `next` is the catalog's sentence, its full stop included. `nextChange` (when present): glanceNextChange(answer, now), when the surface redraws: the earliest of the next terminal-local midnight, the primary's leave-by + 1 ms while it is ahead, each fresh estimate going stale, a boat in port leaving and a suspended boat's leave-by + 1 ms (suspensions/cases.json `nextChange`). It leaves out the minute countdown and the departed row's arrival, which a glance doesn't show. live: for one sailing, `line` is `Leave by {leave-by} · {scheduled departure} ferry` and `route` is `{from shortName} → {to shortName}`, with leave-by from the engine's per-sailing rule.",
   answers: [
-    { scenario: "evening-12-min", expect: glanceLeave({ title: "Leave 5:00", ferry: "5:20 ferry" }, { title: "Leave 17:00", ferry: "17:20 ferry" }) },
-    { scenario: "leave-now-25-seconds", expect: glanceLeave({ title: "Leave 5:00", ferry: "5:20 ferry" }, { title: "Leave 17:00", ferry: "17:20 ferry" }) },
-    { scenario: "early-departure-moves-deadline", expect: glanceLeave({ title: "Leave 4:57", ferry: "5:20 ferry" }, { title: "Leave 16:57", ferry: "17:20 ferry" }) },
-    { scenario: "evening-delay-keeps-leave-time", expect: glanceLeave({ title: "Leave 5:00", ferry: "5:20 ferry" }, { title: "Leave 17:00", ferry: "17:20 ferry" }) },
-    { scenario: "evening-cancelled-selects-next", expect: glanceLeave({ title: "Leave 5:45", ferry: "6:05 ferry" }, { title: "Leave 17:45", ferry: "18:05 ferry" }) },
-    { scenario: "far-away-absolute", expect: glanceLeave({ title: "Leave 6:50", ferry: "7:10 ferry" }, { title: "Leave 06:50", ferry: "07:10 ferry" }) },
-    { scenario: "after-midnight-gtfs-over-24h", expect: glanceLeave({ title: "Leave 12:10", ferry: "12:30 ferry" }, { title: "Leave 00:10", ferry: "00:30 ferry" }) },
-    { scenario: "no-more-boats-today", expect: glanceLeave({ title: "No more boats today", ferry: null }, { title: "No more boats today", ferry: null }) },
-    { scenario: "weekend-no-service", expect: glanceLeave({ title: "No boats today", ferry: null }, { title: "No boats today", ferry: null }) },
-    { scenario: "shuttle-monday-no-boats-today", expect: glanceLeave({ title: "No boats today", ferry: null }, { title: "No boats today", ferry: null }) },
-    { scenario: "expired-coverage", expect: glanceLeave({ title: "Timetable expired", ferry: null }, { title: "Timetable expired", ferry: null }) },
-    { scenario: "unknown-coverage", expect: glanceLeave({ title: "Timetable unverified", ferry: null }, { title: "Timetable unverified", ferry: null }) },
-    // Too far from here: as with no time to the terminal, and the line under it is the boat after.
-    ...["too-far-walk", "too-far-bike", "unplaced-walk"].map((scenario) => ({ scenario, expect: glanceLeave({ title: "Departs at 9:05", ferry: null, detail: "9:05 ferry", third: "Then 10:35 ferry" }, { title: "Departs at 21:05", ferry: null, detail: "21:05 ferry", third: "Then 22:35 ferry" }) })),
-    { scenario: "too-far-dock", expect: glanceLeave({ title: "Departs at 5:26", ferry: null, detail: "5:26 ferry", third: "Then 5:48 ferry" }, { title: "Departs at 17:26", ferry: null, detail: "17:26 ferry", third: "Then 17:48 ferry" }) },
-    // No time to the terminal: when the boat leaves, as a clock time, and the boat after it as the third line.
-    { scenario: "untimed-22-min", expect: glanceLeave({ title: "Departs at 5:20", ferry: null, detail: "5:20 ferry", third: "Then 6:05 ferry" }, { title: "Departs at 17:20", ferry: null, detail: "17:20 ferry", third: "Then 18:05 ferry" }) },
-    { scenario: "untimed-departing-now", expect: glanceLeave({ title: "Departs at 5:20", ferry: null, detail: "5:20 ferry", third: "Then 6:05 ferry" }, { title: "Departs at 17:20", ferry: null, detail: "17:20 ferry", third: "Then 18:05 ferry" }) },
-    { scenario: "untimed-last-boat-still-in-port", expect: glanceLeave({ title: "Departs at 8:10", ferry: null, detail: "8:10 ferry", third: "Last boat of the day" }, { title: "Departs at 20:10", ferry: null, detail: "20:10 ferry", third: "Last boat of the day" }) },
-    { scenario: "untimed-no-more-today", expect: glanceLeave({ title: "No more boats today", ferry: null, third: "Last boat today was 8:10" }, { title: "No more boats today", ferry: null, third: "Last boat today was 20:10" }) },
+    // The 4:35 arrives at 5:00:00.000: a departed boat's arrival is no change here.
+    { scenario: "evening-12-min", nextChange: at(MON, "17:00:00.001"), expect: glanceLeave(["5:00", "5:20", "5:45"], ["17:00", "17:20", "17:45"]) },
+    { scenario: "leave-now-25-seconds", expect: glanceLeave(["5:00", "5:20", "5:45"], ["17:00", "17:20", "17:45"]) },
+    // The 5:17 estimate seen at 4:45 is too old at 4:55:01, and the title goes back to `Leave 5:00`.
+    { scenario: "early-departure-moves-deadline", nextChange: at(MON, "16:55:01"), expect: glanceLeave(["4:57", "5:20", "5:45"], ["16:57", "17:20", "17:45"]) },
+    { scenario: "evening-delay-keeps-leave-time", expect: glanceLeave(["5:00", "5:20", "5:45"], ["17:00", "17:20", "17:45"]) },
+    { scenario: "evening-cancelled-selects-next", expect: glanceLeave(["5:45", "6:05", "6:40"], ["17:45", "18:05", "18:40"]) },
+    { scenario: "far-away-absolute", expect: glanceLeave(["6:50", "7:10", "8:20"], ["06:50", "07:10", "08:20"], "AM") },
     {
-      scenario: "unverified-next-boat-known",
-      expect: glanceLeave({ title: "Timetable unverified", ferry: null }, { title: "Timetable unverified", ferry: null }),
+      scenario: "after-midnight-gtfs-over-24h",
+      expect: {
+        h12: { ...LAST_BOAT_AT_12_30.h12, spoken: heard("Leave 12:10 AM", "12:30 AM ferry", "Last boat of the day") },
+        h24: { ...LAST_BOAT_AT_12_30.h24, spoken: heard("Leave 00:10", "00:30 ferry", "Last boat of the day") },
+      },
     },
+    // The 8:10 arrives at 8:35, which changes nothing here either.
+    {
+      scenario: "no-more-boats-today",
+      nextChange: at(TUE, "00:00"),
+      expect: glanceState("No more boats today", [...TOMORROW_710[0], ...LAST_WAS_810[0]], [...TOMORROW_710[1], ...LAST_WAS_810[1]]),
+    },
+    {
+      scenario: "weekend-no-service",
+      nextChange: at("2026-12-13", "00:00"),
+      expect: glanceState(
+        "No boats today",
+        ["Next: Mon 7:00 AM ferry · leave by 6:40 AM", "Next: Mon 7:00 AM ferry, leave by 6:40 AM"],
+        ["Next: Mon 07:00 ferry · leave by 06:40", "Next: Mon 07:00 ferry, leave by 06:40"],
+      ),
+    },
+    {
+      scenario: "shuttle-monday-no-boats-today",
+      expect: glanceState(
+        "No boats today",
+        ["Next: tomorrow 7:20 AM ferry · leave by 7:05 AM", "Next: tomorrow 7:20 AM ferry, leave by 7:05 AM"],
+        ["Next: tomorrow 07:20 ferry · leave by 07:05", "Next: tomorrow 07:20 ferry, leave by 07:05"],
+      ),
+    },
+    {
+      scenario: "expired-coverage",
+      expect: glanceState(
+        "Timetable expired",
+        ["Verified timetable ended Sun Dec 6", "Verified timetable ended Sun Dec 6", "Check the operator for current times"],
+        ["Verified timetable ended Sun Dec 6", "Verified timetable ended Sun Dec 6", "Check the operator for current times"],
+      ),
+    },
+    {
+      scenario: "unknown-coverage",
+      expect: glanceState(
+        "Timetable unverified",
+        ["Coverage unknown · check the operator", "Coverage unknown, check the operator"],
+        ["Coverage unknown · check the operator", "Coverage unknown, check the operator"],
+      ),
+    },
+    // Too far from here: as with no time to the terminal, and the line under it is the boat after.
+    ...["too-far-walk", "too-far-bike", "unplaced-walk"].map((scenario) => ({ scenario, expect: glanceDeparts(["9:05", "10:35"], ["21:05", "22:35"]) })),
+    { scenario: "too-far-dock", expect: glanceDeparts(["5:26", "5:48"], ["17:26", "17:48"]) },
+    // No time to the terminal: when the boat leaves, as a clock time, and the boat after it as the third line.
+    { scenario: "untimed-22-min", expect: glanceDeparts(["5:20", "6:05"], ["17:20", "18:05"]) },
+    { scenario: "untimed-departing-now", nextChange: at(MON, "17:20:00.001"), expect: glanceDeparts(["5:20", "6:05"], ["17:20", "18:05"]) },
+    // The 8:10 is held in port until its estimate, 8:18.
+    {
+      scenario: "untimed-last-boat-still-in-port",
+      nextChange: at(MON, "20:18"),
+      expect: {
+        h12: { title: "Departs at 8:10", ferry: null, detail: "8:10 ferry", third: "Last boat of the day", spoken: heard("Departs at 8:10 PM", "8:10 PM ferry", "Last boat of the day.") },
+        h24: { title: "Departs at 20:10", ferry: null, detail: "20:10 ferry", third: "Last boat of the day", spoken: heard("Departs at 20:10", "20:10 ferry", "Last boat of the day.") },
+      },
+    },
+    {
+      scenario: "untimed-no-more-today",
+      expect: glanceState(
+        "No more boats today",
+        ["Next: tomorrow 7:10 AM ferry", "Next: tomorrow 7:10 AM ferry", ...LAST_WAS_810[0]],
+        ["Next: tomorrow 07:10 ferry", "Next: tomorrow 07:10 ferry", ...LAST_WAS_810[1]],
+      ),
+    },
+    { scenario: "unverified-next-boat-known", expect: glanceState("Timetable unverified", TOMORROW_710[0], TOMORROW_710[1]) },
   ],
   live: [
     {

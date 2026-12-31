@@ -27,8 +27,10 @@ Fixtures: `service/fixtures/glance/`. Which surface shows what:
 
 The title is `Leave 5:00` with `5:20 ferry` under it, also when the main
 screen says `Leave now`. With no time to the terminal it is
-`Departs at 5:20`. In every other state the title is the engine's headline,
-with no ferry named.
+`Departs at 5:20`, and a widget says where the boat goes under it. In every
+other state the title is the engine's headline over its detail, which names
+the next boat with its day. A face too small for that shows `LEAVE` or
+`DEPARTS` over the time, or only the boat when there is no time.
 [Rules](../domain/leave-time.md#widgets-and-other-surfaces-that-cant-tick).
 Not on: Web. The board is always a live page.
 
@@ -40,7 +42,8 @@ Not on: Web. The board is always a live page.
 ### Redraw when the glance changes
 
 A glance redraws at the answer's next change, leaving out the changes it
-doesn't show, such as a departed boat's arrival.
+doesn't show: the minute countdown and a departed boat's arrival. An estimate
+going stale and a suspended boat's leave time both count.
 [Rules](../domain/leave-time.md#widgets-and-other-surfaces-that-cant-tick).
 Not on: Web. The board is always a live page.
 

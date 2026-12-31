@@ -751,6 +751,93 @@ const pace = [
   },
 ];
 
+// glance/cases.json `answers`: what a widget or a watch says. The title is the
+// row's `leave {time}` (row.leave) with a capital: `Alis 5:00`, never
+// answer.leaveAt's `Umalis nang 5:00`.
+const said = (title, ferry, next) => ({ title, detail: ferry, next });
+const glance = [
+  {
+    scenario: "evening-12-min",
+    lang: "es",
+    expect: {
+      h12: {
+        title: "Sal a las 5:00",
+        ferry: "Inicio de viaje a las 5:20",
+        spoken: said("Sal a las 5:00 p. m.", "Inicio de viaje a las 5:20 p. m.", "Otra opción: sal a las 5:45 p. m."),
+      },
+      h24: {
+        title: "Sal a las 17:00",
+        ferry: "Inicio de viaje a las 17:20",
+        spoken: said("Sal a las 17:00", "Inicio de viaje a las 17:20", "Otra opción: sal a las 17:45"),
+      },
+    },
+  },
+  {
+    scenario: "evening-12-min",
+    lang: "zh-Hant",
+    expect: {
+      h12: {
+        title: "5:00 出發",
+        ferry: "5:20 的渡輪",
+        spoken: said("下午5:00 出發", "下午5:20 的渡輪", "下一個選擇：下午5:45 前出發"),
+      },
+      h24: {
+        title: "17:00 出發",
+        ferry: "17:20 的渡輪",
+        spoken: said("17:00 出發", "17:20 的渡輪", "下一個選擇：17:45 前出發"),
+      },
+    },
+  },
+  {
+    scenario: "evening-12-min",
+    lang: "zh-Hans",
+    expect: {
+      h12: {
+        title: "5:00 出发",
+        ferry: "5:20 的渡轮",
+        spoken: said("下午5:00 出发", "下午5:20 的渡轮", "下一个选择：下午5:45 前出发"),
+      },
+      h24: {
+        title: "17:00 出发",
+        ferry: "17:20 的渡轮",
+        spoken: said("17:00 出发", "17:20 的渡轮", "下一个选择：17:45 前出发"),
+      },
+    },
+  },
+  {
+    scenario: "evening-12-min",
+    lang: "tl",
+    expect: {
+      h12: {
+        title: "Alis 5:00",
+        ferry: "5:20 na ferry",
+        spoken: said("Alis 5:00 PM", "5:20 PM na ferry", "Susunod na opsyon: umalis bago mag-5:45 PM"),
+      },
+      h24: {
+        title: "Alis 17:00",
+        ferry: "17:20 na ferry",
+        spoken: said("Alis 17:00", "17:20 na ferry", "Susunod na opsyon: umalis bago mag-17:45"),
+      },
+    },
+  },
+  {
+    scenario: "evening-12-min",
+    lang: "vi",
+    expect: {
+      h12: {
+        title: "Đi 5:00",
+        ferry: "Chuyến phà 5:20",
+        spoken: said("Đi 5:00 CH", "Chuyến phà 5:20 CH", "Lựa chọn tiếp theo: đi trước 5:45 CH"),
+      },
+      h24: {
+        title: "Đi 17:00",
+        ferry: "Chuyến phà 17:20",
+        spoken: said("Đi 17:00", "Chuyến phà 17:20", "Lựa chọn tiếp theo: đi trước 17:45"),
+      },
+    },
+  },
+];
+
 export function l10nFixtures() {
   return {
     description:
@@ -776,5 +863,10 @@ export function l10nFixtures() {
       cases: live,
     },
     pace: { description: "paceEffect(band, pace, lang).", cases: pace },
+    glance: {
+      description:
+        "glance/cases.json's answer for the scenario in `lang`, in both clocks: title, ferry and spoken { title, detail, next }. The title in leave and leaveNow is row.leave with its first letter in upper case. The apps only: the web has no glance.",
+      cases: glance,
+    },
   };
 }
