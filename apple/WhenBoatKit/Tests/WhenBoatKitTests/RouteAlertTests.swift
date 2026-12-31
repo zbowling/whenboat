@@ -212,13 +212,16 @@ struct RouteAlertsModelTests {
         #expect(!m.lists)
     }
 
-    @Test func resetForgetsTheRoutes() async {
+    @Test func resetForgetsTheRoutes() async throws {
         let m = model()
         await m.turnOn(memory: [Self.trip("oak", "sf")])
         await m.tokenArrived(Self.token(1))
         m.reset()
         await m.sync()
         #expect(store.load() == RouteAlertState())
+        // The app clears the alerts still showing with the switch, and with Reset.
+        let app = HereSourceChecks.code(try HereSourceChecks.read("WhenBoat/App/AppModel+RouteAlerts.swift"))
+        #expect(app.components(separatedBy: "await clearShownRouteAlerts()").count == 3)
     }
 
     @Test func theClientSpeaksTheContract() async throws {
