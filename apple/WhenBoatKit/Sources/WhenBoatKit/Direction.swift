@@ -155,10 +155,7 @@ public enum DirectionChooser {
         return L10n.tr(lang, "direction.\(d).\(choice.inWindow ? "automatic" : "outside")")
     }
 
-    /// The caption for a route the rider picked without a commute.
-    public static let browsingCaption = "BROWSING"
-
-    /// `browsingCaption` in `lang`.
+    /// The caption for a route the rider picked without a commute, in `lang`.
     public static func browsingWords(_ lang: String) -> String { L10n.tr(lang, "direction.browsing") }
 
     /// Problems that block saving a commute, in display order (empty = valid).

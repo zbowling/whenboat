@@ -152,7 +152,7 @@ its flows).
 - Saved terminal ids are read through the catalog's `retired[].replacedBy`
   (`UserSettings.following`, applied in `ClockState.make`): compare a
   commute's terminals with a state's only after following
-  (`AppModel.followedSettings`), and never write the followed ids back
+  (`settings.following(store.terminals)`), and never write the followed ids back
   except when the rider saves the commute.
   An armed reminder's terminals are followed too, in reconcile and at
   delivery (`ReminderPlanner.reconcile(_:following:…)`), which re-keys it

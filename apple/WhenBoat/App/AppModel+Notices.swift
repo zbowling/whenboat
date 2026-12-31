@@ -33,12 +33,6 @@ extension AppModel {
         #endif
     }
 
-    /// The saved settings with each terminal id as the timetable names it now
-    /// (`UserSettings.following`: a terminal renamed since a commute was
-    /// saved). For reading only; the commute editor saves the new ids when
-    /// the rider saves.
-    var followedSettings: UserSettings { settings.following(store.terminals) }
-
     /// A pair as the timetable names it now: a tapped alert armed before a
     /// terminal was renamed still carries the old ids, which no commute
     /// direction (read through the same catalog) would match.

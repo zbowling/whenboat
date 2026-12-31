@@ -152,11 +152,6 @@ public struct TrackGlyph: Sendable, Hashable {
         self.departsAt = departsAt
         bobLag = TrackScene.bobLag(role)
     }
-
-    /// The shape it shows most at `t`: where its caption's tie and its tap target are.
-    func dominant(at t: Date) -> GlyphShape {
-        GlyphShape.allCases.max { weights[$0.rawValue].value(at: t) < weights[$1.rawValue].value(at: t) } ?? shape
-    }
 }
 
 /// The leave-by buoy.

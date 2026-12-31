@@ -75,14 +75,6 @@ public enum NearVia: String, Codable, Hashable, Sendable {
 public enum NearOff: String, Codable, Hashable, Sendable {
     case noTable, denied, approximate, noFix, future, stale, moving
     case atOther, rough, outOfArea, onWater, walkTie, lineClose, far, ambiguous
-
-    /// A fix that says nothing about where the rider is: `nearHold` ignores it.
-    public var saysNothing: Bool {
-        switch self {
-        case .noFix, .future, .stale, .moving, .rough, .approximate, .denied, .noTable: true
-        case .atOther, .outOfArea, .onWater, .walkTie, .lineClose, .far, .ambiguous: false
-        }
-    }
 }
 
 /// `nearerEnd`'s answer for a pair of terminals.

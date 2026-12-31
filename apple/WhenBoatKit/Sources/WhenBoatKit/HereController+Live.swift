@@ -21,7 +21,4 @@ extension HereController {
 
     /// The adapter's continuous updates, when it has them (never the demo location).
     public var tripSource: (any TripLocationSource)? { provider as? any TripLocationSource }
-
-    /// `Estimate from my location` is on and the grant is When In Use with precise location.
-    public var tripMayLocate: Bool { available && enabled && permission == .granted(precise: true) }
 }

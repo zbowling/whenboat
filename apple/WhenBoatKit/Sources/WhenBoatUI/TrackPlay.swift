@@ -38,8 +38,6 @@ public enum TrackPlayful {
     public static let splashAlertQuiet: TimeInterval = 3
     /// The whole wobble: hold, then ease.
     public static let tapSeconds = tapHold + tapEase
-    /// The lamp buoy's middle above its waterline (15.8 pt above, 2.4 below): its target's center.
-    static let buoyCenter = 6.7
 }
 
 /// What a tap landed on: a drawn glyph of the rail or the buoy, by the id

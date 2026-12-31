@@ -52,8 +52,6 @@ public enum L10n {
     /// Each language's name in its own words (`Español`).
     public static func name(_ lang: String) -> String { engineLanguageNames[lang] ?? lang }
 
-    public static func isLanguage(_ s: String) -> Bool { engineCatalog[s] != nil }
-
     /// Why a template couldn't be filled. The catalog's build check makes each
     /// one a bug, never a rider's text.
     public enum Failure: Error, Equatable {

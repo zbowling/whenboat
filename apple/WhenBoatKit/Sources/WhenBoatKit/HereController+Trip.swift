@@ -153,9 +153,6 @@ extension HereController {
         return value
     }
 
-    /// Whether any fix has landed since the switch went on (`FindingWait`).
-    public var hasFix: Bool { fix != nil || nearHold?.challenger != nil || NearHold.located(nearHold) != nil }
-
     /// The OS refuses location (Don't Allow, restricted, or Location
     /// Services off), read afresh: with the switch off `permission` isn't kept.
     public var refused: Bool { provider?.permission == .denied }

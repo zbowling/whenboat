@@ -70,11 +70,6 @@ extension AppModel {
         await refresh()
     }
 
-    /// `Estimate from my location`: turning it on is the only thing that can
-    /// raise the OS's location prompt (When In Use); off forgets every fix,
-    /// band and hold in memory (so does Reset, which turns it off).
-    func setEstimateFromLocation(_ on: Bool) { setUseLocation(on) }
-
     /// `Want more exact times?` is on screen: unanswered, with location in use, once there was something to ask,
     /// and only while the answer starts from where the rider is.
     var asksExactTimes: Bool {

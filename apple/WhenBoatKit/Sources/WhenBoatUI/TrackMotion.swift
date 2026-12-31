@@ -118,8 +118,6 @@ public struct Tween: Hashable, Sendable {
 public enum TrackWave {
     public static let boxWidth = 390.0
     public static let period = 200.0
-    /// The box's height in points; one unit of y is one point.
-    public static let boxHeight = 34.0
 
     /// y (units, 14…22) at x (units) of the phase-0 wave.
     public static func y(units u: Double) -> Double {

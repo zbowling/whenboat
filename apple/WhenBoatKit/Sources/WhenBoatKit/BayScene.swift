@@ -291,9 +291,6 @@ public struct BayScene: Sendable {
         go(to, at: time)
     }
 
-    /// Whether a boat lies beside a float.
-    func isBerthed(_ boat: Vessel) -> Bool { berths[boat.id] != nil }
-
     /// The terminal whose float a boat lies beside.
     func dock(of boat: Vessel) -> String? { berths[boat.id].map { docks[$0.float].at } }
 

@@ -102,8 +102,6 @@ public final class TrackTaps {
 public extension WBVariant {
     /// How the track draws for this product (the later-sailing mark is Woodstock's).
     var track: TrackVariant { self == .woodstock ? .woodstock : .whenboat }
-    /// The vehicle the track's captions name: Woodstock's shuttle, else the ferry.
-    var trackNoun: L10n.Noun { self == .woodstock ? .shuttle : .ferry }
 }
 
 /// Low Power Mode and the thermal state, observed (either stops the ambient).
