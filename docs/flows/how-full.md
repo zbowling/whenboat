@@ -44,8 +44,7 @@ departure on each weekday, for each stop it goes to.
 - **Staying aboard.** The counts split a weekend boat from San Francisco to
   Oakland in two at Main Street Alameda. The import joins one boat's two
   trips there when they leave within 45 minutes. The timetable's import measures
-  the layover instead ([data-pipeline.md](../data-pipeline.md#stay-aboard-through-trips)),
-  but the counts have no arrival times.
+  the layover instead ([data-pipeline.md](../data-pipeline.md#stay-aboard-through-trips)).
 - **People** are the most on board on the way to the stop, so a boat that fills
   up at its second terminal reads as full from the first.
 - **Bikes** aren't counted on board, only on and off. They add up along the
