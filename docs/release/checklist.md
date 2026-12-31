@@ -112,8 +112,8 @@ schedules are transcribed by hand (`service/src/regions/transcribed/`;
     `/health` turns `degraded` a week before. Done in time, the old betas'
     "No boats today" never shows.
   - **To turn it off:** revert the commit on `main`. It takes effect at
-    the next nightly import or a dispatch, with no deploy. Riders' saved
-    Golden Gate routes are cleared and don't come back.
+    the next nightly import or a dispatch, with no deploy. The apps then
+    stop choosing trips to Golden Gate's terminals.
 - [x] **511.org realtime.** Production shows the service alerts, and delays
   and cancellations since 2026-12-31. Production polls with `API_KEY_511`. Before staging polls
   too (`API_KEY_511_NONPROD`), give it a different token, or lower staging's `REALTIME_MAX_CALLS_PER_HOUR`
