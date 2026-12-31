@@ -22,3 +22,9 @@ docs/marketing/pitch.md puffery avoid "real-time"
 
 # A fact about old version ids, needed to read them.
 docs/data-pipeline.md build-history until 2026-12-07, before any multi-operator
+
+# The agent package is a product, not an author.
+web/eslint.config.js agent The agent package (agent/: the `whenboat` CLI
+web/site/lib/assistants.ts agent page states about the agent package
+web/test/agent.test.ts agent The agent surfaces (web/agent: the `whenboat` CLI
+web/test/agent.test.ts agent the typed minutes: what an agent can ask

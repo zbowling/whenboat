@@ -69,7 +69,7 @@ private val counts = demoBusy(Demo.snapshot(), Demo.now)
 
 private fun body() = StoreJson.encodeToString(BusyDoc.serializer(), counts)
 
-/** When `/busy` is asked for (docs/flows/busy.md, "Ask for the whole region"). */
+/** When `/busy` is asked for (docs/flows/how-full.md, "Ask for the whole region"). */
 @OptIn(ExperimentalCoroutinesApi::class)
 class BusyStoreTest {
     @get:Rule val tmp = TemporaryFolder()

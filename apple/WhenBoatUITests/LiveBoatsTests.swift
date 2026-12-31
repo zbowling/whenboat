@@ -244,7 +244,7 @@ import XCTest
             row(app, name + ",").tap()
             XCTAssertEqual(top(), part, accuracy: 2, "a picked boat docks it part open")
             keep(flat ? "sheet-2d-picked" : "sheet-3d-picked")
-            // The row again would unselect it, so the next round starts with no boat picked.
+            // The row again would unselect it, so each pass of the loop starts with no boat picked.
             app.buttons["live-unselect"].tap()
         }
         XCTAssertEqual(opened[0], opened[1], accuracy: 2, "the same height over both maps")

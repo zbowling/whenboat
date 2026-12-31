@@ -76,7 +76,7 @@ final class BrowseFerriesTests: XCTestCase {
     }
 
     /// 5:12 PM: the 5:20 is still in port, past its leave time. A tap on its
-    /// row in either list shows it in the panel, as one to leave for now.
+    /// row in either list shows it in the panel, as one to leave for.
     func testARowPastItsLeaveTimeShowsItsBoat() throws {
         let app = launch(["-WBFixedNow", "2026-12-07T17:12:00-08:00"])
         let answer = app.descendants(matching: .any).matching(

@@ -50,7 +50,7 @@ private actor Server {
 }
 
 /// When `/busy` is asked for, and what becomes of the saved copy
-/// (docs/flows/busy.md, "Ask for the whole region").
+/// (docs/flows/how-full.md, "Ask for the whole region").
 @MainActor
 @Suite("How full: the request and the saved copy")
 struct BusyRequestTests {

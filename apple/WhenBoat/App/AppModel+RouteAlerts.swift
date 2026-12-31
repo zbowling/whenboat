@@ -28,7 +28,7 @@ extension AppModel {
         return model
     }
 
-    /// The Settings switch. Permission is asked for now, never before.
+    /// The Settings switch. Turning it on asks for permission, never before.
     /// Flow: docs/flows/route-alerts.md#pick-routes
     func setRouteAlerts(_ on: Bool) async {
         guard let routeAlerts else { return }
