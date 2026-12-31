@@ -762,6 +762,7 @@ private fun Root(vm: AppViewModel) {
                             vm.nav.pop()
                         },
                         advisoryActions = advisoryActions,
+                        focus = screen.focus,
                     )
                 }
 
