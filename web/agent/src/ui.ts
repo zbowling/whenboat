@@ -206,10 +206,10 @@ const JS = `
       b.setAttribute("role","tab"); b.setAttribute("aria-selected",x[1]?"true":"false"); }); }
   function answer(r){ var a=add(app,"section","answer");
     function shownOnly(tag,cls,text){ var e=add(a,tag,cls,text); e.setAttribute("aria-hidden","true"); return e; }
-    if(r.arrive){ add(a,"p","by",r.arrive.by); r.arrive.problem.forEach(function(t,i){ shownOnly("p",i?"next":"why",t); }); }
+    if(r.arrive){ add(a,"p","by",r.arrive.by); r.arrive.problem.forEach(function(t,i){ if(t!==r.headline) shownOnly("p",i?"next":"why",t); }); }
     var h=shownOnly("h1",null,r.headline); if(r.leaveBy) h.setAttribute("data-counts","");
     add(a,"p","vh heard",r.spoken);
-    shownOnly("p","detail",r.detail);
+    if(r.detail) shownOnly("p","detail",r.detail);
     if(r.arrive&&r.arrive.there) shownOnly("p","next",r.arrive.there);
     if(r.next) shownOnly("p","next",r.next);
     (r.notes||[]).concat(r.zoneNote?[r.zoneNote]:[]).forEach(function(t){ shownOnly("p","note",t); }); }
@@ -252,7 +252,7 @@ const JS = `
       top(r.out); answer(r.out); minutes(r.out); notices(r.out.notices);
       add(app,"h2",null,r.back.route);
       if(r.back.rows.length) rows(r.back.rows.map(function(x){ return copy(x,{isAnswer:false}); }));
-      else { add(app,"p","detail",r.back.headline); add(app,"p","next",r.back.detail); }
+      else { add(app,"p","detail",r.back.headline); if(r.back.detail) add(app,"p","next",r.back.detail); }
       lastBoat(r.lastBoatBack);
       notices(r.back.notices.filter(function(n){ return !r.out.notices.some(function(m){ return m.header===n.header; }); }));
       foot(r.out,r.out.link);

@@ -40,8 +40,9 @@ const tail = (r: Result) => [
 ];
 
 export function renderLeave(r: LeaveResult): string {
-  const lines = [r.route, "", r.headline, r.detail];
-  if (r.arrive) lines.splice(1, 0, r.arrive.by, ...r.arrive.problem);
+  const lines = [r.route, "", r.headline, ...(r.detail ? [r.detail] : [])];
+  // Without a boat to name, the reason can be the headline itself.
+  if (r.arrive) lines.splice(1, 0, r.arrive.by, ...r.arrive.problem.filter((p) => p !== r.headline));
   if (r.arrive?.there) lines.push(r.arrive.there);
   if (r.next) lines.push(r.next);
   lines.push(...r.notes);
@@ -70,7 +71,7 @@ export function renderDayTrip(r: DayTripResult): string {
   const lines = [renderLeave(r.out), "", back.route, ""];
   // The way back is hours off, so its countdown would mislead: the boats say when.
   if (back.rows.some((x) => x.kind === "catchable")) lines.push(...back.rows.map(row));
-  else lines.push(back.headline, back.detail);
+  else lines.push(back.headline, ...(back.detail ? [back.detail] : []));
   if (r.lastBoatBack) lines.push("", lastBoat(r.lastBoatBack, r.lang));
   if (back.notices.length) lines.push("", ...back.notices.flatMap(notice));
   lines.push("", back.link);

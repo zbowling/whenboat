@@ -134,15 +134,19 @@ const lastReported = (e: Evaluated): number => Math.max(e.scheduled, e.predicted
 const kindOf = (spare: number): ArriveKind => (spare < 0 ? "late" : spare < ARRIVE.spareMinutes ? "tight" : "early");
 
 /** The boats that count for a time: those leaving in the 24 hours from 3:00 AM before it. */
-function boatDay(at: number, timeZone: string): { start: number; end: number } {
+function boatDay(at: number, timeZone: string): { date: string; start: number; end: number } {
   const date = localDate(at, timeZone);
   const first = zonedInstant(date, ARRIVE.dayStartHour, 0, timeZone);
   const day = first <= at ? date : addDays(date, -1);
   return {
+    date: day,
     start: zonedInstant(day, ARRIVE.dayStartHour, 0, timeZone),
     end: zonedInstant(addDays(day, 1), ARRIVE.dayStartHour, 0, timeZone),
   };
 }
+
+/** The date of the boats an instant is about: 12:40 AM belongs to the evening before. */
+export const boatDate = (at: number, timeZone: string): string => boatDay(at, timeZone).date;
 
 /** `8 min`, `1 hr 3 min`; heard `8 minutes`. */
 function lengthOf(minutes: number, lang: Lang, spoken: boolean): string {

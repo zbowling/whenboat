@@ -11,15 +11,15 @@
 // Rules: docs/platforms/agents.md.
 
 import { computeAnswer } from "../../src/lib/engine/answer";
-import { computeArriving, type Arrive } from "../../src/lib/engine/arrive";
+import { boatDate, computeArriving, type Arrive } from "../../src/lib/engine/arrive";
 import { markSuspended, readSuspensions } from "../../src/lib/engine/suspension";
 import { type AdvisoryItem, selectAdvisories } from "../../src/lib/engine/advisory";
 import { operatorAlerts } from "../../src/lib/engine/board";
 import { tr, type Lang } from "../../src/lib/engine/i18n";
 import { dateLine, operatorLine, routeLine } from "../../src/lib/engine/labels";
 import { parkingText, type ParkingDoc, type ParkingText } from "../../src/lib/engine/parking";
-import { absoluteDate, addDays, localDate, parseInstant } from "../../src/lib/engine/time";
-import type { Answer, Clock, DepartureBoard, Plan } from "../../src/lib/engine/types";
+import { absoluteDate, addDays, fullTime, localDate, parseInstant } from "../../src/lib/engine/time";
+import type { Answer, Clock, DateStatus, DepartureBoard, Plan } from "../../src/lib/engine/types";
 import { arrivingRows, dateOptions, rowHeard, rowsFor, upcoming } from "../../src/lib/client/model";
 import { byName, shareUrl } from "../../src/lib/client/route";
 import { uiIn } from "../../src/lib/client/i18n";
@@ -471,6 +471,7 @@ export async function whenToLeave(o: AskOptions & { by?: ThereBy }, count = 4): 
   const shown = arrive?.listed.length
     ? arrivingRows(rows, arrive, answer.primary?.sailingId ?? null, count)
     : answerRows(rows, answer, count);
+  const none = o.by && arrive ? noBoatThatDay(board, o.now, o.by.at, arrive, lang) : null;
   return {
     kind: "leave",
     ...base(board, o.source, o.now, plan, answer, alerts, clock, lang),
@@ -486,7 +487,46 @@ export async function whenToLeave(o: AskOptions & { by?: ThereBy }, count = 4): 
     leaveBy: answer.primary ? iso(answer.primary.leaveBy) : null,
     arrive: arrive && arriveView(arrive),
     rows: shown.map((r) => rowView(r, board, lang, there.get(r.sailingId) ?? null)),
+    ...none,
   };
+}
+
+/** An answer with no boat in it: `headline` says why. */
+const boatless = (state: Answer["state"], headline: string, spoken: string) => ({
+  state,
+  headline,
+  detail: "",
+  next: null,
+  notes: [],
+  zoneNote: null,
+  spoken,
+  leaveBy: null,
+  rows: [],
+});
+
+/** The state of a day with nothing to offer. */
+const EMPTY_STATE = {
+  service: "noMoreToday",
+  noService: "noServiceToday",
+  notCovered: "unverified",
+  unknown: "unverified",
+} as const satisfies Record<DateStatus, Answer["state"]>;
+
+const statusOf = (board: DepartureBoard, date: string): DateStatus =>
+  board.dates.find((d) => d.date === date)?.status ?? "unknown";
+
+/**
+ * With no boat to offer on another day, the engine's answer stays about the
+ * next boat now. Read out of context that boat passes for one on the day asked
+ * about, so the result says what that day has instead. Null when it doesn't apply.
+ */
+function noBoatThatDay(board: DepartureBoard, now: number, at: number, arrive: Arrive, lang: Lang) {
+  const date = boatDate(at, board.timeZone);
+  if (!arrive.problem || arrive.sailingId !== null || date === boatDate(now, board.timeZone)) return null;
+  const { title } = arrive.problem;
+  const status = statusOf(board, date);
+  const line = dateLine(date, status, localDate(now, board.timeZone), lang);
+  return boatless(EMPTY_STATE[status], line ?? title.text, [title.spoken, ...(line ? [line] : [])].join(". "));
 }
 
 const spokenThere = (a: Arrive): string[] => {
@@ -517,7 +557,7 @@ export async function timetable(o: AskOptions & { date?: string }): Promise<Time
     clock,
     lang,
   });
-  const status = board.dates.find((d) => d.date === date)?.status ?? "unknown";
+  const status = statusOf(board, date);
   const rows = rowsFor(board, o.now, plan, clock, answer, null, lang)
     .filter((r) => r.serviceDate === date)
     .map((r) => rowView(r, board, lang));
@@ -556,23 +596,41 @@ export async function dayTrip(
     ...(o.deviceTimeZone ? { deviceTimeZone: o.deviceTimeZone } : {}),
   };
   const [out, back] = await Promise.all([whenToLeave(o), whenToLeave(home)]);
-  // A boat past midnight belongs to the service date before it, so the day asked about is the one its boats carry.
-  const first = back.rows.find((r) => r.kind === "catchable");
-  const date = first ? serviceDateOf(first.id) : null;
-  const day = date === null ? null : await timetable({ ...home, now: o.now, date });
-  const last = day?.lastBoat ?? null;
+  const date = boatDate(o.backAfter, back.timeZone);
+  const day = await timetable({ ...home, now: o.now, date });
+  const last = day.lastBoat;
+  // The day's own boats: the next day's are no way back from a day out.
+  const rows = back.rows.filter((r) => boatDate(parseInstant(r.departsAt), back.timeZone) === date);
+  // Tonight, the engine's own `today` is the asker's too.
+  const stranded = date !== boatDate(o.now, back.timeZone) && !rows.some((r) => r.kind === "catchable");
   return {
     kind: "dayTrip",
     lang: o.lang ?? "en",
     out,
-    // The day's own boats: the next day's are no way back from a day out.
-    back: date === null ? back : { ...back, rows: back.rows.filter((r) => serviceDateOf(r.id) === date) },
+    back: { ...back, rows, ...(stranded && back.state !== "suspended" ? noWayBack(day, back, home.clock) : {}) },
     lastBoatBack: last && parseInstant(last.departsAt) >= o.backAfter ? last : null,
   };
 }
 
-/** Sailing ids are `{region}:{service date}:{trip}:{from}:{to}` (service/src/lib/board.ts). */
-const serviceDateOf = (id: string): string => id.split(":")[1] ?? "";
+/**
+ * The way back with no boat left on its day. The engine answered as of the
+ * return, so its `today` and `tomorrow` are not the asker's: the day's own line,
+ * or its last boat, says it instead.
+ */
+function noWayBack(day: TimetableResult, back: LeaveResult, clock: Clock = "h12") {
+  if (day.dateNote) {
+    const state = back.state === "noServiceToday" ? back.state : "unverified";
+    return boatless(state, day.dateNote, day.dateNote);
+  }
+  const last = day.lastBoat;
+  if (!last) return {};
+  const line = [
+    fullTime(parseInstant(last.departsAt), day.timeZone, clock, day.lang),
+    last.day,
+    tr(day.lang, "answer.lastBoat"),
+  ].filter(Boolean);
+  return boatless("noMoreToday", line.join(" · "), line.join(", "));
+}
 
 /** Every notice in effect at `now`, for the region or one terminal, each with the terminals it names. */
 export async function serviceNotices(

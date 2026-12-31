@@ -6,9 +6,9 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { addDays, localDate, parseInstant } from "../src/lib/engine/time";
 import type { DepartureBoard } from "../src/lib/engine/types";
-import { isCalendarDate, planOf, whenToLeave, timetable, terminals, UsageError } from "../agent/src/core";
+import { dayTrip, isCalendarDate, planOf, whenToLeave, timetable, terminals, UsageError } from "../agent/src/core";
 import { handle, TOOLS } from "../agent/src/mcp";
-import { renderLeave } from "../agent/src/render";
+import { renderDayTrip, renderLeave } from "../agent/src/render";
 import type { Source, TerminalEntry } from "../agent/src/source";
 import { liveSource, only, withFallback, SourceError } from "../agent/src/source";
 import { matchTerminals, resolveTerminal } from "../agent/src/terminals";
@@ -116,6 +116,102 @@ describe("arriving by a time matches the golden cases", () => {
         const text = renderLeave(r);
         for (const line of [r.arrive?.by, r.arrive?.there, ...said]) if (line) expect(text).toContain(line);
       });
+});
+
+describe("a day with no boats, asked about from another day", () => {
+  // Monday evening. The board has today's boats and tomorrow's.
+  const sc = loadJSON("scenarios/evening-12-min.json");
+  const now = parseInstant(sc.now);
+  const tz: string = sc.board.timeZone;
+  const today = localDate(now, tz);
+  const tomorrow = addDays(today, 1);
+  const closed = (status: string, date = tomorrow): DepartureBoard => ({
+    ...sc.board,
+    dates: [...sc.board.dates.filter((d: Json) => d.date !== date), { date, status }],
+    sailings: sc.board.sailings.filter((s: Json) => localDate(parseInstant(s.scheduledDeparture), tz) !== date),
+  });
+  const at = (date: string, time: string) => parseInstant(`${date}T${time}:00-08:00`);
+  const ask = (board: DepartureBoard) => ({ source: boardSource(board), from: board.from.id, to: board.to.id, now });
+  const wayBack = (board: DepartureBoard): Source => ({
+    ...boardSource(board),
+    terminals: () =>
+      Promise.resolve([
+        { ...board.from, destinations: [board.to.id] },
+        { ...board.to, destinations: [board.from.id] },
+      ]),
+    board: (from) => Promise.resolve(from.id === board.from.id ? board : { ...board, from: board.to, to: board.from }),
+  });
+
+  it("says so, and offers none of today's boats", async () => {
+    const r = await whenToLeave({ ...ask(closed("noService")), by: { at: at(tomorrow, "08:00") } });
+    expect(r).toMatchObject({
+      state: "noServiceToday",
+      headline: "No boats tomorrow",
+      spoken: "No boat gets there by 8:00 AM. No boats tomorrow",
+      detail: "",
+      next: null,
+      notes: [],
+      leaveBy: null,
+      rows: [],
+    });
+    expect(renderLeave(r)).toContain(
+      "Arrive by 8:00 AM tomorrow\nNo boat gets there by 8:00 AM\n\nNo boats tomorrow\n",
+    );
+    expect(renderLeave(r)).not.toMatch(/Leave (here|by|at|now)/);
+  });
+  it("doesn't take a missing timetable for no service", async () => {
+    const r = await whenToLeave({ ...ask(closed("notCovered")), by: { at: at(tomorrow, "08:00") } });
+    expect(r).toMatchObject({ state: "unverified", headline: "No verified timetable for tomorrow yet", rows: [] });
+  });
+  it("gives the reason once when the day has boats but none to offer", async () => {
+    const r = await whenToLeave({ ...ask(closed("service")), by: { at: at(tomorrow, "08:00") } });
+    expect(r).toMatchObject({ state: "noMoreToday", headline: "No boat gets there by 8:00 AM", leaveBy: null });
+    expect(renderLeave(r).split("No boat gets there").length).toBe(2);
+  });
+  it("still answers with the next boat when the time is tonight", async () => {
+    const r = await whenToLeave({ ...ask(sc.board), by: { at: now + 5 * 60_000 } });
+    expect(r.arrive?.problem.length).toBeGreaterThan(0);
+    expect(r.headline).toMatch(/^Leave /);
+  });
+  it("names the day of the trip, not the day after, for the way back", async () => {
+    const board = closed("noService");
+    const later = addDays(tomorrow, 1);
+    const shift = (t: string) => new Date(parseInstant(t) + 2 * 86_400_000).toISOString();
+    const withLater: DepartureBoard = {
+      ...board,
+      dates: [...board.dates.filter((d) => d.date !== later), { date: later, status: "service" }],
+      sailings: [
+        ...board.sailings,
+        ...board.sailings.map((s) => ({
+          ...s,
+          id: s.id.replace(today, later),
+          serviceDate: later,
+          scheduledDeparture: shift(s.scheduledDeparture),
+          scheduledArrival: s.scheduledArrival && shift(s.scheduledArrival),
+          realtime: null,
+        })),
+      ] as DepartureBoard["sailings"],
+    };
+    const r = await dayTrip({
+      ...ask(withLater),
+      source: wayBack(withLater),
+      by: { at: at(tomorrow, "08:00") },
+      backAfter: at(tomorrow, "16:00"),
+    });
+    expect(r.back).toMatchObject({ headline: "No boats tomorrow", detail: "", rows: [], leaveBy: null });
+    expect(r.lastBoatBack).toBeNull();
+    expect(renderDayTrip(r)).not.toMatch(/Leave (here|by|at|now)|Next:/);
+
+    // Back after that day's last boat: its time, on its own day.
+    const late = await dayTrip({
+      ...ask(withLater),
+      source: wayBack(withLater),
+      by: { at: at(later, "20:00") },
+      backAfter: at(later, "23:55"),
+    });
+    expect(late.back.headline).toMatch(/^\d+:\d\d PM · Wed · Last boat of the day$/);
+    expect(late.back.rows).toEqual([]);
+  });
 });
 
 describe("the rows beside the answer", () => {
