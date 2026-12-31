@@ -245,11 +245,10 @@ its recommended options):
   should ask for location permissions and do the same things".
   travel-time.md's platform table says yes for the web board
   (whenboat.app), and it's built; whenboat.com stays location-free.
-- The opt-in location estimate (`Estimate from my
-  location`, `Use my location` since the commute model) is built in the apps on iPhone, iPad and Android phones and on
-  the web board; with it off, they use the rider's typed minutes. The
-  commute model replaced the commute windows (morning to work, evening
-  home) in build 3, with a one-time migration of saved commutes.
+- The opt-in location estimate (`Use my location`) is built in the apps on
+  iPhone, iPad and Android phones and on the web board; with it off, they
+  use the rider's own minutes. A rider updating from a version with saved
+  commutes keeps their trip and minutes, moved over once.
 
 **Honest and conservative.** When unsure, tell the rider to leave earlier;
 a late boat never buys time (invariant 4). A rider's own minus is the one
