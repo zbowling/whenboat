@@ -280,6 +280,7 @@ may be long at this time`). A window adds no minutes. Never add or word
   `route.ts` (share links), `alert.ts` + `reminder-ui.ts` (foreground
   alert), `settings-ui.ts`, `telemetry.ts` (route counts, behind
   `TELEMETRY_AVAILABLE`: off in v1), `model.ts` (view model),
+  `rows-ui.ts` (the main table's and the timetable's rows, from it),
   `advisories.ts` (the `/alerts` feed and device-only dismissals),
   `notices-ui.ts` (the advisory banner and the notices sheet),
   `driver-defaults.ts` (each terminal's usual parking and boarding-line

@@ -125,7 +125,7 @@ They answer one question, and the boat isn't part of it.
 Nor does the Mac's menu-bar window name it on the answer.
 
 <!-- code -->
-- Web: `tableHead` in [main.ts](../../web/src/lib/client/main.ts); `boatLabel` in [labels.ts](../../web/src/lib/engine/labels.ts)
+- Web: `tableHead` in [rows-ui.ts](../../web/src/lib/client/rows-ui.ts); `boatLabel` in [labels.ts](../../web/src/lib/engine/labels.ts)
 - Apple: `boat` in [Labels.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/Labels.swift); `SailingTableHead` in [SailingTable.swift](../../apple/WhenBoatKit/Sources/WhenBoatUI/SailingTable.swift)
 - Android: `TableHead` in [SailingTable.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/SailingTable.kt); `boatLabel` in [Table.kt](../../android/core/src/main/kotlin/dev/whenboat/core/engine/Table.kt)
 <!-- /code -->

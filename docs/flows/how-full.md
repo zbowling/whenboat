@@ -140,7 +140,7 @@ screen have the same column. On the web it goes from them while
 [a time to be there](arrive-by.md) is set.
 
 <!-- code -->
-- Web: `boatCell` in [main.ts](../../web/src/lib/client/main.ts)
+- Web: `boatCell` in [rows-ui.ts](../../web/src/lib/client/rows-ui.ts)
 - Apple: `busyRows` in [AppModel+Busy.swift](../../apple/WhenBoat/App/AppModel+Busy.swift)
 - Android: `BoatCell` in [SailingTable.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/SailingTable.kt)
 <!-- /code -->
