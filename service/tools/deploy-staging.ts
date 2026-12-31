@@ -9,7 +9,7 @@ import { SERVICE_ROOT } from "./lib/paths.ts";
 const steps: [string, ...string[]][] = [
   ["npm", "run", "typecheck"],
   ["npm", "run", "lint"],
-  ["npx", "vitest", "run", "--project", "unit", "--project", "workers"],
+  ["npm", "test"],
   // Ingest first: the API binds the poller the ingest Worker exports.
   ["npx", "wrangler", "deploy", "-c", "wrangler.ingest.jsonc", "--env", "staging"],
   ["npx", "wrangler", "deploy", "-c", "wrangler.api.jsonc", "--env", "staging"],
@@ -17,6 +17,9 @@ const steps: [string, ...string[]][] = [
 
 console.log("Staging deploy plan (whenboat-api-staging, whenboat-ingest-staging):");
 for (const s of steps) console.log(`  ${s.join(" ")}`);
+console.log(
+  "The API binds the router, so whenboat-router-staging must already be deployed (needs Docker): `npx wrangler deploy -c wrangler.router.jsonc --env staging`. The push Worker is deployed on its own.",
+);
 console.log(
   "Prerequisites: R2 bucket whenboat-data-staging, Analytics Engine dataset (staging is served on its workers.dev URL),",
 );

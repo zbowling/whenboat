@@ -6,7 +6,7 @@
 //   node tools/address-search.ts fetch  --map california.osm.pbf --map-date YYYY-MM-DD --overture YYYY-MM-DD.N
 //   node tools/address-search.ts build
 //   node tools/address-search.ts ask    "1355 market st" ["pier 39" …]
-//   node tools/address-search.ts upload --env local|staging|production
+//   node tools/address-search.ts upload --env local|staging|production [--yes]
 //
 // `fetch` needs `osmium` (https://osmcode.org/osmium-tool/) and `duckdb`
 // (https://duckdb.org) on PATH and about 2 GB of disk. It cuts the map to the
@@ -14,7 +14,7 @@
 // makes the index of what was fetched, in `.data/search` (`--out`) like
 // everything else. `ask` answers from the built files. `upload` goes
 // through `wrangler r2 object put` with your Cloudflare login: the index
-// first, then the directory that names it.
+// first, then the directory that names it. Production needs --yes.
 
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -47,6 +47,7 @@ const { positionals, values } = parseArgs({
     overture: { type: "string" },
     out: { type: "string", default: join(SERVICE_ROOT, ".data", "search") },
     env: { type: "string" },
+    yes: { type: "boolean", default: false },
   },
 });
 const out = values.out;
@@ -198,8 +199,13 @@ if (command === "fetch" && map && mapDate && release && /^\d{4}-\d\d-\d\d\.\d+$/
   fetchSources(map, mapDate, release);
 else if (command === "build") await build();
 else if (command === "ask" && rest.length > 0) await ask(rest);
-else if (command === "upload" && (env === "local" || env === "staging" || env === "production")) upload(env);
-else {
+else if (command === "upload" && (env === "local" || env === "staging" || env === "production")) {
+  if (env === "production" && !values.yes) {
+    console.error("error: production needs --yes");
+    process.exit(1);
+  }
+  upload(env);
+} else {
   console.error("usage: node tools/address-search.ts fetch|build|ask|upload … (see the top of this file)");
   process.exit(1);
 }

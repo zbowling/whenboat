@@ -33,7 +33,7 @@ The local static cron replaces the demo pointer with real (non-synthetic) data. 
 
 ```sh
 npm run deploy:staging                                        # prints the plan only
-WHENBOAT_DEPLOY=staging npm run deploy:staging -- --execute   # typecheck, test, deploy both Workers
+WHENBOAT_DEPLOY=staging npm run deploy:staging -- --execute   # typecheck, lint, test, deploy ingest, then the API
 ```
 
 Seed staging data: run the **ingest** workflow (Actions → ingest → Run workflow) with staging credentials, or locally with the S3 env vars set: `npm run import -- import --s3 --env staging`. Every `import --s3` must say `--env staging` or `--env production`.
@@ -237,7 +237,7 @@ and [`duckdb`](https://duckdb.org) on PATH:
 2. `npm run search -- fetch --map <extract> --map-date <its day> --overture <release>` cuts the map and downloads the address lists. Overture's releases are listed at [docs.overturemaps.org](https://docs.overturemaps.org/release-calendar/).
 3. `npm run search -- build` makes the index in `service/.data/search`, in about a minute.
 4. `npm run search -- ask "1355 market st" "sfo"` answers from the files just built.
-5. `npm run search -- upload --env staging`, then `production`. The index goes first, under a name of its own, and the directory that names it last, so a search never reads two builds. The API takes the new one within ten minutes.
+5. `npm run search -- upload --env staging`, then `--env production --yes`. The index goes first, under a name of its own, and the directory that names it last, so a search never reads two builds. The API takes the new one within ten minutes.
 
 To be able to go back, keep a copy of `service/.data/search` before `build`,
 which replaces it. To go back, put the copy in its place and `upload`.

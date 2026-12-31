@@ -5,11 +5,12 @@
 // serves them from the API's bucket under `basemap/`.
 //
 //   node tools/basemap.ts build  [--date YYYYMMDD] [--out .data/basemap]
-//   node tools/basemap.ts upload --env local|staging|production [--out .data/basemap]
+//   node tools/basemap.ts upload --env local|staging|production [--out .data/basemap] [--yes]
 //
 // `build` needs the `pmtiles` CLI (https://github.com/protomaps/go-pmtiles) on
 // PATH and reads https://build.protomaps.com/{date}.pmtiles by HTTP ranges.
-// `upload` goes through `wrangler r2 object put` with your Cloudflare login.
+// `upload` goes through `wrangler r2 object put` with your Cloudflare login;
+// production needs --yes.
 //
 // The styles name the archive and glyphs with `{api}`, which each client
 // replaces with its API base: MapLibre Native needs absolute URLs.
@@ -42,6 +43,7 @@ const { positionals, values } = parseArgs({
     date: { type: "string" },
     out: { type: "string", default: join(SERVICE_ROOT, ".data", "basemap") },
     env: { type: "string" },
+    yes: { type: "boolean", default: false },
   },
 });
 
@@ -138,6 +140,10 @@ else if (positionals[0] === "upload") {
   const env = values.env;
   if (env !== "local" && env !== "staging" && env !== "production")
     throw new Error("upload needs --env local|staging|production");
+  if (env === "production" && !values.yes) {
+    console.error("error: production needs --yes");
+    process.exit(1);
+  }
   upload(out, env);
 } else {
   console.error("usage: node tools/basemap.ts build|upload …");
