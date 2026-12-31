@@ -15,7 +15,7 @@ import {
   missedNote,
   planNow,
 } from "./answer";
-import { alternativeLabel } from "./labels";
+import { alternativeLabel, dateLine } from "./labels";
 import { travelFootnote } from "./pace";
 import { type Lang, tr } from "./i18n";
 import { fullTime, localDate, parseInstant } from "./time";
@@ -274,6 +274,35 @@ export function sameSailing(
     (x) => x.serviceDate === seen.serviceDate && parseInstant(x.scheduledDeparture) === seen.scheduled,
   );
   return same.length === 1 ? same[0]! : null;
+}
+
+/**
+ * What an open sheet says, and the boats it offers, when the board doesn't list its sailing (`sameSailing` found
+ * none). The boat is gone only on a date the board verifies. On any other date it may still run, so the sheet says
+ * the date's own line and offers nothing in its place. `serviceDate` and `scheduled` are null when no board ever
+ * listed it.
+ * Flow: docs/flows/reminder.md#find-the-same-sailing
+ */
+export function sheetUnlisted(args: {
+  board: DepartureBoard;
+  seen: { sailingId: string; serviceDate: string | null; scheduled: number | null };
+  now: number;
+  plan: Minutes;
+  /** The language (docs/localization.md); `en` when absent. */
+  lang?: Lang;
+}): { message: string; alternatives: string[] } {
+  const { board, seen, now, plan } = args;
+  const lang = args.lang ?? "en";
+  const status = board.dates.find((d) => d.date === seen.serviceDate)?.status ?? "notCovered";
+  if (seen.serviceDate !== null && status !== "service" && status !== "noService") {
+    const line = dateLine(seen.serviceDate, status, localDate(now, board.timeZone), lang);
+    return { message: line ?? "", alternatives: [] };
+  }
+  const after =
+    seen.scheduled === null
+      ? []
+      : alternativesAfter(board, now, plan, { id: seen.sailingId, scheduled: seen.scheduled });
+  return { message: gone(lang), alternatives: after.map((c) => c.sailing.id) };
 }
 
 /**

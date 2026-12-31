@@ -100,7 +100,9 @@ export async function mockApi(page: Page, initial: MockOptions = {}): Promise<Mo
     if (p === "/v1/regions/sfbay/terminals") return json(catalog(opts), `"t-${opts.version ?? "fx"}"`);
     const day = p.match(/^\/v1\/regions\/sfbay\/versions\/([^/]+)\/days\/(\d{4}-\d{2}-\d{2})$/);
     if (day) {
-      const f = opts.missingDays ? null : dayFile(day[2]!, opts);
+      const { missingDays } = opts;
+      const missing = Array.isArray(missingDays) ? missingDays.includes(day[2]!) : missingDays;
+      const f = missing ? null : dayFile(day[2]!, opts);
       if (!f)
         return route.fulfill({
           status: 404,

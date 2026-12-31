@@ -905,8 +905,10 @@ longer in the timetable`) with up to two later boats
   re-arms on its own. The reminder sheet names its offers the same way,
   and a sheet open on a sailing a new timetable dropped offers the boats
   the notice offers: the ones after its last-known departure (engine
-  `alternativesAfter`; `planReminder` has no sailing to anchor to;
-  `mobile-reminder-gone.png`).
+  `sheetUnlisted`; `planReminder` has no sailing to anchor to;
+  `mobile-reminder-gone.png`). When only that day's file is missing the boat
+  isn't gone: the sheet keeps it, says `No verified timetable for tomorrow
+yet` and offers nothing, and an alert stays set with `Remove reminder`.
 - **Reconcile.** Every render follows new data (a sync, a realtime poll,
   the cache on load) or a timer, and first runs the engine's `reconcile()`
   on the stored alert against a board built for the alert's own pair, with

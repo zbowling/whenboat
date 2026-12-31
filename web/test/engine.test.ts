@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import { computeAnswer, departedRow, footnotePlan, inLineWindow, nextTextChange } from "../src/lib/engine/answer";
 import { chooseDirection, directionCaption, validateCommute } from "../src/lib/engine/direction";
 import {
-  alternativesAfter,
   deliver,
   planReminder,
   reconcile,
@@ -10,6 +9,7 @@ import {
   sameSailing,
   sheetAccessMinutes,
   sheetCannotLine,
+  sheetUnlisted,
 } from "../src/lib/engine/reminder";
 import { accessTotal, walkEstimate } from "../src/lib/engine/estimate";
 import {
@@ -218,9 +218,15 @@ describe("an open reminder sheet whose timetable changes", () => {
           ? c.board.sailings.find((s: Json) => s.id === sailingId)
           : sameSailing(c.board, { sailingId, serviceDate, scheduled });
       expect(sailing?.id ?? null).toBe(c.expect.sailingId);
-      if (sailing || scheduled === null) return;
-      const after = alternativesAfter(c.board, parseInstant(c.now), c.plan, { id: sailingId, scheduled });
-      expect(after.map((x) => x.sailing.id)).toEqual(c.expect.alternatives);
+      const said = sailing
+        ? { message: null, alternatives: [] }
+        : sheetUnlisted({
+            board: c.board,
+            seen: { sailingId, serviceDate, scheduled },
+            now: parseInstant(c.now),
+            plan: c.plan,
+          });
+      expect(said).toEqual({ message: c.expect.message, alternatives: c.expect.alternatives });
     });
 });
 

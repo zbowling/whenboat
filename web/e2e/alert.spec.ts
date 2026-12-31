@@ -567,6 +567,39 @@ test("a sailing gone from a new timetable: the open sheet offers the same later 
   await expect(page.locator("#r-arm")).toBeEnabled();
 });
 
+test("a day's timetable missing from a new version: the sheet keeps its boat and says so, and the alert stays set", async ({
+  page,
+}) => {
+  await instrument(page);
+  const { api } = await openBoard(page, { prefs: COMMUTE_PREFS, at: at("15:30:00") });
+  // Wednesday's 5:20 (the mock has no boats on Tuesday).
+  await page.locator('#tt-days [data-date="2026-12-09"] tr[data-sailing-row*=":A1:"]').getByRole("button").click();
+  await openReminder(page);
+  await expect(page.locator("#r-sailing")).toHaveText("5:20 PM · Wed Dec 9");
+  await page.locator("#r-arm").click();
+  await expect(page.locator("#r-confirm")).toHaveText("Boat horn set for 4:55 PM");
+
+  const check = async () => {
+    await expect(page.locator("#r-message p")).toHaveText("No verified timetable for Wed yet");
+    await expect(page.locator("#r-sailing")).toHaveText("5:20 PM · Wed Dec 9");
+    await expect(page.locator("#r-message .alts button")).toHaveCount(0);
+    await expect(page.locator("#r-arm")).toBeDisabled();
+    await expect(page.locator("#r-cancel")).toBeVisible();
+    await expect(page.locator("#alert-banner")).toBeHidden();
+  };
+  // A new timetable whose Wednesday can't be had, under the open sheet.
+  api.set({ version: "fixture-2", missingDays: ["2026-12-09"] });
+  await page.evaluate(() => window.dispatchEvent(new Event("online")));
+  await check();
+  // The same in a sheet opened from the alert, which can still be removed.
+  await page.keyboard.press("Escape");
+  await page.locator("#armed-line [data-edit-alert]").click();
+  await check();
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem("wb:alert") ?? "{}").state)).toBe("armed");
+  await page.locator("#r-cancel").click();
+  expect(await page.evaluate(() => localStorage.getItem("wb:alert"))).toBeNull();
+});
+
 test("the notice ends on its own timer, even on a view that doesn't change until 7:30 PM", async ({ page }) => {
   await instrument(page);
   await openBoard(page, { prefs: COMMUTE_PREFS, at: at("15:30:00") });
