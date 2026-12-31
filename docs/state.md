@@ -341,7 +341,7 @@ package has every command and all seven tools. The server has the first
 three tools (`find_terminals`, `when_to_leave`, `ferry_timetable`) and the
 first card; `arrive_by`, `plan_day_trip`, `service_notices`,
 `terminal_info` and the interactive card wait for a Worker deploy. The
-npm release workflow ([release/npm.md](release/npm.md)) staged its first
+npm release workflow ([release/npm.md](release/npm.md)) released its first
 version, 0.1.1, on 2026-12-31 (UTC). Not done: a privacy-policy section for the server, and the directory
 submissions. UNVERIFIED: the answer card inside a real MCP Apps
 host (it was checked in a test page that speaks the same messages), and
@@ -381,11 +381,10 @@ platform pages:
 - Copy for the owner to approve before it ships: whenboat.com, the
   privacy page and the apps page now say location is used "while it's
   open and during a trip you start with On my way" (deployed 2026-12-08;
-  the owner's approval isn't recorded); the App Store copy in
-  [release/store-worksheet.md](release/store-worksheet.md) is final for
-  build 3 and says bike estimates are in progress (build 4 has them); the
-  Play listing draft (`android/store/listing.md`) still describes saved
-  commutes.
+  the owner's approval isn't recorded). The copies under "Listing copy" in
+  [release/store-worksheet.md](release/store-worksheet.md#listing-copy) are
+  the 1.0 text, and the Play listing draft (`android/store/listing.md`)
+  still describes saved commutes.
 - The bike layer's owner questions B1 to B11
   ([domain/travel-time.md](domain/travel-time.md#bike)) are built on their
   recommended answers.
