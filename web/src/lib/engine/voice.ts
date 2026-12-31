@@ -35,6 +35,8 @@ export const voiceSentences = (lang: Lang = "en") => ({
 
 export const needsTimetable = (appName: string, lang: Lang = "en") =>
   tr(lang, "voice.needsTimetable", { app: appName });
+/** A timetable is there, but no trip is known. */
+export const pickTerminal = (appName: string, lang: Lang = "en") => tr(lang, "voice.pickTerminal", { app: appName });
 export const notificationsOff = (appName: string, lang: Lang = "en") =>
   tr(lang, "voice.notificationsOff", { app: appName });
 export const sameTerminal = (t: Named, lang: Lang = "en") => tr(lang, "voice.sameTerminal", { terminal: t.shortName });
