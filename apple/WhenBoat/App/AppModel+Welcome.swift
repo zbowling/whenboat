@@ -1,4 +1,5 @@
 import SwiftUI
+import UserNotifications
 import WhenBoatKit
 
 // The first launch after the trip is set up, the sheet after an update, and

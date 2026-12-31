@@ -31,7 +31,7 @@ struct ClockScreen: View {
                     showsJourney: !inPopover)
             }
             .padding(.bottom, 24)
-            .coordinateSpace(.named(AnswerEnd.column))
+            .coordinateSpace(.named(AnswerFrame.column))
         }
         .onGeometryChange(for: CGFloat.self) {
             $0.size.width
@@ -84,7 +84,7 @@ struct WideClockScreen: View {
                     ClockBody(rowsLimit: nil, showsRows: false, gutter: gutter, narrow: narrow)
                 }
                 .padding(.bottom, 32)
-                .coordinateSpace(.named(AnswerEnd.column))
+                .coordinateSpace(.named(AnswerFrame.column))
                 .frame(maxWidth: 480, alignment: .leading)
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
@@ -469,14 +469,13 @@ struct ScrollsToPickedBoat: ViewModifier {
     @Environment(AppModel.self) private var model
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.newsRoom) private var newsRoom
-    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var position = ScrollPosition(edge: .top)
-    @State private var end: CGFloat = 0
+    @State private var answer = CGRect.zero
 
-    /// How far up the countdown clears the sheet. At accessibility text sizes the answer already comes first.
+    /// How far up the answer clears the sheet, or, when it is taller than the room above, how far its start is from the top.
     private var lift: CGFloat {
-        guard let newsRoom, !typeSize.isAccessibilitySize else { return 0 }
-        return max(0, end - newsRoom)
+        guard let newsRoom else { return 0 }
+        return max(0, min(answer.maxY - newsRoom, answer.minY - 12))
     }
 
     func body(content: Content) -> some View {
@@ -485,7 +484,7 @@ struct ScrollsToPickedBoat: ViewModifier {
             .onChange(of: model.panelPick.taps) {
                 withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.35)) { position.scrollTo(edge: .top) }
             }
-            .onPreferenceChange(AnswerEnd.self) { end = $0 }
+            .onPreferenceChange(AnswerFrame.self) { answer = $0 }
             .onChange(of: lift) {
                 withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.35)) { position.scrollTo(y: lift) }
             }
