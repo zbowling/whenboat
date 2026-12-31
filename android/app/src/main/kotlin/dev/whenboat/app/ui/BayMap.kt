@@ -58,6 +58,7 @@ import org.maplibre.geojson.FeatureCollection
 import org.maplibre.geojson.Point
 
 private const val TERMINALS = "terminals"
+private const val TERMINAL_LABELS = "terminal-labels"
 private const val BOATS = "boats"
 private const val RIDER = "rider"
 private const val RIDER_BLUE = "#0a6ef0"
@@ -461,6 +462,9 @@ internal fun showTerminals(
     s.getSourceAs<GeoJsonSource>(TERMINALS)?.setGeoJson(terminalFeatures(terminals))
 }
 
+/** Under way on a sailing: the boats the map names. */
+internal fun onItsWay(v: Vessel): Boolean = v.trip != null && v.state == "underway"
+
 /** The id of the boat nearest a [tap] and no more than [reach] from it, all in one unit; null on open water. */
 internal fun nearestBoat(
     tap: Offset,
@@ -526,6 +530,7 @@ private fun boatFeatures(vessels: List<Vessel>) =
                     ),
                 )
                 addNumberProperty("tilt", tilt(v))
+                if (onItsWay(v)) addStringProperty("name", v.name)
             }
         },
     )
@@ -620,7 +625,7 @@ internal fun addTerminalLayers(
         ),
     )
     s.addLayer(
-        SymbolLayer("terminal-labels", TERMINALS).withProperties(
+        SymbolLayer(TERMINAL_LABELS, TERMINALS).withProperties(
             PropertyFactory.textField(Expression.get("name")),
             PropertyFactory.textFont(arrayOf("Noto Sans Medium")),
             PropertyFactory.textSize(13f),
@@ -664,6 +669,21 @@ private fun addLayers(
             PropertyFactory.iconAllowOverlap(true),
             PropertyFactory.iconIgnorePlacement(true),
         ),
+    )
+    // Under its boat, and level however the boat is turned. One with no room is left out, and none moves a dock's name.
+    s.addLayerBelow(
+        SymbolLayer("boat-names", BOATS)
+            .withProperties(
+                PropertyFactory.textField(Expression.get("name")),
+                PropertyFactory.textFont(arrayOf("Noto Sans Medium")),
+                PropertyFactory.textSize(12f),
+                PropertyFactory.textAnchor("top"),
+                PropertyFactory.textOffset(arrayOf(0f, 1.5f)),
+                PropertyFactory.textColor(colors.ink),
+                PropertyFactory.textHaloColor(colors.bg),
+                PropertyFactory.textHaloWidth(1.5f),
+            ).withFilter(Expression.has("name")),
+        TERMINAL_LABELS,
     )
 }
 
