@@ -647,6 +647,20 @@ Landing → Jack London Square`.
   day's last
   boat is gone, the reminder offers the next days' boats, never a suspended
   one.
+- When the saved timetable has ended or hasn't started, the line under the
+  answer names the ferry operator again, not `No timetable timetable`. On
+  iPhone, iPad, Mac, Apple Watch and Android.
+- On Android, the Quick Settings tile and `Remind me` open the boat the main
+  screen answers with, where they could open one you can no longer catch from
+  where you are.
+- On Android, your choice about `More exact times` is kept when the app is
+  stopped while saving it, and turning it off stays off on a phone with no
+  free space.
+- From San Francisco to Larkspur and the other ferries whose gates WhenBoat
+  can't time, widgets, the Android tile and the Apple Watch show the same
+  leave time as the main screen.
+- After a terminal opened from Spotlight, iPhone and iPad offer `Back to my
+  trip`, no longer `Back to my commute`.
 - The Lock Screen countdown and `On my way` stay on your boat while its
   service is suspended, and no longer call it cancelled. So does a countdown
   that `Remind me to leave` starts from Shortcuts.
