@@ -299,6 +299,7 @@ class AppGraph(
             systemClock,
             BuildConfig.REGION,
             BundledTimetable.fromAssets(app, BuildConfig.REGION),
+            ::elapsedMillis,
         )
     }
 

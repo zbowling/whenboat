@@ -21,6 +21,8 @@ sealed interface SyncOutcome {
 data class SyncFailure(
     val inARow: Int,
     val retryAfterSeconds: Long? = null,
+    /** When it failed, on the monotonic clock: the wait goes on while the app is hidden. */
+    val atMillis: Long = 0,
 ) {
     /** How long until the next try: twice as long after each failure, and at least what the service asked for. */
     val waitSeconds: Long
@@ -49,6 +51,9 @@ interface TimetableSource {
 
     /** The failure the last sync ended in; null once one has worked. */
     val failure: StateFlow<SyncFailure?> get() = MutableStateFlow(null)
+
+    /** Milliseconds until a failed sync is due again, 0 once it is; null when the last one worked. */
+    fun retryWaitMillis(): Long? = null
 
     /** Fetches realtime once. Callers pace it with [realtimePollSeconds]. */
     suspend fun refreshRealtime(): Boolean
