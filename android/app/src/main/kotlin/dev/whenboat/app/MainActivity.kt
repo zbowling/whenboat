@@ -15,24 +15,10 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.consumeWindowInsets
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.RadioButton
-import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -47,17 +33,11 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -69,7 +49,6 @@ import dev.whenboat.app.data.DemoConfig
 import dev.whenboat.app.data.DemoLocation
 import dev.whenboat.app.data.Fetch
 import dev.whenboat.app.data.RegionContent
-import dev.whenboat.app.data.boardFrom
 import dev.whenboat.app.data.demoBoats
 import dev.whenboat.app.data.demoBusy
 import dev.whenboat.app.data.fetchVessels
@@ -92,14 +71,13 @@ import dev.whenboat.app.ui.AdvisoryUi
 import dev.whenboat.app.ui.AppViewModel
 import dev.whenboat.app.ui.ArmedList
 import dev.whenboat.app.ui.BrowseRoute
+import dev.whenboat.app.ui.CarryOverNote
 import dev.whenboat.app.ui.EndsActions
 import dev.whenboat.app.ui.EndsSheet
 import dev.whenboat.app.ui.EndsSheetActions
 import dev.whenboat.app.ui.EndsSheetHost
 import dev.whenboat.app.ui.EndsSheetUi
-import dev.whenboat.app.ui.Label
 import dev.whenboat.app.ui.LiveBoatsScreen
-import dev.whenboat.app.ui.LiveSheetActions
 import dev.whenboat.app.ui.LocalMoves
 import dev.whenboat.app.ui.LocalTimetableBeside
 import dev.whenboat.app.ui.LocationReason
@@ -110,16 +88,14 @@ import dev.whenboat.app.ui.MainTabBar
 import dev.whenboat.app.ui.PinDialog
 import dev.whenboat.app.ui.PinMap
 import dev.whenboat.app.ui.PinUi
-import dev.whenboat.app.ui.ReminderDelivery
-import dev.whenboat.app.ui.ReminderSheet
-import dev.whenboat.app.ui.RouteStop
+import dev.whenboat.app.ui.ReminderSheetHost
+import dev.whenboat.app.ui.RoutePicker
 import dev.whenboat.app.ui.Screen
 import dev.whenboat.app.ui.ScreenMoves
 import dev.whenboat.app.ui.SettingsActions
 import dev.whenboat.app.ui.SetupActions
 import dev.whenboat.app.ui.SetupUi
 import dev.whenboat.app.ui.SharingScreen
-import dev.whenboat.app.ui.SheetView
 import dev.whenboat.app.ui.SplashPlayer
 import dev.whenboat.app.ui.StyleLoader
 import dev.whenboat.app.ui.TAB_LIVE
@@ -145,9 +121,6 @@ import dev.whenboat.app.ui.rememberEngineLanguage
 import dev.whenboat.app.ui.rememberOnline
 import dev.whenboat.app.ui.rememberPowerSaveMode
 import dev.whenboat.app.ui.rememberRouteAlerts
-import dev.whenboat.app.ui.reminderDelivery
-import dev.whenboat.app.ui.sheetAlternatives
-import dev.whenboat.app.ui.sheetZoneNote
 import dev.whenboat.app.ui.theme.WB
 import dev.whenboat.app.ui.theme.WhenBoatTheme
 import dev.whenboat.app.ui.timetableUiState
@@ -161,7 +134,6 @@ import dev.whenboat.core.engine.Directions
 import dev.whenboat.core.engine.DirectionsPoint
 import dev.whenboat.core.engine.GettingThere
 import dev.whenboat.core.engine.PlaceLeg
-import dev.whenboat.core.engine.Plan
 import dev.whenboat.core.engine.SharedFeature
 import dev.whenboat.core.engine.SharingAsk
 import dev.whenboat.core.engine.parseInstant
@@ -775,66 +747,21 @@ private fun Root(vm: AppViewModel) {
     }
 
     sheet?.let { open ->
-        val lang = rememberEngineLanguage()
-        val now = profile.now()
-        val board = snapshot.marked(advisories).boardFrom(open.fromId, open.toId, open.date, now)
-        if (board == null) {
-            vm.sheets.close()
-        } else {
-            val st = open.following(board)
-            LaunchedEffect(st) { vm.sheets.follow(board) }
-            val existing = reminders.armed.firstOrNull { it.sailingId == st.sailingId }
-            // Again on every recompute of the main screen (a tick, a fix): the row's words, live.
-            val cannot = remember(main, clockTick, st, settings) { vm.sheets.cannotLine(st) }
-            val onLockScreen by vm.sheets.onLockScreen.collectAsStateWithLifecycle()
-            val live =
-                remember(main, clockTick, st, settings, onLockScreen, onTrip, liveAsk, tripsInputs.locationOff) {
-                    // On my way needs location: the main screen says so, and the sheet doesn't offer it.
-                    // Nor from too far away, where the boat can't be reached.
-                    val far = main?.answer?.tooFar == true && main?.route?.from?.id == st.fromId
-                    vm.sheets.liveOffer(st)?.let { if (tripsInputs.locationOff || far) it.copy(onMyWay = false) else it }
-                }
-            ReminderSheet(
-                view =
-                    SheetView(
-                        st,
-                        board,
-                        now,
-                        clock,
-                        existing,
-                        sheetAlternatives(st, board, now, clock, lang),
-                        delivery =
-                            existing?.let { reminderDelivery(it, vm.gate.silencedSounds(), vm.gate.backgroundRestricted()) }
-                                ?: ReminderDelivery.OnTime,
-                        fromLabel = variantStopLabel(board.from),
-                        toLabel = variantStopLabel(board.to),
-                        cannotLine = cannot,
-                        live = live,
-                        zoneNote =
-                            sheetZoneNote(
-                                board,
-                                now,
-                                Plan(st.accessMinutes, st.marginMinutes),
-                                ZoneId.systemDefault().id,
-                                clock,
-                                lang,
-                            ),
-                        lang = lang,
-                    ),
-                onDismiss = { vm.sheets.close() },
-                onEdit = vm.sheets::edit,
-                onArm = requestAndArm,
-                onRemove = vm.sheets::remove,
-                onPickAlternative = { id -> vm.sheets.open(st.fromId, st.toId, id.split(":")[1], id) },
-                live =
-                    LiveSheetActions(
-                        onShow = { withNotifications(vm.sheets::showOnLockScreen) },
-                        onRemove = vm.sheets::removeFromLockScreen,
-                        onMyWay = { withNotifications(vm.sheets::onMyWay) },
-                        onStop = { vm.sheets.stopTrip(trip) },
-                    ),
-            )
-        }
+        ReminderSheetHost(
+            open,
+            vm.sheets,
+            vm.gate,
+            profile,
+            snapshot.marked(advisories),
+            reminders.armed,
+            main,
+            clockTick,
+            settings,
+            clock,
+            locationOff = tripsInputs.locationOff,
+            withNotifications = withNotifications,
+            onArm = requestAndArm,
+        )
     }
 
     val listed = if (stack.last() == Screen.Main) main?.advisory else shownAdvisory
@@ -1011,175 +938,6 @@ private fun Root(vm: AppViewModel) {
     ReviewPrompt(context.graph.reviews, calm, clockTick)
     if (profile.kind == ProfileKind.Live) AgeCheckPrompt(context.graph.age)
     if (carried != null && setup == SetupUi.None) {
-        val gone = carriedOverItems(carried.notes, carried.dropped) { id -> snapshot.terminal(id)?.name ?: id }
-        AlertDialog(
-            onDismissRequest = vm.trips::noteSeen,
-            containerColor = WB.colors.bg,
-            titleContentColor = WB.colors.ink,
-            title = { Text(stringResource(R.string.trip_note_title)) },
-            text = {
-                Column {
-                    Text(stringResource(R.string.trip_note_body), style = WB.type.body, color = WB.colors.ink)
-                    if ("headsUpRetired" in carried.notes) {
-                        Text(
-                            stringResource(R.string.trip_note_heads_up),
-                            Modifier.padding(top = 8.dp),
-                            style = WB.type.body,
-                            color = WB.colors.ink,
-                        )
-                    }
-                    if (gone.isNotEmpty()) {
-                        val words =
-                            gone.map { item ->
-                                when (item) {
-                                    is CarriedItem.Word -> stringResource(item.res)
-                                    is CarriedItem.Other -> stringResource(R.string.trip_note_other, item.from, item.to)
-                                }
-                            }
-                        Text(
-                            stringResource(R.string.trip_note_dropped, words.joinToString(", ")),
-                            Modifier.padding(top = 8.dp),
-                            style = WB.type.body,
-                            color = WB.colors.ink,
-                        )
-                    }
-                }
-            },
-            confirmButton = { TextButton(vm.trips::noteSeen) { Text(stringResource(R.string.trip_note_ok), color = WB.colors.blue) } },
-        )
+        CarryOverNote(carried, name = { id -> snapshot.terminal(id)?.name ?: id }, onSeen = vm.trips::noteSeen)
     }
-}
-
-/** One item of the note's `Not carried over:` list. */
-internal sealed interface CarriedItem {
-    data class Word(
-        @param:androidx.annotation.StringRes val res: Int,
-    ) : CarriedItem
-
-    /** Another commute, by its terminals' names. */
-    data class Other(
-        val from: String,
-        val to: String,
-    ) : CarriedItem
-}
-
-/**
- * What the move from commutes didn't carry over, in the order Apple and the
- * web board list it: commute windows and days and place names (any commute),
- * parking minutes, timed walks, then each other commute by name.
- */
-internal fun carriedOverItems(
-    notes: List<String>,
-    dropped: List<String>,
-    name: (String) -> String,
-): List<CarriedItem> =
-    buildList {
-        if ("labels" in notes) {
-            add(CarriedItem.Word(R.string.trip_note_windows))
-            add(CarriedItem.Word(R.string.trip_note_days))
-            add(CarriedItem.Word(R.string.trip_note_labels))
-        }
-        if ("parking" in notes) add(CarriedItem.Word(R.string.trip_note_parking))
-        if ("walkTiming" in notes) add(CarriedItem.Word(R.string.trip_note_walks))
-        for (d in dropped) {
-            val ends = d.split(" ⇄ ")
-            if (ends.size == 2) add(CarriedItem.Other(name(ends[0]), name(ends[1])))
-        }
-    }
-
-/**
- * Choose the trip's FROM (any terminal) or its TO (only destinations reachable from FROM): one tap on a row is
- * [onPick]. The current one has its radio filled.
- * On FROM (commute-model.md "The one-tap override"): `Closest to me`, then while location has placed the rider
- * `Near you` ([near]: the engine's `nearYou`, the closest terminals quickest first, at most 4, in its order), then
- * `All terminals` (every one, by name, the near ones included) on both stops. Rows are names only.
- * TalkBack hears "Selected" once on FROM: on `Closest to me` while [automatic] (no pick is live), else on the
- * FROM under `Near you` when it is listed there, else under `All terminals`. The radios stay filled on every row
- * of the current terminal.
- */
-@Composable
-internal fun RoutePicker(
-    stop: RouteStop,
-    snapshot: dev.whenboat.app.data.TimetableSnapshot,
-    current: BrowseRoute?,
-    onPick: (String) -> Unit,
-    onDismiss: () -> Unit,
-    onClosest: (() -> Unit)? = null,
-    /** Under `Closest to me`: `Location is off` when it is. */
-    closestValue: String? = null,
-    near: List<dev.whenboat.core.model.Terminal> = emptyList(),
-    /** No pick is live: `Closest to me` is the selected row. */
-    automatic: Boolean = true,
-) {
-    val leaving = stop == RouteStop.From
-    val at = if (leaving) current?.from else current?.to
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        containerColor = WB.colors.bg,
-        titleContentColor = WB.colors.ink,
-        title = { Text(stringResource(if (leaving) R.string.pick_from else R.string.pick_to)) },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState()).selectableGroup()) {
-                val options = if (leaving) snapshot.boardingTerminals else snapshot.destinationsFrom(current?.from)
-                val pickLabel = stringResource(R.string.pick_terminal)
-                val selectedState = stringResource(R.string.state_selected)
-                val notSelectedState = stringResource(R.string.state_not_selected)
-                val closestSelected = leaving && onClosest != null && automatic
-                val nearSelected = leaving && !closestSelected && near.any { it.id == at }
-                if (leaving && onClosest != null) {
-                    Column(
-                        Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = 48.dp)
-                            .clickable(role = Role.Button, onClick = onClosest)
-                            .semantics(mergeDescendants = true) { if (closestSelected) stateDescription = selectedState }
-                            .padding(vertical = 6.dp),
-                        verticalArrangement = Arrangement.Center,
-                    ) {
-                        Text(stringResource(R.string.trip_closest), style = WB.type.body, color = WB.colors.blue)
-                        closestValue?.let { Text(it, style = WB.type.zoneNote, color = WB.colors.ink2) }
-                    }
-                }
-                // A tap on the current terminal keeps it, so every row stays an action for TalkBack. Compose
-                // drops the click action from a node marked `selected`, so the state is said in words instead.
-                // [spoken]: this row's section is the one where the current terminal is said to be selected.
-                val row: @Composable (dev.whenboat.core.model.Terminal, Boolean) -> Unit = { t, spoken ->
-                    val selected = t.id == at
-                    Row(
-                        Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = 48.dp)
-                            .clickable(role = Role.RadioButton, onClickLabel = pickLabel) { onPick(t.id) }
-                            .semantics { stateDescription = if (selected && spoken) selectedState else notSelectedState },
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        RadioButton(
-                            selected = selected,
-                            onClick = null,
-                            colors = RadioButtonDefaults.colors(selectedColor = WB.colors.blue, unselectedColor = WB.colors.ink2),
-                        )
-                        Text(
-                            t.name,
-                            Modifier.padding(start = 12.dp, top = 10.dp, bottom = 10.dp),
-                            style = WB.type.body,
-                            color = WB.colors.ink,
-                        )
-                    }
-                }
-                // `Near you` only on FROM while location has placed the rider; `All terminals` always, on both stops.
-                val nearShown = leaving && near.isNotEmpty()
-                if (nearShown) {
-                    Label(stringResource(R.string.trip_near_you), Modifier.padding(top = 12.dp, bottom = 4.dp).semantics { heading() })
-                    near.forEach { row(it, nearSelected) }
-                }
-                Label(
-                    stringResource(R.string.trip_all_terminals),
-                    Modifier.padding(top = if (nearShown) 16.dp else 12.dp, bottom = 4.dp).semantics { heading() },
-                )
-                options.forEach { row(it, !closestSelected && !nearSelected) }
-            }
-        },
-        confirmButton = {},
-        dismissButton = { TextButton(onDismiss) { Text(stringResource(R.string.cancel), color = WB.colors.blue) } },
-    )
 }

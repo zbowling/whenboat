@@ -11,6 +11,8 @@ import dev.whenboat.app.settings.TripSeed
 import dev.whenboat.app.settings.gettingThereFrom
 import dev.whenboat.app.settings.tripFromCommutes
 import dev.whenboat.app.settings.typedTime
+import dev.whenboat.app.ui.CarriedItem
+import dev.whenboat.app.ui.carriedOverItems
 import dev.whenboat.app.ui.choosingGettingThere
 import dev.whenboat.core.engine.GettingThere
 import dev.whenboat.core.engine.PaceTuning

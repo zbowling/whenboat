@@ -523,8 +523,8 @@ turns `:core planReminder` into side effects.
   bundled timetable before acting, so the sheet is pre-filled with the
   rider's stored time and a widget tap shows the trip the app chooses. Links naming a date that isn't one, or terminals this timetable
   doesn't serve, are ignored. A reminder sheet restored after process death
-  closes at once, because `MainActivity` closes a sheet whose board isn't
-  loaded; `HereReminderTest` checks what was saved.
+  closes at once, because `ReminderSheetHost` closes a sheet whose board isn't
+  loaded (`MainActivityTest`); `HereReminderTest` checks what was saved.
 - **The boats a sheet offers** in the place of its own are the engine's
   (`:core alternativesAfter`), from a board of nine days starting at the
   sailing's date (`TimetableSnapshot.boardFrom`) with the suspended boats

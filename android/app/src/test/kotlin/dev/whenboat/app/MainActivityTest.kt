@@ -1,0 +1,118 @@
+package dev.whenboat.app
+
+import android.app.Application
+import android.content.Intent
+import android.os.Looper
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.compose.ui.test.performClick
+import androidx.lifecycle.ViewModelProvider
+import androidx.test.core.app.ActivityScenario
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import dev.whenboat.app.data.DemoConfig
+import dev.whenboat.app.settings.CarryOver
+import dev.whenboat.app.ui.AppViewModel
+import kotlinx.coroutines.runBlocking
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
+
+/** What the activity itself opens over the answer: the reminder sheet, the terminal pickers and the note after a move from commutes. */
+@RunWith(AndroidJUnit4::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [36], qualifiers = "w411dp-h891dp-xhdpi")
+class MainActivityTest {
+    @get:Rule val compose = createEmptyComposeRule()
+    private val app: Application = ApplicationProvider.getApplicationContext()
+
+    /** Lets the app run until [done]. The track never rests, so the test moves its clock itself. */
+    private fun runUntil(
+        what: String,
+        done: () -> Boolean,
+    ) {
+        val until = System.currentTimeMillis() + 20_000
+        while (!done() && System.currentTimeMillis() < until) {
+            compose.mainClock.advanceTimeBy(100)
+            shadowOf(Looper.getMainLooper()).idle()
+            Thread.sleep(5)
+        }
+        assertTrue(done(), "timed out: $what")
+    }
+
+    private fun shown(m: SemanticsMatcher) = compose.onAllNodes(m).fetchSemanticsNodes().isNotEmpty()
+
+    private fun waitFor(m: SemanticsMatcher) = runUntil(m.description) { shown(m) }
+
+    private fun waitToGo(m: SemanticsMatcher) = runUntil("no ${m.description}") { !shown(m) }
+
+    /** The demo rider's main screen at Mon 4:48 PM. */
+    private fun atTheAnswer(test: (AppViewModel) -> Unit) {
+        runBlocking { app.graph.start() }
+        compose.mainClock.autoAdvance = false
+        val intent =
+            Intent(app, MainActivity::class.java)
+                .putExtra(DemoConfig.EXTRA_DEMO, true)
+                .putExtra(DemoConfig.EXTRA_FIXED_NOW, "2026-12-07T16:48:00-08:00")
+        ActivityScenario.launch<MainActivity>(intent).use { scenario ->
+            waitFor(answer)
+            lateinit var vm: AppViewModel
+            scenario.onActivity { vm = ViewModelProvider(it)[AppViewModel::class.java] }
+            test(vm)
+        }
+    }
+
+    private val answer = hasContentDescription("Leave here in 12 minutes", substring = true)
+
+    @Test
+    fun theAnswerOpensItsReminderSheet() =
+        atTheAnswer { vm ->
+            compose.onNode(answer).performClick()
+            waitFor(hasText("Set leave alert"))
+            assertEquals("T1720", assertNotNull(vm.sheets.state.value).sailingId.split(":")[2])
+        }
+
+    /** As after a restart whose timetable no longer has the sheet's boats. */
+    @Test
+    fun aSheetWhoseBoatsAreGoneCloses() =
+        atTheAnswer { vm ->
+            vm.sheets.open("nowhere", "elsewhere", "2026-12-07", "x:2026-12-07:T1:nowhere:elsewhere")
+            assertNotNull(vm.sheets.state.value)
+            runUntil("the sheet closes") { vm.sheets.state.value == null }
+        }
+
+    @Test
+    fun aStopOpensItsPicker() =
+        atTheAnswer { vm ->
+            compose.onNode(hasContentDescription("To Alameda Seaplane Lagoon Ferry Terminal")).performClick()
+            waitFor(hasText("Main Street Alameda Ferry Terminal"))
+            compose.onNode(hasText("Main Street Alameda Ferry Terminal")).performClick()
+            runUntil("the picked stop shows") {
+                vm.main.value
+                    ?.route
+                    ?.to
+                    ?.id == "main-street-alameda"
+            }
+            waitToGo(hasText("Cancel"))
+        }
+
+    @Test
+    fun theNoteAfterCommutesShowsOnce() =
+        atTheAnswer {
+            val settings = app.graph.current.settings
+            runBlocking { settings.update { it.copy(carryOver = CarryOver(pending = false, notes = listOf("labels"))) } }
+            waitFor(hasText("OK"))
+            compose.onNode(hasText("commute windows", substring = true, ignoreCase = true)).assertIsDisplayed()
+            compose.onNode(hasText("OK")).performClick()
+            waitToGo(hasText("OK"))
+        }
+}
