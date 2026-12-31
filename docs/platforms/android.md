@@ -1303,9 +1303,9 @@ longer of its decision leg's minutes and the usual time now, so a decision
 written before the rider chose a longer time never shortens it.
 
 **Engine composition not pinned by fixtures.** `PacedPlan`, `gateAnswer`,
-`pacedFootnote`, `pacedSheetAccess`, `paceBand` and `tripDecision` in `:core`
+`pacedFootnote`, `pacedSheetAccess` and `paceBand` in `:core`
 compose pinned functions, but the scenario fixtures for them (the spec's
-fixture plans E and C `decision`) do not exist yet (`CommuteParityTest`
+fixture plan E) do not exist yet (`CommuteParityTest`
 covers the sheet's drive floor). Treat their
 exact strings and edge cases as unverified until they do.
 
