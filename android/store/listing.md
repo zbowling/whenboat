@@ -90,9 +90,5 @@ for service changes.
 - Screenshots: `docs/screenshots/android/` show the debug **demo** timetable
   with its "Demo timetable" marker. Capture store screenshots from a release
   build with live data, or say that the times shown are examples.
-- Data safety form: no data collected or shared. v1 sends no route counts
-  (`whenboat.telemetryAvailable=false`, docs/platforms/android.md
-  "Telemetry"); if a later version turns the opt-in counter on, declare
-  optional anonymous route counts (two terminal ids, region, app version,
-  platform) and describe the setting here. No location collected: the optional
-  estimate uses it on the device, in memory only. No account.
+- Data safety form and the Location permissions declaration: the answers are in
+  [store-worksheet.md](../../docs/release/store-worksheet.md#google-play-data-safety).
