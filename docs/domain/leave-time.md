@@ -22,8 +22,10 @@ and fixtures disagree, the fixtures win. Fix the prose.
 - **here** (optional): the in-memory location state of
   [travel-time.md](travel-time.md). With `here = null` every rule on this page
   is unchanged. With a usable band near departure, a from-here basis replaces
-  `accessMinutes` for today's sailings; it is never below `accessMinutes`, so
-  location only ever moves a leave-by earlier.
+  `accessMinutes`. A firm, current fix may give more time than the rider's
+  usual time, only for today's boats within 90 minutes and never below the
+  band's floor. Any other estimate only moves a leave-by earlier
+  ([commute-model.md](commute-model.md#the-candidate-the-hold-and-the-basis)).
 
 ## Per sailing
 
@@ -697,11 +699,12 @@ the terminal-local date of `now`.
   - A straight line is only a lookup key into the table and a lower bound on
     the routed path, never an ETA. A fix 650 m across the Estuary still gets
     the routed 29–59 min (`travel/cases.json` lookup `estuary-trap`).
-  - Location only ever moves a leave-by earlier than the typed one. A
-    commute window's or Woodstock dock's own minutes still apply when the
-    band contains them.
-  - Pinned by `service/fixtures/travel/cases.json` and the `here-*`
-    scenarios.
+  - A firm, current fix may give more time than the rider's usual time, only
+    for today's boats within 90 minutes and never below the band's floor.
+    Any other estimate only moves a leave-by earlier
+    ([commute-model.md](commute-model.md#the-candidate-the-hold-and-the-basis)).
+  - Pinned by `service/fixtures/pace/cases.json` (`hold`, `basis`),
+    `service/fixtures/travel/cases.json` and the `here-*` scenarios.
 
 ## Boards (offline)
 

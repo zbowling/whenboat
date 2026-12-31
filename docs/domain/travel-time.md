@@ -2,10 +2,15 @@
 
 > **Built as recommended.** Every "(recommended)" choice under
 > [Open owner decisions](#open-owner-decisions) is built, including the v1
-> surfaces (iPhone, iPad and Android phones), Android precise location,
-> publishing the table under ODbL 1.0 on whenboat.com, and "location only
-> moves leave-by earlier". Stop coordinates come from the operator GTFS
-> ZIP. Tuning numbers stay unchecked until real data replaces them.
+> surfaces (iPhone, iPad and Android phones), Android precise location and
+> publishing the table under ODbL 1.0 on whenboat.com. Stop coordinates come
+> from the operator GTFS ZIP. Tuning numbers stay unchecked until real data
+> replaces them.
+>
+> A firm, current fix may give more time than the rider's usual time, only for
+> today's boats within 90 minutes and never below the band's floor. Any other
+> estimate only moves a leave-by earlier
+> ([commute-model.md](commute-model.md#the-candidate-the-hold-and-the-basis)).
 >
 > **Built:** the fixtures, engines, precompute, table and location UI, in
 > this order (build order steps 2–6, then step 7 below):
@@ -77,9 +82,11 @@
     only thing that can say a boat **can't be made**.
 - Without a usable position, everything falls back to the rider's own
   minutes, exactly as today.
-- Location **never makes a leave-by later than the typed one**, for any
-  sailing, on any surface, including the reminder sheet's default. A
-  closer position only ever means "your own minutes still apply".
+- A firm, current fix **may give more time than the rider's usual time**,
+  only for today's boats within 90 minutes and never below the band's floor.
+  Any other estimate only moves a leave-by earlier
+  ([commute-model.md](commute-model.md#the-candidate-the-hold-and-the-basis)).
+  The reminder sheet's default is never later than the usual time's.
 - v1 is calm: no map, no address, no pin, no new panel line. The estimate
   **replaces** words that are already on screen. The one distance shown is
   the journey line's rounded straight line to FROM on the main screen
@@ -1183,13 +1190,18 @@ sailing (below).
 
 ### The basis and the hold
 
+The screens use the hold with the rider's pace,
+[commute-model.md](commute-model.md#the-candidate-the-hold-and-the-basis).
+This section is `holdBasis`, the form without a pace. It is pinned by
+`travel/cases.json` `hold` and the `here-*` scenarios.
+
 ```
 candidate(band) = T                  if ownMinutes AND band.lo ≤ T ≤ band.hi     ← your own minutes fit
                 = max(T, band.hi)    otherwise                                   ← never below T
 ```
 
-So the basis is never below `T`. A closer position means "your minutes
-still apply", never "you have more time".
+So in this form the basis is never below `T`. A closer position means "your
+minutes still apply", never "you have more time".
 
 `holdBasis(held, band, T, ownMinutes, near, now, event)` is pure and
 idempotent. `event` is `lookup` (a lookup finished) or `show` (the main
@@ -1402,9 +1414,11 @@ remindTarget(board, plan, here, armed, now) = the first sailing s (in order) wit
 
 ### Why this is conservative (invariant 4)
 
-- `basis ≥ T` always, so no sailing's leave-by is ever later than today's
-  typed one. Within a hold, the basis only rises. `near` only turns on for
-  a given sailing.
+- In `holdBasis`, the form without a pace, `basis ≥ T` always, so no
+  sailing's leave-by is later than the typed one, and within a hold the basis
+  only rises. With the pace, more time than `T` needs a firm, current fix
+  ([commute-model.md](commute-model.md#bounds-and-invariant-4)).
+- `near` only turns on for a given sailing.
 - The upper bound is rounded up. It is padded by the cell diagonal, by the
   fix's maximum age, and by the crossing or approach delay. It takes the
   worst gate.
@@ -3069,13 +3083,12 @@ unless noted. `held` is given when it's not simply the band's candidate.
      peak drives, or with PeMS?
    - Exclude drives across toll bridges in v1 (recommended)?
    - One peak upper bound, or peak and off-peak?
-8. **Your own minutes.** Location only ever moves the basis earlier (this
-   spec), with the "fits" rule for commute windows and dock times.
-   - Recommended: yes.
-   - "More time when you're closer" would be a separate rule, with its own
-     fixtures and decision.
-   - One later move per visit is not allowed: it breaks invariant 4 (a
-     wrong first fix, a reopen resetting it).
+8. **Your own minutes.** A firm, current fix may give more time than the
+   rider's usual time, only for today's boats within 90 minutes and never
+   below the band's floor. Any other estimate only moves a leave-by earlier
+   ([commute-model.md](commute-model.md#the-candidate-the-hold-and-the-basis),
+   `pace/cases.json`). `holdBasis`, the form without a pace, never gives more
+   time and has the "fits" rule for the rider's own minutes.
 9. **"Can't make it" test.**
    - Recommended:
      - a running bound (10 km/h walk; 0.7 × lower-bound free flow for

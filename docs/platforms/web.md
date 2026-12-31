@@ -804,9 +804,12 @@ estimates, else 10 minutes), the pace, the buffer, the terminal's boarding
 line and the location state. The footnote is the engine's
 (`10 min to the terminal + 5 min early`, `30 min walk from here`, `38 min
 walk from here at your pace + 5 min early`, `23 min drive from here + 8 min
-line`, `16 min bike ride from here`). An estimate only ever moves a leave-by earlier than the usual time
-would for a boat near departure; a rider standing at the gate gets the
-boat's own time with the engine's at-the-terminal words.
+line`, `16 min bike ride from here`). A firm, current fix may give more time
+than the rider's usual time, only for today's boats within 90 minutes and
+never below the band's floor. Any other estimate only moves a leave-by
+earlier ([the rule](../domain/commute-model.md#the-candidate-the-hold-and-the-basis)).
+A rider standing at the gate gets the boat's own time with the engine's
+at-the-terminal words.
 
 A route's link is exactly `/?from=<slug>&to=<slug>`. A boat's link is
 `/boat/<boat>`, with `to` and `due` for an arrival
