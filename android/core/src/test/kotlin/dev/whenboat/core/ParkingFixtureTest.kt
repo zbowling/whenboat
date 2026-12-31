@@ -90,6 +90,7 @@ class ParkingFixtureTest {
                 assertEquals(facts["pay"].lines(), got.facts.pay, label)
                 assertEquals(facts["spaces"].lines(), got.facts.spaces, label)
                 assertEquals(facts["full"].lines(), got.facts.full, label)
+                assertEquals(facts["validate"].lines(), got.facts.validate, label)
                 assertEquals(facts["source"].lines(), got.facts.source, label)
             }
         }

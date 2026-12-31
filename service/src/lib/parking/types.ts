@@ -99,6 +99,18 @@ export interface ParkingLot {
   source: { name: string; url: string; checked: ISODate };
 }
 
+/** A garage beside the terminal where a ferry rider's parking ticket is validated, at the dock or on the boat. */
+export interface ParkingGarage {
+  id: string;
+  /** Terminal slug. */
+  terminal: string;
+  /** As on its sign: number and street. */
+  address: string;
+  /** Hours a validated ticket parks free. */
+  freeHours: number;
+  source: ParkingLot["source"];
+}
+
 /** A lot in the region config. `evidence` notes what was read, and isn't published. */
 export type LotConfig = ParkingLot & { evidence?: string };
 
@@ -106,6 +118,7 @@ export interface ParkingConfig {
   /** Deployments (`ENVIRONMENT`) that serve parking. */
   enabledIn: string[];
   lots: LotConfig[];
+  garages: ParkingGarage[];
 }
 
 /** How full one lot usually is on some weekdays, from past counts. */
@@ -155,6 +168,8 @@ export interface ParkingDoc {
   region: string;
   timeZone: string;
   lots: ParkingLot[];
+  /** Apart from `lots`, which older apps show a size and an unconditional price for. */
+  garages: ParkingGarage[];
   live: {
     /** `off`: no source. `unavailable`: a source with no reading fresh enough. */
     status: "off" | "live" | "unavailable";

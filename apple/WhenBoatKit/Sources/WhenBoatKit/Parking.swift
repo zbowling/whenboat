@@ -53,6 +53,14 @@ public struct ParkingDoc: Codable, Hashable, Sendable {
         public var pay: Pay?
         public var source: Source
     }
+    /// A garage that validates a rider's parking ticket at the dock or on the boat.
+    public struct Garage: Codable, Hashable, Sendable {
+        public var id: String
+        public var terminal: String
+        public var address: String
+        public var freeHours: Int
+        public var source: Source
+    }
     public struct Interval: Codable, Hashable, Sendable {
         public var start: String
         public var end: String
@@ -91,19 +99,23 @@ public struct ParkingDoc: Codable, Hashable, Sendable {
     }
     public var timeZone: String
     public var lots: [Lot]
+    /// Nil from servers that predate it.
+    public var garages: [Garage]?
     public var live: Live
     /// Nil from servers that predate it.
     public var usual: Usual?
 }
 
 public struct ParkingText: Hashable, Sendable {
-    /// The details' lines, by heading.
+    /// The details' lines, by heading; one with none has no heading.
     public struct Facts: Hashable, Sendable {
         public var price: [String]
         /// Empty where the ways to pay aren't known or there is nothing to pay.
         public var pay: [String]
         public var spaces: [String]
         public var full: [String]
+        /// How a garage validates the ticket; empty for a lot.
+        public var validate: [String] = []
         public var source: [String]
         public var sourceURL: String
     }
@@ -130,6 +142,7 @@ public enum Parking {
         public var pay: String
         public var spaces: String
         public var full: String
+        public var validate: String
         public var source: String
     }
 
@@ -137,7 +150,8 @@ public enum Parking {
         Headings(
             price: L10n.tr(lang, "parking.labelPrice"), pay: L10n.tr(lang, "parking.labelPay"),
             spaces: L10n.tr(lang, "parking.labelSpaces"),
-            full: L10n.tr(lang, "parking.labelFull"), source: L10n.tr(lang, "parking.labelSource"))
+            full: L10n.tr(lang, "parking.labelFull"), validate: L10n.tr(lang, "parking.labelValidate"),
+            source: L10n.tr(lang, "parking.labelSource"))
     }
 
     /// When a rider who drives reaches the lot: before the scheduled departure by the margin and the terminal's
@@ -156,7 +170,7 @@ public enum Parking {
     static let liveAhead: TimeInterval = 60 * 60
     static let clockSlack: TimeInterval = 60
 
-    /// The parking line for a terminal and its details, or nil where no lot is
+    /// The parking line for a terminal and its details, or nil where no lot or garage is
     /// listed. A live count comes first, then how full the lot usually is when
     /// the rider gets there, then the price. `at`: when the rider reaches the lot. `fetchedAt`: when this
     /// device got `doc`.
@@ -165,7 +179,9 @@ public enum Parking {
     public static func text(
         _ doc: ParkingDoc, terminal: String, at: Date, now: Date, fetchedAt: Date, style: ClockStyle, lang: String = "en"
     ) -> ParkingText? {
-        guard let lot = doc.lots.first(where: { $0.terminal == terminal }) else { return nil }
+        guard let lot = doc.lots.first(where: { $0.terminal == terminal }) else {
+            return garage(doc, terminal: terminal, now: now, fetchedAt: fetchedAt, lang: lang)
+        }
         let today = WBTime.localDate(now, doc.timeZone)
         let date = WBTime.localDate(at, doc.timeZone)
         let words = Words(
@@ -266,9 +282,40 @@ public enum Parking {
         return best
     }
 
+    /// The line for a garage that validates the ticket: where it is and where to validate. Nil once what is saved
+    /// is too old to send a car there.
+    ///
+    /// Flow: docs/flows/parking.md#say-where-to-validate
+    private static func garage(_ doc: ParkingDoc, terminal: String, now: Date, fetchedAt: Date, lang: String) -> ParkingText? {
+        guard let garage = doc.garages?.first(where: { $0.terminal == terminal }),
+            !isOld(garage.source, now: now, fetchedAt: fetchedAt, today: WBTime.localDate(now, doc.timeZone))
+        else { return nil }
+        let title = L10n.tr(lang, "parking.garage", ["address": garage.address])
+        let detail = L10n.tr(lang, "parking.validate")
+        return ParkingText(
+            live: false, title: title, detail: detail, spoken: L10n.said(lang, "\(title) · \(detail)"), fill: nil, hours: [],
+            facts: .init(
+                price: [L10n.tr(lang, "parking.freeValidated", ["n": "\(garage.freeHours)"])], pay: [], spaces: [], full: [],
+                validate: [L10n.tr(lang, "parking.takeTicket")],
+                source: [checked(garage.source, lang: lang)], sourceURL: garage.source.url),
+            demo: false, nextChange: nil)
+    }
+
+    /// `City of Alameda, checked Fri Dec 25 2026`.
+    static func checked(_ source: ParkingDoc.Source, lang: String) -> String {
+        L10n.tr(
+            lang, "parking.checked",
+            ["name": source.name, "date": WBTime.absoluteDate(source.checked, lang: lang), "year": String(source.checked.prefix(4))])
+    }
+
+    /// A saved copy or a source too old to go by.
+    static func isOld(_ source: ParkingDoc.Source, now: Date, fetchedAt: Date, today: String) -> Bool {
+        now.timeIntervalSince(fetchedAt) > copyMax || WBTime.daysBetween(source.checked, today) > checkedMaxDays
+    }
+
     /// The rule that holds on `date`, or nil: then the price is unknown, never free.
     static func rule(_ lot: ParkingDoc.Lot, on date: String, now: Date, fetchedAt: Date, today: String) -> ParkingDoc.Rule? {
-        guard now.timeIntervalSince(fetchedAt) <= copyMax, WBTime.daysBetween(lot.source.checked, today) <= checkedMaxDays,
+        guard !isOld(lot.source, now: now, fetchedAt: fetchedAt, today: today),
             let rule = lot.rules.first(where: { r in r.from <= date && r.until.map { date < $0 } ?? true }),
             !rule.unknownOn.contains(date)
         else { return nil }
@@ -407,17 +454,12 @@ extension Parking {
             } else {
                 price = [tr("priceUnknown")]
             }
-            let checked = lot.source.checked
             return ParkingText.Facts(
                 price: price,
                 pay: rule?.paid.isEmpty == false ? waysToPay() : [],
                 spaces: [spaces, evs, lot.spaces.motorcycles.map { tr("motorcycles", ["n": "\($0)"]) }].compactMap { $0 },
                 full: full,
-                source: [
-                    tr(
-                        "checked",
-                        ["name": lot.source.name, "date": WBTime.absoluteDate(checked, lang: lang), "year": String(checked.prefix(4))])
-                ],
+                source: [Parking.checked(lot.source, lang: lang)],
                 sourceURL: lot.source.url)
         }
     }

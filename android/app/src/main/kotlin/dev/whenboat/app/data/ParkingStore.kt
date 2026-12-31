@@ -15,6 +15,7 @@ import dev.whenboat.core.engine.parseInstant
 import dev.whenboat.core.model.PaidHours
 import dev.whenboat.core.model.ParkingDoc
 import dev.whenboat.core.model.ParkingLot
+import dev.whenboat.core.model.ParkingSource
 import dev.whenboat.core.model.UsualLevels
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -56,13 +57,17 @@ private fun PaidHours.readable(): Boolean {
     return days.isNotEmpty() && days.all { it in 1..DAYS_IN_WEEK }
 }
 
+private fun ParkingSource.readable(): Boolean {
+    LocalDate.parse(checked)
+    return url.startsWith("https://")
+}
+
 private fun ParkingLot.readable(): Boolean {
-    LocalDate.parse(source.checked)
     rules.forEach { r ->
         LocalDate.parse(r.from)
         r.until?.let(LocalDate::parse)
     }
-    return source.url.startsWith("https://") && rules.all { r -> r.paid.all { it.readable() } }
+    return source.readable() && rules.all { r -> r.paid.all { it.readable() } }
 }
 
 private fun UsualLevels.readable(): Boolean {
@@ -81,7 +86,7 @@ fun parkingDocument(body: String): ParkingDoc? =
                 parseInstant(it.interval.end)
                 parseInstant(it.liveUntil)
             }
-            doc.lots.all { it.readable() } && doc.usual.profiles.all { it.readable() }
+            doc.lots.all { it.readable() } && doc.garages.all { it.source.readable() } && doc.usual.profiles.all { it.readable() }
         }
     }.getOrNull()
 

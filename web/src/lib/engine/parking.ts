@@ -49,6 +49,14 @@ export interface ParkingLot {
   pay?: ParkingPay;
   source: { name: string; url: string; checked: string };
 }
+/** A garage that validates a rider's parking ticket at the dock or on the boat. */
+export interface ParkingGarage {
+  id: string;
+  terminal: string;
+  address: string;
+  freeHours: number;
+  source: ParkingLot["source"];
+}
 export interface ParkingReading {
   lot: string;
   spaceType: string;
@@ -74,17 +82,22 @@ export interface ParkingUsual {
 export interface ParkingDoc {
   timeZone: string;
   lots: ParkingLot[];
+  /** Absent on servers that predate it. */
+  garages?: ParkingGarage[];
   live: { status: string; synthetic: boolean; readings: ParkingReading[] };
   /** Absent on servers that predate it. */
   usual?: { synthetic: boolean; profiles: ParkingUsual[] };
 }
 
+/** The details' lines by heading; one with none has no heading. */
 export interface ParkingFacts {
   price: string[];
   /** Empty where the ways to pay aren't known or there is nothing to pay. */
   pay: string[];
   spaces: string[];
   full: string[];
+  /** How a garage validates the ticket; empty for a lot. */
+  validate: string[];
   source: string[];
   sourceUrl: string;
 }
@@ -201,9 +214,13 @@ function liveCount(doc: ParkingDoc, lot: string, spaceType: string, now: number)
   return best;
 }
 
+/** A saved copy or a source too old to go by. */
+const isOld = (source: ParkingLot["source"], now: number, fetchedAt: number, today: string) =>
+  now - fetchedAt > COPY_MAX_MS || daysBetween(source.checked, today) > CHECKED_MAX_DAYS;
+
 /** The rule that holds on `date`, or null: then the price is unknown, never free. */
 function ruleOn(lot: ParkingLot, date: string, now: number, fetchedAt: number, today: string): ParkingRule | null {
-  if (now - fetchedAt > COPY_MAX_MS || daysBetween(lot.source.checked, today) > CHECKED_MAX_DAYS) return null;
+  if (isOld(lot.source, now, fetchedAt, today)) return null;
   const rule = lot.rules.find((r) => r.from <= date && (!r.until || date < r.until));
   return rule && !rule.unknownOn.includes(date) ? rule : null;
 }
@@ -287,8 +304,47 @@ export function parkingCosts(
   return rule !== null && paidAhead(rule, date, opts.at, doc.timeZone) !== undefined;
 }
 
+const checkedLine = ({ name, checked }: ParkingLot["source"], lang: Lang) =>
+  tr(lang, "parking.checked", { name, date: absoluteDate(checked, lang), year: checked.slice(0, 4) });
+
 /**
- * The parking line for a terminal and its details, or null where no lot is
+ * The line for a garage that validates the ticket: where it is and where to
+ * validate. Null once what is saved is too old to send a car there.
+ *
+ * Flow: docs/flows/parking.md#say-where-to-validate
+ */
+function garageText(
+  doc: ParkingDoc,
+  terminal: string,
+  { now, fetchedAt, lang = "en" }: { now: number; fetchedAt: number; lang?: Lang },
+): ParkingText | null {
+  const garage = doc.garages?.find((g) => g.terminal === terminal);
+  if (!garage || isOld(garage.source, now, fetchedAt, localDate(now, doc.timeZone))) return null;
+  const title = tr(lang, "parking.garage", { address: garage.address });
+  const detail = tr(lang, "parking.validate");
+  return {
+    kind: "rules",
+    title,
+    detail,
+    spoken: said(lang, `${title} · ${detail}`),
+    fill: null,
+    hours: [],
+    facts: {
+      price: [tr(lang, "parking.freeValidated", { n: garage.freeHours })],
+      pay: [],
+      spaces: [],
+      full: [],
+      validate: [tr(lang, "parking.takeTicket")],
+      source: [checkedLine(garage.source, lang)],
+      sourceUrl: garage.source.url,
+    },
+    demo: false,
+    nextChange: null,
+  };
+}
+
+/**
+ * The parking line for a terminal and its details, or null where no lot or garage is
  * listed. A live count comes first, then the price when the rider gets there.
  *
  * Flow: docs/flows/parking.md#say-the-strongest-thing-that-is-known
@@ -307,7 +363,7 @@ export function parkingText(
   },
 ): ParkingText | null {
   const lot = doc.lots.find((l) => l.terminal === terminal);
-  if (!lot) return null;
+  if (!lot) return garageText(doc, terminal, opts);
   const { now, clock, lang = "en" } = opts;
   const zone = doc.timeZone;
   const date = localDate(opts.at, zone);
@@ -457,13 +513,8 @@ export function parkingText(
         ...(motorcycles === null ? [] : [tr(lang, "parking.motorcycles", { n: motorcycles })]),
       ],
       full: full.length ? full : [tr(lang, "parking.noData")],
-      source: [
-        tr(lang, "parking.checked", {
-          name: lot.source.name,
-          date: absoluteDate(lot.source.checked, lang),
-          year: lot.source.checked.slice(0, 4),
-        }),
-      ],
+      validate: [],
+      source: [checkedLine(lot.source, lang)],
       sourceUrl: lot.source.url,
     },
     demo: (general !== null && doc.live.synthetic) || (usual !== null && doc.usual?.synthetic === true),
@@ -586,5 +637,6 @@ export const parkingLabels = (lang: Lang = "en") => ({
   pay: tr(lang, "parking.labelPay"),
   spaces: tr(lang, "parking.labelSpaces"),
   full: tr(lang, "parking.labelFull"),
+  validate: tr(lang, "parking.labelValidate"),
   source: tr(lang, "parking.labelSource"),
 });

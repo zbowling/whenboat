@@ -310,6 +310,7 @@ async function parking(d: Data, r: RegionConfig): Promise<Payload> {
       ...(pay ? { pay } : {}),
       source,
     })),
+    garages: r.parking.garages,
     live: liveParking(await d.json<StoredParking>(keys.parkingLive(r.id)), {
       now: d.deps.now(),
       timeZone: r.timeZone,

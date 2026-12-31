@@ -105,6 +105,10 @@ describe("a /parking body", () => {
       "half a text to pay",
       { ...rules, lots: [{ ...rules.lots[0], pay: { machine: true, app: null, text: { word: "PAY" } } }] },
     ],
+    [
+      "a garage with no address",
+      { ...rules, garages: [{ terminal: "a", freeHours: 10, source: rules.lots[0]!.source }] },
+    ],
     ["no spaces", { ...rules, lots: [{ ...rules.lots[0], spaces: null }] }],
     ["a rule with no hours", { ...rules, lots: [{ ...rules.lots[0], rules: [{ from: "2026-12-01", until: null }] }] }],
     [

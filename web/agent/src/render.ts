@@ -95,7 +95,7 @@ export function renderTerminal(r: TerminalResult): string {
   if (r.wheelchairBoarding !== null) lines.push(`Wheelchair boarding: ${r.wheelchairBoarding ? "yes" : "no"}`);
   if (r.url) lines.push(r.url);
   if (p) {
-    const { price, pay, spaces, full, source, sourceUrl } = p.facts;
+    const { price, pay, spaces, full, validate, source, sourceUrl } = p.facts;
     lines.push(
       "",
       [p.title, p.detail].filter(Boolean).join(" · "),
@@ -103,6 +103,7 @@ export function renderTerminal(r: TerminalResult): string {
       ...pay,
       ...spaces,
       ...full,
+      ...validate,
       ...source,
       sourceUrl,
     );

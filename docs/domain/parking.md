@@ -1,7 +1,8 @@
 # Terminal parking
 
 How WhenBoat describes parking at the City of Alameda's three ferry lots:
-Seaplane Lagoon, Harbor Bay and Main Street.
+Seaplane Lagoon, Harbor Bay and Main Street, and at the garage beside the
+Oakland terminal that validates a rider's ticket.
 
 **State:** the service serves `/parking` in every deployment its
 `ParkingConfig.enabledIn` lists, production included. The web board and the
@@ -72,6 +73,25 @@ received 2026-12-23, which gives the same $0.35 fee.
 - The lot's own local time decides. The start of paid hours is included and
   the end isn't.
 
+## The Oakland garage
+
+`garages` in `service/src/regions/sfbay.ts`: 101 Washington Street, free for up
+to 12 hours for a rider who validates the ticket at the dock or on the boat
+before going back to the garage. The garage has no overnight parking. Sources:
+San Francisco Bay Ferry's
+[Oakland terminal page](https://www.sfbayferry.com/terminal/oakland-ferry-terminal/),
+and its
+[Oracle Park tickets page](https://www.sfbayferry.com/oakland-alameda-oracle-park-ferry-tickets/)
+for the 12 hours, both checked 2026-12-31.
+
+- **A garage is apart from the lots** in `/parking`. An app that predates
+  `garages` skips it. In `lots`, that app would call it free with no word of
+  validating.
+- **Nothing says how large or how full it is.** The pages don't.
+- **An old source gives no line.** Once the page was last checked over 90 days
+  ago, or the saved copy is over 14 days old, the garage isn't named.
+- Other lots near the terminal don't validate, so none is listed.
+
 ## What a rider reads
 
 A line and its details, from the engine in all six languages. The steps are
@@ -87,10 +107,12 @@ in [flows/parking.md](../flows/parking.md).
 | A time with a usual level | `Parking: usually almost full` | `Usually full from 8:10 AM · $3 a day` |
 | A live count, within the hour | `Parking: 32 spaces open` | `Live · updated 4 min ago` |
 | A live count of none | `Parking: no spaces open` | `Live · updated 4 min ago` |
+| At a garage that validates | `Park at 101 Washington St` | `Validate at the dock or on the boat` |
 
 `today` becomes `tomorrow`, `on Fri` or `on Mon Dec 14` by the date the rider
 gets there. The details are `Price`, `How to pay`, `Spaces`, `How full` and `Source`, with
-the date the source was checked. `Price` ends with `Accessible EV spaces are
+the date the source was checked. A garage has only `Price`, `Validation` and
+`Source`. `Price` ends with `Accessible EV spaces are
 free` where they are. `How full` lists EV and accessible spaces
 apart, each count with its own age unless the next one's is the same, and says `No current parking data` when there is no live count and no
 usual level.

@@ -9,17 +9,20 @@ import dev.whenboat.core.model.ParkingLot
 import dev.whenboat.core.model.ParkingPay
 import dev.whenboat.core.model.ParkingReading
 import dev.whenboat.core.model.ParkingRule
+import dev.whenboat.core.model.ParkingSource
 import java.time.Duration
 import java.time.Instant
 import java.time.temporal.ChronoUnit
 
-/** The details' lines, by heading. */
+/** The details' lines, by heading; one with none has no heading. */
 data class ParkingFacts(
     val price: List<String>,
     /** Empty where the ways to pay aren't known or there is nothing to pay. */
     val pay: List<String>,
     val spaces: List<String>,
     val full: List<String>,
+    /** How a garage validates the ticket; empty for a lot. */
+    val validate: List<String>,
     val source: List<String>,
     val sourceUrl: String,
 )
@@ -47,6 +50,7 @@ data class ParkingLabels(
     val pay: String,
     val spaces: String,
     val full: String,
+    val validate: String,
     val source: String,
 )
 
@@ -56,6 +60,7 @@ fun parkingLabels(lang: String = ENGLISH) =
         pay = tr(lang, "parking.labelPay"),
         spaces = tr(lang, "parking.labelSpaces"),
         full = tr(lang, "parking.labelFull"),
+        validate = tr(lang, "parking.labelValidate"),
         source = tr(lang, "parking.labelSource"),
     )
 
@@ -183,6 +188,14 @@ private fun liveCount(
         .maxByOrNull { it.observed }
 }
 
+/** A saved copy or a source too old to go by. */
+private fun isOld(
+    source: ParkingSource,
+    now: Instant,
+    fetchedAt: Instant,
+    today: String,
+) = Duration.between(fetchedAt, now) > Duration.ofDays(COPY_MAX_DAYS) || daysBetween(source.checked, today) > CHECKED_MAX_DAYS
+
 /** The rule that holds on [date], or null: then the price is unknown, never free. */
 private fun ruleOn(
     lot: ParkingLot,
@@ -191,8 +204,7 @@ private fun ruleOn(
     fetchedAt: Instant,
     today: String,
 ): ParkingRule? {
-    val old = Duration.between(fetchedAt, now) > Duration.ofDays(COPY_MAX_DAYS) || daysBetween(lot.source.checked, today) > CHECKED_MAX_DAYS
-    if (old) return null
+    if (isOld(lot.source, now, fetchedAt, today)) return null
     return lot.rules
         .firstOrNull { r -> r.from <= date && r.until?.let { date < it } != false }
         ?.takeUnless { date in it.unknownOn }
@@ -403,23 +415,60 @@ private class ParkingWords(
                     .orEmpty(),
             spaces = listOfNotNull(spaces, evs, lot.spaces.motorcycles?.let { tr(lang, "parking.motorcycles", "n" to it) }),
             full = full,
-            source =
-                listOf(
-                    tr(
-                        lang,
-                        "parking.checked",
-                        "name" to lot.source.name,
-                        "date" to absoluteDate(lot.source.checked, lang),
-                        "year" to lot.source.checked.substringBefore('-'),
-                    ),
-                ),
+            validate = emptyList(),
+            source = listOf(lot.source.checkedLine(lang)),
             sourceUrl = lot.source.url,
         )
 }
 
+private fun ParkingSource.checkedLine(lang: String): String =
+    tr(lang, "parking.checked", "name" to name, "date" to absoluteDate(checked, lang), "year" to checked.substringBefore('-'))
+
 /**
- * The parking line for a [terminal] and its details, or null where no lot is
- * listed. A live count comes first, then how full the lot usually is when the
+ * The line for a garage that validates the ticket: where it is and where to
+ * validate. Null once what is saved is too old to send a car there.
+ *
+ * Flow: docs/flows/parking.md#say-where-to-validate
+ */
+private fun garageText(
+    doc: ParkingDoc,
+    terminal: String,
+    now: Instant,
+    fetchedAt: Instant,
+    lang: String,
+): ParkingText? {
+    val garage =
+        doc.garages
+            .firstOrNull { it.terminal == terminal }
+            ?.takeUnless { isOld(it.source, now, fetchedAt, localDate(now, doc.timeZone)) }
+            ?: return null
+    val title = tr(lang, "parking.garage", "address" to garage.address)
+    val detail = tr(lang, "parking.validate")
+    return ParkingText(
+        live = false,
+        title = title,
+        detail = detail,
+        spoken = said(lang, "$title · $detail"),
+        fill = null,
+        hours = emptyList(),
+        facts =
+            ParkingFacts(
+                price = listOf(tr(lang, "parking.freeValidated", "n" to garage.freeHours)),
+                pay = emptyList(),
+                spaces = emptyList(),
+                full = emptyList(),
+                validate = listOf(tr(lang, "parking.takeTicket")),
+                source = listOf(garage.source.checkedLine(lang)),
+                sourceUrl = garage.source.url,
+            ),
+        demo = false,
+        nextChange = null,
+    )
+}
+
+/**
+ * The parking line for a [terminal] and its details, or null where no lot or
+ * garage is listed. A live count comes first, then how full the lot usually is when the
  * rider gets there, then the price.
  * [at]: when the rider reaches the lot. [fetchedAt]: when this device got
  * [doc].
@@ -436,7 +485,7 @@ fun parkingText(
     clock: ClockFormat,
     lang: String = ENGLISH,
 ): ParkingText? {
-    val lot = doc.lots.firstOrNull { it.terminal == terminal } ?: return null
+    val lot = doc.lots.firstOrNull { it.terminal == terminal } ?: return garageText(doc, terminal, now, fetchedAt, lang)
     val zone = doc.timeZone
     val today = localDate(now, zone)
     val rule = ruleOn(lot, localDate(at, zone), now, fetchedAt, today)

@@ -83,6 +83,7 @@ const facts = (price, spaces = ["100 spaces"], full = NO_DATA, source = CHECKED)
   spaces,
   full,
   source,
+  validate: [],
 });
 const PAY = { machine: true, app: "ParkDemo", text: { word: "PARK", to: "00000", zone: "DEMO" } };
 const WAYS = ["At a machine in the lot", "In the ParkDemo app", "Text PARK to 00000, zone ID DEMO"];
@@ -192,6 +193,25 @@ const HOURS = { h12: DAY_HOURS.map((h) => h.h12), h24: DAY_HOURS.map((h) => h.h2
 const LIVE_LINES = ["32 of 100 open", "Live · updated 4 min ago"];
 const NO_ROW = null;
 const cell = (percent, band, words) => ({ percent, band, label: `Parking: usually ${words}` });
+
+/** A garage at `g-dock` that validates a rider's ticket. */
+const withGarage = () => ({
+  ...doc(),
+  garages: [
+    {
+      id: "demo-garage",
+      terminal: "g-dock",
+      address: "1 Demo St",
+      freeHours: 10,
+      source: { name: "Demo Ferry", url: "https://example.com/parking", checked: "2026-12-01" },
+    },
+  ],
+});
+const GARAGE_ROW = both(heard("Park at 1 Demo St", "Validate at the dock or on the boat"));
+const GARAGE_FACTS = {
+  ...facts(["Free for up to 10 hours with validation"], [], [], ["Demo Ferry, checked Tue Dec 1 2026"]),
+  validate: ["Take your parking ticket with you, and validate it before you go back to the garage"],
+};
 
 const TEXT = [
   text("tuesday-morning", T("07:40"), PAID_TODAY, { facts: both(facts(RATE_12), facts(RATE_24)) }),
@@ -674,6 +694,23 @@ const TEXT = [
     { percent: 100, band: "full" },
     { doc: withUsual(liveDoc([reading()])), now: T("08:09"), nextChange: T("08:10") },
   ),
+  text("garage", T("07:40"), GARAGE_ROW, {
+    note: "No size or level is known, so none is said.",
+    doc: withGarage(),
+    terminal: "g-dock",
+    facts: both(GARAGE_FACTS),
+  }),
+  text("garage-checked-90-days-ago", day("2027-03-01", "07:40"), GARAGE_ROW, {
+    doc: withGarage(),
+    terminal: "g-dock",
+    now: day("2027-03-01", "07:00"),
+  }),
+  text("garage-saved-14-days-ago", day("2026-12-22", "07:00"), GARAGE_ROW, {
+    doc: withGarage(),
+    terminal: "g-dock",
+    now: day("2026-12-22", "07:00"),
+    fetchedAt: NOW,
+  }),
 ];
 
 const langCase = (lang, id, clock, expectRow, price, pay, full) => ({
@@ -825,6 +862,15 @@ const TEXT_LANGS = [
     "usual-emptying",
     "h24",
     row("Đỗ xe: thường còn chỗ", "100 chỗ · miễn phí sau 16:00", "Đỗ xe: thường còn chỗ, 100 chỗ, miễn phí sau 16:00"),
+  ),
+  ...[
+    ["es", "Estaciónate en 1 Demo St", "Valida en el muelle o a bordo", ", "],
+    ["zh-Hant", "停車地點：1 Demo St", "請在碼頭或船上驗證停車票", "，"],
+    ["zh-Hans", "停车地点：1 Demo St", "请在码头或船上验证停车票", "，"],
+    ["tl", "Pumarada sa 1 Demo St", "Ipa-validate ang ticket sa pantalan o sa ferry", ", "],
+    ["vi", "Đỗ xe tại 1 Demo St", "Xác nhận vé đỗ xe tại bến hoặc trên phà", ", "],
+  ].map(([lang, title, detail, pause]) =>
+    langCase(lang, "garage", "h12", row(title, detail, `${title}${pause}${detail}`)),
   ),
 ];
 
@@ -1070,8 +1116,28 @@ export function parkingFixtures() {
       cases: USUALS,
     },
     nothing: {
-      description: "parkingText is null: a terminal with no lot in the document.",
-      cases: [{ id: "no-lot", doc: doc(), terminal: "far-dock", at: T("07:40"), now: NOW, fetchedAt: NOW }],
+      description:
+        "parkingText is null: a terminal with no lot or garage in the document, or a garage from a copy or a source too old to send a car to.",
+      cases: [
+        { id: "no-lot", doc: doc(), terminal: "far-dock", at: T("07:40"), now: NOW, fetchedAt: NOW },
+        { id: "no-garage", doc: withGarage(), terminal: "far-dock", at: T("07:40"), now: NOW, fetchedAt: NOW },
+        {
+          id: "garage-checked-91-days-ago",
+          doc: withGarage(),
+          terminal: "g-dock",
+          at: day("2027-03-02", "07:40"),
+          now: day("2027-03-02", "07:00"),
+          fetchedAt: day("2027-03-02", "07:00"),
+        },
+        {
+          id: "garage-saved-over-14-days-ago",
+          doc: withGarage(),
+          terminal: "g-dock",
+          at: day("2026-12-22", "07:40"),
+          now: day("2026-12-22", "07:01"),
+          fetchedAt: NOW,
+        },
+      ],
     },
     lots: ["demo-lot", "demo-lot-2"],
     records: [

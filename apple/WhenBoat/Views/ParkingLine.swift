@@ -42,14 +42,15 @@ struct ParkingLine: View {
         }
     }
 
-    /// Price, how to pay, spaces, how full, and the source, a link to its page.
+    /// Price, how to pay, spaces, how full, or how to validate; and the source, a link to its page.
     private var facts: some View {
         let headings = Parking.headings(lang: lang)
         return VStack(alignment: .leading, spacing: 10) {
             fact(headings.price, text.facts.price)
-            if !text.facts.pay.isEmpty { fact(headings.pay, text.facts.pay) }
+            fact(headings.pay, text.facts.pay)
             fact(headings.spaces, text.facts.spaces)
             fact(headings.full, text.facts.full) { if !text.hours.isEmpty { HourChart(text.hours, lang: lang) } }
+            fact(headings.validate, text.facts.validate)
             VStack(alignment: .leading, spacing: 0) {
                 label(headings.source)
                 if let url = URL(string: text.facts.sourceURL) {
@@ -72,15 +73,18 @@ struct ParkingLine: View {
         Text(heading).font(.wbSummary).foregroundStyle(WB.ink2).fixedSize(horizontal: false, vertical: true)
     }
 
+    @ViewBuilder
     private func fact(_ heading: String, _ lines: [String], @ViewBuilder above: () -> some View = { EmptyView() }) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
-            label(heading)
-            above()
-            ForEach(Array(lines.enumerated()), id: \.offset) { _, line in
-                Text(DotSeparatedText.keepingTogether(line)).font(.wbNote).foregroundStyle(WB.ink)
-                    .fixedSize(horizontal: false, vertical: true)
+        if !lines.isEmpty {
+            VStack(alignment: .leading, spacing: 2) {
+                label(heading)
+                above()
+                ForEach(Array(lines.enumerated()), id: \.offset) { _, line in
+                    Text(DotSeparatedText.keepingTogether(line)).font(.wbNote).foregroundStyle(WB.ink)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
             }
+            .accessibilityElement(children: .combine)
         }
-        .accessibilityElement(children: .combine)
     }
 }

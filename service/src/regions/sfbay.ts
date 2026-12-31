@@ -163,6 +163,20 @@ export const sfbay: RegionConfig = {
         evidence: "The City's August 2024 pricing strategy counts 305 spaces in two lots; the City's page says 324.",
       },
     ],
+    garages: [
+      {
+        id: "washington-street-garage",
+        terminal: "oakland",
+        address: "101 Washington St",
+        // From https://www.sfbayferry.com/oakland-alameda-oracle-park-ferry-tickets/; the source's page gives no hours.
+        freeHours: 12,
+        source: {
+          name: "San Francisco Bay Ferry",
+          url: "https://www.sfbayferry.com/terminal/oakland-ferry-terminal/",
+          checked: "2026-12-31",
+        },
+      },
+    ],
   },
   sources: [
     {

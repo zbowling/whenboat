@@ -97,7 +97,8 @@ activity for Live boats. Device coverage is in [testing.md](testing.md).
   deployment serves it once its bucket holds the counts, which `npm run busy`
   writes, until 90 days after the last one. Not seen on a real phone.
 - **Terminal parking: prices, spaces and how to pay** at the three Alameda
-  lots, on the web board and the iPhone, iPad, Mac and Android apps
+  lots, and the Oakland garage that validates a ticket (apps from 1.4.0, once
+  an API with `garages` is deployed), on the web board and the iPhone, iPad, Mac and Android apps
   ([domain/parking.md](domain/parking.md)). On in every deployment's config
   since 2026-12-25; an API Worker deployed from an older commit answers
   `/parking` with a 404, and the line stays hidden. The apps have the line
