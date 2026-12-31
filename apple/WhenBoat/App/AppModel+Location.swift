@@ -148,12 +148,16 @@ extension AppModel {
     }
 
     /// `Use my location`: the only thing in setup that can raise the OS prompt.
+    /// A trip already known shows at once, whatever the answer, and the
+    /// location updates it when it lands (commute-model.md "A trip already known").
+    /// Flow: docs/flows/trip.md#start-from-the-located-terminal
     func setupUseLocation() {
         tripDevice.setup.askedAt = config.clock.now()
         saveDevice()
-        setupStage = .finding
+        setupStage = tripDevice.knowsTrip(seed: settings.seed) ? .none : .finding
         settings.useLocation = true
         location.setEnabled(true)
+        recompute()
         Task {
             await location.turnedOn()
             location.show()
@@ -173,7 +177,7 @@ extension AppModel {
     /// list, with location left on for the next visit.
     func setupStopFinding() {
         guard setupStage == .finding else { return }
-        setupStage = settings.seed == nil && config.fixedPair == nil ? .fallback(nil) : .none
+        setupStage = tripDevice.knowsTrip(seed: settings.seed) || config.fixedPair != nil ? .none : .fallback(nil)
         recompute()
     }
 

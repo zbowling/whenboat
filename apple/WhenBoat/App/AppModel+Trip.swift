@@ -133,7 +133,7 @@ extension AppModel {
         TripChooser.setupState(
             useLocation: settings.useLocation, askedAt: tripDevice.setup.askedAt,
             granted: location.available && location.permission == .granted(precise: true),
-            known: !tripDevice.trips.isEmpty || tripDevice.pick != nil || settings.seed != nil)
+            known: tripDevice.knowsTrip(seed: settings.seed))
     }
 
     /// The catalog and each pair's days, rebuilt when the timetable or the day changes.
@@ -486,7 +486,7 @@ extension AppModel {
         let located = found ?? (line == nil)
         if located { firstRunLocated = location.likely }
         // A rider who has a trip already (a restore, a migrated commute) and a companion app need no list.
-        setupStage = located || settings.seed != nil || config.fixedPair != nil ? .none : .fallback(line)
+        setupStage = located || tripDevice.knowsTrip(seed: settings.seed) || config.fixedPair != nil ? .none : .fallback(line)
         recompute()
     }
 

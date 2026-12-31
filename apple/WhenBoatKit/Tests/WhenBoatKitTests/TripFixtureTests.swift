@@ -285,3 +285,36 @@ struct TripFixtureTests {
         #expect(one.serves(pair("alameda-seaplane", "sf-ferry-building")) && !one.serves(pair("harbor-bay", "sf-ferry-building")))
     }
 }
+
+@Suite("Commute model: the first run with a trip already known")
+struct KnownTripTests {
+    /// `Use my location` goes straight to a trip already known: `Finding
+    /// your terminal…` shows only when none is (trip/cases.json `setup`).
+    @Test func aKnownTripNeedsNoFinding() throws {
+        let pair = TripPair(from: TripWiring.home, to: TripWiring.work)
+        func finds(_ device: TripDevice, seed: TripPair? = nil) -> Bool {
+            TripChooser.setupState(
+                useLocation: true, askedAt: TripWiring.morning, granted: true, known: device.knowsTrip(seed: seed)
+            ).find
+        }
+        #expect(finds(TripDevice()))
+        #expect(!finds(TripDevice(), seed: pair))
+        let entry = TripEntry(
+            date: "2026-12-07", near: nil, from: TripWiring.home, to: TripWiring.work, firstAt: 495, lastAt: 510, boatAt: 555,
+            picked: false, guessed: false, est: nil, seeded: false)
+        #expect(!finds(TripDevice(trips: [entry])))
+        let store = TripWiring.store()
+        let scene = try #require(TripScene.make(store: store, now: TripWiring.morning))
+        let picked = TripChooser.pick(
+            TripChooser.Input(
+                catalog: scene.catalog, boards: scene.boards, timeZone: scene.timeZone, now: TripWiring.morning, trip: nil, pick: nil,
+                located: nil, memory: [], seed: nil), choice: pair)
+        #expect(!finds(TripDevice(pick: picked.pick)))
+        // The tap decides by the same rule before the prompt is answered, and a fix is still asked for.
+        let source = HereSourceChecks.code(try HereSourceChecks.read("WhenBoat/App/AppModel+Location.swift"))
+        let tap = try #require(source.range(of: "func setupUseLocation()"))
+        let body = source[tap.lowerBound...].prefix(700)
+        #expect(body.contains("setupStage = tripDevice.knowsTrip(seed: settings.seed) ? .none : .finding"))
+        #expect(body.contains("await location.turnedOn()") && body.contains("location.show()"))
+    }
+}

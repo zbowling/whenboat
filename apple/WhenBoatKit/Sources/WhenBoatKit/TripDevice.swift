@@ -60,6 +60,10 @@ public struct TripDevice: Codable, Hashable, Sendable, LocationRedacted {
         self.setup = setup; self.trips = trips; self.pick = pick; self.hint = hint; self.estimatesTable = estimatesTable
     }
 
+    /// Whether any trip is known on this device: a remembered one, a pick or
+    /// the `seed` (trip/cases.json `setup`'s `known`).
+    public func knowsTrip(seed: TripPair?) -> Bool { !trips.isEmpty || pick != nil || seed != nil }
+
     enum CodingKeys: String, CodingKey { case setup, trips, pick, hint, estimatesTable, ends }
 
     /// Learned usual times come from the trips' estimates, which are only as
