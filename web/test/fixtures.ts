@@ -5,19 +5,17 @@ import { fileURLToPath } from "node:url";
 import { commutePlan } from "../src/lib/engine/commute";
 
 export const FIXTURES = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "service", "fixtures");
-// eslint-disable-next-line @typescript-eslint/no-explicit-any -- golden fixture JSON is untyped; every test asserts the fields it reads.
-export const loadJSON = <T = any>(rel: string): T => JSON.parse(readFileSync(join(FIXTURES, rel), "utf8"));
+/** Fixture JSON as it is; every test asserts the fields it reads. */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- golden fixture JSON is untyped.
+export type Json = any;
+export const loadJSON = <T = Json>(rel: string): T => JSON.parse(readFileSync(join(FIXTURES, rel), "utf8"));
 export const scenarioIds = (): string[] => loadJSON<{ scenarios: string[] }>("scenarios/index.json").scenarios;
 
 /** A scenario's plan with its `tooFar` input (`until` as epoch ms, as the engine takes it). */
-// eslint-disable-next-line @typescript-eslint/no-explicit-any -- golden fixture JSON is untyped.
-export const scenarioPlan = (sc: any) => ({
+export const scenarioPlan = (sc: Json) => ({
   ...sc.plan,
   tooFar: sc.tooFar ? { ...sc.tooFar, until: Date.parse(sc.tooFar.until) } : null,
 });
-
-// eslint-disable-next-line @typescript-eslint/no-explicit-any -- golden fixture JSON is untyped.
-type Json = any;
 
 /** A scenario's board with a case's patches: `sailings` by id, `drop` and `dates`. */
 export function boardOf(c: Json, sc: Json) {

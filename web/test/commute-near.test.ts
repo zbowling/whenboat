@@ -17,10 +17,8 @@ import {
 } from "../src/lib/engine/near";
 import { parseInstant } from "../src/lib/engine/time";
 import type { Fix, TravelTable } from "../src/lib/engine/travel";
-import { loadJSON } from "./fixtures";
+import { type Json, loadJSON } from "./fixtures";
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any -- golden fixture JSON is untyped.
-type Json = any;
 const doc = loadJSON("near/cases.json");
 const inst = (s: string | null) => (s === null ? null : parseInstant(s));
 const each = (group: string): [string, Json][] => doc[group].cases.map((c: Json) => [c.id, c]);

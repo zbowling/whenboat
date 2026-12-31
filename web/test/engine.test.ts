@@ -40,13 +40,11 @@ import {
   type TravelTable,
 } from "../src/lib/engine/travel";
 import type { FootnoteSegment, RowStatus } from "../src/lib/engine/types";
-import { loadJSON, scenarioIds, scenarioPlan } from "./fixtures";
+import { type Json, loadJSON, scenarioIds, scenarioPlan } from "./fixtures";
 
 const inst = (s: string | null) => (s === null ? null : parseInstant(s));
 
 // Fixture JSON carries instants as ISO strings; the engine takes epoch ms.
-// eslint-disable-next-line @typescript-eslint/no-explicit-any -- golden fixture JSON is untyped.
-type Json = any;
 const bandIn = (b: Json): Band | null => (b ? { ...b, observedAt: parseInstant(b.observedAt) } : null);
 const heldIn = (h: Json) => (h ? { ...h, band: bandIn(h.band)! } : null);
 const hereIn = (h: Json): Here | null =>

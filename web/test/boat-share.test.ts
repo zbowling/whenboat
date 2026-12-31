@@ -2,10 +2,8 @@
 import { describe, expect, it } from "vitest";
 import { bestStand, boatShot } from "../src/lib/client/share-shot";
 import { boatSlug, parseBoatLink, shareCard, sharedTrip, shareMessage } from "../src/lib/engine/boat-share";
-import { loadJSON } from "./fixtures";
+import { type Json, loadJSON } from "./fixtures";
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any -- golden fixture JSON is untyped.
-type Json = any;
 const doc = loadJSON("boat-share/cases.json");
 
 describe("sharing a boat", () => {

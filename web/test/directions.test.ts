@@ -9,10 +9,8 @@ import {
   webDirectionsApp,
 } from "../src/lib/engine/directions";
 import type { Lang } from "../src/lib/engine/i18n";
-import { loadJSON } from "./fixtures";
+import { type Json, loadJSON } from "./fixtures";
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any -- golden fixture JSON is untyped.
-type Json = any;
 const doc = loadJSON("directions/cases.json");
 
 describe("directions: the point", () => {

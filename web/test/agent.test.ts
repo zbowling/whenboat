@@ -16,7 +16,7 @@ import { UI_HTML, UI_MIME, UI_URI, UI_URI_FIRST } from "../agent/src/ui";
 import { VERSION } from "../agent/src/version";
 import { parseArgs, timeFlag } from "../agent/src/cli";
 import worker, { readCapped } from "../agent/src/worker";
-import { loadJSON, scenarioIds, scenarioPlan } from "./fixtures";
+import { type Json, loadJSON, scenarioIds, scenarioPlan } from "./fixtures";
 
 /** A Source that answers with one board, as GET /departures would. */
 function boardSource(board: DepartureBoard, alerts: readonly unknown[] = []): Source {
@@ -34,8 +34,6 @@ function boardSource(board: DepartureBoard, alerts: readonly unknown[] = []): So
   };
 }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any -- golden fixture JSON is untyped.
-type Json = any;
 /** Scenarios whose whole input is a board, a time and the typed minutes: what an agent can ask. */
 const askable = (sc: Json) => sc.here == null && sc.tooFar == null;
 

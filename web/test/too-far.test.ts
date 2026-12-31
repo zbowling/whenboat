@@ -10,10 +10,8 @@ import { parseInstant } from "../src/lib/engine/time";
 import type { Fix, TravelTable } from "../src/lib/engine/travel";
 import type { DepartureBoard, Plan } from "../src/lib/engine/types";
 import { HereState, type HereRoute } from "../src/lib/client/here";
-import { loadJSON } from "./fixtures";
+import { type Json, loadJSON } from "./fixtures";
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any -- golden fixture JSON is untyped.
-type Json = any;
 const table: TravelTable = loadJSON<Json>("travel/cases.json").tables.reach;
 const board: DepartureBoard = loadJSON<Json>("scenarios/too-far-walk.json").board;
 const NOW = parseInstant("2026-12-07T20:22:00-08:00");

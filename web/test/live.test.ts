@@ -6,10 +6,8 @@ import { LIVE, liveContent } from "../src/lib/engine/live";
 import { boardingLeadMinutes, trackWindowMinutes } from "../src/lib/engine/track";
 import { parseInstant } from "../src/lib/engine/time";
 import type { Clock } from "../src/lib/engine/types";
-import { loadJSON } from "./fixtures";
+import { type Json, loadJSON } from "./fixtures";
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any -- golden fixture JSON is untyped.
-type Json = any;
 const doc = loadJSON("live/cases.json");
 const ISO = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2})$/;
 

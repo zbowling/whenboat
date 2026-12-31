@@ -9,10 +9,8 @@ import { deliver, reconcile, type SavedReminder } from "../src/lib/engine/remind
 import { markSuspended, readSuspensions } from "../src/lib/engine/suspension";
 import { parseInstant } from "../src/lib/engine/time";
 import type { DepartureBoard, Sailing } from "../src/lib/engine/types";
-import { loadJSON, scenarioPlan } from "./fixtures";
+import { type Json, loadJSON, scenarioPlan } from "./fixtures";
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any -- golden fixture JSON is untyped.
-type Json = any;
 const F = loadJSON<Json>("suspensions/cases.json");
 
 const boardOf = (sc: Json, c: Json): DepartureBoard =>

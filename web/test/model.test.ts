@@ -27,10 +27,7 @@ import {
   upcoming,
 } from "../src/lib/client/model";
 import type { Mode } from "../src/lib/client/prefs";
-import { loadJSON, scenarioIds, scenarioPlan } from "./fixtures";
-
-// eslint-disable-next-line @typescript-eslint/no-explicit-any -- golden fixture JSON is untyped.
-type Json = any;
+import { type Json, loadJSON, scenarioIds, scenarioPlan } from "./fixtures";
 
 const all = scenarioIds().map((id) => loadJSON<Json>(`scenarios/${id}.json`));
 /** The scenarios without location. */

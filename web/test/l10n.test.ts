@@ -19,10 +19,8 @@ import {
   voiceSentences,
   WHICH_WAY,
 } from "../src/lib/engine/voice";
-import { loadJSON, scenarioPlan } from "./fixtures";
+import { type Json, loadJSON, scenarioPlan } from "./fixtures";
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any -- golden fixture JSON is untyped.
-type Json = any;
 const doc = loadJSON("l10n/cases.json");
 const PT = "America/Los_Angeles";
 

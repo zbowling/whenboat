@@ -5,10 +5,8 @@ import type { Lang } from "../src/lib/engine/i18n";
 import { parseInstant } from "../src/lib/engine/time";
 import { continuum } from "../src/lib/engine/track";
 import type { Here } from "../src/lib/engine/travel";
-import { boardOf, loadJSON, planOf } from "./fixtures";
+import { boardOf, type Json, loadJSON, planOf } from "./fixtures";
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any -- golden fixture JSON is untyped.
-type Json = any;
 const cases = loadJSON<Json>("picked/cases.json").cases;
 const band = (b: Json) => b && { ...b, observedAt: parseInstant(b.observedAt) };
 const hereIn = (h: Json): Here | null =>

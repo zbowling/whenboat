@@ -3,10 +3,8 @@ import { describe, expect, it } from "vitest";
 import { computeAnswer } from "../src/lib/engine/answer";
 import { nextTooFarFlag, tooFarFromFlag, type TooFarFlag } from "../src/lib/engine/flag";
 import { parseInstant } from "../src/lib/engine/time";
-import { loadJSON, scenarioPlan } from "./fixtures";
+import { type Json, loadJSON, scenarioPlan } from "./fixtures";
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any -- golden fixture JSON is untyped.
-type Json = any;
 const cases = loadJSON<Json>("flag/cases.json");
 const flagIn = (f: Json): TooFarFlag | null => (f ? { ...f, takenAt: parseInstant(f.takenAt) } : null);
 

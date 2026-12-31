@@ -8,10 +8,8 @@ import { atTerminalText } from "../src/lib/engine/pace";
 import { parseInstant } from "../src/lib/engine/time";
 import type { DepartureBoard } from "../src/lib/engine/types";
 import type { Here } from "../src/lib/engine/travel";
-import { loadJSON, scenarioPlan } from "./fixtures";
+import { type Json, loadJSON, scenarioPlan } from "./fixtures";
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any -- golden fixture JSON is untyped.
-type Json = any;
 const doc = loadJSON<Json>("gates/cases.json");
 const live = loadJSON<Json>("live/cases.json");
 const CLOCKS = ["h12", "h24"] as const;

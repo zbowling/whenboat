@@ -1,9 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { asksHere, exactBand } from "../src/lib/engine/exact";
-import { loadJSON } from "./fixtures";
-
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-type Json = any;
+import { type Json, loadJSON } from "./fixtures";
 
 const doc = loadJSON<Json>("arrive/cases.json");
 const tables = loadJSON<Json>("travel/cases.json").tables;

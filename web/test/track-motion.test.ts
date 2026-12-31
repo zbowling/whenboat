@@ -40,14 +40,12 @@ import {
   wobbleStrength,
   wrapCaption,
 } from "../src/lib/client/track-motion";
-import { loadJSON } from "./fixtures";
+import { type Json, loadJSON } from "./fixtures";
 
 // The web foot's motion model (docs/design/track-continuum.md §4 and §5)
 // against the view numbers the three panels share
 // (service/fixtures/track/continuum.json `motion`) and the fixtures' cases.
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any -- golden fixture JSON is untyped.
-type Json = any;
 const doc = loadJSON("track/continuum.json");
 const WIDTH = 358;
 const C1720 = "fx:2026-12-07:C1720:sf-ferry-building:alameda-seaplane";

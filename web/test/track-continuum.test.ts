@@ -38,10 +38,8 @@ import {
 } from "../src/lib/engine/track";
 import type { Here } from "../src/lib/engine/travel";
 import type { Clock } from "../src/lib/engine/types";
-import { loadJSON } from "./fixtures";
+import { type Json, loadJSON } from "./fixtures";
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any -- golden fixture JSON is untyped.
-type Json = any;
 const doc = loadJSON("track/continuum.json");
 const inst = (s: string | null) => (s === null ? null : parseInstant(s));
 const bandIn = (b: Json) => (b ? { ...b, observedAt: parseInstant(b.observedAt) } : null);

@@ -18,10 +18,8 @@ import {
 import { arrivingRows, rowsFor } from "../src/lib/client/model";
 import { parseInstant } from "../src/lib/engine/time";
 import type { Here } from "../src/lib/engine/travel";
-import { boardOf, loadJSON, planOf, scenarioPlan } from "./fixtures";
+import { boardOf, type Json, loadJSON, planOf, scenarioPlan } from "./fixtures";
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any -- golden fixture JSON is untyped.
-type Json = any;
 const doc = loadJSON<Json>("arrive/cases.json");
 const band = (b: Json) => b && { ...b, observedAt: parseInstant(b.observedAt) };
 const hereIn = (h: Json): Here | null =>

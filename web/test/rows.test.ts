@@ -10,10 +10,8 @@ import { markSuspended, readSuspensions } from "../src/lib/engine/suspension";
 import { parseInstant } from "../src/lib/engine/time";
 import type { Here } from "../src/lib/engine/travel";
 import type { Clock, Sailing } from "../src/lib/engine/types";
-import { boardOf, loadJSON, planOf } from "./fixtures";
+import { boardOf, type Json, loadJSON, planOf } from "./fixtures";
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any -- golden fixture JSON is untyped.
-type Json = any;
 const doc = loadJSON<Json>("rows/cases.json");
 const band = (b: Json) => b && { ...b, observedAt: parseInstant(b.observedAt) };
 const hereIn = (h: Json): Here | null =>

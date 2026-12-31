@@ -1,10 +1,8 @@
 // live-map/cases.json: where the Live boats map opens (docs/flows/live-boats.md).
 import { describe, expect, it } from "vitest";
 import { liveOpening, openingBounds } from "../src/lib/client/live-opening";
-import { loadJSON } from "./fixtures";
+import { type Json, loadJSON } from "./fixtures";
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any -- golden fixture JSON is untyped.
-type Json = any;
 const doc = loadJSON("live-map/cases.json");
 
 describe("where the Live boats map opens", () => {

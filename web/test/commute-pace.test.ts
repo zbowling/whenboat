@@ -38,10 +38,8 @@ import {
 } from "../src/lib/engine/pace";
 import { parseInstant } from "../src/lib/engine/time";
 import type { Clock } from "../src/lib/engine/types";
-import { loadJSON } from "./fixtures";
+import { type Json, loadJSON } from "./fixtures";
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any -- golden fixture JSON is untyped.
-type Json = any;
 const doc = loadJSON("pace/cases.json");
 const CLOCKS: Clock[] = ["h12", "h24"];
 const inst = (s: string | null) => (s === null ? null : parseInstant(s));

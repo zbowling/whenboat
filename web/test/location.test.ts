@@ -21,10 +21,7 @@ import { MemoryKV } from "../src/lib/client/storage";
 import { loadTravelTable, parseTravelTable, travelPath } from "../src/lib/client/travel-table";
 import { COMMUTE_PREFS } from "../e2e/support/mock-data";
 import { FakeLocation } from "./fake-location";
-import { loadJSON } from "./fixtures";
-
-// eslint-disable-next-line @typescript-eslint/no-explicit-any -- golden fixture JSON is untyped.
-type Json = any;
+import { type Json, loadJSON } from "./fixtures";
 
 const SF = "sf-ferry-building";
 const SEA = "alameda-seaplane";

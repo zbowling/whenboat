@@ -2,10 +2,8 @@
 import { describe, expect, it } from "vitest";
 import { type Berth, clear, FLOATS, moor, pilot, place } from "../src/lib/client/live-berths";
 import { BERTHS } from "../src/lib/client/live-motion";
-import { loadJSON } from "./fixtures";
+import { type Json, loadJSON } from "./fixtures";
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any -- golden fixture JSON is untyped.
-type Json = any;
 const doc = loadJSON("live-map/berths.json");
 
 describe("berths on the 3D Bay", () => {
