@@ -1,11 +1,15 @@
 package dev.whenboat.app
 
+import dev.whenboat.app.data.DemoConfig
 import dev.whenboat.app.reminders.ArmOutcome
+import dev.whenboat.app.reminders.ArmedReminder
 import dev.whenboat.app.reminders.ChannelState
 import dev.whenboat.app.reminders.InMemoryReminderStore
 import dev.whenboat.app.reminders.NoticeKind
 import dev.whenboat.app.reminders.ReconcileAction
 import dev.whenboat.app.reminders.ReminderManager
+import dev.whenboat.app.reminders.boardFor
+import dev.whenboat.app.reminders.request
 import dev.whenboat.core.engine.ClockFormat
 import dev.whenboat.core.engine.MutableClock
 import dev.whenboat.core.engine.Plan
@@ -184,6 +188,36 @@ class ReminderManagerTest {
             assertEquals(listOf(removed.message), poster.notices)
         }
 
+    /** The demo's boats run on weekdays only. */
+    @Test
+    fun fridaysLastBoatCancelledOffersMondays() =
+        runTest {
+            val friday = parseInstant("2026-12-11T18:00:00-08:00")
+
+            fun boats(
+                off: Set<String>,
+                r: ArmedReminder,
+            ) = Demo.snapshot(DemoConfig(fixedNow = friday, cancelledTrips = off)).boardFor(r, friday)
+
+            fun sailing(
+                trip: String,
+                date: String,
+            ) = "sfbay:$date:$trip:sf-ferry-building:alameda-seaplane"
+            val last = Demo.reminder.copy(serviceDate = "2026-12-11", sailingId = sailing("A7", "2026-12-11"))
+            clock.set(friday)
+            manager.arm(boats(emptySet(), last)!!, last.request, ClockFormat.H12)
+            val removed = assertIs<ReconcileAction.Removed>(manager.reconcile({ boats(setOf("A7"), it) }, ClockFormat.H12).single())
+            assertEquals(listOf(sailing("T0710", "2026-12-14"), sailing("T0840", "2026-12-14")), removed.alternatives)
+            assertEquals(
+                removed.alternatives,
+                store
+                    .current()
+                    .notices
+                    .single()
+                    .alternatives,
+            )
+        }
+
     @Test
     fun freshEarlierEstimateMovesTheAlertEarlier() =
         runTest {
@@ -228,6 +262,25 @@ class ReminderManagerTest {
             clock.set(parseInstant("2026-12-07T16:52:00-08:00"))
             manager.onAlarm(key, { board }, ClockFormat.H12)
             assertTrue(store.current().notices.isEmpty())
+        }
+
+    /** The words saved with an alert are the ones it sounds with when there is no board to check it against. */
+    @Test
+    fun aMovedAlertSoundsWithItsNewLeaveTimeWithoutData() =
+        runTest {
+            arm()
+            clock.set(parseInstant("2026-12-07T16:46:00-08:00"))
+            val early =
+                withT1720 { it.copy(predictedDeparture = "2026-12-07T17:17:00-08:00", predictionObservedAt = "2026-12-07T16:45:00-08:00") }
+            scheduler.fail = true
+            manager.reconcile({ early }, ClockFormat.H12)
+            val refused = store.current().reminders.single()
+            assertEquals("Leave by 5:00 PM for the 5:20 PM ferry from San Francisco to Alameda Seaplane.", refused.body)
+            scheduler.fail = false
+            manager.reconcile({ early }, ClockFormat.H12)
+            clock.set(parseInstant("2026-12-07T16:52:00-08:00"))
+            manager.onAlarm(key, { null }, ClockFormat.H12)
+            assertEquals("Leave by 4:57 PM for the 5:20 PM ferry from San Francisco to Alameda Seaplane.", poster.leaves.single().second)
         }
 
     @Test

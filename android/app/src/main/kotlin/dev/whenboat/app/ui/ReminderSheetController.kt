@@ -26,6 +26,7 @@ import dev.whenboat.core.engine.parseInstant
 import dev.whenboat.core.engine.sheetAccessMinutes
 import dev.whenboat.core.engine.sheetCannotLine
 import dev.whenboat.core.engine.tr
+import dev.whenboat.core.model.DepartureBoard
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -225,6 +226,11 @@ class ReminderSheetController(
         sheet.value = null
     }
 
+    /** Keeps the sheet on its boat as [board] lists it ([SheetState.following]). */
+    fun follow(board: DepartureBoard) {
+        sheet.value = sheet.value?.following(board)
+    }
+
     /** Reopens a sheet saved before the process ended. */
     fun restore(saved: SheetState) {
         sheet.value = saved
@@ -256,7 +262,6 @@ class ReminderSheetController(
                 sheet.value = sheet.value?.copy(outcome = outcome)
                 if (outcome is ArmOutcome.Armed) {
                     graph.reminderArmed(st.sailingId)
-                    p.settings.update { it.copy(reminderSound = st.sound) }
                     onArmed(st.fromId, st.toId)
                     if (p.kind == ProfileKind.Live && outcome.confirmed) graph.reviews.alertSet(outcome.reminder.leaveBy)
                 }

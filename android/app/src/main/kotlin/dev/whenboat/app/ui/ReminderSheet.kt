@@ -55,12 +55,28 @@ import dev.whenboat.core.engine.ReminderRequest
 import dev.whenboat.core.engine.ReminderResult
 import dev.whenboat.core.engine.ReminderSound
 import dev.whenboat.core.engine.absoluteDate
+import dev.whenboat.core.engine.alternativeLabel
+import dev.whenboat.core.engine.alternativesAfter
 import dev.whenboat.core.engine.footnoteLine
 import dev.whenboat.core.engine.fullTime
 import dev.whenboat.core.engine.parseInstant
 import dev.whenboat.core.engine.planReminder
 import dev.whenboat.core.model.DepartureBoard
 import java.time.Instant
+
+/** The most minutes of boarding margin the sheet sets. A higher default shows as it is and can be stepped down. */
+private const val MOST_MARGIN = 60
+
+/** The boats to offer in the place of the sheet's, by id, with the engine's one wording: `Use the 6:05 PM ferry`. */
+internal fun sheetAlternatives(
+    st: SheetState,
+    board: DepartureBoard,
+    now: Instant,
+    clock: ClockFormat,
+    lang: String,
+): List<Pair<String, String>> =
+    alternativesAfter(board, now, Plan(st.accessMinutes, st.marginMinutes), st.seen)
+        .map { it.sailing.id to alternativeLabel(it.scheduled, now, board.timeZone, clock, lang) }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -143,11 +159,12 @@ fun ReminderSheetContent(
         Group(stringResource(R.string.route_and_ferry)) {
             Field(stringResource(R.string.from), view.fromLabel)
             Field(stringResource(R.string.to), view.toLabel)
-            sailing?.let {
-                val dep = parseInstant(it.scheduledDeparture)
+            // Gone from the timetable, it is still the ferry the rider chose.
+            (sailing?.scheduledDeparture ?: st.scheduledDeparture)?.let {
+                val dep = parseInstant(it)
                 Field(
                     stringResource(R.string.ferry),
-                    "${fullTime(dep, tz, view.clock, lang)} · ${absoluteDate(it.serviceDate, lang)}".forWrapping(),
+                    "${fullTime(dep, tz, view.clock, lang)} · ${absoluteDate(sailing?.serviceDate ?: st.date, lang)}".forWrapping(),
                     last = true,
                 )
             }
@@ -172,7 +189,12 @@ fun ReminderSheetContent(
                 )
             }
             Hairline()
-            Stepper(stringResource(R.string.boarding_margin), st.marginMinutes, { v -> onEdit { it.copy(marginMinutes = v) } })
+            Stepper(
+                stringResource(R.string.boarding_margin),
+                st.marginMinutes,
+                { v -> onEdit { it.copy(marginMinutes = v) } },
+                max = MOST_MARGIN,
+            )
             if (armed) {
                 Hairline()
                 Text(stringResource(R.string.sound), Modifier.padding(top = 12.dp), style = WB.type.body, color = WB.colors.ink2)

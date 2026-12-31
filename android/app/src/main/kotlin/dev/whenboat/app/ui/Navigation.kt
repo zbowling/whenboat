@@ -13,7 +13,11 @@ import dev.whenboat.core.engine.BoatLink
 import dev.whenboat.core.engine.Direction
 import dev.whenboat.core.engine.FootnoteSegment
 import dev.whenboat.core.engine.ReminderSound
+import dev.whenboat.core.engine.SeenSailing
 import dev.whenboat.core.engine.parseBoatLink
+import dev.whenboat.core.engine.parseInstant
+import dev.whenboat.core.engine.sameSailing
+import dev.whenboat.core.model.DepartureBoard
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -73,7 +77,16 @@ data class SheetState(
      * sheet is never saved.
      */
     val chosenByLocation: Boolean = false,
-)
+    /** The timetable departure the sheet last showed; null until a board has listed the sailing. */
+    val scheduledDeparture: String? = null,
+) {
+    /** The sailing as last shown, to find it, or the boats after it, on another board. */
+    val seen: SeenSailing get() = SeenSailing(sailingId, date, scheduledDeparture?.let(::parseInstant))
+
+    /** This about the same sailing as [board] lists it, maybe under a new trip id; unchanged when it is gone. */
+    fun following(board: DepartureBoard): SheetState =
+        sameSailing(board, seen)?.let { copy(sailingId = it.id, scheduledDeparture = it.scheduledDeparture) } ?: this
+}
 
 /** A tiny back stack; the app has a few screens and no nested graphs. */
 class Navigator {
@@ -128,8 +141,20 @@ data class SavedSheet(
     val marginMinutes: Int,
     val mode: AccessMode?,
     val sound: ReminderSound,
+    val scheduledDeparture: String? = null,
 ) {
-    fun toState() = SheetState(fromId, toId, date, sailingId, accessMinutes, marginMinutes, mode, sound)
+    fun toState() =
+        SheetState(
+            fromId,
+            toId,
+            date,
+            sailingId,
+            accessMinutes,
+            marginMinutes,
+            mode,
+            sound,
+            scheduledDeparture = scheduledDeparture,
+        )
 
     companion object {
         /**
@@ -154,6 +179,7 @@ data class SavedSheet(
                 s.marginMinutes,
                 s.mode,
                 s.sound,
+                s.scheduledDeparture,
             )
     }
 }
@@ -179,10 +205,10 @@ data class SavedUi(
 }
 
 /**
- * `whenboat://board?from=…&to=…[&commute=…][&auto=1]` and `whenboat://sailing/{id}`. No
- * https link is one: the app claims no web host (docs/platforms/android.md "Deep
- * links"), and `MainActivity` is exported, so an https address in an explicit
- * intent, whatever its host, is ignored rather than read as a route. App
+ * `whenboat://board?from=…&to=…[&commute=…][&auto=1]` and `whenboat://sailing/{id}`.
+ * A shared boat's address, `https://whenboat.app/boat/…`, is the one https link
+ * read (docs/platforms/android.md "Deep links"). `MainActivity` is exported, so
+ * any other can come in an explicit intent, and it is ignored. App
  * shortcuts and the Quick Settings tile also send `whenboat://commute/{evening|morning}`
  * and `whenboat://remind[?sailing={id}]` in explicit intents; those hosts are
  * not in the manifest's intent filter, so browsers can't open them.
