@@ -8,7 +8,7 @@ import * as maplibregl from "maplibre-gl";
 import type { GeoJSONSource, Map as MapLibreMap } from "maplibre-gl";
 import markSvg from "../../../public/mark.svg?raw";
 import { loadBasemapStyle } from "./basemap";
-import { tilt, type LiveTerminal, type Vessel } from "./live-boats";
+import { onItsWay, tilt, type LiveTerminal, type Vessel } from "./live-boats";
 import { type LiveOpening, openingBounds } from "./live-opening";
 import { isDark, THEME_EVENT } from "./theme";
 
@@ -20,7 +20,7 @@ const PICK_ZOOM_IN = 2.5;
 /** How far from a boat a tap still picks it, in pixels. */
 const TAP_REACH = 26;
 
-interface TerminalFeatures {
+interface NamedPoints {
   type: "FeatureCollection";
   features: {
     type: "Feature";
@@ -28,6 +28,15 @@ interface TerminalFeatures {
     geometry: { type: "Point"; coordinates: [number, number] };
   }[];
 }
+
+const namedPoints = (places: readonly { name: string; lat: number; lon: number }[]): NamedPoints => ({
+  type: "FeatureCollection",
+  features: places.map(({ name, lat, lon }) => ({
+    type: "Feature",
+    properties: { name },
+    geometry: { type: "Point", coordinates: [lon, lat] },
+  })),
+});
 
 export interface BayMap {
   update(terminals: readonly LiveTerminal[], vessels: readonly Vessel[]): void;
@@ -200,7 +209,8 @@ export async function createBayMap(
   // The chart stood in until now.
   host.querySelector(":scope > svg")?.remove();
 
-  let terminalData: TerminalFeatures = { type: "FeatureCollection", features: [] };
+  let terminalData = namedPoints([]);
+  let boatData = namedPoints([]);
   /** Our layers over the basemap, in the page's current colors; again after a theme change replaces the style. */
   const addOverlays = () => {
     map.addSource("terminals", { type: "geojson", data: terminalData });
@@ -228,6 +238,24 @@ export async function createBayMap(
       },
       paint: { "text-color": css("--ink"), "text-halo-color": css("--bg"), "text-halo-width": 1.5 },
     });
+    map.addSource("boats", { type: "geojson", data: boatData });
+    // Under its boat, and level however the boat is turned. One with no room is left out, and none moves a dock's name.
+    map.addLayer(
+      {
+        id: "boat-names",
+        type: "symbol",
+        source: "boats",
+        layout: {
+          "text-field": ["get", "name"],
+          "text-font": ["Noto Sans Medium"],
+          "text-size": 12,
+          "text-anchor": "top",
+          "text-offset": [0, 1.5],
+        },
+        paint: { "text-color": css("--ink"), "text-halo-color": css("--bg"), "text-halo-width": 1.5 },
+      },
+      "terminal-labels",
+    );
   };
   addOverlays();
   // The page follows the rider's theme (or the system's); so does the map.
@@ -370,15 +398,10 @@ export async function createBayMap(
     update(ts, vessels) {
       lastVessels = vessels;
       if (ts.length) allTerminals = ts;
-      terminalData = {
-        type: "FeatureCollection",
-        features: ts.map((t) => ({
-          type: "Feature",
-          properties: { name: t.shortName },
-          geometry: { type: "Point", coordinates: [t.lon, t.lat] },
-        })),
-      };
+      terminalData = namedPoints(ts.map((t) => ({ ...t, name: t.shortName })));
+      boatData = namedPoints(vessels.filter(onItsWay));
       void map.getSource<GeoJSONSource>("terminals")?.setData(terminalData);
+      void map.getSource<GeoJSONSource>("boats")?.setData(boatData);
       const seen = new Set<string>();
       for (const v of vessels) {
         seen.add(v.id);
