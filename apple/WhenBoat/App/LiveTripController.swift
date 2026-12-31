@@ -39,6 +39,7 @@ final class LiveTripController {
     /// the minutes the trip will plan with (`onMyWay`).
     func canStart(key: String, board: DepartureBoard, sailingId: String, access: Int, margin: Int, panel: Bool = false) -> Bool {
         guard LiveActivities.available, LiveActivities.trips.isEmpty else { return false }
+        let board = board.unmarked
         if let a = LiveActivities.activity(key) {
             guard a.attributes.fromId == board.from.id, a.attributes.toId == board.to.id else { return false }
             if Self.sameMinutes(a.attributes, access: access, margin: margin) {
@@ -98,6 +99,7 @@ final class LiveTripController {
         guard !starting, !fromPlace else { return false }
         starting = true
         defer { starting = false }
+        let board = board.unmarked
         let running = LiveActivities.activity(key).map {
             (onTrip: $0.content.state.follow.trip != nil, sameMinutes: Self.sameMinutes($0.attributes, access: access, margin: margin))
         }
