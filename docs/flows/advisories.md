@@ -50,7 +50,7 @@ hours. [Rules](../domain/advisories.md#fetching-and-offline-cache).
 
 <!-- code -->
 - Web: `syncAdvisories` in [main.ts](../../web/src/lib/client/main.ts)
-- Apple: `refreshAdvisories`, `pollAdvisories` in [Sync.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/Sync.swift)
+- Apple: `refreshAdvisories`, `pollAdvisories` in [Sync.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/Sync.swift); `startPolling` in [WatchApp.swift](../../apple/WhenBoatWatch/WatchApp.swift)
 - Android: `refresh` in [Advisories.kt](../../android/app/src/main/kotlin/dev/whenboat/app/data/Advisories.kt)
 <!-- /code -->
 

@@ -141,9 +141,9 @@ With none after about a second, the boats go until one comes, and the docks
 stay.
 
 <!-- code -->
-- Web: `refresh` in [live-boats.ts](../../web/src/lib/client/live-boats.ts)
-- Apple: `fetch` in [Vessels.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/Vessels.swift)
-- Android: `fetchVessels` in [Vessels.kt](../../android/app/src/main/kotlin/dev/whenboat/app/data/Vessels.kt)
+- Web: `keepsReport`, `refresh` in [live-boats.ts](../../web/src/lib/client/live-boats.ts)
+- Apple: `keeps`, `fetch` in [Vessels.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/Vessels.swift)
+- Android: `fetchVessels` in [Vessels.kt](../../android/app/src/main/kotlin/dev/whenboat/app/data/Vessels.kt); `keepsReport` in [LiveBoatsScreen.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/LiveBoatsScreen.kt)
 <!-- /code -->
 
 ### Open on the rider and their dock
@@ -336,7 +336,7 @@ due 2:45 · seen 4 min ago`. Golden Gate Ferry's often do
 rounded down (`seen`, `ages`).
 
 <!-- code -->
-- Web: `withAge` in [live-boats.ts](../../web/src/lib/client/live-boats.ts)
+- Web: `withAge`, `reportAge` in [live-boats.ts](../../web/src/lib/client/live-boats.ts)
 - Apple: `minutesSinceSeen` in [Vessels.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/Vessels.swift)
 - Android: `withAge` in [LiveBoatsScreen.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/LiveBoatsScreen.kt)
 <!-- /code -->

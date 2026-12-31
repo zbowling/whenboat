@@ -76,7 +76,7 @@ offers the boats after it when it is gone.
 
 <!-- code -->
 - Web: `findSailing` in [reminder.ts](../../web/src/lib/engine/reminder.ts)
-- Apple: `locate` in [Reminders.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/Reminders.swift)
+- Apple: `locate`, `sameSailing` in [Reminders.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/Reminders.swift)
 - Android: `sameSailing` in [Reminder.kt](../../android/core/src/main/kotlin/dev/whenboat/core/engine/Reminder.kt)
 <!-- /code -->
 

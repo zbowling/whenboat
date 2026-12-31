@@ -35,7 +35,7 @@ the next boat with its day. A face too small for that shows `LEAVE` or
 Not on: Web. The board is always a live page.
 
 <!-- code -->
-- Apple: `absoluteTitle`, `ferry` in [Glance.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/Glance.swift)
+- Apple: `absoluteTitle`, `ferry`, `glanceDetail` in [Glance.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/Glance.swift)
 - Android: `glanceText` in [GlanceText.kt](../../android/core/src/main/kotlin/dev/whenboat/core/engine/GlanceText.kt)
 <!-- /code -->
 
@@ -48,6 +48,6 @@ going stale and a suspended boat's leave time both count.
 Not on: Web. The board is always a live page.
 
 <!-- code -->
-- Apple: `entries` in [LeaveTimeline.swift](../../apple/Shared/Widgets/LeaveTimeline.swift)
+- Apple: `entries` in [LeaveTimeline.swift](../../apple/Shared/Widgets/LeaveTimeline.swift); `glanceNextChange` in [Glance.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/Glance.swift)
 - Android: `glanceNextChange` in [GlanceText.kt](../../android/core/src/main/kotlin/dev/whenboat/core/engine/GlanceText.kt)
 <!-- /code -->

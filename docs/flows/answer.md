@@ -185,9 +185,9 @@ status, and highlights the boat the panel says when to leave for.
 [Rules](../domain/leave-time.md#spoken-answer-footnote-and-rows-engine-strings).
 
 <!-- code -->
-- Web: `rowStatus`, `computeAnswer` in [answer.ts](../../web/src/lib/engine/answer.ts)
-- Apple: `rowItems` in [EngineStrings.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/EngineStrings.swift)
-- Android: `rows` in [AnswerParts.kt](../../android/core/src/main/kotlin/dev/whenboat/core/engine/AnswerParts.kt)
+- Web: `upcoming` in [model.ts](../../web/src/lib/client/model.ts); `rowStatus`, `computeAnswer` in [answer.ts](../../web/src/lib/engine/answer.ts)
+- Apple: `rows` in [ClockState.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/ClockState.swift); `rowItems` in [EngineStrings.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/EngineStrings.swift)
+- Android: `rows` in [MainModel.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/MainModel.kt); `rows` in [AnswerParts.kt](../../android/core/src/main/kotlin/dev/whenboat/core/engine/AnswerParts.kt)
 <!-- /code -->
 
 ### Set the rows out as a table
