@@ -28,6 +28,9 @@ const NO_GUIDE = /^web\/src\/pages(\/|$)/;
 /** Pages that describe the past or a proposal, so a file they name may be gone. */
 const HISTORY = /^docs\/(design\/(studies|history)|ideas\.md)|^CHANGELOG\.md$/;
 
+/** Files a build writes, so git doesn't list them. */
+const BUILT = /(^|\/)dist\//;
+
 const OPEN = "<!-- files -->";
 const CLOSE = "<!-- /files -->";
 /** Pages that list the code that follows them. The flow pages link each step to its code themselves. */
@@ -188,16 +191,16 @@ export function withBlock(text, block) {
 export const withoutBlock = (text) => `${text.replace(new RegExp(`\\n*${OPEN}[\\s\\S]*?${CLOSE}`), "").trimEnd()}\n`;
 
 /** Source files a page names in backticks that no longer exist, by path or by bare name. */
-export function goneFiles(page, text, names, ignored) {
+export function goneFiles(page, text, names) {
   const out = new Set();
   const prose = text.replace(new RegExp(`${OPEN}[\\s\\S]*?${CLOSE}`, "g"), "").replace(/^(```|~~~)[\s\S]*?^\1/gm, "");
   for (const [, said] of prose.matchAll(/`([\w@./+-]+\.(?:swift|kt|tsx?|astro|mjs))`/g))
-    if (!names.has(posix.basename(said)) && !said.startsWith("*") && !ignored(said)) out.add(`${page}: \`${said}\` doesn't exist`);
+    if (!names.has(posix.basename(said)) && !said.startsWith("*") && !BUILT.test(said)) out.add(`${page}: \`${said}\` doesn't exist`);
   return [...out];
 }
 
 /** Everything wrong with the guides and the links between docs and code. */
-export function problems(files, texts, read, ignored = () => false) {
+export function problems(files, texts, read) {
   const out = [];
   const all = guides(files, texts);
   for (const f of files) {
@@ -225,7 +228,7 @@ export function problems(files, texts, read, ignored = () => false) {
   }
   const names = new Set([...texts.keys(), ...files].map((f) => posix.basename(f)));
   for (const [page, text] of texts)
-    if (page.endsWith(".md") && !HISTORY.test(page)) out.push(...goneFiles(page, text, names, ignored));
+    if (page.endsWith(".md") && !HISTORY.test(page)) out.push(...goneFiles(page, text, names));
   return out;
 }
 

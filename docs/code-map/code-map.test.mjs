@@ -106,8 +106,8 @@ test("passes when everything is written, and says what went stale", () => {
 
 test("a page that names a file that's gone is a problem, outside code blocks", () => {
   const names = new Set(["Pace.swift"]);
-  const text = "`Pace.swift`, `Gone.swift`, `*.swift`\n\n```\n`Example.swift`\n```\n";
-  assert.deepEqual(goneFiles("docs/a.md", text, names, () => false), ["docs/a.md: `Gone.swift` doesn't exist"]);
+  const text = "`Pace.swift`, `Gone.swift`, `*.swift`, `a/dist/built.mjs`\n\n```\n`Example.swift`\n```\n";
+  assert.deepEqual(goneFiles("docs/a.md", text, names), ["docs/a.md: `Gone.swift` doesn't exist"]);
 });
 
 const ENGINE = "web/src/lib/engine/a.ts";
@@ -136,6 +136,6 @@ test("leaves out a name the language calls", () => {
 
 test("reads past an annotation to the name it describes", () => {
   const open = (l) => /\bpublic\b/.test(l);
-  const [d] = declared(`import A\n\n/// ${EXCUSE} kept for old builds.\n@discardableResult\npublic func a() {}\n`, open);
+  const [d] = declared(`import A\n\n/// ${EXCUSE} kept for old builds.\n@discardableResult // Why.\npublic func a() {}\n`, open);
   assert.deepEqual(d, { name: "a", line: 5, excused: true });
 });
