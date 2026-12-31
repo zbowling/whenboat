@@ -323,10 +323,12 @@ class HereController(
 
     /**
      * The tile's and `Remind me`'s sheet (travel-time.md, "Typed-only
-     * surfaces"): while a hold is in memory for the route the main screen
-     * shows, remindTarget's sailing, the first catchable under the sheet's own
-     * default; otherwise the typed one ([tileSailing], or null for the
-     * answer's). [inputs] are the stores as a cold start reads them.
+     * surfaces"): while the main screen leaves by the held estimate from here
+     * ([dev.whenboat.core.engine.PacedPlan.fromBand]), remindTarget's sailing,
+     * the first catchable under the sheet's own default; otherwise the typed
+     * one ([tileSailing], or null for the answer's). From a saved place, or
+     * with no start, where the rider is says nothing about the trip.
+     * [inputs] are the stores as a cold start reads them.
      */
     fun remindChoice(
         inputs: UiInputs,
@@ -336,7 +338,8 @@ class HereController(
         val located = mainUiState(inputs.copy(here = HereInputs(g.here.state.value, g.here.access.value, g.here.table.value)), null)
         val route = located.route
         val board = located.board
-        val here = located.here?.takeIf { h -> h.held?.let { it.key == located.hereRoute?.key } == true }
+        val elsewhere = route?.let { main.value?.startsElsewhere(it.from.id, it.to.id) } == true
+        val here = located.here?.takeIf { route?.plan?.paced?.fromBand == true && !elsewhere }
         val tileRoute = tileSailing?.let(DeepLink::sailingParts)?.let { it.from to it.to }
         val sameRoute = tileRoute == null || tileRoute == route?.let { it.from.id to it.to.id }
         val target =

@@ -2133,10 +2133,11 @@ place the rider).
   the live clock and fix (`ReminderSheetController.cannotLine`, into
   `SheetView`), so it comes and goes with the row while the sheet stays
   open, and it is never saved. **Tile and `Remind
-  me`**: while a hold is in memory for that route, the sheet opens for
-  `:core remindTarget` (the first sailing catchable under the sheet's own
-  default), even though the tile names its typed sailing; otherwise typed,
-  as before (`HereReminderTest`).
+  me`**: while the main screen leaves by the estimate it holds from here,
+  the sheet opens for `:core remindTarget` (the first sailing catchable
+  under the sheet's own default), even though the tile names its typed
+  sailing; otherwise, and from a saved place or with no start, typed
+  (`HereReminderTest`).
 - **Typed only**: the widget, the tile's text, the live countdown,
   shortcuts, notifications, WorkManager and route counts never
   receive `here` (`HereTypedSurfacesTest`: with a hold in memory,

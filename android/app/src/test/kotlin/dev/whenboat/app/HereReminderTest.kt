@@ -12,6 +12,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import dev.whenboat.app.data.DemoConfig
 import dev.whenboat.app.data.DemoLocation
 import dev.whenboat.app.settings.AccessMode
+import dev.whenboat.app.trips.FromChoice
 import dev.whenboat.app.ui.AppViewModel
 import dev.whenboat.app.ui.ReminderSheetContent
 import dev.whenboat.app.ui.SavedSheet
@@ -91,6 +92,34 @@ class HereReminderTest {
             vm.main.value
                 ?.here
                 ?.held != null
+        }
+        return vm
+    }
+
+    /**
+     * The commute model at [now], as a rider has it: walking from the Ferry
+     * Building, 15 minutes of their own, location on, and one injected fix
+     * taken 1.4 km away.
+     */
+    private fun locatedTrip(now: String): AppViewModel {
+        shadowOf(app).grantPermissions(Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION)
+        val g = app.graph
+        runBlocking {
+            g.start()
+            g.setDemo(DemoConfig(fixedNow = parseInstant(now)))
+            g.current.settings.update { Demo.trip(sf, seaplane, 15).copy(useLocation = true) }
+        }
+        val vm = AppViewModel(app, saved)
+        g.here.refreshAccess()
+        val shown = g.scope.launch { vm.trips.onShow(g.current) }
+        runMainUntil { shown.isCompleted && vm.trips.inputs.value.locationOn && vm.main.value?.hereRoute != null }
+        vm.here.locateNow()
+        runMainUntil {
+            vm.main.value
+                ?.route
+                ?.plan
+                ?.paced
+                ?.fromBand == true
         }
         return vm
     }
@@ -301,10 +330,20 @@ class HereReminderTest {
         assertEquals(emptyList(), st.caption)
     }
 
-    /** At 16:48 the typed answer is the 5:20 (leave by 5:00); from here its leave-by (4:42) has passed. */
+    /**
+     * At 4:58 PM the usual time still makes the 5:20 (leave by 5:00); from here
+     * its leave-by has passed, so the main screen answers with the 6:05 and
+     * `Remind me` opens the sheet for that boat.
+     */
     @Test
     fun remindMeOpensTheFirstSailingCatchableUnderTheSheetsDefault() {
-        val vm = located("2026-12-07T16:48:00-08:00")
+        val vm = locatedTrip("2026-12-07T16:58:00-08:00")
+        assertEquals(
+            "Leave here by 5:27 · 6:05 ferry",
+            vm.main.value!!
+                .answer!!
+                .text.detail,
+        )
         val link = vm.handleLink(Uri.parse("whenboat://remind"))!!
         runMainUntil { link.isCompleted }
         val st = assertNotNull(vm.sheets.state.value)
@@ -329,12 +368,25 @@ class HereReminderTest {
     /** The tile names its own (typed) sailing; with a hold in memory the sheet opens for remindTarget's instead. */
     @Test
     fun theTileOpensRemindTargetWhileAHoldIsInMemory() {
-        val vm = located("2026-12-07T16:48:00-08:00")
+        val vm = locatedTrip("2026-12-07T16:58:00-08:00")
         val link = vm.handleLink(Uri.parse("whenboat://remind?sailing=${Uri.encode(t1720)}"))!!
         runMainUntil { link.isCompleted }
         val st = assertNotNull(vm.sheets.state.value)
         assertEquals("sfbay:2026-12-07:T1805:$sf:$seaplane", st.sailingId)
         assertNotSaved(st)
+    }
+
+    /** With no start set, where the rider is says nothing about the trip: the sheet opens for the usual time's boat. */
+    @Test
+    fun aClearedStartOpensTheTypedSailing() {
+        val vm = locatedTrip("2026-12-07T16:58:00-08:00")
+        vm.ends.leave(FromChoice.None)
+        runMainUntil { vm.main.value?.startsHere == false }
+        val link = vm.handleLink(Uri.parse("whenboat://remind"))!!
+        runMainUntil { link.isCompleted }
+        val st = assertNotNull(vm.sheets.state.value)
+        assertEquals(t1720, st.sailingId)
+        assertEquals(false, st.chosenByLocation)
     }
 
     /** With the switch off nothing changes: the typed sailing and minutes, as before location. */
