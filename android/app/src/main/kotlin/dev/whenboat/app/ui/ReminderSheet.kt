@@ -62,6 +62,7 @@ import dev.whenboat.core.engine.footnoteLine
 import dev.whenboat.core.engine.fullTime
 import dev.whenboat.core.engine.parseInstant
 import dev.whenboat.core.engine.planReminder
+import dev.whenboat.core.engine.unlistedSailing
 import dev.whenboat.core.model.DepartureBoard
 import java.time.Instant
 
@@ -75,9 +76,12 @@ internal fun sheetAlternatives(
     now: Instant,
     clock: ClockFormat,
     lang: String,
-): List<Pair<String, String>> =
-    alternativesAfter(board, now, Plan(st.accessMinutes, st.marginMinutes), st.seen)
-        .map { it.sailing.id to alternativeLabel(it.scheduled, now, board.timeZone, clock, lang) }
+): List<Pair<String, String>> {
+    val plan = Plan(st.accessMinutes, st.marginMinutes)
+    val listed = board.sailings.any { it.id == st.sailingId }
+    val offers = if (listed) alternativesAfter(board, now, plan, st.seen) else unlistedSailing(board, now, plan, st.seen, lang).alternatives
+    return offers.map { it.sailing.id to alternativeLabel(it.scheduled, now, board.timeZone, clock, lang) }
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -130,19 +134,22 @@ fun ReminderSheetContent(
     val tz = board.timeZone
     val sailing = board.sailings.firstOrNull { it.id == st.sailingId }
     val lang = view.lang
+    val timing = Plan(st.accessMinutes, st.marginMinutes)
+    // Gone, or on a day whose timetable is missing.
+    val unlisted = if (sailing == null) unlistedSailing(board, view.now, timing, st.seen, lang) else null
     // The alert card names the terminals as the From and To rows do (Woodstock's dock labels).
     val plan =
         planReminder(
             variantNamedBoard(board),
-            ReminderRequest(st.sailingId, Plan(st.accessMinutes, st.marginMinutes), st.sound),
+            ReminderRequest(st.sailingId, timing, st.sound),
             view.now,
             view.clock,
             lang,
         )
     val armed = plan.result == ReminderResult.Armed
     // "Boat horn set for …" describes an alarm that still exists: once it has fired, or the
-    // sailing is cancelled or past its leave time, the sheet says that instead.
-    val outcome = st.outcome?.takeUnless { it is ArmOutcome.Armed && !armed }
+    // sailing is cancelled or past its leave time, the sheet says that instead. So it does for a boat the board doesn't list.
+    val outcome = st.outcome?.takeUnless { (it is ArmOutcome.Armed && !armed) || (it is ArmOutcome.Unknown && unlisted != null) }
     Column(
         Modifier
             .fillMaxWidth()
@@ -160,7 +167,7 @@ fun ReminderSheetContent(
         Group(stringResource(R.string.route_and_ferry)) {
             Field(stringResource(R.string.from), view.fromLabel)
             Field(stringResource(R.string.to), view.toLabel)
-            // Gone from the timetable, it is still the ferry the rider chose.
+            // Not in the timetable, it is still the ferry the rider chose.
             (sailing?.scheduledDeparture ?: st.scheduledDeparture)?.let {
                 val dep = parseInstant(it)
                 Field(
@@ -213,7 +220,7 @@ fun ReminderSheetContent(
         val cannot = view.cannotLine?.takeIf { plan.result == ReminderResult.TooLate }
         AlertBlock(
             time = if (armed) fullTime(plan.fireAt!!, tz, view.clock, lang) else null,
-            summary = if (armed) plan.text.summary else cannot ?: plan.text.message,
+            summary = if (armed) plan.text.summary else cannot ?: unlisted?.message ?: plan.text.message,
             // The rider's own minutes (a taxi) arm it; the explanation stays.
             note = view.cannotLine?.takeIf { armed },
             zoneNote = view.zoneNote?.takeIf { armed },

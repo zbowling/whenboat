@@ -158,6 +158,8 @@ class ReminderSheetController(
             caption = located?.caption.orEmpty(),
             typedAccessMinutes = typed,
             chosenByLocation = chosenByLocation,
+            // The alert's boat keeps its time and its place in the day when the timetable doesn't list it.
+            scheduledDeparture = existing?.scheduledDeparture,
         )
     }
 

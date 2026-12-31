@@ -62,7 +62,8 @@ fun reminderKey(
 /** A sailing as a reminder or a reminder sheet last saw it. */
 data class SeenSailing(
     val sailingId: String,
-    val serviceDate: String,
+    /** Null when it isn't known. */
+    val serviceDate: String?,
     /** The timetable departure; null when no board has listed the sailing. */
     val scheduledDeparture: Instant?,
 )
@@ -78,6 +79,34 @@ fun alternativesAfter(
     return catchable(board, now, plan)
         .filter { it.sailing.id != seen.sailingId && it.scheduled > after }
         .take(MAX_ALTERNATIVES)
+}
+
+/** What a reminder sheet says about its boat when the board doesn't list it, and the sailings it offers instead. */
+data class UnlistedSailing(
+    val message: String,
+    val alternatives: List<Evaluated>,
+)
+
+/**
+ * The words and offers of an open sheet whose boat, [seen], isn't on [board] ([sameSailing] finds none).
+ * It is gone only on a date the board verifies. On any other date it may still run: the sheet says that
+ * day's timetable is missing, and offers nothing in its place. Pinned by
+ * service/fixtures/reminders/cases.json `sheetSailing`.
+ */
+fun unlistedSailing(
+    board: DepartureBoard,
+    now: Instant,
+    plan: Plan,
+    seen: SeenSailing,
+    lang: String = ENGLISH,
+): UnlistedSailing {
+    val date = seen.serviceDate
+    val status = board.dates.firstOrNull { it.date == date }?.status ?: DateStatus.NotCovered
+    return if (date == null || status == DateStatus.Service || status == DateStatus.NoService) {
+        UnlistedSailing(tr(lang, "reminder.gone"), alternativesAfter(board, now, plan, seen))
+    } else {
+        UnlistedSailing(dateLine(date, status, localDate(now, board.timeZone), lang).orEmpty(), emptyList())
+    }
 }
 
 /** Flow: docs/flows/reminder.md#plan-the-alert */
