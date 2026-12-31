@@ -57,7 +57,8 @@ jobs:
         run: |
           (
             sleep 1500
-            for pid in $(pgrep -f GradleWorkerMain); do jstack -l "$pid"; done
+            # A process that ends or doesn't answer costs its own dump, never the rest.
+            for pid in $(pgrep -f GradleWorkerMain); do timeout 30 jstack -l "$pid" || echo "no dump of $pid"; done
             pkill -f GradleWorkerMain
           ) &
           watch=$!
