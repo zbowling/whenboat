@@ -2,9 +2,12 @@ package dev.whenboat.core
 
 import dev.whenboat.core.engine.ClockFormat
 import dev.whenboat.core.engine.RowKind
+import dev.whenboat.core.engine.SeenSailing
+import dev.whenboat.core.engine.alternativesAfter
 import dev.whenboat.core.engine.computeAnswer
 import dev.whenboat.core.engine.parseInstant
 import dev.whenboat.core.engine.remindTarget
+import dev.whenboat.core.engine.sameSailing
 import dev.whenboat.core.engine.sheetAccessMinutes
 import dev.whenboat.core.engine.sheetCannotLine
 import dev.whenboat.core.model.DepartureBoard
@@ -20,7 +23,7 @@ import kotlin.test.assertEquals
 
 /**
  * reminders/cases.json `sheet` (the reminder sheet's default minutes and caption), `sheetCannot` (its
- * cannot line) and `remindTarget`, in 12 h and 24 h.
+ * cannot line), `sheetSailing` (its boat on another board) and `remindTarget`, in 12 h and 24 h.
  */
 @RunWith(Parameterized::class)
 class SheetFixtureTest(
@@ -36,7 +39,7 @@ class SheetFixtureTest(
         @JvmStatic
         @Parameterized.Parameters(name = "{0}/{1} [{2}]")
         fun cases(): List<Array<Any>> =
-            listOf("sheet", "sheetCannot", "remindTarget").flatMap { f ->
+            listOf("sheet", "sheetCannot", "sheetSailing", "remindTarget").flatMap { f ->
                 cases(f).flatMap { c -> ClockFormat.entries.map { arrayOf<Any>(f, c["id"].str!!, it) } }
             }
     }
@@ -67,6 +70,14 @@ class SheetFixtureTest(
                 assertEquals(kind, answer.rows.first { it.sailingId == sailingId }.kind, "row")
             }
             assertEquals(null, sheetCannotLine(board, "no-such-sailing", plan, here, now, clock))
+        } else if (family == "sheetSailing") {
+            val at = c["seen"]!!.jsonObject
+            val departure = at["scheduledDeparture"].str?.let(::parseInstant)
+            val seen = SeenSailing(at["sailingId"].str!!, at["serviceDate"].str.orEmpty(), departure)
+            val sailing = sameSailing(board, seen)
+            assertEquals(e["sailingId"].str, sailing?.id, "sailingId")
+            val offered = if (sailing == null) alternativesAfter(board, now, plan, seen).map { it.sailing.id } else emptyList()
+            assertEquals(e["alternatives"]!!.jsonArray.map { it.str }, offered, "alternatives")
         } else {
             val target = remindTarget(board, plan, here, now, clock) { armed }
             assertEquals(e["sailingId"].str, target?.sailing?.id, "sailingId")

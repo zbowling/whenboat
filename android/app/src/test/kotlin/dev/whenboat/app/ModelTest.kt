@@ -680,6 +680,7 @@ class ModelTest {
                 5,
                 dev.whenboat.app.settings.AccessMode.Walk,
                 dev.whenboat.core.engine.ReminderSound.Quiet,
+                scheduledDeparture = Demo.reminder.scheduledDeparture,
             )
         val ui =
             dev.whenboat.app.ui.SavedUi(

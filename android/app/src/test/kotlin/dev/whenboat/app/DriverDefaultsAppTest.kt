@@ -14,6 +14,7 @@ import dev.whenboat.app.ui.AppViewModel
 import dev.whenboat.app.ui.UiInputs
 import dev.whenboat.app.ui.widgetUiState
 import dev.whenboat.core.engine.ClockFormat
+import dev.whenboat.core.engine.ReminderSound
 import dev.whenboat.core.engine.parseInstant
 import kotlinx.coroutines.runBlocking
 import org.junit.Test
@@ -149,5 +150,28 @@ class DriverDefaultsAppTest {
             vm.sheets.state.value!!
                 .accessMinutes,
         )
+    }
+
+    /** A quiet alert is one alert's sound: the next sheet starts at the default in Settings again. */
+    @Test
+    fun anAlertsSoundIsNoNewDefault() {
+        val vm = driving()
+        vm.sheets.open(sf, seaplane, "2026-12-07", "sfbay:2026-12-07:T1720:$sf:$seaplane")
+        vm.sheets.edit { it.copy(sound = ReminderSound.Quiet) }
+        vm.sheets.arm()
+        runMainUntil {
+            vm.reminders.value.armed
+                .isNotEmpty()
+        }
+        val armed =
+            vm.reminders.value.armed
+                .single()
+        assertEquals(ReminderSound.Quiet, armed.sound)
+        runMainUntil {
+            vm.sheets.state.value
+                ?.busy == false
+        }
+        val settings = app.graph.current.settings
+        assertEquals(ReminderSound.Horn, runBlocking { settings.current() }.reminderSound)
     }
 }

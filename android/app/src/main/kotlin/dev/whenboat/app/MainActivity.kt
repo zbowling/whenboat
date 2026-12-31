@@ -69,6 +69,7 @@ import dev.whenboat.app.data.DemoConfig
 import dev.whenboat.app.data.DemoLocation
 import dev.whenboat.app.data.Fetch
 import dev.whenboat.app.data.RegionContent
+import dev.whenboat.app.data.boardFrom
 import dev.whenboat.app.data.demoBoats
 import dev.whenboat.app.data.demoBusy
 import dev.whenboat.app.data.fetchVessels
@@ -146,6 +147,7 @@ import dev.whenboat.app.ui.rememberOnline
 import dev.whenboat.app.ui.rememberPowerSaveMode
 import dev.whenboat.app.ui.rememberRouteAlerts
 import dev.whenboat.app.ui.reminderDelivery
+import dev.whenboat.app.ui.sheetAlternatives
 import dev.whenboat.app.ui.sheetZoneNote
 import dev.whenboat.app.ui.theme.WB
 import dev.whenboat.app.ui.theme.WhenBoatTheme
@@ -163,16 +165,12 @@ import dev.whenboat.core.engine.PlaceLeg
 import dev.whenboat.core.engine.Plan
 import dev.whenboat.core.engine.SharedFeature
 import dev.whenboat.core.engine.SharingAsk
-import dev.whenboat.core.engine.alternativeLabel
-import dev.whenboat.core.engine.catchable
 import dev.whenboat.core.engine.parseInstant
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.time.Instant
 import java.time.ZoneId
-import dev.whenboat.core.engine.parseInstant as instant
 
 class MainActivity : ComponentActivity() {
     private val vm: AppViewModel by viewModels()
@@ -813,27 +811,15 @@ private fun Root(vm: AppViewModel) {
         }
     }
 
-    sheet?.let { st ->
+    sheet?.let { open ->
         val lang = rememberEngineLanguage()
         val now = profile.now()
-        val board = snapshot.dayBoard(st.fromId, st.toId, st.date, now)
+        val board = snapshot.marked(advisories).boardFrom(open.fromId, open.toId, open.date, now)
         if (board == null) {
             vm.sheets.close()
         } else {
-            val alternatives =
-                catchable(board, now, Plan(st.accessMinutes, st.marginMinutes))
-                    .filter {
-                        it.sailing.id != st.sailingId &&
-                            it.scheduled >
-                            (
-                                board.sailings
-                                    .firstOrNull { s ->
-                                        s.id == st.sailingId
-                                    }?.let { s -> instant(s.scheduledDeparture) } ?: Instant.MIN
-                            )
-                    }.take(2)
-                    // The engine's one wording for an offered sailing: `Use the 6:05 PM ferry`.
-                    .map { it.sailing.id to alternativeLabel(it.scheduled, now, board.timeZone, clock, lang) }
+            val st = open.following(board)
+            LaunchedEffect(st) { vm.sheets.follow(board) }
             val existing = reminders.armed.firstOrNull { it.sailingId == st.sailingId }
             // Again on every recompute of the main screen (a tick, a fix): the row's words, live.
             val cannot = remember(main, clockTick, st, settings) { vm.sheets.cannotLine(st) }
@@ -853,7 +839,7 @@ private fun Root(vm: AppViewModel) {
                         now,
                         clock,
                         existing,
-                        alternatives,
+                        sheetAlternatives(st, board, now, clock, lang),
                         delivery =
                             existing?.let { reminderDelivery(it, vm.gate.silencedSounds(), vm.gate.backgroundRestricted()) }
                                 ?: ReminderDelivery.OnTime,

@@ -4,6 +4,7 @@ package dev.whenboat.core.engine
 
 import dev.whenboat.core.model.DateStatus
 import dev.whenboat.core.model.DepartureBoard
+import dev.whenboat.core.model.Sailing
 import dev.whenboat.core.model.SailingStatus
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -58,6 +59,27 @@ fun reminderKey(
     originId: String,
 ) = "$region|$serviceDate|$tripId|$originId"
 
+/** A sailing as a reminder or a reminder sheet last saw it. */
+data class SeenSailing(
+    val sailingId: String,
+    val serviceDate: String,
+    /** The timetable departure; null when no board has listed the sailing. */
+    val scheduledDeparture: Instant?,
+)
+
+/** Up to [MAX_ALTERNATIVES] sailings the rider can still catch that depart after [seen]; none when its departure isn't known. */
+fun alternativesAfter(
+    board: DepartureBoard,
+    now: Instant,
+    plan: Plan,
+    seen: SeenSailing,
+): List<Evaluated> {
+    val after = seen.scheduledDeparture ?: return emptyList()
+    return catchable(board, now, plan)
+        .filter { it.sailing.id != seen.sailingId && it.scheduled > after }
+        .take(MAX_ALTERNATIVES)
+}
+
 /** Flow: docs/flows/reminder.md#plan-the-alert */
 fun planReminder(
     board: DepartureBoard,
@@ -79,10 +101,7 @@ fun planReminder(
     val key = reminderKey(board.region, s.serviceDate, s.tripId, board.from.id)
     val e = evaluate(s, now, request.plan)
     val alternatives =
-        catchable(board, now, request.plan)
-            .filter { it.sailing.id != s.id && it.scheduled > e.scheduled }
-            .take(MAX_ALTERNATIVES)
-            .map { it.sailing.id }
+        alternativesAfter(board, now, request.plan, SeenSailing(s.id, s.serviceDate, e.scheduled)).map { it.sailing.id }
     val dep = fullTime(e.scheduled, tz, clock, lang)
     // An alert that would already be due sounds at the leave time instead.
     val early = e.leaveBy.minusSeconds(REMINDER_LEAD_MINUTES * SECONDS_PER_MINUTE)
@@ -210,6 +229,8 @@ data class SavedReminder(
 ) {
     val plan: Plan get() = Plan(accessMinutes, marginMinutes)
 
+    val seen: SeenSailing get() = SeenSailing(sailingId, serviceDate, scheduledDeparture)
+
     /** The leave time the saved alert is for. */
     val leaveBy: Instant get() = fireAt.plusSeconds(leadMinutes * SECONDS_PER_MINUTE)
 }
@@ -285,10 +306,8 @@ fun reconcile(
     clock: ClockFormat,
     lang: String = ENGLISH,
 ): Reconciled {
-    val status = board?.dates?.firstOrNull { it.date == reminder.serviceDate }?.status
-    val verified = status == DateStatus.Service || status == DateStatus.NoService
-    val listed = board?.sailings?.firstOrNull { it.id == reminder.sailingId }
-    val renamed = if (board != null && listed == null && verified) sameSailing(reminder, board) else null
+    val sailing = board?.let { sameSailing(it, reminder.seen) }
+    val renamed = sailing?.takeIf { it.id != reminder.sailingId }
     val rekey =
         if (board != null && renamed != null) {
             Rekey(renamed.tripId, renamed.id, reminderKey(board.region, renamed.serviceDate, renamed.tripId, board.from.id))
@@ -296,19 +315,26 @@ fun reconcile(
             null
         }
     val subject = rekey?.let { reminder.copy(key = it.key, sailingId = it.sailingId, tripId = it.tripId) } ?: reminder
-    return rules(subject, board, (listed ?: renamed)?.let { evaluate(it, now, reminder.plan) }, now, clock, lang).copy(rekey = rekey)
+    return rules(subject, board, sailing?.let { evaluate(it, now, reminder.plan) }, now, clock, lang).copy(rekey = rekey)
 }
 
 /**
- * The one sailing on [board] with the reminder's service date and saved scheduled departure; null for none or several.
+ * [seen] on [board]: by its id, else, on a date the board verifies, the one
+ * sailing with its service date and scheduled departure. Null for none or several.
  * Flow: docs/flows/reminder.md#find-the-same-sailing
  */
-private fun sameSailing(
-    reminder: SavedReminder,
+fun sameSailing(
     board: DepartureBoard,
-) = board.sailings
-    .filter { it.serviceDate == reminder.serviceDate && parseInstant(it.scheduledDeparture) == reminder.scheduledDeparture }
-    .singleOrNull()
+    seen: SeenSailing,
+): Sailing? {
+    val status = board.dates.firstOrNull { it.date == seen.serviceDate }?.status
+    val verified = status == DateStatus.Service || status == DateStatus.NoService
+    return board.sailings.firstOrNull { it.id == seen.sailingId }
+        ?: board.sailings
+            .filter { it.serviceDate == seen.serviceDate && parseInstant(it.scheduledDeparture) == seen.scheduledDeparture }
+            .singleOrNull()
+            ?.takeIf { verified }
+}
 
 /** Flow: docs/flows/reminder.md#reconcile-with-new-data */
 @Suppress("LongParameterList") // The reminder, the data, the instant, the clock and the language.
@@ -421,10 +447,7 @@ private fun removal(
 ): Reconciled {
     val message =
         if (e == null) tr(lang, "reminder.gone") else cancelledMessage(fullTime(e.scheduled, board.timeZone, clock, lang), lang)
-    val options =
-        catchable(board, now, reminder.plan)
-            .filter { it.sailing.id != reminder.sailingId && it.scheduled > reminder.scheduledDeparture }
-            .take(MAX_ALTERNATIVES)
+    val options = alternativesAfter(board, now, reminder.plan, reminder.seen)
     return Reconciled(
         ReconcileKind.Remove,
         fireAt = null,

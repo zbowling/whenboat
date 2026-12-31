@@ -138,3 +138,14 @@ data class TimetableSnapshot(
             else -> manifest.operators.firstOrNull()?.name ?: manifest.schedule.source.name
         }
 }
+
+/**
+ * The main board's length from [date]: the board of a reminder for one of its sailings. The boats offered in the
+ * place of a day's last one, or of Friday's on a weekday route, are on a later day.
+ */
+fun TimetableSnapshot.boardFrom(
+    fromId: String,
+    toId: String,
+    date: String,
+    now: Instant,
+): DepartureBoard? = board(fromId, toId, DateWindow(date, MAIN_WINDOW_DAYS), now)

@@ -15,14 +15,15 @@
 package dev.whenboat.app.reminders
 
 import dev.whenboat.app.data.TimetableSnapshot
+import dev.whenboat.app.data.boardFrom
 import dev.whenboat.app.settings.currentPair
 import dev.whenboat.app.variant.variantNamedBoard
 import dev.whenboat.core.engine.ClockFormat
-import dev.whenboat.core.engine.DateWindow
 import dev.whenboat.core.engine.DeliverKind
 import dev.whenboat.core.engine.ENGLISH
 import dev.whenboat.core.engine.Plan
 import dev.whenboat.core.engine.ReconcileKind
+import dev.whenboat.core.engine.ReconcileText
 import dev.whenboat.core.engine.Rekey
 import dev.whenboat.core.engine.ReminderPlan
 import dev.whenboat.core.engine.ReminderRequest
@@ -123,8 +124,8 @@ sealed interface ReconcileAction {
 typealias BoardLookup = (ArmedReminder) -> DepartureBoard?
 
 /**
- * The board reconcile and the live countdown read for [r]: its pair, from its
- * service date for two days (trips past midnight), with the cached realtime.
+ * The board an armed [r] is checked against: its pair, from its service date,
+ * with the cached realtime. The live countdown has its own (`LiveUpdate.board`).
  * The pair is read as the timetable names it now ([currentPair]): a reminder
  * armed before a terminal was renamed still holds the retired id, and a board
  * asked for by that id is empty. :core reconcile then finds the boat on this
@@ -137,7 +138,7 @@ fun TimetableSnapshot.boardFor(
     now: Instant,
 ): DepartureBoard? {
     val (from, to) = currentPair(r.fromId, r.toId)
-    return board(from, to, DateWindow(r.serviceDate, 2), now)
+    return boardFrom(from, to, r.serviceDate, now)
 }
 
 /** The request a stored reminder was armed with. */
@@ -351,22 +352,24 @@ class ReminderManager(
             }
 
             ReconcileKind.MoveEarlier -> {
-                moveEarlier(r, out.fireAt!!, out.text.confirmation.orEmpty(), out.text.summary.orEmpty(), now)
+                moveEarlier(r, out.fireAt!!, out.text, now)
             }
         }
     }
 
     /**
-     * Replaces the alarm with the earlier one. The move (and its confirmation)
-     * exists only once the OS accepted it; otherwise the old alarm stays.
+     * Replaces the alarm with the earlier one, and the words saved with it. The
+     * move (and its confirmation) exists only once the OS accepted it;
+     * otherwise the old alarm and its words stay.
      */
     private suspend fun moveEarlier(
         r: ArmedReminder,
         to: Instant,
-        confirmation: String,
-        summary: String,
+        text: ReconcileText,
         now: Instant,
     ): ReconcileAction {
+        val confirmation = text.confirmation.orEmpty()
+        val summary = text.summary.orEmpty()
         val result = scheduler.schedule(r.key, to)
         if (result == ScheduleResult.Failed) return ReconcileAction.Kept(r.key)
         val exact = result == ScheduleResult.Exact
@@ -384,7 +387,14 @@ class ReminderManager(
             )
         store.update { st ->
             st.copy(
-                reminders = st.reminders.map { if (it.key == r.key) it.copy(fireAt = to.toEpochMilli(), exact = exact) else it },
+                reminders =
+                    st.reminders.map {
+                        if (it.key == r.key) {
+                            it.copy(fireAt = to.toEpochMilli(), exact = exact, title = text.title ?: it.title, body = text.body ?: it.body)
+                        } else {
+                            it
+                        }
+                    },
                 notices = st.notices.filterNot { it.key == r.key } + notice,
             )
         }
