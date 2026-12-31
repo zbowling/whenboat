@@ -17,8 +17,12 @@ extension AppModel {
     }
 
     /// Kept for the next launch: the app may be ended before the rider sees what a background refresh found.
+    /// A removal that no longer shows here goes from Notification Center too.
     func saveNotices(was old: [ReminderNotice]) {
-        if reminderNotices != old { SavedNotices(defaults: defaults).save(reminderNotices) }
+        guard reminderNotices != old else { return }
+        SavedNotices(defaults: defaults).save(reminderNotices)
+        let shown = Set(reminderNotices.map(\.id))
+        scheduler.withdraw(old.filter { $0.isRemoval && !shown.contains($0.id) }, now: now)
     }
 
     /// With the app closed, a removal is said outside it too. The Mac learns of one only while the app is open.

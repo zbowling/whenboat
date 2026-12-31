@@ -374,6 +374,14 @@ final class ReminderScheduler {
         try? await center.add(Self.request(removal))
     }
 
+    /// Takes what `post` said out of Notification Center. An alert set again
+    /// for the same boat has the same identifier: one that has sounded stays.
+    func withdraw(_ removals: [ReminderNotice], now: Date) {
+        let sounded = Set(armed.filter { $0.fireAt <= now }.map(\.key))
+        let over = removals.map(\.id).filter { !sounded.contains($0) }
+        if !over.isEmpty { center.removeDeliveredNotifications(withIdentifiers: over) }
+    }
+
     /// A tap opens the boat's timetable, as on a leave alert. It carries no
     /// reminder: there is nothing left to judge when it arrives.
     nonisolated static func request(_ removal: ReminderNotice) -> UNNotificationRequest {

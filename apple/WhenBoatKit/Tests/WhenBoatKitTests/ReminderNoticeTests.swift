@@ -78,6 +78,21 @@ struct ReminderNoticeTests {
         #expect(model.contains("for n in found where n.isRemoval { await scheduler.post(n) }"))
     }
 
+    /// However a removal's message ends, the notification that said it goes too. An alert set again for the boat has
+    /// the same identifier: once it has sounded, it stays.
+    @Test func whatIsPostedGoesWithItsMessage() throws {
+        let scheduler = HereSourceChecks.code(try HereSourceChecks.read("Shared/App/ReminderScheduler.swift"))
+        let from = try #require(scheduler.range(of: "func withdraw(_ removals: [ReminderNotice], now: Date)"))
+        let body = scheduler[from.upperBound...].prefix(400)
+        #expect(body.contains("armed.filter { $0.fireAt <= now }"))
+        #expect(body.contains("center.removeDeliveredNotifications(withIdentifiers: over)"))
+        // The list's own observer: its end, its ✕, a new alert and Reset all go through it.
+        let app = HereSourceChecks.code(try HereSourceChecks.read("WhenBoat/App/AppModel.swift"))
+        #expect(app.contains("var reminderNotices: [ReminderNotice] = [] { didSet { saveNotices(was: oldValue) } }"))
+        let model = HereSourceChecks.code(try HereSourceChecks.read("WhenBoat/App/AppModel+Notices.swift"))
+        #expect(model.contains("scheduler.withdraw(old.filter { $0.isRemoval && !shown.contains($0.id) }, now: now)"))
+    }
+
     /// A new timetable renames the trip: the confirmation states the same alert under its new key.
     @Test func aConfirmationFollowsItsTrip() {
         let rekey = ReminderRekey(

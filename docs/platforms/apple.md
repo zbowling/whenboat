@@ -524,7 +524,10 @@ Activity, controls, App Shortcuts, live boat position.
     itself (`ReminderNotice.removalEnd`): at its boat's timetable departure when
     it offers no boat still to leave, when the last one it offers leaves, or at
     the terminal's midnight after the departure. The app checks at every
-    recompute, a launch included, and wakes for it.
+    recompute, a launch included, and wakes for it. When a removal's message
+    goes, by itself, with ✕, for a new alert or with Reset, its notification
+    leaves Notification Center too (`ReminderScheduler.withdraw`). While iOS
+    keeps the app closed, both wait for its next run.
   - `keep` (a delay, an estimate that went stale or away, data that doesn't
     verify the date, the same data again): nothing changes and nothing is
     said; a request the OS no longer has (a restore) is re-submitted
@@ -3328,7 +3331,8 @@ at 4:48 PM, `Remind me to leave` in the panel, `Set leave alert`, Close, and
 the panel's action reads `Reminder set · 5:00 PM` with a filled bell; then
 `Remind me to leave` again after Remove reminder), the renamed-trip and
 late-delivery test, the renamed-trip Lock Screen test, a cancelled boat's
-notice the next day (`testACancelledBoatsNoticeEndsWithItsDay`) and an alert on
+notice the next day (`testACancelledBoatsNoticeEndsWithItsDay`), its
+notification (`testACancelledBoatsNotificationGoesWithItsMessage`) and an alert on
 a date with no timetable (`testAnAlertOnADateWithNoTimetableKeepsItsBoat`), and
 the deny flow
 on a simulator of its own (each created, and deleted unless `KEEP=1`), and

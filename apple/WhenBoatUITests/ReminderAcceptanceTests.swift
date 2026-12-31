@@ -278,6 +278,48 @@ final class ReminderAcceptanceTests: XCTestCase {
         attach("cancelled-notice-the-next-day")
     }
 
+    /// A cancelled boat's notification goes from Notification Center with its message on the main screen.
+    /// The app posts that one only from the background, which a test can't time, so the boat's own alert,
+    /// which has the same identifier, stands in for it. Runs after the grant flow, on a simulator that
+    /// already allows notifications.
+    func testACancelledBoatsNotificationGoesWithItsMessage() throws {
+        launchFirst()
+        armThe520(confirmation: "Boat horn set for 4:55 PM")
+        app.terminate()
+        app.launchArguments = base + ["-WBDemoDeliverAt", "2026-12-07T16:55:00-08:00", "-WBDemoDeliverAfter", "6"]
+        app.launch()
+        expect(element(containing: "Reminder set for 4:55 PM"), "the bell")
+        XCUIDevice.shared.press(.home)
+        expect(banner(containing: "5:20 PM ferry"), "the 5:20's notification")
+        expectGone(banner(containing: "5:20 PM ferry"), "its banner", timeout: 15)
+
+        app.launchArguments = base + ["-WBDemoCancel", "SEA-sf--1720"]
+        app.launch()
+        expect(element(containing: "The 5:20 PM ferry was cancelled, so its reminder was removed."), "cancellation notice")
+        XCTAssertTrue(notificationCenter(shows: "5:20 PM ferry"), "in Notification Center while the message shows")
+
+        app.terminate()
+        app.launchArguments = ["-WBDemo", "YES", "-WBFixedNow", "2026-12-08T15:30:00-08:00", "-WBClock", "h12"]
+        app.launch()
+        expect(element(containing: "for the 4:35 PM ferry"), "the next day's answer")
+        XCTAssertFalse(notificationCenter(shows: "5:20 PM ferry"), "Monday's notification on Tuesday")
+    }
+
+    /// Whether Notification Center has a notification with `text`. Comes back to the app.
+    private func notificationCenter(shows text: String) -> Bool {
+        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        let top = springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.005))
+        top.press(forDuration: 0.1, thenDragTo: springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.8)))
+        let found = banner(containing: text).waitForExistence(timeout: 5)
+        let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        shot.name = "notification-center-\(found)"
+        shot.lifetime = .keepAlways
+        add(shot)
+        XCUIDevice.shared.press(.home)
+        app.activate()
+        return found
+    }
+
     /// The alert's boat is on a date the timetable doesn't have (the demo's covers three weeks from
     /// its day, so a day in November has no December 7). The boat may still run: the sheet its row in
     /// Settings opens keeps the boat and its minutes, says what is missing and offers no other.
