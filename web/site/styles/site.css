@@ -1365,7 +1365,7 @@
     line-height: 1.55;
   }
 
-  /* The beta form (index.astro, #beta): one text field and native
+  /* The beta form (views/Home.astro, #beta): one text field and native
      checkboxes, outlined in the control token (3:1 against the page), the
      site's blue focus ring, nothing else. */
   .beta-form .field {

@@ -680,8 +680,8 @@ remembers and your alerts stay on your device too.` Both follow the
   The privacy policy, `web/src/pages/privacy.md` (served on both sites),
   has a "Your location (optional)" section for the iPhone, iPad and Android
   apps and the board (whenboat.app), plus matching lines in the short
-  version, Backups and "What WhenBoat does not do", following
-  [travel-time.md](../domain/travel-time.md#privacy-doc-changes-same-change-as-the-platform-code).
+  version, Backups and "What WhenBoat does not do". What is stored and sent
+  is in [inventory.md](../privacy/inventory.md).
   Its "Last updated" is December 8, 2026, the day of its last change (the
   journey line's distance, shown on screen and never saved or sent).
 - Merging to main: it deploys both Workers.

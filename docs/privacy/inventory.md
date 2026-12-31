@@ -400,8 +400,8 @@ the simulator, `http://10.0.2.2:8787` on the emulator); release builds use
   container has no internet access and writes no log of requests that
   leaves it. It keeps one count, the number of questions that day.
 - `whenboat-site` (the beta Worker) logs no addresses, bodies or tokens:
-  a failed welcome logs only the provider's error code. Its observability
-  is off, so nothing is kept.
+  a failed welcome, sign-up or unsubscribe logs only an error code. Its
+  observability is off, so nothing is kept.
 - Workers Logs is off by default in production. Enabling it records
   standard request fields (including any preflight and POST to
   `/v1/telemetry`, which no v1 client sends, but not their bodies). If the

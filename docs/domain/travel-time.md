@@ -2622,8 +2622,7 @@ one position per request, so the web board has no early reading.
 
 Store labels:
 
-- <a id="privacy-doc-changes-same-change-as-the-platform-code"></a>**Privacy
-  pages:** what is stored and sent is in
+- **Privacy pages:** what is stored and sent is in
   [inventory.md](../privacy/inventory.md), and the words riders read are in
   [privacy.md](../../web/src/pages/privacy.md).
 - **App Store privacy label:** unchanged. Data processed only on the

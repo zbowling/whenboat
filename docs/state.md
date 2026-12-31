@@ -150,7 +150,7 @@ activity for Live boats. Device coverage is in [testing.md](testing.md).
   z0–13, 15 MB, with light and dark styles), no map provider or key and no
   Google Play services; the plain chart stands in until it loads. Staging
   and production both have the basemap (`npm run basemap -- build`, then
-  `upload --env <env>`). Woodstock (iPhone, iPad, Android) has the tab
+  `upload --env <env>`, with `--yes` for production). Woodstock (iPhone, iPad, Android) has the tab
   too, narrowed to its two docks and the shuttle
   ([design/woodstock.md](design/woodstock.md#live-boats)). The privacy page covers
   the 2D map; the store privacy worksheet doesn't yet.

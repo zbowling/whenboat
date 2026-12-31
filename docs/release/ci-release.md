@@ -247,7 +247,7 @@ stay as the fallback, and the workflow calls the same ones (`asc.mjs`,
 - The Mac installer package signed by cloud signing at export.
 - `crash-symbols.sh` on the hosted runners.
 - `dmgbuild` and notarization on the `xcode-27` hosted image.
-- `asc.mjs submit-review` and `what-to-test`, and `play-upload.mjs
-  --promote`, against these accounts.
+- `asc.mjs submit-review` and `play-upload.mjs --promote`, against these
+  accounts.
 - `prereleased` and `released` firing as described for releases made in
   the GitHub UI and with `gh`.

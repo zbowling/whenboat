@@ -7,7 +7,10 @@ description: Test and verify WhenBoat across every app: golden fixtures, lint, u
 
 WhenBoat ships the same behavior on four products from one spec, so "it works"
 means *every* product that consumes the change still passes. CI on GitHub
-Actions runs these same checks; running them locally first keeps `main` green.
+Actions runs these checks and three more for Apple: every string translated
+(`apple/scripts/check-localizations.sh`, worth running after changing app
+strings), the `WhenBoatDirect` build, and no Sparkle in the App Store Mac
+build. Running them locally first keeps `main` green.
 
 ## 1. Run the checks for what you touched
 

@@ -204,7 +204,7 @@ catalog (`web/test/l10n.test.ts`).
   (each language's first paint and running clock against the engine).
   **Store links** (built, [marketing/site.md](marketing/site.md#store-links)):
   the badges are Apple's and Google's own artwork in the page's language
-  (`BADGE_LOCALE` in `web/site/lib/stores.ts`). Each language's `stores`
+  ([the table](marketing/site.md#store-badges)). Each language's `stores`
   section holds where each app runs (`whenboatOn` `For iPhone, iPad, Mac,
   Apple Watch and Android.`, `woodstockOn` `For iPhone, iPad and
   Android.`) and each badge's alt text (`heardAppStore` `{app} on the App

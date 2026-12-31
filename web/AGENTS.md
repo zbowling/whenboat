@@ -354,7 +354,7 @@ A second Astro build in this product (`astro.site.config.mjs`, srcDir
   words in `site/i18n/strings/<lang>.ts` `stores`): Apple's and Google's
   own badges in the page's language (`site/public/badges/`, never redrawn
   or recolored), linking both apps on both stores; the Smart App Banner
-  in `layouts/Site.astro` (`smartBanner`). Where each file comes from:
+  in `layouts/Site.astro` (`SMART_BANNER`). Where each file comes from:
   `../docs/marketing/site.md#store-badges`.
 - Third-party code the site ships is listed by the build, never by hand:
   `site/scripts/third-party.mjs` writes `/third-party-notices.txt` (each

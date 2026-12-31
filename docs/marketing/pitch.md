@@ -777,7 +777,7 @@ to ship it. Owner copy: confirm the wording.
 | B3 | index.astro, FAQ "Where do the times come from…", last sentence (after A12) | `Your leave time is only as good as your minutes to the terminal, so time your walk once, and count parking if you drive.` | `Your leave time is only as good as your time to the terminal. Time your walk once, or turn on location and let the apps estimate it.` |
 | B4 | index.astro, step 2 `<p>` (after A5) | `… In the apps you can time your walk once and use that.` | `… In the apps you can time your walk once, or turn on location and let them estimate it.` |
 | B5 | index.astro, "Coming to the apps" (A7) | the `From where you are.` line | Remove it (it shipped). Remove the whole block if nothing else is in it. |
-| B6 | `web/src/pages/privacy.md` (served at whenboat.com/privacy): the short version, the "Your location (optional)" section and "What WhenBoat does not do" | Revision 1's pre-location wording, which the deployed page still shows | Written and committed, not deployed: the wording [travel-time.md, "Privacy doc changes"](../domain/travel-time.md) owns. Listed here so the policy and the page go out in the same deploy. |
+| B6 | `web/src/pages/privacy.md` (served at whenboat.com/privacy): the short version, the "Your location (optional)" section and "What WhenBoat does not do" | Revision 1's pre-location wording, which the deployed page still shows | Written and committed, not deployed: the wording that matches [inventory.md](../privacy/inventory.md). Listed here so the policy and the page go out in the same deploy. |
 
 If the draft "On my way" trip ships ([live-activity.md](../domain/live-activity.md)),
 B1 and B2 also need "or during a trip you start", and the privacy policy
