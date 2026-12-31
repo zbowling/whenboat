@@ -245,7 +245,7 @@ may be long at this time`). A window adds no minutes. Never add or word
   `travel.ts` is the travel table lookup, band labels and hold (pinned by
   `../service/fixtures/travel/cases.json`). `track.ts` is the answer panel's
   track: `continuum()` and `continuumLayout()`, the stable rail
-  (`docs/design/track-continuum.md`, owner-approved; pinned by
+  (`docs/design/track-continuum.md`; pinned by
   `../service/fixtures/track/continuum.json` in
   `test/track-continuum.test.ts`), and today's `track()` (pinned by
   `track/cases.json`), which still gives the boarding label and its

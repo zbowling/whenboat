@@ -1641,8 +1641,6 @@ early`'s limits; `Your timing` with location off and on; a terminal the
 - `npm run screenshots`: `mobile-location-bike` (light and dark),
   `mobile-location-cant-bike`, `mobile-location-settings-bike`,
   `mobile-ask`, `mobile-settings-timing` and `mobile-settings-trips`.
-  `mobile-settings-errors` and `mobile-settings-drive` are gone with the
-  commute editor.
 
 - The track, the stable rail: `test/track-motion.test.ts`
   (the motion model against `continuum.json` `motion`: the view numbers
@@ -1923,10 +1921,7 @@ arrives 5:45` on one line), the arrival join at 390 and 320 px with
   source, the version in Settings → About), the status line as a live
   region that is in the accessibility tree while empty, every network call
   listed in the privacy inventory (`e2e/privacy.spec.ts`, which also checks
-  the inventory's Reset sentence), engine
-  captions (automatic, until, outside commute hours, browsing), commute
-  validation blocking Save (`e2e/settings.spec.ts`), the Drive parking
-  question and its total, the foreground alert (fires once at 17:00;
+  the inventory's Reset sentence), the foreground alert (fires once at 17:00;
   delivered at 17:03 after a hidden tab: the alert's own title and body,
   no horn and the line that says so, no offers, one notification, stored
   as `late` at 17:03; within 2 min the horn still sounds; survives route
@@ -1975,16 +1970,16 @@ for Thu yet`),
   never reads `online` between retries), a 503 with `Retry-After: 300`
   (no request for five minutes, then the API's answer), a new timetable
   that renames or retires a terminal (`e2e/terminals.spec.ts`: a renamed
-  Alameda Seaplane keeps the commute's `Leave work by 5:00` and the
+  Alameda Seaplane keeps the migrated commute's `Leave by 5:00` and the
   sheet's 15 min; a new catalog whose day files 404, renaming or retiring
   it, leaves `Leave here in 12 min` from the cached timetable, never `No boats
 today` or `Choose your route`, and the previous timetable back changes
   nothing; a complete timetable without it shows the region's default
   pair, and
-  the next one that has it again brings the commute back without a
-  reload; Settings shows the renamed terminal and Save stores its new id,
-  and Save with a terminal retired for good keeps the commute as saved
-  (it used to delete it); each fails on the code before the fix), axe on every page
+  the next one that has it again brings the trip back without a
+  reload; Settings names the renamed terminal in the time row and the trips
+  list, with its own minutes, and a change made there while a terminal is
+  retired for good drops nothing), axe on every page
   and dialog (light and dark), the
   v3 token values (light, dark, increased contrast), keyboard-only use,
   200 % zoom and large text at 390 px (answer first), RTL, headers and 404.
@@ -2178,8 +2173,7 @@ fast and don't hang about.`) are the engine's and speak of walking under
   `wb:hint`.)
 
 - Driver defaults: the numbers are provisional, and where the line lives
-  (owner question D5) is built pending an owner answer. The commute
-  editor and its help lines are gone with the commute model.
+  (owner question D5) is still open.
 
 - Against the live service dev server (`npm run demo:seed && npm run dev`);
   tests use a contract-shaped mock aligned with `service/src/api/app.ts`.

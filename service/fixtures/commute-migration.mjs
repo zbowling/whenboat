@@ -6,8 +6,8 @@
 // moves later on the day of the update, with the reason in each note. Nothing
 // here is computed by a WhenBoat implementation.
 //
-// Where the section's table left a choice open, the readings pinned here are
-// listed in commute-model.md "Cross-platform parity" and as open questions.
+// Where the section's table leaves a choice open, the readings pinned here are
+// listed in commute-model.md "Cross-platform parity".
 
 const MON = "2026-12-07";
 const SUN = "2026-12-06";

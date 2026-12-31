@@ -52,7 +52,7 @@ export interface GridSpec {
 export const WALK_GRID: GridSpec = { cellM: 125, rows: 64, cols: 64 };
 /** Drive: about 500 m cells over a 40 km square (±20 km), 6,400 cells. */
 export const DRIVE_GRID: GridSpec = { cellM: 500, rows: 80, cols: 80 };
-/** Bike: about 250 m cells over a 16 km square (±8 km), 4,096 cells (coverage: open question B9). */
+/** Bike: about 250 m cells over a 16 km square (±8 km), 4,096 cells. */
 export const BIKE_GRID: GridSpec = { cellM: 250, rows: 64, cols: 64 };
 
 /** Each mode's grid. */
@@ -99,7 +99,7 @@ export const DRIVE = {
   hiSlackMin: 0,
 } as const;
 
-/** Bike (docs/domain/travel-time.md "Routing and the precompute (bike)"). Tuning: open question B7. */
+/** Bike (docs/domain/travel-time.md "Routing and the precompute (bike)"). The tuning isn't checked in the field. */
 export const BIKE = {
   /** Minutes per table unit. */
   unitMin: 1,
@@ -110,7 +110,7 @@ export const BIKE = {
   /**
    * `hi`: the realistic ride × 1.2, in tenths. No elevation in the graph, and a ride to a terminal at
    * sea level is mostly downhill, so this covers a rider a little slower than GraphHopper's flat
-   * speeds rather than a climb (open questions B2b and B7; 1.5 gave walking pace).
+   * speeds rather than a climb (1.5 gives walking pace).
    */
   hillFactorTenths: 12,
   /** `hi`: half a 250 m cell's diagonal (177 m) at about 8.5 km/h, a rider wheeling to the street. */
@@ -119,14 +119,14 @@ export const BIKE = {
    * A cell whose own `bike` rides differ by more than this is 254: it holds two pieces of network a
    * short ride apart only by a long way round, such as both shores of the Oakland estuary. A 250 m
    * cell with its 40 m margin is under 0.5 km across, about 2 min at GraphHopper's bike speeds and
-   * 6 min wheeled (open question B7).
+   * 6 min wheeled.
    */
   straddleS: 480,
   /** `lo = max(0, floor(min t_lo / 60 s) − 1)`: the minute covering the ride from anywhere in the cell. */
   loSlackMin: 1,
   /** `bike_lo`'s constant speed (service/travel/bike_lo.json), recorded here so the sidecar names it. */
   loKmh: 25,
-  /** `bikeBoardingMinutes` where the region config leaves it out (open question B1a). */
+  /** `bikeBoardingMinutes` where the region config leaves it out. */
   defaultBoardingMinutes: 1,
 } as const;
 

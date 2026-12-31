@@ -15,7 +15,7 @@ import { clockTime, fullTime, localDate } from "./time";
 import type { TravelMode } from "./travel";
 import type { Clock } from "./types";
 
-// ─── Open choices ───
+// ─── The choices ───
 
 export interface PaceStep {
   /** Stored in settings. */
@@ -28,7 +28,7 @@ export interface PaceStep {
   default: boolean;
 }
 
-/** Open question 1: label set A, plain, three steps. */
+/** The rider's pace on the estimate, in three plain steps. */
 export const PACES: readonly PaceStep[] = [
   { id: "quick", percent: 80, label: "I'm quick", line: "I get going and don't hang about.", default: false },
   { id: "usual", percent: 100, label: "About right", line: "WhenBoat's estimate suits me.", default: true },
@@ -44,9 +44,9 @@ export const PACES: readonly PaceStep[] = [
 export type GettingThere = "walk" | "bike" | "drive" | "other";
 
 /**
- * Open question 6: start at walk, never assume a car. Bike is travel-time.md question B4.
- * Four explicit choices: `Walk or drive` (`auto`) was removed in 1.1, and a
- * stored `auto` reads as walk (knownGettingThere; prefs migrates it once).
+ * How the rider gets there: walk until they say otherwise, never an assumed
+ * car. A stored `auto` (`Walk or drive`, gone since 1.1) reads as walk
+ * (knownGettingThere; prefs migrates it once).
  */
 export const GETTING_THERE: readonly {
   id: GettingThere;
@@ -335,7 +335,7 @@ export function usualMinutes(args: {
   const today = localDate(args.now, args.timeZone);
   const past = longestOver((date) => date < today);
   const learned: Usual = { ...all, pastDate: past?.minutes === all.minutes && past.mode === all.mode };
-  // Open question 18 lives on this line: with five dates the learned time replaces a typed or default one, shorter or not.
+  // With five dates the learned time replaces a typed or default one, shorter or not.
   if (dates.length >= PACE.usualDates) return learned;
   return learned.minutes > base.minutes ? learned : base;
 }
