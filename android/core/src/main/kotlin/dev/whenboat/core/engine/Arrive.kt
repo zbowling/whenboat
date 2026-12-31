@@ -269,8 +269,9 @@ private const val STEPS_OVER_A_CHANGE = 8
 
 /**
  * The time set after a tap on − or +: [minutes] along the clock's own reading,
- * at the next time it reads that. A reading a clock change skips is stepped
- * over. Null when that isn't earlier for −, or later for +.
+ * at the next time it reads that. In the hour that repeats in autumn, the
+ * second of the two where the first isn't earlier for −, or later for +. A
+ * reading a clock change skips is stepped over. Null when neither is.
  * Flow: docs/flows/arrive-by.md#set-the-time
  */
 fun stepTime(
@@ -280,14 +281,17 @@ fun stepTime(
     timeZone: String,
 ): Instant? {
     val clock = at.atZone(zone(timeZone)).toLocalTime()
-    return (1..STEPS_OVER_A_CHANGE)
-        .firstNotNullOfOrNull { i ->
+    val first =
+        (1..STEPS_OVER_A_CHANGE).firstNotNullOfOrNull { i ->
             val wall = clock.plusMinutes(minutes.toLong() * i)
             nextTimeOfDay(wall.hour, wall.minute, now, timeZone).takeIf {
                 val read = it.atZone(zone(timeZone))
                 read.hour == wall.hour && read.minute == wall.minute
             }
-        }?.takeIf { if (minutes < 0) it < at else it > at }
+        } ?: return null
+    val read = first.atZone(zone(timeZone))
+    val second = repeatedInstant(read.toLocalDate().toString(), read.hour, read.minute, timeZone)
+    return listOfNotNull(first, second).firstOrNull { if (minutes < 0) it < at else it > at }
 }
 
 /**
