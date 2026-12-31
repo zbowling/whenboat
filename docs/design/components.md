@@ -288,8 +288,8 @@ A sheet (iPhone) or the right-hand column (iPad, Mac, wide web).
   `YESTERDAY · SUN DEC 6`. The section holds only those boats, and each says the
   day it leaves (`today`) under its time.
 - The row of the panel's boat is highlighted, as on the main screen.
-- A tapped leave alert opens the list at its boat on Apple, and at its day on
-  Android and the web.
+- A tapped leave alert opens the list at its boat, which is highlighted, on
+  Apple and Android, and at its day on the web.
 - Dates with no service or no verified timetable show one `ink2` line
   stating which.
 - Synthetic data shows `Demo timetable` under the route, always on screen.

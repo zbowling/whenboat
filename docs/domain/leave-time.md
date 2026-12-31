@@ -119,13 +119,19 @@ The screens share these rules:
   never a disabled button.
 - **The boat of a leave alert.** Once a leave alert has sounded, its boat is
   the panel's as if picked, for its own trip, until the boat leaves. `Show
-  6:05 ferry` ends that, and a tap on the alert brings it back on iPhone, iPad, Mac
-  and the web board. A pick of another boat goes before it. Time away from the
-  app doesn't end it. Where the panel has `On my way`, it is for that boat.
+  6:05 ferry` ends that, and a tap on the alert brings it back. A pick of
+  another boat goes before it. Time away from the app doesn't end it. Where the
+  panel has `On my way`, it is for that boat.
+- **An alert that has sounded is no longer set.** The bell on its row, `Reminder
+  set`, the confirmation on the main screen and its entry in Settings go when it
+  sounds, so nothing shows a time that has passed as set. `Remind me to leave`
+  is back while the leave time is ahead. A cancellation of that boat is still
+  said, until it leaves.
 - A row never opens a reminder. `Remind me to leave` in the panel does. A
   row with a reminder set shows its bell and keeps the same tap. The panel
-  edits that reminder, and so does Settings on iPhone, iPad and Mac, or the
-  line under the answer on the web board. Android's Settings only removes it.
+  edits that reminder. So does a tap on its row in Settings on iPhone, iPad and
+  Mac, in Woodstock too: it opens that boat's sheet. The web board has the line
+  under the answer for it. Android's Settings only removes it.
 - Under a pick the panel offers the boat the answer would choose without it,
   by its time: `Show 5:20 ferry`, heard `Show 5:20 PM ferry`. That boat can be
   earlier or later than the picked one, and with an arrive-by time it is the
@@ -484,6 +490,25 @@ its own access minutes, margin, mode and place label.
 - Every offered alternative (reminder sheet, notices) is named with
   `alternativeLabel`: `Use the 6:05 PM ferry`, `Use the 7:10 AM ferry
   tomorrow` (see [Timetable lines and alternatives](#timetable-lines-and-alternatives)).
+  They are looked for over nine days, never the sailing's own day alone: from
+  yesterday, as on the main screen, or from the sailing's service date. So the
+  sheet of the day's last boat offers tomorrow's first ones. A
+  [suspended](suspensions.md) boat is never offered.
+- **An open sheet follows its sailing.** When a new timetable renames the trip,
+  the sheet stays on the boat without a word, found as
+  [below](#reconcile-new-data-for-an-armed-reminder). When the boat is gone, the
+  sheet keeps its layout, says `That sailing is no longer in the timetable` and
+  offers up to two catchable boats after the departure it last showed. A boat
+  before that departure is never offered, and nothing is when no departure was
+  ever known. Pinned by `reminders/cases.json` `sheetSailing`.
+- **The sheet's numbers.** Travel time goes from 0 to 180 minutes. The web board
+  takes up to 240, a typed time plus parking. The boarding margin goes from 0 to
+  60. A default outside its range shows as it is and can be stepped back: it is
+  never cut down, which would make the alert later.
+- **The sheet's sound** starts at the armed alert's own, else at the default in
+  Settings. Setting an alert never changes that default, so one quiet alert
+  doesn't silence the next. The web board has no sound setting and starts at the
+  horn.
 - With a lead, the notification's title is `Get ready to leave for the ferry`
   and its body `Leave by 5:00 PM for the 5:20 PM ferry from San Francisco to
   Alameda Seaplane.` Without one, or shown at the leave time or later, they
@@ -492,7 +517,9 @@ its own access minutes, margin, mode and place label.
   first to the second at the leave time, with no second horn.
 - Show the confirmation `Boat horn set for 4:55 PM` (or `Quiet alert set
   for 4:55 PM`) **only after the OS accepted the schedule request**.
-  Otherwise show the real permission or scheduling state.
+  Otherwise show the real permission or scheduling state. A change to the
+  minutes or the sound, or a plan that is no longer armed, takes the
+  confirmation away.
 
 ### Reconcile (new data for an armed reminder)
 
@@ -540,7 +567,8 @@ reminder as it is). The first matching rule wins:
 
 - New `leaveBy` is the per-sailing rule above with the saved minutes.
   Alternatives are up to two catchable sailings departing after the
-  reminder's sailing.
+  reminder's sailing, over the same nine days as in the sheet. When a
+  weekday route loses Friday's last boat, it offers Monday's first ones.
 - **Never later.** A delay, an estimate that expires or goes stale, a
   realtime outage or a timetable time later than the saved alert all give
   `keep`. Once moved to 4:52, an alert stays at 4:52.
@@ -550,6 +578,14 @@ reminder as it is). The first matching rule wins:
   isn't a new alert.
 - The removal message is shown even after the alert sounded (the rider may
   be walking), until rule 1 ends the reminder.
+- **With the app closed**, a removal is still said. The message is saved and
+  waits on the main screen until the rider dismisses it, with its alternatives'
+  labels made when it is drawn. On iPhone, iPad and Android a silent
+  notification with the same words is posted too, when notifications are
+  allowed. A new confirmation after `moveEarlier` is saved but never posted. The
+  Mac app and the web board learn of a removal when they next get data: the Mac
+  app has no background refresh, and the web board works only while its page is
+  open.
 - Edges: rule 1 is inclusive (at exactly 17:20:00, or at exactly a fresh
   17:17 estimate, the boat has gone), and it comes before rules 2–4, so a
   boat that is cancelled, gone or unverified whose time has passed ends

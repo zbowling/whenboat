@@ -22,7 +22,8 @@ If prose and fixtures disagree, the fixtures win. Fix the prose.
 - Woodstock has one route, so only the switch.
 - Turning it off deletes the registration: the row on WhenBoat's server
   (Apple), or the topic subscriptions and the Firebase installation
-  (Android). Offline, the app does it at the next chance.
+  (Android). Offline, the app does it at the next chance. It also clears the
+  route alerts still showing on the device. Reset does the same.
 - A rider the app store says is under 13 has no switch, and alerts turned on
   earlier are turned off ([flows/age.md](../flows/age.md)).
 - The switch and the picks are left out of backups, so a restored phone

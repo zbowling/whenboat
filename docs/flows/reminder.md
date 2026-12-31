@@ -56,7 +56,8 @@ up to two later boats.
 ### Arm it with the system
 
 `Boat horn set for 4:55 PM` shows only after the system accepted the
-request. Arming the same sailing again replaces its alert.
+request. Arming the same sailing again replaces its alert. A change in the sheet
+takes the line away until the alert is set again.
 [Rules](../domain/leave-time.md#catch-this-boat-one-off-reminders).
 
 <!-- code -->
@@ -69,7 +70,8 @@ request. Arming the same sailing again replaces its alert.
 
 A new timetable can rename a trip. The alert follows its boat when exactly
 one sailing has the same service date and scheduled departure. Otherwise it
-follows none.
+follows none. A reminder sheet that is open follows its boat the same way, and
+offers the boats after it when it is gone.
 [Rules](../domain/leave-time.md#reconcile-new-data-for-an-armed-reminder).
 
 <!-- code -->
@@ -81,8 +83,9 @@ follows none.
 ### Reconcile with new data
 
 Every armed alert is checked when data arrives, with its own saved minutes.
-It moves earlier, sounds now, or goes away with a reason. It never moves
-later, and missing data changes nothing.
+It moves earlier, sounds now, or goes away with a reason, which waits for the
+rider when the app is closed. It never moves later, and missing data changes
+nothing.
 [Rules](../domain/leave-time.md#reconcile-new-data-for-an-armed-reminder).
 
 <!-- code -->
