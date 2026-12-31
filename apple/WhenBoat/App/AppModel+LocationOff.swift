@@ -1,13 +1,13 @@
+// With location off, the mode row and On my way stay in view, greyed, and open
+// the location sheet (docs/design/mode-picker.md "With location off"). A custom
+// time still works.
+
 import Foundation
 import WhenBoatKit
 
 #if os(iOS)
 import UIKit
 #endif
-
-// Location off (docs/design/mode-picker.md "With location off"): the mode row
-// and On my way stay in view, greyed, and open the location sheet; a custom
-// time still works.
 
 /// What the rider tapped to get to the location sheet: its reason is about that.
 enum LocationReason: Hashable {

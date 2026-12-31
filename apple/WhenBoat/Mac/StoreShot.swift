@@ -2,12 +2,14 @@
 import AppKit
 import SwiftUI
 
-/// Debug builds only: `-WBStoreShot <folder>` (the store screenshots,
-/// `.agents/skills/whenboat-release/scripts/store-screenshots-mac.sh`). A few
+/// Draws the Mac's store screenshots, in debug builds only.
+/// `store-screenshots-mac.sh` (`.agents/skills/whenboat-release/scripts/`)
+/// launches the app with `-WBStoreShot <folder>`. A few
 /// seconds after launch it opens the main window and the menu-bar window,
 /// draws each in-process at 2x (no Screen Recording permission, nothing else
 /// from the desktop) into `window.png`, `popover.png` and `label.png` in the
-/// folder, and quits. The script composes the App Store images from them.
+/// folder, and quits. The script composes the App Store images from them
+/// (docs/release/ship-a-build.md "Platform notes").
 ///
 /// The menu-bar window: the status item's button is clicked first, as a
 /// rider's click (and an accessibility press) does. In the headless launch

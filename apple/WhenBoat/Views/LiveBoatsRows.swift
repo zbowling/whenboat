@@ -2,6 +2,8 @@ import SwiftUI
 import WhenBoatKit
 import WhenBoatUI
 
+// The Live boats list's rows, and what stands under them (docs/flows/live-boats.md).
+
 /// A boat's row with its buttons at the end, or under it at the largest text sizes, where they'd narrow the words.
 struct BoatRowLayout<Row: View, Buttons: View>: View {
     @ViewBuilder let row: Row

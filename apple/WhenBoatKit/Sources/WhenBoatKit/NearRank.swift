@@ -1,5 +1,8 @@
 import Foundation
 
+// Ranks the terminals near a rider, by their walk and drive or by the straight line
+// (docs/domain/commute-model.md "Closest terminal").
+
 extension NearGeometry {
     /// The straight line in millimetres, for ordering rivals.
     func crowCeilRank(_ t: NearTerminal) -> Int64 { crowMm(t) ?? Int64.max }

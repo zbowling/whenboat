@@ -2,6 +2,7 @@ import Foundation
 
 /// One mesh of a miniature (`web/brand/bay/*.glb`): a position, a normal and a
 /// linear color for each vertex, nine floats in a row, and its triangles.
+/// Rules: docs/design/studies/bay/README.md.
 public struct BayMesh: Sendable, Equatable {
     public static let floatsPerVertex = 9
 

@@ -1,5 +1,7 @@
 import Foundation
 
+// The panel's link from a picked boat back to the one to leave for (docs/flows/answer.md).
+
 extension Engine {
     /// `Show 5:20 ferry`: the panel's link to the boat `base` (the answer
     /// without the rider's pick) is about, while `shown` is about another one.

@@ -7,6 +7,7 @@ import WhenBoatUI
 /// labelled dots, boats as WhenBoat's boat with wake tails while moving; a
 /// tap shows the boat's entry in the list. LiveBoatsView fits the
 /// camera to the terminals once; the rider can pan and zoom from there.
+/// Rules: docs/flows/live-boats.md.
 struct BayMap: View {
     let terminals: [LiveTerminal]
     let vessels: [Vessel]

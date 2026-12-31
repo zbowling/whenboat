@@ -1,7 +1,8 @@
 import AVFoundation
 import Foundation
 
-/// Plays the bundled horn when the rider taps "Preview boat horn".
+/// Plays the bundled horn when the rider taps "Preview boat horn"
+/// (docs/surfaces.md "Notifications and reminders").
 ///
 /// AVAudioSession calls can block while the audio server is busy, and Xcode
 /// flags them as a hang risk on the main thread. Setting the category,

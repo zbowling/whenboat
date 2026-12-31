@@ -3,6 +3,9 @@ import SwiftUI
 import WhenBoatKit
 import WhenBoatUI
 
+// Settings, and the page that says what stays on this device
+// (docs/design/components.md "Settings").
+
 struct SettingsView: View {
     @Environment(AppModel.self) private var model
     @State private var confirmReset = false

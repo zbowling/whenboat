@@ -1,3 +1,6 @@
+// Asks the App Store for the rider's age group, which decides what the app may offer them
+// (docs/flows/age.md).
+
 import SwiftUI
 import WhenBoatKit
 
@@ -6,7 +9,7 @@ import WhenBoatKit
 @preconcurrency import DeclaredAgeRange
 #endif
 
-/// The rider's age group (docs/flows/age.md), from the App Store's answer.
+/// The rider's age group, from the App Store's answer.
 /// In memory only: never saved, logged or sent.
 @MainActor
 @Observable

@@ -1,5 +1,8 @@
 import SwiftUI
 
+// Tightens the space between a text's characters without cutting off the last one
+// (docs/design/tokens.md "Type").
+
 public extension Text {
     /// `string` with `tracking` between its characters, but not after the last one.
     ///

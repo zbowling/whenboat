@@ -6,11 +6,11 @@ import WhenBoatKit
 import WhenBoatUI
 import WidgetKit
 
-/// A minimal watch app: the answer for the trip the phone would show, readable
-/// at a glance. Settings and the decision (never the trip memory) arrive from
-/// the phone; the watch downloads its own timetable. The rider can swap the
-/// trip or pick another on the wrist: that choice stays on the watch
-/// (`WatchTrip`) until the phone sends a new trip.
+/// The watch app's clock (docs/surfaces.md "Apple Watch app"): the answer for
+/// the trip the phone would show, readable at a glance. Settings and the
+/// decision (never the trip memory) arrive from the phone; the watch downloads
+/// its own timetable. The rider can swap the trip or pick another on the wrist:
+/// that choice stays on the watch (`WatchTrip`) until the phone sends a new trip.
 @main
 struct WhenBoatWatchApp: App {
     @State private var model = WatchModel()

@@ -1,7 +1,7 @@
 import Foundation
 
-// The strings of section 3 (docs/domain/commute-model.md): what the pace does to the estimate in hand, the
-// footnote's travel segment and the answer at the terminal. Engine strings,
+// Words what the pace does to the estimate in hand, the footnote's travel segment and
+// the answer at the terminal (docs/domain/commute-model.md section 3). Engine strings,
 // with 12 h, 24 h and spoken forms; UI code never rephrases them. Pinned by
 // service/fixtures/pace/cases.json `paceEffect`, `footnote` and
 // `atTerminalText`.

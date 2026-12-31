@@ -1,5 +1,6 @@
 /// When to draw a frame of the 3D Bay that the GPU isn't ready for: after half a second of
 /// refused frames, and once in each half second after that. The same as `BayPatience` on Android.
+/// Rules: docs/design/studies/bay/README.md.
 public struct BayPatience: Sendable {
     /// Seconds.
     static let limit = 0.5

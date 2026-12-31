@@ -2,6 +2,7 @@ import Foundation
 
 /// What the walls and roofs of a model are, for the shader that draws the buildings' fronts
 /// (web/brand/bay/materials/front.glsl): four numbers a vertex in each list. `BayWalls` on Android is the same.
+/// Rules: docs/domain/content-packs.md "Building fronts".
 public struct BayWalls: Sendable, Equatable {
     /// Along the wall, up from the ground, the wall's width and its eaves, in steps of 0.02 real metres; on a roof,
     /// a place on the map.

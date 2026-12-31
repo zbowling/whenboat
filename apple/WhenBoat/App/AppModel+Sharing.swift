@@ -1,3 +1,6 @@
+// Asks the rider to help improve WhenBoat, keeps the choice, and sends only what
+// they chose to share (docs/flows/sharing.md).
+
 import SwiftUI
 import WhenBoatKit
 

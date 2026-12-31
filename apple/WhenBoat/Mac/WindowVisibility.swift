@@ -11,6 +11,7 @@ import SwiftUI
 /// in menu-bar mode, and a menu-bar window keeps its SwiftUI view (and so
 /// gets no `onAppear`/`onDisappear`) while it opens and closes. The window's
 /// own occlusion state follows every one of those.
+/// Rules: docs/platforms/apple.md "Data flow".
 struct WindowVisibility: NSViewRepresentable {
     let changed: @MainActor (Bool) -> Void
 

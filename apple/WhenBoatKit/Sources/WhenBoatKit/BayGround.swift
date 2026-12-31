@@ -2,6 +2,7 @@ import Foundation
 
 /// The height of the 3D Bay's ground, under what is built on it: the rules of
 /// web/src/lib/client/bay-shade.ts, which `BayGround` on Android also has.
+/// Rules: docs/design/studies/bay/README.md.
 public final class BayGround: Sendable {
     /// The highest ground, and the size of the squares its height is kept in.
     private static let highest = 0.04

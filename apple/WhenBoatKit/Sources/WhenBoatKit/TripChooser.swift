@@ -1,11 +1,10 @@
 import Foundation
 
-// chooseTrip (docs/domain/commute-model.md section 1, "Which trip"): FROM
-// and TO. The first rule that
-// applies wins: a trip in progress, a live manual pick, a located terminal
-// (the way back today, a habit from here, the default destination), then
-// with no location the trip last looked at, the way back, and the time of
-// day. Pure, with the injected `now`. Pinned by
+// Chooses the trip on screen, FROM and TO (docs/domain/commute-model.md
+// section 2). The first rule that applies wins: a trip in progress, a live
+// manual pick, a located terminal (the way back today, a habit from here, the
+// default destination), then with no location the trip last looked at, the way
+// back, and the time of day. Pure, with the injected `now`. Pinned by
 // service/fixtures/trip/cases.json `chooseTrip`.
 
 extension TripChooser {

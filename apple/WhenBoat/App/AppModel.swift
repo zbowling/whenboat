@@ -1,3 +1,6 @@
+// The app's single source of UI state, from the answer on screen to the open sheet
+// (docs/platforms/apple.md "Data flow").
+
 import Foundation
 import Observation
 import SwiftUI
@@ -9,8 +12,8 @@ import BackgroundTasks
 import UIKit
 #endif
 
-/// The app's single source of UI state. Recomputes the answer from local data
-/// at exactly the instants the text can change — no per-second ticking.
+/// Recomputes the answer from local data at exactly the instants the text can
+/// change (docs/flows/answer.md): no per-second ticking.
 @MainActor
 @Observable
 final class AppModel {

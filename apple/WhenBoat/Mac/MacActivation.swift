@@ -4,6 +4,7 @@ import WhenBoatKit
 
 /// WhenBoat on the Mac is a menu-bar app (LSUIElement) unless the rider turns
 /// on "Show in Dock", which makes it a regular app with a Dock icon and window.
+/// Rules: docs/design/surfaces.md "Mac menu bar".
 enum MacActivation {
     @MainActor
     static func apply(showInDock: Bool) {

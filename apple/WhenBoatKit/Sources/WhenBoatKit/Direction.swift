@@ -1,6 +1,9 @@
 import Foundation
 
-// Which way is the rider going? Pinned by service/fixtures/direction/cases.json.
+// The ways to get to the terminal (`AccessMode`), and the older saved commutes: their two
+// windows and which leg is on (docs/domain/leave-time.md "Direction"). The trip on
+// screen is `TripChooser`'s: only the older `ClockState.make`, which no app calls,
+// still uses `choose`. Pinned by service/fixtures/direction/cases.json.
 
 public enum Direction: String, Codable, Sendable, CaseIterable {
     case morning, evening

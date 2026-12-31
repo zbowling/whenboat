@@ -9,6 +9,7 @@ import Foundation
 /// leave alert stays armed. It runs in the app's process
 /// (`LiveActivityIntent`), also in the background.
 /// It only ends: nothing here starts a trip or location.
+/// Rules: docs/domain/live-activity.md "Ending a trip".
 struct StopTripIntent: LiveActivityIntent {
     static let title: LocalizedStringResource = "Stop"
     static let isDiscoverable = false

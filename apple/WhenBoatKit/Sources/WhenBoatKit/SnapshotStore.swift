@@ -1,11 +1,11 @@
 import Foundation
 
-/// The local timetable cache. One directory (in the App Group container, so
-/// widgets read the exact files the app downloaded) holding the manifest,
-/// terminal catalog, a contiguous range of day files and the latest realtime
-/// document. Everything the UI shows is computed from these files. The
-/// directory is excluded from device and iCloud backups: it is public and
-/// re-downloadable (settings, commutes and reminders are backed up).
+/// The local timetable cache (docs/flows/timetable-data.md). One directory (in
+/// the App Group container, so widgets read the exact files the app downloaded)
+/// holding the manifest, terminal catalog, a contiguous range of day files and
+/// the latest realtime document. Everything the UI shows is computed from these
+/// files. The directory is excluded from device and iCloud backups: it is public
+/// and re-downloadable (settings, commutes and reminders are backed up).
 ///
 /// Layout: `state.json` and `realtime.json` at the top; each timetable
 /// version in its own folder, `versions/<generation>/` (`manifest.json`,

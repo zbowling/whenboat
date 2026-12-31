@@ -1,7 +1,9 @@
 import Foundation
 
-/// One of `Here.ways`: a way, the minutes a tap on it would start from, and
-/// its band's fix time. In memory only, redacted when printed.
+/// Another way the rider could get to the terminal (`Here.ways`), the minutes
+/// a tap on it would start from, and its band's fix time. In memory only,
+/// redacted when printed.
+/// Rules: docs/domain/leave-time.md "A boat still in port".
 public struct OtherWay: Hashable, Sendable, LocationRedacted {
     public static let redactedName = "OtherWay"
     public var mode: TravelMode

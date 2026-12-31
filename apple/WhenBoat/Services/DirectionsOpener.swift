@@ -1,3 +1,9 @@
+// Opens directions to the terminal in a map app (docs/design/directions.md).
+// Apple Maps opens through MapKit (named item, route preview in the way the
+// rider gets there), Google Maps and Waze through their https links, which open
+// the app by its universal link (or the browser without it). WhenBoat never
+// passes a position: each map app routes from where it finds the rider.
+
 import Foundation
 import MapKit
 import WhenBoatKit
@@ -7,12 +13,6 @@ import UIKit
 #else
 import AppKit
 #endif
-
-// Opening directions to the terminal (docs/design/directions.md): Apple Maps
-// through MapKit (named item, route preview in the way the rider gets
-// there), Google Maps and Waze through their https links, which open the
-// app by its universal link (or the browser without it). WhenBoat never
-// passes a position: each map app routes from where it finds the rider.
 
 @MainActor
 enum DirectionsOpener {

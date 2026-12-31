@@ -1,7 +1,8 @@
 import Foundation
 
 // Wire types mirror service/contracts/openapi.yaml. Field names are identical
-// on every platform so the shared fixtures decode everywhere.
+// on every platform so the shared fixtures decode everywhere
+// (docs/architecture.md "Data shapes").
 
 public struct TerminalRef: Codable, Hashable, Sendable {
     public var id: String

@@ -1,5 +1,8 @@
 import Foundation
 
+// Where the 3D Live boats map writes the names of the docks, places and boats, so none
+// overlap (docs/design/studies/bay/README.md).
+
 /// A rectangle on the screen, in points.
 public struct BayRect: Sendable, Equatable {
     public var x: Double

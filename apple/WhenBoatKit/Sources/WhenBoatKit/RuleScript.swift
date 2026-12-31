@@ -1,14 +1,16 @@
+// Runs the rules that came as a script in the app pack, with the system's own JavaScript
+// engine (docs/domain/content-packs.md "The rules").
+
 import Foundation
 
 #if canImport(JavaScriptCore)
 import JavaScriptCore
 #endif
 
-/// Rules that came as a script in the app pack, run by the system's own
-/// JavaScript engine (docs/domain/content-packs.md#the-rules). A rule takes one
-/// JSON object and gives one back: the script has no clock, no network and no
-/// storage. Nil means the script gave no answer the app can use, and the
-/// built-in rule decides. `RuleScript` on Android does the same.
+/// The script of one app pack. A rule takes one JSON object and gives one back:
+/// the script has no clock, no network and no storage. Nil means the script gave
+/// no answer the app can use, and the built-in rule decides. `RuleScript` on
+/// Android does the same.
 public final class RuleScript: Sendable {
     /// Longer than any rule takes, and shorter than anyone waits.
     static let limit: TimeInterval = 1

@@ -4,7 +4,7 @@ import WhenBoatUI
 
 // Siri and Shortcuts snippets in the calm v3 style: the sky panel with the
 // boat on the wave for the answer, plain rows for the list. Strings come from
-// the engine verbatim.
+// the engine verbatim (docs/domain/siri.md).
 
 /// What an intent shows beside its dialog (`IntentAnswers.Shown`).
 struct IntentSnippet: View {

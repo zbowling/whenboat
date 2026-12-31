@@ -1,3 +1,6 @@
+// Ferry terminals as Siri, Shortcuts and Spotlight know them, and the intent that opens one
+// (docs/domain/siri.md).
+
 import AppIntents
 import CoreSpotlight
 import Foundation

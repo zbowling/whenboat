@@ -3,8 +3,9 @@ import WhenBoatKit
 
 // MARK: Rows
 
-/// One upcoming sailing: departure, the engine's row words (`leave 5:00`,
-/// `cancelled`, `leave now · might make it`, …), optional bell.
+/// One upcoming sailing (docs/design/components.md "Rows"): departure, the
+/// engine's row words (`leave 5:00`, `cancelled`, `leave now · might make it`,
+/// …), optional bell.
 public struct SailingRowModel: Identifiable, Hashable, Sendable {
     public var id: String
     public var departure: String

@@ -1,3 +1,6 @@
+// The Mac's menu-bar icon with its short time, and the popover it opens
+// (docs/design/surfaces.md "Mac menu bar").
+
 #if os(macOS)
 import SwiftUI
 import WhenBoatKit

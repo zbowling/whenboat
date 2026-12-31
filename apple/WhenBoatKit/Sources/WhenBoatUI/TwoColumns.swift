@@ -3,6 +3,7 @@ import SwiftUI
 /// The answer column, a 1 pt rule and the full timetable, side by side. An
 /// `HStack` with these minimums runs past both edges of an open iPhone Duo
 /// held upright, so below `comfortable` the columns give way instead.
+/// Rules: docs/platforms/apple.md "The strip beside the clock".
 public struct TwoColumns: Layout {
     /// The least width that fits both columns at their usual minimum.
     static let comfortable: CGFloat = usualAnswer.lowerBound + rule + usualTimetable

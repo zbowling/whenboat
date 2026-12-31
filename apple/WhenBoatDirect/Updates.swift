@@ -10,6 +10,7 @@ import Sparkle
 /// reminders: an update found right after launch comes forward, as the rider
 /// just opened the app; one found later by the daily check opens its window
 /// without making WhenBoat the active app. Demo mode never checks.
+/// Rules: docs/release/mac-direct.md "In the app".
 @MainActor
 final class Updates: NSObject, SPUStandardUserDriverDelegate {
     static let shared = Updates()

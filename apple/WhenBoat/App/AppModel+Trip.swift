@@ -1,3 +1,10 @@
+// The trip on screen, the first-run ask, the trip memory, and the decision that
+// the widgets and the watch follow (docs/domain/commute-model.md). A pick always
+// wins. The memory, the pick and whether setup was shown live in the device file
+// (`TripFiles.device`), never in the backed-up settings; the decision in its own
+// file outside backups. Nothing here is sent anywhere but the decision, to the
+// rider's own watch.
+
 import Foundation
 import SwiftUI
 import WhenBoatKit
@@ -6,13 +13,6 @@ import WhenBoatKit
 import UIKit
 #endif
 
-// The commute model in the app (docs/domain/commute-model.md): which trip is
-// on screen (`chooseTrip`, a pick always wins), the first-run ask and its
-// fallback, the trip memory and the decision the widgets and the watch
-// follow. The memory, the pick and whether setup was shown live in the device
-// file (`TripFiles.device`), never in the backed-up settings; the decision in
-// its own file outside backups. Nothing here is sent anywhere but the
-// decision, to the rider's own watch.
 extension AppModel {
     /// What setup is showing over the main screen, if anything.
     enum SetupStage: Hashable {

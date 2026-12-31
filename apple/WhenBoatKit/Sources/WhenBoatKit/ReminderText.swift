@@ -1,6 +1,7 @@
 import Foundation
 
-// The reminder's words, in the rider's language.
+// The reminder's words, in the rider's language (docs/domain/leave-time.md
+// "Catch this boat").
 extension ReminderPlanner {
     /// `Get ready to leave for the ferry` while the leave time is ahead, else `Time to leave for the ferry`.
     static func title(soon: Bool, _ lang: String) -> String { L10n.tr(lang, soon ? "reminder.soonTitle" : "reminder.title") }

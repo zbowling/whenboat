@@ -4,7 +4,7 @@ import Testing
 @testable import WhenBoatKit
 
 // The main screen's trip across a visit (docs/domain/commute-model.md
-// section 1, "Nothing changes under the rider's thumb", and "A manual
+// section 2, "Nothing changes under the rider's thumb", and "A manual
 // pick"): a pick stays while the rider keeps coming back to it, the trip
 // never turns with the clock while it shows, and location's change is said
 // once per visit. Composed by hand: there is no fixture for a visit.

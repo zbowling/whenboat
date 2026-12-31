@@ -9,6 +9,7 @@ import WhenBoatKit
 /// settings go over on activation, when the watch app is installed, on every
 /// change, and when the watch asks. Demo mode never activates the bridge, so
 /// demo settings never reach a real watch.
+/// Rules: docs/platforms/apple.md "The watch's own choice (swap and trip picker)".
 final class WatchBridge: NSObject, WCSessionDelegate, @unchecked Sendable {
     static let shared = WatchBridge()
     static let requestKey = "request"

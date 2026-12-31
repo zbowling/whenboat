@@ -3,12 +3,14 @@ import WhenBoatKit
 import WhenBoatUI
 import WidgetKit
 
-// Shared by the widget extension (iPhone, iPad and Mac), the watchOS
-// complication extension and Woodstock's widget extension. Widgets cannot promise minute updates, so they show
-// the stable absolute leave-by time ("Leave 5:00"), and the timeline only
-// changes when what it shows changes (docs/design/surfaces.md). The one
-// countdown is the watch's: a countdown the rider started on the watch runs
-// on the complications as a system timer until its boat leaves.
+// What every widget and complication shows, and when it next changes
+// (docs/design/surfaces.md). WhenBoat's widget extension (iPhone, iPad and
+// Mac), the watch's complications and Woodstock's widget extension compile it.
+// Widgets cannot promise minute updates, so they show the stable absolute
+// leave-by time ("Leave 5:00"), and the timeline only changes when what it
+// shows changes. The one countdown is the watch's: a countdown the rider
+// started on the watch runs on the complications as a system timer until its
+// boat leaves.
 
 struct LeaveEntry: TimelineEntry {
     var date: Date

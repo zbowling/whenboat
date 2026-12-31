@@ -1,8 +1,11 @@
+// The timetable's last date, its version and `Update now`, in Settings → About of WhenBoat and
+// Woodstock (docs/design/components.md "Settings").
+
 import SwiftUI
 import WhenBoatKit
 import WhenBoatUI
 
-/// Settings → About, in WhenBoat and Woodstock: how far ahead the timetable goes, `Verified through  Sun Feb 28`.
+/// How far ahead the timetable goes: `Verified through  Sun Feb 28`.
 struct VerifiedThroughRow: View {
     @Environment(AppModel.self) private var model
     /// The last date with verified times.
@@ -11,8 +14,8 @@ struct VerifiedThroughRow: View {
     var body: some View { WBValueRow(String(localized: "Verified through"), value: WBTime.absoluteDate(date, lang: model.lang)) }
 }
 
-/// Settings → About, in WhenBoat and Woodstock: the timetable's version, which
-/// the support page asks for, and `Update now`. A demo timetable has nothing to update.
+/// The timetable's version, which the support page asks for, and `Update now`.
+/// A demo timetable has nothing to update.
 struct TimetableVersionRows: View {
     let schedule: Manifest.Schedule
 
@@ -22,7 +25,7 @@ struct TimetableVersionRows: View {
     }
 }
 
-/// Settings → About: asks for the timetable now, and says when it last came.
+/// Asks for the timetable now, and says when it last came.
 private struct UpdateNowRow: View {
     @Environment(AppModel.self) private var model
 

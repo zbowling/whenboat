@@ -10,6 +10,7 @@ import WhenBoatUI
 /// Broken only at a dot; heard as the engine's spoken segments. A segment
 /// with a link (`© OpenStreetMap contributors` with any band label) opens
 /// it, and VoiceOver offers it as an action.
+/// Rules: docs/domain/leave-time.md "Spoken answer, footnote and rows".
 struct Footnote: View {
     struct Content: Hashable {
         var text: String

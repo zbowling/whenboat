@@ -1,8 +1,8 @@
 import Foundation
 
-// The trip memory (docs/domain/commute-model.md section 1, "Trip memory"):
-// what the rider looked at, by
-// terminal-local date, on this device only. Pure, with the injected `now`.
+// The trip memory (docs/domain/commute-model.md section 2, "Trip memory"):
+// what the rider looked at, by terminal-local date, on this device only. Pure,
+// with the injected `now`.
 // Pinned by service/fixtures/trip/cases.json `recordLook`.
 //
 // The choices live in one place: `TripConstants` (the tuning, and

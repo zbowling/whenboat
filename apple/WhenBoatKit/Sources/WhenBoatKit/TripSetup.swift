@@ -424,7 +424,7 @@ extension UserSettings {
     }
 
     /// `T` for a terminal with every stored id followed through the
-    /// catalog's retirements first (commute-model.md section 1, Pinned): the
+    /// catalog's retirements first (commute-model.md section 2, Pinned): the
     /// typed times, the terminal asked about and each remembered trip. So a
     /// terminal renamed before or after the update keeps the rider's own
     /// minutes, and no leave-by moves later. Every surface reads `T` here.

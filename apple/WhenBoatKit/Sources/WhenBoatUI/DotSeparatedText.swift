@@ -9,6 +9,7 @@ import SwiftUI
 /// part listed in `links` is a link (the footnote's `© OpenStreetMap
 /// contributors`), whose tap area reaches `linkReach` above and below its
 /// words: a finger's 44 pt without moving a line.
+/// Rules: docs/design/components.md "Links inside text".
 public struct DotSeparatedText: View {
     nonisolated public static let separator = " · "
     /// How far a link's tap area reaches past its words, above and below: a

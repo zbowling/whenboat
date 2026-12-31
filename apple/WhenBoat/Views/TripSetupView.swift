@@ -1,3 +1,6 @@
+// The first run's one screen, and the terminal picker behind each stop of the route
+// (docs/domain/commute-model.md "Setting up").
+
 import SwiftUI
 import WhenBoatKit
 import WhenBoatUI

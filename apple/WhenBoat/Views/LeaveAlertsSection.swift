@@ -3,8 +3,9 @@ import UserNotifications
 import WhenBoatKit
 import WhenBoatUI
 
-/// Settings → Leave alerts: the sound, what keeps an alert from sounding, and
-/// the alerts still to come. WhenBoat and Woodstock share it.
+/// `Leave alerts` in Settings, with the sound, what keeps an alert from
+/// sounding, and the alerts still to come. WhenBoat and Woodstock share it.
+/// Rules: docs/design/components.md "Settings".
 struct LeaveAlertsSection: View {
     @Environment(AppModel.self) private var model
     @Environment(\.scenePhase) private var phase

@@ -3,6 +3,7 @@ import Foundation
 /// How a boat with no berth keeps clear of the docks on the tabletop Bay
 /// (`clear` and `pilot` in service/fixtures/live-map/berths.json; the web
 /// board's live-berths.ts and Android's `BayPilot` have the same rules).
+/// Rules: docs/flows/live-boats.md "Keep boats clear of the docks".
 enum BayPilot {
     /// A place in table millimetres: seen from a float, `x` is right of its `way` and `y` along it.
     private struct Point {

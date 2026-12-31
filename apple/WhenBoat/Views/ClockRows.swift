@@ -2,9 +2,9 @@ import SwiftUI
 import WhenBoatKit
 import WhenBoatUI
 
-/// The main screen's table: the day over the rows that depart on it, the
-/// column heads, and up to `limit` sailings. A tap shows the row's boat in
-/// the panel (`ClockState.canShow`).
+/// The main screen's table (docs/design/components.md "Rows"): the day over
+/// the rows that depart on it, the column heads, and up to `limit` sailings. A
+/// tap shows the row's boat in the panel (`ClockState.canShow`).
 struct ClockRows: View {
     @Environment(AppModel.self) private var model
     let state: ClockState

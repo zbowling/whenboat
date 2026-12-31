@@ -9,7 +9,7 @@ import WhenBoatUI
 /// the miniature Bay (`BayView`), with the 2D map one tap away and
 /// in its place if it can't be drawn. It polls only while the tab is on screen
 /// and the app is active. Positions are shown, never used: the answer still
-/// comes from the timetable.
+/// comes from the timetable. Rules: docs/flows/live-boats.md.
 struct LiveBoatsView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.scenePhase) private var phase

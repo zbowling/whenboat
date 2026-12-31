@@ -1,3 +1,7 @@
+// What the app does when it leaves the screen, and in the few background refreshes
+// iOS grants a day (docs/platforms/apple.md "Data flow"). A refresh gets new data
+// and follows it with the reminders and the widgets.
+
 import Foundation
 import WhenBoatKit
 

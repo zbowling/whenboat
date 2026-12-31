@@ -1,9 +1,10 @@
 import SwiftUI
 import WhenBoatUI
 
-/// Settings: who makes WhenBoat, in a section of its own above About, in both
+/// Who makes WhenBoat, in a Settings section of its own above About, in both
 /// apps. The photo is decorative; at accessibility text sizes it sits above
 /// the words, so they keep the full width.
+/// Rules: docs/design/components.md "Settings".
 struct AuthorSection: View {
     private static let site = URL(string: "https://zacbowling.com")!
 

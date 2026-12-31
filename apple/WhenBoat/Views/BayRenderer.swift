@@ -1,3 +1,6 @@
+// Draws the 3D Live boats map with Filament: its light, shadows, water, clouds and lamps
+// (docs/design/studies/bay/README.md).
+
 import BayEngine
 import QuartzCore
 import WhenBoatKit

@@ -3,6 +3,9 @@ import ActivityKit
 import Foundation
 import WhenBoatKit
 
+// Starts, refreshes and ends the Live Activities on this phone, from local data
+// (docs/domain/live-activity.md). Nothing is pushed.
+
 /// When and how an activity is computed: the app's instant, the rider's clock
 /// style, and `offset`, which moves every engine instant onto the real clock
 /// when the app's clock is pinned (`-WBFixedNow` screenshots; 0 otherwise).
@@ -12,12 +15,13 @@ struct LiveActivityMoment {
     var offset: TimeInterval
 }
 
-/// Starts, refreshes and ends the activities from local data. Called by the
-/// app (arming an alert, "Show on Lock Screen", On my way, every data refresh,
-/// the foreground and background refresh) and by the Remind Me to Leave and
-/// Stop intents, which run in the app's process (`LiveActivityIntent`). It
-/// never sees location: a trip with location is evaluated by the app's
-/// `LiveTripController`, which hands the result to `apply`.
+/// Everything that starts, changes or ends an activity goes through here. The
+/// app calls it (arming an alert, "Show on Lock Screen", On my way, every data
+/// refresh, the foreground and background refresh), and so do the Remind Me to
+/// Leave and Stop intents, which run in the app's process
+/// (`LiveActivityIntent`). It never sees location: a trip with location is
+/// evaluated by the app's `LiveTripController`, which hands the result to
+/// `apply`.
 @MainActor
 enum LiveActivities {
     typealias State = LiveActivityState

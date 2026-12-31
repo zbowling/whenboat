@@ -1,3 +1,6 @@
+// The app's sheets and tabs, its first timetable, demo mode, and what a launch argument
+// or a tapped alert opens (docs/platforms/apple.md "Launch arguments").
+
 import Foundation
 import SwiftUI
 import UserNotifications

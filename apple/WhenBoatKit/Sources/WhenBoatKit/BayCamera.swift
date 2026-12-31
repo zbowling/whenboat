@@ -1,5 +1,8 @@
 import Foundation
 
+// The 3D Live boats map's camera: what it shows, how it pans, zooms, turns and tilts,
+// and where a place lands on the screen (docs/design/studies/bay/README.md).
+
 /// A point on the tabletop Bay, in the models' metres: X east, Y up, Z south.
 public struct BayPoint: Sendable, Equatable {
     public var x: Double
