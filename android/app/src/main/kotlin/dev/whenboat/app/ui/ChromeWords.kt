@@ -35,9 +35,7 @@ data class ChromeWords(
     val reminderAbout: String = "reminder set for about %1\$s",
     val reminderNotificationsOff: String = "reminder set for %1\$s, but notifications are off",
     val reminderRestricted: String = "reminder set for %1\$s, but battery use is restricted",
-    /** TalkBack's route: `From Ferry Building to Alameda Seaplane`. */
-    val routeSpoken: String = "From %1\$s to %2\$s",
-    /** With the journey line's spoken FROM: `You are …, Ferry Building, to Alameda Seaplane`. */
+    /** Woodstock's dock route with the journey line's spoken FROM: `From …, 0.6 miles away …, to …`. */
     val routeSpokenFrom: String = "%1\$s, to %2\$s",
     /** Woodstock's dock route, whose names hold commas: `From Alameda Landing, Alameda Bohol Circle Dock, to …`. */
     val dockRouteSpoken: String = "From %1\$s, to %2\$s",
@@ -75,7 +73,6 @@ data class ChromeWords(
                 reminderAbout = res.getString(R.string.spoken_reminder_about),
                 reminderNotificationsOff = res.getString(R.string.spoken_reminder_notifications_off),
                 reminderRestricted = res.getString(R.string.spoken_reminder_restricted),
-                routeSpoken = res.getString(R.string.route_spoken),
                 routeSpokenFrom = res.getString(R.string.route_spoken_from),
                 dockRouteSpoken = res.getString(R.string.dock_route_spoken),
                 estimatedSpoken = res.getString(R.string.timetable_estimated_spoken),

@@ -1213,12 +1213,15 @@ one is erased and never renewed. The first frame of a visit draws the trip
 at once and holds back its caption until the first fix or 1 s
 (`FIRST_FRAME_MS`). The flip button, the picker, Woodstock's switch, a board
 link and a tapped alert (`openSailing`) are all picks (`pickTrip`); a pick
-replaces this visit's automatic look. `Closest to me` in the picker clears
+replaces this visit's automatic look. A tap on FROM or TO opens the picker on
+that stop, and one tap on a terminal picks it and closes
+(`TripController.pickStop`): the other stop stays, unless no boat goes from a
+new FROM to it, when `:core defaultDestination` chooses. `Closest to me` in the picker clears
 one; its value is the located terminal's name, `Not found yet` or `Location
 is off`. With location off, choosing `Closest to me` turns the switch on,
 which asks; after a refusal Android won't ask again (no rationale) so it
 opens the app's settings page; with location on it takes a fix. Below it,
-while location is on and holds a terminal or candidates, the FROM step has
+while location is on and holds a terminal or candidates, FROM's picker has
 `Near you` (`TripController.near`, `HereState.nearYou`, :core `nearYou`,
 [commute-model.md](../domain/commute-model.md#near-you-the-pickers-closest-terminals)):
 the located terminal or candidates, then the terminals within 30 minutes
@@ -1528,8 +1531,7 @@ FROM picker at Alameda City Hall on the shipped timetable and travel table,
 Woodstock's `WoodstockTripTest`
 (`app/src/testWoodstock/screenshots/trip_*.png`).
 
-**Not built** (owner decisions or follow-ups): a per-stop picker (Android
-keeps its one FROM-then-TO dialog) and stop hints; launcher shortcuts
+**Not built** (owner decisions or follow-ups): launcher shortcuts
 repointed as picks; the widget's empty-state copy; the wording of
 `Remind me to leave` while standing at the terminal; deleting the
 `heads_up` channel; removing the commute-era path; the pin of a trip in
@@ -1937,14 +1939,17 @@ TelemetryReporterTest (the reporter itself, for later).
   and an `ink` name. Compose removes the click action from a node marked
   `selected`, so the rows say "Selected" / "Not selected" as their state
   description instead: every row, the current terminal included, stays an
-  action, and keeping the current terminal moves on to `Going to`.
+  action.
 - Rows that can't be tapped (past leave time, cancelled, skips this stop) are
   plain text with their spoken label, never a disabled button; rows that show
   their boat in the panel are buttons.
 - Note glyphs (ⓘ) scale with the note's text and sit on its first line.
-- The route is one node: "Evening, automatic. From San Francisco Ferry
-  Building to Alameda Seaplane Lagoon Ferry Terminal". It's a polite live
-  region, so a flip (or the automatic change at a window's end) is spoken;
+- FROM and TO are a button each, at least 48 dp tall: "Near you. From San
+  Francisco Ferry Building", led by the caption, and "To Alameda Seaplane
+  Lagoon Ferry Terminal". Their hints are "Double-tap to change where you're
+  leaving from" and "… where you're going", so the on-screen `Not your trip?`
+  hint is hidden from TalkBack. Each is a polite live region, so a flip, a
+  pick or an automatic change is spoken;
   the flip button's hint names the direction it shows next ("Double-tap to
   show Alameda Seaplane Lagoon Ferry Terminal to San Francisco Ferry
   Building"). Rows read "5:20 PM ferry, leave by 5:00 PM, reminder set for
@@ -2205,7 +2210,8 @@ notifications.
   (`JourneyUi.until`).
 - **Units:** the locale's country into `distanceUnits`.
 - **Accessibility:** the line and dots add no node; TalkBack hears FROM as
-  the engine's `spokenFrom` inside the route's one element.
+  the engine's `spokenFrom` on the FROM button (Woodstock: inside the route's
+  one element).
 - **Privacy:** in memory only; `JourneyFix` and `JourneyUi` print redacted.
 - Tests: `:core` `JourneyFixtureTest`, `NearFixtureTest` (`crow`),
   `CrowTest`; `:app` `JourneyModelTest`, `TripScreenshotTest` and
@@ -2227,7 +2233,7 @@ Symbols `directions`, drawn in the house line style), `ink2`, no label.
   the name, 8 dp after its widest line, centred on the first line; the name
   wraps before it). Never on the widget, tile, countdown, notifications,
   the sheet or the timetable.
-- **The target:** the route is one TalkBack element with cleared semantics,
+- **The target:** FROM (in Woodstock the route) is one TalkBack element with cleared semantics,
   so the glyph is decoration and the button is a separate 48 dp circle laid
   over it (`WithDirections`, `DirectionsSpot`: the glyph's centre relative
   to the route's box, so scrolling moves nothing). `contentDescription` =
@@ -2235,8 +2241,7 @@ Symbols `directions`, drawn in the house line style), `ink2`, no label.
   terminal's catalog name, in Woodstock too), `onClickLabel` =
   `directions.hint.mapApp`; before the route in traversal on the journey
   line, after it beside the name. The 48 dp circle can reach a few dp past
-  the glyph onto the route's own tap area (the route picker): the button
-  wins there.
+  the glyph onto FROM's own tap area (its picker): the button wins there.
 - **The point and link:** `DriverDefaults` (read once from the bundled
   travel table, whatever the location switch says) now keeps each
   terminal's three `pointsE6` lists; `directionsUi` (`DirectionsUi.kt`)
@@ -3158,7 +3163,7 @@ Branch `motion-track`, debug APKs of both flavors, demo extras. The AVD was crea
 | `:app` AppGraphTest (Robolectric: v1 has no route counter (`BuildConfig.TELEMETRY_AVAILABLE` false, `AppGraph.telemetry` null); an upgrade from a build that sent counts (settings v3 saying on, a `telemetry.json`) sends nothing and the file is gone after start; a stored opt-in sends nothing in v1; v1 Reset clears everything and writes no route-count state; with the counter (a later opt-in build): opt out → Reset → reopen → view a route → no telemetry request, also when the opt-out was the only change (Reset then writes nothing, twice), and the control that sends only after opting in; Reset reinstalls the bundle offline; a cold start reads nothing on the thread that builds the graph; WorkManager configured by the app with exception handlers, its startup initializer removed; process start re-arms dropped alarms; inexact alert = window ending at leave-by + idle backup, exact alert + backup; revoking exact alarms leaves the alert's and the widget's backups; widget refresh exact or a short window) | 15 | pass |
 | `:app` AppViewModelTest (Robolectric, real graph and bundle: a route on screen counts nothing in v1 (no reporter, no `telemetry.json`); a clock or zone change recomputes the screen; a board link for a pair the timetable doesn't serve changes nothing, a served one opens; a sailing link on a cold start fills the sheet from the stored commute) | 4 | pass |
 | `:app` RouteCountsOffTest (WhenBoat's Settings, with a stored "on": no `Share anonymous route counts` switch, no "route count" or "anonymous" text, two switches left (heads-up, demo), Reset's dialog included); Woodstock: WoodstockRouteCountsOffTest, the same on its Settings (one switch left, the demo) | 1 + 1 | pass |
-| `:app` AccessibilityTest (Compose semantics: cancelled rows and others a tap can't show are plain text, not disabled buttons, and a row past its leave time is a button that shows its boat; reminders that can't sound or are inexact are read that way on rows and the remind action; the sheet confirms an existing reminder only when it will sound on time, never under restricted battery use; the route picker's current terminal stays an action with a "Selected" state and the hint "choose"; the flip hint names the next direction and the route is a polite live region, the answer isn't; steppers carry their value as state ("1 minute", "2 minutes") and the alert block is a polite live region; the main screen, Settings, the timetable and the commute editor name themselves (one pane title at a time); back from Settings, the commute editor and the timetable, keyboard focus is on the control that opened them; the sheet has no drag-handle node and Material's scrim comes after its content in traversal order; window times say what they set; the editor's validation live region is there before it has a message) | 16 | pass |
+| `:app` AccessibilityTest (Compose semantics: cancelled rows and others a tap can't show are plain text, not disabled buttons, and a row past its leave time is a button that shows its boat; reminders that can't sound or are inexact are read that way on rows and the remind action; the sheet confirms an existing reminder only when it will sound on time, never under restricted battery use; the route picker's current terminal stays an action with a "Selected" state and the hint "choose"; FROM and TO are a button each, at least 48 dp tall; the flip hint names the next direction and the stops are polite live regions, the answer isn't; steppers carry their value as state ("1 minute", "2 minutes") and the alert block is a polite live region; the main screen, Settings, the timetable and the commute editor name themselves (one pane title at a time); back from Settings, the commute editor and the timetable, keyboard focus is on the control that opened them; the sheet has no drag-handle node and Material's scrim comes after its content in traversal order; window times say what they set; the editor's validation live region is there before it has a message) | 24 | pass |
 | `:app` ModelTest, DeepLinkTest (captions, countdown and widget splits rejoin to the engine text, the widget's ferry only in leave states, `dateLine` wording on weekends, expired days and the end of saved days, notice alternatives named by `alternativeLabel` in h12/h24, moved notices by delivery, timetable sections incl. departed rows dropped but the boat you're on, expired and end-of-saved-days lines, next change; main rows keep the in-port and cancelled boats; main rows name another day's boat (`tomorrow`, `Mon`, and in words for TalkBack) and a timetable row past midnight its day; unknown terminals fall back; honest remind label, rows and timetable rows too; restricted battery use on the panel, rows and tile; rows on another day labelled by `rowDay`; 10 + 5 browse default; a drive's parking left at the editor's 5 counts 5; no-break times; window times; saved navigation; malformed links) | 36 | pass |
 | `:app` CommuteEditorTest (a drive's `No, add minutes for it` saves the 5 min the parking stepper shows; with driver defaults it starts at Seaplane's 12, saves it, names both totals and shows the line help, and the usual-parking line under 12) | 2 | pass |
 | `:app` DriverDefaultsTest, DriverDefaultsAppTest, DriverDefaultsScreenshotTest ([Driver defaults](#driver-defaults): the line on every surface from one plan, the sheet default, the editor's start value; 4 goldens) | 17 | pass |
@@ -3380,7 +3385,7 @@ noted.
   off"; the sheet says the alert can't sound and offers `Open notification
   settings`, with no filled bell.
 - **Route picker:** in uiautomator every row is `clickable=true`, the current
-  `San Francisco Ferry Building` included; tapping it moved on to `Going to`.
+  `San Francisco Ferry Building` included.
 - **Rows at 5:05 PM:** `5:20 PM ferry, past leave time` is a plain
   `android.view.View` (`clickable=false`), not a disabled button; the catchable
   rows are buttons. With a reminder on the 5:20 it stays a button (it opens the
@@ -3426,8 +3431,7 @@ noted:
 - **First launch** (cleared data): a blank launch frame (no splash icon),
   then the masthead, then the answer; no `Getting the timetable…`.
 - **Process death** with the full timetable open (`am kill` in the
-  background): reopening shows the timetable again. The route picker keeps its
-  `Going to` step through a rotation.
+  background): reopening shows the timetable again.
 - **Widget** on the Pixel launcher at its default 2×2: content centred over
   the wave; at font scale 2.0 (after a redraw) `Leave` / `5:00` / `5:20 ferry`
   with `Demo`, nothing clipped. The pin dialog previews the small single

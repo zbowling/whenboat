@@ -12,7 +12,9 @@
     <string name="switch_direction">Cambiar sentido</string>
     <string name="pick_terminal">elegir</string>
     <string name="flip_to">mostrar de %1$s a %2$s</string>
-    <string name="change_route">Elegir otra ruta</string>
+    <string name="stop_to">Hasta %1$s</string>
+    <string name="change_from">cambiar desde dónde sales</string>
+    <string name="change_to">cambiar a dónde vas</string>
     <string name="full_timetable">Horario completo</string>
     <string name="setup_commute">Configurar mi trayecto</string>
     <string name="back_to_commute">Volver a mi trayecto</string>
@@ -334,7 +336,6 @@
     <string name="spoken_reminder_about">recordatorio hacia {time|art} %1$s</string>
     <string name="spoken_reminder_notifications_off">recordatorio para {time|art} %1$s, pero las notificaciones están desactivadas</string>
     <string name="spoken_reminder_restricted">recordatorio para {time|art} %1$s, pero el uso de batería está restringido</string>
-    <string name="route_spoken">De %1$s a %2$s</string>
     <string name="route_spoken_from">%1$s, a %2$s</string>
     <string name="dock_route_spoken">De %1$s, a %2$s</string>
     <string name="summary_none">Todavía no se descargó ningún horario.</string>

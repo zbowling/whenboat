@@ -112,6 +112,7 @@ import dev.whenboat.app.ui.PinMap
 import dev.whenboat.app.ui.PinUi
 import dev.whenboat.app.ui.ReminderDelivery
 import dev.whenboat.app.ui.ReminderSheet
+import dev.whenboat.app.ui.RouteStop
 import dev.whenboat.app.ui.Screen
 import dev.whenboat.app.ui.ScreenMoves
 import dev.whenboat.app.ui.SettingsActions
@@ -376,7 +377,7 @@ private fun Root(vm: AppViewModel) {
     // `Now showing … to …, near you.`: once per visit, for TalkBack. It waits while anything covers the main
     // screen (a sheet, the picker, the notices, another screen, setup), then is dropped if it's no longer true.
     val covered =
-        sheet != null || endsSheet != null || routePicker || advisoryList || stack.lastOrNull() != Screen.Main ||
+        sheet != null || endsSheet != null || routePicker != null || advisoryList || stack.lastOrNull() != Screen.Main ||
             setup != SetupUi.None
     LaunchedEffect(announcement, covered) {
         val said = announcement ?: return@LaunchedEffect
@@ -618,7 +619,7 @@ private fun Root(vm: AppViewModel) {
                                     TrackMotion(
                                         ambient =
                                             settings.waveMotion && !powerSave && sheet == null && endsSheet == null &&
-                                                !routePicker && !advisoryList,
+                                                routePicker == null && !advisoryList,
                                         now = { vm.profile.value.now() },
                                         entered = trackEntered,
                                         splash = { splash.play(splashSound.value) },
@@ -693,7 +694,7 @@ private fun Root(vm: AppViewModel) {
                                                         onStopTrip = trip?.let { id -> { vm.sheets.stopTrip(id) } },
                                                         // Past the leave time the answer moves on; the rider is still on the way.
                                                         tripFerry = tripFerry.takeIf { onTrip != main?.answer?.primary?.sailingId },
-                                                        onRoute = { vm.showRoutePicker(true) },
+                                                        onRoute = vm::showRoutePicker,
                                                         onAnswer = {
                                                             val m = main ?: return@MainActions
                                                             val p = m.answer?.primary ?: return@MainActions
@@ -998,15 +999,17 @@ private fun Root(vm: AppViewModel) {
         }
     }
 
-    if (routePicker) {
+    routePicker?.let { stop ->
+        val shown = main?.route?.let { BrowseRoute(it.from.id, it.to.id) }
         RoutePicker(
+            stop,
             snapshot = snapshot,
-            current = main?.route?.let { BrowseRoute(it.from.id, it.to.id) },
-            onPick = {
-                vm.setBrowse(it)
-                vm.showRoutePicker(false)
+            current = shown,
+            onPick = { id ->
+                shown?.let { vm.trips.pickStop(stop, id, it) }
+                vm.showRoutePicker(null)
             },
-            onDismiss = { vm.showRoutePicker(false) },
+            onDismiss = { vm.showRoutePicker(null) },
             // `Near you`: the engine's nearYou (the closest terminals, quickest first, at most 4), in its order.
             near = remember(snapshot, nearIds) { snapshot.nearTerminals(nearIds) },
             automatic = tripChoice?.source != dev.whenboat.core.engine.TripSource.Pick,
@@ -1031,7 +1034,7 @@ private fun Root(vm: AppViewModel) {
                         else -> vm.here.locateNow()
                     }
                     vm.trips.pick(null)
-                    vm.showRoutePicker(false)
+                    vm.showRoutePicker(null)
                 }.takeIf { settings.tripModel },
             // As on Apple: the located terminal's name, else `Not found yet`, else `Location is off`.
             closestValue =
@@ -1134,19 +1137,21 @@ internal fun carriedOverItems(
     }
 
 /**
- * Choose FROM (any terminal) then TO (only destinations reachable from it). The current one has its radio filled.
+ * Choose the trip's FROM (any terminal) or its TO (only destinations reachable from FROM): one tap on a row is
+ * [onPick]. The current one has its radio filled.
  * On FROM (commute-model.md "The one-tap override"): `Closest to me`, then while location has placed the rider
  * `Near you` ([near]: the engine's `nearYou`, the closest terminals quickest first, at most 4, in its order), then
- * `All terminals` (every one, by name, the near ones included) on both steps. Rows are names only.
+ * `All terminals` (every one, by name, the near ones included) on both stops. Rows are names only.
  * TalkBack hears "Selected" once on FROM: on `Closest to me` while [automatic] (no pick is live), else on the
  * FROM under `Near you` when it is listed there, else under `All terminals`. The radios stay filled on every row
  * of the current terminal.
  */
 @Composable
 internal fun RoutePicker(
+    stop: RouteStop,
     snapshot: dev.whenboat.app.data.TimetableSnapshot,
     current: BrowseRoute?,
-    onPick: (BrowseRoute) -> Unit,
+    onPick: (String) -> Unit,
     onDismiss: () -> Unit,
     onClosest: (() -> Unit)? = null,
     /** Under `Closest to me`: `Location is off` when it is. */
@@ -1155,21 +1160,22 @@ internal fun RoutePicker(
     /** No pick is live: `Closest to me` is the selected row. */
     automatic: Boolean = true,
 ) {
-    var from by rememberSaveable { mutableStateOf<String?>(null) }
+    val leaving = stop == RouteStop.From
+    val at = if (leaving) current?.from else current?.to
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = WB.colors.bg,
         titleContentColor = WB.colors.ink,
-        title = { Text(stringResource(if (from == null) R.string.pick_from else R.string.pick_to)) },
+        title = { Text(stringResource(if (leaving) R.string.pick_from else R.string.pick_to)) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()).selectableGroup()) {
-                val options = if (from == null) snapshot.boardingTerminals else snapshot.destinationsFrom(from)
+                val options = if (leaving) snapshot.boardingTerminals else snapshot.destinationsFrom(current?.from)
                 val pickLabel = stringResource(R.string.pick_terminal)
                 val selectedState = stringResource(R.string.state_selected)
                 val notSelectedState = stringResource(R.string.state_not_selected)
-                val closestSelected = from == null && onClosest != null && automatic
-                val nearSelected = from == null && !closestSelected && near.any { it.id == current?.from }
-                if (from == null && onClosest != null) {
+                val closestSelected = leaving && onClosest != null && automatic
+                val nearSelected = leaving && !closestSelected && near.any { it.id == at }
+                if (leaving && onClosest != null) {
                     Column(
                         Modifier
                             .fillMaxWidth()
@@ -1187,15 +1193,13 @@ internal fun RoutePicker(
                 // drops the click action from a node marked `selected`, so the state is said in words instead.
                 // [spoken]: this row's section is the one where the current terminal is said to be selected.
                 val row: @Composable (dev.whenboat.core.model.Terminal, Boolean) -> Unit = { t, spoken ->
-                    val selected = if (from == null) t.id == current?.from else t.id == current?.to
+                    val selected = t.id == at
                     Row(
                         Modifier
                             .fillMaxWidth()
                             .heightIn(min = 48.dp)
-                            .clickable(role = Role.RadioButton, onClickLabel = pickLabel) {
-                                val f = from
-                                if (f == null) from = t.id else onPick(BrowseRoute(f, t.id))
-                            }.semantics { stateDescription = if (selected && spoken) selectedState else notSelectedState },
+                            .clickable(role = Role.RadioButton, onClickLabel = pickLabel) { onPick(t.id) }
+                            .semantics { stateDescription = if (selected && spoken) selectedState else notSelectedState },
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         RadioButton(
@@ -1211,8 +1215,8 @@ internal fun RoutePicker(
                         )
                     }
                 }
-                // `Near you` only on FROM while location has placed the rider; `All terminals` always, every one, on both steps.
-                val nearShown = from == null && near.isNotEmpty()
+                // `Near you` only on FROM while location has placed the rider; `All terminals` always, on both stops.
+                val nearShown = leaving && near.isNotEmpty()
                 if (nearShown) {
                     Label(stringResource(R.string.trip_near_you), Modifier.padding(top = 12.dp, bottom = 4.dp).semantics { heading() })
                     near.forEach { row(it, nearSelected) }
@@ -1221,7 +1225,7 @@ internal fun RoutePicker(
                     stringResource(R.string.trip_all_terminals),
                     Modifier.padding(top = if (nearShown) 16.dp else 12.dp, bottom = 4.dp).semantics { heading() },
                 )
-                options.forEach { row(it, from != null || (!closestSelected && !nearSelected)) }
+                options.forEach { row(it, !closestSelected && !nearSelected) }
             }
         },
         confirmButton = {},

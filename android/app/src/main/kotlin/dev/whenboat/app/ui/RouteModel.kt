@@ -456,22 +456,24 @@ fun operatorFootnote(
     return operatorLine(board, sailing?.serviceDate ?: localDate(now, board.timeZone), lang)
 }
 
+/** The two stops of the main screen's trip, each its own button. */
+enum class RouteStop { From, To }
+
 /**
- * The route as one spoken element: `Evening, automatic. From … to …`. With
- * the journey line, FROM is the engine's [spokenFrom] (`From San Francisco
- * Ferry Building, 0.6 miles away in a straight line, 15 minutes' walk, to …`).
+ * The FROM stop as heard, led by the [caption]: `Near you. From San Francisco
+ * Ferry Building`. With the journey line it is the engine's [spokenFrom]
+ * (`From …, 0.6 miles away in a straight line, 15 minutes' walk`).
  */
-fun spokenRoute(
+fun spokenFromStop(
     caption: String,
     from: String,
-    to: String,
     spokenFrom: String? = null,
-    words: ChromeWords = ChromeWords.English,
+    lang: String = ENGLISH,
 ): String {
-    val route = if (spokenFrom != null) words.routeSpokenFrom.format(spokenFrom, to) else words.routeSpoken.format(from, to)
-    if (caption.isEmpty()) return route
-    val heard = said(words.lang, caption.lowercase()).replaceFirstChar { it.uppercase() }
-    return heard + tr(words.lang, "punct.sentenceJoin") + route
+    val stop = spokenFrom ?: tr(lang, "you.from", "from" to from)
+    if (caption.isEmpty()) return stop
+    val heard = said(lang, caption.lowercase()).replaceFirstChar { it.uppercase() }
+    return heard + tr(lang, "punct.sentenceJoin") + stop
 }
 
 /** A direction's label for widgets: `EVENING` (in [lang], from the engine's captions). */

@@ -53,6 +53,7 @@ import dev.whenboat.app.ui.MainUiState
 import dev.whenboat.app.ui.PickReason
 import dev.whenboat.app.ui.ReminderDelivery
 import dev.whenboat.app.ui.ReminderSheetContent
+import dev.whenboat.app.ui.RouteStop
 import dev.whenboat.app.ui.SettingsActions
 import dev.whenboat.app.ui.SettingsScreen
 import dev.whenboat.app.ui.SetupActions
@@ -354,7 +355,7 @@ class AccessibilityAuditTest {
         baseline.check(
             "route-picker",
             AccessibilityAudit.compose(compose, "route-picker", dialog = true) {
-                RoutePicker(Demo.snapshot(), sfToAlameda, {}, {}, onClosest = {}, closestValue = "Location is off")
+                RoutePicker(RouteStop.From, Demo.snapshot(), sfToAlameda, {}, {}, onClosest = {}, closestValue = "Location is off")
             },
         )
 

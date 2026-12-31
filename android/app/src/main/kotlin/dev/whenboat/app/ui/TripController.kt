@@ -613,6 +613,32 @@ class TripController(
         }
     }
 
+    /**
+     * The picker's one tap on [stop] of the trip [shown]: the other end stays,
+     * and where no boat goes from a new FROM to it, the engine's likely
+     * destination takes its place. A pick, never the seed.
+     */
+    fun pickStop(
+        stop: RouteStop,
+        terminal: String,
+        shown: BrowseRoute,
+    ) {
+        val pair = if (stop == RouteStop.From) shown.copy(from = terminal) else shown.copy(to = terminal)
+        scope.launch {
+            val p = profile.value
+            val to =
+                if (p.timetable.snapshot.value
+                        .serves(pair)
+                ) {
+                    pair.to
+                } else {
+                    val input = input(p, p.settingsNow(), p.trips.load(), setOf(pair.from))
+                    defaultDestination(input.catalog, input.boards, pair.from, p.now(), input.timeZone)
+                }
+            if (to != null) pick(TripPair(pair.from, to))
+        }
+    }
+
     /** The flip button: the way back, as a pick. */
     fun flip() {
         val c = chosen.value

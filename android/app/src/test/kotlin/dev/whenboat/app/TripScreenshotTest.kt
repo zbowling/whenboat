@@ -37,6 +37,7 @@ import dev.whenboat.app.ui.LocationUi
 import dev.whenboat.app.ui.MainActions
 import dev.whenboat.app.ui.MainScreen
 import dev.whenboat.app.ui.PickReason
+import dev.whenboat.app.ui.RouteStop
 import dev.whenboat.app.ui.SetupActions
 import dev.whenboat.app.ui.SetupUi
 import dev.whenboat.app.ui.TerminalChoice
@@ -205,7 +206,7 @@ class TripScreenshotTest {
                 MainScreen(state, syncing = false, reduceMotion = true, actions = MainActions())
             }
         }
-        val heard = "From San Francisco Ferry Building, ${line.spoken}, to Alameda Seaplane Lagoon Ferry Terminal"
+        val heard = "From San Francisco Ferry Building, ${line.spoken}"
         compose.onAllNodes(hasContentDescription(heard, substring = true)).assertCountEquals(1)
         compose.onAllNodes(hasText("You", substring = true)).assertCountEquals(0)
         compose.onAllNodes(hasContentDescription(line.distance, substring = true)).assertCountEquals(0)
@@ -416,7 +417,7 @@ class TripScreenshotTest {
         var chosen = 0
         compose.setContent {
             WhenBoatTheme(dark = false, highContrast = false) {
-                RoutePicker(Demo.snapshot(), null, {}, {}, onClosest = { chosen++ }, closestValue = "Location is off")
+                RoutePicker(RouteStop.From, Demo.snapshot(), null, {}, {}, onClosest = { chosen++ }, closestValue = "Location is off")
             }
         }
         compose.onNodeWithText("Location is off", useUnmergedTree = true).assertExists()
@@ -460,7 +461,7 @@ class TripScreenshotTest {
         val notFound = ApplicationProvider.getApplicationContext<android.content.Context>().getString(R.string.trip_closest_not_found)
         compose.setContent {
             WhenBoatTheme(dark = false, highContrast = false) {
-                RoutePicker(snapshot, null, {}, {}, onClosest = {}, closestValue = notFound, near = near)
+                RoutePicker(RouteStop.From, snapshot, null, {}, {}, onClosest = {}, closestValue = notFound, near = near)
             }
         }
         compose.onNodeWithText("NEAR YOU").assertExists()
@@ -486,7 +487,7 @@ class TripScreenshotTest {
         val snapshot = Demo.snapshot()
         compose.setContent {
             WhenBoatTheme(dark = false, highContrast = false) {
-                RoutePicker(snapshot, null, {}, {}, onClosest = {}, closestValue = "Location is off")
+                RoutePicker(RouteStop.From, snapshot, null, {}, {}, onClosest = {}, closestValue = "Location is off")
             }
         }
         compose.onNodeWithText("NEAR YOU").assertDoesNotExist()

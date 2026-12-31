@@ -338,14 +338,14 @@ advisory banner").
   (`deviceDistanceUnits`). The rail marks are measured from their texts
   (`RailMark`), so wrapping never moves a dot; three static dots fade out
   after TO. The line, dots and leg are not in the semantics tree: TalkBack
-  hears FROM as `spokenFrom` inside the route's one element
-  (`spokenRoute`; Woodstock's `spokenRoute` with its dock words). Commute-era
+  hears FROM as `spokenFrom` on its button (`spokenFromStop`; Woodstock's
+  route is one element, `spokenRoute` with its dock words). Commute-era
   routes, widgets, the tile, the countdown and notifications never show it
   (`JourneyModelTest`, `TripScreenshotTest`, `WoodstockTripTest`).
 - Directions (`docs/design/directions.md`; both flavors, main screen
   only): one quiet glyph ending the journey line, else after FROM's name
   (`ui/DirectionsButton.kt`); a separate 48 dp target laid over it, since
-  the route is one TalkBack element. The point is the travel table's
+  FROM is one TalkBack element. The point is the travel table's
   (`DriverDefaults.directions`), the links and words `:core Directions`
   with the way of getting to FROM as the mode row shows it
   (`AppSettings.shownGettingThere`: its own, else the default; `other` at
