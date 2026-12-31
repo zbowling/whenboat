@@ -192,14 +192,17 @@ folder if it is here, and from `/tiles/` if not.
 [`bay-land.ts`](../../../../../web/src/lib/client/bay-land.ts) loads nothing until the map is zoomed
 to 2.1. From there [3D Tiles Renderer](https://github.com/NASA-AMMOS/3DTilesRendererJS) picks the models, arranged as a
 tree in [`bay-tree.ts`](../../../../../web/src/lib/client/bay-tree.ts): a block for up to 16 tiles with a fifth of their
-triangles, its far tiles, four quarters cut from each near one as it loads, and the close models. Each level has an error
+triangles, its far tiles, four quarters cut from each finer model as it loads, and the close models. The finer models are
+the files that the apps read ([`bay-finer.ts`](../../../../../web/src/lib/client/bay-finer.ts),
+[how](../../../../domain/content-packs.md#finer-models)): the `.near.glb` files here are what `city.mjs` packs them from.
+Where one doesn't come, the quarters are cut from the far tile. Each level has an error
 in metres, and a finer one comes in where that error is larger than 4 pixels on the screen, so what is near the camera is
 sharper than what is far. A coarser one stays until all that replace it have loaded, and the map's own land shows
 wherever no tile is here. `split.bin` says which of the map's triangles each tile replaces, with those that cross an edge
 cut in two. Up to 400 MB of models stay in memory.
 
 Tiles are packed with meshopt, and the trees are four shapes drawn many times over. The blocks are 11 MB in all, the far tiles
-90 MB and the near ones 154 MB, sent only as they come into view. Positions are kept to 4.5 cm.
+90 MB, sent only as they come into view. Positions are kept to 4.5 cm.
 gltfpack has one step for all the meshes of a file, a share of the largest, so a tree's shape has to stay
 smaller than the tile.
 

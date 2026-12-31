@@ -175,7 +175,7 @@ has those beside a ferry dock, and
 on the screen. The nearest come first, while the picture has triangles left.
 What is drawn stays until all that replaces it is here, so no hole opens.
 The Bay Bridge has its real size close in and grows on the way out.
-Not on: Web. The board loads the same tiles from its own site.
+Not on: Web. The board draws the same tiles, picked by a [library](../design/studies/bay/tiles/README.md#on-the-web).
 
 <!-- code -->
 - Apple: `plan` in [BayCity.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/BayCity.swift)
@@ -191,9 +191,11 @@ downloaded at a time, the nearest to the camera first, and only while the
 view still needs it. The request names the file and nothing of the rider. After
 a failure the app waits a minute. Offline, the simpler models stay.
 [Rules](../domain/content-packs.md#finer-models).
-Not on: Web. The board loads its tiles from its own site as the view needs them.
+The board reads the same files. It loads a few at a time, keeps them in the
+browser's cache, and shows the far model of a tile until its file comes.
 
 <!-- code -->
+- Web: `loadShape` in [bay-finer.ts](../../web/src/lib/client/bay-finer.ts)
 - Apple: `want` in [BayDetail.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/BayDetail.swift)
 - Android: `want` in [BayDetail.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/bay/BayDetail.kt)
 <!-- /code -->

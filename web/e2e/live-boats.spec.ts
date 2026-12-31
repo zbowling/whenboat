@@ -1041,11 +1041,13 @@ test("the city's tiles arrive when the 3D map goes in close", async ({ page }) =
     attribution: "Demo",
   };
   const { problems } = await openBoard(page, { at, mock: { world, vessels } });
-  const tile = /\.(near|far)\.[^/]*glb$/;
+  // The far tiles, and the files of finer ones: a dock's come with the site.
+  const finer = /\/(block-[^/]*\.bin|[0-9a-f]{64}\.deflate)$/;
+  const tile = (url: string) => /\.far\.[^/]*glb$/.test(url) || finer.test(url);
   const asked = new Set<string>();
   const here = new Set<string>();
-  page.on("request", (r) => tile.test(r.url()) && asked.add(r.url()));
-  page.on("requestfinished", (r) => tile.test(r.url()) && here.add(r.url()));
+  page.on("request", (r) => tile(r.url()) && asked.add(r.url()));
+  page.on("response", (r) => r.ok() && tile(r.url()) && here.add(r.url()));
   await page.locator('[data-tab="live"]').click();
   await expect(page.locator("#live-model canvas[role=img]")).toBeVisible();
   expect(asked.size).toBe(0);
@@ -1054,7 +1056,7 @@ test("the city's tiles arrive when the 3D map goes in close", async ({ page }) =
   const near = async () => {
     // Tiles are asked for a frame at a time.
     await page.clock.runFor(50);
-    return [...here].filter((url) => url.includes(".near.")).length;
+    return [...here].filter((url) => finer.test(url)).length;
   };
   await expect.poll(near, { timeout: 25_000, intervals: [100] }).toBeGreaterThan(0);
   expect(problems).toEqual([]);

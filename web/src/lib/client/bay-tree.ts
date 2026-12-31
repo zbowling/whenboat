@@ -1,6 +1,6 @@
 // The 3D Bay's tiles as a 3D Tiles tree, for 3d-tiles-renderer to pick from by how large their error is on the screen.
-// The files are the ones bay-tiles.ts shows: a block, its far tiles, four quarters cut from each near one, and what is
-// added close in.
+// A block and its far tiles are files of the web's own (bay-tiles.ts), as is what is added close in. The levels between
+// are the ones every platform reads (bay-finer.ts), each cut in four quarters.
 import {
   BufferAttribute,
   BufferGeometry,
@@ -14,6 +14,7 @@ import {
 import type { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import table from "../../../brand/bay/tiles/tiles.json";
 import { loadModel } from "./bay-file";
+import { type Finer, finer, loadShape, partial, REST } from "./bay-finer";
 import { urlOf } from "./bay-tiles";
 
 /** Half a tile and half a quarter, in the table's metres. */
@@ -23,7 +24,7 @@ const METRE = 1 / 36000;
 /** The ground and what stands on it reach this high. */
 const HIGHEST = 0.04;
 /** How far each kind of model is from the real thing, in real metres. */
-const ERROR = { map: 270, block: 42, far: 15, near: 5 };
+const ERROR = { map: 270, block: 42, far: 15 };
 const SIDES = [
   [-1, 1],
   [1, 1],
@@ -53,27 +54,25 @@ const content = (name: string) => ({ uri: `${AT}${name}.bay` });
 
 /** The whole tree. The map's own land lies under it until a block is here. */
 export function tree(): object {
-  const quarter = (name: string, tile: number, n: number): Node => {
+  /** A quarter of a tile in its levels from the `level`th on, each in the place of the one before. */
+  const quarter = (name: string, tile: number, n: number, level: number, levels: readonly Finer[]): Node => {
     const [east, south] = SIDES[n] ?? [0, 0];
     const close = `${name}.close${String(n)}`;
+    const next = levels[level + 1];
+    const adds = !next && urlOf(close);
+    const added = { boundingVolume: box(QUARTER * 1.05), geometricError: 0, refine: "ADD", covers: [] } as const;
     return {
-      transform: moved(east * QUARTER, south * QUARTER),
+      ...(level === 0 && { transform: moved(east * QUARTER, south * QUARTER) }),
       boundingVolume: box(QUARTER * 1.05),
-      geometricError: urlOf(close) ? ERROR.near * METRE : 0,
-      refine: "ADD",
-      content: content(`${name}.near${String(n)}`),
+      geometricError: next || adds ? (levels[level]?.error ?? 0) * METRE : 0,
+      refine: next ? "REPLACE" : "ADD",
+      content: content(`${String(tile)}/${String(n)}/${String(level)}`),
       covers: [tile],
-      children: urlOf(close)
-        ? [
-            {
-              boundingVolume: box(QUARTER * 1.05),
-              geometricError: 0,
-              refine: "ADD",
-              content: content(close),
-              covers: [],
-            },
-          ]
-        : [],
+      children: next
+        ? [quarter(name, tile, n, level + 1, levels)]
+        : adds
+          ? [{ ...added, covers: [], content: content(close) }]
+          : [],
     };
   };
   const children = table.blocks.map(({ name, at: [bx = 0, bz = 0], tiles }): Node => {
@@ -95,7 +94,7 @@ export function tree(): object {
           refine: "REPLACE",
           content: content(`${tile}.far`),
           covers: [i],
-          children: SIDES.map((_, n) => quarter(tile, i, n)),
+          children: finer[i]?.length ? SIDES.map((_, n) => quarter(tile, i, n, 0, finer[i] ?? [])) : [],
         };
       }),
     };
@@ -194,11 +193,20 @@ export function quarterOf(model: Group, n: number): Group {
   return out;
 }
 
+/** What this needs of the tiles' engine. */
+interface Engine {
+  preprocessTileset: (json: object, url: string) => Promise<void>;
+  lruCache: { remove: (tile: object) => boolean };
+  dispatchEvent: (event: { type: "needs-update" }) => void;
+}
+
 /** Gives the tiles' engine the tree and its models. */
 export class BayTree {
   readonly name = "BAY_TREE";
-  private tiles: { preprocessTileset: (json: object, url: string) => Promise<void> } | null = null;
-  /** Near models in use by a quarter that is still being cut, or just were. */
+  private tiles: Engine | null = null;
+  /** The engine's tiles that a coarser model stands in for, and when to ask again. */
+  private readonly waiting = new Map<object, ReturnType<typeof setTimeout>>();
+  /** Far models whose quarters stand in for a finer one that didn't come. */
   private readonly whole = new Map<string, Promise<Group>>();
 
   constructor(private readonly loader: GLTFLoader) {}
@@ -217,19 +225,70 @@ export class BayTree {
     return url.startsWith(AT) ? Promise.resolve(new ArrayBuffer(0)) : null;
   }
 
-  async parseToMesh(_: ArrayBuffer, __: unknown, extension: string, url: string) {
+  async parseToMesh(_: ArrayBuffer, node: object | null, extension: string, url: string) {
     if (extension !== "bay") return null;
     const name = url.slice(AT.length, -4);
-    const near = /^(.*\.near)(\d)$/.exec(name);
-    if (!near) return loadModel(this.loader, urlOf(name) ?? "");
-    const [, file = "", n = ""] = near;
-    let model = this.whole.get(file);
-    if (!model) {
-      model = loadModel(this.loader, urlOf(file) ?? "");
-      this.whole.set(file, model);
-      if (this.whole.size > 6) this.whole.delete(this.whole.keys().next().value ?? "");
-      model.catch(() => this.whole.delete(file));
+    const [tile, n, level] = name.split("/").map(Number);
+    if (tile === undefined || n === undefined || level === undefined) return loadModel(this.loader, urlOf(name) ?? "");
+    const [model, found] = await this.finest(tile, n, level);
+    const wanted = finer[tile]?.[level];
+    if (node && wanted && found < level) this.retry(node, wanted);
+    return model;
+  }
+
+  disposeTile(node: object) {
+    clearTimeout(this.waiting.get(node));
+    this.waiting.delete(node);
+  }
+
+  dispose() {
+    for (const timer of this.waiting.values()) clearTimeout(timer);
+    this.waiting.clear();
+  }
+
+  /** Asks for a model again in a while. Once it is here, the engine loads the tile anew in place of what stands in. */
+  private retry(node: object, wanted: Finer) {
+    clearTimeout(this.waiting.get(node));
+    const again = async () => {
+      try {
+        await loadShape(wanted);
+      } catch {
+        if (this.waiting.has(node)) this.retry(node, wanted);
+        return;
+      }
+      if (!this.waiting.has(node)) return;
+      this.tiles?.lruCache.remove(node);
+      this.tiles?.dispatchEvent({ type: "needs-update" });
+    };
+    // A little after the file may be asked for again.
+    this.waiting.set(
+      node,
+      setTimeout(() => void again(), REST + 1000),
+    );
+  }
+
+  /** A quarter of a tile in one of its levels, or in the finest one below it that is here, and which: -1 is the far one. */
+  private async finest(tile: number, n: number, level: number): Promise<[Group, number]> {
+    const { name = "", at: [x = 0, z = 0] = [] } = table.tiles[tile] ?? {};
+    const [east, south] = SIDES[n] ?? [0, 0];
+    for (let l = level; l >= 0; l--) {
+      const model = finer[tile]?.[l];
+      if (!model) continue;
+      try {
+        const here = (u: number, v: number) => u > x === east > 0 && v > z === south > 0;
+        return [partial(await loadShape(model), [x + east * QUARTER, z + south * QUARTER], here), l];
+      } catch (error) {
+        // Without a model here the engine would leave a hole.
+        console.warn(error);
+      }
     }
-    return quarterOf(await model, Number(n));
+    let far = this.whole.get(name);
+    if (!far) {
+      far = loadModel(this.loader, urlOf(`${name}.far`) ?? "");
+      this.whole.set(name, far);
+      if (this.whole.size > 6) this.whole.delete(this.whole.keys().next().value ?? "");
+      far.catch(() => this.whole.delete(name));
+    }
+    return [quarterOf(await far, n), -1];
   }
 }

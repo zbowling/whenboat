@@ -78,6 +78,11 @@ whose index names it. A phone that can't draw it keeps the level before.
   longest unused go. A file it has is never asked for again.
 - None is downloaded in Low Data Mode, with Data Saver on, or in demo mode.
 
+The web board reads the same files: the near tiles beside the docks from its
+copy of the pack's blocks, and the rest from the API, by the index it was built
+with. So a finer model is published once for every platform, and before the
+board or an app that names it.
+
 ## The region pack
 
 The [travel table](travel-time.md) and the [shuttle connection](connections.md)
@@ -186,7 +191,7 @@ The apps don't look in Low Data Mode (iPhone, iPad, Mac), or on a metered
 network with Data Saver on (Android). Downloads live in the system's cache
 folder, which the system may empty; the bundled copy is then used until the
 next look. The web board ships the same contents with each deploy and downloads
-no pack. Demo mode on iPhone, iPad and Mac always uses the bundled copies.
+no pack, only the [finer models](#finer-models). Demo mode on iPhone, iPad and Mac always uses the bundled copies.
 
 Steps and code: [live-boats.md](../flows/live-boats.md#use-the-newest-3d-models).
 
