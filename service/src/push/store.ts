@@ -1,4 +1,5 @@
 // The push Worker's D1 reads and writes (migrations/).
+// Rules: docs/domain/route-alerts.md "What the server keeps".
 
 import type { FlagValue } from "../lib/content/flags.ts";
 import type { AlertSource } from "../lib/types.ts";

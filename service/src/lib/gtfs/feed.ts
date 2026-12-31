@@ -1,6 +1,6 @@
 // Parses only the GTFS tables and fields WhenBoat needs into typed records.
 // Field-level problems are collected as issues; the caller rejects the import
-// if any exist.
+// if any exist. Rules: docs/data-pipeline.md "Static import".
 
 import type { StopAccess } from "../types.ts";
 import { fromGtfsDate } from "../time.ts";

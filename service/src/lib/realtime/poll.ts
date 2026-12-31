@@ -1,7 +1,7 @@
-// One realtime poll for a region: the feeds due on this tick (each has its own
-// interval), budget check + reservation, upstream calls (511), decode,
-// normalize against the current snapshot, then a commit that an
-// older or overlapping poll can never use to undo a newer one. realtime.json
+// Runs one realtime poll for a region (docs/data-pipeline.md "Each poll"). It
+// takes the feeds due on this tick (each has its own interval), checks and
+// reserves the budget, calls upstream (511), decodes, and normalizes against
+// the current snapshot. Its commit can never undo a newer poll's. realtime.json
 // records, per feed, the header of the newest feed it reflects (`feedHeaders`,
 // written with the entries themselves). A feed no newer than that is never
 // published, and the document is written only by compare-and-swap against the

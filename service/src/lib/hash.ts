@@ -1,3 +1,7 @@
+// SHA-256 in hex, for version ids and stored copies (docs/data-pipeline.md
+// "Versions are content-derived"), and the API's ETags (docs/api.md "Caching
+// and validators").
+
 const encoder = new TextEncoder();
 
 const toHex = (buf: ArrayBuffer) => Array.from(new Uint8Array(buf), (b) => b.toString(16).padStart(2, "0")).join("");

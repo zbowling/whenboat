@@ -1,4 +1,5 @@
 // The read of the app stores' reports, daily and when asked. Off for a store without its keys.
+// Rules: docs/operations.md "Store numbers".
 
 import { errorText } from "../lib/errors.ts";
 import { googleAccount } from "../lib/google-auth.ts";

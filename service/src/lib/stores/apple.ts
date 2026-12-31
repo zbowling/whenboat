@@ -1,5 +1,6 @@
 // App Store Connect's daily summary sales report: downloads and updates by app
 // version. The key needs only the Sales and Reports role.
+// Rules: docs/operations.md "Store numbers".
 // https://developer.apple.com/documentation/appstoreconnectapi/get-v1-salesreports
 import { signJwt } from "../jwt.ts";
 import { addDays } from "../time.ts";

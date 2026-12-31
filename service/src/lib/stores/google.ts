@@ -1,6 +1,7 @@
-// Google Play: the monthly install reports in the developer account's Cloud
+// Reads Google Play's monthly install reports, from the developer account's Cloud
 // Storage bucket, and the releases on each track. The service account needs
 // only "View app information and download bulk reports".
+// Rules: docs/operations.md "Store numbers".
 // https://support.google.com/googleplay/android-developer/answer/6135870
 // https://developers.google.com/android-publisher/api-ref/rest/v3/applications.tracks.releases
 import { askGoogleToken, type GoogleAccount } from "../google-auth.ts";

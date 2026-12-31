@@ -1,9 +1,11 @@
-// Workers entrypoint for whenboat-ingest: scheduled, with no public address. Bindings: DATA (R2).
+// Workers entrypoint for whenboat-ingest, which runs on a schedule and has no
+// public address (docs/data-pipeline.md). Bindings: DATA (R2).
 // It also hosts the vehicle-positions poller (vessel-poller.ts), which the API
 // Worker's `/vessels` asks for positions.
 // Secrets (optional; realtime is disabled without one): API_KEY_511 in production,
 // API_KEY_511_NONPROD (a separate token) anywhere else. See run.ts realtimeToken.
-// SWIFTLY_API_KEY (optional): live boat positions for `/vessels`.
+// SWIFTLY_API_KEY and OPENWATERS_TOKEN (each optional): live boat positions for
+// `/vessels`, from the operator's feed and from AIS.
 // The app stores' report keys (optional): stores.ts StoresEnv. The push Worker's
 // admin API can ask for a read of them between runs (StoreReports).
 

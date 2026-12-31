@@ -1,5 +1,6 @@
 // ObjectStore over a local directory (CLI `--out`, tests). Writes are atomic
 // (temp file + rename); conditional writes compare content-derived etags.
+// Publishing depends on them (docs/data-pipeline.md "Publishing").
 
 import { createHash } from "node:crypto";
 import { mkdir, readdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises";

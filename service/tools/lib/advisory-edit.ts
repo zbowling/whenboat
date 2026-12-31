@@ -1,7 +1,7 @@
-// Pure helpers behind tools/advisory.ts:
-// building and editing stored advisories, and checking their scope against
-// what the target environment actually publishes. No I/O except the
+// Builds and edits stored advisories for tools/advisory.ts, and checks their
+// scope against what the target environment publishes. No I/O except the
 // catalog loader, which reads through an ObjectStore.
+// Rules: docs/domain/advisories.md "Authoring" and "CLI".
 
 import { existsSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";

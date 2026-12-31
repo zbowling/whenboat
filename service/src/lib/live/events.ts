@@ -1,7 +1,8 @@
-// Special event service: boats that carry riders to and from a game or a
-// concert, at docks the timetable never calls at. The feed gives such a boat
-// no published sailing, so it is known by where it is, or lately was. Pure:
-// the ingest Worker's poller records the docks (poll.ts), `/vessels` reads them.
+// Recognizes the boats that carry riders to and from a game or a concert, at
+// docks the timetable never calls at (docs/flows/live-boats.md "Recognize
+// special event service"). The feed gives such a boat no published sailing, so
+// it is known by where it is, or lately was. Pure: the ingest Worker's poller
+// records the docks (poll.ts), `/vessels` reads them.
 
 import type { Sightings } from "./boats.ts";
 import { isStill, meters, num, type VehicleFeed, type Vessel } from "./vessels.ts";

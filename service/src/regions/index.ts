@@ -1,3 +1,6 @@
+// The regions as one deployment sees them, without the sources, parking and
+// counts it doesn't have on (docs/data-pipeline.md "Sources a deployment sees").
+
 import { sfbay } from "./sfbay.ts";
 import type { RegionConfig, SourceConfig } from "./types.ts";
 

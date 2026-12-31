@@ -1,4 +1,5 @@
-// Workers entrypoint for whenboat-api. Bindings: DATA (R2, read-only use),
+// Workers entrypoint for whenboat-api, the public API (docs/api.md): it hands
+// the bindings to app.ts, which has the routes. Bindings: DATA (R2, read-only use),
 // TELEMETRY (Analytics Engine, optional), VESSELS (the ingest Worker's
 // vehicle-positions poller, optional: `/vessels` asks it for positions),
 // SHARING (D1, optional: monthly totals of what riders chose to share),
@@ -17,7 +18,7 @@ import { handle, type ApiEnv } from "./app.ts";
 import { admission, type Limiter } from "./limit.ts";
 import type { SearchMemory } from "./search.ts";
 
-/** The poller's one method the API calls (src/ingest/vessel-poller.ts, not imported: the API stays free of it). */
+/** The poller's methods the API calls (src/ingest/vessel-poller.ts, not imported: the API stays free of it). */
 interface VesselPollerRpc extends Rpc.DurableObjectBranded {
   demand(region: string): Promise<void>;
   glance(region: string): Promise<void>;

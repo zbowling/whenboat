@@ -1,4 +1,7 @@
-/** JSON with object keys sorted, so equal content always serializes identically. */
+/**
+ * JSON with object keys sorted, so equal content always serializes identically
+ * (docs/data-pipeline.md "Versions are content-derived").
+ */
 export function stableStringify(value: unknown): string {
   return JSON.stringify(value, (_key, v: unknown) => {
     if (v && typeof v === "object" && !Array.isArray(v)) {

@@ -1,8 +1,10 @@
 #!/usr/bin/env node
-// Builds the timetable snapshot every app bundles (see tools/lib/bundle.ts for
-// the format). Downloads the region's LIVE operator feed, runs the importer,
-// and writes `{region}-snapshot.deflate` plus a `{region}-snapshot.json`
-// provenance sidecar into each app's resources.
+// Builds the timetable snapshot every app bundles (docs/flows/timetable-data.md
+// "Start from the bundled copy"). The format is in tools/lib/bundle.ts.
+// Downloads the LIVE feed of every source the deployment has on, builds the
+// transcribed ones from the config, runs the importer, and writes
+// `{region}-snapshot.deflate` plus a `{region}-snapshot.json` provenance
+// sidecar into each app's resources.
 //
 //   node tools/bundle-snapshot.ts [--region sfbay] [--file [SOURCE=]feed.zip]… [--now RFC3339] [--out DIR]
 //                                 [--env production] [--quiet]

@@ -1,3 +1,7 @@
+// Unzips a feed's tables within size limits and checks each one's CRC-32, so a
+// damaged ZIP is refused and never cut short (docs/data-pipeline.md "Static
+// import", step 2).
+
 import { unzipSync } from "fflate";
 
 export interface UnzipLimits {

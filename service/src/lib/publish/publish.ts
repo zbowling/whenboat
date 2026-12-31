@@ -1,6 +1,7 @@
-// Publishing a snapshot: immutable version objects first, then a
-// compare-and-swap on current.json. A run that lost the race, or that carries
-// older source data than the current pointer, never replaces it.
+// Publishes a snapshot, the immutable version objects first and then a
+// compare-and-swap on current.json (docs/data-pipeline.md "Publishing"). A run
+// that lost the race, or that carries older source data than the current
+// pointer, never replaces it.
 //
 // Cleanup is coordinated through the same pointer, all the way to the delete.
 // A run claims the unreferenced versions it will delete (`retiring`, by CAS),

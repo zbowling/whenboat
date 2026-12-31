@@ -1,5 +1,6 @@
-// The trips of the parsed feeds, by service, before they are given dates
-// (import.ts), and the terminals they call at.
+// Lists the parsed feeds' trips by service, before import.ts gives them dates, and
+// the terminals they call at. It also joins the stay-aboard runs.
+// Rules: docs/data-pipeline.md "Stay-aboard through trips" and "Terminals".
 
 import type { SourceConfig } from "../../regions/types.ts";
 import { throughTripId } from "../through.ts";

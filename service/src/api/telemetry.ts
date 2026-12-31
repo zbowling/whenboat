@@ -1,6 +1,7 @@
 // POST /v1/telemetry → Workers Analytics Engine. Anonymous route counts only:
 // the body and the client IP are never stored or logged; geography comes from
 // Cloudflare's edge geolocation at the configured precision.
+// Rules: docs/privacy/telemetry.md.
 
 import { isObject } from "../lib/json.ts";
 import { regionById } from "../regions/index.ts";

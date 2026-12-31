@@ -1,4 +1,7 @@
-// Object keys. Everything under versions/{version}/ is immutable once
+// Names a region's objects in R2, from the timetable to the state of its
+// imports (docs/data-pipeline.md "Publishing"). The basemap, the content packs,
+// the address search's index and the app stores' reports are named where they
+// are written. Everything under versions/{version}/ is immutable once
 // version.json (the completion marker) exists, except terminals.json's
 // `retired` list: it depends on the version this one replaces, so a publish
 // recomputes it against the pointer it is about to replace (publish.ts).
@@ -25,7 +28,7 @@ export const keys = {
   parkingUsual: (region: string) => `regions/${region}/parking/usual.json`,
   /** How full each boat usually is, from past counts (lib/busy/counts.ts); read by `/busy`. */
   busy: (region: string) => `regions/${region}/busy.json`,
-  /** WhenBoat advisories (docs/domain/advisories.md); written only by tools/advisory.ts. */
+  /** WhenBoat advisories (docs/domain/advisories.md); written by tools/advisory.ts and the admin API. */
   advisories: (region: string) => `regions/${region}/advisories.json`,
   ingestStatus: (region: string) => `regions/${region}/status/ingest.json`,
   staticFetchState: (region: string) => `regions/${region}/state/static-fetch.json`,

@@ -1,4 +1,5 @@
-// Service-day expansion from calendar.txt (optional) and calendar_dates.txt.
+// Works out which dates each service runs on, from calendar.txt (optional) and
+// calendar_dates.txt. Rules: docs/data-pipeline.md "Coverage" and "Standing schedules".
 
 import { addDays, isoWeekday } from "../time.ts";
 import type { Feed } from "./feed.ts";

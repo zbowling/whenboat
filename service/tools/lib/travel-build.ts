@@ -1,7 +1,8 @@
-// The precompute (docs/domain/travel-time.md "Precompute pipeline", steps 1–10,
-// and "Routing and the precompute (bike)"): inputs and provenance, the snap
+// Computes the travel-time table (docs/domain/travel-time.md "Precompute
+// pipeline", steps 1–10). It does the inputs and provenance, the snap
 // check, one `/spt` tree per access point and profile, the ferry check,
 // samples, presence, the lattice fill and the walk, drive and bike cell rules.
+// Bike rules: the same page, "Routing and the precompute (bike)".
 // Talks only to a local GraphHopper (travel-gh.ts).
 
 import { createHash } from "node:crypto";

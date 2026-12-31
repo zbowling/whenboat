@@ -1,4 +1,5 @@
-// Google's sign-in for a service account.
+// Signs a service account in to Google, for Android's pushes and Google Play's
+// reports (docs/operations.md "Route alert pushes", "Store numbers").
 import { signJwt } from "./jwt.ts";
 
 export interface GoogleAccount {

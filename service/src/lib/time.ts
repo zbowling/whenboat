@@ -1,6 +1,6 @@
 // Date and instant helpers. Service dates are `YYYY-MM-DD` strings in the
 // region's zone; instants are epoch milliseconds, rendered as RFC 3339 with
-// the zone's UTC offset at that instant.
+// the zone's UTC offset at that instant. Rules: docs/api.md "Time and dates".
 
 export const DAY_MS = 86_400_000;
 

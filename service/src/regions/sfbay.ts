@@ -1,3 +1,7 @@
+// Configures the San Francisco Bay (docs/data-pipeline.md "Several operators in
+// one region"): its operators and feeds, terminals, boats, parking, and the
+// points a rider walks, bikes or drives to.
+
 import type { LotConfig, ParkingRule } from "../lib/parking/types.ts";
 import { sfbayFleet } from "./sfbay-fleet.ts";
 import { ANGEL_ISLAND_FERRY_PAGE, ANGEL_ISLAND_TIBURON_FERRY } from "./transcribed/angel-island-tiburon-ferry.ts";
@@ -481,7 +485,7 @@ export const sfbay: RegionConfig = {
       walk: [{ e6: [37777170, -122298320], source: "gtfs", ref: "stop 7207" }],
       drive: { e6: [37777165, -122298224], source: "osm", ref: "car snap of GTFS stop 7207 onto Ferry Point (9 m)" },
       dropOffMinutes: 1,
-      // Owner's figure: about 3 min to park. From central Alameda, about 2 mi from Seaplane
+      // About 3 min to park. From central Alameda, about 2 mi from Seaplane
       // (public proxy: Littlejohn Park), under 15 min door to the ferry by car, most days.
       parkAndWalkMinutes: 3,
       approachDelayMinutes: 0,

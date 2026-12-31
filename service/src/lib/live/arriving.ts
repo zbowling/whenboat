@@ -1,8 +1,10 @@
-// Boats whose feed moves on to the return trip before they dock. The feed can
-// name the next sailing of a boat's run up to a minute early, while the boat is
-// still coming in, so its row would show the return trip's departure. Pure: the
-// ingest Worker's poller records where each boat last lay still (poll.ts), and
-// `/vessels` keeps the sailing the boat is finishing until it docks.
+// Keeps a boat on the sailing it is finishing when its feed moves on to the
+// return trip before it docks (docs/flows/live-boats.md "Keep the sailing until
+// the boat docks"). The feed can name the next sailing of a boat's run up to a
+// minute early, while the boat is still coming in, so its row would show the
+// return trip's departure. Pure: the ingest Worker's poller records where each
+// boat last lay still (poll.ts), and `/vessels` keeps the sailing the boat is
+// finishing until it docks.
 
 import type { DayTrip } from "../types.ts";
 import type { Sightings } from "./boats.ts";

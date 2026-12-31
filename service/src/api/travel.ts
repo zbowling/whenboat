@@ -1,8 +1,8 @@
-// POST /v1/regions/{region}/travel: routed travel between a point and a
-// terminal (docs/domain/travel-router.md). Nothing of a question is kept: it
-// comes in the request's body, since web servers, proxies and Cloudflare's
-// request analytics keep addresses, and no cache holds its answer, since
-// there are few enough points on the grid to try them all against a key.
+// Answers POST /v1/regions/{region}/travel with routed travel between a point
+// and a terminal (docs/domain/travel-router.md). Nothing of a question is kept:
+// it comes in the request's body, since web servers, proxies and Cloudflare's
+// request analytics keep addresses, and no cache holds its answer, since there
+// are few enough points on the grid to try them all against a key.
 
 import type { Spent } from "../lib/router/cap.ts";
 import {

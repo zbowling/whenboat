@@ -1,5 +1,6 @@
-// What a route answers from: the object store, read once per request, and the
-// JSON made of it.
+// Reads what a route answers from, once per request, and makes its JSON and
+// ETag (docs/api.md "Caching and validators"). Production never serves
+// synthetic data: its pointer reads as none (docs/api.md "Production guarantees").
 
 import { etagFor } from "../lib/hash.ts";
 import { keys } from "../lib/publish/layout.ts";

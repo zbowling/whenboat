@@ -1,6 +1,8 @@
-// The admin API (contracts/admin.yaml): WhenBoat's advisories, the feature
-// flags, what was pushed, how the service is doing, usage counts (usage.ts) and
-// how the router is used (admin-router.ts).
+// Checks the admin API's key and picks the answer (docs/operations.md "Admin API").
+// The contract is contracts/admin.yaml. It covers WhenBoat's advisories, the feature
+// flags, what was pushed, how the service is doing, the app stores' numbers
+// (admin-stores.ts), usage counts (usage.ts) and how the router is used
+// (admin-router.ts).
 // A bearer token opens all of it, and each client has its own. Only a token's
 // SHA-256 is stored here, so nothing on the server can be used as one. No CORS:
 // a web page on another site can't call it.

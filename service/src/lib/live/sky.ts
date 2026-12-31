@@ -1,7 +1,9 @@
-// How much of the sky is cloud, from a National Weather Service station's
-// recent observations (https://www.weather.gov/documentation/services-web-API):
-// `/vessels` passes it on for the 3D map's clouds and light. It is a picture
-// only, never part of an answer.
+// Reads how much of the sky is cloud from a weather station's recent
+// observations (docs/flows/live-boats.md "Show the sky as it is"). The station
+// is the National Weather Service's
+// (https://www.weather.gov/documentation/services-web-API), and `/vessels`
+// passes the cover on for the 3D map's clouds and light. It is a picture only,
+// never part of an answer.
 
 import { isObject } from "../json.ts";
 

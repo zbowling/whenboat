@@ -1,8 +1,10 @@
 #!/usr/bin/env node
-// Measures, on the REAL feed in Node: a full static import (wall, CPU, memory),
-// publish-side serialization, a worst-case realtime poll, and API cache-miss
-// CPU per request. Results print as JSON and are saved under .data/measure/.
-// The workerd counterpart is test/feed-workerd/import.feed.ts (npm run test:feed).
+// Measures what an import, a realtime poll and the API cost on the real feed,
+// in Node. It times a full static import (wall, CPU, memory), publish-side
+// serialization, a worst-case realtime poll, and API cache-miss CPU per
+// request. Results print as JSON and are saved under .data/measure/. The
+// workerd counterpart is test/feed-workerd/import.feed.ts (npm run test:feed).
+// The results are in docs/data-pipeline.md "Where the static import runs".
 //
 //   node --expose-gc tools/measure-import.ts [--file feed.zip] [--runs 7]
 

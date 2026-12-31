@@ -1,5 +1,5 @@
-// What the admin API's answers share: the days a caller asks for, and JSON that
-// nothing may keep.
+// Reads the days an admin API caller asks for, and answers with JSON that
+// nothing may keep (docs/operations.md "Admin API").
 
 import { badRequest } from "../api/http.ts";
 import { MAX_DAYS } from "../lib/usage.ts";

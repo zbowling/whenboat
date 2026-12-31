@@ -1,5 +1,6 @@
 // Minimal object-store interface over R2 (Workers binding), R2's S3 API, a
 // local directory, or memory. Etags are opaque, unquoted strings.
+// Publishing depends on its conditional writes (docs/data-pipeline.md "Publishing").
 
 export interface ObjectInfo {
   etag: string;

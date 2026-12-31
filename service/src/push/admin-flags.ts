@@ -1,5 +1,6 @@
-// The admin API's feature flags: the app pack's settings, switched in the
+// Answers the admin API's feature flags, the app pack's settings switched in the
 // published index (lib/content/flags.ts).
+// Rules: docs/domain/content-packs.md "Switching a setting".
 
 import committed from "../../content/app.json" with { type: "json" };
 import { badRequest, notFound, unavailable } from "../api/http.ts";

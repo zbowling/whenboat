@@ -1,5 +1,6 @@
-// `/vessels` and `/boats`: where the boats are, and the likely boat of each
-// sailing, from the feeds the ingest Worker's poller stores (lib/live).
+// Answers `/vessels` (where the boats are) and `/boats` (the likely boat of each
+// sailing) from the feeds the ingest Worker's poller stores (lib/live).
+// Rules: docs/flows/live-boats.md and docs/flows/likely-boat.md.
 
 import { errorText } from "../lib/errors.ts";
 import { aisVessels, type StoredAis } from "../lib/live/ais.ts";

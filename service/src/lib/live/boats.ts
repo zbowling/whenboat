@@ -1,7 +1,8 @@
-// The boat likely to run each sailing (`/boats`). Pure: the ingest Worker's
-// poller records which boat reported which sailing (poll.ts), and the API
-// joins that record to the day files' `block` (a GTFS block: the run of
-// sailings one vehicle is planned to make).
+// Names the boat likely to run each sailing, for `/boats`
+// (docs/flows/likely-boat.md). Pure: the ingest Worker's poller records which
+// boat reported which sailing (poll.ts), and the API joins that record to the
+// day files' `block` (a GTFS block: the run of sailings one vehicle is planned
+// to make).
 
 import type { DayFile, DayTrip } from "../types.ts";
 import { recordEvents, type EventDock } from "./events.ts";

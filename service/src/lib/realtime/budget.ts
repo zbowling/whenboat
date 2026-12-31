@@ -2,7 +2,7 @@
 // every retry) counts against one sliding hourly window per token. The same
 // file (`state/realtime-511.json`) holds the per-feed schedule, the feeds 511
 // refused (a rejected key, a feed it doesn't have) and the route ids learned
-// from trip updates.
+// from trip updates. Rules: docs/data-pipeline.md "Budget arithmetic".
 
 export const WINDOW_MS = 3600_000;
 /** 511's quota per token: every response says `RateLimit-Limit: 60` (per hour). We stay well below it. */

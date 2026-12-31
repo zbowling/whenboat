@@ -1,6 +1,7 @@
 // Decoded GTFS-RT → the public Realtime document. Joins only on
 // (service date, trip id) against published day files; anything unknown or
 // ambiguous is dropped rather than guessed. Alerts never change predictions.
+// Rules: docs/data-pipeline.md "Each poll".
 
 import { addDays, formatInstant, fromGtfsDate, localDate, parseInstant } from "../time.ts";
 import type { DayFile, DayStop, DayTrip, RealtimeAlert, RealtimeDoc, RealtimeStop, RealtimeTrip } from "../types.ts";

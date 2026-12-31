@@ -1,5 +1,6 @@
-// Ingest failure tracking. Written only when the state changes, so a healthy
-// run that finds nothing new performs zero writes. Both writes are
+// Ingest failure tracking (docs/data-pipeline.md "One source failing").
+// Written only when the state changes, so a healthy run that finds nothing new
+// performs zero writes. Both writes are
 // compare-and-swap (re-read and redone on a conflict), so overlapping runs
 // (the scheduled import and a manual `npm run import`) never lose a failure,
 // and a run's success never clears a failure recorded after it started. The

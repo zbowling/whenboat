@@ -1,7 +1,8 @@
-// The vehicle-positions poller: one Swiftly request, stored for `/vessels`.
-// Runtime-neutral (the ingest Worker's Durable Object calls it; tests call it
-// directly). One poller per environment keeps the key's request count fixed,
-// whatever the API's traffic.
+// Makes one request for boat positions, AIS reports or cloud cover, and stores
+// the answer for `/vessels` (docs/flows/live-boats.md "Ask the feed once for
+// everyone"). Runtime-neutral (the ingest Worker's Durable Object calls it;
+// tests call it directly). One poller per environment keeps the key's request
+// count fixed, whatever the API's traffic.
 
 import { isObject } from "../json.ts";
 import { keys } from "../publish/layout.ts";

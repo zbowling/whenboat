@@ -1,5 +1,6 @@
 // AWS Signature Version 4 for S3-compatible APIs (R2's S3 endpoint).
-// WebCrypto only, so it runs in Node and Workers.
+// WebCrypto only, so it runs in Node and Workers. The key it signs with:
+// docs/operations.md "Rotate credentials".
 
 const encoder = new TextEncoder();
 

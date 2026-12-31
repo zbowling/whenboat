@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Builds the travel-time table (docs/domain/travel-time.md "Precompute
-// pipeline") from a local GraphHopper 11.1. Run by hand, never in CI
-// or a Worker; it refuses any GraphHopper not on this machine.
+// pipeline") from a GraphHopper 11.1 server on this machine, and refuses any other.
+// Run by hand, never in CI or a Worker.
 //
 //   npm run travel -- build    [--terminal SLUG]… [--out DIR] [--skip-validate]
 //   npm run travel -- validate [--dir DIR]

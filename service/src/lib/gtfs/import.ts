@@ -1,6 +1,7 @@
-// GTFS ZIP bytes → validated, normalized snapshot (version meta, terminal
-// catalog, one DayFile per covered service date). Pure: no I/O, runs in
-// Workers and Node. Any validation error rejects the whole import.
+// Turns the sources' GTFS ZIPs into one checked snapshot: the version's meta, the
+// terminal catalog and a DayFile for each covered service date. Pure: no I/O, runs
+// in Workers and Node. Any validation error rejects the whole import.
+// Rules: docs/data-pipeline.md "Static import".
 
 import type { RegionConfig, SourceConfig, StandingHoliday } from "../../regions/types.ts";
 import { sha256Hex } from "../hash.ts";

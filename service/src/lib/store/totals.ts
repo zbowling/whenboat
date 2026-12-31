@@ -1,4 +1,5 @@
 // The monthly totals of what riders chose to share, in D1 (migrations-sharing/).
+// Rules: docs/flows/sharing.md "Send what was shared", "Read the counts".
 import type { SharedTotal, SharedTotals, StoredTotal } from "../../api/sharing.ts";
 
 export class D1Totals implements SharedTotals {

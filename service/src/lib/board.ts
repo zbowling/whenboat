@@ -1,4 +1,5 @@
-// Board building: day files + optional realtime → DepartureBoard.
+// Builds a pair's departure board from day files and, when there is one, the
+// realtime document. Rules: docs/domain/leave-time.md "Boards (offline)".
 // Pinned by service/fixtures/boards/cases.json. Same algorithm as the clients
 // (web/src/lib/engine/board.ts, Swift, Kotlin); keep them in lockstep.
 

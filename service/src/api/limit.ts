@@ -1,7 +1,8 @@
-// Per-client rate limit on the API's uncached work: a storage read, the
-// vehicle-positions poller, a basemap range or a telemetry post. Cache hits
-// never count. The client's IP address is the limiter's key and nothing
-// else: never stored or logged.
+// Limits each client's uncached work on the API (docs/api.md "Rate limit"): a
+// storage read, the vehicle-positions poller, a basemap range or content file,
+// and a telemetry, sharing, travel or search post. Cache hits never count. The
+// client's IP address is the limiter's key and nothing else: never stored or
+// logged.
 
 import { errorText } from "../lib/errors.ts";
 

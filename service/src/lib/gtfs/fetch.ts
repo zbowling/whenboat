@@ -1,4 +1,5 @@
-// Conditional, size-bounded download of a static GTFS ZIP.
+// Conditional, size-bounded download of a static GTFS ZIP (docs/data-pipeline.md
+// "Static import", step 1).
 
 import { readBounded } from "../bytes.ts";
 
