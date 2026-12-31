@@ -49,6 +49,7 @@ import dev.whenboat.core.model.DepartureBoard
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
@@ -226,9 +227,12 @@ class L10nFixtureTest {
                         "arrival" to live.line(k.arrival?.line),
                         // A line's words only: its timer and plain form are the English case's own.
                         "lines" to JsonArray(k.lines.map { words(live.line(it)) }),
+                        "spoken" to JsonPrimitive(k.spoken),
                     ),
                 )
-            assertEquals(c["expect"], got, "${c["case"].str} ${c["lang"].str}")
+            // Not every case has the whole sentence.
+            val expect = c["expect"]!!.jsonObject
+            assertEquals(expect, JsonObject(got.filterKeys { it != "spoken" || it in expect }), "${c["case"].str} ${c["lang"].str}")
         }
     }
 
