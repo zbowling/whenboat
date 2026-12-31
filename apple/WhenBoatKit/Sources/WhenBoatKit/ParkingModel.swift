@@ -46,6 +46,7 @@ public extension ParkingDoc {
 
     private var isReadable: Bool {
         TimeZone(identifier: timeZone) != nil && lots.allSatisfy(\.isReadable)
+            && (garages?.allSatisfy(\.source.isReadable) ?? true)
             && (usual?.profiles.allSatisfy(\.isReadable) ?? true)
             && live.readings.allSatisfy { WBTime.parse($0.interval.end) != nil && WBTime.parse($0.liveUntil) != nil }
     }
@@ -68,9 +69,13 @@ private extension ParkingDoc.UsualLevels {
     }
 }
 
+private extension ParkingDoc.Source {
+    var isReadable: Bool { url.hasPrefix("https://") && URL(string: url) != nil && ParkingDoc.isDate(checked) }
+}
+
 private extension ParkingDoc.Lot {
     var isReadable: Bool {
-        source.url.hasPrefix("https://") && URL(string: source.url) != nil && ParkingDoc.isDate(source.checked)
+        source.isReadable
             && rules.allSatisfy { rule in
                 ParkingDoc.isDate(rule.from) && rule.until.map(ParkingDoc.isDate) ?? true
                     && rule.paid.allSatisfy { paid in

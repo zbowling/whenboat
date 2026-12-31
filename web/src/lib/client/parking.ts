@@ -47,6 +47,9 @@ const isUsual = (u: Record<string, unknown>) =>
   u.levels.every((l) => whole(l, 0, 100)) &&
   minuteOf(String(u.start)) + (u.levels.length - 1) * Number(u.stepMinutes) < 24 * 60;
 
+const isSource = (x: unknown) =>
+  isRecord(x) && str(x.name) && String(x.url).startsWith("https://") && isDate(x.checked);
+
 /** Every field the engine reads, so a malformed copy can't stop the board drawing. */
 export const isParkingDoc = (x: unknown): x is ParkingDoc =>
   isRecord(x) &&
@@ -60,10 +63,7 @@ export const isParkingDoc = (x: unknown): x is ParkingDoc =>
       num(l.spaces.cars) &&
       (l.pay === undefined || isPay(l.pay)) &&
       [l.spaces.ev, l.spaces.ada, l.spaces.motorcycles].every(numOrNull) &&
-      isRecord(l.source) &&
-      str(l.source.name) &&
-      String(l.source.url).startsWith("https://") &&
-      isDate(l.source.checked) &&
+      isSource(l.source) &&
       list(
         l.rules,
         (r) =>
@@ -78,6 +78,8 @@ export const isParkingDoc = (x: unknown): x is ParkingDoc =>
           ),
       ),
   ) &&
+  (x.garages === undefined ||
+    list(x.garages, (g) => str(g.terminal) && str(g.address) && whole(g.freeHours, 1, 24) && isSource(g.source))) &&
   isRecord(x.live) &&
   str(x.live.status) &&
   typeof x.live.synthetic === "boolean" &&
@@ -213,15 +215,16 @@ export function drawParking(el: HTMLDetailsElement, text: ParkingText | null, la
   if (box.dataset.facts === facts) return;
   box.dataset.facts = facts;
   const labels = parkingLabels(lang);
-  const { price, pay, spaces, full, source, sourceUrl } = text.facts;
+  const { price, pay, spaces, full, validate, source, sourceUrl } = text.facts;
   const row = (label: string, lines: (Node | string)[]) =>
-    h("div", {}, h("dt", {}, label), ...lines.map((l) => h("dd", {}, l)));
+    lines.length ? [h("div", {}, h("dt", {}, label), ...lines.map((l) => h("dd", {}, l)))] : [];
   box.replaceChildren(
-    row(labels.price, price),
-    ...(pay.length ? [row(labels.pay, pay)] : []),
-    row(labels.spaces, spaces),
-    row(labels.full, [...(text.hours.length ? [hourChart(text.hours)] : []), ...full]),
-    row(
+    ...row(labels.price, price),
+    ...row(labels.pay, pay),
+    ...row(labels.spaces, spaces),
+    ...row(labels.full, [...(text.hours.length ? [hourChart(text.hours)] : []), ...full]),
+    ...row(labels.validate, validate),
+    ...row(
       labels.source,
       source.map((s) => h("a", { href: sourceUrl, target: "_blank", rel: "noopener noreferrer" }, s)),
     ),

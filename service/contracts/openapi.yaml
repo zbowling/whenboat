@@ -1599,6 +1599,10 @@ components:
         region: { type: string }
         timeZone: { type: string }
         lots: { type: array, items: { $ref: "#/components/schemas/ParkingLot" } }
+        garages:
+          type: array
+          description: Garages that validate a ferry rider's parking ticket. Absent on older servers.
+          items: { $ref: "#/components/schemas/ParkingGarage" }
         live:
           type: object
           required: [status, synthetic, checkedAt, readings]
@@ -1718,6 +1722,23 @@ components:
                 word: { type: string }
                 to: { type: string }
                 zone: { type: string }
+        source:
+          type: object
+          required: [name, url, checked]
+          properties:
+            name: { type: string }
+            url: { type: string, format: uri }
+            checked: { type: string, format: date }
+
+    ParkingGarage:
+      type: object
+      description: A garage beside the terminal where a ferry rider's parking ticket is validated, at the dock or on the boat. Its size isn't known.
+      required: [id, terminal, address, freeHours, source]
+      properties:
+        id: { type: string }
+        terminal: { $ref: "#/components/schemas/Slug" }
+        address: { type: string, description: Number and street. }
+        freeHours: { type: integer, minimum: 1, description: Hours a validated ticket parks free. }
         source:
           type: object
           required: [name, url, checked]

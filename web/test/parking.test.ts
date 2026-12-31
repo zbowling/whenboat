@@ -27,7 +27,7 @@ interface Row {
   detail: string | null;
   spoken: string;
 }
-type Facts = Record<"price" | "spaces" | "full" | "source", string[]>;
+type Facts = Record<"price" | "pay" | "spaces" | "full" | "validate" | "source", string[]>;
 interface Case extends Input {
   expect: {
     kind: string;

@@ -18,6 +18,9 @@ shipped alongside.
 - `Your ferries`, at the top when you tap where you're leaving from: the routes
   you pinned, one tap to switch, with a star and a bell on each.
 - After an update, a small sheet under the countdown offers what is new, once.
+- Driving to the Oakland ferry: a line under the answer says to park at
+  101 Washington St and validate at the dock or on the boat. Its details give
+  the free hours. On the web, iPhone, iPad, Mac and Android.
 - A bell beside the route turns on `Route alerts` for it, and off again: a
   notification when the ferry operator or WhenBoat posts about that route. On
   iPhone, iPad, Mac and Android, Woodstock included. Alerts are still off

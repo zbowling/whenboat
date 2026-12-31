@@ -85,7 +85,7 @@ Verified parking rules by terminal (checked 2026-12-06):
 |---|---|---|---|---|
 | **Alameda Seaplane** | $0.75/hr or $3/day, **Tue–Thu** (free Mon/Fri/wknd) | 6 AM–4 PM | ParkSmarter (can pay after boarding), text, or kiosk | No |
 | **Harbor Bay** | $0.75/hr or $3/day, **Tue–Thu** (free Mon/Fri/wknd) | 6 AM–4 PM | ParkSmarter (can pay after boarding), text, or kiosk | No |
-| **Oakland (Jack London Sq.)** | **Free up to 12 hrs** with validation (101 Washington St Garage) | Daily | Validate on dock or onboard (near bar/bow); typing the **last 6 digits** works if the barcode scanner balks ($20 lost ticket) | No |
+| **Oakland (Jack London Sq.)** | **Free up to 12 hrs** with validation (101 Washington St Garage) | Daily | Validate on dock or onboard ($20 lost ticket) | No |
 | **Vallejo** | **~$8 / 24 hrs** (~$50/mo) | **24/7/365** | City of Vallejo waterfront garage & surface lots | Yes (up to 5 days) |
 | **Main Street Alameda** | Free (~324+ spaces) | — | — | No |
 | **Richmond** | Free | — | — | No |

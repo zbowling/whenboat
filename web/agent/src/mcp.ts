@@ -251,7 +251,7 @@ export const TOOLS = [
     name: "terminal_info",
     title: "Ferry terminal details",
     description:
-      "One ferry terminal: where its boats go, wheelchair boarding, the operator's page, and parking where a lot is known (price when the rider gets there, spaces, how to pay).",
+      "One ferry terminal: where its boats go, wheelchair boarding, the operator's page, and parking where a lot or garage is known (price when the rider gets there, spaces, how to pay or validate).",
     inputSchema: {
       type: "object",
       properties: {

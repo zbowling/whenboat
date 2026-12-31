@@ -93,6 +93,7 @@ struct ParkingFixtureTests {
         #expect(got.facts.pay == facts["pay"])
         #expect(got.facts.spaces == facts["spaces"])
         #expect(got.facts.full == facts["full"])
+        #expect(got.facts.validate == facts["validate"])
         #expect(got.facts.source == facts["source"])
     }
 

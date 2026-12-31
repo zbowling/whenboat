@@ -99,8 +99,9 @@ var rules = (() => {
   var CHECKED_MAX_DAYS = 90;
   var LIVE_MAX_MS = 20 * MINUTE;
   var LIVE_AHEAD_MS = 60 * MINUTE;
+  var isOld = (source, now, fetchedAt, today) => now - fetchedAt > COPY_MAX_MS || daysBetween(source.checked, today) > CHECKED_MAX_DAYS;
   function ruleOn(lot, date, now, fetchedAt, today) {
-    if (now - fetchedAt > COPY_MAX_MS || daysBetween(lot.source.checked, today) > CHECKED_MAX_DAYS) return null;
+    if (isOld(lot.source, now, fetchedAt, today)) return null;
     const rule = lot.rules.find((r) => r.from <= date && (!r.until || date < r.until));
     return rule && !rule.unknownOn.includes(date) ? rule : null;
   }

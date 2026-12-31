@@ -246,6 +246,13 @@ describe("the region's lots", () => {
     expect(new Set(lots.map((l) => l.id)).size).toBe(lots.length);
   });
 
+  it("keep the garages apart, where apps that need a price and a size don't look", () => {
+    const [garage, ...others] = sfbay.parking!.garages;
+    expect(others).toEqual([]);
+    expect(garage).toMatchObject({ terminal: "oakland", address: "101 Washington St", freeHours: 12 });
+    expect(lots.map((l) => l.terminal)).not.toContain("oakland");
+  });
+
   it("have the City page's spaces and prices", () => {
     const by = Object.fromEntries(lots.map((l) => [l.id, l]));
     expect(by["alameda-seaplane"]!.spaces).toEqual({ cars: 400, ev: 10, ada: null, motorcycles: null });
@@ -298,6 +305,7 @@ describe("GET /parking", () => {
     const doc = body as ParkingDoc;
     expect(doc.lots.map((l) => l.terminal)).toEqual(["alameda-seaplane", "harbor-bay", "main-street-alameda"]);
     expect(doc.lots.map((l) => l.pay)).toEqual(sfbay.parking!.lots.map((l) => l.pay));
+    expect(doc.garages).toEqual(sfbay.parking!.garages);
     expect(doc.lots[0]!.pay?.text?.zone).toBe("SPLFT");
     expect(doc.live).toEqual({ status: "off", synthetic: false, checkedAt: null, readings: [] });
     expect(JSON.stringify(doc)).not.toContain("evidence");

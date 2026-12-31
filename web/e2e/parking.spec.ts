@@ -90,6 +90,16 @@ test("a rider who drives sees the price, and its details on a tap", async ({ pag
   expect(problems).toEqual([]);
 });
 
+test("a garage that validates says where it is and where to validate, and nothing of its size", async ({ page }) => {
+  const [{ source }] = doc().lots as [ParkingDoc["lots"][number]];
+  const garages = [{ id: "demo-garage", terminal: "sf-ferry-building", address: "1 Demo St", freeHours: 10, source }];
+  await openBoard(page, { path: PATH, prefs: DRIVES, mock: { parking: { ...doc(), lots: [], garages } } });
+  await expect(title(page)).toHaveText("Park at 1 Demo St");
+  await expect(page.locator('[data-parking="detail"]')).toHaveText("Validate at the dock or on the boat");
+  await parking(page).locator("summary").click();
+  await expect(parking(page).locator("dt")).toHaveText(["Price", "Validation", "Source"]);
+});
+
 test("parking changes no answer and no row", async ({ page, context }) => {
   const read = async (p: Page) => [await headline(p).innerText(), await p.locator("#rows").innerText()];
   await openBoard(page, { path: PATH, prefs: DRIVES, mock: { parking: LIVE } });

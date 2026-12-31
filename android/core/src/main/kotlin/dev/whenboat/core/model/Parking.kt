@@ -64,6 +64,16 @@ data class ParkingLot(
     val source: ParkingSource,
 )
 
+/** A garage that validates a rider's parking ticket at the dock or on the boat. */
+@Serializable
+data class ParkingGarage(
+    val id: String,
+    val terminal: String,
+    val address: String,
+    val freeHours: Int,
+    val source: ParkingSource,
+)
+
 @Serializable
 data class ParkingInterval(
     val start: IsoDateTime,
@@ -112,6 +122,8 @@ data class ParkingUsual(
 data class ParkingDoc(
     val timeZone: String,
     val lots: List<ParkingLot>,
+    /** Empty from servers that predate it. */
+    val garages: List<ParkingGarage> = emptyList(),
     val live: ParkingLive,
     /** Empty from servers that predate it. */
     val usual: ParkingUsual = ParkingUsual(),

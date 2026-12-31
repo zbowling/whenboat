@@ -3,7 +3,7 @@
 **The rider's question.** "I'm driving. What does parking cost, and will
 there be room? When does the lot fill up?"
 
-One line about the lot at the terminal the rider leaves from, for the moment
+One line about the lot or garage at the terminal the rider leaves from, for the moment
 they get there. It never changes an answer, a row or a leave alert. After an
 `On my way` trip on a paid day, [one notification](trip-check.md) says to pay.
 
@@ -13,9 +13,10 @@ the size.
 
 ```mermaid
 flowchart TD
-  Q{Does the rider drive to a terminal with a listed lot?}
+  Q{Does the rider drive to a terminal with a listed lot or garage?}
   Q -->|no| Z[No line]
-  Q -->|yes| B{A live count, still fresh?}
+  Q -->|a garage| G[Park at 101 Washington St]
+  Q -->|a lot| B{A live count, still fresh?}
   B -->|yes, and the rider is there within the hour| L[Parking: 32 spaces open]
   B -->|no| U{Usual levels for that weekday and time?}
   U -->|yes| V[Parking: usually almost full]
@@ -48,7 +49,7 @@ manifest that stops listing it hides the line at once.
 ### Show it only to a rider who drives
 
 The line is for the boat on the panel and the terminal it leaves from. It
-needs a rider who drives, and a listed lot. Whether they drive is read in this
+needs a rider who drives, and a listed lot or garage. Whether they drive is read in this
 order (`drives`):
 
 1. From [a saved place](arrive-by.md), only the place's way counts, whatever
@@ -108,6 +109,21 @@ usual levels, how full says `No current parking data`.
 - Web: `parkingText` in [parking.ts](../../web/src/lib/engine/parking.ts)
 - Apple: `text` in [Parking.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/Parking.swift)
 - Android: `parkingText` in [Parking.kt](../../android/core/src/main/kotlin/dev/whenboat/core/engine/Parking.kt)
+<!-- /code -->
+
+### Say where to validate
+
+At a terminal with a garage instead of a lot, the line gives the garage's
+address and says to validate at the dock or on the boat. The details say how
+long a validated ticket parks free, and to take the ticket along and validate
+it before going back. A saved copy over 14 days old, or a page last checked
+over 90 days ago, gives no line. A garage has no bar, no level on the timetable
+and no reminder to pay.
+
+<!-- code -->
+- Web: `garageText` in [parking.ts](../../web/src/lib/engine/parking.ts)
+- Apple: `garage` in [Parking.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/Parking.swift)
+- Android: `garageText` in [Parking.kt](../../android/core/src/main/kotlin/dev/whenboat/core/engine/Parking.kt)
 <!-- /code -->
 
 ### Say how full it usually is
