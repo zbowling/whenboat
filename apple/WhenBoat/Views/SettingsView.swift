@@ -134,6 +134,11 @@ struct PrivacySummaryView: View {
                 Text(
                     "Your timing, reminders and preferences, which are included in your device backup. The trips WhenBoat remembers (which terminals, roughly when, which terminal you were nearest and about how many minutes away), the places you save and the downloaded timetable, which aren't."
                 )
+                #if os(iOS)
+                Text(
+                    "With More exact times on, recent points where you were, rounded to about 50 m, and the travel times from them. They aren't in your backup, and turning it off deletes them."
+                )
+                #endif
             } header: {
                 Text("On this device only").wbFormNote()
             }

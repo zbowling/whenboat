@@ -10423,6 +10423,47 @@
         }
       }
     },
+    "With More exact times on, recent points where you were, rounded to about 50 m, and the travel times from them. They aren't in your backup, and turning it off deletes them." : {
+      "comment" : "Settings, Privacy summary",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Con Tiempos más exactos activado, puntos recientes donde estuviste, redondeados a unos 50 metros, y los tiempos de viaje desde ellos. No se incluyen en el respaldo y se borran al desactivarlo."
+          }
+        },
+        "fil" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kapag naka-on ang Mas eksaktong oras, ang mga huling puntong kinaroonan mo, na ni-round sa humigit-kumulang 50 metro, at ang tagal ng biyahe mula sa mga iyon. Hindi kasama ang mga ito sa backup, at nabubura kapag in-off mo ito."
+          }
+        },
+        "tl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kapag naka-on ang Mas eksaktong oras, ang mga huling puntong kinaroonan mo, na ni-round sa humigit-kumulang 50 metro, at ang tagal ng biyahe mula sa mga iyon. Hindi kasama ang mga ito sa backup, at nabubura kapag in-off mo ito."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Khi bật Thời gian chính xác hơn, những điểm gần đây nơi bạn đã ở, làm tròn đến khoảng 50 mét, và thời gian đi từ những điểm đó. Chúng không có trong bản sao lưu và sẽ bị xóa khi bạn tắt."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "开启“更准确的时间”后，还有你最近所在的地点（取整到约 50 米）以及从那里出发的路程时间。这些不会包含在备份中，关闭后就会删除。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "開啟「更準確的時間」後，還有你最近所在的地點（取整到約 50 公尺）以及從那裡出發的路程時間。這些不會包含在備份中，關閉後就會刪除。"
+          }
+        }
+      }
+    },
     "You can change this any time by tapping the route." : {
       "localizations" : {
         "es" : {

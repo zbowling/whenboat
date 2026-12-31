@@ -2632,8 +2632,8 @@ later instant (`Diagnostics.startLiveDemoIfAsked`).
     the flag is on, and the Reset footers and the privacy summary (`What
     stays on this device`) don't mention them. The summary names what the app
     stores and sends: the timetable requests, the rounded places it asks about
-    for travel times, route alerts, and what the rider chose to share under
-    `Help improve WhenBoat`.
+    for travel times and the ones it keeps with `More exact times` on, route
+    alerts, and what the rider chose to share under `Help improve WhenBoat`.
   - stored settings from earlier builds can't opt anyone in. Those builds
     stored `telemetryEnabled`, on by default; the setting is now
     `UserSettings.shareRouteCounts`, off by default, and the old key is
