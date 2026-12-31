@@ -198,7 +198,11 @@ margin`, `Drive 4 min + 12 min parking + 5 min margin`,
 `24 min to the terminal + 5 min margin`, `8 min to the dock + 2 min
 margin`). When the primary's leave-by comes from location, the minutes are
 its basis and the mode is the location's (`Walk 21 min + 5 min margin`),
-never the `from here` wording, so it stays one line at 390 pt. Spoken:
+never the `from here` wording, so it stays one line at 390 pt. A held
+estimate keeps its own way after its band is gone. When the drive figure or the
+straight line sets the minutes, which the footnote says as `at least 95 min to
+the terminal`, the buoy names no way: `95 min to the terminal + 5 min margin`.
+The caller gives the engine no location then. Spoken:
 `Your leave-by, 5:01 PM, for the 5:20 PM ferry. Drive 14 minutes, plus 5
 minutes' margin.`
 
