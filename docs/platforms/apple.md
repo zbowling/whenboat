@@ -351,6 +351,8 @@ Activity, controls, App Shortcuts, live boat position.
      `SyncEngine.retryFailed` tries again: after 30 s, then twice as long each
      time up to 5 minutes, at least what a `Retry-After` asks for (up to 15
      minutes), and at once when `NWPathMonitor` says the connection is back.
+     An app that was ended meanwhile counts the failure its store still holds as
+     the first one, so it tries again 30 s after its next launch.
      A try that brings nothing redraws nothing. Settings says so under
      `Update now` (`SnapshotStore.syncStatus`), which asks at once. Unit
      tests: `SyncMissingDayTests`, `SyncRetryTests`.
