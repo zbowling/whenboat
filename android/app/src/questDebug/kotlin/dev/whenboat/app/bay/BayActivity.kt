@@ -1,3 +1,5 @@
+@file:Suppress("MagicNumber") // Sizes in metres and dp, light and vector components, and degrees.
+
 package dev.whenboat.app.bay
 
 import android.animation.ValueAnimator
@@ -160,6 +162,8 @@ class BayActivity : AppSystemActivity() {
         fraction = 1f
     }
 
+    // One step per state the table can be in, and a loop that skips a boat with nowhere to glide from or to.
+    @Suppress("CyclomaticComplexMethod", "LoopWithTooManyJumpStatements")
     private fun show(
         next: Bay?,
         motion: Boolean = false,

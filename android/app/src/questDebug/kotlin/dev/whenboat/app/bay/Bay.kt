@@ -1,3 +1,5 @@
+@file:Suppress("MagicNumber") // The table's projection and limits, seconds and degrees.
+
 package dev.whenboat.app.bay
 
 import dev.whenboat.app.data.Vessel
@@ -75,6 +77,7 @@ internal fun Marker.pose(): BoatPose {
 }
 
 // The tabletop is at 1:36,000. Keep drift at the dock and gaps in coverage still.
+@Suppress("ReturnCount") // Another boat or one at rest, a gap or a jump, or the glide.
 internal fun glide(
     from: Marker,
     to: Marker,

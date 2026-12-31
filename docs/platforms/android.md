@@ -2647,8 +2647,9 @@ then the tests and screenshot verification of both flavors
 `:app:testWoodstockDebugUnitTest` + `:app:verifyRoborazziWoodstockDebug`),
 then both debug APKs (two artifacts). `src/test` compiles for both flavors but
 only runs for WhenBoat (`app/build.gradle.kts` filters the woodstock test
-tasks to `dev.whenboat.app.woodstock.*`); detekt also scans `src/whenboat`,
-`src/woodstock` and `src/testWoodstock`.
+tasks to `dev.whenboat.app.woodstock.*`). detekt reads every source set under
+`app/src`: a new one goes in the list in `android/build.gradle.kts`, and a
+flavor's tests in the exclusions in `config/detekt.yml`.
 
 ## Tests and checks
 

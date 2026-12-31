@@ -35,18 +35,23 @@ subprojects {
         buildUponDefaultConfig = true
         parallel = true
         config.setFrom(rootProject.file("config/detekt.yml"))
+        // Every source set a module has belongs in this list: detekt reads no other.
         source.setFrom(
             "src/main/kotlin",
             "src/test/kotlin",
             "src/debug/kotlin",
             "src/release/kotlin",
-            // :app's product flavors (WhenBoat and Woodstock by WhenBoat) and Woodstock's own tests.
+            // :app's product flavors (WhenBoat, Woodstock and Quest), what two of them share, and each one's own tests.
             "src/whenboat/kotlin",
             "src/woodstock/kotlin",
+            "src/quest/kotlin",
+            "src/questDebug/kotlin",
+            "src/phone/kotlin",
+            "src/noBay/kotlin",
+            "src/testWhenboat/kotlin",
             "src/testWoodstock/kotlin",
             "src/testQuest/kotlin",
-            "src/phone/kotlin",
-            "src/quest/kotlin",
+            "src/testQuestDebug/kotlin",
         )
     }
 }
