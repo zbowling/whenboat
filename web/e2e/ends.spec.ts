@@ -111,6 +111,34 @@ test("the way comes first, and every place's time follows it", async ({ page }) 
   await expect(way("Custom time")).toHaveAttribute("aria-pressed", "true");
 });
 
+test("Custom time in the mode row beside a saved place changes nothing until they pick the minutes", async ({
+  page,
+}) => {
+  await open(page, { places: [HOME], from: { [ROUTE.from]: { place: "home", mode: "drive", minutes: null } } });
+  const row = page.locator("#modes");
+  const drive = /^\d+ min drive to the ferry$/;
+  await expect(page.locator("#you")).toHaveText(drive);
+  const said = (await headline(page).textContent())!;
+  await row.getByRole("button", { name: "Custom time" }).click();
+  const own = from(page).getByRole("group", { name: "How long from Home to the ferry?" });
+  await expect(own.getByRole("button").first()).toHaveText("5 min");
+  await expect(own.getByRole("button", { name: "90 min", exact: true })).toBeVisible();
+  // Closed with nothing picked: still the drive.
+  await page.keyboard.press("Escape");
+  await expect(from(page)).toBeHidden();
+  await expect(page.locator("#you")).toHaveText(drive);
+  await expect(headline(page)).toHaveText(said);
+  await expect(row.getByRole("button", { name: "Drive" })).toHaveAttribute("aria-pressed", "true");
+  // Minutes they picked once come back with a tap.
+  await row.getByRole("button", { name: "Custom time" }).click();
+  await own.getByRole("button", { name: "20 min", exact: true }).click();
+  await from(page).getByRole("button", { name: "Done" }).click();
+  await row.getByRole("button", { name: "Drive" }).click();
+  await expect(page.locator("#you")).toHaveText(drive);
+  await row.getByRole("button", { name: "Custom time" }).click();
+  await expect(page.locator("#you")).toHaveText("20 min to the ferry");
+});
+
 test("the first way is a walk where one place is a short one, and gives way to a far place", async ({ page }) => {
   const paths = (minutes: number) => {
     const path = { seconds: minutes * 60, meters: 1000 };
