@@ -16,6 +16,8 @@ package dev.whenboat.app.data
 
 import dev.whenboat.core.engine.addDays
 import dev.whenboat.core.engine.localDate
+import dev.whenboat.core.engine.parseInstant
+import dev.whenboat.core.model.DayFile
 import dev.whenboat.core.model.Manifest
 import dev.whenboat.core.model.TerminalCatalog
 import kotlinx.coroutines.Dispatchers
@@ -316,6 +318,18 @@ class TimetableRepository(
         }
     }
 
+    /** Whether a day file is the one asked for and every stop's times parse: the board relies on both. */
+    private fun readable(
+        body: String,
+        date: String,
+        version: String,
+    ): Boolean =
+        runCatching {
+            val file = WireJson.decodeFromString(DayFile.serializer(), body)
+            file.trips.forEach { trip -> trip.stops.forEach { listOfNotNull(it.arrival, it.departure).forEach(::parseInstant) } }
+            file.date == date && file.schedule.version == version
+        }.getOrDefault(false)
+
     /** Downloads missing versioned day files in order. Returns (anything new, the failure). */
     private suspend fun fetchDays(manifest: Manifest): Pair<Boolean, SyncOutcome.Failed?> {
         val version = manifest.schedule.version
@@ -328,8 +342,13 @@ class TimetableRepository(
             val date = pending.removeFirst()
             when (val r = api.get(manifest.links.day.replace("{date}", date), null)) {
                 is Fetch.Ok -> {
-                    cache.putDay(version, date, r.body)
-                    changed = true
+                    if (readable(r.body, date, version)) {
+                        cache.putDay(version, date, r.body)
+                        changed = true
+                    } else {
+                        failure = SyncOutcome.Failed("day unreadable")
+                        done = date >= today
+                    }
                 }
 
                 Fetch.NotModified -> {

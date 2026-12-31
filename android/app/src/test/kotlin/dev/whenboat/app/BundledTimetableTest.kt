@@ -240,7 +240,7 @@ class BundledTimetableTest {
             val oldDir = tmp.newFolder()
             TimetableCache(oldDir).apply {
                 putManifest(Synthetic.manifest("syn-1", "2026-11-01T10:00:00-08:00"), "\"etag\"")
-                putDay("syn-1", "2026-12-07", Synthetic.day("2026-12-07"))
+                putDay("syn-1", "2026-12-07", Synthetic.day("2026-12-07", "syn-1"))
             }
             val replaced = repo(oldDir, monday, bundle.timetable)
             assertTrue(replaced.installBundled())

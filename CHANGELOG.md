@@ -639,6 +639,9 @@ Landing → Jack London Square`.
 - `Forget my trips`, a place you remove and exact times you turn off stay gone
   when the phone's storage is full. They could come back the next time the app
   started. On iPhone, iPad, Mac and Android.
+- A timetable file with a time that can't be read, or a link that isn't one, is
+  refused and the timetable you have stays. It could close the app. On iPhone,
+  iPad, Mac, Apple Watch and Android.
 - Close to departure, losing your location no longer moves your leave time
   later. The last estimate stays for up to 15 minutes, and the note says
   where you were and when. If you are now plainly farther away, the leave

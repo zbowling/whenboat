@@ -228,7 +228,8 @@ public actor SyncEngine {
         let (data, _, code) = try await get(path, etag: nil)
         guard code == 200, let data else { return nil }
         let file = try JSONDecoder.wb.decode(DayFile.self, from: data)
-        guard file.date == date, file.schedule.version == manifest.schedule.version else { throw SyncError.mismatch("day \(date)") }
+        guard file.date == date, file.schedule.version == manifest.schedule.version, file.timesParse
+        else { throw SyncError.mismatch("day \(date)") }
         return data
     }
 
@@ -360,8 +361,10 @@ public actor SyncEngine {
     }
 
     private func get(_ path: String, etag: String?) async throws -> (Data?, String?, Int) {
-        let url =
-            path.hasPrefix("http") ? URL(string: path)! : config.baseURL.appendingPathComponent(String(path.drop(while: { $0 == "/" })))
+        let link =
+            path.hasPrefix("http") ? URL(string: path) : config.baseURL.appendingPathComponent(String(path.drop(while: { $0 == "/" })))
+        // Links come from the manifest: a malformed one fails this request only.
+        guard let url = link else { throw URLError(.badURL) }
         var req = URLRequest(url: url, timeoutInterval: 20)
         req.setValue("application/json", forHTTPHeaderField: "Accept")
         if let etag { req.setValue(etag, forHTTPHeaderField: "If-None-Match") }

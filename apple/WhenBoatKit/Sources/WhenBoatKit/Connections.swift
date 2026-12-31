@@ -123,7 +123,7 @@ public enum Connections {
             let list = rule.ferryTerminals.compactMap { t in found[t]?[s.id].map { (terminal: t, hit: $0) } }
             let text = Self.text(
                 kind: rule.kind,
-                ferries: list.map { ConnectionPlace(place: $0.hit.place, departure: WBTime.parse($0.hit.ferry.scheduledDeparture)!) },
+                ferries: list.map { ConnectionPlace(place: $0.hit.place, departure: $0.hit.ferry.scheduledInstant) },
                 timeZone: zone, style: style, lang: lang)
             return ConnectionRow(
                 sailingId: s.id,

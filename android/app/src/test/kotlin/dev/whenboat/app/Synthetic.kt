@@ -5,6 +5,7 @@ import dev.whenboat.app.data.Fetch
 import dev.whenboat.app.data.WhenBoatApi
 import dev.whenboat.app.data.WireJson
 import dev.whenboat.core.engine.addDays
+import dev.whenboat.core.model.DayFile
 import dev.whenboat.core.model.TelemetryBatch
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
@@ -23,6 +24,7 @@ import java.util.zip.DeflaterOutputStream
 object Synthetic {
     private val boards = WireJson.parseToJsonElement(TestFixtures.text("boards/cases.json")).jsonObject
     private val fixtureDay = boards["days"]!!.jsonObject["2026-12-07"]!!.jsonObject.toString()
+    private val fixtureVersion = WireJson.decodeFromString(DayFile.serializer(), fixtureDay).schedule.version
     val realtimeJson: String = boards["realtime"].toString()
 
     fun manifest(
@@ -63,8 +65,11 @@ object Synthetic {
         return """{"apiVersion":1,"region":"sfbay","scheduleVersion":"$version","terminals":[$refs],"retired":[$retired]}"""
     }
 
-    /** The fixture's Monday, moved to [date] (every timestamp moves with it). */
-    fun day(date: String): String = fixtureDay.replace("2026-12-07", date)
+    /** The fixture's Monday, moved to [date] (every timestamp moves with it), as [version]'s file. */
+    fun day(
+        date: String,
+        version: String,
+    ): String = fixtureDay.replace("2026-12-07", date).replace(fixtureVersion, version)
 
     fun dates(
         start: String,
@@ -83,7 +88,7 @@ object Synthetic {
             """{"apiVersion":1,"region":"sfbay","generatedAt":"$publishedAt",""" +
                 """"manifest":${manifest(version, publishedAt, coverageStart, coverageEnd)},""" +
                 """"terminals":${terminals(version)},""" +
-                """"days":{${days.joinToString(",") { "\"$it\":${day(it)}" }}}}"""
+                """"days":{${days.joinToString(",") { "\"$it\":${day(it, version)}" }}}}"""
         val out = ByteArrayOutputStream()
         DeflaterOutputStream(out, Deflater(Deflater.BEST_COMPRESSION, true)).use { it.write(doc.toByteArray()) }
         return out.toByteArray()
@@ -169,7 +174,7 @@ class FakeService(
                 if (date >= coverageEnd || date in missingDays) {
                     Fetch.NotFound("""{"error":{"code":"not_covered","message":""}}""")
                 } else {
-                    Fetch.Ok(Synthetic.day(date), "\"$date\"")
+                    Fetch.Ok(Synthetic.day(date, version), "\"$date\"")
                 }
             }
 

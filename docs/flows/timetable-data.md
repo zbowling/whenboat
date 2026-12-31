@@ -79,6 +79,8 @@ what is cached. [Rules](../api.md#caching-and-validators).
 - **A day inside the coverage that answers 404 is a failed sync**, like a 503,
   never "no boats". The days that came are kept, the time of the last good sync
   doesn't move, and the next sync asks for that day again.
+- **A day file for another date or version, or with a time that can't be read, is
+  refused** in the apps, and the sync fails the same way.
 - **After a failure**, while the app or the board is on screen, it tries again
   after 30 seconds, then twice as long each time up to 5 minutes. A
   `Retry-After` is the least it waits, up to 15 minutes. It tries at once when
@@ -90,7 +92,7 @@ what is cached. [Rules](../api.md#caching-and-validators).
 
 <!-- code -->
 - Web: `wantedDates` in [cache.ts](../../web/src/lib/client/cache.ts); `run` in [sync.ts](../../web/src/lib/client/sync.ts)
-- Apple: `performRefresh` in [Sync.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/Sync.swift); `retryFailed` in [SyncRetry.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/SyncRetry.swift)
+- Apple: `timesParse` in [Models.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/Models.swift); `performRefresh` in [Sync.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/Sync.swift); `retryFailed` in [SyncRetry.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/SyncRetry.swift)
 - Android: `wantedDates`, `sync` in [TimetableRepository.kt](../../android/app/src/main/kotlin/dev/whenboat/app/data/TimetableRepository.kt); `retryWhenDue` in [VisibleRefresh.kt](../../android/app/src/main/kotlin/dev/whenboat/app/data/VisibleRefresh.kt)
 <!-- /code -->
 

@@ -126,4 +126,33 @@ struct SyncMissingDayTests {
         #expect(await sync.refresh(now: now + 60) == .unchanged)
         #expect(store.state.lastSync == now + 60)
     }
+
+    /// A time nothing can read, or a link that isn't one, fails the sync and leaves the timetable in use alone.
+    @Test func anUnreadableTimeOrLinkFailsTheSync() async throws {
+        let now = DemoData.screenshotInstant
+        let service = FakeService()
+        service.serve(try .demo(version: "v-a", around: now))
+        let store = tempStore()
+        let sync = SyncEngine(config: .init(baseURL: service.baseURL), store: store, session: service.session)
+        #expect(await sync.refresh(now: now) == .updated(version: "v-a"))
+
+        var badTime = try ServiceTimetable.demo(version: "v-b", around: now)
+        var day = try JSONDecoder.wb.decode(DayFile.self, from: try #require(badTime.days["2026-12-07"]))
+        day.trips[0].stops[0].departure = "2026-12-07 soon"
+        badTime.days["2026-12-07"] = try JSONEncoder.wb.encode(day)
+        service.serve(badTime)
+        #expect(await sync.refresh(now: now + 60) == .failed(String(describing: SyncEngine.SyncError.mismatch("day 2026-12-07"))))
+
+        var badLink = try ServiceTimetable.demo(version: "v-c", around: now)
+        var manifest = try JSONDecoder.wb.decode(Manifest.self, from: badLink.manifest)
+        manifest.links.terminals = "http://["
+        badLink.manifest = try JSONEncoder.wb.encode(manifest)
+        service.serve(badLink)
+        guard case .failed = await sync.refresh(now: now + 120) else {
+            Issue.record("a malformed link must fail the sync")
+            return
+        }
+        #expect(SnapshotStore(directory: store.directory).manifest?.schedule.version == "v-a")
+        #expect(ClockState.make(settings: commuteSettings(), store: store, now: now, deviceTimeZone: DemoData.zone)?.answer.state == .leave)
+    }
 }
