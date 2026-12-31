@@ -29,6 +29,7 @@ extension AppModel {
 
     /// The app left the screen: transient views end, the commute comes back.
     func movedToBackground() {
+        welcomeLeft()
         guard transientRoute != nil else { return }
         transientRoute = nil
         recompute()

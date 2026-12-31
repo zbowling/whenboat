@@ -427,6 +427,10 @@ Up: [apple](../../../AGENTS.md)
 
 - [TripCheck.swift](TripCheck.swift): After a trip started with `On my way`: one notification that asks whether the rider made the boat, and reminds a rider who drove to pay for parking on a day it…
 
+### [The first launch: what new riders see, and what an update shows](../../../../docs/flows/welcome.md)
+
+- [Welcome.swift](Welcome.swift): The first launch after the trip is set up, the sheet after an update, and Your ferries, the routes a rider pinned
+
 ### [Localization](../../../../docs/localization.md)
 
 - [EngineLanguage.swift](EngineLanguage.swift): The engine's language on this device: the localization the system picked for this bundle (it follows the per-app language in Settings), else the rider's…

@@ -107,7 +107,7 @@ class TripScreenshotTest {
         name: String,
         state: SetupUi,
         dark: Boolean = false,
-    ) = capture(name, dark) { TripSetupScreen(state, terminals, SetupActions()) }
+    ) = capture(name, dark) { TripSetupScreen(state, terminals, SetupActions(), count = 4) }
 
     @Test fun firstRunAsk() = setup("trip_ask", SetupUi.Ask)
 
@@ -499,11 +499,11 @@ class TripScreenshotTest {
         assertEquals(snapshot.boardingTerminals.map { it.name }, rows)
     }
 
-    /** The ask at 200% text on a small phone: `Use my location` stays pinned at the bottom; the quiet button ends the column. */
+    /** The ask at 200% text on a small phone: `Continue` stays pinned at the bottom. */
     @Test
     @Config(qualifiers = "w320dp-h568dp-xxhdpi", fontScale = 2f)
     fun firstRunAskAtTheLargestText() {
         setup("trip_ask_large_text", SetupUi.Ask)
-        compose.onNodeWithText("Use my location").assertIsDisplayed()
+        compose.onNodeWithText("Continue").assertIsDisplayed()
     }
 }

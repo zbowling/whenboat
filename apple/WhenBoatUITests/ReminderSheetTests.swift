@@ -13,8 +13,8 @@ final class ReminderSheetTests: XCTestCase {
             "-WBDemo", "YES", "-WBDemoFresh", "YES", "-WBFixedNow", "2026-12-07T15:30:00-08:00", "-WBClock", "h12", "-WBSetup", "ask",
         ]
         app.launch()
-        XCTAssertTrue(app.buttons["setup-pick-myself"].waitForExistence(timeout: 10), "the first run")
-        app.buttons["setup-pick-myself"].tap()
+        XCTAssertTrue(app.buttons["setup-use-location"].waitForExistence(timeout: 10), "the first run")
+        app.buttons["setup-use-location"].tap()
         XCTAssertTrue(app.buttons["setup-terminal-oakland"].waitForExistence(timeout: 5), "the list")
         app.buttons["setup-terminal-oakland"].tap()
         XCTAssertTrue(app.buttons["remind-me"].waitForExistence(timeout: 10), "the answer")

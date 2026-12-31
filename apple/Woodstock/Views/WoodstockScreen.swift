@@ -38,6 +38,7 @@ struct WoodstockScreen: View {
             height = $0.height
         }
         .modifier(ScrollsToPickedBoat())
+        .modifier(WelcomeNews())
         .scrollBounceBehavior(.basedOnSize)
         .background(WB.bg)
         .refreshable { await model.pullToRefresh() }
@@ -71,6 +72,7 @@ struct WideWoodstockScreen: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
             .modifier(ScrollsToPickedBoat())
+            .modifier(WelcomeNews())
             .scrollBounceBehavior(.basedOnSize)
             .onGeometryChange(for: Bool.self, of: { $0.size.width < WB.Metric.narrowWidth }, action: { narrow = $0 })
             Rectangle().fill(WB.rule).ignoresSafeArea()

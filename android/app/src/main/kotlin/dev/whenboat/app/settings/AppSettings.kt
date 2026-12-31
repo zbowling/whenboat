@@ -7,7 +7,9 @@ import dev.whenboat.core.engine.GettingThere
 import dev.whenboat.core.engine.Override
 import dev.whenboat.core.engine.PaceTuning
 import dev.whenboat.core.engine.ReminderSound
+import dev.whenboat.core.engine.RoutePair
 import dev.whenboat.core.engine.SharingChoice
+import dev.whenboat.core.engine.WelcomeState
 import dev.whenboat.core.engine.accessTotal
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -228,6 +230,10 @@ data class AppSettings(
     val pendingGettingThereMigration: Boolean = false,
     /** `Help improve WhenBoat` (docs/flows/sharing.md): nothing until the rider chooses. Reset asks again. */
     val sharing: SharingChoice = SharingChoice(),
+    /** How far the first launch is, and the news the rider has seen (docs/flows/welcome.md). Reset starts over. */
+    val welcome: WelcomeState = WelcomeState(),
+    /** `Your ferries`: the routes the rider pinned, in the order they did. On this phone only. */
+    val pins: List<RoutePair> = emptyList(),
 ) {
     val defaultCommute: CommuteSettings?
         get() = commutes.firstOrNull { it.id == defaultCommuteId } ?: commutes.firstOrNull()

@@ -181,6 +181,10 @@ Up: [apple/WhenBoat](../AGENTS.md)
 
 - [TripCheckAlert.swift](TripCheckAlert.swift): The notification after an On my way trip: it asks whether the rider made the boat, and reminds one who drove to pay for parking on a day it costs
 
+### [The first launch: what new riders see, and what an update shows](../../../docs/flows/welcome.md)
+
+- [AppModel+Welcome.swift](AppModel+Welcome.swift): The first launch after the trip is set up, the sheet after an update, and Your ferries
+
 ### [Apple: iPhone, iPad, Mac, widgets and watch](../../../docs/platforms/apple.md)
 
 - [AppModel+Background.swift](AppModel+Background.swift): What the app does when it leaves the screen, and in the few background refreshes iOS grants a day

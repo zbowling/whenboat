@@ -11,7 +11,9 @@ If prose and fixtures disagree, the fixtures win. Fix the prose.
 ## Opt-in
 
 - `Route alerts` is off by default, and the app works the same with it off.
-  A switch in Settings turns it on, or the bell beside a route.
+  A switch in Settings turns it on, or the bell beside a route. The first
+  launch and the sheet after an update offer it, with nothing picked for the
+  rider ([flows/welcome.md](../flows/welcome.md)).
 - Until it is on, the app creates no push token and contacts neither
   WhenBoat's push Worker nor, on Android, Google.
 - Turning the switch on keeps the routes picked before. With none, it suggests
@@ -53,6 +55,9 @@ are on and the route on screen is picked, in either direction.
 - In Woodstock, with its one route, the bell and the Settings switch do the
   same thing.
 - There is no bell where there is no switch, or in the Mac's menu-bar window.
+
+The same bell is beside each route in `Your ferries`. Every route with
+alerts on is pinned there ([flows/welcome.md](../flows/welcome.md#pin-a-route)).
 
 ## Registering
 

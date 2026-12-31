@@ -9,6 +9,7 @@ import dev.whenboat.core.model.Sailing
 import java.time.Instant
 
 /** Two terminals a boat runs between, in either direction. Built by [of], which orders them. */
+@kotlinx.serialization.Serializable
 data class RoutePair(
     val a: String,
     val b: String,

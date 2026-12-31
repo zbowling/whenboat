@@ -30,6 +30,7 @@ final class AppModel {
     let shared: SharedCounts
     let age = AgeCheck()
     let sharing = SharingPrompt()
+    let welcome = WelcomePrompt()
     let defaults: UserDefaults
 
     var settings: UserSettings {
@@ -416,8 +417,7 @@ final class AppModel {
         liveBoatsResets += 1
         // The ask comes back over the answer.
         mainTab = .next
-        // Every choice back to its default, stored at once: `settings` saves only a change, so the store is written here,
-        // never left to the next load (`reloadSettings` on activation, the Mac's popover and window too).
+        // Stored at once, never left to the next load (`reloadSettings`): `settings` saves only a change.
         let fresh = settingsStore.reset()
         // The memory, the pick, the record of having asked and the decision go too: the ask comes back.
         tripDevice = TripDevice()

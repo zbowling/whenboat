@@ -1,0 +1,865 @@
+{
+  "description": "The first launch after the trip is set up, the sheet after an update, and Your ferries (docs/flows/welcome.md). steps(offer) → the screens in order. offer: oneRoute (Woodstock), alerts and sharing (this build, device and age group have them), clips. at(state, offer) → the screen to show: the saved one, or the first offered after it when it isn't offered; null with none left. move(state, by, offer) → the step saved after `next` or `back`; back from the first stays. news(state, setUp, ordinary, onTrip, asked, nothingNew) → whether the sheet shows. asked: another question shows this launch; nothingNew: the rider already has what it offers. left(state) → the state after the sheet went away unanswered; done(state) after an answer. pins.absorb(pins, picks) → pins with every route that has alerts. pins.groups(choices, order, from, to) → near: the routes at FROM, the one on screen first; more: the rest; both in `order`, the catalog's. pins.offer(served, pins, shown, memory) → what the sheet lists: the route on screen, then remembered trips, latest first, without pinned ones, at most 3. pins.way(pair, located, from) → the way a tapped route opens: from the terminal the rider is at, else from the FROM on screen, else null (the next boat decides).",
+  "config": {
+    "news": 1,
+    "newsShowsAtMost": 2,
+    "offerAtMost": 3
+  },
+  "steps": [
+    {
+      "id": "everything",
+      "offer": {
+        "oneRoute": false,
+        "alerts": true,
+        "sharing": true,
+        "clips": true
+      },
+      "steps": [
+        "ferries",
+        "sharing",
+        "clips"
+      ]
+    },
+    {
+      "id": "no-alerts-still-pins",
+      "offer": {
+        "oneRoute": false,
+        "alerts": false,
+        "sharing": true,
+        "clips": true
+      },
+      "steps": [
+        "ferries",
+        "sharing",
+        "clips"
+      ]
+    },
+    {
+      "id": "under-18",
+      "offer": {
+        "oneRoute": false,
+        "alerts": true,
+        "sharing": false,
+        "clips": true
+      },
+      "steps": [
+        "ferries",
+        "clips"
+      ]
+    },
+    {
+      "id": "woodstock",
+      "offer": {
+        "oneRoute": true,
+        "alerts": true,
+        "sharing": true,
+        "clips": false
+      },
+      "steps": [
+        "alerts",
+        "sharing"
+      ]
+    },
+    {
+      "id": "woodstock-no-alerts",
+      "offer": {
+        "oneRoute": true,
+        "alerts": false,
+        "sharing": true,
+        "clips": false
+      },
+      "steps": [
+        "sharing"
+      ]
+    },
+    {
+      "id": "woodstock-child",
+      "offer": {
+        "oneRoute": true,
+        "alerts": false,
+        "sharing": false,
+        "clips": false
+      },
+      "steps": []
+    }
+  ],
+  "at": [
+    {
+      "id": "not-in-setup",
+      "state": {
+        "step": null,
+        "news": 1,
+        "shown": 0
+      },
+      "offer": {
+        "oneRoute": false,
+        "alerts": true,
+        "sharing": true,
+        "clips": true
+      },
+      "step": null
+    },
+    {
+      "id": "the-first",
+      "state": {
+        "step": "ferries",
+        "news": 1,
+        "shown": 0
+      },
+      "offer": {
+        "oneRoute": false,
+        "alerts": true,
+        "sharing": true,
+        "clips": true
+      },
+      "step": "ferries"
+    },
+    {
+      "id": "closed-half-way",
+      "state": {
+        "step": "sharing",
+        "news": 1,
+        "shown": 0
+      },
+      "offer": {
+        "oneRoute": false,
+        "alerts": true,
+        "sharing": true,
+        "clips": true
+      },
+      "step": "sharing"
+    },
+    {
+      "id": "woodstock-starts-at-alerts",
+      "state": {
+        "step": "ferries",
+        "news": 1,
+        "shown": 0
+      },
+      "offer": {
+        "oneRoute": true,
+        "alerts": true,
+        "sharing": true,
+        "clips": false
+      },
+      "step": "alerts"
+    },
+    {
+      "id": "sharing-is-no-longer-offered",
+      "state": {
+        "step": "sharing",
+        "news": 1,
+        "shown": 0
+      },
+      "offer": {
+        "oneRoute": false,
+        "alerts": true,
+        "sharing": false,
+        "clips": true
+      },
+      "step": "clips"
+    },
+    {
+      "id": "nothing-left",
+      "state": {
+        "step": "sharing",
+        "news": 1,
+        "shown": 0
+      },
+      "offer": {
+        "oneRoute": true,
+        "alerts": true,
+        "sharing": false,
+        "clips": false
+      },
+      "step": null
+    },
+    {
+      "id": "a-step-this-build-does-not-know",
+      "state": {
+        "step": "songs",
+        "news": 1,
+        "shown": 0
+      },
+      "offer": {
+        "oneRoute": false,
+        "alerts": true,
+        "sharing": true,
+        "clips": true
+      },
+      "step": null
+    }
+  ],
+  "move": [
+    {
+      "id": "next",
+      "note": "",
+      "state": {
+        "step": "ferries",
+        "news": 1,
+        "shown": 0
+      },
+      "by": "next",
+      "offer": {
+        "oneRoute": false,
+        "alerts": true,
+        "sharing": true,
+        "clips": true
+      },
+      "step": "sharing"
+    },
+    {
+      "id": "next-skips-what-is-not-offered",
+      "note": "",
+      "state": {
+        "step": "ferries",
+        "news": 1,
+        "shown": 0
+      },
+      "by": "next",
+      "offer": {
+        "oneRoute": false,
+        "alerts": true,
+        "sharing": false,
+        "clips": true
+      },
+      "step": "clips"
+    },
+    {
+      "id": "next-from-the-last",
+      "note": "",
+      "state": {
+        "step": "clips",
+        "news": 1,
+        "shown": 0
+      },
+      "by": "next",
+      "offer": {
+        "oneRoute": false,
+        "alerts": true,
+        "sharing": true,
+        "clips": true
+      },
+      "step": null
+    },
+    {
+      "id": "next-woodstock",
+      "note": "",
+      "state": {
+        "step": "ferries",
+        "news": 1,
+        "shown": 0
+      },
+      "by": "next",
+      "offer": {
+        "oneRoute": true,
+        "alerts": true,
+        "sharing": true,
+        "clips": false
+      },
+      "step": "sharing"
+    },
+    {
+      "id": "next-woodstock-last",
+      "note": "",
+      "state": {
+        "step": "sharing",
+        "news": 1,
+        "shown": 0
+      },
+      "by": "next",
+      "offer": {
+        "oneRoute": true,
+        "alerts": true,
+        "sharing": true,
+        "clips": false
+      },
+      "step": null
+    },
+    {
+      "id": "back",
+      "note": "",
+      "state": {
+        "step": "clips",
+        "news": 1,
+        "shown": 0
+      },
+      "by": "back",
+      "offer": {
+        "oneRoute": false,
+        "alerts": true,
+        "sharing": true,
+        "clips": true
+      },
+      "step": "sharing"
+    },
+    {
+      "id": "back-skips-what-is-not-offered",
+      "note": "",
+      "state": {
+        "step": "clips",
+        "news": 1,
+        "shown": 0
+      },
+      "by": "back",
+      "offer": {
+        "oneRoute": false,
+        "alerts": true,
+        "sharing": false,
+        "clips": true
+      },
+      "step": "ferries"
+    },
+    {
+      "id": "back-from-the-first",
+      "note": "",
+      "state": {
+        "step": "ferries",
+        "news": 1,
+        "shown": 0
+      },
+      "by": "back",
+      "offer": {
+        "oneRoute": false,
+        "alerts": true,
+        "sharing": true,
+        "clips": true
+      },
+      "step": "ferries"
+    }
+  ],
+  "news": [
+    {
+      "id": "after-an-update",
+      "note": "",
+      "state": {
+        "step": null,
+        "news": 0,
+        "shown": 0
+      },
+      "setUp": true,
+      "ordinary": true,
+      "onTrip": false,
+      "asked": false,
+      "nothingNew": false,
+      "ask": true
+    },
+    {
+      "id": "a-new-rider",
+      "note": "Setup covered it.",
+      "state": {
+        "step": null,
+        "news": 1,
+        "shown": 0
+      },
+      "setUp": true,
+      "ordinary": true,
+      "onTrip": false,
+      "asked": false,
+      "nothingNew": false,
+      "ask": false
+    },
+    {
+      "id": "in-setup",
+      "note": "",
+      "state": {
+        "step": "sharing",
+        "news": 0,
+        "shown": 0
+      },
+      "setUp": true,
+      "ordinary": true,
+      "onTrip": false,
+      "asked": false,
+      "nothingNew": false,
+      "ask": false
+    },
+    {
+      "id": "before-the-trip-is-set-up",
+      "note": "",
+      "state": {
+        "step": null,
+        "news": 0,
+        "shown": 0
+      },
+      "setUp": false,
+      "ordinary": true,
+      "onTrip": false,
+      "asked": false,
+      "nothingNew": false,
+      "ask": false
+    },
+    {
+      "id": "opened-from-a-widget",
+      "note": "",
+      "state": {
+        "step": null,
+        "news": 0,
+        "shown": 0
+      },
+      "setUp": true,
+      "ordinary": false,
+      "onTrip": false,
+      "asked": false,
+      "nothingNew": false,
+      "ask": false
+    },
+    {
+      "id": "on-my-way",
+      "note": "",
+      "state": {
+        "step": null,
+        "news": 0,
+        "shown": 0
+      },
+      "setUp": true,
+      "ordinary": true,
+      "onTrip": true,
+      "asked": false,
+      "nothingNew": false,
+      "ask": false
+    },
+    {
+      "id": "one-question-a-launch",
+      "note": "",
+      "state": {
+        "step": null,
+        "news": 0,
+        "shown": 0
+      },
+      "setUp": true,
+      "ordinary": true,
+      "onTrip": false,
+      "asked": true,
+      "nothingNew": false,
+      "ask": false
+    },
+    {
+      "id": "already-has-it",
+      "note": "",
+      "state": {
+        "step": null,
+        "news": 0,
+        "shown": 0
+      },
+      "setUp": true,
+      "ordinary": true,
+      "onTrip": false,
+      "asked": false,
+      "nothingNew": true,
+      "ask": false
+    },
+    {
+      "id": "left-once",
+      "note": "",
+      "state": {
+        "step": null,
+        "news": 0,
+        "shown": 1
+      },
+      "setUp": true,
+      "ordinary": true,
+      "onTrip": false,
+      "asked": false,
+      "nothingNew": false,
+      "ask": true
+    }
+  ],
+  "left": [
+    {
+      "id": "once",
+      "state": {
+        "step": null,
+        "news": 0,
+        "shown": 0
+      },
+      "after": {
+        "step": null,
+        "news": 0,
+        "shown": 1
+      }
+    },
+    {
+      "id": "twice-is-the-end",
+      "state": {
+        "step": null,
+        "news": 0,
+        "shown": 1
+      },
+      "after": {
+        "step": null,
+        "news": 1,
+        "shown": 0
+      }
+    }
+  ],
+  "done": [
+    {
+      "id": "answered",
+      "state": {
+        "step": null,
+        "news": 0,
+        "shown": 1
+      },
+      "after": {
+        "step": null,
+        "news": 1,
+        "shown": 0
+      }
+    }
+  ],
+  "start": {
+    "id": "the-first-answer",
+    "after": {
+      "step": "ferries",
+      "news": 1,
+      "shown": 0
+    }
+  },
+  "pins": {
+    "absorb": [
+      {
+        "id": "alerts-pin",
+        "pins": [
+          [
+            "alameda",
+            "sf"
+          ]
+        ],
+        "picks": [
+          [
+            "oakland",
+            "sf"
+          ]
+        ],
+        "after": [
+          [
+            "alameda",
+            "sf"
+          ],
+          [
+            "oakland",
+            "sf"
+          ]
+        ]
+      },
+      {
+        "id": "already-pinned",
+        "pins": [
+          [
+            "alameda",
+            "sf"
+          ]
+        ],
+        "picks": [
+          [
+            "alameda",
+            "sf"
+          ]
+        ],
+        "after": [
+          [
+            "alameda",
+            "sf"
+          ]
+        ]
+      },
+      {
+        "id": "alerts-off-keeps-pins",
+        "pins": [
+          [
+            "alameda",
+            "sf"
+          ]
+        ],
+        "picks": [],
+        "after": [
+          [
+            "alameda",
+            "sf"
+          ]
+        ]
+      }
+    ],
+    "groups": [
+      {
+        "id": "from-the-city",
+        "choices": [
+          [
+            "alameda",
+            "oakland"
+          ],
+          [
+            "alameda",
+            "sf"
+          ],
+          [
+            "larkspur",
+            "sf"
+          ],
+          [
+            "oakland",
+            "sf"
+          ],
+          [
+            "sf",
+            "vallejo"
+          ]
+        ],
+        "order": [
+          "alameda",
+          "larkspur",
+          "oakland",
+          "sf",
+          "vallejo"
+        ],
+        "from": "sf",
+        "to": "oakland",
+        "near": [
+          [
+            "oakland",
+            "sf"
+          ],
+          [
+            "alameda",
+            "sf"
+          ],
+          [
+            "larkspur",
+            "sf"
+          ],
+          [
+            "sf",
+            "vallejo"
+          ]
+        ],
+        "more": [
+          [
+            "alameda",
+            "oakland"
+          ]
+        ]
+      },
+      {
+        "id": "one-route-here",
+        "choices": [
+          [
+            "larkspur",
+            "sf"
+          ],
+          [
+            "sf",
+            "vallejo"
+          ],
+          [
+            "alameda",
+            "sf"
+          ]
+        ],
+        "order": [
+          "alameda",
+          "larkspur",
+          "oakland",
+          "sf",
+          "vallejo"
+        ],
+        "from": "larkspur",
+        "to": "sf",
+        "near": [
+          [
+            "larkspur",
+            "sf"
+          ]
+        ],
+        "more": [
+          [
+            "alameda",
+            "sf"
+          ],
+          [
+            "sf",
+            "vallejo"
+          ]
+        ]
+      }
+    ],
+    "offer": [
+      {
+        "id": "the-route-on-screen-first",
+        "served": [
+          [
+            "alameda",
+            "sf"
+          ],
+          [
+            "oakland",
+            "sf"
+          ],
+          [
+            "sf",
+            "vallejo"
+          ],
+          [
+            "larkspur",
+            "sf"
+          ]
+        ],
+        "pins": [],
+        "shown": [
+          "oakland",
+          "sf"
+        ],
+        "memory": [
+          {
+            "from": "sf",
+            "to": "vallejo",
+            "date": "2026-12-01"
+          },
+          {
+            "from": "alameda",
+            "to": "sf",
+            "date": "2026-12-09"
+          },
+          {
+            "from": "sf",
+            "to": "alameda",
+            "date": "2026-12-08"
+          },
+          {
+            "from": "sf",
+            "to": "larkspur",
+            "date": "2026-11-01"
+          }
+        ],
+        "pairs": [
+          [
+            "oakland",
+            "sf"
+          ],
+          [
+            "alameda",
+            "sf"
+          ],
+          [
+            "sf",
+            "vallejo"
+          ]
+        ]
+      },
+      {
+        "id": "not-the-pinned-ones",
+        "served": [
+          [
+            "alameda",
+            "sf"
+          ],
+          [
+            "oakland",
+            "sf"
+          ]
+        ],
+        "pins": [
+          [
+            "oakland",
+            "sf"
+          ]
+        ],
+        "shown": [
+          "oakland",
+          "sf"
+        ],
+        "memory": [
+          {
+            "from": "sf",
+            "to": "alameda",
+            "date": "2026-12-08"
+          }
+        ],
+        "pairs": [
+          [
+            "alameda",
+            "sf"
+          ]
+        ]
+      },
+      {
+        "id": "no-longer-served",
+        "served": [
+          [
+            "alameda",
+            "sf"
+          ]
+        ],
+        "pins": [],
+        "shown": [
+          "alameda",
+          "sf"
+        ],
+        "memory": [
+          {
+            "from": "sf",
+            "to": "closed",
+            "date": "2026-12-08"
+          }
+        ],
+        "pairs": [
+          [
+            "alameda",
+            "sf"
+          ]
+        ]
+      }
+    ],
+    "way": [
+      {
+        "id": "from-where-the-rider-is",
+        "pair": [
+          "alameda",
+          "sf"
+        ],
+        "located": "alameda",
+        "from": "sf",
+        "way": [
+          "alameda",
+          "sf"
+        ]
+      },
+      {
+        "id": "from-the-terminal-on-screen",
+        "pair": [
+          "alameda",
+          "sf"
+        ],
+        "located": null,
+        "from": "sf",
+        "way": [
+          "sf",
+          "alameda"
+        ]
+      },
+      {
+        "id": "located-elsewhere",
+        "pair": [
+          "alameda",
+          "sf"
+        ],
+        "located": "oakland",
+        "from": "sf",
+        "way": [
+          "sf",
+          "alameda"
+        ]
+      },
+      {
+        "id": "neither",
+        "pair": [
+          "alameda",
+          "sf"
+        ],
+        "located": null,
+        "from": "oakland",
+        "way": null
+      }
+    ]
+  }
+}

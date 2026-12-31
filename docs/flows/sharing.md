@@ -44,7 +44,9 @@ Which ages may share: [age.md](age.md#decide-what-to-offer). Fixtures:
 The full screen shows when all of these hold:
 
 - The age group may share. While the store hasn't answered, the app waits.
-- The rider has a trip, so new riders see it after they set one up.
+- The rider has a trip. A new rider sees it as one of the
+  [first launch's screens](welcome.md) instead, with Back in place of Close,
+  and leaving the app there keeps their place.
 - The app was opened by its icon, not from a widget, a reminder, an alert or
   a link, and `On my way` isn't running.
 - The rider hasn't chosen, and has left the screen without choosing at most

@@ -132,23 +132,24 @@ What an earlier draft proposed and is not built is listed once, in
 ### The first run
 
 One screen, before the main screen is ever drawn, in the app's own design
-(v3 Sky panel; Harbor night in Woodstock). No carousel, no account, no
-notification prompt (alerts ask when the rider first sets one, as today).
-UI labels are owner copy, not engine strings:
+(v3 Sky panel; Harbor night in Woodstock). No account. The other screens of
+the first launch come after the trip is set up:
+[flows/welcome.md](../flows/welcome.md). UI labels are owner copy, but for
+the button and the line above it, which are engine strings (`welcome.*`):
 
 | Part | WhenBoat | Woodstock |
 |---|---|---|
 | Headline | `Where are you leaving from?` | `Which side are you on?` |
 | Reason | `WhenBoat can find your closest terminal and work out when you need to leave, from wherever you are.` | `Woodstock can tell which dock you're closer to and when you need to leave.` |
 | Promise | `Your location stays on this device unless you turn on More exact times.` | the same |
-| Primary button | `Use my location` | the same |
-| Quiet text button | `Pick a terminal myself` | `I'll pick` |
+| What comes next | `You'll be asked about location next. If you say no, you pick your terminal from a list.` | `You'll be asked about location next. If you say no, you switch sides yourself.` |
+| The one button | `Continue` | the same |
 
-- `Use my location` raises the OS prompt (When In Use only, with the
+- `Continue` raises the OS prompt (When In Use only, with the
   purpose string in [Permission strings](#permission-strings)). The button
   is the only thing in setup that can raise it.
-- `Pick a terminal myself` goes to [the fallback](#the-fallback-pick-a-terminal)
-  and never raises a prompt.
+- A no in that prompt goes to [the fallback](#the-fallback-pick-a-terminal).
+  A device with no location to ask for goes there from `Continue`.
 - The screen is shown once per install. `askedAt` is kept **on the device
   only**, in the same file as the trip memory, never in the backed-up
   settings. So a restore to a new phone or a reinstall shows the ask again,
@@ -173,7 +174,7 @@ UI labels are owner copy, not engine strings:
 | Allowed, but **no fix in 15 s** (indoors) | The fallback with `Couldn't find you just now. Pick a terminal and WhenBoat will try again next time.` A fix cancelled because the app went away for a moment (iOS does this as its prompt closes) is not a miss: the panel keeps reading `Finding your terminal…` and the fix is taken again. | The next visit takes a fix as usual. |
 | Allowed, and the rider is **far from every terminal** or outside the table | The fallback with `You're a long way from the ferry right now. Pick the terminal you'll use.` | Location stays on; it decides once the rider is in the area. |
 | The rider dismisses the prompt without choosing (Android back, web) | As Don't Allow, except `Closest to me` can still ask. | |
-| **A restore to a new phone, or a reinstall** (settings come back, `askedAt` and the grant don't) | The ask, once, exactly as on a first run. Until it's answered the app uses the restored settings with no location: the restored typed times, pace and buffer. | `Use my location` answers as [a known trip](#a-trip-already-known) when the settings brought one back, else as any row above. `Pick a terminal myself` turns the restored `useLocation` off, so the switch and the stored wish agree. |
+| **A restore to a new phone, or a reinstall** (settings come back, `askedAt` and the grant don't) | The ask, once, exactly as on a first run. Until it's answered the app uses the restored settings with no location: the restored typed times, pace and buffer. | `Continue` answers as [a known trip](#a-trip-already-known) when the settings brought one back, else as any row above. |
 
 While `Finding your terminal…` shows, `Pick a terminal myself` (Woodstock on
 iPhone: `I'll pick`) opens the list at once. Location stays on, and the
@@ -205,7 +206,7 @@ Settings and the picker's `Closest to me` row offer it too.
 ### A trip already known
 
 The answers above are for a rider with no trip. When one is remembered, picked
-or set up on this device, `Use my location` goes straight to the main screen
+or set up on this device, `Continue` goes straight to the main screen
 with that trip, and the location updates it when it lands, as on any later
 visit. `Finding your terminal…` and the list never show. With a refusal, an
 approximate position, no fix, or a rider far away, the known trip stays, with
@@ -2540,10 +2541,10 @@ Settings at the largest text size (frames 4a and 4b).
 | Surface | Element | Name, role and value | Notes |
 |---|---|---|---|
 | **The ask** | headline | `Where are you leaving from?`, a heading; focus starts here | The reason and the promise are read next, in order, as one paragraph each. |
-| | `Use my location` | button; hint `Asks for your location.` | The OS prompt takes focus; when it closes, focus goes to `Finding your terminal…`. |
-| | `Pick a terminal myself` / `I'll pick` | button | Reached after the primary button in every reading order. |
+| | `Continue` | button; hint `Asks for your location.` | The OS prompt takes focus; when it closes, focus goes to `Finding your terminal…`. |
+| | what comes next | read before the button | |
 | | the wave and the boat | hidden from assistive technology | Decoration. |
-| | **largest text** | the headline, reason and promise scroll in one column; **`Use my location` stays pinned at the bottom**, growing to two lines; the quiet button is the last thing in the column; the wave is dropped to make room | Frame 4a. Owner question 16. |
+| | **largest text** | the headline, reason and promise scroll in one column; **`Continue` stays pinned at the bottom**; what comes next is the last thing in the column; the wave is dropped to make room | Frame 4a. Owner question 16. |
 | **`Finding your terminal…`** | status | announced once when it appears; not repeated while it waits | When the main screen appears it is a new screen: focus goes to the route, which reads the caption, FROM and TO. After 15 s with no fix the fallback's line is read first. |
 | **The fallback list** | title | `Where do you catch the boat?`, a heading | |
 | | the line above the list (approximate, no fix, far away) | static text, read before the list | `Open Settings` is a button after it. |
@@ -3206,7 +3207,6 @@ The migration and the stored settings: Apple `AppLogicTests`
   without a rider tap;
 - **a restore:** settings with `useLocation: true` and an empty device
   file → the ask is shown once; the switch reads off until it's answered;
-  `Pick a terminal myself` writes `useLocation: false`;
 - the device file and the decision file are outside the backup set (Apple:
   both carry `isExcludedFromBackup`; Android: both are under
   `noBackupFilesDir` and absent from the extraction rules' includes), and

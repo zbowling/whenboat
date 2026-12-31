@@ -53,7 +53,7 @@ struct WoodstockRootView: View {
 
     var body: some View {
         @Bindable var model = model
-        let covered = model.setupStage != .none
+        let covered = model.isCovered
         // The tabs, as in WhenBoat: the answer, where the shuttle is now, and Settings.
         TabView(selection: $model.mainTab) {
             Tab("Next boat", systemImage: "clock", value: AppModel.MainTab.next) {
@@ -81,7 +81,7 @@ struct WoodstockRootView: View {
         .alert(
             TripSetup.Note.title,
             isPresented: Binding(
-                get: { model.migrationNote != nil && model.setupStage == .none }, set: { if !$0 { model.migrationNote = nil } })
+                get: { model.migrationNote != nil && !model.isCovered }, set: { if !$0 { model.migrationNote = nil } })
         ) {
             Button("OK", role: .cancel) {}
         } message: {

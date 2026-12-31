@@ -11,6 +11,13 @@ shipped alongside.
 
 ### Added
 
+- A new first launch, on iPhone, iPad, Mac and Android: pin the ferries you
+  ride, with or without alerts, choose what to share, and see what else the app
+  can do. Woodstock asks about the shuttle's alerts. `Not now` is on every
+  offer, and the clips are in Settings under `What it can do`.
+- `Your ferries`, at the top when you tap where you're leaving from: the routes
+  you pinned, one tap to switch, with a star and a bell on each.
+- After an update, a small sheet under the countdown offers what is new, once.
 - A bell beside the route turns on `Route alerts` for it, and off again: a
   notification when the ferry operator or WhenBoat posts about that route. On
   iPhone, iPad, Mac and Android, Woodstock included. Alerts are still off

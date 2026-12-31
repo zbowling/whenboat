@@ -120,6 +120,14 @@ fun AppSettings.following(snapshot: TimetableSnapshot): AppSettings {
             terminals.forEach { (k, v) -> if (id(k) != k) putIfAbsent(id(k), v) }
         }
     val renamedSeed = seed?.let { s -> TripSeed(id(s.from), id(s.to)).takeIf { it.from != it.to } ?: s }
-    val next = copy(commutes = renamedCommutes, browse = renamedBrowse, minutesToTerminal = minutes, terminals = times, seed = renamedSeed)
+    val next =
+        copy(
+            commutes = renamedCommutes,
+            browse = renamedBrowse,
+            minutesToTerminal = minutes,
+            terminals = times,
+            seed = renamedSeed,
+            pins = snapshot.currentPairs(pins).distinct(),
+        )
     return if (next == this) this else next
 }

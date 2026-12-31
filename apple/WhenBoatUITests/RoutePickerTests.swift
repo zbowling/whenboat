@@ -22,7 +22,7 @@ final class RoutePickerTests: XCTestCase, UITestSupport {
         let app = XCUIApplication()
         app.launchArguments = Self.demo + ["-WBOpen", "route"]
         app.launch()
-        XCTAssertTrue(app.navigationBars["Leaving from"].waitForExistence(timeout: 15))
+        XCTAssertTrue(app.navigationBars["Change your trip"].waitForExistence(timeout: 15))
         return app
     }
 
@@ -69,7 +69,7 @@ final class RoutePickerTests: XCTestCase, UITestSupport {
         XCTAssertEqual(closest.value as? String, "Location is off")
         attach(app, "route-picker-leaving-from")
         pick(app, "harbor-bay")
-        XCTAssertTrue(app.navigationBars["Leaving from"].waitForNonExistence(timeout: 5), "one tap picks and closes")
+        XCTAssertTrue(app.navigationBars["Change your trip"].waitForNonExistence(timeout: 5), "one tap picks and closes")
         XCTAssertTrue(shows(app, "route-from", "Harbor Bay Ferry Terminal"))
         XCTAssertTrue(shows(app, "route-to", "San Francisco Ferry Building"), "To follows to the only destination")
         // Harbor Bay → San Francisco at 4:48 PM on the demo Monday: its three boats left this morning.
@@ -101,7 +101,7 @@ final class RoutePickerTests: XCTestCase, UITestSupport {
         let from = app.buttons["route-from"]
         XCTAssertTrue(from.waitForExistence(timeout: 30), "the main screen once the terminal is found")
         from.tap()
-        XCTAssertTrue(app.navigationBars["Leaving from"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["Change your trip"].waitForExistence(timeout: 5))
         let closest = app.buttons["pick-closest"]
         XCTAssertEqual(closest.value as? String, "Not found yet", "between terminals")
         XCTAssertTrue(closest.isSelected, "automatic is on")
@@ -122,10 +122,10 @@ final class RoutePickerTests: XCTestCase, UITestSupport {
         attach(app, "route-picker-near-you")
         // A pick from `Near you` is the one selected row there, never also under `All terminals`.
         app.buttons["near-pick-main-street-alameda"].tap()
-        XCTAssertTrue(app.navigationBars["Leaving from"].waitForNonExistence(timeout: 5), "one tap picks and closes")
+        XCTAssertTrue(app.navigationBars["Change your trip"].waitForNonExistence(timeout: 5), "one tap picks and closes")
         XCTAssertTrue(shows(app, "route-from", "Main Street Alameda Ferry Terminal"))
         from.tap()
-        XCTAssertTrue(app.navigationBars["Leaving from"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["Change your trip"].waitForExistence(timeout: 5))
         XCTAssertFalse(closest.isSelected, "the rider's pick is on")
         XCTAssertTrue(app.buttons["near-pick-main-street-alameda"].isSelected)
         XCTAssertFalse(scrolled(app, "pick-main-street-alameda").isSelected, "not twice")
@@ -152,7 +152,7 @@ final class RoutePickerTests: XCTestCase, UITestSupport {
         XCTAssertTrue(shows(app, "route-to", "Main Street Alameda Ferry Terminal"))
         // A pick is live now: `Closest to me` is no longer the selected row.
         app.buttons["route-from"].tap()
-        XCTAssertTrue(app.navigationBars["Leaving from"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["Change your trip"].waitForExistence(timeout: 5))
         XCTAssertFalse(app.buttons["pick-closest"].isSelected, "the rider's pick is on")
         XCTAssertTrue(scrolled(app, "pick-oakland").isSelected, "the pick is the selected row")
     }

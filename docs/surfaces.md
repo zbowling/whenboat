@@ -450,6 +450,21 @@ screen stays and no sheet opens. No link starts On my way.
 iPad, `openShared` in `AppModel+Boats.swift`). It is the one https link the app
 reads.
 
+### The first launch, the sheet after an update and Your ferries (iPhone, iPad, Mac; WhenBoat and WS)
+
+- **Shows:** the screens after `Where are you leaving from?`, one sheet
+  under the answer after an update, and the pinned routes at the top of the
+  `Leaving from` picker ([flows/welcome.md](flows/welcome.md)). They never
+  change an answer; a tap on a pinned route is a pick.
+- **Engine:** `WelcomeState`, `WelcomeOffer`, `YourFerries`
+  (`Kit/Welcome.swift`). Every word is a `welcome.*` engine string.
+- **Code:** `App/AppModel+Welcome.swift`, `Views/WelcomeView.swift`,
+  `WelcomeNews.swift`, `WelcomeClips.swift`, `YourFerriesSection.swift`,
+  `TripSetupView.swift` (`SetupCover`).
+- **Tests:** `welcome/cases.json` (`WelcomeTests`), `WelcomeUITests`.
+- **WS differs:** its one route's alerts in place of the ferries; no pins,
+  no clips.
+
 ### Route alerts (iPhone, iPad, App Store Mac app; WhenBoat and WS)
 
 - **Shows:** Settings → `Route alerts` (off by default; WS has only the
@@ -688,6 +703,16 @@ Roborazzi goldens: `android/app/src/test/screenshots/` and
   `after_trip`.
 - **Tests:** `TripChecksTest`; golden `live_after_trip`. Not yet run on a
   device or emulator.
+
+### The first launch, the sheet after an update and Your ferries
+
+- **Shows:** as on Apple. The quest flavor has no route alerts, so there it
+  only pins.
+- **Engine:** `core/Welcome.kt`.
+- **Code:** `app/welcome/Welcome.kt`, `ui/WelcomeHost.kt`,
+  `WelcomeScreens.kt`, `WelcomeClips.kt`, `WelcomeNews.kt`, `YourFerries.kt`.
+- **Tests:** `WelcomeFixtureTest`, `WelcomeTest`, `WelcomeScreenTest`
+  (goldens `welcome_*`), `wsTest/WoodstockWelcomeTest`.
 
 ### Route alerts (not on the quest flavor)
 

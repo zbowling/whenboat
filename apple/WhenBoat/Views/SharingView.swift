@@ -10,14 +10,19 @@ struct SharingView: View {
     @ScaledMetric(relativeTo: .largeTitle) private var headline: CGFloat = 34
     @State private var picking = false
     @State private var kinds: [String] = []
+    /// One of the first launch's screens (docs/flows/welcome.md): its top, with Back in place of Close.
+    var inWelcome = false
 
     var body: some View {
         // At accessibility text sizes the buttons end the scrolling column, so the words stay readable.
         let large = typeSize.isAccessibilitySize
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
+                if inWelcome { WelcomeTop(step: .sharing, back: picking ? { back() } : nil) }
                 HStack {
-                    if picking {
+                    if inWelcome {
+                        EmptyView()
+                    } else if picking {
                         Button {
                             back()
                         } label: {
@@ -27,7 +32,7 @@ struct SharingView: View {
                         .keyboardShortcut(.cancelAction)
                     }
                     Spacer()
-                    if !picking {
+                    if !picking, !inWelcome {
                         // Leaving without a choice keeps sharing off.
                         Button("Close", systemImage: "xmark") { model.leftSharing() }
                             .labelStyle(.iconOnly)
@@ -76,7 +81,9 @@ struct SharingView: View {
         .tint(WB.accent)
         // VoiceOver stays on this screen, and its escape gesture leaves it as the button at the top does.
         .accessibilityAddTraits(.isModal)
-        .accessibilityAction(.escape) { if picking { back() } else { model.leftSharing() } }
+        .accessibilityAction(.escape) {
+            if picking { back() } else if inWelcome { model.welcomeBack() } else { model.leftSharing() }
+        }
     }
 
     private var offer: some View {

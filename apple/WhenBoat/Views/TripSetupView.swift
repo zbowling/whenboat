@@ -9,21 +9,39 @@ import WhenBoatUI
 import UIKit
 #endif
 
-/// The first run over the main screen while it is asked; answered, it fades off the answer.
+/// The first run and the first launch's other screens, over the main screen; done, they fade off the answer.
 struct SetupCover: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
-        let covers = model.setupStage != .none
-        ZStack { if covers { TripSetupView().transition(.opacity) } }.wbGlides(covers)
+        let step = model.welcomeStep
+        ZStack {
+            if model.setupStage != .none {
+                TripSetupView().transition(.opacity)
+            } else if let step {
+                WelcomeView(step: step).transition(.opacity)
+            }
+        }
+        .wbGlides(model.isCovered)
+        .task(id: Reads(welcome: model.settings.welcome, version: model.store.manifest?.schedule.version)) {
+            await model.loadWelcomeRoutes()
+        }
+        .onChange(of: model.settings.welcome.step != nil && step == nil, initial: true) { model.endEmptyWelcome() }
+        .onChange(of: model.routeAlerts?.state.picked, initial: true) { model.pinAlertRoutes() }
+    }
+
+    /// The routes are read again when a screen may need them, and with a new timetable.
+    private struct Reads: Equatable {
+        let welcome: WelcomeState
+        let version: String?
     }
 }
 
-/// The first run (docs/domain/commute-model.md "Setting up"): one screen
-/// before the main screen, in the app's own design. `Use my location` is the
-/// only thing here that can raise the OS prompt; `Pick a terminal myself`
-/// never does. Then `Finding your terminal…`, or the fallback list. Labels
-/// are spec copy, not engine strings.
+/// The first run (docs/domain/commute-model.md "Setting up"): the question
+/// before everything else, in the app's own design. `Continue` is the only
+/// thing here that can raise the OS prompt, and the line above it says so.
+/// Then `Finding your terminal…`, or the fallback list. Labels are spec copy
+/// but for the engine's `welcome` words.
 struct TripSetupView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -60,11 +78,10 @@ struct TripSetupView: View {
 
     /// At accessibility text sizes (frame 4a): the headline, the reason and
     /// the promise scroll in one column, the wave is dropped to make room,
-    /// only `Use my location` stays pinned, and the quiet button is the last
-    /// thing in the column.
+    /// and only `Continue` stays pinned.
     private var ask: some View {
         let large = typeSize.isAccessibilitySize
-        return SetupColumn(name: app) {
+        return SetupColumn(name: app, dots: true) {
             VStack(alignment: .leading, spacing: 0) {
                 SkyPanel(showsWave: !large) {
                     VStack(alignment: .leading, spacing: 14) {
@@ -84,18 +101,18 @@ struct TripSetupView: View {
                 }
                 .padding(.top, WB.Metric.mastheadToRoute)
                 .padding(.horizontal, -(WB.Metric.gutter - WB.Metric.panelMargin))
-                if large { pickMyself.padding(.top, 16).padding(.bottom, 8) }
+                if large { askedNext.padding(.top, 16) }
             }
         }
         .scrollBounceBehavior(.basedOnSize)
-        // `Use my location` stays on screen at every text size.
+        // `Continue` stays on screen at every text size.
         .safeAreaInset(edge: .bottom) {
-            VStack(spacing: 4) {
-                Button("Use my location") { model.setupUseLocation() }
+            VStack(spacing: 12) {
+                if !large { askedNext }
+                Button(L10n.tr(model.lang, "welcome.continue")) { model.setupUseLocation() }
                     .buttonStyle(WBPrimaryButtonStyle())
                     .accessibilityHint("Asks for your location.")
                     .accessibilityIdentifier("setup-use-location")
-                if !large { pickMyself }
             }
             .padding(.horizontal, WB.Metric.gutter)
             .padding(.vertical, 12)
@@ -105,9 +122,13 @@ struct TripSetupView: View {
         }
     }
 
-    /// `Pick a terminal myself` (Woodstock: `I'll pick`): never a prompt.
-    private var pickMyself: some View { pick { model.setupPickMyself() } }
+    /// What `Continue` asks, and what a no leads to.
+    private var askedNext: some View {
+        WelcomeText(companion ? "whereNext.dock" : "whereNext.terminal", .wbNote, WB.ink2)
+            .frame(maxWidth: .infinity, alignment: .leading)
+    }
 
+    /// `Pick a terminal myself` (Woodstock: `I'll pick`) while it looks.
     private func pick(_ action: @escaping () -> Void) -> some View {
         Button(companion ? String(localized: "I'll pick") : String(localized: "Pick a terminal myself"), action: action)
             .buttonStyle(WBLinkButtonStyle(font: .wbAction))
@@ -208,6 +229,8 @@ struct TripSetupView: View {
 private struct SetupColumn<Content: View>: View {
     @Environment(\.topBand) private var band
     let name: String
+    /// How far along the first launch is, beside the name.
+    var dots = false
     var scrolls = true
     @ViewBuilder let content: Content
 
@@ -230,7 +253,7 @@ private struct SetupColumn<Content: View>: View {
     }
 
     private var masthead: some View {
-        Masthead(name: name) { EmptyView() }.modifier(MastheadTop(otherwise: 8))
+        Masthead(name: name) { if dots { WelcomeDots(step: nil) } }.modifier(MastheadTop(otherwise: 8))
     }
 
     private func width(_ view: some View) -> some View {
@@ -244,7 +267,7 @@ private struct SetupColumn<Content: View>: View {
 /// The picker sheet on a stop (commute-model.md "The one-tap override"):
 /// `Leaving from` or `Going to`. One tap picks and closes. Rows are names
 /// only: never minutes, a distance or a way of getting there. `Leaving from`
-/// has `Closest to me`, then `Near you` while location has placed the rider
+/// has `Your ferries` (docs/flows/welcome.md), `Closest to me`, then `Near you` while location has placed the rider
 /// (`HereController.nearYou`, commute-model.md "Near you: the picker's
 /// closest terminals"), then `All terminals`, every one by name.
 struct TripPickerSheet: View {
@@ -277,6 +300,7 @@ struct TripPickerSheet: View {
         let selectedAll = stop == .to || (!(automatic && closestShown) && !selectedNear)
         NavigationStack {
             Form {
+                if stop == .from { YourFerriesSection { dismiss() } }
                 if closestShown {
                     Section {
                         Button {
@@ -299,6 +323,8 @@ struct TripPickerSheet: View {
                         .accessibilityValue(closest(located, all))
                         .accessibilityAddTraits(automatic ? [.isButton, .isSelected] : .isButton)
                         .accessibilityIdentifier("pick-closest")
+                    } header: {
+                        Text("Leaving from").wbFormNote()
                     }
                     .listRowBackground(WB.panel)
                 }
@@ -322,7 +348,7 @@ struct TripPickerSheet: View {
             .scrollContentBackground(.hidden)
             .background(WB.bg.ignoresSafeArea())
             .tint(WB.accent)
-            .navigationTitle(stop == .from ? String(localized: "Leaving from") : String(localized: "Going to"))
+            .navigationTitle(stop == .from ? L10n.tr(model.lang, "welcome.change") : String(localized: "Going to"))
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
             #endif

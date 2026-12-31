@@ -141,7 +141,7 @@ extension AppModel {
         }
     }
 
-    private func nextWay(_ pair: RoutePair) -> (from: String, to: String) {
+    func nextWay(_ pair: RoutePair) -> (from: String, to: String) {
         let now = config.clock.now()
         // Yesterday's service day too: its last boats can leave after midnight.
         let start = store.manifest.map { WBTime.addDays(WBTime.localDate(now, $0.timeZone), -1) }
