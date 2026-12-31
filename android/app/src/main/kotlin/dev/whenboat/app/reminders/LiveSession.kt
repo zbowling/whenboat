@@ -149,10 +149,13 @@ class FileLiveSessionStore(
     private var loaded = false
     private var session: LiveSession? = null
 
+    /** Never on the caller's thread: a holder that needed the main thread to finish could wait for a blocked one. */
+    private suspend fun <T> alone(work: () -> T): T = withContext(Dispatchers.IO) { lock.withLock { work() } }
+
     override suspend fun current(): LiveSession? =
-        lock.withLock {
+        alone {
             if (!loaded) {
-                session = withContext(Dispatchers.IO) { readJson(file) { StoreJson.decodeFromString(LiveSession.serializer(), it) } }
+                session = readJson(file) { StoreJson.decodeFromString(LiveSession.serializer(), it) }
                 loaded = true
             }
             session
@@ -160,12 +163,10 @@ class FileLiveSessionStore(
 
     override suspend fun set(session: LiveSession?) {
         current()
-        lock.withLock {
-            if (session == this.session) return
+        alone {
+            if (session == this.session) return@alone
             this.session = session
-            withContext(Dispatchers.IO) {
-                if (session == null) file.delete() else writeText(file, StoreJson.encodeToString(LiveSession.serializer(), session))
-            }
+            if (session == null) file.delete() else writeText(file, StoreJson.encodeToString(LiveSession.serializer(), session))
         }
     }
 }
