@@ -179,6 +179,24 @@ public struct TripEnds: Codable, Hashable, Sendable, LocationRedacted {
     /// The rider's own minutes for a place and terminal, last used or not.
     public func ownMinutes(_ place: String, _ terminal: String, _ leg: PlaceLeg) -> Int? { minutes[Self.key(place, terminal, leg)] }
 
+    /// What a tap on `way` beside a place sets, or nil: `Custom time` changes
+    /// nothing until the rider has picked its minutes.
+    public func tapped(_ way: GettingThere, beside place: String, _ terminal: String, _ leg: PlaceLeg) -> PlaceChoice? {
+        way == .other && ownMinutes(place, terminal, leg) == nil ? nil : PlaceChoice(place: place, mode: way)
+    }
+
+    /// The minutes offered under `Custom time`, with the rider's own when it is another.
+    public static func minuteChoices(including own: Int?) -> [Int] { Set(minuteChoices + [own].compactMap(\.self)).sorted() }
+
+    /// Whether the trip from `terminal` can start where the rider is: not from a saved place, nor after the ×.
+    public func startsHere(_ terminal: String) -> Bool {
+        switch from[terminal] {
+        case nil: true
+        case FromChoice.none?: false
+        case .place(let c)?: place(c.place) == nil
+        }
+    }
+
     private static func key(_ place: String, _ terminal: String, _ leg: PlaceLeg) -> String { "\(place)|\(leg.rawValue)|\(terminal)" }
 
     private mutating func remembering(_ c: PlaceChoice, _ terminal: String, _ leg: PlaceLeg) -> PlaceChoice {

@@ -50,6 +50,14 @@ final class EndsTests: XCTestCase {
 
         let modes = app.segmentedControls["getting-there"]
         modes.buttons["Custom time"].tap()
+        // From 5 to 90, none checked; closed without a choice, nothing has changed.
+        XCTAssertTrue(app.buttons["90 min"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["10 min"].isSelected)
+        app.otherElements["PopoverDismissRegion"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["90 min"].waitForNonExistence(timeout: 5))
+        XCTAssertTrue(modes.buttons["Walk"].isSelected)
+        expect(app, "Leave Home")
+        modes.buttons["Custom time"].tap()
         tap(app, app.buttons["20 min"])
         expect(app, "Leave Home in 7 minutes")
 
