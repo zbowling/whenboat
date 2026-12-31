@@ -70,8 +70,8 @@ marked sailing can't be chosen as the next boat.
 ## The answer
 
 The state is `suspended`, with no primary and no next option, when the first
-marked boat of today that could still be caught comes before the next boat of
-its route.
+marked boat of today that could still be caught comes before today's next boat
+that isn't marked, or today has no such boat.
 
 | Line | `suspended` | `unconfirmed` |
 |---|---|---|
