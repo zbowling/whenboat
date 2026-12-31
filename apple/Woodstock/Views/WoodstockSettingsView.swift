@@ -55,6 +55,7 @@ struct WoodstockSettingsView: View {
                 AuthorSection()
                 Section {
                     WBValueRow("\(Woodstock.name) \(Woodstock.byline)", value: model.config.appVersion)
+                    if let m = model.store.manifest { TimetableVersionRows(schedule: m.schedule) }
                     // The timetable's attribution (the data's wording), then directly the disclaimer.
                     Text(
                         [attribution, String(localized: "Not affiliated with San Francisco Bay Ferry.")].compactMap { $0 }
