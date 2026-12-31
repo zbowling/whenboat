@@ -68,7 +68,7 @@ the scan agrees with it, change the photo's `at` or `fov` and not the building.
 
 | Check | By | Takes |
 |---|---|---|
-| Size, height and outline against the scan, loose pieces, triangles, streets, and the model beside each photo | `job.py look`, each round | 15 seconds |
+| Size, height and outline against the scan, loose pieces, triangles, streets, layers of paint too thin for the apps, the buildings beside it, and the model beside each photo, rounded as in the apps | `job.py look`, each round | 15 seconds |
 | The drawing only draws, and is the one that was looked at | `job.py submit` | 2 seconds |
 | Sites that overlap each other, a landmark or a place in `KEEP` | `group.py test` | seconds |
 | The tiles built from the repository are the repository's, and nothing changed away from the sites | `group.py test` | a minute for one square |

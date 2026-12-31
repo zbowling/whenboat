@@ -36,6 +36,8 @@ ground at the site. Corners run counterclockwise seen from outside; a face the o
 - Everything stays inside `SITE`, which is also where the generated buildings and trees make way. Widen it if the scan shows the
   building does.
 - Give walls depth where it is seen: a cornice, a porch, buttresses, a stepped top. Paint the rest with `panel`.
+- Each layer of paint on a wall lies at least 15 cm over the one below it, such as a frame at .15, its glass at .3 and its bars at .45. The apps round every
+  corner to 10 cm, and thinner layers come through each other there.
 - Repeated parts are a loop. Sizes come from the scan or a source, and a guess is marked with a comment.
 - A wall in one of the `glow` paints of kind 2 in `web/brand/bay/look.json` gets rows of windows that light up at night. Use one for plain
   walls with ordinary windows, and any other color for walls with windows of their own.
