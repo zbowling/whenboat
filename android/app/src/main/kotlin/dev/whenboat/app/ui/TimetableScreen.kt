@@ -192,9 +192,9 @@ fun TimetableScreen(
  * Beside the answer, the list keeps the answer's boat ([centerOn]) in the
  * middle (the web's `CenterPolicy`, Apple's `TimetableCentering`): a jump on
  * first show, a glide when the boat changes (it sailed) or the trip does.
- * Once the rider scrolls, it stays put until the trip changes. The list holds
- * no departed rows, so the answer's boat is near the top and this mostly
- * clamps there.
+ * Once the rider scrolls, it stays put until the trip changes. The only
+ * departed boat the list holds is the one you're on, so the answer's boat is
+ * near the top and this mostly clamps there.
  */
 @Composable
 private fun FollowAnswer(

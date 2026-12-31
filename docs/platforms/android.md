@@ -73,8 +73,10 @@ geometry live in `ui/theme/WhenBoatTheme.kt`. The widget's colour resources
   usual leave time" note has its row; a cancelled or skipped boat shows the
   word (struck through). A tap on a catchable row shows its boat in
   the panel ([leave-time.md](../domain/leave-time.md#a-picked-sailing)), the
-  one already there too; no row opens the reminder sheet. The list runs past today's last boat, so a boat that departs on
-  another terminal-local day says which under its time, in 12 sp `ink2`
+  one already there too; no row opens the reminder sheet. A boat's fresh
+  estimate that differs from the timetable is under its time (`est. 5:30`),
+  also past its leave time or with none. The list runs past today's last
+  boat, so a boat that departs on another terminal-local day says which under its time, in 12 sp `ink2`
   (`:core rowDay`, pinned by `labels/cases.json` `rowDays`: `tomorrow`, `Sun`,
   `Mon Dec 14`), as the web's rows do;
   TalkBack hears `7:10 AM ferry tomorrow, leave by 6:50 AM` (`… on Mon`).
@@ -83,18 +85,22 @@ geometry live in `ui/theme/WhenBoatTheme.kt`. The widget's colour resources
   the day`. Apple's rows carry the same day (`Labels.rowDay`, the same
   fixture); the time column grows to fit the widest day.
 - **Timetable:** title, `San Francisco → Alameda Seaplane`, then one section
-  per service date (`TODAY · MON DEC 7`, a heading) with plain rows. Boats that
-  have left are not listed (as on Apple), so today starts at the boats still in
-  port. Rows say `past leave time`, `cancelled` (struck through), `skips this
-  stop`, `no boarding here` or `no drop-off at …` in words. A boat past
+  per service date (`TODAY · MON DEC 7`, a heading) with plain rows, for today
+  and the next 7 days (`TIMETABLE_DAYS_AHEAD`). Boats that have left are not
+  listed (as on Apple), except the one you're on, so today starts at the boats
+  still in port. Yesterday comes first only while one of its boats is in port or
+  is the one you're on. The boat in the main screen's panel is highlighted here
+  too, by the same rule (`Answer.leavingFor`). Rows say `past leave time`,
+  `cancelled` (struck through), `skips this stop`, `no boarding here` or `no drop-off at …` in words. A boat past
   midnight (a GTFS 24:30 trip, listed under its service date) carries its
   departure day under the time (`12:30 AM` / `tomorrow`), as on the web. No
   date chips. A
   date with nothing to list gets the engine's one line (`:core dateLine`,
   from the pair's own status): `No boats tomorrow`, `No boats on Sat`, or
-  `No verified timetable for today yet` / `… for Mon Jan 4 yet`. With nothing
+  `No verified timetable for today yet` / `… for Fri yet`. With nothing
   verified for today (an expired timetable) today still gets its line, and
-  the list ends with the first date it has no saved timetable for. Date
+  when the saved days stop inside the week the list ends with the first date it
+  has none for. Date
   status is per pair, so the water shuttle's Monday says `No boats tomorrow`
   while the region runs boats. The advisory banner, when one applies, sits
   above the list. It recomputes when a leave-by passes, a boat leaves or a
@@ -441,9 +447,10 @@ reschedules the heads-up.
 
 ## Reminders ("Catch this boat")
 
-The sheet opens from the answer, any upcoming row or any full-timetable row.
-It pre-fills the matching commute direction's minutes, or the browse defaults,
-and works without a commute. `ReminderManager` turns `:core planReminder` into
+The sheet opens from the panel's `Remind me to leave`, the `Remind me`
+shortcut, the tile, a tapped alert and the other boat a notice offers. No row
+opens it. It pre-fills the matching commute direction's minutes, or the browse
+defaults, and works without a commute. `ReminderManager` turns `:core planReminder` into
 side effects.
 
 - **Key** `{region}|{serviceDate}|{tripId}|{originId}`. Re-arming the same key
@@ -1070,8 +1077,9 @@ model, adjustment or direction changes).
   `cancelled`, …) and arrival (`arrives 12:15`), and the departure is
   `clockTime`. So every shown time on a row has no day period (`11:45
   leave 11:25 · arrives 12:10`, 24-hour `17:20  leave 17:00 · arrives
-  17:45`), as on Apple and the web; a fresh estimate follows the same way
-  (`leave 5:00 · est. 5:15`). What
+  17:45`), as on Apple and the web. A fresh estimate is written the same way
+  under the departure (`est. 5:15`, `UiInputs.estimate`) and heard after the
+  status (`leave by 5:00 PM, estimated 5:15 PM`). What
   TalkBack hears keeps the day period on every time (`5:20 PM ferry, leave
   by 5:00 PM, arrives at 5:45 PM`), and so does the armed reminder
   (`Reminder set · 5:00 PM`, a confirmation). Section headers say the day;
@@ -3134,7 +3142,7 @@ Branch `motion-track`, debug APKs of both flavors, demo extras. The AVD was crea
 | `:app` AppGraphTest (Robolectric: v1 has no route counter (`BuildConfig.TELEMETRY_AVAILABLE` false, `AppGraph.telemetry` null); an upgrade from a build that sent counts (settings v3 saying on, a `telemetry.json`) sends nothing and the file is gone after start; a stored opt-in sends nothing in v1; v1 Reset clears everything and writes no route-count state; with the counter (a later opt-in build): opt out → Reset → reopen → view a route → no telemetry request, also when the opt-out was the only change (Reset then writes nothing, twice), and the control that sends only after opting in; Reset reinstalls the bundle offline; a cold start reads nothing on the thread that builds the graph; WorkManager configured by the app with exception handlers, its startup initializer removed; process start re-arms dropped alarms; inexact alert = window ending at leave-by + idle backup, exact alert + backup; revoking exact alarms leaves the alert's and the widget's backups; widget refresh exact or a short window) | 15 | pass |
 | `:app` AppViewModelTest (Robolectric, real graph and bundle: a route on screen counts nothing in v1 (no reporter, no `telemetry.json`); a clock or zone change recomputes the screen; a board link for a pair the timetable doesn't serve changes nothing, a served one opens; a sailing link on a cold start fills the sheet from the stored commute) | 4 | pass |
 | `:app` RouteCountsOffTest (WhenBoat's Settings, with a stored "on": no `Share anonymous route counts` switch, no "route count" or "anonymous" text, two switches left (heads-up, demo), Reset's dialog included); Woodstock: WoodstockRouteCountsOffTest, the same on its Settings (one switch left, the demo) | 1 + 1 | pass |
-| `:app` AccessibilityTest (Compose semantics: past-leave-time and cancelled rows are plain text, not disabled buttons; reminders that can't sound or are inexact are read that way on rows and the remind action; the sheet confirms an existing reminder only when it will sound on time, never under restricted battery use; the route picker's current terminal stays an action with a "Selected" state and the hint "choose"; the flip hint names the next direction and the route is a polite live region, the answer isn't; steppers carry their value as state ("1 minute", "2 minutes") and the alert block is a polite live region; the main screen, Settings, the timetable and the commute editor name themselves (one pane title at a time); back from Settings, the commute editor and the timetable, keyboard focus is on the control that opened them; the sheet has no drag-handle node and Material's scrim comes after its content in traversal order; window times say what they set; the editor's validation live region is there before it has a message) | 16 | pass |
+| `:app` AccessibilityTest (Compose semantics: cancelled rows and others a tap can't show are plain text, not disabled buttons, and a row past its leave time is a button that shows its boat; reminders that can't sound or are inexact are read that way on rows and the remind action; the sheet confirms an existing reminder only when it will sound on time, never under restricted battery use; the route picker's current terminal stays an action with a "Selected" state and the hint "choose"; the flip hint names the next direction and the route is a polite live region, the answer isn't; steppers carry their value as state ("1 minute", "2 minutes") and the alert block is a polite live region; the main screen, Settings, the timetable and the commute editor name themselves (one pane title at a time); back from Settings, the commute editor and the timetable, keyboard focus is on the control that opened them; the sheet has no drag-handle node and Material's scrim comes after its content in traversal order; window times say what they set; the editor's validation live region is there before it has a message) | 16 | pass |
 | `:app` ModelTest, DeepLinkTest (captions, countdown and widget splits rejoin to the engine text, the widget's ferry only in leave states, `dateLine` wording on weekends, expired days and the end of saved days, notice alternatives named by `alternativeLabel` in h12/h24, moved notices by delivery, timetable sections incl. departed rows dropped but the boat you're on, expired and end-of-saved-days lines, next change; main rows keep the in-port and cancelled boats; main rows name another day's boat (`tomorrow`, `Mon`, and in words for TalkBack) and a timetable row past midnight its day; unknown terminals fall back; honest remind label, rows and timetable rows too; restricted battery use on the panel, rows and tile; rows on another day labelled by `rowDay`; 10 + 5 browse default; a drive's parking left at the editor's 5 counts 5; no-break times; window times; saved navigation; malformed links) | 36 | pass |
 | `:app` CommuteEditorTest (a drive's `No, add minutes for it` saves the 5 min the parking stepper shows; with driver defaults it starts at Seaplane's 12, saves it, names both totals and shows the line help, and the usual-parking line under 12) | 2 | pass |
 | `:app` DriverDefaultsTest, DriverDefaultsAppTest, DriverDefaultsScreenshotTest ([Driver defaults](#driver-defaults): the line on every surface from one plan, the sheet default, the editor's start value; 4 goldens) | 17 | pass |
@@ -3144,7 +3152,8 @@ Branch `motion-track`, debug APKs of both flavors, demo extras. The AVD was crea
 | `:app` ScreenshotTest (Roborazzi + Robolectric native graphics, SDK 36; the widget at 200 % on a Pixel's 2×2 and 4×2 and on a short 4×2, with the fit check; the medium layout fits wherever it is chosen, at four font scales; the advisory banner light, dark and 200 %, its list, the timetable with a banner, a moved-alert notice, rows with another day's boats at 100 % and 200 %) | 34 | pass |
 | `:app` WidgetRouteGapTest (medium widget RemoteViews reapplied onto the same views, as a launcher does: after `Set up your commute` the TO name has no gap under its caption; a route without captions gets 8 dp and loses it with captions) | 2 | pass |
 | `:app` WidgetNumberClipTest (the widgets' tracked number, small, medium and picker preview, every first and last digit at font scales 1 and 2: drawn whole as this platform lays it out, and whole with half the tracking outside each end as Android 10–14 lay it out, through the view tree's real clip) | 6 | pass |
-| `:app` TimetableReviewTest (timetable rows are the engine's row words with no day period in any column, in h12 and h24, a fresh estimate too; the boat you're on keeps its connection line and the note; a tie across two day boards picks the engine's boat) | 4 | pass |
+| `:app` TimetableReviewTest (timetable rows are the engine's row words with no day period in any column, in h12 and h24, a fresh estimate under the departure on both screens, past the leave time and with none too, never on a cancelled boat; the list stops a week ahead; the boat you're on keeps its connection line and the note; a tie across two day boards picks the engine's boat) | 8 | pass |
+| `:app` RowsFixtureTest: `rows/cases.json` `cases` (16: the rows listed, the one highlighted and the ones a tap shows, on the main screen and in the full timetable) and `timetableDates` (6) | 2 | pass |
 | `:app` RetiredTerminalTest (`retired[].replacedBy` followed for at most 4 hops, only to a terminal the catalog has; the saved commute, browsed pair and minutes follow; merged ends and no rename change nothing; a sync through a real `AppGraph` rewrites the stored commute) | 6 | pass |
 | `:app` LicensesTest (the Apache 2.0 and OFL texts are in the APK in full and are all of `assets/licenses`; the OFL's copyright line is the font's own; Settings shows both texts without opening a browser and Back closes them; no packaging rule strips a license file; `versionName` is Apple's `MARKETING_VERSION`) | 4 | pass |
 

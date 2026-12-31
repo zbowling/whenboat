@@ -33,7 +33,6 @@ import dev.whenboat.app.ui.bay.BayStage
 import dev.whenboat.app.variant.variantLiveBoats
 import dev.whenboat.app.widget.WidgetUpdater
 import dev.whenboat.core.engine.AgeGroup
-import dev.whenboat.core.engine.AnswerState
 import dev.whenboat.core.engine.BoatLabel
 import dev.whenboat.core.engine.BoatLink
 import dev.whenboat.core.engine.DateWindow
@@ -603,22 +602,15 @@ class AppViewModel(
         panelAsk.value = true
         val m = main.value
         if (m?.onTrip() == true) {
-            if (m.leavingFor() != sailingId) showBoat(sailingId)
+            if (m.answer?.leavingFor != sailingId) showBoat(sailingId)
             return
         }
         setBrowse(BrowseRoute(from, to))
         scope.launch {
             val shown = withTimeoutOrNull(TRIP_SHOWS_MS) { main.filterNotNull().first { it.onTrip() } }
-            if (shown != null && shown.leavingFor() != sailingId) showBoat(sailingId)
+            if (shown != null && shown.answer?.leavingFor != sailingId) showBoat(sailingId)
         }
     }
-
-    /** The boat the panel says when to leave for, if any. */
-    private fun MainUiState.leavingFor(): String? =
-        answer
-            ?.takeIf { it.state in setOf(AnswerState.Leave, AnswerState.LeaveNow, AnswerState.Untimed) }
-            ?.primary
-            ?.sailingId
 
     fun openTimetable() {
         val m = main.value?.route ?: return

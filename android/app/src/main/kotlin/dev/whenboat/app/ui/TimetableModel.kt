@@ -1,11 +1,11 @@
 package dev.whenboat.app.ui
 
+import dev.whenboat.app.data.TIMETABLE_DAYS_AHEAD
 import dev.whenboat.core.engine.BoatLabel
 import dev.whenboat.core.engine.BusyRow
 import dev.whenboat.core.engine.ConnectionKind
 import dev.whenboat.core.engine.ConnectionRow
 import dev.whenboat.core.engine.ENGLISH
-import dev.whenboat.core.engine.EstimateKind
 import dev.whenboat.core.engine.Evaluated
 import dev.whenboat.core.engine.Here
 import dev.whenboat.core.engine.ParkingRow
@@ -57,7 +57,7 @@ data class TimetableRowUi(
     val day: String? = null,
     /**
      * The engine's row words (`leave 5:00`, `past leave time`, `cancelled`, `skips this stop`, `no boarding here`,
-     * `no drop-off at …`), with ` · est. 5:15` after a catchable row's fresh estimate; `departed` for the boat you're on.
+     * `no drop-off at …`); `departed` for the boat you're on.
      */
     val middle: String,
     val state: RowState,
@@ -83,9 +83,11 @@ data class TimetableRowUi(
     val arrival: String? = null,
     /** A tap shows this boat in the main screen's panel ([MainUiState.showable]); a tap on any other row does nothing. */
     val shows: Boolean = false,
+    /** The boat the main screen's panel says when to leave for ([leavingFor]), highlighted as its row is there. */
+    val selected: Boolean = false,
     /** The row in the table's columns. */
     val cells: TableCells,
-    /** `est. 5:15`: a catchable row's fresh estimate, under its departure ([middle] has it too). */
+    /** `est. 5:15`, under the departure ([UiInputs.estimate]); its heard form is part of [spoken]. */
     val estimate: String? = null,
     /** The boat likely to run it; its heard form is part of [spoken]. */
     val boat: BoatLabel? = null,
@@ -217,16 +219,9 @@ private fun row(
     val (e, listedWords, link) = listed
     val parking = listed.parking
     val words = listedWords.withoutArrivalWords(inputs.arrivals)
-    val shown = { at: Instant -> clockTime(at, board.timeZone, inputs.clock) }
     val heard = { at: Instant -> fullTime(at, board.timeZone, inputs.clock, inputs.lang) }
     val st = rowState(words.kind)
-    // A fresh estimate that differs from the timetable is named after a catchable row's leave time.
-    val predicted =
-        e.predicted?.takeIf {
-            st == RowState.Catchable && words.kind != RowKind.NoLeaveTime && e.estimate == EstimateKind.Fresh && it != e.scheduled
-        }
-
-    fun estimated(note: String): String? = predicted?.let { tr(inputs.lang, "note.estimated", "note" to note, "time" to shown(it)) }
+    val estimate = inputs.estimate(e.sailing)
     val boat = inputs.boat(e.sailing)
     val gate = inputs.gate(e.sailing, st)
     val (reminderAt, delivery) = armedFor(e, inputs, heard)
@@ -235,22 +230,15 @@ private fun row(
     val today = localDate(inputs.now, board.timeZone)
     val day = if (departs == date) null else dayLabel(departs, today, inputs.lang)
     val said =
-        listOfNotNull(
-            spokenSailing(heard(e.scheduled), departs, today, day, inputs.lang),
-            gate,
-            words.spoken + predicted?.let { ", ${inputs.words.estimated(heard(it))}" }.orEmpty(),
-            words.arrivalSpoken.takeIf { inputs.arrivals },
-            boat?.spoken,
-            parking?.label,
-        ).joinToString(", ")
+        inputs.spokenRow(spokenSailing(heard(e.scheduled), departs, today, day, inputs.lang), words, estimate, boat, gate, parking)
     val busy = inputs.busy(e.sailing, board.from.id, board.to.id)?.row
     val spoken = rowSpoken(said, link?.spoken, reminderAt?.let { spokenReminder(it, delivery, inputs.words) }, busy, inputs.lang)
     return TimetableRowUi(
         sailingId = e.sailing.id,
         date = date,
-        departs = shown(e.scheduled),
+        departs = clockTime(e.scheduled, board.timeZone, inputs.clock),
         day = day,
-        middle = estimated(words.text) ?: words.text,
+        middle = words.text,
         state = st,
         reminderAt = reminderAt,
         spoken = spoken,
@@ -259,7 +247,7 @@ private fun row(
         connectionPlaces = link.places(inputs),
         arrival = words.arrival.takeIf { inputs.arrivals },
         cells = inputs.cells(words, e.sailing, board.timeZone),
-        estimate = estimated("")?.removePrefix(ROW_DOT),
+        estimate = estimate?.text,
         boat = boat,
         gate = gate,
         parking = parking,
@@ -296,13 +284,9 @@ private fun departedRowUi(
     val departs = localDate(scheduled, board.timeZone)
     val today = localDate(inputs.now, board.timeZone)
     val day = if (departs == date) null else dayLabel(departs, today, inputs.lang)
-    val said =
-        listOfNotNull(
-            spokenSailing(fullTime(scheduled, board.timeZone, inputs.clock, inputs.lang), departs, today, day, inputs.lang),
-            row.spoken,
-            row.arrivalSpoken.takeIf { inputs.arrivals },
-            boat?.spoken,
-        ).joinToString(", ")
+    val estimate = inputs.estimate(sailing)
+    val ferry = spokenSailing(fullTime(scheduled, board.timeZone, inputs.clock, inputs.lang), departs, today, day, inputs.lang)
+    val said = inputs.spokenRow(ferry, row, estimate, boat)
     val busy = inputs.busy(sailing, board.from.id, board.to.id)?.row
     return TimetableRowUi(
         sailingId = row.sailingId,
@@ -317,6 +301,7 @@ private fun departedRowUi(
         connectionPlaces = link.places(inputs),
         arrival = row.arrival.takeIf { inputs.arrivals },
         cells = inputs.cells(row, sailing, board.timeZone),
+        estimate = estimate?.text,
         boat = boat,
         busy = busy,
     )
@@ -363,12 +348,10 @@ internal fun rowSpoken(
     busy: BusyRow?,
     lang: String,
 ): String =
-    if (busy != null) {
-        sentences(lang, listOfNotNull(said, busy.spoken, connection, reminder?.replaceFirstChar { it.uppercase() }))
-    } else if (connection == null) {
-        listOfNotNull(said, reminder).joinToString(", ")
+    if (busy == null && connection == null) {
+        listOfNotNull(said, reminder).joinToString(tr(lang, "punct.spokenSeparator"))
     } else {
-        listOfNotNull(said, connection, reminder?.replaceFirstChar { it.uppercase() }).joinToString(". ", postfix = ".")
+        sentences(lang, listOfNotNull(said, busy?.spoken, connection, reminder?.replaceFirstChar { it.uppercase() }))
     }
 
 /**
@@ -513,9 +496,9 @@ private fun nextRowChange(
         .filter { it > inputs.now }
         .minOrNull()
 
-/** The boats the main screen's panel can show, when it shows [route] itself; null on another trip. */
-private fun MainUiState?.showableOn(route: BrowseRoute): Set<String>? =
-    this?.takeIf { it.route?.from?.id == route.from && it.route.to.id == route.to }?.showable
+/** The main screen while it shows [route] itself; null on another trip. */
+private fun MainUiState?.on(route: BrowseRoute): MainUiState? =
+    this?.takeIf { it.route?.from?.id == route.from && it.route.to.id == route.to }
 
 /** The main screen's own trip shows what its panel can. A tap on another trip's boat goes to that trip. */
 private fun TimetableRowUi.canShow(showable: Set<String>?): Boolean = showable?.contains(sailingId) ?: (state == RowState.Catchable)
@@ -530,10 +513,17 @@ private fun realtimeCredit(
     return realtimeSegment(board, inputs.lang)?.let { footnoteLinks(listOf(it)).firstOrNull() }
 }
 
+/** The sections as [main]'s panel leaves them: the rows a tap shows there, and the boat it says to leave for highlighted. */
+private fun List<TimetableSection>.under(main: MainUiState?): List<TimetableSection> {
+    val leavingFor = main?.answer?.leavingFor
+    return map { s -> s.copy(rows = s.rows.map { it.copy(shows = it.canShow(main?.showable), selected = it.sailingId == leavingFor) }) }
+}
+
 /**
- * The full timetable: one section per cached, verified service date from today
- * on. Yesterday's service date is included only while one of its boats (past
- * midnight) is still in port.
+ * The full timetable: one section for today and each of the next
+ * [TIMETABLE_DAYS_AHEAD] days, as far as the saved timetable goes. Yesterday's
+ * service date comes first while one of its boats (past midnight) is still in
+ * port or is the boat you're on.
  *
  * Opened on the pair the main screen shows ([main]), its rows are worked out
  * with that screen's plan (a pace from here included) and its location, so a
@@ -552,6 +542,7 @@ fun timetableUiState(
     val basis = rowBasis(inputs, fromId, toId, main)
     val plan = basis.plan
     val today = snapshot.today(inputs.now)
+    val lastDay = addDays(today, TIMETABLE_DAYS_AHEAD.toLong())
     val route = BrowseRoute(fromId, toId)
     val dates = snapshot.browsableDates(inputs.now)
     val onBoard = boatYoureOn(inputs, route, dates.filter { it >= addDays(today, -1) && it <= today })
@@ -566,19 +557,18 @@ fun timetableUiState(
             if (today !in dates) add(section(inputs, route, basis, today, today))
             addAll(listed)
             val after = dates.lastOrNull()?.let { addDays(it, 1) }
-            if (after != null && after > today) add(section(inputs, route, basis, after, today))
+            if (after != null && after > today && after <= lastDay) add(section(inputs, route, basis, after, today))
         }.distinctBy { it.date }
             .sortedBy { it.date }
     val from = snapshot.terminal(fromId)
     val to = snapshot.terminal(toId)
     val focus = focusDate?.takeIf { d -> sections.any { it.date == d } } ?: sections.firstOrNull { it.date >= today }?.date ?: today
     val advisory = advisoryPick(snapshot, inputs.advisories, route, inputs.now, inputs.clock, inputs.words, inputs.lang)
-    val showable = main.showableOn(route)
     return TimetableUiState(
         fromName = from?.name.orEmpty(),
         toName = to?.name.orEmpty(),
         subtitle = "${from?.shortName.orEmpty()} → ${to?.shortName.orEmpty()}",
-        sections = sections.map { s -> s.copy(rows = s.rows.map { it.copy(shows = it.canShow(showable)) }) },
+        sections = sections.under(main.on(route)),
         focusDate = focus,
         plan = plan,
         demo = snapshot.synthetic,

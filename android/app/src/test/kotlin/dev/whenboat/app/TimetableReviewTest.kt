@@ -11,9 +11,11 @@ import dev.whenboat.app.ui.BrowseRoute
 import dev.whenboat.app.ui.RowState
 import dev.whenboat.app.ui.UiInputs
 import dev.whenboat.app.ui.mainUiState
+import dev.whenboat.app.ui.rows
 import dev.whenboat.app.ui.timetableUiState
 import dev.whenboat.core.engine.CONNECTIONS_NOTE
 import dev.whenboat.core.engine.ClockFormat
+import dev.whenboat.core.engine.Plan
 import dev.whenboat.core.engine.computeAnswer
 import dev.whenboat.core.engine.formatInstant
 import dev.whenboat.core.engine.parseInstant
@@ -95,14 +97,68 @@ class TimetableReviewTest {
         assertEquals(Triple("17:20", "leave 17:00", "arrives 17:45"), Triple(h24.departs, h24.middle, h24.arrival))
     }
 
-    /** A fresh estimate is written the same way: `leave 5:00 · est. 5:30`, heard with day periods. */
+    /** A fresh estimate is written the same way, `est. 5:30` under the departure, and heard with day periods. */
     @Test
     fun aFreshEstimateHasNoDayPeriodEither() {
         val id = "T1720"
         val delayed = Demo.snapshot().copy(realtime = estimate("2026-12-07", id, "2026-12-07T17:30:00-08:00", "2026-12-07T16:47:00-08:00"))
         val row = today(snapshot = delayed).first { it.sailingId.contains(id) }
-        assertEquals("leave 5:00 · est. 5:30", row.middle)
+        assertEquals("leave 5:00" to "est. 5:30", row.middle to row.estimate)
         assertEquals("5:20 PM ferry, leave by 5:00 PM, estimated 5:30 PM, arrives at 5:45 PM", row.spoken)
+        // The main screen's row says the same.
+        val main = mainUiState(inputs(snapshot = delayed), null).rows.first()
+        assertEquals("leave 5:00" to "est. 5:30", main.leave to main.estimate)
+        assertEquals(row.spoken, main.spokenDeparture)
+    }
+
+    /** The 4:35 still in port at 4:48: past its leave time, with its estimate on both screens. */
+    @Test
+    fun aBoatHeldPastItsLeaveTimeShowsItsEstimate() {
+        val held =
+            Demo.snapshot().copy(
+                realtime = estimate("2026-12-07", "T1635", "2026-12-07T16:55:00-08:00", "2026-12-07T16:47:00-08:00"),
+            )
+        val spoken = "4:35 PM ferry, past leave time, estimated 4:55 PM, arrives at 5:00 PM"
+        val row = today(snapshot = held).first()
+        assertEquals(Triple("past leave time", "est. 4:55", spoken), Triple(row.middle, row.estimate, row.spoken))
+        val main = mainUiState(inputs(snapshot = held), null).rows.first()
+        assertEquals(Triple("past leave time", "est. 4:55", spoken), Triple(main.leave, main.estimate, main.spokenDeparture))
+    }
+
+    /** With no leave time the status is the arrival, so the estimate is heard before it. */
+    @Test
+    fun aBoatWithNoLeaveTimeSaysItsEstimateBeforeItsArrival() {
+        val delayed =
+            Demo.snapshot().copy(
+                realtime = estimate("2026-12-07", "T1720", "2026-12-07T17:30:00-08:00", "2026-12-07T16:47:00-08:00"),
+            )
+        val inputs = inputs(snapshot = delayed)
+        val board = assertNotNull(delayed.mainBoard(sf, seaplane, Demo.now))
+        val plan = Plan(accessMinutes = 15, marginMinutes = 5, untimed = true)
+        val row = rows(board, computeAnswer(board, Demo.now, plan, ZONE, ClockFormat.H12), inputs).first()
+        assertEquals("arrives 5:45" to "est. 5:30", row.leave to row.estimate)
+        assertEquals("5:20 PM ferry, estimated 5:30 PM, arrives at 5:45 PM", row.spokenDeparture)
+    }
+
+    /** A cancelled boat has no estimate, whatever the document says. */
+    @Test
+    fun aCancelledBoatShowsNoEstimate() {
+        val doc = estimate("2026-12-07", "T1720", "2026-12-07T17:30:00-08:00", "2026-12-07T16:47:00-08:00")
+        val cancelled = doc.copy(trips = doc.trips.map { it.copy(status = RealtimeTripStatus.Cancelled) })
+        val row = today(snapshot = Demo.snapshot().copy(realtime = cancelled)).first { it.sailingId.contains("T1720") }
+        assertEquals("cancelled", row.middle)
+        assertNull(row.estimate)
+    }
+
+    /** Today and the next seven days, and every boat to be caught in them is one the panel can show. */
+    @Test
+    fun theFullTimetableStopsAWeekAhead() {
+        val sections = timetableUiState(inputs(), sf, seaplane, null, mainUiState(inputs(), null)).sections
+        assertEquals("2026-12-07" to "2026-12-14", sections.first().date to sections.last().date)
+        assertEquals(8, sections.size)
+        assertTrue(sections.last().rows.isNotEmpty())
+        val catchable = sections.flatMap { it.rows }.filter { it.state == RowState.Catchable }
+        assertEquals(emptyList(), catchable.filterNot { it.shows }.map { it.sailingId })
     }
 
     /** The shuttle you just boarded still says which ferry it meets (and the note stays for it). */

@@ -1,12 +1,14 @@
 package dev.whenboat.app
 
 import dev.whenboat.app.settings.AppSettings
+import dev.whenboat.app.ui.BrowseRoute
 import dev.whenboat.app.ui.MainUiState
 import dev.whenboat.app.ui.PickedBoat
 import dev.whenboat.app.ui.UiInputs
 import dev.whenboat.app.ui.heldBoats
 import dev.whenboat.app.ui.mainUiState
 import dev.whenboat.app.ui.timetableUiState
+import dev.whenboat.core.engine.AnswerState
 import dev.whenboat.core.engine.ClockFormat
 import dev.whenboat.core.engine.parseInstant
 import org.junit.Test
@@ -107,5 +109,31 @@ class PickedBoatTest {
         assertEquals(tomorrow.sailingId, mainUiState(inputs(pick(tomorrow.sailingId)), null).shown())
         // Another trip's timetable too: a tap brings its trip to the main screen.
         assertTrue(later in rows(null).filter { it.shows }.map { it.sailingId })
+    }
+
+    /**
+     * The full timetable highlights the boat in the panel, the picked one too:
+     * none on another trip, or once the panel names no boat to leave for.
+     */
+    @Test
+    fun theFullTimetableHighlightsTheBoatInThePanel() {
+        fun highlighted(
+            main: MainUiState?,
+            now: java.time.Instant = Demo.now,
+        ) = timetableUiState(inputs(now = now), "sf-ferry-building", "alameda-seaplane", null, main)
+            .sections
+            .flatMap { it.rows }
+            .filter { it.selected }
+            .map { it.sailingId }
+        assertEquals(listOf(next.shown()), highlighted(next))
+        assertEquals(listOf(later), highlighted(mainUiState(inputs(pick(later)), null)))
+        assertEquals(emptyList(), highlighted(null))
+        val back = mainUiState(inputs(), BrowseRoute("alameda-seaplane", "sf-ferry-building"))
+        assertEquals(emptyList(), highlighted(back))
+        val night = parseInstant("2026-12-07T23:00:00-08:00")
+        val done = mainUiState(inputs(now = night), null)
+        assertEquals(AnswerState.NoMoreToday, done.answer?.state)
+        assertNotNull(done.shown())
+        assertEquals(emptyList(), highlighted(done, night))
     }
 }
