@@ -13,9 +13,12 @@ Cutting a release is an outward step like any upload: only with the
 owner's OK. The scripts below are what the workflow runs, and the fallback
 when it can't.
 
-The runbook, with the why and the console steps, is
+For a whole version, follow
+[docs/release/runbook.md](../../../docs/release/runbook.md) in order: it covers
+every channel, the Mac DMG and the service included. The
+store steps, with the why and the console steps, are in
 [docs/release/ship-a-build.md](../../../docs/release/ship-a-build.md).
-This skill is the runnable part. Read the runbook's ground rules before
+This skill is the runnable part. Read its ground rules before
 anything else: the owner approves every outward step (pushing `main`
 included), agents never sign in, and no account value goes in git, docs,
 commits, PR text or reports. Ids the scripts print are for the next command

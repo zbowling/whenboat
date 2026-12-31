@@ -124,11 +124,14 @@ Shuttle: a variant with the same engine, fixtures and API, not a fork.
      ([root AGENTS.md](../AGENTS.md),
      [open-source.md, rule 7](release/open-source.md#keep-it-clean)).
 8. **Release**
+   - [Release runbook](release/runbook.md): start here. One version from
+     merged features to live on every channel, in order, with a check of each
+     at the end.
    - [Checklist and owner inputs](release/checklist.md): blockers only the
      owner can resolve, for WhenBoat and Woodstock.
    - [TestFlight beta](release/testflight.md): the public sign-up links to
      share, how the tester groups work and the build status table.
-   - [Ship a build](release/ship-a-build.md): the end-to-end runbook for
+   - [Ship a build](release/ship-a-build.md): the commands and details for
      TestFlight, the App Store and Google Play, run with the
      `whenboat-release` skill's scripts.
    - [Mac direct download](release/mac-direct.md): the Developer ID

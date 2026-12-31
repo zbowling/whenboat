@@ -125,7 +125,7 @@ it is tied to a particular agent.
 | [`whenboat-verify`](.agents/skills/whenboat-verify/SKILL.md) | After any change, before committing or pushing, and when CI fails. It runs lint, tests and builds for whatever you touched, plus the simulator, emulator and web acceptance recipes. |
 | [`whenboat-design`](.agents/skills/whenboat-design/SKILL.md) | Any visual or interaction work. It applies the design system (tokens, components, motifs, motion, accessibility) on each platform. |
 | [`whenboat-writing`](.agents/skills/whenboat-writing/SKILL.md) | Any text written into the repo: README, docs, AGENTS.md, code comments, commit messages, PR text, the changelog and store copy. It keeps text short, timeless and factual, and its scanner catches process residue, dated status and legal speculation. |
-| [`whenboat-release`](.agents/skills/whenboat-release/SKILL.md) | Shipping a build to TestFlight, the App Store or Google Play, with the owner's OK: build numbers, archive and upload, App Store Connect API steps, signed Android bundles. Runbook: [docs/release/ship-a-build.md](docs/release/ship-a-build.md). |
+| [`whenboat-release`](.agents/skills/whenboat-release/SKILL.md) | Shipping a build to TestFlight, the App Store or Google Play, with the owner's OK: build numbers, archive and upload, App Store Connect API steps, signed Android bundles. Runbook for a whole version, every channel in order: [docs/release/runbook.md](docs/release/runbook.md). |
 
 **How we work:** one worktree per branch, then build, review, fix and
 verify, then one integration branch:

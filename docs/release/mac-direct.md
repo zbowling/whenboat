@@ -111,6 +111,9 @@ Sparkle again, so keep a backup (`generate_keys --account whenboat -x
 
 ## Shipping a direct build
 
+Every version released on a store is also published here, from the same build
+([runbook, step 6](runbook.md#6-release)).
+
 The direct build uses the same build number as the store builds
 ([ship-a-build.md](ship-a-build.md#2-bump-the-build-numbers)), from a
 clean worktree at the pushed, CI-green bump commit.
