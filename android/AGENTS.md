@@ -36,7 +36,7 @@ Run `./gradlew :app:testQuestDebugUnitTest` for the projection and asset checks.
 ## Layout
 - `core/` pure Kotlin/JVM: contract models (`model/Contract.kt`) and the engine
   (`engine/`: Answer, Board (per-pair date status), Direction, Reminder (plan,
-  reconcile with re-key, deliver), Labels (dateLine, alternativeLabel,
+  reconcile with re-key, deliver, `unlistedSailing`, `removalHolds`), Labels (dateLine, alternativeLabel,
   rowDay), Advisory (banner selection), Estimate, Format, Time, GlanceText
   (title/ferry; `liveCountdownText`, the older live-countdown line that the
   `glance` fixtures' `live` lines pin, which the app no longer calls), Live
@@ -316,7 +316,8 @@ advisory banner").
   minutes and sound): never later, never twice; cancellations, skipped stops
   and sailings gone from a verifying timetable remove + explain with
   `alternativeLabel`s, from the nine days the sheet offers boats from
-  (`TimetableSnapshot.boardFrom`); a move earlier shows the engine confirmation only after
+  (`TimetableSnapshot.boardFrom`), in a notice that ends with its boat's day
+  at the latest (`:core removalHolds`); a move earlier shows the engine confirmation only after
   AlarmManager accepted it. An alert sounds once: the reminder is then kept
   `sounded` (no alarm) until departure, and screens/tile/countdown use
   `ReminderState.armed` (not yet sounded) only.
