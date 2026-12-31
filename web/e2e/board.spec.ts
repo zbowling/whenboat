@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
-import { detail, headline, next, openBoard, rowTexts } from "./support/board";
-import { COMMUTE_PREFS } from "./support/mock-data";
+import { addDays } from "../src/lib/engine/time";
+import { ARRIVE_EARLY_0, detail, headline, next, openBoard, rowTexts } from "./support/board";
+import { catalog, COMMUTE_PREFS, dayFile, manifest } from "./support/mock-data";
 
 const LINK = "/?from=sf-ferry-building&to=alameda-seaplane";
 
@@ -187,6 +188,50 @@ test("timetable: an empty date carries the engine's one line, with its day", asy
   await expect(page.locator('#tt-days [data-date="2026-12-08"] .tt-note')).toHaveText("No boats tomorrow");
 });
 
+test("after midnight the timetable lists last night's boat under Yesterday until it arrives", async ({ page }) => {
+  // Every day with boats has one more, at 12:15 AM the next calendar day.
+  const day = (date: string) => {
+    const file = dayFile(date);
+    const trip = file?.trips.find((t) => t.tripId === "A5");
+    if (!file || !trip) return file;
+    const at = (time: string) => `${addDays(date, 1)}T${time}:00-08:00`;
+    const stops = trip.stops.map((s, i) => {
+      const time = at(i === 0 ? "00:15" : "00:40");
+      return { ...s, arrival: time, departure: time };
+    });
+    return { ...file, trips: [...file.trips, { ...trip, tripId: "N1", stops }] };
+  };
+  await openBoard(page, {
+    path: LINK,
+    prefs: ARRIVE_EARLY_0,
+    at: "2026-12-10T00:02:00-08:00",
+    mock: { world: { manifest: manifest(), catalog: catalog(), day } },
+  });
+  await expect(detail(page)).toHaveText("Leave by 12:05 · 12:15 ferry");
+  const days = page.locator("#tt-days .tt-day");
+  await expect(days).toHaveCount(9);
+  await expect(days.locator(".tt-h").first()).toHaveText("Yesterday · Wed Dec 9");
+  await expect(days.locator(".tt-h").nth(1)).toHaveText("Today · Thu Dec 10");
+  // Only the boat still to leave, not the ones that left before midnight, and it says the day it leaves.
+  const rows = days.first().locator("tr[data-sailing-row]");
+  await expect(rows).toHaveCount(1);
+  await expect(rows).toHaveClass("sel");
+  await expect(rows.locator(".t > [aria-hidden]")).toHaveText("12:15");
+  await expect(rows.locator(".t .sub")).toHaveText("today");
+  await expect(rows.getByRole("button")).toHaveAccessibleName(
+    "12:15 AM ferry, leave by 12:05 AM, arrives at 12:40 AM. Show this ferry",
+  );
+  // Tonight's 12:15 leaves tomorrow, as its section says.
+  await expect(days.nth(1).locator("tr[data-sailing-row]").last().locator(".t .sub")).toHaveText("tomorrow");
+  // The boat you're on stays until it arrives.
+  await page.clock.runFor(14 * 60_000); // 00:16
+  await expect(rows.locator(".a > [aria-hidden]")).toHaveText("12:40");
+  await expect(days.first().locator("tr.words")).toContainText("departed");
+  await page.clock.runFor(24 * 60_000); // 00:40
+  await expect(days).toHaveCount(8);
+  await expect(days.locator(".tt-h").first()).toHaveText("Today · Thu Dec 10");
+});
+
 test("per-pair date status: a pair with no trips says 'No boats today', never 'No more boats today'", async ({
   page,
 }) => {
@@ -328,6 +373,23 @@ test("realtime overlay: estimates and cancellations are words", async ({ page })
   expect(await rowTexts(page)).toEqual(["5:00 5:20 est. 5:28 5:45", "5:45 6:05 6:30", "– 7:00 – cancelled"]);
   // Fresh live updates need no status line.
   await expect(page.locator("#net")).toBeHidden();
+});
+
+test("a cancelled boat before the next one keeps its row until it was due to leave", async ({ page }) => {
+  await openBoard(page, {
+    prefs: COMMUTE_PREFS,
+    mock: { realtime: "fixture", realtimeAt: "2026-12-07T16:48:00-08:00", a1: { cancelled: true } },
+  });
+  await expect(detail(page)).toHaveText("Leave by 5:45 · 6:05 ferry");
+  const rows = ["– 5:20 – cancelled", "5:45 6:05 6:30", "– 7:00 – cancelled"];
+  expect(await rowTexts(page)).toEqual(rows);
+  await expect(page.locator('#rows tr[data-sailing-row*=":A1:"]').getByRole("button")).toHaveCount(0);
+  // A tapped boat changes the panel and not the list.
+  await page.locator('#tt-days tr[data-sailing-row*=":2026-12-07:A5:"]').getByRole("button").click();
+  await expect(detail(page)).toHaveText("Leave by 7:50 · 8:10 ferry");
+  expect(await rowTexts(page)).toEqual(rows);
+  await page.clock.runFor(32 * 60_000 + 1000); // 17:20:01
+  expect((await rowTexts(page))[0]).toBe("5:45 6:05 6:30");
 });
 
 test("a row with an estimate and no button is heard cell by cell, each once: the departure with its estimate, the arrival, the words", async ({

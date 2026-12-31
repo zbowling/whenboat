@@ -400,7 +400,7 @@ describe("board view model at 16:48 (the design studies)", () => {
     });
   });
   it("shows three upcoming rows like the study", () => {
-    expect(upcoming(rows, answer, now).map((r) => [r.dep, r.label, r.isAnswer])).toEqual([
+    expect(upcoming(rows).map((r) => [r.dep, r.label, r.isAnswer])).toEqual([
       ["5:20", "leave 5:00", true],
       ["6:05", "leave 5:45", false],
       ["7:00", "leave 6:40", false],
@@ -569,14 +569,14 @@ describe("board view model at 16:48 (the design studies)", () => {
     const at = parseInstant("2026-12-07T17:05:00-08:00");
     const a = computeAnswer({ board, now: at, plan: pc.plan, deviceTimeZone: "America/Los_Angeles", clock: "h12" });
     const r = rowsFor(board, at, pc.plan, "h12", a);
-    expect(upcoming(r, a, at).map((x) => [x.dep, x.label])).toEqual([
+    expect(upcoming(r).map((x) => [x.dep, x.label])).toEqual([
       ["5:20", "past leave time"],
       ["6:05", "leave 5:45"],
       ["7:00", "leave 6:40"],
     ]);
     const gone = parseInstant("2026-12-07T17:21:00-08:00");
     const a2 = computeAnswer({ board, now: gone, plan: pc.plan, deviceTimeZone: "America/Los_Angeles", clock: "h12" });
-    expect(upcoming(rowsFor(board, gone, pc.plan, "h12", a2), a2, gone)[0]?.dep).toBe("6:05");
+    expect(upcoming(rowsFor(board, gone, pc.plan, "h12", a2))[0]?.dep).toBe("6:05");
   });
   it("timetable sections are headed by their day", () => {
     expect(

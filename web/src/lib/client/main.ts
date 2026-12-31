@@ -150,6 +150,7 @@ import {
   type RowVM,
   departedRow,
   rowsFor,
+  rowsOn,
   arrivingRows,
   sailingName,
   splitDot,
@@ -1615,8 +1616,8 @@ export function boot() {
     ]
       .filter(Boolean)
       .join(" ");
-    // A departure on another calendar day than its section (after midnight) says so.
-    const day = opts.date !== undefined && r.depDate !== opts.date ? r.day : null;
+    // A departure on another calendar day than its section (after midnight) says so, today's too.
+    const day = opts.date !== undefined && r.depDate !== opts.date ? (r.day ?? tr(uiLang(), "day.today")) : null;
     const button = canShow(r);
     const tdB = h("td", { class: "b" });
     if (button) {
@@ -1845,7 +1846,8 @@ export function boot() {
   const noDataLine = () => (net === "offline" ? ui("answer.offlineNoData") : ui("answer.unreachable"));
 
   /**
-   * One section per service date (today and the next week), each headed
+   * One section per service date (`dateOptions`: today and the next 7 days,
+   * yesterday first while one of its boats is still listed), each headed
    * `TODAY · MON DEC 7`. A date with nothing to list carries the engine's
    * one line (`No boats on Sat`, `No verified timetable for Thu yet`), from
    * the board's per-pair status. For a pair with a connection rule (the
@@ -1865,13 +1867,13 @@ export function boot() {
     setText($("tt-sub"), `${board.from.shortName} → ${board.to.shortName}`);
     const days = $("tt-days");
     const today = localDate(now, board.timeZone);
-    const options = dateOptions(board, now, uiLang());
-    const listed = new Set(options.map((o) => o.date));
-    drawConnectionsNote(rows.some((r) => listed.has(r.serviceDate) && lines.has(r.sailingId)));
+    const options = dateOptions(board, now, uiLang(), rows).map((o) => ({ ...o, day: rowsOn(rows, o.date, today) }));
+    const listed = options.flatMap((o) => o.day);
+    drawConnectionsNote(listed.some((r) => lines.has(r.sailingId)));
     // One set of columns for every day, so they line up down the list.
-    const boat = boatHead(rows.filter((r) => listed.has(r.serviceDate))) !== null;
+    const boat = boatHead(listed) !== null;
     const sections = options.map((o) => {
-      const day = rows.filter((r) => r.serviceDate === o.date);
+      const day = o.day;
       const lot = parkingOn(day, marginMinutes, board.from.id, now);
       // Per-pair status: a service date always has a row for this pair.
       const note = dateLine(o.date, o.status, today, uiLang());
@@ -2333,7 +2335,7 @@ export function boot() {
     };
     shownInputs = inputs;
     const answering = (picked: string | null) => computeAnswer({ ...inputs, picked });
-    // The next boat's answer decides which rows show; the panel answers for the boat the rider tapped, if any.
+    // The panel answers for the boat the rider tapped, if any, and leads back to the next boat's answer.
     const nextAnswer = answering(null);
     const untapped = arriveBy ? computeArriving({ ...inputs, arriveBy, picked: null }) : null;
     const rowIds = [...nextAnswer.rows, ...(untapped?.arrive?.rows ?? [])];
@@ -2403,7 +2405,7 @@ export function boot() {
       mainRows(
         arrive?.listed.length
           ? arrivingRows(rows, arrive, answer.primary?.sailingId ?? null)
-          : [departedRow(rows, answer), ...upcoming(rows, nextAnswer, now)].filter((r) => r !== null),
+          : [departedRow(rows, answer), ...upcoming(rows)].filter((r) => r !== null),
         now,
         arrive?.listed.length ? arrive : null,
       ),

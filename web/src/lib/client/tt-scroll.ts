@@ -202,8 +202,8 @@ export function createTimetableScroll(list: HTMLElement, frame: HTMLElement): Ti
   }
 
   // The rider's own scrolling. A scroll event alone can't tell theirs from
-  // ours, so it only redraws the fades; these say it was them. Opening a
-  // row's sheet (a click, Enter or Space on it) isn't scrolling.
+  // ours, so it only redraws the fades; these say it was them. Showing a
+  // row's boat (a click, Enter or Space on it) isn't scrolling.
   const touch = () => {
     policy.touch();
   };
@@ -221,7 +221,7 @@ export function createTimetableScroll(list: HTMLElement, frame: HTMLElement): Ti
     if (tabbed && e.target !== list) touch();
   });
   list.addEventListener("pointerdown", (e) => {
-    if (e.target === list) touch(); // the scrollbar; a row's tap opens its sheet
+    if (e.target === list) touch(); // the scrollbar; a row's tap shows its boat
   });
   list.addEventListener("scroll", shade, { passive: true });
   // The window or the column changing height (the connections note, an

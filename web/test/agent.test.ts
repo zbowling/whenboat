@@ -120,6 +120,39 @@ describe("arriving by a time matches the golden cases", () => {
       });
 });
 
+describe("the rows beside the answer", () => {
+  const sc = loadJSON("scenarios/evening-12-min.json");
+  const c = loadJSON("suspensions/cases.json").answers.find((x: Json) => x.id === "another-route-still-runs");
+  const board: DepartureBoard = {
+    ...sc.board,
+    sailings: sc.board.sailings.map((s: Json) => ({ ...s, routeId: c.routes[s.tripId] ?? s.routeId })),
+  };
+  const source: Source = {
+    ...boardSource(board),
+    alerts: () => Promise.resolve({ alerts: [], suspensions: c.suspensions, fetchedAt: 0 }),
+  };
+  const ask = { source, from: board.from.id, to: board.to.id, now: parseInstant(sc.now), plan: scenarioPlan(sc) };
+
+  it("keep a suspended boat before the headline's", async () => {
+    const r = await whenToLeave(ask);
+    expect(r.rows.map((x) => [x.departs, x.kind, x.isAnswer])).toEqual([
+      ["5:20", "suspended", false],
+      ["6:05", "catchable", true],
+      ["7:00", "suspended", false],
+      ["8:10", "suspended", false],
+    ]);
+  });
+  it("always hold the headline's boat, however many are before it", async () => {
+    const boat = sc.board.sailings.find((s: Json) => s.tripId === "T2010").id;
+    const r = await whenToLeave({ ...ask, source: boardSource(sc.board), boat }, 3);
+    expect(r.rows.map((x) => [x.departs, x.isAnswer])).toEqual([
+      ["7:00", false],
+      ["8:10", true],
+      ["7:10", false],
+    ]);
+  });
+});
+
 describe("the agent's plan", () => {
   it("is the board's browsing plan when no minutes are given", () => {
     const browsing = loadJSON("scenarios/browsing-without-commute.json").plan;
