@@ -79,17 +79,10 @@ if [ -n "${OUT:-}" ]; then
   mkdir -p "$OUT"
   for dir in "$RESULTS"/*/; do
     base=$(basename "$dir")
-    # The attachments' manifest names each PNG after its XCTAttachment.
-    python3 -I - "$dir" "$OUT" "$base" <<'PY'
-import json, os, shutil, sys
-src, out, base = sys.argv[1:4]
-manifest = os.path.join(src, "manifest.json")
-if os.path.exists(manifest):
-    for test in json.load(open(manifest)):
-        for a in test.get("attachments", []):
-            name = a.get("suggestedHumanReadableName", a["exportedFileName"]).split("_")[0]
-            shutil.copy(os.path.join(src, a["exportedFileName"]), os.path.join(out, f"{base}-{name}.png"))
-PY
+    python3 -I scripts/export-attachments.py "$dir"
+    for png in "$dir"*.png; do
+      [ ! -f "$png" ] || cp "$png" "$OUT/$base-$(basename "$png")"
+    done
   done
 fi
 echo "Directions acceptance: passed. Results in apple/$RESULTS"

@@ -36,16 +36,7 @@ one() {
     -resultBundlePath "$out.xcresult" -only-testing:"WhenBoatUITests/$ONLY" >"$out.log" 2>&1 || status=$?
   mkdir -p "$out"
   xcrun xcresulttool export attachments --path "$out.xcresult" --output-path "$out" >/dev/null
-  python3 -I - "$out" <<'PY'
-import json, os, sys
-d = sys.argv[1]
-for test in json.load(open(os.path.join(d, "manifest.json"))):
-    for a in test.get("attachments", []):
-        src = os.path.join(d, a["exportedFileName"])
-        name = a.get("suggestedHumanReadableName", a["exportedFileName"]).split("_0_")[0]
-        if os.path.exists(src) and name:
-            os.replace(src, os.path.join(d, name + os.path.splitext(src)[1]))
-PY
+  python3 -I scripts/export-attachments.py "$out"
   grep -E "Test Case.*(passed|failed)|error:" "$out.log" | sed "s/^/$1-$2: /" || true
   return "$status"
 }

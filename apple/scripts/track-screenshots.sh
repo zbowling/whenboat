@@ -49,16 +49,7 @@ run() {
   mkdir -p "$RESULTS/$name"
   xcrun xcresulttool export attachments --path "$RESULTS/$name.xcresult" --output-path "$RESULTS/$name" >/dev/null
   # Each screenshot under the name its test gave it.
-  python3 -I - "$RESULTS/$name" <<'PY'
-import json, os, sys
-d = sys.argv[1]
-for test in json.load(open(os.path.join(d, "manifest.json"))):
-    for a in test.get("attachments", []):
-        src = os.path.join(d, a["exportedFileName"])
-        name = a.get("suggestedHumanReadableName", a["exportedFileName"]).split("_0_")[0]
-        if os.path.exists(src) and name:
-            os.replace(src, os.path.join(d, name + os.path.splitext(src)[1]))
-PY
+  python3 -I scripts/export-attachments.py "$RESULTS/$name"
 }
 
 T="WhenBoatUITests/TrackTests"
