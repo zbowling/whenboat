@@ -52,11 +52,20 @@ jobs:
         run: ./gradlew spotlessCheck detekt :app:lintWhenboatDebug :app:lintWoodstockDebug :app:lintQuestDebug
 
       - name: Tests (golden fixtures, app JVM tests, screenshot verification, both flavors)
-        run: >-
-          ./gradlew :core:test
-          :app:testWhenboatDebugUnitTest :app:verifyRoborazziWhenboatDebug
-          :app:testWoodstockDebugUnitTest :app:verifyRoborazziWoodstockDebug
-          :app:testQuestDebugUnitTest
+        # A stuck test prints nothing, and the job's limit would only cancel it. After 25 minutes (a run takes about 8)
+        # this prints what every test process is doing, then stops them, so the step fails with the reason in its log.
+        run: |
+          (
+            sleep 1500
+            for pid in $(pgrep -f GradleWorkerMain); do jstack -l "$pid"; done
+            pkill -f GradleWorkerMain
+          ) &
+          watch=$!
+          trap 'pkill -P "$watch" || true; kill "$watch" 2>/dev/null || true' EXIT
+          ./gradlew :core:test \
+            :app:testWhenboatDebugUnitTest :app:verifyRoborazziWhenboatDebug \
+            :app:testWoodstockDebugUnitTest :app:verifyRoborazziWoodstockDebug \
+            :app:testQuestDebugUnitTest
 
       - name: Build debug APKs
         run: ./gradlew :app:assembleWhenboatDebug :app:assembleWoodstockDebug :app:assembleQuestDebug
