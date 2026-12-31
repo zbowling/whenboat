@@ -1,0 +1,314 @@
+"""Photos of a building out of a drive with a 360 camera, each with the place it was taken from.
+
+footage.py track FILE [FILE ...]                     where and when each file was filmed, and how good its GPS is
+footage.py cut QUEUE NAME FILE [FILE ...] key=value  the best views of one job's building, added to the job as photos
+
+FILE is a GoPro MAX or MAX 2 .360 file as it comes from the camera, whose own GPS is read, or any 360 video in `equirect`
+with a .gpx beside it. `mount` is how many degrees clockwise the lens on the screen's far side points from straight ahead (0),
+`eye` the camera's height over the street in metres (2.2), and `most` how many photos to take (8).
+
+People and vehicles are blurred before a photo is written, by the YOLOX model in BAY_YOLOX. Without it nothing is cut."""
+import json, math, os, re, struct, subprocess, sys, tempfile
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+from xml.etree import ElementTree
+import cv2, numpy as np, shapely as sh
+
+HERE = Path(__file__).resolve().parent
+sys.path[:0] = [str(HERE.parent), str(HERE)]
+import frame as f
+
+NEAR, FAR = 7, 55       # metres from a building's nearest wall
+SLOW = 1.5              # metres a second; below that the GPS doesn't tell the direction
+JUMP = 45               # metres a second no car drives: the point is wrong
+POOR = 5                # a dilution of precision above this is a poor fix
+LEVELS = 5              # metres that a good fix may be off
+W, H = 1600, 1200
+
+
+def run(*args):
+    return subprocess.run(["ffmpeg", "-v", "error", "-y", *map(str, args)], check=True, capture_output=True).stdout
+
+
+def probe(path):
+    return json.loads(subprocess.run(["ffprobe", "-v", "error", "-show_streams", "-show_format", "-of", "json", path], check=True, capture_output=True).stdout)
+
+
+# The camera's own data. The format: https://github.com/gopro/gpmf-parser
+KINDS = {"b": "b", "B": "B", "s": "h", "S": "H", "l": "i", "L": "I", "f": "f", "d": "d", "j": "q", "J": "Q"}
+
+
+def items(b):
+    """The keys of one level: name, kind, size of one, how many, bytes."""
+    at = 0
+    while at + 8 <= len(b):
+        key, kind, size, count = struct.unpack(">4scBH", b[at:at + 8])
+        long = size * count
+        if key == b"\0\0\0\0":
+            return
+        yield key.decode("latin1"), kind.decode("latin1"), size, count, b[at + 8:at + 8 + long]
+        at += 8 + (long + 3) // 4 * 4
+
+
+def numbers(kind, size, count, data, shape=""):
+    kinds = shape if kind == "?" else kind * (size // struct.calcsize(KINDS[kind]))
+    form = ">" + "".join(KINDS[k] for k in kinds)
+    return [struct.unpack_from(form, data, n * size) for n in range(count)]
+
+
+def fixes(payload):
+    """The GPS points of one payload: (latitude, longitude, metres a second, dilution, dimensions of the fix, UTC or None)."""
+    out = []
+    for key, kind, _, _, device in items(payload):
+        if key != "DEVC":
+            continue
+        for key, kind, _, _, stream in items(device):
+            if key != "STRM":
+                continue
+            told = {k: (kind, size, count, data) for k, kind, size, count, data in items(stream)}
+            if "GPS9" not in told and "GPS5" not in told:
+                continue
+            scale = [n for row in numbers(*told["SCAL"]) for n in row]
+            if "GPS9" in told:
+                shape = told["TYPE"][3].decode("latin1").strip("\0")
+                for row in numbers(*told["GPS9"], shape):
+                    lat, lon, _, speed, _, days, secs, dop, fix = (v / s for v, s in zip(row, scale))
+                    out.append((lat, lon, speed, dop, fix, datetime(2000, 1, 1, tzinfo=timezone.utc) + timedelta(days=days, seconds=secs)))
+            else:
+                fix = numbers(*told["GPSF"])[0][0] if "GPSF" in told else 0
+                dop = numbers(*told["GPSP"])[0][0] / 100 if "GPSP" in told else 99
+                when = datetime.strptime(told["GPSU"][3].decode()[:12], "%y%m%d%H%M%S").replace(tzinfo=timezone.utc) if "GPSU" in told else None
+                out += [(row[0] / scale[0], row[1] / scale[1], row[3] / scale[3], dop, fix, when) for row in numbers(*told["GPS5"])]
+    return out
+
+
+def telemetry(path, told):
+    """(seconds into the video, *fix) for every GPS point."""
+    n = next((s["index"] for s in told["streams"] if s.get("codec_tag_string") == "gpmd"), None)
+    if n is None:
+        return []
+    packets = json.loads(subprocess.run(["ffprobe", "-v", "error", "-select_streams", str(n), "-show_entries", "packet=pts_time,duration_time,size",
+                                         "-of", "json", path], check=True, capture_output=True).stdout)["packets"]
+    data, at, out = run("-i", path, "-map", f"0:{n}", "-c", "copy", "-f", "data", "-"), 0, []
+    for p in packets:
+        some = fixes(data[at:at + int(p["size"])])
+        at += int(p["size"])
+        out += [(float(p["pts_time"]) + float(p["duration_time"]) * k / len(some), *x) for k, x in enumerate(some)]
+    return out
+
+
+def gpx(path):
+    points = [p for p in ElementTree.parse(path).iter() if p.tag.endswith("trkpt")]
+    out = []
+    for p in points:
+        when = datetime.fromisoformat(next(t.text for t in p if t.tag.endswith("time")).replace("Z", "+00:00"))
+        out.append(((when - out[0][6]).total_seconds() if out else 0., float(p.get("lat")), float(p.get("lon")), 0., 1., 3, when))
+    return out
+
+
+def track(path):
+    """The drive as arrays: seconds, x and y in real metres on the map, heading in compass degrees, and whether each point is good."""
+    told = probe(path)
+    beside = Path(path).with_suffix(".gpx")
+    raw = gpx(beside) if beside.exists() else telemetry(path, told)
+    if len(raw) < 3:
+        sys.exit(f"{path}: no GPS")
+    t = np.array([r[0] for r in raw])
+    x, y = f.table(np.array([r[2] for r in raw]), np.array([r[1] for r in raw]))
+    good = np.array([r[4] <= POOR and r[5] >= 3 for r in raw])
+    # A point that no car could have come from the last good one to is wrong. The longest run of points that agree is the drive.
+    runs, last = [[]], None
+    for k in np.flatnonzero(good):
+        if last is not None and math.hypot(x[k] - x[last], y[k] - y[last]) > JUMP * max(t[k] - t[last], .1) + LEVELS:
+            runs.append([])
+        runs[-1].append(k)
+        last = k
+    keep = np.array(max(runs, key=len), int)
+    if len(keep) < 3:
+        sys.exit(f"{path}: no good GPS")
+    good = np.zeros(len(t), bool)
+    good[keep] = True
+    t_, x_, y_ = t[keep], x[keep], y[keep]
+    ahead, behind = (np.array([np.interp(t_ + d, t_, v) for v in (x_, y_)]) for d in (.7, -.7))
+    move = ahead - behind
+    speed = np.hypot(*move) / 1.4
+    heading = np.degrees(np.arctan2(move[0], move[1])) % 360
+    # A car that stops still points where it did.
+    fast = np.flatnonzero(speed > SLOW)
+    if len(fast):
+        heading = heading[fast[abs(np.arange(len(t_))[:, None] - fast).argmin(1)]]
+    return dict(t=t_, x=x_, y=y_, heading=heading, speed=speed, bad=int((~good).sum()), start=raw[keep[0]][6], told=told)
+
+
+# The picture
+def overlap(faces):
+    """How many columns the two halves of a side face share. A MAX repeats a strip in the middle of each, where the lenses meet."""
+    best, score = None, []
+    middle = faces[0].shape[1] // 2
+    for o in range(16, middle // 4, 2):
+        off = np.mean([np.abs(a[:, middle - o:middle].astype("f4") - a[:, middle:middle + o]).mean() for a in faces])
+        score.append((off, o))
+    best = min(score)
+    plain = np.median([s for s, _ in score])
+    return best[1] if best[0] < .6 * plain else round(64 * faces[0].shape[0] / 1344 / 2) * 2
+
+
+def sphere(tracks, share=None):
+    """The camera's two pictures as one cube map of the usual layout, which ffmpeg reads as `eac`."""
+    side = tracks[0].shape[0]
+    edge = (tracks[0].shape[1] - side) // 2
+    faces = [[t[:, :edge], t[:, edge:edge + side], t[:, edge + side:]] for t in tracks]
+    share = overlap([r[k] for r in faces for k in (0, 2)]) if share is None else share
+
+    def whole(a):
+        m = a.shape[1] // 2
+        return cv2.resize(np.hstack([a[:, :m - share // 2], a[:, m + share // 2:]]), (side, side), interpolation=cv2.INTER_AREA)
+    return np.vstack([np.hstack([whole(a), b, whole(c)]) for a, b, c in faces]), share
+
+
+def frames(path, told, at, folder):
+    """What the camera saw at a moment, as a file ffmpeg can turn, and its projection."""
+    videos = [s["index"] for s in told["streams"] if s["codec_type"] == "video" and s.get("width", 0) > 1000]
+    if len(videos) == 1:
+        run("-ss", at, "-i", path, "-map", f"0:{videos[0]}", "-frames:v", 1, folder / "all.png")
+        return folder / "all.png", "e"
+    run("-ss", at, "-i", path, *(a for n in (0, 1) for a in ("-map", f"0:{videos[n]}", "-frames:v", 1, folder / f"{n}.png")))
+    whole, _ = sphere([cv2.imread(str(folder / f"{n}.png")) for n in (0, 1)])
+    cv2.imwrite(str(folder / "all.png"), whole, [cv2.IMWRITE_PNG_COMPRESSION, 1])
+    return folder / "all.png", "eac"
+
+
+def view(picture, kind, yaw, pitch, fov):
+    """A flat picture to one side. `fov` is how many degrees wide it is."""
+    tall = 2 * math.degrees(math.atan(math.tan(math.radians(fov) / 2) * H / W))
+    raw = run("-i", picture, "-vf", f"v360={kind}:flat:yaw={(yaw + 180) % 360 - 180:.2f}:pitch={pitch:.2f}:h_fov={fov:.2f}:v_fov={tall:.2f}:w={W}:h={H}:interp=lanczos",
+              "-frames:v", 1, "-f", "rawvideo", "-pix_fmt", "bgr24", "-")
+    return np.frombuffer(raw, "u1").reshape(H, W, 3).copy()
+
+
+class Blur:
+    """Finds people and vehicles, and blurs all of each. A face or a plate too small to find is too small to read."""
+    HIDE = {0, 1, 2, 3, 5, 7}  # person, bicycle, car, motorcycle, bus, truck
+    SIZE = 640
+
+    def __init__(self):
+        path = os.environ.get("BAY_YOLOX")
+        if not path or not Path(path).exists():
+            sys.exit("BAY_YOLOX has to name object_detection_yolox_2022nov.onnx (README.md says where it is from): no photo is written unblurred")
+        self.net = cv2.dnn.readNet(path)
+        grid = [np.stack([a.ravel(), b.ravel(), np.full(a.size, s)], 1) for s in (8, 16, 32) for a, b in [np.meshgrid(np.arange(self.SIZE // s), np.arange(self.SIZE // s))]]
+        self.grid = np.concatenate(grid).astype("f4")
+
+    def find(self, im, least=.25):
+        k = self.SIZE / max(im.shape[:2])
+        pad = np.full((self.SIZE, self.SIZE, 3), 114, "u1")
+        small = cv2.resize(im, None, fx=k, fy=k)
+        pad[:small.shape[0], :small.shape[1]] = small
+        self.net.setInput(cv2.cvtColor(pad, cv2.COLOR_BGR2RGB).astype("f4").transpose(2, 0, 1)[None])
+        out = self.net.forward(self.net.getUnconnectedOutLayersNames())[0].reshape(-1, 85)
+        step = self.grid[:, 2:]
+        middle, size = (out[:, :2] + self.grid[:, :2]) * step / k, np.exp(out[:, 2:4]) * step / k
+        kind, sure = out[:, 5:].argmax(1), out[:, 4] * out[:, 5:].max(1)
+        ours = (sure > least) & np.isin(kind, list(self.HIDE))
+        return np.hstack([middle - size / 2, middle + size / 2])[ours]
+
+    def boxes(self, im):
+        """In the whole picture, and in its quarters for what is small."""
+        h, w = im.shape[:2]
+        found = [self.find(im)]
+        for y in (0, h // 3):
+            for x in (0, w // 4, w // 2):
+                some = self.find(im[y:y + 2 * h // 3, x:x + w // 2])
+                found.append(some + np.array([x, y, x, y]))
+        return np.concatenate(found)
+
+    def __call__(self, im):
+        soft = cv2.resize(cv2.resize(im, (im.shape[1] // 40, im.shape[0] // 40), interpolation=cv2.INTER_AREA), im.shape[1::-1], interpolation=cv2.INTER_LINEAR)
+        boxes = self.boxes(im)
+        for a, b, c, d in boxes:
+            e = .06 * max(c - a, d - b)
+            a, b, c, d = max(0, int(a - e)), max(0, int(b - e)), int(c + e), int(d + e)
+            im[b:d, a:c] = soft[b:d, a:c]
+        return im, len(boxes)
+
+
+def sharp(im):
+    return float(cv2.Laplacian(cv2.cvtColor(im, cv2.COLOR_BGR2GRAY)[H // 6:, :], cv2.CV_32F).var())
+
+
+def seen(drive, site, others):
+    """For each moment: whether the building is in view, how far it is, and the compass direction to its middle."""
+    here = sh.points(drive["x"], drive["y"])
+    away = sh.distance(here, site)
+    c = site.centroid
+    line = sh.linestrings(np.stack([np.column_stack([drive["x"], drive["y"]]), np.broadcast_to([c.x, c.y], (len(here), 2))], 1))
+    clear = ~np.any([sh.intersects(line, q) for q in others], 0) if others else np.ones(len(here), bool)
+    return (away > NEAR) & (away < FAR) & clear, away, np.degrees(np.arctan2(c.x - drive["x"], c.y - drive["y"])) % 360
+
+
+def choose(drives, site, others, most):
+    """The moments that show the most different sides, close ones first."""
+    some = []
+    for n, d in enumerate(drives):
+        ok, away, look = seen(d, site, others)
+        some += [(n, k, away[k], look[k]) for k in np.flatnonzero(ok)]
+    best = {}
+    for n, k, away, look in some:
+        key = round(look / 25)
+        if key not in best or abs(away - 16) < abs(best[key][2] - 16):
+            best[key] = (n, k, away, look)
+    return sorted(best.values(), key=lambda b: abs(b[2] - 16))[:most]
+
+
+def cut(queue, name, *rest):
+    import job
+    facts = dict(a.split("=", 1) for a in rest if re.match(r"[a-z]+=", a))
+    files = [a for a in rest if not re.match(r"[a-z]+=", a)]
+    mount, eye, most = float(facts.get("mount", 0)), float(facts.get("eye", 2.2)), int(facts.get("most", 8))
+    blur = Blur()
+    folder = Path(queue).resolve() / name
+    told = job.read(folder)
+    mark = job.load(folder)
+    drives = [track(p) for p in files]
+    others = [sh.from_wkt(w) for w in told.get("neighbors", [])]
+    picks = choose(drives, mark.site, others, most)
+    if not picks:
+        sys.exit("the building isn't in view on this drive")
+    tall = told.get("tall", 12)
+    corners = np.asarray(mark.site.exterior.coords)
+    for n, k, away, look in picks:
+        d, best = drives[n], None
+        turns = [(math.degrees(math.atan2(x - d["x"][k], y - d["y"][k])) - look + 180) % 360 - 180 for x, y in corners]
+        middle = (max(turns) + min(turns)) / 2
+        look = (look + middle) % 360
+        fov = min(100, max(45, (max(turns) - min(turns)) * 1.25))
+        up = max(0, math.degrees(math.atan2(tall - eye, away)) / 2 - 4)
+        with tempfile.TemporaryDirectory() as tmp:
+            for dt in (-.12, 0, .12):  # the sharpest of three
+                at = max(0, d["t"][k] + dt)
+                picture, kind = frames(files[n], d["told"], round(at, 3), Path(tmp))
+                heading = np.degrees(np.interp(at, d["t"], np.unwrap(np.radians(d["heading"]))))
+                im = view(picture, kind, look - heading - mount, up, fov)
+                if best is None or sharp(im) > best[0]:
+                    best = sharp(im), im, at
+            sure, im, at = best
+            im, hidden = blur(im)
+            cv2.imwrite(f"{tmp}/photo.jpg", im, [cv2.IMWRITE_JPEG_QUALITY, 92])
+            x, y = (np.interp(at, d["t"], d[c]) for c in "xy")
+            lon, lat = f.degrees(x, y)
+            taken = (d["start"] + timedelta(seconds=float(at - d["t"][0]))).strftime("%Y-%m-%d") if d["start"] else ""
+            job.photo(Path(queue).resolve(), name, f"{tmp}/photo.jpg", f"at={lon:.6f},{lat:.6f}", f"look={look:.1f}", f"up={up:.1f}", f"fov={fov:.1f}", f"eye={eye}",
+                      f"source={Path(files[n]).name} at {at:.1f} s", f"taken={taken}", f"what=from {away:.0f} m, {hidden} people and vehicles blurred")
+
+
+def tell(*files):
+    for p in files:
+        d = track(p)
+        far = float(np.hypot(np.diff(d["x"]), np.diff(d["y"])).sum())
+        print(f"{Path(p).name}: {d['t'][-1] - d['t'][0]:.0f} s with GPS, {far:.0f} m, {np.median(d['speed']) * 2.237:.0f} mph, {d['bad']} bad points left out, starts {d['start']}")
+
+
+if __name__ == "__main__":
+    if len(sys.argv) < 3 or sys.argv[1] not in ("track", "cut"):
+        sys.exit(__doc__)
+    dict(track=tell, cut=cut)[sys.argv[1]](*sys.argv[2:])
