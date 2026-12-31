@@ -108,7 +108,7 @@ final class AppModel {
     /// earlier). Saved, and shown until dismissed or over (`endStaleConfirmations`).
     var reminderNotices: [ReminderNotice] = [] { didSet { saveNotices(was: oldValue) } }
     /// False when armed reminders can't be delivered (notifications are off).
-    private(set) var remindersDeliverable = true
+    var remindersDeliverable = true
     /// `Boat horn set for 5:00 PM` after arming, shown while that alert is set.
     var reminderToast: ReminderNotice?
     /// The boat a tapped alert or link opened the timetable at, marked in it while that timetable is open.
@@ -380,27 +380,6 @@ final class AppModel {
     /// Moves Live Activity timers onto the real clock while the app's clock is pinned or offset; else 0.
     var timerOffset: TimeInterval { config.timerOffset }
 
-    func reconcileReminders() async {
-        let result = await scheduler.reconcile(store: store, now: config.clock.now(), style: settings.clockStyle)
-        let found = result.notices
-        remindersDeliverable = !found.contains { $0.action == .turnOnNotifications }
-        // A renamed trip is the same reminder: what states it follows it silently.
-        await followRekeys(result.rekeyed)
-        // Newest first; one notice per reminder (or per problem).
-        let ids = Set(found.map(\.id))
-        reminderNotices = found + reminderNotices.filter { !ids.contains($0.id) && $0.action == .none }
-        await post(found)
-        await scheduler.removeRetiredHeadsUps()
-        #if os(iOS)
-        // The same data moves, ends or cancels the Lock Screen activities.
-        await reconcileLiveActivities()
-        #endif
-        recompute()
-        #if DEBUG
-        await Diagnostics.dumpPendingNotifications()
-        #endif
-    }
-
     // MARK: Intent
 
     /// One-handed flip: a pick, which always wins.
@@ -412,55 +391,6 @@ final class AppModel {
         }
         guard let s = state else { return }
         pickTrip(TripPair(from: s.to.id, to: s.from.id))
-    }
-
-    func armReminder(sailingId: String, access: Int, margin: Int, sound: ReminderSound) async -> ReminderScheduler.Outcome {
-        guard let s = state else { return .failed(Voice.sentences(lang).sailingGone) }
-        let now = config.clock.now()
-        guard let sailing = s.board.sailings.first(where: { $0.id == sailingId }) else {
-            // The timetable dropped the boat as the rider pressed: the sheet's own words.
-            let boat = SeenSailing(sailingId: sailingId, serviceDate: SailingAddress(sailingId: sailingId)?.serviceDate)
-            return .failed(ReminderPlanner.unlisted(boat, board: s.board, now: now, plan: s.plan, lang: s.lang).message)
-        }
-        // Its words name the terminals as the sheet's rows do (Woodstock's dock labels); the board as built is what is kept.
-        let plan = ReminderPlanner.plan(
-            board: s.board.named(config.terminalLabels), sailingId: sailingId, now: now, accessMinutes: access, marginMinutes: margin,
-            sound: sound, style: settings.clockStyle, lang: s.lang)
-        let outcome = await scheduler.arm(
-            plan: plan, board: s.board, sailing: sailing, access: access, margin: margin, sound: sound, now: now,
-            fromPlace: leavesFromPlace)
-        if case .armed(let text) = outcome { showArmedConfirmation(text, key: plan.key) }
-        if case .armed = outcome { remindersDeliverable = true }
-        switch outcome {
-        case .armed, .armedSilently:
-            // An alert the rider sets is a look that counts as a pick (memory only), then the Lock Screen.
-            alertSetForTrip(s)
-            used(.reminders)
-            #if !WOODSTOCK
-            // Woodstock's countdown starts only from `Show on Lock Screen` (decision 13a: reminders stay secondary), as on Android.
-            await showLiveActivity(key: plan.key, board: s.board, sailingId: sailingId, access: access, margin: margin)
-            #endif
-        default: break
-        }
-        recompute()
-        #if DEBUG
-        await Diagnostics.dumpPendingNotifications()
-        #endif
-        return outcome
-    }
-
-    func removeReminder(key: String) {
-        let sailingId = scheduler.armed.first { $0.key == key }?.sailingId
-        scheduler.remove(key: key)
-        recompute()
-        Task {
-            // That boat's countdown goes with its alert, whichever started it, also one that moved on to it
-            // after a next-boat switch; a trip the rider started goes on (as on Android).
-            await endLiveActivities(withAlert: key, sailingId: sailingId)
-            #if DEBUG
-            await Diagnostics.dumpPendingNotifications()
-            #endif
-        }
     }
 
     /// Removes everything this device stored for the rider, the once-a-day
