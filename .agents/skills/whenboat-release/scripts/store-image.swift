@@ -70,7 +70,7 @@ func tinted(_ img: CGImage, _ color: CGColor) -> CGImage {
     return c.makeImage()!
 }
 
-/// The Mac compositions (build 4's look): a soft gradient, the app's own
+/// The Mac compositions: a soft gradient, the app's own
 /// pixels pasted with a rounded clip, a shadow and a hairline.
 struct Mac {
     static let W = 2880, H = 1800

@@ -9,35 +9,12 @@
 // write prints what it sends. ASC_DRY_RUN=1 prints writes without
 // sending them (reads still go out). Writes are store actions: run them only
 // with the owner's go-ahead (docs/release/ship-a-build.md).
-import { execFileSync } from 'node:child_process';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { loadReleaseEnv } from './release-env.mjs';
 
-// Read the release env file the shell scripts use: RELEASE_ENV, or
-// .private/release.env in the main checkout of the repo or worktree this runs
-// in (worktrees have no .private/). Values already in the environment win.
-// Only plain KEY=value lines; a leading ~/ is expanded.
-function loadReleaseEnv() {
-  let file = process.env.RELEASE_ENV;
-  if (!file) {
-    try {
-      const common = execFileSync('git', ['rev-parse', '--path-format=absolute', '--git-common-dir'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
-      file = path.join(path.dirname(common), '.private', 'release.env');
-    } catch {
-      return;
-    }
-  }
-  if (!fs.existsSync(file)) return;
-  for (const line of fs.readFileSync(file, 'utf8').split('\n')) {
-    const m = line.match(/^\s*(?:export\s+)?([A-Z_][A-Z0-9_]*)=(.*)$/);
-    if (!m || process.env[m[1]] !== undefined) continue;
-    let v = m[2].trim().replace(/^(['"])(.*)\1$/, '$2');
-    if (v.startsWith('~/')) v = path.join(os.homedir(), v.slice(2));
-    process.env[m[1]] = v;
-  }
-}
 loadReleaseEnv();
 
 const API = 'https://api.appstoreconnect.apple.com';
@@ -369,15 +346,16 @@ const usage = `usage: node asc.mjs <command> [args]
   wait-build <bundleId> <number> <IOS|MAC_OS> [minutes]
   groups <bundleId>                         beta groups
   add-to-group <groupId> <buildId>          external groups only
-  what-to-test <buildId> <text>             (UNVERIFIED)
-  set-encryption <buildId>                  (UNVERIFIED; normally not needed)
+  what-to-test <buildId> <text>             TestFlight's "What to Test" note
+  set-encryption <buildId>                  normally not needed
   submit-beta <buildId>                     Beta App Review
   versions <bundleId>                       App Store versions and states
   localizations <versionId>
   attach-build <versionId> <buildId>
   profile <name> <dir>                      install an active provisioning profile by name
-  submit-review <bundleId> <IOS|MAC_OS> <version> <build> [notes-file]   App Review (UNVERIFIED)
+  submit-review <bundleId> <IOS|MAC_OS> <version> <build> [notes-file]   App Review
   screenshots <versionLocalizationId> <DISPLAY_TYPE> <dir> [--dry]
+Which of these calls have been made for real: references/asc-api.md
 env: ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_PATH (optional), ASC_DRY_RUN=1 (optional),
   read from RELEASE_ENV or .private/release.env in the main checkout when not set`;
 

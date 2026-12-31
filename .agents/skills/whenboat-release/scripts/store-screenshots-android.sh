@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Google Play phone screenshots for WhenBoat and Woodstock, per language, on
 # the real bundled timetable (docs/release/ship-a-build.md section 7). It
-# makes its own emulator (1080x2160, the size Play took for build 4) on a
+# makes its own emulator (1080x2160, a size Google Play accepts) on a
 # free port, pins the emulator's clock and time zone to the store instant,
 # puts the status bar in demo mode (the store minute, 4:18; full battery), sets each app's
 # language with the per-app locale (`cmd locale set-app-locales`), places the

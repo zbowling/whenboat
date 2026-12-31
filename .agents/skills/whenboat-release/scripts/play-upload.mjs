@@ -42,29 +42,9 @@
 import { execFileSync } from 'node:child_process';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-
-function loadReleaseEnv() {
-  let file = process.env.RELEASE_ENV;
-  if (!file) {
-    try {
-      const common = execFileSync('git', ['rev-parse', '--path-format=absolute', '--git-common-dir'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
-      file = path.join(path.dirname(common), '.private', 'release.env');
-    } catch {
-      return;
-    }
-  }
-  if (!fs.existsSync(file)) return;
-  for (const line of fs.readFileSync(file, 'utf8').split('\n')) {
-    const m = line.match(/^\s*(?:export\s+)?([A-Z_][A-Z0-9_]*)=(.*)$/);
-    if (!m || process.env[m[1]] !== undefined) continue;
-    let v = m[2].trim().replace(/^(['"])(.*)\1$/, '$2');
-    if (v.startsWith('~/')) v = path.join(os.homedir(), v.slice(2));
-    process.env[m[1]] = v;
-  }
-}
+import { loadReleaseEnv } from './release-env.mjs';
 
 function die(msg) {
   console.error(`play-upload.mjs: ${msg}`);
