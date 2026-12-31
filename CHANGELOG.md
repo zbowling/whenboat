@@ -569,6 +569,8 @@ Landing → Jack London Square`.
 
 ### Fixed
 
+- The 3D map in the iPhone, iPad, Mac and Android apps has the web's look close
+  in: windows on the walls by day, the same colors, and lit streets after dark.
 - On the 3D map, two dark slabs no longer float over San Francisco beside the
   start of the Bay Bridge.
 - On the Mac, a shared boat link opens in the window that is already there.

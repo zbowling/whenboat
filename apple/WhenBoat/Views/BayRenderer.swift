@@ -98,7 +98,7 @@ import UIKit
         frame.eye = c.eye.simd
         let e = c.edges
         frame.edges = SIMD4(Float(e.left), Float(e.right), Float(e.bottom), Float(e.top))
-        (frame.away, frame.near, frame.far, frame.shade) = (Float(c.away), Float(c.near), Float(c.far), Float(c.shade))
+        (frame.near, frame.far, frame.shade) = (Float(c.near), Float(c.far), Float(c.shade))
         // The clouds part as the view comes closer.
         frame.above = Float(0.75 * min(1, max(0, (6 - c.zoom) / 4)))
         frame.ripple = Float(ripple)
@@ -183,7 +183,7 @@ import UIKit
         frame.eye = shot.eye.simd
         let away = Float(shot.distance)
         // The shadows reach five times as far as the boat: the smaller, the sharper.
-        (frame.away, frame.near, frame.far, frame.shade, frame.still) = (away, away / 40, 4, away * 5, true)
+        (frame.near, frame.far, frame.shade, frame.still) = (away / 40, 4, away * 5, true)
         frame.edges = SIMD4(-across, across, Float((-1 - BayShot.rise) * up), Float((1 - BayShot.rise) * up))
         // A still: ripples a few seconds in, at a phone's density.
         frame.ripple = 3

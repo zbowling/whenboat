@@ -207,7 +207,7 @@ private class FilamentBay(
 
     private fun instance(name: String) = materials.getValue(name).createInstance().also(looks::add)
 
-    /** Soft shadows, contact shading, the lamps' glow and smooth edges. */
+    /** Soft shadows, the lamps' glow and smooth edges. */
     private fun options() {
         view.shadowType = View.ShadowType.PCF
         view.multiSampleAntiAliasingOptions =
@@ -216,12 +216,6 @@ private class FilamentBay(
                 sampleCount = 4
             }
         view.antiAliasing = View.AntiAliasing.NONE
-        view.ambientOcclusionOptions =
-            View.AmbientOcclusionOptions().apply {
-                enabled = true
-                radius = 1.2f
-                intensity = 1.2f
-            }
         view.bloomOptions =
             View.BloomOptions().apply {
                 enabled = true
@@ -494,7 +488,7 @@ private class FilamentBay(
         val replaced = city(BayCity.Look(c))
         for ((name, layer) in layers) show(layer, name.substringBefore(' ') !in frame.hidden && name !in replaced)
         place(frame.boats)
-        val eye = Eye(c.right, c.up, c.back, c.eye, c.edges, c.away, c.near..c.far, c.shade, still = false)
+        val eye = Eye(c.right, c.up, c.back, c.eye, c.edges, c.near..c.far, c.shade, still = false)
         // The clouds part as the view comes closer.
         val above = 0.75 * ((6 - c.zoom) / 4).coerceIn(0.0, 1.0)
         aim(eye, width, height, light(at), at, above.toFloat(), ripple.toFloat(), density.toFloat())
@@ -616,7 +610,7 @@ private class FilamentBay(
             place(listOf(shot.boat))
             val away = shot.distance
             // The shadows reach five times as far as the boat: the smaller, the sharper.
-            val eye = Eye(shot.right, shot.up, shot.back, shot.eye, edges, away, away / 40..4.0, away * 5, still = true)
+            val eye = Eye(shot.right, shot.up, shot.back, shot.eye, edges, away / 40..4.0, away * 5, still = true)
             // A still: ripples a few seconds in, at a phone's density.
             aim(eye, width, height, light(at), at, 0f, 3f, 3f)
             val paper = engine.createSwapChain(width, height, SwapChainFlags.CONFIG_READABLE)
@@ -643,8 +637,6 @@ private class FilamentBay(
         val at: BayPoint,
         /** The view's left, right, bottom and top, in metres for each metre away. */
         val edges: List<Double>,
-        /** How far away what it looks at is. */
-        val away: Double,
         /** The nearest and the farthest it draws. */
         val depth: ClosedFloatingPointRange<Double>,
         /** How far shadows reach. */
@@ -669,12 +661,6 @@ private class FilamentBay(
         view.viewport = Viewport(0, 0, width, height)
         stand(eye)
         sun(l, eye)
-        // Contact shading reaches less far close in, where it would stripe the walls. A still boat has none.
-        view.ambientOcclusionOptions =
-            view.ambientOcclusionOptions.apply {
-                enabled = !eye.still
-                radius = min(1.2, eye.away * SCALE * CONTACT).toFloat()
-            }
         val drift = (at.toEpochMilli() / 1000.0 * 0.00035 % 512).toFloat()
         val cloud = l.key * 0.13 + l.sky * 0.36
         for (m in listOf(land, boat, ring, water, behind)) {
@@ -824,9 +810,6 @@ private class FilamentBay(
         /** The sky that surfaces mirror: a cube's side in texels, and its levels, each blurred more. */
         const val SKY = 32
         const val SKY_LEVELS = 6
-
-        /** How far contact shading reaches, as a share of how far away the camera looks. */
-        const val CONTACT = 0.04
 
         /** The light is worked out again after this many seconds: the sun moves a tenth of a degree in 24. */
         const val HOLD = 10

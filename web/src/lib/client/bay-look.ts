@@ -467,9 +467,7 @@ function tile() {
   return t;
 }
 
-/** The streets of the tiles, which only the web has. They light up as the map's own do. */
-const STREET = { paint: "87929a", kind: 5 };
-const paints = [...glow, STREET].map(({ paint, kind }) => ({ paint: rgb(paint), kind }));
+const paints = glow.map(({ paint, kind }) => ({ paint: rgb(paint), kind }));
 
 /** Tells the shader which vertices light up after dark, by their paint. */
 function mark(geometry: BufferGeometry) {
