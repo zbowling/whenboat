@@ -60,7 +60,7 @@ TypeScript's; Kotlin's `Voice` object uses the same names, and Swift's:
 | `cancelChoice` | `Voice.cancelChoice(_:now:style:)` (`Voice.ArmedAlert(ArmedReminder)`) |
 | `sailingEntity` | `Voice.sailingEntity(departure:leaveBy:now:timeZone:from:to:style:)` |
 | `shuttleDialog` | `Voice.shuttle(_:at:demo:)` |
-| messages | `Voice.needsTimetable(appName:)`, `.notificationsOff(appName:)`, `.sameTerminal(_:)`, `.noRoute(from:to:)`, `.noTimetable(_:end:)`, `.pickTerminal(appName:)`, `.sailingGone`, `.noAlert`, `.demo` |
+| messages | `Voice.needsTimetable(appName:)`, `.notificationsOff(appName:)`, `.minutesNeeded(appName:)`, `.sameTerminal(_:)`, `.noRoute(from:to:)`, `.noTimetable(_:end:)`, `.pickTerminal(appName:)`, `.sailingGone`, `.noAlert`, `.demo` |
 
 ### The route
 
@@ -181,7 +181,8 @@ sets nothing by itself, as Android's `Remind me for the next boat` does. The
 rider picks the minutes there
 ([travel-time.md](travel-time.md#re-fixing-and-surfaces)). It is the same for
 the boat of the trip shown, a boat chosen in Shortcuts on any pair, Woodstock's
-remind phrase and the control, which can show no dialog.
+remind phrase and the control, which can show no dialog. Before iOS 18.2 an
+intent can't choose to open the app, so it says `minutesNeeded(appName)`.
 
 **A chosen boat the timetable doesn't list.** `missingSailing(board,
 serviceDate, now)` is all the intent says, and no alert is set. The rule is the
@@ -259,6 +260,7 @@ subtitle }` for `SailingEntity`'s display (Shortcuts' ferry picker):
 | `needsTimetable(appName)` | `Open WhenBoat once to download the timetable.` (`Open Woodstock once …`) |
 | `pickTerminal(appName)` | `Open WhenBoat and pick your terminal.` ([no trip known](#no-trip-known)) |
 | `notificationsOff(appName)` | `Notifications are off for WhenBoat, so no alert was set.` |
+| `minutesNeeded(appName)` | `No alert was set. Open WhenBoat and pick your minutes.` ([no leave time](#reminders), before iOS 18.2) |
 | `SAILING_GONE` | `That sailing is no longer in the timetable.` ([on a verified date](#reminders)) |
 | `NO_ALERT` | `No leave alert is set.` |
 | `TERMINAL_GONE` | `That terminal is no longer in the timetable.` |

@@ -119,6 +119,12 @@ object Voice {
         lang: String = ENGLISH,
     ) = tr(lang, "voice.notificationsOff", "app" to appName)
 
+    /** `Remind me to leave` has no leave time to work from, and can't open the app. */
+    fun minutesNeeded(
+        appName: String,
+        lang: String = ENGLISH,
+    ) = tr(lang, "voice.minutesNeeded", "app" to appName)
+
     fun sameTerminal(
         t: TerminalRef,
         lang: String = ENGLISH,

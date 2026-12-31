@@ -39,6 +39,8 @@ export const needsTimetable = (appName: string, lang: Lang = "en") =>
 export const pickTerminal = (appName: string, lang: Lang = "en") => tr(lang, "voice.pickTerminal", { app: appName });
 export const notificationsOff = (appName: string, lang: Lang = "en") =>
   tr(lang, "voice.notificationsOff", { app: appName });
+/** `Remind me to leave` has no leave time to work from, and can't open the app. */
+export const minutesNeeded = (appName: string, lang: Lang = "en") => tr(lang, "voice.minutesNeeded", { app: appName });
 export const sameTerminal = (t: Named, lang: Lang = "en") => tr(lang, "voice.sameTerminal", { terminal: t.shortName });
 export const noRoute = (from: Named, to: Named, lang: Lang = "en") =>
   tr(lang, "voice.noRoute", { from: from.shortName, to: to.shortName });

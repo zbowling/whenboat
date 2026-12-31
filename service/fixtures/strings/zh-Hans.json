@@ -563,6 +563,7 @@
     "voice.needsTimetable": "请先打开一次 {app} 以下载时刻表。",
     "voice.pickTerminal": "请打开 {app} 并选择你的码头。",
     "voice.notificationsOff": "{app} 的通知已关闭，因此未设置提醒。",
+    "voice.minutesNeeded": "未设置提醒。请打开 {app} 并选择你的分钟数。",
     "voice.sameTerminal": "出发地和目的地都是 {terminal}。请选择两个不同的码头。",
     "voice.noRoute": "此设备上的时刻表没有从 {from} 到 {to} 的船班。",
     "voice.noTimetableFrom": "此设备上没有从 {terminal} 出发的船班时刻表。",

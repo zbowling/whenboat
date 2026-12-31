@@ -865,7 +865,7 @@ export function siriFixtures({ board, sailing }) {
   };
   const messages = {
     description:
-      "Fixed sentences: needsTimetable(appName), pickTerminal(appName) (a timetable is there, but no trip is known: never an answer for a pair nobody chose; Woodstock always has its own), notificationsOff(appName), sameTerminal(terminal), noRoute(from, to), and the constants sailingGone, terminalGone (a terminal a phrase, Shortcut or Spotlight result names that the device's timetable no longer lists: never `Open WhenBoat once…` when a timetable is there), whichWay (Woodstock's remind intent asks it, with both directions to choose from, when the side the rider is on is unknown), noAlert and demo. appName is the app's display name (WhenBoat or Woodstock); terminals by short name.",
+      "Fixed sentences: needsTimetable(appName), pickTerminal(appName) (a timetable is there, but no trip is known: never an answer for a pair nobody chose; Woodstock always has its own), notificationsOff(appName), minutesNeeded(appName) (Remind me to leave has no leave time to work from, and can't open the app), sameTerminal(terminal), noRoute(from, to), and the constants sailingGone, terminalGone (a terminal a phrase, Shortcut or Spotlight result names that the device's timetable no longer lists: never `Open WhenBoat once…` when a timetable is there), whichWay (Woodstock's remind intent asks it, with both directions to choose from, when the side the rider is on is unknown), noAlert and demo. appName is the app's display name (WhenBoat or Woodstock); terminals by short name.",
     needsTimetable: [
       { appName: "WhenBoat", expect: "Open WhenBoat once to download the timetable." },
       { appName: "Woodstock", expect: "Open Woodstock once to download the timetable." },
@@ -874,6 +874,10 @@ export function siriFixtures({ board, sailing }) {
     notificationsOff: [
       { appName: "WhenBoat", expect: "Notifications are off for WhenBoat, so no alert was set." },
       { appName: "Woodstock", expect: "Notifications are off for Woodstock, so no alert was set." },
+    ],
+    minutesNeeded: [
+      { appName: "WhenBoat", expect: "No alert was set. Open WhenBoat and pick your minutes." },
+      { appName: "Woodstock", expect: "No alert was set. Open Woodstock and pick your minutes." },
     ],
     sameTerminal: [{ terminal: SF, expect: "From and To are both San Francisco. Choose two different terminals." }],
     noRoute: [{ from: LARK, to: VAL, expect: "The timetable on this device has no boats from Larkspur to Vallejo." }],
