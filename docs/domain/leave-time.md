@@ -56,6 +56,7 @@ scheduled departure, then id. `next` is the second.
 
 | Condition (evaluated in order) | state |
 |---|---|
+| the first boat of today that could still be caught but for the operator's alert comes before the next boat of its route, and no boat is picked | `suspended`, with no primary and no next ([suspensions.md](suspensions.md#the-answer)) |
 | primary exists and (its local departure date or its service date is today) | `leaveNow` if secondsLeft < 60, else `leave` |
 | board coverage is null | `unverified` |
 | today's date status is `noService` | `noServiceToday` |
@@ -76,8 +77,10 @@ makes the answer about that boat. The engines take its sailing id as
 `picked/cases.json`.
 
 - The pick is the primary while it can still be caught. The next option is
-  the first catchable boat after it. A pick that isn't on the board or meets a
-  `tooFar` answer changes nothing, and neither does picking today's next boat.
+  the first catchable boat after it. A pick that isn't on the board changes
+  nothing, and neither does picking today's next boat. With no time to the
+  terminal, or too far away, the answer counts to the pick's departure
+  (`untimed`).
 - A picked boat past its leave time is the primary until it leaves
   (`now < retainUntil`): the state is `leaveNow` and the headline `Leave now`,
   because the rider may be quicker than their usual minutes. It changes
@@ -94,15 +97,26 @@ makes the answer about that boat. The engines take its sailing id as
   one) are left out. The rows say them.
 - The rows don't move. The picked one is highlighted.
 
+The rows are pinned by `rows/cases.json`:
+
+- The main screen lists the first three sailings still in port, whatever their
+  status and whatever is picked. The full timetable lists them all.
+- One row at most is highlighted: the primary's, while the state is `leave`,
+  `leaveNow` or `untimed`, or the answer is at the terminal. In every other
+  state the panel isn't telling the rider to leave for a boat, so tomorrow's
+  first boat isn't highlighted under `No more boats today`.
+
 The screens share these rules:
 
 - A tap on a row whose boat can be caught, or still might be, shows it in the
   panel: `leave now · might make it` and `past leave time` are tap targets
-  while the boat is in port. The boat the panel already shows stays there, and
-  the panel comes back into view.
+  while the boat is in port. So is every boat with no leave time, when the
+  answer is `untimed` or [too far](travel-time.md#too-far-the-answer-pinned-by-the-too-far--scenarios).
+  The boat the panel already shows stays there, and the panel comes back into
+  view.
 - A tap on any other row does nothing: a boat location says can't be reached,
-  one that is cancelled or has left, and every boat when the answer is
-  `tooFar`. The row is plain text, never a disabled button.
+  and one that is cancelled, suspended or has left. The row is plain text,
+  never a disabled button.
 - **The boat of a leave alert.** Once a leave alert has sounded, its boat is
   the panel's as if picked, for its own trip, until the boat leaves. `Show
   6:05 ferry` ends that, and a tap on the alert brings it back on iPhone, iPad, Mac
@@ -295,6 +309,7 @@ they are `17:20`. Notifications and confirmations add the day period:
 | expired | `Timetable expired` | `Verified timetable ended Sun Dec 6` | `Check the operator for current times` |
 | unverified | `Timetable unverified` | `Next: …` if known, else `Coverage unknown · check the operator` | — |
 | untimed | `Departs in 22 min` | `5:20 ferry · arrives 5:45` ([above](#no-time-to-the-terminal)) | `Then 6:05 ferry · arrives 6:30` |
+| suspended | `Suspended`, or `Unconfirmed` once the alert is gone | `Timetable: 5:20, then 6:05` | `These boats may not run` ([suspensions.md](suspensions.md#the-answer) has the other words) |
 
 **Another day.** In the `Next: …` detail the sailing is labelled by the
 terminal-local date it *departs* (`today`, `tomorrow`, `Mon`, `Mon Dec 14`),

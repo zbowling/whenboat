@@ -3557,10 +3557,11 @@ both platforms"):
   `this device` (Android), `this browser` (web); and
   Apple's copy adds `your Apple Watch` where Android and the web end at
   `your widgets`.
-- The web board offers its remind action only in `leave` and `leaveNow`
-  (never at the gate): its alert sounds only while the page is open, so a
-  next day's boat (`No more boats today`, `No boats today`, or an
-  unverified timetable's `Next: …`) can't be reminded of there.
+- The web board offers its remind action in `leave`, `leaveNow` and `untimed`
+  (never at the gate, nor for a boat past its leave time). Its alert sounds
+  only while the page is open. A next day's boat (`No more boats today`, `No
+  boats today`, or an unverified timetable's `Next: …`) gets the action once
+  the rider picks it.
 
 **Owner questions on parity** (the built reading first):
 

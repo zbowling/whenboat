@@ -194,8 +194,8 @@ Apple, Android and the web. The columns are in the order a trip happens:
 
 | Column | Shows | Style |
 |---|---|---|
-| `Leave` | `5:00` | regular `ink2`; medium `ink` on the answer's row |
-| `Departs` | `5:20`, with a fresh estimate (Android, web), the day of a boat past midnight or the gate (`Gate G`) under it | bold `ink`, 13 `ink2` under it |
+| `Leave` | `5:00` | regular `ink2`; medium `ink` on the highlighted row |
+| `Departs` | `5:20`, with the estimate (Android, web), the day of a boat past midnight or the gate (`Gate G`) under it | bold `ink`, 13 `ink2` under it |
 | `Arrives` | `5:45`, with the day under it when it isn't the departure's | regular `ink2` |
 | `Likely boat` | the name, then people and bikes with their glyphs | 15 `ink`, 13 `ink2` |
 | (no head) | the bell of a set reminder | `blue` |
@@ -215,11 +215,24 @@ one 13 `ink2` line under the times.
 - **Words.** The engine splits each row into cells (`tableCells`) and gives
   the heads and day headings (`table.*`, `tableDay`), pinned by
   `labels/cases.json`. Screen readers skip the heads and hear each row whole:
-  `6:05 PM ferry, leave by 5:45 PM, arrives at 6:30 PM`.
-- **Day.** The main screen shows up to three rows under one heading per day
-  (`Today`, `Tomorrow`, `Mon Dec 14`), with the heads once above the first
-  row. The full timetable shows every row, and repeats the heads under each
-  date.
+  `6:05 PM ferry, leave by 5:45 PM, arrives at 6:30 PM`. One order
+  everywhere: the ferry, the gate, the status, the estimate, the arrival, the
+  likely boat and the parking, joined as one sentence. Then, each a sentence of
+  its own, how full the boat usually is, the connection and the set reminder.
+- **Highlight.** One row at most: the boat the panel says when to leave for, or
+  counts to at the terminal or with no time to it. There is none under `No more
+  boats today`, `Suspended` or an expired timetable, so tomorrow's first boat is
+  highlighted only once the rider picks it
+  ([leave-time.md](../domain/leave-time.md#a-picked-sailing)).
+- **Day.** The main screen lists the first three sailings still in port,
+  whatever their status, so a cancelled or suspended boat keeps its place. They
+  sit under one heading per day (`Today`, `Tomorrow`, `Mon Dec 14`), with the
+  heads once above the first row. The full timetable shows every row, and
+  repeats the heads under each date.
+- **Estimate.** `est. 5:30`, on the main screen's rows and in the full
+  timetable, for a boat that runs while its estimate is fresh and differs from
+  the timetable. A boat past its leave time and one with no leave time show it
+  too.
 - **Gate.** Rows of boats still to board show it, where the terminal has gates
   ([leave-time.md](../domain/leave-time.md#the-gate)). It is heard after the
   ferry, so it isn't taken for the arrival's: `6:05 PM ferry, Gate G, leave
@@ -265,8 +278,16 @@ A sheet (iPhone) or the right-hand column (iPad, Mac, wide web).
 
 - Title `Timetable` (28 bold), then `San Francisco → Alameda Seaplane` (17
   `ink2`).
-- One section per service date. The header is 11 semibold uppercase `ink2`
-  (`TODAY · MON DEC 7`) and is marked as a heading for accessibility.
+- One section per service date, for today and the next 7 days. The header is
+  11 semibold uppercase `ink2` (`TODAY · MON DEC 7`) and is marked as a heading
+  for accessibility.
+- Yesterday comes first, on top of those days, while one of its boats is still
+  in port or is the boat you're on: at 12:05 AM the 12:15 AM boat is under
+  `YESTERDAY · SUN DEC 6`. The section holds only those boats, and each says the
+  day it leaves (`today`) under its time.
+- The row of the panel's boat is highlighted, as on the main screen.
+- A tapped leave alert opens the list at its boat on Apple, and at its day on
+  Android and the web.
 - Dates with no service or no verified timetable show one `ink2` line
   stating which.
 - Synthetic data shows `Demo timetable` under the route, always on screen.
@@ -295,7 +316,7 @@ The section under the answer and the timetable's people
   the columns.
 - **Rows.** The people take the place of the boat's size, and words follow them
   on the same line where they fit. Words only from half full (`Busier`) and where bike spots often
-  fill. The row's sentence always ends with the level.
+  fill. They are heard where [the row's words](#rows) say.
 
 ## Parking
 
@@ -314,7 +335,8 @@ The line under the answer, its details and the timetable's lot line
   their own under a boat's times; the words wrap under the bar when they don't
   fit. `Lot usually full from 8:10 AM` is a heading over the first boat the
   lot is full for, under a 2 px line in the color of a full lot. A bar is
-  hidden from screen readers, and its words end the row's sentence.
+  hidden from screen readers, and its words are heard where
+  [the row's words](#rows) say.
 - Invented levels show `Demo` beside the line's title and under the day's heading.
 
 ## Reminder sheet

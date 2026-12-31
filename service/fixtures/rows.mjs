@@ -1,0 +1,200 @@
+// rows/cases.json: the rows under the answer and the days of the full
+// timetable (docs/domain/leave-time.md "A picked sailing",
+// docs/design/components.md "Rows" and "Timetable").
+//
+// Hand-written, like everything build.mjs emits. `cases` takes a scenario's
+// board, plan, here and tooFar, with the patches arrive/cases.json and
+// suspensions/cases.json use.
+
+export function rowsFixtures({ at, MON, TUE, id, board, sailing, SF, SEA }) {
+  const mon = (...trips) => trips.map((t) => id(MON, t));
+  const tue = (...trips) => trips.map((t) => id(TUE, t));
+  const [T1720, T1805, T1900, T2010] = mon("T1720", "T1805", "T1900", "T2010");
+  const [T0710, T0840] = tue("T0710", "T0840");
+  const [R2105, R2235] = mon("R2105", "R2235");
+  const evening = [T1720, T1805, T1900];
+  const suspended = (until) => [
+    { route: "FX", service: "ferry", start: at(MON, "07:50"), until: at(MON, until), state: "suspended" },
+  ];
+
+  // The full timetable's board: every day from Sun Dec 6 to Tue Dec 22 but
+  // Sat Dec 12, which has no boats. Each day has a 7:10 AM, an 8:10 PM and a
+  // 12:15 AM on the next calendar day, which arrives at 12:40 AM.
+  const DAYS = Array.from({ length: 17 }, (_, i) => `2026-12-${String(6 + i).padStart(2, "0")}`);
+  const NO_BOATS = "2026-12-12";
+  const day = (n) => `2026-12-${String(n).padStart(2, "0")}`;
+  const days = (first, last) => DAYS.filter((d) => d >= day(first) && d <= day(last));
+  /** Dec 6 to 22, with Sunday Dec 13's 12:15 AM boat changed by `late`. */
+  const seventeenDays = (late = {}) =>
+    board({
+      dates: DAYS.map((date) => ({ date, status: date === NO_BOATS ? "noService" : "service" })),
+      sailings: DAYS.filter((d) => d !== NO_BOATS).flatMap((d) => [
+        sailing(SF, SEA, d, "T0710", at(d, "07:10")),
+        sailing(SF, SEA, d, "T2010", at(d, "20:10")),
+        sailing(SF, SEA, d, "N2415", at(day(Number(d.slice(8)) + 1), "00:15"), d === "2026-12-13" ? late : {}),
+      ]),
+    });
+
+  return {
+    description:
+      "The rows under the answer, and the days of the full timetable. `cases`: the scenario's board, plan, here and tooFar at `now` (the scenario's own when absent), computeAnswer with `picked`, no time set (arrive/cases.json has the rows with one). The patches are the ones other families use: `sailings`, `atFrom` as in arrive/cases.json, `routes` and `suspensions` as in suspensions/cases.json. `listed`: the main screen's rows, the first three sailings still in port in timetable order, whatever their status (a cancelled or suspended boat, one past its leave time, another day's); the boat you're on is a separate row and isn't counted. `selected`: the highlighted row, the boat the panel says when to leave for: the primary while the state is leave, leaveNow or untimed, else null, so the first boat of another day is never highlighted under `No more boats today`. A picked boat is highlighted in place of the next one, and picking never changes `listed`. `shows`: every sailing in port, the full timetable's rows too, whose row a tap shows in the panel, in timetable order: any boat the rider can still catch, the one already there included, and one past its leave time, unless it can't be reached. A cancelled or suspended boat's row does nothing. `timetableDates`: the service dates the full timetable lists for `board` at `now`: today and the next 7 days, with yesterday first while one of its boats is still in port (a fresh later estimate and a cancelled boat count) or is the boat you're on (departedRow). A date with no boats is listed. In every case today has a boat still to leave.",
+    cases: [
+      {
+        id: "the-next-three",
+        note: "The canonical evening: the 8:10 is a tap target in the full timetable, and so are tomorrow's boats.",
+        scenario: "evening-12-min",
+        expect: { listed: evening, selected: T1720, shows: [...evening, T2010, T0710, T0840] },
+      },
+      {
+        id: "a-cancelled-boat-first",
+        note: "The 5:20 is cancelled and still in port: it keeps the first row, and its row does nothing.",
+        scenario: "evening-cancelled-selects-next",
+        expect: { listed: evening, selected: T1805, shows: [T1805, T1900, T2010, T0710, T0840] },
+      },
+      {
+        id: "suspended-boats-around-the-next-one",
+        note: "Only the 6:05's route still runs until 9 PM. The suspended 5:20 is before the next boat and keeps its row.",
+        scenario: "evening-12-min",
+        routes: { T1805: "FY" },
+        suspensions: suspended("21:00"),
+        expect: { listed: evening, selected: T1805, shows: [T1805, T0710, T0840] },
+      },
+      {
+        id: "a-suspended-boat-past-its-leave-time",
+        note: "5:05: the answer is about the 6:05 again, and the 5:20 is listed until it was due to leave.",
+        scenario: "evening-12-min",
+        now: at(MON, "17:05"),
+        suspensions: suspended("17:30"),
+        expect: { listed: evening, selected: T1805, shows: [T1805, T1900, T2010, T0710, T0840] },
+      },
+      {
+        id: "the-next-boats-suspended",
+        note: "The answer is `Suspended`: nothing is highlighted.",
+        scenario: "evening-12-min",
+        suspensions: suspended("19:10"),
+        expect: { listed: evening, selected: null, shows: [T2010, T0710, T0840] },
+      },
+      {
+        id: "a-boat-past-its-leave-time",
+        note: "5:10, no location: the 5:20 is still in port, so its row stays and shows it.",
+        scenario: "evening-12-min",
+        now: at(MON, "17:10"),
+        expect: { listed: evening, selected: T1805, shows: [...evening, T2010, T0710, T0840] },
+      },
+      {
+        id: "a-boat-you-might-make",
+        note: "From here the 5:20 takes a brisk walk.",
+        scenario: "here-tight",
+        expect: { listed: evening, selected: T1805, shows: [...evening, T2010, T0710, T0840] },
+      },
+      {
+        id: "a-boat-you-cannot-make",
+        note: "`can't walk there in time`: listed, and its row does nothing.",
+        scenario: "here-cannot",
+        expect: { listed: evening, selected: T1805, shows: [T1805, T1900, T2010, T0710, T0840] },
+      },
+      {
+        id: "no-time-to-the-terminal",
+        note: "The answer counts to the 5:20's departure: it is highlighted, and every row shows its boat.",
+        scenario: "untimed-22-min",
+        expect: { listed: evening, selected: T1720, shows: [...evening, T2010, T0710, T0840] },
+      },
+      {
+        id: "too-far",
+        note: "As with no time to the terminal. Today has two boats left, so the third row is tomorrow's.",
+        scenario: "too-far-walk",
+        expect: { listed: [R2105, R2235, T0710], selected: R2105, shows: [R2105, R2235, T0710] },
+      },
+      {
+        id: "at-the-terminal",
+        note: "Counting to the 5:20's departure from the terminal.",
+        scenario: "evening-12-min",
+        atFrom: true,
+        expect: { listed: evening, selected: T1720, shows: [...evening, T2010, T0710, T0840] },
+      },
+      {
+        id: "no-more-boats-today",
+        note: "8:30 PM: tomorrow's 7:10 is the answer's boat, but the panel says `No more boats today`, so nothing is highlighted. A tap shows it.",
+        scenario: "no-more-boats-today",
+        expect: { listed: [T0710, T0840], selected: null, shows: [T0710, T0840] },
+      },
+      {
+        id: "the-last-boat-in-port-and-nothing-after",
+        note: "7:55: the 8:10's leave time (7:50) has passed and tomorrow has no verified timetable. The answer has no boat, and the 8:10 is still listed.",
+        scenario: "no-verified-timetable-tomorrow",
+        now: at(MON, "19:55"),
+        expect: { listed: [T2010], selected: null, shows: [T2010] },
+      },
+      {
+        id: "a-picked-boat",
+        note: "The 7:00: the highlight moves to it and the rows stay.",
+        scenario: "evening-12-min",
+        picked: T1900,
+        expect: { listed: evening, selected: T1900, shows: [...evening, T2010, T0710, T0840] },
+      },
+      {
+        id: "a-picked-boat-of-another-day",
+        note: "Tomorrow's 7:10, picked: the panel says when to leave for it, so its row in the full timetable is highlighted.",
+        scenario: "evening-12-min",
+        picked: T0710,
+        expect: { listed: evening, selected: T0710, shows: [...evening, T2010, T0710, T0840] },
+      },
+      {
+        id: "after-midnight",
+        note: "Tue 12:05 AM: Monday's 12:30 AM boat comes first.",
+        scenario: "after-midnight-gtfs-over-24h",
+        expect: {
+          listed: [id(MON, "T2430"), T0710],
+          selected: id(MON, "T2430"),
+          shows: [id(MON, "T2430"), T0710],
+        },
+      },
+    ],
+    timetableDates: {
+      cases: [
+        {
+          id: "a-week-ahead",
+          note: "Mon 4:48 PM: today and the next 7 days, Saturday's `No boats` among them. Sunday's 12:15 AM boat arrived this morning.",
+          board: seventeenDays(),
+          now: at(MON, "16:48"),
+          expect: days(7, 14),
+        },
+        {
+          id: "last-nights-boat-in-port",
+          note: "Mon Dec 14, 12:05 AM: Sunday's 12:15 AM boat hasn't left, so Sunday comes first, on top of the 8 days.",
+          board: seventeenDays(),
+          now: at("2026-12-14", "00:05"),
+          expect: days(13, 21),
+        },
+        {
+          id: "last-nights-boat-cancelled",
+          note: "Its row says `cancelled` until 12:15.",
+          board: seventeenDays({ status: "cancelled" }),
+          now: at("2026-12-14", "00:05"),
+          expect: days(13, 21),
+        },
+        {
+          id: "on-last-nights-boat",
+          note: "12:20 AM: it left at 12:15 and arrives at 12:40. It is the boat you're on.",
+          board: seventeenDays(),
+          now: at("2026-12-14", "00:20"),
+          expect: days(13, 21),
+        },
+        {
+          id: "last-nights-boat-held-by-an-estimate",
+          note: "12:20 AM, estimated for 12:30: still in port.",
+          board: seventeenDays({ predicted: at("2026-12-14", "00:30"), observed: at("2026-12-14", "00:19") }),
+          now: at("2026-12-14", "00:20"),
+          expect: days(13, 21),
+        },
+        {
+          id: "last-nights-boat-arrived",
+          note: "12:41 AM: Sunday is over.",
+          board: seventeenDays(),
+          now: at("2026-12-14", "00:41"),
+          expect: days(14, 21),
+        },
+      ],
+    },
+  };
+}
