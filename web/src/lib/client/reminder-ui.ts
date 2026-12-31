@@ -10,12 +10,12 @@
 
 import { alternativeLabel } from "../engine/labels";
 import {
-  alternativesAfter,
   type ReminderPlan,
   planReminder,
   sameSailing,
   sheetAccessMinutes,
   sheetCannotLine,
+  sheetUnlisted,
 } from "../engine/reminder";
 import { absoluteDate, fullTime, localDate } from "../engine/time";
 import type { Here } from "../engine/travel";
@@ -219,17 +219,18 @@ export function createReminderSheet(deps: SheetDeps) {
     } else {
       setText($("r-fire-time"), "");
       setText($("r-summary"), "");
+      // A sailing the board doesn't list has nothing for planReminder to
+      // anchor to. Gone from the timetable, it gets the boats the alert notice
+      // offers (reconcile's alternatives); on a date with no verified
+      // timetable it may still run, and the sheet says that instead.
+      const unlisted =
+        plan.result === "unknownSailing"
+          ? sheetUnlisted({ board, seen: c, now, plan: minutesNow(), lang: uiLang() })
+          : null;
       // Past its leave time: the cannot line instead of `Time to leave now`.
-      said.push(h("p", {}, plan.result === "tooLate" && cannot ? cannot : (plan.text.message ?? "")));
-      // A sailing gone from the timetable has nothing for planReminder to
-      // anchor to; the boats after its last-known departure are the ones the
-      // alert notice offers (reconcile's alternatives), so the sheet offers them too.
-      const offered =
-        plan.result === "unknownSailing" && c.scheduled !== null
-          ? alternativesAfter(board, now, minutesNow(), { id: c.sailingId, scheduled: c.scheduled }).map(
-              (x) => x.sailing.id,
-            )
-          : plan.alternatives;
+      const words = plan.result === "tooLate" && cannot ? cannot : (unlisted?.message ?? plan.text.message ?? "");
+      said.push(h("p", {}, words));
+      const offered = unlisted?.alternatives ?? plan.alternatives;
       if (offered.length) {
         const ul = h("ul", { class: "alts" });
         for (const id of offered) {
