@@ -141,6 +141,36 @@ struct HeldTravelTests {
         #expect(rows.basis.minutes == floor && rows.basis.driveFloor && !rows.basis.fromBand)
     }
 
+    /// The buoy says the way the minutes come from, and none for the drive figure (track-continuum.md §3.4).
+    @Test func theBuoyNamesTheWayItsMinutesComeFrom() async throws {
+        func plan(_ run: (state: ClockState, found: TripHere), after seconds: Double, _ walk: HeldWalk) throws -> String {
+            let mark = try #require(run.state.rail(now: walk.screen.now.addingTimeInterval(seconds)).marks.first { $0.id == "buoy" })
+            return mark.status
+        }
+        let walk = await HeldWalk()
+        let first = try walk.answer(after: 0)
+        let held = try #require(first.found.held).minutes
+        #expect(try plan(first, after: 0, walk) == "Walk \(held) min + 5 min margin")
+        #expect(try plan(try walk.answer(after: 121), after: 121, walk) == "Walk \(held) min + 5 min margin")
+        // Past the drive table, with a typed time shorter than the straight line at drive speed.
+        let away = await HeldWalk()
+        var drives = TripHereTests.settings
+        drives.gettingThere = GettingThere.drive.rawValue
+        drives.terminals = [TripWiring.work: TerminalTime(typedMinutes: 10)]
+        await away.take(north: 60_000, after: 0)
+        let far = try away.answer(after: 0, drives)
+        let minutes = try #require(Self.basis(far.state).minutes)
+        #expect(Self.basis(far.state).words.hasPrefix("at least \(minutes) min to the terminal"))
+        #expect(try plan(far, after: 0, away) == "\(minutes) min to the terminal + 5 min margin")
+        #expect(far.state.here?.demo == first.state.here?.demo, "the footnote keeps its demo markers")
+        // A drive kept after its band is gone still says so.
+        await away.take(north: 8000, after: 30)
+        let drove = try #require(try away.answer(after: 30, drives).found.held).minutes
+        let kept = try away.answer(after: 125, drives)
+        #expect(kept.found.mode == nil && Self.basis(kept.state).words.hasPrefix("\(drove) min drive from where you were"))
+        #expect(try plan(kept, after: 125, away) == "Drive \(drove) min + 5 min margin")
+    }
+
     /// Precise location off for a moment: the hold counts for nothing, then stands again before the next fix lands.
     @Test func aHeldWalkComesBackWithLocation() async throws {
         let walk = await HeldWalk()
