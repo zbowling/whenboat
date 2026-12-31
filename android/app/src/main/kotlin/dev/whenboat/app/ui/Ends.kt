@@ -36,6 +36,7 @@ import dev.whenboat.core.engine.UsualTime
 import dev.whenboat.core.engine.attributionSegment
 import dev.whenboat.core.engine.computeAnswer
 import dev.whenboat.core.engine.computeArriving
+import dev.whenboat.core.engine.likelyWay
 import dev.whenboat.core.engine.locationApplies
 import dev.whenboat.core.engine.placeMinutes
 import dev.whenboat.core.engine.routedMinutes
@@ -131,6 +132,38 @@ data class EndsInputs(
         )
     }
 
+    /** These with a place just saved, before the stored ones have it. */
+    fun saving(place: SavedPlace) = copy(ends = ends.adding(place))
+
+    /**
+     * `Custom time` with no minutes, as for a place that has moved: the place's
+     * likely way in its stead, or a walk when no way has a time.
+     */
+    internal fun settled(
+        c: PlaceChoice,
+        terminal: String,
+        leg: PlaceLeg,
+        pace: String,
+    ): PlaceChoice {
+        val place = ends.place(c.place)?.takeIf { c.mode == GettingThere.Other && c.minutes == null } ?: return c
+        val way = likelyMode(place, terminal, leg, tableAt(terminal), pace)
+        return c.copy(mode = way.takeUnless { it == GettingThere.Other } ?: GettingThere.Walk)
+    }
+
+    /**
+     * Where the rider goes from [terminal], saved or not. Their own minutes to
+     * the ferry say nothing about the way from it, so a place they leave from
+     * then has its likely way, unless they gave it minutes this way too.
+     */
+    fun goingTo(
+        terminal: String,
+        pace: String,
+        usual: Int?,
+    ): ToChoice {
+        val going = ends.goingTo(terminal, usual)
+        return if (going is ToChoice.Place) ToChoice.Place(settled(going.choice, terminal, PlaceLeg.After, pace)) else going
+    }
+
     override fun toString(): String = "EndsInputs(redacted)"
 }
 
@@ -172,9 +205,6 @@ data class PlaceTime(
     val minutes: Int?,
 )
 
-/** The longest walk a new place starts on where the table has a drive too. */
-private const val LONGEST_LIKELY_WALK = 25
-
 /**
  * The minutes between [place] and [terminal] for the way chosen: the router's
  * when it has answered, else the table's, else the rider's own.
@@ -211,10 +241,7 @@ internal fun placeTime(
     }
 }
 
-/**
- * The quickest sensible way between a new place and the ferry: a walk of up
- * to 25 minutes, else a drive, else a longer walk, else the rider's own minutes.
- */
+/** The way a new place starts on ([likelyWay]); [GettingThere.Other] when none has a time. */
 internal fun likelyMode(
     place: SavedPlace,
     terminal: String,
@@ -223,13 +250,7 @@ internal fun likelyMode(
     pace: String,
 ): GettingThere {
     fun minutes(way: GettingThere) = placeTime(PlaceChoice(place.id, way), place, terminal, leg, table, pace).minutes
-    val walk = minutes(GettingThere.Walk)
-    return when {
-        walk != null && walk <= LONGEST_LIKELY_WALK -> GettingThere.Walk
-        minutes(GettingThere.Drive) != null -> GettingThere.Drive
-        walk != null -> GettingThere.Walk
-        else -> GettingThere.Other
-    }
+    return likelyWay(minutes(GettingThere.Walk), minutes(GettingThere.Bike), minutes(GettingThere.Drive)) ?: GettingThere.Other
 }
 
 /** The longest of a place's minutes to [terminal]: every way the table has, the rider's [own], and the ones in use. */
@@ -267,7 +288,8 @@ internal fun UiInputs.fromEnd(
         }
 
         place != null -> {
-            val found = placeTime(choice, place, terminal, PlaceLeg.To, set.tableAt(terminal), settings.pace)
+            val settled = set.settled(choice, terminal, PlaceLeg.To, settings.pace)
+            val found = placeTime(settled, place, terminal, PlaceLeg.To, set.tableAt(terminal), settings.pace)
             FromEnd.Place(place, found.mode, found.minutes)
         }
 
@@ -316,7 +338,8 @@ internal fun EndsInputs.toEnd(
 
         is ToChoice.Place -> {
             ends.place(choice.choice.place)?.let {
-                val found = placeTime(choice.choice, it, terminal, PlaceLeg.After, tableAt(terminal), pace)
+                val settled = settled(choice.choice, terminal, PlaceLeg.After, pace)
+                val found = placeTime(settled, it, terminal, PlaceLeg.After, tableAt(terminal), pace)
                 ToEnd.Place(it, found.mode, found.minutes)
             } ?: ToEnd.Terminal
         }
@@ -371,7 +394,7 @@ internal fun endsAnswer(
     val now = inputs.now
     val to = route.to.id
     val usual = inputs.learnedMinutes(to)
-    val toEnd = set.toEnd(set.ends.goingTo(to, usual), to, inputs.settings.pace, usual)
+    val toEnd = set.toEnd(set.goingTo(to, inputs.settings.pace, usual), to, inputs.settings.pace, usual)
     val time = set.ends.time(to, now)
     val after = toEnd.minutes
     val tapped = inputs.panelBoat(route)

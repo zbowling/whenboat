@@ -7,11 +7,10 @@ package dev.whenboat.app.trips
 
 import dev.whenboat.core.engine.GettingThere
 import dev.whenboat.core.engine.PlaceLeg
-import dev.whenboat.core.engine.nextTimeOfDay
 import dev.whenboat.core.engine.tr
 import kotlinx.serialization.Serializable
+import java.text.BreakIterator
 import java.time.Instant
-import java.time.ZoneId
 import java.util.UUID
 
 /** A point the rider picked on the map. Printed redacted. */
@@ -36,12 +35,21 @@ data class SavedPlace(
         /** The longest name kept: it has to fit the headline. */
         const val NAME_LENGTH = 24
 
+        private val SPACES = Regex("[\\p{Z}\\p{Cc}]+")
+
+        /** The first [NAME_LENGTH] characters. An emoji or a letter with its accents is one, never cut in half. */
+        fun cut(name: String): String {
+            val end = BreakIterator.getCharacterInstance().apply { setText(name) }.next(NAME_LENGTH)
+            return if (end == BreakIterator.DONE) name else name.take(end)
+        }
+
+        /** The [name] is kept as one line, with one space between words. */
         fun of(
             name: String,
             latE6: Int,
             lonE6: Int,
             id: String = UUID.randomUUID().toString(),
-        ) = SavedPlace(id, name.trim().take(NAME_LENGTH).trim(), latE6, lonE6)
+        ) = SavedPlace(id, cut(name.replace(SPACES, " ").trim()).trim(), latE6, lonE6)
     }
 }
 
@@ -107,8 +115,27 @@ data class TripEnds(
 
     fun place(id: String): SavedPlace? = places.firstOrNull { it.id == id }
 
-    /** The same when there are [MAX_PLACES] already. */
-    fun adding(place: SavedPlace): TripEnds = if (isFull) this else copy(places = places + place)
+    /** [place] as [adding] stores it: with the name of a saved place, it is that place. No name is always another one. */
+    fun stored(place: SavedPlace): SavedPlace =
+        places.firstOrNull { it.name.isNotEmpty() && it.name == place.name }?.let { place.copy(id = it.id) } ?: place
+
+    /**
+     * One with the name of a saved place moves that place, at every terminal
+     * that uses it, and the rider's own minutes for the old spot go. The same
+     * when it would be one more than [MAX_PLACES].
+     */
+    fun adding(place: SavedPlace): TripEnds {
+        val moved = stored(place)
+        if (place(moved.id) == null) return if (isFull) this else copy(places = places + moved)
+
+        fun PlaceChoice.unset() = if (this.place == moved.id) copy(minutes = null) else this
+        return copy(
+            places = places.map { if (it.id == moved.id) moved else it },
+            from = from.mapValues { (_, c) -> if (c is FromChoice.Place) FromChoice.Place(c.choice.unset()) else c },
+            to = to.mapValues { (_, c) -> if (c is ToChoice.Place) ToChoice.Place(c.choice.unset()) else c },
+            minutes = minutesWithout(moved.id),
+        )
+    }
 
     /** Without the place, and without every choice of the rider's that used it. */
     fun removing(id: String): TripEnds =
@@ -116,8 +143,10 @@ data class TripEnds(
             places = places.filter { it.id != id },
             from = from.filterValues { (it as? FromChoice.Place)?.choice?.place != id },
             to = to.filterValues { (it as? ToChoice.Place)?.choice?.place != id },
-            minutes = minutes.filterKeys { !it.startsWith("$id|") },
+            minutes = minutesWithout(id),
         )
+
+    private fun minutesWithout(place: String) = minutes.filterKeys { !it.startsWith("$place|") }
 
     /** Null forgets the choice: where the rider is now, or their typed time. */
     fun leaving(
@@ -227,30 +256,6 @@ data class TripEnds(
             terminal: String,
             leg: PlaceLeg,
         ) = "$place|${leg.key}|$terminal"
-
-        /**
-         * [minutes] earlier or later on the terminal's clock, as the next time it
-         * reads that. A time a clock change skips is stepped over.
-         * Flow: docs/flows/arrive-by.md#set-the-time
-         */
-        fun step(
-            at: Instant,
-            minutes: Int,
-            now: Instant,
-            timeZone: String,
-        ): Instant {
-            val clock = at.atZone(ZoneId.of(timeZone)).toLocalTime()
-            return (1..STEPS_OVER_A_CHANGE).firstNotNullOfOrNull { i ->
-                val wall = clock.plusMinutes(minutes.toLong() * i)
-                nextTimeOfDay(wall.hour, wall.minute, now, timeZone).takeIf {
-                    val read = it.atZone(ZoneId.of(timeZone))
-                    read.hour == wall.hour && read.minute == wall.minute
-                }
-            } ?: at
-        }
-
-        /** Two hours of steps: more than any clock change. */
-        private const val STEPS_OVER_A_CHANGE = 8
     }
 }
 

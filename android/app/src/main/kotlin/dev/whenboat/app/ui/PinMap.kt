@@ -53,7 +53,7 @@ import kotlin.math.roundToInt
 
 private const val MICRO = 1e6
 
-/** Around the terminal, some 3.5 km across; the bay when the terminal isn't known. */
+/** Around where the pin starts, some 3.5 km across; the bay when that isn't known. */
 private const val NEAR_ZOOM = 12.8
 private const val BAY_ZOOM = 9.8
 
@@ -116,7 +116,7 @@ private fun MapWithPin(
             m.uiSettings.isLogoEnabled = false
             // The card under the map has the credit.
             m.uiSettings.isAttributionEnabled = false
-            m.moveCamera(CameraUpdateFactory.newLatLngZoom(pinNow.latLng(), if (ui.ferry == null) BAY_ZOOM else NEAR_ZOOM))
+            m.moveCamera(CameraUpdateFactory.newLatLngZoom(pinNow.latLng(), if (ui.start == null) BAY_ZOOM else NEAR_ZOOM))
             m.setStyle(Style.Builder().fromJson(json)) { s ->
                 addTerminalLayers(s, colors)
                 showTerminals(s, listOfNotNull(ui.ferry?.let { Triple(it.latE6 / MICRO, it.lonE6 / MICRO, ui.terminalName) }))

@@ -21,6 +21,7 @@ import dev.whenboat.app.ui.PlaceTable
 import dev.whenboat.app.ui.ThereRows
 import dev.whenboat.app.ui.ToEnd
 import dev.whenboat.app.ui.fromEnd
+import dev.whenboat.app.ui.likelyMode
 import dev.whenboat.app.ui.placeTime
 import dev.whenboat.app.ui.slowest
 import dev.whenboat.app.ui.toEnd
@@ -131,6 +132,58 @@ class TripEndsTest {
     }
 
     @Test
+    fun aNameIsOneLineWithNoCharacterCutInHalf() {
+        val letters = "a".repeat(23)
+        for (last in listOf("⛵", "\uD83D\uDEA2", "e\u0301", "\uD83C\uDDFA\uD83C\uDDF8")) {
+            assertEquals(letters + last, SavedPlace.of("$letters${last}b", 0, 0).name)
+            assertEquals(letters + last, SavedPlace.cut("$letters${last}b"))
+        }
+        assertEquals("My house", SavedPlace.of(" My \n  house ", 0, 0).name)
+        assertEquals(letters, SavedPlace.of("$letters bc", 0, 0).name)
+        // What is typed so far keeps its last space.
+        assertEquals("My ", SavedPlace.cut("My "))
+    }
+
+    /** A rider who moved house: Home is the new spot wherever it is used, and the old spot's minutes go. */
+    @Test
+    fun aPinWithTheNameOfASavedPlaceMovesIt() {
+        val before =
+            EndsDemo.places
+                .leaving(sf, place("home", GettingThere.Other, 20))
+                .leaving(alameda, place("work", GettingThere.Other, 7))
+                .going(sf, ToChoice.Place(PlaceChoice("home", GettingThere.Bike, 9)))
+        val pin = SavedPlace.of("Home", EndsDemo.work.latE6, EndsDemo.work.lonE6).copy(asks = true)
+        val stored = before.stored(pin)
+        assertEquals(pin.copy(id = "home"), stored)
+        for (moved in listOf(before.adding(pin), before.adding(stored))) {
+            assertEquals(listOf(stored, EndsDemo.work), moved.places)
+            assertEquals(place("home", GettingThere.Other), moved.from[sf])
+            assertEquals(ToChoice.Place(PlaceChoice("home", GettingThere.Bike)), moved.to[sf])
+            assertEquals(mapOf("work|to|$alameda" to 7), moved.minutes)
+            assertEquals(before.from[alameda], moved.from[alameda])
+        }
+        // The minutes went, so the place has its likely way in place of a question.
+        val from = assertIs<FromEnd.Place>(EndsDemo.inputs().fromEnd(EndsInputs(before.adding(pin), DemoTravel.table), sf))
+        assertEquals(GettingThere.Drive, from.mode)
+        assertNotNull(from.minutes)
+    }
+
+    @Test
+    fun aMovedPlaceIsNotOneMoreAndAPinWithNoNameIs() {
+        val full = (0 until 12).fold(TripEnds()) { e, i -> e.adding(SavedPlace("$i", "P$i", 0, 0)) }
+        assertEquals(
+            listOf(5),
+            full
+                .adding(SavedPlace("new", "P3", 5, 0))
+                .places
+                .map { it.latE6 }
+                .filter { it != 0 },
+        )
+        val spots = TripEnds().adding(SavedPlace("a", "", 0, 0)).adding(SavedPlace("b", "", 1, 0))
+        assertEquals(listOf("a", "b"), spots.places.map { it.id })
+    }
+
+    @Test
     fun removingAPlaceEndsItsChoices() {
         val ends =
             TripEnds()
@@ -214,6 +267,36 @@ class TripEndsTest {
         assertEquals(ToChoice.Terminal, leaves.going(sf, ToChoice.Terminal).goingTo(sf, 12))
     }
 
+    /** The minutes to the ferry are not the way back from it: the place's likely way is. */
+    @Test
+    fun theWayBackDoesNotAskForTheMinutesToTheFerry() {
+        fun back(ends: TripEnds) = EndsInputs(ends, DemoTravel.table).goingTo(sf, "normal", null)
+        val own = EndsDemo.places.leaving(sf, place("home", GettingThere.Other, 20))
+        assertEquals(ToChoice.Place(PlaceChoice("home", GettingThere.Walk)), back(own))
+        val work = EndsDemo.places.leaving(sf, place("work", GettingThere.Other, 20))
+        assertEquals(ToChoice.Place(PlaceChoice("work", GettingThere.Drive)), back(work))
+        val end = assertIs<ToEnd.Place>(EndsInputs(own, DemoTravel.table).toEnd(own.goingTo(sf, null), sf, "normal", null))
+        assertEquals(GettingThere.Walk, end.mode)
+        assertNotNull(end.minutes)
+        // Minutes they gave it this way too, and a choice of their own, stay.
+        val both = own.going(sf, ToChoice.Place(PlaceChoice("home", GettingThere.Other, 9)))
+        val kept = ToChoice.Place(PlaceChoice("home", GettingThere.Other, 9))
+        assertEquals(kept, back(both))
+        assertEquals(kept, back(both.copy(to = emptyMap())))
+        // No way has a time: a walk, and the sheet asks for the minutes.
+        val far = TripEnds().adding(SavedPlace("x", "Far", 0, 0)).leaving(sf, place("x", GettingThere.Other, 20))
+        assertEquals(ToChoice.Place(PlaceChoice("x", GettingThere.Walk)), back(far))
+    }
+
+    /** Too far to walk, and the only road crosses a toll bridge. */
+    @Test
+    fun aPlaceOnlyABikeReachesStartsOnBike() {
+        val ride = RoutedPath(9_000, 12_000).let { PlaceRoutes(null, RoutedPaths(it, it), null) }
+        val hill = SavedPlace("x", "Hill", 0, 0, asks = true, routes = mapOf("to|$sf" to ride))
+        assertEquals(GettingThere.Bike, likelyMode(hill, sf, PlaceLeg.To, PlaceTable(DemoTravel.table), "normal"))
+        assertEquals(GettingThere.Other, likelyMode(hill, sf, PlaceLeg.After, PlaceTable(DemoTravel.table), "normal"))
+    }
+
     @Test
     fun minutesAfterTheFerry() {
         val set = EndsInputs(EndsDemo.places, DemoTravel.table)
@@ -233,28 +316,6 @@ class TripEndsTest {
         assertNull(ends.time(alameda, now.plusSeconds(3600)))
         assertEquals(ends, ends.only(alameda))
         assertNull(ends.only(sf).time)
-    }
-
-    @Test
-    fun stepsWrapToTheNextTimeTheClockReadsIt() {
-        val at = parseInstant("2026-12-07T17:00:00-08:00")
-        assertEquals(parseInstant("2026-12-08T16:45:00-08:00"), TripEnds.step(at, -15, now, zone))
-        assertEquals(parseInstant("2026-12-07T17:15:00-08:00"), TripEnds.step(at, 15, now, zone))
-    }
-
-    @Test
-    fun aStepMovesTheTerminalsClockAcrossAClockChange() {
-        fun step(
-            at: String,
-            minutes: Int,
-            now: String,
-        ) = TripEnds.step(parseInstant(at), minutes, parseInstant(now), zone)
-        val autumn = "2027-11-07T00:10:00-07:00"
-        assertEquals(parseInstant("2027-11-07T02:00:00-08:00"), step("2027-11-07T01:45:00-07:00", 15, autumn))
-        assertEquals(parseInstant("2027-11-07T01:45:00-07:00"), step("2027-11-07T02:00:00-08:00", -15, autumn))
-        val spring = "2027-03-14T00:10:00-08:00"
-        assertEquals(parseInstant("2027-03-14T03:00:00-07:00"), step("2027-03-14T01:45:00-08:00", 15, spring))
-        assertEquals(parseInstant("2027-03-14T01:45:00-08:00"), step("2027-03-14T03:00:00-07:00", -15, spring))
     }
 
     @Test

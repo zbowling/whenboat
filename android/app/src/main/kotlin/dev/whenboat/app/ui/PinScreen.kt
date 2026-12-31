@@ -88,7 +88,12 @@ data class PinUi(
     val ask: (suspend (RouteQuestion) -> PlaceRoutes?)? = null,
     /** The way picked in the sheet; null for the likely one. */
     val way: GettingThere? = null,
-)
+    /** The place chosen at this end, where the pin starts; null for the terminal. */
+    val inUse: DirectionsPoint? = null,
+) {
+    /** Where the pin starts; null when the table lacks the terminal too. */
+    val start: DirectionsPoint? get() = inUse ?: ferry
+}
 
 /** What the pin screen's map calls. */
 class PinMapEvents(
@@ -102,7 +107,7 @@ class PinMapEvents(
 /** The map in the pin screen, given the pin. Tests pass a plain one. */
 typealias PinMapSlot = @Composable (modifier: Modifier, pin: DirectionsPoint, events: PinMapEvents) -> Unit
 
-/** Where the pin starts when the table lacks the terminal: a little inland of the bay's middle. */
+/** Where the pin starts with nothing to start it at: a little inland of the bay's middle. */
 @Suppress("MagicNumber") // Latitude and longitude, in millionths.
 private val BAY_MIDDLE = DirectionsPoint(37_800_000, -122_270_000)
 
@@ -137,7 +142,7 @@ internal fun PinScreen(
     map: PinMapSlot,
 ) {
     val lang = rememberEngineLanguage()
-    val start = ui.ferry ?: BAY_MIDDLE
+    val start = ui.start ?: BAY_MIDDLE
     var latE6 by rememberSaveable { mutableIntStateOf(start.latE6) }
     var lonE6 by rememberSaveable { mutableIntStateOf(start.lonE6) }
     var picked by rememberSaveable { mutableStateOf(ui.way) }
@@ -225,7 +230,7 @@ internal fun PinScreen(
             val focus = LocalFocusManager.current
             OutlinedTextField(
                 value = name,
-                onValueChange = { name = it.take(SavedPlace.NAME_LENGTH) },
+                onValueChange = { name = SavedPlace.cut(it) },
                 label = { Text(tr(lang, "ends.name")) },
                 placeholder = { Text(tr(lang, "ends.nameHint")) },
                 singleLine = true,

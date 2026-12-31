@@ -157,6 +157,7 @@ import dev.whenboat.app.variant.variantLiveBoats
 import dev.whenboat.app.variant.variantStopLabel
 import dev.whenboat.app.variant.variantTimetable
 import dev.whenboat.core.engine.Directions
+import dev.whenboat.core.engine.DirectionsPoint
 import dev.whenboat.core.engine.GettingThere
 import dev.whenboat.core.engine.PlaceLeg
 import dev.whenboat.core.engine.Plan
@@ -980,7 +981,7 @@ private fun Root(vm: AppViewModel) {
                 onArrive = vm.ends::arrive,
                 onDismiss = { endsSheet = null },
             ),
-        ) { leg, way, onUse, onBack ->
+        ) { leg, way, inUse, onUse, onBack ->
             val terminal = if (leg == PlaceLeg.To) under.route?.from else under.route?.to
             if (terminal != null) {
                 val pin =
@@ -993,6 +994,7 @@ private fun Root(vm: AppViewModel) {
                         settings.pace,
                         vm.ends::ask.takeIf { ageGroup.allowsAlerts },
                         way,
+                        inUse?.let { DirectionsPoint(it.latE6, it.lonE6) },
                     )
                 PinDialog(pin, onUse, onBack) { modifier, at, events -> PinMap(pin, at, events, loadStyle, modifier) }
             }
