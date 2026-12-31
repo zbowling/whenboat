@@ -105,8 +105,8 @@ import { apiUrl, getJSON } from "./api";
 import { type Boat, type BoatsBody, createBoats } from "./boats";
 import { busyCell, createBusy, drawBusy, isBusyDoc } from "./busy";
 import { busyNote, busyText } from "../engine/busy";
-import { createParking, drawParking, fillBar, isParkingDoc, reachesLotAt } from "./parking";
-import { parkingRows, type ParkingRows, parkingText } from "../engine/parking";
+import { createParking, drawParking, fillBar, isParkingDoc } from "./parking";
+import { parkingRows, type ParkingRows, parkingText, reachesLotAt } from "../engine/parking";
 import {
   applyStatic,
   browserLanguages,
@@ -948,7 +948,7 @@ export function boot() {
 
   /** The saved parking document, for a rider who drives to `from`, where the service serves it. */
   const parkingFor = (from: string) =>
-    cache.manifest?.body.links.parking !== undefined && drivesFrom(from) ? cache.parking : null;
+    cache.manifest?.body.links.parking !== undefined && drivesTo(from) ? cache.parking : null;
 
   /** How full the lot usually is for each of one day's boats a tap can show, or null. */
   function parkingOn(
@@ -959,9 +959,7 @@ export function boot() {
   ): ParkingRows | null {
     const saved = parkingFor(from);
     if (!saved) return null;
-    const ats = day.map((r) =>
-      canShow(r) ? reachesLotAt(r.scheduled, marginMinutes, usualParking(from) ?? 0, now) : null,
-    );
+    const ats = day.map((r) => (canShow(r) ? reachesLotAt(r.scheduled, marginMinutes, usualParking(from), now) : null));
     return parkingRows(saved.body, from, ats, { clock: clock(), lang: uiLang() });
   }
 
@@ -977,7 +975,7 @@ export function boot() {
     const text =
       saved && boat && plan
         ? parkingText(saved.body, from, {
-            at: reachesLotAt(parseInstant(boat.scheduledDeparture), plan.marginMinutes, usualParking(from) ?? 0, now),
+            at: reachesLotAt(parseInstant(boat.scheduledDeparture), plan.marginMinutes, usualParking(from), now),
             now,
             fetchedAt: saved.savedAt,
             clock: clock(),
@@ -2030,11 +2028,11 @@ export function boot() {
   const describers = (it: AdvisoryItem, glyphId: string, attrId: string) =>
     it.glyph === "noService" ? `${glyphId} ${attrId}` : attrId;
 
-  /** `Details`: the item's https URL, described by its own header. */
+  /** `Details`: the item's https URL, described by its own header. The answer stays in this tab. */
   const moreLink = (url: string, describedBy: string) =>
     h(
       "a",
-      { class: "textbtn", href: url, rel: "noreferrer", "aria-describedby": describedBy },
+      { class: "textbtn", href: url, target: "_blank", rel: "noopener noreferrer", "aria-describedby": describedBy },
       advisoryLabels(uiLang()).moreLink,
     );
 
@@ -2527,6 +2525,15 @@ export function boot() {
       now,
       timeZone: tz(),
     });
+  /** The preferences as the mode row's `way` sets them for `from`, never saved: its own way, its own time cleared unless `other`. */
+  function withWay(from: string, way: GettingThere): Prefs {
+    const clearOwn = way !== "other" && timeFor(from)?.ownTime === true;
+    return {
+      ...prefs,
+      gettingThereAsked: true,
+      terminals: terminalsWith(from, { gettingThere: way, ...(clearOwn ? { ownTime: false } : {}) }),
+    };
+  }
   /** What HereSession is given for the trip on screen, under `p` (the rider's preferences, or the mode row's other choices). */
   const tripView = (
     route: Route,
@@ -2558,17 +2565,9 @@ export function boot() {
   function otherWays(route: Route, board: DepartureBoard, now: number, from: TerminalRef, to: TerminalRef) {
     const buoys: { title: string; status: string }[] = [];
     if (!locationInUse(settingsLocation)) return { slowest: null, buoys };
-    const own = timeFor(route.from);
     let slowest = 0;
     for (const b of modeBtns) {
-      const way = b.dataset.mode as GettingThere;
-      // setWay's writes for a tap on this way: the from-terminal's own way, its own time cleared unless `other`.
-      const clearOwn = way !== "other" && own?.ownTime === true;
-      const p: Prefs = {
-        ...prefs,
-        gettingThereAsked: true,
-        terminals: terminalsWith(route.from, { gettingThere: way, ...(clearOwn ? { ownTime: false } : {}) }),
-      };
+      const p = withWay(route.from, b.dataset.mode as GettingThere);
       const { plan, here: h } = here.wouldBe(tripView(route, board, now, from, to, p));
       const ck = clock();
       const answer = computeAnswer({ board, now, plan, deviceTimeZone: deviceTz, clock: ck, here: h, lang: uiLang() });
@@ -2834,10 +2833,19 @@ export function boot() {
   }
 
   /** The way of getting to `from` on the trip on screen, as the mode row shows it. */
-  function wayTo(from: string): string {
+  const wayTo = (from: string): string => placeWay(from) ?? settingFor(from);
+
+  /** The way of getting to `from` from the saved place the trip on screen starts at, or null. */
+  function placeWay(from: string): GettingThere | null {
     const r = current(Date.now()).route;
     const origin = r?.from === from ? originOf(r) : null;
-    return origin?.kind === "place" ? origin.mode : settingFor(from);
+    return origin?.kind === "place" ? origin.mode : null;
+  }
+
+  /** Whether the rider drives to `from` on the trip on screen: a saved place's way counts, not the terminal's. */
+  function drivesTo(from: string): boolean {
+    const way = placeWay(from);
+    return way === null ? drivesFrom(from) : sideFor(from, withWay(from, way)).drives;
   }
 
   /** The usual time to `from` and the buffer, with nothing from where the rider is. */

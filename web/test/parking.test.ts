@@ -1,4 +1,4 @@
-// parking/cases.json `text`: what a rider reads (docs/domain/parking.md).
+// parking/cases.json `text`, `textLangs`, `rows`, `reaches` and `nothing` (docs/domain/parking.md).
 import { describe, expect, it } from "vitest";
 import {
   type ParkingDoc,
@@ -6,6 +6,7 @@ import {
   type ParkingHour,
   parkingRows,
   parkingText,
+  reachesLotAt,
 } from "../src/lib/engine/parking";
 import type { Lang } from "../src/lib/engine/i18n";
 import { parseInstant } from "../src/lib/engine/time";
@@ -55,6 +56,16 @@ const fx = loadJSON<{
       now: string;
       ats: (string | null)[];
       expect: { demo: boolean; rows: unknown[]; divider: { index: number; label: Record<Clock, string> } | null };
+    }[];
+  };
+  reaches: {
+    cases: {
+      id: string;
+      scheduledDeparture: string;
+      marginMinutes: number;
+      parkAndWalkMinutes: number | null;
+      now: string | null;
+      expect: string;
     }[];
   };
   nothing: { cases: Input[] };
@@ -109,5 +120,12 @@ describe("parking/cases.json", () => {
           divider: divider && { index: divider.index, label: divider.label[clock] },
         });
       });
+  for (const c of fx.reaches.cases)
+    it(`reaches ${c.id}`, () => {
+      const now = c.now === null ? null : parseInstant(c.now);
+      expect(reachesLotAt(parseInstant(c.scheduledDeparture), c.marginMinutes, c.parkAndWalkMinutes, now)).toBe(
+        parseInstant(c.expect),
+      );
+    });
   for (const c of fx.nothing.cases) it(`nothing ${c.id}`, () => expect(run(c, "h12")).toBeNull());
 });

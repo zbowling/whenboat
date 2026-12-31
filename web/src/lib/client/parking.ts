@@ -157,13 +157,6 @@ export function createParking(deps: ParkingDeps) {
   };
 }
 
-/**
- * When a rider who drives reaches the lot: before the boat by the margin and
- * the park-and-walk minutes, and never in the past.
- */
-export const reachesLotAt = (departure: number, marginMinutes: number, parkAndWalkMinutes: number, now: number) =>
-  Math.max(now, departure - (marginMinutes + parkAndWalkMinutes) * 60_000);
-
 /** The bar. The words beside it say the same, so it is hidden from a screen reader. */
 export function fillBar(percent: number): HTMLElement {
   const bar = h("span", { class: "fill", "aria-hidden": "true" });

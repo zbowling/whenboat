@@ -24,6 +24,9 @@ test("a WhenBoat advisory is one banner above the answer, and the answer doesn't
   await expect(bannerHeader(page)).toHaveText(WOODSTOCK_OUT.header);
   await expect(b.getByRole("img", { name: "No service" })).toBeVisible();
   await expect(b.getByRole("link", { name: "Details" })).toHaveAttribute("href", "https://sanfranciscobayferry.com");
+  // It leaves the answer where it is.
+  await expect(b.getByRole("link", { name: "Details" })).toHaveAttribute("target", "_blank");
+  await expect(b.getByRole("link", { name: "Details" })).toHaveAttribute("rel", "noopener noreferrer");
   await expect(b.getByRole("button", { name: "1 other notice" })).toBeVisible();
   await expect(b.locator(".adv-attr")).toHaveText("WhenBoat advisory · updated 9:12 AM");
   await expect(b.getByRole("button", { name: "Dismiss" })).toBeVisible();
@@ -74,6 +77,7 @@ test("N other notices, or the banner itself, opens every notice for the route in
   await expect(d.locator(".adv-title")).toHaveText([WOODSTOCK_OUT.header, HOLIDAY_WEEK.header]);
   await expect(d.locator(".adv-desc")).toHaveText([WOODSTOCK_OUT.description]);
   await expect(d.getByRole("link", { name: "Details" })).toHaveCount(1);
+  await expect(d.getByRole("link", { name: "Details" })).toHaveAttribute("target", "_blank");
   await expect(d.locator(".adv-attr")).toHaveText([
     "WhenBoat advisory · updated 9:12 AM",
     "WhenBoat advisory · updated Mon Nov 30",
