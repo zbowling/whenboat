@@ -642,19 +642,23 @@ Activity, controls, App Shortcuts, live boat position.
 
 ## Rows from another day
 
-A main-screen row (and an App Intent snippet row) whose boat departs on
-another terminal-local day than today carries the engine's day under its
-time (`Labels.rowDay`: `tomorrow`, `Mon`, `Mon Dec 14`; nil today), in the
-footnote size and `ink2`, so a time never describes another day's boat
-unlabelled: after the last boat, or on a Friday evening for a weekday-only
-route. VoiceOver says it after the ferry as an alternative does (`7:10 AM
-ferry tomorrow`, `4:40 PM ferry on Mon`), and so does the spoken intent
-answer. The timetable's rows sit under their service date's header, so
-one carries a day only when its boat departs on another date than its
-section's (a GTFS 24:30 trip). The large widget's rows carry it too (11 pt
-`ink2` under the time; a row with one is 40 pt tall instead of 34; not
-captured yet, since the demo widget is pinned to Monday 4:48 PM), and its
-timeline adds an entry when a row's day changes (at midnight).
+A time never describes another day's boat unlabelled.
+
+- **The main screen's rows** sit under their day, `Today`, `Tomorrow` or
+  `Mon Dec 14` (`Labels.tableDay`, `Views/ClockRows.swift`), so no day shows in
+  a row. VoiceOver still hears it there, after the ferry (`7:10 AM ferry
+  tomorrow`, `4:40 PM ferry on Mon`), and the spoken intent answer says it the
+  same way.
+- **The large widget's rows and the Siri and Shortcuts snippet's** have no day
+  over them. A boat on another terminal-local day than today carries it under
+  its time in `ink2` (`Labels.rowDay`: `tomorrow`, `Mon`, `Mon Dec 14`; nil
+  today). In the widget the day is 11 pt and makes its row 40 pt tall instead
+  of 34, and the timeline adds an entry when a row's day changes, at midnight.
+- **The timetable's rows** sit under their service date, so one carries a day
+  only when its boat departs on another date than its section's (a GTFS 24:30
+  trip).
+
+Test: `AppLogicTests.rowsFromAnotherDaySayWhichDay`.
 
 ## Arrivals (rows and the timetable)
 
@@ -716,12 +720,18 @@ the menu-bar title):
 - **VoiceOver.** Still one element per row: `5:20 PM ferry, leave by 5:00
   PM, arrives at 5:45 PM, Reminder set for 5:00 PM`, `4:35 PM ferry,
   departed, arrives at 5:00 PM`; a connection line follows as a sentence.
-- **Not shown:** widgets, complications, the watch, the Live Activity,
-  App Intents and snippets, notifications, the reminder sheet, the menu-bar
-  title, and Woodstock (`#if WOODSTOCK` sets `SailingRowData.showsArrivals`
-  to false: its docks are a 7-minute ride apart). A later boat that arrives
-  first is not marked. `ArrivalRowTests/onlyTheMainRowsAndTheTimetableShowArrivals`
-  fails if any other app, widget or watch source mentions arrivals.
+- **Where rows show none:** widgets, complications, the watch, App Intents and
+  snippets, the reminder sheet, and Woodstock (`#if WOODSTOCK` sets
+  `SailingRowData.showsArrivals` to false: its docks are a 7-minute ride
+  apart). Notifications and the menu-bar title name no arrival either. A later
+  boat that arrives first is not marked.
+- **Other arrivals, never a row's.** The Live Activity draws the engine's
+  `Arrives 5:45` (`LiveContent.arrival`), and the sheet that shares a boat
+  names when it is due at the stop (`ShareBoatView`). With no time to the
+  terminal the answer itself names it, `5:20 ferry · arrives 5:45`, wherever
+  the whole answer shows, Woodstock included.
+  `ArrivalRowTests/onlyTheMainRowsAndTheTimetableShowArrivals` fails if any
+  other app, widget or watch source mentions arrivals.
 
 ## Timetable
 
@@ -2139,10 +2149,9 @@ started with On my way on an iPhone, whose claim the Live Activity shows
   and refuses a synthetic table. The bundled files go in
   `WhenBoat/Resources/Travel/` (the WhenBoat target takes the folder with
   the rest of `WhenBoat/`; Woodstock lists it, `optional: true`), copied
-  there by `npm run travel -- ship`. The table shipped on 2026-12-06
-  (`tt-261205-b30d9b2a`), and the regenerated project (`make
-  apple-project`) has both files in WhenBoat's and Woodstock's Copy Bundle
-  Resources. A build without them has no table: the rider's usual time
+  there by `npm run travel -- ship`. The project (`make apple-project`) has
+  both files in WhenBoat's and Woodstock's Copy Bundle Resources. A build
+  without them has no table: the rider's usual time
   answers (`noTable`), never an error. The Mac app
   reads only the terminals' facts from it (the driver defaults and the
   directions points), never with a position; the watch and the widget
@@ -2165,10 +2174,11 @@ started with On my way on an iPhone, whose claim the Live Activity shows
   `HeldTravelTests`.
 - **In memory only.** The fix, band, hold and controller print as
   `Fix(redacted)`, `Band(redacted)`, `Hold(redacted)`,
-  `HereController(redacted)`; nothing location-derived is logged, stored,
-  restored or put in the App Group. Settings store only the switch, the
-  mode and the parking minutes (backed up like settings; Reset turns the
-  switch off).
+  `HereController(redacted)`, and are never stored, restored, logged or put in
+  the App Group. What is kept or sent of what comes from them is listed under
+  [Privacy and backups](#privacy-and-backups).
+  Settings store only the switch, the way of getting there and the parking
+  minutes (backed up like settings; Reset turns the switch off).
 - **Demo mode** never calls an OS location API: its provider is an
   injected `Demo location` (WhenBoat: about 1.7 km from the demo San
   Francisco terminal; Woodstock: about 1 km from the demo Alameda dock) on
@@ -2196,11 +2206,11 @@ started with On my way on an iPhone, whose claim the Live Activity shows
   Simulator: `apple/scripts/location-acceptance.sh` (`LocationTests`,
   `WoodstockLocationTests`, the real When In Use prompt and fix, and the
   in-memory search).
-- **Engine alignment (2026-12-06).** Swift's `departsToday` (near, the
-  from-here basis, the reach class) now takes the effective departure's
-  local date, as Kotlin and TypeScript; `no estimate from here` now shows
-  only for the off reasons TypeScript's `NO_ESTIMATE_REASONS` and Kotlin's
-  `saysNoEstimate` list (never `denied`, `approximate` or `notEstimated`).
+- **Engine alignment.** `departsToday` (near, the from-here basis, the reach
+  class) takes the effective departure's local date, and `no estimate from
+  here` shows only for the off reasons that TypeScript's `NO_ESTIMATE_REASONS`
+  and Kotlin's `saysNoEstimate` list (never `denied`, `approximate` or
+  `notEstimated`).
 
 ### The journey line
 
@@ -2438,69 +2448,99 @@ only adds the footnote's note.
 
 ## Launch arguments (demo, previews, screenshots)
 
-`-WBDemo YES` installs the synthetic demo timetable into a separate cache
-and uses a separate settings suite, on the phone and on the watch. In demo
-mode the phone never talks to the paired watch. `-WBFixedNow 2026-12-07T16:48:00-08:00`
-pins the clock. `-WBClock h12|h24` forces the clock format. `-WBOpen
-timetable|reminder|settings|route|route-to|leaving-from|arrive-by|notices`
-opens a sheet (`route` is the `Leaving from` picker, `route-to` is `Going to`,
-and `leaving-from` and `arrive-by` are the [two ends](#both-ends-of-the-trip)), and `-WBOpen live`
-the Live boats tab. On the Mac,
-`settings` opens the Settings window instead, and `settings/timing-memory`
-or `settings/settings-privacy` opens it with that page's sheet. Debug:
-`-WBSetup ask|fallback` shows the first run (in demo mode too, as a rider
-with no trip yet), `-WBSetup done` treats the ask as answered for that
-launch without saving anything (UI tests on a fresh simulator's real
-data), and `-WBDemoLegacy YES` starts demo mode from a saved
-commute as schema 2 stored it, migrated at launch. Debug builds only:
-`-WBWidgetDemo YES|NO` sets one flag in the App Group that makes the widgets
-show the demo timetable at the screenshot instant (from a temporary
-directory, labelled `Demo timetable`), for Home Screen screenshots; real
-data is never touched. `-WBDemoFresh YES` (demo mode) starts from a clean
-demo state: no trips, pick, decision, reminders or pending notifications left by an
-earlier run, so the reminder UI test can run again on the same simulator.
-Also Debug only, in demo mode: `-WBDemoCancel <tripId>` cancels one demo
-trip on the fixed day, `-WBDemoEarlier <tripId>` publishes a fresh
-estimate 3 minutes early for one (an armed alert moves earlier),
-`-WBDemoRename <tripId>[,<tripId>…]` renames demo trips on the fixed day
-to `<tripId>-renamed` at the same times (an armed reminder must follow it),
-`-WBDemoDeliverAt <instant>` hands every armed alert back a second after
-launch and judges it at that instant (a late delivery),
-`-WBDemoDeliverAfter <seconds>` makes that wait longer, `-WBDemoKeep YES`
-keeps demo mode for a launch without arguments, such as one from an alert's
-tap (`NO` ends it; `LeaveAlertTapTests` uses all three), and
-`-WBDemoAdvisory YES|noService` caches two synthetic advisories (every
-header says `Demo`; `noService` makes the first a no-service notice, and
-`suspended` or `unconfirmed` marks the next 90 minutes' boats).
-`-WBDemoPlaces YES` saves a demo Home and Work, and `-WBOffline YES` acts as
-with no connection ([Both ends of the trip](#both-ends-of-the-trip)).
-`-WBDemoBoats YES` gives each of the demo day's sailings a likely boat.
-`-WBDemoBusy YES` saves invented passenger counts ([How full](#how-full-the-boat-usually-is)).
-`-WBDemoParking rules|live|usual` saves an invented lot ([Parking](#parking-the-line-under-the-answer)).
-`-WBOpenURL whenboat://…` opens a deep link at launch (another pair, or a
-sailing in the timetable), and `-WBOpen notices` opens the advisory list.
-The run script is `apple/scripts/run-ios.sh`. Woodstock (Debug, real or demo
-data): `-WBDockMinutes <n>` (both docks) or `<a>,<b>` (Alameda Landing,
-then Jack London Square), `-WBMarginMinutes <n>` and
-`-WBWay outbound|inbound` set the rider's timing and direction and save them
-where the widgets read them, for screenshots and UI tests on a fresh
-simulator. From where you are (Debug, iPhone and iPad):
-`-WBFixedLocation <latE6>,<lonE6>,<accuracy>` injects a `Demo location`
-in place of CoreLocation (`denied` and `approximate` stand for those
-answers from iOS) and, in demo mode, turns the switch on;
-`-WBTravelTable <folder>` reads `sfbay-travel.deflate` and its sidecar
-from a folder instead of the bundle (an acceptance run on a freshly built
-table before it ships; the sidecar's checks still apply). Directions
-(Debug): `-WBMapApps none|googleMaps|waze|googleMaps,waze` stands in for
-the installed map apps, and a directions tap then notes its link for the UI
-tests instead of opening it. Boat progress
-(Debug): `-WBTrackStill YES` holds the track's ambient at phase 0 and
-skips its entrances, so screenshots of the track are exact. Live Activity
-(Debug, demo mode only): `-WBDemoLive show|trip` starts the answer's boat on
-the Lock Screen at launch (`trip`: then On my way, WhenBoat only),
-`-WBDemoTrip onTrack|close|cannot|arrived` scripts a trip's band in place of
-OS location (for the trip's mode; `-WBGettingThere bike` makes it a ride), and `-WBDemoLiveAt <instant>` evaluates every activity at a
-later instant (`Diagnostics.startLiveDemoIfAsked`).
+`apple/scripts/run-ios.sh` starts the app in demo mode at the screenshot
+instant and passes on any argument after the simulator's name.
+
+**Every build** (`AppConfig`):
+
+| Argument | What it does |
+|---|---|
+| `-WBDemo YES` | Installs the synthetic demo timetable into a separate cache and uses a separate settings suite, on the phone and on the watch. The phone then never talks to the paired watch |
+| `-WBFixedNow 2026-12-07T16:48:00-08:00` | Pins the clock, on the watch too |
+| `-WBClock h12\|h24` | Forces the clock format |
+| `-WBOpen <screen>` | Opens a screen at launch (below) |
+
+`-WBOpen` takes:
+
+- a sheet: `timetable`, `reminder` (the answer's boat), `route` (the `Leaving
+  from` picker), `route-to` (`Going to`), `leaving-from` and `arrive-by` (the
+  [two ends](#both-ends-of-the-trip)), `location` (the sheet that asks to turn
+  location on) or `notices` (the advisory list);
+- a tab: `live` (Live boats), or `settings` on iPhone and iPad;
+- on the Mac, `settings` for the Settings window, and `settings/timing-memory`
+  or `settings/settings-privacy` for that page's sheet in it.
+
+Every argument below works in Debug builds only.
+
+**The clock and the first run:**
+
+| Argument | What it does |
+|---|---|
+| `-WBStartNow <instant>` | The clock starts there and runs, so a minute step or a departure can be watched |
+| `-WBStopAt <instant>` | With `-WBStartNow`: the running clock stops there and stays |
+| `-WBSetup ask\|fallback` | Shows the first run, in demo mode too, as a rider with no trip yet |
+| `-WBSetup done` | Treats the ask as answered for that launch and saves nothing (UI tests on a fresh simulator's real data) |
+| `-WBOpenURL whenboat://…` | Opens a deep link at launch: another pair, or a sailing in the timetable |
+| `-WBDumpNotifications YES` | Writes the pending notifications and running Live Activities to `Documents/pending-notifications.json`, and adds each state to `pending-notifications.log.jsonl` |
+
+**Demo mode's state and timetable:**
+
+| Argument | What it does |
+|---|---|
+| `-WBDemoFresh YES` | Starts clean: no trips, pick, decision, reminders or pending notifications from an earlier run, so a UI test can run again on the same simulator |
+| `-WBDemoKeep YES\|NO` | `YES` keeps demo mode for a launch without arguments, such as one from an alert's tap. `NO` ends it |
+| `-WBDemoLegacy YES` | Starts from a saved commute as schema 2 stored it, migrated at launch |
+| `-WBDemoNetwork bay` | Woodstock on WhenBoat's demo bay, which has no shuttle |
+| `-WBDemoCancel <tripId>` | Cancels one trip on the fixed day |
+| `-WBDemoEarlier <tripId>` | Publishes a fresh estimate 3 minutes early for one, so an armed alert moves earlier |
+| `-WBDemoRename <tripId>[,<tripId>…]` | Renames trips on the fixed day to `<tripId>-renamed` at the same times. An armed reminder must follow |
+| `-WBDemoDeliverAt <instant>` | Hands every armed alert back a second after launch and judges it at that instant (a late delivery) |
+| `-WBDemoDeliverAfter <seconds>` | Makes that wait longer. `LeaveAlertTapTests` uses it with the one above and `-WBDemoKeep` |
+
+**Demo mode's invented data:**
+
+| Argument | What it does |
+|---|---|
+| `-WBDemoAdvisory YES` | Caches two synthetic advisories, whose headers all say `Demo`. `noService` in place of `YES` makes the first a no-service notice, and `suspended` or `unconfirmed` marks the next 90 minutes' boats |
+| `-WBDemoRouteAlerts YES` | Shows the [route alerts](../domain/route-alerts.md) setting, which demo mode otherwise leaves out. Stand-ins take the place of the server and the push token, and its saved picks go at each launch |
+| `-WBDemoPlaces YES` | Saves a demo Home and Work ([both ends of the trip](#both-ends-of-the-trip)) |
+| `-WBDemoBoats YES` | Gives each of the demo day's sailings a likely boat |
+| `-WBDemoBusy YES` | Saves invented passenger counts ([how full](#how-full-the-boat-usually-is)) |
+| `-WBDemoParking rules\|live\|usual` | Saves an invented lot ([parking](#parking-the-line-under-the-answer)) |
+
+**The way to the terminal:**
+
+| Argument | What it does |
+|---|---|
+| `-WBFixedLocation <latE6>,<lonE6>,<accuracy>` | iPhone and iPad: injects a `Demo location` in place of CoreLocation and, in demo mode, turns the switch on. `denied` and `approximate` stand for those answers from iOS |
+| `-WBTravelTable <folder>` | Reads `sfbay-travel.deflate` and its sidecar from a folder instead of the bundle, with the sidecar's checks: a freshly built table before it ships |
+| `-WBGettingThere walk\|bike\|drive\|other` | Sets the app-wide `Getting there`, in demo mode or on the real timetable. A terminal's own way still wins |
+| `-WBOwnTime <terminal>` | Demo mode: the rider reaches that terminal their own way |
+| `-WBNoTypedTime YES` | Demo mode: no time is set to any terminal, for the location-off screens |
+| `-WBMapApps none\|googleMaps\|waze\|googleMaps,waze` | Stands in for the installed map apps. A directions tap notes its link for the UI tests instead of opening it |
+| `-WBOffline YES` | The pin sheets act as with no connection |
+
+**Woodstock**, on real or demo data, saved where the widgets read them:
+
+| Argument | What it does |
+|---|---|
+| `-WBDockMinutes <n>` or `<a>,<b>` | The time to both docks, or to Alameda Landing and then Jack London Square |
+| `-WBMarginMinutes <n>` | The boarding margin |
+| `-WBWay outbound\|inbound` | The direction |
+
+**Screenshots and Live Activities:**
+
+| Argument | What it does |
+|---|---|
+| `-WBWidgetDemo YES\|NO` | Sets one flag in the App Group: the widgets show the demo timetable at the screenshot instant, from a temporary directory, labelled `Demo timetable`. Real data is never touched |
+| `-WBTrackStill YES` | Holds the track's ambient at phase 0 and skips its entrances, so screenshots of the track are exact |
+| `-WBDemoLive show\|trip` | Demo mode: starts the answer's boat on the Lock Screen at launch. `trip` then starts On my way (WhenBoat only) |
+| `-WBDemoTrip onTrack\|close\|cannot\|arrived` | Demo mode: scripts a trip's band in place of OS location, for the trip's way. `-WBGettingThere bike` makes it a ride |
+| `-WBDemoLiveAt <instant>` | Demo mode: evaluates every activity at a later instant |
+| `-WBStoreShot <folder>` | Mac: draws `window.png`, `label.png` and `popover.png` into the folder, then quits (`Mac/StoreShot.swift`) |
+| `-WBStoreShotDelay <seconds>` | Mac: the wait before the first shot, 6 seconds unless set |
+| `-WBStoreShotLook light\|dark` | Mac: the app's appearance, whatever the Mac's |
+| `-WBStoreShotTravel <minutes>` | Mac: the rider's minutes to the trip's terminal, set before the shots |
 
 ## Privacy and backups
 
@@ -2578,19 +2618,40 @@ later instant (`Diagnostics.startLiveDemoIfAsked`).
   lists what Route alerts and `Help improve WhenBoat` send once a rider turns
   them on, the widgets' and the watch's is empty, and `NSPrivacyTracking` is
   false with no tracking domains. They
-  declare the UserDefaults required-reason APIs (CA92.1, 1C8F.1). A version
-  that turns route counts on declares them again: Product Interaction and
-  Coarse Location, not linked, not tracking, for analytics.
-- Location (above) is optional, When In Use only, iPhone and iPad only,
-  and in memory only: no background location outside a trip the rider
-  started with On my way (whose claim the Live Activity shows; the OS keeps
-  an ended activity's content up to 4 hours), no position, band or hold
-  stored, backed up, logged or sent, and no request made or chosen because
-  of where the rider is. The one location-derived number that can be
-  stored is an alert's minutes, armed while the sheet's default came from
-  an estimate (in the App Group with the settings, and in the Live
-  Activity). The privacy manifests are unchanged (on-device processing
-  isn't collection). No third-party SDKs, no maps.
+  declare the UserDefaults required-reason APIs (CA92.1, 1C8F.1). Only
+  WhenBoat's lists Coarse Location, for the rough distance, which Woodstock
+  never sends. Route counts would need Product Interaction and Coarse Location
+  in each app that sends them, not linked, not tracking, for analytics.
+- Location (above) is optional, When In Use only, and iPhone and iPad only,
+  with no background location outside a trip the rider started with On my way.
+  The exact position is never stored, backed up, logged or sent. What comes
+  from it and is kept or sent
+  ([what stays on the device](../domain/travel-time.md#what-stays-on-the-device)):
+  - **More exact times**, while the rider has it on: points rounded to about
+    50 m are sent to be timed, and kept with their answers in
+    `exact-times.json`, outside backups.
+  - **The trip memory, the pick and the decision** (first bullet): the terminal
+    the rider was nearest, 15-minute times, and the estimate's minutes and way.
+    The decision also goes to the rider's own watch.
+  - **The [too-far flag](../domain/travel-time.md#the-too-far-flag):** a
+    terminal, a way and a time in `too-far-flag.json`, kept and sent like the
+    decision.
+  - **An alert's minutes**, when it was armed while the sheet's default came
+    from an estimate: in the App Group with the settings, so in backups, and in
+    the Live Activity.
+  - **An On my way trip's claim**, in the Live Activity. The OS keeps an ended
+    activity's content up to 4 hours.
+  - **A rough distance** when On my way starts: a terminal and a range, only
+    while the rider shares it ([sharing.md](../flows/sharing.md)).
+- Two requests depend on where the rider is: the travel times that More exact
+  times asks for, and the Live boats map, which opens on the rider's closest
+  dock ([inventory.md](../privacy/inventory.md#third-party-sdks-and-services)).
+- Third-party code: Firebase Crashlytics in WhenBoat and Woodstock, which sends
+  nothing until the rider shares crash reports (`Services/CrashReporter.swift`),
+  Filament for the 3D Bay (`BayEngine`), and Sparkle for updates in the DMG
+  build only (`WhenBoatDirect`). The widgets and the watch link none of them.
+  MapKit draws the 2D Live boats map and the pin's map, and opens Apple Maps
+  for directions.
 
 ## Language and localized chrome
 

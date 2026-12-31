@@ -71,19 +71,16 @@ geometry live in `ui/theme/WhenBoatTheme.kt`. The widget's colour resources
   heard (`Answer.rows`): a boat past its leave time stays on top as
   `past leave time` (bold `ink2`) until it leaves, so the panel's "Past your
   usual leave time" note has its row; a cancelled or skipped boat shows the
-  word (struck through). A tap on a catchable row shows its boat in
-  the panel ([leave-time.md](../domain/leave-time.md#a-picked-sailing)), the
+  word (struck through). A tap on a row the rider could still take, or on one
+  past its leave time that is still in port, shows its boat in the panel
+  ([leave-time.md](../domain/leave-time.md#a-picked-sailing)), the
   one already there too; no row opens the reminder sheet. A boat's fresh
   estimate that differs from the timetable is under its time (`est. 5:30`),
   also past its leave time or with none. The list runs past today's last
-  boat, so a boat that departs on another terminal-local day says which under its time, in 12 sp `ink2`
-  (`:core rowDay`, pinned by `labels/cases.json` `rowDays`: `tomorrow`, `Sun`,
-  `Mon Dec 14`), as the web's rows do;
-  TalkBack hears `7:10 AM ferry tomorrow, leave by 6:50 AM` (`… on Mon`).
-  Today's boats carry no day, so the design study is unchanged. Before this a
-  device showed `10:15 / 10:15 / 6:25` (Sat, Sun and Mon) under `Last boat of
-  the day`. Apple's rows carry the same day (`Labels.rowDay`, the same
-  fixture); the time column grows to fit the widest day.
+  boat, so the rows sit under their day, `Today`, `Tomorrow` or `Mon Dec 14`
+  (`TableDay`, `:core tableDay`), as on Apple. No day shows in a row, but
+  TalkBack hears it: `7:10 AM ferry tomorrow, leave by 6:50 AM` (`… on Mon`;
+  `:core rowDay`, pinned by `labels/cases.json` `rowDays`).
 - **Timetable:** title, `San Francisco → Alameda Seaplane`, then one section
   per service date (`TODAY · MON DEC 7`, a heading) with plain rows, for today
   and the next 7 days (`TIMETABLE_DAYS_AHEAD`). Boats that have left are not
@@ -284,10 +281,11 @@ the motion spec built them.
   static v3 wave.
 - **Settings → Display → `Wave motion`**: unchanged (the engine's label and
   footer; on by default).
-- **The splash** (`ui/Splash.kt`, `SplashGate`) still answers a hit, gated
-  as before. The continuum spec's tap row names only the wobble and the
-  haptic: whether a caption tap should splash at all is an open question
-  (below), and **the splash must not ship until the owner has listened**.
+- **The splash** (`ui/Splash.kt`) answers the same tap as the caption, the
+  wobble and the haptic. It plays only when `SplashGate` lets it: `Default
+  sound` isn't `Quiet`, the phone isn't on vibrate or silent, Do Not Disturb is
+  off, a second has passed since the last one and 3 seconds since a leave alert. The continuum
+  spec's tap row names only the wobble and the haptic.
 - **Tests:** `TrackModelTest` (the wave; the foot is the engine's layout,
   one solid boat, the marks' order; the bow-to-buoy gap is the countdown;
   Leave now at the float, then dashed in its own place; boarding; the boat
@@ -315,8 +313,8 @@ the motion spec built them.
   shuttle's caption). The accessibility audit's icon-button contrast check
   reads a rail element's box as mostly wave; it is noted, not a finding
   (`A11Y-AND-10` in [testing.md](../testing.md)).
-- **Open on Android** (besides the spec's B to J): the splash on a caption
-  tap; offered modes not yet estimated count with their usual time; the
+- **Open on Android** (besides the spec's B to J): whether a caption tap
+  splashes; offered modes not yet estimated count with their usual time; the
   mode switch not watched on a device, nothing felt (haptic) or heard; RTL
   not checked; the lane in zh and vi at the largest text (J).
 
@@ -1085,9 +1083,14 @@ section 4 (no route model, adjustment or direction changes).
   the timetable picks between them in the engine's own order (effective
   departure, scheduled departure, id), so it is always the main screen's
   boat (`TimetableReviewTest`).
-- **Not here:** the answer panel, the spoken answer, widgets, the tile, the
-  live countdown, notifications, the reminder sheet, and Woodstock.
-  Woodstock leaves arrivals out by layout (`Variant.arrivals` = false →
+- **Where rows show none:** widgets, the tile, the reminder sheet, and
+  Woodstock. Leave alerts name no arrival either.
+- **Other arrivals, never a row's.** The live countdown and the On my way
+  notification draw the engine's `Arrives 5:45` (`LiveFace.arrival`,
+  `reminders/LiveNotification.kt`). With no time to the terminal the answer
+  itself names it, `5:20 ferry · arrives 5:45`, in the panel and spoken,
+  Woodstock included.
+- **Woodstock** leaves arrivals out of its rows by layout (`Variant.arrivals` = false →
   `UiInputs.arrivals`), on its rows and its timetable, and has no departed
   row on its main screen. Its `Full timetable` does list the boat you're
   on, as `6:10  departed` with its connection line and no arrival, so a
@@ -1428,8 +1431,7 @@ pinned at the bottom at 200% text.
 **Woodstock.** A new install is seeded with `Towards Oakland` (`tripSeed`),
 so no dock list ever shows; the ask, the switch and the two docks' times are
 in dock words (`app/src/woodstock/res/values/strings.xml`; the privacy
-footer's dock wording is Android's adaptation of the spec's text, owner
-copy to confirm).
+footer's dock wording is Android's adaptation of the spec's text).
 
 **Bike** (`docs/domain/travel-time.md` "Bike"; not run on a device or
 emulator). `Getting there` lists the engine's
@@ -1548,7 +1550,7 @@ FROM picker at Alameda City Hall on the shipped timetable and travel table,
 Woodstock's `WoodstockTripTest`
 (`app/src/testWoodstock/screenshots/trip_*.png`).
 
-**Not built** (owner decisions or follow-ups): launcher shortcuts
+**Not built:** launcher shortcuts
 repointed as picks; the widget's empty-state copy; the wording of
 `Remind me to leave` while standing at the terminal; the pin of a trip in progress (Precedence rule 1): the
 engine has it, and no running `On my way` trip is passed to it. Starting one is remembered as a trip the rider chose
@@ -1790,39 +1792,29 @@ does too, [commute-model.md](../domain/commute-model.md)).
 ## Open-source licenses in the app
 
 Settings → `Open-source licenses` (WhenBoat and Woodstock) opens a full-screen
-reader, `LicensesDialog` (`ui/LicenseEntry.kt`), not the website: the Apache
-License 2.0 (AndroidX, Kotlin, kotlinx.coroutines, kotlinx.serialization,
-Okio, Guava, JetBrains Java Annotations, JSpecify) and the
-SIL Open Font License 1.1 (Arimo, with its copyright line), each with its
-full text read from the APK (`assets/licenses/apache-2.0.txt`,
-`assets/licenses/arimo-OFL.txt`), so it works offline. `Data sources and
-other notices` there opens whenboat.com/licenses for the timetable, the
-travel-time table, the horn and the mark. Both license texts ship in the
-APK and open from that row.
+reader, `LicensesDialog` (`ui/LicenseEntry.kt`), not the website. Each license
+is there in full, read from `assets/licenses/` in the APK, so it works offline:
+
+| License | File | Covers |
+|---|---|---|
+| Apache License 2.0 | `apache-2.0.txt` | AndroidX, Kotlin, Guava, Filament, Firebase Cloud Messaging and the other libraries `license_apache_covers` names |
+| SIL Open Font License 1.1 | `arimo-OFL.txt` | Arimo, with its copyright line |
+| BSD 2-Clause | `maplibre-BSD-2.txt` | MapLibre Native and its gestures library |
+
+`Data sources and other notices` there opens whenboat.com/licenses for the
+timetable, the travel-time table, the horn and the mark.
 
 - `arimo-OFL.txt`'s first line is the font's own copyright record
-  (`Copyright 2020 The Arimo Project Authors`, read from the font's name
-  table by `LicensesTest`); it had said 2026.
-- The build no longer excludes `META-INF/AL2.0` and `LGPL2.1`. That rule
-  (from the Compose project template) stripped nothing here: no library in
-  the app's runtime classpath carries either file (checked by listing the
-  debug APK built without the rule; only JNA, a build tool, has them). The
-  Apache text the app passes on is the asset above.
-- `versionName` is the Apple apps' `MARKETING_VERSION`
-  (`apple/project.yml`; 1.1.0 on `main`); `LicensesTest` fails when they
-  differ.
-- On an emulator (API 36, a headless Pixel 7 AVD made for this check, debug
-  build, demo Mon 4:48 PM): Settings → `Open-source licenses` shows the
-  reader ([licenses.png](../screenshots/android/licenses.png)); the
-  timetable reads `5:20  leave 5:00 · arrives 5:45`
-  ([timetable.png](../screenshots/android/timetable.png)); `dumpsys
-  package` says `versionName=1.0.0`; `pm get-app-links com.whenboat.app`
-  lists no domain, `https://whenboat.com/board?…` resolves to Chrome and
-  `whenboat://board?…` to the app.
-- Tests: `LicensesTest` (both texts in the APK in full; everything in
+  (`Copyright 2020 The Arimo Project Authors`), read from the font's name
+  table by `LicensesTest`.
+- The build excludes no license file (`META-INF/AL2.0`, `LGPL2.1`).
+- `versionName` is the Apple apps' `MARKETING_VERSION` (`apple/project.yml`);
+  `LicensesTest` fails when they differ.
+- Tests: `LicensesTest` (each text in the APK in full; everything in
   `assets/licenses` is shown; Settings shows them without opening a
   browser; Back closes the reader; no license file excluded; the version),
-  `WoodstockLicensesTest`.
+  `WoodstockLicensesTest`. Screenshot:
+  [licenses.png](../screenshots/android/licenses.png).
 
 ## Deep links
 
@@ -1873,10 +1865,11 @@ in `android/gradle.properties` (`false`), becomes
   gone (the privacy policy link stays in About); Woodstock's Privacy keeps
   its policy link. Reset's explanation (row and dialog) doesn't mention route
   counts.
-- Upgrades: an earlier build's stored "on" sends nothing (v1 never reads it,
-  and the v4 migration turns it off). There never was queued or background
-  telemetry work to cancel: counts were sent inline, at most once and never
-  retried, and the only Worker is the timetable `SyncWorker`. The one piece
+- An earlier build's stored "on" sends nothing: nothing reads it, and the v4
+  migration turns it off. No route count is ever queued or sent in the
+  background. The two Workers are the timetable's (`data/SyncWorker.kt`) and
+  route alerts' (`push/RouteAlertWorker.kt`, which brings Google's topic
+  subscriptions in line with the rider's picks). The one piece
   of state, `datastore/telemetry.json` (the pairs already reported today), is
   deleted at every start and on Reset.
 
@@ -1914,9 +1907,11 @@ TelemetryReporterTest (the reporter itself, for later).
   `selected`, so the rows say "Selected" / "Not selected" as their state
   description instead: every row, the current terminal included, stays an
   action.
-- Rows that can't be tapped (past leave time, cancelled, skips this stop) are
-  plain text with their spoken label, never a disabled button; rows that show
-  their boat in the panel are buttons.
+- Rows that show their boat in the panel are buttons, a boat past its leave
+  time but still in port included (`RowKind.canShow`). The others are plain text
+  with their spoken label, never a disabled button: cancelled, skips this stop,
+  no boarding or drop-off, suspended, `can't walk there in time`, and the boat
+  you're on.
 - Note glyphs (ⓘ) scale with the note's text and sit on its first line.
 - FROM and TO are a button each, at least 48 dp tall: "Near you. From San
   Francisco Ferry Building", led by the caption, and "To Alameda Seaplane
@@ -1986,9 +1981,11 @@ way`. `unplaced` goes on the plan the same way (location on, nothing to
 place the rider).
 
 - **Settings, `Use my location`** (`TimingSection`, `ui/TripSettings.kt`).
-  Off by default, and with the first run's ask the only thing that raises
-  the OS prompt (coarse + fine together, from `MainActivity`'s
-  `RequestMultiplePermissions`). Whatever the answer, the section says
+  Off by default. The OS prompt (coarse + fine together, from `MainActivity`'s
+  `RequestMultiplePermissions`) comes only after a tap: this switch, the first
+  run's ask, the location sheet, `Where you are now` in the `Leaving from`
+  sheet, or `Closest to me` in the terminal picker. A precise grant is never
+  asked for again. Whatever the answer, the section says
   what's off, with `Open Settings`: `Location is off for WhenBoat` (no
   grant: the app's system page; the device's location off: the location
   settings) or `Precise Location is off` (approximate only). Turning it on
@@ -2106,7 +2103,7 @@ place the rider).
   as on Apple, with the attribution a link and an action named `Copyright
   OpenStreetMap contributors`; the same for the reminder sheet's caption and
   the typed footnote (`15 minutes to the terminal, plus 5 minutes early.
-  …`). Rows the engine marks `leave now · might make it` or `can't walk there in time` are plain text, not tap targets.
+  …`). A row the engine marks `can't walk there in time` is plain text, not a tap target; `leave now · might make it` is a button.
 - **Reminder sheet**: the travel stepper starts at `:core sheetAccessMinutes`
   when the sheet is for the route the main screen shows, with the caption
   (band label, attribution link, demo markers) under it; moving the stepper
@@ -2155,7 +2152,7 @@ place the rider).
   there at once (`HereSession.moved`). The permission and the switch still
   apply.
 
-### The journey line (Robolectric only)
+### The journey line
 
 The main screen's route block (WhenBoat and the Woodstock flavor) carries
 the journey line
@@ -2187,7 +2184,7 @@ notifications.
   `WoodstockTripTest` goldens. The record run can reorder terminals in
   unrelated goldens (`two_operators_settings_w320`, Woodstock `trip_settings`): revert those.
 
-### Directions to the terminal (Robolectric only)
+### Directions to the terminal
 
 The main screen's one directions button, WhenBoat and Woodstock
 ([directions.md](../design/directions.md)): the `WhenBoatIcons.Directions`
@@ -2234,8 +2231,8 @@ Symbols `directions`, drawn in the house line style), `ink2`, no label.
   start and with Robolectric's `ShadowPackageManager` + `checkActivities`,
   the button's semantics, 48 dp target and fake opener in both placements),
   `DirectionsScreenshotTest` (`directions_*`), `WoodstockDirectionsTest`,
-  and the re-recorded `trip_*`, `bike_main_*`, `driver_main_line*` and
-  Woodstock `trip_*` goldens. Not yet tapped on a device or emulator.
+  and the `trip_*`, `bike_main_*`, `driver_main_line*` and
+  Woodstock `trip_*` goldens.
 
 ## Permissions
 
@@ -2253,7 +2250,9 @@ Symbols `directions`, drawn in the house line style), `ink2`, no label.
 `uses-feature` `android.hardware.location.gps` and `.network` are
 `required="false"`. Never `ACCESS_BACKGROUND_LOCATION`, no location
 foreground service other than On my way's (WhenBoat only, started by the
-rider's tap), no Play services for location and no maps. Firebase is
+rider's tap) and no Play services for location. The Live boats map and the
+pin's map draw with MapLibre (`ui/BayMap.kt`, `ui/PinMap.kt`) and the 3D Bay
+with Filament, and none of them asks for a permission. Firebase is
 there for [route alerts](../domain/route-alerts.md), which need Google Play
 services and aren't offered without them, and for
 [crash reports](../flows/sharing.md#send-crash-reports), which don't need them
@@ -2405,7 +2404,7 @@ translations; Spanish has had a first native speaker's review
   marks, points, the fill at each post); it never advances by itself, so the
   fill moves only when the app reposts (at each look; during a located trip
   at most once a minute with the fixes). The notification's large icon is
-  the launcher icon (an owner-generated brand asset).
+  the launcher icon.
 - **Live Update promotion** needs Android 16 QPR2 (API 36.1): there the
   countdown gets the `PROMOTED_ONGOING` flag and the status-bar chip. Android
   16.0 (API 36.0, build BE2A) draws the same `ProgressStyle` notification but
@@ -2420,10 +2419,8 @@ translations; Spanish has had a first native speaker's review
   The countdown is the board's per-sailing line, never later than the alert,
   so it keeps the moved leave-by if the estimate later clears. The iOS Live
   Activity does the same in effect (`LiveActivities.content(previous:)` never
-  moves an earlier leave-by later). `leave-time.md`'s live-countdown bullet
-  doesn't say "never later than the alert", and no fixture covers an estimate
-  that clears after a move; that's for the spec owner (the lifecycle itself is
-  an open owner decision).
+  moves an earlier leave-by later). No fixture covers an estimate that clears
+  after a move.
 - **Shortcut labels.** With the earlier labels the Pixel launcher (API
   36.1 emulator) cut `Morning commute` to `Morning commu…` in the
   long-press menu: it measures the long label before laying out its
@@ -2617,14 +2614,11 @@ and the Monday change, and both left it alone: the detail is WhenBoat's
 panel too, so fixing it changes WhenBoat's screen and goldens and needs its
 own change. The rest matches the study: no rows on Monday.
 
-**Open question for the owner (the spec doesn't cover it):** on a day with
-no boats, a reminder already armed for tomorrow's boat (set on Sunday
-evening, say) isn't shown on the main screen. The remind action, which
-would read `Reminder set · 7:00 AM`, and the rows with their bells are both
-left out. Only `Full timetable` shows it: tomorrow's row has the bell, and
+**A reminder for another day.** On a day with no boats the main screen has
+neither the remind action nor the rows, so an alert set for tomorrow's boat
+doesn't show there. `Full timetable` shows it: tomorrow's row has the bell, and
 a tap shows the boat in the panel, whose action opens the sheet. Settings →
-Leave alerts lists it too, with `Remove reminder`. The alert itself still sounds as armed. Android does what the
-States row says and nothing more.
+Leave alerts lists it too, with `Remove reminder`. The alert sounds as armed.
 
 ## Lint and CI
 
@@ -2690,6 +2684,50 @@ timetable with a banner (`timetable_advisory`); a moved-alert notice
 (`widget_medium_tall`), Pixel 4×2 (`widget_medium_pixel`), 200 %
 (`widget_medium_font200`, `widget_small_font200`,
 `widget_short_wide_font200`), dark and picker-preview widgets.
+
+### The debug demo
+
+A made-up timetable at a chosen instant, for screenshots and for watching a
+departure. Every surface says `Demo timetable` or `Demo`. The commands and every
+extra are in [android/AGENTS.md](../../android/AGENTS.md#the-debug-demo).
+
+- **Debug builds only** (`BuildConfig.DEMO_ALLOWED`). `DemoTimetableFactory` is
+  what the app sees of it: `DemoSupport.factory` implements it in `src/debug` and
+  is null in `src/release`.
+- **On and off.** `MainActivity.applyDemoExtras` reads the extras, and only when
+  `whenboat.demo` is among them. The switch at the bottom of Settings does the
+  same at the default instant. The instant and the cancelled trips are kept
+  (`demo-mode` preferences), so the demo outlives a restart until it is turned
+  off. The likely boats, the passenger counts and the location are in
+  memory, set again by each launch with extras.
+- **The clock.** `whenboat.fixedNow` pins it, at Mon 2026-12-07 4:48 PM Pacific
+  unless given. `whenboat.startNow` wins over it: the clock starts there and
+  runs. The widget, the countdown and a trip set no alarm for demo time
+  (`Profile.clockFrozen`), and `AppGraph.wallTime` moves its instants onto the
+  device's clock for the countdown. A leave alert is still handed to Android at
+  its own instant, by the device's clock.
+- **Its own stores.** Settings, reminders, trips, the decision, the too-far flag
+  and the countdown are in files named `demo-…`, so real ones are never touched.
+  Turning it off clears its reminders and its countdown.
+- **WhenBoat's timetable** (`DemoTimetable`, `data/DemoSupport.kt`) comes from
+  two golden fixtures that `copyDemoFixtures` puts in the debug assets:
+  `scenarios/evening-12-min.json` and `boards/cases.json`. It runs on weekdays,
+  with each return trip 5 minutes after a boat arrives.
+- **Woodstock's timetable** (`ShuttleDemoTimetable`): Tuesday to Sunday, from
+  Alameda Landing every 22 minutes between 7:10 AM and 8:00 PM, back from Jack
+  London Square 11 minutes later, a 7-minute ride.
+- **Both** cover 7 days before the demo's day to 28 after, are
+  `synthetic: true`, and never sync or poll. `whenboat.demo.cancel` makes a
+  realtime document that cancels those trips on the demo's day.
+- **The rider.** With no trip set yet, WhenBoat starts on Alameda Seaplane ⇄ San
+  Francisco, and Woodstock with 8 minutes to each dock and a 2-minute margin.
+  Location is an injected fix on a made-up travel table (`DemoTravel`), never
+  the OS's.
+- **Left out:** the first run, advisories, route alerts, sharing, the age check,
+  the rating card, More exact times, travel times to a pin, Live boats, and the
+  service's likely boats, parking and passenger counts.
+
+The builders are pure, so the JVM and screenshot tests use the same timetables.
 
 ### Serve `/alerts` to a debug build
 

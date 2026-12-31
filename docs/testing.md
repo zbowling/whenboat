@@ -846,10 +846,23 @@ were not re-rendered.
   device; the spoken dialogs were never heard. The Mac Remind control
   (macOS 26) needs a signed build in Control Center.
 
+- **Two operators on screen.** `TwoOperatorStateTests` runs with `swift test`
+  only, and `TwoOperatorModelTest` and `TwoOperatorScreenshotTest` under
+  Robolectric. Not run on a simulator or an emulator.
+
+- **Android's journey line and directions button.** Robolectric only
+  (`JourneyModelTest`, `DirectionsTest`, `DirectionsScreenshotTest` and the
+  `trip_*` goldens). Not tapped on a device or an emulator.
+
+- **The large widget with another day's boat, Apple.** The day under a row's
+  time hasn't been captured: the demo widgets are pinned to an instant when
+  every row is today's.
+
 - **Audible horn on real hardware.** On an iPhone and an Android phone,
   locked, with the app in the background, silent mode off and on, and
   under Focus / Do Not Disturb; and the watch haptic. No physical device
-  was used; the Android emulators ran with `-no-audio`.
+  was used; the Android emulators ran with `-no-audio`. Nobody has heard the
+  splash a tapped boat makes either, on any platform.
 - **Real Lock Screen placement.** Widgets placed on a simulator Home Screen
   were captured, but no Lock Screen accessory was placed (it needs manual
   Lock Screen editing; `widget-lock-rectangular-render.png` is an offscreen
