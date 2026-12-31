@@ -10790,6 +10790,140 @@
       }
     ]
   },
+  "drives": {
+    "description": "Whether the rider drives to the terminal, so parking shows: the line, the timetable's bars and the reminder after an On my way trip. `place` is the way set for the saved place the trip starts from (`other`: the rider's own minutes), or null when it doesn't start from one. `terminal` is the FROM terminal's own record, or null: `gettingThere` its own way or null, `ownTime` whether the rider typed their minutes, `drove` whether typed minutes were carried over from a drive. `gettingThere` is the way for every other terminal. In order: from a saved place, only the place's way counts. The terminal's own Walk or Bike is never a drive. Minutes carried over from a drive are a drive's. Other typed minutes name no way. Then the terminal's own way, else the default, must be Drive.",
+    "cases": [
+      {
+        "id": "drive",
+        "place": null,
+        "terminal": null,
+        "gettingThere": "drive",
+        "expect": true
+      },
+      {
+        "id": "walk",
+        "place": null,
+        "terminal": null,
+        "gettingThere": "walk",
+        "expect": false
+      },
+      {
+        "id": "drive-to-this-terminal",
+        "place": null,
+        "terminal": {
+          "gettingThere": "drive",
+          "ownTime": false,
+          "drove": false
+        },
+        "gettingThere": "walk",
+        "expect": true
+      },
+      {
+        "id": "walk-to-this-terminal",
+        "place": null,
+        "terminal": {
+          "gettingThere": "walk",
+          "ownTime": false,
+          "drove": false
+        },
+        "gettingThere": "drive",
+        "expect": false
+      },
+      {
+        "id": "own-minutes",
+        "note": "Typed minutes don't say how the rider gets there.",
+        "place": null,
+        "terminal": {
+          "gettingThere": null,
+          "ownTime": true,
+          "drove": false
+        },
+        "gettingThere": "drive",
+        "expect": false
+      },
+      {
+        "id": "own-minutes-from-a-drive",
+        "note": "The minutes were typed for a drive.",
+        "place": null,
+        "terminal": {
+          "gettingThere": null,
+          "ownTime": true,
+          "drove": true
+        },
+        "gettingThere": "walk",
+        "expect": true
+      },
+      {
+        "id": "walk-chosen-after-a-drive",
+        "note": "The rider's own Walk wins over the minutes carried over.",
+        "place": null,
+        "terminal": {
+          "gettingThere": "walk",
+          "ownTime": false,
+          "drove": true
+        },
+        "gettingThere": "drive",
+        "expect": false
+      },
+      {
+        "id": "bike-chosen-after-a-drive",
+        "place": null,
+        "terminal": {
+          "gettingThere": "bike",
+          "ownTime": false,
+          "drove": true
+        },
+        "gettingThere": "drive",
+        "expect": false
+      },
+      {
+        "id": "walk-from-a-place",
+        "note": "The terminal's drive says nothing about the way from Home.",
+        "place": "walk",
+        "terminal": {
+          "gettingThere": "drive",
+          "ownTime": true,
+          "drove": true
+        },
+        "gettingThere": "drive",
+        "expect": false
+      },
+      {
+        "id": "bike-from-a-place",
+        "place": "bike",
+        "terminal": {
+          "gettingThere": null,
+          "ownTime": true,
+          "drove": true
+        },
+        "gettingThere": "drive",
+        "expect": false
+      },
+      {
+        "id": "drive-from-a-place",
+        "place": "drive",
+        "terminal": {
+          "gettingThere": "walk",
+          "ownTime": false,
+          "drove": false
+        },
+        "gettingThere": "walk",
+        "expect": true
+      },
+      {
+        "id": "own-minutes-from-a-place",
+        "note": "A place with typed minutes has no way.",
+        "place": "other",
+        "terminal": {
+          "gettingThere": "drive",
+          "ownTime": true,
+          "drove": true
+        },
+        "gettingThere": "drive",
+        "expect": false
+      }
+    ]
+  },
   "reaches": {
     "description": "reachesLotAt(scheduledDeparture, marginMinutes, parkAndWalkMinutes, now): when a rider who drives reaches the lot, before the boat by the margin and the terminal's park-and-walk minutes (null: none known) and never before `now`. The line, the details and the timetable's bars use it. Only the scheduled departure counts, never an estimate. The parking question after a trip has no `now` (null), so nothing holds its time back.",
     "cases": [
