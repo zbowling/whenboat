@@ -7,7 +7,7 @@ import Testing
 // see service/fixtures/README.md.
 
 enum Fixtures {
-    static let root: URL = URL(fileURLWithPath: #filePath)
+    static let root = URL(fileURLWithPath: #filePath)
         .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
         .deletingLastPathComponent().deletingLastPathComponent()
         .appendingPathComponent("service/fixtures")

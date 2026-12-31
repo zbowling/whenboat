@@ -87,8 +87,7 @@ public struct BayMesh: Sendable, Equatable {
         let start = view.byteOffset ?? 0
         guard start >= 0, start <= buffer.count, a.count > -1, a.count <= min(view.byteLength, buffer.count - start) / size
         else { return nil }
-        let at = buffer.lowerBound + start
-        return at
+        return buffer.lowerBound + start
     }
 
     private static func floats(_ doc: Document, _ id: Int?, _ b: [UInt8], _ buffer: Range<Int>) -> [Float]? {

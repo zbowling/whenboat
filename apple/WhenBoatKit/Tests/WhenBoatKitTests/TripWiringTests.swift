@@ -360,7 +360,7 @@ struct TripFileTests {
                 == TripFiles.decision(appGroup: nil).url.deletingLastPathComponent())
         // What is written for a leg (the type prints redacted, so its mirror shows nothing).
         let leg = TripLeg(at: TripWiring.morning, from: "a", to: "b", minutes: 1, mode: .walk)
-        let fields = Set((try JSONSerialization.jsonObject(with: JSONEncoder.wb.encode(leg)) as? [String: Any])?.keys.map { $0 } ?? [])
+        let fields = Set((try JSONSerialization.jsonObject(with: JSONEncoder.wb.encode(leg)) as? [String: Any] ?? [:]).keys)
         #expect(
             fields == ["at", "from", "to", "minutes", "mode", "pastDate"], "a time, a pair and minutes: never where the rider was")
         // Never printed: a log line or a crash report shows the type's name only.

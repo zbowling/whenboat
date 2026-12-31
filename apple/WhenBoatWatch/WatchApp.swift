@@ -95,6 +95,8 @@ final class WatchModel: NSObject, WCSessionDelegate, UNUserNotificationCenterDel
         // Demo mode keeps its countdown in its own suite, which the complications never read.
         countdownStore = WatchCountdownStore(suite: demo ? "whenboat.demo" : appGroup)
         countdown = countdownStore.load()
+        // `!`: the address comes from the build's own Info.plist.
+        // swiftlint:disable:next parsed_unwrap
         let base = URL(string: Bundle.main.object(forInfoDictionaryKey: "WBAPIBase") as? String ?? "https://api.whenboat.com")!
         sync = demo ? nil : SyncEngine(config: .init(baseURL: base, windowDays: Self.windowDays), store: store)
         suspensions = store.cachedSuspensions

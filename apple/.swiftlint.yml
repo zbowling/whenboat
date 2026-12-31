@@ -25,20 +25,46 @@ disabled_rules:
   - todo                    # we don't ship TODOs; tracked by review, not lint
 
 opt_in_rules:
+  - array_init
   - closure_spacing
+  - comma_inheritance
   - contains_over_filter_count
   - contains_over_first_not_nil
+  - contains_over_range_nil_comparison
+  - convenience_type
+  - direct_return
+  - discarded_notification_center_observer
   - empty_count
   - empty_string
+  - empty_xctest_method
+  - explicit_init
+  - fatal_error_message
+  - final_test_case
   - first_where
   - flatmap_over_map_reduce
+  - identical_operands
+  - implicitly_unwrapped_optional
+  - joined_default_parameter
   - last_where
   - modifier_order
+  - overridden_super_call
+  - period_spacing
   - prefer_self_in_static_references
+  - private_swiftui_state
+  - reduce_into
   - redundant_nil_coalescing
+  - redundant_type_annotation
+  - self_binding
+  - shorthand_argument
+  - shorthand_optional_binding
   - sorted_first_last
+  - static_operator
   - toggle_bool
+  - unhandled_throwing_task
   - unneeded_parentheses_in_closure_argument
+  - unneeded_synthesized_initializer
+  - unowned_variable_capture
+  - weak_delegate
   - yoda_condition
 
 # `Bool?` is used deliberately for "not answered yet" (e.g. does your drive
@@ -54,6 +80,15 @@ custom_rules:
     regex: '\.(tracking|kerning)\(\s*-'
     excluded_match_kinds: [comment, doccomment]
     message: "Negative .tracking/.kerning clips the last glyph: use Text(_:innerTracking:)."
+    severity: error
+  # A link or a time read from data can be missing, and a `!` on it ends the
+  # app. Where it can't be, disable the rule on that line and say why.
+  parsed_unwrap:
+    name: "Parsed unwrap"
+    regex: '\b(URL\(string:|WBTime\.parse\()(?!\s*")[^\n]*?\)!'
+    excluded: ['.*Tests/.*']
+    excluded_match_kinds: [comment, doccomment]
+    message: "Handle a URL or a time that can't be read, or say on the line why it always can."
     severity: error
 
 type_name:

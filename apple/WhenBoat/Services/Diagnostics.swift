@@ -1,4 +1,5 @@
 #if DEBUG
+import ActivityKit
 import Foundation
 import UserNotifications
 import WhenBoatKit
@@ -114,7 +115,7 @@ enum Diagnostics {
         guard let data = try? NSKeyedArchiver.archivedData(withRootObject: sound, requiringSecureCoding: true) else {
             return "unarchivable"
         }
-        if data.range(of: Data("horn.caf".utf8)) != nil { return "horn.caf" }
+        if data.contains(Data("horn.caf".utf8)) { return "horn.caf" }
         return sound == .default ? "default" : "other"
     }
 
@@ -321,8 +322,8 @@ enum Diagnostics {
     @MainActor
     static func addDemoPlacesIfAsked(_ model: AppModel) {
         guard model.config.demo, UserDefaults.standard.bool(forKey: "WBDemoPlaces"), model.ends.places.isEmpty else { return }
-        model.save(SavedPlace(id: "demo-home", name: "Home", latE6: 37_790_500, lonE6: -122_399_500))
-        model.save(SavedPlace(id: "demo-work", name: "Work", latE6: 37_770_500, lonE6: -122_289_000))
+        _ = model.save(SavedPlace(id: "demo-home", name: "Home", latE6: 37_790_500, lonE6: -122_399_500))
+        _ = model.save(SavedPlace(id: "demo-work", name: "Work", latE6: 37_770_500, lonE6: -122_289_000))
     }
 
     /// `-WBDemoBoats YES` (demo mode): today's sailings get likely boats, for
