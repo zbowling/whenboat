@@ -845,7 +845,7 @@ The name says whose times these are and nothing else: no logo, no "official".
    `from` terminal's operators? Not changed. The web board adds its own
    line, "No direct ferry from Larkspur to Oakland in the current
    timetable."; the apps don't (it isn't an engine string). On iPhone
-   the picker can't produce such a pair; a shortcut or a link still can.
+   neither the picker nor a link opens such a pair; a shortcut still can.
 8. A boat that a later one overtakes. San Francisco → Larkspur has a 5:35
    pm boat by way of Tiburon that arrives at 6:50, after the 6:00 direct
    boat's 6:35 (the feed and the printed card agree). Between 5:10 and

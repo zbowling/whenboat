@@ -409,8 +409,15 @@ as on iPhone, and so does the mode row (in the left column's route). Screenshots
 ### Links
 
 `whenboat://` (WhenBoat only), handled in `apple/WhenBoat/App/AppModel+Support.swift`:
-`board`, `commute` / `trip`, `sailing/<id>`, `remind/<id>`. A link never
-starts On my way and never persists browsing.
+`board`, `commute` / `trip`, `sailing/<id>`, `remind/<id>`. A `board`,
+`sailing` or `remind` link is [a pick](domain/commute-model.md#a-manual-pick).
+One that names a terminal, or a pair, the timetable doesn't serve is ignored: the trip on
+screen stays and no sheet opens. No link starts On my way.
+
+`https://whenboat.app/boat/{boat}` opens Live boats on
+[a shared boat](flows/share-a-boat.md#open-the-link) (WhenBoat on iPhone and
+iPad, `openShared` in `AppModel+Boats.swift`). It is the one https link the app
+reads.
 
 ### Route alerts (iPhone, iPad, App Store Mac app; WhenBoat and WS)
 
@@ -657,7 +664,8 @@ Roborazzi goldens: `android/app/src/test/screenshots/` and
 `ui/Navigation.kt` `DeepLink.parse`: `board?from&to`, `sailing/{id}`,
 `commute/{evening|morning}`, `remind?sailing`, and a shared boat's
 `https://whenboat.app/boat/{boat}`, the one verified App Link
-(`service/test/unit/config.test.ts`). WS has no link scheme.
+(`service/test/unit/config.test.ts`). A link that names a terminal, or a pair,
+the timetable doesn't serve is ignored, as on Apple. WS has no link scheme.
 
 ### What the WS flavor removes
 

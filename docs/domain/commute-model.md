@@ -1011,8 +1011,11 @@ live   ⇔ now < lastShownAt + 2 h                         (KEEP_HOURS; a visit 
 ```
 
 - A flip, a pick in the sheet, a tap on Woodstock's switch, and an explicit
-  open of a pair (a share link or a plain `board?from&to`, a notification
-  for a sailing, a Shortcut that names a trip) are all picks.
+  open of a pair the timetable serves (a share link or a plain
+  `board?from&to`, a notification for a sailing, a Shortcut that names a trip)
+  are all picks. The apps ignore a link to a pair the timetable doesn't serve.
+  The web board shows such a pair when both terminals are known, and says there
+  is no direct ferry.
 - **It wins at once and stays for this trip**: while the rider keeps
   coming back to it, and until WhenBoat sees them **at a different terminal
   from the one they were at when they picked**. So a pick made at home is
