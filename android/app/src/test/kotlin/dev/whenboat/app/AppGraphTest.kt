@@ -4,6 +4,7 @@ import android.app.AlarmManager
 import android.app.Application
 import android.app.PendingIntent
 import android.content.Intent
+import android.net.Uri
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import dev.whenboat.app.data.SyncOutcome
@@ -406,6 +407,36 @@ class AppGraphTest {
             val leave = shadowOf(am).scheduledAlarms.filter { it.operation?.let(::isLeaveAlert) == true }
             assertTrue(leave.isNotEmpty(), "the stored alert is scheduled again")
             assertTrue(leave.all { it.triggerAtMs <= fireAt.toEpochMilli() })
+        }
+
+    /**
+     * The retired commute heads-up's alarm, exactly as builds with the switch
+     * set it, for either profile: gone at the first start after the update.
+     */
+    @Test
+    fun theFirstStartCancelsAnOldHeadsUp() =
+        runBlocking {
+            for (profile in listOf("live", "demo")) {
+                val old =
+                    Intent()
+                        .setClassName(app, "dev.whenboat.app.reminders.ReminderReceiver")
+                        .setAction("dev.whenboat.app.action.HEADS_UP")
+                        .setData(Uri.parse("whenboat-headsup://$profile"))
+                        .putExtra("profile", profile)
+                am.setAndAllowWhileIdle(
+                    AlarmManager.RTC_WAKEUP,
+                    Long.MAX_VALUE / 2,
+                    PendingIntent.getBroadcast(app, 1, old, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT),
+                )
+            }
+            assertEquals(2, headsUps().size)
+            open(tmp.newFolder("heads-up"), FakeService()).start()
+            assertEquals(emptyList(), headsUps())
+        }
+
+    private fun headsUps() =
+        shadowOf(am).scheduledAlarms.filter { a ->
+            a.operation?.let { shadowOf(it).savedIntent.action } == "dev.whenboat.app.action.HEADS_UP"
         }
 
     private fun isLeaveAlert(pi: PendingIntent): Boolean =

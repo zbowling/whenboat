@@ -227,7 +227,7 @@ class RetiredTerminalTest {
     @Test
     fun everySurfaceReadsTheSettingsFollowed() {
         val main = File(System.getProperty("user.dir"), "src/main/kotlin/dev/whenboat/app")
-        for (name in listOf("ui/AppViewModel.kt", "widget/Widget.kt", "tile/LeaveTileService.kt", "reminders/HeadsUp.kt")) {
+        for (name in listOf("ui/AppViewModel.kt", "widget/Widget.kt", "tile/LeaveTileService.kt")) {
             val text = File(main, name).readText()
             assertFalse(text.contains(".settings.current()") || text.contains(".settings.data"), name)
             assertTrue(text.contains("settingsNow()") || text.contains("settingsData"), name)

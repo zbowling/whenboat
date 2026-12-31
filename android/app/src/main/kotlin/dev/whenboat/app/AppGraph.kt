@@ -800,8 +800,7 @@ class AppGraph(
     /**
      * The app's language changed (the rider's pick in Settings, or the
      * system's): the main screen, the trip decision's captions, the widgets,
-     * the channel names, the heads-up and the live notification word
-     * themselves again. An armed reminder keeps the words it was armed with
+     * the channel names and the live notification word themselves again. An armed reminder keeps the words it was armed with
      * until the engine words it again (reconcile, delivery). The tile words
      * itself each time it is shown. Only through [localesMaybeChanged].
      */
@@ -857,13 +856,15 @@ class AppGraph(
     }
 
     /**
-     * Process start: reads the cache off the main thread, installs the bundle,
+     * Process start: cancels a retired heads-up an earlier build left set,
+     * reads the cache off the main thread, installs the bundle,
      * and puts every stored alarm back. Android drops exact alarms without a
      * broadcast when the rider revokes "Alarms & reminders" (and kills the
      * app), so the next start re-arms them, inexactly if it must, and the UI
      * then shows that honest state.
      */
     suspend fun start() {
+        HeadsUp.cancel(app)
         ready()
         if (sharingAvailable) {
             val crashes = CrashReports(crashServiceOverride ?: crashService(app))
@@ -918,7 +919,7 @@ class AppGraph(
         current.timetable.load()
     }
 
-    /** Every data or settings change funnels here: reminders, widget, heads-up, countdown. */
+    /** Every data or settings change funnels here: reminders, widget, countdown. */
     suspend fun afterDataChange(p: Profile = current) {
         p.timetable.load()
         // Renamed terminals are followed as the settings are read, never written back.
@@ -927,7 +928,6 @@ class AppGraph(
         settleTrips(p)
         if (p === current) {
             WidgetUpdater.updateAll(app)
-            HeadsUp.reschedule(app, p, s, loadDriverDefaults(p))
             refreshLiveUpdate(p)
         }
         endNotices(p)
@@ -997,7 +997,7 @@ class AppGraph(
         refreshLiveUpdate()
     }
 
-    /** A one-off reminder replaces the routine heads-up for the same sailing and starts its countdown. */
+    /** A reminder replaces a heads-up an earlier build posted for the same sailing, and starts its countdown. */
     suspend fun reminderArmed(sailingId: String) {
         HeadsUp.dismissFor(app, sailingId)
         refreshLiveUpdate()

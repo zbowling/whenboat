@@ -66,7 +66,7 @@ Run `./gradlew :app:testQuestDebugUnitTest` for the projection and asset checks.
   says and put on every plan through `UiInputs.driver`;
   `../docs/platforms/android.md` "Driver defaults"), `settings/` (DataStore + schema migrations), `reminders/`
   (alarms, channels, receivers, the retired commute heads-up (`HeadsUp.kt`,
-  run only for `headsUp && !tripModel`); the live countdown: `LiveUpdate`,
+  which only cancels an older build's); the live countdown: `LiveUpdate`,
   `LiveNotification` (the engine's content → the notification, the
   exact-alarm rule), `LiveSession` (its one session file)), `live/` (On my
   way: `LiveTrips` the trip in memory, `TripGate`, `TripService` the
@@ -244,10 +244,8 @@ banner on a device, serve `/alerts` to the debug build
   on screen, are its status line (`LiveBoatsStatus`) and what a shared link
   says of its trip (`sharedTripLine`).
 - The route caption is the trip choice's (`TripChoice.caption`), or none.
-- The commute heads-up is retired: it runs only for a migrated
-  setting (`headsUp && !tripModel`; new installs are `tripModel = true`).
-  While it runs it never duplicates a one-off reminder for the same sailing.
-  Every notification tap opens the timetable at its sailing's row, with no
+- The commute heads-up is retired: nothing schedules one, and each start
+  cancels an alarm an older build left. Every notification tap opens the timetable at its sailing's row, with no
   sheet and without entering browsing mode.
 - Widgets and the tile show absolute leave-by ("Leave 5:00"), never a
   countdown. Glance surfaces show the mark, not the app name.
@@ -443,7 +441,7 @@ banner on a device, serve `/alerts` to the debug build
   `AppGraph.here` memory only: never in SavedStateHandle, rememberSaveable,
   DataStore, files, logs or a saved sheet (`HerePrivacyTest`). Only the main
   screen and the reminder sheet (and the tile's and `Remind me`'s choice of
-  sailing) get `here`; widgets, tile text, countdown, heads-up, shortcuts,
+  sailing) get `here`; widgets, tile text, countdown, shortcuts,
   notifications and workers stay typed (`HereTypedSurfacesTest`). The demo
   uses `DemoTravel` (synthetic table, injected fix, `--es
   whenboat.demo.location <latE6>,<lonE6>,<accuracy>`), never the OS. The

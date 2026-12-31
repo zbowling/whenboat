@@ -19,7 +19,7 @@ object Channels {
     const val LEAVE_HORN = "leave_alerts"
     const val LEAVE_QUIET = "leave_alerts_quiet"
 
-    /** The retired commute heads-up's: made only by its own post, and deleted at every start. */
+    /** The retired commute heads-up's: nothing posts to it, and it is deleted at every start. */
     const val HEADS_UP = "heads_up"
 
     /** The ongoing countdown (Android 16 Live Update where allowed): a leave alert's, or `Show on Lock Screen`'s. */
@@ -94,6 +94,7 @@ object Channels {
         ensureAfterTrip(context, nm)
     }
 
+    /** The retired heads-up's channel as earlier builds made it, for `ChannelsTest`. */
     fun ensureHeadsUp(context: Context) {
         val nm = context.getSystemService(NotificationManager::class.java)
         if (nm.getNotificationChannel(HEADS_UP) != null) return

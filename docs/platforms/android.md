@@ -12,7 +12,7 @@ product flavor: see [Woodstock by WhenBoat](#woodstock-by-whenboat-the-woodstock
 
 | Module | Contents |
 |---|---|
-| `:core` (Kotlin/JVM) | Contract models (kotlinx.serialization, field-for-field with `service/contracts/openapi.yaml`); the leave-time engine: `computeAnswer`, `nextTextChange`, `chooseDirection`, `directionCaption`, `validateCommute`, `planReminder`, `walkEstimate`/`accessTotal`, `buildBoard`/`cachedRange` (per-pair date status), `reconcile` (an armed reminder against new data, re-keying a renamed trip), `deliver` (an alert the OS hands over, maybe late), `dateLine`/`alternativeLabel`/`rowDay` (empty timetable dates, offered sailings, another day's row), `selectAdvisories`/`pairRouteIds`/`advisoryDismissKey` (the advisory banner), plus `glanceText` (title and ferry) / `glanceNextChange` (widgets, tile, heads-up), `liveContent` (the live countdown and On my way: every word, `follow`, the fallback, `nextChangeAt`; `liveUpdateStartsAt` the alert's start horizon; `liveCountdownText` is no longer used by the app) and `spokenAnswer`/`spokenGlance` (TalkBack, every time with its day period). The answer also carries the main screen's row status (`Answer.rows`: words as shown and heard), the footnote's segments (`Answer.footnote`, with an operator placeholder each surface fills in through `footnoteLine`) and the spoken answer (`Answer.spoken`). Travel time from where you are: `travelBand` (fix → band from the travel table), `bandLabel`, `holdBasis`, `nearDeparture`, `sheetAccessMinutes`/`remindTarget`/`sheetCannotLine`, and `computeAnswer(…, here)`; `Fix`, `Band`, `Held` and `Here` print redacted ([From where you are](#from-where-you-are-location)). Instants via `java.time`; display strings are built by hand so they match the web and Apple ports byte for byte. |
+| `:core` (Kotlin/JVM) | Contract models (kotlinx.serialization, field-for-field with `service/contracts/openapi.yaml`); the leave-time engine: `computeAnswer`, `nextTextChange`, `chooseDirection`, `directionCaption`, `validateCommute`, `planReminder`, `walkEstimate`/`accessTotal`, `buildBoard`/`cachedRange` (per-pair date status), `reconcile` (an armed reminder against new data, re-keying a renamed trip), `deliver` (an alert the OS hands over, maybe late), `dateLine`/`alternativeLabel`/`rowDay` (empty timetable dates, offered sailings, another day's row), `selectAdvisories`/`pairRouteIds`/`advisoryDismissKey` (the advisory banner), plus `glanceText` (title and ferry) / `glanceNextChange` (widgets, tile), `liveContent` (the live countdown and On my way: every word, `follow`, the fallback, `nextChangeAt`; `liveUpdateStartsAt` the alert's start horizon; `liveCountdownText` is no longer used by the app) and `spokenAnswer`/`spokenGlance` (TalkBack, every time with its day period). The answer also carries the main screen's row status (`Answer.rows`: words as shown and heard), the footnote's segments (`Answer.footnote`, with an operator placeholder each surface fills in through `footnoteLine`) and the spoken answer (`Answer.spoken`). Travel time from where you are: `travelBand` (fix → band from the travel table), `bandLabel`, `holdBasis`, `nearDeparture`, `sheetAccessMinutes`/`remindTarget`/`sheetCannotLine`, and `computeAnswer(…, here)`; `Fix`, `Band`, `Held` and `Here` print redacted ([From where you are](#from-where-you-are-location)). Instants via `java.time`; display strings are built by hand so they match the web and Apple ports byte for byte. |
 | `:app` | Compose UI, data sync, reminders and the live countdown (`reminders/LiveUpdate.kt`, `LiveNotification.kt`, `LiveSession.kt`), On my way (`live/`: the trip, its gate and its location service), widget, Quick Settings tile, app shortcuts, location (`here/`: the one-shot provider, the bundled travel table, the in-memory session; [From where you are](#from-where-you-are-location)), the route counter (off in v1: [Telemetry](#telemetry)). |
 
 `AppGraph` wires everything by hand (no DI framework). A **profile** bundles a
@@ -435,8 +435,8 @@ the bundled snapshot makes rare) it shows "No timetable yet" and `Try again`.
 `SyncWorker` (WorkManager) runs periodically every 6 h (1 h flex) with a
 network constraint. An app opened when its last good sync is more than 3 h
 old also syncs straight away. Every data or settings change goes through
-`AppGraph.afterDataChange`, which reconciles reminders, redraws widgets and
-reschedules the heads-up.
+`AppGraph.afterDataChange`, which reconciles reminders and redraws the
+widgets and the countdown.
 
 ## Reminders ("Catch this boat")
 
@@ -623,9 +623,11 @@ horn through resource shrinking.
 Turning route alerts off, by the switch, an age with no route alerts or Reset,
 takes down the ones still showing (`clearRouteAlerts`).
 
-The commute heads-up is retired and nothing schedules it. Its `heads_up`
-channel isn't created, and every start deletes the one an older install had
-(`Channels.removeRetired`, `ChannelsTest`).
+The commute heads-up is retired and nothing schedules it. `HeadsUp.kt` only
+cancels an alarm an older build left set, at every start (`AppGraphTest`), and
+removes one it posted. The `heads_up` channel isn't created, and every start
+deletes the one an older install had (`Channels.removeRetired`,
+`ChannelsTest`).
 
 ## Widget
 
@@ -1131,8 +1133,8 @@ the answer, a row's status, a reminder or a notification.
   (`alameda-bohol-circle` → `jack-london-water-shuttle`): Woodstock's `Full
   timetable` Towards Oakland and WhenBoat's timetable for the same pair. Both
   are the shared `TimetableScreen`, so it's one code path. Never on the main
-  screen's answer or rows, the widget, the tile, the live countdown, the
-  heads-up, notifications or the reminder sheet: only `TimetableModel` calls
+  screen's answer or rows, the widget, the tile, the live countdown,
+  notifications or the reminder sheet: only `TimetableModel` calls
   `:core connections`. Towards Alameda has no rule in v1, so no labels and no
   note.
 - **The rules** come from the [region pack](../domain/content-packs.md#the-region-pack)
@@ -1206,9 +1208,9 @@ one-time `Arrive early` reset, v10 the way of getting there per terminal;
 a new install is
 `AppSettings.fresh()`), so that is what riders run. The field defaults to
 false because a file from before v7 has no such key, and the migration reads
-its commutes only while it decodes as false. `chooseDirection`, the heads-up
-planner and their tests remain until the cleanup step the spec plans. Tests draw a rider's trip (`Demo.settings`,
-`Demo.trip`, `ShuttleFixture.settings`); one about the older shape sets
+its commutes only while it decodes as false. `:core` `chooseDirection`
+remains until the cleanup step the spec plans. Tests draw a rider's trip
+(`Demo.settings`, `Demo.trip`, `ShuttleFixture.settings`); one about the older shape sets
 `tripModel = false` (`Demo.commuteSettings`, `ShuttleFixture.dockSettings`).
 Settings' `Your timing` is `TimingSection` (`ui/TripSettings.kt`) in both
 flavors, with the engine's full `Getting there` list, so a new option
@@ -1345,8 +1347,7 @@ timetable never read the in-memory state. They follow the decision
 the app after every look, pick, settings change and data change, else the
 seed, else Woodstock's one route. With none, the widget says `Pick your
 terminal` / `Tap to choose where you catch the boat` rather than answer for
-a pair nobody chose (as on Apple). The routine heads-up is not scheduled or
-fired with the commute model. The static `morning` and `evening` shortcuts
+a pair nobody chose (as on Apple). The static `morning` and `evening` shortcuts
 (`Your trip`, `Your way back`) are picks of the seed and its reverse; with
 no seed they open the trip the app chooses. The one-time note after the
 migration (`Commutes are now trips`) uses the same words as Apple and the
@@ -1639,7 +1640,7 @@ and a line window on weekday departures 6:00 to 9:30.
 
 - **Where the numbers come from** (`data/DriverDefaults.kt`). Each
   terminal's `parkAndWalkMinutes` and `line` windows, read from the bundled
-  travel table **once per process, whatever `Estimate from my location`
+  travel table **once per process, whatever `Use my location`
   says** (`AppGraph.loadDriverDefaults`, off the main thread). They are the
   same numbers for every rider and say nothing about where anyone is. Only
   those few numbers are kept: the table's grids still load only while the
@@ -1648,21 +1649,18 @@ and a line window on weekday departures 6:00 to 9:30.
   (the demo profile uses the demo table). Without a table, or before the
   first read, there are no defaults and every plan is the typed one: never
   later than before.
-  This answers the spec's open point (owner question D5) for Android: the
-  note shows with the location switch off too, and the widget, the tile
-  and the heads-up use the same plan, because all of them run in the app
-  process and read the same asset. `AppGraph.settleTrips` also drops the
+  The note shows with the location switch off too, and the widget and the
+  tile use the same plan, because all of them run in the app process and
+  read the same asset. `AppGraph.settleTrips` also drops the
   trips' estimates once when the table's version is new
   (`TripDevice.keepEstimates`, travel-time.md "Usual time and the travel
   table").
 - **Every surface plans with the same plan.** `UiInputs.driver` carries the
-  defaults; `resolveRoute`, `planFor` and `CommuteSettings.plan` put the
+  defaults; `resolveRoute` and `planFor` put the
   from-terminal's `PlanLine` (in the timetable's zone) on the plan. So the
   main screen, its rows, the full timetable, the widget
-  (`WidgetUpdater.updateAll`), the Quick Settings tile and the routine
-  heads-up (`HeadsUp.nextFire` and `message` now take the commute's own
-  plans, with a drive's parking) all give one leave-by. Armed
-  alerts and the live countdown use the minutes the alert saved, as always.
+  (`WidgetUpdater.updateAll`) and the Quick Settings tile all give one
+  leave-by. Armed alerts and the live countdown use the minutes the alert saved, as always.
 - **Main screen.** Nothing new is composed: the footnote is the engine's
   (`15 min to the terminal + 5 min early · boarding line may be long at this
   time`), and each row's `leave 6:39` is its own boat's, the same with or
@@ -1680,7 +1678,7 @@ and a line window on weekday departures 6:00 to 9:30.
 - **Tests** (JVM): `DriverDefaultsTest` (the real trip's plan says `Leave
   now` where the typed plan says `Leave here in 8 min`; own totals, walkers and
   a terminal without an allowance take nothing; widget, tile, timetable
-  rows and heads-up agree), `DriverDefaultsAppTest`
+  rows agree), `DriverDefaultsAppTest`
   (the real graph with the location switch off: main screen, widget inputs
   and sheet agree, the alert fires at the leave-by, a reopened sheet adds
   nothing) and `DriverDefaultsScreenshotTest` (`driver_main_line`,
@@ -1726,7 +1724,7 @@ and a line window on weekday departures 6:00 to 9:30.
     hours, so restoring them elsewhere would ring for stale sailings;
   - route-count state, the advisory cache and dismissals (re-downloadable, and
     dismissals belong to this device), and demo data.
-- "Reset all data" clears all stores (advisories included), cancels alarms, the heads-up and the
+- "Reset all data" clears all stores (advisories included), cancels alarms and the
   demo, deletes the cache (waiting for a running sync, which holds the same
   lock), puts the bundled timetable straight back (no network needed) and
   queues a sync. It keeps nothing the rider set or chose: route counts and
@@ -1767,7 +1765,7 @@ does too, [commute-model.md](../domain/commute-model.md)).
   `UserSettings.following`: `Profile.settingsNow()` and
   `Profile.settingsData` are what every surface reads (the view model's
   settings flow, so the main screen, timetable and sheets; the
-  widget; the tile; the heads-up; `AppGraph.afterDataChange`), and
+  widget; the tile; `AppGraph.afterDataChange`), and
   `Profile.settings` is for writes. `RetiredTerminalTest`
   (`everySurfaceReadsTheSettingsFollowed`) keeps a surface from reading the
   stored settings directly.
@@ -2139,8 +2137,8 @@ place the rider).
   `:core remindTarget` (the first sailing catchable under the sheet's own
   default), even though the tile names its typed sailing; otherwise typed,
   as before (`HereReminderTest`).
-- **Typed only**: the widget, the tile's text, the live countdown, the
-  heads-up, shortcuts, notifications, WorkManager and route counts never
+- **Typed only**: the widget, the tile's text, the live countdown,
+  shortcuts, notifications, WorkManager and route counts never
   receive `here` (`HereTypedSurfacesTest`: with a hold in memory,
   `widgetUiState`, `tileUiState` and Woodstock's widget equal the typed
   ones, and none of their sources names the location code).
@@ -2333,12 +2331,12 @@ translations; Spanish has had a first native speaker's review
   (`ui/ChromeWords.kt`), and off-screen work through
   `AppGraph.engineLanguage()` (reminders via `ReminderManager`'s `lang`,
   the live countdown and On my way via `LiveUpdate.settings`, the trip
-  decision via `tripInput`, the heads-up, the sheet's lines). A language
+  decision via `tripInput`, the sheet's lines). A language
   change re-words everything once the app's resources are in the new
   language: `AppGraph.localesMaybeChanged()` compares the resources'
   locales with the ones last worded and, when they differ, bumps
   `languageVersion` (the main screen), relabels the channels and runs
-  `afterDataChange` (trip captions, widgets, heads-up, live
+  `afterDataChange` (trip captions, widgets, live
   notification). `WhenBoatApplication.onConfigurationChanged` calls it
   (the system language, and an Android 13+ pick, which `LocaleManager`
   applies asynchronously), and so does `LanguageSection` (below 13 the
@@ -2496,7 +2494,7 @@ shared code. The shuttle keeps working in WhenBoat unchanged.
 
 | Where | What |
 |---|---|
-| `app/src/main/.../Variant.kt` | `Variant.current` (from `BuildConfig.FLAVOR`): the app's own link scheme (`whenboat` / `woodstock`), and `commuteSurfaces` (commutes, heads-up, shortcuts, tile, live countdown, and so the shortcut and tile links: WhenBoat only). |
+| `app/src/main/.../Variant.kt` | `Variant.current` (from `BuildConfig.FLAVOR`): the app's own link scheme (`whenboat` / `woodstock`), and `commuteSurfaces` (shortcuts, tile, the On my way channel, and so the shortcut and tile links: WhenBoat only). |
 | `ui/theme/WhenBoatTheme.kt` | Woodstock's four token sets (light, dark, both increased-contrast sets from the study's `:root` blocks and comment) next to WhenBoat's. `Tokens` gained role fields that default to WhenBoat's colours: `lead` (`Leave here in`), `dot` (the detail's middle dot), `num` (number, unit and `Leave now`), `sea` (route line, dots, wave, speed dash) with `routeAlpha`/`waveAlpha`, `boat` and `boatEdge`. Woodstock's `blue` is its `ink` (no text accent), so links, the remind action, bells, ⓘ, the filled button and the settings tint are `ink`. |
 | `app/src/{whenboat,woodstock}/kotlin/.../variant/VariantUi.kt` | The bridge: the same five functions in each flavor, plus `variantRoutes` (WhenBoat `null`: every pair; Woodstock the two shuttle directions, `Towards Oakland` first). MainActivity and the widget call them; WhenBoat's call its existing screens with the same arguments. `BrowseRoute.inProduct` and `defaultPair` (`RouteModel.kt`) read `variantRoutes`. |
 | `app/src/woodstock/kotlin/.../woodstock/` | `Shuttle.kt` (directions by terminal id, dock labels, footer, `woodstockUiState`), `WoodstockMainScreen.kt` (masthead, direction switch, route block, then the shared `AnswerPanel`, `Rows`, `Notice`, `AdvisoryBanner`, `EmptyPanel`), `WoodstockSettingsScreen.kt`, `WoodstockWidget.kt`. |
@@ -2619,7 +2617,7 @@ place names from the catalog (never the dock labels). Towards Alameda has
 none in v1. Never on the main screen or the widget.
 
 **Not in Woodstock v1 on Android:** On my way (trips with location,
-decision 13b, Later), the commute heads-up (and its channel), app shortcuts,
+decision 13b, Later), app shortcuts,
 the Quick Settings tile, the ride line (no engine string yet), live boat
 position. The countdown is in (decision 13a): `Show on Lock
 Screen` under the answer, the next shuttle and the one after ([Live countdown
@@ -2765,9 +2763,6 @@ Reinstall the standard debug build afterwards.
   `TimetableRepositoryTest` against a fake API on fixture data.
 - A real reboot (`BOOT_COMPLETED`) and Doze behaviour. The re-arm logic is
   covered by JVM tests, and `TIME_SET` re-arm was exercised on the emulator.
-- Heads-up notifications on a device. Only the scheduling and message logic
-  was checked (`HeadsUpTest`). Removing a showing heads-up when a reminder is
-  armed was checked only by reading the code.
 - The midnight refresh on a device (the instant is covered by the fixtures
   and `ModelTest`).
 - TalkBack navigation by a person. The merged node text was checked with

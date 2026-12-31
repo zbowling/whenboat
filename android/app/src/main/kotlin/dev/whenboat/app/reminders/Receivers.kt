@@ -32,7 +32,7 @@ internal fun BroadcastReceiver.async(
     }
 }
 
-/** Leave alerts, routine heads-ups and countdown looks (AlarmManager), and the countdown swiped away. */
+/** Leave alerts and countdown looks (AlarmManager), and the countdown swiped away. */
 class ReminderReceiver : BroadcastReceiver() {
     override fun onReceive(
         context: Context,
@@ -51,10 +51,6 @@ class ReminderReceiver : BroadcastReceiver() {
                 }
             }
 
-            ACTION_HEADS_UP -> {
-                async(context) { HeadsUp.onFire(context, profile) }
-            }
-
             ACTION_LIVE_UPDATE -> {
                 async(context) { g.refreshLiveUpdate(profile) }
             }
@@ -68,7 +64,10 @@ class ReminderReceiver : BroadcastReceiver() {
 
     companion object {
         const val ACTION_LEAVE = "dev.whenboat.app.action.LEAVE_ALERT"
+
+        /** The retired commute heads-up's alarm, set by earlier builds: nothing happens when one fires ([HeadsUp]). */
         const val ACTION_HEADS_UP = "dev.whenboat.app.action.HEADS_UP"
+
         const val ACTION_LIVE_UPDATE = "dev.whenboat.app.action.LIVE_UPDATE"
         const val ACTION_LIVE_DISMISSED = "dev.whenboat.app.action.LIVE_DISMISSED"
         const val EXTRA_KEY = "key"

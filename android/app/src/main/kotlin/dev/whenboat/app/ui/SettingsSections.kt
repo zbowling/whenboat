@@ -219,7 +219,7 @@ internal fun LanguageSection() {
             Choice(label, language == chosen) {
                 if (language != chosen) {
                     AppLocales.set(context, language, context.findActivity())
-                    // Below Android 13 the resources switched just now: the widgets, the heads-up and the live
+                    // Below Android 13 the resources switched just now: the widgets and the live
                     // notification follow at once. Android 13+ applies the pick later, and its configuration
                     // change does the same then (WhenBoatApplication.onConfigurationChanged).
                     context.graph.localesMaybeChanged()

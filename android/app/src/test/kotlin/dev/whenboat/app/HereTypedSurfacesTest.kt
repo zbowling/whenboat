@@ -20,7 +20,7 @@ import kotlin.test.assertTrue
 
 /**
  * Typed-only surfaces (docs/domain/travel-time.md, "Interactions"): the
- * widget, the Quick Settings tile's text, the live countdown, the heads-up,
+ * widget, the Quick Settings tile's text, the live countdown,
  * shortcuts, notifications and background work never receive `here`. They
  * plan from settings with typed minutes, exactly as before location, even
  * while a hold is in memory and the main screen says `Leave here by`.

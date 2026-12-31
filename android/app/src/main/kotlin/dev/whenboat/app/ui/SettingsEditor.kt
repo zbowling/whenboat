@@ -8,7 +8,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 
-/** Settings edits. Every change re-runs reminders/widget/heads-up via the graph. */
+/** Settings edits. Every change re-runs the reminders and widgets via the graph. */
 class SettingsEditor(
     private val graph: AppGraph,
     private val profile: StateFlow<Profile>,

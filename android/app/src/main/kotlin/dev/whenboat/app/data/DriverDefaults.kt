@@ -1,11 +1,11 @@
 // Driver defaults (docs/domain/travel-time.md, "Driver defaults"): each
-// terminal's usual park-and-walk minutes and its boarding-line windows, as the bundled travel table lists them. These are
-// the table's small per-terminal numbers, the same for every rider, and say
-// nothing about where anyone is: every surface that plans (the app, the
-// widget, the tile, the heads-up) reads them whether or not `Estimate from my
-// location` is on, so a typed drive answers the same everywhere. The table's
-// grids stay with location (here/TravelTables.kt): they load only while the
-// switch is on. Without a table there are simply no defaults, and every plan
+// terminal's usual park-and-walk minutes and its boarding-line windows, as the
+// bundled travel table lists them. These are the table's small per-terminal
+// numbers, the same for every rider, and say nothing about where anyone is:
+// every surface that plans (the app, the widget, the tile) reads them whether
+// or not `Use my location` is on, so a typed drive answers the same
+// everywhere. The table's grids stay with location (here/TravelTables.kt):
+// they load only while the switch is on. Without a table there are simply no defaults, and every plan
 // is the typed one.
 //
 // The same read keeps each terminal's access points (the table's three

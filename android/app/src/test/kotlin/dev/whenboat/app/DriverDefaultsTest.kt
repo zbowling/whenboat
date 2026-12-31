@@ -3,7 +3,6 @@ package dev.whenboat.app
 import dev.whenboat.app.data.DemoTravel
 import dev.whenboat.app.data.DriverDefaults
 import dev.whenboat.app.data.TerminalDefaults
-import dev.whenboat.app.reminders.HeadsUp
 import dev.whenboat.app.settings.AccessMode
 import dev.whenboat.app.settings.AppSettings
 import dev.whenboat.app.settings.DEFAULT_PARKING_AND_WALK_MINUTES
@@ -15,7 +14,6 @@ import dev.whenboat.app.trips.device
 import dev.whenboat.app.trips.file
 import dev.whenboat.app.ui.UiInputs
 import dev.whenboat.app.ui.mainUiState
-import dev.whenboat.app.ui.plan
 import dev.whenboat.app.ui.planFor
 import dev.whenboat.app.ui.tileUiState
 import dev.whenboat.app.ui.timetableUiState
@@ -39,8 +37,8 @@ import kotlin.test.assertTrue
  * Driver defaults on every Android surface (docs/domain/travel-time.md,
  * "Driver defaults"): a commute-hour boat from a terminal with a line window
  * gets the engine's note and no minutes, and the main screen, the widget, the
- * tile, the timetable and the heads-up all answer with the same plan. Over the demo timetable (Mon 2026-12-07, the 7:00 from
- * Alameda Seaplane) and the demo table's Seaplane numbers (12 min parking, an
+ * tile and the timetable all answer with the same plan. Over the demo
+ * timetable (Mon 2026-12-07, the 7:00 from Alameda Seaplane) and the demo table's Seaplane numbers (12 min parking, an
  * 8 min line on weekday departures 6:00 to 9:30). Every string is the
  * engine's.
  */
@@ -176,40 +174,10 @@ class DriverDefaultsTest {
         val line = inputs().lineFrom(seaplane)
         assertEquals(driver.line(seaplane, tz), line)
         assertEquals(line, planFor(settings(), seaplane, sf, at0631, tz, line).first.line)
-        assertEquals(
-            line,
-            commute()
-                .commutes
-                .single()
-                .plan(Direction.Morning, driver, tz)
-                .line,
-        )
-        assertNull(
-            commute()
-                .commutes
-                .single()
-                .plan(Direction.Evening, driver, tz)
-                .line,
-        )
         // With no time of the rider's own the plan carries it too; the minutes are the default.
         val s = mainUiState(inputs(AppSettings.fresh().copy(seed = TripSeed(seaplane, sf))), null)
         assertEquals(line, s.route!!.plan.line)
         assertEquals("10 min to the terminal + 5 min early", s.footnote.substringBefore(" · "))
-    }
-
-    /** The routine heads-up plans with the app's plan. */
-    @Test
-    fun theHeadsUpUsesTheSamePlan() {
-        val c = commute().commutes.single()
-        val commute = c.toCommute(tz)
-        val now = parseInstant("2026-12-07T06:30:00-08:00")
-        val m = HeadsUp.message(commute, snap, now, emptySet(), ClockFormat.H12) { c.plan(it, driver, tz) }!!
-        assertEquals("Leave 6:39", m.title)
-        assertEquals("Leave 6:39", HeadsUp.message(commute, snap, now, emptySet(), ClockFormat.H12)!!.title)
-        val early = parseInstant("2026-12-07T05:00:00-08:00")
-        val withLine = HeadsUp.nextFire(commute, snap, early) { c.plan(it, driver, tz) }!!
-        val typed = HeadsUp.nextFire(commute, snap, early)!!
-        assertEquals(typed, withLine)
     }
 
     /** A new travel table drops the trips' old estimates once, so a learned usual time comes from the new table. */

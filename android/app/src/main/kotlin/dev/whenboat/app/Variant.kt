@@ -23,9 +23,7 @@ enum class Variant(
      * no named commutes): the app shortcuts (`Your trip`, `Your way back`,
      * `Remind me for the next boat`), parsing their links and the Quick
      * Settings tile's (`DeepLink`'s internal hosts), the On my way channel
-     * and the legacy commute screens' demo seed. Saved commutes and the
-     * commute heads-up were retired with the commute model. Not in Woodstock
-     * (docs/design/woodstock.md, "Not in v1").
+     * and the debug demo's commute. Not in Woodstock (docs/design/woodstock.md, "Not in v1").
      */
     val commuteSurfaces: Boolean,
     /**
