@@ -245,6 +245,9 @@ subtitle }` for `SailingEntity`'s display (Shortcuts' ferry picker):
   `Mon Dec 14`). When the leave-by falls on another terminal-local date than
   the departure, its own day label comes first: `tomorrow · … · leave by
   today 11:45 PM` (as the Live Activity's next-day line).
+- with no leave time (`leaveBy` null: location off with no minutes set, too
+  far, or a trip never timed) the subtitle ends at the route: `today · San
+  Francisco → Alameda Seaplane`. No arrival takes the leave-by's place.
 
 ### Failure messages
 
