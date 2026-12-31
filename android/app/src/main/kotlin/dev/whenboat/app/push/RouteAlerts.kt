@@ -97,6 +97,8 @@ class RouteAlerts(
     private val syncSoon: () -> Unit,
     /** Shows the notification; false when notifications aren't allowed. */
     private val post: (RouteAlertMessage, RoutePair) -> Boolean,
+    /** Takes down every route alert still showing. */
+    private val clearShown: () -> Unit,
     /** Woodstock's one route: always the pick, with nothing to choose. */
     private val fixed: RoutePair? = null,
 ) {
@@ -131,8 +133,14 @@ class RouteAlerts(
         syncSoon()
     }
 
-    suspend fun turnOff() {
-        store.update { it.copy(on = false, shown = emptyList()) }
+    suspend fun turnOff() = off { it }
+
+    /** The switch goes off, and the alerts it showed with it. A push being handled is shown first, so that it goes too. */
+    private suspend fun off(change: (RouteAlertState) -> RouteAlertState) {
+        receiving.withLock {
+            store.update { change(it).copy(on = false, shown = emptyList()) }
+            clearShown()
+        }
         syncSoon()
     }
 
@@ -149,10 +157,7 @@ class RouteAlerts(
     suspend fun remove(pair: RoutePair) = pick { it - pair }
 
     /** `Reset all data`: off, with no routes remembered. */
-    suspend fun reset() {
-        store.update { it.copy(on = false, picked = emptyList(), shown = emptyList()) }
-        syncSoon()
-    }
+    suspend fun reset() = off { it.copy(picked = emptyList()) }
 
     private suspend fun pick(change: (List<RoutePair>) -> List<RoutePair>) {
         store.update { s -> s.copy(picked = change(s.pairs).distinct().map(::stored)) }
