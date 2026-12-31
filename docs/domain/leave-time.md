@@ -750,7 +750,11 @@ files, plus the latest realtime document, and build boards locally:
 - Realtime joins on `(serviceDate, tripId)` only. Unknown trips are ignored.
   A trip `cancelled` cancels the sailing. A `skipped` from/to stop marks it
   `skipped`. A prediction at `from` sets `predictedDeparture` and
-  `predictionObservedAt`.
+  `predictionObservedAt` (the trip's own, or else the document's).
+- **A realtime time that can't be read is a missing one**, and the rest of the
+  document stands: a cancellation next to it still counts. With no time for the
+  document the board's realtime status is `none`. An estimate with no
+  `predictionObservedAt` is stale, and no note gives its age.
 - Board coverage is feed coverage ∩ cached range. Window dates outside it are
   `notCovered`, so a phone that has been offline too long says **Timetable
   expired**, never "No boats today".

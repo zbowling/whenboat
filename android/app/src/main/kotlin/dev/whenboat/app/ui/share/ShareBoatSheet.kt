@@ -141,7 +141,7 @@ internal fun ShareBoatContent(
     var picked by remember(reported) { mutableStateOf(ShareKind.ARRIVAL) }
     val kind = if (boat.arrival != null) picked else ShareKind.BOAT
     val card =
-        remember(boat, kind, timeZone, clock, lang) { shareCard(boat, kind, timeZone, clock, BuildConfig.BOARD_ORIGIN, lang) }
+        remember(boat, kind, timeZone, clock, lang) { shareCard(boat, kind, timeZone, clock, BuildConfig.BOARD_ORIGIN, lang) } ?: return
     // Drawn once: both kinds have the same view.
     var still by remember(reported) { mutableStateOf<Result<Bitmap?>?>(null) }
     var made by remember(reported) { mutableStateOf<Made>(Made.Drawing) }

@@ -91,6 +91,9 @@ class LiveRowsTest {
         }
 
     @Test
+    fun aBoatSeenAtATimeNothingCanReadHasNoAge() = assertEquals("to", withAge("to", "soon", 0, words))
+
+    @Test
     fun ages() =
         each("ages") { id, c ->
             val observed = 1_000_000L

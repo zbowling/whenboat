@@ -18,6 +18,8 @@ interface BoardCases {
     window: { start: string; days: number };
     cached: { start: string; end: string };
     useRealtime: boolean;
+    /** The case's own document, in place of the shared one. */
+    realtime?: RealtimeDoc;
     expect: DepartureBoard;
   }[];
 }
@@ -40,7 +42,7 @@ describe("board building (fixtures/boards/cases.json)", () => {
         cached: c.cached,
         days: doc.days,
         window: c.window,
-        realtime: c.useRealtime ? doc.realtime : null,
+        realtime: c.useRealtime ? (c.realtime ?? doc.realtime) : null,
         now: parseInstant(c.now),
       });
       const { generatedAt, ...rest } = board;

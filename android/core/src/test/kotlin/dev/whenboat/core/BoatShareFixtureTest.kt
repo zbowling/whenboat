@@ -43,7 +43,7 @@ class BoatShareFixtureTest {
             val kind = if (c["kind"].str == "arrival") ShareKind.ARRIVAL else ShareKind.BOAT
             val card = shareCard(boat, kind, c["timeZone"].str!!, c.clock, c["origin"].str!!, c["lang"].str ?: "en")
             assertEquals(Fixtures.json.decodeFromJsonElement(ShareCard.serializer(), c.getValue("expect")), card, c["id"].str)
-            assertEquals(boatSlug(boat.name), parseBoatLink(card.url, origins)?.boat)
+            assertEquals(boatSlug(boat.name), parseBoatLink(card!!.url, origins)?.boat)
         }
     }
 

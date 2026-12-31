@@ -3,7 +3,7 @@
 // Pinned by service/fixtures/boards/cases.json. Same algorithm as the clients
 // (web/src/lib/engine/board.ts, Swift, Kotlin); keep them in lockstep.
 
-import { addDays, formatInstant, parseInstant } from "./time.ts";
+import { addDays, formatInstant, parseInstant, readableInstant } from "./time.ts";
 import type {
   Alert,
   DayFile,
@@ -144,6 +144,7 @@ export function buildBoard(input: BuildInput): DepartureBoard {
   const rtByKey = new Map<string, RealtimeTrip>();
   for (const t of doc?.trips ?? []) rtByKey.set(`${t.serviceDate}|${t.tripId}`, t);
   const alerts = doc?.alerts ?? [];
+  const observedAt = readableInstant(doc?.observedAt);
 
   const dates: DepartureBoard["dates"] = [];
   const sailings: Sailing[] = [];
@@ -175,9 +176,10 @@ export function buildBoard(input: BuildInput): DepartureBoard {
         const atFrom = rt.stops.find((x) => x.terminal === from.id);
         const atTo = rt.stops.find((x) => x.terminal === to.id);
         if (s.status === "scheduled" && (atFrom?.skipped || atTo?.skipped)) s.status = "skipped";
-        if (atFrom?.predictedDeparture) {
-          s.predictedDeparture = atFrom.predictedDeparture;
-          s.predictionObservedAt = rt.observedAt ?? doc?.observedAt ?? null;
+        const predicted = readableInstant(atFrom?.predictedDeparture);
+        if (predicted) {
+          s.predictedDeparture = predicted;
+          s.predictionObservedAt = readableInstant(rt.observedAt) ?? observedAt;
         }
       }
       s.alertIds = alerts.filter((a) => a.routes.includes(s.routeId)).map((a) => a.id);
@@ -207,11 +209,11 @@ export function buildBoard(input: BuildInput): DepartureBoard {
     }));
 
   let realtime: DepartureBoard["realtime"] = { status: "none", observedAt: null, fetchedAt: null };
-  if (doc?.observedAt) {
-    const age = Math.floor((now - parseInstant(doc.observedAt)) / 1000);
+  if (doc && observedAt) {
+    const age = Math.floor((now - parseInstant(observedAt)) / 1000);
     realtime = {
       status: age >= -REALTIME_CLOCK_SKEW_SECONDS && age <= REALTIME_FRESH_SECONDS ? "fresh" : "stale",
-      observedAt: doc.observedAt,
+      observedAt,
       fetchedAt: doc.fetchedAt,
     };
   } else if (doc?.status === "unavailable") {

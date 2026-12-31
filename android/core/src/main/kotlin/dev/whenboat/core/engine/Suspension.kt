@@ -15,7 +15,6 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
-import java.time.DateTimeException
 import java.time.Instant
 
 /** One entry of `suspensions` in GET /alerts. */
@@ -29,22 +28,15 @@ data class Suspension(
 
 private fun JsonObject.text(key: String): String? = (this[key] as? JsonPrimitive)?.takeIf { it.isString }?.content
 
-private fun instant(text: String?): Instant? =
-    try {
-        text?.let(::parseInstant)
-    } catch (_: DateTimeException) {
-        null
-    }
-
 /** The well-formed entries of a list as received; a list an older server doesn't send is empty. */
 fun readSuspensions(list: List<JsonElement>?): List<Suspension> =
     list.orEmpty().mapNotNull { item ->
         val o = item as? JsonObject ?: return@mapNotNull null
-        val start = instant(o.text("start"))
+        val start = instantOrNull(o.text("start"))
         val state = SuspensionState.entries.firstOrNull { it.name.lowercase() == o.text("state") }
         val service = SuspendedService.entries.firstOrNull { it.name.lowercase() == o.text("service") }
         val route = o.text("route")
-        val until = instant(o.text("until"))
+        val until = instantOrNull(o.text("until"))
         val mark = if (state == null || service == null) null else BoatSuspension(state, service)
         if (start == null && o["start"] != JsonNull) return@mapNotNull null
         if (route == null || until == null || mark == null) null else Suspension(route, start, until, mark)

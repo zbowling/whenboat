@@ -124,8 +124,8 @@ import dev.whenboat.core.engine.LiveOpening
 import dev.whenboat.core.engine.afterGate
 import dev.whenboat.core.engine.boatFacts
 import dev.whenboat.core.engine.clockTime
+import dev.whenboat.core.engine.instantOrNull
 import dev.whenboat.core.engine.liveOpening
-import dev.whenboat.core.engine.parseInstant
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.time.Instant
@@ -161,7 +161,7 @@ internal fun keepsReport(
     observedAt: String?,
     now: Long,
 ): Boolean {
-    val newest = observedAt?.let { runCatching { parseInstant(it).toEpochMilli() }.getOrNull() }
+    val newest = instantOrNull(observedAt)?.toEpochMilli()
     return now - fetchedAt <= KEEP_MS && (newest == null || now - newest <= FEED_STALE_MS)
 }
 
@@ -262,7 +262,8 @@ fun withAge(
     now: Long,
     w: LiveWords,
 ): String {
-    val age = now - parseInstant(observedAt).toEpochMilli()
+    val seen = instantOrNull(observedAt) ?: return line
+    val age = now - seen.toEpochMilli()
     return if (age >= OLD_REPORT_MS) "$line · ${w.seen.format(age / MINUTE_MS)}" else line
 }
 
@@ -448,7 +449,7 @@ fun LiveBoatsScreen(
     val names = remember(doc, only) { doc?.terminals.orEmpty().associate { it.id to it.shortName } + only?.docks.orEmpty() }
     val d = remember(doc, only) { doc?.let { only?.of(it) ?: it } }
     val name: (String?) -> String? = { id -> id?.let { names[it] } }
-    val time: (String?) -> String? = { iso -> iso?.let { clockTime(parseInstant(it), timeZone, clock) } }
+    val time: (String?) -> String? = { iso -> instantOrNull(iso)?.let { clockTime(it, timeZone, clock) } }
     val line: (Vessel) -> String = { withAge(vesselLine(it, name, time, words), it.observedAt, polledAt, words) }
     val colors = WB.colors
     val type = WB.type

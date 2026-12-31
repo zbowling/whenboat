@@ -73,6 +73,11 @@ class ShareBoatTest {
         assertNull(shareable(argo.copy(trip = trip.copy(nextStop = "elsewhere")), names, now).arrival)
     }
 
+    @Test
+    fun noArrivalIsOfferedWhoseTimeCantBeRead() {
+        assertNull(shareable(argo.copy(trip = trip.copy(nextStopScheduled = "soon")), names, now).arrival)
+    }
+
     /** The sheet can stay open past the arrival it offers. */
     @Test
     fun anArrivalThatPassesIsNoLongerOffered() {

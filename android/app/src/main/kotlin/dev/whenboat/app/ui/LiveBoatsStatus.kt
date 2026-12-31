@@ -37,7 +37,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import dev.whenboat.app.R
 import dev.whenboat.app.data.VesselsDoc
 import dev.whenboat.app.ui.theme.WB
-import dev.whenboat.core.engine.parseInstant
+import dev.whenboat.core.engine.instantOrNull
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -116,7 +116,7 @@ internal fun LiveBoatsStatus(
             ring.animateTo(1f, tween(RING_MS, easing = LinearOutSlowInEasing))
         }
     }
-    val observed = doc.observedAt?.let { parseInstant(it).toEpochMilli() }
+    val observed = instantOrNull(doc.observedAt)?.toEpochMilli()
     val age = observed?.let { reportAge(it, at) }
     val words =
         when {
