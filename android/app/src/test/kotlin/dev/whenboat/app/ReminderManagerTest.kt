@@ -9,6 +9,7 @@ import dev.whenboat.app.reminders.NoticeKind
 import dev.whenboat.app.reminders.ReconcileAction
 import dev.whenboat.app.reminders.ReminderManager
 import dev.whenboat.app.reminders.boardFor
+import dev.whenboat.app.reminders.holds
 import dev.whenboat.app.reminders.request
 import dev.whenboat.core.engine.ClockFormat
 import dev.whenboat.core.engine.MutableClock
@@ -186,6 +187,25 @@ class ReminderManagerTest {
                     .message,
             )
             assertEquals(listOf(removed.message), poster.notices)
+        }
+
+    @Test
+    fun aRemovalsNoticeKeepsItsBoatsDepartureAndIsDeletedOnceItEnds() =
+        runTest {
+            arm()
+            clock.set(parseInstant("2026-12-07T16:10:00-08:00"))
+            val cancelled = withT1720 { it.copy(status = SailingStatus.Cancelled) }
+            manager.reconcile({ cancelled }, ClockFormat.H12)
+            val notice = store.current().notices.single()
+            assertEquals("2026-12-07T17:20:00-08:00", notice.departure)
+            val moved = notice.copy(key = "another", kind = NoticeKind.Moved)
+            store.update { it.copy(notices = it.notices + moved) }
+
+            suspend fun endAt(now: String) = manager.endNotices { it.holds(2, parseInstant(now), "America/Los_Angeles") }
+            endAt("2026-12-07T23:59:59-08:00")
+            assertEquals(listOf(notice, moved), store.current().notices)
+            endAt("2026-12-08T00:00:00-08:00")
+            assertEquals(listOf(moved), store.current().notices)
         }
 
     /** The demo's boats run on weekdays only. */

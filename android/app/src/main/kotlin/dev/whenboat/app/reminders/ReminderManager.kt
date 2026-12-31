@@ -299,6 +299,12 @@ class ReminderManager(
         store.update { st -> st.copy(notices = st.notices.filterNot { it.key == key }) }
     }
 
+    /** Deletes the notices that no longer [hold][holds]. */
+    suspend fun endNotices(holds: (ReminderNotice) -> Boolean) {
+        if (store.current().notices.all(holds)) return
+        store.update { st -> st.copy(notices = st.notices.filter(holds)) }
+    }
+
     suspend fun clearAll() =
         lock.withLock {
             store.current().reminders.forEach { scheduler.cancel(it.key) }
@@ -577,7 +583,17 @@ class ReminderManager(
         now: Instant,
     ) {
         scheduler.cancel(r.key)
-        val notice = ReminderNotice(r.key, r.sailingId, r.fromId, r.toId, message, alternatives, now.toEpochMilli())
+        val notice =
+            ReminderNotice(
+                r.key,
+                r.sailingId,
+                r.fromId,
+                r.toId,
+                message,
+                alternatives,
+                now.toEpochMilli(),
+                departure = r.scheduledDeparture,
+            )
         store.update { st ->
             st.copy(
                 reminders = st.reminders.filterNot { it.key == r.key },
