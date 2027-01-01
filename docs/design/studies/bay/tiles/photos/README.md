@@ -32,7 +32,8 @@ pip install duckdb==2.0.1 laspy[lazrs]==2.7.0 mapbox_earcut==2.1.0 numpy==2.5.3 
 (cd web && npm ci)
 ```
 
-- `WORK` is a folder outside the repository with the maps in `WORK/data` ([`maps.py`](../maps.py) and [`facts.py`](../facts.py) make them). Use the maps
+- `WORK` is a folder outside the repository with the maps in `WORK/data`. `python3 maps.py WORK/data al` and then `python3 facts.py WORK/data`, both in
+  the folder above this one, make them for Alameda ([`maps.py`](../maps.py), [`facts.py`](../facts.py)). `facts.py` goes through every area it finds a place for. Use the maps
   that the tiles in the repository were built from. The scans come by themselves, a square at a time.
 - `QUEUE` is any folder outside the repository that the agents share.
 - The tester needs [gltfpack](https://github.com/zeux/meshoptimizer) 1.3 in `GLTFPACK`, and scikit-learn 1.10.0 for the building fronts.
@@ -62,6 +63,7 @@ Fields of `job.json`, format 1:
 | `answer` | The maker's answer to the tester |
 | `spot` | The line for [`spots.json`](../README.md#fixed-spots), written by `submit` |
 | `drawing` | The SHA-256 of the drawing that was looked at and submitted |
+| `tall` | How high the starting block is, in metres, for aiming the cuts |
 | `roads`, `neighbors` | What is around it, so that a look needs no map |
 
 A photo's camera is as good as its GPS, a few metres. When the model beside a photo is a little off to one side or a little small while
@@ -86,8 +88,9 @@ the scan agrees with it, change the photo's `at` or `fov` and not the building.
 |---|---|
 | GPS | No bad point in 16.3 km |
 | The two pictures | 5888 by 1920 each, with a strip of 64 columns twice where the lenses meet. Wires and lane lines join at 64 and break at 92 and 128 |
-| The way the camera stood | Its lens looked to the left and it leaned by about 18 degrees: `mount=-90`. The lean is read from the camera's gravity sensor, as the middle of the whole file, because braking moves single readings by 4 degrees |
+| The way the camera stood | Its lens looked to the left, and it leaned by about 19 degrees: `mount=-84.8 lean=18.9`, from how the scene moves between frames at 12 places. By eye the mount was 90, which put buildings 2 to 7 degrees to one side. Without `lean`, it is the middle of the gravity sensor's readings in the file, which was 1 degree less. Braking moves single readings by 4 degrees |
 | Sharpness | Window panes can be counted on both test buildings at 25 mph. The shutter went from 1/500 s at 4:20 PM to 1/120 s at 4:55 PM, which smears a wall by 9 cm at that speed |
+| Photos cut of two buildings | 8 of 11 useful: level, and within 4 degrees of the middle. A tree hid the building in two, and one nearly repeated another |
 | Time | About 7 seconds a photo on a Mac, each the sharpest of three |
 
 ## Homes and corners
