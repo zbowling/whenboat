@@ -5,7 +5,7 @@ import { inflateRawSync } from "node:zlib";
 import { BufferAttribute, InstancedMesh, Mesh, Vector3 } from "three";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
-import { readShape } from "../src/lib/client/bay-finer";
+import { readShape } from "../src/lib/client/bay-unpack";
 import { readSplit } from "../src/lib/client/bay-tiles";
 import table from "../brand/bay/tiles/tiles.json";
 

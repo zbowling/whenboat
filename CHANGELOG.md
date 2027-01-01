@@ -696,6 +696,11 @@ Landing → Jack London Square`.
 
 - The 3D Bay's Port of Oakland has no crane tops hanging in the air over the
   Inner Harbor.
+- 3D map on the web: let go of a drag and the map glides on at the speed of your hand, then slows down evenly. It took the
+  speed of one frame, so the same drag could throw it far or hardly at all.
+- 3D map on the web: two fingers that slide on a trackpad move the map, and so does a finger on a Mac's touchscreen in
+  Chrome. Both zoomed it. A pinch and the mouse wheel zoom as before.
+- 3D map on the web: dragging no longer skips frames while closer buildings load.
 - The 3D Bay's streets look more like the real ones. Traffic signals stand on the corners, not in the middle of the street, and
   stop signs, stop lines and crosswalks are where the map has them. Street trees no longer stand in the road.
 - 3D map: at night the street lamps light landmarks, such as Alameda's City

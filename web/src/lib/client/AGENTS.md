@@ -195,6 +195,7 @@ Up: [web](../../../AGENTS.md)
 
 - [bay-camera.ts](bay-camera.ts): Moves the 3D Bay's camera: what it looks at, from how far and from where
 - [bay-file.ts](bay-file.ts): Loads a file of the map
+- [bay-flick.ts](bay-flick.ts): How fast a hand moves as it lets go of the 3D Bay, and which wheel events are fingers on a trackpad or a screen
 - [bay-hands.ts](bay-hands.ts): Moves the 3D Bay by mouse and fingers: 3d-tiles-renderer's controls pan, pinch, tilt and turn around the ground that is under them
 - [bay-look.ts](bay-look.ts): Lights and draws the 3D Bay: the light of the hour, the mist that hides the table's edge, and the lamps and lit windows after dark
 - [bay-shade.ts](bay-shade.ts): The ground of the 3D Bay, and the part of it a camera sees, which is where shadows must fall
@@ -233,6 +234,8 @@ Up: [web](../../../AGENTS.md)
 ### [Content packs](../../../../docs/domain/content-packs.md)
 
 - [bay-finer.ts](bay-finer.ts): The finer models of the 3D Bay's tiles, from the files that every platform reads: those beside the ferry docks come with the site, and the rest are downloaded…
+- [bay-unpack.ts](bay-unpack.ts): Unpacks the finer models of the 3D Bay's tiles and cuts them in quarters
+- [bay-worker.ts](bay-worker.ts): Unpacks the 3D Bay's finer models away from the page, so that the map keeps moving under the hand (bay-unpack.ts)
 - [live-berths.ts](live-berths.ts): Where a boat lies at each dock on the 3D Bay
 
 ### [Share links and the App Clip](../../../../docs/domain/share-links.md)

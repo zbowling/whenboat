@@ -209,7 +209,7 @@ The board reads the same files. It loads a few at a time, keeps them in the
 browser's cache, and shows the far model of a tile until its file comes.
 
 <!-- code -->
-- Web: `loadShape` in [bay-finer.ts](../../web/src/lib/client/bay-finer.ts)
+- Web: `loadQuarter` in [bay-finer.ts](../../web/src/lib/client/bay-finer.ts)
 - Apple: `want` in [BayDetail.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/BayDetail.swift)
 - Android: `want` in [BayDetail.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/bay/BayDetail.kt)
 <!-- /code -->

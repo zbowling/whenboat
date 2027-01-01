@@ -56,14 +56,18 @@ model request returns the board to its original map.
 Start with four place names. Select a boat on the map or in the floating
 list. The closer view labels its reported stops first. Whole bay restores
 the tabletop without changing the 2D map link. Drag to pan, Shift-drag to orbit and
-scroll or use the + and − buttons to zoom up to 1536×. With the map
+turn the mouse wheel or use the + and − buttons to zoom up to 1536×. Two fingers
+that slide on a trackpad pan too, and a pinch zooms. Chrome on a Mac sends a finger
+that slides on a touchscreen as the same scroll, so it pans as well
+(`bay-flick.ts`); a twist isn't sent there. With the map
 focused, arrow keys pan and Shift + arrow keys orbit. One finger
 pans. Two fingers pinch to zoom, or tilt and turn as they slide together,
 whichever they do first, and a twist turns the map with them. The camera has
 perspective and really moves: a zoom goes toward the ground under the pointer,
 and an orbit turns around it (`bay-camera.ts`; `bay-hands.ts`, on the controls of
 [3D Tiles Renderer](https://github.com/NASA-AMMOS/3DTilesRendererJS)). A pan and
-an orbit glide on a little after the hand lets go, except with reduced motion.
+an orbit glide on at the speed the hand had over its last tenth of a second and
+halve it every 0.23 seconds, except with reduced motion.
 Shift + arrow keys turn around what is in the middle, and a followed boat is
 always the middle. The overview keeps bridges, ridges and prominent
 landmarks. City blocks appear at 3×, small buildings and streets at 5×
@@ -568,6 +572,6 @@ for lighting and small sizes.
 
 - **Apple:** [BayBerths.swift](../../../../apple/WhenBoatKit/Sources/WhenBoatKit/BayBerths.swift), [BayCamera.swift](../../../../apple/WhenBoatKit/Sources/WhenBoatKit/BayCamera.swift), [BayCanvas.swift](../../../../apple/WhenBoat/Views/BayCanvas.swift), [BayCourse.swift](../../../../apple/WhenBoatKit/Sources/WhenBoatKit/BayCourse.swift), [BayGround.swift](../../../../apple/WhenBoatKit/Sources/WhenBoatKit/BayGround.swift), [BayLabels.swift](../../../../apple/WhenBoatKit/Sources/WhenBoatKit/BayLabels.swift), [BayMesh.swift](../../../../apple/WhenBoatKit/Sources/WhenBoatKit/BayMesh.swift), [BayPatience.swift](../../../../apple/WhenBoatKit/Sources/WhenBoatKit/BayPatience.swift), [BayRenderer.swift](../../../../apple/WhenBoat/Views/BayRenderer.swift), [BayView.swift](../../../../apple/WhenBoat/Views/BayView.swift), [Package.swift](../../../../apple/BayEngine/Package.swift)
 - **Android:** [Bay.kt](../../../../android/app/src/questDebug/kotlin/dev/whenboat/app/bay/Bay.kt), [BayAction.kt](../../../../android/app/src/noBay/kotlin/dev/whenboat/app/bay/BayAction.kt), [BayAction.kt](../../../../android/app/src/questDebug/kotlin/dev/whenboat/app/bay/BayAction.kt), [BayActivity.kt](../../../../android/app/src/questDebug/kotlin/dev/whenboat/app/bay/BayActivity.kt), [BayBerths.kt](../../../../android/app/src/main/kotlin/dev/whenboat/app/ui/bay/BayBerths.kt), [BayCamera.kt](../../../../android/app/src/main/kotlin/dev/whenboat/app/ui/bay/BayCamera.kt), [BayCourse.kt](../../../../android/app/src/main/kotlin/dev/whenboat/app/ui/bay/BayCourse.kt), [BayGround.kt](../../../../android/app/src/main/kotlin/dev/whenboat/app/ui/bay/BayGround.kt), [BayLabels.kt](../../../../android/app/src/main/kotlin/dev/whenboat/app/ui/bay/BayLabels.kt), [BayMesh.kt](../../../../android/app/src/main/kotlin/dev/whenboat/app/ui/bay/BayMesh.kt), [BayPatience.kt](../../../../android/app/src/main/kotlin/dev/whenboat/app/ui/bay/BayPatience.kt), [BayPilot.kt](../../../../android/app/src/main/kotlin/dev/whenboat/app/ui/bay/BayPilot.kt), [BayRenderer.kt](../../../../android/app/src/main/kotlin/dev/whenboat/app/ui/bay/BayRenderer.kt), [BayShape.kt](../../../../android/app/src/phone/kotlin/dev/whenboat/app/ui/bay/BayShape.kt), [BayTable.kt](../../../../android/app/src/main/kotlin/dev/whenboat/app/ui/bay/BayTable.kt), [FilamentBay.kt](../../../../android/app/src/phone/kotlin/dev/whenboat/app/ui/bay/FilamentBay.kt), [FilamentBay.kt](../../../../android/app/src/quest/kotlin/dev/whenboat/app/ui/bay/FilamentBay.kt)
-- **Web:** [bay-camera.ts](../../../../web/src/lib/client/bay-camera.ts), [bay-file.ts](../../../../web/src/lib/client/bay-file.ts), [bay-hands.ts](../../../../web/src/lib/client/bay-hands.ts), [bay-look.ts](../../../../web/src/lib/client/bay-look.ts), [bay-shade.ts](../../../../web/src/lib/client/bay-shade.ts), [bay-waves.ts](../../../../web/src/lib/client/bay-waves.ts), [live-motion.ts](../../../../web/src/lib/client/live-motion.ts)
+- **Web:** [bay-camera.ts](../../../../web/src/lib/client/bay-camera.ts), [bay-file.ts](../../../../web/src/lib/client/bay-file.ts), [bay-flick.ts](../../../../web/src/lib/client/bay-flick.ts), [bay-hands.ts](../../../../web/src/lib/client/bay-hands.ts), [bay-look.ts](../../../../web/src/lib/client/bay-look.ts), [bay-shade.ts](../../../../web/src/lib/client/bay-shade.ts), [bay-waves.ts](../../../../web/src/lib/client/bay-waves.ts), [live-motion.ts](../../../../web/src/lib/client/live-motion.ts)
 
 <!-- /files -->

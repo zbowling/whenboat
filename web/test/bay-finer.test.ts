@@ -1,13 +1,14 @@
 // The tiles' finer models: read from the files that every platform reads, and what stands in when one doesn't come.
 import { readFileSync } from "node:fs";
 import { deflateRawSync } from "node:zlib";
-import type { BufferGeometry, Mesh } from "three";
+import { type BufferGeometry, type Mesh, Vector3 } from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { afterEach, expect, it, vi } from "vitest";
 import { blocks } from "../brand/bay/city/city.json";
 import table from "../brand/bay/tiles/tiles.json";
-import { finer, loadShape, partial, type Shape, withWalls } from "../src/lib/client/bay-finer";
+import { drawn, finer } from "../src/lib/client/bay-finer";
+import { cutShape, loadShape, type Shape, withWalls } from "../src/lib/client/bay-unpack";
 import { BayTree } from "../src/lib/client/bay-tree";
 
 /** Serves the site's own files, and the API's as `api` says. */
@@ -77,7 +78,10 @@ it("reads a dock's model from the site, in quarters that hold each triangle once
     .flatMap(({ tiles }) => tiles)
     .find((t) => Math.hypot(t.at[0]! - at[0], t.at[1]! - at[1]) < 1e-4)!.triangles[1];
   expect(shape.indices.length / 3).toBe(listed);
-  const parts = [0, 1, 2, 3].map((n) => partial(shape, at, (x, z) => x > at[0] === n % 2 > 0 && z > at[1] === n > 1));
+  const parts = [0, 1, 2, 3].map((n) => {
+    const quarter = cutShape(shape, (x, z) => x > at[0] === n % 2 > 0 && z > at[1] === n > 1);
+    return { children: quarter ? [drawn(quarter, at)] : [] };
+  });
   expect(parts.reduce((n, p) => n + triangles(p), 0)).toBe(listed);
   // Its corners lie on the tile, a little over at most, around its middle.
   for (const part of parts)
@@ -87,7 +91,13 @@ it("reads a dock's model from the site, in quarters that hold each triangle once
       mesh.updateMatrix();
       const box = mesh.geometry.boundingBox!.clone().applyMatrix4(mesh.matrix);
       for (const v of [box.min.x, box.min.z, box.max.x, box.max.z]) expect(Math.abs(v)).toBeLessThan(0.0125);
-      expect(mesh.geometry.getAttribute("position").itemSize).toBe(4);
+      const places = mesh.geometry.getAttribute("position");
+      expect(places.itemSize).toBe(4);
+      // The ball around it holds every corner.
+      const ball = mesh.geometry.boundingSphere!;
+      const corner = new Vector3();
+      for (let i = 0; i < places.count; i++)
+        expect(corner.fromBufferAttribute(places, i).distanceTo(ball.center)).toBeLessThanOrEqual(ball.radius + 1e-6);
     }
   expect(asked.every((url) => !url.includes("/v1/"))).toBe(true);
 });

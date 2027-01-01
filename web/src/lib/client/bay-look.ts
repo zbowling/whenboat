@@ -35,7 +35,7 @@ import landLamps from "../../../brand/bay/lamps.json";
 import { glow, lamps as kinds } from "../../../brand/bay/look.json";
 import FRONT from "../../../brand/bay/materials/front.glsl?raw";
 import { type BayLight, clouded, lightAt, type MapLight, overcast, rgb, type Rgb } from "./bay-light";
-import { SPOT } from "./bay-finer";
+import { SPOT } from "./bay-unpack";
 import { STEEPEST, WAVES, waveTile } from "./bay-waves";
 
 const SHADOW_SIZE = 2048;
@@ -144,7 +144,7 @@ const MODEL_VERTEX = `
 in vec3 color;
 /** What the paint does after dark: 0 for nothing. */
 in float lights;
-/** What a wall or a roof is, where that is known (bay-finer.ts). */
+/** What a wall or a roof is, where that is known (bay-unpack.ts). */
 #ifdef FRONTS
 in vec4 wall, trade;
 out vec4 onWall;
@@ -532,15 +532,22 @@ function mark(geometry: BufferGeometry) {
   const color = geometry.getAttribute("color");
   const lights = new Uint8Array(color.count);
   const known = new Map<number, number>();
-  for (let i = 0; i < color.count; i++) {
-    const r = color.getX(i),
-      g = color.getY(i),
-      b = color.getZ(i);
-    const key = (r * 1000 * 1024 + g * 1000) * 1024 + b * 1000;
-    let kind = known.get(key);
-    if (kind === undefined) {
-      kind = paints.find(({ paint: p }) => Math.hypot(p[0] - r, p[1] - g, p[2] - b) < 0.004)?.kind ?? 0;
-      known.set(key, kind);
+  // The numbers as they are stored: reading them as fractions takes several times as long.
+  const { array, stride, offset } =
+    "data" in color
+      ? { array: color.data.array, stride: color.data.stride, offset: color.offset }
+      : { array: color.array, stride: color.array.length / color.count, offset: 0 };
+  let [last, kind] = [-1, 0];
+  for (let i = 0, at = offset; i < color.count; i++, at += stride) {
+    const key = ((array[at] ?? 0) * 65536 + (array[at + 1] ?? 0)) * 65536 + (array[at + 2] ?? 0);
+    if (key !== last) {
+      last = key;
+      kind = known.get(key) ?? -1;
+      if (kind < 0) {
+        const [r, g, b] = [color.getX(i), color.getY(i), color.getZ(i)];
+        kind = paints.find(({ paint: p }) => Math.hypot(p[0] - r, p[1] - g, p[2] - b) < 0.004)?.kind ?? 0;
+        known.set(key, kind);
+      }
     }
     lights[i] = kind;
   }

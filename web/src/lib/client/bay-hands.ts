@@ -1,9 +1,10 @@
 // Moves the 3D Bay by mouse and fingers: 3d-tiles-renderer's controls pan, pinch, tilt and turn around the ground that
 // is under them. Around a boat the camera stays on, they turn and zoom around the boat instead.
 // Rules: docs/design/studies/bay/README.md, "Try the web view" and "Following a picked boat".
-import { MathUtils, Raycaster, Vector2, type Vector3 } from "three";
+import { MathUtils, Raycaster, Vector2, Vector3 } from "three";
 import { EnvironmentControls } from "3d-tiles-renderer/three";
 import { type BayCamera, LOWEST, OVER } from "./bay-camera";
+import { Flick, scrolls } from "./bay-flick";
 
 /** The controls' own numbers for what a hand is doing. */
 const [NONE, DRAG, ROTATE] = [0, 1, 2];
@@ -11,6 +12,10 @@ const [NONE, DRAG, ROTATE] = [0, 1, 2];
 const TWIST_FROM = 12;
 /** A step shorter than this is none: a share of how far the camera looks, and radians. */
 const STILL = 1e-6;
+/** A glide has half its speed after this many seconds. */
+const HALVES = 0.23;
+/** Nearer the horizon than this, a pixel is too much ground to move by. */
+const LEVEL = 0.1;
 
 export interface Hands {
   /** Whether the camera is on a boat, and `kept` there, where one finger turns the map too. */
@@ -29,10 +34,42 @@ export function handle(canvas: HTMLCanvasElement, eye: BayCamera, hands: Hands, 
   let angle: number | null = null;
   let [waited, twist] = [0, 0];
   let [frame, last] = [0, 0];
-  /** When the last finger or button went down. */
-  let began = 0;
+  /** Where fingers that scroll are, and how far they have moved since the last frame. */
+  let slid: { x: number; y: number; right: number; down: number } | null = null;
+  const flick = new Flick();
+  const sliding = scrolls();
   const quit = new AbortController();
   const { signal } = quit;
+
+  /** How far the camera goes for the ground at a place on the map to move by CSS pixels, at the height it is dragged at. */
+  function along(x: number, y: number, right: number, down: number, height: number): Vector3 | null {
+    const r = canvas.getBoundingClientRect();
+    const ray = new Raycaster();
+    const ground = (u: number, v: number) => {
+      ray.setFromCamera(new Vector2(((u - r.left) / r.width) * 2 - 1, 1 - ((v - r.top) / r.height) * 2), camera);
+      const { origin, direction } = ray.ray;
+      if (direction.y > -LEVEL) return null;
+      return origin.clone().addScaledVector(direction, (height - origin.y) / direction.y);
+    };
+    const [from, to] = [ground(x, y), ground(x + right, y + down)];
+    return from && to && from.sub(to);
+  }
+  /** Moves the map with fingers that scroll, or turns it around a boat the view is kept on. */
+  function slide({ x, y, right, down }: NonNullable<typeof slid>) {
+    if (hands.on() === "kept") {
+      const k = (2 * Math.PI) / canvas.clientHeight;
+      controls._applyRotation(right * k, down * k, eye.view().target);
+      return;
+    }
+    hands.away();
+    const r = canvas.getBoundingClientRect();
+    const ray = new Raycaster();
+    ray.setFromCamera(new Vector2(((x - r.left) / r.width) * 2 - 1, 1 - ((y - r.top) / r.height) * 2), camera);
+    const by = along(x, y, right, down, ray.intersectObject(floor)[0]?.point.y ?? 0);
+    if (by) camera.position.add(by);
+    else eye.pan(-right, down);
+    camera.updateMatrixWorld();
+  }
 
   /** The controls take in what a hand has done since. Whether the camera moved. */
   function step(seconds: number): boolean {
@@ -53,6 +90,8 @@ export function handle(canvas: HTMLCanvasElement, eye: BayCamera, hands: Hands, 
       if (around) eye.turn(around, twist);
     }
     twist = 0;
+    if (slid) slide(slid);
+    slid = null;
     // The controls round a camera at rest a little differently each time.
     const far = camera.position.distanceTo(position) / before.target.distanceTo(position);
     if (far < STILL && camera.quaternion.angleTo(quaternion) < STILL) {
@@ -86,15 +125,16 @@ export function handle(canvas: HTMLCanvasElement, eye: BayCamera, hands: Hands, 
     frame = requestAnimationFrame(tick);
   };
 
+  /** What the controls were doing as the hand let go. */
+  let was = NONE;
   // Before the controls forget the hand: what it did since the last frame.
   addEventListener(
     "pointerup",
     () => {
-      if (controls.state === NONE) return;
+      was = controls.state;
+      if (was === NONE) return;
       const now = performance.now();
       const moved = step(seconds(now));
-      // Too short to tell how fast it was.
-      if (now - began < 30) still();
       last = now;
       if (moved) hands.moved(now);
     },
@@ -104,7 +144,14 @@ export function handle(canvas: HTMLCanvasElement, eye: BayCamera, hands: Hands, 
     readonly state: number;
     readonly dragInertia: Vector3;
     readonly rotationInertia: Vector2;
+    inertiaStableFrames: number;
+    zoomDelta: number;
+    needsUpdate: boolean;
+    readonly pivotPoint: Vector3;
+    readonly pointerTracker: { setHoverEvent: (e: MouseEvent) => void };
+    _applyRotation: (x: number, y: number, around: Vector3) => void;
   };
+  controls.dampingFactor = HALVES;
   controls.cameraRadius = OVER;
   controls.maxAltitude = LOWEST;
   controls.fallbackPlane.constant = 0;
@@ -118,7 +165,9 @@ export function handle(canvas: HTMLCanvasElement, eye: BayCamera, hands: Hands, 
   canvas.addEventListener(
     "pointerdown",
     (e) => {
-      began = performance.now();
+      flick.clear();
+      // A mouse that leaves the window keeps its hold too.
+      if (e.pointerType === "mouse") canvas.setPointerCapture(e.pointerId);
       if (controls.state === DRAG && hands.on() === "kept") controls.setState(ROTATE);
       if (e.pointerType !== "touch") return;
       fingers.set(e.pointerId, [e.clientX, e.clientY]);
@@ -132,11 +181,63 @@ export function handle(canvas: HTMLCanvasElement, eye: BayCamera, hands: Hands, 
       (e) => {
         fingers.delete(e.pointerId);
         angle = null;
+        if (type === "pointerup") glide(e);
         // The browser took the finger, which the controls don't hear of.
         if (type === "pointercancel") controls.resetState();
       },
       { signal },
     );
+  /** Lets the map go on as fast as the hand was: the controls would take the speed of its last step alone. */
+  function glide({ clientX: x, clientY: y, timeStamp }: PointerEvent) {
+    if (was === NONE) return;
+    still();
+    const [right, down] = flick.speed(timeStamp);
+    const k = (2 * Math.PI) / canvas.clientHeight;
+    // A small step, since pixels farther off are more ground.
+    const step = 0.01;
+    if (was === DRAG) {
+      const by = along(x, y, right * step, down * step, controls.pivotPoint.y);
+      if (by) controls.dragInertia.copy(by.divideScalar(step));
+    } else if (was === ROTATE) controls.rotationInertia.set(right * k, down * k);
+    controls.inertiaStableFrames = 0;
+    was = NONE;
+    flick.clear();
+  }
+  addEventListener(
+    "pointermove",
+    (e) => {
+      if (controls.state === NONE) return;
+      const all = fingers.size
+        ? [...fingers].map(([id, at]) => (id === e.pointerId ? [e.clientX, e.clientY] : at))
+        : [];
+      const middle = (k: 0 | 1, own: number) =>
+        all.length ? all.reduce((sum, at) => sum + (at[k] ?? 0), 0) / all.length : own;
+      flick.add(e.timeStamp, middle(0, e.clientX), middle(1, e.clientY));
+    },
+    { signal },
+  );
+  // Before the controls, which zoom with every wheel event: fingers that slide on a trackpad pan, and a pinch keeps up
+  // with them. Chrome on a Mac sends touches on the screen as the same events.
+  canvas.addEventListener(
+    "wheel",
+    (e) => {
+      if (!sliding(e)) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      hands.start();
+      if (e.ctrlKey || e.metaKey) {
+        controls.pointerTracker.setHoverEvent(e);
+        controls.zoomDelta -= e.deltaY;
+        controls.needsUpdate = true;
+      } else {
+        const { right, down } = slid ?? { right: 0, down: 0 };
+        slid = { x: e.clientX, y: e.clientY, right: right - e.deltaX, down: down - e.deltaY };
+      }
+      still();
+      wake();
+    },
+    { capture: true, passive: false, signal },
+  );
   // The controls pinch, or tilt and turn as two fingers slide. The map turns with a twist besides.
   addEventListener(
     "pointermove",

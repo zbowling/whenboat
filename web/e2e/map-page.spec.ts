@@ -76,6 +76,43 @@ test("a twist of two fingers turns the map with them", async ({ page }) => {
   await expect.poll(async () => (await names()) === before).toBe(false);
 });
 
+test("fingers that slide on a trackpad move the map, and a pinch or a mouse wheel zooms it", async ({ page }) => {
+  await page.goto("/map/sf");
+  const map = page.getByRole("img", { name: "3D map of San Francisco Bay" });
+  await expect(map).toBeVisible({ timeout: 25_000 });
+  const names = () => page.locator(".bay-labels").evaluate((el: HTMLCanvasElement) => el.toDataURL());
+  const zoomOut = page.getByRole("button", { name: "Zoom out" });
+  // As far out as the map goes, this button tells a zoom from a move.
+  const farOut = () =>
+    expect(async () => {
+      if (await zoomOut.isEnabled()) await zoomOut.click({ timeout: 500 });
+      await expect(zoomOut).toBeDisabled({ timeout: 500 });
+    }).toPass();
+  await farOut();
+  let before = "";
+  await expect(async () => {
+    before = await names();
+    await page.waitForTimeout(500);
+    expect((await names()) === before).toBe(true);
+  }).toPass();
+  const box = (await map.boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  for (let i = 0; i < 6; i++) await page.mouse.wheel(3, -9);
+  await expect.poll(async () => (await names()) === before).toBe(false);
+  await expect(zoomOut).toBeDisabled();
+
+  // Longer than one scroll's events are apart.
+  await page.waitForTimeout(400);
+  await page.keyboard.down("Control");
+  for (let i = 0; i < 6; i++) await page.mouse.wheel(0, -9);
+  await page.keyboard.up("Control");
+  await expect(zoomOut).toBeEnabled();
+  await farOut();
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.wheel(0, -100);
+  await expect(zoomOut).toBeEnabled();
+});
+
 test("the map page opens on a place, and its buttons and keys move it", async ({ page }) => {
   const problems: string[] = [];
   page.on("pageerror", (e) => problems.push(e.message));
