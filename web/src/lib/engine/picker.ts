@@ -228,3 +228,103 @@ export function pickerLabels(
     return fit[0];
   });
 }
+
+export interface PickerDot {
+  id: string;
+  lat: number;
+  lon: number;
+  short: string;
+  /** A ferry goes there from FROM; always when FROM is being chosen. */
+  reached: boolean;
+}
+
+/** The map's size, where a place is on it, and how large a name is. */
+export interface PickerSpace {
+  dot: number;
+  gap: number;
+  width: number;
+  height: number;
+  textHeight: number;
+  at(p: { lat: number; lon: number }): { x: number; y: number };
+  textWidth(text: string): number;
+}
+
+/** One dot as drawn. */
+export interface DrawnDot {
+  ids: string[];
+  x: number;
+  y: number;
+  /** It stands for places a closer look takes apart. */
+  many: boolean;
+  /** A ferry goes there, or it is part of the trip. */
+  open: boolean;
+  name: string;
+  /** Where the name goes; null when it has no room. */
+  side: LabelSide | null;
+}
+
+/** Docks this close in degrees share one dot: no zoom takes them apart. */
+const SAME_PLACE = 0.0005;
+
+const areaOf = (id: string): PickerArea =>
+  (Object.entries(PICKER_AREAS) as [PickerArea, readonly string[]][]).find(([, ids]) => ids.includes(id))?.[0] ??
+  "more";
+
+/**
+ * Every dot, and its name where there is room. The names to place first come first.
+ * Flow: docs/flows/terminal-picker.md#name-the-dots
+ */
+export function pickerDots(
+  lang: Lang,
+  view: { dots: readonly PickerDot[]; selected: string | null; from: string | null },
+  space: PickerSpace,
+  you: { lat: number; lon: number } | null,
+): DrawnDot[] {
+  // One per place, before the distance on screen is looked at.
+  const places: [PickerDot, ...PickerDot[]][] = [];
+  for (const d of view.dots) {
+    const same = places.find(([a]) => Math.max(Math.abs(a.lat - d.lat), Math.abs(a.lon - d.lon)) < SAME_PLACE);
+    if (same) same.push(d);
+    else places.push([d]);
+  }
+  // A terminal no ferry goes to never joins one that can be picked, and gives way to it.
+  const open = (ds: PickerDot[]) => ds.some((d) => d.reached || d.id === view.from || d.id === view.selected);
+  const grouped = (some: typeof places) => pickerGroups(some.map(([d]) => ({ id: d.id, ...space.at(d) })));
+  const picks = grouped(places.filter(open));
+  const rest = grouped(places.filter((p) => !open(p))).filter(
+    (g) => !picks.some((p) => Math.hypot(p.x - g.x, p.y - g.y) < PICKER_APART),
+  );
+  const dots = [...picks, ...rest].map(({ ids, x, y }) => {
+    const here = places.filter(([d]) => ids.includes(d.id));
+    const leads = here.map(([d]) => d.short);
+    const first = leads[0] ?? "";
+    const name =
+      leads.length > 2
+        ? tr(lang, `picker.area.${areaOf(ids[0] ?? "")}`)
+        : leads.length > 1
+          ? listOf(lang, leads)
+          : first;
+    const all = here.flat();
+    return { ids: all.map((d) => d.id), x, y, many: leads.length > 1, open: open(all), name, first };
+  });
+  // Names keep off the rider's dot too: it comes last, with no name of its own to place.
+  const rider = you ? [{ ...space.at(you), w: 0, h: 0 }] : [];
+  const sides = (names: string[]) =>
+    pickerLabels(
+      [...dots.map(({ x, y }, i) => ({ x, y, w: space.textWidth(names[i] ?? ""), h: space.textHeight })), ...rider],
+      space,
+    );
+  const long = sides(dots.map((d) => d.name));
+  // A joined dot whose long name has no room goes by its first terminal's.
+  const names = dots.map((d, i) => (d.many && !long[i] ? d.first : d.name));
+  const placed = names.every((n, i) => n === dots[i]?.name) ? long : sides(names);
+  return dots.map(({ ids, x, y, many, open }, i) => ({
+    ids,
+    x,
+    y,
+    many,
+    open,
+    name: names[i] ?? "",
+    side: placed[i] ?? null,
+  }));
+}

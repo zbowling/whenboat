@@ -30,6 +30,10 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import dev.whenboat.app.ui.theme.WB
+import dev.whenboat.core.engine.TerminalMapSpace
+import dev.whenboat.core.engine.TerminalMapUi
+import dev.whenboat.core.engine.drawnDots
+import dev.whenboat.core.engine.tappedDot
 import org.maplibre.android.camera.CameraUpdateFactory
 import org.maplibre.android.geometry.LatLng
 import org.maplibre.android.geometry.LatLngBounds
@@ -50,10 +54,15 @@ private const val FARTHEST_ZOOM = 7.5
 private const val CLOSEST_ZOOM = 16.0
 private const val MOVE_MS = 420
 
+/** The map's credit is along its lower edge: names stay above it. */
+internal const val CREDIT_DP = 22.0
+
 /** What the map shows: these terminals, and the rider with [you]. */
 data class TerminalMapLook(
     val ids: List<String>,
     val you: Boolean = false,
+    /** Goes up to go there again after the rider has moved the map. */
+    val turn: Int = 0,
 )
 
 /** What the map tells the picker. */
@@ -95,7 +104,7 @@ private fun DrawnMap(
     val density = LocalDensity.current
     val moves = LocalMoves.current
     val names = rememberDotNames()
-    val words = rememberMapWords()
+    val lang = rememberEngineLanguage()
     var map by remember { mutableStateOf<MapLibreMap?>(null) }
     // Goes up whenever the camera moves or the map's size changes, so the dots keep their places.
     var moved by remember { mutableIntStateOf(0) }
@@ -103,16 +112,16 @@ private fun DrawnMap(
     val view = remember { mapView(context, inDialog = true).quietToTalkBack() }
     val dots =
         map?.takeIf { sized }?.let { m ->
-            remember(ui, moved, names, words) {
+            remember(ui, moved, names, lang) {
                 val space =
                     TerminalMapSpace(
                         view.width / density.density.toDouble(),
-                        view.height / density.density.toDouble(),
+                        view.height / density.density.toDouble() - CREDIT_DP,
                         at = { lat, lon -> m.px(lat, lon).let { it.x / density.density.toDouble() to it.y / density.density.toDouble() } },
                         textWidth = names::widthDp,
                         textHeight = names.heightDp,
                     )
-                drawnDots(ui, space, words)
+                drawnDots(ui, space, lang)
             }
         }
     val dotsNow by rememberUpdatedState(dots.orEmpty())

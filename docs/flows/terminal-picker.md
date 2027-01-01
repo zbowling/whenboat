@@ -33,7 +33,7 @@ the rider's position never leaves the device:
 - **The list does everything.** The map is hidden from screen readers and the
   keyboard, and the list has every terminal the map has. With no map (no
   connection, no travel table) a line says so and the list stands alone. At the
-  largest text in a low window there is no map.
+  largest text in a low window there is no map, and the web loads nothing for it.
 - **The dots** are at each terminal's gate in the travel table. Docks at the
   same spot, such as Tiburon's two, share one dot, whose card has a button for
   each.
@@ -102,7 +102,8 @@ Dots less than 24 points apart become one, in their middle, with the number of
 terminals in it, until no two are closer than that.
 A tap on it moves the map closer. On `Ferry to`, a terminal with no ferry from
 FROM is gray. It never joins one that has a ferry, and gives way to it. A tap
-on it says `No ferry here from San Francisco`.
+on it says `No ferry here from San Francisco`. It stays gray, and the map
+keeps the terminal that was selected.
 
 <!-- code -->
 - Web: `pickerGroups` in [picker.ts](../../web/src/lib/engine/picker.ts)
@@ -121,7 +122,7 @@ says both names, or its area when it stands for more than two, or its first
 terminal's name when that is all that fits.
 
 <!-- code -->
-- Web: `pickerLabels` in [picker.ts](../../web/src/lib/engine/picker.ts)
-- Apple: `drawn` in [TerminalMapLayout.swift](../../apple/WhenBoat/Views/TerminalMapLayout.swift); `labels` in [TerminalPicker.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/TerminalPicker.swift)
-- Android: `drawnDots` in [TerminalMapLayout.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/TerminalMapLayout.kt); `pickerLabels` in [TerminalPicker.kt](../../android/core/src/main/kotlin/dev/whenboat/core/engine/TerminalPicker.kt)
+- Web: `pickerLabels`, `pickerDots` in [picker.ts](../../web/src/lib/engine/picker.ts)
+- Apple: `drawn` in [TerminalMapLayout.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/TerminalMapLayout.swift); `labels` in [TerminalPicker.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/TerminalPicker.swift)
+- Android: `drawnDots` in [TerminalMapLayout.kt](../../android/core/src/main/kotlin/dev/whenboat/core/engine/TerminalMapLayout.kt); `pickerLabels` in [TerminalPicker.kt](../../android/core/src/main/kotlin/dev/whenboat/core/engine/TerminalPicker.kt)
 <!-- /code -->

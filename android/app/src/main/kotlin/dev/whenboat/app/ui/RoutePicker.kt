@@ -29,6 +29,7 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -48,6 +49,8 @@ import dev.whenboat.app.data.TimetableSnapshot
 import dev.whenboat.app.ui.theme.Space
 import dev.whenboat.app.ui.theme.WB
 import dev.whenboat.core.engine.PickerArea
+import dev.whenboat.core.engine.TerminalDot
+import dev.whenboat.core.engine.TerminalMapUi
 import dev.whenboat.core.engine.TravelAttribution
 import dev.whenboat.core.engine.pickerGoes
 import dev.whenboat.core.engine.pickerOpening
@@ -165,7 +168,8 @@ internal fun RoutePickerContent(
     }
     val side: @Composable (Modifier) -> Unit = { m ->
         Column(m) {
-            if (map != null && failed) {
+            // No basemap, or no travel table to say where the terminals are.
+            if (map != null && (failed || map.points.isEmpty())) {
                 Text(
                     tr(trip.lang, "picker.mapOff"),
                     Modifier.fillMaxWidth().background(WB.colors.panel).padding(horizontal = Space.gutter, vertical = 12.dp),
@@ -252,12 +256,13 @@ private fun MapPane(
         )
     }
     var closer by remember(trip.stop) { mutableStateOf(emptyList<String>()) }
+    var turn by remember(trip.stop) { mutableIntStateOf(0) }
     val look =
         when (shows) {
-            Shows.Near -> TerminalMapLook(near, you = true)
-            Shows.Trip -> TerminalMapLook(pickerOpening(emptyList(), trip.from, trip.reached.map { it.id }, all))
-            Shows.All -> TerminalMapLook(all)
-            Shows.Closer -> TerminalMapLook(closer)
+            Shows.Near -> TerminalMapLook(near, you = true, turn)
+            Shows.Trip -> TerminalMapLook(pickerOpening(emptyList(), trip.from, trip.reached.map { it.id }, all), turn = turn)
+            Shows.All -> TerminalMapLook(all, turn = turn)
+            Shows.Closer -> TerminalMapLook(closer, turn = turn)
         }
     val ui = remember(trip.stop, trip.snapshot, trip.current, tapped, map.points, map.you, near) { mapUi(trip, tapped, near, map) }
     // The list beside it has every terminal: TalkBack skips the map and its button.
@@ -270,6 +275,7 @@ private fun MapPane(
                 onCloser = {
                     closer = it
                     shows = Shows.Closer
+                    turn++
                 },
                 onFail = onFail,
             ),
@@ -328,8 +334,8 @@ private fun mapUi(
     map: PickerMap,
 ): TerminalMapUi {
     val reached = trip.reached.map { it.id }.toSet()
-    val selected = tapped.firstOrNull() ?: trip.at
-
+    // One no ferry goes to has a card, and the map keeps the terminal it was on.
+    val selected = tapped.firstOrNull { it in reached } ?: trip.at
     val ids = trip.snapshot::destinationsFrom
     val lines =
         when {

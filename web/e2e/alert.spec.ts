@@ -1,6 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 import type { MockApi } from "./support/api";
-import { detail, headline, openBoard, openTimetable } from "./support/board";
+import { detail, headline, openBoard, openTimetable, pickTerminal } from "./support/board";
 import { COMMUTE_PREFS, type MockOptions } from "./support/mock-data";
 import { twoOperatorCatalog, twoOperatorDay, twoOperatorManifest } from "./support/two-operators";
 

@@ -9,6 +9,7 @@ import {
   PICKER_LANES,
   PICKER_NAMES_AT_MOST,
   type PickerMark,
+  pickerDots,
   pickerGoes,
   pickerGroups,
   pickerLabels,
@@ -38,6 +39,22 @@ const doc = JSON.parse(readFileSync(new URL("../../service/fixtures/picker/cases
     ids: string[];
   }[];
   groups: { id: string; points: [string, number, number][]; groups: unknown }[];
+  dots: {
+    dot: number;
+    gap: number;
+    width: number;
+    height: number;
+    charWidth: number;
+    textHeight: number;
+    cases: {
+      id: string;
+      from: string | null;
+      selected: string | null;
+      you: [number, number] | null;
+      dots: { id: string; short: string; x: number; y: number; reached: boolean }[];
+      drawn: unknown;
+    }[];
+  };
   labels: {
     dot: number;
     gap: number;
@@ -69,6 +86,21 @@ describe("the terminal picker", () => {
   });
   it.each(doc.groups)("groups: $id", (c) => {
     expect(pickerGroups(c.points.map(([id, x, y]) => ({ id, x, y })))).toEqual(c.groups);
+  });
+  it.each(doc.dots.cases)("dots: $id", (c) => {
+    const { charWidth, ...size } = doc.dots;
+    const space = {
+      ...size,
+      at: (p: { lat: number; lon: number }) => ({ x: p.lon, y: p.lat }),
+      textWidth: (text: string) => text.length * charWidth,
+    };
+    const dots = c.dots.map(({ x, y, ...d }) => ({ ...d, lat: y, lon: x }));
+    const you = c.you && { lat: c.you[1], lon: c.you[0] };
+    expect(
+      pickerDots("en", { dots, from: c.from, selected: c.selected }, space, you).map(
+        ({ ids, many, open, name, side }) => ({ ids, many, open, name, side }),
+      ),
+    ).toEqual(c.drawn);
   });
   it.each(doc.labels.cases)("labels: $id", (c) => {
     expect(pickerLabels(c.marks, doc.labels)).toEqual(c.sides);

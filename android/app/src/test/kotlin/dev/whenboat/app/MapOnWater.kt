@@ -10,15 +10,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
+import dev.whenboat.app.ui.CREDIT_DP
 import dev.whenboat.app.ui.TerminalDots
 import dev.whenboat.app.ui.TerminalMapLook
-import dev.whenboat.app.ui.TerminalMapSpace
-import dev.whenboat.app.ui.TerminalMapUi
-import dev.whenboat.app.ui.drawnDots
 import dev.whenboat.app.ui.rememberDotNames
-import dev.whenboat.app.ui.rememberMapWords
+import dev.whenboat.app.ui.rememberEngineLanguage
 import dev.whenboat.app.ui.theme.WB
 import dev.whenboat.app.ui.waterColor
+import dev.whenboat.core.engine.TerminalMapSpace
+import dev.whenboat.core.engine.TerminalMapUi
+import dev.whenboat.core.engine.drawnDots
 import kotlin.math.PI
 import kotlin.math.ln
 import kotlin.math.tan
@@ -53,10 +54,10 @@ internal fun MapOnWater(
         (width / 2 + (x - (left + right) / 2) * scale) to (height / 2 + (y - (top + bottom) / 2) * scale)
     }
     val density = LocalDensity.current.density
-    val space = TerminalMapSpace(width, height, place, names::widthDp, names.heightDp)
+    val space = TerminalMapSpace(width, height - CREDIT_DP, place, names::widthDp, names.heightDp)
     TerminalDots(
         ui,
-        drawnDots(ui, space, rememberMapWords()),
+        drawnDots(ui, space, rememberEngineLanguage()),
         names,
         namesRider = true,
         at = { lat, lon -> place(lat, lon).let { (x, y) -> Offset((x * density).toFloat(), (y * density).toFloat()) } },

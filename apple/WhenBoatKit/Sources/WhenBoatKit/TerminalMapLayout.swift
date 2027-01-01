@@ -1,59 +1,85 @@
-import CoreGraphics
 import Foundation
-import WhenBoatKit
 
 // Where each dot and name goes on the terminal picker's map: which terminals
 // share a dot, and what it is called (docs/flows/terminal-picker.md). Pure: the
-// map says where a place is in points, and how wide a name is.
+// map says where a place is in points, and how wide a name is. Pinned by
+// picker/cases.json.
 
 /// A terminal on the map.
-struct TerminalDot: Equatable, Identifiable {
-    var id: String
-    var lat: Double
-    var lon: Double
-    var short: String
+public struct TerminalDot: Equatable, Identifiable, Sendable {
+    public var id: String
+    public var lat: Double
+    public var lon: Double
+    public var short: String
     /// A ferry goes there from FROM; always when FROM is being chosen.
-    var reached = true
+    public var reached = true
+
+    public init(id: String, lat: Double, lon: Double, short: String, reached: Bool = true) {
+        self.id = id
+        self.lat = lat
+        self.lon = lon
+        self.short = short
+        self.reached = reached
+    }
 }
 
 /// What the map draws.
-struct TerminalMapContent: Equatable {
+public struct TerminalMapContent: Equatable, Sendable {
     /// The ones to name first come first.
-    var dots: [TerminalDot] = []
-    var selected: String?
+    public var dots: [TerminalDot] = []
+    public var selected: String?
     /// FROM, while TO is being chosen.
-    var from: String?
+    public var from: String?
     /// The pairs to draw a line for.
-    var lines: [[String]] = []
+    public var lines: [[String]] = []
+
+    public init(dots: [TerminalDot] = [], selected: String? = nil, from: String? = nil, lines: [[String]] = []) {
+        self.dots = dots
+        self.selected = selected
+        self.from = from
+        self.lines = lines
+    }
 }
 
 /// One dot as drawn.
-struct DrawnDot: Equatable, Identifiable {
-    var ids: [String]
-    var lat: Double
-    var lon: Double
+public struct DrawnDot: Equatable, Identifiable, Sendable {
+    public var ids: [String]
+    public var lat: Double
+    public var lon: Double
     /// It stands for places a closer look takes apart.
-    var many: Bool
+    public var many: Bool
     /// A ferry goes there, or it is part of the trip.
-    var open: Bool
-    var name: String
+    public var open: Bool
+    public var name: String
     /// Where the name goes; nil when it has no room.
-    var side: TerminalPicker.Side?
+    public var side: TerminalPicker.Side?
 
-    var id: String { ids.joined(separator: "|") }
+    public var id: String { ids.joined(separator: "|") }
 }
 
 /// The map's size in points, where a place is on it, and how large a name is.
-struct TerminalMapSpace {
-    var width: Double
-    var height: Double
-    var at: (_ lat: Double, _ lon: Double) -> (x: Double, y: Double)
-    var textWidth: (String) -> Double
-    var textHeight: Double
+public struct TerminalMapSpace {
+    public var width: Double
+    public var height: Double
+    public var at: (_ lat: Double, _ lon: Double) -> (x: Double, y: Double)
+    public var textWidth: (String) -> Double
+    public var textHeight: Double
     /// Under the button over the map, and the map's credit.
-    var covered: [CGRect] = []
+    public var covered: [CGRect] = []
 
-    func point(_ lat: Double, _ lon: Double) -> CGPoint {
+    public init(
+        width: Double, height: Double, at: @escaping (_ lat: Double, _ lon: Double) -> (x: Double, y: Double),
+        textWidth: @escaping (String) -> Double, textHeight: Double, covered: [CGRect] = []
+    ) {
+        self.width = width
+        self.height = height
+        self.at = at
+        self.textWidth = textWidth
+        self.textHeight = textHeight
+        self.covered = covered
+    }
+
+    public func point(_ lat: Double, _ lon: Double) -> CGPoint {
         let p = at(lat, lon)
         return CGPoint(x: p.x, y: p.y)
     }
@@ -71,15 +97,21 @@ struct TerminalMapSpace {
     }
 }
 
-struct TerminalMapLayout {
+public struct TerminalMapLayout {
     /// Docks this close in degrees share one dot: no zoom takes them apart.
     private static let samePlace = 0.0005
     private static let dot = 10.0
     private static let gap = 3.0
 
-    let lang: String
-    let content: TerminalMapContent
-    let space: TerminalMapSpace
+    public let lang: String
+    public let content: TerminalMapContent
+    public let space: TerminalMapSpace
+
+    public init(lang: String, content: TerminalMapContent, space: TerminalMapSpace) {
+        self.lang = lang
+        self.content = content
+        self.space = space
+    }
 
     private struct Joined {
         var group: TerminalPicker.Group
@@ -92,7 +124,7 @@ struct TerminalMapLayout {
 
     /// Every dot, and its name where there is room. Names keep off the rider's dot too.
     /// Flow: docs/flows/terminal-picker.md#name-the-dots
-    func drawn(rider: (lat: Double, lon: Double)?) -> [DrawnDot] {
+    public func drawn(rider: (lat: Double, lon: Double)?) -> [DrawnDot] {
         let dots = joined()
         // The rider and the button come last, with no names of their own to place.
         let you = rider.map { space.at($0.lat, $0.lon) }.map { [TerminalPicker.Mark(x: $0.x, y: $0.y, w: 0, h: 0)] } ?? []

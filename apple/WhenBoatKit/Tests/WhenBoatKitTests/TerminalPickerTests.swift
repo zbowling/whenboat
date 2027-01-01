@@ -7,6 +7,7 @@ import Testing
 @Suite("Terminal picker")
 struct TerminalPickerTests {
     nonisolated(unsafe) static let doc = Fixtures.json("picker/cases.json")
+    nonisolated(unsafe) static let drawing = doc["dots"] as! [String: Any]
     nonisolated(unsafe) static let naming = doc["labels"] as! [String: Any]
 
     private func number(_ any: Any?) -> Double { (any as! NSNumber).doubleValue }
@@ -60,6 +61,29 @@ struct TerminalPickerTests {
             TerminalPicker.Group(ids: $0["ids"] as! [String], x: number($0["x"]), y: number($0["y"]))
         }
         #expect(TerminalPicker.groups(points) == want)
+    }
+
+    @Test(arguments: Fixtures.ids(drawing["cases"]))
+    func dots(_ id: String) {
+        let c = Fixtures.find(Self.drawing["cases"], id)
+        let dots = (c["dots"] as! [[String: Any]]).map {
+            TerminalDot(
+                id: $0["id"] as! String, lat: number($0["y"]), lon: number($0["x"]), short: $0["short"] as! String,
+                reached: $0["reached"] as! Bool)
+        }
+        let wide = number(Self.drawing["charWidth"])
+        let space = TerminalMapSpace(
+            width: number(Self.drawing["width"]), height: number(Self.drawing["height"]), at: { lat, lon in (lon, lat) },
+            textWidth: { Double($0.count) * wide }, textHeight: number(Self.drawing["textHeight"]))
+        let content = TerminalMapContent(dots: dots, selected: c["selected"] as? String, from: c["from"] as? String)
+        let you = (c["you"] as? [Any]).map { (lat: number($0[1]), lon: number($0[0])) }
+        let drawn = TerminalMapLayout(lang: "en", content: content, space: space).drawn(rider: you)
+        let want = c["drawn"] as! [[String: Any]]
+        #expect(drawn.map(\.ids) == want.map { $0["ids"] as! [String] })
+        #expect(drawn.map(\.many) == want.map { $0["many"] as! Bool })
+        #expect(drawn.map(\.open) == want.map { $0["open"] as! Bool })
+        #expect(drawn.map(\.name) == want.map { $0["name"] as! String })
+        #expect(drawn.map { $0.side?.rawValue } == want.map { $0["side"] as? String })
     }
 
     @Test(arguments: Fixtures.ids(naming["cases"]))

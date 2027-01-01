@@ -424,6 +424,7 @@ Up: [apple](../../../AGENTS.md)
 
 ### [The terminal picker](../../../../docs/flows/terminal-picker.md)
 
+- [TerminalMapLayout.swift](TerminalMapLayout.swift): Where each dot and name goes on the terminal picker's map: which terminals share a dot, and what it is called
 - [TerminalPicker.swift](TerminalPicker.swift): The terminal picker's sheet: the list's sections, a row's second line, what the map opens on, and which dots and names fit on it
 - [TerminalPickerLanes.swift](TerminalPickerLanes.swift): The bends of the lines on the terminal picker's map, so a ferry's line stays on the water
 

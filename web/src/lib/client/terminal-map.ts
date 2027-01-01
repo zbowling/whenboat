@@ -3,31 +3,15 @@
 // which is only ever drawn here. Loaded only when the sheet opens.
 
 import * as maplibregl from "maplibre-gl";
-import {
-  type LatLon,
-  PICKER_APART,
-  type PickerArea,
-  PICKER_AREAS,
-  pickerGroups,
-  pickerLabels,
-  pickerLane,
-} from "../engine/picker";
+import { type LatLon, type PickerDot, pickerDots, pickerLane } from "../engine/picker";
+import type { Lang } from "../engine/i18n";
 import { loadBasemapStyle, prepareBasemap } from "./basemap";
 import { h, setText } from "./dom";
-import { isDark } from "./theme";
-
-export interface TerminalDot {
-  id: string;
-  lat: number;
-  lon: number;
-  short: string;
-  /** A ferry goes there from FROM; always when FROM is being chosen. */
-  reached: boolean;
-}
+import { isDark, THEME_EVENT } from "./theme";
 
 export interface TerminalMapView {
   /** The ones to name first come first. */
-  dots: readonly TerminalDot[];
+  dots: readonly PickerDot[];
   selected: string | null;
   /** FROM, while TO is being chosen. */
   from: string | null;
@@ -43,15 +27,9 @@ export interface TerminalMap {
   remove(): void;
 }
 
-interface Labels {
-  you: string;
-  two: (names: [string, string]) => string;
-  area: (area: PickerArea) => string;
-}
-
 const LOAD_TIMEOUT_MS = 20_000;
-/** Docks this close in degrees share one dot: no zoom takes them apart. */
-const SAME_PLACE = 0.0005;
+/** Out to here the whole Bay fits the lowest map the sheet shows. */
+const FARTHEST_ZOOM = 6.5;
 const NEAREST_ZOOM = 14;
 /** From here in, the streets have names and the rider's dot has its label. */
 const CLOSE_ZOOM = 12;
@@ -110,18 +88,14 @@ function quiet(style: maplibregl.StyleSpecification): maplibregl.StyleSpecificat
   return { ...style, layers };
 }
 
-const apart = (a: TerminalDot, b: TerminalDot) => Math.max(Math.abs(a.lat - b.lat), Math.abs(a.lon - b.lon));
-
-const areaOf = (id: string): PickerArea =>
-  (Object.entries(PICKER_AREAS) as [PickerArea, readonly string[]][]).find(([, ids]) => ids.includes(id))?.[0] ??
-  "more";
-
 /** Throws when the browser can't draw maps; `failed` says the land couldn't be loaded. */
 export function createTerminalMap(o: {
   host: HTMLElement;
   dots: HTMLElement;
   apiBase: string;
-  labels: Labels;
+  lang: () => Lang;
+  /** What the rider's own dot is called. */
+  you: string;
   /** The terminals at the dot that was tapped. */
   onTap: (ids: string[]) => void;
   /** A dot of many places was tapped: the map goes to them. */
@@ -141,7 +115,7 @@ export function createTerminalMap(o: {
     },
     center: [-122.35, 37.85],
     zoom: 9,
-    minZoom: 8,
+    minZoom: FARTHEST_ZOOM,
     maxZoom: 16,
     attributionControl: { compact: false },
     dragRotate: false,
@@ -168,73 +142,31 @@ export function createTerminalMap(o: {
   };
 
   const marks = new Map<string, HTMLElement>();
-  const youEl = h("div", { class: "terminal-you" }, h("span", {}, o.labels.you));
+  const youEl = h("div", { class: "terminal-you" }, h("span", {}, o.you));
 
   /** Every dot and name in its place: on each frame the map moves. */
   function place() {
-    const { clientWidth, clientHeight } = o.host;
-    // One per place, before the distance on screen is looked at.
-    const places: TerminalDot[][] = [];
-    for (const d of view.dots) {
-      const same = places.find(([first]) => first && apart(first, d) < SAME_PLACE);
-      if (same) same.push(d);
-      else places.push([d]);
-    }
-    const on = (d: { lat: number; lon: number }) => map.project([d.lon, d.lat]);
-    const grouped = (some: TerminalDot[][]) =>
-      pickerGroups(some.flatMap(([d]) => (d ? [{ id: d.id, ...xy(on(d)) }] : [])));
-    // A terminal no ferry goes to never joins one that can be picked, and gives way to it.
-    const open = (ds: TerminalDot[]) => ds.some((d) => d.reached || d.id === view.from || d.id === view.selected);
-    const picks = grouped(places.filter(open));
-    const groups = [
-      ...picks,
-      ...grouped(places.filter((p) => !open(p))).filter(
-        (g) => !picks.some((p) => Math.hypot(p.x - g.x, p.y - g.y) < PICKER_APART),
-      ),
-    ];
-    const drawn = groups.map((g) => {
-      const here = places.filter(([d]) => d && g.ids.includes(d.id));
-      const leads = here.flatMap(([d]) => (d ? [d] : []));
-      const [a, b] = leads;
-      const first = a?.short ?? "";
-      const names =
-        leads.length < 2
-          ? [first]
-          : leads.length === 2 && b
-            ? [o.labels.two([first, b.short]), first]
-            : [o.labels.area(areaOf(g.ids[0] ?? "")), first];
-      return { ...g, all: here.flat(), many: leads.length > 1, names };
-    });
-    const size = { dot: DOT, gap: 3, width: clientWidth, height: clientHeight };
-    // Names keep off the rider's dot too: it comes last, with no name of its own to place.
-    const rider = view.you ? [{ ...xy(on(view.you)), w: 0, h: 0 }] : [];
-    const long = pickerLabels(
-      [...drawn.map((g) => ({ x: g.x, y: g.y, w: width(g.names[0] ?? ""), h: LABEL_H })), ...rider],
-      size,
+    const at = (d: { lat: number; lon: number }) => {
+      const { x, y } = map.project([d.lon, d.lat]);
+      return { x, y };
+    };
+    const drawn = pickerDots(
+      o.lang(),
+      view,
+      {
+        dot: DOT,
+        gap: 3,
+        width: o.host.clientWidth,
+        height: o.host.clientHeight,
+        textHeight: LABEL_H,
+        at,
+        textWidth: width,
+      },
+      view.you,
     );
-    const sides = drawn.map((_, i) => ({ side: long[i] ?? null, name: 0 }));
-    // A joined dot whose long name has no room goes by its first terminal's.
-    if (drawn.some((g, i) => g.many && !long[i])) {
-      const mixed = pickerLabels(
-        [
-          ...drawn.map((g, i) => ({
-            x: g.x,
-            y: g.y,
-            w: width((g.many && !long[i] ? g.names[1] : g.names[0]) ?? ""),
-            h: LABEL_H,
-          })),
-          ...rider,
-        ],
-        size,
-      );
-      for (const [i, s] of sides.entries()) {
-        s.side = mixed[i] ?? null;
-        s.name = drawn[i]?.many && !long[i] ? 1 : 0;
-      }
-    }
     const kept = new Set<string>();
-    for (const [i, g] of drawn.entries()) {
-      const key = g.ids.join("|");
+    for (const d of drawn) {
+      const key = d.ids.join("|");
       kept.add(key);
       let el = marks.get(key);
       if (!el) {
@@ -242,20 +174,17 @@ export function createTerminalMap(o: {
         marks.set(key, el);
         o.dots.append(el);
       }
-      const ids = g.all.map((d) => d.id);
-      el.dataset.ids = ids.join(" ");
-      const is = (id: string | null) => id !== null && ids.includes(id);
-      el.classList.toggle("many", g.many);
-      el.classList.toggle("on", !g.many && is(view.selected));
-      el.classList.toggle("from", !g.many && is(view.from) && !is(view.selected));
-      const out = !open(g.all);
-      el.classList.toggle("out", out);
-      el.style.transform = `translate(${g.x}px, ${g.y}px)`;
+      el.dataset.ids = d.ids.join(" ");
+      const is = (id: string | null) => id !== null && d.ids.includes(id);
+      el.classList.toggle("many", d.many);
+      el.classList.toggle("on", !d.many && is(view.selected));
+      el.classList.toggle("from", !d.many && is(view.from) && !is(view.selected));
+      el.classList.toggle("out", !d.open);
+      el.style.transform = `translate(${d.x}px, ${d.y}px)`;
       const [dot, label] = el.children as unknown as [HTMLElement, HTMLElement];
-      setText(dot, g.many && !out ? String(g.all.length) : "");
-      const s = sides[i];
-      setText(label, s?.side ? (g.names[s.name] ?? "") : "");
-      label.dataset.side = s?.side ?? "";
+      setText(dot, d.many && d.open ? String(d.ids.length) : "");
+      setText(label, d.side ? d.name : "");
+      label.dataset.side = d.side ?? "";
     }
     for (const [key, el] of marks)
       if (!kept.has(key)) {
@@ -263,13 +192,12 @@ export function createTerminalMap(o: {
         marks.delete(key);
       }
     if (view.you) {
-      const { x, y } = on(view.you);
+      const { x, y } = at(view.you);
       youEl.style.transform = `translate(${x}px, ${y}px)`;
       youEl.classList.toggle("far", map.getZoom() < CLOSE_ZOOM);
       if (!youEl.isConnected) o.dots.append(youEl);
     } else youEl.remove();
   }
-  const xy = ({ x, y }: { x: number; y: number }) => ({ x, y });
 
   function lines() {
     const src = map.getSource<maplibregl.GeoJSONSource>(LINES);
@@ -338,15 +266,27 @@ export function createTerminalMap(o: {
   o.dots.addEventListener("mousedown", noFocus);
   o.dots.addEventListener("click", tapped);
 
-  void loadBasemapStyle(o.apiBase, AbortSignal.any([gone.signal, AbortSignal.timeout(LOAD_TIMEOUT_MS)])).then(
-    (style) => {
-      // Whole, not as a change to the first style, which would add no land.
-      if (!gone.signal.aborted) map.setStyle(quiet(style), { diff: false });
-    },
-    () => {
-      if (!gone.signal.aborted) o.failed();
-    },
-  );
+  /** Again when the theme changes while the map is up. */
+  let styleSeq = 0;
+  let landed = false;
+  const restyle = () => {
+    const seq = ++styleSeq;
+    const late = () => gone.signal.aborted || seq !== styleSeq;
+    loadBasemapStyle(o.apiBase, AbortSignal.any([gone.signal, AbortSignal.timeout(LOAD_TIMEOUT_MS)])).then(
+      (style) => {
+        // Whole, not as a change to the first style, which would add no land.
+        if (late()) return;
+        landed = true;
+        map.setStyle(quiet(style), { diff: false });
+      },
+      () => {
+        // A map with its land up keeps the colors it has.
+        if (!late() && !landed) o.failed();
+      },
+    );
+  };
+  document.addEventListener(THEME_EVENT, restyle, { signal: gone.signal });
+  restyle();
 
   function show(ids: readonly string[], you: boolean, moves: boolean) {
     const box = new maplibregl.LngLatBounds();
