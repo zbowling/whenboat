@@ -445,6 +445,8 @@
   position: relative;
   flex: 1 1 14rem;
   min-height: 14rem;
+  /* The map's own credit and buttons stay under the list. */
+  isolation: isolate;
 }
 
 .pin-close {
@@ -454,6 +456,88 @@
   z-index: 2;
   border-radius: 50%;
   background: var(--bg);
+}
+
+/* Beside the ×, over the map: the list covers the map only while there is one. */
+.pin-search {
+  position: absolute;
+  top: 16px;
+  inset-inline: 70px 16px;
+  z-index: 2;
+  max-width: 480px;
+}
+
+.pin-search input {
+  width: 100%;
+  height: 44px;
+  padding: 4px 16px;
+  border: 1px solid var(--control);
+  border-radius: 22px;
+  background: var(--bg);
+  color: var(--ink);
+  font: inherit;
+}
+
+.pin-search input::placeholder {
+  color: var(--ink2);
+  opacity: 1;
+}
+
+.pin-found {
+  display: flex;
+  flex-direction: column;
+  max-height: min(50dvh, 23rem);
+  margin-top: 6px;
+  overflow: hidden;
+  border: 1px solid var(--rule);
+  border-radius: 16px;
+  background: var(--bg);
+}
+
+.pin-found[hidden] {
+  display: none;
+}
+
+/* The credit under it always shows. */
+.pin-found [role="listbox"] {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.pin-found [role="option"] {
+  min-height: 48px;
+  padding: 8px 16px;
+  cursor: pointer;
+}
+
+.pin-found [role="option"] + [role="option"] {
+  border-top: 1px solid var(--rule);
+}
+
+.pin-found [role="option"]:hover,
+.pin-found [aria-selected="true"] {
+  background: var(--panel);
+}
+
+.pin-found [aria-selected="true"] {
+  outline: 2px solid var(--blue);
+  outline-offset: -2px;
+}
+
+.pin-found p {
+  padding: 10px 16px;
+  color: var(--ink2);
+  font-size: 0.875rem;
+}
+
+.pin-found .pin-credit {
+  padding-block: 6px 8px;
+  border-top: 1px solid var(--rule);
+  font-size: var(--t-foot);
+}
+
+.pin-found p:empty {
+  display: none;
 }
 
 .pin-card {

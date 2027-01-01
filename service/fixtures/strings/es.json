@@ -707,7 +707,7 @@
     "arrive.noTimetable": "Aún no hay horario para {time|art} {time}",
     "arrive.soonest": "Lo más pronto es alrededor de {time|art} {time}, {diff}",
     "arrive.aboard": "Si vas a bordo, llegas alrededor de {time|art} {time}",
-    "ends.pinSent": "Tu punto se envía a WhenBoat para calcular el tiempo. No lo guardamos.",
+    "ends.pinSent": "Tu búsqueda y tu punto se envían a WhenBoat para encontrar el lugar y calcular el tiempo. No los guardamos.",
     "ends.setFrom": "Indica desde dónde sales",
     "ends.setBy": "Indica a qué hora llegar",
     "ends.from": "Sales desde",
@@ -750,7 +750,7 @@
     "ends.noEstimate": "No hay cálculo para este punto. Podrás indicar los minutos después.",
     "ends.name": "Nombre del lugar",
     "ends.nameHint": "Como Casa o Trabajo",
-    "ends.usePin": "Usar este punto",
+    "ends.usePin": "Usar este lugar",
     "ends.remove": "Quitar {place}",
     "ends.useTime": "Usar {time}",
     "ends.useTimeDay": "Usar {time} {day}",
@@ -758,7 +758,15 @@
     "ends.later": "15 minutos después",
     "ends.column": "Llegas",
     "ends.done": "Listo",
-    "ends.working": "Calculando el tiempo…"
+    "ends.working": "Calculando el tiempo…",
+    "ends.findPlace": "Busca una dirección o marca un punto",
+    "ends.search": "Dirección o lugar",
+    "ends.clearSearch": "Borrar la búsqueda",
+    "ends.suggestions": "Sugerencias",
+    "ends.nearest": "Número más cercano",
+    "ends.checkPin": "Está cerca, pero no es exacto. Mueve el punto al lugar correcto.",
+    "ends.noMatch": "Sin resultados. Prueba con la calle y la ciudad, o toca el mapa.",
+    "ends.searchDown": "La búsqueda no funciona ahora. Toca el mapa."
   },
   "forms": {
     "free": {

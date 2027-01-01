@@ -210,6 +210,42 @@ extension AppModel {
         return await router.ask(question, still: still)
     }
 
+    /// The pin's map has the address field. Not where nothing is sent, or once the service said it has no search here.
+    var findsPlaces: Bool { asksAboutPins && !searchGone && (!config.demo || Self.demoSearch) }
+
+    /// `-WBDemoSearch YES`: the demo's address field, over three made-up answers.
+    private static var demoSearch: Bool {
+        #if DEBUG
+        UserDefaults.standard.bool(forKey: "WBDemoSearch")
+        #else
+        false
+        #endif
+    }
+
+    /// What a typed address could mean. The demo asks nothing.
+    func find(_ text: String) async -> SearchReply {
+        guard findsPlaces else { return .down }
+        if config.demo {
+            // A text that ends so is never answered, for the keyboard's Search in a UI test.
+            if text.hasSuffix("wait") { try? await Task.sleep(for: .seconds(600)) }
+            return Self.demoPlaces(text)
+        }
+        let reply = await PlaceSearch.ask(base: config.apiBase, region: "sfbay", text)
+        if reply == .noSearch { searchGone = true }
+        return reply
+    }
+
+    private static func demoPlaces(_ text: String) -> SearchReply {
+        let all = [
+            FoundPlace(kind: .address, name: "1355 Market Street", detail: "San Francisco", latE6: 37_776_700, lonE6: -122_416_600),
+            FoundPlace(kind: .near, name: "1323 Market Street", detail: "Oakland", latE6: 37_811_200, lonE6: -122_279_300),
+            FoundPlace(kind: .place, name: "Pier 39", detail: "San Francisco", latE6: 37_808_700, lonE6: -122_409_800),
+        ]
+        return .found(
+            all.filter { $0.name.localizedCaseInsensitiveContains(text) },
+            attribution: "© OpenStreetMap contributors, Overture Maps Foundation")
+    }
+
     /// Better minutes for the places on screen: the screen draws again when they come.
     /// Flow: docs/flows/arrive-by.md#ask-the-router
     func askFor(_ questions: [RouteQuestion]) {

@@ -244,6 +244,10 @@ Up: [apple](../../../AGENTS.md)
 
 - [FixedPair.swift](FixedPair.swift): The one route of a single-route companion app, defined by terminal ids, and how its choices live in `UserSettings`
 
+### [Address search](../../../../docs/domain/address-search.md)
+
+- [PlaceSearch.swift](PlaceSearch.swift): Asks the service what the text in the address field could mean
+
 ### [Advisories (owner-written banners)](../../../../docs/domain/advisories.md)
 
 - [Advisories.swift](Advisories.swift): Advisory banners: which notice a view shows

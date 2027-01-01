@@ -97,7 +97,7 @@ LOCATION
 The Mac app never asks for location and never uses it. The location purpose string and background modes in the app's shared Info.plist apply only to iPhone and iPad, and the Mac sandbox has no location entitlement. Apart from a pin and the two options below, our server gets only requests for public ferry data and map files.
 
 LEAVING FROM AND ARRIVE BY (NEW)
-1. Click "Set where you're leaving from". Choose walk, bike, drive or "Custom time", then "Drop a pin on the map" (Apple Maps), click a spot and "Use this pin".
+1. Click "Set where you're leaving from". Choose walk, bike, drive or "Custom time", then "Find an address or drop a pin" (Apple Maps), type an address or click a spot, and "Use this place".
 2. Click "Set arrive by time" set "Be there by" and click "Done". WhenBoat picks the boat, says when to leave and when you'd arrive. If none gets there in time it says "Can't make 9:00 AM" and the soonest arrival.
 A pin is a place the rider picks, not the Mac's location. Its position, rounded to about 50 m, goes to our server to work out the walk, bike ride and drive, and isn't kept. Saved places stay on the Mac. Without a connection the map is off, and the rider can pick the minutes.
 

@@ -100,6 +100,8 @@ data class EndsSheetUi(
     /** This device has location, so `Where you are now` can be offered. */
     val canLocate: Boolean = false,
     val online: Boolean = true,
+    /** The pin's map has the address field. */
+    val searches: Boolean = false,
 ) {
     val fromId: String get() =
         main.route
@@ -753,7 +755,7 @@ private fun Card(content: @Composable ColumnScope.() -> Unit) =
 @Composable
 private fun RowRule() = Hairline(Modifier.padding(start = ROW_ICON + ICON_TO_TEXT))
 
-/** `Drop a pin on the map`, or why it can't be done now. Nothing once every place is taken. */
+/** `Find an address or drop a pin`, or why it can't be done now. Nothing once every place is taken. */
 @Composable
 private fun PinRow(
     ui: EndsSheetUi,
@@ -774,7 +776,8 @@ private fun PinRow(
         }
 
         else -> {
-            ChoiceRow(tr(lang, "ends.dropPin"), null, WhenBoatIcons.Map, null, onPin, Modifier.testTag("ends-drop-pin"))
+            val label = tr(lang, if (ui.searches) "ends.findPlace" else "ends.dropPin")
+            ChoiceRow(label, null, WhenBoatIcons.Map, null, onPin, Modifier.testTag("ends-drop-pin"))
         }
     }
 }

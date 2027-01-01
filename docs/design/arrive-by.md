@@ -128,7 +128,7 @@ chosen place has no minutes.
 
 **Leaving from.** First `How are you getting to the ferry?`: `Walk`, `Bike`,
 `Drive` or `Custom time`, each glyph over its label. Then `Where are you leaving
-from?`: `Where you are now`, the saved places, `Drop a pin on the map`. The way
+from?`: `Where you are now`, the saved places, `Find an address or drop a pin`. The way
 sets the words and the minutes of every place in the list, the place chosen next
 and a new pin. A place with no walking time says `Too far to walk` when another way
 has one, else `Set the minutes`.
@@ -160,7 +160,7 @@ a place that puts it out of reach moves it to the next one, until the rider sets
 a time themselves. Then
 `How are you getting there from the ferry?`, with the same four ways, kept apart
 from the way to the ferry. Then `Where are you going?`: the saved places, `Your
-usual time`, `Just the ferry terminal`, `Drop a pin on the map`.
+usual time`, `Just the ferry terminal`, `Find an address or drop a pin`.
 
 The answer comes last, in a box that stays in view at the bottom while the rest
 scrolls: `Leave by 8:03 · 8:20 ferry` and `There about 8:52 · 8 min early`. When
@@ -177,10 +177,10 @@ row is gone until one is removed.
 **The pin.** The Live boats 2D map, the terminal's marker, and a pin the rider
 moves with a tap, a drag or the arrow keys. The pin's point stands on the exact
 spot tapped, and that spot is what is saved. The card below it says `12 min walk
-from the ferry`, with the modes, a name field, `Your pin goes to WhenBoat to
-work out the time. We don't keep it.` and `Use this pin`. The map starts at the
-place in use, else at the terminal. The modes start on the way picked in the
-sheet. While the router works
+from the ferry`, with the modes, a name field, `Your search and your pin go to
+WhenBoat to find the place and work out the time. We don't keep them.` and `Use
+this place`. The map starts at the place in use, else at the terminal. The modes
+start on the way picked in the sheet. While the router works
 it says `Working out the time…`
 ([rules](../domain/arrive-by.md#what-is-asked-about-a-place)). It credits
 `© OpenStreetMap contributors`. In the apps it takes 62 % of the height at most
@@ -189,6 +189,25 @@ and scrolls at large text, so the map stays in view.
 A pin saved with the name of a saved place moves that place, at every terminal
 that uses it. The minutes the rider gave the place go, since they were for the
 old spot. A pin with no name is always another place.
+
+**The address field.** Over the top of the pin's map: `Address or place`. It
+doesn't take the focus by itself, so the map shows first. While the rider types,
+up to six suggestions open under it, each a name over its city, with the credit
+always in view below them ([address-search.md](../domain/address-search.md)). In
+the apps the card makes room while the rider is in the field. The keyboard's
+search key takes the first suggestion.
+
+A pick moves the pin and the map, close in, and from there it is a pin like any
+other: the same rounding, question and name field. The place's name goes into the
+name field, by as many whole words as fit, unless the rider wrote one. The
+nearest number is another address, so it leaves the name empty. A suggestion that isn't the exact spot says
+so: `Nearest number` before its city, and the card's first line is `Close, but not
+exact. Move the pin to the right spot.` until the pin is moved. When nothing fits:
+`Nothing found. Try the street and city, or tap the map.` When the service can't
+answer: `Search isn't working right now. Tap the map instead.`
+
+The field hides with no connection, where the service has no address search, and
+where a pin isn't sent. There the row in the sheet is `Drop a pin on the map`.
 
 **With no connection** the pin row is replaced by one line that says the map is
 off. Saved places and minutes work.
@@ -205,16 +224,16 @@ off. Saved places and minutes work.
 A name is one line, trimmed, of at most 24 characters. A character is never cut
 in half.
 
-Only a pin's rounded point is sent, to be timed
-([rules](../domain/arrive-by.md#what-is-asked-about-a-place)). Resetting
+Only the text typed to find a place, and a pin's rounded point to be timed, are
+sent ([rules](../domain/arrive-by.md#what-is-asked-about-a-place)). Resetting
 WhenBoat erases all of it.
 
 <!-- files -->
 
 ## Code that follows this page
 
-- **Apple:** [AppModel+Ends.swift](../../apple/WhenBoat/App/AppModel+Ends.swift), [ClockState+Ends.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/ClockState+Ends.swift), [EndsRoute.swift](../../apple/WhenBoat/Views/EndsRoute.swift), [EndsSheets.swift](../../apple/WhenBoat/Views/EndsSheets.swift), [OnlineWatch.swift](../../apple/WhenBoat/Services/OnlineWatch.swift), [PinScreen.swift](../../apple/WhenBoat/Views/PinScreen.swift), [RouteEndRow.swift](../../apple/WhenBoatKit/Sources/WhenBoatUI/RouteEndRow.swift), [TripEnds.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/TripEnds.swift)
-- **Android:** [Ends.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/Ends.kt), [EndsController.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/EndsController.kt), [EndsRoute.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/EndsRoute.kt), [EndsSheets.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/EndsSheets.kt), [PinMap.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/PinMap.kt), [PinScreen.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/PinScreen.kt), [RouteModel.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/RouteModel.kt), [ScreenActions.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/ScreenActions.kt), [StoredEnds.kt](../../android/app/src/main/kotlin/dev/whenboat/app/trips/StoredEnds.kt), [TripEnds.kt](../../android/app/src/main/kotlin/dev/whenboat/app/trips/TripEnds.kt)
+- **Apple:** [AddressField.swift](../../apple/WhenBoat/Views/AddressField.swift), [AppModel+Ends.swift](../../apple/WhenBoat/App/AppModel+Ends.swift), [ClockState+Ends.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/ClockState+Ends.swift), [EndsRoute.swift](../../apple/WhenBoat/Views/EndsRoute.swift), [EndsSheets.swift](../../apple/WhenBoat/Views/EndsSheets.swift), [OnlineWatch.swift](../../apple/WhenBoat/Services/OnlineWatch.swift), [PinScreen.swift](../../apple/WhenBoat/Views/PinScreen.swift), [RouteEndRow.swift](../../apple/WhenBoatKit/Sources/WhenBoatUI/RouteEndRow.swift), [TripEnds.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/TripEnds.swift)
+- **Android:** [AddressField.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/AddressField.kt), [Ends.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/Ends.kt), [EndsController.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/EndsController.kt), [EndsRoute.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/EndsRoute.kt), [EndsSheets.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/EndsSheets.kt), [PinMap.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/PinMap.kt), [PinScreen.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/PinScreen.kt), [RouteModel.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/RouteModel.kt), [ScreenActions.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/ScreenActions.kt), [StoredEnds.kt](../../android/app/src/main/kotlin/dev/whenboat/app/trips/StoredEnds.kt), [TripEnds.kt](../../android/app/src/main/kotlin/dev/whenboat/app/trips/TripEnds.kt)
 - **Web:** [EndsSheets.astro](../../web/src/components/EndsSheets.astro), [ends-ui.ts](../../web/src/lib/client/ends-ui.ts), [ends.ts](../../web/src/lib/client/ends.ts), [pin-map.ts](../../web/src/lib/client/pin-map.ts)
 
 <!-- /files -->

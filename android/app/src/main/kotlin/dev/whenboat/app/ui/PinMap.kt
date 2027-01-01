@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
@@ -56,6 +57,9 @@ private const val MICRO = 1e6
 
 /** Around where the pin starts, some 3.5 km across; the bay when that isn't known. */
 private const val NEAR_ZOOM = 12.8
+
+/** Close enough to see the block a found address is on. */
+private const val FOUND_ZOOM = 16.0
 private const val BAY_ZOOM = 9.8
 
 /** The pin's outline; [pinPath] draws it from its point up. */
@@ -142,6 +146,10 @@ private fun MapWithPin(
     }
     AndroidView(factory = { view }, modifier = Modifier.fillMaxSize())
     val m = map ?: return
+    LaunchedEffect(m, events.show) {
+        val spot = events.show?.at ?: return@LaunchedEffect
+        m.moveCamera(CameraUpdateFactory.newLatLngZoom(spot.latLng(), maxOf(m.cameraPosition.zoom, FOUND_ZOOM)))
+    }
     val at = remember(pin, moved, m) { m.projection.toScreenLocation(pin.latLng()) }
     val name = tr(rememberEngineLanguage(), "ends.pinned")
     val target = with(LocalDensity.current) { Space.target.toPx() }

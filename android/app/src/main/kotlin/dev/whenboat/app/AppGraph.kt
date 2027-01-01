@@ -28,6 +28,7 @@ import dev.whenboat.app.data.LikelyBoats
 import dev.whenboat.app.data.NoAdvisories
 import dev.whenboat.app.data.ParkingStore
 import dev.whenboat.app.data.PlaceRouter
+import dev.whenboat.app.data.PlaceSearch
 import dev.whenboat.app.data.RegionContent
 import dev.whenboat.app.data.RegionStore
 import dev.whenboat.app.data.SandboxRules
@@ -264,6 +265,9 @@ class AppGraph(
 
     /** `More exact times`: the rider's choice and the router's answers about where they were. Live data only. */
     val exact by lazy { ExactTimes(File(deviceDir, "exact-times.json")) { systemClock.instant() } }
+
+    /** The address field over the pin's map. */
+    val search = PlaceSearch(api, BuildConfig.REGION)
 
     // Lazy: even looking up filesDir touches the disk, and the graph is built on the main thread.
     private val rootDir by lazy { root ?: app.filesDir }

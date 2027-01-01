@@ -707,7 +707,7 @@
     "arrive.noTimetable": "尚無 {time} 的時刻表",
     "arrive.soonest": "最早約 {time} 到達，{diff}",
     "arrive.aboard": "若你已在船上，約 {time} 到達",
-    "ends.pinSent": "標記的地點會傳送給 WhenBoat 來計算時間。我們不會保存。",
+    "ends.pinSent": "你的搜尋內容和標記的地點會傳送給 WhenBoat 來尋找地點並計算時間。我們不會保存。",
     "ends.setFrom": "設定出發地點",
     "ends.setBy": "設定抵達時間",
     "ends.from": "出發地點",
@@ -750,7 +750,7 @@
     "ends.noEstimate": "無法估算這個地點。接下來可以設定分鐘數。",
     "ends.name": "為地點命名",
     "ends.nameHint": "例如「家」或「公司」",
-    "ends.usePin": "使用這個標記",
+    "ends.usePin": "使用這個地點",
     "ends.remove": "移除{place}",
     "ends.useTime": "改為 {time}",
     "ends.useTimeDay": "改為{day}{time}",
@@ -758,7 +758,15 @@
     "ends.later": "延後 15 分鐘",
     "ends.column": "抵達",
     "ends.done": "完成",
-    "ends.working": "正在計算時間…"
+    "ends.working": "正在計算時間…",
+    "ends.findPlace": "尋找地址或標記地點",
+    "ends.search": "地址或地點",
+    "ends.clearSearch": "清除搜尋內容",
+    "ends.suggestions": "建議",
+    "ends.nearest": "最近的門牌號碼",
+    "ends.checkPin": "很接近，但不精確。請把標記移到正確的位置。",
+    "ends.noMatch": "找不到結果。請試試街道和城市，或點一下地圖。",
+    "ends.searchDown": "目前無法搜尋。請點一下地圖。"
   },
   "forms": {}
 }
