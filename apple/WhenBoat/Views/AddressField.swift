@@ -8,10 +8,12 @@ struct AddressField: View {
     @Environment(AppModel.self) private var model
     /// The rider is in the field.
     @FocusState.Binding var typing: Bool
+    /// How often the rider has moved the pin themselves, which ends the search.
+    let moves: Int
     let pick: (FoundPlace) -> Void
 
     @State private var text = ""
-    /// The name a pick left in the field, which isn't a question.
+    /// The text a pick or a spot chosen on the map left in the field, which isn't a question.
     @State private var picked: String?
     @State private var reply: SearchReply?
     /// The text the reply is about. A tap may take from an earlier text's list, the keyboard's Search may not.
@@ -45,6 +47,7 @@ struct AddressField: View {
         .padding(.vertical, 8)
         // A pick ends a question still open, even when its name is the text already there.
         .task(id: [text, picked]) { await ask() }
+        .onChange(of: moves) { picked = text }
     }
 
     private func ask() async {

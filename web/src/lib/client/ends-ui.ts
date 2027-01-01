@@ -636,6 +636,8 @@ export function createEnds(deps: EndsDeps) {
         onMove: (p) => {
           if (gone() || !pin) return;
           if (pin.found && (pin.found.lat !== p.lat || pin.found.lon !== p.lon)) pin.found = null;
+          // They chose a spot on the map: no list comes up over it.
+          if (!pin.found) placeSearch.close();
           pinMoved(p);
         },
       });

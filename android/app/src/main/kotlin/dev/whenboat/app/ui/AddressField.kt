@@ -52,10 +52,14 @@ import kotlinx.coroutines.delay
 private val FIELD_SHAPE = RoundedCornerShape(16.dp)
 private val FIELD_WIDTH = 480.dp
 
-/** [onTyping]: the rider is in the field, so the keyboard is up. [onNone]: there is no search here. */
+/**
+ * [moves]: how often the rider has moved the pin themselves, which ends the search. [onTyping]: the rider is in the
+ * field, so the keyboard is up. [onNone]: there is no search here.
+ */
 @Composable
 internal fun AddressField(
     ask: suspend (String) -> SearchReply,
+    moves: Int,
     onTyping: (Boolean) -> Unit,
     onPick: (FoundPlace) -> Unit,
     onNone: () -> Unit,
@@ -65,7 +69,7 @@ internal fun AddressField(
     val focus = LocalFocusManager.current
     // In memory only: saved state would keep what they typed on the device.
     var text by remember { mutableStateOf("") }
-    // The text in the field is a place's name, not a question.
+    // The text in the field is a place's name, or the rider chose a spot on the map instead: not a question.
     var picked by remember { mutableStateOf(false) }
     var reply by remember { mutableStateOf<SearchReply?>(null) }
     // The text the reply is about. A tap may take from an earlier text's list, the keyboard's Search may not.
@@ -81,6 +85,7 @@ internal fun AddressField(
         answered = text
         if (reply == SearchReply.None) onNone()
     }
+    LaunchedEffect(moves) { if (moves > 0) picked = true }
     val pick = { p: FoundPlace ->
         text = p.name
         picked = true

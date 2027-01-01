@@ -31,6 +31,8 @@ struct PinScreen: View {
     @State private var working = false
     /// The pin is near the found place, not on it.
     @State private var rough = false
+    /// How often the rider has moved the pin themselves, which ends the address search.
+    @State private var moves = 0
     /// The name the field was given from a found place, which another one may replace: never the rider's own.
     @State private var given = ""
     @State private var network = OnlineWatch()
@@ -73,7 +75,7 @@ struct PinScreen: View {
                     .accessibilityIdentifier("pin-card")
                 }
             }
-            .overlay(alignment: .top) { if searches { AddressField(typing: $typing, pick: found) } }
+            .overlay(alignment: .top) { if searches { AddressField(typing: $typing, moves: moves, pick: found) } }
         }
         .navigationTitle(tr(leg == .to ? "ends.whereFrom" : "ends.whereTo"))
         #if os(iOS)
@@ -206,6 +208,7 @@ struct PinScreen: View {
         guard let at = proxy.convert(point, from: .global) else { return }
         typing = false
         rough = false
+        moves += 1
         pin = DirectionsPoint(latE6: Int((at.latitude * 1_000_000).rounded()), lonE6: Int((at.longitude * 1_000_000).rounded()))
     }
 
@@ -218,6 +221,7 @@ struct PinScreen: View {
         default: p.lonE6 += Self.step
         }
         rough = false
+        moves += 1
         pin = p
     }
 

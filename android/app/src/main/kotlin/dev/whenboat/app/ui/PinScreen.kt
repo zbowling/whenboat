@@ -172,7 +172,9 @@ internal fun PinScreen(
     var spot by remember { mutableStateOf<FoundSpot?>(null) }
     // The pin is near the place, not on it.
     var rough by rememberSaveable { mutableStateOf(false) }
+    var moves by remember { mutableIntStateOf(0) }
     val moveByRider = { p: DirectionsPoint ->
+        moves++
         rough = false
         spot = null
         move(p)
@@ -237,6 +239,7 @@ internal fun PinScreen(
             if (search != null) {
                 AddressField(
                     search,
+                    moves,
                     onTyping = { typing = it },
                     onPick = { found ->
                         move(found.at)

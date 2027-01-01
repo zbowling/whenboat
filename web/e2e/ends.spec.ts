@@ -943,6 +943,24 @@ test("Enter takes nothing from an earlier text's list", async ({ page }) => {
   await expect(sheet.getByLabel("Name this place")).toHaveValue("Pier 39");
 });
 
+test("a spot chosen on the map ends the search", async ({ page }) => {
+  await open(page);
+  const { asked, sheet, field } = await openPin(page);
+  const { promise, resolve } = Promise.withResolvers<undefined>();
+  asked.hold = promise;
+  await field.fill("pier");
+  await expect.poll(() => asked.texts).toEqual(["pier"]);
+  await sheet.locator(".pin-mark").press("ArrowUp");
+  resolve(undefined);
+  await page.waitForTimeout(300);
+  await expect(sheet.getByRole("listbox")).toBeHidden();
+  await expect(field).toHaveValue("pier");
+  // The same search again, once they type.
+  await field.press("End");
+  await field.pressSequentially(" ");
+  await expect(sheet.getByRole("option")).toHaveCount(1);
+});
+
 test("Escape closes the list first, and a text that finds nothing says so", async ({ page }) => {
   await open(page);
   const { asked, sheet, field } = await openPin(page);
