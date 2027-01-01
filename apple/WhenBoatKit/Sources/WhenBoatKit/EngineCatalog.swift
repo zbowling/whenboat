@@ -808,7 +808,6 @@ private let engineCatalogEn: [String: String] = [
     "picker.nearMe": "Near me",
     "picker.you": "You",
     "picker.seeYou": "Turn on location to see yourself on the map",
-    "picker.count": "{n} terminals",
     "picker.map": "Map of the ferry terminals",
     "picker.mapOff": "The map didn't load. Pick a terminal from the list.",
     "@space.one": "space",
@@ -1614,7 +1613,6 @@ private let engineCatalogEs: [String: String] = [
     "picker.nearMe": "Cerca de mí",
     "picker.you": "Tú",
     "picker.seeYou": "Activa la ubicación para verte en el mapa",
-    "picker.count": "{n} terminales",
     "picker.map": "Mapa de las terminales de ferry",
     "picker.mapOff": "El mapa no se cargó. Elige una terminal de la lista.",
     "@free.one": "libre",
@@ -2424,7 +2422,6 @@ private let engineCatalogZhHant: [String: String] = [
     "picker.nearMe": "我附近",
     "picker.you": "你",
     "picker.seeYou": "開啟定位，在地圖上看到自己的位置",
-    "picker.count": "{n} 個碼頭",
     "picker.map": "渡輪碼頭地圖",
     "picker.mapOff": "地圖無法載入。請從列表選擇碼頭。",
 ]
@@ -3212,7 +3209,6 @@ private let engineCatalogZhHans: [String: String] = [
     "picker.nearMe": "我附近",
     "picker.you": "你",
     "picker.seeYou": "开启定位，在地图上看到自己的位置",
-    "picker.count": "{n} 个码头",
     "picker.map": "渡轮码头地图",
     "picker.mapOff": "地图无法载入。请从列表选择码头。",
 ]
@@ -4000,7 +3996,6 @@ private let engineCatalogTl: [String: String] = [
     "picker.nearMe": "Malapit sa akin",
     "picker.you": "Ikaw",
     "picker.seeYou": "I-on ang lokasyon para makita ang sarili mo sa mapa",
-    "picker.count": "{n} terminal",
     "picker.map": "Mapa ng mga terminal ng ferry",
     "picker.mapOff": "Hindi na-load ang mapa. Pumili ng terminal sa listahan.",
 ]
@@ -4788,7 +4783,6 @@ private let engineCatalogVi: [String: String] = [
     "picker.nearMe": "Gần tôi",
     "picker.you": "Bạn",
     "picker.seeYou": "Bật vị trí để thấy mình trên bản đồ",
-    "picker.count": "{n} bến",
     "picker.map": "Bản đồ các bến phà",
     "picker.mapOff": "Không tải được bản đồ. Hãy chọn bến trong danh sách.",
 ]

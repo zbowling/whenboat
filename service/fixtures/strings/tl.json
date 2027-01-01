@@ -784,7 +784,6 @@
     "picker.nearMe": "Malapit sa akin",
     "picker.you": "Ikaw",
     "picker.seeYou": "I-on ang lokasyon para makita ang sarili mo sa mapa",
-    "picker.count": "{n} terminal",
     "picker.map": "Mapa ng mga terminal ng ferry",
     "picker.mapOff": "Hindi na-load ang mapa. Pumili ng terminal sa listahan."
   },

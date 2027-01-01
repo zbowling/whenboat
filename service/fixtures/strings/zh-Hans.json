@@ -784,7 +784,6 @@
     "picker.nearMe": "我附近",
     "picker.you": "你",
     "picker.seeYou": "开启定位，在地图上看到自己的位置",
-    "picker.count": "{n} 个码头",
     "picker.map": "渡轮码头地图",
     "picker.mapOff": "地图无法载入。请从列表选择码头。"
   },
