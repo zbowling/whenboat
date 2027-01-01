@@ -1,10 +1,11 @@
 """Ordinary homes from a drive, with one short look each: code flattens their fronts onto one sheet, a model fills in a line a home, and code draws it.
 
-homes.py flat WORK AREA I,J OUT VIDEO [from=S] [to=S] [lean=D] [most=N]   sheets of fronts along a part of a drive, in seconds: OUT/sheet-N.jpg and OUT/homes.json
+homes.py flat WORK AREA I,J OUT VIDEO [from=S] [to=S] [mount=D] [lean=D] [most=N]   sheets of fronts along a part of a drive, in seconds: OUT/sheet-N.jpg and OUT/homes.json
 homes.py flat WORK AREA I,J OUT PHOTOS [most=N]                          the same from street.py's folder of public photos
 homes.py read OUT MODEL [at=N]                                          asks a model for each sheet, N at once, and writes OUT/forms.json and what it cost
 homes.py draw WORK AREA I,J OUT TILES                                   builds the square with those fronts in a scratch folder, TILES, and without them in TILES-before
-homes.py show WORK AREA I,J OUT TILES [most=N]                          OUT/show.jpg: the photo, the map before and the map after, side by side
+homes.py show WORK AREA I,J OUT TILES [most=N] [blur=yes]               OUT/show.jpg: the photo, the map before and the map after, side by side.
+                                                                        Blur people and vehicles in any picture that leaves the project
 
 README.md beside this file has the form. Homes within 400 m of a drive's first and last point are left out: a drive often starts at somebody's home."""
 import base64, json, math, os, pickle, subprocess, sys, tempfile, time
@@ -38,6 +39,9 @@ def built(work, area, square, out, tiles=None, change=None):
     code = ("import sys,runpy;sys.path[:0]=[{0!r},{1!r}];import homes;homes.hook({2!r},{3});sys.argv=['build.py',{4!r},{5!r},{6!r},{7!r},{8!r}];"
             "runpy.run_path({0!r}+'/build.py',run_name='__main__')").format(str(HERE.parent), str(HERE), str(path), repr(str(change)) if change else None, str(work / "data"), str(work / "scans"), str(tiles or out / "none"), area, square)
     (tiles or out / "none").mkdir(parents=True, exist_ok=True)
+    if not (edge := work / "data/inland.wkt").exists():
+        # Only make.py, with every area's maps, can tell where land goes on without tiles. This says nowhere near; make.py writes over it.
+        edge.write_text("MULTILINESTRING ((900000 900000, 900100 900000))")
     done = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True)
     if not path.exists() or done.returncode:
         sys.exit(done.stderr[-2000:])
@@ -315,12 +319,13 @@ def draw(work, area, square, out, tiles):
 def show(work, area, square, out, tiles, *rest):
     import footage, serve
     work, out, tiles = (Path(p).resolve() for p in (work, out, tiles))
-    most = int(dict(a.split("=", 1) for a in rest).get("most", 8))
+    facts = dict(a.split("=", 1) for a in rest)
+    most = int(facts.get("most", 8))
     forms, name = json.loads((out / "forms.json").read_text()), f"{area}-{square.replace(',', '-')}"
     forms = [forms[k] for k in np.unique(np.linspace(0, len(forms) - 1, most).astype(int))]
     (mine, stand), (_, was) = (serve.stand(folder, [name]) for folder in (tiles, Path(f"{tiles}-before")))
     _, height = job.ground(work, area)
-    jobs, blur = [], footage.Blur()
+    jobs, blur = [], footage.Blur() if facts.get("blur") == "yes" else None
     for t in forms:
         a, b = np.array(t["a"]), np.array(t["b"])
         middle, along = (a + b) / 2, (b - a) / np.linalg.norm(b - a)
@@ -331,7 +336,8 @@ def show(work, area, square, out, tiles, *rest):
     serve.shoot(jobs, out)
     rows = []
     for t in forms:
-        im, _ = blur(cv2.imread(str(out / f"home-{t['sheet']}-{t['n']}.png")))
+        im = cv2.imread(str(out / f"home-{t['sheet']}-{t['n']}.png"))
+        im = blur(im)[0] if blur else im
         k = min(640 / im.shape[1], 440 / im.shape[0])
         im = cv2.resize(im, None, fx=k, fy=k)
         cell = np.full((440, 640, 3), 255, "u1")
