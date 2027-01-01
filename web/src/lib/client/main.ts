@@ -1675,7 +1675,10 @@ export function boot() {
     setText($("tt-sub"), `${board.from.shortName} → ${board.to.shortName}`);
     const days = $("tt-days");
     const today = localDate(now, board.timeZone);
-    const options = dateOptions(board, now, uiLang(), rows).map((o) => ({ ...o, day: rowsOn(rows, o.date, today) }));
+    // A date shows its boats or its one line: today has neither once its last boat has gone.
+    const options = dateOptions(board, now, uiLang(), rows)
+      .map((o) => ({ ...o, day: rowsOn(rows, o.date), note: dateLine(o.date, o.status, today, uiLang()) }))
+      .filter((o) => o.day.length > 0 || o.note !== null);
     const listed = options.flatMap((o) => o.day);
     drawConnectionsNote(listed.some((r) => lines.has(r.sailingId)));
     // One set of columns for every day, so they line up down the list.
@@ -1684,8 +1687,6 @@ export function boot() {
     const sections = options.map((o) => {
       const day = o.day;
       const lot = parkingOn(day, marginMinutes, board.from.id, now);
-      // Per-pair status: a service date always has a row for this pair.
-      const note = dateLine(o.date, o.status, today, uiLang());
       const id = `tt-${o.date}`;
       return h(
         "section",
@@ -1721,7 +1722,7 @@ export function boot() {
             )
           : null,
         lot?.demo ? h("p", { class: "tt-note" }, ui("about.demo")) : null,
-        note ? h("p", { class: "tt-note" }, note) : null,
+        o.note ? h("p", { class: "tt-note" }, o.note) : null,
       );
     });
     replaceRows(days, sections);

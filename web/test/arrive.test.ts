@@ -110,7 +110,7 @@ describe("the table with a time set", () => {
   it("shows no arrival for a suspended boat", () => {
     const rows = tableOf("a-suspended-boat-is-not-promised");
     expect(rows[0]).toEqual({ dep: "5:20", arrives: null });
-    expect(rows[1]?.arrives).toBe("6:30");
+    expect(rows[1]?.arrives).toBe("6:30 PM");
   });
 });
 

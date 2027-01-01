@@ -231,7 +231,7 @@
         "expect": {
           "cell": {
             "h12": {
-              "time": "5:45",
+              "time": "5:45 PM",
               "day": null
             },
             "h24": {
@@ -283,7 +283,7 @@
         "expect": {
           "cell": {
             "h12": {
-              "time": "12:10",
+              "time": "12:10 AM",
               "day": "tomorrow"
             },
             "h24": {
@@ -335,7 +335,7 @@
         "expect": {
           "cell": {
             "h12": {
-              "time": "12:10",
+              "time": "12:10 AM",
               "day": null
             },
             "h24": {
@@ -387,7 +387,7 @@
         "expect": {
           "cell": {
             "h12": {
-              "time": "7:35",
+              "time": "7:35 AM",
               "day": null
             },
             "h24": {
@@ -439,7 +439,7 @@
         "expect": {
           "cell": {
             "h12": {
-              "time": "12:15",
+              "time": "12:15 AM",
               "day": "Wed"
             },
             "h24": {
@@ -491,7 +491,7 @@
         "expect": {
           "cell": {
             "h12": {
-              "time": "12:15",
+              "time": "12:15 AM",
               "day": "Mon Dec 14"
             },
             "h24": {
@@ -543,7 +543,7 @@
         "expect": {
           "cell": {
             "h12": {
-              "time": "1:15",
+              "time": "1:15 AM",
               "day": null
             },
             "h24": {
@@ -595,7 +595,7 @@
         "expect": {
           "cell": {
             "h12": {
-              "time": "5:45",
+              "time": "5:45 PM",
               "day": null
             },
             "h24": {
@@ -646,7 +646,7 @@
         "expect": {
           "cell": {
             "h12": {
-              "time": "5:45",
+              "time": "5:45 PM",
               "day": null
             },
             "h24": {
@@ -698,7 +698,7 @@
         "expect": {
           "cell": {
             "h12": {
-              "time": "6:40",
+              "time": "6:40 PM",
               "day": null
             },
             "h24": {
@@ -750,7 +750,7 @@
         "expect": {
           "cell": {
             "h12": {
-              "time": "9:55",
+              "time": "9:55 AM",
               "day": null
             },
             "h24": {
@@ -802,7 +802,7 @@
         "expect": {
           "cell": {
             "h12": {
-              "time": "12:10",
+              "time": "12:10 AM",
               "day": "tomorrow"
             },
             "h24": {
@@ -933,7 +933,7 @@
         "expect": {
           "cell": {
             "h12": {
-              "time": "5:45",
+              "time": "5:45 PM",
               "day": null
             },
             "h24": {
@@ -1074,7 +1074,7 @@
     ]
   },
   "tableCells": {
-    "description": "tableCells(row, leaveBy, sailing, now, timeZone, clock): a row's status and arrival, as the answer's rows give them, set out in the timetable's columns. leave: the leave time when the status is `leave {time}`, else null (the cell is a dash). words: the status when it is neither the leave time nor the arrival (`cancelled`, `past leave time`, `departed`), for the line under the times, else null. arrives: arrivalCell when the row says its arrival, in arrival or (at the terminal, or too far) as its status, else null. The words are the engine's, never shortened.",
+    "description": "tableCells(row, leaveBy, sailing, now, timeZone, clock): a row's status and arrival, as the answer's rows give them, set out in the timetable's columns. Every time in a column says its half of the day (`5:00 PM`). leave: the leave time when the status is `leave {time}`, else null (the cell is a dash). departs: the timetable departure. words: the status when it is neither the leave time nor the arrival (`cancelled`, `past leave time`, `departed`), for the line under the times, else null. arrives: arrivalCell when the row says its arrival, in arrival or (at the terminal, or too far) as its status, else null. The words are the engine's, never shortened.",
     "cases": [
       {
         "id": "catchable",
@@ -1107,15 +1107,17 @@
         },
         "expect": {
           "h12": {
-            "leave": "5:00",
+            "leave": "5:00 PM",
+            "departs": "5:20 PM",
             "words": null,
             "arrives": {
-              "time": "5:45",
+              "time": "5:45 PM",
               "day": null
             }
           },
           "h24": {
             "leave": "17:00",
+            "departs": "17:20",
             "words": null,
             "arrives": {
               "time": "17:45",
@@ -1156,14 +1158,16 @@
         "expect": {
           "h12": {
             "leave": null,
+            "departs": "5:20 PM",
             "words": "past leave time",
             "arrives": {
-              "time": "5:45",
+              "time": "5:45 PM",
               "day": null
             }
           },
           "h24": {
             "leave": null,
+            "departs": "17:20",
             "words": "past leave time",
             "arrives": {
               "time": "17:45",
@@ -1205,11 +1209,13 @@
         "expect": {
           "h12": {
             "leave": null,
+            "departs": "5:20 PM",
             "words": "can't walk there in time",
             "arrives": null
           },
           "h24": {
             "leave": null,
+            "departs": "17:20",
             "words": "can't walk there in time",
             "arrives": null
           }
@@ -1247,11 +1253,13 @@
         "expect": {
           "h12": {
             "leave": null,
+            "departs": "5:20 PM",
             "words": "cancelled",
             "arrives": null
           },
           "h24": {
             "leave": null,
+            "departs": "17:20",
             "words": "cancelled",
             "arrives": null
           }
@@ -1290,14 +1298,16 @@
         "expect": {
           "h12": {
             "leave": null,
+            "departs": "5:20 PM",
             "words": null,
             "arrives": {
-              "time": "5:45",
+              "time": "5:45 PM",
               "day": null
             }
           },
           "h24": {
             "leave": null,
+            "departs": "17:20",
             "words": null,
             "arrives": {
               "time": "17:45",
@@ -1337,15 +1347,17 @@
         },
         "expect": {
           "h12": {
-            "leave": "11:25",
+            "leave": "11:25 PM",
+            "departs": "11:45 PM",
             "words": null,
             "arrives": {
-              "time": "12:10",
+              "time": "12:10 AM",
               "day": "tomorrow"
             }
           },
           "h24": {
             "leave": "23:25",
+            "departs": "23:45",
             "words": null,
             "arrives": {
               "time": "00:10",
@@ -1386,14 +1398,16 @@
         "expect": {
           "h12": {
             "leave": null,
+            "departs": "5:20 PM",
             "words": "departed",
             "arrives": {
-              "time": "5:45",
+              "time": "5:45 PM",
               "day": null
             }
           },
           "h24": {
             "leave": null,
+            "departs": "17:20",
             "words": "departed",
             "arrives": {
               "time": "17:45",

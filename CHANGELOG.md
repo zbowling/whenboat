@@ -398,6 +398,10 @@ shipped alongside.
 
 ### Changed
 
+- Times in the rows, the full timetable and the boats that get you there by a
+  time say AM or PM on a 12-hour clock. On every platform.
+- The web board's full timetable no longer lists boats that have left, only the
+  one you're on.
 - The Privacy summary on iPhone, iPad and Mac gives one rule for when a
   feature needs your location, the same as the privacy page.
 - The Angel Island Tiburon Ferry's timetable runs through March, Presidents'

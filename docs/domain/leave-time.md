@@ -443,8 +443,9 @@ listed).
   time`. On the main screen and the timetable only (not widgets, the watch,
   notifications or Woodstock rows).
 - **The row as a table.** The main screen and the timetable show each row in
-  columns: `tableCells` gives the leave time, the arrival and the remaining
-  words, and `tableDay` the heading over a day's rows (labels `tableCells`,
+  columns: `tableCells` gives the leave time, the departure, the arrival and the
+  remaining words, each time with its half of the day (`5:00 PM`, or `17:00` on
+  a 24-hour clock), and `tableDay` the heading over a day's rows (labels `tableCells`,
   `tableDays`). At accessibility text sizes layout joins the status and the
   arrival with ` · ` instead (`leave 5:00 · arrives 5:45`).
 - **Likely boat**, a guess beside the row that changes nothing else in it, and

@@ -76,7 +76,7 @@ fun findBoat(
     name: String,
 ): Int? = reports.indexOfFirst { boatKey(it) == boatKey(name) }.takeIf { it >= 0 }
 
-/** The timetable's Arrives column: `5:45`, and the day under it. */
+/** The timetable's Arrives column: `5:45 PM`, and the day under it. */
 data class ArrivalCell(
     val time: String,
     val day: String?,
@@ -89,15 +89,17 @@ fun arrivalCell(
     timeZone: String,
     clock: ClockFormat,
     lang: String = ENGLISH,
-): ArrivalCell? = arrivalAt(sailing, now, timeZone, lang)?.let { (t, day) -> ArrivalCell(clockTime(t, timeZone, clock), day) }
+): ArrivalCell? = arrivalAt(sailing, now, timeZone, lang)?.let { (t, day) -> ArrivalCell(fullTime(t, timeZone, clock, lang), day) }
 
 /**
- * A row in the timetable's columns. [leave] is null (a dash) on a row that
- * doesn't say `leave 5:00`; [words] is the line under the times, the row's
+ * A row in the timetable's columns, whose times say which half of the day they
+ * are in (`5:00 PM`, h24 `17:00`). [leave] is null (a dash) on a row that
+ * doesn't say `leave 5:00`; [departs] is the timetable departure; [words] is the line under the times, the row's
  * words when they are neither the leave time nor the arrival.
  */
 data class TableCells(
     val leave: String?,
+    val departs: String,
     val words: String?,
     val arrives: ArrivalCell?,
 )
@@ -117,12 +119,13 @@ fun tableCells(
     lang: String = ENGLISH,
 ): TableCells {
     val time = clockTime(row.leaveBy, timeZone, clock)
-    val leave = time.takeIf { row.text == tr(lang, "row.leave", "time" to time) }
+    val leave = if (row.text == tr(lang, "row.leave", "time" to time)) fullTime(row.leaveBy, timeZone, clock, lang) else null
     val shown = arrivalLabel(sailing, now, timeZone, clock, lang = lang)?.text
     val says = shown != null && row.text == shown
     val arrives = says || (shown != null && row.arrival == shown)
     return TableCells(
         leave = leave,
+        departs = fullTime(parseInstant(sailing.scheduledDeparture), timeZone, clock, lang),
         words = row.text.takeUnless { leave != null || says || it.isEmpty() },
         arrives = if (arrives) arrivalCell(sailing, now, timeZone, clock, lang) else null,
     )

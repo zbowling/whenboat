@@ -64,7 +64,7 @@ struct TableColumns: Layout {
         let inner = max(0, width - WB.Metric.rowTrailingColumn)
         let under = table.boatColumn && width < em * 17.5
         let beside = table.boatColumn && !under
-        let time = beside ? width * 0.205 : inner / 3
+        let time = beside ? width * 0.22 : inner / 3
         let times = table.times
         var frames: [CGRect] = []
         for (i, s) in subviews.enumerated() {
@@ -185,6 +185,9 @@ public struct SailingTableRow: View {
     @Environment(\.dynamicTypeSize) private var typeSize
 
     public init(_ row: SailingRowModel, cells: Labels.TableCells, table: SailingTable) {
+        // Both layouts draw the column's time, which says its half of the day.
+        var row = row
+        row.departure = cells.departs
         self.row = row
         self.cells = cells
         self.table = table
@@ -206,13 +209,13 @@ public struct SailingTableRow: View {
         VStack(alignment: .leading, spacing: 3) {
             TableColumns(table: table, em: em) {
                 if table.leaves {
-                    time(cells.leave, font: .wbRowLeave(selected: row.selected), color: row.selected ? WB.ink : WB.ink2)
+                    time(cells.leave, row.selected ? .medium : .regular, color: row.selected ? WB.ink : WB.ink2)
                 }
                 time(
-                    row.departure, notes: [row.day, row.estimate, row.gate], font: .wbRowTime, color: row.status == nil ? WB.ink : WB.ink2,
+                    row.departure, .bold, notes: [row.day, row.estimate, row.gate], color: row.status == nil ? WB.ink : WB.ink2,
                     struck: row.struck)
                 if table.arrivals {
-                    time(cells.arrives?.time, notes: [cells.arrives?.day], font: .wbRowLeave(selected: false), color: WB.ink2)
+                    time(cells.arrives?.time, .regular, notes: [cells.arrives?.day], color: WB.ink2)
                 }
                 if table.boatColumn { BoatCell(boat: row.boat, busy: row.busy) }
                 // Always one cell, with or without its bell: the layout counts them.
@@ -232,14 +235,25 @@ public struct SailingTableRow: View {
     }
 
     /// A time, or a dash when the row has none, with its day, estimate and gate under it.
-    private func time(_ text: String?, notes: [String?] = [], font: Font, color: Color, struck: Bool = false) -> some View {
+    private func time(_ text: String?, _ weight: WBType.Weight, notes: [String?] = [], color: Color, struck: Bool = false) -> some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text(text ?? "–").font(font).foregroundStyle(color).strikethrough(struck).lineLimit(1).minimumScaleFactor(0.8)
+            Text(Self.withPeriod(text ?? "–", weight)).foregroundStyle(color).strikethrough(struck).lineLimit(1).minimumScaleFactor(0.8)
             ForEach(notes.compactMap { $0 }, id: \.self) { note in
                 Text(note).font(.wbFootnote).foregroundStyle(WB.ink2).fixedSize(horizontal: false, vertical: true)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    /// A time with its day period smaller than its digits, on whichever side
+    /// the language writes it (`5:00 PM`, `下午5:00`).
+    private static func withPeriod(_ time: String, _ weight: WBType.Weight) -> AttributedString {
+        var out = AttributedString(time)
+        out.font = .wbCell(weight)
+        for i in out.characters.indices where !(out.characters[i].isNumber || out.characters[i] == ":") {
+            out[i..<out.characters.index(after: i)].font = .wbCell(weight, period: true)
+        }
+        return out
     }
 
     private func under(_ text: String, font: Font) -> some View {

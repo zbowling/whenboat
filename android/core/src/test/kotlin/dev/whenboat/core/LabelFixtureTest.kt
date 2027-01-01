@@ -206,6 +206,6 @@ class LabelFixtureTest(
                 clock = clock,
             )
         val arrives = (e["arrives"] as? JsonObject)?.let { ArrivalCell(it["time"].str!!, it["day"].str) }
-        assertEquals(TableCells(e["leave"].str, e["words"].str, arrives), got)
+        assertEquals(TableCells(e["leave"].str, e["departs"].str!!, e["words"].str, arrives), got)
     }
 }

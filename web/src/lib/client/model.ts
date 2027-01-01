@@ -308,15 +308,14 @@ export function timetableConnections(
 }
 
 /**
- * The full timetable's rows under one service date: all of them from today on,
- * and of yesterday's only the boats still in port and the one you're on (the
- * one departed row with an arrival).
+ * The full timetable's rows under one service date: the boats still in port,
+ * and the one you're on (the one departed row with an arrival). A boat that
+ * has gone isn't listed, as in the apps.
  */
 export const rowsOn = <R extends Pick<RowVM, "serviceDate" | "kind" | "arrival">>(
   rows: readonly R[],
   date: string,
-  today: string,
-): R[] => rows.filter((r) => r.serviceDate === date && (date >= today || r.kind !== "departed" || r.arrival !== null));
+): R[] => rows.filter((r) => r.serviceDate === date && (r.kind !== "departed" || r.arrival !== null));
 
 /**
  * The full timetable's dates: today and the next 7 days, and yesterday first
@@ -330,7 +329,7 @@ export function dateOptions(
 ): DateOption[] {
   const today = localDate(now, board.timeZone);
   const yesterday = addDays(today, -1);
-  const last = rowsOn(rows, yesterday, today).length > 0 ? board.dates.filter((d) => d.date === yesterday) : [];
+  const last = rowsOn(rows, yesterday).length > 0 ? board.dates.filter((d) => d.date === yesterday) : [];
   const words = new Map<string, UiKey>([
     [yesterday, "tt.yesterday"],
     [today, "tt.today"],

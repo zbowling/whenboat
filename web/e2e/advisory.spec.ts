@@ -48,7 +48,7 @@ test("a WhenBoat advisory is one banner above the answer, and the answer doesn't
   // A new visitor: the default 10 minutes to the dock and the default 5 early.
   await expect(headline(page)).toHaveText("Leave here in 12 min");
   await expect(detail(page)).toHaveText("Leave by 5:00 · 5:15 ferry");
-  expect(await rowTexts(page)).toEqual(["– 4:45 4:52 departed", "5:00 5:15 5:22", "5:30 5:45 5:52", "6:00 6:15 6:22"]);
+  expect(await rowTexts(page)).toEqual(["– 4:45 PM 4:52 PM departed", "5:00 PM 5:15 PM 5:22 PM", "5:30 PM 5:45 PM 5:52 PM", "6:00 PM 6:15 PM 6:22 PM"]);
   await expect(page.locator("#notes")).toBeEmpty();
 
   // Fetched though realtime is off; the request names no route.
