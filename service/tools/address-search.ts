@@ -29,7 +29,6 @@ import {
   writeFileSync,
 } from "node:fs";
 import { join } from "node:path";
-import { createInterface } from "node:readline";
 import { parseArgs } from "node:util";
 import { ROUTER_BBOX } from "../src/lib/router/query.ts";
 import { buildIndex, directoryKey, type Directory } from "../src/lib/search/index-format.ts";
@@ -60,8 +59,15 @@ function run(cmd: string, args: string[]) {
 
 async function* jsonLines<T>(path: string): AsyncGenerator<T> {
   // GeoJSON text sequences start each line with a record separator.
-  for await (const l of createInterface({ input: createReadStream(path) }))
-    yield JSON.parse(l.startsWith("\u001e") ? l.slice(1) : l) as T;
+  const parse = (l: string) => JSON.parse(l.startsWith("\u001e") ? l.slice(1) : l) as T;
+  // Not readline: it also ends a line at U+2028, which JSON may hold as it is.
+  let rest = "";
+  for await (const chunk of createReadStream(path, "utf8") as AsyncIterable<string>) {
+    const lines = (rest + chunk).split("\n");
+    rest = lines.pop() ?? "";
+    for (const l of lines) yield parse(l);
+  }
+  if (rest) yield parse(rest);
 }
 
 /** Overture's addresses or places in the box, one JSON object a line. */
