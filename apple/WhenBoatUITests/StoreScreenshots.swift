@@ -218,7 +218,11 @@ final class StoreScreenshots: XCTestCase {
             waitFor(app, "remind-me", 20).tap()
             lockScreen(app)
         case .timetable:
-            waitFor(app, "full-timetable", 20).tap()
+            // Clear of the floating tab bar: under it, the tap lands on a row.
+            let open = waitFor(app, "full-timetable", 20)
+            let limit = app.frame.maxY - 160
+            for _ in 0..<6 where open.frame.maxY > limit { app.swipeUp(velocity: .slow); sleep(1) }
+            open.tap()
             waitFor(app, "timetable-list", 20)
             sleep(2)
             // The list's own 28 pt fade at its bottom (`BottomFade`, there's more below).
