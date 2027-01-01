@@ -274,7 +274,7 @@ button {
   text-underline-offset: 3px;
 }
 
-/* The same breakpoint as the board's two columns (board.css). */
+/* The same breakpoint as the board's centred column (board.css). */
 @media (min-width: 45em) {
   .site-head,
   .site-foot {

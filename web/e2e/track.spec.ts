@@ -9,7 +9,7 @@
 // px screen (a 358 px panel: the berth at 305, the rail from 61).
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
-import { headline, openBoard } from "./support/board";
+import { headline, openBoard, openTimetable } from "./support/board";
 import { answerFix, FAR_SHORE, seedStorage, serveTravelTable, stubGeolocation, tripStorage } from "./support/geo";
 import { COMMUTE_PREFS } from "./support/mock-data";
 
@@ -314,6 +314,7 @@ test("at the terminal with another day's boat in the panel: today's boats still 
   await openBoard(page);
   await answerFix(page, AT_GATE_A);
   await expect(headline(page)).toHaveText("Departs in 32 min");
+  await openTimetable(page);
   // The mock has no boats on Tuesday.
   await page.locator('#tt-days [data-date="2026-12-09"] tr:has(.row-btn)').first().locator("td.l").click();
   await expect(headline(page)).toHaveText(/^Leave at/);

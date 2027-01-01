@@ -640,10 +640,9 @@ ul.live-boats {
   margin-top: 20px;
 }
 
-/* Beside the answer the tabs sit in the header row, between the wordmark and
+/* On a wide window the tabs sit in the header row, between the wordmark and
    Settings (base.css .site-head: 14 px padding, 58 px tall, centred), so the
-   board keeps the window's height and the timetable column still ends on
-   screen at the top of the page (board.css .table-col). */
+   board keeps the window's height. */
 @media (min-width: 45em) {
   .tabs {
     position: absolute;

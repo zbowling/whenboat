@@ -311,8 +311,10 @@ class AccessibilityAuditTest {
     fun endsBothSet() =
         audit("ends-both-set", EndsDemo.state(EndsDemo.inputs(EndsDemo.by("19:00", EndsDemo.fromHome.copy(to = EndsDemo.toWork.to)))))
 
-    /** A time no boat meets: the row says so with the soonest, over why on the panel. */
-    @Test fun endsCannotBeMet() = audit("ends-cannot-be-met", EndsDemo.state(EndsDemo.inputs(EndsDemo.by("17:30"))))
+    /** A time no boat meets: the row says so with the soonest, over why on the panel. Tall enough for every row at 200 % text. */
+    @Config(qualifiers = "w393dp-h2600dp-xxhdpi")
+    @Test
+    fun endsCannotBeMet() = audit("ends-cannot-be-met", EndsDemo.state(EndsDemo.inputs(EndsDemo.by("17:30"))))
 
     @Test
     fun leavingFromSheet() =

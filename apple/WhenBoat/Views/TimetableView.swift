@@ -4,17 +4,14 @@ import WhenBoatUI
 
 /// The full timetable for the current pair, one section per service date
 /// (docs/platforms/apple.md "Timetable"), with `Demo timetable` under the
-/// subtitle for synthetic data. A sheet on iPhone; the right-hand column on
-/// iPad and the Mac window. For the water shuttle towards Oakland (Woodstock's
-/// `Full timetable`, and WhenBoat's when the pair is the shuttle), a row that
+/// subtitle for synthetic data. A sheet on every device.
+/// For the water shuttle towards Oakland (Woodstock's `Full timetable`, and WhenBoat's when the pair is the shuttle), a row that
 /// connects with a ferry carries the engine's line (`For the 8:40 ferry to San
 /// Francisco`), and the engine's note is the list's first row
 /// (docs/domain/connections.md).
 ///
-/// The list is its own scroll area under the heading, so days of rows never
-/// lengthen the screen (beside the answer it's as tall as the window). It
-/// opens with the answer's boat centered (a tapped alert's sailing first),
-/// follows the next boat until the rider scrolls, and centers again when
+/// The list is its own scroll area under the heading. It opens with the
+/// answer's boat centered (a tapped alert's sailing first), follows the next boat until the rider scrolls, and centers again when
 /// the trip changes (`TimetableCentering`, the web board's rule): a tick or
 /// new data with the same boat never moves it. Day headers stay pinned,
 /// opaque, while their rows pass under them (that edge needs no fade); a
@@ -27,10 +24,7 @@ struct TimetableView: View {
     @Environment(\.terminalLabels) private var labels
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var typeSize
-    @Environment(\.topBand) private var band
-    let showsClose: Bool
-    /// The advisory banner above the list. Off in the right-hand column, where
-    /// the banner above the answer beside it serves both.
+    /// The advisory banner above the list. Off in the Mac's popover (advisories.md).
     var showsAdvisory = true
     @State private var centering = TimetableCentering()
     @State private var edges = ScrollEdges()
@@ -47,28 +41,20 @@ struct TimetableView: View {
                 // timetable` stays on Done's line, pinned: the list opens
                 // scrolled to the focused sailing, past the title block, and
                 // synthetic data always shows its marker (invariant 6).
-                let synthetic = model.state?.synthetic == true
-                if showsClose || synthetic {
-                    HStack(alignment: .firstTextBaseline) {
-                        if synthetic { demoMarker }
-                        Spacer(minLength: 8)
-                        if showsClose { done }
-                    }
-                    .padding(.horizontal, WB.Metric.gutter)
-                    .padding(.top, 8)
+                HStack(alignment: .firstTextBaseline) {
+                    if model.state?.synthetic == true { demoMarker }
+                    Spacer(minLength: 8)
+                    done
                 }
+                .padding(.horizontal, WB.Metric.gutter)
+                .padding(.top, 8)
             } else {
                 titleBlock
             }
             if let s = model.shown { list(s) }
         }
-        // The rows never pass behind the clock.
-        .padding(.top, scrollsTitle ? band.height : 0)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(WB.bg)
-        // Beside the answer, the column is one labelled region whose reading
-        // order starts at its heading. The sheet is already its own screen.
-        .modifier(TimetableRegion(isColumn: !showsClose))
     }
 
     /// The title block scrolls with the list at accessibility text sizes.
@@ -98,13 +84,10 @@ struct TimetableView: View {
                 .lineLimit(1).minimumScaleFactor(0.6)
                 .accessibilityAddTraits(.isHeader)
             Spacer()
-            if showsClose, !scrollsTitle { done }
+            if !scrollsTitle { done }
         }
-        .padding(.leading, WB.Metric.gutter)
-        // Beside the clock, and the full-width lines start under it.
-        .padding(.trailing, scrollsTitle ? WB.Metric.gutter : max(WB.Metric.gutter, band.trailing))
-        .padding(.top, scrollsTitle ? 4 : showsClose ? 20 : band.isPresent ? 0 : 28)
-        .frame(minHeight: scrollsTitle ? 0 : band.height, alignment: .bottom)
+        .padding(.horizontal, WB.Metric.gutter)
+        .padding(.top, scrollsTitle ? 4 : 20)
         if let s = model.state {
             Text(verbatim: "\(s.from.label(labels, short: true)) → \(s.to.label(labels, short: true))")
                 .font(.wbSubtitle).foregroundStyle(WB.ink2)
@@ -249,10 +232,10 @@ struct TimetableView: View {
         return SailingTableRow(row, cells: r.cells, table: table)
     }
 
-    /// A boat that can still be caught shows in the panel: beside the list, or under this sheet, which closes.
+    /// A boat that can still be caught shows in the panel under this sheet, which closes.
     private func tapped(_ row: SailingRowData) {
         model.tapBoat(row.sailing.id)
-        if showsClose { dismiss() }
+        dismiss()
     }
 
     /// The list's first rows: the title block at accessibility sizes, then
@@ -457,18 +440,5 @@ private struct BottomFade: View {
             .frame(height: 28)
             .allowsHitTesting(false)
             .accessibilityHidden(true)
-    }
-}
-
-/// The right-hand column as a region named `Timetable` (its heading leads it).
-private struct TimetableRegion: ViewModifier {
-    let isColumn: Bool
-
-    func body(content: Content) -> some View {
-        if isColumn {
-            content.accessibilityElement(children: .contain).accessibilityLabel("Timetable")
-        } else {
-            content
-        }
     }
 }

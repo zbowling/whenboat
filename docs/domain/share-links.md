@@ -504,7 +504,7 @@ Evaluate in order. The first match wins.
   `Copy link to this route` and `Link copied.`. Desktop uses the clipboard.
 - **Offline** works as today, and only while the page stays open: the
   localStorage cache, then the bundled snapshot. There's no service worker,
-  so reopening a link offline fails. Desktop keeps the two-column board.
+  so reopening a link offline fails.
 - **Woodstock has no web board in v1**
   ([woodstock.md, Not in v1](../design/woodstock.md#not-in-v1)). So
   `/woodstock…` pages are WhenBoat's board for the shuttle pair. They carry
@@ -794,7 +794,7 @@ approved build, so its bundled timetable is as old as the last release.
 ### On iPad
 
 The clip runs on iPadOS without multiple scenes. **(Recommended)** It uses
-`WideClockScreen` (the full timetable beside the answer) at regular width,
+`WideClockScreen` (one centered column) at regular width,
 as the app does, and is tested in the clip target on an iPad simulator.
 [Owner decision 11](#owner-decisions).
 
@@ -1762,8 +1762,8 @@ The service passes nothing: it serves no link.
     still be caught, which needs new engine rules for choosing the answer.
     The result is pinned in `links/cases.json` and the `whenboat-design`
     skill, for Woodstock too.
-11. **The clip on iPad:** `WideClockScreen` with the timetable beside the
-    answer, as the app (recommended), or the compact screen.
+11. **The clip on iPad:** `WideClockScreen`, as the app (recommended), or
+    the compact screen.
 12. **whenboat.com's `Full timetable` link:** stays in the browser through
     the `?via=site` exclusion (recommended), or opens an installed app.
 13. **Approvals:**

@@ -1,6 +1,6 @@
 // The timetable's columns and the Likely boat (docs/flows/likely-boat.md).
 import { expect, test } from "@playwright/test";
-import { openBoard } from "./support/board";
+import { openBoard, openTimetable } from "./support/board";
 import { MON, twoOperatorCatalog, twoOperatorDay, twoOperatorManifest } from "./support/two-operators";
 
 const world = { manifest: twoOperatorManifest(), catalog: twoOperatorCatalog(), day: twoOperatorDay };
@@ -35,6 +35,7 @@ test("a known boat shows its name, people and bikes, and is heard as likely", as
   await expect(argo.getByRole("button")).toHaveAccessibleName(/likely the Argo, up to 400 people and 50 bikes\./);
   const encinal = page.locator("#tt-days tbody", { has: page.locator(".boat-name", { hasText: "Encinal" }) }).first();
   await expect(encinal.locator(".cap")).toHaveCount(0);
+  await openTimetable(page);
   // Tomorrow has none: no boat head, and its columns line up with today's.
   await expect(page.locator(heads("#tt-days .tt-day:nth-child(2)"))).toHaveText(["Leave", "Departs", "Arrives"]);
   const arrives = (day: number) =>
@@ -42,6 +43,7 @@ test("a known boat shows its name, people and bikes, and is heard as likely", as
       .locator(`#tt-days .tt-day:nth-child(${day}) .heads .a`)
       .evaluate((el) => Math.round(el.getBoundingClientRect().left));
   expect(await arrives(2)).toBe(await arrives(1));
+  await page.keyboard.press("Escape");
   // Asked for once a minute, not on every draw, and with nothing about the rider.
   const asked = () => api.urls.filter((u) => u.endsWith("/v1/regions/sfbay/boats")).length;
   expect(asked()).toBeLessThanOrEqual(2);
@@ -82,6 +84,7 @@ test("text at 200 % on a 320 px phone: three whole columns of times, the boat un
   await openBoard(page, { at, path, mock: { world, boats: TRIPS.map((t) => boat(t, "Mare Island", 330, 10)) } });
   await expect(page.locator("#rows .boat-name").first()).toBeVisible();
   for (const list of ["#rows", "#tt-days"]) {
+    if (list === "#tt-days") await openTimetable(page);
     const row = page.locator(`${list} tr[data-sailing-row]`).first();
     const box = async (cell: string) => (await row.locator(cell).boundingBox())!;
     const [leave, departs, arrives, name] = [await box(".l"), await box(".t"), await box(".a"), await box(".boat")];

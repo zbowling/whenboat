@@ -1,8 +1,8 @@
 # WhenBoat on Horizon OS
 
 What differs in the Quest and Meta VR Glasses build, which is WhenBoat itself as a panel.
-The screens and rules are WhenBoat's, in `src/main` and `src/whenboat`; the phone side of each file here is in `src/phone`; the tabletop Bay is in `src/questDebug`.
-Start with the [manifest](AndroidManifest.xml), the devices, the panel's size and what is left out, then [Panel.kt](kotlin/dev/whenboat/app/panel/Panel.kt), which opens the timetable as a second window.
+The screens and rules are WhenBoat's, in `src/main` and `src/whenboat`; the tabletop Bay is in `src/questDebug`.
+Start with the [manifest](AndroidManifest.xml), the devices, the panel's size and what is left out.
 The design is in [horizon-os.md](../../../../docs/design/horizon-os.md).
 
 ## Rules
@@ -14,17 +14,13 @@ The design is in [horizon-os.md](../../../../docs/design/horizon-os.md).
 
 ## Tests
 
-`./gradlew :app:testQuestDebugUnitTest` runs `src/testQuest` (the merged manifest, On my way off, alerts kept), `src/testQuestDebug` (the tabletop's projection and models) and `PanelLayoutTest`.
+`./gradlew :app:testQuestDebugUnitTest` runs `src/testQuest` (the merged manifest, On my way off, alerts kept) and `src/testQuestDebug` (the tabletop's projection and models).
 
 <!-- files -->
 
 Up: [android](../../../AGENTS.md)
 
 ## Files, by the doc they follow
-
-### [WhenBoat on Meta Horizon OS](../../../../docs/design/horizon-os.md)
-
-- [kotlin/dev/whenboat/app/panel/Panel.kt](kotlin/dev/whenboat/app/panel/Panel.kt): The panel bridge, Horizon OS side (the quest flavor): the Meta VR Layout SDK's SpatialScene around the app, and the full timetable as its own window beside the…
 
 ### [The 3D Bay](../../../../docs/design/studies/bay/README.md)
 

@@ -144,7 +144,6 @@ Up: [apple](../../../AGENTS.md)
 
 - [TimetableCentering.swift](TimetableCentering.swift): Which row the full timetable centers, and when it moves
 - [TopBand.swift](TopBand.swift): The strip beside a status area that covers only the top trailing corner: an iPhone Duo open and upright
-- [TwoColumns.swift](TwoColumns.swift): The answer column, a 1 pt rule and the full timetable, side by side
 
 ### [Surface map: every place WhenBoat shows or speaks an answer](../../../../docs/surfaces.md)
 

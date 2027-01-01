@@ -52,7 +52,7 @@ extension AppModel {
 
     /// A sheet over the main screen has closed.
     func sheetClosed() {
-        // Beside the answer the timetable stays, without the mark (`openSailing`).
+        // A timetable opened again starts with no boat marked (`openSailing`).
         if presentedSheet != .timetable { focusedSailingId = nil }
         guard customTimeAsk == .afterSheet else { return }
         // The mode row opens its list; with none, `Leaving from` opens on the minutes. Woodstock has no such sheet.

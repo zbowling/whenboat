@@ -7,7 +7,7 @@ How the goldens are recorded and what else runs is in [android.md](../../../../d
 
 ## Which app a test runs for
 
-This folder compiles for every flavor, and the whenboat tasks run all of it. The woodstock tasks run only `dev.whenboat.app.woodstock.*`, and the quest tasks only `dev.whenboat.app.quest.*` and `PanelLayoutTest`. A test that needs one of Google Play's own fakes goes in `src/testWhenboat`.
+This folder compiles for every flavor, and the whenboat tasks run all of it. The woodstock tasks run only `dev.whenboat.app.woodstock.*`, and the quest tasks only `dev.whenboat.app.quest.*`. A test that needs one of Google Play's own fakes goes in `src/testWhenboat`.
 
 ## Dates and data
 

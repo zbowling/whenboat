@@ -1,8 +1,8 @@
-// Layout at the widths and text sizes that matter: the two-column
-// board from 720 px (iPad portrait included), 200 % zoom on a phone, and a
+// Layout at the widths and text sizes that matter: the one centred
+// column from 720 px (iPad portrait included), 200 % zoom on a phone, and a
 // larger default text size. Text is measured line by line with DOM Ranges.
 import { expect, type Locator, type Page, test } from "@playwright/test";
-import { headline, openBoard } from "./support/board";
+import { headline, openBoard, openTimetable } from "./support/board";
 import { FAR_SHORE, NEAR_GATE, answerFix, locationPrefs, serveTravelTable, stubGeolocation } from "./support/geo";
 import { COMMUTE_PREFS } from "./support/mock-data";
 
@@ -75,9 +75,10 @@ const badTimes = (l: Locator) =>
         r.selectNodeContents(td.querySelector("[aria-hidden]")!);
         const rects = [...r.getClientRects()].filter((x) => x.width > 0);
         const box = td.getBoundingClientRect();
-        const lines = new Set(rects.map((x) => Math.round(x.top))).size;
+        // AM and PM are smaller, on the same line: no box starts below the first one's end.
+        const broken = rects.some((x) => x.top >= rects[0]!.bottom);
         const out = rects.some((x) => x.left < box.left - 0.5 || x.right > box.right + 0.5);
-        return lines === 1 && !out ? [] : [`${row.textContent}`];
+        return rects.length > 0 && !broken && !out ? [] : [`${row.textContent}`];
       });
     }),
   );
@@ -126,25 +127,27 @@ async function noHorizontalScroll(page: Page) {
   return page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth);
 }
 
-for (const width of [720, 744, 768, 820, 834, 1024]) {
-  test(`two columns at ${width} px: the timetable keeps its room and its columns line up`, async ({ page }) => {
+for (const width of [720, 834, 1280]) {
+  test(`${width} px: one centred column, and the timetable in its sheet with its columns lined up`, async ({
+    page,
+  }) => {
     await page.setViewportSize({ width, height: 1000 });
     await openBoard(page, { prefs: COMMUTE_PREFS });
     await expect(headline(page)).toHaveText("Leave here in 12 min");
     const clock = (await page.locator(".clock-col").boundingBox())!;
-    const table = (await page.locator("#timetable").boundingBox())!;
-    expect(table.x).toBeGreaterThan(clock.x + clock.width); // side by side
-    expect(table.width).toBeGreaterThanOrEqual(280);
-    expect(await lines(page.locator("#tt-title"))).toBe(1); // never "Timeta / ble"
-    for (const h of await page.locator("#tt-days .tt-h").all()) expect(await lines(h), await h.innerText()).toBe(1);
-    for (const scope of ["#rows", "#tt-days"]) {
-      expect(await badTimes(page.locator(scope)), scope).toEqual([]);
-      expect(await offHeads(page.locator(scope)), scope).toEqual([]);
-    }
+    expect(clock.width).toBeLessThanOrEqual(480);
+    expect(Math.abs(clock.x + clock.width / 2 - width / 2)).toBeLessThanOrEqual(1);
+    await expect(page.locator("#timetable")).toBeHidden();
+    expect(await badTimes(page.locator("#rows"))).toEqual([]);
+    expect(await offHeads(page.locator("#rows"))).toEqual([]);
     expect(await lines(page.locator("#headline .figure"))).toBe(1);
     // The answer's detail keeps one line: never "Leave by 5:00 · 5:20 / ferry".
     expect(await lines(page.locator("#detail"))).toBe(1);
     expect(await brokenWords(page.locator(".route"))).toEqual([]);
+    await openTimetable(page);
+    for (const h of await page.locator("#tt-days .tt-h").all()) expect(await lines(h), await h.innerText()).toBe(1);
+    expect(await badTimes(page.locator("#tt-days"))).toEqual([]);
+    expect(await offHeads(page.locator("#tt-days"))).toEqual([]);
     expect(await noHorizontalScroll(page)).toBe(true);
   });
 }
@@ -189,6 +192,7 @@ for (const width of [390, 320, 195])
     expect((await words.boundingBox())!.y).toBeGreaterThanOrEqual(times.y + times.height - 1);
     expect(await brokenWords(words)).toEqual([]);
     for (const scope of ["#rows", "#tt-days"]) {
+      if (scope === "#tt-days") await openTimetable(page);
       expect(await badTimes(page.locator(scope)), scope).toEqual([]);
       expect(await offHeads(page.locator(scope)), scope).toEqual([]);
     }
@@ -281,30 +285,6 @@ test("320 px: a 16 gutter, and the panel keeps its 16 side margin (tokens.md)", 
   expect(panel.x + panel.width).toBe(320 - 16);
   expect(await lines(page.locator("#headline .figure"))).toBe(1);
   expect(await noHorizontalScroll(page)).toBe(true);
-});
-
-test("desktop keeps the calm v3 column gap, clamp(48px, 8vw, 104px), from 960 px; a tighter one below", async ({
-  page,
-}) => {
-  await page.setViewportSize({ width: 1280, height: 900 });
-  await openBoard(page, { prefs: COMMUTE_PREFS });
-  await expect(headline(page)).toHaveText("Leave here in 12 min");
-  for (const [width, gap] of [
-    [720, 43.2], // clamp(32px, 6vw, 104px): the detail keeps one line (two-column test above)
-    [834, 50.04],
-    [960, 76.8], // calm v3 from here on, as before the 720 px fix
-    [1024, 81.92],
-    [1280, 102.4],
-    [1440, 104],
-  ] as const) {
-    await page.setViewportSize({ width, height: 900 });
-    const css = await page.locator(".board").evaluate((el) => parseFloat(getComputedStyle(el).columnGap));
-    expect(css, `${width} px`).toBeCloseTo(gap, 1);
-    // The space a rider sees between the two columns is that gap.
-    const clock = (await page.locator(".clock-col").boundingBox())!;
-    const table = (await page.locator(".table-col").boundingBox())!;
-    expect(table.x - (clock.x + clock.width), `${width} px`).toBeCloseTo(gap, 0);
-  }
 });
 
 for (const width of [390, 195]) {

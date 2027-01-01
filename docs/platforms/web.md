@@ -275,11 +275,9 @@ draws it.
   13 px; ✕ (`Dismiss`) in `ink2`. No surface and no other color. The header
   button's `aria-describedby` names the `No service` glyph (when shown) and
   the attribution, so tabbing to it announces who wrote it.
-- **Timetable.** Under 720 px the timetable is further down the page, so a
-  copy of the same banner (`#tt-advisory`, its own ids) sits above its list,
-  under the heading. From 720 px (the `45em` breakpoint at the default text
-  size) the timetable is beside the answer and the copy is switched off in
-  CSS: the banner above the answer serves both.
+- **Timetable.** The timetable's sheet covers the answer, so a copy of the same
+  banner (`#tt-advisory`, its own ids) sits above its list, under the
+  heading.
 - **The list.** The header (a button) and `N other notices` open the
   `Notices for this route` dialog (`src/components/NoticesSheet.astro`),
   a bottom sheet like the reminder sheet, with every visible item, its
@@ -374,16 +372,15 @@ reach class, the reminder sheet or an alert.
   `RowStatus.arrival` / `arrivalSpoken` (`arrives 5:45`, h24 `arrives
 17:45`, `arrives 12:10 tomorrow`, heard `arrives at 5:45 PM`); any other
   row (another day) asks `arrivalLabel(…, "row")`; a departed row takes
-  the answer's `departed` when it is the boat you're on, else has none. `rowsFor` (`model.ts`) carries them as `RowVM.arrival` and
+  the answer's `departed`. `rowsFor` (`model.ts`) carries them as `RowVM.arrival` and
   `spoken.arrival`. There's none on `cancelled`, `skips this stop`, `no
 boarding here`, `no drop-off at …` or `can't walk there in time` (the
   engine returns null), and estimates never move it (`est. 5:28` stays
   under the words; the arrival stays `arrives 5:45`).
 - **Where.** The main rows (`#rows`) and every full-timetable row the
   rider could take, plus the boat you're on (its timetable row reads
-  `departed · arrives 5:45`, as on Apple and Android); an earlier departed
-  boat reads just `departed` (it keeps its connection line, a timetable
-  fact). Not in
+  `departed · arrives 5:45`, as on Apple and Android). No other boat that has
+  left is listed. Not in
   the answer panel, the footnote, the reminder sheet, the alert or its
   notification. Plan-ahead's panel forms (`… · arrives 9:30` in the late
   evening) aren't built: plan-ahead isn't. The water shuttle pair
@@ -406,8 +403,7 @@ boarding here`, `no drop-off at …` or `can't walk there in time` (the
   at the start of the arrival, and the line starts 0.85 em before the
   cell, clipped. So where the arrival doesn't fit beside the words it takes
   the next line whole, and its dot is clipped off: no line starts or ends
-  with `·`. That happens in the timetable's 280 px column at 720–834 px
-  (`leave 5:00` / `arrives 5:45`), and on a phone for `leave now · might
+  with `·`. That happens on a phone for `leave now · might
 make it · arrives 5:45` or `… arrives 12:10 tomorrow`. At 200 % zoom the
   arrival can still wrap inside itself rather than scroll sideways; its
   own text starts where the words do (`.arr` is padded by the gutter and
@@ -428,59 +424,48 @@ for 4:58 PM. Show this ferry` once set), with a fresh estimate after the
   its own hidden span. The shown `·` and the time without a day period are
   never heard. Real screen readers aren't checked.
 
-### The timetable beside the answer
+### The full timetable
 
-Built so the timetable doesn't mean scrolling through days of schedules
-(`client/tt-scroll.ts`, `board.css`). Real devices and screen readers
-aren't checked.
+A sheet on every screen size (`components/TimetableSheet.astro`,
+`client/tt-scroll.ts`, `board.css`), so the page holds the answer and the next
+boats alone. Real devices and screen readers aren't checked.
 
-- **Two columns (from 720 px, `45em`).** `#tt-days` is its own scroll area
-  inside `#tt-frame`. The column is sticky, at most the window's height
-  less the masthead, so days of rows never lengthen the page.
+- **Opening.** `Full timetable` under the rows (`#more`) opens a `<dialog>`, full
+  width on a phone and one centered column from 720 px (`45em`). `✕`, Escape and
+  a tap on a row close it. The row's ferry is then on the answer.
+- **What it lists.** The boats still to go, and the one you're on. A boat that
+  has left isn't there.
+- **Scrolling.** `#tt-days` is its own scroll area inside `#tt-frame`, under the
+  trip's name, so the page behind never moves.
 - **Which row.** `centerTarget(rows)`: the answer's row, else the first row
   not `departed` (today's, then the next days'). `centerTop` puts its row
   group (the row and any connection line) in the middle, clamped to what
   can scroll, so near the top of the list it sits as near the middle as the
   list allows.
 - **When it moves (`CenterPolicy`, the same rule as the apps'
-  `TimetableCentering`).** On open (a jump) and on every new trip
-  (`from|to`; a glide). Until the rider scrolls it, it keeps that boat
-  centred: when the boat changes (it sailed) it glides on, and when the
-  list's height or its content's height changes (the window, the
-  connections note, a row's line) it jumps back to centre at once, from the
-  `ResizeObserver` or the redraw that changed it. A redraw with the same
-  boat and size, a minute tick, never moves it. Under Reduce Motion every
-  move is a jump.
-- **The rider's scroll** ends that until the trip changes: a wheel, a
-  touch drag, a scroll key (arrows, Page Up/Down, Home, End; Space on the
-  area itself), a press on the scrollbar, or a Tab onto a row. A click on a
-  row and Enter or Space on a row are not scrolling, so looking at a boat
-  and setting its reminder leave the list following.
-- **A notification's day.** A tapped alert's `serviceDate` puts that day's
-  heading at the top of the list in one jump and holds the list there (no
-  glide to fight it, and the page itself doesn't move).
+  `TimetableCentering`).** On open (a jump) and on a new trip (`from|to`; a
+  glide). Until the rider scrolls it, it keeps that boat centered: when the boat
+  changes (it sailed) it glides on, and when the list's height or its content's
+  height changes it jumps back to center at once, from the `ResizeObserver` or
+  the redraw that changed it. A redraw with the same boat and size, a minute
+  tick, never moves it. Under Reduce Motion every move is a jump.
+- **The rider's scroll** ends that until the sheet opens again or the trip
+  changes: a wheel, a touch drag, a scroll key (arrows, Page Up/Down, Home, End;
+  Space on the area itself), a press on the scrollbar, or a Tab onto a row.
+- **A tapped notification** closes the sheet and shows its boat on the answer.
+- **Demo.** Synthetic data says `Demo timetable` under the trip (`#tt-demo`): the
+  sheet covers the footnote.
 - **Look.** Day headings are sticky with the page's background. A fade sits
   under the pinned heading once rows are above it (`data-stuck`,
   `data-above`) and at the bottom while there is more (`data-below`); none
-  in forced colours. No overscroll containment: at either end a wheel goes
-  on to the page.
+  in forced colours.
 - **Keyboard and screen readers.** The area is a focusable `group` named by
-  `#tt-sub` (the trip, `San Francisco → Alameda Seaplane`), inside the
-  region named `Timetable`, so the name isn't said twice. It comes after
-  the heading, Tab goes on into the rows, and rows keep their action (`Show
-this ferry`).
-- **Phones (under 720 px).** The timetable stays part of the page with no
-  tab stop or role. `Full timetable` scrolls the page so the next boat is in
-  the middle of the window, never past the timetable's heading (with no
-  boat gone yet it lands on the heading as the link did), and focuses the
-  section. It is centred on that open only.
+  `#tt-sub` (the trip, `San Francisco → Alameda Seaplane`). It comes after the
+  heading, Tab goes on into the rows, and rows keep their action (`Show this
+  ferry`).
 - **Display only.** Never an input to the answer, a row's words or an
   alert. Pinned by `test/tt-scroll.test.ts`, `e2e/timetable-scroll.spec.ts`
-  and the wide notification case in `e2e/alert.spec.ts`.
-- **Differs from the apps.** The web lists today's departed rows above the
-  next boat, so centring does visible work there. The apps list no boat
-  that has left (except the boat you're on), so for the answer's boat their
-  list stays at the top.
+  and the notification cases in `e2e/alert.spec.ts`.
 
 ### The track (the stable rail, on the panel's foot)
 
@@ -1567,10 +1552,8 @@ from here` near departure, and no `Precise Location is off` row.
     cache restores the page). The apps open the browser and keep their memory.
   - **Timing.** Re-fix timers stop while hidden; browsers also hold a
     hidden page's requests, so a pending fix's answer is dropped on hide.
-- **One advisory banner per view, and the board is one page.** From
-  720 px the timetable is beside the answer, so the banner above the answer
-  serves both views and isn't repeated above the list. Under 720 px, where
-  the timetable is further down the page, a copy sits above its list (see
+- **One advisory banner per view.** One sits above the answer, and the
+  timetable's sheet, which covers it, has its own above the list (see
   [Advisory banner](#advisory-banner)).
 
 ## Why no service worker or web push in v1
@@ -1980,9 +1963,9 @@ PM`, the panel never says `arrives`; still there at 17:44:59.999, gone at
   17:45:00 by the board's own timer. The realtime test keeps `arrives 5:45`
   under an `est. 5:28` estimate; the location tests have no arrival on
   `can't walk there in time`.
-- `e2e/layout.spec.ts`: the two-column layout at 720, 744, 768, 820, 834
-  and 1024 px (timetable column ≥ 280 px; "Timetable", day headers and every
-  "leave 5:00" on one line; an arrival beside its words or whole on the next
+- `e2e/layout.spec.ts`: the centered column at 720, 744, 768, 820, 834
+  and 1024 px, and the timetable sheet at each ("Timetable", day headers and every
+  time on one line; an arrival beside its words or whole on the next
   line with its dot clipped, never split; the main rows' `leave 5:00 ·
 arrives 5:45` on one line), the arrival join at 390 and 320 px with
   location's longest row (`leave now · might make it` / `arrives 17:45`), 200 % zoom at 195 CSS px (the unit stays with
@@ -2088,11 +2071,10 @@ today` or `Choose your route`, and the previous timetable back changes
   and the 5-minute poll, operator alerts in the banner (not notes), a
   server without advisories (the default path, no banner), the header's
   accessible description, focus after closing the list (✕ and Escape after
-  a dismissal), the copy above the timetable on a phone (and none beside
-  the answer), keyboard order, axe (light and dark).
+  a dismissal), the copy above the timetable's list in its sheet, keyboard order, axe (light and dark).
 - Screenshots: `docs/screenshots/web/` (`npm run screenshots`):
   `advisory-*.png` for the banner in light, dark, large text, desktop and
-  the list; `desktop-720/768/834/1024.png` for the two columns from 720 px;
+  the list; `desktop-720/768/834/1024.png` for the centered column from 720 px;
   `mobile-zoom-200.png` / `-full.png` (195 CSS px at 4×),
   `mobile-text-22.png`, `mobile-offline-foot.png` (the one status line),
   `mobile-settings-terminals.png` (whole terminal names),
@@ -2147,7 +2129,7 @@ follow `docs/design/components.md`; screenshots: `docs/screenshots/web/`.
   (`data-input` on the root, from the last `pointerdown` or `keydown`):
   where a tap focuses the button itself (WebKit on Linux, Chromium), the
   redraw hands the focus to the row's new button, and WebKit then matches
-  `:focus-visible`. In the two-column layout the timetable list is
+  `:focus-visible`. The timetable list is
   itself focusable, and a tap inside it is still a row's. Not
   a button stretched over the row with `::after`: WebKit doesn't make a
   `<tbody>` the containing block of an absolutely positioned box, so on
@@ -2326,6 +2308,6 @@ fast and don't hang about.`) are the engine's and speak of walking under
 
 ## Code that follows this page
 
-- **Web:** [404.astro](../../web/src/pages/404.astro), [Base.astro](../../web/src/layouts/Base.astro), [Legal.astro](../../web/src/layouts/Legal.astro), [apps.astro](../../web/src/pages/apps.astro), [bay-page.ts](../../web/src/lib/client/bay-page.ts), [cache.ts](../../web/src/lib/client/cache.ts), [config.ts](../../web/src/lib/config.ts), [index.astro](../../web/src/pages/index.astro), [index.ts](../../web/worker/index.ts), [operators.ts](../../web/src/lib/build/operators.ts), [page-version.ts](../../web/src/lib/client/page-version.ts), [sf.astro](../../web/src/pages/map/sf.astro), [sitemap.xml.ts](../../web/src/pages/sitemap.xml.ts), [size.mjs](../../web/scripts/size.mjs), [terminals.ts](../../web/src/lib/build/terminals.ts), [tiles.ts](../../web/worker/tiles.ts), [tt-scroll.ts](../../web/src/lib/client/tt-scroll.ts)
+- **Web:** [404.astro](../../web/src/pages/404.astro), [Base.astro](../../web/src/layouts/Base.astro), [Legal.astro](../../web/src/layouts/Legal.astro), [TimetableSheet.astro](../../web/src/components/TimetableSheet.astro), [apps.astro](../../web/src/pages/apps.astro), [bay-page.ts](../../web/src/lib/client/bay-page.ts), [cache.ts](../../web/src/lib/client/cache.ts), [config.ts](../../web/src/lib/config.ts), [index.astro](../../web/src/pages/index.astro), [index.ts](../../web/worker/index.ts), [operators.ts](../../web/src/lib/build/operators.ts), [page-version.ts](../../web/src/lib/client/page-version.ts), [sf.astro](../../web/src/pages/map/sf.astro), [sitemap.xml.ts](../../web/src/pages/sitemap.xml.ts), [size.mjs](../../web/scripts/size.mjs), [terminals.ts](../../web/src/lib/build/terminals.ts), [tiles.ts](../../web/worker/tiles.ts), [tt-scroll.ts](../../web/src/lib/client/tt-scroll.ts)
 
 <!-- /files -->

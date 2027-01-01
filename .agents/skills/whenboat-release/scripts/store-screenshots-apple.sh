@@ -130,7 +130,7 @@ scenes_for() { # <app> <device>
 story_for() { # <app> <device>: the default story (its order numbers the files)
   case "$1/$2" in
     whenboat/iphone) echo answer,mode-picker,reminder,lock-screen,timetable,dark ;;
-    # No timetable scene: it's beside the clock in every iPad shot.
+    # No timetable scene: the iPad story is the answer and its sheets (--scenes timetable takes one).
     whenboat/ipad) echo answer,mode-picker,reminder,dark ;;
     # Not towards-alameda (still a scene): at the dock its Leave column is only dashes.
     woodstock/iphone) echo towards-oakland,reminder,timetable,dark ;;

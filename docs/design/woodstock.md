@@ -455,8 +455,8 @@ As in [components.md](components.md), with these changes:
 - **Timetable:** title `Timetable`, subtitle `Alameda Landing → Jack London
   Square` (dock labels, in the selected direction), and no route picker.
   Section headers and `dateLine` lines come from the engine (`No boats
-  today`, `No boats on Mon`). It's a sheet on iPhone and Android phones, and
-  the right-hand column on iPad. Towards Oakland only, a row whose shuttle
+  today`, `No boats on Mon`). It's a sheet on iPhone and iPad, and a
+  full screen on Android. Towards Oakland only, a row whose shuttle
   connects with the Oakland ferry gets the engine's line under it (`For the
   8:00 AM ferry to San Francisco`) in `ink2`, never yellow, and the engine's
   note (`WhenBoat's connections, from the timetable. Not guaranteed.`) sits
@@ -523,10 +523,9 @@ Adding a mode: [guides/travel-mode.md](../guides/travel-mode.md).
 
 ### iPad
 
-The same as WhenBoat on iPad. In regular width, the left column (max 480)
-holds the masthead, switch, route, banner, panel, rows, link and footer, and
-the timetable fills the right column. The banner sits above the answer
-column only.
+The same as WhenBoat on iPad. In regular width, one centered column (max 480)
+holds the masthead, switch, route, banner, panel, rows, link and footer. The
+link opens the timetable in a sheet.
 
 ## Widgets and Lock Screen
 

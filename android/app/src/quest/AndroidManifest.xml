@@ -9,11 +9,8 @@
   - On my way: the trip's location foreground service, its permissions, its
     receiver and the alias (Variant.onMyWay is false here);
   - the Live Update permission (no status-bar chip).
-  Window size: the main panel is the phone column (560 x 640dp; Meta VR
-  Glasses open it about a fifth smaller). The full timetable opens as its
-  own window beside it (src/quest/.../panel/Panel.kt, Meta VR Layout SDK);
-  where Horizon OS can't place one, a panel resized wide shows it as a
-  second column. Horizon OS resizes a panel down to 320 x 500dp; the
+  Window size: the panel is the phone column (560 x 640dp; Meta VR
+  Glasses open it about a fifth smaller). Horizon OS resizes a panel down to 320 x 500dp; the
   declared minimum keeps the phone column's 360dp.
 -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"

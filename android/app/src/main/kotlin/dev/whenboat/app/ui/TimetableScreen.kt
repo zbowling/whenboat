@@ -9,11 +9,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
@@ -58,15 +56,14 @@ import kotlinx.coroutines.flow.first
 @Composable
 fun TimetableScreen(
     state: TimetableUiState,
-    onBack: (() -> Unit)?,
+    onBack: () -> Unit,
     /** A tap on a boat the main screen can show; null when no tap does anything. */
     onRow: ((sailingId: String) -> Unit)?,
     advisoryActions: AdvisoryActions = AdvisoryActions(),
-    centerOn: String? = null,
     focus: String? = null,
+    /** The answer's boat, whose row the list opens at when nothing else is asked for. */
+    centerOn: String? = null,
 ) {
-    // Beside the answer (TwoColumns.kt, no Back): the answer's banner serves both columns.
-    val beside = onBack == null
     val width =
         with(LocalDensity.current) {
             LocalWindowInfo.current.containerSize.width
@@ -79,7 +76,7 @@ fun TimetableScreen(
     val timeWidth = stackedTimeWidth(lines)
     // Items before the sections: the title block, the advisory banner and the connections note.
     // Each section is a header item, then its rows.
-    val advisory = state.advisory.takeIf { !beside }
+    val advisory = state.advisory
     val lead = 1 + (if (advisory != null) 1 else 0) + (if (state.connectionsNote != null) 1 else 0)
     val focusIndex =
         remember(state) {
@@ -91,10 +88,12 @@ fun TimetableScreen(
             i
         }
     val list = rememberLazyListState()
-    // Opened for one boat, the list shows its row; for a day, or a boat that has gone from the list, that day.
+    // Opened for one boat, the list shows its row; for a day, or a boat that has gone from the list, that day; else the
+    // answer's boat, which a rider far away finds well down the list.
     val focused = focus.takeIf { id -> rows.any { it.sailingId == id } }
-    LaunchedEffect(state.focusDate) { if (!beside && focused == null && focusIndex > lead) list.scrollToItem(focusIndex) }
-    if (beside || focused != null) KeepCentered(list, state, if (beside) centerOn else focused, lead)
+    val centered = focused ?: centerOn.takeIf { id -> focus == null && rows.any { it.sailingId == id } }
+    LaunchedEffect(state.focusDate) { if (centered == null && focusIndex > lead) list.scrollToItem(focusIndex) }
+    if (centered != null) KeepCentered(list, state, centered, lead)
     val pane = stringResource(R.string.timetable)
     Column(
         Modifier
@@ -104,14 +103,10 @@ fun TimetableScreen(
             // TalkBack says the screen it opened, not just "Back".
             .semantics { paneTitle = pane },
     ) {
-        if (onBack != null) {
-            Row(Modifier.fillMaxWidth().padding(start = gutter - 12.dp, top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = onBack, modifier = Modifier.size(Space.target)) {
-                    Icon(WhenBoatIcons.Back, contentDescription = stringResource(R.string.back), tint = WB.colors.blue)
-                }
+        Row(Modifier.fillMaxWidth().padding(start = gutter - 12.dp, top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = onBack, modifier = Modifier.size(Space.target)) {
+                Icon(WhenBoatIcons.Back, contentDescription = stringResource(R.string.back), tint = WB.colors.blue)
             }
-        } else {
-            Spacer(Modifier.height(Space.target))
         }
         LazyColumn(Modifier.fillMaxSize(), state = list) {
             item {
@@ -195,18 +190,16 @@ fun TimetableScreen(
 }
 
 /**
- * The list keeps one boat ([centerOn]: the answer's beside it, else a tapped
- * alert's) in the middle (the web's `CenterPolicy`, Apple's `TimetableCentering`): a jump on
- * first show, a glide when the boat changes (it sailed) or the trip does.
- * Once the rider scrolls, it stays put until the trip changes. The only
- * departed boat the list holds is the one you're on, so the answer's boat is
- * near the top and this mostly clamps there.
+ * The list keeps one boat ([centerOn], a tapped alert's or the answer's) in the middle (the
+ * web's `CenterPolicy`, Apple's `TimetableCentering`): a jump on first show,
+ * a glide when the boat changes or the trip does.
+ * Once the rider scrolls, it stays put until the trip changes.
  */
 @Composable
 private fun KeepCentered(
     list: LazyListState,
     state: TimetableUiState,
-    centerOn: String?,
+    centerOn: String,
     lead: Int,
 ) {
     val trip = state.fromName to state.toName

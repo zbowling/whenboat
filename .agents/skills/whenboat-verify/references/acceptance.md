@@ -34,7 +34,7 @@ A pinned day already past still arms leave alerts: the OS request moves
 onto the real clock by whole days (`AppConfig.alertShift`), and the dump
 reports `fireAt` on the app's clock.
 
-iPad: same with `"iPad Pro 13-inch (M5)"` (two-column layout).
+iPad: same with `"iPad Pro 13-inch (M5)"` (the centered column).
 Watch: build the `WhenBoatWatch` scheme for `platform=watchOS Simulator`,
 install `build/DerivedData/Build/Products/Debug-watchsimulator/WhenBoat.app`,
 launch `com.whenboat.app.watchkitapp` with the same arguments.

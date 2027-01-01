@@ -218,23 +218,17 @@ final class StoreScreenshots: XCTestCase {
             waitFor(app, "remind-me", 20).tap()
             lockScreen(app)
         case .timetable:
-            // The iPad's timetable is beside the answer: no link, the main screen is the shot.
-            let link = app.buttons["full-timetable"]
-            if link.waitForExistence(timeout: 3) {
-                link.tap()
-                waitFor(app, "timetable-list", 20)
-                sleep(2)
-                // The list's own 28 pt fade at its bottom (`BottomFade`, there's more below).
-                // And no row's text within 12 pt of the screen's bottom (9 pt of ink with a line's
-                // leading): whole but 4 pt from it, Woodstock's last row read as running off the
-                // screen. More can't be had: under the fade's sharp bottom (34 pt above
-                // the screen's) a 20 pt line fits only in a 22 pt strip with 12, and none with 20.
-                settleEdges(
-                    app, root: app.descendants(matching: .any)["timetable-list"], top: navigationBarBottom(app), mayHideUnderTop: true,
-                    fade: 28, bottomMargin: Self.bottomMargin)
-            } else {
-                settleMain(app)
-            }
+            waitFor(app, "full-timetable", 20).tap()
+            waitFor(app, "timetable-list", 20)
+            sleep(2)
+            // The list's own 28 pt fade at its bottom (`BottomFade`, there's more below).
+            // And no row's text within 12 pt of the screen's bottom (9 pt of ink with a line's
+            // leading): whole but 4 pt from it, Woodstock's last row read as running off the
+            // screen. More can't be had: under the fade's sharp bottom (34 pt above
+            // the screen's) a 20 pt line fits only in a 22 pt strip with 12, and none with 20.
+            settleEdges(
+                app, root: app.descendants(matching: .any)["timetable-list"], top: navigationBarBottom(app), mayHideUnderTop: true,
+                fade: 28, bottomMargin: Self.bottomMargin)
             check(app, scene)
             finish(scene)
         default:
