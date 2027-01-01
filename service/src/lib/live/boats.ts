@@ -24,8 +24,8 @@ export interface Sightings {
   dates: Record<string, Record<string, Sighting>>;
   /** Per boat, the last trip it reported: kept when another boat takes that trip over. */
   boats: Record<string, { date: string; tripId: string; at: number }>;
-  /** Per boat, the last special event dock it was seen at. Absent until there is one. */
-  events?: Record<string, { dock: string; at: number }>;
+  /** Per boat, the last special event dock it was seen at, and the trips it has reported since. Absent until there is one. */
+  events?: Record<string, { dock: string; at: number; trips?: { date: string; tripId: string }[] }>;
   /** Per boat, where it last lay still, and the time of its newest report since. Absent until there is one. */
   stops?: Record<string, { lat: number; lon: number; at: number }>;
 }
@@ -127,6 +127,30 @@ export function recordSightings(
     boats: Object.fromEntries(Object.entries(boats).filter(([, b]) => kept.includes(b.date))),
     ...((events ?? prev?.events) && { events: events ?? prev?.events }),
     ...((stops ?? prev?.stops) && { stops: stops ?? prev?.stops }),
+  };
+}
+
+/**
+ * The record without the reports stamped after `latest`, or null when it has
+ * none. Each entry waits for a newer report, so one from a clock that ran
+ * ahead would hold until its time came.
+ */
+export function dropAhead(prev: Sightings, latest: number): Sightings | null {
+  const all: Record<string, { at: number }>[] = [
+    ...Object.values(prev.dates),
+    prev.boats,
+    prev.events ?? {},
+    prev.stops ?? {},
+  ];
+  if (all.every((entries) => Object.values(entries).every((e) => e.at <= latest))) return null;
+  const onTime = <T extends { at: number }>(entries: Record<string, T>): Record<string, T> =>
+    Object.fromEntries(Object.entries(entries).filter(([, e]) => e.at <= latest));
+  return {
+    schema: 1,
+    dates: Object.fromEntries(Object.entries(prev.dates).map(([d, trips]) => [d, onTime(trips)])),
+    boats: onTime(prev.boats),
+    ...(prev.events && { events: onTime(prev.events) }),
+    ...(prev.stops && { stops: onTime(prev.stops) }),
   };
 }
 

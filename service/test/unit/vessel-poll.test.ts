@@ -79,6 +79,30 @@ describe("pollVehicles", () => {
     expect((await getJSON<StoredVehicles>(p.store, keys.vehicles("sfbay")))?.value.feed).toEqual(feed);
   });
 
+  it("drops what is stored from a report stamped ahead, even when the feed has nothing new", async () => {
+    const T = NOW / 1000;
+    const trip = { date: "2026-12-19", tripId: "t1" };
+    const at = (ahead: number) => ({
+      schema: 1 as const,
+      dates: { "2026-12-19": { [`t${String(ahead)}`]: { id: "Argo", name: "Argo", at: T + ahead } } },
+      boats: { Argo: { ...trip, at: T + ahead } },
+      events: { Argo: { dock: "pier-48", at: T + ahead } },
+      stops: { Argo: { lat: 1, lon: 2, at: T + ahead } },
+    });
+    const left = async (stored: Sightings, entity: unknown[] = []) => {
+      const p = poll(() => Response.json({ entity }));
+      await putJSON(p.store, keys.sightings("sfbay"), stored);
+      await p.run();
+      return (await getJSON<Sightings>(p.store, keys.sightings("sfbay")))!.value;
+    };
+    expect(await left(at(60))).toEqual(at(60));
+    const none = { schema: 1, dates: { "2026-12-19": {} }, boats: {}, events: {}, stops: {} };
+    expect(await left(at(3600))).toEqual(none);
+    // A report on time counts again at once.
+    const now = { trip: { tripId: "t1", startDate: "20261219" }, timestamp: T, vehicle: { id: "Argo", label: "Argo" } };
+    expect((await left(at(3600), [{ vehicle: now }])).boats).toEqual({ Argo: { ...trip, at: T } });
+  });
+
   it("waits long after a refused key and keeps the stored feed", async () => {
     expect(await keepsStored(() => new Response("no", { status: 401 }))).toEqual({
       status: "refused",
