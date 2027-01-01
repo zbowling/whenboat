@@ -36,7 +36,8 @@ python3 T/photos/homes.py show WORK AREA I,J OUT TILES only=2-4,5-2             
    way a wrong `lean`.
 2. **`read`** one or more models on the same `OUT`. Each keeps its own `read-MODEL.json` and `cost-MODEL.json`. An agent whose model has no such server can read the sheets itself: `homes.py ask OUT` writes the
    question to `OUT/ask.txt`. Answer it for each sheet in `OUT/answers/sheet-N.txt`, in one look and from that sheet alone, and run `homes.py take OUT MODEL`.
-3. **Judge.** `homes.py compare OUT MODEL` shows what each model read, used, and how often it agrees with MODEL. That isn't proof. Open at least two sheets beside `read-MODEL.json` and count for each home:
+3. **Judge.** `homes.py compare OUT MODEL` shows what each model read, used, and how often it agrees with MODEL. That isn't proof. `python3 T/photos/versus.py list` and `show` put two readings side by side, the
+   homes that differ most first, and `mark` and `score` keep what you saw: [Comparing two readings](../../../docs/design/studies/bay/tiles/photos/README.md#comparing-two-readings). Open at least two sheets beside `read-MODEL.json` and count for each home:
    the right house or a neighbor; door, garage and large window on the right side; gables and attic windows; a color you would call the same. Look at the doors first: the usual
    mistakes are a tall window read as a door, and a door that was missed. More rules about doors in the question didn't help. Correct them in the form by hand where it matters.
 4. **`draw` and `show`** use `OUT/forms.json`, which is from the last model read. `homes.py place OUT MODEL` switches to another one without asking it again.
@@ -54,6 +55,9 @@ Stop and ask before a run of more than 500 homes, and after 200,000 tokens in on
 
 - **The wrong house.** A camera's place is off by up to 3 m, in public photos by half a house or more, and homes in a row look alike. `place` matches the whole row by widths, gaps and roofs, and leaves out what it isn't
   sure of. Don't put those back by hand.
+- **Say whose mistake it is.** The model read it wrong, the row put it on the wrong house, or the code drew it wrong. Each has another fix: the form, `row.py`, or `openings.py` and `dress.py`. After a change to the code,
+  draw again from the saved forms: that costs no tokens.
+- **Fix rules, not houses.** A rule that helps one home has to hold for `photos/test_fronts.py` too. Add the form of a new hard case to `fronts.json`, without its place.
 - **A form is judged beside the photo**, never by how good the drawn house looks. A tidy house with a door on the wrong side is wrong.
 - **More pictures don't fix a hidden front.** Three moments of the drive are already put together. If a truck stood there all the time, the home waits for another drive.
 - **Same sheets and same question for a comparison.** `question` in a cost file is a number that changes with the wording. `name=LABEL` keeps two reads by one model apart.
