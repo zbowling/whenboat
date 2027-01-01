@@ -9,7 +9,8 @@ description: Use public street photos to correct WhenBoat's 3D Bay map without d
 [the pipeline's README](../../../docs/design/studies/bay/tiles/photos/README.md).
 
 Start with `python3 T/photos/street.py find OUT west,south,east,north`. It lists the drives that KartaView has in a box, with dates. Keep the box to a few
-blocks: twelve blocks take about two minutes. Open one photo of each drive, and note which way the camera looked and whether it hung upside down.
+blocks: twelve blocks take about two minutes. With a client token in `MAPILLARY_TOKEN`, `street.py mapillary OUT west,south,east,north SINCE` does the same with
+Mapillary, in 15 seconds for all of Alameda. Look there first: its photos from August 2026 are clear, and its TURN is always 0. Open one photo of each drive, and note which way the camera looked and whether it hung upside down.
 
 **Then check that the drive is where it says.** `python3 T/photos/street.py beside OUT WORK AREA DRIVE=TURN PHOTO ...` puts photos beside the map from the same spots, seen from the driver's seat. TURN is how
 many degrees to the right of the way of travel the camera looked. Take three photos far apart, each with something nobody can mistake: a corner, a theater, a gap in a row. If the two
@@ -52,4 +53,5 @@ in `buildings.wall`, and the side of the bay, door or garage picks the home's se
 - A bar can sit half a house to one side, and the next photo's bar to the other. Go by the order of the houses. If that doesn't settle it, skip the home.
 - The photos are years old. A house may have been painted since, and a newer map may know a corner better than an old photo.
 - The service's own list of photos near a point has one photo a drive. `street.py` asks for each drive whole.
-- Use only photos that the service has blurred, which `find` sees to.
+- A newer or "corrected" place isn't always a better one. Measure how far photos lie from the middle of their street before you choose which place to use.
+- Use only photos that the service has blurred. `find` sees to that, and Mapillary blurs all of its own.
