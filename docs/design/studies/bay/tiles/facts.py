@@ -1,4 +1,4 @@
-"""What OpenStreetMap says of each area's buildings, shops, parking and signals, from its counties' extracts.
+"""What OpenStreetMap says of each area's buildings, shops, parking, signals, stops and crossings, from its counties' extracts.
 Usage: facts.py DATA"""
 import json, sys
 from pathlib import Path
@@ -10,6 +10,7 @@ COUNTIES = dict(ti=["san_francisco"], sf=["san_francisco"], al=["alameda"], ok=[
                 by=["alameda", "contra_costa"], ri=["alameda", "contra_costa"],
                 mn=["marin"], mi=["marin"], bi=["contra_costa"], rr=["contra_costa", "marin", "san_francisco"], az=["san_francisco"], va=["solano"])
 PLACES = "shop", "amenity", "office", "tourism", "leisure", "craft", "healthcare"
+CONTROL = "traffic_signals", "stop", "crossing"
 
 
 def read(path, west, south, east, north, out):
@@ -20,8 +21,8 @@ def read(path, west, south, east, north, out):
         if o.is_node():
             at = o.location.lon, o.location.lat
             if len(t) and here(at):
-                if t.get("highway") == "traffic_signals":
-                    out["signals"].append(at)
+                if t.get("highway") in CONTROL:
+                    out["control"].append([dict(t), *at])
                 elif any(k in t for k in PLACES):
                     out["points"].append([dict(t), *at])
         elif o.is_area():
@@ -39,7 +40,7 @@ def main(data):
     for area, spec in f.AREAS.items():
         a, b, c, d = (v * f.SIDE * f.SCALE for v in spec["box"])
         box = *f.degrees(a - 200, b - 200), *f.degrees(c + 200, d + 200)
-        out = dict(buildings=[], points=[], signals=[], parking=[])
+        out = dict(buildings=[], points=[], control=[], parking=[])
         for county in COUNTIES[area]:
             file = data / f"{county}.osm.pbf"
             if not file.exists():

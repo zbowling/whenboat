@@ -51,12 +51,13 @@ Then pack the tiles for the apps ([how](../../../../domain/content-packs.md#chan
 | `simple.py` | Round tanks, silos and open canopies, which are not buildings with windows |
 | `buildings.py` | One building: its outline straightened, its roof flat, stepped or pitched, its paint. Homes become rectangles in line with their street |
 | `streets.py` | Joins the mapped pieces of each street, straightens them and gives them one width |
+| `corners.py` | Where streets meet: signals, stop signs, stop lines, crosswalks, and where lane lines end ([how](#corners)) |
 | [`landmarks/`](landmarks/README.md) | Buildings people know, drawn by hand in place of the generated ones |
 | [`photos/`](photos/README.md) | Buildings from photos, by many agents at once: photos out of a 360 drive, a job folder for each building, and a test for a group of them |
 | `review/` | `start.py` begins a landmark, `check.py` measures it against the scan and takes its pictures, and `serve.py` has the browser that takes them |
-| `facts.py` | What people mapped about each building, plus shops, traffic signals and parking lots |
+| `facts.py` | What people mapped about each building, plus shops, parking lots, traffic signals, stop signs and crossings |
 | `fronts.py` | The fronts of a building: what it is, its windows, shopfronts, awnings, cornices and rooftop units |
-| `close.py` | A tile's four close models: the fronts, lamps, signals, parking lines and fuller trees |
+| `close.py` | A tile's four close models: the fronts, lamps, parking lines and fuller trees |
 | [`review/squares.py`](review/squares.md) | Pictures of whole squares beside the aerial photo, to look for mistakes |
 | [`homefronts.py`](homefronts.py) | The real fronts of the homes in [`seen/homes.json`](photos/README.md#onto-the-map) |
 | [`openings.py`](openings.py) | Checks the doors, garage doors and steps of such a front against each other |
@@ -170,7 +171,7 @@ inside it, its size and its height. The rules for that kind draw every wall. A s
 sign band on its street side, and a house has a porch. Walls that touch a neighbour stay blank, and so do shop signs.
 The choice of colors and parts comes from the building's position, so it is the same in every build.
 
-Windows, lamps, signals, rooftop units and leaves are parts placed many times, which `gltfpack -mi` turns into instances.
+Windows, lamps, rooftop units and leaves are parts placed many times, which `gltfpack -mi` turns into instances.
 
 Parking lots are painted from the map, with rows of spaces along their longest side. No cars are drawn. `WORK/out/spaces` has
 the middle and direction of each space, and of those along the streets.
@@ -180,6 +181,31 @@ much as there is (`beaches`), with its path, dry grass beside it and wet sand at
 
 A close model's name ends in the start of its SHA-256, and `close.json` lists those the map has. The web takes one from this
 folder if it is here, and from `/tiles/` if not.
+
+## Corners
+
+`corners.py` finds where three or more streets meet in the map, and the arms of each corner with their curbs. Crossings a
+few meters apart are one corner, and so are both halves of a divided street.
+
+- **Signals** stand on the far right corner for each street that traffic comes in on, with a light on the pole and one on an
+  arm over the road, facing the driver.
+- **Stop signs** stand at the near right curb. The map has each sign as a point on its street, with a direction. A sign mapped
+  on the corner itself is for every street if it says `stop=all`, and otherwise for all but the biggest one.
+- **Lines to stop at** cross the half of the street that comes in, behind the crosswalk.
+- **Crosswalks** go from curb to curb. One the map calls unmarked gets no paint, and a corner with signals gets those the map
+  lacks.
+- **Lane lines** follow the mapped number of lanes each way, and end before the corner. Residential streets have none.
+
+A pole that would stand in the road goes to the nearest curb, or is left out if that is over 12 m away.
+
+`seen/corners.json` holds what street photos show. It adds to the map, and its `control` replaces the map's answer:
+
+```json
+{"at": [-122.2377, 37.7432], "control": "signals", "stops": [], "crossings": [46, 316], "photo": "KartaView", "date": "2017-02-11"}
+```
+
+`control` is `signals`, `all-way stop`, `stop` or `none`. `stops` and `crossings` are the compass directions, from the middle
+of the corner, of the streets with a stop sign or a crosswalk. `python3 corners_test.py` checks the rules on made-up streets.
 
 ## Building fronts
 
