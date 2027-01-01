@@ -36,7 +36,7 @@ async function open(
   page: Page,
   ends: object = {},
   prefs: object = {},
-  { shore, ...o }: { at?: string; path?: string; shore?: string } = {},
+  { shore, demo, ...o }: { at?: string; path?: string; shore?: string; demo?: boolean } = {},
 ) {
   await stubGeolocation(page, { state: "prompt" });
   await serveTravelTable(page, { shore });
@@ -44,7 +44,7 @@ async function open(
     ...tripStorage({ route: ROUTE }),
     "wb:prefs": { schema: 9, bufferMinutes: 5, ends, ...prefs },
   });
-  return openBoard(page, { path: LINK, ...o });
+  return openBoard(page, { path: LINK, mock: { real: !demo }, ...o });
 }
 
 test("nothing set: the ferry alone, with two blue lines and no dots", async ({ page }) => {
@@ -971,6 +971,20 @@ test("the address field goes with the connection, and where there is no search",
   await field.fill("pier");
   await expect(field).toBeHidden();
   await expect(sheet.getByRole("button", { name: "Use this place" })).toBeEnabled();
+  // The row stops offering an address.
+  await sheet.getByRole("button", { name: "Close" }).click();
+  await expect(from(page).getByRole("button", { name: "Drop a pin on the map" })).toBeVisible();
+});
+
+test("demo data has the pin and no address search", async ({ page }) => {
+  await open(page, {}, {}, { demo: true });
+  await serveBasemap(page);
+  await setFrom(page).click();
+  await from(page).getByRole("button", { name: "Drop a pin on the map" }).click();
+  await page.clock.resume();
+  const sheet = page.getByRole("dialog", { name: "Where are you leaving from?" });
+  await expect(sheet.locator(".pin-mark")).toBeVisible();
+  await expect(sheet.getByRole("combobox", { name: "Address or place" })).toBeHidden();
 });
 
 test("the next line says what a miss costs", async ({ page }) => {

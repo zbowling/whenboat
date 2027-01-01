@@ -27,7 +27,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -64,9 +63,10 @@ internal fun AddressField(
 ) {
     val lang = rememberEngineLanguage()
     val focus = LocalFocusManager.current
-    var text by rememberSaveable { mutableStateOf("") }
+    // In memory only: saved state would keep what they typed on the device.
+    var text by remember { mutableStateOf("") }
     // The text in the field is a place's name, not a question.
-    var picked by rememberSaveable { mutableStateOf(false) }
+    var picked by remember { mutableStateOf(false) }
     var reply by remember { mutableStateOf<SearchReply?>(null) }
     // The text the reply is about. A tap may take from an earlier text's list, the keyboard's Search may not.
     var answered by remember { mutableStateOf("") }

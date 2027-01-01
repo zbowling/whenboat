@@ -125,6 +125,8 @@ export interface MockOptions {
   /** Feed coverage in the manifest and day files. Default: the fixture's. */
   coverage?: Coverage | null;
   version?: string;
+  /** Serve the timetable as real data, which some features need. */
+  real?: boolean;
   /** "fixture": cases.json realtime re-stamped at `realtimeAt`, plus a 17:28 estimate for the 17:20. */
   realtime?: "none" | "fixture";
   realtimeAt?: string;
@@ -166,6 +168,7 @@ export interface MockOptions {
 
 const schedule = (o: MockOptions) => ({
   ...BASE_DAY.schedule,
+  synthetic: !o.real,
   version: o.version ?? FIXTURE_VERSION,
   coverage: o.coverage === undefined ? FIXTURE_COVERAGE : o.coverage,
 });

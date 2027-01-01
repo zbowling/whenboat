@@ -27,6 +27,8 @@ describe("a found place's name", () => {
     expect(named("2263 Santa Clara Avenue")).toBe("2263 Santa Clara Avenue");
     expect(named("2020 Martin Luther King Jr Way")).toBe("2020 Martin Luther King");
     expect(named("a".repeat(30))).toBe("a".repeat(24));
+    // A character of two units stays whole.
+    expect(named("界".repeat(23) + "𠮷崎")).toBe("界".repeat(23) + "𠮷");
     expect(named("1323 Market Street", "near")).toBe("");
   });
 });

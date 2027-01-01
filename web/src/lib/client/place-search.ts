@@ -5,6 +5,7 @@
 
 import { tr } from "../engine/i18n";
 import { h, setText, show } from "./dom";
+import { cutName } from "./ends";
 import { uiLang } from "./i18n";
 
 /** The service's answer to a text, one of up to six. */
@@ -50,9 +51,10 @@ function readFound(x: unknown): FoundPlace | null {
  */
 export function foundName(p: FoundPlace, longest: number): string {
   if (p.kind === "near") return "";
-  if (p.name.length <= longest) return p.name;
-  const cut = p.name.slice(0, longest + 1);
-  return (cut.includes(" ") ? cut.slice(0, cut.lastIndexOf(" ")) : cut.slice(0, longest)).trimEnd();
+  const whole = cutName(p.name, longest);
+  if (whole === p.name) return p.name;
+  const cut = cutName(p.name, longest + 1);
+  return (cut.includes(" ") ? cut.slice(0, cut.lastIndexOf(" ")) : whole).trimEnd();
 }
 
 /** Asks the service once. Flow: docs/flows/arrive-by.md#find-an-address */
@@ -83,6 +85,8 @@ export async function findPlaces(url: string, text: string, signal: AbortSignal)
 /** The field, its list and its line of help: a combobox. */
 export function createPlaceSearch(o: {
   url: string;
+  /** False on demo data, which asks nothing. */
+  allowed: () => boolean;
   field: HTMLInputElement;
   /** Holds the field and everything under it. */
   box: HTMLElement;
@@ -155,8 +159,10 @@ export function createPlaceSearch(o: {
     o.onPick(p);
   }
 
+  const usable = () => offered && o.allowed();
+
   function offer() {
-    show(o.box, offered && navigator.onLine);
+    show(o.box, usable() && navigator.onLine);
   }
 
   async function ask(text: string) {
@@ -218,6 +224,8 @@ export function createPlaceSearch(o: {
     });
 
   return {
+    /** There is an address search to offer, with a connection. */
+    usable,
     /** Empty again: the map opened or closed, or the rider moved the pin themselves. */
     clear(text = "") {
       stop();
