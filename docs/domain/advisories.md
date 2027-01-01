@@ -197,10 +197,8 @@ The existing **Notice** component ([components](../design/components.md),
 "Notices"), with these rules:
 
 - **One banner per view**, placed directly **above** the answer panel. In
-  the timetable view it goes above the list. The web board shows both views
-  on one page. Where the timetable sits beside the answer (≥ 720 px), the
-  banner above the answer serves both. Where it's further down the page
-  (narrower), a copy of the same banner sits above the list.
+  the timetable view it goes above the list. On the web a copy of the
+  same banner sits above the list in the timetable's sheet.
 - Top to bottom: the glyph and the 15 pt `ink` header sentence. Then the
   `Details` link (when there's a URL) and the `N other notices` link (when there's more
   than one), both in `blue`. Then the quiet attribution line in `ink2`. The

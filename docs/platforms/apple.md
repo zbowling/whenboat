@@ -37,8 +37,8 @@ strict concurrency complete). Rules of the next language mode are on in
 - `WhenBoat` is one multiplatform app target for iOS, iPadOS and macOS:
   - **iPhone**: the compact screen. The timetable, reminder, settings and
     setup open as sheets.
-  - **iPad and Mac window**: two columns, the clock beside the full
-    timetable. Space flips direction; ⌘R refreshes, ⌘T opens the timetable
+  - **iPad and Mac window**: one centered column, at most 480 pt wide, and the
+    timetable in a sheet. Space flips direction; ⌘R refreshes, ⌘T opens the timetable
     and ⌘D switches direction (Mac menu bar, and the iPad's hardware-keyboard
     menu).
   - **Mac menu bar**: `MenuBarExtra`. The label is WhenBoat's mark only,
@@ -228,7 +228,7 @@ to come of `armedReminders`, the observable mirror of the scheduler's saved list
 delivery refreshes through `recompute`, because SwiftUI can't observe
 `ReminderScheduler.armed`), and the
 footer `8 min to the dock + 2 min early` at the foot of the screen. iPad:
-WhenBoat's two columns. Sheets: WhenBoat's timetable, reminder sheet and
+WhenBoat's centered column. Sheets: WhenBoat's timetable, reminder sheet and
 notices list, which take the dock labels from the `terminalLabels`
 environment value (empty in WhenBoat), and `WoodstockSettingsView` (your
 timing per dock, leave alerts, Display with `Wave motion` alone, privacy, who makes the app (`AuthorSection`), About, Reset).
@@ -759,9 +759,8 @@ sailings with `Labels.alternative` (`Use the 6:05 PM ferry`).
 ### The timetable's own scroll area
 
 Built with the web board's version (docs/platforms/web.md "The
-timetable beside the answer"). `TimetableView` is its own `List` under the
-heading: beside the answer on iPad and in the Mac window it is as tall as
-the window, and on iPhone it fills the sheet.
+full timetable"). `TimetableView` is its own `List` under the heading, and
+fills the sheet.
 
 - **Which row** (`TimetableCentering.target`): a tapped alert's sailing
   when listed, else the answer's boat, else the first row. The alert's sailing
@@ -785,13 +784,10 @@ the window, and on iPhone it fills the sheet.
 - **Look.** Day headers are pinned, opaque and edge to edge. A short fade
   at the bottom marks more below. There is no top fade: the pinned header
   always covers that edge, so it could never show.
-- **Accessibility.** Beside the answer the column is one region named
-  `Timetable`, led by its heading. On the Mac that isn't checked.
 - **Centring mostly clamps.** The list holds no departed rows (the boat
   you're on aside), so the answer's boat is row 1 or 2 and the list stays
   at the top. Centring does visible work for a tapped alert's sailing
-  further down. The web board lists today's departed rows above the next
-  boat, so it centres there.
+  further down.
 
 ### The strip beside the clock
 
@@ -803,28 +799,21 @@ areas iOS 27.1 reports (`reservedRegions(kind: .occlusion)`) and is `.none`
 unless they leave the leading half of the top edge free. iOS reports them up to
 a second after a launch, and the insets at once. Until then a phone 600 pt wide
 or more with a tall top inset is taken to have the strip, so the first line
-doesn't jump. The masthead of the two-column screen and of the first run, and
-Live boats' map buttons, sit level with the clock (`lineTop`). `Timetable` ends
-where the status area does, and the full-width lines start under it. At
-accessibility text sizes the timetable starts under the status area. In the
+doesn't jump. The masthead of the wide screen and of the first run, and
+Live boats' map buttons, sit level with the clock (`lineTop`). In the
 first run the name stays in the strip and the rest scrolls below it
 (`SetupColumn`). Settings has a system bar.
 
-`TwoColumns` splits that screen, an iPad's and the Mac window's. The answer
-column takes half, from 360 to 480 pt, while the timetable keeps at least
-320 pt. On a screen too narrow for both, such as this one, the timetable gives
-way first, to 308 pt, then the answer column, to 312 pt. Under 360 pt the answer
-column uses the narrow phone's margins and number.
+`WideScreen` centers that screen's column, an iPad's and the Mac window's: at
+most 480 pt wide, and at least that on the Mac. Under 360 pt the column uses the
+narrow phone's margins and number.
 
 ### Connections (shuttle to ferry)
 
 Built from [../domain/connections.md](../domain/connections.md)
-with its defaults, for the full timetable only: Woodstock's `Full
-timetable` (the iPhone sheet and the iPad's right-hand column) and
-WhenBoat's timetable when the pair is the water shuttle towards Oakland
-(Alameda Bohol Circle → Jack London Water Shuttle: the iPhone sheet, the
-iPad's and the Mac window's right-hand column; the Mac is built but not yet
-looked at). Both apps draw it with the same `TimetableView` and `SailingRow`.
+with its defaults, for the full timetable only: Woodstock's and WhenBoat's, when
+the pair is the water shuttle towards Oakland (Alameda Bohol Circle → Jack
+London Water Shuttle). The Mac is built but not yet looked at. Both apps draw it with the same `TimetableView` and `SailingRow`.
 
 - **The rules** come from the [region pack](../domain/content-packs.md#the-region-pack)
   (`RegionPack.connections(for:)`), and a test pins the shipped pack to the
@@ -918,8 +907,7 @@ Rules: [../domain/advisories.md](../domain/advisories.md). Pinned in
 - **Banner**: the `AdvisoryNotice` component, directly above the answer
   panel (above the panel and the route at accessibility sizes), in the
   iPhone compact screen, the iPad and Mac window's answer column, and above
-  the list in the timetable sheet. In the two-column layout the timetable
-  column has no copy: the banner above the answer beside it serves both.
+  the list in the timetable sheet.
   The glyph (`info.circle`, or `nosign` labelled `No service` for
   `NO_SERVICE`) and the 15 pt header verbatim, then `Details` (opens the
   `https://` URL) and `N other notices` side by side (stacked when they don't fit),
@@ -1907,8 +1895,7 @@ one, which `ReminderAcceptanceTests.testRenamedTripThenLateDelivery` covers.
   progress"). Rows show and speak
   the engine's row words (`Engine.rows`: `leave 5:00` / `leave by 5:00 PM`,
   `cancelled`, `past leave time`, …).
-- The timetable (the iPhone sheet, the iPad's and the Mac window's
-  right-hand column, Woodstock's too) shows `Demo timetable` under its
+- The timetable (Woodstock's too) shows `Demo timetable` under its
   subtitle for synthetic data, in `wbFootnote` `ink2`, from the footnote's
   source of truth (`schedule.synthetic`), as Android's does (UI test
   `TimetableDemoMarkerTests`: the marker under the subtitle in demo mode,
@@ -2400,7 +2387,7 @@ and only the main screen reads `panelPick.ends` (`MainEnds`).
 - **Travel times for a pin:** `PlaceRouter` asks, from `PinScreen` and, for a
   pin with no answer yet, from the main screen (`AppModel.askFor`). The answers
   are in `SavedPlace.routes`. The demo asks nothing.
-- **The timetable** beside the panel centers on `MainEnds.base`, the next boat
+- **The timetable** centers on `MainEnds.base`, the next boat
   from where the rider leaves.
 - **Spoken:** `EndsText.heard` says `15 minutes` for `15 min`.
 - **Tests:** `ArriveFixtureTests`, `TripEndsTests` and the UI tests `EndsTests`
@@ -3125,7 +3112,7 @@ the date the iPad draws. `ios/main-rows-other-days.png`
 (2026-12-06, a new iPhone 17 simulator, demo mode browsing San Francisco →
 Harbor Bay, weekdays only, on Fri Dec 11 at 6:00 PM): `6:40` with no day,
 then `4:40` and `5:40` with `Mon` under the time.
-`docs/screenshots/ipad/` holds the iPad Pro 13" two-column layout in light
+`docs/screenshots/ipad/` holds the iPad Pro 13" layout in light
 and dark (status bar cropped: the simulator draws the pinned date as "Thu
 Dec 7"); `docs/screenshots/watch/app.png` the Series 11 (46 mm) watch app
 (its status-bar time can't be pinned). There is no Mac screenshot yet:
@@ -3295,8 +3282,8 @@ so it reads `Tue Dec 8`). WhenBoat, opened as a tapped alert would
 (`-WBOpenURL "whenboat://sailing/x?from=alameda-bohol-circle&to=jack-london-water-shuttle"`,
 10 min to the terminal + 5 min margin while browsing):
 `ios/timetable-shuttle-connections` and `-dark` (the Sky panel's sheet), and
-`ipad/timetable-shuttle-connections` (the two columns after `Done`: the
-answer panel has no line, the right-hand timetable has them). Seen by eye
+`ipad/timetable-shuttle-connections` (the full timetable: the
+answer panel has no line, the timetable has them). Seen by eye
 against the calm checklist: no new color, glyph or surface, one quiet line
 in the row's smallest type, the note once.
 
@@ -3457,6 +3444,6 @@ never the app: the same build passed on every settled fresh simulator):
 
 ## Code that follows this page
 
-- **Apple:** [AppConfig.swift](../../apple/Shared/App/AppConfig.swift), [AppModel+Background.swift](../../apple/WhenBoat/App/AppModel+Background.swift), [AppModel+Support.swift](../../apple/WhenBoat/App/AppModel+Support.swift), [AppModel.swift](../../apple/WhenBoat/App/AppModel.swift), [DemoData.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/DemoData.swift), [EmptyClock.swift](../../apple/WhenBoat/Views/EmptyClock.swift), [HeadlineParts.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/HeadlineParts.swift), [Package.swift](../../apple/WhenBoatKit/Package.swift), [ReminderQueue.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/ReminderQueue.swift), [SavedReminders.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/SavedReminders.swift), [TimetableCentering.swift](../../apple/WhenBoatKit/Sources/WhenBoatUI/TimetableCentering.swift), [TimetableView.swift](../../apple/WhenBoat/Views/TimetableView.swift), [TopBand.swift](../../apple/WhenBoatKit/Sources/WhenBoatUI/TopBand.swift), [TwoColumns.swift](../../apple/WhenBoatKit/Sources/WhenBoatUI/TwoColumns.swift), [WatchBridge.swift](../../apple/WhenBoat/Services/WatchBridge.swift), [WatchTrip.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/WatchTrip.swift), [WatchTripPicker.swift](../../apple/WhenBoatWatch/WatchTripPicker.swift), [WindowVisibility.swift](../../apple/WhenBoat/Mac/WindowVisibility.swift)
+- **Apple:** [AppConfig.swift](../../apple/Shared/App/AppConfig.swift), [AppModel+Background.swift](../../apple/WhenBoat/App/AppModel+Background.swift), [AppModel+Support.swift](../../apple/WhenBoat/App/AppModel+Support.swift), [AppModel.swift](../../apple/WhenBoat/App/AppModel.swift), [DemoData.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/DemoData.swift), [EmptyClock.swift](../../apple/WhenBoat/Views/EmptyClock.swift), [HeadlineParts.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/HeadlineParts.swift), [Package.swift](../../apple/WhenBoatKit/Package.swift), [ReminderQueue.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/ReminderQueue.swift), [SavedReminders.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/SavedReminders.swift), [TimetableCentering.swift](../../apple/WhenBoatKit/Sources/WhenBoatUI/TimetableCentering.swift), [TimetableView.swift](../../apple/WhenBoat/Views/TimetableView.swift), [TopBand.swift](../../apple/WhenBoatKit/Sources/WhenBoatUI/TopBand.swift), [WatchBridge.swift](../../apple/WhenBoat/Services/WatchBridge.swift), [WatchTrip.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/WatchTrip.swift), [WatchTripPicker.swift](../../apple/WhenBoatWatch/WatchTripPicker.swift), [WindowVisibility.swift](../../apple/WhenBoat/Mac/WindowVisibility.swift)
 
 <!-- /files -->

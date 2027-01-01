@@ -6,6 +6,7 @@ import Base from "../layouts/Base.astro";
 import SettingsDialog from "./SettingsDialog.astro";
 import ReminderSheet from "./ReminderSheet.astro";
 import NoticesSheet from "./NoticesSheet.astro";
+import TimetableSheet from "./TimetableSheet.astro";
 import LocationSheet from "./LocationSheet.astro";
 import { loadTerminals } from "../lib/build/terminals";
 import { bundledOperators } from "../lib/build/operators";
@@ -690,9 +691,9 @@ const choose = enText("board.chooseTerminal");
           {enText("upcoming.title")}
         </h2>
         <table class="rows" id="rows"></table>
-        <a class="more" href="#timetable" id="more" data-i18n="upcoming.more">
+        <button type="button" class="textbtn more" id="more" aria-haspopup="dialog" data-i18n="upcoming.more">
           {enText("upcoming.more")}
-        </a>
+        </button>
       </section>
 
       <!-- One footnote line, as in the design; the status line only when
@@ -725,25 +726,6 @@ const choose = enText("board.chooseTerminal");
         </p>
       </div>
     </div>
-
-    <section class="table-col" id="timetable" aria-labelledby="tt-title" tabindex="-1" data-needs-js>
-      <h2 id="tt-title" data-i18n="tt.title">
-        {enText("tt.title")}
-      </h2>
-      <p class="tt-sub" id="tt-sub"></p>
-      <!-- The same advisory banner, above the list, where the timetable sits
-           below the answer (under 720 px). Filled by main.ts. -->
-      <div class="advisory tt-advisory" id="tt-advisory" hidden></div>
-      <!-- The engine's connections note (docs/domain/connections.md), once,
-           before the first day, when a listed day has a connection line. -->
-      <p class="tt-conn-note" id="tt-conn-note" hidden></p>
-      <!-- From 720 px the days scroll here, in place, the next boat centred
-           (tt-scroll.ts sets the group, named by #tt-sub, and the tab stop
-           there); the frame carries the top and bottom fades. -->
-      <div class="tt-frame" id="tt-frame">
-        <div class="tt-days" id="tt-days"></div>
-      </div>
-    </section>
   </div>
 
   <section class="live-boats" id="live-boats" role="tabpanel" aria-labelledby="tab-live" hidden>
@@ -890,6 +872,7 @@ const choose = enText("board.chooseTerminal");
 
   <SettingsDialog />
   <ReminderSheet />
+  <TimetableSheet />
   <NoticesSheet />
   <LocationSheet />
   <EndsSheets />

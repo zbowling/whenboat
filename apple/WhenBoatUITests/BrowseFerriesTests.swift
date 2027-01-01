@@ -187,7 +187,8 @@ final class BrowseFerriesTests: XCTestCase, UITestSupport {
 
     private func openTimetable(_ app: XCUIApplication) {
         let link = app.buttons["full-timetable"]
-        if link.waitForExistence(timeout: 5) { link.tap() }
+        XCTAssertTrue(link.waitForExistence(timeout: 5), "Full timetable")
+        link.tap()
     }
 
     private func timetableRow(_ app: XCUIApplication, _ text: String) -> XCUIElement {

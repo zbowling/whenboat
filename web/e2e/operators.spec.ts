@@ -43,7 +43,7 @@ test("the second operator's pair: its own timetable in the footnote, both operat
   await expect(headline(page)).toHaveText("Leave here in 22 min");
   await expect(detail(page)).toHaveText("Leave by 5:13 · 5:28 ferry");
   // In departure order, whichever arrives first.
-  expect((await rowTexts(page)).map((r) => r.split(" ")[1])).toEqual(["5:28", "5:38", "6:03"]);
+  expect((await rowTexts(page)).map((r) => r.split(" ")[2])).toEqual(["5:28", "5:38", "6:03"]);
   // Whose times these are: the pair's operator only, and never a demo marker on real data.
   await expect(foot(page)).toHaveText("10 min to the terminal + 5 min early · Golden Gate Ferry timetable");
   await expect(heard(page)).toHaveText("10 minutes to the terminal, plus 5 minutes early. Golden Gate Ferry timetable");

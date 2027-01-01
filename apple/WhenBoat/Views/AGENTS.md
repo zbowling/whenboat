@@ -136,7 +136,7 @@ Up: [apple/WhenBoat](../AGENTS.md)
 - [AuthorSection.swift](AuthorSection.swift): Who makes WhenBoat, in a Settings section of its own above About, in both apps
 - [BoatOnWater.swift](BoatOnWater.swift): The boat, large, afloat on a still wave that runs edge to edge, over what is known of it
 - [ClockRows.swift](ClockRows.swift): The main screen's table: the day over the rows that depart on it, the column heads, and up to `limit` sailings
-- [ClockScreen.swift](ClockScreen.swift): The main screen's layouts, compact here and wide below
+- [ClockScreen.swift](ClockScreen.swift): The main screen's layouts, compact here and the wide screen's centered column below
 - [LeaveAlertsSection.swift](LeaveAlertsSection.swift): `Leave alerts` in Settings, with the sound, what keeps an alert from sounding, and the alerts still to come
 - [PanelDetails.swift](PanelDetails.swift): What parking costs at the terminal, for a rider who drives, then how full the ferry usually is, under the answer panel
 - [SettingsView.swift](SettingsView.swift): Settings, and the page that says what stays on this device

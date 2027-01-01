@@ -17,7 +17,7 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import kotlin.test.assertTrue
 
-/** Where the full timetable opens for a tapped alert (docs/domain/live-activity.md, "Where an alert's tap lands"). */
+/** Where the full timetable opens: for a tapped alert (docs/domain/live-activity.md, "Where an alert's tap lands"), and from the answer. */
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [36], qualifiers = "w393dp-h600dp-xxhdpi")
 class TimetableFocusTest {
@@ -55,5 +55,23 @@ class TimetableFocusTest {
     fun aBoatNoLongerListedOpensItsDay() {
         open("GONE")
         header("Thu Dec 10").assertIsDisplayed()
+    }
+
+    /** From the answer: its boat is in view, also when earlier boats fill the screen. */
+    @Test
+    fun fromTheAnswerItOpensAtItsBoat() {
+        val inputs = UiInputs(Demo.snapshot(), Demo.settings, emptyList(), Demo.now, "America/Los_Angeles", ClockFormat.H12)
+        val state = timetableUiState(inputs, "sf-ferry-building", "alameda-seaplane", null)
+        val last =
+            state.sections
+                .first { it.date == "2026-12-10" }
+                .rows
+                .last()
+                .sailingId
+        compose.setContent {
+            WhenBoatTheme(dark = false, highContrast = false) { TimetableScreen(state, onBack = {}, onRow = {}, centerOn = last) }
+        }
+        header("Fri Dec 11").assertIsDisplayed()
+        header("Thu Dec 10").assertDoesNotExist()
     }
 }

@@ -181,11 +181,19 @@ export function createNotices(deps: NoticesDeps) {
     if (!noticesDlg.open) noticesDlg.showModal();
   }
 
-  /** On screen: not hidden, and not switched off by the layout (the timetable copy from 720 px). */
+  /** On screen: not hidden, and not in a closed sheet (the timetable's copy). */
   const showing = (el: HTMLElement) => !el.hidden && el.getClientRects().length > 0;
 
-  /** That banner's header if it still shows one, else the main banner's, else the answer's headline. */
+  /**
+   * That banner's header if it still shows one, else the main banner's, else the answer's headline. An open
+   * timetable covers those last two: there it is the sheet's own ✕.
+   */
   function returnFocus(from: HTMLElement) {
+    const sheet = document.querySelector<HTMLDialogElement>("#timetable[open]");
+    if (sheet && !showing(from)) {
+      sheet.querySelector<HTMLElement>("[data-close]")?.focus();
+      return;
+    }
     const header = [from, advEl]
       .map((el) => (showing(el) ? el.querySelector<HTMLElement>(".adv-header") : null))
       .find((x) => x !== null);

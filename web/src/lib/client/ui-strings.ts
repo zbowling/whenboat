@@ -83,6 +83,7 @@ const en = {
   "foot.share": "Copy link to this route",
   "foot.copied": "Link copied.",
   "tt.title": "Timetable",
+  "tt.close": "Close timetable",
 
   // The Live boats tab
   "tabs.label": "View",
@@ -394,6 +395,7 @@ const es: Table = {
   "foot.share": "Copiar enlace a esta ruta",
   "foot.copied": "Enlace copiado.",
   "tt.title": "Horario",
+  "tt.close": "Cerrar horario",
 
   // The Live boats tab
   "tabs.label": "Vista",
@@ -694,6 +696,7 @@ const zhHant: Table = {
   "foot.share": "複製此航線的連結",
   "foot.copied": "已複製連結。",
   "tt.title": "時刻表",
+  "tt.close": "關閉時刻表",
 
   // The Live boats tab
   "tabs.label": "檢視",
@@ -985,6 +988,7 @@ const zhHans: Table = {
   "foot.share": "复制此航线的链接",
   "foot.copied": "已复制链接。",
   "tt.title": "时刻表",
+  "tt.close": "关闭时刻表",
 
   // The Live boats tab
   "tabs.label": "视图",
@@ -1278,6 +1282,7 @@ const tl: Table = {
   "foot.share": "Kopyahin ang link sa rutang ito",
   "foot.copied": "Nakopya ang link.",
   "tt.title": "Iskedyul",
+  "tt.close": "Isara ang iskedyul",
 
   // The Live boats tab
   "tabs.label": "Tingnan",
@@ -1584,6 +1589,7 @@ const vi: Table = {
   "foot.share": "Sao chép liên kết tuyến này",
   "foot.copied": "Đã sao chép liên kết.",
   "tt.title": "Lịch phà",
+  "tt.close": "Đóng lịch phà",
 
   // The Live boats tab
   "tabs.label": "Chế độ xem",

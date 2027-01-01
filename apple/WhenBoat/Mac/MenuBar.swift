@@ -194,7 +194,7 @@ private struct PopoverSheetContent: View {
     @ViewBuilder private var content: some View {
         switch sheet {
         // No advisories in the popover (advisories.md): the timetable leaves its banner out too.
-        case .timetable: TimetableView(showsClose: true, showsAdvisory: false)
+        case .timetable: TimetableView(showsAdvisory: false)
         case .route, .pickFrom: TripPickerSheet(stop: .from)
         case .pickTo: TripPickerSheet(stop: .to)
         // A new sailing is a new sheet: its own state, not the last one's.

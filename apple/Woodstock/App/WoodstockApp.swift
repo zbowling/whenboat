@@ -46,7 +46,7 @@ struct WoodstockApp: App {
     }
 }
 
-/// The compact screen (iPhone) or the two columns (iPad), and the sheets.
+/// The compact screen (iPhone) or the wide one (iPad), and the sheets.
 struct WoodstockRootView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.horizontalSizeClass) private var size
@@ -90,7 +90,7 @@ struct WoodstockRootView: View {
         .sheet(item: $model.presentedSheet, onDismiss: model.sheetClosed) { sheet in
             Group {
                 switch sheet {
-                case .timetable: TimetableView(showsClose: true)
+                case .timetable: TimetableView()
                 case .reminder(let id): ReminderSheet(sailingId: id)
                 case .notices: NoticesView()
                 case .turnOnLocation(let reason): LocationSheet(reason: reason)

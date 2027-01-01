@@ -6,7 +6,7 @@
 import { expect, type Page, test } from "@playwright/test";
 import { fileURLToPath } from "node:url";
 import { blockSnapshot, mockApi } from "./support/api";
-import { headline, openBoard as openPage, type OpenOptions } from "./support/board";
+import { headline, openBoard as openPage, openTimetable, type OpenOptions } from "./support/board";
 import {
   answerFix,
   FAR_SHORE,
@@ -88,8 +88,7 @@ test("mobile increased contrast, light and dark", async ({ page }) => {
 test("mobile full timetable", async ({ page }) => {
   await page.setViewportSize(MOBILE);
   await board(page);
-  await page.locator("#more").click();
-  await expect(page.locator("#timetable")).toBeInViewport();
+  await openTimetable(page);
   await shot(page, "mobile-timetable");
 });
 
@@ -119,44 +118,17 @@ test("desktop dark", async ({ page }) => {
   await shot(page, "desktop-dark");
 });
 
-// The timetable beside the answer scrolls in place (tt-scroll.ts): late on
-// Monday, with today's boats gone and none on Tuesday, it opens on
-// Wednesday's 5:20 in the middle, today's departed rows above it and the
-// day's heading pinned, the page no longer than the window.
 for (const scheme of ["light", "dark"] as const)
-  test(`desktop: the timetable scrolled to the next boat (${scheme})`, async ({ page }) => {
+  test(`desktop: the full timetable (${scheme})`, async ({ page }) => {
     await page.setViewportSize(DESKTOP);
-    await page.emulateMedia({ colorScheme: scheme, reducedMotion: "reduce" });
-    await openBoard(page, { at: "2026-12-07T21:50:00-08:00", path: "/?from=sf-ferry-building&to=alameda-seaplane" });
-    await expect(headline(page)).toHaveText("No more boats today");
-    const first = page.locator('#tt-days [data-date="2026-12-09"] tr[data-sailing-row]').first();
-    await expect(first).toBeInViewport();
-    await expect(page.locator("#tt-frame")).toHaveAttribute("data-above", "");
-    expect(
-      await page.locator("#timetable").evaluate((el) => el.getBoundingClientRect().bottom <= window.innerHeight),
-    ).toBe(true);
+    await board(page, { scheme });
+    await openTimetable(page);
     await shot(page, `desktop-timetable-${scheme}`);
-    // Scrolled to the top: today's departed rows, and the fade only at the bottom.
-    await page.locator("#tt-days").evaluate((el) => el.scrollTo({ top: 0, behavior: "instant" }));
-    await expect(page.locator("#tt-frame")).not.toHaveAttribute("data-above", "");
-    await shot(page, `desktop-timetable-top-${scheme}`);
   });
 
-// A phone, same moment: `Full timetable` scrolls the page to Wednesday's
-// 5:20 in the middle of the window, today's departed rows above it.
-test("mobile: Full timetable lands on the next boat", async ({ page }) => {
-  await page.setViewportSize(MOBILE);
-  await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
-  await openBoard(page, { at: "2026-12-07T21:50:00-08:00", path: "/?from=sf-ferry-building&to=alameda-seaplane" });
-  await page.locator("#more").click();
-  await expect(page.locator("#timetable")).toBeFocused();
-  await expect(page.locator('#tt-days [data-date="2026-12-09"] tr[data-sailing-row]').first()).toBeInViewport();
-  await shot(page, "mobile-timetable-light");
-});
-
-// The two-column layout from 720 px, including iPad portrait (768, 834).
+// The centred column from 720 px, including iPad portrait (768, 834).
 for (const width of [720, 768, 834, 1024])
-  test(`two columns at ${width}`, async ({ page }) => {
+  test(`one column at ${width}`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
     await board(page);
     await shot(page, `desktop-${width}`);
@@ -377,19 +349,6 @@ test("advisory banner, desktop", async ({ page }) => {
 // real timetable built into the site on a Tuesday and a Friday.
 const CONNECTIONS_NOTE = "WhenBoat's connections, from the timetable. Not guaranteed.";
 
-/** The timetable's heading down to the end of its first day, from a full-page capture. */
-async function firstDayShot(page: Page, name: string) {
-  const top = (await page.locator("#tt-title").boundingBox())!;
-  const day = (await page.locator("#tt-days .tt-day").first().boundingBox())!;
-  const y = await page.evaluate(() => scrollY);
-  const width = page.viewportSize()!.width;
-  await page.screenshot({
-    path: `${OUT}${name}.png`,
-    fullPage: true,
-    clip: { x: 0, y: top.y + y - 24, width, height: day.y + day.height - top.y + 48 },
-  });
-}
-
 async function shuttleTimetable(page: Page, scheme: "light" | "dark" = "light") {
   await page.emulateMedia({ colorScheme: scheme, reducedMotion: "reduce" });
   await openBoard(page, { path: SHUTTLE });
@@ -400,8 +359,7 @@ for (const scheme of ["light", "dark"] as const)
   test(`connections: the water shuttle's timetable (${scheme})`, async ({ page }) => {
     await page.setViewportSize(MOBILE);
     await shuttleTimetable(page, scheme);
-    await page.locator("#more").click();
-    await expect(page.locator("#timetable")).toBeInViewport();
+    await openTimetable(page);
     await shot(page, `connections-${scheme}`);
   });
 
@@ -410,12 +368,14 @@ test("connections: large text", async ({ page }) => {
   const cdp = await page.context().newCDPSession(page);
   await cdp.send("Page.setFontSizes", { fontSizes: { standard: 28, fixed: 22 } });
   await shuttleTimetable(page);
-  await firstDayShot(page, "connections-large-text");
+  await openTimetable(page);
+  await shot(page, "connections-large-text");
 });
 
 test("connections: desktop", async ({ page }) => {
   await page.setViewportSize(DESKTOP);
   await shuttleTimetable(page);
+  await openTimetable(page);
   await shot(page, "connections-desktop");
 });
 
@@ -434,7 +394,8 @@ for (const [date, name] of [
     await expect(page.locator("#board")).toHaveAttribute("data-state", "ready");
     await page.clock.pauseAt(new Date(`${date}T06:00:30-08:00`));
     await expect(page.locator("#tt-conn-note")).toHaveText(CONNECTIONS_NOTE);
-    await firstDayShot(page, name);
+    await openTimetable(page);
+    await shot(page, name);
   });
 
 test("legal pages", async ({ page }) => {

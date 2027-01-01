@@ -496,8 +496,7 @@ Walk again. The widget, the main screen and the timetable then all say
 Android, is a scene outside the default story.
 
 iPad (`APP_IPAD_PRO_3GEN_129`, 2048×2732) runs `answer`, `mode-picker`,
-`reminder` and `dark`, all at Seaplane Lagoon; its timetable sits beside the
-answer. Woodstock runs `towards-oakland`, `reminder`, `timetable` and `dark`
+`reminder` and `dark`, all at Seaplane Lagoon. Woodstock runs `towards-oakland`, `reminder`, `timetable` and `dark`
 on iPhone, the same without `timetable` on iPad, and `towards-oakland`,
 `later-boats`, `towards-alameda`, `reminder`, `widget`, `timetable` and
 `dark` on Android. The Mac (`APP_DESKTOP`,

@@ -210,13 +210,8 @@ roborazzi {
 // shared helpers. WhenBoat's tasks never see src/testWoodstock.
 tasks.withType<Test>().configureEach {
     if (name.contains("Woodstock")) filter { includeTestsMatching("dev.whenboat.app.woodstock.*") }
-    // The quest flavor (Horizon OS) runs its own surface tests (src/testQuest) and the panel size rules.
-    if (name.contains("Quest")) {
-        filter {
-            includeTestsMatching("dev.whenboat.app.quest.*")
-            includeTestsMatching("dev.whenboat.app.PanelLayoutTest")
-        }
-    }
+    // The quest flavor (Horizon OS) runs its own surface tests (src/testQuest).
+    if (name.contains("Quest")) filter { includeTestsMatching("dev.whenboat.app.quest.*") }
 }
 
 // The unflavored debug task names the repo's commands used before the flavors
@@ -322,14 +317,11 @@ configurations.maybeCreate("questDebugImplementation")
 dependencies {
     implementation(project(":core"))
 
-    // Meta VR Layout SDK: spatial windows beside the main panel, in the Horizon OS build only.
+    // Meta Spatial SDK: the tabletop Bay, in the Horizon OS debug build only.
     "questDebugImplementation"(libs.spatial.base)
     "questDebugImplementation"(libs.spatial.vr)
     "questDebugImplementation"(libs.spatial.toolkit)
     "questDebugImplementation"(libs.spatial.compose)
-    "questImplementation"(platform(libs.metavrx.bom))
-    "questImplementation"(libs.metavrx.layout.compose)
-    "questImplementation"(libs.metavrx.layout.window.compose)
 
     // Draws the 3D Live boats map (src/phone/.../ui/bay), on phones only.
     "whenboatImplementation"(libs.filament)

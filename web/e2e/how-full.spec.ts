@@ -3,7 +3,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 import type { BusyDoc, BusyTrip } from "../src/lib/engine/busy";
-import { openBoard } from "./support/board";
+import { openBoard, openTimetable } from "./support/board";
 import { MON, twoOperatorCatalog, twoOperatorDay, twoOperatorManifest } from "./support/two-operators";
 
 const at = `${MON}T16:48:00-08:00`;
@@ -60,7 +60,9 @@ test("the section under the answer says it is history, and opens to the past tri
   await expect(section.locator(".past").first()).toBeVisible();
   // axe schedules its work with timers; let the paused clock run.
   await page.clock.resume();
-  expect((await new AxeBuilder({ page }).include("#busy").include("#tt-days").analyze()).violations).toEqual([]);
+  expect((await new AxeBuilder({ page }).include("#busy").analyze()).violations).toEqual([]);
+  await openTimetable(page);
+  expect((await new AxeBuilder({ page }).include("#tt-days").analyze()).violations).toEqual([]);
   // One request for the whole region, with nothing about the trip.
   expect(api.urls.filter((u) => u.includes("/busy")).map((u) => new URL(u).search)).toEqual([""]);
   expect(problems).toEqual([]);
@@ -78,6 +80,7 @@ test("another ferry starts with its past trips hidden", async ({ page }) => {
 
 test("people on every row with a history, words only on the busier ones", async ({ page }) => {
   await openBoard(page, { at, path, mock: { world, boats, busy: busy() } });
+  await openTimetable(page);
   const today = page.locator("#tt-days .tt-day").first();
   await expect(today.locator(".tt-full")).toHaveText("How full: from past Mondays, not live");
   const cells = today.locator("td.boat", { has: page.locator(".crowd") });
@@ -112,6 +115,7 @@ for (const width of [320, 360, 390])
   test(`the rows fit ${width} px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 844 });
     await openBoard(page, { at, path, mock: { world, boats, busy: busy() } });
+    await openTimetable(page);
     await expect(page.locator("#tt-days .busy-bikes").first()).toBeVisible();
     const over = await page
       .locator("#rows td, #rows th, #tt-days td, #tt-days th")

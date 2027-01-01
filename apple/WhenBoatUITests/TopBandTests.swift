@@ -11,7 +11,6 @@ final class TopBandUITests: XCTestCase {
     func testTheTopLineIsBesideTheClock() throws {
         let (app, window) = try open(["-WBDemo", "YES"])
         try beside(app.staticTexts["WhenBoat"].firstMatch, window)
-        try beside(app.staticTexts["Timetable"].firstMatch, window)
     }
 
     func testTheFirstRunIsBesideTheClock() throws {

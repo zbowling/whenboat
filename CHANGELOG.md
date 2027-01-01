@@ -403,8 +403,13 @@ shipped alongside.
   marks, and `Where you are now` is called `Current location`. Minutes you set
   yourself read `12 min to the ferry` and `Set manually`, in place of `Your own
   time`. On the web, iPhone, iPad, Mac and Android.
+- The full timetable opens from `Full timetable` on every screen size, instead
+  of sitting beside the answer: on iPad, in the Mac window, on a wide web page
+  and on Meta Quest. The main screen keeps the answer and the next boats. On
+  Android it opens at your boat, as on the other platforms.
 - Times in the rows, the full timetable and the boats that get you there by a
-  time say AM or PM on a 12-hour clock. On every platform.
+  time say AM or PM on a 12-hour clock. An estimate under a departure
+  (`est. 5:28`) goes by the time above it. On every platform.
 - The web board's full timetable no longer lists boats that have left, only the
   one you're on.
 - The Privacy summary on iPhone, iPad and Mac gives one rule for when a

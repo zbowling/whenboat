@@ -121,7 +121,7 @@ What each state shows is in [web.md](../../../../docs/platforms/web.md#from-wher
 - **Connections** ([web.md](../../../../docs/platforms/web.md#connections-in-the-timetable)). The engine's line and note go in the
   full timetable only (`timetableConnections`), never on `#rows`, the answer, the reminder sheet or an alert. The rules are
   `CONNECTION_RULES` in `../config.ts`, pinned to the fixtures' `config`.
-- **Scrolling** ([web.md](../../../../docs/platforms/web.md#the-timetable-beside-the-answer)). From 720 px the timetable scrolls by
+- **Scrolling** ([web.md](../../../../docs/platforms/web.md#the-full-timetable)). The timetable is a sheet that scrolls by
   itself (`tt-scroll.ts`) and keeps the next boat centred until the rider scrolls. After that only a new trip moves it, and a
   tick never does. It is display only.
 - **The boarding line** ([web.md](../../../../docs/platforms/web.md#driver-defaults-parking-and-the-boarding-line)). `main.ts`
@@ -301,7 +301,7 @@ Up: [web](../../../AGENTS.md)
 - [bay-page.ts](bay-page.ts): Runs the 3D Bay's own page (src/pages/map/sf.astro) with the scene and files Live boats draws, so it always shows the same map
 - [cache.ts](cache.ts): Offline timetable cache in localStorage, mirroring what the native apps keep: the manifest (+ETag), the terminal catalog, immutable day files keyed by schedule…
 - [page-version.ts](page-version.ts): Reloads a page left open across a deploy: the files it loads on demand are named by their content, and only the current deploy's are served, so its own are gone
-- [tt-scroll.ts](tt-scroll.ts): The full timetable as its own scroll area beside the answer (from 720 px, the `45em` breakpoint), and the next boat centred when a phone follows `Full…
+- [tt-scroll.ts](tt-scroll.ts): The full timetable sheet's list: its own scroll area, the next boat centred when it opens
 
 ### [Data inventory](../../../../docs/privacy/inventory.md)
 

@@ -375,7 +375,7 @@ export function boot() {
       applyEcho();
     },
   });
-  // The full timetable beside the answer scrolls in place, the next boat centred (tt-scroll.ts).
+  // The full timetable, in its sheet: the list opens with the next boat centred (tt-scroll.ts).
   const ttScroll = createTimetableScroll($("tt-days"), $("tt-frame"));
 
   // ---------- the travel table (page memory only; docs/domain/travel-time.md) ----------
@@ -1148,16 +1148,16 @@ export function boot() {
     return now < checking.until ? checking.until : null;
   }
 
-  /** A notification tap: bring the page forward on the alert's route and day, without persisting it. */
+  /** A notification tap: bring the page forward on the alert's trip and boat, without persisting it. */
   function showAlertSailing(a: ArmedAlert) {
     window.focus();
-    // The sailing shows on the board, never behind Live boats; this is not a show that may take a fix.
+    timetableSheet.close();
+    // The sailing shows on the board, never behind the timetable or Live boats; this is not a show that may take a fix.
     selectTab("next", { quiet: true });
     // A notification for a sailing is an explicit open of its pair: a pick, even of the trip already shown.
     pickRoute({ from: a.from.id, to: a.to.id }, false);
     browsed = { route: `${a.from.id}|${a.to.id}`, id: a.sailingId };
     released = null;
-    selectedDate = a.serviceDate;
     // Not a location trigger (a hidden page brought forward is a show anyway).
     here.quiet();
     render();
@@ -1264,7 +1264,6 @@ export function boot() {
   let lastPrimary: string | null | undefined;
   let lastHeadline = "";
   let renderTimer = 0;
-  let selectedDate: string | null = null;
   const sentThisSession = new Set<string>();
 
   function syncPickers(route: Route | null, choice: TripChoice | null) {
@@ -1674,6 +1673,8 @@ export function boot() {
     marginMinutes: number,
   ) {
     setText($("tt-sub"), `${board.from.shortName} → ${board.to.shortName}`);
+    setText($("tt-demo"), tr(uiLang(), "operator.demo"));
+    show($("tt-demo"), board.schedule.synthetic);
     const days = $("tt-days");
     const today = localDate(now, board.timeZone);
     // A date shows its boats or its one line: today has neither once its last boat has gone.
@@ -1727,22 +1728,11 @@ export function boot() {
       );
     });
     replaceRows(days, sections);
-    // Beside the answer, the list scrolls in place, keeping the next boat
-    // centred until the rider scrolls it; a tick never moves it (tt-scroll.ts).
-    // A notification tap asked for one day: its heading goes to the top of
-    // the list once, and the list stays there; on a phone, the page scrolls
-    // to it.
-    const day = selectedDate;
-    selectedDate = null;
-    if (
-      !ttScroll.update(
-        `${board.from.id}|${board.to.id}`,
-        centerTarget(rows.map((r) => ({ ...r, isAnswer: r.sailingId === nextBoat && r.kind !== "departed" }))),
-        day,
-      ) &&
-      day
-    )
-      days.querySelector<HTMLElement>(`[data-date="${CSS.escape(day)}"] .tt-h`)?.scrollIntoView({ block: "start" });
+    // The list keeps the next boat centred until the rider scrolls it; a tick never moves it (tt-scroll.ts).
+    ttScroll.update(
+      `${board.from.id}|${board.to.id}`,
+      centerTarget(rows.map((r) => ({ ...r, isAnswer: r.sailingId === nextBoat && r.kind !== "departed" }))),
+    );
   }
 
   /**
@@ -1831,6 +1821,7 @@ export function boot() {
     $("rows").replaceChildren();
     $("tt-days").replaceChildren();
     setText($("tt-sub"), "");
+    show($("tt-demo"), false);
     drawConnectionsNote(false);
     setText($("assume"), "");
     setText($("foot-heard"), "");
@@ -2928,12 +2919,18 @@ export function boot() {
     settings.open("moved");
   });
   // Opening the timetable is the rider acting on the trip: the look is recorded at once.
-  // On a phone it lands with the next boat in the middle of the window, not
-  // on today's boats that have gone (tt-scroll.ts `reveal`).
-  $("more").addEventListener("click", (e) => {
+  const timetableSheet = $("timetable") as HTMLDialogElement;
+  $("more").addEventListener("click", () => {
     actNow ??= { picked: false };
     render();
-    if (ttScroll.reveal($("timetable"))) e.preventDefault();
+    timetableSheet.showModal();
+    ttScroll.opened();
+  });
+  timetableSheet.querySelector("[data-close]")?.addEventListener("click", () => {
+    timetableSheet.close();
+  });
+  timetableSheet.addEventListener("close", () => {
+    ttScroll.closed();
   });
   // A dialog closing may let the held announcement through.
   for (const d of document.querySelectorAll("dialog"))
@@ -2948,7 +2945,7 @@ export function boot() {
     // The boat already there stays, and is no pick of its own.
     if (id === null || id !== panelBoat) browsed = r && id ? { route: `${r.from}|${r.to}`, id } : null;
     render();
-    // On a phone the timetable is under the answer: bring the panel back into view.
+    // A row below the fold was tapped: bring the panel back into view.
     const panel = $("answer");
     if (panel.getBoundingClientRect().top < 0)
       panel.scrollIntoView({
@@ -2983,7 +2980,7 @@ export function boot() {
   // stretch covered the page (board.css, "The row's button").
   const rowButton = (target: Element, list: HTMLElement): HTMLElement | null => {
     const own = target.closest<HTMLElement>("button, a, input, select, textarea, label, [tabindex]");
-    // In the two-column layout the timetable list is itself focusable (tt-scroll.ts), so not the list.
+    // The timetable list is itself focusable (tt-scroll.ts), so not the list.
     if (own && own !== list && list.contains(own)) return own.matches(".row-btn") ? own : null;
     // Selecting a row's words isn't a tap.
     if (getSelection()?.isCollapsed === false) return null;
@@ -3001,7 +2998,10 @@ export function boot() {
     const list = $(id);
     list.addEventListener("click", (e) => {
       const btn = e.target instanceof Element ? rowButton(e.target, list) : null;
-      if (btn?.dataset.sailing) showSailing(btn.dataset.sailing);
+      if (!btn?.dataset.sailing) return;
+      // The timetable's sheet covers the panel: it closes, and the panel has the boat.
+      timetableSheet.close();
+      showSailing(btn.dataset.sailing);
     });
   }
   $("armed-line").addEventListener("click", (e) => {

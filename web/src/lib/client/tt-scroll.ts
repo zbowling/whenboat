@@ -1,7 +1,5 @@
-// The full timetable as its own scroll area beside the answer (from 720 px,
-// the `45em` breakpoint), and the next boat centred when a phone follows
-// `Full timetable` down the page. Detail: ../docs/platforms/web.md
-// "The timetable beside the answer".
+// The full timetable sheet's list: its own scroll area, the next boat
+// centred when it opens. Detail: ../docs/platforms/web.md "The full timetable".
 //
 // Which row is centred and when it moves are pure rules (`centerTarget`,
 // `centerTop`, `CenterPolicy`, pinned by test/tt-scroll.test.ts); the
@@ -53,8 +51,7 @@ export type CenterMove = "open" | "trip" | "follow" | "layout";
  * (the pair on screen). Until the rider scrolls it, it keeps the next boat
  * centred: it follows when that boat changes and when the list's size does.
  * A redraw with the same boat and the same size (a minute tick) never moves
- * it. Once the rider has scrolled (or a notification asked for a day), only
- * a new trip moves it again.
+ * it. Once the rider has scrolled, only a new trip moves it again.
  */
 export class CenterPolicy {
   private key: string | null = null;
@@ -91,16 +88,7 @@ export class CenterPolicy {
     this.touched = true;
   }
 
-  /** A notification asked for one of `key`'s days: the list shows it and stays there. */
-  hold(key: string) {
-    if (key !== this.key) {
-      this.key = key;
-      this.centred = null;
-    }
-    this.touched = true;
-  }
-
-  /** Forget the trip, so the next `decide` centres (the list just became a scroll area). */
+  /** Forget the trip, so the next `decide` centres (the sheet closed). */
   reset() {
     this.key = null;
     this.centred = null;
@@ -113,48 +101,28 @@ export class CenterPolicy {
 const SCROLL_KEYS = new Set(["ArrowUp", "ArrowDown", "PageUp", "PageDown", "Home", "End"]);
 
 export interface TimetableScroll {
-  /**
-   * After the list is drawn: keep `target` centred if the policy says so.
-   * `day` (a notification's service date) shows that day's heading at the
-   * top instead and holds the list there. True when it did; false (no
-   * scroll area, the day not listed) leaves the day to the caller.
-   */
-  update(key: string, target: string | null, day?: string | null): boolean;
-  /**
-   * `Full timetable` on a phone: the page scrolled so the next boat is in
-   * the middle of the window (never past the timetable's heading), focus on
-   * the timetable. False when there's nothing to do it for (two columns, no
-   * row), so the link's own jump happens instead.
-   */
-  reveal(section: HTMLElement): boolean;
+  /** After the list is drawn: keep `target` centred if the policy says so. */
+  update(key: string, target: string | null): void;
+  /** The sheet has opened: centre the next boat. */
+  opened(): void;
+  /** The sheet has closed: the next time it opens, the list starts at the next boat again. */
+  closed(): void;
 }
 
 /**
  * `list` is the scroll area (`#tt-days`); `frame` wraps it and carries the
- * fade flags (`data-above`, `data-below`). Under 720 px the list is part of
- * the page: no scroll area, no tab stop, no group.
+ * fade flags (`data-above`, `data-below`).
  */
 export function createTimetableScroll(list: HTMLElement, frame: HTMLElement): TimetableScroll {
-  const wide = matchMedia("(min-width: 45em)");
   const reduce = matchMedia("(prefers-reduced-motion: reduce)");
   const policy = new CenterPolicy();
   let last: { key: string; target: string | null } | null = null;
 
-  /** In the two-column layout, and laid out (a hidden timetable has no height). */
-  const scrolls = () => wide.matches && list.clientHeight > 0;
+  // A tab stop, so the keys scroll it.
+  list.tabIndex = 0;
 
-  function setMode() {
-    if (wide.matches) {
-      // A focusable group so the keys scroll it. Named by the trip under the
-      // heading (`San Francisco → Alameda Seaplane`): the region around it
-      // is already `Timetable`.
-      list.setAttribute("tabindex", "0");
-      list.setAttribute("role", "group");
-      list.setAttribute("aria-labelledby", "tt-sub");
-    } else {
-      for (const a of ["tabindex", "role", "aria-labelledby"]) list.removeAttribute(a);
-    }
-  }
+  /** Laid out: in a closed sheet the list has no height. */
+  const scrolls = () => list.clientHeight > 0;
 
   /**
    * The fades and the stuck day heading follow the scroll position. Cheap
@@ -224,48 +192,18 @@ export function createTimetableScroll(list: HTMLElement, frame: HTMLElement): Ti
     if (e.target === list) touch(); // the scrollbar; a row's tap shows its boat
   });
   list.addEventListener("scroll", shade, { passive: true });
-  // The window or the column changing height (the connections note, an
+  // The sheet changing height (the connections note, an
   // advisory): untouched, the next boat stays centred.
   new ResizeObserver(center).observe(list);
 
-  setMode();
-  wide.addEventListener("change", () => {
-    setMode();
-    // Just became a scroll area: centre as on open.
-    policy.reset();
-    center();
-  });
-
   return {
-    update(key, target, day) {
+    update(key, target) {
       last = { key, target };
-      if (day && scrolls()) {
-        const h = list.querySelector<HTMLElement>(`[data-date="${CSS.escape(day)}"]`);
-        if (h) {
-          policy.hold(key);
-          list.scrollTo({ top: h.offsetTop, behavior: "instant" });
-          shade();
-          return true;
-        }
-      }
       center();
-      return false;
     },
-
-    reveal(section) {
-      if (wide.matches || !last?.target) return false;
-      const el = item(last.target);
-      if (!el) return false;
-      const r = el.getBoundingClientRect();
-      const s = section.getBoundingClientRect();
-      const margin = parseFloat(getComputedStyle(section).scrollMarginTop) || 0;
-      // The row's middle in the window's middle, but never below the
-      // heading: with no boat gone yet the page lands as the link would.
-      const top = Math.max(s.top - margin, r.top + r.height / 2 - innerHeight / 2) + scrollY;
-      scrollTo({ top: Math.round(top), behavior: "instant" });
-      section.focus({ preventScroll: true });
-      if (location.hash !== "#timetable") history.pushState(history.state, "", "#timetable");
-      return true;
+    opened: center,
+    closed: () => {
+      policy.reset();
     },
   };
 }
