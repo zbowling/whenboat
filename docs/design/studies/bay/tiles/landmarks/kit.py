@@ -6,14 +6,19 @@ import frame as f
 
 
 class Model:
-    def __init__(self, mesh, x, y, foot, turn, ground=None):
-        """`ground`, for a thing that follows the land, is the table's height of the ground at a place."""
+    def __init__(self, mesh, x, y, foot, turn, ground=None, slant=None):
+        """`ground`, for a thing that follows the land, is the table's height of the ground at a place. `slant` is for a lot whose front isn't
+        square to its sides: how far the front goes back for each metre along x, then the front's y and the back's, which stays as drawn."""
+        self.slant = slant
         self.mesh, self.x, self.y, self.foot, self.ground = mesh, x, y, foot, ground
         self.cos, self.sin = math.cos(math.radians(turn)), math.sin(math.radians(turn))
 
     def face(self, points, color):
         """A flat face, its corners counterclockwise as seen from outside."""
-        p = np.asarray(points, "f8")
+        p = np.array(points, "f8")
+        if self.slant:
+            by, front, back = self.slant
+            p[:, 1] += by * p[:, 0] * np.clip((back - p[:, 1]) / (back - front), 0, 1)
         x, y = self.x + p[:, 0] * self.cos - p[:, 1] * self.sin, self.y + p[:, 0] * self.sin + p[:, 1] * self.cos
         foot = self.ground(x, y) if self.ground else self.foot
         q = np.column_stack([x, y, foot + p[:, 2] * f.TALL / f.SCALE])
