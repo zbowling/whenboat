@@ -170,7 +170,12 @@ def lean_to(wall, u0, u1, v0, v1, roof, trim, out=LANDING + .15):
     face([at(u1, v0, 0), at(u0, v0, 0), at(u0, v0, out), at(u1, v0, out)], trim)
 
 
-def porch(wall, p, parts, gables, paint, trim, roof, eaves, here, flat):
+def crown(gables, u0, u1, most=math.inf):
+    """The gable that was read over a porch from u0 to u1, if there is one: about as wide, and its peak not over `most`."""
+    return next((g for g in gables if g[0] < (u0 + u1) / 2 < g[1] and g[1] - g[0] < 1.5 * (u1 - u0) + .6 and g[2] < most), None)
+
+
+def porch(wall, p, parts, gables, paint, trim, roof, eaves, here, slope, flat):
     """A roof over an entrance. With a door under it, it stands on posts on a floor as high as the door's sill. Without one it is an awning on the wall, and so it is on a shop: over a door at street level where the building's roof is `flat`, when it is as tall as cloth hangs or over glass that nearly reaches the ground."""
     u0, u1, v0, v1 = p["u0"], p["u1"], p["v0"], p["v1"]
     doors = [q for q in parts if q["kind"] in ("door", "entry") and u0 - .3 < (q["u0"] + q["u1"]) / 2 < u1 + .3 and v0 - q["v0"] >= 1.7]
@@ -179,14 +184,23 @@ def porch(wall, p, parts, gables, paint, trim, roof, eaves, here, flat):
     doors = [q for q in doors if q["v0"] > low - .6]
     deck = next((q for q in parts if q["kind"] == "balcony" and min(u1, q["u1"]) - max(u0, q["u0"]) > .5 * (u1 - u0) and 1.7 <= v0 - q["v0"] < 4), None)
     if deck:  # the roof over a porch's upper floor stands on that floor
-        wall.block(u0, u1, v0, max(v1, v0 + .2), LANDING, trim)
+        if top := crown(gables, u0, u1):
+            gables.remove(top)
+            rise = min(max(.5, top[2] - v0 - .2), .5 * (u1 - u0))
+            block(wall, u0, u1, v0, v0 + .2, 0, LANDING, trim)
+            gable(wall, u0, u1, v0 + .2, rise, paint, roof, out=LANDING, deep=min(6., max(0, v0 + .2 + rise - eaves) / slope) if slope else 0.)
+        else:
+            wall.block(u0, u1, v0, max(v1, v0 + .2), LANDING, trim)
         for u in np.linspace(u0 + .1, u1 - .1, max(2, round((u1 - u0) / 2.6) + 1)):
+            if 0 < u - u0 - .1 < u1 - u0 - .3 and any(q["u0"] - .1 < u < q["u1"] + .1 for q in doors):
+                continue  # not before the door
             wall.m.box(*wall.at(u, 0, LANDING - .1)[:2], .18, .18, deck["v0"], v0, trim)
         return
     if not doors:
         wall.block(u0, u1, v0, min(max(v1, v0 + .15), v0 + .3), .7, trim)
         return
-    small = next((g for g in gables if g[0] < (u0 + u1) / 2 < g[1] and g[1] - g[0] < 1.5 * (u1 - u0) + .6 and g[2] < eaves + 1.5), None)
+    above = any(q["kind"] == "balcony" and min(u1, q["u1"]) - max(u0, q["u0"]) > .5 * (u1 - u0) and q["v1"] > v0 for q in parts)
+    small = None if above else crown(gables, u0, u1, eaves + 1.5)  # over an upper floor, the gable is that floor's
     if small:
         gables.remove(small)
         rise = min(max(.5, small[2] - v0 - .2), .5 * (u1 - u0))
@@ -266,7 +280,8 @@ def dress(m, b, t):
     grow = t["tall"] / (top - low)
     high = [g for g in t.get("gables", []) if g[2] > top + .3]
     if high and not here and not slope:
-        grow = min(1.1, grow)  # the scan has the wall behind a free gable as high as the gable is, or nearly
+        # The scan has the wall behind a free gable as high as the gable is, or nearly.
+        grow = min(grow, max(1.1, t["tall"] / (max(g[2] for g in high) - low)))
     eaves = min(t["tall"], (top - low) * grow)
     trim, paint, roof = t.get("trim") or "f0ebe0", t["wall"], b.get("roof") or b["parts"][0][3]
     if hides:
@@ -293,8 +308,13 @@ def dress(m, b, t):
         lean_to(wall, p["u0"], p["u1"], p["v0"], max(p["v1"], p["v0"] + .5), p["color"], p["color"], .9)
     for p in of("balcony"):
         balcony(wall, p, parts, trim)
+    for p in of("balcony"):
+        # A gable over an open upper floor is the roof of that floor, also where only the gable was read.
+        roofed = any(q["v0"] - p["v0"] >= 1.7 and min(p["u1"], q["u1"]) - max(p["u0"], q["u0"]) > .5 * (q["u1"] - q["u0"]) for q in of("porch"))
+        if not roofed and eaves - p["v0"] >= 2 and (top := crown(wanted, p["u0"], p["u1"])) and top[2] > eaves + .3:
+            parts.append(dict(p, kind="porch", u0=max(0, min(p["u0"], top[0])), u1=min(wall.long, max(p["u1"], top[1])), v0=min(eaves - .2, p["v0"] + 3.9), v1=eaves))
     for p in of("porch"):
-        porch(wall, p, parts, wanted, paint, trim, roof, eaves, here, t.get("roof") == "flat")
+        porch(wall, p, parts, wanted, paint, trim, roof, eaves, here, slope, t.get("roof") == "flat")
     # Each gable: its ends, its height over the eaves as read and as drawn, and the wall that its windows lie on.
     gables = []
     for u0, u1, peak in wanted:
@@ -372,7 +392,7 @@ def dress(m, b, t):
         away = lambda q: max(0, u0 - q["u1"], q["u0"] - u1)
         level = lambda q: abs(q["v0"] - floor)
         porches = [(r, q) for r in of("porch") if "awning" not in r and away(r) < .3 for q in of("door", "entry") if r["u0"] - .3 < (q["u0"] + q["u1"]) / 2 < r["u1"] + .3 and r["v0"] - q["v0"] >= 1.7 and level(q) < 1.3]
-        doors = [q for q in of("door", "entry") if away(q) < openings.TURNS and level(q) < 1.3]
+        doors = [q for q in of("door", "entry") if away(q) < q.get("turns", openings.TURNS) and level(q) < 1.3]
         if porches:  # up to the porch's floor, and not past its ends
             r, door = min(porches, key=lambda s: level(s[1]))
             floor, out, u0, u1 = door["v0"], LANDING, max(u0, min(r["u0"], u1 - .9)), min(u1, max(r["u1"], u0 + .9))

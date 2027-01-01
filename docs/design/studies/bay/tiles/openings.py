@@ -4,6 +4,7 @@ A part that can't be what it was called becomes what it can be, and an entrance 
 REACH = .6   # metres between a door's sill and the floor, landing or step that leads to it
 LEAST = 1.5  # metres that a door is tall at the least, as read
 TURNS = 1.8  # metres along the wall by which steps miss a raised door that they turn to
+ARCHED = 3.2  # the same where an arch is the top of the door's opening, so that it is sure to be an entrance
 SHADE = 84   # the brightest of red, green and blue, out of 255, in a color that may be no paint but a dark recess
 ENTRY = 1.1, 2.1  # metres that an entrance is wide and tall when only its steps are known
 
@@ -65,6 +66,8 @@ def check(t):
             parts.remove(p)
     doors = some("door")
     for p in doors:
+        if p["z0"] > .7 and any(beside(p, q) < .05 and -.6 < q["z0"] - p["z1"] < .6 for q in some("arch")):
+            p["turns"] = ARCHED
         p["by"] = led(p, parts)
     for p in doors:
         if p["by"] or p["twice"] and p["z0"] > 1.9:
@@ -158,7 +161,7 @@ def led(p, parts):
     """What leads to an opening: the ground, steps, or a porch whose steps are out of sight."""
     if p["z0"] <= REACH:
         return "ground"
-    if any(q["kind"] == "steps" and beside(p, q) < (TURNS if p["z0"] > .7 else .8) and abs(q["z1"] - p["z0"]) <= max(REACH, .4 * p["z0"]) for q in parts):
+    if any(q["kind"] == "steps" and beside(p, q) < (p.get("turns", TURNS) if p["z0"] > .7 else .8) and abs(q["z1"] - p["z0"]) <= max(REACH, .45 * p["z0"]) for q in parts):
         return "steps"
     if any(q["kind"] == "balcony" and beside(p, q) < .1 and abs(q["z0"] - p["z0"]) < .7 for q in parts):
         return "balcony"
