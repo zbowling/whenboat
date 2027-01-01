@@ -40,7 +40,14 @@ where they are. Setup and the format of a job are in
 - The scan decides sizes and places. The photos decide what the building is, its openings and its colors. A side no photo shows stays
   plain, with a comment that says so. Don't invent it.
 - A camera's place can be a few metres off. If the model beside a photo is too small or to one side while the scan agrees with it, change that
-  photo's `at`, `look` or `fov` in `job.json`, not the building.
+  photo's `at`, `look` or `fov` in `job.json`, not the building. A camera on a drive is within 2 or 3 m. If one seems farther off, the building's
+  height or place is wrong.
+- Layers on a wall stand 15 cm apart or more: wall, trim, frame, glass. `thin_at` in `check/score.json` names the two colors, where they are in the
+  drawing's `x`, `y` and height, and the metres between. `runs_into` says toward which place a neighbor is in the way.
+- Signs: make letters from upright and level bars at least 11 cm thick, in letters about 40 cm high. Slanted or curly strokes under 15 cm
+  break up in the apps. If a sign's script can't be drawn that way, keep its color and shape and write the words in block letters. Cut the sign out of
+  the photo to read it, since the look is too small for that.
+- The scan inside `SITE` can include a taller neighbor. Take the height from the photos and the nearest roof, and say so in `excused`.
 - Beside a photo the model is lit from the camera. On the map the sun is in the south-west, so take colors from the paint itself, not from a side in shade.
 - Leave out trees, cars, people, wires, street furniture, posters and house numbers.
 - `kit.py` and `math` are all a drawing may use. No other imports, no files, no network.
