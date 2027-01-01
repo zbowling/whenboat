@@ -43,8 +43,8 @@ once a group, not once a building. You don't fix drawings. You send them back wi
 In a clean worktree on current `main`, in the order given in [Running it](../../../docs/design/studies/bay/tiles/README.md):
 
 1. `python3 T/photos/group.py collect QUEUE WORKTREE` copies the accepted drawings and their lines of `spots.json`.
-2. `python3 T/photos/group.py pack OUT WORKTREE FACTS` packs the tiles that `test` built, raises the map's revision and runs `split.py`. If a building went
-   back since, run `test` again first, without it. Then the building fronts and the packs, in the README's order.
+2. `python3 T/photos/group.py pack OUT WORKTREE FACTS` packs the tiles that `test` built, raises the map's revision, runs `split.py` and
+   redraws the changed blocks of the farthest view. It names the `.mass.glb` files that `FACTS` lacks for those, before it changes anything. If a building went back since, run `test` again first, without it. Then the building fronts and the packs, in the README's order.
 3. In `web/`, `npx vitest run test/bay`. Then look at every building on `/map/sf`, close and from afar.
 4. Run the apps once with the new packs, on one iPhone simulator and one Android emulator, following
    [`whenboat-verify`](../whenboat-verify/SKILL.md). The apps download the near models, and the new ones aren't on the server yet: put the files that are new in

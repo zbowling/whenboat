@@ -28,6 +28,10 @@ with tempfile.TemporaryDirectory() as tmp:
     assert ask("next", queue, "by=x") == "high"
     assert "this run is done" in ask("next", queue, "by=x"), "two under way and a third don't fit"
     ask("free", queue, "low"), ask("free", queue, "high")
+    ask("run", queue, "tokens=250000")
+    swarm = [subprocess.Popen([sys.executable, HERE / "plan.py", "next", queue, f"by=agent {k}"], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True) for k in range(6)]
+    assert sorted(p.communicate()[0].strip() for p in swarm) == ["", "", "", "", "", "low"], "only one fits, however many ask at once"
+    ask("free", queue, "low"), ask("run", queue, "tokens=500000")
     told = json.loads((queue / "done" / "job.json").read_text())
     (queue / "done" / "job.json").write_text(json.dumps(dict(told, spent=[dict(at=time.time(), by="x", tokens=300000)])))
     assert "300,000 tokens spent" in ask("next", queue, "by=x")
