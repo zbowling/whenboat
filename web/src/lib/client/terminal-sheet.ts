@@ -208,7 +208,7 @@ export function createTerminalSheet(deps: {
   function drawMap(v: TerminalSheetView) {
     if (!map) return;
     const near = close(v);
-    // One no ferry goes to has a card, and the map keeps the terminal it was on.
+    // One no ferry goes to has a card, and the terminal in use is the selected one.
     const selected = tapped.find((id) => reached(v, id)) ?? current(v);
     // Where room runs out, the names that matter most are placed first.
     const rank = (id: string) =>

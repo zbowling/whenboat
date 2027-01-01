@@ -62,7 +62,7 @@ test("going to: only where the ferries go, and a gray dot says there is none", a
   await dot(page, "Treasure Island").click();
   await expect(page.locator("#terminal-card")).toContainText("No ferry here from San Francisco");
   await expect(page.locator("#terminal-card button")).toHaveCount(0);
-  // It stays gray, and the map keeps the terminal it was on.
+  // It stays gray, and the terminal in use is the selected one.
   await expect(dot(page, "Treasure Island")).toHaveClass(/\bout\b/);
   await expect(page.locator(".terminal-dot.on")).toHaveCount(1);
   await page.locator("#terminal-sheet [data-close]").click();
@@ -136,7 +136,7 @@ test("near the rider: their dot and the close terminals, and no request holds th
   await answerFix(page, CITY_HALL);
   await serveBasemap(page);
   const asked: string[] = [];
-  page.on("request", (r) => asked.push(r.url()));
+  page.on("request", (r) => asked.push(`${r.url()} ${r.postData() ?? ""}`));
   await openPicker(page, "from");
   await expect(page.locator(".terminal-you")).toBeVisible();
   await expect(dot(page, "Harbor Bay")).toBeVisible();

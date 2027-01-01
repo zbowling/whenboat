@@ -102,8 +102,8 @@ Dots less than 24 points apart become one, in their middle, with the number of
 terminals in it, until no two are closer than that.
 A tap on it moves the map closer. On `Ferry to`, a terminal with no ferry from
 FROM is gray. It never joins one that has a ferry, and gives way to it. A tap
-on it says `No ferry here from San Francisco`. It stays gray, and the map
-keeps the terminal that was selected.
+on it says `No ferry here from San Francisco`. It stays gray, and the
+terminal in use is the selected one.
 
 <!-- code -->
 - Web: `pickerGroups` in [picker.ts](../../web/src/lib/engine/picker.ts)

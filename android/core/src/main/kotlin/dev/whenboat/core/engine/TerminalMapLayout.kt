@@ -33,7 +33,9 @@ data class TerminalMapUi(
     val lines: List<Pair<String, String>> = emptyList(),
     /** Where the rider is: latitude and longitude. */
     val you: Pair<Double, Double>? = null,
-)
+) {
+    override fun toString(): String = "TerminalMapUi(redacted)"
+}
 
 /** The map's size in dp that names may use, and where a place is on it. */
 class TerminalMapSpace(
