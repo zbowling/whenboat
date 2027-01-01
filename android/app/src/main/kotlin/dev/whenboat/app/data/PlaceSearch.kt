@@ -39,6 +39,8 @@ data class FoundPlace(
             else -> SavedPlace.cut(name, longest + 1).substringBeforeLast(" ", whole).trimEnd()
         }
     }
+
+    override fun toString(): String = "FoundPlace(redacted)"
 }
 
 sealed interface SearchReply {
@@ -57,7 +59,9 @@ sealed interface SearchReply {
 @Serializable
 private data class SearchQuestion(
     val text: String,
-)
+) {
+    override fun toString(): String = "SearchQuestion(redacted)"
+}
 
 @Serializable
 private data class SearchAnswer(

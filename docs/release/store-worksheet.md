@@ -31,7 +31,7 @@ distributing a build that contains the study.
 The full notes for each App Store version. The copies under
 [Listing copy](#listing-copy) are the 1.0 text.
 
-### WhenBoat, iOS (3948/4000)
+### WhenBoat, iOS (3964/4000)
 
 ```text
 No account, sign-in or demo login is needed: everything works on first launch. No in-app purchases.
@@ -63,7 +63,7 @@ LOCATION, PLAINLY
 • Trip memory keeps only which terminal was nearest and how many minutes away, on the device.
 
 WHAT ELSE IS SENT
-• A pin the rider sets to leave from: its position, rounded to about 50 m, to time the way. Our server doesn't keep it.
+• An address the rider types to find a place, and the pin's position, rounded to about 50 m, to time the way. Our server keeps neither.
 • Settings > Route alerts, off until turned on: our server keeps the push token and the routes picked, to send service notices. Turning it off deletes both.
 • "Help improve WhenBoat?" asks about crash reports (Firebase Crashlytics), feature counts and a rough distance to the terminal when On my way starts. Nothing is sent before a yes. No tracking, no ads.
 Other requests to our server fetch public ferry data and map files.
@@ -75,10 +75,10 @@ DATA
 Timetables are the ferry operators' public feeds and posted schedules, built in and refreshed from api.whenboat.com. Travel estimates use OpenStreetMap data (ODbL). WhenBoat isn't affiliated with or endorsed by any operator. A delay never adds time to a leave time.
 ```
 
-### WhenBoat, macOS (3980/4000)
+### WhenBoat, macOS (3997/4000)
 
 ```text
-No account, no sign-in and no demo login are needed: everything works on first launch. There are no in-app purchases.
+No account, sign-in or demo login is needed: everything works on first launch. No in-app purchases.
 
 WHENBOAT ON THE MAC LIVES IN THE MENU BAR
 After launch there's no Dock icon and no window yet. Look for the small boat icon in the menu bar, at the top right of the screen.
@@ -91,15 +91,15 @@ REMIND ME TO LEAVE
 Click "Remind me to leave". For another boat, click it in the list or in Full Timetable (⌘T) first. Click "Set leave alert" and allow notifications. 5 minutes before the leave time (or at it, if less is left) macOS shows a notification with a short boat-horn sound, a real recording ("Quiet" gives a silent one). To see it soon, raise the travel time until "Alert at" is a minute or two from now.
 
 WIDGETS
-Desktop and Notification Center widgets are in the widget gallery under WhenBoat.
+Desktop and Notification Center widgets are in the gallery under WhenBoat.
 
 LOCATION
-The Mac app never asks for location and never uses it. The location purpose string and background modes in the app's shared Info.plist apply only to iPhone and iPad, and the Mac sandbox has no location entitlement. Apart from a pin and the two options below, our server gets only requests for public ferry data and map files.
+The Mac app never asks for location and never uses it. The location purpose string and background modes in the app's shared Info.plist apply only to iPhone and iPad, and the Mac sandbox has no location entitlement. Apart from a search, a pin and the two options below, our server gets only requests for public ferry data and map files.
 
 LEAVING FROM AND ARRIVE BY (NEW)
 1. Click "Set where you're leaving from". Choose walk, bike, drive or "Custom time", then "Find an address or drop a pin" (Apple Maps), type an address or click a spot, and "Use this place".
-2. Click "Set arrive by time" set "Be there by" and click "Done". WhenBoat picks the boat, says when to leave and when you'd arrive. If none gets there in time it says "Can't make 9:00 AM" and the soonest arrival.
-A pin is a place the rider picks, not the Mac's location. Its position, rounded to about 50 m, goes to our server to work out the walk, bike ride and drive, and isn't kept. Saved places stay on the Mac. Without a connection the map is off, and the rider can pick the minutes.
+2. Click "Set arrive by time", set "Be there by" and click "Done". WhenBoat picks the boat, says when to leave and when you'd arrive. If none gets there in time it says "Can't make 9:00 AM" and the soonest arrival.
+A pin is a place the rider picks, not the Mac's location. The typed address and the pin's position, rounded to about 50 m, go to our server to time the way, and aren't kept. Saved places stay on the Mac. Without a connection the map is off, and the rider can pick the minutes.
 
 ROUTE ALERTS AND SHARING (NEW, BOTH OFF UNTIL TURNED ON)
 • Settings > Route alerts: the rider picks routes and allows notifications. Our server then keeps the push token and those routes, and sends service notices about them. Turning it off deletes both.
