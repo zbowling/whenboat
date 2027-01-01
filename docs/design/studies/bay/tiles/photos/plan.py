@@ -19,7 +19,7 @@ import frame as f
 SCORES = {"main": 90, "register": 85, "public": 75, "simple": 40, "template": 10}
 OTHER = 50       # a job whose building levels.py doesn't know
 LEASE = 2 * 3600  # seconds after which a claim counts as forgotten
-TYPICAL = 160_000  # tokens that a job takes, for those under way
+TYPICAL = 240_000  # tokens that a job takes with its returns, for those under way, until the queue has its own numbers
 FAIR = 3         # moments with a clear view that a building needs to be worth a job
 
 
@@ -68,6 +68,12 @@ def spent(queue, since):
     return sum(t["tokens"] for told in jobs(queue).values() for t in told.get("spent", []) if t["at"] >= since)
 
 
+def usual(told):
+    """What a job takes, from those with a count, returns included."""
+    some = [sum(t["tokens"] for t in v["spent"]) for v in told.values() if v.get("spent")]
+    return round(sum(some) / len(some)) if len(some) > 3 else TYPICAL
+
+
 def run(queue, *facts):
     limit = int(dict(a.split("=", 1) for a in facts)["tokens"])
     (queue / "run.json").write_text(json.dumps(dict(tokens=limit, since=time.time())) + "\n")
@@ -82,7 +88,7 @@ def take(queue, *facts):
     if (queue / "run.json").exists():
         limit = json.loads((queue / "run.json").read_text())
         used, busy = spent(queue, limit["since"]), sum(claimed(queue / n) is not None for n in told)
-        if used + (busy + 1) * TYPICAL > limit["tokens"]:
+        if used + (busy + 1) * usual(told) > limit["tokens"]:
             sys.exit(f"this run is done: {used:,} tokens spent, {busy} jobs under way, of {limit['tokens']:,}")
     for name in sorted(told, key=lambda n: (-rank_of(told[n]), n)):
         if told[name]["state"] in ("open", "returned") and told[name]["photos"] and not claimed(queue / name):

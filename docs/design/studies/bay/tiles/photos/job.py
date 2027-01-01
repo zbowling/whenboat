@@ -195,15 +195,20 @@ def ground(work, area):
     return region, height
 
 
+def hexed(c):
+    """A mesh's color as a drawing writes it."""
+    return "".join(f"{round(255 * (12.92 * v if v < .0031308 else 1.055 * v ** (1 / 2.4) - .055)):02x}" for v in map(float, c[:3]))
+
+
 def crowded(p, colors):
-    """How many painted shapes lie so close over another that rounding pushes them through each other, and where."""
+    """The painted shapes that lie so close over another that rounding pushes them through each other: where, both colors, and the metres between."""
     t = (p * (1, 1, f.SCALE)).reshape(-1, 3, 3)
     n = np.cross(t[:, 1] - t[:, 0], t[:, 2] - t[:, 0])
     size = np.linalg.norm(n, axis=1)
     keep = (size > .1) & (np.abs(n[:, 2]) < .1 * size)
     t, n, paint = t[keep], n[keep] / size[keep, None], colors.reshape(-1, 3, colors.shape[-1])[keep, 0]
     around = np.round(np.degrees(np.arctan2(n[:, 1], n[:, 0])) / 2).astype(int) % 180
-    odd = []
+    odd = {}
     for a in np.unique(around):
         some = np.flatnonzero(around == a)
         out = n[some[0]]
@@ -215,8 +220,15 @@ def crowded(p, colors):
         near = (gap > -.005) & (gap < THIN) & (paint[some][one] != paint[some][two]).any(1)
         one, two = one[near], two[near]
         over = sh.area(sh.intersection(flat[one], flat[two])) > .05
-        odd += some[two[over]].tolist()
-    return len(set(odd)), t[sorted(set(odd))].mean(1)
+        for i, j, apart in zip(some[one[over]].tolist(), some[two[over]].tolist(), gap[near][over].tolist()):
+            odd.setdefault(j, (t[j].mean(0), *(hexed(paint[k]) for k in (j, i)), round(apart, 2)))
+    return list(odd.values())
+
+
+def toward(mark, shape):
+    """Where a shape's middle is, in the drawing's x and y."""
+    turn, a, b = np.radians(mark.turn), shape.centroid.x - mark.x, shape.centroid.y - mark.y
+    return round(float(a * np.cos(turn) + b * np.sin(turn)), 1), round(float(b * np.cos(turn) - a * np.sin(turn)), 1)
 
 
 def measured(work, job, told):
@@ -226,19 +238,21 @@ def measured(work, job, told):
     roads = [(sh.from_wkt(r["line"]), r["wide"], r["kind"]) for r in told["roads"]]
     score = check.measure(SimpleNamespace(roads=roads), region, mark, height)
     p, colors = triangles(mark, height)
-    count, spots = crowded(p, colors)
-    if count:
+    if close := crowded(p, colors):
         turn = np.radians(mark.turn)
-        d = spots - (mark.x, mark.y, float(height([mark.x], [mark.y])[0]) * f.SCALE)
-        spots = sorted({(round(float(a * np.cos(turn) + b * np.sin(turn))), round(float(b * np.cos(turn) - a * np.sin(turn))), round(float(c / f.TALL))) for a, b, c in d})[:12]
+        d = np.array([c[0] for c in close]) - (mark.x, mark.y, float(height([mark.x], [mark.y])[0]) * f.SCALE)
+        spots = sorted({(round(float(a * np.cos(turn) + b * np.sin(turn)), 1), round(float(b * np.cos(turn) - a * np.sin(turn)), 1), round(float(c / f.TALL), 1), *who)
+                        for (a, b, c), (_, *who) in zip(d, close)})
         score["wrong"].append(f"layers on a wall are less than 15 cm apart, and the apps' rounding pushes them through each other")
-        score["thin_layers"], score["thin_at"] = count, spots
+        # One line for each pair of colors, or a long band would hide the rest.
+        score["thin_layers"] = len(close)
+        score["thin_at"] = [dict(at=s[:3], over=s[3], under=s[4], metres=s[5]) for s in {s[3:5]: s for s in spots}.values()][:12]
     flat = sh.polygons(p.reshape(-1, 3, 3)[..., :2])
     foot = sh.union_all(flat[sh.area(flat) > .01]).buffer(.01)
     into = [(round(q.intersection(foot).area, 1), q) for q in map(sh.from_wkt, told.get("neighbors", []))]
     if max((a for a, _ in into), default=0) > 2:
         score["wrong"].append("it runs into the building beside it")
-        score["runs_into"] = [a for a, _ in into if a > 2]
+        score["runs_into"] = [dict(square_metres=a, toward=toward(mark, q)) for a, q in into if a > 2]
     return mark, region, height, score
 
 
@@ -300,8 +314,8 @@ def look(queue, work, name, out=None):
             sheet.paste(Image.open(out / f"{n}-{k}.png").convert("RGB"), (k * W, r * H))
             say(sheet, k * W, f"{n}, " + ("from above, north up" if k == 4 else ("the front", "the left end", "the back", "the right end")[k]), r * H)
     sheet.save(out / "sheet.jpg", quality=88)
-    for p in out.glob("*.png"):
-        p.unlink()
+    for p in jobs:
+        Path(p["out"]).unlink(missing_ok=True)
     score["drawing"] = sha(job / f"{name}.py")
     (out / "score.json").write_text(json.dumps(score, indent=1) + "\n")
     print(json.dumps(score, indent=1))
