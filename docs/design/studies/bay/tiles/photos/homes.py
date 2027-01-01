@@ -6,7 +6,8 @@ homes.py flat WORK AREA I,J OUT PHOTOS [most=N]                          the sam
 homes.py read OUT MODEL [at=N]                                          asks a model for each sheet, N at once, and writes OUT/read.json, what it cost, and OUT/forms.json
 homes.py place OUT                                                      OUT/forms.json again from OUT/read.json, without asking: each form at the home it really shows
 homes.py draw WORK AREA I,J OUT TILES                                   builds the square with those fronts in a scratch folder, TILES, and without them in TILES-before
-homes.py show WORK AREA I,J OUT TILES [most=N] [blur=yes]               OUT/show.jpg: the photo, the map before and the map after, side by side.
+homes.py show WORK AREA I,J OUT TILES [most=N | only=S-N,S-N] [blur=yes]   OUT/show.jpg: the photo, the map before and the map after, side by side,
+                                                                        for some homes or for the ones named by sheet and number.
                                                                         Blur people and vehicles in any picture that leaves the project
 
 README.md beside this file has the form. Homes within 400 m of a drive's first and last point are left out: a drive often starts at somebody's home."""
@@ -405,7 +406,10 @@ def dress(m, b, t):
         elif kind == "bay":
             wall.bay(dict(color=paint, rows=max(1, round((v1 - v0) / 3)), n=2), u0, u1, v0, min(v1, t["tall"] - .1), False)
         elif kind == "porch":
-            wall.block(u0, u1, v0, max(v1, v0 + .2), 1.4, trim)
+            # A thin roof however tall it was read, on two posts. What hangs over a shop is an awning and has none.
+            wall.block(u0, u1, v0, min(max(v1, v0 + .2), v0 + .35), 1.4, trim)
+            for u in (u0 + .1, u1 - .1) if t.get("roof") != "flat" else ():
+                wall.m.box(*wall.at(u, 0, 1.3)[:2], .16, .16, -.3, v0, trim)
         elif kind == "steps":
             n = max(1, min(6, round((v1 - v0) / .3)))
             for k in range(n):
@@ -433,6 +437,8 @@ def show(work, area, square, out, tiles, *rest):
     facts = dict(a.split("=", 1) for a in rest)
     most = int(facts.get("most", 8))
     forms, name = json.loads((out / "forms.json").read_text()), f"{area}-{square.replace(',', '-')}"
+    if "only" in facts:
+        forms = [t for t in forms if f"{t['sheet']}-{t['n']}" in facts["only"].split(",")]
     forms = [forms[k] for k in np.unique(np.linspace(0, len(forms) - 1, most).astype(int))]
     (mine, stand), (_, was) = (serve.stand(folder, [name]) for folder in (tiles, Path(f"{tiles}-before")))
     _, height = job.ground(work, area)
@@ -445,7 +451,10 @@ def show(work, area, square, out, tiles, *rest):
         query = f"x={middle[0] / f.SCALE:.7f}&z={-middle[1] / f.SCALE:.7f}&y={foot + wide * .4:.7f}&w=1800&h=1240&zoom={1 / wide:.1f}&look={look:.1f}&tilt=8"
         jobs += [dict(query=query + mine, tiles=was, out=str(out / f"show-{t['seed']}-0.png")), dict(query=query + mine, tiles=stand, out=str(out / f"show-{t['seed']}-1.png"))]
     serve.shoot(jobs, out)
-    rows = []
+    head = np.full((44, 1920, 3), 255, "u1")
+    for n, words in enumerate(("Your photo", "Map today", "Map with this")):
+        cv2.putText(head, words, (n * 640 + 14, 31), cv2.FONT_HERSHEY_SIMPLEX, .9, (40, 40, 40), 2, cv2.LINE_AA)
+    rows = [head]
     for t in forms:
         im = cv2.imread(str(out / f"home-{t['sheet']}-{t['n']}.png"))
         im = blur(im)[0] if blur else im
