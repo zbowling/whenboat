@@ -14,6 +14,7 @@ from pathlib import Path
 from types import SimpleNamespace
 import numpy as np, shapely as sh
 from PIL import Image, ImageDraw, ImageOps
+from shapely import affinity
 
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE.parent), str(HERE.parent / "review"), str(HERE)]
@@ -234,6 +235,25 @@ def toward(mark, shape):
     return round(float(a * np.cos(turn) + b * np.sin(turn)), 1), round(float(b * np.cos(turn) - a * np.sin(turn)), 1)
 
 
+def steps(mark, told):
+    """How far each attached neighbor's front stands before (-) or behind (+) the drawing's own, where they meet. The map can be wrong too, so it is a remark."""
+    ring = np.array(getattr(mark.code, "OUTLINE", ()), float)
+    if len(ring) < 3:
+        return []
+    if slant := getattr(mark.code, "SLANT", None):
+        ring[:, 1] += slant[0] * ring[:, 0] * np.clip((slant[2] - ring[:, 1]) / (slant[2] - slant[1]), 0, 1)
+    own, out = sh.Polygon(ring), []
+    x0, _, x1, _ = own.bounds
+    for q in (sh.from_wkt(told["neighbors"][k]) for k in told.get("attached", [])):
+        q = affinity.rotate(affinity.translate(q, -mark.x, -mark.y), -mark.turn, origin=(0, 0))
+        side = 1 if q.centroid.x > x1 else -1 if q.centroid.x < x0 else 0
+        x = x1 if side > 0 else x0
+        here, there = (g.intersection(sh.box(x - 1, -999, x, 999) if (g is own) == (side > 0) else sh.box(x, -999, x + 1, 999)) for g in (own, q))
+        if side and not here.is_empty and not there.is_empty and .7 < abs(step := there.bounds[1] - here.bounds[1]) < 6:
+            out.append(dict(side="right" if side > 0 else "left", metres=round(step, 1)))
+    return out
+
+
 def measured(work, job, told):
     import check
     mark = load(job)
@@ -263,6 +283,8 @@ def measured(work, job, told):
         strips = [g for g in sh.get_parts(strip) if g.area > 1.5 and g.distance(q) < .1 and g.distance(foot) < .1]
         if strips:
             score.setdefault("gaps", []).extend(dict(square_metres=round(g.area, 1), at=toward(mark, g)) for g in strips)
+    if found := steps(mark, told):
+        score["steps"] = found
     if "gaps" in score:
         score["wrong"].append("a narrow gap is left between it and the building it is attached to")
     return mark, region, height, score
