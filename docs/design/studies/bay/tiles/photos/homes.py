@@ -3,9 +3,10 @@
 homes.py flat WORK AREA I,J OUT VIDEO [from=S] [to=S] [mount=D] [lean=D] [most=N] [keep=yes]   sheets of fronts along a part of a drive, in seconds: OUT/sheet-N.jpg and OUT/homes.json.
                                                                         keep=yes saves the cut views, to put sheets together again without the video
 homes.py flat WORK AREA I,J OUT PHOTOS [most=N]                          the same from street.py's folder of public photos
-homes.py read OUT MODEL [at=N] [url=BASE] [key=NAME]                     asks a model for each sheet, N at once, and writes OUT/read-MODEL.json, OUT/cost-MODEL.json and OUT/forms.json.
+homes.py read OUT MODEL [at=N] [url=BASE] [key=NAME] [name=LABEL]        asks a model for each sheet, N at once, and writes OUT/read-MODEL.json, OUT/cost-MODEL.json and OUT/forms.json.
                                                                         Without url it runs the `claude` command. With it, any server that speaks OpenAI's chat format,
-                                                                        also a local one, with the key from the environment variable NAME
+                                                                        also a local one, with the key from the environment variable NAME.
+                                                                        LABEL takes MODEL's place in the files' names, to keep two reads by one model
 homes.py ask OUT                                                        OUT/ask.txt, for an agent that reads the sheets itself and writes OUT/answers/sheet-N.txt
 homes.py take OUT MODEL                                                 the same files as `read`, out of OUT/answers
 homes.py compare OUT [MODEL]                                            what each model read and used, and how often it agrees with MODEL
@@ -16,7 +17,7 @@ homes.py show WORK AREA I,J OUT TILES [most=N | only=S-N,S-N] [blur=yes]   OUT/s
                                                                         Blur people and vehicles in any picture that leaves the project
 
 README.md beside this file has the form. Homes within 400 m of a drive's first and last point, and of the parts that VIDEO's .skip.json hides, are left out: a drive often starts at somebody's home."""
-import base64, json, math, os, pickle, re, subprocess, sys, tempfile, time
+import base64, json, math, os, pickle, re, subprocess, sys, tempfile, time, zlib
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 import cv2, numpy as np, shapely as sh
@@ -37,10 +38,17 @@ ASK = """You read flattened street photos of home fronts for a 3D map. The sheet
 The two small ones under it are the same front, flattened the same way, from a few metres before and after, with the neighbors. What moves against the wall between them stands in front of it: a porch, a bay, steps, a tree or a car. Use them to tell those from the wall and to see what a car or tree hides in the large one.
 The camera's place is off by up to 3 m, so the home can sit to one side or look larger than the ruler says. First find the home that fills the middle of the cell.
 Answer with one line of JSON for each home you can read and nothing else, no code fence:
-{"n":1,"ends":[x0,x1],"foot":z,"top":z,"roof":"flat|gable|hip","wall":"rrggbb","trim":"rrggbb","parts":[["win",x0,x1,z0,z1],["door",x0,x1,z0,z1,"rrggbb"],["garage",x0,x1,z0,z1,"rrggbb"],["bay",x0,x1,z0,z1],["porch",x0,x1,z0,z1],["steps",x0,x1,z0,z1],["brick",x0,x1,z0,z1,"rrggbb"]]}
-ends: where its walls really start and stop on the ruler. foot: z where the wall meets the ground. top: z of the eaves, or of a flat roof's edge.
-parts: every window, door and garage door that you see, each in ruler metres, at most 16. An arched window is "arch" in place of "win". A bay stands out from the wall and includes its windows. A porch is the roof over a door, from its underside to its top. Put parts that a tree or car hides only where the rest of the front makes them certain.
-Colors are the paint in sunlight, not in shade. Leave out a home whose front is mostly hidden or that you can't tell from its neighbor: a wrong line is worse than none."""
+{"n":1,"ends":[x0,x1],"foot":z,"top":z,"roof":"flat|gable|hip","gables":[[x0,x1,peak]],"door":"seen|guessed|hidden|side","wall":"rrggbb","trim":"rrggbb","parts":[["win",x0,x1,z0,z1],["door",x0,x1,z0,z1,"rrggbb"],["garage",x0,x1,z0,z1,"rrggbb"],["bay",x0,x1,z0,z1],["porch",x0,x1,z0,z1],["steps",x0,x1,z0,z1],["brick",x0,x1,z0,z1,"rrggbb"]]}
+ends: where its walls really start and stop on the ruler. foot: z where the wall meets the ground. top: z of the eaves, or of a flat roof's edge. Above a front gable it is where the slanted edges start, not the peak.
+gables: each triangle of wall that faces the street, from where its slanted edges start on the left and right to the z of its peak. A small one over a porch or a bay counts, also beside a hipped or flat roof. [] if there is none.
+parts: go through the front floor by floor from the ground up, each from left to right, and then the gables. Give every window, door and garage door that you see, in ruler metres, at most 20. Attic windows and vents in a gable are "win" with z above top. Windows side by side in one frame are one "win". An arched window is "arch". A bay stands out from the wall and includes its windows. A porch is the roof over a door, from its underside to its top. Put parts that a tree or car hides only where the rest of the front makes them certain.
+The front door, which is easy to get wrong:
+- It starts at the floor of its porch or landing, or at the top of the steps, and is 1.9 to 2.6 m tall and 0.8 to 1.3 m wide (a double one up to 2). Glass with a sill and wall under it is a window, however tall.
+- Look at the top of the steps, under the porch roof, in an arch or a recess, and behind railings, in all three pictures. An opening that is dark because it is deep is where the door is.
+- Nearly every home has one. Give a second only where you see two doors, as on a duplex. A door that belongs to the neighbor or to a side fence doesn't count.
+- "door": "seen" if you see it; "guessed" if only its steps, path or porch show where it is, and then put it there; "side" if the steps or path go around a corner; "hidden" if nothing shows where it is. With "side" and "hidden" leave it out of parts.
+Colors are the paint in sunlight, not in shade. Leave out a home whose front is mostly hidden or that you can't tell from its neighbor: a wrong line is worse than none.
+Before you answer, check each line: no door with wall under it, no window that reaches the ground, no garage narrower than 2 m, and every part between the ends."""
 
 
 def built(work, area, square, out, tiles=None, change=None):
@@ -377,6 +385,7 @@ def usable(t):
     except (KeyError, TypeError):
         return False
     t["parts"] = [p for p in t.get("parts") or [] if isinstance(p, list) and len(p) in (5, 6) and all(map(number, p[1:5])) and (len(p) == 5 or paint(p[5]))]
+    t["gables"] = [g for g in t.get("gables") or [] if isinstance(g, list) and len(g) == 3 and all(map(number, g)) and g[1] - g[0] > 1 and g[2] - t["top"] > .3] if ok else []
     for k in ("wall", "trim"):
         if not paint(t.get(k)):
             t.pop(k, None)
@@ -387,21 +396,21 @@ def file_of(out, kind, model):
     return Path(out) / f"{kind}-{re.sub(r'[^A-Za-z0-9.]+', '-', model)}.json"
 
 
-def keep(out, model, answers, seconds=None):
+def keep(out, model, answers, seconds=None, name=None):
     """Sorts the answers, (sheet, text, what was used), to the homes and writes them down."""
-    homes = {(t["sheet"], t["n"]): t for t in json.loads((out / "homes.json").read_text())}
+    homes, name = {(t["sheet"], t["n"]): t for t in json.loads((out / "homes.json").read_text())}, name or model
     forms = {}
     for s, text, _ in answers:
         for told in lines_of(text):
             if (t := homes.get((s, told.get("n")))) and usable(told):
                 forms[s, told["n"]] = dict(told, seed=t["seed"], a=t["a"], b=t["b"], tall=t["tall"], sheet=s)
-    file_of(out, "read", model).write_text("[\n" + ",\n".join(json.dumps(t) for t in forms.values()) + "\n]\n")
+    file_of(out, "read", name).write_text("[\n" + ",\n".join(json.dumps(t) for t in forms.values()) + "\n]\n")
     used = {k: sum(u.get(k) or 0 for _, _, u in answers) for k in KEYS}
     spent = [u.get("dollars") for _, _, u in answers]
-    total = dict(model=model, sheets=len(answers), homes=len(homes), read=len(forms), **used, tokens=sum(used.values()) or None, dollars=None if None in spent else round(sum(spent), 4), seconds=seconds)
-    file_of(out, "cost", model).write_text(json.dumps(total) + "\n")
+    total = dict(model=name, question=zlib.crc32(ASK.encode()) % 10000, sheets=len(answers), homes=len(homes), read=len(forms), **used, tokens=sum(used.values()) or None, dollars=None if None in spent else round(sum(spent), 4), seconds=seconds)
+    file_of(out, "cost", name).write_text(json.dumps(total) + "\n")
     print(json.dumps(total))
-    place(out, model)
+    place(out, name)
 
 
 def read(out, model, *rest):
@@ -411,7 +420,7 @@ def read(out, model, *rest):
     one = (lambda p: ask_server(p, model, facts["url"], facts.get("key"))) if "url" in facts else lambda p: ask(p, model)
     with ThreadPoolExecutor(int(facts.get("at", 8))) as pool:
         made = list(pool.map(lambda s: one(out / f"sheet-{s}.jpg"), pages))
-    keep(out, model, [(s, *m) for s, m in zip(pages, made)], round(time.time() - began, 1))
+    keep(out, model, [(s, *m) for s, m in zip(pages, made)], round(time.time() - began, 1), facts.get("name"))
 
 
 def asked(out):
@@ -462,6 +471,34 @@ def compare(out, base="claude-sonnet-5-6"):
         print(f"{m:32}{c['read']:>6}{len(placed(out, m)[0]):>8}{c['tokens'] or '-':>9}{'-' if c['dollars'] is None else c['dollars']:>9}{c['seconds'] or '-':>9}  {agree}")
 
 
+def over(b, a, c):
+    """What the map has above the wall from a to c: how high the triangle of wall on it is, or 0, and the slope of a roof that leans back from it."""
+    middle, along = (a + c) / 2, (c - a) / np.linalg.norm(c - a)
+    for p in b["parts"] if b["kind"] == "home" else []:
+        x0, y0, x1, y1 = p["box"]
+        cos, sin = math.cos(b["turn"]), math.sin(b["turn"])
+        d = middle - b["middle"]
+        x, y = d[0] * cos + d[1] * sin + b["middle"][0], d[1] * cos - d[0] * sin + b["middle"][1]
+        ends, sides = min(abs(y - y0), abs(y - y1)) < .2 and x0 < x < x1, min(abs(x - x0), abs(x - x1)) < .2 and y0 < y < y1
+        if ends or sides:
+            if p["kind"] == ("x" if ends else "y"):
+                return p["rise"], 0.
+            return 0., p["rise"] / (min(x1 - x0, y1 - y0) / 2 if p["kind"] == "hip" else (y1 - y0 if ends else x1 - x0) / 2)
+    return 0., 0.
+
+
+def gable(wall, u0, u1, low, rise, slope, paint, roof):
+    """A triangle of wall over the eaves, just before their edge, with a small roof that runs back into the one behind it. On a flat roof it stands free."""
+    out, deep, mid, edge = .4, min(6., rise / slope) if slope else 1.5, (u0 + u1) / 2, .25
+    at, face = wall.at, wall.m.face
+    face([at(u0, low, out), at(u1, low, out), at(mid, low + rise, out)], paint)
+    face([at(u1, low, -deep), at(u0, low, -deep), at(mid, low + rise, -deep)], paint)
+    face([at(u0, low, 0), at(u1, low, 0), at(u1, low, out), at(u0, low, out)], paint)
+    drop = edge * rise / (mid - u0)
+    face([at(u0 - edge, low - drop, out + edge), at(mid, low + rise + .05, out + edge), at(mid, low + rise + .05, -deep), at(u0 - edge, low - drop, -deep)], roof)
+    face([at(mid, low + rise + .05, out + edge), at(u1 + edge, low - drop, out + edge), at(u1 + edge, low - drop, -deep), at(mid, low + rise + .05, -deep)], roof)
+
+
 def dress(m, b, t):
     """The parts of a front on the wall it was read for."""
     from landmarks import kit
@@ -470,22 +507,50 @@ def dress(m, b, t):
     wall = kit.Wall(kit.Model(m, 0, 0, foot, 0), a, c)
     (x0, x1), low, top = t["ends"], t["foot"], t["top"]
     x = lambda v: min(1, max(0, (v - x0) / (x1 - x0))) * wall.long
-    z = lambda v: max(0, (v - low) / (top - low)) * t["tall"]
+    here, slope = over(b, a, c)
+    grow = t["tall"] / (top - low)
+    if t.get("gables") and not here and not slope:
+        grow = min(1.1, grow)  # the scan has the wall behind a free gable as high as the gable is, or nearly
+    eaves = min(t["tall"], (top - low) * grow)
+    z = lambda v: max(0, (v - low) * grow)
     trim, paint = t.get("trim") or "f0ebe0", t["wall"]
+    # Each gable: its ends, its height over the eaves as read and as drawn, and the wall that its windows lie on.
+    gables = []
+    for g0, g1, peak in t.get("gables", []):
+        u0, u1 = x(g0), x(g1)
+        if here and u1 - u0 > .6 * wall.long:
+            gables.append((0, wall.long, peak - top, here, wall))
+        elif u1 - u0 > 1.2 and not here:
+            rise = min((peak - top) * grow, .6 * (u1 - u0))
+            gable(wall, u0, u1, eaves, rise, slope, paint, b.get("roof") or b["parts"][0][3])
+            gables.append((u0, u1, peak - top, rise, kit.Wall(wall.m, a + wall.n * .4, c + wall.n * .4)))
     parts = sorted((p for p in t["parts"] if len(p) > 4), key=lambda p: p[0] not in ("brick", "bay"))
     bays = [(x(p[1]), x(p[2]), z(p[3]), z(p[4])) for p in parts if p[0] == "bay"]
-    for kind, u0, u1, v0, v1, *color in parts:
-        u0, u1, v0, v1 = x(u0), x(u1), z(v0), z(v1)
+    for kind, p0, p1, q0, q1, *color in parts:
+        u0, u1, v0, v1 = x(p0), x(p1), z(q0), z(q1)
         color = color[0].lstrip("#") if color else trim
         if u1 - u0 < .2 or v1 - v0 < .15:
+            continue
+        if kind == "door" and (q1 - q0 < 1.5 or p1 - p0 < .5):
+            kind = "win"
+        if kind in ("win", "arch") and (q0 + q1) / 2 > top:
+            for g0, g1, read, rise, plane in gables:
+                mid, half = (g0 + g1) / 2, (g1 - g0) / 2
+                if g0 < (u0 + u1) / 2 < g1:
+                    v0, v1 = (eaves + max(.15, (q - top) / read * rise) for q in (q0, q1))
+                    # Not past the slanted edges.
+                    v1 = min(v1, eaves + rise * (1 - (max(abs(u0 - mid), abs(u1 - mid)) + .2) / half))
+                    if v1 - v0 > .3:
+                        plane.windows(dict(frame=trim), u0, u1, v0, v1, False)
+                    break
             continue
         if kind in ("win", "arch"):
             if any(p < (u0 + u1) / 2 < q and r < (v0 + v1) / 2 < s for p, q, r, s in bays):
                 continue
             wall.windows(dict(frame=trim, arch=.5 * (u1 - u0) if kind == "arch" else 0), u0, u1, v0, min(v1, t["tall"] - .1), False)
         elif kind == "door":
-            wall.flat(u0 - .12, u1 + .12, v0, v1 + .12, trim, 1)
-            wall.flat(u0, u1, v0, v1, color, 2)
+            wall.flat(u0 - .12, u1 + .12, v0, min(v1 + .12, t["tall"]), trim, 1)
+            wall.flat(u0, u1, v0, min(v1, t["tall"] - .1), color, 2)
         elif kind == "garage":
             wall.flat(u0 - .12, u1 + .12, 0, v1 + .12, trim, 1)
             wall.flat(u0, u1, 0, v1, color, 2)
