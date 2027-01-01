@@ -91,7 +91,7 @@ const en = {
         "Setting an alert on iPhone: from San Francisco Ferry Building to Alameda Seaplane Lagoon Ferry Terminal, the 5:20 PM ferry on Mon Dec 7. Travel to the terminal 15 min, boarding margin 5 min, sound Boat horn. Alert at 5:00 PM. Boat horn set for 5:00 PM. Demo timetable.",
       woodstock:
         "Woodstock by WhenBoat on iPhone, navy with a yellow boat. Towards Oakland, from Alameda Landing to Jack London Square. Leave in 12 min. Leave by 5:16 · 5:26 ferry. Next option: leave 5:38. Then the 5:26, 5:48 and 6:10 sailings.",
-      web: "WhenBoat's web board in a browser: from San Francisco Ferry Building to Alameda Seaplane Lagoon Ferry Terminal, with Use my location offered. Leave in 12 min. Leave by 5:00 · 5:20 ferry. Next option: leave 5:45. Beside it, the timetable for Mon Dec 7, each boat with its arrival. Demo timetable.",
+      web: "WhenBoat's web board in a browser: from San Francisco to Alameda Seaplane, with Use my location offered. Leave here in 12 min. Leave by 5:00 · 5:20 ferry. Next option: leave 5:45. Demo timetable.",
       woodstockAndroid:
         "Woodstock by WhenBoat on Android, in dark mode. Towards Oakland, from Alameda Landing to Jack London Square. Leave in 12 min. Leave by 5:16 · 5:26 ferry. Next option: leave 5:38. Then the 5:26, 5:48 and 6:10 sailings. 8 min to the dock + 2 min margin · Demo timetable.",
     },

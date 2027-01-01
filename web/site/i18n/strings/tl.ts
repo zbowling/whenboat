@@ -82,7 +82,7 @@ const tl: Strings = {
         "Pag-set ng alerto sa iPhone: mula San Francisco Ferry Building papuntang Alameda Seaplane Lagoon Ferry Terminal, ang 5:20 PM na ferry sa Lun, Dis 7. Biyahe papunta sa terminal 15 min, palugit sa pagsakay 5 min, tunog busina ng barko. Alerto nang 5:00 PM. Naka-set ang busina ng barko sa 5:00 PM. Demo na iskedyul.",
       woodstock:
         "Woodstock by WhenBoat sa iPhone, navy na may dilaw na barko. Papuntang Oakland, mula Alameda Landing papuntang Jack London Square. Umalis sa loob ng 12 min. Umalis bago mag-5:16 · 5:26 na ferry. Susunod na opsyon: umalis bago mag-5:38. Pagkatapos, ang mga biyahe ng 5:26, 5:48 at 6:10.",
-      web: "Ang web board ng WhenBoat sa isang browser: mula San Francisco Ferry Building papuntang Alameda Seaplane Lagoon Ferry Terminal, may alok na gamitin ang lokasyon mo. Umalis sa loob ng 12 min. Umalis bago mag-5:00 · 5:20 na ferry. Susunod na opsyon: umalis bago mag-5:45. Katabi nito, ang iskedyul ng Lunes, Dis 7, bawat barko may oras ng pagdating. Demo na iskedyul.",
+      web: "Ang web board ng WhenBoat sa isang browser: mula San Francisco papuntang Alameda Seaplane, may alok na gamitin ang lokasyon mo. Umalis sa loob ng 12 min. Umalis bago mag-5:00 · 5:20 na ferry. Susunod na opsyon: umalis bago mag-5:45. Demo na iskedyul.",
       woodstockAndroid:
         "Woodstock by WhenBoat sa Android, naka-dark mode. Papuntang Oakland, mula Alameda Landing papuntang Jack London Square. Umalis sa loob ng 12 min. Umalis bago mag-5:16 · 5:26 na ferry. Susunod na opsyon: umalis bago mag-5:38. Pagkatapos, ang mga biyahe ng 5:26, 5:48 at 6:10. 8 min papunta sa daungan + 2 min na palugit · Demo na iskedyul.",
     },
