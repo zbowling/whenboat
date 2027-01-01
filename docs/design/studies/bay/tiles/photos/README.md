@@ -110,6 +110,16 @@ the scan agrees with it, change the photo's `at` or `fov` and not the building.
 | Time | About 7 seconds a photo on a Mac, each the sharpest of three |
 | Four shops drawn from it, at the same time | 6 to 13 minutes and 236,000 tokens each, a redo of one included. Ten more took 2 to 5 minutes and 151,000 tokens each, with no redo. The measurements passed a sign that nobody could read, so a tester has to look |
 
+The whole drive, done in one night:
+
+| Step | Found |
+|---|---|
+| 650 homes cut from it, 48 of them for the first test | 455 are on the map. Of the other 602, 518 could be read, and 420 of those had a house in the row that surely fitted |
+| Reading those 602 with `answer=full` | 845,060 tokens, $4.96 and 16 minutes: 1,404 tokens and under a cent a home |
+| 114 shops and other buildings drawn | Claude Opus 5.6 took $1.48 and 153,000 new tokens on average, from $0.46 to $2.10. Half took 7 minutes or less |
+| Sent back by the tester | 8, each once: 6 drawings without `OUTLINE`, whose margin then counted as walls, a sign that nobody could read, and a roof over an open courtyard |
+| Dragging the web's map over a finished square | The same frame times as before, 18 ms in the middle, on a busy Mac. Phones weren't measured |
+
 ## Homes and corners
 
 [`levels.py`](levels.py) sorts an area's buildings into `drawn`, `simple` and `template`. Of 46,434 in the Alameda area, which takes in part of Oakland, it finds 532, 72 and 45,830.
@@ -163,16 +173,16 @@ Two models that agree can both be wrong, so the photo decides. `test_look.py` ch
 
 ### Cheaper answers and a second look
 
-Both are experiments, and a normal run uses neither.
+`answer=full` is the one to use on a real drive. The other two are experiments.
 
 - `homes.py read OUT MODEL name=LABEL answer=short` asks the same question for a shorter answer: whole centimetres in a fixed order, and a letter for each kind of part. Code turns it into the usual form. `cost-LABEL.json` counts the letters of the answers and the lines that couldn't be used.
-- `answer=full` asks for more: a wall that hides the roof, another color on a part of the wall, moldings, balconies, awnings, and what the wall is made of.
+- `answer=full` asks for more: a wall that hides the roof, another color on a part of the wall, moldings, balconies, awnings, and what the wall is made of. On 48 homes it added 24 such parts, 23 of them right, and about ten windows that the usual question missed.
 - [`look.py`](look.py) cuts a small picture of each opening that `openings.py` changed or couldn't explain, puts up to 40 on one sheet, and asks for one letter each. What the model can't tell stays as it was, and the first reading is kept.
 
 ### Onto the map
 
 `homes.py add OUT [out=6-5,7-1]` puts the forms, without those after `out=`, in [`seen/homes.json`](../seen/homes.json), and every build of a tile draws the homes in it ([`homefronts.py`](../homefronts.py)). Look at each one
-beside its photo first, correct it in `OUT/forms.json`, and take out a front that is half hidden: what nobody saw would be drawn as blank wall. A line has:
+beside its photo first, and leave out one that came out wrong and a front that is half hidden: what nobody saw would be drawn as blank wall. A line has:
 
 | Field | What it holds |
 |---|---|

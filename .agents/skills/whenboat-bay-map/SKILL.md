@@ -17,9 +17,9 @@ map is generated is in [the tiles' README](../../../docs/design/studies/bay/tile
 
 | Level | Which | What it gets | Tokens for each |
 |---|---|---|---|
-| `drawn` | On a historic register, ornate Victorians, churches, schools, old public buildings, main shopping streets | Its own drawing, by [`whenboat-bay-building`](../whenboat-bay-building/SKILL.md) | 125,000 to 160,000 |
+| `drawn` | On a historic register, ornate Victorians, churches, schools, old public buildings, main shopping streets | Its own drawing, by [`whenboat-bay-building`](../whenboat-bay-building/SKILL.md) | 70,000 to 250,000, about 150,000 on average |
 | `simple` | Large stores | A drawing of only what it is known by: outline, main colors, entrance. No window by window work | Not measured |
-| `template` | Everything else, about 98 in 100 | No drawing by hand. Where a 360 drive passed it, code draws its front from a short form, by [`whenboat-bay-homes`](../whenboat-bay-homes/SKILL.md). Elsewhere the shader paints it by rule | About 1,100 |
+| `template` | Everything else, about 98 in 100 | No drawing by hand. Where a 360 drive passed it, code draws its front from a short form, by [`whenboat-bay-homes`](../whenboat-bay-homes/SKILL.md). Elsewhere the shader paints it by rule | About 1,400 |
 
 Never draw a `template` building to fix its front. If the shader can't paint what the photos show, and many homes need it, the shader is what to improve.
 `levels.py` doesn't know which homes are ornate: add those to `FIRST` in it, by OpenStreetMap way, from a register or a survey.
@@ -46,6 +46,8 @@ Never draw a `template` building to fix its front. If the shader can't paint wha
 
 - **One owner for the map files.** Packed tiles, fronts, blocks and the revision change once a group, never from a job. Two branches that both pack them can't be merged.
 - **Look a tile up by its name**, never by its place. Where two cities meet, two tiles share one.
+- **Choose buildings by longitude and latitude.** Two cities on one map can have a street of the same name.
+- **The finer files go up first.** A merge puts the new map on the web at once, and a square whose finer files aren't published shows blank fronts.
 - **A wall's paint is one of the map's own** (`HOUSES`, `MIDDLE` and `TOWERS` in [`buildings.py`](../../../docs/design/studies/bay/tiles/buildings.py)). `facades.py` finds walls by their paint, so
   another color gets no windows. Take the nearest one.
 - **The apps round corners** to 10 cm. Layers of paint closer than 15 cm cross each other there, and only there. `job.py look` shows it.
