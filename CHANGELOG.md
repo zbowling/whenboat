@@ -697,6 +697,8 @@ Landing → Jack London Square`.
 
 - The 3D Bay's Port of Oakland has no crane tops hanging in the air over the
   Inner Harbor.
+- Each crane at the Port of Oakland stands once on the 3D map, on its quay, with no mirrored copy in the water. A tower that
+  isn't there and boxes drawn as houses are gone from the port.
 - 3D map on the web: let go of a drag and the map glides on at the speed of your hand, then slows down evenly. It took the
   speed of one frame, so the same drag could throw it far or hardly at all.
 - 3D map on the web: two fingers that slide on a trackpad move the map, and so does a finger on a Mac's touchscreen in

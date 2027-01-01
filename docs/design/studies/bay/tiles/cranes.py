@@ -6,6 +6,7 @@ from landmarks.kit import Model
 
 WHITE, SHADE, HOUSE, WHEELS, RED = "eef1f1", "d9dfe1", "cfd8db", "46545c", "c8674a"
 WIDE, DEEP, DECK, PEAK, OUT, BACK = 18, 30, 39, 67, 54, 16  # metres: between the legs both ways, up to the girder and the top, and the reach
+QUAY = 100  # metres: how far off its area's land a crane can be mapped
 
 
 def stand(spot, solid, sea):
@@ -70,5 +71,6 @@ def beside(square, solid, sea):
     """The cranes whose mapped place is in a tile: where they stand, the way they point, and whether the boom is up."""
     for k, spot in enumerate(f.CRANES):
         spot = sh.Point(np.array(spot) * f.SCALE)
-        if square.contains(spot):
+        # Where two areas have a tile, one for each shore, the crane is in the one that has its quay.
+        if square.contains(spot) and solid.distance(spot) < QUAY:
             yield *stand(spot, solid, sea), k % 3 > 0
