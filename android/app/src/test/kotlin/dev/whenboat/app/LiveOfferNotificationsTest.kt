@@ -62,7 +62,8 @@ class LiveOfferNotificationsTest {
             g.setDemo(DemoConfig(fixedNow = parseInstant("2026-12-07T16:36:00-08:00")))
         }
         val vm = AppViewModel(app, SavedStateHandle())
-        runMainUntil { vm.main.value != null }
+        // The answer is drawn a moment before its trip is chosen, sooner than anyone can tap.
+        runMainUntil { vm.main.value != null && vm.trips.choice.value != null }
         vm.sheets.open(sf, seaplane, "2026-12-07", t1720)
         return vm to assertNotNull(vm.sheets.state.value)
     }

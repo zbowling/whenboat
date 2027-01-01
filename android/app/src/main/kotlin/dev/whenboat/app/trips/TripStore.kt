@@ -24,8 +24,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonElement
@@ -217,7 +215,7 @@ class TripStore(
     private val decisionFile: File,
     private val flagFile: File = File(file.parentFile, "too-far-flag.json"),
 ) {
-    private val lock = Mutex()
+    private val queue = Dispatchers.IO.limitedParallelism(1)
     private var loaded = false
     private val deviceState = MutableStateFlow(TripDevice())
     private val decisionState = MutableStateFlow<Decision?>(null)
@@ -232,25 +230,28 @@ class TripStore(
     /** What the app last said about being too far to walk or bike to the terminal, for the surfaces without location; null when none. */
     val tooFarFlag: StateFlow<TooFarFlag?> = flagState.asStateFlow()
 
-    /** One at a time, and never on the caller's thread: a holder that needed the main thread to finish could wait for a blocked one. */
-    private suspend fun <T> alone(work: () -> T): T = withContext(Dispatchers.IO) { lock.withLock { work() } }
+    /**
+     * One at a time and in the order asked, so the last of two quick taps is the one kept. Never on the caller's thread:
+     * a holder that needed the main thread to finish could wait for a blocked one.
+     */
+    private suspend fun <T> alone(work: () -> T): T = withContext(queue) { work() }
 
-    suspend fun load(): TripDevice =
-        alone {
-            if (!loaded) {
-                deviceState.value = readJson(file) { StoreJson.decodeFromString(TripFile.serializer(), it).device() } ?: TripDevice()
-                decisionState.value = readJson(decisionFile) { StoreJson.decodeFromString(StoredDecision.serializer(), it).decision() }
-                flagState.value = readJson(flagFile) { StoreJson.decodeFromString(StoredFlag.serializer(), it).flag() }
-                loaded = true
-            }
-            deviceState.value
+    suspend fun load(): TripDevice = alone { loaded() }
+
+    private fun loaded(): TripDevice {
+        if (!loaded) {
+            deviceState.value = readJson(file) { StoreJson.decodeFromString(TripFile.serializer(), it).device() } ?: TripDevice()
+            decisionState.value = readJson(decisionFile) { StoreJson.decodeFromString(StoredDecision.serializer(), it).decision() }
+            flagState.value = readJson(flagFile) { StoreJson.decodeFromString(StoredFlag.serializer(), it).flag() }
+            loaded = true
         }
+        return deviceState.value
+    }
 
     /** Changes the device file. A write that fails (a full disk) keeps the change in memory; what the rider deleted leaves the file too. */
-    suspend fun update(transform: (TripDevice) -> TripDevice): TripDevice {
-        load()
-        return alone {
-            val before = deviceState.value
+    suspend fun update(transform: (TripDevice) -> TripDevice): TripDevice =
+        alone {
+            val before = loaded()
             val next = transform(before)
             if (next != before) {
                 deviceState.value = next
@@ -259,11 +260,10 @@ class TripStore(
             }
             next
         }
-    }
 
     suspend fun setDecision(decision: Decision?) {
-        load()
         alone {
+            loaded()
             if (decision == decisionState.value) return@alone
             decisionState.value = decision
             if (decision == null) {
@@ -276,8 +276,8 @@ class TripStore(
 
     /** Saves the too-far flag, or clears it with null. */
     suspend fun setTooFarFlag(flag: TooFarFlag?) {
-        load()
         alone {
+            loaded()
             if (flag == flagState.value) return@alone
             flagState.value = flag
             if (flag == null) {
@@ -297,8 +297,8 @@ class TripStore(
 
     /** Reset: everything, so setup is shown again. */
     suspend fun clear() {
-        load()
         alone {
+            loaded()
             deviceState.value = TripDevice()
             decisionState.value = null
             flagState.value = null

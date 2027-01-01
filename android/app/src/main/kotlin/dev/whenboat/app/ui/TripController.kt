@@ -55,6 +55,8 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import java.time.Instant
 
 /** A look is remembered after this long on one trip (commute-model.md "Trip memory"), or at once on an action. */
@@ -168,6 +170,13 @@ class TripController(
         combine(loaded, profile, profile.flatMapLatest { it.trips.device }) { l, p, d -> d.takeIf { l === p } }
             .stateIn(scope, SharingStarted.Eagerly, null)
     private val visit = MutableStateFlow(0)
+
+    /**
+     * What the rider does to the trip, and the looks it leaves, one after another in the order asked. Each reads the
+     * settings and the trip file before it writes, and two reads can come back in either order. Taken on the main
+     * thread as the tap lands.
+     */
+    private val taps = Mutex()
     private val visible = MutableStateFlow(false)
     private val chosen = MutableStateFlow<TripChoice?>(null)
     private val said = MutableStateFlow<SaidTrip?>(null)
@@ -436,9 +445,9 @@ class TripController(
         // The first fix ends the first frame (the trip was drawn at once: a glance never reads a blank screen).
         if (located(s) != null) firstFrame.value = false
         val now = p.now()
-        val d = p.trips.load()
-        val pick = settlePick(d.pick, located(s), now)
-        val settled = if (pick != d.pick) p.trips.update { it.copy(pick = pick) } else d
+        // Settled where it is stored: a pick the rider makes meanwhile is never undone by the one before it.
+        val located = located(s)
+        val settled = p.trips.update { it.copy(pick = settlePick(it.pick, located, now)) }
         val from = tripLocated(s, nothingKnown = settled.memory.isEmpty() && tripSeed(snap, s) == null)
         val input = input(p, s, settled, located = from)
         val previous = chosen.value
@@ -521,26 +530,28 @@ class TripController(
         acted: Boolean = false,
     ) {
         val p = profile.value
-        val s = p.settingsNow()
-        val key = visit.value to pair
-        val c = chosen.value?.takeIf { it.from == pair.from && it.to == pair.to && actedLook != key } ?: return
-        if (acted) actedLook = key
-        val now = lookNow()
-        // Where the rider was: the held terminal, else the first candidate (as pickTrip's look).
-        val near = located(s)?.let { it.terminal ?: it.candidates.firstOrNull() }
-        if (c.source != TripSource.Pick) visitLook = visit.value to TripKey(near, pair.from, pair.to)
-        val look =
-            TripLook(
-                near = near,
-                from = pair.from,
-                to = pair.to,
-                // An automatic look is never a pick: the rider's own pick was recorded when they made it (as on Apple and the web).
-                picked = false,
-                guessed = c.guessed && c.source != TripSource.Pick,
-                boatAt = now.boatAt,
-                est = now.est,
-            )
-        p.trips.update { d -> d.copy(memory = recordLook(d.memory, look, p.now(), p.timetable.snapshot.value.timeZone)) }
+        taps.withLock {
+            val s = p.settingsNow()
+            val key = visit.value to pair
+            val c = chosen.value?.takeIf { it.from == pair.from && it.to == pair.to && actedLook != key } ?: return
+            if (acted) actedLook = key
+            val now = lookNow()
+            // Where the rider was: the held terminal, else the first candidate (as pickTrip's look).
+            val near = located(s)?.let { it.terminal ?: it.candidates.firstOrNull() }
+            if (c.source != TripSource.Pick) visitLook = visit.value to TripKey(near, pair.from, pair.to)
+            val look =
+                TripLook(
+                    near = near,
+                    from = pair.from,
+                    to = pair.to,
+                    // An automatic look is never a pick: the rider's own pick was recorded when they made it (as on Apple and the web).
+                    picked = false,
+                    guessed = c.guessed && c.source != TripSource.Pick,
+                    boatAt = now.boatAt,
+                    est = now.est,
+                )
+            p.trips.update { d -> d.copy(memory = recordLook(d.memory, look, p.now(), p.timetable.snapshot.value.timeZone)) }
+        }
         g.afterDataChange(p)
     }
 
@@ -568,13 +579,15 @@ class TripController(
         if (c?.from != from || c.to != to) return
         scope.launch {
             val p = profile.value
-            val s = p.settingsNow()
-            actedLook = visit.value to TripPair(from, to)
-            val near = located(s)?.let { it.terminal ?: it.candidates.firstOrNull() }
-            val now = lookNow()
-            val replaces = visitLook?.takeIf { it.first == visit.value }?.second
-            val look = TripLook(near, from, to, picked = true, guessed = false, boatAt = now.boatAt, est = now.est, replaces = replaces)
-            p.trips.update { d -> d.copy(memory = recordLook(d.memory, look, p.now(), p.timetable.snapshot.value.timeZone)) }
+            taps.withLock {
+                val s = p.settingsNow()
+                actedLook = visit.value to TripPair(from, to)
+                val near = located(s)?.let { it.terminal ?: it.candidates.firstOrNull() }
+                val now = lookNow()
+                val replaces = visitLook?.takeIf { it.first == visit.value }?.second
+                val look = TripLook(near, from, to, picked = true, guessed = false, boatAt = now.boatAt, est = now.est, replaces = replaces)
+                p.trips.update { d -> d.copy(memory = recordLook(d.memory, look, p.now(), p.timetable.snapshot.value.timeZone)) }
+            }
             g.afterDataChange(p)
         }
     }
@@ -587,29 +600,37 @@ class TripController(
     fun pick(pair: TripPair?) {
         scope.launch {
             val p = profile.value
-            val s = p.settingsNow()
-            val snap = p.timetable.snapshot.value
-            if (pair != null &&
-                !(snap.serves(BrowseRoute(pair.from, pair.to)) && BrowseRoute(pair.from, pair.to).inProduct())
-            ) {
-                return@launch
-            }
-            val d = p.trips.load()
-            val result = pickTrip(input(p, s, d), pair)
-            // A pick replaces the unpicked entry this visit's own look wrote.
-            val replaces = visitLook?.takeIf { it.first == visit.value }?.second
-            val look = result.look?.copy(replaces = replaces)
-            p.trips.update { now ->
-                now.copy(
-                    pick = result.pick,
-                    memory = look?.let { recordLook(now.memory, it, p.now(), snap.timeZone) } ?: now.memory,
-                    hint = StoredHint(now.hint.visits, done = true),
-                    askedAt = now.askedAt ?: p.now(),
-                    ends = if (pair == null) now.ends else now.ends.following(snap::currentId).only(pair.to),
-                )
-            }
-            g.afterDataChange(p)
+            if (taps.withLock { save(p, pair) }) g.afterDataChange(p)
         }
+    }
+
+    /** Saves the rider's pick of [pair]; false when this timetable has no boats for it. Under [taps]. */
+    private suspend fun save(
+        p: Profile,
+        pair: TripPair?,
+    ): Boolean {
+        val s = p.settingsNow()
+        val snap = p.timetable.snapshot.value
+        if (pair != null &&
+            !(snap.serves(BrowseRoute(pair.from, pair.to)) && BrowseRoute(pair.from, pair.to).inProduct())
+        ) {
+            return false
+        }
+        val d = p.trips.load()
+        val result = pickTrip(input(p, s, d), pair)
+        // A pick replaces the unpicked entry this visit's own look wrote.
+        val replaces = visitLook?.takeIf { it.first == visit.value }?.second
+        val look = result.look?.copy(replaces = replaces)
+        p.trips.update { now ->
+            now.copy(
+                pick = result.pick,
+                memory = look?.let { recordLook(now.memory, it, p.now(), snap.timeZone) } ?: now.memory,
+                hint = StoredHint(now.hint.visits, done = true),
+                askedAt = now.askedAt ?: p.now(),
+                ends = if (pair == null) now.ends else now.ends.following(snap::currentId).only(pair.to),
+            )
+        }
+        return true
     }
 
     /**
@@ -625,16 +646,20 @@ class TripController(
         val pair = if (stop == RouteStop.From) shown.copy(from = terminal) else shown.copy(to = terminal)
         scope.launch {
             val p = profile.value
-            val to =
-                if (p.timetable.snapshot.value
-                        .serves(pair)
-                ) {
-                    pair.to
-                } else {
-                    val input = input(p, p.settingsNow(), p.trips.load(), setOf(pair.from))
-                    defaultDestination(input.catalog, input.boards, pair.from, p.now(), input.timeZone)
+            val saved =
+                taps.withLock {
+                    val to =
+                        if (p.timetable.snapshot.value
+                                .serves(pair)
+                        ) {
+                            pair.to
+                        } else {
+                            val input = input(p, p.settingsNow(), p.trips.load(), setOf(pair.from))
+                            defaultDestination(input.catalog, input.boards, pair.from, p.now(), input.timeZone)
+                        }
+                    to != null && save(p, TripPair(pair.from, to))
                 }
-            if (to != null) pick(TripPair(pair.from, to))
+            if (saved) g.afterDataChange(p)
         }
     }
 
@@ -655,14 +680,15 @@ class TripController(
     fun pickTerminal(from: String) {
         scope.launch {
             val p = profile.value
-            val s = p.settingsNow()
-            val input = input(p, s, p.trips.load(), setOf(from))
-            val to = defaultDestination(input.catalog, input.boards, from, p.now(), input.timeZone) ?: return@launch
-            p.settings.update { it.copy(seed = TripSeed(from, to)) }
-            p.trips.update { it.copy(askedAt = it.askedAt ?: p.now()) }
-            // Chosen instead of waiting for location: the rider's own pick, so a fix that lands later doesn't turn it.
-            if (ownList.value) pick(TripPair(from, to))
-            ownList.value = false
+            taps.withLock {
+                val input = input(p, p.settingsNow(), p.trips.load(), setOf(from))
+                val to = defaultDestination(input.catalog, input.boards, from, p.now(), input.timeZone) ?: return@launch
+                p.settings.update { it.copy(seed = TripSeed(from, to)) }
+                p.trips.update { it.copy(askedAt = it.askedAt ?: p.now()) }
+                // Chosen instead of waiting for location: the rider's own pick, so a fix that lands later doesn't turn it.
+                if (ownList.value) save(p, TripPair(from, to))
+                ownList.value = false
+            }
             g.afterDataChange(p)
         }
     }
@@ -709,9 +735,9 @@ class TripController(
         }
     }
 
-    /** `Forget my trips`. */
+    /** `Forget my trips`, after any pick still being saved, so none comes back. */
     fun forget() {
-        scope.launch { g.forgetTrips(profile.value) }
+        scope.launch { taps.withLock { g.forgetTrips(profile.value) } }
     }
 
     /** The one-time note after the move from commutes was read. */
