@@ -116,11 +116,12 @@ shipped alongside.
 - For contributors: the service can find addresses, streets and places while a
   rider types (`POST /v1/regions/{region}/search`), from an index built from
   OpenStreetMap and Overture Maps. It asks no other service and keeps nothing
-  that is typed. No app calls it yet
+  that is typed
   ([docs/domain/address-search.md](docs/domain/address-search.md)).
 - Say where you leave from, and when you need to be somewhere, and WhenBoat
-  picks the boat: `Leave Home in 12 min`, `There about 8:52 · 8 min early`. Drop
-  a pin or pick the minutes. When no boat gets you there in time it says so,
+  picks the boat: `Leave Home in 12 min`, `There about 8:52 · 8 min early`. Type
+  an address or a place's name, with suggestions as you type, drop a pin, or
+  pick the minutes. When no boat gets you there in time it says so,
   `Can't make 9:00 AM`, with the soonest you can arrive, and the form starts on a
   time a boat makes. The forms ask in the order you decide: when,
   how you get there, then where, and every place's time follows walk, bike or

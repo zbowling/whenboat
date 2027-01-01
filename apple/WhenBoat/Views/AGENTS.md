@@ -122,6 +122,7 @@ Up: [apple/WhenBoat](../AGENTS.md)
 
 ### [Setting both ends of the trip](../../../docs/design/arrive-by.md)
 
+- [AddressField.swift](AddressField.swift): The address field over the pin's map: suggestions while the rider types, and a pick puts the pin there
 - [EndsRoute.swift](EndsRoute.swift): WhenBoat's route block: the two stops, with where the rider leaves from above them, and where they go and by when below
 - [EndsSheets.swift](EndsSheets.swift): The `Leaving from` and `Arrive by` sheets, which set where the trip starts, where it ends and by when
 - [PinScreen.swift](PinScreen.swift): A pin on the Live boats 2D map: a tap, a drag or the arrow keys move it, and the card says how far it is from the ferry

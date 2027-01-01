@@ -190,6 +190,17 @@ class EndsScreenTest {
     @Test
     fun largeText() = capture("ends_large_text", scale = 2f) { Main(EndsDemo.by("19:00", bothEnds)) }
 
+    /** An address for a name, on a narrow phone. */
+    @Config(qualifiers = "w320dp-h700dp-xxhdpi")
+    @Test
+    fun longName() = capture("ends_long_name") { Main(named("2263 Santa Clara Avenue")) }
+
+    @Config(qualifiers = "w320dp-h2200dp-xxhdpi")
+    @Test
+    fun longNameLargeText() = capture("ends_long_name_large_text", scale = 2f) { Main(named("2263 Santa Clara Avenue")) }
+
+    private fun named(name: String) = EndsDemo.by("19:00", bothEnds).let { e -> e.copy(places = e.places.map { it.copy(name = name) }) }
+
     @Config(qualifiers = "w393dp-h1900dp-xxhdpi")
     @Test
     fun cannotBeMetLargeText() = capture("ends_cannot_be_met_large_text", scale = 2f) { Main(EndsDemo.by("17:30")) }

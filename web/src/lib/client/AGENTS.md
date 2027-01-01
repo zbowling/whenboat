@@ -217,6 +217,10 @@ Up: [web](../../../AGENTS.md)
 - [advisories.ts](advisories.ts): Advisory banners on the web board: what goes into the engine's selectAdvisories(), and the device-only dismissal keys
 - [notices-ui.ts](notices-ui.ts): The advisory banner above the answer (and above the timetable on a phone), and the "Notices for this route" sheet it opens
 
+### [Arrive by a time](../../../../docs/domain/arrive-by.md)
+
+- [place-search.ts](place-search.ts): The address field over the pin's map
+
 ### [The commute model: where you are, where you're going and your time to the terminal](../../../../docs/domain/commute-model.md)
 
 - [main.ts](main.ts): Runs the departure board

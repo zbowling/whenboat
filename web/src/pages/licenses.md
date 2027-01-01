@@ -14,6 +14,7 @@ These are the credits and licenses for WhenBoat and Woodstock by WhenBoat, in th
 - **Cloud cover:** Observations at San Francisco International Airport from the [National Weather Service](https://www.weather.gov/documentation/services-web-API).
 - **Maps:** [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright), under the [Open Database License 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Terrain from the [USGS 3D Elevation Program](https://www.usgs.gov/3d-elevation-program). In San Francisco, Alameda and Oakland, the web's 3D map also has building outlines and shores from [Overture Maps](https://docs.overturemaps.org/attribution/), and heights and roof colors from USGS laser scans and [aerial photos](https://www.usgs.gov/programs/national-geospatial-program/national-map).
 - <a id="travel"></a>**Travel times:** [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright). Terminal locations: San Francisco Bay Ferry and Golden Gate Ferry. The travel-time table is under the [Open Database License 1.0 (ODbL 1.0)](https://opendatacommons.org/licenses/odbl/1-0/), and anyone can download it: [table](https://whenboat.com/data/sfbay-travel-table.json), [compressed table](https://whenboat.com/data/sfbay-travel.deflate), [sources and method](https://whenboat.com/data/sfbay-travel.json).
+- **Address search:** [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright) and the [Overture Maps Foundation](https://docs.overturemaps.org/attribution/).
 
 ## Software
 

@@ -166,13 +166,13 @@ final class AppModel {
     /// `Reminder set · 5:00 PM`, the rows' bells and the lists follow at once.
     /// Views read it through `waitingReminders`, never `scheduler.armed`, which SwiftUI can't observe.
     private(set) var armedReminders: [ArmedReminder] = []
-    /// WhenBoat advisories for the pair on screen (docs/domain/advisories.md).
-    let advisoryModel: AdvisoryModel
+    let advisoryModel: AdvisoryModel  // For the pair on screen (docs/domain/advisories.md)
     @ObservationIgnored private(set) lazy var location = makeLocation()  // From where you are (AppModel+Location)
     @ObservationIgnored private(set) lazy var parking = makeParking()  // The parking line (AppModel+Parking)
     @ObservationIgnored private(set) lazy var busy = makeBusy()  // How full each boat usually is (AppModel+Busy)
     @ObservationIgnored private(set) lazy var boats = Self.makeBoats(config)  // The timetable's likely boats (AppModel+Boats)
     @ObservationIgnored private(set) lazy var router = Self.makeRouter(config)  // Travel times for pins (AppModel+Ends)
+    var searchGone = false  // The service said it has no address search (AppModel+Ends)
     @ObservationIgnored private(set) lazy var directions = makeDirections()  // The directions button (AppModel+Directions)
     @ObservationIgnored private(set) lazy var routeAlerts = makeRouteAlerts()  // AppModel+RouteAlerts
     #if DEBUG

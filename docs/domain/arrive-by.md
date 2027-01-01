@@ -158,6 +158,15 @@ is built toward the terminal and is read the same way in both directions.
   the router doesn't cover (`400`, `404`) isn't asked about again until the app
   restarts.
 
+The address field over the pin's map asks another question, about the text in it
+([address-search.md](address-search.md)):
+
+- From the third character, once the typing has paused for 0.2 s. A question
+  that is out when the rider types on is dropped.
+- The text, up to 120 characters, and nothing else. It is kept neither on the
+  device nor by the service. The place they use is saved like any pin.
+- Never for a rider the app store says is under 13, or with no connection.
+
 The pin's card says `Working out the time…` for 4 seconds at most, then shows
 the table's minutes. An answer that comes later still replaces them, and is
 kept with the place.
@@ -171,6 +180,6 @@ device.
 
 - **Apple:** [Arrive.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/Arrive.swift)
 - **Android:** [Arrive.kt](../../android/core/src/main/kotlin/dev/whenboat/core/engine/Arrive.kt)
-- **Web:** [arrive.ts](../../web/src/lib/engine/arrive.ts)
+- **Web:** [arrive.ts](../../web/src/lib/engine/arrive.ts), [place-search.ts](../../web/src/lib/client/place-search.ts)
 
 <!-- /files -->

@@ -1598,7 +1598,7 @@ tile, the shortcuts or the live countdown, which stay on the next boat: only
 - **The pin map** is the Live boats 2D style in a dialog over the sheet, drawn
   as a texture so it moves with its window. The pin is a Compose element placed
   by the map's projection. With no connection one line takes the pin row's
-  place; when the map can't load, the same line takes the map's. `Use this pin`
+  place; when the map can't load, the same line takes the map's. `Use this place`
   is off until the map is drawn (`PinMapEvents`).
 - **Travel times for a pin:** `PlaceRouter` asks, from `PinScreen` (`routesFor`)
   and, for a pin with no answer yet, from the main screen

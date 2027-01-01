@@ -10,11 +10,15 @@ export interface Point {
 }
 
 export interface PinMap {
+  /** Puts the pin on a spot the rider found, and shows it close in. */
+  moveTo(p: Point): void;
   remove(): void;
 }
 
 const LOAD_TIMEOUT_MS = 20_000;
 const START_ZOOM = 13;
+/** Close enough to see the block a found address is on. */
+const FOUND_ZOOM = 16;
 /** How far an arrow key moves the pin, in pixels at the zoom on screen. */
 const KEY_STEP = 12;
 
@@ -112,6 +116,11 @@ export async function createPinMap(o: {
     told();
   });
   return {
+    moveTo: (p) => {
+      pin.setLngLat([p.lon, p.lat]);
+      map.jumpTo({ center: [p.lon, p.lat], zoom: Math.max(map.getZoom(), FOUND_ZOOM) });
+      told();
+    },
     remove: () => {
       map.remove();
     },

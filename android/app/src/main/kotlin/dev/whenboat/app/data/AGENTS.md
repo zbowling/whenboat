@@ -47,6 +47,10 @@ Up: [android](../../../../../../../../AGENTS.md)
 
 - [Api.kt](Api.kt): Every request the app itself makes to the service
 
+### [Address search](../../../../../../../../../docs/domain/address-search.md)
+
+- [PlaceSearch.kt](PlaceSearch.kt): Asks the service what the text in the address field could mean
+
 ### [Advisories (owner-written banners)](../../../../../../../../../docs/domain/advisories.md)
 
 - [Advisories.kt](Advisories.kt): Advisory banners: the region's GET /alerts list, cached as received, and this device's dismissal keys

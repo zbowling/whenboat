@@ -78,6 +78,7 @@ Up: [android](../../../../../../../../AGENTS.md)
 
 ### [Setting both ends of the trip](../../../../../../../../../docs/design/arrive-by.md)
 
+- [AddressField.kt](AddressField.kt): The address field over the pin's map: suggestions while the rider types, and a pick puts the pin there
 - [Ends.kt](Ends.kt): The main screen's answer with both ends of the trip set: the plan from a saved place, or none, and the boat for a time to be there by
 - [EndsController.kt](EndsController.kt): What the rider sets at both ends of the trip: kept in the device file, read by the main screen only, and the questions about its pins
 - [EndsRoute.kt](EndsRoute.kt): WhenBoat's route block: the two stops, with where the rider leaves from above them, and where they go and by when below

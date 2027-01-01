@@ -3,7 +3,8 @@
 Finds an address, a street or a place while a rider types it, so that a pick
 can stand in for a pin on the map ([arrive-by.md](arrive-by.md)). The service
 answers from an index of its own: no other company's search is asked, and
-there is no database. No app or site asks it yet.
+there is no database. The address field over the
+pin's map asks it ([design](../design/arrive-by.md#the-sheets)).
 
 ## The question and the answer
 
@@ -96,6 +97,8 @@ Building and uploading it:
 
 ## Code that follows this page
 
+- **Apple:** [PlaceSearch.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/PlaceSearch.swift)
+- **Android:** [PlaceSearch.kt](../../android/app/src/main/kotlin/dev/whenboat/app/data/PlaceSearch.kt)
 - **Service:** [address-search.ts](../../service/tools/address-search.ts), [index-format.ts](../../service/src/lib/search/index-format.ts), [search-rows.ts](../../service/tools/lib/search-rows.ts), [search.ts](../../service/src/api/search.ts), [search.ts](../../service/src/lib/search/search.ts), [words.ts](../../service/src/lib/search/words.ts)
 
 <!-- /files -->

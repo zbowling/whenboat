@@ -456,7 +456,7 @@ private struct ArrivePreview: View {
 
 // MARK: Rows
 
-/// `Drop a pin on the map`, or why it can't be done now. Nothing once every place is taken.
+/// `Find an address or drop a pin`, or why it can't be done now. Nothing once every place is taken.
 private struct PinRow: View {
     @Environment(AppModel.self) private var model
     @State private var network = OnlineWatch()
@@ -470,7 +470,8 @@ private struct PinRow: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("ends-offline")
             } else if !places.isFull {
-                EndChoiceRow(title: L10n.tr(model.lang, "ends.dropPin"), symbol: "mappin.and.ellipse", selected: false, action: action)
+                let title = L10n.tr(model.lang, model.findsPlaces ? "ends.findPlace" : "ends.dropPin")
+                EndChoiceRow(title: title, symbol: "mappin.and.ellipse", selected: false, action: action)
                     .accessibilityIdentifier("ends-drop-pin")
             }
         }

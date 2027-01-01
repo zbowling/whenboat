@@ -1272,7 +1272,7 @@ only.
 - **Code.** `client/ends.ts` (pure: the stored shape, `readEnds`, `fromEnd`,
   `toEnd`, `arriveByFor`, `withPlace`, `withCredit`), `client/ends-ui.ts` (the
   lines on the board and the sheets in `EndsSheets.astro`), `client/pin-map.ts`
-  (loaded on the first tap on `Drop a pin on the map`), `styles/ends.css`.
+  (loaded on the first tap on `Find an address or drop a pin`), `styles/ends.css`.
   `main.ts` calls `computeArriving` in place of `computeAnswer` while a time is
   set.
 - **Stored.** `ends` in `wb:prefs`: places, choices, the time, and the minutes
@@ -1289,7 +1289,7 @@ only.
   (`save`), and goes when a time is set with `Done` or cleared (`saveTime`).
 - **Focus.** When − or + turns itself off, the focus moves to the other one.
   `Use 5:55 PM` hides when it is pressed, and the focus moves to `Done`.
-  When a pin makes the last place there is room for, `Drop a pin on the map`
+  When a pin makes the last place there is room for, the pin row
   hides and the focus moves to the new place. Closing a sheet gives the focus
   back to the button that opened it. If that button is hidden by then, the one
   shown in its place gets it: `Set arrive by time` while no time is set, the
@@ -1298,7 +1298,7 @@ only.
 - **A name** is cut after 24 characters as `Intl.Segmenter` counts them, else
   code points. The field cuts as the rider types, with no `maxlength`, which
   counts UTF-16 units.
-- **The pin map** waits 20 s at most for its style. `Use this pin` is off until
+- **The pin map** waits 20 s at most for its style. `Use this place` is off until
   the map is drawn. Closing its sheet or changing the trip ends it, also while
   the travel table still loads.
 - **Travel times for a pin:** `router.ts` asks, from the pin's sheet
