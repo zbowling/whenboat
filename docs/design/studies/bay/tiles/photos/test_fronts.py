@@ -58,6 +58,17 @@ def check():
     front(bay, m)
     panes = {tuple(np.round(t.mean(0), 6)) for t, c in zip(np.concatenate(m.p).reshape(-1, 3, 3), np.concatenate(m.c).reshape(-1, 3, 3)) if np.allclose(c, paint(kit.GLASS))}
     assert len(panes) == 2 * 4, len(panes)
+    # Three windows read across a bay are one on each face, also where the outer ones start before its slanted ends.
+    three = dict(CASES["6-5", "G"], ends=[0, 8], foot=0, top=6, gables=[], parts=[["bay", 1, 4, .5, 3], ["win", 1.5, 2.2, 1, 2.5], ["win", 2.3, 2.9, 1, 2.5], ["win", 3, 3.5, 1, 2.5]])
+    m = Mesh()
+    front(three, m)
+    panes = [t for t, c in zip(np.concatenate(m.p).reshape(-1, 3, 3), np.concatenate(m.c).reshape(-1, 3, 3)) if np.allclose(c, paint(kit.GLASS))]
+    assert len(panes) == 2 * 3, len(panes)
+    # A shop's awning hangs on the wall, without posts in the sidewalk.
+    shop = dict(CASES["6-5", "G"], ends=[0, 8], foot=0, top=5, roof="flat", gables=[], parts=[["porch", 1, 7, 2.6, 3.2], ["door", 3, 4, 0, 2.2, "112233"]])
+    shops = [Mesh(), Mesh()]
+    front(shop, shops[0]), front(dict(shop, roof="hip"), shops[1])
+    assert sum(map(len, shops[0].p)) < sum(map(len, shops[1].p)), "posts under an awning"
     print("fronts: ok,", sum(many.values()) // len(many), "triangles each,", max(many.values()), "at most")
 
 
