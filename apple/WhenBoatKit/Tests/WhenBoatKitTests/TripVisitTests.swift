@@ -188,6 +188,9 @@ struct TripVisitTests {
         #expect(welcome.contains("mainTab != .next || presentedSheet != nil || isCovered || welcome.newsShows"))
         let model = HereSourceChecks.code(try HereSourceChecks.read("WhenBoat/App/AppModel.swift"))
         #expect(model.contains("mainTab == .next, oldValue != .next, tripScreen.heldAnnouncement != nil { recompute() }"))
+        #expect(welcome.contains("if !shows, tripScreen.heldAnnouncement != nil { recompute() }"))
+        let news = HereSourceChecks.code(try HereSourceChecks.read("WhenBoat/Views/WelcomeNews.swift"))
+        #expect(news.contains(".onDisappear { model.newsShown(false) }"))
     }
 
     /// Location changes the trip within a visit: said once, politely; a

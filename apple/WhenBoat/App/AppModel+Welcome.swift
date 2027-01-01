@@ -110,6 +110,12 @@ extension AppModel {
         return due ? offered.map(ferryRow) : nil
     }
 
+    /// The sheet after an update came or went. Once it has gone, a held announcement may go.
+    func newsShown(_ shows: Bool) {
+        welcome.newsShows = shows
+        if !shows, tripScreen.heldAnnouncement != nil { recompute() }
+    }
+
     func newsAnswered() {
         welcome.asked = true
         settings.welcome = settings.welcome.newsDone

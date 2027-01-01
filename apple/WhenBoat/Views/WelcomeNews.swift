@@ -71,8 +71,8 @@ private struct NewsSheet: View {
         .frame(maxWidth: .infinity)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("welcome-news")
-        .onAppear { model.welcome.newsShows = true }
-        .onDisappear { model.welcome.newsShows = false }
+        .onAppear { model.newsShown(true) }
+        .onDisappear { model.newsShown(false) }
     }
 
     private var about: String {
