@@ -136,7 +136,9 @@ Alameda and the Oakland shore from August 2026, by two cameras that looked about
    Six homes go on one sheet, each with its front and a ruler in metres, and the two side views under it with the neighbors. It also reads a folder of public photos from `street.py`.
 2. `read` shows each sheet to a model once, without tools, several sheets at a time. One line comes back for each home: where its walls start and stop on the ruler, its colors, and a list of
    windows, doors, garage doors, bays, porches and steps. `cost.json` has what it used.
-3. `draw` builds the square in a scratch folder with those parts on those walls, and `show` puts photo, before and after side by side.
+3. `place`, which `read` ends with, decides which house each line belongs to. [`row.py`](row.py) matches the whole row with the map at once: widths, gaps and roofs in their order, and a shift that
+   changes slowly. What could also be a neighbor's is left out. `test_row.py` tries it on made-up streets.
+4. `draw` builds the square in a scratch folder with those parts on those walls, and `show` puts photo, before and after side by side.
    It blurs people and vehicles only with `blur=yes`. Use that for every picture that leaves the project.
 
 The ruler is off by as much as the camera's place is, up to 3 m. That is why a line says where the home's own ends are, and the parts are placed between them. A home that
