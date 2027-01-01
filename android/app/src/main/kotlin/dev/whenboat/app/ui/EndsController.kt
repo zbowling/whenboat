@@ -102,7 +102,7 @@ class EndsController(
         }
     }
 
-    /** `Your own time`: the terminal's typed minutes, as in Settings. */
+    /** `Set manually`: the terminal's typed minutes, as in Settings. */
     fun leaveInOwnTime(minutes: Int) {
         val from = from ?: return
         leave(null)

@@ -70,8 +70,8 @@ struct EndsRoute: View {
             finding = line?.finding == true
             counted = line?.leg != nil
         case .own(let n):
-            title = tr("ends.ownTime")
-            detail = EndsText.minutes(n, .other, .to, lang: model.lang)
+            title = EndsText.minutes(n, .other, .to, lang: model.lang)
+            detail = tr("ends.ownTime")
         case .usual(let n):
             title = tr("ends.usual")
             detail = EndsText.minutes(n, .other, .to, lang: model.lang)

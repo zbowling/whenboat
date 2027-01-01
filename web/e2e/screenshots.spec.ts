@@ -631,7 +631,7 @@ test("journey: location off, their own minutes above FROM", async ({ page }) => 
   await page.setViewportSize(MOBILE);
   await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
   await openBoard(page, { path: LINK });
-  await expect(page.locator("#you-text")).toHaveText("10 min to the ferry");
+  await expect(page.locator("#you-text")).toHaveText("Set manually");
   await page.clock.runFor(2000);
   await shot(page, "journey-off");
 });

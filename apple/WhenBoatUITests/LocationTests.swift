@@ -428,7 +428,7 @@ final class LocationTests: XCTestCase, UITestSupport {
         twenty.tap()
         app.buttons["Done"].tap()
         expect(app, "Leave here in 7 minutes")
-        XCTAssertTrue(app.buttons["leaving-from"].label.contains("Your own time"))
+        XCTAssertTrue(app.buttons["leaving-from"].label.contains("20 minutes to the ferry, Set manually"))
         attach(app, "location-off-custom-time")
 
         onMyWay.tap()

@@ -359,7 +359,7 @@ class EndsScreenTest {
         compose.onNode(isSelected() and hasAnyAncestor(isDialog())).assertTextContains("45 min")
     }
 
-    /** `Your own time` keeps the ways above FROM, greyed with location off. */
+    /** Their own minutes keep the ways above FROM, greyed with location off. */
     @Test
     fun yourOwnTimeKeepsTheModeRow() {
         show { Main() }

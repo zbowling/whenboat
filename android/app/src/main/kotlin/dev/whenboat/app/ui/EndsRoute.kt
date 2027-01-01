@@ -88,14 +88,12 @@ internal fun fromContent(
 ): EndContent? {
     fun said(vararg parts: String?) = EndsText.heard(listOfNotNull(tr(lang, "ends.from"), *parts).joinToString(DOT_SEPARATOR), lang)
 
-    fun own(
-        key: String,
-        n: Int,
-    ): EndContent {
-        val title = tr(lang, key)
-        val detail = EndsText.minutes(n, GettingThere.Other, PlaceLeg.To, lang)
-        return EndContent(title, detail, said(title, detail), counted = true)
-    }
+    fun counted(
+        title: String,
+        detail: String,
+    ) = EndContent(title, detail, said(title, detail), counted = true)
+
+    fun minutes(n: Int) = EndsText.minutes(n, GettingThere.Other, PlaceLeg.To, lang)
     return when (val from = state.ends?.from) {
         null, FromEnd.Unset -> {
             null
@@ -122,11 +120,11 @@ internal fun fromContent(
         }
 
         is FromEnd.Own -> {
-            own("ends.ownTime", from.minutes)
+            counted(minutes(from.minutes), tr(lang, "ends.ownTime"))
         }
 
         is FromEnd.Usual -> {
-            own("ends.usual", from.minutes)
+            counted(tr(lang, "ends.usual"), minutes(from.minutes))
         }
 
         is FromEnd.Place -> {

@@ -400,8 +400,9 @@ shipped alongside.
 ### Changed
 
 - `Leaving from` and `Arrive by` show their places as one group with radio
-  marks, and `Where you are now` is called `Current location`. On the web,
-  iPhone, iPad, Mac and Android.
+  marks, and `Where you are now` is called `Current location`. Minutes you set
+  yourself read `12 min to the ferry` and `Set manually`, in place of `Your own
+  time`. On the web, iPhone, iPad, Mac and Android.
 - The Privacy summary on iPhone, iPad and Mac gives one rule for when a
   feature needs your location, the same as the privacy page.
 - The Angel Island Tiburon Ferry's timetable runs through March, Presidents'
