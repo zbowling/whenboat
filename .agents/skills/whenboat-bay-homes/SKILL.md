@@ -29,7 +29,7 @@ python3 T/photos/homes.py read OUT MODEL                                        
 python3 T/photos/homes.py read OUT MODEL url=http://localhost:11434/v1               # a local server that speaks OpenAI's chat format
 python3 T/photos/homes.py read OUT MODEL url=https://HOST/v1 key=NAME_OF_VARIABLE    # a hosted one
 python3 T/photos/homes.py draw WORK AREA I,J OUT TILES
-python3 T/photos/homes.py show WORK AREA I,J OUT TILES most=6
+python3 T/photos/homes.py show WORK AREA I,J OUT TILES only=2-4,5-2                       # by sheet and number: homes that no tree on the map hides
 ```
 
 1. **`flat`**, then open `OUT/sheet-1.jpg`. Go on only if the homes stand upright and straight on, mostly inside their cells. All of them off by the same angle means a wrong `mount`, and all leaning the same
@@ -37,7 +37,8 @@ python3 T/photos/homes.py show WORK AREA I,J OUT TILES most=6
 2. **`read`** one or more models on the same `OUT`. Each keeps its own `read-MODEL.json` and `cost-MODEL.json`. An agent whose model has no such server can read the sheets itself: `homes.py ask OUT` writes the
    question to `OUT/ask.txt`. Answer it for each sheet in `OUT/answers/sheet-N.txt`, in one look and from that sheet alone, and run `homes.py take OUT MODEL`.
 3. **Judge.** `homes.py compare OUT MODEL` shows what each model read, used, and how often it agrees with MODEL. That isn't proof. Open at least two sheets beside `read-MODEL.json` and count for each home:
-   the right house or a neighbor; door, garage and large window on the right side; a color you would call the same.
+   the right house or a neighbor; door, garage and large window on the right side; gables and attic windows; a color you would call the same. Look at the doors first: the usual
+   mistakes are a tall window read as a door, and a door that was missed.
 4. **`draw` and `show`** use `OUT/forms.json`, which is from the last model read. `homes.py place OUT MODEL` switches to another one without asking it again.
 5. **Look at `OUT/show.jpg`**: photo, map before, map after. Use `blur=yes` for a picture that anyone outside the project sees.
 
@@ -53,5 +54,6 @@ Stop and ask before a run of more than 500 homes, and after 200,000 tokens in on
   sure of. Don't put those back by hand.
 - **A form is judged beside the photo**, never by how good the drawn house looks. A tidy house with a door on the wrong side is wrong.
 - **More pictures don't fix a hidden front.** Three moments of the drive are already put together. If a truck stood there all the time, the home waits for another drive.
-- **One model at a time for a comparison**, on the same sheets. A changed question or sheet makes the earlier numbers worthless.
+- **Same sheets and same question for a comparison.** `question` in a cost file is a number that changes with the wording. `name=LABEL` keeps two reads by one model apart.
+- **One model at a time in a folder**, since each read writes `forms.json`. Copy `OUT` to run two at once.
 - **Nothing goes onto the map from here.** The forms, sheets and pictures stay out of the repository, and the generator doesn't read them.

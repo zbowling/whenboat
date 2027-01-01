@@ -137,14 +137,14 @@ Alameda and the Oakland shore from August 2026, by two cameras that looked about
    front is then the view from opposite alone. Set `BAY_YOLOX` so that vehicles and people never win over a wall.
    Six homes go on one sheet, each with its front and a ruler in metres, and the two side views under it with the neighbors. It also reads a folder of public photos from `street.py`.
 2. `read` shows each sheet to a model once, without tools, several sheets at a time. One line comes back for each home: where its walls start and stop on the ruler, its colors, and a list of
-   windows, doors, garage doors, bays, porches and steps. `cost-MODEL.json` has what it used.
+   windows, doors, garage doors, bays, porches and steps, the gables that face the street, and whether the front door was seen, guessed, hidden or at the side. `cost-MODEL.json` has what it used.
    The model can be the `claude` command's, one behind any server that speaks OpenAI's chat format, or an agent that reads the sheets itself (`ask` and `take`). `compare` puts several side by side.
 3. `place`, which `read` ends with, decides which house each line belongs to. [`row.py`](row.py) matches the whole row with the map at once: widths, gaps and roofs in their order, and a shift that
    changes slowly. What could also be a neighbor's is left out. `test_row.py` tries it on made-up streets.
-4. `draw` builds the square in a scratch folder with those parts on those walls, and `show` puts photo, before and after side by side.
+4. `draw` builds the square in a scratch folder with those parts on those walls. A gable that the map's roof lacks gets a small roof of its own, with the attic windows on it. `show` puts photo, before and after side by side.
    `only=2-4,5-2` picks homes by sheet and number: take ones that no tree on the map hides. It blurs people and vehicles only with `blur=yes`. Use that for every picture that leaves the project.
 
-On 48 homes of a real drive, Claude Sonnet 5.6 read 42 in half a minute with 54,602 tokens, or $0.37. With one view a home it read 38. Cutting took two and a half minutes on a laptop, and building the square half a minute.
+On 48 homes of a real drive, with the first wording of the question, Claude Sonnet 5.6 read 42 in half a minute with 54,602 tokens, or $0.37. Checked by eye, 39 were right. With one view a home it read 38, and 34 were right. Claude Haiku 5.5 read 30 from one view, and about 6 were right. Cutting took two and a half minutes on a laptop, and building the square half a minute.
 
 The ruler is off by as much as the camera's place is, up to 3 m. That is why a line says where the home's own ends are, and the parts are placed between them. A home that
 is hidden is left out and keeps the front it has. The generator itself doesn't read `forms.json`.
