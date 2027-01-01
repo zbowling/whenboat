@@ -30,7 +30,11 @@ class Landmark:
         ring = np.asarray(sh.segmentize(self.site.exterior, 5).coords)
         foot = float(np.min(height(*ring.T)))
         drape = height if getattr(self.code, "DRAPE", False) else None
-        self.code.draw(Model(mesh, self.x, self.y, foot, self.turn, drape, getattr(self.code, "SLANT", None)), plain)
+        model = Model(mesh, self.x, self.y, foot, self.turn, drape, getattr(self.code, "SLANT", None))
+        self.code.draw(model, plain)
+        if not plain:
+            for spot in getattr(self.code, "MACHINES", ()):
+                model.machine(*spot)
 
 
 only = None  # the names to load, or all of them

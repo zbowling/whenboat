@@ -53,6 +53,9 @@ where they are. Setup and the format of a job are in
   If a name doesn't fit, draw its main word. Slanted or curly strokes under 15 cm
   break up in the apps. If a sign's script can't be drawn that way, keep its color and shape and write the words in block letters. Cut the sign out of
   the photo to read it, since the look is too small for that.
+- Roofs: paint them in `roof` from `check/score.json`, the aerial photo's color; most are nearly white. `look` adds the vents and machines the scan
+  has there as `MACHINES`, so don't draw those.
+- Shop windows by day look black, but use `19394e` for their glass, or they stay dark at night.
 - The scan inside `SITE` can include a taller neighbor. Take the height from the photos and the nearest roof, and say so in `excused`.
 - Beside a photo the model is lit from the camera. On the map the sun is in the south-west, so take colors from the paint itself, not from a side in shade.
 - Leave out trees, cars, people, wires, street furniture, posters and house numbers.
