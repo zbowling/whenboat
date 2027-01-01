@@ -14,6 +14,7 @@ import json, math, os, re, struct, subprocess, sys, tempfile
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from xml.etree import ElementTree
+from zoneinfo import ZoneInfo
 import cv2, numpy as np, shapely as sh
 
 HERE = Path(__file__).resolve().parent
@@ -26,6 +27,8 @@ JUMP = 45               # metres a second no car drives: the point is wrong
 POOR = 5                # a dilution of precision above this is a poor fix
 LEVELS = 5              # metres that a good fix may be off
 TURN = 20               # degrees that two photos of a building are apart
+WIDE = 112              # degrees that a flat picture may show before its edges stretch too much
+HERE_TIME = ZoneInfo("America/Los_Angeles")
 W, H = 1600, 1200
 
 
@@ -300,9 +303,10 @@ def cut(queue, name, *rest):
         middle = (max(turns) + min(turns)) / 2
         look = (look + middle) % 360
         fov = min(100, max(45, (max(turns) - min(turns)) * 1.25))
-        # The roof a little under the edge. A close building is taller than the picture, and then the street goes out of it first.
-        half = math.degrees(math.atan(math.tan(math.radians(fov) / 2) * H / W))
-        up = min(max(0, math.degrees(math.atan2(tall - eye, away)) + 6 - half), 30)
+        # From the foot of the wall to a little over the roof, as wide as that takes.
+        top, foot = math.degrees(math.atan2(tall - eye, away)) + 6, math.degrees(math.atan2(eye, away)) + 2
+        fov = min(WIDE, max(fov, 2 * math.degrees(math.atan(math.tan(math.radians(top + foot) / 2) * W / H))))
+        up = max(0, (top - foot) / 2)
         with tempfile.TemporaryDirectory() as tmp:
             for dt in (-.12, 0, .12):  # the sharpest of three
                 at = max(0, d["t"][k] + dt)
@@ -316,7 +320,7 @@ def cut(queue, name, *rest):
             cv2.imwrite(f"{tmp}/photo.jpg", im, [cv2.IMWRITE_JPEG_QUALITY, 92])
             x, y = (np.interp(at, d["t"], d[c]) for c in "xy")
             lon, lat = f.degrees(x, y)
-            taken = (d["start"] + timedelta(seconds=float(at - d["t"][0]))).strftime("%Y-%m-%d") if d["start"] else ""
+            taken = (d["start"] + timedelta(seconds=float(at - d["t"][0]))).astimezone(HERE_TIME).strftime("%Y-%m-%d") if d["start"] else ""
             job.photo(Path(queue).resolve(), name, f"{tmp}/photo.jpg", f"at={lon:.6f},{lat:.6f}", f"look={look:.1f}", f"up={up:.1f}", f"fov={fov:.1f}", f"eye={eye}",
                       f"source={Path(files[n]).name} at {at:.1f} s", f"taken={taken}", f"what=from {away:.0f} m, " + ("not blurred" if hidden is None else f"{hidden} people and vehicles blurred"))
 
