@@ -85,7 +85,6 @@
 		2825E17440CBBEB96E5D0B15 /* ParkingLine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6E9304B26EDA66181DBE3EFB /* ParkingLine.swift */; };
 		283484B6B58EEC0D46CAD0AC /* WaveMotionToggle.swift in Sources */ = {isa = PBXBuildFile; fileRef = 292A81CA5B7884156AC64EA1 /* WaveMotionToggle.swift */; };
 		295D4FB89E54756ADD07BCC7 /* ReminderSheetTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 47A0299800099F44B14CBA5F /* ReminderSheetTests.swift */; };
-		2976A1CE5D5CC7C168B9C98F /* TerminalMapLayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = DC0B4F469C4EE128129944AB /* TerminalMapLayout.swift */; };
 		29D5B81E766A267BFC4E458F /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F29E87E07CC6618BCA508E85 /* SettingsView.swift */; };
 		29EF76A5C5CC4142AD11A1F7 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 1DA54EC122C8903780614537 /* Localizable.xcstrings */; };
 		2A52A4C23696BBD2A9E6685A /* CrashReporter.swift in Sources */ = {isa = PBXBuildFile; fileRef = DC20C1BC1F40A88BFD333EB0 /* CrashReporter.swift */; };
@@ -256,7 +255,6 @@
 		8FC038204BAD40428F568EFA /* WatchTripPickerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4B331891D16A1F6A002E532 /* WatchTripPickerTests.swift */; };
 		915530056F448496C8B3FD38 /* Snippets.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7F85DD1E6D51B6CC649AA5F7 /* Snippets.swift */; };
 		91B1F701BF17D948304271D1 /* LiveBoatsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 188E55EA78E413A64FCE923F /* LiveBoatsTests.swift */; };
-		91F12BF6A9E20CEAF367FF53 /* TerminalMapLayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = DC0B4F469C4EE128129944AB /* TerminalMapLayout.swift */; };
 		922051FA9368E731F3E3A835 /* ShareBoatView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E98008259895F572A7E5F431 /* ShareBoatView.swift */; };
 		9224A3B63ED0A1E8402CC8F6 /* BoatOnWater.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0D9CDFEE512AE8689730761D /* BoatOnWater.swift */; };
 		9271375578FFEE3EB2316C1B /* TripCheckAlert.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3246D9AA515B57D275F62A6D /* TripCheckAlert.swift */; };
@@ -744,7 +742,6 @@
 		D67E68787D6F012DDF69ED3F /* TimetableScrollTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimetableScrollTests.swift; sourceTree = "<group>"; };
 		D7B823F7A3037E808219CD2F /* WatchCountdownFace.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchCountdownFace.swift; sourceTree = "<group>"; };
 		DABA131E3868AB2FFDC5A34B /* AuthorSection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuthorSection.swift; sourceTree = "<group>"; };
-		DC0B4F469C4EE128129944AB /* TerminalMapLayout.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TerminalMapLayout.swift; sourceTree = "<group>"; };
 		DC20C1BC1F40A88BFD333EB0 /* CrashReporter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CrashReporter.swift; sourceTree = "<group>"; };
 		DDB4C3000AE18CF14AAC2205 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		DEA5746F972C072404DE6D6E /* AccessibilityAudit.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccessibilityAudit.swift; sourceTree = "<group>"; };
@@ -1183,7 +1180,6 @@
 				B8A5CC1EC9F122E58BCA24BA /* ShareCaption.swift */,
 				65BB0CFB6DB32DCE0630A39C /* SharingView.swift */,
 				9F1BDBCE60AC64BFC02FE00B /* TerminalMap.swift */,
-				DC0B4F469C4EE128129944AB /* TerminalMapLayout.swift */,
 				20C5813AA9AAC526AEE2BA5C /* TerminalPickerView.swift */,
 				43CC3B693CBFA9F65D109C74 /* TimetableVersionRows.swift */,
 				9DC033862BD6C60EF662598D /* TimetableView.swift */,
@@ -1963,7 +1959,6 @@
 				244901F94C95D9CD8149D822 /* StoreShot.swift in Sources */,
 				C3CA6E55EB7FCBE093A08447 /* TapFeedback.swift in Sources */,
 				01CCE31FB88FA1907AAF9A75 /* TerminalMap.swift in Sources */,
-				91F12BF6A9E20CEAF367FF53 /* TerminalMapLayout.swift in Sources */,
 				4F118CA2B62564D8B84F9A77 /* TerminalPickerView.swift in Sources */,
 				BE1743FD7D6FD8E466EDF3BA /* TimetableVersionRows.swift in Sources */,
 				816B8F0982601BAC23B2F7F2 /* TimetableView.swift in Sources */,
@@ -2148,7 +2143,6 @@
 				0854140A73FE3212F70CF2A1 /* StoreShot.swift in Sources */,
 				DD665A228558E6763FF18F02 /* TapFeedback.swift in Sources */,
 				0B1B13CA036F46ED72BED563 /* TerminalMap.swift in Sources */,
-				2976A1CE5D5CC7C168B9C98F /* TerminalMapLayout.swift in Sources */,
 				1249417023B5657C2C674C7E /* TerminalPickerView.swift in Sources */,
 				16A064273A88B328F69701D1 /* TimetableVersionRows.swift in Sources */,
 				ABACB7EADDBBC42BCAE9CF02 /* TimetableView.swift in Sources */,
