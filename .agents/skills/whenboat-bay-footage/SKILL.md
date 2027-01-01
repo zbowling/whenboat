@@ -9,16 +9,18 @@ description: Turn a drive filmed with a 360 camera (GoPro MAX or MAX 2 .360 file
 
 1. **Check the drive.** `python3 T/photos/footage.py track FILE...` says where and when each file was filmed and how good its GPS is. Use the original
    `.360` files. Files saved again by an editing app can lose the GPS.
-2. **Open a job for each building.** `python3 T/photos/job.py new QUEUE WORK NAME LONGITUDE LATITUDE "What it is called"`. The point may be anywhere on the building. NAME is lower case
+2. **See what is worth a job.** `python3 T/photos/plan.py drive QUEUE WORK AREA FILE...` lists the buildings it sees that nobody has drawn, most important first. Open jobs from the top, no
+   more than will be drawn soon.
+3. **Open a job for each building.** `python3 T/photos/job.py new QUEUE WORK NAME LONGITUDE LATITUDE "What it is called"`. The point may be anywhere on the building. NAME is lower case
    with underscores and starts with the city, like `alameda_carnegie_library`. Check that the outline it prints is the right building.
-3. **Cut its photos.** `python3 T/photos/footage.py cut QUEUE NAME FILE...`. It takes the moments with a clear line of sight from different sides, the sharpest of
+4. **Cut its photos.** `python3 T/photos/footage.py cut QUEUE NAME FILE...`. It takes the moments with a clear line of sight from different sides, the sharpest of
    three frames each time, and turns the view to the building.
-4. **Look at every photo** before anyone else gets the job:
+5. **Look at every photo** before anyone else gets the job:
    - A face or a plate that can be read: remove the photo from `photos/` and `job.json`.
    - The building is not in the middle in all of them, by the same angle: pass `mount=DEGREES` and cut again. The camera was turned on its mount. It is about -90 when its lens looked to the left of the car, and 5 degrees matter.
    - Walls lean the same way in all of them: pass `lean=DEGREES`. It is read from the file otherwise.
    - A truck or tree hides it in all of them: say which side needs another drive.
-5. **Look once.** `python3 T/photos/job.py look QUEUE WORK NAME` shows the starting block beside each photo. If the block and the building agree to within a
+6. **Look once.** `python3 T/photos/job.py look QUEUE WORK NAME` shows the starting block beside each photo. If the block and the building agree to within a
    few metres, the job is ready for [`whenboat-bay-building`](../whenboat-bay-building/SKILL.md).
 
 ## Before a drive
