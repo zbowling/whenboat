@@ -2,10 +2,10 @@
 layout: ../layouts/Legal.astro
 title: Privacy
 description: What WhenBoat and Woodstock by WhenBoat keep on your device, what they send, and how to turn things off.
-lastUpdated: "December 30, 2026"
+lastUpdated: "December 31, 2026"
 ---
 
-WhenBoat tells you when to leave for the ferry. It does that on your device, from a timetable it downloads. There is no account and no server-side profile of you. A few optional things are kept on a server: the beta sign-up on whenboat.com, a list of email addresses kept apart from the apps ([Beta sign-up](#beta-sign-up-whenboatcom)); [route alerts](#route-alerts-optional), if you turn them on; and what you choose to share to [help improve WhenBoat](#helping-improve-whenboat-optional). This page covers the WhenBoat website (whenboat.com), the web departure board (whenboat.app), the WhenBoat apps for iPhone, iPad, Mac, Apple Watch and Android, and Woodstock by WhenBoat, the Oakland Alameda Water Shuttle app for iPhone, iPad and Android. Where it says "WhenBoat" or "the apps", it means Woodstock too, except where [Woodstock by WhenBoat](#woodstock-by-whenboat) below says otherwise.
+WhenBoat tells you when to leave for the ferry. It does that on your device, from a timetable it downloads. There is no account and no server-side profile of you. A few optional things are kept on a server: the beta sign-up on whenboat.com, a list of email addresses kept apart from the apps ([Beta sign-up](#beta-sign-up-whenboatcom)); [route alerts](#route-alerts-optional), if you turn them on; and what you choose to share to [help improve WhenBoat](#helping-improve-whenboat-optional). This page covers the WhenBoat website (whenboat.com), the web departure board (whenboat.app), the WhenBoat apps for iPhone, iPad, Mac, Apple Watch and Android, and Woodstock by WhenBoat, the Oakland Alameda Water Shuttle app for iPhone, iPad and Android. It also covers WhenBoat in AI assistants and the `whenboat` command. Where it says "WhenBoat" or "the apps", it means Woodstock too, except where [Woodstock by WhenBoat](#woodstock-by-whenboat) below says otherwise.
 
 This policy is published by Zac Bowling, PO Box 994, 1415 Webster St, Alameda, CA 94501. Contact: [hello@whenboat.com](mailto:hello@whenboat.com).
 
@@ -75,6 +75,14 @@ We avoid sending your location, or the places you search for or set, whenever yo
 - We don't share it with any third party. Cloudflare runs our servers, so requests pass through it. On iPhone, iPad and Mac, some maps come from Apple, which sees the area you look at.
 
 Sending where you are is your choice: WhenBoat asks once, and you can change your mind in Settings under **More exact times**. Your device may keep recent answers so it doesn't have to ask again, and turning the switch off deletes them.
+
+## AI assistants
+
+You can ask WhenBoat through an AI assistant, or with the `whenboat` command on your computer. We get the details needed to answer, such as your route and when you want to travel, and use them only for that.
+
+- We don't store them or link them to you, and there is no account.
+- We don't share them with any third party. Cloudflare runs our servers, so requests pass through it.
+- Your assistant comes from another company. It decides what to send us, and its own privacy policy covers your conversation.
 
 ## Trips WhenBoat remembers
 
