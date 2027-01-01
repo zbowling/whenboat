@@ -5,6 +5,7 @@ import android.app.Application
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Looper
+import androidx.datastore.core.DataStore
 import androidx.lifecycle.SavedStateHandle
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -12,15 +13,18 @@ import dev.whenboat.app.data.DemoConfig
 import dev.whenboat.app.data.DemoLocation
 import dev.whenboat.app.settings.AppSettings
 import dev.whenboat.app.settings.SettingsSerializer
+import dev.whenboat.app.settings.SettingsStore
 import dev.whenboat.app.settings.TerminalTime
 import dev.whenboat.app.settings.TripSeed
 import dev.whenboat.app.trips.ToChoice
 import dev.whenboat.app.ui.AppViewModel
 import dev.whenboat.app.ui.BrowseRoute
 import dev.whenboat.app.ui.DeepLink
+import dev.whenboat.app.ui.LookNow
 import dev.whenboat.app.ui.PickReason
 import dev.whenboat.app.ui.RouteStop
 import dev.whenboat.app.ui.SetupUi
+import dev.whenboat.app.ui.TripController
 import dev.whenboat.app.ui.serves
 import dev.whenboat.core.engine.GettingThere
 import dev.whenboat.core.engine.PaceTuning
@@ -29,6 +33,15 @@ import dev.whenboat.core.engine.TripPair
 import dev.whenboat.core.engine.TripSource
 import dev.whenboat.core.engine.WelcomeState
 import dev.whenboat.core.engine.parseInstant
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.Test
@@ -400,6 +413,112 @@ class TripAppTest {
         )
         assertEquals(seed, storedSettings().seed)
     }
+
+    /** Two picks close together: the trip is the last one's, however long the first takes to read and save. */
+    @Test
+    fun theLastOfTwoQuickPicksStays() {
+        heldFirst { trips ->
+            trips.pick(TripPair(TripDemo.SF, TripDemo.SEAPLANE))
+            trips.pickStop(RouteStop.To, "oakland", BrowseRoute(TripDemo.SF, TripDemo.SEAPLANE))
+        }
+        assertEquals(
+            "oakland",
+            app.graph.current.trips.device.value.pick
+                ?.to,
+        )
+    }
+
+    /** `Forget my trips` right after a pick: the pick, still being saved, doesn't come back. */
+    @Test
+    fun aPickBeforeForgetIsForgotten() {
+        heldFirst { trips ->
+            trips.pick(TripPair(TripDemo.SF, TripDemo.SEAPLANE))
+            trips.forget()
+        }
+        val kept = app.graph.current.trips.device.value
+        assertNull(kept.pick)
+        assertEquals(emptyList(), kept.memory)
+    }
+
+    /** Does [taps] while the first of their settings reads is held up, lets it go, and waits until all they started is done. */
+    private fun heldFirst(taps: (TripController) -> Unit) {
+        locatedAt(TripDemo.atSf)
+        val graph = app.graph
+        val p = graph.current
+        var held: CompletableDeferred<Unit>? = null
+        val settings =
+            SettingsStore(
+                object : DataStore<AppSettings> {
+                    override val data =
+                        flow {
+                            held?.also { held = null }?.await()
+                            emitAll(p.settings.data)
+                        }
+
+                    override suspend fun updateData(transform: suspend (AppSettings) -> AppSettings) = error("not saved here")
+                },
+            )
+        val slow = Profile(p.kind, p.timetable, settings, p.reminderStore, p.reminders, p.clock, trips = p.trips, live = p.live)
+        val scope = CoroutineScope(Dispatchers.Main.immediate + SupervisorJob())
+        val saved = runBlocking(Dispatchers.IO) { p.settings.current() }
+        val trips =
+            TripController(graph, MutableStateFlow(slow), MutableStateFlow(saved), p.timetable.snapshot, scope) {
+                LookNow(null, null)
+            }
+        settled()
+        val jobs = scope.coroutineContext.job.children
+        val before = jobs.toSet()
+        val gate = CompletableDeferred<Unit>()
+        held = gate
+        taps(trips)
+        settled()
+        gate.complete(Unit)
+        runMainUntil { (jobs.toSet() - before).all { it.isCompleted } }
+        scope.cancel()
+    }
+
+    /** A confirmed terminal fills in where a pick was made. A pick made meanwhile is the one that stays. */
+    @Test
+    fun aNewPickIsNotUndoneByTheOneBeforeItSettling() {
+        val vm = locatedAt(TripDemo.atSf)
+        val store = app.graph.current.trips
+
+        fun at() =
+            store.device.value.pick
+                ?.at
+        grantPrecise(vm)
+        show(vm)
+        vm.trips.pick(TripPair(TripDemo.SF, TripDemo.SEAPLANE))
+        runMainUntil { at() == listOf(TripDemo.SF) }
+        repeat(60) { round ->
+            val last = if (round % 2 == 0) "oakland" else TripDemo.SEAPLANE
+            app.graph.scope.launch { store.update { d -> d.copy(pick = d.pick?.copy(at = emptyList())) } }
+            // The old pick is being settled, for a moment that differs from round to round.
+            repeat(round % 6) {
+                shadowOf(Looper.getMainLooper()).runOneTask()
+                Thread.sleep(1)
+            }
+            vm.trips.pick(TripPair(TripDemo.SF, last))
+            runMainUntil {
+                store.device.value.pick
+                    ?.to == last
+            }
+            settled()
+            assertEquals(
+                last,
+                store.device.value.pick
+                    ?.to,
+                "round $round",
+            )
+        }
+    }
+
+    /** Time for what was asked to be saved and read back. */
+    private fun settled() =
+        repeat(6) {
+            shadowOf(Looper.getMainLooper()).idle()
+            Thread.sleep(5)
+        }
 
     private fun grantPrecise(vm: AppViewModel) {
         shadowOf(app).grantPermissions(Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION)

@@ -683,6 +683,8 @@ Landing → Jack London Square`.
   changed without a new revision. `no-ai-check` accepts "cursor-based".
 - Turning on `Route alerts` right after installing no longer leaves it on
   with no route: it starts with the route on the main screen.
+- Android: two trips picked within a moment of each other always leave the later
+  one, and a trip picked just before `Forget my trips` is forgotten too.
 - `Forget my trips`, a place you remove and exact times you turn off stay gone
   when the phone's storage is full. They could come back the next time the app
   started. On iPhone, iPad, Mac and Android.

@@ -21,8 +21,6 @@ import dev.whenboat.core.engine.LiveTrip
 import dev.whenboat.core.engine.RollReason
 import dev.whenboat.core.engine.TravelMode
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -145,28 +143,30 @@ class InMemoryLiveSessionStore(
 class FileLiveSessionStore(
     private val file: File,
 ) : LiveSessionStore {
-    private val lock = Mutex()
+    private val queue = Dispatchers.IO.limitedParallelism(1)
     private var loaded = false
     private var session: LiveSession? = null
 
-    /** Never on the caller's thread: a holder that needed the main thread to finish could wait for a blocked one. */
-    private suspend fun <T> alone(work: () -> T): T = withContext(Dispatchers.IO) { lock.withLock { work() } }
+    /**
+     * One at a time and in the order asked, so a trip stopped right after its start stays stopped. Never on the caller's
+     * thread: a holder that needed the main thread to finish could wait for a blocked one.
+     */
+    private suspend fun <T> alone(work: () -> T): T = withContext(queue) { work() }
 
-    override suspend fun current(): LiveSession? =
-        alone {
-            if (!loaded) {
-                session = readJson(file) { StoreJson.decodeFromString(LiveSession.serializer(), it) }
-                loaded = true
-            }
-            session
+    override suspend fun current(): LiveSession? = alone { loaded() }
+
+    private fun loaded(): LiveSession? {
+        if (!loaded) {
+            session = readJson(file) { StoreJson.decodeFromString(LiveSession.serializer(), it) }
+            loaded = true
         }
+        return session
+    }
 
-    override suspend fun set(session: LiveSession?) {
-        current()
+    override suspend fun set(session: LiveSession?) =
         alone {
-            if (session == this.session) return@alone
+            if (session == loaded()) return@alone
             this.session = session
             if (session == null) file.delete() else writeText(file, StoreJson.encodeToString(LiveSession.serializer(), session))
         }
-    }
 }
