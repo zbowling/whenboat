@@ -24,8 +24,11 @@ export interface Sightings {
   dates: Record<string, Record<string, Sighting>>;
   /** Per boat, the last trip it reported: kept when another boat takes that trip over. */
   boats: Record<string, { date: string; tripId: string; at: number }>;
-  /** Per boat, the last special event dock it was seen at, and the trips it has reported since. Absent until there is one. */
-  events?: Record<string, { dock: string; at: number; trips?: { date: string; tripId: string }[] }>;
+  /**
+   * Per boat, the last special event dock it was seen at, and the trips it has
+   * reported since, each with its newest report. Absent until there is one.
+   */
+  events?: Record<string, { dock: string; at: number; trips?: { date: string; tripId: string; at: number }[] }>;
   /** Per boat, where it last lay still, and the time of its newest report since. Absent until there is one. */
   stops?: Record<string, { lat: number; lon: number; at: number }>;
 }

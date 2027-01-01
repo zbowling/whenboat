@@ -67,7 +67,9 @@ export function recordEvents(
     const tiedUp = lat !== undefined && lon !== undefined && isStill(v) ? { lat, lon } : null;
     const dock = tiedUp && near(tiedUp.lat, tiedUp.lon, docks, EVENT_DOCK_METERS);
     if (dock) {
-      events[id] = { dock: dock.id, at };
+      // Reports can come late: a trip reported after this one is still since the dock.
+      const since = last?.trips?.filter((t) => t.at > at) ?? [];
+      events[id] = { dock: dock.id, at, ...(since.length > 0 && { trips: since }) };
       changed = true;
       continue;
     }
@@ -82,8 +84,9 @@ export function recordEvents(
     const date = gtfsDate(v.trip?.startDate);
     const tripId = v.trip?.tripId;
     if (!date || !tripId || at - last.at > EVENT_MINUTES * 60) continue;
-    if (last.trips?.some((t) => t.date === date && t.tripId === tripId)) continue;
-    events[id] = { ...last, trips: [...(last.trips ?? []), { date, tripId }] };
+    const same = last.trips?.find((t) => t.date === date && t.tripId === tripId);
+    if (same && at <= same.at) continue;
+    events[id] = { ...last, trips: [...(last.trips ?? []).filter((t) => t !== same), { date, tripId, at }] };
     changed = true;
   }
   return changed ? events : null;
@@ -117,7 +120,10 @@ export function markEvents(vessels: Vessel[], input: EventInput): void {
     const dock = input.docks.find((d) => d.id === seen?.dock);
     if (!seen || !dock || input.now / 1000 - seen.at > EVENT_MINUTES * 60) continue;
     // Any of them, not the last: a trip the timetable doesn't have may follow, and another boat may take the sailing over.
-    if (seen.trips?.some((t) => input.published(t.date, t.tripId))) continue;
+    // The boat's last trip too: a record from before `trips` has only that.
+    const last = input.sightings?.boats[v.id];
+    const since = [...(seen.trips ?? []), ...(last && last.at > seen.at ? [last] : [])];
+    if (since.some((t) => input.published(t.date, t.tripId))) continue;
     v.event = { dock: dock.id, name: dock.name, docked: false };
   }
 }

@@ -122,6 +122,13 @@ describe("special event service", () => {
     const taken = recordSightings(both, argo, places)!;
     expect(taken.dates[DATE]?.t1?.id).toBe("Argo");
     expect(carina(feed(BAY, 10, T + 120), taken, NOW + 120_000).event).toBeNull();
+    // A dock report that comes late, from before that sailing, doesn't undo it.
+    const late = recordSightings(taken, feed(PIER_48, 0, T + 30), places)!;
+    expect(late.events?.Carina?.at).toBe(T + 30);
+    expect(carina(feed(BAY, 10, T + 120), late, NOW + 120_000).event).toBeNull();
+    // Nor does a record from before it held the trips.
+    const old = { ...ran, events: atPier.events! };
+    expect(carina(feed(BAY, 10, T + 120), old, NOW + 120_000).event).toBeNull();
     // At the dock again after that sailing, it is on a new event.
     const back = recordSightings(both, feed(PIER_48, 0, T + 600), places)!;
     expect(carina(feed(BAY, 10, T + 660), back, NOW + 660_000).event).toEqual(left);
@@ -145,9 +152,10 @@ describe("special event service", () => {
     expect(recordSightings(atPier, feed(PIER_48, 0, T), places)).toBeNull();
     expect(recordSightings(atPier, feed(BAY, 10, T + 60), places)?.events).toEqual(atPier.events);
     const since = recordSightings(atPier, feed(BAY, 10, T + 60, "t1"), places)!;
-    const trips = [{ date: DATE, tripId: "t1" }];
-    expect(since.events).toEqual({ Carina: { dock: "pier-48", at: T, trips } });
-    expect(recordSightings(since, feed(BAY, 10, T + 120, "t1"), places)?.events).toEqual(since.events);
+    const trips = (at: number) => [{ date: DATE, tripId: "t1", at }];
+    expect(since.events).toEqual({ Carina: { dock: "pier-48", at: T, trips: trips(T + 60) } });
+    const again = recordSightings(since, feed(BAY, 10, T + 120, "t1"), places);
+    expect(again?.events).toEqual({ Carina: { dock: "pier-48", at: T, trips: trips(T + 120) } });
     // Once it can't be taken to be on that service any more, its trips aren't kept.
     expect(recordSightings(since, feed(BAY, 10, T + 6000, "t2"), places)?.events).toEqual(since.events);
   });
