@@ -334,12 +334,12 @@ private fun mapUi(
     val lines =
         when {
             trip.leaving -> selected?.let { s -> ids(s).map { s to it.id } }
-            selected in reached -> trip.from?.let { f -> listOf(f to selected.orEmpty()) }
             else -> trip.from?.let { f -> reached.map { f to it } }
         }
     return TerminalMapUi(
         dots =
-            trip.all
+            (trip.all + trip.reached)
+                .distinctBy { it.id } // Ferries only arrive at some.
                 .mapNotNull { t ->
                     map.points[t.id]?.let { (lat, lon) -> TerminalDot(t.id, lat, lon, t.shortName, t.id in reached) }
                 }.sortedBy { rank(trip, it.id, selected, near) },

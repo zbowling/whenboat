@@ -192,7 +192,7 @@ export function createTerminalSheet(deps: {
     const lines: [string, string][] =
       stop === "from"
         ? (selected ? (byId(v, selected)?.destinations ?? []) : []).map((d) => [selected ?? "", d])
-        : (selected && v.destinations.includes(selected) ? [selected] : v.destinations).map((d) => [v.from ?? "", d]);
+        : v.destinations.map((d) => [v.from ?? "", d]);
     map.draw({ dots, selected, from: stop === "to" ? v.from : null, lines, you: v.you });
     drawView(v);
   }
@@ -260,7 +260,7 @@ export function createTerminalSheet(deps: {
       });
       const v = deps.view();
       drawMap(v);
-      look(v, stop === "to" && v.from ? "trip" : v.near.length ? "near" : "all", false);
+      look(v, stop === "to" && v.from ? "trip" : close(v).length ? "near" : "all", false);
     } catch {
       fail();
     }
@@ -302,8 +302,11 @@ export function createTerminalSheet(deps: {
       drawCard(v, []);
       drawList(v);
       show(wide, false);
+      const keys = document.activeElement?.matches(":focus-visible") ?? false;
       dlg.showModal();
       side.scrollTop = 0;
+      // On the choice in use; with a finger or a mouse, the list stays at its top.
+      list.querySelector<HTMLElement>('[aria-pressed="true"]')?.focus({ preventScroll: !keys });
       void openMap();
     },
     /** The timetable or the location changed while it is open. */

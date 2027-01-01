@@ -1017,9 +1017,9 @@ private fun Root(vm: AppViewModel) {
                 ),
             map =
                 PickerMap(
-                    points = remember(snapshot, driver) { driver.points(snapshot.boardingTerminals.map { it.id }) },
+                    points = remember(snapshot, driver) { driver.points(snapshot.terminals.map { it.id }) },
                     // The answer's last fix, on this map only.
-                    you = remember(nearIds, tripsInputs.locationOn) { vm.recentPlace() },
+                    you = if (tripsInputs.locationOn) vm.recentPlace() else null,
                 ) { ui, look, events, modifier -> TerminalMap(ui, look, events, loadStyle, modifier) },
         )
     }

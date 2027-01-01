@@ -27,6 +27,8 @@ test("each row says where the ferries go, and the terminal on screen is marked",
   await expect(row(page, "sf-ferry-building")).toContainText(
     "Ferries to Alameda Seaplane, Main Street Alameda and Oakland",
   );
+  // The keyboard starts on the terminal in use.
+  await expect(row(page, "sf-ferry-building")).toBeFocused();
   await expect(row(page, "")).toContainText("Turn on location to see yourself on the map");
   await page.keyboard.press("Escape");
   await expect(sheet(page)).toBeHidden();
@@ -72,6 +74,36 @@ test("with no map the list still works", async ({ page }) => {
   await expect(page.locator("#terminal-off")).toBeVisible();
   await row(page, "oakland").click();
   await expectStop(page, "from", "oakland");
+});
+
+test("a basemap whose land doesn't load says there is no map", async ({ page }) => {
+  await openBoard(page);
+  await page.route("**/v1/basemap/**", (route) => route.abort());
+  await page.route("**/v1/basemap/style-*.json", (route) =>
+    route.fulfill({
+      headers: { "access-control-allow-origin": "*" },
+      json: {
+        version: 8,
+        sources: {
+          land: {
+            type: "vector",
+            url: `pmtiles://${new URL("land.pmtiles", route.request().url()).href}`,
+            attribution: '<a href="https://www.openstreetmap.org/copyright">© OpenStreetMap</a>',
+          },
+        },
+        layers: [
+          { id: "background", type: "background" },
+          { id: "earth", type: "fill", source: "land", "source-layer": "earth" },
+        ],
+      },
+    }),
+  );
+  await openPicker(page, "from");
+  // The map takes the style in on a frame of its own.
+  await page.clock.resume();
+  await expect(page.locator("#terminal-off")).toBeVisible();
+  // The map is hidden from a screen reader, so its links take no focus.
+  for (const a of await page.locator("#terminal-canvas a").all()) await expect(a).toHaveAttribute("tabindex", "-1");
 });
 
 test("near the rider: their dot and the close terminals, and no request holds the position", async ({ page }) => {

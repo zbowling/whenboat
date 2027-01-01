@@ -104,7 +104,13 @@ struct TripPickerSheet: View {
         guard let table = model.placesTable else { return [:] }
         let layers = Directions.layers(table)
         return Dictionary(
-            uniqueKeysWithValues: boarding.compactMap { t in Directions.point(layers[t.id], gettingThere: "walk").map { (t.id, $0) } })
+            uniqueKeysWithValues: mapped.compactMap { t in Directions.point(layers[t.id], gettingThere: "walk").map { (t.id, $0) } })
+    }
+
+    /// The map's terminals: those with a ferry, and on TO also one that ferries only arrive at.
+    private var mapped: [Terminal] {
+        let boarding = boarding
+        return boarding + listed.filter { t in !boarding.contains { $0.id == t.id } }
     }
 
     /// Flow: docs/flows/terminal-picker.md#open-the-map
@@ -144,6 +150,10 @@ struct TripPickerSheet: View {
     }
 
     private func content(_ points: [String: DirectionsPoint]) -> TerminalMapContent {
+        // Once each: these read the whole timetable, and `close` the travel table.
+        let mapped = mapped
+        let listed = listed
+        let close = close
         let reached = Set(listed.map(\.id))
         let selected = tapped.first ?? current
         // Where room runs out, the names that matter most are placed first.
@@ -157,16 +167,16 @@ struct TripPickerSheet: View {
             if stop == .from {
                 TerminalChoice.destinations(from: selected, in: all).map { [selected, $0.id] }
             } else {
-                (reached.contains(selected) ? [selected] : listed.map(\.id)).map { [from, $0] }
+                listed.map { [from, $0.id] }
             }
-        let dots = boarding.compactMap { t in
+        let dots = mapped.compactMap { t in
             points[t.id].map { p in
                 TerminalDot(id: t.id, lat: p.latitude, lon: p.longitude, short: t.shortName, reached: reached.contains(t.id))
             }
         }
         // Of two that matter the same, the one with more ferries: the city's keeps its name in the whole Bay.
         func order(_ d: (offset: Int, element: TerminalDot)) -> (Int, Int, Int) {
-            (rank(d.element.id), -(boarding.first { $0.id == d.element.id }?.destinations.count ?? 0), d.offset)
+            (rank(d.element.id), -(mapped.first { $0.id == d.element.id }?.destinations.count ?? 0), d.offset)
         }
         return TerminalMapContent(
             dots: dots.enumerated().sorted { order($0) < order($1) }.map(\.element),
