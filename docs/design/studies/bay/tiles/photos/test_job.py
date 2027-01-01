@@ -31,4 +31,20 @@ with tempfile.TemporaryDirectory() as tmp:
         pass
     else:
         raise AssertionError("a file beside the drawing")
+    (Path(tmp) / name / "math.py").unlink()
+    (Path(tmp) / name / f"{name}.py").write_text(HEAD.format("import os", "pass"))
+    try:
+        job.load(Path(tmp) / name)
+    except SystemExit:
+        pass
+    else:
+        raise AssertionError("a drawing that was never checked")
+    here = Path(tmp) / "y"
+    for made in ("photos", "check", "flat"):
+        (here / made).mkdir(parents=True)
+    for n in ("01.jpg", "02.jpg"):
+        (here / "photos" / n).write_bytes(b"")
+    job.write(here, dict(photos=[dict(file="01.jpg", source="a.360 at 5.0 s"), dict(file="02.jpg", source="a.360 at 50.0 s")]))
+    job.unphoto(here, lambda p: "5.0 s" in p["source"] and "50" not in p["source"])
+    assert [p["file"] for p in job.read(here)["photos"]] == ["02.jpg"] == [p.name for p in (here / "photos").iterdir()] and not (here / "check").exists() and not (here / "flat").exists()
 print("job: ok")

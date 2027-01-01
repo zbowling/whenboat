@@ -66,8 +66,8 @@ QUESTIONS = dict(long=ASK, short=SHORT)
 LETTERS = dict(w="win", a="arch", d="door", g="garage", b="bay", p="porch", s="steps", k="brick")
 
 
-def built(work, area, square, out, tiles=None, homes=None):
-    """Runs build.py on one square, with the homes of a file like seen/homes.json, or with that one. Without `tiles` it stops once it knows the buildings and returns them."""
+def maps_of(work, out):
+    """The folder with the maps."""
     data = work / "data"
     if not (data / "inland.wkt").exists():
         # Only make.py, with every area's maps, can tell where land goes on without tiles. A line that is nowhere near stands in for it, in a folder of this run's own.
@@ -76,7 +76,14 @@ def built(work, area, square, out, tiles=None, homes=None):
         for p in (work / "data").iterdir():
             if not (data / p.name).exists():
                 (data / p.name).symlink_to(p.resolve())
-        (data / "inland.wkt").write_text("MULTILINESTRING ((900000 900000, 900100 900000))")
+        if not (data / "inland.wkt").exists():
+            (data / "inland.wkt").write_text("MULTILINESTRING ((900000 900000, 900100 900000))")
+    return data
+
+
+def built(work, area, square, out, tiles=None, homes=None):
+    """Runs build.py on one square, with the homes of a file like seen/homes.json, or with that one. Without `tiles` it stops once it knows the buildings and returns them."""
+    data = maps_of(work, out)
     path = out / f"buildings-{area}-{square.replace(',', '-')}.pkl"
     if tiles is None and path.exists():
         return pickle.loads(path.read_bytes())
@@ -531,6 +538,7 @@ def draw(work, area, square, out, tiles):
     work, out, tiles = (Path(p).resolve() for p in (work, out, tiles))
     mine = [homefronts.entry(t) for t in json.loads((out / "forms.json").read_text())]
     homefronts.save(homefronts.merged(homefronts.load(), mine), out / "seen.json")
+    maps_of(work, out)  # once, before two builds look for it
     with ThreadPoolExecutor(2) as pool:
         list(pool.map(lambda a: built(work, area, square, out, *a), ((tiles, out / "seen.json"), (Path(f"{tiles}-before"), None))))
     print(len(mine), "fronts drawn")

@@ -35,7 +35,7 @@ pip install duckdb==2.0.1 laspy[lazrs]==2.7.0 mapbox_earcut==2.1.0 numpy==2.5.3 
 
 - `WORK` is a folder outside the repository with the maps in `WORK/data`. `python3 maps.py WORK/data al` and then `python3 facts.py WORK/data`, both in
   the folder above this one, make them for Alameda ([`maps.py`](../maps.py), [`facts.py`](../facts.py)). `facts.py` goes through every area it finds a place for. Use the maps
-  that the tiles in the repository were built from. The scans come by themselves, a square at a time.
+  that the tiles in the repository were built from, and the `inland.wkt` beside them: `make.py` writes it from the maps of every area, and a group test stops without it. The scans come by themselves, a square at a time.
 - `QUEUE` is any folder outside the repository that the agents share.
 - The tester needs [gltfpack](https://github.com/zeux/meshoptimizer) 1.3 in `GLTFPACK`, and scikit-learn 1.10.0 for the building fronts.
 - Cutting footage needs ffmpeg and ffprobe (`pip install static-ffmpeg` brings both), and `BAY_YOLOX` set to

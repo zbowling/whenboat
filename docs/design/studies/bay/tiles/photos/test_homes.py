@@ -1,5 +1,5 @@
 """Checks what homes.py makes of a model's answer (README.md), since every model wraps and bends the form in its own way. python3 test_homes.py"""
-import json, tempfile
+import math, json, tempfile
 from pathlib import Path
 import numpy as np
 import footage, homes
@@ -95,4 +95,8 @@ with tempfile.TemporaryDirectory() as tmp:
 ground = homefronts.shown([told])
 mid = (walls[2][0] + walls[2][1]) / 2
 assert sh.contains_xy(ground, *mid) and sh.contains_xy(ground, *(walls[2][0] * .9 + walls[2][1] * .1)) and not sh.contains_xy(ground, *(mid + [0, 3]))
+import facades
+at, out = np.array([float(v) for v in homefronts.f.table(*told["at"])]), np.array([math.sin(math.radians(told["faces"])), math.cos(math.radians(told["faces"]))])
+spots = np.array([[[x, 0, -y]] * 3 for x, y in (at, at - 6 * out, at - 60 * out)])
+assert facades.walls(np.array([facades.linear(told["wall"].lstrip("#"))] * 3), np.array([[1, 0, 0]] * 3), spots, [told]).tolist() == [False, True, False], "its other walls keep the map's windows"
 print("the generator's file: ok")

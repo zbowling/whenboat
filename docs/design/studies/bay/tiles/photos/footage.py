@@ -322,6 +322,13 @@ def cut(queue, name, *rest):
     told = job.read(folder)
     mark = job.load(folder)
     drives = [track(p) for p in files]
+    # What was cut before a part was skipped goes, also when nothing new comes in its place.
+    parts = {Path(p).name: d["told"]["skip"] for p, d in zip(files, drives)}
+
+    def skipped(p):
+        name, _, at = p.get("source", "").removesuffix(" s").rpartition(" at ")
+        return any(a - EDGE <= float(at) <= b + EDGE for a, b in parts.get(name, ()))
+    job.unphoto(folder, skipped)
     others = [sh.from_wkt(w) for w in told.get("neighbors", [])]
     picks = choose(drives, mark.site, others, most)
     if not picks:
