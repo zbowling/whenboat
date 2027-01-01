@@ -9,6 +9,8 @@ description: Turn a drive filmed with a 360 camera (GoPro MAX or MAX 2 .360 file
 
 1. **Check the drive.** `python3 T/photos/footage.py track FILE...` says where and when each file was filmed and how good its GPS is. Use the original
    `.360` files. Files saved again by an editing app can lose the GPS.
+   Then `python3 T/photos/footage.py mount FILE mount=ROUGH` measures how the camera stood. ROUGH is 0 when its lens looked ahead and -90 when it looked to the left of the car. Pass the
+   `mount` and `lean` it prints to every `cut`.
 2. **See what is worth a job.** `python3 T/photos/plan.py drive QUEUE WORK AREA FILE...` lists the buildings it sees that nobody has drawn, most important first. Open jobs from the top, no
    more than will be drawn soon.
 3. **Open a job for each building.** `python3 T/photos/job.py new QUEUE WORK NAME LONGITUDE LATITUDE "What it is called"`. The point may be anywhere on the building. NAME is lower case
