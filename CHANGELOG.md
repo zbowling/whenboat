@@ -694,6 +694,8 @@ Landing → Jack London Square`.
 
 ### Fixed
 
+- The 3D Bay's streets look more like the real ones. Traffic signals stand on the corners, not in the middle of the street, and
+  stop signs, stop lines and crosswalks are where the map has them. Street trees no longer stand in the road.
 - 3D map: at night the street lamps light landmarks, such as Alameda's City
   Hall, like the buildings around them.
 - Asked to get you somewhere on a day with no boats, AI assistants and the

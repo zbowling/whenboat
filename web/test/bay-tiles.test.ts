@@ -15,6 +15,8 @@ const buffer = (b: Buffer) => b.buffer.slice(b.byteOffset, b.byteOffset + b.byte
 // Yerba Buena: west, north, east and south on the map.
 const HILLS = [
   [-0.054, 0.2325, -0.019, 0.26],
+  // Alcatraz's cliffs.
+  [-0.2, 0.18, -0.18, 0.2],
   // The Presidio's cliffs, and Candlestick, where the tiles' ground rises to the map's own.
   [-0.36, 0.26, -0.32, 0.32],
   [-0.12, 0.54, -0.08, 0.58],
