@@ -3,14 +3,19 @@
 homes.py flat WORK AREA I,J OUT VIDEO [from=S] [to=S] [mount=D] [lean=D] [most=N] [keep=yes]   sheets of fronts along a part of a drive, in seconds: OUT/sheet-N.jpg and OUT/homes.json.
                                                                         keep=yes saves the cut views, to put sheets together again without the video
 homes.py flat WORK AREA I,J OUT PHOTOS [most=N]                          the same from street.py's folder of public photos
-homes.py read OUT MODEL [at=N]                                          asks a model for each sheet, N at once, and writes OUT/read.json, what it cost, and OUT/forms.json
-homes.py place OUT                                                      OUT/forms.json again from OUT/read.json, without asking: each form at the home it really shows
+homes.py read OUT MODEL [at=N] [url=BASE] [key=NAME]                     asks a model for each sheet, N at once, and writes OUT/read-MODEL.json, OUT/cost-MODEL.json and OUT/forms.json.
+                                                                        Without url it runs the `claude` command. With it, any server that speaks OpenAI's chat format,
+                                                                        also a local one, with the key from the environment variable NAME
+homes.py ask OUT                                                        OUT/ask.txt, for an agent that reads the sheets itself and writes OUT/answers/sheet-N.txt
+homes.py take OUT MODEL                                                 the same files as `read`, out of OUT/answers
+homes.py compare OUT [MODEL]                                            what each model read and used, and how often it agrees with MODEL
+homes.py place OUT MODEL                                                OUT/forms.json again from what MODEL read, without asking: each form at the home it really shows
 homes.py draw WORK AREA I,J OUT TILES                                   builds the square with those fronts in a scratch folder, TILES, and without them in TILES-before
 homes.py show WORK AREA I,J OUT TILES [most=N] [blur=yes]               OUT/show.jpg: the photo, the map before and the map after, side by side.
                                                                         Blur people and vehicles in any picture that leaves the project
 
-README.md beside this file has the form. Homes within 400 m of a drive's first and last point are left out: a drive often starts at somebody's home."""
-import base64, json, math, os, pickle, subprocess, sys, tempfile, time
+README.md beside this file has the form. Homes within 400 m of a drive's first and last point, and of the parts that VIDEO's .skip.json hides, are left out: a drive often starts at somebody's home."""
+import base64, json, math, os, pickle, re, subprocess, sys, tempfile, time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 import cv2, numpy as np, shapely as sh
@@ -20,7 +25,7 @@ sys.path[:0] = [str(HERE.parent), str(HERE), str(HERE.parent / "review")]
 import buildings, frame as f, front, job
 
 front.PX, front.OVER = 32, 2.5  # a home needs fewer pixels than a shop, and more around it: a camera's place is off by metres
-AWAY = 400  # metres from a drive's ends
+AWAY = 400  # metres from a drive's ends, and from the parts that its .skip.json hides
 REACH = 32  # metres from the camera to a front, at most
 CELL = 520, 690  # pixels for a home on a sheet: its front, and two side views under it
 ACROSS, DOWN = 3, 2
@@ -130,12 +135,11 @@ def flat(work, area, square, out, source, *rest):
     else:
         import footage
         drive = footage.track(source)
-        ends = np.array([[drive["x"][k], drive["y"][k]] for k in (0, -1)])
         ok = (drive["t"] >= float(facts.get("from", 0))) & (drive["t"] <= float(facts.get("to", 1e9)))
         path, when = np.column_stack([drive["x"], drive["y"]])[ok], drive["t"][ok]
     todo = []
     for b in found:
-        if drive and np.linalg.norm(ends - b["middle"], axis=1).min() < AWAY:
+        if drive and np.linalg.norm(drive["private"] - b["middle"], axis=1).min() < AWAY:
             continue
         if side := street_side(b, path, TreeOf(tree, b["outline"])):
             a, c, high, k = side
@@ -321,11 +325,13 @@ def put(cell, im, aside, t):
     return h + under
 
 
+KEYS = "input_tokens", "cache_creation_input_tokens", "cache_read_input_tokens", "output_tokens"
+
+
 def ask(path, model):
-    """One question with one picture, without tools: returns the answer's lines and what was used."""
+    """One question with one picture to the `claude` command, without tools: returns the answer and what was used."""
     told = dict(type="user", message=dict(role="user", content=[
         dict(type="image", source=dict(type="base64", media_type="image/jpeg", data=base64.b64encode(path.read_bytes()).decode())), dict(type="text", text="Read this sheet.")]))
-    began = time.time()
     with tempfile.TemporaryDirectory() as empty:
         done = subprocess.run(["claude", "-p", "--model", model, "--system-prompt", ASK, "--tools", "", "--strict-mcp-config", "--setting-sources", "", "--no-session-persistence",
                                "--input-format", "stream-json", "--output-format", "stream-json", "--verbose"],
@@ -334,45 +340,125 @@ def ask(path, model):
     last = next((r for r in reversed(last) if r.get("type") == "result"), None)
     if not last or last.get("is_error"):
         sys.exit(f"{path.name}: {(last or {}).get('result') or done.stderr[-500:] or done.stdout[-500:]}")
-    lines = []
-    for line in last["result"].splitlines():
-        try:
-            lines.append(json.loads(line))
-        except ValueError:
-            pass
-    return lines, dict(last["usage"], seconds=round(time.time() - began, 1), dollars=last.get("total_cost_usd"))
+    return last["result"], dict({k: last["usage"].get(k) or 0 for k in KEYS}, dollars=last.get("total_cost_usd"))
+
+
+def ask_server(path, model, url, key):
+    """The same question in OpenAI's chat format."""
+    import requests
+    picture = "data:image/jpeg;base64," + base64.b64encode(path.read_bytes()).decode()
+    r = requests.post(url.rstrip("/") + "/chat/completions", headers={"Authorization": f"Bearer {os.environ[key]}"} if key else {}, timeout=600, json=dict(model=model, messages=[
+        dict(role="system", content=ASK), dict(role="user", content=[dict(type="image_url", image_url=dict(url=picture)), dict(type="text", text="Read this sheet.")])]))
+    if not r.ok:
+        sys.exit(f"{path.name}: {r.status_code} {r.text[:500]}")
+    told = r.json()
+    used = told.get("usage") or {}
+    return told["choices"][0]["message"]["content"] or "", dict(input_tokens=used.get("prompt_tokens") or 0, output_tokens=used.get("completion_tokens") or 0, dollars=None)
+
+
+def lines_of(answer):
+    """The lines of JSON in an answer, whatever stands around them."""
+    for line in answer.splitlines():
+        line = line.strip().rstrip(",")
+        if line.startswith("{"):
+            try:
+                yield json.loads(line)
+            except ValueError:
+                pass
+
+
+def usable(t):
+    """Whether a line has numbers and colors where the drawing needs them. Parts that don't are taken out of it."""
+    number = lambda v: isinstance(v, (int, float)) and not isinstance(v, bool)
+    paint = lambda v: isinstance(v, str) and re.fullmatch(r"#?[0-9a-fA-F]{6}", v)
+    try:
+        ok = all(map(number, (*t["ends"], t["foot"], t["top"]))) and len(t["ends"]) == 2 and t["ends"][1] - t["ends"][0] > 2 and t["top"] - t["foot"] > 1.5
+    except (KeyError, TypeError):
+        return False
+    t["parts"] = [p for p in t.get("parts") or [] if isinstance(p, list) and len(p) in (5, 6) and all(map(number, p[1:5])) and (len(p) == 5 or paint(p[5]))]
+    for k in ("wall", "trim"):
+        if not paint(t.get(k)):
+            t.pop(k, None)
+    return ok
+
+
+def file_of(out, kind, model):
+    return Path(out) / f"{kind}-{re.sub(r'[^A-Za-z0-9.]+', '-', model)}.json"
+
+
+def keep(out, model, answers, seconds=None):
+    """Sorts the answers, (sheet, text, what was used), to the homes and writes them down."""
+    homes = {(t["sheet"], t["n"]): t for t in json.loads((out / "homes.json").read_text())}
+    forms = {}
+    for s, text, _ in answers:
+        for told in lines_of(text):
+            if (t := homes.get((s, told.get("n")))) and usable(told):
+                forms[s, told["n"]] = dict(told, seed=t["seed"], a=t["a"], b=t["b"], tall=t["tall"], sheet=s)
+    file_of(out, "read", model).write_text("[\n" + ",\n".join(json.dumps(t) for t in forms.values()) + "\n]\n")
+    used = {k: sum(u.get(k) or 0 for _, _, u in answers) for k in KEYS}
+    spent = [u.get("dollars") for _, _, u in answers]
+    total = dict(model=model, sheets=len(answers), homes=len(homes), read=len(forms), **used, tokens=sum(used.values()) or None, dollars=None if None in spent else round(sum(spent), 4), seconds=seconds)
+    file_of(out, "cost", model).write_text(json.dumps(total) + "\n")
+    print(json.dumps(total))
+    place(out, model)
 
 
 def read(out, model, *rest):
     out, facts = Path(out).resolve(), dict(a.split("=", 1) for a in rest)
-    homes = {(t["sheet"], t["n"]): t for t in json.loads((out / "homes.json").read_text())}
-    pages = sorted({s for s, _ in homes})
+    pages = sorted({t["sheet"] for t in json.loads((out / "homes.json").read_text())})
     began = time.time()
+    one = (lambda p: ask_server(p, model, facts["url"], facts.get("key"))) if "url" in facts else lambda p: ask(p, model)
     with ThreadPoolExecutor(int(facts.get("at", 8))) as pool:
-        made = list(pool.map(lambda s: ask(out / f"sheet-{s}.jpg", model), pages))
-    forms = []
-    for s, (lines, _) in zip(pages, made):
-        for told in lines:
-            if (t := homes.get((s, told.get("n")))) and told.get("ends") and told["ends"][1] - told["ends"][0] > 2 and told.get("top", 0) - told.get("foot", 0) > 1.5:
-                forms.append(dict(told, seed=t["seed"], a=t["a"], b=t["b"], tall=t["tall"], sheet=s))
-    (out / "read.json").write_text("[\n" + ",\n".join(json.dumps(t) for t in forms) + "\n]\n")
-    keys = "input_tokens", "cache_creation_input_tokens", "cache_read_input_tokens", "output_tokens"
-    used = {k: sum(u.get(k) or 0 for _, u in made) for k in keys}
-    total = dict(model=model, sheets=len(pages), homes=len(homes), read=len(forms), **used, tokens=sum(used.values()), dollars=round(sum(u["dollars"] or 0 for _, u in made), 4), seconds=round(time.time() - began, 1))
-    (out / "cost.json").write_text(json.dumps(total) + "\n")
-    print(json.dumps(total))
-    place(out)
+        made = list(pool.map(lambda s: one(out / f"sheet-{s}.jpg"), pages))
+    keep(out, model, [(s, *m) for s, m in zip(pages, made)], round(time.time() - began, 1))
 
 
-def place(out):
-    """Gives each form the home it really shows, and leaves out those that could be a neighbor's."""
-    import row
+def asked(out):
     out = Path(out).resolve()
-    homes, forms = json.loads((out / "homes.json").read_text()), json.loads((out / "read.json").read_text())
+    (out / "answers").mkdir(exist_ok=True)
+    (out / "ask.txt").write_text(ASK + "\n")
+    print(out / "ask.txt")
+
+
+def take(out, model):
+    out = Path(out).resolve()
+    pages = sorted({t["sheet"] for t in json.loads((out / "homes.json").read_text())})
+    missing = [s for s in pages if not (out / "answers" / f"sheet-{s}.txt").exists()]
+    if missing:
+        sys.exit(f"no answer for sheets {missing}")
+    keep(out, model, [(s, (out / "answers" / f"sheet-{s}.txt").read_text(), {}) for s in pages])
+
+
+def place(out, model):
+    """Gives each form the home it really shows, and leaves out those that could be a neighbor's."""
+    out = Path(out).resolve()
+    kept, forms, moved = placed(out, model)
+    (out / "forms.json").write_text("[\n" + ",\n".join(json.dumps(t) for t in kept) + "\n]\n")
+    print(len(kept), "of", len(forms), "forms surely belong to a home,", moved, "of them to another than the camera's place said")
+
+
+def placed(out, model):
+    import row
+    homes, forms = json.loads((out / "homes.json").read_text()), json.loads(file_of(out, "read", model).read_text())
     kind = {b["seed"]: b["kind"] for p in out.glob("buildings-*.pkl") for b in pickle.loads(p.read_bytes())}
     kept = row.settle([dict(t, roof="flat" if kind.get(t["seed"]) == "flat" else "pitched") for t in homes], forms)
-    (out / "forms.json").write_text("[\n" + ",\n".join(json.dumps(t) for t in kept) + "\n]\n")
-    print(len(kept), "of", len(forms), "forms surely belong to a home,", sum(t["seed"] != next(u["seed"] for u in homes if (u["sheet"], u["n"]) == (t["sheet"], t["n"])) for t in kept), "of them to another than the camera's place said")
+    first = {(t["sheet"], t["n"]): t["seed"] for t in homes}
+    return kept, forms, sum(t["seed"] != first[t["sheet"], t["n"]] for t in kept)
+
+
+def compare(out, base="claude-sonnet-5-6"):
+    """A line for each model. Agreeing with another model is no proof of being right: somebody still has to look at the sheets."""
+    out = Path(out).resolve()
+    count = lambda t, *kinds: sum(p[0] in kinds for p in t["parts"])
+    told = {json.loads(p.read_text())["model"]: json.loads(p.read_text()) for p in sorted(out.glob("cost-*.json"))}
+    reads = {m: {(t["sheet"], t["n"]): t for t in json.loads(file_of(out, "read", m).read_text())} for m in told}
+    print(f"{'model':32}{'read':>6}{'placed':>8}{'tokens':>9}{'dollars':>9}{'seconds':>9}  with {base}: same garage, same door, windows off by one at most, wall color close")
+    for m, c in told.items():
+        both = [(reads[m][k], reads[base][k]) for k in reads[m] if k in reads.get(base, {})] if m != base else []
+        near = lambda a, b: a.get("wall") and b.get("wall") and np.abs(np.subtract(*([int(t["wall"].lstrip("#")[k:k + 2], 16) for k in (0, 2, 4)] for t in (a, b)))).max() < 40
+        same = [lambda a, b: bool(count(a, "garage")) == bool(count(b, "garage")), lambda a, b: bool(count(a, "door")) == bool(count(b, "door")), lambda a, b: abs(count(a, "win", "arch") - count(b, "win", "arch")) < 2, near]
+        agree = ", ".join(f"{sum(bool(q(a, b)) for a, b in both)}/{len(both)}" for q in same) if both else "-"
+        print(f"{m:32}{c['read']:>6}{len(placed(out, m)[0]):>8}{c['tokens'] or '-':>9}{'-' if c['dollars'] is None else c['dollars']:>9}{c['seconds'] or '-':>9}  {agree}")
 
 
 def dress(m, b, t):
@@ -461,4 +547,4 @@ def show(work, area, square, out, tiles, *rest):
 if __name__ == "__main__":
     if len(sys.argv) < 3:
         sys.exit(__doc__)
-    dict(flat=flat, read=read, place=place, draw=draw, show=show)[sys.argv[1]](*sys.argv[2:])
+    dict(flat=flat, read=read, ask=asked, take=take, compare=compare, place=place, draw=draw, show=show)[sys.argv[1]](*sys.argv[2:])
