@@ -1,6 +1,7 @@
 """Checks what homes.py makes of a model's answer (README.md), since every model wraps and bends the form in its own way. python3 test_homes.py"""
 import json, tempfile
 from pathlib import Path
+import numpy as np
 import homes
 
 GOOD = {"n": 1, "ends": [0, 8], "foot": 0, "top": 5, "roof": "gable", "wall": "#aabbcc", "trim": "ffffff", "parts": [["win", 1, 2, 1, 2], ["door", 3, 4, 0, 2, "112233"]]}
@@ -40,9 +41,16 @@ with tempfile.TemporaryDirectory() as tmp:
     forms = json.loads((out / "forms.json").read_text())
     assert [t["seed"] for t in forms] == [1, 2, 3, 4, 5] and all(t["moved"] == 1 for t in forms), forms
     homes.compare(out, "some/model:7b")
+    video, home = out / "x.360", dict(seed=1, a=[0., 0.], b=[8., 0.], k=3)
+    video.write_bytes(b"video")
+    drive = dict(private=np.zeros((2, 2)))
+    first = homes.sameness(video, [home], drive)
+    assert first == homes.sameness(video, [home], drive) != homes.sameness(video, [home], dict(private=np.ones((3, 2)))) and first != homes.sameness(video, [], drive)
+    video.with_suffix(".skip.json").write_text("[[0, 9]]")
+    assert first != homes.sameness(video, [home], drive), "views from before a part was hidden"
 print("homes: ok")
 
-import numpy as np, shapely as sh
+import shapely as sh
 import frame as f, homefronts
 foot = np.array(f.table(-122.25, 37.77))
 
