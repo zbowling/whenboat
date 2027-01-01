@@ -295,6 +295,7 @@
     "parking.labelValidate": "Validación",
     "parking.takeTicket": "Lleva tu boleto de estacionamiento y valídalo antes de volver al estacionamiento",
     "parking.freeValidated": "Gratis hasta {n} horas con validación",
+    "parking.noOvernight": "No se permite estacionar durante la noche",
     "operator.demo": "Horario de demostración",
     "operator.timetable": "Horario",
     "operator.timetableOne": "Horario de {name}",

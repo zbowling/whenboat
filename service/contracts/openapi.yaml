@@ -1733,12 +1733,13 @@ components:
     ParkingGarage:
       type: object
       description: A garage beside the terminal where a ferry rider's parking ticket is validated, at the dock or on the boat. Its size isn't known.
-      required: [id, terminal, address, freeHours, source]
+      required: [id, terminal, address, freeHours, overnight, source]
       properties:
         id: { type: string }
         terminal: { $ref: "#/components/schemas/Slug" }
         address: { type: string, description: Number and street. }
         freeHours: { type: integer, minimum: 1, description: Hours a validated ticket parks free. }
+        overnight: { type: boolean, description: Whether a car may stay the night. }
         source:
           type: object
           required: [name, url, checked]

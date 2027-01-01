@@ -115,7 +115,8 @@ usual levels, how full says `No current parking data`.
 
 At a terminal with a garage instead of a lot, the line gives the garage's
 address and says to validate at the dock or on the boat. The details say how
-long a validated ticket parks free, and to take the ticket along and validate
+long a validated ticket parks free, that it can't stay overnight where that is
+so, and to take the ticket along and validate
 it before going back. A saved copy over 14 days old, or a page last checked
 over 90 days ago, gives no line. A garage has no bar, no level on the timetable
 and no reminder to pay.

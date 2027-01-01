@@ -79,7 +79,15 @@ export const isParkingDoc = (x: unknown): x is ParkingDoc =>
       ),
   ) &&
   (x.garages === undefined ||
-    list(x.garages, (g) => str(g.terminal) && str(g.address) && whole(g.freeHours, 1, 24) && isSource(g.source))) &&
+    list(
+      x.garages,
+      (g) =>
+        str(g.terminal) &&
+        str(g.address) &&
+        whole(g.freeHours, 1, 24) &&
+        typeof g.overnight === "boolean" &&
+        isSource(g.source),
+    )) &&
   isRecord(x.live) &&
   str(x.live.status) &&
   typeof x.live.synthetic === "boolean" &&

@@ -453,7 +453,11 @@ private fun garageText(
         hours = emptyList(),
         facts =
             ParkingFacts(
-                price = listOf(tr(lang, "parking.freeValidated", "n" to garage.freeHours)),
+                price =
+                    listOfNotNull(
+                        tr(lang, "parking.freeValidated", "n" to garage.freeHours),
+                        tr(lang, "parking.noOvernight").takeUnless { garage.overnight },
+                    ),
                 pay = emptyList(),
                 spaces = emptyList(),
                 full = emptyList(),

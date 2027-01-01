@@ -112,7 +112,8 @@ in [flows/parking.md](../flows/parking.md).
 `today` becomes `tomorrow`, `on Fri` or `on Mon Dec 14` by the date the rider
 gets there. The details are `Price`, `How to pay`, `Spaces`, `How full` and `Source`, with
 the date the source was checked. A garage has only `Price`, `Validation` and
-`Source`. `Price` ends with `Accessible EV spaces are
+`Source`, and its `Price` ends with `No overnight parking` where a car can't
+stay the night. A lot's `Price` ends with `Accessible EV spaces are
 free` where they are. `How full` lists EV and accessible spaces
 apart, each count with its own age unless the next one's is the same, and says `No current parking data` when there is no live count and no
 usual level.

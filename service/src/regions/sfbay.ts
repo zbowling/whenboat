@@ -170,6 +170,7 @@ export const sfbay: RegionConfig = {
         address: "101 Washington St",
         // From https://www.sfbayferry.com/oakland-alameda-oracle-park-ferry-tickets/; the source's page gives no hours.
         freeHours: 12,
+        overnight: false,
         source: {
           name: "San Francisco Bay Ferry",
           url: "https://www.sfbayferry.com/terminal/oakland-ferry-terminal/",

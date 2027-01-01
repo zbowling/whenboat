@@ -295,6 +295,7 @@
     "parking.labelValidate": "Validation",
     "parking.takeTicket": "Take your parking ticket with you, and validate it before you go back to the garage",
     "parking.freeValidated": "Free for up to {n} hours with validation",
+    "parking.noOvernight": "No overnight parking",
     "operator.demo": "Demo timetable",
     "operator.timetable": "Timetable",
     "operator.timetableOne": "{name} timetable",

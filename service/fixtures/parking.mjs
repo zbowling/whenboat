@@ -195,7 +195,7 @@ const NO_ROW = null;
 const cell = (percent, band, words) => ({ percent, band, label: `Parking: usually ${words}` });
 
 /** A garage at `g-dock` that validates a rider's ticket. */
-const withGarage = () => ({
+const withGarage = (overnight = false) => ({
   ...doc(),
   garages: [
     {
@@ -203,13 +203,19 @@ const withGarage = () => ({
       terminal: "g-dock",
       address: "1 Demo St",
       freeHours: 10,
+      overnight,
       source: { name: "Demo Ferry", url: "https://example.com/parking", checked: "2026-12-01" },
     },
   ],
 });
 const GARAGE_ROW = both(heard("Park at 1 Demo St", "Validate at the dock or on the boat"));
 const GARAGE_FACTS = {
-  ...facts(["Free for up to 10 hours with validation"], [], [], ["Demo Ferry, checked Tue Dec 1 2026"]),
+  ...facts(
+    ["Free for up to 10 hours with validation", "No overnight parking"],
+    [],
+    [],
+    ["Demo Ferry, checked Tue Dec 1 2026"],
+  ),
   validate: ["Take your parking ticket with you, and validate it before you go back to the garage"],
 };
 
@@ -699,6 +705,11 @@ const TEXT = [
     doc: withGarage(),
     terminal: "g-dock",
     facts: both(GARAGE_FACTS),
+  }),
+  text("garage-open-overnight", T("07:40"), GARAGE_ROW, {
+    doc: withGarage(true),
+    terminal: "g-dock",
+    facts: both({ ...GARAGE_FACTS, price: ["Free for up to 10 hours with validation"] }),
   }),
   text("garage-checked-90-days-ago", day("2027-03-01", "07:40"), GARAGE_ROW, {
     doc: withGarage(),
