@@ -82,7 +82,7 @@ const tablet = { w: 2048, h: 2732, horizon: 0.31 };
 const desktop = { w: 2880, h: 1800, horizon: 0.29 };
 const heading = (text, color = INK) => ({ text, color, x: 130, y: 130, size: 164, width: 2700 });
 const onDesk = (shot) => ({ shot: `ipad/${shot}.png`, frame: "tablet", x: 164, y: 930, width: 1720 });
-const WINDOW = { frame: "window", x: 400, y: 600, width: 2080, crop: [401, 249, 2078, 1302] };
+const WINDOW = { frame: "window", x: 400, y: 616, width: 2080, crop: [401, 249, 2078, 1302] };
 
 // Woodstock by WhenBoat: the shuttle's own boat, on the estuary between its two docks.
 const NAVY = "#0B1626";
@@ -159,7 +159,7 @@ export const PIECES = {
     view: VIEWS.wide,
     words: [title("On your wrist\nand in your\nmenu bar.")],
     devices: [
-      { shot: "mac/02-window.png", frame: "window", x: 110, y: 1330, width: 2000, crop: [400, 262, 2080, 1300] },
+      { shot: "mac/02-window.png", frame: "window", x: -500, y: 1330, width: 2000, crop: [400, 262, 2080, 1300] },
       { shot: "watch/02-larkspur-to-sf.png", frame: "watch", x: 560, y: 1960, width: 700 },
     ],
   },
@@ -204,6 +204,20 @@ export const PIECES = {
     view: { ...VIEWS.goldenGate, across: 90 },
     words: [{ ...heading("Works offline. No account. No ads.", PAPER), y: 92, size: 140 }],
     devices: [{ shot: "mac/03-window-dark.png", ...WINDOW }],
+  },
+  "mac-3-live-boats": {
+    ...desktop,
+    light: "day",
+    view: { ...VIEWS.goldenGate, across: 90 },
+    words: [{ ...heading("See the boats live on a 3D map."), y: 92, size: 140 }, credit(2510, 1732, 38)],
+    devices: [{ shot: "mac/04-map.png", ...WINDOW }],
+  },
+  "mac-4-arrive-by": {
+    ...desktop,
+    light: "day",
+    view: { ...VIEWS.marin, across: 80 },
+    words: [{ ...heading("Say when you need to be there."), y: 92, size: 140 }],
+    devices: [{ shot: "mac/05-arrive-by.png", ...WINDOW }],
   },
   // App Store search results: 3:2, everything that matters inside 2168 x 1030 at (836, 765).
   search: {

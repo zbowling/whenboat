@@ -264,7 +264,7 @@ Build 4's sets were made by hand and are listed in
 
 [`web/brand/store`](../../web/brand/store) sets those screenshots in device
 frames under a headline, with the app's 3D bay behind them. `pieces.mjs`
-lists every picture: seven for iPhone, three for iPad, two for Mac, the App
+lists every picture: seven for iPhone, three for iPad, four for Mac, the App
 Store search result (3840 × 2560) and product page header (3840 × 1646),
 and Google Play's feature graphic. The words are English only.
 The `woodstock-` pictures are Woodstock's: six for iPhone, three for iPad,
@@ -279,6 +279,7 @@ node brand/store/shoot.mjs <shots dir> <out dir> [piece name prefix ...]
 The shots dir has `iphone/`, `ipad/`, `mac/`, `watch/` and `android/`, with
 the file names the scripts give (`iphone/01-answer.png`).
 `iphone/07-live-boats.png`, the Live boats tab in 3D, is taken by hand.
+So are `mac/04-map.png` (the map) and `mac/05-arrive-by.png` (Arrive by).
 Woodstock's are under `woodstock/`. Its `iphone/05-live-boats.png` and
 `iphone/06-widgets.png` are taken by hand too.
 

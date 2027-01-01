@@ -295,10 +295,11 @@ wait_system() {
   sleep 10
   A shell settings put global sysui_demo_allowed 1
 }
-# The emulator's own `Serial console enabled` notification would show in the shade.
+# Android's own notifications (`Serial console enabled`, `Set a screen lock`) would
+# show in the shade.
 snooze_system() {
   local key
-  for key in $(A shell dumpsys notification --noredact | grep -o 'key=-1|android|[0-9]*|null|1000' | sed 's/^key=//' | sort -u); do
+  for key in $(A shell dumpsys notification --noredact | grep -oE 'key=-?[0-9]+\|android\|[0-9]+\|[^| ]*\|1000' | sed 's/^key=//' | sort -u); do
     A shell "cmd notification snooze --for 604800000 '$key'" >/dev/null 2>&1 || true
   done
 }
@@ -637,8 +638,39 @@ relaunch() {
   launch
   wait_main 90
   sleep $((${1:-30} * ${STORE_SLOW:-1}))
+  # "Want more exact times?" comes once, with the first place: No thanks.
+  local xy
+  dump
+  # shellcheck disable=SC2086
+  xy=$($UI find "$XML" "$($UI engine "$REPO" "$LANG_ID" exact.no)" 2>/dev/null) && [ -n "$xy" ] && { A shell input tap $xy; sleep 2; }
+  return 0
 }
 settings_open() { tap_text "$(str settings)" 20 settings; sleep 2; }
+# no_exact: "Want more exact times?" answered once, with No thanks, wherever it is on the page.
+no_exact() {
+  local xy i
+  sleep 25
+  for ((i = 0; i < 5; i++)); do
+    dump
+    # shellcheck disable=SC2086
+    xy=$($UI find "$XML" "$($UI engine "$REPO" "$LANG_ID" exact.no)" 2>/dev/null) && [ -n "$xy" ] && { A shell input tap $xy; sleep 2; break; }
+    A shell input swipe 540 1500 540 1000 600
+    sleep 2
+  done
+  return 0
+}
+# first_run_rest: the screens after the location question, as a rider who picks nothing.
+first_run_rest() {
+  local k xy i
+  for ((i = 0; i < 12; i++)); do
+    on_main && return 0
+    for k in location.notNow welcome.done.show; do
+      xy=$($UI find "$XML" "$($UI engine "$REPO" "$LANG_ID" "$k" 2>/dev/null)" 2>/dev/null) && [ -n "$xy" ] && { A shell input tap $xy; break; }
+    done
+    sleep 2
+  done
+  return 0
+}
 # getting_there <mode_walk|mode_bike|…>: Settings → Getting there, as a rider answers it.
 getting_there() {
   to_main
@@ -795,6 +827,7 @@ scene() {
       sleep 3
       A shell input keyevent HOME
       sleep 1
+      snooze_system
       A shell cmd statusbar expand-notifications
       sleep 2
       shot "$file" live-update
@@ -918,10 +951,10 @@ for app in ${APPS//,/ }; do
     HOME_PLACE=$([ "$FLAVOR" = woodstock ] && echo "$ALAMEDA_LANDING" || echo "$ALAMEDA_POINT")
     place "$HOME_PLACE"
     launch
-    # The first run's ask (Use my location), then `Getting there` answered (Walk):
-    # until it is, the app plans with the typed minutes and shows no leg.
+    # The welcome, location allowed, and every other question skipped. Walking is
+    # the default, so the leg shows without an answer in Settings.
     {
-      tap_str trip_ask_use 25 && wait_main 90 && getting_there mode_walk
+      tap_text "$($UI engine "$REPO" "$LANG_ID" welcome.continue)" 40 welcome-continue && first_run_rest && wait_main 90 && no_exact
     } >>"$OUT/logs/$TAG.log" 2>&1 || FAILED+=("$TAG: first run (logs/$TAG.log)")
     runs="runs/$RUN_ID/$app/phone/$LANG_ID"
     mkdir -p "$OUT/$runs"
