@@ -656,6 +656,14 @@ export function createEnds(deps: EndsDeps) {
     }
   }
 
+  /** What a found place is called; nothing when a saved place somewhere else has the name, since that would move it. */
+  function freeName(p: FoundPlace): string {
+    const name = foundName(p, END_LIMITS.name);
+    const { latE6, lonE6 } = e6(p);
+    const taken = deps.stored().places.some((s) => s.name === name && (s.latE6 !== latE6 || s.lonE6 !== lonE6));
+    return taken ? "" : name;
+  }
+
   const nameInput = $("pin-name", HTMLInputElement);
   /** The name the field was given from a found place, which another one may replace: never the rider's own. */
   let givenName = "";
@@ -672,7 +680,7 @@ export function createEnds(deps: EndsDeps) {
     onPick: (p) => {
       if (!pin) return;
       pin.found = p;
-      if (nameInput.value === givenName) nameInput.value = givenName = foundName(p, END_LIMITS.name);
+      if (nameInput.value === givenName) nameInput.value = givenName = freeName(p);
       // Picked while the map loads: the pin goes there once it shows.
       pin.map?.moveTo(p);
     },

@@ -36,6 +36,7 @@ import dev.whenboat.app.data.FoundPlace
 import dev.whenboat.app.data.FoundPlace.Kind
 import dev.whenboat.app.data.SearchReply
 import dev.whenboat.app.trips.SavedPlace
+import dev.whenboat.app.trips.TripEnds
 import dev.whenboat.app.ui.FoundSpot
 import dev.whenboat.app.ui.PinScreen
 import dev.whenboat.app.ui.PinUi
@@ -74,6 +75,7 @@ class AddressFieldTest {
         search: (suspend (String) -> SearchReply)?,
         shown: (FoundSpot?) -> Unit = {},
         onUse: (SavedPlace, GettingThere) -> Unit = { _, _ -> },
+        ends: TripEnds = TripEnds(),
     ) {
         val ferry = DirectionsPoint(37_795_500, -122_393_700)
         PinScreen(
@@ -86,6 +88,7 @@ class AddressFieldTest {
                 "normal",
                 ask = { null },
                 search = search,
+                ends = ends,
             ),
             onUse,
             {},
@@ -142,6 +145,17 @@ class AddressFieldTest {
         assertEquals(37_766_500 to -122_243_500, saved?.let { it.latE6 to it.lonE6 })
         assertEquals("2263 Santa Clara Avenue", saved?.name)
         assertEquals(listOf("santa"), typed)
+    }
+
+    @Test
+    fun aFoundPlaceIsNeverNamedLikeASavedOneSomewhereElse() {
+        var saved: SavedPlace? = null
+        val ends = TripEnds(listOf(SavedPlace("home", "2263 Santa Clara Avenue", 37_800_000, -122_400_000)))
+        show { Pin(search = ::search, onUse = { place, _ -> saved = place }, ends = ends) }
+        type("santa")
+        compose.onNodeWithTag("suggestion-0").performClick()
+        compose.onNodeWithTag("use-pin").performScrollTo().performClick()
+        assertEquals("", saved?.name)
     }
 
     /** The closest number asks for the pin to be moved, and the rider's own name stays. */

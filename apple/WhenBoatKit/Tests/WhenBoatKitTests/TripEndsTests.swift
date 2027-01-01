@@ -417,6 +417,13 @@ extension TripEndsTests {
         #expect(kept(String(repeating: "a", count: 23) + family + "b") == String(repeating: "a", count: 23) + family)
     }
 
+    @Test func aNameIsTakenOnlyBySomewhereElse() {
+        let home = Self.home
+        #expect(!pinned().hasElsewhere(home.name, latE6: home.latE6, lonE6: home.lonE6))
+        #expect(pinned().hasElsewhere(home.name, latE6: home.latE6 + 1, lonE6: home.lonE6))
+        #expect(!pinned().hasElsewhere("Pier 39", latE6: 0, lonE6: 0))
+    }
+
     /// A pin with a saved place's name moves that place, wherever it is used.
     @Test func aPinWithASavedPlacesNameMovesIt() throws {
         var ends = pinned()

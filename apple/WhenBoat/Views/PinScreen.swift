@@ -104,7 +104,8 @@ struct PinScreen: View {
         pin = at
         rough = place.rough
         if name == given {
-            given = place.placeName
+            // Another saved place's name would move that place.
+            given = model.ends.hasElsewhere(place.placeName, latE6: place.latE6, lonE6: place.lonE6) ? "" : place.placeName
             name = given
         }
         position = .region(MKCoordinateRegion(center: at.coordinate, latitudinalMeters: Self.foundSpan, longitudinalMeters: Self.foundSpan))

@@ -144,6 +144,11 @@ public struct TripEnds: Codable, Hashable, Sendable, LocationRedacted {
 
     public func place(_ id: String) -> SavedPlace? { places.first { $0.id == id } }
 
+    /// A saved place somewhere else has the name: saving another one under it would move that place.
+    public func hasElsewhere(_ name: String, latE6: Int, lonE6: Int) -> Bool {
+        places.contains { $0.name == name && ($0.latE6 != latE6 || $0.lonE6 != lonE6) }
+    }
+
     /// The place as stored, or nil when there are 12 already. One with the name
     /// of a saved place moves that place, at every terminal that uses it, and
     /// the rider's own minutes for the old spot go. No name is always another place.
