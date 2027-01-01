@@ -141,10 +141,10 @@ Alameda and the Oakland shore from August 2026, by two cameras that looked about
    The model can be the `claude` command's, one behind any server that speaks OpenAI's chat format, or an agent that reads the sheets itself (`ask` and `take`). `compare` puts several side by side.
 3. `place`, which `read` ends with, decides which house each line belongs to. [`row.py`](row.py) matches the whole row with the map at once: widths, gaps and roofs in their order, and a shift that
    changes slowly. What could also be a neighbor's is left out. `test_row.py` tries it on made-up streets.
-4. `draw` builds the square in a scratch folder with those parts on those walls. A gable that the map's roof lacks gets a small roof of its own, with the attic windows on it. `show` puts photo, before and after side by side.
+4. `draw` builds the square in a scratch folder with those parts on those walls. A gable that the map's roof lacks gets a small roof of its own, with the attic windows on it. A door that was only guessed isn't drawn. `show` puts photo, before and after side by side.
    `only=2-4,5-2` picks homes by sheet and number: take ones that no tree on the map hides. It blurs people and vehicles only with `blur=yes`. Use that for every picture that leaves the project.
 
-On 48 homes of a real drive, with the first wording of the question, Claude Sonnet 5.6 read 42 in half a minute with 54,602 tokens, or $0.37. Checked by eye, 39 were right. With one view a home it read 38, and 34 were right. Claude Haiku 5.5 read 30 from one view, and about 6 were right. Cutting took two and a half minutes on a laptop, and building the square half a minute.
+On 48 homes of a real drive, Claude Sonnet 5.6 read 41 in half a minute with 63,868 tokens, or $0.43. Checked by eye, 37 were right, and so were 25 of 27 gables and all 23 attic windows. A shorter question without gables and door rules got 42 read and 39 right with 54,602 tokens: the door rules didn't fix a single wrong door. With one view a home that shorter question got 38 read, and 34 were right. Claude Haiku 5.5 read 30 from one view, and about 6 were right. Cutting took two and a half minutes on a laptop, and building the square half a minute.
 
 The ruler is off by as much as the camera's place is, up to 3 m. That is why a line says where the home's own ends are, and the parts are placed between them. A home that
 is hidden is left out and keeps the front it has. The generator itself doesn't read `forms.json`.

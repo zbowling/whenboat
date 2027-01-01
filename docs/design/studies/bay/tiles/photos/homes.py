@@ -520,11 +520,12 @@ def dress(m, b, t):
         u0, u1 = x(g0), x(g1)
         if here and u1 - u0 > .6 * wall.long:
             gables.append((0, wall.long, peak - top, here, wall))
-        elif u1 - u0 > 1.2 and not here:
+        elif u1 - u0 > 1.2:
             rise = min((peak - top) * grow, .6 * (u1 - u0))
             gable(wall, u0, u1, eaves, rise, slope, paint, b.get("roof") or b["parts"][0][3])
             gables.append((u0, u1, peak - top, rise, kit.Wall(wall.m, a + wall.n * .4, c + wall.n * .4)))
-    parts = sorted((p for p in t["parts"] if len(p) > 4), key=lambda p: p[0] not in ("brick", "bay"))
+    gables.sort(key=lambda g: g[1] - g[0])  # a window goes on the smallest gable around it
+    parts = sorted((p for p in t["parts"] if len(p) > 4 and not (p[0] == "door" and t.get("door") == "guessed")), key=lambda p: p[0] not in ("brick", "bay"))
     bays = [(x(p[1]), x(p[2]), z(p[3]), z(p[4])) for p in parts if p[0] == "bay"]
     for kind, p0, p1, q0, q1, *color in parts:
         u0, u1, v0, v1 = x(p0), x(p1), z(q0), z(q1)
