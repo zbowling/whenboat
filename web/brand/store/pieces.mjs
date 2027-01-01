@@ -91,6 +91,21 @@ const SCAN = {
   },
 };
 
+/** iPhone Duo, open and upright: a band of the Bay shows between the words and the phone. */
+const open = { w: 2007, h: 2853, horizon: 0.32 };
+const unfolded = (shot, y = 980) => ({ shot: `${shot}.png`, frame: "duo", x: 154, y, width: 1700 });
+/** On its side, in the sky over the Bay. */
+const sideways = (shot) => ({ shot: `${shot}.png`, frame: "duoSide", x: 74, y: 600, width: 1860 });
+const DUO = {
+  downtown: { ...SCAN.skyline, across: 66, boats: [{ x: -0.0985, z: 0.2504, size: 0.0031, turn: 0.75 }] },
+  overCity: { ...SCAN.skyline, from: [-0.0976, 0.0017, 0.2379], across: 52, boats: [{ x: -0.0993, z: 0.2475, size: 0.0031, turn: 0.75 }] },
+  goldenGate: { scan: true, hour: 9.5, across: 46, shadow: 0.1, from: [-0.235, 0.003, 0.195], to: [-0.315, 0.215], focus: [-0.3, 0.212] },
+  bridge: { scan: true, hour: 9.5, across: 58, shadow: 0.08, from: [-0.06, 0.003, 0.355], to: [-0.086, 0.29], focus: [-0.09, 0.3] },
+  marin: { scan: true, hour: 9.5, across: 50, shadow: 0.12, from: [-0.2, 0.004, 0.16], to: [-0.3, 0.09], focus: [-0.28, 0.1] },
+  alcatraz: { scan: true, hour: 9.5, across: 44, shadow: 0.06, from: [-0.13, 0.003, 0.2], to: [-0.178, 0.195], focus: [-0.175, 0.195] },
+};
+const afloat = (view, hour = 8.5) => ({ ...view, scan: true, hour, shadow: 0.01, near: 0.0001 });
+
 /** The map's credit, small, for a picture that stands alone. */
 const credit = (x, y, size, color = PAPER) => ({ text: "© OpenStreetMap", color, x, y, size, width: 600 });
 
@@ -273,6 +288,44 @@ export const PIECES = {
     words: [{ text: "Know when\nto leave for\nyour SF ferry.", color: INK, x: 56, y: 46, size: 66, width: 560 }, operators(59, 256, 17, PAIRS), credit(16, 478, 12, INK)],
     devices: [{ shot: "android/01-answer.png", frame: "android", x: 640, y: 40, width: 290 }],
   },
+  "duo-1-leave": {
+    ...open,
+    horizon: 0.305,
+    view: DUO.downtown,
+    words: [heading("Know when to leave\nfor your SF ferry."), operators(138, 470, 56, PAIRS)],
+    devices: [unfolded("duo/01-answer-upright", 1070)],
+  },
+  "duo-2-live-boats": {
+    ...open,
+    horizon: 0.83,
+    view: DUO.overCity,
+    words: [heading("See the boats live\non a big 3D map."), credit(1600, 2785, 38)],
+    devices: [sideways("duo/04-live-boats-side")],
+  },
+  "duo-3-arrive-by": {
+    ...open,
+    view: DUO.bridge,
+    words: [heading("Say when you\nneed to be there.")],
+    devices: [unfolded("duo/02-arrive-by-upright")],
+  },
+  "duo-4-timetable": {
+    ...open,
+    view: DUO.goldenGate,
+    words: [heading("Every sailing, with\nits own leave time.")],
+    devices: [unfolded("duo/03-timetable-upright")],
+  },
+  "duo-5-folded": {
+    ...open,
+    view: DUO.alcatraz,
+    words: [heading("Just as quick\nwhen it’s folded.")],
+    devices: [{ shot: "duo/06-outer-answer.png", frame: "duoOuter", x: 354, y: 980, width: 1300 }],
+  },
+  "duo-6-offline": {
+    ...open,
+    view: DUO.marin,
+    words: [heading("Works offline.\nNo account. No ads.")],
+    devices: [unfolded("duo/05-dark-upright")],
+  },
   "woodstock-iphone-1-leave": {
     ...quay,
     light: "dusk",
@@ -336,6 +389,37 @@ export const PIECES = {
     view: ESTUARY.awayFar,
     words: [heading("Works offline.\nNo account. No ads.", CREAM)],
     devices: [onDeck("03-dark")],
+  },
+  "woodstock-duo-1-leave": {
+    ...open,
+    view: afloat(ESTUARY.westFar),
+    words: [heading("Know when to\nhead to the dock.", NAVY), shuttle(138, 470, 64, NAVY)],
+    devices: [unfolded("woodstock/duo/01-answer-upright", 1120)],
+  },
+  "woodstock-duo-2-live-boat": {
+    ...open,
+    horizon: 0.8,
+    view: afloat(ESTUARY.west),
+    words: [heading("See where the\nyellow boat is.", NAVY), credit(1600, 2785, 38)],
+    devices: [sideways("woodstock/duo/03-live-boat-side")],
+  },
+  "woodstock-duo-3-timetable": {
+    ...open,
+    view: afloat(ESTUARY.eastFar, 16),
+    words: [heading("Miss one? The next\nis right there.", NAVY)],
+    devices: [unfolded("woodstock/duo/02-timetable-upright", 1120)],
+  },
+  "woodstock-duo-4-horn": {
+    ...open,
+    view: afloat(ESTUARY.awayFar),
+    words: [heading("A boat horn before\nyou need to go.", NAVY)],
+    devices: [{ ...unfolded("woodstock/duo/04-reminder-upright", 1120), x: 354, width: 1300 }],
+  },
+  "woodstock-duo-5-offline": {
+    ...open,
+    view: { ...afloat(ESTUARY.oakland), from: [0.1738, 0.0003, 0.3012], boats: [{ model: "woodstock", x: 0.1753, z: 0.2986, size: 0.0012, turn: 1.25 }] },
+    words: [heading("Works offline.\nNo account. No ads.", NAVY)],
+    devices: [unfolded("woodstock/duo/05-dark-upright", 1120)],
   },
   "woodstock-search": {
     w: 3840,

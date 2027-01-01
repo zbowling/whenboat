@@ -153,6 +153,10 @@ const FRAMES = {
   // Squarer than an iPhone, so the corner clears Android's clock.
   android: { bezel: 0.028, radius: 0.09 },
   tablet: { bezel: 0.026, radius: 0.045 },
+  // Open, on its side and folded: the same edge, as a part of each one's width.
+  duo: { bezel: 0.02, radius: 0.07 },
+  duoSide: { bezel: 0.014, radius: 0.049 },
+  duoOuter: { bezel: 0.028, radius: 0.1 },
   watch: { bezel: 0.075, radius: 0.27 },
   window: { bezel: 0, radius: 0.012 },
   card: { bezel: 0, radius: 0.065 },
