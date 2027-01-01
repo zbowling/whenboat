@@ -3,10 +3,11 @@
 homes.py flat WORK AREA I,J OUT VIDEO [from=S] [to=S] [mount=D] [lean=D] [most=N] [keep=yes]   sheets of fronts along a part of a drive, in seconds: OUT/sheet-N.jpg and OUT/homes.json.
                                                                         keep=yes saves the cut views, to put sheets together again without the video
 homes.py flat WORK AREA I,J OUT PHOTOS [most=N]                          the same from street.py's folder of public photos
-homes.py read OUT MODEL [at=N] [url=BASE] [key=NAME] [name=LABEL]        asks a model for each sheet, N at once, and writes OUT/read-MODEL.json, OUT/cost-MODEL.json and OUT/forms.json.
+homes.py read OUT MODEL [at=N] [url=BASE] [key=NAME] [name=LABEL] [answer=short]   asks a model for each sheet, N at once, and writes OUT/read-MODEL.json, OUT/cost-MODEL.json and OUT/forms.json.
                                                                         Without url it runs the `claude` command. With it, any server that speaks OpenAI's chat format,
                                                                         also a local one, with the key from the environment variable NAME.
-                                                                        LABEL takes MODEL's place in the files' names, to keep two reads by one model
+                                                                        LABEL takes MODEL's place in the files' names, to keep two reads by one model.
+                                                                        answer=short asks the same for a line in a shorter form, and gets another `question` number
 homes.py ask OUT                                                        OUT/ask.txt, for an agent that reads the sheets itself and writes OUT/answers/sheet-N.txt
 homes.py take OUT MODEL                                                 the same files as `read`, out of OUT/answers
 homes.py compare OUT [MODEL]                                            what each model read and used, and how often it agrees with MODEL
@@ -51,6 +52,17 @@ The front door, which is easy to get wrong:
 - "door": "seen" if you see it; "guessed" if only its steps, path or porch show where it is, and then put it there; "side" if the steps or path go around a corner; "hidden" if nothing shows where it is. With "side" and "hidden" leave it out of parts.
 Colors are the paint in sunlight, not in shade. Leave out a home whose front is mostly hidden or that you can't tell from its neighbor: a wrong line is worse than none.
 Before you answer, check each line: no door with wall under it, no window that reaches the ground, no garage narrower than 2 m, and every part between the ends."""
+
+# The same question with a shorter answer: whole centimetres in a fixed order, one letter for each word, and nothing that has its usual value.
+LONG = ASK[ASK.index("Answer with one line"):ASK.index("ends: where")]
+SHORT = ASK.replace(LONG, """Answer with one line of text for each home you can read and nothing else. Every length is in whole centimetres on the ruler. A line is a head and then the parts, each after a semicolon:
+n x0 x1 foot top roof door wall trim; letter x0 x1 z0 z1; letter x0 x1 z0 z1 color; ...
+n: the number of the home. x0 x1: its ends. roof: f flat, g gable, h hip. door: s seen, g guessed, h hidden, e side. wall, trim: rrggbb.
+Letters of parts: w win, a arch, d door, g garage, b bay, p porch, s steps, k brick, and ^ for a gable with only x0 x1 peak. Give a color to d, g and k only.
+Example: 3 20 790 0 620 g s d8cfc0 ffffff; ^ 20 790 890; s 90 250 0 110; d 120 215 110 330 5a2b1c; w 340 520 120 270
+""")
+QUESTIONS = dict(long=ASK, short=SHORT)
+LETTERS = dict(w="win", a="arch", d="door", g="garage", b="bay", p="porch", s="steps", k="brick")
 
 
 def built(work, area, square, out, tiles=None, homes=None):
@@ -319,12 +331,12 @@ def put(cell, im, aside, t):
 KEYS = "input_tokens", "cache_creation_input_tokens", "cache_read_input_tokens", "output_tokens"
 
 
-def ask(path, model):
+def ask(path, model, question=ASK):
     """One question with one picture to the `claude` command, without tools: returns the answer and what was used."""
     told = dict(type="user", message=dict(role="user", content=[
         dict(type="image", source=dict(type="base64", media_type="image/jpeg", data=base64.b64encode(path.read_bytes()).decode())), dict(type="text", text="Read this sheet.")]))
     with tempfile.TemporaryDirectory() as empty:
-        done = subprocess.run(["claude", "-p", "--model", model, "--system-prompt", ASK, "--tools", "", "--strict-mcp-config", "--setting-sources", "", "--no-session-persistence",
+        done = subprocess.run(["claude", "-p", "--model", model, "--system-prompt", question, "--tools", "", "--strict-mcp-config", "--setting-sources", "", "--no-session-persistence",
                                "--input-format", "stream-json", "--output-format", "stream-json", "--verbose"],
                               input=json.dumps(told) + "\n", capture_output=True, text=True, cwd=empty)
     last = [json.loads(line) for line in done.stdout.splitlines() if line.startswith("{")]
@@ -334,12 +346,12 @@ def ask(path, model):
     return last["result"], dict({k: last["usage"].get(k) or 0 for k in KEYS}, dollars=last.get("total_cost_usd"))
 
 
-def ask_server(path, model, url, key):
+def ask_server(path, model, url, key, question=ASK):
     """The same question in OpenAI's chat format."""
     import requests
     picture = "data:image/jpeg;base64," + base64.b64encode(path.read_bytes()).decode()
     r = requests.post(url.rstrip("/") + "/chat/completions", headers={"Authorization": f"Bearer {os.environ[key]}"} if key else {}, timeout=600, json=dict(model=model, messages=[
-        dict(role="system", content=ASK), dict(role="user", content=[dict(type="image_url", image_url=dict(url=picture)), dict(type="text", text="Read this sheet.")])]))
+        dict(role="system", content=question), dict(role="user", content=[dict(type="image_url", image_url=dict(url=picture)), dict(type="text", text="Read this sheet.")])]))
     if not r.ok:
         sys.exit(f"{path.name}: {r.status_code} {r.text[:500]}")
     told = r.json()
@@ -356,6 +368,30 @@ def lines_of(answer):
                 yield json.loads(line)
             except ValueError:
                 pass
+        elif re.match(r"\d+( -?\d+){4} ", line) and (told := spelled(line)):
+            yield told
+
+
+def spelled(line):
+    """A line of the short answer as the long one would have it, or None. A part that doesn't fit its letter is left out."""
+    head, *rest = (s.split() for s in line.split(";") if s.strip())
+    roof, door, told = dict(f="flat", g="gable", h="hip"), dict(s="seen", g="guessed", h="hidden", e="side"), {}
+    metres = lambda words: [int(w) / 100 for w in words]
+    try:
+        x0, x1, foot, top = metres(head[1:5])
+        told = dict(n=int(head[0]), ends=[x0, x1], foot=foot, top=top, roof=roof[head[5]], door=door[head[6]], gables=[], parts=[])
+        told |= dict(zip(("wall", "trim"), head[7:9]))
+    except (ValueError, KeyError, IndexError):
+        return None
+    for letter, *words in rest:
+        try:
+            if letter == "^" and len(words) == 3:
+                told["gables"].append(metres(words))
+            elif len(words) in (4, 5):
+                told["parts"].append([LETTERS[letter], *metres(words[:4]), *words[4:]])
+        except (ValueError, KeyError):
+            pass
+    return told
 
 
 def usable(t):
@@ -378,18 +414,20 @@ def file_of(out, kind, model):
     return Path(out) / f"{kind}-{re.sub(r'[^A-Za-z0-9.]+', '-', model)}.json"
 
 
-def keep(out, model, answers, seconds=None, name=None):
+def keep(out, model, answers, seconds=None, name=None, question=ASK):
     """Sorts the answers, (sheet, text, what was used), to the homes and writes them down."""
     homes, name = {(t["sheet"], t["n"]): t for t in json.loads((out / "homes.json").read_text())}, name or model
-    forms = {}
+    forms, lost = {}, []
     for s, text, _ in answers:
+        # Lines that were meant as a home and can't be used.
+        lost.append(sum(bool(re.match(r'\s*(\{|\d+ -?\d)', line)) for line in text.splitlines()) - sum(homes.get((s, t.get("n"))) is not None and usable(t) for t in lines_of(text)))
         for told in lines_of(text):
             if (t := homes.get((s, told.get("n")))) and usable(told):
                 forms[s, told["n"]] = dict(told, seed=t["seed"], a=t["a"], b=t["b"], tall=t["tall"], sheet=s)
     file_of(out, "read", name).write_text("[\n" + ",\n".join(json.dumps(t) for t in forms.values()) + "\n]\n")
     used = {k: sum(u.get(k) or 0 for _, _, u in answers) for k in KEYS}
     spent = [u.get("dollars") for _, _, u in answers]
-    total = dict(model=name, question=zlib.crc32(ASK.encode()) % 10000, sheets=len(answers), homes=len(homes), read=len(forms), **used, tokens=sum(used.values()) or None, dollars=None if None in spent else round(sum(spent), 4), seconds=seconds)
+    total = dict(model=name, question=zlib.crc32(question.encode()) % 10000, letters=sum(len(a) for _, a, _ in answers), lost=sum(lost), sheets=len(answers), homes=len(homes), read=len(forms), **used, tokens=sum(used.values()) or None, dollars=None if None in spent else round(sum(spent), 4), seconds=seconds)
     file_of(out, "cost", name).write_text(json.dumps(total) + "\n")
     print(json.dumps(total))
     place(out, name)
@@ -399,10 +437,14 @@ def read(out, model, *rest):
     out, facts = Path(out).resolve(), dict(a.split("=", 1) for a in rest)
     pages = sorted({t["sheet"] for t in json.loads((out / "homes.json").read_text())})
     began = time.time()
-    one = (lambda p: ask_server(p, model, facts["url"], facts.get("key"))) if "url" in facts else lambda p: ask(p, model)
+    question = QUESTIONS[facts.get("answer", "long")]
+    one = (lambda p: ask_server(p, model, facts["url"], facts.get("key"), question)) if "url" in facts else lambda p: ask(p, model, question)
     with ThreadPoolExecutor(int(facts.get("at", 8))) as pool:
         made = list(pool.map(lambda s: one(out / f"sheet-{s}.jpg"), pages))
-    keep(out, model, [(s, *m) for s, m in zip(pages, made)], round(time.time() - began, 1), facts.get("name"))
+    for s, (text, _) in zip(pages, made):
+        (out / "answers").mkdir(exist_ok=True)
+        file_of(out / "answers", f"sheet-{s}", facts.get("name") or model).with_suffix(".txt").write_text(text)
+    keep(out, model, [(s, *m) for s, m in zip(pages, made)], round(time.time() - began, 1), facts.get("name"), question)
 
 
 def asked(out):

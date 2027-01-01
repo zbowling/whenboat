@@ -9,7 +9,7 @@ import dress, frame as f, fronts
 
 FILE = Path(__file__).resolve().parent / "seen/homes.json"
 NEAR, TURN = 3., 12  # a wall fits within this many metres and degrees
-LINE = ["at", "faces", "wide", "top", "roof", "wall", "trim", "door", "gables", "parts"]
+LINE = ["at", "faces", "wide", "top", "roof", "wall", "trim", "door", "sure", "gables", "parts"]
 
 
 def entry(form):
@@ -22,7 +22,7 @@ def entry(form):
     told = dict(at=[round(float(v), 6) for v in f.degrees(*(a + b) / 2)], faces=round(math.degrees(math.atan2(along[1], -along[0])) % 360), wide=r(x1 - x0), top=r(form["top"] - low),
                 roof=form.get("roof", "flat"), wall=(form.get("wall") or "e3dccf").lstrip("#"), trim=(form.get("trim") or "e3dccf").lstrip("#"),
                 gables=[[r(g[0] - x0), r(g[1] - x0), r(g[2] - low)] for g in form.get("gables", [])], parts=parts)
-    return told | ({"door": "guessed"} if form.get("door") == "guessed" else {})
+    return told | ({"door": "guessed"} if form.get("door") == "guessed" else {}) | ({"sure": form["sure"]} if form.get("sure") else {})
 
 
 def load(path=None):

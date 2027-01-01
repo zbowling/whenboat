@@ -151,6 +151,23 @@ On 48 homes of a real drive, Claude Sonnet 5.6 read 41 in half a minute with 63,
 The ruler is off by as much as the camera's place is, up to 3 m. That is why a line says where the home's own ends are, and the parts are placed between them. A home that
 is hidden is left out and keeps the front it has.
 
+### Comparing two readings
+
+[`versus.py`](versus.py) takes two folders, or two models in one, and sorts mistakes into three kinds: what the model read, which house it was put on, and how the code drew it.
+
+- `list` names every opening that only one of them has, with its floor and place along the wall, and puts the homes that differ most first. Both forms are measured from their own left end and ground, so a shifted ruler is no difference.
+- `show` makes four columns: the photo, the map today, and both sets. One camera takes all three map pictures, and what stands more than 2.7 m before the wall is cut away, which takes out most street trees. Homes that weren't read or placed say why.
+- `mark` and `score` keep what somebody saw for each home, and count it.
+
+Two models that agree can both be wrong, so the photo decides. `test_look.py` checks it on a made-up front.
+
+### Cheaper answers and a second look
+
+Both are experiments, and a normal run uses neither.
+
+- `homes.py read OUT MODEL name=LABEL answer=short` asks the same question for a shorter answer: whole centimetres in a fixed order, and a letter for each kind of part. Code turns it into the usual form. `cost-LABEL.json` counts the letters of the answers and the lines that couldn't be used.
+- [`look.py`](look.py) cuts a small picture of each opening that `openings.py` changed or couldn't explain, puts up to 40 on one sheet, and asks for one letter each. What the model can't tell stays as it was, and the first reading is kept.
+
 ### Onto the map
 
 `homes.py add OUT` puts the forms in [`seen/homes.json`](../seen/homes.json), and every build of a tile draws the homes in it ([`homefronts.py`](../homefronts.py)). Look at each one
@@ -161,6 +178,8 @@ beside its photo first, correct it in `OUT/forms.json`, and take out a front tha
 | `at`, `faces` | The middle of the wall as longitude and latitude, and the compass direction it faces. A build takes the nearest wall within 3 m and 12 degrees, and prints a line when there is none |
 | `wide`, `top`, `roof` | How wide the front was read, and how high its eaves are over the ground, in metres |
 | `wall`, `trim` | Colors |
+| `door` | `guessed` if nobody saw the front door |
+| `sure` | The numbers of parts, from 0, that a second look confirmed. `openings.py` doesn't change what they are |
 | `gables`, `parts` | As in the form, measured from the wall's left end and the ground |
 
 It says nothing about who filmed a home, when, or from where. Then build the tile, pack it, and take the other buildings' fronts over with [`facades.py keep`](../README.md#building-fronts).
