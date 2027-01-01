@@ -204,7 +204,7 @@ the new tile, run `city.mjs` again, and then:
 python3 facades.py keep OLD al-12--19   # each wall with the place and color it had keeps its entry
 ```
 
-Run `city.mjs` once more to pack it. Walls with a paint of their own, as on landmarks and the homes of `seen/homes.json`, have their windows in the model and get none from the shader.
+Run `city.mjs` once more to pack it. Walls with a paint of their own, as on landmarks and the homes of `seen/homes.json`, have their windows in the model and get none from the shader. In a square without `close` models a home of `seen/homes.json` has only its front in the model, so `keep` leaves its other walls the windows that they had.
 
 - **Walls.** Triangles in one plane that touch or overlap are one wall, with its gable.
   A side that a neighbor covers by more than half is blank. The door is on the narrower

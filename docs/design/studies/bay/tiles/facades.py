@@ -24,6 +24,7 @@ from pathlib import Path
 import numpy as np
 import shapely as sh
 from scipy.sparse import coo_matrix
+from scipy.spatial import cKDTree
 from scipy.sparse.csgraph import connected_components
 
 BAY = Path(__file__).resolve().parents[5] / "web/brand/bay"
@@ -384,9 +385,10 @@ def packed(number, r, crc):
 
 
 def keep(old, names):
-    """A triangle that is where it was, in the color that it had, keeps its wall. Repainted homes, as in seen/homes.json, get none from the shader: their models have windows on every wall, and two sets would overlap."""
+    """A triangle that is where it was, in the color that it had, keeps its wall. Repainted homes, as in seen/homes.json, get none from the shader where close.py made finer models: those have windows on every wall, and two sets would overlap. Elsewhere only their fronts do, so their other walls keep what they had."""
     import homefronts
     seen = homefronts.shown()
+    paints = np.array([linear(t["wall"]) for t in homefronts.load()])
     global BAY
     new = BAY
     BAY = Path(old)
@@ -397,10 +399,17 @@ def keep(old, names):
         p, _, colors, faces, mark = was[name]
         if crc != mark or len(number) != len(faces):
             sys.exit(f"{name}: OLD has no fronts for its own model")
-        key = lambda p, colors, faces: [tuple(sorted(map(tuple, t))) for t in np.round(np.concatenate([p * 20, colors * 255], 1)[faces]).astype(int).tolist()]
-        of = dict(zip(key(p, colors, faces), number))
+        # By nearness: a square whose bounds changed has all of its corners rounded anew, by up to a few centimetres.
+        about = lambda p, faces: np.concatenate([p[faces].mean(1), np.sort(np.linalg.norm(p[faces] - p[faces][:, [1, 2, 0]], axis=2), 1)], 1)
+        tree, had = cKDTree(about(p, faces)), colors[faces[:, 0]]
         p, _, colors, faces, mark = unpack(file, part)
-        kept = np.array([of.get(k, 0) for k in key(p, colors, faces)])
+        far, of = tree.query(about(p, faces), distance_upper_bound=.15)
+        kept = np.where(np.isfinite(far), np.append(number, 0)[of], 0)
+        here = colors[faces[:, 0]]
+        same = abs(np.append(had, had[:1], 0)[of] - here).max(1) < .01
+        if not any((BAY / "tiles").glob(f"{name}.close*.glb")):
+            same |= (abs(here[:, None] - paints[None]).max(2) < .01).any(1)
+        kept[~same] = 0
         middle = p[faces].mean(1)
         kept[sh.contains_xy(seen, middle[:, 0], -middle[:, 2])] = 0
         used = np.unique(kept[kept > 0])
