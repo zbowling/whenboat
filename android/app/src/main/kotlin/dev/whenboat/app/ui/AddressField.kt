@@ -93,7 +93,7 @@ internal fun AddressField(
         OutlinedTextField(
             value = text,
             onValueChange = {
-                text = it.take(PlaceSearch.LONGEST)
+                text = PlaceSearch.cut(it)
                 picked = false
             },
             placeholder = { Text(label) },

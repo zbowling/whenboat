@@ -44,6 +44,8 @@ class PlaceSearchTest {
             assertEquals(listOf("/v1/regions/sfbay/search" to """{"text":"1355 \"mark\""}"""), asked)
             search.ask("a".repeat(500))
             assertEquals("""{"text":"${"a".repeat(120)}"}""", asked.last().second)
+            search.ask("a".repeat(119) + "𠮷崎")
+            assertEquals("""{"text":"${"a".repeat(119)}𠮷"}""", asked.last().second)
         }
 
     @Test

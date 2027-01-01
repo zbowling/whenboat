@@ -56,6 +56,9 @@ describe("asking for an address", () => {
     const { fetched, found } = ask(json({ results: [] }), "a".repeat(500));
     await found;
     expect((JSON.parse(fetched.mock.calls[0]![1]!.body as string) as { text: string }).text).toHaveLength(120);
+    const wide = ask(json({ results: [] }), "a".repeat(119) + "𠮷崎");
+    await wide.found;
+    expect(JSON.parse(wide.fetched.mock.calls[0]![1]!.body as string)).toEqual({ text: "a".repeat(119) + "𠮷" });
   });
 
   it("leaves out what it can't read", async () => {

@@ -82,9 +82,9 @@ a ferry terminal, how many houses a street has, and how well known a place is
 The index covers the box the router covers, so every result can be timed. The
 map's names and points win over a list's.
 
-Built from the map of 2026-12-27 and Overture's 2026-12-16 release, it holds
-92,357 streets with 2.17 million house numbers and 427,294 places in 199 MB.
-Checked with 2,000 business addresses from Overture's places within 12 km of a
+Built from the map of 2026-12-31 and Overture's 2026-12-16 release, it holds
+92,334 streets with 2.17 million house numbers and 427,341 places in 199 MB.
+An index built from the map of 2026-12-27 was checked with 2,000 business addresses from Overture's places within 12 km of a
 terminal: 90% gave the exact number within 200 m of the listed point, and 95%
 that or the nearest number. Of 56 places a visitor would look for, 54 came
 first and the others were in the list. The right address is in the list after
