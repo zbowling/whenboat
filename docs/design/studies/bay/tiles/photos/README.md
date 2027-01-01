@@ -142,7 +142,7 @@ Alameda and the Oakland shore from August 2026, by two cameras that looked about
 3. `place`, which `read` ends with, decides which house each line belongs to. [`row.py`](row.py) matches the whole row with the map at once: widths, gaps and roofs in their order, and a shift that
    changes slowly. What could also be a neighbor's is left out. `test_row.py` tries it on made-up streets.
 4. `draw` builds the square in a scratch folder with those parts on those walls, and `show` puts photo, before and after side by side.
-   It blurs people and vehicles only with `blur=yes`. Use that for every picture that leaves the project.
+   `only=2-4,5-2` picks homes by sheet and number: take ones that no tree on the map hides. It blurs people and vehicles only with `blur=yes`. Use that for every picture that leaves the project.
 
 On 48 homes of a real drive, Claude Sonnet 5.6 read 42 in half a minute with 54,602 tokens, or $0.37. With one view a home it read 38. Cutting took two and a half minutes on a laptop, and building the square half a minute.
 
