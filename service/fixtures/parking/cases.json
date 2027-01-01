@@ -9340,6 +9340,167 @@
               "terminal": "g-dock",
               "address": "1 Demo St",
               "freeHours": 10,
+              "overnight": false,
+              "source": {
+                "name": "Demo Ferry",
+                "url": "https://example.com/parking",
+                "checked": "2026-12-01"
+              }
+            }
+          ]
+        },
+        "terminal": "g-dock",
+        "at": "2026-12-08T07:40:00-08:00",
+        "now": "2026-12-08T07:00:00-08:00",
+        "fetchedAt": "2026-12-08T07:00:00-08:00",
+        "expect": {
+          "kind": "rules",
+          "demo": false,
+          "nextChange": null,
+          "fill": null,
+          "row": {
+            "h12": {
+              "title": "Park at 1 Demo St",
+              "detail": "Validate at the dock or on the boat",
+              "spoken": "Park at 1 Demo St, Validate at the dock or on the boat"
+            },
+            "h24": {
+              "title": "Park at 1 Demo St",
+              "detail": "Validate at the dock or on the boat",
+              "spoken": "Park at 1 Demo St, Validate at the dock or on the boat"
+            }
+          },
+          "facts": {
+            "h12": {
+              "price": [
+                "Free for up to 10 hours with validation",
+                "No overnight parking"
+              ],
+              "pay": [],
+              "spaces": [],
+              "full": [],
+              "source": [
+                "Demo Ferry, checked Tue Dec 1 2026"
+              ],
+              "validate": [
+                "Take your parking ticket with you, and validate it before you go back to the garage"
+              ]
+            },
+            "h24": {
+              "price": [
+                "Free for up to 10 hours with validation",
+                "No overnight parking"
+              ],
+              "pay": [],
+              "spaces": [],
+              "full": [],
+              "source": [
+                "Demo Ferry, checked Tue Dec 1 2026"
+              ],
+              "validate": [
+                "Take your parking ticket with you, and validate it before you go back to the garage"
+              ]
+            }
+          }
+        }
+      },
+      {
+        "id": "garage-open-overnight",
+        "doc": {
+          "apiVersion": 1,
+          "region": "demo",
+          "timeZone": "America/Los_Angeles",
+          "lots": [
+            {
+              "id": "other-lot",
+              "terminal": "s-dock",
+              "spaces": {
+                "cars": 7,
+                "ev": null,
+                "ada": null,
+                "motorcycles": null
+              },
+              "rules": [
+                {
+                  "from": "2026-12-01",
+                  "until": null,
+                  "paid": [
+                    {
+                      "days": [
+                        2,
+                        3,
+                        4
+                      ],
+                      "start": "06:00",
+                      "end": "16:00",
+                      "hourlyCents": 75,
+                      "dailyCents": 300,
+                      "mobileFeeCents": 35
+                    }
+                  ],
+                  "unknownOn": [
+                    "2026-12-24"
+                  ]
+                }
+              ],
+              "source": {
+                "name": "Demo City",
+                "url": "https://example.com/parking",
+                "checked": "2026-12-01"
+              }
+            },
+            {
+              "id": "demo-lot",
+              "terminal": "n-dock",
+              "spaces": {
+                "cars": 100,
+                "ev": null,
+                "ada": null,
+                "motorcycles": null
+              },
+              "rules": [
+                {
+                  "from": "2026-12-01",
+                  "until": null,
+                  "paid": [
+                    {
+                      "days": [
+                        2,
+                        3,
+                        4
+                      ],
+                      "start": "06:00",
+                      "end": "16:00",
+                      "hourlyCents": 75,
+                      "dailyCents": 300,
+                      "mobileFeeCents": 35
+                    }
+                  ],
+                  "unknownOn": [
+                    "2026-12-24"
+                  ]
+                }
+              ],
+              "source": {
+                "name": "Demo City",
+                "url": "https://example.com/parking",
+                "checked": "2026-12-01"
+              }
+            }
+          ],
+          "live": {
+            "status": "off",
+            "synthetic": false,
+            "checkedAt": null,
+            "readings": []
+          },
+          "garages": [
+            {
+              "id": "demo-garage",
+              "terminal": "g-dock",
+              "address": "1 Demo St",
+              "freeHours": 10,
+              "overnight": true,
               "source": {
                 "name": "Demo Ferry",
                 "url": "https://example.com/parking",
@@ -9497,6 +9658,7 @@
               "terminal": "g-dock",
               "address": "1 Demo St",
               "freeHours": 10,
+              "overnight": false,
               "source": {
                 "name": "Demo Ferry",
                 "url": "https://example.com/parking",
@@ -9624,6 +9786,7 @@
               "terminal": "g-dock",
               "address": "1 Demo St",
               "freeHours": 10,
+              "overnight": false,
               "source": {
                 "name": "Demo Ferry",
                 "url": "https://example.com/parking",
@@ -12126,6 +12289,7 @@
               "terminal": "g-dock",
               "address": "1 Demo St",
               "freeHours": 10,
+              "overnight": false,
               "source": {
                 "name": "Demo Ferry",
                 "url": "https://example.com/parking",
@@ -12235,6 +12399,7 @@
               "terminal": "g-dock",
               "address": "1 Demo St",
               "freeHours": 10,
+              "overnight": false,
               "source": {
                 "name": "Demo Ferry",
                 "url": "https://example.com/parking",
@@ -12344,6 +12509,7 @@
               "terminal": "g-dock",
               "address": "1 Demo St",
               "freeHours": 10,
+              "overnight": false,
               "source": {
                 "name": "Demo Ferry",
                 "url": "https://example.com/parking",

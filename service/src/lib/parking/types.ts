@@ -108,6 +108,8 @@ export interface ParkingGarage {
   address: string;
   /** Hours a validated ticket parks free. */
   freeHours: number;
+  /** Whether a car may stay the night. */
+  overnight: boolean;
   source: ParkingLot["source"];
 }
 

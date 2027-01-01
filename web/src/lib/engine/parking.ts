@@ -55,6 +55,7 @@ export interface ParkingGarage {
   terminal: string;
   address: string;
   freeHours: number;
+  overnight: boolean;
   source: ParkingLot["source"];
 }
 export interface ParkingReading {
@@ -330,7 +331,10 @@ function garageText(
     fill: null,
     hours: [],
     facts: {
-      price: [tr(lang, "parking.freeValidated", { n: garage.freeHours })],
+      price: [
+        tr(lang, "parking.freeValidated", { n: garage.freeHours }),
+        ...(garage.overnight ? [] : [tr(lang, "parking.noOvernight")]),
+      ],
       pay: [],
       spaces: [],
       full: [],

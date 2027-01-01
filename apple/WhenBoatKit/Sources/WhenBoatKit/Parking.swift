@@ -59,6 +59,7 @@ public struct ParkingDoc: Codable, Hashable, Sendable {
         public var terminal: String
         public var address: String
         public var freeHours: Int
+        public var overnight: Bool
         public var source: Source
     }
     public struct Interval: Codable, Hashable, Sendable {
@@ -295,7 +296,8 @@ public enum Parking {
         return ParkingText(
             live: false, title: title, detail: detail, spoken: L10n.said(lang, "\(title) · \(detail)"), fill: nil, hours: [],
             facts: .init(
-                price: [L10n.tr(lang, "parking.freeValidated", ["n": "\(garage.freeHours)"])], pay: [], spaces: [], full: [],
+                price: [L10n.tr(lang, "parking.freeValidated", ["n": "\(garage.freeHours)"])]
+                    + (garage.overnight ? [] : [L10n.tr(lang, "parking.noOvernight")]), pay: [], spaces: [], full: [],
                 validate: [L10n.tr(lang, "parking.takeTicket")],
                 source: [checked(garage.source, lang: lang)], sourceURL: garage.source.url),
             demo: false, nextChange: nil)

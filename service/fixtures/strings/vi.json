@@ -295,6 +295,7 @@
     "parking.labelValidate": "Xác nhận vé đỗ xe",
     "parking.takeTicket": "Mang theo vé đỗ xe và xác nhận vé trước khi quay lại nhà để xe",
     "parking.freeValidated": "Miễn phí tối đa {n} giờ khi vé đã được xác nhận",
+    "parking.noOvernight": "Không được đỗ xe qua đêm",
     "operator.demo": "Lịch phà demo",
     "operator.timetable": "Lịch phà",
     "operator.timetableOne": "Lịch phà {name}",

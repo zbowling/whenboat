@@ -71,6 +71,7 @@ data class ParkingGarage(
     val terminal: String,
     val address: String,
     val freeHours: Int,
+    val overnight: Boolean,
     val source: ParkingSource,
 )
 

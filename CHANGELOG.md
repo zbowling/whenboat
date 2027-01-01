@@ -20,7 +20,8 @@ shipped alongside.
 - After an update, a small sheet under the countdown offers what is new, once.
 - Driving to the Oakland ferry: a line under the answer says to park at
   101 Washington St and validate at the dock or on the boat. Its details give
-  the free hours. On the web, iPhone, iPad, Mac and Android.
+  the free hours and say there is no overnight parking. On the web, iPhone,
+  iPad, Mac and Android.
 - A bell beside the route turns on `Route alerts` for it, and off again: a
   notification when the ferry operator or WhenBoat posts about that route. On
   iPhone, iPad, Mac and Android, Woodstock included. Alerts are still off

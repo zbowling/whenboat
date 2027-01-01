@@ -295,6 +295,7 @@
     "parking.labelValidate": "Pag-validate",
     "parking.takeTicket": "Dalhin ang ticket sa paradahan at ipa-validate ito bago bumalik sa garahe",
     "parking.freeValidated": "Libre nang hanggang {n} oras kapag na-validate",
+    "parking.noOvernight": "Bawal magparada nang magdamag",
     "operator.demo": "Demo na iskedyul",
     "operator.timetable": "Iskedyul",
     "operator.timetableOne": "Iskedyul ng {name}",

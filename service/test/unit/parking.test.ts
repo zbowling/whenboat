@@ -249,7 +249,12 @@ describe("the region's lots", () => {
   it("keep the garages apart, where apps that need a price and a size don't look", () => {
     const [garage, ...others] = sfbay.parking!.garages;
     expect(others).toEqual([]);
-    expect(garage).toMatchObject({ terminal: "oakland", address: "101 Washington St", freeHours: 12 });
+    expect(garage).toMatchObject({
+      terminal: "oakland",
+      address: "101 Washington St",
+      freeHours: 12,
+      overnight: false,
+    });
     expect(lots.map((l) => l.terminal)).not.toContain("oakland");
   });
 

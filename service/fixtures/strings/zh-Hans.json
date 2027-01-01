@@ -295,6 +295,7 @@
     "parking.labelValidate": "停车票验证",
     "parking.takeTicket": "随身携带停车票，回停车场取车前先完成验证",
     "parking.freeValidated": "验证后最多免费停 {n} 小时",
+    "parking.noOvernight": "禁止过夜停车",
     "operator.demo": "演示时刻表",
     "operator.timetable": "时刻表",
     "operator.timetableOne": "{name} 时刻表",
