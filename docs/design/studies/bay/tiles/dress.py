@@ -180,7 +180,7 @@ def porch(wall, p, parts, gables, paint, trim, roof, eaves, here, flat):
         rise = 0
     if flat and low < .6 and not rise:
         p["awning"] = True
-        lean_to(wall, u0, u1, v0, max(v1, v0 + .5), trim, trim, .9)
+        lean_to(wall, u0, u1, v0, max(v1, v0 + .5), p["color"], p["color"], .9)  # its own color where one was given, or the trim's
         return
     if rise:
         block(wall, u0, u1, v0, v0 + .2, 0, LANDING, trim)
