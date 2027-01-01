@@ -22,6 +22,12 @@ check(json.dumps(GOOD | {"ends": [3, 4]}), 0)
 check(json.dumps(GOOD | {"top": "5 m"}), 0)
 check(json.dumps(GOOD | {"parts": [["win", 1, 2, 1], ["win", 1, 2, 1, "x"], ["door", 1, 2, 0, 2, "red"], ["win", 1, 2, 1, 2]]}), 1, 1)
 check(json.dumps(GOOD | {"parts": None, "wall": "white"}), 1, 0)
+short = "3 20 790 0 620 g s d8cfc0 ffffff; ^ 20 790 890; s 90 250 0 110; d 120 215 110 330 5a2b1c; w 340 520 120 270; z 1 2 3 4; w 340 x 1 2"
+told = next(homes.lines_of("Here:\n" + short))
+assert homes.usable(told) and told == dict(n=3, ends=[.2, 7.9], foot=0, top=6.2, roof="gable", door="seen", wall="d8cfc0", trim="ffffff", gables=[[.2, 7.9, 8.9]],
+                                           parts=[["steps", .9, 2.5, 0, 1.1], ["door", 1.2, 2.15, 1.1, 3.3, "5a2b1c"], ["win", 3.4, 5.2, 1.2, 2.7]]), told
+check(short.replace(" g s ", " tall s "), 0)
+assert homes.LONG not in homes.SHORT and homes.zlib.crc32(homes.ASK.encode()) % 10000 == 1374, "the question that earlier readings answered"
 print("answers: ok")
 
 with tempfile.TemporaryDirectory() as tmp:
@@ -62,5 +68,5 @@ again = dict(told, wall="000000")
 assert homefronts.merged([told], [again]) == [again] and len(homefronts.merged([told], [dict(again, faces=0)])) == 2
 with tempfile.TemporaryDirectory() as tmp:
     homefronts.save([told], Path(tmp) / "homes.json")
-    assert homefronts.load(Path(tmp) / "homes.json") == [{k: told[k] for k in homefronts.LINE}]
+    assert homefronts.load(Path(tmp) / "homes.json") == [{k: told[k] for k in homefronts.LINE if k in told}]
 print("the generator's file: ok")

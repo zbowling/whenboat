@@ -9,14 +9,14 @@ ENTRY = 1.1, 2.1  # metres that an entrance is wide and tall when only its steps
 
 
 def check(t):
-    """The parts as dicts, in metres on the ruler with z from the ground: kind, x0, x1, z0, z1, color and `sure`. Then the remarks, as (code, words)."""
+    """The parts as dicts, in metres on the ruler with z from the ground: kind, x0, x1, z0, z1, color and `sure`. Then the remarks, as (code, words, the part as it was read)."""
     parts, said = [], []
-    for p in t["parts"]:
-        q = dict(kind=p[0], x0=min(p[1:3]), x1=max(p[1:3]), z0=min(p[3:5]) - t["foot"], z1=max(p[3:5]) - t["foot"], color=p[5] if len(p) > 5 else None, sure=True)
+    for n, p in enumerate(t["parts"]):
+        q = dict(kind=p[0], x0=min(p[1:3]), x1=max(p[1:3]), z0=min(p[3:5]) - t["foot"], z1=max(p[3:5]) - t["foot"], color=p[5] if len(p) > 5 else None, sure=True, twice=n in t.get("sure", []))
         q["x0"], q["x1"] = max(q["x0"], t["ends"][0]), min(q["x1"], t["ends"][1])
-        if q["x1"] - q["x0"] >= .2 and q["z1"] - q["z0"] >= .15 and q["kind"] in KINDS:
+        if q["x1"] - q["x0"] >= .2 and q["z1"] - q["z0"] >= .15 and q["kind"] in KINDS | {"entry"}:
             parts.append(q)
-    say = lambda code, p, words: said.append((code, f"{p['kind']} at {p['x0']:.1f} to {p['x1']:.1f} m, {p['z0']:.1f} m up: {words}"))
+    say = lambda code, p, words: said.append((code, f"{p['kind']} at {p['x0']:.1f} to {p['x1']:.1f} m, {p['z0']:.1f} m up: {words}", dict(p)))
     eaves = t["top"] - t["foot"]
     some = lambda *kinds: [p for p in parts if p["kind"] in kinds]
 
@@ -32,7 +32,7 @@ def check(t):
             p["z0"] = 0
     # Doors are as tall as people.
     for p in some("door"):
-        if p["z1"] - p["z0"] < LEAST or wide(p) < .5:
+        if not p["twice"] and (p["z1"] - p["z0"] < LEAST or wide(p) < .5):
             say("door-small", p, "drawn as a window")
             p["kind"] = "win"
     # A part read twice is drawn once.
@@ -59,13 +59,13 @@ def check(t):
     for p in doors:
         p["by"] = led(p, parts)
     for p in doors:
-        if p["by"]:
+        if p["by"] or p["twice"] and p["z0"] > 1.9:
             continue
         other = any(q["by"] for q in doors) or some("entry")
         if p["z0"] > 1.9:
             say("door-high", p, "drawn as a window, since nothing leads up to it")
             p["kind"] = "win"
-        elif other:
+        elif other and not p["twice"]:
             say("door-sill", p, "drawn as a window, since there is wall under it and another door has a way to it")
             p["kind"] = "win"
         else:
@@ -74,7 +74,7 @@ def check(t):
             p["by"] = "steps"
     # A guess stands only where something leads to it.
     if t.get("door") == "guessed":
-        for p in [p for p in some("door") if p["by"] != "steps" and not under(p, some("porch"))]:
+        for p in [p for p in some("door") if not p["twice"] and p["by"] != "steps" and not under(p, some("porch"))]:
             say("door-guess", p, "left out, nothing shows it")
             parts.remove(p)
         for p in some("door"):

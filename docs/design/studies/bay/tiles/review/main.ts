@@ -114,6 +114,11 @@ if (alone) {
     if (tiles.loading) changed = performance.now();
     await new Promise((done) => setTimeout(done, 16));
   }
+  // With `before`, trees and lamps that stand more metres than that before the middle of the picture are cut away.
+  if (q.has("before")) {
+    view.near = Math.max(view.near, view.position.distanceTo(at) - g("before", 5) / METRES);
+    view.updateProjectionMatrix();
+  }
   const night = q.get("light") === "night";
   look.render(renderer, scene, view, {
     ms: Date.UTC(2026, 11, 8, night ? 4 : 20),
