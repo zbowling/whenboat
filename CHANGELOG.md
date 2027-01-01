@@ -76,6 +76,9 @@ shipped alongside.
   over garages, shops with awnings, brick warehouses and glass offices. Walls
   show their siding, shingles or brick, and windows light up after dark. On the
   web board, iPhone, iPad, Mac and Android.
+- On a few blocks in Alameda, the 3D map's homes have their real colors,
+  windows, doors, bays, porches and steps. On the web board, iPhone, iPad, Mac
+  and Android.
 - The Posey and Webster Street tubes have their entrances on the web's 3D
   map, with roads that go down into them, in Alameda and Oakland.
 - On the web's 3D map, Oakland's and Berkeley's streets pass under the
