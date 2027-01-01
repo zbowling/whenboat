@@ -154,7 +154,15 @@ def track(path):
     fast = np.flatnonzero(speed > SLOW)
     if len(fast):
         heading = heading[fast[abs(np.arange(len(t_))[:, None] - fast).argmin(1)]]
-    return dict(t=t_, x=x_, y=y_, heading=heading, speed=speed, bad=int((~good).sum()), start=raw[keep[0]][6], told=told, lean=lean)
+    # Parts that nobody may look at: FILE.skip.json beside the video lists them as [from, to] in seconds. They are taken out of the drive here, for every command.
+    hidden, beside = np.zeros(len(t_), bool), Path(path).with_suffix(".skip.json")
+    for a, b in json.loads(beside.read_text()) if beside.exists() else ():
+        hidden |= (t_ >= a) & (t_ <= b)
+    hold = ~hidden
+    if not hold.any():
+        sys.exit(f"{path}: all of it is skipped")
+    private = np.column_stack([x_, y_])[hidden | (np.arange(len(t_)) == 0) | (np.arange(len(t_)) == len(t_) - 1)]
+    return dict(t=t_[hold], x=x_[hold], y=y_[hold], heading=heading[hold], speed=speed[hold], bad=int((~good).sum()), start=raw[keep[0]][6], told=told, lean=lean, private=private)
 
 
 # The picture
