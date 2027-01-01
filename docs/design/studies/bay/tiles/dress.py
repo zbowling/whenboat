@@ -11,20 +11,30 @@ LANDING = 1.4     # metres that a porch stands out
 RAIL = .9         # metres from the floor to a rail
 
 
-def over(b, a, c):
-    """What the map has above the wall from a to c: how high the triangle of wall on it is, or 0, and the slope of a roof that leans back from it."""
+def part(b, a, c):
+    """The number of the part of a home whose wall runs from a to c, and whether that wall is at its end in y. None, None if it has no such part."""
     middle = (a + c) / 2
-    for p in b["parts"] if b["kind"] == "home" else []:
+    for n, p in enumerate(b["parts"] if b["kind"] == "home" else []):
         x0, y0, x1, y1 = p["box"]
         cos, sin = math.cos(b["turn"]), math.sin(b["turn"])
         d = middle - b["middle"]
         x, y = d[0] * cos + d[1] * sin + b["middle"][0], d[1] * cos - d[0] * sin + b["middle"][1]
         ends, sides = min(abs(y - y0), abs(y - y1)) < .2 and x0 < x < x1, min(abs(x - x0), abs(x - x1)) < .2 and y0 < y < y1
         if ends or sides:
-            if p["kind"] == ("x" if ends else "y"):
-                return p["rise"], 0.
-            return 0., p["rise"] / (min(x1 - x0, y1 - y0) / 2 if p["kind"] == "hip" else (y1 - y0 if ends else x1 - x0) / 2)
-    return 0., 0.
+            return n, ends
+    return None, None
+
+
+def over(b, a, c):
+    """What the map has above the wall from a to c: how high the triangle of wall on it is, or 0, and the slope of a roof that leans back from it."""
+    n, ends = part(b, a, c)
+    if n is None:
+        return 0., 0.
+    p = b["parts"][n]
+    x0, y0, x1, y1 = p["box"]
+    if p["kind"] == ("x" if ends else "y"):
+        return p["rise"], 0.
+    return 0., p["rise"] / (min(x1 - x0, y1 - y0) / 2 if p["kind"] == "hip" else (y1 - y0 if ends else x1 - x0) / 2)
 
 
 def gable(wall, u0, u1, low, rise, paint, roof, out=.4, deep=0.):
@@ -322,18 +332,21 @@ def dress(m, b, t):
 
     bays = [p for p in of("bay") if p["u1"] - p["u0"] > 1.2]
     for n, p in enumerate(bays):
-        p["v1"] = min(p["v1"], eaves - .1)
-        p["windows"] = []
+        # On a triangle of wall it can be higher than the eaves. Otherwise it goes down under them, with its windows.
+        side = max(abs(u - wall.long / 2) for u in (p["u0"], p["u1"])) / (wall.long / 2)
+        high = max(0, p["v1"] - eaves - here * max(0, 1 - side) + .1)
+        down = min(high, p["v0"])
+        p.update(read=(p["v0"], p["v1"]), down=down, v0=p["v0"] - down, v1=p["v1"] - high, windows=[])
         if any(openings_shared(p, q) > .3 for q in bays[:n]):
             p["gone"] = True
     bays = [p for p in bays if "gone" not in p]
     for p in of("win", "arch"):
         p["arch"] = .5 * (p["u1"] - p["u0"]) if p["kind"] == "arch" else 0
         mid, level = (p["u0"] + p["u1"]) / 2, (p["v0"] + p["v1"]) / 2
-        if level > eaves:
+        if home := next((q for q in bays if q["u0"] < mid < q["u1"] and q["read"][0] < level < q["read"][1]), None):
+            home["windows"].append(dict(p, v0=p["v0"] - home["down"], v1=p["v1"] - home["down"]))
+        elif level > eaves:
             attic(p)
-        elif home := next((q for q in bays if q["u0"] < mid < q["u1"] and q["v0"] < level < q["v1"]), None):
-            home["windows"].append(p)
         else:
             glass(wall, on(p).at(p["u0"], 0, 0)[:2], on(p).at(p["u1"], 0, 0)[:2], p["v0"], min(p["v1"], t["tall"] - .1), trim, p["arch"])
     for p in bays:
@@ -351,6 +364,9 @@ def dress(m, b, t):
             continue
         on(p).flat(p["u0"] - .12, p["u1"] + .12, p["v0"], min(p["v1"] + .12, t["tall"]), trim, 1)
         on(p).flat(p["u0"], p["u1"], p["v0"], v1, p["color"], 2)
+        if p["u1"] - p["u0"] > 1.4:  # two doors, or the two halves of one
+            mid = (p["u0"] + p["u1"]) / 2
+            on(p).flat(mid - .06, mid + .06, p["v0"], v1, trim, 3)
     for p in of("steps"):
         floor, u0, u1, out = p["v1"], p["u0"], p["u1"], 0
         away = lambda q: max(0, u0 - q["u1"], q["u0"] - u1)

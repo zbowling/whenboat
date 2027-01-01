@@ -38,6 +38,11 @@ def check(t):
         if not p["twice"] and (p["z1"] - p["z0"] < LEAST or wide(p) < .5):
             say("door-small", p, "drawn as a window")
             p["kind"] = "win"
+    # A narrow window down to the ground, away from any door, is an entrance: glass beside a door stands right next to it.
+    for p in some("win"):
+        if p["z0"] < .2 and p["z1"] - p["z0"] >= LEAST and .6 <= wide(p) <= 1.4 and not any(beside(p, q) < 1 and q["z0"] < 1.2 for q in some("door", "garage")):
+            say("win-ground", p, "drawn as a recess, since it starts at the ground")
+            p.update(kind="entry", z0=0, z1=min([max(p["z1"], 2.), *(q["z0"] - .1 for q in parts if q is not p and q["z0"] >= p["z1"] and shared(dict(p, z0=0, z1=1), dict(q, z0=0, z1=1)) > 0)]))
     # A part read twice is drawn once.
     for p in some("win", "arch", "door", "garage"):
         for q in parts:

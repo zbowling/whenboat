@@ -322,8 +322,9 @@ def dress(m, put, b, kind, grid, level, over, facing, shops=()):
                                 window(put, plain, u, high - 2.15, 1., high - .65, glass(1))
                 else:
                     row(3.4, .95, .15, 1., 1.45)
-                if not flat:
-                    plain.box(q.w / 2, .42, high - .28, q.w + .7, high - .02, TRIM)
+                # A wall that hides the roof has no eaves, and those of the walls beside it end at it.
+                if not flat and not (b.get("flush") and over(b, *q.spot(q.w / 2, 0))[0] >= 999):
+                    plain.box(q.w / 2, .42, high - .28, q.w + (0 if b.get("flush") else .7), high - .02, TRIM)
             elif kind == "flats":
                 row(3., 1.35, .1, .95, 1.5)
                 if front:

@@ -87,6 +87,12 @@ assert homefronts.mark([], box, [told]) == [], "a square without homes"
 west = dict(homefronts.entry(dict(form, a=[walls[2][0][0], foot[1] + 12], b=walls[2][0].tolist())), wall="010203")
 two = homefronts.mark(row, box, [told, west])[2]
 assert len(two["seen"]) == 2 and two["side"] == "aabbcc", "a corner house has two fronts"
+# A hipped roof leans back from every side, on the main part of a home only.
+home = dict(row[2], kind="home", turn=0., roof="b9ada0", parts=[dict(box=row[2]["outline"].bounds, eaves=5., rise=2., kind="x")])
+roofs = lambda b, **more: [p["kind"] for p in homefronts.mark([b], box, [dict(told, **more)])[0]["parts"]]
+wing = dict(home, parts=[dict(home["parts"][0], box=(0, 0, 9, 9)), *home["parts"]])
+assert roofs(home, roof="hip", gables=[]) == ["hip"] and roofs(home, roof="gable") == ["x"] and roofs(wing, roof="hip", gables=[]) == ["x", "x"]
+assert roofs(home, roof="hip", gables=[[0, 8, 7]]) == ["x"], "a wide gable is no hip"
 again = dict(told, wall="000000")
 assert homefronts.merged([told], [again]) == [again] and len(homefronts.merged([told], [dict(again, faces=0)])) == 2
 with tempfile.TemporaryDirectory() as tmp:
