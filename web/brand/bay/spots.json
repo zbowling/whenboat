@@ -98,6 +98,13 @@
     {"name": "Homes that stand by themselves in west Berkeley", "at": [-122.2835, 37.865], "across": 200, "homes": 260},
     {"name": "Homes that stand by themselves in Sausalito", "at": [-122.485, 37.858], "across": 200, "homes": 190},
     {"name": "Homes that stand by themselves in Vallejo", "at": [-122.256, 38.101], "across": 200, "homes": 65},
-    {"name": "Homes that stand by themselves in east Oakland", "at": [-122.221, 37.79], "across": 200, "homes": 210}
+    {"name": "Homes that stand by themselves in east Oakland", "at": [-122.221, 37.79], "across": 200, "homes": 210},
+    {"name": "Alameda Marina Office", "landmark": "alameda_marina_1", "at": [-122.24996, 37.77508], "across": 25, "by": "tiles", "count": 820, "top": [14, 18]},
+    {"name": "Alameda Marina townhouses", "landmark": "alameda_marina_2", "at": [-122.24684, 37.77378], "across": 22, "by": "tiles", "count": 690, "top": [19, 24]},
+    {"name": "Marina townhouses", "landmark": "alameda_marina_4", "at": [-122.24792, 37.77426], "across": 24, "by": "tiles", "count": 1230, "top": [17, 22]},
+    {"name": "Acapulco Restaurant", "landmark": "alameda_lincoln_acapulco", "at": [-122.24807, 37.76934], "across": 16, "by": "tiles", "count": 470, "top": [13, 16]},
+    {"name": "Marina townhouses on Clement Avenue", "landmark": "alameda_marina_3", "at": [-122.24745, 37.77406], "across": 22, "by": "tiles", "count": 560, "top": [18, 23]},
+    {"name": "Alameda Grocery", "landmark": "alameda_lincoln_grocery", "at": [-122.25082, 37.77104], "across": 17, "by": "tiles", "count": 320, "top": [13, 17]},
+    {"name": "The Launch Apartments", "landmark": "alameda_the_launch", "at": [-122.25116, 37.77603], "across": 95, "by": "tiles", "count": 2280, "top": [20, 26]}
   ]
 }
