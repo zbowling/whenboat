@@ -161,7 +161,7 @@ def lean_to(wall, u0, u1, v0, v1, roof, trim, out=LANDING + .15):
 
 
 def porch(wall, p, parts, gables, paint, trim, roof, eaves, here, flat):
-    """A roof over an entrance. With a door under it, it stands on posts on a floor as high as the door's sill. Without one it is an awning on the wall, and so it is over a door at street level where the building's roof is `flat`, as on a shop."""
+    """A roof over an entrance. With a door under it, it stands on posts on a floor as high as the door's sill. Without one it is an awning on the wall, and so it is on a shop: over a door at street level where the building's roof is `flat`, when it is as tall as cloth hangs or over glass that nearly reaches the ground."""
     u0, u1, v0, v1 = p["u0"], p["u1"], p["v0"], p["v1"]
     doors = [q for q in parts if q["kind"] in ("door", "entry") and u0 - .3 < (q["u0"] + q["u1"]) / 2 < u1 + .3 and v0 - q["v0"] >= 1.7]
     # Two doors under one roof can be a floor apart, and the floor is the upper one's.
@@ -178,7 +178,12 @@ def porch(wall, p, parts, gables, paint, trim, roof, eaves, here, flat):
         rise = min(v1 - v0 - .2, .5 * (u1 - u0))  # as tall as that, it has a gable of its own
     else:
         rise = 0
-    if flat and low < .6 and not rise:
+    glazed = any(q["kind"] in ("win", "arch") and q["v0"] < .75 and q["v1"] < v0 + .5 and q["u1"] - q["u0"] > 1.5 and u0 < (q["u0"] + q["u1"]) / 2 < u1 for q in parts)
+    if flat and low < .6 and not rise and u1 - u0 < 2.6 and v1 - v0 < .8 and not glazed:
+        p["awning"] = True
+        wall.block(u0, u1, v0, max(v1, v0 + .2), .9, trim)  # a slab over the door, which needs no posts
+        return
+    if flat and low < .6 and not rise and (v1 - v0 >= .8 or glazed):
         p["awning"] = True
         lean_to(wall, u0, u1, v0, max(v1, v0 + .5), p["color"], p["color"], .9)  # its own color where one was given, or the trim's
         return
@@ -262,6 +267,18 @@ def dress(m, b, t):
                 if v1 - v0 > .3:
                     glass(plane, plane.at(p["u0"], 0, 0)[:2], plane.at(p["u1"], 0, 0)[:2], v0, v1, trim)
                 return
+        lowered(p)
+
+    def lowered(p):
+        """A window across the eaves where no gable is, as in a raised part of the wall: right under them, if there is room."""
+        v0, v1 = p["v0"] - (p["v1"] - eaves + .15), eaves - .15
+        room = max([0, *(q["v1"] + .1 for q in of("win", "arch", "door", "garage", "porch") if q is not p and min(p["u1"], q["u1"]) > max(p["u0"], q["u0"]) and q["v0"] < p["v0"])])
+        v0 = max(v0, room)
+        if p["v0"] < eaves and v1 - v0 > .5:
+            glass(wall, wall.at(p["u0"], 0, 0)[:2], wall.at(p["u1"], 0, 0)[:2], v0, v1, trim)
+        else:
+            said.append(("win-high", f"win at {p['x0']:.1f} to {p['x1']:.1f} m, {p['z0']:.1f} m up: left out, there is no wall", dict(p)))
+
     bays = [p for p in of("bay") if p["u1"] - p["u0"] > 1.2]
     for n, p in enumerate(bays):
         p["v1"] = min(p["v1"], eaves - .1)

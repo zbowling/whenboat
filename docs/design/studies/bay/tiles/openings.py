@@ -110,6 +110,11 @@ def check(t):
         else:
             say("steps-entry", p, "a recess added at their top")
             parts.append(new)
+    # A roof with nothing under it, neither a door nor a window, is what shows of a porch that something hides.
+    for p in some("porch"):
+        if not any(min(p["x1"], q["x1"]) - max(p["x0"], q["x0"]) > .2 and q["z0"] < p["z0"] for q in parts if q["kind"] not in ("porch", "brick", "bay")):
+            say("porch-blind", p, "left out, nothing is under it")
+            parts.remove(p)
     return parts, said
 
 
