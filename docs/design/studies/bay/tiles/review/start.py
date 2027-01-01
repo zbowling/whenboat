@@ -42,7 +42,7 @@ def main(work, name, lon, lat, folder=HERE.parent / "landmarks"):
     gx, gy = np.meshgrid(np.arange(a, q.bounds[2], 1), np.arange(b, q.bounds[3], 1))
     on = sh.contains_xy(q, gx, gy)
     top = region.pick(gx[on], gy[on], lambda g, a, b: g.sample("solid", a, b, 0) - g.ground(a, b))
-    place = f.degrees(c.x, c.y)
+    place = f.degrees(c.x + f.SCAN[0], c.y + f.SCAN[1])
     site = own.buffer(1.5, join_style="mitre").simplify(.8)
     say = lambda ring: ", ".join(f"({u:.1f}, {v:.1f})" for u, v in list(ring.coords)[:-1])
     path.write_text(f'''"""{name.replace("_", " ").capitalize()}."""

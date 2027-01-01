@@ -16,7 +16,8 @@ def names():
 class Landmark:
     def __init__(self, name):
         self.name, self.code = name, importlib.import_module(f"landmarks.{name}")
-        self.x, self.y = (float(v) for v in f.table(*self.code.PLACE))
+        # A landmark is drawn from the scan, so it moves onto the maps with it.
+        self.x, self.y = (float(v - off) for v, off in zip(f.table(*self.code.PLACE), f.SCAN))
         self.turn = getattr(self.code, "TURN", 0)
         self.site = self.place(self.code.SITE)
         # Where the model has a ground of its own, lower than the land around it.

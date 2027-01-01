@@ -70,6 +70,12 @@ Then pack the tiles for the apps ([how](../../../../domain/content-packs.md#chan
 | `split.py` | Which triangles of `bay.glb` each tile replaces |
 | `blocks.py` | The tiles merged by fours each way and simplified, with low buildings joined into masses, for the view from farthest out |
 
+## Scans and maps
+
+The scans and the maps count their degrees from slightly different zeros (NAD 83 and WGS 84), so a scan lies about 1 m east of the
+map. `SCAN` in `frame.py` moves it back, and every reader of a scan starts from `frame.scanned`. Landmarks are drawn from the
+scan, so `landmarks/__init__.py` moves them by the same amount: give their place as the scan has it.
+
 ## Landmarks stay
 
 `KEEP` in `frame.py` lists the ground of the models built by hand: the Ferry Building and its gates,

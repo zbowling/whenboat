@@ -43,8 +43,8 @@ TREES = ["6fa05f", "5d9157", "82ad66", "4f8453"]
 class Grid:
     """A tile's laser scan and photo, read at any place in real metres."""
 
-    def __init__(self, path, box, under=(), roofs=()):
-        self.x, self.y = box[:2]
+    def __init__(self, path, corner, under=(), roofs=()):
+        self.x, self.y = corner
         self.data = dict(np.load(path))
         self.clear(under)
         self.uncover(roofs)
@@ -132,7 +132,7 @@ class Region:
                 if (i, j) not in self.grids:
                     data = np.load(path)
                     g = Grid.__new__(Grid)
-                    g.x, g.y = f.bounds(i, j, f.EDGE)[:2]
+                    g.x, g.y = f.scanned(i, j)
                     g.data = {k: data[k] for k in self.layers}
                     g.clear(self.under)
                     g.level()
@@ -181,7 +181,7 @@ class Survey:
                 self.grids[i, j] = data and {k: data[k][::n, ::n].copy() for k, n in (("ground", self.STEP), ("photo", self.STEP // 2))}
             if self.grids[i, j]:
                 here, a = (tiles == (i, j)).all(1), self.grids[i, j][layer]
-                x0, y0 = f.bounds(i, j, f.EDGE)[:2]
+                x0, y0 = f.scanned(i, j)
                 row, col = (np.clip(((v[here] - low) / f.CELL / self.STEP).astype(int), 0, n - 1) for v, low, n in ((y, y0, a.shape[0]), (x, x0, a.shape[1])))
                 out[here] = a[row, col].reshape(len(row), -1)
         return out
@@ -689,7 +689,7 @@ def tile(world, high, cache, out, area, i, j):
     square = sh.box(*box)
     hill = square.intersects(yerba.HILL)
     wide = square.buffer(40, join_style="mitre")
-    grid = Grid(Path(cache) / f"{area}-{i}-{j}.npz", f.bounds(i, j, f.EDGE), world.under,
+    grid = Grid(Path(cache) / f"{area}-{i}-{j}.npz", f.scanned(i, j), world.under,
                 [q for q, _ in (world.homes[n] for n in world.home_tree.query(wide)) if q.area > 1500])
 
     def near(items):
