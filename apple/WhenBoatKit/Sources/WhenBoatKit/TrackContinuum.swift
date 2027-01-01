@@ -187,7 +187,9 @@ extension Engine {
             L10n.tr(lang, "row.cannot.bike"), L10n.tr(lang, "row.cannot.drive"), L10n.tr(lang, "track.status.boarding"),
             L10n.tr(lang, "track.status.boardingMight"), L10n.tr(lang, "track.status.boardingCannot.walk"),
             L10n.tr(lang, "track.status.boardingCannot.bike"), L10n.tr(lang, "track.status.boardingCannot.drive"),
-            L10n.tr(lang, "row.departed"),
+            L10n.tr(lang, "row.departed"), L10n.tr(lang, "gate.departsInHrMin", ["h": "2", "m": "58"]),
+            L10n.tr(lang, "gate.departsAt", time), L10n.tr(lang, "gate.departingNow"), L10n.tr(lang, "arrival.row", time),
+            L10n.tr(lang, "arrival.rowDay", time.merging(["day": L10n.tr(lang, "day.tomorrow")]) { $1 }),
         ].map { RailCaption(title: title, status: $0) }
     }
 
@@ -236,7 +238,7 @@ extension Engine {
         noun: L10n.Noun = .ferry, slowestMinutes: Int? = nil
     ) -> Rail {
         let zone = board.timeZone
-        let leaving = answer.state == .leave || answer.state == .leaveNow
+        let leaving = answer.state.hasBoat
         let p = leaving ? answer.primary : nil
         // The rail's day is today at the terminal, as the answer's: never the mode's primary (spec §3.1).
         let date = WBTime.localDate(now, zone)
@@ -315,7 +317,7 @@ extension Engine {
             boats.append(
                 RailBoat(
                     sailingId: e.sailing.id, role: role, next: next,
-                    reach: role == .pastLeave ? ctx.reach(e).map { $0 == .tight ? .tight : .cannot } : nil,
+                    reach: role == .pastLeave ? trackReach(e, ctx) : nil,
                     phase: phase(e, now: now) ?? .approaching, look: look, minutesToDock: minutes, dockAt: t.dockAt,
                     boardingEnd: t.boardingEnd, departsAt: t.departsAt,
                     minutesSinceDeparture: role == .departed ? Int(railFloorDiv(n - WBTime.millis(t.departsAt), railMinute)) : nil))
@@ -327,7 +329,7 @@ extension Engine {
             buoyMinutes = m > 0 && m < window ? m : nil
         }
 
-        let words = RailWords(answer: answer, plan: plan, here: here, zone: zone, style: style, lang: lang, noun: noun)
+        let words = RailWords(answer: answer, now: now, plan: plan, here: here, zone: zone, style: style, lang: lang, noun: noun)
         let marks = railMarks(boats, evaluated: evaluated, buoyMinutes: buoyMinutes, words: words)
         var candidates: [Date] = []
         for b in boats {
@@ -349,6 +351,7 @@ extension Engine {
     /// What the words depend on besides the boats: the answer's state, the plan and location (the buoy's plan words), and how to say it.
     struct RailWords {
         let answer: Answer
+        let now: Date
         let plan: Plan
         let here: Here?
         let zone: String
@@ -374,6 +377,11 @@ extension Engine {
             let title = tr("track.title.\(noun.rawValue)", ["time": visible(e.scheduled)])
             let said = tr("track.title.\(noun.rawValue)", ["time": heard(e.scheduled)])
             let boarding = b.phase == .boarding
+            if let gate = gateWords(b, e, context) {
+                marks.append(
+                    RailMark(id: b.sailingId, title: title, status: gate.status, spoken: L10n.sentences(lang, [said] + gate.spoken)))
+                continue
+            }
             var status: String
             var parts: [String]
             switch b.role {

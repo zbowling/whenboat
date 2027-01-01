@@ -86,11 +86,10 @@ public struct FixedPair: Hashable, Sendable {
 
     /// Keeps settings on the pair: browsing it in the chosen way (`outbound`
     /// when none is, as after Reset), with the time to that way's FROM
-    /// terminal and no commute flip. Idempotent.
+    /// terminal. Idempotent.
     public func shape(_ s: UserSettings) -> UserSettings {
         var s = s
         s.browsing = true
-        s.directionOverride = nil
         s.browseRoute = route(way(in: s))
         s.browseAccessMinutes = minutes(to: s.browseRoute.from, in: s)
         return s

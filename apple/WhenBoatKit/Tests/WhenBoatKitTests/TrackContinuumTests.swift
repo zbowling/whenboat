@@ -13,11 +13,13 @@ enum ContinuumFixture {
 
     static func run(_ c: [String: Any], _ style: ClockStyle, lang: String = "en") throws -> (Answer, Rail) {
         let board = Fixtures.decode(DepartureBoard.self, c["board"]!)
-        let plan = Fixtures.decode(Plan.self, c["plan"]!)
+        // At the from-terminal, and with a boat picked, when the case says so.
+        let plan = ArriveFixtureTests.plan(c, c)
         let now = try #require(Fixtures.date(c["now"]))
         let here = Fixtures.here(c["here"])
         let a = Engine.answer(
-            board: board, now: now, plan: plan, here: here, deviceTimeZone: c["deviceTimeZone"] as! String, style: style, lang: lang)
+            board: board, now: now, plan: plan, here: here, deviceTimeZone: c["deviceTimeZone"] as! String, style: style, lang: lang,
+            picked: c["picked"] as? String)
         let rail = Engine.continuum(
             answer: a, board: board, plan: plan, here: here, now: now, style: style, lang: lang,
             noun: L10n.noun(c["noun"] as! String), slowestMinutes: c["slowestMinutes"] as? Int)
@@ -124,9 +126,74 @@ struct TrackContinuumTests {
         let e = c["expect"] as! [String: Any]
         let (a, r) = try ContinuumFixture.run(c, k.style)
         let answer = e["answer"] as! [String: Any]
-        #expect(a.state.rawValue == answer["state"] as! String)
+        #expect(a.state == TrackFixture.state(answer["state"], c))
         #expect(a.text.headline == (answer["headline"] as! [String: String])[k.style.rawValue])
         ContinuumFixture.check(r, e["rail"] as! [String: Any], k.style, lang: "en", noun: c["noun"] as! String)
+    }
+
+    /// The notes, the next line, the spoken answer, the rows and the footnote of the answer the rail is for, in the
+    /// cases that list them.
+    @Test func notesRowsAndFootnotes() throws {
+        var checked = Set<String>()
+        for c in ContinuumFixture.cases {
+            let e = c["expect"] as! [String: Any]
+            for style in ClockStyle.allCases {
+                let name = ContinuumCase(id: c["id"] as! String, style: style).testDescription
+                func want<T>(_ part: String, _ source: [String: Any]) -> [T]? {
+                    guard let found = (source[part] as? [String: Any])?[style.rawValue] else { return nil }
+                    checked.insert(part)
+                    return found as? [T]
+                }
+                let (a, _) = try ContinuumFixture.run(c, style)
+                if let notes: [String] = want("notes", e["answer"] as! [String: Any]) { #expect(a.text.notes == notes, "\(name)") }
+                for (part, got) in [("next", a.text.next), ("spoken", a.spoken)] {
+                    guard let words = (e["answer"] as! [String: Any])[part] as? [String: String] else { continue }
+                    checked.insert(part)
+                    #expect(got == words[style.rawValue], "\(name)")
+                }
+                if let rows: [[String: Any]] = want("rows", e) {
+                    let got = Engine.rows(
+                        board: Fixtures.decode(DepartureBoard.self, c["board"]!), now: try #require(Fixtures.date(c["now"])),
+                        plan: ArriveFixtureTests.plan(c, c), here: Fixtures.here(c["here"]), style: style)
+                    #expect(
+                        got.map { [$0.sailingId, $0.text, $0.spoken, $0.arrival, $0.arrivalSpoken] }
+                            == rows.map { r in ["sailingId", "status", "spoken", "arrival", "arrivalSpoken"].map { r[$0] as? String } },
+                        "\(name)")
+                }
+                if let spoken: [Any] = want("footnoteSpoken", e) {
+                    let segments: [Any]? = want("footnoteSegments", e)
+                    Fixtures.expectSegments(a.footnote, segments, spoken: spoken, name)
+                }
+            }
+        }
+        #expect(checked == ["notes", "next", "spoken", "rows", "footnoteSegments", "footnoteSpoken"])
+    }
+
+    /// 11:25 PM with the 11:20 still in port, and a walking estimate from here: the answer counts to the 12:30 AM, and
+    /// its note about the 11:20 has reach words. They come from the travel table, so the footnote credits it, also at
+    /// the terminal, where the 11:20's row has none.
+    @Test(arguments: [true, false])
+    func reachWordsInTheNoteAreCredited(atFrom: Bool) throws {
+        let c = ContinuumFixture.byId("at-the-terminal-after-midnight-2300")
+        let id = ((c["board"] as! [String: Any])["sailings"] as! [[String: Any]])[0]["id"] as! String
+        let now = WBTime.parse("2026-12-07T23:25:00-08:00")!
+        let late = ["predictedDeparture": "2026-12-07T23:35:00-08:00", "predictionObservedAt": "2026-12-07T23:24:00-08:00"]
+        let board = ArriveFixtureTests.board(["sailings": [id: late]], c)
+        var plan = ArriveFixtureTests.plan(c, c)
+        plan.trip?.atFrom = atFrom
+        func answer(_ here: Here?) -> Answer {
+            Engine.answer(board: board, now: now, plan: plan, here: here, deviceTimeZone: board.timeZone, style: .h12)
+        }
+        let band = TravelBand(loMinutes: 1, hiMinutes: 2, reachMinutes: 1, observedAt: now, confident: true)
+        let here = Here(mode: .walk, status: .band, band: band)
+        let found = answer(here)
+        #expect(found.state == .leave)
+        #expect(found.text.notes == ["Might make the 11:20 ferry if you leave now · est. 11:35"])
+        #expect(
+            Engine.rows(board: board, now: now, plan: plan, here: here, style: .h12)[0].text
+                == (atFrom ? "arrives 11:45" : "leave now · might make it"))
+        #expect(found.footnote.map(\.kind) == [.plan, .operator, .attribution])
+        #expect(answer(nil).footnote.map(\.kind) == [.plan, .operator], "with no estimate from here nothing is from the table")
     }
 
     @Test(

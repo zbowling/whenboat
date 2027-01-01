@@ -112,7 +112,8 @@ final class LiveTripController {
             guard replaced else { return false }
             if let before {
                 await model.showLiveActivity(
-                    key: key, board: board, sailingId: sailingId, access: before.accessMinutes, margin: before.marginMinutes)
+                    key: key, board: board, sailingId: sailingId, access: before.accessMinutes, margin: before.marginMinutes,
+                    byAlert: before.byAlert == true)
             } else {
                 await model.endLiveActivity(key: key)
             }
@@ -159,6 +160,8 @@ final class LiveTripController {
             return await refuse()
         }
         model.leftFor(board)
+        // An alert's countdown for another boat gives way to the trip.
+        await model.showDueLiveActivities()
         if let demo {
             // Debug: a scripted trip in place of OS location (`Demo location`).
             if let face = LiveActivities.activity(key)?.content.state.face {
@@ -187,7 +190,7 @@ final class LiveTripController {
         guard LiveActivities.trips.contains(where: { $0.activityId == trip.activityId }) else { return }
         ended(key: trip.key)
         model.reviewTripEnded()
-        await LiveActivities.stop(key: trip.key)
+        await LiveActivities.stop(key: trip.key, defaults: model.defaults)
     }
 
     /// The activity under `key` is ending (Stop, Reset).

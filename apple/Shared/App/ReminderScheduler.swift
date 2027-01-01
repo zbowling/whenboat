@@ -452,8 +452,7 @@ final class ReminderScheduler {
 
     /// The routine heads-up is retired with the commute windows it needed
     /// (docs/domain/commute-model.md section 8): every pending request of an
-    /// earlier build is removed. The stored flag stays, unused, for one
-    /// release.
+    /// earlier build is removed.
     func removeRetiredHeadsUps() async {
         let stale = await center.pendingNotificationRequests().map(\.identifier).filter {
             $0.hasPrefix(RetiredHeadsUp.identifierPrefix)

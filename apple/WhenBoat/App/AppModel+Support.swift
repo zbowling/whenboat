@@ -122,13 +122,7 @@ extension AppModel {
         // `-WBDemoLegacy YES`: the demo choices as an earlier build stored them (a saved
         // commute, schema 2), migrated here as at an update, for screenshots and UI tests.
         if UserDefaults.standard.bool(forKey: "WBDemoLegacy") {
-            var old = UserSettings()
-            old.schemaVersion = 2
-            old.commutes = [DemoData.commute]
-            old.defaultCommuteId = DemoData.commute.id
-            var raw = (try? JSONSerialization.jsonObject(with: SettingsCodec.encode(old))) as? [String: Any] ?? [:]
-            raw["schemaVersion"] = 2
-            if let data = try? JSONSerialization.data(withJSONObject: raw) { s = SettingsCodec.decode(data) }
+            s = DemoData.settingsFromACommute()
             return
         }
         #endif

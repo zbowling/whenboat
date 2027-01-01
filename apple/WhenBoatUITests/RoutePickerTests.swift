@@ -79,6 +79,22 @@ final class RoutePickerTests: XCTestCase, UITestSupport {
         attach(app, "route-picker-one-destination-board")
     }
 
+    /// Leaving from the terminal the trip goes to swaps the trip, though more than one boat route starts there.
+    func testTheTerminalYouAreGoingToAsLeavingFromSwapsTheTrip() throws {
+        let app = launch()
+        pick(app, "oakland")
+        XCTAssertTrue(shows(app, "route-from", "Oakland Ferry Terminal"))
+        app.buttons["route-to"].tap()
+        XCTAssertTrue(app.navigationBars["Going to"].waitForExistence(timeout: 5))
+        pick(app, "main-street-alameda")
+        XCTAssertTrue(shows(app, "route-to", "Main Street Alameda Ferry Terminal"))
+        app.buttons["route-from"].tap()
+        XCTAssertTrue(app.navigationBars["Leaving from"].waitForExistence(timeout: 5))
+        pick(app, "main-street-alameda")
+        XCTAssertTrue(shows(app, "route-from", "Main Street Alameda Ferry Terminal"))
+        XCTAssertTrue(shows(app, "route-to", "Oakland Ferry Terminal"), "the trip is swapped, not sent to its likely destination")
+    }
+
     /// `Near you` (commute-model.md "Near you: the picker's closest
     /// terminals"): at Alameda City Hall (a public landmark, an injected
     /// `Demo location` on the bundled timetable and travel table), the

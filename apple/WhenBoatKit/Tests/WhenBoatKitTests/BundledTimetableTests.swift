@@ -219,11 +219,9 @@ struct HeadlinePartsTests {
     @Test func splitsTheEnginesSpanishAnswer() throws {
         let store = SnapshotStore(directory: FileManager.default.temporaryDirectory.appendingPathComponent("wb-es-\(UUID().uuidString)"))
         DemoData.install(into: store, now: DemoData.screenshotInstant)
-        var settings = UserSettings()
-        settings.commutes = [DemoData.commute]
-        settings.defaultCommuteId = DemoData.commute.id
         let state = try #require(
-            ClockState.make(settings: settings, store: store, now: DemoData.screenshotInstant, deviceTimeZone: DemoData.zone, lang: "es"))
+            ClockState.make(
+                settings: demoTripSettings(), store: store, now: DemoData.screenshotInstant, deviceTimeZone: DemoData.zone, lang: "es"))
         #expect(state.answer.text.headline == "Sal de aquí en 12 min")
         let parts = try #require(state.answer.headlineParts(lang: state.lang))
         #expect(parts.lead == "Sal de aquí en")

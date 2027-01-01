@@ -26,6 +26,14 @@ struct LeavingFromSheet: View {
             }
             .endsForm(title: tr("ends.from"))
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button(tr("ends.done")) { dismiss() } } }
+            // From the location sheet's `Set a custom time`: their own minutes are asked for, and nothing is chosen.
+            .onChange(of: model.customTimeAsk, initial: true) { _, ask in
+                guard ask == .now else { return }
+                model.customTimeAsk = .none
+                picked = .other
+            }
+            // The trip changed under the map: its pin and minutes are the other terminal's.
+            .onChange(of: model.state?.from.id) { pinning = false }
             .navigationDestination(isPresented: $pinning) {
                 if let terminal = model.state?.from {
                     PinScreen(leg: .to, terminal: terminal, way: way == .other ? nil : way, inUse: inUse) { place, mode in
@@ -223,6 +231,8 @@ struct ArriveBySheet: View {
             }
         }
         .onAppear(perform: start)
+        // Another destination came on screen: the time and the place in the sheet were for the other one.
+        .onChange(of: model.state?.to.id) { dismiss() }
         .onChange(of: end?.minutes) { _, minutes in
             if started, let at, let minutes, let base = model.panelPick.ends?.base {
                 self.at = base.firstTime(keeping: at, afterMinutes: minutes, now: model.now)
@@ -537,53 +547,6 @@ private struct EndChoiceRow: View {
     }
 
     private var symbol: String { selected.map { $0 ? "largecircle.fill.circle" : "circle" } ?? "mappin.and.ellipse" }
-}
-
-/// The minutes the rider sets, under what they are for.
-private struct OwnMinutes: View {
-    let title: String
-    let selected: Int?
-    let choose: (Int) -> Void
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text(title).font(.wbLink).foregroundStyle(WB.ink)
-                .fixedSize(horizontal: false, vertical: true)
-                .accessibilityAddTraits(.isHeader)
-            MinuteChips(selected: selected, choose: choose)
-        }
-    }
-}
-
-/// Typical minutes from 5 to 90, and the rider's own number when it is another.
-private struct MinuteChips: View {
-    @Environment(AppModel.self) private var model
-    let selected: Int?
-    let choose: (Int) -> Void
-    @ScaledMetric(relativeTo: .footnote) private var chipWidth: CGFloat = 66
-
-    var body: some View {
-        let all = TripEnds.minuteChoices(including: selected)
-        LazyVGrid(columns: [GridItem(.adaptive(minimum: chipWidth), spacing: 8)], alignment: .leading, spacing: 8) {
-            ForEach(all, id: \.self) { n in
-                let on = n == selected
-                Button {
-                    choose(n)
-                } label: {
-                    Text("\(n) min").font(.wbNote).foregroundStyle(on ? WB.bg : WB.ink)
-                        .fixedSize()
-                        .frame(maxWidth: .infinity, minHeight: WB.Metric.tapTarget)
-                        .background(Capsule().fill(on ? WB.accent : WB.bg))
-                        .contentShape(Capsule())
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(L10n.tr(model.lang, "arrive.spoken.min", ["n": "\(n)"]))
-                .accessibilityAddTraits(on ? .isSelected : [])
-                .accessibilityIdentifier("minutes-\(n)")
-            }
-        }
-        .padding(.vertical, 4)
-    }
 }
 
 extension View {

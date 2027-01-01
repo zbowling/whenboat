@@ -139,7 +139,7 @@ struct RootView: View {
         .alert(
             TripSetup.Note.title,
             isPresented: Binding(
-                get: { model.migrationNote != nil && !model.isCovered }, set: { if !$0 { model.migrationNote = nil } })
+                get: { model.migrationNote != nil && !model.isCovered }, set: { if !$0 { model.closeMigrationNote() } })
         ) {
             Button("OK", role: .cancel) {}
         } message: {
@@ -175,7 +175,7 @@ struct WhenBoatCommands: Commands {
     var body: some Commands {
         CommandGroup(after: .newItem) {
             Button("Refresh Timetable") { Task { await model.refresh() } }.keyboardShortcut("r")
-            Button("Switch Direction") { model.flipDirection() }.keyboardShortcut("d")
+            Button("Switch Direction") { model.flipDirection() }.keyboardShortcut("d").disabled(model.heldTrip != nil)
             Button("Full Timetable") { model.presentedSheet = .timetable }.keyboardShortcut("t")
         }
         #if os(iOS)

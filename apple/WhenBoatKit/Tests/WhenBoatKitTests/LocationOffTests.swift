@@ -167,6 +167,50 @@ struct LocationOffTests {
         #expect(try JSONDecoder.wb.decode(TripDecision.self, from: Data(json.utf8)).locationOff == nil)
     }
 
+    // MARK: Set a custom time
+
+    /// The mode row is there once FROM has a time from here; a saved place has a row of its own.
+    @Test func theModeRowsMinutesAreOnlyForATripFromHere() {
+        let home = SavedPlace(id: "h", name: "Home", latE6: 0, lonE6: 0)
+        for end in [FromEnd.here, .own(20), .usual(12)] { #expect(end.countsFromHere, "\(end)") }
+        for end in [FromEnd.unset, .place(home, mode: .walk, minutes: 9)] { #expect(!end.countsFromHere, "\(end)") }
+    }
+
+    /// On my way ending, or a new fix, can turn the trip under an open sheet: what was set there was for the other terminal.
+    @Test func theSheetsOfATripCloseWhenItTurns() throws {
+        let sheet = HereSourceChecks.code(try HereSourceChecks.read("WhenBoat/Views/EndsSheets.swift"))
+        let from = try #require(sheet.range(of: "struct LeavingFromSheet: View {")).upperBound
+        let by = try #require(sheet.range(of: "struct ArriveBySheet: View {")).lowerBound
+        #expect(sheet[from..<by].contains(".onChange(of: model.state?.from.id) { pinning = false }"))
+        #expect(sheet[by...].contains(".onChange(of: model.state?.to.id) { dismiss() }"))
+    }
+
+    /// The views run only in the apps: `Set a custom time` asks for the minutes in the row or, with no row, in
+    /// `Leaving from`, and whichever asks clears it (the rating prompt waits for that).
+    @Test func setACustomTimeGoesStraightToTheMinutes() throws {
+        func code(_ path: String) throws -> String { HereSourceChecks.code(try HereSourceChecks.read(path)) }
+        let model = try code("WhenBoat/App/AppModel+LocationOff.swift")
+        #expect(model.contains("(config.fixedPair != nil || panelPick.ends?.from.countsFromHere == true)"))
+        let closed = try #require(model.range(of: "func sheetClosed() {")).upperBound
+        #expect(model[closed...].contains("customTimeAsk = showsModeRow || config.fixedPair == nil ? .now : .none"))
+        #expect(model[closed...].contains("if customTimeAsk == .now, !showsModeRow { presentedSheet = .leavingFrom }"))
+        let sheet = try code("WhenBoat/Views/EndsSheets.swift")
+        let from = try #require(sheet.range(of: "struct LeavingFromSheet: View {")).upperBound
+        let by = try #require(sheet.range(of: "struct ArriveBySheet: View {")).lowerBound
+        for (asker, opens) in [
+            (String(sheet[from..<by]), "picked = .other"), (try code("WhenBoat/Views/GettingThereRow.swift"), "asking = true"),
+        ] {
+            let ask = try #require(asker.range(of: ".onChange(of: model.customTimeAsk, initial: true) { _, ask in")).upperBound
+            let body = asker[ask...].prefix(260)
+            #expect(body.contains("guard ask == .now else { return }"))
+            #expect(body.contains("model.customTimeAsk = .none"))
+            #expect(body.contains(opens))
+        }
+        // The row is drawn exactly where the model says it is.
+        #expect(try code("WhenBoat/Views/EndsRoute.swift").contains("if model.showsModeRow { GettingThereRow("))
+        #expect(try code("Woodstock/Views/WoodstockScreen.swift").contains("let modes = model.showsModeRow"))
+    }
+
     @Test func theCountToTheBoatSplitsForTheBigNumber() {
         #expect(HeadlineParts(headline: "Departs in 32 min", departs: true) != nil)
         #expect(HeadlineParts(headline: "Departs in 32 min") == nil, "at the terminal it stays one line")

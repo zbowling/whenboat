@@ -28,8 +28,7 @@ enum TrackDemo {
             s.browsing = true
             s.browseRoute = .init(from: from, to: to)
         } else {
-            s.commutes = [DemoData.commute]
-            s.defaultCommuteId = DemoData.commute.id
+            s = demoTripSettings()
         }
         return try #require(ClockState.make(settings: s, store: store, now: now, deviceTimeZone: DemoData.zone))
     }

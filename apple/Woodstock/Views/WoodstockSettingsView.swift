@@ -58,6 +58,8 @@ struct WoodstockSettingsView: View {
                     if let m = model.store.manifest {
                         if let date = pair.lastDate(in: m.schedule, catalog: model.store.terminals) { VerifiedThroughRow(date: date) }
                         TimetableVersionRows(schedule: m.schedule)
+                    } else {
+                        NoTimetableRows()
                     }
                     // The timetable's attribution (the data's wording), then directly the disclaimer.
                     Text(

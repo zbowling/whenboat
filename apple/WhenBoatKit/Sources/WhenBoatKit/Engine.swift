@@ -132,6 +132,11 @@ public enum AnswerState: String, Codable, Sendable {
     case suspended
 }
 
+extension AnswerState {
+    /// The answer counts down to a boat the rider can take: the track lights it.
+    var hasBoat: Bool { self == .leave || self == .leaveNow || self == .atTerminal }
+}
+
 public struct AnswerText: Hashable, Sendable {
     /// The small line over the headline, only in state `suspended`: `Shuttle service`.
     public var lead: String?
@@ -200,6 +205,12 @@ public struct Evaluated: Sendable {
     public var estimateExpiry: Date? {
         guard estimate == .fresh, let obs = sailing.predictionObservedAt.flatMap(WBTime.parse) else { return nil }
         return obs.addingTimeInterval(Double(Engine.freshEstimateSeconds + 1))
+    }
+
+    /// Its timetable departure and arrival, for a line that names it after the answer's boat. An arrival that isn't
+    /// after the departure is no arrival, as in its row (`Labels.arrival`).
+    var nextFerry: Pace.NextFerry {
+        Pace.NextFerry(ferry: scheduled, arrival: sailing.scheduledArrival.flatMap(WBTime.parse).flatMap { $0 > scheduled ? $0 : nil })
     }
 }
 
@@ -297,7 +308,7 @@ public enum Engine {
         // With no time to it: the same countdown, for a rider who isn't there.
         let atGate =
             state == .atTerminal || state == .untimed
-            ? primary.map { atTerminalText(ctx, $0, then: second, boat: state == .untimed ? untimedDetail(ctx, $0, choice) : nil) } : nil
+            ? primary.map { atTerminalText(ctx, $0, choice, boat: state == .untimed ? untimedDetail(ctx, $0, choice) : nil) } : nil
 
         func lines(_ t: (Date) -> String) -> (headline: String, detail: String, next: String?, notes: [String]) {
             switch state {
@@ -324,7 +335,7 @@ public enum Engine {
                 )
             case .atTerminal:
                 let text = atGate!
-                return (text.headline, text.detail, text.next, [])
+                return (text.headline, text.detail, text.next, atTerminalNotes(ctx, t, choice, before: primary!))
             case .untimed:
                 let text = atGate!
                 return (text.headline, text.detail, text.next, untimedNotes(ctx, t, choice, before: primary!))
@@ -355,8 +366,7 @@ public enum Engine {
                 choice.late || (choice.picked && !ctx.ofToday(p))
                     ? said(heard.detail)
                     : spokenLeaveBy(ctx, p, full, fromHere: fromHere),
-                second.map { $0.sailing.serviceDate == p.sailing.serviceDate } == true
-                    ? L10n.tr(lang, "answer.spoken.nextOption", ["time": full(second!.leaveBy)]) : L10n.tr(lang, "answer.lastBoat"),
+                nextLine(ctx, full, choice, after: p, spoken: true),
             ]
         } else {
             let headline = lead.map { L10n.tr(lang, "answer.spoken.halted", ["lead": $0, "headline": heard.headline]) } ?? heard.headline
@@ -365,10 +375,12 @@ public enum Engine {
         parts += heard.notes.map(said) + [zoneNote].compactMap { $0 }
         let spoken = L10n.sentences(lang, parts)
 
+        let subject = primary.flatMap { ctx.departsToday($0) ? $0 : nil } ?? chance
         let (footnote, bandInText, travelBasis) = footnoteSegments(
-            ctx, fromHere: fromHere, lineNote: primary.map { inLineWindow(plan.line, scheduledDeparture: $0.scheduled) } ?? false,
-            chanceFromHere: chance.map(ctx.usesHere) ?? false, chanceUsesBasis: chance.map(ctx.usesBasis) ?? false,
-            waysShown: !catching.isEmpty)
+            ctx, state: state, fromHere: fromHere,
+            lineNote: state != .atTerminal && (primary.map { inLineWindow(plan.line, scheduledDeparture: $0.scheduled) } ?? false),
+            chanceFromHere: chance.map(ctx.usesHere) ?? false, usesBasis: subject.map(ctx.usesBasis) ?? false,
+            boatless: primary == nil && chance == nil, waysShown: !catching.isEmpty, reachInText: overdue.flatMap(ctx.reach) != nil)
         var changes = ctx.all.compactMap(\.estimateExpiry)
         if bandInText, let here, let band = ctx.band { changes.append(band.expiry(here.mode)) }
         changes += tripChanges(plan.trip) + [plan.untimed ? nil : atGate?.nextChange].compactMap { $0 }
@@ -517,6 +529,9 @@ public enum Engine {
         /// The sailing's effective departure is on today's terminal-local date
         /// (a fresh earlier estimate can bring a just-after-midnight boat into today).
         func departsToday(_ e: Evaluated) -> Bool { WBTime.localDate(e.effectiveDeparture, board.timeZone) == today }
+        /// The rider is at FROM and the sailing departs today: it counts from its departure, whatever boat the answer
+        /// is about (commute-model.md "At the terminal").
+        func atGate(_ e: Evaluated) -> Bool { atFrom && departsToday(e) }
         /// A boat of today: it departs today or runs on today's service (after midnight on today's timetable).
         func ofToday(_ e: Evaluated) -> Bool { departsToday(e) || e.sailing.serviceDate == today }
 

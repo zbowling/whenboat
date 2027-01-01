@@ -85,13 +85,13 @@ struct SyncTests {
 
     // MARK: Atomic replacement
 
-    /// A version change interrupted after the first new day: the old manifest,
+    /// A version change interrupted before today's file came: the old manifest,
     /// catalog and days stay together for every reader (a separate store
     /// instance, as a widget process has), during and after the failed
     /// refresh. The retry then switches everything at once.
-    @Test func anInterruptedVersionChangeKeepsThePreviousTimetable() async throws {
+    @Test func aVersionChangeInterruptedBeforeTodaysFileKeepsThePreviousTimetable() async throws {
         let now = DemoData.screenshotInstant
-        let settings = commuteSettings()
+        let settings = demoTripSettings()
         let a = try ServiceTimetable.demo(version: "v-a", around: now)
         // Version B drops the 5:20 PM from San Francisco: the answer changes.
         let b = try ServiceTimetable.demo(version: "v-b", around: now, dropping: ["SEA-sf--1720"])
@@ -116,7 +116,7 @@ struct SyncTests {
         let before = view()
         #expect(before.hasPrefix("v-a / v-a / v-a / v-a / 15"))
 
-        // B is published; the connection drops after its first day downloaded.
+        // B is published; the connection drops after yesterday's file.
         service.serve(b)
         let seen = Seen()
         service.fail(when: { $0.contains("/versions/v-b/days/") && !$0.hasSuffix("/2026-12-06") }, onFail: { _ in seen.add(view()) })
@@ -164,7 +164,8 @@ struct SyncTests {
         service.serve(b)
         #expect(await sync.refresh(now: now) == .failed(String(describing: SyncEngine.SyncError.noDays)))
         #expect(SnapshotStore(directory: store.directory).manifest?.schedule.version == "v-a")
-        #expect(ClockState.make(settings: commuteSettings(), store: store, now: now, deviceTimeZone: DemoData.zone)?.answer.state == .leave)
+        #expect(
+            ClockState.make(settings: demoTripSettings(), store: store, now: now, deviceTimeZone: DemoData.zone)?.answer.state == .leave)
     }
 
     /// A store written before generations (flat files, possibly mixed by an

@@ -27,9 +27,12 @@ enum LiveActivities {
     typealias State = LiveActivityState
     typealias Running = Activity<CatchActivityAttributes>
 
-    /// Reminder keys whose activity has been shown once: an activity the rider
-    /// swiped away is never brought back by itself (`LiveActivityPlanner`).
+    /// What is remembered of the activities that have been up, so that one the
+    /// rider stopped or swiped away is never brought back by itself
+    /// (`LiveActivityPlanner.Shown`): the reminder keys, and for each countdown
+    /// that has rolled on to another alert's boat that alert's key.
     private static let shownKey = "whenboat.liveActivities.shown"
+    private static let rolledKey = "whenboat.liveActivities.rolled"
 
     /// Live Activities are on for this app. Woodstock's next shuttle (decision
     /// 13a) is off while `LiveFeatures.woodstockCountdown` is false.
@@ -73,12 +76,24 @@ enum LiveActivities {
 
     static func activity(_ key: String) -> Running? { running.first { $0.attributes.key == key } }
 
-    /// The activities that end with the removed leave alert (`LiveActivityRun.endsWithAlert`).
-    static func keys(endingWithAlert removedKey: String, sailingId: String?) -> [String] {
-        running.filter {
+    /// The rider removed the leave alert `removedKey`: its countdown ends with it (`LiveActivityRun.endsWithAlert`).
+    /// The alert of a boat it had rolled on to can then start its own, unless the rider had stopped that one.
+    static func end(withAlert removedKey: String, sailingId: String?, defaults: UserDefaults) async {
+        let ending = running.filter {
             LiveActivityRun.endsWithAlert(
                 key: $0.attributes.key, follow: $0.content.state.follow, removedKey: removedKey, sailingId: sailingId)
         }.map(\.attributes.key)
+        remember(defaults) { $0.alertRemoved(ending) }
+        for key in ending { await end(key: key) }
+        // Gone before the next look, which would take one still listed for a countdown that is up.
+        await settle { keys.isDisjoint(with: ending) }
+    }
+
+    /// An activity as `LiveActivityPlanner` reads it.
+    private static func planned(_ a: Running, kind: LiveActivityPlanner.Running.Kind, armed: [ArmedReminder]) -> LiveActivityPlanner.Running
+    {
+        let key = a.attributes.key
+        return .init(key: key, kind: kind, rolledTo: LiveActivityRun.rolledTo(key: key, follow: a.content.state.follow, armed: armed))
     }
 
     /// Whether a boat leaving at `departure` can have an activity now (iOS
@@ -118,21 +133,22 @@ enum LiveActivities {
     /// Shows (or refreshes) the activity for one sailing with the rider's
     /// minutes. A running one with the same minutes keeps its follow state
     /// (its next-boat switch, its floor, a trip); other minutes, or another
-    /// way of getting there, replace it (attributes can't change).
+    /// way of getting there, replace it (attributes can't change). `byAlert`:
+    /// a leave alert starts it, not the rider (`showDue`).
     @discardableResult
     static func show(
         key: String, board: DepartureBoard, sailingId: String, plan: Plan, pace: String = "usual", way: GettingThere,
-        routeLabel: String? = nil, armed: [ArmedReminder] = [], at m: LiveActivityMoment, defaults: UserDefaults
+        routeLabel: String? = nil, byAlert: Bool = false, armed: [ArmedReminder] = [], at m: LiveActivityMoment, defaults: UserDefaults
     ) async -> Bool {
         let attributes = CatchActivityAttributes(
             key: key, fromId: board.from.id, toId: board.to.id, routeLabel: routeLabel, accessMinutes: plan.accessMinutes,
             marginMinutes: plan.marginMinutes, pace: pace, mode: way.liveMode.rawValue, way: way.rawValue,
-            variant: (AppConfig.current.fixedPair == nil ? LiveVariant.whenboat : .woodstock).rawValue)
+            variant: (AppConfig.current.fixedPair == nil ? LiveVariant.whenboat : .woodstock).rawValue, byAlert: byAlert ? true : nil)
         if let existing = activity(key), existing.attributes.accessMinutes == plan.accessMinutes,
             existing.attributes.marginMinutes == plan.marginMinutes,
             LiveActivityRun.keepsWay(existing.attributes.gettingThere, way, onTrip: existing.content.state.follow.trip != nil)
         {
-            markShown(key, defaults: defaults)
+            remember(defaults) { $0.started(key) }
             let previous = existing.content.state
             let r = evaluate(existing.attributes, follow: previous.follow, board: board, armed: armed, at: m)
             await apply(LiveActivityRun.action(r, now: m.now, offset: m.offset, previous: previous), key: key)
@@ -144,9 +160,10 @@ enum LiveActivities {
         guard case .update(let state, let stale, _) = LiveActivityRun.action(r, now: m.now, offset: m.offset, previous: nil),
             canShow(departure: state.face.endAt, now: m.now)
         else { return false }
-        markShown(key, defaults: defaults)
         let old = activity(key)?.id
+        // Marked once iOS accepts it: one refused in the background still starts when the app is opened.
         guard request(attributes, state, staleDate: stale) else { return false }
+        remember(defaults) { $0.started(key) }
         if let old { await end(id: old) }
         return true
     }
@@ -164,27 +181,74 @@ enum LiveActivities {
         }
     }
 
-    /// Starts the activity for each armed leave alert that has come within the
-    /// window and was never shown (an alert armed the evening before starts
-    /// the next time the app is open). Only the foreground app can start one.
-    static func showDue(
-        armed: [ArmedReminder], store: SnapshotStore, pace: String, way: (ArmedReminder) -> GettingThere,
-        routeLabel: (ArmedReminder) -> String?,
-        at m: LiveActivityMoment, defaults: UserDefaults
-    ) async {
-        guard available else { return }
-        let shown = Set(defaults.stringArray(forKey: shownKey) ?? [])
-        for r in LiveActivityPlanner.due(armed, shown: shown, now: m.now) {
-            guard let board = store.board(from: r.from.id, to: r.to.id, windowStart: r.serviceDate, days: 2, now: m.now, marked: false)
-            else { continue }
-            let plan = Plan(accessMinutes: r.accessMinutes, marginMinutes: r.marginMinutes, placeLabel: nil)
-            await show(
-                key: r.key, board: board, sailingId: r.sailingId, plan: plan, pace: pace, way: way(r), routeLabel: routeLabel(r),
-                armed: armed, at: m, defaults: defaults)
+    /// What every activity started for a leave alert needs besides the alert.
+    struct AlertStart {
+        var armed: [ArmedReminder]
+        var store: SnapshotStore
+        var pace: String
+        var way: (ArmedReminder) -> GettingThere
+        var moment: LiveActivityMoment
+        var defaults: UserDefaults
+
+        /// The board of the alert's date and the next, from the newest data.
+        @MainActor
+        func board(_ r: ArmedReminder) -> DepartureBoard? {
+            store.board(from: r.from.id, to: r.to.id, windowStart: r.serviceDate, days: 2, now: moment.now, marked: false)
         }
-        // Forget keys whose reminder and activity are both gone.
-        let live = Set(armed.map(\.key)).union(keys)
-        defaults.set(Array(shown.intersection(live).union(keys)), forKey: shownKey)
+    }
+
+    /// The rider set the leave alert under `key`: its boat's activity takes
+    /// its minutes if one is up, and one the rider had removed may start
+    /// again. Then the soonest alert's shows (`showDue`). A trip keeps the
+    /// minutes it started with.
+    static func alertSet(_ key: String, _ s: AlertStart) async {
+        guard available else { return }
+        if let a = activity(key) {
+            if a.content.state.follow.trip == nil, let r = s.armed.first(where: { $0.key == key }) {
+                await show(r, byAlert: a.attributes.byAlert == true, s)
+            }
+        } else {
+            remember(s.defaults) { $0.alertSet(key) }
+        }
+        await showDue(s)
+    }
+
+    /// One leave alert's activity at a time: starts the soonest alert's, once
+    /// its boat is within the window, and ends the ones that give way
+    /// (`LiveActivityPlanner.turn`): to a sooner alert's, or to what the rider
+    /// started. Only the foreground app can start one, so after the first
+    /// alert's boat has left, the next one's waits until WhenBoat is open.
+    static func showDue(_ s: AlertStart) async {
+        guard available else { return }
+        let now = s.moment.now
+        let up = running.map { a in
+            let board = board(a.attributes, follow: a.content.state.follow, store: s.store, now: now)
+            let kind = LiveActivityRun.kind(a.content.state, byAlert: a.attributes.byAlert == true, board: board, now: now)
+            return planned(a, kind: kind, armed: s.armed)
+        }
+        let shown = remember(s.defaults) { $0.look(up) }
+        let turn = LiveActivityPlanner.turn(
+            s.armed.map { LiveActivityPlanner.Alert($0, board: s.board($0), now: now) }, running: up, shown: shown.keys, now: now)
+        var started = true
+        if let key = turn.start {
+            if let r = s.armed.first(where: { $0.key == key }) { started = await show(r, byAlert: true, s) } else { started = false }
+        }
+        if started, !turn.end.isEmpty {
+            for key in turn.end { await end(key: key) }
+            await settle { keys.isDisjoint(with: turn.end) }
+            remember(s.defaults) { $0.gaveWay(turn.end) }
+        }
+        remember(s.defaults) { $0.keep(Set(s.armed.map(\.key)).union(keys)) }
+    }
+
+    /// Shows (or refreshes) the activity for an alert's boat with the alert's minutes.
+    @discardableResult
+    private static func show(_ r: ArmedReminder, byAlert: Bool, _ s: AlertStart) async -> Bool {
+        guard let board = s.board(r) else { return false }
+        return await show(
+            key: r.key, board: board, sailingId: r.sailingId,
+            plan: Plan(accessMinutes: r.accessMinutes, marginMinutes: r.marginMinutes, placeLabel: nil), pace: s.pace, way: s.way(r),
+            byAlert: byAlert, armed: s.armed, at: s.moment, defaults: s.defaults)
     }
 
     /// A renamed trip (its reminder was re-keyed): the rider's choice follows
@@ -198,8 +262,7 @@ enum LiveActivities {
         from old: String, to r: ArmedReminder, store: SnapshotStore, armed: [ArmedReminder], at m: LiveActivityMoment,
         defaults: UserDefaults
     ) async {
-        let shown = Set(defaults.stringArray(forKey: shownKey) ?? [])
-        defaults.set(Array(LiveActivityPlanner.shown(shown, rekeyedFrom: old, to: r.key)), forKey: shownKey)
+        remember(defaults) { $0.rekey(from: old, to: r.key) }
         guard let activity = activity(old), !keys.contains(r.key) else { return }
         var attributes = activity.attributes
         attributes.key = r.key
@@ -216,7 +279,7 @@ enum LiveActivities {
     /// way, the countdown ends instead of counting down to a leave time the
     /// rider can't make (a trip the rider started with On my way is left to
     /// them); the leave alert stays armed, and the activity isn't started
-    /// again (`LiveActivityPlanner.due`).
+    /// again (`LiveActivityPlanner.turn`).
     static func reconcile(
         store: SnapshotStore, armed: [ArmedReminder], at m: LiveActivityMoment, skipping: Set<String> = [],
         tooFarFlag: TooFarFlag? = nil
@@ -283,17 +346,22 @@ enum LiveActivities {
     static func endAll(defaults: UserDefaults) async {
         for key in keys { await end(key: key) }
         defaults.removeObject(forKey: shownKey)
+        defaults.removeObject(forKey: rolledKey)
     }
 
     /// The rider's `Stop`: the activity under `key`, and every countdown
     /// showing the same boat (`LiveActivityRun.stops`), so none is left in its
-    /// place. Their keys stay shown, so `showDue` doesn't bring them back.
-    static func stop(key: String) async {
+    /// place. Their keys stay shown, with the alert's of a boat one had rolled
+    /// on to, so `showDue` doesn't bring that boat back.
+    static func stop(key: String, defaults: UserDefaults) async {
         let sailingId = activity(key)?.content.state.follow.sailingId
-        let ending = running.filter {
+        let stopped = running.filter {
             LiveActivityRun.stops(
                 key: $0.attributes.key, follow: $0.content.state.follow, stoppedKey: key, sailingId: sailingId)
-        }.map(\.id)
+        }
+        let armed = ArmedReminder.load(from: defaults)
+        remember(defaults) { $0.stopped(stopped.map { planned($0, kind: .alert, armed: armed) }) }
+        let ending = stopped.map(\.id)
         for id in ending { await end(id: id) }
         await settle { !running.contains { ending.contains($0.id) } }
     }
@@ -309,9 +377,18 @@ enum LiveActivities {
         for a in Running.activities where a.id == id { await a.end(nil, dismissalPolicy: .immediate) }
     }
 
-    private static func markShown(_ key: String, defaults: UserDefaults) {
-        let shown = Set(defaults.stringArray(forKey: shownKey) ?? []).union([key])
-        defaults.set(Array(shown), forKey: shownKey)
+    /// Changes what is remembered of the activities that have been up, and gives the result.
+    @discardableResult
+    private static func remember(
+        _ defaults: UserDefaults, _ change: (inout LiveActivityPlanner.Shown) -> Void
+    ) -> LiveActivityPlanner.Shown {
+        var shown = LiveActivityPlanner.Shown(
+            keys: Set(defaults.stringArray(forKey: shownKey) ?? []),
+            rolled: defaults.dictionary(forKey: rolledKey) as? [String: String] ?? [:])
+        change(&shown)
+        defaults.set(Array(shown.keys), forKey: shownKey)
+        defaults.set(shown.rolled, forKey: rolledKey)
+        return shown
     }
 }
 #endif

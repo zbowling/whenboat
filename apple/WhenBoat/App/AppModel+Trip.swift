@@ -32,28 +32,19 @@ extension AppModel {
 
     // MARK: Launch
 
-    /// Once per launch, before the first answer: the migration's seeded
-    /// entries go to the device file, and setup decides whether to ask.
+    /// Once per launch, before the first answer: what the move from commutes
+    /// still owes is stored or said, and setup decides whether to ask.
     func startTrips() {
         tripDevice = deviceStore.load() ?? TripDevice()
         if let pending = settings.pendingTripMigration {
-            // Seeds only an empty memory: a blob an older build saved and this one migrated again never doubles them.
-            // With no timetable yet (no time zone to date them in) the entries stay pending for the next launch, so
-            // the way back from the old commute is never lost (as on Android).
-            var seeded = !tripDevice.trips.isEmpty || pending.entries.isEmpty
-            if !seeded, let zone = store.manifest?.timeZone {
-                tripDevice.trips = TripMemory.seeded(pending.entries, now: config.clock.now(), timeZone: zone)
-                seeded = true
-            }
-            if pending.setupShown, tripDevice.setup.askedAt == nil { tripDevice.setup.askedAt = config.clock.now() }
-            // Once: what was kept and what wasn't, in the words Android and the web board use.
+            // What was kept and what wasn't, in the words Android and the web board use, until the rider closes it.
             let catalog = store.terminals
             migrationNote = TripSetup.Note.make(pending, woodstock: config.fixedPair != nil) { id in
                 catalog?.terminals.first { $0.id == (catalog?.resolved(id) ?? id) }?.name ?? id
             }
-            saveDevice()
-            settings.pendingTripMigration =
-                seeded ? nil : TripSetup.Pending(entries: pending.entries, setupShown: false, notes: [], dropped: pending.dropped)
+            settings.pendingTripMigration = pending.settled(
+                in: &tripDevice, now: config.clock.now(), timeZone: store.manifest?.timeZone, hasNote: migrationNote != nil
+            ) { deviceStore.save($0) }
         }
         if settings.pendingGettingThereMigration {
             // A stored `Walk or drive` (schema 6): Drive where the memory shows a drive, once (`drove` ones are set).
@@ -73,6 +64,12 @@ extension AppModel {
         // rider is, not the region's default pair.
         // Flow: docs/flows/trip.md#take-up-an-unfinished-first-run
         if tripDevice.setup.askedAt == nil { setupStage = firstStage() } else if !config.demo, setupState.find { setupStage = .finding }
+    }
+
+    /// The rider closed the note about the move from commutes: it doesn't show again, and its list is deleted.
+    func closeMigrationNote() {
+        migrationNote = nil
+        settings.pendingTripMigration = settings.pendingTripMigration?.noteClosed
     }
 
     #if DEBUG
@@ -147,7 +144,7 @@ extension AppModel {
 
     private func chooserInput(_ scene: TripScene, located: Located?, fix: TripChooser.Fix? = nil) -> TripChooser.Input {
         TripChooser.Input(
-            catalog: scene.catalog, boards: scene.boards, timeZone: scene.timeZone, now: now, trip: nil, pick: tripDevice.pick,
+            catalog: scene.catalog, boards: scene.boards, timeZone: scene.timeZone, now: now, trip: heldTrip, pick: tripDevice.pick,
             located: located, memory: tripDevice.trips, seed: settings.seed, lang: lang, fix: fix)
     }
 
@@ -201,15 +198,15 @@ extension AppModel {
                     locationOff: locationOff, lang: lang)
         else { return nil }
         state.choice = shownTransient == nil ? choice : nil
-        // A pair whose boats leave from other gates than the travel table holds has no estimate.
+        // Boats from other gates than the travel table's have no estimate: only the gates and the distance count.
         var applies = true
         if let a = store.terminal(state.from.id), let b = store.terminal(state.to.id) {
             applies = BoardBuilder.locationApplies(.init(a), .init(b))
         }
         var found: TripHere?
-        if on, applies {
+        if on {
             found = location.tripHere(
-                from: state.from.id, to: state.to.id, usualMinutes: usual.minutes, settings: settings,
+                from: state.from.id, to: state.to.id, usualMinutes: usual.minutes, settings: settings, covers: applies,
                 near: Engine.near(board: state.board, now: now, plan: state.plan), now: now, startsHere: ends.startsHere(state.from.id))
         }
         tripHere = found
@@ -352,8 +349,10 @@ extension AppModel {
                 near: located?.terminal ?? located?.candidates.first, from: state.from.id, to: state.to.id, picked: true, guessed: false))
     }
 
-    /// `Forget my trips`: the memory, the pick, the decision and the too-far flag, on the watch too.
+    /// `Forget my trips`: the memory, the pick, the decision and the too-far flag, on the watch too, and trips an
+    /// older version's commutes still owe the memory.
     func forgetTrips() {
+        settings.pendingTripMigration = settings.pendingTripMigration?.tripsForgotten
         tripDevice.trips = TripMemory.forgotten
         location.exact.forget()
         tripDevice.pick = nil
@@ -369,7 +368,7 @@ extension AppModel {
 
     /// A flip, a pick in the sheet or Woodstock's switch: it wins at once,
     /// shows no caption and is remembered. `nil` is `Closest to me`: back
-    /// to automatic.
+    /// to automatic. While On my way runs only a widget's flip comes here, kept for after the trip.
     func pickTrip(_ pair: TripPair?) {
         transientRoute = nil
         guard let scene = tripScene() else { return }
@@ -378,12 +377,12 @@ extension AppModel {
         tripDevice.pick = picked.pick
         // The rider has used the picker: the hint has done its job and never returns.
         tripDevice.hint.done = true
-        endArriveTime(unless: pair)
+        if heldTrip == nil { endArriveTime(unless: pair) }
         saveDevice()
         watchedPair = pair
         lookTimer?.cancel()
         recompute()
-        if let look = picked.look {
+        if let look = picked.look, heldTrip == nil {
             recordLook(picked: look)
         } else {
             writeDecision()

@@ -131,9 +131,10 @@ public extension ClockState {
     }
 }
 
-/// When an armed leave alert's Live Activity starts by itself, and how the
-/// rider's choice follows a renamed trip (docs/platforms/apple.md "Live
-/// Activity"). ActivityKit stays in the app; the rules are here, tested.
+/// Which armed leave alert's Live Activity shows, when it starts by itself,
+/// and how the rider's choice follows a renamed trip
+/// (docs/domain/live-activity.md "One countdown at a time"). ActivityKit
+/// stays in the app; the rules are here, tested.
 public enum LiveActivityPlanner {
     /// iOS keeps a Live Activity running for at most 8 hours, so one starts
     /// only for a boat leaving within that.
@@ -144,19 +145,162 @@ public enum LiveActivityPlanner {
         departure > now && departure.timeIntervalSince(now) <= window
     }
 
-    /// The armed alerts whose activity starts now (an alert armed the evening
-    /// before, once its boat comes within the window): never shown before
-    /// under its key, so an activity the rider swiped away or removed is
-    /// never brought back by itself, and its alert still ahead.
-    public static func due(_ armed: [ArmedReminder], shown: Set<String>, now: Date) -> [ArmedReminder] {
-        armed.filter { !shown.contains($0.key) && inWindow(departure: $0.scheduledDeparture, now: now) && $0.fireAt > now }
+    /// An armed leave alert, as `countdownAlert` reads it.
+    public struct Alert: Hashable, Sendable {
+        public var key: String
+        public var leaveBy: Date
+        /// When it sounds.
+        public var fireAt: Date
+        /// Its own boat's, never that of a boat its countdown rolled on to.
+        public var departure: Date
+
+        public init(key: String, leaveBy: Date, fireAt: Date, departure: Date) {
+            self.key = key; self.leaveBy = leaveBy; self.fireAt = fireAt; self.departure = departure
+        }
+
+        /// An armed reminder, with its boat's departure on `board` (`ReminderPlanner.departure`).
+        public init(_ r: ArmedReminder, board: DepartureBoard?, now: Date) {
+            self.init(
+                key: r.key, leaveBy: r.leaveBy, fireAt: r.fireAt, departure: ReminderPlanner.departure(r, board: board, now: now))
+        }
+
+        /// The soonest leave-by, then the soonest boat, then the key by its bytes.
+        static func sooner(_ a: Self, _ b: Self) -> Bool {
+            if a.leaveBy != b.leaveBy { return a.leaveBy < b.leaveBy }
+            if a.departure != b.departure { return a.departure < b.departure }
+            return a.key.utf8.lexicographicallyPrecedes(b.key.utf8)
+        }
     }
 
-    /// The shown keys after a renamed trip re-keyed a reminder from `old` to
-    /// `new`: an activity shown under the old key counts as shown under the
-    /// new one, so the rider's choice follows the boat.
-    public static func shown(_ shown: Set<String>, rekeyedFrom old: String, to new: String) -> Set<String> {
-        shown.contains(old) ? shown.union([new]) : shown
+    /// The key of the one alert whose countdown may show, or nil (live/holder.json). `showing` is the alert whose
+    /// countdown is up, and `busyUntil` the departure of the boat the rider's own countdown is for, which comes
+    /// first while that boat is ahead. Then the soonest alert that hasn't sounded, or that sounded with its countdown
+    /// up and whose boat is still ahead. It says whose turn it is, not when to start (`inWindow`).
+    /// Flow: docs/flows/live-countdown.md#pick-one-alerts-countdown
+    public static func countdownAlert(_ alerts: [Alert], showing: String?, busyUntil: Date?, now: Date) -> String? {
+        if let busyUntil, busyUntil > now { return nil }
+        return alerts.filter { $0.fireAt > now || ($0.key == showing && $0.departure > now) }.min(by: Alert.sooner)?.key
+    }
+
+    /// A countdown or trip on the Lock Screen now.
+    public struct Running: Hashable, Sendable {
+        public enum Kind: Hashable, Sendable {
+            /// A leave alert started it.
+            case alert
+            /// `Show on Lock Screen`, for the boat that departs then.
+            case own(departure: Date)
+            /// On my way, on the boat that departs then.
+            case trip(departure: Date)
+        }
+
+        public var key: String
+        public var kind: Kind
+        /// The other alert whose boat it has rolled on to (`LiveActivityRun.rolledTo`), or nil.
+        public var rolledTo: String?
+
+        public init(key: String, kind: Kind, rolledTo: String? = nil) { self.key = key; self.kind = kind; self.rolledTo = rolledTo }
+
+        /// When the rider's own boat leaves; nil for an alert's.
+        var busyUntil: Date? {
+            switch kind {
+            case .alert: nil
+            case .own(let departure), .trip(let departure): departure
+            }
+        }
+    }
+
+    /// What the app does so that one alert's countdown shows.
+    public struct Turn: Hashable, Sendable {
+        /// The alert whose countdown starts now.
+        public var start: String?
+        /// The countdowns that give way: once `start`'s is up, or at once without one.
+        public var end: [String]
+
+        static let nothing = Self(start: nil, end: [])
+    }
+
+    /// Whose countdown starts and which ones give way. `shown` is `Shown.keys`: a countdown the rider removed or
+    /// swiped away never comes back by itself, though its alert keeps its turn. Nothing gives way to an alert whose
+    /// own countdown can't start yet, and a countdown that rolled on to the next boat stays while no alert waits. That
+    /// boat's own alert takes over from it. A trip ends only by its own rules.
+    /// Flow: docs/flows/live-countdown.md#pick-one-alerts-countdown
+    public static func turn(_ alerts: [Alert], running: [Running], shown: Set<String>, now: Date) -> Turn {
+        let up = running.filter { $0.kind == .alert }.map(\.key)
+        let busyUntil = running.compactMap(\.busyUntil).max()
+        if let busyUntil, busyUntil > now { return Turn(start: nil, end: up) }
+        let showing = alerts.filter { up.contains($0.key) && $0.departure > now }.min(by: Alert.sooner)?.key
+        guard let next = countdownAlert(alerts, showing: showing, busyUntil: busyUntil, now: now) else { return .nothing }
+        let others = running.filter {
+            if case .trip = $0.kind { return false }
+            return $0.key != next
+        }.map(\.key)
+        if up.contains(next) { return Turn(start: nil, end: others) }
+        guard !shown.contains(next), let alert = alerts.first(where: { $0.key == next }), inWindow(departure: alert.departure, now: now)
+        else { return .nothing }
+        return Turn(start: next, end: others)
+    }
+
+    /// What the app remembers of the boats that have been on the Lock Screen, so that one the rider stopped or swiped
+    /// away doesn't come back by itself. iOS doesn't say when one is swiped away: each look compares with the last.
+    /// Flow: docs/flows/live-countdown.md#pick-one-alerts-countdown
+    public struct Shown: Hashable, Sendable {
+        /// The alerts whose countdown doesn't start by itself: it has been up, or the rider stopped or swiped away
+        /// another one that showed its boat.
+        public private(set) var keys: Set<String>
+        /// The countdowns that showed another alert's boat at the last look, each with that alert's key
+        /// (`Running.rolledTo`). While one is up, that alert can still start its own.
+        public private(set) var rolled: [String: String]
+
+        public init(keys: Set<String> = [], rolled: [String: String] = [:]) { self.keys = keys; self.rolled = rolled }
+
+        /// A look at the countdowns that are up. One that is gone and never gave way was swiped away: the boat it
+        /// showed doesn't come back, unless another still shows it (a renamed trip's goes on under a new key).
+        public mutating func look(_ running: [Running]) {
+            let up = Set(running.map(\.key))
+            let now = Dictionary(running.compactMap { r in r.rolledTo.map { (r.key, $0) } }, uniquingKeysWith: { $1 })
+            keys.formUnion(Set(rolled.filter { !up.contains($0.key) }.values).subtracting(now.values))
+            rolled = now
+        }
+
+        /// The countdown under `key` is up.
+        public mutating func started(_ key: String) { keys.insert(key) }
+
+        /// The rider stopped these: the boats they showed don't come back.
+        public mutating func stopped(_ ended: [Running]) {
+            keys.formUnion(ended.compactMap(\.rolledTo))
+            forget(ended.map(\.key))
+        }
+
+        /// The countdowns under these keys gave way to another alert's, or to what the rider started: they can start
+        /// again, and so can the alerts of the boats they showed, unless the rider had stopped theirs.
+        public mutating func gaveWay(_ ended: [String]) {
+            keys.subtract(ended)
+            forget(ended)
+        }
+
+        /// The countdowns under these keys end with the alert the rider removed: the boats they showed can have their
+        /// own, unless the rider had stopped it.
+        public mutating func alertRemoved(_ ended: [String]) { forget(ended) }
+
+        /// The rider set the alert under `key`, again or for the first time.
+        public mutating func alertSet(_ key: String) { keys.remove(key) }
+
+        /// A renamed trip re-keyed a reminder from `old` to `new`: an activity shown under the old key counts as shown
+        /// under the new one, so the rider's choice follows the boat.
+        public mutating func rekey(from old: String, to new: String) {
+            if keys.contains(old) { keys.insert(new) }
+            rolled = rolled.mapValues { $0 == old ? new : $0 }
+        }
+
+        /// Forgets the alerts with neither a reminder nor an activity left.
+        public mutating func keep(_ live: Set<String>) {
+            keys.formIntersection(live)
+            rolled = rolled.filter { live.contains($0.value) }
+        }
+
+        private mutating func forget(_ ended: [String]) {
+            for key in ended { rolled[key] = nil }
+        }
     }
 }
 

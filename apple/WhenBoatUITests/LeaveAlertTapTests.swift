@@ -113,6 +113,17 @@ final class LeaveAlertTapTests: XCTestCase {
         row("6:05 PM ferry").tap()
         XCTAssertTrue(tripBoat.waitForExistence(timeout: 5), "the trip's boat beside Stop")
         XCTAssertTrue(tripBoat.label.contains("5:20"), tripBoat.label)
+
+        // The trip holds its terminals: nothing on the main screen changes them. `Stop` gives the controls back.
+        XCTAssertFalse(flip.exists, "no flip button while the trip runs")
+        for id in ["route-from", "route-to"] {
+            XCTAssertTrue(app.staticTexts[id].exists, "\(id) is plain text")
+            XCTAssertFalse(app.buttons[id].exists, "\(id) opens nothing")
+        }
+        XCTAssertFalse(app.buttons["Back to my trip"].exists, "this is the trip")
+        stop.tap()
+        XCTAssertTrue(flip.waitForExistence(timeout: 10), "the flip button is back")
+        XCTAssertTrue(app.buttons["route-from"].exists && app.buttons["route-to"].exists, "and the pickers")
     }
 
     // MARK: Steps
@@ -200,6 +211,7 @@ final class LeaveAlertTapTests: XCTestCase {
     }
 
     private var stop: XCUIElement { app.buttons["clock-stop-trip"] }
+    private var flip: XCUIElement { app.buttons["Switch direction"].firstMatch }
     private var tripBoat: XCUIElement { app.descendants(matching: .any)["clock-trip-boat"].firstMatch }
 
     /// SpringBoard draws the banner, also over the app.

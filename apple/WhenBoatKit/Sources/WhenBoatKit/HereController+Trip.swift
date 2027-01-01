@@ -49,6 +49,8 @@ public struct TripHere: Hashable, Sendable, LocationRedacted {
         var way: GettingThere
         var placed = false
         var straight = false
+        /// False: the boats leave from other gates of FROM than the travel table's, so it says nothing about getting there.
+        var covered = true
     }
 
     /// Location is on and nothing says how long the rider takes (`Plan.unplaced`), with `usual` as their usual time.
@@ -311,17 +313,23 @@ extension HereController {
     /// rider is at the terminal. Nil when location isn't in use. Idempotent
     /// between fixes. `near` is `Engine.near` for the trip's board and plan.
     /// `startsHere` false: the trip starts from a saved place or a cleared
-    /// start, so no more exact time is asked for.
+    /// start, so no more exact time is asked for. `covers` false: the table
+    /// has other gates of FROM than this pair's boats leave from
+    /// (`BoardBuilder.locationApplies`), so nothing is estimated, as for
+    /// `Custom time`; the gates and the distance still count
+    /// (leave-time.md "Several operators").
     /// Flow: docs/flows/time-to-terminal.md#put-the-plan-together
     public func tripHere(
-        from: String, to: String, usualMinutes t: Int, settings: UserSettings, near: Bool, now: Date, startsHere: Bool = true
+        from: String, to: String, usualMinutes t: Int, settings: UserSettings, covers: Bool = true, near: Bool, now: Date,
+        startsHere: Bool = true
     ) -> TripHere? {
         guard available, enabled, permission == .granted(precise: true) else {
             follow(nil)
             return nil
         }
         // The way of getting to this FROM: its own choice, else the default.
-        let setting = (settings.terminals[from]?.ownTime == true ? .other : settings.gettingThere(from: from)).rawValue
+        let own = settings.terminals[from]?.ownTime == true ? GettingThere.other : settings.gettingThere(from: from)
+        let way = covers ? own : .other, setting = way.rawValue
         let demo = TravelDemo(table: table?.synthetic == true, location: provider?.injected == true)
         func none(_ reason: TravelOffReason) -> TripHere {
             TripHere(
@@ -332,11 +340,10 @@ extension HereController {
             follow(nil)
             return none(.noTable)
         }
-        let way = GettingThere(setting: setting)
         riderWay = TravelMode(way) ?? .walk
         // The first fix, or the next once the last stopped counting, is on its way.
-        let finding = pending || (self.fix == nil && !failed)
-        var placing = TripHere.Placing(estimates: TravelMode(way).map { terminal.layer($0) != nil } ?? false, way: way)
+        let finding = covers && (pending || (self.fix == nil && !failed))
+        var placing = TripHere.Placing(estimates: TravelMode(way).map { terminal.layer($0) != nil } ?? false, way: way, covered: covers)
         guard let fix else {
             follow(Route(terminal: from, mode: .walk))
             var out = none(.noFix)
@@ -402,7 +409,7 @@ extension HereController {
             est: beforeEarly == nil ? Pace.lookEstimate(atFrom: at.atFrom, mode: choice.mode, band: used?.pace.minutes) : nil,
             gateUntil: gateUntil,
             you: you.location != .fresh && finding ? .finding : you.location, youUntil: you.until,
-            crowMm: crow, atTo: gate == to, ownWay: setting == GettingThere.other.rawValue,
+            crowMm: crow, atTo: gate == to, ownWay: own == .other,
             early: beforeEarly != nil, straightFloor: near ? straight?.line.minutes : nil, tooFar: tooFar)
         out.placing = placing
         return out

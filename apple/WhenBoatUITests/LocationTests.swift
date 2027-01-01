@@ -393,7 +393,8 @@ final class LocationTests: XCTestCase, UITestSupport {
     /// Location refused and no time set (docs/design/mode-picker.md "With
     /// location off"): the answer counts to the boat, `Current location` and
     /// On my way say what they need, `Open Settings` opens the Settings app,
-    /// and the rider's own minutes bring the leave time back.
+    /// and the rider's own minutes bring the leave time back. `Set a custom time`
+    /// goes straight to them: in `Leaving from`, or on the mode row once it shows.
     func testLocationOffInvitesAndKeepsCustomTime() throws {
         let app = launch(now: "2026-12-07T16:48:00-08:00", ["-WBFixedLocation", "denied", "-WBNoTypedTime", "YES"])
         expect(app, "Departs in 32 minutes")
@@ -419,17 +420,29 @@ final class LocationTests: XCTestCase, UITestSupport {
         XCTAssertTrue(title.waitForExistence(timeout: 5))
         attach(app, "location-sheet-on-my-way")
         app.buttons["location-custom-time"].tap()
-        let ownTime = app.segmentedControls["ends-way"].buttons["Custom time"]
-        XCTAssertTrue(ownTime.waitForExistence(timeout: 5), "the sheet's Set a custom time opens Leaving from")
-        ownTime.tap()
         let twenty = app.buttons["minutes-20"]
-        XCTAssertTrue(twenty.waitForExistence(timeout: 5), "Custom time asks for the minutes")
+        XCTAssertTrue(twenty.waitForExistence(timeout: 5), "the sheet's Set a custom time opens Leaving from on the minutes")
+        XCTAssertTrue(app.segmentedControls["ends-way"].buttons["Custom time"].isSelected)
+        XCTAssertFalse(twenty.isSelected, "none is chosen for the rider")
         attach(app, "location-custom-time")
         twenty.tap()
         app.buttons["Done"].tap()
         expect(app, "Leave here in 7 minutes")
         XCTAssertTrue(app.buttons["leaving-from"].label.contains("20 minutes to the ferry, Set manually"))
         attach(app, "location-off-custom-time")
+
+        // With the mode row on screen its own list opens, the minutes in use checked.
+        modes(app).buttons["Walk"].tap()
+        XCTAssertTrue(title.waitForExistence(timeout: 5), "a greyed way says what it needs")
+        app.buttons["location-custom-time"].tap()
+        let inUse = app.buttons["20 min"]
+        XCTAssertTrue(inUse.waitForExistence(timeout: 5), "the row's Time to San Francisco Ferry Building")
+        XCTAssertTrue(inUse.isSelected)
+        XCTAssertFalse(app.navigationBars["Leaving from"].exists)
+        attach(app, "location-custom-time-row")
+        app.otherElements["PopoverDismissRegion"].firstMatch.tap()
+        XCTAssertTrue(inUse.waitForNonExistence(timeout: 5))
+        expect(app, "Leave here in 7 minutes")
 
         onMyWay.tap()
         XCTAssertTrue(title.waitForExistence(timeout: 5))

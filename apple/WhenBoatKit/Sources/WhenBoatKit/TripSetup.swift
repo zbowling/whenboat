@@ -4,6 +4,8 @@ import Foundation
 // the saved commutes, the browse
 // settings and Woodstock's dock times become the seed, the typed times, the
 // buffer and the way of getting there. Pure: no clock, no catalog, no files.
+// What the settings can't hold is owed (`TripSetup.Pending`) until the app has
+// stored it and the rider has read the note.
 //
 // Pinned by service/fixtures/migration/cases.json (fixture plan H), which the
 // web's and Android's `tripFromCommutes` run too. Every rule keeps section 8's
@@ -119,23 +121,24 @@ public struct LegacyCommuteSettings: Hashable, Sendable {
         self.firstIsDefault = firstIsDefault
     }
 
-    /// Apple's schema 2 settings.
-    public init(_ s: UserSettings) {
+    /// Apple's schema 2 settings, with the saved commutes, the heads-up's switch and the number of timed walks, which
+    /// `UserSettings` has no fields for.
+    init(_ s: UserSettings, commutes: [Commute], defaultCommuteId: String?, headsUp: Bool, walkSamples: Int) {
         func leg(_ c: Commute, _ d: Direction) -> Leg {
             let w = c.window(d)
             return Leg(from: c.from(d), minutes: w.accessMinutes, marginMinutes: w.marginMinutes, mode: w.mode, start: w.start, end: w.end)
         }
         self.init(
-            commutes: s.commutes.map {
+            commutes: commutes.map {
                 LegacyCommute(id: $0.id, home: $0.home, work: $0.work, morning: leg($0, .morning), evening: leg($0, .evening))
             },
             // The browse pair a commuter never moved from the default isn't one they browsed.
-            defaultCommuteId: s.defaultCommute?.id,
-            browse: s.commutes.isEmpty || s.browsing || s.browseRoute != UserSettings().browseRoute
+            defaultCommuteId: defaultCommuteId,
+            browse: commutes.isEmpty || s.browsing || s.browseRoute != UserSettings().browseRoute
                 ? TripPair(from: s.browseRoute.from, to: s.browseRoute.to) : nil,
             browsing: s.browsing, browseMinutes: s.browseAccessMinutes, browseMarginMinutes: s.browseMarginMinutes,
-            dockMinutes: s.accessMinutesByTerminal, headsUp: s.routineHeadsUp, locationOn: s.estimateFromLocation,
-            browseMode: s.browseTravelMode, walkSamples: s.walkSamples.count)
+            dockMinutes: s.accessMinutesByTerminal, headsUp: headsUp, locationOn: s.estimateFromLocation,
+            browseMode: s.browseTravelMode, walkSamples: walkSamples)
     }
 }
 
@@ -155,13 +158,14 @@ public enum TripSetup {
     }
 
     /// What the settings blob can't hold: it goes to the device file once.
+    /// Until it is there, or a note is closed, the settings keep that part.
     public struct Pending: Codable, Hashable, Sendable {
         public var entries: [SeedEntry]
         /// Location was already on: setup counts as shown, no ask.
         public var setupShown: Bool
         /// What the rider is told once: `headsUpRetired`.
         public var notes: [String]
-        /// What was read and let go, for the listing.
+        /// What was read and let go, for the listing. It names the commutes that weren't kept.
         public var dropped: [String]
 
         public init(entries: [SeedEntry], setupShown: Bool, notes: [String], dropped: [String]) {
@@ -334,6 +338,41 @@ public enum TripSetup {
             gettingThereAsked: asked, terminals: terminals, carriedMinutes: carried, seed: seed,
             pending: Pending(entries: entries, setupShown: legacy.locationOn, notes: notes, dropped: dropped))
     }
+}
+
+extension TripSetup.Pending {
+    /// One start's part of the move: the seeded trips and the answered setup go to the device file through `store`,
+    /// which says whether they were written. Returns what is still owed, or nil. The trips seed only an empty memory, so
+    /// a start that ended before the settings were saved never doubles them. With no timetable yet (no `timeZone` to
+    /// date them in) they wait. `hasNote`: the note says something, so its list stays until the rider closes it.
+    /// Flow: docs/flows/trip.md#delete-what-an-older-version-stored
+    public func settled(
+        in device: inout TripDevice, now: Date, timeZone: String?, hasNote: Bool, store: (TripDevice) -> Bool
+    ) -> Self? {
+        var left = self
+        if !hasNote { (left.notes, left.dropped) = ([], []) }
+        if !entries.isEmpty || setupShown {
+            var seeded = !device.trips.isEmpty || entries.isEmpty
+            if !seeded, let timeZone {
+                device.trips = TripMemory.seeded(entries, now: now, timeZone: timeZone)
+                seeded = true
+            }
+            if setupShown, device.setup.askedAt == nil { device.setup.askedAt = now }
+            if store(device) {
+                left.setupShown = false
+                if seeded { left.entries = [] }
+            }
+        }
+        return left.unlessDone
+    }
+
+    /// `Forget my trips` forgets the trips still owed too.
+    public var tripsForgotten: Self? { Self(entries: [], setupShown: setupShown, notes: notes, dropped: dropped).unlessDone }
+
+    /// The rider closed the note: its list goes.
+    public var noteClosed: Self? { Self(entries: entries, setupShown: setupShown, notes: [], dropped: []).unlessDone }
+
+    private var unlessDone: Self? { entries.isEmpty && !setupShown && notes.isEmpty && dropped.isEmpty ? nil : self }
 }
 
 extension TripSetup {

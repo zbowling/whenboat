@@ -94,12 +94,19 @@ extension Engine {
 
     /// `Departs in 8 min`, `You're at the terminal · 5:20 ferry`, and the next boat the same day.
     /// Flow: docs/flows/time-to-terminal.md#notice-the-rider-is-at-the-terminal
-    static func atTerminalText(_ ctx: Context, _ p: Evaluated, then second: Evaluated?, boat: Said? = nil) -> AtTerminalText {
-        let then = second.flatMap { $0.sailing.serviceDate == p.sailing.serviceDate ? $0 : nil }
+    static func atTerminalText(_ ctx: Context, _ p: Evaluated, _ choice: Choice, boat: Said? = nil) -> AtTerminalText {
+        let then = choice.sameDay(as: p) ?? following(ctx, p)
         return Pace.atTerminalText(
-            now: ctx.now, departure: p.effectiveDeparture, ferry: p.scheduled,
-            next: then.map { Pace.NextFerry(ferry: $0.scheduled, arrival: $0.sailing.scheduledArrival.flatMap(WBTime.parse)) },
+            now: ctx.now, departure: p.effectiveDeparture, ferry: p.scheduled, next: then.map(\.nextFerry),
             accessTo: ctx.plan.accessTo, timeZone: ctx.board.timeZone, style: ctx.style, lang: ctx.lang, boat: boat, gate: p.sailing.gate)
+    }
+
+    /// The notes at the terminal: a boat cancelled or skipping the stop before this one, an estimate too old to use, and
+    /// unknown coverage. None gives a leave time.
+    /// Flow: docs/flows/time-to-terminal.md#notice-the-rider-is-at-the-terminal
+    static func atTerminalNotes(_ ctx: Context, _ t: (Date) -> String, _ choice: Choice, before p: Evaluated) -> [String] {
+        cancellationNotes(ctx, t, choice, before: p)
+            + [staleNote(ctx, t, p), ctx.coverage == nil ? L10n.tr(ctx.lang, "note.coverageUnknown") : nil].compactMap { $0 }
     }
 
     /// When the estimate a trip uses goes stale.

@@ -16,21 +16,11 @@ struct DriverDefaultsTests {
     /// A Tuesday before the morning boats.
     static let early = WBTime.parse("2026-12-08T06:00:00-08:00")!
 
-    /// The demo commute as a drive from home whose parking is kept apart:
-    /// `Drive 4 min + 12 min parking`, margin 5.
-    static var driver: Commute {
-        var c = DemoData.commute
-        c.morning.mode = .drive
-        c.morning.accessMinutes = 16
-        c.morning.parkingMinutes = 12
-        return c
-    }
-
-    static func settings(_ commute: Commute, defaults: DriverDefaults? = defaults) -> UserSettings {
-        var s = UserSettings()
-        s.commutes = [commute]
-        s.defaultCommuteId = commute.id
-        s.clock = .h12
+    /// The demo's trip from the Seaplane Lagoon, 16 minutes away and 5 early.
+    static func settings(from: String = "alameda-seaplane", defaults: DriverDefaults? = defaults) -> UserSettings {
+        var s = demoTripSettings()
+        if from != s.browseRoute.from { s.browseRoute = s.browseRoute.flipped }
+        s.browseAccessMinutes = 16
         s.driverDefaults = defaults
         return s
     }
@@ -67,26 +57,6 @@ struct DriverDefaultsTests {
         #expect(DriverDefaults.planLine(nil, terminal: "t-dock", timeZone: "America/Los_Angeles") == nil)
     }
 
-    // MARK: A saved commute's parking
-
-    /// A saved drive whose parking outgrew its minutes counts no more than
-    /// the minutes; the number is kept for another way there, and not counted.
-    @Test func aSavedDrivesParkingIsNeverMoreThanItsMinutes() throws {
-        var w = Self.driver.morning
-        #expect(w.driveParkingMinutes == 12)
-        w = try JSONDecoder().decode(CommuteWindow.self, from: JSONEncoder().encode(w))
-        #expect(w == Self.driver.morning)
-        w.accessMinutes = 10
-        #expect(w.driveParkingMinutes == 10)
-        w.parkingMinutes = -3
-        #expect(w.driveParkingMinutes == 0)
-        w.parkingMinutes = nil
-        #expect(w.driveParkingMinutes == nil)
-        w = Self.driver.morning
-        w.mode = .walk
-        #expect(w.driveParkingMinutes == nil && w.parkingMinutes == 12)
-    }
-
     // MARK: A new table and the learned usual time
 
     @Test func aNewTableDropsTheTripsEstimatesOnce() throws {
@@ -115,7 +85,7 @@ struct DriverDefaultsTests {
     // MARK: Settings
 
     @Test func settingsKeepThemAndOlderOnesReadAsNone() throws {
-        let s = Self.settings(Self.driver)
+        let s = Self.settings()
         let back = SettingsCodec.decode(SettingsCodec.encode(s))
         #expect(back == s)
         // Never encoded while nil, so settings saved before this are unchanged.
@@ -126,25 +96,24 @@ struct DriverDefaultsTests {
         raw["driverDefaults"] = ["line": "soon"]
         let damaged = SettingsCodec.decode(try JSONSerialization.data(withJSONObject: raw))
         #expect(damaged.driverDefaults == nil)
-        #expect(damaged.commutes == s.commutes)
+        #expect(damaged.browseRoute == s.browseRoute && damaged.browseAccessMinutes == 16)
     }
 
     // MARK: The main screen, widgets and the watch (`ClockState.make`)
 
-    @Test func aCommuteHourBoatGetsTheNoteAndNoMinutes() throws {
+    @Test func aBoatInTheWindowGetsTheNoteAndNoMinutes() throws {
         let (store, dir) = demoStore()
         defer { try? FileManager.default.removeItem(at: dir) }
         let with = try #require(
-            ClockState.make(settings: Self.settings(Self.driver), store: store, now: Self.early, deviceTimeZone: DemoData.zone))
+            ClockState.make(settings: Self.settings(), store: store, now: Self.early, deviceTimeZone: DemoData.zone))
         let without = try #require(
             ClockState.make(
-                settings: Self.settings(Self.driver, defaults: nil), store: store, now: Self.early, deviceTimeZone: DemoData.zone))
+                settings: Self.settings(defaults: nil), store: store, now: Self.early, deviceTimeZone: DemoData.zone))
         #expect(with.from.id == "alameda-seaplane")
-        #expect(with.answer.footnote.first?.text == "Drive 4 min + 12 min parking + 5 min margin")
         #expect(with.answer.footnote.dropFirst().first?.kind == .line)
         #expect(with.answer.footnote.dropFirst().first?.text == "boarding line may be long at this time")
         #expect(with.answer.footnote.dropFirst().first?.spoken == "The boarding line may be long at this time")
-        #expect(without.answer.footnote.first?.text == "Drive 4 min + 12 min parking + 5 min margin")
+        #expect(without.answer.footnote.first?.text == with.answer.footnote.first?.text)
         #expect(without.answer.footnote.contains { $0.kind == .line } == false)
         // The same leave-by.
         let a = try #require(with.answer.primary), b = try #require(without.answer.primary)
@@ -165,35 +134,16 @@ struct DriverDefaultsTests {
         #expect(alert.fireAt == a.leaveBy.addingTimeInterval(-5 * 60))
     }
 
-    @Test func aWalkerAndADriveThatIncludesParkingGetTheNoteToo() throws {
-        let (store, dir) = demoStore()
-        defer { try? FileManager.default.removeItem(at: dir) }
-        var own = DemoData.commute
-        own.morning.mode = .drive
-        for commute in [DemoData.commute, own] {
-            let with = try #require(
-                ClockState.make(settings: Self.settings(commute), store: store, now: Self.early, deviceTimeZone: DemoData.zone))
-            let without = try #require(
-                ClockState.make(
-                    settings: Self.settings(commute, defaults: nil), store: store, now: Self.early, deviceTimeZone: DemoData.zone))
-            Self.expectSame(with, without)
-            #expect(with.answer.footnote.contains { $0.kind == .line })
-        }
-    }
-
     /// The evening boats leave from a terminal with no line.
     @Test func theOtherTerminalHasNone() throws {
         let (store, dir) = demoStore()
         defer { try? FileManager.default.removeItem(at: dir) }
-        var c = Self.driver
-        c.evening.mode = .drive
-        c.evening.accessMinutes = 25
-        c.evening.parkingMinutes = 15
         let evening = try #require(WBTime.parse("2026-12-08T16:30:00-08:00"))
-        let state = try #require(ClockState.make(settings: Self.settings(c), store: store, now: evening, deviceTimeZone: DemoData.zone))
+        let state = try #require(
+            ClockState.make(settings: Self.settings(from: "sf-ferry-building"), store: store, now: evening, deviceTimeZone: DemoData.zone))
         #expect(state.from.id == "sf-ferry-building")
         #expect(state.plan.line == nil)
-        #expect(state.answer.footnote.first?.text == "Drive 10 min + 15 min parking + 5 min margin")
+        #expect(state.answer.footnote.contains { $0.kind == .line } == false)
     }
 
     /// Browsing carries the windows (the note shows), and adds no minutes.
@@ -232,7 +182,7 @@ struct DriverDefaultsTests {
     @Test func anIntentsPlanCarriesTheLine() {
         let (store, dir) = demoStore()
         defer { try? FileManager.default.removeItem(at: dir) }
-        let s = Self.settings(Self.driver)
+        let s = Self.settings()
         let morning = TripSurface.plan(settings: s, store: store, decision: nil, from: "alameda-seaplane")
         #expect(morning.line == PlanLine(timeZone: DemoData.zone, windows: [Self.window]))
         #expect(TripSurface.plan(settings: s, store: store, decision: nil, from: "sf-ferry-building").line == nil)

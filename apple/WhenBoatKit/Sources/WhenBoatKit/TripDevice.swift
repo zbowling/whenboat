@@ -34,12 +34,12 @@ public struct TripDevice: Codable, Hashable, Sendable, LocationRedacted {
 
         /// Whether the hint shows under `choice` (as on Android and the web
         /// board): only under a trip the app picked, by location or from what
-        /// it learned, never under the rider's own (a pick, or the seed from
-        /// setup or migration), until the rider has used the picker or it has
+        /// it learned, never under the rider's own (On my way, a pick, or the
+        /// seed from setup or migration), until the rider has used the picker or it has
         /// shown on `maxVisits` visits. `counted`: this visit was counted
         /// already, and keeps the hint to its end.
         public func shows(_ choice: TripChoice?, memory: [TripEntry], counted: Bool = false) -> Bool {
-            guard let choice, choice.pair != nil, choice.source != .pick else { return false }
+            guard let choice, choice.pair != nil, ![.trip, .pick].contains(choice.source) else { return false }
             let appPicked = choice.source == .near || memory.contains { !$0.seeded }
             return appPicked && !done && visits - (counted ? 1 : 0) < Self.maxVisits
         }
@@ -175,21 +175,24 @@ public final class TripFileStore<Value: Codable & Sendable>: Sendable {
     /// On a full disk the old file stays and the app answers from memory, unless
     /// `erases`: the old file holds what the rider deleted, so the value is
     /// written over it, which needs no more room, or the file goes.
-    public func save(_ value: Value, erases: Bool = false) {
+    /// False when the value isn't on disk.
+    @discardableResult
+    public func save(_ value: Value, erases: Bool = false) -> Bool {
         lock.withLock {
             try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
-            guard let data = try? JSONEncoder.wb.encode(value) else { return }
+            guard let data = try? JSONEncoder.wb.encode(value) else { return false }
             if (try? data.write(to: url, options: .atomic)) == nil {
-                guard erases else { return }
+                guard erases else { return false }
                 guard (try? data.write(to: url)) != nil else {
                     try? FileManager.default.removeItem(at: url)
-                    return
+                    return false
                 }
             }
             var target = url
             var values = URLResourceValues()
             values.isExcludedFromBackup = true
             try? target.setResourceValues(values)
+            return true
         }
     }
 

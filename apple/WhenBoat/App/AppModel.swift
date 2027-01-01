@@ -67,7 +67,7 @@ final class AppModel {
     var tripDevice = TripDevice()
     /// What setup shows over the main screen.
     var setupStage: SetupStage = .none { didSet { if setupStage != oldValue { followBoats() } } }
-    /// The one-time note after the move from commutes (`TripSetup.note`).
+    /// The one-time note after the move from commutes (`TripSetup.Note`), until the rider closes it (`closeMigrationNote`).
     var migrationNote: TripSetup.Note?
     /// `Not your trip? Tap to change.` shows (`updateHint`); the rest of the visit's screen state (`TripScreen`).
     var tripHintShows = false
@@ -232,6 +232,7 @@ final class AppModel {
         if !Telemetry.available { Telemetry.removeMarkers(from: defaults) }
         let start = config.clock.now()
         now = start
+        settingsStore.upgrade()
         var s = settingsStore.load()
         if !config.demo {
             // The timetable that ships with the app: a fresh install answers at once, offline, and an app update can bring a newer one.
@@ -246,6 +247,10 @@ final class AppModel {
         settings = s
         reminderNotices = SavedNotices(defaults: defaults).load()
         followAdvisories()
+        #if os(iOS)
+        // A trip that runs keeps its terminals from the first frame (`heldTrip`).
+        lockScreenTrips = LiveActivities.trips
+        #endif
         startTrips()
         tripsStarted = true
         recompute()
@@ -318,9 +323,6 @@ final class AppModel {
         await TerminalIndex.update(store.terminals, demo: config.demo)
         #endif
         #if os(iOS)
-        // A leave alert armed for a boat more than 8 hours away gets its Live
-        // Activity once it comes within reach (only the foreground app can start one).
-        await showDueLiveActivities()
         #if DEBUG
         await Diagnostics.startLiveDemoIfAsked(self)
         #endif
@@ -388,8 +390,9 @@ final class AppModel {
 
     // MARK: Intent
 
-    /// One-handed flip: a pick, which always wins.
+    /// One-handed flip: a pick, which always wins. Not while On my way runs (`heldTrip`).
     func flipDirection() {
+        guard heldTrip == nil else { return }
         if let r = transientRoute {
             transientRoute = r.flipped
             recompute()
@@ -423,6 +426,7 @@ final class AppModel {
         let fresh = settingsStore.reset()
         // The memory, the pick, the record of having asked and the decision go too: the ask comes back.
         tripDevice = TripDevice()
+        migrationNote = nil
         deviceStore.remove()
         decisionStore.remove()
         resetTooFarFlag()

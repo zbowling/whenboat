@@ -70,7 +70,8 @@ extension Engine {
     /// `no boarding here`, `no drop-off at {to}`; `suspended` or `unconfirmed`; with location a reach class
     /// (`leave now · might make it`, `can't walk there in time`); `past leave
     /// time`; else `leave 5:00` (heard `leave by 5:00 PM`). Today's boats use
-    /// the from-here basis while near; other days the typed minutes.
+    /// the from-here basis while near; other days the typed minutes. At the
+    /// terminal today's boats say when they arrive (`arrives 5:45`).
     public static func rows(
         board: DepartureBoard, now: Date, plan: Plan, here: Here? = nil, style: ClockStyle, lang: String = "en"
     ) -> [RowStatus] {
@@ -118,15 +119,8 @@ extension Engine {
                         leaveBy: e.leaveBy, arrival: nil, arrivalSpoken: nil)
                 )
             }
-            switch ctx.reach(e) {
-            case .tight?:
-                let status = words("mightMake")
-                return row(.mightMakeIt, status, L10n.said(lang, status))
-            case .cannot?: return row(.cannot, words("cannot.\(ctx.here!.mode.rawValue)"))
-            case nil: break
-            }
-            if ctx.atFrom, ctx.departsToday(e), e.leaveBy >= now {
-                // At the terminal a row is its arrival only.
+            if ctx.atGate(e) {
+                // At the terminal a boat of today is its arrival only, also once its time has passed: nobody there is late to leave.
                 let arrival = Labels.arrival(e.sailing, now: now, timeZone: tz, clock: style, lang: lang)
                 return (
                     e,
@@ -134,6 +128,13 @@ extension Engine {
                         sailingId: e.sailing.id, kind: .atTerminal, text: arrival?.text ?? "", spoken: arrival?.spoken ?? "",
                         leaveBy: e.leaveBy, arrival: nil, arrivalSpoken: nil)
                 )
+            }
+            switch ctx.reach(e) {
+            case .tight?:
+                let status = words("mightMake")
+                return row(.mightMakeIt, status, L10n.said(lang, status))
+            case .cannot?: return row(.cannot, words("cannot.\(ctx.here!.mode.rawValue)"))
+            case nil: break
             }
             if e.leaveBy < now { return row(.pastLeaveTime, words("pastLeave")) }
             return row(
@@ -218,13 +219,18 @@ extension Engine {
     /// band shows in the text (its expiry then changes the text), and the
     /// commute model's travel basis (nil for a plan of the older kind), which
     /// the journey line's leg reads (`Journey.legLabel`).
-    /// `lineNote`: the answer's sailing is in a boarding-line window (labels `lineNote`).
+    /// `state`: the answer's; only the at-the-terminal one has no travel words, and any other answer there names the
+    /// usual time. `lineNote`: the answer's sailing is in a boarding-line window (labels `lineNote`).
     /// `chanceFromHere`: a boat still in port is the answer's subject and its
     /// leave-by came from the band, so the commute model's footnote names the
-    /// band. `waysShown`: the text names another way from the travel table.
+    /// band. `usesBasis`: the boat the answer is about took its minutes from
+    /// the basis: today's primary, else the boat still in port.
+    /// `boatless`: the answer has no boat (suspended, unusable), so away from the terminal the footnote names
+    /// the minutes the rows use. `waysShown`: the text names another way from the travel table.
+    /// `reachInText`: the text has the reach class of a boat past its leave time.
     static func footnoteSegments(
-        _ ctx: Context, fromHere: Bool, lineNote: Bool = false, chanceFromHere: Bool = false, chanceUsesBasis: Bool = false,
-        waysShown: Bool = false
+        _ ctx: Context, state: AnswerState, fromHere: Bool, lineNote: Bool = false, chanceFromHere: Bool = false,
+        usesBasis: Bool = false, boatless: Bool = false, waysShown: Bool = false, reachInText: Bool = false
     ) -> ([FootnoteSegment], Bool, FootnoteBasis?) {
         let lang = ctx.lang
         let tz = ctx.board.timeZone
@@ -236,15 +242,16 @@ extension Engine {
         if let trip = ctx.plan.trip, let basis = ctx.tripBasis {
             // The commute model's travel segment: one number, the one the leave time used.
             var about = FootnoteBasis.usual(trip.usual)
-            if trip.atFrom {
+            let rowsSpeak = boatless && !ctx.atFrom
+            if state == .atTerminal {
                 about = .atTerminal
-            } else if fromHere || chanceFromHere, let held = trip.held {
+            } else if fromHere || chanceFromHere || (rowsSpeak && basis.fromBand), let held = trip.held {
                 let current = trip.hereBand == held.band
                 about = .band(mode: held.key.mode, band: held.band.minutes, pace: trip.pace, from: current ? nil : held.band.observedAt)
                 bandLabel = true
                 location = true
                 bandInText = current
-            } else if basis.driveFloor, ctx.typedPrimary.map(ctx.departsToday) == true || chanceUsesBasis {
+            } else if basis.driveFloor, usesBasis || rowsSpeak {
                 about = .driveFloor(minutes: basis.minutes)
                 bandLabel = true
                 location = true
@@ -271,8 +278,13 @@ extension Engine {
         } else {
             segments.append(planSegment(ctx.plan, lang: lang))
         }
-        let reachShown = ctx.all.contains { ctx.reach($0) != nil }
-        if reachShown { bandInText = true }
+        // A reach class comes from the travel table. At the terminal the row of a boat that departs today has none.
+        let reachShown = reachInText || ctx.all.contains { !ctx.atGate($0) && ctx.reach($0) != nil }
+        if reachShown {
+            bandInText = true
+            bandLabel = true
+            location = true
+        }
         // The commute model's footnote is one number, the one the leave time used (as on Android and the web):
         // no band range beside it, and no `no estimate from here`.
         if !fromHere, ctx.plan.trip == nil, let here = ctx.here {
@@ -281,8 +293,6 @@ extension Engine {
                     loMinutes: band.loMinutes, hiMinutes: band.hiMinutes, mode: here.mode, from: nil, timeZone: tz, style: ctx.style,
                     lang: lang)
                 segments.append(FootnoteSegment(kind: .here, text: l.text, spoken: l.spoken))
-                bandLabel = true
-                location = true
             } else if ctx.near, here.status == .off, here.offReason?.saysNoEstimate == true, ctx.held == nil, ctx.plan.trip?.held == nil,
                 ctx.tripBasis?.driveFloor != true, !ctx.atFrom
             {

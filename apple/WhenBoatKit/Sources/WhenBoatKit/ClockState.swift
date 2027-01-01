@@ -4,7 +4,6 @@ import Foundation
 /// render the answer, computed purely from settings + local data + now.
 public struct ClockState: Sendable {
     public var route: UserSettings.Route
-    public var direction: DirectionChoice?
     public var caption: String?
     public var from: TerminalRef
     public var to: TerminalRef
@@ -32,6 +31,8 @@ public struct ClockState: Sendable {
     /// screen's `tripLocated`, from the same fix as the estimate; nil (no
     /// line) everywhere else. In memory only.
     var journey: YouLineInput?
+    /// False when the travel table has other gates of FROM than this pair's boats leave from (`TripHere.covered`).
+    var covered = true
     /// The plan with the rider's default minutes behind an untimed state (`plan.untimed`), else nil.
     var timedPlan: Plan?
     /// The language every engine string of this state is in (docs/localization.md):
@@ -66,9 +67,10 @@ public struct ClockState: Sendable {
 
     /// Whether the main screen leaves the directions button out
     /// (`Directions.hidden`): the journey line's fix is fresh and gave no
-    /// estimate to FROM in `gettingThere`, the way the mode row shows.
+    /// estimate to FROM in `gettingThere`, the way the mode row shows. Never
+    /// for gates the travel table doesn't hold: no estimate says nothing there.
     public func hidesDirections(gettingThere: String) -> Bool {
-        guard let journey else { return false }
+        guard let journey, covered else { return false }
         return Directions.hidden(gettingThere: gettingThere, location: journey.location, hereBand: journey.hereBand)
     }
 
@@ -202,13 +204,12 @@ public struct ClockState: Sendable {
 
     /// The earliest instant anything this state shows can change without new
     /// data: the answer's text (`nextChange`, which includes local midnight and
-    /// every fresh estimate going stale), the commute's next direction change,
+    /// every fresh estimate going stale), the trip's next change,
     /// and each listed row's leave-by passing, its sailing leaving, or its
     /// fresh estimate going stale (an earlier estimate that expires can make a
     /// boat catchable again). Surfaces that tick (app, watch app) wake here.
     public func nextRefresh(now: Date) -> Date {
         var wake = nextChange
-        if let d = direction?.nextAutoChange, d < wake { wake = d }
         if let d = tripNextChange, d > now, d < wake { wake = d }
         // (The boat you're on leaving the rows at its timetable arrival is in
         // `nextChange` already: `Engine.nextTextChange`, pinned by every scenario.)
@@ -302,7 +303,7 @@ public struct ClockState: Sendable {
         accessTo: AccessTarget, lang: String = "en"
     ) -> Self? {
         guard let manifest = store.manifest else { return nil }
-        // A terminal renamed since the commute was saved: its id now, the commute's own minutes.
+        // A terminal renamed since the pair was saved: its id now.
         let catalog = store.terminals
         let settings = settings.following(catalog)
         let routeOverride = routeOverride?.following(catalog)
@@ -311,17 +312,7 @@ public struct ClockState: Sendable {
         var plan = Plan(
             accessMinutes: settings.browseAccessMinutes, marginMinutes: settings.browseMarginMinutes, placeLabel: nil,
             ownMinutes: accessTo == .dock, accessTo: accessTo)
-        var choice: DirectionChoice?
-        var caption = DirectionChooser.browsingWords(lang)
-        if routeOverride == nil, !settings.browsing, let c = settings.defaultCommute {
-            let ch = DirectionChooser.choose(c, now: now, override: settings.directionOverride)
-            choice = ch
-            route = .init(region: c.region, from: ch.from, to: ch.to)
-            plan = c.plan(ch.direction, driverDefaults: settings.driverDefaults)
-            caption = DirectionChooser.caption(ch, zone: c.timeZone, style: style, lang: lang)
-        } else if let r = routeOverride {
-            route = r
-        }
+        if let routeOverride { route = routeOverride }
         // A terminal gone for good (retired with no replacement) → the browsing defaults.
         guard store.terminal(route.from) != nil, store.terminal(route.to) != nil else {
             if let t = store.terminals?.terminals, let a = t.first, let b = t.first(where: { a.destinations.contains($0.id) }) {
@@ -346,7 +337,7 @@ public struct ClockState: Sendable {
             ? DriverDefaults.planLine(settings.driverDefaults, terminal: board.from.id, timeZone: board.timeZone) : nil
         let answer = Engine.answer(board: board, now: now, plan: plan, deviceTimeZone: deviceTimeZone, style: style, lang: lang)
         return Self(
-            route: route, direction: choice, caption: caption, from: board.from, to: board.to, plan: plan,
+            route: route, caption: DirectionChooser.browsingWords(lang), from: board.from, to: board.to, plan: plan,
             board: board, answer: answer, style: style, synthetic: board.schedule.synthetic,
             nextChange: Engine.nextTextChange(answer, now: now), lang: lang)
     }

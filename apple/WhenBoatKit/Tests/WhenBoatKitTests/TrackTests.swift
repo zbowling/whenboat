@@ -13,12 +13,26 @@ enum TrackFixture {
     /// A scenario or a track case: the answer, then its track.
     static func run(_ sc: [String: Any], _ style: ClockStyle) throws -> (Answer, Track, Date) {
         let board = Fixtures.decode(DepartureBoard.self, sc["board"]!)
-        let plan = Fixtures.scenarioPlan(sc)
+        // At the from-terminal when the case says so.
+        let plan = ArriveFixtureTests.plan(sc, sc)
         let now = try #require(Fixtures.date(sc["now"]))
         let here = Fixtures.here(sc["here"])
         let a = Engine.answer(
             board: board, now: now, plan: plan, here: here, deviceTimeZone: sc["deviceTimeZone"] as! String, style: style)
         return (a, Engine.track(answer: a, board: board, plan: plan, here: here, now: now, style: style), now)
+    }
+
+    /// The answer's state in a case: at the terminal is a state of its own here, for a boat that departs today (the
+    /// rail's primary, else the picked one). One for after midnight or another day keeps `leave`.
+    static func state(_ any: Any?, _ c: [String: Any]) -> AnswerState? {
+        let state = (any as? String).flatMap(AnswerState.init(rawValue:))
+        guard c["atFrom"] as? Bool == true, state == .leave || state == .leaveNow else { return state }
+        let sailings = (c["board"] as! [String: Any])["sailings"] as! [[String: Any]]
+        let boats = ((c["expect"] as? [String: Any])?["rail"] as? [String: Any])?["boats"] as? [[String: Any]]
+        let about = boats?.first { $0["role"] as? String == "primary" }?["sailingId"] ?? c["picked"]
+        let boat = sailings.first { $0["id"] as? String == about as? String }
+        let departs = boat?["scheduledDeparture"] as? String ?? c["now"] as! String
+        return departs.prefix(10) == (c["now"] as! String).prefix(10) ? .atTerminal : state
     }
 
     /// Integers and instants exactly; fractions within 0.00005.
@@ -123,7 +137,7 @@ struct TrackTests {
         let sc = TrackFixture.cases.first { $0["id"] as! String == c.id }!
         let e = sc["expect"] as! [String: Any]
         let (a, t, now) = try TrackFixture.run(sc, c.style)
-        #expect(a.state.rawValue == e["state"] as! String)
+        #expect(a.state == TrackFixture.state(e["state"], sc))
         #expect(a.text.headline == (e["headline"] as! [String: String])[c.style.rawValue])
         #expect(a.spoken == (e["spoken"] as! [String: String])[c.style.rawValue])
         // The track never changes the answer's own refresh instant.

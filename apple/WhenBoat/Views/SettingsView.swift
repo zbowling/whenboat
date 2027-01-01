@@ -75,15 +75,10 @@ struct SettingsView: View {
                     }
                 }
                 SharingSettingsSection()
-                Section {
-                    SettingsPageLink(title: L10n.tr(model.lang, "welcome.clips.title"), identifier: "settings-clips") { ClipsPage() }
-                }
                 AuthorSection()
                 Section {
                     WBValueRow(model.config.appName, value: model.config.appVersion)
-                    Link("Terms", destination: model.config.site("terms"))
-                    Link("Licenses & data sources", destination: model.config.site("licenses"))
-                    Link("Support", destination: model.config.site("support"))
+                    SettingsPageLink(title: L10n.tr(model.lang, "welcome.clips.title"), identifier: "settings-clips") { ClipsPage() }
                     if let m = model.store.manifest {
                         // With several operators, each one's own last date in the engine's
                         // words (one can run out before another); the joined source name isn't shown.
@@ -99,11 +94,16 @@ struct SettingsView: View {
                         }
                         TimetableVersionRows(schedule: m.schedule)
                         ForEach(m.operators, id: \.id) { op in Text(op.attribution).font(.wbZone).foregroundStyle(WB.ink2) }
+                    } else {
+                        NoTimetableRows()
                     }
                     Text(
                         "WhenBoat is independent and not affiliated with or endorsed by any ferry operator. Always check official notices."
                     )
                     .font(.wbZone).foregroundStyle(WB.ink2)
+                    Link("Terms", destination: model.config.site("terms"))
+                    Link("Licenses & data sources", destination: model.config.site("licenses"))
+                    Link("Support", destination: model.config.site("support"))
                 } header: {
                     Text("About").wbFormNote()
                 }

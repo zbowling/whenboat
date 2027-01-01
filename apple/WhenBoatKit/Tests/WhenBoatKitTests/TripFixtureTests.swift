@@ -4,8 +4,8 @@ import Testing
 @testable import WhenBoatKit
 
 // service/fixtures/trip/cases.json: which trip is on screen, the manual
-// pick, the trip memory, the default destination, the last departure, the
-// captions, the spoken announcement and the trips the widgets follow.
+// pick, the trip memory, the default destination, one end picked, the last
+// departure, the captions, the spoken announcement and the trips the widgets follow.
 // Hand-written; see docs/domain/commute-model.md sections 1 and 2.
 
 extension Fixtures {
@@ -184,6 +184,16 @@ struct TripFixtureTests {
             catalog: Fixtures.tripCatalog(c["catalog"]), boards: Fixtures.tripBoards(c["boards"]), terminal: c["terminal"] as! String,
             now: try #require(Fixtures.date(c["now"])), timeZone: c["timeZone"] as! String)
         #expect(got == c["expect"] as? String)
+    }
+
+    @Test(arguments: Fixtures.ids(group("pickStop")))
+    func pickStop(_ id: String) throws {
+        let c = Fixtures.find(Self.group("pickStop"), id)
+        let got = TripChooser.pickStop(
+            catalog: Fixtures.tripCatalog(c["catalog"]), boards: Fixtures.tripBoards(c["boards"]), shown: Fixtures.pair(c["shown"]),
+            stop: c["stop"] as? String == "to" ? .to : .from, terminal: c["terminal"] as! String,
+            now: try #require(Fixtures.date(c["now"])), timeZone: c["timeZone"] as! String)
+        #expect(got == Fixtures.pair(c["expect"]))
     }
 
     @Test(arguments: Fixtures.ids(group("lastDeparture")))

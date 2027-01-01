@@ -10,6 +10,16 @@ public enum SyncStatus: Equatable, Sendable {
     case updated(day: String?, time: String)
 }
 
+extension Coverage {
+    /// The days of a range for Settings' `9 days saved offline (Sun Dec 6 – Mon Dec 14)`: how many, the first and the
+    /// last one in it. Nil with none.
+    public func saved(lang: String) -> (count: Int, first: String, last: String)? {
+        let count = WBTime.daysBetween(start, end)
+        guard count > 0 else { return nil }
+        return (count, WBTime.absoluteDate(start, lang: lang), WBTime.absoluteDate(WBTime.addDays(end, -1), lang: lang))
+    }
+}
+
 extension SnapshotStore {
     /// Nil before the first sync, when there is nothing to say.
     public func syncStatus(syncing: Bool, now: Date, style: ClockStyle, lang: String) -> SyncStatus? {

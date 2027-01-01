@@ -39,7 +39,7 @@ struct SuspensionFixtureTests {
         let e = (like ? sc : c)["expect"] as! [String: Any]
         let now = try #require(Fixtures.date(c["now"] ?? sc["now"]))
         let board = Self.board(sc, c)
-        let plan = Fixtures.scenarioPlan(sc)
+        let plan = ArriveFixtureTests.plan(c, sc)
         for (state, ids) in c["marked"] as! [String: [String]] {
             #expect(board.sailings.filter { $0.suspension?.state.rawValue == state }.map(\.id) == ids)
         }
@@ -63,9 +63,15 @@ struct SuspensionFixtureTests {
         #expect(a.text.notes == t["notes"] as! [String])
         #expect(a.text.zoneNote == t["zoneNote"] as? String)
         #expect(a.spoken == (e["spoken"] as! [String: String])[k.style.rawValue])
-        #expect(Fixtures.millis(Engine.nextTextChange(a, now: now)) == Fixtures.millis(Fixtures.date(e["nextChange"])))
+        if let change = Fixtures.date(e["nextChange"]) {
+            #expect(Fixtures.millis(Engine.nextTextChange(a, now: now)) == Fixtures.millis(change))
+        }
         // A widget has no countdown to redraw, so only a suspended answer changes at the same instant as the app's.
         if a.state == .suspended { #expect(a.glanceNextChange(after: now) == Engine.nextTextChange(a, now: now)) }
+        if !like, let segments = (e["footnoteSegments"] as? [String: [Any]])?[k.style.rawValue] {
+            let spoken = (e["footnoteSpoken"] as! [String: [Any]])[k.style.rawValue]!
+            Fixtures.expectSegments(a.footnote, segments, spoken: spoken, k.id)
+        }
         guard !like, k.style == .h12 else { return }
         let rows = Engine.rows(board: board, now: now, plan: plan, style: .h12)
         for (id, status) in e["rows"] as! [String: String] {
@@ -142,8 +148,8 @@ struct SuspensionFixtureTests {
         #expect(model.contains("key: key, board: board.unmarked, sailingId: sailingId"))
         let trips = HereSourceChecks.code(try HereSourceChecks.read("WhenBoat/App/LiveTripController.swift"))
         #expect(trips.components(separatedBy: "let board = board.unmarked").count == 3)
-        let intents = HereSourceChecks.code(try HereSourceChecks.read("Shared/App/IntentSupport.swift"))
-        #expect(intents.contains("key: reminder.key, board: board.unmarked, sailingId: target"))
+        let alerts = HereSourceChecks.code(try HereSourceChecks.read("Shared/App/LiveActivities.swift"))
+        #expect(alerts.contains("windowStart: r.serviceDate, days: 2, now: moment.now, marked: false"))
     }
 
     @Test("Keeps the well-formed entries, and none from an older server")

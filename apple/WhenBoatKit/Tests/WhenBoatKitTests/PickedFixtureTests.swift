@@ -77,4 +77,16 @@ struct PickedFixtureTests {
             #expect(rail.boats.filter { $0.role != .departed }.map(\.sailingId) == listed)
         }
     }
+
+    /// The line about a later boat past its leave time ends with an arrival: in Spanish the day period's own mark ends
+    /// the sentence too.
+    @Test func aLaterBoatsArrivalEndsTheSentenceOnce() throws {
+        let item = try #require(Self.cases.first { $0["id"] as? String == "a-late-pick-with-a-later-boat-past-its-leave-time" })
+        let sc = Fixtures.json("scenarios/\(item["scenario"] as! String).json")
+        let a = Engine.answer(
+            board: ArriveFixtureTests.board(item, sc), now: try #require(Fixtures.date(item["now"])),
+            plan: ArriveFixtureTests.plan(item, sc),
+            deviceTimeZone: sc["deviceTimeZone"] as! String, style: .h12, lang: "es", picked: item["picked"] as? String)
+        #expect(a.spoken.hasSuffix(" Luego, el ferry de las 8:10 p. m., que llega a las 8:35 p. m."))
+    }
 }

@@ -5,29 +5,16 @@ import Testing
 
 @Suite("Settings, demo data and local state")
 struct AppLogicTests {
-    @Test func migratesV1SingleCommuteToV2List() throws {
-        let commute = try JSONEncoder.wb.encode(DemoData.commute)
-        var v1 = try #require(JSONSerialization.jsonObject(with: commute) as? [String: Any])
-        v1 = ["commute": v1, "routineHeadsUp": true]  // no schemaVersion → v1
-        let s = SettingsCodec.decode(try JSONSerialization.data(withJSONObject: v1))
-        #expect(s.schemaVersion == UserSettings.currentSchema)
-        #expect(s.commutes.map(\.id) == [DemoData.commute.id])
-        #expect(s.defaultCommuteId == DemoData.commute.id)
-        #expect(s.routineHeadsUp)
-    }
-
     @Test func corruptSettingsFallBackToDefaults() {
         let s = SettingsCodec.decode(Data("not json".utf8))
-        #expect(s.commutes.isEmpty)
+        #expect(s == UserSettings())
         #expect(s.shareRouteCounts == false, "route counts are opt-in")
     }
 
     @Test func roundTripsSettings() {
-        var s = UserSettings()
-        s.commutes = [DemoData.commute]
-        s.directionOverride = DirectionOverride(direction: .morning, setAt: DemoData.screenshotInstant)
-        let back = SettingsCodec.decode(SettingsCodec.encode(s))
-        #expect(back == s)
+        for s in [SettingsUpgradeTests.rider, DemoData.settingsFromACommute()] {
+            #expect(SettingsCodec.decode(SettingsCodec.encode(s)) == s)
+        }
     }
 
     /// A store of its own, removed when the test ends.
@@ -44,12 +31,10 @@ struct AppLogicTests {
     /// reads what Reset wrote, never an empty store.
     @Test func resetStoresEveryDefaultAtOnce() throws {
         try withSettingsStore { store in
-            var commuter = UserSettings()
-            commuter.commutes = [DemoData.commute]
-            commuter.defaultCommuteId = DemoData.commute.id
-            commuter.browseMarginMinutes = 9
-            commuter.shareRouteCounts = true
-            store.save(commuter)
+            var rider = SettingsUpgradeTests.rider
+            rider.browseMarginMinutes = 9
+            rider.shareRouteCounts = true
+            store.save(rider)
             let fresh = store.reset()
             #expect(fresh == UserSettings())
             #expect(fresh.shareRouteCounts == false, "Reset never leaves route counts on")
@@ -76,17 +61,13 @@ struct AppLogicTests {
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent("wb-test-\(UUID().uuidString)")
         let store = SnapshotStore(directory: dir)
         DemoData.install(into: store, now: DemoData.screenshotInstant)
-        var s = UserSettings()
-        s.commutes = [DemoData.commute]
-        s.defaultCommuteId = DemoData.commute.id
-        s.clock = .h12
-        let state = try #require(ClockState.make(settings: s, store: store, now: DemoData.screenshotInstant, deviceTimeZone: DemoData.zone))
+        let state = try #require(
+            ClockState.make(settings: demoTripSettings(), store: store, now: DemoData.screenshotInstant, deviceTimeZone: DemoData.zone))
         #expect(state.synthetic)
-        #expect(state.caption == "EVENING · AUTOMATIC")
         #expect(state.from.id == "sf-ferry-building")
         #expect(state.to.id == "alameda-seaplane")
         #expect(state.answer.text.headline == "Leave here in 12 min")
-        #expect(state.answer.text.detail == "Leave work by 5:00 · 5:20 ferry")
+        #expect(state.answer.text.detail == "Leave by 5:00 · 5:20 ferry")
         #expect(state.answer.text.next == "Next option: leave 5:45")
         #expect(state.compactTitle(now: DemoData.screenshotInstant) == "12 min")
         #expect(state.absoluteTitle == "Leave 5:00")
@@ -118,31 +99,13 @@ struct AppLogicTests {
         #expect(rows[0].spoken.hasPrefix("6:40 PM ferry, leave by "))
     }
 
-    @Test func flippingTheDemoCommuteShowsTheMorningTrip() throws {
-        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("wb-test-\(UUID().uuidString)")
-        let store = SnapshotStore(directory: dir)
-        DemoData.install(into: store, now: DemoData.screenshotInstant)
-        var s = UserSettings()
-        s.commutes = [DemoData.commute]
-        s.directionOverride = DirectionOverride(direction: .morning, setAt: DemoData.screenshotInstant)
-        s.clock = .h12
-        let state = try #require(ClockState.make(settings: s, store: store, now: DemoData.screenshotInstant, deviceTimeZone: DemoData.zone))
-        #expect(state.caption == "MORNING · UNTIL 7:30")
-        #expect(state.from.id == "alameda-seaplane")
-        #expect(state.answer.text.headline == "Leave here in 20 min")
-        #expect(state.answer.text.detail == "Leave home by 5:08 · 5:25 ferry")
-        try? FileManager.default.removeItem(at: dir)
-    }
-
     @Test func expiredCacheSaysExpiredNotNoService() throws {
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent("wb-test-\(UUID().uuidString)")
         let store = SnapshotStore(directory: dir)
         DemoData.install(into: store, now: DemoData.screenshotInstant)
-        var s = UserSettings()
-        s.commutes = [DemoData.commute]
         // Three weeks later with no sync: the cached window has run out.
         let later = DemoData.screenshotInstant.addingTimeInterval(30 * 86400)
-        let state = try #require(ClockState.make(settings: s, store: store, now: later, deviceTimeZone: DemoData.zone))
+        let state = try #require(ClockState.make(settings: demoTripSettings(), store: store, now: later, deviceTimeZone: DemoData.zone))
         #expect(state.answer.state == .expired)
         #expect(state.answer.text.headline == "Timetable expired")
         try? FileManager.default.removeItem(at: dir)
@@ -179,11 +142,13 @@ struct AppLogicTests {
     @Test func afterTheLastBoatTheTextChangesAtMidnight() throws {
         let (store, dir) = demoStore()
         defer { try? FileManager.default.removeItem(at: dir) }
-        let s = demoSettings()
+        // The morning's way: 12 minutes to the Seaplane Lagoon.
+        var s = demoTripSettings()
+        s.browseRoute = s.browseRoute.flipped
+        s.browseAccessMinutes = 12
         let night = try #require(WBTime.parse("2026-12-07T21:00:00-08:00"))
         let state = try #require(ClockState.make(settings: s, store: store, now: night, deviceTimeZone: DemoData.zone))
         #expect(state.answer.state == .noMoreToday)
-        #expect(state.caption == "MORNING · OUTSIDE COMMUTE HOURS")
         #expect(state.answer.text.detail == "Next: tomorrow 6:30 AM ferry · leave by 6:13 AM")
         #expect(state.compactTitle(now: night) == "No more boats today")
         let midnight = try #require(WBTime.parse("2026-12-08T00:00:00-08:00"))
@@ -199,11 +164,11 @@ struct AppLogicTests {
         let (store, dir) = demoStore()
         defer { try? FileManager.default.removeItem(at: dir) }
         let later = DemoData.screenshotInstant.addingTimeInterval(30 * 86400)
-        let state = try #require(ClockState.make(settings: demoSettings(), store: store, now: later, deviceTimeZone: DemoData.zone))
+        let state = try #require(ClockState.make(settings: demoTripSettings(), store: store, now: later, deviceTimeZone: DemoData.zone))
         #expect(state.compactTitle(now: later) == "Timetable expired")
     }
 
-    @Test func browsingWithoutACommuteIsCaptionedBrowsing() throws {
+    @Test func aBrowsedPairIsCaptionedBrowsing() throws {
         let (store, dir) = demoStore()
         defer { try? FileManager.default.removeItem(at: dir) }
         var s = UserSettings()
@@ -223,7 +188,7 @@ struct AppLogicTests {
         let answer = Engine.answer(board: board, now: now, plan: plan, deviceTimeZone: board.timeZone, style: .h12)
         let missed = try #require(answer.missed)
         let state = ClockState(
-            route: .init(from: board.from.id, to: board.to.id), direction: nil, caption: nil, from: board.from, to: board.to,
+            route: .init(from: board.from.id, to: board.to.id), caption: nil, from: board.from, to: board.to,
             plan: plan, board: board, answer: answer, style: .h12, synthetic: false, nextChange: Engine.nextTextChange(answer, now: now))
         let row = try #require(state.rows(limit: nil, armed: [], now: now).first { $0.sailing.id == missed.id })
         #expect(row.status == "past leave time")
@@ -251,14 +216,6 @@ struct AppLogicTests {
         let store = SnapshotStore(directory: dir)
         DemoData.install(into: store, now: DemoData.screenshotInstant)
         return (store, dir)
-    }
-
-    private func demoSettings() -> UserSettings {
-        var s = UserSettings()
-        s.commutes = [DemoData.commute]
-        s.defaultCommuteId = DemoData.commute.id
-        s.clock = .h12
-        return s
     }
 
     @Test func rfc3339UsesTheZoneOffset() {

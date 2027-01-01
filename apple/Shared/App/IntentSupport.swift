@@ -176,11 +176,7 @@ enum ReminderActions {
         case .armed(let text), .armedSilently(let text):
             #if os(iOS) && !WOODSTOCK
             // Woodstock's countdown is off (decision 13a), as in its app.
-            await LiveActivities.show(
-                key: reminder.key, board: board.unmarked, sailingId: target,
-                plan: Plan(accessMinutes: access, marginMinutes: plan.marginMinutes, placeLabel: nil), pace: settings.pace,
-                way: settings.gettingThere(from: board.from.id), armed: scheduler.armed,
-                at: LiveActivityMoment(now: ctx.now, style: settings.clockStyle, offset: ctx.timerOffset), defaults: ctx.defaults)
+            await LiveActivities.alertSet(reminder.key, alertStart(ctx, settings, armed: scheduler.armed))
             #endif
             IntentContext.changed()
             return .said(Voice.reminded(from: board.from, to: board.to, text: text, lang: ctx.lang))
@@ -207,11 +203,23 @@ enum ReminderActions {
         let sailingId = armed.first { $0.key == key }?.sailingId
         scheduler.remove(key: key)
         #if os(iOS)
-        for k in LiveActivities.keys(endingWithAlert: key, sailingId: sailingId) { await LiveActivities.end(key: k) }
+        await LiveActivities.end(withAlert: key, sailingId: sailingId, defaults: ctx.defaults)
+        #if !WOODSTOCK
+        // The next alert's countdown takes its place, if iOS lets one start from here; else when the app opens.
+        await LiveActivities.showDue(alertStart(ctx, settings, armed: scheduler.armed))
+        #endif
         #endif
         IntentContext.changed()
         return choice.text
     }
+
+    #if os(iOS) && !WOODSTOCK
+    private static func alertStart(_ ctx: IntentContext, _ settings: UserSettings, armed: [ArmedReminder]) -> LiveActivities.AlertStart {
+        LiveActivities.AlertStart(
+            armed: armed, store: ctx.store, pace: settings.pace, way: { settings.gettingThere(from: $0.from.id) },
+            moment: LiveActivityMoment(now: ctx.now, style: settings.clockStyle, offset: ctx.timerOffset), defaults: ctx.defaults)
+    }
+    #endif
 }
 
 extension VoiceDialog {

@@ -184,6 +184,21 @@ final class AccessibilityAuditTests: XCTestCase {
         }
     }
 
+    /// While On my way runs: FROM and TO are plain text, with no flip button.
+    func testMainWhileATripRuns() throws {
+        for v in variants {
+            let app = launch(v, at: "16:58:00", ["-WBDemoLive", "trip", "-WBDemoTrip", "onTrack"])
+            _ = panel(app, "Leave")
+            wait(app.buttons["clock-stop-trip"], "the running trip")
+            XCTAssertTrue(app.staticTexts["route-from"].exists && app.staticTexts["route-to"].exists, "FROM and TO are text")
+            XCTAssertFalse(app.buttons["Switch direction"].exists, "no flip button")
+            audit(app, "main-trip-runs@\(v.rawValue)", pages: v.largest ? 4 : 1)
+            app.buttons["clock-stop-trip"].tap()
+            wait(app.buttons["Switch direction"], "the flip button after the trip")
+            app.terminate()
+        }
+    }
+
     /// 8:30 PM, San Francisco → Alameda Seaplane: `No more boats today`.
     func testMainNoMoreBoats() throws {
         for v in variants {

@@ -21,7 +21,6 @@ struct WoodstockTests {
         #expect(s.browseRoute == .init(from: "alameda-bohol-circle", to: "jack-london-water-shuttle"))
         #expect(pair.way(in: s) == .outbound)
         #expect(s.browseAccessMinutes == UserSettings().browseAccessMinutes)
-        #expect(s.directionOverride == nil)
         #expect(pair.shape(s) == s, "idempotent")
     }
 
@@ -190,34 +189,68 @@ struct WoodstockTests {
         #expect(pair.lastDate(in: schedule, catalog: docks) == nil)
     }
 
-    /// Settings → About shows the last verified date, the timetable's version
-    /// and `Update now` in both apps, and Woodstock's own catalog has their
-    /// words in every language.
-    @Test func bothAboutsShowTheTimetablesDateAndVersion() throws {
-        for rel in ["WhenBoat/Views/SettingsView.swift", "Woodstock/Views/WoodstockSettingsView.swift"] {
+    /// Settings → About has the same items in the same order in both apps
+    /// (docs/design/components.md "About"), with a line of its own when there
+    /// is no timetable, and both catalogs have their words in every language.
+    @Test func bothAboutsShowTheSameItemsInTheSameOrder() throws {
+        let independent = [
+            "WhenBoat/Views/SettingsView.swift": "WhenBoat is independent",
+            "Woodstock/Views/WoodstockSettingsView.swift": "Not affiliated with San Francisco Bay Ferry.",
+        ]
+        for (rel, line) in independent {
             let text = HereSourceChecks.code(try HereSourceChecks.read(rel))
-            #expect(text.contains("TimetableVersionRows(schedule: m.schedule)"), "\(rel)")
-            #expect(text.contains("VerifiedThroughRow(date: "), "\(rel)")
+            var rest = text[...]
+            for item in [
+                "value: model.config.appVersion)", "VerifiedThroughRow(date: ", "TimetableVersionRows(schedule: m.schedule)",
+                "NoTimetableRows()",
+                line, #"Link("Terms""#, #"Link("Licenses & data sources""#, #"Link("Support""#, #"Text("About")"#,
+            ] {
+                let found = try #require(rest.range(of: item), "\(item) comes next in \(rel)")
+                rest = rest[found.upperBound...]
+            }
         }
-        let data = Data(try HereSourceChecks.read("Woodstock/Resources/Localizable.xcstrings").utf8)
-        let catalog = try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
-        let strings = try #require(catalog["strings"] as? [String: [String: Any]])
-        for key in [
-            "Verified through", "Timetable version", "Update now", "Updating…", "Updated %@, %@", "Today",
-            "Couldn't update. The saved timetable still works.",
-        ] {
-            let said = try #require(strings[key]?["localizations"] as? [String: Any], "\(key)")
-            for lang in ["es", "fil", "tl", "vi", "zh-Hans", "zh-Hant"] { #expect(said[lang] != nil, "\(key) in \(lang)") }
+        // `What it can do` follows the name and version. Woodstock has no clips.
+        let about = HereSourceChecks.code(try HereSourceChecks.read("WhenBoat/Views/SettingsView.swift"))
+        let version = try #require(about.range(of: "WBValueRow(model.config.appName, value: model.config.appVersion)\n")).upperBound
+        let next = about[version...].prefix { $0 != "\n" }
+        #expect(next.contains(#"SettingsPageLink(title: L10n.tr(model.lang, "welcome.clips.title")"#), "\(next)")
+        #expect(!HereSourceChecks.code(try HereSourceChecks.read("Woodstock/Views/WoodstockSettingsView.swift")).contains("ClipsPage"))
+        let rows = HereSourceChecks.code(try HereSourceChecks.read("WhenBoat/Views/TimetableVersionRows.swift"))
+        #expect(
+            rows.contains(
+                """
+                        WBValueRow(String(localized: "Timetable version"), value: schedule.version)
+                        DaysSavedRow()
+                        if !schedule.synthetic { UpdateNowRow() }
+                """))
+        for app in ["WhenBoat", "Woodstock"] {
+            let data = Data(try HereSourceChecks.read("\(app)/Resources/Localizable.xcstrings").utf8)
+            let catalog = try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
+            let strings = try #require(catalog["strings"] as? [String: [String: Any]])
+            for key in [
+                "Verified through", "Timetable version", "Update now", "Updating…", "Updated %@, %@", "Today",
+                "Couldn't update. The saved timetable still works.", "%lld days saved offline (%@ – %@)", "No timetable downloaded yet.",
+            ] {
+                let said = try #require(strings[key]?["localizations"] as? [String: Any], "\(key) in \(app)")
+                for lang in ["es", "fil", "tl", "vi", "zh-Hans", "zh-Hant"] { #expect(said[lang] != nil, "\(key) in \(app), \(lang)") }
+            }
         }
+    }
+
+    /// The days saved on the device: the range's end isn't one of them.
+    @Test func theDaysSavedAreCountedToTheLastOneHeld() throws {
+        let nine = try #require(Coverage(start: "2026-12-06", end: "2026-12-15").saved(lang: "en"))
+        #expect(nine == (9, "Sun Dec 6", "Mon Dec 14"))
+        let one = try #require(Coverage(start: "2026-12-31", end: "2027-01-01").saved(lang: "en"))
+        #expect(one == (1, "Thu Dec 31", "Thu Dec 31"))
+        #expect(Coverage(start: "2026-12-06", end: "2026-12-06").saved(lang: "en") == nil)
     }
 
     @Test func keepsAnyOtherRouteOnThePair() {
         var s = UserSettings()
         s.browseRoute = .init(from: "sf-ferry-building", to: "oakland")
-        s.directionOverride = DirectionOverride(direction: .evening, setAt: Date(timeIntervalSince1970: 0))
         let shaped = pair.shape(s)
         #expect(pair.way(in: shaped) == .outbound)
-        #expect(shaped.directionOverride == nil)
         #expect(pair.way(from: "sf-ferry-building", to: "oakland") == nil)
         #expect(FixedPair.Way.outbound.reversed == .inbound)
     }

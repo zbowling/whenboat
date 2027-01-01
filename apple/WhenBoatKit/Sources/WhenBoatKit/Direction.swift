@@ -1,9 +1,9 @@
 import Foundation
 
 // The ways to get to the terminal (`AccessMode`), and the older saved commutes: their two
-// windows and which leg is on (docs/domain/leave-time.md "Direction"). The trip on
-// screen is `TripChooser`'s: only the older `ClockState.make`, which no app calls,
-// still uses `choose`. Pinned by service/fixtures/direction/cases.json.
+// windows and which leg is on (docs/domain/leave-time.md "Direction"). No app stores or
+// shows one: `SettingsCodec.toV3` reads an earlier version's, and the trip on screen is
+// `TripChooser`'s. Pinned by service/fixtures/direction/cases.json.
 
 public enum Direction: String, Codable, Sendable, CaseIterable {
     case morning, evening
@@ -37,13 +37,6 @@ public struct CommuteWindow: Codable, Hashable, Sendable {
         self.parkingMinutes = parkingMinutes
     }
 
-    /// The rider's own parking for a drive, never more than the whole
-    /// minutes; nil for any other way of getting there.
-    public var driveParkingMinutes: Int? {
-        guard mode == .drive, let p = parkingMinutes else { return nil }
-        return min(max(0, p), accessMinutes)
-    }
-
     var startMinutes: Int { Self.minutes(start) }
     var endMinutes: Int { Self.minutes(end) }
     static func minutes(_ s: String) -> Int { (Int(s.prefix(2)) ?? 0) * 60 + (Int(s.suffix(2)) ?? 0) }
@@ -72,17 +65,6 @@ public struct Commute: Codable, Hashable, Sendable, Identifiable {
     public func window(_ d: Direction) -> CommuteWindow { d == .morning ? morning : evening }
     public func from(_ d: Direction) -> String { d == .morning ? home : work }
     public func to(_ d: Direction) -> String { d == .morning ? work : home }
-    /// The rider's plan for `d`, carrying the boarding-line windows
-    /// `driverDefaults` keeps for the terminal that direction leaves from
-    /// (travel-time.md "Driver defaults"); the engine adds them only to a
-    /// drive whose parking is kept apart.
-    public func plan(_ d: Direction, driverDefaults: DriverDefaults? = nil) -> Plan {
-        let w = window(d)
-        return Plan(
-            accessMinutes: w.accessMinutes, marginMinutes: w.marginMinutes, placeLabel: w.placeLabel, mode: w.mode,
-            parkingMinutes: w.driveParkingMinutes, ownMinutes: true,
-            line: DriverDefaults.planLine(driverDefaults, terminal: from(d), timeZone: timeZone))
-    }
 }
 
 public struct DirectionOverride: Codable, Hashable, Sendable {

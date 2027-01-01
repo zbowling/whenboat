@@ -31,6 +31,10 @@ struct CatchActivityAttributes: ActivityAttributes {
     /// a walk. Nil in an activity started by an older build: no symbol.
     var way: String?
     var variant: String
+    /// A leave alert started it, so it gives way to a sooner alert's and to
+    /// what the rider starts (`LiveActivityPlanner.turn`). Nil: the rider
+    /// started it, or an older build did.
+    var byAlert: Bool?
 
     var liveVariant: LiveVariant { LiveVariant(rawValue: variant) ?? .whenboat }
     var gettingThere: GettingThere? { way.flatMap(GettingThere.init(rawValue:)) }

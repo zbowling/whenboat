@@ -24,21 +24,36 @@ enum TripWiring {
         return store
     }
 
+    /// A rider's choices in a version with saved commutes.
+    @dynamicMemberLookup
+    struct Earlier {
+        var settings = UserSettings()
+        var commutes: [Commute] = []
+        var defaultCommuteId: String?
+        subscript<T>(dynamicMember path: WritableKeyPath<UserSettings, T>) -> T {
+            get { settings[keyPath: path] }
+            set { settings[keyPath: path] = newValue }
+        }
+    }
+
     /// Settings as a schema 2 build stored them, decoded (and so migrated) by this one.
-    static func migrated(_ change: (inout UserSettings) -> Void) throws -> UserSettings {
-        var old = UserSettings()
+    static func migrated(headsUp: Bool = false, _ change: (inout Earlier) -> Void) throws -> UserSettings {
+        var old = Earlier()
         change(&old)
-        var raw = try #require(try JSONSerialization.jsonObject(with: SettingsCodec.encode(old)) as? [String: Any])
+        var raw = try #require(try JSONSerialization.jsonObject(with: SettingsCodec.encode(old.settings)) as? [String: Any])
         raw["schemaVersion"] = 2
+        raw["commutes"] = try SettingsUpgradeTests.json(old.commutes)
+        raw["defaultCommuteId"] = old.defaultCommuteId
         for key in [
             "useLocation", "pace", "bufferMinutes", "gettingThere", "gettingThereAsked", "terminals", "seed", "pendingTripMigration",
         ] {
             raw[key] = nil
         }
+        raw["routineHeadsUp"] = headsUp
         return SettingsCodec.decode(try JSONSerialization.data(withJSONObject: raw))
     }
 
-    static func commuter(_ s: inout UserSettings) {
+    static func commuter(_ s: inout Earlier) {
         s.commutes = [DemoData.commute]
         s.defaultCommuteId = DemoData.commute.id
     }
@@ -73,7 +88,7 @@ struct TripStorageTests {
         s.seed = TripPair(from: TripWiring.home, to: TripWiring.work)
         let back = SettingsCodec.decode(SettingsCodec.encode(s))
         #expect(back == s)
-        #expect(back.schemaVersion == UserSettings.currentSchema && UserSettings.currentSchema == 6)
+        #expect(back.schemaVersion == UserSettings.currentSchema && UserSettings.currentSchema == 7)
         // A fresh install: location off until asked, the middle pace, Arrive early at 5, a walk.
         let fresh = UserSettings()
         #expect(!fresh.useLocation && fresh.pace == TripDefaults.pace && fresh.bufferMinutes == 5)
@@ -90,13 +105,11 @@ struct TripStorageTests {
     @Test func aV1SingleCommuteBecomesTheTrip() throws {
         let commute = try #require(try JSONSerialization.jsonObject(with: JSONEncoder.wb.encode(DemoData.commute)) as? [String: Any])
         let s = SettingsCodec.decode(try JSONSerialization.data(withJSONObject: ["commute": commute, "routineHeadsUp": true]))
-        #expect(s.schemaVersion == 6)
+        #expect(s.schemaVersion == 7)
         #expect(s.seed == TripPair(from: TripWiring.home, to: TripWiring.work))
         #expect(s.terminals[TripWiring.home]?.typedMinutes == 12 && s.terminals[TripWiring.work]?.typedMinutes == 15)
         #expect(s.bufferMinutes == 5)
         #expect(s.pendingTripMigration?.notes == [TripSetup.headsUpRetired], "the rider is told once that the heads-up has gone")
-        // The legacy keys pass through for one release.
-        #expect(s.commutes.map(\.id) == [DemoData.commute.id] && s.routineHeadsUp)
     }
 
     /// Schema 2, a saved commute: the seed, the times to both terminals, the
@@ -119,24 +132,24 @@ struct TripStorageTests {
             ])
         #expect(!pending.setupShown && pending.notes.isEmpty)
         #expect(pending.dropped.contains("windows") && pending.dropped.contains("name"))
-        #expect(s.directionOverride == nil)
     }
 
-    /// The rider who updates sees the same leave-by in the morning and in the evening.
+    /// The rider who updates sees the leave-by their commute gave, in the morning and in the evening: 12 + 5 minutes
+    /// before a boat from home, 15 + 5 before one from work.
     @Test func anExistingRiderKeepsTheirAnswer() throws {
-        var old = UserSettings()
-        TripWiring.commuter(&old)
         let new = try TripWiring.migrated(TripWiring.commuter)
-        for now in [TripWiring.morning, TripWiring.evening] {
+        for (now, from, to, departs, minutes) in [
+            (TripWiring.morning, TripWiring.home, TripWiring.work, "2026-12-07T09:15:00-08:00", 17.0),
+            (TripWiring.evening, TripWiring.work, TripWiring.home, "2026-12-07T17:20:00-08:00", 20.0),
+        ] {
             let store = TripWiring.store(now: now)
-            let before = try #require(ClockState.make(settings: old, store: store, now: now, deviceTimeZone: TripWiring.zone))
             let decision = try TripWiring.decision(new, store: store, now: now)
             let after = try #require(
                 TripSurface.state(settings: new, store: store, decision: decision, now: now, deviceTimeZone: TripWiring.zone))
-            #expect(after.from.id == before.from.id && after.to.id == before.to.id, "the same direction")
-            #expect(after.answer.primary?.sailing.id == before.answer.primary?.sailing.id)
-            #expect(after.answer.primary?.leaveBy == before.answer.primary?.leaveBy)
-            #expect(after.answer.text.headline == before.answer.text.headline)
+            #expect(after.from.id == from && after.to.id == to, "the commute's direction at that hour")
+            let departure = try #require(WBTime.parse(departs))
+            #expect(after.answer.primary?.departure == departure)
+            #expect(after.answer.primary?.leaveBy == departure.addingTimeInterval(-minutes * 60))
         }
     }
 
@@ -215,7 +228,7 @@ struct TripStorageTests {
     @Test func woodstockDockTimesCarryOver() throws {
         let pair = FixedPair.waterShuttle
         let s = try TripWiring.migrated {
-            $0 = pair.choosing(.inbound, in: $0)
+            $0.settings = pair.choosing(.inbound, in: $0.settings)
             $0.accessMinutesByTerminal = [pair.a: 8, pair.b: 6]
             $0.browseMarginMinutes = 2
         }
@@ -251,18 +264,13 @@ struct TripStorageTests {
     }
 
     @Test func theHeadsUpIsRetiredWithOneNote() throws {
-        let s = try TripWiring.migrated {
-            TripWiring.commuter(&$0)
-            $0.routineHeadsUp = true
-        }
+        let s = try TripWiring.migrated(headsUp: true, TripWiring.commuter)
         #expect(s.pendingTripMigration?.notes == [TripSetup.headsUpRetired])
         #expect(try TripWiring.migrated(TripWiring.commuter).pendingTripMigration?.notes == [])
     }
 
-    /// Decoding what this build wrote changes nothing, and a blob an older
-    /// build saved again (schema 2 with the new keys left in) keeps the
-    /// rider's newer choices out of harm: it migrates from the legacy keys.
-    @Test func migrationRunsOnceAndSurvivesADowngrade() throws {
+    /// Decoding what this build wrote changes nothing. (What an older build saves over it: `SettingsUpgradeTests`.)
+    @Test func migrationRunsOnce() throws {
         let s = try TripWiring.migrated(TripWiring.commuter)
         let again = SettingsCodec.decode(SettingsCodec.encode(s))
         #expect(again == s)
@@ -270,11 +278,6 @@ struct TripStorageTests {
         var cleared = s
         cleared.pendingTripMigration = nil
         #expect(SettingsCodec.decode(SettingsCodec.encode(cleared)).pendingTripMigration == nil)
-        // Downgrade then upgrade: the older build wrote schema 2 over the blob.
-        var raw = try #require(try JSONSerialization.jsonObject(with: SettingsCodec.encode(cleared)) as? [String: Any])
-        raw["schemaVersion"] = 2
-        let back = SettingsCodec.decode(try JSONSerialization.data(withJSONObject: raw))
-        #expect(back.schemaVersion == 6 && back.seed == s.seed && back.terminals == s.terminals && back.bufferMinutes == s.bufferMinutes)
     }
 
     /// Corrupt or missing new keys read as their defaults, never a crash.
@@ -285,17 +288,6 @@ struct TripStorageTests {
         let s = SettingsCodec.decode(try JSONSerialization.data(withJSONObject: raw))
         #expect(s.pace == TripDefaults.pace && s.bufferMinutes == 5 && s.seed == nil)
         #expect(s.terminals["x"]?.typedMinutes == nil)
-    }
-
-    /// A renamed terminal follows in the typed times and the seed.
-    @Test func typedTimesAndTheSeedFollowARename() throws {
-        var s = UserSettings()
-        s.terminals = ["alameda-point": TerminalTime(typedMinutes: 23)]
-        s.seed = TripPair(from: "alameda-point", to: TripWiring.work)
-        let store = try RenamedTerminalTests.store(retired: [.init(id: "alameda-point", replacedBy: TripWiring.home)])
-        let followed = s.following(store.terminals)
-        #expect(followed.terminals == [TripWiring.home: TerminalTime(typedMinutes: 23)])
-        #expect(followed.seed == TripPair(from: TripWiring.home, to: TripWiring.work))
     }
 }
 

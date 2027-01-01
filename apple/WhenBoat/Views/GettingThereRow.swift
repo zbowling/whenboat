@@ -4,7 +4,7 @@ import WhenBoatUI
 
 /// The mode row between the journey line and FROM (docs/design/mode-picker.md): Settings'
 /// `Getting there`, one tap away, shown under Settings' own rule
-/// (`AppModel.choosesGettingThere`; the caller checks it) or greyed with location off. A tap writes what
+/// (`AppModel.showsModeRow`; the caller checks it) or greyed with location off. A tap writes what
 /// Settings writes (`AppModel.chooseGettingThere`) and the answer follows at
 /// once. Tapping the chosen way does nothing, except `Custom time`,
 /// which has no estimate: every tap on it asks `Time to {FROM}` with Settings'
