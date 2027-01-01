@@ -353,9 +353,10 @@ used only to hold back data sharing and route alerts.
   The [terminal picker](../flows/terminal-picker.md) has the same 2D map, from
   the same place on each platform, fetched only while it is open. While
   location has placed the rider it opens on the terminals near them, so its
-  tiles tell which part of the Bay that is. The rider's dot is drawn on the
-  device and the position itself is never sent. Otherwise it opens on the whole
-  Bay or the chosen trip.
+  tiles tell which part of the Bay that is, down to a neighborhood: zoom 14 at
+  the closest on the web and Android, 1.5 km across on Apple. The rider's dot is
+  drawn on the device and the position itself is never sent. Otherwise it opens
+  on the whole Bay or the chosen trip.
   The pin map ([design/arrive-by.md](../design/arrive-by.md)) is the same 2D
   map: its tiles are the part of the Bay around the terminal and the pin, and
   neither the pin nor its name is sent with them.

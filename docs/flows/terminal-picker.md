@@ -32,7 +32,8 @@ the rider's position never leaves the device:
 
 - **The list does everything.** The map is hidden from screen readers and the
   keyboard, and the list has every terminal the map has. With no map (no
-  connection, no travel table) a line says so and the list stands alone. At the
+  connection, no travel table) a line says so and the list stands alone; the web
+  tries again when the connection is back. At the
   largest text in a low window there is no map, and the web loads nothing for it.
 - **The dots** are at each terminal's gate in the travel table. Docks at the
   same spot, such as Tiburon's two, share one dot, whose card has a button for
