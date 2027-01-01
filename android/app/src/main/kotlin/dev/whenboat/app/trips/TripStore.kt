@@ -24,8 +24,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonElement
@@ -217,7 +215,7 @@ class TripStore(
     private val decisionFile: File,
     private val flagFile: File = File(file.parentFile, "too-far-flag.json"),
 ) {
-    private val lock = Mutex()
+    private val lane = Dispatchers.IO.limitedParallelism(1)
     private var loaded = false
     private val deviceState = MutableStateFlow(TripDevice())
     private val decisionState = MutableStateFlow<Decision?>(null)
@@ -232,8 +230,8 @@ class TripStore(
     /** What the app last said about being too far to walk or bike to the terminal, for the surfaces without location; null when none. */
     val tooFarFlag: StateFlow<TooFarFlag?> = flagState.asStateFlow()
 
-    /** One at a time, and never on the caller's thread: a holder that needed the main thread to finish could wait for a blocked one. */
-    private suspend fun <T> alone(work: () -> T): T = withContext(Dispatchers.IO) { lock.withLock { work() } }
+    /** One at a time in the order asked, so the later of two picks stays. Never on the caller's thread, which may be waiting for this. */
+    private suspend fun <T> alone(work: () -> T): T = withContext(lane) { work() }
 
     suspend fun load(): TripDevice =
         alone {

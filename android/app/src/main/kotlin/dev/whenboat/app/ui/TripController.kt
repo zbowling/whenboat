@@ -436,9 +436,9 @@ class TripController(
         // The first fix ends the first frame (the trip was drawn at once: a glance never reads a blank screen).
         if (located(s) != null) firstFrame.value = false
         val now = p.now()
-        val d = p.trips.load()
-        val pick = settlePick(d.pick, located(s), now)
-        val settled = if (pick != d.pick) p.trips.update { it.copy(pick = pick) } else d
+        // Settled inside the update: a pick made meanwhile is never replaced by the one read before it.
+        val held = located(s)
+        val settled = p.trips.update { it.copy(pick = settlePick(it.pick, held, now)) }
         val from = tripLocated(s, nothingKnown = settled.memory.isEmpty() && tripSeed(snap, s) == null)
         val input = input(p, s, settled, located = from)
         val previous = chosen.value

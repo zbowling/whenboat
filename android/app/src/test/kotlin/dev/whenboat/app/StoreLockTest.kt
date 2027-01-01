@@ -13,6 +13,7 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.File
 import java.util.concurrent.Executors
+import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 
 /** A thread that waits for a store gets its answer, even when a coroutine of that same thread is in the middle of using it. */
@@ -41,5 +42,15 @@ class StoreLockTest {
     fun theTripOnTheLockScreen() {
         val store = FileLiveSessionStore(File(tmp.root, "live.json"))
         busyThenWaited { store.current() }
+    }
+
+    /** Two picks close together: the later one is what stays. */
+    @Test
+    fun changesLandInTheOrderAsked() {
+        val store = TripStore(File(tmp.root, "trips.json"), File(tmp.root, "trip-decision.json"))
+        val landed = mutableListOf<Int>()
+        val asked = (1..500).toList()
+        runBlocking { asked.forEach { n -> launch { store.update { d -> d.also { landed += n } } } } }
+        assertEquals(asked, landed)
     }
 }

@@ -198,6 +198,8 @@ class LiveOfferNotificationsTest {
             }
             runMainUntil { remembered() == null }
         }
+        // The answer can be drawn before a trip is chosen, and only a chosen trip is remembered.
+        runMainUntil { vm.trips.choice.value != null }
         assertNull(remembered())
         vm.sheets.onMyWay()
         runMainUntil { remembered() != null }

@@ -661,6 +661,8 @@ Landing → Jack London Square`.
 - A live departure time that can't be read is left out, and the rest of the
   report still counts. It could close the Android app each time it opened, and
   stop Live boats updating on the web. On every platform.
+- Android: two trips picked within a moment of each other always leave the later
+  one on screen. The first could come back.
 - Close to departure, losing your location no longer moves your leave time
   later. The last estimate stays for up to 15 minutes, and the note says
   where you were and when. If you are now plainly farther away, the leave
