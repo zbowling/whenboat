@@ -1,0 +1,470 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width, initial-scale=1"
+  /><title>Last boat home · WhenBoat study</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: #ffffff;
+      --panel: #f3f8fe;
+      --ink: #0b2545;
+      --ink2: #5b6b82;
+      --blue: #1b6cd8;
+      --rule: #e4ecf6;
+
+      --accent: var(--blue);
+
+      --scrim: color-mix(in srgb, var(--ink) 38%, transparent);
+
+      --control: color-mix(in srgb, var(--ink2) 75%, var(--bg));
+
+      --font: "Helvetica Neue", Helvetica, Arial, sans-serif;
+
+      --gutter: 24px;
+      --panel-inset: 16px;
+      --measure: 1040px;
+
+      --t-number: min(6rem, 132px, 40cqi);
+      --t-unit: calc(var(--t-number) * 0.4583);
+      --t-headline: min(2.5rem, 64px, 20cqi);
+      --t-lead: 1.375rem;
+      --t-detail: 1.25rem;
+      --t-next: 1rem;
+      --t-remind: 0.9375rem;
+      --t-stop: 1.0625rem;
+      --t-label: min(0.6875rem, 20px);
+      --t-row: 1.0625rem;
+      --t-link: 1rem;
+      --t-foot: 0.75rem;
+      --t-wordmark: 17px;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #08172a;
+        --panel: #0d2038;
+        --ink: #eaf2ff;
+        --ink2: #93a6c0;
+        --blue: #6eaeff;
+        --rule: #17304d;
+        --scrim: color-mix(in srgb, var(--bg) 72%, transparent);
+
+        --control: color-mix(in srgb, var(--ink2) 60%, var(--bg));
+      }
+    }
+
+    @media (prefers-contrast: more) {
+      :root {
+        --bg: #ffffff;
+        --panel: #eef5fe;
+        --ink: #04152b;
+        --ink2: #33445c;
+        --blue: #0b4fa8;
+        --rule: #9db3cc;
+      }
+    }
+
+    @media (prefers-contrast: more) and (prefers-color-scheme: dark) {
+      :root {
+        --bg: #000000;
+        --panel: #0a1a30;
+        --ink: #ffffff;
+        --ink2: #c9d6e8;
+        --blue: #9cc8ff;
+        --rule: #4c6a90;
+      }
+    }
+
+    @media (max-width: 360px) {
+      :root {
+        --gutter: 16px;
+        --t-number: min(5.25rem, 132px, 40cqi);
+      }
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font: var(--t-row)/1.35 var(--font);
+      overflow-wrap: anywhere;
+    }
+    main {
+      max-width: 420px;
+      margin: auto;
+      padding: 24px var(--gutter);
+    }
+    header,
+    .line,
+    footer {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    header {
+      font-weight: bold;
+      margin-bottom: 30px;
+    }
+    header svg {
+      width: 34px;
+    }
+    header small {
+      margin-left: auto;
+    }
+    small,
+    p,
+    footer {
+      color: var(--ink2);
+      font-size: var(--t-next);
+    }
+    small {
+      display: block;
+    }
+    label,
+    button,
+    select {
+      font: inherit;
+      cursor: pointer;
+    }
+    button,
+    select {
+      background: transparent;
+      color: var(--blue);
+      border: none;
+      padding: 8px 0;
+      min-height: 48px;
+      text-align: left;
+    }
+    select {
+      max-width: 100%;
+      color: var(--ink);
+      background: var(--bg);
+    }
+    @container (max-width: 16rem) {
+      .big {
+        font-size: 34cqi;
+      }
+    }
+    button:hover {
+      text-decoration: underline;
+    }
+
+    .line,
+    label {
+      min-height: 48px;
+      border-bottom: 1px solid var(--rule);
+      justify-content: space-between;
+    }
+
+    label {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    article {
+      background: var(--panel);
+      padding: 24px 22px 0;
+      margin: 16px calc(16px - var(--gutter));
+      border-radius: 26px;
+      overflow: hidden;
+      container-type: inline-size;
+    }
+    h1,
+    h2,
+    p {
+      margin: 8px 0;
+    }
+    h1 {
+      font-size: var(--t-headline);
+      line-height: 1.08;
+      letter-spacing: -0.035em;
+    }
+    h2 {
+      font-size: var(--t-detail);
+    }
+    strong {
+      color: var(--blue);
+      font-size: var(--t-lead);
+    }
+    .big {
+      font-size: var(--t-number);
+      line-height: 1;
+      letter-spacing: -0.065em;
+    }
+    .big span {
+      font-size: var(--t-unit);
+      letter-spacing: -0.04em;
+    }
+    .track {
+      margin: 24px -22px 0;
+      display: block;
+      width: calc(100% + 44px);
+    }
+    .route {
+      margin: 0 5px 24px;
+      border-left: 2px dashed var(--blue);
+      padding-left: 16px;
+      font-weight: bold;
+    }
+    .route div {
+      position: relative;
+    }
+    .route div + div {
+      margin-top: 12px;
+    }
+    .route div:before {
+      content: "";
+      position: absolute;
+      left: -23px;
+      top: 3px;
+      width: 8px;
+      height: 8px;
+      background: var(--bg);
+      border: 2px solid var(--blue);
+      border-radius: 50%;
+    }
+    .route div + div:before {
+      background: var(--blue);
+    }
+    .route small {
+      font-size: var(--t-label);
+      letter-spacing: 0.08em;
+    }
+    footer {
+      margin-top: 32px;
+      font-size: var(--t-foot);
+      justify-content: space-between;
+    }
+    [hidden] {
+      display: none;
+    }
+
+    .action {
+      display: block;
+      width: 100%;
+      border-bottom: 1px solid var(--rule);
+    }
+    .primary {
+      background: var(--blue);
+      color: var(--bg);
+      border-radius: 14px;
+      padding: 12px 16px;
+      text-align: center;
+      width: 100%;
+      font-weight: bold;
+      margin: 8px 0;
+    }
+    .line b {
+      font-variant-numeric: tabular-nums;
+    }
+    .line span {
+      color: var(--ink2);
+    }
+    footer {
+      border-top: 1px solid var(--rule);
+      padding-top: 8px;
+      gap: 12px;
+    }
+    footer label {
+      font-size: var(--t-next);
+      border: none;
+    }
+    footer select {
+      color: var(--blue);
+    }
+    button:focus-visible,
+    select:focus-visible {
+      outline: 2px solid var(--blue);
+      outline-offset: 2px;
+    }
+    h1:focus {
+      outline: none;
+    }
+    button.line {
+      width: 100%;
+      color: var(--ink);
+      text-align: left;
+    }
+    button.line b {
+      min-width: 3em;
+    }
+    article button {
+      font-size: var(--t-remind);
+    }
+    .line {
+      font-size: var(--t-next);
+    }
+    .route {
+      margin-bottom: 16px;
+    }
+  </style>
+  <main>
+    <header>
+      <svg
+        xmlns="http://www.w3.org/2000/svg"
+        viewBox="0 30 100 50"
+        aria-hidden="true"
+      >
+        <path
+          fill="currentColor"
+          fill-rule="evenodd"
+          d="M26 42h39q2 0 3 2l7 12q-13 6-47 8 35 1 51-7 7-3 16-3L82 73q-2 4-7 4H26l3-7H13l4-11h6l5-12h-5z M34 48v8h8v-8z M47 48v8h8v-8z M60 48v8h8l-4-8z"
+        />
+        <path fill="currentColor" d="M42 32h11l5 8H47z" />
+        <path fill="var(--accent, #B33A26)" d="M7 74h17l-2 3H5z" />
+      </svg>
+      WhenBoat <small id="stamp">Demo</small>
+    </header>
+
+    <section id="clock">
+      <div class="route">
+        <div><small>FROM</small>San Francisco Ferry Building</div>
+        <div><small>TO</small>Alameda Seaplane Lagoon Ferry Terminal</div>
+      </div>
+      <article>
+        <strong>Leave in</strong>
+        <h1 class="big">12 <span>min</span></h1>
+        <h2>Leave by 5:00 · 5:20 ferry</h2>
+        <p>Arrives 5:45</p>
+        <svg class="track" aria-hidden="true" viewBox="0 -10 390 44">
+          <path
+            d="M0 22 C40 22 60 14 100 14 S160 22 200 22 S260 14 300 14 S360 22 390 22"
+            fill="none"
+            stroke="var(--blue)"
+            opacity=".7"
+            stroke-width="2"
+          />
+          <svg
+            x="280"
+            y="-5"
+            width="40"
+            height="20"
+            xmlns="http://www.w3.org/2000/svg"
+            viewBox="0 30 100 50"
+            aria-hidden="true"
+          >
+            <path
+              fill="currentColor"
+              fill-rule="evenodd"
+              d="M26 42h39q2 0 3 2l7 12q-13 6-47 8 35 1 51-7 7-3 16-3L82 73q-2 4-7 4H26l3-7H13l4-11h6l5-12h-5z M34 48v8h8v-8z M47 48v8h8v-8z M60 48v8h8l-4-8z"
+            />
+            <path fill="currentColor" d="M42 32h11l5 8H47z" />
+            <path fill="var(--accent, #B33A26)" d="M7 74h17l-2 3H5z" />
+          </svg>
+        </svg>
+      </article>
+      <button class="line" id="last">
+        <b>6:05</b><span>Leave 5:45</span><span>Arrive 6:30</span
+        ><small
+          id="caption"
+          style="flex-basis: 100%; color: var(--ink); font-weight: bold"
+        ></small>
+      </button>
+    </section>
+    <section id="detail" hidden>
+      <button id="back">‹ Back</button>
+      <h1 tabindex="-1" id="name"></h1>
+      <h2>6:05 ferry · Arrives 6:30</h2>
+      <p>Leave by 5:45 PM · 15 min walk</p>
+      <button class="primary" id="alert"></button
+      ><small role="status" id="status"></small>
+    </section>
+    <section id="settings" hidden>
+      <button id="done">Done</button>
+      <h1 tabindex="-1">Settings</h1>
+      <h2>Your timing</h2>
+      <button class="line" id="edit">
+        Home terminal <span id="summary"></span>
+      </button>
+      <p>Show “Last boat home” beside the final ferry to this terminal.</p>
+    </section>
+    <section id="picker" hidden>
+      <button id="cancel">‹ Settings</button>
+      <h1 tabindex="-1">Home terminal</h1>
+      <p>
+        This only labels the last boat. It won’t change your route or set an
+        alert.
+      </p>
+      <div id="choices"></div>
+    </section>
+    <script>
+      const el = (id) => document.getElementById(id);
+      const gear = document.createElement("button");
+      gear.textContent = "⚙︎";
+      gear.style.fontSize = "1.5rem";
+      gear.style.minWidth = "44px";
+      gear.style.textAlign = "center";
+      gear.setAttribute("aria-label", "Settings");
+      document.querySelector("header").append(gear);
+      el("stamp").textContent = "Demo · 4:48 PM";
+      const choices = [
+        "None",
+        "Alameda Seaplane Lagoon Ferry Terminal",
+        "Harbor Bay Ferry Terminal",
+      ];
+      let selected = 1,
+        armed = false;
+      function show(id) {
+        document
+          .querySelectorAll("main section")
+          .forEach((s) => (s.hidden = s.id !== id));
+        gear.hidden = id !== "clock";
+        if (gear.hidden) el(id).querySelector("h1").focus();
+      }
+      function render() {
+        const title = selected === 1 ? "Last boat home" : "Last boat today";
+        el("summary").textContent =
+          ["None", "Seaplane", "Harbor Bay"][selected] + " ›";
+        el("caption").textContent =
+          title + (armed ? " · Reminder set for 5:45 PM" : "");
+        el("name").textContent = title;
+        el("alert").textContent = armed
+          ? "Remove reminder"
+          : "Remind me at 5:45 PM";
+        el("status").textContent = "Demo only · No notification scheduled.";
+      }
+      gear.onclick = () => show("settings");
+      el("edit").onclick = () => {
+        el("choices").replaceChildren();
+        choices.forEach((choice, i) => {
+          const b = document.createElement("button");
+          b.className = "action";
+          b.textContent = choice + (selected === i ? " ✓" : "");
+          b.setAttribute("aria-pressed", selected === i);
+          b.onclick = () => {
+            selected = i;
+            render();
+            show("settings");
+          };
+          el("choices").append(b);
+        });
+        show("picker");
+      };
+      el("done").onclick = () => {
+        show("clock");
+        gear.focus();
+      };
+      el("cancel").onclick = () => show("settings");
+      el("last").onclick = () => show("detail");
+      el("back").onclick = () => {
+        show("clock");
+        el("last").focus();
+      };
+      el("alert").onclick = () => {
+        armed = !armed;
+        render();
+        show("clock");
+        el("last").focus();
+      };
+      render();
+    </script>
+    <footer>
+      Design study <button onclick="location.reload()">Reset demo</button>
+    </footer>
+  </main>
+</html>
