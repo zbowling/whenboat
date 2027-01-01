@@ -375,7 +375,7 @@ def packed(number, r, crc):
 
 
 def keep(old, names):
-    """A triangle that is where it was keeps its wall. New ones, as on the homes of seen/homes.json, have their windows in the model and get none from the shader."""
+    """A triangle that is where it was, in the color that it had, keeps its wall. New and repainted ones, as on the homes of seen/homes.json, have their windows in the model and get none from the shader."""
     global BAY
     new = BAY
     BAY = Path(old)
@@ -383,13 +383,13 @@ def keep(old, names):
     BAY = new
     for name, file, part in [t for t in tiles() if t[0] in names]:
         number, r, crc = rows(Path(old) / "tiles/fronts" / f"{name}.bin")
-        p, _, _, faces, mark = was[name]
+        p, _, colors, faces, mark = was[name]
         if crc != mark or len(number) != len(faces):
             sys.exit(f"{name}: OLD has no fronts for its own model")
-        key = lambda p, faces: [tuple(sorted(map(tuple, t))) for t in np.round(p[faces] * 20).astype(int).tolist()]
-        of = dict(zip(key(p, faces), number))
-        p, _, _, faces, mark = unpack(file, part)
-        kept = np.array([of.get(k, 0) for k in key(p, faces)])
+        key = lambda p, colors, faces: [tuple(sorted(map(tuple, t))) for t in np.round(np.concatenate([p * 20, colors * 255], 1)[faces]).astype(int).tolist()]
+        of = dict(zip(key(p, colors, faces), number))
+        p, _, colors, faces, mark = unpack(file, part)
+        kept = np.array([of.get(k, 0) for k in key(p, colors, faces)])
         used = np.unique(kept[kept > 0])
         body = packed(np.where(kept > 0, np.searchsorted(used, kept) + 1, 0), r[used - 1], mark)
         (BAY / "tiles/fronts" / f"{name}.bin").write_bytes(body)
