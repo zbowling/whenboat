@@ -38,7 +38,7 @@ python3 T/photos/homes.py show WORK AREA I,J OUT TILES only=2-4,5-2             
    question to `OUT/ask.txt`. Answer it for each sheet in `OUT/answers/sheet-N.txt`, in one look and from that sheet alone, and run `homes.py take OUT MODEL`.
 3. **Judge.** `homes.py compare OUT MODEL` shows what each model read, used, and how often it agrees with MODEL. That isn't proof. Open at least two sheets beside `read-MODEL.json` and count for each home:
    the right house or a neighbor; door, garage and large window on the right side; gables and attic windows; a color you would call the same. Look at the doors first: the usual
-   mistakes are a tall window read as a door, and a door that was missed.
+   mistakes are a tall window read as a door, and a door that was missed. More rules about doors in the question didn't help. Correct them in the form by hand where it matters.
 4. **`draw` and `show`** use `OUT/forms.json`, which is from the last model read. `homes.py place OUT MODEL` switches to another one without asking it again.
 5. **Look at `OUT/show.jpg`**: photo, map before, map after. Use `blur=yes` for a picture that anyone outside the project sees.
 
