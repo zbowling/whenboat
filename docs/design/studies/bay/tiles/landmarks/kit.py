@@ -152,3 +152,164 @@ class Model:
         self.face(top, color)
         self.face(low[::-1], under or color)
         self.loft(low, top, color)
+
+
+GLASS = "19394e"
+LAYER = .15  # metres between two layers of paint
+
+
+class Wall:
+    """Parts on one wall, from a to b as seen from outside."""
+    def __init__(self, model, a, b):
+        self.m, self.a, self.long = model, np.array(a, "f8"), math.hypot(b[0] - a[0], b[1] - a[1])
+        self.d = (np.array(b, "f8") - self.a) / self.long
+        self.n = np.array([self.d[1], -self.d[0]])
+
+    def at(self, x, z, out):
+        return (*(self.a + self.d * x + self.n * out), z)
+
+    def flat(self, x0, x1, z0, z1, color, layer=1, arch=0, out=None):
+        x0, x1 = max(0, x0), min(self.long, x1)
+        if x1 - x0 > .04 and z1 - z0 > .04:
+            self.m.panel(self.at(x0, 0, 0)[:2], self.at(x1, 0, 0)[:2], z0, z1, color, LAYER * layer if out is None else out, arch)
+
+    def block(self, x0, x1, z0, z1, out, color, top=None):
+        """A box standing out from the wall."""
+        x0, x1 = max(0, x0), min(self.long, x1)
+        p = lambda z: [self.at(x, z, o) for x, o in ((x0, out), (x1, out), (x1, -.05), (x0, -.05))]
+        self.m.loft(p(z0), p(z1), color)
+        self.m.face(p(z1), top or color)
+        self.m.face(p(z0)[::-1], color)
+
+    def band(self, p, x0, x1, z0, z1, plain):
+        self.flat(x0, x1, z0, z1, p["color"], p.get("layer", 1))
+
+    def tiles(self, p, x0, x1, z0, z1, plain):
+        """A sloped roof edge."""
+        out, a, b = p.get("out", .8), max(0, x0), min(self.long, x1)
+        self.m.face([self.at(a, z0, out), self.at(b, z0, out), self.at(b, z1, .02), self.at(a, z1, .02)], p["color"])
+        self.m.face([self.at(a, z0, .02), self.at(b, z0, .02), self.at(b, z0, out), self.at(a, z0, out)], p["color"])
+        self.m.face([self.at(a, z0, .02), self.at(a, z0, out), self.at(a, z1, .02)], p["color"])
+        self.m.face([self.at(b, z0, out), self.at(b, z0, .02), self.at(b, z1, .02)], p["color"])
+
+    awning = tiles
+
+    def cornice(self, p, x0, x1, z0, z1, plain):
+        self.block(x0, x1, z0, z1, p.get("out", .4), p["color"])
+
+    def pier(self, p, x0, x1, z0, z1, plain):
+        self.block(x0, x1, max(-.5, z0 if z0 > .6 else -.5), z1, p.get("out", .3), p["color"])
+
+    box = cornice
+
+    def balcony(self, p, x0, x1, z0, z1, plain):
+        self.block(x0, x1, z0, z1, p.get("out", .9), p["color"])
+
+    def door(self, p, x0, x1, z0, z1, plain):
+        self.flat(x0, x1, z0, z1, p["color"], 1, p.get("arch", 0) and min(p["arch"], (x1 - x0) / 2))
+        if not plain and x1 - x0 > .8:
+            self.flat(x0 + .2, x1 - .2, z0 + .4, z1 - .25, GLASS, 2)
+
+    def windows(self, p, x0, x1, z0, z1, plain):
+        """`n` across and `rows` up, filling the box, `gap` of a window's width between them."""
+        n, rows, gap = p.get("n", 1), p.get("rows", 1), p.get("gap", .5)
+        wide = (x1 - x0) / (n + gap * (n - 1))
+        tall = (z1 - z0) / (rows + .6 * (rows - 1))
+        arch = min(p.get("arch", 0), wide / 2)
+        edge = min(.15, wide * .12)
+        for r in range(rows):
+            low = z0 + r * tall * 1.6
+            for k in range(n):
+                a = x0 + k * wide * (1 + gap)
+                if plain:
+                    self.flat(a, a + wide, low, low + tall, GLASS, 1, arch)
+                    continue
+                self.flat(a, a + wide, low, low + tall, p["frame"], 1, arch)
+                self.flat(a + edge, a + wide - edge, low + edge, low + tall - edge, GLASS, 2, max(0, arch - edge))
+                if p.get("sash") and tall > 1:
+                    self.flat(a, a + wide, low + tall * .5 - .05, low + tall * .5 + .05, p["frame"], 3)
+
+    def shop(self, p, x0, x1, z0, z1, plain):
+        """Glass in `n` bays over a low wall; `door` names the bays, from 0, that are doors."""
+        n, base = p.get("n", 3), p.get("base", .5)
+        self.flat(x0, x1, z0, z1, p["frame"])
+        wide, doors = (x1 - x0) / n, p.get("door", [])
+        if plain:
+            return self.flat(x0 + .1, x1 - .1, z0 + base, z1 - .1, GLASS, 2)
+        for k in range(n):
+            self.flat(x0 + k * wide + .08, x0 + (k + 1) * wide - .08, z0 + (.1 if k in doors else base), z1 - .1, GLASS, 2)
+            if k in doors:
+                self.flat(x0 + k * wide + .08, x0 + (k + 1) * wide - .08, z0 + 2.15, z0 + 2.3, p["frame"], 3)
+
+    def bay(self, p, x0, x1, z0, z1, plain):
+        """A bay window with slanted ends, `rows` of windows up."""
+        out, lean = p.get("out", .8), min(.6, (x1 - x0) * .25)
+        foot = [(x0, 0), (x0 + lean, out), (x1 - lean, out), (x1, 0)]
+        ring = lambda z: [self.at(x, z, o) for x, o in foot]
+        self.m.loft(ring(z0), ring(z1), p["color"])
+        self.m.face(ring(z1), p["color"])
+        self.m.face(ring(z0)[::-1], p["color"])
+        rows, n = p.get("rows", 1), p.get("n", 2)
+        tall = (z1 - z0) / rows
+        for r in range(rows):
+            low, high = z0 + tall * (r + .25), z0 + tall * (r + .85)
+            for (xa, oa), (xb, ob), count in zip(foot, foot[1:], (1, n, 1)):
+                for k in range(count):
+                    s, e = (k + .15) / count, (k + .85) / count
+                    a, b = (self.at(xa + (xb - xa) * t, 0, oa + (ob - oa) * t)[:2] for t in (s, e))
+                    self.m.panel(a, b, low, high, GLASS, LAYER)
+
+    def sign(self, p, x0, x1, z0, z1, plain):
+        layer = p.get("layer", 1)
+        if p["back"] != "none":
+            self.flat(x0, x1, z0, z1, p["back"], layer)
+        elif plain:
+            self.flat(x0, x1, z0, z1, p["ink"], layer)
+        if not plain and p.get("text"):
+            self.words(p["text"], lambda u, v: self.at(x0 + u, z0 + v, LAYER * (layer + (p["back"] != "none"))), x1 - x0, z1 - z0, p["ink"])
+
+    def blade(self, p, x0, x1, z0, z1, plain):
+        """A sign that stands out from the wall, read from both sides."""
+        out, x = p.get("out", 1.1), min(self.long - .2, max(.2, (x0 + x1) / 2))
+        ring = lambda z: [self.at(x + a, z, o) for a, o in ((-.12, .1 + out), (.12, .1 + out), (.12, .1), (-.12, .1))]
+        self.m.loft(ring(z0), ring(z1), p["back"])
+        self.m.face(ring(z1), p["back"])
+        self.m.face(ring(z0)[::-1], p["back"])
+        if p.get("text"):
+            for face, start, way in ((-.12 - LAYER, .1, 1), (.12 + LAYER, .1 + out, -1)):
+                self.words(p["text"], lambda u, v: self.at(x + face, z0 + v, start + way * u), out, z1 - z0, p["ink"])
+
+    def words(self, text, spot, wide, tall, color):
+        """Block letters in a box: as large as fit, in rows at each line break, one below the other if the box is narrow and tall."""
+        rows = [r.strip() for r in str(text).upper().split("\n")]
+        if tall > 2.2 * wide and len(rows) == 1:
+            rows = list(rows[0].replace(" ", ""))
+        most = max(len(r) for r in rows)
+        high = min(tall * .86 / (len(rows) * 1.35 - .35), .9)
+        step = min(wide * .92 / most, high * .95)
+        broad, thick = step * .72, min(.16, max(.07, high * .2))
+        z = (tall + high * (len(rows) * 1.35 - .35)) / 2 - high
+        for row in rows:
+            x = (wide - step * len(row) + step - broad) / 2
+            for c in row:
+                for a, b, d, e in LETTERS.get(c, ()):
+                    a, b, d, e = x + a * broad, z + b * high, x + d * broad, z + e * high
+                    long = math.hypot(d - a, e - b)
+                    u, v = (d - a) / long * thick / 2, (e - b) / long * thick / 2
+                    self.m.face([spot(*q) for q in ((a - u + v, b - v - u), (d + u + v, e + v - u), (d + u - v, e + v + u), (a - u - v, b - v + u))], color)
+                x += step
+            z -= high * 1.35
+
+
+def strokes(told):
+    """Letters as strokes between the points of a grid three wide and three tall, numbered from the lower left."""
+    spot = lambda c: (int(c) % 3 / 2, int(c) // 3 / 2)
+    return {k: [(*spot(s[0]), *spot(s[1])) for s in v.split()] for k, v in told.items()}
+
+
+LETTERS = strokes({
+    "A": "06 28 68 35", "B": "06 67 74 34 02 52 45", "C": "06 68 02", "D": "06 67 75 51 01", "E": "06 68 34 02", "F": "06 68 34", "G": "06 68 02 25 45",
+    "H": "06 28 35", "I": "17", "J": "28 02 03", "K": "06 38 32", "L": "06 02", "M": "06 28 64 48", "N": "06 28 62", "O": "06 28 68 02", "P": "06 68 85 35",
+    "Q": "06 28 68 02 42", "R": "06 68 85 35 42", "S": "68 63 35 52 02", "T": "17 68", "U": "06 28 02", "V": "61 81", "W": "06 28 04 24", "X": "08 26",
+    "Y": "64 84 14", "Z": "68 08 02", "0": "06 28 68 02", "1": "17", "2": "68 85 35 30 02", "3": "68 28 35 02", "4": "63 35 28", "5": "68 63 35 52 02",
+    "6": "68 06 02 25 35", "7": "68 81", "8": "06 28 68 35 02", "9": "35 63 68 28", "&": "60 64 42 02", "-": "35", "'": "74", "+": "35 17", "/": "08", ".": "01"})

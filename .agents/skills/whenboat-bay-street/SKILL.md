@@ -37,6 +37,9 @@ The generator places signs and lamps. Never move them by hand in a model.
 
 ## Ordinary homes
 
+With 360 footage of the street, use [`homes.py`](../../../docs/design/studies/bay/tiles/photos/README.md#one-look-for-twelve-homes): code flattens twelve fronts onto one sheet, a model looks once, and code draws them. Never give
+ordinary homes to drawing agents. The steps below are for photos that only show a home at a slant.
+
 1. `python3 T/photos/levels.py WORK AREA`, once.
 2. `python3 T/photos/street.py homes OUT WORK AREA DRIVE=TURN`, with the TURN that `beside` showed to be right.
 3. Give a reader three or four sheets at a time with [the reader's page](references/reader.md). One line of JSON comes back for each home it can read.

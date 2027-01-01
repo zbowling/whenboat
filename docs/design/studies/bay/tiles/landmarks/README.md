@@ -39,6 +39,8 @@ ground at the site. Corners run counterclockwise seen from outside; a face the o
   sides, draw the building square and add `SLANT = (slope, front, back)`: how far the front goes back for each metre along x, and the y of the front and of the back.
 - `MACHINES`, a list of (x, y, width, depth, low, high), is what stands on the roof in the scan. `job.py look` writes it, so leave it out of `draw`.
 - Give walls depth where it is seen: a cornice, a porch, buttresses, a stepped top. Paint the rest with `panel`.
+- `kit.Wall(m, a, b)` is one wall from its left end to its right end, seen from outside, with ready parts on it: `windows`, `shop`, `awning`, `bay`, `blade` and `words`, which
+  writes a sign's letters.
 - Each layer of paint on a wall lies at least 15 cm over the one below it, such as a frame at .15, its glass at .3 and its bars at .45. The apps round every
   corner to 10 cm, and thinner layers come through each other there.
 - Repeated parts are a loop. Sizes come from the scan or a source, and a guess is marked with a comment.
