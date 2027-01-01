@@ -74,9 +74,24 @@ test("with no map the list still works", async ({ page }) => {
   await openBoard(page);
   await page.route("**/v1/basemap/**", (route) => route.abort());
   await openPicker(page, "from");
-  await expect(page.locator("#terminal-off")).toBeVisible();
+  // Beside the list, where a screen reader finds it.
+  await expect(page.locator("#terminal-side").getByRole("status")).toBeVisible();
+  // The connection is back.
+  await serveBasemap(page);
+  await page.evaluate(() => window.dispatchEvent(new Event("online")));
+  await expect(page.locator("#terminal-off")).toBeHidden();
+  await expect(dot(page, "Mare Island and Vallejo")).toBeVisible();
   await row(page, "oakland").click();
   await expectStop(page, "from", "oakland");
+});
+
+test("with no travel table the list has all the room", async ({ page }) => {
+  await page.route("**/data/*-travel.deflate", (route) => route.abort());
+  await openBoard(page);
+  await openPicker(page, "from");
+  await expect(page.locator("#terminal-off")).toBeVisible();
+  await expect(page.locator("#terminal-map")).toBeHidden();
+  await expect(row(page, "oakland")).toBeVisible();
 });
 
 test("the map loads only where it shows, and follows the theme", async ({ page }) => {

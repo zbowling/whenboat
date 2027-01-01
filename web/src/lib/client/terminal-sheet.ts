@@ -105,6 +105,7 @@ export function createTerminalSheet(deps: {
       v.from,
       v.to,
       v.destinations,
+      v.known,
       v.near,
       v.closest,
       v.granted,
@@ -149,7 +150,10 @@ export function createTerminalSheet(deps: {
       );
     } else
       list.replaceChildren(
-        h("h3", { class: "group-h" }, t("picker.fromHere", { name: shorts(v, v.from ? [v.from] : []).join("") })),
+        // While the timetable doesn't say, these are every terminal, not where its ferries go.
+        ...(v.known
+          ? [h("h3", { class: "group-h" }, t("picker.fromHere", { name: shorts(v, v.from ? [v.from] : []).join("") }))]
+          : []),
         ...pickerSections(
           ids.filter((id) => v.destinations.includes(id)),
           [],
@@ -247,9 +251,12 @@ export function createTerminalSheet(deps: {
     const mine = ++opening;
     const late = () => mine !== opening;
     const fail = () => {
-      if (!late()) show(off, true);
+      if (late()) return;
+      show(off, true);
+      dlg.classList.toggle("no-map", !map);
     };
     show(off, false);
+    dlg.classList.remove("no-map");
     try {
       const [table, { createTerminalMap }] = await Promise.all([deps.table(), import("./terminal-map")]);
       if (late()) return;
@@ -283,6 +290,9 @@ export function createTerminalSheet(deps: {
           drawView(deps.view());
         },
         failed: fail,
+        landed: () => {
+          if (!late()) show(off, false);
+        },
       });
       const v = deps.view();
       drawMap(v);
@@ -313,11 +323,18 @@ export function createTerminalSheet(deps: {
     // A tap outside, on the backdrop.
     if (e.target === dlg) dlg.close();
   });
-  dlg.addEventListener("close", () => {
+  const removeMap = () => {
     opening++;
     room.disconnect();
     map?.remove();
     map = null;
+  };
+  dlg.addEventListener("close", removeMap);
+  // The connection is back: the map that didn't load gets another go.
+  window.addEventListener("online", () => {
+    if (!dlg.open || off.hidden) return;
+    removeMap();
+    void openMap();
   });
 
   return {

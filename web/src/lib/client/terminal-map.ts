@@ -99,6 +99,8 @@ export function createTerminalMap(o: {
   /** A dot of many places was tapped: the map goes to them. */
   onCloser: () => void;
   failed: () => void;
+  /** A style loaded: takes back an earlier `failed`. */
+  landed: () => void;
 }): TerminalMap {
   prepareBasemap();
   const gone = new AbortController();
@@ -277,6 +279,7 @@ export function createTerminalMap(o: {
         // Whole, not as a change to the first style, which would add no land.
         if (late()) return;
         landed = true;
+        o.landed();
         map.setStyle(quiet(style), { diff: false });
       },
       () => {

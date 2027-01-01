@@ -39,6 +39,15 @@ dialog#terminal-sheet[open] {
   }
 }
 
+/* No map came up at all: the list has the room. */
+dialog#terminal-sheet.no-map[open] {
+  grid-template: auto minmax(0, 1fr) / minmax(0, 1fr);
+}
+
+.no-map .terminal-map {
+  display: none;
+}
+
 /* ---------- the map ---------- */
 .terminal-map {
   position: relative;
@@ -212,9 +221,7 @@ dialog#terminal-sheet[open] {
 }
 
 .terminal-off {
-  position: absolute;
-  inset: 0 0 auto;
-  z-index: 3;
+  margin: 0 calc(-1 * var(--gutter));
   padding: 12px var(--gutter);
   background: var(--panel);
   color: var(--ink2);
