@@ -5,7 +5,7 @@ import { BufferGeometry, Color, Float32BufferAttribute, Group, Mesh, MeshBasicMa
 import { describe, expect, it } from "vitest";
 import city from "../brand/bay/city/city.json";
 import { BayBridge, clear, isRamp, PIER, size, toReal } from "../src/lib/client/bay-bridge";
-import { readShape } from "../src/lib/client/bay-finer";
+import { readShape } from "../src/lib/client/bay-unpack";
 
 const LONG = Math.hypot(53, 63);
 const [DX, DZ] = [53 / LONG, -63 / LONG];

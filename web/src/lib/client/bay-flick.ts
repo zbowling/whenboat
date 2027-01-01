@@ -1,0 +1,68 @@
+// How fast a hand moves as it lets go of the 3D Bay, and which wheel events are fingers on a trackpad or a screen.
+// Rules: docs/design/studies/bay/README.md, "Try the web view".
+
+/** The speed is taken over this long before the hand lets go, in ms: one step alone is too uneven. */
+const WINDOW = 100;
+/** A hand that has not moved for this long has stopped. */
+const STOPPED = 50;
+/** Too short to tell a speed from. */
+const LEAST = 16;
+/** A slower hand doesn't throw the map, and a faster one throws it no farther, in CSS pixels a second. */
+const [SLOW, FAST] = [60, 4000];
+
+/** The last moves of a hand. */
+export class Flick {
+  private moves: { at: number; x: number; y: number }[] = [];
+
+  clear() {
+    this.moves = [];
+  }
+  add(at: number, x: number, y: number) {
+    this.moves.push({ at, x, y });
+    while (this.moves.length > 2 && at - (this.moves[1]?.at ?? 0) > WINDOW) this.moves.shift();
+  }
+  /** CSS pixels a second, right and down. */
+  speed(now: number): [number, number] {
+    const first = this.moves.find(({ at }) => now - at <= WINDOW + STOPPED);
+    const last = this.moves.at(-1);
+    if (!first || !last || now - last.at > STOPPED || last.at - first.at < LEAST) return [0, 0];
+    const took = (last.at - first.at) / 1000;
+    const [x, y] = [(last.x - first.x) / took, (last.y - first.y) / took];
+    const speed = Math.hypot(x, y);
+    if (speed < SLOW) return [0, 0];
+    const most = Math.min(1, FAST / speed);
+    return [x * most, y * most];
+  }
+}
+
+/** What Chrome on a Mac sends for one notch of a mouse wheel. It sends a few at once for a fast turn. */
+const NOTCH = 4.000244140625;
+/** Fingers begin slower than this, and a wheel's notch elsewhere is at least as much, in CSS pixels. */
+const JUMP = 50;
+/** Events closer together than this belong to one scroll, in ms. */
+const SCROLL = 250;
+
+type Wheel = Pick<WheelEvent, "deltaX" | "deltaY" | "deltaMode" | "timeStamp"> & { wheelDeltaY?: number };
+
+/** Whether an event is a wheel's notch. Browsers don't say. */
+function notch({ deltaX, deltaY, deltaMode, wheelDeltaY = 0 }: Wheel) {
+  if (deltaMode !== 0) return true;
+  if (deltaX !== 0 || deltaY === 0) return false;
+  if (Math.abs(deltaY) >= JUMP) return true;
+  const turns = Math.abs(deltaY) / NOTCH;
+  if (Math.abs(turns - Math.round(turns)) < 1e-6) return true;
+  return Math.abs(wheelDeltaY) >= 120 && wheelDeltaY % 120 === 0;
+}
+
+/**
+ * Tells a mouse wheel from fingers that slide on a trackpad or, in Chrome on a Mac, on the screen. The first event of a
+ * scroll decides, since a slide can pass a notch's numbers on its way.
+ */
+export function scrolls() {
+  let [last, slides] = [-Infinity, false];
+  return (e: Wheel): boolean => {
+    if (e.timeStamp - last > SCROLL) slides = !notch(e);
+    last = e.timeStamp;
+    return slides;
+  };
+}

@@ -15,7 +15,8 @@ import {
 import type { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import table from "../../../brand/bay/tiles/tiles.json";
 import { loadModel } from "./bay-file";
-import { type Finer, finer, loadShape, partial, REST } from "./bay-finer";
+import { finer, loadAgain, loadQuarter } from "./bay-finer";
+import { type Finer, REST } from "./bay-unpack";
 import { urlOf } from "./bay-tiles";
 
 /** Half a tile and half a quarter, in the table's metres. */
@@ -255,7 +256,7 @@ export class BayTree {
     clearTimeout(this.waiting.get(node));
     const again = async () => {
       try {
-        const { bare } = await loadShape(wanted);
+        const { bare } = await loadAgain(wanted);
         if (here && bare) throw Error("Still no walls");
       } catch {
         if (this.waiting.has(node)) this.retry(node, wanted, here);
@@ -283,9 +284,9 @@ export class BayTree {
       const model = finer[tile]?.[l];
       if (!model) continue;
       try {
-        const here = (u: number, v: number) => u > x === east > 0 && v > z === south > 0;
-        const shape = await loadShape(model);
-        return [partial(shape, [x + east * QUARTER, z + south * QUARTER], here), l, shape.bare === true];
+        const around = [x + east * QUARTER, z + south * QUARTER] as const;
+        const { group, bare } = await loadQuarter(model, [x, z], [east > 0, south > 0], around);
+        return [group, l, bare];
       } catch (error) {
         // Without a model here the engine would leave a hole.
         console.warn(error);

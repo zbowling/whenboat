@@ -270,7 +270,7 @@ to 2.1. From there [3D Tiles Renderer](https://github.com/NASA-AMMOS/3DTilesRend
 tree in [`bay-tree.ts`](../../../../../web/src/lib/client/bay-tree.ts): a block for up to 16 tiles with a fifth of their
 triangles, its far tiles, four quarters cut from each finer model as it loads, and the close models. The finer models are
 the files that the apps read ([`bay-finer.ts`](../../../../../web/src/lib/client/bay-finer.ts),
-[how](../../../../domain/content-packs.md#finer-models)): the `.near.glb` files here are what `city.mjs` packs them from.
+unpacked in a worker by [`bay-unpack.ts`](../../../../../web/src/lib/client/bay-unpack.ts), [how](../../../../domain/content-packs.md#finer-models)): the `.near.glb` files here are what `city.mjs` packs them from.
 Where one doesn't come, the quarters are cut from the far tile. Each level has an error
 in metres, and a finer one comes in where that error is larger than 4 pixels on the screen, so what is near the camera is
 sharper than what is far. A coarser one stays until all that replace it have loaded, and the map's own land shows
