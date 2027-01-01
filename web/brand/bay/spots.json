@@ -216,6 +216,7 @@
     {"name": "Rise Bodyworks", "landmark": "alameda_park_row_70", "at": [-122.24472, 37.76147], "across": 21, "by": "tiles", "count": 370, "top": [17, 21]},
     {"name": "Mommy's Trading Post", "landmark": "alameda_park_row_38", "at": [-122.24196, 37.76481], "across": 19, "by": "tiles", "count": 160, "top": [17, 22]},
     {"name": "Wells Fargo bank", "landmark": "alameda_around_02", "at": [-122.24998, 37.75821], "across": 22, "by": "tiles", "count": 460, "top": [10, 13]},
-    {"name": "Gim's Chinese Kitchen", "landmark": "alameda_lincoln_03", "at": [-122.24162, 37.76665], "across": 12, "by": "tiles", "count": 90, "top": [12, 16]}
+    {"name": "Gim's Chinese Kitchen", "landmark": "alameda_lincoln_03", "at": [-122.24162, 37.76665], "across": 12, "by": "tiles", "count": 90, "top": [12, 16]},
+    {"name": "Alameda's Carnegie library", "landmark": "alameda_carnegie_library", "at": [-122.24372, 37.76587], "across": 18, "by": "tiles", "count": 1210, "top": [23, 29]}
   ]
 }
