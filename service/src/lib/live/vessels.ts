@@ -168,7 +168,7 @@ export function nearest(lat: number, lon: number, terminals: LiveTerminal[]): { 
   return best;
 }
 
-const gtfsDate = (d: string | undefined): string | null =>
+export const gtfsDate = (d: string | undefined): string | null =>
   d && /^\d{8}$/.test(d) ? `${d.slice(0, 4)}-${d.slice(4, 6)}-${d.slice(6, 8)}` : null;
 
 /**

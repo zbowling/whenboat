@@ -9,7 +9,7 @@ import { keys } from "../publish/layout.ts";
 import { getJSON, putJSON, type ObjectStore } from "../store/types.ts";
 import type { RegionConfig } from "../../regions/types.ts";
 import { parseReports, type StoredAis } from "./ais.ts";
-import { recordSightings, type Sightings } from "./boats.ts";
+import { dropAhead, recordSightings, type Sightings } from "./boats.ts";
 import { latestSky } from "./sky.ts";
 import { num, type StoredVehicles, type VehicleFeed } from "./vessels.ts";
 
@@ -103,12 +103,8 @@ export async function pollSky(opts: {
 /** A report stamped further ahead than this has a wrong clock. `/vessels` leaves it out too. */
 const AHEAD_SECONDS = 60;
 
-/**
- * The feed without the reports from a wrong clock. The record keeps each boat's
- * newest report, so one stamped hours ahead would hold until its time came.
- */
-function onTime(feed: VehicleFeed, now: number): VehicleFeed {
-  const latest = now / 1000 + AHEAD_SECONDS;
+/** The feed without the reports from a wrong clock. */
+function onTime(feed: VehicleFeed, latest: number): VehicleFeed {
   const entity = (feed.entity ?? []).filter(
     (e) => (num(e.vehicle?.timestamp) ?? num(feed.header?.timestamp) ?? 0) <= latest,
   );
@@ -156,11 +152,10 @@ export async function pollVehicles(opts: {
   }
   // The likely boats' record is a guess's memory: failing to keep it never fails the positions.
   try {
-    const seen = recordSightings(
-      (await getJSON<Sightings>(opts.store, keys.sightings(opts.region.id)))?.value ?? null,
-      onTime(body, doc.fetchedAt),
-      cfg,
-    );
+    const latest = doc.fetchedAt / 1000 + AHEAD_SECONDS;
+    const stored = (await getJSON<Sightings>(opts.store, keys.sightings(opts.region.id)))?.value ?? null;
+    const cleaned = stored && dropAhead(stored, latest);
+    const seen = recordSightings(cleaned ?? stored, onTime(body, latest), cfg) ?? cleaned;
     if (seen) await putJSON(opts.store, keys.sightings(opts.region.id), seen);
   } catch (e) {
     console.error(`sightings: ${e instanceof Error ? e.message : String(e)}`);

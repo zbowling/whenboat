@@ -5,7 +5,7 @@
 // records the docks (poll.ts), `/vessels` reads them.
 
 import type { Sightings } from "./boats.ts";
-import { isStill, meters, num, type VehicleFeed, type Vessel } from "./vessels.ts";
+import { gtfsDate, isStill, meters, num, type VehicleFeed, type Vessel } from "./vessels.ts";
 
 /** A dock used for special events only (region config `vessels.eventDocks`). */
 export interface EventDock {
@@ -42,8 +42,9 @@ const near = <T extends Place>(lat: number, lon: number, places: readonly T[], w
   places.find((p) => meters(lat, lon, p.lat, p.lon) <= within);
 
 /**
- * The last event dock each boat was seen at, with this feed's added. A boat
- * tied up at a yard has finished, and is forgotten. Null when nothing changed.
+ * The last event dock each boat was seen at, with this feed's added, and the
+ * trips it has reported since. A boat tied up at a yard has finished, and is
+ * forgotten. Null when nothing changed.
  * Flow: docs/flows/live-boats.md#recognize-special-event-service
  */
 export function recordEvents(
@@ -60,18 +61,30 @@ export function recordEvents(
     const lat = v?.position?.latitude;
     const lon = v?.position?.longitude;
     const at = num(v?.timestamp) ?? num(feed.header?.timestamp);
-    if (!v || !id || lat === undefined || lon === undefined || at === null || !isStill(v)) continue;
+    if (!v || !id || at === null) continue;
     const last = events[id];
     if (last && at <= last.at) continue;
-    const dock = near(lat, lon, docks, EVENT_DOCK_METERS);
+    const tiedUp = lat !== undefined && lon !== undefined && isStill(v) ? { lat, lon } : null;
+    const dock = tiedUp && near(tiedUp.lat, tiedUp.lon, docks, EVENT_DOCK_METERS);
     if (dock) {
       events[id] = { dock: dock.id, at };
       changed = true;
-    } else if (last && near(lat, lon, yards, EVENT_DOCK_METERS)) {
+      continue;
+    }
+    if (!last) continue;
+    if (tiedUp && near(tiedUp.lat, tiedUp.lon, yards, EVENT_DOCK_METERS)) {
       // eslint-disable-next-line @typescript-eslint/no-dynamic-delete
       delete events[id];
       changed = true;
+      continue;
     }
+    // Only while the boat may still be taken to be on that service.
+    const date = gtfsDate(v.trip?.startDate);
+    const tripId = v.trip?.tripId;
+    if (!date || !tripId || at - last.at > EVENT_MINUTES * 60) continue;
+    if (last.trips?.some((t) => t.date === date && t.tripId === tripId)) continue;
+    events[id] = { ...last, trips: [...(last.trips ?? []), { date, tripId }] };
+    changed = true;
   }
   return changed ? events : null;
 }
@@ -84,19 +97,6 @@ export interface EventInput {
   /** Whether the timetable has this trip on this service date. */
   published: (date: string, tripId: string) => boolean;
   now: number;
-}
-
-/**
- * Whether the boat has reported a published sailing after `at`. Its last trip
- * alone can't say: a trip the timetable doesn't have may have followed. Nor can
- * the sailings alone: another boat may have taken that one over.
- */
-function ranSince(id: string, at: number, { sightings, published }: EventInput): boolean {
-  const last = sightings?.boats[id];
-  if (last && last.at > at && published(last.date, last.tripId)) return true;
-  return Object.entries(sightings?.dates ?? {}).some(([date, trips]) =>
-    Object.entries(trips).some(([tripId, s]) => s.id === id && s.at > at && published(date, tripId)),
-  );
 }
 
 /**
@@ -116,7 +116,8 @@ export function markEvents(vessels: Vessel[], input: EventInput): void {
     const seen = input.sightings?.events?.[v.id];
     const dock = input.docks.find((d) => d.id === seen?.dock);
     if (!seen || !dock || input.now / 1000 - seen.at > EVENT_MINUTES * 60) continue;
-    if (ranSince(v.id, seen.at, input)) continue;
+    // Any of them, not the last: a trip the timetable doesn't have may follow, and another boat may take the sailing over.
+    if (seen.trips?.some((t) => input.published(t.date, t.tripId))) continue;
     v.event = { dock: dock.id, name: dock.name, docked: false };
   }
 }

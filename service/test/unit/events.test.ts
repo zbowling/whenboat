@@ -116,6 +116,12 @@ describe("special event service", () => {
     // The published sailing still ended it when a trip the timetable doesn't have comes after.
     const both = recordSightings(ran, feed(BAY, 10, T + 90, "game"), places)!;
     expect(carina(feed(BAY, 10, T + 120), both, NOW + 120_000).event).toBeNull();
+    // And when another boat has taken that sailing over too.
+    const argo = feed(BAY, 10, T + 100, "t1");
+    argo.entity[0]!.vehicle.vehicle = { id: "Argo", label: "Argo" };
+    const taken = recordSightings(both, argo, places)!;
+    expect(taken.dates[DATE]?.t1?.id).toBe("Argo");
+    expect(carina(feed(BAY, 10, T + 120), taken, NOW + 120_000).event).toBeNull();
     // At the dock again after that sailing, it is on a new event.
     const back = recordSightings(both, feed(PIER_48, 0, T + 600), places)!;
     expect(carina(feed(BAY, 10, T + 660), back, NOW + 660_000).event).toEqual(left);
@@ -138,7 +144,12 @@ describe("special event service", () => {
     expect(atPier.events).toEqual({ Carina: { dock: "pier-48", at: T } });
     expect(recordSightings(atPier, feed(PIER_48, 0, T), places)).toBeNull();
     expect(recordSightings(atPier, feed(BAY, 10, T + 60), places)?.events).toEqual(atPier.events);
-    expect(recordSightings(atPier, feed(BAY, 10, T + 60, "t1"), places)?.events).toEqual(atPier.events);
+    const since = recordSightings(atPier, feed(BAY, 10, T + 60, "t1"), places)!;
+    const trips = [{ date: DATE, tripId: "t1" }];
+    expect(since.events).toEqual({ Carina: { dock: "pier-48", at: T, trips } });
+    expect(recordSightings(since, feed(BAY, 10, T + 120, "t1"), places)?.events).toEqual(since.events);
+    // Once it can't be taken to be on that service any more, its trips aren't kept.
+    expect(recordSightings(since, feed(BAY, 10, T + 6000, "t2"), places)?.events).toEqual(since.events);
   });
 
   it("counts for a boat known by AIS, at the dock only", () => {
