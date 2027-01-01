@@ -93,6 +93,9 @@ def mark(found, box, homes=None):
         out[n] = dict(out[n], side=before[0]["wall"] if before else t["wall"], seen=[*before, dict(t, a=a, b=c, tall=high, ends=[0, t["wide"]], foot=0)])
         if t.get("front") == "false":
             out[n]["flush"] = True  # no eaves that would stick out of a wall that hides the roof
+        elif t.get("roof") == "hip" and not any(g[1] - g[0] > .6 * t["wide"] for g in t.get("gables", [])) and dress.part(b := out[n], a, c)[0] == 0:
+            # The scan tells how high a roof is, but not whether it leans back from every side. A wing's roof has to reach the main one, so it stays.
+            out[n]["parts"] = [dict(b["parts"][0], kind="hip"), *b["parts"][1:]]
     return out
 
 

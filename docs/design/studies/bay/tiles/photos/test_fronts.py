@@ -87,6 +87,10 @@ def check():
     assert drawn(parts=[["porch", 2, 7, 3.3, 4.4], ["win", 2.5, 4, 4.6, 5.6]])[0] == ["porch-blind"], "a porch whose door is hidden"
     low, high = (drawn(parts=[["win", 1, 2, 1, 2.5], ["win", 4, 5, z, z + 1.1]]) for z in (5.4, 6.2))
     assert low[0] == [] and len(low[1]) > len(high[1]) and high[0] == ["win-high"], "a window across the eaves"
+    high = drawn(top=4, tall=4, parts=[["bay", 2, 5, 3.2, 5.2], ["win", 2.2, 4.8, 3.4, 5]])
+    assert high[0] == [] and high[1][:, 2].max() * f.SCALE / f.TALL < 4.2, "a bay across the eaves goes down with its window"
+    assert kinds(one(parts=[["win", 5.5, 6.2, 0, 1.5], ["door", 1, 2, 0, 2.2]])[0])["entry"] == 1, "a window down to the ground"
+    assert kinds(one(parts=[["win", 2.1, 2.8, 0, 2.2], ["door", 1, 2, 0, 2.2]])[0])["win"] == 1, "glass beside a door"
     # The fuller answer: an upper floor of a porch has a way to its door, a roof on posts and a rail, and a wall that hides the roof goes up past it.
     two = [["porch", 0, 6, 2.9, 3.2], ["door", 4, 5, 0, 2.4, "112233"], ["door", 4, 5, 3.3, 5.3, "112233"]]
     assert kinds(one(parts=two)[0])["door"] == 1 and kinds(one(parts=[*two, ["balcony", 0, 6, 3.3, 4.3]])[0])["door"] == 2, "a door to a balcony"

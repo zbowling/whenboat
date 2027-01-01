@@ -117,7 +117,7 @@ the scan agrees with it, change the photo's `at` or `fov` and not the building.
 [`street.py`](street.py) finds photos on [KartaView](https://kartaview.org), which needs no key, and sorts them to homes and corners. Around Alameda they are from 2016 to 2021.
 `street.py mapillary` does the same with [Mapillary](https://www.mapillary.com), which needs a client token in `MAPILLARY_TOKEN`. It has 12,725 photos of
 Alameda and the Oakland shore from August 2026, by two cameras that looked about 49 degrees to the left and to the right of the street.
-[`seen/corners.json`](../seen/corners.json) has the corners that a reader checked. Panoramax had no photos in Alameda.
+[`seen/corners.json`](../seen/corners.json) has the corners that a reader checked. The generator doesn't read that file yet. Panoramax had no photos in Alameda.
 
 | Tried on | Found |
 |---|---|
@@ -177,8 +177,8 @@ beside its photo first, correct it in `OUT/forms.json`, and take out a front tha
 | Field | What it holds |
 |---|---|
 | `at`, `faces` | The middle of the wall as longitude and latitude, and the compass direction it faces. A build takes the nearest wall within 3 m and 12 degrees, and prints a line when there is none |
-| `wide`, `top`, `roof` | How wide the front was read, and how high its eaves are over the ground, in metres |
-| `front`, `skin` | `false` where the wall hides the roof behind it, and what the wall is made of, which nothing draws yet |
+| `wide`, `top`, `roof` | How wide the front was read, and how high its eaves are over the ground, in metres. With `hip` the main roof of the home leans back from every side; the scan's height stays |
+| `front`, `skin` | `false` where the wall goes up past the roof and hides it: it is drawn that high, without eaves. And what the wall is made of, which nothing draws yet |
 | `wall`, `trim` | Colors |
 | `door` | `guessed` if nobody saw the front door |
 | `sure` | The numbers of parts, from 0, that a second look confirmed. `openings.py` doesn't change what they are |

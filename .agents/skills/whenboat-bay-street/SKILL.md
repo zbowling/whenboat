@@ -33,7 +33,7 @@ halves don't show the same things, try other TURNs. If none fits all three, don'
 3. Add what you kept to [`seen/corners.json`](../../../docs/design/studies/bay/tiles/seen/corners.json), one line a corner: `at` and `names` from `OUT/corners.json`, `control`, `stops` and `crossings` (compass
    directions from the middle of the crossing out along an arm), `photo` and `date`. Leave out what the photos don't show. A missing field means "not seen", never "none".
 
-The generator places signs and lamps. Never move them by hand in a model.
+The generator doesn't read this file yet, so a corner added to it changes nothing on the map. It places signs and lamps from the map's own data. Never move them by hand in a model.
 
 ## Ordinary homes
 
