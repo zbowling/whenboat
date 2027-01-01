@@ -1,6 +1,7 @@
 """Ordinary homes from a drive, with one short look each: code flattens their fronts onto one sheet, a model fills in a line a home, and code draws it.
 
-homes.py flat WORK AREA I,J OUT VIDEO [from=S] [to=S] [mount=D] [lean=D] [most=N]   sheets of fronts along a part of a drive, in seconds: OUT/sheet-N.jpg and OUT/homes.json
+homes.py flat WORK AREA I,J OUT VIDEO [from=S] [to=S] [mount=D] [lean=D] [most=N] [keep=yes]   sheets of fronts along a part of a drive, in seconds: OUT/sheet-N.jpg and OUT/homes.json.
+                                                                        keep=yes saves the cut views, to put sheets together again without the video
 homes.py flat WORK AREA I,J OUT PHOTOS [most=N]                          the same from street.py's folder of public photos
 homes.py read OUT MODEL [at=N]                                          asks a model for each sheet, N at once, and writes OUT/forms.json and what it cost
 homes.py draw WORK AREA I,J OUT TILES                                   builds the square with those fronts in a scratch folder, TILES, and without them in TILES-before
@@ -20,9 +21,13 @@ import buildings, frame as f, front, job
 front.PX, front.OVER = 32, 2.5  # a home needs fewer pixels than a shop, and more around it: a camera's place is off by metres
 AWAY = 400  # metres from a drive's ends
 REACH = 32  # metres from the camera to a front, at most
-CELL = 392, 344  # pixels for a home on a sheet
-ACROSS, DOWN = 4, 3
-ASK = """You read flattened street photos of home fronts for a 3D map. The sheet has up to 12 cells, each a numbered home seen straight on, with a ruler in metres: x along the bottom from the home's expected left end, z up the left side from the ground.
+CELL = 520, 690  # pixels for a home on a sheet: its front, and two side views under it
+ACROSS, DOWN = 3, 2
+STEP = 6  # metres that the car went between two views of a home
+BESIDE = 5  # metres to each side of a wall that the side views show
+ROUND = 7680, 3840  # pixels of a whole turn, and from straight up to straight down
+ASK = """You read flattened street photos of home fronts for a 3D map. The sheet has up to 6 cells, each a numbered home in three pictures. The large one is its front seen straight on, put together from three moments of a drive, with a ruler in metres: x along the bottom from the home's expected left end, z up the left side from the ground. The ruler belongs to the large picture only.
+The two small ones under it are the same front, flattened the same way, from a few metres before and after, with the neighbors. What moves against the wall between them stands in front of it: a porch, a bay, steps, a tree or a car. Use them to tell those from the wall and to see what a car or tree hides in the large one.
 The camera's place is off by up to 3 m, so the home can sit to one side or look larger than the ruler says. First find the home that fills the middle of the cell.
 Answer with one line of JSON for each home you can read and nothing else, no code fence:
 {"n":1,"ends":[x0,x1],"foot":z,"top":z,"roof":"flat|gable|hip","wall":"rrggbb","trim":"rrggbb","parts":[["win",x0,x1,z0,z1],["door",x0,x1,z0,z1,"rrggbb"],["garage",x0,x1,z0,z1,"rrggbb"],["bay",x0,x1,z0,z1],["porch",x0,x1,z0,z1],["steps",x0,x1,z0,z1],["brick",x0,x1,z0,z1,"rrggbb"]]}
@@ -141,55 +146,142 @@ def flat(work, area, square, out, source, *rest):
     for t in todo:
         t["foot"] = spot(*(np.array(t["a"]) + t["b"]) / 2)
 
-    def picture(t):
-        a, b = np.array(t["a"]) + front.SHIFT, np.array(t["b"]) + front.SHIFT
-        size = round((np.linalg.norm(b - a) + 2 * front.OVER) * front.PX), round((t["tall"] + front.OVER + 1.5) * front.PX)
-        if drive:
-            k = t["k"]
-            at, middle = path[k], (np.array(t["a"]) + t["b"]) / 2
-            look = math.degrees(math.atan2(*(middle - at)))
-            away = np.linalg.norm(middle - at)
-            fov = min(110, 2 * math.degrees(math.atan((np.linalg.norm(b - a) / 2 + 2) / away)) + 14)
-            heading = np.degrees(np.interp(when[k], drive["t"], np.unwrap(np.radians(drive["heading"]))))
-            up = math.degrees(math.atan2(t["tall"] / 2 - 2.2, away))
-            with tempfile.TemporaryDirectory() as tmp:
-                whole, kind = footage.frames(source, drive["told"], round(float(when[k]), 3), Path(tmp))
-                im = footage.view(whole, kind, look - heading - float(facts.get("mount", 0)), up, fov, float(facts.get("lean", drive["lean"])))
-            views = [(dict(at=f.degrees(*at), look=look, up=up, fov=fov, eye=2.2), im)]
-        else:
-            import street
-            near, views = np.argsort(np.linalg.norm(path - (np.array(t["a"]) + t["b"]) / 2, axis=1))[:14], []
-            for k in near:
-                p = photos[names[k]]
-                told = dict(at=p["at"], look=p["way"], up=0, fov=p.get("fov", street.FOV), eye=1.6)
-                good = front.onto(told, (1600, 1200), a, b, t["tall"], t["foot"], spot)[1]
-                views.append((good, told, names[k], p))
-            good, told, name, p = max(views, key=lambda v: v[0])
-            if good < .01:
-                return None
-            views = [(told, cv2.imread(str(street.fetch(source, name, p))))]
-        told, im = views[0]
-        m, good = front.onto(told, im.shape[1::-1], a, b, t["tall"], t["foot"], spot)
-        return None if m is None else cv2.warpPerspective(im, m, size, flags=cv2.INTER_AREA | cv2.WARP_INVERSE_MAP)
-    if drive:
-        footage.W, footage.H = 1400, 1050
-    began = time.time()
-    with ThreadPoolExecutor(int(facts.get("at", 4))) as pool:
-        made = list(pool.map(picture, todo))
-    todo, made = zip(*[(t, im) for t, im in zip(todo, made) if im is not None]) if any(im is not None for im in made) else ((), ())
-    for n, (t, im) in enumerate(zip(todo, made)):
+    began, at_once = time.time(), int(facts.get("at", 4))
+    if facts.get("keep") == "yes" and (out / "views.pkl").exists():
+        todo, views = pickle.loads((out / "views.pkl").read_bytes())
+    else:
+        views = driven(todo, drive, source, facts, spot, at_once) if drive else [pictured(t, photos, names, path, source, spot) for t in todo]
+    if facts.get("keep") == "yes":
+        (out / "views.pkl").write_bytes(pickle.dumps((todo, views)))
+    hide = None
+    if os.environ.get("BAY_YOLOX"):
+        import footage
+        hide = footage.Blur().boxes
+    made = [some and (fuse(some, hide), some[1:]) for some in views]
+    todo, made = zip(*[(t, im) for t, im in zip(todo, made) if im]) if any(made) else ((), ())
+    for n, (t, (im, aside)) in enumerate(zip(todo, made)):
         t["sheet"], t["n"] = n // (ACROSS * DOWN) + 1, n % (ACROSS * DOWN) + 1
         cv2.imwrite(str(out / f"home-{t['sheet']}-{t['n']}.png"), im)
     for s in range(1, len(todo) // (ACROSS * DOWN) + 2):
         mine = [(t, im) for t, im in zip(todo, made) if t["sheet"] == s]
         if mine:
-            page = np.full((CELL[1] * math.ceil(len(mine) / ACROSS), CELL[0] * ACROSS, 3), 255, "u1")
+            page, used = np.full((CELL[1] * math.ceil(len(mine) / ACROSS), CELL[0] * ACROSS, 3), 255, "u1"), [0] * DOWN
             for t, im in mine:
                 row, col = divmod(t["n"] - 1, ACROSS)
-                put(page[row * CELL[1]:(row + 1) * CELL[1] - 4, col * CELL[0]:(col + 1) * CELL[0] - 4], im, t)
+                used[row] = max(used[row], put(page[row * CELL[1]:(row + 1) * CELL[1] - 6, col * CELL[0]:(col + 1) * CELL[0] - 6], *im, t))
+            page = np.vstack([page[n * CELL[1]:n * CELL[1] + h + 6] for n, h in enumerate(used) if h])  # white costs as much to look at as a home
             cv2.imwrite(str(out / f"sheet-{s}.jpg"), page, [cv2.IMWRITE_JPEG_QUALITY, 88])
     (out / "homes.json").write_text(json.dumps(todo) + "\n")
     print(len(todo), "homes on", math.ceil(len(todo) / ACROSS / DOWN), "sheets,", round(time.time() - began), "s of cutting")
+
+
+def size_of(t, over):
+    return round((math.dist(t["a"], t["b"]) + 2 * over) * front.PX), round((t["tall"] + front.OVER + 1.5) * front.PX)
+
+
+def driven(todo, drive, source, facts, spot, at_once):
+    """For each home its wall from opposite, from before and from after. Each frame is decoded once, however many homes are in it."""
+    import footage
+    mount, lean = float(facts.get("mount", 0)), float(facts.get("lean", drive["lean"]))
+    gone = np.append(0, np.cumsum(np.hypot(np.diff(drive["x"]), np.diff(drive["y"]))))
+    turned = np.unwrap(np.radians(drive["heading"]))
+    first = int(np.searchsorted(drive["t"], float(facts.get("from", 0))))
+    wanted = {}
+    for n, t in enumerate(todo):
+        here, a, b = gone[first + t["k"]], np.array(t["a"]), np.array(t["b"])
+        away = math.hypot(drive["x"][first + t["k"]] - (a + b)[0] / 2, drive["y"][first + t["k"]] - (a + b)[1] / 2)
+        step = min(STEP, max(4, away - math.dist(a, b) / 2))  # so that the far end is seen at less than 45 degrees
+        for v, far in enumerate((0, -step, step)):
+            when = round(4 * float(np.interp(here + far, gone, drive["t"]))) / 4  # a quarter of a second apart, so that homes share frames
+            wanted.setdefault(when, []).append((n, v))
+    out = [[None] * 3 for _ in todo]
+
+    def frame(job):
+        when, some = job
+        at = np.array([np.interp(when, drive["t"], drive[k]) for k in "xy"])
+        ahead, eye = math.degrees(np.interp(when, drive["t"], turned)), spot(*at) + 2.2
+        with tempfile.TemporaryDirectory() as tmp:
+            whole, kind = footage.frames(source, drive["told"], round(when, 3), Path(tmp))
+            raw = footage.run("-i", whole, "-vf", f"v360={kind}:e:roll={-lean:.2f}:w={ROUND[0]}:h={ROUND[1]}:interp=lanczos", "-frames:v", 1, "-f", "rawvideo", "-pix_fmt", "bgr24", "-")
+        turn = np.frombuffer(raw, "u1").reshape(ROUND[1], ROUND[0], 3)
+        for n, v in some:
+            t, over = todo[n], front.OVER + BESIDE * bool(v)
+            (w, h), a, b = size_of(t, over), np.array(t["a"]), np.array(t["b"])
+            along = (b - a) / np.linalg.norm(b - a)
+            spots = a - at + along * (np.arange(w)[:, None] / front.PX - over)
+            up = t["foot"] + t["tall"] + front.OVER - np.arange(h)[:, None] / front.PX - eye
+            # A place on the wall is this far around and up from where the lens looks.
+            yaw = (np.degrees(np.arctan2(*spots.T)) - ahead - mount + 180) % 360 - 180
+            pitch = np.degrees(np.arctan2(up, np.linalg.norm(spots, axis=1)))
+            x, y = np.broadcast_to((yaw / 360 + .5) * ROUND[0], (h, w)), (.5 - pitch / 180) * ROUND[1]
+            out[n][v] = cv2.remap(turn, x.astype("f4"), y.astype("f4"), cv2.INTER_LINEAR, borderMode=cv2.BORDER_WRAP)
+    with ThreadPoolExecutor(at_once) as pool:
+        list(pool.map(frame, sorted(wanted.items())))
+    return out
+
+
+def pictured(t, photos, names, path, source, spot):
+    """The same from public photos: the best three of a wall, or None."""
+    import street
+    a, b, views = np.array(t["a"]) + front.SHIFT, np.array(t["b"]) + front.SHIFT, []
+    for k in np.argsort(np.linalg.norm(path - (np.array(t["a"]) + t["b"]) / 2, axis=1))[:14]:
+        p = photos[names[k]]
+        told = dict(at=p["at"], look=p["way"], up=0, fov=p.get("fov", street.FOV), eye=1.6)
+        good = front.onto(told, (1600, 1200), a, b, t["tall"], t["foot"], spot)[1]
+        if good >= .01:
+            views.append((good, told, names[k], p))
+    out, plain = [], front.OVER
+    for _, told, name, p in sorted(views, key=lambda v: -v[0])[:3]:
+        im = cv2.imread(str(street.fetch(source, name, p)))
+        try:
+            front.OVER = plain + BESIDE * bool(out)
+            m, _ = front.onto(told, im.shape[1::-1], a, b, t["tall"] - front.OVER + plain, t["foot"], spot)
+        finally:
+            front.OVER = plain
+        if m is not None:
+            out.append(cv2.warpPerspective(im, m, size_of(t, plain + BESIDE * bool(out)), flags=cv2.INTER_AREA | cv2.WARP_INVERSE_MAP))
+    return out or None
+
+
+def closer(one, two):
+    """A side view lined up with the one from opposite, or None when it doesn't fit: the wall is a little nearer or farther than the map says."""
+    two = front.register(one, two)
+    gray = [cv2.GaussianBlur(cv2.cvtColor(i, cv2.COLOR_BGR2GRAY), (0, 0), 2) for i in (one, two)]
+    try:
+        fit, m = cv2.findTransformECC(*gray, np.eye(2, 3, dtype="f4"), cv2.MOTION_AFFINE, (cv2.TERM_CRITERIA_EPS | cv2.TERM_CRITERIA_COUNT, 60, 1e-4), (two.max(2) > 0).astype("u1"), 5)
+    except cv2.error:
+        return None
+    if fit < .6 or abs(m[:, :2] - np.eye(2)).max() > .12:
+        return None
+    return cv2.warpAffine(two, m, two.shape[1::-1], flags=cv2.INTER_LINEAR | cv2.WARP_INVERSE_MAP)
+
+
+def fuse(views, hide):
+    """One front from several: each pixel from the view that agrees best with the others, never from a car or a person if another view has the wall."""
+    main, edge = views[0], round(BESIDE * front.PX)
+    some = [main] + [v for v in (closer(main, v[:, edge:edge + main.shape[1]].copy()) for v in views[1:]) if v is not None]
+    if len(some) < 3:
+        return main  # two can't tell which of them is right
+    seen = np.stack([v.max(2) > 0 for v in some])
+    clear = seen.copy()
+    for n, v in enumerate(some):
+        for a, b, c, d in hide(v) if hide else ():
+            e = .06 * max(c - a, d - b)
+            clear[n, max(0, int(b - e)):int(d + e), max(0, int(a - e)):int(c + e)] = False
+    both = seen.all(0)
+    even = [v.astype("f4") * (np.median(main[both], 0) + 1) / (np.median(v[both], 0) + 1) if both.any() else v.astype("f4") for v in some]
+    # Compared a little blurred, so that a pixel isn't taken from here and its neighbor from there.
+    soft = [cv2.GaussianBlur(v, (0, 0), 3) for v in even]
+    apart = {(i, j): np.abs(soft[i] - soft[j]).sum(2) for i, j in ((0, 1), (0, 2), (1, 2))}
+    worst = 1e6
+    cost = []
+    for i in range(3):
+        others = [np.where(clear[j], apart[min(i, j), max(i, j)], 0) for j in range(3) if j != i]
+        cost.append(sum(others) + worst * ~clear[i] + worst * 10 * ~seen[i])
+    cost = np.stack(cost)
+    cost[0] -= 30  # the view from opposite is kept unless the two others agree that it is wrong: a seam costs more than a pole
+    pick = np.where(clear.any(0), cost.argmin(0), 0)
+    return np.clip(np.take_along_axis(np.stack(even), pick[None, :, :, None], 0)[0], 0, 255).astype("u1")
 
 
 class TreeOf:
@@ -201,9 +293,12 @@ class TreeOf:
         return any(self.tree.geometries[j].intersects(line) and not self.mine.contains(self.tree.geometries[j].centroid) for j in self.tree.query(line))
 
 
-def put(cell, im, t):
-    """A front in its cell, with its number and a ruler that stays readable."""
-    k = min(cell.shape[1] / im.shape[1], cell.shape[0] / im.shape[0])
+def put(cell, im, aside, t):
+    """A front in its cell, with its number and a ruler that stays readable, and the side views under it."""
+    half = cell.shape[1] // 2 - 2
+    small = [cv2.resize(v, None, fx=k, fy=k, interpolation=cv2.INTER_AREA) for v in aside for k in [min(half / v.shape[1], 230 / v.shape[0])]]
+    under = max((v.shape[0] for v in small), default=0) + 4
+    k = min(cell.shape[1] / im.shape[1], (cell.shape[0] - under) / im.shape[0])
     im = cv2.resize(im, None, fx=k, fy=k, interpolation=cv2.INTER_AREA)
     h, w = im.shape[:2]
     px = front.PX * k
@@ -220,6 +315,9 @@ def put(cell, im, t):
     cv2.rectangle(im, (w - 34, 0), (w, 24), (0, 255, 255), -1)
     cv2.putText(im, str(t["n"]), (w - 31, 19), cv2.FONT_HERSHEY_SIMPLEX, .7, (0, 0, 0), 2, cv2.LINE_AA)
     cell[:h, :w] = im
+    for n, v in enumerate(small):
+        cell[h + 4:h + 4 + v.shape[0], n * (half + 4):n * (half + 4) + v.shape[1]] = v
+    return h + under
 
 
 def ask(path, model):
