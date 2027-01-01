@@ -99,7 +99,7 @@ def check(t):
                 parts.remove(top)
     # Steps lead to an entrance.
     for p in some("steps"):
-        if any(beside(p, q) < .5 and abs(q["z0"] - p["z1"]) < 1 for q in some("door", "entry")) or p["z1"] < .3:
+        if any(beside(p, q) < .5 and abs(q["z0"] - p["z1"]) < 1 or "turns" in q and q.get("by") == "steps" and beside(p, q) < q["turns"] for q in some("door", "entry")) or p["z1"] < .3:
             continue
         roofs = [q for q in some("porch") if beside(p, q) < .3]
         if any(under(q, roofs) and abs(q["z0"] - p["z1"]) < 1.2 for q in some("door", "entry")):
