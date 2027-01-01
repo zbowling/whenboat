@@ -69,8 +69,9 @@ before the merge.
 
 - [ ] Write the tester notes and, for a store release, What's New in every
   language ([store-listing/](store-listing/README.md)).
-- [ ] Bump the build numbers and merge the bump as the last commit of its pull
-  request ([numbers](ship-a-build.md#2-bump-the-build-numbers)).
+- [ ] Bump the build numbers ([numbers](ship-a-build.md#2-bump-the-build-numbers)):
+  merge the bump as the last commit of its pull request or, on a
+  `release/<version>` branch, push it there as the last commit.
 - [ ] Wait for green CI on that commit.
 - [ ] Make one clean worktree there. Build all three from it: the Apple
   archives ([section 3](ship-a-build.md#3-apple-archive-and-upload)), the
