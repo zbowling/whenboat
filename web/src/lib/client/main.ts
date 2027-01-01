@@ -826,15 +826,21 @@ export function boot() {
     pollTimer = window.setTimeout(() => void poll(), timetable.pollDelay());
   }
 
-  async function poll() {
-    if (timetable.fullDue()) {
-      await sync();
-      return;
-    }
-    // Realtime only; "error" stays until a full sync completes.
-    ({ net, incomplete } = await timetable.refresh());
-    render();
-    schedulePoll();
+  let polling: Promise<void> | null = null;
+  /** One at a time: a due alert's own check waits for the read already on its way. */
+  function poll(): Promise<void> {
+    if (timetable.fullDue()) return sync();
+    polling ??= (async () => {
+      // Realtime only; "error" stays until a full sync completes.
+      try {
+        ({ net, incomplete } = await timetable.refresh());
+      } finally {
+        polling = null;
+      }
+      render();
+      schedulePoll();
+    })();
+    return polling;
   }
 
   // ---------- likely boats: GET /boats, for the timetable's column only ----------
