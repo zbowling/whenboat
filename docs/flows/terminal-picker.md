@@ -7,7 +7,8 @@ A tap on either stop of the route opens a sheet with a map of the ferry
 terminals over the list of their names, or beside it where there is room. The
 map shows where the rider is and where the ferries go. A tap on a name picks it
 and closes the sheet. A tap on a dot says what it is, with a button that picks
-it.
+it ([on a phone](../screenshots/web/terminal-picker.png),
+[on a computer](../screenshots/web/terminal-picker-wide-dark.png)).
 
 ```mermaid
 flowchart TD
