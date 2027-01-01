@@ -49,7 +49,7 @@ def rules(work, queue, names):
         if not bad:
             mark, _, _, score = job.measured(work, queue / name, told)
             bad += [w for w in score["wrong"] if w not in told.get("excused", {})]
-            bad += [f"its site overlaps that of {n}" for n, m in {**there, **marks}.items() if n != name and m.site.intersection(mark.site).area > 1]
+            bad += [f"its site overlaps that of {n}" for n, m in {**there, **marks}.items() if n != name and m.site.buffer(-.1).intersection(mark.site.buffer(-.1)).area > 1]
             if kept.intersection(mark.site).area > 1:
                 bad.append("it stands on ground kept for a model of the map's own (KEEP in frame.py)")
             if mark.site.area > 40000:
@@ -176,7 +176,9 @@ def test(queue, work, out, *names):
                 job.say(sheet, k * W, f"{when}, " + ("the front", "the back", "farther away", "at night")[k], r * H)
                 p.unlink()
         sheet.save(out / f"{name}.jpg", quality=88)
-        shutil.copy(queue / name / "photos" / "01.jpg", out / f"{name}-photo.jpg")
+        # Photos may have stayed on the machine of whoever filmed them.
+        if (first := queue / name / "photos" / "01.jpg").exists():
+            shutil.copy(first, out / f"{name}-photo.jpg")
     report["seconds"] = round(time.time() - start)
     (out / "report.json").write_text(json.dumps(report, indent=1) + "\n")
     print(json.dumps(report, indent=1))
