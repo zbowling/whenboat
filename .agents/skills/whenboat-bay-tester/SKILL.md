@@ -42,7 +42,7 @@ once a group, not once a building. You don't fix drawings. You send them back wi
 
 In a clean worktree on current `main`, in the order given in [Running it](../../../docs/design/studies/bay/tiles/README.md):
 
-1. `python3 T/photos/group.py collect QUEUE WORKTREE` copies the accepted drawings and their lines of `spots.json`.
+1. `python3 T/photos/group.py collect QUEUE WORKTREE OUT` copies the drawings of the group in `OUT`, all accepted by then, and their lines of `spots.json`.
 2. `python3 T/photos/group.py pack OUT WORKTREE FACTS` packs the tiles that `test` built, raises the map's revision, runs `split.py` and
    redraws the changed blocks of the farthest view. It names the `.mass.glb` files that `FACTS` lacks for those, before it changes anything. If a building went back since, run `test` again first, without it. Then the building fronts and the packs, in the README's order.
 3. In `web/`, `npx vitest run test/bay`. Then look at every building on `/map/sf`, close and from afar.

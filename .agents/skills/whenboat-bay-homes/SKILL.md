@@ -15,8 +15,8 @@ that comes out wrong is left out, and keeps the front that the map gives it. Mai
 
 ## Before the first run
 
-1. **Private parts.** Ask the person who filmed the drive which parts nobody may look at, such as their home. Write them as `[[from, to], ...]` in seconds to `VIDEO.skip.json`, beside the video and with
-   its name. Every command then leaves those parts out, and homes within 400 m of them or of the drive's ends. If the file is there already, keep it as it is.
+1. **Private parts.** Ask the person who filmed the drive which parts nobody may look at, such as their home. Write them as `[[from, to], ...]` in seconds to `drive.skip.json` beside `drive.360`.
+   `python3 T/photos/footage.py track VIDEO` says how much is hidden. With more than one video of a drive, give `flat` the others as `also=VIDEO,VIDEO`. Every command then leaves those parts out, and homes within 400 m of them or of the drive's ends. If the file is there already, keep it as it is.
 2. **How the camera stood.** `python3 T/photos/footage.py track VIDEO` shows the GPS, and `python3 T/photos/footage.py mount VIDEO mount=ROUGH` prints the `mount` and `lean` to pass to `flat`.
 3. **Where pictures may go.** A sheet shows people's homes, cars and sometimes faces. Sending it to a model on somebody's server needs a yes from the person who filmed it, for that service. A model on
    the same computer doesn't.

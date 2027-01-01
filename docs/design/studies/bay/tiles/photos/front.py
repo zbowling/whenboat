@@ -21,7 +21,7 @@ DROP = .6  # metres below the wall's foot
 
 def walls(mark):
     """The sides of a building that can have a front: name, and its two ends from left to right seen from outside, in metres on the map."""
-    ring = np.array(mark.code.OUTLINE, float)
+    ring = np.array(getattr(mark.code, "OUTLINE", mark.code.SITE), float)
     if slant := getattr(mark.code, "SLANT", None):
         ring[:, 1] += slant[0] * ring[:, 0] * np.clip((slant[2] - ring[:, 1]) / (slant[2] - slant[1]), 0, 1)
     (x0, y0), (x1, y1) = ring.min(0), ring.max(0)

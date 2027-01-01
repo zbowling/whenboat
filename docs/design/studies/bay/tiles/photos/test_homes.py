@@ -2,7 +2,7 @@
 import json, tempfile
 from pathlib import Path
 import numpy as np
-import homes
+import footage, homes
 
 GOOD = {"n": 1, "ends": [0, 8], "foot": 0, "top": 5, "roof": "gable", "wall": "#aabbcc", "trim": "ffffff", "parts": [["win", 1, 2, 1, 2], ["door", 3, 4, 0, 2, "112233"]]}
 
@@ -43,11 +43,20 @@ with tempfile.TemporaryDirectory() as tmp:
     homes.compare(out, "some/model:7b")
     video, home = out / "x.360", dict(seed=1, a=[0., 0.], b=[8., 0.], k=3)
     video.write_bytes(b"video")
-    drive = dict(private=np.zeros((2, 2)))
+    drive = np.zeros((2, 2))
     first = homes.sameness(video, [home], drive)
-    assert first == homes.sameness(video, [home], drive) != homes.sameness(video, [home], dict(private=np.ones((3, 2)))) and first != homes.sameness(video, [], drive)
+    assert first == homes.sameness(video, [home], drive) != homes.sameness(video, [home], np.ones((3, 2))) and first != homes.sameness(video, [], drive)
     video.with_suffix(".skip.json").write_text("[[0, 9]]")
     assert first != homes.sameness(video, [home], drive), "views from before a part was hidden"
+    (out / "x.360.skip.json").write_text("[[20, 30]]")
+    assert footage.skips(video) == [[0, 9], [20, 30]], "both ways to name the file"
+    (out / "x_skip.json").write_text("[]")
+    try:
+        footage.skips(video)
+    except SystemExit:
+        pass
+    else:
+        raise AssertionError("a name that is almost right")
 print("homes: ok")
 
 import shapely as sh
@@ -72,9 +81,16 @@ for found in (row, moved):
     assert ["seen" in b for b in homefronts.mark(found, box, [told])] == [False, False, True, False]
 assert not any("seen" in b for b in homefronts.mark(row, box, [dict(told, faces=90)]))
 assert homefronts.mark(row, (0, 0, 1, 1), [told]) == row
+assert homefronts.mark([], box, [told]) == [], "a square without homes"
+west = dict(homefronts.entry(dict(form, a=[walls[2][0][0], foot[1] + 12], b=walls[2][0].tolist())), wall="010203")
+two = homefronts.mark(row, box, [told, west])[2]
+assert len(two["seen"]) == 2 and two["side"] == "aabbcc", "a corner house has two fronts"
 again = dict(told, wall="000000")
 assert homefronts.merged([told], [again]) == [again] and len(homefronts.merged([told], [dict(again, faces=0)])) == 2
 with tempfile.TemporaryDirectory() as tmp:
     homefronts.save([told], Path(tmp) / "homes.json")
     assert homefronts.load(Path(tmp) / "homes.json") == [{k: told[k] for k in homefronts.LINE if k in told}]
+ground = homefronts.shown([told])
+mid = (walls[2][0] + walls[2][1]) / 2
+assert sh.contains_xy(ground, *mid) and sh.contains_xy(ground, *(walls[2][0] * .9 + walls[2][1] * .1)) and not sh.contains_xy(ground, *(mid + [0, 3]))
 print("the generator's file: ok")

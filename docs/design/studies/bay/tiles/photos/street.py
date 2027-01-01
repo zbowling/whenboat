@@ -210,7 +210,8 @@ def corners(out, work, area, *drives):
     for name, size, found in told:
         if not size:
             continue
-        p, long = photos[name], size[0] / 2 / math.tan(math.radians(p.get("fov", FOV) / 2))
+        p = photos[name]
+        long = size[0] / 2 / math.tan(math.radians(p.get("fov", FOV) / 2))
         x = np.array(f.table(*p["at"]))
         for kind, a, b, c, d in found:
             away = STOP * long / (c - a) if kind == "stop" else LAMP * long / (d - b)

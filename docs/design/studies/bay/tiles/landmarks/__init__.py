@@ -33,8 +33,10 @@ class Landmark:
         model = Model(mesh, self.x, self.y, foot, self.turn, drape, getattr(self.code, "SLANT", None))
         self.code.draw(model, plain)
         if not plain:
+            # Machines were measured where they stand, so nothing slants them again.
+            straight = Model(mesh, self.x, self.y, foot, self.turn, drape)
             for spot in getattr(self.code, "MACHINES", ()):
-                model.machine(*spot)
+                straight.machine(*spot)
 
 
 only = None  # the names to load, or all of them

@@ -68,6 +68,8 @@ def check(t):
         elif other and not p["twice"]:
             say("door-sill", p, "drawn as a window, since there is wall under it and another door has a way to it")
             p["kind"] = "win"
+        elif t.get("door") == "guessed" and not p["twice"]:
+            continue  # steps of our own are no evidence for it
         else:
             say("door-steps", p, "steps added")
             parts.append(dict(kind="steps", x0=p["x0"] - .2, x1=p["x1"] + .2, z0=0, z1=p["z0"], color=None, sure=False))

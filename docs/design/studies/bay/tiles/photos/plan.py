@@ -30,7 +30,11 @@ def score(level, why):
 
 
 def known(work, area):
-    return json.loads((Path(work) / "data" / f"levels-{area}.json").read_text())
+    path = Path(work) / "data" / f"levels-{area}.json"
+    if not path.exists():
+        import levels
+        levels.main(work, area)
+    return json.loads(path.read_text())
 
 
 def importance(work, area, lon, lat):

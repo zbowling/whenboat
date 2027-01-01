@@ -230,7 +230,13 @@ def dress(m, b, t):
     of = lambda *kinds: [p for p in parts if p["kind"] in kinds]
 
     for p in of("brick"):
-        wall.flat(p["u0"], p["u1"], p["v0"], p["v1"], p["color"], .5)
+        wall.flat(p["u0"], p["u1"], p["v0"], p["v1"], p["color"], 1)
+    clad = kit.Wall(wall.m, a + wall.n * kit.LAYER, c + wall.n * kit.LAYER)
+
+    def on(p):
+        """The wall that an opening is painted on: one layer farther out over brick, since the apps round places to 10 cm."""
+        mid, level = (p["u0"] + p["u1"]) / 2, (p["v0"] + p["v1"]) / 2
+        return clad if any(q["u0"] < mid < q["u1"] and (q["v0"] < level < q["v1"] or openings_shared(p, q) > .1) for q in of("brick")) else wall
     for p in of("porch"):
         porch(wall, p, parts, wanted, paint, trim, roof, eaves, here, t.get("roof") == "flat")
     # Each gable: its ends, its height over the eaves as read and as drawn, and the wall that its windows lie on.
@@ -271,22 +277,22 @@ def dress(m, b, t):
         elif home := next((q for q in bays if q["u0"] < mid < q["u1"] and q["v0"] < level < q["v1"]), None):
             home["windows"].append(p)
         else:
-            glass(wall, wall.at(p["u0"], 0, 0)[:2], wall.at(p["u1"], 0, 0)[:2], p["v0"], min(p["v1"], t["tall"] - .1), trim, p["arch"])
+            glass(wall, on(p).at(p["u0"], 0, 0)[:2], on(p).at(p["u1"], 0, 0)[:2], p["v0"], min(p["v1"], t["tall"] - .1), trim, p["arch"])
     for p in bays:
         bay(wall, p["u0"], p["u1"], p["v0"], p["v1"], p["windows"], paint, trim)
     for p in of("garage"):
-        wall.flat(p["u0"] - .12, p["u1"] + .12, 0, p["v1"] + .12, trim, 1)
-        wall.flat(p["u0"], p["u1"], 0, p["v1"], p["color"], 2)
+        on(p).flat(p["u0"] - .12, p["u1"] + .12, 0, p["v1"] + .12, trim, 1)
+        on(p).flat(p["u0"], p["u1"], 0, p["v1"], p["color"], 2)
     for p in of("entry"):
-        entry(wall, dict(p, v1=min(p["v1"], t["tall"] - .25)), trim)
+        entry(on(p), dict(p, v1=min(p["v1"], t["tall"] - .25)), trim)
     shade = of("entry")
     for p in of("door"):
         v1 = min(p["v1"], t["tall"] - .1)
         if any(openings_shared(p, q) > .5 for q in shade):  # the door at the back of a recess
-            wall.flat(p["u0"], p["u1"], p["v0"], v1, p["color"], 3)
+            on(p).flat(p["u0"], p["u1"], p["v0"], v1, p["color"], 3)
             continue
-        wall.flat(p["u0"] - .12, p["u1"] + .12, p["v0"], min(p["v1"] + .12, t["tall"]), trim, 1)
-        wall.flat(p["u0"], p["u1"], p["v0"], v1, p["color"], 2)
+        on(p).flat(p["u0"] - .12, p["u1"] + .12, p["v0"], min(p["v1"] + .12, t["tall"]), trim, 1)
+        on(p).flat(p["u0"], p["u1"], p["v0"], v1, p["color"], 2)
     for p in of("steps"):
         floor, u0, u1, out = p["v1"], p["u0"], p["u1"], 0
         away = lambda q: max(0, u0 - q["u1"], q["u0"] - u1)
