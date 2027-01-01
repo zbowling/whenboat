@@ -231,11 +231,11 @@ final class AccessibilityAuditTests: XCTestCase {
         for v in variants {
             let from = launch(v, ["-WBOpen", "route"])
             wait(from.navigationBars["Change your trip"], "Change your trip")
-            audit(from, "route-from@\(v.rawValue)", pages: 3)
+            audit(from, "route-from@\(v.rawValue)", pages: 3, list: from.collectionViews["terminal-list"])
             from.terminate()
             let to = launch(v, ["-WBOpen", "route-to"])
             wait(to.navigationBars["Ferry to"], "Ferry to")
-            audit(to, "route-to@\(v.rawValue)", pages: 2)
+            audit(to, "route-to@\(v.rawValue)", pages: 2, list: to.collectionViews["terminal-list"])
             to.terminate()
         }
     }

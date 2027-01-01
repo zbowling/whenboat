@@ -104,9 +104,12 @@ extension XCTestCase {
     ///
     /// `sheet` covers the screen behind it down to the edge. The audit's own text size changes can move that
     /// screen's text wholly behind the sheet, where no one sees it: its contrast doesn't count there.
+    ///
+    /// `list` scrolls under something that stays above it, such as the terminal picker's map. Its text past its
+    /// own top edge is cut off there, and the audit samples what covers it: its contrast doesn't count there.
     func audit(
-        _ app: XCUIApplication, _ screen: String, pages: Int = 0, sheet: XCUIElement? = nil, file: StaticString = #filePath,
-        line: UInt = #line
+        _ app: XCUIApplication, _ screen: String, pages: Int = 0, sheet: XCUIElement? = nil, list: XCUIElement? = nil,
+        file: StaticString = #filePath, line: UInt = #line
     ) {
         var seen = Set<A11yRecord>()
         var held: [A11yRecord] = []
@@ -123,6 +126,13 @@ extension XCTestCase {
                 audited?.removeAll {
                     $0.type == "contrast" && !$0.label.isEmpty && !own.contains($0.label)
                         && (A11yFindings.rect($0.frame)?.minY ?? 0) >= shown.frame.minY
+                }
+            }
+            if let list, page > 0, let shown = try? list.snapshot() {
+                let own = Self.labels(in: shown)
+                audited?.removeAll {
+                    $0.type == "contrast" && !$0.label.isEmpty && own.contains($0.label)
+                        && (A11yFindings.rect($0.frame)?.minY ?? .infinity) < shown.frame.minY
                 }
             }
             for var record in (audited ?? []) + labelChecks(app, screen) {
