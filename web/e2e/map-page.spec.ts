@@ -108,6 +108,15 @@ test("fingers that slide on a trackpad move the map, and a pinch or a mouse whee
   await page.keyboard.up("Control");
   await expect(zoomOut).toBeEnabled();
   await farOut();
+  await page.waitForTimeout(400);
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.keyboard.down("Meta");
+  for (let i = 0; i < 6; i++) await page.mouse.wheel(0, -9);
+  await page.keyboard.up("Meta");
+  await expect(zoomOut).toBeEnabled();
+  await farOut();
+  // Longer than one scroll's events are apart.
+  await page.waitForTimeout(400);
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
   await page.mouse.wheel(0, -100);
   await expect(zoomOut).toBeEnabled();

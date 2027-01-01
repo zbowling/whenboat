@@ -86,8 +86,18 @@ export function pinches({ ctrlKey, deltaY, deltaMode }: Wheel & Pick<WheelEvent,
 }
 /** How far a pinch zooms in, as a logarithm: a browser sends -100 times that of the fingers. */
 export const pinched = ({ deltaY }: Pick<WheelEvent, "deltaY">) => (-deltaY / 100) * PINCH;
+/** How far fingers that slide with Command held zoom in, as a logarithm. */
+export const slidden = ({ deltaY }: Pick<WheelEvent, "deltaY">) => -deltaY * TURN * 2;
 /** How far a mouse wheel zooms in, as a logarithm. */
 export function turned({ deltaY, deltaMode }: Pick<WheelEvent, "deltaY" | "deltaMode">) {
   const by = Math.abs(deltaY) * (UNITS[deltaMode] ?? 1) * TURN;
   return by && -Math.sign(deltaY) * Math.min(MOST_TURN, Math.max(LEAST_TURN, by));
+}
+/**
+ * The share of the way to go for a zoom by a logarithm, from `far` away. The controls count the way in from the closest
+ * they come, and the way out from the ground.
+ */
+export function nearer(by: number, far: number, least: number) {
+  const share = 1 - Math.exp(-by);
+  return by > 0 && far > least ? Math.min(1, (share * far) / (far - least)) : share;
 }
