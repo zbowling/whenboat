@@ -134,7 +134,7 @@ Alameda and the Oakland shore from August 2026, by two cameras that looked about
 
 1. `flat` takes the buildings of a square from the generator, finds the wall of each that the drive passed, and flattens three moments onto it: from opposite, and from about 6 m before and after.
    The side views are lined up with the one from opposite. Where both agree that it is wrong, as behind a passing car, they fill it in. A side view that doesn't fit is left out of this, and the
-   front is then the view from opposite alone. Set `BAY_YOLOX` so that vehicles and people never win over a wall.
+   front is then the view from opposite alone. Set `BAY_YOLOX` so that vehicles and people never win over a wall. Without it a video is refused, unless `blur=no` says that the pictures stay with the person who filmed them.
    Six homes go on one sheet, each with its front and a ruler in metres, and the two side views under it with the neighbors. It also reads a folder of public photos from `street.py`.
 2. `read` shows each sheet to a model once, without tools, several sheets at a time. One line comes back for each home: where its walls start and stop on the ruler, its colors, and a list of
    windows, doors, garage doors, bays, porches and steps, the gables that face the street, and whether the front door was seen, guessed, hidden or at the side. `cost-MODEL.json` has what it used.

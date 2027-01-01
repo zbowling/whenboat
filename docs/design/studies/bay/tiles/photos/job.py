@@ -495,7 +495,7 @@ def submit(queue, work, name, *facts):
     by = facts.get("by")
     if not by:
         sys.exit("say who made it: by=the model's name")
-    if told["state"] not in ("open", "returned", "submitted"):
+    if told["state"] not in ("open", "returned"):
         sys.exit(f"{name} is {told['state']}: a tester has to send it back first")
     bad = lint(job / f"{name}.py")
     if bad:

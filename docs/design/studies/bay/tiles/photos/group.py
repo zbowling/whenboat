@@ -9,7 +9,7 @@ group.py pack OUT REPOSITORY FACTS               pack the tiles that `test` buil
 `test` sends back by itself what a rule catches: a drawing that does more than draw, two that stand in each other, or anything `wrong`.
 The rest waits for someone to look at OUT/NAME.jpg. Nothing in the repository changes but by `collect` and `pack`.
 FACTS is a folder with the .json of every tile on the map, and the .mass.glb of those that share a block of the farthest view with a changed one."""
-import json, math, os, re, shutil, struct, subprocess, sys, time
+import filecmp, json, math, os, re, shutil, struct, subprocess, sys, tempfile, time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 import numpy as np
@@ -248,32 +248,48 @@ def pack(out, repository, facts):
     masses = {n for _, some in blocks_of(json.loads((tiles / "tiles.json").read_text())) for n in some}
     if missing := sorted(n for n in masses if not (out / "tiles" / f"{n}.mass.glb" if n in report["tiles"] else facts / f"{n}.mass.glb").exists()):
         sys.exit(f"the blocks need the .mass.glb of {len(missing)} more tiles in FACTS, which build.py writes: {' '.join(missing)}")
-    close = json.loads((tiles / "close.json").read_text())
-    for t in report["tiles"]:
-        for kind in ("json", "mass.glb"):
-            shutil.copy(out / "tiles" / f"{t}.{kind}", facts)
-        for part in ("near", "far", *(f"close{q}" for q in range(4))):
-            made = out / "tiles" / f"{t}.{part}.glb"
-            if made.exists():
-                if named := make.pack(made, tiles):
-                    close[named[0]] = named[1]
-            elif part in ("near", "far"):
-                sys.exit(f"{made} is missing")
-            else:  # a quarter with nothing left in it
-                close.pop(f"{t}.{part}", None)
-                for old in tiles.glob(f"{t}.{part}.*.glb"):
-                    old.unlink()
-    (tiles / "close.json").write_text("{\n" + ",\n".join(f'"{k}": "{close[k]}"' for k in sorted(close)) + "\n}\n")
-    numbers, was = bay / "tables.json", (bay / "tables.json").read_text()
-    numbers.write_text(re.sub(r'("revision": )(\d+)', lambda m: m[1] + str(int(m[2]) + 1), was, count=1))  # split.py writes it into the tiles' list
-    try:
-        subprocess.run([sys.executable, HERE.parent / "split.py", bay / "bay.glb", facts, tiles], check=True)
-        table = json.loads((tiles / "tiles.json").read_text())
+    # Everything is made in a copy, so that a pack that fails leaves the map and FACTS as they were.
+    with tempfile.TemporaryDirectory(dir=out) as tmp:
+        made, known = Path(tmp) / "tiles", Path(tmp) / "facts"
+        shutil.copytree(tiles, made)
+        known.mkdir()
+        for p in facts.iterdir():
+            (known / p.name).symlink_to(p.resolve())
+        numbers = re.sub(r'("revision": )(\d+)', lambda m: m[1] + str(int(m[2]) + 1), (bay / "tables.json").read_text(), count=1)
+        (Path(tmp) / "tables.json").write_text(numbers)  # split.py writes it into the tiles' list
+        shutil.copy(bay / "bay.glb", tmp)
+        close, new = json.loads((made / "close.json").read_text()), []
+        for t in report["tiles"]:
+            for kind in ("json", "mass.glb"):
+                new.append(f"{t}.{kind}")
+                (known / new[-1]).unlink(missing_ok=True)
+                shutil.copy(out / "tiles" / new[-1], known)
+            for part in ("near", "far", *(f"close{q}" for q in range(4))):
+                model = out / "tiles" / f"{t}.{part}.glb"
+                if model.exists():
+                    if named := make.pack(model, made):
+                        close[named[0]] = named[1]
+                elif part in ("near", "far"):
+                    sys.exit(f"{model} is missing")
+                else:  # a quarter with nothing left in it
+                    close.pop(f"{t}.{part}", None)
+                    for old in made.glob(f"{t}.{part}.*.glb"):
+                        old.unlink()
+        (made / "close.json").write_text("{\n" + ",\n".join(f'"{k}": "{close[k]}"' for k in sorted(close)) + "\n}\n")
+        subprocess.run([sys.executable, HERE.parent / "split.py", Path(tmp) / "bay.glb", known, made], check=True)
+        table = json.loads((made / "tiles.json").read_text())
         for b, some in blocks_of(table):
-            blocks.merge(b["name"], [(facts / f"{n}.mass.glb", table["tiles"][k]["at"]) for k, n in zip(b["tiles"], some)], b["at"], out, tiles)
-    except BaseException:
-        numbers.write_text(was)
-        raise
+            blocks.merge(b["name"], [(known / f"{n}.mass.glb", table["tiles"][k]["at"]) for k, n in zip(b["tiles"], some)], b["at"], out, made)
+        have = lambda folder: {p.relative_to(folder) for p in folder.rglob("*") if p.is_file()}
+        for p in have(tiles) - have(made):
+            (tiles / p).unlink()
+        for p in sorted(have(made)):
+            if not (tiles / p).exists() or not filecmp.cmp(made / p, tiles / p, shallow=False):
+                (tiles / p).parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy(made / p, tiles / p)
+        for name in new:
+            shutil.copy(known / name, facts)
+        (bay / "tables.json").write_text(numbers)
 
 
 if __name__ == "__main__":
