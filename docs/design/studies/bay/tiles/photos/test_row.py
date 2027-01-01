@@ -45,4 +45,6 @@ if __name__ == "__main__":
         assert wrong < .02
     right, wrong, kinds = rate(drift=1.2, hidden=.5)
     print(f"trees and a camera that drifts more: {right:.0%} right, {wrong:.1%} wrong; {kinds}")
+    stands = lambda tall, top, *gables: row.stands(dict(foot=.5, top=top + .5, gables=[[0, 8, z + .5] for z in gables]), tall)
+    assert stands(6, 5.5) and not stands(2.5, 4.4) and not stands(6.3, 2.8) and stands(6.3, 3.2, 5.5), "a story more or less is another house"
     print("row: ok")

@@ -115,7 +115,8 @@ def check(t):
         if roof := under(new, roofs):
             new["z1"] = min(new["z1"], roof["z0"] - .1)
         if window or new["z1"] - new["z0"] < 1.7 or any(shared(new, q) > .05 for q in some("win", "arch", "garage", "door", "entry", "bay")):
-            say("steps-blind", p, "nothing found at their top")
+            say("steps-blind", p, "left out, nothing was found at their top")
+            parts.remove(p)
         else:
             say("steps-entry", p, "a recess added at their top")
             parts.append(new)
