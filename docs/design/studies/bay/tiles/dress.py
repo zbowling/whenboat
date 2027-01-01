@@ -69,7 +69,8 @@ def glass(wall, a, b, v0, v1, trim, arch=0):
 
 
 def bay(wall, u0, u1, v0, v1, windows, paint, trim):
-    """A bay with the windows that were read on it: those before its slanted ends go on those. A row without any at the ends gets narrow ones there, and a bay without any gets rows by rule."""
+    """A bay with the windows that were read on it: those before its slanted ends go on those, and so do the first and last of three or more in a row.
+    A row without any at the ends gets narrow ones there, and a bay without any gets rows by rule."""
     from landmarks import kit
     long = u1 - u0
     out, lean = min(.8, .32 * long), min(.6, .25 * long)
@@ -104,9 +105,12 @@ def bay(wall, u0, u1, v0, v1, windows, paint, trim):
                 put(n, 0, 1, low, high)
             continue
         ends = set()
+        row.sort(key=lambda w: w["u0"])
         for w in row:
             mid = (w["u0"] + w["u1"]) / 2
             n = 0 if mid < faces[0][1] else 2 if mid > faces[2][0] else 1
+            if len(row) > 2 and w in (row[0], row[-1]):
+                n = 0 if w is row[0] else 2
             p, q = faces[n][:2]
             if n == 1:
                 put(1, (w["u0"] - p) / (q - p), (w["u1"] - p) / (q - p), w["v0"], w["v1"], w["arch"])
@@ -145,10 +149,10 @@ def steps(wall, u0, u1, floor, out, paint, rail):
             wall.m.rod(wall.at(u, -.1, out + n * TREAD - .1), foot, .07, rail, 4)
 
 
-def lean_to(wall, u0, u1, v0, v1, roof, trim):
+def lean_to(wall, u0, u1, v0, v1, roof, trim, out=LANDING + .15):
     """A roof that leans on the wall, from its edge over the posts up to where it was read to end."""
     at, face = wall.at, wall.m.face
-    out, edge = LANDING + .15, v0 + .2
+    edge = v0 + .2
     face([at(u0, v0, out), at(u1, v0, out), at(u1, edge, out), at(u0, edge, out)], trim)
     face([at(u0, edge, out), at(u1, edge, out), at(u1, v1, 0), at(u0, v1, 0)], roof)
     for u, turn in ((u0, 1), (u1, -1)):
@@ -156,8 +160,8 @@ def lean_to(wall, u0, u1, v0, v1, roof, trim):
     face([at(u1, v0, 0), at(u0, v0, 0), at(u0, v0, out), at(u1, v0, out)], trim)
 
 
-def porch(wall, p, parts, gables, paint, trim, roof, eaves, here):
-    """A roof over an entrance. With a door under it, it stands on posts on a floor as high as the door's sill; without one it is an awning on the wall."""
+def porch(wall, p, parts, gables, paint, trim, roof, eaves, here, flat):
+    """A roof over an entrance. With a door under it, it stands on posts on a floor as high as the door's sill. Without one it is an awning on the wall, and so it is over a door at street level where the building's roof is `flat`, as on a shop."""
     u0, u1, v0, v1 = p["u0"], p["u1"], p["v0"], p["v1"]
     doors = [q for q in parts if q["kind"] in ("door", "entry") and u0 - .3 < (q["u0"] + q["u1"]) / 2 < u1 + .3 and v0 - q["v0"] >= 1.7]
     # Two doors under one roof can be a floor apart, and the floor is the upper one's.
@@ -174,6 +178,10 @@ def porch(wall, p, parts, gables, paint, trim, roof, eaves, here):
         rise = min(v1 - v0 - .2, .5 * (u1 - u0))  # as tall as that, it has a gable of its own
     else:
         rise = 0
+    if flat and low < .6 and not rise:
+        p["awning"] = True
+        lean_to(wall, u0, u1, v0, max(v1, v0 + .5), trim, trim, .9)
+        return
     if rise:
         block(wall, u0, u1, v0, v0 + .2, 0, LANDING, trim)
         gable(wall, u0, u1, v0 + .2, rise, paint, roof, out=LANDING)
@@ -224,7 +232,7 @@ def dress(m, b, t):
     for p in of("brick"):
         wall.flat(p["u0"], p["u1"], p["v0"], p["v1"], p["color"], .5)
     for p in of("porch"):
-        porch(wall, p, parts, wanted, paint, trim, roof, eaves, here)
+        porch(wall, p, parts, wanted, paint, trim, roof, eaves, here, t.get("roof") == "flat")
     # Each gable: its ends, its height over the eaves as read and as drawn, and the wall that its windows lie on.
     gables = []
     for u0, u1, peak in wanted:
@@ -283,7 +291,7 @@ def dress(m, b, t):
         floor, u0, u1, out = p["v1"], p["u0"], p["u1"], 0
         away = lambda q: max(0, u0 - q["u1"], q["u0"] - u1)
         level = lambda q: abs(q["v0"] - floor)
-        porches = [(r, q) for r in of("porch") if away(r) < .3 for q in of("door", "entry") if r["u0"] - .3 < (q["u0"] + q["u1"]) / 2 < r["u1"] + .3 and r["v0"] - q["v0"] >= 1.7 and level(q) < 1.3]
+        porches = [(r, q) for r in of("porch") if "awning" not in r and away(r) < .3 for q in of("door", "entry") if r["u0"] - .3 < (q["u0"] + q["u1"]) / 2 < r["u1"] + .3 and r["v0"] - q["v0"] >= 1.7 and level(q) < 1.3]
         doors = [q for q in of("door", "entry") if away(q) < openings.TURNS and level(q) < 1.3]
         if porches:  # up to the porch's floor, and not past its ends
             r, door = min(porches, key=lambda s: level(s[1]))
