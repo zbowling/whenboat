@@ -32,7 +32,23 @@ def packets():
                                     item("SCAL", "l", 4, 5, struct.pack(">5i", 10**7, 10**7, 1000, 1000, 100)),
                                     item("GPS5", "l", 20, 1, struct.pack(">5i", 377658590, -1222437140, 5000, 11176, 1118))))
     assert footage.fixes(old)[0][3:5] == (1.8, 3)
-    print("GPS packets: ok")
+    grav = nest("DEVC", nest("STRM", item("SCAL", "s", 2, 1, struct.pack(">h", 32767)), item("GRAV", "s", 6, 1, struct.pack(">3h", 10453, 31031, -983))))
+    assert round(footage.leans(grav)[0], 1) == 18.6, footage.leans(grav)
+    print("GPS and gravity packets: ok")
+
+
+def level():
+    """A camera that looks to the left and leans: with the lean undone, what was level ahead is level again."""
+    mark = np.full((300, 400, 3), 120, "u1")
+    mark[140:160] = (0, 0, 255)
+    with tempfile.TemporaryDirectory() as tmp:
+        cv2.imwrite(f"{tmp}/e.png", around(mark, 90, 0, 60))
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", f"{tmp}/e.png", "-vf", "v360=e:e:roll=18", "-frames:v", "1", f"{tmp}/lean.png"], check=True)
+        im = footage.view(f"{tmp}/lean.png", "e", 90, 0, 60, 18)
+    red = (im[:, :, 2] > 200) & (im[:, :, 1] < 60)
+    left, right = (np.flatnonzero(red[:, x]).mean() for x in (400, 1200))
+    assert abs(left - right) < 4 and abs(left - footage.H / 2) < 12, (left, right)
+    print("lean: ok")
 
 
 def around(im, yaw, pitch, fov, w=4096):
@@ -89,5 +105,6 @@ def drive(photo, queue, name):
 
 if __name__ == "__main__":
     packets()
+    level()
     if len(sys.argv) > 3:
         drive(*sys.argv[1:4])

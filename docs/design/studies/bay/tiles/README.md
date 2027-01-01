@@ -20,7 +20,7 @@ roof, street and tree. Four close models, a quarter tile each, add what shows fr
 Needs Python 3.13 and [gltfpack](https://github.com/zeux/meshoptimizer) 1.x.
 
 ```bash
-pip install duckdb==2.0.1 laspy[lazrs]==2.7.0 mapbox_earcut==2.1.0 numpy==2.5.3 osmium==4.4.0 pillow==13.0.0.post1 \
+pip install duckdb==2.0.1 laspy[lazrs]==2.7.0 mapbox_earcut==2.1.0 numpy==2.5.3 osmium==4.4.0 pillow==13.0.0 \
   rasterio==1.5.2 requests==2.34.2 scipy==1.18.1 shapely==2.2.0
 python3 docs/design/studies/bay/tiles/make.py WORK             # everything, into web/brand/bay/tiles
 python3 docs/design/studies/bay/tiles/make.py WORK sf--6-16    # one tile

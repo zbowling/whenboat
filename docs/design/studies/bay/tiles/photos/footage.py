@@ -4,10 +4,11 @@ footage.py track FILE [FILE ...]                     where and when each file wa
 footage.py cut QUEUE NAME FILE [FILE ...] key=value  the best views of one job's building, added to the job as photos
 
 FILE is a GoPro MAX or MAX 2 .360 file as it comes from the camera, whose own GPS is read, or any 360 video in `equirect`
-with a .gpx beside it. `mount` is how many degrees clockwise the lens on the screen's far side points from straight ahead (0),
-`eye` the camera's height over the street in metres (2.2), and `most` how many photos to take (8).
+with a .gpx beside it. `mount` is how many degrees clockwise the lens on the screen's far side points from straight ahead: 0 when it
+looks ahead, -90 when it looks to the left. `lean` is how many degrees the camera is turned about that lens, which is read from the file when it isn't given. `eye` the camera's height over the street in metres (2.2), and `most` how many photos to take (8).
 
-People and vehicles are blurred before a photo is written, by the YOLOX model in BAY_YOLOX. Without it nothing is cut."""
+People and vehicles are blurred before a photo is written, by the YOLOX model in BAY_YOLOX. Without it nothing is cut,
+unless `blur=no` says that the photos stay with whoever filmed them."""
 import json, math, os, re, struct, subprocess, sys, tempfile
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -56,45 +57,55 @@ def numbers(kind, size, count, data, shape=""):
     return [struct.unpack_from(form, data, n * size) for n in range(count)]
 
 
+def streams(payload):
+    """What each of the camera's sensors wrote in one payload."""
+    for key, _, _, _, device in items(payload):
+        if key == "DEVC":
+            for key, _, _, _, stream in items(device):
+                if key == "STRM":
+                    yield {k: (kind, size, count, data) for k, kind, size, count, data in items(stream)}
+
+
 def fixes(payload):
     """The GPS points of one payload: (latitude, longitude, metres a second, dilution, dimensions of the fix, UTC or None)."""
     out = []
-    for key, kind, _, _, device in items(payload):
-        if key != "DEVC":
+    for told in streams(payload):
+        if "GPS9" not in told and "GPS5" not in told:
             continue
-        for key, kind, _, _, stream in items(device):
-            if key != "STRM":
-                continue
-            told = {k: (kind, size, count, data) for k, kind, size, count, data in items(stream)}
-            if "GPS9" not in told and "GPS5" not in told:
-                continue
-            scale = [n for row in numbers(*told["SCAL"]) for n in row]
-            if "GPS9" in told:
-                shape = told["TYPE"][3].decode("latin1").strip("\0")
-                for row in numbers(*told["GPS9"], shape):
-                    lat, lon, _, speed, _, days, secs, dop, fix = (v / s for v, s in zip(row, scale))
-                    out.append((lat, lon, speed, dop, fix, datetime(2000, 1, 1, tzinfo=timezone.utc) + timedelta(days=days, seconds=secs)))
-            else:
-                fix = numbers(*told["GPSF"])[0][0] if "GPSF" in told else 0
-                dop = numbers(*told["GPSP"])[0][0] / 100 if "GPSP" in told else 99
-                when = datetime.strptime(told["GPSU"][3].decode()[:12], "%y%m%d%H%M%S").replace(tzinfo=timezone.utc) if "GPSU" in told else None
-                out += [(row[0] / scale[0], row[1] / scale[1], row[3] / scale[3], dop, fix, when) for row in numbers(*told["GPS5"])]
+        scale = [n for row in numbers(*told["SCAL"]) for n in row]
+        if "GPS9" in told:
+            shape = told["TYPE"][3].decode("latin1").strip("\0")
+            for row in numbers(*told["GPS9"], shape):
+                lat, lon, _, speed, _, days, secs, dop, fix = (v / s for v, s in zip(row, scale))
+                out.append((lat, lon, speed, dop, fix, datetime(2000, 1, 1, tzinfo=timezone.utc) + timedelta(days=days, seconds=secs)))
+        else:
+            fix = numbers(*told["GPSF"])[0][0] if "GPSF" in told else 0
+            dop = numbers(*told["GPSP"])[0][0] / 100 if "GPSP" in told else 99
+            when = datetime.strptime(told["GPSU"][3].decode()[:12], "%y%m%d%H%M%S").replace(tzinfo=timezone.utc) if "GPSU" in told else None
+            out += [(row[0] / scale[0], row[1] / scale[1], row[3] / scale[3], dop, fix, when) for row in numbers(*told["GPS5"])]
     return out
+
+
+def leans(payload):
+    """How far the camera is turned about its lens, in degrees, by where its sensor feels down."""
+    return [math.degrees(math.atan2(row[0], row[1])) for told in streams(payload) if "GRAV" in told for row in numbers(*told["GRAV"])]
 
 
 def telemetry(path, told):
-    """(seconds into the video, *fix) for every GPS point."""
+    """(seconds into the video, *fix) for every GPS point, and the camera's usual lean. One moment's is off by 4 degrees when the car brakes."""
     n = next((s["index"] for s in told["streams"] if s.get("codec_tag_string") == "gpmd"), None)
     if n is None:
-        return []
+        return [], 0.
     packets = json.loads(subprocess.run(["ffprobe", "-v", "error", "-select_streams", str(n), "-show_entries", "packet=pts_time,duration_time,size",
                                          "-of", "json", path], check=True, capture_output=True).stdout)["packets"]
     data, at, out = run("-i", path, "-map", f"0:{n}", "-c", "copy", "-f", "data", "-"), 0, []
+    lean = []
     for p in packets:
         some = fixes(data[at:at + int(p["size"])])
+        lean += leans(data[at:at + int(p["size"])])
         at += int(p["size"])
         out += [(float(p["pts_time"]) + float(p["duration_time"]) * k / len(some), *x) for k, x in enumerate(some)]
-    return out
+    return out, float(np.median(lean)) if lean else 0.
 
 
 def gpx(path):
@@ -110,7 +121,8 @@ def track(path):
     """The drive as arrays: seconds, x and y in real metres on the map, heading in compass degrees, and whether each point is good."""
     told = probe(path)
     beside = Path(path).with_suffix(".gpx")
-    raw = gpx(beside) if beside.exists() else telemetry(path, told)
+    raw, lean = telemetry(path, told)
+    raw = gpx(beside) if beside.exists() else raw
     if len(raw) < 3:
         sys.exit(f"{path}: no GPS")
     t = np.array([r[0] for r in raw])
@@ -137,7 +149,7 @@ def track(path):
     fast = np.flatnonzero(speed > SLOW)
     if len(fast):
         heading = heading[fast[abs(np.arange(len(t_))[:, None] - fast).argmin(1)]]
-    return dict(t=t_, x=x_, y=y_, heading=heading, speed=speed, bad=int((~good).sum()), start=raw[keep[0]][6], told=told)
+    return dict(t=t_, x=x_, y=y_, heading=heading, speed=speed, bad=int((~good).sum()), start=raw[keep[0]][6], told=told, lean=lean)
 
 
 # The picture
@@ -150,7 +162,7 @@ def overlap(faces):
         score.append((off, o))
     best = min(score)
     plain = np.median([s for s, _ in score])
-    return best[1] if best[0] < .6 * plain else round(64 * faces[0].shape[0] / 1344 / 2) * 2
+    return best[1] if best[0] < .6 * plain else 64
 
 
 def sphere(tracks, share=None):
@@ -178,10 +190,11 @@ def frames(path, told, at, folder):
     return folder / "all.png", "eac"
 
 
-def view(picture, kind, yaw, pitch, fov):
-    """A flat picture to one side. `fov` is how many degrees wide it is."""
+def view(picture, kind, yaw, pitch, fov, lean=0.):
+    """A flat picture to one side. `fov` is how many degrees wide it is, and `lean` what has to be undone first so that it is level."""
     tall = 2 * math.degrees(math.atan(math.tan(math.radians(fov) / 2) * H / W))
-    raw = run("-i", picture, "-vf", f"v360={kind}:flat:yaw={(yaw + 180) % 360 - 180:.2f}:pitch={pitch:.2f}:h_fov={fov:.2f}:v_fov={tall:.2f}:w={W}:h={H}:interp=lanczos",
+    level = f"v360={kind}:e:roll={-lean:.2f}:w=7680:h=3840:interp=lanczos," if lean else ""
+    raw = run("-i", picture, "-vf", f"{level}v360={'e' if lean else kind}:flat:yaw={(yaw + 180) % 360 - 180:.2f}:pitch={pitch:.2f}:h_fov={fov:.2f}:v_fov={tall:.2f}:w={W}:h={H}:interp=lanczos",
               "-frames:v", 1, "-f", "rawvideo", "-pix_fmt", "bgr24", "-")
     return np.frombuffer(raw, "u1").reshape(H, W, 3).copy()
 
@@ -269,7 +282,7 @@ def cut(queue, name, *rest):
     facts = dict(a.split("=", 1) for a in rest if re.match(r"[a-z]+=", a))
     files = [a for a in rest if not re.match(r"[a-z]+=", a)]
     mount, eye, most = float(facts.get("mount", 0)), float(facts.get("eye", 2.2)), int(facts.get("most", 8))
-    blur = Blur()
+    blur = Blur() if facts.get("blur") != "no" else None
     folder = Path(queue).resolve() / name
     told = job.read(folder)
     mark = job.load(folder)
@@ -292,24 +305,24 @@ def cut(queue, name, *rest):
                 at = max(0, d["t"][k] + dt)
                 picture, kind = frames(files[n], d["told"], round(at, 3), Path(tmp))
                 heading = np.degrees(np.interp(at, d["t"], np.unwrap(np.radians(d["heading"]))))
-                im = view(picture, kind, look - heading - mount, up, fov)
+                im = view(picture, kind, look - heading - mount, up, fov, float(facts.get("lean", d["lean"])))
                 if best is None or sharp(im) > best[0]:
                     best = sharp(im), im, at
             sure, im, at = best
-            im, hidden = blur(im)
+            im, hidden = blur(im) if blur else (im, None)
             cv2.imwrite(f"{tmp}/photo.jpg", im, [cv2.IMWRITE_JPEG_QUALITY, 92])
             x, y = (np.interp(at, d["t"], d[c]) for c in "xy")
             lon, lat = f.degrees(x, y)
             taken = (d["start"] + timedelta(seconds=float(at - d["t"][0]))).strftime("%Y-%m-%d") if d["start"] else ""
             job.photo(Path(queue).resolve(), name, f"{tmp}/photo.jpg", f"at={lon:.6f},{lat:.6f}", f"look={look:.1f}", f"up={up:.1f}", f"fov={fov:.1f}", f"eye={eye}",
-                      f"source={Path(files[n]).name} at {at:.1f} s", f"taken={taken}", f"what=from {away:.0f} m, {hidden} people and vehicles blurred")
+                      f"source={Path(files[n]).name} at {at:.1f} s", f"taken={taken}", f"what=from {away:.0f} m, " + ("not blurred" if hidden is None else f"{hidden} people and vehicles blurred"))
 
 
 def tell(*files):
     for p in files:
         d = track(p)
         far = float(np.hypot(np.diff(d["x"]), np.diff(d["y"])).sum())
-        print(f"{Path(p).name}: {d['t'][-1] - d['t'][0]:.0f} s with GPS, {far:.0f} m, {np.median(d['speed']) * 2.237:.0f} mph, {d['bad']} bad points left out, starts {d['start']}")
+        print(f"{Path(p).name}: {d['t'][-1] - d['t'][0]:.0f} s with GPS, {far:.0f} m, {np.median(d['speed']) * 2.237:.0f} mph, {d['bad']} bad points left out, lean {d['lean']:.1f} degrees, starts {d['start']}")
 
 
 if __name__ == "__main__":
