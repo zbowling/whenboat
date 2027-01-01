@@ -688,6 +688,8 @@ Landing → Jack London Square`.
 
 ### Fixed
 
+- 3D map: at night the street lamps light landmarks, such as Alameda's City
+  Hall, like the buildings around them.
 - Asked to get you somewhere on a day with no boats, AI assistants and the
   `whenboat` command say so. They offered the next boat today without saying
   it was today's, and a day trip's way back listed the day after's boats.
