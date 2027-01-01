@@ -19,6 +19,7 @@ import { tripFixtures } from "./commute-trip.mjs";
 import { migrationFixtures } from "./commute-migration.mjs";
 // The Live Activity (docs/domain/live-activity.md), in its own module too.
 import { liveFixtures } from "./live-content.mjs";
+import { liveHolderFixtures } from "./live-holder.mjs";
 // Siri, Shortcuts and Spotlight (docs/domain/siri.md).
 import { siriFixtures } from "./siri.mjs";
 // Directions to the terminal (docs/design/directions.md).
@@ -4294,10 +4295,17 @@ const sheetCaption = (...segs) => {
 const B2_6_1630 = hband(2, 6, 1, at(MON, "16:30"));
 const B22_38_1630 = hband(22, 38, 13, at(MON, "16:30"));
 const HELD_38 = hereState({ band: B22_38_1630, held: holdOf(SF.id, "walk", 15, 38, B22_38_1630) });
-const sheetCase = (id, title, sailingId, here, armed, expect) => ({ id, title, now: at(MON, "16:30"), board: baseBoard(), plan: EVENING, here, sailingId, armed, expect });
+const sheetCase = (id, title, sailingId, here, armed, expect, trip = {}) => ({ id, title, now: at(MON, "16:30"), board: baseBoard(), plan: EVENING, ...trip, here, sailingId, armed, expect });
+// The commute model's own hold for the same walk, at the middle pace: 38 minutes, above the walk's floor.
+const PACED_HELD_38 = {
+  mode: "walk",
+  pace: "usual",
+  minutes: 38,
+  band: { loMinutes: 22, hiMinutes: 38, reachMinutes: 13, floorMinutes: 20, precise: true, agrees: true, observedAt: at(MON, "16:30") },
+};
 reminders.sheet = {
   description:
-    "sheetAccessMinutes(sailing, plan, here, armed, now) → { minutes, caption }: the reminder sheet's travel stepper default. base = armed?.accessMinutes ?? T (T = plan.accessMinutes; armed is the reminder already armed for this sailing, or null). B = held.basisMinutes when near (the typed primary departs today and its effective departure ≤ now + 90 min), a hold with the current key is in effect (none while here is off for denied, approximate or notEstimated), held.basisMinutes > T, the sailing departs today and its effective departure ≤ now + 90 min; otherwise none. minutes = max(base, B), or base without B. The caption is [held label, attribution, demo markers] when B > base (B set the default), else empty; segments and their spoken forms as in the scenarios' footnote. It only ever moves an alert earlier than today's sheet would.",
+    "sheetAccessMinutes(sailing, plan, here, armed, now) → { minutes, caption }: the reminder sheet's travel stepper default. base = armed?.accessMinutes ?? T (T = plan.accessMinutes; armed is the reminder already armed for this sailing, or null). B = held.basisMinutes when near (the typed primary departs today and its effective departure ≤ now + 90 min), a hold with the current key is in effect (none while here is off for denied, approximate or notEstimated), held.basisMinutes > T, the sailing departs today and its effective departure ≤ now + 90 min; otherwise none. minutes = max(base, B), or base without B. The caption is [held label, attribution, demo markers] when B > base (B set the default), else empty; segments and their spoken forms as in the scenarios' footnote. It only ever moves an alert earlier than today's sheet would. A case with `atFrom` or `heldEstimate` takes the commute model's plan, as track/continuum.json builds it: the hold's minutes are then the rider's paced ones, and the caption names them as the footnote does. At the from-terminal (`atFrom`) there is no B: a hold from the way there is ignored, as everywhere else at the terminal (docs/domain/commute-model.md \"At the terminal\").",
   cases: [
     sheetCase("sheet-closer-keeps-T", "Commuting, a closer band (2–6) holds at 15 = T: the 5:20's default is your own 15", T1720, hereState({ band: B2_6_1630, held: holdOf(SF.id, "walk", 15, 15, B2_6_1630) }), null, { minutes: 15, ...sheetCaption() }),
     sheetCase("sheet-farther-band", "Held at 38 by the current band (22–38): the 5:20's default is 38, and the caption says why", T1720, HELD_38, null, {
@@ -4315,6 +4323,33 @@ reminders.sheet = {
       hereState({ status: "off", offReason: "denied", held: holdOf(SF.id, "walk", 15, 38, B22_38_1630) }),
       null,
       { minutes: 15, ...sheetCaption() },
+    ),
+    sheetCase(
+      "sheet-on-the-way-held",
+      "On the way with the commute model, 38 minutes' walk held at 4:30 over the usual 15: the 5:20 is 50 minutes away, within the horizon, so the default is 38, and the caption names them and credits the travel table",
+      T1720,
+      HELD_38,
+      null,
+      { minutes: 38, ...sheetCaption(HERE_SEG("38 min walk from here", "38 minutes' walk from here"), OSM_SEG) },
+      { heldEstimate: PACED_HELD_38 },
+    ),
+    sheetCase(
+      "sheet-at-the-terminal-ignores-hold",
+      "The same rider now at the terminal, with the hold from the way there still kept: no leave time uses it there, so the default is the usual 15, with no caption",
+      T1720,
+      HELD_38,
+      null,
+      { minutes: 15, ...sheetCaption() },
+      { heldEstimate: PACED_HELD_38, atFrom: true },
+    ),
+    sheetCase(
+      "sheet-at-the-terminal-rearm",
+      "At the terminal, re-arming an alert saved with 12 min: the rider's 12, as with no estimate",
+      T1720,
+      HELD_38,
+      { accessMinutes: 12 },
+      { minutes: 12, ...sheetCaption() },
+      { heldEstimate: PACED_HELD_38, atFrom: true },
     ),
   ],
 };
@@ -5694,13 +5729,14 @@ const labels = {
   },
   tableCells: {
     description:
-      "tableCells(row, leaveBy, sailing, now, timeZone, clock): a row's status and arrival, as the answer's rows give them, set out in the timetable's columns. leave: the leave time when the status is `leave {time}`, else null (the cell is a dash). words: the status when it is neither the leave time nor the arrival (`cancelled`, `past leave time`, `departed`), for the line under the times, else null. arrives: arrivalCell when the row says its arrival, in arrival or (at the terminal, or too far) as its status, else null. The words are the engine's, never shortened.",
+      "tableCells(row, leaveBy, sailing, now, timeZone, clock): a row's status and arrival, as the answer's rows give them, set out in the timetable's columns. leave: the leave time when the status is `leave {time}`, else null (the cell is a dash). words: the status when it is neither the leave time nor the arrival (`cancelled`, `past leave time`, `departed`), for the line under the times, else null, also for a row with no status. arrives: arrivalCell when the row says its arrival, in arrival or (at the terminal, or too far) as its status, else null. The words are the engine's, never shortened.",
     cases: [
       { id: "catchable", now: at(MON, "16:48"), timeZone: PT, leaveBy: at(MON, "17:00"), sailing: sailing(SF, SEA, MON, "T1720", at(MON, "17:20")), rows: { h12: { status: "leave 5:00", arrival: "arrives 5:45" }, h24: { status: "leave 17:00", arrival: "arrives 17:45" } }, expect: { h12: { leave: "5:00", words: null, arrives: { time: "5:45", day: null } }, h24: { leave: "17:00", words: null, arrives: { time: "17:45", day: null } } } },
       { id: "past-its-leave-time", now: at(MON, "17:04"), timeZone: PT, leaveBy: at(MON, "17:00"), sailing: sailing(SF, SEA, MON, "T1720", at(MON, "17:20")), rows: { h12: { status: "past leave time", arrival: "arrives 5:45" }, h24: { status: "past leave time", arrival: "arrives 17:45" } }, expect: { h12: { leave: null, words: "past leave time", arrives: { time: "5:45", day: null } }, h24: { leave: null, words: "past leave time", arrives: { time: "17:45", day: null } } } },
       { id: "cannot-get-there", note: "The row says no arrival, so the column doesn't either.", now: at(MON, "17:04"), timeZone: PT, leaveBy: at(MON, "17:00"), sailing: sailing(SF, SEA, MON, "T1720", at(MON, "17:20")), rows: { h12: { status: "can't walk there in time", arrival: null }, h24: { status: "can't walk there in time", arrival: null } }, expect: { h12: { leave: null, words: "can't walk there in time", arrives: null }, h24: { leave: null, words: "can't walk there in time", arrives: null } } },
       { id: "cancelled", now: at(MON, "16:48"), timeZone: PT, leaveBy: at(MON, "17:00"), sailing: sailing(SF, SEA, MON, "T1720", at(MON, "17:20"), { status: "cancelled" }), rows: { h12: { status: "cancelled", arrival: null }, h24: { status: "cancelled", arrival: null } }, expect: { h12: { leave: null, words: "cancelled", arrives: null }, h24: { leave: null, words: "cancelled", arrives: null } } },
       { id: "at-the-terminal", note: "The status is the arrival: it goes in its column, and nothing is said twice.", now: at(MON, "17:12"), timeZone: PT, leaveBy: at(MON, "17:20"), sailing: sailing(SF, SEA, MON, "T1720", at(MON, "17:20")), rows: { h12: { status: "arrives 5:45", arrival: null }, h24: { status: "arrives 17:45", arrival: null } }, expect: { h12: { leave: null, words: null, arrives: { time: "5:45", day: null } }, h24: { leave: null, words: null, arrives: { time: "17:45", day: null } } } },
+      { id: "at-the-terminal-no-arrival", note: "No arrival in the timetable, and no leave time at the terminal: the row has no words, and both cells are a dash.", now: at(MON, "17:12"), timeZone: PT, leaveBy: at(MON, "17:20"), sailing: { ...sailing(SF, SEA, MON, "T1720", at(MON, "17:20")), scheduledArrival: null }, rows: { h12: { status: "", arrival: null }, h24: { status: "", arrival: null } }, expect: { h12: { leave: null, words: null, arrives: null }, h24: { leave: null, words: null, arrives: null } } },
       { id: "arrives-the-next-day", now: at(MON, "23:00"), timeZone: PT, leaveBy: at(MON, "23:25"), sailing: sailing(SF, SEA, MON, "T2345", at(MON, "23:45")), rows: { h12: { status: "leave 11:25", arrival: "arrives 12:10 tomorrow" }, h24: { status: "leave 23:25", arrival: "arrives 00:10 tomorrow" } }, expect: { h12: { leave: "11:25", words: null, arrives: { time: "12:10", day: "tomorrow" } }, h24: { leave: "23:25", words: null, arrives: { time: "00:10", day: "tomorrow" } } } },
       { id: "the-boat-youre-on", now: at(MON, "17:30"), timeZone: PT, leaveBy: at(MON, "17:20"), sailing: sailing(SF, SEA, MON, "T1720", at(MON, "17:20")), rows: { h12: { status: "departed", arrival: "arrives 5:45" }, h24: { status: "departed", arrival: "arrives 17:45" } }, expect: { h12: { leave: null, words: "departed", arrives: { time: "5:45", day: null } }, h24: { leave: null, words: "departed", arrives: { time: "17:45", day: null } } } },
     ],
@@ -9684,6 +9720,33 @@ const trackCases = [
       nextChange: at(MON, "17:12:00.001"),
     }),
   }),
+  tkCase(
+    "boarding-at-the-terminal",
+    "At the terminal at 5:12, walk 15 + 5: today's boats count to their departures, so the 5:20 is the boat you're catching (its usual leave-by, 5:00, is not mentioned) and is likely boarding; no leave-by, so the buoy is at the pier (0, hidden)",
+    at(MON, "17:12"),
+    baseBoard(),
+    EVENING,
+    {
+      state: "leave",
+      headline: both("Departs in 8 min"),
+      spoken: sp(
+        "Departs in 8 minutes. You're at the terminal for the 5:20 PM ferry. Then the 6:05 PM ferry arrives at 6:30 PM.",
+        "Departs in 8 minutes. You're at the terminal for the 17:20 ferry. Then the 18:05 ferry arrives at 18:30.",
+      ),
+      nextTextChange: at(MON, "17:12:00.001"),
+      track: tkTrack({
+        mark: 0,
+        boats: [tkBoat(T1720, "primary", "boarding", 0, TK_1720), tkBoat(T1805, "next", "approaching", 43, TK_1805)],
+        boarding: TKB_1720,
+        panelSpoken: sp(
+          "Departs in 8 minutes. You're at the terminal for the 5:20 PM ferry. Then the 6:05 PM ferry arrives at 6:30 PM. The 5:20 PM ferry is likely boarding.",
+          "Departs in 8 minutes. You're at the terminal for the 17:20 ferry. Then the 18:05 ferry arrives at 18:30. The 17:20 ferry is likely boarding.",
+        ),
+        nextChange: at(MON, "17:12:00.001"),
+      }),
+    },
+    { atFrom: true },
+  ),
   tkCase("boarding-leave-equals-boarding-start", "8 + 2 at 5:10:00: Leave now (inclusive deadline) and likely boarding at the same instant", at(MON, "17:10"), baseBoard(), WALK_8, {
     state: "leaveNow",
     headline: both("Leave now"),
@@ -10135,7 +10198,7 @@ const shuttle0742 = { ...sailing(BOHOL, JLWS, TUE, "WT742", at(TUE, "07:42")), r
 const phaseCase = (id, title, s, now, expect) => ({ id, title, sailing: s, plan: { accessMinutes: 15, marginMinutes: 5 }, now, expect });
 const track = {
   description:
-    "Boat progress: the answer panel's track (docs/design/studies/motion/spec-draft.md). Every panel draws the stable rail from track/continuum.json (docs/design/track-continuum.md) and takes only `boarding` and `panelSpoken` from track(); track()'s boats (pinned per scenario below) are what `boarding` is chosen from, and no panel draws them. `windows` pins trackWindowMinutes, which the Live Activity's bar also uses (live/cases.json). Each boat is a sailing in the timetable, never a vessel's position. track(answer, board, plan, here, now, clock) → { mode, windowMinutes, leaveMarkMinutes, leaveMark, boats, departing, boarding, panelSpoken, nextChange }. mode is `rest` for expired, unverified, and a leave or leaveNow answer whose board coverage is null; there boats and departing are [], leaveMarkMinutes, leaveMark, boarding and nextChange are null and panelSpoken is the answer's spoken. Otherwise `countdown`. T = plan.accessMinutes + plan.marginMinutes (typed); windowMinutes W = max(60, ceil10(T + 20)). Per sailing (evaluated as the answer evaluates it, location basis included): B = boardingLeadMinutes(routeId); dockAt = effectiveDeparture − (B ?? 0) min; boardingEnd = effectiveDeparture, null when B is null; departsAt = retainUntil. gridNow = primary.leaveBy − 60 s × floor((primary.leaveBy − now) / 60 s) in leave and leaveNow, else now. minutesToDock = min(W, max(0, floor((dockAt − gridNow) / 60 s))); progress = 1 − minutesToDock / W. boats, in order: `pastLeave`, every usable sailing with leaveBy < now < departsAt in departure order, noted when it is the answer's missed sailing, reach its row's reach class; `primary`, the answer's primary in leave and leaveNow; `next`, the answer's next in leave and leaveNow when it has the primary's service date and its minutesToDock < W. phase: approaching (now < dockAt), boarding (dockAt ≤ now < boardingEnd, B not null, no fresh later estimate), atDock (dockAt ≤ now < departsAt otherwise), departed (now ≥ departsAt; never listed in boats). departing (spec §17.2, the lingering departed boat): every usable sailing with departsAt ≤ now < lingerUntil, in departure order, each { sailingId, departedAt = departsAt, lingerUntil = departsAt + TRACK_LINGER_MINUTES min }; a cancelled or otherwise unusable sailing never lingers. A lingering boat is never one of the boats, never takes the boarding label, is never spoken, and never changes the answer, the primary or any other field: the next boat is the primary from the instant of departure. Where the rows name the boat you're on (`departed`), it is the last of departing while it lingers. leaveMarkMinutes, in leave and leaveNow: max(0, (primary.dockAt − primary.leaveBy) / 60 s), null when it is W or more; leaveMark = 1 − leaveMarkMinutes / W. A line window (plan.line, docs/domain/travel-time.md \"Driver defaults\") changes nothing here: not T, W, any leaveBy, the leave mark or when a boat is pastLeave. boarding: the first boat whose phase is boarding among the primary, the noted boat, the other pastLeave boats (latest departure first) and the next; under No more boats today and No boats today only a boat with a reach class; glyph `warning` (a small warning sign drawn just before the label, in the label's own color and size; decorative, hidden from screen readers), label `Likely boarding` in both clocks (no time: the boat at the pier and the spoken sentence name the sailing), spoken `The {departure with day period} ferry is likely boarding`. panelSpoken is the answer's spoken with the boarding sentence added after the notes and before the zone note (equal to spoken when boarding is null; pinned only where boarding is not null). nextChange: the earliest instant after now among: the next minute step of any listed boat (gridNow + 1 ms while 1 ≤ floor((dockAt − gridNow) / 60 s) ≤ W; with no headline grid, its own minute, dockAt − floor((dockAt − now) / 60 s) × 60 s + 1 ms), the instant a parked boat or the not-yet-listed next enters the window (the last grid instant at or before dockAt − W, plus 1 ms; with no headline grid, dockAt − W + 1 ms), each listed boat's dockAt, boardingEnd and departsAt, and each departing boat's lingerUntil; null when there is none. Fractions are pinned to 4 decimals; compare within 0.00005. Instants compare as instants.",
+    "Boat progress: the answer panel's track (docs/design/studies/motion/spec-draft.md). Every panel draws the stable rail from track/continuum.json (docs/design/track-continuum.md) and takes only `boarding` and `panelSpoken` from track(); track()'s boats (pinned per scenario below) are what `boarding` is chosen from, and no panel draws them. `windows` pins trackWindowMinutes, which the Live Activity's bar also uses (live/cases.json). Each boat is a sailing in the timetable, never a vessel's position. A case with `atFrom: true` is for a rider at the from-terminal (as picked/cases.json has it), where today's boats have no travel and no margin, so leaveBy is the departure; T is still the plan's. track(answer, board, plan, here, now, clock) → { mode, windowMinutes, leaveMarkMinutes, leaveMark, boats, departing, boarding, panelSpoken, nextChange }. mode is `rest` for expired, unverified, and a leave or leaveNow answer whose board coverage is null; there boats and departing are [], leaveMarkMinutes, leaveMark, boarding and nextChange are null and panelSpoken is the answer's spoken. Otherwise `countdown`. T = plan.accessMinutes + plan.marginMinutes (typed); windowMinutes W = max(60, ceil10(T + 20)). Per sailing (evaluated as the answer evaluates it, location basis included): B = boardingLeadMinutes(routeId); dockAt = effectiveDeparture − (B ?? 0) min; boardingEnd = effectiveDeparture, null when B is null; departsAt = retainUntil. gridNow = primary.leaveBy − 60 s × floor((primary.leaveBy − now) / 60 s) in leave and leaveNow, else now. minutesToDock = min(W, max(0, floor((dockAt − gridNow) / 60 s))); progress = 1 − minutesToDock / W. boats, in order: `pastLeave`, every usable sailing with leaveBy < now < departsAt in departure order, noted when it is the answer's missed sailing, reach its row's reach class; `primary`, the answer's primary in leave and leaveNow; `next`, the answer's next in leave and leaveNow when it has the primary's service date and its minutesToDock < W. phase: approaching (now < dockAt), boarding (dockAt ≤ now < boardingEnd, B not null, no fresh later estimate), atDock (dockAt ≤ now < departsAt otherwise), departed (now ≥ departsAt; never listed in boats). departing (spec §17.2, the lingering departed boat): every usable sailing with departsAt ≤ now < lingerUntil, in departure order, each { sailingId, departedAt = departsAt, lingerUntil = departsAt + TRACK_LINGER_MINUTES min }; a cancelled or otherwise unusable sailing never lingers. A lingering boat is never one of the boats, never takes the boarding label, is never spoken, and never changes the answer, the primary or any other field: the next boat is the primary from the instant of departure. Where the rows name the boat you're on (`departed`), it is the last of departing while it lingers. leaveMarkMinutes, in leave and leaveNow: max(0, (primary.dockAt − primary.leaveBy) / 60 s), null when it is W or more; leaveMark = 1 − leaveMarkMinutes / W. A line window (plan.line, docs/domain/travel-time.md \"Driver defaults\") changes nothing here: not T, W, any leaveBy, the leave mark or when a boat is pastLeave. boarding: the first boat whose phase is boarding among the primary, the noted boat, the other pastLeave boats (latest departure first) and the next; under No more boats today and No boats today only a boat with a reach class; glyph `warning` (a small warning sign drawn just before the label, in the label's own color and size; decorative, hidden from screen readers), label `Likely boarding` in both clocks (no time: the boat at the pier and the spoken sentence name the sailing), spoken `The {departure with day period} ferry is likely boarding`. panelSpoken is the answer's spoken with the boarding sentence added after the notes and before the zone note (equal to spoken when boarding is null; pinned only where boarding is not null). nextChange: the earliest instant after now among: the next minute step of any listed boat (gridNow + 1 ms while 1 ≤ floor((dockAt − gridNow) / 60 s) ≤ W; with no headline grid, its own minute, dockAt − floor((dockAt − now) / 60 s) × 60 s + 1 ms), the instant a parked boat or the not-yet-listed next enters the window (the last grid instant at or before dockAt − W, plus 1 ms; with no headline grid, dockAt − W + 1 ms), each listed boat's dockAt, boardingEnd and departsAt, and each departing boat's lingerUntil; null when there is none. Fractions are pinned to 4 decimals; compare within 0.00005. Instants compare as instants.",
   constants: {
     BOARDING_LEAD_MINUTES: 10,
     BOARDING_LEAD_MINUTES_BY_ROUTE: { [SHUTTLE]: null },
@@ -10450,6 +10513,7 @@ labels.youLines = {
     youCase("beyond-the-walk-table", "The drive figure as a floor under the usual time.", { crowMm: 14_806_965, basis: { kind: "driveFloor", minutes: 18 }, hereBand: false }, youShown("You · 9.2 mi away · at least 18 min to the terminal", "9.2 mi away", "at least 18 min to the terminal", "9.2 miles away in a straight line, at least 18 minutes to the terminal")),
     youCase("close-but-not-at-the-terminal", "Under 0.1 mi with a band that isn't firm: atFrom is false, so the line shows.", { crowMm: 90_000, basis: jWalk(2, 1) }, youShown("You · under 0.1 mi away · 2 min walk", "under 0.1 mi away", "2 min walk", "under 0.1 miles away in a straight line, 2 minutes' walk")),
     youCase("far-away-typed", "No estimate from here: the distance and no leg, so nothing ties the rider to the usual walk.", { crowMm: 65_983_104, basis: jUsual(15), hereBand: false }, youShown("You · 41 mi away", "41 mi away", null, "41 miles away in a straight line")),
+    youCase("another-operators-gates", "A pair whose boats use another operator's gates than the travel table's (San Francisco to Larkspur): the distance, and no leg.", { crowMm: 482_803, basis: jUsual(10, "default"), hereBand: false }, youShown("You · 0.3 mi away", "0.3 mi away", null, "0.3 miles away in a straight line")),
     youCase("far-away-learned", "`Your usual 21 min walk` in the footnote; no leg here.", { crowMm: 65_983_104, basis: jUsual(21, "learned", "walk"), hereBand: false }, youShown("You · 41 mi away", "41 mi away", null, "41 miles away in a straight line")),
     youCase("held-fix", "The leave time came from where you were at 4:40: hidden (the footnote says it).", { basis: jWalk(15, 10, "usual", at(MON, "16:40")) }, youHidden()),
     youCase("finding", "The first fix is on its way: the line holds its place and says so.", { location: "finding", crowMm: null, basis: jUsual(15), hereBand: false }, youShown("You · finding your location…", "", null, "finding your location")),
@@ -10508,7 +10572,7 @@ emit("stay-aboard/cases.json", stayAboard);
 emit("travel/cases.json", travel);
 emit("connections/cases.json", connections);
 emit("track/cases.json", track);
-emit("track/continuum.json", continuumFixtures({ board, sailing, SF, SEA }));
+emit("track/continuum.json", continuumFixtures({ board, sailing, SF, SEA, footnote, seg, LINE_SEG, OPERATOR_SEG, OSM_SEG }));
 for (const c of operators.boards) c.expect.generatedAt = c.now;
 emit("operators/cases.json", operators);
 emit("near/cases.json", nearFixtures());
@@ -10516,6 +10580,7 @@ emit("pace/cases.json", paceFixtures());
 emit("trip/cases.json", tripFixtures({ board, sailing, SF, SEA }));
 emit("migration/cases.json", migrationFixtures());
 emit("live/cases.json", liveFixtures({ board, sailing, SF, SEA }));
+emit("live/holder.json", liveHolderFixtures());
 const siri = siriFixtures({ board, sailing });
 for (const g of [...siri.answers.cases, ...siri.nextFerries.cases]) if (!scenarios.some((s) => s.id === g.scenario)) throw new Error(`siri names unknown scenario ${g.scenario}`);
 emit("siri/cases.json", siri);

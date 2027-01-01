@@ -40,10 +40,25 @@ export function pickedFixtures({ at, MON, TUE, id }) {
     answer,
   });
   const T0840 = sail("T0840", at(TUE, "08:20"), TUE);
+  /** A walk of 4 minutes from here, held since a minute ago, on a plan whose usual time is longer. */
+  const heldWalk4 = {
+    mode: "walk",
+    pace: "usual",
+    minutes: 4,
+    band: {
+      loMinutes: 1,
+      hiMinutes: 4,
+      reachMinutes: 1,
+      floorMinutes: 2,
+      precise: true,
+      agrees: true,
+      observedAt: at(MON, "16:47"),
+    },
+  };
 
   return {
     description:
-      "computeAnswer({ …, picked }): picked is the id of a sailing the rider tapped in the rows, or null. Each case is the scenario's board, plan, here and tooFar with `picked`, at `now` (the scenario's own when absent). A picked sailing that is catchable (usable, leaveBy ≥ now on the minutes the answer uses for it) is the answer's primary, whatever its day: state leave or leaveNow, next the catchable sailing after it, missed null, and none of notes rules 1 and 2 (a cancelled sailing before it, the boat still in port); its own estimate and the coverage note stay. A picked sailing that neither departs today nor is on today's service has the detail `For the 7:10 AM ferry tomorrow` (`… on Mon`, the day as `Next: …` names it), since the headline already says when to leave; when its leave-by is on another date than its departure, `Mon 12:15 AM ferry · leave by tomorrow 11:55 PM`. The spoken answer says the same. expect.picked is true when the answer without the pick would be another one. A picked boat whose leave time has passed is the primary too while it is still in port, unless its reach is `cannot` or the rider is at the terminal: state leaveNow, detail `Might make the 5:20 ferry` when its reach is `tight`, else `Past your usual leave time for the 5:20 ferry` (a fresh estimate adds ` · est. 5:28`), next the first catchable sailing, and only the other-way and coverage notes. A pick that has left, is cancelled, can't be made or isn't on the board changes nothing (`like`: the scenario's own expectations, picked false). With no time to the terminal, or too far away, a pick still in port counts to its departure (state untimed). rail: continuum() under that answer: `lit` the primary's id (null when it isn't today's, or when its leave time has passed: it keeps its past-leave look), `next` the boat marked the next option, always one that leaves after the lit one; a lit boat at or beyond W takes the one place there. back: wayBack(answer, the answer without the pick), the panel's link: `Show 5:20 ferry` for the boat that answer has, its spoken form with the day period, `Show today's 5:20 ferry` when the panel's own boat leaves on another day; null when that answer has no boat to leave for today or is about the same boat. backIn: the same in 12 h in other languages. `atFrom` true puts the rider at the from-terminal (the commute plan's own `atFrom`, with the plan's minutes as the usual time) and `sailings` patches sailings by id, as in arrive/cases.json; `answer` then pins the state, primary and headline in place of `expect`, picked is false, and the text is the one without the pick.",
+      "computeAnswer({ …, picked }): picked is the id of a sailing the rider tapped in the rows, or null. Each case is the scenario's board, plan, here and tooFar with `picked`, at `now` (the scenario's own when absent). A picked sailing that is catchable (usable, leaveBy ≥ now on the minutes the answer uses for it) is the answer's primary, whatever its day: state leave or leaveNow, next the catchable sailing after it (text.next says `Last boat of the day` only when no usable boat on the same service date that hasn't left departs after it; one past its own leave time is named with its arrival, `Then 8:10 ferry · arrives 8:35`), missed null, and none of notes rules 1 and 2 (a cancelled sailing before it, the boat still in port); its own estimate and the coverage note stay. A picked sailing that neither departs today nor is on today's service has the detail `For the 7:10 AM ferry tomorrow` (`… on Mon`, the day as `Next: …` names it), since the headline already says when to leave; when its leave-by is on another date than its departure, `Mon 12:15 AM ferry · leave by tomorrow 11:55 PM`. The spoken answer says the same. expect.picked is true when the answer without the pick would be another one. A picked boat whose leave time has passed is the primary too while it is still in port, unless its reach is `cannot` or the rider is at the terminal: state leaveNow, detail `Might make the 5:20 ferry` when its reach is `tight`, else `Past your usual leave time for the 5:20 ferry` (a fresh estimate adds ` · est. 5:28`), next the first catchable sailing, and only the other-way and coverage notes. A pick that has left, is cancelled, can't be made or isn't on the board changes nothing (`like`: the scenario's own expectations, picked false). With no time to the terminal, or too far away, a pick still in port counts to its departure (state untimed). rail: continuum() under that answer: `lit` the primary's id (null when it isn't today's, or when its leave time has passed: it keeps its past-leave look), `next` the boat marked the next option, always one that leaves after the lit one; a lit boat at or beyond W takes the one place there. back: wayBack(answer, the answer without the pick), the panel's link: `Show 5:20 ferry` for the boat that answer has, its spoken form with the day period, `Show today's 5:20 ferry` when the panel's own boat leaves on another day; null when that answer has no boat to leave for today or is about the same boat. backIn: the same in 12 h in other languages. `atFrom` true puts the rider at the from-terminal (the commute plan's own `atFrom`, with the plan's minutes as the usual time) `heldEstimate` the estimate the commute plan holds, as in track/continuum.json (the detail is `Leave here by` only for a boat whose own minutes came from it: one that departs today within 90 minutes, when it is shorter than the usual time), and `sailings` patches sailings by id, as in arrive/cases.json; `answer` then pins the state, primary and headline in place of `expect`, picked is false, and the text is the one without the pick.",
     cases: [
       {
         id: "a-later-boat-today",
@@ -423,6 +438,177 @@ export function pickedFixtures({ at, MON, TUE, id }) {
           spoken: {
             h12: "Leave now. Might make the 10:35 PM ferry. Last boat of the day.",
             h24: "Leave now. Might make the 22:35 ferry. Last boat of the day.",
+          },
+        },
+      },
+      {
+        id: "a-late-pick-with-a-later-boat-past-its-leave-time",
+        note: "7:52 with boats at 8:00 and 8:10, whose leave times were 7:40 and 7:50 (20 minutes before). The rider picked the 8:00. The 8:10 departs after it on the same service date, so the 8:00 isn't the last boat of the day. The 8:10 has no leave time to give, so the line has its arrival.",
+        scenario: "browsing-without-commute",
+        now: at(MON, "19:52"),
+        sailings: {
+          [id(MON, "T1900")]: { scheduledDeparture: at(MON, "20:00"), scheduledArrival: at(MON, "20:25") },
+        },
+        picked: id(MON, "T1900"),
+        back: null,
+        expect: {
+          picked: true,
+          state: "leaveNow",
+          primary: { ...sail("T1900", at(MON, "19:40")), secondsRemaining: -720 },
+          next: sail("T0710", at(TUE, "06:50"), TUE),
+          text: both(
+            {
+              headline: "Leave now",
+              detail: "Past your usual leave time for the 8:00 ferry",
+              next: "Then 8:10 ferry · arrives 8:35",
+            },
+            {
+              headline: "Leave now",
+              detail: "Past your usual leave time for the 20:00 ferry",
+              next: "Then 20:10 ferry · arrives 20:35",
+            },
+          ),
+          spoken: {
+            h12: "Leave now. Past your usual leave time for the 8:00 PM ferry. Then the 8:10 PM ferry arrives at 8:35 PM.",
+            h24: "Leave now. Past your usual leave time for the 20:00 ferry. Then the 20:10 ferry arrives at 20:35.",
+          },
+        },
+      },
+      {
+        id: "a-late-pick-after-the-later-boat-left",
+        note: "The same boats at 8:12, with the 8:00 still in port on an estimate of 8:20 and the 8:10 gone. No boat is left to depart after the 8:00, so it is the last boat of the day.",
+        scenario: "browsing-without-commute",
+        now: at(MON, "20:12"),
+        sailings: {
+          [id(MON, "T1900")]: {
+            scheduledDeparture: at(MON, "20:00"),
+            scheduledArrival: at(MON, "20:25"),
+            predictedDeparture: at(MON, "20:20"),
+            predictionObservedAt: at(MON, "20:11"),
+          },
+        },
+        picked: id(MON, "T1900"),
+        back: null,
+        expect: {
+          picked: true,
+          state: "leaveNow",
+          primary: { ...sail("T1900", at(MON, "19:40")), secondsRemaining: -1920 },
+          next: sail("T0710", at(TUE, "06:50"), TUE),
+          text: both(
+            {
+              headline: "Leave now",
+              detail: "Past your usual leave time for the 8:00 ferry · est. 8:20",
+              next: "Last boat of the day",
+            },
+            {
+              headline: "Leave now",
+              detail: "Past your usual leave time for the 20:00 ferry · est. 20:20",
+              next: "Last boat of the day",
+            },
+          ),
+          spoken: {
+            h12: "Leave now. Past your usual leave time for the 8:00 PM ferry, est. 8:20 PM. Last boat of the day.",
+            h24: "Leave now. Past your usual leave time for the 20:00 ferry, est. 20:20. Last boat of the day.",
+          },
+        },
+      },
+      {
+        id: "the-last-boat-after-a-late-one",
+        note: "7:46, and the 8:05 (leave time 7:45) is estimated for 8:20. The 8:10 is the answer, picked or not, and the last boat of the day: departures are in timetable order here, so a delay never puts the 8:05 after it. The note says the 8:05 is still in port.",
+        scenario: "browsing-without-commute",
+        now: at(MON, "19:46"),
+        sailings: {
+          [id(MON, "T1900")]: {
+            scheduledDeparture: at(MON, "20:05"),
+            scheduledArrival: at(MON, "20:30"),
+            predictedDeparture: at(MON, "20:20"),
+            predictionObservedAt: at(MON, "19:44"),
+          },
+        },
+        picked: id(MON, "T2010"),
+        back: null,
+        expect: {
+          picked: false,
+          state: "leave",
+          primary: { ...sail("T2010", at(MON, "19:50")), secondsRemaining: 240 },
+          next: sail("T0710", at(TUE, "06:50"), TUE),
+          text: both(
+            {
+              headline: "Leave here in 4 min",
+              detail: "Leave by 7:50 · 8:10 ferry",
+              next: "Last boat of the day",
+              notes: ["Past your usual leave time for the 8:05 ferry · est. 8:20"],
+            },
+            {
+              headline: "Leave here in 4 min",
+              detail: "Leave by 19:50 · 20:10 ferry",
+              next: "Last boat of the day",
+              notes: ["Past your usual leave time for the 20:05 ferry · est. 20:20"],
+            },
+          ),
+          spoken: {
+            h12: "Leave here in 4 minutes. Leave by 7:50 PM for the 8:10 PM ferry. Last boat of the day. Past your usual leave time for the 8:05 PM ferry, est. 8:20 PM.",
+            h24: "Leave here in 4 minutes. Leave by 19:50 for the 20:10 ferry. Last boat of the day. Past your usual leave time for the 20:05 ferry, est. 20:20.",
+          },
+        },
+      },
+      {
+        id: "a-later-boat-on-the-estimate",
+        note: "4:48 with 4 minutes' walk held over the usual 15. The 6:05 departs in 77 minutes, inside the 90 the estimate counts for, so its leave time is 4 + 5 before it and is from here. The 7:00 departs in 132 minutes: 15 + 5.",
+        scenario: "browsing-without-commute",
+        heldEstimate: heldWalk4,
+        picked: id(MON, "T1805"),
+        back: show520,
+        expect: {
+          picked: true,
+          state: "leave",
+          primary: { ...sail("T1805", at(MON, "17:56")), secondsRemaining: 4080 },
+          next: sail("T1900", at(MON, "18:40")),
+          text: both(
+            {
+              headline: "Leave here in 1 hr 8 min",
+              detail: "Leave here by 5:56 · 6:05 ferry",
+              next: "Next option: leave 6:40",
+            },
+            {
+              headline: "Leave here in 1 hr 8 min",
+              detail: "Leave here by 17:56 · 18:05 ferry",
+              next: "Next option: leave 18:40",
+            },
+          ),
+          spoken: {
+            h12: "Leave here in 1 hour 8 minutes. Leave here by 5:56 PM for the 6:05 PM ferry. Next option: leave at 6:40 PM.",
+            h24: "Leave here in 1 hour 8 minutes. Leave here by 17:56 for the 18:05 ferry. Next option: leave at 18:40.",
+          },
+        },
+      },
+      {
+        id: "a-later-boat-beyond-the-estimate",
+        note: "The same with the 7:00 picked: its leave time is the usual 15 + 5 before it, so the detail doesn't say it is from here.",
+        scenario: "browsing-without-commute",
+        heldEstimate: heldWalk4,
+        picked: id(MON, "T1900"),
+        back: show520,
+        expect: {
+          picked: true,
+          state: "leave",
+          primary: { ...sail("T1900", at(MON, "18:40")), secondsRemaining: 6720 },
+          next: sail("T2010", at(MON, "19:50")),
+          text: both(
+            {
+              headline: "Leave here in 1 hr 52 min",
+              detail: "Leave by 6:40 · 7:00 ferry",
+              next: "Next option: leave 7:50",
+            },
+            {
+              headline: "Leave here in 1 hr 52 min",
+              detail: "Leave by 18:40 · 19:00 ferry",
+              next: "Next option: leave 19:50",
+            },
+          ),
+          spoken: {
+            h12: "Leave here in 1 hour 52 minutes. Leave by 6:40 PM for the 7:00 PM ferry. Next option: leave at 7:50 PM.",
+            h24: "Leave here in 1 hour 52 minutes. Leave by 18:40 for the 19:00 ferry. Next option: leave at 19:50.",
           },
         },
       },

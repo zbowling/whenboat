@@ -1,5 +1,5 @@
 {
-  "description": "Boats an operator's alert calls suspended (docs/domain/suspensions.md). `headers`: what the service reads in an operator alert's header: `suspended` (a whole service, now), `resumed`, or null. `feeds`: the service, one alerts feed after another; each step's `expect` is the stored list after it, given the list before (`timeZone` America/Los_Angeles). `answers`: the client. The scenario's board, plan, here and tooFar at `now` (the scenario's own when absent), with `routes` ({ trip: routeId }) replacing some sailings' route, marked with `suspensions` as GET /alerts serves them, then computeAnswer with `picked`. `text.lead` is the small line over the headline: the service the alert names. `marked`: the sailing ids that carry a mark, by state, in board order. A marked sailing is unusable like a cancelled one, but keeps its row (`rows`: shown status by sailing id, 12 h) and its arrival. `picked` (false when absent) is whether the answer is the rider's pick. State `suspended`, with no primary and no next, when the first marked boat today that could still be caught comes before the next boat of its route; another route's boat keeps the countdown. `nextChange` is nextTextChange. `reminders`: deliver() for a reminder armed on `sailing`, with the board marked: the alert still shows, and its body says the boat may not run.",
+  "description": "Boats an operator's alert calls suspended (docs/domain/suspensions.md). `headers`: what the service reads in an operator alert's header: `suspended` (a whole service, now), `resumed`, or null. `feeds`: the service, one alerts feed after another; each step's `expect` is the stored list after it, given the list before (`timeZone` America/Los_Angeles). `answers`: the client. The scenario's board, plan, here and tooFar at `now` (the scenario's own when absent), with `routes` ({ trip: routeId }) replacing some sailings' route, marked with `suspensions` as GET /alerts serves them, then computeAnswer with `picked`. `text.lead` is the small line over the headline: the service the alert names. `marked`: the sailing ids that carry a mark, by state, in board order. A marked sailing is unusable like a cancelled one, but keeps its row (`rows`: shown status by sailing id, 12 h) and its arrival. `picked` (false when absent) is whether the answer is the rider's pick. State `suspended`, with no primary and no next, when the first marked boat today that could still be caught comes before the next boat of its route; another route's boat keeps the countdown. `atFrom` and `heldEstimate` give the commute model's plan, as in track/continuum.json, and `footnoteSegments` and `footnoteSpoken` then pin the footnote as it does. `nextChange` is nextTextChange (absent with an estimate, whose own age can come first). `reminders`: deliver() for a reminder armed on `sailing`, with the board marked: the alert still shows, and its body says the boat may not run.",
   "headers": [
     {
       "header": "The Oakland Alameda Water Shuttle has been suspended until further notice",
@@ -590,6 +590,224 @@
           "fx:2026-12-07:T1805:sf-ferry-building:alameda-seaplane": "leave 5:45"
         },
         "nextChange": "2026-12-07T17:00:00.001-08:00"
+      }
+    },
+    {
+      "id": "the-rows-use-an-estimate-from-here",
+      "note": "4:48 with 4 minutes' walk held over the usual 15, seen at 4:47. The answer has no boat of its own, so the footnote names the minutes the rows use: 6:05 less 4 + 5. The 7:00 is more than 90 minutes away: 15 + 5.",
+      "scenario": "browsing-without-commute",
+      "heldEstimate": {
+        "mode": "walk",
+        "pace": "usual",
+        "minutes": 4,
+        "band": {
+          "loMinutes": 1,
+          "hiMinutes": 4,
+          "reachMinutes": 1,
+          "floorMinutes": 2,
+          "precise": true,
+          "agrees": true,
+          "observedAt": "2026-12-07T16:47:00-08:00"
+        }
+      },
+      "suspensions": [
+        {
+          "route": "FX",
+          "service": "ferry",
+          "start": "2026-12-07T07:50:00-08:00",
+          "until": "2026-12-07T17:30:00-08:00",
+          "state": "suspended"
+        }
+      ],
+      "marked": {
+        "suspended": [
+          "fx:2026-12-07:T1635:sf-ferry-building:alameda-seaplane",
+          "fx:2026-12-07:T1720:sf-ferry-building:alameda-seaplane"
+        ],
+        "unconfirmed": []
+      },
+      "expect": {
+        "state": "suspended",
+        "primary": null,
+        "next": null,
+        "text": {
+          "h12": {
+            "notes": [],
+            "zoneNote": null,
+            "lead": "Ferry service",
+            "headline": "Suspended",
+            "detail": "Timetable: 5:20",
+            "next": "This boat may not run"
+          },
+          "h24": {
+            "notes": [],
+            "zoneNote": null,
+            "lead": "Ferry service",
+            "headline": "Suspended",
+            "detail": "Timetable: 17:20",
+            "next": "This boat may not run"
+          }
+        },
+        "spoken": {
+          "h12": "Ferry service: Suspended. Timetable: 5:20 PM. This boat may not run.",
+          "h24": "Ferry service: Suspended. Timetable: 17:20. This boat may not run."
+        },
+        "rows": {
+          "fx:2026-12-07:T1720:sf-ferry-building:alameda-seaplane": "suspended",
+          "fx:2026-12-07:T1805:sf-ferry-building:alameda-seaplane": "leave 5:56",
+          "fx:2026-12-07:T1900:sf-ferry-building:alameda-seaplane": "leave 6:40"
+        },
+        "footnoteSegments": {
+          "h12": [
+            {
+              "kind": "plan",
+              "text": "4 min walk from here + 5 min early",
+              "url": null
+            },
+            {
+              "kind": "operator",
+              "text": null,
+              "url": null
+            },
+            {
+              "kind": "attribution",
+              "text": "© OpenStreetMap contributors",
+              "url": "https://www.openstreetmap.org/copyright"
+            }
+          ],
+          "h24": [
+            {
+              "kind": "plan",
+              "text": "4 min walk from here + 5 min early",
+              "url": null
+            },
+            {
+              "kind": "operator",
+              "text": null,
+              "url": null
+            },
+            {
+              "kind": "attribution",
+              "text": "© OpenStreetMap contributors",
+              "url": "https://www.openstreetmap.org/copyright"
+            }
+          ]
+        },
+        "footnoteSpoken": {
+          "h12": [
+            "4 minutes' walk from here, plus 5 minutes early",
+            null,
+            "Copyright OpenStreetMap contributors"
+          ],
+          "h24": [
+            "4 minutes' walk from here, plus 5 minutes early",
+            null,
+            "Copyright OpenStreetMap contributors"
+          ]
+        }
+      }
+    },
+    {
+      "id": "at-the-terminal-with-an-estimate-held",
+      "note": "The same rider at the terminal: no leave time uses the estimate there, so the footnote names the usual 15, as in any answer that isn't about a boat to board. A boat of today says when it arrives.",
+      "scenario": "browsing-without-commute",
+      "heldEstimate": {
+        "mode": "walk",
+        "pace": "usual",
+        "minutes": 4,
+        "band": {
+          "loMinutes": 1,
+          "hiMinutes": 4,
+          "reachMinutes": 1,
+          "floorMinutes": 2,
+          "precise": true,
+          "agrees": true,
+          "observedAt": "2026-12-07T16:47:00-08:00"
+        }
+      },
+      "atFrom": true,
+      "suspensions": [
+        {
+          "route": "FX",
+          "service": "ferry",
+          "start": "2026-12-07T07:50:00-08:00",
+          "until": "2026-12-07T17:30:00-08:00",
+          "state": "suspended"
+        }
+      ],
+      "marked": {
+        "suspended": [
+          "fx:2026-12-07:T1635:sf-ferry-building:alameda-seaplane",
+          "fx:2026-12-07:T1720:sf-ferry-building:alameda-seaplane"
+        ],
+        "unconfirmed": []
+      },
+      "expect": {
+        "state": "suspended",
+        "primary": null,
+        "next": null,
+        "text": {
+          "h12": {
+            "notes": [],
+            "zoneNote": null,
+            "lead": "Ferry service",
+            "headline": "Suspended",
+            "detail": "Timetable: 5:20",
+            "next": "This boat may not run"
+          },
+          "h24": {
+            "notes": [],
+            "zoneNote": null,
+            "lead": "Ferry service",
+            "headline": "Suspended",
+            "detail": "Timetable: 17:20",
+            "next": "This boat may not run"
+          }
+        },
+        "spoken": {
+          "h12": "Ferry service: Suspended. Timetable: 5:20 PM. This boat may not run.",
+          "h24": "Ferry service: Suspended. Timetable: 17:20. This boat may not run."
+        },
+        "rows": {
+          "fx:2026-12-07:T1720:sf-ferry-building:alameda-seaplane": "suspended",
+          "fx:2026-12-07:T1805:sf-ferry-building:alameda-seaplane": "arrives 6:30"
+        },
+        "footnoteSegments": {
+          "h12": [
+            {
+              "kind": "plan",
+              "text": "15 min to the terminal + 5 min early",
+              "url": null
+            },
+            {
+              "kind": "operator",
+              "text": null,
+              "url": null
+            }
+          ],
+          "h24": [
+            {
+              "kind": "plan",
+              "text": "15 min to the terminal + 5 min early",
+              "url": null
+            },
+            {
+              "kind": "operator",
+              "text": null,
+              "url": null
+            }
+          ]
+        },
+        "footnoteSpoken": {
+          "h12": [
+            "15 minutes to the terminal, plus 5 minutes early",
+            null
+          ],
+          "h24": [
+            "15 minutes to the terminal, plus 5 minutes early",
+            null
+          ]
+        }
       }
     },
     {

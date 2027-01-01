@@ -62,7 +62,8 @@ one. The board still shows `finding your location…` until it comes.
 ### Check for a terminal's gate
 
 A precise fix within about 100 m of one gate, after its own error, means the
-rider is at that terminal. Two equally near gates mean neither.
+rider is at that terminal, whichever operator's gate it is. Two equally near
+terminals mean neither.
 [Rules](../domain/commute-model.md#at-a-terminal-atterminal).
 
 <!-- code -->
@@ -136,7 +137,9 @@ in use expires, so an answer from here doesn't lapse.
 `You · 0.6 mi away · 15 min walk`, or `You · finding your location…` while
 the first fix is on its way, shows above the first terminal while the
 fix counts and the rider is away from both ends. Its minutes are the ones
-the leave time used, never a second estimate.
+the leave time used, never a second estimate. A pair whose boats use another
+operator's gates has the distance alone
+([why](../domain/leave-time.md#several-operators)).
 [Rules](../domain/commute-model.md#the-journey-line).
 
 <!-- code -->

@@ -251,6 +251,23 @@ catalog (`web/test/l10n.test.ts`).
   app creates, so widgets and notifications follow it (no AppCompat in the
   app). Detail: [platforms/android.md](platforms/android.md#languages-app-chrome).
 
+### Line breaks: only at a dot
+
+A line whose parts are joined by ` · ` stays on one line when it fits. Otherwise
+it breaks only at a dot, the dot at the break isn't drawn, and each line takes as
+many parts as fit. Only a part wider than the line wraps inside itself. In a
+narrow panel `Next: tomorrow 7:10 AM ferry · leave by 7:00 AM` reads:
+
+```
+Next: tomorrow 7:10 AM ferry
+leave by 7:00 AM
+```
+
+A number keeps its unit (below), a gate's letter its word (`Gate G`) and
+`arrives` its time. The words are the engine's, and a screen reader hears one
+sentence however the lines fall. Apple and Android each draw these lines with a
+`DotSeparatedText`.
+
 ### Line breaks: a number keeps its unit
 
 A wrapped line never leaves a number apart from its unit or a time apart
@@ -262,9 +279,9 @@ ideographs). The words stay the engine's or the catalog's: the layout only
 swaps the space for a no-break space (Apple `DotSeparatedText.keepingTogether`,
 used by the dot-separated lines, the reminder sheet's steppers and summary,
 and Settings' Arrive early; Android `TextLayout.kt` `keepNumbersWhole`, used
-by `forWrapping`, both footnotes (`FootnoteText`, Woodstock's
-`DotSeparatedText` footer), the panel's detail (`detailWithDot`), the rows
-and every line that kept only times together before; the stepper value is
+by `forWrapping`, by `DotSeparatedText`, which draws both apps' footnotes and
+the panel's detail, by the rows
+and by every line that kept only times together before; the stepper value is
 one line already). What VoiceOver and TalkBack read is unchanged. The
 zh-Hant and zh-Hans Woodstock reminder sheet on iPhone never breaks `31` /
 `分鐘`. Tests: Apple
@@ -344,7 +361,7 @@ natural; Vietnamese without pronouns where possible).
 ## Code that follows this page
 
 - **Apple:** [EngineLanguage.swift](../apple/WhenBoatKit/Sources/WhenBoatKit/EngineLanguage.swift), [I18n.swift](../apple/WhenBoatKit/Sources/WhenBoatKit/I18n.swift), [LanguageSection.swift](../apple/WhenBoat/Views/LanguageSection.swift)
-- **Android:** [AppLanguage.kt](../android/app/src/main/kotlin/dev/whenboat/app/locale/AppLanguage.kt), [ChromeWords.kt](../android/app/src/main/kotlin/dev/whenboat/app/ui/ChromeWords.kt), [Format.kt](../android/core/src/main/kotlin/dev/whenboat/core/engine/Format.kt), [I18n.kt](../android/core/src/main/kotlin/dev/whenboat/core/engine/I18n.kt), [TextLayout.kt](../android/app/src/main/kotlin/dev/whenboat/app/ui/TextLayout.kt), [TimeArticle.kt](../android/app/src/main/kotlin/dev/whenboat/app/ui/TimeArticle.kt)
+- **Android:** [AppLanguage.kt](../android/app/src/main/kotlin/dev/whenboat/app/locale/AppLanguage.kt), [ChromeWords.kt](../android/app/src/main/kotlin/dev/whenboat/app/ui/ChromeWords.kt), [DotSeparatedText.kt](../android/app/src/main/kotlin/dev/whenboat/app/ui/DotSeparatedText.kt), [Format.kt](../android/core/src/main/kotlin/dev/whenboat/core/engine/Format.kt), [I18n.kt](../android/core/src/main/kotlin/dev/whenboat/core/engine/I18n.kt), [TextLayout.kt](../android/app/src/main/kotlin/dev/whenboat/app/ui/TextLayout.kt), [TimeArticle.kt](../android/app/src/main/kotlin/dev/whenboat/app/ui/TimeArticle.kt)
 - **Web:** [404.astro](../web/site/pages/[lang]/404.astro), [LangMenu.astro](../web/site/components/LangMenu.astro), [en.ts](../web/site/i18n/strings/en.ts), [es.ts](../web/site/i18n/strings/es.ts), [i18n.ts](../web/src/lib/client/i18n.ts), [i18n.ts](../web/src/lib/engine/i18n.ts), [index.astro](../web/site/pages/[lang]/index.astro), [index.ts](../web/site/i18n/index.ts), [lang-menu.ts](../web/site/lib/lang-menu.ts), [locales.ts](../web/site/i18n/locales.ts), [tl.ts](../web/site/i18n/strings/tl.ts), [ui-strings.ts](../web/src/lib/client/ui-strings.ts), [vi.ts](../web/site/i18n/strings/vi.ts), [zh-hans.ts](../web/site/i18n/strings/zh-hans.ts), [zh-hant.ts](../web/site/i18n/strings/zh-hant.ts)
 
 <!-- /files -->

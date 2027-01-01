@@ -367,10 +367,8 @@ These are the owner's; the builds record what exists.
 - [ ] Plan-ahead ([../design/studies/plan-ahead/spec-draft.md](../design/studies/plan-ahead/spec-draft.md) is a draft).
 - [ ] Masthead: wordmark or icon only.
 - [ ] Live Activity (iOS) and Live Update (Android) lifecycle difference: an
-  alert set earlier starts it within 8 hours on iOS, and 3 hours before
-  leave-by on Android, for the soonest alert only.
-- [ ] Demo-marker placement.
-- [ ] Dropping `to …` from the widgets.
+  alert set earlier starts its countdown within 8 hours of the boat, when the
+  app is open, on iOS, and 3 hours before leave-by on Android.
 - [ ] Whether a `NO_SERVICE` advisory should affect answers (it is a
   banner only).
 - [ ] The shared wording: alternatives `Use the 6:05 PM
@@ -557,6 +555,11 @@ redeploys both while no newer web change is on main. If one is, that
 change's passing `web` run deploys both, or roll the board back. Rolling back works as
 for the API: `npx wrangler rollback -c wrangler.jsonc --env production` (or
 `-c wrangler.site.jsonc`) from `web/`.
+
+Never roll the board back to a build from before 2026-12-07 10:53 PST. A page
+of such a build that saves a setting drops the rider's minutes, pace and places,
+and the saved commutes it reads are
+[deleted](../domain/commute-model.md#the-old-copy-is-deleted).
 
 ## Pull request previews
 

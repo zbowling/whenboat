@@ -112,7 +112,11 @@ The Mac menu-bar popover has **no** button (glance surface).
   drive): too far, across the water, a toll bridge. Nothing says the rider
   can get there that way from here, so there's no button
   (directions/cases.json `hidden`). `Custom time` keeps it, and so
-  does location off, approximate or a fix too old to count.
+  does location off, approximate or a fix too old to count. A pair whose boats
+  leave from another operator's gates keeps it too: there the missing estimate
+  only means the table has other gates
+  ([leave-time.md](../domain/leave-time.md#several-operators) rule 9), so no
+  platform asks this rule for it.
 - Demo mode: the button shows and works (the synthetic table's points).
 - No trip on screen (setup, no service, an expired timetable): it follows
   the FROM name whenever the route block shows a FROM name.

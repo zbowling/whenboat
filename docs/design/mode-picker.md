@@ -181,13 +181,17 @@ on the device, and what to do. Its button depends on what is missing:
 `Open Settings` also turns the app's own switch on, so allowing it there is
 enough. The sheet closes itself once location is on. It opens only on a tap.
 
-`Set a custom time` closes the sheet and opens where the minutes are set:
+`Set a custom time` closes the sheet and asks for the minutes at once:
 
-- WhenBoat on Apple: `Leaving from`.
-- WhenBoat on Android: the row's minutes, or `Leaving from` when there is no
-  row.
-- The web board: Settings, on the time.
-- Woodstock: `Time to {FROM}`.
+- **With the mode row on screen in the apps,** the row's own `Time to {FROM}`
+  list opens, as when the rider taps `Custom time`. Woodstock always has the row.
+- **With no mode row, and always on the web board,** `Leaving from` opens on
+  `Custom time` with the minutes in view.
+
+The minutes in use, if any, are marked, and nothing else is chosen until the
+rider picks. Closing without picking changes nothing. Only the minutes are
+saved, so the way the rider chose is back when location is. If location comes on
+while the location sheet is open, it closes and nothing is asked.
 
 The words are the engine's (`location.*` in `service/fixtures/strings/`), in
 every language. The Mac's row beside a saved place, the watch, widgets and Siri have no such sheet.

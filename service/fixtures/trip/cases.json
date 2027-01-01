@@ -7051,6 +7051,84 @@
         }
       },
       {
+        "id": "trip-pins-closest-to-me",
+        "note": "On the way with no pick (`Closest to me`), found at Main Street: still the trip, and the caption is the trip's, never `NEAR YOU`.",
+        "input": {
+          "catalog": "bay",
+          "boards": "weekdays",
+          "timeZone": "America/Los_Angeles",
+          "now": "2026-12-07T17:05:00-08:00",
+          "trip": {
+            "from": "sf-ferry-building",
+            "to": "alameda-seaplane"
+          },
+          "pick": null,
+          "located": {
+            "terminal": "main-street-alameda",
+            "candidates": [
+              "main-street-alameda"
+            ],
+            "confirmed": true,
+            "demo": {
+              "table": false,
+              "location": false
+            }
+          },
+          "memory": [],
+          "seed": null
+        },
+        "expect": {
+          "from": "sf-ferry-building",
+          "to": "alameda-seaplane",
+          "source": "trip",
+          "guessed": false,
+          "caption": "ON YOUR WAY",
+          "spokenCaption": "On your way",
+          "nextChange": null
+        }
+      },
+      {
+        "id": "trip-over-the-clock",
+        "note": "On the way at 8:30 PM, after today's last F → S (8:10 PM). With no trip the time of day would show this morning's S → F again.",
+        "input": {
+          "catalog": "bay",
+          "boards": "weekdays",
+          "timeZone": "America/Los_Angeles",
+          "now": "2026-12-07T20:30:00-08:00",
+          "trip": {
+            "from": "sf-ferry-building",
+            "to": "alameda-seaplane"
+          },
+          "pick": null,
+          "located": null,
+          "memory": [
+            {
+              "date": "2026-12-07",
+              "near": "alameda-seaplane",
+              "from": "alameda-seaplane",
+              "to": "sf-ferry-building",
+              "firstAt": 450,
+              "lastAt": 450,
+              "boatAt": null,
+              "picked": false,
+              "guessed": false,
+              "est": null,
+              "seeded": false
+            }
+          ],
+          "seed": null
+        },
+        "expect": {
+          "from": "sf-ferry-building",
+          "to": "alameda-seaplane",
+          "source": "trip",
+          "guessed": false,
+          "caption": "ON YOUR WAY",
+          "spokenCaption": "On your way",
+          "nextChange": null
+        }
+      },
+      {
         "id": "recent",
         "note": "Looked at S → F at 7:30. At 8:10 with no location (off, on the boat, far away): the trip they last looked at, until 9:30.",
         "input": {
@@ -19220,6 +19298,317 @@
         "now": "2026-12-08T13:00:00-08:00",
         "timeZone": "America/Los_Angeles",
         "expect": "alameda-bohol-circle"
+      }
+    ]
+  },
+  "pickStop": {
+    "description": "pickStop(catalog, boards, shown, stop, terminal, now, timeZone) → { from, to } | null: the trip after the rider picks one terminal, `Leaving from` (stop `from`) or `Going to` (stop `to`), while `shown` ({ from, to }, or null for no trip) is on screen (commute-model.md \"The one-tap override\"). Null changes nothing. terminal, shown.from and shown.to are followed through catalog.replacedBy first. A pair is served when the catalog has it, whatever today's boats are; boards and the clock only choose `defaultDestination`. stop from: terminal = shown.to → the trip swapped, when the way back is served; else TO stays, when terminal → shown.to is served; else terminal and its defaultDestination; else null (no boats from it to anywhere). stop to: nothing shown → null; terminal = shown.from → the trip swapped, when the way back is served; else FROM stays, when shown.from → terminal is served; else null. The result is a manual pick like any other (`pickTrip`), also when it is the pair already shown.",
+    "cases": [
+      {
+        "id": "from-is-todays-to",
+        "note": "Leaving from the terminal the trip goes to: the way back, not F's busiest destination (V 8).",
+        "catalog": "bay",
+        "boards": "weekdays",
+        "shown": {
+          "from": "alameda-seaplane",
+          "to": "sf-ferry-building"
+        },
+        "stop": "from",
+        "terminal": "sf-ferry-building",
+        "now": "2026-12-07T17:00:00-08:00",
+        "timeZone": "America/Los_Angeles",
+        "expect": {
+          "from": "sf-ferry-building",
+          "to": "alameda-seaplane"
+        }
+      },
+      {
+        "id": "from-is-todays-to-other-way",
+        "note": "The same from the other end.",
+        "catalog": "bay",
+        "boards": "weekdays",
+        "shown": {
+          "from": "sf-ferry-building",
+          "to": "alameda-seaplane"
+        },
+        "stop": "from",
+        "terminal": "alameda-seaplane",
+        "now": "2026-12-07T17:00:00-08:00",
+        "timeZone": "America/Los_Angeles",
+        "expect": {
+          "from": "alameda-seaplane",
+          "to": "sf-ferry-building"
+        }
+      },
+      {
+        "id": "from-keeps-to",
+        "note": "M has boats to F too: only FROM changes.",
+        "catalog": "bay",
+        "boards": "weekdays",
+        "shown": {
+          "from": "alameda-seaplane",
+          "to": "sf-ferry-building"
+        },
+        "stop": "from",
+        "terminal": "main-street-alameda",
+        "now": "2026-12-07T17:00:00-08:00",
+        "timeZone": "America/Los_Angeles",
+        "expect": {
+          "from": "main-street-alameda",
+          "to": "sf-ferry-building"
+        }
+      },
+      {
+        "id": "from-with-no-boat-to-to",
+        "note": "No boats from M to S: M's only destination.",
+        "catalog": "bay",
+        "boards": "weekdays",
+        "shown": {
+          "from": "sf-ferry-building",
+          "to": "alameda-seaplane"
+        },
+        "stop": "from",
+        "terminal": "main-street-alameda",
+        "now": "2026-12-07T17:00:00-08:00",
+        "timeZone": "America/Los_Angeles",
+        "expect": {
+          "from": "main-street-alameda",
+          "to": "sf-ferry-building"
+        }
+      },
+      {
+        "id": "from-is-todays-to-no-way-back",
+        "note": "No boats from F to M, so nothing to swap to: F's busiest destination.",
+        "catalog": "bayNoPairBackToMainStreet",
+        "boards": "weekdaysNoPairBackToMainStreet",
+        "shown": {
+          "from": "main-street-alameda",
+          "to": "sf-ferry-building"
+        },
+        "stop": "from",
+        "terminal": "sf-ferry-building",
+        "now": "2026-12-07T17:00:00-08:00",
+        "timeZone": "America/Los_Angeles",
+        "expect": {
+          "from": "sf-ferry-building",
+          "to": "vallejo"
+        }
+      },
+      {
+        "id": "swap-with-no-boats-today",
+        "note": "The timetable has F → S, with no boats on it today: still the way back, as a flip shows.",
+        "catalog": "bay",
+        "boards": "backNoService",
+        "shown": {
+          "from": "alameda-seaplane",
+          "to": "sf-ferry-building"
+        },
+        "stop": "from",
+        "terminal": "sf-ferry-building",
+        "now": "2026-12-07T17:00:00-08:00",
+        "timeZone": "America/Los_Angeles",
+        "expect": {
+          "from": "sf-ferry-building",
+          "to": "alameda-seaplane"
+        }
+      },
+      {
+        "id": "from-unchanged",
+        "note": "The FROM already shown: the same trip, and still a pick.",
+        "catalog": "bay",
+        "boards": "weekdays",
+        "shown": {
+          "from": "sf-ferry-building",
+          "to": "alameda-seaplane"
+        },
+        "stop": "from",
+        "terminal": "sf-ferry-building",
+        "now": "2026-12-07T17:00:00-08:00",
+        "timeZone": "America/Los_Angeles",
+        "expect": {
+          "from": "sf-ferry-building",
+          "to": "alameda-seaplane"
+        }
+      },
+      {
+        "id": "from-goes-nowhere",
+        "note": "No boats from V to anywhere: nothing changes.",
+        "catalog": "no-pair-from-it",
+        "boards": "weekdays",
+        "shown": {
+          "from": "sf-ferry-building",
+          "to": "vallejo"
+        },
+        "stop": "from",
+        "terminal": "vallejo",
+        "now": "2026-12-07T17:00:00-08:00",
+        "timeZone": "America/Los_Angeles",
+        "expect": null
+      },
+      {
+        "id": "to-changes-alone",
+        "note": "Going to V: FROM stays.",
+        "catalog": "bay",
+        "boards": "weekdays",
+        "shown": {
+          "from": "sf-ferry-building",
+          "to": "alameda-seaplane"
+        },
+        "stop": "to",
+        "terminal": "vallejo",
+        "now": "2026-12-07T17:00:00-08:00",
+        "timeZone": "America/Los_Angeles",
+        "expect": {
+          "from": "sf-ferry-building",
+          "to": "vallejo"
+        }
+      },
+      {
+        "id": "to-is-todays-from",
+        "note": "Going to the terminal the trip leaves from (an old list): the way back.",
+        "catalog": "bay",
+        "boards": "weekdays",
+        "shown": {
+          "from": "sf-ferry-building",
+          "to": "alameda-seaplane"
+        },
+        "stop": "to",
+        "terminal": "sf-ferry-building",
+        "now": "2026-12-07T17:00:00-08:00",
+        "timeZone": "America/Los_Angeles",
+        "expect": {
+          "from": "alameda-seaplane",
+          "to": "sf-ferry-building"
+        }
+      },
+      {
+        "id": "to-is-todays-from-no-way-back",
+        "note": "No boats from F to M: nothing changes.",
+        "catalog": "bayNoPairBackToMainStreet",
+        "boards": "weekdaysNoPairBackToMainStreet",
+        "shown": {
+          "from": "main-street-alameda",
+          "to": "sf-ferry-building"
+        },
+        "stop": "to",
+        "terminal": "main-street-alameda",
+        "now": "2026-12-07T17:00:00-08:00",
+        "timeZone": "America/Los_Angeles",
+        "expect": null
+      },
+      {
+        "id": "to-with-no-boat",
+        "note": "No boats from S to V (an old list): nothing changes.",
+        "catalog": "bay",
+        "boards": "weekdays",
+        "shown": {
+          "from": "alameda-seaplane",
+          "to": "sf-ferry-building"
+        },
+        "stop": "to",
+        "terminal": "vallejo",
+        "now": "2026-12-07T17:00:00-08:00",
+        "timeZone": "America/Los_Angeles",
+        "expect": null
+      },
+      {
+        "id": "to-with-no-boats-today",
+        "note": "The timetable has F → S, with no boats on it today: a TO needs the pair, not a boat today.",
+        "catalog": "bay",
+        "boards": "backNoService",
+        "shown": {
+          "from": "sf-ferry-building",
+          "to": "vallejo"
+        },
+        "stop": "to",
+        "terminal": "alameda-seaplane",
+        "now": "2026-12-07T17:00:00-08:00",
+        "timeZone": "America/Los_Angeles",
+        "expect": {
+          "from": "sf-ferry-building",
+          "to": "alameda-seaplane"
+        }
+      },
+      {
+        "id": "nothing-shown",
+        "note": "No trip on screen: F and its busiest destination.",
+        "catalog": "bay",
+        "boards": "weekdays",
+        "shown": null,
+        "stop": "from",
+        "terminal": "sf-ferry-building",
+        "now": "2026-12-07T17:00:00-08:00",
+        "timeZone": "America/Los_Angeles",
+        "expect": {
+          "from": "sf-ferry-building",
+          "to": "vallejo"
+        }
+      },
+      {
+        "id": "nothing-shown-to",
+        "note": "No trip on screen, so no FROM to go from.",
+        "catalog": "bay",
+        "boards": "weekdays",
+        "shown": null,
+        "stop": "to",
+        "terminal": "sf-ferry-building",
+        "now": "2026-12-07T17:00:00-08:00",
+        "timeZone": "America/Los_Angeles",
+        "expect": null
+      },
+      {
+        "id": "retired-from",
+        "note": "The pick names S by an id the feed has retired: S already is FROM's other end, so the trip swaps.",
+        "catalog": "bayRetired",
+        "boards": "weekdays",
+        "shown": {
+          "from": "sf-ferry-building",
+          "to": "alameda-seaplane"
+        },
+        "stop": "from",
+        "terminal": "alameda-seaplane-old",
+        "now": "2026-12-07T17:00:00-08:00",
+        "timeZone": "America/Los_Angeles",
+        "expect": {
+          "from": "alameda-seaplane",
+          "to": "sf-ferry-building"
+        }
+      },
+      {
+        "id": "retired-shown",
+        "note": "The trip on screen names S by its old id: the way back is F → S (not V, F's busiest), with the current ids.",
+        "catalog": "bayRetired",
+        "boards": "weekdays",
+        "shown": {
+          "from": "alameda-seaplane-old",
+          "to": "sf-ferry-building"
+        },
+        "stop": "from",
+        "terminal": "sf-ferry-building",
+        "now": "2026-12-07T17:00:00-08:00",
+        "timeZone": "America/Los_Angeles",
+        "expect": {
+          "from": "sf-ferry-building",
+          "to": "alameda-seaplane"
+        }
+      },
+      {
+        "id": "woodstock",
+        "note": "Two docks: the other way.",
+        "catalog": "docks",
+        "boards": "shuttle",
+        "shown": {
+          "from": "jack-london-water-shuttle",
+          "to": "alameda-bohol-circle"
+        },
+        "stop": "from",
+        "terminal": "alameda-bohol-circle",
+        "now": "2026-12-08T13:00:00-08:00",
+        "timeZone": "America/Los_Angeles",
+        "expect": {
+          "from": "alameda-bohol-circle",
+          "to": "jack-london-water-shuttle"
+        }
       }
     ]
   },

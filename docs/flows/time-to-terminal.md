@@ -130,12 +130,13 @@ they do it for a trip no look has ever timed. A device with no location at all k
 With location off, `On my way` stays in view, greyed, and so do walk, bike and
 drive once FROM has a time (in Woodstock, always). A tap says why they need
 location and how to turn it on, and opens the app's page in the phone's
-settings when the phone won't ask again. `Custom time` still works. [Rules](../design/mode-picker.md#with-location-off).
+settings when the phone won't ask again. `Custom time` still works, and
+`Set a custom time` in that sheet goes straight to the minutes. [Rules](../design/mode-picker.md#with-location-off).
 
 <!-- code -->
 - Web: `createLocationSheet` in [location-sheet.ts](../../web/src/lib/client/location-sheet.ts); `drawLocation` in [main.ts](../../web/src/lib/client/main.ts)
 - Apple: `openLocationSettings` in [AppModel+LocationOff.swift](../../apple/WhenBoat/App/AppModel+LocationOff.swift); `GettingThereRow` in [GettingThereRow.swift](../../apple/WhenBoat/Views/GettingThereRow.swift); `LocationSheet` in [LocationSheet.swift](../../apple/WhenBoat/Views/LocationSheet.swift)
-- Android: `LocationSheet` in [LocationSheet.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/LocationSheet.kt); `locationOff` in [MainModel.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/MainModel.kt); `GettingThereRow` in [TravelModeRow.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/TravelModeRow.kt)
+- Android: `EndsRoute` in [EndsRoute.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/EndsRoute.kt); `LocationSheet` in [LocationSheet.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/LocationSheet.kt); `locationOff` in [MainModel.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/MainModel.kt); `GettingThereRow` in [TravelModeRow.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/TravelModeRow.kt)
 <!-- /code -->
 
 ### Hold the estimate
@@ -208,13 +209,20 @@ and Siri read it for ten minutes, for the same terminal and way only.
 
 ### Notice the rider is at the terminal
 
-At the gate the travel time is zero and the answer counts to the departure:
-`Departs in 8 min`. [Rules](../domain/commute-model.md#at-the-terminal).
+At the gate the travel time to today's boats is zero and the answer counts to
+the departure: `Departs in 8 min`. Any operator's gate at the terminal counts,
+also for a pair with no estimate from here. Today's rows and track give arrivals
+in place of leave times, whatever boat is picked, and a boat after midnight or on
+another day keeps its leave time
+([track.md](track.md#place-boats-by-time-alone)). When the answer is about such a
+boat, or the last one is past its time, the footnote names the usual minutes.
+The notes still say that an earlier boat is cancelled, and never when to leave.
+[Rules](../domain/commute-model.md#at-the-terminal).
 
 <!-- code -->
-- Web: `atFrom`, `atTerminalText` in [pace.ts](../../web/src/lib/engine/pace.ts)
-- Apple: `atTerminalText` in [EngineTrip.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/EngineTrip.swift); `atFrom` in [Pace.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/Pace.swift)
-- Android: `atFrom`, `atTerminalText` in [PaceText.kt](../../android/core/src/main/kotlin/dev/whenboat/core/engine/PaceText.kt)
+- Web: `isAtGate` in [answer.ts](../../web/src/lib/engine/answer.ts); `atFrom`, `atTerminalText` in [pace.ts](../../web/src/lib/engine/pace.ts)
+- Apple: `atTerminalText`, `atTerminalNotes` in [EngineTrip.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/EngineTrip.swift); `atFrom` in [Pace.swift](../../apple/WhenBoatKit/Sources/WhenBoatKit/Pace.swift)
+- Android: `gateNotes` in [Answer.kt](../../android/core/src/main/kotlin/dev/whenboat/core/engine/Answer.kt); `atFrom`, `atTerminalText` in [PaceText.kt](../../android/core/src/main/kotlin/dev/whenboat/core/engine/PaceText.kt)
 <!-- /code -->
 
 ### Put the plan together

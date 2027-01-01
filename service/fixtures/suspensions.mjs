@@ -36,11 +36,58 @@ export function suspensionFixtures({ at, MON, TUE, id }) {
     h12: "Ferry service: Suspended. Timetable: 5:20 PM, then 6:05 PM. These boats may not run.",
     h24: "Ferry service: Suspended. Timetable: 17:20, then 18:05. These boats may not run.",
   };
+  /** The answer while only the 5:20 is suspended and could still be caught. */
+  const only520 = {
+    state: "suspended",
+    primary: null,
+    next: null,
+    text: both(
+      { lead: "Ferry service", headline: "Suspended", detail: "Timetable: 5:20", next: "This boat may not run" },
+      { lead: "Ferry service", headline: "Suspended", detail: "Timetable: 17:20", next: "This boat may not run" },
+    ),
+    spoken: {
+      h12: "Ferry service: Suspended. Timetable: 5:20 PM. This boat may not run.",
+      h24: "Ferry service: Suspended. Timetable: 17:20. This boat may not run.",
+    },
+  };
+  /** A walk of 4 minutes from here, seen a minute before 4:48. */
+  const WALK_4 = {
+    mode: "walk",
+    pace: "usual",
+    minutes: 4,
+    band: {
+      loMinutes: 1,
+      hiMinutes: 4,
+      reachMinutes: 1,
+      floorMinutes: 2,
+      precise: true,
+      agrees: true,
+      observedAt: T("16:47"),
+    },
+  };
+  /** The same words in both clocks: the travel minutes, the operator's place and, for an estimate, the map credit. */
+  const footnote = (text, spoken, credit) => {
+    const segments = [
+      { kind: "plan", text, url: null },
+      { kind: "operator", text: null, url: null },
+      ...(credit
+        ? [
+            {
+              kind: "attribution",
+              text: "© OpenStreetMap contributors",
+              url: "https://www.openstreetmap.org/copyright",
+            },
+          ]
+        : []),
+    ];
+    const heard = [spoken, null, ...(credit ? ["Copyright OpenStreetMap contributors"] : [])];
+    return { footnoteSegments: { h12: segments, h24: segments }, footnoteSpoken: { h12: heard, h24: heard } };
+  };
   const c = (header, says) => ({ header, says });
 
   return {
     description:
-      "Boats an operator's alert calls suspended (docs/domain/suspensions.md). `headers`: what the service reads in an operator alert's header: `suspended` (a whole service, now), `resumed`, or null. `feeds`: the service, one alerts feed after another; each step's `expect` is the stored list after it, given the list before (`timeZone` America/Los_Angeles). `answers`: the client. The scenario's board, plan, here and tooFar at `now` (the scenario's own when absent), with `routes` ({ trip: routeId }) replacing some sailings' route, marked with `suspensions` as GET /alerts serves them, then computeAnswer with `picked`. `text.lead` is the small line over the headline: the service the alert names. `marked`: the sailing ids that carry a mark, by state, in board order. A marked sailing is unusable like a cancelled one, but keeps its row (`rows`: shown status by sailing id, 12 h) and its arrival. `picked` (false when absent) is whether the answer is the rider's pick. State `suspended`, with no primary and no next, when the first marked boat today that could still be caught comes before the next boat of its route; another route's boat keeps the countdown. `nextChange` is nextTextChange. `reminders`: deliver() for a reminder armed on `sailing`, with the board marked: the alert still shows, and its body says the boat may not run.",
+      "Boats an operator's alert calls suspended (docs/domain/suspensions.md). `headers`: what the service reads in an operator alert's header: `suspended` (a whole service, now), `resumed`, or null. `feeds`: the service, one alerts feed after another; each step's `expect` is the stored list after it, given the list before (`timeZone` America/Los_Angeles). `answers`: the client. The scenario's board, plan, here and tooFar at `now` (the scenario's own when absent), with `routes` ({ trip: routeId }) replacing some sailings' route, marked with `suspensions` as GET /alerts serves them, then computeAnswer with `picked`. `text.lead` is the small line over the headline: the service the alert names. `marked`: the sailing ids that carry a mark, by state, in board order. A marked sailing is unusable like a cancelled one, but keeps its row (`rows`: shown status by sailing id, 12 h) and its arrival. `picked` (false when absent) is whether the answer is the rider's pick. State `suspended`, with no primary and no next, when the first marked boat today that could still be caught comes before the next boat of its route; another route's boat keeps the countdown. `atFrom` and `heldEstimate` give the commute model's plan, as in track/continuum.json, and `footnoteSegments` and `footnoteSpoken` then pin the footnote as it does. `nextChange` is nextTextChange (absent with an estimate, whose own age can come first). `reminders`: deliver() for a reminder armed on `sailing`, with the board marked: the alert still shows, and its body says the boat may not run.",
     headers: [
       c(SHUTTLE, "suspended"),
       c(`12:15 PM ${SHUTTLE}`, "suspended"),
@@ -164,19 +211,40 @@ export function suspensionFixtures({ at, MON, TUE, id }) {
         suspensions: fx(T("17:30")),
         marked: { suspended: ["T1635", "T1720"].map(boat), unconfirmed: [] },
         expect: {
-          state: "suspended",
-          primary: null,
-          next: null,
-          text: both(
-            { lead: "Ferry service", headline: "Suspended", detail: "Timetable: 5:20", next: "This boat may not run" },
-            { lead: "Ferry service", headline: "Suspended", detail: "Timetable: 17:20", next: "This boat may not run" },
-          ),
-          spoken: {
-            h12: "Ferry service: Suspended. Timetable: 5:20 PM. This boat may not run.",
-            h24: "Ferry service: Suspended. Timetable: 17:20. This boat may not run.",
-          },
+          ...only520,
           rows: { [boat("T1720")]: "suspended", [boat("T1805")]: "leave 5:45" },
           nextChange: at(MON, "17:00:00.001"),
+        },
+      },
+      {
+        id: "the-rows-use-an-estimate-from-here",
+        note: "4:48 with 4 minutes' walk held over the usual 15, seen at 4:47. The answer has no boat of its own, so the footnote names the minutes the rows use: 6:05 less 4 + 5. The 7:00 is more than 90 minutes away: 15 + 5.",
+        scenario: "browsing-without-commute",
+        heldEstimate: WALK_4,
+        suspensions: fx(T("17:30")),
+        marked: { suspended: ["T1635", "T1720"].map(boat), unconfirmed: [] },
+        expect: {
+          ...only520,
+          rows: { [boat("T1720")]: "suspended", [boat("T1805")]: "leave 5:56", [boat("T1900")]: "leave 6:40" },
+          ...footnote("4 min walk from here + 5 min early", "4 minutes' walk from here, plus 5 minutes early", true),
+        },
+      },
+      {
+        id: "at-the-terminal-with-an-estimate-held",
+        note: "The same rider at the terminal: no leave time uses the estimate there, so the footnote names the usual 15, as in any answer that isn't about a boat to board. A boat of today says when it arrives.",
+        scenario: "browsing-without-commute",
+        heldEstimate: WALK_4,
+        atFrom: true,
+        suspensions: fx(T("17:30")),
+        marked: { suspended: ["T1635", "T1720"].map(boat), unconfirmed: [] },
+        expect: {
+          ...only520,
+          rows: { [boat("T1720")]: "suspended", [boat("T1805")]: "arrives 6:30" },
+          ...footnote(
+            "15 min to the terminal + 5 min early",
+            "15 minutes to the terminal, plus 5 minutes early",
+            false,
+          ),
         },
       },
       {
