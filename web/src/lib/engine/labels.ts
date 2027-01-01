@@ -230,7 +230,7 @@ export function arrivalLabel(
   };
 }
 
-/** The same arrival for the timetable's Arrives column: `5:45`, and the day under it. */
+/** The same arrival for the timetable's Arrives column: `5:45 PM`, and the day under it. */
 export function arrivalCell(
   sailing: Sailing,
   now: number,
@@ -239,13 +239,15 @@ export function arrivalCell(
   lang: Lang = "en",
 ): { time: string; day: string | null } | null {
   const at = arrivalAt(sailing, now, timeZone, lang);
-  return at && { time: clockTime(at.t, timeZone, clock), day: at.day };
+  return at && { time: fullTime(at.t, timeZone, clock, lang), day: at.day };
 }
 
-/** A row in the timetable's columns. */
+/** A row in the timetable's columns. Its times say which half of the day they are in (`5:00 PM`, h24 `17:00`). */
 export interface TableCells {
   /** The Leave column; null (a dash) on a row that doesn't say `leave 5:00`. */
   leave: string | null;
+  /** The Departs column: the timetable departure. */
+  departs: string;
   /** The line under the times: the row's words when they are neither the leave time nor the arrival. */
   words: string | null;
   arrives: { time: string; day: string | null } | null;
@@ -267,11 +269,12 @@ export function tableCells(
   lang: Lang = "en",
 ): TableCells {
   const time = clockTime(leaveBy, timeZone, clock);
-  const leave = row.status === tr(lang, "row.leave", { time }) ? time : null;
+  const leave = row.status === tr(lang, "row.leave", { time }) ? fullTime(leaveBy, timeZone, clock, lang) : null;
   const arrival = arrivalLabel(sailing, now, timeZone, clock, "row", lang)?.text ?? null;
   const says = arrival !== null && row.status === arrival;
   return {
     leave,
+    departs: fullTime(parseInstant(sailing.scheduledDeparture), timeZone, clock, lang),
     words: leave !== null || says || row.status === "" ? null : row.status,
     arrives:
       says || (arrival !== null && row.arrival === arrival) ? arrivalCell(sailing, now, timeZone, clock, lang) : null,

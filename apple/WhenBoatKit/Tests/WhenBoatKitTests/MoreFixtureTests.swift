@@ -239,6 +239,7 @@ struct LabelTests {
             now: try #require(Fixtures.date(c["now"])), timeZone: c["timeZone"] as! String, clock: sc.style)
         let arrives = want["arrives"] as? [String: Any]
         #expect(got.leave == want["leave"] as? String)
+        #expect(got.departs == want["departs"] as? String)
         #expect(got.words == want["words"] as? String)
         #expect(got.arrives?.time == arrives?["time"] as? String)
         #expect(got.arrives?.day == arrives?["day"] as? String)

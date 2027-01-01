@@ -46,7 +46,7 @@ export function arriveFixtures({ at, MON, TUE, id }) {
   const row = (trip, t12, t24, diff, said, kind, period = "PM", date = MON) => ({
     sailingId: boat(trip, date),
     kind,
-    time: { h12: t12, h24: t24 },
+    time: { h12: `${t12} ${period}`, h24: t24 },
     diff,
     spoken: { h12: `There about ${t12} ${period}, ${said}`, h24: `There about ${t24}, ${said}` },
   });

@@ -261,6 +261,10 @@ public extension Font {
     static func wbRowLeave(selected: Bool) -> Font {
         .helvetica(17, selected ? .medium : .regular, relativeTo: .body).monospacedDigit()
     }
+    /// A time in the table's columns; its day period is the smaller size.
+    static func wbCell(_ weight: WBType.Weight, period: Bool = false) -> Font {
+        .helvetica(period ? 12 : 17, weight, relativeTo: .body).monospacedDigit()
+    }
     /// `Full timetable`.
     static var wbLink: Font { .helvetica(16, .bold, relativeTo: .body) }
     /// The footnote under the rows.

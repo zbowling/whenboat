@@ -2109,11 +2109,9 @@ row: the departure time, status `departed`, arrival appended:  `5:20  departed Â
   `nextChange` 20:35 in `no-more-boats-today`). Glance surfaces, which don't
   show the row, leave it out of their own refresh.
 - **Built: the timetable (owner can revisit).** The boat you're on is also
-  the first row of its date's section in every client's full timetable
-  (Apple's, which on iPad and the Mac window is the rows column, Android's
-  and the web's), with the same words and arrival, never a button. Any
-  other boat that has left carries no arrival: Apple and Android don't list
-  it, and the web timetable's earlier departed rows say just `departed`.
+  the first row of its date's section in every client's full timetable, with
+  the same words and arrival, never a button. Any other boat that has left
+  isn't listed.
 - One quiet row above today's rows, until the boat's timetable arrival. No
   leave-by, no reach class, no reminder, never "live" or a position. Sitting
   down at 5:22 to text a pickup time, the rider sees `5:20 departed Â· arrives

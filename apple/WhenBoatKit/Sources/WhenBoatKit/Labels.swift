@@ -187,7 +187,7 @@ public enum Labels {
         return Arrival(text: L10n.tr(lang, "arrival.\(key)", shown), spoken: L10n.tr(lang, "arrival.spoken.\(key)", heard))
     }
 
-    /// The timetable's Arrives column: `5:45`, and the day under it.
+    /// The timetable's Arrives column: `5:45 PM`, and the day under it.
     public struct ArrivalCell: Hashable, Sendable {
         public var time: String
         public var day: String?
@@ -203,14 +203,17 @@ public enum Labels {
         _ sailing: Sailing, now: Date, timeZone: String, clock: ClockStyle, lang: String = "en"
     ) -> ArrivalCell? {
         arrivalAt(sailing, now: now, timeZone: timeZone, lang: lang).map {
-            ArrivalCell(time: WBTime.clock($0.t, timeZone, clock), day: $0.day)
+            ArrivalCell(time: WBTime.full($0.t, timeZone, clock, lang: lang), day: $0.day)
         }
     }
 
-    /// A row in the timetable's columns.
+    /// A row in the timetable's columns. Its times say which half of the day
+    /// they are in (`5:00 PM`, h24 `17:00`).
     public struct TableCells: Hashable, Sendable {
         /// The Leave column; nil (a dash) on a row that doesn't say `leave 5:00`.
         public var leave: String?
+        /// The Departs column: the timetable departure.
+        public var departs = ""
         /// The line under the times: the row's words when they are neither
         /// the leave time nor the arrival.
         public var words: String?
@@ -225,13 +228,14 @@ public enum Labels {
         lang: String = "en"
     ) -> TableCells {
         let time = WBTime.clock(leaveBy, timeZone, clock)
-        let leave = status == L10n.tr(lang, "row.leave", ["time": time]) ? time : nil
+        let leave = status == L10n.tr(lang, "row.leave", ["time": time]) ? WBTime.full(leaveBy, timeZone, clock, lang: lang) : nil
         let shown = Self.arrival(sailing, now: now, timeZone: timeZone, clock: clock, lang: lang)?.text
         let says = shown != nil && status == shown
         let words = leave != nil || says || status.isEmpty ? nil : status
         let arrives = says || (shown != nil && arrival == shown)
+        let departs = WBTime.parse(sailing.scheduledDeparture).map { WBTime.full($0, timeZone, clock, lang: lang) } ?? ""
         return TableCells(
-            leave: leave, words: words,
+            leave: leave, departs: departs, words: words,
             arrives: arrives ? arrivalCell(sailing, now: now, timeZone: timeZone, clock: clock, lang: lang) : nil)
     }
 

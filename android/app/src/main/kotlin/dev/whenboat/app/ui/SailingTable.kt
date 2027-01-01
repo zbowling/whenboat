@@ -27,12 +27,16 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import dev.whenboat.app.Variant
 import dev.whenboat.app.ui.theme.Space
 import dev.whenboat.app.ui.theme.WB
@@ -100,7 +104,7 @@ data class TableLine(
 
 internal fun RowUi.line() =
     TableLine(
-        departs = departs,
+        departs = cells.departs,
         cells = cells,
         notes = listOfNotNull(estimate, gate),
         boat = boat,
@@ -114,7 +118,7 @@ internal fun RowUi.line() =
 
 internal fun TimetableRowUi.line() =
     TableLine(
-        departs = departs,
+        departs = cells.departs,
         cells = cells,
         notes = listOfNotNull(day, estimate, gate),
         boat = boat,
@@ -131,8 +135,12 @@ internal fun TimetableRowUi.line() =
 private const val NO_TIME = "–"
 
 /** A time column's share of the width beside the boat; without a boat the times share it in thirds. */
-private const val TIME_SHARE = 0.205f
+private const val TIME_SHARE = 0.22f
 private const val TIMES_ALONE = 3
+
+/** The day period's size beside its time's digits. */
+private val PERIOD_SIZE = 0.6875.em
+private val DIGITS = Regex("[\\d:]+")
 
 /** Narrower than this many of the row's text sizes, the boat takes a line of its own under the times. */
 private const val BOAT_BESIDE_EMS = 17.5f
@@ -300,7 +308,16 @@ private fun Lot(parking: ParkingRow) {
     }
 }
 
-/** A time, or a dash when the row has none, with [notes] under it. */
+/** A time with its day period smaller than its digits, on whichever side the language writes it (`5:00 PM`, `下午5:00`). */
+internal fun withPeriod(time: String): AnnotatedString =
+    buildAnnotatedString {
+        append(time)
+        val digits = DIGITS.find(time)?.range ?: return@buildAnnotatedString
+        addStyle(SpanStyle(fontSize = PERIOD_SIZE), 0, digits.first)
+        addStyle(SpanStyle(fontSize = PERIOD_SIZE), digits.last + 1, time.length)
+    }
+
+/** A time, or a dash when the row has none, with [notes] under it. A long day period (`p. m.`) goes under its time where it doesn't fit. */
 @Composable
 private fun Time(
     text: String?,
@@ -311,11 +328,10 @@ private fun Time(
 ) {
     Column {
         Text(
-            text ?: NO_TIME,
+            withPeriod(text ?: NO_TIME),
             style = if (struck) style.copy(textDecoration = TextDecoration.LineThrough) else style,
             color = color,
-            softWrap = false,
-            maxLines = 1,
+            maxLines = 2,
         )
         notes.forEach { Text(it, Modifier.padding(top = 2.dp), style = WB.type.footnote, color = WB.colors.ink2) }
     }
@@ -378,9 +394,18 @@ internal fun stackedTimeWidth(rows: List<TableLine>): Dp {
     val measurer = rememberTextMeasurer()
 
     fun widest(
-        texts: List<String>,
+        texts: List<AnnotatedString>,
         style: TextStyle,
     ) = texts.distinct().maxOfOrNull { measurer.measure(it, style, softWrap = false).size.width } ?: 0
-    val px = maxOf(widest(rows.map { it.departs }, WB.type.rowTime), widest(rows.flatMap { it.notes }, WB.type.footnote))
+    val px =
+        maxOf(
+            widest(
+                rows.map {
+                    withPeriod(it.departs)
+                },
+                WB.type.rowTime,
+            ),
+            widest(rows.flatMap { it.notes }.map(::AnnotatedString), WB.type.footnote),
+        )
     return maxOf(Space.rowTimeColumn, with(LocalDensity.current) { px.toDp() } + 16.dp)
 }

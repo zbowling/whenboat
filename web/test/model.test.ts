@@ -176,18 +176,17 @@ describe("the timetable's days", () => {
     // Asked for the days alone, as the CLI and the MCP server do, today is first.
     expect(dateOptions(board, now)[0]?.label).toBe("Today · Mon Dec 14");
   });
-  it("list only last night's boats that are still in port, or the one you're on", () => {
+  it("list only the boats that are still in port, or the one you're on", () => {
     for (const id of ["last-nights-boat-in-port", "on-last-nights-boat"]) {
       const { rows } = at(id);
       expect(
-        rowsOn(rows, "2026-12-13", "2026-12-14").map((r) => r.dep),
+        rowsOn(rows, "2026-12-13").map((r) => r.dep),
         id,
       ).toEqual(["12:15"]);
     }
-    // Today keeps its departed boats.
+    // Nor does today list the 7:10, which has gone.
     const { rows } = at("a-week-ahead");
-    expect(rowsOn(rows, "2026-12-07", "2026-12-07").map((r) => [r.dep, r.kind])).toEqual([
-      ["7:10", "departed"],
+    expect(rowsOn(rows, "2026-12-07").map((r) => [r.dep, r.kind])).toEqual([
       ["8:10", "catchable"],
       ["12:15", "catchable"],
     ]);

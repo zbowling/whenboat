@@ -406,7 +406,7 @@ private class ArriveWords(
     }
 
     fun row(b: Candidate) =
-        ArriveRow(b.id, b.kind, clockTime(b.there, tz, clock), diffOf(b.spare, lang, false), about("arrive.there", b).spoken)
+        ArriveRow(b.id, b.kind, fullTime(b.there, tz, clock, lang), diffOf(b.spare, lang, false), about("arrive.there", b).spoken)
 }
 
 /**
