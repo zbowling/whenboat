@@ -102,7 +102,7 @@ the scan agrees with it, change the photo's `at` or `fov` and not the building.
 |---|---|
 | GPS | No bad point in 16.3 km |
 | The two pictures | 5888 by 1920 each, with a strip of 64 columns twice where the lenses meet. Wires and lane lines join at 64 and break at 92 and 128 |
-| The way the camera stood | Its lens looked to the left, and it leaned by about 19 degrees: `mount=-84.8 lean=18.9`, from how the scene moves between frames at 12 places. By eye the mount was 90, which put buildings 2 to 7 degrees to one side. Without `lean`, it is the middle of the gravity sensor's readings in the file, which was 1 degree less. Braking moves single readings by 4 degrees |
+| The way the camera stood | Its lens looked to the left, and it leaned by about 19 degrees: `mount=-84.8 lean=18.9`, from how the scene moves between frames at 12 places, which `footage.py mount` measures. By eye the mount was 90, which put buildings 2 to 7 degrees to one side. Without `lean`, it is the middle of the gravity sensor's readings in the file, which was 1 degree less. Braking moves single readings by 4 degrees |
 | Sharpness | Window panes can be counted on both test buildings at 25 mph. The shutter went from 1/500 s at 4:20 PM to 1/120 s at 4:55 PM, which smears a wall by 9 cm at that speed |
 | Photos cut of two buildings | 8 of 11 useful: level, and within 4 degrees of the middle. A tree hid the building in two, and one nearly repeated another |
 | Time | About 7 seconds a photo on a Mac, each the sharpest of three |

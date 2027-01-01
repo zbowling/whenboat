@@ -51,6 +51,28 @@ def level():
     print("lean: ok")
 
 
+def axis():
+    """Two pictures of scattered points, by a camera that moves mostly ahead and 5 degrees to the left."""
+    some = np.random.default_rng(4)
+    at = np.column_stack([some.uniform(-20, 20, 900), some.uniform(-12, 1, 900), some.uniform(8, 60, 900)])
+    way = 4 * np.array([math.sin(math.radians(-5)), 0, math.cos(math.radians(-5))])
+    dots = [some.integers(0, 255, (9, 9), "u1", True) for _ in at]
+    pictures = []
+    for move in (0 * way, way):
+        im = np.full((footage.H, footage.W), 128, "u1")
+        for (x, y, z), dot in sorted(zip(at - move, dots), key=lambda v: -v[0][2]):
+            u, v = footage.W / 2 * (1 + x / z), footage.H / 2 + footage.W / 2 * y / z
+            if z > 1 and 9 < u < footage.W - 9 and 9 < v < footage.H - 9:
+                whole = cv2.warpAffine(cv2.resize(dot, (13, 13)), np.float32([[1, 0, u % 1], [0, 1, v % 1]]), (13, 13), borderMode=cv2.BORDER_REPLICATE)
+                a, b = int(v) - 6, int(u) - 6
+                if a >= 0 and b >= 0 and im[a:a + 13, b:b + 13].shape == (13, 13):
+                    im[a:a + 13, b:b + 13] = whole
+        pictures.append(cv2.GaussianBlur(im, (3, 3), 0))
+    got = footage.axis(*pictures)
+    assert got and abs(got[0] + 5) < 1 and abs(got[1]) < 1, got
+    print("way of travel: ok")
+
+
 def around(im, yaw, pitch, fov, w=4096):
     """A 360 picture that is gray but for a flat one, `yaw` degrees to the right of ahead and `pitch` up."""
     lon, lat = np.meshgrid((np.arange(w) + .5) / w * 2 * math.pi - math.pi - math.radians(yaw), math.pi / 2 - (np.arange(w // 2) + .5) / w * 2 * math.pi)
@@ -106,5 +128,6 @@ def drive(photo, queue, name):
 if __name__ == "__main__":
     packets()
     level()
+    axis()
     if len(sys.argv) > 3:
         drive(*sys.argv[1:4])

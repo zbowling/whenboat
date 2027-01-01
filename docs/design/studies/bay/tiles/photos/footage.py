@@ -1,6 +1,7 @@
 """Photos of a building out of a drive with a 360 camera, each with the place it was taken from.
 
 footage.py track FILE [FILE ...]                     where and when each file was filmed, and how good its GPS is
+footage.py mount FILE [FILE ...] mount=-90            how the camera stood, measured from how the street moves past; mount is a rough guess
 footage.py cut QUEUE NAME FILE [FILE ...] key=value  the best views of one job's building, added to the job as photos
 
 FILE is a GoPro MAX or MAX 2 .360 file as it comes from the camera, whose own GPS is read, or any 360 video in `equirect`
@@ -19,7 +20,7 @@ HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE.parent), str(HERE)]
 import frame as f
 
-NEAR, FAR = 7, 55       # metres from a building's nearest wall
+NEAR, FAR = 4, 55       # metres from a building's nearest wall
 SLOW = 1.5              # metres a second; below that the GPS doesn't tell the direction
 JUMP = 45               # metres a second no car drives: the point is wrong
 POOR = 5                # a dilution of precision above this is a poor fix
@@ -320,6 +321,71 @@ def cut(queue, name, *rest):
                       f"source={Path(files[n]).name} at {at:.1f} s", f"taken={taken}", f"what=from {away:.0f} m, " + ("not blurred" if hidden is None else f"{hidden} people and vehicles blurred"))
 
 
+# How the camera stood
+def straight(drive, parts=8):
+    """The straightest moment over 8.5 m/s in each part of a drive."""
+    turn, out = np.unwrap(np.radians(drive["heading"])), []
+    edges = np.linspace(drive["t"][0], drive["t"][-1], parts + 1)
+    for a, b in zip(edges[:-1], edges[1:]):
+        some = [(np.degrees(np.ptp(turn[abs(drive["t"] - drive["t"][k]) < 2.5])), k) for k in np.flatnonzero((drive["t"] > a) & (drive["t"] < b - 3) & (drive["speed"] > 8.5))]
+        if some and min(some)[0] < 2:
+            out.append(float(drive["t"][min(some)[1]]))
+    return out
+
+
+def axis(a, b):
+    """The direction that the camera moved in between two flat pictures 90 degrees wide, as degrees to the right and down of their middle."""
+    long = W / 2
+    lens = np.array([[long, 0, W / 2], [0, long, H / 2], [0, 0, 1.]])
+    mask = np.full(a.shape, 255, "u1")
+    mask[int(H * .62):] = 0  # the car's own hood stands still
+    there = dict(winSize=(31, 31), maxLevel=5)
+    p = cv2.goodFeaturesToTrack(a, 2500, .005, 8, mask=mask)
+    if p is None:
+        return None
+    q, ok, _ = cv2.calcOpticalFlowPyrLK(a, b, p, None, **there)
+    back, again, _ = cv2.calcOpticalFlowPyrLK(b, a, q, None, **there)
+    good = (ok.ravel() == 1) & (again.ravel() == 1) & (np.abs(p - back).reshape(-1, 2).max(1) < .7)
+    x, y = (v[good].reshape(-1, 2).astype("f8") for v in (p, q))
+    moved = np.hypot(*(y - x).T) > 2
+    x, y = x[moved], y[moved]
+    if len(x) < 60:
+        return None
+    essential, kept = cv2.findEssentialMat(x, y, lens, cv2.USAC_MAGSAC, .9999, .8)
+    if essential is None:
+        return None
+    n, _, v, _ = cv2.recoverPose(essential[:3], x, y, lens, mask=kept)
+    v = v.ravel() * (-1 if v.ravel()[2] < 0 else 1)
+    return (math.degrees(math.atan2(v[0], v[2])), math.degrees(math.atan2(v[1], v[2]))) if n > len(x) / 2 else None
+
+
+def mounted(*rest):
+    """A car on a straight street moves along its heading, so where the street comes from in the picture is where the car's nose is."""
+    facts = dict(a.split("=", 1) for a in rest if re.match(r"[a-z]+=", a))
+    rough, right, down, lean = float(facts.get("mount", 0)), [], [], 0.
+    for path in (a for a in rest if not re.match(r"[a-z]+=", a)):
+        d = track(path)
+        lean = d["lean"]
+        for at in straight(d):
+            with tempfile.TemporaryDirectory() as tmp:
+                seen_ = {}
+                for dt in (0, .5):
+                    (Path(tmp) / str(dt)).mkdir()
+                    picture, kind = frames(path, d["told"], round(at + dt, 3), Path(tmp) / str(dt))
+                    for side in (0, 180):
+                        seen_[dt, side] = cv2.cvtColor(view(picture, kind, side - rough, 0, 90, lean), cv2.COLOR_BGR2GRAY)
+            for side in (0, 180):
+                if got := axis(seen_[0, side], seen_[.5, side]):
+                    right.append(got[0])
+                    down.append(got[1] * (1 if side else -1))
+    if len(right) < 6:
+        sys.exit("too few straight, fast moments to tell")
+    spread = np.subtract(*np.percentile(right, [75, 25]))
+    print(f"mount={rough - np.median(right):.1f}, from {len(right)} views, half of them within {spread:.1f} degrees")
+    if abs(math.sin(math.radians(rough))) > .7:  # the lens looks to a side, so its lean is the car's nose going up or down
+        print(f"lean={lean + np.median(down):.1f}, where the file's own sensor says {lean:.1f}")
+
+
 def tell(*files):
     for p in files:
         d = track(p)
@@ -328,6 +394,6 @@ def tell(*files):
 
 
 if __name__ == "__main__":
-    if len(sys.argv) < 3 or sys.argv[1] not in ("track", "cut"):
+    if len(sys.argv) < 3 or sys.argv[1] not in ("track", "mount", "cut"):
         sys.exit(__doc__)
-    dict(track=tell, cut=cut)[sys.argv[1]](*sys.argv[2:])
+    dict(track=tell, mount=mounted, cut=cut)[sys.argv[1]](*sys.argv[2:])
