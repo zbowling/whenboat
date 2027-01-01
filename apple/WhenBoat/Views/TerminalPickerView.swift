@@ -32,6 +32,8 @@ struct TripPickerSheet: View {
     private static let share = 0.46
     /// Less height than this, counted in the rider's text size, and the names matter more than the map.
     private static let tooLow = 380.0
+    /// The same with the map beside the list.
+    private static let tooLowWide = 240.0
 
     init(stop: TripStop) { self.stop = stop }
 
@@ -42,7 +44,7 @@ struct TripPickerSheet: View {
         NavigationStack {
             GeometryReader { space in
                 let wide = space.size.width >= Self.wide
-                let map = !points.isEmpty && (wide || space.size.height / unit >= Self.tooLow)
+                let map = !points.isEmpty && space.size.height / unit >= (wide ? Self.tooLowWide : Self.tooLow)
                 let layout = wide ? AnyLayout(HStackLayout(spacing: 0)) : AnyLayout(VStackLayout(spacing: 0))
                 layout {
                     if map {
@@ -167,7 +169,7 @@ struct TripPickerSheet: View {
         let listed = listed
         let close = close
         let reached = Set(listed.map(\.id))
-        // One no ferry goes to has a card, and the map keeps the terminal it was on.
+        // One no ferry goes to has a card, and the terminal in use is the selected one.
         let selected = tapped.first(where: reached.contains) ?? current
         // Where room runs out, the names that matter most are placed first.
         func rank(_ id: String) -> Int {

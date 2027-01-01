@@ -69,6 +69,12 @@ private const val WIDE_MAP_SHARE = 0.55f
 /** Less height than this, counted in the rider's text size, and the names matter more than the map. */
 private val TOO_LOW = 400.dp
 
+/** The same with the map beside the list. */
+private val TOO_LOW_WIDE = 240.dp
+
+/** A card never takes more than half of the list's room. */
+private val CARD_MOST = 260.dp
+
 /** Where the terminals and the rider are, for the picker's map, and the map itself. */
 class PickerMap(
     /** Each terminal's latitude and longitude. */
@@ -167,18 +173,21 @@ internal fun RoutePickerContent(
         if (map != null) MapPane(trip, place, map, tapped, onTap = { tapped = it }, onFail = { failed = true }, m)
     }
     val side: @Composable (Modifier) -> Unit = { m ->
-        Column(m) {
-            // No basemap, or no travel table to say where the terminals are.
-            if (map != null && (failed || map.points.isEmpty())) {
-                Text(
-                    tr(trip.lang, "picker.mapOff"),
-                    Modifier.fillMaxWidth().background(WB.colors.panel).padding(horizontal = Space.gutter, vertical = 12.dp),
-                    style = WB.type.note,
-                    color = WB.colors.ink2,
-                )
+        BoxWithConstraints(m) {
+            val cardMost = minOf(CARD_MOST, maxHeight / 2)
+            Column(Modifier.fillMaxWidth()) {
+                // No basemap, or no travel table to say where the terminals are.
+                if (map != null && (failed || map.points.isEmpty())) {
+                    Text(
+                        tr(trip.lang, "picker.mapOff"),
+                        Modifier.fillMaxWidth().background(WB.colors.panel).padding(horizontal = Space.gutter, vertical = 12.dp),
+                        style = WB.type.note,
+                        color = WB.colors.ink2,
+                    )
+                }
+                TappedCard(trip, tapped, cardMost, actions.onPick)
+                PickerList(trip, place, ferries, actions)
             }
-            TappedCard(trip, tapped, actions.onPick)
-            PickerList(trip, place, ferries, actions)
         }
     }
     Column(modifier.fillMaxWidth()) {
@@ -193,14 +202,14 @@ internal fun RoutePickerContent(
         BoxWithConstraints(Modifier.weight(1f)) {
             val shows = map != null && map.points.isNotEmpty() && !failed
             when {
-                shows && maxWidth >= WIDE -> {
+                shows && maxWidth >= WIDE && roomy(maxHeight, TOO_LOW_WIDE) -> {
                     Row(Modifier.fillMaxSize()) {
                         pane(Modifier.weight(WIDE_MAP_SHARE).fillMaxHeight())
                         side(Modifier.weight(1 - WIDE_MAP_SHARE).fillMaxHeight())
                     }
                 }
 
-                shows && roomy(maxHeight) -> {
+                shows && maxWidth < WIDE && roomy(maxHeight, TOO_LOW) -> {
                     Column(Modifier.fillMaxSize()) {
                         pane(Modifier.weight(MAP_SHARE).fillMaxWidth())
                         side(Modifier.weight(1 - MAP_SHARE).fillMaxWidth())
@@ -216,7 +225,10 @@ internal fun RoutePickerContent(
 }
 
 @Composable
-private fun roomy(height: Dp) = height / LocalDensity.current.fontScale >= TOO_LOW
+private fun roomy(
+    height: Dp,
+    least: Dp,
+) = height / LocalDensity.current.fontScale >= least
 
 @Composable
 private fun PickerHead(
@@ -334,7 +346,7 @@ private fun mapUi(
     map: PickerMap,
 ): TerminalMapUi {
     val reached = trip.reached.map { it.id }.toSet()
-    // One no ferry goes to has a card, and the map keeps the terminal it was on.
+    // One no ferry goes to has a card, and the terminal in use is the selected one.
     val selected = tapped.firstOrNull { it in reached } ?: trip.at
     val ids = trip.snapshot::destinationsFrom
     val lines =
@@ -361,13 +373,14 @@ private fun mapUi(
 private fun TappedCard(
     trip: PickerTrip,
     ids: List<String>,
+    most: Dp,
     onPick: (String) -> Unit,
 ) {
     if (ids.isEmpty() || ids == listOf(trip.at)) return
     Column(
         Modifier
             .fillMaxWidth()
-            .heightIn(max = 260.dp)
+            .heightIn(max = most)
             .verticalScroll(rememberScrollState())
             .padding(horizontal = Space.gutter, vertical = 14.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
