@@ -179,7 +179,7 @@ def track(path):
     private = np.column_stack([x_, y_])[hidden | (np.arange(len(t_)) == 0) | (np.arange(len(t_)) == len(t_) - 1)]
     # A skipped part may be shorter than the time between two points.
     private = np.vstack([private, *(np.column_stack([np.interp((a, b), t_, v) for v in (x_, y_)]) for a, b in told["skip"])])
-    return dict(t=t_[hold], x=x_[hold], y=y_[hold], heading=heading[hold], speed=speed[hold], bad=int((~good).sum()), start=raw[keep[0]][6], told=told, lean=lean, private=private)
+    return dict(t=t_[hold], x=x_[hold], y=y_[hold], heading=heading[hold], speed=speed[hold], bad=int((~good).sum()), start=raw[keep[0]][6], origin=t[keep[0]], told=told, lean=lean, private=private)
 
 
 # The picture
@@ -208,13 +208,19 @@ def sphere(tracks, share=None):
     return np.vstack([np.hstack([whole(a), b, whole(c)]) for a, b, c in faces]), share
 
 
+def near(told):
+    """Seconds to keep away from a skipped part: EDGE, or the time between two frames where that is longer."""
+    rates = [r.split("/") for s in told.get("streams", ()) if s.get("codec_type") == "video" and (r := s.get("avg_frame_rate", "0/0")) and "/" in r]
+    return max([EDGE, *(1.1 * float(b) / float(a) for a, b in rates if float(a) > 0)])
+
+
 class Skipped(Exception):
     """A moment in a part of the video that nobody may look at."""
 
 
 def frames(path, told, at, folder):
-    """What the camera saw at a moment, as a file ffmpeg can turn, and its projection."""
-    if any(a - EDGE <= at <= b + EDGE for a, b in told.get("skip", ())):
+    """What the camera saw at a moment, as a file ffmpeg can turn, and its projection. ffmpeg reads on from the last whole frame before it, and keeps nothing of what lies between."""
+    if any(a - near(told) <= at <= b + near(told) for a, b in told.get("skip", ())):
         raise Skipped(at)
     videos = [s["index"] for s in told["streams"] if s["codec_type"] == "video" and s.get("width", 0) > 1000]
     if len(videos) == 1:
@@ -321,14 +327,15 @@ def cut(queue, name, *rest):
     folder = Path(queue).resolve() / name
     told = job.read(folder)
     mark = job.load(folder)
-    drives = [track(p) for p in files]
-    # What was cut before a part was skipped goes, also when nothing new comes in its place.
-    parts = {Path(p).name: d["told"]["skip"] for p, d in zip(files, drives)}
+    # What was cut before a part was skipped goes, also when nothing new comes in its place or all of the drive is skipped now.
+    parts = {Path(p).name: (skips(p), near(probe(p))) for p in files if skips(p)}
 
     def skipped(p):
         name, _, at = p.get("source", "").removesuffix(" s").rpartition(" at ")
-        return any(a - EDGE <= float(at) <= b + EDGE for a, b in parts.get(name, ()))
+        some, edge = parts.get(name, ((), 0))
+        return any(a - edge <= float(at) <= b + edge for a, b in some)
     job.unphoto(folder, skipped)
+    drives = [track(p) for p in files]
     others = [sh.from_wkt(w) for w in told.get("neighbors", [])]
     picks = choose(drives, mark.site, others, most)
     if not picks:
@@ -363,7 +370,7 @@ def cut(queue, name, *rest):
             cv2.imwrite(f"{tmp}/photo.jpg", im, [cv2.IMWRITE_JPEG_QUALITY, 92])
             x, y = (np.interp(at, d["t"], d[c]) for c in "xy")
             lon, lat = f.degrees(x, y)
-            taken = (d["start"] + timedelta(seconds=float(at - d["t"][0]))).astimezone(HERE_TIME).strftime("%Y-%m-%d") if d["start"] else ""
+            taken = (d["start"] + timedelta(seconds=float(at - d["origin"]))).astimezone(HERE_TIME).strftime("%Y-%m-%d") if d["start"] else ""
             job.photo(Path(queue).resolve(), name, f"{tmp}/photo.jpg", f"at={lon:.6f},{lat:.6f}", f"look={look:.1f}", f"up={up:.1f}", f"fov={fov:.1f}", f"eye={eye}",
                       f"source={Path(files[n]).name} at {at:.1f} s", f"taken={taken}", f"what=from {away:.0f} m, " + ("not blurred" if hidden is None else f"{hidden} people and vehicles blurred"))
 
@@ -414,7 +421,7 @@ def mounted(*rest):
         d = track(path)
         lean = d["lean"]
         for at in straight(d):
-            if any(a - EDGE <= at + dt <= b + EDGE for a, b in d["told"]["skip"] for dt in (0, .5)):
+            if any(a - near(d["told"]) <= at + dt <= b + near(d["told"]) for a, b in d["told"]["skip"] for dt in (0, .5)):
                 continue
             with tempfile.TemporaryDirectory() as tmp:
                 seen_ = {}

@@ -290,6 +290,8 @@ def dress(m, b, t):
     parts, said = openings.check(t)
     for p in parts:
         p.update(u0=x(p["x0"]), u1=x(p["x1"]), v0=max(0, p["z0"] * grow), v1=max(0, p["z1"] * grow), color=(p["color"] or trim).lstrip("#"))
+    if not hides and b.get("side") and b["side"].lstrip("#") != paint.lstrip("#"):  # the second front of a corner house, in a paint of its own
+        parts.insert(0, dict(kind="brick", u0=0, u1=wall.long, v0=0, v1=t["tall"], color=paint.lstrip("#")))
     parts = [p for p in parts if p["u1"] - p["u0"] >= .2 and p["v1"] - p["v0"] >= .15]
     wanted = sorted(((x(g0), x(g1), (peak - low) * grow) for g0, g1, peak in t.get("gables", [])), key=lambda g: g[1] - g[0])
     of = lambda *kinds: [p for p in parts if p["kind"] in kinds]

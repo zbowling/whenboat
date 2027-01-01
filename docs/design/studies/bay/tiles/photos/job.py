@@ -95,6 +95,11 @@ def load(job):
     import landmarks, landmarks.kit  # kit before the folder joins the path, so that nothing there takes its place
     if other := sorted(p.name for p in job.rglob("*.py") if p != job / f"{job.name}.py"):
         sys.exit(f"{job.name} has {', '.join(other)} beside its drawing, which nobody checked")
+    # Python would run a compiled copy in place of the drawing that is checked here.
+    for p in [*job.rglob("__pycache__")]:
+        shutil.rmtree(p)
+    if other := sorted(p.name for p in job.rglob("*") if p.suffix in (".pyc", ".so", ".pyd")):
+        sys.exit(f"{job.name} has {', '.join(other)} beside its drawing, which nobody can check")
     path, ours = job / f"{job.name}.py", HERE.parent / "landmarks" / f"{job.name}.py"
     # One that the repository has may do more than a new one may.
     if not (ours.exists() and ours.read_bytes() == path.read_bytes()) and (bad := lint(path)):
@@ -517,6 +522,11 @@ def submit(queue, work, name, *facts):
     import plan
     # Whoever hands out jobs sees the old state with the claim, or the new one without.
     with plan.alone(queue):
+        now, claim = read(job), job / "claim"
+        if now["state"] != told["state"] or now["history"] != told["history"]:
+            sys.exit(f"{name} is {now['state']} now: somebody else worked on it")
+        if claim.exists() and claim.read_text() not in (by, ""):
+            sys.exit(f"{name} was taken by {claim.read_text()} since")
         note(told, "submitted", by, "submitted")
         write(job, told)
         (job / "claim").unlink(missing_ok=True)
