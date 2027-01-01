@@ -92,6 +92,17 @@ if (alone) {
       look.dress("tile", close.scene);
       scene.add(close.scene);
     }
+  // `street` is how many metres over the ground at `y` someone stands, who looks `up` degrees and sees `fov` across.
+  let view: T.PerspectiveCamera = camera;
+  let shade: ReturnType<typeof inView> | undefined;
+  if (q.has("street")) {
+    view = new T.PerspectiveCamera((2 * Math.atan((Math.tan((g("fov", 66) * rad) / 2) * h) / w)) / rad, w / h, 0.5 / METRES, 2000 / METRES);
+    view.position.copy(at).y += (g("street", 2) * TALL) / METRES;
+    view.rotation.set(g("up", 0) * rad, -g("look", 0) * rad, 0, "YXZ");
+    view.updateMatrixWorld();
+    const ahead = view.getWorldDirection(new T.Vector3()).setY(0).normalize();
+    shade = { center: at.clone().addScaledVector(ahead, 50 / METRES), reach: 120 / METRES };
+  }
   const from = performance.now();
   // Until nothing has loaded for a while.
   while (
@@ -99,16 +110,16 @@ if (alone) {
     performance.now() - Math.max(changed, from) < 2000 &&
     performance.now() - from < 60000
   ) {
-    tiles.update(camera, zoom, 1 / eye.pixels, [w, h]);
+    tiles.update(view, zoom, 1 / eye.pixels, [w, h]);
     if (tiles.loading) changed = performance.now();
     await new Promise((done) => setTimeout(done, 16));
   }
   const night = q.get("light") === "night";
-  look.render(renderer, scene, camera, {
+  look.render(renderer, scene, view, {
     ms: Date.UTC(2026, 11, 8, night ? 4 : 20),
     light: night ? "night" : "day",
     sky: 0.2,
-    ...inView(camera, () => 0),
+    ...(shade ?? inView(camera, () => 0)),
   } as never);
 }
 (window as unknown as { done: boolean }).done = true;
