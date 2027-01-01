@@ -90,10 +90,14 @@ const south = [
 
 const box = (x, y, w = 60, h = 16) => ({ x, y, w, h });
 
+// A terminal at a point on screen; `gray` has no ferry from FROM.
+const dot = (id, short, x, y, gray = false) => ({ id, short, x, y, reached: !gray });
+const drawn = (ids, name, side, { many = false, open = true } = {}) => ({ ids, many, open, name, side });
+
 export function pickerFixtures() {
   return {
     description:
-      "The terminal picker (docs/flows/terminal-picker.md). sections(ids, near) → the list: `near` first in its own order, then each area with the terminals of `ids` it holds, in the order of `ids`, without the near ones; a terminal in no area is under `more`; an empty section is left out. goes(lang, names) → a row's second line, or an empty string with nowhere to go. opening(near, from, destinations, all) → the terminals the map opens on: to choose TO (`from` set), FROM and its destinations; to choose FROM, the near ones, else every one. groups(points, apart) → the dots, in screen points: each point starts as its own group, at the mean of its points; while two groups are closer than `apart`, the first such pair in order joins, the later into the earlier. labels(marks, dot, gap, width, height) → for each mark, in order, the first of below, right, left, above whose name box stays on the map and touches no dot and no name already placed, else null. lane(from, to) → the bends between two terminals, over the water (`config.lanes` runs toward the city's terminals, `config.south` toward South San Francisco); none when the way is straight. A name box is w × h, `gap` from the edge of a dot of radius `dot`.",
+      "The terminal picker (docs/flows/terminal-picker.md). sections(ids, near) → the list: `near` first in its own order, then each area with the terminals of `ids` it holds, in the order of `ids`, without the near ones; a terminal in no area is under `more`; an empty section is left out. goes(lang, names) → a row's second line, or an empty string with nowhere to go. opening(near, from, destinations, all) → the terminals the map opens on: to choose TO (`from` set), FROM and its destinations; to choose FROM, the near ones, else every one. groups(points, apart) → the dots, in screen points: each point starts as its own group, at the mean of its points; while two groups are closer than `apart`, the first such pair in order joins, the later into the earlier. labels(marks, dot, gap, width, height) → for each mark, in order, the first of below, right, left, above whose name box stays on the map and touches no dot and no name already placed, else null. lane(from, to) → the bends between two terminals, over the water (`config.lanes` runs toward the city's terminals, `config.south` toward South San Francisco); none when the way is straight. dots(lang, dots, from, selected, you) → the dots as drawn: terminals at the same spot are one place; `open` ones (`reached`, FROM, or the selected one) join by `groups`; the others join among themselves, and one closer than `apart` to an open dot is left out. `many` means more than one place. One place is named by its first terminal, two by both, more by the area of the first; a joined dot whose name has no room takes its first terminal's, and every name is placed again. `you` is a mark with no name, after the dots. A name is `charWidth` points per character wide, `textHeight` high. A name box is w × h, `gap` from the edge of a dot of radius `dot`.",
     config: { areas, lanes, south, city: [SF, "pier-41", "pier-48"], namesAtMost: 4, apart: 24 },
     sections: [
       {
@@ -280,6 +284,85 @@ export function pickerFixtures() {
         groups: [{ ids: ["tiburon", "tiburon-21-main"], x: 5, y: 5 }],
       },
     ],
+    dots: {
+      dot: 10,
+      gap: 3,
+      width: 300,
+      height: 200,
+      charWidth: 6,
+      textHeight: 16,
+      cases: [
+        {
+          id: "gray-never-joins",
+          name: "One too close to a dot with a ferry is left out; one on its own is drawn.",
+          from: SF,
+          selected: null,
+          you: null,
+          dots: [
+            dot(OAK, "Oakland", 100, 50),
+            dot(JACK, "Jack London", 110, 50, true),
+            dot(VAL, "Vallejo", 200, 50, true),
+          ],
+          drawn: [drawn([OAK], "Oakland", "below"), drawn([VAL], "Vallejo", "below", { open: false })],
+        },
+        {
+          id: "gray-joins-gray",
+          from: SF,
+          selected: null,
+          you: null,
+          dots: [dot(OAK, "Oakland", 100, 50, true), dot(JACK, "Jack London", 110, 50, true)],
+          drawn: [drawn([OAK, JACK], "Oakland and Jack London", "below", { many: true, open: false })],
+        },
+        {
+          id: "from-joins-its-ferries",
+          from: SF,
+          selected: null,
+          you: null,
+          dots: [dot(SF, "San Francisco", 100, 50, true), dot(OAK, "Oakland", 120, 50)],
+          drawn: [drawn([SF, OAK], "San Francisco and Oakland", "below", { many: true })],
+        },
+        {
+          id: "the-selected-one-is-never-gray",
+          from: SF,
+          selected: VAL,
+          you: null,
+          dots: [dot(VAL, "Vallejo", 100, 50, true)],
+          drawn: [drawn([VAL], "Vallejo", "below")],
+        },
+        {
+          id: "three-take-the-area",
+          from: null,
+          selected: null,
+          you: null,
+          dots: [dot(OAK, "Oakland", 100, 50), dot(JACK, "Jack London", 110, 50), dot(MAIN, "Main Street", 105, 60)],
+          drawn: [drawn([OAK, JACK, MAIN], "Alameda and Oakland", "below", { many: true })],
+        },
+        {
+          id: "no-room-for-both-names",
+          from: null,
+          selected: null,
+          you: null,
+          dots: [dot(SF, "San Francisco", 30, 50), dot(TI, "Treasure Island", 50, 50), dot(VAL, "Vallejo", 150, 50)],
+          drawn: [drawn([SF, TI], "San Francisco", "below", { many: true }), drawn([VAL], "Vallejo", "below")],
+        },
+        {
+          id: "two-docks-at-one-spot",
+          from: null,
+          selected: null,
+          you: null,
+          dots: [dot("tiburon", "Tiburon", 100, 50), dot("tiburon-21-main", "Tiburon 21 Main", 100, 50)],
+          drawn: [drawn(["tiburon", "tiburon-21-main"], "Tiburon", "below")],
+        },
+        {
+          id: "off-the-rider",
+          from: null,
+          selected: null,
+          you: [100, 75],
+          dots: [dot(VAL, "Vallejo", 100, 50)],
+          drawn: [drawn([VAL], "Vallejo", "right")],
+        },
+      ],
+    },
     labels: {
       dot: 8,
       gap: 4,

@@ -62,6 +62,9 @@ test("going to: only where the ferries go, and a gray dot says there is none", a
   await dot(page, "Treasure Island").click();
   await expect(page.locator("#terminal-card")).toContainText("No ferry here from San Francisco");
   await expect(page.locator("#terminal-card button")).toHaveCount(0);
+  // It stays gray, and the map keeps the terminal it was on.
+  await expect(dot(page, "Treasure Island")).toHaveClass(/\bout\b/);
+  await expect(page.locator(".terminal-dot.on")).toHaveCount(1);
   await page.locator("#terminal-sheet [data-close]").click();
   await pickTerminal(page, "to", "oakland");
   await expectStop(page, "to", "oakland");
@@ -74,6 +77,25 @@ test("with no map the list still works", async ({ page }) => {
   await expect(page.locator("#terminal-off")).toBeVisible();
   await row(page, "oakland").click();
   await expectStop(page, "from", "oakland");
+});
+
+test("the map loads only where it shows, and follows the theme", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "light" });
+  await page.setViewportSize({ width: 390, height: 340 });
+  await openBoard(page);
+  await serveBasemap(page);
+  let styles = 0;
+  page.on("request", (r) => (styles += /basemap\/style-/.test(r.url()) ? 1 : 0));
+  await openPicker(page, "from");
+  await expect(row(page, "oakland")).toBeVisible();
+  await page.clock.runFor(100);
+  await expect(page.locator(".maplibregl-canvas")).toHaveCount(0);
+  expect(styles).toBe(0);
+  await page.setViewportSize({ width: 390, height: 800 });
+  await expect(dot(page, "Vallejo").first()).toBeVisible();
+  await expect.poll(() => styles).toBe(1);
+  await page.emulateMedia({ colorScheme: "dark" });
+  await expect.poll(() => styles).toBe(2);
 });
 
 test("a basemap whose land doesn't load says there is no map", async ({ page }) => {

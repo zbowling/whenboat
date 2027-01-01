@@ -29,8 +29,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.whenboat.app.ui.theme.Tokens
 import dev.whenboat.app.ui.theme.WB
+import dev.whenboat.core.engine.DrawnDot
 import dev.whenboat.core.engine.LabelSide
-import dev.whenboat.core.engine.PickerArea
+import dev.whenboat.core.engine.TerminalMapUi
 import dev.whenboat.core.engine.pickerLane
 import dev.whenboat.core.engine.tr
 
@@ -65,17 +66,6 @@ internal fun rememberDotNames(): DotNames {
     val measurer = rememberTextMeasurer(cacheSize = 64)
     val style = WB.type.zoneNote.copy(fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
     return remember(measurer, density, style) { DotNames(measurer, style, density) }
-}
-
-@Composable
-internal fun rememberMapWords(): TerminalMapWords {
-    val lang = rememberEngineLanguage()
-    return remember(lang) {
-        TerminalMapWords(
-            two = { a, b -> tr(lang, "list.and", "list" to a, "last" to b) },
-            area = { if (it == PickerArea.Near) "" else tr(lang, "picker.area.${it.wire}") },
-        )
-    }
 }
 
 /** [dots] as laid out by [drawnDots]; [at] is where a place is, in px. */

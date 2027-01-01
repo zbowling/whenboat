@@ -66,12 +66,12 @@ Up: [web](../../AGENTS.md)
 
 - [ShareSheet.astro](ShareSheet.astro): Sharing a boat from Live boats: the picture, what it says, and the ways to send it
 
-### [Web: the departure board and the public site](../../../docs/platforms/web.md)
-
-- [TimetableSheet.astro](TimetableSheet.astro): The full timetable sheet: every listed day's sailings for the trip on screen, opened by `Full timetable`
-
 ### [The terminal picker](../../../docs/flows/terminal-picker.md)
 
 - [TerminalSheet.astro](TerminalSheet.astro): The terminal picker: a map of the ferry terminals over the list of their names
+
+### [Web: the departure board and the public site](../../../docs/platforms/web.md)
+
+- [TimetableSheet.astro](TimetableSheet.astro): The full timetable sheet: every listed day's sailings for the trip on screen, opened by `Full timetable`
 
 <!-- /files -->

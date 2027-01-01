@@ -518,7 +518,7 @@ Roborazzi goldens: `android/app/src/test/screenshots/` and
   `Advisory.kt` (`selectAdvisories`), `Board.kt` (`operatorAlerts`,
   `locationApplies`), `Speech.kt`.
 - **Code:** `app/MainActivity.kt`, `app/ui/MainScreen.kt`, `MainModel.kt`,
-  `RouteModel.kt`, `RoutePicker.kt` (the FROM and TO pickers), `TerminalMap.kt`, `TerminalMapLayout.kt` and `TerminalDots.kt` (its map), `RowParts.kt`,
+  `RouteModel.kt`, `RoutePicker.kt` (the FROM and TO pickers), `TerminalMap.kt` and `TerminalDots.kt` (its map), `RowParts.kt`,
   `Headlines.kt`, `FootnoteText.kt`, `TravelModeRow.kt`, `OpeningRow.kt`,
   `CarryOverNote.kt` (the one-time note after the update from saved
   commutes), `AppViewModel.kt`, `TripController.kt`, `TripSetup.kt`,

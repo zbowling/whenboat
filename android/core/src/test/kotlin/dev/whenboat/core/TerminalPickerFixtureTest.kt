@@ -10,14 +10,20 @@ import dev.whenboat.core.engine.PickerCanvas
 import dev.whenboat.core.engine.PickerGroup
 import dev.whenboat.core.engine.PickerMark
 import dev.whenboat.core.engine.PickerPoint
+import dev.whenboat.core.engine.TerminalDot
+import dev.whenboat.core.engine.TerminalMapSpace
+import dev.whenboat.core.engine.TerminalMapUi
+import dev.whenboat.core.engine.drawnDots
 import dev.whenboat.core.engine.pickerGoes
 import dev.whenboat.core.engine.pickerGroups
 import dev.whenboat.core.engine.pickerLabels
 import dev.whenboat.core.engine.pickerLane
 import dev.whenboat.core.engine.pickerOpening
 import dev.whenboat.core.engine.pickerSections
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.boolean
 import kotlinx.serialization.json.double
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
@@ -34,6 +40,8 @@ class TerminalPickerFixtureTest {
     private fun bends(e: JsonElement?) = e!!.jsonArray.map { it.jsonArray[0].jsonPrimitive.double to it.jsonArray[1].jsonPrimitive.double }
 
     private fun JsonObject.number(name: String) = get(name)!!.jsonPrimitive.double
+
+    private fun JsonObject.flag(name: String) = get(name)!!.jsonPrimitive.boolean
 
     private fun JsonObject.each(
         family: String,
@@ -82,6 +90,32 @@ class TerminalPickerFixtureTest {
             val want = c["groups"]!!.jsonArray.map { it.jsonObject }.map { PickerGroup(strings(it["ids"]), it.number("x"), it.number("y")) }
             assertEquals(want, pickerGroups(points), id)
         }
+
+    @Test
+    fun dots() {
+        val all = doc["dots"]!!.jsonObject
+        val space =
+            TerminalMapSpace(
+                all.number("width"),
+                all.number("height"),
+                at = { lat, lon -> lon to lat },
+                textWidth = { it.length * all.number("charWidth") },
+                textHeight = all.number("textHeight"),
+            )
+        all.each("cases") { c, id ->
+            val dots =
+                c["dots"]!!.jsonArray.map { it.jsonObject }.map {
+                    TerminalDot(it["id"].str!!, it.number("y"), it.number("x"), it["short"].str!!, it.flag("reached"))
+                }
+            val you = (c["you"] as? JsonArray)?.let { (x, y) -> y.jsonPrimitive.double to x.jsonPrimitive.double }
+            val want =
+                c["drawn"]!!.jsonArray.map { it.jsonObject }.map {
+                    listOf(strings(it["ids"]), it.flag("many"), it.flag("open"), it["name"].str, it["side"].str)
+                }
+            val ui = TerminalMapUi(dots, c["selected"].str, c["from"].str, you = you)
+            assertEquals(want, drawnDots(ui, space, "en").map { listOf(it.ids, it.many, it.open, it.name, it.side?.wire) }, id)
+        }
+    }
 
     @Test
     fun labels() {

@@ -2777,6 +2777,7 @@ export function boot() {
         from,
         to: route?.to ?? (toSel.value || null),
         destinations: from ? destinationsFrom(from).map((t) => t.id) : [],
+        known: Boolean(from && terms.get(from)?.destinations.length),
         near: here.nearYou([...terms.keys()]),
         closest: here.closest(),
         supported: here.supported,

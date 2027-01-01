@@ -1,17 +1,9 @@
 // Where each dot and name goes on the terminal picker's map: which terminals
 // share a dot, and what it is called (docs/flows/terminal-picker.md). Pure: the
 // map says where a place is on screen, in dp, and how wide a name is.
-package dev.whenboat.app.ui
+// Pinned by picker/cases.json.
+package dev.whenboat.core.engine
 
-import dev.whenboat.core.engine.LabelSide
-import dev.whenboat.core.engine.PICKER_APART
-import dev.whenboat.core.engine.PickerArea
-import dev.whenboat.core.engine.PickerCanvas
-import dev.whenboat.core.engine.PickerGroup
-import dev.whenboat.core.engine.PickerMark
-import dev.whenboat.core.engine.PickerPoint
-import dev.whenboat.core.engine.pickerGroups
-import dev.whenboat.core.engine.pickerLabels
 import kotlin.math.abs
 import kotlin.math.hypot
 
@@ -19,9 +11,6 @@ import kotlin.math.hypot
 private const val SAME_PLACE = 0.0005
 private const val DOT = 10.0
 private const val GAP = 3.0
-
-/** The map's credit is along its lower edge: names stay above it. */
-private const val CREDIT = 22.0
 
 /** A terminal on the map, at its latitude and longitude. */
 data class TerminalDot(
@@ -46,13 +35,7 @@ data class TerminalMapUi(
     val you: Pair<Double, Double>? = null,
 )
 
-/** The words on a dot that stands for more than one place. */
-class TerminalMapWords(
-    val two: (String, String) -> String,
-    val area: (PickerArea) -> String,
-)
-
-/** The map's size in dp, and where a place is on it. */
+/** The map's size in dp that names may use, and where a place is on it. */
 class TerminalMapSpace(
     val width: Double,
     val height: Double,
@@ -100,7 +83,7 @@ private class Joined(
 private fun joined(
     ui: TerminalMapUi,
     space: TerminalMapSpace,
-    words: TerminalMapWords,
+    lang: String,
 ): List<Joined> {
     val places = places(ui.dots)
 
@@ -119,8 +102,8 @@ private fun joined(
         val name =
             when (leads.size) {
                 1 -> first
-                2 -> words.two(first, leads[1].short)
-                else -> words.area(areaOf(g.ids.first()))
+                2 -> listOfWords(lang, leads.map { it.short })
+                else -> tr(lang, "picker.area.${areaOf(g.ids.first()).wire}")
             }
         val all = here.flatten()
         Joined(g, all, leads.size > 1, open(all), name, first)
@@ -134,10 +117,10 @@ private fun joined(
 fun drawnDots(
     ui: TerminalMapUi,
     space: TerminalMapSpace,
-    words: TerminalMapWords,
+    lang: String,
 ): List<DrawnDot> {
-    val dots = joined(ui, space, words)
-    val canvas = PickerCanvas(DOT, GAP, space.width, space.height - CREDIT)
+    val dots = joined(ui, space, lang)
+    val canvas = PickerCanvas(DOT, GAP, space.width, space.height)
     // Names keep off the rider's dot too: it comes last, with no name of its own to place.
     val rider = listOfNotNull(ui.you?.let { (lat, lon) -> space.at(lat, lon).let { (x, y) -> PickerMark(x, y, 0.0, 0.0) } })
 

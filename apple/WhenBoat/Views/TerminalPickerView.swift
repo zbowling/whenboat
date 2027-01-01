@@ -52,6 +52,7 @@ struct TripPickerSheet: View {
                                 height: wide ? nil : space.size.height * Self.share)
                     }
                     VStack(spacing: 0) {
+                        if points.isEmpty { noMap }
                         card
                         list
                     }
@@ -70,6 +71,17 @@ struct TripPickerSheet: View {
         }
         // Room for the map beside the list on an iPad.
         .presentationSizing(.page)
+    }
+
+    /// No travel table, so nowhere to put the dots. A map hidden for large text says nothing.
+    private var noMap: some View {
+        Text(tr("mapOff"))
+            .font(.wbZone).foregroundStyle(WB.ink2)
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.horizontal, WB.Metric.gutter)
+            .padding(.vertical, 12)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(WB.panel)
     }
 
     // MARK: The terminals
@@ -155,7 +167,8 @@ struct TripPickerSheet: View {
         let listed = listed
         let close = close
         let reached = Set(listed.map(\.id))
-        let selected = tapped.first ?? current
+        // One no ferry goes to has a card, and the map keeps the terminal it was on.
+        let selected = tapped.first(where: reached.contains) ?? current
         // Where room runs out, the names that matter most are placed first.
         func rank(_ id: String) -> Int {
             if id == selected { return 0 }

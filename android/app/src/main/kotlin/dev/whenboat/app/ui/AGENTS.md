@@ -220,7 +220,6 @@ Up: [android](../../../../../../../../AGENTS.md)
 - [RoutePicker.kt](RoutePicker.kt): The terminal picker: a sheet with a map of the ferry terminals and the list of their names
 - [TerminalDots.kt](TerminalDots.kt): The dots, names and ferry lines over the terminal picker's map, and the rider's own dot, which is only ever drawn here
 - [TerminalMap.kt](TerminalMap.kt): The terminal picker's map: the Live boats 2D basemap in quiet colors, under the dots of TerminalDots.kt
-- [TerminalMapLayout.kt](TerminalMapLayout.kt): Where each dot and name goes on the terminal picker's map: which terminals share a dot, and what it is called
 
 ### [Timetable data: an answer with no signal](../../../../../../../../../docs/flows/timetable-data.md)
 

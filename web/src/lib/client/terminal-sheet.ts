@@ -21,8 +21,10 @@ export interface TerminalSheetView {
   terminals: readonly PickerTerminal[];
   from: string | null;
   to: string | null;
-  /** Where the ferries go from FROM. */
+  /** What TO can be: every other terminal while the timetable doesn't say. */
   destinations: readonly string[];
+  /** The timetable says where the ferries go from FROM. */
+  known: boolean;
   /** The engine's `nearYou`, quickest first. */
   near: readonly string[];
   /** The located terminal. */
@@ -54,22 +56,33 @@ export function createTerminalSheet(deps: {
   const t = (key: string, params: Record<string, string> = {}) => tr(uiLang(), key, params);
 
   let stop: Stop = "from";
-  let selected: string | null = null;
+  /** The terminals on the card. */
+  let tapped: readonly string[] = [];
   let map: TerminalMap | null = null;
   let points = new Map<string, { lat: number; lon: number }>();
   /** Counts the openings: what loads for one that closed is dropped. */
   let opening = 0;
   let shows: "near" | "all" | "trip" | "closer" = "all";
 
+  const pane = $("terminal-map");
+  const room = new ResizeObserver(() => {
+    if (!dlg.open || !pane.clientHeight) return;
+    room.disconnect();
+    void openMap();
+  });
+
+  const current = (v: TerminalSheetView) => (stop === "from" ? v.from : v.to);
   const byId = (v: TerminalSheetView, id: string) => v.terminals.find((x) => x.id === id);
   const shorts = (v: TerminalSheetView, ids: readonly string[]) =>
     v.terminals.filter((x) => ids.includes(x.id)).map((x) => x.shortName);
   const goes = (v: TerminalSheetView, x: PickerTerminal) => pickerGoes(uiLang(), shorts(v, x.destinations));
   const close = (v: TerminalSheetView) => (v.near.length ? v.near : v.closest ? [v.closest] : []);
 
+  const reached = (v: TerminalSheetView, id: string) => stop === "from" || v.destinations.includes(id);
+
   function row(v: TerminalSheetView, id: string, sub: string) {
     const x = byId(v, id);
-    const on = id === (stop === "from" ? v.from : v.to) && !(stop === "from" && v.automatic && v.granted);
+    const on = id === current(v) && !(stop === "from" && v.automatic && v.granted);
     return h(
       "button",
       { type: "button", class: "terminal-row", "data-terminal": id, "aria-pressed": String(on) },
@@ -146,12 +159,19 @@ export function createTerminalSheet(deps: {
   }
 
   /** The terminals at a tapped dot, each with its button. Not for the one already picked. */
-  function drawCard(v: TerminalSheetView, ids: readonly string[]) {
-    const current = stop === "from" ? v.from : v.to;
-    const some = ids.length > 1 || (ids.length === 1 && ids[0] !== current);
+  function drawCard(v: TerminalSheetView) {
+    const ids = tapped;
+    const key = JSON.stringify([uiLang(), stop, ids, current(v), v.from, v.destinations, v.terminals]);
+    if (card.dataset.key === key) return;
+    card.dataset.key = key;
+    const some = ids.length > 1 || (ids.length === 1 && ids[0] !== current(v));
+    const held = card.contains(document.activeElement)
+      ? ((document.activeElement as HTMLElement).dataset.terminal ?? "")
+      : null;
     show(card, some);
     if (!some) {
       card.replaceChildren();
+      if (held !== null) list.querySelector<HTMLElement>('[aria-pressed="true"]')?.focus({ preventScroll: true });
       return;
     }
     const from = v.from ? (byId(v, v.from)?.shortName ?? "") : "";
@@ -159,7 +179,7 @@ export function createTerminalSheet(deps: {
       ...ids.flatMap((id) => {
         const x = byId(v, id);
         if (!x) return [];
-        const open = stop === "from" || v.destinations.includes(id);
+        const open = reached(v, id);
         const sub = stop === "from" ? goes(v, x) : open || id === v.from ? "" : t("picker.noFerry", { name: from });
         return [
           h("h3", { tabindex: "-1" }, x.name),
@@ -174,25 +194,31 @@ export function createTerminalSheet(deps: {
         ].filter((n) => n !== null);
       }),
     );
+    // The timetable or the location changed under a focused button.
+    if (held !== null)
+      (card.querySelector<HTMLElement>(`[data-terminal="${held}"]`) ?? card.querySelector<HTMLElement>("h3"))?.focus({
+        preventScroll: true,
+      });
   }
 
   function drawMap(v: TerminalSheetView) {
     if (!map) return;
     const near = close(v);
-    const reached = (id: string) => stop === "from" || v.destinations.includes(id);
+    // One no ferry goes to has a card, and the map keeps the terminal it was on.
+    const selected = tapped.find((id) => reached(v, id)) ?? current(v);
     // Where room runs out, the names that matter most are placed first.
     const rank = (id: string) =>
-      id === selected ? 0 : stop === "to" && id === v.from ? 1 : !reached(id) ? 5 : near.includes(id) ? 2 : 3;
+      id === selected ? 0 : stop === "to" && id === v.from ? 1 : !reached(v, id) ? 5 : near.includes(id) ? 2 : 3;
     const dots = v.terminals
       .flatMap((x) => {
         const p = points.get(x.id);
-        return p ? [{ id: x.id, ...p, short: x.shortName, reached: reached(x.id) }] : [];
+        return p ? [{ id: x.id, ...p, short: x.shortName, reached: reached(v, x.id) }] : [];
       })
       .sort((a, b) => rank(a.id) - rank(b.id));
     const lines: [string, string][] =
       stop === "from"
         ? (selected ? (byId(v, selected)?.destinations ?? []) : []).map((d) => [selected ?? "", d])
-        : v.destinations.map((d) => [v.from ?? "", d]);
+        : (v.known ? v.destinations : []).map((d) => [v.from ?? "", d]);
     map.draw({ dots, selected, from: stop === "to" ? v.from : null, lines, you: v.you });
     drawView(v);
   }
@@ -237,15 +263,12 @@ export function createTerminalSheet(deps: {
         host: $("terminal-canvas"),
         dots: $("terminal-dots"),
         apiBase: deps.apiBase,
-        labels: {
-          you: t("picker.you"),
-          two: ([first, last]) => tr(uiLang(), "list.and", { list: first, last }),
-          area: heading,
-        },
+        lang: uiLang,
+        you: t("picker.you"),
         onTap: (ids) => {
           const v = deps.view();
-          selected = ids[0] ?? null;
-          drawCard(v, ids);
+          tapped = ids;
+          drawCard(v);
           drawMap(v);
           side.scrollTop = 0;
           (card.querySelector<HTMLElement>("button") ?? card.querySelector<HTMLElement>("h3"))?.focus({
@@ -289,6 +312,7 @@ export function createTerminalSheet(deps: {
   });
   dlg.addEventListener("close", () => {
     opening++;
+    room.disconnect();
     map?.remove();
     map = null;
   });
@@ -297,9 +321,9 @@ export function createTerminalSheet(deps: {
     open(which: Stop) {
       const v = deps.view();
       stop = which;
-      selected = which === "from" ? v.from : v.to;
       setText($("terminal-title"), t(which === "from" ? "picker.from" : "picker.to"));
-      drawCard(v, []);
+      tapped = [];
+      drawCard(v);
       drawList(v);
       show(wide, false);
       const keys = document.activeElement?.matches(":focus-visible") ?? false;
@@ -307,13 +331,15 @@ export function createTerminalSheet(deps: {
       side.scrollTop = 0;
       // On the choice in use; with a finger or a mouse, the list stays at its top.
       list.querySelector<HTMLElement>('[aria-pressed="true"]')?.focus({ preventScroll: !keys });
-      void openMap();
+      // Large text or a low window hides the map: nothing of it loads until it has room.
+      room.observe(pane);
     },
     /** The timetable or the location changed while it is open. */
     update() {
       if (!dlg.open) return;
       const v = deps.view();
       drawList(v);
+      drawCard(v);
       drawMap(v);
     },
   };
