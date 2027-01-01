@@ -39,7 +39,7 @@ S=.agents/skills/whenboat-release/scripts
 # 1. bump CURRENT_PROJECT_VERSION (apple/project.yml, then xcodegen) and versionCode;
 #    commit it last on a branch, open its pull request and, with the owner's go-ahead, merge
 #    it by rebase (or push release/<version>, for a release without main's newer work)
-git fetch origin && git worktree add --detach <scratch>/release-N <bump-sha>   # outside the repo, at the bump's commit on main
+git fetch origin && git worktree add --detach <scratch>/release-N <bump-sha>   # outside the repo, at the bump's commit on main or release/<version>
 # 2. Apple: archive and check (CI must be green), then upload with the owner's OK
 $S/apple-upload.sh <scratch>/release-N N <scratch>/apple-N
 SKIP_ARCHIVE=1 $S/apple-upload.sh --upload <scratch>/release-N N <scratch>/apple-N
@@ -114,8 +114,9 @@ issuer id, and the scripts refuse a folder inside a checkout.
 **CI gate.** The `apple` and `Android` workflows are path-filtered and run
 on the head commit of a push only; a merged pull request is one push. Make
 the bump the last commit of its pull request, or of its push to a release
-branch. The merge gives it a new id, so cut the release worktree at the
-commit on `main`, or the scripts stop with "no run of apple". A newer push
+branch. Cut the release worktree at the commit the run is on: the merge gives
+it a new id, so that is the one on `main`, or the one pushed to the release
+branch. At any other the scripts stop with "no run of apple". A newer push
 doesn't cancel these runs. On `main` it can still cancel `service` or `web`;
 rerun a cancelled one with `gh run rerun <id>`.
 
