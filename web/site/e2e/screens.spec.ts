@@ -38,8 +38,8 @@ const SOURCES: Record<string, string> = {
   "mac/menu-bar-popover.png": "dc8852b67054f96074f34a2b955558ef9ab342b5430b6b9601ddb25da6a87e5f",
   "woodstock/android/main-dark.png": "04190fe3620a5b24f2bf0a419ef5e25fb88ab00b937d50180bcaf7316410bc5b",
   // The board's own screenshots project writes these two (web/e2e): a board change can move them.
-  "web/desktop-light.png": "58b48a7f6465005f6c358143f1fc7ace8d5ae434af407a0bb5ba54057c5edf35",
-  "web/desktop-dark.png": "9648fd70aecc0de9667fe49a1caf55d39b242396c49841562c55f189c0cdd798",
+  "web/desktop-light.png": "d4e4672b365f3fe6fc4c27d0080ebb6c12215bf87ffe9a28d28a92b8feaf371a",
+  "web/desktop-dark.png": "e727b5b2e2d13901e37f9a0c43f0a2016b4f6210627037083f4e1c4a41f679fa",
 };
 
 test("the screenshots under the page are the ones its words describe", () => {

@@ -83,7 +83,7 @@ const es: Strings = {
         "Programar una alerta en iPhone: de San Francisco Ferry Building a Alameda Seaplane Lagoon Ferry Terminal, el ferry de las 5:20 p. m. del lunes 7 de diciembre. Trayecto a la terminal 15 min, margen para abordar 5 min, sonido bocina de barco. Alerta a las 5:00 p. m. Bocina de barco programada para las 5:00 p. m. Horario de demostración.",
       woodstock:
         "Woodstock by WhenBoat en iPhone, azul marino con un barco amarillo. Hacia Oakland, de Alameda Landing a Jack London Square. Sal en 12 min. Sal a más tardar a las 5:16 · inicio de viaje a las 5:26. Otra opción: sal a las 5:38. Luego las salidas de las 5:26, 5:48 y 6:10.",
-      web: "La versión web de WhenBoat en un navegador: de San Francisco Ferry Building a Alameda Seaplane Lagoon Ferry Terminal, con la opción de usar tu ubicación. Sal en 12 min. Sal a más tardar a las 5:00 · inicio de viaje a las 5:20. Otra opción: sal a las 5:45. Al lado, el horario del lunes 7 de diciembre, cada barco con su llegada. Horario de demostración.",
+      web: "La versión web de WhenBoat en un navegador: de San Francisco a Alameda Seaplane, con la opción de usar tu ubicación. Sal en 12 min. Sal a más tardar a las 5:00 · inicio de viaje a las 5:20. Otra opción: sal a las 5:45. Horario de demostración.",
       woodstockAndroid:
         "Woodstock by WhenBoat en Android, en modo oscuro. Hacia Oakland, de Alameda Landing a Jack London Square. Sal en 12 min. Sal a más tardar a las 5:16 · inicio de viaje a las 5:26. Otra opción: sal a las 5:38. Luego las salidas de las 5:26, 5:48 y 6:10. 8 min al muelle + 2 min de margen · Horario de demostración.",
     },

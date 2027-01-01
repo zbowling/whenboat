@@ -80,7 +80,7 @@ const vi: Strings = {
         "Đặt lời nhắc trên iPhone: từ San Francisco Ferry Building đến Alameda Seaplane Lagoon Ferry Terminal, chuyến phà 5:20 CH vào T2, 7/12. Đến bến phà 15 phút, dự phòng lên phà 5 phút, âm thanh còi tàu. Nhắc lúc 5:00 CH. Đã đặt còi tàu lúc 5:00 CH. Lịch phà demo.",
       woodstock:
         "Woodstock by WhenBoat trên iPhone, màu xanh navy với chiếc tàu vàng. Hướng Oakland, từ Alameda Landing đến Jack London Square. Đi sau 12 phút. Đi trước 5:16 · chuyến phà 5:26. Lựa chọn tiếp theo: đi trước 5:38. Sau đó là các chuyến 5:26, 5:48 và 6:10.",
-      web: "Bản web của WhenBoat trong trình duyệt: từ San Francisco Ferry Building đến Alameda Seaplane Lagoon Ferry Terminal, kèm lời mời dùng vị trí của bạn. Đi sau 12 phút. Đi trước 5:00 · chuyến phà 5:20. Lựa chọn tiếp theo: đi trước 5:45. Bên cạnh là lịch phà Thứ Hai, 7 tháng 12, mỗi chuyến kèm giờ đến. Lịch phà demo.",
+      web: "Bản web của WhenBoat trong trình duyệt: từ San Francisco đến Alameda Seaplane, kèm lời mời dùng vị trí của bạn. Đi sau 12 phút. Đi trước 5:00 · chuyến phà 5:20. Lựa chọn tiếp theo: đi trước 5:45. Lịch phà demo.",
       woodstockAndroid:
         "Woodstock by WhenBoat trên Android, chế độ tối. Hướng Oakland, từ Alameda Landing đến Jack London Square. Đi sau 12 phút. Đi trước 5:16 · chuyến phà 5:26. Lựa chọn tiếp theo: đi trước 5:38. Sau đó là các chuyến 5:26, 5:48 và 6:10. 8 phút đến bến + 2 phút dự phòng · Lịch phà demo.",
     },

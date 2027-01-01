@@ -77,7 +77,7 @@ const zhHant: Strings = {
         "在 iPhone 上設定提醒：從 San Francisco Ferry Building 到 Alameda Seaplane Lagoon Ferry Terminal，12月7日週一下午5:20 的渡輪。到碼頭 15 分鐘，登船緩衝 5 分鐘，聲音為船笛。下午5:00 提醒。已設定下午5:00 響起船笛。示範時刻表。",
       woodstock:
         "iPhone 上的 Woodstock by WhenBoat，海軍藍配一艘黃色小船。往 Oakland，從 Alameda Landing 到 Jack London Square。12 分鐘後出發。5:16 前出發 · 5:26 的渡輪。下一個選擇：5:38 前出發。接著是 5:26、5:48 和 6:10 的班次。",
-      web: "瀏覽器中的 WhenBoat 網頁版：從 San Francisco Ferry Building 到 Alameda Seaplane Lagoon Ferry Terminal，並提供使用你的位置。12 分鐘後出發。5:00 前出發 · 5:20 的渡輪。下一個選擇：5:45 前出發。旁邊是 12 月 7 日星期一的時刻表，每班船都附抵達時間。示範時刻表。",
+      web: "瀏覽器中的 WhenBoat 網頁版：從 San Francisco 到 Alameda Seaplane，並提供使用你的位置。12 分鐘後出發。5:00 前出發 · 5:20 的渡輪。下一個選擇：5:45 前出發。示範時刻表。",
       woodstockAndroid:
         "Android 上的 Woodstock by WhenBoat，深色模式。往 Oakland，從 Alameda Landing 到 Jack London Square。12 分鐘後出發。5:16 前出發 · 5:26 的渡輪。下一個選擇：5:38 前出發。接著是 5:26、5:48 和 6:10 的班次。到碼頭 8 分鐘 + 2 分鐘緩衝 · 示範時刻表。",
     },
