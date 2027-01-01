@@ -134,8 +134,9 @@ def flat(work, area, square, out, source, *rest):
     work, out, source = Path(work).resolve(), Path(out).resolve(), Path(source)
     out.mkdir(parents=True, exist_ok=True)
     job.scans(work, [(area, *map(int, square.split(",")))])
-    found = [b for b in built(work, area, square, out) if b["kind"] in ("home", "flat") and b["outline"].area < 420 and b["top"] < 14]
-    tree = sh.STRtree([b["outline"].buffer(-.5) for b in found])
+    everything = built(work, area, square, out)
+    tree = sh.STRtree([b["outline"].buffer(-.5) for b in everything])
+    found = [b for b in everything if b["kind"] in ("home", "flat") and b["outline"].area < 420 and b["top"] < 14]
     if source.is_dir():
         photos = json.loads((source / "photos.json").read_text())
         names = list(photos)
@@ -215,7 +216,10 @@ def driven(todo, drive, source, facts, spot, at_once):
         at = np.array([np.interp(when, drive["t"], drive[k]) for k in "xy"])
         ahead, eye = math.degrees(np.interp(when, drive["t"], turned)), spot(*at) + 2.2
         with tempfile.TemporaryDirectory() as tmp:
-            whole, kind = footage.frames(source, drive["told"], round(when, 3), Path(tmp))
+            try:
+                whole, kind = footage.frames(source, drive["told"], round(when, 3), Path(tmp))
+            except footage.Skipped:
+                return
             raw = footage.run("-i", whole, "-vf", f"v360={kind}:e:roll={-lean:.2f}:w={ROUND[0]}:h={ROUND[1]}:interp=lanczos", "-frames:v", 1, "-f", "rawvideo", "-pix_fmt", "bgr24", "-")
         turn = np.frombuffer(raw, "u1").reshape(ROUND[1], ROUND[0], 3)
         for n, v in some:
@@ -231,7 +235,8 @@ def driven(todo, drive, source, facts, spot, at_once):
             out[n][v] = cv2.remap(turn, x.astype("f4"), y.astype("f4"), cv2.INTER_LINEAR, borderMode=cv2.BORDER_WRAP)
     with ThreadPoolExecutor(at_once) as pool:
         list(pool.map(frame, sorted(wanted.items())))
-    return out
+    # Without the view from opposite there is nothing to line the others up with.
+    return [some[:1] + [v for v in some[1:] if v is not None] if some[0] is not None else None for some in out]
 
 
 def pictured(t, photos, names, path, source, spot):
@@ -246,7 +251,10 @@ def pictured(t, photos, names, path, source, spot):
             views.append((good, told, names[k], p))
     out, plain = [], front.OVER
     for _, told, name, p in sorted(views, key=lambda v: -v[0])[:3]:
-        im = cv2.imread(str(street.fetch(source, name, p)))
+        file = street.fetch(source, name, p)
+        im = cv2.imread(str(file)) if file else None
+        if im is None:
+            continue
         try:
             front.OVER = plain + BESIDE * bool(out)
             m, _ = front.onto(told, im.shape[1::-1], a, b, t["tall"] - front.OVER + plain, t["foot"], spot)
@@ -487,9 +495,9 @@ def over(b, a, c):
     return 0., 0.
 
 
-def gable(wall, u0, u1, low, rise, slope, paint, roof):
-    """A triangle of wall over the eaves, just before their edge, with a small roof that runs back into the one behind it. On a flat roof it stands free."""
-    out, deep, mid, edge = .4, min(6., rise / slope) if slope else 1.5, (u0 + u1) / 2, .25
+def gable(wall, u0, u1, low, rise, slope, paint, roof, here):
+    """A triangle of wall over the eaves, just before their edge, with a small roof that runs back into the one behind it. On a flat roof it stands free, and before a wider gable it is only as deep as it stands out."""
+    out, deep, mid, edge = .4, 0. if here else min(6., rise / slope) if slope else 1.5, (u0 + u1) / 2, .25
     at, face = wall.at, wall.m.face
     face([at(u0, low, out), at(u1, low, out), at(mid, low + rise, out)], paint)
     face([at(u1, low, -deep), at(u0, low, -deep), at(mid, low + rise, -deep)], paint)
@@ -522,7 +530,7 @@ def dress(m, b, t):
             gables.append((0, wall.long, peak - top, here, wall))
         elif u1 - u0 > 1.2:
             rise = min((peak - top) * grow, .6 * (u1 - u0))
-            gable(wall, u0, u1, eaves, rise, slope, paint, b.get("roof") or b["parts"][0][3])
+            gable(wall, u0, u1, eaves, rise, slope, paint, b.get("roof") or b["parts"][0][3], here)
             gables.append((u0, u1, peak - top, rise, kit.Wall(wall.m, a + wall.n * .4, c + wall.n * .4)))
     gables.sort(key=lambda g: g[1] - g[0])  # a window goes on the smallest gable around it
     parts = sorted((p for p in t["parts"] if len(p) > 4 and not (p[0] == "door" and t.get("door") == "guessed")), key=lambda p: p[0] not in ("brick", "bay"))
@@ -591,6 +599,8 @@ def show(work, area, square, out, tiles, *rest):
     forms, name = json.loads((out / "forms.json").read_text()), f"{area}-{square.replace(',', '-')}"
     if "only" in facts:
         forms = [t for t in forms if f"{t['sheet']}-{t['n']}" in facts["only"].split(",")]
+    if not forms:
+        sys.exit("no home to show: forms.json has none of them")
     forms = [forms[k] for k in np.unique(np.linspace(0, len(forms) - 1, most).astype(int))]
     (mine, stand), (_, was) = (serve.stand(folder, [name]) for folder in (tiles, Path(f"{tiles}-before")))
     _, height = job.ground(work, area)

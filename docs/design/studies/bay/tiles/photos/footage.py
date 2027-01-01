@@ -25,6 +25,7 @@ NEAR, FAR = 4, 55       # metres from a building's nearest wall
 SLOW = 1.5              # metres a second; below that the GPS doesn't tell the direction
 JUMP = 45               # metres a second no car drives: the point is wrong
 POOR = 5                # a dilution of precision above this is a poor fix
+EDGE = .1               # seconds kept away from a skipped part, more than the time between two frames
 LEVELS = 5              # metres that a good fix may be off
 TURN = 20               # degrees that two photos of a building are apart
 WIDE = 112              # degrees that a flat picture may show before its edges stretch too much
@@ -153,10 +154,14 @@ def track(path):
     # A car that stops still points where it did.
     fast = np.flatnonzero(speed > SLOW)
     if len(fast):
-        heading = heading[fast[abs(np.arange(len(t_))[:, None] - fast).argmin(1)]]
+        here = np.arange(len(t_))
+        after = np.searchsorted(fast, here).clip(0, len(fast) - 1)
+        before = (after - 1).clip(0)
+        heading = heading[np.where(here - fast[before] <= abs(fast[after] - here), fast[before], fast[after])]
     # Parts that nobody may look at: FILE.skip.json beside the video lists them as [from, to] in seconds. They are taken out of the drive here, for every command.
     hidden, beside = np.zeros(len(t_), bool), Path(path).with_suffix(".skip.json")
-    for a, b in json.loads(beside.read_text()) if beside.exists() else ():
+    told["skip"] = json.loads(beside.read_text()) if beside.exists() else []
+    for a, b in told["skip"]:
         hidden |= (t_ >= a) & (t_ <= b)
     hold = ~hidden
     if not hold.any():
@@ -191,8 +196,14 @@ def sphere(tracks, share=None):
     return np.vstack([np.hstack([whole(a), b, whole(c)]) for a, b, c in faces]), share
 
 
+class Skipped(Exception):
+    """A moment in a part of the video that nobody may look at."""
+
+
 def frames(path, told, at, folder):
     """What the camera saw at a moment, as a file ffmpeg can turn, and its projection."""
+    if any(a - EDGE <= at <= b + EDGE for a, b in told.get("skip", ())):
+        raise Skipped(at)
     videos = [s["index"] for s in told["streams"] if s["codec_type"] == "video" and s.get("width", 0) > 1000]
     if len(videos) == 1:
         run("-ss", at, "-i", path, "-map", f"0:{videos[0]}", "-frames:v", 1, folder / "all.png")
@@ -318,11 +329,16 @@ def cut(queue, name, *rest):
         with tempfile.TemporaryDirectory() as tmp:
             for dt in (-.12, 0, .12):  # the sharpest of three
                 at = max(0, d["t"][k] + dt)
-                picture, kind = frames(files[n], d["told"], round(at, 3), Path(tmp))
+                try:
+                    picture, kind = frames(files[n], d["told"], round(at, 3), Path(tmp))
+                except Skipped:
+                    continue
                 heading = np.degrees(np.interp(at, d["t"], np.unwrap(np.radians(d["heading"]))))
                 im = view(picture, kind, look - heading - mount, up, fov, float(facts.get("lean", d["lean"])))
                 if best is None or sharp(im) > best[0]:
                     best = sharp(im), im, at
+            if best is None:
+                continue
             sure, im, at = best
             im, hidden = blur(im) if blur else (im, None)
             cv2.imwrite(f"{tmp}/photo.jpg", im, [cv2.IMWRITE_JPEG_QUALITY, 92])
@@ -379,6 +395,8 @@ def mounted(*rest):
         d = track(path)
         lean = d["lean"]
         for at in straight(d):
+            if any(a - EDGE <= at + dt <= b + EDGE for a, b in d["told"]["skip"] for dt in (0, .5)):
+                continue
             with tempfile.TemporaryDirectory() as tmp:
                 seen_ = {}
                 for dt in (0, .5):

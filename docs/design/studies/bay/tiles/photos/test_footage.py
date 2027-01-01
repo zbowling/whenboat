@@ -86,6 +86,18 @@ def around(im, yaw, pitch, fov, w=4096):
     return cv2.remap(im, u.astype("f4"), v.astype("f4"), cv2.INTER_AREA, borderMode=cv2.BORDER_CONSTANT, borderValue=(120, 120, 120))
 
 
+def skipped():
+    """No frame is decoded in a skipped part, nor so close to it that the next frame is in it."""
+    told = dict(skip=[[10, 20]], streams=[])
+    for at in (9.95, 10, 15, 20.05):
+        try:
+            footage.frames("nothing", told, at, Path("."))
+        except footage.Skipped:
+            continue
+        raise AssertionError(f"{at} s was decoded")
+    print("skipped parts: ok")
+
+
 def drive(photo, queue, name):
     """Along the building's nearest street at 9 m/s, a picture a second, with a few bad points at the start."""
     import job, shapely as sh
@@ -129,5 +141,6 @@ if __name__ == "__main__":
     packets()
     level()
     axis()
+    skipped()
     if len(sys.argv) > 3:
         drive(*sys.argv[1:4])
