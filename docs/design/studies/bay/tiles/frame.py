@@ -15,6 +15,9 @@ FLAT = .00012  # the tiles' own: 4 real metres above the water, as high as a fer
 
 SIDE = .02    # a tile, in metres of the table: 720 real metres
 EDGE = 130    # real metres read around a tile
+# The scans count their degrees in NAD 83, and the maps in WGS 84. In metres east and north, this is how far that puts a scan
+# off the maps, measured where buildings stand. By the definitions it is 1.5 and -.2.
+SCAN = 1., -.2
 CELL = .5
 
 # San Francisco's tiles end at the south wall of the Presidio, Presidio Heights' and the Panhandle's Lyon Street, Buena Vista Park,
@@ -110,6 +113,12 @@ def table(lon, lat):
 
 def degrees(x, y):
     return x / SCALE / X + LON, y / SCALE / Y + LAT
+
+
+def scanned(i, j):
+    """The corner of a tile's scan and photo, moved onto the maps."""
+    x, y = bounds(i, j, EDGE)[:2]
+    return x - SCAN[0], y - SCAN[1]
 
 
 def bounds(i, j, edge=0):
