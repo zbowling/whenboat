@@ -61,6 +61,8 @@ export interface EndsDeps {
   router: Router;
   /** `{api}/v1/regions/{region}/search` */
   searchUrl: string;
+  /** The timetable is real: demo data gets no address search. */
+  searchAllowed(): boolean;
   /** What is stored, with this module's draft over it. */
   ends(): Ends;
   stored(): Ends;
@@ -378,9 +380,18 @@ export function createEnds(deps: EndsDeps) {
     (again ?? list.querySelector<HTMLElement>("button"))?.focus();
   }
 
+  /** The row that opens the map offers an address only where the map has the field. */
+  function drawPinRow(side: Side) {
+    const words = one(sheets[side], "[data-pin] span", HTMLElement);
+    const key = placeSearch.usable() ? "ends.findPlace" : "ends.dropPin";
+    words.dataset.i18n = `engine:${key}`;
+    setText(words, t(key));
+  }
+
   function drawSheet(side: Side, v: EndsView) {
     const dlg = sheets[side];
     const offline = !navigator.onLine || mapFailed;
+    drawPinRow(side);
     show(one(dlg, "[data-pin]", HTMLElement), !offline && !isFull(deps.ends()));
     show(one(dlg, "[data-offline]", HTMLElement), offline);
     drawPlaces(side, v);
@@ -649,6 +660,7 @@ export function createEnds(deps: EndsDeps) {
   /** Flow: docs/flows/arrive-by.md#find-an-address */
   const placeSearch = createPlaceSearch({
     url: deps.searchUrl,
+    allowed: () => deps.searchAllowed(),
     field: $("pin-find", HTMLInputElement),
     box: $("pin-search"),
     list: $("pin-found"),
@@ -701,6 +713,7 @@ export function createEnds(deps: EndsDeps) {
     pin = null;
     placeSearch.clear();
     $("pin-map").replaceChildren();
+    if (side) drawPinRow(side);
     // The row that opened the map is gone after the last place there is room for, or with no connection: the focus
     // goes to the place in use, else to the sheet's Done or Close.
     if (!side || !isOpen(side) || !one(sheets[side], "[data-pin]", HTMLElement).hidden) return;

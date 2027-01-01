@@ -43,7 +43,8 @@ struct AddressField: View {
         .frame(maxWidth: 480)
         .padding(.horizontal, WB.Metric.narrowGutter)
         .padding(.vertical, 8)
-        .task(id: text) { await ask() }
+        // A pick ends a question still open, even when its name is the text already there.
+        .task(id: [text, picked]) { await ask() }
     }
 
     private func ask() async {

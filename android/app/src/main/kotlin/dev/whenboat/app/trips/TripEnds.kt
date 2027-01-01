@@ -37,9 +37,12 @@ data class SavedPlace(
 
         private val SPACES = Regex("[\\p{Z}\\p{Cc}]+")
 
-        /** The first [NAME_LENGTH] characters. An emoji or a letter with its accents is one, never cut in half. */
-        fun cut(name: String): String {
-            val end = BreakIterator.getCharacterInstance().apply { setText(name) }.next(NAME_LENGTH)
+        /** The first [longest] characters. An emoji or a letter with its accents is one, never cut in half. */
+        fun cut(
+            name: String,
+            longest: Int = NAME_LENGTH,
+        ): String {
+            val end = BreakIterator.getCharacterInstance().apply { setText(name) }.next(longest)
             return if (end == BreakIterator.DONE) name else name.take(end)
         }
 

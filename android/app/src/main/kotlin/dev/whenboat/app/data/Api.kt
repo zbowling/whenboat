@@ -157,17 +157,19 @@ class HttpWhenBoatApi(
     override suspend fun travel(
         path: String,
         body: String,
-    ): TravelReply = ask(path, body)
+    ): TravelReply = ask(path, body, HTTP_BAD_REQUEST, HTTP_NOT_FOUND)
 
     /** The text is in the body, never in the address. */
     override suspend fun search(
         path: String,
         body: String,
-    ): TravelReply = ask(path, body)
+    ): TravelReply = ask(path, body, HTTP_NOT_FOUND)
 
+    /** [refusals]: the answers that mean this won't work later either. */
     private suspend fun ask(
         path: String,
         body: String,
+        vararg refusals: Int,
     ): TravelReply =
         withContext(Dispatchers.IO) {
             val conn = open(path) ?: return@withContext TravelReply.Later()
@@ -175,7 +177,7 @@ class HttpWhenBoatApi(
                 conn.send(body)
                 when (conn.responseCode) {
                     HTTP_OK -> TravelReply.Ok(conn.inputStream.bufferedReader().use { it.readText() })
-                    HTTP_BAD_REQUEST, HTTP_NOT_FOUND -> TravelReply.Refused
+                    in refusals -> TravelReply.Refused
                     else -> TravelReply.Later(conn.retryAfterSeconds())
                 }
             } catch (_: IOException) {

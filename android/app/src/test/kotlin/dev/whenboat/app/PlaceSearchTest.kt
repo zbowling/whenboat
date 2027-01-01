@@ -71,6 +71,8 @@ class PlaceSearchTest {
         assertEquals("2263 Santa Clara Avenue", named("2263 Santa Clara Avenue"))
         assertEquals("2020 Martin Luther King", named("2020 Martin Luther King Jr Way"))
         assertEquals("a".repeat(24), named("a".repeat(30)))
+        // A character of two units stays whole.
+        assertEquals("界".repeat(23) + "𠮷", named("界".repeat(23) + "𠮷崎"))
         assertEquals("", named("1323 Market Street", FoundPlace.Kind.Near))
     }
 

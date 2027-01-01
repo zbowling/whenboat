@@ -3,6 +3,7 @@
 // the rider, and nothing typed is kept: only the place they use is.
 package dev.whenboat.app.data
 
+import dev.whenboat.app.trips.SavedPlace
 import dev.whenboat.core.engine.DirectionsPoint
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -27,12 +28,14 @@ data class FoundPlace(
      * What the place is called until the rider names it: as many whole words as fit.
      * The nearest number is another address, so it gives none.
      */
-    fun placeName(longest: Int): String =
-        when {
+    fun placeName(longest: Int): String {
+        val whole = SavedPlace.cut(name, longest)
+        return when {
             kind == Kind.Near -> ""
-            name.length <= longest -> name
-            else -> name.take(longest + 1).substringBeforeLast(" ", name.take(longest)).trimEnd()
+            whole == name -> name
+            else -> SavedPlace.cut(name, longest + 1).substringBeforeLast(" ", whole).trimEnd()
         }
+    }
 }
 
 sealed interface SearchReply {

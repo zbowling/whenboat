@@ -121,11 +121,11 @@ export function placeName(x: unknown): string {
   return cutName(x.replace(/[\p{Cc}\s]+/gu, " ").trim()).trim();
 }
 
-/** The first 24 characters, as a rider counts them: an emoji of several parts stays whole where the browser can tell. */
-export function cutName(name: string): string {
+/** The first `longest` characters, 24 unless said, as a rider counts them: an emoji of several parts stays whole where the browser can tell. */
+export function cutName(name: string, longest: number = END_LIMITS.name): string {
   const letters =
     "Segmenter" in Intl ? Array.from(new Intl.Segmenter().segment(name), (c) => c.segment) : Array.from(name);
-  return letters.slice(0, END_LIMITS.name).join("");
+  return letters.slice(0, longest).join("");
 }
 
 function readPlaceEnd(x: unknown, places: ReadonlySet<string>): PlaceEnd | null {
