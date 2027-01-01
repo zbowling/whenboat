@@ -466,7 +466,9 @@ class Area:
                       and self.way.intersection(h[0]).area < .3 * h[0].area]
         self.marks = [k for k in landmarks.load() if k.site.intersects(box)]
         sites = sh.union_all([k.site for k in self.marks])
-        self.homes = [h for h in self.homes if h[0].intersection(sites).area < .4 * h[0].area]
+        redrawn = [h[0].intersection(sites).area >= .4 * h[0].area for h in self.homes]
+        self.redrawn = [h[0] for h, r in zip(self.homes, redrawn) if r]
+        self.homes = [h for h, r in zip(self.homes, redrawn) if not r]
         self.home_tree = sh.STRtree([q for q, _ in self.homes])
         self.roads, self.high, self.crossings, self.parks, self.piers, self.spans, self.port, self.works, self.trails, self.docks, self.rails = [], [], [], [], [], [], [], [], [], [], []
         ways, self.lanes = [], []
@@ -1066,6 +1068,9 @@ def tile(world, high, cache, out, area, i, j):
         return far
 
     # Trees stand where the scan has something tall that is no building.
+    # The building that a landmark takes the place of is still in the scan, and would hide the trees beside it.
+    if old := [q.buffer(1.5) for q in world.redrawn if q.intersects(wide)]:
+        built = built | rasterize(old, (side, side), transform=place).astype(bool)
     crown = np.where(built, 0, grid.data["high"] - grid.data["ground"])
     # A thin scan leaves holes between the leaves.
     full = nd.grey_closing(crown, 5)
