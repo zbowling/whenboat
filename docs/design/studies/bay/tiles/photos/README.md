@@ -40,7 +40,7 @@ pip install duckdb==2.0.1 laspy[lazrs]==2.7.0 mapbox_earcut==2.1.0 numpy==2.5.3 
 - The tester needs [gltfpack](https://github.com/zeux/meshoptimizer) 1.3 in `GLTFPACK`, and scikit-learn 1.10.0 for the building fronts.
 - Cutting footage needs ffmpeg and ffprobe (`pip install static-ffmpeg` brings both), and `BAY_YOLOX` set to
   [object_detection_yolox_2022nov.onnx](https://huggingface.co/opencv/object_detection_yolox).
-- A part of a drive that nobody may look at goes into `VIDEO.skip.json` beside the video, as a list of `[from, to]` in seconds. Every command leaves it out.
+- A part of a drive that nobody may look at goes into a file beside the video, as a list of `[from, to]` in seconds. For `drive.360` the file is `drive.skip.json`. Every command leaves those parts out, and stops at a file whose name is almost right. Where one drive is in several videos, `flat` takes the others as `also=VIDEO,VIDEO`, so that what one hides is hidden in all.
 
 ## The queue
 

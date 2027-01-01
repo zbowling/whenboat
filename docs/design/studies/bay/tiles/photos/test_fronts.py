@@ -49,6 +49,7 @@ def check():
     assert kinds(one(parts=[["door", 1, 2, 0, 2.2], ["door", 5, 6, 1.1, 3.2]])[0])["door"] == 1, "a raised door without a way to it, where another has one"
     assert kinds(one(parts=[["door", 1, 2, 1.1, 3.2]])[0])["steps"] == 1, "the only door gets steps"
     assert not kinds(one(door="guessed", parts=[["door", 1, 2, 0, 2.2]])[0])["door"], "a guess that nothing leads to"
+    assert not any(kinds(one(door="guessed", parts=[["door", 1, 2, 1.1, 3.2]])[0]).values()), "nor does it get steps of its own"
     assert kinds(one(parts=[["win", 1, 2, 1, 2.5], ["win", 3, 9, 1, 2.5]])[0])["win"] == 2
     many = {k: front(c, Mesh()) for k, c in CASES.items()}
     assert max(many.values()) < MOST, many

@@ -8,7 +8,7 @@ job.py submit QUEUE WORK NAME by=words            hand it to the tester; tokens=
 job.py list QUEUE                                 every job and its state, most important first
 
 README.md beside this file has the format of a job folder. Nothing in the repository changes."""
-import ast, builtins, hashlib, importlib, json, math, os, subprocess, sys, time
+import ast, builtins, hashlib, importlib, json, math, os, re, subprocess, sys, time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from types import SimpleNamespace
@@ -66,6 +66,8 @@ def lint(path):
             names, of = {a.name for a in n.names}, "." * n.level + (n.module or "") if isinstance(n, ast.ImportFrom) else None
             if not (names <= {"math"} if of is None else of == "math" and names <= DOTS or of == "landmarks" and names == {"kit"} or of == "landmarks.kit" and names <= KIT):
                 out.append(f"line {n.lineno}: imports {', '.join(sorted(names))}, and only math and kit.py are allowed")
+        elif isinstance(n, ast.Attribute) and not isinstance(n.ctx, ast.Load):
+            out.append(f"line {n.lineno}: changes {n.attr} of something, and a drawing may only read")
         elif isinstance(n, ast.Attribute) and n.attr not in DOTS or isinstance(n, ast.Name) and (n.id.startswith("__") or hasattr(builtins, n.id) and n.id not in NAMES):
             out.append(f"line {n.lineno}: uses {n.attr if isinstance(n, ast.Attribute) else n.id}")
         elif isinstance(n, (ast.ClassDef, ast.Match, ast.With, ast.Try, ast.AsyncFunctionDef)):
@@ -156,7 +158,8 @@ def photo(queue, name, file, *facts):
     facts = dict(a.split("=", 1) for a in facts)
     im = ImageOps.exif_transpose(Image.open(file)).convert("RGB")
     im.thumbnail((1600, 1600))
-    n = f"{len(told['photos']) + 1:02}.jpg"
+    taken = [p["file"] for p in told["photos"]] + [p.name for p in (job / "photos").glob("*")]
+    n = f"{max((int(m[0]) for t in taken if (m := re.match(r'[0-9]+', t))), default=0) + 1:02}.jpg"
     im.save(job / "photos" / n, quality=88)
     at = [float(v) for v in facts["at"].split(",")] if "at" in facts else None
     told["photos"].append(dict(file=n, at=at, **{k: float(facts[k]) for k in ("look", "up", "fov", "eye") if k in facts},
@@ -397,6 +400,7 @@ def look(queue, work, name, out=None):
     up = min(tall * f.TALL / f.SCALE * .4, wide)
     at = f"x={((x0 + x1) / 2 - mark.x) / f.SCALE:.6f}&z={-((y0 + y1) / 2 - mark.y) / f.SCALE:.6f}&w={W}&h={H}&zoom={1 / wide:.1f}"
     jobs, rows = [], []
+    base = float(np.min(height(*np.asarray(sh.segmentize(mark.site.exterior, 5).coords).T)))
     for k, p in enumerate(told["photos"]):
         if not p.get("at"):
             rows.append((p, None))
@@ -404,7 +408,9 @@ def look(queue, work, name, out=None):
         x, y = (float(v) for v in f.table(*p["at"]))
         w, h = Image.open(job / "photos" / p["file"]).size
         tall_ = round(W * h / w)
-        jobs.append(dict(query=f"glb=/@fs{out}/model.glb&eye={x - mark.x:.2f},{p.get('eye', EYE):.2f},{mark.y - y:.2f}&look={p.get('look', 0)}&up={p.get('up', 0)}&fov={p.get('fov', 70)}&w={W}&h={tall_}",
+        # The model's own zero is the lowest ground of its site, and the camera stood on the street.
+        up_ = (float(height(np.array([x]), np.array([y]))[0]) - base) * f.SCALE / f.TALL
+        jobs.append(dict(query=f"glb=/@fs{out}/model.glb&eye={x - mark.x:.2f},{p.get('eye', EYE) + up_:.2f},{mark.y - y:.2f}&look={p.get('look', 0)}&up={p.get('up', 0)}&fov={p.get('fov', 70)}&w={W}&h={tall_}",
                          out=str(out / f"photo-{k}.png")))
         rows.append((p, out / f"photo-{k}.png"))
     sides = (*((k * 90 - mark.turn + 0) % 360 for k in range(4)),)
@@ -487,9 +493,12 @@ def submit(queue, work, name, *facts):
     told["drawing"] = sha(job / f"{name}.py")
     if "tokens" in facts:
         told.setdefault("spent", []).append(dict(at=time.time(), by=by, tokens=int(facts["tokens"])))
-    note(told, "submitted", by, "submitted")
-    write(job, told)
-    (job / "claim").unlink(missing_ok=True)
+    import plan
+    # Whoever hands out jobs sees the old state with the claim, or the new one without.
+    with plan.alone(queue):
+        note(told, "submitted", by, "submitted")
+        write(job, told)
+        (job / "claim").unlink(missing_ok=True)
     print(name, "submitted")
 
 

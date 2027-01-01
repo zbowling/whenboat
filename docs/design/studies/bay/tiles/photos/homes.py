@@ -1,8 +1,9 @@
 """Ordinary homes from a drive, with one short look each: code flattens their fronts onto one sheet, a model fills in a line a home, and code draws it.
 
-homes.py flat WORK AREA I,J OUT VIDEO [from=S] [to=S] [mount=D] [lean=D] [most=N] [keep=yes]   sheets of fronts along a part of a drive, in seconds: OUT/sheet-N.jpg and OUT/homes.json.
+homes.py flat WORK AREA I,J OUT VIDEO [from=S] [to=S] [also=VIDEO,...] [mount=D] [lean=D] [most=N] [keep=yes]   sheets of fronts along a part of a drive, in seconds: OUT/sheet-N.jpg and OUT/homes.json.
                                                                         keep=yes saves the cut views, to put sheets together again without the video
-homes.py flat WORK AREA I,J OUT PHOTOS [most=N]                          the same from street.py's folder of public photos
+                                                                        also= names the other videos of the same drive, so that what they hide is hidden here too
+homes.py flat WORK AREA I,J OUT PHOTOS [most=N] [turn=D]                 the same from street.py's folder of public photos. TURN as in street.py, for cameras that looked to the side
 homes.py read OUT MODEL [at=N] [url=BASE] [key=NAME] [name=LABEL] [answer=short]   asks a model for each sheet, N at once, and writes OUT/read-MODEL.json, OUT/cost-MODEL.json and OUT/forms.json.
                                                                         Without url it runs the `claude` command. With it, any server that speaks OpenAI's chat format,
                                                                         also a local one, with the key from the environment variable NAME.
@@ -67,15 +68,21 @@ LETTERS = dict(w="win", a="arch", d="door", g="garage", b="bay", p="porch", s="s
 
 def built(work, area, square, out, tiles=None, homes=None):
     """Runs build.py on one square, with the homes of a file like seen/homes.json, or with that one. Without `tiles` it stops once it knows the buildings and returns them."""
+    data = work / "data"
+    if not (data / "inland.wkt").exists():
+        # Only make.py, with every area's maps, can tell where land goes on without tiles. A line that is nowhere near stands in for it, in a folder of this run's own.
+        data = out / "data"
+        data.mkdir(parents=True, exist_ok=True)
+        for p in (work / "data").iterdir():
+            if not (data / p.name).exists():
+                (data / p.name).symlink_to(p.resolve())
+        (data / "inland.wkt").write_text("MULTILINESTRING ((900000 900000, 900100 900000))")
     path = out / f"buildings-{area}-{square.replace(',', '-')}.pkl"
     if tiles is None and path.exists():
         return pickle.loads(path.read_bytes())
     code = ("import sys,runpy;sys.path[:0]=[{0!r},{1!r}];import homes;{2};sys.argv=['build.py',{3!r},{4!r},{5!r},{6!r},{7!r}];"
-            "runpy.run_path({0!r}+'/build.py',run_name='__main__')").format(str(HERE.parent), str(HERE), "pass" if tiles else f"homes.stop({str(path)!r})", str(work / "data"), str(work / "scans"), str(tiles or out / "none"), area, square)
+            "runpy.run_path({0!r}+'/build.py',run_name='__main__')").format(str(HERE.parent), str(HERE), "pass" if tiles else f"homes.stop({str(path)!r})", str(data), str(work / "scans"), str(tiles or out / "none"), area, square)
     (tiles or out / "none").mkdir(parents=True, exist_ok=True)
-    if not (edge := work / "data/inland.wkt").exists():
-        # Only make.py, with every area's maps, can tell where land goes on without tiles. This says nowhere near; make.py writes over it.
-        edge.write_text("MULTILINESTRING ((900000 900000, 900100 900000))")
     done = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, env=dict(os.environ, BAY_HOMES=str(homes or homefronts.FILE)))
     if done.returncode or tiles is None and not path.exists():
         sys.exit(done.stderr[-2000:])
@@ -133,9 +140,12 @@ def flat(work, area, square, out, source, *rest):
         drive = footage.track(source)
         ok = (drive["t"] >= float(facts.get("from", 0))) & (drive["t"] <= float(facts.get("to", 1e9)))
         path, when = np.column_stack([drive["x"], drive["y"]])[ok], drive["t"][ok]
+    # What one video hides is hidden in all of the drive's.
+    hide = [footage.track(Path(p))["private"] for p in facts.get("also", "").split(",") if p] if drive else []
+    private = np.vstack([drive["private"], *hide]) if drive else np.empty((0, 2))
     todo = []
     for b in found:
-        if drive and np.linalg.norm(drive["private"] - b["middle"], axis=1).min() < AWAY:
+        if len(private) and np.linalg.norm(private - b["middle"], axis=1).min() < AWAY:
             continue
         if side := street_side(b, path, TreeOf(tree, b["outline"])):
             a, c, high, k = side
@@ -149,12 +159,12 @@ def flat(work, area, square, out, source, *rest):
 
     began, at_once = time.time(), int(facts.get("at", 4))
     # Saved views are for these homes of this drive only: a part that is hidden since then must not come back with them.
-    saved, same = out / "views.pkl", sameness(source, todo, drive)
+    saved, same = out / "views.pkl", sameness(source, todo, private)
     was = pickle.loads(saved.read_bytes()) if facts.get("keep") == "yes" and saved.exists() else ()
     if len(was) == 3 and was[0] == same:
         todo, views = was[1:]
     else:
-        views = driven(todo, drive, source, facts, spot, at_once) if drive else [pictured(t, photos, names, path, source, spot) for t in todo]
+        views = driven(todo, drive, source, facts, spot, at_once) if drive else [pictured(t, photos, names, path, source, spot, float(facts.get("turn", 0))) for t in todo]
     if facts.get("keep") == "yes":
         saved.write_bytes(pickle.dumps((same, todo, views)))
     hide = None
@@ -179,11 +189,12 @@ def flat(work, area, square, out, source, *rest):
     print(len(todo), "homes on", math.ceil(len(todo) / ACROSS / DOWN), "sheets,", round(time.time() - began), "s of cutting")
 
 
-def sameness(source, todo, drive):
+def sameness(source, todo, private):
     """What has to be unchanged for saved views to be used again: the file, the homes, and what of the drive is hidden."""
-    skip, told = source.with_suffix(".skip.json"), source if source.is_file() else source / "photos.json"
-    return hashlib.sha256(repr((source.name, told.stat().st_size, told.stat().st_mtime_ns, skip.read_text() if skip.exists() else None, [(t["seed"], t["a"], t["b"], t["k"]) for t in todo],
-                                drive and np.asarray(drive["private"]).round(2).tolist())).encode()).hexdigest()
+    import footage
+    told = source if source.is_file() else source / "photos.json"
+    return hashlib.sha256(repr((source.name, told.stat().st_size, told.stat().st_mtime_ns, footage.skips(source), [(t["seed"], t["a"], t["b"], t["k"]) for t in todo],
+                                np.asarray(private).round(2).tolist())).encode()).hexdigest()
 
 
 def size_of(t, over):
@@ -235,13 +246,13 @@ def driven(todo, drive, source, facts, spot, at_once):
     return [some[:1] + [v for v in some[1:] if v is not None] if some[0] is not None else None for some in out]
 
 
-def pictured(t, photos, names, path, source, spot):
-    """The same from public photos: the best three of a wall, or None."""
+def pictured(t, photos, names, path, source, spot, turn=0.):
+    """The same from public photos: the best three of a wall, or None. `turn` is how far clockwise from the way of travel the cameras looked."""
     import street
     a, b, views = np.array(t["a"]) + front.SHIFT, np.array(t["b"]) + front.SHIFT, []
     for k in np.argsort(np.linalg.norm(path - (np.array(t["a"]) + t["b"]) / 2, axis=1))[:14]:
         p = photos[names[k]]
-        told = dict(at=p["at"], look=p["way"], up=0, fov=p.get("fov", street.FOV), eye=1.6)
+        told = dict(at=p["at"], look=(p["way"] + turn) % 360, up=0, fov=p.get("fov", street.FOV), eye=1.6)
         good = front.onto(told, (1600, 1200), a, b, t["tall"], t["foot"], spot)[1]
         if good >= .01:
             views.append((good, told, names[k], p))
@@ -538,7 +549,8 @@ def show(work, area, square, out, tiles, *rest):
         forms = [t for t in forms if f"{t['sheet']}-{t['n']}" in facts["only"].split(",")]
     if not forms:
         sys.exit("no home to show: forms.json has none of them")
-    forms = [forms[k] for k in np.unique(np.linspace(0, len(forms) - 1, most).astype(int))]
+    else:
+        forms = [forms[k] for k in np.unique(np.linspace(0, len(forms) - 1, most).astype(int))] if forms else []
     (mine, stand), (_, was) = (serve.stand(folder, [name]) for folder in (tiles, Path(f"{tiles}-before")))
     _, height = job.ground(work, area)
     jobs, blur = [], footage.Blur() if facts.get("blur") == "yes" else None

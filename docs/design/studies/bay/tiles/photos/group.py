@@ -3,7 +3,7 @@
 group.py test QUEUE WORK OUT [NAME ...]          check, build and picture all submitted jobs, or the ones named
 group.py back QUEUE NAME by=words FILE why       send a job back to its maker, with a picture (or -) and what is wrong
 group.py accept QUEUE NAME by=words              a job is good
-group.py collect QUEUE REPOSITORY                copy the accepted drawings and their lines of spots.json into a checkout
+group.py collect QUEUE REPOSITORY OUT            copy the accepted drawings and their lines of spots.json into a checkout
 group.py pack OUT REPOSITORY FACTS               pack the tiles that `test` built into a checkout, under the map's next revision
 
 `test` sends back by itself what a rule catches: a drawing that does more than draw, two that stand in each other, or anything `wrong`.
@@ -138,6 +138,10 @@ def views(mark, foot):
 def test(queue, work, out, *names):
     queue, work, out = (Path(p).resolve() for p in (queue, work, out))
     out.mkdir(parents=True, exist_ok=True)
+    if not names and (out / "report.json").exists():
+        # The same group again, with what was returned and submitted since.
+        was = json.loads((out / "report.json").read_text())
+        names = [n for n in (*was["names"], *was["returned"]) if job.read(queue / n)["state"] in ("submitted", "accepted")]
     names = names or [p.parent.name for p in sorted(queue.glob("*/job.json")) if json.loads(p.read_text())["state"] == "submitted"]
     if not names:
         sys.exit("nothing is submitted")
@@ -156,7 +160,15 @@ def test(queue, work, out, *names):
     main = subprocess.run(["git", "-C", HERE, "rev-parse", "--short=12", "HEAD:./.."], capture_output=True, text=True).stdout.strip() or "main"
     old, new = work / "baseline" / main, out / "tiles"
     shutil.rmtree(new, ignore_errors=True)
-    running = build(work, old, squares, []) + build(work, new, squares, [queue / n for n in marks])
+    # The build takes the drawings that were checked and nothing else from their folders.
+    checked = out / "drawings"
+    shutil.rmtree(checked, ignore_errors=True)
+    checked.mkdir()
+    for n in marks:
+        shutil.copy(queue / n / f"{n}.py", checked)
+        if job.sha(checked / f"{n}.py") != job.read(queue / n)["drawing"]:
+            sys.exit(f"{n} changed while it was tested")
+    running = build(work, old, squares, []) + build(work, new, squares, [checked])
     if any(p.wait() for p in running):
         sys.exit(f"a build failed: see the .log files in {old} and {new}")
     tiles = [f"{a}-{i}-{j}" for a, i, j in squares]
@@ -202,15 +214,16 @@ def accept(queue, name, by):
     print(name, "accepted")
 
 
-def collect(queue, repository):
-    """Only the drawings and their spots leave the queue. Photos stay."""
+def collect(queue, repository, out):
+    """The drawings and spots of the group that `test` left in `out`, all accepted. Photos stay."""
+    group = json.loads((Path(out) / "report.json").read_text())["names"]
+    if waiting := [n for n in group if job.read(Path(queue) / n)["state"] != "accepted"]:
+        sys.exit(f"not accepted: {', '.join(waiting)}")
     bay = Path(repository) / "web/brand/bay/spots.json"
     lines = bay.read_text().rstrip().removesuffix("}").rstrip().removesuffix("]").rstrip().split("\n")
-    for p in sorted(Path(queue).glob("*/job.json")):
+    for name in group:
+        p = Path(queue) / name / "job.json"
         told = json.loads(p.read_text())
-        name = told["name"]
-        if told["state"] != "accepted":
-            continue
         if job.sha(p.parent / f"{name}.py") != told["drawing"]:
             sys.exit(f"{name} changed after it was accepted")
         shutil.copy(p.parent / f"{name}.py", Path(repository) / "docs/design/studies/bay/tiles/landmarks" / f"{name}.py")

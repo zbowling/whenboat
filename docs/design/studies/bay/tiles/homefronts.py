@@ -36,6 +36,16 @@ def save(homes, path=FILE):
     Path(path).write_text('{"homes": [\n' + lines + "\n]}\n")
 
 
+def shown(homes=None):
+    """The ground under every front in the file, 60 cm to each side of its wall, in real metres."""
+    out = []
+    for t in load() if homes is None else homes:
+        p, r = np.array([float(v) for v in f.table(*t["at"])]), math.radians(t["faces"])
+        along = np.array([-math.cos(r), math.sin(r)]) * (t["wide"] / 2 + .6)
+        out.append(sh.LineString([p - along, p + along]).buffer(.6, cap_style="flat"))
+    return sh.union_all(out)
+
+
 def merged(old, new):
     """`new` in place of what was there at the same wall."""
     same = lambda t, n: math.dist(f.table(*t["at"]), f.table(*n["at"])) < NEAR and apart(t["faces"], n["faces"]) < TURN
@@ -64,7 +74,7 @@ def mark(found, box, homes=None):
     if not spots:
         return found
     walls = [(n, a, c, high) for n, b in enumerate(found) if b["kind"] in ("home", "flat") for a, c, high in sides(b)]
-    middles, along = np.array([(a + c) / 2 for _, a, c, _ in walls]), np.array([c - a for _, a, c, _ in walls])
+    middles, along = np.array([(a + c) / 2 for _, a, c, _ in walls]).reshape(-1, 2), np.array([c - a for _, a, c, _ in walls]).reshape(-1, 2)
     long, faces = np.hypot(*along.T), np.degrees(np.arctan2(along[:, 1], -along[:, 0])) % 360
     out = list(found)
     for t, p in spots:
@@ -76,21 +86,23 @@ def mark(found, box, homes=None):
             continue
         k = np.where(fits, away, np.inf).argmin()
         n, a, c, high = walls[k]
-        out[n] = dict(out[n], side=t["wall"], seen=dict(t, a=a, b=c, tall=high, ends=[0, t["wide"]], foot=0))
+        # A corner house can have two fronts. The first paints the walls that no front shows.
+        before = out[n].get("seen", [])
+        out[n] = dict(out[n], side=before[0]["wall"] if before else t["wall"], seen=[*before, dict(t, a=a, b=c, tall=high, ends=[0, t["wide"]], foot=0)])
     return out
 
 
 def draw(m, b):
     """What was seen on a building, over the walls that buildings.py drew."""
-    if "seen" in b:
-        dress.dress(m, b, b["seen"])
+    for t in b.get("seen", []):
+        dress.dress(m, b, t)
 
 
 def others(b, kind, over, facing):
     """`over` and `facing` of fronts.dress for a building that was seen: no windows by rule on that wall, and no door by rule on a home."""
     if "seen" not in b:
         return over, facing
-    line = sh.LineString([b["seen"]["a"], b["seen"]["b"]]).buffer(2)
+    line = sh.union_all([sh.LineString([t["a"], t["b"]]).buffer(2) for t in b["seen"]])
     sh.prepare(line)
     return (lambda b, x, y: np.where(sh.contains_xy(line, x, y), 999, over(b, x, y)),
             lambda middle, n: kind in ("shop", "store") and not sh.contains_xy(line, *middle) and facing(middle, n))

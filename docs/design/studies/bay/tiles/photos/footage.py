@@ -123,6 +123,16 @@ def gpx(path):
     return out
 
 
+def skips(path):
+    """The parts that nobody may look at, as [from, to] in seconds: from VIDEO.skip.json beside the video, named with the video's ending (drive.360.skip.json) or without it (drive.skip.json). Where both are there, both count."""
+    path = Path(path)
+    names = dict.fromkeys((path.with_suffix(".skip.json"), path.with_name(path.name + ".skip.json")))
+    near = [p.name for p in path.parent.glob("*") if p not in names and p.name.lower().startswith(path.stem.lower()) and "skip" in p.name.lower()[len(path.stem):]]
+    if near:
+        sys.exit(f"{', '.join(near)}: name it {path.stem}.skip.json, or nothing that it hides is left out")
+    return [part for p in names if p.exists() for part in json.loads(p.read_text())]
+
+
 def track(path):
     """The drive as arrays: seconds, x and y in real metres on the map, heading in compass degrees, and whether each point is good."""
     told = probe(path)
@@ -158,9 +168,9 @@ def track(path):
         after = np.searchsorted(fast, here).clip(0, len(fast) - 1)
         before = (after - 1).clip(0)
         heading = heading[np.where(here - fast[before] <= abs(fast[after] - here), fast[before], fast[after])]
-    # Parts that nobody may look at: FILE.skip.json beside the video lists them as [from, to] in seconds. They are taken out of the drive here, for every command.
-    hidden, beside = np.zeros(len(t_), bool), Path(path).with_suffix(".skip.json")
-    told["skip"] = json.loads(beside.read_text()) if beside.exists() else []
+    # Parts that nobody may look at are taken out of the drive here, for every command.
+    hidden = np.zeros(len(t_), bool)
+    told["skip"] = skips(path)
     for a, b in told["skip"]:
         hidden |= (t_ >= a) & (t_ <= b)
     hold = ~hidden
