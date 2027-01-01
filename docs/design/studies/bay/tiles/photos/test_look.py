@@ -46,3 +46,7 @@ with tempfile.TemporaryDirectory() as tmp:
     versus.mark(f"{out}@m", "1-1", "read=ok", "house=ok", "drawn=wrong", "why=no steps")
     versus.score(f"{out}@m")
 print("comparison: ok")
+high = dict(parts=[["garage", 1, 4, 1.2, 3.4, "ffffff"]], foot=0, ends=[0, 8], top=5)
+import openings
+assert openings.check(high)[0][0]["kind"] == "win" and openings.check(high | dict(sure=[0]))[0][0]["kind"] == "garage"
+print("a garage confirmed by a second look: ok")

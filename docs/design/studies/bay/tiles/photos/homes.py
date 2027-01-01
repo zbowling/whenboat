@@ -159,11 +159,14 @@ def flat(work, area, square, out, source, *rest):
 
     began, at_once = time.time(), int(facts.get("at", 4))
     # Saved views are for these homes of this drive only: a part that is hidden since then must not come back with them.
-    saved, same = out / "views.pkl", sameness(source, todo, private)
+    saved, same = out / "views.pkl", sameness(source, todo, private, facts)
     was = pickle.loads(saved.read_bytes()) if facts.get("keep") == "yes" and saved.exists() else ()
     if len(was) == 3 and was[0] == same:
         todo, views = was[1:]
     else:
+        # Pictures of an earlier run may show what is hidden by now.
+        for p in (saved, *out.glob("home-*.png"), *out.glob("sheet-*.jpg")):
+            p.unlink(missing_ok=True)
         views = driven(todo, drive, source, facts, spot, at_once) if drive else [pictured(t, photos, names, path, source, spot, float(facts.get("turn", 0))) for t in todo]
     if facts.get("keep") == "yes":
         saved.write_bytes(pickle.dumps((same, todo, views)))
@@ -189,11 +192,12 @@ def flat(work, area, square, out, source, *rest):
     print(len(todo), "homes on", math.ceil(len(todo) / ACROSS / DOWN), "sheets,", round(time.time() - began), "s of cutting")
 
 
-def sameness(source, todo, private):
-    """What has to be unchanged for saved views to be used again: the file, the homes, and what of the drive is hidden."""
+def sameness(source, todo, private, facts=()):
+    """What has to be unchanged for saved views to be used again: the file, the homes, how the camera stood, and what of the drive is hidden."""
     import footage
     told = source if source.is_file() else source / "photos.json"
-    return hashlib.sha256(repr((source.name, told.stat().st_size, told.stat().st_mtime_ns, footage.skips(source), [(t["seed"], t["a"], t["b"], t["k"]) for t in todo],
+    return hashlib.sha256(repr((source.name, told.stat().st_size, told.stat().st_mtime_ns, footage.skips(source), [(t["seed"], t["a"], t["b"], t["k"], t["tall"], t["foot"]) for t in todo],
+                                [dict(facts).get(k) for k in ("mount", "lean", "turn", "from")],
                                 np.asarray(private).round(2).tolist())).encode()).hexdigest()
 
 

@@ -22,7 +22,9 @@ def check(t):
 
     # Garages stand on the ground and a car fits through.
     for p in some("garage"):
-        if p["z0"] > .9:
+        if p["twice"]:
+            p["z0"] = p["z0"] if p["z0"] > .9 else 0
+        elif p["z0"] > .9:
             say("garage-high", p, "drawn as a window")
             p["kind"] = "win"
         elif p["x1"] - p["x0"] < 1.7:

@@ -44,7 +44,9 @@ with tempfile.TemporaryDirectory() as tmp:
     video, home = out / "x.360", dict(seed=1, a=[0., 0.], b=[8., 0.], k=3)
     video.write_bytes(b"video")
     drive = np.zeros((2, 2))
+    home |= dict(tall=5., foot=0.)
     first = homes.sameness(video, [home], drive)
+    assert homes.sameness(video, [home], drive, dict(mount=-84)) != homes.sameness(video, [home], drive, dict(mount=-85)) and first != homes.sameness(video, [home | dict(tall=6.)], drive)
     assert first == homes.sameness(video, [home], drive) != homes.sameness(video, [home], np.ones((3, 2))) and first != homes.sameness(video, [], drive)
     video.with_suffix(".skip.json").write_text("[[0, 9]]")
     assert first != homes.sameness(video, [home], drive), "views from before a part was hidden"
