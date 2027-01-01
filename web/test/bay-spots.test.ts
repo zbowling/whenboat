@@ -16,6 +16,8 @@ interface Spot {
   water?: boolean;
   /** The map's own model is on top, with nothing of a tile over it. */
   clear?: boolean;
+  /** The map's own model has nothing left that is higher than this, in metres. */
+  low?: number;
   /** How many buildings stand by themselves, in every model. */
   homes?: number;
 }
@@ -35,10 +37,17 @@ async function tiled(bay: Bay, at: readonly [number, number], across: number, de
 }
 
 /** What is wrong at a spot, in words. */
-async function wrong(bay: Bay, { name, at: place, across = 10, by, count = 0, top, water, clear, homes = 0 }: Spot) {
+async function wrong(
+  bay: Bay,
+  { name, at: place, across = 10, by, count = 0, top, water, clear, low, homes = 0 }: Spot,
+) {
   const at = onTable(place);
   const map = measure(bay.map, at, across);
   const out: string[] = [];
+  if (low !== undefined) {
+    if (map.top > low) out.push(`${name}: the map's own model is still ${map.top.toFixed(1)} m high`);
+    return out;
+  }
   for (const detail of ["near", "far"] as const) {
     const tile = await tiled(bay, at, across, detail);
     if (!tile) continue;

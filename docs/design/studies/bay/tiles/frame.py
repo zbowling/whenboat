@@ -362,8 +362,11 @@ MARINAS = [(-.1470, -.2531, -.1403, -.2425), (-.1512, -.2490, -.1478, -.2443), (
 # Ships of models.py at a generated pier, by their middle and heading. They stay.
 SHIPS = [(-.13873, -.25129, 1.628)]
 SHIP = .0032, .0006  # half the length and width of the space around a ship
-# Models of models.py that a landmark draws anew: the middle, heading, and half the length and width.
-ANEW = [(-.0274, -.5254, .62, .0048, .0013)]
+# Models of models.py that tiles draw anew: the middle, heading, and half the length and width.
+ANEW = [(-.0274, -.5254, .62, .0048, .0013),
+        # Cranes at Oakland's Inner Harbor, 2.4 times their size, with booms that reach out over the water.
+        (.0736, -.2862, -.315, .0012, .0044), (.0765, -.2872, -.315, .0012, .0044), (.0924, -.2924, -.315, .0012, .0044),
+        (.1274, -.2958, .061, .0012, .0044)]
 
 # The Bay Bridge of models.py hangs over the shore from the first of these on. The highway on the hill gives
 # way to bridge.py's model BLOCK metres past SHORE, at the height BLOCK_TOP. The map's old approach starts at OLD.
