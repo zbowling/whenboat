@@ -136,9 +136,9 @@
     {"name": "Chevron on Park Street", "landmark": "alameda_park_chevron", "at": [-122.23979, 37.7685], "across": 24, "by": "tiles", "count": 530, "top": [10, 15]},
     {"name": "Dan's Produce", "landmark": "alameda_dans_produce", "at": [-122.24412, 37.7645], "across": 10, "by": "tiles", "count": 240, "top": [11, 17]},
     {"name": "Main Squeeze", "landmark": "alameda_main_squeeze", "at": [-122.244, 37.76456], "across": 10, "by": "tiles", "count": 150, "top": [11, 16]},
-    {"name": "Brick shops with an arched parapet, Central Avenue", "landmark": "alameda_central_signal", "at": [-122.24358, 37.76418], "across": 25, "by": "tiles", "count": 610, "top": [16, 21]},
+    {"name": "Brick shops with an arched parapet, Central Avenue", "landmark": "alameda_central_signal", "at": [-122.24358, 37.76418], "across": 25, "by": "tiles", "count": 610, "top": [16, 22]},
     {"name": "Q's Halal Chicken", "landmark": "alameda_qs_halal", "at": [-122.24387, 37.76451], "across": 10, "by": "tiles", "count": 180, "top": [13, 22]},
-    {"name": "Troy Greek Cuisine", "landmark": "alameda_central_troy", "at": [-122.24342, 37.7642], "across": 15, "by": "tiles", "count": 160, "top": [13, 20]},
+    {"name": "Troy Greek Cuisine", "landmark": "alameda_central_troy", "at": [-122.24342, 37.7642], "across": 15, "by": "tiles", "count": 160, "top": [13, 22]},
     {"name": "Encinal Avenue shops at Oak Street", "landmark": "alameda_encinal_shops", "at": [-122.24522, 37.7628], "across": 18, "by": "tiles", "count": 250, "top": [15, 19]},
     {"name": "Buena Vista United Methodist Church", "landmark": "alameda_buena_vista_methodist", "at": [-122.24071, 37.76895], "across": 16, "by": "tiles", "count": 110, "top": [12, 16]},
     {"name": "Leña, Central Avenue", "landmark": "alameda_central_lena", "at": [-122.2414, 37.76389], "across": 19, "by": "tiles", "count": 340, "top": [19, 24]},
@@ -191,7 +191,7 @@
     {"name": "Hobnob", "landmark": "alameda_park_row_57", "at": [-122.24416, 37.76297], "across": 12, "by": "tiles", "count": 240, "top": [18, 23]},
     {"name": "Brick shops with the stepped parapet, Park Street", "landmark": "alameda_park_row_53", "at": [-122.24402, 37.76324], "across": 17, "by": "tiles", "count": 310, "top": [16, 33]},
     {"name": "Mission style shops on Park Street", "landmark": "alameda_park_row_55", "at": [-122.24344, 37.76304], "across": 23, "by": "tiles", "count": 760, "top": [18, 23]},
-    {"name": "Red storefront on Park Street", "landmark": "alameda_park_row_45", "at": [-122.24341, 37.76397], "across": 19, "by": "tiles", "count": 140, "top": [16, 20]},
+    {"name": "Red storefront on Park Street", "landmark": "alameda_park_row_45", "at": [-122.24341, 37.76397], "across": 19, "by": "tiles", "count": 140, "top": [16, 22]},
     {"name": "Ni Sa Bula gift shop", "landmark": "alameda_park_row_37", "at": [-122.2427, 37.76482], "across": 18, "by": "tiles", "count": 140, "top": [14, 18]},
     {"name": "Blue-tiled shop row, Park Street", "landmark": "alameda_park_row_39", "at": [-122.24279, 37.76471], "across": 22, "by": "tiles", "count": 190, "top": [15, 19]},
     {"name": "Tile-roofed shop on Park Street", "landmark": "alameda_park_row_42", "at": [-122.24291, 37.76447], "across": 13, "by": "tiles", "count": 190, "top": [13, 21]},
@@ -217,6 +217,7 @@
     {"name": "Mommy's Trading Post", "landmark": "alameda_park_row_38", "at": [-122.24196, 37.76481], "across": 19, "by": "tiles", "count": 160, "top": [17, 22]},
     {"name": "Wells Fargo bank", "landmark": "alameda_around_02", "at": [-122.24998, 37.75821], "across": 22, "by": "tiles", "count": 460, "top": [10, 13]},
     {"name": "Gim's Chinese Kitchen", "landmark": "alameda_lincoln_03", "at": [-122.24162, 37.76665], "across": 12, "by": "tiles", "count": 90, "top": [12, 16]},
-    {"name": "Alameda's Carnegie library", "landmark": "alameda_carnegie_library", "at": [-122.24372, 37.76587], "across": 18, "by": "tiles", "count": 1210, "top": [23, 29]}
+    {"name": "Alameda's Carnegie library", "landmark": "alameda_carnegie_library", "at": [-122.24372, 37.76587], "across": 18, "by": "tiles", "count": 1210, "top": [23, 29]},
+    {"name": "Park Street building", "landmark": "alameda_park_414", "at": [-122.24326, 37.76413], "across": 21, "by": "tiles", "count": 330, "top": [19, 24]}
   ]
 }
