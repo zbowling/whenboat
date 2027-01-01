@@ -43,19 +43,22 @@ where they are. Setup and the format of a job are in
   photo's `at`, `look` or `fov` in `job.json`, not the building. A camera on a drive is within 2 or 3 m. If one seems farther off, the building's
   height or place is wrong.
 - A building attached to others fills its lot, and its front follows the street. Lots on a slanted street aren't square: compare the front's two ends in the
-  scan, and give `SLANT` if they differ (see Drawing). `gaps` in `check/score.json` names the strips left open. Signs stay on their own building.
+  scan, and give `SLANT` if they differ (see Drawing). `gaps` in `check/score.json` names the strips left open. Signs, awnings and piers end at
+  its own side walls. Don't shrink `SITE` to silence a remark: it needs its margin, and the sites of attached buildings may overlap.
   `steps` is a remark: a neighbor's front stands that far before (-) or behind yours. The scan sits about 1 m east of the map, in another coordinate system,
   so check both fronts in the scan before you move yours. Draw where the scan has the building, and don't correct `PLACE` for the difference.
 - Layers on a wall stand 15 cm apart or more: wall, trim, frame, glass. `thin_at` in `check/score.json` names the two colors, where they are in the
   drawing's `x`, `y` and height, and the metres between. `runs_into` says toward which place a neighbor is in the way.
-- Signs: make letters from upright and level bars at least 11 cm thick, in letters about 40 cm high. Slanted or curly strokes under 15 cm
+- Signs: make letters from upright and level bars about 15 cm thick, in letters about 50 cm high. Smaller ones break up on a street at an angle to the map.
+  If a name doesn't fit, draw its main word. Slanted or curly strokes under 15 cm
   break up in the apps. If a sign's script can't be drawn that way, keep its color and shape and write the words in block letters. Cut the sign out of
   the photo to read it, since the look is too small for that.
 - The scan inside `SITE` can include a taller neighbor. Take the height from the photos and the nearest roof, and say so in `excused`.
 - Beside a photo the model is lit from the camera. On the map the sun is in the south-west, so take colors from the paint itself, not from a side in shade.
 - Leave out trees, cars, people, wires, street furniture, posters and house numbers.
 - `kit.py` and `math` are all a drawing may use. No other imports, no files, no network.
-- If a remark under `wrong` is not a mistake, such as a tree that the scan took for a roof, say why in `excused` of `job.json`.
+- If a remark under `wrong` is not a mistake, such as a tree that the scan took for a roof, say why in `excused` of `job.json`, an object
+  with the exact remark as the key: `{"the remark": "why"}`.
 - Change only your job's folder. Photos never leave it: don't upload them or put them in a repository.
 - Stop when the next change wouldn't be seen at arm's length on a phone.
 
