@@ -66,7 +66,7 @@ class Model:
 
     def machine(self, x, y, wide, deep, low, high):
         """A machine on a roof, as the generator's: a box with a pale lid and a dark fan."""
-        self.box(x, y, wide, deep, low - .2, high - .15, "988e7e")
+        self.box(x, y, wide, deep, low, high - .15, "988e7e")
         self.box(x, y, wide + .3, deep + .3, high - .15, high, "deddd3")
         self.box(x, y, wide * .5, deep * .5, high, high + .15, "615e55")
 
