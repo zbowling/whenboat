@@ -429,6 +429,12 @@ void main() {
     // Street lamps and windows come on once the sun is down, though the boats' and docks' are lit at sunset.
     c += lit * smoothstep(0.3, 1.0, lamps);
   }
+  // A wall in a paint of its own, as on a landmark, has no windows to light, but the street lamps light it like the walls
+  // beside it. Leaves keep the dark, and so does what stands at the water.
+  if (!made && own < 0.5 && kind == 0 && lamps > 0.0 && abs(n.y) < 0.3 && albedo.g < 1.5 * max(albedo.r, albedo.b)) {
+    float street = 0.6 * smoothstep(0.00026, 0.00032, at.y) * exp(-max(at.y - 0.0003, 0.0) / 0.0007);
+    c += albedo * (vec3(0.045, 0.034, 0.032) + vec3(1.0, 0.4, 0.08) * street) * smoothstep(0.3, 1.0, lamps);
+  }
   if (kind == 6 && own < 0.5) c = water(v, open);
   if (own > 1.5) c = albedo;
   // The clouds pass over the land, but never over a boat. They part as the view comes closer.

@@ -195,6 +195,12 @@ highp vec3 crown(highp vec3 at) {
       // Street lamps and windows come on once the sun is down, though the boats' and docks' are lit at sunset.
       material.emissive.rgb += lit * smoothstep(0.3, 1.0, lamps);
     }
+    // A wall in a paint of its own, as on a landmark, has no windows to light, but the street lamps light it like the walls
+    // beside it. Leaves keep the dark, and so does what stands at the water.
+    if (!made && own < 0.5 && kind == 0 && lamps > 0.0 && abs(n.y) < 0.3 && paint.g < 1.5 * max(paint.r, paint.b)) {
+      highp float street = 0.6 * smoothstep(0.00026, 0.00032, at.y) * exp(-max(at.y - 0.0003, 0.0) / 0.0007);
+      material.emissive.rgb += paint.rgb * (vec3(0.045, 0.034, 0.032) + vec3(1.0, 0.4, 0.08) * street) * smoothstep(0.3, 1.0, lamps);
+    }
     material.postLightingColor = own > 0.5 ? vec4(0) : veil(at, v);
   }
 }
