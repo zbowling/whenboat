@@ -19,7 +19,7 @@ map is generated is in [the tiles' README](../../../docs/design/studies/bay/tile
 |---|---|---|---|
 | `drawn` | On a historic register, ornate Victorians, churches, schools, old public buildings, main shopping streets | Its own drawing, by [`whenboat-bay-building`](../whenboat-bay-building/SKILL.md) | 125,000 to 160,000 |
 | `simple` | Large stores | A drawing of only what it is known by: outline, main colors, entrance. No window by window work | Not measured |
-| `template` | Everything else, about 98 in 100 | No drawing. The shader paints it from its style, floors, paint and which side the door and garage are on, read by [`whenboat-bay-street`](../whenboat-bay-street/SKILL.md) | About 5,000 |
+| `template` | Everything else, about 98 in 100 | No drawing. The shader paints it from its style, floors, paint and which side the door and garage are on, read by [`whenboat-bay-street`](../whenboat-bay-street/SKILL.md) | About 5,000 to read, once its photo is known to be of that home |
 
 Never draw a `template` building to fix its front. If the shader can't paint what the photos show, and many homes need it, the shader is what to improve.
 `levels.py` doesn't know which homes are ornate: add those to `FIRST` in it, by OpenStreetMap way, from a register or a survey.
@@ -48,7 +48,7 @@ Never draw a `template` building to fix its front. If the shader can't paint wha
 - **A wall's paint is one of the map's own** (`HOUSES`, `MIDDLE` and `TOWERS` in [`buildings.py`](../../../docs/design/studies/bay/tiles/buildings.py)). `facades.py` finds walls by their paint, so
   another color gets no windows. Take the nearest one.
 - **The apps round corners** to 10 cm. Layers of paint closer than 15 cm cross each other there, and only there. `job.py look` shows it.
-- **Compare from where people look:** from the street and from a rider's distance, by day, from all four sides. An overlap can show from one side only.
-- **A photo's place is often wrong** by 5 m, and by a whole block in the worst case. Trust the scan for sizes and places, and a street sign over the GPS.
+- **Compare from where people look.** `street.py beside` shows a street from the driver's seat. Look from the street and from a rider's distance, by day, from all four sides. An overlap can show from one side only.
+- **A photo's place is often wrong** by 5 m, and by a whole block in the worst case. Put it beside the map from the same spot before you believe it (`street.py beside`). Trust the scan for sizes and places, and a street sign over the GPS.
 - **Photos are private.** They stay in the queue or a scratch folder. Only a drawing, a few words and numbers go into the repository.
 - **Publishing takes a person's yes:** uploading map files, merging and a release.

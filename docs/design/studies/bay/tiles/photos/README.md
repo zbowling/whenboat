@@ -88,7 +88,8 @@ the scan agrees with it, change the photo's `at` or `fov` and not the building.
 | Tried on | Found |
 |---|---|
 | 682 photos toward a crossing | Signals or stop signs at 86 corners by the detector. Of the 17 with a stop sign, 7 were right, 5 showed the gray back of a sign, and 5 were something else or too small to tell |
-| 24 photos of ordinary homes | 17 homes read, about 15 of them right. Parked cars or a camera out of place hid the rest |
+| 10 corners, each photo beside the map from the same spot | 9 fit the streets and buildings around them. One didn't show enough to tell |
+| 24 photos of ordinary homes from one drive of 2021 | A reader described 17 homes well, but the photos' places were tens of metres off, so nobody can say which homes they are. None were used |
 
 ## Zoomed out
 
