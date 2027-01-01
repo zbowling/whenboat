@@ -1,0 +1,12 @@
+[
+ {"at": [-122.250389, 37.754385], "names": ["Park Street", "Shore Line Drive"], "stops": [115], "crossings": [33, 115], "photo": "KartaView", "date": "2017-08-26", "by": "Opus 5.6"},
+ {"at": [-122.228738, 37.755968], "names": ["Central Avenue", "Fernside Boulevard"], "control": "all-way stop", "crossings": [41], "photo": "KartaView", "date": "2017-02-11", "by": "Opus 5.6"},
+ {"at": [-122.226689, 37.757821], "names": ["Eastshore Drive", "Fernside Boulevard", "Garfield Avenue"], "stops": [38], "photo": "KartaView", "date": "2017-02-11", "by": "Opus 5.6"},
+ {"at": [-122.25006, 37.743025], "names": ["Aughinbaugh Way", "Robert Davey Junior Drive"], "stops": [88], "photo": "KartaView", "date": "2017-02-11", "by": "Opus 5.6"},
+ {"at": [-122.259883, 37.769361], "names": ["Encinal Avenue", "Paru Street"], "stops": [29], "photo": "KartaView", "date": "2016-06-29", "by": "Opus 5.6"},
+ {"at": [-122.234652, 37.767941], "names": ["Broadway", "Clement Avenue"], "stops": [300], "photo": "KartaView", "date": "2019-05-12", "by": "Opus 5.6"},
+ {"at": [-122.237921, 37.778458], "names": ["Frederick Street", "Kennedy Street"], "stops": [265], "photo": "KartaView", "date": "2019-05-12", "by": "Opus 5.6"},
+ {"at": [-122.239377, 37.743967], "names": ["Packet Landing Road", "Robert Davey Junior Drive"], "control": "signals", "crossings": [46, 316], "photo": "KartaView", "date": "2017-02-11", "by": "Opus 5.6"},
+ {"at": [-122.237719, 37.743175], "names": ["Island Drive", "Robert Davey Junior Drive"], "control": "signals", "photo": "KartaView", "date": "2017-02-11", "by": "Opus 5.6"},
+ {"at": [-122.235681, 37.747033], "names": ["Doolittle Drive", "Island Drive"], "control": "signals", "photo": "KartaView", "date": "2017-08-26", "by": "Opus 5.6"}
+]
