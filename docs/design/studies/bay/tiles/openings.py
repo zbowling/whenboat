@@ -41,7 +41,7 @@ def check(t):
     # A part read twice is drawn once.
     for p in some("win", "arch", "door", "garage"):
         for q in parts:
-            if q is not p and q["kind"] in ("door", "garage") and p["kind"] != "garage" and "gone" not in q and shared(p, q) > .6 * area(p) and (p["kind"] in ("win", "arch") and not passage(p, parts) or p["kind"] == q["kind"] and area(p) < area(q)):
+            if q is not p and q["kind"] in ("door", "garage") and (p["kind"] != "garage" or q["kind"] == "garage") and "gone" not in q and shared(p, q) > .6 * area(p) and (p["kind"] in ("win", "arch") and not passage(p, parts) or p["kind"] == q["kind"] and area(p) <= area(q)):
                 say("twice", p, f"left out, a {q['kind']} is there")
                 p["gone"] = True
                 break
@@ -55,7 +55,7 @@ def check(t):
             p["kind"], p["arch"] = "entry", True
     # A dark door right beside another with a color of its own is the shade next to it.
     for p in some("door"):
-        if dark(p) and any(q is not p and not dark(q) and beside(p, q) < .5 and abs(p["z0"] - q["z0"]) < .4 for q in some("door")):
+        if not p["twice"] and dark(p) and any(q is not p and not dark(q) and beside(p, q) < .5 and abs(p["z0"] - q["z0"]) < .4 for q in some("door")):
             say("door-shade", p, "left out, as dark as the shade beside a door")
             parts.remove(p)
     doors = some("door")
@@ -82,7 +82,7 @@ def check(t):
         for p in [p for p in some("door") if not p["twice"] and p["by"] != "steps" and not under(p, some("porch"))]:
             say("door-guess", p, "left out, nothing shows it")
             parts.remove(p)
-        for p in some("door"):
+        for p in [p for p in some("door") if not p["twice"]]:
             say("door-guess", p, "drawn as a recess")
             p["kind"] = "entry"
             # An arch read right above it is the top of the same opening.
