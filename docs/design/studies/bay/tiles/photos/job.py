@@ -176,6 +176,64 @@ def triangles(mark, height):
     return np.concatenate(m.p), np.concatenate(m.c)
 
 
+def machines(path, mark, region, height):
+    """Writes what the scan has on the roof, small and higher than what is around it, into the drawing as MACHINES."""
+    from scipy import ndimage as nd
+    p = triangles(SimpleNamespace(draw=lambda m, h, plain: bare(mark, m, h)), height)[0]
+    t = (p * (1, 1, f.SCALE / f.TALL)).reshape(-1, 3, 3)
+    n = np.cross(t[:, 1] - t[:, 0], t[:, 2] - t[:, 0])
+    t = t[n[:, 2] > .95 * np.linalg.norm(n, axis=1)]
+    own = mark.place(mark.code.OUTLINE) if hasattr(mark.code, "OUTLINE") else mark.site
+    a, b, c, d = own.bounds
+    x, y = np.meshgrid(np.arange(a, c, .5), np.arange(b, d, .5))
+    flat, found = sh.polygons(t[..., :2]), []
+    drawn = np.full(x.size, -99.)
+    for i, k in sh.STRtree(flat).query(sh.points(x.ravel(), y.ravel()), "intersects").T:
+        drawn[i] = max(drawn[i], t[k, :, 2].mean())
+    drawn = drawn.reshape(x.shape)
+    solid = region.pick(x.ravel(), y.ravel(), lambda g, x, y: g.sample("solid", x, y, 0)).reshape(x.shape)
+    # The roof in the scan is what is level around a thing. Edges, and roofs that the drawing steps, are left alone.
+    up = solid - nd.percentile_filter(solid, 35, 17)
+    even = nd.maximum_filter(drawn, 5) - nd.minimum_filter(drawn, 5) < .1
+    label, _ = nd.label((up > .5) & (up < 3.9) & even & sh.contains_xy(own.buffer(-1.6), x, y))
+    foot = float(np.min(height(*np.asarray(sh.segmentize(mark.site.exterior, 5).coords).T))) * f.SCALE / f.TALL
+    turn = np.radians(mark.turn)
+    for j, (rows, cols) in enumerate(nd.find_objects(label)):
+        here = label[rows, cols] == j + 1
+        u, v = x[rows, cols][here] - mark.x, y[rows, cols][here] - mark.y
+        u, v = u * np.cos(turn) + v * np.sin(turn), v * np.cos(turn) - u * np.sin(turn)
+        wide, deep = np.ptp(u) + .5, np.ptp(v) + .5
+        if here.sum() < 6 or max(wide, deep) > 8 or here.sum() * .25 < .31 * wide * deep:
+            continue
+        # Its lid must not reach a wall or a step of the drawing.
+        du, dv = ((x - mark.x) * np.cos(turn) + (y - mark.y) * np.sin(turn), (y - mark.y) * np.cos(turn) - (x - mark.x) * np.sin(turn))
+        under = drawn[(abs(du - (u.max() + u.min()) / 2) < wide / 2 + .4) & (abs(dv - (v.max() + v.min()) / 2) < deep / 2 + .4)]
+        if np.ptp(under) > .1:
+            continue
+        low = float(np.median(under)) - foot
+        high = low + min(2., float(np.percentile(up[rows, cols][here], 70)))
+        found.append(tuple(round(float(q), 1) for q in ((u.max() + u.min()) / 2, (v.max() + v.min()) / 2, max(.7, wide - .5), max(.7, deep - .5), low, high)))
+    code = path.read_text()
+    for node in ast.parse(code).body:
+        if isinstance(node, ast.Assign) and getattr(node.targets[0], "id", None) == "MACHINES":
+            code = code.replace(ast.get_source_segment(code, node) + "\n", "")
+    if found:
+        after = next(n for n in ast.parse(code).body if isinstance(n, ast.Assign) and getattr(n.targets[0], "id", None) == "SITE")
+        line = ast.get_source_segment(code, after)
+        rest = code[code.index(line) + len(line):].split("\n", 1)
+        code = code[:code.index(line) + len(line)] + rest[0] + f"\nMACHINES = {found}\n" + rest[1]
+    path.write_text(code)
+    mark.code.MACHINES = found
+    return found
+
+
+def bare(mark, mesh, height):
+    """The drawing without the machines that were written into it."""
+    kept, mark.code.MACHINES = getattr(mark.code, "MACHINES", ()), ()
+    mark.draw(mesh, height, False)
+    mark.code.MACHINES = kept
+
+
 def model(mark, height, path):
     """The landmark alone, as the apps draw it: in the table's metres around its place, every corner rounded to STEP."""
     from shapes import glb
@@ -235,6 +293,19 @@ def toward(mark, shape):
     return round(float(a * np.cos(turn) + b * np.sin(turn)), 1), round(float(b * np.cos(turn) - a * np.sin(turn)), 1)
 
 
+def roof(region, mark):
+    """The roof's color in the aerial photo, as the generator paints the roofs around it."""
+    import buildings
+    inside = (mark.place(mark.code.OUTLINE) if hasattr(mark.code, "OUTLINE") else mark.site).buffer(-1.5)
+    if inside.is_empty:
+        return None
+    a, b, c, d = inside.bounds
+    x, y = (v.ravel() for v in np.meshgrid(np.arange(a, c, .5), np.arange(b, d, .5)))
+    keep = sh.contains_xy(inside, x, y)
+    c = buildings.roof(np.stack([region.pick(x[keep], y[keep], lambda g, x, y, k=k: g.color(x, y)[:, k]) for k in range(3)], 1))
+    return c if isinstance(c, str) else "".join(f"{round(255 * v):02x}" for v in c)
+
+
 def steps(mark, told):
     """How far each attached neighbor's front stands before (-) or behind (+) the drawing's own, where they meet. The map can be wrong too, so it is a remark."""
     ring = np.array(getattr(mark.code, "OUTLINE", ()), float)
@@ -283,6 +354,7 @@ def measured(work, job, told):
         strips = [g for g in sh.get_parts(strip) if g.area > 1.5 and g.distance(q) < .1 and g.distance(foot) < .1]
         if strips:
             score.setdefault("gaps", []).extend(dict(square_metres=round(g.area, 1), at=toward(mark, g)) for g in strips)
+    score["roof"] = roof(region, mark)
     if found := steps(mark, told):
         score["steps"] = found
     if "gaps" in score:
@@ -299,6 +371,8 @@ def look(queue, work, name, out=None):
         sys.exit("\n".join(bad))
     out = (out or job / "check").resolve()
     out.mkdir(exist_ok=True)
+    mark = load(job)
+    machines(job / f"{name}.py", mark, *ground(work, squares(mark.site)[0][0]))
     mark, region, height, score = measured(work, job, told)
     model(mark, height, out / "model.glb")
     check.surface(region, mark, out / "scan.glb")
