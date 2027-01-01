@@ -398,6 +398,9 @@ shipped alongside.
 
 ### Changed
 
+- The full timetable opens from `Full timetable` on every screen size, instead
+  of sitting beside the answer: on iPad, in the Mac window, on a wide web page
+  and on Meta Quest. The main screen keeps the answer and the next boats.
 - Times in the rows, the full timetable and the boats that get you there by a
   time say AM or PM on a 12-hour clock. On every platform.
 - The web board's full timetable no longer lists boats that have left, only the

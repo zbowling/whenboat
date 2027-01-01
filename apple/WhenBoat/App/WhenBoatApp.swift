@@ -49,7 +49,7 @@ struct WhenBoatApp: App {
                 }
         }
         #if os(macOS)
-        .defaultSize(width: 860, height: 640)
+        .defaultSize(width: 860, height: 840)
         // Menu-bar app by default: no window at launch unless the rider chose "Show in Dock".
         .defaultLaunchBehavior(model.settings.showInDock ? .presented : .suppressed)
         #endif
@@ -89,7 +89,7 @@ struct WhenBoatApp: App {
     #endif
 }
 
-/// Chooses the compact (iPhone, popover) or two-column (iPad, Mac window) layout.
+/// Chooses the compact (iPhone) or wide (iPad, Mac window) layout.
 struct RootView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.horizontalSizeClass) private var size
@@ -148,7 +148,7 @@ struct RootView: View {
         .sheet(item: $model.presentedSheet, onDismiss: model.sheetClosed) { sheet in
             Group {
                 switch sheet {
-                case .timetable: TimetableView(showsClose: true)
+                case .timetable: TimetableView()
                 case .settings: SettingsView()
                 case .route, .pickFrom: TripPickerSheet(stop: .from)
                 case .pickTo: TripPickerSheet(stop: .to)

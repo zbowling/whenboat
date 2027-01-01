@@ -2,7 +2,7 @@ import SwiftUI
 import WhenBoatKit
 import WhenBoatUI
 
-/// The main screen's layouts, compact here and wide below
+/// The main screen's layouts, compact here and the wide screen's centered column below
 /// (docs/design/components.md). Compact, for the iPhone and the Mac's popover:
 /// masthead, route, the sky answer panel, three rows, the timetable link and
 /// the footnote.
@@ -65,38 +65,53 @@ struct ClockScreen: View {
     }
 }
 
-/// iPad and the Mac window: the route and the answer panel in the left column
-/// (at most 480 wide), the full timetable on the right.
+/// iPad, an open iPhone Duo and the Mac window: the same column, at most 480
+/// wide, in the middle of the screen. `Full timetable` opens its sheet.
 struct WideClockScreen: View {
-    @Environment(AppModel.self) private var model
-    /// The column is under its usual minimum (`TwoColumns`).
     @State private var narrow = false
     private var gutter: CGFloat { narrow ? WB.Metric.narrowGutter : WB.Metric.gutter }
 
     var body: some View {
-        TwoColumns {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 0) {
-                    Masthead {}
-                        .padding(.leading, gutter)
-                        .padding(.trailing, gutter - 4)
-                        .modifier(MastheadTop())
-                    ClockBody(rowsLimit: nil, showsRows: false, gutter: gutter, narrow: narrow)
-                }
-                .padding(.bottom, 32)
-                .coordinateSpace(.named(AnswerFrame.column))
-                .frame(maxWidth: 480, alignment: .leading)
-                .frame(maxWidth: .infinity, alignment: .leading)
+        ScrollView {
+            VStack(alignment: .leading, spacing: 0) {
+                Masthead {}
+                    .padding(.leading, gutter)
+                    .padding(.trailing, gutter - 4)
+                    .modifier(MastheadTop())
+                ClockBody(rowsLimit: 3, gutter: gutter, narrow: narrow)
             }
+            .modifier(CenteredColumn())
+        }
+        .modifier(WideScreen(narrow: $narrow))
+    }
+}
+
+/// The wide screens' one column (WhenBoat's and Woodstock's).
+struct CenteredColumn: ViewModifier {
+    func body(content: Content) -> some View {
+        content
+            .padding(.bottom, 32)
+            .coordinateSpace(.named(AnswerFrame.column))
+            .frame(maxWidth: 480, alignment: .leading)
+            .frame(maxWidth: .infinity)
+    }
+}
+
+/// The scroll view around a `CenteredColumn`; `narrow`: it is under the column's usual minimum.
+struct WideScreen: ViewModifier {
+    @Binding var narrow: Bool
+
+    func body(content: Content) -> some View {
+        content
             .modifier(ScrollsToPickedBoat())
             .modifier(WelcomeNews())
             .scrollBounceBehavior(.basedOnSize)
             .onGeometryChange(for: Bool.self, of: { $0.size.width < WB.Metric.narrowWidth }, action: { narrow = $0 })
-            Rectangle().fill(WB.rule).ignoresSafeArea()
-            TimetableView(showsClose: false, showsAdvisory: false)
-        }
-        .fillsTopBand()
-        .background(WB.bg)
+            .fillsTopBand()
+            .background(WB.bg)
+            #if os(macOS)
+        .frame(minWidth: 480, minHeight: 480)
+            #endif
     }
 }
 
@@ -112,7 +127,6 @@ struct ClockBody: View {
     @State private var detailsOpen = PanelDetails.Open()
     #endif
     var rowsLimit: Int?
-    var showsRows = true
     var gutter: CGFloat = WB.Metric.gutter
     var narrow = false
     var showsAdvisory = true  // the WhenBoat advisory banner, directly above the answer panel.
@@ -141,12 +155,8 @@ struct ClockBody: View {
                     details(s)
                     if showsJourney { ExactAsk(gutter: gutter) }
                 }
-                // Beside the full timetable, the boats for a time still get their short table.
-                if !showsRows, let arrive, !arrive.listed.isEmpty {
-                    ClockRows(state: s, limit: 4, arrive: arrive).padding(.horizontal, gutter).padding(.top, WB.Metric.panelToRows)
-                }
                 ClockFooter(
-                    state: s, rowsLimit: rowsLimit, showsRows: showsRows, gutter: gutter,
+                    state: s, rowsLimit: rowsLimit, gutter: gutter,
                     footnote: Footnote.content(s, ends: showsJourney ? model.panelPick.ends : nil), arrive: arrive)
             }
             .modifier(ClockMoves())
@@ -394,9 +404,6 @@ struct ClockFooter: View {
     @Environment(\.presentSheet) private var present
     let state: ClockState
     var rowsLimit: Int?
-    /// The rows and `Full timetable` (false: the iPad's and Mac's column,
-    /// where the timetable is beside the answer).
-    var showsRows = true
     /// False: `Full timetable` without the rows, `linkUnderPanel` under the
     /// panel (Woodstock on a day the pair has no boats, as in study D's
     /// `.more`). WhenBoat lists its rows in every state.
@@ -418,34 +425,32 @@ struct ClockFooter: View {
 
     var body: some View {
         notices.padding(.horizontal, gutter)
-        if showsRows {
-            if listsRows {
-                ClockRows(state: state, limit: rowsLimit, arrive: arrive).padding(.horizontal, gutter).padding(.top, WB.Metric.panelToRows)
-            }
-            Button {
-                show(.timetable)
-            } label: {
-                if linkChevron {
-                    HStack(spacing: 6) {
-                        Text("Full timetable")
-                        Image(systemName: "chevron.right")
-                            .font(.system(size: 13, weight: .semibold))
-                            .foregroundStyle(WB.ink2)
-                            .accessibilityHidden(true)
-                    }
-                } else {
-                    Text("Full timetable")
-                }
-            }
-            .buttonStyle(WBLinkButtonStyle())
-            .accessibilityIdentifier("full-timetable")
-            .padding(.horizontal, gutter)
-            .padding(.top, listsRows ? WB.Metric.rowsToLink - 11 : Self.linkUnderPanel)
+        if listsRows {
+            ClockRows(state: state, limit: rowsLimit, arrive: arrive).padding(.horizontal, gutter).padding(.top, WB.Metric.panelToRows)
         }
+        Button {
+            show(.timetable)
+        } label: {
+            if linkChevron {
+                HStack(spacing: 6) {
+                    Text("Full timetable")
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(WB.ink2)
+                        .accessibilityHidden(true)
+                }
+            } else {
+                Text("Full timetable")
+            }
+        }
+        .buttonStyle(WBLinkButtonStyle())
+        .accessibilityIdentifier("full-timetable")
+        .padding(.horizontal, gutter)
+        .padding(.top, listsRows ? WB.Metric.rowsToLink - 11 : Self.linkUnderPanel)
         if let footnote {
             Footnote(footnote)
                 .padding(.horizontal, gutter)
-                .padding(.top, showsRows ? 16 : 24)
+                .padding(.top, 16)
         }
     }
 

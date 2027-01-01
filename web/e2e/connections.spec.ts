@@ -10,7 +10,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import { mockApi, tuesdayInSnapshot } from "./support/api";
-import { openBoard } from "./support/board";
+import { openBoard, openTimetable } from "./support/board";
 
 const SHUTTLE = "/?from=alameda-bohol-circle&to=jack-london-water-shuttle";
 const NOTE = "WhenBoat's connections, from the timetable. Not guaranteed.";
@@ -30,6 +30,7 @@ test("the shuttle's timetable: the engine's line under a connecting row, heard i
 }) => {
   const { problems } = await openBoard(page, { path: SHUTTLE });
   const t = today(page);
+  await openTimetable(page);
 
   // The note, once, under the subtitle and before the first day.
   const note = page.locator("#tt-conn-note");
@@ -68,6 +69,7 @@ test("the shuttle's timetable: the engine's line under a connecting row, heard i
   await expect(t.locator("tr.conn button, tr.conn [tabindex]")).toHaveCount(0);
 
   // Never on the main screen: the rows and the answer are as they were.
+  await page.keyboard.press("Escape");
   await expect(page.locator("#rows tr.conn")).toHaveCount(0);
   await expect(page.locator("#rows")).not.toContainText("For the");
   await expect(page.locator("#answer")).not.toContainText("For the");
@@ -77,6 +79,7 @@ test("the shuttle's timetable: the engine's line under a connecting row, heard i
 
   // The whole row is the target: the line is the row's too
   // (the rows' click handler passes it to the row's button; row-tap.spec.ts).
+  await openTimetable(page);
   await sailing(t, "W2").scrollIntoViewIfNeeded();
   const at = (await sailing(t, "W2").locator(".conn-text").boundingBox())!;
   const [x, y] = [at.x + at.width / 2, at.y + at.height / 2];
@@ -95,9 +98,11 @@ test("the shuttle's timetable: the engine's line under a connecting row, heard i
   await expect(page.locator("#r-confirm")).toHaveText("Boat horn set for 4:55 PM");
   await page.keyboard.press("Escape");
   await expect(page.locator("#reminder")).toBeHidden();
+  await openTimetable(page);
   await expect(sailing(t, "W2").getByRole("button")).toHaveAccessibleName(
     `5:15 PM ferry, leave by 5:00 PM, arrives at 5:22 PM. ${TWO_HEARD}, reminder set for 4:55 PM. Show this ferry`,
   );
+  await page.keyboard.press("Escape");
   await expect(page.locator('#rows [data-sailing-row*=":W2:"]').getByRole("button")).toHaveAccessibleName(
     "5:15 PM ferry, leave by 5:00 PM, arrives at 5:22 PM, reminder set for 4:55 PM. Show this ferry",
   );
@@ -107,6 +112,7 @@ test("the shuttle's timetable: the engine's line under a connecting row, heard i
 
 test("24-hour clock: the engine's 24 h line and heard line", async ({ page }) => {
   await openBoard(page, { path: SHUTTLE, prefs: { schema: 9, clock: "h24" } });
+  await openTimetable(page);
   const two = "For the 17:30 ferry to San Francisco and the 17:40 to South San Francisco";
   await expect(lines(today(page))).toHaveText([two, "For the 18:10 ferry to South San Francisco"]);
   await expect(sailing(today(page), "W2").getByRole("button")).toHaveAccessibleName(
@@ -117,6 +123,7 @@ test("24-hour clock: the engine's 24 h line and heard line", async ({ page }) =>
 test("a row without a button keeps its line, heard from a visually hidden span", async ({ page }) => {
   // 5:16: the 5:15 has left; the row stays, with no button.
   await openBoard(page, { path: SHUTTLE, at: "2026-12-07T17:16:00-08:00" });
+  await openTimetable(page);
   const row = sailing(today(page), "W2");
   await expect(row.getByRole("button")).toHaveCount(0);
   await expect(row.locator("tr.words")).toContainText("departed");
@@ -130,12 +137,10 @@ test("a row without a button keeps its line, heard from a visually hidden span",
   await expect(sailing(today(page), "W3").locator("tr.conn .vh")).toHaveCount(0);
 });
 
-test("departed rows keep their lines: it's a timetable fact", async ({ page }) => {
+test("a departed shuttle leaves the timetable, and its line with it", async ({ page }) => {
   await openBoard(page, { path: SHUTTLE, at: "2026-12-07T17:50:00-08:00" });
-  await expect(lines(today(page))).toHaveText([TWO, SOUTH]);
-  // No arrival on a departed timetable row: a dash, then `departed` and its line.
-  await expect(sailing(today(page), "W2").locator("tr.conn .vh")).toHaveText(TWO_HEARD);
-  await expect(sailing(today(page), "W2").locator("td.a")).toHaveText("–");
+  await expect(sailing(today(page), "W2")).toHaveCount(0);
+  await expect(lines(today(page))).toHaveText([SOUTH]);
 });
 
 // Realtime can only take a line away: a cancelled ferry takes its part, a
@@ -161,6 +166,7 @@ for (const [path, name] of [
 ] as const)
   test(`no line and no note: ${name}`, async ({ page }) => {
     await openBoard(page, { path });
+    await openTimetable(page);
     await expect(page.locator("#tt-days .tt-day").first()).toBeVisible();
     await expect(page.locator("#tt-days tr.conn")).toHaveCount(0);
     await expect(page.locator("#tt-conn-note")).toBeHidden();
@@ -169,8 +175,11 @@ for (const [path, name] of [
 
 test("switching away from the shuttle takes the note and the lines with it", async ({ page }) => {
   await openBoard(page, { path: SHUTTLE });
+  await openTimetable(page);
   await expect(page.locator("#tt-conn-note")).toBeVisible();
+  await page.keyboard.press("Escape");
   await page.locator("#flip").click();
+  await openTimetable(page);
   await expect(page.locator("#tt-sub")).toHaveText("Jack London Water Shuttle → Alameda Bohol Circle");
   await expect(page.locator("#tt-conn-note")).toBeHidden();
   await expect(page.locator("#tt-days tr.conn")).toHaveCount(0);
@@ -186,6 +195,7 @@ test("the timetable built into the site: real shuttle rows get the engine's line
   await expect(page.locator("#board")).toHaveAttribute("data-state", "ready");
   await expect(page.locator("#foot-shown")).not.toContainText("Demo timetable");
   await expect(page.locator("#tt-conn-note")).toHaveText(NOTE);
+  await openTimetable(page);
   const shown = await lines(day(page, date)).allTextContents();
   expect(shown.length).toBeGreaterThan(0);
   for (const l of shown)
@@ -205,6 +215,7 @@ for (const width of [390, 320])
   }) => {
     await page.setViewportSize({ width, height: 844 });
     await openBoard(page, { path: SHUTTLE });
+    await openTimetable(page);
     const t = today(page);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${width}`).toBe(true);
     const leave = (await sailing(t, "W2").locator("td.l").boundingBox())!;
@@ -246,6 +257,7 @@ test("large text: the line wraps and nothing scrolls sideways", async ({ page })
   const cdp = await page.context().newCDPSession(page);
   await cdp.send("Page.setFontSizes", { fontSizes: { standard: 28, fixed: 22 } });
   await openBoard(page, { path: SHUTTLE });
+  await openTimetable(page);
   await expect(lines(today(page))).toHaveText([TWO, SOUTH]);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   const bell = (await sailing(today(page), "W2").locator("td.b").first().boundingBox())!;
@@ -257,6 +269,7 @@ for (const scheme of ["light", "dark"] as const)
   test(`axe: the shuttle's timetable with its lines (${scheme})`, async ({ page }) => {
     await page.emulateMedia({ colorScheme: scheme, reducedMotion: "reduce" });
     await openBoard(page, { path: SHUTTLE });
+    await openTimetable(page);
     await expect(lines(today(page))).toHaveText([TWO, SOUTH]);
     await page.clock.resume().catch(() => undefined);
     const r = await new AxeBuilder({ page })

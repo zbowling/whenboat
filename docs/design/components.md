@@ -233,6 +233,9 @@ one 13 `ink2` line under the times.
   everywhere: the ferry, the gate, the status, the estimate, the arrival, the
   likely boat and the parking, joined as one sentence. Then, each a sentence of
   its own, how full the boat usually is, the connection and the set reminder.
+- **Times.** Every time in a column says its half of the day, smaller than the
+  digits and on the same line (`5:20 PM`). On a 24-hour clock there is none
+  (`17:20`). The clock follows the device, or the rider's choice in Settings.
 - **Highlight.** One row at most: the boat the panel says when to leave for, or
   counts to at the terminal or with no time to it. There is none under `No more
   boats today`, `Suspended` or an expired timetable, so tomorrow's first boat is
@@ -293,7 +296,10 @@ color alone (the words say it too).
 Whether Apple's rows should also strike the bell is not decided here.
 
 ## Timetable
-A sheet (iPhone) or the right-hand column (iPad, Mac, wide web).
+Opened by `Full timetable` under the main screen's rows, on every screen size. A
+sheet on iPhone, iPad, the Mac window and the web, a full screen on Android and
+Quest. It never sits beside the answer. It lists no boat that has left, except
+the one you're on.
 
 - Title `Timetable` (28 bold), then `San Francisco → Alameda Seaplane` (17
   `ink2`).

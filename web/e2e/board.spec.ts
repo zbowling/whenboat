@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { addDays } from "../src/lib/engine/time";
-import { ARRIVE_EARLY_0, detail, headline, next, openBoard, rowTexts } from "./support/board";
+import { ARRIVE_EARLY_0, detail, headline, next, openBoard, openTimetable, rowTexts } from "./support/board";
 import { catalog, COMMUTE_PREFS, dayFile, manifest } from "./support/mock-data";
 
 const LINK = "/?from=sf-ferry-building&to=alameda-seaplane";
@@ -42,7 +42,11 @@ test("a migrated commute: the three levels of attention, with the rider's own mi
   await expect(page.locator("#to-name")).toHaveText("Alameda Seaplane");
   await expect(page.locator("#from option:checked")).toHaveText("San Francisco Ferry Building");
   await expect(page.locator("#to option:checked")).toHaveText("Alameda Seaplane Lagoon Ferry Terminal");
-  expect(await rowTexts(page)).toEqual(["5:00 PM 5:20 PM 5:45 PM", "5:45 PM 6:05 PM 6:30 PM", "6:40 PM 7:00 PM 7:25 PM"]);
+  expect(await rowTexts(page)).toEqual([
+    "5:00 PM 5:20 PM 5:45 PM",
+    "5:45 PM 6:05 PM 6:30 PM",
+    "6:40 PM 7:00 PM 7:25 PM",
+  ]);
   await expect(page.locator("#rows tr.sel")).toHaveCount(1);
   // One footnote line, as in the design (the status line only when degraded).
   // The operator's words are the engine's: demo data reads "Demo timetable" alone, as in the apps,
@@ -157,28 +161,36 @@ test("arrivals: each row says when it arrives, and the boat you're on stays unti
   );
   // Gone from port: one quiet row above the next three, no button, until 5:45.
   await page.clock.runFor(61_000); // 17:20:01
-  expect(await rowTexts(page)).toEqual(["– 5:20 PM 5:45 PM departed", "5:45 PM 6:05 PM 6:30 PM", "6:40 PM 7:00 PM 7:25 PM", "7:50 PM 8:10 PM 8:35 PM"]);
+  expect(await rowTexts(page)).toEqual([
+    "– 5:20 PM 5:45 PM departed",
+    "5:45 PM 6:05 PM 6:30 PM",
+    "6:40 PM 7:00 PM 7:25 PM",
+    "7:50 PM 8:10 PM 8:35 PM",
+  ]);
   const onBoard = page.locator("#rows tbody").first();
   await expect(onBoard.locator("tr").first()).toHaveClass(/off/);
   await expect(onBoard.getByRole("button")).toHaveCount(0);
   await expect(onBoard.getByRole("cell", { name: "arrives at 5:45 PM", exact: true })).toHaveCount(1);
   // Never in the answer: the panel is about the 6:05.
   await expect(page.locator("#answer")).not.toContainText("arrives");
-  // The timetable lists every boat the rider could take with its arrival, and
-  // the boat you're on with its own; an earlier departed boat just says `departed`.
+  // The timetable lists the boat you're on with its arrival, then every boat still to leave.
   const todayRows = page.locator('#tt-days [data-date="2026-12-07"] tbody');
-  const departedRows = todayRows.filter({ hasText: "departed" });
-  const arrival = page.locator("td.a > [aria-hidden]", { hasText: /\d/ });
-  await expect(departedRows.filter({ has: arrival })).toHaveCount(1);
-  await expect(departedRows.filter({ has: arrival }).locator("td.t > [aria-hidden]")).toHaveText("5:20");
-  await expect(departedRows.filter({ has: arrival }).locator("td.a > [aria-hidden]")).toHaveText("5:45");
+  await expect(todayRows).toHaveCount(5);
+  const departed = todayRows.filter({ hasText: "departed" });
+  await expect(departed.locator("td.t > [aria-hidden]")).toHaveText("5:20 PM");
+  await expect(departed.locator("td.a > [aria-hidden]")).toHaveText("5:45 PM");
   await expect(
-    todayRows.filter({ has: page.getByRole("button", { name: /leave by 5:45 PM/ }) }).locator("td.a > [aria-hidden]"),
-  ).toHaveText("6:30");
+    todayRows.filter({ has: page.locator("td.t", { hasText: "6:05" }) }).locator("td.a > [aria-hidden]"),
+  ).toHaveText("6:30 PM");
   await page.clock.runFor(1_498_999); // 17:44:59.999
   expect((await rowTexts(page))[0]).toBe("– 5:20 PM 5:45 PM departed");
-  await page.clock.runFor(1); // 17:45:00.000: arrived, by the timetable
-  expect(await rowTexts(page)).toEqual(["5:45 PM 6:05 PM 6:30 PM", "6:40 PM 7:00 PM 7:25 PM", "7:50 PM 8:10 PM 8:35 PM"]);
+  await page.clock.runFor(1); // 17:45:00.000: arrived, by the timetable, and off both lists
+  await expect(todayRows).toHaveCount(4);
+  expect(await rowTexts(page)).toEqual([
+    "5:45 PM 6:05 PM 6:30 PM",
+    "6:40 PM 7:00 PM 7:25 PM",
+    "7:50 PM 8:10 PM 8:35 PM",
+  ]);
 });
 
 test("timetable: an empty date carries the engine's one line, with its day", async ({ page }) => {
@@ -209,6 +221,7 @@ test("after midnight the timetable lists last night's boat under Yesterday until
   });
   await expect(detail(page)).toHaveText("Leave by 12:05 · 12:15 ferry");
   const days = page.locator("#tt-days .tt-day");
+  await openTimetable(page);
   await expect(days).toHaveCount(9);
   await expect(days.locator(".tt-h").first()).toHaveText("Yesterday · Wed Dec 9");
   await expect(days.locator(".tt-h").nth(1)).toHaveText("Today · Thu Dec 10");
@@ -216,7 +229,7 @@ test("after midnight the timetable lists last night's boat under Yesterday until
   const rows = days.first().locator("tr[data-sailing-row]");
   await expect(rows).toHaveCount(1);
   await expect(rows).toHaveClass("sel");
-  await expect(rows.locator(".t > [aria-hidden]")).toHaveText("12:15");
+  await expect(rows.locator(".t > [aria-hidden]")).toHaveText("12:15 AM");
   await expect(rows.locator(".t .sub")).toHaveText("today");
   await expect(rows.getByRole("button")).toHaveAccessibleName(
     "12:15 AM ferry, leave by 12:05 AM, arrives at 12:40 AM. Show this ferry",
@@ -225,7 +238,7 @@ test("after midnight the timetable lists last night's boat under Yesterday until
   await expect(days.nth(1).locator("tr[data-sailing-row]").last().locator(".t .sub")).toHaveText("tomorrow");
   // The boat you're on stays until it arrives.
   await page.clock.runFor(14 * 60_000); // 00:16
-  await expect(rows.locator(".a > [aria-hidden]")).toHaveText("12:40");
+  await expect(rows.locator(".a > [aria-hidden]")).toHaveText("12:40 AM");
   await expect(days.first().locator("tr.words")).toContainText("departed");
   await page.clock.runFor(24 * 60_000); // 00:40
   await expect(days).toHaveCount(8);
@@ -370,7 +383,11 @@ test("realtime overlay: estimates and cancellations are words", async ({ page })
   await expect(headline(page)).toHaveText("Leave here in 12 min");
   await expect(page.locator("#notes")).toContainText("Estimated 5:28 departure · still leave by 5:00");
   // The arrival stays the timetable's: a later estimate never moves it.
-  expect(await rowTexts(page)).toEqual(["5:00 PM 5:20 PM est. 5:28 5:45 PM", "5:45 PM 6:05 PM 6:30 PM", "– 7:00 PM – cancelled"]);
+  expect(await rowTexts(page)).toEqual([
+    "5:00 PM 5:20 PM est. 5:28 5:45 PM",
+    "5:45 PM 6:05 PM 6:30 PM",
+    "– 7:00 PM – cancelled",
+  ]);
   // Heard after the status, before the arrival.
   await expect(page.locator('#rows tr[data-sailing-row*=":A1:"]').getByRole("button")).toHaveAccessibleName(
     "5:20 PM ferry, leave by 5:00 PM, estimated 5:28 PM, arrives at 5:45 PM. Show this ferry",
@@ -388,7 +405,8 @@ test("a cancelled boat before the next one keeps its row until it was due to lea
   const rows = ["– 5:20 PM – cancelled", "5:45 PM 6:05 PM 6:30 PM", "– 7:00 PM – cancelled"];
   expect(await rowTexts(page)).toEqual(rows);
   await expect(page.locator('#rows tr[data-sailing-row*=":A1:"]').getByRole("button")).toHaveCount(0);
-  // A tapped boat changes the panel and not the list.
+  // A boat tapped in the timetable changes the panel and not the list.
+  await openTimetable(page);
   await page.locator('#tt-days tr[data-sailing-row*=":2026-12-07:A5:"]').getByRole("button").click();
   await expect(detail(page)).toHaveText("Leave by 7:50 · 8:10 ferry");
   expect(await rowTexts(page)).toEqual(rows);

@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
-# The full timetable's own scroll area: TimetableScrollTests on a fresh iPad
-# Pro 13" (the column beside the answer, which the Mac window shares) and a
-# fresh iPhone 17 (the sheet a tapped alert opens), light then dark, in demo
+# The full timetable's sheet: TimetableScrollTests on a fresh iPad Pro 13"
+# and a fresh iPhone 17, light then dark, in demo
 # mode at fixed instants. Screenshots land in
 # build/timetable-screenshots/<run>/, named as the tests name them.
 #

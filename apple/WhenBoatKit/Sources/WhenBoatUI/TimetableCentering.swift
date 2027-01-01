@@ -1,8 +1,7 @@
 import Foundation
 
 /// Which row the full timetable centers, and when it moves. `TimetableView` is
-/// the right-hand column on iPad and the Mac window, and a sheet on iPhone, with
-/// its own scroll area, so days of rows never lengthen the screen. The rule is the web
+/// a sheet with its own scroll area. The rule is the web
 /// board's (`web/src/lib/client/tt-scroll.ts`, docs/platforms/apple.md "The
 /// timetable's own scroll area"): it centers one row on open and whenever
 /// the trip on screen changes; until the rider scrolls, it follows that row
@@ -14,7 +13,7 @@ import Foundation
 /// leave. The list never holds the boats that have gone (the boat you're on
 /// aside), so the answer's boat sits near the top and the clamp keeps the
 /// list at the top; centering does real work for a tapped alert's sailing
-/// further down. (The web board lists today's departed rows above it.)
+/// further down.
 public struct TimetableCentering: Equatable, Sendable {
     /// What a centering is for: the trip, and the sailing asked for, if any.
     public struct Key: Hashable, Sendable {

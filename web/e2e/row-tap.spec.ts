@@ -7,7 +7,7 @@
 // button stretched over its row with `::after` once covered the whole page
 // there, and every tap opened the last timetable row's sheet.
 import { expect, type Locator, type Page, test } from "@playwright/test";
-import { openBoard } from "./support/board";
+import { digits, openBoard, openTimetable } from "./support/board";
 import { serveTravelTable } from "./support/geo";
 import { COMMUTE_PREFS } from "./support/mock-data";
 
@@ -111,7 +111,7 @@ test("a main-screen row shows its own boat; a departed row does nothing", async 
     .nth(1)
     .getAttribute("data-sailing-row");
   const row = page.locator(`#rows tr[data-sailing-row="${id}"]`);
-  const time = (await row.locator("td.t > [aria-hidden]").innerText()).trim();
+  const time = digits(await row.locator("td.t > [aria-hidden]").innerText());
   for (const part of ["td.t", "td.l", "td.b"]) {
     await tapAt(page, row.locator(part));
     await expect(page.locator("#detail"), part).toContainText(`${time} ferry`);
@@ -140,47 +140,26 @@ test("a main-screen row shows its own boat; a departed row does nothing", async 
 test("a timetable row shows its own boat, from its time or its connection line", async ({ page }) => {
   const { problems } = await openBoard(page, { path: SHUTTLE });
   const today = page.locator('#tt-days [data-date="2026-12-07"]');
+  await openTimetable(page);
 
   // A row in the middle of the list, by its time: its boat, never the last row's.
   const id = await today.locator("tr[data-sailing-row]:has(.row-btn)").nth(1).getAttribute("data-sailing-row");
   const row = today.locator(`tr[data-sailing-row="${id}"]`);
-  const time = (await row.locator("td.t > [aria-hidden]").innerText()).trim();
+  const time = digits(await row.locator("td.t > [aria-hidden]").innerText());
   await tapAt(page, row.locator("td.t"));
   await expect(page.locator("#detail")).toContainText(`${time} ferry`);
   await expect(reminder(page)).toBeHidden();
 
   // The 5:15's connection line belongs to the 5:15: it shows it, and again once it is shown.
   const w2 = today.locator('tbody:has([data-sailing-row*=":W2:"])');
+  await openTimetable(page);
   await tapAt(page, w2.locator(".conn-text"));
   await expect(page.locator("#detail")).toContainText("5:15 ferry");
+  await openTimetable(page);
   await tapAt(page, w2.locator(".conn-text"));
   await settle(page);
   await expect(reminder(page)).toBeHidden();
   await expect(page.locator("#detail")).toContainText("5:15 ferry");
-
-  // A departed sailing in the timetable is no target either.
-  const gone = today.locator("tr[data-sailing-row]:not(:has(.row-btn))").first();
-  await expect(gone).toBeVisible();
-  await tapAt(page, gone.locator("td.t"));
-  await settle(page);
-  await expect(reminder(page)).toBeHidden();
-  expect(problems).toEqual([]);
-});
-
-test("in the two-column layout, where the timetable list takes focus, its rows are still targets", async ({ page }) => {
-  // From 45em the list is a focusable group (tt-scroll.ts): a tap inside it is
-  // still a row's tap, not a tap on a control of its own.
-  await page.setViewportSize({ width: 1280, height: 900 });
-  const { problems } = await openBoard(page, { path: SHUTTLE });
-  await expect(page.locator("#tt-days")).toHaveAttribute("tabindex", "0");
-  const w3 = page.locator('#tt-days [data-date="2026-12-07"] tbody:has([data-sailing-row*=":W3:"])');
-  for (const part of ["td.l", ".conn-text"]) {
-    await tapAt(page, w3.locator(part));
-    await expect(page.locator("#detail"), part).toContainText("5:45 ferry");
-    await expect(reminder(page), part).toBeHidden();
-    await tapAt(page, page.locator("#back-to-next"));
-    await expect(page.locator("#back-to-next"), part).toBeHidden();
-  }
   expect(problems).toEqual([]);
 });
 

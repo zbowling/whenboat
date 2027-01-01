@@ -138,14 +138,14 @@ Views render `ClockState` and `Answer`; they never compute.
 
 ### iPad app
 
-Same target and model. `RootView` uses `WideClockScreen` (two columns, in
+Same target and model. `RootView` uses `WideClockScreen` (one centered column, in
 `apple/WhenBoat/Views/ClockScreen.swift`) on regular width; keyboard commands `WhenBoatCommands` (⌘R refresh, ⌘D or Space switch
-direction, ⌘T full timetable). The side timetable opens on the answer's
-boat and follows the next boat until the rider scrolls (the web's rule;
+direction, ⌘T full timetable). `Full timetable` opens the timetable in a
+sheet, on the answer's boat, and it follows the next boat until the rider scrolls (the web's rule;
 `UI/TimetableCentering.swift`, `TimetableCenteringTests`, UI
 `TimetableScrollTests`, `apple/scripts/timetable-screenshots.sh`); the Mac
 window's does the same, a Mac wheel counting as the rider's. Location works
-as on iPhone, and so does the mode row (in the left column's route). Screenshots:
+as on iPhone, and so does the mode row. Screenshots:
 `docs/screenshots/ipad/`. WS on iPad: same as its iPhone app.
 
 ### Mac: window, menu-bar popover, menu-bar label
@@ -749,9 +749,7 @@ WhenBoat's main screen, timetable, sheet, settings and reminders as a 2D
 panel on Quest headsets and Meta VR Glasses, from the same code.
 `android/app/src/quest/AndroidManifest.xml` removes the tile, the widget,
 On my way and `POST_PROMOTED_NOTIFICATIONS`; `Variant.onMyWay` is false.
-The full timetable opens as its own window beside the main panel (Meta VR
-Layout SDK), or as a second column in a wide panel (`ui/TwoColumns.kt`).
-`PanelLayoutTest` covers the two-column size rule.
+The full timetable opens in the same panel, as on a phone.
 `testQuest/.../QuestSurfacesTest` checks the merged manifest, that On my
 way is off and that leave alerts stay; the layout is checked by hand on Meta
 Spatial Simulator ([design/horizon-os.md](design/horizon-os.md)).
@@ -873,7 +871,7 @@ and `BoatCard.swift` on Apple.
   FROM's name, `drawDirections` in `client/journey-ui.ts`; Settings →
   Your timing → `Directions open in`; docs/design/directions.md),
   the full timetable (`#timetable`, with its own advisory
-  and connections note; beside the answer it scrolls in place and follows
+  and connections note; a sheet that `Full timetable` opens, which follows
   the next boat until the rider scrolls, `client/tt-scroll.ts`), share,
   settings, notices.
 - **Notes:** `#notes` is composed by `drawAnswer` (`client/main.ts`):

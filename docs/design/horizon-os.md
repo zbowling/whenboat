@@ -58,47 +58,22 @@ work the same way.
 
 ## Layout
 
-The main panel is the phone column, 560 x 640dp (Meta VR Glasses open it
-about a fifth smaller). The rest is in the quest flavor only, so phones and
-tablets keep one column:
+The panel is the phone column, 560 x 640dp (Meta VR Glasses open it about a
+fifth smaller), and shows what a phone shows. `Full timetable` opens the
+timetable in the same panel, with its Back.
 
-- **The timetable as its own window.** Where Horizon OS places spatial
-  windows (v207 and later), the full timetable for the pair on screen opens
-  as a second window on the main panel's end side, 400dp wide and as tall
-  as the panel, with the Meta VR Layout SDK (`SpatialScene`,
-  `SpatialWindow`; `src/quest/kotlin/.../panel/Panel.kt`). While it is
-  placed, the main screen leaves out its rows and the `Full timetable` link,
-  as the iPad's answer column does. Without a slot the window isn't shown
-  and the main screen keeps both.
-- **Two columns in one panel** (`ui/TwoColumns.kt`) where Horizon OS can't
-  place a window: a panel at least 720dp wide and 480dp tall shows the
-  answer column (at most 480dp) beside the timetable.
-- **Answer first on short panels.** With the timetable beside it and the
-  panel under 600dp tall (glasses), the answer panel comes before the route,
-  so the answer and its track are in view without scrolling.
-- **No separate "next boat" window.** Spatial windows live only while the
-  activity does, so one would duplicate the panel while it is open and
-  close with it. Horizon OS resizes panels down to 320 x 500dp only, so the
-  panel can't shrink to a glance either.
-- **The timetable beside the answer** has no Back and no banner (the
-  answer's banner serves both) and keeps the answer's boat in the middle
-  until the rider scrolls (Apple's `TimetableCentering`, the web's
-  `CenterPolicy`).
-- `src/phone/kotlin/.../panel/Panel.kt` is the phone side of the same
-  bridge: one window, no SDK. The Layout SDK is a `questImplementation`
-  dependency (MetaVRX BOM, `gradle/libs.versions.toml`); the phone flavors'
-  dependency graphs don't include it.
+- **Answer first on short panels.** In a panel under 600dp tall (glasses), the
+  answer panel comes before the route, so the answer and its track are in view
+  without scrolling (`SHORT_PANEL` in `ui/MainScreen.kt`).
+- **One window.** Horizon OS resizes panels down to 320 x 500dp only, so the
+  panel can't shrink to a glance, and a second window would live only while the
+  app is open.
 
 Look and Pinch: Meta Spatial Simulator's Show Interactive Elements overlay
 marks every control on the main screen and every timetable row as a
 target.
 
-Screenshots from Meta Spatial Simulator 210 (default headset profile):
-[the timetable window](../screenshots/horizon-os/timetable-window.png)
-(interactive-element overlay on),
-[two columns in one panel](../screenshots/horizon-os/main.png), the same
-[at the glasses' 800 x 500dp](../screenshots/horizon-os/glasses-size-interactive.png)
-(simulated with `adb shell wm density 256`), and the
+Screenshot from Meta Spatial Simulator 210 (default headset profile): the
 [reminder sheet](../screenshots/horizon-os/reminder-sheet.png).
 
 ## Sources
@@ -106,18 +81,6 @@ Screenshots from Meta Spatial Simulator 210 (default headset profile):
 - Meta, "Make your existing app compatible with Meta VR devices":
   https://developers.meta.com/vr/documentation/android-apps/port-an-existing-app/
   (checked 2026-12-12).
-- Meta, "Meta VR Layout SDK overview":
-  https://developers.meta.com/vr/documentation/android-apps/meta-vr-layout-sdk/
-  (checked 2026-12-12; Layout SDK 1.1.0, MetaVRX BOM 1.2026.1.0 on Maven
-  Central).
 - Meta, "What's new in Meta VR Glasses":
   https://developers.meta.com/vr/documentation/android-apps/whats-new-in-glasses/
   (checked 2026-12-12).
-
-<!-- files -->
-
-## Code that follows this page
-
-- **Android:** [Panel.kt](../../android/app/src/phone/kotlin/dev/whenboat/app/panel/Panel.kt), [Panel.kt](../../android/app/src/quest/kotlin/dev/whenboat/app/panel/Panel.kt), [TwoColumns.kt](../../android/app/src/main/kotlin/dev/whenboat/app/ui/TwoColumns.kt)
-
-<!-- /files -->

@@ -212,7 +212,7 @@ or intentionally absent. Details per surface: [surfaces.md](surfaces.md).
 | Where you leave from, and a time to arrive by ([arrive-by.md](design/arrive-by.md)) | iPhone, iPad, Mac window | no | yes | no | yes |
 | Directions to the terminal ([directions.md](design/directions.md); since 1.1) | iPhone, iPad, Mac window (Apple Maps only) | yes | yes | yes | yes |
 | Boat progress: the track continuum ([design/track-continuum.md](design/track-continuum.md): every boat in its time place, a mode switch moves only the buoy, tap captions, one element per glyph); `Likely boarding` with the warning glyph; playful touches (the web: the wobble only) | yes | yes | yes | yes | yes |
-| Side timetable that scrolls in place and follows the next boat | iPad, Mac window | iPad | — (full-screen timetable) | — | yes |
+| Full timetable that follows the next boat until you scroll | iPhone, iPad, Mac window | iPhone, iPad | — (opens on today) | — | yes |
 | Leave alert with the horn | yes | yes | yes | yes | while the page is open |
 | Lock Screen countdown (Live Activity / Live Update) | yes | off (decision 13a) | yes | off | — |
 | On my way (answer panel, reminder sheet or leave alert) | iPhone, iPad | — | yes | — | — |

@@ -5,7 +5,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
 import { API } from "./support/api";
-import { detail, headline, openBoard, rowTexts } from "./support/board";
+import { detail, headline, openBoard, openTimetable, rowTexts } from "./support/board";
 import { COMMUTE_PREFS, HOLIDAY_WEEK, WOODSTOCK_OUT } from "./support/mock-data";
 
 const SHUTTLE = "/?from=alameda-bohol-circle&to=jack-london-water-shuttle";
@@ -48,7 +48,12 @@ test("a WhenBoat advisory is one banner above the answer, and the answer doesn't
   // A new visitor: the default 10 minutes to the dock and the default 5 early.
   await expect(headline(page)).toHaveText("Leave here in 12 min");
   await expect(detail(page)).toHaveText("Leave by 5:00 · 5:15 ferry");
-  expect(await rowTexts(page)).toEqual(["– 4:45 PM 4:52 PM departed", "5:00 PM 5:15 PM 5:22 PM", "5:30 PM 5:45 PM 5:52 PM", "6:00 PM 6:15 PM 6:22 PM"]);
+  expect(await rowTexts(page)).toEqual([
+    "– 4:45 PM 4:52 PM departed",
+    "5:00 PM 5:15 PM 5:22 PM",
+    "5:30 PM 5:45 PM 5:52 PM",
+    "6:00 PM 6:15 PM 6:22 PM",
+  ]);
   await expect(page.locator("#notes")).toBeEmpty();
 
   // Fetched though realtime is off; the request names no route.
@@ -126,9 +131,10 @@ test("keyboard: dismissing the banner's item in the list, then Escape, returns f
   expect(await page.evaluate(() => !!document.activeElement?.closest("#notices"))).toBe(false);
 });
 
-test("the timetable shows the same banner above its list on a phone, and not beside the answer", async ({ page }) => {
+test("the timetable sheet shows the same banner above its list", async ({ page }) => {
   await openBoard(page, { path: SHUTTLE, mock: BOTH });
   const tt = ttBanner(page);
+  await openTimetable(page);
   await expect(tt.locator(".adv-header")).toHaveText(WOODSTOCK_OUT.header);
   await expect(tt.getByRole("img", { name: "No service" })).toBeVisible();
   await expect(tt.locator(".adv-attr")).toHaveText("WhenBoat advisory · updated 9:12 AM");
@@ -152,11 +158,6 @@ test("the timetable shows the same banner above its list on a phone, and not bes
   await expect(tt.locator(".adv-header")).toHaveText(HOLIDAY_WEEK.header);
   await expect(tt.locator(".adv-header")).toBeFocused();
   await expect(bannerHeader(page)).toHaveText(HOLIDAY_WEEK.header);
-
-  // From 720 px the timetable sits beside the answer: one banner serves both.
-  await page.setViewportSize({ width: 1024, height: 800 });
-  await expect(banner(page)).toBeVisible();
-  await expect(tt).toBeHidden();
 });
 
 test("dismissal is per device and keyed on the words: an edited advisory comes back", async ({ page }) => {

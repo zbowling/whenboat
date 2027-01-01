@@ -52,9 +52,7 @@ Lagoon in the mode-picker scene, which taps Walk again after its shot):
   iPad's, at 4:42, is 4:45.
 - WhenBoat on iPad, 4:42 PM, the same place: the 5:00 can still be made by
   leaving now, and the headline is the 5:25's, leave by 4:50 on foot (`Leave
-  here in 8 min`), 5:06 by bike (`24 min`). The 5:00 row's second line puts the
-  screen's bottom between two rows of the timetable beside the clock, on foot
-  and by bike; at 4:20 it cuts one in half.
+  here in 8 min`), 5:06 by bike (`24 min`).
 - Woodstock, 4:57 PM: a 31 min walk to the
   Alameda dock from Alameda Landing, 19 min from nearer (later-boats); at
   Jack London Square the rider is at the dock (no journey

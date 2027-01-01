@@ -169,10 +169,6 @@ Up: [the whole repository](../AGENTS.md)
 
 ## Files, by the doc they follow
 
-### [WhenBoat on Meta Horizon OS](../docs/design/horizon-os.md)
-
-- [app/src/phone/kotlin/dev/whenboat/app/panel/Panel.kt](app/src/phone/kotlin/dev/whenboat/app/panel/Panel.kt): The panel bridge, phone side (the whenboat and woodstock flavors): one window, no spatial windows
-
 ### [The 3D Bay](../docs/design/studies/bay/README.md)
 
 - [app/src/noBay/kotlin/dev/whenboat/app/bay/BayAction.kt](app/src/noBay/kotlin/dev/whenboat/app/bay/BayAction.kt): Draws nothing where the Quest tabletop Bay's button would be, in a build without the tabletop

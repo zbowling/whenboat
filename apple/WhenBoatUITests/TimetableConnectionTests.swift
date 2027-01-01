@@ -33,7 +33,7 @@ final class TimetableConnectionTests: XCTestCase, UITestSupport {
     func testTheShuttleTowardsOaklandNamesTheFerry() throws {
         let app = openTimetable(from: "alameda-bohol-circle", to: "jack-london-water-shuttle", near: "37788000,-122278500,10")
         XCTAssertTrue(app.staticTexts["Alameda Bohol Circle → Jack London Water Shuttle"].exists, "the shuttle pair")
-        let note = app.staticTexts["timetable-connections-note"].firstMatch  // twice on iPad: the sheet and the column
+        let note = app.staticTexts["timetable-connections-note"]
         XCTAssertTrue(note.exists, "the note at the top of the list")
         XCTAssertEqual(note.label, "WhenBoat's connections, from the timetable. Not guaranteed.")
         let row = app.collectionViews.buttons.matching(
@@ -42,16 +42,11 @@ final class TimetableConnectionTests: XCTestCase, UITestSupport {
         XCTAssertTrue(row.exists, "the line is part of the row's one element")
         attach(app, "timetable-shuttle-connections")
 
-        // Behind the sheet: on iPhone the main screen's rows never carry a
-        // line; on iPad the right-hand column is this same timetable.
+        // Behind the sheet: the main screen's rows never carry a line.
         app.buttons["Done"].tap()
         XCTAssertTrue(app.buttons["Done"].waitForNonExistence(timeout: 5))
         let lines = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'For the '"))
-        if UIDevice.current.userInterfaceIdiom == .phone {
-            XCTAssertEqual(lines.count, 0, "no line on the main screen")
-        } else {
-            XCTAssertGreaterThan(lines.count, 0, "the right-hand column's timetable")
-        }
+        XCTAssertEqual(lines.count, 0, "no line on the main screen")
         attach(app, "timetable-shuttle-connections-behind")
     }
 

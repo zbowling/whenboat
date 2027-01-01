@@ -84,6 +84,7 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import dev.whenboat.app.BuildConfig
 import dev.whenboat.app.R
 import dev.whenboat.app.reminders.NoticeKind
 import dev.whenboat.app.ui.theme.MAX_COLUMN
@@ -108,6 +109,9 @@ private const val MAX_NOTES = 3
 
 /** Below this window height (a phone in landscape) the answer comes before the route, so it's on the first screen. */
 internal val SHORT_WINDOW = 480.dp
+
+/** Below this height a Horizon OS panel (Meta VR Glasses open at 500dp) does the same, so the answer and its track are in view. */
+private val SHORT_PANEL = 600.dp
 
 /** First launch: the bundled timetable usually answers well within this, so nothing is said before it. */
 private const val QUIET_START_MS = 1_500L
@@ -138,17 +142,15 @@ fun MainScreen(
     val openers = remember { Openers() }
     val window = LocalWindowInfo.current.containerSize
     val (width, height) = with(LocalDensity.current) { window.width.toDp() to window.height.toDp() }
-    // Beside the timetable (TwoColumns.kt) there is no link to it.
-    val beside = LocalTimetableBeside.current
     ReturnFocus(returnedFrom, onFocusReturned) { screen ->
         // The link is there only once there's data.
-        openers.timetable.takeIf { screen is Screen.Timetable && state != null && state.hasData && !beside }
+        openers.timetable.takeIf { screen is Screen.Timetable && state != null && state.hasData }
     }
     val narrow = width <= NARROW_WIDTH
     val gutter = if (narrow) Space.gutterNarrow else Space.gutter
     val answerFirst =
         LocalDensity.current.fontScale >= ACCESSIBILITY_FONT_SCALE || height < SHORT_WINDOW ||
-            (beside && height < SHORT_PANEL)
+            (BuildConfig.HORIZON_OS && height < SHORT_PANEL)
     val pane = stringResource(R.string.app_name)
     val scroll = rememberScrollState()
     ScrollToPanel(scroll, actions, reduceMotion)
@@ -241,16 +243,10 @@ private fun MainContent(
             Popping(actions.onExact) { ExactAsk(gutter, it) }
         }
         PoppingEach(state.notices, { it.key }) { n -> Notice(n, gutter, actions) }
-        // Beside the timetable (TwoColumns.kt) the rows and the link to it are its job, as on iPad.
-        val beside = LocalTimetableBeside.current
-        if (!beside) {
-            Spacer(Modifier.height(Space.panelToRows))
-            Rows(state.rows, gutter, actions.onRow, departed = state.departed, washed = caption.washed, there = state.there)
-        }
-        Column(Modifier.padding(horizontal = gutter).padding(top = if (beside) 12.dp else Space.rowsToLink - 12.dp)) {
-            if (!beside) {
-                TextLink(stringResource(R.string.full_timetable), actions.onTimetable, Modifier.focusRequester(openers.timetable))
-            }
+        Spacer(Modifier.height(Space.panelToRows))
+        Rows(state.rows, gutter, actions.onRow, departed = state.departed, washed = caption.washed, there = state.there)
+        Column(Modifier.padding(horizontal = gutter).padding(top = Space.rowsToLink - 12.dp)) {
+            TextLink(stringResource(R.string.full_timetable), actions.onTimetable, Modifier.focusRequester(openers.timetable))
             // The engine's footnote; with a band label its OpenStreetMap attribution is a link.
             FootnoteText(
                 state.footnote,

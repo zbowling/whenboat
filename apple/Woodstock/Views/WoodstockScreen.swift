@@ -46,42 +46,28 @@ struct WoodstockScreen: View {
     }
 }
 
-/// iPad: as WhenBoat's, the answer column (at most 480 wide) on the left and
-/// the full timetable on the right.
+/// iPad and an open iPhone Duo: the same column, at most 480 wide, in the
+/// middle of the screen, as WhenBoat's.
 struct WideWoodstockScreen: View {
     @Environment(AppModel.self) private var model
-    /// The column is under its usual minimum (`TwoColumns`).
     @State private var narrow = false
     private var gutter: CGFloat { narrow ? WB.Metric.narrowGutter : WB.Metric.gutter }
 
     var body: some View {
-        TwoColumns {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 0) {
-                    WoodstockMasthead()
-                        .padding(.leading, gutter)
-                        .padding(.trailing, gutter - 4)
-                        .modifier(MastheadTop())
-                    WoodstockBody(rowsLimit: nil, showsRows: false, gutter: gutter, narrow: narrow)
-                        .modifier(ClockMoves())
-                    if let s = model.shown {
-                        Footnote(WoodstockFooter.content(s)).padding(.horizontal, gutter).padding(.top, 24)
-                    }
+        ScrollView {
+            VStack(alignment: .leading, spacing: 0) {
+                WoodstockMasthead()
+                    .padding(.leading, gutter)
+                    .padding(.trailing, gutter - 4)
+                    .modifier(MastheadTop())
+                WoodstockBody(rowsLimit: 3, gutter: gutter, narrow: narrow).modifier(ClockMoves())
+                if let s = model.shown {
+                    Footnote(WoodstockFooter.content(s)).padding(.horizontal, gutter).padding(.top, 16)
                 }
-                .padding(.bottom, 32)
-                .coordinateSpace(.named(AnswerFrame.column))
-                .frame(maxWidth: 480, alignment: .leading)
-                .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .modifier(ScrollsToPickedBoat())
-            .modifier(WelcomeNews())
-            .scrollBounceBehavior(.basedOnSize)
-            .onGeometryChange(for: Bool.self, of: { $0.size.width < WB.Metric.narrowWidth }, action: { narrow = $0 })
-            Rectangle().fill(WB.rule).ignoresSafeArea()
-            TimetableView(showsClose: false, showsAdvisory: false)
+            .modifier(CenteredColumn())
         }
-        .fillsTopBand()
-        .background(WB.bg)
+        .modifier(WideScreen(narrow: $narrow))
     }
 }
 
@@ -101,7 +87,6 @@ struct WoodstockBody: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dynamicTypeSize) private var typeSize
     var rowsLimit: Int?
-    var showsRows = true
     var gutter: CGFloat = WB.Metric.gutter
     var narrow = false
 
@@ -138,7 +123,7 @@ struct WoodstockBody: View {
                 ExactAsk(gutter: gutter)
             }
             ClockFooter(
-                state: s, rowsLimit: rowsLimit, showsRows: showsRows, listsRows: !Self.isQuiet(s), gutter: gutter, footnote: nil,
+                state: s, rowsLimit: rowsLimit, listsRows: !Self.isQuiet(s), gutter: gutter, footnote: nil,
                 linkChevron: true)
         } else {
             EmptyClock().padding(.horizontal, WB.Metric.panelMargin).padding(.top, Self.switchToRoute)

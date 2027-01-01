@@ -2,7 +2,7 @@
 # Boat progress, the answer panel's track continuum (the stable rail,
 # docs/design/track-continuum.md), on fresh simulators: WhenBoat's
 # TrackTests and Woodstock's WoodstockTrackTests on an iPhone 17, light then
-# dark, and the key frames on an iPad Pro 13" (the two-column layout the Mac
+# dark, and the key frames on an iPad Pro 13" (the wide layout the Mac
 # window shares). Demo mode at fixed instants, the ambient frozen at phase 0
 # (`-WBTrackStill YES`), the status bar pinned to each instant. Screenshots
 # land in build/track-screenshots/<run>/, named as the tests name them.

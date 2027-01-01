@@ -95,3 +95,14 @@ export const rowTexts = (page: Page) =>
         .join(" ");
     }),
   );
+
+/** `Full timetable`, and the sheet it opens, once it has come to rest. */
+export async function openTimetable(page: Page) {
+  await page.locator("#more").click();
+  const sheet = page.locator("#timetable");
+  await expect(sheet).toBeVisible();
+  await sheet.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
+}
+
+/** A shown time's digits, `5:20` of `5:20 PM`: what a sentence without AM and PM has. */
+export const digits = (time: string) => time.trim().split(/\s/)[0]!;

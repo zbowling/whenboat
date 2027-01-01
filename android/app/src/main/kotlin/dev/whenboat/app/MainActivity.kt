@@ -61,9 +61,6 @@ import dev.whenboat.app.here.locationAskable
 import dev.whenboat.app.live.TripChecks
 import dev.whenboat.app.locale.AppLanguage
 import dev.whenboat.app.locale.AppLocales
-import dev.whenboat.app.panel.PanelScene
-import dev.whenboat.app.panel.TimetableWindow
-import dev.whenboat.app.panel.sideWindows
 import dev.whenboat.app.reminders.Channels
 import dev.whenboat.app.reminders.LiveUpdate
 import dev.whenboat.app.reminders.ReminderReceiver
@@ -86,7 +83,6 @@ import dev.whenboat.app.ui.EndsSheetHost
 import dev.whenboat.app.ui.EndsSheetUi
 import dev.whenboat.app.ui.LiveBoatsScreen
 import dev.whenboat.app.ui.LocalMoves
-import dev.whenboat.app.ui.LocalTimetableBeside
 import dev.whenboat.app.ui.LocationReason
 import dev.whenboat.app.ui.LocationSheet
 import dev.whenboat.app.ui.LocationSheetActions
@@ -116,7 +112,6 @@ import dev.whenboat.app.ui.TrackMotion
 import dev.whenboat.app.ui.TripMemoryScreen
 import dev.whenboat.app.ui.TripSettingsUi
 import dev.whenboat.app.ui.TripSetupScreen
-import dev.whenboat.app.ui.TwoColumns
 import dev.whenboat.app.ui.UiInputs
 import dev.whenboat.app.ui.WelcomeInputs
 import dev.whenboat.app.ui.WelcomeScreens
@@ -173,7 +168,7 @@ class MainActivity : ComponentActivity() {
         handleIntent(intent, savedInstanceState == null)
         setContent {
             // Horizon OS: the Layout SDK's scene, so the timetable can open as its own window (panel/).
-            PanelScene { WhenBoatTheme { Root(vm) } }
+            WhenBoatTheme { Root(vm) }
         }
     }
 
@@ -419,7 +414,7 @@ private fun Root(vm: AppViewModel) {
         }
     }
 
-    // The full timetable for a pair: its own screen, and the column beside the answer in a wide panel.
+    // The full timetable for a pair: its own screen.
     val timetableFor: @Composable (from: String, to: String, date: String?) -> TimetableUiState = { from, to, date ->
         // Rows change state as leave-by times and departures pass: recompute then, on return and on clock changes.
         var rowTick by remember { mutableIntStateOf(0) }
@@ -678,118 +673,96 @@ private fun Root(vm: AppViewModel) {
                                         count = welcome.offer.steps.size + 1,
                                     )
                                 } else {
-                                    // A wide Horizon OS panel puts the full timetable beside the answer (TwoColumns.kt).
-                                    val route = main?.takeIf { it.hasData }?.route
-                                    val beside: (@Composable () -> Unit)? =
-                                        route?.let { r ->
-                                            {
-                                                TimetableScreen(
-                                                    state = timetableFor(r.from.id, r.to.id, null),
-                                                    onBack = null,
-                                                    onRow = { id -> vm.onRow(r.from.id, r.to.id, id) },
-                                                    // The next boat: a tap on a row never moves the list.
-                                                    centerOn = main?.nextAnswer?.primary?.sailingId,
-                                                )
-                                            }
+                                    val start =
+                                        remember(main, profile, clockTick, settings, snapshot, reminders, onTrip, liveAsk) {
+                                            vm.sheets.answerStart(main)
                                         }
-                                    // Where Horizon OS places spatial windows, the timetable is its own window on the panel's
-                                    // end side; until it is placed (or with no slot), a wide panel shows it as a second column.
-                                    val side = sideWindows()
-                                    val placed = side && beside != null && TimetableWindow(beside)
-                                    CompositionLocalProvider(LocalTimetableBeside provides placed) {
-                                        TwoColumns(beside.takeUnless { placed }) {
-                                            val start =
-                                                remember(main, profile, clockTick, settings, snapshot, reminders, onTrip, liveAsk) {
-                                                    vm.sheets.answerStart(main)
-                                                }
-                                            // WhenBoat's MainScreen, or Woodstock's (the flavor's VariantUi.kt).
-                                            VariantMainScreen(
-                                                state = main,
-                                                settings = settings,
-                                                snapshot = snapshot,
-                                                syncing = syncing,
-                                                reduceMotion = reduceMotion,
-                                                advisoryActions = advisoryActions,
-                                                actions =
-                                                    MainActions(
-                                                        onFlip = vm::flipDirection,
-                                                        onMyWay =
-                                                            start?.let { tapped ->
-                                                                {
-                                                                    if (main?.locationOff == true) {
-                                                                        locationSheet = LocationReason.OnMyWay
-                                                                    } else {
-                                                                        withNotifications {
-                                                                            vm.sheets.startAnswerTrip(vm.main.value, tapped) {
-                                                                                Toast
-                                                                                    .makeText(
-                                                                                        context,
-                                                                                        R.string.try_again,
-                                                                                        Toast.LENGTH_SHORT,
-                                                                                    ).show()
-                                                                            }
-                                                                        }
+                                    // WhenBoat's MainScreen, or Woodstock's (the flavor's VariantUi.kt).
+                                    VariantMainScreen(
+                                        state = main,
+                                        settings = settings,
+                                        snapshot = snapshot,
+                                        syncing = syncing,
+                                        reduceMotion = reduceMotion,
+                                        advisoryActions = advisoryActions,
+                                        actions =
+                                            MainActions(
+                                                onFlip = vm::flipDirection,
+                                                onMyWay =
+                                                    start?.let { tapped ->
+                                                        {
+                                                            if (main?.locationOff == true) {
+                                                                locationSheet = LocationReason.OnMyWay
+                                                            } else {
+                                                                withNotifications {
+                                                                    vm.sheets.startAnswerTrip(vm.main.value, tapped) {
+                                                                        Toast
+                                                                            .makeText(
+                                                                                context,
+                                                                                R.string.try_again,
+                                                                                Toast.LENGTH_SHORT,
+                                                                            ).show()
                                                                     }
                                                                 }
-                                                            },
-                                                        onMyWayNeedsLocation = main?.locationOff == true,
-                                                        onTurnOnLocation = { locationSheet = LocationReason.Distance },
-                                                        customTimeAsked = customTimeAsked,
-                                                        onCustomTimeAsked = { customTimeAsked = false },
-                                                        onStopTrip = trip?.let { id -> { vm.sheets.stopTrip(id) } },
-                                                        // Past the leave time the answer moves on; the rider is still on the way.
-                                                        tripFerry = tripFerry.takeIf { onTrip != main?.answer?.primary?.sailingId },
-                                                        onRoute = vm::showRoutePicker,
-                                                        onAnswer = {
-                                                            val m = main ?: return@MainActions
-                                                            val p = m.answer?.primary ?: return@MainActions
-                                                            vm.sheets.open(
-                                                                m.route!!.from.id,
-                                                                m.route.to.id,
-                                                                p.sailing.serviceDate,
-                                                                p.sailingId,
-                                                            )
-                                                            Shortcuts.reportUsed(context, Shortcuts.REMIND_NEXT)
-                                                        },
-                                                        onRow = { id ->
-                                                            val m = main ?: return@MainActions
-                                                            vm.onRow(m.route!!.from.id, m.route.to.id, id)
-                                                        },
-                                                        panelAsked = panelAsked,
-                                                        onPanelInView = vm::panelInView,
-                                                        onBackToNext = { vm.showBoat(null) },
-                                                        onBoat = vm::findBoat,
-                                                        onTimetable = vm::openTimetable,
-                                                        onRetry = vm::syncNow,
-                                                        onNoticeAlternative = vm::openSailing,
-                                                        onDismissNotice = vm.sheets::dismissNotice,
-                                                        onDirection = { vm.setBrowse(it) },
-                                                        // The `Getting there` row: FROM is the route on screen's.
-                                                        onGettingThere = vm::chooseGettingThere,
-                                                        onTypedTime = vm::typeTimeToFrom,
-                                                        onShowOnLockScreen = { withNotifications(vm::showNextOnLockScreen) },
-                                                        // Google Maps, else any maps app's pin, else the browser;
-                                                        // nothing stored, nothing sent to WhenBoat.
-                                                        onDirections = {
-                                                            vm.used(SharedFeature.Directions)
-                                                            openDirections(context, it)
-                                                        },
-                                                        bell = bell,
-                                                        onExact = vm.here::chooseExact.takeIf { exactAsk },
-                                                        ends =
-                                                            EndsActions(
-                                                                onLeavingFrom = { endsSheet = EndsSheet.LeavingFrom },
-                                                                onArriveBy = { endsSheet = EndsSheet.ArriveBy },
-                                                                onLeave = vm.ends::leave,
-                                                                onClearTime = vm.ends::clearTime,
-                                                            ),
+                                                            }
+                                                        }
+                                                    },
+                                                onMyWayNeedsLocation = main?.locationOff == true,
+                                                onTurnOnLocation = { locationSheet = LocationReason.Distance },
+                                                customTimeAsked = customTimeAsked,
+                                                onCustomTimeAsked = { customTimeAsked = false },
+                                                onStopTrip = trip?.let { id -> { vm.sheets.stopTrip(id) } },
+                                                // Past the leave time the answer moves on; the rider is still on the way.
+                                                tripFerry = tripFerry.takeIf { onTrip != main?.answer?.primary?.sailingId },
+                                                onRoute = vm::showRoutePicker,
+                                                onAnswer = {
+                                                    val m = main ?: return@MainActions
+                                                    val p = m.answer?.primary ?: return@MainActions
+                                                    vm.sheets.open(
+                                                        m.route!!.from.id,
+                                                        m.route.to.id,
+                                                        p.sailing.serviceDate,
+                                                        p.sailingId,
+                                                    )
+                                                    Shortcuts.reportUsed(context, Shortcuts.REMIND_NEXT)
+                                                },
+                                                onRow = { id ->
+                                                    val m = main ?: return@MainActions
+                                                    vm.onRow(m.route!!.from.id, m.route.to.id, id)
+                                                },
+                                                panelAsked = panelAsked,
+                                                onPanelInView = vm::panelInView,
+                                                onBackToNext = { vm.showBoat(null) },
+                                                onBoat = vm::findBoat,
+                                                onTimetable = vm::openTimetable,
+                                                onRetry = vm::syncNow,
+                                                onNoticeAlternative = vm::openSailing,
+                                                onDismissNotice = vm.sheets::dismissNotice,
+                                                onDirection = { vm.setBrowse(it) },
+                                                // The `Getting there` row: FROM is the route on screen's.
+                                                onGettingThere = vm::chooseGettingThere,
+                                                onTypedTime = vm::typeTimeToFrom,
+                                                onShowOnLockScreen = { withNotifications(vm::showNextOnLockScreen) },
+                                                // Google Maps, else any maps app's pin, else the browser;
+                                                // nothing stored, nothing sent to WhenBoat.
+                                                onDirections = {
+                                                    vm.used(SharedFeature.Directions)
+                                                    openDirections(context, it)
+                                                },
+                                                bell = bell,
+                                                onExact = vm.here::chooseExact.takeIf { exactAsk },
+                                                ends =
+                                                    EndsActions(
+                                                        onLeavingFrom = { endsSheet = EndsSheet.LeavingFrom },
+                                                        onArriveBy = { endsSheet = EndsSheet.ArriveBy },
+                                                        onLeave = vm.ends::leave,
+                                                        onClearTime = vm.ends::clearTime,
                                                     ),
-                                                returnedFrom = returnedFrom,
-                                                onFocusReturned = vm.nav::focusReturned,
-                                                motion = motion,
-                                            )
-                                        }
-                                    }
+                                            ),
+                                        returnedFrom = returnedFrom,
+                                        onFocusReturned = vm.nav::focusReturned,
+                                        motion = motion,
+                                    )
                                 }
                             }
                         }

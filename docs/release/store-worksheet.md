@@ -806,7 +806,7 @@ demo mode show `Demo timetable` and can't be used as is.
 | 6 | Lock Screen accessory (Apple only) | `ios/lock-screen-rectangular.png` |
 | 7 | Full timetable | `ios/timetable.png`, `android/timetable.png` |
 | 8 | Monday: `No boats today` with Tuesday's first boats | `ios/monday-no-service.png`, `android/main-monday-no-service.png` |
-| 9 | iPad, two columns, light and dark | `ios/ipad-light.png`, `ios/ipad-dark.png` |
+| 9 | iPad, light and dark | `ios/ipad-light.png`, `ios/ipad-dark.png` |
 
 The iOS captures use the real bundled timetable, except the widget, Lock
 Screen and advisory shots (demo). The Android main, timetable and widget

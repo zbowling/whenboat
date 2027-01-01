@@ -115,10 +115,6 @@ Up: [android](../../../../../../../../AGENTS.md)
 - [DirectionsUi.kt](DirectionsUi.kt): Directions to the terminal: the main screen's one quiet button, for the FROM terminal of the trip on screen
 - [OpenDirections.kt](OpenDirections.kt): A directions tap on Android: one tap, no chooser, nothing stored
 
-### [WhenBoat on Meta Horizon OS](../../../../../../../../../docs/design/horizon-os.md)
-
-- [TwoColumns.kt](TwoColumns.kt): Two columns in a wide Horizon OS panel: the main screen on the leading side, the full timetable for the same pair beside it, as on iPad, the Mac window and the…
-
 ### [WhenBoat miniatures](../../../../../../../../../docs/design/miniatures.md)
 
 - [Fleet.kt](Fleet.kt): Which model and portrait a boat gets by its name

@@ -1,0 +1,40 @@
+---
+// The full timetable sheet: every listed day's sailings for the trip on screen, opened by `Full timetable`.
+// main.ts fills it and tt-scroll.ts scrolls it. Rules: docs/platforms/web.md, "The full timetable".
+import { enText } from "../lib/client/ui-strings";
+---
+
+<dialog id="timetable" class="sheet tt-sheet" aria-labelledby="tt-title">
+  <div class="sheet-body">
+    <div class="sheet-head">
+      <h2 id="tt-title" data-i18n="tt.title">
+        {enText("tt.title")}
+      </h2>
+      <button type="button" class="icon-btn" data-close aria-label={enText("tt.close")} data-i18n-aria-label="tt.close">
+        <svg
+          width="20"
+          height="20"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+          stroke-linecap="round"
+          aria-hidden="true"
+        >
+          <path d="M6 6l12 12M18 6 6 18"></path>
+        </svg>
+      </button>
+    </div>
+    <p class="tt-sub" id="tt-sub"></p>
+    <!-- The advisory banner again: the sheet covers the one above the answer. -->
+    <div class="advisory tt-advisory" id="tt-advisory" hidden></div>
+    <!-- The engine's connections note (docs/domain/connections.md), once,
+         before the first day, when a listed day has a connection line. -->
+    <p class="tt-conn-note" id="tt-conn-note" hidden></p>
+    <!-- The days scroll here; the frame carries the top and bottom fades. A
+         tab stop (tt-scroll.ts), so the keys scroll it, named by the trip. -->
+    <div class="tt-frame" id="tt-frame">
+      <div class="tt-days" id="tt-days" role="group" aria-labelledby="tt-sub"></div>
+    </div>
+  </div>
+</dialog>

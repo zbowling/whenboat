@@ -1,6 +1,6 @@
-// The timetable beside the answer (tt-scroll.ts): which row is centred,
+// The full timetable (tt-scroll.ts): which row is centred,
 // where that puts the list, and when the list moves by itself. Hand-worked
-// cases from docs/platforms/web.md, "The timetable beside the answer".
+// cases from docs/platforms/web.md, "The full timetable".
 import { describe, expect, it } from "vitest";
 import { CenterPolicy, centerTarget, centerTop } from "../src/lib/client/tt-scroll";
 
@@ -110,17 +110,7 @@ describe("CenterPolicy", () => {
     expect(p.decide("sf|alameda", "A1", SIZE)).toBe("open");
   });
 
-  it("a notification's day holds the list where it put it, on its trip", () => {
-    const p = new CenterPolicy();
-    p.decide("sf|alameda", "A1", SIZE);
-    p.hold("alameda|sf");
-    expect(p.decide("alameda|sf", "B1", SIZE)).toBeNull();
-    expect(p.decide("alameda|sf", "B2", SIZE)).toBeNull();
-    // Another trip after that centres as usual.
-    expect(p.decide("sf|alameda", "A1", SIZE)).toBe("trip");
-  });
-
-  it("centres again after a reset (the list just became a scroll area)", () => {
+  it("centres again after a reset (the sheet closed)", () => {
     const p = new CenterPolicy();
     p.decide("sf|alameda", "A1", SIZE);
     p.touch();

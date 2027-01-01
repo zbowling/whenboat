@@ -4,7 +4,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
 import type { BusyDoc } from "../src/lib/engine/busy";
 import type { ParkingDoc } from "../src/lib/engine/parking";
-import { headline, openBoard } from "./support/board";
+import { headline, openBoard, openTimetable } from "./support/board";
 
 const PATH = "/?from=sf-ferry-building&to=alameda-seaplane";
 const DRIVES = { schema: 9, gettingThere: "drive", gettingThereAsked: true, carriedMinutes: 10 };
@@ -168,6 +168,7 @@ for (const [from, terminal, ends, shows] of [
     });
     await expect(headline(page)).toHaveText(/^Leave Home /);
     await expect(parking(page)).toBeVisible({ visible: shows });
+    await openTimetable(page);
     await expect(page.locator("#tt-days .lot").first()).toBeVisible({ visible: shows });
   });
 
@@ -190,6 +191,7 @@ for (const [title, more, shows] of [
     });
     await expect(headline(page)).toHaveText(/^Leave /);
     await expect(parking(page)).toBeVisible({ visible: shows });
+    await openTimetable(page);
     await expect(page.locator("#tt-days .lot").first()).toBeVisible({ visible: shows });
   });
 
@@ -294,6 +296,7 @@ test("a row says the parking with the boat, then how full the boat usually is", 
     ],
   };
   await openBoard(page, { path: PATH, prefs: DRIVES, mock: { parking: USUAL, busy } });
+  await openTimetable(page);
   await expect(page.locator('#tt-days tr[data-sailing-row*=":2026-12-07:A1:"] .row-btn')).toHaveAccessibleName(
     /, arrives at 5:45 PM, Parking: usually almost full\. Usually busier\. Show this ferry$/,
   );
@@ -342,6 +345,7 @@ for (const colorScheme of ["light", "dark"] as const)
     await expect(page.locator(".hours")).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     await page.clock.resume();
-    const { violations } = await new AxeBuilder({ page }).include("#parking").include("#tt-days").analyze();
-    expect(violations).toEqual([]);
+    expect((await new AxeBuilder({ page }).include("#parking").analyze()).violations).toEqual([]);
+    await openTimetable(page);
+    expect((await new AxeBuilder({ page }).include("#tt-days").analyze()).violations).toEqual([]);
   });
