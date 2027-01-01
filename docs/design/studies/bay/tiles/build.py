@@ -6,7 +6,7 @@ from rasterio.features import rasterize, shapes
 from rasterio.transform import Affine
 from scipy import ndimage as nd
 from shapely import affinity, wkt
-import airfield, airport, buildings, close, containers, cranes, crossings, frame as f, ground, homefronts, landmarks, maps, simple, streets, yerba
+import airfield, airport, buildings, close, containers, corners, cranes, crossings, frame as f, ground, homefronts, landmarks, maps, simple, streets, yerba
 from highways import Highways, number, raised
 from shapes import CROWN, Mesh, blob, glb, paint
 
@@ -20,6 +20,8 @@ WIDE = dict(motorway=15, trunk=15, primary=15, secondary=13, tertiary=11, reside
             service=4, motorway_link=6, trunk_link=6, primary_link=6, secondary_link=6, busway=7)
 FAST = re.compile("(motorway|trunk)(_link)?")
 OVER = "tertiary", "residential", "unclassified", "living_street", "service", "tertiary_link", "footway", "cycleway", "path"
+LINED = "primary", "secondary", "tertiary"  # streets with lines between their lanes
+LANE = 3.2
 SEA = "class in ('ocean', 'bay', 'river', 'dock')"
 LAKES = "class in ('lagoon', 'lake', 'pond', 'basin', 'reservoir', 'water')"
 LAKE = 700  # square metres
@@ -467,6 +469,7 @@ class Area:
         self.homes = [h for h in self.homes if h[0].intersection(sites).area < .4 * h[0].area]
         self.home_tree = sh.STRtree([q for q, _ in self.homes])
         self.roads, self.high, self.crossings, self.parks, self.piers, self.spans, self.port, self.works, self.trails, self.docks, self.rails = [], [], [], [], [], [], [], [], [], [], []
+        ways, self.lanes = [], []
         walls = []
         self.fields, ends = [], []
         marinas = sh.union_all([sh.box(*(v * f.SCALE for v in q)) for q in f.MARINAS])
@@ -535,10 +538,16 @@ class Area:
                 wide = max(WIDE[kind], lanes * 3.2 + parked) if lanes else WIDE[kind]
                 if t.get("bridge", "no") != "no" and t.get("name") not in f.CROSSINGS:
                     self.spans.append(line.buffer(WIDE[kind] / 2, cap_style="flat"))
-                self.roads.append((line, min(wide, 9) if t.get("oneway") == "yes" and not lanes else wide, kind,
-                                   t.get("oneway") == "yes", t.get("name", "")))
+                wide = min(wide, 9) if t.get("oneway") == "yes" and not lanes else wide
+                self.roads.append((line, wide, kind, t.get("oneway") == "yes", t.get("name", "")))
+                ways.append((p, wide, kind, {"yes": 1, "-1": -1}.get(t.get("oneway"), 0), t.get("name", "")))
+                if lanes and kind in LINED:
+                    # Lanes along the way as drawn, against it, and between the two to turn from.
+                    turn = number(t.get("lanes:both_ways"), 0)
+                    back = 0 if t.get("oneway") == "yes" else number(t.get("lanes:backward"), (lanes - turn) // 2)
+                    self.lanes.append((line, max(1, int(number(t.get("lanes:forward"), lanes - turn - back) if back else lanes)), int(back), int(turn)))
             elif t.get("footway") == "crossing":
-                self.crossings.append(line)
+                self.crossings.append((line, t))
             elif kind in ("cycleway", "path") and t.get("surface") != "sand":
                 self.trails.append(line)
             elif closed and ("leisure" in t or t.get("landuse") or t.get("natural") == "wetland") and t.get("wetland") not in maps.MUD and t.get("leisure") not in ("marina", "swimming_pool", "fitness_station"):
@@ -557,6 +566,11 @@ class Area:
         self.port, self.works = sh.union_all(self.port), sh.union_all([*self.works, airfield.FIELD, *self.fields])
         self.fields = sh.union_all(self.fields)
         self.roads = streets.even(self.roads)
+        drawn = sh.STRtree([r[0] for r in self.roads])
+        ways = [(p, next((self.roads[n][1] for n in drawn.query_nearest(sh.LineString(p).interpolate(.5, normalized=True), max_distance=4) if self.roads[n][2] == kind), wide), kind, *more)
+                for p, wide, kind, *more in ways]
+        self.lane_tree = sh.STRtree([q[0] for q in self.lanes])
+        self.corners, self.crossings = corners.find(ways, self.told.control, self.crossings)
         self.roads = [(yerba.street(r[0]).difference(yerba.BRIDGE), *r[1:]) if r[2] == "motorway_link" and yerba.HILL.contains(r[0].centroid)
                       else r for r in self.roads]
         self.road_tree = sh.STRtree([r[0] for r in self.roads])
@@ -914,18 +928,56 @@ def tile(world, high, cache, out, area, i, j):
         near_.tri(np.column_stack([v, height(*v.T) + .25 * k]), color)
     painted = land.difference(holes)
     sh.prepare(painted)
-    for line in near(world.crossings):
-        if 5 < line.length < 40 and square.contains(line.centroid):
-            for t in np.arange(1, line.length - .8, 1.3):
+    street_ = asphalt.buffer(-.2)
+    walks = [q for line in near(world.crossings) if line.length < 60 for q in sh.get_parts(line.intersection(street_)) if q.geom_type == "LineString" and q.length > 4]
+    meets = [c for c in world.corners if square.buffer(60).contains(sh.Point(c.at))]
+    for line in walks:
+        if square.contains(line.centroid):
+            for t in np.arange(.5, line.length - .8, 1.3):
                 a, b = (np.array(line.interpolate(v).coords[0]) for v in (t, min(line.length, t + .6)))
                 if painted.contains(sh.LineString([a, b])):
                     bar(a, b, 1.5, WHITE)
+    # Lane lines end where the streets meet, at a crosswalk and at the line to stop at.
+    ends = [q for c in meets for q in c.lines(walks)]
+    free = sh.union_all([*(c.zone() for c in meets), *(q.buffer(2.6) for q in walks), *(sh.LineString(q).buffer(.8) for q in ends)])
+    for a, b in ends:
+        line = sh.LineString([a, b]).intersection(street_)
+        if line.geom_type == "LineString" and line.length > 1.5 and square.contains(line.centroid) and painted.contains(line):
+            bar(*np.array(line.coords)[[0, -1]], .25, WHITE)
     for line, _, kind, oneway in roads:
-        if kind in ("primary", "secondary", "tertiary", "residential"):
-            for t in np.arange(8, line.length - 8, 9):
-                a, b = (np.array(line.interpolate(v).coords[0]) for v in (t, t + 3.5))
-                if painted.contains(sh.LineString([a, b])):
-                    bar(a, b, .15, WHITE if oneway else YELLOW)
+        if kind not in LINED:
+            continue
+        for piece in sh.get_parts(line.difference(free)):
+            for t in np.arange(0, piece.length - 1, 9):
+                a, b = (np.array(piece.interpolate(v).coords[0]) for v in (t, min(t + 9, piece.length)))
+                spot = sh.Point((a + b) / 2)
+                if not square.contains(spot) or not painted.contains(sh.LineString([a, b])):
+                    continue
+                d = corners.unit(b - a)
+                n = corners.left(d)
+                way, on, back, turn = next((world.lanes[m] for m in world.lane_tree.query_nearest(spot, max_distance=5)), (piece, 1, 0 if oneway else 1, 0))
+                at = way.project(spot)
+                if np.subtract(way.interpolate(at + 1).coords[0], way.interpolate(max(0, at - 1)).coords[0]) @ d < 0:
+                    on, back = back, on
+                # From the left curb lane to the right one: those that come, the one to turn from, those that go.
+                edge = (on + back + turn) * LANE / 2
+                middle = edge - back * LANE, edge - (back + turn) * LANE
+                yellow = [] if oneway else middle if turn else (middle[0] - .2, middle[0] + .2)
+                for o in yellow:
+                    bar(a + n * o, b + n * o, .09, YELLOW)
+                for m in range(1, on + back + turn):
+                    o = edge - m * LANE
+                    if t + 4 < piece.length and min((abs(o - v) for v in yellow), default=9) > .5:
+                        bar(a + n * o, a + n * o + d * 3, .1, WHITE)
+    drivable = asphalt.buffer(.35)
+    sh.prepare(drivable)
+    signs = [(corners.signal, p, d, c, (wide,)) for c in meets for p, d, wide in c.signals()] + [(corners.stop, p, d, c, ()) for c in meets for p, d in c.stops()]
+    for draw, p, d, c, more in signs:
+        spot = corners.ashore(p, c.at, drivable)
+        if spot is None:
+            continue
+        if square.contains(sh.Point(spot)) and painted.buffer(3).contains(sh.Point(spot)):
+            draw(near_, spot, float(height(*spot.reshape(2, 1))[0]), d, *more, k)
     for q, color in world.air.near(square):
         q = q[[0, 1, 2, 0, 2, 3]]
         near_.tri(np.column_stack([q, height(*q.T) + .25 * k]), color)
@@ -1043,6 +1095,11 @@ def tile(world, high, cache, out, area, i, j):
         stands &= (2 * green - red - blue > .06) | (x < a) | (y < b) | (x > c) | (y > d)
     nodes, trees = [{"mesh": 0, "name": "tile"}], []
     x, y, tops = x[stands], y[stands], crown[row, col][stands]
+    # A crown may reach over the street, but its trunk stands beside it.
+    curb = drivable.boundary
+    for n in np.flatnonzero(sh.contains_xy(drivable, x, y)):
+        q = np.array(curb.interpolate(curb.project(sh.Point(x[n], y[n]))).coords[0])
+        x[n], y[n] = q + corners.unit(q - (x[n], y[n])) * .6
     rng = np.random.default_rng(abs(i) * 100 + abs(j))
     for x_, y_, foot, t in zip(x, y, height(x, y) if len(x) else (), tops):
         t = float(t) * 1.1

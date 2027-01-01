@@ -27,7 +27,7 @@ class Facts:
         self.tree = sh.STRtree([q for q, _ in self.buildings])
         self.points = [(p, sh.Point(*f.table(x, y))) for p, x, y in found["points"]]
         self.spots = sh.STRtree([q for _, q in self.points])
-        self.signals = np.array([f.table(x, y) for x, y in found["signals"]]).reshape(-1, 2)
+        self.control = [(np.array(f.table(x, y)), t) for t, x, y in found["control"]]
         self.lots = [sh.Polygon(ring(p["rings"][0]), [ring(r) for r in p["rings"][1:]]).buffer(0) for p in found["parking"]]
         self.lot_tree = sh.STRtree(self.lots)
 
@@ -111,8 +111,6 @@ def parts():
     out["unit"] = blocks((0, 0, 1, 1, 0, .9, fronts.UNIT), (0, 0, 1.08, 1.08, .9, 1, fronts.CAP), (0, 0, .5, .5, 1, 1.05, fronts.FAN))
     out["lamp"] = blocks((0, 0, .36, .36, 0, .7, "294b41"), (0, 0, .15, .15, .7, 4.9, "28483e"), (0, .5, .34, .34, 4.7, 5.25, "fffcf0"),
                          (0, -.5, .34, .34, 4.7, 5.25, "fffcf0"), (0, 0, .1, 1.1, 4.6, 4.7, "28483e"))
-    out["signal"] = blocks((0, 0, .24, .24, 0, 5.4, "253539"), (2.6, 0, 5.2, .14, 5.2, 5.36, "253539"), (5., 0, .42, .42, 4.3, 5.5, "253539"),
-                           (5., -.24, .22, .06, 5.1, 5.32, "d64533"), (5., -.24, .22, .06, 4.44, 4.66, "62bb80"), (0, 0, .4, .4, 2.6, 3.3, "253539"))
     for k, colors in enumerate(CROWNS):
         out[f"leaf{k}"] = ball(*colors, k)
     for k, glass in enumerate((*fronts.GLASS, fronts.LIT)):
@@ -264,19 +262,6 @@ def build(world, grid, box, found, roads, land, lots, height, trees, seed):
                     here = cell_of(*spot)
                     if here and sh.contains_xy(clear, *spot):
                         here.put("lamp", *spot, level(*spot), math.atan2(d[1], d[0]))
-    for spot in told.signals:
-        near = [main[n] for n in tree.query(sh.Point(spot).buffer(3), "intersects")]
-        here = cell_of(*spot)
-        if not near or here is None:
-            continue
-        line, wide = max(near, key=lambda r: r[1])[:2]
-        turn = way(line)
-        n = np.array([-math.sin(turn), math.cos(turn)])
-        for side in (-1, 1):
-            p = np.array(spot) + n * side * (wide / 2 + .8)
-            here = cell_of(*p)
-            if here and sh.contains_xy(clear, *p):
-                here.put("signal", *p, level(*p), turn - side * math.pi / 2)
     for x, y, foot, tall, across, kind in trees:
         here = cell_of(x, y)
         if here is None:
