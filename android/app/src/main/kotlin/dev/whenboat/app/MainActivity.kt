@@ -955,6 +955,7 @@ private fun Root(vm: AppViewModel) {
                         way,
                         inUse?.let { DirectionsPoint(it.latE6, it.lonE6) },
                         vm.ends.search.takeIf { online },
+                        set.ends,
                     )
                 PinDialog(pin, onUse, onBack) { modifier, at, events -> PinMap(pin, at, events, loadStyle, modifier) }
             }

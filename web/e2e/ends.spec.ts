@@ -925,6 +925,17 @@ test("the nearest number takes back the name an address gave", async ({ page }) 
   await expect(sheet.getByLabel("Name this place")).toHaveValue("");
 });
 
+test("a found place is never named like a saved one somewhere else", async ({ page }) => {
+  await open(page, { places: [{ ...HOME, name: "Pier 39" }] });
+  const { sheet, field } = await openPin(page);
+  await field.fill("pier");
+  await sheet.getByRole("option").first().click();
+  await expect(field).toHaveValue("Pier 39");
+  await expect(sheet.getByLabel("Name this place")).toHaveValue("");
+  await sheet.getByRole("button", { name: "Use this place" }).click();
+  expect((await kept(page)).places).toHaveLength(2);
+});
+
 test("Enter takes nothing from an earlier text's list", async ({ page }) => {
   await open(page);
   const { asked, sheet, field } = await openPin(page);

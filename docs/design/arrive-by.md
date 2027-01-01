@@ -199,7 +199,8 @@ search key takes the first suggestion.
 
 A pick moves the pin and the map, close in, and from there it is a pin like any
 other: the same rounding, question and name field. The place's name goes into the
-name field, by as many whole words as fit, unless the rider wrote one. The
+name field, by as many whole words as fit, unless the rider wrote one or a saved
+place somewhere else has that name. The
 nearest number is another address, so it leaves the name empty. A suggestion that isn't the exact spot says
 so: `Nearest number` before its city, and the card's first line is `Close, but not
 exact. Move the pin to the right spot.` until the pin is moved. When nothing fits:

@@ -67,6 +67,7 @@ import dev.whenboat.app.trips.PlaceChoice
 import dev.whenboat.app.trips.PlaceRoutes
 import dev.whenboat.app.trips.RouteQuestion
 import dev.whenboat.app.trips.SavedPlace
+import dev.whenboat.app.trips.TripEnds
 import dev.whenboat.app.ui.theme.Space
 import dev.whenboat.app.ui.theme.WB
 import dev.whenboat.core.engine.DirectionsPoint
@@ -94,6 +95,8 @@ data class PinUi(
     val inUse: DirectionsPoint? = null,
     /** What a typed address could mean; null where nothing is asked, and with no connection: no field. */
     val search: (suspend (String) -> SearchReply)? = null,
+    /** The rider's places: a found one is never named like another. */
+    val ends: TripEnds = TripEnds(),
 ) {
     /** Where the pin starts; null when the table lacks the terminal too. */
     val start: DirectionsPoint? get() = inUse ?: ferry
@@ -246,7 +249,11 @@ internal fun PinScreen(
                         spot = FoundSpot(found.at)
                         rough = found.rough
                         if (name == given) {
-                            given = found.placeName(SavedPlace.NAME_LENGTH)
+                            given =
+                                found
+                                    .placeName(SavedPlace.NAME_LENGTH)
+                                    .takeUnless { ui.ends.hasElsewhere(it, found.at.latE6, found.at.lonE6) }
+                                    .orEmpty()
                             name = given
                         }
                     },

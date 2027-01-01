@@ -118,6 +118,13 @@ data class TripEnds(
 
     fun place(id: String): SavedPlace? = places.firstOrNull { it.id == id }
 
+    /** A saved place somewhere else has the [name]: saving another one under it would move that place. */
+    fun hasElsewhere(
+        name: String,
+        latE6: Int,
+        lonE6: Int,
+    ): Boolean = places.any { it.name == name && (it.latE6 != latE6 || it.lonE6 != lonE6) }
+
     /** [place] as [adding] stores it: with the name of a saved place, it is that place. No name is always another one. */
     fun stored(place: SavedPlace): SavedPlace =
         places.firstOrNull { it.name.isNotEmpty() && it.name == place.name }?.let { place.copy(id = it.id) } ?: place
