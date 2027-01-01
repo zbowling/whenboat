@@ -48,7 +48,7 @@ def main(tiles, name, out, *rest):
     light = c[i].mean(1).clip(0, 1)
     color = (np.where(light <= .0031308, light * 12.92, 1.055 * light.clip(1e-9) ** (1 / 2.4) - .055) * 255).round()
     picture = np.zeros((size * FINE, size * FINE, 3), "u1")
-    for q, paint in zip(spots, color):
+    for q, paint in zip(spots, color):  # places in sixteenths of a pixel, which the 4 says
         cv2.fillConvexPoly(picture, q, paint[::-1].tolist(), cv2.LINE_8, 4)
     cv2.imwrite(str(out / f"{name}.webp"), cv2.resize(picture, (size, size), interpolation=cv2.INTER_AREA), [cv2.IMWRITE_WEBP_QUALITY, 75])
     (out / f"{name}.json").write_text(json.dumps(dict(corner=low.tolist(), wide=wide)) + "\n")

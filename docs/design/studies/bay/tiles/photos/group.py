@@ -264,12 +264,16 @@ def pack(out, repository, facts):
                 for old in tiles.glob(f"{t}.{part}.*.glb"):
                     old.unlink()
     (tiles / "close.json").write_text("{\n" + ",\n".join(f'"{k}": "{close[k]}"' for k in sorted(close)) + "\n}\n")
-    table = bay / "tables.json"
-    table.write_text(re.sub(r'("revision": )(\d+)', lambda m: m[1] + str(int(m[2]) + 1), table.read_text(), count=1))
-    subprocess.run([sys.executable, HERE.parent / "split.py", bay / "bay.glb", facts, tiles], check=True)
-    table = json.loads((tiles / "tiles.json").read_text())
-    for b, some in blocks_of(table):
-        blocks.merge(b["name"], [(facts / f"{n}.mass.glb", table["tiles"][k]["at"]) for k, n in zip(b["tiles"], some)], b["at"], out, tiles)
+    numbers, was = bay / "tables.json", (bay / "tables.json").read_text()
+    numbers.write_text(re.sub(r'("revision": )(\d+)', lambda m: m[1] + str(int(m[2]) + 1), was, count=1))  # split.py writes it into the tiles' list
+    try:
+        subprocess.run([sys.executable, HERE.parent / "split.py", bay / "bay.glb", facts, tiles], check=True)
+        table = json.loads((tiles / "tiles.json").read_text())
+        for b, some in blocks_of(table):
+            blocks.merge(b["name"], [(facts / f"{n}.mass.glb", table["tiles"][k]["at"]) for k, n in zip(b["tiles"], some)], b["at"], out, tiles)
+    except BaseException:
+        numbers.write_text(was)
+        raise
 
 
 if __name__ == "__main__":

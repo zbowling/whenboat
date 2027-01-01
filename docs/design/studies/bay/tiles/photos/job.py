@@ -200,7 +200,7 @@ def turn(queue, name, by):
         if n.targets[0].id == "TURN":
             value = round((value + by) % 360, 1)
         else:
-            for _ in range(by // 90):
+            for _ in range(by // 90):  # back by as much as TURN goes forward, so that the walls stay
                 value = [(y, -x) for x, y in value]
         code = code.replace(old, f"{n.targets[0].id} = {value}")
     path.write_text(code)
@@ -495,6 +495,8 @@ def submit(queue, work, name, *facts):
     by = facts.get("by")
     if not by:
         sys.exit("say who made it: by=the model's name")
+    if told["state"] not in ("open", "returned", "submitted"):
+        sys.exit(f"{name} is {told['state']}: a tester has to send it back first")
     bad = lint(job / f"{name}.py")
     if bad:
         sys.exit("\n".join(bad))

@@ -60,7 +60,7 @@ def tiles():
 
 
 def unpack(file, part):
-    """The corners in real metres (east, up, south), normals, colors and triangles of a packed model, and its checksum."""
+    """The corners in real metres on the whole map (east, up, south), normals, colors and triangles of a packed model, and its checksum."""
     b = (BAY / file).read_bytes()
     a, z = struct.unpack_from("<II", b, 4 + 4 * part)
     b = zlib.decompress(b[a:z], -15)
