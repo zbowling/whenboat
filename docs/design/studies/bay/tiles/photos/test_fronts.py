@@ -91,6 +91,12 @@ def check():
     assert high[0] == [] and high[1][:, 2].max() * f.SCALE / f.TALL < 4.2, "a bay across the eaves goes down with its window"
     assert kinds(one(parts=[["win", 5.5, 6.2, 0, 1.5], ["door", 1, 2, 0, 2.2]])[0])["entry"] == 1, "a window down to the ground"
     assert kinds(one(parts=[["win", 2.1, 2.8, 0, 2.2], ["door", 1, 2, 0, 2.2]])[0])["win"] == 1, "glass beside a door"
+    arched = dict(door="guessed", parts=[["steps", 1, 3, 0, 1.5], ["door", 4.9, 5.9, 2.5, 4.6], ["arch", 4.7, 6.8, 4.5, 5.7]])
+    assert kinds(one(**arched)[0])["entry"] == 1 and kinds(one(**dict(arched, parts=arched["parts"][:2]))[0])["entry"] == 0, "steps that turn toward an arch"
+    # A gable over a porch of two floors is at the eaves, not on the roof between them.
+    floors = [["porch", 4, 8, 2.9, 3.4], ["balcony", 4, 8, 3.4, 4.35], ["door", 5, 6, 0, 2.3, "553322"]]
+    peaks = [drawn(top=6.5, tall=6.5, gables=[[4, 8, z]], parts=floors)[1][:, 2].max() * f.SCALE / f.TALL for z in (7.6, 6.6)]
+    assert peaks[0] > 7.3 and peaks[1] < 5, peaks
     # The fuller answer: an upper floor of a porch has a way to its door, a roof on posts and a rail, and a wall that hides the roof goes up past it.
     two = [["porch", 0, 6, 2.9, 3.2], ["door", 4, 5, 0, 2.4, "112233"], ["door", 4, 5, 3.3, 5.3, "112233"]]
     assert kinds(one(parts=two)[0])["door"] == 1 and kinds(one(parts=[*two, ["balcony", 0, 6, 3.3, 4.3]])[0])["door"] == 2, "a door to a balcony"
