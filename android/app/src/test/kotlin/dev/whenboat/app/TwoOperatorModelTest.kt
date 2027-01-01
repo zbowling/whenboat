@@ -14,6 +14,7 @@ import dev.whenboat.app.ui.timetableSummary
 import dev.whenboat.app.ui.widgetUiState
 import dev.whenboat.core.engine.ClockFormat
 import dev.whenboat.core.engine.parseInstant
+import dev.whenboat.core.model.ManifestSchedule
 import org.junit.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -180,10 +181,40 @@ class TwoOperatorModelTest {
                 "Always check official notices.",
             attribution(snap),
         )
-        assertTrue(
-            timetableSummary(snap).startsWith(
-                "San Francisco Bay Ferry through Sun Feb 28 · Golden Gate Ferry through Sun Jan 10 · version sfbay-fx-0002 · ",
+        val lines = timetableSummary(snap)
+        assertEquals(
+            listOf(
+                "San Francisco Bay Ferry through Sun Feb 28",
+                "Golden Gate Ferry through Sun Jan 10",
+                "Timetable version sfbay-fx-0002",
             ),
+            lines.take(3),
         )
+        assertEquals(4, lines.size)
+        assertTrue(lines.last().startsWith("${snap.days.size} days saved offline ("), lines.last())
+    }
+
+    /** One operator: the timetable's name, then its last date. What isn't known has no line. */
+    @Test
+    fun aboutNamesOneOperatorsTimetableAndLeavesOutWhatItLacks() {
+        val snap = TwoOperators.snapshot(parseInstant("${TwoOperators.MON}T16:51:00-08:00"))
+        val schedule = snap.manifest!!.schedule
+
+        fun one(edit: (ManifestSchedule) -> ManifestSchedule = { it }) =
+            snap.copy(manifest = snap.manifest!!.copy(schedule = edit(schedule.copy(operators = schedule.operators!!.take(1)))))
+        val version = "Timetable version sfbay-fx-0002"
+        val saved = timetableSummary(snap).last()
+        val name =
+            one().let {
+                it.sourceName() ?: it.manifest!!
+                    .schedule.source.name
+            }
+        assertEquals(listOf(name, "Verified through Sun Feb 28", version, saved), timetableSummary(one()))
+        // Woodstock's attribution names its operator.
+        assertEquals(listOf("Verified through Sun Feb 28", version, saved), timetableSummary(one(), named = false))
+        assertEquals(listOf(name, version, saved), timetableSummary(one { it.copy(coverage = null) }))
+        assertEquals(listOf(name, "Verified through Sun Feb 28", version), timetableSummary(one().copy(days = emptyMap())))
+        assertEquals(listOf("No timetable downloaded yet."), timetableSummary(snap.copy(manifest = null)))
+        assertEquals("Demo timetable (synthetic)", timetableSummary(Demo.snapshot(), named = false).first())
     }
 }

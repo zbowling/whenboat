@@ -69,6 +69,7 @@ import dev.whenboat.core.engine.TravelLookup
 import dev.whenboat.core.engine.TravelMode
 import dev.whenboat.core.engine.TravelTuning
 import dev.whenboat.core.engine.TripCheckInput
+import dev.whenboat.core.engine.TripPair
 import dev.whenboat.core.engine.TripStopped
 import dev.whenboat.core.engine.evaluate
 import dev.whenboat.core.engine.liveContent
@@ -145,10 +146,19 @@ class LiveTrips(
     /** The trip's boat as its notification names it (`5:20 ferry`), for a panel that shows another one. */
     val ferry = named.asStateFlow()
 
+    private val held = MutableStateFlow<TripPair?>(null)
+
+    /**
+     * The running trip's two terminals, which the main screen keeps until it ends; null with none running.
+     * Flow: docs/flows/trip.md#keep-a-trip-in-progress
+     */
+    val pair = held.asStateFlow()
+
     private var running: Running? = null
         set(value) {
             field = value
             identified.value = value?.id
+            held.value = value?.session?.let { TripPair(it.fromId, it.toId) }
             followed.value = value?.follow?.sailingId
             named.value = value?.ferry
             if (value == null) graph.reviews.tripEnded()
@@ -234,7 +244,8 @@ class LiveTrips(
             // The trip's first look reads this same timetable, so a newer one can't move it to another boat here.
             val snapshot = p.timetable.snapshot.value
             if (!offersOnMyWay(p, snapshot, session, mode, now, start?.sailingId.takeIf { fromAnswer })) return false
-            LiveUpdate.cancelCountdown(app, session.notificationId)
+            // One countdown at a time: the trip takes the place of whichever is up, also another boat's.
+            listOfNotNull(session, p.live.current()).forEach { LiveUpdate.cancelCountdown(app, it.notificationId) }
             graph.tripChecks.dismiss()
             p.live.set(noted)
             close()
@@ -312,11 +323,24 @@ class LiveTrips(
                 ).let { it.status == LiveStatus.Show && it.follow.sailingId == expectedSailing }
     }
 
-    /** A data change, an alarm or the app opening: the trip (if any) looks again. True when a trip owns the notification. */
+    /**
+     * Runs [block] with the trip to itself. A trip that ended in it frees the
+     * place on the Lock Screen, so the countdown looks whether an alert's turn has come.
+     */
+    private suspend fun during(block: suspend () -> Unit) {
+        val before = running
+        lock.withLock { block() }
+        if (before != null && running == null) profileOf(before)?.let { graph.refreshLiveUpdate(it) }
+    }
+
+    /**
+     * A data change, an alarm or the app opening: the trip (if any) looks again. True when a trip owns the
+     * notification; false once this look has ended it.
+     */
     suspend fun refresh(p: Profile): Boolean =
         lock.withLock {
             val r = running
-            if (r != null) return@withLock r.profile == p.kind.key && look(p, p.now()).let { true }
+            if (r != null) return@withLock r.profile == p.kind.key && look(p, p.now()).let { running != null }
             val session = p.live.current()?.takeIf { it.onTrip } ?: return@withLock false
             val startedAt = session.tripStartedAt
             if (startedAt == null || !Variant.onMyWay) {
@@ -336,14 +360,14 @@ class LiveTrips(
                     follow = session.liveFollow(),
                 )
             look(p, p.now())
-            true
+            running != null
         }
 
     /** An alarm, the screen coming on, a channel or app block change: the gate, then the content. */
     suspend fun tick() {
         val p = profileOf(running) ?: return
-        lock.withLock {
-            val r = running ?: return@withLock
+        during {
+            val r = running ?: return@during
             if (r.locating) gate(p, r, p.now())?.let { applyGate(p, it) }
             if (running != null) look(p, p.now())
         }
@@ -352,17 +376,17 @@ class LiveTrips(
     /** One fix from the trip's location (TripService or the demo): the gate first, then at most one evaluation per 20 s. */
     suspend fun onFix(fix: Fix?) {
         val p = profileOf(running) ?: return
-        lock.withLock {
-            val r = running?.takeIf { it.locating } ?: return@withLock
+        during {
+            val r = running?.takeIf { it.locating } ?: return@during
             val now = p.now()
             gate(p, r, now)?.let { stop ->
                 applyGate(p, stop)
                 if (running != null) look(p, now)
-                return@withLock
+                return@during
             }
-            if (fix == null) return@withLock
+            if (fix == null) return@during
             val elapsed = graph.elapsedMillis()
-            if (r.lastEvaluated != null && elapsed - r.lastEvaluated < EVALUATE_SPACING_MILLIS) return@withLock
+            if (r.lastEvaluated != null && elapsed - r.lastEvaluated < EVALUATE_SPACING_MILLIS) return@during
             running = withBands(p, r, fix, now).copy(lastEvaluated = elapsed)
             look(p, now)
         }
@@ -370,9 +394,9 @@ class LiveTrips(
 
     /** `Stop` (the notification's action) or the rider swiping it away: location stops and the trip ends. */
     suspend fun stop(expectedTrip: Long? = null) {
-        lock.withLock {
-            val r = running ?: return@withLock
-            if (expectedTrip != null && r.id != expectedTrip) return@withLock
+        during {
+            val r = running ?: return@during
+            if (expectedTrip != null && r.id != expectedTrip) return@during
             val p = profileOf(r)
             close()
             TripService.finish(keepNotification = false)
@@ -388,8 +412,8 @@ class LiveTrips(
     /** The location service couldn't start (Android refused it): the trip carries on without location. */
     suspend fun foregroundRefused() {
         val p = profileOf(running) ?: return
-        lock.withLock {
-            if (running?.locating != true) return@withLock
+        during {
+            if (running?.locating != true) return@during
             withoutLocation()
             look(p, p.now())
         }
@@ -629,6 +653,7 @@ class LiveTrips(
                 running = null
                 cancelCheck(p, r)
                 p.live.set(r.session.copy(onTrip = false, tripStartedAt = null, dismissAt = dismissAt.toEpochMilli()))
+                LiveUpdate.markEnded(p, r.session.with(r.follow))
                 return
             }
         }
@@ -854,6 +879,8 @@ class LiveTrips(
     ) {
         val until = r.departure ?: p.now()
         p.live.set(r.session.copy(onTrip = false, tripStartedAt = null, dismissAt = maxOf(until, p.now()).toEpochMilli()))
+        // Its boat without a roll that came from location (`with`), which is never written down.
+        LiveUpdate.markEnded(p, r.session.with(r.follow))
     }
 
     private fun profileOf(r: Running?): Profile? = r?.let { graph.profileFor(it.profile) }

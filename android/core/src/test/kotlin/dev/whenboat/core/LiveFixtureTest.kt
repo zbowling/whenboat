@@ -3,6 +3,7 @@ package dev.whenboat.core
 import dev.whenboat.core.engine.BOARDING_LEAD_MINUTES
 import dev.whenboat.core.engine.BOARDING_LEAD_MINUTES_BY_ROUTE
 import dev.whenboat.core.engine.ClockFormat
+import dev.whenboat.core.engine.CountdownAlert
 import dev.whenboat.core.engine.ENGLISH
 import dev.whenboat.core.engine.FRESH_ESTIMATE_SECONDS
 import dev.whenboat.core.engine.HereStatus
@@ -28,6 +29,7 @@ import dev.whenboat.core.engine.TravelDemo
 import dev.whenboat.core.engine.TravelMode
 import dev.whenboat.core.engine.TravelTuning
 import dev.whenboat.core.engine.TripStopped
+import dev.whenboat.core.engine.countdownAlert
 import dev.whenboat.core.engine.liveContent
 import dev.whenboat.core.engine.parseInstant
 import dev.whenboat.core.engine.trackWindowMinutes
@@ -46,7 +48,10 @@ import org.junit.Test
 import java.time.Instant
 import kotlin.test.assertEquals
 
-/** service/fixtures/live/cases.json: the Live Activity's content, table-driven in both clocks. */
+/**
+ * service/fixtures/live/cases.json: the Live Activity's content, table-driven in both clocks, and
+ * live/holder.json: which alert's countdown shows.
+ */
 class LiveFixtureTest {
     private val doc = Fixtures.load("live/cases.json")
     private val iso = Regex("""^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2})$""")
@@ -362,6 +367,23 @@ class LiveFixtureTest {
             }
         }
         assertEquals(111, n)
+    }
+
+    /** live/holder.json, in the order the alerts are written and the other way round: the order never matters. */
+    @Test
+    fun oneCountdownAtATime() {
+        val cases = Fixtures.load("live/holder.json")["cases"]!!.jsonArray.map { it.jsonObject }
+        for (c in cases) {
+            val alerts =
+                c["alerts"]!!.jsonArray.map { it.jsonObject }.map {
+                    CountdownAlert(it["key"].str!!, inst(it["leaveBy"])!!, inst(it["fireAt"])!!, inst(it["departure"])!!)
+                }
+            for (list in listOf(alerts, alerts.reversed())) {
+                val got = countdownAlert(list, c["showing"].str, inst(c["busyUntil"]), inst(c["now"])!!)
+                assertEquals(c["expect"].str, got, c["id"].str)
+            }
+        }
+        assertEquals(29, cases.size)
     }
 
     /** liveContent replaces liveCountdownText, whose glance/cases.json `live` line and route it reproduces exactly. */

@@ -129,11 +129,11 @@ fun AdvisoryBanner(
                 color = WB.colors.ink,
             )
             Links(item.url, ui.moreLabel, actions)
-            Text(
+            DotSeparatedText(
                 item.attribution,
-                Modifier.padding(top = if (item.url == null && ui.moreLabel == null) 2.dp else 0.dp),
                 style = WB.type.zoneNote,
                 color = WB.colors.ink2,
+                modifier = Modifier.padding(top = if (item.url == null && ui.moreLabel == null) 2.dp else 0.dp),
             )
         }
         DismissButton(item.dismissKey, actions)
@@ -207,11 +207,11 @@ private fun ListItem(
             // The author's words, verbatim: line breaks in a description are kept.
             item.description?.let { Text(it, Modifier.padding(top = 4.dp), style = WB.type.note, color = WB.colors.ink) }
             Links(item.url, moreLabel = null, actions)
-            Text(
+            DotSeparatedText(
                 item.attribution,
-                Modifier.padding(top = if (item.url == null) 4.dp else 0.dp),
                 style = WB.type.zoneNote,
                 color = WB.colors.ink2,
+                modifier = Modifier.padding(top = if (item.url == null) 4.dp else 0.dp),
             )
         }
         // ✕ at the trailing edge, as on the banner (its 48 dp target reaches into the gutter).

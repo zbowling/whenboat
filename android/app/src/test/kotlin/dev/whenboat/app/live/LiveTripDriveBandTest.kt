@@ -24,16 +24,14 @@ import kotlin.test.assertNull
 class LiveTripDriveBandTest {
     /**
      * A drive trip's band is the main screen's for the same fix: both plan
-     * with the table's park-and-walk, and a migrated rider's stored browse-era
-     * parking (3 min here) is never read (as iOS
+     * with the table's park-and-walk (as iOS
      * `TripHereTests.aDriveTripPlansWithTheMainScreensParking`).
      */
     @Test
     fun aDriveTripPlansWithTheMainScreensParking() {
         val at = parseInstant("2026-12-07T16:36:00-08:00")
         val drive = TripDemo.located.copy(gettingThere = "drive", gettingThereAsked = true)
-        val stored = drive.copy(browse = drive.browse.copy(parkingMinutes = 3))
-        val m = mainUiState(TripDemo.inputs(at, stored, spot = TripDemo.downtown), null)
+        val m = mainUiState(TripDemo.inputs(at, drive, spot = TripDemo.downtown), null)
         val route = assertNotNull(m.hereRoute)
         assertEquals(TravelMode.Drive, route.mode)
         assertNull(route.parking, "the main screen plans with the table's parking")
@@ -41,9 +39,9 @@ class LiveTripDriveBandTest {
         val spot = TripDemo.downtown
         val fix = Fix(spot.latE6, spot.lonE6, spot.accuracyMeters, null, at, injected = true)
         val table = DemoTravel.table
-        // The stored value would change the band: the check can't pass by accident.
-        val withStored = assertIs<TravelLookup.Found>(travelBand(table, route.from, TravelMode.Drive, fix, at, 3, null))
-        assertNotEquals(main.hiMinutes, withStored.band.hiMinutes)
+        // Another parking time would change the band: the check can't pass by accident.
+        val other = assertIs<TravelLookup.Found>(travelBand(table, route.from, TravelMode.Drive, fix, at, 3, null))
+        assertNotEquals(main.hiMinutes, other.band.hiMinutes)
         val trip = assertNotNull(tripLiveBand(table, route.from, TravelMode.Drive, fix, at, null).second)
         assertEquals(main.loMinutes, trip.loMinutes)
         assertEquals(main.hiMinutes, trip.hiMinutes)

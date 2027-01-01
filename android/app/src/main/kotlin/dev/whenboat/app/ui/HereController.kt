@@ -290,8 +290,7 @@ class HereController(
             g.here.clear()
             g.scope.launch { g.exact.forget() }
         }
-        // The legacy key mirrors the wish, so a downgraded build shows the switch as the rider last set it.
-        editor.update { it.copy(useLocation = on, estimateFromLocation = on) }
+        editor.update { it.copy(useLocation = on) }
     }
 
     /**

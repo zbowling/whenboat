@@ -157,7 +157,7 @@ fun WoodstockSettingsScreen(
                 style = WB.type.body,
                 color = WB.colors.ink,
             )
-            TimetableAbout(shuttleTimetable(snapshot), syncing, now, clock, actions.onSyncNow)
+            TimetableAbout(shuttleTimetable(snapshot), syncing, now, clock, actions.onSyncNow, named = false)
             Text(
                 "${attributionOf(snapshot)} ${stringResource(R.string.not_affiliated)}",
                 Modifier.padding(vertical = 8.dp),

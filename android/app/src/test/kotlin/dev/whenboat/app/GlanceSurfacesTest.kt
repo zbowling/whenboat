@@ -191,16 +191,36 @@ class GlanceSurfacesTest {
     // ---- Live countdown ----
 
     @Test
-    fun countdownStartsThreeHoursOutForTheSoonestAlertOnly() {
+    fun countdownStartsThreeHoursOutForOneAlertAtATime() {
         val r520 = Demo.reminder // leave 17:00
         // leave 18:40
-        val r700 = Demo.reminder.copy(key = "k700", sailingId = "s700", fireAt = at("2026-12-07T18:35:00-08:00").toEpochMilli())
-        assertEquals(LiveUpdate.Plan(r520, null), LiveUpdate.plan(listOf(r700, r520), Demo.now))
+        val r700 =
+            Demo.reminder.copy(
+                key = "k700",
+                sailingId = "s700",
+                scheduledDeparture = "2026-12-07T19:00:00-08:00",
+                fireAt = at("2026-12-07T18:35:00-08:00").toEpochMilli(),
+            )
+        val gone = at("2026-12-07T17:20:00-08:00")
+        // The 5:20's now; the 7:00's own three hours have begun, and its turn comes when the 5:20 has left.
+        assertEquals(LiveUpdate.Plan(r520, gone), LiveUpdate.plan(listOf(r700, r520), Demo.now))
         // Leave 6:50 AM, set the evening before: nothing yet, look again at 03:50.
-        val r710 = Demo.reminder.copy(key = "k710", fireAt = at("2026-12-08T06:45:00-08:00").toEpochMilli())
+        val r710 =
+            Demo.reminder.copy(
+                key = "k710",
+                scheduledDeparture = "2026-12-08T07:10:00-08:00",
+                fireAt = at("2026-12-08T06:45:00-08:00").toEpochMilli(),
+            )
         assertEquals(LiveUpdate.Plan(null, at("2026-12-08T03:50:00-08:00")), LiveUpdate.plan(listOf(r710), Demo.now))
-        // At leave-by the horn takes over; a later alert inside its window is next.
-        assertEquals(LiveUpdate.Plan(r700, null), LiveUpdate.plan(listOf(r520, r700), at("2026-12-07T17:00:00-08:00")))
+        // At 5:00 the 5:20's alert has sounded. With its countdown up it keeps the place, and without one it never gets it.
+        val five = at("2026-12-07T17:00:00-08:00")
+        assertEquals(LiveUpdate.Plan(r700, null), LiveUpdate.plan(listOf(r520, r700), five))
+        assertEquals(LiveUpdate.Plan(r520, gone), LiveUpdate.plan(listOf(r520, r700), five, LiveUpdate.alertSession(r520)))
+        // Removed by the rider, it keeps its turn with nothing shown until it sounds.
+        val removed = r520.copy(countdownEnded = true)
+        assertEquals(LiveUpdate.Plan(null, at("2026-12-07T16:55:00-08:00")), LiveUpdate.plan(listOf(removed, r700), Demo.now))
+        // The rider's own countdown, for a boat at 17:20: every alert waits for it.
+        assertEquals(LiveUpdate.Plan(null, gone), LiveUpdate.plan(listOf(r520, r700), Demo.now, busyUntil = gone))
         assertEquals(LiveUpdate.Plan(null, null), LiveUpdate.plan(emptyList(), Demo.now))
     }
 

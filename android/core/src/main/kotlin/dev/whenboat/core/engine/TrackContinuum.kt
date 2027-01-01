@@ -226,6 +226,10 @@ fun continuumWindow(
     return RailWindow(want, fit, floor, maxOf(floor, fit?.let { minOf(want, it) } ?: want))
 }
 
+/** The longest countdown a caption says at the terminal: from 3 hours out it says the time instead. */
+private const val GATE_WIDEST_HOURS = 2
+private const val GATE_WIDEST_MINUTES = 58
+
 /** The boat captions the lane is sized for, in [lang] with [noun]. */
 fun captionWidest(
     lang: String = ENGLISH,
@@ -250,6 +254,11 @@ fun captionWidest(
         tr(lang, "track.status.boardingCannot.bike"),
         tr(lang, "track.status.boardingCannot.drive"),
         tr(lang, "row.departed"),
+        tr(lang, "gate.departsInHrMin", "h" to GATE_WIDEST_HOURS, "m" to GATE_WIDEST_MINUTES),
+        tr(lang, "gate.departsAt", time),
+        tr(lang, "gate.departingNow"),
+        tr(lang, "arrival.row", time),
+        tr(lang, "arrival.rowDay", time, "day" to tr(lang, "day.tomorrow")),
     ).map { RailCaption(title, it) }
 }
 
@@ -374,7 +383,7 @@ private class RailBuilder(
             sailingId = e.sailing.id,
             role = role,
             next = false,
-            reach = if (role == RailRole.PastLeave) loc.reach(e)?.let(::boatReach) else null,
+            reach = if (role == RailRole.PastLeave) loc.shownReach(e)?.let(::boatReach) else null,
             phase = phaseOf(e, now) ?: BoatPhase.Approaching,
             look = role.look(),
             minutesToDock = if (departed) 0 else grid.minutes(t.dockAt),
@@ -401,6 +410,12 @@ private class RailBuilder(
         }
 
     val evaluated: Map<String, Evaluated> = listed.associateBy { it.sailing.id }
+
+    /**
+     * While the rider is at the terminal a boat that departs today times from its departure, whatever boat the answer is
+     * about, so its caption never says when to leave. One after midnight or on another day keeps its leave time.
+     */
+    val atGate: Set<String> = listed.filter(loc::atGate).mapTo(HashSet()) { it.sailing.id }
 
     val buoyMinutes: Int? =
         primary?.takeIf { boats.any { it.role == RailRole.Primary } }?.let { pr ->
@@ -466,7 +481,8 @@ fun continuum(
         b.boats.flatMap { boat ->
             val e = b.evaluated.getValue(boat.sailingId)
             val buoy = if (boat.role == RailRole.Primary && b.buoyMinutes != null) words.buoy(e, plan, here) else null
-            listOfNotNull(words.mark(boat, e), buoy)
+            val mark = if (boat.sailingId in b.atGate) words.gateMark(boat, e, now) else words.mark(boat, e)
+            listOfNotNull(mark, buoy)
         }
     return Rail(TrackMode.Countdown, window, headway, b.buoyMinutes, b.boats, marks, groupLabel, widest, b.nextChange)
 }
@@ -487,15 +503,64 @@ private class RailWords(
     fun mark(
         b: RailBoat,
         e: Evaluated,
-    ): RailMark {
-        val said = tr(lang, "track.title.${noun.key}", "time" to heard(e.scheduled))
-        val (status, parts) =
+    ): RailMark =
+        worded(
+            b,
+            e,
             when (b.role) {
                 RailRole.Primary -> primary(b, e)
                 RailRole.Later, RailRole.Parked -> later(b, e)
                 RailRole.PastLeave -> pastLeave(b)
                 RailRole.Departed -> tr(lang, "row.departed") to listOf(tr(lang, "track.spoken.departed"))
-            }
+            },
+        )
+
+    /**
+     * A boat of today for a rider at the terminal: yours says the panel's headline, the others when they arrive, as
+     * their rows do (or, with no arrival in the timetable, when they depart). Nothing says when to leave.
+     */
+    fun gateMark(
+        b: RailBoat,
+        e: Evaluated,
+        now: Instant,
+    ): RailMark =
+        when (b.role) {
+            RailRole.Departed -> mark(b, e)
+            RailRole.Primary -> worded(b, e, yoursAtTheGate(b, e, now))
+            else -> worded(b, e, otherAtTheGate(b, e, now))
+        }
+
+    private fun yoursAtTheGate(
+        b: RailBoat,
+        e: Evaluated,
+        now: Instant,
+    ): Pair<String, List<String>> {
+        val left = departureCountdown(now, e.effectiveDeparture, tz, clock, lang)
+        val boarding = b.phase == BoatPhase.Boarding
+        val status = if (boarding) tr(lang, "track.status.yourBoatBoarding") else left.text
+        val yours = tr(lang, if (boarding) "track.spoken.yourBoatBoarding" else "track.spoken.yourBoat")
+        return status to listOf(yours, left.spoken)
+    }
+
+    private fun otherAtTheGate(
+        b: RailBoat,
+        e: Evaluated,
+        now: Instant,
+    ): Pair<String, List<String>> {
+        fun departs(time: String) = tr(lang, "gate.departsAt", "time" to time)
+        val status = arrivalLabel(e.sailing, now, tz, clock, ArrivalStyle.Row, lang)?.text ?: departs(visible(e.effectiveDeparture))
+        val spoken = arrivalLabel(e.sailing, now, tz, clock, ArrivalStyle.Line, lang)?.spoken ?: departs(heard(e.effectiveDeparture))
+        return status to listOfNotNull(if (b.next) tr(lang, "track.spoken.nextOption") else null, spoken)
+    }
+
+    /** [b]'s caption: its title, and [words], the status and the sentences heard after the boat's name. */
+    private fun worded(
+        b: RailBoat,
+        e: Evaluated,
+        words: Pair<String, List<String>>,
+    ): RailMark {
+        val (status, parts) = words
+        val said = tr(lang, "track.title.${noun.key}", "time" to heard(e.scheduled))
         val title = tr(lang, "track.title.${noun.key}", "time" to visible(e.scheduled))
         return RailMark(b.sailingId, title, status, sentences(lang, listOf(said) + parts))
     }

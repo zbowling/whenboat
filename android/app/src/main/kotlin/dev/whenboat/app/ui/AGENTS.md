@@ -31,6 +31,7 @@ How it draws, moves and is read out: [android.md](../../../../../../../../../doc
 
 ## The route, the mode row and directions
 
+- While `On my way` runs, FROM and TO are plain text with no chevron, and there is no flip button (`StopsRow`'s `held`).
 - The route shows short names. TalkBack and the picker have the full ones.
 - The line above FROM (`You · 0.6 mi away · 15 min walk`) uses the footnote's own minutes and the reading the leave time used, and never ticks. No dot, leg or line is a TalkBack stop of its own: FROM's button says it ([android.md](../../../../../../../../../docs/platforms/android.md#the-journey-line)).
 - The `Getting there` row shows while `MainUiState.gettingThere` is set (location on and precise, the rule Settings uses too), and writes what Settings writes (`choosingGettingThere`) for the trip's FROM. Beside a saved place it shows without location (`PlaceModeRow`) ([mode-picker.md](../../../../../../../../../docs/design/mode-picker.md)).
@@ -152,7 +153,6 @@ Up: [android](../../../../../../../../AGENTS.md)
 
 ### [Woodstock by WhenBoat](../../../../../../../../../docs/design/woodstock.md)
 
-- [DotSeparatedText.kt](DotSeparatedText.kt): Text whose parts are joined by ` · ` (Apple's WhenBoatUI DotSeparatedText; docs/design/woodstock.md, "Footer"): on one line when it fits, otherwise broken only…
 - [SettingsSections.kt](SettingsSections.kt): Settings building blocks that WhenBoat's screen and Woodstock's share
 
 ### [Advisories (owner-written banners)](../../../../../../../../../docs/domain/advisories.md)
@@ -234,6 +234,7 @@ Up: [android](../../../../../../../../AGENTS.md)
 ### [Localization](../../../../../../../../../docs/localization.md)
 
 - [ChromeWords.kt](ChromeWords.kt): The app's own words that pure models (`*Model.kt`, `WidgetUiState.kt`) need, where there is no Context: never the engine's, which stay verbatim
+- [DotSeparatedText.kt](DotSeparatedText.kt): Text whose parts are joined by ` · ` (Apple's WhenBoatUI DotSeparatedText; docs/localization.md, "Line breaks: only at a dot"): on one line when it fits…
 - [TextLayout.kt](TextLayout.kt): Line-breaking help for the engine's text
 - [TimeArticle.kt](TimeArticle.kt): The app's own words with a time in them, once their `%1$s` is filled
 

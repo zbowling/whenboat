@@ -70,6 +70,8 @@ object TripDemo {
         snapshot: TimetableSnapshot = Demo.snapshot(),
         hint: Boolean = false,
         table: TravelTable = DemoTravel.table,
+        /** On my way runs, on this trip. */
+        trip: TripPair? = null,
     ): UiInputs {
         val on = settings.useLocation && access == LocationAccess.Precise
         val fix = spot?.takeIf { on }?.let { Fix(it.latE6, it.lonE6, it.accuracyMeters, null, now, injected = true) }
@@ -78,7 +80,7 @@ object TripDemo {
         val held = state.located().takeIf { on }
         val pick = settlePick(device.pick, held, now)
         val seed = settings.seed?.let { TripPair(it.from, it.to) }
-        val choice = chooseTrip(snapshot.tripInput(now, device.memory, pick, held, seed))
+        val choice = chooseTrip(snapshot.tripInput(now, device.memory, pick, held, seed, trip = trip))
         val base =
             UiInputs(
                 snapshot,

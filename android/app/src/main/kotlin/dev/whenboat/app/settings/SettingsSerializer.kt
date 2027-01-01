@@ -13,8 +13,7 @@
 // `Wave motion` switch, on for every earlier file. v7: the commute model
 // (docs/domain/commute-model.md section 8); `tripFromCommutes` turns the
 // commutes, browse settings and dock times into the pace, the buffer, typed
-// times, a seed and seeded trips, and the old keys stay so an older build
-// still reads its own settings. v8: a v7 file's `bufferMinutes` of 0, almost
+// times, a seed and seeded trips. v8: a v7 file's `bufferMinutes` of 0, almost
 // always v7's untouched default, becomes the variant's default (WhenBoat 5,
 // Woodstock 2) once; the version written with it is the marker, so a 0 chosen
 // later is kept. A file migrating from commutes (v6 and earlier) skips it:
@@ -23,7 +22,11 @@
 // stored `auto` becomes per-terminal choices once, the default walk and Drive
 // at every `drove` terminal, and the app applies the trip memory's drives
 // (`pendingGettingThereMigration`). The engine reads any value it doesn't
-// know as walk.
+// know as walk. v11 deletes what the versions before v7 stored: the commutes,
+// the browse settings, the dock times, the old location and heads-up switches
+// (docs/domain/commute-model.md#the-old-copy-is-deleted). It goes by the keys,
+// so a copy an older build writes back goes too, and the app writes the file
+// once so they leave the disk (`pendingCleanup`).
 package dev.whenboat.app.settings
 
 import androidx.datastore.core.CorruptionException
@@ -31,6 +34,7 @@ import androidx.datastore.core.Serializer
 import dev.whenboat.app.Variant
 import dev.whenboat.app.data.StoreJson
 import kotlinx.serialization.SerializationException
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
@@ -56,6 +60,7 @@ object SettingsMigrations {
             V7 to { v7ToV8(it) },
             V8 to ::toV10,
             V9 to ::toV10,
+            V10 to { JsonObject(it + ("schemaVersion" to JsonPrimitive(V11))) },
         )
 
     fun migrate(raw: JsonObject): JsonObject {
@@ -66,8 +71,8 @@ object SettingsMigrations {
             obj = step(obj)
             version = obj["schemaVersion"]!!.jsonPrimitive.intOrNull!!
         }
-        // Newer than this build (a downgrade): read what we understand.
-        return obj
+        // Newer than this build (a downgrade): read what we understand, and leave the rest alone.
+        return if (version > SETTINGS_SCHEMA_VERSION) obj else withoutTheOldCopy(obj)
     }
 
     private fun v1ToV2(v1: JsonObject): JsonObject =
@@ -120,15 +125,14 @@ object SettingsMigrations {
         JsonObject(v5 + mapOf("schemaVersion" to JsonPrimitive(V6), "waveMotion" to JsonPrimitive(true)))
 
     /**
-     * v7: the commute model. The typed model reads the v6 object (its keys
-     * are unchanged), [tripFromCommutes] works out the new keys, and they are
-     * added beside the old ones: nothing is removed, so a downgrade keeps
-     * working and upgrading again migrates again from the same content.
-     * Written as v8: the buffer follows today's rule, so [v7ToV8] doesn't apply.
+     * v7: the commute model. [tripFromCommutes] works out the new keys from
+     * the old ones, which [withoutTheOldCopy] then drops, so one save stores
+     * the first and deletes the second. Written as v8: the buffer follows
+     * today's rule, so [v7ToV8] doesn't apply.
      */
     private fun v6ToV7(v6: JsonObject): JsonObject {
-        val legacy = StoreJson.decodeFromJsonElement(AppSettings.serializer(), v6)
-        val migrated = StoreJson.encodeToJsonElement(AppSettings.serializer(), tripFromCommutes(legacy)).jsonObject
+        val trip = tripFromCommutes(StoreJson.decodeFromJsonElement(LegacySettings.serializer(), v6))
+        val migrated = StoreJson.encodeToJsonElement(AppSettings.serializer(), trip).jsonObject
         return JsonObject(v6 + migrated.filterKeys { it in TRIP_KEYS } + mapOf("schemaVersion" to JsonPrimitive(V8)))
     }
 
@@ -174,6 +178,43 @@ object SettingsMigrations {
         )
     }
 
+    /**
+     * [obj] without what the versions before v7 stored, and without what the
+     * one-time move has used up: the seeded trips once they are on the
+     * device, the note's list once the rider has closed it. Commutes that
+     * were never moved are moved first. In a file that needs no move, a
+     * damaged old key is dropped like any other and takes nothing with it; one
+     * the move has to read makes the file unreadable.
+     * [AppSettings.pendingCleanup] has the app write the file, so all of it
+     * leaves the disk at the first start.
+     * Flow: docs/flows/trip.md#delete-what-an-older-version-stored
+     */
+    internal fun withoutTheOldCopy(obj: JsonObject): JsonObject {
+        val carry = obj["carryOver"] as? JsonObject
+        val used = carry?.usedUp().orEmpty()
+        if (obj.keys.none { it in OLD_KEYS } && used.isEmpty()) return obj
+        val neverMoved = !obj.isOn("tripModel") && !(obj["commutes"] as? JsonArray).isNullOrEmpty()
+        val moved = if (neverMoved) v6ToV7(obj) else JsonObject(obj + listOfNotNull(carry?.let { "carryOver" to JsonObject(it + used) }))
+        return JsonObject(
+            moved - OLD_KEYS +
+                mapOf("pendingCleanup" to JsonPrimitive(true), "schemaVersion" to JsonPrimitive(SETTINGS_SCHEMA_VERSION)),
+        )
+    }
+
+    /** The parts of a stored [CarryOver] that have done their work and still hold something, emptied. */
+    private fun JsonObject.usedUp(): Map<String, JsonElement> {
+        val done =
+            listOfNotNull("trips".takeIf { (this["pending"] as? JsonPrimitive)?.booleanOrNull == false }) +
+                if (isOn("seen")) listOf("dropped", "notes") else emptyList()
+        return done.filterNot { (this[it] as? JsonArray).isNullOrEmpty() }.associateWith { JsonArray(emptyList()) }
+    }
+
+    private fun JsonObject.isOn(key: String): Boolean = (this[key] as? JsonPrimitive)?.booleanOrNull == true
+
+    /** The keys only versions before v7 used. */
+    private val OLD_KEYS =
+        setOf("commutes", "defaultCommuteId", "overrides", "browse", "minutesToTerminal", "estimateFromLocation", "headsUp")
+
     private val TRIP_KEYS =
         setOf(
             "tripModel",
@@ -196,6 +237,7 @@ object SettingsMigrations {
     private const val V8 = 8
     private const val V9 = 9
     private const val V10 = 10
+    private const val V11 = 11
 }
 
 object SettingsSerializer : Serializer<AppSettings> {

@@ -9,6 +9,8 @@
 package dev.whenboat.app.data
 
 import dev.whenboat.app.settings.AppSettings
+import dev.whenboat.app.settings.CarryOver
+import dev.whenboat.app.settings.TerminalTime
 import dev.whenboat.core.engine.addDays
 import dev.whenboat.core.engine.formatInstant
 import dev.whenboat.core.engine.isoWeekday
@@ -129,16 +131,16 @@ object ShuttleDemoTimetable {
         return RealtimeDoc(1, "sfbay", RealtimeStatus.Fresh, observed, observed, trips, emptyList())
     }
 
-    /** The study's example timing for the demo profile (8 min to each dock, 2 min margin), unless the rider set their own. */
+    /**
+     * The example timing the design study shows, 8 minutes to each dock and 2 early, so the demo's screens can be
+     * compared with docs/design/studies/woodstock. Not the app's defaults.
+     */
     fun seedSettings(settings: AppSettings): AppSettings =
-        if (settings.minutesToTerminal.isNotEmpty()) {
-            settings
-        } else {
-            settings.copy(
-                minutesToTerminal = mapOf(ALAMEDA to STUDY_DOCK_MINUTES, JACK_LONDON to STUDY_DOCK_MINUTES),
-                browse = settings.browse.copy(marginMinutes = STUDY_MARGIN_MINUTES),
-            )
-        }
+        settings.copy(
+            terminals = listOf(ALAMEDA, JACK_LONDON).associateWith { TerminalTime(STUDY_DOCK_MINUTES) },
+            bufferMinutes = STUDY_MARGIN_MINUTES,
+            carryOver = CarryOver(seen = true),
+        )
 
     fun build(
         boardsJson: String,

@@ -7,7 +7,6 @@ package dev.whenboat.app.data
 
 import dev.whenboat.app.Variant
 import dev.whenboat.app.here.LocationSource
-import dev.whenboat.app.settings.WEEKDAYS
 import dev.whenboat.core.engine.Fix
 import dev.whenboat.core.model.LineWindow
 import dev.whenboat.core.model.TRAVEL_TABLE_API_VERSION

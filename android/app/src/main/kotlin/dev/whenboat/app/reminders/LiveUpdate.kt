@@ -7,7 +7,9 @@
 //
 // It starts when a leave alert is armed (three hours before leave-by for a
 // later one, WhenBoat only), or from `Show on Lock Screen` with no alert
-// (in Woodstock, for the next shuttle). It follows the engine:
+// (in Woodstock, for the next shuttle). One shows at a time: with several
+// alerts, `:core countdownAlert` says whose turn it is, and an alarm brings the
+// next one when the first boat has left. It follows the engine:
 // `Leave here in` to leave-by, `Leave now` until last call, then the next boat
 // with the old one named until it leaves; a cancelled boat rolls with its
 // note; the last boat says `No more boats today`. The horn alert and a
@@ -44,6 +46,7 @@ import dev.whenboat.app.settings.AppSettings
 import dev.whenboat.app.settings.currentPair
 import dev.whenboat.app.ui.DeepLink
 import dev.whenboat.core.engine.ClockFormat
+import dev.whenboat.core.engine.CountdownAlert
 import dev.whenboat.core.engine.DateWindow
 import dev.whenboat.core.engine.ENGLISH
 import dev.whenboat.core.engine.LiveContent
@@ -54,9 +57,11 @@ import dev.whenboat.core.engine.LiveSettings
 import dev.whenboat.core.engine.LiveStatus
 import dev.whenboat.core.engine.LiveVariant
 import dev.whenboat.core.engine.TravelMode
+import dev.whenboat.core.engine.countdownAlert
 import dev.whenboat.core.engine.liveContent
 import dev.whenboat.core.engine.liveUpdateStartsAt
 import dev.whenboat.core.engine.localDate
+import dev.whenboat.core.engine.parseInstant
 import dev.whenboat.core.engine.tooFarFromFlag
 import dev.whenboat.core.model.DepartureBoard
 import java.time.Instant
@@ -87,22 +92,72 @@ object LiveUpdate {
     const val ON_MY_WAY = "dev.whenboat.app.OnMyWay"
     const val EXTRA_REMINDER = "reminder"
 
-    /** Which armed reminder has a countdown now, and when to look again if none does. Pure. */
+    /** Which alert's countdown should be up now, and when the next one's turn comes. */
     data class Plan(
+        /** Null when it's no alert's turn, or too early for its countdown: one that is up then stays. */
         val show: ArmedReminder?,
-        /** The next instant a countdown should start (only when nothing is shown). */
+        /** The next instant another alert's countdown starts, or takes the place of the one that is up. */
         val nextStart: Instant?,
     )
 
+    /**
+     * One countdown at a time (docs/domain/live-activity.md, "One countdown at a time"): `:core countdownAlert`
+     * says whose turn it is and [liveUpdateStartsAt] how early it may start. [session] is the countdown there is,
+     * and [busyUntil] the departure of the boat the rider started one for. An alert whose countdown the rider
+     * removed keeps its turn and shows nothing. Pure.
+     * Flow: docs/flows/live-countdown.md#pick-one-alerts-countdown
+     */
     fun plan(
         reminders: List<ArmedReminder>,
         now: Instant,
+        session: LiveSession? = null,
+        busyUntil: Instant? = null,
     ): Plan {
-        // Due or past alerts are the horn's job now; a countdown starts only before the alert.
-        val soonest =
-            reminders.filter { !it.sounded && it.fireAt > now.toEpochMilli() }.minByOrNull { it.fireAt } ?: return Plan(null, null)
-        val start = liveUpdateStartsAt(soonest.saved.leaveBy)
-        return if (start <= now) Plan(soonest, null) else Plan(null, start)
+        val alerts =
+            reminders.map {
+                val fireAt = Instant.ofEpochMilli(it.fireAt)
+                // One that has sounded stays so, also when the phone's clock is set back.
+                CountdownAlert(it.key, it.leaveBy, if (it.sounded) minOf(fireAt, now) else fireAt, parseInstant(it.scheduledDeparture))
+            }
+
+        fun startsBy(
+            at: Instant,
+            showing: String?,
+        ): ArmedReminder? {
+            val key = countdownAlert(alerts, showing, busyUntil, at)
+            return reminders.firstOrNull { it.key == key && !it.countdownEnded && liveUpdateStartsAt(it.leaveBy) <= at }
+        }
+        val up = session?.alertUp
+        val show = startsBy(now, up)
+        val holder = show?.key ?: up
+        // The answer can change only when an alert's countdown may start, when one sounds, or when a boat leaves.
+        val next =
+            (alerts.flatMap { listOf(liveUpdateStartsAt(it.leaveBy), it.fireAt, it.departure) } + listOfNotNull(busyUntil))
+                .filter { it > now }
+                .sorted()
+                .firstOrNull { at -> startsBy(at, holder)?.let { it.key != holder } == true }
+        return Plan(show, next)
+    }
+
+    /**
+     * When the boat of the rider's own countdown leaves, by the timetable: the one an On my way trip follows, or the
+     * one `Show on Lock Screen` was opened for (never one it rolled on to). Null for an alert's countdown.
+     */
+    private fun busyUntil(
+        session: LiveSession?,
+        snapshot: TimetableSnapshot,
+        now: Instant,
+    ): Instant? {
+        val sailing =
+            when {
+                session == null || session.dismissAt != null -> null
+                session.onTrip -> session.follow.sailingId
+                session.source == LiveSource.Link -> session.picked
+                else -> null
+            } ?: return null
+        val followed = session!!.follow.boats[sailing]?.let { Instant.ofEpochMilli(it.departure) }
+        val board = if (followed == null) board(snapshot, session.fromId, session.toId, sailing, now) else null
+        return followed ?: board?.sailings?.firstOrNull { it.id == sailing }?.let { parseInstant(it.scheduledDeparture) }
     }
 
     /**
@@ -162,8 +217,8 @@ object LiveUpdate {
     }
 
     /**
-     * Brings the countdown in line with [profile]: starts one for the soonest
-     * armed alert when it's due, posts what the engine says for the session,
+     * Brings the countdown in line with [profile]: starts the one for the alert
+     * whose turn it is ([plan]), posts what the engine says for the session,
      * and schedules the next look. [wallTime] maps the profile's clock to the
      * device's (the demo's clock is pinned; the system's chronometer isn't).
      */
@@ -174,33 +229,78 @@ object LiveUpdate {
         wallTime: (Instant) -> Instant,
     ) {
         val now = profile.now()
-        val reminders = profile.reminderStore.current().reminders
-        val plan = plan(reminders, now)
-        var session = profile.live.current()?.let { settle(it, reminders, now) }
-        if (session == null || replaces(plan.show, session, reminders)) session = plan.show?.takeIf { alertsStart() }?.let(::alertSession)
-        profile.live.set(session)
-        // While the app's too-far flag is fresh for this terminal and way, the countdown ends instead of counting down
-        // to a leave time the rider can't make (a trip is the rider's own); the alert stays armed, and the countdown
-        // isn't started again for that boat (`end`).
-        profile.trips.load()
-        if (session != null && endsForTooFar(profile, session, now)) {
-            end(context, profile)
-            session = profile.live.current()
-        }
+        val (session, reminders, plan) = turn(context, profile, now)
         val nm = context.getSystemService(NotificationManager::class.java)
         if (session == null || session.onTrip) {
             // A trip owns its own notification (live/); with no session there's nothing to show.
             removeCountdowns(nm, nm.activeNotifications.toList(), keep = null)
-            // Only alerts that start a countdown (WhenBoat's) need a look when theirs is due.
-            schedule(context, profile, plan.nextStart?.takeIf { alertsStart() }, exact = false, wallTime)
+            schedule(context, profile, plan.nextStart, exact = false, wallTime)
             return
         }
         if (session.dismissAt != null) {
-            schedule(context, profile, Instant.ofEpochMilli(session.dismissAt), exact = false, wallTime)
+            schedule(context, profile, soonest(Instant.ofEpochMilli(session.dismissAt), plan.nextStart), exact = false, wallTime)
             return
         }
-        show(context, profile, session, reminders, clock, wallTime)
+        show(context, profile, session, reminders, plan.nextStart, clock, wallTime)
     }
+
+    /** The countdown to have up, with the alerts and the [Plan] it was chosen from. */
+    private data class Turn(
+        val session: LiveSession?,
+        val reminders: List<ArmedReminder>,
+        val plan: Plan,
+    )
+
+    /**
+     * The countdown to have up now: the one there is, with its alert's minutes as the rider last set them, or the one
+     * of the alert whose turn it is. While the app's too-far flag is fresh for its terminal and way it ends instead of
+     * counting down to a leave time the rider can't make (a trip is the rider's own); its alert stays armed, and the
+     * countdown isn't started again for that boat ([end]). The next alert's turn then comes in the same look, so each
+     * pass ends another alert's countdown or is the last.
+     */
+    private suspend fun turn(
+        context: Context,
+        profile: Profile,
+        now: Instant,
+    ): Turn {
+        profile.trips.load()
+        val snapshot = profile.timetable.snapshot.value
+        var session = profile.live.current()?.let { settle(it, profile.reminderStore.current().reminders, now) }
+        while (true) {
+            val reminders = profile.reminderStore.current().reminders
+            val plan = planOf(reminders, now, session, snapshot)
+            val next = plan.show?.takeIf { it.key != session?.alertUp } ?: resetAlert(session, reminders)
+            if (next != null) session = alertSession(next)
+            profile.live.set(session)
+            if (session == null || !endsForTooFar(profile, session, now)) return Turn(session, reminders, plan)
+            end(context, profile)
+            session = profile.live.current()
+        }
+    }
+
+    /** The alert whose countdown is up, when the rider has set it again with other minutes. */
+    private fun resetAlert(
+        session: LiveSession?,
+        reminders: List<ArmedReminder>,
+    ): ArmedReminder? {
+        val up = session?.alertUp ?: return null
+        return reminders.firstOrNull { it.key == up }?.takeIf {
+            it.accessMinutes != session.accessMinutes || it.marginMinutes != session.marginMinutes
+        }
+    }
+
+    /** [plan] for the countdown there is. Nothing starts by itself in Woodstock. */
+    private fun planOf(
+        reminders: List<ArmedReminder>,
+        now: Instant,
+        session: LiveSession?,
+        snapshot: TimetableSnapshot,
+    ): Plan = if (alertsStart()) plan(reminders, now, session, busyUntil(session, snapshot, now)) else Plan(null, null)
+
+    private fun soonest(
+        a: Instant?,
+        b: Instant?,
+    ): Instant? = listOfNotNull(a, b).minOrNull()
 
     /** The flag is fresh for this countdown's terminal and way, and it isn't a trip the rider started. */
     private fun endsForTooFar(
@@ -228,7 +328,9 @@ object LiveUpdate {
         old?.let { cancel(context, it.notificationId) }
         val session = linkSession(start)
         profile.live.set(session)
-        show(context, profile, session, reminders, clock, wallTime)
+        val now = profile.now()
+        val plan = planOf(reminders, now, session, profile.timetable.snapshot.value)
+        show(context, profile, session, reminders, plan.nextStart, clock, wallTime)
         return true
     }
 
@@ -242,17 +344,40 @@ object LiveUpdate {
             ?.takeIf { it.dismissAt == null }
             ?.picked == sailingId
 
-    /** `Remove from Lock Screen`, the rider swiping it away, or removing the alert that started it. */
+    /**
+     * `Remove from Lock Screen`, or the rider swiping away the countdown with
+     * [notificationId] (null for whichever is up). A swipe that arrives after
+     * another countdown took the place ends nothing.
+     */
     suspend fun end(
         context: Context,
         profile: Profile,
+        notificationId: Int? = null,
     ) {
         val session = profile.live.current() ?: return
-        if (session.onTrip) return
+        if (session.onTrip || (notificationId != null && notificationId != session.notificationId)) return
         cancel(context, session.notificationId)
         // Ended until its boat has gone, so the alert that started it doesn't start it again.
         val until = session.follow.boats[session.follow.sailingId]?.departure ?: profile.now().toEpochMilli()
         profile.live.set(session.copy(dismissAt = maxOf(until, profile.now().toEpochMilli())))
+        markEnded(profile, session)
+    }
+
+    /**
+     * The countdown of [session]'s boat has ended: an alert for that boat doesn't bring it back, also once another
+     * boat's countdown has come and gone, unless the rider sets the alert again.
+     */
+    suspend fun markEnded(
+        profile: Profile,
+        session: LiveSession,
+    ) {
+        val boats = setOf(session.picked, session.follow.sailingId)
+
+        fun its(r: ArmedReminder) = !r.countdownEnded && (r.key == session.reminderKey || r.sailingId in boats)
+        profile.reminderStore.update { st ->
+            val any = st.reminders.any(::its)
+            if (any) st.copy(reminders = st.reminders.map { if (its(it)) it.copy(countdownEnded = true) else it }) else st
+        }
     }
 
     /**
@@ -329,8 +454,13 @@ object LiveUpdate {
         now: Instant,
     ): LiveSession? {
         if (session.dismissAt != null) return session.takeIf { now.toEpochMilli() < it.dismissAt!! }
-        if (session.source != LiveSource.Alert || session.sounded || session.onTrip) return session
+        if (session.source != LiveSource.Alert || session.onTrip) return session
         val r = reminders.firstOrNull { it.key == session.reminderKey }
+        if (session.sounded) {
+            // A renamed trip's reminder has a new key and its old notification id: the countdown is still its own.
+            val renamed = if (r == null) reminders.firstOrNull { it.sounded && it.notificationId == session.notificationId } else null
+            return renamed?.let { session.copy(reminderKey = it.key) } ?: session
+        }
         return when {
             // The horn has sounded (or is due): the countdown carries on without the alert.
             r != null && (r.sounded || r.fireAt <= now.toEpochMilli()) -> session.copy(sounded = true)
@@ -340,27 +470,6 @@ object LiveUpdate {
             // Gone before it sounded: removed, or cancelled (its notice took the countdown's place).
             else -> null
         }
-    }
-
-    /**
-     * An alert armed for an earlier boat takes over a countdown another alert
-     * started (one that hasn't sounded). An ended or removed countdown blocks
-     * only its own boat's alert, never a different one's.
-     */
-    @Suppress("ReturnCount")
-    private fun replaces(
-        due: ArmedReminder?,
-        session: LiveSession,
-        reminders: List<ArmedReminder>,
-    ): Boolean {
-        if (due == null || session.onTrip) return false
-        if (session.dismissAt != null) {
-            return due.key != session.reminderKey && due.sailingId != session.picked && due.sailingId != session.follow.sailingId
-        }
-        val open = session.source == LiveSource.Alert && !session.sounded
-        if (!open || session.reminderKey == due.key) return false
-        val followed = reminders.firstOrNull { it.key == session.reminderKey }
-        return followed == null || due.fireAt < followed.fireAt
     }
 
     private fun alertsStart(): Boolean = Variant.current == Variant.WhenBoat
@@ -411,6 +520,8 @@ object LiveUpdate {
         profile: Profile,
         session0: LiveSession,
         reminders: List<ArmedReminder>,
+        /** When the next alert's countdown takes this one's place: a look then, whatever this one posts. */
+        nextStart: Instant?,
         clock: ClockFormat,
         wallTime: (Instant) -> Instant,
     ) {
@@ -431,13 +542,16 @@ object LiveUpdate {
                 // cancellation), but never past its own truth: from its `staleAt` the fallback replaces it, as iOS
                 // switches at its staleDate. After a process death the fallback isn't known: the countdown goes until
                 // a verified board brings it back (never a rosier face).
-                profile.live.set(staleSwitch(context, profile, session, now, wallTime))
+                val kept = staleSwitch(context, profile, session, now, wallTime)
+                profile.live.set(kept)
+                lookForNext(context, profile, nextStart, kept.staleAt, wallTime)
                 return
             }
 
             content == null -> {
                 cancel(context, id)
                 profile.live.set(null)
+                schedule(context, profile, nextStart, exact = false, wallTime)
                 return
             }
 
@@ -445,9 +559,10 @@ object LiveUpdate {
                 val dismissAt = content.face.dismissAt ?: now
                 session = session.copy(dismissAt = dismissAt.toEpochMilli())
                 profile.live.set(session)
+                markEnded(profile, session)
                 // At or after `dismissAt` (a late look) it ends at once; before, the final words stay until then.
                 if (now < dismissAt) post(context, profile, session, content, final = true, now, wallTime) else cancel(context, id)
-                schedule(context, profile, dismissAt, exact = false, wallTime)
+                schedule(context, profile, soonest(dismissAt, nextStart), exact = false, wallTime)
                 return
             }
         }
@@ -456,12 +571,13 @@ object LiveUpdate {
         val taken = nm.activeNotifications.any { it.tag == null && it.id == id }
         if (taken || !AndroidNotificationGate(context).notificationsAllowed()) {
             removeOthers(context, keep = null)
+            lookForNext(context, profile, nextStart, staleAt = null, wallTime)
             return
         }
         removeOthers(context, keep = id)
         val post = post(context, profile, session, content, final = false, now, wallTime)
         profile.live.set(session.copy(staleAt = keepFallback(id, LiveNotification.staleSwitch(content, post))))
-        schedule(context, profile, post.alarmAt, post.exact, wallTime)
+        schedule(context, profile, soonest(post.alarmAt, nextStart), post.exact, wallTime)
     }
 
     /** The fallback each posted countdown switches to at its `staleAt`, by notification id (process memory). */
@@ -616,6 +732,21 @@ object LiveUpdate {
                 .putExtra(ReminderReceiver.EXTRA_PROFILE, profile),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
+
+    /**
+     * A look for the next alert's countdown, or before it where the post that stays up stops being true ([staleAt],
+     * epoch millis). With no alert waiting, the look already set is left as it is.
+     */
+    private fun lookForNext(
+        context: Context,
+        profile: Profile,
+        nextStart: Instant?,
+        staleAt: Long?,
+        wallTime: (Instant) -> Instant,
+    ) {
+        val stale = staleAt?.let(Instant::ofEpochMilli)
+        if (nextStart != null) schedule(context, profile, soonest(stale, nextStart), exact = stale != null, wallTime)
+    }
 
     /**
      * The next look. Exact when the posted face stops being true at [at] (its

@@ -1,9 +1,8 @@
 package dev.whenboat.app
 
-import androidx.compose.ui.graphics.Color
 import dev.whenboat.app.data.TimetableSnapshot
 import dev.whenboat.app.ui.UiInputs
-import dev.whenboat.app.ui.detailWithDot
+import dev.whenboat.app.ui.glued
 import dev.whenboat.app.ui.keepLastLetter
 import dev.whenboat.app.ui.mainUiState
 import dev.whenboat.app.ui.timetableUiState
@@ -45,7 +44,7 @@ class GateRowsTest {
 
     @Test
     fun itsLetterStaysOnTheLineOfItsWord() {
-        assertEquals("5:20 ferry\u00A0· Gate\u00A0G", detailWithDot("5:20 ferry · Gate G", Color.Blue).text)
+        assertEquals("Gate\u00A0G", glued("Gate G"))
         assertEquals("Puerta\u00A0G", "Puerta G".keepLastLetter())
     }
 

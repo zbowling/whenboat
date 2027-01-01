@@ -5,10 +5,7 @@
 > (`play/<app>/<locale>.json`). The notes for the owner at the end of this
 > page still apply.
 
-> **Out of date:** this draft describes saved commutes, morning and evening
-> windows and the walk timer, which the trip picked for you replaced
-> ([../../docs/domain/commute-model.md](../../docs/domain/commute-model.md)),
-> and names San Francisco Bay Ferry as the only operator
+> **Out of date:** this draft names San Francisco Bay Ferry as the only operator
 > ([../../docs/state.md](../../docs/state.md) "Coverage").
 > Rewrite it from the iOS copy in
 > [../../docs/release/store-worksheet.md](../../docs/release/store-worksheet.md),
@@ -32,12 +29,11 @@ it takes you to reach the terminal and the boarding margin you want, so the
 time it shows is when to walk out the door, not when the boat departs.
 
 **Made for commuters**
-• Set up your commute once: home and work terminals, your days, and your
-morning and evening windows.
+• WhenBoat works out your trip from the trips you look at, which it remembers on
+your phone.
 • WhenBoat shows the right direction for the time of day. Flip it any time.
-• Tell it how you get to the terminal: walking, biking, driving or transit. It
-can estimate a walk from the path distance you enter, or you can time your
-real walk with the built-in stopwatch. You always confirm the minutes.
+• Tell it how you get to the terminal: walking, biking, driving or your own
+custom time.
 • Optional: turn on "Use my location" and, while WhenBoat is open and during a
 trip you start with On my way, it estimates your walk, bike ride or drive to
 the terminal from where you are. Your location stays on your phone. WhenBoat

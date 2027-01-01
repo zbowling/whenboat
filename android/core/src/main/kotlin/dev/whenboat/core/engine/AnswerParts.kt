@@ -14,7 +14,7 @@ import java.time.Instant
 /** A row's kind and words, by the first rule that matches. */
 private fun AnswerContext.rowWords(e: Evaluated): Pair<RowKind, String> {
     val s = e.sailing
-    val reach = loc.reach(e)
+    val reach = loc.shownReach(e)
     return when {
         s.status == SailingStatus.Cancelled -> RowKind.Cancelled to tr(lang, "row.cancelled")
         s.status == SailingStatus.Skipped -> RowKind.SkipsStop to tr(lang, "row.skips")
@@ -55,6 +55,11 @@ internal fun AnswerContext.rows(): List<RowStatus> =
             // No time to the terminal: boats say when they arrive, never when to leave.
             val arrival = arrivalLabel(e.sailing, now, tz, clock, lang = lang)
             return@map RowStatus(e.sailing.id, RowKind.NoLeaveTime, arrival?.text.orEmpty(), arrival?.spoken.orEmpty(), e.leaveBy)
+        }
+        if (e.usable && loc.atGate(e)) {
+            // At the terminal a boat of today says when it arrives and nothing else, also once its time has passed.
+            val arrival = arrivalLabel(e.sailing, now, tz, clock, lang = lang)
+            return@map RowStatus(e.sailing.id, RowKind.AtTerminal, arrival?.text.orEmpty(), arrival?.spoken.orEmpty(), e.leaveBy)
         }
         val (kind, text) = rowWords(e)
         val spoken =
@@ -186,13 +191,21 @@ private fun AnswerContext.typedFootnote(): Footnote {
  * comes near (`effectiveDep − 90 min`). Hold changes are events, not times.
  */
 internal fun AnswerContext.hereChanges(footnote: Footnote): List<Instant> =
-    tooFarChanges() + locationChanges(footnote) + stillInPortChanges() + listOfNotNull(halted.firstOrNull()?.leaveBy?.plusMillis(1))
+    tooFarChanges() + locationChanges(footnote) + stillInPortChanges() +
+        // The rider stops counting as at the terminal: today's rows then say when to leave again.
+        listOfNotNull(halted.firstOrNull()?.leaveBy, plan.paced?.takeIf { it.atFrom }?.atUntil).map { it.plusMillis(1) }
 
 /** The sailing rule 2 talks about in this answer: the missed boat while leaving, else a boat still in port. */
 private fun AnswerContext.noted(): Evaluated? {
     val state = state()
     return late ?: if (state == AnswerState.Leave || state == AnswerState.LeaveNow) missed() else chance(state)
 }
+
+/** Whether a row shows a reach class; at the terminal a boat of today has none ([HereContext.shownReach]). */
+private fun AnswerContext.reachInRows(): Boolean = all.any { loc.shownReach(it) != null }
+
+/** Whether the panel's words about a boat past its leave time come from its reach class, also where its row has none. */
+private fun AnswerContext.reachInPanel(): Boolean = (if (isPicked) late else noted())?.let(loc::reach) != null
 
 /** Whether the answer names another way of getting there (its band is then a text source). */
 internal fun AnswerContext.waysShown(): Boolean = catchingWays(noted()).isNotEmpty()
@@ -244,21 +257,28 @@ private fun AnswerContext.locationChanges(footnote: Footnote): List<Instant> {
     return listOfNotNull(expiry, comesNear)
 }
 
+/** Something on the screen comes from where the rider is: the footnote's own number, another way or a reach class. */
+private fun AnswerContext.showsFromHere(travel: TravelBasis): Boolean =
+    travel is TravelBasis.Estimate || travel is TravelBasis.DriveFloor || waysShown() || reachInRows() || reachInPanel()
+
 /**
  * The commute model's footnote (commute-model.md "Footnote"): one number, the
- * one the answer's leave time used ([travelFootnote]), then the boarding-line
- * note; the operator placeholder; the attribution and
- * the demo markers when the number came from the travel table.
+ * one the answer's leave time used ([travelFootnote]; at the terminal the
+ * usual time, never an estimate held on the way), then the boarding-line
+ * note; the operator placeholder; the attribution and the demo markers when
+ * the number, another way or a reach class came from the travel table. A
+ * learned usual time did too, but it doesn't say where the rider is now.
  */
 private fun AnswerContext.pacedFootnote(paced: PacedPlan): Footnote {
     val demo = loc.here?.demo ?: TravelDemo()
     // The boat the answer is about: today's primary, else a boat still in port.
     val p = primary?.takeIf { loc.departsToday(it) } ?: chance(state()) ?: primary
-    val travel = if (p == null || loc.onBasis(p)) paced.travel else TravelBasis.Usual(paced.usual)
+    val travel = if (!paced.atFrom && (p == null || loc.onBasis(p))) paced.travel else TravelBasis.Usual(paced.usual)
     val planSegment =
         travelFootnote(travel, plan.marginMinutes, plan.accessTo, tz, clock, lang)
             ?.let { FootnoteSegment(FootnoteKind.Plan, it.text, it.spoken) }
-    val tabled = travel is TravelBasis.Estimate || travel is TravelBasis.DriveFloor || waysShown()
+    val located = showsFromHere(travel)
+    val tabled = located || (travel is TravelBasis.Usual && travel.time.source == UsualSource.Learned)
     val segments =
         listOfNotNull(
             planSegment,
@@ -266,7 +286,7 @@ private fun AnswerContext.pacedFootnote(paced: PacedPlan): Footnote {
             operatorSegment(),
             realtimeSegment(board, lang),
             attributionSegment(lang).takeIf { tabled },
-            demoLocationSegment(lang).takeIf { demo.location && tabled },
+            demoLocationSegment(lang).takeIf { demo.location && located },
             demoTableSegment(lang).takeIf { demo.table && tabled },
         )
     return Footnote(segments, bandShows = loc.band != null, basis = travel)
@@ -275,7 +295,8 @@ private fun AnswerContext.pacedFootnote(paced: PacedPlan): Footnote {
 /**
  * The answer state `atTerminal` (commute-model.md "At the terminal"): with a
  * usable sailing leaving today after [now], a countdown to the boat, the next
- * one, rows with the arrival only, no travel segment, no pace and no buffer.
+ * one, the notes that give no leave time, today's rows with the arrival only, no
+ * travel segment, no pace and no buffer.
  * Null when no boat leaves today: the ordinary answer then says so.
  */
 @Suppress("LongParameterList", "LongMethod") // computeAnswer's inputs, and one answer built field by field.
@@ -290,55 +311,37 @@ internal fun gateAnswer(
     lang: String = ENGLISH,
     picked: String? = null,
 ): Answer? {
-    val bare = plan.copy(accessMinutes = 0, marginMinutes = 0, line = null, paced = null)
-    val ctx = AnswerContext(board, now, bare, clock, lang = lang, picked = picked, atFrom = true)
+    // Only for the reach class of a boat after midnight, which the track gives it too: no minutes here come from it.
+    val reach = here.takeUnless { plan.paced?.suppressReach == true }
+    val bare = plan.copy(line = null, paced = null)
+
+    fun context(heard: Boolean) =
+        AnswerContext(board, now, bare, clock, reach, heard = heard, lang = lang, picked = picked, atTerminal = true)
+    val ctx = context(heard = false)
     val p = ctx.primary?.takeIf { ctx.loc.departsToday(it) } ?: return null
-    val then = ctx.second?.takeIf { it.sailing.serviceDate == p.sailing.serviceDate }
-    val next =
-        then?.let { n ->
-            GateNext(
-                n.scheduled,
-                n.sailing.scheduledArrival
-                    ?.let(::parseInstant)
-                    ?.takeIf { it > n.scheduled },
-            )
-        }
+    val next = ctx.gateNext(p)
     val gate =
         atTerminalText(now, p.effectiveDeparture, p.scheduled, next, plan.accessTo, board.timeZone, clock, lang, gate = p.sailing.gate)
     val state = if (secondsUntil(p.leaveBy, now) < LEAVE_NOW_SECONDS) AnswerState.LeaveNow else AnswerState.Leave
-    val notes = ctx.cancellationNotes(p)
     val zoneNote = zoneNote(deviceTimeZone, board.timeZone, now, lang, zoneNamer)
     val demo = here?.demo ?: TravelDemo()
     val band = here?.band?.takeIf { bandUsable(it, here.mode, now) }
     val departed = departedRow(board, now, clock, lang)
-    val rows =
-        ctx.rows().map { r ->
-            // A boat the rider can take from the gate: the arrival is the row's whole status (`arrives 5:45`), no leave-by.
-            if (r.kind == RowKind.Leave || r.kind == RowKind.PastLeaveTime) {
-                r.copy(
-                    kind = RowKind.AtTerminal,
-                    text = r.arrival.orEmpty(),
-                    spoken = r.arrivalSpoken.orEmpty(),
-                    arrival = null,
-                    arrivalSpoken = null,
-                )
-            } else {
-                r
-            }
-        }
     val spoken =
         sentences(
             lang,
-            listOf(gate.spoken.removeSuffix(tr(lang, "punct.sentenceEnd"))) + notes.map { said(lang, it) } + listOfNotNull(zoneNote),
+            listOf(gate.spoken.removeSuffix(tr(lang, "punct.sentenceEnd"))) +
+                context(heard = true).gateNotes(p).map { said(lang, it) } +
+                listOfNotNull(zoneNote),
         )
     return Answer(
         timeZone = board.timeZone,
         state = state,
         primary = Primary(p.sailing.id, p.leaveBy, secondsUntil(p.leaveBy, now), p.sailing),
-        next = then?.let { NextOption(it.sailing.id, it.leaveBy, it.sailing) },
+        next = ctx.nextOption(p)?.let { NextOption(it.sailing.id, it.leaveBy, it.sailing) },
         missed = null,
         estimate = p.estimate,
-        text = AnswerText(gate.headline, gate.detail, gate.next, notes, zoneNote),
+        text = AnswerText(gate.headline, gate.detail, gate.next, ctx.gateNotes(p), zoneNote),
         estimateExpiries = board.sailings.mapNotNull { estimateExpiry(it, now) },
         hereChanges =
             listOfNotNull(
@@ -346,7 +349,7 @@ internal fun gateAnswer(
                 band?.observedAt?.plus(TravelTuning.maxAge(here.mode))?.plusMillis(1),
                 plan.paced?.atUntil?.plusMillis(1),
             ),
-        rows = rows,
+        rows = ctx.rows(),
         departed = departed,
         departedUntil =
             departed?.let { d ->
@@ -359,6 +362,7 @@ internal fun gateAnswer(
             listOfNotNull(
                 operatorSegment(),
                 realtimeSegment(board, lang),
+                attributionSegment(lang).takeIf { ctx.reachInRows() },
                 demoLocationSegment(lang).takeIf { demo.location },
                 demoTableSegment(lang).takeIf { demo.table },
             ),

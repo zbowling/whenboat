@@ -27,6 +27,7 @@ import org.junit.rules.TemporaryFolder
 import java.time.Duration
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -404,6 +405,32 @@ class TimetableRepositoryTest {
                     .scheduleVersion,
             )
             assertEquals(listOf("v2.json"), catalogsOnDisk())
+        }
+
+    /** A new version is used once its catalog and today's file are in; the days that failed come with a later sync. */
+    @Test
+    fun aNewVersionIsUsedOnceItsCatalogAndTodayAreIn() =
+        runTest {
+            repo().sync()
+            api.version = "v2"
+            api.failDaysFrom = "2026-12-10" // today and the next three download, the rest fail
+            val r = repo()
+            assertIs<SyncOutcome.Failed>(r.sync())
+            val got = listOf("2026-12-06", "2026-12-07", "2026-12-08", "2026-12-09")
+            for (snap in listOf(r.snapshot.value, repo().also { it.load() }.snapshot.value)) {
+                assertEquals("v2", snap.manifest!!.schedule.version)
+                assertEquals("v2", snap.catalog!!.scheduleVersion)
+                assertEquals(got, snap.days.keys.sorted())
+            }
+            assertNotNull(r.snapshot.value.lastSyncError)
+
+            api.failDaysFrom = null
+            api.requests.clear()
+            r.sync()
+            val asked = api.requests.filter { "/days/" in it }.map { it.substringAfterLast('/') }
+            assertEquals(listOf("2026-12-10", "2026-12-11"), asked.filter { "If-None-Match" !in it }.sorted())
+            assertEquals(6, r.snapshot.value.days.size)
+            assertNull(r.snapshot.value.lastSyncError)
         }
 
     @Test

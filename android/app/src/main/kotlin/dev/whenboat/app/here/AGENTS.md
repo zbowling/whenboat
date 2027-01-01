@@ -24,6 +24,7 @@ The rules are in [travel-time.md](../../../../../../../../../docs/domain/travel-
 - [TravelTables.kt](TravelTables.kt) reads `assets/travel/sfbay-travel.deflate`, or a newer download. The travel-time pipeline writes it; never edit it by hand. Without one the estimate is `noTable` and no reading is asked for.
 - A bike reads the table's bike layer. Without that layer a rider who bikes keeps their usual time, never a walk's or a drive's.
 - A terminal the rider reaches their own way counts as `Custom time` here (`tripSide`).
+- Where the pair's boats use other gates than the table's, only being at the terminal and the distance count (`HereRoute.covers`, `OtherOperatorsGatesTest`).
 - The demo uses a made-up table and place (`DemoTravel`), never Android's location.
 
 <!-- files -->

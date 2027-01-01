@@ -5,7 +5,7 @@
 // every date and time of day is the terminal's, never the device's, and day
 // boundaries come from terminal-local dates, never "+ 24 h". `chooseDirection`
 // stays beside it unchanged. Pinned by service/fixtures/trip/cases.json
-// (captions, chooseTrip, settlePick, pickTrip, defaultDestination,
+// (captions, chooseTrip, settlePick, pickTrip, defaultDestination, pickStop,
 // lastDeparture, tripAnnouncement, setup).
 package dev.whenboat.core.engine
 
@@ -272,6 +272,42 @@ fun defaultDestination(
     val date = running.values.flatten().minOfOrNull { it.date }
     // The first of the largest: a tie goes to the catalog's order.
     return destinations.maxByOrNull { to -> running[to]?.firstOrNull { it.date == date }?.sailings ?: 0 }
+}
+
+/** The end of the trip a picker changes: `Leaving from` or `Going to`. */
+enum class TripStop { From, To }
+
+/**
+ * The trip after the rider picks [terminal] for one end of [shown], or null
+ * when the pick changes nothing. The other end stays when the timetable has
+ * the pair. Picking the terminal at the other end swaps the trip, when there
+ * are boats that way. A new FROM with no boats to TO goes to its
+ * [defaultDestination]. A pair counts as served whatever today's boats are.
+ * Flow: docs/flows/trip.md#settle-a-pick
+ */
+@Suppress("LongParameterList") // The timetable, the trip on screen and the pick.
+fun pickStop(
+    catalog: TripCatalog,
+    boards: List<TripBoard>,
+    shown: TripPair?,
+    stop: TripStop,
+    terminal: String,
+    now: Instant,
+    timeZone: String,
+): TripPair? {
+    val picked = catalog.current(terminal)
+    val current = shown?.let(catalog::current)
+    // The trip with the picked end changed: turned around when that end is the terminal at the other one.
+    val changed =
+        when (stop) {
+            TripStop.From -> current?.let { if (picked == it.to) it.reversed else TripPair(picked, it.to) }
+            TripStop.To -> current?.let { if (picked == it.from) it.reversed else TripPair(it.from, picked) }
+        }
+    return when {
+        changed != null && changed in catalog.pairs -> changed
+        stop == TripStop.To -> null
+        else -> defaultDestination(catalog, boards, picked, now, timeZone)?.let { TripPair(picked, it) }
+    }
 }
 
 /** A remembered entry (ids followed through `replacedBy`) and its place in the list: the order of recording. */

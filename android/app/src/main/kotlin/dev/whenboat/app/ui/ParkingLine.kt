@@ -159,7 +159,7 @@ internal fun ParkingLine(
                     demo?.let { Text(it, style = WB.type.footnote.copy(fontWeight = FontWeight.Bold), color = WB.colors.ink2) }
                 }
                 text.fill?.let { FillBar(it.percent, Modifier.fillMaxWidth().padding(top = 7.dp, bottom = 6.dp)) }
-                text.detail?.let { Text(it.keepNumbersWhole(), style = WB.type.footnote, color = WB.colors.ink2) }
+                text.detail?.let { DotSeparatedText(it, WB.type.footnote, WB.colors.ink2) }
             }
         },
     ) {

@@ -76,7 +76,7 @@ class SuspensionFixtureTest(
                     }.map { it.id }
             assertEquals(ids.jsonArray.map { it.str }, got, state)
         }
-        val a = computeAnswer(board, now, Fixtures.scenarioPlan(sc), sc["deviceTimeZone"].str!!, clock, picked = c["picked"].str)
+        val a = computeAnswer(board, now, Fixtures.casePlan(c, sc), sc["deviceTimeZone"].str!!, clock, picked = c["picked"].str)
         val key = Fixtures.clockKey(clock)
         assertEquals(e["state"].str, a.state.wire(), "state")
         assertEquals(e["picked"]?.jsonPrimitive?.boolean ?: false, a.picked, "picked")
@@ -92,12 +92,16 @@ class SuspensionFixtureTest(
         val text = AnswerText(t["headline"].str!!, t["detail"].str!!, t["next"].str, notes, t["zoneNote"].str, t["lead"].str)
         assertEquals(text, a.text, "text")
         assertEquals(e["spoken"]!!.jsonObject[key].str, a.spoken, "spoken")
-        assertEquals(parseInstant(e["nextChange"].str!!), nextTextChange(a, now), "nextChange")
+        val change = e["nextChange"].str?.let(::parseInstant)
+        if (change != null) assertEquals(change, nextTextChange(a, now), "nextChange")
+        if (!like && e["footnoteSegments"] != null) {
+            val segments = e["footnoteSegments"]!!.jsonObject[key]!!.jsonArray
+            assertEquals(segments.map(Fixtures::segment), a.footnote.map(Fixtures::wire), "footnoteSegments")
+            assertEquals(e["footnoteSpoken"]!!.jsonObject[key]!!.jsonArray.map { it.str }, a.footnote.map { it.spoken }, "footnoteSpoken")
+        }
         // With no countdown, a glance surface redraws when the screen does.
-        if (a.state ==
-            AnswerState.Suspended
-        ) {
-            assertEquals(parseInstant(e["nextChange"].str!!), glanceNextChange(a, now), "glance nextChange")
+        if (change != null && a.state == AnswerState.Suspended) {
+            assertEquals(change, glanceNextChange(a, now), "glance nextChange")
         }
         if (!like && clock == ClockFormat.H12) {
             for ((sailing, status) in e["rows"]!!.jsonObject) {

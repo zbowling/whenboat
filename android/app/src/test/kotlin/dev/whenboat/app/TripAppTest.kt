@@ -5,26 +5,23 @@ import android.app.Application
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Looper
-import androidx.datastore.core.DataStore
 import androidx.lifecycle.SavedStateHandle
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import dev.whenboat.app.data.DemoConfig
 import dev.whenboat.app.data.DemoLocation
+import dev.whenboat.app.reminders.LiveStart
 import dev.whenboat.app.settings.AppSettings
 import dev.whenboat.app.settings.SettingsSerializer
-import dev.whenboat.app.settings.SettingsStore
 import dev.whenboat.app.settings.TerminalTime
 import dev.whenboat.app.settings.TripSeed
 import dev.whenboat.app.trips.ToChoice
 import dev.whenboat.app.ui.AppViewModel
 import dev.whenboat.app.ui.BrowseRoute
 import dev.whenboat.app.ui.DeepLink
-import dev.whenboat.app.ui.LookNow
 import dev.whenboat.app.ui.PickReason
 import dev.whenboat.app.ui.RouteStop
 import dev.whenboat.app.ui.SetupUi
-import dev.whenboat.app.ui.TripController
 import dev.whenboat.app.ui.serves
 import dev.whenboat.core.engine.GettingThere
 import dev.whenboat.core.engine.PaceTuning
@@ -33,15 +30,6 @@ import dev.whenboat.core.engine.TripPair
 import dev.whenboat.core.engine.TripSource
 import dev.whenboat.core.engine.WelcomeState
 import dev.whenboat.core.engine.parseInstant
-import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancel
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.emitAll
-import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.Test
@@ -178,14 +166,13 @@ class TripAppTest {
         val seeded = vm.trips.memory.value.memory
         assertEquals(2, seeded.size)
         assertTrue(seeded.all { it.seeded })
-        // The old keys are still in the file.
+        // The trips are on the device, so the settings no longer hold them.
         val s =
             runBlocking {
                 app.graph.live.settings
                     .current()
             }
-        assertEquals(listOf("c1"), s.commutes.map { it.id })
-        assertFalse(s.carryOver!!.pending)
+        assertEquals(false to emptyList(), s.carryOver!!.let { it.pending to it.trips })
 
         // A leave alert starts from the same usual time and buffer.
         val primary =
@@ -317,10 +304,13 @@ class TripAppTest {
     }
 
     /** The demo at [spot], location wished on, and the main screen up. */
-    private fun locatedAt(spot: DemoLocation): AppViewModel {
+    private fun locatedAt(
+        spot: DemoLocation,
+        demo: DemoConfig = DemoConfig(),
+    ): AppViewModel {
         runBlocking {
             app.graph.start()
-            app.graph.setDemo(DemoConfig())
+            app.graph.setDemo(demo)
             app.graph.setDemoLocation(spot)
             app.graph.current.settings
                 .update { AppSettings.fresh().copy(useLocation = true) }
@@ -403,9 +393,11 @@ class TripAppTest {
         // Boats from Alameda Seaplane go to San Francisco too: it stays.
         tap(RouteStop.From, TripDemo.SEAPLANE)
         runMainUntil { pair() == TripDemo.SEAPLANE to TripDemo.SF }
-        // The terminal they were going to.
+        // The terminal they were going to: the trip turns around.
         tap(RouteStop.From, TripDemo.SF)
-        runMainUntil { pair()?.first == TripDemo.SF && pair()?.second != TripDemo.SF }
+        runMainUntil { pair() == TripDemo.SF to TripDemo.SEAPLANE }
+        tap(RouteStop.To, TripDemo.SF)
+        runMainUntil { pair() == TripDemo.SEAPLANE to TripDemo.SF }
         assertEquals(
             TripSource.Pick,
             vm.trips.choice.value
@@ -414,111 +406,70 @@ class TripAppTest {
         assertEquals(seed, storedSettings().seed)
     }
 
-    /** Two picks close together: the trip is the last one's, however long the first takes to read and save. */
+    /** In the graph's own scope, as the app does it: a store may be mid-write on this thread. */
+    private fun off(block: suspend () -> Unit) {
+        val job = app.graph.scope.launch { block() }
+        runMainUntil { job.isCompleted }
+    }
+
+    /** While On my way runs its trip stays, whatever else would change it; when it ends, the usual rules are back. */
     @Test
-    fun theLastOfTwoQuickPicksStays() {
-        heldFirst { trips ->
-            trips.pick(TripPair(TripDemo.SF, TripDemo.SEAPLANE))
-            trips.pickStop(RouteStop.To, "oakland", BrowseRoute(TripDemo.SF, TripDemo.SEAPLANE))
-        }
-        assertEquals(
-            "oakland",
-            app.graph.current.trips.device.value.pick
-                ?.to,
-        )
-    }
+    fun onMyWayKeepsItsTrip() {
+        shadowOf(app).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        val vm = locatedAt(TripDemo.atSf, DemoConfig(fixedNow = Demo.now))
 
-    /** `Forget my trips` right after a pick: the pick, still being saved, doesn't come back. */
-    @Test
-    fun aPickBeforeForgetIsForgotten() {
-        heldFirst { trips ->
-            trips.pick(TripPair(TripDemo.SF, TripDemo.SEAPLANE))
-            trips.forget()
-        }
-        val kept = app.graph.current.trips.device.value
-        assertNull(kept.pick)
-        assertEquals(emptyList(), kept.memory)
-    }
+        fun pair() =
+            vm.main.value
+                ?.route
+                ?.let { it.from.id to it.to.id }
 
-    /** Does [taps] while the first of their settings reads is held up, lets it go, and waits until all they started is done. */
-    private fun heldFirst(taps: (TripController) -> Unit) {
-        locatedAt(TripDemo.atSf)
-        val graph = app.graph
-        val p = graph.current
-        var held: CompletableDeferred<Unit>? = null
-        val settings =
-            SettingsStore(
-                object : DataStore<AppSettings> {
-                    override val data =
-                        flow {
-                            held?.also { held = null }?.await()
-                            emitAll(p.settings.data)
-                        }
+        fun source() =
+            vm.trips.choice.value
+                ?.source
 
-                    override suspend fun updateData(transform: suspend (AppSettings) -> AppSettings) = error("not saved here")
-                },
-            )
-        val slow = Profile(p.kind, p.timetable, settings, p.reminderStore, p.reminders, p.clock, trips = p.trips, live = p.live)
-        val scope = CoroutineScope(Dispatchers.Main.immediate + SupervisorJob())
-        val saved = runBlocking(Dispatchers.IO) { p.settings.current() }
-        val trips =
-            TripController(graph, MutableStateFlow(slow), MutableStateFlow(saved), p.timetable.snapshot, scope) {
-                LookNow(null, null)
+        fun picked() =
+            vm.trips.memory.value.pick
+                ?.let { it.from to it.to }
+        val there = TripDemo.SF to TripDemo.SEAPLANE
+        val back = TripDemo.SEAPLANE to TripDemo.SF
+        val other = "oakland" to TripDemo.SF
+        vm.trips.pick(TripPair(other.first, other.second))
+        runMainUntil { pair() == other && source() == TripSource.Pick }
+
+        // Started from an alert's sheet for another trip: the screen shows the trip.
+        val sixOFive = "sfbay:2026-12-07:T1805:sf-ferry-building:alameda-seaplane"
+        off { assertTrue(app.graph.onTheWay.start(app.graph.current, LiveStart(there.first, there.second, sixOFive, 15, 5))) }
+        runMainUntil { pair() == there && source() == TripSource.Trip }
+        assertEquals("ON YOUR WAY", vm.main.value?.caption)
+
+        fun stays(change: () -> Unit) {
+            change()
+            repeat(20) {
+                shadowOf(Looper.getMainLooper()).idle()
+                Thread.sleep(5)
             }
-        settled()
-        val jobs = scope.coroutineContext.job.children
-        val before = jobs.toSet()
-        val gate = CompletableDeferred<Unit>()
-        held = gate
-        taps(trips)
-        settled()
-        gate.complete(Unit)
-        runMainUntil { (jobs.toSet() - before).all { it.isCompleted } }
-        scope.cancel()
-    }
-
-    /** A confirmed terminal fills in where a pick was made. A pick made meanwhile is the one that stays. */
-    @Test
-    fun aNewPickIsNotUndoneByTheOneBeforeItSettling() {
-        val vm = locatedAt(TripDemo.atSf)
-        val store = app.graph.current.trips
-
-        fun at() =
-            store.device.value.pick
-                ?.at
-        grantPrecise(vm)
-        show(vm)
-        vm.trips.pick(TripPair(TripDemo.SF, TripDemo.SEAPLANE))
-        runMainUntil { at() == listOf(TripDemo.SF) }
-        repeat(60) { round ->
-            val last = if (round % 2 == 0) "oakland" else TripDemo.SEAPLANE
-            app.graph.scope.launch { store.update { d -> d.copy(pick = d.pick?.copy(at = emptyList())) } }
-            // The old pick is being settled, for a moment that differs from round to round.
-            repeat(round % 6) {
-                shadowOf(Looper.getMainLooper()).runOneTask()
-                Thread.sleep(1)
-            }
-            vm.trips.pick(TripPair(TripDemo.SF, last))
-            runMainUntil {
-                store.device.value.pick
-                    ?.to == last
-            }
-            settled()
-            assertEquals(
-                last,
-                store.device.value.pick
-                    ?.to,
-                "round $round",
-            )
+            assertEquals(there, pair())
+            assertEquals(TripSource.Trip, source())
+            assertNull(vm.trips.announcement.value)
         }
-    }
-
-    /** Time for what was asked to be saved and read back. */
-    private fun settled() =
-        repeat(6) {
-            shadowOf(Looper.getMainLooper()).idle()
-            Thread.sleep(5)
+        stays { vm.flipDirection() }
+        assertEquals(other, picked(), "nothing to flip: no pick waits for the trip's end")
+        stays {
+            off { app.graph.setDemoLocation(DemoLocation(37_776_000, -122_298_000, 10.0)) }
+            grantPrecise(vm)
         }
+        stays { vm.trips.pick(null) }
+        stays { vm.trips.forget() }
+        // Another trip opened from outside waits for this one to end.
+        stays { assertNotNull(vm.handleLink(Uri.parse(DeepLink.boardLink(back.first, back.second)))) }
+        runMainUntil { picked() == back }
+
+        off { app.graph.onTheWay.stop() }
+        runMainUntil { pair() == back && source() == TripSource.Pick }
+        assertNull(vm.trips.announcement.value)
+        vm.flipDirection()
+        runMainUntil { pair() == there && source() == TripSource.Pick }
+    }
 
     private fun grantPrecise(vm: AppViewModel) {
         shadowOf(app).grantPermissions(Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION)

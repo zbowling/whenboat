@@ -15,6 +15,7 @@ import dev.whenboat.app.ui.widgetUiState
 import dev.whenboat.core.engine.AnswerState
 import dev.whenboat.core.engine.GettingThere
 import dev.whenboat.core.engine.Pick
+import dev.whenboat.core.engine.RailLook
 import dev.whenboat.core.engine.TravelMode
 import dev.whenboat.core.engine.TripEntry
 import dev.whenboat.core.engine.TripEstimate
@@ -58,6 +59,43 @@ class TripModelTest {
         assertTrue(answer.text.headline.startsWith("Depart"), answer.text.headline)
         // No travel to remember from the gate.
         assertNull(m.est)
+    }
+
+    /** The track agrees with the panel at the gate, whichever way of getting there is on. */
+    @Test
+    fun atTheGateTheTrackHasNoBuoyAndSaysTheHeadline() {
+        listOf("walk", "drive", "bike").forEach { way ->
+            val settings = TripDemo.located.copy(gettingThere = way)
+            val m = main(TripDemo.inputs(at1648, settings = settings, spot = TripDemo.atSf))
+            val answer = assertNotNull(m.answer)
+            assertTrue(answer.atTerminal, way)
+            val rail = assertNotNull(m.track).rail
+            assertNull(rail.buoyMinutes, way)
+            val lit = rail.boats.single { it.look == RailLook.Solid }
+            assertEquals(answer.primary?.sailingId, lit.sailingId, way)
+            assertEquals(answer.text.headline, rail.marks.first { it.id == lit.sailingId }.status, way)
+            assertFalse(rail.marks.any { "leave" in it.status || it.id == "buoy" }, "$way: ${rail.marks}")
+        }
+    }
+
+    /** At the gate the rail's window still has room for the slowest way there, so tapping another one moves no boat. */
+    @Test
+    fun atTheGateTheTrackKeepsItsWindowInEveryWay() {
+        // A drive that usually takes 3 hours, and a short walk.
+        val drives =
+            listOf("2026-12-03", "2026-12-04").map { date ->
+                val at = 16 * 60 + 45
+                val est = TripEstimate(TravelMode.Drive, 180, 180)
+                TripEntry(date, TripDemo.SF, TripDemo.SF, TripDemo.SEAPLANE, at, at, null, false, false, est, false)
+            }
+        val windows =
+            listOf("walk", "drive").map { way ->
+                val settings = TripDemo.located.copy(gettingThere = way)
+                val m = main(TripDemo.inputs(at1648, settings = settings, spot = TripDemo.atSf, device = TripDevice(memory = drives)))
+                assertEquals(true, m.answer?.atTerminal, way)
+                assertNotNull(m.track).rail.windowMinutes
+            }
+        assertEquals(windows.last(), windows.first(), "the drive's window, also while walking")
     }
 
     @Test

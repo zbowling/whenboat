@@ -8,8 +8,11 @@ import dev.whenboat.core.engine.Held
 import dev.whenboat.core.engine.Here
 import dev.whenboat.core.engine.HereStatus
 import dev.whenboat.core.engine.HoldKey
+import dev.whenboat.core.engine.HoldSource
 import dev.whenboat.core.engine.OffReason
 import dev.whenboat.core.engine.OtherWay
+import dev.whenboat.core.engine.PaceHeld
+import dev.whenboat.core.engine.PaceHoldKey
 import dev.whenboat.core.engine.PacedPlan
 import dev.whenboat.core.engine.Plan
 import dev.whenboat.core.engine.PlanLine
@@ -20,6 +23,7 @@ import dev.whenboat.core.engine.TravelDemo
 import dev.whenboat.core.engine.TravelMode
 import dev.whenboat.core.engine.UsualSource
 import dev.whenboat.core.engine.UsualTime
+import dev.whenboat.core.engine.paceBasis
 import dev.whenboat.core.engine.parseInstant
 import dev.whenboat.core.model.DepartureBoard
 import dev.whenboat.core.model.LineWindow
@@ -99,15 +103,56 @@ object Fixtures {
         return json.decodeFromJsonElement(DepartureBoard.serializer(), patched)
     }
 
-    /** The scenario's plan, for a rider at the from-terminal where the case says so. */
+    /**
+     * The scenario's plan. A case with `atFrom`, `usual` or `heldEstimate` takes the commute model's: at the
+     * from-terminal or not, with where the usual minutes came from (typed when it doesn't say), and with the estimate
+     * the plan holds, which is also the one from here now.
+     */
     fun casePlan(
         c: JsonObject,
         sc: JsonObject,
     ): Plan {
         val plan = scenarioPlan(sc)
-        if (c["atFrom"] == null) return plan
-        val usual = UsualTime(plan.accessMinutes, UsualSource.Typed, null)
-        return plan.copy(paced = PacedPlan(plan.accessMinutes, false, TravelBasis.Usual(usual), usual, atFrom = true))
+        if (listOf("atFrom", "usual", "heldEstimate").all { c[it] == null }) return plan
+        val usual = usualTime(c["usual"], plan.accessMinutes)
+        val atFrom = c["atFrom"]?.jsonPrimitive?.boolean ?: false
+        val paced = PacedPlan(plan.accessMinutes, false, TravelBasis.Usual(usual), usual, atFrom = atFrom)
+        val held = (c["heldEstimate"] as? JsonObject)?.let { heldEstimate(it, sc, plan) }
+        return plan.copy(paced = held?.let { paced.holding(it, plan.accessMinutes) } ?: paced)
+    }
+
+    private fun usualTime(
+        e: JsonElement?,
+        minutes: Int,
+    ): UsualTime {
+        val o = (e as? JsonObject) ?: return UsualTime(minutes, UsualSource.Typed, null)
+        val source = UsualSource.entries.first { it.wire == o["source"].str }
+        return UsualTime(minutes, source, TravelMode.of(o["mode"].str), o["pastDate"]!!.jsonPrimitive.boolean)
+    }
+
+    /** The plan as the app builds it near departure, from the hold and the same estimate now. */
+    private fun PacedPlan.holding(
+        held: PaceHeld,
+        usualMinutes: Int,
+    ): PacedPlan {
+        val (basis, fromBand) = paceBasis(near = true, held, usualMinutes, held.band)
+        val mode = held.key.mode!!
+        return copy(
+            basis = basis,
+            fromBand = fromBand,
+            travel = TravelBasis.Estimate(mode, held.band.estimate, held.key.pace),
+            drive = mode == TravelMode.Drive,
+        )
+    }
+
+    private fun heldEstimate(
+        o: JsonObject,
+        sc: JsonObject,
+        plan: Plan,
+    ): PaceHeld {
+        val from = sc["board"]!!.jsonObject["from"]!!.jsonObject["id"].str!!
+        val key = PaceHoldKey(from, TravelMode.of(o["mode"].str), plan.accessMinutes, o["pace"].str!!)
+        return PaceHeld(key, o["minutes"]!!.jsonPrimitive.int, HoldSource.Band, CommuteFixtures.paceBand(o["band"])!!)
     }
 
     /** A fixture plan's `line`: `{ timeZone, windows: [{ minutes, days, from, to }] }`, or null (absent reads as null). */
@@ -170,11 +215,10 @@ object Fixtures {
     fun rowWords(r: RowStatus): List<String?> = listOf(r.sailingId, r.text, r.spoken, r.arrival, r.arrivalSpoken)
 
     /** Footnote segments as the fixtures write them: `{ kind, text, url }`, and the spoken list beside them. */
-    fun segments(e: JsonElement?): List<Triple<String, String?, String?>> =
-        e!!.jsonArray.map { s ->
-            val o = s.jsonObject
-            Triple(o["kind"].str!!, o["text"].str, o["url"].str)
-        }
+    fun segments(e: JsonElement?): List<Triple<String, String?, String?>> = e!!.jsonArray.map(::segment)
+
+    fun segment(e: JsonElement): Triple<String, String?, String?> =
+        e.jsonObject.let { Triple(it["kind"].str!!, it["text"].str, it["url"].str) }
 
     fun wire(s: FootnoteSegment) = Triple(s.kind.wire, s.text, s.url)
 }

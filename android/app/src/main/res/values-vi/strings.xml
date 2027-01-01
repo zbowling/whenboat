@@ -263,14 +263,12 @@
     <string name="route_spoken_from">%1$s, đến %2$s</string>
     <string name="dock_route_spoken">Từ %1$s, đến %2$s</string>
     <string name="summary_none">Chưa tải lịch phà nào.</string>
-    <string name="summary_coverage_unknown">không rõ phạm vi</string>
-    <string name="summary_no_days">chưa lưu ngày nào</string>
     <plurals name="summary_days_saved">
-        <item quantity="other">đã lưu %1$d ngày để dùng ngoại tuyến (%2$s – %3$s)</item>
+        <item quantity="other">Đã lưu %1$d ngày để dùng ngoại tuyến (%2$s – %3$s)</item>
     </plurals>
     <string name="summary_demo">Lịch phà demo (dữ liệu mô phỏng)</string>
-    <string name="summary_ranges">%1$s · phiên bản %2$s · %3$s</string>
-    <string name="summary_verified">%1$s · phiên bản %2$s · đã xác minh %3$s · %4$s</string>
+    <string name="summary_verified_through">Đã xác minh đến %1$s</string>
+    <string name="summary_version">Phiên bản lịch phà: %1$s</string>
     <string name="independent_one">WhenBoat là ứng dụng độc lập, không liên kết với và không được nhà vận hành bảo trợ. Hãy luôn xem thông báo chính thức.</string>
     <string name="independent_many">WhenBoat là ứng dụng độc lập, không liên kết với và không được bất kỳ nhà vận hành phà nào bảo trợ. Hãy luôn xem thông báo chính thức.</string>
     <string name="stepper_less">Bớt: %1$s</string>

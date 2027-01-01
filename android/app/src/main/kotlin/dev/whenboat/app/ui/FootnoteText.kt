@@ -7,11 +7,9 @@
 // never the en dash and `©` of the display text.
 package dev.whenboat.app.ui
 
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -25,14 +23,12 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.withLink
+import androidx.compose.ui.text.withStyle
 import dev.whenboat.core.engine.FootnoteKind
 import dev.whenboat.core.engine.FootnoteSegment
 import dev.whenboat.core.engine.tr
 
 private const val DOT = " · "
-
-/** A no-break space keeps each dot with the part before it when the line wraps. */
-private const val GLUED_DOT = "\u00A0· "
 
 /** A footnote segment that is a link (the OpenStreetMap attribution): as shown, as heard, and the page it opens. */
 data class FootnoteLink(
@@ -61,23 +57,22 @@ fun footnoteSpoken(
         .joinToString(tr(lang, "punct.sentenceJoin"))
 
 /**
- * [text] (`a · b · c`) with [links] as links, the dots glued to the part
- * before them, and each number kept with its unit (`keepNumbersWhole`). With
- * no links its words are exactly the footnote's; only spaces become
- * no-break ones.
+ * One line of a footnote ([text], `a · b · c`) with [links] as links, its dots
+ * in [dot] (null: as the text) and what a part never splits kept together
+ * ([glued]). The words are exactly the footnote's; only spaces become no-break
+ * ones.
  */
 fun footnoteText(
     text: String,
     links: List<FootnoteLink>,
-    separator: String = GLUED_DOT,
+    dot: Color? = null,
 ): AnnotatedString =
     buildAnnotatedString {
         text.split(DOT).forEachIndexed { i, part ->
-            if (i > 0) append(separator)
+            if (i > 0) withStyle(SpanStyle(color = dot ?: Color.Unspecified)) { append(DOT) }
             val url = links.firstOrNull { it.text == part }?.url
             if (url == null) {
-                // `15 min`, `5:00 PM` and `15 分鐘` never split when the line wraps.
-                append(part.keepNumbersWhole())
+                append(glued(part))
             } else {
                 // `©` stays with the name when the line wraps.
                 withLink(LinkAnnotation.Url(url, TextLinkStyles(SpanStyle(textDecoration = TextDecoration.Underline)))) {
@@ -117,7 +112,10 @@ internal fun Modifier.footnoteSemantics(
         }
     }
 
-/** The main screen's footnote and the reminder sheet's caption: a link opens the browser; TalkBack reads [spoken]. */
+/**
+ * The main screen's footnote and the reminder sheet's caption: broken only at a dot ([DotSeparatedText]); a link opens
+ * the browser; TalkBack reads [spoken].
+ */
 @Composable
 fun FootnoteText(
     text: String,
@@ -126,7 +124,4 @@ fun FootnoteText(
     style: TextStyle,
     color: Color,
     modifier: Modifier = Modifier,
-) {
-    val uri = LocalUriHandler.current
-    Text(footnoteText(text, links), modifier.footnoteSemantics(spoken, links, uri), style = style, color = color)
-}
+) = DotSeparatedText(text, style, color, modifier, spoken, links)

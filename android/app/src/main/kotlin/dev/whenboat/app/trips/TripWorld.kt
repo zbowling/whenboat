@@ -104,6 +104,8 @@ fun TimetableSnapshot.tripInput(
     also: Set<String> = emptySet(),
     lang: String = ENGLISH,
     fix: TripFix? = null,
+    /** On my way's two terminals, while it runs. */
+    trip: TripPair? = null,
 ): TripInput {
     val catalog = tripCatalog()
     val places = (listOfNotNull(located?.terminal) + located?.candidates.orEmpty()).toSet() + also
@@ -119,6 +121,7 @@ fun TimetableSnapshot.tripInput(
         boards = wanted.mapNotNull { tripBoard(it, now) },
         timeZone = timeZone,
         now = now,
+        trip = trip,
         pick = pick,
         located = located,
         memory = memory,

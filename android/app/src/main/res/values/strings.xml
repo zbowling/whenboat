@@ -331,19 +331,16 @@
     <!-- TalkBack: Woodstock's dock route; the dock names hold commas, so a comma ends FROM. -->
     <string name="dock_route_spoken">From %1$s, to %2$s</string>
 
-    <!-- Settings → About: the timetable line. Dates and the operators' ranges are the engine's. -->
+    <!-- Settings → About: the timetable, one line each. Dates and the operators' ranges are the engine's. -->
     <string name="summary_none">No timetable downloaded yet.</string>
-    <string name="summary_coverage_unknown">coverage unknown</string>
-    <string name="summary_no_days">no days saved</string>
     <plurals name="summary_days_saved">
         <item quantity="one">%1$d day saved offline (%2$s – %3$s)</item>
         <item quantity="other">%1$d days saved offline (%2$s – %3$s)</item>
     </plurals>
     <string name="summary_demo">Demo timetable (synthetic)</string>
-    <!-- %1$s: each operator's range; %2$s: the timetable version; %3$s: the days saved. -->
-    <string name="summary_ranges">%1$s · version %2$s · %3$s</string>
-    <!-- %1$s: the source; %2$s: the version; %3$s: the dates it covers; %4$s: the days saved. -->
-    <string name="summary_verified">%1$s · version %2$s · verified %3$s · %4$s</string>
+    <!-- %1$s: the last date with verified times. -->
+    <string name="summary_verified_through">Verified through %1$s</string>
+    <string name="summary_version">Timetable version %1$s</string>
     <!-- After the operators' own credits, which stay as the timetable words them. -->
     <string name="independent_one">WhenBoat is an independent app and is not affiliated with or endorsed by the operator. Always check official notices.</string>
     <string name="independent_many">WhenBoat is an independent app and is not affiliated with or endorsed by any ferry operator. Always check official notices.</string>

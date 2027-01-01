@@ -267,16 +267,14 @@
     <string name="route_spoken_from">%1$s, a %2$s</string>
     <string name="dock_route_spoken">De %1$s, a %2$s</string>
     <string name="summary_none">Todavía no se descargó ningún horario.</string>
-    <string name="summary_coverage_unknown">cobertura desconocida</string>
-    <string name="summary_no_days">ningún día guardado</string>
     <plurals name="summary_days_saved">
         <item quantity="one">%1$d día guardado sin conexión (%2$s – %3$s)</item>
         <item quantity="many">%1$d días guardados sin conexión (%2$s – %3$s)</item>
         <item quantity="other">%1$d días guardados sin conexión (%2$s – %3$s)</item>
     </plurals>
     <string name="summary_demo">Horario de demostración (sintético)</string>
-    <string name="summary_ranges">%1$s · versión %2$s · %3$s</string>
-    <string name="summary_verified">%1$s · versión %2$s · verificado %3$s · %4$s</string>
+    <string name="summary_verified_through">Verificado hasta el %1$s</string>
+    <string name="summary_version">Versión del horario: %1$s</string>
     <string name="independent_one">WhenBoat es una app independiente y no está afiliada ni respaldada por el operador. Consulta siempre los avisos oficiales.</string>
     <string name="independent_many">WhenBoat es una app independiente y no está afiliada ni respaldada por ningún operador de ferry. Consulta siempre los avisos oficiales.</string>
     <string name="stepper_less">Menos: %1$s</string>

@@ -161,7 +161,7 @@ class FirstRunLocationTest {
         runBlocking {
             app.graph.start()
             app.graph.live.settings
-                .update { it.copy(useLocation = true, estimateFromLocation = true) }
+                .update { it.copy(useLocation = true) }
             app.graph.live.trips
                 .update { it.copy(askedAt = app.graph.live.now(), memory = memory) }
         }

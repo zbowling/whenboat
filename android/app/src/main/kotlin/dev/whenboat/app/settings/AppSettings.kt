@@ -4,28 +4,16 @@ package dev.whenboat.app.settings
 
 import dev.whenboat.app.Variant
 import dev.whenboat.core.engine.GettingThere
-import dev.whenboat.core.engine.Override
 import dev.whenboat.core.engine.PaceTuning
 import dev.whenboat.core.engine.ReminderSound
 import dev.whenboat.core.engine.RoutePair
 import dev.whenboat.core.engine.SharingChoice
 import dev.whenboat.core.engine.WelcomeState
-import dev.whenboat.core.engine.accessTotal
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
-import java.time.DayOfWeek
 import java.time.Instant
 
-const val SETTINGS_SCHEMA_VERSION = 10
-
-/**
- * The parking and walk to the gate a stored commute's drive counts when its
- * minutes leave it out and the file holds no number of the rider's.
- */
-const val DEFAULT_PARKING_AND_WALK_MINUTES = 5
-
-/** ISO Monday..Friday, the default commute days. */
-val WEEKDAYS: List<Int> = (DayOfWeek.MONDAY.value..DayOfWeek.FRIDAY.value).toList()
+const val SETTINGS_SCHEMA_VERSION = 11
 
 @Serializable
 enum class ClockPreference {
@@ -40,105 +28,8 @@ enum class ClockPreference {
 }
 
 @Serializable
-enum class AccessMode(
-    val wire: String,
-) {
-    @SerialName("walk")
-    Walk("walk"),
-
-    @SerialName("bike")
-    Bike("bike"),
-
-    @SerialName("drive")
-    Drive("drive"),
-
-    @SerialName("transit")
-    Transit("transit"),
-
-    @SerialName("other")
-    Other("other"),
-}
-
-@Serializable
-data class WindowSettings(
-    /** `HH:MM` operator time, inclusive. */
-    val start: String,
-    /** `HH:MM` operator time, exclusive. */
-    val end: String,
-    val mode: AccessMode = AccessMode.Walk,
-    /** Minutes the rider entered for [mode]. */
-    val minutes: Int = 15,
-    /** Drive only: do [minutes] already include parking and the walk to the gate? */
-    val includesParkingAndWalk: Boolean? = null,
-    val parkingAndWalkMinutes: Int? = null,
-    val marginMinutes: Int = 5,
-    /** Optional walking estimate inputs the rider typed (path distance, pace). */
-    val walkPathMeters: Int? = null,
-    val walkPaceKmh: Double? = null,
-    /** "Time my walk" samples the rider chose to keep, in seconds. */
-    val walkSamplesSeconds: List<Long> = emptyList(),
-) {
-    /**
-     * A drive's parking when its minutes leave it out: the rider's number, else
-     * the [DEFAULT_PARKING_AND_WALK_MINUTES] they were shown. Null for
-     * anything else.
-     */
-    val parkingMinutes: Int?
-        get() =
-            (parkingAndWalkMinutes ?: DEFAULT_PARKING_AND_WALK_MINUTES).takeIf {
-                mode == AccessMode.Drive && includesParkingAndWalk == false
-            }
-
-    val totalAccessMinutes: Int get() = accessTotal(mode.wire, minutes, includesParkingAndWalk, parkingMinutes).totalMinutes
-}
-
-@Serializable
-data class CommuteSettings(
-    val id: String,
-    val name: String,
-    val region: String = "sfbay",
-    /**
-     * Unused. Earlier builds stored the region's first operator here; it stays so
-     * their saved commutes read back unchanged. A commute's operators are its
-     * terminals' (`pairOperators`), never a stored choice.
-     */
-    val operatorId: String? = null,
-    val home: String,
-    val work: String,
-    val days: List<Int> = WEEKDAYS,
-    val morning: WindowSettings = WindowSettings(start = "06:30", end = "10:00"),
-    val evening: WindowSettings = WindowSettings(start = "16:00", end = "19:30"),
-)
-
-@Serializable
-data class BrowseSettings(
-    val from: String? = null,
-    val to: String? = null,
-    /** Assumed minutes to the terminal while browsing without a commute (10 + 5, as on Apple and the web). */
-    val accessMinutes: Int = 10,
-    val marginMinutes: Int = 5,
-    /**
-     * `Getting there when browsing` (Woodstock: `Getting there`): how a
-     * location estimate gets there, [AccessMode.Walk] or [AccessMode.Drive]
-     * only (since v5). Commutes use each window's own mode.
-     */
-    val mode: AccessMode = AccessMode.Walk,
-    /**
-     * `Parking and walk to the gate` for a drive estimate while browsing; null
-     * until the rider sets it, and then the terminal's usual value (the travel
-     * table's) applies (since v5).
-     */
-    val parkingMinutes: Int? = null,
-)
-
-@Serializable
 data class AppSettings(
     val schemaVersion: Int = SETTINGS_SCHEMA_VERSION,
-    val commutes: List<CommuteSettings> = emptyList(),
-    val defaultCommuteId: String? = null,
-    /** Manual direction flips, per commute id. Each expires at the next window end. */
-    val overrides: Map<String, Override> = emptyMap(),
-    val browse: BrowseSettings = BrowseSettings(),
     val clock: ClockPreference = ClockPreference.System,
     /**
      * "Share anonymous route counts": opt-in, so off until the rider turns it
@@ -149,21 +40,6 @@ data class AppSettings(
     val telemetryEnabled: Boolean = false,
     /** Reminder preference: horn or quiet alerts by default. */
     val reminderSound: ReminderSound = ReminderSound.Horn,
-    /** Optional quiet routine heads-up inside commute windows. Off by default. */
-    val headsUp: Boolean = false,
-    /**
-     * The rider's minutes to a terminal, by terminal id, for routes from it
-     * that aren't a commute direction (instead of [BrowseSettings.accessMinutes]).
-     * Woodstock's "Time to Alameda Landing" and "Time to Jack London Square"
-     * (since v3); WhenBoat doesn't set it, so it stays empty there.
-     */
-    val minutesToTerminal: Map<String, Int> = emptyMap(),
-    /**
-     * `Estimate from my location` (docs/domain/travel-time.md, "Opt-in and
-     * permissions"): off by default (since v5). Only the switch is stored:
-     * a position, a band or a hold never is. Reset turns it off.
-     */
-    val estimateFromLocation: Boolean = false,
     /**
      * `Wave motion` (Settings → Display; motion spec §7): on by default
      * (since v6). Off, the panel's wave and boats stay still while the
@@ -173,17 +49,10 @@ data class AppSettings(
     /** `Light on the 3D map` (Settings → Display): a `MapLight` id. One this build doesn't know reads as daylight. */
     val mapLight: String = "day",
     /**
-     * The commute model (docs/domain/commute-model.md; since v7): the trip on
-     * screen comes from `chooseTrip`, the time to the terminal from the pace,
-     * the buffer and the usual time, and [commutes], [defaultCommuteId],
-     * [overrides], [browse], [minutesToTerminal], [estimateFromLocation] and
-     * [headsUp] above are a legacy passthrough, kept for a downgrade and not
-     * read. Every stored file has it on (the v7 migration and [fresh]). The
-     * default stays false: a file from before v7 has no such key, and the
-     * migration (`SettingsSerializer.v6ToV7`) reads its commutes only while
-     * this decodes as false.
+     * Always on: the trip comes from the commute model (docs/domain/commute-model.md; since v7). Nothing here reads
+     * it. It is stored because builds 1.0 to 1.3 show the trip only when it is true.
      */
-    val tripModel: Boolean = false,
+    val tripModel: Boolean = true,
     /** `Use my location`: the rider's wish. The OS grant is never stored; the switch reads on only with both. */
     val useLocation: Boolean = false,
     /** `Your pace`: a step id of `:core` PaceSteps (`quick`, `usual`, `unhurried`); an unknown one counts as 100%. */
@@ -228,6 +97,12 @@ data class AppSettings(
      * is applied once by the app (`AppGraph.settleTrips`). Until then those terminals read the walk.
      */
     val pendingGettingThereMigration: Boolean = false,
+    /**
+     * The file held keys an older version left, dropped as it was read (`SettingsMigrations.withoutTheOldCopy`).
+     * DataStore writes only a value that changed, so the app writes this one false once and they leave the disk
+     * (`AppGraph.settleTrips`).
+     */
+    val pendingCleanup: Boolean = false,
     /** `Help improve WhenBoat` (docs/flows/sharing.md): nothing until the rider chooses. Reset asks again. */
     val sharing: SharingChoice = SharingChoice(),
     /** How far the first launch is, and the news the rider has seen (docs/flows/welcome.md). Reset starts over. */
@@ -235,13 +110,9 @@ data class AppSettings(
     /** `Your ferries`: the routes the rider pinned, in the order they did. On this phone only. */
     val pins: List<RoutePair> = emptyList(),
 ) {
-    val defaultCommute: CommuteSettings?
-        get() = commutes.firstOrNull { it.id == defaultCommuteId } ?: commutes.firstOrNull()
-
     companion object {
         /** A new install, Reset, or an unreadable file: the commute model with every default ([variant]'s buffer). */
-        fun fresh(variant: Variant = Variant.current): AppSettings =
-            AppSettings(tripModel = true, bufferMinutes = variant.bufferDefaultMinutes)
+        fun fresh(variant: Variant = Variant.current): AppSettings = AppSettings(bufferMinutes = variant.bufferDefaultMinutes)
     }
 }
 
@@ -308,21 +179,28 @@ data class TripSeed(
  * What the v7 migration found. [pending] until the app has written its
  * device-file part (the seeded trips; setup counted as shown when location
  * was already on and is still granted). [dropped] and [notes] are what the
- * rider is told once in Settings, so nothing goes silently.
+ * rider is told once, so nothing goes silently. Each part is deleted once it
+ * has been used ([settled], [afterNote]).
  */
 @Serializable
 data class CarryOver(
     val pending: Boolean = true,
     val locationWasOn: Boolean = false,
-    /** Seeded trips: the migrated commute's two directions and a browsed pair. */
+    /** Seeded trips: the migrated commute's two directions and a browsed pair. Empty once they are in the device file. */
     val trips: List<SeededTrip> = emptyList(),
     /** Commutes that are no longer kept as commutes, as `home ⇄ work` terminal ids (named when shown). */
     val dropped: List<String> = emptyList(),
-    /** `headsUpRetired`, `parking`, `walkTiming`, `labels`. */
+    /** What else the note lists: `headsUpRetired`, `parking`, `walkTiming`, `labels`. */
     val notes: List<String> = emptyList(),
     /** The rider has seen (and closed) the note. */
     val seen: Boolean = false,
-)
+) {
+    /** The rider has read the note: what it listed goes. */
+    fun afterNote(): CarryOver = copy(seen = true, dropped = emptyList(), notes = emptyList())
+
+    /** The device file has the seeded trips: this copy of them goes. */
+    fun settled(): CarryOver = copy(pending = false, trips = emptyList())
+}
 
 @Serializable
 data class SeededTrip(

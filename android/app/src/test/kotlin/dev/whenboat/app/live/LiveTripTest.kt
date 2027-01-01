@@ -79,7 +79,7 @@ class LiveTripTest {
         runBlocking {
             g.setDemo(DemoConfig(fixedNow = Demo.now))
             assertEquals(ProfileKind.Demo, g.current.kind)
-            g.current.settings.update { it.copy(useLocation = locationOn, estimateFromLocation = locationOn, gettingThere = "walk") }
+            g.current.settings.update { it.copy(useLocation = locationOn, gettingThere = "walk") }
         }
         return g
     }
@@ -129,6 +129,39 @@ class LiveTripTest {
             assertTrue(!LiveUpdate.shows(g.current, Demo.reminder.sailingId))
         }
 
+    /** While a trip runs no alert's countdown shows; when it ends, the next alert's comes by itself. */
+    @Test
+    fun anAlertsCountdownWaitsForTheTripToEnd() =
+        runBlocking {
+            val g = demo(locationOn = false)
+            // Two alerts: one for the trip's own boat, and one for the 7:00.
+            val later =
+                Demo.reminder.copy(
+                    key = "sfbay|2026-12-07|T1900|sf-ferry-building",
+                    tripId = "T1900",
+                    sailingId = "sfbay:2026-12-07:T1900:sf-ferry-building:alameda-seaplane",
+                    scheduledDeparture = "2026-12-07T19:00:00-08:00",
+                    fireAt = parseInstant("2026-12-07T18:35:00-08:00").toEpochMilli(),
+                    notificationId = 1900,
+                )
+            g.current.reminderStore.update { it.copy(reminders = listOf(later)) }
+            g.refreshLiveUpdate()
+            assertEquals(1900, shown().single().id)
+            assertTrue(g.onTheWay.start(g.current, start))
+            assertEquals(LiveTrips.NOTIFICATION_ID, shown().single().id)
+            g.refreshLiveUpdate()
+            assertEquals(LiveTrips.NOTIFICATION_ID, shown().single().id)
+            g.current.reminderStore.update { it.copy(reminders = listOf(Demo.reminder, later)) }
+            g.onTheWay.stop()
+            // The trip's own boat stays gone, though its alert is the soonest: it keeps its turn until it sounds.
+            assertTrue(shown().isEmpty())
+            g.current.reminderStore.update { it.copy(reminders = listOf(later)) }
+            assertTrue(g.onTheWay.start(g.current, start))
+            g.onTheWay.stop()
+            assertEquals(1900, shown().single().id)
+            assertEquals(Channels.COUNTDOWN, shown().single().notification.channelId)
+        }
+
     /** A trip without location is noted (only when On my way was tapped), so a look after a process death still shows it. */
     @Test
     fun aTripWithoutLocationComesBackAfterTheProcessEnds() =
@@ -149,6 +182,34 @@ class LiveTripTest {
             val trip = shown().single()
             assertEquals(LiveTrips.NOTIFICATION_ID, trip.id)
             assertEquals("Be there by 5:15 · 5:20 ferry", trip.notification.title())
+        }
+
+    /** A trip restored after its boat has arrived ends at that look, so the next alert's countdown comes in the same one. */
+    @Test
+    fun aRestoredTripThatIsOverLeavesThePlaceToTheNextAlert() =
+        runBlocking {
+            val g = demo(locationOn = false)
+            assertTrue(g.onTheWay.start(g.current, start))
+            val noted = assertNotNull(g.current.live.current())
+            g.onTheWay.clear()
+            val again = AppGraph(app, tmp.newFolder(), FakeService())
+            graphs += again
+            again.setDemo(DemoConfig(fixedNow = parseInstant("2026-12-07T18:00:00-08:00")))
+            val later =
+                Demo.reminder.copy(
+                    key = "sfbay|2026-12-07|T1900|sf-ferry-building",
+                    tripId = "T1900",
+                    sailingId = "sfbay:2026-12-07:T1900:sf-ferry-building:alameda-seaplane",
+                    scheduledDeparture = "2026-12-07T19:00:00-08:00",
+                    fireAt = parseInstant("2026-12-07T18:35:00-08:00").toEpochMilli(),
+                    notificationId = 1900,
+                )
+            again.current.reminderStore.update { it.copy(reminders = listOf(later)) }
+            again.current.live.set(noted)
+            again.refreshLiveUpdate()
+            assertEquals(1900, shown().single().id)
+            assertEquals(Channels.COUNTDOWN, shown().single().notification.channelId)
+            assertTrue(!again.onTheWay.active)
         }
 
     /** A trip with location is never restored: after its process ends, the countdown comes back. */

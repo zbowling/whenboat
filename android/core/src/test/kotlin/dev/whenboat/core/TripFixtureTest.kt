@@ -17,10 +17,12 @@ import dev.whenboat.core.engine.TripKey
 import dev.whenboat.core.engine.TripLook
 import dev.whenboat.core.engine.TripPair
 import dev.whenboat.core.engine.TripSource
+import dev.whenboat.core.engine.TripStop
 import dev.whenboat.core.engine.TripTuning
 import dev.whenboat.core.engine.chooseTrip
 import dev.whenboat.core.engine.defaultDestination
 import dev.whenboat.core.engine.lastDeparture
+import dev.whenboat.core.engine.pickStop
 import dev.whenboat.core.engine.pickTrip
 import dev.whenboat.core.engine.recordLook
 import dev.whenboat.core.engine.settlePick
@@ -62,6 +64,7 @@ class TripFixtureTest(
                 "pickTrip",
                 "recordLook",
                 "defaultDestination",
+                "pickStop",
                 "lastDeparture",
                 "tripAnnouncement",
                 "setup",
@@ -86,6 +89,7 @@ class TripFixtureTest(
             "pickTrip" to ::picks,
             "recordLook" to ::records,
             "defaultDestination" to ::destination,
+            "pickStop" to ::pickedStop,
             "lastDeparture" to ::last,
             "tripAnnouncement" to ::announcement,
             "setup" to ::setup,
@@ -200,6 +204,20 @@ class TripFixtureTest(
         val got =
             defaultDestination(catalog(c["catalog"]), boards(c["boards"]), c["terminal"].str!!, c["now"].instant!!, c["timeZone"].str!!)
         assertEquals(c["expect"].str, got)
+    }
+
+    private fun pickedStop() {
+        val got =
+            pickStop(
+                catalog(c["catalog"]),
+                boards(c["boards"]),
+                pair(c["shown"]),
+                TripStop.entries.first { it.name.lowercase() == c["stop"].str },
+                c["terminal"].str!!,
+                c["now"].instant!!,
+                c["timeZone"].str!!,
+            )
+        assertEquals(pair(c["expect"]), got)
     }
 
     private fun last() {

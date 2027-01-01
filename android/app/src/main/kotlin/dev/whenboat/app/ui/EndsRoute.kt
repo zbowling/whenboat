@@ -61,6 +61,8 @@ import dev.whenboat.core.engine.tr
 /** What the two rows can do. */
 data class EndsActions(
     val onLeavingFrom: () -> Unit = {},
+    /** `Leaving from`, on `Custom time`. */
+    val onCustomTime: () -> Unit = {},
     val onArriveBy: () -> Unit = {},
     val onLeave: (FromChoice) -> Unit = {},
     val onClearTime: () -> Unit = {},
@@ -183,12 +185,14 @@ internal fun EndsRoute(
     // Directions to FROM: on the You line, else after FROM's name (docs/design/directions.md).
     val onYouLine = state.ends?.from == FromEnd.Here && from?.detail != null
     val glyph = spot.takeIf { directions != null }
-    // The location sheet's `Set a custom time` with no mode row to open it on: the sheet has the minutes.
-    if (from == null) {
+    // The location sheet's `Set a custom time` with no row for the terminal's own minutes, which a saved place's isn't:
+    // `Leaving from`, with the minutes in view.
+    // Flow: docs/flows/time-to-terminal.md#invite-the-rider-to-turn-location-on
+    if (from == null || state.ends?.from is FromEnd.Place) {
         LaunchedEffect(actions.customTimeAsked) {
             if (actions.customTimeAsked) {
                 actions.onCustomTimeAsked()
-                actions.ends.onLeavingFrom()
+                actions.ends.onCustomTime()
             }
         }
     }
@@ -333,11 +337,11 @@ private fun EndRow(
                     )
                 }
                 content.detail?.let {
-                    Text(
-                        it.forWrapping(),
-                        Modifier.padding(top = 2.dp),
+                    DotSeparatedText(
+                        it,
                         style = WB.type.zoneNote,
                         color = if (content.asks) WB.colors.blue else WB.colors.ink2,
+                        modifier = Modifier.padding(top = 2.dp),
                     )
                 }
             }

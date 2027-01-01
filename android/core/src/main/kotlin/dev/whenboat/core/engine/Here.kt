@@ -196,7 +196,8 @@ fun sheetAccessMinutes(
  * a sailing today within the horizon while near, and beyond the walk table to
  * the drive floor for every one of today's sailings, as the rows use it
  * (pace/cases.json `rowTravel`), so an alert set here fires at the row's
- * leave-by. A basis below `T` never lowers it.
+ * leave-by. A basis below `T` never lowers it, and at the terminal nothing
+ * raises it: a hold from the way there is ignored.
  */
 @Suppress("LongParameterList") // sheetAccessMinutes' inputs, with the commute model's plan.
 private fun pacedSheetAccess(
@@ -211,11 +212,12 @@ private fun pacedSheetAccess(
     val now = location.now
     val e = evaluate(sailing, now, plan)
     val base = armedMinutes ?: plan.accessMinutes
+    val applies = !paced.atFrom && location.departsToday(e)
     val fromBand =
-        location.near && paced.fromBand && paced.basis > plan.accessMinutes && location.departsToday(e) &&
+        location.near && paced.fromBand && paced.basis > plan.accessMinutes &&
             e.effectiveDeparture <= now.plus(Duration.ofMinutes(TravelTuning.HERE_HORIZON_MINUTES))
-    val floor = paced.travel is TravelBasis.DriveFloor && !paced.atFrom && location.departsToday(e)
-    val b = paced.basis.takeIf { fromBand || floor }
+    val floor = paced.travel is TravelBasis.DriveFloor
+    val b = paced.basis.takeIf { applies && (fromBand || floor) }
     val label = travelWords(paced.travel, plan.accessTo, location.tz, clock, lang)
     if (b == null || b <= base || label == null) return SheetAccess(base, emptyList())
     val demo = location.here?.demo

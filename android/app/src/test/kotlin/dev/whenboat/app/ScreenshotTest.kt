@@ -404,7 +404,7 @@ class ScreenshotTest {
      * Settings as Material 3 rows: ink titles, blue only as a tint. Tall enough for every section,
      * `From where you are` and `Language` included.
      */
-    @Config(qualifiers = "w393dp-h2600dp-xxhdpi")
+    @Config(qualifiers = "w393dp-h2800dp-xxhdpi")
     @Test
     fun settings() =
         screen("settings") {

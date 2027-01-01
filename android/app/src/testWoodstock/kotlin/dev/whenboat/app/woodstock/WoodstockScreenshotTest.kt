@@ -298,11 +298,11 @@ class WoodstockScreenshotTest {
         )
     }
 
-    @Config(qualifiers = "w393dp-h2560dp-xxhdpi")
+    @Config(qualifiers = "w393dp-h2600dp-xxhdpi")
     @Test
     fun settings() = settings("settings", dark = false)
 
-    @Config(qualifiers = "w393dp-h2560dp-xxhdpi")
+    @Config(qualifiers = "w393dp-h2600dp-xxhdpi")
     @Test
     fun settingsDark() = settings("settings_dark", dark = true)
 

@@ -90,6 +90,9 @@ data class LiveSession(
 ) {
     val picked: String get() = follow.picked
 
+    /** The alert whose countdown this is, while it is up; null for the rider's own, a trip or one that has ended. */
+    val alertUp: String? get() = reminderKey.takeIf { source == LiveSource.Alert && !onTrip && dismissAt == null }
+
     /** The engine's follow; [trip] only for a trip with no location (the only kind written down). */
     fun liveFollow(trip: LiveTrip? = tripStartedAt?.let { LiveTrip(Instant.ofEpochMilli(it), located = false) }): LiveFollow =
         LiveFollow(

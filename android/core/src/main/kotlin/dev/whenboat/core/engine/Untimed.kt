@@ -116,19 +116,16 @@ private fun AnswerContext.untimedDetail(p: Evaluated): Spoken {
 private fun AnswerContext.arrivalOf(s: Sailing): Instant? =
     s.scheduledArrival?.takeIf { arrivalLabel(s, now, tz, clock, lang = lang) != null }?.let(::parseInstant)
 
+/** The times of the boat after [p] on the same service date; null when [p] is the day's last ([AnswerContext.following]). */
+internal fun AnswerContext.gateNext(p: Evaluated): GateNext? = following(p)?.let { GateNext(it.scheduled, arrivalOf(it.sailing)) }
+
 /** The countdown to [p] and the boat after it on the same service date. */
-internal fun AnswerContext.untimedText(p: Evaluated): GateText {
-    val next =
-        second
-            ?.takeIf { it.sailing.serviceDate == p.sailing.serviceDate }
-            ?.let { GateNext(it.scheduled, arrivalOf(it.sailing)) }
-    return atTerminalText(now, p.effectiveDeparture, p.scheduled, next, plan.accessTo, tz, clock, lang, untimedDetail(p))
-}
+internal fun AnswerContext.untimedText(p: Evaluated): GateText =
+    atTerminalText(now, p.effectiveDeparture, p.scheduled, gateNext(p), plan.accessTo, tz, clock, lang, untimedDetail(p))
 
 /** Flow: docs/flows/answer.md#count-to-the-boat-when-there-is-no-time */
 internal fun AnswerContext.untimedLines(p: Evaluated): Lines {
     val text = untimedText(p)
-    val coverageNote = tr(lang, "note.coverageUnknown").takeIf { coverage == null }
     return Lines(text.headline, text.detail, text.next, cancellationNotes(p) + listOfNotNull(coverageNote))
 }
 

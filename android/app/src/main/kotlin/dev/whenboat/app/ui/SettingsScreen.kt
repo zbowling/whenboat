@@ -179,18 +179,28 @@ fun SettingsScreen(
                 )
             }
 
-            // 4. Privacy: only the route-count switch, so only in a build with the counter (not v1).
-            if (BuildConfig.TELEMETRY_AVAILABLE) {
-                Section(stringResource(R.string.privacy))
-                RouteCountsToggle(settings, actions.update)
-            }
+            // 4. Privacy: the route-count switch (only in a build with the counter, not v1) and the policy.
+            Section(stringResource(R.string.privacy))
+            RouteCountsToggle(settings, actions.update)
+            SettingsRow(
+                stringResource(R.string.privacy_policy),
+                { uri.openUri(BuildConfig.PRIVACY_URL) },
+                trailing = WhenBoatIcons.External,
+            )
 
             actions.onSharing?.let { SharingSection(settings.sharing, it) }
 
             MakerCard()
 
-            // 5. About: what it can do, the timetable, attribution and links
+            // 5. About: the name and version, what it can do, the timetable, attribution and links
+            // (docs/design/components.md, "About").
             Section(stringResource(R.string.about))
+            Text(
+                "${stringResource(R.string.app_name)} ${BuildConfig.VERSION_NAME}",
+                Modifier.padding(vertical = 4.dp),
+                style = WB.type.body,
+                color = WB.colors.ink,
+            )
             actions.onClips?.let { SettingsRow(welcomeText(rememberEngineLanguage(), "clips.title"), it) }
             TimetableAbout(snapshot, syncing, now, clock, actions.onSyncNow)
             Text(
@@ -199,21 +209,10 @@ fun SettingsScreen(
                 style = WB.type.zoneNote,
                 color = WB.colors.ink2,
             )
-            SettingsRow(
-                stringResource(R.string.privacy_policy),
-                { uri.openUri(BuildConfig.PRIVACY_URL) },
-                trailing = WhenBoatIcons.External,
-            )
             SettingsRow(stringResource(R.string.terms), { uri.openUri(BuildConfig.TERMS_URL) }, trailing = WhenBoatIcons.External)
             // The license texts are in the app (ui/LicenseEntry.kt); the page is linked from there.
             SettingsRow(stringResource(R.string.licenses), { showLicenses = true })
             SettingsRow(stringResource(R.string.support), { uri.openUri(BuildConfig.SUPPORT_URL) }, trailing = WhenBoatIcons.External)
-            Text(
-                "${stringResource(R.string.app_name)} ${BuildConfig.VERSION_NAME}",
-                Modifier.padding(top = 8.dp),
-                style = WB.type.zoneNote,
-                color = WB.colors.ink2,
-            )
 
             // 6. Reset
             Section(stringResource(R.string.reset))
@@ -231,7 +230,10 @@ fun SettingsScreen(
     if (confirmReset) ResetDialog(onReset = actions.onReset, onDismiss = { confirmReset = false })
 }
 
-/** About's timetable: its version and dates, and `Update now` with how the last try went (none for a demo timetable). */
+/**
+ * About's timetable, one line each ([timetableSummary]), and `Update now` with how the last try went (none for a demo
+ * timetable). [named]: the timetable's name leads; Woodstock's attribution names its operator instead.
+ */
 @Composable
 internal fun TimetableAbout(
     snapshot: TimetableSnapshot,
@@ -239,13 +241,11 @@ internal fun TimetableAbout(
     now: Instant,
     clock: ClockFormat,
     onSyncNow: () -> Unit,
+    named: Boolean = true,
 ) {
-    Text(
-        timetableSummary(snapshot, LocalContext.current.resources, rememberEngineLanguage()),
-        Modifier.padding(vertical = 4.dp),
-        style = WB.type.note,
-        color = WB.colors.ink,
-    )
+    timetableSummary(snapshot, LocalContext.current.resources, rememberEngineLanguage(), named).forEach { line ->
+        Text(line, Modifier.padding(vertical = 4.dp), style = WB.type.note, color = WB.colors.ink)
+    }
     if (!snapshot.synthetic) {
         SettingsRow(
             stringResource(R.string.update_now),
@@ -288,42 +288,46 @@ private fun syncStatus(
     }
 }
 
-/** Settings → About's timetable line, in [res]' language (English without it, for plain JVM tests). */
+/**
+ * Settings → About's timetable in [res]' language (English without it, for plain JVM tests): how far ahead it goes,
+ * its version and the days saved on this device. An item with nothing to say has no line. [named]: with one operator,
+ * its timetable's name leads; a demo timetable always says it is one.
+ */
 internal fun timetableSummary(
     s: TimetableSnapshot,
     res: Resources? = null,
     lang: String = ENGLISH,
-): String {
-    val m = s.manifest ?: return res.text(R.string.summary_none, "No timetable downloaded yet.")
-    val cov = m.schedule.coverage
-    val range =
-        cov?.let { "${absoluteDate(it.start, lang)} – ${absoluteDate(addDays(it.end, -1), lang)}" }
-            ?: res.text(R.string.summary_coverage_unknown, "coverage unknown")
-    val days = s.days.keys.sorted()
-    val cached =
-        if (days.isEmpty()) {
-            res.text(R.string.summary_no_days, "no days saved")
-        } else {
-            val first = absoluteDate(days.first(), lang)
-            val last = absoluteDate(days.last(), lang)
-            res?.getQuantityString(R.plurals.summary_days_saved, days.size, days.size, first, last)
-                ?: "${days.size} days saved offline ($first – $last)"
-        }
+    named: Boolean = true,
+): List<String> {
+    val schedule = s.manifest?.schedule ?: return listOf(res.text(R.string.summary_none, "No timetable downloaded yet."))
     // Each operator's own last date, in the engine's words: one can run out before another.
-    val ranges = operatorRanges(m.schedule.operators, s.synthetic, lang)
-    val name =
-        if (s.synthetic) {
-            res.text(R.string.summary_demo, "Demo timetable (synthetic)")
-        } else {
-            s.sourceName() ?: m.schedule.source.name
+    val ranges =
+        operatorRanges(schedule.operators, s.synthetic, lang).ifEmpty {
+            val name =
+                when {
+                    s.synthetic -> res.text(R.string.summary_demo, "Demo timetable (synthetic)")
+                    named -> s.sourceName() ?: schedule.source.name
+                    else -> null
+                }
+            val last = schedule.coverage?.let { absoluteDate(addDays(it.end, -1), lang) }
+            listOfNotNull(name, last?.let { res?.getString(R.string.summary_verified_through, it) ?: "Verified through $it" })
         }
-    val version = m.schedule.version
-    return if (ranges.isNotEmpty()) {
-        val joined = ranges.joinToString(" · ")
-        res?.getString(R.string.summary_ranges, joined, version, cached) ?: "$joined · version $version · $cached"
-    } else {
-        res?.getString(R.string.summary_verified, name, version, range, cached) ?: "$name · version $version · verified $range · $cached"
-    }
+    val version = res?.getString(R.string.summary_version, schedule.version) ?: "Timetable version ${schedule.version}"
+    return ranges + version + listOfNotNull(daysSaved(s, res, lang))
+}
+
+/** `9 days saved offline (Sun Dec 6 – Mon Dec 14)`; null with none. */
+private fun daysSaved(
+    s: TimetableSnapshot,
+    res: Resources?,
+    lang: String,
+): String? {
+    val days = s.days.keys.sorted()
+    if (days.isEmpty()) return null
+    val first = absoluteDate(days.first(), lang)
+    val last = absoluteDate(days.last(), lang)
+    return res?.getQuantityString(R.plurals.summary_days_saved, days.size, days.size, first, last)
+        ?: "${days.size} days saved offline ($first – $last)"
 }
 
 /** [res]' words for [id], or the English ones without resources (plain JVM tests). */
