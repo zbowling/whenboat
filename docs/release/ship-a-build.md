@@ -271,6 +271,11 @@ The `woodstock-` pictures are Woodstock's: six for iPhone, three for iPad,
 the search result, the header and the feature graphic, with the shuttle's
 own 3D model on the estuary.
 
+The search results and headers draw the web map's own tiles (`scan` in
+`pieces.mjs`). The finest ones come from the public API, so the script needs
+a network. It prints each tile that isn't there: that picture is plainer
+than it should be.
+
 ```bash
 cd web && npm ci
 node brand/store/shoot.mjs <shots dir> <out dir> [piece name prefix ...]

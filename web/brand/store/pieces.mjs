@@ -64,6 +64,33 @@ const VIEWS = {
   wide: { from: [-0.03, 0.009, 0.44], to: [-0.1, 0.32], across: 50, focus: [-0.1, 0.32] },
 };
 
+/**
+ * The same bay as the web map draws it, for a piece with no `light` of its own: `hour` is the time of a June day, and
+ * shadows fall within `shadow` of `focus`. The boats are larger than life, so that they show in a small picture.
+ */
+const SCAN = {
+  skyline: {
+    scan: true, hour: 9.5, across: 62, shadow: 0.06,
+    from: [-0.0976, 0.0011, 0.2379], to: [-0.1086, 0.3013], focus: [-0.1025, 0.2781],
+    boats: [{ x: -0.0983, z: 0.2499, size: 0.0031, turn: 0.75 }],
+  },
+  skylineLeft: {
+    scan: true, hour: 9.5, across: 84, shadow: 0.06,
+    from: [-0.0976, 0.0017, 0.2379], to: [-0.1255, 0.3013], focus: [-0.1025, 0.2781],
+    boats: [{ x: -0.099, z: 0.2488, size: 0.0031, turn: 0.75 }],
+  },
+  estuary: {
+    scan: true, hour: 8.5, across: 50, shadow: 0.01, near: 0.0001,
+    from: [0.1765, 0.0005, 0.2997], to: [0.16, 0.3035], focus: [0.1734, 0.3002],
+    boats: [{ model: "woodstock", x: 0.17345, z: 0.3004, size: 0.0012, turn: 0.4 }],
+  },
+  estuaryLeft: {
+    scan: true, hour: 8.5, across: 50, shadow: 0.01, near: 0.0001,
+    from: [0.1765, 0.0005, 0.2997], to: [0.16, 0.3035], focus: [0.1734, 0.3002],
+    boats: [{ model: "woodstock", x: 0.17285, z: 0.3013, size: 0.0012, turn: 0.4 }],
+  },
+};
+
 /** The map's credit, small, for a picture that stands alone. */
 const credit = (x, y, size, color = PAPER) => ({ text: "© OpenStreetMap", color, x, y, size, width: 600 });
 
@@ -224,9 +251,8 @@ export const PIECES = {
     w: 3840,
     h: 2560,
     horizon: 0.69,
-    light: "day",
-    view: { ...VIEWS.wide, across: 60 },
-    words: [{ text: "Know when\nto leave for\nyour SF ferry.", color: INK, x: 846, y: 766, size: 176, width: 1300 }, operators(852, 1322, 38, PAIRS), credit(3420, 2480, 40)],
+    view: SCAN.skylineLeft,
+    words: [{ text: "Know when\nto leave for\nyour SF ferry.", color: INK, x: 846, y: 766, size: 176, width: 1300 }, operators(852, 1322, 46, PAIRS), credit(3420, 2480, 40)],
     devices: [{ shot: "iphone/01-answer.png", frame: "phone", x: 2090, y: 240, width: 960 }],
   },
   // App Store product page header: 21:9, the subject inside 1646 x 661 at (1097, 493).
@@ -234,8 +260,7 @@ export const PIECES = {
     w: 3840,
     h: 1646,
     horizon: 0.46,
-    light: "day",
-    view: { ...VIEWS.wide, across: 60, boats: [{ x: -0.071, z: 0.369, size: 0.016, turn: 2.1 }] },
+    view: SCAN.skyline,
     words: [credit(3420, 1566, 40)],
   },
   // Google Play feature graphic.
@@ -316,17 +341,15 @@ export const PIECES = {
     w: 3840,
     h: 2560,
     horizon: 0.69,
-    light: "dusk",
-    view: ESTUARY.westLeft,
-    words: [{ text: "Know when\nto head to\nthe dock.", color: CREAM, x: 846, y: 766, size: 176, width: 1300 }, shuttle(852, 1310, 64, CREAM), credit(3420, 2480, 40)],
+    view: SCAN.estuaryLeft,
+    words: [{ text: "Know when\nto head to\nthe dock.", color: NAVY, x: 846, y: 766, size: 176, width: 1300 }, shuttle(852, 1310, 64, NAVY), credit(3420, 2480, 40)],
     devices: [{ shot: "woodstock/iphone/01-towards-oakland.png", frame: "phone", x: 2090, y: 240, width: 960 }],
   },
   "woodstock-header": {
     w: 3840,
     h: 1646,
     horizon: 0.3,
-    light: "dusk",
-    view: ESTUARY.westMiddle,
+    view: SCAN.estuary,
     words: [credit(3420, 1566, 40)],
   },
   "woodstock-play-feature": {
