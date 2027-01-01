@@ -568,6 +568,10 @@ class Area:
                     self.roads.append((line, WIDE["motorway_link"], "motorway_link", True, ""))
         self.port, self.works = sh.union_all(self.port), sh.union_all([*self.works, airfield.FIELD, *self.fields])
         self.fields = sh.union_all(self.fields)
+        # Overture takes stacks of containers and the feet of cranes for buildings. In a port, a building is what OpenStreetMap has.
+        sh.prepare(self.port)
+        self.homes = [h for h in self.homes if not self.port.contains(h[0].centroid) or self.is_mapped(h[0])]
+        self.home_tree = sh.STRtree([q for q, _ in self.homes])
         self.roads = streets.even(self.roads)
         drawn = sh.STRtree([r[0] for r in self.roads])
         ways = [(p, next((self.roads[n][1] for n in drawn.query_nearest(sh.LineString(p).interpolate(.5, normalized=True), max_distance=4) if self.roads[n][2] == kind), wide), kind, *more)
@@ -588,6 +592,11 @@ class Area:
         built = affinity.scale(f.docks(), f.SCALE, f.SCALE, origin=(0, 0)).buffer(1.5)
         self.twice = [q for q in self.piers if q.intersection(built).area > .4 * q.area]
         self.piers = [q for q in self.piers if q.intersection(built).area <= .4 * q.area]
+
+    def is_mapped(self, q):
+        """Whether OpenStreetMap has a building where an outline is."""
+        q = q.buffer(0)
+        return sum(self.told.buildings[k][0].intersection(q).area for k in self.told.tree.query(q, "intersects")) > .1 * q.area
 
     def mapped_as(self, kind):
         """The numbers of the buildings that OpenStreetMap has as one kind."""

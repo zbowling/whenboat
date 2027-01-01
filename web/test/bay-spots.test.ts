@@ -18,6 +18,8 @@ interface Spot {
   clear?: boolean;
   /** The map's own model has nothing left that is higher than this, in metres. */
   low?: number;
+  /** Nothing here is higher than this, in metres, on the map or in a tile. */
+  bare?: number;
   /** How many buildings stand by themselves, in every model. */
   homes?: number;
 }
@@ -39,7 +41,7 @@ async function tiled(bay: Bay, at: readonly [number, number], across: number, de
 /** What is wrong at a spot, in words. */
 async function wrong(
   bay: Bay,
-  { name, at: place, across = 10, by, count = 0, top, water, clear, low, homes = 0 }: Spot,
+  { name, at: place, across = 10, by, count = 0, top, water, clear, low, bare, homes = 0 }: Spot,
 ) {
   const at = onTable(place);
   const map = measure(bay.map, at, across);
@@ -51,6 +53,11 @@ async function wrong(
   for (const detail of ["near", "far"] as const) {
     const tile = await tiled(bay, at, across, detail);
     if (!tile) continue;
+    if (bare !== undefined) {
+      const high = Math.max(tile.top, map.top);
+      if (high > bare) out.push(`${name} (${detail}): something ${high.toFixed(1)} m high`);
+      continue;
+    }
     if (water) {
       const over = Math.max(tile.over, map.over);
       if (over > 1) out.push(`${name} (${detail}): land ${over.toFixed(1)} m over the water`);
