@@ -37,11 +37,11 @@ import {
 import {
   chooseTrip,
   type ChooseTripInput,
-  defaultDestination,
   type Entry,
   forgetTrips,
   type Look,
   neverTowardsHere,
+  pickStop,
   pickTrip,
   recordLook,
   settlePick,
@@ -140,8 +140,8 @@ import {
   timetableConnections,
   upcoming,
 } from "./model";
+import { startPrefs } from "./old-commutes";
 import {
-  loadMigrated,
   type Prefs,
   prefsFromOtherTab,
   PREFS_KEY,
@@ -218,7 +218,6 @@ import { type Net, TimetableSync } from "./sync";
 import { centerTarget, createTimetableScroll } from "./tt-scroll";
 import { claimRouteEvent, forgetRouteLog, routeBatch, sendTelemetry, telemetryAllowed } from "./telemetry";
 import {
-  applyMigration,
   ASKED_KEY,
   dayHeading,
   entryWords,
@@ -239,6 +238,7 @@ import {
   saveTrips,
   type TripHint,
   TRIPS_KEY,
+  tripsFromOtherTab,
 } from "./trips";
 
 interface Term extends TerminalRef {
@@ -273,26 +273,27 @@ export function boot() {
   const cache = new DataCache(store);
   // Preferences, through every migration. The step to the commute model reads
   // the last trip and the feed's retired ids, and has a device side (the
-  // seeded trips, the record of the ask): done once, here, before anything
-  // draws. A new visitor's preferences are written with the first thing of
-  // theirs that is stored (`prefsFirst`), so "a last trip and no preferences"
-  // keeps meaning a rider of the build before this one.
+  // seeded trips, the record of the ask): done here, before anything draws,
+  // and then the old copy is deleted (old-commutes.ts). A new visitor's
+  // preferences are written with the first thing of theirs that is stored
+  // (`prefsFirst`), so "a last trip and no preferences" keeps meaning a rider
+  // of the build before this one.
   const bootNow = Date.now();
-  const migrated = loadMigrated(store, {
-    lastRoute: loadLastRoute(store),
-    replacedBy: Object.fromEntries(
-      (cache.catalog?.body.retired ?? []).flatMap((r) => (r.replacedBy ? [[r.id, r.replacedBy]] : [])),
-    ),
-    today: localDate(bootNow, cache.manifest?.body.timeZone ?? DEFAULT_TIME_ZONE),
-    // A stored `Walk or drive` becomes Drive at each terminal the memory shows the rider drove to.
-    memory: loadTrips(store),
-  });
-  let prefs: Prefs = migrated.prefs;
-  if (migrated.trip) {
-    savePrefs(store, prefs);
-    applyMigration(store, migrated.trip, bootNow);
-  }
-  const kv = prefsFirst(store, () => prefs);
+  const started = startPrefs(
+    store,
+    {
+      lastRoute: loadLastRoute(store),
+      replacedBy: Object.fromEntries(
+        (cache.catalog?.body.retired ?? []).flatMap((r) => (r.replacedBy ? [[r.id, r.replacedBy]] : [])),
+      ),
+      today: localDate(bootNow, cache.manifest?.body.timeZone ?? DEFAULT_TIME_ZONE),
+      // A stored `Walk or drive` becomes Drive at each terminal the memory shows the rider drove to.
+      memory: loadTrips(store),
+    },
+    bootNow,
+  );
+  let prefs: Prefs = started.prefs;
+  const kv = prefsFirst(started.kv, () => prefs);
   // The language (docs/localization.md, "App and page chrome"): the rider's pick,
   // else the browser's first supported language. Applied before anything draws.
   let langChoice: LangChoice = readLangChoice(kv);
@@ -2078,7 +2079,9 @@ export function boot() {
     });
     askRouter(route, origin, goingTo);
     journey.drawYou(
-      origin.kind === "here" ? { trip, answer, from, settingFor: settingFor(route.from) } : null,
+      origin.kind === "here"
+        ? { trip, answer, from, settingFor: settingFor(route.from), applies: tableApplies(from.id, to.id) }
+        : null,
       route.from,
     );
     const fromTime = fromWords(origin);
@@ -2799,7 +2802,7 @@ export function boot() {
       trips = forgetTrips();
       pick = null;
       visitAuto = null;
-      forgetDevice(kv);
+      forgetDevice(kv, store);
       dropAnswers();
       tapSeq++;
       render();
@@ -2812,13 +2815,15 @@ export function boot() {
     off: () => locationOff(settingsLocation),
     use: useLocationTap,
     custom: () => {
-      settings.open("time");
+      // With no answer on screen there is no terminal to set the minutes for: Settings opens, as from the menu.
+      if (!ends.open("from", "other")) settings.open("time");
     },
   });
 
   // ---------- events ----------
   function onPick(which: "from" | "to") {
-    const { route } = current(Date.now());
+    const now = Date.now();
+    const { route } = current(now);
     if (which === "from" && fromSel.value === CLOSEST) {
       // Back to automatic; with location not in use, this tap is the one that asks.
       pickRoute(null);
@@ -2836,21 +2841,10 @@ export function boot() {
       } else useLocationTap();
       return;
     }
-    let from = fromSel.value;
-    let to = toSel.value;
-    if (route && from === to) {
-      if (which === "from") to = route.from;
-      else from = route.to;
-    }
-    // A new FROM with no boat to the old TO: the engine's likely destination from there.
-    const fromT = terms.get(from);
-    if (which === "from" && fromT && to && !destinationsOf(fromT).includes(to)) to = "";
-    if (from && to && from !== to) pickRoute({ from, to });
-    else if (which === "from" && fromT) {
-      const now = Date.now();
-      const likely = defaultDestination(catalog(), tripBoards(now), from, now, tz());
-      if (likely) pickRoute({ from, to: likely });
-    }
+    const picked = which === "from" ? fromSel.value : toSel.value;
+    const pair = pickStop(catalog(), tripBoards(now), route, which, picked, now, tz());
+    if (pair) pickRoute(pair);
+    // With nothing to change, this puts the pickers back on the trip.
     render();
   }
   fromSel.addEventListener("change", () => {
@@ -3094,8 +3088,19 @@ export function boot() {
     render();
   });
   addEventListener("storage", (e) => {
+    // What this tab couldn't store is forgotten or Reset elsewhere with no event of its own.
+    const pickForgotten = () => {
+      pick = loadPick(kv);
+      visitAuto = null;
+    };
     if (e.key === PREFS_KEY || e.key === ASKED_KEY) {
-      prefs = prefsFromOtherTab(kv, prefs);
+      // Not for the ask alone: another tab can be moving saved commutes (old-commutes.ts), its trips still to store,
+      // and `prefsFromOtherTab` would write over the old copy they come from.
+      if (e.key === PREFS_KEY) {
+        prefs = prefsFromOtherTab(kv, prefs);
+        trips = loadTrips(kv);
+        if (e.newValue === null) pickForgotten();
+      }
       askedAt = loadAsked(kv);
       // Switched off (or Reset) in another tab: drop everything here too.
       if (!prefs.useLocation || askedAt === null) here.clear();
@@ -3104,8 +3109,10 @@ export function boot() {
       if (e.newValue === null) deletions++;
       exact = loadExact(kv);
       answers = exact ? loadAnswers(kv, Date.now()) : [];
-    } else if (e.key === TRIPS_KEY) trips = loadTrips(kv);
-    else if (e.key === PICK_KEY) pick = loadPick(kv);
+    } else if (e.key === TRIPS_KEY) {
+      trips = tripsFromOtherTab(kv, store);
+      if (trips.length === 0) pickForgotten();
+    } else if (e.key === PICK_KEY) pick = loadPick(kv);
     else if (e.key === HINT_KEY) hint = loadHint(kv);
     else if (e.key === "wb:alert") {
       alert = loadAlert(kv);

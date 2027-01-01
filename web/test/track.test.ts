@@ -17,7 +17,7 @@ import {
 } from "../src/lib/engine/track";
 import type { Here } from "../src/lib/engine/travel";
 import type { Clock } from "../src/lib/engine/types";
-import { type Json, loadJSON, scenarioIds, scenarioPlan } from "./fixtures";
+import { type Json, loadJSON, planOf, scenarioIds } from "./fixtures";
 
 const doc = loadJSON("track/cases.json");
 const inst = (s: string | null) => (s === null ? null : parseInstant(s));
@@ -33,19 +33,20 @@ const hereIn = (h: Json): Here | null =>
       }
     : null;
 
-/** Inputs as a scenario or a track case gives them: the answer, then the track. */
+/** Inputs as a scenario or a track case gives them (at the from-terminal when it says so): the answer, then the track. */
 function run(sc: Json, clock: Clock) {
   const now = parseInstant(sc.now);
+  const plan = planOf(sc, sc);
   const here = hereIn(sc.here);
   const answer = computeAnswer({
     board: sc.board,
     now,
-    plan: scenarioPlan(sc),
+    plan,
     deviceTimeZone: sc.deviceTimeZone,
     clock,
     here,
   });
-  return { now, answer, track: track({ answer, board: sc.board, plan: scenarioPlan(sc), now, clock, here }) };
+  return { now, answer, track: track({ answer, board: sc.board, plan, now, clock, here }) };
 }
 
 /** Compares a track with its expectation: integers and instants exactly, fractions within 0.00005. */

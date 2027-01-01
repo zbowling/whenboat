@@ -33,12 +33,21 @@ export class MemoryKV implements KV {
   }
 }
 
+/**
+ * The browser's storage, or the page's memory where there is none. Storage
+ * that is only full is still the rider's: it is read, and what they delete
+ * goes. One that takes no write and holds nothing counts as none.
+ */
 export function openStorage(): KV {
   try {
     const s = window.localStorage;
     const probe = `${NS}probe`;
-    s.setItem(probe, "1");
-    s.removeItem(probe);
+    try {
+      s.setItem(probe, "1");
+      s.removeItem(probe);
+    } catch (e) {
+      if (s.length === 0) throw e;
+    }
     return s;
   } catch {
     return new MemoryKV();

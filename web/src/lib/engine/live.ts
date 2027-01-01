@@ -4,7 +4,8 @@
 // for both layers: the countdown with no location, and a trip the rider
 // started with On my way, with or without location. Pinned by
 // service/fixtures/live/cases.json; Swift (`LiveContent.make`) and Kotlin
-// (`liveContent`) implement the same rules.
+// (`liveContent`) implement the same rules. `countdownAlert` picks whose
+// countdown shows when several leave alerts are set (live/holder.json).
 // Not called by the app: the web has no Live Activity. The fixtures are checked against this first.
 
 import { evaluate, type Evaluated, FRESH_ESTIMATE_SECONDS } from "./answer";
@@ -200,6 +201,41 @@ export interface LiveResult {
   content: LiveContent | null;
   follow: LiveFollow;
   memory: LiveMemory;
+}
+
+// ─── Whose countdown ───
+
+/** An armed leave alert, as `countdownAlert` reads it. Instants are epoch ms. */
+export interface CountdownAlert {
+  key: string;
+  leaveBy: number;
+  /** When the alert sounds. */
+  fireAt: number;
+  /** Its own boat's departure, never one the countdown rolled on to. */
+  departure: number;
+}
+
+/**
+ * The key of the leave alert whose countdown may show, or null
+ * (live-activity.md "One countdown at a time", pinned by
+ * service/fixtures/live/holder.json). `showing` is the alert whose countdown
+ * is up; `busyUntil` is the departure of the boat the rider's own countdown
+ * is for, and while it is ahead no alert's shows. Then the soonest leave-by
+ * wins, among the alerts still to sound and the one that is showing until its
+ * boat leaves.
+ * Flow: docs/flows/live-countdown.md#pick-one-alerts-countdown
+ */
+export function countdownAlert(
+  alerts: readonly CountdownAlert[],
+  showing: string | null,
+  busyUntil: number | null,
+  now: number,
+): string | null {
+  if (busyUntil !== null && busyUntil > now) return null;
+  const sooner = (a: CountdownAlert, b: CountdownAlert) =>
+    a.leaveBy - b.leaveBy || a.departure - b.departure || (a.key < b.key ? -1 : 1);
+  const turns = alerts.filter((a) => a.fireAt > now || (a.key === showing && a.departure > now)).sort(sooner);
+  return turns[0]?.key ?? null;
 }
 
 // ─── The followed boat's instants ───

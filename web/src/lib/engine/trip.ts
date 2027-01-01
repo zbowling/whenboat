@@ -1,10 +1,9 @@
 // Which trip is on screen (docs/domain/commute-model.md sections 1 and 2):
-// chooseTrip, the manual pick, the
-// trip memory, the default destination, the last departure, the captions and
-// the one spoken announcement. Pure: no I/O, no clock (`now` is always passed
-// in); every date and time of day is the terminal's (`timeZone`), never the
-// device's. Pinned by service/fixtures/trip/cases.json; Swift and Kotlin
-// implement the same rules.
+// chooseTrip, manual picks, the trip memory, the default destination, the last
+// departure, the captions and the one spoken announcement. Pure: no I/O, no
+// clock (`now` is always passed in); every date and time of day is the
+// terminal's (`timeZone`), never the device's. Pinned by
+// service/fixtures/trip/cases.json; Swift and Kotlin implement the same rules.
 //
 // Each choice lives in one place: `TRIP` (the tuning, and `memoryShape`) and
 // `TRIP_CAPTIONS` (the captions' words).
@@ -228,6 +227,8 @@ const MINUTE = 60_000;
 const samePair = (a: TripPair, b: TripPair) => a.from === b.from && a.to === b.to;
 const reversed = (p: TripPair): TripPair => ({ from: p.to, to: p.from });
 const pairKey = (p: TripPair) => `${p.from}>${p.to}`;
+/** The timetable has boats from one to the other, whether or not one runs today. */
+const serves = (catalog: TripCatalog, pair: TripPair) => catalog.pairs.some((p) => samePair(p, pair));
 
 /** A stored terminal id, followed to its replacement when the feed retired it. */
 function current(catalog: TripCatalog, id: string): string {
@@ -343,6 +344,37 @@ export function defaultDestination(
     .sort();
   const next = laterDates[0];
   return (next === undefined ? null : most(next)) ?? first;
+}
+
+/**
+ * The trip after the rider picks one terminal, `Leaving from` or `Going to`,
+ * while `shown` is on screen. The other end stays while the timetable has the
+ * pair, and picking the other end's terminal swaps the trip. A new FROM with no
+ * boats to TO takes its likely destination. Null changes nothing: no boats
+ * that way. The caller makes the result a manual pick (`pickTrip`), also when it is
+ * the trip already shown.
+ * Flow: docs/flows/trip.md#settle-a-pick
+ */
+export function pickStop(
+  catalog: TripCatalog,
+  boards: readonly TripBoard[],
+  shown: TripPair | null,
+  stop: "from" | "to",
+  terminal: string,
+  now: number,
+  timeZone: string,
+): TripPair | null {
+  const picked = current(catalog, terminal);
+  const trip = shown && { from: current(catalog, shown.from), to: current(catalog, shown.to) };
+  if (trip && picked === (stop === "from" ? trip.to : trip.from)) {
+    if (serves(catalog, reversed(trip))) return reversed(trip);
+  } else if (trip) {
+    const pair = stop === "from" ? { from: picked, to: trip.to } : { from: trip.from, to: picked };
+    if (serves(catalog, pair)) return pair;
+  }
+  if (stop === "to") return null;
+  const to = defaultDestination(catalog, boards, picked, now, timeZone);
+  return to === null ? null : { from: picked, to };
 }
 
 /**
@@ -464,7 +496,7 @@ export function neverTowardsHere(input: ChooseTripInput, choice: TripChoice): Tr
     nextChange: choice.nextChange,
   });
   const back = { from: to, to: from };
-  if (catalog.pairs.some((p) => samePair(p, back))) return turned(back, false);
+  if (serves(catalog, back)) return turned(back, false);
   const next = defaultDestination(catalog, input.boards, to, input.now, input.timeZone);
   return next === null ? choice : turned({ from: to, to: next }, true);
 }
@@ -502,7 +534,7 @@ function chooseByRules(input: ChooseTripInput): TripChoice {
     if (pickLive(pick, located, now)) return result(pick, "pick", pick.lastShownAt + TRIP.keepHours * 60 * MINUTE);
   }
   /** The engine never turns a trip round onto a pair the catalog has no service for. */
-  const served = (pair: TripPair) => catalog.pairs.some((p) => samePair(p, pair));
+  const served = (pair: TripPair) => serves(catalog, pair);
 
   const today = localDate(now, timeZone);
   const placed: Placed[] = input.memory.map((e, index) => ({ entry: currentEntry(catalog, e), index }));

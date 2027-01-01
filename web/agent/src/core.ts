@@ -323,15 +323,19 @@ const noticeView = (i: AdvisoryItem): NoticeView => ({
   noService: i.glyph === "noService",
 });
 
-function footnote(answer: Answer, board: DepartureBoard, today: string, lang: Lang): string[] {
-  // The board's footnote date: the answer's sailing's service date.
-  const date = answer.primary?.sailing.serviceDate ?? today;
+/** The answer's footnote, whose operator words are about the timetable of `date`. */
+function footnote(answer: Answer, board: DepartureBoard, date: string, lang: Lang): string[] {
   return answer.footnote.flatMap((s) => {
     if (s.kind === "operator") return [operatorLine(board, date, lang)];
     return s.text ? [s.text] : [];
   });
 }
 
+/**
+ * What every result says. `date` is the service date whose timetable the
+ * footnote names: the answer's boat's, or today with no boat, unless the result
+ * lists a day of its own (docs/domain/leave-time.md "Operator words").
+ */
 function base(
   board: DepartureBoard,
   source: Source,
@@ -341,8 +345,8 @@ function base(
   alerts: Awaited<ReturnType<Source["alerts"]>>,
   clock: Clock,
   lang: Lang,
+  date = answer.primary?.sailing.serviceDate ?? localDate(now, board.timeZone),
 ): Result {
-  const today = localDate(now, board.timeZone);
   return {
     region: board.region,
     lang,
@@ -356,7 +360,7 @@ function base(
     synthetic: board.schedule.synthetic,
     source: source.kind,
     notices: notices(board, alerts, now, clock, lang),
-    footnote: footnote(answer, board, today, lang),
+    footnote: footnote(answer, board, date, lang),
     link: shareUrl(BOARD_ORIGIN, { from: board.from.id, to: board.to.id }),
   };
 }
@@ -577,7 +581,7 @@ export async function timetable(o: AskOptions & { date?: string }): Promise<Time
     .map((r) => rowView(r, board, lang));
   return {
     kind: "timetable",
-    ...base(board, o.source, o.now, plan, answer, alerts, clock, lang),
+    ...base(board, o.source, o.now, plan, answer, alerts, clock, lang, date),
     date,
     dateLabel: absoluteDate(date, lang),
     dateNote: dateLine(date, status, today, lang),

@@ -49,11 +49,12 @@ page: `ends.ts` for `ends-ui.ts`, `model.ts` for `rows-ui.ts`, the engine for ot
   centered on the rider never goes in it.
 - The bundled timetable (`snapshot.ts`) is a [last fallback](../../../../docs/platforms/web.md#the-bundled-timetable-last-fallback).
   It is read only when nothing cached covers today and the API failed or hasn't answered within 2 s.
-- Nothing is written at load. `prefsFirst` saves the preferences just before the first other rider key.
+- Loading writes only the move from saved commutes and the deletion of the old copy (`old-commutes.ts`). `prefsFirst` saves a
+  new visitor's preferences just before the first other rider key.
 - Saved terminal ids are read through `retired[].replacedBy` (`resolveId` in `main.ts`) everywhere. That includes the armed
   alert's own terminals, and an open reminder sheet's, read again before each `compute()`.
-- `wb:prefs` keeps the old `commutes` untouched for one release, so a rollback still reads them.
-  [What is stored](../../../../docs/platforms/web.md#preferences-and-urls).
+- An older build's `commutes`, `defaultCommuteId` and `browse` in `wb:prefs` are read only by the move from them.
+  [Moving and deleting saved commutes](../../../../docs/platforms/web.md#moving-and-deleting-saved-commutes).
 
 ## The trip and its minutes
 
@@ -224,6 +225,7 @@ Up: [web](../../../AGENTS.md)
 ### [The commute model: where you are, where you're going and your time to the terminal](../../../../docs/domain/commute-model.md)
 
 - [main.ts](main.ts): Runs the departure board
+- [old-commutes.ts](old-commutes.ts): The start of a page's preferences: what an older version stored for saved commutes is moved into the times to each terminal, the remembered trips and the rest…
 - [prefs.ts](prefs.ts): Rider preferences
 - [settings-ui.ts](settings-ui.ts): Runs the Settings dialog
 - [trips.ts](trips.ts): The device file of the commute model: the trip memory (`wb:trips`), the manual pick (`wb:pick`), the record of having asked for location (`wb:asked`) and how…

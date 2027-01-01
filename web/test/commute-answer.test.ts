@@ -12,7 +12,7 @@ import { remindTarget, sheetAccessMinutes } from "../src/lib/engine/reminder";
 import { parseInstant } from "../src/lib/engine/time";
 import type { Here } from "../src/lib/engine/travel";
 import type { DepartureBoard } from "../src/lib/engine/types";
-import { loadJSON } from "./fixtures";
+import { type Json, loadJSON } from "./fixtures";
 
 const SF = "sf-ferry-building";
 const B0: DepartureBoard = loadJSON("scenarios/here-browse-farther.json").board;
@@ -132,6 +132,24 @@ describe("more time than the usual time needs a firm fix that is current", () =>
     // Basis 21 again (the page's `here-below-T-band-expired`), never the held 17.
     expect(r.plan.commute).toMatchObject({ basisMinutes: 21, fromBand: false });
     expect(r.footnote).toBe("21 min to the terminal");
+  });
+});
+
+// The estimate is shorter than the usual time, so it counts for boats within 90 minutes: at 6:35 the 7:00, not the
+// 8:10, which needed leaving at 6:30 (100 minutes before).
+describe("a boat beyond the estimate's 90 minutes, past its usual leave time (18:35, T 100, a firm band 1–4)", () => {
+  const now = at("18:35");
+  const r = answer(now, { usual: usual(100), ...walking(now, 100, "usual", band(1, 4, 2, now), 4) });
+  it("the 7:00 leaves from here, and isn't the last boat of the day", () => {
+    expect(r.text).toMatchObject({
+      headline: "Leave here in 21 min",
+      detail: "Leave here by 6:56 · 7:00 ferry",
+      next: "Then 8:10 ferry · arrives 8:35",
+    });
+    expect(r.footnote).toBe("4 min walk from here");
+  });
+  it("the 8:10's own minutes are the usual ones, and its note says so", () => {
+    expect(r.text.notes).toEqual(["Past your usual leave time for the 8:10 ferry"]);
   });
 });
 
@@ -305,6 +323,12 @@ describe("the reminder sheet never leaves later than the answer's own leave-by (
     expect(s.caption[0]?.text).toBe("at least 18 min to the terminal");
     expect(target(r)).toEqual({ sailingId: r.a.primary!.sailingId, minutes: 18 });
   });
+  it("the same at the terminal: the usual 10 minutes, and no caption", () => {
+    const beyondWalkDrive = { hiMinutes: 18, floorMinutes: 9 };
+    const r = answer(now, { usual: usual(10, "default"), beyondWalkDrive, atTerminal: SF });
+    expect(r.a.atTerminal).toBe(true);
+    expect(sheet(r)).toEqual({ minutes: 10, caption: [] });
+  });
   it("with a line window from 4 to 7 pm, still 18: a window adds no minutes to the answer or the sheet", () => {
     const line = {
       timeZone: B0.timeZone,
@@ -467,5 +491,70 @@ describe("at the from-terminal, the 8:10 delayed to 8:20 and still in port at 8:
       detail: "Might make the 8:10 ferry · last boat today · est. 8:20",
       notes: [],
     });
+  });
+});
+
+describe("at the from-terminal after the day's last boat should have gone: 11:20 PM, then 12:30 AM", () => {
+  const night: DepartureBoard = loadJSON("track/continuum.json").cases.find(
+    (c: Json) => c.id === "at-the-terminal-after-midnight-last-boat-2353",
+  ).board;
+  const now = at("23:25");
+  // The 11:20, still in port on an estimate of 11:30.
+  const late: DepartureBoard = {
+    ...night,
+    sailings: night.sailings.map((s) =>
+      s.tripId === "C2320"
+        ? { ...s, predictedDeparture: "2026-12-07T23:30:00-08:00", predictionObservedAt: "2026-12-07T23:24:00-08:00" }
+        : s,
+    ),
+  };
+  const here: Here = {
+    mode: "walk",
+    status: "band",
+    offReason: null,
+    band: { loMinutes: 0, hiMinutes: 4, reachMinutes: 3, observedAt: now, confident: true },
+    other: null,
+    held: null,
+    demo: { table: false, location: false },
+  };
+  const gate = (T: number) => ({ usual: usual(T), bufferMinutes: 5, mode: "walk" as const, atTerminal: SF });
+
+  it("a boat that departs today times from its departure, so the one in port is the 11:20, not the 12:30", () => {
+    // 12:30 less 70 + 5 is 11:15, before the 11:20's own time and after its usual leave time (10:05).
+    const { a } = answer(now, gate(70), undefined, late);
+    expect(a.state).toBe("noMoreToday");
+    expect(a.missed?.sailingId).toContain("C2320");
+    expect(a.text.headline).toBe("Past your leave time");
+  });
+  it("credits the travel table for reach words the panel alone says", () => {
+    // The answer is the 12:30 (leave by 12:01), and its note is about the 11:20, whose row has its arrival only.
+    const { a } = answer(now, gate(24), here, late);
+    expect(a.state).toBe("leave");
+    expect(a.text.notes).toEqual(["Might make the 11:20 ferry if you leave now · est. 11:30"]);
+    expect(a.rows.map((r) => [r.status, r.reach])).toEqual([
+      ["arrives 11:45", null],
+      ["leave 12:01", null],
+    ]);
+    expect(a.footnote.map((f) => f.text)).toEqual([
+      "24 min to the terminal + 5 min early",
+      null,
+      "© OpenStreetMap contributors",
+    ]);
+    // Without an estimate from here there are no reach words, and no credit.
+    const plain = answer(now, gate(24), undefined, late).a;
+    expect(plain.text.notes).toEqual(["Past your usual leave time for the 11:20 ferry · est. 11:30"]);
+    expect(plain.footnote.map((f) => f.kind)).not.toContain("attribution");
+  });
+  it("a hold from the way here never words a boat's leave time as from here", () => {
+    const b = band(20, 30, 20, at("23:24"));
+    const over = { ...gate(24), ...walking(now, 24, "usual", b, 30), atTerminal: SF };
+    const { a, plan } = answer(now, over, undefined, late);
+    expect(plan.commute).toMatchObject({ atFrom: true, fromBand: true });
+    expect(a.text.notes).toEqual(["Past your usual leave time for the 11:20 ferry · est. 11:30"]);
+  });
+  it("the last boat of the day at the very minute it leaves: Departing now", () => {
+    const { a } = answer(at("20:10"), { usual: usual(10), atTerminal: SF });
+    expect(a.atTerminal).toBe(true);
+    expect(a.text).toMatchObject({ headline: "Departing now", next: "Last boat of the day" });
   });
 });

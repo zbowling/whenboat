@@ -17,7 +17,7 @@ import {
   UsageError,
 } from "../agent/src/core";
 import { handle, PROTOCOL_VERSIONS, TOOLS } from "../agent/src/mcp";
-import { renderDayTrip, renderLeave } from "../agent/src/render";
+import { renderDayTrip, renderLeave, renderTimetable } from "../agent/src/render";
 import type { Source, TerminalEntry } from "../agent/src/source";
 import { liveSource, only, withFallback, SourceError } from "../agent/src/source";
 import { matchTerminals, resolveTerminal } from "../agent/src/terminals";
@@ -260,6 +260,62 @@ describe("the rows beside the answer", () => {
       "5:20 PM, leave by 5:00 PM, estimated 5:28 PM, arrives at 5:45 PM",
     );
     expect((await whenToLeave({ ...plain, lang: "zh-Hant" })).rows[0]?.spoken).toMatch(/^[^,]+，[^,]+，[^,]+，[^,]+$/);
+  });
+});
+
+describe("the footnote's operator words", () => {
+  const lines = loadJSON("operators/cases.json").operatorLine.cases as Json[];
+  const boardOf = (id: string): DepartureBoard => lines.find((c) => c.id === id).board;
+  // Monday's boats to Larkspur are from the feed; Sunday the 13th repeats them.
+  const monday = boardOf("from-the-feed");
+  const board: DepartureBoard = {
+    ...monday,
+    dates: [
+      { date: "2026-12-07", status: "service" },
+      { date: "2026-12-13", status: "service", carriedForward: true },
+    ],
+    sailings: [
+      ...monday.sailings,
+      ...(JSON.parse(
+        JSON.stringify(monday.sailings).replaceAll("2026-12-07", "2026-12-13"),
+      ) as DepartureBoard["sailings"]),
+    ],
+  };
+  const ask = (now: string, b = board) => ({
+    source: boardSource(b),
+    from: b.from.id,
+    to: b.to.id,
+    now: parseInstant(now),
+  });
+  const FEED = "Golden Gate Ferry timetable";
+  const REPEATED = "Golden Gate Ferry usual schedule";
+
+  it("a listed day that repeats the usual schedule says so, whatever day the next boat is on", async () => {
+    const r = await timetable({ ...ask("2026-12-07T16:51:00-08:00"), date: "2026-12-13" });
+    expect(r.rows).toHaveLength(3);
+    expect(r.footnote).toContain(REPEATED);
+    expect(r.footnote).not.toContain(FEED);
+    expect(renderTimetable(r)).toContain(REPEATED);
+  });
+  it("today's list and the answer name today's timetable", async () => {
+    expect((await timetable(ask("2026-12-07T16:51:00-08:00"))).footnote).toContain(FEED);
+    expect((await whenToLeave(ask("2026-12-07T16:51:00-08:00"))).footnote).toContain(FEED);
+  });
+  it("after today's last boat, today's list is still from the feed; the answer is about the next boat", async () => {
+    const r = await timetable(ask("2026-12-07T19:00:00-08:00"));
+    expect(r.date).toBe("2026-12-07");
+    expect(r.footnote).toContain(FEED);
+    expect(r.footnote).not.toContain(REPEATED);
+    expect((await whenToLeave(ask("2026-12-07T19:00:00-08:00"))).footnote).toContain(REPEATED);
+  });
+  it("a repeated day with no boats still says usual schedule", async () => {
+    const r = await timetable({
+      ...ask("2026-12-23T12:00:00-08:00", boardOf("carried-forward-holiday")),
+      date: "2026-12-25",
+    });
+    expect(r.rows).toEqual([]);
+    expect(r.dateNote).toBe("No boats on Fri");
+    expect(r.footnote).toContain(REPEATED);
   });
 });
 

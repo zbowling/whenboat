@@ -246,10 +246,14 @@ export const CITY_HALL = { kind: "fix", latitude: 37.7652, longitude: -122.2428,
 
 /**
  * A slice of the shipped table from the near fixtures (`alamedaCityHall`:
- * its own cells around Alameda City Hall, every terminal under its real id),
- * served at the board's table URL.
+ * its own cells around Alameda City Hall, every terminal under its real id;
+ * `ferryBuilding`: every operator's gates there), served at the board's table
+ * URL.
  */
-export async function serveNearSlice(page: Page, name: "alamedaCityHall" | "boholCircleGate"): Promise<void> {
+export async function serveNearSlice(
+  page: Page,
+  name: "alamedaCityHall" | "boholCircleGate" | "ferryBuilding",
+): Promise<void> {
   const body = deflateRawSync(Buffer.from(JSON.stringify(nearFixtures.tables[name]), "utf8"));
   await page.route(`**${TRAVEL_PATH}`, (route: Route) =>
     route.fulfill({ status: 200, contentType: "application/octet-stream", body }),

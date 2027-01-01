@@ -38,7 +38,7 @@ import {
 } from "../src/lib/engine/track";
 import type { Here } from "../src/lib/engine/travel";
 import type { Clock } from "../src/lib/engine/types";
-import { type Json, loadJSON } from "./fixtures";
+import { type Json, loadJSON, planOf } from "./fixtures";
 
 const doc = loadJSON("track/continuum.json");
 const inst = (s: string | null) => (s === null ? null : parseInstant(s));
@@ -57,19 +57,22 @@ const hereIn = (h: Json): Here | null =>
 function run(c: Json, clock: Clock, lang: Lang = "en") {
   const now = parseInstant(c.now);
   const here = hereIn(c.here);
+  // At the from-terminal when the case says so.
+  const plan = planOf(c, c);
   const answer = computeAnswer({
     board: c.board,
     now,
-    plan: c.plan,
+    plan,
     deviceTimeZone: c.deviceTimeZone,
     clock,
     here,
     lang,
+    picked: c.picked ?? null,
   });
   const rail = continuum({
     answer,
     board: c.board,
-    plan: c.plan,
+    plan,
     now,
     clock,
     here,
@@ -119,6 +122,32 @@ describe("the window W", () => {
     it(c.id, () => expect(continuumWindow(c.headway, c.slowestMinutes, c.boardingLead)).toEqual(c.expect));
 });
 
+/**
+ * The parts of the same answer a case writes beside its rail: the next line, the notes, the whole of it heard, every
+ * row in port and the footnote.
+ */
+function expectAnswer(answer: ReturnType<typeof computeAnswer>, e: Json, clock: Clock) {
+  expect(answer.state).toBe(e.answer.state);
+  expect(answer.text.headline).toBe(e.answer.headline[clock]);
+  if (e.answer.next) expect(answer.text.next).toBe(e.answer.next[clock]);
+  if (e.answer.notes) expect(answer.text.notes).toEqual(e.answer.notes[clock]);
+  if (e.answer.spoken) expect(answer.spoken).toBe(e.answer.spoken[clock]);
+  if (e.rows)
+    expect(
+      answer.rows.map(({ sailingId, status, spoken, arrival, arrivalSpoken }) => ({
+        sailingId,
+        status,
+        spoken,
+        arrival,
+        arrivalSpoken,
+      })),
+    ).toEqual(e.rows[clock]);
+  if (e.footnoteSegments) {
+    expect(answer.footnote.map(({ kind, text, url }) => ({ kind, text, url }))).toEqual(e.footnoteSegments[clock]);
+    expect(answer.footnote.map((f) => f.spoken)).toEqual(e.footnoteSpoken[clock]);
+  }
+}
+
 function expectRail(r: Rail, e: Json, clock: Clock, lang: Lang, noun: Noun) {
   expect(r.mode).toBe(e.mode);
   expect(r.windowMinutes).toBe(e.windowMinutes);
@@ -143,8 +172,7 @@ describe("continuum cases", () => {
     for (const clock of ["h12", "h24"] as const) {
       it(`${c.id} [${clock}]`, () => {
         const { answer, rail } = run(c, clock);
-        expect(answer.state).toBe(c.expect.answer.state);
-        expect(answer.text.headline).toBe(c.expect.answer.headline[clock]);
+        expectAnswer(answer, c.expect, clock);
         expectRail(rail, c.expect.rail, clock, "en", c.noun);
       });
     }

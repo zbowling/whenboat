@@ -496,9 +496,9 @@ export function createEnds(deps: EndsDeps) {
     setText(useBtn, useLabel(at, v.now, v.timeZone, deps.clock(), uiLang()).text);
   }
 
-  /** `way`: the one they tapped outside the sheet, which it opens on. */
-  function open(side: Side, way?: Way) {
-    if (!view) return;
+  /** `way`: the one they tapped outside the sheet, which it opens on. False with no answer on screen: nothing opens. */
+  function open(side: Side, way?: Way): boolean {
+    if (!view) return false;
     mapFailed = false;
     // The table may still be on its way: the sheet's minutes follow it.
     void deps.table().then((table) => {
@@ -514,7 +514,13 @@ export function createEnds(deps: EndsDeps) {
       if (startedTime) startTime();
     }
     drawSheet(side, view);
-    sheets[side].showModal();
+    const dlg = sheets[side];
+    // It is already open under the location sheet when `Current location` opened that one.
+    if (!dlg.open) dlg.showModal();
+    // Their own minutes were asked for: the ones in use, else the first there are.
+    if (way === "other")
+      (dlg.querySelector<HTMLElement>("[data-n][aria-pressed=true]") ?? one(dlg, "[data-n]", HTMLElement)).focus();
+    return true;
   }
 
   // ---------- the pin ----------

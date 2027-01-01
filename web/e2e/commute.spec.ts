@@ -473,11 +473,258 @@ test("a saved commute from the build before: the same answer, the ask once, and 
       "sf-ferry-building": { typedMinutes: 15, ownTime: false },
     },
   });
-  // The legacy passthrough stays for one release, and the old flip is gone.
-  expect((prefs.commutes as unknown[]).length).toBe(1);
+  // The commutes themselves are gone from this browser, and so is the old flip.
+  for (const k of ["commutes", "defaultCommuteId", "browse"]) expect(prefs).not.toHaveProperty(k);
   expect(await stored(page, "wb:override")).toBeNull();
   const trips = (await stored(page, "wb:trips")) as { seeded: boolean }[];
   expect(trips.filter((t) => t.seeded)).toHaveLength(2);
+});
+
+test("the old copy an earlier build kept beside a rider's settings goes at the next visit, untouched otherwise", async ({
+  page,
+}) => {
+  const { "wb:prefs": prefs, ...others } = tripStorage({
+    on: false,
+    prefs: {
+      bufferMinutes: 5,
+      terminals: { "sf-ferry-building": { typedMinutes: 15, ownTime: false } },
+      ends: {
+        places: [{ id: "p1", name: "Work", latE6: 37_790_000, lonE6: -122_390_000 }],
+        from: {},
+        to: {},
+        minutes: {},
+        arriveBy: null,
+      },
+    },
+    trips: [MORNING],
+    route: { from: "sf-ferry-building", to: "alameda-seaplane" },
+  });
+  const { commutes, defaultCommuteId, browse } = COMMUTE_PREFS;
+  await seedStorage(page, { "wb:prefs": { ...prefs, commutes, defaultCommuteId, browse }, ...others });
+  await openBoard(page);
+  await expect(headline(page)).toHaveText("Leave here in 12 min");
+  await expect(page.locator("#moved-note")).toBeHidden();
+  expect(await stored(page, "wb:prefs")).toEqual(prefs);
+  // The look at the way back just now is remembered beside it.
+  expect(((await stored(page, "wb:trips")) as object[])[0]).toEqual(MORNING);
+  expect(await stored(page, "wb:asked")).toEqual(others["wb:asked"]);
+});
+
+/** The commute above as the last version with commutes stored it, location on: each leg with its minutes twice and its parking. */
+const COMMUTE_V5 = {
+  ...COMMUTE_PREFS,
+  schema: 5,
+  commutes: COMMUTE_PREFS.commutes.map((c) => {
+    const leg = <T extends { accessMinutes: number }>(l: T) => ({
+      ...l,
+      minutes: l.accessMinutes,
+      includesParkingAndWalk: null,
+      parkingAndWalkMinutes: null,
+    });
+    return { ...c, morning: leg(c.morning), evening: leg(c.evening) };
+  }),
+  telemetry: false,
+  estimateFromLocation: true,
+  waveMotion: true,
+};
+
+/** A browser with no room for the remembered trips from its first page on, until `makeRoom`. */
+const noRoomForTrips = (page: Page) =>
+  page.addInitScript(() => {
+    const write = Object.getOwnPropertyDescriptor(Storage.prototype, "setItem")!.value as Storage["setItem"];
+    Storage.prototype.setItem = function (this: Storage, k: string, v: string) {
+      if (k === "wb:trips" && !sessionStorage.getItem("room")) throw new DOMException("full", "QuotaExceededError");
+      write.call(this, k, v);
+    };
+  });
+const makeRoom = (page: Page) =>
+  page.evaluate(() => {
+    sessionStorage.setItem("room", "1");
+  });
+/** What a commute left in the trip memory: the words in the list, and what is stored. */
+const fromCommute = async (page: Page) => {
+  await page.getByRole("button", { name: "Settings" }).click();
+  await page.locator("#settings").getByText("Trips WhenBoat remembers", { exact: true }).click();
+  await expect(page.locator("#s-trips-empty, #s-trips-list li").first()).toBeVisible();
+  return page.locator("#s-trips-list li").filter({ hasText: "from your old commute" });
+};
+const storedFromCommute = async (page: Page) =>
+  (((await stored(page, "wb:trips")) ?? []) as { seeded: boolean }[]).filter((t) => t.seeded).length;
+
+test("a move the browser can't store: the board has it all the same, and stores it once there is room", async ({
+  page,
+}) => {
+  await noRoomForTrips(page);
+  await openBoard(page, { prefs: COMMUTE_PREFS });
+  await expect(headline(page)).toHaveText("Leave here in 12 min");
+  await expect(await fromCommute(page)).toHaveCount(2);
+  // The old settings are whole until everything worked out from them is stored.
+  expect(await stored(page, "wb:prefs")).toEqual(COMMUTE_PREFS);
+  await makeRoom(page);
+  await page.locator("#s-time-select").selectOption("20");
+  const prefs = (await stored(page, "wb:prefs")) as Record<string, unknown>;
+  expect(prefs).toMatchObject({ schema: 9, terminals: { "sf-ferry-building": { typedMinutes: 20 } } });
+  expect(prefs).not.toHaveProperty("commutes");
+  expect(await storedFromCommute(page)).toBe(2);
+});
+
+test("Forget my trips while the move can't be stored: the next visit brings none of them back", async ({ page }) => {
+  await noRoomForTrips(page);
+  await openBoard(page, { prefs: COMMUTE_PREFS });
+  await expect(await fromCommute(page)).toHaveCount(2);
+  await page.getByRole("button", { name: "Forget my trips" }).click();
+  await page.getByRole("button", { name: "Forget", exact: true }).click();
+  await expect(page.locator("#s-trips-empty")).toHaveText("No trips remembered.");
+  await makeRoom(page);
+  await page.reload();
+  await expect(await fromCommute(page)).toHaveCount(0);
+  expect(await storedFromCommute(page)).toBe(0);
+  expect(await stored(page, "wb:prefs")).toMatchObject({
+    schema: 9,
+    bufferMinutes: 5,
+    terminals: { "alameda-seaplane": { typedMinutes: 12 }, "sf-ferry-building": { typedMinutes: 15 } },
+  });
+});
+
+/** Real storage with room for `n` more characters, from before the board's first line on every page, until `makeRoom`. */
+const leaveRoom = (page: Page, n: number) =>
+  page.addInitScript((left) => {
+    if (sessionStorage.getItem("room")) {
+      localStorage.removeItem("filler");
+      return;
+    }
+    if (localStorage.getItem("filler")) return;
+    const fits = (size: number) => {
+      try {
+        localStorage.setItem("filler", "x".repeat(size));
+        return true;
+      } catch {
+        return false;
+      }
+    };
+    let size = 0;
+    for (let step = 1 << 23; step >= 1; step /= 2) if (fits(size + step)) size += step;
+    localStorage.setItem("filler", "x".repeat(size - left));
+  }, n);
+
+for (const room of [0, 30])
+  test(`Forget my trips with ${room} characters of storage left: none come back, before or after there is room`, async ({
+    page,
+  }) => {
+    await stubGeolocation(page, { state: "prompt" });
+    await seedStorage(page, { "wb:prefs": COMMUTE_V5 });
+    await leaveRoom(page, room);
+    await openBoard(page);
+    await expect(await fromCommute(page)).toHaveCount(2);
+    expect(await stored(page, "wb:prefs")).toEqual(COMMUTE_V5);
+    await page.getByRole("button", { name: "Forget my trips" }).click();
+    await page.getByRole("button", { name: "Forget", exact: true }).click();
+    await expect(page.locator("#s-trips-empty")).toHaveText("No trips remembered.");
+    for (const roomy of [false, true]) {
+      if (roomy) await makeRoom(page);
+      await page.reload();
+      await expect(await fromCommute(page)).toHaveCount(0);
+      expect(await storedFromCommute(page)).toBe(0);
+      const prefs = await stored(page, "wb:prefs");
+      expect(prefs).toMatchObject({
+        schema: 9,
+        useLocation: true,
+        bufferMinutes: 5,
+        terminals: { "alameda-seaplane": { typedMinutes: 12 }, "sf-ferry-building": { typedMinutes: 15 } },
+      });
+      expect(prefs).not.toHaveProperty("commutes");
+      expect(await stored(page, "wb:asked")).not.toBeNull();
+    }
+  });
+
+for (const changed of [false, true])
+  test(`Forget my trips in one of two tabs with no storage left${changed ? ", a setting changed in the other" : ""}: the other tab doesn't store them again`, async ({
+    page,
+  }) => {
+    const other = await page.context().newPage();
+    for (const p of [page, other]) {
+      await stubGeolocation(p, { state: "prompt" });
+      await seedStorage(p, { "wb:prefs": COMMUTE_V5 });
+      await leaveRoom(p, 0);
+      await openBoard(p);
+    }
+    await expect(await fromCommute(page)).toHaveCount(2);
+    await expect(await fromCommute(other)).toHaveCount(2);
+    if (changed) {
+      // The setting is stored in place of the old commutes, and the trips, which don't fit, only in this tab.
+      await other.locator("#settings").getByLabel("24-hour").check();
+      await expect.poll(async () => await stored(page, "wb:prefs")).toMatchObject({ schema: 9, clock: "h24" });
+      expect(await stored(page, "wb:trips")).toBeNull();
+    }
+    await other.locator("#settings").getByRole("button", { name: "Done" }).click();
+    await page.getByRole("button", { name: "Forget my trips" }).click();
+    await page.getByRole("button", { name: "Forget", exact: true }).click();
+    await expect(page.locator("#s-trips-empty")).toHaveText("No trips remembered.");
+    await page.evaluate(() => {
+      localStorage.removeItem("filler");
+    });
+    await expectDefaultPair(other);
+    // With room again, the other tab remembers the rider's next pick and nothing from the commute.
+    await other.locator("#to").selectOption("oakland");
+    expect(await stored(other, "wb:trips")).toMatchObject([{ to: "oakland", picked: true, seeded: false }]);
+    await page.reload();
+    await expect(await fromCommute(page)).toHaveCount(0);
+  });
+
+test("another tab's move from saved commutes, with its trips still to store: this tab leaves the old copy alone", async ({
+  page,
+}) => {
+  await stubGeolocation(page, { state: "prompt" });
+  await openBoard(page);
+  // As that tab leaves it: the ask is stored, and the preferences wait for the trips.
+  const kept = await page.evaluate((old) => {
+    localStorage.setItem("wb:prefs", old);
+    localStorage.setItem("wb:asked", JSON.stringify({ askedAt: Date.now() }));
+    window.dispatchEvent(new StorageEvent("storage", { key: "wb:asked" }));
+    return localStorage.getItem("wb:prefs") === old;
+  }, JSON.stringify(COMMUTE_V5));
+  expect(kept).toBe(true);
+});
+
+test("Forget my trips in one tab forgets the other's pick too, also one that never fitted", async ({ page }) => {
+  const other = await page.context().newPage();
+  for (const p of [page, other]) {
+    await stubGeolocation(p, { state: "prompt" });
+    await openBoard(p);
+  }
+  // A trip is remembered, and no room is left for the other tab's pick.
+  await page.locator("#to").selectOption("alameda-seaplane");
+  await page.locator("#from").selectOption("sf-ferry-building");
+  expect(await stored(page, "wb:trips")).toHaveLength(1);
+  await page.evaluate(() => {
+    localStorage.removeItem("wb:pick");
+    let filler = "";
+    for (let size = 2 ** 22; size >= 1; size /= 2)
+      try {
+        localStorage.setItem("filler", filler + "x".repeat(size));
+        filler += "x".repeat(size);
+      } catch {
+        // Half of that is tried next.
+      }
+  });
+  await other.locator("#to").selectOption("oakland");
+  await expect(other.locator("#to")).toHaveValue("oakland");
+  expect(await stored(other, "wb:pick")).toBeNull();
+
+  await page.getByRole("button", { name: "Settings" }).click();
+  const settings = page.locator("#settings");
+  await settings.getByText("Trips WhenBoat remembers", { exact: true }).click();
+  await settings.getByRole("button", { name: "Forget my trips" }).click();
+  await settings.getByRole("button", { name: "Forget", exact: true }).click();
+  await expect(settings.locator("#s-trips-empty")).toHaveText("No trips remembered.");
+  await page.evaluate(() => {
+    localStorage.removeItem("filler");
+  });
+  // The other tab's next visit.
+  await setVisible(other, false);
+  await setVisible(other, true);
+  await expectDefaultPair(other);
+  expect(await stored(other, "wb:pick")).toBeNull();
 });
 
 // ─── Edge cases: location, focus, the hint, the default pair ───

@@ -88,14 +88,14 @@ describe("preferences", () => {
     const p = migratePrefs({ accessMinutes: 22, marginMinutes: 3, clock: "h24", telemetry: false });
     expect(p).toMatchObject({
       schema: PREFS_SCHEMA,
-      browse: { accessMinutes: 22, marginMinutes: 3 },
+      // Its one time was every route's.
+      carriedMinutes: 22,
       bufferMinutes: 3,
       clock: "h24",
       telemetry: false,
-      commutes: [],
     });
   });
-  it("sanitizes the legacy commutes it keeps for a rollback: clamps minutes and trims labels", () => {
+  it("reads what it can of an old version's commutes: skips the ones it can't use and clamps the minutes", () => {
     const p = migratePrefs({
       schema: 1,
       commutes: [
@@ -117,27 +117,20 @@ describe("preferences", () => {
       ],
       defaultCommuteId: "zzz",
     });
-    expect(p.commutes.map((c) => c.id)).toEqual(["c"]);
-    expect(p.commutes[0]!.days).toEqual([1]);
-    expect(p.commutes[0]!.evening).toMatchObject({
-      accessMinutes: 180,
-      marginMinutes: 0,
-      placeLabel: "the Office",
-      mode: "walk",
-      start: "16:00",
+    // The morning leg was missing (its defaults, 10 + 5), the evening's 999 minutes were over the top.
+    expect(p.terminals).toEqual({
+      oakland: { typedMinutes: 10, ownTime: false },
+      "sf-ferry-building": { typedMinutes: 180, ownTime: false },
     });
-    expect(p.defaultCommuteId).toBeNull();
+    expect(p).toMatchObject({ bufferMinutes: 5, gettingThere: "walk" });
   });
   it("schema 1 legs migrate: their minutes become the typed minutes, parking unanswered", () => {
     const p = migratePrefs(COMMUTE_PREFS);
     expect(COMMUTE_PREFS.schema).toBe(1);
     expect(p.schema).toBe(PREFS_SCHEMA);
-    expect(p.commutes[0]!.evening).toMatchObject({
-      accessMinutes: 15,
-      minutes: 15,
-      mode: "walk",
-      includesParkingAndWalk: null,
-      parkingAndWalkMinutes: null,
+    expect(p.terminals).toEqual({
+      "alameda-seaplane": { typedMinutes: 12, ownTime: true },
+      "sf-ferry-building": { typedMinutes: 15, ownTime: false },
     });
   });
   it("drive: a leg's total (typed minutes + parking) becomes that terminal's typed time", () => {
@@ -152,14 +145,12 @@ describe("preferences", () => {
       ],
     });
     const no = migratePrefs(leg({ includesParkingAndWalk: false, parkingAndWalkMinutes: 7 }));
-    expect(no.commutes[0]!.evening).toMatchObject({ accessMinutes: 27, minutes: 20, parkingAndWalkMinutes: 7 });
     // A drive leg keeps its boarding line (`drove`).
     expect(no.terminals["sf-ferry-building"]).toEqual({ typedMinutes: 27, ownTime: false, drove: true });
     const yes = migratePrefs(leg({ includesParkingAndWalk: true, parkingAndWalkMinutes: 7 }));
-    expect(yes.commutes[0]!.evening).toMatchObject({ accessMinutes: 20, parkingAndWalkMinutes: null });
     expect(yes.terminals["sf-ferry-building"]).toEqual({ typedMinutes: 20, ownTime: false, drove: true });
     const unanswered = migratePrefs(leg({}));
-    expect(unanswered.commutes[0]!.evening).toMatchObject({ accessMinutes: 20, includesParkingAndWalk: null });
+    expect(unanswered.terminals["sf-ferry-building"]).toEqual({ typedMinutes: 20, ownTime: false, drove: true });
     // A walk leg never carries a parking answer.
     const walk = migratePrefs({
       ...COMMUTE_PREFS,
@@ -170,7 +161,6 @@ describe("preferences", () => {
         },
       ],
     });
-    expect(walk.commutes[0]!.evening).toMatchObject({ accessMinutes: 15, includesParkingAndWalk: null });
     expect(walk.terminals["sf-ferry-building"]).toEqual({ typedMinutes: 15, ownTime: false });
   });
   it("a newer schema is read best-effort", () => {

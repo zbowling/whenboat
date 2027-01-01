@@ -1,8 +1,9 @@
 // service/fixtures/live/cases.json: the Live Activity's content, table-driven
 // in both clocks (docs/domain/live-activity.md, "The engine: liveContent").
+// live/holder.json: whose countdown shows when several leave alerts are set.
 import { describe, expect, it } from "vitest";
 import { FRESH_ESTIMATE_SECONDS } from "../src/lib/engine/answer";
-import { LIVE, liveContent } from "../src/lib/engine/live";
+import { type CountdownAlert, countdownAlert, LIVE, liveContent } from "../src/lib/engine/live";
 import { boardingLeadMinutes, trackWindowMinutes } from "../src/lib/engine/track";
 import { parseInstant } from "../src/lib/engine/time";
 import type { Clock } from "../src/lib/engine/types";
@@ -61,6 +62,26 @@ for (const group of groups) {
     }
   });
 }
+
+describe("live/holder.json: whose countdown shows", () => {
+  const holder = loadJSON("live/holder.json");
+  it("has the cases the fixture was written with", () => {
+    expect(holder.cases).toHaveLength(29);
+  });
+  for (const c of holder.cases as Json[])
+    it(c.id, () => {
+      const alerts = c.alerts.map((a: Json): CountdownAlert => ({
+        key: a.key,
+        leaveBy: parseInstant(a.leaveBy),
+        fireAt: parseInstant(a.fireAt),
+        departure: parseInstant(a.departure),
+      }));
+      const busyUntil = c.busyUntil === null ? null : parseInstant(c.busyUntil);
+      const given = JSON.stringify(alerts);
+      expect(countdownAlert(alerts, c.showing, busyUntil, parseInstant(c.now))).toBe(c.expect);
+      expect(JSON.stringify(alerts), "the alerts passed in are not reordered").toBe(given);
+    });
+});
 
 // The countdown reads exactly as glance/cases.json's `live` lines and routes,
 // which Kotlin's liveCountdownText also pins.

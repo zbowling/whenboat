@@ -93,6 +93,31 @@ describe("a row's estimate, and the row as heard", () => {
   });
 });
 
+describe("at the terminal, a boat after midnight", () => {
+  // track/continuum.json has the board: 11 PM, the 11:20 and the 12:30 AM, 24 minutes and 5 early.
+  const c = loadJSON("track/continuum.json").cases.find(
+    (x: Json) => x.id === "at-the-terminal-after-midnight-picked-2300",
+  );
+  it.each([null, c.picked as string])("keeps its leave time in the rows (picked: %s)", (picked) => {
+    const now = parseInstant(c.now);
+    const plan = planOf(c, c);
+    const answer = computeAnswer({
+      board: c.board,
+      now,
+      plan,
+      deviceTimeZone: c.deviceTimeZone,
+      clock: "h12",
+      picked,
+    });
+    const rows = rowsFor(c.board, now, plan, "h12", answer, null);
+    const heard = rows.map((r) => rowHeard(r, vehicle("en", "ferry", "time", r.spoken.dep), "en"));
+    expect(heard).toEqual([
+      "11:20 PM ferry, arrives at 11:45 PM",
+      "12:30 AM ferry, leave by 12:01 AM, arrives at 12:55 AM",
+    ]);
+  });
+});
+
 describe("the days of the full timetable", () => {
   for (const c of doc.timetableDates.cases)
     it(c.id, () => {

@@ -7,6 +7,8 @@
 
 import { type Evaluated, evaluate, evaluateBoard, marginWords, plusWords, segmentWords } from "./answer";
 import { type Lang, type Noun, sentences, tr, vehicle } from "./i18n";
+import { arrivalLabel } from "./labels";
+import { departureCountdown } from "./pace";
 import { clockTime, fullTime, localDate } from "./time";
 import type { Here } from "./travel";
 import type { Answer, Clock, DepartureBoard, Plan, Sailing } from "./types";
@@ -479,6 +481,11 @@ export function captionWidest(lang: Lang = "en", noun: Noun = "ferry"): { title:
     tr(lang, "track.status.boardingCannot.bike"),
     tr(lang, "track.status.boardingCannot.drive"),
     tr(lang, "row.departed"),
+    tr(lang, "gate.departsInHrMin", { h: 2, m: 58 }),
+    tr(lang, "gate.departsAt", { time }),
+    tr(lang, "gate.departingNow"),
+    tr(lang, "arrival.row", { time }),
+    tr(lang, "arrival.rowDay", { time, day: tr(lang, "day.tomorrow") }),
   ].map((status) => ({ title, status }));
 }
 
@@ -642,6 +649,13 @@ export function continuum(args: {
   const marks: RailMark[] = [];
   const leaveNow = answer.state === "leaveNow";
   const verb = here?.mode ?? null;
+  /**
+   * While the rider is at the terminal a boat that departs today counts from
+   * its departure, whatever boat the answer is about, so nothing says when to
+   * leave: its arrival, as its row says, else when it departs. One after
+   * midnight or on another day keeps the usual time and its words.
+   */
+  const atGate = (e: Evaluated) => plan.commute?.atFrom === true && localDate(e.effectiveDeparture, tz) === date;
   for (const b of boats) {
     const e = evaluated.get(b.sailingId)!;
     const title = tr(lang, `track.title.${noun}`, { time: visible(e.scheduled) });
@@ -649,6 +663,23 @@ export function continuum(args: {
     const boarding = b.phase === "boarding";
     let status: string;
     let parts: string[];
+    if (b.role !== "departed" && atGate(e)) {
+      if (b.role === "primary") {
+        const left = departureCountdown(now, e.effectiveDeparture, tz, clock, lang);
+        status = boarding ? tr(lang, "track.status.yourBoatBoarding") : left.text;
+        parts = [said, tr(lang, boarding ? "track.spoken.yourBoatBoarding" : "track.spoken.yourBoat"), left.spoken];
+      } else {
+        const departs = (time: string) => tr(lang, "gate.departsAt", { time });
+        status = arrivalLabel(e.sailing, now, tz, clock, "row", lang)?.text ?? departs(visible(e.effectiveDeparture));
+        parts = [
+          said,
+          ...(b.next ? [tr(lang, "track.spoken.nextOption")] : []),
+          arrivalLabel(e.sailing, now, tz, clock, "line", lang)?.spoken ?? departs(heard(e.effectiveDeparture)),
+        ];
+      }
+      marks.push({ id: b.sailingId, title, status, spoken: sentences(lang, parts) });
+      continue;
+    }
     switch (b.role) {
       case "primary": {
         const leave = leaveNow

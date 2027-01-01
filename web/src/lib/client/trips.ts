@@ -17,7 +17,7 @@ import { isTravelMode, modeWord, type TravelMode } from "../engine/travel";
 import type { Entry, TripPick } from "../engine/trip";
 import { TRIP } from "../engine/trip";
 import type { Clock } from "../engine/types";
-import { forgetLastRoute, saveLastRoute } from "./route";
+import { forgetLastRoute, LAST_KEY } from "./route";
 import { isDate, isRecord, type KV, readJSON, SLUG, writeJSON } from "./storage";
 
 export const TRIPS_KEY = "wb:trips";
@@ -28,8 +28,6 @@ export const HINT_KEY = "wb:hint";
 export const TRIPS_TABLE_KEY = "wb:tripsTable";
 /** The hint shows on at most this many visits (commute-model.md, "The one-tap override"). */
 export const HINT_VISITS = 3;
-/** The build before the commute model's manual flip: deleted by migration (a pick is `wb:pick`). */
-const OVERRIDE_KEY = "wb:override";
 
 const slug = (x: unknown): x is string => typeof x === "string" && SLUG.test(x);
 const minuteOfDay = (x: unknown): x is number => typeof x === "number" && Number.isInteger(x) && x >= 0 && x <= 1440;
@@ -147,25 +145,53 @@ export function markEstimates(kv: KV, version: string): void {
   if (readJSON(kv, TRIPS_TABLE_KEY) !== version) writeJSON(kv, TRIPS_TABLE_KEY, version);
 }
 
-/** `Forget my trips`: the memory, the pick and the last trip picked (the web board has no decision file). */
-export function forgetDevice(kv: KV): void {
+/**
+ * `Forget my trips`: the memory, the pick and the last trip picked (the web
+ * board has no decision file). Another tab hears of it by a change in the
+ * browser's own storage (`store`) alone, and it may hold trips that never
+ * fitted there. So when none were stored, a change is made for it, in the
+ * room the last trip leaves.
+ */
+export function forgetDevice(kv: KV, store: KV): void {
+  const wereStored = store.getItem(TRIPS_KEY) !== null;
   kv.removeItem(TRIPS_KEY);
   kv.removeItem(PICK_KEY);
   forgetLastRoute(kv);
+  if (!wereStored && store.getItem(TRIPS_KEY) === null && writeJSON(store, TRIPS_KEY, [])) store.removeItem(TRIPS_KEY);
 }
 
 /**
- * The device side of the move from saved commutes (`tripFromCommutes`):
- * the seeded entries, only into a memory that doesn't exist yet (a second
- * migration after a rollback never overwrites real trips); the ask counts as
- * shown when location was already on; the seed becomes the last trip; and
- * the old flip is deleted.
+ * The trips after another tab changed them (a `storage` event). None in the
+ * browser's storage means they were forgotten there, so this page also drops
+ * what it couldn't store yet (old-commutes.ts).
  */
-export function applyMigration(kv: KV, trip: MigratedTrip, now: number): void {
-  if (kv.getItem(TRIPS_KEY) === null && trip.seedEntries.length) saveTrips(kv, trip.seedEntries);
-  if (trip.setupShown && loadAsked(kv) === null) saveAsked(kv, now);
-  if (trip.seed) saveLastRoute(kv, trip.seed);
-  kv.removeItem(OVERRIDE_KEY);
+export function tripsFromOtherTab(kv: KV, store: KV): Entry[] {
+  if (store.getItem(TRIPS_KEY) === null) kv.removeItem(TRIPS_KEY);
+  return loadTrips(kv);
+}
+
+/** An empty memory, stored: trips were forgotten while the commutes they came from can't be deleted yet. */
+const FORGOTTEN = "[]";
+export const tripsForgotten = (kv: KV): boolean => kv.getItem(TRIPS_KEY) === FORGOTTEN;
+/** Stores that mark where there are no trips, or drops it once it isn't needed. */
+export function markForgotten(kv: KV, needed: boolean): void {
+  if (needed && kv.getItem(TRIPS_KEY) === null) writeJSON(kv, TRIPS_KEY, []);
+  else if (!needed && tripsForgotten(kv)) kv.removeItem(TRIPS_KEY);
+}
+
+/**
+ * The device side of the move from saved commutes (`tripFromCommutes`), as
+ * the keys to store, the smallest first: the ask, which counts as shown when
+ * location was already on; the seed as the last trip; and the seeded entries,
+ * only into a memory that doesn't exist yet (a second move after a rollback
+ * never overwrites real trips).
+ */
+export function movedKeys(kv: KV, trip: MigratedTrip, now: number): [key: string, value: unknown][] {
+  const keys: [string, unknown][] = [];
+  if (trip.setupShown && loadAsked(kv) === null) keys.push([ASKED_KEY, { askedAt: now }]);
+  if (trip.seed) keys.push([LAST_KEY, trip.seed]);
+  if (kv.getItem(TRIPS_KEY) === null && trip.seedEntries.length) keys.push([TRIPS_KEY, trip.seedEntries]);
+  return keys;
 }
 
 // ─── The list's words (UI labels) ───

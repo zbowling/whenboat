@@ -304,6 +304,18 @@ test("route pickers change the route and offer only direct destinations", async 
   ]);
 });
 
+test("picking the trip's TO as FROM swaps the trip", async ({ page }) => {
+  // Oakland's likely destination here is South San Francisco, so Main Street can only come from the trip.
+  await openBoard(page, { path: "/?from=main-street-alameda&to=oakland" });
+  await page.locator("#from").selectOption("oakland");
+  await expect(page.locator("#from-name")).toHaveText("Oakland");
+  await expect(page.locator("#to-name")).toHaveText("Main Street Alameda");
+  await expect(page.locator("#from")).toHaveValue("oakland");
+  await expect(page.locator("#to")).toHaveValue("main-street-alameda");
+  const u = new URL(page.url());
+  expect([u.searchParams.get("from"), u.searchParams.get("to")]).toEqual(["oakland", "main-street-alameda"]);
+});
+
 test("first paint has the route pickers in the static HTML", async ({ request }) => {
   const html = await (await request.get("/")).text();
   for (const name of [

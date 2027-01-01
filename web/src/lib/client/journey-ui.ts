@@ -12,6 +12,17 @@ import { $, h, setText, show } from "./dom";
 import type { TripHere } from "./here-session";
 import { uiLang } from "./i18n";
 
+/** The trip on screen, when it leaves from where the rider is. */
+interface Journey {
+  trip: TripHere;
+  answer: Answer;
+  from: TerminalRef;
+  /** `Getting there`, or `other` for a terminal the rider reaches their own way. */
+  settingFor: string;
+  /** The travel table holds the gates this pair's boats leave from (the engine's `locationApplies`). */
+  applies: boolean;
+}
+
 export interface JourneyDeps {
   /** The FROM picker, described by the line's spoken form. */
   fromSel: HTMLSelectElement;
@@ -34,7 +45,11 @@ export function createJourney(deps: JourneyDeps) {
   const fromValue = $("from-value");
   /** The FROM terminal the link was last drawn for, and whether this page has asked for the table for it. */
   let dirFrom: string | null = null;
-  /** A fresh fix with no estimate in the rider's way: no directions (engine `directionsHidden`). */
+  /**
+   * A fresh fix with no estimate in the rider's way: no directions (engine
+   * `directionsHidden`). Never for a pair whose boats use other gates than the
+   * table's: it has no estimate from anywhere, so that says nothing of the way there.
+   */
   let dirHidden = false;
   let dirAsked = false;
 
@@ -64,7 +79,7 @@ export function createJourney(deps: JourneyDeps) {
    * engine's spoken form on the FROM picker (`aria-describedby`). No line:
    * the route without it. The distance lives only in this element's text.
    */
-  function drawJourney(o: { trip: TripHere; answer: Answer; from: TerminalRef; settingFor: string } | null) {
+  function drawJourney(o: Journey | null) {
     const shown = o?.answer.travelBasis
       ? youLine(
           {
@@ -120,12 +135,12 @@ export function createJourney(deps: JourneyDeps) {
    * The journey line, then the directions link after it (or after the FROM
    * name). A link that had the focus keeps it when the redraw moves it.
    */
-  function drawYou(journey: Parameters<typeof drawJourney>[0], from: string | null) {
+  function drawYou(journey: Journey | null, from: string | null) {
     const focused = document.activeElement === dirLink;
     $("you").classList.remove("fixed");
     drawJourney(journey);
     dirHidden =
-      journey !== null &&
+      journey?.applies === true &&
       directionsHidden(journey.settingFor, journey.trip.journey.location, journey.trip.journey.hereBand);
     drawDirections(from);
     if (focused && !dirLink.hidden && document.activeElement !== dirLink) dirLink.focus({ preventScroll: true });

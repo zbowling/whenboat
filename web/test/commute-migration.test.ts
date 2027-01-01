@@ -1,18 +1,19 @@
 // The move from saved commutes to the commute model (docs/domain/commute-model.md
 // section 8): the engine's `tripFromCommutes`, the web's step from every
-// stored schema, the device side (trips.ts `applyMigration`) and a rollback.
-// The expectations are that page's tables, copied by hand; the last sections
-// also run service/fixtures/migration/cases.json.
+// stored schema, the device side (old-commutes.ts `startPrefs`) and a
+// rollback. The expectations are that page's tables, copied by hand; the last
+// sections also run service/fixtures/migration/cases.json. What becomes of
+// the old copy is in old-commutes.test.ts.
 import { describe, expect, it } from "vitest";
 import { evaluate } from "../src/lib/engine/answer";
 import { gettingThereMigration, type LegacyCommuteSettings, tripFromCommutes } from "../src/lib/engine/commute";
 import { gettingThereFor, usualMinutes, usualTakesLine } from "../src/lib/engine/pace";
 import { parseInstant } from "../src/lib/engine/time";
 import type { Plan, PlanLine, Sailing } from "../src/lib/engine/types";
+import { startPrefs } from "../src/lib/client/old-commutes";
 import {
   defaultPrefs,
   LEGACY_SCHEMA,
-  loadMigrated,
   migrate,
   migratePrefs,
   type MigrationContext,
@@ -26,7 +27,7 @@ import {
 } from "../src/lib/client/prefs";
 import { loadLastRoute, saveLastRoute } from "../src/lib/client/route";
 import { MemoryKV } from "../src/lib/client/storage";
-import { applyMigration, loadAsked, loadPick, loadTrips, saveTrips } from "../src/lib/client/trips";
+import { loadAsked, loadPick, loadTrips, saveTrips } from "../src/lib/client/trips";
 import { COMMUTE_PREFS } from "../e2e/support/mock-data";
 import { usualPlan } from "./commute-plan";
 import { loadJSON } from "./fixtures";
@@ -402,10 +403,9 @@ describe("wb:prefs: every stored schema reaches schema 9 with the same commute",
       terminals: { [S]: { typedMinutes: 12, ownTime: true }, [F]: { typedMinutes: 15, ownTime: false } },
       clock: "h24",
       telemetry: false,
-      // Kept for one release, so a rolled-back build still has its commute.
-      defaultCommuteId: "c1",
     });
-    expect(prefs.commutes).toHaveLength(1);
+    // The commute itself was only read: nothing of it is in the preferences.
+    for (const k of ["commutes", "defaultCommuteId", "browse"]) expect(prefs).not.toHaveProperty(k);
     expect(prefs.waveMotion).toBe(schema !== 5);
     expect(trip?.seed).toEqual({ from: S, to: F });
     expect(trip?.setupShown).toBe(false);
@@ -440,12 +440,8 @@ describe("the device side (wb:trips, wb:asked, wb:route, wb:override)", () => {
   /** What main.ts does at boot; returns the storage the page then writes through. */
   const boot = (kv: MemoryKV, now = Date.parse("2026-12-07T16:48:00-08:00")) => {
     const ctx = { ...CTX, lastRoute: loadLastRoute(kv) };
-    const m = loadMigrated(kv, ctx);
-    if (m.trip) {
-      savePrefs(kv, m.prefs);
-      applyMigration(kv, m.trip, now);
-    }
-    return { ...m, page: prefsFirst(kv, () => m.prefs) };
+    const m = startPrefs(kv, ctx, now);
+    return { ...m, page: prefsFirst(m.kv, () => m.prefs) };
   };
 
   it("a saved commute: seeded entries dated yesterday, the seed as the last trip, the old flip deleted, no ask recorded", () => {
@@ -507,30 +503,32 @@ describe("the device side (wb:trips, wb:asked, wb:route, wb:override)", () => {
     boot(other).page.setItem("wb:cache:day:v1:2026-12-07", "{}");
     expect(other.getItem(PREFS_KEY)).toBeNull();
   });
-  it("a rollback and a second update: the old build's save migrates again, and never overwrites real trips", () => {
+  it("a rollback to a build with commutes and a second update: what it saves migrates again, and never overwrites real trips", () => {
     const kv = new MemoryKV();
     kv.setItem(PREFS_KEY, JSON.stringify(STORED[5]));
     boot(kv);
     // The rider used the new build: a real look is in the memory.
     const real = { ...loadTrips(kv)[0]!, date: TODAY, seeded: false, firstAt: 420, lastAt: 420 };
     saveTrips(kv, [real]);
-    // The build before this one reads the stored value best-effort and saves its own shape:
-    // schema 5 with the commutes it kept and the mirrored switch, and none of the new keys.
-    const stored = JSON.parse(kv.getItem(PREFS_KEY)!);
-    expect(stored.commutes).toHaveLength(1);
-    kv.setItem(
-      PREFS_KEY,
-      JSON.stringify({
-        schema: 5,
-        commutes: stored.commutes,
-        defaultCommuteId: stored.defaultCommuteId,
-        browse: stored.browse,
-        clock: stored.clock,
-        telemetry: stored.telemetry,
-        waveMotion: stored.waveMotion,
-        estimateFromLocation: stored.estimateFromLocation,
-      }),
-    );
+    // That build reads the stored value best-effort and saves its own shape: schema 5 with the mirrored
+    // switch, none of the new keys, and no commute, since none is stored any more.
+    const now = JSON.parse(kv.getItem(PREFS_KEY)!);
+    const old = {
+      schema: 5,
+      commutes: [] as object[],
+      defaultCommuteId: null as string | null,
+      browse: { accessMinutes: 10, marginMinutes: 5, mode: "walk", parkingMinutes: null },
+      clock: now.clock,
+      telemetry: now.telemetry,
+      waveMotion: now.waveMotion,
+      estimateFromLocation: now.estimateFromLocation,
+    };
+    kv.setItem(PREFS_KEY, JSON.stringify(old));
+    // The rider's minutes went with that save (commute-model.md "Downgrades"); the trips they made stay.
+    expect(boot(kv).prefs).toMatchObject({ schema: 9, bufferMinutes: 5, terminals: {}, clock: "h24" });
+    expect(loadTrips(kv)).toEqual([real]);
+    // A commute they saved there is moved like the first one.
+    kv.setItem(PREFS_KEY, JSON.stringify({ ...STORED[5], schema: 5 }));
     const again = boot(kv);
     expect(again.trip).not.toBeNull();
     expect(again.prefs).toMatchObject({ schema: 9, bufferMinutes: 5, terminals: { [F]: { typedMinutes: 15 } } });
