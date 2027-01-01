@@ -3,6 +3,7 @@
 street.py find OUT west,south,east,north                  every blurred photo that KartaView has in a box, with its way of travel
 street.py corners OUT WORK AREA [SEQUENCE=upside]          signals and stop signs that a small detector sees at crossings
 street.py homes OUT WORK AREA SEQUENCE=TURN [fov=66]       sheets of photos with each building's number over it, for a reader
+street.py beside OUT WORK AREA SEQUENCE=TURN PHOTO ...     photos beside the map from the same spots, in beside.jpg
 
 OUT is a scratch folder outside the repository. SEQUENCE is one drive's number, as `find` lists them. `upside` turns a drive
 whose camera hung upside down. TURN is how many degrees clockwise from the way of travel the camera looked.
@@ -16,7 +17,7 @@ import cv2, numpy as np, shapely as sh
 from PIL import Image, ImageDraw
 
 HERE = Path(__file__).resolve().parent
-sys.path[:0] = [str(HERE.parent), str(HERE)]
+sys.path[:0] = [str(HERE.parent), str(HERE.parent / "review"), str(HERE)]
 import frame as f
 
 SERVICE = "https://api.kartaview.org/2.0/photo/"
@@ -225,7 +226,32 @@ def homes(out, work, area, *rest):
     print(len(cells), "photos of", len(seen), "ordinary buildings on", sheets(out, "homes", cells, WIDE, 2, 8), "sheets")
 
 
+def beside(out, work, area, drive, *names):
+    import job, serve
+    out, work = Path(out).resolve(), Path(work).resolve()
+    photos, turn, jobs, rows = json.loads((out / "photos.json").read_text()), float(drive.split("=")[1]), [], []
+    for name in names:
+        p = photos[name]
+        x, y = (float(v) for v in f.table(*p["at"]))
+        im = Image.open(fetch(out, name, p)).convert("RGB")
+        im = im.resize((WIDE, im.height * WIDE // im.width))
+        square = (area, *job.squares(sh.Point(x, y).buffer(1))[0][1:])
+        job.scans(work, [square])
+        foot = float(job.ground(work, square[0])[1](np.array([x]), np.array([y]))[0])
+        jobs.append(dict(out=str(out / f"map-{name}.png"), query=f"x={x / f.SCALE:.7f}&z={-y / f.SCALE:.7f}&y={foot:.7f}&street=1.6&look={(p['way'] + turn) % 360:.1f}&up=3&fov={FOV}"
+                                                                 f"&zoom=1500&w={WIDE}&h={im.height}"))
+        rows.append(im)
+    serve.shoot(jobs, out)
+    sheet = Image.new("RGB", (WIDE * 2, sum(im.height for im in rows)))
+    top = 0
+    for im, told in zip(rows, jobs):
+        sheet.paste(im, (0, top))
+        sheet.paste(Image.open(told["out"]).convert("RGB"), (WIDE, top))
+        top += im.height
+    sheet.save(out / "beside.jpg", quality=88)
+
+
 if __name__ == "__main__":
-    if len(sys.argv) < 4 or sys.argv[1] not in ("find", "corners", "homes"):
+    if len(sys.argv) < 4 or sys.argv[1] not in ("find", "corners", "homes", "beside"):
         sys.exit(__doc__)
-    dict(find=find, corners=corners, homes=homes)[sys.argv[1]](*sys.argv[2:])
+    dict(find=find, corners=corners, homes=homes, beside=beside)[sys.argv[1]](*sys.argv[2:])

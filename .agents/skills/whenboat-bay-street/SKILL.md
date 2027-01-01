@@ -11,6 +11,10 @@ description: Use public street photos to correct WhenBoat's 3D Bay map without d
 Start with `python3 T/photos/street.py find OUT west,south,east,north`. It lists the drives that KartaView has in a box, with dates. Keep the box to a few
 blocks: twelve blocks take about two minutes. Open one photo of each drive, and note which way the camera looked and whether it hung upside down.
 
+**Then check that the drive is where it says.** `python3 T/photos/street.py beside OUT WORK AREA DRIVE=TURN PHOTO ...` puts photos beside the map from the same spots, seen from the driver's seat. TURN is how
+many degrees to the right of the way of travel the camera looked. Take three photos far apart, each with something nobody can mistake: a corner, a theater, a gap in a row. If the two
+halves don't show the same things, try other TURNs. If none fits all three, don't use the drive.
+
 ## Corners
 
 1. `python3 T/photos/street.py corners OUT WORK AREA`, with `DRIVE=upside` for a drive that is upside down. A small detector does the work.
@@ -33,15 +37,16 @@ The generator places signs and lamps. Never move them by hand in a model.
 ## Ordinary homes
 
 1. `python3 T/photos/levels.py WORK AREA`, once.
-2. `python3 T/photos/street.py homes OUT WORK AREA DRIVE=TURN`. TURN is how far to the right of the way of travel the camera looked: try 30, 45 and 90, and -90 for the left. It is right
-   when the gaps between the bars over the first photos fall on the gaps between the houses.
+2. `python3 T/photos/street.py homes OUT WORK AREA DRIVE=TURN`, with the TURN that `beside` showed to be right.
 3. Give a reader three or four sheets at a time with [the reader's page](references/reader.md). One line of JSON comes back for each home it can read.
-4. Look over the answers beside the sheets. Count on two or three wrong in twenty, mostly a neighbor's front taken for the home's. Drop those.
+4. Look over the answers beside the sheets, and drop any that took a neighbor's front for the home's.
 
-What becomes of an answer: `style`, `floors` and `walls` go to the generator as they are, with the nearest of the map's paints. The side of the bay, door or garage picks the home's
-seed, since the shader turns a front about by its seed. Places for single windows aren't read: the shader sets them from the style.
+The generator doesn't read these answers. The way in is short: `style` and `floors` are fields of a lot in `facades.py`, `walls` becomes the nearest of the map's paints
+in `buildings.wall`, and the side of the bay, door or garage picks the home's seed, since the shader turns a front about by its seed. Places of single windows aren't read: the shader sets them from the style.
 
 ## Mistakes to avoid
+
+- **Houses in a row look alike.** Bars that fall neatly on the houses of one photo prove nothing: a wrong direction fits too, one house along. Only `beside`, at places that can't be mistaken, tells.
 
 - Parked cars hide the ground floor in most photos taken from a car's window. A camera on the roof sees over them, so prefer 360 footage where there is some.
 - A bar can sit half a house to one side, and the next photo's bar to the other. Go by the order of the houses. If that doesn't settle it, skip the home.
