@@ -27,7 +27,7 @@ revision number change once a group, by whoever tests it.
 ## Set up
 
 ```bash
-pip install duckdb==2.0.1 laspy[lazrs]==2.7.0 mapbox_earcut==2.1.0 numpy==2.5.3 osmium==4.4.0 pillow==13.0.0.post1 \
+pip install duckdb==2.0.1 laspy[lazrs]==2.7.0 mapbox_earcut==2.1.0 numpy==2.5.3 osmium==4.4.0 pillow==13.0.0 \
   rasterio==1.5.2 requests==2.34.2 scipy==1.18.1 shapely==2.2.0 opencv-python-headless==5.1.0.95
 (cd web && npm ci)
 ```
@@ -36,7 +36,7 @@ pip install duckdb==2.0.1 laspy[lazrs]==2.7.0 mapbox_earcut==2.1.0 numpy==2.5.3 
   that the tiles in the repository were built from. The scans come by themselves, a square at a time.
 - `QUEUE` is any folder outside the repository that the agents share.
 - The tester needs [gltfpack](https://github.com/zeux/meshoptimizer) 1.3 in `GLTFPACK`, and scikit-learn 1.10.0 for the building fronts.
-- Cutting footage needs ffmpeg, and `BAY_YOLOX` set to
+- Cutting footage needs ffmpeg and ffprobe (`pip install static-ffmpeg` brings both), and `BAY_YOLOX` set to
   [object_detection_yolox_2022nov.onnx](https://huggingface.co/opencv/object_detection_yolox).
 
 ## A job folder
@@ -78,18 +78,34 @@ the scan agrees with it, change the photo's `at` or `fov` and not the building.
 | Pictures before and after, by day and night | `group.py test`, then someone looks | a few minutes a group |
 | The web's tests, and the packed files in the apps on a simulator and an emulator | The tester, once a group | an hour or so a group |
 
+## What a real drive showed
+
+46 minutes around Alameda with a GoPro MAX 2 in the late afternoon of December 31, 2026:
+
+| Checked | Found |
+|---|---|
+| GPS | No bad point in 16.3 km |
+| The two pictures | 5888 by 1920 each, with a strip of 64 columns twice where the lenses meet. Wires and lane lines join at 64 and break at 92 and 128 |
+| The way the camera stood | Its lens looked to the left and it leaned by about 18 degrees: `mount=-90`. The lean is read from the camera's gravity sensor, as the middle of the whole file, because braking moves single readings by 4 degrees |
+| Sharpness | Window panes can be counted on both test buildings at 25 mph. The shutter went from 1/500 s at 4:20 PM to 1/120 s at 4:55 PM, which smears a wall by 9 cm at that speed |
+| Time | About 7 seconds a photo on a Mac, each the sharpest of three |
+
 ## Homes and corners
 
 [`levels.py`](levels.py) sorts an area's buildings into `drawn`, `simple` and `template`. Of 46,434 in the Alameda area, which takes in part of Oakland, it finds 532, 72 and 45,830.
 
 [`street.py`](street.py) finds photos on [KartaView](https://kartaview.org), which needs no key, and sorts them to homes and corners. Around Alameda they are from 2016 to 2021.
-[`seen/corners.json`](../seen/corners.json) has the corners that a reader checked. Panoramax had no photos in Alameda, and Mapillary needs an access token.
+`street.py mapillary` does the same with [Mapillary](https://www.mapillary.com), which needs a client token in `MAPILLARY_TOKEN`. It has 12,725 photos of
+Alameda and the Oakland shore from August 2026, by two cameras that looked about 49 degrees to the left and to the right of the street.
+[`seen/corners.json`](../seen/corners.json) has the corners that a reader checked. Panoramax had no photos in Alameda.
 
 | Tried on | Found |
 |---|---|
 | 682 photos toward a crossing | Signals or stop signs at 86 corners by the detector. Of the 17 with a stop sign, 7 were right, 5 showed the gray back of a sign, and 5 were something else or too small to tell |
 | 10 corners, each photo beside the map from the same spot | 9 fit the streets and buildings around them. One didn't show enough to tell |
 | 24 photos of ordinary homes from one drive of 2021 | A reader described 17 homes well, but the photos' places were tens of metres off, so nobody can say which homes they are. None were used |
+| The places of 12,570 Mapillary photos against the middle of their street | The camera's own GPS is within 7 m to either side for nine in ten. Mapillary's corrected places are within 11 m, so `street.py` keeps the GPS and takes only the direction and the lens from Mapillary |
+| 5 Mapillary photos from three drives, each beside the map | All show the same buildings in the same order: a church, a row of Victorians, bungalows, an office and an apartment block |
 
 ## Zoomed out
 
@@ -108,5 +124,5 @@ phone's graphics memory, and Filament.
 ## Privacy
 
 Raw footage stays on the machine it was copied to. `footage.py` blurs every person and vehicle it finds before a photo is
-written, and writes none without the model that finds them. It can miss some, so look over the photos before sharing a
-job folder. Neither footage nor photos go in this repository.
+written, and writes none without the model that finds them, unless it is told `blur=no`. Use that only when the photos stay with the person who filmed them. It can miss some, so look over the photos before sharing a
+job folder. The header of a `.360` file names the place where the recording began, and a cut made with ffmpeg keeps it. Neither footage nor photos go in this repository.
