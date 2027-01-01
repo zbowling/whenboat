@@ -4,7 +4,7 @@
 import { MathUtils, Raycaster, Vector2, Vector3 } from "three";
 import { EnvironmentControls } from "3d-tiles-renderer/three";
 import { type BayCamera, LOWEST, OVER } from "./bay-camera";
-import { Flick, scrolls } from "./bay-flick";
+import { Flick, pinched, pinches, scrolls, turned } from "./bay-flick";
 
 /** The controls' own numbers for what a hand is doing. */
 const [NONE, DRAG, ROTATE] = [0, 1, 2];
@@ -14,6 +14,10 @@ const TWIST_FROM = 12;
 const STILL = 1e-6;
 /** A glide has half its speed after this many seconds. */
 const HALVES = 0.23;
+/** Half of what a wheel turns is zoomed in this many seconds: its notches are far apart. */
+const EASE = 0.04;
+/** The controls zoom by this share of the distance for each of their units. */
+const UNIT = 0.0025;
 /** Nearer the horizon than this, a pixel is too much ground to move by. */
 const LEVEL = 0.1;
 
@@ -36,6 +40,8 @@ export function handle(canvas: HTMLCanvasElement, eye: BayCamera, hands: Hands, 
   let [frame, last] = [0, 0];
   /** Where fingers that scroll are, and how far they have moved since the last frame. */
   let slid: { x: number; y: number; right: number; down: number } | null = null;
+  /** How far a pinch and a wheel have still to zoom in, as logarithms. */
+  let [pinch, wheel] = [0, 0];
   const flick = new Flick();
   const sliding = scrolls();
   const quit = new AbortController();
@@ -78,6 +84,13 @@ export function handle(canvas: HTMLCanvasElement, eye: BayCamera, hands: Hands, 
     controls.enableDamping = !reduced();
     controls.minDistance = eye.away(eye.maxZoom);
     controls.maxDistance = eye.away(eye.minZoom);
+    if (pinch || wheel) {
+      const now = reduced() || Math.abs(wheel) < 2e-3 ? wheel : wheel * (1 - 2 ** (-seconds / EASE));
+      controls.zoomDelta += (1 - Math.exp(-pinch - now)) / UNIT;
+      controls.needsUpdate = true;
+      pinch = 0;
+      wheel -= now;
+    }
     controls.update(seconds);
     const [a, b] = [...fingers.values()];
     if (twist && a && b) {
@@ -216,19 +229,19 @@ export function handle(canvas: HTMLCanvasElement, eye: BayCamera, hands: Hands, 
     },
     { signal },
   );
-  // Before the controls, which zoom with every wheel event: fingers that slide on a trackpad pan, and a pinch keeps up
-  // with them. Chrome on a Mac sends touches on the screen as the same events.
+  // Before the controls, which zoom a little with every wheel event: fingers that slide on a trackpad pan, and a pinch and
+  // a mouse wheel zoom. Chrome on a Mac sends touches on the screen as the same events.
   canvas.addEventListener(
     "wheel",
     (e) => {
-      if (!sliding(e)) return;
       e.preventDefault();
       e.stopImmediatePropagation();
       hands.start();
-      if (e.ctrlKey || e.metaKey) {
+      const pinching = pinches(e);
+      if (pinching || !sliding(e)) {
         controls.pointerTracker.setHoverEvent(e);
-        controls.zoomDelta -= e.deltaY;
-        controls.needsUpdate = true;
+        if (pinching) pinch += pinched(e);
+        else wheel += turned(e);
       } else {
         const { right, down } = slid ?? { right: 0, down: 0 };
         slid = { x: e.clientX, y: e.clientY, right: right - e.deltaX, down: down - e.deltaY };

@@ -1,6 +1,6 @@
 // How a hand lets go of the 3D Bay, and wheel events from fingers and from a mouse wheel (bay-flick.ts).
 import { describe, expect, test } from "vitest";
-import { Flick, scrolls } from "../src/lib/client/bay-flick";
+import { Flick, pinched, pinches, scrolls, turned } from "../src/lib/client/bay-flick";
 
 /** A hand that moves right at 600 pixels a second, heard of at uneven times. */
 function thrown(times: number[], at = (t: number) => t * 0.6) {
@@ -58,5 +58,31 @@ describe("wheel events", () => {
     const sliding = scrolls();
     expect([event(0, 2), event(16, 40), event(32, 120), event(48, 100)].map(sliding)).toEqual([true, true, true, true]);
     expect([event(900, 100), event(916, 7)].map(sliding)).toEqual([false, false]);
+  });
+});
+
+describe("zooming", () => {
+  /** What Chrome sends for a step of a pinch: a notch's `wheelDeltaY`, whatever its size. */
+  const pinch = (scale: number) => ({
+    ...{ deltaX: 0, deltaY: -100 * Math.log(scale), deltaMode: 0, timeStamp: 0, ctrlKey: true },
+    wheelDeltaY: Math.sign(scale - 1) * 120,
+  });
+  test("a pinch is told from a wheel with Ctrl held", () => {
+    for (const scale of [1.002, 1.03, 0.95, 1.2]) expect(pinches(pinch(scale))).toBe(true);
+    for (const deltaY of [100, -120, 4.000244140625]) expect(pinches({ ...pinch(1), deltaY })).toBe(false);
+    expect(pinches({ ...pinch(1.1), ctrlKey: false })).toBe(false);
+  });
+  test("four pinches go from the closest view to the widest", () => {
+    // Fingers that come together to a third of their distance, in 20 steps, and a map from 1536 to 0.75.
+    const one = Array.from({ length: 20 }, () => pinched(pinch((1 / 3) ** (1 / 20)))).reduce((a, b) => a + b);
+    expect(1536 * Math.exp(4 * one)).toBeLessThan(0.75);
+    expect(1536 * Math.exp(one)).toBeGreaterThan(100);
+  });
+  test("a wheel's notch zooms by a step that shows, in any unit", () => {
+    expect(turned({ deltaY: -100, deltaMode: 0 })).toBeCloseTo(0.25);
+    expect(turned({ deltaY: 3, deltaMode: 1 })).toBeCloseTo(-0.2475);
+    expect(turned({ deltaY: -4.000244140625, deltaMode: 0 })).toBe(0.08);
+    expect(turned({ deltaY: 2000, deltaMode: 0 })).toBe(-0.5);
+    expect(turned({ deltaY: 0, deltaMode: 0 })).toBe(0);
   });
 });

@@ -57,7 +57,8 @@ Start with four place names. Select a boat on the map or in the floating
 list. The closer view labels its reported stops first. Whole bay restores
 the tabletop without changing the 2D map link. Drag to pan, Shift-drag to orbit and
 turn the mouse wheel or use the + and − buttons to zoom up to 1536×. Two fingers
-that slide on a trackpad pan too, and a pinch zooms. Chrome on a Mac sends a finger
+that slide on a trackpad pan too, and a pinch zooms by the square of what the
+fingers do, so that four go from the closest view to the widest. Chrome on a Mac sends a finger
 that slides on a touchscreen as the same scroll, so it pans as well
 (`bay-flick.ts`); a twist isn't sent there. With the map
 focused, arrow keys pan and Shift + arrow keys orbit. One finger
