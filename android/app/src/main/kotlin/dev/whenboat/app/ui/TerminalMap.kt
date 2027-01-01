@@ -20,6 +20,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
@@ -76,7 +77,8 @@ internal fun TerminalMap(
     val style by produceState<String?>(null, dark) {
         value = loadStyle(dark)?.let { quietStyle(it, dark) }.also { if (it == null) events.onFail() }
     }
-    Box(modifier.background(Color(android.graphics.Color.parseColor(waterColor(dark))))) {
+    // The dots and lines of what is past its edge stay off the list.
+    Box(modifier.clipToBounds().background(Color(android.graphics.Color.parseColor(waterColor(dark))))) {
         // A new style (a theme change) makes a new map.
         style?.let { json -> key(json) { DrawnMap(json, ui, look, events) } }
     }

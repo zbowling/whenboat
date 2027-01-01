@@ -311,6 +311,16 @@ export function createTerminalMap(o: {
   });
   map.on("move", place);
   map.on("resize", place);
+  // The credit's links stay out of the keyboard's way, as all of the map does. It is drawn again with each source.
+  const unlink = () => {
+    for (const a of o.host.querySelectorAll("a")) a.tabIndex = -1;
+  };
+  map.on("styledata", unlink);
+  map.on("sourcedata", unlink);
+  // The basemap's own file didn't load; a tile of it may fail without that.
+  map.on("error", (e) => {
+    if ("sourceId" in e && !("tile" in e) && !gone.signal.aborted) o.failed();
+  });
 
   const noFocus = (e: Event) => {
     // The list keeps the focus: the map is hidden from assistive tech.

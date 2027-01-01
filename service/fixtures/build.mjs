@@ -30,8 +30,9 @@ import { ageFixtures } from "./age.mjs";
 import { suspensionFixtures } from "./suspensions.mjs";
 // What a rider chose to share (docs/flows/sharing.md).
 import { sharingFixtures } from "./sharing.mjs";
-// The first launch, the sheet after an update and pinned routes (docs/flows/welcome.md).
+// The terminal picker's list, and its map's dots and names (docs/flows/terminal-picker.md).
 import { pickerFixtures } from "./picker.mjs";
+// The first launch, the sheet after an update and pinned routes (docs/flows/welcome.md).
 import { welcomeFixtures } from "./welcome.mjs";
 // When the apps ask for a store rating (docs/flows/store-review.md).
 import { reviewAskFixtures } from "./review-ask.mjs";
